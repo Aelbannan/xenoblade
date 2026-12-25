@@ -23,15 +23,15 @@ struct CfResBuffer {
 
     int isLoadReady(u16, u32, u32*, u32);
     int loadFileEventArchive(u16 flag, u32 param, u32*, u32);
-    int handleFileEventLoad(u16 arg2, u32 arg3, u32* arg4, u32 arg5);
-    int requestResourceLoad(u16 arg2, u32 arg3, u32*, u32);
-    int reloadMapSection(u16 arg2, u32 arg3, u32*, u32);
-    int handleMapChangeEvent(u16 arg2, u32, u32*, u32);
-    int cleanupMgrSlotTable2(u32 arg2, u32 arg3);
+    int handleFileEventLoad(u16 isEvent, u32 token, u32* args, u32 count);
+    int requestResourceLoad(u16 retries, u32 token, u32*, u32);
+    int reloadMapSection(u16 mapId, u32 areaId, u32*, u32);
+    int handleMapChangeEvent(u16 landmarkId, u32, u32*, u32);
+    int cleanupMgrSlotTable2(u32 isEvent, u32 token);
     int cleanupMgrSlots();
-    int dispatchSlotCleanup(u16 cond, u32 arg3, u32*, u32);
-    int loadFileEventTable(u16 arg1, u32 arg2, u32*, u32);
-    int loadPlayerOrEvent2(u16 arg2, u32 arg3, u32* arg4, u32 arg5);
+    int dispatchSlotCleanup(u16 isEvent, u32 token, u32*, u32);
+    int loadFileEventTable(u16 arg1, u32 token, u32*, u32);
+    int loadPlayerOrEvent2(u16 mapId, u32 areaId, u32* args, u32 count);
     void refreshMapAreaEvents();
 
     // Command pump and the remaining handlers.
@@ -66,7 +66,7 @@ struct CfResBuffer {
     int cond338C8(u16, u32, u32*, u32);
     int fwd1BIfLocal(u16 p1, u32 p2, u32* p3, u32 p4);
     int fadeClear(u16, u32, u32*, u32);
-    int loadMapBdat(u16 arg1, u32 arg2, u32*, u32);
+    int loadMapBdat(u16 arg1, u32 token, u32*, u32);
     int fwd28IfClear(u16 p1, u32 p2, u32* p3, u32 p4);
 
     u32 buffer[0x100]; // ring

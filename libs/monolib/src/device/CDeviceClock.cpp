@@ -24,12 +24,6 @@ mFrameDuration(0) {
 
 CDeviceClock::~CDeviceClock(){
     spInstance = nullptr;
-    // NOTE: the remaining member destruction (inlined _reslist_base dtor:
-    // vptr retag + node unlink + sentinel ring close + array free + base
-    // CWorkThread dtor + conditional delete) is generated implicitly by
-    // MWCC and is byte-identical; only its vptr-store reloc still names
-    // __vt__35_reslist_base<P17IDeviceClockFrame> instead of the dissolved
-    // lbl_eu_8056C244 (needs a postprocess exact_rename; no source lever).
 }
 
 CDeviceClock* CDeviceClock::spInstance;

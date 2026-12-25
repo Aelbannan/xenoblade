@@ -60,11 +60,7 @@ CDesktopException* CDesktop::getException(){
 }
 
 void CDesktop::wkUpdate() {
-    // NOTE: retail keeps a full frame (bl, not tail-call b). A bare
-    // `isHbmControlInitialized();` statement makes MWCC -O4,p tail-call-fold
-    // the whole body to a 4-byte `b`; the conditional form (both paths
-    // return/fall through) keeps the 0x20 frame while emitting the same
-    // single `bl` (MWCC drops the dead compare). Verified via scratch probe.
+    // The branch does nothing either way.
     if (CLibHbm::isHbmControlInitialized()) {
         return;
     }
@@ -204,7 +200,5 @@ namespace{
     }
 }
 
-// .sbss 0x806656B4..0x806656BC: the anonymous-namespace thread singletons
-// (the object's .sbss ends here; 0x806656BC is inter-object alignment padding).
 CDesktopBackGround* CDesktopBackGround::spInstance = nullptr;
 CDesktopException* CDesktopException::spInstance = nullptr;

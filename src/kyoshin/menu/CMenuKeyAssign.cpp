@@ -405,7 +405,7 @@ void CMenuKeyAssign::cbRenderBefore(CScn*) {
     if (!isMenuEnabled()) {
         return;
     }
-    if (getGimmickGlobal()->mFlags & (1u << 20)) {
+    if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_HUD_HIDDEN) {
         return;
     }
     if (!isKeyAssignShown()) {

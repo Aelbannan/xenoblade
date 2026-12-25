@@ -42,6 +42,11 @@ struct CAIActionTableEntry {
     u8 actionCount;          // 0x14
     u8 field_15;             // 0x15
     CAIActionSubEntry actions[1]; // 0x16 - variable
+
+    // name-guess: the entry behind the last action.
+    const CAIActionTableEntry* next() const {
+        return reinterpret_cast<const CAIActionTableEntry*>(actions + actionCount);
+    }
 };
 
 // AI config table header (*gAIActionTable).

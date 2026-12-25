@@ -29,7 +29,7 @@ CVS_THREAD_REVIVE* CVS_THREAD_REVIVE::create(cf::CfObjectActor* owner1, cf::CfOb
     return thread;
 }
 
-// Advance/play function. Copies init data from lbl_eu_80539CA4, then if both
+// Advance/play function. Makes playSlot2 the next step, then if both
 // voice slots are populated and slot 1 is inactive, plays a state-based voice
 // (slot-2 iterator + 0x204) or a fallback voice (0x21E) depending on iterator
 // validity, slot conflict, and a random gate.

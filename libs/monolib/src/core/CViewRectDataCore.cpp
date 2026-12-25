@@ -28,36 +28,6 @@ CViewRectDataCore::CViewRectDataCore() {
 // Clamps mScroll so the visible area does not extend beyond
 // mBoundsSize after subtracting the inset margins on each axis.
 // @param size New viewport dimensions (x=width, y=height).
-// Recalculates scroll offsets after the viewport |size| changes.
-// Clamps mScroll so the visible area does not extend beyond
-// mBoundsSize after subtracting the inset margins on each axis.
-//
-// KNOWN GAP: retail holds widthRemain in r8 (fresh register) while MWCC
-// reuses r7 here, and the y-basis loads (mInsetTop/y) land in lower regs; a
-// documented Chaitin allocation wall (see docs/evidence/decomp attempts.jsonl
-// :173) that resists every high-level ordering. Structural match is exact;
-// only register assignment (r8 vs r7, r4/r7/r6 vs r6/r5/r4) differs.
-// @param size New viewport dimensions (x=width, y=height).
-// Recalculates scroll offsets after the viewport |size| changes.
-// Clamps mScroll so the visible area does not extend beyond
-// mBoundsSize after subtracting the inset margins on each axis.
-//
-// KNOWN GAP: retail holds widthRemain in r8 (fresh register) while MWCC
-// reuses r7 here, and the y-basis loads (mInsetTop/y) land in lower regs; a
-// documented Chaitin allocation wall (see docs/evidence/decomp attempts.jsonl
-// :173) that resists every high-level ordering. Structural match is exact;
-// only register assignment (r8 vs r7, r4/r7/r6 vs r6/r5/r4) differs.
-// @param size New viewport dimensions (x=width, y=height).
-// Recalculates scroll offsets after the viewport |size| changes.
-// Clamps mScroll so the visible area does not extend beyond
-// mBoundsSize after subtracting the inset margins on each axis.
-//
-// KNOWN GAP: retail holds widthRemain in r8 (fresh register) while MWCC
-// reuses r7 here, and the y-basis loads (mInsetTop/y) land in lower regs; a
-// documented Chaitin allocation wall (docs/evidence/decomp attempts.jsonl
-// :173) that resists every high-level ordering. Structural match is exact;
-// only register assignment (r8 vs r7, r4/r7/r6 vs r6/r5/r4) differs.
-// @param size New viewport dimensions (x=width, y=height).
 void CViewRectDataCore::updateScrollForSize(const ml::CPnt16& size) {
     int maxWidth;
     int maxHeight;

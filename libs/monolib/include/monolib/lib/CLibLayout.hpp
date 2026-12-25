@@ -31,6 +31,16 @@ public:
     static mtl::ALLOC_HANDLE getAllocHandle();
     static void deleteTextboxOrPicture(nw4r::lyt::Pane* pPane);
 
+    // name-guess: takes a pane out of its parent and destroys it. createTextbox and createPicture build in memory of
+    // mAllocator, so the destructor runs in place and deleteTextboxOrPicture frees the memory.
+    static inline void destroyPane(nw4r::lyt::Pane* pPane) {
+        if (pPane != NULL && pPane->GetParent() != NULL) {
+            pPane->GetParent()->RemoveChild(pPane);
+            pPane->~Pane();
+            deleteTextboxOrPicture(pPane);
+        }
+    }
+
     // Callbacks of mAllocator.
     static void* layoutAllocCallback(MEMAllocator* pAllocator, u32 size);
     static void layoutFreeCallback(MEMAllocator* pAllocator, void* pBlock);

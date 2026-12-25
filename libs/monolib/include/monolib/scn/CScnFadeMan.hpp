@@ -6,7 +6,7 @@
 
 class CScn;
 
-// Scene fade manager (CScn+0x80). Retail vtable (0x8056EB50): [RTTI, 0, dtor,
+// Scene fade manager (CScn+0x80). Retail vtable: [RTTI, 0, dtor,
 // cbRenderBefore] - an IScnRender (empty inline dtor elided in code, but the
 // ctor/dtor extab actions destroy the base); it registers as a render callback.
 class CScnFadeMan : private IScnRender {

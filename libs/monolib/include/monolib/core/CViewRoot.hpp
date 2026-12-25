@@ -13,7 +13,7 @@ class CViewFrame;
 
 // name-guess: CViewRootPool. Fixed 32-entry ring of scissor rects (same
 // layout as CMsgParamRing: inline storage, array pointer, front, size,
-// capacity). No RTTI; retail dtor us 0x80444A1C resets mSize/mFront.
+// capacity). No RTTI.
 struct CViewRootPool {
     CViewRootPool(u32 capacity);
     ~CViewRootPool() {

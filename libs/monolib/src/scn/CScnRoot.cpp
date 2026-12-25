@@ -26,8 +26,7 @@ CScnRoot* createScnRootNw4r(CScn* scn, u32 allocHandle, const ScnInitParam* para
     return new (allocHandle) CScnRootNw4r(scn, param);
 }
 
-// Default handle getters: no handle (-1). Retail emits them in reverse slot
-// order after createScnRootNw4r.
+// Default handle getters: no handle (-1).
 u32 CScnRoot::getAllocHandle() { return -1; }
 
 u32 CScnRoot::getBaseHandle() { return -1; }

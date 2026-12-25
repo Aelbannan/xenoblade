@@ -164,7 +164,7 @@ void CfGimmickJump::moveRiders() {
             if ((mStateFlags & (0x80 << i)) != 0) {
                 bool done = true;
                 if (i == 0) {
-                    CfGimmick::setGlobalFlagC0002();
+                    CfGimmick::forbidControl();
                 }
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
                 if (actor != 0) {
@@ -341,7 +341,7 @@ void CfGimmickJump::runLift() {
                     anim->setVelocityY(0.0f);
                     anim->mMoveFlags |= 0x4000000;
                     if (i == 0) {
-                        CfGimmick::setGlobalFlagC0002();
+                        CfGimmick::forbidControl();
                     }
 
                     if (mRiderY[i] >= mTop + mPos.y) {

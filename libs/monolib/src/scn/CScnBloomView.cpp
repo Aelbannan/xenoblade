@@ -15,7 +15,7 @@
 #include <string.h>
 
 // ============================================================================
-// Constructor (0x8049E0B4): base params, owning view, default blur color,
+// Constructor: base params, owning view, default blur color,
 // scale and viewport, then the color is overridden with CCol4::white.
 // ============================================================================
 CScnBloomView::CScnBloomView(CScn* scene) {
@@ -77,7 +77,7 @@ static inline void clampRectToFrameBuffer(ml::CRect16& rect) { // name-guess
 }
 
 // ============================================================================
-// renderFullRes (0x8049E20C) - bloom render at full screen-res texture.
+// renderFullRes - bloom render at full screen-res texture.
 // Clamps the current view rect, creates the screen texture (format from
 // mTexFormat), copies the cache clear color and pushes the texture.
 // ============================================================================
@@ -98,7 +98,7 @@ void CScnBloomView::renderFullRes() {
 }
 
 // ============================================================================
-// renderCached (0x8049E3FC) - bloom render using the cached screen texture
+// renderCached - bloom render using the cached screen texture
 // (mTexture). Clamps/halves the view rect, re-renders it into tiles, extracts
 // bright-pass textures, blurs them back, then clears the cached texture and
 // restores the cache background color.
@@ -191,7 +191,7 @@ void CScnBloomView::renderCached() {
 }
 
 // ============================================================================
-// drawBlurPass (0x8049E934) - configure TEV stages and draw the bloom quad.
+// drawBlurPass - configure TEV stages and draw the bloom quad.
 // Subtractive blending uses two TEV stages, the others a single stage with a
 // constant colour. The negated tint feeds the
 // TEV color; the blur tint color is passed to drawTexturedQuad.
@@ -228,7 +228,7 @@ void CScnBloomView::drawBlurPass(ExtendedTexObj* tex, ml::CRect16* rect) {
 }
 
 // ============================================================================
-// renderHalfRes (0x8049EB58) - bloom render at half screen-res texture.
+// renderHalfRes - bloom render at half screen-res texture.
 // Same rect clamp as renderFullRes but halves the texture size, resets the GX
 // cache state, loads the identity matrix and draws via drawBlurPass.
 // ============================================================================

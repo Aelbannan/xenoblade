@@ -20,6 +20,7 @@ extern "C" {
 
 typedef struct VMArg{
     u8 type; //0x0
+    u8 unk1; //0x1 only copied (copyArg)
     u16 aux; //0x2 length of a string or array, package of a function, plugin module, OC number
     union {
         void* pointerVal;

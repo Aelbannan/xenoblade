@@ -6,7 +6,7 @@
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/IObjectInfo.hpp"
 
-namespace cf { class CfObjectActor; }
+namespace cf { class CfObjectActor; class CfObjectModel; }
 
 
 // One effect of character 7.
@@ -56,7 +56,7 @@ public:
     static s32 getType(int index);
     static int getWaitingType(int index);
     static u32 countWaitingOf(u32 type);
-    static s32 start(u32 handle, s32 index, s32 signal, s32 amount);
+    static s32 start(CfObjectModel* target, s32 index, s32 signal, s32 amount);
     static s32 findFreeSlot();
     static int isWaiting(int index);
     static int hasEffect();

@@ -87,7 +87,7 @@ namespace cf {
 
     float getRotYDeg();
     const char* getObjectName();
-    void setVisible(int flag); //0x158 override (base renamed; keeps CfObjectModel non-abstract)
+    void setVisible(int flag); //0x158
     void warp(const ml::CVec3* vec);
     void setTransparency(float value);
     int isVisible() override;

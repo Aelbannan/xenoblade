@@ -92,8 +92,8 @@ CfCamEventManager* cfCamEventManagerPtr = 0;
 ml::CVec3 cfCamProbeVec(0.0f, 0.0f, 0.0f);
 ml::CVec3 cfCamProbeNormal(0.0f, 1.0f, 0.0f);
 ml::CVec3 cfCamUnusedVec(0.0f, 0.0f, 0.0f);
-ml::CVec3 cfCamDebugVecA(0.0f, 0.0f, 0.0f);
-ml::CVec3 cfCamDebugVecB(0.0f, 0.0f, 0.0f);
+ml::CVec3 cfCamWaterPos(0.0f, 0.0f, 0.0f);
+ml::CVec3 cfCamWaterNormal(0.0f, 0.0f, 0.0f);
 cf::CfCamSaveState cfCamStateBackupBuffer;
 
 // Default camera shakes: three separate objects (the static initialiser addresses each from its own
@@ -449,7 +449,7 @@ ml::CVec3 cf::CfCamFollow::getFollowSrc() {
         f32 h = 0.52f + local_20.y;
         if (local_2c.y < h) {
             local_2c.y = h;
-            if (cf::CfGameManager::getNullPtrC(8) != 0) {
+            if (cf::CfGameManager::testDebugFlag(8) != 0) {
                 textDebugPrint(0x140, 0x70, "CROSS WATER");
             }
             setFollowFlag(0x8000000, 1);
@@ -465,7 +465,7 @@ ml::CVec3 cf::CfCamFollow::getFollowSrc() {
                 f32 h = 0.52f + local_20.y;
                 if (local_2c.y <= h) {
                     local_2c.y = h;
-                    if (cf::CfGameManager::getNullPtrC(8) != 0) {
+                    if (cf::CfGameManager::testDebugFlag(8) != 0) {
                         textDebugPrint(0x140, 0x70, "WATER AT");
                     }
                     flag = 1;
@@ -1878,7 +1878,7 @@ void cf::CfCamFollow::smoothEye(ml::CVec3* a, const ml::CVec3& b) {
             if ((this->testFollowFlag(0x40) != 0 ||
                  this->testFollowFlag(0x4000) != 0) &&
                 a->y < eye.y) {
-                if (cf::CfGameManager::getNullPtrC(8) != 0) {
+                if (cf::CfGameManager::testDebugFlag(8) != 0) {
                     textDebugPrint(0x80, 0x104, "water high wa:%.3f map:%.3f %.2f %.2f\n", eyeLenSq, aimLenSq,
                                         a->y, eye.y);
                 }
@@ -1919,7 +1919,7 @@ void cf::CfCamFollow::smoothEye(ml::CVec3* a, const ml::CVec3& b) {
                 mFollowRate += (target - mFollowRate) * 0.5f;
             }
             mFollowRate += (target - mFollowRate) * 0.2f;
-            if (cf::CfGameManager::getNullPtrC(8) != 0) {
+            if (cf::CfGameManager::testDebugFlag(8) != 0) {
                 textDebugPrint(0x10, 0x198, "blend:%.2f l:%.2f", mFollowRate, len);
             }
             rate = mFollowRate;
@@ -1935,7 +1935,7 @@ void cf::CfCamFollow::smoothEye(ml::CVec3* a, const ml::CVec3& b) {
         *a = mSmoothEye;
         moved = 1;
     } else if (reset != 0) {
-        if (cf::CfGameManager::getNullPtrC(8) != 0) {
+        if (cf::CfGameManager::testDebugFlag(8) != 0) {
             textDebugPrint(0x10, 0x198, "water:%.2f y:%.3f", cfCamWaterBlend,
                                 eye.y - mSmoothEye.y);
         }
@@ -1980,7 +1980,7 @@ void cf::CfCamFollow::smoothEye(ml::CVec3* a, const ml::CVec3& b) {
         }
         camAccumOffset(&mSmoothEye, &mEye, this->testFollowFlag(8),
                           mFollowRate);
-        if (cf::CfGameManager::getNullPtrC(8) != 0) {
+        if (cf::CfGameManager::testDebugFlag(8) != 0) {
             textDebugPrint(0x10, 0x198, "blend:%.2f %.1f", mFollowRate, mCollideTimer);
         }
     }
@@ -2075,15 +2075,15 @@ void cf::CfCamFollow::runTransition() {
     mLastSource = stack90;
     mLastAim = stack90;
     mFollowRate = 0.1f;
-    int hasUnk80 = 0;
+    int isFadedOut = 0;
     CScn* scene = CfRes::getScene();
     if (scene != NULL) {
         ml::CCol4 stack68(*scene->getFadeColor());
         if (stack68.a >= 0.9f) {
-            hasUnk80 = 1;
+            isFadedOut = 1;
         }
     }
-    if (hasUnk80 == 0) {
+    if (isFadedOut == 0) {
         ml::CVec3 stack5C(mEye);
         smoothEye(&stack5C, stack90);
     } else {
@@ -2554,7 +2554,7 @@ bool cf::CfCamFollow::trackSlope(ml::CVec3* target) {
         }
 
         if (probeMode != 0 && (missCount >= 2 || dropCount >= 4)) {
-            if (cf::CfGameManager::getNullPtrC(8) != 0) {
+            if (cf::CfGameManager::testDebugFlag(8) != 0) {
                 textDebugPrint(0xC0, 0x70, "cliff adj:%d",
                                     missCount > dropCount ? missCount : dropCount);
             }
@@ -2766,10 +2766,10 @@ int cf::CfCamFollow::groundReset(ml::CVec3* eye, ml::CVec3* lastEye, ml::CVec3* 
         camSeedProbeVec(&v1, &v2);
         *out = v1;
         out->y = out->y + sCamGroundProbeOffsetY;
-        cfCamDebugVecA = *out;
-        cfCamDebugVecB = v2;
+        cfCamWaterPos = *out;
+        cfCamWaterNormal = v2;
         result = 1;
-        if (cf::CfGameManager::getNullPtrC(8) != 0) {
+        if (cf::CfGameManager::testDebugFlag(8) != 0) {
             textDebugPrint(0x90, 0x120, "water");
         }
     } else {
@@ -2809,7 +2809,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* aim, ml::CVec3* out, ml::CVec3*
             f32 distA = (*pos - *aim).length();
             
             f32 distB = (*pos - copyE0).length();
-            if (cf::CfGameManager::getNullPtrC(8) != 0) {
+            if (cf::CfGameManager::testDebugFlag(8) != 0) {
                 textDebugPrint(0x30, row, "[%.2f %.2f %.2f] [%.2f %.2f %.2f] l:%.3f %.3f", pos->x,
                               pos->y, pos->z, info->x, info->y, info->z, distA,
                               distB);
@@ -2877,7 +2877,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* aim, ml::CVec3* out, ml::CVec3*
             if (ok != 0) {
                 *out = snapA4 + (snap98 * scale);
                 result = 1;
-                if (cf::CfGameManager::getNullPtrC(8) != 0) {
+                if (cf::CfGameManager::testDebugFlag(8) != 0) {
                     textDebugPrint(0x10, 0x170, "WALL [%.2f %.2f %.2f]",
                                   snap98.x, snap98.y, snap98.z);
                 }

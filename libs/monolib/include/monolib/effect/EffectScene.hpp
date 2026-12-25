@@ -124,13 +124,13 @@ struct EffectScene {
     s32 segmentRegionTest(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& p);
     void endWhenFaded(); // name-guess
     void normalizeDirDelta(const ml::CVec3* a, const ml::CVec3* b);
-    void setupSceneMatrices(ml::CVec3* p1, ml::CVec3* p3);
+    void setupSceneMatrices(ml::CVec3* pos, ml::CVec3* dir);
     void driveAttachedLight(ml::CVec3* p);
     void markTrailDirty(); // name-guess
     void transformStoredDir(ml::CVec3* out);
-    void setupAxisRotation(ml::CMat34* a, u32 type, ml::CVec3* p3);
+    void setupAxisRotation(ml::CMat34* a, u32 type, ml::CVec3* dir);
     void computeInheritDir(ml::CVec3* out, u32 type);
-    void setupMatrixPair(ml::CMat34* a, ml::CMat34* b, s32 type, ml::CVec3* p1, ml::CMat34* rot, ml::CVec3* scale);
+    void setupMatrixPair(ml::CMat34* a, ml::CMat34* b, s32 type, ml::CVec3* pos, ml::CMat34* rot, ml::CVec3* scale);
     void updateLightColor(ml::CCol4* out, const ml::CVec3* pos);
     void buildScaleMatrix(f32* out, s32 i5, s32 i6, s32 i7);
 

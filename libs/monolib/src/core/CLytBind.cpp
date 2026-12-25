@@ -27,7 +27,6 @@
 #include "monolib/effect/CERot.hpp"
 #include "monolib/effect/CESinCos.hpp"
 
-// [.bss] 0x80661748-0x806617C0.
 // Marker-fan vertex texcoords (centre + ring), constructed by the TU's __sinit.
 ml::CVec3 sMarkerFanVertexColors[10] = {
     ml::CVec3(0.5f, 0.5f, 0.0f),

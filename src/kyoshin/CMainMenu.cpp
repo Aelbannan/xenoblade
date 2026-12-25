@@ -552,7 +552,7 @@ void CMainMenu::handleInput() {
 // name-guess: saving is not possible while a gimmick or the game forbids it, while the
 // player is busy or in the air, and from late in the story on.
 static inline int isSaveLocked() {
-    if (getGimmickGlobal() != 0 && (getGimmickGlobal()->mFlags & 0x8)) return 1;
+    if (getGimmickGlobal() != 0 && (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_SAVING)) return 1;
     if (gmPauseFlags & 0x40000000) return 1;
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != 0 && cf::CfGameManager::getPlayer(0)->mAnimTarget != 0) {
@@ -822,7 +822,7 @@ int CMainMenu::isInputBlocked() {
     if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) return 1;
     if (hasQuestWindow()) return 1;
     if (CSystemWindow::getInstance()) return 1;
-    if (getGimmickGlobal()->mFlags & 0x80000) return 1;
+    if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_MENU) return 1;
     // Presentation-flag / close gates.
     if (gmTestGameFlags(0x4) || gmTestGameFlags(0x400000) ||
         cf::CfGameManager::isEventActive() != 0) {

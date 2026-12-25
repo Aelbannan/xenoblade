@@ -232,7 +232,7 @@ void EffectNode::pushPalettePass() {
         CScnVirtualLight* light = this->mSchedule->mScene->mVirtualLight;
         ml::CCol4 amb = light->mAmbient;
         CEffectObj* owner = this->mOwner;
-        const u8* data = owner->mColorData;
+        const CSchedColorParams* data = owner->mColorData;
         f32 factor = CSchedColorParams::getAmbientFactor(data);
         amb = amb * factor * 2.0f;
         amb.clamp(0.0f, 1.0f);

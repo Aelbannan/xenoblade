@@ -4,11 +4,11 @@
 #include <revolution/MTX.h>
 #include <nw4r/math/math_types.h>
 #include "monolib/coli/CTaskColiManager.hpp"
+#include "monolib/coli/CColiNode.hpp"
 #include "monolib/coli/CColiProc.hpp"
 #include <monolib/math/CMat34.hpp>
 #include <monolib/math/CVec3.hpp>
 
-class CColiNode;
 class CScnItemModelNw4r;
 
 // Shapes of a spec file (CColiProcTarget). Every CColiEntry has a record in the
@@ -39,12 +39,6 @@ struct CColiHead {
     // Matrices of a moving shape: the next step, and the first.
     void stepBoneMtx(CColiMtxOut* dst, CScnItemModelNw4r* model);
     void initBoneMtx(CColiMtxOut* dst, CScnItemModelNw4r* model);
-};
-
-// CColiAabb with its axes as arrays.
-struct CColiBounds {
-    f32 max[3]; // 0x0
-    f32 min[3]; // 0xC
 };
 
 struct CColiSphereShape : CColiHead {
@@ -148,9 +142,9 @@ extern CColiUpdateFn ColiSpecUpdateHandlers[];
 extern CColiExpandFn ColiSpecExpandHandlers[];
 
 // The node the handlers work on, set by CColiWork's walks.
-extern CColiBounds* g_coliBounds;
+extern CColiAabb* g_coliBounds;
 extern ml::CVec3* g_coliBodySize;   // radius and height
 extern ml::CVec3* g_coliBodyPos;
 extern s16 g_coliBodyNode;          // matrix id of the body's bone, -1 = none
-extern const char* g_coliSpecTable;
+extern const CColiProcTarget* g_coliSpecTable;
 

@@ -583,7 +583,7 @@ int cf::CfGimmickObject::updateTimers() {
             if ((this->mPcWaitTimer -= dt) <= 0.0f) {
                 this->clrFlag(0x1);
             } else {
-                CfGimmick::setGlobalFlagC0042();
+                CfGimmick::freezeActors();
                 result = 1;
             }
         }
@@ -1462,7 +1462,7 @@ int cf::CfGimmickObject::runStep1And2() {
 int cf::CfGimmickObject::runStep3() {
     if (waitTouchSe() != 0) {
         if (mSteps[2].mPcWait != 0)
-            CfGimmick::setGlobalFlagC0002();
+            CfGimmick::forbidControl();
         return 0;
     }
     if (mStep3Wait != 0) {

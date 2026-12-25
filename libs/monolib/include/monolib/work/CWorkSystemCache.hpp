@@ -10,9 +10,8 @@ class CCacheItem {
 public:
     virtual ~CCacheItem();
 
-    u8 mName;                          // 0x4 (start of the name buffer)
-    u8 pad_5[0x3c - 0x5];                  // 0x5..0x3c
-    u32 mData; // 0x3c address of the file data
+    char mName[0x38]; // 0x4 file name without extension; name-guess: could be a shorter buffer and more members
+    u8* mData; // 0x3c the file data
     u32 mSize; // 0x40 size of the file data
     s32 mFramesLeft; // 0x44 the item goes at 0
     u8 mKeep; // 0x48 name-guess: mFramesLeft does not run
@@ -44,7 +43,7 @@ public:
 
 void SysCacheDecLoginRef(CCacheItem* item);
 u32 SysCacheCountListNodes(void);
-bool SysCacheFetchIndexedEntry(int index, u32* outData, u8** outName, u32* outSize);
+bool SysCacheFetchIndexedEntry(int index, u8** outData, const char** outName, u32* outSize);
 void SysCacheRemoveItem(CCacheItem* item);
 bool SysCacheItemWaitReady(CCacheItem* item);
 

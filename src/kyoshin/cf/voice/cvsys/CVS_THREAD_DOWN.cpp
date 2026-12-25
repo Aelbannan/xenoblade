@@ -46,8 +46,7 @@ void CVS_THREAD_DOWN::advanceSlot1() {
 }
 
 // Advance/play function for voice slot 2 (slot2).
-// Copies init data from lbl_eu_80539A80 into the base state words 0x00-0x08,
-// checks if the voice is still active, and if inactive, plays a voice ID
+// Checks if the voice is still active, and if inactive, plays a voice ID
 // chosen by mtRand(2): 0x713 when rand==0, otherwise 0x70E.
 void CVS_THREAD_DOWN::advanceSlot2() {
     if (isThreadVoiceActive() != 0) {

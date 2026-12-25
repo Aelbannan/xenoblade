@@ -281,7 +281,7 @@ void cf::CfObjectMap::updateFrame() {
     }
     CTaskLOD::setLODPlaySpeed(value);
     u32 v = getWeatherArea();
-    if (getGimmickGlobal()->mFlags & 0x80) {
+    if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_AREA_WEATHER) {
         v = getGimmickGlobal()->mWeatherArea & 0xFFFF;
     }
     value = 60.0f;

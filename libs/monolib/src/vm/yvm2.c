@@ -257,7 +257,7 @@ BOOL vmLink(u8* pData){
     }
 
     //Load plugin imports
-    PluginImportEntry* pluginImports = (PluginImportEntry*)getSectionEntriesPtr(header->pluginImportsOfs);
+    PluginImportEntry* pluginImports = getSectionEntriesPtr(header->pluginImportsOfs);
 
     for(i = 0; i < header->pluginImportsOfs->entries; i++){
         //Search for the plugin entry
@@ -271,7 +271,7 @@ BOOL vmLink(u8* pData){
     }
 
     //Load OC imports
-    OCImportEntry* ocImports = (OCImportEntry*)getSectionEntriesPtr(header->ocImportsOfs);
+    OCImportEntry* ocImports = getSectionEntriesPtr(header->ocImportsOfs);
 
     for(i = 0; i < header->ocImportsOfs->entries; i++){
         //Search for the OC entry
@@ -283,7 +283,7 @@ BOOL vmLink(u8* pData){
     }
 
     //Load function imports
-    FunctionImportEntry* funcImports = (FunctionImportEntry*)getSectionEntriesPtr(header->functionImportsOfs);
+    FunctionImportEntry* funcImports = getSectionEntriesPtr(header->functionImportsOfs);
 
     for(i = 0; i < header->functionImportsOfs->entries; i++){
         const char* packageName = vmIdPoolGet(header, funcImports[i].package);
@@ -299,7 +299,7 @@ BOOL vmLink(u8* pData){
     }
 
     //Load static var data
-    VMArg* staticVarEntryPtr = (VMArg*)getSectionEntriesPtr(header->staticVarsOfs);
+    VMArg* staticVarEntryPtr = getSectionEntriesPtr(header->staticVarsOfs);
 
     for (k = 0; k < header->staticVarsOfs->entries; k++) {
         vmInitDataLink(header,staticVarEntryPtr);
@@ -310,7 +310,7 @@ BOOL vmLink(u8* pData){
     for (k = 0; k < header->localPoolOfs->entries; k++) {
         void* local = vmLocalPoolGet(header, k);
         LocalPoolEntry* localEntry = (LocalPoolEntry*)local;
-        VMArg* tempPtr = (VMArg*)getRelativePtr(local);
+        VMArg* tempPtr = getRelativePtr(local);
 
         for (u32 j = 0; j < localEntry->count; j++) {
             vmInitDataLink(header, tempPtr);
@@ -1039,7 +1039,7 @@ u32 vmFuncFarSearch(const char* pPackageName, const char* pFuncName){
         if(name != NULL && strcmp(name, pPackageName) == 0){
             SBHeader* header = vmState.packages[i].scriptDataPtr;
             SBSectionHeader* funcPool = header->functionPoolOfs;
-            entries = (FunctionPoolEntry*)getSectionEntriesPtr(funcPool);
+            entries = getSectionEntriesPtr(funcPool);
 
             //Check all functions in the package's function pool for a match
             for(j = 0; j < funcPool->entries; j++){
@@ -1459,7 +1459,7 @@ int vmc_ld_plugin(VMThread* pThread, u8 code){
 }
 
 int vmc_ld_func_far(VMThread* pThread, u8 code){
-    FunctionImportEntry* entries = (FunctionImportEntry*)getSectionEntriesPtr(pThread->scriptData->functionImportsOfs);
+    FunctionImportEntry* entries = getSectionEntriesPtr(pThread->scriptData->functionImportsOfs);
     int pc = pThread->reg.pc;
     int val = vmDataGet(pThread, pc + 1, vmcOpcodes[code].paramSize);
     VMArg* arg = vmStackNextGet(pThread);
@@ -2042,7 +2042,7 @@ int vmc_next(VMThread* pThread, u8 code){
 }
 
 int vmc_plugin(VMThread* pThread, u8 code){
-    PluginImportEntry* entries = (PluginImportEntry*)getSectionEntriesPtr(pThread->scriptData->pluginImportsOfs);
+    PluginImportEntry* entries = getSectionEntriesPtr(pThread->scriptData->pluginImportsOfs);
     int pc = pThread->reg.pc;
     int no = vmDataGet(pThread, pc + 1, vmcOpcodes[code].paramSize);
     return vmc_plugin_entry(pThread, code, entries[no].plugin, entries[no].func);
@@ -2060,7 +2060,7 @@ int vmc_call_far(VMThread* pThread, u8 code){
 int vmc_get_oc(VMThread* pThread, u8 code){
     int pc = pThread->reg.pc;
     u32 no = vmDataGet(pThread, pc + 1, vmcOpcodes[code].paramSize);
-    OCImportEntry* entries = (OCImportEntry*)getSectionEntriesPtr(pThread->scriptData->ocImportsOfs);
+    OCImportEntry* entries = getSectionEntriesPtr(pThread->scriptData->ocImportsOfs);
     u32 argCnt = (pThread->stack + pThread->reg.sp)[-1].value.uintVal;
     pThread->waitMode = FALSE;
     u16 oc = entries[no].oc;

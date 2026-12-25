@@ -9,10 +9,7 @@ inline float u8ToF32(u8 v) {
 const int NUM_BUTTONS_WIIMOTE_NUNCHUCK = 14;
 const int NUM_BUTTONS_CLASSIC = 16;
 
-// ---- Retail sbss data (blob monolibdata1 dissolve): 8-byte slot 0x80665630 ----
-// Word 0 holds the heap-allocated CPadData pointer (the retail code reads the
-// first word of this 8-byte slot; there is no separate sPadDataSlots[0] static -- the
-// header's private static member is declared but never defined here).
+// Only the first one is used.
 CPadData* sPadDataSlots[2];
 
 CWpadStatus* CPadManager::getWpadStatus(int index){
@@ -115,7 +112,6 @@ void CPadManager::setRightStickDeadzone(float value){
 
 
 void CPad::setExtensionCB(s32 chan, s32 result){
-    //TODO: can this be matched better?
     if(result != KPAD_ERR_OK){
         if(result != -1) return;
     }else{

@@ -136,7 +136,7 @@ int realtimeEventStart(VMThread* pThread) {
     }
     if (proceeding != 0) {
         cf::CfGameManager::startRealtimeEvent();
-        cf::CBattleManager::getInstance()->markList3ActorsFlag40();
+        cf::CBattleManager::getInstance()->removeEnemies();
     }
     return 0;
 }

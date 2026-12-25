@@ -287,10 +287,6 @@ inline unsigned long packShift27(unsigned long a, unsigned long b) {
 bool stripExtension(ml::FixStr<64>& dest, const char* src);
 int getDeviceFileSize(const char* path);
 
-// The work cache: number of its entries, and one entry with item, buffer and value.
-u32 SysCacheCountListNodes(void);
-bool SysCacheFetchIndexedEntry(int index, u32* outData, u8** outName, u32* outSize);
-
 int isStringEqual(const char* s1, const char* s2);
 
 class CFileHandle; // full definition in monolib/device/CFileHandle.hpp

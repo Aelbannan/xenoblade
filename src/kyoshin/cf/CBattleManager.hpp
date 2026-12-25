@@ -89,14 +89,15 @@ namespace cf{
         static bool isVisionState(CVision::StateFunc state) { return getInstance()->mVision.mState == state; }
         static CBattleManager* spInstance;
 
-        static void getBattleStateA();
-        static void getBattleStateB();
+        static void create();
+        static void destroy();
         void resetBattleState();
         void setObserving(u32 value);
         void countDefeat(s32 key);
         s32 findActorByKind(s32 kind);
-        void raiseBattleFlag10();
-        void dropBattleFlag10();
+        // The two sides of the script command voiceEvent. name-guess
+        void startVoiceEvent();
+        void endVoiceEvent();
         void sendActorEvent(cf::CfObjectActor* target);
         void refreshChainEnum();
         void onActorsEmpty();
@@ -113,11 +114,11 @@ namespace cf{
         s32 applyHitStop10(cf::CfObjectActor* accessor, cf::CBattleStateEntry* evt, cf::CActorMove* target);
         void runBattleEvent(cf::CfObjectActor* accessor, cf::CBattleStateEntry* event, cf::CActorMove* target);
         void preCalcTotalDamage(cf::CfObjectActor* actor, f32* outDamage, u32* outCount);
-        void previewBattleDamage(CVisionSub* actor, cf::CActorParam* obj, f32* outDamage, s32* outFlag);
+        void previewBattleDamage(CVisionSub* actor, cf::CfObjectActor* obj, f32* outDamage, s32* outFlag);
         void spreadChainArtsHits(cf::CfObjectActor* target, cf::CfObjectActor* attacker, cf::CActorMove* move);
         CfObjectActor* getFirstActor();
         CfObjectActor* getNextActor(CfObject* obj);
-        void markList3ActorsFlag40();
+        void removeEnemies(); // name-guess
         s32 emitBattleMoveEvents(cf::CfObjectActor* actorA, cf::CfObjectActor* actorB, cf::CBattleStateEntry* evt, cf::CActorMove* stat);
         void update();
         void registerBattleActor(cf::CfObjectActor* actor);

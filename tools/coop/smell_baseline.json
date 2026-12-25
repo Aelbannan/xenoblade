@@ -116,7 +116,9 @@
    "void_ptr": 4
   },
   "libs/monolib/include/monolib/core/CSchedAnimItem.hpp": {
-   "c_style_ptr_cast": 49
+   "c_style_prim_ptr_cast": 1,
+   "c_style_ptr_cast": 1,
+   "void_ptr": 5
   },
   "libs/monolib/include/monolib/core/CSchedule.hpp": {
    "c_style_prim_ptr_cast": 1,
@@ -181,9 +183,7 @@
   "libs/monolib/include/monolib/effect/CERot.hpp": {},
   "libs/monolib/include/monolib/effect/CESinCos.hpp": {},
   "libs/monolib/include/monolib/effect/CETrail.hpp": {},
-  "libs/monolib/include/monolib/effect/CEffectObj.hpp": {
-   "c_style_ptr_cast": 1
-  },
+  "libs/monolib/include/monolib/effect/CEffectObj.hpp": {},
   "libs/monolib/include/monolib/effect/EffResType.hpp": {},
   "libs/monolib/include/monolib/effect/EffectDrawCtx.hpp": {},
   "libs/monolib/include/monolib/effect/EffectNode.hpp": {},
@@ -206,6 +206,7 @@
   },
   "libs/monolib/include/monolib/lib/CLibHbmControl.hpp": {},
   "libs/monolib/include/monolib/lib/CLibLayout.hpp": {
+   "manual_dtor_call": 1,
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/lib/CLibStaticData.hpp": {
@@ -421,9 +422,9 @@
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/vm/yvm_util.h": {
-   "c_style_prim_ptr_cast": 10,
+   "c_style_prim_ptr_cast": 8,
    "deref_arith": 1,
-   "ptr_arith": 2,
+   "ptr_arith": 1,
    "ptr_pun_deref": 2,
    "ptr_to_int_cast": 1,
    "void_ptr": 3
@@ -471,8 +472,8 @@
    "c_style_ptr_cast": 3
   },
   "libs/monolib/src/coli/CColiProc.cpp": {
-   "c_style_prim_ptr_cast": 4,
-   "c_style_ptr_cast": 12,
+   "c_style_prim_ptr_cast": 2,
+   "c_style_ptr_cast": 10,
    "ptr_to_int_cast": 1
   },
   "libs/monolib/src/coli/CColiProcBase.cpp": {},
@@ -494,10 +495,10 @@
   },
   "libs/monolib/src/core/CDrawGX.cpp": {},
   "libs/monolib/src/core/CEffectPool.cpp": {
-   "c_style_prim_ptr_cast": 6,
-   "c_style_ptr_cast": 7,
+   "c_style_prim_ptr_cast": 2,
+   "c_style_ptr_cast": 4,
    "pseudo_member": 2,
-   "ptr_to_int_cast": 1,
+   "ptr_to_int_cast": 2,
    "void_ptr": 1
   },
   "libs/monolib/src/core/CException.cpp": {
@@ -520,13 +521,15 @@
   "libs/monolib/src/core/CRsrcData.cpp": {
    "void_ptr": 3
   },
-  "libs/monolib/src/core/CSchedAnimItem.cpp": {},
+  "libs/monolib/src/core/CSchedAnimItem.cpp": {
+   "void_ptr": 3
+  },
   "libs/monolib/src/core/CSchedule.cpp": {
    "c_style_prim_ptr_cast": 1
   },
   "libs/monolib/src/core/CScheduleItem.cpp": {},
   "libs/monolib/src/core/CScriptCode.cpp": {
-   "c_style_prim_ptr_cast": 5
+   "c_style_prim_ptr_cast": 1
   },
   "libs/monolib/src/core/CSplitFrame.cpp": {},
   "libs/monolib/src/core/CTaskManager.cpp": {},
@@ -603,15 +606,13 @@
   "libs/monolib/src/effect/CERot.cpp": {},
   "libs/monolib/src/effect/CESinCos.cpp": {},
   "libs/monolib/src/effect/CETrail.cpp": {
-   "c_style_prim_ptr_cast": 2,
+   "c_style_prim_ptr_cast": 1,
    "extern_c_nonlbl_decl": 1,
    "reg_local": 1,
    "void_ptr": 1
   },
   "libs/monolib/src/effect/CETrailLight.cpp": {},
-  "libs/monolib/src/effect/CEffectObj.cpp": {
-   "c_style_ptr_cast": 2
-  },
+  "libs/monolib/src/effect/CEffectObj.cpp": {},
   "libs/monolib/src/effect/EffCtl.cpp": {},
   "libs/monolib/src/effect/EffectDrawCtx.cpp": {},
   "libs/monolib/src/effect/EffectFog.cpp": {},
@@ -622,7 +623,6 @@
    "void_ptr": 4
   },
   "libs/monolib/src/effect/EffectScene.cpp": {
-   "c_style_ptr_cast": 2,
    "ptr_pun_deref": 2
   },
   "libs/monolib/src/effect/Unknown1.cpp": {},
@@ -898,11 +898,10 @@
   "libs/monolib/src/util/CPathUtil.cpp": {},
   "libs/monolib/src/util/CStopwatchUtil.cpp": {},
   "libs/monolib/src/util/MemManager.cpp": {
-   "c_style_prim_ptr_cast": 8,
    "manual_dtor_call": 2,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 7,
-   "void_ptr": 21
+   "void_ptr": 18
   },
   "libs/monolib/src/work/CEvent1.cpp": {
    "reinterpret_cast": 1,
@@ -1382,7 +1381,6 @@
   },
   "src/kyoshin/CFloorMap.cpp": {
    "goto_count": 2,
-   "manual_dtor_call": 2,
    "reinterpret_cast": 1
   },
   "src/kyoshin/CFloorMap.hpp": {},
@@ -1422,7 +1420,6 @@
   },
   "src/kyoshin/CMapSel.hpp": {},
   "src/kyoshin/CMiniMap.cpp": {
-   "manual_dtor_call": 1,
    "reinterpret_cast": 1
   },
   "src/kyoshin/CMiniMap.hpp": {},
@@ -1594,7 +1591,7 @@
    "reinterpret_cast": 1
   },
   "src/kyoshin/action/CActParamData.cpp": {
-   "c_style_prim_ptr_cast": 8,
+   "c_style_prim_ptr_cast": 4,
    "goto_count": 10,
    "reinterpret_cast": 3
   },
@@ -1602,9 +1599,7 @@
   "src/kyoshin/cf/CActParamAnimGame.cpp": {},
   "src/kyoshin/cf/CActParamAnimGame.hpp": {},
   "src/kyoshin/cf/CArtsComboTimer.cpp": {},
-  "src/kyoshin/cf/CArtsParam.cpp": {
-   "memset_this": 1
-  },
+  "src/kyoshin/cf/CArtsParam.cpp": {},
   "src/kyoshin/cf/CArtsParam.hpp": {},
   "src/kyoshin/cf/CArtsSet.hpp": {},
   "src/kyoshin/cf/CBattleManager.cpp": {
@@ -1632,11 +1627,11 @@
    "void_ptr": 2
   },
   "src/kyoshin/cf/CItem.cpp": {
-   "c_style_prim_ptr_cast": 14,
-   "c_style_ptr_cast": 17,
+   "c_style_prim_ptr_cast": 3,
+   "c_style_ptr_cast": 11,
    "pseudo_member": 1,
    "raw_hex_escape_str": 1,
-   "void_ptr": 1
+   "void_ptr": 2
   },
   "src/kyoshin/cf/CMcaFile.cpp": {
    "c_style_ptr_cast": 1,
@@ -1770,7 +1765,6 @@
   "src/kyoshin/cf/CfPopManager.cpp": {},
   "src/kyoshin/cf/CfPopManager.hpp": {},
   "src/kyoshin/cf/CfRes.cpp": {
-   "c_style_prim_ptr_cast": 1,
    "pseudo_member": 1,
    "reinterpret_cast": 2,
    "void_ptr": 27
@@ -1916,7 +1910,9 @@
   "src/kyoshin/cf/chain/CChainTimer.hpp": {},
   "src/kyoshin/cf/chain/CChainVoice.cpp": {},
   "src/kyoshin/cf/object/CAIAction.cpp": {},
-  "src/kyoshin/cf/object/CAIAction.hpp": {},
+  "src/kyoshin/cf/object/CAIAction.hpp": {
+   "reinterpret_cast": 1
+  },
   "src/kyoshin/cf/object/CAIActionApi.hpp": {},
   "src/kyoshin/cf/object/CAIActionSlot.hpp": {
    "memset_this": 2
@@ -6789,6 +6785,62 @@
    "to": 2,
    "date": "2026-12-26",
    "reason": "the archive lookup returns u8*, the result is a typed file now"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/core/CSchedAnimItem.hpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 5,
+   "date": "2026-12-26",
+   "reason": "the functions that walk entries of any kind take void*, in place of 48 class pointer casts in the header"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/core/CSchedAnimItem.hpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-26",
+   "reason": "SchedEntryAt steps by a stride in bytes"
+  },
+  {
+   "tu": "libs/monolib/src/core/CSchedAnimItem.cpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 3,
+   "date": "2026-12-26",
+   "reason": "definitions of the functions that walk entries of any kind"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/lib/CLibLayout.hpp",
+   "metric": "manual_dtor_call",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-26",
+   "reason": "destroyPane in place of three written-out copies in CFloorMap and CMiniMap"
+  },
+  {
+   "tu": "libs/monolib/src/core/CEffectPool.cpp",
+   "metric": "ptr_to_int_cast",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-26",
+   "reason": "getTplData in place of five conversions at the uses"
+  },
+  {
+   "tu": "src/kyoshin/cf/CItem.cpp",
+   "metric": "void_ptr",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-26",
+   "reason": "local of getKindList that collects record tables and byte tables, 17 casts gone"
+  },
+  {
+   "tu": "src/kyoshin/cf/object/CAIAction.hpp",
+   "metric": "reinterpret_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-26",
+   "reason": "CAIActionTableEntry::next in place of three casts in CAIAction.cpp"
   }
  ]
 }

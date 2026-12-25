@@ -125,7 +125,7 @@ void cf::CfObjectImplWalker::onBattleChange() {
     CfObjectImplPc::onBattleChange();
     if (gmPauseFlags & 0x00080000) return;
 
-    if (mActor->mTarget[0] != 0 && cf::CfGameManager::getNullPtrC(0x800) == 0 &&
+    if (mActor->mTarget[0] != 0 && cf::CfGameManager::testDebugFlag(0x800) == 0 &&
         (mActor->mTarget[0]->mMoveFlags & 0x80)) {
         // The player's first time here counts as an award.
         cf::CfObjectActor* playerObj = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
@@ -565,7 +565,7 @@ void cf::CfObjectImplWalker::onTalkRequested() {
     u16 m = cf::CfGameManager::getClockMinute();
     u32 t = (u32)m + (u32)h * 60;
     if ((0x167 <= t && t <= 0x169) || (0x437 <= t && t <= 0x439)) return;
-    if (getGimmickGlobal()->mFlags & 0x4000000) return;
+    if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_TOUCH_WAIT) return;
     cf::CfObject* actor = findObjectById((int)CfObjectSelectorData::getInstance()->getTargetId());
     if (actor == 0) {
         actor = findObjectById((int)mActor->getTargetId());
@@ -609,7 +609,7 @@ void cf::CfObjectImplWalker::onTalkRequested() {
         if (mActor->checkObjFlags(1) == 0) {
             CUIWindowManager::closeAll(1, 1);
         }
-        CMenuUpdate::signalField64();
+        CMenuUpdate::requestRemove();
         mgr->setObjFlags(1);
         mgr->setTargetId(mActor->mObjectId);
         cf::CActParamAnimGame* sub = mgr->mTarget[0];
@@ -646,7 +646,7 @@ void cf::CfObjectImplWalker::onTalkRequested() {
                     }
                 }
             }
-            awardCount8F();
+            awardCountTalk();
         }
     } else if ((kindFlags & cf::CfObject::KIND_POINT) || (kindFlags & cf::CfObject::KIND_ATTR)) {
         cf::CfObjectPoint* point =
@@ -660,7 +660,7 @@ void cf::CfObjectImplWalker::onTalkRequested() {
             CMenuKizunagram::isCreated() != 0 ||
             CMenuTutorialList::isCreated() != 0 ||
             CSysWinBuff::getInstance() != 0) return;
-        CMenuUpdate::signalField64();
+        CMenuUpdate::requestRemove();
         point->setObjFlags(1);
         gmGameFlags |= 0x1000000;
         {
@@ -780,7 +780,7 @@ int cf::CfObjectImplWalker::stepPartyTalk(int battleId, int slot) {
                                 mTalkStep++;
                                 talk->lookAtNode(mActor, "JUhead");
                                 talk->setObjState(1);
-                                awardCount91();
+                                awardCountReply();
                                 return 1;
                             }
                         }
@@ -855,7 +855,7 @@ void cf::CfObjectImplWalker::tryStartBattle() {
             CMenuKizunagram::isCreated() != 0 ||
             CMenuTutorialList::isCreated() != 0 ||
             CSysWinBuff::getInstance() != 0) return;
-        CMenuUpdate::signalField64();
+        CMenuUpdate::requestRemove();
         mgr->setObjFlags(1);
         mgr->setTargetId(mActor->mObjectId);
         toggleObjectMask8(0x00080000, true);

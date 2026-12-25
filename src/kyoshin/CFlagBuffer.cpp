@@ -779,10 +779,10 @@ CFlagBuffer* CFlagBuffer::build(int target) {
     return NULL;
 }
 
-// The arg1-th id of a range packed as first id (high half) and count (low half), or -1.
-int getFlagInRange(unsigned int arg0, int arg1) {
-    unsigned int low = arg0 & 0xffff;
-    unsigned int high = arg0 >> 16;
-    if (arg1 >= (int)low) return -1;
-    return high + arg1;
+// The index-th id of a range packed as first id (high half) and count (low half), or -1.
+int getFlagInRange(unsigned int range, int index) {
+    unsigned int count = range & 0xffff;
+    unsigned int first = range >> 16;
+    if (index >= (int)count) return -1;
+    return first + index;
 }

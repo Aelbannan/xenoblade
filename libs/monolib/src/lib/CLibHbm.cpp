@@ -18,7 +18,6 @@ int CLibHbm::sCurWpadChannel = -1;
 #define sTplTexObj sTplTexObjBuf
 extern GXTexObj sTplTexObjBuf; // storage defined in CException.cpp's .bss slice
 
-// [.sbss] 0x806656F8-0x80665708, declaration order = retail order.
 CLibHbm* CLibHbm::spInstance;
 bool CLibHbm::sIsHomeIgnored;
 TPLPalette* CLibHbm::spHbmstopTplData;

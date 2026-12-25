@@ -15,8 +15,8 @@
 
 using cf::CtrlMoveNpc;
 
-int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
-                  const char* p4, const char* p5, const char* p6, const char* p7);
+int isNpcRowUsable(u32 idx, const char* questCol, const char* questMinCol, const char* questMaxCol,
+                  const char* storyMinCol1, const char* storyMaxCol1, const char* storyMinCol2, const char* storyMaxCol2);
 
 extern void (CtrlMoveNpc::*const __ptmf_null)();
 
@@ -124,48 +124,48 @@ void clearNpcRowBitmap() {
 
 
 
-// Whether a table row applies now: p1..p3 name the quest and its first and last flag,
-// p4..p7 two ranges of the story flag. Rows marked "erase" are off during events.
-int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
-                  const char* p4, const char* p5, const char* p6, const char* p7) {
+// Whether a table row applies now: the columns name the quest with the first and last step
+// and two ranges of the story progress. Rows marked "erase" are off during events.
+int isNpcRowUsable(u32 idx, const char* questCol, const char* questMinCol, const char* questMaxCol,
+                  const char* storyMinCol1, const char* storyMaxCol1, const char* storyMinCol2, const char* storyMaxCol2) {
     BdatHeader* bdat = ::cf::CfBdat::spCurMapLodListFileData;
-    BdatValue v0 = getBdatStringColumnValue(bdat, "erase", idx);
-    int v0b = v0.b;
-    if ((gmGameFlags & (0x02000000u | 0x400u)) && v0b != 0) {
+    BdatValue erase = getBdatStringColumnValue(bdat, "erase", idx);
+    int erased = erase.b;
+    if ((gmGameFlags & (0x02000000u | 0x400u)) && erased != 0) {
         return 0;
     }
 
-    u16 range0 = (u16)cf::CfGameManager::getStoryProgress();
-    BdatValue v20 = getBdatStringColumnValue(bdat, p4, idx);
-    BdatValue v1c = getBdatStringColumnValue(bdat, p5, idx);
-    BdatValue v18 = getBdatStringColumnValue(bdat, p6, idx);
-    BdatValue v14 = getBdatStringColumnValue(bdat, p7, idx);
-    int flag1 = 1;
-    if (v1c.h != 0 && (u32)v20.h <= (u32)range0 &&
-        (u32)range0 <= (u32)v1c.h) flag1 = 0;
-    if (v14.h != 0 && (u32)v18.h <= (u32)range0 &&
-        (u32)range0 <= (u32)v14.h) flag1 = 0;
+    u16 story = (u16)cf::CfGameManager::getStoryProgress();
+    BdatValue storyMin1 = getBdatStringColumnValue(bdat, storyMinCol1, idx);
+    BdatValue storyMax1 = getBdatStringColumnValue(bdat, storyMaxCol1, idx);
+    BdatValue storyMin2 = getBdatStringColumnValue(bdat, storyMinCol2, idx);
+    BdatValue storyMax2 = getBdatStringColumnValue(bdat, storyMaxCol2, idx);
+    int storyResult = 1;
+    if (storyMax1.h != 0 && (u32)storyMin1.h <= (u32)story &&
+        (u32)story <= (u32)storyMax1.h) storyResult = 0;
+    if (storyMax2.h != 0 && (u32)storyMin2.h <= (u32)story &&
+        (u32)story <= (u32)storyMax2.h) storyResult = 0;
 
-    BdatValue v10 = getBdatStringColumnValue(bdat, p1, idx);
-    int flag2 = 1;
-    if (v10.h != 0) {
-        u16 range1 = (u16)cf::CfGameManager::getQuestProgress((u32)v10.h);
-        BdatValue v0c = getBdatStringColumnValue(bdat, p2, idx);
-        BdatValue v08 = getBdatStringColumnValue(bdat, p3, idx);
-        int v08b = v08.b;
-        if ((u32)v0c.b <= (u32)range1 && (u32)range1 <= (u32)v08b)
-            flag2 = 0;
+    BdatValue quest = getBdatStringColumnValue(bdat, questCol, idx);
+    int questResult = 1;
+    if (quest.h != 0) {
+        u16 progress = (u16)cf::CfGameManager::getQuestProgress((u32)quest.h);
+        BdatValue questMin = getBdatStringColumnValue(bdat, questMinCol, idx);
+        BdatValue questMax = getBdatStringColumnValue(bdat, questMaxCol, idx);
+        int questMaxValue = questMax.b;
+        if ((u32)questMin.b <= (u32)progress && (u32)progress <= (u32)questMaxValue)
+            questResult = 0;
 
-        if (v1c.h != 0 || v14.h != 0) {
+        if (storyMax1.h != 0 || storyMax2.h != 0) {
             int ret = 0;
-            if (flag1 != 0 || flag2 != 0) {
+            if (storyResult != 0 || questResult != 0) {
                 ret = 1;
             }
             return ret;
         }
-        return flag2;
+        return questResult;
     }
-    return flag1;
+    return storyResult;
 }
 
 // name-guess: checks a row of the map LOD list against its quest and story flag columns. Inlined into

@@ -2,11 +2,6 @@
 #include "monolib/core.hpp"
 #include "monolib/util.hpp"
 
-// pssCreateView's FixStr name is a plain string literal; MWCC pools it as
-// the TU's 7-byte rodata string entry. Retail has the same pooled entry,
-// and a named const definition would land in .sdata2 instead of .rodata,
-// so the natural literal is the faithful source shape.
-
 CProc::CProc(const char* pName, CWorkThread* pParent, s16 capacity) :
 CWorkThread(pName, pParent, capacity),
 mParentViewID(mtl::INVALID_HANDLE),

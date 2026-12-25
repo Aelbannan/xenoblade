@@ -110,7 +110,7 @@ namespace cf {
 }
 
 void cf::CAttackSet::resetAttackSetArts() {
-    std::memset(this, 0, 0xc);
+    std::memset(mArtsIds, 0, sizeof(mArtsIds));
     for (int i = 0; i < 6; i++) {
         mAttackParams[i].clearArtsRecord();
     }
@@ -446,7 +446,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
     if (!(flags & 0x2) && mRecastLeft > 0.0f) result |= 0x2;
     if (!(flags & 0x4) && mCastLeft > 0.0f) result |= 0x80;
 
-    // Gate 0x8: hit charge.
+    // Gate 0x8: value 08 below zero, unless status 0x30 is active.
     if (!(flags & 0x8)) {
         if (!actor->isStatusActive(0x30) && 0.0f > actor->getValue08()) {
             result |= 0x8;

@@ -54,7 +54,7 @@ public:
         mObjInfo.push_back(info);
         mObjList.push_back(&mObjInfo.back());
     }
-    u32 getObjCount(); // out of line in CfObjectManager.cpp (us-800ba2a0)
+    u32 getObjCount(); // defined in CfObjectManager.cpp
     void appendEnumEntries(CfObjEnumList* src);
     void appendObjectById(int objectId);
     u32 findFirstCleanObjectId();

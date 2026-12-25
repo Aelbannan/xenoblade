@@ -33,8 +33,8 @@ extern ml::CVec3 cfCamProbeVec;                // hit position of the last probe
 extern ml::CVec3 cfCamProbeNormal;             // hit normal of the last probe
 extern ml::CVec3 cfCamLookatOffset;
 extern ml::CVec3 sCameraDefaults;              // default look-at offset
-extern ml::CVec3 cfCamDebugVecA;
-extern ml::CVec3 cfCamDebugVecB;
+extern ml::CVec3 cfCamWaterPos;                // point of the water the eye was lifted from. name-guess
+extern ml::CVec3 cfCamWaterNormal;             // its normal; both are only written
 extern u8 cfCamInitGate;
 extern CamShakeParams sCamShakeParamsA;
 extern CamShakeParams sCamShakeParamsB;

@@ -1,6 +1,4 @@
 // CVS_THREAD_VISION_BREAK: Voice thread for vision-break status effect.
-// Five matched functions: completion callback, voice removal, voice selector,
-// factory constructor, and the playback/iteration dispatcher.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"

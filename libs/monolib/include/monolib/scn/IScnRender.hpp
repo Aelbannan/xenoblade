@@ -16,8 +16,8 @@ public:
 // with a frame id; CScnRootNw4r's CALC_WORLD callback calls cbRenderPair(scn, frame)
 // for every pair whose id matches the current frame. Same slot shape as
 // IScnRender but a distinct class: retail CTaskGameEff's dtor extab destroys
-// its +0x54 base with this class's dtor (0x80045150) and its +0x58 base with
-// __dt__10IScnRenderFv (0x80040898).
+// its +0x54 base with this class's dtor and its +0x58 base with
+// IScnRender's.
 class IScnRenderPair {
 public:
     virtual ~IScnRenderPair() {}

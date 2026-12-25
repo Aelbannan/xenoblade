@@ -23,7 +23,7 @@ class CFileHandle;
 // The pages of one tutorial.
 class CTutorial : public IWorkEvent {
 public:
-    CTutorial(u8 param_1, u8 param_2);
+    CTutorial(u8 tutorialId, u8 loadsBdat);
     virtual ~CTutorial();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 

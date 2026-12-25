@@ -31,7 +31,7 @@ u8 sNandDirEntryBuffer[0x200] __attribute__((aligned(32))); // directory listing
 CfNandPartySnapshot gCfNandPartySnapshot;
 cf::CfNandManager* gpCfNandManager;
 unsigned char gCfNandFileEventPending;
-unsigned char gNandTeardownByte;
+unsigned char gNandInWater;
 unsigned short gNandEventStatus;  // name-guess: status bits of the last file event
 enum CfNandCaptureState {
     NAND_CAPTURE_IDLE = 0,
@@ -141,7 +141,7 @@ cf::CfNandManager::CfNandManager(CScn* scene)
     mMoveHook = *reinterpret_cast<MoveHook*>(__ptmf_null);
     gpCfNandManager = this;
     gCfNandFileEventPending = 0;
-    gNandTeardownByte = 0;
+    gNandInWater = 0;
     gCfNandCaptureState = NAND_CAPTURE_IDLE;
     gNandTeardownFlag = 0;
     gpCfNandCaptureBuf = 0;
@@ -166,7 +166,7 @@ cf::CfNandManager::~CfNandManager() {
     }
     gpCfNandManager = 0;
     gCfNandFileEventPending = 0;
-    gNandTeardownByte = 0;
+    gNandInWater = 0;
     gCfNandCaptureState = NAND_CAPTURE_IDLE;
     gNandTeardownFlag = 0;
     gCfNandRestoredEventFlag = 0;
@@ -239,11 +239,11 @@ u16 CfNandWorkBuf::pack() {
 
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     bool hasModel = player != 0 && player->mTarget[0] != 0;
-    u8 placeFlag;
+    u8 inWater;
     if (hasModel) {
-        placeFlag = (player->mTarget[0]->mMoveFlags >> 1) & 1;
+        inWater = (player->mTarget[0]->mMoveFlags >> 1) & 1;
     } else {
-        placeFlag = 0;
+        inWater = 0;
     }
 
     for (u32 i = 0; i < 14; i++) {
@@ -269,11 +269,11 @@ u16 CfNandWorkBuf::pack() {
         u32 exp = src->mParam.mExp;
         u32 ap = src->mParam.mAp;
         tension = src->mParam.mTension;
-        out->f2A0 = usedExp;
-        out->f2A4 = exp;
-        out->f2A8 = ap;
+        out->mUsedExp = usedExp;
+        out->mExp = exp;
+        out->mAp = ap;
         out->mTension = tension;
-        out->f2C0 = placeFlag;
+        out->mInWater = inWater;
         std::memset(out->tail, 0, sizeof(out->tail));
         out->kizuna.pack(&src->mStatusTable);
     }
@@ -664,9 +664,9 @@ int CfNandSaveImage::apply() {
             dst->arts = saved->head.arts;
             entry->mParam.mTableStats = saved->battleParams;
             *entry->mParam.getCurrentStats() = entry->mParam.mTableStats;
-            entry->mParam.setExpAndAp(saved->f2A0, saved->f2A4, saved->f2A8);
+            entry->mParam.setExpAndAp(saved->mUsedExp, saved->mExp, saved->mAp);
             entry->mParam.mTension = saved->mTension;
-            gNandTeardownByte = gmVoiceFlag5D = saved->f2C0 != 0;
+            gNandInWater = gmSavedInWater = saved->mInWater != 0;
             saved->kizuna.unpack(&entry->mStatusTable);
             entry->refreshCharEntry(0);
         }
@@ -790,9 +790,9 @@ int CfNandSaveImage::apply() {
             dst->arts = saved->head.arts;
             entry->mParam.mTableStats = saved->battleParams;
             *entry->mParam.getCurrentStats() = entry->mParam.mTableStats;
-            entry->mParam.setExpAndAp(saved->f2A0, saved->f2A4, saved->f2A8);
+            entry->mParam.setExpAndAp(saved->mUsedExp, saved->mExp, saved->mAp);
             entry->mParam.mTension = saved->mTension;
-            gNandTeardownByte = gmVoiceFlag5D = saved->f2C0 != 0;
+            gNandInWater = gmSavedInWater = saved->mInWater != 0;
             saved->kizuna.unpack(&entry->mStatusTable);
         }
         CfNandProgressArea* progress = &v1->progress;
@@ -1263,10 +1263,10 @@ void cf::CfNandManager::NandFileEvent() {
     }
 }
 
-// Queue the file-check request and its completion callback.
-int cf::CfNandManager::queueCheckFc(u32 value, CfNandCallback cb) {
+// Delete the file of a save slot.
+int cf::CfNandManager::queueSlotRemove(u32 slot, CfNandCallback cb) {
     gpCfNandManager->queueEvent(0, 2, 0, 0x20, 0, 0);
-    gpCfNandManager->queueEvent(cb, 0x28000, 0, 6, (u8)value, 0);
+    gpCfNandManager->queueEvent(cb, 0x28000, 0, 6, (u8)slot, 0);
     return 1;
 }
 
@@ -1281,15 +1281,15 @@ int cf::CfNandManager::queueSaveCheck(int slot, CfNandCallback cb, u8 flag) {
     return 1;
 }
 
-// Queue the 0x5CC check followed by the generic completion marker.
-int cf::CfNandManager::queueCheck5CC(CfNandCallback cb) {
+// Write the banner file.
+int cf::CfNandManager::queueBannerSave(CfNandCallback cb) {
     gpCfNandManager->queueEvent(cb, 0x10000, 0, 0x21, 0, 0);
     gpCfNandManager->queueEvent(cb, 0, 0, 0xD, 0, 0);
     return 1;
 }
 
-// Queue the three-round 0x690 check with its completion callback.
-int cf::CfNandManager::queueCheck690(CfNandCallback cb) {
+// Write an empty file for each of the three save slots.
+int cf::CfNandManager::queueSlotsCreate(CfNandCallback cb) {
     if (gpCfNandManager == 0) return 0;
     for (u8 slot = 1; slot <= 3; slot++) {
         gpCfNandManager->queueEvent(0, 2, 0, 0x20, 0, 0);
@@ -1300,14 +1300,14 @@ int cf::CfNandManager::queueCheck690(CfNandCallback cb) {
     return 1;
 }
 
-// Queue the five NAND checks for the 0x860 path.
-int cf::CfNandManager::queueCheck860(u32 value, CfNandCallback cb) {
+// Write an empty file over a save slot.
+int cf::CfNandManager::queueSlotClear(u32 slot, CfNandCallback cb) {
     if (gpCfNandManager == 0) return 0;
     gpCfNandManager->queueEvent(0, 2, 0, 0x20, 0, 0);
-    gpCfNandManager->queueEvent(0, 0x28000, 0, 0x23, (u8)value, 0);
-    gpCfNandManager->queueEvent(0, 0x28000, 0, 0x11, (u8)value, 0);
-    gpCfNandManager->queueEvent(0, 0x28000, 0, 0x21, (u8)value, 0);
-    gpCfNandManager->queueEvent(cb, 0x28000, 0, 0xC, (u8)value, 0);
+    gpCfNandManager->queueEvent(0, 0x28000, 0, 0x23, (u8)slot, 0);
+    gpCfNandManager->queueEvent(0, 0x28000, 0, 0x11, (u8)slot, 0);
+    gpCfNandManager->queueEvent(0, 0x28000, 0, 0x21, (u8)slot, 0);
+    gpCfNandManager->queueEvent(cb, 0x28000, 0, 0xC, (u8)slot, 0);
     return 1;
 }
 
@@ -1322,15 +1322,15 @@ int cf::CfNandManager::queueLoadCheck(int slot, CfNandCallback cb) {
     return gpCfNandManager->queueEvent(cb, 0x28000, 0, 1, (u8)slot, 0);
 }
 
-// Queue the BA0 check with the completion callback.
-int cf::CfNandManager::queueCheckBA0(CfNandCallback cb) {
+// Check whether there is room for the three save files and the banner.
+int cf::CfNandManager::queueSpaceCheck(CfNandCallback cb) {
     if (gpCfNandManager == 0) return 0;
     gpCfNandManager->queueEvent(cb, 0x28000, 0, 0x10, 0, 0);
     return 1;
 }
 
-// Request the three-part NAND reset and clear the event-status word.
-int cf::CfNandManager::queueReset(CfNandCallback cb) {
+// Load the files of the three save slots and check them.
+int cf::CfNandManager::queueSlotsCheck(CfNandCallback cb) {
     if (gpCfNandManager == 0) return 0;
     gNandEventStatus = 0;
     int result = 0;
@@ -1340,14 +1340,14 @@ int cf::CfNandManager::queueReset(CfNandCallback cb) {
     return result;
 }
 
-// Ask the NAND manager to check the CCC state and call back when done.
-int cf::CfNandManager::queueCheckCCC(CfNandCallback cb) {
+// Load the banner file.
+int cf::CfNandManager::queueBannerLoad(CfNandCallback cb) {
     if (gpCfNandManager == 0) return 0;
     return gpCfNandManager->queueEvent(cb, 0x10000, 0, 9, 0, 0);
 }
 
-// Reset the NAND manager mode and queue the three follow-up events.
-int cf::CfNandManager::resetMode(CfNandCallback cb) {
+// Load the banner; when that fails, delete the files of the three save slots.
+int cf::CfNandManager::queueStaleRemove(CfNandCallback cb) {
     if (gpCfNandManager == 0) return 0;
     gpCfNandManager->queueEvent(cb, 0x10000, 0, 0xA, 0, 0);
     for (int slot = 1; slot <= 3; slot++) {

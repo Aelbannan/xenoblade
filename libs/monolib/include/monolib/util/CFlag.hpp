@@ -4,8 +4,7 @@
 
 // A word of flag bits (class and member names are guesses). Retail has one
 // out-of-line copy of each member, used by callers that are over the inline
-// budget or built with -inline off: constructor 0x804A0B54, clear 0x800B135C,
-// set 0x804A1A30, reset 0x8004BD6C, test 0x8004BAB0.
+// budget or built with -inline off.
 class CFlag32 {
 public:
     CFlag32() {
@@ -24,7 +23,7 @@ public:
         mFlags &= ~mask;
     }
 
-    // Sets or clears by condition (retail copy 0x804868C0).
+    // Sets or clears by condition.
     void set(u32 mask, u32 enable) {
         enable != 0 ? set(mask) : reset(mask);
     }

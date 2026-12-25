@@ -338,17 +338,17 @@ void CfObjectColl::warpToGround(const ml::CVec3* vec, float amount) {
 
 // Warp point (script command) with the sounds and effects of leaving and arriving.
 void cf::CfObjectColl::setupWarp(const ml::CVec3* a, const ml::CVec3* b,
-                   u32 p4, u32 p5, u32 p6, u32 p7, float val) {
+                   u32 effectOut, u32 soundOut, u32 effectIn, u32 soundIn, float radius) {
     this->setPos(a);
     this->mSegStart = *a;
     this->mSegEnd = *b;
-    this->mRadius = val;
+    this->mRadius = radius;
     this->mShape = SHAPE_CYLINDER;
     this->mAreaType = AREA_WARP;
-    this->mSoundOut = p5;
-    this->mEffectOut = p4;
-    this->mSoundIn = p7;
-    this->mEffectIn = p6;
+    this->mSoundOut = soundOut;
+    this->mEffectOut = effectOut;
+    this->mSoundIn = soundIn;
+    this->mEffectIn = effectIn;
     this->mHitTimer = 0.0f;
     this->mAreaFlags |= AREA_WAIT_LEAVE;
 }

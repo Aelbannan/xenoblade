@@ -109,11 +109,12 @@ public:
                                  const f32* ang, const CfObjectPoint* partyId);
     static int queryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point, const f32* ang,
                             const CfObjectPoint* partyId);
-    static void setGlobalFlagC0042();
-    static void setGlobalFlagC0002();
+    // Set flags of CGimmickGlobal for this frame. name-guess
+    static void freezeActors();      // no control, menu or map jump; enemies and party stand still
+    static void forbidControl();     // nor menu or map jump
     static void setLockActive();
-    static void setGlobalFlagD0000();
-    static void setGlobalFlag40000();
+    static void forbidArtsAndMenu(); // nor map jump
+    static void forbidMapJump();
     static void forbidMenu();
     static void setNaviOff();
     static void forbidSave();

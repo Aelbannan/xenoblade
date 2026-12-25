@@ -15,4 +15,4 @@ u32 getPackedBits27(u32 packed);
 u32 getPackedBits20(u32 packed);
 u32 getPackedBits10(u32 packed);
 u32 getPackedBits0(u32 packed);
-u32 CfRes_getField18(const CfSpawnRecord* rec);
+u32 CfRes_getWeaponId(const CfSpawnRecord* rec);

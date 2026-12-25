@@ -55,7 +55,7 @@ public:
     f32 probeGoalAngle();
     void updatePairFollow();
 
-    // name-guess: bits of mFlags4C, named after their use.
+    // name-guess: bits of mMoveFlags, named after their use.
     enum MoveFlag {
         MOVE_ARRIVED          = 0x1, // inside the radius of the goal, waits until it moves away
         MOVE_NEAR_FAST        = 0x2, // near the goal: 0.4 of the speed, without it 0.2
@@ -89,7 +89,7 @@ public:
         MOVE_FIRST_TICK       = 0x80000000, // mPrevLeaderPos is not set yet
     };
 
-    // name-guess: bits of mFlags50, named after their use.
+    // name-guess: bits of mWayFlags, named after their use.
     enum WayFlag {
         WAY_LEADER_CLIMBS    = 0x1,
         WAY_CLIMBING         = 0x2, // we climb
@@ -114,8 +114,8 @@ public:
     };
 
     // --- CtrlMovePC own fields ---
-    u32 mFlags4C;              // 0x4C MoveFlag
-    u32 mFlags50;              // 0x50 WayFlag
+    u32 mMoveFlags;              // 0x4C MoveFlag
+    u32 mWayFlags;              // 0x50 WayFlag
     ml::CVec3 mGoal;           // 0x54 where to walk
     ml::CVec3 mPos;            // 0x60 position of the leader
     ml::CVec3 mPrevLeaderPos;  // 0x6C the same, one tick ago

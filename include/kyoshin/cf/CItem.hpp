@@ -366,7 +366,7 @@ struct CItemBlock {
     static CItemGemOwner* getGemOwner(u32 a, u32 b);
     static void addSlotCount(u32 x);
     static void clearSlotCount();
-    static CItemData* getKindList(u32 arg, s32* out1, s32* out2);
+    static u8* getKindList(u32 arg, s32* out1, s32* out2);
     static u32 countKindSlots(u16 arg);
     // Item record lookup by kind + entry id.
     static CItemData* getKindItem(u32 a, s16 b);

@@ -1133,7 +1133,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
             break;
         case 6:
             if (isNewMark(row) && !isGimmickMarkDone(marker)) {
-                nw4r::math::VEC3 rec = *static_cast<const nw4r::math::VEC3*>(*getGimmickGlobal()->findPosByRow(marker));
+                nw4r::math::VEC3 rec = *static_cast<const nw4r::math::VEC3*>(getGimmickGlobal()->findPosByRow(marker));
                 if (isInView(rec)) {
                     mEntries[mEntryCount].nameId = row;
                     if (isStory) {

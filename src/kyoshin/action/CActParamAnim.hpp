@@ -126,7 +126,7 @@ public:
         mMoveKmh = mSpeedRate * rate;
     }
     // name-guess: bit 0x40 of mFlags.
-    void setFlag40(int on) {
+    void setNoGravity(int on) {
         if (on) {
             mFlags.set(0x40);
         } else {

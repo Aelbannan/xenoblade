@@ -25,7 +25,6 @@ CRsrcData::CRsrcData(const char* pName, CWorkThread* pParent) : CWorkThread(pNam
 }
 
 CRsrcData::~CRsrcData() {
-    // MWCC virtual dtors already null-check `this`; an extra guard adds a dead beq.
     if (mCacheData != nullptr) {
         mtl::MemManager::deallocate(mCacheData);
         mCacheData = nullptr;
@@ -90,7 +89,7 @@ void CRsrcData::build(void* pParent, const char* name, void* path, void* data, u
     rsrc->setRsrcFile(name, path, data, length, flag);
 }
 
-// int (not bool): MWCC bool-return converts cntlzw/srwi via neg/or (+0x18).
+// Whether the resource has this name.
 int CRsrcData::isSameName(const char* name) const {
     int cmp;
 

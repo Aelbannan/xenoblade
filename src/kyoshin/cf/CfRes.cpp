@@ -11,6 +11,7 @@
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/util/CPathUtil.hpp"
 #include "monolib/work/CEventFile.hpp"
+#include "monolib/work/CWorkSystemCache.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
@@ -455,7 +456,7 @@ int cf::CfRes::tryResolveByBits(s32 a, u32 b, u32 c) {
     return ret;
 }
 
-u32 CfRes_getField18(const CfSpawnRecord* rec) { return rec->w18; }
+u32 CfRes_getWeaponId(const CfSpawnRecord* rec) { return rec->w18; }
 
 // `b` unchanged when there is no CfRes.
 int cf::CfRes::tryResolveType0(int a, int b, int c) {
@@ -934,14 +935,14 @@ int cf::CfRes::tryLoadFromCache(void* b, u32 c, const char* path, int size, ResI
         stripExtension(str, filePtr);
         for (int i = 0; i < count; i++) {
             u32 fileSize;
-            unsigned long dataPtr;
-            u8* namePtr;
-            if (SysCacheFetchIndexedEntry(i, &dataPtr, &namePtr, &fileSize) != 0 &&
-                isStringEqual(str.mString, (const char*)namePtr) != 0) {
+            u8* data;
+            const char* name;
+            if (SysCacheFetchIndexedEntry(i, &data, &name, &fileSize) != 0 &&
+                isStringEqual(str.mString, name) != 0) {
                 e->startRead(c, 0, b, size);
                 e->setReading();
                 e->onRelease();
-                memcpy(b, (void*)dataPtr, size);
+                memcpy(b, data, size);
                 DCFlushRange(b, size);
                 e->setLoaded();
                 e->onLoaded();

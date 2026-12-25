@@ -26,7 +26,7 @@ bool mtl::MemManager::sIsOptimalAlloc;
 namespace mtl {
 
 //End address of the root MEM2 region
-static void* const MEM2_REGION_END = reinterpret_cast<void*>(0x935E0000);
+static u8* const MEM2_REGION_END = reinterpret_cast<u8*>(0x935E0000);
 
 //Dummy value to represent an unused 'aligned' field in memory blocks
 static MemBlock* const BLOCK_ALIGNED_NULL = reinterpret_cast<MemBlock*>(0xA7FB94C7);
@@ -453,14 +453,14 @@ void MemManager::initialize() {
     sRegionArray.initialize();
 
     //Why assume that it starts from 0x80000000?
-    void* mem1RegionLo = OSGetMEM1ArenaLo();
-    void* mem1RegionMax = (u8*)0x80000000 + MemRegion::getMEM1MaxSize();
+    u8* mem1RegionLo = static_cast<u8*>(OSGetMEM1ArenaLo());
+    u8* mem1RegionMax = (u8*)0x80000000 + MemRegion::getMEM1MaxSize();
     
     (void)OSGetMEM1ArenaHi(); //unused
 
-    u32 mem1RegionSize = (u8*)mem1RegionMax - (u8*)mem1RegionLo;
+    u32 mem1RegionSize = mem1RegionMax - mem1RegionLo;
     if (mem1RegionMax < mem1RegionLo) {
-        mem1RegionSize = (u8*)mem1RegionLo - (u8*)mem1RegionMax;
+        mem1RegionSize = mem1RegionLo - mem1RegionMax;
     }
 
     //Remaining program region %x / maximum %x
@@ -477,10 +477,10 @@ void MemManager::initialize() {
     (void)OSGetMEM2ArenaHi(); //unused
 
     sHandleMEM1 = create(mem1RegionMax,
-        (u8*)OSGetMEM1ArenaHi() - (u8*)mem1RegionMax, scRegionNameMEM1);
+        static_cast<u8*>(OSGetMEM1ArenaHi()) - mem1RegionMax, scRegionNameMEM1);
 
     sHandleMEM2 = create(OSGetMEM2ArenaLo(),
-        (u8*)MEM2_REGION_END - (u8*)OSGetMEM2ArenaLo(), scRegionNameMEM2);
+        MEM2_REGION_END - static_cast<u8*>(OSGetMEM2ArenaLo()), scRegionNameMEM2);
 }
 
 /*

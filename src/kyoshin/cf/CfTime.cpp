@@ -67,8 +67,6 @@ void updatePlayClock() {
         // Advances the clock. What the addition loses is kept in gCfTPlayClockRemainder.
         float delta = gCfTPlayRate * (float)(u32)gCfTFrameCounter[0];
         float sum = gCfTPlayClockRemainder + delta;
-        // Kahan update through the shared clock global; the residual keeps
-        // what the addition lost.
         gCfTPlayClockSeconds = oldClock + sum;
         float error = gCfTPlayClockSeconds - oldClock;
         gCfTPlayClockRemainder = sum - error;
@@ -83,8 +81,7 @@ void updatePlayClock() {
                 gCfTCalendarYear = 9999;
             }
         }
-        // Discarded-calibration style wrap: keep only the fmod remainder,
-        // reset the residual, store the residual constant first.
+        // Keeps the rest of the half day.
         float t = (float)fmod(gCfTPlayClockSeconds, 43200.0);
         gCfTPlayClockRemainder = 0.0f;
         gCfTPlayClockSeconds = t;

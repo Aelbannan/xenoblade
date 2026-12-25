@@ -34,16 +34,16 @@ void advanceAwardTiers(s32 value) {
 // Awards for the levels of the 32 arts.
 void cf::CtrlObjectParamArtsTable::checkLevelAwards() {
     u8 val;
-    cf::CtrlObjectParamArtsRow* p = rows;
-    cf::CtrlObjectParamArtsState* p1;
-    cf::CtrlObjectParamArtsState* p2;
+    cf::CtrlObjectParamArtsRow* row = rows;
+    cf::CtrlObjectParamArtsState* page;
+    cf::CtrlObjectParamArtsState* art;
     int count = 0;
     for (int o = 0; o < 2; o++) {
-        p1 = p->arts;
+        page = row->arts;
         for (int m = 0; m < 2; m++) {
-            p2 = p1;
+            art = page;
             for (int i = 0; i < 8; i++) {
-                val = p2->mLevel;
+                val = art->mLevel;
                 if (val >= 2) {
                     raiseAward(0x48);
                 }
@@ -56,11 +56,11 @@ void cf::CtrlObjectParamArtsTable::checkLevelAwards() {
                 if (val >= 10) {
                     count++;
                 }
-                p2++;
+                art++;
             }
-            p1 += 8;
+            page += 8;
         }
-        p++;
+        row++;
     }
     if (count >= 5) {
         raiseAward(0x4B);
@@ -109,21 +109,21 @@ void sweepAwardSlotPressure() {
                 p++;
             }
         } else {
-            CPcKizunaSlot* p3 = cf::CtrlObjectParamWork::getCharEntry(3)->mStatusTable.linkSlots;
+            CPcKizunaSlot* links3 = cf::CtrlObjectParamWork::getCharEntry(3)->mStatusTable.linkSlots;
             c3 = 0;
             for (int k = 0; k < 5; k++) {
-                if (p3->FindFreeEntry() == -1) {
+                if (links3->FindFreeEntry() == -1) {
                     c3++;
                 }
-                p3++;
+                links3++;
             }
-            CPcKizunaSlot* p8 = cf::CtrlObjectParamWork::getCharEntry(8)->mStatusTable.linkSlots;
+            CPcKizunaSlot* links8 = cf::CtrlObjectParamWork::getCharEntry(8)->mStatusTable.linkSlots;
             count = 0;
             for (int k = 0; k < 5; k++) {
-                if (p8->FindFreeEntry() == -1) {
+                if (links8->FindFreeEntry() == -1) {
                     count++;
                 }
-                p8++;
+                links8++;
             }
             if (count < c3) {
                 count = c3;

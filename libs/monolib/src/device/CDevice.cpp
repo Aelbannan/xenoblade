@@ -51,8 +51,6 @@ namespace {
 // Retail .sbss run, in address order: CDevice::spInstance and
 // the exception singleton (CDeviceClock::spInstance lives in CDeviceClock.cpp).
 CDevice* CDevice::spInstance;
-// Defined at file scope with C linkage (was anon-namespace -> MWCC mangled the
-// symbol as lbl_eu_80665654__21@unnamed@CDevice_cpp@, drifting the reloc name).
 CDeviceException* spCDeviceExceptionInstance = nullptr;
 
 // Names of the two device heap regions (MEM1 / MEM2). The strings are
@@ -134,8 +132,6 @@ bool CDevice::isInitialized(){
 }
 
 void CDevice::initDevices(){
-    // Device creation order fixes the TU literal-pool layout (retail
-    // lbl_eu_80522AD0): VI, GX, Font, RemotePAD, Clock, SC, File, Cri.
     // VI/GX/Clock/SC use custom create() bodies that set FLAG_CREATED after
     // entryWork; Font/RemotePad/File/Cri use the plain WORKTHREAD macro.
     if(CDeviceVI::getInstance() == nullptr){
@@ -172,8 +168,6 @@ CWorkThread* CDevice::getException(){
 }
 
 bool CDevice::wkStandbyLogin(){
-    // "CDeviceException" is a pooled literal in retail; the shared pool base
-    // (lbl_eu_80522AD0) places it at +0x5c after the initDevices strings.
     CDeviceException::create("CDeviceException", this);
     CDevice::initDevices();
     this->wkSetEvent(EVT_9);
@@ -190,8 +184,6 @@ bool CDevice::wkStandbyLogout(){
 }
 
 CDevice* CDevice::create(){
-    // "CDevice" joins the TU string pool (@stringBase0 -> retail
-    // lbl_eu_80522AD0) at +0x6d.
     return CDevice::create("CDevice", CWorkControl::getInstance());
 }
 

@@ -63,8 +63,7 @@ public:
     virtual bool wkStandbyLogout();
 
     // Virtuals appended after the CWorkThread/IWorkEvent slots land in the
-    // CFontLayer secondary sub-vtable (retail: 0xAC..0xCC, see the retail
-    // vtable at .data:0x8056B5E0+0xA0).
+    // CFontLayer secondary sub-vtable (0xAC..0xCC).
     virtual int onPointerDrag(const CViewPointer* pointer);
     virtual int updatePointerShape(const CViewPointer* pointer);
     virtual bool detachRenderWork(CWorkThread* pThread);

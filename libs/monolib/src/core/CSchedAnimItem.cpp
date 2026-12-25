@@ -22,7 +22,7 @@
 // Picks one of the consecutive elements that share the frame limit of element `start`.
 // `*outIndex` is the element picked and `*outCount` the number of elements left from it to the
 // next frame limit; both stay as they are at the terminator.
-CSchedEntry* SchedEntry_PickRandom(u8* base, u32 stride, s32 start, u8* outIndex, u8* outCount) {
+CSchedEntry* CSchedAnimItem::PickRandom(void* base, u32 stride, s32 start, u8* outIndex, u8* outCount) {
     s32 i;
     u16 first = SchedEntryAt(base, stride, start)->mFrame;
     CSchedEntry* result = SchedEntryAt(base, stride, start);
@@ -54,7 +54,7 @@ CSchedEntry* SchedEntry_PickRandom(u8* base, u32 stride, s32 start, u8* outIndex
 // jump target (unless its channel mask holds the channel of the schedule) restarts the anim
 // there. Without a jump the next element becomes the current one, and its channel byte can
 // restart the schedule (0xFF) or select the channel of the schedule (bit 7 set: lowest set bit).
-CSchedEntry* CSchedAnimItem::ResolveElem(u8* entries,
+CSchedEntry* CSchedAnimItem::ResolveElem(void* entries,
                                      s32 stride, CSchedule* obj, f32 rate) {
     if (!mFlags.mActive) {
         return NULL;
@@ -64,7 +64,7 @@ CSchedEntry* CSchedAnimItem::ResolveElem(u8* entries,
     }
     for (;;) {
         u8 count = 1;
-        CSchedEntry* ret = SchedEntry_PickRandom(entries, stride, (u8)(mElem + mElemCount), &mNextElem, &count);
+        CSchedEntry* ret = PickRandom(entries, stride, (u8)(mElem + mElemCount), &mNextElem, &count);
         s8 channel;
         bool jump;
         bool open;
@@ -98,7 +98,7 @@ CSchedEntry* CSchedAnimItem::ResolveElem(u8* entries,
             }
             if (jump) {
                 mElem = target;
-                CSchedEntry* dst = SchedEntry_PickRandom(entries, stride, ret->mJump, &mElem, &mElemCount);
+                CSchedEntry* dst = PickRandom(entries, stride, ret->mJump, &mElem, &mElemCount);
                 mFrame = (f32)(dst->mFrame + (s32)mFrame % ret->mFrame);
                 continue;
             }
@@ -106,7 +106,7 @@ CSchedEntry* CSchedAnimItem::ResolveElem(u8* entries,
         if (lim <= mFrame && 0.0f < rate) {
             mElem = mNextElem;
             mElemCount = count;
-            SchedEntry_PickRandom(entries, stride, (u8)(mElem + mElemCount), &mNextElem, &count);
+            PickRandom(entries, stride, (u8)(mElem + mElemCount), &mNextElem, &count);
             u8 chan = ret->mChannel;
             if (chan == 0xFF) {
                 obj->mFlags.mRestart = 1;
@@ -124,7 +124,7 @@ CSchedEntry* CSchedAnimItem::ResolveElem(u8* entries,
     return elem;
 }
 
-f32 CSchedAnimItem::FrameRate(u8* entries, s32 stride) {
+f32 CSchedAnimItem::FrameRate(void* entries, s32 stride) {
     f32 result = 0.0f;
     u16* lo = &SchedEntryAt(entries, stride, mElem)->mFrame;
     u16 hi = SchedEntryAt(entries, stride, mNextElem)->mFrame;
@@ -147,11 +147,11 @@ f32 CSchedAnimItem::FrameRate(u8* entries, s32 stride) {
     return result;
 }
 
-void CSchedAnimSource::init(u8* base) {
+void CSchedAnimSource::init(CSchedEmitterParams* base) {
     reset();
     if (base != NULL) {
         CSchedEntryEmitter* ret = static_cast<CSchedEntryEmitter*>(
-            SchedEntry_PickRandom(base, sizeof(CSchedEntryEmitter), 0, &mElem, &mElemCount));
+            PickRandom(base, sizeof(CSchedEntryEmitter), 0, &mElem, &mElemCount));
         mPos = ret->mPos;
         mExtent = ret->mExtent;
         mRot = ret->mRot;
@@ -161,7 +161,7 @@ void CSchedAnimSource::init(u8* base) {
     }
 }
 
-void CSchedAnimSource::advance(u8* entries, f32 step, CSchedule* sched) {
+void CSchedAnimSource::advance(CSchedEmitterParams* entries, f32 step, CSchedule* sched) {
     CSchedEntryEmitter* ret =
         static_cast<CSchedEntryEmitter*>(ResolveElem(entries, sizeof(CSchedEntryEmitter), sched, step));
     if (ret == NULL) {
@@ -177,11 +177,11 @@ void CSchedAnimSource::advance(u8* entries, f32 step, CSchedule* sched) {
     CEVec3LerpPS(&mRot, &ret->mRot, &b->mRot, rate);
 }
 
-void CSchedAnimTarget::init(u8* base) {
+void CSchedAnimTarget::init(CSchedEmitterParams* base) {
     reset();
     if (base != NULL) {
         CSchedEntryEmitter* ret = static_cast<CSchedEntryEmitter*>(
-            SchedEntry_PickRandom(base, sizeof(CSchedEntryEmitter), 0, &mElem, &mElemCount));
+            PickRandom(base, sizeof(CSchedEntryEmitter), 0, &mElem, &mElemCount));
         mPos = ret->mPos;
         mExtent = ret->mExtent;
         mRot = ret->mRot;
@@ -191,7 +191,7 @@ void CSchedAnimTarget::init(u8* base) {
     }
 }
 
-void CSchedAnimTarget::advance(u8* entries, f32 step, CSchedule* sched) {
+void CSchedAnimTarget::advance(CSchedEmitterParams* entries, f32 step, CSchedule* sched) {
     CSchedEntryEmitter* ret =
         static_cast<CSchedEntryEmitter*>(ResolveElem(entries, sizeof(CSchedEntryEmitter), sched, step));
     if (ret == NULL) {
@@ -207,7 +207,7 @@ void CSchedAnimTarget::advance(u8* entries, f32 step, CSchedule* sched) {
     CEVec3LerpPS(&mRot, &ret->mRot, &b->mRot, rate);
 }
 
-void CSchedAnimSpawn::init(u8* base) {
+void CSchedAnimSpawn::init(CSchedSpawnParams* base) {
     reset();
     mCount = 1;
     mInterval = 1;
@@ -245,7 +245,7 @@ void CSchedAnimSpawn::init(u8* base) {
 }
 
 // The interval is rounded down to tenths of a frame before it is truncated.
-void CSchedAnimSpawn::advance(u8* entries, f32 step,
+void CSchedAnimSpawn::advance(CSchedSpawnParams* entries, f32 step,
                    CSchedule* sched) {
     CSchedEntrySpawn* ret =
         static_cast<CSchedEntrySpawn*>(ResolveElem(entries, sizeof(CSchedEntrySpawn), sched, step));
@@ -264,7 +264,7 @@ void CSchedAnimSpawn::advance(u8* entries, f32 step,
     }
 }
 
-void CSchedAnimSpawn::reroll(u8* base) {
+void CSchedAnimSpawn::reroll(CSchedSpawnParams* base) {
     if (base == NULL) {
         return;
     }
@@ -289,12 +289,12 @@ void CSchedAnimSpawn::reroll(u8* base) {
 }
 
 // The deviation is a random direction of the length given by the blob.
-void CSchedAnimSpline::init(u8* base, u32 mode) {
+void CSchedAnimSpline::init(CSchedSplineParams* base, u32 mode) {
     reset();
     mSplineMode = mode;
     if (base != NULL) {
         CSchedEntrySpline* ret = static_cast<CSchedEntrySpline*>(
-            SchedEntry_PickRandom(base, sizeof(CSchedEntrySpline), 0, &mElem, &mElemCount));
+            PickRandom(base, sizeof(CSchedEntrySpline), 0, &mElem, &mElemCount));
         mPos = ret->mPos;
         mFlags.mMode = CSchedSplineParams::getVary(base) == 0;
         mValue = mFlags.mMode ? 0.0f : ret->mValue;
@@ -319,7 +319,7 @@ void CSchedAnimSpline::init(u8* base, u32 mode) {
 
 // Modes 9 to 11 follow a path through four neighbouring elements (evalSpline); the other modes
 // blend two elements and add the deviation.
-void CSchedAnimSpline::advance(u8* entries, f32 step,
+void CSchedAnimSpline::advance(CSchedSplineParams* entries, f32 step,
                    CSchedule* sched) {
     CSchedEntrySpline* ret =
         static_cast<CSchedEntrySpline*>(ResolveElem(entries, sizeof(CSchedEntrySpline), sched, step));
@@ -406,11 +406,11 @@ void CSchedAnimSpline::evalSpline(ml::CVec3* outPos, f32* outVal,
     }
 }
 
-void CSchedAnimScalar::init(u8* base) {
+void CSchedAnimScalar::init(CSchedScalarParams* base) {
     reset();
     if (base != NULL) {
         CSchedEntryScalar* ret =
-            static_cast<CSchedEntryScalar*>(SchedEntry_PickRandom(base, sizeof(CSchedEntryScalar), 0, &mElem, &mElemCount));
+            static_cast<CSchedEntryScalar*>(PickRandom(base, sizeof(CSchedEntryScalar), 0, &mElem, &mElemCount));
         f32 rnd = ceRandomizer.randFHalf();
         f32 range = CSchedScalarParams::getRange(base);
         mScale = 1.0f - rnd * range;
@@ -422,7 +422,7 @@ void CSchedAnimScalar::init(u8* base) {
     }
 }
 
-void CSchedAnimScalar::advance(u8* entries, f32 step, CSchedule* sched) {
+void CSchedAnimScalar::advance(CSchedScalarParams* entries, f32 step, CSchedule* sched) {
     CSchedEntryScalar* arr =
         static_cast<CSchedEntryScalar*>(ResolveElem(entries, sizeof(CSchedEntryScalar), sched, step));
     if (arr == NULL) {
@@ -436,13 +436,13 @@ void CSchedAnimScalar::advance(u8* entries, f32 step, CSchedule* sched) {
     mValue = value * mScale;
 }
 
-void CSchedAnimSlots::init(u8* base) {
+void CSchedAnimSlots::init(CSchedSlotsParams* base) {
     reset();
     mSlotA = -1;
     mSlotB = -1;
     if (base != NULL) {
         CSchedEntrySlots* elem =
-            static_cast<CSchedEntrySlots*>(SchedEntry_PickRandom(base, sizeof(CSchedEntrySlots), 0, &mElem, &mElemCount));
+            static_cast<CSchedEntrySlots*>(PickRandom(base, sizeof(CSchedEntrySlots), 0, &mElem, &mElemCount));
         if (elem->mFrame != SCHED_ENTRY_END) {
             mSlotA = elem->mSlotA;
             mSlotB = elem->mSlotB;
@@ -451,7 +451,7 @@ void CSchedAnimSlots::init(u8* base) {
     }
 }
 
-void CSchedAnimSlots::advance(u8* entries, f32 step, CSchedule* sched) {
+void CSchedAnimSlots::advance(CSchedSlotsParams* entries, f32 step, CSchedule* sched) {
     CSchedEntrySlots* ret =
         static_cast<CSchedEntrySlots*>(ResolveElem(entries, sizeof(CSchedEntrySlots), sched, step));
     if (ret != NULL) {
@@ -464,12 +464,12 @@ void CSchedAnimSlots::advance(u8* entries, f32 step, CSchedule* sched) {
     }
 }
 
-void CSchedAnimQuad::init(u8* base) {
+void CSchedAnimQuad::init(CSchedQuadParams* base) {
     reset();
     mQuad = ml::CVec4::zero;
     if (base != NULL) {
         CSchedEntryVec4* ret = static_cast<CSchedEntryVec4*>(
-            SchedEntry_PickRandom(base, sizeof(CSchedEntryVec4), 0, &mElem, &mElemCount));
+            PickRandom(base, sizeof(CSchedEntryVec4), 0, &mElem, &mElemCount));
         if (ret->mFrame != SCHED_ENTRY_END) {
             mQuad = ret->mVec;
             if (mQuad.x || mQuad.y) {
@@ -485,7 +485,7 @@ void CSchedAnimQuad::init(u8* base) {
     }
 }
 
-void CSchedAnimQuad::advance(u8* entries, f32 step, CSchedule* sched) {
+void CSchedAnimQuad::advance(CSchedQuadParams* entries, f32 step, CSchedule* sched) {
     CSchedEntryVec4* wide =
         static_cast<CSchedEntryVec4*>(ResolveElem(entries, sizeof(CSchedEntryVec4), sched, step));
     if (wide == NULL) {
@@ -518,11 +518,11 @@ void CSchedAnimQuad::advance(u8* entries, f32 step, CSchedule* sched) {
 }
 
 // A range below zero makes the channel follow the first one.
-void CSchedAnimRandVec::init(u8* base) {
+void CSchedAnimRandVec::init(CSchedRandVecParams* base) {
     reset();
     if (base != NULL) {
         CSchedEntryVec3* ret = static_cast<CSchedEntryVec3*>(
-            SchedEntry_PickRandom(base, sizeof(CSchedEntryVec3), 0, &mElem, &mElemCount));
+            PickRandom(base, sizeof(CSchedEntryVec3), 0, &mElem, &mElemCount));
         mScale.x = CSchedRandVecParams::getScaleX(base);
         mScale.y = CSchedRandVecParams::getScaleY(base);
         mScale.z = CSchedRandVecParams::getScaleZ(base);
@@ -571,7 +571,7 @@ void CSchedAnimRandVec::init(u8* base) {
     }
 }
 
-void CSchedAnimRandVec::advance(u8* entries, f32 step, CSchedule* sched) {
+void CSchedAnimRandVec::advance(CSchedRandVecParams* entries, f32 step, CSchedule* sched) {
     CSchedEntryVec3* ret =
         static_cast<CSchedEntryVec3*>(ResolveElem(entries, sizeof(CSchedEntryVec3), sched, step));
     if (ret != NULL) {
@@ -586,12 +586,12 @@ void CSchedAnimRandVec::advance(u8* entries, f32 step, CSchedule* sched) {
     }
 }
 
-void CSchedAnimPosDir::init(u8* base, u8 negate) {
+void CSchedAnimPosDir::init(CSchedPosDirParams* base, u8 negate) {
     reset();
     mNegate = negate;
     if (base != NULL) {
         CSchedEntryVec3* ret = static_cast<CSchedEntryVec3*>(
-            SchedEntry_PickRandom(base, sizeof(CSchedEntryVec3), 0, &mElem, &mElemCount));
+            PickRandom(base, sizeof(CSchedEntryVec3), 0, &mElem, &mElemCount));
         mVel.x = CSchedPosDirParams::getVelX(base);
         mVel.y = CSchedPosDirParams::getVelY(base);
         mVel.z = CSchedPosDirParams::getVelZ(base);
@@ -637,7 +637,7 @@ void CSchedAnimPosDir::init(u8* base, u8 negate) {
 }
 
 // Mode 0 blends the elements, mode 1 also applies the random signs, mode 2 accumulates.
-void CSchedAnimPosDir::advance(u8* entries, f32 step,
+void CSchedAnimPosDir::advance(CSchedPosDirParams* entries, f32 step,
                    CSchedule* sched) {
     CSchedEntryVec3* ret =
         static_cast<CSchedEntryVec3*>(ResolveElem(entries, sizeof(CSchedEntryVec3), sched, step));
@@ -676,11 +676,11 @@ void CSchedAnimPosDir::advance(u8* entries, f32 step,
     }
 }
 
-void CSchedAnimColor::init(u8* base) {
+void CSchedAnimColor::init(CSchedColorParams* base) {
     reset();
     if (base != NULL) {
     CSchedEntryColor* ret = static_cast<CSchedEntryColor*>(
-        SchedEntry_PickRandom(base, sizeof(CSchedEntryColor), 0, &mElem, &mElemCount));
+        PickRandom(base, sizeof(CSchedEntryColor), 0, &mElem, &mElemCount));
     if (CSchedColorParams::getRangeR(base) ||
         CSchedColorParams::getRangeG(base) > 0.0f ||
         CSchedColorParams::getRangeB(base) > 0.0f ||
@@ -737,7 +737,7 @@ void CSchedAnimColor::init(u8* base) {
 
 #include "monolib/core/CSchedAnimColor_ps.inl"
 
-void CSchedAnimColor::advance(u8* entries, f32 step,
+void CSchedAnimColor::advance(CSchedColorParams* entries, f32 step,
                    CSchedule* sched) {
     CSchedEntryColor* ret =
         static_cast<CSchedEntryColor*>(ResolveElem(entries, sizeof(CSchedEntryColor), sched, step));
@@ -783,11 +783,11 @@ GXColor* CSchedAnimColor::getTintedColor(const ml::CCol4* tint) {
     return &sSchedScratch;
 }
 
-void CSchedAnimScale::init(u8* base) {
+void CSchedAnimScale::init(CSchedScaleParams* base) {
     reset();
     if (base != NULL) {
         CSchedEntryVec3* elem = static_cast<CSchedEntryVec3*>(
-            SchedEntry_PickRandom(base, sizeof(CSchedEntryVec3), 0, &mElem, &mElemCount));
+            PickRandom(base, sizeof(CSchedEntryVec3), 0, &mElem, &mElemCount));
         mOffset = elem->mVec;
         if (mOffset.x || mOffset.y || mOffset.z) {
             mFlags.mMode = 1;
@@ -798,7 +798,7 @@ void CSchedAnimScale::init(u8* base) {
     }
 }
 
-void CSchedAnimScale::advance(u8* entries, f32 step, CSchedule* sched) {
+void CSchedAnimScale::advance(CSchedScaleParams* entries, f32 step, CSchedule* sched) {
     CSchedEntryVec3* ret =
         static_cast<CSchedEntryVec3*>(ResolveElem(entries, sizeof(CSchedEntryVec3), sched, step));
     if (ret == NULL) {

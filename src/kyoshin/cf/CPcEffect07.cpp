@@ -166,9 +166,9 @@ u32 cf::CPcEffect07::countWaitingOf(u32 type) {
     return count;
 }
 
-// Starts the effect of a slot that CPcEffect07::spawn filled, on the object `handle`. A negative index takes the last such
+// Starts the effect of a slot that CPcEffect07::spawn filled, on the object `target`. A negative index takes the last such
 // slot; any other is not checked. Returns its type.
-s32 cf::CPcEffect07::start(u32 handle, s32 index, s32 signal, s32 amount) {
+s32 cf::CPcEffect07::start(CfObjectModel* target, s32 index, s32 signal, s32 amount) {
     CPcEffect07* data = gpPcEffectData;
     if (data == 0)
         return 0;
@@ -193,7 +193,7 @@ s32 cf::CPcEffect07::start(u32 handle, s32 index, s32 signal, s32 amount) {
     if (e->mActive != 1)
         return 0;
 
-    e->mObj->setTargetObject((cf::CfObjectModel*)handle);
+    e->mObj->setTargetObject(target);
     e->mActive = 2;
     f32 lim = 2.0f;
     e->mFramesLeft = amount;

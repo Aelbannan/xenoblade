@@ -99,7 +99,7 @@ CTaskGame* CTaskGame::getInstance(){
     return gTaskGameInstance;
 }
 
-u32 CTaskGame::isFlag2000Set() {
+u32 CTaskGame::isSaveDisabled() {
     if (gTaskGameInstance == NULL) {
         return 0;
     }
@@ -230,7 +230,7 @@ void CTaskGame::reqMission(u16 titleId, u16 textId, const char* caption, s16 cap
         mReqScriptName = "";
     }
     mReqScriptNameIndex = capMode;
-    mFlags.set(2);
+    mFlags.set(FLAG_NEW_MISSION);
     mStartMode = 3;
     if (mEvt != nullptr) {
         mEvt->teardownSeq();
@@ -372,34 +372,34 @@ void CTaskGame::moveTeardown() {
             if (gMoveHookFlag != 0) {
                 mMoveFunc = &CTaskGame::moveShowTitle;
             } else {
-                mMoveFunc = &CTaskGame::moveNandReset;
+                mMoveFunc = &CTaskGame::moveSlotsCheck;
             }
         }
     }
 }
-// Start the save data checks with the HOME menu locked.
-void CTaskGame::moveNandReset() {
+// Check the save files, with the HOME menu locked.
+void CTaskGame::moveSlotsCheck() {
     CWorkSystem::setSaveLoadInvalidReset(true);
     CLibHbm::setHomeIgnored(false);
     CLibHbm::setHbmStopFlag(true);
     CDeviceFile::setDriveCheck(0);
-    mFlags.set(0x200000);
-    mFlags.reset(0x19FCF00);
-    cf::CfNandManager::resetMode(0);
-    if (cf::CfNandManager::queueReset(&CTaskGame::nandCallback) != 0) {
-        mFlags.set(0x100);
-        mMoveFunc = &CTaskGame::moveSelectErrWin;
+    mFlags.set(FLAG_CHECKING_SAVES);
+    mFlags.reset(FLAG_NAND_ALL);
+    cf::CfNandManager::queueStaleRemove(0);
+    if (cf::CfNandManager::queueSlotsCheck(&CTaskGame::nandCallback) != 0) {
+        mFlags.set(FLAG_NAND_BUSY);
+        mMoveFunc = &CTaskGame::moveSlotsCheckWait;
     } else {
-        mFlags.set(0x2000);
+        mFlags.set(FLAG_NO_SAVING);
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
-// Result of the reset: go on, or show the error window that fits mNandFileNo.
-void CTaskGame::moveSelectErrWin() {
-    if (!mFlags.test(0x100)) {
-        if (!mFlags.test(0x400)) {
-            if (mFlags.test(0x8000)) {
-                mFlags.set(0x12000);
+// Result of the check: go on, or show the error window that fits mNandFileNo.
+void CTaskGame::moveSlotsCheckWait() {
+    if (!mFlags.test(FLAG_NAND_BUSY)) {
+        if (!mFlags.test(FLAG_SLOTS_OK)) {
+            if (mFlags.test(FLAG_SLOT_DAMAGED)) {
+                mFlags.set(FLAG_NO_SAVING | FLAG_DAMAGED_WIN);
                 int code = 0x5F;
                 if ((s32)mNandFileNo == 2) {
                     code = 0x60;
@@ -408,177 +408,177 @@ void CTaskGame::moveSelectErrWin() {
                 }
                 CUIErrMesWin::create(this, mScene, code, 4);
                 CWorkSystem::setSaveLoadInvalidReset(false);
-                mMoveFunc = &CTaskGame::moveClrErrWin;
+                mMoveFunc = &CTaskGame::moveDamagedWinWait;
             } else {
-                mMoveFunc = &CTaskGame::moveNandChkBA0;
+                mMoveFunc = &CTaskGame::moveSpaceCheck;
             }
         } else {
-            mMoveFunc = &CTaskGame::moveNandChkCCC;
+            mMoveFunc = &CTaskGame::moveBannerLoad;
         }
     }
 }
 // Error window closed: check again.
-void CTaskGame::moveClrErrWin() {
+void CTaskGame::moveDamagedWinWait() {
     if (spErrMesWin == 0) {
         CWorkSystem::setSaveLoadInvalidReset(true);
-        mFlags.reset(0x1A000);
-        mMoveFunc = &CTaskGame::moveNandChkFc;
+        mFlags.reset(FLAG_NO_SAVING | FLAG_SLOT_DAMAGED | FLAG_DAMAGED_WIN);
+        mMoveFunc = &CTaskGame::moveSlotRemove;
         mErrWinSelect = -1;
     }
 }
-// Queue the first repair step for the file mNandFileNo (after error 0x5F to 0x61).
-void CTaskGame::moveNandChkFc() {
-    mFlags.reset(0x80100);
-    if (cf::CfNandManager::queueCheckFc(mNandFileNo, &CTaskGame::nandCallback) != 0) {
-        mFlags.set(0x100);
-        mMoveFunc = &CTaskGame::moveErrWin56;
+// Remove the damaged file mNandFileNo (after error 0x5F to 0x61).
+void CTaskGame::moveSlotRemove() {
+    mFlags.reset(FLAG_NAND_BUSY | FLAG_SLOT_REMOVED);
+    if (cf::CfNandManager::queueSlotRemove(mNandFileNo, &CTaskGame::nandCallback) != 0) {
+        mFlags.set(FLAG_NAND_BUSY);
+        mMoveFunc = &CTaskGame::moveSlotRemoveWait;
     } else {
-        mFlags.set(0x2000);
+        mFlags.set(FLAG_NO_SAVING);
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
-// Result of the check: go on, or show error window 0x56.
-void CTaskGame::moveErrWin56() {
-    if (mFlags.test(0x100)) {
+// Result of the removal: go on, or show error window 0x56.
+void CTaskGame::moveSlotRemoveWait() {
+    if (mFlags.test(FLAG_NAND_BUSY)) {
         return;
     }
-    if (!mFlags.test(0x80000)) {
-        mFlags.set(0x2000);
+    if (!mFlags.test(FLAG_SLOT_REMOVED)) {
+        mFlags.set(FLAG_NO_SAVING);
         CUIErrMesWin::create(this, mScene, 0x56, 3);
         CWorkSystem::setSaveLoadInvalidReset(false);
-        mMoveFunc = &CTaskGame::moveClrErrWin2;
+        mMoveFunc = &CTaskGame::moveErrWinWait;
     } else {
-        mMoveFunc = &CTaskGame::moveNandChk860;
+        mMoveFunc = &CTaskGame::moveSlotClear;
     }
 }
-// Queue the second repair step.
-void CTaskGame::moveNandChk860() {
-    mFlags.reset(0x100100);
-    if (cf::CfNandManager::queueCheck860(mNandFileNo, &CTaskGame::nandCallback) != 0) {
-        mFlags.set(0x100);
-        mMoveFunc = &CTaskGame::moveErrWin56b;
+// Write an empty file in its place.
+void CTaskGame::moveSlotClear() {
+    mFlags.reset(FLAG_NAND_BUSY | FLAG_SLOT_CLEARED);
+    if (cf::CfNandManager::queueSlotClear(mNandFileNo, &CTaskGame::nandCallback) != 0) {
+        mFlags.set(FLAG_NAND_BUSY);
+        mMoveFunc = &CTaskGame::moveSlotClearWait;
     } else {
-        mFlags.set(0x2000);
+        mFlags.set(FLAG_NO_SAVING);
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
-// Result: start again from the reset, or show error window 0x56.
-void CTaskGame::moveErrWin56b() {
-    if (mFlags.test(0x100)) {
+// Result: check all files again, or show error window 0x56.
+void CTaskGame::moveSlotClearWait() {
+    if (mFlags.test(FLAG_NAND_BUSY)) {
         return;
     }
-    if (!mFlags.test(0x100000)) {
-        mFlags.set(0x2000);
+    if (!mFlags.test(FLAG_SLOT_CLEARED)) {
+        mFlags.set(FLAG_NO_SAVING);
         CUIErrMesWin::create(this, mScene, 0x56, 3);
         CWorkSystem::setSaveLoadInvalidReset(false);
-        mMoveFunc = &CTaskGame::moveClrErrWin2;
+        mMoveFunc = &CTaskGame::moveErrWinWait;
     } else {
-        mMoveFunc = &CTaskGame::moveNandReset;
+        mMoveFunc = &CTaskGame::moveSlotsCheck;
     }
 }
 
-// Queue the check that is made when no save data was found.
-void CTaskGame::moveNandChkBA0() {
-    mFlags.reset(0x60300);
-    if (cf::CfNandManager::queueCheckBA0(&CTaskGame::nandCallback) != 0) {
-        mFlags.set(0x100);
-        mMoveFunc = &CTaskGame::moveErrWin54;
+// No save data was found: check whether there is room for it.
+void CTaskGame::moveSpaceCheck() {
+    mFlags.reset(FLAG_NAND_BUSY | FLAG_SPACE_OK | FLAG_NO_BLOCKS | FLAG_NO_FILES);
+    if (cf::CfNandManager::queueSpaceCheck(&CTaskGame::nandCallback) != 0) {
+        mFlags.set(FLAG_NAND_BUSY);
+        mMoveFunc = &CTaskGame::moveSpaceCheckWait;
     } else {
-        mFlags.set(0x2000);
+        mFlags.set(FLAG_NO_SAVING);
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
 // Result: go on, or show error window 0x54 or 0x55.
-void CTaskGame::moveErrWin54() {
-    if (mFlags.test(0x100)) {
+void CTaskGame::moveSpaceCheckWait() {
+    if (mFlags.test(FLAG_NAND_BUSY)) {
         return;
     }
-    if (!mFlags.test(0x200)) {
-        mFlags.set(0x2000);
-        if (mFlags.test(0x20000)) {
+    if (!mFlags.test(FLAG_SPACE_OK)) {
+        mFlags.set(FLAG_NO_SAVING);
+        if (mFlags.test(FLAG_NO_BLOCKS)) {
             CUIErrMesWin::create(this, mScene, 0x54, 3);
             CWorkSystem::setSaveLoadInvalidReset(false);
         } else {
             CUIErrMesWin::create(this, mScene, 0x55, 3);
             CWorkSystem::setSaveLoadInvalidReset(false);
         }
-        mMoveFunc = &CTaskGame::moveClrErrWin2;
+        mMoveFunc = &CTaskGame::moveErrWinWait;
     } else {
-        mMoveFunc = &CTaskGame::moveNandChk690;
+        mMoveFunc = &CTaskGame::moveSlotsCreate;
     }
 }
-// Queue the next step after that check.
-void CTaskGame::moveNandChk690() {
-    mFlags.reset(0x900);
-    if (cf::CfNandManager::queueCheck690(&CTaskGame::nandCallback) != 0) {
-        mFlags.set(0x100);
-        mMoveFunc = &CTaskGame::moveErrWin56c;
+// Write three empty files.
+void CTaskGame::moveSlotsCreate() {
+    mFlags.reset(FLAG_NAND_BUSY | FLAG_SLOTS_CREATED);
+    if (cf::CfNandManager::queueSlotsCreate(&CTaskGame::nandCallback) != 0) {
+        mFlags.set(FLAG_NAND_BUSY);
+        mMoveFunc = &CTaskGame::moveSlotsCreateWait;
     } else {
-        mFlags.set(0x2000);
+        mFlags.set(FLAG_NO_SAVING);
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
 // Result: go on, or show error window 0x56.
-void CTaskGame::moveErrWin56c() {
-    if (mFlags.test(0x100)) {
+void CTaskGame::moveSlotsCreateWait() {
+    if (mFlags.test(FLAG_NAND_BUSY)) {
         return;
     }
-    if (!mFlags.test(0x800)) {
-        mFlags.set(0x2000);
+    if (!mFlags.test(FLAG_SLOTS_CREATED)) {
+        mFlags.set(FLAG_NO_SAVING);
         CUIErrMesWin::create(this, mScene, 0x56, 3);
         CWorkSystem::setSaveLoadInvalidReset(false);
-        mMoveFunc = &CTaskGame::moveClrErrWin2;
+        mMoveFunc = &CTaskGame::moveErrWinWait;
     } else {
-        mMoveFunc = &CTaskGame::moveNandChkCCC;
+        mMoveFunc = &CTaskGame::moveBannerLoad;
     }
 }
-// Queue the check that follows once the save data is there.
-void CTaskGame::moveNandChkCCC() {
-    mFlags.reset(0x800100);
-    if (cf::CfNandManager::queueCheckCCC(&CTaskGame::nandCallback) != 0) {
-        mFlags.set(0x100);
-        mMoveFunc = &CTaskGame::moveHook8M;
+// The save files are there: load the banner.
+void CTaskGame::moveBannerLoad() {
+    mFlags.reset(FLAG_NAND_BUSY | FLAG_BANNER_LOADED);
+    if (cf::CfNandManager::queueBannerLoad(&CTaskGame::nandCallback) != 0) {
+        mFlags.set(FLAG_NAND_BUSY);
+        mMoveFunc = &CTaskGame::moveBannerLoadWait;
     } else {
-        mFlags.set(0x2000);
+        mFlags.set(FLAG_NO_SAVING);
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
-// Result: queue the last step, or go to the title screen.
-void CTaskGame::moveHook8M() {
-    if (mFlags.test(0x100)) {
+// Result: go to the title screen, or write the banner first.
+void CTaskGame::moveBannerLoadWait() {
+    if (mFlags.test(FLAG_NAND_BUSY)) {
         return;
     }
-    if (!mFlags.test(0x800000)) {
-        mMoveFunc = &CTaskGame::moveNandChk5CC;
+    if (!mFlags.test(FLAG_BANNER_LOADED)) {
+        mMoveFunc = &CTaskGame::moveBannerSave;
     } else {
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
-// Queue the last step.
-void CTaskGame::moveNandChk5CC() {
-    mFlags.reset(0x1000100);
-    if (cf::CfNandManager::queueCheck5CC(&CTaskGame::nandCallback) != 0) {
-        mFlags.set(0x100);
-        mMoveFunc = &CTaskGame::moveHook24;
+// Write the banner.
+void CTaskGame::moveBannerSave() {
+    mFlags.reset(FLAG_NAND_BUSY | FLAG_BANNER_SAVED);
+    if (cf::CfNandManager::queueBannerSave(&CTaskGame::nandCallback) != 0) {
+        mFlags.set(FLAG_NAND_BUSY);
+        mMoveFunc = &CTaskGame::moveBannerSaveWait;
     } else {
-        mFlags.set(0x2000);
+        mFlags.set(FLAG_NO_SAVING);
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
 // Both results lead to the title screen; without the flag the error flag is set too.
-void CTaskGame::moveHook24() {
-    if (mFlags.test(0x100)) {
+void CTaskGame::moveBannerSaveWait() {
+    if (mFlags.test(FLAG_NAND_BUSY)) {
         return;
     }
-    if (!mFlags.test(0x01000000)) {
-        mFlags.set(0x2000);
+    if (!mFlags.test(FLAG_BANNER_SAVED)) {
+        mFlags.set(FLAG_NO_SAVING);
         mMoveFunc = &CTaskGame::moveShowTitle;
     } else {
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
 // Error window closed: go to the title screen.
-void CTaskGame::moveClrErrWin2() {
+void CTaskGame::moveErrWinWait() {
     if (spErrMesWin == 0) {
         CWorkSystem::setSaveLoadInvalidReset(true);
         mMoveFunc = &CTaskGame::moveShowTitle;
@@ -590,7 +590,7 @@ void CTaskGame::moveShowTitle() {
     CLibHbm::setHbmStopFlag(false);
     CLibHbm::setHomeIgnored(false);
     CDeviceFile::setDriveCheck(1);
-    mFlags.reset(0x200000);
+    mFlags.reset(FLAG_CHECKING_SAVES);
     gMoveHookFlag = 1;
     if (windowGate() == 0) {
         if (mStrapPicA != 0) {
@@ -615,7 +615,7 @@ void CTaskGame::moveShowTitle() {
 }
 // Title screen: start its music, and leave when the menu has a selection.
 void CTaskGame::moveTitleTick() {
-    mFlags.set(0x400000);
+    mFlags.set(FLAG_TITLE_SHOWN);
     if (windowGate() == 0) {
         if (mReqMapId == 0 && isStreamOpen() == 0 && cf::CTaskREvtSequence::isStarted() != 0) {
             openStream(0, "snd/adx/e02_loop.adx", 1.0f, mScene->getBaseHandle(), 0, 1, 0);
@@ -623,8 +623,8 @@ void CTaskGame::moveTitleTick() {
         if (mEvt != nullptr) {
             mEvt->clearSeqState();
         }
-        if (mFlags.test(0x1000)) {
-            mFlags.reset(0x1000);
+        if (mFlags.test(FLAG_TITLE_SELECTED)) {
+            mFlags.reset(FLAG_TITLE_SELECTED);
             if (mTitleSelect == 0) {
                 if (mMenuTitle != 0) {
                     mMenuTitle->SetRemove();
@@ -685,7 +685,7 @@ void CTaskGame::moveAfterSave() {
     if (mMenuTitle != 0) {
         mMenuTitle->setInputEnable(1);
     }
-    mFlags.reset(0x1000);
+    mFlags.reset(FLAG_TITLE_SELECTED);
 }
 // Option menu closed: fade back to the title screen.
 void CTaskGame::moveAfterOpt() {
@@ -706,7 +706,7 @@ void CTaskGame::moveAfterOpt() {
     if (mMenuTitle != 0) {
         mMenuTitle->setInputEnable(1);
     }
-    mFlags.reset(0x1000);
+    mFlags.reset(FLAG_TITLE_SELECTED);
 }
 // Leave the title screen or the mission: remove what is on screen and fade out.
 void CTaskGame::moveExitFade() {
@@ -724,7 +724,7 @@ void CTaskGame::moveExitFade() {
     }
     EffCtl_StoreFlagAndParams(1, 0);
     if (cf::CTaskGameCf::getInstance() != nullptr) {
-        mFlags.set(0x8);
+        mFlags.set(FLAG_MISSION_ENDING);
         cf::CTaskGameCf::getInstance()->reqExit();
         mMoveFunc = &CTaskGame::moveSetCaption;
     } else {
@@ -741,8 +741,8 @@ void CTaskGame::moveStartMission() {
         return;
     }
     closeStream();
-    mFlags.reset(0x2);
-    mFlags.set(0x4);
+    mFlags.reset(FLAG_NEW_MISSION);
+    mFlags.set(FLAG_MISSION_RUNNING);
     if ((int)mStartMode == 3) {
         mMapId = mReqMapId;
         mMapSub = mReqMapSub;
@@ -791,10 +791,10 @@ void CTaskGame::moveStartMission() {
 }
 // While the mission runs: end it on a reset or when another mission is requested.
 void CTaskGame::moveReqExit() {
-    if (isFlag01Set() || mFlags.test(0x2)) {
-        mFlags.set(0x8);
+    if (isFlag01Set() || mFlags.test(FLAG_NEW_MISSION)) {
+        mFlags.set(FLAG_MISSION_ENDING);
         cf::CTaskGameCf::getInstance()->reqExit();
-        if (mFlags.test(0x2)) {
+        if (mFlags.test(FLAG_NEW_MISSION)) {
             cf::CTaskGameCf* inst = cf::CTaskGameCf::getInstance();
             inst->mFlags |= 0x4;
         }
@@ -811,8 +811,8 @@ void CTaskGame::moveSetCaption() {
         inst->SetRemove();
     }
     mMissionName = "";
-    mFlags.reset(0xC);
-    if (mFlags.test(0x2)) {
+    mFlags.reset(FLAG_MISSION_RUNNING | FLAG_MISSION_ENDING);
+    if (mFlags.test(FLAG_NEW_MISSION)) {
         mMoveFunc = &CTaskGame::moveExitFade;
     } else {
         mMoveFunc = &CTaskGame::moveResetFx;
@@ -827,7 +827,7 @@ void CTaskGame::moveResetFx() {
     cf::CfObjectSelectorData::getInstance()->resetState();
     ::getInstance()->termManager();
     mMoveFunc = &CTaskGame::moveIdle;
-    mFlags.set(0x10);
+    mFlags.set(FLAG_FINISHED);
 }
 void CTaskGame::moveIdle() {}
 void CTaskGame::offerLoadCap() {
@@ -841,12 +841,12 @@ bool CTaskGame::isFlag01Set() {
     return gTaskGameInstance->mFlags.bit(0);
 }
 void CTaskGame::setInitFlag() {
-    mFlags.set(1);
+    mFlags.set(FLAG_EXIT);
 }
 
 // End the current mission.
 void CTaskGame::requestGameExit() {
-    mFlags.set(8);
+    mFlags.set(FLAG_MISSION_ENDING);
     if (cf::CTaskGameCf::getInstance() != nullptr) {
         cf::CTaskGameCf::getInstance()->reqExit();
     }
@@ -865,7 +865,7 @@ u32 CTaskGame::windowGate() {
         mMoveFunc = &CTaskGame::moveSetCaption;
         return 1;
     }
-    if (mFlags.test(0x2)) {
+    if (mFlags.test(FLAG_NEW_MISSION)) {
         if (mEvt != nullptr) {
             mEvt->teardownSeq();
             mEvt->mFlags &= ~CTaskGameEvt::FLAG_ENABLED;
@@ -1095,11 +1095,11 @@ void CTaskGame::updateStream() {
             closeStream();
         } else {
             if (cf::CfGameManager::isManagerInitialized() != 0) {
-                if (mFlags.test(0x80)) {
+                if (mFlags.test(FLAG_STREAM_DUCKS_BGM)) {
                     mDuckFrames--;
                     if (mDuckFrames <= 0) {
                         MenuSndManager::endDuck();
-                        mFlags.reset(0x80);
+                        mFlags.reset(FLAG_STREAM_DUCKS_BGM);
                     }
                 }
             }
@@ -1113,7 +1113,7 @@ void CTaskGame::updateStream() {
     }
     if (isStreamOpen() != 0) {
         if (cf::CfGameManager::isManagerInitialized() != 0) {
-            if (!gTaskGameInstance->mFlags.test(0x40)) {
+            if (!gTaskGameInstance->mFlags.test(FLAG_STREAM_NO_PAUSE)) {
                 // The operands are evaluated from right to left.
                 CLibCri::setStreamPause(mStreamHandle,
                                           (cf::CfGameManager::isSceneLoading() | cf::CTaskREvtSequence::isWaitingForStep()) != 0);
@@ -1162,52 +1162,52 @@ void CTaskGame::freeEnumList(cf::CfObjEnumList* list) {
 }
 // Called through IGameException.
 bool CTaskGame::gameExceptionCB(u32 exceptionCode) { return true; }
-void CTaskGame::setFlag200(u32 a, u32 b) {
-    mFlags.reset(0x100);
-    mFlags.set(0x200, a);
-    if (a == 0) {
-        if (b == 1) {
-            mFlags.set(0x20000);
-        } else if (b == 2) {
-            mFlags.set(0x40000);
+void CTaskGame::onSpaceChecked(u32 ok, u32 result) {
+    mFlags.reset(FLAG_NAND_BUSY);
+    mFlags.set(FLAG_SPACE_OK, ok);
+    if (ok == 0) {
+        if (result == 1) {
+            mFlags.set(FLAG_NO_BLOCKS);
+        } else if (result == 2) {
+            mFlags.set(FLAG_NO_FILES);
         }
     }
 }
-void CTaskGame::setFlag400(u32 a, u32 b, u32 c) {
-    mFlags.reset(0x100);
-    mFlags.set(0x400, a);
-    if (a == 0) {
-        if (b == 0) {
-            mFlags.set(0x4000);
-        } else if (b == 5 || b == 3) {
-            mNandFileNo = c;
-            mFlags.set(0x8000);
+void CTaskGame::onSlotsChecked(u32 ok, u32 result, u32 slot) {
+    mFlags.reset(FLAG_NAND_BUSY);
+    mFlags.set(FLAG_SLOTS_OK, ok);
+    if (ok == 0) {
+        if (result == 0) {
+            mFlags.set(FLAG_NO_SLOT_FILE);
+        } else if (result == 5 || result == 3) {
+            mNandFileNo = slot;
+            mFlags.set(FLAG_SLOT_DAMAGED);
         }
     }
 }
 
-void CTaskGame::setNandFlag80000(u32 a, u32 b, u32 c) {
-    mFlags.reset(0x100);
-    mFlags.set(0x80000, a);
-    mNandFileNo = c;
+void CTaskGame::onSlotRemoved(u32 ok, u32 result, u32 slot) {
+    mFlags.reset(FLAG_NAND_BUSY);
+    mFlags.set(FLAG_SLOT_REMOVED, ok);
+    mNandFileNo = slot;
 }
-void CTaskGame::setNandFlag800(u32 a, u32 b, u32 c) {
-    mFlags.reset(0x100);
-    mFlags.set(0x800, a);
-    mNandFileNo = c;
+void CTaskGame::onSlotsCreated(u32 ok, u32 result, u32 slot) {
+    mFlags.reset(FLAG_NAND_BUSY);
+    mFlags.set(FLAG_SLOTS_CREATED, ok);
+    mNandFileNo = slot;
 }
-void CTaskGame::setFlag100000(u32 a, u32 b, u32 c) {
-    mFlags.reset(0x100);
-    mFlags.set(0x100000, a);
-    mNandFileNo = c;
+void CTaskGame::onSlotCleared(u32 ok, u32 result, u32 slot) {
+    mFlags.reset(FLAG_NAND_BUSY);
+    mFlags.set(FLAG_SLOT_CLEARED, ok);
+    mNandFileNo = slot;
 }
-void CTaskGame::setFlag800000(int enabled) {
-    mFlags.reset(0x100);
-    mFlags.set(0x800000, enabled);
+void CTaskGame::onBannerLoaded(int ok) {
+    mFlags.reset(FLAG_NAND_BUSY);
+    mFlags.set(FLAG_BANNER_LOADED, ok);
 }
-void CTaskGame::setFlag1000000(u32 enabled) {
-    mFlags.reset(0x100);
-    mFlags.set(0x1000000, enabled);
+void CTaskGame::onBannerSaved(u32 ok) {
+    mFlags.reset(FLAG_NAND_BUSY);
+    mFlags.set(FLAG_BANNER_SAVED, ok);
 }
 // Result of a NAND job, passed on by its number.
 void CTaskGame::nandCallback(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
@@ -1215,25 +1215,25 @@ void CTaskGame::nandCallback(u32 type, u32 slot, u32 ok, s32 result, void* paylo
         return;
     }
     if (type == 0x10) {
-        return gTaskGameInstance->setFlag200(ok, result);
+        return gTaskGameInstance->onSpaceChecked(ok, result);
     }
     if (type == 0x8) {
-        return gTaskGameInstance->setFlag400(ok, result, slot);
+        return gTaskGameInstance->onSlotsChecked(ok, result, slot);
     }
     if (type == 0xB) {
-        return gTaskGameInstance->setNandFlag800(ok, result, slot);
+        return gTaskGameInstance->onSlotsCreated(ok, result, slot);
     }
     if (type == 0xC) {
-        return gTaskGameInstance->setFlag100000(ok, result, slot);
+        return gTaskGameInstance->onSlotCleared(ok, result, slot);
     }
     if (type == 0x6) {
-        return gTaskGameInstance->setNandFlag80000(ok, result, slot);
+        return gTaskGameInstance->onSlotRemoved(ok, result, slot);
     }
     if (type == 0x9) {
-        return gTaskGameInstance->setFlag800000(ok);
+        return gTaskGameInstance->onBannerLoaded(ok);
     }
     if (type == 0xD) {
-        return gTaskGameInstance->setFlag1000000(ok);
+        return gTaskGameInstance->onBannerSaved(ok);
     }
 }
 void CTaskGame::initCGame() {
@@ -1261,11 +1261,11 @@ s32 CTaskGame::isMoveHook() {
 }
 
 void CTaskGame::onTitleMenuSelect(int value) {
-    if (mFlags.test(0x2000) && value == 1) {
+    if (mFlags.test(FLAG_NO_SAVING) && value == 1) {
         return;
     }
     mTitleSelect = static_cast<u32>(value);
-    mFlags.set(0x1000);
+    mFlags.set(FLAG_TITLE_SELECTED);
     if (mMenuTitle != nullptr) {
         mMenuTitle->setInputLock(1);
     }
@@ -1314,17 +1314,17 @@ void CTaskGame::openStream(u32 a1, const char* path, float volume, u32 a3, u32 a
     {
         CTaskGame* inst = gTaskGameInstance;
         if (a5 != 0) {
-            inst->mFlags.set(0x40);
+            inst->mFlags.set(FLAG_STREAM_NO_PAUSE);
         } else {
-            inst->mFlags.reset(0x40);
+            inst->mFlags.reset(FLAG_STREAM_NO_PAUSE);
         }
     }
     {
         CTaskGame* inst = gTaskGameInstance;
         if (a6 != 0) {
-            inst->mFlags.set(0x80);
+            inst->mFlags.set(FLAG_STREAM_DUCKS_BGM);
         } else {
-            inst->mFlags.reset(0x80);
+            inst->mFlags.reset(FLAG_STREAM_DUCKS_BGM);
         }
     }
     if (isStreamOpen() == 0) {
@@ -1334,10 +1334,10 @@ void CTaskGame::openStream(u32 a1, const char* path, float volume, u32 a3, u32 a
     gTaskGameInstance->mStreamPath = path;
     gTaskGameInstance->mStreamPriority = a4;
     if (cf::CfGameManager::isManagerInitialized() != 0) {
-        if (!gTaskGameInstance->mFlags.test(0x40)) {
+        if (!gTaskGameInstance->mFlags.test(FLAG_STREAM_NO_PAUSE)) {
             CLibCri::setStreamPause(gTaskGameInstance->mStreamHandle, cf::CfGameManager::isSceneLoading());
         }
-        if (gTaskGameInstance->mFlags.test(0x80)) {
+        if (gTaskGameInstance->mFlags.test(FLAG_STREAM_DUCKS_BGM)) {
             MenuSndManager::startDuck();
             gTaskGameInstance->mDuckFrames = static_cast<s16>(a6);
         }
@@ -1417,12 +1417,12 @@ void CTaskGame::closeStream() {
             gTaskGameInstance->mStreamHandle = -1;
         }
         if (cf::CfGameManager::isManagerInitialized() != 0) {
-            if (gTaskGameInstance->mFlags.test(0x80)) {
+            if (gTaskGameInstance->mFlags.test(FLAG_STREAM_DUCKS_BGM)) {
                 MenuSndManager::endDuck();
             }
         }
         gTaskGameInstance->mStreamPriority = 2;
-        gTaskGameInstance->mFlags.reset(0xC0);
+        gTaskGameInstance->mFlags.reset(FLAG_STREAM_NO_PAUSE | FLAG_STREAM_DUCKS_BGM);
         gTaskGameInstance->mStreamVoiceId = 0;
         gTaskGameInstance->mStreamPath = "";
     }

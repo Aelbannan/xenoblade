@@ -12,10 +12,7 @@
 
 // --- constructor ---------------------------------------------------------
 
-// us-804f96c0: initialise the banner manager. The compiler stores the vtable,
-// default-constructs the FixStr members (inline stb/stw clears plus a counted
-// loop over slots 1..7), then this body zeroes the id array and resets the
-// count/flag fields (mPrevDriveCheck armed to 1).
+// Zeroes the id array and resets the count and flag fields (mPrevDriveCheck starts at 1).
 CNBanner::CNBanner() {
     this->mBanner = 0;
     this->mSize = 0;
@@ -42,7 +39,7 @@ void CNBanner::setBannerPath(const char* str) { mBannerPath.format(str); }
 
 // --- setIcons -------------------------------------------------------
 
-// us-804f9894: (re)build the banner slot list from a NULL-terminated array of
+// (Re)builds the banner slot list from a NULL-terminated array of
 // path strings. Copies each name into a FixStr slot, records its id, then
 // fills any remaining slots up to 8 with the empty format string.
 void CNBanner::setIcons(const char** paths, int* speeds) {
@@ -62,7 +59,6 @@ void CNBanner::setIcons(const char** paths, int* speeds) {
 
 // --- load ------------------------------------------------------------------
 
-// us-804f9954: CNBanner::load
 // Builds and starts loading the NAND banner block. Allocates a NANDBanner
 // (0xF0A0) from MEM2, renders the UTF-8 title/subtitle fields to UTF-16 locals,
 // zeroes the block and initialises its header with NANDInitBanner, packs the
@@ -80,10 +76,7 @@ bool CNBanner::load() {
         return 0;
     }
 
-    // UTF-16 render buffers and their length words. The string pointers are
-    // kept in one reused local so MWCC holds them in a single callee-saved
-    // register (retail reuses r29 for title/desc/files); the success flags
-    // are separate booleans tested after each conversion (retail r4/r5).
+    // UTF-16 texts and their lengths.
     u16 title[0x20];
     u16 subtitle[0x20];
     u32 titleLen;
@@ -164,7 +157,7 @@ bool CNBanner::load() {
 
 // --- task-block destructor ------------------------------------------------
 
-// us-804f9cc4: destroys the banner data block (the object held at +0x000 of a
+// Destroys the banner data block (the object held at +0x000 of a
 // CNReqtaskSaveBannerData). Same teardown as the member destructor but without
 // the object-delete scaffold: it always frees the dynamic buffer alone.
 void CNBanner::unload() {
@@ -186,7 +179,7 @@ void CNBanner::unload() {
 
 // --- OnFileEvent ----------------------------------------------------------
 
-// us-804f9d7c: match a completed file-load event against the primary path and
+// Matches a completed file-load event against the primary path and
 // then the per-slot paths. On a match, decrement the pending counter; the last
 // one out (counter reaches 0) re-arms the count latch. Returns whether the
 // event belonged to this banner.

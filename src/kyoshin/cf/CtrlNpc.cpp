@@ -534,7 +534,7 @@ float cf::CfObjectModel::getAppearAlpha() { return this->mAppearAlpha; }
 float cf::CfObjectModel::getTransparency() { return this->mTransparency; }
 
 // Start the main motion.
-void cf::CtrlNpc::fireAnimMode16C() {
+void cf::CtrlNpc::startMainMotion() {
     cf::CfObjectMove* obj = this->mMoveObj;
     if (obj->mTarget[0] != 0) {
         obj->startAct(this->mAnimMain, 0, -1, 1);
@@ -543,7 +543,7 @@ void cf::CtrlNpc::fireAnimMode16C() {
 }
 
 // Start the main motion, or skip to the first alternative when there is none.
-void cf::CtrlNpc::fireAnimMode16CorE() {
+void cf::CtrlNpc::startMainOrAltMotion() {
     cf::CfObjectMove* obj = this->mMoveObj;
     if (obj->mTarget[0] != 0) {
         if (this->mAnimMain != 0) {
@@ -557,7 +557,7 @@ void cf::CtrlNpc::fireAnimMode16CorE() {
 }
 
 // Start the first alternative motion once the main one is over.
-void cf::CtrlNpc::fireAnimModeIdleE() {
+void cf::CtrlNpc::startAltMotion() {
     cf::CfObjectMove* obj = this->mMoveObj;
     CActParamAnim* flag = obj->mTarget[0];
     if (flag != 0 && (obj->isActEnd() != 0 || flag->getCurrentActionId() == 1)) {
@@ -1039,12 +1039,12 @@ const char* gNpcTimeColumnNamesAlt[8] = {
 };
 // Per-busy-state handler tables (pointer-to-member arrays, called through __ptmf_scall).
 cf::CtrlNpc::Handler gNpcAnimMode16Handlers[] = {
-    &cf::CtrlNpc::fireAnimMode16C,
+    &cf::CtrlNpc::startMainMotion,
     &cf::CtrlNpc::noop,
 };
 cf::CtrlNpc::Handler gNpcAnimModeHandlers[] = {
-    &cf::CtrlNpc::fireAnimMode16CorE,
-    &cf::CtrlNpc::fireAnimModeIdleE,
+    &cf::CtrlNpc::startMainOrAltMotion,
+    &cf::CtrlNpc::startAltMotion,
     &cf::CtrlNpc::noop,
 };
 cf::CtrlNpc::Handler gNpcActionState1Handlers[] = {

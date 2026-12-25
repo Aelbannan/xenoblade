@@ -55,8 +55,8 @@ public:
     static void hideFieldMap();
     static void showFieldMap();
 
-    static CREvtModelMap* sFieldMapModel;   // 0x806642B0
-    static CREvtModelMap* sVisibleModel;   // 0x806642B4
+    static CREvtModelMap* sFieldMapModel;
+    static CREvtModelMap* sVisibleModel;
 };
 
 } // namespace cf

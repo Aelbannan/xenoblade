@@ -3,12 +3,6 @@
 #include "monolib/work.hpp"
 #include "monolib/core/CTaskManager.hpp"
 
-// Retail also carries RTTI name strings (.rodata 0x80522588), RTTI locators
-// (.sdata 0x80663568/70) and the base lists between the vtables; this
-// compiler configuration does not emit those, so they are not spelled here.
-// The two vtables (CRootProc, CTTask<CRootProc>) are emitted by MWCC from the
-// class definitions below.
-
 namespace {
 
 /*
@@ -40,8 +34,7 @@ void CTaskManager::Create() {
 }
 
 // Inline: retail inlines Start into Create/Reset (both 0x23C bodies contain
-// the full registration sequence) and emits NO standalone Start symbol.
-// Non-inline MWCC would emit an out-of-line copy (+0x234 over split budget).
+// the full registration sequence) and emits no copy of its own.
 inline void CTaskManager::Start() {
     //All register with NULL parent because they are root-level processes
     spRootProcRealTime = new (CWorkThreadSystem::getWorkMem()) CRootProc();

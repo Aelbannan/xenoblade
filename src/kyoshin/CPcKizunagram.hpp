@@ -48,8 +48,8 @@ public:
     nw4r::lyt::ArcResourceAccessor* mArcRes;  // 0x18
     nw4r::lyt::Layout* mLayout;               // 0x1C
     nw4r::lyt::AnimTransform* mAnimTransform; // 0x20
-    u8 mStateByte1;                           // 0x24 - active flag
-    u8 mStateByte2;                           // 0x25 - sub-state (0=hidden, 1=opening, 2=open, 3=closing)
+    u8 mActive;                               // 0x24 - active flag
+    u8 mState;                                // 0x25 - sub-state (0=hidden, 1=opening, 2=open, 3=closing)
     u8 mIsHidden;                             // 0x26 - set externally to hide/show
     u8 mIsOpen;                               // 0x27 - 1 when in stable visible state (state 2)
     s8 mCursorRow; // 0x28 row of JNL_PCrelatelist under the cursor, from 0

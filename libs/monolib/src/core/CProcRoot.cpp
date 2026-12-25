@@ -22,7 +22,6 @@ bool CProcRoot::wkStandbyLogin() {
 
     if (CLib::isInitialized() && CViewRoot::isInitialized()) {
         // CREATE_WORKTHREAD(CDesktop, this).
-        // Materialize name before create so MWCC homes it in r31 / this in r30.
         name = "CDesktop";
         CDesktop::create(name, this);
         return CWorkThread::wkStandbyLogin();

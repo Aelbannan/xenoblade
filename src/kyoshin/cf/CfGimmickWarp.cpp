@@ -191,8 +191,8 @@ inline void CfGimmickWarp::spawnEffects() {
 // Start the warp: hold the party while the leader is still busy (state 4),
 // otherwise play the warp effects (state 5).
 inline void CfGimmickWarp::startWarp() {
-    CfGimmick::setGlobalFlagC0002();
-    CfGimmick::setGlobalFlagD0000();
+    CfGimmick::forbidControl();
+    CfGimmick::forbidArtsAndMenu();
     CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(0));
     if (actor != 0) {
         if (actor->hasActorStatus(0x803) != 0) {
@@ -297,7 +297,7 @@ void CfGimmickWarp::armWarp() {
         inside = true;
     }
     if (inside) {
-        CfGimmick::setGlobalFlag40000();
+        CfGimmick::forbidMapJump();
         mTimer -= gmScene->getFrameDelta();
         if (mTimer <= 0.0f) {
             startWarp();
@@ -350,21 +350,21 @@ void CfGimmickWarp::gatherParty() {
 
     mTimer += gmScene->getFrameDelta();
     if (mTimer >= 120.0f || (ready && mTimer >= 10.0f)) {
-        CfGimmick::setGlobalFlagC0002();
-        CfGimmick::setGlobalFlagD0000();
+        CfGimmick::forbidControl();
+        CfGimmick::forbidArtsAndMenu();
         mState = 5;
         spawnEffects();
         CfGimmick::fadeOutParty(10.0f);
     } else {
-        CfGimmick::setGlobalFlagC0002();
-        CfGimmick::setGlobalFlagD0000();
+        CfGimmick::forbidControl();
+        CfGimmick::forbidArtsAndMenu();
     }
 }
 
 // State 5: hold the party until the effects have played.
 void CfGimmickWarp::waitEffects() {
-    CfGimmick::setGlobalFlagC0002();
-    CfGimmick::setGlobalFlagD0000();
+    CfGimmick::forbidControl();
+    CfGimmick::forbidArtsAndMenu();
     if ((mStateFlags & 1) == 0) {
         mState = 6;
     }
@@ -372,8 +372,8 @@ void CfGimmickWarp::waitEffects() {
 
 // State 6: fade out, then move the party to the far end.
 void CfGimmickWarp::doWarp() {
-    CfGimmick::setGlobalFlagC0002();
-    CfGimmick::setGlobalFlagD0000();
+    CfGimmick::forbidControl();
+    CfGimmick::forbidArtsAndMenu();
     if (testFlag(2)) {
         mTimer -= gmScene->getFrameDelta();
         if (mTimer <= 0.0f) {
@@ -430,8 +430,8 @@ void CfGimmickWarp::doWarp() {
 
 // State 7: fade back in, replaying the effects at the far end.
 void CfGimmickWarp::finishWarp() {
-    CfGimmick::setGlobalFlagC0002();
-    CfGimmick::setGlobalFlagD0000();
+    CfGimmick::forbidControl();
+    CfGimmick::forbidArtsAndMenu();
     if ((mStateFlags & 2) != 0) {
         mTimer -= gmScene->getFrameDelta();
         if (!testFlag(4)) {

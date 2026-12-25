@@ -32,7 +32,7 @@ const char* getTelopString(int index) {
 }
 
 cf::CBattleState::CBattleState() : mAntiState(0), mResiState(0) {
-    memset(this, 0, 0x15D4);
+    memset(this, 0, sizeof(*this));
 }
 
 // Kind of a status id: 0, 1 and 3 are the listed groups, 2 is everything else.

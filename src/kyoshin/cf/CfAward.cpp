@@ -41,7 +41,7 @@ void awardNamedCount(int val) {
     }
 }
 
-void awardCount8F() {
+void awardCountTalk() {
     u32 result = addAwardProgress(0x8f, 1);
     if (result >= 0x64) {
         raiseAward(0x8f);
@@ -51,7 +51,7 @@ void awardCount8F() {
     }
 }
 
-void awardCount91() {
+void awardCountReply() {
     u32 result = addAwardProgress(0x91, 1);
     if (result >= 1) {
         raiseAward(0x91);

@@ -41,8 +41,8 @@ public:
 CColiResCall g_coliResCall;
 
 // The node the handlers of ColiShape work on.
-const char* g_coliSpecTable;
-CColiBounds* g_coliBounds;
+const CColiProcTarget* g_coliSpecTable;
+CColiAabb* g_coliBounds;
 ml::CVec3* g_coliBodyPos;
 ml::CVec3* g_coliBodySize;
 s16 g_coliBodyNode;
@@ -71,7 +71,7 @@ static inline CColiEntry* nextEntry(CColiEntry* e) {
 
 int CColiWork::createShapes(u16* outBodyNode, u8** outRecords, ml::CVec3* bodySize) {
     CColiProcTarget* table = mSpec;
-    g_coliSpecTable = (const char*)table;
+    g_coliSpecTable = table;
     g_coliBodySize = bodySize;
 
     s32 total = 0;
@@ -113,8 +113,8 @@ int CColiWork::createShapes(u16* outBodyNode, u8** outRecords, ml::CVec3* bodySi
             memcpy(buf + (ColiSpecRecordSize[q->type] + offset), dst, ColiSpecRecordSize[q->type]);
             offset += 2 * ColiSpecRecordSize[q->type] + COLI_MTX_SIZE;
         } else {
-            u8* dst = buf + offset;
-            ColiSpecBindHandlers[q->type]((CColiHead*)dst, mSpec->getData<char>(q->dataOff), mModel, q->payload);
+            dst = (CColiHead*)(buf + offset);
+            ColiSpecBindHandlers[q->type](dst, mSpec->getData<char>(q->dataOff), mModel, q->payload);
             offset += ColiSpecRecordSize[q->type];
         }
         q = nextEntry(q);
@@ -133,11 +133,11 @@ int CColiWork::createShapes(u16* outBodyNode, u8** outRecords, ml::CVec3* bodySi
 void CColiWork::updateShapes(CColiAabb* bounds, ml::CVec3* bodyPos, ml::CVec3* bodySize, u16 bodyNode) {
     CColiProcTarget* table = mSpec;
     CColiEntry* e = table->getData<CColiEntry>(table->entriesOff);
-    g_coliBounds = (CColiBounds*)bounds;
+    g_coliBounds = bounds;
     g_coliBodyPos = bodyPos;
     g_coliBodySize = bodySize;
     g_coliBodyNode = bodyNode;
-    g_coliSpecTable = (const char*)table;
+    g_coliSpecTable = table;
     u32 offset = 0;
     for (u32 i = 0; i < table->entryCount; i++) {
         if (e->type != COLI_ENTRY_TYPE_BODY && (e->flags & COLI_ENTRY_MOVING)) {
@@ -145,12 +145,12 @@ void CColiWork::updateShapes(CColiAabb* bounds, ml::CVec3* bodyPos, ml::CVec3* b
             if (p->flags & COLI_HEAD_UPDATED) {
                 memcpy((u8*)(ColiSpecRecordSize[e->type] +
                              (u32)(mRecords + offset)),
-                       p, (size_t)ColiSpecRecordSize[e->type]);
+                       p, ColiSpecRecordSize[e->type]);
                 ColiSpecExpandHandlers[e->type]((CColiHead*)(mRecords + offset + ColiSpecRecordSize[e->type]));
                 ColiSpecUpdateHandlers[e->type]((CColiHead*)(mRecords + offset), mModel, e->payload);
                 p->stepBoneMtx((CColiMtxOut*)(mRecords + offset + 2 * ColiSpecRecordSize[e->type]), mModel);
             } else {
-                ColiSpecUpdateHandlers[e->type]((CColiHead*)(mRecords + offset), mModel, e->payload);
+                ColiSpecUpdateHandlers[e->type](p, mModel, e->payload);
                 memcpy(mRecords + (ColiSpecRecordSize[e->type] + offset), mRecords + offset, ColiSpecRecordSize[e->type]);
                 p->initBoneMtx((CColiMtxOut*)(mRecords + offset + 2 * ColiSpecRecordSize[e->type]), mModel);
             }

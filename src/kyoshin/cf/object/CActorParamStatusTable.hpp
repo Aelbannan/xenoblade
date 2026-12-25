@@ -91,9 +91,9 @@ public:
 
     // Queries for a skill id. They take the last child of its entry and go through the entries that are chained to that
     // one.
-    s32 SumValues(int index);                          // sum of +0x08
-    s32 MaxValueC(int index);                          // max of +0x0C
-    f32 MaxValue10(int index);                         // max of +0x10
+    s32 SumValues(int index);                          // sum of mVal1
+    s32 MaxVal2(int index);                            // max of mVal2
+    f32 MaxTime(int index);                            // max of mTime
     bool GetSum(int index, s32* outSum);
     bool QuerySumFloat(int index, s32* outSum, f32* outFloat);
     bool GetSumMax(int index, s32* outSum, s32* outMax);

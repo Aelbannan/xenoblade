@@ -162,9 +162,9 @@ namespace cf {
     // name-guess (class and members)
     struct CtrlObjectParamArtsTable {
         bool isLearned(int row, int art);
-        // Mark an art of a page of eight (flag 0x80, 0x40).
-        void setFlag80(int row, int page, int art);
-        void setFlag40(int row, int page, int art);
+        // Let an art of a page of eight rise to level 7 (flag 0x80) and 10 (flag 0x40). name-guess
+        void unlockLevel7(int row, int page, int art);
+        void unlockLevel10(int row, int page, int art);
         // name-guess; an access without the function changes rebuildArtsSet.
         u8 getPaletteArt(int row, int palette, int slot) { return rows[row].palette[palette][slot]; }
         // Puts an art into a palette slot and marks the row dirty.
@@ -292,7 +292,7 @@ namespace cf {
         // Equip-slot setters for slots 2/3 and the equip-id getter.
         void setEquipSlot2(s32 arg);
         void setEquipSlot3(s32 arg);
-        s16 getShortAt1C(unsigned long index);
+        s16 getEquipSlot(unsigned long index);
     };  // total 0x3DD4
 
     // Which map cells the routes of a quest pass.

@@ -126,7 +126,7 @@ public:
     void setupTown(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
     void setupAttr(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
     void setupWarp(const ml::CVec3* a, const ml::CVec3* b,
-                         u32 p4, u32 p5, u32 p6, u32 p7, f32 radius);
+                         u32 effectOut, u32 soundOut, u32 effectIn, u32 soundIn, f32 radius);
     void setJumpPos(const ml::CVec3* a, const ml::CVec3* b, f32 radius, f32 yaw);
     void setupMapJumpBox(ml::CVec3* a, const ml::CVec3* ext, f32 angle);
     void setupAttrBox(ml::CVec3* pos, const ml::CVec3* ext, f32 angle);

@@ -1,5 +1,4 @@
-#ifndef MONOLIB_SCN_CWALKER_HPP
-#define MONOLIB_SCN_CWALKER_HPP
+#pragma once
 
 #include <types.h>
 
@@ -44,5 +43,3 @@ struct CWalkerNode : public CWalker {
     void initScnDefaults();
     void attachScnNode(u32 index);
 };
-
-#endif

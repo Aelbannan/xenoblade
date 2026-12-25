@@ -461,7 +461,7 @@ void CFloorMapCursor::RefreshFloorRows() {
 static inline bool IsLandmarkInScenario(BdatHeader* fp, u16 row) {
     if (row == 0)
         return true;
-    if (getGimmickGlobal()->mFlags & 0x48000)
+    if (getGimmickGlobal()->mFlags & (CGimmickGlobal::FLAG_LOCK_ACTIVE | CGimmickGlobal::FLAG_NO_MAP_JUMP))
         return true;
     u16 left = BdatGetU16Direct(fp, "S_FLG_MIN1", row);
     u16 right = BdatGetU16Direct(fp, "S_FLG_MAX1", row);
@@ -706,12 +706,7 @@ inline void CFloorMapMarkerLayout::ReleaseGroup(const char* name) {
         nw4r::lyt::Pane::PaneList::Iterator next = it;
         ++next;
         nw4r::lyt::Pane* marker = mpLayout->GetRootPane()->FindPaneByName(it->GetName(), 1);
-        if (marker != NULL && marker->GetParent() != NULL) {
-            marker->GetParent()->RemoveChild(marker);
-            // CLibLayout frees the memory.
-            marker->~Pane();
-            CLibLayout::deleteTextboxOrPicture(marker);
-        }
+        CLibLayout::destroyPane(marker);
         it = next;
     }
 }
@@ -732,11 +727,7 @@ void CFloorMapMarkerLayout::ReleaseMarkers() {
     ReleaseGroup(NULL);
 
     nw4r::lyt::Pane* root = mpLayout->GetRootPane()->FindPaneByName("ico_root", 1);
-    if (root != NULL && root->GetParent() != NULL) {
-        root->GetParent()->RemoveChild(root);
-        root->~Pane();
-        CLibLayout::deleteTextboxOrPicture(root);
-    }
+    CLibLayout::destroyPane(root);
 
     if (mpLayout != 0) {
         delete mpLayout;
@@ -1401,7 +1392,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         }
         case 6: {
             if (isGimmickMarkDone(rowId)) continue;
-            foundPos = *(const nw4r::math::VEC3*)getGimmickGlobal()->findPosByRow(rowId);
+            foundPos = *static_cast<const nw4r::math::VEC3*>(getGimmickGlobal()->findPosByRow(rowId));
             placed = 1;
             sprintf(buf, "pic_gmk%d", i + 1);
             break;
@@ -2518,7 +2509,7 @@ void CFloorMap::OpenRowWindow() {
             u16 scenario = getGameFlag(FLAG_SCENARIO);
             if (0x15F <= scenario && scenario <= 0x16A) nameIdx = 0x15;
         }
-        if (getGimmickGlobal()->mFlags & 0x48000) nameIdx = 0x15;
+        if (getGimmickGlobal()->mFlags & (CGimmickGlobal::FLAG_LOCK_ACTIVE | CGimmickGlobal::FLAG_NO_MAP_JUMP)) nameIdx = 0x15;
 
         char* name = BdatTouchStringCell("MNU_sysmes", "name", nameIdx);
         mMessageWin.setKindContent(name, 0);

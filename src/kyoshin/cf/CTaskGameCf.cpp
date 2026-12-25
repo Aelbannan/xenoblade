@@ -148,7 +148,7 @@ void CTaskGameCf::setPooledMove(){
             gmPauseFlags |= 0x10000000;
         }
 
-        if(CTaskGame::isFlag2000Set()){
+        if(CTaskGame::isSaveDisabled()){
             gmPauseFlags |= 0x40000000;
         } else {
             gmPauseFlags &= ~0x40000000u;

@@ -165,10 +165,10 @@ int voiceEvent(VMThread* pThread) {
     // A conditional: `||` changes the code.
     if (vmArgOmitChk(pThread, 1) ? 1 : vmArgBoolGet(2, vmArgPtrGet(pThread, 1))) {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->raiseBattleFlag10();
+        bm->startVoiceEvent();
     } else {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->dropBattleFlag10();
+        bm->endVoiceEvent();
     }
     return 0;
 }
@@ -190,8 +190,8 @@ int isVoiceEvent(VMThread* pThread) {
 int unlockMonadoArts(VMThread* pThread) {
     cf::CtrlObjectParamArtsTable* arts = cf::CtrlObjectParamWork::getCharEntry(1)->getArtsTable();
     for (int i = 0; i < 8; i++) {
-        arts->setFlag80(0, 1, i);
-        arts->setFlag40(0, 1, i);
+        arts->unlockLevel7(0, 1, i);
+        arts->unlockLevel10(0, 1, i);
     }
     return 0;
 }

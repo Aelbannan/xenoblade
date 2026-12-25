@@ -11,11 +11,11 @@
 //Utility pointer functions
 
 static inline void* getSectionEntriesPtr(SBSectionHeader* header){
-    return (void*)((char*)header + header->entriesOffset);
+    return (u8*)header + header->entriesOffset;
 }
 
 static inline void* getRelativePtr(void* header){
-    return (void*)((char*)header + *(u32*)header);
+    return (u8*)header + *(u32*)header;
 }
 
 static inline void adjustSectionPtr(void* pBase, void* pPtr){
@@ -28,7 +28,7 @@ after the caller has tested it, and the compiler does not merge a const with a
 non-const load. */
 static inline void copyArg(VMArg* lhs, const VMArg* rhs){
     lhs->type = rhs->type;
-    *((u8*)lhs + 1) = *((const u8*)rhs + 1);
+    lhs->unk1 = rhs->unk1;
     *(u32*)&lhs->aux = *(const u32*)&rhs->aux;
     *(u16*)((u8*)lhs + 6) = *(const u16*)((const u8*)rhs + 6);
 }

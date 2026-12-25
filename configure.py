@@ -2058,7 +2058,7 @@ config.libs = [
             Object(Matching, "monolib/src/work/CWorkSystemPack.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/core/CResEntry.cpp"),
             Object(Matching, "monolib/src/core/CEffectPool.cpp"),
-            Object(Matching, "monolib/src/core/CSchedAnimItem.cpp"),  # retail split: pool restarts at 0x8066b290 (0.0f, magic, ...); first function SchedEntry_PickRandom 0x804E4624
+            Object(Matching, "monolib/src/core/CSchedAnimItem.cpp"),  # retail split: pool restarts at 0x8066b290 (0.0f, magic, ...); first function CSchedAnimItem::PickRandom 0x804E4624
             Object(Matching, "monolib/src/core/CSchedule.cpp"),
             Object(Matching, "monolib/src/core/CScheduleItem.cpp"),
             Object(Matching, "monolib/src/core/ScheduleList.cpp"),

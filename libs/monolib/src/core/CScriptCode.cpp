@@ -22,7 +22,6 @@
 // The compiler emits CScriptCode's RTTI, base list and vtable.
 CScriptCode* CScriptCode::sInstance;
 
-// us-8043ca78: CScriptCode::~CScriptCode()
 // Frees both slot arrays, clears the singleton, then lets the generated
 // epilogue destroy the token member and the CWorkThread base (and delete the
 // object itself when the implicit free flag is set).
@@ -46,12 +45,10 @@ CScriptCode::~CScriptCode() {
     CScriptCode::sInstance = NULL;
 }
 
-// us-8043cb6c: CScriptCode::getInstance()
 CScriptCode* CScriptCode::getInstance() {
     return CScriptCode::sInstance;
 }
 
-// us-8043cb74: line parser .
 // Copies whitespace-delimited lines from pData into a local buffer, calls
 // dispatchCommand on each, then skips to the next line.
 void CScriptCode::parseLines(IWorkEvent* pEvent, u8* pData, u32 dataSize) {
@@ -59,7 +56,7 @@ void CScriptCode::parseLines(IWorkEvent* pEvent, u8* pData, u32 dataSize) {
 
     if (pData != NULL) {
         while ((s8)pData[offset] != '\0') {
-            u8 lineBuf[256];
+            char lineBuf[256];
             u32 count = 0;
 
             // Copy printable characters and tabs into lineBuf, converting
@@ -76,7 +73,7 @@ void CScriptCode::parseLines(IWorkEvent* pEvent, u8* pData, u32 dataSize) {
 
             // Null-terminate the line and process it
             lineBuf[count] = '\0';
-            dispatchCommand(pEvent, (const char*)lineBuf, 1);
+            dispatchCommand(pEvent, lineBuf, 1);
 
             // Skip forward to the end of the line
             while (true) {
@@ -92,11 +89,10 @@ void CScriptCode::parseLines(IWorkEvent* pEvent, u8* pData, u32 dataSize) {
     }
 }
 
-// us-8043cc90: segment splitter
 // Splits pIn on '|' into 256-byte segments stored into pOut. Each
 // segment is null-terminated. Returns the number of segments (incl. the final
 // one) when the input ends with '\0', or 8 once 8 segments have been filled.
-s16 CScriptCode::splitSegments(u8* pOut, u8* pIn) {
+s16 CScriptCode::splitSegments(char* pOut, const char* pIn) {
     s16 seg = 0;
     s16 pos = 0;
 
@@ -119,21 +115,21 @@ s16 CScriptCode::splitSegments(u8* pOut, u8* pIn) {
     }
 }
 
-// us-8043cd28: script-command dispatcher . Splits the input on '|' into commands; for each command
+// Script-command dispatcher. Splits the input on '|' into commands; for each command
 // segment, searches the secondary slot array (then the primary, if
 // doSecondary) for an entry whose key string matches the segment, and
-// dispatches to the matched handler(s) through vtable slot 3 with the token.
+// dispatches to the handler(s) found through vtable slot 3 with the token.
 // Returns 1 when no command matched.
 int CScriptCode::dispatchCommand(IWorkEvent* pEvent, const char* pData, int doSecondary) {
-    u8 buf[0x800];
-    s16 segCount = CScriptCode::sInstance->splitSegments(buf, (u8*)pData);
+    char buf[0x800];
+    s16 segCount = CScriptCode::sInstance->splitSegments(buf, pData);
 
     for (s16 s = 0; s < segCount; s++) {
-        const u8* seg = &buf[s * 0x100];
+        const char* seg = &buf[s * 0x100];
 
         // Search the secondary slot array (m_slot1)
         for (s16 i = 0; i < sInstance->m_cnt1; i++) {
-            if (sInstance->m_token.matchKeyWords(sInstance->m_slot1[i]->key, (const char*)seg)) {
+            if (sInstance->m_token.matchKeyWords(sInstance->m_slot1[i]->key, seg)) {
                 int r = 0;
                 if (pEvent != NULL) {
                     r = pEvent->WorkEvent1(&sInstance->m_token, sInstance->m_slot1[i]->key);
@@ -149,7 +145,7 @@ int CScriptCode::dispatchCommand(IWorkEvent* pEvent, const char* pData, int doSe
             // Search the primary slot array (m_slot0)
             for (s16 i = 0; i < CScriptCode::sInstance->m_cnt0; i++) {
                 CScriptCodeEntry* entry = CScriptCode::sInstance->m_slot0[i];
-                if (CScriptCode::sInstance->m_token.matchKeyWords(entry->key, (const char*)seg)) {
+                if (CScriptCode::sInstance->m_token.matchKeyWords(entry->key, seg)) {
                     int r = 0;
                     if (pEvent != NULL) {
                         r = pEvent->WorkEvent1(&CScriptCode::sInstance->m_token, entry->key);
@@ -167,7 +163,6 @@ int CScriptCode::dispatchCommand(IWorkEvent* pEvent, const char* pData, int doSe
     return 1;
 }
 
-// us-8043cf14: unregistration routine
 // Unregisters the first slot entry whose key matches `pKey`:
 // frees the entry object, then compacts the array by shifting all later
 // entries down one slot and decrements the count. Searches the primary slot
@@ -202,7 +197,6 @@ void CScriptCode::unregisterCmd(const char* pKey) {
     }
 }
 
-// us-8043d0a4: registration routine
 // Registers a (key, handler) pair in the global ScriptCode
 // singleton's primary slot array. Does nothing if the key is already
 // registered.
@@ -226,7 +220,6 @@ void CScriptCode::registerCmd(char* pKey, IWorkEvent* pValue) {
     inst->m_slot0[inst->m_cnt0++] = entry;
 }
 
-// us-8043d158: CScriptCode::wkStandbyLogout()
 // Logs out only while the child list is empty and neither the proc root nor
 // the view root has been created yet; otherwise reports failure.
 bool CScriptCode::wkStandbyLogout() {
@@ -238,7 +231,6 @@ bool CScriptCode::wkStandbyLogout() {
     return false;
 }
 
-// us-8043d1b8: CScriptCode::create()
 CScriptCode* CScriptCode::create(CWorkThread* pParent) {
     const char* name = "CScriptCode";
     CScriptCode* ths = new (CWorkThreadSystem::getWorkMem()) CScriptCode(name, pParent);

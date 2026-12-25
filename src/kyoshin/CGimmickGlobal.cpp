@@ -288,31 +288,31 @@ inline void CGimmickGlobal::updateGimmicks() {
 
 // Reads the state of the party, updates every gimmick and looks for one near the player.
 void CGimmickGlobal::updateGlobal() {
-    clearFlag(0x003F804A);
-    cf::CfGimmick::updatePartyState(static_cast<const cf::CfObjectPoint*>(mTouchedObject), isFlag(0x01000000),
-                                     isFlag(0x02000000));
-    clearFlag(0x03000000);
+    clearFlag(FLAG_EACH_FRAME);
+    cf::CfGimmick::updatePartyState(static_cast<const cf::CfObjectPoint*>(mTouchedObject), isFlag(FLAG_PC1_MOVES),
+                                     isFlag(FLAG_PC2_MOVES));
+    clearFlag(FLAG_PC1_MOVES | FLAG_PC2_MOVES);
     if (mTouchedObject != NULL) {
-        setFlag(0x04000000);
+        setFlag(FLAG_TOUCH_WAIT);
         mTouchTimer = 10.0f;
     }
     mTouchedObject = NULL;
-    if (isFlag(0x04000000)) {
+    if (isFlag(FLAG_TOUCH_WAIT)) {
         mTouchTimer -= gmScene->getFrameDelta();
         if (mTouchTimer <= 0.0f) {
-            clearFlag(0x04000000);
+            clearFlag(FLAG_TOUCH_WAIT);
         }
     }
 
     if (gmGameFlags & 0x04000000) {
-        if (!isFlag(0x08000000)) {
-            setFlag(0x08000000);
+        if (!isFlag(FLAG_PAUSED)) {
+            setFlag(FLAG_PAUSED);
             pushRefreshValue(0.0f);
         }
         return;
     }
-    if (isFlag(0x08000000)) {
-        clearFlag(0x08000000);
+    if (isFlag(FLAG_PAUSED)) {
+        clearFlag(FLAG_PAUSED);
         pushRefreshValue(1.0f);
     }
     if (isFlag(0x1)) {
@@ -320,9 +320,9 @@ void CGimmickGlobal::updateGlobal() {
     }
 
     if (gmGameFlags & 0xABA40000) {
-        clearFlag(0x00C00000);
-        if (!(mFlags & 0x10)) {
-            setFlag(0x10);
+        clearFlag(FLAG_HIDE_PARTY | FLAG_PARTY_HIDDEN);
+        if (!(mFlags & FLAG_SOUNDS_STOPPED)) {
+            setFlag(FLAG_SOUNDS_STOPPED);
             for (s32 i = 0; i < mGimmickCount; i++) {
                 cf::CfGimmick* g = mGimmicks[i];
                 if (g->mGimmickType == cf::CfGimmick::GIMMICK_ELV || g->mGimmickType == cf::CfGimmick::GIMMICK_WARP || g->mGimmickType == cf::CfGimmick::GIMMICK_JUMP) {
@@ -337,21 +337,21 @@ void CGimmickGlobal::updateGlobal() {
         }
         setActorSpeed(1.0f);
     } else {
-        clearFlag(0x10);
+        clearFlag(FLAG_SOUNDS_STOPPED);
         updateGimmicks();
         if (CfCamEventManager::isResetPending()) {
-            setFlag(0x000C0042);
-            setFlag(0x001E0000);
-            if (isFlag(0x00400000)) {
-                clearFlag(0x00400000);
-                setFlag(0x00800000);
+            setFlag(FLAG_NO_CONTROL | FLAG_STOP_ACTORS | FLAG_NO_MAP_JUMP | FLAG_NO_MENU);
+            setFlag(FLAG_NO_DETECTION | FLAG_NO_MAP_JUMP | FLAG_NO_MENU | FLAG_HUD_HIDDEN);
+            if (isFlag(FLAG_HIDE_PARTY)) {
+                clearFlag(FLAG_HIDE_PARTY);
+                setFlag(FLAG_PARTY_HIDDEN);
                 cf::CfGimmick::fadeOutParty(0.0f);
             }
-        } else if (isFlag(0x00800000)) {
-            clearFlag(0x00800000);
+        } else if (isFlag(FLAG_PARTY_HIDDEN)) {
+            clearFlag(FLAG_PARTY_HIDDEN);
             cf::CfGimmick::fadeInParty(0.0f);
         }
-        if (isFlag(0x40)) {
+        if (isFlag(FLAG_STOP_ACTORS)) {
             setActorSpeed(0.0f);
         } else {
             setActorSpeed(1.0f);
@@ -367,7 +367,7 @@ void CGimmickGlobal::updateGlobal() {
                 sColiQueryState.useStaticFaces = 0;
                 if (ScnColi_QuerySphere(player->getPosVector(), 0x44A05, 0, 0, 3.5f) &&
                     ScnColi_AnyHitOnVolume()) {
-                    setFlag(0x8);
+                    setFlag(FLAG_NO_SAVING);
                 }
                 sColiQueryState.useStaticFaces = 1;
                 memcpy(seenBits, savedBits, sizeof(savedBits));
@@ -386,11 +386,11 @@ void cf::CfGimmick::update() {}
 // Sets the speed of the enemies and the party. 0.0f sets the flag, and another value counts only while it is set.
 void CGimmickGlobal::setActorSpeed(f32 value) {
     if (0.0f == value) {
-        mFlags |= 0x20;
+        mFlags |= FLAG_ACTORS_STOPPED;
     } else {
-        if (!isFlag(0x20))
+        if (!isFlag(FLAG_ACTORS_STOPPED))
             return;
-        clearFlag(0x20);
+        clearFlag(FLAG_ACTORS_STOPPED);
     }
     reslist<cf::CfObject*>* list = getEneObjList();
     reslist<cf::CfObject*>::iterator it = list->begin();
@@ -485,16 +485,15 @@ void CGimmickGlobal::unbindEnemyActor(cf::CfObjectEne* actor) {
 }
 
 // Position of the gimmick of row `id`, or zero.
-const ml::CVec3* CGimmickGlobal::findPosByRow(s32 id) const {
+const ml::CVec3& CGimmickGlobal::findPosByRow(s32 id) const {
     if (mFlags & 0x100) {
         for (s32 i = 0; i < mObjectCount; i++) {
             cf::CfGimmick* g = mGimmicks[i];
             if (id == g->mRowId)
-                return &mGimmicks[i]->mPos;
+                return mGimmicks[i]->mPos;
         }
     }
-    ml::CVec3 zero(0.0f, 0.0f, 0.0f);
-    return &zero;
+    return ml::CVec3(0.0f, 0.0f, 0.0f);
 }
 
 // Probe every type-2 (lock) gimmick; return 1 as soon as one accepts the id.

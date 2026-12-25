@@ -161,7 +161,7 @@ float cf::CfObjectMove::getMoveSpeedRate() {
 // of the first one that is alive, close enough in level and not hidden by a
 // range-reducing status.
 int cf::CtrlEnemy::pickNearestEnemy() {
-    if (*this->mEnemy->getDetects() == 0 || getGimmickGlobal()->mFlags & 0x20000) {
+    if (*this->mEnemy->getDetects() == 0 || getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_DETECTION) {
         return 0;
     }
     if (cf::CBattleManager::getInstance()->checkFlag(0x1000) != 0) {

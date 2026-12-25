@@ -27,7 +27,7 @@ struct ResInfoEntry;
 struct BdatHeader;
 namespace ml { struct CVec3; struct CCol4; }
 
-extern u8 gNandTeardownByte; // CfNandManager.cpp
+extern u8 gNandInWater; // CfNandManager.cpp
 
 namespace cf {
 class CHelpManager;
@@ -109,11 +109,11 @@ namespace cf{
         static CfPadData* getCfPadData();
         static CPad* getCurrentPad();
 
-        static bool checkUnkFlag(int bit){
+        static bool testGameFlagBit(int bit){
             return gmGameFlags & (1 << bit);
         }
 
-        static void setUnkFlag(int bit, bool state){
+        static void setGameFlagBit(int bit, bool state){
             if(state == true) gmGameFlags |= (1 << bit);
             else gmGameFlags &= ~(1 << bit);
         }
@@ -204,7 +204,8 @@ public:
     static void togglePauseFlag(u32 mask, bool enable);
     static u16 getLastLandmarkId();
     static void setLastLandmarkId(u16 value);
-    static bool getGlobalFlag34();
+    // Whether the leader is inside a building (the sounds have a column in_out for it). name-guess
+    static bool isLeaderInside();
     static void updateField();
     void trackPlayerMove();
     static void refreshCameraIfCurrentView();
@@ -216,8 +217,8 @@ public:
     // Retail callers pass (0x1000, 0/1); the body is empty.
     static void stubEmptyD(int flag, int enable);
     static void stubEmptyE(u32 mask);
-    // Debug-flag gate (retail returns 0); callers pass a flag mask (8, 0x800).
-    static u32 getNullPtrC(u32 mask);
+    // Always 0. The callers pass a mask (8, 0x800) and print debug text when it is set. name-guess
+    static u32 testDebugFlag(u32 mask);
     static void suspendNpcs();
     static void resumeNpcs();
     static CfObjectMove* spawnParty(u16 leaderId, const ml::CVec3* pos, u32 exactPos, float yaw);
@@ -225,8 +226,9 @@ public:
     static CfObjectMove* spawnPartyActor(const ml::CVec3* pos, float yaw);
     // Retail callers pass (id & 0xFFFF, flag) in r3/r4.
     static CfObjectMove* changeLeader(u16 id, u32 reset);
-    static u32 getVoiceFlag5D();
-    static u8 getVoiceFlag6D() { return gNandTeardownByte; }
+    // Whether the leader stood in water when the loaded game was saved; both words are set together. name-guess
+    static u32 isSavedInWater();
+    static u8 isNandInWater() { return gNandInWater; }
     static CfObject* createObjectByName(const char* name, u32 row);
     static CfObject* createObjectFromRes(u32 modelRes, u32 motionRes, CfObjectImpl* impl);
     // Release a spawned object (tail call into gmRemoveObject).
@@ -306,11 +308,12 @@ public:
     static u32 getMapRow();
     static void setKeepMapItems(u32 value);
     static void preloadMap(u32 mapId, u32 areaId, bool force);
-    static bool isFlag20Set() { return (gmGameFlags.mBits & 0x20) != 0; }
-    static bool isFlag10Set() { return (gmGameFlags.mBits & 0x10) != 0; }
-    static void enableFlag10() { gmGameFlags.mBits |= 0x10; }
+    // name-guess: the next functions, bits 0x10 to 0x40 of gmGameFlags.
+    static bool isEventPreloaded() { return (gmGameFlags.mBits & 0x20) != 0; }
+    static bool isMapPreloaded() { return (gmGameFlags.mBits & 0x10) != 0; }
+    static void setMapPreloaded() { gmGameFlags.mBits |= 0x10; }
     static void preloadEvent(u32 mapId, u32 areaId, u32 eventId);
-    static void enableFlag20() { gmGameFlags.mBits |= 0x20; }
+    static void setEventPreloaded() { gmGameFlags.mBits |= 0x20; }
     static void preloadPartyModels();
     static u32 packTwoFieldIds(u32 first, u32 second) {
         u32 result = first << 20;
@@ -318,10 +321,10 @@ public:
         return (second << 10) | result;
     }
     static void startAreaScript(const char* dayName, const char* nightName, u32 scriptId);
-    static void enableFlag40() { gmGameFlags.mBits |= 0x40; }
+    static void setInTown() { gmGameFlags.mBits |= 0x40; }
     static void loadCfEvent(const char* name);
     static void startMapJump(u32 mode, u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
-    static void disableFlag20() { gmGameFlags.mBits &= ~0x20; }
+    static void clearEventPreloaded() { gmGameFlags.mBits &= ~0x20; }
     static void jumpMap(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
     static void jumpMapFromField(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, float yaw);
     static void jumpMapWithEffect(u32 mapId, u32 areaId, const ml::CVec3* pos, const char* name, u32 effectOut, u32 soundOut, u32 effectIn, u32 soundIn, float yaw);

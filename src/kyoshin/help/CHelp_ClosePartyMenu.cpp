@@ -5,7 +5,6 @@
 
 namespace cf {
 
-// us-802baf5c
 // Returns true if either PTNotice or the party-menu state is active.
 int CHelp_OpenPartyMenu::isTriggered() {
     return CMenuPTChangeNotice::isCreated() || CMenuPTState::isCreated();

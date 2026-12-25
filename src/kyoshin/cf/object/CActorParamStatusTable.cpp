@@ -47,7 +47,7 @@ CPcKizunaSlotEntry* CPcKizunaSlotEntry::WalkToLast() {
 }
 
 // The highest value over all entries with this id, 0 when there is none.
-s32 cf::CActorParamStatusTable::MaxValueC(int index) {
+s32 cf::CActorParamStatusTable::MaxVal2(int index) {
     if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         return 0;
     }
@@ -69,7 +69,7 @@ s32 cf::CActorParamStatusTable::MaxValueC(int index) {
 }
 
 // The highest value over all entries with this id, 0 when there is none.
-f32 cf::CActorParamStatusTable::MaxValue10(int index) {
+f32 cf::CActorParamStatusTable::MaxTime(int index) {
     if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         return 0.0f;
     }

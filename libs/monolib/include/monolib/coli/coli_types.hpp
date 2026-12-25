@@ -1,5 +1,4 @@
-#ifndef MONOLIB_COLI_TYPES_HPP
-#define MONOLIB_COLI_TYPES_HPP
+#pragma once
 
 namespace ml {
 namespace coli {
@@ -9,5 +8,3 @@ struct CColiObject;
 
 } // namespace coli
 } // namespace ml
-
-#endif

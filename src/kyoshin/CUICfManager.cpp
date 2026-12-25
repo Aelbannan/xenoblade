@@ -1368,7 +1368,7 @@ int CUICfManager::checkMenuOpenGate() {
     if (CMenuQuestLog::isCreated() != 0) return 1;
     if (CMenuArtsSelect::isCreated() != 0) return 1;
     if (hasQuestWindow() != 0) return 1;
-    if ((getGimmickGlobal()->mFlags & (1 << 19)) != 0) return 2;
+    if ((getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_MENU) != 0) return 2;
     if (hasQuestRequest()) return 2;
     return 0;
 }

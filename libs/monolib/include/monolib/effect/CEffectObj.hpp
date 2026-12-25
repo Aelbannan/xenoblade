@@ -41,6 +41,16 @@ struct EffRangeTable {
     EffResU16 mFar;     // 0x04
 };
 
+// Drift given by CEffectObj::mSampleData. (name-guess)
+struct ToneNode {
+    s16 mDirX;
+    s16 mDirY;
+    s16 mDirZ;
+    u8 mIsConstant; // 0: grows with the time
+    u8 pad_0x07;
+    f32 mSpeed;     // per second
+};
+
 // Tone/fade table bound at CEffectObj::mToneTable: a frame count, the reseed
 // gate byte, the reseed frame count and a random scale spread.
 struct ToneTable {
@@ -79,20 +89,21 @@ struct CEffectObj {
     CLytBind mLink1;         // 0x94: scene bind for anim B
     EffFadeTable* mFadeTable; // 0xdc
     EffRangeTable* mRangeTable; // 0xe0
-    u8* mAnimAData;          // 0xe4: entry blob of mAnimA
+    // The mXxxData point at the first entry of a blob, just past its parameter block ([-1]).
+    CSchedEmitterParams* mAnimAData;     // 0xe4: entry blob of mAnimA
     u8* mAnimAExt;           // 0xe8: blob referenced from the mAnimA header
-    u8* mAnimBData;          // 0xec: entry blob of mAnimB
-    u8* mSpawnData;          // 0xf0: entry blob of mSpawn
+    CSchedEmitterParams* mAnimBData;     // 0xec: entry blob of mAnimB
+    CSchedSpawnParams* mSpawnData;       // 0xf0: entry blob of mSpawn
     ToneTable* mToneTable;   // 0xf4
-    u8* mSplineData;         // 0xf8: node CSchedAnimSpline blob
-    u8* mScalarData;         // 0xfc: node CSchedAnimScalar blob
-    u8* mSampleData;         // 0x100
-    u8* mSlotsData;          // 0x104: node CSchedAnimSlots blob
-    u8* mQuadData;           // 0x108: node CSchedAnimQuad blob
-    u8* mPosDirData;         // 0x10c: entry blob of mPosDir
-    u8* mRandVecData;        // 0x110: entry blob of mRandVec
-    u8* mColorData;          // 0x114: entry blob of mColor
-    u8* mScaleData;          // 0x118: node CSchedAnimScale blob
+    CSchedSplineParams* mSplineData;     // 0xf8: node CSchedAnimSpline blob
+    CSchedScalarParams* mScalarData;     // 0xfc: node CSchedAnimScalar blob
+    ToneNode* mSampleData;   // 0x100
+    CSchedSlotsParams* mSlotsData;       // 0x104: node CSchedAnimSlots blob
+    CSchedQuadParams* mQuadData;         // 0x108: node CSchedAnimQuad blob
+    CSchedPosDirParams* mPosDirData;     // 0x10c: entry blob of mPosDir
+    CSchedRandVecParams* mRandVecData;   // 0x110: entry blob of mRandVec
+    CSchedColorParams* mColorData;       // 0x114: entry blob of mColor
+    CSchedScaleParams* mScaleData;       // 0x118: node CSchedAnimScale blob
     CSchedAnimSource mAnimA; // 0x11c: the emitter
     CSchedAnimTarget mAnimB; // 0x14c: the point its nodes head for
     CSchedAnimSpawn mSpawn;  // 0x17c: nodes per spawn and frames between spawns
@@ -118,7 +129,7 @@ struct CEffectObj {
         return true;
     }
 
-    u8* getAnimAData() const { return mAnimAData; }
+    CSchedEmitterParams* getAnimAData() const { return mAnimAData; }
     u8* getAnimAExt() const { return mAnimAExt; }
     bool isAlive() const { return mObjFlags.mAlive; }
     bool isOnTop() const { return mObjFlags.mOnTop; }
@@ -126,7 +137,7 @@ struct CEffectObj {
     bool hasNoFog() const { return mObjFlags.mNoFog; }
     // CSchedColorParams::mBlendMode of the nodes.
     int getColorBlendMode() const {
-        return mColorData != NULL ? ((const CSchedColorParams*)mColorData)[-1].mBlendMode : 0;
+        return mColorData != NULL ? mColorData[-1].mBlendMode : 0;
     }
     f32 getDistanceFactor(const ml::CVec3& pos);
     f32 getSpawnFactor();

@@ -80,10 +80,9 @@ namespace cf {
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 
-// Game-manager flag words read/written by CfResPcImpl_handleMapChangeEvent / CfResPcImpl_loadFileEventTable /
-// CfResPcImpl::requestResourceLoad / CfResPcImpl_reloadMapSection.
-extern u16 gmMapId;  // current area id (written by CfResPcImpl_reloadMapSection)
-extern u16 gmAreaId;  // current area sub-id (written by CfResPcImpl_reloadMapSection)
+// Where the player is, written by CfResBuffer::reloadMapSection.
+extern u16 gmMapId;
+extern u16 gmAreaId;
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 

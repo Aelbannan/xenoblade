@@ -263,7 +263,7 @@ namespace cf {
         // mObjectFlags helpers; clearFlags never clears OBJ_IN_SCRIPT.
         void clearFlags(u32 mask) { mObjectFlags &= ~(mask & ~OBJ_IN_SCRIPT); }
         // name-guess: writes the whole mKindFlags word.
-        void setObj64(u32 value) { mKindFlags = value; }
+        void setKindFlags(u32 value) { mKindFlags = value; }
         // name-guess: the bdat name and row the object was made from.
         void setDataName(const char* text, u32 row) {
             mObjectNameLen = strlen(text);

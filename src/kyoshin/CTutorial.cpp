@@ -23,7 +23,7 @@ BdatHeader* gTutorialBdatTable;
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-CTutorial::CTutorial(u8 param_1, u8 param_2) {
+CTutorial::CTutorial(u8 tutorialId, u8 loadsBdat) {
     mArcFile = nullptr;
     mBdatFile = nullptr;
     mTexArcFile = nullptr;
@@ -36,12 +36,12 @@ CTutorial::CTutorial(u8 param_1, u8 param_2) {
     mState = TUTORIAL_STATE_IDLE;
     mReady = 0;
     mIdle = 1;
-    mTutorialId = param_1;
+    mTutorialId = tutorialId;
     mEffectRes = nullptr;
     mPage = 0;
     mPageCount = 0;
     mFinished = 0;
-    mLoadsBdat = param_2;
+    mLoadsBdat = loadsBdat;
 }
 
 CTutorial::~CTutorial() {}

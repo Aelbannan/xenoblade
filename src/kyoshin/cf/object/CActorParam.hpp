@@ -214,7 +214,7 @@ namespace cf {
     //size: 0x52
     struct CActorStatRates {
         CActorStatRates() {
-            std::memset(this, 0, sizeof(*this)); //wtf??
+            std::memset(this, 0, sizeof(*this));
         }
 
         // Percent that is added to the value of the same name in CActorStats; the order is that of its members from hp on.
@@ -316,7 +316,7 @@ namespace cf {
     //size: 0x18
     struct CActorHate {
         CActorHate(){
-            std::memset(this, 0, sizeof(*this)); //wtf??
+            std::memset(this, 0, sizeof(*this));
         }
 
         void init(){

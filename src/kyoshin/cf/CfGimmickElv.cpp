@@ -444,7 +444,7 @@ void CfGimmickElv::closeShutters() {
         }
     }
     if (!testFlag(0x1000)) {
-        CfGimmick::setGlobalFlagC0002();
+        CfGimmick::forbidControl();
     }
     if (done) {
         mState = 6;
@@ -462,7 +462,7 @@ void CfGimmickElv::moveLift() {
     if (!testFlag(0x20 << mDest)) {
         mTimer -= gmScene->getFrameDelta();
         if (mTimer > 0.0f) {
-            CfGimmick::setGlobalFlagC0002();
+            CfGimmick::forbidControl();
         } else {
             mTimer = 0.0f;
         }

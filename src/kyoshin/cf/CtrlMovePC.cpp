@@ -64,17 +64,17 @@ inline void cf::CtrlMovePC::releaseTask() {
 // name-guess: once per tick, look for ground half a unit ahead of our object (WAY_NO_GROUND: none, WAY_GROUND_ATTR:
 // the ground found carries attribute 0x20000).
 inline void cf::CtrlMovePC::probeGroundAhead(const ml::CVec3& dir) {
-    if (!(mFlags50 & WAY_PROBED)) {
-        mFlags50 |= WAY_PROBED;
+    if (!(mWayFlags & WAY_PROBED)) {
+        mWayFlags |= WAY_PROBED;
         ml::CVec3 probe(mCtrl->mMoveObj->getPosVector()->x + 0.5f * dir.x,
                         2.0f + mCtrl->mMoveObj->getPosVector()->y,
                         mCtrl->mMoveObj->getPosVector()->z + 0.5f * dir.z);
         if (ScnColi_QueryVertical(&probe, -4.0f, 0.0f, 0x4a05, 0, 0) != 0) {
             if (ScnColi_HitHasFlag(0x20000, 0) != 0) {
-                mFlags50 |= WAY_GROUND_ATTR;
+                mWayFlags |= WAY_GROUND_ATTR;
             }
         } else {
-            mFlags50 |= WAY_NO_GROUND;
+            mWayFlags |= WAY_NO_GROUND;
         }
     }
 }
@@ -85,8 +85,8 @@ CtrlMovePC::CtrlMovePC(CtrlPc* owner, CfObjectMove* obj) : CtrlMoveBase(owner) {
     mStateFunc = 0;
     this->resetState();
 
-    mFlags4C = MOVE_FIRST_TICK;
-    mFlags50 = 0;
+    mMoveFlags = MOVE_FIRST_TICK;
+    mWayFlags = 0;
 
     mPos   = ml::CVec3::zero;
     mPrevLeaderPos = ml::CVec3::zero;
@@ -149,8 +149,8 @@ void cf::CtrlMovePC::releaseTaskReset() {
 void cf::CtrlMovePC::condFullReset(int flag) {
     if (flag != 0) {
         this->resetState();
-        mFlags4C = MOVE_FIRST_TICK;
-        mFlags50 = 0;
+        mMoveFlags = MOVE_FIRST_TICK;
+        mWayFlags = 0;
 
         mPos   = ml::CVec3::zero;
         mPrevLeaderPos = ml::CVec3::zero;
@@ -161,18 +161,18 @@ void cf::CtrlMovePC::condFullReset(int flag) {
         mLeaderRotY = 0.0f;
         clearCounters();
         releaseTask();
-        mFlags4C = MOVE_WARP_REQUEST | MOVE_FIRST_TICK;
+        mMoveFlags = MOVE_WARP_REQUEST | MOVE_FIRST_TICK;
     } else {
-        mFlags4C |= MOVE_WARP_REQUEST;
+        mMoveFlags |= MOVE_WARP_REQUEST;
     }
 }
 
 // resetAndSetPos - reset (gated on flag bit) then set position (0x1B0)
 void cf::CtrlMovePC::resetAndSetPos(const ml::CVec3* pos) {
-    if (mFlags4C & MOVE_INITIALIZED) {
+    if (mMoveFlags & MOVE_INITIALIZED) {
         this->resetState();
-        mFlags4C = MOVE_FIRST_TICK;
-        mFlags50 = 0;
+        mMoveFlags = MOVE_FIRST_TICK;
+        mWayFlags = 0;
 
         mPos   = ml::CVec3::zero;
         mPrevLeaderPos = ml::CVec3::zero;
@@ -197,8 +197,8 @@ void cf::CtrlMovePC::resetAndSetPos(const ml::CVec3* pos) {
 // ============================================================================
 int cf::CtrlMovePC::updateTop() {
 
-    if ((mFlags4C & MOVE_INITIALIZED) == 0) {
-        mFlags4C |= MOVE_INITIALIZED;
+    if ((mMoveFlags & MOVE_INITIALIZED) == 0) {
+        mMoveFlags |= MOVE_INITIALIZED;
         this->clearNodeFlags();
         releaseTask();
         mFarPos = *mObject->getPosVector();
@@ -234,9 +234,9 @@ int cf::CtrlMovePC::updateTop() {
         mPrevLeaderPos = mPos;
         mPos = *mPlayer->getPosVector();
         mLeaderRotY = mPlayer->getRotY();
-        if (mFlags4C & MOVE_FIRST_TICK) {
+        if (mMoveFlags & MOVE_FIRST_TICK) {
             mPrevLeaderPos = mPos;
-            mFlags4C &= ~MOVE_FIRST_TICK;
+            mMoveFlags &= ~MOVE_FIRST_TICK;
         }
 
         // --- direction and distance to the leader ---
@@ -249,8 +249,8 @@ int cf::CtrlMovePC::updateTop() {
         }
 
         mTurnRate = 0.1f;
-        mFlags4C &= 0xFFE3E15Fu;
-        mFlags50 &= ~(WAY_CLIMBING | WAY_ONE_CLIMBS | WAY_PROBED | WAY_NO_GROUND | WAY_GROUND_ATTR | WAY_PAIR_WAITS |
+        mMoveFlags &= 0xFFE3E15Fu;
+        mWayFlags &= ~(WAY_CLIMBING | WAY_ONE_CLIMBS | WAY_PROBED | WAY_NO_GROUND | WAY_GROUND_ATTR | WAY_PAIR_WAITS |
                       WAY_AT_PAIR_SPOT | WAY_SLOW_DOWN | WAY_NO_ROUTE);
 
         cf::CActParamAnimGame* lead = mPlayer->getMainAnimTarget();
@@ -261,7 +261,7 @@ int cf::CtrlMovePC::updateTop() {
 
         // --- where the leader started to climb or swim (mClimbPos) ---
         if (lead->mClimbFlags.test(0xC) || lead->mClimbFlags.test(0x30)) {
-            if (!(mFlags50 & WAY_CLIMB_POS_SET)) {
+            if (!(mWayFlags & WAY_CLIMB_POS_SET)) {
                 if ((lead->mClimbFlags & 0x4) || (lead->mClimbFlags & 0x8)) {
                     mClimbPos = mPos;
                 } else if (lead->mClimbFlags & 0x10) {
@@ -271,81 +271,81 @@ int cf::CtrlMovePC::updateTop() {
                     mClimbPos = mPos;
                     mClimbPos.y -= 1.0f;
                 }
-                mFlags50 |= WAY_CLIMB_POS_SET | WAY_CLIMB_HEIGHT_SET;
+                mWayFlags |= WAY_CLIMB_POS_SET | WAY_CLIMB_HEIGHT_SET;
             }
         }
 
         if (lead->mClimbFlags & 1) {
             if (own->mClimbFlags & 1) {
-                mFlags50 |= WAY_CLIMBING;
+                mWayFlags |= WAY_CLIMBING;
                 if (!(lead->mClimbFlags & 0xC) && !(lead->mClimbFlags & 0x30)) {
-                    mFlags50 &= ~(WAY_CLIMB_POS_SET | WAY_CLIMB_HEIGHT_SET);
+                    mWayFlags &= ~(WAY_CLIMB_POS_SET | WAY_CLIMB_HEIGHT_SET);
                 }
             } else {
-                if (!(mFlags50 & WAY_CLIMB_POS_SET)) {
+                if (!(mWayFlags & WAY_CLIMB_POS_SET)) {
                     mClimbPos = mPos;
                     mClimbPos.y = mObject->getPosVector()->y;
                     if (own->mFlags.test(0x2)) {
-                        mFlags50 |= WAY_CLIMB_POS_SET;
+                        mWayFlags |= WAY_CLIMB_POS_SET;
                     }
                 }
                 mFixedGoal = mClimbPos;
-                mFlags4C |= MOVE_FIXED_GOAL;
-                mFlags50 &= ~WAY_HOLD_STEER_DIR;
+                mMoveFlags |= MOVE_FIXED_GOAL;
+                mWayFlags &= ~WAY_HOLD_STEER_DIR;
             }
-            mFlags50 |= WAY_LEADER_CLIMBS | WAY_ONE_CLIMBS;
+            mWayFlags |= WAY_LEADER_CLIMBS | WAY_ONE_CLIMBS;
         } else {
             if (own->mClimbFlags & 1) {
-                if (!(mFlags50 & WAY_CLIMB_POS_SET)) {
+                if (!(mWayFlags & WAY_CLIMB_POS_SET)) {
                     mClimbPos = mPos;
                     if (lead->mFlags.test(0x2)) {
-                        mFlags50 |= WAY_CLIMB_POS_SET;
+                        mWayFlags |= WAY_CLIMB_POS_SET;
                         mClimbPos.y -= 2.0f;
                     }
-                } else if (!(mFlags50 & WAY_CLIMB_HEIGHT_SET) && (lead->mFlags.test(0x2))) {
-                    mFlags50 |= WAY_CLIMB_HEIGHT_SET;
+                } else if (!(mWayFlags & WAY_CLIMB_HEIGHT_SET) && (lead->mFlags.test(0x2))) {
+                    mWayFlags |= WAY_CLIMB_HEIGHT_SET;
                     mClimbPos.y = mPos.y - 2.0f;
                 }
                 mFixedGoal = mClimbPos;
-                mFlags4C |= MOVE_FIXED_GOAL;
-                mFlags50 |= WAY_CLIMBING | WAY_ONE_CLIMBS;
+                mMoveFlags |= MOVE_FIXED_GOAL;
+                mWayFlags |= WAY_CLIMBING | WAY_ONE_CLIMBS;
             } else {
-                mFlags50 &= ~(WAY_CLIMB_POS_SET | WAY_CLIMB_HEIGHT_SET | WAY_HOLD_STEER_DIR);
+                mWayFlags &= ~(WAY_CLIMB_POS_SET | WAY_CLIMB_HEIGHT_SET | WAY_HOLD_STEER_DIR);
             }
-            mFlags50 &= ~WAY_LEADER_CLIMBS;
+            mWayFlags &= ~WAY_LEADER_CLIMBS;
         }
 
         // --- fixed goal (mFixedGoal) from the map gimmick or the animation flags ---
-        if (!(mFlags4C & MOVE_FIXED_GOAL)) {
-            if (getGimmickGlobal()->mFlags & 0x8000u) {
+        if (!(mMoveFlags & MOVE_FIXED_GOAL)) {
+            if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_LOCK_ACTIVE) {
                 if (getGimmickGlobal()->probeLockAccept(mObject->getPosVector()) == 0) {
-                    mFlags4C |= MOVE_FIXED_GOAL;
+                    mMoveFlags |= MOVE_FIXED_GOAL;
                     mFixedGoal = mPos;
                 }
             }
-            if (!(mFlags4C & MOVE_FIXED_GOAL)) {
+            if (!(mMoveFlags & MOVE_FIXED_GOAL)) {
                 if (lead->mMoveFlags.test(0x1000000u)) {
                     if (own->mMoveFlags.test(0x1000000u)) {
-                        mFlags4C &= ~(MOVE_AT_FIXED_GOAL | MOVE_KEEP_FIXED_GOAL);
+                        mMoveFlags &= ~(MOVE_AT_FIXED_GOAL | MOVE_KEEP_FIXED_GOAL);
                     } else {
-                        if (!(mFlags4C & MOVE_KEEP_FIXED_GOAL)) {
+                        if (!(mMoveFlags & MOVE_KEEP_FIXED_GOAL)) {
                             mFixedGoal = mPrevLeaderPos;
                         }
-                        mFlags4C |= MOVE_FIXED_GOAL | MOVE_KEEP_FIXED_GOAL;
+                        mMoveFlags |= MOVE_FIXED_GOAL | MOVE_KEEP_FIXED_GOAL;
                     }
                 } else if (own->mMoveFlags.test(0x1000000u)) {
-                    if (!(mFlags4C & MOVE_KEEP_FIXED_GOAL)) {
+                    if (!(mMoveFlags & MOVE_KEEP_FIXED_GOAL)) {
                         mFixedGoal = mPos;
                     }
-                    mFlags4C |= MOVE_FIXED_GOAL | MOVE_KEEP_FIXED_GOAL;
+                    mMoveFlags |= MOVE_FIXED_GOAL | MOVE_KEEP_FIXED_GOAL;
                 } else {
-                    mFlags4C &= ~(MOVE_AT_FIXED_GOAL | MOVE_KEEP_FIXED_GOAL);
+                    mMoveFlags &= ~(MOVE_AT_FIXED_GOAL | MOVE_KEEP_FIXED_GOAL);
                 }
-                if (mFlags4C & MOVE_FIXED_GOAL) {
+                if (mMoveFlags & MOVE_FIXED_GOAL) {
                     f32 dx = mFixedGoal.x - mObject->getPosVector()->x;
                     f32 dz = mFixedGoal.z - mObject->getPosVector()->z;
                     if (dx * dx + dz * dz <= 0.25f) {
-                        mFlags4C |= MOVE_AT_FIXED_GOAL;
+                        mMoveFlags |= MOVE_AT_FIXED_GOAL;
                         mFixedGoal = mPos;
                     }
                 }
@@ -353,26 +353,26 @@ int cf::CtrlMovePC::updateTop() {
         }
 
         if (own->mFlags.test(0x200000)) {
-            mFlags4C |= 0x600u;
+            mMoveFlags |= 0x600u;
         } else if (own->mDrift.x * own->mDrift.x + own->mDrift.z * own->mDrift.z >= 25.0f) {
-            mFlags4C |= MOVE_DRIFTING;
+            mMoveFlags |= MOVE_DRIFTING;
         }
 
         cf::CtrlPc* leadCtrl = (cf::CtrlPc*)mPlayer->getController();
         if (leadCtrl != 0) {
             f32 speed = leadCtrl->mMoveRate;
             if (speed >= 0.6f) {
-                mFlags4C |= MOVE_LEADER_FAST;
+                mMoveFlags |= MOVE_LEADER_FAST;
             }
             if (speed < 0.1f) {
-                mFlags4C |= MOVE_LEADER_SLOW;
+                mMoveFlags |= MOVE_LEADER_SLOW;
             }
         }
 
         updatePairFollow();
 
         if (mObject->hasActorStatus(4)) {
-            mFlags4C |= 0x40000u;
+            mMoveFlags |= 0x40000u;
         }
         if (mPlayer->hasActorStatus(4)) {
             if (++mCounters[11] > 60) {
@@ -402,30 +402,30 @@ int cf::CtrlMovePC::updateTop() {
         // --- has the leader stood still? ---
         diff.sub(mLeaderStillPos, mPos);
         if (diff.lenSq() <= 1.0f) {
-            mFlags4C |= MOVE_LEADER_STILL;
+            mMoveFlags |= MOVE_LEADER_STILL;
         } else {
-            mFlags4C &= ~MOVE_LEADER_STILL;
+            mMoveFlags &= ~MOVE_LEADER_STILL;
             mLeaderStillPos = mPos;
             mCounters[1] = 0;
             mCounters[2] = 0;
         }
 
         // --- reasons to warp next to the leader ---
-        if (!(mFlags4C & MOVE_REPOSITION)) {
+        if (!(mMoveFlags & MOVE_REPOSITION)) {
             if ((own->mClimbFlags & 1) && mPlayer->checkObjFlags(0x100) != 0) {
                 requestReposition();
-            } else if ((mFlags4C & MOVE_WARP_REQUEST) || mLeaderDist >= 100.0f) {
+            } else if ((mMoveFlags & MOVE_WARP_REQUEST) || mLeaderDist >= 100.0f) {
                 requestReposition();
-            } else if ((mFlags50 & WAY_ONE_CLIMBS) && mLeaderDist >= 10.0f) {
+            } else if ((mWayFlags & WAY_ONE_CLIMBS) && mLeaderDist >= 10.0f) {
                 requestReposition();
             } else {
                 ml::CVec3 step;
                 step.sub(mPos, mPrevLeaderPos);
                 if (step.lenSq() >= 16.0f) {
                     requestReposition();
-                } else if ((mFlags4C & 0x40000u) && mLeaderDist >= 40.0f) {
+                } else if ((mMoveFlags & 0x40000u) && mLeaderDist >= 40.0f) {
                     requestReposition();
-                } else if (mLeaderDist >= ((mFlags4C & MOVE_TO_PAIR_SPOT) ? 20.0f : 15.0f)) {
+                } else if (mLeaderDist >= ((mMoveFlags & MOVE_TO_PAIR_SPOT) ? 20.0f : 15.0f)) {
                     if (++mCounters[9] >= 1200) {
                         mCounters[9] = 0;
                         requestReposition();
@@ -468,7 +468,7 @@ int cf::CtrlMovePC::updateTop() {
                     mLeaderSide = 2;
                 }
             }
-            mFlags50 &= ~WAY_BEHIND_OTHER;
+            mWayFlags &= ~WAY_BEHIND_OTHER;
         } else {
             cf::CtrlPc* otherCtrl =
                 (cf::CtrlPc*)cf::CfGameManager::getPlayer(other)->getController();
@@ -479,7 +479,7 @@ int cf::CtrlMovePC::updateTop() {
                     mLeaderSide = 2;
                 }
             }
-            mFlags50 |= WAY_BEHIND_OTHER;
+            mWayFlags |= WAY_BEHIND_OTHER;
         }
 
         if (mWalker != 0) {
@@ -487,11 +487,11 @@ int cf::CtrlMovePC::updateTop() {
             mWalker->mLimit = 6;
         }
 
-        if (mFlags4C & MOVE_REPOSITION) {
+        if (mMoveFlags & MOVE_REPOSITION) {
             if (mPartySlot == 1) {
-                getGimmickGlobal()->mFlags |= 0x01000000u;
+                getGimmickGlobal()->mFlags |= CGimmickGlobal::FLAG_PC1_MOVES;
             } else {
-                getGimmickGlobal()->mFlags |= 0x02000000u;
+                getGimmickGlobal()->mFlags |= CGimmickGlobal::FLAG_PC2_MOVES;
             }
         }
 
@@ -513,7 +513,7 @@ int cf::CtrlMovePC::updateTop() {
 // updateTop and enterApproach.
 bool cf::CtrlMovePC::checkSlowStall() {
     if (mCounters[0] >= 10) {
-        if (!(mFlags4C & 0x40000u) && !(mFlags50 & WAY_ONE_CLIMBS)) {
+        if (!(mMoveFlags & 0x40000u) && !(mWayFlags & WAY_ONE_CLIMBS)) {
             if (mCounters[1]++ >= 10) {
                 mCounters[1] = 0;
                 mStateFunc = &cf::CtrlMovePC::tickCounterWrap;
@@ -541,8 +541,8 @@ bool cf::CtrlMovePC::checkLongStall() {
 
 void cf::CtrlMovePC::requestReposition() {
     if (mCounters[17] <= 0) {
-        mFlags4C &= ~MOVE_WARP_REQUEST;
-        mFlags4C |= MOVE_REPOSITION;
+        mMoveFlags &= ~MOVE_WARP_REQUEST;
+        mMoveFlags |= MOVE_REPOSITION;
         mStateFunc = &cf::CtrlMovePC::updateReposition;
         mCounters[7] = 0;
     }
@@ -560,7 +560,7 @@ void cf::CtrlMovePC::requestReposition() {
 void cf::CtrlMovePC::tickBattle() {
     mPlayer = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
 
-    if (mFlags4C & MOVE_INITIALIZED) {
+    if (mMoveFlags & MOVE_INITIALIZED) {
         // --- one-shot reset ---
         this->clearNodeFlags();
         releaseTask();
@@ -573,10 +573,10 @@ void cf::CtrlMovePC::tickBattle() {
         mCounters[9] = 0;
         mCounters[10] = 0;
         mCounters[13] = 0;
-        mFlags50 = 0;
+        mWayFlags = 0;
         mObject->mColi.setLevel(100);
         mTurnRate = 0.25f;
-        mFlags4C &= 0xE1634F1Fu;
+        mMoveFlags &= 0xE1634F1Fu;
 
         // Too far from the leader, and from the object it is tied to: ask for a new spot.
         if (mPlayer != 0) {
@@ -589,13 +589,13 @@ void cf::CtrlMovePC::tickBattle() {
                     if (tied != 0) {
                         diff.sub(*tied->getPosVector(), *mObject->getPosVector());
                         if (400.0f <= diff.lenSq() || 8.0f <= ml::math::abs(diff.y)) {
-                            mFlags4C |= MOVE_BATTLE_WARP;
+                            mMoveFlags |= MOVE_BATTLE_WARP;
                         }
                     } else {
-                        mFlags4C |= MOVE_BATTLE_WARP;
+                        mMoveFlags |= MOVE_BATTLE_WARP;
                     }
                 } else {
-                    mFlags4C |= MOVE_BATTLE_WARP;
+                    mMoveFlags |= MOVE_BATTLE_WARP;
                 }
             }
         }
@@ -611,9 +611,9 @@ void cf::CtrlMovePC::tickBattle() {
     mPrevLeaderPos = mPos;
     mPos = *mPlayer->getPosVector();
     mLeaderRotY = mPlayer->getRotY();
-    if (mFlags4C & MOVE_FIRST_TICK) {
+    if (mMoveFlags & MOVE_FIRST_TICK) {
         mPrevLeaderPos = mPos;
-        mFlags4C &= ~MOVE_FIRST_TICK;
+        mMoveFlags &= ~MOVE_FIRST_TICK;
     }
 
     // --- status queries on our own object ---
@@ -672,17 +672,17 @@ void cf::CtrlMovePC::tickBattle() {
         mCounters[8] = 0;
     }
 
-    if ((getGimmickGlobal()->mFlags & 0x8000u) && !(mFlags4C & MOVE_IN_LOCK_AREA)) {
+    if ((getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_LOCK_ACTIVE) && !(mMoveFlags & MOVE_IN_LOCK_AREA)) {
         if (getGimmickGlobal()->probeLockAccept(mObject->getPosVector()) != 0) {
-            mFlags4C |= MOVE_IN_LOCK_AREA;
+            mMoveFlags |= MOVE_IN_LOCK_AREA;
         } else {
-            mFlags4C |= MOVE_BATTLE_WARP;
+            mMoveFlags |= MOVE_BATTLE_WARP;
         }
     }
 
     // --- warp next to the leader when stuck, too far away or asked to ---
     diff.sub(mPos, *mObject->getPosVector());
-    if (mCounters[8] >= 210 || diff.lenSq() >= 10000.0f || (mFlags4C & (MOVE_BATTLE_WARP | MOVE_WARP_REQUEST))) {
+    if (mCounters[8] >= 210 || diff.lenSq() >= 10000.0f || (mMoveFlags & (MOVE_BATTLE_WARP | MOVE_WARP_REQUEST))) {
         if (mObject->getHp() <= 0.0f) {
             return;
         }
@@ -700,7 +700,7 @@ void cf::CtrlMovePC::tickBattle() {
             }
         }
 
-        if (getGimmickGlobal()->mFlags & 0x8000u) {
+        if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_LOCK_ACTIVE) {
             if (getGimmickGlobal()->probeLockAccept(&spot) == 0) {
                 return;
             }
@@ -715,7 +715,7 @@ void cf::CtrlMovePC::tickBattle() {
                 spot + ml::CVec3(0.0f, 0.8f, 0.0f), 0x44a05) != 0) {
             return;
         }
-        mFlags4C &= ~(MOVE_BATTLE_WARP | MOVE_WARP_REQUEST);
+        mMoveFlags &= ~(MOVE_BATTLE_WARP | MOVE_WARP_REQUEST);
         mObject->warp(&spot);
         mObject->setTransparency(1.0f);
         mObject->fadeIn(20.0f);
@@ -745,10 +745,10 @@ int cf::CtrlMovePC::updateWalk() {
     u16 pathLevel;
     const ml::CVec3* goal = &mGoal;
 
-    if (mFlags4C & MOVE_DETOUR) {
+    if (mMoveFlags & MOVE_DETOUR) {
         // ---- detour: walk to the side spot in mDetourPos ----
         goal = &mDetourPos;
-        if (mFlags4C & (MOVE_DETOUR_BACK | MOVE_DETOUR_SIDE)) {
+        if (mMoveFlags & (MOVE_DETOUR_BACK | MOVE_DETOUR_SIDE)) {
             mCounters[3]++;
             if (mCounters[3] >= 30 && (mCounters[3] & 0xF) == 15) {
                 if (sColiManager->isPointInside(mObject->getColi(),
@@ -757,27 +757,27 @@ int cf::CtrlMovePC::updateWalk() {
                 }
             }
             if (mCounters[3] >= 120) {
-                mFlags4C &= ~MOVE_DETOUR_ALL;
+                mMoveFlags &= ~MOVE_DETOUR_ALL;
                 mCounters[3] = 0;
             } else {
                 ml::CVec3 diff;
                 diff.sub(*mObject->getPosVector(), mDetourPos);
-                if (mFlags4C & MOVE_DETOUR_BACK) {
+                if (mMoveFlags & MOVE_DETOUR_BACK) {
                     if (diff.x * diff.x + diff.z * diff.z <= 2.25f) {
                         mCounters[3] = 0;
-                        mFlags4C |= MOVE_DETOUR_SEARCH;
-                        mFlags4C &= ~MOVE_DETOUR_BACK;
+                        mMoveFlags |= MOVE_DETOUR_SEARCH;
+                        mMoveFlags &= ~MOVE_DETOUR_BACK;
                     }
                 } else {
                     if (diff.x * diff.x + diff.z * diff.z <= 1.0f) {
                         mCounters[3] = 0;
-                        mFlags4C &= ~MOVE_DETOUR_ALL;
+                        mMoveFlags &= ~MOVE_DETOUR_ALL;
                     }
                 }
             }
         }
 
-        if (mFlags4C & MOVE_DETOUR_SEARCH) {
+        if (mMoveFlags & MOVE_DETOUR_SEARCH) {
             // Look for a free spot 5.0 ahead, left then right of our heading.
             level = mPlayer->mColi.mLevel;
             mPlayer->mColi.setLevel(level - 3);
@@ -794,8 +794,8 @@ int cf::CtrlMovePC::updateWalk() {
                 if (sColiManager->hitSegment(&mObject->mColi, from, spot, 0, 0,
                         &sEneColiProbeBuffer) == 0) {
                     if (this->followRoute(&spot, 1) != 0) {
-                        mFlags4C &= ~MOVE_DETOUR_SEARCH;
-                        mFlags4C |= MOVE_DETOUR_SIDE;
+                        mMoveFlags &= ~MOVE_DETOUR_SEARCH;
+                        mMoveFlags |= MOVE_DETOUR_SIDE;
                         mCounters[3] = 0;
                         blocked = 0;
                         mDetourPos = spot;
@@ -806,7 +806,7 @@ int cf::CtrlMovePC::updateWalk() {
             mPlayer->mColi.setLevel(level);
             if (blocked != 0) {
                 if (++mCounters[3] >= 2) {
-                    mFlags4C &= ~MOVE_DETOUR_ALL;
+                    mMoveFlags &= ~MOVE_DETOUR_ALL;
                     mCounters[3] = -60;
                 }
                 ml::CVec3 diff;
@@ -816,7 +816,7 @@ int cf::CtrlMovePC::updateWalk() {
                 }
             }
         }
-        mFlags4C &= ~MOVE_GOAL_IS_LEADER;
+        mMoveFlags &= ~MOVE_GOAL_IS_LEADER;
     } else {
         // ---- direct path: start a detour after 15 blocked ticks ----
         pathLevel = mPlayer->mColi.mLevel;
@@ -835,8 +835,8 @@ int cf::CtrlMovePC::updateWalk() {
                     mDetourPos = *mObject->getPosVector() + back * 3.0f;
                     if (this->followRoute(&mDetourPos, 1) != 0) {
                         goal = &mDetourPos;
-                        mFlags4C |= MOVE_DETOUR | MOVE_DETOUR_BACK;
-                        mFlags4C &= ~MOVE_GOAL_IS_LEADER;
+                        mMoveFlags |= MOVE_DETOUR | MOVE_DETOUR_BACK;
+                        mMoveFlags &= ~MOVE_GOAL_IS_LEADER;
                     }
                 }
             } else {
@@ -852,7 +852,7 @@ int cf::CtrlMovePC::updateWalk() {
     if (mWalker != 0) {
         if (mWalker->updateWalker(mCtrl->mMoveObj->getPosVector(), goal,
                 0.0f, 0.0f, 1) != 0) {
-            mFlags4C &= ~MOVE_STOPPED;
+            mMoveFlags &= ~MOVE_STOPPED;
             ml::CVec3 dir;
             dir = *goal - *mCtrl->mMoveObj->getPosVector();
             if (dir.x || dir.y || dir.z) {
@@ -866,12 +866,12 @@ int cf::CtrlMovePC::updateWalk() {
                 out.normalizeSub();
                 if (mTurnRate <= 0.15f) {
                     probeGroundAhead(out);
-                    if (mFlags50 & WAY_NO_GROUND) {
+                    if (mWayFlags & WAY_NO_GROUND) {
                         // No ground ahead: turn faster and slow down.
                         out.x = 0.6f * (dir.x - mVelocity.x) + mVelocity.x;
                         out.z = 0.6f * (dir.z - mVelocity.z) + mVelocity.z;
                         out.y = 0.0f;
-                        mFlags50 |= WAY_SLOW_DOWN;
+                        mWayFlags |= WAY_SLOW_DOWN;
                         if (out.x || out.y || out.z) {
                             out.normalizeSub();
                         }
@@ -884,18 +884,18 @@ int cf::CtrlMovePC::updateWalk() {
         }
     }
 
-    if (mFlags4C & MOVE_STOPPED) {
-        mFlags4C &= ~MOVE_STOPPED;
+    if (mMoveFlags & MOVE_STOPPED) {
+        mMoveFlags &= ~MOVE_STOPPED;
         if (this->updateMove(&mFacing, goal, 0, 0) != 0) {
             return 1;
         }
-        mFlags50 |= WAY_NO_ROUTE;
+        mWayFlags |= WAY_NO_ROUTE;
         return 0;
     } else {
         if (this->updateMove(&mFacing, goal, 1, 1) != 0) {
             return 1;
         }
-        mFlags50 |= WAY_NO_ROUTE;
+        mWayFlags |= WAY_NO_ROUTE;
         return 0;
     }
 }
@@ -911,40 +911,40 @@ int cf::CtrlMovePC::updateWalk() {
 // ============================================================================
 int cf::CtrlMovePC::enterApproach() {
     mCounters[7] = 0;
-    mFlags4C &= ~MOVE_GOAL_IS_LEADER;
-    if (mFlags50 & WAY_CLIMBING) {
+    mMoveFlags &= ~MOVE_GOAL_IS_LEADER;
+    if (mWayFlags & WAY_CLIMBING) {
         // Paired movement: delegate to the reposition state handler.
         mStateFunc = &cf::CtrlMovePC::steerToGoal;
         mCounters[15] = 0;
         steerToGoal();
     } else {
-        if (mFlags4C & MOVE_FIXED_GOAL) {
+        if (mMoveFlags & MOVE_FIXED_GOAL) {
             // Slope/height locked: keep the previous target.
             mGoal = mFixedGoal;
         } else {
             ml::CVec3 pos = mPos;
             cf::CfSpawnPose info(pos, mLeaderRotY, 6, mLeaderSide, 2.0f, 0.0f);
             if (info.place(&mGoal) != 0) {
-                if (!(mFlags4C & MOVE_GOAL_IS_LEADER)) {
+                if (!(mMoveFlags & MOVE_GOAL_IS_LEADER)) {
                     if (ensureTask() && mTask->updateWalker(&mPos, &mGoal, 0.0f, 0.0f, 1) == 0) {
                         mGoal = mPos;
-                        mFlags4C |= MOVE_GOAL_IS_LEADER;
+                        mMoveFlags |= MOVE_GOAL_IS_LEADER;
                     }
                 }
             } else {
                 mGoal = mPos;
-                mFlags4C |= MOVE_GOAL_IS_LEADER;
+                mMoveFlags |= MOVE_GOAL_IS_LEADER;
             }
         }
 
-        if (updateWalk() == 0 && !(mFlags4C & MOVE_FIXED_GOAL)) {
+        if (updateWalk() == 0 && !(mMoveFlags & MOVE_FIXED_GOAL)) {
             mGoal = mPos;
-            mFlags4C |= MOVE_GOAL_IS_LEADER;
+            mMoveFlags |= MOVE_GOAL_IS_LEADER;
         }
         mStateFunc = &cf::CtrlMovePC::updateApproach;
-        mFlags4C |= MOVE_WALK_UPDATED;
+        mMoveFlags |= MOVE_WALK_UPDATED;
         updateApproach();
-        mFlags4C &= ~MOVE_WALK_UPDATED;
+        mMoveFlags &= ~MOVE_WALK_UPDATED;
     }
     return 0;
 }
@@ -962,10 +962,10 @@ int cf::CtrlMovePC::updateApproach() {
     }
 
     // Arrival radius for this tick; inside the limit the walk state takes over.
-    u32 f4C = mFlags4C;
+    u32 f4C = mMoveFlags;
     f32 radius;
     if (f4C & MOVE_FIXED_GOAL) {
-        if (mFlags50 & WAY_LEADER_CLIMBS) {
+        if (mWayFlags & WAY_LEADER_CLIMBS) {
             // Follow mode: hand over to updateFollow when we are close to the
             // goal, or when the first other member is closer to us than the goal
             // and within 3.5 of our object.
@@ -1031,7 +1031,7 @@ int cf::CtrlMovePC::updateApproach() {
     ml::CVec3 delta;
     delta.sub(*mObject->getPosVector(), mGoal);
     f32 dist2;
-    if (delta.y * delta.y <= 9.0f || (mFlags50 & WAY_LEADER_CLIMBS)) {
+    if (delta.y * delta.y <= 9.0f || (mWayFlags & WAY_LEADER_CLIMBS)) {
         dist2 = delta.x * delta.x + delta.z * delta.z;      // horizontal only
     } else {
         dist2 = delta.lenSq();
@@ -1039,7 +1039,7 @@ int cf::CtrlMovePC::updateApproach() {
 
     if (dist2 >= radius * radius) {
         // --- pick the walk speed for this tick ---
-        u32 flags = mFlags4C;
+        u32 flags = mMoveFlags;
         f32 spd = 1.0f;
         if (!(flags & MOVE_FIXED_GOAL)) {
             if (dist2 < (4.0f + radius) * (4.0f + radius)) {
@@ -1050,12 +1050,12 @@ int cf::CtrlMovePC::updateApproach() {
                             mCounters[5] = 30;
                             if (dist2 < (1.0f + radius) * (1.0f + radius)) {
                                 mCounters[5] = 0;
-                                mFlags4C = flags & ~MOVE_NEAR_FAST;
+                                mMoveFlags = flags & ~MOVE_NEAR_FAST;
                             }
                         }
                     } else {
                         if (dist2 > (3.0f + radius) * (3.0f + radius)) {
-                            mFlags4C = flags | MOVE_NEAR_FAST;
+                            mMoveFlags = flags | MOVE_NEAR_FAST;
                         }
                         mCounters[5] = 0;
                         spd = 0.2f;
@@ -1067,7 +1067,7 @@ int cf::CtrlMovePC::updateApproach() {
                     }
                 }
             } else {
-                mFlags4C = flags | MOVE_WAS_FAR;
+                mMoveFlags = flags | MOVE_WAS_FAR;
                 if (dist2 > 64.0f) {
                     spd = 0.1f * (nw4r::math::FSqrt(dist2) - 8.0f) + 1.0f;
                     mTurnRate = 0.25f;
@@ -1078,19 +1078,19 @@ int cf::CtrlMovePC::updateApproach() {
             }
 
             // Arrived earlier: stand still until the goal moves away again.
-            if (mFlags4C & MOVE_ARRIVED) {
+            if (mMoveFlags & MOVE_ARRIVED) {
                 spd = 0.0f;
                 if (dist2 >= (1.0f + radius) * (1.0f + radius)) {
-                    mFlags4C &= ~(MOVE_ARRIVED | MOVE_NEAR_FAST | MOVE_WAS_FAR);
+                    mMoveFlags &= ~(MOVE_ARRIVED | MOVE_NEAR_FAST | MOVE_WAS_FAR);
                 }
             }
         }
 
         // --- hold the start of a move for 15 or 30 ticks ---
-        if (mFlags50 & WAY_BEHIND_OTHER) {
+        if (mWayFlags & WAY_BEHIND_OTHER) {
             if (spd) {
                 mCounters[4]++;
-                if (mFlags4C & MOVE_LEADER_FAST) {
+                if (mMoveFlags & MOVE_LEADER_FAST) {
                     if (mCounters[4] < 15) {
                         spd = 0.0f;
                     } else {
@@ -1109,24 +1109,24 @@ int cf::CtrlMovePC::updateApproach() {
         }
 
         if (spd) {
-            if (!(mFlags4C & MOVE_WALK_UPDATED)) {
+            if (!(mMoveFlags & MOVE_WALK_UPDATED)) {
                 updateWalk();
             }
-            if (mFlags50 & WAY_SLOW_DOWN) {
+            if (mWayFlags & WAY_SLOW_DOWN) {
                 spd = 0.1f;
             }
             probeGroundAhead(mFacing);
 
             // No ground ahead: wait, then look for a new spot.
-            if (mFlags50 & WAY_NO_ROUTE) {
+            if (mWayFlags & WAY_NO_ROUTE) {
                 if (mCounters[11] < 50) {
-                    if (mFlags50 & WAY_NO_GROUND) {
+                    if (mWayFlags & WAY_NO_GROUND) {
                         spd = 0.0f;
                         if (++mCounters[12] >= 90) {
                             mCounters[12] = 0;
                             if (mCounters[17] <= 0) {
-                                mFlags4C &= ~MOVE_WARP_REQUEST;
-                                mFlags4C |= MOVE_REPOSITION;
+                                mMoveFlags &= ~MOVE_WARP_REQUEST;
+                                mMoveFlags |= MOVE_REPOSITION;
                                 mStateFunc = &cf::CtrlMovePC::updateReposition;
                                 mCounters[7] = 0;
                             }
@@ -1139,7 +1139,7 @@ int cf::CtrlMovePC::updateApproach() {
                 mCounters[12] = 0;
             }
 
-            if ((mFlags50 & WAY_GROUND_ATTR) && !(mFlags50 & WAY_PAIR_WAITS)
+            if ((mWayFlags & WAY_GROUND_ATTR) && !(mWayFlags & WAY_PAIR_WAITS)
                 && !(mObject->getMainAnimTarget()->mMoveFlags.test(0x100u))
                 && (mPlayer->getMainAnimTarget()->mMoveFlags.test(0x100u))) {
                 mCtrl->setMoveRate(0.0f);
@@ -1162,14 +1162,14 @@ int cf::CtrlMovePC::updateApproach() {
         }
     } else {
         // Inside the radius: turn towards the goal angle, or latch arrival.
-        if (mFlags50 & WAY_LEADER_CLIMBS) {
+        if (mWayFlags & WAY_LEADER_CLIMBS) {
             f32 ang = probeGoalAngle();
             mFacing.x = ml::math::sin(ang);
             mFacing.z = ml::math::cos(ang);
             this->setFacing(&mFacing, 0.2f);
             return 0;
         }
-        mFlags4C |= MOVE_ARRIVED;
+        mMoveFlags |= MOVE_ARRIVED;
         mCounters[4] = 0;
     }
 
@@ -1177,15 +1177,15 @@ int cf::CtrlMovePC::updateApproach() {
     mCounters[2] = 0;
     mCounters[1] = 0;
     mCounters[3] = 0;
-    mFlags4C |= MOVE_STOPPED;
-    mFlags4C &= ~MOVE_DETOUR_ALL;
+    mMoveFlags |= MOVE_STOPPED;
+    mMoveFlags &= ~MOVE_DETOUR_ALL;
     mCtrl->setMoveRate(0.0f);
     return 0;
 }
 
 // facingSinCosUpdate - facing sin/cos update or ptmf transition (0xC4)
 int cf::CtrlMovePC::facingSinCosUpdate() {
-    if (mFlags4C & 0x00040000u) {
+    if (mMoveFlags & 0x00040000u) {
         mFacing.y = 0.0f;      // 0x94 = 0.0
         f32 s = mObject->getRotY();
         mFacing.x = ml::math::sin(s);
@@ -1208,7 +1208,7 @@ int cf::CtrlMovePC::facingSinCosUpdate() {
 // toward the movement vector (setMoveFacing).
 // ============================================================================
 int cf::CtrlMovePC::steerToGoal() {
-    if (!(mFlags50 & WAY_CLIMBING)) {
+    if (!(mWayFlags & WAY_CLIMBING)) {
         mStateFunc = &cf::CtrlMovePC::enterApproach;
         mCounters[15] = 0;
         return 1;
@@ -1216,7 +1216,7 @@ int cf::CtrlMovePC::steerToGoal() {
 
     // Goal selection: freeze on the stored goal while slope-locked.
     ml::CVec3 goalSel;
-    if (mFlags4C & MOVE_FIXED_GOAL) {
+    if (mMoveFlags & MOVE_FIXED_GOAL) {
         goalSel = mFixedGoal;
     } else {
         goalSel = mPos;
@@ -1259,15 +1259,15 @@ int cf::CtrlMovePC::steerToGoal() {
 
     f32 spd = 1.0f;      // move speed fed to the steer helper
     f32 slopeK = 0.333f; // side-slip scale
-    if (mFlags50 & WAY_ADJUST) {
-        if (mFlags50 & WAY_ADJUST_CLOSER) {
+    if (mWayFlags & WAY_ADJUST) {
+        if (mWayFlags & WAY_ADJUST_CLOSER) {
             if (dist >= 9.0f) {
-                if (!(mFlags4C & MOVE_FIXED_GOAL) && best != 0) {
+                if (!(mMoveFlags & MOVE_FIXED_GOAL) && best != 0) {
                     dGoal = dSelf;
                 }
                 act = 1;
             } else {
-                mFlags50 &= ~(WAY_ADJUST | WAY_ADJUST_CLOSER);
+                mWayFlags &= ~(WAY_ADJUST | WAY_ADJUST_CLOSER);
             }
         } else if (dist <= 9.0f) {
             // Too close: aim the opposite way from the goal.
@@ -1276,17 +1276,17 @@ int cf::CtrlMovePC::steerToGoal() {
             slopeK = 0.6f;
             act = 1;
         } else {
-            mFlags50 &= ~WAY_ADJUST;
+            mWayFlags &= ~WAY_ADJUST;
         }
     } else if (dist >= 3.3f * 3.3f) {
-        if (!(mFlags4C & MOVE_FIXED_GOAL) && best != 0) {
+        if (!(mMoveFlags & MOVE_FIXED_GOAL) && best != 0) {
             dGoal = dSelf;
         }
-        mFlags50 |= WAY_ADJUST | WAY_ADJUST_CLOSER;
+        mWayFlags |= WAY_ADJUST | WAY_ADJUST_CLOSER;
         act = 1;
-    } else if (!(mFlags4C & MOVE_LEADER_SLOW)) {
+    } else if (!(mMoveFlags & MOVE_LEADER_SLOW)) {
         if (dist <= 2.3f * 2.3f) {
-            mFlags50 |= WAY_ADJUST;
+            mWayFlags |= WAY_ADJUST;
             dGoal = -dSelf;
             spd = 1.2f;
             slopeK = 0.6f;
@@ -1295,7 +1295,7 @@ int cf::CtrlMovePC::steerToGoal() {
     }
 
     if (act != 0) {
-        if (!(mFlags50 & WAY_LEADER_CLIMBS)) {
+        if (!(mWayFlags & WAY_LEADER_CLIMBS)) {
             if (mCounters[0] >= 30) {
                 if (mCounters[15]++ >= 60) {
                     mCounters[15] = 0;
@@ -1318,18 +1318,18 @@ int cf::CtrlMovePC::steerToGoal() {
         f32 flat = dGoal.x * dGoal.x + dGoal.z * dGoal.z;   // horizontal length^2
         if (0.25f >= flat) {
             work.x = work.z = 0.0f;
-            mFlags50 &= ~WAY_HOLD_STEER_DIR;
-        } else if (mFlags50 & WAY_HOLD_STEER_DIR) {
+            mWayFlags &= ~WAY_HOLD_STEER_DIR;
+        } else if (mWayFlags & WAY_HOLD_STEER_DIR) {
             // Wall-slide hold: reuse the cached direction until the counter
             // runs out.
             work = mHeldSteerDir;
             if (--mCounters[14] <= 0) {
                 mCounters[14] = 0;
-                mFlags50 &= ~WAY_HOLD_STEER_DIR;
+                mWayFlags &= ~WAY_HOLD_STEER_DIR;
             }
         } else {
             f32 k;
-            if (mFlags50 & WAY_STEER_LEVEL) {
+            if (mWayFlags & WAY_STEER_LEVEL) {
                 k = 1.0f;
             } else {
                 k = slopeK;
@@ -1351,10 +1351,10 @@ int cf::CtrlMovePC::steerToGoal() {
                         work.y = 0.0f;
                     }
                 }
-                mFlags50 &= ~WAY_STEER_LEVEL;
+                mWayFlags &= ~WAY_STEER_LEVEL;
                 if (hit == 0) {
                     mHeldSteerDir = work;
-                    mFlags50 |= WAY_HOLD_STEER_DIR;
+                    mWayFlags |= WAY_HOLD_STEER_DIR;
                     mCounters[14] = 60;
                 }
             } else {
@@ -1371,10 +1371,10 @@ int cf::CtrlMovePC::steerToGoal() {
                         work.y = dGoal.y;
                     }
                 }
-                mFlags50 |= WAY_STEER_LEVEL;
+                mWayFlags |= WAY_STEER_LEVEL;
                 if (hit == 0) {
                     mHeldSteerDir = work;
-                    mFlags50 |= WAY_HOLD_STEER_DIR;
+                    mWayFlags |= WAY_HOLD_STEER_DIR;
                     mCounters[14] = 60;
                 }
             }
@@ -1399,8 +1399,8 @@ int cf::CtrlMovePC::steerToGoal() {
     mCounters[2] = 0;
     mCounters[1] = 0;
     mCounters[3] = 0;
-    mFlags4C |= MOVE_STOPPED;
-    mFlags4C &= ~MOVE_DETOUR_ALL;
+    mMoveFlags |= MOVE_STOPPED;
+    mMoveFlags &= ~MOVE_DETOUR_ALL;
     mCtrl->setMoveRate(0.0f);
     return 0;
 }
@@ -1408,7 +1408,7 @@ int cf::CtrlMovePC::steerToGoal() {
 // our personal space (within mLeaderDist of mPos), aim the goal at it, and run
 // the distance-gated flag transitions / steering helper.
 int cf::CtrlMovePC::updateFollow() {
-    if ((mFlags4C & MOVE_FIXED_GOAL) && !(mFlags50 & WAY_CLIMBING)) {
+    if ((mMoveFlags & MOVE_FIXED_GOAL) && !(mWayFlags & WAY_CLIMBING)) {
         ml::CVec3 goal = mLeaderDir;
         f32 bestLen = mLeaderDist;
 
@@ -1430,7 +1430,7 @@ int cf::CtrlMovePC::updateFollow() {
 
         if (bestLen < 4.0f) {
             if (bestLen < 3.0f) {
-                if (mFlags4C & MOVE_STEP_ASIDE) {
+                if (mMoveFlags & MOVE_STEP_ASIDE) {
                     ml::CVec3 dir = *mObject->getPosVector() - goal;
                     if (this->followRoute(&dir, 1) != 0) {
                         this->chaseTarget(&mFacing, &dir);
@@ -1438,23 +1438,23 @@ int cf::CtrlMovePC::updateFollow() {
                         return 0;
                     }
                 } else if (bestLen < 2.2f) {
-                    mFlags4C |= MOVE_STEP_ASIDE;
+                    mMoveFlags |= MOVE_STEP_ASIDE;
                 }
             } else {
-                mFlags4C &= ~MOVE_STEP_ASIDE;
+                mMoveFlags &= ~MOVE_STEP_ASIDE;
             }
 
             mCounters[2] = 0;
             mCounters[1] = 0;
             mCounters[3] = 0;
-            mFlags4C |= MOVE_STOPPED;
-            mFlags4C &= ~MOVE_DETOUR_ALL;
+            mMoveFlags |= MOVE_STOPPED;
+            mMoveFlags &= ~MOVE_DETOUR_ALL;
             mCtrl->setMoveRate(0.0f);
             return 0;
         }
     }
 
-    mFlags4C &= ~MOVE_STEP_ASIDE;
+    mMoveFlags &= ~MOVE_STEP_ASIDE;
     mStateFunc = &cf::CtrlMovePC::enterApproach;
     return 0;
 }
@@ -1462,7 +1462,7 @@ int cf::CtrlMovePC::updateFollow() {
 // leader (or in front), steer the candidate toward it, and commit the move
 // (0x9BC bytes). Returns 0 on every path.
 int cf::CtrlMovePC::updateReposition() {
-    mFlags4C |= MOVE_REPOSITION;
+    mMoveFlags |= MOVE_REPOSITION;
     mCtrl->setMoveRate(0.0f);
 
     // Bail out while the move-state reports an active condition/anim lock.
@@ -1479,12 +1479,12 @@ int cf::CtrlMovePC::updateReposition() {
     f32 height;            // candidate ground height from party info
     ml::CVec3 goal;
 
-    if (mFlags50 & WAY_LEADER_CLIMBS) {
+    if (mWayFlags & WAY_LEADER_CLIMBS) {
         // Follow mode: aim at a spot offset around the leader.
         ml::CVec3 target = mPos;
         f32 angle;
-        if (!(mFlags4C & MOVE_REPOSITION_RETRY)) {
-            mFlags4C |= MOVE_REPOSITION_RETRY;
+        if (!(mMoveFlags & MOVE_REPOSITION_RETRY)) {
+            mMoveFlags |= MOVE_REPOSITION_RETRY;
             if (mLeaderSide == 1) {
                 angle = ml::quarterpi;
             } else {
@@ -1545,8 +1545,8 @@ int cf::CtrlMovePC::updateReposition() {
         }
     } else {
         // Normal mode: query the party-spot builder for a candidate.
-        if (!(mFlags4C & MOVE_REPOSITION_RETRY)) {
-            mFlags4C |= MOVE_REPOSITION_RETRY;
+        if (!(mMoveFlags & MOVE_REPOSITION_RETRY)) {
+            mMoveFlags |= MOVE_REPOSITION_RETRY;
             cf::CfSpawnPose p1(ml::CVec3(mPos), mLeaderRotY, 6, mLeaderSide, 2.0f, 0.0f);
             mCounters[9] = 0;
             p1.mCheckSlope = 1;
@@ -1619,13 +1619,13 @@ int cf::CtrlMovePC::updateReposition() {
     }
     this->clearNodeFlags();
     releaseTask();
-    mFlags4C &= ~(MOVE_REPOSITION | MOVE_NO_ROOM | MOVE_WARP_REQUEST | MOVE_REPOSITION_RETRY);
+    mMoveFlags &= ~(MOVE_REPOSITION | MOVE_NO_ROOM | MOVE_WARP_REQUEST | MOVE_REPOSITION_RETRY);
     return 0;
 }
 // ============================================================================
 // tickState - per-tick movement state update (0x69C bytes)
 //
-// Chooses a new state-fn ptmf from mFlags4C/mFlags50 and the current approach
+// Chooses a new state-fn ptmf from mMoveFlags/mWayFlags and the current approach
 // distance; when no transition happened (flag stays 1) it runs the steering
 // logic: turn toward the target, collision-check the goal, and lerp the
 // velocity toward the facing direction (moveBaseLerp).
@@ -1633,11 +1633,11 @@ int cf::CtrlMovePC::updateReposition() {
 int cf::CtrlMovePC::tickState() {
     int hold = 1;
 
-    if (mFlags50 & WAY_AT_PAIR_SPOT) {
+    if (mWayFlags & WAY_AT_PAIR_SPOT) {
         mStateFunc = &cf::CtrlMovePC::enterApproach;
         hold = 0;
-    } else if (mFlags4C & MOVE_FIXED_GOAL) {
-        if ((mFlags4C & MOVE_TO_PAIR_SPOT) && !(mObject->getMainAnimTarget()->mMoveFlags.test(0x100u)) && (mPlayer->getMainAnimTarget()->mMoveFlags.test(0x100u))) {
+    } else if (mMoveFlags & MOVE_FIXED_GOAL) {
+        if ((mMoveFlags & MOVE_TO_PAIR_SPOT) && !(mObject->getMainAnimTarget()->mMoveFlags.test(0x100u)) && (mPlayer->getMainAnimTarget()->mMoveFlags.test(0x100u))) {
             if (mLeaderDist > 20.0f) {
                 mStateFunc = &cf::CtrlMovePC::enterApproach;
                 hold = 0;
@@ -1646,9 +1646,9 @@ int cf::CtrlMovePC::tickState() {
             mStateFunc = &cf::CtrlMovePC::enterApproach;
             hold = 0;
         }
-    } else if (mFlags4C & MOVE_DRIFTING) {
+    } else if (mMoveFlags & MOVE_DRIFTING) {
         f32 limit;
-        if (mFlags4C & 0x200u) {
+        if (mMoveFlags & 0x200u) {
             // Being pushed by the animation while away from the leader: turn back at slopes.
             if (mLeaderDist >= 2.0f) {
                 cf::CActParamAnimGame* anim = mObject->getMainAnimTarget();
@@ -1680,7 +1680,7 @@ int cf::CtrlMovePC::tickState() {
             mStateFunc = &cf::CtrlMovePC::enterApproach;
             hold = 0;
         }
-    } else if (mFlags4C & MOVE_GOAL_IS_LEADER) {
+    } else if (mMoveFlags & MOVE_GOAL_IS_LEADER) {
         if (mLeaderDist > 4.0f * mPartySlot + 3.0f) {
             mStateFunc = &cf::CtrlMovePC::enterApproach;
             hold = 0;
@@ -1692,7 +1692,7 @@ int cf::CtrlMovePC::tickState() {
 
     if (hold) {
         if (mLeaderDist < 2.0f) {
-            if (mFlags4C & MOVE_STEP_ASIDE) {
+            if (mMoveFlags & MOVE_STEP_ASIDE) {
                 ml::CVec3 dir = *mObject->getPosVector() - mLeaderDir;
                 this->chaseTarget(&mFacing, &dir);
                 dir = *mObject->getPosVector() + mFacing * 0.8f;
@@ -1707,23 +1707,23 @@ int cf::CtrlMovePC::tickState() {
                     this->setFacing(&mFacing, 0.2f);
                     hold = 0;
                     mCounters[13] = 0;
-                    mFlags4C &= ~MOVE_NO_ROOM;
+                    mMoveFlags &= ~MOVE_NO_ROOM;
                 } else if (mCounters[13]++ >= 60) {
-                    mFlags4C &= ~MOVE_NO_ROOM;
+                    mMoveFlags &= ~MOVE_NO_ROOM;
                     mCounters[13] = 60;
                 } else {
-                    mFlags4C |= MOVE_NO_ROOM;
+                    mMoveFlags |= MOVE_NO_ROOM;
                 }
             } else if (mLeaderDist < 1.5f) {
                 mCounters[13] = 0;
-                mFlags4C |= MOVE_STEP_ASIDE;
+                mMoveFlags |= MOVE_STEP_ASIDE;
             }
         } else {
-            mFlags4C &= ~MOVE_STEP_ASIDE;
+            mMoveFlags &= ~MOVE_STEP_ASIDE;
             mCounters[13] = 0;
         }
     } else {
-        mFlags4C &= ~MOVE_STEP_ASIDE;
+        mMoveFlags &= ~MOVE_STEP_ASIDE;
         mCounters[13] = 0;
     }
 
@@ -1732,7 +1732,7 @@ int cf::CtrlMovePC::tickState() {
         u32 moving = mObject->getMainAnimTarget()->mMoveFlags.test(2u);
         idle = !moving;
     }
-    if ((mFlags4C & MOVE_NO_ROOM) && idle) {
+    if ((mMoveFlags & MOVE_NO_ROOM) && idle) {
         mObject->mColi.setLevel(101);
     } else {
         mObject->mColi.setLevel(100);
@@ -1743,8 +1743,8 @@ int cf::CtrlMovePC::tickState() {
         mCounters[2] = 0;
         mCounters[1] = 0;
         mCounters[3] = 0;
-        mFlags4C |= MOVE_STOPPED;
-        mFlags4C &= ~MOVE_DETOUR_ALL;
+        mMoveFlags |= MOVE_STOPPED;
+        mMoveFlags &= ~MOVE_DETOUR_ALL;
         mCtrl->setMoveRate(0.0f);
     }
     return 0;
@@ -1765,22 +1765,22 @@ int cf::CtrlMovePC::tickCounterWrap() {
 
 // flagTransitionReset - flag-driven state transition + counter reset (0xB0)
 int cf::CtrlMovePC::flagTransitionReset() {
-    if ((mFlags4C & MOVE_LEADER_STILL) == 0) {
+    if ((mMoveFlags & MOVE_LEADER_STILL) == 0) {
         mStateFunc = &cf::CtrlMovePC::enterApproach;
     } else {
         if (mLeaderDist >= 36.0f && mCounters[17] <= 0) {
-            mFlags4C = (mFlags4C & ~MOVE_WARP_REQUEST) | MOVE_REPOSITION;
+            mMoveFlags = (mMoveFlags & ~MOVE_WARP_REQUEST) | MOVE_REPOSITION;
             mStateFunc = &cf::CtrlMovePC::updateReposition;
             mCounters[7] = 0;      // 0x132
         }
     }
-    u32 g = mFlags4C;
+    u32 g = mMoveFlags;
     mCounters[2] = 0;              // 0x128
     g |= MOVE_STOPPED;
     mCounters[1] = 0;              // 0x126
     g &= ~MOVE_DETOUR_ALL;
     mCounters[3] = 0;              // 0x12a
-    mFlags4C = g;
+    mMoveFlags = g;
     mCtrl->setMoveRate(0.0f);
     return 0;
 }
@@ -1849,11 +1849,11 @@ f32 cf::CtrlMovePC::probeGoalAngle() {
 // candidate, and on a valid free ground spot commits it via moveBaseRoute.
 // ============================================================================
 void cf::CtrlMovePC::updatePairFollow() {
-    if (mFlags50 & WAY_PAIR_SPOT_ACTIVE) {
+    if (mWayFlags & WAY_PAIR_SPOT_ACTIVE) {
         if (mLeaderDist >= 20.0f || (!(mObject->getMainAnimTarget()->mMoveFlags.test(0x100u)) && !(mPlayer->getMainAnimTarget()->mMoveFlags.test(0x100u)))) {
             // Too far from the leader, or neither is fighting: drop the spot.
-            mFlags50 &= ~(WAY_PAIR_SPOT_FOUND | WAY_PAIR_SPOT_ACTIVE);
-            mFlags50 |= WAY_PAIR_TOO_FAR | WAY_PAIR_WAITS;
+            mWayFlags &= ~(WAY_PAIR_SPOT_FOUND | WAY_PAIR_SPOT_ACTIVE);
+            mWayFlags |= WAY_PAIR_TOO_FAR | WAY_PAIR_WAITS;
             mCounters[16] = 0;
         } else {
             int hold = 1;
@@ -1862,40 +1862,40 @@ void cf::CtrlMovePC::updatePairFollow() {
                 diff.sub(*mObject->getPosVector(), mPairSpot);
                 if (diff.lenSq() <= 0.36f) {
                     hold = 0;
-                    mFlags50 &= ~WAY_PAIR_SPOT_FOUND;
-                    mFlags50 |= WAY_AT_PAIR_SPOT;
+                    mWayFlags &= ~WAY_PAIR_SPOT_FOUND;
+                    mWayFlags |= WAY_AT_PAIR_SPOT;
                 }
             }
-            mFlags4C |= MOVE_FIXED_GOAL;
+            mMoveFlags |= MOVE_FIXED_GOAL;
             mFixedGoal = mPairSpot;
             if (hold) {
-                mFlags4C |= MOVE_TO_PAIR_SPOT;
+                mMoveFlags |= MOVE_TO_PAIR_SPOT;
                 mFixedGoal = mPairSpot;
                 return;
             }
         }
-    } else if (mFlags50 & WAY_PAIR_TOO_FAR) {
-        mFlags50 |= WAY_PAIR_WAITS;
+    } else if (mWayFlags & WAY_PAIR_TOO_FAR) {
+        mWayFlags |= WAY_PAIR_WAITS;
         if (mLeaderDist <= 5.0f) {
-            mFlags50 &= ~WAY_PAIR_TOO_FAR;
+            mWayFlags &= ~WAY_PAIR_TOO_FAR;
         }
     } else if (mLeaderDist >= 8.0f) {
-        mFlags50 |= WAY_PAIR_TOO_FAR | WAY_PAIR_WAITS;
+        mWayFlags |= WAY_PAIR_TOO_FAR | WAY_PAIR_WAITS;
     }
 
-    if ((mObject->getMainAnimTarget()->mMoveFlags.test(0x100u)) && !(mFlags50 & WAY_PAIR_TOO_FAR)) {
-        if (mFlags50 & WAY_PAIR_SPOT_FOUND) {
+    if ((mObject->getMainAnimTarget()->mMoveFlags.test(0x100u)) && !(mWayFlags & WAY_PAIR_TOO_FAR)) {
+        if (mWayFlags & WAY_PAIR_SPOT_FOUND) {
             ml::CVec3 diff;
             diff.sub(mPos, mPairSpot);
             if (diff.lenSq() <= 400.0f) {
                 mCounters[16] = 0;
-                if (!(mFlags4C & MOVE_FIXED_GOAL)) {
-                    mFlags4C |= MOVE_TO_PAIR_SPOT | MOVE_FIXED_GOAL;
+                if (!(mMoveFlags & MOVE_FIXED_GOAL)) {
+                    mMoveFlags |= MOVE_TO_PAIR_SPOT | MOVE_FIXED_GOAL;
                     mFixedGoal = mPairSpot;
                 }
                 return;
             }
-            mFlags50 &= ~WAY_PAIR_SPOT_FOUND;
+            mWayFlags &= ~WAY_PAIR_SPOT_FOUND;
         }
 
         // Probe rings around the character until a reachable ground spot appears.
@@ -1916,7 +1916,7 @@ void cf::CtrlMovePC::updatePairFollow() {
                     diff.sub(mPos, spot);
                     if (diff.lenSq() <= reach * reach && this->followRoute(&spot, 0) != 0) {
                         mPairSpot = spot;
-                        mFlags50 |= WAY_PAIR_SPOT_FOUND | WAY_PAIR_SPOT_ACTIVE;
+                        mWayFlags |= WAY_PAIR_SPOT_FOUND | WAY_PAIR_SPOT_ACTIVE;
                         mCounters[16] = 0;
                         return;
                     }
@@ -1928,6 +1928,6 @@ void cf::CtrlMovePC::updatePairFollow() {
         }
     } else {
         mCounters[16] = 0;
-        mFlags50 &= ~WAY_PAIR_SPOT_FOUND;
+        mWayFlags &= ~WAY_PAIR_SPOT_FOUND;
     }
 }

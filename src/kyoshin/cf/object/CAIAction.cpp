@@ -22,7 +22,7 @@
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 
 #include <cstring>
-#include "kyoshin/cf/chain/CChainActorListImports.hpp"  // TU imports formerly reached via the fat CBattleManager/chain headers
+#include "kyoshin/cf/chain/CChainActorListImports.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
@@ -50,7 +50,7 @@ void initAIActionTable(cf::CAIActionTable* table) {
     for (s32 i = 0; i < count; i++) {
         std::memcpy(name, e->name, 0x10);
         name[0x10] = 0;
-        e = (const cf::CAIActionTableEntry*)(e->actions + e->actionCount);
+        e = e->next();
     }
 }
 
@@ -2865,7 +2865,7 @@ void cf::CAIAction::installArts(u32 sel, u32 want) {
                     installEntry(e);
                     return;
                 }
-                e = (const cf::CAIActionTableEntry*)(e->actions + e->actionCount);
+                e = e->next();
             }
         }
         // Fallback set 0x63 with no arts key.
@@ -2880,6 +2880,6 @@ void cf::CAIAction::installArts(u32 sel, u32 want) {
             installEntry(p);
             return;
         }
-        p = (const cf::CAIActionTableEntry*)(p->actions + p->actionCount);
+        p = p->next();
     }
 }

@@ -142,8 +142,7 @@ CLibCriStreamingPlay::~CLibCriStreamingPlay() {
 }
 
 // Start streaming playback.
-// Retail has no `this`: r3 = filename, r4 = alloc handle, r5 = loop flag,
-// r6 = AFS file id, r7 = AFS subfile id, r8 = force-AHX flag.
+// loopFlag repeats the file, afsId and afsSubId select one inside an archive, forceAhx sets the codec.
 // Returns the stream id, or -1 on failure.
 int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int loopFlag,
                   int afsId, int afsSubId, bool forceAhx) {
@@ -251,8 +250,6 @@ int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int
 }
 
 // isStreamActive - Check if stream ID is active.
-// Unrolled-by-MWCC 5-slot scan: id == -1 (id+0x10000 wraps to 0xFFFF)
-// matches any slot that is itself not unused (-1).
 bool CLibCriStreamingPlay::isStreamActive(u32 id) {
     StreamEntry* entries = spStreamingPlay->mEntries;
 
@@ -467,8 +464,7 @@ void CLibCriStreamingPlay::setStreamVolumeScale(int id, float volume) {
 }
 
 // fadeStreamVolume - Start a volume fade.
-// Retail has no `this`: r3 = stream id, r4 = fade-end action, f1 = volume,
-// f2 = fade time (see the CLibCri forwarding trampoline fadeStreamVolume).
+// `action` is what happens to the stream when the fade ends.
 void CLibCriStreamingPlay::fadeStreamVolume(int id, float volume, float fadeTime, int action) {
     if (fadeTime <= 0.0f) {
         setStreamVolume(id, volume);
@@ -570,6 +566,6 @@ bool CLibCriStreamingPlay::isStreamPaused(u32 id) {
 // The vtable, RTTI and status strings are compiler-emitted; what is left are the
 // tables and singletons the code reads.
 
-// Streaming singletons (.sbss 0x806656E8)
+// Streaming singletons
 CLibCriStreamingPlay* spStreamingPlay;
 u8* spStreamBuffer;

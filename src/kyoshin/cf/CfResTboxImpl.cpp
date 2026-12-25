@@ -90,12 +90,12 @@ bool cf::CtrlObjectParamArtsTable::isLearned(int row, int art) {
     return rows[row].arts[art].mLevel != 0;
 }
 
-void cf::CtrlObjectParamArtsTable::setFlag80(int row, int page, int art) {
+void cf::CtrlObjectParamArtsTable::unlockLevel7(int row, int page, int art) {
     cf::CtrlObjectParamArtsState* p = &rows[row].arts[page * 8] + art;
     p->mFlags |= 0x80;
 }
 
-void cf::CtrlObjectParamArtsTable::setFlag40(int row, int page, int art) {
+void cf::CtrlObjectParamArtsTable::unlockLevel10(int row, int page, int art) {
     cf::CtrlObjectParamArtsState* p = &rows[row].arts[page * 8] + art;
     p->mFlags |= 0x40;
 }

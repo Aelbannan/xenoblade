@@ -138,17 +138,18 @@ namespace cf{
         void dispatchPendingEvent();
         void resolveOp(u32 type, u8* ok, s32* result);
         void flushEvents();
-        static int queueCheckFc(u32 value, CfNandCallback cb);
+        // name-guess: the queue functions, after the request they put in the queue.
+        static int queueSlotRemove(u32 slot, CfNandCallback cb);
         static int queueSaveCheck(int slot, CfNandCallback cb, u8 flag);
-        static int queueCheck5CC(CfNandCallback cb);
-        static int queueCheck690(CfNandCallback cb);
-        static int queueCheck860(u32 value, CfNandCallback cb);
+        static int queueBannerSave(CfNandCallback cb);
+        static int queueSlotsCreate(CfNandCallback cb);
+        static int queueSlotClear(u32 slot, CfNandCallback cb);
         static int queueSlotRead(void* buf, int slot, CfNandCallback cb);
         static int queueLoadCheck(int slot, CfNandCallback cb);
-        static int queueCheckBA0(CfNandCallback cb);
-        static int queueReset(CfNandCallback cb);
-        static int queueCheckCCC(CfNandCallback cb);
-        static int resetMode(CfNandCallback cb);
+        static int queueSpaceCheck(CfNandCallback cb);
+        static int queueSlotsCheck(CfNandCallback cb);
+        static int queueBannerLoad(CfNandCallback cb);
+        static int queueStaleRemove(CfNandCallback cb);
         static int queueSlotHeaders(CfNandCallback cb);
         static u32 hasImage();
         void downsample();
@@ -170,7 +171,7 @@ extern u16 gCfNandCaptureState;   // u16 counter cleared on teardown
 class CScn;
 
 extern u16 gNandTeardownFlag;
-extern u8  gNandTeardownByte;
+extern u8  gNandInWater;
 extern u16 gCfNandRestoredEventFlag;
 
 extern u32 __ptmf_null[3];
@@ -266,11 +267,11 @@ struct CfNandWorkEntry {
     CfNandEntryHead head;                   // 0x000
     cf::CActorStats battleParams; // 0x17C
     CPcKizunaCompact kizuna;                // 0x1F4
-    u32 f2A0;                               // 0x2A0: CActorParam +0x1600
-    u32 f2A4;                               // 0x2A4: CActorParam +0x1604
-    u32 f2A8;                               // 0x2A8: CActorParam +0x1608
+    u32 mUsedExp;                               // 0x2A0: CActorParam +0x1600
+    u32 mExp;                               // 0x2A4: CActorParam +0x1604
+    u32 mAp;                               // 0x2A8: CActorParam +0x1608
     CTensionGauge mTension;                 // 0x2AC
-    u8 f2C0;                                // 0x2C0
+    u8 mInWater;                                // 0x2C0
     u8 tail[0x40];                          // 0x2C1: entry 0 holds the pending event ids
 }; // 0x304
 

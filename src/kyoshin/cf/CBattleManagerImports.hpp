@@ -22,4 +22,3 @@ struct BattleTableEntry {
     u32 pad_08;
 };
 
-// Formerly reached through kyoshin/cf/CVisionImports.hpp.

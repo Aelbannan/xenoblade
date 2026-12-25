@@ -24,8 +24,9 @@ public:
 // tests story/collection flags and queues the matching SysWinLog award event.
 
 void awardNamedCount(int val);
-void awardCount8F();
-void awardCount91();
+// Counts a talk with an NPC, and a reply in a talk between party members. name-guess
+void awardCountTalk();
+void awardCountReply();
 void awardQuestFlags();
 void awardAffinity();
 int isNamedId(int v);

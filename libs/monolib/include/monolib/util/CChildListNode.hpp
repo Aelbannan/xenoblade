@@ -70,12 +70,6 @@ public:
 /*
 Children-list node
 */
-// Retail vtables (monolibdata1d.s @0x8056BBA0 = CChildListNode,
-// @0x8056BBB0 = TChildListHeader<CChildListNode>); the real classes now
-// emit their own vtables and vptr stores in this TU, so no retail label
-// needs to be spelled in source (CDoubleListNode.cpp pattern). The
-// TChildListHeader ctor sets its vptr before Reset from its base, matching
-// the retail CChildListNode constructor.
 
 class CChildListNode : public CDoubleListNode {
 private:

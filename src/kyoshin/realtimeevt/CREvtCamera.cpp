@@ -262,7 +262,7 @@ u32 cf::CREvtCamera::hidesMpfPaint() {
     return CREvtCamera::sInstance->mHideMpf == 2 ? 1 : 0;
 }
 
-// isLoaded (CREvtObj, 0x80181DA4): always true.
+// Objects without resources are always loaded.
 int cf::CREvtObj::isLoaded() { return 1; }
 
 // getModel: the scene model pointer.

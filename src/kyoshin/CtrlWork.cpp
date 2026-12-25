@@ -366,7 +366,7 @@ void CtrlWork::tick() {
             weatherOk = true;
         }
 
-        bool inside = cf::CfGameManager::getGlobalFlag34();
+        bool inside = cf::CfGameManager::isLeaderInside();
         BdatValue inOutCell;
         inOutCell.w = CBdat::readCell(tbl, "in_out", colInOut, idx);
         u32 inOut = inOutCell.b;

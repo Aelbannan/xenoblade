@@ -32,7 +32,7 @@ void ColiBindNode(CColiHead* head, const char* name, CScnItemModelNw4r* model, c
 // Missing bones become matrices 0 and 1.
 void ColiBindNodePair(CColiCapsuleShape* capsule, const char* name, CScnItemModelNw4r* model, const u8* data) {
     const CColiCapsulePair* pair = (const CColiCapsulePair*)data;
-    const char* name2 = g_coliSpecTable + pair->nameOffset;
+    const char* name2 = g_coliSpecTable->getData<char>(pair->nameOffset);
     int num = (int)nw4r::g3d::ResMdl(model->mResMdl).GetResNodeNumEntries();
     u32 flags = 0;
     capsule->flags = (u16)flags;
@@ -251,26 +251,26 @@ void ColiUpdateBody(CColiHead* head, CScnItemModelNw4r* model, const u8* data) {
     g_coliBodyPos->y += g_coliBodySize->z;
     g_coliBodySize->y -= g_coliBodySize->z;
 
-    if (g_coliBounds->max[0] < g_coliBodyPos->x + g_coliBodySize->x)
-        g_coliBounds->max[0] = g_coliBodyPos->x + g_coliBodySize->x;
-    if (g_coliBounds->min[0] > g_coliBodyPos->x - g_coliBodySize->x)
-        g_coliBounds->min[0] = g_coliBodyPos->x - g_coliBodySize->x;
-    if (g_coliBounds->max[2] < g_coliBodyPos->z + g_coliBodySize->x)
-        g_coliBounds->max[2] = g_coliBodyPos->z + g_coliBodySize->x;
-    if (g_coliBounds->min[2] > g_coliBodyPos->z - g_coliBodySize->x)
-        g_coliBounds->min[2] = g_coliBodyPos->z - g_coliBodySize->x;
-    if (g_coliBounds->max[1] < g_coliBodyPos->y + g_coliBodySize->y)
-        g_coliBounds->max[1] = g_coliBodyPos->y + g_coliBodySize->y;
-    if (g_coliBounds->min[1] > g_coliBodyPos->y)
-        g_coliBounds->min[1] = g_coliBodyPos->y;
+    if (g_coliBounds->mMax.x < g_coliBodyPos->x + g_coliBodySize->x)
+        g_coliBounds->mMax.x = g_coliBodyPos->x + g_coliBodySize->x;
+    if (g_coliBounds->mMin.x > g_coliBodyPos->x - g_coliBodySize->x)
+        g_coliBounds->mMin.x = g_coliBodyPos->x - g_coliBodySize->x;
+    if (g_coliBounds->mMax.z < g_coliBodyPos->z + g_coliBodySize->x)
+        g_coliBounds->mMax.z = g_coliBodyPos->z + g_coliBodySize->x;
+    if (g_coliBounds->mMin.z > g_coliBodyPos->z - g_coliBodySize->x)
+        g_coliBounds->mMin.z = g_coliBodyPos->z - g_coliBodySize->x;
+    if (g_coliBounds->mMax.y < g_coliBodyPos->y + g_coliBodySize->y)
+        g_coliBounds->mMax.y = g_coliBodyPos->y + g_coliBodySize->y;
+    if (g_coliBounds->mMin.y > g_coliBodyPos->y)
+        g_coliBounds->mMin.y = g_coliBodyPos->y;
 }
 
 static inline void ColiGrowMax(int i, const f32& center, f32 radius) {
-    if (g_coliBounds->max[i] < center + radius) g_coliBounds->max[i] = center + radius;
+    if (g_coliBounds->mMax.v[i] < center + radius) g_coliBounds->mMax.v[i] = center + radius;
 }
 
 static inline void ColiGrowMin(int i, const f32& center, f32 radius) {
-    if (g_coliBounds->min[i] > center - radius) g_coliBounds->min[i] = center - radius;
+    if (g_coliBounds->mMin.v[i] > center - radius) g_coliBounds->mMin.v[i] = center - radius;
 }
 
 void ColiExpandSphere(CColiSphereShape* p) {
@@ -281,23 +281,23 @@ void ColiExpandSphere(CColiSphereShape* p) {
 }
 
 void ColiExpandCylinder(CColiCylinderShape* p) {
-    if (g_coliBounds->max[0] < p->pos.x + p->size.radius) {
-        g_coliBounds->max[0] = p->pos.x + p->size.radius;
+    if (g_coliBounds->mMax.x < p->pos.x + p->size.radius) {
+        g_coliBounds->mMax.x = p->pos.x + p->size.radius;
     }
-    if (g_coliBounds->min[0] > p->pos.x - p->size.radius) {
-        g_coliBounds->min[0] = p->pos.x - p->size.radius;
+    if (g_coliBounds->mMin.x > p->pos.x - p->size.radius) {
+        g_coliBounds->mMin.x = p->pos.x - p->size.radius;
     }
-    if (g_coliBounds->max[2] < p->pos.z + p->size.radius) {
-        g_coliBounds->max[2] = p->pos.z + p->size.radius;
+    if (g_coliBounds->mMax.z < p->pos.z + p->size.radius) {
+        g_coliBounds->mMax.z = p->pos.z + p->size.radius;
     }
-    if (g_coliBounds->min[2] > p->pos.z - p->size.radius) {
-        g_coliBounds->min[2] = p->pos.z - p->size.radius;
+    if (g_coliBounds->mMin.z > p->pos.z - p->size.radius) {
+        g_coliBounds->mMin.z = p->pos.z - p->size.radius;
     }
-    if (g_coliBounds->max[1] < p->pos.y + p->size.top) {
-        g_coliBounds->max[1] = p->pos.y + p->size.top;
+    if (g_coliBounds->mMax.y < p->pos.y + p->size.top) {
+        g_coliBounds->mMax.y = p->pos.y + p->size.top;
     }
-    if (g_coliBounds->min[1] > p->pos.y - p->size.top) {
-        g_coliBounds->min[1] = p->pos.y - p->size.top;
+    if (g_coliBounds->mMin.y > p->pos.y - p->size.top) {
+        g_coliBounds->mMin.y = p->pos.y - p->size.top;
     }
 }
 
@@ -325,23 +325,23 @@ void ColiExpandMesh(CColiMeshShape* p) {
 }
 
 void ColiExpandBody() {
-    if (g_coliBounds->max[0] < g_coliBodyPos->x + g_coliBodySize->x) {
-        g_coliBounds->max[0] = g_coliBodySize->x + g_coliBodyPos->x;
+    if (g_coliBounds->mMax.x < g_coliBodyPos->x + g_coliBodySize->x) {
+        g_coliBounds->mMax.x = g_coliBodySize->x + g_coliBodyPos->x;
     }
-    if (g_coliBounds->min[0] > g_coliBodyPos->x - g_coliBodySize->x) {
-        g_coliBounds->min[0] = g_coliBodyPos->x - g_coliBodySize->x;
+    if (g_coliBounds->mMin.x > g_coliBodyPos->x - g_coliBodySize->x) {
+        g_coliBounds->mMin.x = g_coliBodyPos->x - g_coliBodySize->x;
     }
-    if (g_coliBounds->max[2] < g_coliBodyPos->z + g_coliBodySize->x) {
-        g_coliBounds->max[2] = g_coliBodySize->x + g_coliBodyPos->z;
+    if (g_coliBounds->mMax.z < g_coliBodyPos->z + g_coliBodySize->x) {
+        g_coliBounds->mMax.z = g_coliBodySize->x + g_coliBodyPos->z;
     }
-    if (g_coliBounds->min[2] > g_coliBodyPos->z - g_coliBodySize->x) {
-        g_coliBounds->min[2] = g_coliBodyPos->z - g_coliBodySize->x;
+    if (g_coliBounds->mMin.z > g_coliBodyPos->z - g_coliBodySize->x) {
+        g_coliBounds->mMin.z = g_coliBodyPos->z - g_coliBodySize->x;
     }
-    if (g_coliBounds->max[1] < g_coliBodyPos->y + g_coliBodySize->y) {
-        g_coliBounds->max[1] = g_coliBodySize->y + g_coliBodyPos->y;
+    if (g_coliBounds->mMax.y < g_coliBodyPos->y + g_coliBodySize->y) {
+        g_coliBounds->mMax.y = g_coliBodySize->y + g_coliBodyPos->y;
     }
-    if (g_coliBounds->min[1] > g_coliBodyPos->y) {
-        g_coliBounds->min[1] = g_coliBodyPos->y;
+    if (g_coliBounds->mMin.y > g_coliBodyPos->y) {
+        g_coliBounds->mMin.y = g_coliBodyPos->y;
     }
 }
 

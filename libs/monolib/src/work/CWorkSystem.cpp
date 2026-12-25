@@ -96,8 +96,6 @@ void CWorkSystem::wkUpdate(){
 bool CWorkSystem::wkStandbyLogin(){
     if(!CDeviceFile::isInitialized()) return false;
 
-    // Named locals force MWCC to evaluate each name pointer before the create()
-    // call's getWorkMem and keep it live across the inlined body (retail r31).
     const char* memName = "CWorkSystemMem";
     CWorkSystemMem* systemMem = CWorkSystemMem::create(memName, this);
     (void)systemMem;

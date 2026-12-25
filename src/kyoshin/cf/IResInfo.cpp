@@ -850,10 +850,10 @@ void ResInfoTable::updateLowGrid(bool param) {
             if (entries[i].mPlacedCount == 0) {
                 if (entries[i].mInfo->isInUse(&entries[i]) != 0) {
                     u32 fl = entries[i].mFlags;
-                    bool hasFlag2 = (fl & 0x200) || (fl & 0x400);
-                    if (param && hasFlag2) {
+                    bool isPreloaded = (fl & 0x200) || (fl & 0x400);
+                    if (param && isPreloaded) {
                         entries[i].update(0, 0, 1);
-                    } else if (!hasFlag2) {
+                    } else if (!isPreloaded) {
                         u32 cat = entries[i].mResId >> 27;
                         if (!(flagResult && (cat == 8 || cat == 11))) {
                             entries[i].update(0, 0, 1);
@@ -874,10 +874,10 @@ void ResInfoTable::updateFlaggedGrid() {
         if (r != 0 && KyoshinHeap::containsRes(r)) {
             if (entries[i].mPlacedCount == 0) {
                 if (entries[i].mInfo->isInUse(&entries[i]) != 0) {
-                    bool hasFlag2 = true;
+                    bool isPreloaded = true;
                     u32 fl = entries[i].mFlags;
-                    if ((fl & 0x200) == 0 && (fl & 0x400) == 0) hasFlag2 = false;
-                    if (hasFlag2) {
+                    if ((fl & 0x200) == 0 && (fl & 0x400) == 0) isPreloaded = false;
+                    if (isPreloaded) {
                         if (!waited) CDeviceVI::waitForDrawDone();
                         waited = true;
                         entries[i].update(0, 0, 1);

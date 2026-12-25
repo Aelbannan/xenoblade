@@ -132,28 +132,28 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
     this->mFadeTable = data->mFadeOffset ? entries->getData<EffFadeTable>(data->mFadeOffset) : 0;
     this->mRangeTable = data->mRangeOffset ? entries->getData<EffRangeTable>(data->mRangeOffset) : 0;
 
-    this->mAnimAData = emitter->mAnimA ? entries->getData<u8>(emitter->mAnimA) : 0;
-    this->mAnimBData = emitter->mAnimB ? entries->getData<u8>(emitter->mAnimB) : 0;
-    this->mSpawnData = emitter->mSpawn ? entries->getData<u8>(emitter->mSpawn) : 0;
+    this->mAnimAData = emitter->mAnimA ? entries->getData<CSchedEmitterParams>(emitter->mAnimA) : 0;
+    this->mAnimBData = emitter->mAnimB ? entries->getData<CSchedEmitterParams>(emitter->mAnimB) : 0;
+    this->mSpawnData = emitter->mSpawn ? entries->getData<CSchedSpawnParams>(emitter->mSpawn) : 0;
     this->mToneTable = nodes->mTone ? entries->getData<ToneTable>(nodes->mTone) : 0;
-    this->mSplineData = nodes->mSpline ? entries->getData<u8>(nodes->mSpline) : 0;
-    this->mScalarData = nodes->mScalar ? entries->getData<u8>(nodes->mScalar) : 0;
-    this->mSampleData = nodes->mSample ? entries->getData<u8>(nodes->mSample) : 0;
-    this->mSlotsData = nodes->mSlots ? entries->getData<u8>(nodes->mSlots) : 0;
-    this->mPosDirData = nodes->mPosDir ? entries->getData<u8>(nodes->mPosDir) : 0;
-    this->mRandVecData = nodes->mRandVec ? entries->getData<u8>(nodes->mRandVec) : 0;
-    this->mColorData = nodes->mColor ? entries->getData<u8>(nodes->mColor) : 0;
-    this->mScaleData = nodes->mScale ? entries->getData<u8>(nodes->mScale) : 0;
+    this->mSplineData = nodes->mSpline ? entries->getData<CSchedSplineParams>(nodes->mSpline) : 0;
+    this->mScalarData = nodes->mScalar ? entries->getData<CSchedScalarParams>(nodes->mScalar) : 0;
+    this->mSampleData = nodes->mSample ? entries->getData<ToneNode>(nodes->mSample) : 0;
+    this->mSlotsData = nodes->mSlots ? entries->getData<CSchedSlotsParams>(nodes->mSlots) : 0;
+    this->mPosDirData = nodes->mPosDir ? entries->getData<CSchedPosDirParams>(nodes->mPosDir) : 0;
+    this->mRandVecData = nodes->mRandVec ? entries->getData<CSchedRandVecParams>(nodes->mRandVec) : 0;
+    this->mColorData = nodes->mColor ? entries->getData<CSchedColorParams>(nodes->mColor) : 0;
+    this->mScaleData = nodes->mScale ? entries->getData<CSchedScaleParams>(nodes->mScale) : 0;
 
-    u8* animA = this->mAnimAData;
+    CSchedEmitterParams* animA = this->mAnimAData;
     if (animA != 0) {
-        u16 off = ((const CSchedEmitterParams*)animA)[-1].mExtOffset;
+        u16 off = animA[-1].mExtOffset;
         this->mAnimAExt = off ? entries->getData<u8>(off) : 0;
     }
-    u8* slots = this->mSlotsData;
+    CSchedSlotsParams* slots = this->mSlotsData;
     if (slots != 0) {
-        u16 off = ((const CSchedSlotsParams*)slots)[-1].mQuadOffset;
-        this->mQuadData = off ? entries->getData<u8>(off) : 0;
+        u16 off = slots[-1].mQuadOffset;
+        this->mQuadData = off ? entries->getData<CSchedQuadParams>(off) : 0;
     }
 
     this->mAnimA.init(this->mAnimAData);
@@ -251,7 +251,7 @@ inline f32 CEffectObj::getSpawnFactor() {
 inline void CEffectObj::spawnNodes(s16 parentNode) {
     u16 i;
     f32 factor = this->getSpawnFactor();
-    const u8* anim = this->mAnimAData;
+    const CSchedEmitterParams* anim = this->mAnimAData;
     u16 count = this->mSpawn.mCount * factor;
     u8 mode = CSchedEmitterParams::getShape(anim);
     bool isPair = mode == 7;
@@ -532,7 +532,7 @@ static inline void setDirection(ml::CVec3& dir, const ml::CVec3& to, const ml::C
 // Emit point of one emitter: a random vector picked by the entry blob's mode and
 // extent, moved into the emitter's space and, for ground effects, dropped to
 // the ground below it.
-static inline void calcEmitPos(ml::CVec3& pos, CEffectObj* obj, const u8* anim, const CSchedAnimEmitter& item,
+static inline void calcEmitPos(ml::CVec3& pos, CEffectObj* obj, const CSchedEmitterParams* anim, const CSchedAnimEmitter& item,
                                const ml::CMat34& mtx, bool isGround) {
     s32 mode = CSchedEmitterParams::getShape(anim);
     s32 fill = CSchedEmitterParams::getFill(anim);

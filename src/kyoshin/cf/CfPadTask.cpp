@@ -167,7 +167,7 @@ void CfPadTask::setButtonDisableTime(float time) {
         int result = checkForControllerError(update());
         if(result != ERROR_NONE && !CLibHbm::isHbmControlInitialized() && !CWorkSystem::isOff() && !CTaskGame::isMoveFuncActive()
         && mFrameCounter > SECONDS_TO_FRAMES(2)){
-            if(result == ERROR_WIIMOTE_DISCONNECTED && !CGame::getGameState()) return;
+            if(result == ERROR_WIIMOTE_DISCONNECTED && !CGame::isEventReady()) return;
 
             mErrorFrameCount++;
             

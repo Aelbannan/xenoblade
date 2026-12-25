@@ -461,7 +461,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                     }
                 }
             }
-            if ((getGimmickGlobal()->mFlags & 0x10000) != 0) {
+            if ((getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_ARTS) != 0) {
                 chasing = 0;
             }
 

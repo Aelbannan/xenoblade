@@ -1027,8 +1027,8 @@ s32 isShownOnlyIfNamed(cf::CfObjectMove* obj, const ml::CVec3* pos, float range)
     return result;
 }
 
-s32 hudCtrlSlot46(cf::CfObjectEne* obj) {
-    // Kills an enemy that is not in the current battle: sets its HP to 0 and returns 1.
+// Kills an enemy of the current battle that is falling: sets its HP to 0 and returns 1. name-guess
+s32 killFallenEnemy(cf::CfObjectEne* obj) {
     s32 flag;
     cf::CBattleManager* mgr = cf::CBattleManager::getInstance();
     flag = 0;
@@ -1064,7 +1064,7 @@ void CfObjectManager::loadNearestObjects(ShownObjectList* buf) {
     testResInfoFlag(0x10);
     testResInfoFlag(0x40);
     if (getGimmickGlobal() != 0) {
-        getGimmickGlobal()->testFlag15();
+        getGimmickGlobal()->isLockActive();
     }
     testResInfoFlag(0x20);
     bool hasVal = mPurgeTimer != 0;
@@ -1130,7 +1130,7 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
     gflagNandMask(0x20);
     int resFlag10 = testResInfoFlag(0x10) != 0;
     int resFlag40 = testResInfoFlag(0x40) != 0;
-    int camBit15 = getGimmickGlobal() != 0 ? getGimmickGlobal()->testFlag15() : 0;
+    int camBit15 = getGimmickGlobal() != 0 ? getGimmickGlobal()->isLockActive() : 0;
     int scaleBase = isShortRange();
     int resFlag20 = testResInfoFlag(0x20) != 0;
     int resE24 = cf::CfGameManager::getE24Bit22();
@@ -1319,7 +1319,7 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
                 }
                 continue;
             }
-            busy = hudCtrlSlot46(enemy);
+            busy = killFallenEnemy(enemy);
             if (busy != 0) {
                 continue;
             }
@@ -1802,7 +1802,7 @@ s32 CfObjectManager::updateAreas(cf::CfObjectMove* arg) {
     bool gate69 = gmTestGameFlags(0x02000400);
     bool gate13 = gmTestGameFlags(0x00040000);
     bool eligible = (gmGameFlags & 0x00400000) != 0 || gate13 || gate69;
-    bool b65 = cf::CfGameManager::checkUnkFlag(6);
+    bool b65 = cf::CfGameManager::testGameFlagBit(6);
     bool gateBits = (gmGameFlags & 0x00080004) != 0;
 
     u32 sp68 = gm->isSceneActive();

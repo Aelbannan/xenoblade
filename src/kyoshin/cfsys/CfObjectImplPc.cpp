@@ -986,9 +986,9 @@ void cf::CfObjectImplPc::battleStartEffects()
     if (mActor->getStatusTable()->TestBit(6)) {
         s32 value = mActor->getStatusTable()->SumValues(6);
         if (value) {
-            s32 chance = mActor->getStatusTable()->MaxValueC(6);
+            s32 chance = mActor->getStatusTable()->MaxVal2(6);
             if (chance) {
-                f32 time = mActor->getStatusTable()->MaxValue10(6);
+                f32 time = mActor->getStatusTable()->MaxTime(6);
                 if (time && ml::math::mtRand(100) < chance) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
@@ -1002,9 +1002,9 @@ void cf::CfObjectImplPc::battleStartEffects()
     if (mActor->getStatusTable()->TestBit(0xe)) {
         s32 value = mActor->getStatusTable()->SumValues(0xe);
         if (value) {
-            s32 chance = mActor->getStatusTable()->MaxValueC(0xe);
+            s32 chance = mActor->getStatusTable()->MaxVal2(0xe);
             if (chance) {
-                f32 time = mActor->getStatusTable()->MaxValue10(0xe);
+                f32 time = mActor->getStatusTable()->MaxTime(0xe);
                 if (time && ml::math::mtRand(100) < chance) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
@@ -1018,9 +1018,9 @@ void cf::CfObjectImplPc::battleStartEffects()
     if (mActor->getStatusTable()->TestBit(0x12)) {
         s32 value = mActor->getStatusTable()->SumValues(0x12);
         if (value) {
-            s32 chance = mActor->getStatusTable()->MaxValueC(0x12);
+            s32 chance = mActor->getStatusTable()->MaxVal2(0x12);
             if (chance) {
-                f32 time = mActor->getStatusTable()->MaxValue10(0x12);
+                f32 time = mActor->getStatusTable()->MaxTime(0x12);
                 if (time && ml::math::mtRand(100) < chance) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
@@ -1034,9 +1034,9 @@ void cf::CfObjectImplPc::battleStartEffects()
     if (mActor->getStatusTable()->TestBit(0x17)) {
         s32 value = mActor->getStatusTable()->SumValues(0x17);
         if (value) {
-            s32 chance = mActor->getStatusTable()->MaxValueC(0x17);
+            s32 chance = mActor->getStatusTable()->MaxVal2(0x17);
             if (chance) {
-                f32 time = mActor->getStatusTable()->MaxValue10(0x17);
+                f32 time = mActor->getStatusTable()->MaxTime(0x17);
                 if (time && ml::math::mtRand(100) < chance) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
@@ -1050,9 +1050,9 @@ void cf::CfObjectImplPc::battleStartEffects()
     if (mActor->getStatusTable()->TestBit(0x1c)) {
         s32 value = mActor->getStatusTable()->SumValues(0x1c);
         if (value) {
-            s32 chance = mActor->getStatusTable()->MaxValueC(0x1c);
+            s32 chance = mActor->getStatusTable()->MaxVal2(0x1c);
             if (chance) {
-                f32 time = mActor->getStatusTable()->MaxValue10(0x1c);
+                f32 time = mActor->getStatusTable()->MaxTime(0x1c);
                 if (time && ml::math::mtRand(100) < chance) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
@@ -1066,9 +1066,9 @@ void cf::CfObjectImplPc::battleStartEffects()
     if (mActor->getStatusTable()->TestBit(0x26)) {
         s32 value = mActor->getStatusTable()->SumValues(0x26);
         if (value) {
-            s32 chance = mActor->getStatusTable()->MaxValueC(0x26);
+            s32 chance = mActor->getStatusTable()->MaxVal2(0x26);
             if (chance) {
-                f32 time = mActor->getStatusTable()->MaxValue10(0x26);
+                f32 time = mActor->getStatusTable()->MaxTime(0x26);
                 if (time && ml::math::mtRand(100) < chance) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
@@ -1082,9 +1082,9 @@ void cf::CfObjectImplPc::battleStartEffects()
     if (mActor->getStatusTable()->TestBit(0x31)) {
         s32 value = mActor->getStatusTable()->SumValues(0x31);
         if (value) {
-            s32 chance = mActor->getStatusTable()->MaxValueC(0x31);
+            s32 chance = mActor->getStatusTable()->MaxVal2(0x31);
             if (chance) {
-                f32 time = mActor->getStatusTable()->MaxValue10(0x31);
+                f32 time = mActor->getStatusTable()->MaxTime(0x31);
                 if (time && ml::math::mtRand(100) < chance) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
@@ -1108,8 +1108,8 @@ void cf::CfObjectImplPc::battleStartEffects()
     if (mActor->getStatusTable()->TestBit(7)) {
         s32 value = mActor->getStatusTable()->SumValues(7);
         if (value) {
-            if (mActor->getStatusTable()->MaxValueC(7)) {
-                f32 time = mActor->getStatusTable()->MaxValue10(7);
+            if (mActor->getStatusTable()->MaxVal2(7)) {
+                f32 time = mActor->getStatusTable()->MaxTime(7);
                 if (time) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
@@ -1123,8 +1123,8 @@ void cf::CfObjectImplPc::battleStartEffects()
     if (mActor->getStatusTable()->TestBit(0xf)) {
         s32 value = mActor->getStatusTable()->SumValues(0xf);
         if (value) {
-            if (mActor->getStatusTable()->MaxValueC(0xf)) {
-                f32 time = mActor->getStatusTable()->MaxValue10(0xf);
+            if (mActor->getStatusTable()->MaxVal2(0xf)) {
+                f32 time = mActor->getStatusTable()->MaxTime(0xf);
                 if (time) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
@@ -1138,8 +1138,8 @@ void cf::CfObjectImplPc::battleStartEffects()
     if (mActor->getStatusTable()->TestBit(0x19)) {
         s32 value = mActor->getStatusTable()->SumValues(0x19);
         if (value) {
-            if (mActor->getStatusTable()->MaxValueC(0x19)) {
-                f32 time = mActor->getStatusTable()->MaxValue10(0x19);
+            if (mActor->getStatusTable()->MaxVal2(0x19)) {
+                f32 time = mActor->getStatusTable()->MaxTime(0x19);
                 if (time) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
@@ -1153,8 +1153,8 @@ void cf::CfObjectImplPc::battleStartEffects()
     if (mActor->getStatusTable()->TestBit(0x9b)) {
         s32 value = mActor->getStatusTable()->SumValues(0x9b);
         if (value) {
-            if (mActor->getStatusTable()->MaxValueC(0x9b)) {
-                f32 time = mActor->getStatusTable()->MaxValue10(0x9b);
+            if (mActor->getStatusTable()->MaxVal2(0x9b)) {
+                f32 time = mActor->getStatusTable()->MaxTime(0x9b);
                 if (time) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;
@@ -1168,8 +1168,8 @@ void cf::CfObjectImplPc::battleStartEffects()
     if (mActor->getStatusTable()->TestBit(0x2e)) {
         s32 value = mActor->getStatusTable()->SumValues(0x2e);
         if (value) {
-            if (mActor->getStatusTable()->MaxValueC(0x2e)) {
-                f32 time = mActor->getStatusTable()->MaxValue10(0x2e);
+            if (mActor->getStatusTable()->MaxVal2(0x2e)) {
+                f32 time = mActor->getStatusTable()->MaxTime(0x2e);
                 if (time) {
                     memset(&eff, 0, sizeof(eff));
                     eff.mValue = value;

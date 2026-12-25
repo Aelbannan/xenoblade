@@ -5,7 +5,7 @@
 #include "monolib/math.hpp"
 #include <types.h>
 
-// us-8043df30: apply() -- push the split rects to both child views. view1 gets
+// Pushes the split rects to both child views. view1 gets
 // the full pane (split line replaces the size along the split axis), view2 gets
 // the remaining pane beyond the border. Runs only while both views exist.
 void CSplitFrame::apply() {
@@ -28,9 +28,6 @@ void CSplitFrame::apply() {
     }
 
     if (view2 != nullptr) {
-        // Decl order drives MWCC scratch coloring: boundsY/boundsX/parent born
-        // in this order (parent's lwz still scheduled first) so retail's
-        // r4/r5/r6 = boundsY/boundsX/parent assignment is reproduced.
         s16 boundsY;
         s16 boundsX;
         CView* parent;
@@ -74,9 +71,9 @@ s16 CSplitFrame::getSplitLine() {
 }
 
 
-// us-8043e0ec: setSplitLine() -- store the split line, clamp it against the
+// Stores the split line, clamps it against the
 // parent viewport (lower: 0 / -border, upper: viewSize + border / viewSize),
-// then re-apply the split rects to both child views like apply().
+// then applies the split rects to both child views like apply().
 void CSplitFrame::setSplitLine(s16 line) {
     if (mVertical != 0) {
         mSplitY = line;

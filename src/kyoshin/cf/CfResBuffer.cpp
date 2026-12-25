@@ -84,14 +84,14 @@ int CfResBuffer::loadFileEventArchive(u16 flag, u32 param, u32*, u32)
     return 1;
 }
 
-// CfResPcImpl_handleFileEventLoad - PC file-event load: picks the archive from the +0x408 pair
-// by arg2 (field_04 when arg2 != 0, field_00 otherwise) and, depending on the
+// handleFileEventLoad - PC file-event load: picks the archive from the +0x408 pair
+// (the second one when isEvent) and, depending on the
 // archive state (CfTFile::isFileIdle), either clears the event flags and cancels
 // the archive (CfTFile::cancelResetNibble), runs the 9-event, the 0xa-event or the
 // 0x26-event.
-int CfResBuffer::handleFileEventLoad(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
+int CfResBuffer::handleFileEventLoad(u16 isEvent, u32 token, u32* args, u32 count) {
     cf::CfTFile* file;
-    if (arg2 != 0) {
+    if (isEvent != 0) {
         file = mManager->mFiles[1];
     } else {
         file = mManager->mFiles[0];
@@ -103,51 +103,51 @@ int CfResBuffer::handleFileEventLoad(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
             gmPauseFlags &= ~0x10000;
             file->cancelResetNibble();
         } else {
-            pushBackwards(9, arg2, arg3, arg4, arg5);
+            pushBackwards(9, isEvent, token, args, count);
             result = 1;
         }
-    } else if (arg2 != 0) {
-        pushRec(0xa, arg2, arg3, 0, 0);
+    } else if (isEvent != 0) {
+        pushRec(0xa, isEvent, token, 0, 0);
     } else {
         if (!gmTestGameFlags(0x2000400) && !gmTestGameFlags(0x48000)) {
             cf::CfRes::runUpdatePipeline();
-            if (cf::CfRes::tryLoadPreloadMapById(arg3, 5) != 0) {
+            if (cf::CfRes::tryLoadPreloadMapById(token, 5) != 0) {
                 gmPauseFlags &= ~0x10000;
             } else {
-                pushBackwards(0x26, 0, arg3, 0, 0);
+                pushBackwards(0x26, 0, token, 0, 0);
             }
         }
     }
     return result;
 }
 
-// CfResPcImpl::requestResourceLoad - PC resource load request: when CfRes::tryLoadPreloadMapById(arg3, 5)
+// requestResourceLoad - PC resource load request: when CfRes::tryLoadPreloadMapById(token, 5)
 // succeeds, clears the game-manager mode flag bit 16 (0x10000); otherwise
-// runs the 0x26 event with (arg2+1, arg3) and reports success.
-int CfResBuffer::requestResourceLoad(u16 arg2, u32 arg3, u32*, u32) {
+// runs the 0x26 event with (retries + 1, token) and reports success.
+int CfResBuffer::requestResourceLoad(u16 retries, u32 token, u32*, u32) {
     int result = 0;
-    if (cf::CfRes::tryLoadPreloadMapById(arg3, 5) != 0) {
+    if (cf::CfRes::tryLoadPreloadMapById(token, 5) != 0) {
         gmPauseFlags &= ~0x10000;
     } else {
-        pushBackwards(0x26, (u16)(arg2 + 1), arg3, 0, 0);
+        pushBackwards(0x26, (u16)(retries + 1), token, 0, 0);
         result = 1;
     }
     return result;
 }
 
-// CfResPcImpl_reloadMapSection - PC map/section reload: resets manager helpers, latches the
+// reloadMapSection - PC map/section reload: resets manager helpers, latches the
 // area id/sub-id halfwords into the event-flag block (clearing its bits
 // 19/20), reloads the map bdat pointers, detaches the active lookup entry,
 // then requests the section via the manager and re-enables pads. Always
 // returns 1.
-int CfResBuffer::reloadMapSection(u16 arg2, u32 arg3, u32*, u32) {
+int CfResBuffer::reloadMapSection(u16 mapId, u32 areaId, u32*, u32) {
     cf::CfGameManager::stubEmptyC(0);
     gmSetPopSheet(0);
     mManager->leaveScene();
     u32 v = gmGameFlags;
-    gmMapId = arg2;
+    gmMapId = mapId;
     v &= ~0x1800;
-    gmAreaId = arg3;
+    gmAreaId = areaId;
     gmGameFlags = v;
     mManager->mMapEffects->release();
     mManager->mMapObjList->freeSlots();
@@ -155,7 +155,7 @@ int CfResBuffer::reloadMapSection(u16 arg2, u32 arg3, u32*, u32) {
     ResInfoEntry* entry = cf::CfRes::tryGetMapObjEntry();
     entry->mInfo->cancelPendingRead(entry);
     cf::CfGameManager::waitFrames(1);
-    mManager->requestMap(arg2, (u16)arg3);
+    mManager->requestMap(mapId, (u16)areaId);
     mManager->clearPartyMaskFlag();
     cf::CfGameManager::enablePadFlags(0x1FE01EFF, true);
     if (MenuSndManager::isSlotLive(1) != 0) {
@@ -165,15 +165,15 @@ int CfResBuffer::reloadMapSection(u16 arg2, u32 arg3, u32*, u32) {
     return 1;
 }
 
-// CfResPcImpl_handleMapChangeEvent - PC resource load request: when the game-manager event
-// flag bit 22 (0x400000) is clear, runs the event (arg2, 1), enables the
+// handleMapChangeEvent - PC resource load request: when the game-manager event
+// flag bit 22 (0x400000) is clear, warps to the landmark, enables the
 // pad mask 0x1FE01EFF and seeds the event timer to 0x5A; then stops voice
 // id 4 and pokes character slots 1..13.
-int CfResBuffer::handleMapChangeEvent(u16 arg2, u32, u32*, u32) {
+int CfResBuffer::handleMapChangeEvent(u16 landmarkId, u32, u32*, u32) {
     if (!(gmGameFlags & 0x400000)) {
-        cf::CfGameManager::warpToLandmark(arg2, 1);
+        cf::CfGameManager::warpToLandmark(landmarkId, 1);
         cf::CfGameManager::enablePadFlags(0x1FE01EFF, true);
-        gmGlobalFlag46 = 0x5A;
+        gmEnemyHoldFrames = 0x5A;
     }
     cf::CfGameManager::commitArtsStatus(4);
     for (int i = 1; i <= 13; i++) {
@@ -182,16 +182,14 @@ int CfResBuffer::handleMapChangeEvent(u16 arg2, u32, u32*, u32) {
     return 0;
 }
 
-// CfResPcImpl_cleanupMgrSlotTable2 - slot cleanup for the manager's second inner object: gated
+// cleanupMgrSlotTable2 - slot cleanup for the manager's second inner object: gated
 // on the inner +0x82C bit 2 flag, the game-manager event-flag bit 5 and
-// arg3 matching the inner +0x830 word. Each of the three record groups
+// token matching the inner +0x830 word. Each of the three record groups
 // (handles at inner+0x834/+0x934/+0xA34, counts at +0xE4C/+0xE4E/+0xE50)
-// is reset via CfRes::tryDelegateLoad1(handle, 4). arg2 (r4) is an unused
-// register-slot parameter (retail never reads it; CfResPcImpl_dispatchSlotCleanup passes its
-// own cond through the tail call). Returns 0.
-int CfResBuffer::cleanupMgrSlotTable2(u32 arg2, u32 arg3) {
+// is reset via CfRes::tryDelegateLoad1(handle, 4). Returns 0.
+int CfResBuffer::cleanupMgrSlotTable2(u32 isEvent, u32 token) {
     cf::CfTFile* file = mManager->mFiles[1];
-    if (!(file->mFlags & 0x4) && (gmGameFlags & 0x20) && arg3 == file->mToken) {
+    if (!(file->mFlags & 0x4) && (gmGameFlags & 0x20) && token == file->mToken) {
         CmTextTable* tab = &file->mData;
         for (int i = 0; i < tab->cnt0; i++) {
             u32 handle = tab->set0[i].hash;
@@ -215,11 +213,11 @@ int CfResBuffer::cleanupMgrSlotTable2(u32 arg2, u32 arg3) {
     return 0;
 }
 
-// CfResPcImpl_cleanupMgrSlots - slot cleanup: when the inner manager's +0x82C flag bit 2
+// cleanupMgrSlots - slot cleanup: when the inner manager's +0x82C flag bit 2
 // is clear, walks the 8-byte slot records (count at inner+0xE56) and, for
 // each live handle, ensures the manager global is initialized
 // (KyoshinHeap::allocObjBuffer(0x200000) when KyoshinHeap::getObjBuffer() reports empty) and resets
-// the slot via CfRes::tryLoadMapObj(handle, 4); then runs CfResPcImpl_refreshMapAreaEvents, the
+// the slot via CfRes::tryLoadMapObj(handle, 4); then runs refreshMapAreaEvents, the
 // manager's syncMapObjects and gmStartPop, and returns 0.
 int CfResBuffer::cleanupMgrSlots() {
     cf::CfTFile* file = mManager->mFiles[0];
@@ -241,44 +239,44 @@ int CfResBuffer::cleanupMgrSlots() {
     return 0;
 }
 
-int CfResBuffer::dispatchSlotCleanup(u16 cond, u32 arg3, u32*, u32) {
-    if (cond != 0)
-        return cleanupMgrSlotTable2(cond, arg3);
+int CfResBuffer::dispatchSlotCleanup(u16 isEvent, u32 token, u32*, u32) {
+    if (isEvent != 0)
+        return cleanupMgrSlotTable2(isEvent, token);
     return cleanupMgrSlots();
 }
 
-// CfResPcImpl_loadFileEventTable - file-event loader: queries the file-event table
-// (CtrlObjectParamWork::getInstance), loads the archive selected by arg2's packed bit fields
+// loadFileEventTable - file-event loader: queries the file-event table
+// (CtrlObjectParamWork::getInstance), loads the archive selected by the packed token
 // into the manager name buffer at +0x28 (CtrlObjectParamWork::setMap), re-opens it
 // (createMap) with the result's two u16 ids, runs the script slot and
 // latches the game-manager event flag bit 13 (0x2000).
-int CfResBuffer::loadFileEventTable(u16 arg1, u32 arg2, u32*, u32) {
+int CfResBuffer::loadFileEventTable(u16 arg1, u32 token, u32*, u32) {
     cf::CtrlObjectParamWork* work = cf::CtrlObjectParamWork::getInstance();
-    cf::CtrlObjectParamWork::setMap(Tok_GetParam1(arg2), Tok_GetParam2(arg2), mManager->mScriptName.c_str());
+    cf::CtrlObjectParamWork::setMap(Tok_GetParam1(token), Tok_GetParam2(token), mManager->mScriptName.c_str());
     mManager->createMap(work->mMap.mId.mMapId, work->mMap.mId.mAreaId);
     cf::CfScriptManager::loadMapScript(mManager->mScriptName.c_str());
     gmGameFlags |= 0x2000;
     return 0;
 }
 
-// CfResPcImpl_loadPlayerOrEvent2 - PC resource load: when the manager's unk90 is live
+// loadPlayerOrEvent2 - PC resource load: when the manager's unk90 is live
 // (vtable slot +0x74 returns 0), runs the 0x2 event with four caller args
 // and reports success; otherwise falls back to loadMapTables with
-// (arg2, arg3).
-int CfResBuffer::loadPlayerOrEvent2(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
+// (mapId, areaId).
+int CfResBuffer::loadPlayerOrEvent2(u16 mapId, u32 areaId, u32* args, u32 count) {
     int result = 0;
     cf::CfGameManager* manager = mManager;
     cf::CfObjectMap* obj = manager->mMap;
     if (obj != 0 && obj->isReady() == 0) {
-        pushBackwards(2, arg2, arg3, arg4, arg5);
+        pushBackwards(2, mapId, areaId, args, count);
         result = 1;
     } else {
-        cf::CfGameManager::loadMapTables(arg2, (u16)arg3);
+        cf::CfGameManager::loadMapTables(mapId, (u16)areaId);
     }
     return result;
 }
 
-// CfResPcImpl_refreshMapAreaEvents - PC map/area file-event refresh: resets two manager
+// refreshMapAreaEvents - PC map/area file-event refresh: resets two manager
 // helpers, loads the packed area token through the file-event table (mode
 // 0x1b event when the area flag is set), then - unless a load flag is set -
 // resets the three handler slots, checks a set of area/event conditions
@@ -302,9 +300,6 @@ cf::CfRes::tryLoadSe(((u32)gmAreaId << 10) | (((u32)gmMapId << 20) | 0x98000000)
         if (getGameFlag(0x3520) != 0) {
             gmPauseFlags |= 0x2;
         } else if (gmPauseFlags.test(0x8000)) {
-            // Retail reloads the flag word for the mask store (test read it
-            // moments earlier); volatile keeps MWCC from CSE-eliminating the
-            // second read (same pattern as CfResPcImpl_handleFileEventLoad).
             gmPauseFlags |= 0x2;
         } else if (cf::CfGameManager::getStoryProgress() == 0x11 &&
                    gmMapId == 2 && gmAreaId == 1 &&
@@ -370,7 +365,7 @@ int CfResBuffer::clearOrFwd25(u16 p1, u32 p2, u32* p3, u32 p4) {
 static inline void restorePartyPlacement() {
     if (gmGameFlags & 0x100000) {
         CfNandPartySnapshot* snapshot = NandPartySnap();
-        u8 tag = cf::CfGameManager::getVoiceFlag6D();
+        u8 tag = cf::CfGameManager::isNandInWater();
         for (int i = 0; i < 3; i++) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
             if (player != 0) {
@@ -405,7 +400,7 @@ int CfResBuffer::partyRebuild(u16 p1, u32 p2, u32* p3, u32 p4) {
     // Selector byte defaults to 0 and is only loaded when bit20 is set.
     u32 selectId = 0;
     if (gmGameFlags & 0x100000) {
-        selectId = cf::CfGameManager::getVoiceFlag6D();
+        selectId = cf::CfGameManager::isNandInWater();
     }
     cf::CfObjectMove* found = cf::CfGameManager::spawnParty(
         gmLeaderId, &mManager->mWarpPos, selectId, mManager->mWarpYaw);
@@ -532,8 +527,7 @@ int CfResBuffer::call86778(u16, u32, u32*, u32) {
 
 // Colour-unpack helper: convert the four bytes of `color` to normalized
 // floats (byte * scale) and hand them to the scene vec4 setter when bit 7 of
-// the mode word is clear. Retail leaves arg2 (r4) unset at the call site, so
-// the local is intentionally uninitialized.
+// the mode word is clear.
 int CfResBuffer::fadeColor(u16 p1, u32 color, u32*, u32) {
     u8* c = reinterpret_cast<u8*>(&color);
     // Colour-unpack scale (1/255).
@@ -543,8 +537,6 @@ int CfResBuffer::fadeColor(u16 p1, u32 color, u32*, u32) {
     float cb = c[2] * scale;
     float ca = c[3] * scale;
     if (!(gmPauseFlags & 0x1000000)) {
-        // Retail leaves arg2 (r4) unconsumed here; forwarding the untouched
-        // p1 parameter keeps r4 untouched too.
         ml::CCol4 v(cr, cg, cb, ca);
         static_cast<CScnNw4r*>(gmScene)->startFade((int)p1, v);
     }
@@ -630,8 +622,6 @@ int CfResBuffer::fadeSetup(u16, u32, u32*, u32) {
             pushRec(0x1c, 0x28, 0, 0, 0);
         }
     } else {
-        // Volatile view forces retail's fresh reload of the flag word here
-        // (MWCC would otherwise CSE it with the test above).
         gmPauseFlags &= ~0x2;
     }
     cf::CfGameManager::cleanupMapEffects();
@@ -641,8 +631,6 @@ int CfResBuffer::fadeSetup(u16, u32, u32*, u32) {
 // Party-menu event dispatcher: cmd 0 resets every player's tint flag and
 // closes the party gauges; cmd 0x19 re-triggers the first-player colour flash
 // via playJumpInEffects; any other cmd forwards (cmd-1) to the task queue.
-// Retail keeps the (redundant-looking) per-player cmd==0 re-test inside the
-// loop, so it is written out explicitly here.
 int CfResBuffer::partyMenuDisp(u16 cmd, u32 a2, u32* a3, u32 a4) {
     int result = 0;
     if (cmd != 0) {
@@ -722,9 +710,9 @@ int CfResBuffer::fadeClear(u16, u32, u32*, u32) {
     return 0;
 }
 
-int CfResBuffer::loadMapBdat(u16 arg1, u32 arg2, u32*, u32) {
+int CfResBuffer::loadMapBdat(u16 arg1, u32 token, u32*, u32) {
     cf::CtrlObjectParamWork* work = cf::CtrlObjectParamWork::getInstance();
-    cf::CtrlObjectParamWork::setMap(Tok_GetParam1(arg2), Tok_GetParam2(arg2), mManager->mScriptName.c_str());
+    cf::CtrlObjectParamWork::setMap(Tok_GetParam1(token), Tok_GetParam2(token), mManager->mScriptName.c_str());
     if (cf::CfRes::tryLoadMapBdat(work->mMap.mId.mMapId, work->mMap.mId.mAreaId, 3) == 0) {
         markKey(0x28);
     }

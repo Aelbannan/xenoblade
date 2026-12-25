@@ -16,8 +16,8 @@
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "monolib/math.hpp"
 #include "kyoshin/CTaskGameEff.hpp"
-#include "kyoshin/cf/CVision.hpp"  // TU imports formerly reached via the fat CBattleManager/chain headers
-#include "kyoshin/cf/chain/CChainActorListImports.hpp"  // TU imports formerly reached via the fat CBattleManager/chain headers
+#include "kyoshin/cf/CVision.hpp"
+#include "kyoshin/cf/chain/CChainActorListImports.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/Award.hpp"  // scenario-log helpers (owning header)
 #include "kyoshin/cf/CfMapItemManager.hpp"

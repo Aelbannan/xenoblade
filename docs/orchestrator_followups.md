@@ -8688,3 +8688,12 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - 18 to 0 rows. Three types were wrong at once, and none of the corrections shows a gain alone: the weight table has rows of four floats (`WEIGHTS`), not a flat `f32*`; the terms of the curve multiply with the scalar on the left, as `catmullRom` does; `eval` takes the step as an `int`, before the two vertices.
 - `EffFxAllocCubicTable` is `SPLINE::allocTable` now: `create` passes the address of the spline, which the function never reads, so it is the object of a member function and not an unused `f32**`.
 - Guesses: the names `WEIGHTS`, `allocTable` and `eval`, and the order of the parameters of `eval` (only the registers show it). A record with four named floats gives the same code but needs a second cast, because retail fills the table through one running index.
+
+### Batch 154: cleanup round 27
+
+- `CSchedAnimItem`: the blob pointers have the type of the parameter block that stands before them (`blob[-1]`), 53 casts gone. The CETrail constructor takes that type too and reads it through the accessors of the block instead of raw offsets.
+- `SysCacheFetchIndexedEntry` has one declaration with the types its callers show. `CPcEffect07::start` takes the object, not a number. `CGimmickGlobal::findPosByRow` returns a reference (it hands out the address of a temporary when nothing is found, as retail does).
+- `CLibLayout::destroyPane` (name-guess) replaces three written-out copies. A second definition of the collision bounds is gone.
+- Names: 77 functions and globals after what they do, enums for the flags of `CTaskGame` and `CGimmickGlobal`. All guesses are marked at the declaration.
+- `CWalkGraph::buildCandidateList` stays at 4 rows. A form with 0 exists and is not taken: the edge pool as a one-pointer class, read through an accessor that returns it by const reference. Only two other functions read the link list of a region (`expandWalkPath`, `floodFillWalkTable`), and with the same accessors both lose their match (8 to 12 rows).
+- `CMenuSymbolMark::addMarkerRowMarks` stays at 42 rows. A form with 10 exists (`object` and `questFP` declared before `row`, a local for the position), not taken: only the registers speak for that order.

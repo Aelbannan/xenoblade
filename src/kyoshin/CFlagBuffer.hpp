@@ -88,4 +88,4 @@ struct CFlagBuffer {
     QuestRouteCells* mItemByteTable; // 0xC4 progress of each condition, [route][index]
 }; // size 0xC8
 
-int getFlagInRange(unsigned int arg0, int arg1);
+int getFlagInRange(unsigned int range, int index);

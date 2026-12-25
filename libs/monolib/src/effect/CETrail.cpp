@@ -11,6 +11,7 @@
 #include "monolib/math/CVec4.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/effect/CETrail.hpp"
+#include "monolib/core/CSchedAnimItem.hpp"
 #include "monolib/effect/EffectRoot.hpp"
 
 extern "C" void* __construct_new_array(void* block, void (*ctor)(void*), void (*dtor)(void*), u32 size, u32 count);
@@ -226,8 +227,8 @@ inline bool CETrail::STRIP::create(s32 count, s32 segCount) {
 // ---------------------------------------------------------------------------
 // CETrail
 // ---------------------------------------------------------------------------
-CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, u8* dataA, u8* dataB, bool flag158,
-                 EffectScene* bindSrc) {
+CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, CSchedEmitterParams* params, u8* dataB,
+                 bool flag158, EffectScene* bindSrc) {
     if (count < 2) {
         count = 2;
     }
@@ -236,19 +237,7 @@ CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, u8* dataA, u8* dataB
 
     m_strip.create(count, segCount);
 
-    const char* payloadA;
-    if (dataA != nullptr) {
-        payloadA = (const char*)(dataA - 8);
-    } else {
-        payloadA = nullptr;
-    }
-    u32 typeA;
-    if (dataA != nullptr) {
-        typeA = dataA[-0x10];
-    } else {
-        typeA = 0;
-    }
-    m_link0.setup(sched, typeA, payloadA, false);
+    m_link0.setup(sched, CSchedEmitterParams::getBindType(params), CSchedEmitterParams::getName(params), false);
 
     if (dataB != nullptr) {
         m_link1.setup(sched, dataB[0], (const char*)(dataB + 2), false);
@@ -263,8 +252,7 @@ CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, u8* dataA, u8* dataB
     if (dataB == nullptr) {
         mode = 0;
     } else {
-        s32 type = (dataA != nullptr) ? dataA[-0xE] : 0;
-        mode = (type != 7) ? 1 : 2;
+        mode = (CSchedEmitterParams::getShape(params) != 7) ? 1 : 2;
     }
     m_mode = mode;
 

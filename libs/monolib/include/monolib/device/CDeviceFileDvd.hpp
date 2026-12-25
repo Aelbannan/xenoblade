@@ -29,8 +29,8 @@ public:
     CDeviceFileJobReadDvd* getFirstJob();
     bool startRead();
     bool pollDrive();
-    bool transState0();
-    bool transState3();
+    bool openFirstFile();  // name-guess
+    bool finishRead();  // name-guess
     virtual void wkUpdate();
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();

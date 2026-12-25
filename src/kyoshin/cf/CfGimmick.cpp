@@ -473,51 +473,51 @@ int cf::CfGimmick::queryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::
     return 0;
 }
 
-void cf::CfGimmick::setGlobalFlagC0042() {
-    getGimmickGlobal()->mFlags |= 0x000C0042;
+void cf::CfGimmick::freezeActors() {
+    getGimmickGlobal()->mFlags |= CGimmickGlobal::FLAG_NO_CONTROL | CGimmickGlobal::FLAG_STOP_ACTORS | CGimmickGlobal::FLAG_NO_MAP_JUMP | CGimmickGlobal::FLAG_NO_MENU;
 }
 
-void cf::CfGimmick::setGlobalFlagC0002() {
+void cf::CfGimmick::forbidControl() {
     CGimmickGlobal* p = getGimmickGlobal();
-    p->mFlags |= 0x000C0002;
+    p->mFlags |= CGimmickGlobal::FLAG_NO_CONTROL | CGimmickGlobal::FLAG_NO_MAP_JUMP | CGimmickGlobal::FLAG_NO_MENU;
 }
 
 void cf::CfGimmick::setLockActive() {
-    getGimmickGlobal()->mFlags |= 0x8008;
+    getGimmickGlobal()->mFlags |= CGimmickGlobal::FLAG_NO_SAVING | CGimmickGlobal::FLAG_LOCK_ACTIVE;
 }
 
-void cf::CfGimmick::setGlobalFlagD0000() {
-    getGimmickGlobal()->mFlags |= 0xD0000;
+void cf::CfGimmick::forbidArtsAndMenu() {
+    getGimmickGlobal()->mFlags |= CGimmickGlobal::FLAG_NO_ARTS | CGimmickGlobal::FLAG_NO_MAP_JUMP | CGimmickGlobal::FLAG_NO_MENU;
 }
 
-void cf::CfGimmick::setGlobalFlag40000() {
-    getGimmickGlobal()->mFlags |= 0x40000;
+void cf::CfGimmick::forbidMapJump() {
+    getGimmickGlobal()->mFlags |= CGimmickGlobal::FLAG_NO_MAP_JUMP;
 }
 
 void cf::CfGimmick::forbidMenu() {
-    getGimmickGlobal()->mFlags |= 0x80000;
+    getGimmickGlobal()->mFlags |= CGimmickGlobal::FLAG_NO_MENU;
 }
 
 void cf::CfGimmick::setNaviOff() {
-    getGimmickGlobal()->mFlags |= 0x200000;
+    getGimmickGlobal()->mFlags |= CGimmickGlobal::FLAG_NAVI_OFF;
 }
 
 void cf::CfGimmick::setWeatherArea(int enable, u32 area) {
     CGimmickGlobal* p = getGimmickGlobal();
     if (enable != 0) {
-        p->mFlags |= 0x80;
+        p->mFlags |= CGimmickGlobal::FLAG_AREA_WEATHER;
     } else {
-        p->mFlags &= ~0x80;
+        p->mFlags &= ~CGimmickGlobal::FLAG_AREA_WEATHER;
     }
     getGimmickGlobal()->mWeatherArea = area;
 }
 
 void cf::CfGimmick::forbidSave() {
-    getGimmickGlobal()->mFlags |= 0x8;
+    getGimmickGlobal()->mFlags |= CGimmickGlobal::FLAG_NO_SAVING;
 }
 
 void cf::CfGimmick::hidePartyInCamEvent() {
-    getGimmickGlobal()->mFlags |= 0x400000;
+    getGimmickGlobal()->mFlags |= CGimmickGlobal::FLAG_HIDE_PARTY;
 }
 
 void cf::CfGimmick::fadeOutParty(float frames) {

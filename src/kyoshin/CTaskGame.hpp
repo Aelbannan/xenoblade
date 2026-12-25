@@ -66,8 +66,37 @@ public:
     CTaskGame(CView* pView, CProc* pThread, int initFlag);
     virtual ~CTaskGame();
 
+    // name-guess: bits of mFlags, named after their use.
+    enum Flag {
+        FLAG_EXIT = 0x1,                 // the game shuts down
+        FLAG_NEW_MISSION = 0x2,          // reqMission named the next one
+        FLAG_MISSION_RUNNING = 0x4,
+        FLAG_MISSION_ENDING = 0x8,
+        FLAG_FINISHED = 0x10,            // all is released, CGame can go on
+        FLAG_STREAM_NO_PAUSE = 0x40,     // the stream also plays while a scene loads
+        FLAG_STREAM_DUCKS_BGM = 0x80,    // the other music is quieter meanwhile
+        FLAG_NAND_BUSY = 0x100,          // the result of a NAND job is awaited
+        FLAG_SPACE_OK = 0x200,           // room for the save files
+        FLAG_SLOTS_OK = 0x400,           // the three save files are valid
+        FLAG_SLOTS_CREATED = 0x800,
+        FLAG_TITLE_SELECTED = 0x1000,    // the title menu has a choice
+        FLAG_NO_SAVING = 0x2000,         // the checks failed: play without save data
+        FLAG_NO_SLOT_FILE = 0x4000,
+        FLAG_SLOT_DAMAGED = 0x8000,      // file mNandFileNo is damaged
+        FLAG_DAMAGED_WIN = 0x10000,      // its error window is open
+        FLAG_NO_BLOCKS = 0x20000,        // too few free blocks: error window 0x54
+        FLAG_NO_FILES = 0x40000,         // too many files: error window 0x55
+        FLAG_SLOT_REMOVED = 0x80000,
+        FLAG_SLOT_CLEARED = 0x100000,
+        FLAG_CHECKING_SAVES = 0x200000,
+        FLAG_TITLE_SHOWN = 0x400000,
+        FLAG_BANNER_LOADED = 0x800000,
+        FLAG_BANNER_SAVED = 0x1000000,
+        FLAG_NAND_ALL = 0x19FCF00
+    };
+
     static CTaskGame* getInstance();
-    static u32 isFlag2000Set();
+    static u32 isSaveDisabled();
     virtual void Init();
 
     // Whether f is the current step.
@@ -79,16 +108,17 @@ public:
     static bool isFlag01Set();
     void setInitFlag();
 
-    // Steps of the task (values of mMoveFunc) and results of the NAND jobs.
+    // Steps of the task (values of mMoveFunc) and results of the NAND jobs (on...). name-guess: the steps of the save data
+    // checks and the results are named after the job that CfNandManager runs for them.
     void moveWaitReady();
     void movePrepDual();
-    void moveHook8M();
-    void moveHook24();
-    void setFlag200(u32 a, u32 b);
-    void setFlag400(u32 a, u32 b, u32 c);
-    void setFlag100000(u32 a, u32 b, u32 c);
-    void setFlag1000000(u32 enabled);
-    void setFlag800000(int enabled);
+    void moveBannerLoadWait();
+    void moveBannerSaveWait();
+    void onSpaceChecked(u32 ok, u32 result);
+    void onSlotsChecked(u32 ok, u32 result, u32 slot);
+    void onSlotCleared(u32 ok, u32 result, u32 slot);
+    void onBannerSaved(u32 ok);
+    void onBannerLoaded(int ok);
     // The order of the overrides is their order in the vtable.
     virtual void onTitleMenuSelect(int sel);
     void moveFadeOut();
@@ -96,20 +126,20 @@ public:
     void moveFadeTick();
     void moveWaitPad();
     void moveTeardown();
-    void moveNandReset();
-    void moveSelectErrWin();
-    void moveClrErrWin();
-    void moveNandChkFc();
-    void moveErrWin56();
-    void moveNandChk860();
-    void moveErrWin56b();
-    void moveNandChkBA0();
-    void moveErrWin54();
-    void moveNandChk690();
-    void moveErrWin56c();
-    void moveNandChkCCC();
-    void moveNandChk5CC();
-    void moveClrErrWin2();
+    void moveSlotsCheck();
+    void moveSlotsCheckWait();
+    void moveDamagedWinWait();
+    void moveSlotRemove();
+    void moveSlotRemoveWait();
+    void moveSlotClear();
+    void moveSlotClearWait();
+    void moveSpaceCheck();
+    void moveSpaceCheckWait();
+    void moveSlotsCreate();
+    void moveSlotsCreateWait();
+    void moveBannerLoad();
+    void moveBannerSave();
+    void moveErrWinWait();
     void moveShowTitle();
     void moveTitleTick();
     void moveLoadCaption();
@@ -125,8 +155,8 @@ public:
     int padConfirm();
     s32 isMoveHook();
     void updateStream();
-    void setNandFlag80000(u32 a, u32 b, u32 c);
-    void setNandFlag800(u32 a, u32 b, u32 c);
+    void onSlotRemoved(u32 ok, u32 result, u32 slot);
+    void onSlotsCreated(u32 ok, u32 result, u32 slot);
     void requestGameExit();
     static CTaskGame* create(CView* pView, CProc* pThread, int initFlag);
     static s32 isMoveFuncActive();

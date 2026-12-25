@@ -9,7 +9,6 @@ static const char* sTokenFormatStrings[12] = {
     "%v4", "%i3", "%i4", "%rect", "%s", 0,
 };
 
-// .rodata 0x80522558: token-size table for findTokenName's lookup.
 // name-guess: length of each format identifier above; 0 terminates the walk.
 static const u32 sTokenNameLengths[12] = {
     4, 2, 2, 2, 3, 3, 3, 3, 3, 5, 2, 0,
@@ -97,7 +96,7 @@ char* CToken::extractWordAt(const char* pInput, int tokenIndex) {
     m_word[0] = '\0';
     for (; tokenIndex >= 0; tokenIndex--) {
         while (*pInput != '\0') {
-            if (*(u8*)pInput > 0x20) {
+            if (*(const u8*)pInput > 0x20) {
                 break;
             }
             pInput++;

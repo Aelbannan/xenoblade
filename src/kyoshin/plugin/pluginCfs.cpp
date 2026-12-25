@@ -492,7 +492,7 @@ int eventStart(VMThread* pThread) {
         vmArgOmitChk(pThread, idx)
             ? 0
             : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++)));
-    cf::CBattleManager::getInstance()->markList3ActorsFlag40();
+    cf::CBattleManager::getInstance()->removeEnemies();
     return 0;
 }
 

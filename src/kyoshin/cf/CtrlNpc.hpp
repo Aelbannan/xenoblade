@@ -31,9 +31,9 @@ public:
 
     // Per-busy-state handlers (dispatched through the gNpc*Handlers tables).
     typedef void (CtrlNpc::*Handler)();
-    void fireAnimMode16C();
-    void fireAnimMode16CorE();
-    void fireAnimModeIdleE();
+    void startMainMotion();  // name-guess
+    void startMainOrAltMotion();  // name-guess
+    void startAltMotion();  // name-guess
     void noop();
     void syncTargetFromPos();
     void turnToTarget();

@@ -63,12 +63,12 @@ public:
     void GuardFirstEntry();
 
     // Accessors
-    void setField67(u8 val) { mIsBlocking = val; }
+    void setBlocking(u8 val) { mIsBlocking = val; }
     int isRemoveRequested() { return mRemoveRequest; }
-    void setField64(u8 val) { mRemoveRequest = val; }
+    void setRemoveRequest(u8 val) { mRemoveRequest = val; }
 
     static CMenuUpdate* create(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3);
-    static void signalField64();
+    static void requestRemove();
 };
 
 class IUIWindow;

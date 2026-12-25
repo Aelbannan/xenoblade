@@ -40,7 +40,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 
 // The vision's default state, which initBattleActorState compares against.
-cf::CVision::StateFunc lbl_eu_8052B110 = &cf::CVision::runResetWindows;
+cf::CVision::StateFunc sVisionResetWindows = &cf::CVision::runResetWindows;
 
 // Tension and score changes: the selector picks the actors, the value 999 means "back to
 // state 4" and the last byte is a percentage.
@@ -553,11 +553,11 @@ namespace cf {
         return cf::CBattleManager::spInstance;
     }
 
-    void CBattleManager::getBattleStateA(){
+    void CBattleManager::create(){
         cf::CBattleManager::spInstance = new (mtl::MemManager::getHandleMEM1()) CBattleManager();
     }
 
-    void CBattleManager::getBattleStateB(){
+    void CBattleManager::destroy(){
         if(cf::CBattleManager::spInstance != nullptr){
             delete cf::CBattleManager::spInstance;
             cf::CBattleManager::spInstance = nullptr;
@@ -806,7 +806,7 @@ bool cf::CBattleManager::listHasValue(cf::CfObjectActor* actor) {
 
 void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 param) {
     // Only while the vision is in its default state.
-    if (mVision.isState(lbl_eu_8052B110)) {
+    if (mVision.isState(sVisionResetWindows)) {
         return;
     }
 
@@ -4107,7 +4107,7 @@ void cf::CBattleManager::followUpBattleMove(cf::CfObjectActor* actor, cf::CfObje
     if ((move->mFlags[1].flags & 0x800) && actor->getMoveIndex() == 0 && freeSlot != 0) {
         // Chain-arts pass: pick the follow-up art per chain type.
         int boosted = actor->isStatusActive(0x10A);
-        s32 type = CPcEffect07::start((uintptr_t)static_cast<cf::CfObjectMove*>(target), -1, boosted, 0);
+        s32 type = CPcEffect07::start(target, -1, boosted, 0);
         switch (type) {
         case 6:
             actor->playSound(0x67 + (boosted != 0), 0, 0, 0.6f, 30.0f);
@@ -4231,7 +4231,7 @@ void cf::CBattleManager::preCalcTotalDamage(cf::CfObjectActor* actor, f32* outDa
     if (*outDamage < 0.0f) *outDamage = 0.0f;
 }
 
-void cf::CBattleManager::previewBattleDamage(cf::CVisionSub* actor, cf::CActorParam* obj, f32* outDamage, s32* outFlag) {
+void cf::CBattleManager::previewBattleDamage(cf::CVisionSub* actor, cf::CfObjectActor* obj, f32* outDamage, s32* outFlag) {
     cf::CAttackParam* subObj = obj->getMove()->mArts;
     cf::CfObjectActor* action = getObjectActor(findObjectById(
         obj->getMove()->mTargetId));
@@ -4294,7 +4294,7 @@ void cf::CBattleManager::previewBattleDamage(cf::CVisionSub* actor, cf::CActorPa
     while (idx < *outFlag) {
         cf::CActorMove* slot = obj->getMove();
         slot->mFlags[1].flags |= 0x44000000;
-        cf::CBattleManager::spInstance->dispatchBattleAI((cf::CfObjectActor*)obj, action, slot);
+        cf::CBattleManager::spInstance->dispatchBattleAI(obj, action, slot);
         slot->mFlags[1].flags &= ~0x04000000;
 
         if (obj->getMoveIndex() == 0) {
@@ -6420,7 +6420,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
 
     case 253: {
         evt->mGroup = evt->mId;
-        s16 savedField16 = evt->mValue3;
+        s16 savedValue3 = evt->mValue3;
         cf::CBattleStateEntry ev = *evt;
         evt->mFlags |= 2;
         ev.mId = 0x44;
@@ -6436,7 +6436,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
         ev.mId = 0x97;
         ev.mValue = 0x14;
         ev.mValue2 = 2;
-        ev.mValue3 = savedField16;
+        ev.mValue3 = savedValue3;
         ev.mInterval = 1.0f;
         applyBattleEvent(pc, acc, &ev, tgt);
         break;
@@ -7599,18 +7599,18 @@ s32 cf::CBattleManager::findActorByKind(s32 named) {
     return 0;
 }
 
-void cf::CBattleManager::raiseBattleFlag10() {
+void cf::CBattleManager::startVoiceEvent() {
     clearFlags(0x10);
     gmGameFlags |= 0x10000000;
 }
 
-void cf::CBattleManager::dropBattleFlag10() {
+void cf::CBattleManager::endVoiceEvent() {
     clearFlags(0x10);
     gmGameFlags &= ~0x10000000;
 }
 
-// Sets flag 0x40 on every enemy.
-void cf::CBattleManager::markList3ActorsFlag40() {
+// Has every enemy removed with the next update of the object list.
+void cf::CBattleManager::removeEnemies() {
     for (reslist<cf::CfObjectActor*>::iterator it = mActorList3.begin(); it != mActorList3.end(); ++it) {
         (*it)->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
     }

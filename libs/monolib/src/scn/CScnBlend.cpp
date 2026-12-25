@@ -13,7 +13,7 @@
 #include "monolib/scn/ExtendedTexObj.hpp"
 #include "libs/monolib/src/scn/CVirtualLightObj.hpp"
 
-// Global operator delete -- MWCC mangles this to operator delete(defined in MemManager.cpp).
+// Defined in MemManager.cpp.
 void operator delete(void* p) throw();
 
 struct RectRegion;
@@ -44,7 +44,6 @@ CScnBlend::CScnBlend() {
     mBlendOp = 0;
 }
 
-// MWCC destructors return the object pointer (see trailing mr r3, r30 in retail).
 CScnBlend::~CScnBlend() {
 }
 

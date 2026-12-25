@@ -22,7 +22,6 @@ public:
     void setRsrcFile(const char* name, void* path, void* data, u32 length, bool flag);
     int isSameName(const char* name) const;
 
-    // Layout matches retail stores (CWorkThread ends at 0x1C4).
     char mName[0x100];     // 0x1C4
     u32 mNameLength;       // 0x2C4
     char mAltPath[0x100];  // 0x2C8

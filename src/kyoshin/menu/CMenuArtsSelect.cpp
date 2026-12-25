@@ -1971,7 +1971,7 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
 }
 int CMenuArtsSelect::checkSlotUsable(s32 index) {
     // Nonzero when the slot cannot be used right now.
-    if (getGimmickGlobal()->mFlags & 0x10000) return 1;
+    if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_ARTS) return 1;
 
     if (index < 8) {
         cf::CArtsParam* param;

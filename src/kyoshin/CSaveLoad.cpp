@@ -756,7 +756,7 @@ void CSaveLoad::execOp() {
 
         mSub.setBusy();
 
-        cf::CfNandManager::queueCheck860((s8)mCursorRow + 1, onFile);
+        cf::CfNandManager::queueSlotClear((s8)mCursorRow + 1, onFile);
 
         gSaveLoadOperation = 0;
     } else if (mLoadMode != 0) {
@@ -803,7 +803,7 @@ void CSaveLoad::finish() {
     if (mLoadMode != 0 && mLoadConfirmed != 0) {
         mDone = 1;
         CMenuLandTelop::request();
-        CMenuUpdate::signalField64();
+        CMenuUpdate::requestRemove();
         CMenuGetItem::requestRemove();
         CMenuQstCnt::invalidate();
 

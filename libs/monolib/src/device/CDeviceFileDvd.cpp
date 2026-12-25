@@ -82,7 +82,7 @@ void CDeviceFileDvd::cancelCurrent() {
 }
 
 // State 0: opens the file of the first job once that job is running.
-bool CDeviceFileDvd::transState0() {
+bool CDeviceFileDvd::openFirstFile() {
     if (mChildren.empty()) {
         return false;
     }
@@ -123,7 +123,7 @@ bool CDeviceFileDvd::transState0() {
 }
 
 // State 3: follows the read until it is done, canceled or failed.
-bool CDeviceFileDvd::transState3() {
+bool CDeviceFileDvd::finishRead() {
     CDeviceFileJobReadDvd* job = getFirstJob();
     s32 status = DVDGetCommandBlockStatus(&job->mDvdFileInfo.block);
 
@@ -229,7 +229,7 @@ inline bool CDeviceFileDvd::pollDrive() {
 void CDeviceFileDvd::wkUpdate() {
     switch (mState) {
     case 0:
-        if (!transState0()) {
+        if (!openFirstFile()) {
             break;
         }
     case 1:
@@ -241,7 +241,7 @@ void CDeviceFileDvd::wkUpdate() {
             break;
         }
     case 3:
-        if (!transState3()) {
+        if (!finishRead()) {
             break;
         }
     case 4:

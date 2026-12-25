@@ -222,10 +222,12 @@ void CActParamData::advanceFrames(float mainFrame, float overlayFrame) {
 }
 
 inline CScnItemAnim* CActParamData::findRecAnim(const CActParamRec* rec) const {
+    const u8* pos = (const u8*)rec;
     for (int i = 0; i < mStreamCount; i++) {
         const ActParamStream* stream = mStreams[i];
         u32 size = stream->mSize;
-        if ((const u8*)stream < (const u8*)rec && (const u8*)stream + size > (const u8*)rec) {
+        const u8* start = (const u8*)stream;
+        if (start < pos && start + size > pos) {
             return mStreamAnims[i];
         }
     }
@@ -305,10 +307,12 @@ inline const ActParamRecHead* ActParamRecHead::next() const {
 
 inline void CActParamData::logRecord(const ActParamRecHead* rec) {
     u16 number = rec->mNumber;
+    const u8* pos = (const u8*)rec;
     u32 i;
     for (i = 0; i < mStreamCount; i++) {
         const ActParamStream* stream = mStreams[i];
-        if ((const u8*)stream <= (const u8*)rec && (const u8*)stream + stream->mSize > (const u8*)rec) {
+        const u8* start = (const u8*)stream;
+        if (start <= pos && start + stream->mSize > pos) {
             break;
         }
     }

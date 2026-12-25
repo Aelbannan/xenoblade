@@ -158,14 +158,14 @@ inline bool cf::CfGimmickItem::showMessage(u16 id) {
 
 // State 1: posts the message of the item and waits until it has been read.
 void cf::CfGimmickItem::showFailMessage() {
-    CfGimmick::setGlobalFlagC0042();
+    CfGimmick::freezeActors();
     if (mMsgId == 0 || !showMessage(mMsgId)) {
         mState = 4;
     }
 }
 
 void cf::CfGimmickItem::runEffect() {
-    CfGimmick::setGlobalFlagC0042();
+    CfGimmick::freezeActors();
 
     // Once: LOD model, sound, effect and camera event.
     if ((mStateFlags & 8) == 0) {

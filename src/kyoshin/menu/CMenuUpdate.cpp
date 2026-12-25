@@ -71,7 +71,7 @@ void CMenuUpdate::Init() {
     mLayout->SetAnimationEnable(mAnimIn, true);
     mLayout->Animate(0);
 
-    setField67(0);
+    setBlocking(0);
     mScene->addRenderCB(this, 7, 0);
     mMemRegion.validateHeap();
 }
@@ -148,9 +148,9 @@ CMenuUpdate* CMenuUpdate::create(CProcess* process, CScn* scene, int mode, int a
 void cf::CHelpManager::setKizunaChanged() { mKizunaChanged = 1; }
 cf::CHelpManager* cf::CHelpManager::getInstance() { return cf::CHelpManager::sInstance; }
 BdatHeader* getGlobal0E0() { return ::cf::CfBdat::spBtlBuffListFileData; }
-void CMenuUpdate::signalField64() {
+void CMenuUpdate::requestRemove() {
     if (gpMenuUpdate) {
-        gpMenuUpdate->setField64(1);
+        gpMenuUpdate->setRemoveRequest(1);
     }
 }
 
@@ -443,7 +443,7 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
             if (e->mType == 0) {
                 *e = CMenuUpdateEntry(type, sArg1, sArg2, sArg3);
                 if (!isRemoveRequested()) return;
-                setField64(0);
+                setRemoveRequest(0);
                 return;
             }
         }
@@ -463,7 +463,7 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
             if (e->mType == 0) {
                 *e = CMenuUpdateEntry(type, sArg1, sArg2, sArg3);
                 if (!isRemoveRequested()) return;
-                setField64(0);
+                setRemoveRequest(0);
                 return;
             }
         }
@@ -609,7 +609,7 @@ void CMenuUpdate::GuardFirstEntry() {
         return;
 
     if (mEntries[0].mType == 0) {
-        setField64(1);
+        setRemoveRequest(1);
         return;
     }
 

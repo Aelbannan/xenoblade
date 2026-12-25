@@ -205,7 +205,7 @@ void cf::CtrlRemote::decideAction()
         player()->isStatusActive(0x9) != 0 ||
         player()->isStatusActive(0xa) != 0 ||
         player()->isStatusActive(0xb) != 0 ||
-        (getGimmickGlobal()->mFlags & 2) != 0 ||
+        (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_NO_CONTROL) != 0 ||
         CMenuSkipTimer::isCreated() != 0 ||
         (gmGameFlags & 0x8428A000) != 0 ||
         gmTestPauseFlags(0x20030) ||

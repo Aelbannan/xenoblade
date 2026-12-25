@@ -8,6 +8,7 @@
 #include "monolib/util/reslist.hpp"
 
 struct CSchedule;
+struct CSchedEmitterParams;
 struct EffectScene;
 
 // Trail strip vertex (0x1C). The empty ctor is defined out of line: retail
@@ -91,7 +92,7 @@ public:
         ml::CVec4 m_texScale;     // 0x80
     };
 
-    CETrail(s32 count, s32 segCount, CSchedule* sched, u8* dataA, u8* dataB, bool flag158, EffectScene* bindSrc);
+    CETrail(s32 count, s32 segCount, CSchedule* sched, CSchedEmitterParams* params, u8* dataB, bool flag158, EffectScene* bindSrc);
 
     void AppendPoint(const ml::CVec3* posA, const ml::CVec3* posB,
                      const ml::CVec4* color, const ml::CVec4* scale);

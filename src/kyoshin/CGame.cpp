@@ -216,7 +216,7 @@ bool CGame::wkStandbyLogout() {
     }
 
     if (mShutdownState == SHUTDOWN_STATE_1) {
-        if (!CTaskGame::getInstance()->mFlags.test(0x10)) {
+        if (!CTaskGame::getInstance()->mFlags.test(CTaskGame::FLAG_FINISHED)) {
             return false;
         }
         mShutdownState = SHUTDOWN_STATE_2;

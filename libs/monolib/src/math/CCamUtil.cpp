@@ -13,9 +13,6 @@ namespace ml {
         float sZ = math::sin(vec.z);
         float cZ = math::cos(vec.z);
 
-        // Named temps pin MWCC's FPR allocation/CSE to retail. Computation
-        // order follows retail's scheduler; declaration order (by increasing
-        // lifetime) drives the register claim order.
         float sXcZ, cYcZ, sXsZ, cXsY;
         cXsY = cX*sY;
         sXcZ = sX*cZ;

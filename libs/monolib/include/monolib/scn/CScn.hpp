@@ -84,8 +84,6 @@ class CScnItem;
 
 class CScn : public CTTask<CScn>, public IWorkEvent{
 public:
-    // Retail: __dt__4CScnFv (0x80499E30) is out of line; declaring it here
-    // keeps MWCC from synthesizing an inline destructor in user TUs.
     CScn();
     virtual ~CScn();
     void addRenderCB(IScnRender* cb, u32 prio, u32 flag);

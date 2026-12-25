@@ -26,12 +26,12 @@ u32 SysCacheCountListNodes(void) {
 
 // Look up the index-th node's item in the singleton cache list and write out
 // its fields; returns true on a hit.
-bool SysCacheFetchIndexedEntry(int index, u32* outData, u8** outName, u32* outSize) {
+bool SysCacheFetchIndexedEntry(int index, u8** outData, const char** outName, u32* outSize) {
     int i = 0;
     for (CacheList::iterator it = sCacheInstance->mCache.begin(), end = sCacheInstance->mCache.end(); it != end; ++it, i++) {
         if (i == index) {
             *outData = (*it)->mData;
-            *outName = &(*it)->mName;
+            *outName = (*it)->mName;
             *outSize = (*it)->mSize;
             return true;
         }

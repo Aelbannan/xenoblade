@@ -101,12 +101,7 @@ inline void CMiniMapGimmickData::ClampToRadius(ml::CVec3& v, f32 radius) {
 // Unlink a named pane from its parent and destroy it.
 static inline void MiniMapDeletePane(nw4r::lyt::Layout* layout, const char* name) {
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
-    if (pane != NULL && pane->GetParent() != NULL) {
-        pane->GetParent()->RemoveChild(pane);
-        // Destroyed in place; CLibLayout owns the storage and frees it.
-        pane->~Pane();
-        CLibLayout::deleteTextboxOrPicture(pane);
-    }
+    CLibLayout::destroyPane(pane);
 }
 
 // Destroy every child of a pane of the minimap layout.
@@ -479,13 +474,13 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             bool onFloor = false;
             for (u8 k = 1; k <= count; k++) {
                 s16 height = BdatGetS16Direct(bdat, "height", k);
-                if (height > getGimmickGlobal()->findPosByRow(id)->y) {
+                if (height > getGimmickGlobal()->findPosByRow(id).y) {
                     if (best == k) onFloor = true;
                     break;
                 }
             }
             if (onFloor) {
-                mRowPositions[mLiveRowCount] = *getGimmickGlobal()->findPosByRow(id);
+                mRowPositions[mLiveRowCount] = getGimmickGlobal()->findPosByRow(id);
                 found = true;
                 sprintf(name, "pic_gmk%d", id);
             }
@@ -1441,7 +1436,7 @@ void CMenuMiniMap2::cbRenderBefore(CScn*) {
         return;
     if (!isMenuEnabled()) return;
     if (!isMiniMapShown()) return;
-    if (getGimmickGlobal()->mFlags & 0x100000) return;
+    if (getGimmickGlobal()->mFlags & CGimmickGlobal::FLAG_HUD_HIDDEN) return;
     if (gmGameFlags & 0xAFA40000) return;
     if (CMenuVision::isAnimating()) return;
 

@@ -19,7 +19,7 @@
 #include <criware/cri_adxt.h>
 #include <cstring>
 
-// [.sbss] 0x806656D8-0x806656E0: the singleton, then the AX callback that
+// The singleton, then the AX callback that
 // was registered before CLibCri's (name-guess: unnamed in the JP map).
 CLibCri* CLibCri::spInstance;
 AXOutCallback sOldAXCallback;

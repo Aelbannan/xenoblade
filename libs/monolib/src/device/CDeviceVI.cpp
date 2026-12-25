@@ -12,8 +12,6 @@ using namespace ml;
 
 
 
-// data (retail .data 0x8056BDF8 0x170) - retail order
-// renderModes at 0x0 (0x40)
 GXRenderModeObj* CDeviceVI::renderModes[] = {
     &GXNtsc240Ds,
     &GXNtsc480Int,

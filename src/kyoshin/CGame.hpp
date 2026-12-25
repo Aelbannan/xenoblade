@@ -19,13 +19,10 @@ public:
     static CGame* getInstance();
     static bool isEventReady();
     static void initGameState();
-    // Compat aliases for external callers not yet renamed
-    static bool getGameState() { return isEventReady(); }
     static void setTaskManagerUpdateCount(u32 count);
     virtual void wkUpdate();
     virtual void wkRender();
     static void setLetterbox(bool wide);
-    static void setGameActive(bool b) { setLetterbox(b); }
     static void setViewRect(CView* view, s16 x, s16 y, s16 width, s16 height);
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();

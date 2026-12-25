@@ -531,10 +531,10 @@ void cf::CfObjectMove::updatePosition() {
             mTarget[0]->setAnimLastPos(mPos);
         }
         if (isFlagSet(0x80000000)) {
-            mTarget[0]->setFlag40(1);
+            mTarget[0]->setNoGravity(1);
             mObjectFlags &= ~0x80000000;
         } else {
-            mTarget[0]->setFlag40(isFlagSet(OBJ_GRAVITY_OFF));
+            mTarget[0]->setNoGravity(isFlagSet(OBJ_GRAVITY_OFF));
         }
     } else if (mController != 0) {
         ml::CVec3 oldPos = mPos;
@@ -808,7 +808,7 @@ void cf::CfObjectMove::setGravityOff(int flag) {
         mObjectFlags &= ~OBJ_GRAVITY_OFF;
     }
     if (mTarget[0] != 0) {
-        mTarget[0]->setFlag40(flag);
+        mTarget[0]->setNoGravity(flag);
     }
 }
 } // namespace cf

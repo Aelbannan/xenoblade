@@ -42,5 +42,4 @@ bool CLibG3d::wkStandbyLogout() {
     return false;
 }
 
-// [.sbss] 0x806656F0-0x806656F8: the singleton (8-byte retail slot).
 CLibG3d* CLibG3d::spInstance;

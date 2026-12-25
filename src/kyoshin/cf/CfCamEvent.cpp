@@ -134,7 +134,7 @@ void CfCamEvent::frameDriver() {
 
     // Paused/cutscene gate: when flagged (or the manager state matches), run
     // the follow dispatch once and bail out.
-    if (testFlag(0x04000000) != 0 || cf::CfGameManager::getNullPtrC(8) != 0) {
+    if (testFlag(0x04000000) != 0 || cf::CfGameManager::testDebugFlag(8) != 0) {
         if (testFlag(0x04000000) != 0) {
             this->nopVirtFloat(getFov());
             return;
@@ -217,8 +217,8 @@ void CfCamEvent::frameDriver() {
     if (!follow) {
         mLastAim = pos;
     }
-    f32 cosAng = ml::CVec3::dot(*(const ml::CVec3*)srcBlock.m[2],
-                                *(const ml::CVec3*)mScnCamera->mTransform.mLocalMat.m[2]);
+    f32 cosAng = ml::CVec3::dot(srcBlock.getRow(2),
+                                mScnCamera->mTransform.mLocalMat.getRow(2));
     f32 ang = ml::math::acos(cosAng);
     if (ang * ml::rad2deg >= 5.0f) {
         mAngleTriggerCountdown = 1;

@@ -66,4 +66,3 @@ public:
     /* 0x11C */ u8 mMenuActive; // menu-active flag
 }; // size: 0x120
 
-void fireLvUpMode2(u32 actorId);

@@ -547,7 +547,7 @@ config.libs = [
             # pushing .text over the split budget).
             Object(Matching, "kyoshin/menu/CMenuQuestLog.cpp",
                    extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/menu/CMenuSymbolMark.cpp"),
+            Object(Matching, "kyoshin/menu/CMenuSymbolMark.cpp"),
             Object(Matching, "kyoshin/CQuestWindow.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             # One retail TU holds CSystemWindow + CSysWinSelect (adjustor thunks of both
             # classes trail CSysWinSelect's code; vtables/RTTI emitted in reverse order).

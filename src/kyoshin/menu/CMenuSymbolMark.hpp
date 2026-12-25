@@ -15,6 +15,9 @@
 
 class CProcess;
 class CArrow3D;
+namespace cf {
+class CfObjectPoint;
+}
 
 struct SymbolMarkEntry {
     SymbolMarkEntry() {
@@ -81,10 +84,23 @@ private:
     // Stores the mark only while the player is within 30 units.
     void storeNear(u32 id, const ml::CVec3& pos, ml::CMat34* posSample, bool trackObject);
 
+    // The same for a place that is no object and has no matrix. Two steps, each fills in one argument: inferred
+    // from the inline depth of the four calls in addMarkerRowMarks. What each step fills in is a guess.
+    void storeNear(u32 id, const ml::CVec3& pos, bool trackObject) {
+        storeNear(id, pos, nullptr, trackObject);
+    }
+    void storeNear(u32 id, const ml::CVec3& pos) {
+        storeNear(id, pos, false);
+    }
+
+    // The objects of the two id lists; null when the object is gone.
+    cf::CfObject* getCharacter(u32 i) const;
+    cf::CfObject* getPoint(u32 i) const;
+
     // Is the point inside the camera's view cone?
     int isInView(const ml::CVec3& pos) const;
 
-    void addMapIconMark(cf::CfObject* object);
+    void addMapIconMark(cf::CfObjectPoint* object);
     void addShopMarks();
     void addTargetMarks();
 

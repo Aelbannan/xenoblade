@@ -8704,3 +8704,10 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - This replaces the entry of batch 154 on this function.
 - What stays a guess: the names, and `const` on the local `count` (needed here, absent in the other readers).
 - Cause: the result of the first accessor is copied into the parameter of the second. The two sums are different for the first round of common subexpression elimination and equal for the second.
+
+### Batch 156: CMenuSymbolMark finished, no open function left
+- `CMenuSymbolMark::addMarkerRowMarks` is exact; `Move` and the other functions of the unit stay exact. The objects of the two id lists are fetched by `getCharacter(i)` and `getPoint(i)`, and points are typed as `CfObjectPoint` where they are read as points.
+- The weakest part: two overloads of `storeNear` for a place that is no object, `(id, pos)` and `(id, pos, trackObject)`; the second is only called by the first. Evidence is the inline depth alone: the four calls with a bare position need two more levels than the calls with an object (no level 176 rows, one level 80, two levels 0).
+- The middle overload takes `trackObject`, not the matrix. With `(id, pos, posSample)` the code is the same, but then six calls that pass a matrix and `false` should use it too, and each of them loses its match (17 to 27 rows). No call speaks against the form taken.
+- Tested for the same two levels and not exact: one shared step for the story / near block that cases 3 to 6 repeat (256 rows and more), helpers for the kind, helpers around the distance (they move the calls with an object as well).
+- `getCharacter` is not needed for the match; it is there because it is the same step as `getPoint`.

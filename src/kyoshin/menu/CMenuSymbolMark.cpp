@@ -530,6 +530,14 @@ inline int CMenuSymbolMark::isInView(const ml::CVec3& pos) const {
     return CheckViewAngle60(eye, target, pos);
 }
 
+inline cf::CfObject* CMenuSymbolMark::getCharacter(u32 i) const {
+    return findObjectById(mArray4A0[i]);
+}
+
+inline cf::CfObject* CMenuSymbolMark::getPoint(u32 i) const {
+    return findObjectById(mArray6A8[i]);
+}
+
 inline void CMenuSymbolMark::storeNear(u32 id, const ml::CVec3& pos, ml::CMat34* posSample, bool trackObject) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == nullptr) {
@@ -550,12 +558,12 @@ public:
 };
 
 // Points of the map-icon kind.
-inline void CMenuSymbolMark::addMapIconMark(cf::CfObject* object) {
+inline void CMenuSymbolMark::addMapIconMark(cf::CfObjectPoint* object) {
     if (object == nullptr || object->isVisible() == 0) {
         return;
     }
     u32 id = object->mObjectId;
-    if (static_cast<cf::CfObjectPoint*>(object)->getKind() == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON && isNewMark(id)) {
+    if (object->getKind() == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON && isNewMark(id)) {
         mEntries[mEntryCount].nameId = id;
         storeNear(0xF, *object->getPosVector(), object->getEffectPointMatrix(100), false);
     }
@@ -564,7 +572,7 @@ inline void CMenuSymbolMark::addMapIconMark(cf::CfObject* object) {
 // Characters whose mark mode is 3.
 inline void CMenuSymbolMark::addShopMarks() {
     for (u32 i = 0; i < mIdsACount; i++) {
-        cf::CfObject* object = findObjectById(mArray4A0[i]);
+        cf::CfObject* object = getCharacter(i);
         if (object == nullptr || object->isVisible() == 0) {
             continue;
         }
@@ -578,11 +586,11 @@ inline void CMenuSymbolMark::addShopMarks() {
 // Points of the target kind.
 inline void CMenuSymbolMark::addTargetMarks() {
     for (u32 i = 0; i < mIdsBCount; i++) {
-        cf::CfObject* object = findObjectById(mArray6A8[i]);
+        cf::CfObjectPoint* object = static_cast<cf::CfObjectPoint*>(getPoint(i));
         if (object == nullptr || object->isVisible() == 0) {
             continue;
         }
-        if (static_cast<int>(static_cast<cf::CfObjectColl*>(object)->mKind) == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET && isNewMark(object->mObjectId)) {
+        if (static_cast<int>(object->mKind) == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET && isNewMark(object->mObjectId)) {
             mEntries[mEntryCount].nameId = object->mObjectId;
             storeNear(0x10, *object->getPosVector(), object->getEffectPointMatrix(100), false);
         }
@@ -624,7 +632,7 @@ void CMenuSymbolMark::Move() {
         bool mapIconsOff = getGameFlag(FLAG_TUTORIAL_MAP) == 0;
         if (!mapIconsOff) {
             for (u32 i = 0; i < mIdsBCount; i++) {
-                addMapIconMark(findObjectById(mArray6A8[i]));
+                addMapIconMark(static_cast<cf::CfObjectPoint*>(getPoint(i)));
             }
         }
         addMarkerRowMarks();
@@ -970,7 +978,7 @@ void CMenuSymbolMark::addTouchMark() {
 // Quest givers of this map that have an open quest and stand near the player.
 void CMenuSymbolMark::addQuestGiverMarks() {
     for (u32 i = 0; i < mIdsACount; i++) {
-        cf::CfObject* object = findObjectById(mArray4A0[i]);
+        cf::CfObject* object = getCharacter(i);
         if (object == nullptr || object->isVisible() == 0) {
             continue;
         }
@@ -1016,7 +1024,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
         switch (type) {
         case 1:
             for (u32 j = 0; j < mIdsACount; j++) {
-                cf::CfObject* object = findObjectById(mArray4A0[j]);
+                cf::CfObject* object = getCharacter(j);
                 if (object == nullptr || (!isStory && object->isVisible() == 0)) {
                     continue;
                 }
@@ -1043,7 +1051,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
             break;
         case 2:
             for (u32 j = 0; j < mIdsBCount; j++) {
-                cf::CfObject* object = findObjectById(mArray6A8[j]);
+                cf::CfObject* object = getPoint(j);
                 if (object == nullptr || (!isStory && object->isVisible() == 0)) {
                     continue;
                 }
@@ -1083,7 +1091,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
                         if (isRelateNew) {
                             kind = 10;
                         }
-                        storeNear(kind, elem->mPos, nullptr, false);
+                        storeNear(kind, elem->mPos);
                     }
                     break;
                 }
@@ -1102,7 +1110,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
                     if (isRelateNew) {
                         kind = 10;
                     }
-                    storeNear(kind, pos, nullptr, false);
+                    storeNear(kind, pos);
                 }
             }
             break;
@@ -1125,7 +1133,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
                             if (isRelateNew) {
                                 kind = 10;
                             }
-                            storeNear(kind, rec, nullptr, false);
+                            storeNear(kind, rec);
                         }
                     }
                 }
@@ -1143,7 +1151,7 @@ void CMenuSymbolMark::addMarkerRowMarks() {
                         if (isRelateNew) {
                             kind = 10;
                         }
-                        storeNear(kind, rec, nullptr, false);
+                        storeNear(kind, rec);
                     }
                 }
             }
@@ -1155,11 +1163,11 @@ void CMenuSymbolMark::addMarkerRowMarks() {
 // Marks of the visible points, by point kind.
 void CMenuSymbolMark::addPointMarks() {
     for (u32 i = 0; i < mIdsBCount; i++) {
-        cf::CfObject* object = findObjectById(mArray6A8[i]);
+        cf::CfObjectPoint* object = static_cast<cf::CfObjectPoint*>(getPoint(i));
         if (object == nullptr || object->isVisible() == 0) {
             continue;
         }
-        switch (static_cast<cf::CfObjectColl*>(object)->mKind) {
+        switch (object->mKind) {
         case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_SYMBOL_MARK:
             if (isNewMark(object->mObjectId)) {
                 mEntries[mEntryCount].nameId = object->mObjectId;

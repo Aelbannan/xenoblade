@@ -1,9 +1,4 @@
 // CScnFilterMan: the scene's filter list.
-//
-// Retail builds this TU with inlining off, so every reslist<CScnFilter*> and
-// reslist<reslist<CScnFilter*>::iterator> member it uses is emitted out of
-// line right after its first caller, with inline non-template helpers ahead
-// of the template members.
 
 #include "libs/monolib/src/scn/CScnFilterMan.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -68,9 +63,9 @@ void CScnFilterMan::sortByState() {
                 break;
             }
             if ((*it)->getState() > (*next)->getState()) {
-                CScnFilter* tmp = *next;
+                CScnFilter* later = *next;
                 *next = *it;
-                *it = tmp;
+                *it = later;
                 swapped = true;
             }
         }

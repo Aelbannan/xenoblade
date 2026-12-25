@@ -9,7 +9,7 @@
 
 CDeviceFileDvd::CDeviceFileDvd(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0x100) {
-    mState = 0;
+    mState = FILE_STATE_OPEN;
     mActiveWorkID = (WORK_ID)-1;
     mTransferredSize = 0;
     mFileOpen = false;
@@ -78,10 +78,10 @@ void CDeviceFileDvd::cancelCurrent() {
         DVDClose(&job->mDvdFileInfo);
     }
     CDeviceFile::removeFileJob(job);
-    spInstance->mState = 4;
+    spInstance->mState = FILE_STATE_WAIT_JOB_END;
 }
 
-// State 0: opens the file of the first job once that job is running.
+// FILE_STATE_OPEN: opens the file of the first job once that job is running.
 bool CDeviceFileDvd::openFirstFile() {
     if (mChildren.empty()) {
         return false;
@@ -118,11 +118,11 @@ bool CDeviceFileDvd::openFirstFile() {
         length -= end - fileSize;
     }
     handle->prepareBuffer(length, 32, 32);
-    mState = 1;
+    mState = FILE_STATE_START_READ;
     return true;
 }
 
-// State 3: follows the read until it is done, canceled or failed.
+// FILE_STATE_FINISH_READ: follows the read until it is done, canceled or failed.
 bool CDeviceFileDvd::finishRead() {
     CDeviceFileJobReadDvd* job = getFirstJob();
     s32 status = DVDGetCommandBlockStatus(&job->mDvdFileInfo.block);
@@ -186,11 +186,11 @@ bool CDeviceFileDvd::finishRead() {
         return false;
     }
 
-    mState = 4;
+    mState = FILE_STATE_WAIT_JOB_END;
     return true;
 }
 
-// State 1: starts the asynchronous read into the handle's buffer.
+// FILE_STATE_START_READ: starts the asynchronous read into the handle's buffer.
 inline bool CDeviceFileDvd::startRead() {
     CDeviceFileJobReadDvd* job = getFirstJob();
     CFileHandle* handle = job->mHandle;
@@ -208,19 +208,19 @@ inline bool CDeviceFileDvd::startRead() {
     }
     mRetryCounter = 10;
     mTransferredSize = 0;
-    mState = 2;
+    mState = FILE_STATE_POLL_DRIVE;
     return true;
 }
 
-// State 2: waits a few frames for the drive to get ready.
+// FILE_STATE_POLL_DRIVE: waits a few frames for the drive to get ready.
 inline bool CDeviceFileDvd::pollDrive() {
     s32 status = DVDGetDriveStatus();
     if (status >= DVD_STATE_IDLE && status <= DVD_STATE_WAITING) {
-        mState = 3;
+        mState = FILE_STATE_FINISH_READ;
         return true;
     }
     if (--mRetryCounter <= 0) {
-        mState = 3;
+        mState = FILE_STATE_FINISH_READ;
         return true;
     }
     return false;
@@ -228,27 +228,27 @@ inline bool CDeviceFileDvd::pollDrive() {
 
 void CDeviceFileDvd::wkUpdate() {
     switch (mState) {
-    case 0:
+    case FILE_STATE_OPEN:
         if (!openFirstFile()) {
             break;
         }
-    case 1:
+    case FILE_STATE_START_READ:
         if (!startRead()) {
             break;
         }
-    case 2:
+    case FILE_STATE_POLL_DRIVE:
         if (!pollDrive()) {
             break;
         }
-    case 3:
+    case FILE_STATE_FINISH_READ:
         if (!finishRead()) {
             break;
         }
-    case 4:
+    case FILE_STATE_WAIT_JOB_END:
         // Wait until the finished job is gone.
         if (mChildren.empty() || mActiveWorkID != mChildren.front()->mWorkID ||
             mChildren.front()->isNoEvent()) {
-            mState = 0;
+            mState = FILE_STATE_OPEN;
         }
         break;
     }
@@ -269,10 +269,10 @@ bool CDeviceFileDvd::wkStandbyLogout() {
     return false;
 }
 
-bool CDeviceFileDvd::wkStandbyExceptionRetry(WORK_ID param) {
-    if (mState == 3) {
+bool CDeviceFileDvd::wkStandbyExceptionRetry(WORK_ID wid) {
+    if (mState == FILE_STATE_FINISH_READ) {
         getFirstJob()->mHandle->mReadSize = 0;
-        mState = 4;
+        mState = FILE_STATE_WAIT_JOB_END;
     }
     return true;
 }

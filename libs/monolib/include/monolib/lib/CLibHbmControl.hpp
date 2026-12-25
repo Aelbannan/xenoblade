@@ -27,11 +27,19 @@ public:
     f32& getCursorX(u32 i) { return mHBMControllerData.wiiCon[i].pos.x; }
     f32& getCursorY(u32 i) { return mHBMControllerData.wiiCon[i].pos.y; }
 
+    // name-guess: mHbmPhase
+    enum Phase {
+        PHASE_LOAD,
+        PHASE_WAIT_FILES,
+        PHASE_INIT,
+        PHASE_ACTIVE
+    };
+
     //0x0: vtable
     //0x0-1ec: CProc
     HBMControllerData mHBMControllerData; //0x1EC
-    int mHbmPhase;   //0x22C: state machine phase (0=load arc, 1=wait filesys, 2=init HBM, 3=active)
-    int mWaitTimer;  //0x230: countdown timer, set to 210 in phase 0, decremented in phase 1
+    int mHbmPhase;   //0x22C: Phase
+    int mWaitTimer;  //0x230: frames left to wait for the files
     u32 mUnused;     //0x234: reserved, never accessed
 private:
     static const int MAX_CHILD = 8;

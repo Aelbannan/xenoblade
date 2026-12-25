@@ -30,8 +30,7 @@ namespace cf {
         mChainMenu.trackChainPlayer();
         mCamera.sub.isActive = 0;
         mHead.mState = cf::CHAIN_STATE_IDLE;
-        // Retail keeps this branch: the condition is forwarded to the constant
-        // 0 just stored, but MWCC does not fold the branch itself.
+        // The condition never holds, but retail has the test.
         if (mHead.mState != cf::CHAIN_STATE_IDLE) {
             mChainTime.setTime(1.0f, 0);
             visionSharedStateFlags &= 0xFE;
@@ -629,9 +628,7 @@ void cf::CChain::NotifyStateChange(cf::CfObjectActor* obj) {
         (*it)->releaseEffect(obj);
     }
     mChainMember.releaseEffects(obj);
-    // Retail keeps the second helper's compare as a dead instruction: the
-    // original source nested `if (CChainMember::removeObject(...) == 0) return;` inside
-    // the outer gate (the trailing branch folds, the compare stays).
+    // The inner test decides nothing, but retail has it.
     if (mChainActorList.RemoveActor(obj) == 0) {
         if (mChainMember.removeObject(obj) == 0) {
             return;
@@ -682,9 +679,6 @@ int cf::CChain::ProbeActorReady(CfObjectActor* target) {
     u32 v = mHead.mState;
     int ok = 0;
     if (1 <= v && v <= 0x18) ok = 1;
-    // The explicit else keeps MWCC's two-phase shape: the invalid path
-    // re-writes ok = 0 before merging (retail `li r0,0; b`), with the
-    // member lookup as the branch target.
     if (ok == 0) {
         ok = 0;
     } else {

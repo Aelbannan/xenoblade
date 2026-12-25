@@ -6,6 +6,7 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"        // cf::CfGameManager static accessors
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CObjectParam.hpp"
 #include "kyoshin/cf/CItem.hpp"
@@ -1401,7 +1402,6 @@ void cf::CtrlObjectParamEntry::gainExpApSp(u32 exp, u32 ap, u32 sp) {
     if (mCharaId == cf::CHARA_FIORA) {
         if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
     }
-    // Through CActorParam the inline version of the function would be emitted in this file.
     cf::CfObjectPc* actor = static_cast<cf::CfObjectPc*>(findPcByDataId(mCharaId));
     if (actor != 0) {
         actor->gainExpApSp(exp, ap, sp);

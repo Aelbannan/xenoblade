@@ -1,6 +1,5 @@
 // Effect draw context (CDrawCtx): renders into a texture-work buffer sized to the
-// view rect (used by CLytBind.cpp and GradBands.cpp). Retail's second copy
-// of the int-to-float constant after EffectFog's shows that it is a separate TU.
+// view rect (used by CLytBind.cpp and GradBands.cpp).
 
 #include <harness_catalog.h>
 #include <revolution/gx.h>
@@ -13,8 +12,7 @@
 #include "monolib/scn/ExtendedTexObj.hpp"
 #include "monolib/effect/EffectDrawCtx.hpp"
 
-// Retail: lwz r3,0x6C(r3); b CScnTexWorkMan::snapCursor / restoreCursor -- load the
-// desktop's tex-work manager at +0x6C and tail-call (the callee ignores this).
+// Remember and restore the write position of the scene's work textures.
 void snapTexCursor(CScn* desktop) { desktop->mTexWorkMan->snapCursor(); }
 void restoreTexCursor(CScn* desktop) { desktop->mTexWorkMan->restoreCursor(); }
 
@@ -49,8 +47,6 @@ int setupEffectDrawCtx(CDrawCtx* draw, CScn* desktop, s32 halfRes) {
 // releaseEffectDrawTex: release the draw-context texture object and clear the owner.
 void releaseEffectDrawTex(CDrawCtx* draw) {
     if (draw->mTexBuf != 0) {
-        // handle passed through as a dead 2nd arg; its load is CSE'd with the
-        // guard compare, which is what puts the tested value in r4 like retail.
         draw->mScene->mTexWorkMan->release(draw->mTexBuf);
         draw->mTexBuf = 0;
     }
@@ -58,18 +54,18 @@ void releaseEffectDrawTex(CDrawCtx* draw) {
 }
 
 // blitEffectViewRect: load the draw-context texture and blit the view rect into it.
-void blitEffectViewRect(CDrawCtx* draw, GXTexMapID p2, const ml::CVec2* p3) {
+void blitEffectViewRect(CDrawCtx* draw, GXTexMapID texMap, const ml::CVec2* scale) {
     CView* view = draw->mScene->getView(draw->mScene->findCamera(-1)->mIndex);
     ml::CRect16 rect = view->getScreenClientRect();
     s32 w = rect.mSize.x;
     s32 h = rect.mSize.y;
-    if (p3 != 0) {
-        w = (s32)(p3->x * (f32)rect.mSize.x);
+    if (scale != 0) {
+        w = (s32)(scale->x * (f32)rect.mSize.x);
         if (w & 1) w = (s16)(w + 1);
-        h = (s32)(p3->y * (f32)rect.mSize.y);
+        h = (s32)(scale->y * (f32)rect.mSize.y);
         if (h & 1) h = (s16)(h + 1);
     }
-    GXLoadTexObj(&draw->mTexBuf->mTexObj, p2);
+    GXLoadTexObj(&draw->mTexBuf->mTexObj, texMap);
     ml::CRect16 local;
     local.mPos.x = rect.mPos.x;
     local.mPos.y = rect.mPos.y;

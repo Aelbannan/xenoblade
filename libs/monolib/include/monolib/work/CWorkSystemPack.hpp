@@ -7,8 +7,7 @@
 class CPackItem;
 class CArcItem;
 
-// The work system owns the two resource lists; use the real template types so
-// MWCC emits their vtables, RTTI locators and RTTI name strings.
+// The work system owns the two resource lists.
 typedef _reslist_base<CPackItem*> PackItemListBase;
 typedef reslist<CPackItem*> PackItemList;
 

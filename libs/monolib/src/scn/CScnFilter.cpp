@@ -1,4 +1,3 @@
-// Decompiled for monolib/src/scn/CScnFilter
 
 #include <types.h>
 #include <monolib/scn/CScnFilter.hpp>
@@ -17,8 +16,7 @@ CScnFilter::~CScnFilter() {
 }
 
 // Callback object invoked through vtable slot 0x0C when intensity overflows.
-// The slot-2 virtual takes (scene, filter) - retail preserves r4=scene across
-// the update and stages r5=filter at entry for this call.
+// The slot-2 virtual takes (scene, filter).
 struct CScnFilterCallback {
     virtual void unk_04();
     virtual void onFilterEnd(CScn* scene, CScnFilter* filter);
@@ -43,9 +41,6 @@ void CScnFilter::updateTime(CScn* scene) {
     }}
 
 static BOOL isTimeOver(CScnFilter* filter) {
-    // Explicit if/else, a direct return of the comparison gives other code.
-    // retail reads the volatile limit once per call and reuses it for both
-    // the zero guard and the int-to-float compare.
     u32 limit = filter->mDuration;
     BOOL over;
     if (limit != 0 && filter->mElapsed > (float)limit) {

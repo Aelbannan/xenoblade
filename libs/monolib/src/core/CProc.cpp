@@ -123,7 +123,7 @@ bool CProc::wkStandbyLogin(){
 }
 
 bool CProc::wkStandbyLogout(){
-    // Retail inlines detach-all (no separate pssDetachView() symbol in this split).
+    // Detach all views.
     for (reslist<WORK_ID>::iterator it = mViewIDList.begin(); it != mViewIDList.end();
          it++) {
         WORK_ID value = *it;

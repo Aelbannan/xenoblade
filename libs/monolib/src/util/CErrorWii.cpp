@@ -6,9 +6,7 @@
 #include <nw4r/db/db_assert.h>
 
 
-// NOTE: IErrorWii::~IErrorWii() is NOT defined in this TU - the retail linker
-// placed the empty dtor body in the CDeviceVI.o split (build/us/asm/monolib/src/
-// device/CDeviceVI.s); defining it here adds a 0x40 orphan over the 0x504 slice.
+// IErrorWii::~IErrorWii() is not defined in this file: retail has it with CDeviceVI.
 
 CErrorWii* CErrorWii::spInstance;
 bool CErrorWii::sPowerCallbackCalled;
@@ -33,8 +31,6 @@ void CErrorWii::addCallback(IErrorWii* pError){
 }
 
 //This feels like it should be an inline from fixed_vector (probably erase), but it uses spInstance multiple times...
-// NOTE: retail is compiled -func_align 4 (unit .text packs to exactly the sum of
-// function sizes); -func_align 16 inserted ori r0,r0,0 loop-head pads here.
 void CErrorWii::removeCallback(IErrorWii* pError){
     int index = 0;
 
@@ -98,8 +94,7 @@ void CErrorWii::destroy(){
     resetErrorHandler(OS_ERR_FP_EXCEPTION);
 }
 
-//This function should have the variable arguments parameter
-// -O4,s (unit): stmw/lmw r28-r31 and the rolled 32-entry GPR copy loop.
+// This function should have the variable arguments parameter
 void CErrorWii::errorHandler(u8 error, OSContext* ctx, u32 dsisr, u32 dar){
     OSDumpContext(ctx);
 
@@ -199,4 +194,3 @@ void nw4r::db::Panic(const char* file, int line, const char* fmt, ...){
 
     sprintf(&buffer[length], " in \"%s\" on line %d.\n", file, line);
 }
-// data: retail sections verified via run.py data diff (no bypass)

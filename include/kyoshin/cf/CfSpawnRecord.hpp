@@ -18,7 +18,6 @@ struct CfSpawnRecord {
     u16 mLeftWeapon;  // +0x22
     u16 mIsNpc;       // +0x24 a party member that is made as an npc
 
-    // Retail's copies stand after CfGameManager::fillPcSpawnRecord, in its order of use.
     void clear() { memset(this, 0, sizeof(*this)); }
     void setHeadRes(u32 value) { mHeadRes = value; }
     u32 getHeadRes() const { return mHeadRes; }

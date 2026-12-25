@@ -1,5 +1,3 @@
-// Decompiled monolib/src/core/CLytBind
-//
 // CLytBind, which derives a world matrix and translation from a source
 // chosen by a type code, and the screen marker: the view drawn over a fan
 // (octagon or square) with screen clamping and a texture shift.
@@ -27,7 +25,7 @@
 #include "monolib/effect/CERot.hpp"
 #include "monolib/effect/CESinCos.hpp"
 
-// Marker-fan vertex texcoords (centre + ring), constructed by the TU's __sinit.
+// Marker-fan vertex texcoords (centre + ring).
 ml::CVec3 sMarkerFanVertexColors[10] = {
     ml::CVec3(0.5f, 0.5f, 0.0f),
     ml::CVec3(1.0f, 0.5f, 0.0f),
@@ -55,7 +53,6 @@ inline ml::CVec3 mulVec(const ml::CVec3& a, const ml::CVec3& b) {
 
 } // namespace
 
-// Forward declarations for the renderer helpers defined below (retail text order).
 void drawScreenMarkerFan(s32 texMap, CDrawCtx* draw, const ml::CVec3* pos, const ml::CCol4* color,
                          const ml::CVec3* size, s32 clamp, s32 boundFlag, TexMtxSrc* mtxSrc, float angleDeg,
                          float alpha, float vertRot);
@@ -72,10 +69,10 @@ void CLytBind::setup(CSchedule* sched, s32 type, const char* name, bool flag) {
     mFlag = flag;
     mMtx = ml::CMat34::identity;
     switch (type) {
-    case 0x1A:
+    case BIND_ACT_JOINT:
         mPlayer.bind(sched->mAct, name);
         break;
-    case 0x1B:
+    case BIND_TARGET_JOINT:
         mPlayer.bind(sched->mTargetAct, name);
         break;
     default:
@@ -87,13 +84,13 @@ void CLytBind::setup(CSchedule* sched, s32 type, const char* name, bool flag) {
 // Re-attach the joint reference to the schedule's current effect act.
 void CLytBind::refreshPlayer() {
     switch (mType) {
-    case 0x1A:
+    case BIND_ACT_JOINT:
         if (mSchedule->mAct == NULL) {
             return;
         }
         mPlayer.attach(mSchedule->mAct);
         return;
-    case 0x1B:
+    case BIND_TARGET_JOINT:
         if (mSchedule->mTargetAct == NULL) {
             return;
         }
@@ -112,17 +109,17 @@ void CLytBind::refreshMatrix(EffectScene* src) {
     mMtx = ml::CMat34::identity;
 
     switch (mType) {
-    case 0:
-    case 16:
-    case 17:
+    case BIND_SCHEDULE:
+    case BIND_SCREEN_POS:
+    case BIND_SCREEN:
         mMtx = mSchedule->mMatrix;
         break;
-    case 6:
+    case BIND_PARENT_NODE:
         if (src != NULL) {
             mMtx = src->mBindMtx;
         }
         break;
-    case 11: {
+    case BIND_CAMERA: {
         if (mFlag == 0) {
             CScnItemCamera* obj = mSchedule->mScene->findCamera(-1);
             CERotEulerZXY(&mMtx, obj->mTransform.mPrevRot);
@@ -132,7 +129,7 @@ void CLytBind::refreshMatrix(EffectScene* src) {
         }
         break;
     }
-    case 21: {
+    case BIND_ACT: {
         IEffectAct* obj = mSchedule->mAct;
         if (obj == NULL) {
             break;
@@ -140,7 +137,7 @@ void CLytBind::refreshMatrix(EffectScene* src) {
         CERotEulerXYZ(&mMtx, *obj->getRot());
         break;
     }
-    case 22: {
+    case BIND_TARGET_ACT: {
         IEffectAct* obj = mSchedule->mTargetAct;
         if (obj == NULL) {
             break;
@@ -148,12 +145,12 @@ void CLytBind::refreshMatrix(EffectScene* src) {
         CERotEulerXYZ(&mMtx, *obj->getRot());
         break;
     }
-    case 26:
+    case BIND_ACT_JOINT:
         if (mSchedule->mAct != NULL) {
             mPlayer.getRotMtx(mMtx);
         }
         break;
-    case 27:
+    case BIND_TARGET_JOINT:
         if (mSchedule->mTargetAct != NULL) {
             mPlayer.getRotMtx(mMtx);
         }
@@ -171,42 +168,42 @@ void CLytBind::refreshTrans(EffectScene* src) {
 
     u32 mt = mType;
     switch (mt) {
-    case 0:
-    case 16:
-    case 17: {
+    case BIND_SCHEDULE:
+    case BIND_SCREEN_POS:
+    case BIND_SCREEN: {
         pos = mSchedule->mMatrix.getTranslation();
         break;
     }
-    case 6:
+    case BIND_PARENT_NODE:
         if (src != NULL) {
             pos = src->mBindMtx.getTranslation();
         }
         break;
-    case 11: {
+    case BIND_CAMERA: {
         CScnItemCamera* obj = mSchedule->mScene->findCamera(-1);
         pos = obj->mTransform.mPrevPos;
         break;
     }
-    case 21: {
+    case BIND_ACT: {
         IEffectAct* obj = mSchedule->mAct;
         if (obj != NULL) {
             pos = *obj->getPos();
         }
         break;
     }
-    case 22: {
+    case BIND_TARGET_ACT: {
         IEffectAct* obj = mSchedule->mTargetAct;
         if (obj != NULL) {
             pos = *obj->getPos();
         }
         break;
     }
-    case 26:
+    case BIND_ACT_JOINT:
         if (mSchedule->mAct != NULL) {
             mPlayer.getPos(&pos);
         }
         break;
-    case 27:
+    case BIND_TARGET_JOINT:
         if (mSchedule->mTargetAct != NULL) {
             mPlayer.getPos(&pos);
         }
@@ -223,12 +220,12 @@ void CLytBind::refreshTrans(EffectScene* src) {
 // Whether the bind can resolve its target (act-joint types need the joint).
 bool CLytBind::canResolveTarget() {
     switch (mType) {
-    case 0x1A:
+    case BIND_ACT_JOINT:
         if (mSchedule->mAct != NULL && mPlayer.mMtx == NULL) {
             return false;
         }
         break;
-    case 0x1B:
+    case BIND_TARGET_JOINT:
         if (mSchedule->mTargetAct != NULL && mPlayer.mMtx == NULL) {
             return false;
         }

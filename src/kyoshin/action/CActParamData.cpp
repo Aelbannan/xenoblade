@@ -1696,7 +1696,6 @@ void CActParamData::initParamStatics() {
     sActParamRecFns[ACT_REC_START_CONDITION] = (ActParamRecFn)actParamCheckStart;
 
     sActParamConditions[0] = actParamZero0;
-    // The casts: these return bool, as the members they call; retail does not widen the result.
     sActParamConditions[1] = actStartIfMoving;
     sActParamConditions[2] = actStartIfRunning;
     sActParamConditions[3] = actStartIfJump;

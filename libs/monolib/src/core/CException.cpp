@@ -32,8 +32,6 @@ u32 sExceptionCount;
 s32 sExceptionState;
 u32 sExceptionDrawCount; // name-guess: counts the messages drawn, for the blinking line
 
-// Shared .sdata2 float constants (retail pool; owned by another TU's range).
-
 CException::CException(const char* pName, CWorkThread* pParent)
     : CProc(pName, pParent, 8) {
     mExceptionCode = -1;

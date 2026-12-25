@@ -10,11 +10,10 @@
 // monolib resource list: a ring of nodes taken from a fixed node array
 // (a node is free while its mNext is nullptr).
 //
-// Member shapes follow retail CScnFilterMan, which is built with inlining off
-// and so emits every member it uses out of line, each right after its first
-// caller: the item construct/destroy helpers take only the item, allocNode
-// hands insert a free node, operator++(int) is copy + prefix ++, reserve and
-// destroy forward to allocate and destroyList.
+// The members are those that CScnFilterMan calls: the item construct/destroy
+// helpers take only the item, allocNode hands insert a free node,
+// operator++(int) is copy + prefix ++, reserve and destroy forward to allocate
+// and destroyList.
 
 //size: 0xC
 template <typename T>
@@ -24,11 +23,8 @@ struct _reslist_node {
     T mItem; //0x8
 };
 
-// Construct / destroy the item held by a node. These are namespace-scope
-// function templates: allocNode calls findFreeSlot first, yet retail
-// CScnFilterMan emits the construct helper ahead of findFreeSlot. A class
-// member would be emitted in call order (findFreeSlot first); a namespace-
-// scope template is emitted in the retail order.
+// Construct / destroy the item held by a node. Functions of their own, not members:
+// retail has them ahead of findFreeSlot.
 template <typename T>
 inline void _reslist_construct(T* item, const T& value) {
     new (item) T(value);
@@ -129,8 +125,8 @@ class _reslist_iterator {
 public:
     _reslist_iterator(){}
     explicit _reslist_iterator(_reslist_node<T>* node) : mNode(node){}
-    // The copy constructor of iterator, and iterator -> const_iterator for the const one. The
-    // const one keeps its implicit copy constructor, so retail returns it in r3 (begin()/end() const).
+    // The copy constructor of iterator, and iterator -> const_iterator for the const one, which
+    // keeps its implicit copy constructor.
     _reslist_iterator(const _reslist_iterator<T, T&, T*>& other) : mNode(other.mNode){}
 
     _reslist_iterator& operator++(){
@@ -139,9 +135,9 @@ public:
     }
 
     _reslist_iterator operator++(int){
-        _reslist_iterator temp = *this;
+        _reslist_iterator old = *this;
         ++*this;
-        return temp;
+        return old;
     }
 
     _reslist_iterator& operator--(){
@@ -150,9 +146,9 @@ public:
     }
 
     _reslist_iterator operator--(int){
-        _reslist_iterator temp = *this;
+        _reslist_iterator old = *this;
         --*this;
-        return temp;
+        return old;
     }
 
     Ref operator*() const {
@@ -215,9 +211,7 @@ public:
         return *--end();
     }
 
-    // distance(begin(), end(), n): the iterator temps stay stack-resident in
-    // deep inline contexts (CProc::pssCreateView); CScnFilterMan's
-    // out-of-line expansion shows the (first, last, n) helper call.
+    // distance(begin(), end(), n), as CScnFilterMan calls it.
     u32 size() const {
         u32 n = 0;
         std::distance(begin(), end(), n);

@@ -314,8 +314,7 @@ u32 cf::ItemImpl::isCylinder(CItemData* item) { return 0; }
 
 u32 cf::ItemImpl::getSlotSkillId(CItemData* item, u32 idx) { return 0; }
 
-// Crystals have no quest name: fall back to the built display name (a bare
-// lwz/mtctr/bctr tail call through this kind's slot 0x20).
+// Crystals have no quest name: fall back to the built display name.
 const char* cf::ItemCrystalImpl::getQuestName(CItemData* item) { return getName(item); }
 
 // Lazy-init the shared sort scratch buffer, then collect the per-category
@@ -1671,7 +1670,6 @@ CItemData* CItemData::lookupOrAlloc(s16* pOut) {
 s32 CItemBlock::clearCharSubSlot(u32 charId, u32 sub, s16* pOut) {
     *pOut = -1;
     if (charId > 0xb) return 0;
-    // Inlined CItemBlock::getGemOwner addressing.
     CItemGemOwner* owner = &spItemBlock->mGemOwners[sub + (charId - 1) * 8];
     CItemData* rec = getKindSlot(ITEM_KIND_GEM, charId, sub);
     s32 added = 0;

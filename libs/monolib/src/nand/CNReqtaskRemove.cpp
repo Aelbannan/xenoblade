@@ -4,37 +4,37 @@
 
 static CNReqtaskRemove sTask;
 
-CNReqtask* CNReqtaskRemove::setup(void* p, const char* name, bool share) {
-    Param* param = static_cast<Param*>(p);
+CNReqtask* CNReqtaskRemove::setup(void* block, const char* name, bool share) {
+    Param* param = static_cast<Param*>(block);
 
     strcpy(param->name, name);
     param->share = share;
-    param->state = 0;
+    param->state = STATE_REMOVE;
     return &sTask;
 }
 
-int CNReqtaskRemove::update(void* p) {
-    Param* param = static_cast<Param*>(p);
+int CNReqtaskRemove::update(void* block) {
+    Param* param = static_cast<Param*>(block);
 
     if (sBusy) {
-        return 0;
+        return RESULT_RUNNING;
     }
-    if (param->state > 0 && sResult < 0) {
-        return 2;
+    if (param->state > STATE_REMOVE && sResult < 0) {
+        return RESULT_FAILED;
     }
 
     switch (param->state) {
-    case 0:
+    case STATE_REMOVE:
         if (remove(getPath(param->name, param->share)) != 0) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 1;
+        param->state = STATE_REMOVED;
         break;
-    case 1:
-        param->state = 2;
+    case STATE_REMOVED:
+        param->state = STATE_DONE;
         break;
-    case 2:
-        return 1;
+    case STATE_DONE:
+        return RESULT_DONE;
     }
-    return 0;
+    return RESULT_RUNNING;
 }

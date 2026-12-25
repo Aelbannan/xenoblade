@@ -16,7 +16,7 @@ bool CNReqtask::sOpen;
 static NANDCommandBlock sCommandBlock;
 static NANDFileInfo sFileInfo;
 
-void CNReqtask::close(void* param) {
+void CNReqtask::close(void* block) {
     if (sOpen) {
         closeFile();
     }

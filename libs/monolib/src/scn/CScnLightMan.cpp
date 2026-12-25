@@ -16,7 +16,7 @@ CScnLightMan::CScnLightMan(CScn* scene) {
         mLight = createItemLight(mScene, i, this);
     }
 
-    CScnItemList* list = mScene->mItemPool->lookupSubPool(3);
+    CScnItemList* list = mScene->mItemPool->lookupSubPool(CScnItem::ITEM_LIGHT);
     for (CScnItemNode* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr; node = node->mNext) {
         item = (CScnItemLight*)node->mItem;
         item->mEnv.setEnable(item->mIndex == 0);

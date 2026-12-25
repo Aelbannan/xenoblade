@@ -11,8 +11,7 @@ struct CSchedule;
 struct CSchedEmitterParams;
 struct EffectScene;
 
-// Trail strip vertex (0x1C). The empty ctor is defined out of line: retail
-// array-news the vertices through __construct_new_array with it.
+// Trail strip vertex (0x1C). The empty ctor is needed for the array of vertices.
 struct CETrailVertex {
     CETrailVertex();
 
@@ -101,7 +100,7 @@ public:
     void updateGeom(const Mtx* M, const ml::CVec4* color, const ml::CVec4* scale, f32 f);
 
     // By-reference convenience overload: updateGeom passes CVec3 results
-    // straight in, and retail copies each bound temporary into its own slot.
+    // straight in.
     void AppendPoint(const ml::CVec3& posA, const ml::CVec3& posB, const ml::CVec4& color,
                      const ml::CVec4& scale) {
         AppendPoint(&posA, &posB, &color, &scale);
@@ -113,12 +112,11 @@ public:
     CLytBind m_link1;         // 0x110
     u8 m_158;                 // 0x158
     EffectScene* m_bindSrc;   // 0x15C: explicit bind-matrix source for CLytBind::refreshTrans (callers pass none)
-    s32 m_mode;               // 0x160 (signed: UpdateGeom's switch uses cmpwi)
+    s32 m_mode;               // 0x160
     ml::CVec4 m_color;        // 0x164
     ml::CVec4 m_scale;        // 0x174
 
-    // Declared after the data: MWCC places the vptr where the first virtual
-    // function is declared, here at 0x184 (retail ctor/dtor store it there).
+    // Declared after the data: the vtable pointer lies there, at 0x184.
     virtual ~CETrail();
 };
 

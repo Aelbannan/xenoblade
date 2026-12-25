@@ -190,8 +190,7 @@ namespace mtl {
 // The region allocators are the placement forms of the global operator new /
 // operator new[]: `new (handle) T`, `new (handle) T[n]`, and the aligned
 // `new (handle, align) ...` (a negative align allocates from the region's
-// tail). They are real out-of-line functions (MemManager.cpp): retail units
-// built with inlining off call them directly, with no inline copy emitted.
+// tail). Defined in MemManager.cpp.
 void* operator new(size_t size, mtl::ALLOC_HANDLE handle);
 void* operator new[](size_t size, mtl::ALLOC_HANDLE handle);
 void* operator new(size_t size, mtl::ALLOC_HANDLE handle, int align);

@@ -2,7 +2,7 @@
 #include "monolib/scn/CScnVirtualLight.hpp"
 
 CScnItemLight::CScnItemLight(CScn* pParent, const char* name, int index, void* pUserData)
-    : CScnItem(pParent, 3), mUserData(pUserData), mIndex(index),
+    : CScnItem(pParent, CScnItem::ITEM_LIGHT), mUserData(pUserData), mIndex(index),
       mEnv(pParent->getGroupHandle()), mName(name), mDirty(0) {}
 
 CScnItemLight::~CScnItemLight() {}

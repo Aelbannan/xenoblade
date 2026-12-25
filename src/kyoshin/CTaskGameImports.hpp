@@ -32,8 +32,7 @@ class CTaskGameCf; // task created by CTaskGame::moveStartMission (create__Q22cf
 
 #include "kyoshin/CfEnumListHolder.hpp"
 
-class CUIErrMesWin;
-extern CUIErrMesWin* spErrMesWin;
+#include "kyoshin/CUIErrMesWin.hpp"
 
 class CTaskGameEff;
 void noopGameEffTask();

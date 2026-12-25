@@ -1,7 +1,5 @@
-// Texture matrix animation: builds a matrix from a list of curves.
-//
-// Retail's .sdata2 and .sbss both start again on an 8-byte boundary on each side
-// of this data, so the functions are a source file of their own.
+// Texture matrix animation: builds a matrix from a list of curves. Taken for a file of its own:
+// retail aligns the data on both sides of it.
 
 #include <harness_catalog.h>
 #include <revolution/MTX.h>

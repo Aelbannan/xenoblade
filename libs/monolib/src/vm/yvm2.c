@@ -387,7 +387,7 @@ inline int vmCodeExec(VMThread* pThread){
     int result = func(pThread, code);
 
     if (result == VMC_RESULT_1) {
-        pThread->flags = 1;
+        pThread->flags = VM_THREAD_WAITING;
         pThread->reg.pc = pc;
     }else {
         pThread->flags = 0;
@@ -435,7 +435,7 @@ inline void vmThreadExec(VMThread* pThread){
         result = vmcOpcodeFuncs[code](pThread, code);
 
         if (result == VMC_RESULT_1) {
-            pThread->flags = 1;
+            pThread->flags = VM_THREAD_WAITING;
             pThread->reg.pc = pc;
         }else {
             pThread->flags = 0;
@@ -451,7 +451,7 @@ inline void vmThreadExec(VMThread* pThread){
 }
 
 inline bool vmThreadIsAwake(VMThread* pThread){
-    return (pThread->flags & 0x80000000) == 0;
+    return (pThread->flags & VM_THREAD_ASLEEP) == 0;
 }
 
 void vmExec(){
@@ -500,9 +500,7 @@ BOOL vmPluginRegist(const char* name, PluginFuncData* plugin_funcs){
     return FALSE;
 }
 
-//Retail accesses the arg count through the entry at index sp with a -4 displacement
-//(stack[sp - 1].value == &stack[sp] - 4); expressing it as (stack + sp)[-1] stops MWCC
-//from folding the -1 into the index, which otherwise emits an extra subi + +4 load.
+// Number of arguments: the last entry of the stack.
 
 inline u8 vmArgCntGet(VMThread* pThread){
     return (pThread->stack + pThread->reg.sp)[-1].value.uintVal;
@@ -763,9 +761,7 @@ BOOL vmThreadGetOC(VMThread* pThread, int ocId, u32* outId){
     return FALSE;
 }
 
-//Finds a thread by ID. Kept as a separate inline so the inlined copy in vmThreadStart
-//keeps the retail's "NULL after loop fallthrough" codegen (a direct thread=NULL
-//initializer gets hoisted before the loop instead).
+// Finds a thread by ID.
 static inline VMThread* vmThreadSearchImpl(u32 id){
     for(int i = 0; i < MAX_THREADS; i++){
         if (vmState.threads[i].scriptData != NULL && id == vmState.threads[i].id) {
@@ -884,8 +880,8 @@ u32 vmDataGet(VMThread* pThread, int startIndex, int length){
 }
 
 void vmExceptionProc(VMThread* pThread){
-    int temp1 = pThread->reg.exceptionPc;
-    vmDataGet(pThread, temp1 + 1, vmcOpcodes[pThread->codeData[pThread->reg.exceptionPc]].paramSize);
+    int pc = pThread->reg.exceptionPc;
+    vmDataGet(pThread, pc + 1, vmcOpcodes[pThread->codeData[pThread->reg.exceptionPc]].paramSize);
     pThread->reg.pc = pThread->reg.exceptionPc;
     vmHalt();
 }
@@ -1278,10 +1274,7 @@ int vmc_st_arg_const(VMThread* pThread, u8 code){
     return VMC_RESULT_0;
 }
 
-//Opcode handlers below inline the opcode parameter decode via vmDataGetCached
-//and push/pop through the inlined vmStackNextGet/vmStackPrevGet helpers; that
-//exact combination is what MWCC compiles to retail's inlined reader + 8-byte arg
-//copy.
+// Opcode handlers.
 
 int vmc_ld_static(VMThread* pThread, u8 code){
     int pc = pThread->reg.pc;
@@ -1322,8 +1315,8 @@ static BOOL getArray(VMThread* pThread, VMArg* pArg, int index, void** pArray){
 
     u32 ref = pArg->value.uintVal;
 
-    if(ref & 0x80000000){
-        ref &= 0x7FFFFFFF;
+    if(ref & VM_ARRAY_ON_STACK){
+        ref &= ~VM_ARRAY_ON_STACK;
         *pArray = &pThread->stack[ref + index];
     }else{
         *pArray = &pThread->staticVarsEntries[ref + index];
@@ -1363,8 +1356,8 @@ static BOOL setArray(VMThread* pThread, VMArg* pArg, int index, VMArg* value){
 
     u32 ref = pArg->value.uintVal;
 
-    if(ref & 0x80000000){
-        ref &= 0x7FFFFFFF;
+    if(ref & VM_ARRAY_ON_STACK){
+        ref &= ~VM_ARRAY_ON_STACK;
 
         VMArg* arg = &pThread->stack[ref + index];
         if(arg->type == 6){
@@ -1429,12 +1422,12 @@ int vmc_ld_false(VMThread* pThread, u8 code){
 
 int vmc_ld_func(VMThread* pThread, u8 code){
     int pc = pThread->reg.pc;
-    int param = vmDataGet(pThread, pc + 1, vmcOpcodes[code].paramSize);
+    int func = vmDataGet(pThread, pc + 1, vmcOpcodes[code].paramSize);
     VMArg* arg = vmStackNextGet(pThread);
     arg->type = VM_TYPE_FUNCTION;
     s16 package = pThread->package;
     arg->aux = package;
-    arg->value.intVal = param;
+    arg->value.intVal = func;
 
     pThread->reg.pc += vmcOpcodes[code].paramSize + 1;
     return VMC_RESULT_0;
@@ -1443,9 +1436,6 @@ int vmc_ld_func(VMThread* pThread, u8 code){
 int vmc_ld_plugin(VMThread* pThread, u8 code){
     SBHeader* header = (SBHeader*)pThread->scriptData;
     SBSectionHeader* pluginImports = header->pluginImportsOfs;
-    //Retail computes the import entry base BEFORE the decode loop so it is kept
-    //live across the loop (r6); the pushed arg reads through it with indexed
-    //loads (no materialized entry pointer).
     PluginImportEntry* entryBase = (PluginImportEntry*)poolEntryOfsGet(pluginImports, 0);
     int pc = pThread->reg.pc;
     int val = vmDataGet(pThread, pc + 1, vmcOpcodes[code].paramSize);
@@ -1923,7 +1913,7 @@ int vmc_call_entry(VMThread* pThread, u32 funcIndex, s16 retPackage, u32 retPc){
         for(int i = 0; i < locals->count; i++){
             VMArg* local = &pThread->stack[pThread->reg.fp + i];
             if(local->type == VM_TYPE_ARRAY){
-                local->value.uintVal += pThread->reg.fp + 0x80000000;
+                local->value.uintVal += pThread->reg.fp + VM_ARRAY_ON_STACK;
             }
         }
     }
@@ -2011,16 +2001,16 @@ int vmc_call_ind(VMThread* pThread, u8 code){
 
 int vmc_ret(VMThread* pThread, u8 code){
     int fp = pThread->reg.fp;
-    VMArg* arg1 = &pThread->stack[fp - 3];
-    u32 argWord = arg1->value.uintVal;
+    VMArg* infoArg = &pThread->stack[fp - 3];
+    u32 argWord = infoArg->value.uintVal;
     int topIdx = pThread->reg.sp - 1;
     pThread->reg.sp = fp - ((argWord & 0xFF) + 3);
 
-    VMArg* arg2 = &pThread->stack[fp - 1];
-    VMArg* arg3 = &pThread->stack[fp - 2];
-    pThread->reg.pc = arg2->value.intVal;
-    int retPackage = arg2->aux;
-    pThread->reg.fp = arg3->value.intVal;
+    VMArg* returnArg = &pThread->stack[fp - 1];
+    VMArg* framePtrArg = &pThread->stack[fp - 2];
+    pThread->reg.pc = returnArg->value.intVal;
+    int retPackage = returnArg->aux;
+    pThread->reg.fp = framePtrArg->value.intVal;
 
     if(((argWord >> 8) & 0xFF) != 0){
         vmPush(pThread, &pThread->stack[topIdx]);

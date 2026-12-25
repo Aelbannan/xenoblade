@@ -34,8 +34,7 @@ namespace cf {
             return (mPrevState & (u32)mask) != 0;
         }  //0x28
         // The callers disagree on the second parameter: pluginEve, CtrlNpc, ocUnit and CArtsInfo set it, those that go
-        // through a scene item interface do not (see docs/MWCC_CASES.md "cf::CfObject slots whose retail callers and
-        // callee disagree").
+        // through a scene item interface do not.
         virtual int isObjStateChanged(int mask, int flag) {
             // flag != 0: mask is new in mState; 0: mask has gone from it.
             int realArg = mask;

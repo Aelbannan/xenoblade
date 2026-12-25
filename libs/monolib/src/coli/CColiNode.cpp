@@ -154,8 +154,10 @@ void CColiNode::update() {
     }
     mFlags = flags & ~COLI_NODE_SHAPES_READY;
     if (mpSpec != 0 && mpModel != 0 && mRecords != 0) {
-        u32 w = mpModel->mFlags.mFlags;
-        if (((w & 0x2) && !(w & 0x10000) && !(w & 0x4000000)) || (mFlags & COLI_NODE_ALWAYS_UPDATE)) {
+        u32 modelFlags = mpModel->mFlags.mFlags;
+        if (((modelFlags & SCN_MODEL_VISIBLE) && !(modelFlags & SCN_MODEL_CULLED) &&
+         !(modelFlags & SCN_MODEL_TAKEN_OUT)) ||
+        (mFlags & COLI_NODE_ALWAYS_UPDATE)) {
             mBox.SetEmpty();
             CColiWork proc;
             proc.setup(mpSpec, mpModel, mRecords);

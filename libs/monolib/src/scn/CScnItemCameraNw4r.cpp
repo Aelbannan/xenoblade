@@ -1,7 +1,4 @@
-// Translation unit: monolib/src/scn/CScnItemCameraNw4r
-// CScnItemCameraNw4r - scene item camera with an nw4r frustum. Its vtable
-// makes this the first TU to emit the weak CScnItem::calcView/getResData and
-// CScnItemCamera::getName copies.
+// CScnItemCameraNw4r - scene item camera with an nw4r frustum.
 
 #include <monolib/scn/CScnItemCameraNw4r.hpp>
 #include <monolib/device/CDeviceVI.hpp>

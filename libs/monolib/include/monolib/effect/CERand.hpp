@@ -40,9 +40,9 @@ public:
     ~CERandomizerSimple(){}
 
     virtual u32 rand(){
-        u32 temp = seed1 * 673 + 945;
-        seed1 = (temp / 10) % 100003;
-        return temp % 10007;
+        u32 next = seed1 * 673 + 945;
+        seed1 = (next / 10) % 100003;
+        return next % 10007;
     }
 
     virtual float randF(){

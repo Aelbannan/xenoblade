@@ -22,7 +22,6 @@ namespace cf { struct CtrlObjectParamWork; }
 extern cf::CtrlObjectParamWork* spCtrlObjectParamWork;    // the save data being played
 
 
-extern f32 sCurEneDispR;
 extern const char* sCtrlObjParamStatNames[4];  // stat column names (growStatsTo)
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"                                // CfGameManager.cpp (resource lookup)
@@ -36,9 +35,7 @@ namespace cf {
         ~CtrlObjectParamWorkBuffer() {}
     };
 
-    // -- arts column-name buffer (two prefix words); the third byte of the first
-    //    word is overwritten with the digit char. Kept byte-exact: a real char[8]
-    //    changes both unmatched callers' instruction selection and size.
+    // Column name of an art. The third character is overwritten with the digit.
     union CtrlObjectParamColName {
         u32 words[2];
         u8  bytes[8];

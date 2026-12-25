@@ -45,6 +45,9 @@ struct CScheduleChild {
     virtual void OnScheduleDelete(CSchedule* pSchedule) = 0;
 };
 
+// name-guess: the colour channel shown as grey, see DbgSetTevSwapMode and EffectNode::setSwapMode
+enum ColorChannel { COLOR_CHANNEL_ALL, COLOR_CHANNEL_RED, COLOR_CHANNEL_GREEN, COLOR_CHANNEL_BLUE };
+
 // A running effect: the items of one schedule of an effect resource.
 struct CSchedule {
     CScheduleFlags mFlags;   // 0x00
@@ -62,7 +65,7 @@ struct CSchedule {
     f32 mTime;               // 0x54
     u8 mPriority;            // 0x58 draw order, low ones first; PRIORITY_BY_DISTANCE = far ones first
     u8 mChannel;             // 0x59 effect channel (1-based; 0 = none)
-    u32 mColorChannel;       // 0x5c 0 = all, 1..3 = show red, green or blue as grey
+    u32 mColorChannel;       // 0x5c ColorChannel
     ml::CMat34 mMatrix;      // 0x60 from mPos and mRot
     f32 mSkipTime;           // 0x90 time the next update plays at once
     f32 mSkipStep;           // 0x94 in steps of this length

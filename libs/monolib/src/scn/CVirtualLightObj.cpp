@@ -76,31 +76,31 @@ void setupLightVtxFormat(GXVtxFmt fmt, int mode) {
 // ---------------------------------------------------------------------------
 void setupLightTevColor(GXTevStageID stage, int mode, GXTevRegID reg) {
     switch (mode) {
-    case 0:
+    case LIGHT_TEV_COLOR_RAS:
         GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, reg);
         GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_RASC);
         break;
-    case 1:
+    case LIGHT_TEV_COLOR_TEX:
         GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, reg);
         GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_TEXC);
         break;
-    case 2:
+    case LIGHT_TEV_COLOR_RAS_TEX:
         GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, reg);
         GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
         break;
-    case 3:
+    case LIGHT_TEV_COLOR_RAS_ALPHA:
         GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, reg);
         GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_RASC, GX_CC_RASA, GX_CC_ZERO);
         break;
-    case 4:
+    case LIGHT_TEV_COLOR_REG0_ALPHA:
         GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, reg);
         GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_RASA, GX_CC_C0, GX_CC_ZERO);
         break;
-    case 5:
+    case LIGHT_TEV_COLOR_PREV:
         GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, reg);
         GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_ZERO, GX_CC_ZERO, GX_CC_CPREV);
         break;
-    case 6:
+    case LIGHT_TEV_COLOR_PREV_TEX:
         GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, reg);
         GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_CPREV, GX_CC_TEXC, GX_CC_ZERO);
         break;
@@ -113,23 +113,23 @@ void setupLightTevColor(GXTevStageID stage, int mode, GXTevRegID reg) {
 // ---------------------------------------------------------------------------
 void setupLightTevAlpha(GXTevStageID stage, int mode, GXTevRegID reg) {
     switch (mode) {
-    case 0:
+    case LIGHT_TEV_ALPHA_RAS:
         GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, reg);
         GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_RASA);
         break;
-    case 1:
+    case LIGHT_TEV_ALPHA_TEX:
         GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, reg);
         GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_TEXA);
         break;
-    case 2:
+    case LIGHT_TEV_ALPHA_RAS_TEX:
         GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, reg);
         GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_RASA, GX_CA_TEXA, GX_CA_ZERO);
         break;
-    case 3:
+    case LIGHT_TEV_ALPHA_PREV:
         GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, reg);
         GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_APREV);
         break;
-    case 4:
+    case LIGHT_TEV_ALPHA_PREV_TEX:
         GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, reg);
         GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_APREV, GX_CA_TEXA, GX_CA_ZERO);
         break;

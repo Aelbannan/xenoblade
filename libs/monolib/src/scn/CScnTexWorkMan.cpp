@@ -1,5 +1,3 @@
-// Decompiled for monolib/src/scn/CScnTexWorkMan
-//
 // Texture-work manager: owns a texture-work memory pool (MemManager region),
 // VI callback registration, cursor snap/restore, and camera perspective setup.
 

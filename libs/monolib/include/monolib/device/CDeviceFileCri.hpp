@@ -10,9 +10,8 @@ class CDeviceFileJob;
 class CException;
 class IException;
 
-// The IException interface is a private base: MWCC leaves non-public bases
-// out of the RTTI base list, which is why retail's list names only
-// IWorkEvent and CWorkThread.
+// The IException interface is a private base: the RTTI lists only IWorkEvent and
+// CWorkThread.
 class CDeviceFileCri : public CWorkThread, IException {
 public:
     CDeviceFileCri(const char* pName, CWorkThread* pParent);
@@ -27,8 +26,7 @@ public:
     virtual bool wkStandbyExceptionRetry(u32 wid);
 
     // IException: stops and closes the ADXF stream before the fatal-error
-    // screen takes over. MWCC appends it after the IException group, so the
-    // vtable carries the this-adjust thunk and then the function itself.
+    // screen takes over.
     virtual void onException();
 
     bool checkDriveStatus();
@@ -48,6 +46,19 @@ public:
     static void setRetryMessage(const char* pMessage);
 
 private:
+    // name-guess: mState, a step of wkUpdate
+    enum FileState {
+        FILE_STATE_OPEN,
+        FILE_STATE_BEGIN_READ,
+        FILE_STATE_SEEK,
+        FILE_STATE_COPY_HEAD,
+        FILE_STATE_READ_SECTORS,
+        FILE_STATE_WAIT_SECTORS,
+        FILE_STATE_COPY_TAIL,
+        FILE_STATE_READ_TAIL,
+        FILE_STATE_WAIT_JOB_END
+    };
+
     CDeviceFileJobReadDvd* getFirstJob();
     bool openFile();
     bool seekToOffset();
@@ -55,7 +66,7 @@ private:
     void readTail();
     void waitForJobEnd();
 
-    u32 mState;                         //0x1C8
+    u32 mState;                         //0x1C8 FileState
     WORK_ID mActiveWorkID;              //0x1CC
     u32 unk1D0;                         //0x1D0
     ADXF* mADXFHandle;                  //0x1D4

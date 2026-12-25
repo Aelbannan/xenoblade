@@ -37,6 +37,13 @@ typedef struct VMReg{
     int exceptionPc; //0x10
 } VMReg;
 
+//VMThread::flags (name-guess)
+#define VM_THREAD_WAITING 1
+#define VM_THREAD_ASLEEP 0x80000000
+
+//In the value of an array argument: the index counts on the stack, else in the static variables (name-guess)
+#define VM_ARRAY_ON_STACK 0x80000000
+
 typedef struct _sVMThread{
     VMReg reg; //0x0
     VMArg exceptionArgs[2]; //0x14 the values that caused the exception
@@ -51,7 +58,7 @@ typedef struct _sVMThread{
     VMArg* stack; //0x3C
     u32 stackSize; //0x40 name-guess: entries of the stack
     u32 id; //0x44
-    int flags; //0x48 1: waiting, 0x80000000: asleep
+    int flags; //0x48 VM_THREAD_WAITING, VM_THREAD_ASLEEP
     BOOL waitMode; //0x4C
     u32 wkIdx; //0x50
     u32 work[3]; //0x54 for the waiting plugin (vmWkGet)

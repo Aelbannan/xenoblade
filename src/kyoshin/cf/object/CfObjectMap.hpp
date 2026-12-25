@@ -35,7 +35,6 @@ class CfMapEffectManager;
 // Real C++ declaration from monolib/scn/CScnTimeApi.hpp.
 
 // ---- data symbols
-extern CView* gmCurrentView;     // global scene object (secondary)
 
 namespace cf {
     //size: 0x2F50

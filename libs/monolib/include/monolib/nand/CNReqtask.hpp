@@ -11,10 +11,13 @@
 // the flag again. Tasks poll isBusy()/getResult() from update().
 class CNReqtask {
 public:
-    // One step of the task: 0 = still running, 1 = done, 2 = failed.
-    virtual int update(void* param) = 0;
+    // name-guess: result of update()
+    enum Result { RESULT_RUNNING, RESULT_DONE, RESULT_FAILED };
+
+    // One step of the task; returns a Result.
+    virtual int update(void* block) = 0;
     // Called once after update() reports completion.
-    virtual void close(void* param);
+    virtual void close(void* block);
 
     static s32 check(u32 neededBlocks, u32 neededFiles, u32* answer);
     static s32 open(const char* path, u8 access);

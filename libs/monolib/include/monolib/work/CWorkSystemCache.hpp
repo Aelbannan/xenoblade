@@ -22,7 +22,6 @@ public:
 typedef reslist<CCacheItem*> CacheList;
 
 // size: 0x1E8
-// Real CWorkThread subclass: MWCC emits the 0xA0 vtable, base list and RTTI.
 class CWorkSystemCache : public CWorkThread {
 public:
     CWorkSystemCache(const char* pName, CWorkThread* pParent);
@@ -39,7 +38,7 @@ public:
     u32 unk1E4;        // 0x1E4
 };
 
-// Retail-unmangled cache helpers (C linkage; defined in CWorkSystemCache.cpp).
+// Cache helpers, defined in CWorkSystemCache.cpp.
 
 void SysCacheDecLoginRef(CCacheItem* item);
 u32 SysCacheCountListNodes(void);

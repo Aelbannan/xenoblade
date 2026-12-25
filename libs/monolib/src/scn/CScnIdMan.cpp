@@ -17,7 +17,7 @@ CScnIdMan::~CScnIdMan() {
 }
 
 int CScnIdMan::isEmpty() const {
-    CScnItemList* list = mScn->mItemPool->lookupSubPool(5);
+    CScnItemList* list = mScn->mItemPool->lookupSubPool(CScnItem::ITEM_ID);
     return list->size() == 0;
 }
 

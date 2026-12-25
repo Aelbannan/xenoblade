@@ -10,7 +10,6 @@
 
 
 
-// sbss data owned by this TU (blob monolibdata1d dissolve):
 CWorkSystem::ExitFunc CWorkSystem::sExitFunc;
 CWorkSystem* CWorkSystem::spInstance;
 
@@ -92,7 +91,6 @@ void CWorkSystem::wkUpdate(){
     }
 }
 
-// Retail uses stmw/lmw r30 (size-optimized codegen) in this function.
 bool CWorkSystem::wkStandbyLogin(){
     if(!CDeviceFile::isInitialized()) return false;
 

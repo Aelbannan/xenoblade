@@ -99,6 +99,6 @@ public:
     void releaseBuffer();
     void setBuffer(void* data, u32 size, u32 allocSize);
     void allocBuffer(const mtl::ALLOC_HANDLE& handle, u32 size, u32 align, int unit);
-    void prepareBuffer(u32 size = 0, u32 param_5 = 0, int param_6 = 0);
+    void prepareBuffer(u32 size = 0, u32 align = 0, int unit = 0);
 
 };

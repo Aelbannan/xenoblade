@@ -1,12 +1,5 @@
 // monolib/src/effect/CETrailLight.cpp
-// Trail light attachment + scene fog fade (retail 0x804DC1F0..0x804DC6C0).
-//
-// TU boundary evidence (docs/design/float_pool.md S4): CETrail's .sdata2 pool
-// ends with its RTTI name "CETrail" at 0x8066B190; CETrailLight::Drive loads a
-// second copy of 0/1/3 and the int->float magic from 0x8066B198..0x8066B1B8,
-// which a single TU-wide pool would have deduplicated.  A new extabindex run
-// starts at the CETrailLight constructor (0x804DC1F0).  The fog-fade state
-// (.bss 0x8065FCA0, .sbss 0x806659B8, .sdata 0x80663B38) is only written by
+// Trail light attachment + scene fog fade. The fog-fade state is only written by
 // Trail_SnapFog / Trail_RestoreFog here and read by EffectFog and EffectRoot.
 
 #include <harness_catalog.h>
@@ -46,8 +39,6 @@ CETrailLight::~CETrailLight() {
 }
 
 void CETrailLight::Drive(const ml::CVec3* pos, s32 mode, const ml::CCol4* color, f32 refDist, f32 refBright) {
-    // NOTE: this->m_light is re-read for every call (never cached in a local)
-    // so MWCC keeps it in a volatile register like retail.
     if (this->m_light == nullptr) {
         return;
     }

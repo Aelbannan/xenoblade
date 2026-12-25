@@ -42,7 +42,7 @@ static inline void captureView(CDrawCtx* draw, const ml::CCol4* color, s32 mode)
         blitEffectViewRect(draw, GX_TEXMAP0, NULL);
         drawTexQuad(0, draw, &white, -1, NULL);
         blitEffectViewRect(draw, GX_TEXMAP0, NULL);
-        DbgSetTevSwapMode(0);
+        DbgSetTevSwapMode(COLOR_CHANNEL_ALL);
     } else {
         CDrawCtx sub;
         initEffectDrawCtx(&sub);
@@ -51,7 +51,7 @@ static inline void captureView(CDrawCtx* draw, const ml::CCol4* color, s32 mode)
             DbgSetTevSwapMode(mode);
             drawTexQuad(0, &sub, &white, -1, NULL);
             blitEffectViewRect(draw, GX_TEXMAP0, NULL);
-            DbgSetTevSwapMode(0);
+            DbgSetTevSwapMode(COLOR_CHANNEL_ALL);
             drawTexQuad(0, &sub, &white, -1, NULL);
             releaseEffectDrawTex(&sub);
         }
@@ -68,12 +68,12 @@ void drawGradQuad(CScn* desktop, const ml::CCol4* color, s32 mode, s32 halfRes, 
         if (mtxSrc == NULL || mtxSrc->mTex == NULL || mtxSrc->mIndex < 0) {
             captureView(&draw, color, mode);
             drawTexQuad(0, &draw, color, -1, NULL);
-            DbgSetTevSwapMode(0);
+            DbgSetTevSwapMode(COLOR_CHANNEL_ALL);
         } else {
             captureView(&draw, color, mode);
             mtxSrc->loadTexture(GX_TEXMAP1);
             drawTexQuad(0, &draw, color, 1, mtxSrc);
-            DbgSetTevSwapMode(0);
+            DbgSetTevSwapMode(COLOR_CHANNEL_ALL);
         }
         releaseEffectDrawTex(&draw);
     }

@@ -52,23 +52,23 @@ void CScnEnvLgtFilter::init(const CScnEnvLgtFilterDesc* src, const u8* resource)
     }
     const f32* rows = reinterpret_cast<const f32*>(resource + src->mFlashRowOffset);
     for (int i = 0; i < 2; i++) {
-        if (src->mFlags & (1u << i)) {
+        if (src->mFlags & (CScnEnvLgtFilterDesc::FLAG_CURVES_1 << i)) {
             mFlags |= (u16)(2u << i);
             mKeyNum[i] = src->mKeyNum[i];
             mCurves[i] = reinterpret_cast<const CScnEnvLgtFilterCurve*>(resource + src->mCurveOffset[i]);
-            if (src->mFlags & 0x8) {
+            if (src->mFlags & CScnEnvLgtFilterDesc::FLAG_FLASH_ROWS_1) {
                 mFlags |= FLAG_FLASH_ROWS;
                 mFlashRows[i][0] = rows;
                 rows += mValueNum * (mKeyNum[i] + 1);
             }
-            if (src->mFlags & 0x10) {
+            if (src->mFlags & CScnEnvLgtFilterDesc::FLAG_FLASH_ROWS_2) {
                 mFlags |= FLAG_FLASH_ROWS << 1;
                 mFlashRows[i][1] = rows;
                 rows += mValueNum * (mKeyNum[i] + 1);
             }
         }
     }
-    if (src->mFlags & 0x4) {
+    if (src->mFlags & CScnEnvLgtFilterDesc::FLAG_ANIMATED) {
         mFlags |= FLAG_ANIMATED;
     }
 }
@@ -77,25 +77,25 @@ void CScnEnvLgtFilter::init(const CScnEnvLgtFilterDesc* src, const u8* resource)
 template <typename T>
 static inline void setLgtFilterBlend(T* out, int mode) { // name-guess
     switch (mode) {
-    case 0:
+    case CScnEnvLgtFilterDesc::BLEND_NORMAL:
         out->mBlendType = GX_BM_BLEND;
         out->mBlendSrc = GX_BL_SRCALPHA;
         out->mBlendDst = GX_BL_INVSRCALPHA;
         out->mBlendOp = GX_LO_CLEAR;
         break;
-    case 1:
+    case CScnEnvLgtFilterDesc::BLEND_ADD:
         out->mBlendType = GX_BM_BLEND;
         out->mBlendSrc = GX_BL_SRCALPHA;
         out->mBlendDst = GX_BL_ONE;
         out->mBlendOp = GX_LO_CLEAR;
         break;
-    case 2:
+    case CScnEnvLgtFilterDesc::BLEND_SUBTRACT:
         out->mBlendType = GX_BM_SUBTRACT;
         out->mBlendSrc = GX_BL_SRCALPHA;
         out->mBlendDst = GX_BL_INVSRCALPHA;
         out->mBlendOp = GX_LO_CLEAR;
         break;
-    case 3:
+    case CScnEnvLgtFilterDesc::BLEND_INVERT:
         out->mBlendType = GX_BM_BLEND;
         out->mBlendSrc = GX_BL_INVDSTCLR;
         out->mBlendDst = GX_BL_ZERO;
@@ -388,12 +388,12 @@ float CScnEnvLgtAnim::sampleHermite(const CScnEnvLgtTrack* track) {
         if (mTime < p[0].time) {
             f32 denom = p[0].time - p[-1].time;
             f32 t = (mTime - p[-1].time) / denom;
-            f32 t2 = t * t;
-            f32 t3 = t * t2;
-            f32 h00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
-            f32 h10 = t3 - 2.0f * t2 + t;
-            f32 h01 = -2.0f * t3 + 3.0f * t2;
-            f32 h11 = t3 - t2;
+            f32 tSq = t * t;
+            f32 tCube = t * tSq;
+            f32 h00 = 2.0f * tCube - 3.0f * tSq + 1.0f;
+            f32 h10 = tCube - 2.0f * tSq + t;
+            f32 h01 = -2.0f * tCube + 3.0f * tSq;
+            f32 h11 = tCube - tSq;
             return p[-1].value * h00 + p[-1].outSlope * h10 + p[0].value * h01 + p[0].inSlope * h11;
         }
         p += 1;

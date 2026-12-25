@@ -66,9 +66,7 @@ CView::CView(const char* pName, CWorkThread* pParent)
 }
 
 CView::~CView() {
-    // The attached-work lists and the context ring are real members, so their
-    // destructors are compiler-generated (in reverse declaration order) after
-    // this body. Walk the attached lists before releasing their nodes.
+    // Walk the attached lists before their destructors release the nodes.
     for (reslist<WORK_ID>::const_iterator it = mWorkIDList.begin();
          it != mWorkIDList.end(); ++it) {
     }
@@ -217,11 +215,11 @@ void CView::updateMsg() {
                     mEventList.push_back(event);
                 }
                 if (getParentView() != nullptr) {
-                    u32 param = mContextMsg.front().get<u32>();
+                    u32 eventAddr = mContextMsg.front().get<u32>();
                     for (reslist<CWorkThread*>::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
                         CView* view = convertToView(*it);
                         if (view != nullptr) {
-                            view->enqueueContextMsg(param);
+                            view->enqueueContextMsg(eventAddr);
                         }
                     }
                 }
@@ -299,9 +297,9 @@ bool CView::detachRenderWork(CWorkThread* pThread) {
     return 1;
 }
 
-// Queues param as an event receiver (IWorkEvent*).
-bool CView::enqueueContextMsg(u32 param) {
-    mContextMsg.enqueue(MSG_ATTACH_EVENT, param);
+// Queues `event` as an event receiver (IWorkEvent*).
+bool CView::enqueueContextMsg(u32 event) {
+    mContextMsg.enqueue(MSG_ATTACH_EVENT, event);
     return true;
 }
 

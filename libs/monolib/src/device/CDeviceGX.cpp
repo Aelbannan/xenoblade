@@ -262,6 +262,3 @@ void CDeviceGX::setValues(GXPixelFmt format, u32 heapSize){
     pixelFormat = format;
     gxHeapSize = heapSize;
 }
-
-
-// dissolved monolibdata2 - device/CDeviceGX data now provided via retail copy (additive edit)

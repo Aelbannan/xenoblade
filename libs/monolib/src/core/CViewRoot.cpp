@@ -13,8 +13,6 @@
 #include "monolib/util/MemManager.hpp"
 #include "decomp.h"
 
-// sbss data owned by this TU: the root pointer and the render-disable flag.
-// The remaining three bytes of the retail 8-byte slot are linker tail padding.
 CViewRoot* CViewRoot::spInstance;
 u8 CViewRoot::sRenderViewDisabled;
 

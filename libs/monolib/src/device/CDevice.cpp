@@ -8,19 +8,12 @@
 using namespace ml;
 
 
-// The name buffers are retail-owned globals (JP symbols.txt names them
-// spNotRunningDeviceName / spColdStartNotRunningDeviceName); everything else
-// in this TU (vtables, RTTI records, base lists and type-name strings) is
-// emitted by MWCC from the real CDevice / CDeviceException hierarchy.
 
 
-// Retail keeps this class TU-local (anonymous namespace).
 namespace {
     class CDeviceException;
 }
-// File-scope C-linkage declaration: an anon-namespace declaration of this name
-// makes MWCC emit/reference the @unnamed-mangled symbol instead of the retail
-// spCDeviceExceptionInstance (reloc-name drift).
+// Declared here, outside the anonymous namespace: the symbol of retail has the plain name.
 extern CDeviceException* spCDeviceExceptionInstance;
 namespace {
     class CDeviceException;

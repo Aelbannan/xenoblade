@@ -16,9 +16,27 @@ class CLight;
 // State of one map element. The elements link to each other by index; a list
 // ends with sLodLinkSentinel.
 struct LODElem {
-    u32 mFlags;                // 0x00 bit 0: mSlot is a child block, bit 1: hidden, bit 5: does not loop,
-                               //      bit 6: stopped, bit 7: plays backwards, bit 8: stops at the next frame,
-                               //      bit 12: has groups, bit 13: group fade, bit 16: in the active list
+    // name-guess
+    enum Flag {
+        FLAG_IN_BLOCK = 0x1,         // mSlot is a child block
+        FLAG_HIDDEN = 0x2,
+        FLAG_SKIP_OPAQUE = 0x4,      // not drawn in draw chain 0; the next two: chains 1 and 2
+        FLAG_SKIP_TRANSLUCENT = 0x8,
+        FLAG_SKIP_BLOOM = 0x10,
+        FLAG_NO_LOOP = 0x20,
+        FLAG_STOPPED = 0x40,
+        FLAG_REVERSE = 0x80,         // plays backwards
+        FLAG_STOP_NEXT = 0x100,      // stops at the next frame
+        FLAG_OPAQUE_LATE = 0x400,    // the translucent pass draws its opaque part (0x200 << draw chain)
+        FLAG_HAS_GROUPS = 0x1000,
+        FLAG_GROUP_FADE = 0x2000,
+        FLAG_DRAW_BOTH = 0x4000,     // with FLAG_OPAQUE_LATE: draws its translucent part, too
+        FLAG_FADED = 0x8000,
+        FLAG_ACTIVE = 0x10000,       // in the active list
+        FLAG_FRAME_SET = 0x20000     // the frame was set from outside
+    };
+
+    u32 mFlags;                // 0x00 Flag
     f32 mFrame;                // 0x04 animation frame
     f32 mEndFrame;             // 0x08 last animation frame
     s16 mNearAlpha;            // 0x0C fades out close to the camera (0..255)
@@ -37,6 +55,17 @@ struct LODElem {
 
 // Where an element is placed, and how it is animated.
 struct LODElemDesc {
+    // name-guess
+    enum Flag {
+        FLAG_CAN_BE_HIDDEN = 0x1, // not drawn behind the collision
+        FLAG_HAS_SPEED = 0x2,     // has mSpeed
+        FLAG_NO_LOOP = 0x4,
+        FLAG_HAS_COLI = 0x8,      // has mColiIndex
+        FLAG_HAS_GROUPS = 0x10,
+        FLAG_MOVING = 0x20,       // drawn with an LODAnimElem
+        FLAG_OWN_MOVE_DIR = 0x40
+    };
+
     ml::CVec3 mPos;            // 0x00
     f32 mMtx[9];               // 0x0C rotation, row by row
     f32 mScaleX;               // 0x30 billboard width scale
@@ -46,16 +75,28 @@ struct LODElemDesc {
     u16 mLightScale;           // 0x3E fixed point (LODG3dMgr::setLightScale)
     u16 mId;                   // 0x40
     u16 mFrameCount;           // 0x42 0: not animated
-    u16 mFlags;                // 0x44 bit 1: has mSpeed, bit 3: has mColiIndex, bit 4: has groups,
-                               //      bit 5: drawn with an LODAnimElem, bit 6: own move direction
+    u16 mFlags;                // 0x44 Flag
     u8  mSpeed;                // 0x46 in tenths
     u8  mColiIndex;            // 0x47 LODColiRecord index
 };
 
 // What an element is drawn as. An element can have one per distance.
 struct LODTypeDesc {
+    // name-guess
+    enum Flag {
+        FLAG_OPAQUE = 0x1,      // draw chains it is in
+        FLAG_TRANSLUCENT = 0x2,
+        FLAG_BLOOM = 0x4,
+        FLAG_WANDER = 0x8,      // follows LODSwing::mWalks
+        FLAG_SWING_1 = 0x10,    // follow the three sets of LODSwing::mElems
+        FLAG_SWING_2 = 0x20,
+        FLAG_SWING_3 = 0x40,
+        FLAG_NEAR_FADE = 0x80,  // fades out near the camera
+        FLAG_IN_BLOCK = 0x8000
+    };
+
     u32 mData;                 // 0x00 model index, draw object offset or block index, by mKind and mFlags
-    u16 mFlags;                // 0x04 bits 0-2: draw chains, bit 7: fades out near the camera, bit 15: in a block
+    u16 mFlags;                // 0x04 Flag
     u16 mKind;                 // 0x06 1: model of the ResFile, else LodDrawDispatchTable index + 2
     u8  mPad_08[0x0C - 0x08];
     f32 mDrawDistance;         // 0x0C
@@ -91,13 +132,23 @@ struct LODBoxElem {
 
 // Moves its elements along a line and turns them.
 struct LODAnimDesc {
+    // name-guess
+    enum Flag {
+        FLAG_STILL = 0x1,
+        FLAG_RANDOM_START = 0x2,
+        FLAG_TURN_X = 0x4,
+        FLAG_TURN_Y = 0x8,
+        FLAG_TURN_Z = 0x10,
+        FLAG_TURN = 0x1C
+    };
+
     u8  mPad_00[0x4];
     u16 mElemCount;            // 0x04
     u16 mTypeCount;            // 0x06 used entries of mTypes
     u8  mPad_08[0x18 - 0x8];
     u32 mElemOffset;           // 0x18 element indices
     u16 mTypes[4];             // 0x1C types by distance
-    u32 mFlags;                // 0x24 bit 0: stands still, bit 1: random start, bits 2-4: turns around x, y, z
+    u32 mFlags;                // 0x24 Flag
     nw4r::math::VEC3 mMoveDir; // 0x28
     f32 mTurnX;                // 0x34 turns per cycle
     f32 mTurnY;                // 0x38
@@ -118,9 +169,14 @@ struct LODTexNameGroup {
 struct LODFileHeader {
     enum { MAGIC = 'LODI', SIZE = 0xC00 };
 
+    // name-guess
+    enum Flag {
+        FLAG_TEX_NAMES = 0x10  // has mTexNameOffset
+    };
+
     u32 mMagic;                // 0x00
     u32 mVersion;              // 0x04
-    u32 mFlags;                // 0x08 bit 4: has mTexNameOffset
+    u32 mFlags;                // 0x08 Flag
     u32 mMdlFileOffset;        // 0x0C ResFile of the models, 0: none
     u8  mPad_10[0x14 - 0x10];
     u32 mSize;                 // 0x14 up to the first block
@@ -178,7 +234,14 @@ struct LodTransform {
 
 // Node of a draw object's hierarchy.
 struct LodNode {
-    u16 mFlags;                // 0x00 bit 0: drawn with, bit 1: has mMtx, bit 2: moves collision
+    // name-guess
+    enum Flag {
+        FLAG_DRAWN = 0x1,      // something is drawn with it
+        FLAG_HAS_MTX = 0x2,
+        FLAG_MOVES_COLI = 0x4
+    };
+
+    u16 mFlags;                // 0x00 Flag
     u8  mXformType;            // 0x02 sColiXformDispatch index: which values are not at rest
     u8  mMtxSlot;              // 0x03 GX matrix slot
     u16 mParent;               // 0x04 1-based, 0 = none
@@ -192,7 +255,14 @@ struct LodNode {
 
 // Collision of a moving element.
 struct LODColiRecord {
-    u32 mFlags;                // 0x00 bit 0: moves with a draw object, bit 1: visibility curve, bit 2: mLoopFrame is set
+    // name-guess
+    enum Flag {
+        FLAG_MOVES = 0x1,      // with a draw object
+        FLAG_VISIBILITY = 0x2, // has a visibility curve
+        FLAG_LOOP_FRAME = 0x4  // mLoopFrame is set
+    };
+
+    u32 mFlags;                // 0x00 Flag
     u32 mCurveList;            // 0x04 list of the visibility curve (sLodCurveListOffsets)
     u16 mTypeIndex;            // 0x08 type whose draw object moves
     u16 mLoopFrame;            // 0x0A start of the looping part
@@ -218,7 +288,13 @@ struct LODAnimElem {
 
 // Memory of a block. The pool is a list of them; the data follows the header.
 struct LODPoolBlock {
-    u32 mFlags;                // 0x00 bit 0: in use, bit 1: loaded
+    // name-guess
+    enum Flag {
+        FLAG_USED = 0x1,
+        FLAG_LOADED = 0x2
+    };
+
+    u32 mFlags;                // 0x00 Flag
     u32 mSize;                 // 0x04 with this header
     LODPoolBlock* mNext;       // 0x08
     u32 field_0xC;             // 0x0C
@@ -246,6 +322,20 @@ namespace LOD {
  */
 class LODMemMan : public IWorkEvent {
 public:
+    // name-guess: loading state (mFlags)
+    enum Flag {
+        FLAG_CREATED = 0x1,
+        FLAG_LOADED = 0x2,
+        FLAG_NAME_VALID = 0x4,    // mName is the file that is loaded
+        FLAG_LOAD_HEADER = 0x10,  // what is loaded
+        FLAG_LOAD_FILE = 0x20,
+        FLAG_LOAD_BLOCK = 0x40,
+        FLAG_LOAD = 0x70,
+        FLAG_READING = 0x10000,
+        FLAG_READ_DONE = 0x20000,
+        FLAG_GIVEN = 0x40000000   // the file is given from outside, nothing is loaded
+    };
+
     LODMemMan() : mName(true) {
         mData = 0;
         mSecondaryData = 0;

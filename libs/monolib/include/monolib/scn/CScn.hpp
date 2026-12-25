@@ -7,10 +7,7 @@
 #include "monolib/util/FixStr.hpp"
 #include <revolution/mtx/mtxtypes.h>
 
-// Canonical CScn definition. Every TU that needs CScn (kyoshin render-callback
-// users, monolib scene managers, CScnNw4r) includes this header.
-// Kept lean on purpose (no umbrella includes, no C-linkage imports) so that any
-// TU can include it without dragging in unrelated declarations.
+// The scene. The header stays lean, so that every file that needs CScn can include it.
 
 class IScnRender;
 class IScnRenderPair;
@@ -93,8 +90,7 @@ public:
     void Term();
     virtual void Move();
     virtual void Draw();
-    // IWorkEvent overrides (secondary base): MWCC appends their real slots
-    // to the end of __vt__4CScn in this declaration order.
+    // IWorkEvent overrides.
     virtual bool WorkEvent4();
     virtual bool WorkEvent3(CEventScript* pEvent);
     CScnRoot* getRoot() { return mRoot; }
@@ -112,7 +108,7 @@ public:
     CScnItemId* createItemId(void* data, const char* name);
     // Model / animation item factories (relays to the CScnItemModel and
     // CScnItemAnim creators).
-    CScnItemModel* loadModel(nw4r::g3d::ResFileData* data, s32 param, u32 enable);
+    CScnItemModel* loadModel(nw4r::g3d::ResFileData* data, s32 drawGroup, u32 enable);
     CScnItemModel* loadModel(nw4r::g3d::ResFileData* data);
     IEffectAct* createModel(nw4r::g3d::ResFileData* data, int);
     CScnItemAnim* createItemAnim(nw4r::g3d::ResFileData* data, const char* name);

@@ -1,4 +1,3 @@
-// Decompiled for monolib/src/scn/CScnFrame
 
 #include <types.h>
 #include "libs/monolib/src/scn/CScnFrame.hpp"

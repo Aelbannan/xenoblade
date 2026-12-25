@@ -1,4 +1,3 @@
-// Decompiled CScnFadeMan catalog TU for monolib/src/scn/CScnFadeMan
 #include "monolib/scn/CScnFadeMan.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/core/CView.hpp"
@@ -65,8 +64,6 @@ void CScnFadeMan::update() {
 
 // --- cbRenderBefore ---------------------------------------------------------
 
-// The const self view preserves the retail load schedule (MWCC_CASES
-// "const-self lever").
 void CScnFadeMan::cbRenderBefore(CScn*) {
     const CScnFadeMan* self = this;
     if (0.0f == self->mCurrentColor.a) {

@@ -73,9 +73,17 @@ public:
     // name-guess: the font layer that belongs to `owner`, or null.
     CDeviceFontLayer* findLayer(CFontLayer* owner);
 
+    // name-guess: waiting for the file device, loading a font, fonts to set up
+    enum FontState {
+        FONT_STATE_WAIT_DEVICE,
+        FONT_STATE_LOADING,
+        FONT_STATE_SET_UP,
+        FONT_STATE_DONE
+    };
+
     //0x0: vtable
     //0x0-1c8: CDeviceBase
     reslist<IDeviceFontInfo*> mInfoList; //0x1C8
     CFontLayer* mFontLayer;              //0x1E8 device-owned (exception) layer
-    s32 mFontState; // 0x1EC 0 waits for the file device, 1 loads, 2 fonts to set up, 3 done
+    s32 mFontState; // 0x1EC FontState
 };

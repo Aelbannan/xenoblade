@@ -63,8 +63,7 @@ namespace ml {
             return color;
         }
 
-        /* Nesting the variables in a nameless makes mwcc use lwz/stw for struct copies,
-        which is more efficient than lfs/stfd. */
+        //In a nameless struct: a copy of the whole moves words.
         struct{
             float r;
             float g;

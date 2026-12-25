@@ -23,6 +23,15 @@ public:
 
     DECL_WORKTHREAD_CREATE(CDeviceFileDvd);
 
+    // name-guess: mState, a step of wkUpdate
+    enum FileState {
+        FILE_STATE_OPEN,
+        FILE_STATE_START_READ,
+        FILE_STATE_POLL_DRIVE,
+        FILE_STATE_FINISH_READ,
+        FILE_STATE_WAIT_JOB_END
+    };
+
     static void isRequestFile(const char* pPath);
     static void cancel(CFileHandle* pHandle);
     static void cancelCurrent();
@@ -40,7 +49,7 @@ public:
 
     //0x0: vtable (compiler-emitted)
     //0x0-0x1C4: CWorkThread
-    int mState;              //0x1C4
+    int mState;              //0x1C4 FileState
     WORK_ID mActiveWorkID;   //0x1C8 (job whose file was just read)
     u32 mTransferredSize;    //0x1CC
     u8 mFileOpen;            //0x1D0

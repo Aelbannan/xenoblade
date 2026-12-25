@@ -34,12 +34,7 @@ void CEBuildSinCos(void) {
     sCosTable[359].delta = sCosTable[0].value - prevCos;
 }
 
-// ---------------------------------------------------------------------------
-// Paired-single vector lerps: out = a + (b - a) * t.  The retail bodies are
-// psq_l/ps_sub/ps_madds0 kernels that MWCC cannot emit from scalar C++ (the
-// auto-vectorizer keeps lfs/fsubs/fmadds), so the Wii/MWCC build ships the
-// retail kernel via the isolated PS backend; the scalar lerp below is the
-// PC/NONMATCHING fallback.
-// ---------------------------------------------------------------------------
+// Vector lerps: out = a + (b - a) * t. The Wii has them in paired singles (CESinCos_ps.inl);
+// other compilers use the scalar versions below.
 
 #include "monolib/effect/CESinCos_ps.inl"

@@ -17,7 +17,7 @@ struct EffObjFlags {
     u16 mBit13:1;     // 0x2000
     u16 mSigned:1;    // 0x1000 arg7 >= 0
     u16 mEmitType:1;  // 0x0800 emitter type 0x10..0x14 (direct-priority path)
-    u16 mBit10:1;     // 0x0400
+    u16 mIsModel:1;   // 0x0400 the nodes are models, NODE_MODEL_*
     u16 mSelect:2;    // 0x0300 blob +0x08
     u16 mOnTop:1;    // 0x0080 blob +0x0e
     u16 mNoFog:1;     // 0x0040 blob +0x0f
@@ -65,8 +65,24 @@ struct ToneTable {
 // Effect object: emits nodes (EffectScene) and draws them. Kept in a pool, see
 // SchedFx_FetchByHandle.
 struct CEffectObj {
+    // name-guess: how a node is shown. Quads and models face the view, turn about y to the camera,
+    // stand or lie by their own angles, or lie along their direction; the strip joins all nodes.
+    enum NodeStyle {
+        NODE_QUAD_VIEW,
+        NODE_QUAD_YAW,
+        NODE_QUAD_UPRIGHT,
+        NODE_QUAD_LYING,
+        NODE_QUAD_DIRECTION,
+        NODE_STRIP,
+        NODE_MODEL_VIEW,
+        NODE_MODEL_YAW,
+        NODE_MODEL_UPRIGHT,
+        NODE_MODEL_LYING,
+        NODE_MODEL_DIRECTION
+    };
+
     s32 mType;               // 0x00: effect type
-    s32 mBlendMode;          // 0x04: blend mode (6..10 = additive, mBit10)
+    s32 mNodeStyle;          // 0x04: NodeStyle
     CSchedule* mSchedule;    // 0x08: owning schedule
     f32 mTime;               // 0x0c: elapsed frames
     s16 mStartFrame;         // 0x10: first spawn frame (<= 0: immediate)
@@ -150,7 +166,7 @@ struct CEffectObj {
 
     // Out-of-line accessors (EffectScene).
     s32 getType() const;
-    s32 getBlendMode() const;
+    s32 getNodeStyle() const;
 
     s32 init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* sched, s32 parent, u8 timerSlot);
     void renderInScene();
@@ -167,6 +183,6 @@ struct CEffectObj {
     void updateFrame();
     void stepNode();
     void pickEmitVec(ml::CVec3* out, s32 mode, s32 fill, const ml::CVec3* in, const ml::CVec3* refPos);
-    void emitUpdate(EffectScene* node, const ml::CMat34& m1,
-                           const ml::CMat34& m2, const ml::CMat34& m3, const ml::CMat34& m4);
+    void emitUpdate(EffectScene* node, const ml::CMat34& posScaled,
+                           const ml::CMat34& targetScaled, const ml::CMat34& posMtx, const ml::CMat34& targetMtx);
 };                           // size 0x22C

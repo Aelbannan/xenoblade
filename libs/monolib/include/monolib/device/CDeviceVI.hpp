@@ -8,9 +8,8 @@
 #include <revolution/GX.h>
 #include <revolution/VI.h>
 
-//size: 0x2C8
-// IErrorWii is a private base, as in CLibCri: MWCC lists only public bases in the
-// RTTI base list, and retail's list for CDeviceVI has no IErrorWii entry.
+// size: 0x2C8
+// IErrorWii is a private base, as in CLibCri: the RTTI of CDeviceVI does not list it.
 class CDeviceVI : public CDeviceBase, IErrorWii {
 public:
     CDeviceVI(const char* pName, CWorkThread* pParent);

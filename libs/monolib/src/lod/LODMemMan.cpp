@@ -50,16 +50,16 @@ void LOD::LODG3dMgr::reloadChildGxLights(int childIdx) {
     GXColor baseColor = {0, 0, 0, 255};
     for (; i < p->mSlotCount; i++) {
         if (p->mUsedMask & (1 << i)) {
-            f32 c0 = mLightScale * (limit * p->mSlotColors[i].r);
-            f32 c1 = mLightScale * (limit * p->mSlotColors[i].g);
-            f32 c2 = mLightScale * (limit * p->mSlotColors[i].b);
-            if (c0 > limit) c0 = limit;
-            if (c1 > limit) c1 = limit;
-            if (c2 > limit) c2 = limit;
+            f32 r = mLightScale * (limit * p->mSlotColors[i].r);
+            f32 g = mLightScale * (limit * p->mSlotColors[i].g);
+            f32 b = mLightScale * (limit * p->mSlotColors[i].b);
+            if (r > limit) r = limit;
+            if (g > limit) g = limit;
+            if (b > limit) b = limit;
             GXColor color = baseColor;
-            color.r = (u8)c0;
-            color.g = (u8)c1;
-            color.b = (u8)c2;
+            color.r = (u8)r;
+            color.g = (u8)g;
+            color.b = (u8)b;
             GXInitLightColor(&p->mLightObjs[i], color);
             GXLoadLightObjImm(&p->mLightObjs[i], (GXLightID)(1 << i));
         }
@@ -73,9 +73,9 @@ LODBlockHeader* LOD::LODMemMan::allocatePoolBlock(LODPoolBlock* head, u32 size, 
     s32 end = (s32)size + 32;
     while (cur) {
         u32 fl = cur->mFlags;
-        if (!(fl & 1)) {
+        if (!(fl & LODPoolBlock::FLAG_USED)) {
             if ((s32)cur->mSize >= end) {
-                cur->mFlags = fl | 1;
+                cur->mFlags = fl | LODPoolBlock::FLAG_USED;
                 cur->field_0xC = 0;
                 cur->mId = (u32)id;
                 s32 rem = (s32)cur->mSize - end;
@@ -105,7 +105,7 @@ void LOD::LODMemMan::freePoolBlock(LODPoolBlock* list, LODBlockHeader* data) {
             if (prev == 0) {
                 return;
             }
-            if ((prev->mFlags & 1) != 0) {
+            if ((prev->mFlags & LODPoolBlock::FLAG_USED) != 0) {
                 return;
             }
             prev->mSize = cur->getSize() + prev->getSize();
@@ -120,7 +120,7 @@ void LOD::LODMemMan::freePoolBlock(LODPoolBlock* list, LODBlockHeader* data) {
 LODPoolBlock* LOD::LODMemMan::findPoolBlockById(LODPoolBlock* head, int id) {
     LODPoolBlock* cur = head;
     while (cur) {
-        if ((cur->mFlags & 1) && id == (int)cur->mId) {
+        if ((cur->mFlags & LODPoolBlock::FLAG_USED) && id == (int)cur->mId) {
             return cur;
         }
         cur = cur->mNext;
@@ -132,8 +132,8 @@ LODPoolBlock* LOD::LODMemMan::findPoolBlockById(LODPoolBlock* head, int id) {
 void LOD::LODMemMan::markPoolBlockReady(LODPoolBlock* list, LODBlockHeader* data) {
     LODPoolBlock* cur = list;
     while (cur) {
-        if ((cur->mFlags & 1) && cur->getData() == data) {
-            cur->mFlags |= 2;
+        if ((cur->mFlags & LODPoolBlock::FLAG_USED) && cur->getData() == data) {
+            cur->mFlags |= LODPoolBlock::FLAG_LOADED;
             return;
         }
         cur = cur->mNext;
@@ -181,7 +181,7 @@ void LOD::LODMemMan::initElementBuffers(u32 handle, u32 size) {
         }
     }
     mPool = 0;
-    mFlags = 1;
+    mFlags = FLAG_CREATED;
     mDataSize = size;
     mFile = 0;
     mName = "";
@@ -214,14 +214,14 @@ void LOD::LODMemMan::cancelFileAndRelease() {
         CDeviceFile::cancel(mFile);
         mFile = 0;
     }
-    mFlags &= 0xFFFCFF8D;
+    mFlags &= ~(FLAG_LOADED | FLAG_LOAD | FLAG_READING | FLAG_READ_DONE);
     if (mSecondaryData) {
         DELETE_OBJ(mSecondaryData);
     }
 }
 
 void LOD::LODMemMan::clearFlagAndResetName() {
-    mFlags &= ~4u;
+    mFlags &= ~FLAG_NAME_VALID;
     mName = "";
 }
 
@@ -273,10 +273,10 @@ void LOD::LODMemMan::adjustBufferOffsets(int elemCount, int typeCount, int fileS
 LODBlockHeader* LOD::LODMemMan::getOrCreatePoolData(int id) {
     LODPoolBlock* block = LOD::LODMemMan::findPoolBlockById(mPool, id);
     if (block != 0) {
-        if (!(block->mFlags & 2)) return 0;
+        if (!(block->mFlags & LODPoolBlock::FLAG_LOADED)) return 0;
         return block->getData();
     }
-    if (!(mFlags & 0x70)) {
+    if (!(mFlags & FLAG_LOAD)) {
         int idx = id * 2;
         u32* blocks = mData->mBlocks;
         LODBlockHeader* data = LOD::LODMemMan::allocatePoolBlock(mPool, blocks[idx + 1], id);
@@ -284,7 +284,7 @@ LODBlockHeader* LOD::LODMemMan::getOrCreatePoolData(int id) {
             mBlock = data;
             mBlockOffset = blocks[idx];
             mBlockSize = blocks[idx + 1];
-            mFlags |= 0x40;
+            mFlags |= FLAG_LOAD_BLOCK;
         }
     }
     return 0;
@@ -295,7 +295,7 @@ void LOD::LODMemMan::freeBlock(LOD::LODMemMan* manager, LODBlockHeader* data) {
 }
 
 void LOD::LODMemMan::setArchiveReadyFlag() {
-    mFlags |= 0x40000000;
+    mFlags |= FLAG_GIVEN;
 }
 
 // Loads in steps: first the header of the file, then the rest, then blocks as they
@@ -303,27 +303,27 @@ void LOD::LODMemMan::setArchiveReadyFlag() {
 void LOD::LODMemMan::driveArchiveLoadState() {
     u32 flags = mFlags;
     if (flags & 0x80000000u) return;
-    if (flags & 0x40000000u) return;
-    if (!(flags & 0x70)) return;
-    if (flags & 0x10) {
-        if (flags & 0x10000) {
-            if (flags & 0x20000) {
-                mFlags = (flags & ~0x30010u) | 0x20;
+    if (flags & FLAG_GIVEN) return;
+    if (!(flags & FLAG_LOAD)) return;
+    if (flags & FLAG_LOAD_HEADER) {
+        if (flags & FLAG_READING) {
+            if (flags & FLAG_READ_DONE) {
+                mFlags = (flags & ~(FLAG_LOAD_HEADER | FLAG_READING | FLAG_READ_DONE)) | FLAG_LOAD_FILE;
             }
         } else {
-            mFlags = flags | 0x10000;
+            mFlags = flags | FLAG_READING;
             mFile = CDeviceFile::readCommonArchiveFile(
                 mData, mName.c_str(), this, 0, LODFileHeader::SIZE);
         }
     }
     flags = mFlags;
-    if (flags & 0x20) {
-        if (flags & 0x10000) {
-            if (flags & 0x20000) {
-                mFlags = (flags & ~0x30020u) | 0x6;
+    if (flags & FLAG_LOAD_FILE) {
+        if (flags & FLAG_READING) {
+            if (flags & FLAG_READ_DONE) {
+                mFlags = (flags & ~(FLAG_LOAD_FILE | FLAG_READING | FLAG_READ_DONE)) | FLAG_LOADED | FLAG_NAME_VALID;
             }
         } else {
-            mFlags = flags | 0x10000;
+            mFlags = flags | FLAG_READING;
             LODFileHeader* file = mData;
             if (file->mMagic == LODFileHeader::MAGIC && file->mVersion >= 0x3ED) {
                 mFile = CDeviceFile::readCommonArchiveFile(
@@ -334,7 +334,7 @@ void LOD::LODMemMan::driveArchiveLoadState() {
                     CDeviceFile::cancel(mFile);
                     mFile = 0;
                 }
-                mFlags &= ~0x30072u;
+                mFlags &= ~(FLAG_LOADED | FLAG_LOAD | FLAG_READING | FLAG_READ_DONE);
                 if (mSecondaryData) {
                     DELETE_OBJ(mSecondaryData);
                 }
@@ -342,14 +342,14 @@ void LOD::LODMemMan::driveArchiveLoadState() {
         }
     }
     flags = mFlags;
-    if (flags & 0x40) {
-        if (flags & 0x10000) {
-            if (flags & 0x20000) {
-                mFlags = flags & ~0x30040u;
+    if (flags & FLAG_LOAD_BLOCK) {
+        if (flags & FLAG_READING) {
+            if (flags & FLAG_READ_DONE) {
+                mFlags = flags & ~(FLAG_LOAD_BLOCK | FLAG_READING | FLAG_READ_DONE);
                 LOD::LODMemMan::markPoolBlockReady(mPool, mBlock);
             }
         } else {
-            mFlags = flags | 0x10000;
+            mFlags = flags | FLAG_READING;
             mFile = CDeviceFile::readCommonArchiveFile(
                 mBlock, mName.c_str(), this, mBlockOffset, mBlockSize);
         }
@@ -361,7 +361,7 @@ bool LOD::LODMemMan::OnFileEvent(CEventFile* evt) {
     if (current == evt->mFileHandle) {
         u32 flags = mFlags;
         mFile = 0;
-        mFlags = flags | 0x20000;
+        mFlags = flags | FLAG_READ_DONE;
     }
     return true;
 }

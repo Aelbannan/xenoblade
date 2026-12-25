@@ -43,8 +43,8 @@ void CScnBloom::drawFilter(CScn* scene) {
             GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
             GXSetNumTevStages(1);
             GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-            setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVPREV);
-            setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
+            setupLightTevColor(GX_TEVSTAGE0, LIGHT_TEV_COLOR_RAS_TEX, GX_TEVPREV);
+            setupLightTevAlpha(GX_TEVSTAGE0, LIGHT_TEV_ALPHA_RAS, GX_TEVPREV);
             tex->blitViewRect(0, 1);
 
             // Tile sizes: the view divided by mTileDivisor, rounded up to an even
@@ -86,10 +86,10 @@ void CScnBloom::drawFilter(CScn* scene) {
                 GXSetNumTevStages(2);
                 GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
                 GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD1, GX_TEXMAP1, GX_COLOR0A0);
-                setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVPREV);
-                setupLightTevColor(GX_TEVSTAGE1, 5, GX_TEVPREV);
-                setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
-                setupLightTevAlpha(GX_TEVSTAGE1, 4, GX_TEVPREV);
+                setupLightTevColor(GX_TEVSTAGE0, LIGHT_TEV_COLOR_RAS_TEX, GX_TEVPREV);
+                setupLightTevColor(GX_TEVSTAGE1, LIGHT_TEV_COLOR_PREV, GX_TEVPREV);
+                setupLightTevAlpha(GX_TEVSTAGE0, LIGHT_TEV_ALPHA_RAS, GX_TEVPREV);
+                setupLightTevAlpha(GX_TEVSTAGE1, LIGHT_TEV_ALPHA_PREV_TEX, GX_TEVPREV);
                 GXLoadTexObj(&mTexObj, GX_TEXMAP1);
             }
             for (int i = 0; i < count; i++) {

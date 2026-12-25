@@ -1,17 +1,13 @@
 #pragma once
 
-// cf::ItemImpl (retail RTTI __RTTI__Q22cf8ItemImpl) and its eight concrete
-// item kinds (retail vtables __vt__Q22cf21ItemPurifyKessyouImpl ..
-// __vt__Q22cf13ItemDummyImpl, 0xA0 bytes = RTTI + 0 + 38 virtuals, base lists
-// from the retail hierarchy objects). Shared by the item owner
+// cf::ItemImpl and its eight concrete item kinds. Shared by the item owner
 // (kyoshin/cf/CItem.hpp) and its UI callers. Every virtual takes the item
-// record it operates on; the impl objects themselves are stateless
-// (vptr-only singletons handed out by CItemData::getImpl).
+// record it operates on; the impl objects themselves have no members
+// (singletons handed out by CItemData::getImpl).
 //
-// Slot ownership comes from the retail vtables: a body shared by unrelated
-// kinds is the ItemImpl default, a body shared by a kind and its subclass
-// belongs to the kind. Slots 0x10/0x14/0x18/0x20/0x24 have no shared body
-// (every kind overrides them), so they are pure.
+// A function that unrelated kinds share is the default in ItemImpl, one that a
+// kind shares with its subclass belongs to the kind. Those that every kind
+// overrides are pure.
 #include <types.h>
 
 struct CItemData;

@@ -45,14 +45,11 @@ extern const char* sItemNameTableA[7];
 extern const char* sItemNameTableB[7];
 extern const char* sItemNameTableC[7];
 
-// 4-byte .sdata column-name pointer globals (retail reads them with a plain
-// lwz sym@sda21(r0) - d-form r0 is the literal-zero base, not an index).
+// Column names of the item names.
 extern const char* sItemNameColumnA;
 extern const char* sItemNameColumnB;
 
-// u8 min/max pair table indexed by CItem_refRow2's slot-size roll. Fixed
-// size keeps it sdata-eligible (an incomplete array type is not, so MWCC
-// would emit lis/addi instead of the retail li sym@sda21).
+// u8 min/max pair table indexed by CItem_refRow2's slot-size roll.
 struct CItemSlotSizeRange {
     u8 min;
     u8 max;
@@ -61,9 +58,7 @@ extern CItemSlotSizeRange sItemSlotSizeRange[4];
 
 // Item-name prefix string used by buildCrystalName's per-language name
 // concatenation (copied to the prefix buffer, then appended in language-
-// specific order). Fixed size keeps it sdata-eligible (an incomplete array
-// type is not, so MWCC would emit lis/addi instead of the retail li
-// sym@sda21). Retail bytes C2 B6 00 (UTF-8 pilcrow).
+// specific order): a UTF-8 pilcrow.
 extern char sItemSortNamePrefix[3];
 
 // Column name; the last character of the string is replaced with '1'.. per loop iteration.
@@ -92,8 +87,7 @@ enum ItemKind {
     ITEM_KIND_ARTS = 13 // ITM_artslist
 };
 
-// Packed item word at +0x00 of every item record. PPC bitfields allocate
-// from the MSB: the item id is the top 12 bits (retail `srwi 20`).
+// Packed item word at +0x00 of every item record. The item id is the top 12 bits.
 struct CItemWord {
     /* bits  0-11 */ u32 mId : 12;    // item family id (ITM itemList row)
     /* bits 12-15 */ u32 mKind : 4;   // ItemKind (getItemKindSize key)
@@ -189,13 +183,11 @@ struct CItemData {
         mWord.mKind = kind;
         mWord.mRow = row;
     }
-    // name-guess. Item id and category of the item word. Retail numbers both values as results of an
-    // inlined call (GetItemBasePrice, calcEIBCountKey).
+    // name-guess. Item id and category of the item word.
     u16 getId() { return mWord.mId; }
     u16 getKind() { return mWord.mKind; }
     u8 getSlotNum() const { return mCount; }
-    // Rank/sub-category bits of the item word. Const read: retail reloads the
-    // word before a following rank store (const and non-const loads do not CSE).
+    // Rank/sub-category bits of the item word.
     u32 getItemCat() const { return mWord.mCat; }
     s16 getSlotGemId(s32 idx) const { s16 v = 0; if (idx < getSlotNum()) v = mEntries[idx]; return v; }
     void clearSlotGems();
@@ -204,14 +196,11 @@ struct CItemData {
     void reCount();
 
     // Rank through the item's impl (defined after CItemData::getImpl).
-    // Retail callers narrow the virtual's u32 to u16 right after the call
-    // (clrlwi 16) and only then to u8, which is this inline's return type.
     u16 getRank();
     // Skill id/value through the item's impl (same shape as getRank).
     u16 getSkillId();
     int getSkillValue();
-    // Gem slots through the item's impl. Retail's copies stand in the CfGameManager TU after
-    // the first functions that use them, transferMemberEquipment and checkCharItems.
+    // Gem slots through the item's impl.
     u16 getGemSlotNum() const;
     const CItemRec* getGemSlot(u32 idx) const;
     u32 getGemSlotId(int idx) const;
@@ -297,15 +286,9 @@ struct CItemData {
 
 // Four 52-byte item records followed by a u32 count (stride 0x34; count at
 // 0xD0). CItem_refreshFourRec refreshes each record in place.
-// The user-provided constructor (zeroes each record's packed word + flag
-// halfword and the count) makes the globals non-trivial, which is what
-// generates retail's sinit_8015B9D8 static initializer.
 struct CItemFour {
     /* 0x00 */ CItemData mItems[4];
     /* 0xD0 */ u32 mCount;
-    // mem-initializer form: CMenuGetItemMulti's ctor re-derives &mCount
-    // after the record loop (retail 0x801B2690), which the body-assignment
-    // form does not.
     CItemFour() : mCount(0) {}
 
     CItemData& getItem(int i) { return mItems[i]; }
@@ -339,9 +322,7 @@ struct CItemFour {
 extern CItemFour sItemFourBlock;
 extern CItemFour sCItemFourSharedBlock;
 
-// Scratch item record built by CItem_rollTwoCol / CItem_rollTwoColAlt (52 bytes):
-// packed word at 0x00 and u16 at 0x04 - the retail initializes both to zero
-// (stw + sth) before the bulk 0x34 memset.
+// Scratch item record built by CItem_rollTwoCol / CItem_rollTwoColAlt (52 bytes).
 struct CItemScratch {
     /* 0x00 */ u32 field_00;
     /* 0x04 */ u16 field_04;
@@ -484,9 +465,8 @@ inline int CItemData::getSkillValue() {
 // characters (ids 1..13) each own six equip slots and up to eight parallel
 // (item id, slot, sub-index) tuples. Every array is indexed by the id itself,
 // so row 0 is unused and row 13 runs one row past the end, as in retail (its
-// CItemBlock::rebuildTables frame has room for 0x30C bytes and no more). The
-// entries are signed so the retail's `li r31, -1` clear value materialises
-// as a signed -1 (u16 fields would force a lis/subi 0xFFFF pair).
+// CItemBlock::rebuildTables has room for 0x30C bytes and no more). -1 is an
+// empty entry.
 struct CItemPartySlots {
     /* 0x000 */ s16 mSlots[13][6];
     /* 0x09C */ s16 mArr1[13][8];

@@ -1,5 +1,5 @@
 // The block all walk nodes are allocated from. Taken for a file of its own: CWalkerSet calls
-// even the one-line members, which the compiler would inline within one file.
+// even the one-line members.
 
 #include <harness_catalog.h>
 #include <types.h>

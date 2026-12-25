@@ -90,7 +90,7 @@ int CSchedule::Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsig
 
     mPriority = PRIORITY_BY_DISTANCE;
     mChannel = 0;
-    mColorChannel = 0;
+    mColorChannel = COLOR_CHANNEL_ALL;
 
     for (int i = 0; i < 32; i++) {
         mHandles[i] = -1;

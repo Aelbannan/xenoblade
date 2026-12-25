@@ -8,7 +8,7 @@
 CLibHbmControl* CLibHbmControl::spInstance;
 
 CLibHbmControl::CLibHbmControl(const char* pName, CWorkThread* pParent) : CProc(pName, pParent, MAX_CHILD),
-mHbmPhase(0),
+mHbmPhase(PHASE_LOAD),
 mWaitTimer(0) {
     spInstance = this;
     mType = THREAD_CLIBHBMCONTROL;
@@ -27,7 +27,7 @@ bool CLibHbmControl::isActive(){
     CLibHbmControl* hbmControl = spInstance;
 
     if(hbmControl == nullptr) return false;
-    return hbmControl->mHbmPhase == 3;
+    return hbmControl->mHbmPhase == PHASE_ACTIVE;
 }
 
 // Keeps a cursor coordinate on the screen.
@@ -119,12 +119,12 @@ inline void CLibHbmControl::updateController(int index){
 // carries out the chosen button.
 void CLibHbmControl::wkUpdate(){
     switch(mHbmPhase){
-        case 0:
+        case PHASE_LOAD:
             CLibHbm::loadHbmArcFile();
             mHbmPhase++;
             mWaitTimer = 210;
             break;
-        case 1:
+        case PHASE_WAIT_FILES:
             // Give up when the files do not arrive in time.
             if(!CDeviceFileCri::getInstance()->isException() && --mWaitTimer <= 0){
                 wkSetEvent(CWorkThread::EVT_NONE);
@@ -132,16 +132,16 @@ void CLibHbmControl::wkUpdate(){
             }
 
             if(CLibHbm::isLoadFailed()){
-                mHbmPhase = 0;
+                mHbmPhase = PHASE_LOAD;
             }else if(CLibHbm::isHbmMemPointerValid()){
                 mHbmPhase++;
             }
             break;
-        case 2:
+        case PHASE_INIT:
             CLibHbm::initHbm();
             mHbmPhase++;
             break;
-        case 3:
+        case PHASE_ACTIVE:
             for(u32 i = 0; i < WPAD_MAX_CONTROLLERS; i++){
                 updateController(i);
             }

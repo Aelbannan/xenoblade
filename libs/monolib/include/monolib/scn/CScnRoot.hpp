@@ -10,12 +10,8 @@ class CScnItemCamera;
 class CScnItemModel;
 struct ScnInitParam;
 
-// Scene-root base (size 0xC). Polymorphic: __vt__8CScnRoot (CScnRoot.cpp
-// .data) = [rtti, 0, dtor, 7 pure slots, getGroupHandle, getBaseHandle,
-// getAllocHandle, pure getBloom]; the three handle getters default to an
-// invalid handle. (getBloom must live here: CScnRootNw4r's table has it at
-// +0x34 ahead of the IScnObjCallback secondary table, where MWCC would
-// append a newly introduced virtual instead.)
+// Scene-root base (size 0xC): an abstract interface but for the three handle getters,
+// which default to an invalid handle.
 // CScnRootNw4r (CScnRootNw4r.hpp) is the only concrete implementation.
 class CScnRoot {
 public:

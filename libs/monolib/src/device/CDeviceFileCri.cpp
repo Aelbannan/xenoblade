@@ -9,7 +9,7 @@ static ml::FixStr<128> sFileCriState;
 
 CDeviceFileCri::CDeviceFileCri(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0x100) {
-    mState = 0;
+    mState = FILE_STATE_OPEN;
     mActiveWorkID = (WORK_ID)-1;
     unk1D0 = 0;
     mADXFHandle = nullptr;
@@ -26,9 +26,6 @@ CDeviceFileCri::CDeviceFileCri(const char* pName, CWorkThread* pParent)
     CException::AddToGlobalArray(this);
 }
 
-// Member destructor: the compiler restores both vptrs up front, runs the
-// body (second-base teardown via RemoveFromGlobalArray, singleton clear, buffer free),
-// then the CWorkThread base dtor and the deleting-dtor `delete this` tail.
 CDeviceFileCri::~CDeviceFileCri() {
     CException::RemoveFromGlobalArray(this);
     sInstance = nullptr;
@@ -171,10 +168,10 @@ void CDeviceFileCri::abortRead() {
         sInstance->mADXFHandle = nullptr;
     }
     CDeviceFile::removeFileJob(job);
-    sInstance->mState = 0;
+    sInstance->mState = FILE_STATE_OPEN;
 }
 
-// State 0: opens the stream of the first job once that job is running.
+// FILE_STATE_OPEN: opens the stream of the first job once that job is running.
 inline bool CDeviceFileCri::openFile() {
     if (mChildren.empty()) {
         return false;
@@ -186,11 +183,11 @@ inline bool CDeviceFileCri::openFile() {
     CDeviceFileJobReadDvd* job = getFirstJob();
     job->mIsStarted = 1;
     mADXFHandle = ADXF_OpenNw(job->mHandle->getReadPath(), 0);
-    mState = 1;
+    mState = FILE_STATE_BEGIN_READ;
     return true;
 }
 
-// State 1: waits for the stream to open, then allocates the read buffer.
+// FILE_STATE_BEGIN_READ: waits for the stream to open, then allocates the read buffer.
 bool CDeviceFileCri::beginRead() {
     CDeviceFileJobReadDvd* job = getFirstJob();
     if (job == nullptr) return false;
@@ -231,14 +228,14 @@ bool CDeviceFileCri::beginRead() {
 
     mTimeoutCounter = 0;
     if (handle->mReadOffset != 0) {
-        mState = 2;
+        mState = FILE_STATE_SEEK;
         return true;
     }
-    mState = 4;
+    mState = FILE_STATE_READ_SECTORS;
     return false;
 }
 
-// State 2: seeks to the requested offset. An offset inside a sector goes
+// FILE_STATE_SEEK: seeks to the requested offset. An offset inside a sector goes
 // through the scratch buffer.
 inline bool CDeviceFileCri::seekToOffset() {
     if (--mTimeoutCounter > 0) {
@@ -252,15 +249,15 @@ inline bool CDeviceFileCri::seekToOffset() {
     }
     if (handle->mReadOffset % 0x800 != 0) {
         ADXF_ReadNw(mADXFHandle, 1, mBuffer);
-        mState = 3;
+        mState = FILE_STATE_COPY_HEAD;
     } else {
-        mState = 4;
+        mState = FILE_STATE_READ_SECTORS;
         return false;
     }
     return true;
 }
 
-// State 3: copies the first, partly wanted sector out of the scratch buffer.
+// FILE_STATE_COPY_HEAD: copies the first, partly wanted sector out of the scratch buffer.
 bool CDeviceFileCri::readChunk() {
     CDeviceFileJobReadDvd* job = getFirstJob();
     int status = ADXF_GetNumReqSct(mADXFHandle);
@@ -283,7 +280,7 @@ bool CDeviceFileCri::readChunk() {
             mADXFHandle = nullptr;
             mActiveWorkID = job->mWorkID;
             mIdleCounter = 0;
-            mState = 8;
+            mState = FILE_STATE_WAIT_JOB_END;
             return true;
         }
     } else {
@@ -292,11 +289,11 @@ bool CDeviceFileCri::readChunk() {
         return false;
     }
 
-    mState = 4;
+    mState = FILE_STATE_READ_SECTORS;
     return true;
 }
 
-// State 4: reads all whole sectors straight into the handle's buffer.
+// FILE_STATE_READ_SECTORS: reads all whole sectors straight into the handle's buffer.
 inline void CDeviceFileCri::readSectors() {
     if (--mTimeoutCounter > 0) {
         return;
@@ -306,13 +303,13 @@ inline void CDeviceFileCri::readSectors() {
     u32 remaining = handle->getRemaining();
     if (remaining > 0x800) {
         ADXF_ReadNw(mADXFHandle, remaining / 0x800, handle->mData + handle->mReadSize);
-        mState = 5;
+        mState = FILE_STATE_WAIT_SECTORS;
     } else {
-        mState = 7;
+        mState = FILE_STATE_READ_TAIL;
     }
 }
 
-// State 5: waits for the whole sectors.
+// FILE_STATE_WAIT_SECTORS: waits for the whole sectors.
 bool CDeviceFileCri::advanceSector() {
     CDeviceFileJobReadDvd* job = getFirstJob();
     int status = ADXF_GetNumReqSct(mADXFHandle);
@@ -328,7 +325,7 @@ bool CDeviceFileCri::advanceSector() {
             ADXF_Close(mADXFHandle);
             mADXFHandle = nullptr;
             mActiveWorkID = job->mWorkID;
-            mState = 8;
+            mState = FILE_STATE_WAIT_JOB_END;
             mIdleCounter = 0;
             return true;
         }
@@ -339,20 +336,20 @@ bool CDeviceFileCri::advanceSector() {
         return false;
     }
 
-    mState = 7;
+    mState = FILE_STATE_READ_TAIL;
     return true;
 }
 
-// State 7: reads the last, partly wanted sector into the scratch buffer.
+// FILE_STATE_READ_TAIL: reads the last, partly wanted sector into the scratch buffer.
 inline void CDeviceFileCri::readTail() {
     CFileHandle* handle = getFirstJob()->mHandle;
     if (handle->getRemaining() != 0) {
         ADXF_ReadNw(mADXFHandle, 1, mBuffer);
     }
-    mState = 6;
+    mState = FILE_STATE_COPY_TAIL;
 }
 
-// State 6: copies the last sector out of the scratch buffer.
+// FILE_STATE_COPY_TAIL: copies the last sector out of the scratch buffer.
 bool CDeviceFileCri::copyTail() {
     CDeviceFileJobReadDvd* job = getFirstJob();
     int status = ADXF_GetNumReqSct(mADXFHandle);
@@ -378,11 +375,11 @@ bool CDeviceFileCri::copyTail() {
     }
 
     mIdleCounter = 0;
-    mState = 8;
+    mState = FILE_STATE_WAIT_JOB_END;
     return true;
 }
 
-// State 8: waits until the finished job is gone; reports a failure to a job
+// FILE_STATE_WAIT_JOB_END: waits until the finished job is gone; reports a failure to a job
 // that stays for 30 frames.
 inline void CDeviceFileCri::waitForJobEnd() {
     if (!mChildren.empty() && mActiveWorkID == mChildren.front()->mWorkID &&
@@ -393,42 +390,42 @@ inline void CDeviceFileCri::waitForJobEnd() {
         getFirstJob()->callCBM3();
         mIdleCounter = 0;
     }
-    mState = 0;
+    mState = FILE_STATE_OPEN;
 }
 
 void CDeviceFileCri::wkUpdate() {
     if (!checkDriveStatus()) return;
 
     switch (mState) {
-    case 0:
+    case FILE_STATE_OPEN:
         if (!openFile()) {
             break;
         }
-    case 1:
+    case FILE_STATE_BEGIN_READ:
         if (!beginRead()) {
             break;
         }
-    case 2:
+    case FILE_STATE_SEEK:
         if (!seekToOffset()) {
             break;
         }
-    case 3:
+    case FILE_STATE_COPY_HEAD:
         if (!readChunk()) {
             break;
         }
-    case 4:
+    case FILE_STATE_READ_SECTORS:
         readSectors();
         break;
-    case 5:
+    case FILE_STATE_WAIT_SECTORS:
         advanceSector();
         break;
-    case 7:
+    case FILE_STATE_READ_TAIL:
         readTail();
         break;
-    case 6:
+    case FILE_STATE_COPY_TAIL:
         copyTail();
         break;
-    case 8:
+    case FILE_STATE_WAIT_JOB_END:
         waitForJobEnd();
         break;
     }

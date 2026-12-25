@@ -107,5 +107,3 @@ namespace {
     };
 }; //namespace
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-

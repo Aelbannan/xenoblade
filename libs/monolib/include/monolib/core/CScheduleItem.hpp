@@ -31,7 +31,12 @@ struct CItemEntry {
 // Kept in a pool, see SchedItem_FetchByHandle.
 struct CScheduleItem {
     CItemEntry* mEntryData; // 0x00: one entry per effect object (NULL when free)
-    u8 mFlags;        // 0x04: bit 0x80 = entries loaded
+    // name-guess
+    enum Flag {
+        FLAG_LOADED = 0x80  // LoadSlots was called
+    };
+
+    u8 mFlags;        // 0x04: Flag
     u8 _05;           // 0x05
     u16 mLifetime;    // 0x06: frame lifetime limit (0 = unlimited)
     s16 mSlots[32];   // 0x08: effect object handles

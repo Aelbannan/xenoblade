@@ -380,18 +380,18 @@ void CSchedAnimSpline::advance(CSchedSplineParams* entries, f32 step,
 void CSchedAnimSpline::evalSpline(ml::CVec3* outPos, f32* outVal,
                    s32 mode, CSchedEntrySpline** pts, f32 t) {
     if (mode == 9) {
-        ml::CVec3 m0 = (pts[2]->mPos - pts[0]->mPos) * 0.5f;
-        ml::CVec3 m1 = (pts[3]->mPos - pts[1]->mPos) * 0.5f;
-        f32 dm0 = 0.5f * (pts[2]->mValue - pts[0]->mValue);
-        f32 dm1 = 0.5f * (pts[3]->mValue - pts[1]->mValue);
-        f32 t2 = t * t;
-        f32 t3 = t2 * t;
-        f32 h00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
-        f32 h10 = t3 - 2.0f * t2 + t;
-        f32 h01 = -2.0f * t3 + 3.0f * t2;
-        f32 h11 = t3 - t2;
-        *outPos = pts[1]->mPos * h00 + m0 * h10 + pts[2]->mPos * h01 + m1 * h11;
-        *outVal = pts[1]->mValue * h00 + dm0 * h10 + pts[2]->mValue * h01 + dm1 * h11;
+        ml::CVec3 tangentStart = (pts[2]->mPos - pts[0]->mPos) * 0.5f;
+        ml::CVec3 tangentEnd = (pts[3]->mPos - pts[1]->mPos) * 0.5f;
+        f32 slopeStart = 0.5f * (pts[2]->mValue - pts[0]->mValue);
+        f32 slopeEnd = 0.5f * (pts[3]->mValue - pts[1]->mValue);
+        f32 tSq = t * t;
+        f32 tCube = tSq * t;
+        f32 h00 = 2.0f * tCube - 3.0f * tSq + 1.0f;
+        f32 h10 = tCube - 2.0f * tSq + t;
+        f32 h01 = -2.0f * tCube + 3.0f * tSq;
+        f32 h11 = tCube - tSq;
+        *outPos = pts[1]->mPos * h00 + tangentStart * h10 + pts[2]->mPos * h01 + tangentEnd * h11;
+        *outVal = pts[1]->mValue * h00 + slopeStart * h10 + pts[2]->mValue * h01 + slopeEnd * h11;
     } else if (mode == 10) {
         *outPos = (pts[2]->mPos - pts[1]->mPos) * t + pts[1]->mPos;
         *outVal = pts[1]->mValue + t * (pts[2]->mValue - pts[1]->mValue);
@@ -500,21 +500,21 @@ void CSchedAnimQuad::advance(CSchedQuadParams* entries, f32 step, CSchedule* sch
     if (mQuad.x || mQuad.y) {
         devXY = 1;
     }
-    u8 sf2;
-    u8 sf;
+    u8 modeZW;
+    u8 modeXY;
     if (devXY != 0) {
-        sf = mFlags.mMode | 1;
+        modeXY = mFlags.mMode | 1;
     } else {
-        sf = mFlags.mMode & (u8)~1;
+        modeXY = mFlags.mMode & (u8)~1;
     }
-    mFlags.mMode = sf;
+    mFlags.mMode = modeXY;
     u8 devZW = (mQuad.z || mQuad.w) ? 1 : 0;
     if (devZW != 0) {
-        sf2 = mFlags.mMode | 2;
+        modeZW = mFlags.mMode | 2;
     } else {
-        sf2 = mFlags.mMode & 1;
+        modeZW = mFlags.mMode & 1;
     }
-    mFlags.mMode = sf2;
+    mFlags.mMode = modeZW;
 }
 
 // A range below zero makes the channel follow the first one.
@@ -636,7 +636,6 @@ void CSchedAnimPosDir::init(CSchedPosDirParams* base, u8 negate) {
     }
 }
 
-// Mode 0 blends the elements, mode 1 also applies the random signs, mode 2 accumulates.
 void CSchedAnimPosDir::advance(CSchedPosDirParams* entries, f32 step,
                    CSchedule* sched) {
     CSchedEntryVec3* ret =
@@ -649,13 +648,13 @@ void CSchedAnimPosDir::advance(CSchedPosDirParams* entries, f32 step,
         return;
     }
     switch (CSchedPosDirParams::getMode(entries)) {
-    case 0: {
+    case CSchedPosDirParams::MODE_LERP: {
         CSchedEntryVec3* next = &ret[(mNextElem - mElem) & 0xFF];
         CEVec3LerpPS(&mPos, &ret->mVec, &next->mVec, rate);
         nw4r::math::VEC3Add(mPos, mPos, mVel);
         break;
     }
-    case 1: {
+    case CSchedPosDirParams::MODE_LERP_SIGNED: {
         CSchedEntryVec3* next = &ret[(mNextElem - mElem) & 0xFF];
         CEVec3LerpPS(&mPos, &ret->mVec, &next->mVec, rate);
         mPos.x *= mMul.x;
@@ -664,7 +663,7 @@ void CSchedAnimPosDir::advance(CSchedPosDirParams* entries, f32 step,
         nw4r::math::VEC3Add(mPos, mPos, mVel);
         break;
     }
-    case 2:
+    case CSchedPosDirParams::MODE_ADD:
         if (mNegate != 0) {
             nw4r::math::VEC3Scale(mPos, mPos, -1.0f);
         }

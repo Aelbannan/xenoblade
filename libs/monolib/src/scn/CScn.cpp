@@ -56,8 +56,8 @@ void CScn::releaseItem(IEffectAct* act) {
     mItemPool->releaseItemByKey(act);
 }
 
-CScnItemModel* CScn::loadModel(nw4r::g3d::ResFileData* data, s32 param, u32 enable) {
-    return CScnItemModel::create(this, data, param, enable, 0);
+CScnItemModel* CScn::loadModel(nw4r::g3d::ResFileData* data, s32 drawGroup, u32 enable) {
+    return CScnItemModel::create(this, data, drawGroup, enable, 0);
 }
 
 CScnItemModel* CScn::loadModel(nw4r::g3d::ResFileData* data) {

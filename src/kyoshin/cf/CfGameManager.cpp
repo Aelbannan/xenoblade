@@ -104,8 +104,7 @@ struct CfBgmEntry {
 };
 
 
-// First word of this TU's retail .sdata, an explicit zero; the compiler puts
-// every plain spelling of a zero in .sbss.
+// An explicit zero: retail has the variable among the initialised data.
 #pragma explicit_zero_data on
 f32 gObjectMoveRateScale = 0.0f;
 #pragma explicit_zero_data off
@@ -953,9 +952,7 @@ void cf::CfGameManager::updateBattleBgm() {
 }
 
 
-// Retail emits FixStr<32>'s default ctor here, in source order between
-// updateBattleBgm and restartFieldBgm, and CMenuUpdate links to
-// this copy: a non-inline explicit specialization, not a deferred instantiation.
+// FixStr<32>'s default constructor, a function of this file: CMenuUpdate calls it, too.
 namespace ml {
 template <>
 FixStr<32>::FixStr() {
@@ -976,7 +973,6 @@ void cf::CfGameManager::restartFieldBgm() {
 }
 
 
-// CfObjectMap slot 0x74 (map ready); retail emits it here, after its first virtual caller.
 int cf::CfObjectMap::isReady() {
     return mUpdateStep >= 2;
 }
@@ -3186,14 +3182,12 @@ void cf::CfGameManager::playJumpInEffects(u32 effectId, u32 soundId, float speed
 
 #pragma dont_inline reset  // noinline-ok: closes the block above
 
-// Link-dead in retail (keeps its "mapID" string-pool slot; PLAN 17.8):
-// landmark row -> map id.
+// Landmark row -> map id. Not in the retail image, only its "mapID" is left.
 u8 gmLandmarkMapId(u16 landmark) {
     return getBdatStringColumnValue(::cf::CfBdat::spLandmarkListFileData, "mapID", landmark).b;
 }
 
-// Link-dead in retail (keeps its "rlt_lnd" string-pool slot; PLAN 17.8):
-// NPC list row -> the landmark it belongs to.
+// NPC list row -> the landmark it belongs to. Not in the retail image, only its "rlt_lnd" is left.
 u16 gmNpcLandmark(u16 npc) {
     return getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_lnd", npc).h;
 }

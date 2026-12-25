@@ -8,6 +8,14 @@ struct CVec3;
 
 // Follows a route through the walk graph (sWalkGraph). (name-guess)
 struct CWalker {
+    // name-guess
+    enum Flag {
+        FLAG_READY = 0x1,     // initScnDefaults was called
+        FLAG_HAS_NODES = 0x2,
+        FLAG_PATH = 0x4,      // mNodes is a path
+        FLAG_LONG_PATH = 0x8  // through several regions
+    };
+
     s32 runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanceA, f32 clearanceB,
                       const ml::CVec3* target);
     s32 findWalkRoute(ml::CVec3* out, const ml::CVec3* pos, const ml::CVec3* target, f32 range,

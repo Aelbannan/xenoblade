@@ -367,22 +367,22 @@ void CColiMoverState::hitToWorld(ml::CVec3* pos, ml::CVec3* normal) {
 void CColiMoverState::hitToWorldScaled(ml::CVec3* pos, ml::CVec3* normal) {
     ml::CVec3 worldPos;
     ml::CVec3 worldNormal;
-    ml::CVec3 p0;
-    ml::CVec3 p1;
+    ml::CVec3 edge0;
+    ml::CVec3 edge1;
     PSMTXMultVec(*sColiQueryState.volumeMtx, *pos, worldPos);
-    nw4r::math::VEC3Add(p0, *pos, sColiQueryState.edgeNormals[0]);
-    nw4r::math::VEC3Add(p1, *pos, sColiQueryState.edgeNormals[1]);
-    PSMTXMultVec(*sColiQueryState.volumeMtx, p0, p0);
-    PSMTXMultVec(*sColiQueryState.volumeMtx, p1, p1);
+    nw4r::math::VEC3Add(edge0, *pos, sColiQueryState.edgeNormals[0]);
+    nw4r::math::VEC3Add(edge1, *pos, sColiQueryState.edgeNormals[1]);
+    PSMTXMultVec(*sColiQueryState.volumeMtx, edge0, edge0);
+    PSMTXMultVec(*sColiQueryState.volumeMtx, edge1, edge1);
     PSMTXMultVec(sColiQueryState.volumeRot, *normal, worldNormal);
-    nw4r::math::VEC3Sub(p0, p0, worldPos);
-    nw4r::math::VEC3Sub(p1, p1, worldPos);
-    PSVECCrossProduct(p0, p1, p0);
-    if (ml::CVec3::dot(p0, worldNormal) < 0.0f) {
+    nw4r::math::VEC3Sub(edge0, edge0, worldPos);
+    nw4r::math::VEC3Sub(edge1, edge1, worldPos);
+    PSVECCrossProduct(edge0, edge1, edge0);
+    if (ml::CVec3::dot(edge0, worldNormal) < 0.0f) {
         f32 sign = -1.0f;
-        worldNormal = p0 * sign;
+        worldNormal = edge0 * sign;
     } else {
-        worldNormal = p0;
+        worldNormal = edge0;
     }
     worldNormal.normalizeSub();
     (this->*mWorldHitCb)(&worldPos, &worldNormal);
@@ -404,22 +404,22 @@ void CColiMoverState::hitToWorldGated(ml::CVec3* pos, ml::CVec3* normal) {
 void CColiMoverState::hitToWorldScaledGated(ml::CVec3* pos, ml::CVec3* normal) {
     ml::CVec3 worldPos;
     ml::CVec3 worldNormal;
-    ml::CVec3 p0;
-    ml::CVec3 p1;
+    ml::CVec3 edge0;
+    ml::CVec3 edge1;
     PSMTXMultVec(*sColiQueryState.volumeMtx, *pos, worldPos);
-    nw4r::math::VEC3Add(p0, *pos, sColiQueryState.edgeNormals[0]);
-    nw4r::math::VEC3Add(p1, *pos, sColiQueryState.edgeNormals[1]);
-    PSMTXMultVec(*sColiQueryState.volumeMtx, p0, p0);
-    PSMTXMultVec(*sColiQueryState.volumeMtx, p1, p1);
+    nw4r::math::VEC3Add(edge0, *pos, sColiQueryState.edgeNormals[0]);
+    nw4r::math::VEC3Add(edge1, *pos, sColiQueryState.edgeNormals[1]);
+    PSMTXMultVec(*sColiQueryState.volumeMtx, edge0, edge0);
+    PSMTXMultVec(*sColiQueryState.volumeMtx, edge1, edge1);
     PSMTXMultVec(sColiQueryState.volumeRot, *normal, worldNormal);
-    nw4r::math::VEC3Sub(p0, p0, worldPos);
-    nw4r::math::VEC3Sub(p1, p1, worldPos);
-    PSVECCrossProduct(p0, p1, p0);
-    if (ml::CVec3::dot(p0, worldNormal) < 0.0f) {
+    nw4r::math::VEC3Sub(edge0, edge0, worldPos);
+    nw4r::math::VEC3Sub(edge1, edge1, worldPos);
+    PSVECCrossProduct(edge0, edge1, edge0);
+    if (ml::CVec3::dot(edge0, worldNormal) < 0.0f) {
         f32 sign = -1.0f;
-        worldNormal = p0 * sign;
+        worldNormal = edge0 * sign;
     } else {
-        worldNormal = p0;
+        worldNormal = edge0;
     }
     worldNormal.normalizeSub();
     if ((this->*mRejectCb)(worldNormal.y) == 0) {
@@ -883,7 +883,7 @@ void CColiMoverState::collideSphere(const ml::CVec3& center, u32 exclude, int in
             if (count != 0) {
                 for (int i = 0; i < count; i++) {
                     CColiVolume* volume = &mVolumes[sColiVolumeList[i]];
-                    if ((volume->idFlags & 0x8000) != 0) {
+                    if ((volume->idFlags & CColiVolume::FLAG_UNEVEN_SCALE) != 0) {
                         mHitCb = &CColiMoverState::hitToWorldScaled;
                     } else {
                         mHitCb = &CColiMoverState::hitToWorld;
@@ -972,7 +972,7 @@ void CColiMoverState::collideSegment(const ml::CVec3& start, const ml::CVec3& en
             if (count != 0) {
                 for (int i = 0; i < count; i++) {
                     CColiVolume* volume = &mVolumes[sColiVolumeList[i]];
-                    if ((volume->idFlags & 0x8000) != 0) {
+                    if ((volume->idFlags & CColiVolume::FLAG_UNEVEN_SCALE) != 0) {
                         mHitCb = &CColiMoverState::hitToWorldScaled;
                     } else {
                         mHitCb = &CColiMoverState::hitToWorld;
@@ -1037,7 +1037,7 @@ void CColiMoverState::collideRay(const ml::CVec3& start, const ml::CVec3& end,
             if (count != 0) {
                 for (int i = 0; i < count; i++) {
                     CColiVolume* volume = &mVolumes[sColiVolumeList[i]];
-                    if ((volume->idFlags & 0x8000) != 0) {
+                    if ((volume->idFlags & CColiVolume::FLAG_UNEVEN_SCALE) != 0) {
                         mHitCb = &CColiMoverState::hitToWorldScaled;
                     } else {
                         mHitCb = &CColiMoverState::hitToWorld;
@@ -1112,7 +1112,7 @@ void CColiMoverState::collideVertical(const ml::CVec3& pos, u32 exclude, u32 inc
         if (count != 0) {
                 for (int i = 0; i < count; i++) {
                     CColiVolume* volume = &mVolumes[sColiVolumeList[i]];
-                    if ((volume->idFlags & 0x8000) != 0) {
+                    if ((volume->idFlags & CColiVolume::FLAG_UNEVEN_SCALE) != 0) {
                         mHitCb = &CColiMoverState::hitToWorldScaledGated;
                     } else {
                         mHitCb = &CColiMoverState::hitToWorldGated;
@@ -1188,7 +1188,7 @@ void CColiMoverState::collideVerticalFloor(const ml::CVec3& pos, u32 exclude, u3
                     CColiVolume* volume = &mVolumes[sColiVolumeList[i]];
                     CColiMesh* mesh = &mMeshes[volume->meshIndex];
                     if (!(mesh->flags & 1)) continue;
-                    if ((volume->idFlags & 0x8000) != 0) {
+                    if ((volume->idFlags & CColiVolume::FLAG_UNEVEN_SCALE) != 0) {
                         mHitCb = &CColiMoverState::hitToWorldScaledGated;
                     } else {
                         mHitCb = &CColiMoverState::hitToWorldGated;
@@ -1249,7 +1249,7 @@ void CColiMoverState::collideSphereFront(const ml::CVec3& center, u32 exclude, i
             if (count != 0) {
                 for (int i = 0; i < count; i++) {
                     CColiVolume* volume = &mVolumes[sColiVolumeList[i]];
-                    if ((volume->idFlags & 0x8000) != 0) {
+                    if ((volume->idFlags & CColiVolume::FLAG_UNEVEN_SCALE) != 0) {
                         mHitCb = &CColiMoverState::hitToWorldScaled;
                     } else {
                         mHitCb = &CColiMoverState::hitToWorld;

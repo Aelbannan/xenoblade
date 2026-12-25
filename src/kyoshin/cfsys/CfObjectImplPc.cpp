@@ -314,7 +314,6 @@ void cf::CfObjectImplPc::sweepMoveEffects()
         mActor->setActorStatus(0x800000);
     }
 
-    // One local for each test, as each id has a stack slot of its own.
     if (mActor->hasActorStatus(0x803) == 0) {
         return;
     }

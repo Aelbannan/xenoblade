@@ -202,9 +202,9 @@ namespace ml {
         }
 
         void getRotQuat(CQuat& quat) const{
-            CQuat temp;
-            C_QUATMtx(temp, mtx);
-            quat = temp;
+            CQuat rotation;
+            C_QUATMtx(rotation, mtx);
+            quat = rotation;
         }
 
         void setRotQuat(const CQuat& quat){
@@ -227,10 +227,10 @@ namespace ml {
 
         //Unofficial. Inverts a rotation plus translation: transposes the rotation and turns the translation back.
         void invertRigid(){
-            float tmp;
-            tmp = m[0][1]; m[0][1] = m[1][0]; m[1][0] = tmp;
-            tmp = m[0][2]; m[0][2] = m[2][0]; m[2][0] = tmp;
-            tmp = m[1][2]; m[1][2] = m[2][1]; m[2][1] = tmp;
+            float swap;
+            swap = m[0][1]; m[0][1] = m[1][0]; m[1][0] = swap;
+            swap = m[0][2]; m[0][2] = m[2][0]; m[2][0] = swap;
+            swap = m[1][2]; m[1][2] = m[2][1]; m[2][1] = swap;
             CVec3 t(-m[0][3], -m[1][3], -m[2][3]);
             m[0][3] = m[0][0] * t.x + m[0][1] * t.y + m[0][2] * t.z;
             m[1][3] = m[1][0] * t.x + m[1][1] * t.y + m[1][2] * t.z;

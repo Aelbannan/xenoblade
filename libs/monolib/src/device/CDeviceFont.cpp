@@ -51,7 +51,7 @@ inline CDeviceFontLayer* CDeviceFont::findLayer(CFontLayer* owner) {
 CDeviceFont::CDeviceFont(const char* pName, CWorkThread* pParent)
     : CDeviceBase(pName, pParent, 0x200) {
     mFontLayer = 0;
-    mFontState = 0;
+    mFontState = FONT_STATE_WAIT_DEVICE;
     spDeviceFont = this;
     mInfoList.reserve(mAllocHandle, 8);
     sDeviceFontInitCount = 0;
@@ -218,13 +218,13 @@ void CDeviceFont::replayQueue(CFontLayer* owner, int flush) {
     layer->replayQueue(flush);
 }
 
-// Adds a font from font file data; wkUpdate then sets it up (mFontState = 2).
+// Adds a font from font file data; wkUpdate then sets it up (mFontState = FONT_STATE_SET_UP).
 u32 CDeviceFont::createFontInfo(u32 id, void* pData) {
     if (spDeviceFont == 0) return 0;
 
     IDeviceFontInfo* info = CDeviceFontInfoExt::create(id, pData);
     spDeviceFont->mInfoList.push_back(info);
-    spDeviceFont->mFontState = 2;
+    spDeviceFont->mFontState = FONT_STATE_SET_UP;
     return 1;
 }
 
@@ -244,7 +244,7 @@ void CDeviceFont::wkUpdate() {
     }
 
     switch (mFontState) {
-    case 0:
+    case FONT_STATE_WAIT_DEVICE:
         if (CDeviceFile::getInstance() != nullptr && CDeviceFile::isInitialized()) {
             CDeviceFontLoader* loader = CDeviceFontLoader::create("CDeviceFontLoader", this);
             if (isLanguageJapanese()) {
@@ -252,10 +252,10 @@ void CDeviceFont::wkUpdate() {
             } else {
                 loader->setFontPath(1, sEuFontPath);
             }
-            mFontState = 1;
+            mFontState = FONT_STATE_LOADING;
         }
         break;
-    case 2:
+    case FONT_STATE_SET_UP:
         if (CWorkRoot::getException() == nullptr) {
             for (reslist<IDeviceFontInfo*>::iterator it = spDeviceFont->mInfoList.begin(); it != spDeviceFont->mInfoList.end(); ++it) {
                 if ((*it)->getFlags() == 0) {
@@ -263,7 +263,7 @@ void CDeviceFont::wkUpdate() {
                     break;
                 }
             }
-            mFontState = 3;
+            mFontState = FONT_STATE_DONE;
         }
         break;
     }

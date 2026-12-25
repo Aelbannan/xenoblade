@@ -17,8 +17,8 @@ CNRequest::CNRequest() {
 
 bool CNRequest::update(bool* success) {
     int result = mTask->update(mParam);
-    if (result != 0) {
-        *success = result == 1;
+    if (result != CNReqtask::RESULT_RUNNING) {
+        *success = result == CNReqtask::RESULT_DONE;
         mTask->close(mParam);
         mTask = NULL;
         return true;

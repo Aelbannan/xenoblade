@@ -595,8 +595,6 @@ void CKizunaLine::refreshKizEntryPanes() {
     BdatHeader* fp = CBdat::getFP("JNL_relatelist");
     u16 count = CBdat::getMaxRow(fp);
 
-    // single base pointer for the shared arc string table (CSE of the above)
-
     for (u16 i = 1; i <= count; i++) {
         char* rowName = BdatGetPtrDirect(fp, "pain1", i);
         KizName nameRow;

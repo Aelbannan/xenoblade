@@ -10,18 +10,18 @@ MpfCullQuery* MpfCullQuery::getInstance() {
 
 void MpfCullQuery::mpfQueryRadiusNodes(MpfCullNode* node) {
     // Point of the view axis nearest to the node, between its two ends.
-    ml::CVec3 tmp;
-    nw4r::math::VEC3Sub(tmp, node->pos, getOrigin());
-    f32 t = mInvAxisSq * ml::CVec3::dot(mAxis, tmp);
+    ml::CVec3 offset;
+    nw4r::math::VEC3Sub(offset, node->pos, getOrigin());
+    f32 t = mInvAxisSq * ml::CVec3::dot(mAxis, offset);
     if (0.0f > t) t = 0.0f;
     if (1.0f < t) t = 1.0f;
-    nw4r::math::VEC3Scale(tmp, mAxis, t);
-    nw4r::math::VEC3Add(tmp, *mOrigin, tmp);
+    nw4r::math::VEC3Scale(offset, mAxis, t);
+    nw4r::math::VEC3Add(offset, *mOrigin, offset);
 
     // The cone widens with the distance from the camera.
     f32 radius = mLength * (t * sBillboardProbeScaleB) + node->radius;
-    nw4r::math::VEC3Sub(tmp, node->pos, tmp);
-    if (ml::CVec3::dot(tmp, tmp) < radius * radius) {
+    nw4r::math::VEC3Sub(offset, node->pos, offset);
+    if (ml::CVec3::dot(offset, offset) < radius * radius) {
         if (node->type != 0) {
             const u16* child = &mChildren[node->index];
             int count = node->count;

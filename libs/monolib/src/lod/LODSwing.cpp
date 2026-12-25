@@ -114,22 +114,22 @@ void LOD::LODSwing::advanceLodAnim(int flags, f32 scale) {
         mChangeTimer = mChangeInterval * ((rand() % 1000) / 1000.0f);
         mPower = mPowerRange * ((rand() % 20) / 20.0f) + mPowerMin;
     }
-    if (flags & 0x8) {
+    if (flags & LODTypeDesc::FLAG_WANDER) {
         for (int i = 0; i < 8; i++) {
             updateLodWalk(&mWalks[i]);
         }
     }
-    if (flags & 0x10) {
+    if (flags & LODTypeDesc::FLAG_SWING_1) {
         for (int i = 0; i < 8; i++) {
             updateLodBatch0(&mElems[i], 0.4f);
         }
     }
-    if (flags & 0x20) {
+    if (flags & LODTypeDesc::FLAG_SWING_2) {
         for (int i = 0; i < 8; i++) {
             updateLodBatch1(&mElems[i + 8], 0.4f);
         }
     }
-    if (flags & 0x40) {
+    if (flags & LODTypeDesc::FLAG_SWING_3) {
         for (int i = 0; i < 8; i++) {
             updateLodBatch2(&mElems[i + 16], 0.4f);
         }
@@ -141,7 +141,7 @@ void LOD::LODSwing::advanceLodAnim(int flags, f32 scale) {
 void LOD::LODSwing::updateLodWalk(LODWanderPoint* e) {
     ml::CVec3 t;
     ml::CVec3 delta;
-    ml::CVec3 tmp;
+    ml::CVec3 turn;
 
     f32 push, turnY, turnZ;
     push = 0.11f * (mPower * (0.002f * (rand() % 500)));
@@ -149,10 +149,10 @@ void LOD::LODSwing::updateLodWalk(LODWanderPoint* e) {
     turnY = mStep * (0.002f * (rand() % 500) - 0.5f);
     f32 offset = mStep * (0.002f * (rand() % 500) - 0.5f);
 
-    tmp.x = offset;
-    tmp.y = turnY;
-    tmp.z = turnZ;
-    nw4r::math::VEC3Add(e->mDir, e->mDir, tmp);
+    turn.x = offset;
+    turn.y = turnY;
+    turn.z = turnZ;
+    nw4r::math::VEC3Add(e->mDir, e->mDir, turn);
 
     e->mDir.normalizeSub();
 
@@ -204,8 +204,7 @@ void LOD::LODSwing::updateLodBatch0(LODSwingChain* e, f32 rate) {
 
     // Springs of rest length 1 between neighbouring points, damped along the spring.
     for (int i = 0; i < 2; i++) {
-        // The operands are cast here like in CVec3's own members: retail passes them without
-        // the call that the conversion operator would add.
+        // The operands are cast here like in CVec3's own members.
         nw4r::math::VEC3Sub(diff, (const nw4r::math::VEC3*)&e->mPos[i], (const nw4r::math::VEC3*)&e->mPos[i + 1]);
         f32 len = PSVECMag(diff);
         f32 stretch = 0.4f * (len - 1.0f);
@@ -294,8 +293,7 @@ void LOD::LODSwing::updateLodBatch1(LODSwingChain* e, f32 rate) {
 
     // Springs of rest length 1 between neighbouring points, damped along the spring.
     for (int i = 0; i < 2; i++) {
-        // The operands are cast here like in CVec3's own members: retail passes them without
-        // the call that the conversion operator would add.
+        // The operands are cast here like in CVec3's own members.
         nw4r::math::VEC3Sub(diff, (const nw4r::math::VEC3*)&e->mPos[i], (const nw4r::math::VEC3*)&e->mPos[i + 1]);
         f32 len = PSVECMag(diff);
         f32 stretch = 0.4f * (len - 1.0f);
@@ -383,8 +381,7 @@ void LOD::LODSwing::updateLodBatch2(LODSwingChain* e, f32 rate) {
 
     // Springs of rest length 1 between neighbouring points, damped along the spring.
     for (int i = 0; i < 2; i++) {
-        // The operands are cast here like in CVec3's own members: retail passes them without
-        // the call that the conversion operator would add.
+        // The operands are cast here like in CVec3's own members.
         nw4r::math::VEC3Sub(diff, (const nw4r::math::VEC3*)&e->mPos[i], (const nw4r::math::VEC3*)&e->mPos[i + 1]);
         f32 len = PSVECMag(diff);
         f32 stretch = 0.4f * (len - 1.0f);
@@ -451,12 +448,12 @@ void LOD::LODSwing::updateLodBatch2(LODSwingChain* e, f32 rate) {
 // The frame was set from outside: updates the collision once, also of an element
 // that is stopped.
 void LODElem::checkLodFlagState() {
-    u32 v = mFlags | 0x20000;
+    u32 v = mFlags | FLAG_FRAME_SET;
     mFlags = v;
-    if (!(v & 0x40)) {
+    if (!(v & FLAG_STOPPED)) {
         return;
     }
-    mFlags = (v & ~0x40) | 0x100;
+    mFlags = (v & ~FLAG_STOPPED) | FLAG_STOP_NEXT;
 }
 
 void LOD::LODManager::initElementBuffers(u32 handle, u32 size) {

@@ -90,8 +90,6 @@ namespace cf {
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 
 // Where the player is, written by CfResBuffer::reloadMapSection.
-extern u16 gmMapId;
-extern u16 gmAreaId;
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 

@@ -241,13 +241,13 @@ void selectLodTexCoord(s32 value) {
 void LOD::LODBillboard::applyLodRecState(s32 value) {
     LodStateRec* rec = &LodStateRecords[value];
 
-    if ((rec->mFlags & 0x40) != 0) {
+    if ((rec->mFlags & LodStateRec::FLAG_ALPHA_CURVE) != 0) {
         f32 cur = LOD::LODElemDraw::getLodCacheObject(rec->mAlphaCurve);
         f32 delta = 1.0f - cur;
         if (1.0f != delta) {
             s32 fade = sAmbientAlpha;
             sAmbientAlpha = (s32)((f32)fade * delta);
-            sLodDrawFlags |= 2;
+            sLodDrawFlags |= LOD_DRAW_FADED;
         }
     }
 
@@ -257,9 +257,9 @@ void LOD::LODBillboard::applyLodRecState(s32 value) {
 
     // A record that is already loaded is set up again only when it follows the
     // animation frame and that has changed.
-    if ((sLodDrawFlags & 0x6) != 0) {
+    if ((sLodDrawFlags & (LOD_DRAW_FADED | LOD_DRAW_ELEMENT_ALPHA)) != 0) {
         if (sLastBlendRec == value + 3000) {
-            if ((rec->mFlags & 0x20) != 0) {
+            if ((rec->mFlags & LodStateRec::FLAG_ANIMATED) != 0) {
                 f32 dist = sLodFrame;
                 if (sLastLodFrame == dist) return;
             } else {
@@ -275,7 +275,7 @@ void LOD::LODBillboard::applyLodRecState(s32 value) {
             }
             sLastBlendRec = value + 3000;
             if (sLastStateRec == value) {
-                if ((rec->mFlags & 0x20) != 0) {
+                if ((rec->mFlags & LodStateRec::FLAG_ANIMATED) != 0) {
                     f32 dist = sLodFrame;
                     if (sLastLodFrame == dist) return;
                 } else {
@@ -285,7 +285,7 @@ void LOD::LODBillboard::applyLodRecState(s32 value) {
         }
     } else {
         if (sLastBlendRec == value) {
-            if ((rec->mFlags & 0x20) != 0) {
+            if ((rec->mFlags & LodStateRec::FLAG_ANIMATED) != 0) {
                 f32 dist = sLodFrame;
                 if (sLastLodFrame == dist) return;
             } else {
@@ -300,7 +300,7 @@ void LOD::LODBillboard::applyLodRecState(s32 value) {
             sLodBlendModeTable[rec->mBlendMode]();
             sLastBlendRec = value;
             if (sLastStateRec == value) {
-                if ((rec->mFlags & 0x20) != 0) {
+                if ((rec->mFlags & LodStateRec::FLAG_ANIMATED) != 0) {
                     f32 dist = sLodFrame;
                     if (sLastLodFrame == dist) return;
                 } else {
@@ -328,13 +328,13 @@ void LOD::LODBillboard::applyLodRecState(s32 value) {
     u16 zFlags = rec->mFlags;
     GXSetZMode((GXBool)((zFlags >> 1) & 1), GX_LEQUAL, (GXBool)(zFlags & 1));
 
-    sLodDrawFlags &= ~1u;
+    sLodDrawFlags &= ~LOD_DRAW_ARRAYS;
     sLastStateRec = (u32)value;
     sLastLodFrame = sLodFrame;
 }
 
 void LOD::LODBillboard::refreshLodView() {
-    if ((sLodDrawFlags & 1) == 0) {
+    if ((sLodDrawFlags & LOD_DRAW_ARRAYS) == 0) {
         if (sCachedCurrentMtx != 0) {
             sCachedCurrentMtx = 0;
             GXSetCurrentMtx(0);
@@ -342,39 +342,39 @@ void LOD::LODBillboard::refreshLodView() {
         GXSetCullMode(GX_CULL_NONE);
         GXSetArray(GX_VA_TEX0, LodTexCoordArray, 8);
         GXSetArray(GX_VA_CLR0, LodColorArray, 4);
-        sLodDrawFlags |= 1;
+        sLodDrawFlags |= LOD_DRAW_ARRAYS;
     }
 }
 
 // Set the pending fade alpha and mark the ambient colour dirty.
 void setLodFadeAlpha(s32 value) {
     sAmbientAlpha = value;
-    sLodDrawFlags |= 2;
+    sLodDrawFlags |= LOD_DRAW_FADED;
 }
 
 // Fully visible again.
 void LOD::LODBillboard::resetLodFlags() {
     sAmbientAlpha = 0xFF;
-    sLodDrawFlags &= ~2u;
+    sLodDrawFlags &= ~LOD_DRAW_FADED;
 }
 
 // Fades the pending alpha further.
 void scaleLodFadeAlpha(f32 scale) {
     s32 value = sAmbientAlpha;
     f32 fv = (f32)value;
-    sLodDrawFlags |= 2;
+    sLodDrawFlags |= LOD_DRAW_FADED;
     sAmbientAlpha = (s32)(fv * scale);
 }
 
 // Alpha of the element (255: opaque).
 void setLodColorFactor(s32 value) {
     if (value == 0xFF) {
-        sLodDrawFlags &= 0xFFFFFFFB;
+        sLodDrawFlags &= ~LOD_DRAW_ELEMENT_ALPHA;
         sLodTexCoordFnBase = 0;
         return;
     }
 
-    sLodDrawFlags |= 4;
+    sLodDrawFlags |= LOD_DRAW_ELEMENT_ALPHA;
     sLodTexCoordFnBase = 6;
     sAmbientAlphaScale = 0.003921569f * (f32)value;
 }
@@ -391,10 +391,10 @@ void LOD::LODBillboard::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
     int idxB;
     nw4r::g3d::ResTex tex;
 
-    if ((sel->mFlags & 0x20) != 0) {
+    if ((sel->mFlags & LodTexSel::FLAG_ANIMATED) != 0) {
         // Animated texture.
         LODCurve::getTexKey(&idxA, &idxB, sel->mTexAnim);
-        if ((sel->mFlags & 0x10) != 0) {
+        if ((sel->mFlags & LodTexSel::FLAG_NAMED) != 0) {
             if (sLodTexPlttInfo != NULL) {
                 tex = sLodTexPlttInfo[idxA].GetResTex();
             } else {
@@ -406,7 +406,7 @@ void LOD::LODBillboard::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
     } else {
         idxA = sel->mTexIndex;
         idxB = sel->mPlttIndex;
-        if ((sel->mFlags & 0x10) != 0) {
+        if ((sel->mFlags & LodTexSel::FLAG_NAMED) != 0) {
             if (sLodTexPlttInfo != NULL) {
                 tex = sLodTexPlttInfo[idxA].GetResTex();
             } else {
@@ -425,7 +425,7 @@ void LOD::LODBillboard::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
         // Colour-index textures: fetch/refresh the palette, then build a CI
         // texture object with the shared TLUT slot.
         nw4r::g3d::ResPltt pltt;
-        if ((sel->mFlags & 0x10) != 0) {
+        if ((sel->mFlags & LodTexSel::FLAG_NAMED) != 0) {
             if (sLodTexPlttInfo != NULL) {
                 tex = sLodTexPlttInfo[idxA].GetResTex();
             } else {
@@ -496,7 +496,7 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
         if (count > 1) {
             s32 last = count - 2;
             for (i = 0; i <= last; i++) {
-                if ((tex[i].mFlags & 0x40) != 0) {
+                if ((tex[i].mFlags & LodTexSel::FLAG_INDIRECT) != 0) {
                     GXSetIndTexOrder((GXIndTexStageID)numIndStages, (GXTexCoordID)i, (GXTexMapID)i);
                     sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
                     buildLodTexObj(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
@@ -519,8 +519,8 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
                     sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
                     GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i, (GXTexMapID)i, GX_COLOR0A0);
                     buildLodTexObj(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
-                    if ((tex[i + 1].mFlags & 0x40) != 0) {
-                        if (i == last && (rec->mFlags & 0x8) == 0) {
+                    if ((tex[i + 1].mFlags & LodTexSel::FLAG_INDIRECT) != 0) {
+                        if (i == last && (rec->mFlags & LodStateRec::FLAG_LIGHT_LAST) == 0) {
                             LodTevStageFn fn = sLodTevStageSetupTable[tex[i].mTevSetup];
                             numTevStages +=
                                 fn((GXTevStageID)numTevStages, GX_TEVPREV,
@@ -548,7 +548,7 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
             }
         }
 
-        if ((tex[i].mFlags & 0x40) != 0) {
+        if ((tex[i].mFlags & LodTexSel::FLAG_INDIRECT) != 0) {
             GXSetIndTexOrder((GXIndTexStageID)numIndStages, (GXTexCoordID)i, (GXTexMapID)i);
             sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
             GXSetIndTexCoordScale((GXIndTexStageID)numIndStages, GX_ITS_1, GX_ITS_1);
@@ -566,7 +566,7 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
             offset[1][2] = 0.0f;
             GXSetIndTexMtx((GXIndTexMtxID)(numIndStages + 1), offset, 1);
             numIndStages++;
-            if ((rec->mFlags & 0x8) != 0) {
+            if ((rec->mFlags & LodStateRec::FLAG_LIGHT_LAST) != 0) {
                 if ((sLodTevStageMask & (1u << numTevStages)) != 0) {
                     sLodTevStageMask &= ~(1u << numTevStages);
                     GXSetTevDirect((GXTevStageID)numTevStages);
@@ -574,7 +574,7 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
                 setupRascReg0Stage((GXTevStageID)numTevStages, (GXTevScale)rec->mTevScale);
                 numTevStages++;
             }
-        } else if ((rec->mFlags & 0x10) != 0) {
+        } else if ((rec->mFlags & LodStateRec::FLAG_LIGHT_FIRST) != 0) {
             if ((sLodTevStageMask & (1u << numTevStages)) != 0) {
                 sLodTevStageMask &= ~(1u << numTevStages);
                 GXSetTevDirect((GXTevStageID)numTevStages);
@@ -607,7 +607,7 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
                 sLodTevStageMask &= ~(1u << numTevStages);
                 GXSetTevDirect((GXTevStageID)numTevStages);
             }
-            if ((rec->mFlags & 0x8) != 0) {
+            if ((rec->mFlags & LodStateRec::FLAG_LIGHT_LAST) != 0) {
                 LodTevStageFn fn = sLodTevStageSetupTable[tex[i].mTevSetup];
                 numTevStages +=
                     fn((GXTevStageID)numTevStages, GX_TEVREG0, GX_CS_SCALE_1,

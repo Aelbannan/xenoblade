@@ -7,75 +7,75 @@
 static CNReqtaskSave sTask;
 static const char* sTempDir = "/tmp/";
 
-CNReqtask* CNReqtaskSave::setup(void* p, const char* name, const void* buf, u32 size, u8 perm,
+CNReqtask* CNReqtaskSave::setup(void* block, const char* name, const void* buf, u32 size, u8 perm,
                                 bool share) {
-    Param* param = static_cast<Param*>(p);
+    Param* param = static_cast<Param*>(block);
 
     strcpy(param->name, name);
     param->buf = buf;
     param->size = size;
     param->perm = perm;
     param->share = share;
-    param->state = 0;
+    param->state = STATE_OPEN;
     return &sTask;
 }
 
-int CNReqtaskSave::update(void* p) {
-    Param* param = static_cast<Param*>(p);
+int CNReqtaskSave::update(void* block) {
+    Param* param = static_cast<Param*>(block);
 
     if (sBusy) {
-        return 0;
+        return RESULT_RUNNING;
     }
-    if (param->state >= 2 && sResult < 0) {
-        return 2;
+    if (param->state >= STATE_CLOSE && sResult < 0) {
+        return RESULT_FAILED;
     }
 
     switch (param->state) {
-    case 0:
+    case STATE_OPEN:
         if (open(getTempPath(param), NAND_ACCESS_WRITE) != 0) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 1;
+        param->state = STATE_WRITE;
         break;
-    case 1:
+    case STATE_WRITE:
         if (sResult != 0) {
             if (sResult == NAND_RESULT_NOEXISTS) {
                 if (create(getTempPath(param), param->perm, 0) != 0) {
-                    return 2;
+                    return RESULT_FAILED;
                 }
-                param->state = 6;
+                param->state = STATE_CREATED;
             } else {
-                return 2;
+                return RESULT_FAILED;
             }
         } else {
             if (write(param->buf, param->size) != 0) {
-                return 2;
+                return RESULT_FAILED;
             }
-            param->state = 2;
+            param->state = STATE_CLOSE;
         }
         break;
-    case 2:
+    case STATE_CLOSE:
         if (closeFile() != 0) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 3;
+        param->state = STATE_MOVE;
         break;
-    case 3:
+    case STATE_MOVE:
         if (move(getTempPath(param), getHomeDir(param->share)) != 0) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 4;
+        param->state = STATE_MOVED;
         break;
-    case 4:
-        param->state = 5;
+    case STATE_MOVED:
+        param->state = STATE_DONE;
         break;
-    case 5:
-        return 1;
-    case 6:
-        param->state = 0;
+    case STATE_DONE:
+        return RESULT_DONE;
+    case STATE_CREATED:
+        param->state = STATE_OPEN;
         break;
     }
-    return 0;
+    return RESULT_RUNNING;
 }
 
 const char* CNReqtaskSave::getTempPath(Param* param) {

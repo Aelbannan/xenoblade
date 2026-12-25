@@ -1,9 +1,8 @@
 #include "monolib/work.hpp"
 #include "monolib/device/CDevice.hpp"
 
-// Retail CWorkControl defined setFlowTvMode/ShutdownAll/WiiMenu/WiiReset/
-// WiiPowerOff alongside setFlowSetup; mwldeppc dead-stripped those five
-// methods but kept their string literals in this TU's @stringBase0 pool.
+// Not in the retail image: CWorkControl had setFlowTvMode/ShutdownAll/WiiMenu/WiiReset/
+// WiiPowerOff alongside setFlowSetup. Only their strings are left.
 void CWorkControl_flowNames(const char** out) {
     out[0] = "CWorkFlowTvMode";
     out[1] = "CWorkFlowSetup";
@@ -78,9 +77,6 @@ bool CWorkControl::wkStandbyLogout(){
 }
 
 // Factory: allocate from the work heap, construct in place, register.
-// The two-argument overload (declared in the header) is defined inline here
-// and folds into the one-argument entry, matching retail: the "CWorkControl"
-// name pointer is live in r31 and the constructed object in r30.
 inline CWorkControl* CWorkControl::create(const char* pName, CWorkThread* pParent){
     CWorkControl* pWorkControl = new (CWorkThreadSystem::getWorkMem()) CWorkControl(pName, pParent);
     CWorkUtil::entryWork(pWorkControl, pParent, false);

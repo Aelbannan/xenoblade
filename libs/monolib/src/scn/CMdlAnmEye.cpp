@@ -19,7 +19,7 @@ const char* sEyeMatName = "mtEye";
 CMdlAnmEye::CMdlAnmEye() {
     mModel = 0;
     mMatCount = 0;
-    mBlinkStep = 0;
+    mBlinkStep = BLINK_STEP_OPEN;
     mBlinkWait = 0;
     mTime = 0.0f;
     mState = EYE_OPEN;
@@ -69,7 +69,7 @@ void CMdlAnmEye::update() {
     f32 v = mTime + scale * dt;
     mTime = v;
     switch (mBlinkStep) {
-    case 0:
+    case BLINK_STEP_OPEN:
         if (mState == EYE_OPEN) return;
         if (v >= 10.0f || mState == EYE_CLOSED || mState == EYE_HALF_CLOSED) {
             mTime = 0.0f;
@@ -82,16 +82,16 @@ void CMdlAnmEye::update() {
             mBlinkStep++;
         }
         break;
-    case 1:
+    case BLINK_STEP_HALF_CLOSED:
         if (mState != EYE_HALF_CLOSED && v >= 0.2f) {
             mTime = 0.0f;
             mBlinkStep++;
         }
         break;
-    case 2:
+    case BLINK_STEP_CLOSED:
         if (v > 0.2f && mState != EYE_CLOSED) {
             mTime = 0.0f;
-            mBlinkStep = 0;
+            mBlinkStep = BLINK_STEP_OPEN;
         }
         break;
     }

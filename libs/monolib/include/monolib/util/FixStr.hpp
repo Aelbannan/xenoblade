@@ -212,10 +212,7 @@ namespace ml{
     static const int npos = -1;
     };
 
-    // Plain (non-inline) out-of-class definition: -inline auto TUs auto-inline
-    // it as the bare stb/stw clear, -inline noauto TUs and static-object
-    // __sinit construction call the weak out-of-line copy (retail CfRes,
-    // CfGameManager, CGame).
+    // Defined outside the class: some files call it, others have it inline.
     template <size_t N>
     FixStr<N>::FixStr(){
         clear();

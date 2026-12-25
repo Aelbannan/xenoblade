@@ -19,12 +19,12 @@ public:
         // On a moving shape: the way the contact point has gone with its bone.
         if (src != NULL) {
             if (off.y > 0.0f) {
-                nw4r::math::VEC3 tmp;
-                nw4r::math::VEC3TransformCoord(&tmp, &src->old.m1, pos);
-                nw4r::math::VEC3TransformCoord(&tmp, &src->cur.m0, &tmp);
-                tmp -= *static_cast<const nw4r::math::VEC3*>(pos);
-                nw4r::math::VEC3Add(&acc, &acc, &tmp);
-                target->translate(&tmp);
+                nw4r::math::VEC3 moved;
+                nw4r::math::VEC3TransformCoord(&moved, &src->old.m1, pos);
+                nw4r::math::VEC3TransformCoord(&moved, &src->cur.m0, &moved);
+                moved -= *static_cast<const nw4r::math::VEC3*>(pos);
+                nw4r::math::VEC3Add(&acc, &acc, &moved);
+                target->translate(&moved);
             }
         }
 

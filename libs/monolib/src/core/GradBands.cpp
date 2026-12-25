@@ -139,12 +139,12 @@ void emitGradQuad(int texMap, CDrawCtx* drawCtx, const ml::CVec3* pos, const ml:
         z = 0.0f;
     }
 
-    ml::CVec3 uv0;
-    uv0.x = 0.0f;
-    uv0.y = 0.0f;
-    ml::CVec3 uv1;
-    uv1.x = repeat->x;
-    uv1.y = repeat->y;
+    ml::CVec3 uvMin;
+    uvMin.x = 0.0f;
+    uvMin.y = 0.0f;
+    ml::CVec3 uvMax;
+    uvMax.x = repeat->x;
+    uvMax.y = repeat->y;
 
     Mtx mtxId;
     PSMTXIdentity(mtxId);
@@ -175,13 +175,13 @@ void emitGradQuad(int texMap, CDrawCtx* drawCtx, const ml::CVec3* pos, const ml:
 
         GXBegin(GX_TRIANGLEFAN, GX_VTXFMT0, 4);
         GXPosition3f32(left, top, z);
-        GXTexCoord2f32(uv0.x, uv0.y);
+        GXTexCoord2f32(uvMin.x, uvMin.y);
         GXPosition3f32(right, top, z);
-        GXTexCoord2f32(uv1.x, uv0.y);
+        GXTexCoord2f32(uvMax.x, uvMin.y);
         GXPosition3f32(right, bottom, z);
-        GXTexCoord2f32(uv1.x, uv1.y);
+        GXTexCoord2f32(uvMax.x, uvMax.y);
         GXPosition3f32(left, bottom, z);
-        GXTexCoord2f32(uv0.x, uv1.y);
+        GXTexCoord2f32(uvMin.x, uvMax.y);
     } else {
         setTexGen2(mode, repeat, mtxCtx);
         GXSetNumChans(1);
@@ -202,16 +202,16 @@ void emitGradQuad(int texMap, CDrawCtx* drawCtx, const ml::CVec3* pos, const ml:
 
         GXBegin(GX_TRIANGLEFAN, GX_VTXFMT0, 4);
         GXPosition3f32(left, top, z);
-        GXTexCoord2f32(uv0.x, uv0.y);
+        GXTexCoord2f32(uvMin.x, uvMin.y);
         GXTexCoord2f32(0.0f, 0.0f);
         GXPosition3f32(right, top, z);
-        GXTexCoord2f32(uv1.x, uv0.y);
+        GXTexCoord2f32(uvMax.x, uvMin.y);
         GXTexCoord2f32(1.0f, 0.0f);
         GXPosition3f32(right, bottom, z);
-        GXTexCoord2f32(uv1.x, uv1.y);
+        GXTexCoord2f32(uvMax.x, uvMax.y);
         GXTexCoord2f32(1.0f, 1.0f);
         GXPosition3f32(left, bottom, z);
-        GXTexCoord2f32(uv0.x, uv1.y);
+        GXTexCoord2f32(uvMin.x, uvMax.y);
         GXTexCoord2f32(0.0f, 1.0f);
     }
 }

@@ -430,9 +430,6 @@ int CfResBuffer::createObject(u16, u32 p2, u32* p3, u32) {
 }
 
 int CfResBuffer::partyMove(u16 a, u32 b, u32* c, u32 d) {
-    // The manager pointer is intentionally re-read from this (+0x408) at every
-    // use site; retail reloads it each time rather than caching it in one
-    // register, which is what fixes the callee-saved register allocation.
     if (mManager->mPlayers[0] != 0) {
         cf::CtrlObjectParamWork::getSlots();
         if (gmGameFlags & GAME_FLAG_RESTORE_SAVE) {

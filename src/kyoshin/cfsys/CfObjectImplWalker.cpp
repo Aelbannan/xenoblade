@@ -74,7 +74,6 @@ void cf::CfObjectImplWalker::initFields() {
 void cf::CfObjectImplWalker::updateState() {
     if (mActor != 0 &&
         *mActor->getRunSpeed() != 0.0f) {
-        // Plain casts here, not walkActor(): with the inline call mActor is read in front of the argument.
         mActor->setRunSpeed(*mActor->getRunSpeed());
         mActor->setWalkSpeed(
             *mActor->getRunSpeed() * 0.5f);

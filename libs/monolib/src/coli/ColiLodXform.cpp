@@ -60,7 +60,7 @@ void ColiLodBuildRecordMatrix(ml::CMat34* mtx, LodNode* node) {
         i++;
     }
     sColiXformDispatch[node->mXformType](mtx, (LodTransform*)buf, node);
-    if (node->mFlags & 0x2) {
+    if (node->mFlags & LodNode::FLAG_HAS_MTX) {
         PSMTXConcat(node->mMtx, mtx->mtx, mtx->mtx);
     }
 }

@@ -527,7 +527,6 @@ mFilePath(pFilename),
 mFileBuffer(nullptr){
     mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), pFilename, this, 0, 0);
     ml::FixStr<64> string = ml::CPathUtil::getNoPathExtName(pFilename);
-    //This line gets included in the DESTROYBASE extab PC action range
     mBaseName = string.c_str();
 }
 

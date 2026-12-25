@@ -2,62 +2,62 @@
 
 static CNReqtaskReaddir sTask;
 
-CNReqtask* CNReqtaskReaddir::setup(void* p, char* nameList, u32 size, u32* num, bool share) {
-    Param* param = static_cast<Param*>(p);
+CNReqtask* CNReqtaskReaddir::setup(void* block, char* nameList, u32 size, u32* num, bool share) {
+    Param* param = static_cast<Param*>(block);
 
     param->nameList = nameList;
     param->size = size;
     param->num = num;
     param->share = share;
-    param->state = 0;
+    param->state = STATE_READ_NUM;
     *nameList = '\0';
     *num = 0;
     return &sTask;
 }
 
-int CNReqtaskReaddir::update(void* p) {
-    Param* param = static_cast<Param*>(p);
+int CNReqtaskReaddir::update(void* block) {
+    Param* param = static_cast<Param*>(block);
 
     if (sBusy) {
-        return 0;
+        return RESULT_RUNNING;
     }
 
     int state = param->state;
-    if (state > 0) {
-        if (state != 1) {
+    if (state > STATE_READ_NUM) {
+        if (state != STATE_READ) {
             if (sResult < 0) {
-                return 2;
+                return RESULT_FAILED;
             }
         } else {
             s32 result = sResult;
             if (result == NAND_RESULT_NOEXISTS) {
-                param->state = 3;
+                param->state = STATE_DONE;
             } else if (result < 0) {
-                return 2;
+                return RESULT_FAILED;
             } else if (param->size < *param->num * 13) {
-                return 2;
+                return RESULT_FAILED;
             }
         }
     }
 
     switch (param->state) {
-    case 0:
+    case STATE_READ_NUM:
         if (readDir(NULL, param->num, getHomeDir(param->share)) != 0) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 1;
+        param->state = STATE_READ;
         break;
-    case 1:
+    case STATE_READ:
         if (readDir(param->nameList, param->num, getHomeDir(param->share)) != 0) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 2;
+        param->state = STATE_READ_END;
         break;
-    case 2:
-        param->state = 3;
+    case STATE_READ_END:
+        param->state = STATE_DONE;
         break;
-    case 3:
-        return 1;
+    case STATE_DONE:
+        return RESULT_DONE;
     }
-    return 0;
+    return RESULT_RUNNING;
 }

@@ -14,12 +14,6 @@ static const u32 sTokenNameLengths[12] = {
     4, 2, 2, 2, 3, 3, 3, 3, 3, 5, 2, 0,
 };
 
-// NOTE: retail findTokenName reads the CToken format-string table (.data)
-// with the size table sTokenNameLengths (.rodata, 12th entry 0 = terminator)
-// -- there is no TU-local Vtx* attribute-name table (the old kAttributeNames
-// array was decomp-invented and polluted .rodata; removed so CToken.o matches
-// its retail .rodata 0x30 range).
-
 u32 CToken::parseHexToken(const char* cursor) {
     // Parses a hex string (with "0x" prefix) into a u32.
     u32 value = 0;

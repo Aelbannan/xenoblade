@@ -7,6 +7,25 @@
 #include "libs/monolib/src/scn/CLightEnv.hpp"
 #include <revolution/GX.h>
 
+// name-guess: what a TEV stage puts out. Two names stand for their product.
+enum LightTevColor {
+    LIGHT_TEV_COLOR_RAS,
+    LIGHT_TEV_COLOR_TEX,
+    LIGHT_TEV_COLOR_RAS_TEX,
+    LIGHT_TEV_COLOR_RAS_ALPHA,  // colour and alpha of the vertices
+    LIGHT_TEV_COLOR_REG0_ALPHA, // GX_TEVREG0 and alpha of the vertices
+    LIGHT_TEV_COLOR_PREV,
+    LIGHT_TEV_COLOR_PREV_TEX
+};
+// name-guess
+enum LightTevAlpha {
+    LIGHT_TEV_ALPHA_RAS,
+    LIGHT_TEV_ALPHA_TEX,
+    LIGHT_TEV_ALPHA_RAS_TEX,
+    LIGHT_TEV_ALPHA_PREV,
+    LIGHT_TEV_ALPHA_PREV_TEX
+};
+
 // Screen-quad GX setup / draw helpers (CVirtualLightObj.cpp).
 void setupLightVtxFormat(GXVtxFmt fmt, int mode);
 void setupLightTevColor(GXTevStageID stage, int mode, GXTevRegID reg);

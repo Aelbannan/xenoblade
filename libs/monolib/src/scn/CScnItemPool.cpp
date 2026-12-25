@@ -32,9 +32,7 @@ CScnItemPool::CScnItemPool(CScn* scene, u32 modelMax, u32 animMax, u32 lightMax,
     memset(mCameraSlotUsed, 0, cameraMax);
 }
 
-// ~CScnItemPool: drains the pools, tears down each sub-list's node array and
-// frees the slot pools; the compiler then destroys the reslist members (in
-// reverse) and both bases.
+// Drains the pools, tears down each sub-list's node array and frees the slot pools.
 CScnItemPool::~CScnItemPool() {
     drainAllSubPools();
     deleteReleasedModels();
@@ -97,8 +95,7 @@ void CScnItemPool::pushToList(CScnItemList* list, CScnItem* item) {
 }
 
 // CScnItemPool::hasFreeSlot: returns 1 when the sub-pool selected by `kind` still has
-// free slots (mCapacity > current size). The comparison result is returned
-// directly, so MWCC emits the branchless xor/cntlzw/slw/srwi test.
+// free slots (mCapacity > current size).
 u32 CScnItemPool::hasFreeSlot(s32 kind) {
     CScnItemList* list = getSubPoolForKind(kind);
     u32 size = list->size();
@@ -107,7 +104,7 @@ u32 CScnItemPool::hasFreeSlot(s32 kind) {
 }
 
 // CScnItemPool::registerOtherList: links `item` into the sub-pool selected by its kind,
-// then reports success. Every caller passes a key in r5; retail never reads it.
+// then reports success. Every caller passes a key, but nothing reads it.
 u32 CScnItemPool::registerOtherList(CScnItem* item, const void* key) {
     u16 kind = item->getType();
     CScnItemList* slot = lookupSubPool(kind);
@@ -117,15 +114,15 @@ u32 CScnItemPool::registerOtherList(CScnItem* item, const void* key) {
 
 CScnItemList* CScnItemPool::lookupSubPool(int kind) {
     switch (kind) {
-    case 1:
+    case CScnItem::ITEM_MODEL:
         return &mModels;
-    case 2:
+    case CScnItem::ITEM_ANIM:
         return &mAnims;
-    case 3:
+    case CScnItem::ITEM_LIGHT:
         return &mLights;
-    case 4:
+    case CScnItem::ITEM_CAMERA:
         return &mCameras;
-    case 5:
+    case CScnItem::ITEM_ID:
         return &mIdItems;
     default:
         return nullptr;
@@ -134,11 +131,11 @@ CScnItemList* CScnItemPool::lookupSubPool(int kind) {
 
 CScnItemList* CScnItemPool::getSubPoolForKind(s32 kind) {
     switch (kind) {
-    case 1: return &mModels;
-    case 2: return &mAnims;
-    case 3: return &mLights;
-    case 4: return &mCameras;
-    case 5: return &mIdItems;
+    case CScnItem::ITEM_MODEL: return &mModels;
+    case CScnItem::ITEM_ANIM: return &mAnims;
+    case CScnItem::ITEM_LIGHT: return &mLights;
+    case CScnItem::ITEM_CAMERA: return &mCameras;
+    case CScnItem::ITEM_ID: return &mIdItems;
     default: return nullptr;
     }
 }
@@ -269,8 +266,7 @@ void CScnItemPool::lateUpdateModels() {
     }
 }
 
-// viAfterDrawDone: CDeviceVICb override; a 4-byte tail call to deleteReleasedModels.
-// Reached through the compiler's @4@ thunk in the CDeviceVICb sub-vtable.
+// viAfterDrawDone: CDeviceVICb override.
 void CScnItemPool::viAfterDrawDone() { deleteReleasedModels(); }
 
 // CScnItemPool::deleteReleasedModels: deletes the items on the deferred-delete list.

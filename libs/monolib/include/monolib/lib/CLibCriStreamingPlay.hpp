@@ -12,8 +12,17 @@ struct CVec3;
 
 // 0x94-byte streaming slot; five of them live at +0x1C8.
 struct StreamEntry {
-    // The ctor clears only the flags word (retail's array-ctor loop stores
-    // +0x90 per slot); the owner then memsets the whole array.
+    // name-guess
+    enum Flag {
+        FLAG_PAUSED = 0x1,
+        FLAG_FADE_PAUSED = 0x2, // paused by the end of a fade
+        FLAG_AHX = 0x4,         // AHX codec, else ADX
+        FLAG_NO_DECODER = 0x10, // no decoder is made; only read
+        FLAG_LOOP = 0x20,
+        FLAG_MONO = 0x40
+    };
+
+    // Clears only the flags; the owner then clears the whole array.
     StreamEntry() : flags(0) {}
 
     u32 slotId;          // 0x00 (0..4)
@@ -43,9 +52,8 @@ struct StreamEntry {
 // CRI streaming-audio manager. The IException interface is a private base, so
 // the RTTI base list names only IWorkEvent and CWorkThread (as in retail).
 // The stream API (startStream, stopStream, the volume helpers) works on the
-// spStreamingPlay singleton and is still declared with its retail C-linkage
-// names in CLibCriStreamingPlay.cpp.
-//size: 0x4B8
+// spStreamingPlay singleton.
+// size: 0x4B8
 class CLibCriStreamingPlay : public CWorkThread, IException {
 public:
     CLibCriStreamingPlay(const char* pName, CWorkThread* pParent);

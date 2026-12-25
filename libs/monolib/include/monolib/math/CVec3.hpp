@@ -215,7 +215,7 @@ namespace ml {
         }
 
         /* Unofficial. The difference by value; retail measures distances with the length of its result
-        (CBattleManager's actor distances, CAIAction::tagDispatch). operator- gives other code there. */
+        (CBattleManager's actor distances, CAIAction::tagDispatch). operator- is not what they use. */
         static CVec3 difference(const CVec3& lhs, const CVec3& rhs){
             CVec3 out;
             return out.sub(lhs, rhs);
@@ -243,55 +243,49 @@ namespace ml {
         }
         static void add(CVec3& outVec, const CVec3& lhs, const CVec3& rhs){
             Vec* out = (Vec*)&outVec;
-            CVec3 temp;
-            nw4r::math::VEC3Add(temp, (const nw4r::math::VEC3*)&lhs, (const nw4r::math::VEC3*)&rhs);
-            out->x = temp.x;
-            out->y = temp.y;
-            out->z = temp.z;
+            CVec3 sum;
+            nw4r::math::VEC3Add(sum, (const nw4r::math::VEC3*)&lhs, (const nw4r::math::VEC3*)&rhs);
+            out->x = sum.x;
+            out->y = sum.y;
+            out->z = sum.z;
         }
 
-        /* The result is copied through a Vec* local: retail keeps that pointer alive
-        (addi rX,r1,N; mr r3,rX into the next call taking the result, e.g. PSVECMag in
-        ~20 functions and PSVECCrossProduct in CPlane::set), which only a cast-initialised
-        pointer local with several uses reproduces (IRO won't propagate it). A plain cast, not
-        the conversion operator: IRO-off callers (updateLightColor) match only without
-        the extra inline call. */
+        //The result is copied through a Vec* local, as in retail. A plain cast, not the conversion operator.
         static void sub(CVec3& outVec, const CVec3& lhs, const CVec3& rhs){
             Vec* out = (Vec*)&outVec;
-            CVec3 temp;
-            nw4r::math::VEC3Sub(temp, (const nw4r::math::VEC3*)&lhs, (const nw4r::math::VEC3*)&rhs);
-            out->x = temp.x;
-            out->y = temp.y;
-            out->z = temp.z;
+            CVec3 difference;
+            nw4r::math::VEC3Sub(difference, (const nw4r::math::VEC3*)&lhs, (const nw4r::math::VEC3*)&rhs);
+            out->x = difference.x;
+            out->y = difference.y;
+            out->z = difference.z;
         }
 
         //Copies through a Vec* local like add/sub (CPlane::getCross, lerpVec, CETrail::updateGeom).
         static void scale(CVec3& outVec, const CVec3& vec, float scale){
             Vec* out = (Vec*)&outVec;
-            CVec3 temp;
-            nw4r::math::VEC3Scale(temp, (const nw4r::math::VEC3*)&vec, scale);
-            out->x = temp.x;
-            out->y = temp.y;
-            out->z = temp.z;
+            CVec3 scaled;
+            nw4r::math::VEC3Scale(scaled, (const nw4r::math::VEC3*)&vec, scale);
+            out->x = scaled.x;
+            out->y = scaled.y;
+            out->z = scaled.z;
         }
 
         static void scale(CVec3& outVec, float scale, const CVec3& vec){
             Vec* out = outVec;
-            CVec3 temp;
-            nw4r::math::VEC3Scale(temp, vec, scale);
-            out->x = temp.x;
-            out->y = temp.y;
-            out->z = temp.z;
+            CVec3 scaled;
+            nw4r::math::VEC3Scale(scaled, vec, scale);
+            out->x = scaled.x;
+            out->y = scaled.y;
+            out->z = scaled.z;
         }
 
         static void cross(CVec3& outVec, const CVec3& lhs, const CVec3& rhs){
-            CVec3 temp;
-            nw4r::math::VEC3Cross(temp, (const nw4r::math::VEC3*)&lhs, (const nw4r::math::VEC3*)&rhs);
-            outVec.set(temp);
+            CVec3 product;
+            nw4r::math::VEC3Cross(product, (const nw4r::math::VEC3*)&lhs, (const nw4r::math::VEC3*)&rhs);
+            outVec.set(product);
         }
         
-        /* Nesting the variables in a nameless makes mwcc use lwz/stw for struct copies,
-        which is more efficient than lfs/stfd. */
+        //In a nameless struct: a copy of the whole moves words.
         //The array view is indexed by component (see ColiExpandCapsule).
         union{
             struct{

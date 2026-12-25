@@ -29,9 +29,19 @@ enum {
 
 // CSchedAnimSource, CSchedAnimTarget: what the emitter hangs on and how it scatters the nodes.
 struct CSchedEmitterParams {
+    // name-guess: how the emit point is drawn (CEffectObj::pickEmitVec)
+    enum Shape {
+        SHAPE_SPHERE = 0,
+        SHAPE_POINT = 1,
+        SHAPE_BOX = 2,
+        SHAPE_CYLINDER = 3,
+        SHAPE_ARC = 4,
+        SHAPE_PAIR = 7 // a point, with two nodes for each
+    };
+
     u8 mBindType;   // blob - 0x10: what CLytBind follows; 0x10 to 0x14 are the screen-space types
     u8 _01;         // blob - 0x0F
-    u8 mShape;      // blob - 0x0E: how the emit point is drawn (CEffectObj::pickEmitVec)
+    u8 mShape;      // blob - 0x0E: Shape
     u8 mRefresh;    // blob - 0x0D: SCHED_REFRESH_ flags
     u16 mFill;      // blob - 0x0C: percent of the extent that is filled, from the outside
     union {
@@ -140,8 +150,11 @@ struct CSchedRandVecParams {
 
 // CSchedAnimPosDir: rotation order, mode byte, velocity and its random ranges.
 struct CSchedPosDirParams {
+    // name-guess: blend the entries, the same with random signs, add them up
+    enum Mode { MODE_LERP, MODE_LERP_SIGNED, MODE_ADD };
+
     u8 mRotOrder;  // blob - 0x1C: see CERot_RemapIndex
-    u8 mMode;      // blob - 0x1B: 0 = lerp, 1 = lerp with random signs, 2 = accumulate
+    u8 mMode;      // blob - 0x1B: Mode
     u8 mOnGround;  // blob - 0x1A: nonzero = tilt the node to the ground under it
     u8 mShared;    // blob - 0x19: nonzero = the nodes copy the anim of the effect object
     f32 mVel[3];   // blob - 0x18: velocity
@@ -181,9 +194,12 @@ struct CSchedPosDirParams {
 
 // CSchedAnimColor: lighting, blending and per-channel (RGBA) random ranges.
 struct CSchedColorParams {
+    // name-guess
+    enum BlendMode { BLEND_NORMAL, BLEND_ADD, BLEND_SUBTRACT, BLEND_MULTIPLY };
+
     u8 mLit;            // blob - 0x1C: nonzero = models are lit by the ambient light
     u8 mGroundTint;     // blob - 0x1B: nonzero = tint with the vertex colour of the ground
-    u16 mBlendMode;     // blob - 0x1A: 0 = blend, 1 = add, 2 = subtract, 3 = multiply
+    u16 mBlendMode;     // blob - 0x1A: BlendMode
     u8 mShared;         // blob - 0x18: nonzero = the nodes copy the anim of the effect object
     u8 _05[3];          // blob - 0x17
     f32 mRange[4];      // blob - 0x14
@@ -219,13 +235,13 @@ struct CSchedColorParams {
 struct CSchedSlotsParams {
     u16 mQuadOffset; // blob - 0x04: offset of the texture scroll blob in the file, or 0
     u8 mHalfRes;     // blob - 0x02: nonzero = the screen effects copy the view at half size
-    u8 mBlendMode;   // blob - 0x01: CEffectObj::mBlendMode
+    u8 mNodeStyle;   // blob - 0x01: CEffectObj::NodeStyle
 
     static bool isHalfRes(const CSchedSlotsParams* blob) {
         return blob != NULL ? blob[-1].mHalfRes != 0 : false;
     }
-    static int getBlendMode(const CSchedSlotsParams* blob) {
-        return blob != NULL ? blob[-1].mBlendMode : 0;
+    static int getNodeStyle(const CSchedSlotsParams* blob) {
+        return blob != NULL ? blob[-1].mNodeStyle : 0;
     }
 };
 

@@ -419,7 +419,7 @@ void CLibHbm::renderHbmstopIcon(){
 
     CDeviceGX::getCacheInstance()->resetGXStateA();
     //Cast to a custom struct for easier use
-    ml::CTPLData* tplData = reinterpret_cast<ml::CTPLData*>(spHbmstopTplData); //r31
+    ml::CTPLData* tplData = reinterpret_cast<ml::CTPLData*>(spHbmstopTplData);
     CDrawGX draw;
     draw.setZCompare(0);
     draw.setZWriteEnable(0);

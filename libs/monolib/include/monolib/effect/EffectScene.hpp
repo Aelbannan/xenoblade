@@ -57,6 +57,14 @@ struct SceneFlagBits {
 // Node of an effect: one particle, model, trail or light. Kept in a pool, see
 // SchedNode_FetchByIndex. The names of the fields are guesses from their use.
 struct EffectScene {
+    // Bits of mStateFlags that are set without SceneFlagBits.
+    enum StateFlag {
+        STATE_TRAIL_DIRTY = 0x40,
+        STATE_REACHED = 0x100,
+        STATE_REACHED_NOW = 0x200,
+        STATE_PLACED = 0x800
+    };
+
     s16 mPoolIndex;          // 0x00: index in the pool (-1 = free)
     s16 mNextIndex;
     union {

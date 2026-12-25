@@ -411,8 +411,8 @@ bool CWalkGraph::scanNeighbors(const ScnWalkNode* info,
 
 // expandWalkPath -- write the path through link `seed`, where the two
 // floodFillWalkTable fronts met, into out[]. Each half is walked from `seed`
-// one link at a time towards its own seed front (0x8000 backwards, 0x4000
-// forwards), taking a visited neighbour of the same phase with a smaller
+// one link at a time towards its own seed front (FRONT_START backwards,
+// FRONT_GOAL forwards), taking a visited neighbour of the same phase with a smaller
 // distance. Returns the path length, or 0 when it would not fit.
 s32 CWalkGraph::expandWalkPath(u16* out, s32 seed, s32 depth)
 {
@@ -421,15 +421,15 @@ s32 CWalkGraph::expandWalkPath(u16* out, s32 seed, s32 depth)
     s32 len[2];
     u16 limit[2];
     s32 mid;
-    if (dist[seed] & 0x8000) {
+    if (dist[seed] & FRONT_START) {
         len[0] = mid = depth - 1;
         len[1] = depth;
-        limit[0] = dist[seed] & 0x3FFF;
-        limit[1] = (dist[seed] & 0x3FFF) + 1;
+        limit[0] = dist[seed] & FRONT_DISTANCE;
+        limit[1] = (dist[seed] & FRONT_DISTANCE) + 1;
     } else {
         len[0] = mid = depth + 1;
         len[1] = depth - 1;
-        limit[1] = dist[seed] & 0x3FFF;
+        limit[1] = dist[seed] & FRONT_DISTANCE;
         limit[0] = limit[1] + 2;
     }
     if (len[0] + len[1] + 1 >= sWalkerPool.mStride)
@@ -442,11 +442,11 @@ s32 CWalkGraph::expandWalkPath(u16* out, s32 seed, s32 depth)
         u16 best = limit[half];
         s32 step;
         if (half == 0) {
-            phase = 0x8000;
+            phase = FRONT_START;
             step = -1;
         } else {
             step = 1;
-            phase = 0x4000;
+            phase = FRONT_GOAL;
         }
         s32 count = len[half];
         s32 pos = mid + step;
@@ -469,7 +469,7 @@ s32 CWalkGraph::expandWalkPath(u16* out, s32 seed, s32 depth)
                     u16 mark = dist[id];
                     if (!(phase & mark))
                         continue;
-                    u16 d = mark & 0x3FFF;
+                    u16 d = mark & FRONT_DISTANCE;
                     if (d < best) {
                         out[pos] = id;
                         best = d;
@@ -610,8 +610,8 @@ s32 CWalkGraph::fetchWalkTarget(ml::CVec3* out, s32 idx, s32 idx2)
 }
 
 // floodFillWalkTable -- meet-in-the-middle flood fill over the region links:
-// the first `count1` ids of the cursor buffer are seeded with phase 0x8000
-// and the next `count2` with 0x4000 (all marked in the scratch bitmap). Each
+// the first `count1` ids of the cursor buffer are seeded with phase FRONT_START
+// and the next `count2` with FRONT_GOAL (all marked in the scratch bitmap). Each
 // pass expands every frontier link through its two regions' link lists into
 // the swap buffer, giving each new link its parent's distance + 1. When an
 // already-visited link of the other phase is reached the fronts have met and
@@ -631,12 +631,12 @@ s32 CWalkGraph::floodFillWalkTable(u16* out, s32 count1, s32 count2)
 
     for (i = 0; i < count1; i++) {
         bits[cur[i] >> 5] |= 1 << (cur[i] & 31);
-        dist[cur[i]] = 0x8000;
+        dist[cur[i]] = FRONT_START;
     }
     n = count1 + count2;
     for (i = count1; i < n; i++) {
         bits[cur[i] >> 5] |= 1 << (cur[i] & 31);
-        dist[cur[i]] = 0x4000;
+        dist[cur[i]] = FRONT_GOAL;
     }
 
     depth = 1;
@@ -663,20 +663,20 @@ s32 CWalkGraph::floodFillWalkTable(u16* out, s32 count1, s32 count2)
                         next[n - 1] = *p;
                         dist[*p] = dist[cur[j]] + 1;
                         phases |= dist[*p];
-                    } else if (dist[id] & 0x8000) {
-                        if (!(dist[cur[j]] & 0x8000))
+                    } else if (dist[id] & FRONT_START) {
+                        if (!(dist[cur[j]] & FRONT_START))
                             return expandWalkPath(out, cur[j], depth);
-                    } else if (dist[cur[j]] & 0x8000) {
+                    } else if (dist[cur[j]] & FRONT_START) {
                         return expandWalkPath(out, cur[j], depth);
                     }
                 }
             }
         }
         // both fronts must still be growing
-        if ((phases & 0xC000) == 0xC000) {
-            u16* tmp = cur;
+        if ((phases & (FRONT_START | FRONT_GOAL)) == (FRONT_START | FRONT_GOAL)) {
+            u16* swap = cur;
             cur = next;
-            next = tmp;
+            next = swap;
             depth++;
         } else {
             return 0;
@@ -688,13 +688,14 @@ s32 CWalkGraph::floodFillWalkTable(u16* out, s32 count1, s32 count2)
 // queryWalkTable -- query the walk table: fetch two candidate lists via
 // buildCandidateList (modes 0/1), report the first common entry, falling back to
 // floodFillWalkTable when the lists share nothing.
-s32 CWalkGraph::queryWalkTable(u16* outResult, u16* outValue, s32 p1, s32 p2, s32 p3, s32 p4) {
+s32 CWalkGraph::queryWalkTable(u16* outResult, u16* outValue, s32 startRegion, s32 startNode,
+    s32 goalRegion, s32 goalNode) {
     waypointTable = sWalkerPool.mWorkTable;
     tableCursor = waypointTable + spawnDesc->linkCount;
-    u32 count1 = buildCandidateList(tableCursor, p1, p2, 0);
+    u32 count1 = buildCandidateList(tableCursor, startRegion, startNode, 0);
     if (count1 == 0)
         return 0;
-    s32 count2 = buildCandidateList(tableCursor + count1, p3, p4, 1);
+    s32 count2 = buildCandidateList(tableCursor + count1, goalRegion, goalNode, 1);
     if (count2 == 0)
         return 0;
     if (isCandidatesDisjoint(outValue, count1, count2)) {
@@ -952,9 +953,9 @@ s32 CWalkGraph::findPathBidirectional(u16* outPath, u16* outAux, s32 limit, s32 
         // both fronts must still be growing
         if (addedA == 0 || addedB == 0)
             break;
-        u16* tmp = cur;
+        u16* swap = cur;
         cur = next;
-        next = tmp;
+        next = swap;
         depth++;
     }
     return 0;

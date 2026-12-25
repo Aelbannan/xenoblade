@@ -2,38 +2,38 @@
 
 static CNReqtaskCheck sTask;
 
-CNReqtask* CNReqtaskCheck::setup(void* p, u32 neededBlocks, u32 neededFiles, u32* answer) {
-    Param* param = static_cast<Param*>(p);
+CNReqtask* CNReqtaskCheck::setup(void* block, u32 neededBlocks, u32 neededFiles, u32* answer) {
+    Param* param = static_cast<Param*>(block);
 
     param->neededBlocks = neededBlocks;
     param->neededFiles = neededFiles;
     param->answer = answer;
-    param->state = 0;
+    param->state = STATE_CHECK;
     return &sTask;
 }
 
-int CNReqtaskCheck::update(void* p) {
-    Param* param = static_cast<Param*>(p);
+int CNReqtaskCheck::update(void* block) {
+    Param* param = static_cast<Param*>(block);
 
     if (sBusy) {
-        return 0;
+        return RESULT_RUNNING;
     }
-    if (param->state > 0 && sResult < 0) {
-        return 2;
+    if (param->state > STATE_CHECK && sResult < 0) {
+        return RESULT_FAILED;
     }
 
     switch (param->state) {
-    case 0:
+    case STATE_CHECK:
         if (check(param->neededBlocks, param->neededFiles, param->answer) != 0) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 1;
+        param->state = STATE_CHECKED;
         break;
-    case 1:
-        param->state = 2;
+    case STATE_CHECKED:
+        param->state = STATE_DONE;
         break;
-    case 2:
-        return 1;
+    case STATE_DONE:
+        return RESULT_DONE;
     }
-    return 0;
+    return RESULT_RUNNING;
 }

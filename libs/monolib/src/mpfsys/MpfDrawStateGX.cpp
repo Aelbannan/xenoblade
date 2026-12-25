@@ -163,9 +163,9 @@ void mpfsys::MpfDrawState::setupLayerDraw(s32 index, f32 scale) {
         GXSetVtxDesc(GX_VA_TEX0, GX_INDEX8);
         GXSetArray(GX_VA_TEX0, sDispListPtrTableBase, 0x8);
         MpfGfxMode = 6;
-        if (MpfTevZModeFlags & 0x10) {
+        if (MpfTevZModeFlags & MPF_STATE_ONE_COLOR) {
             GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
-            MpfTevZModeFlags &= ~0x10;
+            MpfTevZModeFlags &= ~MPF_STATE_ONE_COLOR;
         }
     }
     for (s32 i = 0; i < count; i++) {
@@ -321,9 +321,9 @@ void mpfsys::MpfDrawState::setupGfxMode0() {
         GXSetNumTevStages(1);
         MpfTevSetupState = 1;
     }
-    if (MpfTevZModeFlags & 0x10) {
+    if (MpfTevZModeFlags & MPF_STATE_ONE_COLOR) {
         GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
-        MpfTevZModeFlags &= ~0x10;
+        MpfTevZModeFlags &= ~MPF_STATE_ONE_COLOR;
     }
 }
 
@@ -344,9 +344,9 @@ void mpfsys::MpfDrawState::setupGfxMode1() {
         GXSetNumTevStages(1);
         MpfTevSetupState = 1;
     }
-    if (!(MpfTevZModeFlags & 0x10)) {
+    if (!(MpfTevZModeFlags & MPF_STATE_ONE_COLOR)) {
         GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
-        MpfTevZModeFlags |= 0x10;
+        MpfTevZModeFlags |= MPF_STATE_ONE_COLOR;
     }
 }
 
@@ -372,9 +372,9 @@ void mpfsys::MpfDrawState::setupGfxMode2() {
         GXSetNumTevStages(2);
         MpfTevSetupState = 2;
     }
-    if (MpfTevZModeFlags & 0x10) {
+    if (MpfTevZModeFlags & MPF_STATE_ONE_COLOR) {
         GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
-        MpfTevZModeFlags &= ~0x10;
+        MpfTevZModeFlags &= ~MPF_STATE_ONE_COLOR;
     }
 }
 
@@ -396,9 +396,9 @@ void mpfsys::MpfDrawState::setupGfxMode3() {
         GXSetNumTevStages(1);
         MpfTevSetupState = 1;
     }
-    if (!(MpfTevZModeFlags & 0x10)) {
+    if (!(MpfTevZModeFlags & MPF_STATE_ONE_COLOR)) {
         GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
-        MpfTevZModeFlags |= 0x10;
+        MpfTevZModeFlags |= MPF_STATE_ONE_COLOR;
     }
 }
 
@@ -426,9 +426,9 @@ void mpfsys::MpfDrawState::setupGfxMode4() {
         GXSetNumTevStages(2);
         MpfTevSetupState = 2;
     }
-    if (MpfTevZModeFlags & 0x10) {
+    if (MpfTevZModeFlags & MPF_STATE_ONE_COLOR) {
         GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
-        MpfTevZModeFlags &= ~0x10;
+        MpfTevZModeFlags &= ~MPF_STATE_ONE_COLOR;
     }
 }
 
@@ -451,27 +451,27 @@ void mpfsys::MpfDrawState::setupGfxMode5() {
         GXSetNumTevStages(1);
         MpfTevSetupState = 1;
     }
-    if (MpfTevZModeFlags & 0x10) {
+    if (MpfTevZModeFlags & MPF_STATE_ONE_COLOR) {
         GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
-        MpfTevZModeFlags &= ~0x10;
+        MpfTevZModeFlags &= ~MPF_STATE_ONE_COLOR;
     }
 }
 
 // Translucent drawing.
 void mpfsys::MpfDrawState::enableAlphaBlend() {
-    if (!(MpfTevZModeFlags & 0x2)) {
+    if (!(MpfTevZModeFlags & MPF_STATE_BLEND)) {
         GXSetAlphaCompare(GX_GEQUAL, 0x1, GX_AOP_AND, GX_LEQUAL, 0xff);
         GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
-        MpfTevZModeFlags |= 0x2;
+        MpfTevZModeFlags |= MPF_STATE_BLEND;
     }
 }
 
 // Opaque drawing with an alpha test.
 void mpfsys::MpfDrawState::disableAlphaBlend() {
-    if (MpfTevZModeFlags & 0x2) {
+    if (MpfTevZModeFlags & MPF_STATE_BLEND) {
         GXSetAlphaCompare(GX_GEQUAL, 0x80, GX_AOP_AND, GX_LEQUAL, 0xff);
         GXSetBlendMode(GX_BM_NONE, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR);
-        MpfTevZModeFlags &= ~0x2;
+        MpfTevZModeFlags &= ~MPF_STATE_BLEND;
     }
 }
 
@@ -559,8 +559,8 @@ void mpfsys::MpfDrawState::setFogIndex(u8 fogIdx) {
 
 void mpfsys::MpfDrawState::resetAmbient(void) {
     u32 flags = MpfTevZModeFlags;
-    if (flags & 0x20) {
-        MpfTevZModeFlags = flags & ~0x20;
+    if (flags & MPF_STATE_SECOND_AMBIENT) {
+        MpfTevZModeFlags = flags & ~MPF_STATE_SECOND_AMBIENT;
         GXColor color = sMpfAmbientColor0;
         GXSetChanAmbColor(GX_COLOR0, color);
     }
@@ -568,10 +568,10 @@ void mpfsys::MpfDrawState::resetAmbient(void) {
 
 // Second ambient colour, for materials with flag 8.
 void mpfsys::MpfDrawState::applyAmbient(void) {
-    if (!(MpfTevZModeFlags & 0x20)) {
+    if (!(MpfTevZModeFlags & MPF_STATE_SECOND_AMBIENT)) {
         GXColor color = sMpfAmbientColor1;
         GXSetChanAmbColor(GX_COLOR0, color);
-        MpfTevZModeFlags |= 0x20;
+        MpfTevZModeFlags |= MPF_STATE_SECOND_AMBIENT;
     }
 }
 
@@ -584,18 +584,18 @@ void mpfsys::MpfDrawState::resetTevSwap() {
 
 // Writes depth.
 void mpfsys::MpfDrawState::disableZMode() {
-    if (!(MpfTevZModeFlags & 0x40)) {
+    if (!(MpfTevZModeFlags & MPF_STATE_Z_READ_ONLY)) {
         return;
     }
-    MpfTevZModeFlags &= ~0x40;
+    MpfTevZModeFlags &= ~MPF_STATE_Z_READ_ONLY;
     GXSetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
 }
 
 // Tests depth without writing it.
 void mpfsys::MpfDrawState::enableZMode() {
-    if (MpfTevZModeFlags & 0x40) {
+    if (MpfTevZModeFlags & MPF_STATE_Z_READ_ONLY) {
         return;
     }
-    MpfTevZModeFlags |= 0x40;
+    MpfTevZModeFlags |= MPF_STATE_Z_READ_ONLY;
     GXSetZMode(GX_TRUE, GX_LEQUAL, GX_FALSE);
 }

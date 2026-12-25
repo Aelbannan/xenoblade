@@ -71,12 +71,12 @@ f32 LODCurve::evalHermite(const LODCurve* rec)
             f32 range = next->mFrame - prev->mFrame;
             f32 offset = sLodFrame - prev->mFrame;
             f32 t = offset / range;
-            f32 t2 = t * t;
-            f32 t3 = t * t2;
-            f32 h00 = 2.0f * t3 - 3.0f * t2 + 1.0f;
-            f32 h10 = t3 - 2.0f * t2 + t;
-            f32 h01 = -2.0f * t3 + 3.0f * t2;
-            f32 h11 = t3 - t2;
+            f32 tSq = t * t;
+            f32 tCube = t * tSq;
+            f32 h00 = 2.0f * tCube - 3.0f * tSq + 1.0f;
+            f32 h10 = tCube - 2.0f * tSq + t;
+            f32 h01 = -2.0f * tCube + 3.0f * tSq;
+            f32 h11 = tCube - tSq;
             return prev->mValue * h00 + prev->mTangentOut * h10 + next->mValue * h01 + next->mTangentIn * h11;
         }
         next++;

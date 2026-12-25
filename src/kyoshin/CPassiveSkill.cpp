@@ -788,7 +788,6 @@ void UI::CPassiveSkillInfo::stepRewind() {
 
 // Shows the free and the total link points: every linked skill costs its point_SP.
 void UI::CPassiveSkillInfo::refreshSP(int id) {
-    // Declared before the loop: declared after it the registers differ.
     u32 total;
     cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry((u8)id)->mStatusTable;
     CPcKizunaSlot* rec;

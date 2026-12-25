@@ -66,8 +66,13 @@ struct CColiMoverDef {
 
 // Placed mesh (chunk 0xC).
 struct CColiVolume {
+    // name-guess
+    enum Flag {
+        FLAG_UNEVEN_SCALE = 0x8000  // of idFlags
+    };
+
     u16 meshIndex;      // 0x00
-    u16 idFlags;        // 0x02 - bit in sColiDisabledVolumes, and flag 0x8000: scaled unevenly
+    u16 idFlags;        // 0x02 - bit in sColiDisabledVolumes, and Flag
     Mtx mtx;            // 0x04 - volume to world
     Mtx inv;            // 0x34 - world to volume
     ml::CVec3 aabbMax;  // 0x64
@@ -183,7 +188,7 @@ public:
     CColiVolumeRef* mVolumeRefs;  // 0x3C
     CColiVolume* mVolumes;        // 0x40
     CColiMoverDef* mMoverDefs;    // 0x44
-    void* field_0x48;             // 0x48 - never read
+    void* mUnusedChunk;           // 0x48 - never read
     f32* mScrolls;                // 0x4C - x and z speed of each moving floor
     nw4r::math::VEC3* mQuadVerts; // 0x50 - tables of the sight quads
     ml::CVec3* mQuadNormals;      // 0x54

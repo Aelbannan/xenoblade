@@ -24,7 +24,6 @@ class ScnProc;
 // scene. (name-guess)
 class MpfMapPart {
 public:
-    // Inline in retail: CfObjectMap's ctor/dtor inline both.
     MpfMapPart() : mFlags(0), mSlots(0), mResFile(NULL), mScnProc(NULL) {
         clear();
     }

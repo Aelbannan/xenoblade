@@ -70,13 +70,13 @@ int CResEntry::bind(SchedResData* res, u32 flagBit) {
         mTable = table;
     }
     SchedResChunk* chunk = &res->mChain;
-    while (chunk->mType != 0) {
+    while (chunk->mType != SchedResChunk::TYPE_END) {
         switch (chunk->mType) {
-        case 1:
+        case SchedResChunk::TYPE_TEXTURES:
             mTextures = &chunk->mTextures;
             chunk = chunk->next();
             break;
-        case 4: {
+        case SchedResChunk::TYPE_MODEL: {
             if (mTable != NULL) {
                 mTable[mTableCount] = &chunk->mModel;
                 mTableCount++;
@@ -88,7 +88,7 @@ int CResEntry::bind(SchedResData* res, u32 flagBit) {
             chunk = chunk->next();
             break;
         }
-        case 3:
+        case SchedResChunk::TYPE_SCHEDULE:
             if (mEntries != NULL) {
                 mEntries[mCount].mName = chunk->mName;
                 mEntries[mCount].mSchedule = &chunk->mSchedule;

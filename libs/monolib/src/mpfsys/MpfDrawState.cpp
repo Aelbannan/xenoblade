@@ -199,8 +199,6 @@ void mpfsys::MpfDrawState::setColorMode(s32 mode) {
         mPushScaleMin = f;
         mPushScale = f;
     } else if (mode == 1) {
-        // Reused component held in a named local, single-use component read
-        // directly (matches the retail f1/f0 split).
         f32 f = 0.3f;
         mPushScaleRange = f;
         mPushScaleMin = 0.1f;
@@ -218,9 +216,7 @@ void mpfsys::MpfDrawState::setColorMode(s32 mode) {
     }
 }
 
-// Layer spring simulation step. Retail symbol is Fv-annotated but receives
-// (self, rec, dt): rec points at one 0xB4 layer record (points P[3] at +0,
-// targets Q[3] at +0x24, dir at +0x48, matrices at +0x54/+0x84). Applies
+// Layer spring simulation step of one layer record. Applies
 // distance constraints along the P-chain, randomised jitter, clamps the
 // targets, integrates positions, and re-derives both orientation quaternions
 // from the point chain.
@@ -253,8 +249,7 @@ void mpfsys::MpfDrawState::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
 
     // Springs of rest length 1 between neighbouring points, damped along the spring.
     for (int i = 0; i < 2; i++) {
-        // The operands are cast here like in CVec3's own members: retail passes them without
-        // the call that the conversion operator would add.
+        // The operands are cast here like in CVec3's own members.
         nw4r::math::VEC3Sub(diff, (const nw4r::math::VEC3*)&rec->mPos[i], (const nw4r::math::VEC3*)&rec->mPos[i + 1]);
         f32 len = PSVECMag(diff);
         f32 stretch = 0.4f * (len - 1.0f);

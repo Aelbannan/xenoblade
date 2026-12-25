@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for monolib/src/effect/EffectScene
-// Replace stubs with high-level C/C++ during decomp.
 
 #include <harness_catalog.h>
 #include "monolib/scn/ScnColi.hpp"
@@ -44,10 +42,9 @@ static inline bool EffFxSubScreenSpace(const CEffectObj* sub) {
     return sub->mObjFlags.mEmitType;
 }
 
-// Sub-object flag word bit 10: the scene binds an animation target
-// (mAct) that supplies its matrix, so no camera concat is applied.
+// The nodes are models (mAct): these take the matrix without the camera.
 static inline bool EffFxSubHasTarget(const CEffectObj* sub) {
-    return sub->mObjFlags.mBit10;
+    return sub->mObjFlags.mIsModel;
 }
 
 // Target 5: accumulate a scaled tone/dir vector into mOffset.
@@ -85,24 +82,25 @@ static inline BOOL EffFxAlignToGround(const CEffectObj* sub, const ml::CVec3* po
     return TRUE;
 }
 
-// Camera-facing basis for billboard types 0/6 (transposed view) and 1/7 (aim).
+// Basis of the node styles that face the view or turn to the camera.
 static inline BOOL EffFxCameraBasis(EffectScene* scene, s32 type, Mtx out) {
     switch (type) {
-    case 0:
-    case 6:
+    case CEffectObj::NODE_QUAD_VIEW:
+    case CEffectObj::NODE_MODEL_VIEW:
         cerandTransposeObjCC(out, scene->mSchedule->mScene->findCamera(-1));
         return TRUE;
-    case 1:
-    case 7:
+    case CEffectObj::NODE_QUAD_YAW:
+    case CEffectObj::NODE_MODEL_YAW:
         cerandAimMatrix(out, scene->mSchedule->mScene->findCamera(-1));
         return TRUE;
     }
     return FALSE;
 }
 
-// Types 4, 5 and 10 keep their own orientation in the local frame.
+// These keep their own orientation in the local frame.
 static inline bool EffFxTypeKeepsLocal(s32 type) {
-    return type == 4 || type == 5 || type == 10;
+    return type == CEffectObj::NODE_QUAD_DIRECTION || type == CEffectObj::NODE_STRIP ||
+           type == CEffectObj::NODE_MODEL_DIRECTION;
 }
 
 // Light tint under `pos`: probe the scene's light grid, scale by the
@@ -164,11 +162,11 @@ static inline s32 EffFxFadeAlpha(EffectScene* scene, const ml::CVec3* pos, s32 a
     return alpha;
 }
 
-// Draw gate shared by the node-walk renderers: every blend mode but 5 needs a living node
+// Draw gate shared by the node-walk renderers: every style but the strip needs a living node
 // with an alpha above 0; every node must be placed and have a resolvable layout bind.
 static inline bool EffFxSceneCanDraw(EffectScene* scene) {
-    s32 type = scene->mOwner->mBlendMode;
-    if (type != 5) {
+    s32 type = scene->mOwner->mNodeStyle;
+    if (type != CEffectObj::NODE_STRIP) {
         if (!scene->flags.mAlive) return false;
         if (!scene->flags.mVisible) return false;
     }
@@ -212,10 +210,10 @@ static inline void EffFxApplyNodeSpace(EffectScene* scene, RenderNode* node) {
             world = view;
             node->mtx = world;
         } else if (EffFxSubScreenSpace(scene->mOwner)) {
-            if (CSchedEmitterParams::getBindType(scene->mOwner->getAnimAData()) == 0x10) {
+            if (CSchedEmitterParams::getBindType(scene->mOwner->getAnimAData()) == CLytBind::BIND_SCREEN_POS) {
                 f32 ratio = (f32)CDeviceVI::getRenderModeObj()->fbWidth / 854.0f;
                 node->mtx.m[0][3] *= ratio;
-            } else if (CSchedEmitterParams::getBindType(scene->mOwner->getAnimAData()) == 0x11) {
+            } else if (CSchedEmitterParams::getBindType(scene->mOwner->getAnimAData()) == CLytBind::BIND_SCREEN) {
                 f32 ratio = (f32)CDeviceVI::getRenderModeObj()->fbWidth / 854.0f;
                 ml::CVec3 scale(ratio, 1.0f, 1.0f);
                 ml::CMat34& out = node->mtx;
@@ -430,7 +428,7 @@ void EffectScene::setupSceneXforms(const SrcMtx* src) {
     s32 type = CSchedSplineParams::getBindType(pf);
     this->mBind.setup(this->mSchedule, type, name, false);
     this->mOffset = ml::CVec3::zero;
-    this->mStateFlags = (u16)(this->mStateFlags | 0x800);
+    this->mStateFlags = (u16)(this->mStateFlags | STATE_PLACED);
 }
 
 // Target 7: per-node per-frame update. Only the head (visible frame-advance) is
@@ -744,7 +742,7 @@ inline void EffectScene::testSegmentRegionA(const ml::CVec3& from, const ml::CVe
     if (this->flags.mReached) return;
     ml::CVec3 res = this->mTargetMtx * this->mTargetPos;
     if (!segmentRegionTest(from, to, res)) return;
-    this->mStateFlags = (u16)(this->mStateFlags | 0x300);
+    this->mStateFlags = (u16)(this->mStateFlags | STATE_REACHED | STATE_REACHED_NOW);
     CSchedEmitterParams* fo = this->mOwner->mAnimBData;
     if (fo == 0) return;
     s32 v = CSchedEmitterParams::getEndNode(fo);
@@ -819,7 +817,7 @@ inline void EffectScene::normalizeDirDelta(const ml::CVec3* a, const ml::CVec3* 
 
 // name-guess: sets up axis rotation, inherit dir, light colour and the matrix pair.
 void EffectScene::setupSceneMatrices(ml::CVec3* pos, ml::CVec3* dir) {
-    u32 type = this->mOwner->getBlendMode();
+    u32 type = this->mOwner->getNodeStyle();
     ml::CMat34 stackA;
     ml::CVec3 stackB;
     this->setupAxisRotation(&stackA, type, dir);
@@ -832,8 +830,8 @@ void EffectScene::setupSceneMatrices(ml::CVec3* pos, ml::CVec3* dir) {
     }
 }
 
-s32 CEffectObj::getBlendMode() const {
-    return mBlendMode;
+s32 CEffectObj::getNodeStyle() const {
+    return mNodeStyle;
 }
 
 u32 CSchedule::getColorChannel() const { return mColorChannel; }
@@ -847,7 +845,7 @@ inline void EffectScene::driveAttachedLight(ml::CVec3* p) {
 inline void EffectScene::markTrailDirty() {
     if (this->mTrail == 0) return;
     if (this->mTimeStep <= 0.0f) return;
-    this->mStateFlags |= 0x40;
+    this->mStateFlags |= STATE_TRAIL_DIRTY;
 }
 inline void EffectScene::transformStoredDir(ml::CVec3* out) {
     *out = this->mPos;
@@ -871,20 +869,20 @@ inline void EffectScene::setupAxisRotation(ml::CMat34* a, u32 type, ml::CVec3* d
     ml::CMat34& out = *a;
     out = ml::CMat34::identity;
     switch (type) {
-    case 0:
-    case 1:
-    case 6:
-    case 7:
+    case CEffectObj::NODE_QUAD_VIEW:
+    case CEffectObj::NODE_QUAD_YAW:
+    case CEffectObj::NODE_MODEL_VIEW:
+    case CEffectObj::NODE_MODEL_YAW:
         if (this->mPosDir.mPos.z) CERotZMatrix(out.mtx, this->mPosDir.mPos.z);
         break;
-    case 2:
-    case 3:
-    case 8:
-    case 9:
+    case CEffectObj::NODE_QUAD_UPRIGHT:
+    case CEffectObj::NODE_QUAD_LYING:
+    case CEffectObj::NODE_MODEL_UPRIGHT:
+    case CEffectObj::NODE_MODEL_LYING:
         CERotEulerOrder(&out, this->mPosDir.mPos, this->mOwner->mRotOrder);
         break;
-    case 4:
-    case 10: {
+    case CEffectObj::NODE_QUAD_DIRECTION:
+    case CEffectObj::NODE_MODEL_DIRECTION: {
         Vec v;
         v.x = this->mPosDir.mPos.x;
         v.y = 1.57f + this->mPosDir.mPos.y;
@@ -897,12 +895,12 @@ inline void EffectScene::setupAxisRotation(ml::CMat34* a, u32 type, ml::CVec3* d
         f32 pitch = atan2f(dir->y, len);
         v.z = 0.0f;
         v.x = -pitch;
-        ml::CMat34 m2;
-        CERotEulerXYZ(&m2, &v);
-        EffFxPreConcat(out, m2);
+        ml::CMat34 aimMtx;
+        CERotEulerXYZ(&aimMtx, &v);
+        EffFxPreConcat(out, aimMtx);
         break;
     }
-    case 5: {
+    case CEffectObj::NODE_STRIP: {
         ml::CVec3 v;
         v = this->mPosDir.mPos;
         CERotEulerOrder(&out, v, this->mOwner->mRotOrder);
@@ -913,9 +911,9 @@ inline void EffectScene::setupAxisRotation(ml::CMat34* a, u32 type, ml::CVec3* d
         f32 pitch = atan2f(dir->y, len);
         v.z = 0.0f;
         v.x = -pitch;
-        ml::CMat34 m2;
-        CERotEulerXYZ(&m2, v);
-        EffFxPreConcat(out, m2);
+        ml::CMat34 aimMtx;
+        CERotEulerXYZ(&aimMtx, v);
+        EffFxPreConcat(out, aimMtx);
         break;
     }
     }
@@ -928,7 +926,7 @@ inline void EffectScene::computeInheritDir(ml::CVec3* out, u32 type) {
     case 10:
     case 11: {
         CEffectObj* sub = this->mOwner;
-        if (!sub->mObjFlags.mBit10 && sub->mObjFlags.mEmitType) {
+        if (!sub->mObjFlags.mIsModel && sub->mObjFlags.mEmitType) {
             if (this->mSlots.mSlotA >= 0) {
                 TPLHeader* tex = this->mSchedule->mResource->getTexture(this->mSlots.mSlotA);
                 s32 ib = tex->width;
@@ -980,7 +978,7 @@ inline void EffectScene::setupMatrixPair(ml::CMat34* a, ml::CMat34* b, s32 type,
     // camera basis, this-local inverse, offset) and the parent-combined `b`.
     EffObjFlags fb = this->mOwner->mObjFlags;
     if (fb.mEmitType) {
-        type = fb.mBit10 ? 8 : 2;
+        type = fb.mIsModel ? CEffectObj::NODE_MODEL_UPRIGHT : CEffectObj::NODE_QUAD_UPRIGHT;
     }
     ml::CMat34 ground;
     BOOL grounded = EffFxAlignToGround(this->mOwner, pos, &ground);
@@ -991,22 +989,21 @@ inline void EffectScene::setupMatrixPair(ml::CMat34* a, ml::CMat34* b, s32 type,
     if (!keep && EffFxSubClass(this->mOwner) != 1) {
         local = FALSE;
     }
-    // Base orientation: identity for the camera/ground types, a 90-degree X
-    // turn for the lying types (signed compare ladder on the s32 type).
+    // Base orientation: identity, or a 90-degree x turn for what lies.
     switch (type) {
-    case 0:
-    case 1:
-    case 2:
-    case 6:
-    case 7:
-    case 8:
+    case CEffectObj::NODE_QUAD_VIEW:
+    case CEffectObj::NODE_QUAD_YAW:
+    case CEffectObj::NODE_QUAD_UPRIGHT:
+    case CEffectObj::NODE_MODEL_VIEW:
+    case CEffectObj::NODE_MODEL_YAW:
+    case CEffectObj::NODE_MODEL_UPRIGHT:
         cerandIdentity(a);
         break;
-    case 3:
-    case 4:
-    case 5:
-    case 9:
-    case 10:
+    case CEffectObj::NODE_QUAD_LYING:
+    case CEffectObj::NODE_QUAD_DIRECTION:
+    case CEffectObj::NODE_STRIP:
+    case CEffectObj::NODE_MODEL_LYING:
+    case CEffectObj::NODE_MODEL_DIRECTION:
         cerandRotateX90Wrapper(a->mtx);
         break;
     }
@@ -1033,29 +1030,29 @@ inline void EffectScene::setupMatrixPair(ml::CMat34* a, ml::CMat34* b, s32 type,
         a->mtx[2][3] += ofs.z;
     }
     if (!rot->isIdentity()) {
-        ml::CMat34 tmp;
-        PSMTXConcat(rot->mtx, a->mtx, tmp.mtx);
-        *a = tmp;
+        ml::CMat34 product;
+        PSMTXConcat(rot->mtx, a->mtx, product.mtx);
+        *a = product;
     }
     if (grounded && !ground.isIdentity()) {
-        ml::CMat34 tmp;
-        PSMTXConcat(ground.mtx, a->mtx, tmp.mtx);
-        *a = tmp;
+        ml::CMat34 product;
+        PSMTXConcat(ground.mtx, a->mtx, product.mtx);
+        *a = product;
     }
     if (faceCamera) {
-        ml::CMat34 tmp;
-        PSMTXConcat(camBasis, a->mtx, tmp.mtx);
-        *a = tmp;
+        ml::CMat34 product;
+        PSMTXConcat(camBasis, a->mtx, product.mtx);
+        *a = product;
     }
     if (local) {
         // Rotate into the this-local frame (inverse of mPosMtx's basis).
-        ml::CMat34 tmp;
+        ml::CMat34 product;
         ml::CMat34 nodeRot;
         nodeRot = this->mPosMtx;
         nodeRot.mtx[0][3] = nodeRot.mtx[1][3] = nodeRot.mtx[2][3] = 0.0f;
         PSMTXInverse(nodeRot.mtx, nodeRot.mtx);
-        PSMTXConcat(nodeRot.mtx, a->mtx, tmp.mtx);
-        *a = tmp;
+        PSMTXConcat(nodeRot.mtx, a->mtx, product.mtx);
+        *a = product;
     }
     a->mtx[0][3] += this->mPos.x;
     a->mtx[1][3] += this->mPos.y;
@@ -1163,12 +1160,12 @@ static inline u8 EffFxLoadSceneTextures(EffectScene* scene, CResEntry* res) {
     }
     if (scene->mSlots.mSlotB >= 0) {
         res->loadTexture(scene->mSlots.mSlotB, GX_TEXMAP1, (GXTexWrapMode)scene->mOwner->mTexWrap1);
-        ml::CMat44 m2 = ml::CMat44::identity;
+        ml::CMat44 mtxB = ml::CMat44::identity;
         if (scene->mQuad.mFlags.mMode & 2) {
-            m2.m[0][3] = scene->mQuad.mQuad.z;
-            m2.m[1][3] = scene->mQuad.mQuad.w;
+            mtxB.m[0][3] = scene->mQuad.mQuad.z;
+            mtxB.m[1][3] = scene->mQuad.mQuad.w;
         }
-        GXLoadTexMtxImm(m2.mtx, GX_TEXMTX1, GX_MTX_2x4);
+        GXLoadTexMtxImm(mtxB.mtx, GX_TEXMTX1, GX_MTX_2x4);
         texgens++;
     }
     return texgens;
@@ -1239,10 +1236,10 @@ void EffectScene::renderSceneQuad(CResEntry* res) {
     EffFxApplyNodeSpace(this, node);
 
     RenderNode* node2 = SchedNode_FetchRenderNode(this->mPoolIndex);
-    f32 c0 = 1.0f;
-    f32 c1 = 1.0f;
-    f32 c2 = 1.0f;
-    f32 c3 = 1.0f;
+    f32 repeatAX = 1.0f;
+    f32 repeatAY = 1.0f;
+    f32 repeatBX = 1.0f;
+    f32 repeatBY = 1.0f;
     texgens = EffFxLoadSceneTextures(this, res);
     if (texgens == 0) return;
 
@@ -1251,16 +1248,16 @@ void EffectScene::renderSceneQuad(CResEntry* res) {
     if (pb) {
         CSchedQuadParams* q = this->mOwner->mQuadData;
         convA = CSchedQuadParams::getRepeatAX(q);
-        c0 = (f32)(u32)convA;
+        repeatAX = (f32)(u32)convA;
         q = this->mOwner->mQuadData;
         convB = CSchedQuadParams::getRepeatAY(q);
-        c1 = (f32)(u32)convB;
+        repeatAY = (f32)(u32)convB;
         q = this->mOwner->mQuadData;
         convA = CSchedQuadParams::getRepeatBX(q);
-        c2 = (f32)(u32)convA;
+        repeatBX = (f32)(u32)convA;
         q = this->mOwner->mQuadData;
         convB = CSchedQuadParams::getRepeatBY(q);
-        c3 = (f32)(u32)convB;
+        repeatBY = (f32)(u32)convB;
     }
 
     EffFxSetTexGenCount(texgens);
@@ -1278,11 +1275,11 @@ void EffectScene::renderSceneQuad(CResEntry* res) {
         GXPosition1x8(0);
         GXTexCoord2f32(0.0f, 0.0f);
         GXPosition1x8(1);
-        GXTexCoord2f32(c0, 0.0f);
+        GXTexCoord2f32(repeatAX, 0.0f);
         GXPosition1x8(2);
-        GXTexCoord2f32(c0, c1);
+        GXTexCoord2f32(repeatAX, repeatAY);
         GXPosition1x8(3);
-        GXTexCoord2f32(0.0f, c1);
+        GXTexCoord2f32(0.0f, repeatAY);
         break;
     case 2:
         GXBegin(GX_QUADS, GX_VTXFMT0, 4);
@@ -1290,14 +1287,14 @@ void EffectScene::renderSceneQuad(CResEntry* res) {
         GXTexCoord2f32(0.0f, 0.0f);
         GXTexCoord2f32(0.0f, 0.0f);
         GXPosition1x8(1);
-        GXTexCoord2f32(c0, 0.0f);
-        GXTexCoord2f32(c2, 0.0f);
+        GXTexCoord2f32(repeatAX, 0.0f);
+        GXTexCoord2f32(repeatBX, 0.0f);
         GXPosition1x8(2);
-        GXTexCoord2f32(c0, c1);
-        GXTexCoord2f32(c2, c3);
+        GXTexCoord2f32(repeatAX, repeatAY);
+        GXTexCoord2f32(repeatBX, repeatBY);
         GXPosition1x8(3);
-        GXTexCoord2f32(0.0f, c1);
-        GXTexCoord2f32(0.0f, c3);
+        GXTexCoord2f32(0.0f, repeatAY);
+        GXTexCoord2f32(0.0f, repeatBY);
         break;
     }
 }

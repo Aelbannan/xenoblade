@@ -379,8 +379,8 @@ int CScnEnvLgtCtrl::setupDirLight(CLight* view, const CScnEnvLgtDirLight* ctl) {
         view->setType(1);
         if (ctl->mLight.mId == mFadeLightId) {
             ml::CCol4 col;
-            ml::CCol3 tmp = entry->mColor * mFadeWeight;
-            col.set(tmp.r, tmp.g, tmp.b, 1.0f);
+            ml::CCol3 faded = entry->mColor * mFadeWeight;
+            col.set(faded.r, faded.g, faded.b, 1.0f);
             view->setColor(&col);
         } else {
             ml::CCol4 col;
@@ -425,8 +425,8 @@ int CScnEnvLgtCtrl::setupPointLight(CLight* view, const CScnEnvLgtPointLight* ct
         CScnEnvLgtAnimLight* entry = &mAnimLights[ctl->mPoint.mLight.mAnimIndex];
         view->setType(3);
         ml::CCol4 col;
-        ml::CCol3 tmp = entry->mColor * intensity;
-        col.set(tmp.r, tmp.g, tmp.b, 1.0f);
+        ml::CCol3 scaled = entry->mColor * intensity;
+        col.set(scaled.r, scaled.g, scaled.b, 1.0f);
         view->setColor(&col);
         view->setPos(&entry->mPos);
         view->initDistAttn(entry->getAttnRef(), entry->getAttnRefBright(), entry->mAttnFn);
@@ -459,8 +459,8 @@ int CScnEnvLgtCtrl::setupSpotLight(CLight* view, const CScnEnvLgtSpotLight* ctl,
         CScnEnvLgtAnimLight* entry = &mAnimLights[ctl->mPoint.mLight.mAnimIndex];
         view->setType(4);
         ml::CCol4 col;
-        ml::CCol3 tmp = entry->mColor * intensity;
-        col.set(tmp.r, tmp.g, tmp.b, 1.0f);
+        ml::CCol3 scaled = entry->mColor * intensity;
+        col.set(scaled.r, scaled.g, scaled.b, 1.0f);
         view->setColor(&col);
         view->setPos(&entry->mPos);
         view->setDir(&entry->mDir);
@@ -526,12 +526,12 @@ int CScnEnvLgtCtrl::getLightColor(ml::CCol4* out, const CScnEnvLgtLight* ctl, fl
         CScnEnvLgtLightState* item = &mLightStates[ctl->mStateIndex];
         if (item->mFlags.test(CScnEnvLgtLightState::FLAG_OFF)) return 0;
         if (mFlags & FLAG_FLASH_COLOR && item->mFlags.test(CScnEnvLgtLightState::FLAG_FLASH_COLOR)) {
-            ml::CCol3 tmp = mFlashColor * (intensity * item->mIntensity);
-            out->set(tmp.r, tmp.g, tmp.b, 1.0f);
+            ml::CCol3 scaled = mFlashColor * (intensity * item->mIntensity);
+            out->set(scaled.r, scaled.g, scaled.b, 1.0f);
             mFlags |= FLAG_FLASH_COLOR;
         } else {
-            ml::CCol3 tmp = item->mColor * (intensity * item->mIntensity);
-            out->set(tmp.r, tmp.g, tmp.b, 1.0f);
+            ml::CCol3 scaled = item->mColor * (intensity * item->mIntensity);
+            out->set(scaled.r, scaled.g, scaled.b, 1.0f);
         }
     } else {
         f32 scale = ctl->mIntensity * intensity;
@@ -620,7 +620,7 @@ void CScnEnvLgtCtrl::updateAnim(float f) {
         anim.animateLights(mLightCtl, mAnimLights);
     }
     const CScnEnvLgtFilterCtl* ctl = mFilterCtl;
-    if (ctl != 0 && (ctl->mFlags & 0x10)) {
+    if (ctl != 0 && (ctl->mFlags & CScnEnvLgtFilterCtl::FLAG_ANIMATED)) {
         for (u32 i = 0; i < mFilterCtl->mFilterNum; i++) {
             anim.animateFilter(&mFilters[i]);
         }
@@ -861,10 +861,10 @@ void CScnEnvLgtCtrl::updateFogState(const CScnEnvLgtFog* ent) {
             color.b *= w;
             start *= w;
             end *= w;
-            ml::CCol3 tmp = old->mColor * rem;
-            color.r += tmp.r;
-            color.g += tmp.g;
-            color.b += tmp.b;
+            ml::CCol3 oldPart = old->mColor * rem;
+            color.r += oldPart.r;
+            color.g += oldPart.g;
+            color.b += oldPart.b;
             start += rem * old->mStart;
             end += rem * old->mEnd;
         }

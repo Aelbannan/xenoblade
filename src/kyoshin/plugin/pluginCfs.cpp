@@ -404,9 +404,7 @@ int setTownArea(VMThread* pThread) {
         flag = vmArgIntGet(idx, arg);
     }
 
-    // Two trailing optional ints fetched and discarded. The rolling-index
-    // bump sits between argument setup and the pointer fetch
-    // (vmArgPtrGet(pThread, idx++)); the last block's read arm is inline.
+    // Two trailing optional ints fetched and discarded.
     if (vmArgOmitChk(pThread, idx)) {
         idx++;
     } else {

@@ -129,8 +129,6 @@ void CSplitFrame::setSplitLine(s16 line) {
 
     // rect2: remaining pane beyond the border for view2.
     {
-        // Same decl-order lever as apply(): boundsY/boundsX/parent birth order
-        // yields retail's r4/r5/r6 scratch coloring for the subf operands.
         s16 boundsY;
         s16 boundsX;
         CView* parent;

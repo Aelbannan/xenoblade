@@ -1,4 +1,3 @@
-// Auto-scaffolded catalog TU for monolib/src/work/CWorkSystemCache
 
 #include <harness_catalog.h>
 

@@ -235,7 +235,7 @@ struct CPad{
 };
 
 struct CPadData {
-    // Layout bisect asserts (retail offsets per comments below)
+    // Sizes in retail
     typedef char __cpad_sa[sizeof(CPad) == 0xF8];
     typedef char __ws_sa[sizeof(CWpadStatus) == 2816];
     typedef char __ps_sa[sizeof(PADStatus) == 0xC];

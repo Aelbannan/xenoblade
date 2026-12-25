@@ -9,8 +9,6 @@ CWorkFlowSetup::CWorkFlowSetup(const char* pName, CWorkThread* pParent) : CWorkT
     spInstance = this;
 }
 
-// Unit is compiled with -O4,s (configure.py): retail dtor saves r30+r31 via
-// stmw/lmw, not separate stw/lwz.
 CWorkFlowSetup::~CWorkFlowSetup(){
     spInstance = nullptr;
 }

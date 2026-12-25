@@ -228,11 +228,23 @@ struct CScnEnvLgtAnimCtl {
 
 // Description of a filter; see CScnEnvLgtFilter for the fields.
 struct CScnEnvLgtFilterDesc {
+    // name-guess; BLEND_INVERT gives the opposite of the picture
+    enum BlendMode { BLEND_NORMAL, BLEND_ADD, BLEND_SUBTRACT, BLEND_INVERT };
+
+    // name-guess
+    enum Flag {
+        FLAG_CURVES_1 = 0x1,      // has the first of its two curves
+        FLAG_CURVES_2 = 0x2,
+        FLAG_ANIMATED = 0x4,      // has mTrackList
+        FLAG_FLASH_ROWS_1 = 0x8,  // has rows for the two flash slots
+        FLAG_FLASH_ROWS_2 = 0x10
+    };
+
     u32 mFlags;           // +0x00
     u32 mKeyNum[2];       // +0x04
     u32 mCurveOffset[2];  // +0x0C
     u16 mType;            // +0x14
-    u16 mBlendMode;       // +0x16
+    u16 mBlendMode;       // +0x16 BlendMode
     u16 mBlendFormat;     // +0x18
     u16 mHalfSize;        // +0x1A
     u16 mBloomFormat;     // +0x1C
@@ -248,7 +260,12 @@ struct CScnEnvLgtFilterDesc {
 
 // Filter control block (element type 5).
 struct CScnEnvLgtFilterCtl {
-    u32 mFlags;                        // +0x00 flags (bits 0-2: blend, scene bloom and bloom filters in use, bit 4: animated)
+    // name-guess
+    enum Flag {
+        FLAG_ANIMATED = 0x10
+    };
+
+    u32 mFlags;                        // +0x00 flags (bits 0-2: blend, scene bloom and bloom filters in use, FLAG_ANIMATED)
     u32 mFilterNum;                    // +0x04
     u8 _08[0x08];                      // +0x08
     CScnEnvLgtFilterDesc mFilters[1];  // +0x10
@@ -586,7 +603,7 @@ struct CScnEnvLgtFilter {
 
     u16 mSrcFlags;                            // +0x00 flags of the description
     u16 mType;                                // +0x02
-    u16 mBlendMode;                           // +0x04
+    u16 mBlendMode;                           // +0x04 CScnEnvLgtFilterDesc::BlendMode
     u16 mBlendFormat;                         // +0x06 texture format of a blend filter
     u16 mHalfSize;                            // +0x08
     u16 mBloomFormat;                         // +0x0A texture format of a bloom filter

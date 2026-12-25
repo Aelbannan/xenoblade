@@ -158,7 +158,7 @@ public:
     // markDirty sets this byte and submitDraw clears it.
     u8 mDirty;                // +0x2E10
     // Round-robin display-list cell index advanced by MPFDrawDisplayList
-    // (paintDrawNode / trackGridStep / buildDrawItem); retail reads it with lha.
+    // (paintDrawNode / trackGridStep / buildDrawItem).
     s16 mCellIndex;           // +0x2E12
     // name-guess: retail numbers this read like a call result (writeDispList).
     f32 getLayerScale() const { return mLayerScale; }
@@ -180,7 +180,17 @@ extern s16 MpfBoundTextureIndex;
 extern s16 MpfGfxMode;
 extern s16 MpfFogIndex;
 extern void* sLastBillDrawData;                    // data argument of the last MPFDraw call (billboards and models)
-extern u32 MpfTevZModeFlags;                       // shared TEV/Z-mode flag state
+// name-guess: MpfTevZModeFlags
+enum MpfStateFlag {
+    MPF_STATE_BLEND = 0x2,           // blending is on, else an alpha test
+    MPF_STATE_SQUARES_20 = 0x4,      // size of the grid squares that are filled, else 10
+    MPF_STATE_SQUARES_40 = 0x8,
+    MPF_STATE_ONE_COLOR = 0x10,      // colour 0 from the material register, else per vertex
+    MPF_STATE_SECOND_AMBIENT = 0x20, // sMpfAmbientColor1 is loaded
+    MPF_STATE_Z_READ_ONLY = 0x40
+};
+
+extern u32 MpfTevZModeFlags;                       // MpfStateFlag: what is set up
 // Defined in mpfsys/MpfDrawStateGX.cpp (pushLayerDraw / setupMapView publish them).
 extern u32* sMpfDispListBitMaskTable;              // 256-bit layer flag array (MpfDrawState::mFlags)
 extern f32 sBillboardProbeScaleA;                  // 1 / |view axis|^2

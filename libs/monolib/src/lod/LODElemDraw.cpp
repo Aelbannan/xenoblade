@@ -149,7 +149,7 @@ void LOD::LODElemDraw::setupLodFrame(
 void uploadLodMatrix(s32 index, s32 offset, const Mtx* mtx) {
     s32 slot = (index << 3) + ((LodMatrixSlotBias + offset) & 7);
 
-    if ((LodStateFlags & 0x4) && LodMatrixCacheSlot == slot &&
+    if ((LodStateFlags & LOD_STATE_SWING_MTX) && LodMatrixCacheSlot == slot &&
         LodMatrixCachePtr == mtx) {
         return;
     }
@@ -174,7 +174,7 @@ void uploadLodMatrix(s32 index, s32 offset, const Mtx* mtx) {
 
     LodMatrixCacheSlot = slot;
     LodMatrixCachePtr = mtx;
-    LodStateFlags |= 0x4;
+    LodStateFlags |= LOD_STATE_SWING_MTX;
 }
 
 // Draws an element of the file.
@@ -182,27 +182,27 @@ void LOD::LODElemDraw::dispatchLodDraw(LODElem* p) {
     LODTypeDesc* rec = &LodTypeDescs[p->mSlot];
 
     if (LodCurrentRecordId != rec->mData) {
-        LodStateFlags |= 0x01;
-        LodStateFlags &= ~0xC2;
+        LodStateFlags |= LOD_STATE_NEW_OBJECT;
+        LodStateFlags &= ~(LOD_STATE_ARRAYS | LOD_STATE_GROUP_FADE | LOD_STATE_GROUP_FADING);
     } else {
-        LodStateFlags &= ~0xC1;
+        LodStateFlags &= ~(LOD_STATE_NEW_OBJECT | LOD_STATE_GROUP_FADE | LOD_STATE_GROUP_FADING);
     }
 
     LodMatrixSlotBias = p->mIndex;
     LodFadeAlpha = p->mNearAlpha;
     setLodColorFactor(p->mAlpha);
 
-    if (p->mFlags & 0x1000) {
+    if (p->mFlags & LODElem::FLAG_HAS_GROUPS) {
         LodFadeGroupA = p->mGroup;
-        if (p->mFlags & 0x2000) {
+        if (p->mFlags & LODElem::FLAG_GROUP_FADE) {
             LodFadeGroupB = p->mPrevGroup;
             LodFadeGroupValue = p->mGroupFrame;
-            LodStateFlags |= 0x40;
+            LodStateFlags |= LOD_STATE_GROUP_FADE;
         }
         LodDrawDispatchTable[rec->mKind - 2](LodBufferBase->getData<void>(rec->mData),
                                        &LodElemDescs[p->mIndex]);
-        if ((LodStateFlags & 0x40) && !(LodStateFlags & 0x80)) {
-            p->mFlags &= ~0x2000u;
+        if ((LodStateFlags & LOD_STATE_GROUP_FADE) && !(LodStateFlags & LOD_STATE_GROUP_FADING)) {
+            p->mFlags &= ~LODElem::FLAG_GROUP_FADE;
         }
     } else {
         LodDrawDispatchTable[rec->mKind - 2](LodBufferBase->getData<void>(rec->mData),
@@ -214,7 +214,7 @@ void LOD::LODElemDraw::dispatchLodDraw(LODElem* p) {
 
 // Draws an element of a block.
 void LOD::LODElemDraw::bindLodCache(u32 index, u32 value, f32 scale) {
-    LodStateFlags |= 0x3;
+    LodStateFlags |= LOD_STATE_NEW_OBJECT | LOD_STATE_ARRAYS;
     LodCurrentResFile = &LodObjectRecords->mChildren[index].mResFile;
 
     LODBlockHeader* block = LodObjectRecords->mChildren[index].mBlock;
@@ -238,29 +238,29 @@ s32 LOD::LODElemDraw::dispatchLodPick(const LODTypeDesc* obj) {
 void setLodFadeScalars(s16 mode, f32 a, f32 b, f32 c) {
     if (0.0f != a) {
         LodFadeScalars[0] = a;
-        LodStateFlags |= 0x8;
+        LodStateFlags |= LOD_STATE_LOOK_1;
     }
     if (0.0f != b) {
-        LodStateFlags |= 0x10;
+        LodStateFlags |= LOD_STATE_LOOK_2;
         LodFadeScalars[1] = b;
     }
     if (0.0f == c) {
         return;
     }
-    LodStateFlags |= 0x20;
+    LodStateFlags |= LOD_STATE_LOOK_ANY;
     LodFadeScalars[2] = c;
 }
 
 s32 LOD::LODElemDraw::isRecordVisible(const LOD::LODBillboard* rec) {
-    if (rec->mFlags & 0x2) {
+    if (rec->mFlags & LOD_COMMAND_TIME_RANGE) {
         return isLodTimeInRange(rec->mStartMinute * 60, rec->mEndMinute * 60);
     }
     return 1;
 }
 
 void bindLodVertexArrays(s32 count) {
-    if (!(LodStateFlags & 0x2)) {
-        LodStateFlags |= 0x2;
+    if (!(LodStateFlags & LOD_STATE_ARRAYS)) {
+        LodStateFlags |= LOD_STATE_ARRAYS;
         GXSetArray(GX_VA_CLR0, LodColorArray, 4);
         s32 i = 0;
         while (i < count) {
@@ -283,8 +283,8 @@ void bindLodVertexArrays(s32 count) {
 
 // Fades by the closeness of the camera and by the look of the map the command
 // belongs to. True when it is not shown.
-s32 updateLodFade(u32 arg) {
-    if (arg & 0x4) {
+s32 updateLodFade(u32 flags) {
+    if (flags & LOD_COMMAND_NEAR_FADE) {
         s32 v = LodFadeAlpha;
         if (v == 0) {
             return 1;
@@ -294,42 +294,43 @@ s32 updateLodFade(u32 arg) {
         }
     }
 
-    if (LodStateFlags & 0x38) {
-        if (arg & 0x78) {
-            if ((arg & 0x18) == 0x18) {
+    if (LodStateFlags & (LOD_STATE_LOOK_1 | LOD_STATE_LOOK_2 | LOD_STATE_LOOK_ANY)) {
+        if (flags & (LOD_COMMAND_NOT_LOOK_1 | LOD_COMMAND_NOT_LOOK_2 | LOD_COMMAND_LOOK_1 | LOD_COMMAND_LOOK_2)) {
+            if ((flags & (LOD_COMMAND_NOT_LOOK_1 | LOD_COMMAND_NOT_LOOK_2)) ==
+                (LOD_COMMAND_NOT_LOOK_1 | LOD_COMMAND_NOT_LOOK_2)) {
                 if (1.0f == LodFadeScalars[2]) {
                     return 1;
                 }
                 scaleLodFadeAlpha(1.0f - LodFadeScalars[2]);
                 return 0;
             }
-            if ((arg & 0x60) == 0x60) {
+            if ((flags & (LOD_COMMAND_LOOK_1 | LOD_COMMAND_LOOK_2)) == (LOD_COMMAND_LOOK_1 | LOD_COMMAND_LOOK_2)) {
                 if (1.0f != LodFadeScalars[2]) {
                     scaleLodFadeAlpha(LodFadeScalars[2]);
                 }
                 return 0;
             }
             for (s32 i = 0; i < 2; ++i) {
-                if (LodStateFlags & (8u << i)) {
-                    if (arg & (8u << i)) {
+                if (LodStateFlags & (LOD_STATE_LOOK_1 << i)) {
+                    if (flags & (LOD_COMMAND_NOT_LOOK_1 << i)) {
                         if (1.0f == LodFadeScalars[i]) {
                             return 1;
                         }
                         scaleLodFadeAlpha(1.0f - LodFadeScalars[i]);
                         return 0;
                     }
-                    if (arg & (0x20u << i)) {
+                    if (flags & (LOD_COMMAND_LOOK_1 << i)) {
                         if (1.0f != LodFadeScalars[i]) {
                             scaleLodFadeAlpha(LodFadeScalars[i]);
                         }
                         return 0;
                     }
-                } else if (arg & (0x20u << i)) {
+                } else if (flags & (LOD_COMMAND_LOOK_1 << i)) {
                     return 1;
                 }
             }
         }
-    } else if (arg & 0x60) {
+    } else if (flags & (LOD_COMMAND_LOOK_1 | LOD_COMMAND_LOOK_2)) {
         return 1;
     }
     return 0;
@@ -337,18 +338,18 @@ s32 updateLodFade(u32 arg) {
 
 // Fades by the group of the element. True when it is not shown.
 s32 getLodFadeRatio(s32 a, u32 b) {
-    if (LodStateFlags & 0x40) {
+    if (LodStateFlags & LOD_STATE_GROUP_FADE) {
         if ((s32)LodFadeGroupA == a) {
             if ((s32)LodFadeGroupValue >= (s32)b || b == 0) {
                 return 0;
             }
-            LodStateFlags |= 0x80;
+            LodStateFlags |= LOD_STATE_GROUP_FADING;
             scaleLodFadeAlpha((f32)(s32)LodFadeGroupValue / (f32)(s32)b);
         } else if ((s32)LodFadeGroupB == a) {
             if ((s32)LodFadeGroupValue >= (s32)b || b == 0) {
                 return 1;
             }
-            LodStateFlags |= 0x80;
+            LodStateFlags |= LOD_STATE_GROUP_FADING;
             scaleLodFadeAlpha(1.0f - (f32)(s32)LodFadeGroupValue / (f32)(s32)b);
         } else {
             return 1;

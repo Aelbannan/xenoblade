@@ -1,6 +1,6 @@
 // CScnBlend full-screen color-blend filter effect.
 // Inherits CScnFilter (scene filter base) and adds a blend-rect region plus
-// GX blend/colour settings. Decompiled for monolib/src/scn/CScnBlend.
+// GX blend/colour settings.
 
 #include <types.h>
 #include <monolib/scn/CScnFilter.hpp>
@@ -19,22 +19,19 @@ void operator delete(void* p) throw();
 struct RectRegion;
 
 
-// Retail __ct__CScnBlend: fills the default blend rect/tint region and the
-// blend-mode fields; the compiler emits the base ctor call and the vptr store.
+// Default rectangle, tint and blend mode.
 CScnBlend::CScnBlend() {
-    // First 0-store is consumed by the flags OR (store-to-load forward); the
-    // second (redundant) store keeps the physical stw at the end of the block.
     mBlendOp = 0;
 
-    RectRegion tmp;
-    tmp.color.r = 1.0f;
-    tmp.color.g = 1.0f;
-    tmp.color.b = 1.0f;
-    tmp.color.a = 0.5f;
-    tmp.tint.r = 0.0f;
-    tmp.tint.g = 0.0f;
-    tmp.tint.b = 0.0f;
-    mRect = tmp;
+    RectRegion region;
+    region.color.r = 1.0f;
+    region.color.g = 1.0f;
+    region.color.b = 1.0f;
+    region.color.a = 0.5f;
+    region.tint.r = 0.0f;
+    region.tint.g = 0.0f;
+    region.tint.b = 0.0f;
+    mRect = region;
 
     mBlendFlags = (u8)((u32)mBlendOp | 3);
     mTexFormat = GX_TF_RGB565;
@@ -49,24 +46,24 @@ CScnBlend::~CScnBlend() {
 
 void CScnBlend::setRenderToTexture(int enable) {
     if (enable != 0) {
-        mBlendFlags |= 1;
+        mBlendFlags |= BLEND_TO_TEXTURE;
     } else {
-        mBlendFlags &= 0xFE;
+        mBlendFlags &= ~BLEND_TO_TEXTURE;
     }
 }
 
 void CScnBlend::setHalfSize(u32 enable) {
     if (enable != 0) {
-        mBlendFlags |= 2;
+        mBlendFlags |= BLEND_HALF_SIZE;
     } else {
-        mBlendFlags &= ~2;
+        mBlendFlags &= ~BLEND_HALF_SIZE;
     }
 }
 
 
 // ============================================================================
 // Blend_DrawFilter - full-screen blend filter draw (CScnBlend vtable slot).
-// Skips when the region height (= tint alpha) matches the pool constant.
+// Skips when the alpha of the colour is 0.
 // With flag bit0 clear the quad is drawn straight into the frame; with bit0
 // set the current view is first rendered into a texture (halved when bit1 is
 // set) and drawn back with a TEV stage modulated by the negated tint color.
@@ -83,7 +80,7 @@ void CScnBlend::drawFilter(CScn* scene) {
         CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);
         CDeviceGX::getCacheInstance()->setAlphaUpdate(0, 0);
 
-        if (!(ths->mBlendFlags & 1)) {
+        if (!(ths->mBlendFlags & BLEND_TO_TEXTURE)) {
             // Direct path: no texture, no texture matrix.
             setupLightVtxFormat(GX_VTXFMT0, 0);
             CDeviceGX::getCacheInstance()->setBlend(ths->mBlendType,
@@ -94,11 +91,11 @@ void CScnBlend::drawFilter(CScn* scene) {
             GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
                           GX_COLOR0A0);
             if (ths->mBlendType != GX_BM_SUBTRACT) {
-                setupLightTevColor(GX_TEVSTAGE0, 0, GX_TEVPREV);
-                setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
+                setupLightTevColor(GX_TEVSTAGE0, LIGHT_TEV_COLOR_RAS, GX_TEVPREV);
+                setupLightTevAlpha(GX_TEVSTAGE0, LIGHT_TEV_ALPHA_RAS, GX_TEVPREV);
             } else {
-                setupLightTevColor(GX_TEVSTAGE0, 3, GX_TEVPREV);
-                setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
+                setupLightTevColor(GX_TEVSTAGE0, LIGHT_TEV_COLOR_RAS_ALPHA, GX_TEVPREV);
+                setupLightTevAlpha(GX_TEVSTAGE0, LIGHT_TEV_ALPHA_RAS, GX_TEVPREV);
             }
             drawFlatQuad(&rect, &ths->mRect.color);
         } else {
@@ -106,7 +103,7 @@ void CScnBlend::drawFilter(CScn* scene) {
             CScnTexWorkMan* texWork = scene->mTexWorkMan;
             u16 tw;
             u16 th;
-            if (ths->mBlendFlags & 2) {
+            if (ths->mBlendFlags & BLEND_HALF_SIZE) {
                 // Halve the rect size (signed divide by two).
                 s16 w = rect.mSize.x;
                 s16 h = rect.mSize.y;
@@ -145,17 +142,17 @@ void CScnBlend::drawFilter(CScn* scene) {
                                 GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
                 GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_RASC,
                                 GX_CC_TEXC, GX_CC_C2);
-                setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
+                setupLightTevAlpha(GX_TEVSTAGE0, LIGHT_TEV_ALPHA_RAS, GX_TEVPREV);
             } else {
                 GXSetNumTevStages(2);
                 GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0,
                               GX_COLOR0A0);
                 GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD0, GX_TEXMAP0,
                               GX_COLOR0A0);
-                setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVREG0);
-                setupLightTevColor(GX_TEVSTAGE1, 4, GX_TEVPREV);
-                setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
-                setupLightTevAlpha(GX_TEVSTAGE1, 0, GX_TEVPREV);
+                setupLightTevColor(GX_TEVSTAGE0, LIGHT_TEV_COLOR_RAS_TEX, GX_TEVREG0);
+                setupLightTevColor(GX_TEVSTAGE1, LIGHT_TEV_COLOR_REG0_ALPHA, GX_TEVPREV);
+                setupLightTevAlpha(GX_TEVSTAGE0, LIGHT_TEV_ALPHA_RAS, GX_TEVPREV);
+                setupLightTevAlpha(GX_TEVSTAGE1, LIGHT_TEV_ALPHA_RAS, GX_TEVPREV);
             }
             GXInitTexObjFilter(&tex->mTexObj, GX_LINEAR, GX_LINEAR);
             GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);

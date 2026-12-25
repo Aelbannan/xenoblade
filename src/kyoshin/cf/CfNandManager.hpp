@@ -7,6 +7,7 @@
 #include "monolib/util/fixed_ring.hpp"
 #include "kyoshin/cf/object/TBoxInfo.hpp"
 #include "kyoshin/cf/CfWeather.hpp"
+#include "kyoshin/cf/CfTime.hpp"
 #include "kyoshin/cf/CfMapMineManager.hpp"
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
@@ -227,7 +228,6 @@ extern u16 gCfNandCaptureState;   // u16 counter cleared on teardown
 class CScn;
 
 extern u16 gNandTeardownFlag;
-extern u8  gNandInWater;
 extern u16 gCfNandRestoredEventFlag;
 
 extern f32 gmLeaderYaw;
@@ -288,12 +288,6 @@ struct CfNandWorkBuf {
     u8 head[0x41F0]; // cf::CtrlObjectParamWork up to its entries, copied whole
     CfNandWorkEntry entry[14];
 };
-
-// --- imports for the save-image builder (NandImageMake) ---
-
-extern u16 gCfTCalendarDay;
-extern u16 gCfTCalendarYear;
-extern f32 gCfTPlayClockSeconds;                         // progress-area float default
 
 // Progress of the story.
 struct CfNandProgressArea {

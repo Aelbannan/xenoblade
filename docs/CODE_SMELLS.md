@@ -11,7 +11,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 438 |
+| extern "C" (total lines) | 445 |
 | extern "C" declarations (non-lbl_*, imports) | 74 |
 | extern "C" definitions (forced names) | 0 |
 | ad-hoc C++ `extern` declarations in `.cpp` | 3 |
@@ -532,16 +532,16 @@ Counted by `tools/coop/style_scan.py` in `src/kyoshin`, `include/kyoshin` and `l
 |---|---|---|---|
 | dup-block | lines in blocks of 12+ equal lines that the same file repeats | 9008 | 88 |
 | dup-tree | the same over all files together (one ceiling for the tree) | 9849 | - |
-| bare-case | bare numbers as `case` labels, in switches with three or more | 1899 | 108 |
-| raw-mask | hex literals of one or two bits used with `&` or `\|` | 1813 | 129 |
-| temp-name | locals and parameters named `v0`, `t1`, `tmp`, `arg`, `param` | 1778 | 279 |
-| offset-name | members and variables named by an offset or address | 418 | 172 |
+| bare-case | bare numbers as `case` labels, in switches with three or more | 1732 | 90 |
+| raw-mask | hex literals of one or two bits used with `&` or `\|` | 1537 | 108 |
+| temp-name | locals and parameters named `v0`, `t1`, `tmp`, `arg`, `param` | 1604 | 220 |
+| offset-name | members and variables named by an offset or address | 417 | 172 |
 | bool-as-int | `is/has/can/should` functions that do not return `bool` (not gated) | 1127 | 426 |
 
 - **dup-block**: `src/kyoshin/CItemBoxInfo.cpp` 2042, `src/kyoshin/menu/CMenuGetItemMulti.cpp` 422, `src/kyoshin/menu/CMenuBattleCommu.cpp` 304, `src/kyoshin/cf/CBattleManager.cpp` 288, `src/kyoshin/CFloorMap.cpp` 248, `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 224, `libs/monolib/src/coli/CColiMoverState.cpp` 222, `libs/monolib/src/lod/LODObjectDraw.cpp` 208, `src/kyoshin/CEquipItemBox.cpp` 184, `src/kyoshin/menu/CMenuKeyAssign.cpp` 184
 - **bare-case**: `src/kyoshin/menu/CMenuVision.cpp` 127, `src/kyoshin/CPassiveSkill.cpp` 101, `src/kyoshin/CEquipItemBox.cpp` 85, `src/kyoshin/cf/CBattleManager.cpp` 83, `src/kyoshin/CItemBoxGrid.cpp` 76, `src/kyoshin/code_80135FDC.cpp` 66, `src/kyoshin/CEquipChange.cpp` 58, `src/kyoshin/CItemBoxInfo.cpp` 58, `src/kyoshin/CArtsInfo.cpp` 50, `libs/monolib/src/device/CDeviceFontInfoExt.cpp` 47
-- **raw-mask**: `src/kyoshin/cf/CtrlMoveEne.cpp` 284, `src/kyoshin/cf/CfGimmickObject.cpp` 122, `libs/monolib/src/lod/LODManager.cpp` 111, `src/kyoshin/cf/CBattleManager.cpp` 108, `src/kyoshin/cf/CVision.cpp` 81, `src/kyoshin/cf/CArtsParam.cpp` 74, `src/kyoshin/cf/CtrlAct.cpp` 54, `src/kyoshin/cf/CfGimmickElv.cpp` 51, `src/kyoshin/menu/CMenuArtsSelect.cpp` 43, `src/kyoshin/cf/CtrlRemote.cpp` 39
-- **temp-name**: `src/kyoshin/CItemBoxInfo.cpp` 153, `src/kyoshin/CItemBoxGrid.cpp` 123, `src/kyoshin/CArtsInfo.cpp` 114, `src/kyoshin/cf/CfResBuffer.cpp` 63, `src/kyoshin/cf/CfResBuffer.hpp` 62, `src/kyoshin/cf/CItem.cpp` 47, `src/kyoshin/CPassiveSkill.cpp` 45, `src/kyoshin/CTagProcessor.cpp` 45, `libs/monolib/src/coli/CColiObject.cpp` 27, `src/kyoshin/ResToken.cpp` 26
+- **raw-mask**: `src/kyoshin/cf/CtrlMoveEne.cpp` 284, `src/kyoshin/cf/CfGimmickObject.cpp` 122, `src/kyoshin/cf/CBattleManager.cpp` 108, `src/kyoshin/cf/CVision.cpp` 81, `src/kyoshin/cf/CArtsParam.cpp` 74, `src/kyoshin/cf/CtrlAct.cpp` 54, `src/kyoshin/cf/CfGimmickElv.cpp` 51, `src/kyoshin/menu/CMenuArtsSelect.cpp` 43, `src/kyoshin/cf/CtrlRemote.cpp` 39, `src/kyoshin/menu/CMenuBattlePlayerState.cpp` 36
+- **temp-name**: `src/kyoshin/CItemBoxInfo.cpp` 153, `src/kyoshin/CItemBoxGrid.cpp` 123, `src/kyoshin/CArtsInfo.cpp` 114, `src/kyoshin/cf/CfResBuffer.cpp` 63, `src/kyoshin/cf/CfResBuffer.hpp` 62, `src/kyoshin/cf/CItem.cpp` 47, `src/kyoshin/CPassiveSkill.cpp` 45, `src/kyoshin/CTagProcessor.cpp` 45, `src/kyoshin/ResToken.cpp` 26, `src/kyoshin/CFloorMap.cpp` 25
 - **offset-name**: `libs/monolib/src/scn/CScnEnvLgtCtrl.hpp` 27, `include/kyoshin/cf/CItem.hpp` 11, `src/kyoshin/cf/object/CActorParam.hpp` 11, `src/kyoshin/CGameOption.hpp` 9, `libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp` 8, `src/kyoshin/cf/CtrlObjectParam.hpp` 8, `libs/monolib/include/monolib/core/CSchedAnimItem.hpp` 7, `src/kyoshin/CKizunagram.hpp` 7, `src/kyoshin/cf/CfSoundMan.hpp` 7, `src/kyoshin/menu/CMenuArtsSelect.hpp` 7
 - **bool-as-int**: `src/kyoshin/cf/object/CfObject.hpp` 24, `src/kyoshin/cf/ICamControl.cpp` 22, `src/kyoshin/code_80135FDC.cpp` 16, `src/kyoshin/code_80135FDC_State.hpp` 16, `include/kyoshin/cf/CfGameManager.hpp` 14, `libs/monolib/src/scn/CScnItemModel.hpp` 14, `src/kyoshin/CArtsList.hpp` 14, `src/kyoshin/CArtsList.cpp` 13, `src/kyoshin/cf/CtrlPc.hpp` 13, `src/kyoshin/cf/CfObjectManager.cpp` 11
 
@@ -569,7 +569,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | 16 | 4 | `src/kyoshin/CArtsInfo.cpp` 1026-1041, `src/kyoshin/CArtsInfo.cpp` 1164-1179, `src/kyoshin/CArtsInfo.cpp` 1186-1201, `src/kyoshin/CArtsInfo.cpp` 1538-1553 |
 | 47 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 476-529, `src/kyoshin/CItemBoxInfo.cpp` 3532-3585 |
 | 47 | 2 | `src/kyoshin/CQstLogInfo.cpp` 508-556, `src/kyoshin/CQstLogInfo.cpp` 597-645 |
-| 23 | 3 | `libs/monolib/src/lod/LODSwing.cpp` 198-228, `libs/monolib/src/lod/LODSwing.cpp` 288-318, `libs/monolib/src/lod/LODSwing.cpp` 377-407 |
+| 23 | 3 | `libs/monolib/src/lod/LODSwing.cpp` 198-227, `libs/monolib/src/lod/LODSwing.cpp` 287-316, `libs/monolib/src/lod/LODSwing.cpp` 375-404 |
 | 15 | 4 | `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 1408-1429, `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 1470-1491, `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 1531-1552, `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 1602-1623 |
 | 15 | 4 | `src/kyoshin/menu/CMenuGetItemMulti.cpp` 2231-2245, `src/kyoshin/menu/CMenuGetItemMulti.cpp` 2247-2261, `src/kyoshin/menu/CMenuGetItemMulti.cpp` 2296-2310, `src/kyoshin/menu/CMenuGetItemMulti.cpp` 2312-2326 |
 | 44 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 575-627, `src/kyoshin/CItemBoxInfo.cpp` 3630-3682 |
@@ -577,7 +577,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | 43 | 2 | `src/kyoshin/CPassiveSkill.cpp` 487-532, `src/kyoshin/CPassiveSkill.cpp` 539-584 |
 | 42 | 2 | `libs/monolib/src/coli/CColiMoverState.cpp` 956-1007, `libs/monolib/src/coli/CColiMoverState.cpp` 1021-1072 |
 | 14 | 4 | `libs/monolib/src/lod/LODObjectDraw.cpp` 246-264, `libs/monolib/src/lod/LODObjectDraw.cpp` 333-351, `libs/monolib/src/lod/LODObjectDraw.cpp` 418-436, `libs/monolib/src/lod/LODObjectDraw.cpp` 506-524 |
-| 21 | 3 | `libs/monolib/src/lod/LODSwing.cpp` 230-260, `libs/monolib/src/lod/LODSwing.cpp` 320-350, `libs/monolib/src/lod/LODSwing.cpp` 409-439 |
+| 21 | 3 | `libs/monolib/src/lod/LODSwing.cpp` 229-259, `libs/monolib/src/lod/LODSwing.cpp` 318-348, `libs/monolib/src/lod/LODSwing.cpp` 406-436 |
 | 21 | 3 | `src/kyoshin/CItemBoxInfo.cpp` 908-928, `src/kyoshin/CItemBoxInfo.cpp` 962-982, `src/kyoshin/CItemBoxInfo.cpp` 1050-1070 |
 | 14 | 4 | `src/kyoshin/CTagProcessor.cpp` 910-925, `src/kyoshin/CTagProcessor.cpp` 980-995, `src/kyoshin/CTagProcessor.cpp` 1005-1020, `src/kyoshin/CTagProcessor.cpp` 1028-1043 |
 | 21 | 3 | `src/kyoshin/cf/object/CActorParamStatusTable.cpp` 106-129, `src/kyoshin/cf/object/CActorParamStatusTable.cpp` 161-184, `src/kyoshin/cf/object/CActorParamStatusTable.cpp` 218-241 |
@@ -602,7 +602,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | include/kyoshin/cf/CfObjectManager.hpp | 0 | 0 | 0 | 2 | 0 | 2 |
 | include/kyoshin/cf/object/CfObjectPoint.hpp | 0 | 0 | 1 | 0 | 0 | 1 |
 | include/kyoshin/makecrystal/CMCCrystalSupport.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/coli/CColiMoverState.hpp | 0 | 0 | 0 | 0 | 6 | 4 |
+| libs/monolib/include/monolib/coli/CColiMoverState.hpp | 0 | 0 | 0 | 0 | 5 | 4 |
 | libs/monolib/include/monolib/coli/CColiNode.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/include/monolib/coli/CColiObject.hpp | 0 | 0 | 0 | 0 | 0 | 5 |
 | libs/monolib/include/monolib/coli/CColiProc.hpp | 0 | 0 | 0 | 0 | 4 | 0 |
@@ -610,17 +610,16 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | libs/monolib/include/monolib/coli/ColiQueryState.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/coli/ColiShape.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/core/CDesktop.hpp | 0 | 0 | 0 | 0 | 4 | 0 |
-| libs/monolib/include/monolib/core/CDrawGX.hpp | 0 | 0 | 0 | 2 | 0 | 0 |
 | libs/monolib/include/monolib/core/CPackItem.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/core/CPadManager.hpp | 0 | 0 | 0 | 0 | 6 | 0 |
 | libs/monolib/include/monolib/core/CProcRoot.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/core/CResEntry.hpp | 0 | 0 | 0 | 0 | 5 | 0 |
 | libs/monolib/include/monolib/core/CRsrcData.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
-| libs/monolib/include/monolib/core/CSchedAnimColor_ps.inl | 0 | 0 | 0 | 5 | 0 | 0 |
+| libs/monolib/include/monolib/core/CSchedAnimColor_ps.inl | 0 | 0 | 0 | 4 | 0 | 0 |
 | libs/monolib/include/monolib/core/CSchedAnimItem.hpp | 0 | 0 | 0 | 0 | 7 | 5 |
 | libs/monolib/include/monolib/core/CScheduleItem.hpp | 0 | 0 | 0 | 0 | 6 | 0 |
 | libs/monolib/include/monolib/core/CScriptCode.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/include/monolib/core/CView.hpp | 0 | 0 | 0 | 1 | 5 | 1 |
+| libs/monolib/include/monolib/core/CView.hpp | 0 | 0 | 0 | 0 | 5 | 1 |
 | libs/monolib/include/monolib/core/CViewFrame.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/device/CDevice.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/device/CDeviceClock.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
@@ -631,15 +630,12 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | libs/monolib/include/monolib/device/CDeviceFontInfoExt.hpp | 0 | 0 | 0 | 0 | 2 | 2 |
 | libs/monolib/include/monolib/device/CDeviceFontInfoRom.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | libs/monolib/include/monolib/device/CDeviceFontLayer.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/device/CDeviceFontLoader.hpp | 0 | 0 | 0 | 1 | 0 | 0 |
 | libs/monolib/include/monolib/device/CDeviceGX.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/include/monolib/device/CDeviceRemotePad.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/device/CDeviceSC.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/include/monolib/device/CDeviceVI.hpp | 0 | 0 | 0 | 0 | 4 | 0 |
-| libs/monolib/include/monolib/device/CFileHandle.hpp | 0 | 0 | 0 | 2 | 3 | 0 |
-| libs/monolib/include/monolib/device/CGXCache.hpp | 0 | 0 | 0 | 2 | 3 | 0 |
-| libs/monolib/include/monolib/effect/CERand.hpp | 0 | 0 | 0 | 1 | 0 | 0 |
-| libs/monolib/include/monolib/effect/CEffectObj.hpp | 0 | 0 | 0 | 4 | 0 | 0 |
+| libs/monolib/include/monolib/device/CFileHandle.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
+| libs/monolib/include/monolib/device/CGXCache.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/include/monolib/effect/Unknown1.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/lib/CLib.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/lib/CLibCri.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -651,23 +647,13 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | libs/monolib/include/monolib/lod/CLODCacheManagerS.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/include/monolib/lod/LODManager.hpp | 0 | 0 | 0 | 1 | 1 | 0 |
 | libs/monolib/include/monolib/lod/LODMemMan.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
-| libs/monolib/include/monolib/math/CMat34.hpp | 0 | 0 | 0 | 2 | 0 | 0 |
 | libs/monolib/include/monolib/math/CPlane.hpp | 0 | 0 | 0 | 4 | 0 | 0 |
-| libs/monolib/include/monolib/math/CVec3.hpp | 0 | 0 | 0 | 5 | 0 | 0 |
 | libs/monolib/include/monolib/math/MTRand.hpp | 0 | 0 | 2 | 2 | 1 | 0 |
 | libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp | 0 | 0 | 0 | 0 | 8 | 0 |
 | libs/monolib/include/monolib/mpfsys/MpfCullQuery.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/mpfsys/MpfDrawState.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/include/monolib/mpfsys/MpfLayerDrawer.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/include/monolib/nand/CNReqtask.hpp | 0 | 0 | 0 | 2 | 0 | 0 |
-| libs/monolib/include/monolib/nand/CNReqtaskCheck.hpp | 0 | 0 | 0 | 2 | 0 | 0 |
-| libs/monolib/include/monolib/nand/CNReqtaskCreatedir.hpp | 0 | 0 | 0 | 2 | 0 | 0 |
-| libs/monolib/include/monolib/nand/CNReqtaskLoad.hpp | 0 | 0 | 0 | 2 | 0 | 0 |
-| libs/monolib/include/monolib/nand/CNReqtaskReaddir.hpp | 0 | 0 | 0 | 2 | 0 | 0 |
-| libs/monolib/include/monolib/nand/CNReqtaskRemove.hpp | 0 | 0 | 0 | 2 | 0 | 0 |
-| libs/monolib/include/monolib/nand/CNReqtaskSave.hpp | 0 | 0 | 0 | 2 | 0 | 0 |
-| libs/monolib/include/monolib/nand/CNReqtaskSaveBanner.hpp | 0 | 0 | 0 | 3 | 0 | 0 |
-| libs/monolib/include/monolib/scn/CScn.hpp | 0 | 0 | 0 | 1 | 3 | 2 |
+| libs/monolib/include/monolib/scn/CScn.hpp | 0 | 0 | 0 | 0 | 3 | 2 |
 | libs/monolib/include/monolib/scn/CScnBloomView.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/scn/CScnColiHandle.hpp | 0 | 0 | 0 | 0 | 2 | 1 |
 | libs/monolib/include/monolib/scn/CScnFadeMan.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
@@ -675,7 +661,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | libs/monolib/include/monolib/scn/CScnItemPool.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/include/monolib/scn/CScnRootNw4r.hpp | 0 | 0 | 0 | 1 | 0 | 0 |
 | libs/monolib/include/monolib/scn/CVirtualLightObj.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
-| libs/monolib/include/monolib/scn/CWalkGraph.hpp | 0 | 0 | 0 | 4 | 5 | 2 |
+| libs/monolib/include/monolib/scn/CWalkGraph.hpp | 0 | 0 | 0 | 0 | 5 | 2 |
 | libs/monolib/include/monolib/scn/ScnColi.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/include/monolib/scn/ScnColiHits.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/scn/ScnIdFile.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -684,122 +670,79 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | libs/monolib/include/monolib/util/CErrorWii.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/util/CStopwatchUtil.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/util/MemManager.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
-| libs/monolib/include/monolib/util/reslist.hpp | 0 | 0 | 0 | 2 | 0 | 0 |
 | libs/monolib/include/monolib/vm/sb_types.h | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/include/monolib/vm/yvm_opcode_data.h | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/vm/yvm_types.h | 0 | 0 | 0 | 0 | 5 | 0 |
-| libs/monolib/include/monolib/vm/yvm_util.h | 0 | 0 | 2 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/work/CEventFile.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/work/CWorkControl.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/work/CWorkFlowSetup.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/work/CWorkSystem.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/work/CWorkSystemCache.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/work/CWorkSystemPack.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
-| libs/monolib/include/monolib/work/CWorkThread.hpp | 0 | 0 | 0 | 2 | 2 | 0 |
-| libs/monolib/src/coli/CColiMoverState.cpp | 222 | 0 | 6 | 7 | 0 | 3 |
-| libs/monolib/src/coli/CColiNode.cpp | 0 | 0 | 3 | 0 | 0 | 1 |
-| libs/monolib/src/coli/CColiObject.cpp | 99 | 0 | 0 | 27 | 3 | 5 |
-| libs/monolib/src/coli/CColiProc.cpp | 26 | 0 | 0 | 1 | 1 | 0 |
+| libs/monolib/include/monolib/work/CWorkThread.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
+| libs/monolib/src/coli/CColiMoverState.cpp | 222 | 0 | 0 | 3 | 0 | 3 |
+| libs/monolib/src/coli/CColiNode.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
+| libs/monolib/src/coli/CColiObject.cpp | 99 | 0 | 0 | 0 | 3 | 5 |
+| libs/monolib/src/coli/CColiProc.cpp | 26 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/coli/CColiTriTree.cpp | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/coli/CTaskColiManager.cpp | 24 | 0 | 0 | 0 | 0 | 1 |
-| libs/monolib/src/coli/ColiLodXform.cpp | 0 | 0 | 1 | 0 | 0 | 0 |
-| libs/monolib/src/coli/ColiShape.cpp | 0 | 0 | 0 | 2 | 0 | 0 |
-| libs/monolib/src/core/CDrawGX.cpp | 0 | 0 | 0 | 2 | 0 | 0 |
-| libs/monolib/src/core/CEffectPool.cpp | 0 | 0 | 0 | 4 | 0 | 0 |
-| libs/monolib/src/core/CLytBind.cpp | 0 | 18 | 0 | 1 | 0 | 0 |
-| libs/monolib/src/core/CResEntry.cpp | 0 | 4 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/core/CLytBind.cpp | 0 | 0 | 0 | 1 | 0 | 0 |
 | libs/monolib/src/core/CRsrcData.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| libs/monolib/src/core/CSchedAnimItem.cpp | 0 | 9 | 1 | 7 | 0 | 0 |
-| libs/monolib/src/core/CScheduleItem.cpp | 0 | 0 | 1 | 0 | 0 | 0 |
-| libs/monolib/src/core/CView.cpp | 73 | 0 | 0 | 2 | 0 | 1 |
-| libs/monolib/src/core/DbgProj.cpp | 0 | 3 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/core/GradBands.cpp | 0 | 0 | 0 | 2 | 0 | 0 |
-| libs/monolib/src/core/ScheduleList.cpp | 0 | 0 | 0 | 1 | 0 | 0 |
+| libs/monolib/src/core/CSchedAnimItem.cpp | 0 | 6 | 1 | 0 | 0 | 0 |
+| libs/monolib/src/core/CView.cpp | 73 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/src/device/CDevice.cpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/device/CDeviceFile.cpp | 62 | 0 | 0 | 0 | 0 | 2 |
-| libs/monolib/src/device/CDeviceFileCri.cpp | 0 | 9 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/device/CDeviceFileDvd.cpp | 0 | 5 | 0 | 1 | 0 | 0 |
 | libs/monolib/src/device/CDeviceFontInfoExt.cpp | 0 | 47 | 0 | 0 | 0 | 2 |
 | libs/monolib/src/device/CDeviceFontInfoRom.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
-| libs/monolib/src/device/CDeviceFontLoader.cpp | 0 | 0 | 0 | 1 | 0 | 0 |
-| libs/monolib/src/device/CGXCache.cpp | 0 | 0 | 0 | 2 | 0 | 0 |
-| libs/monolib/src/effect/CERot.cpp | 0 | 12 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/effect/CETrail.cpp | 0 | 0 | 0 | 2 | 0 | 0 |
-| libs/monolib/src/effect/CEffectObj.cpp | 32 | 6 | 0 | 4 | 1 | 0 |
+| libs/monolib/src/effect/CERot.cpp | 0 | 6 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/effect/CEffectObj.cpp | 32 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/effect/EffCtl.cpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/src/effect/EffectDrawCtx.cpp | 0 | 0 | 0 | 2 | 0 | 0 |
-| libs/monolib/src/effect/EffectNode.cpp | 0 | 18 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/effect/EffectScene.cpp | 0 | 46 | 3 | 11 | 0 | 0 |
+| libs/monolib/src/effect/EffectNode.cpp | 0 | 6 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/effect/EffectScene.cpp | 0 | 20 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/Unknown1.cpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/src/lib/CLibCriMoviePlay.cpp | 0 | 5 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lib/CLibCriStreamingPlay.cpp | 0 | 0 | 15 | 0 | 0 | 1 |
-| libs/monolib/src/lib/CLibHbmControl.cpp | 0 | 4 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lib/CLibCriStreamingPlay.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/src/lib/inflate.cpp | 0 | 4 | 1 | 0 | 0 | 0 |
-| libs/monolib/src/lod/CLODCacheManagerS.cpp | 0 | 0 | 0 | 2 | 0 | 1 |
+| libs/monolib/src/lod/CLODCacheManagerS.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/src/lod/CLODCacheManagerS.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| libs/monolib/src/lod/CTaskLOD.cpp | 0 | 0 | 2 | 0 | 0 | 0 |
-| libs/monolib/src/lod/LODBillboard.cpp | 0 | 0 | 3 | 0 | 0 | 0 |
-| libs/monolib/src/lod/LODBillboardExt.cpp | 0 | 0 | 3 | 0 | 0 | 0 |
-| libs/monolib/src/lod/LODElemDraw.cpp | 0 | 0 | 22 | 1 | 0 | 2 |
-| libs/monolib/src/lod/LODGXState.cpp | 0 | 0 | 18 | 0 | 0 | 0 |
-| libs/monolib/src/lod/LODManager.cpp | 38 | 0 | 111 | 3 | 0 | 0 |
-| libs/monolib/src/lod/LODMemMan.cpp | 0 | 0 | 19 | 3 | 0 | 0 |
-| libs/monolib/src/lod/LODObjectDraw.cpp | 208 | 0 | 12 | 0 | 0 | 0 |
+| libs/monolib/src/lod/LODElemDraw.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
+| libs/monolib/src/lod/LODManager.cpp | 38 | 0 | 1 | 0 | 0 | 0 |
+| libs/monolib/src/lod/LODMemMan.cpp | 0 | 0 | 1 | 0 | 0 | 0 |
+| libs/monolib/src/lod/LODObjectDraw.cpp | 208 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lod/LODObjectDraw.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
-| libs/monolib/src/lod/LODSwing.cpp | 134 | 0 | 8 | 1 | 0 | 0 |
+| libs/monolib/src/lod/LODSwing.cpp | 134 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/math/CPlane.cpp | 0 | 0 | 0 | 2 | 0 | 0 |
 | libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp | 124 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp | 100 | 0 | 5 | 3 | 0 | 0 |
+| libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp | 100 | 0 | 0 | 3 | 0 | 0 |
 | libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp | 24 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/mpfsys/MpfCullQuery.cpp | 0 | 0 | 0 | 1 | 0 | 0 |
-| libs/monolib/src/mpfsys/MpfDrawStateGX.cpp | 0 | 0 | 26 | 0 | 1 | 0 |
-| libs/monolib/src/nand/CNReqtask.cpp | 0 | 0 | 0 | 1 | 0 | 0 |
-| libs/monolib/src/nand/CNReqtaskCheck.cpp | 0 | 3 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/nand/CNReqtaskCreatedir.cpp | 0 | 3 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/nand/CNReqtaskLoad.cpp | 0 | 5 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/nand/CNReqtaskReaddir.cpp | 0 | 4 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/nand/CNReqtaskRemove.cpp | 0 | 3 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/nand/CNReqtaskSave.cpp | 0 | 7 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/nand/CNReqtaskSaveBanner.cpp | 0 | 12 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CMdlAnmEye.cpp | 0 | 3 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CMdlAnmUV.cpp | 0 | 0 | 0 | 2 | 0 | 0 |
-| libs/monolib/src/scn/CScn.cpp | 0 | 0 | 0 | 1 | 0 | 2 |
-| libs/monolib/src/scn/CScnBlend.cpp | 0 | 0 | 1 | 1 | 0 | 0 |
+| libs/monolib/src/mpfsys/MpfDrawStateGX.cpp | 0 | 0 | 0 | 0 | 1 | 0 |
+| libs/monolib/src/scn/CScn.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | libs/monolib/src/scn/CScnChrAnm.cpp | 0 | 0 | 0 | 0 | 0 | 4 |
 | libs/monolib/src/scn/CScnChrAnm.hpp | 0 | 0 | 0 | 0 | 0 | 6 |
 | libs/monolib/src/scn/CScnColiHandle.cpp | 0 | 0 | 7 | 0 | 0 | 1 |
-| libs/monolib/src/scn/CScnEffectActNw4r.cpp | 0 | 0 | 0 | 2 | 0 | 2 |
+| libs/monolib/src/scn/CScnEffectActNw4r.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | libs/monolib/src/scn/CScnEffectActNw4r.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
-| libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 0 | 0 | 1 | 6 | 0 | 3 |
+| libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 0 | 0 | 0 | 0 | 0 | 3 |
 | libs/monolib/src/scn/CScnEnvLgtCtrl.hpp | 0 | 0 | 0 | 0 | 27 | 3 |
 | libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| libs/monolib/src/scn/CScnEnvLgtWork.cpp | 0 | 4 | 3 | 2 | 0 | 0 |
 | libs/monolib/src/scn/CScnFadeMan.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | libs/monolib/src/scn/CScnFilter.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| libs/monolib/src/scn/CScnFilterMan.cpp | 0 | 0 | 0 | 1 | 0 | 0 |
-| libs/monolib/src/scn/CScnFogMan.cpp | 0 | 0 | 0 | 1 | 0 | 0 |
 | libs/monolib/src/scn/CScnIdMan.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/src/scn/CScnIdMan.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| libs/monolib/src/scn/CScnItemCamera.cpp | 0 | 0 | 0 | 1 | 0 | 0 |
-| libs/monolib/src/scn/CScnItemModel.cpp | 0 | 0 | 0 | 2 | 0 | 4 |
-| libs/monolib/src/scn/CScnItemModel.hpp | 0 | 0 | 0 | 2 | 0 | 14 |
-| libs/monolib/src/scn/CScnItemModelNw4r.cpp | 0 | 4 | 0 | 7 | 0 | 5 |
+| libs/monolib/src/scn/CScnItemModel.cpp | 0 | 0 | 0 | 0 | 0 | 4 |
+| libs/monolib/src/scn/CScnItemModel.hpp | 0 | 0 | 0 | 0 | 0 | 14 |
+| libs/monolib/src/scn/CScnItemModelNw4r.cpp | 0 | 4 | 0 | 3 | 0 | 5 |
 | libs/monolib/src/scn/CScnItemModelNw4r.hpp | 0 | 0 | 0 | 3 | 0 | 6 |
-| libs/monolib/src/scn/CScnItemPool.cpp | 0 | 10 | 0 | 0 | 0 | 1 |
+| libs/monolib/src/scn/CScnItemPool.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/src/scn/CScnRootNw4r.cpp | 0 | 0 | 0 | 1 | 0 | 0 |
-| libs/monolib/src/scn/CVirtualLightObj.cpp | 0 | 15 | 0 | 0 | 0 | 1 |
-| libs/monolib/src/scn/CWalkGraph.cpp | 0 | 0 | 5 | 6 | 0 | 2 |
-| libs/monolib/src/scn/CWalker.cpp | 0 | 0 | 5 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CVirtualLightObj.cpp | 0 | 3 | 0 | 0 | 0 | 1 |
+| libs/monolib/src/scn/CWalkGraph.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | libs/monolib/src/scn/IEffectAct.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | libs/monolib/src/scn/IScnEnvCtl.hpp | 0 | 0 | 0 | 0 | 0 | 3 |
 | libs/monolib/src/scn/IScnPolyShadow.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| libs/monolib/src/scn/ScnColiHits.cpp | 0 | 0 | 0 | 1 | 0 | 0 |
-| libs/monolib/src/util/CPathUtil.cpp | 0 | 0 | 0 | 1 | 0 | 0 |
 | libs/monolib/src/util/MemManager.cpp | 0 | 0 | 2 | 0 | 0 | 0 |
-| libs/monolib/src/vm/yvm2.c | 134 | 0 | 5 | 13 | 0 | 0 |
+| libs/monolib/src/vm/yvm2.c | 134 | 0 | 2 | 8 | 0 | 0 |
 | libs/monolib/src/work/CWorkRoot.cpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/work/CWorkSystemPack.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| libs/monolib/src/work/CWorkThread.cpp | 0 | 0 | 0 | 2 | 0 | 0 |
 | src/kyoshin/AwardBattle.cpp | 0 | 8 | 6 | 4 | 0 | 0 |
 | src/kyoshin/AwardLevel.cpp | 0 | 0 | 0 | 1 | 0 | 0 |
 | src/kyoshin/CArtsInfo.cpp | 90 | 50 | 0 | 114 | 0 | 4 |
@@ -1913,7 +1856,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 6,
+  "offset_name": 5,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -2192,8 +2135,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 2
+  "self_assign": 0
  },
  "libs/monolib/include/monolib/core/CEffectPool.hpp": {
   "asm_insn_shim": 0,
@@ -2469,7 +2411,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "void_ptr": 1
  },
  "libs/monolib/include/monolib/core/CSchedAnimColor_ps.inl": {
-  "temp_name": 5
+  "temp_name": 4
  },
  "libs/monolib/include/monolib/core/CSchedAnimItem.hpp": {
   "asm_insn_shim": 0,
@@ -2666,8 +2608,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 1
+  "self_assign": 0
  },
  "libs/monolib/include/monolib/core/CViewFrame.hpp": {
   "asm_insn_shim": 0,
@@ -3184,8 +3125,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 1
+  "self_assign": 0
  },
  "libs/monolib/include/monolib/device/CDeviceGX.hpp": {
   "asm_insn_shim": 0,
@@ -3337,7 +3277,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 2,
   "void_ptr": 2
  },
  "libs/monolib/include/monolib/device/CGXCache.hpp": {
@@ -3364,7 +3303,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 2,
   "void_ptr": 2
  },
  "libs/monolib/include/monolib/effect/CERand.hpp": {
@@ -3389,8 +3327,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 1
+  "self_assign": 0
  },
  "libs/monolib/include/monolib/effect/CERandMtx.hpp": {
   "asm_insn_shim": 0,
@@ -3510,8 +3447,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 4
+  "self_assign": 0
  },
  "libs/monolib/include/monolib/effect/EffResType.hpp": {
   "asm_insn_shim": 0,
@@ -4346,8 +4282,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 3,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 2
+  "self_assign": 0
  },
  "libs/monolib/include/monolib/math/CMat44.hpp": {
   "asm_insn_shim": 0,
@@ -4540,8 +4475,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 4,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 5
+  "self_assign": 0
  },
  "libs/monolib/include/monolib/math/CVec4.hpp": {
   "asm_insn_shim": 0,
@@ -5061,7 +4995,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 2,
   "void_ptr": 4
  },
  "libs/monolib/include/monolib/nand/CNReqtaskCheck.hpp": {
@@ -5087,7 +5020,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 2,
   "void_ptr": 2
  },
  "libs/monolib/include/monolib/nand/CNReqtaskCreatedir.hpp": {
@@ -5113,7 +5045,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 2,
   "void_ptr": 2
  },
  "libs/monolib/include/monolib/nand/CNReqtaskLoad.hpp": {
@@ -5139,7 +5070,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 2,
   "void_ptr": 3
  },
  "libs/monolib/include/monolib/nand/CNReqtaskReaddir.hpp": {
@@ -5165,7 +5095,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 2,
   "void_ptr": 2
  },
  "libs/monolib/include/monolib/nand/CNReqtaskRemove.hpp": {
@@ -5191,7 +5120,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 2,
   "void_ptr": 2
  },
  "libs/monolib/include/monolib/nand/CNReqtaskSave.hpp": {
@@ -5217,7 +5145,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 2,
   "void_ptr": 3
  },
  "libs/monolib/include/monolib/nand/CNReqtaskSaveBanner.hpp": {
@@ -5243,7 +5170,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 3,
   "void_ptr": 3
  },
  "libs/monolib/include/monolib/nand/CNRequest.hpp": {
@@ -5416,7 +5342,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 1,
   "void_ptr": 1
  },
  "libs/monolib/include/monolib/scn/CScnBloom.hpp": {
@@ -5978,8 +5903,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 4
+  "self_assign": 0
  },
  "libs/monolib/include/monolib/scn/CWalker.hpp": {
   "asm_insn_shim": 0,
@@ -6683,8 +6607,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 2
+  "self_assign": 0
  },
  "libs/monolib/include/monolib/util/resvector.hpp": {
   "asm_insn_shim": 0,
@@ -6860,7 +6783,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 2,
   "ptr_to_int_cast": 1,
   "raw_hex_escape_str": 0,
-  "raw_mask": 2,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -7305,8 +7227,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 2
+  "self_assign": 0
  },
  "libs/monolib/include/monolib/work/CWorkThreadSystem.hpp": {
   "asm_insn_shim": 0,
@@ -7425,12 +7346,11 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 6,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 7
+  "temp_name": 3
  },
  "libs/monolib/src/coli/CColiNode.cpp": {
   "asm_insn_shim": 0,
@@ -7451,7 +7371,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 3,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -7481,8 +7400,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 27
+  "self_assign": 0
  },
  "libs/monolib/src/coli/CColiProc.cpp": {
   "asm_insn_shim": 0,
@@ -7508,8 +7426,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 1
+  "self_assign": 0
  },
  "libs/monolib/src/coli/CColiProcBase.cpp": {
   "asm_insn_shim": 0,
@@ -7604,7 +7521,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 1,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -7632,8 +7548,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 2
+  "self_assign": 0
  },
  "libs/monolib/src/core/BlitTexQuad.cpp": {
   "asm_insn_shim": 0,
@@ -7729,8 +7644,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 2
+  "self_assign": 0
  },
  "libs/monolib/src/core/CEffectPool.cpp": {
   "asm_insn_shim": 0,
@@ -7756,7 +7670,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 4,
   "void_ptr": 1
  },
  "libs/monolib/src/core/CException.cpp": {
@@ -7809,7 +7722,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/core/CLytBind.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 18,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -7908,7 +7820,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/core/CResEntry.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 4,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -7983,7 +7894,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/core/CSchedAnimItem.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 9,
+  "bare_case": 6,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -8006,7 +7917,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 7,
   "void_ptr": 3
  },
  "libs/monolib/src/core/CSchedule.cpp": {
@@ -8052,7 +7962,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 1,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -8179,8 +8088,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 1,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 2
+  "self_assign": 0
  },
  "libs/monolib/src/core/CViewFrame.cpp": {
   "asm_insn_shim": 0,
@@ -8256,7 +8164,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/core/DbgProj.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 3,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -8301,8 +8208,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 1,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 2
+  "self_assign": 0
  },
  "libs/monolib/src/core/GradQuad.cpp": {
   "asm_insn_shim": 0,
@@ -8375,7 +8281,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 1,
   "void_ptr": 2
  },
  "libs/monolib/src/device/CDevice.cpp": {
@@ -8455,7 +8360,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/device/CDeviceFileCri.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 9,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -8480,7 +8384,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/device/CDeviceFileDvd.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 5,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -8501,8 +8404,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 1
+  "self_assign": 0
  },
  "libs/monolib/src/device/CDeviceFileJob.cpp": {
   "asm_insn_shim": 0,
@@ -8674,8 +8576,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 1
+  "self_assign": 0
  },
  "libs/monolib/src/device/CDeviceGX.cpp": {
   "asm_insn_shim": 0,
@@ -8846,7 +8747,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 2,
   "void_ptr": 1
  },
  "libs/monolib/src/device/CStateCacheMsg.cpp": {
@@ -8947,7 +8847,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/effect/CERot.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 12,
+  "bare_case": 6,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -9016,8 +8916,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 1,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 2
+  "self_assign": 0
  },
  "libs/monolib/src/effect/CETrailLight.cpp": {
   "asm_insn_shim": 0,
@@ -9045,7 +8944,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/effect/CEffectObj.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 6,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -9068,8 +8966,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 4
+  "self_assign": 0
  },
  "libs/monolib/src/effect/EffCtl.cpp": {
   "asm_insn_shim": 0,
@@ -9118,8 +9015,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 2
+  "self_assign": 0
  },
  "libs/monolib/src/effect/EffectFog.cpp": {
   "asm_insn_shim": 0,
@@ -9147,7 +9043,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/effect/EffectNode.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 18,
+  "bare_case": 6,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -9198,7 +9094,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/effect/EffectScene.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 46,
+  "bare_case": 20,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -9216,12 +9112,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 2,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 3,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 11
+  "self_assign": 0
  },
  "libs/monolib/src/effect/Unknown1.cpp": {
   "asm_insn_shim": 0,
@@ -9323,7 +9217,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/lib/CLibCriMoviePlay.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 5,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -9365,7 +9258,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 15,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -9421,7 +9313,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/lib/CLibHbmControl.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 4,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -9641,8 +9532,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 2
+  "self_assign": 0
  },
  "libs/monolib/src/lod/CTaskLOD.cpp": {
   "asm_insn_shim": 0,
@@ -9663,7 +9553,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 2,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -9689,7 +9578,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 3,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -9714,7 +9602,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 3,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -9739,12 +9626,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 22,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 1
+  "self_assign": 0
  },
  "libs/monolib/src/lod/LODElemDrawTexMtx.cpp": {
   "asm_insn_shim": 0,
@@ -9789,7 +9674,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 18,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -9817,12 +9701,11 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 2,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 111,
+  "raw_mask": 1,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 3
+  "self_assign": 0
  },
  "libs/monolib/src/lod/LODMemMan.cpp": {
   "asm_insn_shim": 0,
@@ -9845,12 +9728,11 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites_accepted": 1,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 19,
+  "raw_mask": 1,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 3
+  "self_assign": 0
  },
  "libs/monolib/src/lod/LODObjectDraw.cpp": {
   "asm_insn_shim": 0,
@@ -9873,7 +9755,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 7,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 12,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -9902,12 +9783,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 8,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 1
+  "self_assign": 0
  },
  "libs/monolib/src/math/CAttrTransform.cpp": {
   "asm_insn_shim": 0,
@@ -10390,7 +10269,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites_accepted": 2,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 5,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -10469,8 +10347,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 1
+  "self_assign": 0
  },
  "libs/monolib/src/mpfsys/MpfDrawState.cpp": {
   "asm_insn_shim": 0,
@@ -10517,7 +10394,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 26,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -10621,12 +10497,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 1,
   "void_ptr": 3
  },
  "libs/monolib/src/nand/CNReqtaskCheck.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 3,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -10652,7 +10526,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/nand/CNReqtaskCreatedir.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 3,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -10678,7 +10551,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/nand/CNReqtaskLoad.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 5,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -10704,7 +10576,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/nand/CNReqtaskReaddir.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 4,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -10730,7 +10601,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/nand/CNReqtaskRemove.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 3,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -10756,7 +10626,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/nand/CNReqtaskSave.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 7,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -10782,7 +10651,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/nand/CNReqtaskSaveBanner.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 12,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -10906,7 +10774,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/CMdlAnmEye.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 3,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -10951,8 +10818,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 2
+  "self_assign": 0
  },
  "libs/monolib/src/scn/CMdlDynamics.cpp": {
   "asm_insn_shim": 0,
@@ -11076,7 +10942,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 1,
   "void_ptr": 1
  },
  "libs/monolib/src/scn/CScnBlend.cpp": {
@@ -11098,12 +10963,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 1,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 1,
   "void_ptr": 1
  },
  "libs/monolib/src/scn/CScnBloom.cpp": {
@@ -11275,8 +11138,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 1,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 2
+  "self_assign": 0
  },
  "libs/monolib/src/scn/CScnEnvLgtCtrl.cpp": {
   "asm_insn_shim": 0,
@@ -11297,12 +11159,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 1,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 6,
   "void_ptr": 1
  },
  "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp": {
@@ -11359,7 +11219,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/CScnEnvLgtWork.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 4,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -11377,12 +11236,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 3,
   "reg_local": 0,
   "reinterpret_cast": 2,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 2
+  "self_assign": 0
  },
  "libs/monolib/src/scn/CScnFadeMan.cpp": {
   "asm_insn_shim": 0,
@@ -11454,8 +11311,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 1
+  "self_assign": 0
  },
  "libs/monolib/src/scn/CScnFogMan.cpp": {
   "asm_insn_shim": 0,
@@ -11479,8 +11335,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 1
+  "self_assign": 0
  },
  "libs/monolib/src/scn/CScnFrame.cpp": {
   "asm_insn_shim": 0,
@@ -11577,8 +11432,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 1
+  "self_assign": 0
  },
  "libs/monolib/src/scn/CScnItemCameraNw4r.cpp": {
   "asm_insn_shim": 0,
@@ -11701,11 +11555,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 2
- },
- "libs/monolib/src/scn/CScnItemModel.hpp": {
-  "temp_name": 2
+  "self_assign": 0
  },
  "libs/monolib/src/scn/CScnItemModelNw4r.cpp": {
   "asm_insn_shim": 0,
@@ -11731,7 +11581,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 3,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 7,
+  "temp_name": 3,
   "void_ptr": 10
  },
  "libs/monolib/src/scn/CScnItemModelNw4r.hpp": {
@@ -11739,7 +11589,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/CScnItemPool.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 10,
   "c_style_prim_ptr_cast": 2,
   "c_style_ptr_cast": 2,
   "char_literal_cast": 0,
@@ -12032,7 +11881,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/CVirtualLightObj.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 15,
+  "bare_case": 3,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -12075,12 +11924,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 4,
   "ptr_to_int_cast": 8,
   "raw_hex_escape_str": 0,
-  "raw_mask": 5,
   "reg_local": 1,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 6
+  "self_assign": 0
  },
  "libs/monolib/src/scn/CWalker.cpp": {
   "asm_insn_shim": 0,
@@ -12101,7 +11948,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 5,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -12252,8 +12098,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 1
+  "self_assign": 0
  },
  "libs/monolib/src/util/CChildListNode.cpp": {
   "asm_insn_shim": 0,
@@ -12349,8 +12194,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 1
+  "self_assign": 0
  },
  "libs/monolib/src/util/CStopwatchUtil.cpp": {
   "asm_insn_shim": 0,
@@ -12405,8 +12249,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/vm/yvm2.c": {
   "dup_block": 134,
-  "raw_mask": 5,
-  "temp_name": 13
+  "raw_mask": 2,
+  "temp_name": 8
  },
  "libs/monolib/src/work/CProcess.cpp": {
   "asm_insn_shim": 0,
@@ -12720,8 +12564,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 2
+  "self_assign": 0
  },
  "libs/monolib/src/work/CWorkUtil.cpp": {
   "asm_insn_shim": 0,

@@ -38,11 +38,11 @@ struct MovieEntry {
     GXTexObj mTexObjCbCr;    // 0xD4 - GX texture object for CbCr plane
     u16 mTexWidth;           // 0xF4 - texture width
     u16 mTexHeight;          // 0xF6 - texture height
-    s32 mAction;             // 0xF8 - movie action/state machine (signed: retail cmpi)
+    s32 mAction;             // 0xF8 - movie action/state machine
     u32 mPlayerId;           // 0xFC - player identifier / packed ID
     u32 mTexBufYFixedAddr; // 0x100 - pre-set fixed address for the Y texture buffer (name-guess: read in viBeforeDrawDone's fixed-address branch, zeroed in startMovie)
     float mColor[4];         // 0x104 - RGBA overlay color
-    s32 mPlaybackState;      // 0x114 - playback state from mwPlyGetStat (signed: retail cmpi switch)
+    s32 mPlaybackState;      // 0x114 - MWSFD_STAT_, from mwPlyGetStat
     bool mGlobalPause;       // 0x118 - global pause flag
     bool mPauseOverride;     // 0x119 - pause override flag
     u8* mSavedTexBufY;       // 0x11C - saved Y buffer ptr (for cleanup)

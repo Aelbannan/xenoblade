@@ -2,10 +2,6 @@
 #include "monolib/device.hpp"
 #include <nw4r/math/math_triangular.h>
 
-// ===== Dissolved monolibdata2 (.sdata2 pool) constants owned by this TU =====
-// Retail CDrawGX.o ships no .sdata2: the float literals below resolve to the
-// monolibdata2 pool (1.0f..A478); referencing them as externs
-// keeps this TU's .sdata2 empty (retail shape).
 
 
 CDrawGX::CDrawGX() :
@@ -328,8 +324,6 @@ void CDrawGX::add(s16 x, s16 y, const ml::CCol4& col){
     mVertCount++;
 }
 
-// Defined inline so no standalone body is emitted (retail inlines it into
-// renderRect and never ships a copy in this TU).
 inline void CDrawGX::add(s16 x, s16 y){
     GXPosition3s16(x, y, 0);
 
@@ -388,40 +382,40 @@ have the right order in parentheses after):
    3rd strip:
    Right: DBF (DFB), BFH
 */
-void CDrawGX::renderCube(const ml::CVec3& p1, const ml::CVec3& p2){
+void CDrawGX::renderCube(const ml::CVec3& boxMin, const ml::CVec3& boxMax){
     //Front/back/top/bottom sides
     begin(PRIM_TRIANGLESTRIP, 10);
 
-    add(p1);
-    add(ml::CVec3(p2.x, p1.y, p1.z));
-    add(ml::CVec3(p1.x, p2.y, p1.z));
-    add(ml::CVec3(p2.x, p2.y, p1.z));
-    add(ml::CVec3(p1.x, p2.y, p2.z));
-    add(ml::CVec3(p2.x, p2.y, p2.z));
-    add(ml::CVec3(p1.x, p1.y, p2.z));
-    add(ml::CVec3(p2.x, p1.y, p2.z));
-    add(p1);
-    add(ml::CVec3(p2.x, p1.y, p1.z));
+    add(boxMin);
+    add(ml::CVec3(boxMax.x, boxMin.y, boxMin.z));
+    add(ml::CVec3(boxMin.x, boxMax.y, boxMin.z));
+    add(ml::CVec3(boxMax.x, boxMax.y, boxMin.z));
+    add(ml::CVec3(boxMin.x, boxMax.y, boxMax.z));
+    add(ml::CVec3(boxMax.x, boxMax.y, boxMax.z));
+    add(ml::CVec3(boxMin.x, boxMin.y, boxMax.z));
+    add(ml::CVec3(boxMax.x, boxMin.y, boxMax.z));
+    add(boxMin);
+    add(ml::CVec3(boxMax.x, boxMin.y, boxMin.z));
 
     //Left side
     end();
 
     begin(PRIM_TRIANGLESTRIP, 4);
 
-    add(p1);
-    add(ml::CVec3(p1.x, p2.y, p1.z));
-    add(ml::CVec3(p1.x, p1.y, p2.z));
-    add(ml::CVec3(p1.x, p2.y, p2.z));
+    add(boxMin);
+    add(ml::CVec3(boxMin.x, boxMax.y, boxMin.z));
+    add(ml::CVec3(boxMin.x, boxMin.y, boxMax.z));
+    add(ml::CVec3(boxMin.x, boxMax.y, boxMax.z));
 
     //Right side
     end();
 
     begin(PRIM_TRIANGLESTRIP, 4);
 
-    add(ml::CVec3(p2.x, p2.y, p1.z));
-    add(ml::CVec3(p2.x, p1.y, p1.z));
-    add(ml::CVec3(p2.x, p2.y, p2.z));
-    add(ml::CVec3(p2.x, p1.y, p2.z));
+    add(ml::CVec3(boxMax.x, boxMax.y, boxMin.z));
+    add(ml::CVec3(boxMax.x, boxMin.y, boxMin.z));
+    add(ml::CVec3(boxMax.x, boxMax.y, boxMax.z));
+    add(ml::CVec3(boxMax.x, boxMin.y, boxMax.z));
 
     end();
 }

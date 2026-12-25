@@ -43,7 +43,7 @@ public:
     /* 0x54 */ CFileHandle* mFileReq[6];
     /* 0x6C */ nw4r::g3d::ResFileData* mFileData[6];  // models of the parts
     /* 0x84 */ s32 mStatus[6];
-    /* 0x9C */ u8 _pad9C[0xA8 - 0x9C];  // never accessed by this TU
+    /* 0x9C */ u8 _pad9C[0xA8 - 0x9C];  // not used
     /* 0xA8 */ f32 mSpeed;
     /* 0xAC */ u8 mLoaded;
     /* 0xB0 */ s32 mLoadStep;        // step isLoadDue reported

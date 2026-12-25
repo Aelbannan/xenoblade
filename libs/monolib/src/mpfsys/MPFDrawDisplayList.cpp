@@ -40,12 +40,12 @@ void MPFDrawDisplayList::updateSlotChain(u32 mask) {
                         slot = prev;
                     }
                 } else {
-                    slot->flags = flags & 0xF7;
+                    slot->flags = flags & (u8)~MPFDrawSlot::FLAG_FADING;
                 }
             } else {
                 if (flags & MPFDrawSlot::FLAG_USED) {
                     if (mask & (1 << slot->item)) {
-                        slot->flags = flags & 0xF3;
+                        slot->flags = flags & (u8)~(MPFDrawSlot::FLAG_FADE_OUT | MPFDrawSlot::FLAG_FADING);
                     } else {
                         slot->flags = flags | MPFDrawSlot::FLAG_FADE_OUT;
                     }
@@ -55,7 +55,7 @@ void MPFDrawDisplayList::updateSlotChain(u32 mask) {
             }
         } else {
             if (flags & MPFDrawSlot::FLAG_USED) {
-                slot->flags = flags & 0xF3;
+                slot->flags = flags & (u8)~(MPFDrawSlot::FLAG_FADE_OUT | MPFDrawSlot::FLAG_FADING);
             }
             slot->flags |= MPFDrawSlot::FLAG_1;
         }
@@ -156,9 +156,9 @@ void MPFDrawDisplayList::createSlotFromPool(MPFDrawSlot* slot) {
         slot->size = used;
     }
     slot->flags = MPFDrawSlot::FLAG_USED;
-    if (MpfTevZModeFlags & 4) {
+    if (MpfTevZModeFlags & MPF_STATE_SQUARES_20) {
         slot->flags |= MPFDrawSlot::FLAG_RADIUS_20;
-    } else if (MpfTevZModeFlags & 8) {
+    } else if (MpfTevZModeFlags & MPF_STATE_SQUARES_40) {
         slot->flags |= MPFDrawSlot::FLAG_RADIUS_40;
     }
 }
@@ -521,15 +521,15 @@ bool MPFDrawDisplayList::trackGridStep(s32 index, s32 density, f32 range) {
     s32 gridZ;
     s32 squareSize;
     s32 step = 1;
-    MpfTevZModeFlags &= ~0xC;
+    MpfTevZModeFlags &= ~(MPF_STATE_SQUARES_20 | MPF_STATE_SQUARES_40);
     if (density < 3) {
         density = density + 1;
-        MpfTevZModeFlags |= 8;
+        MpfTevZModeFlags |= MPF_STATE_SQUARES_40;
         step = 4;
         squareSize = 40;
     } else if (density < 6) {
         density = (density - 2) * 2;
-        MpfTevZModeFlags |= 4;
+        MpfTevZModeFlags |= MPF_STATE_SQUARES_20;
         step = 2;
         squareSize = 20;
     } else {
@@ -691,7 +691,7 @@ bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
         return true;
     }
 
-    MpfTevZModeFlags &= ~0xC;
+    MpfTevZModeFlags &= ~(MPF_STATE_SQUARES_20 | MPF_STATE_SQUARES_40);
     s32 first;
     s32 count = density * density;
     s32 squares = ((s32)(range / size) + 1) * 2;

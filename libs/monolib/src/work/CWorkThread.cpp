@@ -179,10 +179,10 @@ void CWorkThread::wkSetEventChild(EVT evt){
     }
 }
 
-bool CWorkThread::wkCheckTimeout(u32 arg0, bool arg1, const char* pMessage){
+bool CWorkThread::wkCheckTimeout(u32 timeout, bool done, const char* pMessage){
     // isInitialized is effectively static (never touches this).
     if(CDeviceClock::getInstance() == nullptr ||
-       (!CDeviceClock::isInitialized() && !arg1)){
+       (!CDeviceClock::isInitialized() && !done)){
         return false;
     }
 
@@ -195,13 +195,13 @@ bool CWorkThread::wkCheckTimeout(u32 arg0, bool arg1, const char* pMessage){
         return true;
     }
 
-    if(arg0 == 0){
+    if(timeout == 0){
         wkSetEvent(EVT_1);
         CWorkUtil::dispTree(CWorkControl::getInstance(), 0);
         return true;
     }
 
-    return arg1;
+    return done;
 }
 
 bool CWorkThread::wkIsCurrent() const{

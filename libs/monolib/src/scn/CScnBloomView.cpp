@@ -138,8 +138,8 @@ void CScnBloomView::renderCached() {
     GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
     GXSetNumTevStages(1);
     GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-    setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVPREV);
-    setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
+    setupLightTevColor(GX_TEVSTAGE0, LIGHT_TEV_COLOR_RAS_TEX, GX_TEVPREV);
+    setupLightTevAlpha(GX_TEVSTAGE0, LIGHT_TEV_ALPHA_RAS, GX_TEVPREV);
     CDeviceGX::getCacheInstance()->updateOrthoGX();
     CDeviceGX::getCacheInstance()->setZCompareMD(0, 0);
     CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);
@@ -163,8 +163,8 @@ void CScnBloomView::renderCached() {
 
     setupLightVtxFormat(GX_VTXFMT0, 1);
     GXSetNumTevStages(1);
-    setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVPREV);
-    setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
+    setupLightTevColor(GX_TEVSTAGE0, LIGHT_TEV_COLOR_RAS_TEX, GX_TEVPREV);
+    setupLightTevAlpha(GX_TEVSTAGE0, LIGHT_TEV_ALPHA_RAS, GX_TEVPREV);
     CDeviceGX::getCacheInstance()->setBlend(GX_BM_NONE, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR, 0);
     GXInitTexObjFilter(&mTexture->mTexObj, GX_LINEAR, GX_LINEAR);
     GXLoadTexObj(&mTexture->mTexObj, GX_TEXMAP0);
@@ -211,15 +211,15 @@ void CScnBloomView::drawBlurPass(ExtendedTexObj* tex, ml::CRect16* rect) {
         GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
         GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
         GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_C2);
-        setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
+        setupLightTevAlpha(GX_TEVSTAGE0, LIGHT_TEV_ALPHA_RAS, GX_TEVPREV);
     } else {
         GXSetNumTevStages(2);
         GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
         GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-        setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVREG0);
-        setupLightTevColor(GX_TEVSTAGE1, 4, GX_TEVPREV);
-        setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
-        setupLightTevAlpha(GX_TEVSTAGE1, 0, GX_TEVPREV);
+        setupLightTevColor(GX_TEVSTAGE0, LIGHT_TEV_COLOR_RAS_TEX, GX_TEVREG0);
+        setupLightTevColor(GX_TEVSTAGE1, LIGHT_TEV_COLOR_REG0_ALPHA, GX_TEVPREV);
+        setupLightTevAlpha(GX_TEVSTAGE0, LIGHT_TEV_ALPHA_RAS, GX_TEVPREV);
+        setupLightTevAlpha(GX_TEVSTAGE1, LIGHT_TEV_ALPHA_RAS, GX_TEVPREV);
     }
     GXInitTexObjFilter(&tex->mTexObj, GX_LINEAR, GX_LINEAR);
     GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);

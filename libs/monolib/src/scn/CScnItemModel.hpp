@@ -103,9 +103,9 @@ class CScnItemModel : public CScnItem {
 public:
     CScnItemModel(CScn* pParent, nw4r::g3d::ResFileData* resData);
     // Creates the nw4r model item of the index-th model of a file (name-guess).
-    static CScnItemModel* create(CScn* scene, nw4r::g3d::ResFileData* data, s32 param, u32 enable, int index);
+    static CScnItemModel* create(CScn* scene, nw4r::g3d::ResFileData* data, s32 drawGroup, u32 enable, int index);
     // Creates the model item of the first model and returns its effect table (name-guess).
-    static IEffectAct* createEffectAct(CScn* scene, nw4r::g3d::ResFileData* data, u32 param);
+    static IEffectAct* createEffectAct(CScn* scene, nw4r::g3d::ResFileData* data, u32 drawGroup);
     virtual ~CScnItemModel(); // 0x08
 
     virtual void update();                                                             // 0x0C

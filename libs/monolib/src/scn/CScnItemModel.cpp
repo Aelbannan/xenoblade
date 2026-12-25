@@ -10,7 +10,7 @@
 #include "monolib/scn/CScnItemPool.hpp"
 
 CScnItemModel::CScnItemModel(CScn* pParent, nw4r::g3d::ResFileData* resData)
-    : CScnItem(pParent, 1), mBound(0.0f, 0.0f, 0.0f, 0.0f), mScale(1.0f, 1.0f, 1.0f),
+    : CScnItem(pParent, CScnItem::ITEM_MODEL), mBound(0.0f, 0.0f, 0.0f, 0.0f), mScale(1.0f, 1.0f, 1.0f),
       mPos(0.0f, 0.0f, 0.0f), mBaseRadius(0.0f), mAnimSpeed(1.0f), mCoupled(0), mOwner(0),
       mDeltaTrans(0.0f, 0.0f, 0.0f), mDeltaRot(0.0f, 0.0f, 0.0f), mResFileData(resData), mDynamicsSteps(1),
       mPolyShadow(0), mCallbackCount(0), mNodeOwner(0), mTransparency(-1.0f), mPoolFlags(0), mPoolUsed(0) {
@@ -639,12 +639,12 @@ void CScnItemModel::lateUpdate() {
     }
 }
 
-CScnItemModel* CScnItemModel::create(CScn* scene, nw4r::g3d::ResFileData* data, s32 param, u32 enable, int index) {
-    return createScnItemModelNw4r(scene, data, param, enable, index, 102);
+CScnItemModel* CScnItemModel::create(CScn* scene, nw4r::g3d::ResFileData* data, s32 drawGroup, u32 enable, int index) {
+    return createScnItemModelNw4r(scene, data, drawGroup, enable, index, 102);
 }
 
-IEffectAct* CScnItemModel::createEffectAct(CScn* scene, nw4r::g3d::ResFileData* data, u32 param) {
-    return createEffectActNw4r(scene, data, param);
+IEffectAct* CScnItemModel::createEffectAct(CScn* scene, nw4r::g3d::ResFileData* data, u32 drawGroup) {
+    return createEffectActNw4r(scene, data, drawGroup);
 }
 
 // Animation frames per video frame. (name-guess)

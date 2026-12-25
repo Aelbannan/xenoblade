@@ -9,9 +9,6 @@
 // Name of the view the desktop creates.
 const char* CDesktop::scViewName = "Desktop";
 
-// Retail sbss singletons, in retail order: CDesktop's three statics here, the
-// anonymous-namespace thread singletons (CDesktopBackGround/CDesktopException
-// ::spInstance) at the bottom of this TU.
 CDesktop::DESKTOP_ICON_DEF* CDesktop::spIcon;
 CDesktop* CDesktop::spInstance;
 bool CDesktop::sIconInitialized;
@@ -26,9 +23,7 @@ mView(nullptr) {
     CView::setDefaultFrameColor(mFrameColor);
 }
 
-// Retail saves r30+r31 via stmw (-O4,s unit).
 CDesktop::~CDesktop(){
-    // Retail writes the sbss singleton under its linker name.
     spInstance = nullptr;
 }
 
@@ -36,7 +31,6 @@ CDesktop* CDesktop::getInstance(){
     return spInstance;
 }
 
-// retail wkStandbyLogin calls getView out-of-line (bl getView__8CDesktopFv).
 CView* CDesktop::getView(){
     CDesktop* desktop = spInstance;
     if(desktop == nullptr){

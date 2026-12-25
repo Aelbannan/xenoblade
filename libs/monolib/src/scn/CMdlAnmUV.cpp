@@ -109,9 +109,9 @@ void CMdlAnmUV::bindModel(CScnItemModelNw4r* model) {
     }
 
     if (mTurnedAxes != 0 && (s32)mPairCount >= 3) {
-        u16 tmp = mMatIds[0];
+        u16 firstMatId = mMatIds[0];
         mMatIds[0] = mMatIds[1];
-        mMatIds[1] = tmp;
+        mMatIds[1] = firstMatId;
     }
 }
 
@@ -130,11 +130,11 @@ int CMdlAnmUV::applyNode(u32 nodeId, const nw4r::g3d::ChrAnmResult* result) {
         result->GetTranslate(t);
         if (i < 2) {
             bool allSmall = false;
-            bool temp = false;
+            bool smallXY = false;
             if (ml::math::abs(t.x) <= ml::epsilon && ml::math::abs(t.y) <= ml::epsilon) {
-                temp = true;
+                smallXY = true;
             }
-            if (temp && ml::math::abs(t.z) <= ml::epsilon) {
+            if (smallXY && ml::math::abs(t.z) <= ml::epsilon) {
                 allSmall = true;
             }
             if (allSmall && mModel->getEyeState() != CMdlAnmEye::EYE_OPEN) {

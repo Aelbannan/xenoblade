@@ -89,7 +89,7 @@
   "libs/monolib/include/monolib/coli/CColiMoverState.hpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 2,
-   "offset_name": 6,
+   "offset_name": 5,
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/coli/CColiNode.hpp": {},
@@ -113,9 +113,7 @@
   "libs/monolib/include/monolib/core/CDesktop.hpp": {
    "offset_name": 4
   },
-  "libs/monolib/include/monolib/core/CDrawGX.hpp": {
-   "temp_name": 2
-  },
+  "libs/monolib/include/monolib/core/CDrawGX.hpp": {},
   "libs/monolib/include/monolib/core/CEffectPool.hpp": {
    "c_style_ptr_cast": 1
   },
@@ -147,7 +145,7 @@
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/core/CSchedAnimColor_ps.inl": {
-   "temp_name": 5
+   "temp_name": 4
   },
   "libs/monolib/include/monolib/core/CSchedAnimItem.hpp": {
    "c_style_prim_ptr_cast": 1,
@@ -169,8 +167,7 @@
   "libs/monolib/include/monolib/core/CTaskManager.hpp": {},
   "libs/monolib/include/monolib/core/CToken.hpp": {},
   "libs/monolib/include/monolib/core/CView.hpp": {
-   "offset_name": 5,
-   "temp_name": 1
+   "offset_name": 5
   },
   "libs/monolib/include/monolib/core/CViewFrame.hpp": {
    "offset_name": 1
@@ -216,9 +213,7 @@
   "libs/monolib/include/monolib/device/CDeviceFontLayer.hpp": {
    "offset_name": 1
   },
-  "libs/monolib/include/monolib/device/CDeviceFontLoader.hpp": {
-   "temp_name": 1
-  },
+  "libs/monolib/include/monolib/device/CDeviceFontLoader.hpp": {},
   "libs/monolib/include/monolib/device/CDeviceGX.hpp": {
    "offset_name": 3,
    "void_ptr": 2
@@ -236,25 +231,19 @@
   "libs/monolib/include/monolib/device/CDeviceVICb.hpp": {},
   "libs/monolib/include/monolib/device/CFileHandle.hpp": {
    "offset_name": 3,
-   "temp_name": 2,
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/device/CGXCache.hpp": {
    "offset_name": 3,
-   "temp_name": 2,
    "void_ptr": 2
   },
-  "libs/monolib/include/monolib/effect/CERand.hpp": {
-   "temp_name": 1
-  },
+  "libs/monolib/include/monolib/effect/CERand.hpp": {},
   "libs/monolib/include/monolib/effect/CERandMtx.hpp": {},
   "libs/monolib/include/monolib/effect/CERot.hpp": {},
   "libs/monolib/include/monolib/effect/CESinCos.hpp": {},
   "libs/monolib/include/monolib/effect/CESinCos_ps.inl": {},
   "libs/monolib/include/monolib/effect/CETrail.hpp": {},
-  "libs/monolib/include/monolib/effect/CEffectObj.hpp": {
-   "temp_name": 4
-  },
+  "libs/monolib/include/monolib/effect/CEffectObj.hpp": {},
   "libs/monolib/include/monolib/effect/EffResType.hpp": {},
   "libs/monolib/include/monolib/effect/EffectDrawCtx.hpp": {},
   "libs/monolib/include/monolib/effect/EffectNode.hpp": {},
@@ -329,8 +318,7 @@
   "libs/monolib/include/monolib/math/CCol4.hpp": {},
   "libs/monolib/include/monolib/math/CMat33.hpp": {},
   "libs/monolib/include/monolib/math/CMat34.hpp": {
-   "reinterpret_cast": 3,
-   "temp_name": 2
+   "reinterpret_cast": 3
   },
   "libs/monolib/include/monolib/math/CMat44.hpp": {},
   "libs/monolib/include/monolib/math/CPlane.hpp": {
@@ -344,8 +332,7 @@
   "libs/monolib/include/monolib/math/CSphere.hpp": {},
   "libs/monolib/include/monolib/math/CVec2.hpp": {},
   "libs/monolib/include/monolib/math/CVec3.hpp": {
-   "reinterpret_cast": 4,
-   "temp_name": 5
+   "reinterpret_cast": 4
   },
   "libs/monolib/include/monolib/math/CVec4.hpp": {},
   "libs/monolib/include/monolib/math/FloatUtils.hpp": {
@@ -398,35 +385,27 @@
   "libs/monolib/include/monolib/mpfsys/MpfMapPart.hpp": {},
   "libs/monolib/include/monolib/nand/CNBanner.hpp": {},
   "libs/monolib/include/monolib/nand/CNReqtask.hpp": {
-   "temp_name": 2,
    "void_ptr": 4
   },
   "libs/monolib/include/monolib/nand/CNReqtaskCheck.hpp": {
-   "temp_name": 2,
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/nand/CNReqtaskCreatedir.hpp": {
-   "temp_name": 2,
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/nand/CNReqtaskLoad.hpp": {
-   "temp_name": 2,
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/nand/CNReqtaskReaddir.hpp": {
-   "temp_name": 2,
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/nand/CNReqtaskRemove.hpp": {
-   "temp_name": 2,
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/nand/CNReqtaskSave.hpp": {
-   "temp_name": 2,
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/nand/CNReqtaskSaveBanner.hpp": {
-   "temp_name": 3,
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/nand/CNRequest.hpp": {
@@ -441,7 +420,6 @@
   "libs/monolib/include/monolib/scn/CMdlMaterial.hpp": {},
   "libs/monolib/include/monolib/scn/CScn.hpp": {
    "offset_name": 3,
-   "temp_name": 1,
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/scn/CScnBloom.hpp": {},
@@ -481,8 +459,7 @@
   "libs/monolib/include/monolib/scn/CVirtualLightPoint.hpp": {},
   "libs/monolib/include/monolib/scn/CVirtualLightSpot.hpp": {},
   "libs/monolib/include/monolib/scn/CWalkGraph.hpp": {
-   "offset_name": 5,
-   "temp_name": 4
+   "offset_name": 5
   },
   "libs/monolib/include/monolib/scn/CWalker.hpp": {},
   "libs/monolib/include/monolib/scn/CWalkerSet.hpp": {},
@@ -533,9 +510,7 @@
   "libs/monolib/include/monolib/util/fixed_ring.hpp": {},
   "libs/monolib/include/monolib/util/fixed_vector.hpp": {},
   "libs/monolib/include/monolib/util/flagword.hpp": {},
-  "libs/monolib/include/monolib/util/reslist.hpp": {
-   "temp_name": 2
-  },
+  "libs/monolib/include/monolib/util/reslist.hpp": {},
   "libs/monolib/include/monolib/util/resvector.hpp": {
    "manual_dtor_call": 1,
    "void_ptr": 1
@@ -564,7 +539,6 @@
    "ptr_arith": 1,
    "ptr_pun_deref": 2,
    "ptr_to_int_cast": 1,
-   "raw_mask": 2,
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/work.hpp": {},
@@ -600,8 +574,7 @@
    "offset_name": 1
   },
   "libs/monolib/include/monolib/work/CWorkThread.hpp": {
-   "offset_name": 2,
-   "temp_name": 2
+   "offset_name": 2
   },
   "libs/monolib/include/monolib/work/CWorkThreadSystem.hpp": {},
   "libs/monolib/include/monolib/work/CWorkUtil.hpp": {},
@@ -614,27 +587,23 @@
    "c_style_ptr_cast": 1,
    "dup_block": 222,
    "ptr_arith": 1,
-   "raw_mask": 6,
-   "temp_name": 7
+   "temp_name": 3
   },
   "libs/monolib/src/coli/CColiNode.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "raw_mask": 3
+   "c_style_prim_ptr_cast": 1
   },
   "libs/monolib/src/coli/CColiObject.cpp": {
    "c_style_prim_ptr_cast": 4,
    "c_style_ptr_cast": 3,
    "dup_block": 99,
-   "offset_name": 3,
-   "temp_name": 27
+   "offset_name": 3
   },
   "libs/monolib/src/coli/CColiProc.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 10,
    "dup_block": 26,
    "offset_name": 1,
-   "ptr_to_int_cast": 1,
-   "temp_name": 1
+   "ptr_to_int_cast": 1
   },
   "libs/monolib/src/coli/CColiProcBase.cpp": {},
   "libs/monolib/src/coli/CColiTriTree.cpp": {
@@ -644,12 +613,10 @@
    "dup_block": 24
   },
   "libs/monolib/src/coli/ColiLodXform.cpp": {
-   "c_style_ptr_cast": 1,
-   "raw_mask": 1
+   "c_style_ptr_cast": 1
   },
   "libs/monolib/src/coli/ColiShape.cpp": {
-   "c_style_ptr_cast": 10,
-   "temp_name": 2
+   "c_style_ptr_cast": 10
   },
   "libs/monolib/src/core/BlitTexQuad.cpp": {},
   "libs/monolib/src/core/CAnimPlayerRef.cpp": {
@@ -657,15 +624,12 @@
   },
   "libs/monolib/src/core/CDesktop.cpp": {},
   "libs/monolib/src/core/CDesktop.hpp": {},
-  "libs/monolib/src/core/CDrawGX.cpp": {
-   "temp_name": 2
-  },
+  "libs/monolib/src/core/CDrawGX.cpp": {},
   "libs/monolib/src/core/CEffectPool.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 4,
    "pseudo_member": 2,
    "ptr_to_int_cast": 2,
-   "temp_name": 4,
    "void_ptr": 1
   },
   "libs/monolib/src/core/CException.cpp": {
@@ -674,7 +638,6 @@
   },
   "libs/monolib/src/core/CFontLayer.cpp": {},
   "libs/monolib/src/core/CLytBind.cpp": {
-   "bare_case": 18,
    "temp_name": 1
   },
   "libs/monolib/src/core/CPadManager.cpp": {
@@ -683,9 +646,7 @@
   "libs/monolib/src/core/CProc.cpp": {},
   "libs/monolib/src/core/CProc.hpp": {},
   "libs/monolib/src/core/CProcRoot.cpp": {},
-  "libs/monolib/src/core/CResEntry.cpp": {
-   "bare_case": 4
-  },
+  "libs/monolib/src/core/CResEntry.cpp": {},
   "libs/monolib/src/core/CRsrc.cpp": {
    "void_ptr": 4
   },
@@ -694,17 +655,14 @@
   },
   "libs/monolib/src/core/CRsrcData.hpp": {},
   "libs/monolib/src/core/CSchedAnimItem.cpp": {
-   "bare_case": 9,
+   "bare_case": 6,
    "raw_mask": 1,
-   "temp_name": 7,
    "void_ptr": 3
   },
   "libs/monolib/src/core/CSchedule.cpp": {
    "c_style_prim_ptr_cast": 1
   },
-  "libs/monolib/src/core/CScheduleItem.cpp": {
-   "raw_mask": 1
-  },
+  "libs/monolib/src/core/CScheduleItem.cpp": {},
   "libs/monolib/src/core/CScriptCode.cpp": {
    "c_style_prim_ptr_cast": 1
   },
@@ -720,24 +678,19 @@
    "const_cast": 1,
    "dup_block": 73,
    "ptr_to_int_cast": 1,
-   "reinterpret_cast": 1,
-   "temp_name": 2
+   "reinterpret_cast": 1
   },
   "libs/monolib/src/core/CViewFrame.cpp": {},
   "libs/monolib/src/core/CViewRectDataCore.cpp": {},
   "libs/monolib/src/core/CViewRectDataCore.hpp": {},
   "libs/monolib/src/core/CViewRoot.cpp": {},
-  "libs/monolib/src/core/DbgProj.cpp": {
-   "bare_case": 3
-  },
+  "libs/monolib/src/core/DbgProj.cpp": {},
   "libs/monolib/src/core/GradBands.cpp": {
-   "reinterpret_cast": 1,
-   "temp_name": 2
+   "reinterpret_cast": 1
   },
   "libs/monolib/src/core/GradQuad.cpp": {},
   "libs/monolib/src/core/MarkerTrail.cpp": {},
   "libs/monolib/src/core/ScheduleList.cpp": {
-   "temp_name": 1,
    "void_ptr": 2
   },
   "libs/monolib/src/device/CDevice.cpp": {
@@ -750,13 +703,9 @@
    "void_ptr": 1
   },
   "libs/monolib/src/device/CDeviceFile.hpp": {},
-  "libs/monolib/src/device/CDeviceFileCri.cpp": {
-   "bare_case": 9
-  },
+  "libs/monolib/src/device/CDeviceFileCri.cpp": {},
   "libs/monolib/src/device/CDeviceFileDvd.cpp": {
-   "bare_case": 5,
-   "raw_hex_escape_str": 5,
-   "temp_name": 1
+   "raw_hex_escape_str": 5
   },
   "libs/monolib/src/device/CDeviceFileJob.cpp": {},
   "libs/monolib/src/device/CDeviceFileJob.hpp": {},
@@ -778,9 +727,7 @@
    "c_style_prim_ptr_cast": 1,
    "void_ptr": 5
   },
-  "libs/monolib/src/device/CDeviceFontLoader.cpp": {
-   "temp_name": 1
-  },
+  "libs/monolib/src/device/CDeviceFontLoader.cpp": {},
   "libs/monolib/src/device/CDeviceGX.cpp": {
    "ptr_to_int_cast": 3,
    "void_ptr": 2
@@ -797,7 +744,6 @@
   "libs/monolib/src/device/CGXCache.cpp": {
    "c_style_prim_ptr_cast": 8,
    "c_style_ptr_cast": 2,
-   "temp_name": 2,
    "void_ptr": 1
   },
   "libs/monolib/src/device/CStateCacheMsg.cpp": {},
@@ -805,31 +751,26 @@
   "libs/monolib/src/effect/CERandMtx.cpp": {},
   "libs/monolib/src/effect/CERandShape.cpp": {},
   "libs/monolib/src/effect/CERot.cpp": {
-   "bare_case": 12
+   "bare_case": 6
   },
   "libs/monolib/src/effect/CESinCos.cpp": {},
   "libs/monolib/src/effect/CETrail.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "reg_local": 1,
-   "temp_name": 2
+   "reg_local": 1
   },
   "libs/monolib/src/effect/CETrailLight.cpp": {},
   "libs/monolib/src/effect/CETrailLight.hpp": {},
   "libs/monolib/src/effect/CEffectObj.cpp": {
-   "bare_case": 6,
    "dup_block": 32,
-   "offset_name": 1,
-   "temp_name": 4
+   "offset_name": 1
   },
   "libs/monolib/src/effect/EffCtl.cpp": {
    "offset_name": 1
   },
-  "libs/monolib/src/effect/EffectDrawCtx.cpp": {
-   "temp_name": 2
-  },
+  "libs/monolib/src/effect/EffectDrawCtx.cpp": {},
   "libs/monolib/src/effect/EffectFog.cpp": {},
   "libs/monolib/src/effect/EffectNode.cpp": {
-   "bare_case": 18
+   "bare_case": 6
   },
   "libs/monolib/src/effect/EffectRoot.cpp": {
    "c_style_prim_ptr_cast": 1,
@@ -837,10 +778,8 @@
    "void_ptr": 1
   },
   "libs/monolib/src/effect/EffectScene.cpp": {
-   "bare_case": 46,
-   "ptr_pun_deref": 2,
-   "raw_mask": 3,
-   "temp_name": 11
+   "bare_case": 20,
+   "ptr_pun_deref": 2
   },
   "libs/monolib/src/effect/Unknown1.cpp": {
    "offset_name": 1
@@ -851,22 +790,17 @@
    "void_ptr": 2
   },
   "libs/monolib/src/lib/CLibCriMoviePlay.cpp": {
-   "bare_case": 5,
    "raw_hex_escape_str": 5,
    "reinterpret_cast": 2
   },
-  "libs/monolib/src/lib/CLibCriStreamingPlay.cpp": {
-   "raw_mask": 15
-  },
+  "libs/monolib/src/lib/CLibCriStreamingPlay.cpp": {},
   "libs/monolib/src/lib/CLibG3d.cpp": {},
   "libs/monolib/src/lib/CLibG3d.hpp": {},
   "libs/monolib/src/lib/CLibHbm.cpp": {
    "extern_cpp_decl": 1,
    "reinterpret_cast": 1
   },
-  "libs/monolib/src/lib/CLibHbmControl.cpp": {
-   "bare_case": 4
-  },
+  "libs/monolib/src/lib/CLibHbmControl.cpp": {},
   "libs/monolib/src/lib/CLibLayout.cpp": {
    "void_ptr": 2
   },
@@ -887,56 +821,40 @@
    "raw_mask": 1
   },
   "libs/monolib/src/lib/inftrees.cpp": {},
-  "libs/monolib/src/lod/CLODCacheManagerS.cpp": {
-   "temp_name": 2
-  },
+  "libs/monolib/src/lod/CLODCacheManagerS.cpp": {},
   "libs/monolib/src/lod/CLODCacheManagerS.hpp": {},
   "libs/monolib/src/lod/CTaskLOD.cpp": {
-   "raw_mask": 2,
    "void_ptr": 1
   },
   "libs/monolib/src/lod/CTaskLOD.hpp": {},
-  "libs/monolib/src/lod/LODBillboard.cpp": {
-   "raw_mask": 3
-  },
-  "libs/monolib/src/lod/LODBillboardExt.cpp": {
-   "raw_mask": 3
-  },
-  "libs/monolib/src/lod/LODElemDraw.cpp": {
-   "raw_mask": 22,
-   "temp_name": 1
-  },
+  "libs/monolib/src/lod/LODBillboard.cpp": {},
+  "libs/monolib/src/lod/LODBillboardExt.cpp": {},
+  "libs/monolib/src/lod/LODElemDraw.cpp": {},
   "libs/monolib/src/lod/LODElemDrawTexMtx.cpp": {},
   "libs/monolib/src/lod/LODGXState.cpp": {
-   "raw_mask": 18,
    "void_ptr": 2
   },
   "libs/monolib/src/lod/LODManager.cpp": {
    "c_style_prim_ptr_cast": 5,
    "c_style_ptr_cast": 6,
    "dup_block": 38,
-   "raw_mask": 111,
-   "temp_name": 3
+   "raw_mask": 1
   },
   "libs/monolib/src/lod/LODMemMan.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 6,
-   "raw_mask": 19,
-   "temp_name": 3
+   "raw_mask": 1
   },
   "libs/monolib/src/lod/LODObjectDraw.cpp": {
    "c_style_prim_ptr_cast": 7,
    "c_style_ptr_cast": 7,
-   "dup_block": 208,
-   "raw_mask": 12
+   "dup_block": 208
   },
   "libs/monolib/src/lod/LODObjectDraw.hpp": {
    "offset_name": 1
   },
   "libs/monolib/src/lod/LODSwing.cpp": {
-   "dup_block": 134,
-   "raw_mask": 8,
-   "temp_name": 1
+   "dup_block": 134
   },
   "libs/monolib/src/math/CAttrTransform.cpp": {},
   "libs/monolib/src/math/CCamUtil.cpp": {},
@@ -966,7 +884,6 @@
    "c_style_prim_ptr_cast": 4,
    "c_style_ptr_cast": 7,
    "dup_block": 100,
-   "raw_mask": 5,
    "temp_name": 3
   },
   "libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp": {
@@ -974,16 +891,13 @@
    "void_ptr": 4
   },
   "libs/monolib/src/mpfsys/MPFDrawMdlNoColor.cpp": {},
-  "libs/monolib/src/mpfsys/MpfCullQuery.cpp": {
-   "temp_name": 1
-  },
+  "libs/monolib/src/mpfsys/MpfCullQuery.cpp": {},
   "libs/monolib/src/mpfsys/MpfDrawState.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 1
   },
   "libs/monolib/src/mpfsys/MpfDrawStateGX.cpp": {
    "offset_name": 1,
-   "raw_mask": 26,
    "void_ptr": 3
   },
   "libs/monolib/src/mpfsys/MpfLayerDrawer.cpp": {
@@ -998,35 +912,27 @@
    "reinterpret_cast": 4
   },
   "libs/monolib/src/nand/CNReqtask.cpp": {
-   "temp_name": 1,
    "void_ptr": 3
   },
   "libs/monolib/src/nand/CNReqtaskCheck.cpp": {
-   "bare_case": 3,
    "void_ptr": 2
   },
   "libs/monolib/src/nand/CNReqtaskCreatedir.cpp": {
-   "bare_case": 3,
    "void_ptr": 2
   },
   "libs/monolib/src/nand/CNReqtaskLoad.cpp": {
-   "bare_case": 5,
    "void_ptr": 2
   },
   "libs/monolib/src/nand/CNReqtaskReaddir.cpp": {
-   "bare_case": 4,
    "void_ptr": 2
   },
   "libs/monolib/src/nand/CNReqtaskRemove.cpp": {
-   "bare_case": 3,
    "void_ptr": 2
   },
   "libs/monolib/src/nand/CNReqtaskSave.cpp": {
-   "bare_case": 7,
    "void_ptr": 2
   },
   "libs/monolib/src/nand/CNReqtaskSaveBanner.cpp": {
-   "bare_case": 12,
    "void_ptr": 3
   },
   "libs/monolib/src/nand/CNRequest.cpp": {
@@ -1038,13 +944,9 @@
   "libs/monolib/src/scn/CLight.cpp": {},
   "libs/monolib/src/scn/CLightEnv.cpp": {},
   "libs/monolib/src/scn/CLightEnv.hpp": {},
-  "libs/monolib/src/scn/CMdlAnmEye.cpp": {
-   "bare_case": 3
-  },
+  "libs/monolib/src/scn/CMdlAnmEye.cpp": {},
   "libs/monolib/src/scn/CMdlAnmEye.hpp": {},
-  "libs/monolib/src/scn/CMdlAnmUV.cpp": {
-   "temp_name": 2
-  },
+  "libs/monolib/src/scn/CMdlAnmUV.cpp": {},
   "libs/monolib/src/scn/CMdlAnmUV.hpp": {},
   "libs/monolib/src/scn/CMdlDynamics.cpp": {
    "void_ptr": 1
@@ -1057,12 +959,9 @@
   "libs/monolib/src/scn/CScn.cpp": {
    "c_style_prim_ptr_cast": 3,
    "c_style_ptr_cast": 3,
-   "temp_name": 1,
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnBlend.cpp": {
-   "raw_mask": 1,
-   "temp_name": 1,
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnBlend.hpp": {},
@@ -1082,15 +981,12 @@
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnEffectActNw4r.cpp": {
-   "reinterpret_cast": 1,
-   "temp_name": 2
+   "reinterpret_cast": 1
   },
   "libs/monolib/src/scn/CScnEffectActNw4r.hpp": {},
   "libs/monolib/src/scn/CScnEnvLgtCtrl.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 1,
-   "raw_mask": 1,
-   "temp_name": 6,
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp": {
@@ -1102,20 +998,14 @@
   "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp": {},
   "libs/monolib/src/scn/CScnEnvLgtData.cpp": {},
   "libs/monolib/src/scn/CScnEnvLgtWork.cpp": {
-   "bare_case": 4,
-   "raw_mask": 3,
-   "reinterpret_cast": 2,
-   "temp_name": 2
+   "reinterpret_cast": 2
   },
   "libs/monolib/src/scn/CScnFadeMan.cpp": {},
   "libs/monolib/src/scn/CScnFilter.cpp": {},
-  "libs/monolib/src/scn/CScnFilterMan.cpp": {
-   "temp_name": 1
-  },
+  "libs/monolib/src/scn/CScnFilterMan.cpp": {},
   "libs/monolib/src/scn/CScnFilterMan.hpp": {},
   "libs/monolib/src/scn/CScnFogMan.cpp": {
-   "c_style_ptr_cast": 1,
-   "temp_name": 1
+   "c_style_ptr_cast": 1
   },
   "libs/monolib/src/scn/CScnFogMan.hpp": {},
   "libs/monolib/src/scn/CScnFrame.cpp": {},
@@ -1126,9 +1016,7 @@
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnItemAnim.hpp": {},
-  "libs/monolib/src/scn/CScnItemCamera.cpp": {
-   "temp_name": 1
-  },
+  "libs/monolib/src/scn/CScnItemCamera.cpp": {},
   "libs/monolib/src/scn/CScnItemCameraNw4r.cpp": {},
   "libs/monolib/src/scn/CScnItemId.cpp": {
    "void_ptr": 1
@@ -1142,24 +1030,19 @@
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnItemLightNw4r.hpp": {},
-  "libs/monolib/src/scn/CScnItemModel.cpp": {
-   "temp_name": 2
-  },
-  "libs/monolib/src/scn/CScnItemModel.hpp": {
-   "temp_name": 2
-  },
+  "libs/monolib/src/scn/CScnItemModel.cpp": {},
+  "libs/monolib/src/scn/CScnItemModel.hpp": {},
   "libs/monolib/src/scn/CScnItemModelNw4r.cpp": {
    "bare_case": 4,
    "c_style_ptr_cast": 8,
    "reinterpret_cast": 3,
-   "temp_name": 7,
+   "temp_name": 3,
    "void_ptr": 10
   },
   "libs/monolib/src/scn/CScnItemModelNw4r.hpp": {
    "temp_name": 3
   },
   "libs/monolib/src/scn/CScnItemPool.cpp": {
-   "bare_case": 10,
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 2,
    "manual_dtor_call": 2,
@@ -1194,20 +1077,16 @@
   "libs/monolib/src/scn/CVirtualLightAmb.hpp": {},
   "libs/monolib/src/scn/CVirtualLightDir.cpp": {},
   "libs/monolib/src/scn/CVirtualLightObj.cpp": {
-   "bare_case": 15
+   "bare_case": 3
   },
   "libs/monolib/src/scn/CVirtualLightObj.hpp": {},
   "libs/monolib/src/scn/CWalkGraph.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 6,
    "ptr_to_int_cast": 8,
-   "raw_mask": 5,
-   "reg_local": 1,
-   "temp_name": 6
+   "reg_local": 1
   },
-  "libs/monolib/src/scn/CWalker.cpp": {
-   "raw_mask": 5
-  },
+  "libs/monolib/src/scn/CWalker.cpp": {},
   "libs/monolib/src/scn/CWalkerPool.cpp": {
    "c_style_prim_ptr_cast": 3
   },
@@ -1221,17 +1100,14 @@
   "libs/monolib/src/scn/IScnPolyShadow.hpp": {},
   "libs/monolib/src/scn/ScnColi.cpp": {},
   "libs/monolib/src/scn/ScnColiHits.cpp": {
-   "ptr_arith": 1,
-   "temp_name": 1
+   "ptr_arith": 1
   },
   "libs/monolib/src/util/CChildListNode.cpp": {},
   "libs/monolib/src/util/CDoubleListNode.cpp": {},
   "libs/monolib/src/util/CErrorWii.cpp": {
    "c_style_prim_ptr_cast": 1
   },
-  "libs/monolib/src/util/CPathUtil.cpp": {
-   "temp_name": 1
-  },
+  "libs/monolib/src/util/CPathUtil.cpp": {},
   "libs/monolib/src/util/CStopwatchUtil.cpp": {},
   "libs/monolib/src/util/MemManager.cpp": {
    "manual_dtor_call": 2,
@@ -1242,8 +1118,8 @@
   },
   "libs/monolib/src/vm/yvm2.c": {
    "dup_block": 134,
-   "raw_mask": 5,
-   "temp_name": 13
+   "raw_mask": 2,
+   "temp_name": 8
   },
   "libs/monolib/src/vm/yvm_debug.c": {},
   "libs/monolib/src/work/CProcess.cpp": {},
@@ -1267,9 +1143,7 @@
    "c_style_ptr_cast": 1,
    "void_ptr": 2
   },
-  "libs/monolib/src/work/CWorkThread.cpp": {
-   "temp_name": 2
-  },
+  "libs/monolib/src/work/CWorkThread.cpp": {},
   "libs/monolib/src/work/CWorkUtil.cpp": {},
   "libs/nw4r/src/db/db_DbgPrintBase.cpp": {},
   "libs/nw4r/src/db/db_assert.cpp": {

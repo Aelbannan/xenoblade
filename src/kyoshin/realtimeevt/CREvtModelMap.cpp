@@ -1,5 +1,4 @@
-// Decompiled CREvtModelMap - realtime event model map
-// High-level C++ reconstruction.
+// Realtime event model map.
 
 #include <string.h>
 #include "monolib/lod/CTaskLOD.hpp"

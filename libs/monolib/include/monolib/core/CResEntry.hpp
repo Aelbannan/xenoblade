@@ -16,18 +16,20 @@ struct CResLookupEntry {
 };
 
 // One chunk of a schedule resource's chunk chain. Chunks and their payloads lie on
-// 32-byte boundaries (the payload can be a ResFile). Inferred: retail compiles
-// CResEntry::bind, the only reader of these fields, without the IR optimizer,
-// as it does for functions that use an aligned member.
+// 32-byte boundaries (the payload can be a ResFile). Inferred from CResEntry::bind, the
+// only reader of these fields.
 struct SchedResChunk {
+    // name-guess; a chunk of type 5 behind a model is skipped
+    enum Type { TYPE_END = 0, TYPE_TEXTURES = 1, TYPE_SCHEDULE = 3, TYPE_MODEL = 4 };
+
     u32 mSize ALIGN(32); // 0x00 byte distance to the next chunk
-    u16 mType;       // 0x04 chunk kind (0 = end of chain)
+    u16 mType;       // 0x04 Type
     u8 _06[2];       // 0x06
     char mName[0x18]; // 0x08 name of the schedule
     union {           // 0x20 payload, by mType; its size is that of the chunk
-        TPLPalette mTextures;          // 1
-        ScheduleEntry mSchedule;       // 3
-        nw4r::g3d::ResFileData mModel; // 4
+        TPLPalette mTextures;          // TYPE_TEXTURES
+        ScheduleEntry mSchedule;       // TYPE_SCHEDULE
+        nw4r::g3d::ResFileData mModel; // TYPE_MODEL
     };
 
     SchedResChunk* next() { return (SchedResChunk*)((u8*)this + mSize); }
@@ -36,8 +38,8 @@ struct SchedResChunk {
 // Schedule resource data: table counts, then the chunk chain at 0x20.
 struct SchedResData {
     u8 _00[6];
-    u8 mNodeCount;        // 0x06 number of type-3 node chunks
-    u8 mTableCount;       // 0x07 number of type-4 ResFile chunks
+    u8 mNodeCount;        // 0x06 number of TYPE_SCHEDULE chunks
+    u8 mTableCount;       // 0x07 number of TYPE_MODEL chunks
     u8 _08[0x18];
     SchedResChunk mChain; // 0x20
 };

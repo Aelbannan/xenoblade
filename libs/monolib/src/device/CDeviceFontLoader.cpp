@@ -20,8 +20,8 @@ CDeviceFontLoader::CDeviceFontLoader(const char* pName, CWorkThread* pParent)
 
 CDeviceFontLoader::~CDeviceFontLoader() {}
 
-void CDeviceFontLoader::setFontPath(u32 arg, const char* pPath) {
-    mFontArg = arg;
+void CDeviceFontLoader::setFontPath(u32 fontArg, const char* pPath) {
+    mFontArg = fontArg;
     mFileNameLen = strlen(pPath);
     strcpy(mFileName, pPath);
 }

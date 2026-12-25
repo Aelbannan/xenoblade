@@ -23,7 +23,8 @@ struct ScheduleList : IScheduleContainer {
     virtual void step(f32 dt);
     virtual void sweepAll();
     virtual void sweepMatched(CScn* scene);
-    virtual CSchedule* add(ScheduleEntry* entries, u8* p8, CResEntry* pc, u32 fa, u32 fb, CScn* scene);
+    virtual CSchedule* add(ScheduleEntry* entries, u8* data, CResEntry* resource, u32 autoDelete, u32 flag,
+                           CScn* scene);
     virtual void drop(CSchedule* item);
     virtual void dropByAct(IEffectAct* act);
     virtual void forgetAct(IEffectAct* act);

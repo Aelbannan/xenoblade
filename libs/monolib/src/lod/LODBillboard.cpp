@@ -13,7 +13,7 @@ void LODBillboard::drawLodRecord(LODBillboard* rec, LODElemDesc* obj) {
     setAmbientScale(obj->mAmbientScale);
 
     if ((rec->mFlags & sLodMask) != 0) {
-        if ((rec->mFlags & 2) != 0) {
+        if ((rec->mFlags & LOD_COMMAND_TIME_RANGE) != 0) {
             if (applyLodTimeFade(rec->mStartMinute * 60, rec->mEndMinute * 60,
                                   rec->mFadeInMinutes * 60, rec->mFadeOutMinutes * 60) != 0) {
                 return;
@@ -26,7 +26,7 @@ void LODBillboard::drawLodRecord(LODBillboard* rec, LODElemDesc* obj) {
             return;
         }
 
-        if ((rec->mFlags & 0x80) != 0) {
+        if ((rec->mFlags & LOD_COMMAND_GROUP) != 0) {
             if (getLodFadeRatio(rec->mGroup, rec->mGroupFadeFrames) != 0) {
                 return;
             }
@@ -54,7 +54,7 @@ void LODBillboard::drawLodRecord(LODBillboard* rec, LODElemDesc* obj) {
     if (rec->mViewOffset) {
         ml::CVec3 dir;
         ml::CVec3 drawPos;
-        if ((obj->mFlags & 0x20) != 0) {
+        if ((obj->mFlags & LODElemDesc::FLAG_MOVING) != 0) {
             const LODAnimElem* mat = LodMatrixDataTable;
             mat += LodMatrixIndexTable[LodMatrixSlotBias];
             ml::CVec3 matPos = mat->mMtx.getTranslation();
@@ -74,7 +74,7 @@ void LODBillboard::drawLodRecord(LODBillboard* rec, LODElemDesc* obj) {
             GXColor1x16(rec->mColorIndex);
             GXTexCoord1x8(rec->mTexCoords[i]);
         }
-    } else if ((obj->mFlags & 0x20) != 0) {
+    } else if ((obj->mFlags & LODElemDesc::FLAG_MOVING) != 0) {
         u16 idx = LodMatrixIndexTable[LodMatrixSlotBias];
         const LODAnimElem* mat = &LodMatrixDataTable[idx];
         for (int i = 0; i < 4; i++) {

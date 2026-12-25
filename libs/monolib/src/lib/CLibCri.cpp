@@ -1,5 +1,4 @@
 // CLibCri - CRI middleware manager for monolib
-// Decompiled high-level C++ from retail assembly
 
 #include "monolib/lib/CLibCri.hpp"
 #include "monolib/lib/CLibCriMoviePlay.hpp"
@@ -132,8 +131,6 @@ CLibCri* CLibCri::getInstance() {
 // Login initialization sequence
 // ============================================================================
 bool CLibCri::wkStandbyLogin() {
-    // Retail shape: branch FORWARD over the whole init body when the device
-    // is not cold-start ready, falling into a shared `li r3, 0` exit.
     bool result;
     if (CDevice::isColdStartReady()) {
         ADXM_SetCbErr(handleCriError, this);

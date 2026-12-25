@@ -63,7 +63,7 @@ int CScnColiHandle::parseChunks(void* data) {
                     sColiMoverState.mVolumes = file->getData<CColiVolume>(entries[i].offset);
                     break;
                 case COLI_CHUNK_UNUSED:
-                    sColiMoverState.field_0x48 = file->getData<void>(entries[i].offset);
+                    sColiMoverState.mUnusedChunk = file->getData<void>(entries[i].offset);
                     break;
                 case COLI_CHUNK_TREE:
                     sColiMoverState.setTriTree(file, file->getData<ColiTreeChunk>(entries[i].offset));

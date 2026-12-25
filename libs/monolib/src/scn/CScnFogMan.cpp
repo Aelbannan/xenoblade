@@ -64,12 +64,12 @@ void CScnFogMan::setBaseFog(GXFogType type, const ml::CCol4& color, f32 start, f
 }
 
 static inline GXColor packFogColor(const ml::CCol4& col) {
-    u8 tmp[4];
-    tmp[0] = (u8)(255.0f * col.r);
-    tmp[1] = (u8)(255.0f * col.g);
-    tmp[2] = (u8)(255.0f * col.b);
-    tmp[3] = (u8)(255.0f * col.a);
-    return *(GXColor*)tmp;
+    u8 channels[4];
+    channels[0] = (u8)(255.0f * col.r);
+    channels[1] = (u8)(255.0f * col.g);
+    channels[2] = (u8)(255.0f * col.b);
+    channels[3] = (u8)(255.0f * col.a);
+    return *(GXColor*)channels;
 }
 
 bool CScnFogMan::apply() {

@@ -1,5 +1,5 @@
 // CScheduleItem, one item of a running effect: the effect objects it started. Taken for a file
-// of its own: CSchedule calls TickLifetime and FeedDistance, which the compiler would inline within one file.
+// of its own: CSchedule calls even its small functions.
 
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/core/CScheduleItem.hpp"
@@ -48,7 +48,7 @@ int CScheduleItem::InitFromData(ScheduleEntry* entries, const ScheduleEntry* dat
 int CScheduleItem::TickLifetime(f32 time, f32 delta, ScheduleEntry* entries, CSchedule* sched) {
     if (!((mFlags >> 7) & 1)) {
         LoadSlots(entries, sched);
-        mFlags |= 0x80;
+        mFlags |= FLAG_LOADED;
     }
     if (mLifetime != 0) {
         if (time < (f32)mLifetime) {

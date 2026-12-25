@@ -57,8 +57,7 @@ struct ScnKdNode {
 };
 
 // x/z pair shared by the kd-tree nodes: grid origins and cell scales.
-// The accessors are guessed names; the operand order of the multiplications in
-// findNodeContaining shows that the scale was read through an inline call.
+// The accessors are guessed names.
 struct ScnKdSlot {
     f32 x;
     f32 z;
@@ -93,6 +92,14 @@ class CWalkGraph;
 typedef bool (CWalkGraph::*ScnWalkFn)(const ScnWalkNode*);
 
 // The walk graph of the current map and the searches in it. (name-guess)
+// name-guess: entries of CWalkGraph::waypointTable. The search grows from both ends; the upper bits tell the front that
+// reached the link, the others its distance.
+enum WalkFront {
+    FRONT_DISTANCE = 0x3FFF,
+    FRONT_GOAL = 0x4000,
+    FRONT_START = 0x8000
+};
+
 class CWalkGraph {
 public:
     const WalkSpawnDesc* spawnDesc; // 0x00 spawn descriptor (name-guess)
@@ -179,7 +186,7 @@ public:
         }
         return true;
     }
-    s32 queryWalkTable(u16* outResult, u16* outValue, s32 p1, s32 p2, s32 p3, s32 p4);
+    s32 queryWalkTable(u16* outResult, u16* outValue, s32 startRegion, s32 startNode, s32 goalRegion, s32 goalNode);
     s32 seedPathTable(u16* out, u16* weights, const u32* bits, s32, s32, s32 startA, s32 startB, s32 limit);
     void stepToBestNeighbor(u16* out, const u16* weights, const u32* bits, s32 start, s32 count, const ScnNodeRef& region);
     s32 findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 key, s32 goal, s32 recIdx);

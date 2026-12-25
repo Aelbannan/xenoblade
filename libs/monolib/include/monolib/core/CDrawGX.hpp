@@ -42,7 +42,7 @@ public:
     void add(s16 x, s16 y);
     void end();
     void renderRect(const ml::CRect16& rect);
-    void renderCube(const ml::CVec3& p1, const ml::CVec3& p2);
+    void renderCube(const ml::CVec3& boxMin, const ml::CVec3& boxMax);
     void renderCircle(const ml::CVec3& pos, int verts, float r);
     void setDepth(u32 id) { mDepth = id; }
     const ml::CCol4& getCol() const { return mCol; }

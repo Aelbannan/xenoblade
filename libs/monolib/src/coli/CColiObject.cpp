@@ -50,8 +50,7 @@ struct CColiTreeNode {
 const char* sColiBaseName[2] = { "base", 0 };
 
 // Triangles already tested in the current walk: a triangle can be in several leaves
-// of the tree. The alignment also keeps MWCC's IR optimizer off in the functions
-// that use it, as in retail.
+// of the tree.
 u32 sColiVisitedTriangles[0x100 / 4] ALIGN(32);
 
 // Tables of the spec file being tested, and its current shape.
@@ -748,10 +747,10 @@ int CColiObject::segmentHitsCylinder() {
             if (dist2) {
                 f32 dist = nw4r::math::FSqrt(dist2);
                 f32 inv = 1.0f / dist;
-                CColiProc* p3 = mpProc;
-                p3->normal.x = dx * inv;
-                p3->normal.y = 0.0f;
-                p3->normal.z = dz * inv;
+                CColiProc* contact = mpProc;
+                contact->normal.x = dx * inv;
+                contact->normal.y = 0.0f;
+                contact->normal.z = dz * inv;
             } else {
                 ml::CVec3* n = &proc->normal;
                 setRandomDirection(n);
@@ -788,25 +787,25 @@ int CColiObject::segmentHitsCapsule() {
     f32 rr = AA - rad * rad;
     f32 discBase = BB * rr - AB * AB;
     if (ml::math::abs(denom) < 0.00001f) return 0;
-    f32 t1 = BB * AC - CB * AB;
-    f32 disc = t1 * t1 - denom * discBase;
+    f32 halfB = BB * AC - CB * AB;
+    f32 disc = halfB * halfB - denom * discBase;
     if (disc < 0.0f) return 0;
     f32 sq = nw4r::math::FSqrt(disc);
-    f32 t = (-t1 - sq) / denom;
+    f32 t = (-halfB - sq) / denom;
     f32 proj = t * CB + AB;
     if (proj < 0.0f) {
         // Sphere at the start of the capsule.
         ml::CVec3 v;
         nw4r::math::VEC3Sub(v, mPosA, mCapsule->posA);
         f32 vn = ml::CVec3::dot(v, mDir);
-        f32 c0 = ml::CVec3::dot(v, v) - mCapsule->GetRadius() *
+        f32 outside = ml::CVec3::dot(v, v) - mCapsule->GetRadius() *
                                      mCapsule->GetRadius();
         // Inside, or outside and approaching.
-        if (c0 < 0.0f || vn < 0.0f) {
-            f32 d2 = vn * vn - c0;
+        if (outside < 0.0f || vn < 0.0f) {
+            f32 d2 = vn * vn - outside;
             if (d2 > 0.0f) {
-                f32 sq2 = nw4r::math::FSqrt(d2);
-                f32 k = -vn - sq2;
+                f32 root = nw4r::math::FSqrt(d2);
+                f32 k = -vn - root;
                 if (k < 0.0f || mLength < k) return 0;
                 nw4r::math::VEC3Scale(v, mDir, k);
                 nw4r::math::VEC3Add(mpProc->pos, v, mPosA);
@@ -822,14 +821,14 @@ int CColiObject::segmentHitsCapsule() {
         ml::CVec3 v;
         nw4r::math::VEC3Sub(v, mPosA, mCapsule->posB);
         f32 vn = ml::CVec3::dot(v, mDir);
-        f32 c0 = ml::CVec3::dot(v, v) - mCapsule->GetRadius() *
+        f32 outside = ml::CVec3::dot(v, v) - mCapsule->GetRadius() *
                                      mCapsule->GetRadius();
         // Inside, or outside and approaching.
-        if (c0 < 0.0f || vn < 0.0f) {
-            f32 d2 = vn * vn - c0;
+        if (outside < 0.0f || vn < 0.0f) {
+            f32 d2 = vn * vn - outside;
             if (d2 > 0.0f) {
-                f32 sq2 = nw4r::math::FSqrt(d2);
-                f32 k = -vn - sq2;
+                f32 root = nw4r::math::FSqrt(d2);
+                f32 k = -vn - root;
                 if (k < 0.0f || mLength < k) return 0;
                 nw4r::math::VEC3Scale(v, mDir, k);
                 nw4r::math::VEC3Add(mpProc->pos, v, mPosA);
@@ -1342,12 +1341,12 @@ int CColiObject::hitCylinder(const VEC3* centre, const CColiCylinderSize* size) 
 }
 
 int CColiObject::castBox(const ml::CVec3& extents, const nw4r::math::MTX34& world, const nw4r::math::MTX34& toLocal) {
-    ml::CVec3 v1;
-    ml::CVec3 v2;
-    PSMTXMultVec(toLocal, mPosA, v1);
-    PSMTXMultVec(toLocal, mPosB, v2);
+    ml::CVec3 localA;
+    ml::CVec3 localB;
+    PSMTXMultVec(toLocal, mPosA, localA);
+    PSMTXMultVec(toLocal, mPosB, localB);
     ml::CVec3 diff;
-    nw4r::math::VEC3Sub(diff, v2, v1);
+    nw4r::math::VEC3Sub(diff, localB, localA);
     f32 mag = PSVECMag(diff);
     nw4r::math::VEC3Scale(diff, diff, 1.0f / mag);
     f32 vals[3];
@@ -1369,27 +1368,27 @@ int CColiObject::castBox(const ml::CVec3& extents, const nw4r::math::MTX34& worl
     int hit = false;
     for (int i = 0; i < 3; i++) {
         if (0.0f != vals[i]) {
-            f32 t1 = vals[i] * (-extents.v[i] - v1.v[i]);
-            f32 t0 = vals[i] * (extents.v[i] - v1.v[i]);
-            if (t1 > t0) {
-                if (t0 >= 0.0f && t0 > tEnter) {
-                    tEnter = t0;
+            f32 tNegative = vals[i] * (-extents.v[i] - localA.v[i]);
+            f32 tPositive = vals[i] * (extents.v[i] - localA.v[i]);
+            if (tNegative > tPositive) {
+                if (tPositive >= 0.0f && tPositive > tEnter) {
+                    tEnter = tPositive;
                     faceSign = 1.0f;
                     face = i;
                     hit = true;
                 }
-                if (t1 < tExit) tExit = t1;
+                if (tNegative < tExit) tExit = tNegative;
             } else {
-                if (t1 >= 0.0f && t1 > tEnter) {
-                    tEnter = t1;
+                if (tNegative >= 0.0f && tNegative > tEnter) {
+                    tEnter = tNegative;
                     faceSign = -1.0f;
                     face = i;
                     hit = true;
                 }
-                if (t0 < tExit) tExit = t0;
+                if (tPositive < tExit) tExit = tPositive;
             }
             if (tEnter > tExit) return 0;
-        } else if (v1.v[i] < -extents.v[i] || v1.v[i] > extents.v[i]) {
+        } else if (localA.v[i] < -extents.v[i] || localA.v[i] > extents.v[i]) {
             return 0;
         }
     }
@@ -1397,11 +1396,11 @@ int CColiObject::castBox(const ml::CVec3& extents, const nw4r::math::MTX34& worl
     if (!hit) return 0;
 
     ml::CVec3 cp;
-    cp.x = v1.x;
-    cp.y = v1.y;
-    cp.z = v1.z;
+    cp.x = localA.x;
+    cp.y = localA.y;
+    cp.z = localA.z;
     nw4r::math::VEC3Scale(cp, diff, tEnter);
-    nw4r::math::VEC3Add(cp, cp, v1);
+    nw4r::math::VEC3Add(cp, cp, localA);
     PSMTXMultVec(world, cp, mpProc->pos);
 
     cp.x = 0.0f;
@@ -1573,10 +1572,10 @@ int CColiObject::segmentHitsBaseColumn(const VEC3* base, f32 radius, f32 height)
             if (dist2) {
                 f32 dist = nw4r::math::FSqrt(dist2);
                 f32 inv = 1.0f / dist;
-                CColiProc* p3 = mpProc;
-                p3->normal.x = dx * inv;
-                p3->normal.y = 0.0f;
-                p3->normal.z = dz * inv;
+                CColiProc* contact = mpProc;
+                contact->normal.x = dx * inv;
+                contact->normal.y = 0.0f;
+                contact->normal.z = dz * inv;
             } else {
                 ml::CVec3* n = &proc->normal;
                 setRandomDirection(n);
@@ -1640,10 +1639,10 @@ int CColiObject::segmentHitsBaseColumnWall(const VEC3* base, f32 radius, f32 hei
             if (dist2) {
                 f32 dist = nw4r::math::FSqrt(dist2);
                 f32 inv = 1.0f / dist;
-                CColiProc* p3 = mpProc;
-                p3->normal.x = dx * inv;
-                p3->normal.y = 0.0f;
-                p3->normal.z = dz * inv;
+                CColiProc* contact = mpProc;
+                contact->normal.x = dx * inv;
+                contact->normal.y = 0.0f;
+                contact->normal.z = dz * inv;
             } else {
                 ml::CVec3* n = &proc->normal;
                 setRandomDirection(n);
@@ -1680,12 +1679,12 @@ int CColiObject::columnInsideBaseBox(const ml::CVec3& extents, const nw4r::math:
     const f32* ep = extents.v;
     f32* op = &out.x;
     f32* rp = &res.x;
-    int c1 = 0;
-    int c2 = 0;
+    int insideAxes = 0;
+    int touchingAxes = 0;
     for (int i = 0; i < 3; i++) {
         if (*ep < mRadius) return 0;
         f32 d = *ep - mRadius;
-        if (d >= *op && -d <= *op) c1++;
+        if (d >= *op && -d <= *op) insideAxes++;
         if (d < *op) {
             *rp = d;
         } else {
@@ -1696,20 +1695,20 @@ int CColiObject::columnInsideBaseBox(const ml::CVec3& extents, const nw4r::math:
             }
         }
         f32 g = mRadius + *ep + bound;
-        if (g >= *op && -g <= *op) c2++;
+        if (g >= *op && -g <= *op) touchingAxes++;
         ep++;
         op++;
         rp++;
     }
-    if (c1 == 3 || c2 != 3) {
+    if (insideAxes == 3 || touchingAxes != 3) {
         return 0;
     }
     {
-        ml::CVec3 tmp;
-        PSMTXMultVec(world, res, tmp);
-        nw4r::math::VEC3Sub(mpProc->off, tmp, mPosA);
-        CColiProc* p3 = mpProc;
-        p3->Update(mUserId);
+        ml::CVec3 worldPos;
+        PSMTXMultVec(world, res, worldPos);
+        nw4r::math::VEC3Sub(mpProc->off, worldPos, mPosA);
+        CColiProc* contact = mpProc;
+        contact->Update(mUserId);
         return 1;
     }
 }
@@ -1782,24 +1781,24 @@ int CColiObject::segmentHitsBaseBoxWall(const ml::CVec3& extents, const nw4r::ma
     int hit = false;
     for (int i = 0; i < 3; i++) {
         if (0.0f != inv[i]) {
-            f32 t1 = inv[i] * (-extents.v[i] - from.v[i]);
-            f32 t0 = inv[i] * (extents.v[i] - from.v[i]);
-            if (t1 > t0) {
-                if (t0 >= 0.0f && t0 > tEnter) {
-                    tEnter = t0;
+            f32 tNegative = inv[i] * (-extents.v[i] - from.v[i]);
+            f32 tPositive = inv[i] * (extents.v[i] - from.v[i]);
+            if (tNegative > tPositive) {
+                if (tPositive >= 0.0f && tPositive > tEnter) {
+                    tEnter = tPositive;
                     faceSign = 1.0f;
                     face = i;
                     hit = true;
                 }
-                if (t1 < tExit) tExit = t1;
+                if (tNegative < tExit) tExit = tNegative;
             } else {
-                if (t1 >= 0.0f && t1 > tEnter) {
-                    tEnter = t1;
+                if (tNegative >= 0.0f && tNegative > tEnter) {
+                    tEnter = tNegative;
                     faceSign = -1.0f;
                     face = i;
                     hit = true;
                 }
-                if (t0 < tExit) tExit = t0;
+                if (tPositive < tExit) tExit = tPositive;
             }
             if (tEnter > tExit) return 0;
         } else if (from.v[i] < -extents.v[i] || from.v[i] > extents.v[i]) {
@@ -1906,14 +1905,14 @@ void ColiClosestPoints(VEC3* pOutA, VEC3* pOutB, VEC3* pA,
             nw4r::math::VEC3Scale(step, cd, sc);
             nw4r::math::VEC3Add(pOutB, pC, step);
             nw4r::math::VEC3Sub(offset, pOutB, pA);
-            f32 s2 = ml::CVec3::dot(ab, offset) / b;
-            f32 sc2 = COLI_MIN(COLI_MAX(s2, 0.0f), 1.0f);
-            nw4r::math::VEC3Scale(step, ab, sc2);
+            f32 uBack = ml::CVec3::dot(ab, offset) / b;
+            f32 uBackClamped = COLI_MIN(COLI_MAX(uBack, 0.0f), 1.0f);
+            nw4r::math::VEC3Scale(step, ab, uBackClamped);
             nw4r::math::VEC3Add(pOutA, pA, step);
             nw4r::math::VEC3Sub(offset, pOutA, pC);
-            f32 s3 = ml::CVec3::dot(cd, offset) / a;
-            f32 sc3 = COLI_MIN(COLI_MAX(s3, 0.0f), 1.0f);
-            nw4r::math::VEC3Scale(step, cd, sc3);
+            f32 sBack = ml::CVec3::dot(cd, offset) / a;
+            f32 sBackClamped = COLI_MIN(COLI_MAX(sBack, 0.0f), 1.0f);
+            nw4r::math::VEC3Scale(step, cd, sBackClamped);
             nw4r::math::VEC3Add(pOutB, pC, step);
         } else {
             nw4r::math::VEC3Scale(step, cd, s);
@@ -1933,9 +1932,9 @@ void ColiClosestPoints(VEC3* pOutA, VEC3* pOutB, VEC3* pA,
         nw4r::math::VEC3Scale(step, cd, tc);
         nw4r::math::VEC3Add(pOutB, pC, step);
         nw4r::math::VEC3Sub(offset, pOutB, pA);
-        f32 s2 = ml::CVec3::dot(ab, offset) / b;
-        f32 sc2 = COLI_MIN(COLI_MAX(s2, 0.0f), 1.0f);
-        nw4r::math::VEC3Scale(step, ab, sc2);
+        f32 uBack = ml::CVec3::dot(ab, offset) / b;
+        f32 uBackClamped = COLI_MIN(COLI_MAX(uBack, 0.0f), 1.0f);
+        nw4r::math::VEC3Scale(step, ab, uBackClamped);
         nw4r::math::VEC3Add(pOutA, pA, step);
     } else {
         nw4r::math::VEC3Scale(step, ab, u);
@@ -1980,27 +1979,27 @@ int ColiSegmentHitsCylinder(VEC3* a, VEC3* b, VEC3* c, VEC3* d, VEC3* hit, f32 r
         nw4r::math::VEC3Add(hit, hit, a);
         return 1;
     }
-    f32 t1 = BB * AC - CB * AB;
-    f32 disc = t1 * t1 - denom * discBase;
+    f32 halfB = BB * AC - CB * AB;
+    f32 disc = halfB * halfB - denom * discBase;
     if (disc < 0.0f) return 0;
     f32 sq = nw4r::math::FSqrt(disc);
-    f32 t = (-t1 - sq) / denom;
+    f32 t = (-halfB - sq) / denom;
     f32 proj = t * CB + AB;
     if (proj < 0.0f) {
         // Enters through the end at c.
         if (CB <= 0.0f) return 0;
-        f32 t2 = -AB / CB;
-        if (t2 * (2.0f * AC + t2 * CC) + rr <= 0.0f) {
-            nw4r::math::VEC3Scale(hit, C, t2);
+        f32 tAtC = -AB / CB;
+        if (tAtC * (2.0f * AC + tAtC * CC) + rr <= 0.0f) {
+            nw4r::math::VEC3Scale(hit, C, tAtC);
             nw4r::math::VEC3Add(hit, hit, a);
             return 1;
         }
     } else if (proj > BB) {
         // Enters through the end at d.
         if (CB >= 0.0f) return 0;
-        f32 t3 = (BB - AB) / CB;
-        if (t3 * (2.0f * (AC - CB) + t3 * CC) + (rr + BB - 2.0f * AB) <= 0.0f) {
-            nw4r::math::VEC3Scale(hit, C, t3);
+        f32 tAtD = (BB - AB) / CB;
+        if (tAtD * (2.0f * (AC - CB) + tAtD * CC) + (rr + BB - 2.0f * AB) <= 0.0f) {
+            nw4r::math::VEC3Scale(hit, C, tAtD);
             nw4r::math::VEC3Add(hit, hit, a);
             return 1;
         }

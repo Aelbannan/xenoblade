@@ -34,12 +34,11 @@ static void CERotTrig(Mtx m, f32 rad, char axis) {
 
 int CERot_AxisToMatrix(Mtx mtx, const Vec* v);
 
-// All six euler rotation orders:
-//   0: X,Y,Z   1: X,Z,Y   2: Y,X,Z   3: Y,Z,X   4: Z,X,Y   5: Z,Y-X
+// All six euler rotation orders (RotOrder).
 // Each case builds R3 * (R2 * R1).
 void CERotEulerOrder(ml::CMat34* mtx, Vec* ang, int order) {
     switch (order) {
-    case 0: { // X,Y,Z
+    case ROT_ORDER_XYZ: {
         if (CERot_AxisToMatrix(mtx->mtx, ang) != 0) {
             return;
         }
@@ -58,7 +57,7 @@ void CERotEulerOrder(ml::CMat34* mtx, Vec* ang, int order) {
         *mtx = work2;
         break;
     }
-    case 1: { // X,Z,Y
+    case ROT_ORDER_XZY: {
         if (CERot_AxisToMatrix(mtx->mtx, ang) != 0) {
             return;
         }
@@ -75,7 +74,7 @@ void CERotEulerOrder(ml::CMat34* mtx, Vec* ang, int order) {
         *mtx = work2;
         break;
     }
-    case 2: { // Y,X,Z
+    case ROT_ORDER_YXZ: {
         if (CERot_AxisToMatrix(mtx->mtx, ang) != 0) {
             return;
         }
@@ -92,7 +91,7 @@ void CERotEulerOrder(ml::CMat34* mtx, Vec* ang, int order) {
         *mtx = work2;
         break;
     }
-    case 3: { // Y,Z,X
+    case ROT_ORDER_YZX: {
         if (CERot_AxisToMatrix(mtx->mtx, ang) != 0) {
             return;
         }
@@ -109,7 +108,7 @@ void CERotEulerOrder(ml::CMat34* mtx, Vec* ang, int order) {
         *mtx = work2;
         break;
     }
-    case 4: { // Z,X,Y
+    case ROT_ORDER_ZXY: {
         if (CERot_AxisToMatrix(mtx->mtx, ang) != 0) {
             return;
         }
@@ -126,7 +125,7 @@ void CERotEulerOrder(ml::CMat34* mtx, Vec* ang, int order) {
         *mtx = work2;
         break;
     }
-    case 5: { // Z,Y,X
+    case ROT_ORDER_ZYX: {
         if (CERot_AxisToMatrix(mtx->mtx, ang) != 0) {
             return;
         }
@@ -248,13 +247,13 @@ void CERotYConcat(ml::CMat34* mtx, f32 rad) {
 // Axis order remap used by the effect system.
 int CERot_RemapIndex(int val) {
     switch (val) {
-        case 0: return 5;
-        case 1: return 3;
-        case 2: return 4;
-        case 3: return 1;
-        case 4: return 2;
-        case 5: return 0;
-        default: return 0;
+        case 0: return ROT_ORDER_ZYX;
+        case 1: return ROT_ORDER_YZX;
+        case 2: return ROT_ORDER_ZXY;
+        case 3: return ROT_ORDER_XZY;
+        case 4: return ROT_ORDER_YXZ;
+        case 5: return ROT_ORDER_XYZ;
+        default: return ROT_ORDER_XYZ;
     }
 }
 

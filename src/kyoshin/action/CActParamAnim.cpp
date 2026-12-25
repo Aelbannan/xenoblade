@@ -1781,9 +1781,6 @@ void CActParamAnim::stepAnimFrame() {
     }
 }
 
-// The tuning constants stay named sdata2 labels until steerAnimHead stops
-// pulling 0.7071 into the pool ahead of this function (see
-// docs/orchestrator_followups.md, steerAnimHead helper calls).
 int CActParamAnim::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
     return ScnColi_MoveOnGround(pos, move, this->mCollisionMask, 0, 0, 0,
                   0.7f, 1.4f, -0.1f,

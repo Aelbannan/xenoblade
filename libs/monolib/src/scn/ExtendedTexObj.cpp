@@ -1,4 +1,3 @@
-// Decompiled for monolib/src/scn/ExtendedTexObj
 
 #include <types.h>
 #include <revolution/gx.h>

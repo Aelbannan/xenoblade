@@ -155,22 +155,22 @@ void ColiUpdateCapsuleMtx(CColiCapsuleShape* capsule, CScnItemModelNw4r* model, 
     const nw4r::math::MTX34* src;
     getNodeMtx(src, capsule, model);
 
-    nw4r::math::MTX34 tmp;
-    PSMTXConcat(*src, *seed, tmp);
+    nw4r::math::MTX34 mtx;
+    PSMTXConcat(*src, *seed, mtx);
 
     nw4r::math::VEC3 v(0.0f, 0.5f, 0.0f);
 
-    nw4r::math::VEC3TransformNormal(&v, &tmp, &v);
+    nw4r::math::VEC3TransformNormal(&v, &mtx, &v);
 
-    capsule->posA.set(tmp._03 + v.x, tmp._13 + v.y, tmp._23 + v.z);
-    capsule->posB.set(tmp._03 - v.x, tmp._13 - v.y, tmp._23 - v.z);
+    capsule->posA.set(mtx._03 + v.x, mtx._13 + v.y, mtx._23 + v.z);
+    capsule->posB.set(mtx._03 - v.x, mtx._13 - v.y, mtx._23 - v.z);
     nw4r::math::VEC3Sub(capsule->dir, capsule->posB, capsule->posA);
     capsule->lenSq = ml::CVec3::dot(capsule->dir, capsule->dir);
 
     v.x = 1.0f;
     v.y = 0.0f;
     v.z = 0.0f;
-    nw4r::math::VEC3TransformNormal(&v, &tmp, &v);
+    nw4r::math::VEC3TransformNormal(&v, &mtx, &v);
     capsule->radius = 0.5f * nw4r::math::VEC3Len(&v);
     capsule->flags |= COLI_HEAD_UPDATED;
     ColiExpandCapsule(capsule);
@@ -220,9 +220,9 @@ void ColiUpdateMesh(CColiMeshShape* mesh, CScnItemModelNw4r* model, const u8* da
     const nw4r::math::MTX34* src;
     getNodeMtx(src, mesh, model);
 
-    ml::CMat34 tmp;
-    PSMTXCopy(*src, tmp.mtx);
-    mesh->world = tmp;
+    ml::CMat34 world;
+    PSMTXCopy(*src, world.mtx);
+    mesh->world = world;
     PSMTXInverse(*src, mesh->toLocal.mtx);
 
     nw4r::math::VEC3 n(seed->radius, 0.0f, 0.0f);

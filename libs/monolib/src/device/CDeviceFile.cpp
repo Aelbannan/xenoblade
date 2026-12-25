@@ -207,9 +207,7 @@ CFileHandle* CDeviceFile::readCommonArchiveFile(void* pBuffer, const char* pPath
     return handle;
 }
 
-// Job-type name validation.  The shipped link has no caller, but the real
-// function keeps these literals in this TU's compiled string pool (MWLD
-// dead-strips the body from the linked view).
+// Job-type name validation. Not in the retail image: nothing calls it, but its strings are left.
 bool isDeviceFileJobName(const char* name) {
     return name == "CDeviceFileJobValidPathDvd" ||
            name == "CDeviceFileJobValidPathCri" ||

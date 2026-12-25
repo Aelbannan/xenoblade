@@ -7,133 +7,133 @@ static CNReqtaskSaveBanner sTask;
 static const char* sTempDir = "/tmp/";
 static const char* sBannerName = "banner.bin";
 
-CNReqtask* CNReqtaskSaveBanner::setup(void* p, CNBanner* banner, bool share) {
-    Param* param = static_cast<Param*>(p);
+CNReqtask* CNReqtaskSaveBanner::setup(void* block, CNBanner* banner, bool share) {
+    Param* param = static_cast<Param*>(block);
 
     param->banner = banner;
     param->share = share;
-    param->state = 0;
+    param->state = STATE_CHANGE_DIR;
     return &sTask;
 }
 
-int CNReqtaskSaveBanner::update(void* p) {
-    Param* param = static_cast<Param*>(p);
+int CNReqtaskSaveBanner::update(void* block) {
+    Param* param = static_cast<Param*>(block);
     CNBanner* banner = param->banner;
 
     if (banner->mBusy) {
-        return 0;
+        return RESULT_RUNNING;
     }
     if (sBusy) {
-        return 0;
+        return RESULT_RUNNING;
     }
 
-    if (param->state > 0) {
-        if (param->state == 2) {
+    if (param->state > STATE_CHANGE_DIR) {
+        if (param->state == STATE_READ_LENGTH) {
             if (sResult == NAND_RESULT_NOEXISTS) {
-                param->state = 5;
+                param->state = STATE_CREATE;
             } else if (sResult == NAND_RESULT_AUTHENTICATION || sResult == NAND_RESULT_ECC_CRIT) {
-                param->state = 5;
+                param->state = STATE_CREATE;
             } else if (sResult < 0) {
-                return 2;
+                return RESULT_FAILED;
             }
-        } else if (param->state == 7) {
+        } else if (param->state == STATE_OPEN_TEMP) {
             if (banner->mReadFailed) {
-                return 2;
+                return RESULT_FAILED;
             }
         } else if (sResult < 0) {
-            return 2;
+            return RESULT_FAILED;
         }
     }
 
     switch (param->state) {
-    case 0: {
+    case STATE_CHANGE_DIR: {
         const char* dir = getHomeDir(param->share);
         if (dir == NULL) {
-            return 2;
+            return RESULT_FAILED;
         }
         if (changeDir(dir) != 0) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 1;
+        param->state = STATE_OPEN;
         break;
     }
-    case 1:
+    case STATE_OPEN:
         if (open(sBannerName, NAND_ACCESS_READ) != 0) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 2;
+        param->state = STATE_READ_LENGTH;
         break;
-    case 2:
+    case STATE_READ_LENGTH:
         if (tell(&param->length) != 0) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 3;
+        param->state = STATE_CLOSE;
         break;
-    case 3:
+    case STATE_CLOSE:
         if (closeFile() != 0) {
-            return 2;
+            return RESULT_FAILED;
         }
         if (param->length == 0) {
-            param->state = 5;
+            param->state = STATE_CREATE;
         } else {
-            param->state = 4;
+            param->state = STATE_DONE;
         }
         break;
-    case 4:
-        return 1;
-    case 5: {
+    case STATE_DONE:
+        return RESULT_DONE;
+    case STATE_CREATE: {
         s32 result = create(getTempPath(param), NAND_PERM_RUSR | NAND_PERM_WUSR | NAND_PERM_RGRP, 0);
         if (result != 0 && result != NAND_RESULT_EXISTS) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 6;
+        param->state = STATE_LOAD_BANNER;
         break;
     }
-    case 6:
+    case STATE_LOAD_BANNER:
         if (!param->banner->load()) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 7;
+        param->state = STATE_OPEN_TEMP;
         break;
-    case 7:
+    case STATE_OPEN_TEMP:
         if (open(getTempPath(param), NAND_ACCESS_WRITE) != 0) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 8;
+        param->state = STATE_WRITE;
         break;
-    case 8:
+    case STATE_WRITE:
         if (write(param->banner->mBanner, param->banner->mSize) != 0) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 9;
+        param->state = STATE_CLOSE_TEMP;
         break;
-    case 9:
+    case STATE_CLOSE_TEMP:
         if (closeFile() != 0) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 10;
+        param->state = STATE_MOVE;
         break;
-    case 10:
+    case STATE_MOVE:
         param->banner->unload();
         if (move(getTempPath(param), getHomeDir(param->share)) != 0) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 11;
+        param->state = STATE_MOVED;
         break;
-    case 11:
-        param->state = 4;
+    case STATE_MOVED:
+        param->state = STATE_DONE;
         break;
     }
-    return 0;
+    return RESULT_RUNNING;
 }
 
-void CNReqtaskSaveBanner::close(void* p) {
-    Param* param = static_cast<Param*>(p);
+void CNReqtaskSaveBanner::close(void* block) {
+    Param* param = static_cast<Param*>(block);
 
     if (param != NULL && param->banner != NULL) {
         param->banner->unload();
     }
-    CNReqtask::close(p);
+    CNReqtask::close(block);
 }
 
 const char* CNReqtaskSaveBanner::getTempPath(Param* param) {

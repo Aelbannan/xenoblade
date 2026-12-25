@@ -201,15 +201,15 @@ s32 sEffectDrawNodeCount;
 
 void EffDrawList_Alloc(u32 count) {
     sEffectDrawList = 0;
-    u32 s1 = count * sizeof(CEffectDrawGroup);
-    if (s1 <= mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle)) {
-        sEffectDrawGroups = (CEffectDrawGroup*)::operator new[](s1, gEffectSystem.allocHandle);
+    u32 groupSize = count * sizeof(CEffectDrawGroup);
+    if (groupSize <= mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle)) {
+        sEffectDrawGroups = (CEffectDrawGroup*)::operator new[](groupSize, gEffectSystem.allocHandle);
     } else {
         sEffectDrawGroups = NULL;
     }
-    u32 s2 = count * sizeof(CEffectDrawNode);
-    if (s2 <= mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle)) {
-        sEffectDrawNodes = (CEffectDrawNode*)::operator new[](s2, gEffectSystem.allocHandle);
+    u32 nodeSize = count * sizeof(CEffectDrawNode);
+    if (nodeSize <= mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle)) {
+        sEffectDrawNodes = (CEffectDrawNode*)::operator new[](nodeSize, gEffectSystem.allocHandle);
     } else {
         sEffectDrawNodes = NULL;
     }
@@ -217,15 +217,15 @@ void EffDrawList_Alloc(u32 count) {
 }
 
 void EffDrawList_Free() {
-    CEffectDrawGroup* p1 = sEffectDrawGroups;
+    CEffectDrawGroup* groups = sEffectDrawGroups;
     sEffectDrawList = 0;
-    if (p1) {
-        operator delete[](p1);
+    if (groups) {
+        operator delete[](groups);
         sEffectDrawGroups = NULL;
     }
-    CEffectDrawNode* p2 = sEffectDrawNodes;
-    if (p2) {
-        operator delete[](p2);
+    CEffectDrawNode* nodes = sEffectDrawNodes;
+    if (nodes) {
+        operator delete[](nodes);
         sEffectDrawNodes = NULL;
     }
     sEffectDrawCount = 0;

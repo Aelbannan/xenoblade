@@ -12,17 +12,23 @@ struct RectRegion {
 };
 
 
+// name-guess
+enum BlendFlag {
+    BLEND_TO_TEXTURE = 0x1,
+    BLEND_HALF_SIZE = 0x2
+};
+
 struct CScnBlend : public CScnFilter {
     CScnBlend();
     virtual ~CScnBlend();
     virtual void drawFilter(CScn* scene);
 
-    void setRenderToTexture(int enable);  // mBlendFlags bit 0
-    void setHalfSize(u32 enable);         // mBlendFlags bit 1
+    void setRenderToTexture(int enable);
+    void setHalfSize(u32 enable);
 
     u8 pad_18[0x38 - 0x18];
     RectRegion mRect;   // 0x38
-    u8 mBlendFlags;     // 0x54 bit0: render-to-texture, bit1: halve target size
+    u8 mBlendFlags;     // 0x54 BlendFlag
     u8 pad_55[3];
     u32 mTexFormat;     // 0x58 of the copy of the view
     s32 mBlendType;     // 0x5C

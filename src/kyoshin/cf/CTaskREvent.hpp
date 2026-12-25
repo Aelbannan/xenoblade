@@ -46,8 +46,6 @@ class CTaskREvtSequence;
 
 extern const char* gpEventBaseName; // base event-name string (returned by evtGetBaseNameAddr)
 extern u32 gStreamVolumeLevel;
-extern u16 gmMapId;
-extern u16 gmAreaId;
 extern cf::CTaskREvent* gEventMgr; // the live event task (set by the ctor, cleared by the dtor)
 extern s32 gAutoSleepState; // frames until the screen may dim
 // Frames until the Wii Remote may sleep.

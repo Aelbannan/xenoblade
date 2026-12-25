@@ -8776,3 +8776,10 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - The compiler flag decides whether a repeated block can have been an inline function. Measured on Wii/1.3: with `-O4,s` an inline function used twice or more is expanded only when it is tiny (about 6 calls, 2 stores, one small `if`), a bigger one becomes a separate function. Retail has none in these units, so their large repeated blocks were text there too, and stay. With `-O4,p` every inline function is expanded, whatever its size.
 - `CItemBoxPage` got `SetItemId`, `SetKind` and `SetRank` (38 sites in four units) and one `Clear` for all of them, `GetFilledItemId` covers 14 sites. The names are guesses.
 - The formula `0.01f * ((100.0f + rate) * value)` stays written out at its 101 sites: a helper fits only the 64 without a bonus.
+
+### Batch 166: cleanup round 35, monolib
+
+- The flags of the LOD classes, the states of the file, NAND, font and movie tasks and the kinds of the effects are enumerations now; every name is a guess. `CEffectObj::mBlendMode` was no blend mode, it says how the nodes are shown and turned (`mNodeStyle`).
+- No global is declared `extern` in two files any more.
+- Comments about registers, instructions and the order of the code are gone. The diff of this batch holds them; whoever breaks such a place sees it in the land gate.
+- Left: lead bytes of Shift-JIS, constants of algorithms, bits and effect types of unknown meaning, padding.

@@ -1,4 +1,3 @@
-// Decompiled functions for kyoshin/plugin/pluginTime.
 
 #include "kyoshin/plugin/pluginTime.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"

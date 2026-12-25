@@ -99,30 +99,29 @@ s32 EffectNode::findLinkSlot(const EffectScene* target) {
     return result;
 }
 
-// Loads the TEV swap tables for a colour channel view: 0 all channels, 1 red,
-// 2 green, 3 blue. Skipped while the mode is already set.
+// Loads the TEV swap tables for a ColorChannel. Skipped while the mode is already set.
 inline void EffectNode::setSwapMode(s32 mode) {
     if (mSwapCache != mode) {
         switch (mode) {
-        case 0:
+        case COLOR_CHANNEL_ALL:
             GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
             GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
             GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
             GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_GREEN, GX_CH_BLUE, GX_CH_ALPHA);
             break;
-        case 1:
+        case COLOR_CHANNEL_RED:
             GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
             GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
             GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
             GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_RED, GX_CH_RED, GX_CH_RED, GX_CH_ALPHA);
             break;
-        case 2:
+        case COLOR_CHANNEL_GREEN:
             GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
             GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
             GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
             GXSetTevSwapModeTable(GX_TEV_SWAP3, GX_CH_GREEN, GX_CH_GREEN, GX_CH_GREEN, GX_CH_ALPHA);
             break;
-        case 3:
+        case COLOR_CHANNEL_BLUE:
             GXSetTevSwapModeTable(GX_TEV_SWAP0, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
             GXSetTevSwapModeTable(GX_TEV_SWAP1, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
             GXSetTevSwapModeTable(GX_TEV_SWAP2, GX_CH_BLUE, GX_CH_BLUE, GX_CH_BLUE, GX_CH_ALPHA);
@@ -192,7 +191,7 @@ void EffectNode::renderDispatch(CResEntry* res) {
         break;
     }
     default: {
-        if (t->mBlendMode == 5) {
+        if (t->mNodeStyle == CEffectObj::NODE_STRIP) {
             pushPolyPass();
             if (fetchHeadNode() != 0) {
                 fetchHeadNode()->renderChainStrip(res);
@@ -206,7 +205,7 @@ void EffectNode::renderDispatch(CResEntry* res) {
         break;
     }
     }
-    setSwapMode(0);
+    setSwapMode(COLOR_CHANNEL_ALL);
     pushEffectFog(1);
 }
 
@@ -243,13 +242,14 @@ void EffectNode::pushPalettePass() {
     GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x1e, GX_FALSE, 0x7d);
     GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, 0x21, GX_FALSE, 0x7d);
     switch (this->mOwner->getColorBlendMode()) {
-    case 0: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR); break;
-    case 1: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR); break;
-    case 2: GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR); break;
-    case 3: GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_SRCCLR, GX_LO_CLEAR); break;
+    case CSchedColorParams::BLEND_NORMAL: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR); break;
+    case CSchedColorParams::BLEND_ADD: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR); break;
+    case CSchedColorParams::BLEND_SUBTRACT: GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR); break;
+    case CSchedColorParams::BLEND_MULTIPLY: GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_SRCCLR, GX_LO_CLEAR); break;
     }
     setSwapMode(this->mSchedule->mColorChannel);
-    pushEffectFog(this->mOwner->getColorBlendMode() == 0 && !this->mOwner->isEmitType() && !this->mOwner->hasNoFog());
+    pushEffectFog(this->mOwner->getColorBlendMode() == CSchedColorParams::BLEND_NORMAL &&
+                  !this->mOwner->isEmitType() && !this->mOwner->hasNoFog());
     EffFxResetPlacerColors();
 }
 
@@ -278,13 +278,14 @@ void EffectNode::pushPolyPass() {
     CScnItemCamera* m = this->mSchedule->mScene->findCamera(-1);
     GXLoadPosMtxImm(m->mTransform.mLocalMatInv.mtx, 0);
     switch (this->mOwner->getColorBlendMode()) {
-    case 0: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR); break;
-    case 1: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR); break;
-    case 2: GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR); break;
-    case 3: GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_SRCCLR, GX_LO_CLEAR); break;
+    case CSchedColorParams::BLEND_NORMAL: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR); break;
+    case CSchedColorParams::BLEND_ADD: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR); break;
+    case CSchedColorParams::BLEND_SUBTRACT: GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR); break;
+    case CSchedColorParams::BLEND_MULTIPLY: GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_SRCCLR, GX_LO_CLEAR); break;
     }
     setSwapMode(this->mSchedule->mColorChannel);
-    pushEffectFog(this->mOwner->getColorBlendMode() == 0 && !this->mOwner->isEmitType() && !this->mOwner->hasNoFog());
+    pushEffectFog(this->mOwner->getColorBlendMode() == CSchedColorParams::BLEND_NORMAL &&
+                  !this->mOwner->isEmitType() && !this->mOwner->hasNoFog());
     EffFxResetPlacerColors();
 }
 

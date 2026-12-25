@@ -19,7 +19,6 @@
 #include "monolib/core/CViewRoot.hpp"
 #include "libs/monolib/src/core/CScriptCode.hpp"
 
-// The compiler emits CScriptCode's RTTI, base list and vtable.
 CScriptCode* CScriptCode::sInstance;
 
 // Frees both slot arrays, clears the singleton, then lets the generated

@@ -320,7 +320,6 @@ void CTalkWindow::Move() {
         mLayout->SetAnimationEnable(mAnimDefault, false);
         mLayout->SetAnimationEnable(mAnimFadeIn, true);
         mAnimFadeIn->SetFrame(0.0f);
-        // p2 before p1: the other order swaps their registers.
         nw4r::lyt::Pane* p2;
         nw4r::lyt::Pane* p1 = mLayout->GetRootPane()->
             FindPaneByName("txt_mess00", 1);

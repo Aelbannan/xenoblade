@@ -121,7 +121,7 @@ public:
     void wkSetEvent(EVT evt);
     void wkSetEventChild(EVT evt);
 
-    bool wkCheckTimeout(u32 arg0, bool arg1, const char* pMessage);
+    bool wkCheckTimeout(u32 timeout, bool done, const char* pMessage);
     bool wkIsCurrent() const;
     void setWorkParam(u32);
 

@@ -1,4 +1,3 @@
-// Decompilation of kyoshin/help/CHelp_Talk
 
 #include "kyoshin/help/CHelp_Talk.hpp"
 #include "kyoshin/cf/CfObjectManagerApi.hpp"

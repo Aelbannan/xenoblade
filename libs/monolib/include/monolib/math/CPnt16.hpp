@@ -41,8 +41,7 @@ namespace ml {
             return *this;
         }
 
-        /* Nesting the variables in a nameless makes mwcc use lwz/stw for struct copies,
-        which is more efficient than lhz/sth. */
+        //In a nameless struct: a copy of the whole moves words.
         struct{
             s16 x;
             s16 y;

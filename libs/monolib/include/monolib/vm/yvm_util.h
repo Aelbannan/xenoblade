@@ -22,10 +22,7 @@ static inline void adjustSectionPtr(void* pBase, void* pPtr){
     *(u8**)pPtr += (u32)pBase;
 }
 
-/* Retail copies a byte, a byte, a word and a halfword, in this order; a plain struct
-assignment gives two words. The source argument is const: retail reads its type again
-after the caller has tested it, and the compiler does not merge a const with a
-non-const load. */
+//Copies member by member, not as a struct: retail does it in this order.
 static inline void copyArg(VMArg* lhs, const VMArg* rhs){
     lhs->type = rhs->type;
     lhs->unk1 = rhs->unk1;
@@ -38,6 +35,6 @@ static inline void saveArg(VMThread* pThread, VMArg* pArg, int index){
 }
 
 static inline void setThreadSleepFlag(VMThread* pThread, BOOL state){
-    if(state == TRUE) pThread->flags |= 0x80000000;
-    else pThread->flags &= ~0x80000000;
+    if(state == TRUE) pThread->flags |= VM_THREAD_ASLEEP;
+    else pThread->flags &= ~VM_THREAD_ASLEEP;
 }

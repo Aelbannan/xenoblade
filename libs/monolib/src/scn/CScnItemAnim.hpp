@@ -19,7 +19,7 @@ inline const char* ResAnmChrName(const nw4r::g3d::ResAnmChr chr) {
 class CScnItemAnim : public CScnItem {
 public:
     CScnItemAnim(CScn* pScn, nw4r::g3d::ResFileData* data)
-        : CScnItem(pScn, 2), mResFile(data), mName(true), mResData(data) {
+        : CScnItem(pScn, CScnItem::ITEM_ANIM), mResFile(data), mName(true), mResData(data) {
         mName = ResAnmChrName(mResFile.GetResAnmChr(0));
     }
     // Creates the item of a file with character animations; null when it has none (name-guess).
@@ -44,7 +44,5 @@ public:
 
 // Runtime throw helper (NMWException.h is not included: it drags in
 // __ppc_eabi_linker.h which conflicts with __ppc_eabi_init.h's _stack_addr).
-// noreturn: MWCC elides the __end__catch epilogue of a catch handler that
-// ends in a terminal call (retail catch-all handlers end with `bl __throw`).
 extern "C" __declspec(noreturn) void __throw(char* throwtype, void* location,
                                              void* dtor);

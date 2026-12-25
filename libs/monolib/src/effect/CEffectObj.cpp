@@ -116,7 +116,7 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
     const EffNodeOffsets* nodes = data->mNodeOffset ? entries->getData<const EffNodeOffsets>(data->mNodeOffset) : 0;
     this->flags1 = 0;
     this->mType = nodes->mType;
-    this->mBlendMode = 2;
+    this->mNodeStyle = NODE_QUAD_UPRIGHT;
     this->mTime = 1.0f;
     this->mFrameDelta = 0.0f;
     this->mStartFrame = data->mStartFrame;
@@ -195,13 +195,13 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
                   this->mType == 0xe);
 
     if (this->mSlotsData != 0) {
-        this->mBlendMode = CSchedSlotsParams::getBlendMode(this->mSlotsData);
+        this->mNodeStyle = CSchedSlotsParams::getNodeStyle(this->mSlotsData);
     }
-    if (this->mBlendMode >= 6 && this->mBlendMode <= 10) {
-        this->mObjFlags.mBit10 = 1;
+    if (this->mNodeStyle >= NODE_MODEL_VIEW && this->mNodeStyle <= NODE_MODEL_DIRECTION) {
+        this->mObjFlags.mIsModel = 1;
     }
     if (this->mType == 1) {
-        this->mBlendMode = 2;
+        this->mNodeStyle = NODE_QUAD_UPRIGHT;
     }
     if (this->mType == 6) {
         if (this->mStartFrame > 0) this->mEndFrame = this->mStartFrame + 1;
@@ -254,7 +254,7 @@ inline void CEffectObj::spawnNodes(s16 parentNode) {
     const CSchedEmitterParams* anim = this->mAnimAData;
     u16 count = this->mSpawn.mCount * factor;
     u8 mode = CSchedEmitterParams::getShape(anim);
-    bool isPair = mode == 7;
+    bool isPair = mode == CSchedEmitterParams::SHAPE_PAIR;
     for (i = 0; i < count; i++) {
         EffSrc3 src;
         src.mSchedule = this->mSchedule;
@@ -560,8 +560,9 @@ static inline void calcEmitPos(ml::CVec3& pos, CEffectObj* obj, const CSchedEmit
 // direction vector (either the difference of the two matrix translations or
 // of the emission vectors), normalizes it, and hands the packet to
 // setupSceneXforms.
-void CEffectObj::emitUpdate(EffectScene* node, const ml::CMat34& m1,
-                                   const ml::CMat34& m2, const ml::CMat34& m3, const ml::CMat34& m4) {
+void CEffectObj::emitUpdate(EffectScene* node, const ml::CMat34& posScaled,
+                                   const ml::CMat34& targetScaled, const ml::CMat34& posMtx,
+                                   const ml::CMat34& targetMtx) {
     if (node->mParentIndex >= 0) {
         EffectScene* ref = SchedNode_FetchByIndex(node->mParentIndex);
         if (ref == 0) return;
@@ -587,15 +588,15 @@ void CEffectObj::emitUpdate(EffectScene* node, const ml::CMat34& m1,
     }
 
     SrcMtx data;
-    calcEmitPos(data.mPos, this, mAnimAData, mAnimA, m1, mType == 0xe);
-    calcEmitPos(data.mTarget, this, mAnimBData, mAnimB, m2, false);
-    if (CSchedEmitterParams::getShape(mAnimBData) != 1) {
+    calcEmitPos(data.mPos, this, mAnimAData, mAnimA, posScaled, mType == 0xe);
+    calcEmitPos(data.mTarget, this, mAnimBData, mAnimB, targetScaled, false);
+    if (CSchedEmitterParams::getShape(mAnimBData) != CSchedEmitterParams::SHAPE_POINT) {
         setDirection(data.mDir, data.mTarget, data.mPos);
     } else {
-        setDirection(data.mDir, m2.getTranslation(), m1.getTranslation());
+        setDirection(data.mDir, targetScaled.getTranslation(), posScaled.getTranslation());
     }
-    data.mPosMtx = m3;
-    data.mTargetMtx = m4;
+    data.mPosMtx = posMtx;
+    data.mTargetMtx = targetMtx;
     node->setupSceneXforms(&data);
 }
 
@@ -604,22 +605,22 @@ void CEffectObj::emitUpdate(EffectScene* node, const ml::CMat34& m1,
 void CEffectObj::pickEmitVec(ml::CVec3* out, s32 mode, s32 fill, const ml::CVec3* in, const ml::CVec3* refPos) {
     f32 radius = 1.0f - fill / 100.0f;
     switch (mode) {
-    case 7:
-    case 1:
+    case CSchedEmitterParams::SHAPE_PAIR:
+    case CSchedEmitterParams::SHAPE_POINT:
         *out = ml::CVec3::zero;
         break;
-    case 0:
+    case CSchedEmitterParams::SHAPE_SPHERE:
         cerandRandDir(out, in, refPos, radius);
         if (this->mType == 0xe) out->y = __fabs(out->y);
         break;
-    case 2:
+    case CSchedEmitterParams::SHAPE_BOX:
         cerandRandBox(out, in, refPos, radius);
         if (this->mType == 0xe) out->y = (f32)__fabs(in->y) / 2.0f;
         break;
-    case 4:
+    case CSchedEmitterParams::SHAPE_ARC:
         cerandRandArc(out, in, refPos);
         break;
-    case 3:
+    case CSchedEmitterParams::SHAPE_CYLINDER:
         cerandRandCylinder(out, in, refPos, radius);
         if (this->mType == 0xe) out->y = (f32)__fabs(in->y) / 2.0f;
         break;
@@ -631,7 +632,7 @@ void CEffectObj::pickEmitVec(ml::CVec3* out, s32 mode, s32 fill, const ml::CVec3
 void CEffectObj::renderBase() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
-    if (this->mObjFlags.mBit10) return;
+    if (this->mObjFlags.mIsModel) return;
     if (this->mObjFlags.mTypeSet) return;
     if (this->mObjFlags.mEmitType) return;
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
@@ -643,7 +644,7 @@ void CEffectObj::renderBase() {
 void CEffectObj::renderInScene() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
-    if (this->mObjFlags.mBit10) return;
+    if (this->mObjFlags.mIsModel) return;
     if (this->mObjFlags.mTypeSet) return;
     if (!this->mObjFlags.mEmitType) return;
     u32 hide = this->mObjFlags.mOnTop || this->mSchedule->mFlags.mOnTop;
@@ -656,7 +657,7 @@ void CEffectObj::renderInScene() {
 void CEffectObj::renderFlag5() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
-    if (this->mObjFlags.mBit10) return;
+    if (this->mObjFlags.mIsModel) return;
     if (!this->mObjFlags.mTypeSet) return;
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
@@ -666,7 +667,7 @@ void CEffectObj::renderFlag5() {
 void CEffectObj::renderOnTop() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
-    if (this->mObjFlags.mBit10) return;
+    if (this->mObjFlags.mIsModel) return;
     if (this->mObjFlags.mTypeSet) return;
     if (!this->mObjFlags.mEmitType) return;
     u32 hide = this->mObjFlags.mOnTop || this->mSchedule->mFlags.mOnTop;

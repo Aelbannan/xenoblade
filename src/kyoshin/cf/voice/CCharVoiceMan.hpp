@@ -5,6 +5,7 @@
 #include "kyoshin/cf/IFactoryEvent.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/cf/CfTime.hpp"
 
 namespace cf{
     class CfObjectMove;
@@ -107,8 +108,6 @@ namespace cf { class CfObjectActor; }
 cf::CVS_THREAD* playErrMesBattleVoice(cf::CfObjectActor* owner, u32 actorA, u32 actorB);
 cf::CVS_THREAD* requestOrderConfigVoice();
 class CfObjectManager;
-extern u8  visionSharedStateFlags;
-extern u16 gmMapId;
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"

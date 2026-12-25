@@ -33,9 +33,6 @@ class CScn;
 class CfObjectManager;
 struct CfSpawnRecord;
 
-extern u16 gmMapId;                 // sbss: current area id
-extern u16 gmAreaId;                 // sbss: current area sub-id
-
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------

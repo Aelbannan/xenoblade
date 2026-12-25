@@ -1,24 +1,6 @@
 /**
- * monolib CESinCos — isolated Gekko paired-single backend for the
- * CEVec3LerpPS / CEVec4LerpPS vector lerps.
- *
- * Isolated PS backend under PLAN.md §17.6 ("Isolated MWCC Gekko paired-single
- * backend").  Included ONLY by CESinCos.cpp on the Wii/MWCC build;
- * non-MWCC / PC builds compile the readable scalar fallback in that TU.
- *
- * The retail functions are straight paired-single lerp kernels
- * (out = a + (b - a) * t): psq_l both pairs, ps_sub, ps_madds0 with the
- * scalar t in f1, psq_st both halves.  MWCC never emits psq/ps instructions
- * from scalar C++ for this shape (the -O4,p auto-vectorizer keeps
- * lfs/fsubs/fmadds/stfs), and the nw4r VEC3Lerp inline-asm helper
- * interleaves XY and Z instead of the retail load-all-first schedule — so
- * the whole retail kernel body is shipped as `asm` with nofralloc, exactly
- * like the nw4r math_types_ps.inl / g3d_transform_ps.inl backends.
- *
- * Opcode set: psq_l (pair W=0 and single W=1), ps_sub, ps_madds0, psq_st.
- * Guard: __MWERKS__ && !NONMATCHING (Wii/MWCC matching build only).
- * Fallback: the scalar field lerp in CESinCos.cpp (validated for
- * numerical equivalence, not PS bit identity).
+ * CEVec3LerpPS and CEVec4LerpPS in paired singles: out = a + (b - a) * t, both pairs at a time.
+ * Included only by CESinCos.cpp, which has the scalar versions for other compilers.
  */
 
 #ifndef MONOLIB_EFFECT_CESINCOS_PS_INL

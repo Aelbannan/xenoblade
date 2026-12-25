@@ -197,12 +197,12 @@ void CGXCache::setTevColorTx(const ml::CCol4& color, int flag) {
     GXSetTevColor(GX_TEVREG0, color);
 }
 
-void CGXCache::setDirectColA(int param) {
-    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, 2, param);
+void CGXCache::setDirectColA(int flag) {
+    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, 2, flag);
 }
 
-void CGXCache::setDirectColB(int param) {
-    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, 3, param);
+void CGXCache::setDirectColB(int flag) {
+    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, 3, flag);
 }
 
 void CGXCache::clearStubFunc(u32 cmd) {}

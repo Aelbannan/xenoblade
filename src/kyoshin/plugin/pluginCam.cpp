@@ -351,8 +351,7 @@ int shake(VMThread* pThread) {
     // Args 2..0xE: intensity (int), 11 fixed-point values (fixed1..11), then a
     // bool flag. The shake parameters take the int as the amplitude and the
     // fixed values /4096 as the position/rotation widths and timings (the
-    // hold-in time stays 0). The bool is passed separately as the second
-    // arg, booleanized via the neg/or/srwi idiom.
+    // hold-in time stays 0). The bool is passed separately as the second arg.
     s32 intParam = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     s32 fixed1 = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     s32 fixed2 = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));

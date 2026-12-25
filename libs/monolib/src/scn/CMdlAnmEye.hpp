@@ -18,6 +18,9 @@ public:
         EYE_OFF = 4 // the textures are left alone
     };
 
+    // name-guess: the picture shown
+    enum BlinkStep { BLINK_STEP_OPEN, BLINK_STEP_HALF_CLOSED, BLINK_STEP_CLOSED };
+
     CMdlAnmEye();
     virtual ~CMdlAnmEye();
 
@@ -29,7 +32,7 @@ public:
     /* 0x08 */ u32 mMatIds[4];
     /* 0x18 */ u8 mMatIsIris[4]; // 0 = eye, 1 = iris
     /* 0x1C */ s32 mMatCount;
-    /* 0x20 */ s32 mBlinkStep;     // picture shown: 0 open, 1 half closed, 2 closed
+    /* 0x20 */ s32 mBlinkStep;     // BlinkStep
     /* 0x24 */ s32 mBlinkWait;     // blinks held back so far
     /* 0x28 */ f32 mTime;          // since the last step
     /* 0x2C */ s32 mState;         // EyeState

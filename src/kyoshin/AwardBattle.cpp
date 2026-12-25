@@ -10,6 +10,7 @@
 #include <types.h>
 
 #include "kyoshin/CSysWinScenarioLog.hpp"
+#include "kyoshin/cf/CfNandManager.hpp"
 #include "kyoshin/Award.hpp"
 #include "kyoshin/cf/chain/CChainActorPool.hpp"
 #include "monolib/util/MemManager.hpp"

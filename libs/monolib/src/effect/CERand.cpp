@@ -1,8 +1,4 @@
-// Effect-system randomizers.
-//
-// The class declarations (with their inline virtuals) live in
-// monolib/effect/CERand.hpp; this TU defines the two global instances, so the
-// vtables, RTTI and out-of-line copies of the inline virtuals are emitted here.
+// Effect-system randomizers: the two global instances.
 
 #include "monolib/effect/CERand.hpp"
 

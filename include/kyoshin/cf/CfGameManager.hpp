@@ -75,11 +75,9 @@ namespace cf{
         static CfGameManager* init(CScnNw4r* scene, CView* view, bool hasLeader);
         // The game's main view.
         static CView* getMainView() { return gmCurrentView; }
-        // Presentation/event flag probe on gmGameFlags. Retail callers evaluate
-        // getInstance() first, then pass only the mask.
+        // Tests bits of gmGameFlags.
         static bool testGameFlags(int mask) { return (gmGameFlags.mBits & mask) != 0; }
-        // gmGameFlags probes (defined in CfRes.cpp); like testGameFlags,
-        // retail callers often evaluate getInstance() first.
+        // More tests of gmGameFlags (defined in CfRes.cpp).
         static int isEventBusy(); // name-guess: an event is loading (0x8000) or running (0x40000)
         static u32 isEventRunning(); // see setEventRunning
         static int isEventStarted(); // name-guess: 0x40000, set by startEvent
@@ -102,7 +100,7 @@ namespace cf{
         static cf::CfObjectMap* getMap();
         static CfObjectMove* getPlayer(int playerIndex);
         static u32 getEnabledInputFlags();
-        // Retail callers pass -1 in r3 at every call site; the body ignores it.
+        // The body ignores the parameter; every caller passes -1.
         static bool isClassicController(s16 selector);
         static void setCurrentPadPtr(CPad* pad, u32 channel);
         static CPad* getPad(int channel);
@@ -156,7 +154,7 @@ namespace cf{
         // (declared in CfGameManagerData.hpp, defined in CfGameManager.cpp).
 public:
     static void clearBgmEntries();
-    // r3 is a mode flag (cmpwi r3,0), not `this`: callers pass 0/1.
+    // mode: 0 or 1.
     static void resetGameFlags(int mode);
     static void enableGameFlag(u32 flags);
     static void setBgmEntry(u32 slot, u32 dayBgm, u32 nightBgm, float fadeTime, u8 fadeOld);
@@ -169,7 +167,6 @@ public:
     void createSubsystems(CScn* scene);
     int runFrame();
     static bool isGameFlagEnabled();
-    // Retail callers evaluate getInstance() first, then pass only the mask.
     static bool isGameFlagMaskSet(u32 mask);
     static void checkPauseButton();
     void updateCameraState();
@@ -214,7 +211,7 @@ public:
     static bool cancelSceneCommand(u32 command);
     static bool hasSceneCommand(u32 command);
     static void stubEmptyC(int flag);
-    // Retail callers pass (0x1000, 0/1); the body is empty.
+    // The body is empty.
     static void stubEmptyD(int flag, int enable);
     static void stubEmptyE(u32 mask);
     // Always 0. The callers pass a mask (8, 0x800) and print debug text when it is set. name-guess
@@ -224,7 +221,6 @@ public:
     static CfObjectMove* spawnParty(u16 leaderId, const ml::CVec3* pos, u32 exactPos, float yaw);
     static void getFollowPos(CfObject* obj, s32 index, ml::CVec3* out);
     static CfObjectMove* spawnPartyActor(const ml::CVec3* pos, float yaw);
-    // Retail callers pass (id & 0xFFFF, flag) in r3/r4.
     static CfObjectMove* changeLeader(u16 id, u32 reset);
     // Whether the leader stood in water when the loaded game was saved; both words are set together. name-guess
     static u32 isSavedInWater();
@@ -243,10 +239,9 @@ public:
     static CfObject* createObjByName(const char* name, u16 row); // name-guess
     static CfObject* createObjByKey(u32 modelKey, u32 motionKey);
     CfTFile* getObjectFile() { return mFiles[2]; }
-    // Creates the area's work/effect object for a gimmick or effect id (r3);
+    // Creates the area's work/effect object for a gimmick or effect id;
     // the second argument is always 0 at the call sites.
     static CfObject* createMapEffect(u32 effectId, u32 unused);
-    // Retail passes the effect index in r3 and uses the r3 result.
     static CfObject* createCommonEffect(u32 effectId);
     static CfObjectEff* createEffectFromRes(u32 effectRes, ResInfoEntry* info, u32 fileRes);
     static CfObject* createNpcByName(const char* name, u16 row);
@@ -362,8 +357,7 @@ public:
     static void beginEventSequence();
     static void endEventSequence();
     void spawnLandmarkColliders();
-    // Tail-call thunks onto the object-manager list getters (getListB28__Fv /
-    // getEneObjList / B88 / BE8): static, returning the list pointer in r3.
+    // The lists of the object manager.
     static reslist<CfObject*>* getPcList();
     static reslist<CfObject*>* getEnemyList();
     static reslist<CfObject*>* getNpcList();

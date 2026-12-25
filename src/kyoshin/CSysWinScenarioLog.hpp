@@ -69,9 +69,6 @@ public:
 
 #include "kyoshin/cf/CBattleManager.hpp"
 
-extern u16  gNandTeardownFlag;          // pause / non-enemy-scene flag
-extern u16  gmMapId;          // current area id (driveAwardCounters gate)
-
 // Float thresholds used by pollAwardBattleEnd's player-range check.
 
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

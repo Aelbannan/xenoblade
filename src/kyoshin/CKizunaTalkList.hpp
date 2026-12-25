@@ -13,7 +13,7 @@
 #include "monolib/device/CFileHandle.hpp"
 #include <revolution/TPL.h>
 
-// A row of the list. A second operator= instead of Copy stops the compiler from making the one of TalkListEntryArray.
+// A row of the list.
 class TalkListEntry {
 public:
     TalkListEntry() {

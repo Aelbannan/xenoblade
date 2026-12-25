@@ -9,8 +9,7 @@
 
 /**
  * Plane of the view volume (0x10 bytes).
- * Its empty ctor and dtor are the inline functions MWCC hands to
- * __construct_array / __destroy_arr (emitted right after the camera ctor).
+ * The camera has an array of them, so the empty ctor and dtor are needed.
  */
 struct CScnItemCameraSubObj : public ml::CPlane {
     CScnItemCameraSubObj() {}

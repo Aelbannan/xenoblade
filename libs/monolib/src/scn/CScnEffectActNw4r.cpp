@@ -30,10 +30,10 @@ void CScnEffectActNw4r::collectEffectPoints(nw4r::g3d::ResNode* node) {
     if (node->ptr() == NULL) {
         return;
     }
-    const char* n1 = node->GetName();
-    if (strlen(n1) >= 5) {
-        const char* n2 = node->GetName();
-        if (memcmp(n2, sEffectPointPrefix, strlen(sEffectPointPrefix)) == 0) {
+    const char* name = node->GetName();
+    if (strlen(name) >= 5) {
+        const char* nameStart = node->GetName();
+        if (memcmp(nameStart, sEffectPointPrefix, strlen(sEffectPointPrefix)) == 0) {
             u32 flag = 1;
             for (u32 i = 2; i < 5; i++) {
                 if (node->GetName()[i] < '0' || node->GetName()[i] > '9') {

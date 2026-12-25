@@ -83,7 +83,7 @@ CWorkThread* CScnCameraMan::getViewThread(s32 id) {
         id = (s16)mCamId;
     }
 
-    CScnItemList* list = mScene->mItemPool->lookupSubPool(4);
+    CScnItemList* list = mScene->mItemPool->lookupSubPool(CScnItem::ITEM_CAMERA);
     for (CScnItemList::iterator it = list->begin(); it != list->end(); ++it) {
         if (mViews[id] != 0xFFFFFFFF) {
             return CView::convertToView(CWorkUtil::getWorkThread(mViews[id]));
@@ -99,7 +99,7 @@ CScnItemCamera* CScnCameraMan::findItem(s32 id) {
         id = mCamId;
     }
 
-    CScnItemList* list = mScene->mItemPool->lookupSubPool(4);
+    CScnItemList* list = mScene->mItemPool->lookupSubPool(CScnItem::ITEM_CAMERA);
     for (CScnItemList::iterator it = list->begin(); it != list->end(); ++it) {
         CScnItemCamera* item = (CScnItemCamera*)*it;
         if (id == item->mIndex) {
@@ -114,7 +114,7 @@ CScnItemCamera* CScnCameraMan::findItem(s32 id) const {
         id = mCamId;
     }
 
-    CScnItemList* list = mScene->mItemPool->lookupSubPool(4);
+    CScnItemList* list = mScene->mItemPool->lookupSubPool(CScnItem::ITEM_CAMERA);
     for (CScnItemList::const_iterator it = list->begin(); it != list->end(); ++it) {
         CScnItemCamera* item = (CScnItemCamera*)*it;
         if (id == item->mIndex) {
@@ -126,7 +126,7 @@ CScnItemCamera* CScnCameraMan::findItem(s32 id) const {
 
 // Finds the camera shown by `view`.
 CScnItemCamera* CScnCameraMan::findViewItem(CView* view) {
-    CScnItemList* list = mScene->mItemPool->lookupSubPool(4);
+    CScnItemList* list = mScene->mItemPool->lookupSubPool(CScnItem::ITEM_CAMERA);
     for (CScnItemList::iterator it = list->begin(); it != list->end(); ++it) {
         CScnItemCamera* item = (CScnItemCamera*)*it;
         u32 viewId = mViews[item->mIndex];
@@ -138,7 +138,7 @@ CScnItemCamera* CScnCameraMan::findViewItem(CView* view) {
 }
 
 CScnItemCamera* CScnCameraMan::findViewItem(CView* view) const {
-    CScnItemList* list = mScene->mItemPool->lookupSubPool(4);
+    CScnItemList* list = mScene->mItemPool->lookupSubPool(CScnItem::ITEM_CAMERA);
     for (CScnItemList::const_iterator it = list->begin(); it != list->end(); ++it) {
         CScnItemCamera* item = (CScnItemCamera*)*it;
         u32 viewId = mViews[item->mIndex];

@@ -775,7 +775,6 @@ Attempts to deallocate an allocation of memory.
 Returns whether the operation was successful.
 */
 bool MemManager::deallocate(void* p) {
-    //TODO: is there a way to get mwcc to inline deallocate normally instead of this?
     return deallocateImpl(p);
 }
 

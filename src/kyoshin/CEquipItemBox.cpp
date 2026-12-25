@@ -205,7 +205,7 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 kind, u8 pcId, u8 hi) {
     sortEIBGridByPage();
 }
 
-// Pages for the slots of the category, at most 10. The fraction needs its own variable, else the registers differ.
+// Pages for the slots of the category, at most 10.
 u8 CEquipItemGrid::countEIBPages() {
     f32 pages = (f32)(int)CItemBlock::countKindSlots(cat);
     if (pages >= 200.0f) {

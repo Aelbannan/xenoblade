@@ -1,6 +1,4 @@
-// Translation unit: monolib/src/scn/CScnItemId
-// CScnItemId - scene id item. Its vtable makes this the first TU (in link
-// order) to emit the weak CScnItem::update/apply copies.
+// CScnItemId - scene id item.
 
 #include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnItemId.hpp"
@@ -10,7 +8,7 @@
 #include "monolib/scn/CScnColiHandle.hpp"
 
 CScnItemId::CScnItemId(CScn* pParent, const char* name, UNKTYPE* data)
-    : CScnItem(pParent, 5), mName(name), mResData(data) {
+    : CScnItem(pParent, CScnItem::ITEM_ID), mName(name), mResData(data) {
     getScnHandle()->parseChunks(data);
 }
 
@@ -24,12 +22,12 @@ CScnItemId::~CScnItemId() {
 // when the pool is full or the id list is already occupied.
 CScnItemId* CScnItemId::create(CScn* pScn, void* data, const char* name) {
     CScnItemId* item = NULL;
-    if (pScn->mItemPool->hasFreeSlot(5) == 0) {
+    if (pScn->mItemPool->hasFreeSlot(CScnItem::ITEM_ID) == 0) {
         return 0;
     }
 
     // The id list (kind 5) must be empty before a new id item can be created.
-    if (pScn->mItemPool->lookupSubPool(5)->size() != 0) {
+    if (pScn->mItemPool->lookupSubPool(CScnItem::ITEM_ID)->size() != 0) {
         return 0;
     }
 

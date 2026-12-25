@@ -10,12 +10,12 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/action/CActParamData.hpp"
 
-#include "monolib/math/CVec3.hpp"  // ml::CVec3 for updateSlopeRot (same-TU helper)
+#include "monolib/math/CVec3.hpp"
 #include "monolib/math/CAttrTransform.hpp"
 #include "monolib/math/CQuat.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 
-class CActParamAnim; // real retail class; owning declaration for global-scope users
+class CActParamAnim;
 class CActInput; // input/controller object driving the anim (mInput)
 struct ActParamStream;  // mca stream node (CActParamData.hpp)
 class CScnItemAnim;
@@ -296,8 +296,7 @@ public:
     f32 getAnimPlayRate();
     bool setAnimSubPos(const ml::CVec3& value);
     bool setAnimLastPos(const ml::CVec3& value);
-    // name-guess inline accessors: trackGroundAt's three ground steps need the
-    // read, the write and the position call as separate inlined functions.
+    // name-guess: read and write mFallStartY for trackGroundAt's three ground steps.
     f32 getFallStartY() const { return mFallStartY; }
     void setFallStartY(f32 height) { mFallStartY = height; }
     void moveTo(const ml::CVec3& pos) { setAnimSubPos(pos); }

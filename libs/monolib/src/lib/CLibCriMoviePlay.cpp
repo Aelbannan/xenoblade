@@ -190,7 +190,7 @@ int CLibCriMoviePlay::startMovie(const char* filename, u32 allocHandle,
 
     // Optionally block until playback leaves the "starting" state
     if (waitFinish) {
-        while (mwPlyGetStat(entry->mPlyHandle) == 1) {
+        while (mwPlyGetStat(entry->mPlyHandle) == MWSFD_STAT_PREP) {
             ADXM_ExecMain();
             VIWaitForRetrace();
         }
@@ -413,7 +413,7 @@ void CLibCriMoviePlay::wkUpdate() {
         int stat = mwPlyGetStat(entry->mPlyHandle);
         entry->mPlaybackState = stat;
 
-        if (stat == 3 || stat == 4 || stat == 0) {
+        if (stat == MWSFD_STAT_PLAYEND || stat == MWSFD_STAT_ERROR || stat == MWSFD_STAT_STOP) {
             // Playback ended or error - release entry
             CLibCriMoviePlay::releaseMovieEntry(entry, 1);
             continue;
@@ -425,20 +425,20 @@ void CLibCriMoviePlay::wkUpdate() {
         // Build status string for debug
         FixStr<0x40> status(true);
         switch (entry->mPlaybackState) {
-        case 0:
+        case MWSFD_STAT_STOP:
             status = "\x92\xe2\x8e\x7e\x92\x86";
             break;
-        case 1:
+        case MWSFD_STAT_PREP:
             status = "\x8d\xc4\x90\xb6\x8f\x80\x94\xf5\x92\x86";
             hasActive = true;
             break;
-        case 2:
+        case MWSFD_STAT_PLAYING:
             status = "\x8d\xc4\x90\xb6\x92\x86";
             break;
-        case 3:
+        case MWSFD_STAT_PLAYEND:
             status = "\x8d\xc4\x90\xb6\x8f\x49\x97\xb9";
             break;
-        case 4:
+        case MWSFD_STAT_ERROR:
             status = "\x83\x47\x83\x89\x81\x5b\x94\xad\x90\xb6";
             break;
         }

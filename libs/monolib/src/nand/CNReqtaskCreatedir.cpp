@@ -4,38 +4,38 @@
 
 static CNReqtaskCreatedir sTask;
 
-CNReqtask* CNReqtaskCreatedir::setup(void* p, const char* name, u8 perm, bool share) {
-    Param* param = static_cast<Param*>(p);
+CNReqtask* CNReqtaskCreatedir::setup(void* block, const char* name, u8 perm, bool share) {
+    Param* param = static_cast<Param*>(block);
 
     strcpy(param->name, name);
     param->perm = perm;
     param->share = share;
-    param->state = 0;
+    param->state = STATE_CREATE;
     return &sTask;
 }
 
-int CNReqtaskCreatedir::update(void* p) {
-    Param* param = static_cast<Param*>(p);
+int CNReqtaskCreatedir::update(void* block) {
+    Param* param = static_cast<Param*>(block);
 
     if (sBusy) {
-        return 0;
+        return RESULT_RUNNING;
     }
 
     switch (param->state) {
-    case 0:
+    case STATE_CREATE:
         if (createDir(getPath(param->name, param->share), param->perm, 0) != 0) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 1;
+        param->state = STATE_CREATED;
         break;
-    case 1:
+    case STATE_CREATED:
         if (sResult != 0 && sResult != NAND_RESULT_EXISTS) {
-            return 2;
+            return RESULT_FAILED;
         }
-        param->state = 2;
+        param->state = STATE_DONE;
         break;
-    case 2:
-        return 1;
+    case STATE_DONE:
+        return RESULT_DONE;
     }
-    return 0;
+    return RESULT_RUNNING;
 }

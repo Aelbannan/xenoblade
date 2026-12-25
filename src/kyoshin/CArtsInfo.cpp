@@ -1225,7 +1225,7 @@ void CArtsInfo::FmtRowStValTimes10(u8 tag, int row) {
     }
 }
 
-// Effect value in tenths. `fb` stands before `fa`: the other order swaps their registers.
+// Effect value in tenths.
 void CArtsInfo::FmtRowStValTenths(u8 tag, int row) {
     char* s1 = GetTagPrefix(tag);
     char* s2 = GetTagSuffix(tag);

@@ -20,7 +20,7 @@ static ml::CVec3 sCamDefaultTarget(0.0f, 0.0f, 0.0f);
 static ml::CVec3 sCamDefaultUp(0.0f, 0.0f, 1.0f);
 
 CScnItemCamera::CScnItemCamera(CScn* pParent, const char* name)
-    : CScnItem(pParent, 4), mIndex(-1), mName(name),
+    : CScnItem(pParent, CScnItem::ITEM_CAMERA), mIndex(-1), mName(name),
       mTarget(sCamDefaultTarget), mLeft(0.0f), mRight(0.0f),
       mBottom(0.0f), mTop(0.0f), mIsBuilt(0), mFovY(30.0f),
       mNearZ(0.1f), mFarZ(85000.0f), mDist(4.0f) {
@@ -115,21 +115,19 @@ void CScnItemCamera::pointAt(const ml::CVec3& eye, const ml::CVec3& target, f32 
     mTarget = target;
     mTransform.mRot.z = roll;
 
-    ml::CVec3 arg;
-    arg = mTarget - eye;
-    mDist = arg.length();
+    ml::CVec3 toTarget;
+    toTarget = mTarget - eye;
+    mDist = toTarget.length();
 
     // Yaw around Y from the x/z components (atan2(y=dx, x=-dz)).
     mTransform.mRot.y =
-        -(0.024543693f * nw4r::math::Atan2FIdx(arg.x, -arg.z));
+        -(0.024543693f * nw4r::math::Atan2FIdx(toTarget.x, -toTarget.z));
 
-    // Pitch from the y component against the horizontal length. The length
-    // defaults to the 0.0f pool constant - shared with (and initialized
-    // after) the guard compares below.
-    f32 len2d = arg.x * arg.x + arg.z * arg.z;
+    // Pitch from the y component against the horizontal length.
+    f32 len2d = toTarget.x * toTarget.x + toTarget.z * toTarget.z;
     f32 lenXZ = nw4r::math::FSqrt(len2d);
     mTransform.mRot.x =
-        0.024543693f * nw4r::math::Atan2FIdx(arg.y, lenXZ);
+        0.024543693f * nw4r::math::Atan2FIdx(toTarget.y, lenXZ);
 
     rebuild();
 }
@@ -185,8 +183,6 @@ void CScnItemCamera::setDist(f32 dist) {
 void CScnItemCamera::apply() {
     CGXCacheViewportRect* vp =
         CDeviceGX::getCacheInstance()->getViewRectGX();
-    // Read before the aspect math: keeps f1-f3 reserved for these call
-    // arguments while the conversion temporaries color into f4+.
     f32 farZ = this->mFarZ;
     f32 nearZ = this->mNearZ;
     f32 fovY = this->mFovY;
@@ -213,7 +209,7 @@ void CScnItemCamera::update() {}
 
 // Creates camera `index` in the scene pool; NULL when the pool is full.
 CScnItemCamera* ScnCamFactory(CScn* scene, int index) {
-    if (scene->mItemPool->hasFreeSlot(4) == 0) {
+    if (scene->mItemPool->hasFreeSlot(CScnItem::ITEM_CAMERA) == 0) {
         return 0;
     }
 

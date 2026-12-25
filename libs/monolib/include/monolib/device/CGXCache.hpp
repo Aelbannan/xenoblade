@@ -106,8 +106,8 @@ public:
     void setColorUpdate(int value, int force);
     void setTevColorNo(const ml::CCol4& color, int flag);
     void setTevColorTx(const ml::CCol4& color, int flag);
-    void setDirectColA(int param);
-    void setDirectColB(int param);
+    void setDirectColA(int flag);
+    void setDirectColB(int flag);
     // Size of the current view.
     s16 getViewWidth() const { return mViewArea.mSize.x; }
     s16 getViewHeight() const { return mViewArea.mSize.y; }

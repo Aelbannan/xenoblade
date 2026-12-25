@@ -66,8 +66,7 @@ bool CRsrc::isExistFile(const char* name, u8** outData, unsigned int* outLength)
 }
 
 bool hasChild(CWorkThread* pThread) {
-    // This is `head->mNext != head` as the compiler writes it out with -O4,p. The unit is
-    // built with -O4,s, like all its other functions, where every plain form gives addic/subfe.
+    // Whether the list has children: head->mNext != head, spelled out.
     _reslist_node<CWorkThread*>* head = pThread->mChildren.mStartNodePtr;
     _reslist_node<CWorkThread*>* first = head->mNext;
     u32 diff = (u32)head - (u32)first;

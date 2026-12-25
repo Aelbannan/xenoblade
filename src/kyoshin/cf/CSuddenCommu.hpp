@@ -67,7 +67,7 @@ namespace cf{
             // Effect that announces the button.
             CfObjectEff* mCue;
         };
-        /* 0x24 */ volatile u32 mFlags; // volatile: retail reloads the flag word after every test (open, see followups)
+        /* 0x24 */ volatile u32 mFlags; // volatile: retail reads the flags again after every test
         /* 0x28 */ u32 unk28;
         /* 0x2C */ float unk2C;
 

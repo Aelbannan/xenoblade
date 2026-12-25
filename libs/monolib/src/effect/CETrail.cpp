@@ -1,8 +1,5 @@
 // monolib/src/effect/CETrail.cpp
-// Trail effect renderer (retail 0x804DA0C8..0x804DC1F0).
-//
-// CETrail owns a reslist<CETrail::POINT> member; the reslist/_reslist_base
-// vtables, RTTI and deleting dtors are the compiler's template instances.
+// Trail effect renderer.
 
 #include <harness_catalog.h>
 #include <revolution/MTX.h>
@@ -14,14 +11,6 @@
 #include "monolib/core/CSchedAnimItem.hpp"
 #include "monolib/effect/EffectRoot.hpp"
 
-// ---------------------------------------------------------------------------
-// TU head (retail 0x804DA0C8..0x804DADD4, formerly the EffectScene tail):
-// the cubic table allocator / trail segment builder / node-link shuffle open
-// this TU. Retail evidence: their .sdata2 pool 0x8066B158.. (1, 0, 2, 3, -2,
-// magic, 0.5, magic) is shared with the CETrail functions below and
-// duplicates values of the EffectScene pool (TU-wide dedup), and the
-// extabindex run of this TU starts at SPLINE::allocTable.
-// ---------------------------------------------------------------------------
 // Allocates the table of weights for `count` steps of the curves: the four cubic Hermite
 // polynomials across t in [0,1). Null when the effect heap is too full.
 CETrail::WEIGHTS* CETrail::SPLINE::allocTable(s16 count) {
@@ -35,20 +24,18 @@ CETrail::WEIGHTS* CETrail::SPLINE::allocTable(s16 count) {
     }
     if (!buf) return 0;
     f32* w = buf[0];
-    // Retail divides end by the raw int count: MWCC's int->float conversion
-    // (magic 2^52 pool entry) feeds the single-precision divide directly.
     s16 i = 0;
     f32 f8, dt, t;
     f8 = 1.0f;
     t = 0.0f;
     dt = f8 / count;
     while (t < f8) {
-        f32 a2 = t * t;
-        f32 a3 = a2 * t;
-        w[i++] = f8 + (2.0f * a3 - 3.0f * a2);
-        w[i++] = t + (a3 - 2.0f * a2);
-        w[i++] = a3 - a2;
-        w[i++] = -2.0f * a3 + 3.0f * a2;
+        f32 tSq = t * t;
+        f32 tCube = tSq * t;
+        w[i++] = f8 + (2.0f * tCube - 3.0f * tSq);
+        w[i++] = t + (tCube - 2.0f * tSq);
+        w[i++] = tCube - tSq;
+        w[i++] = -2.0f * tCube + 3.0f * tSq;
         t += dt;
     }
     return buf;
@@ -114,7 +101,6 @@ inline void CETrail::SPLINE::eval(int i, CETrailVertex& a, CETrailVertex& b) con
 // Vertex alpha fades with the point age; texture u follows the age.
 void CETrail::STRIP::build(TrailPoints& points, u8* color, bool fade, bool textured,
                            const ml::CVec4& texOfs, const ml::CVec4& texScale) {
-    // A bool local: retail tests it as neg/or/srwi.
     bool ok = (m_spline.m_buffer == nullptr) ? false : true;
     if (ok) {
         f32 invSeg = 1.0f / m_segCount;

@@ -27,7 +27,7 @@ static inline void buildLodRecordMatrices(const LodDrawObject* obj) { // name-gu
 static inline void uploadLodRecordMatrices(const LodDrawObject* obj) { // name-guess
     LodNode* rec = LodCurrentObject->getData<LodNode>(obj->mRecordOffset);
     for (int i = 0; i < obj->mRecordCount; i++, rec++) {
-        if (rec->mFlags & 1) {
+        if (rec->mFlags & LodNode::FLAG_DRAWN) {
             ml::CMat34 work;
             ml::CMat34::mul(work, LodMatrixWorkArea[i], LodViewMatrix);
             ml::CMat34::mul(work, work, sLodFixedViewMatrix);
@@ -50,7 +50,7 @@ void LOD::LODObjectDraw::dispatchLodRecord(LodDrawObject* obj,
         return;
     }
 
-    if (elem->mFlags & 0x20) {
+    if (elem->mFlags & LODElemDesc::FLAG_MOVING) {
         LodViewMatrix = LodMatrixDataTable[LodMatrixIndexTable[LodMatrixSlotBias]].mMtx;
     } else {
         LodViewMatrix.set(elem->mMtx[0], elem->mMtx[1], elem->mMtx[2], elem->mPos.x,
@@ -66,9 +66,9 @@ void LOD::LODObjectDraw::dispatchLodRecord(LodDrawObject* obj,
     PSMTXTranspose(LodFixedMatrixTable.mtx, nrmMtx.mtx);
     GXLoadNrmMtxImm(nrmMtx.mtx, 3);
 
-    if (obj->mFlags & 0x10) {
+    if (obj->mFlags & LodDrawObject::FLAG_HAS_NODES) {
         // The record matrices depend on the animation time only.
-        if (LodStateFlags & 1) {
+        if (LodStateFlags & LOD_STATE_NEW_OBJECT) {
             buildLodRecordMatrices(obj);
         } else {
             f32 dist = sLodFrame;
@@ -91,7 +91,7 @@ void LOD::LODObjectDraw::dispatchLodRecord(LodDrawObject* obj,
     LODBillboard::setAmbientScale(elem->mAmbientScale);
     LodObjectRecords->setLightScale(elem->mLightScale);
 
-    if (LodStateFlags & 1) {
+    if (LodStateFlags & LOD_STATE_NEW_OBJECT) {
         if (obj->mPosOffset != 0) {
             GXSetArray(GX_VA_POS, LodCurrentObject->getData<u8>(obj->mPosOffset), 12);
         }
@@ -106,7 +106,7 @@ void LOD::LODObjectDraw::dispatchLodRecord(LodDrawObject* obj,
                 GXSetArray((GXAttr)(GX_VA_TEX0 + i), LodCurrentObject->getData<u8>(obj->mTexOffset), 8);
             }
         }
-    } else if (LodStateFlags & 2) {
+    } else if (LodStateFlags & LOD_STATE_ARRAYS) {
         if (obj->mClrOffset != 0) {
             GXSetArray(GX_VA_CLR0, LodCurrentObject->getData<u8>(obj->mClrOffset), 4);
         }
@@ -115,9 +115,9 @@ void LOD::LODObjectDraw::dispatchLodRecord(LodDrawObject* obj,
                 GXSetArray((GXAttr)(GX_VA_TEX0 + i), LodCurrentObject->getData<u8>(obj->mTexOffset), 8);
             }
         }
-        LodStateFlags &= ~2;
+        LodStateFlags &= ~LOD_STATE_ARRAYS;
     }
-    LodStateFlags &= ~4;
+    LodStateFlags &= ~LOD_STATE_SWING_MTX;
 
     // Each command returns the next one.
     LodCommand* cmd = obj->getData<LodCommand>(obj->mCommandOffsets[LodObjectIndex]);
@@ -146,7 +146,7 @@ LodCommand* LOD::LODObjectDraw::renderLodBatch(LodCommand* cmd) {
     LodNodeBatchCommand* batch = static_cast<LodNodeBatchCommand*>(cmd);
     LodCommand* next = batch + 1;
     if ((batch->mFlags & sLodMask) != 0) {
-        if ((batch->mFlags & 2) != 0) {
+        if ((batch->mFlags & LOD_COMMAND_TIME_RANGE) != 0) {
             if (applyLodTimeFade(batch->mStartMinute * 60,
                               batch->mEndMinute * 60,
                               batch->mFadeInMinutes * 60,
@@ -159,7 +159,7 @@ LodCommand* LOD::LODObjectDraw::renderLodBatch(LodCommand* cmd) {
         if (updateLodFade(batch->mFlags) != 0) {
             return next;
         }
-        if ((batch->mFlags & 0x80) != 0) {
+        if ((batch->mFlags & LOD_COMMAND_GROUP) != 0) {
             if (getLodFadeRatio(batch->mGroup, batch->mGroupFadeFrames) != 0) {
                 return next;
             }
@@ -179,7 +179,7 @@ LodCommand* LOD::LODObjectDraw::renderLodBatchAlt(LodCommand* cmd) {
     LodMtxBatchCommand* batch = static_cast<LodMtxBatchCommand*>(cmd);
     LodCommand* next = batch + 1;
     if ((batch->mFlags & sLodMask) != 0) {
-        if ((batch->mFlags & 2) != 0) {
+        if ((batch->mFlags & LOD_COMMAND_TIME_RANGE) != 0) {
             if (applyLodTimeFade(batch->mStartMinute * 60,
                               batch->mEndMinute * 60,
                               batch->mFadeInMinutes * 60,
@@ -192,7 +192,7 @@ LodCommand* LOD::LODObjectDraw::renderLodBatchAlt(LodCommand* cmd) {
         if (updateLodFade(batch->mFlags) != 0) {
             return next;
         }
-        if ((batch->mFlags & 0x80) != 0) {
+        if ((batch->mFlags & LOD_COMMAND_GROUP) != 0) {
             if (getLodFadeRatio(batch->mGroup, batch->mGroupFadeFrames) != 0) {
                 return next;
             }
@@ -244,7 +244,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillDual(LodCommand* cmd) {
     LodCommand* next = (LodCommand*)((u8*)bill + (bill->mCount * sizeof(LodDrawRec) + sizeof(LodNodeBillboardCommand)));
 
     if ((bill->mFlags & sLodMask) != 0) {
-        if ((bill->mFlags & 2) != 0) {
+        if ((bill->mFlags & LOD_COMMAND_TIME_RANGE) != 0) {
             if (applyLodTimeFade(bill->mStartMinute * 60, bill->mEndMinute * 60,
                               bill->mFadeInMinutes * 60, bill->mFadeOutMinutes * 60) != 0) {
                 return next;
@@ -255,7 +255,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillDual(LodCommand* cmd) {
         if (updateLodFade(bill->mFlags) != 0) {
             return next;
         }
-        if ((bill->mFlags & 0x80) != 0) {
+        if ((bill->mFlags & LOD_COMMAND_GROUP) != 0) {
             if (getLodFadeRatio(bill->mGroup, bill->mGroupFadeFrames) != 0) {
                 return next;
             }
@@ -301,7 +301,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillDual(LodCommand* cmd) {
         nw4r::math::VEC3Sub(corner[3], corner[4], corner[0]);
         nw4r::math::VEC3Add(corner[0], corner[0], corner[4]);
 
-        if ((r->mFlags & 1) != 0) {
+        if ((r->mFlags & LodDrawRec::FLAG_MOVES) != 0) {
             sLodBillboardPosFuncTable[r->mMoveType](&pos, corner, r, i);
         } else {
             pos.set(r->mPos.x, r->mPos.y, r->mPos.z);
@@ -331,7 +331,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillView1C(LodCommand* cmd) {
     LodCommand* next = (LodCommand*)((u8*)bill + (bill->mCount * sizeof(LodDrawRec) + sizeof(LodNodeBillboardCommand)));
 
     if ((bill->mFlags & sLodMask) != 0) {
-        if ((bill->mFlags & 2) != 0) {
+        if ((bill->mFlags & LOD_COMMAND_TIME_RANGE) != 0) {
             if (applyLodTimeFade(bill->mStartMinute * 60, bill->mEndMinute * 60,
                               bill->mFadeInMinutes * 60, bill->mFadeOutMinutes * 60) != 0) {
                 return next;
@@ -342,7 +342,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillView1C(LodCommand* cmd) {
         if (updateLodFade(bill->mFlags) != 0) {
             return next;
         }
-        if ((bill->mFlags & 0x80) != 0) {
+        if ((bill->mFlags & LOD_COMMAND_GROUP) != 0) {
             if (getLodFadeRatio(bill->mGroup, bill->mGroupFadeFrames) != 0) {
                 return next;
             }
@@ -386,7 +386,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillView1C(LodCommand* cmd) {
         nw4r::math::VEC3Sub(corner[3], corner[4], corner[0]);
         nw4r::math::VEC3Add(corner[0], corner[0], corner[4]);
 
-        if ((r->mFlags & 1) != 0) {
+        if ((r->mFlags & LodDrawRec::FLAG_MOVES) != 0) {
             sLodBillboardPosFuncTable[r->mMoveType](&pos, corner, r, i);
         } else {
             pos.set(r->mPos.x, r->mPos.y, r->mPos.z);
@@ -416,7 +416,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillNorm(LodCommand* cmd) {
     LodCommand* next = (LodCommand*)((u8*)bill + (bill->mCount * sizeof(LodDrawRec) + sizeof(LodMtxBillboardCommand)));
 
     if ((bill->mFlags & sLodMask) != 0) {
-        if ((bill->mFlags & 2) != 0) {
+        if ((bill->mFlags & LOD_COMMAND_TIME_RANGE) != 0) {
             if (applyLodTimeFade(bill->mStartMinute * 60, bill->mEndMinute * 60,
                               bill->mFadeInMinutes * 60, bill->mFadeOutMinutes * 60) != 0) {
                 return next;
@@ -427,7 +427,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillNorm(LodCommand* cmd) {
         if (updateLodFade(bill->mFlags) != 0) {
             return next;
         }
-        if ((bill->mFlags & 0x80) != 0) {
+        if ((bill->mFlags & LOD_COMMAND_GROUP) != 0) {
             if (getLodFadeRatio(bill->mGroup, bill->mGroupFadeFrames) != 0) {
                 return next;
             }
@@ -504,7 +504,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillView48(LodCommand* cmd) {
     LodCommand* next = (LodCommand*)((u8*)bill + (bill->mCount * sizeof(LodDrawRec) + sizeof(LodMtxBillboardCommand)));
 
     if ((bill->mFlags & sLodMask) != 0) {
-        if ((bill->mFlags & 2) != 0) {
+        if ((bill->mFlags & LOD_COMMAND_TIME_RANGE) != 0) {
             if (applyLodTimeFade(bill->mStartMinute * 60, bill->mEndMinute * 60,
                               bill->mFadeInMinutes * 60, bill->mFadeOutMinutes * 60) != 0) {
                 return next;
@@ -515,7 +515,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillView48(LodCommand* cmd) {
         if (updateLodFade(bill->mFlags) != 0) {
             return next;
         }
-        if ((bill->mFlags & 0x80) != 0) {
+        if ((bill->mFlags & LOD_COMMAND_GROUP) != 0) {
             if (getLodFadeRatio(bill->mGroup, bill->mGroupFadeFrames) != 0) {
                 return next;
             }
@@ -584,7 +584,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillView48(LodCommand* cmd) {
 LodCommand* LOD::LODObjectDraw::cullLodRecordA(LodCommand* cmd, u8* visible) {
     LodNodeBatchCommand* batch = static_cast<LodNodeBatchCommand*>(cmd);
     LodCommand* next = batch + 1;
-    if ((batch->mFlags & 0x2) != 0) {
+    if ((batch->mFlags & LOD_COMMAND_TIME_RANGE) != 0) {
         if (isLodTimeInRange(batch->mStartMinute * 60, batch->mEndMinute * 60) != 0) {
             *visible = 1;
         }
@@ -597,7 +597,7 @@ LodCommand* LOD::LODObjectDraw::cullLodRecordA(LodCommand* cmd, u8* visible) {
 LodCommand* LOD::LODObjectDraw::cullLodRecordB(LodCommand* cmd, u8* visible) {
     LodMtxBatchCommand* batch = static_cast<LodMtxBatchCommand*>(cmd);
     LodCommand* next = batch + 1;
-    if ((batch->mFlags & 0x2) != 0) {
+    if ((batch->mFlags & LOD_COMMAND_TIME_RANGE) != 0) {
         if (isLodTimeInRange(batch->mStartMinute * 60, batch->mEndMinute * 60) != 0) {
             *visible = 1;
         }
@@ -610,7 +610,7 @@ LodCommand* LOD::LODObjectDraw::cullLodRecordB(LodCommand* cmd, u8* visible) {
 LodCommand* LOD::LODObjectDraw::cullLodEntry(LodCommand* cmd, u8* visible) {
     LodNodeBillboardCommand* bill = static_cast<LodNodeBillboardCommand*>(cmd);
     LodCommand* next = (LodCommand*)((u8*)bill + (bill->mCount * sizeof(LodDrawRec) + sizeof(LodNodeBillboardCommand)));
-    if ((bill->mFlags & 0x2) != 0) {
+    if ((bill->mFlags & LOD_COMMAND_TIME_RANGE) != 0) {
         if (isLodTimeInRange(bill->mStartMinute * 60, bill->mEndMinute * 60) != 0) {
             *visible = 1;
         }
@@ -623,7 +623,7 @@ LodCommand* LOD::LODObjectDraw::cullLodEntry(LodCommand* cmd, u8* visible) {
 LodCommand* LOD::LODObjectDraw::cullLodEntryAlt(LodCommand* cmd, u8* visible) {
     LodMtxBillboardCommand* bill = static_cast<LodMtxBillboardCommand*>(cmd);
     LodCommand* next = (LodCommand*)((u8*)bill + (bill->mCount * sizeof(LodDrawRec) + sizeof(LodMtxBillboardCommand)));
-    if ((bill->mFlags & 0x2) != 0) {
+    if ((bill->mFlags & LOD_COMMAND_TIME_RANGE) != 0) {
         if (isLodTimeInRange(bill->mStartMinute * 60, bill->mEndMinute * 60) != 0) {
             *visible = 1;
         }
@@ -676,7 +676,7 @@ void LOD::LODObjectDraw::submitLodBillMtx(u32 idx, const LODElemDesc* elem,
              elem->mMtx[3], elem->mMtx[4], elem->mMtx[5], elem->mPos.y,
              elem->mMtx[6], elem->mMtx[7], elem->mMtx[8], elem->mPos.z);
     for (int i = 0; i < obj->mRecordCount; i++, rec++) {
-        if (rec->mFlags & 4) {
+        if (rec->mFlags & LodNode::FLAG_MOVES_COLI) {
             ml::CMat34::mul(work, LodMatrixWorkArea[i], work);
             getScnHandle()->setMoverMatrix(moverIndex, (const CColiMtx*)&work);
         }

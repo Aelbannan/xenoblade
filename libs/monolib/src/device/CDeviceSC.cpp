@@ -4,11 +4,6 @@
 CDeviceSC* CDeviceSC::spInstance;
 
 
-// novtable: member init-list stores are scheduled BEFORE any body statement,
-// so a manual vptr store written as the first body statement would be sunk
-// below all of them; retail keeps the vptr install right after the base-ctor
-// call. Assign the members in the body after the vptr store instead
-// (MWCC_PATTERNS "novtable ctor vptr store").
 CDeviceSC::CDeviceSC(const char* pName, CWorkThread* pParent) :
 CDeviceBase(pName, pParent, MAX_CHILD){
     mAspectRatio = SC_ASPECT_STD;

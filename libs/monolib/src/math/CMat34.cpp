@@ -1,8 +1,7 @@
 #include "monolib/math.hpp"
 
 namespace ml{
-    // Retail TU-local .sdata2 pool starts with 0.0f: an earlier TU helper
-    // (dead-stripped at link) registered it before getRotAxis's literals.
+    // Not in the retail image; its 0.0f stands in front of the constants of getRotAxis.
     float zeroElement() { return 0.0f; }
 
     CMat34 CMat34::zero = CMat34(

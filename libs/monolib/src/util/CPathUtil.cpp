@@ -38,18 +38,18 @@ namespace ml{
 
     //Returns the file name w/o the extension from the given path.
     FixStr<64> CPathUtil::getNoPathExtName(const char* pPath){
-        FixStr<64> temp;
+        FixStr<64> name;
         const char* pFilename = getFilePtrFromPath(pPath);
 
-        if(pFilename == nullptr) return temp;
+        if(pFilename == nullptr) return name;
 
-        temp = pFilename;
-        int length = temp.rfind(".");
+        name = pFilename;
+        int length = name.rfind(".");
 
         //Nothing to strip if there is no extension (or nothing in front of it)
-        if((u32)length + 1 <= 1) return temp;
+        if((u32)length + 1 <= 1) return name;
 
-        return FixStr<64>(temp, 0, length);
+        return FixStr<64>(name, 0, length);
     }
 
     void CPathUtil::itoa(FixStr<16>& outStr, int num, int digits) {

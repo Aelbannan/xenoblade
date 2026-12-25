@@ -27,18 +27,29 @@ namespace LOD {
 
 /** One g3d object slot of the sub-manager (0xC bytes). */
 struct LODG3dSlot {
+    // name-guess
+    enum Flag {
+        FLAG_USED = 0x1,    // asked for in this frame
+        FLAG_REMOVED = 0x4  // out of the scene, destroyed in the next frame
+    };
+
     /* 0x00 */ nw4r::g3d::ScnMdl* mObject; // g3d model (bindModelToSlot)
     /* 0x04 */ s32 mId;                    // -1 while the slot is free
     /* 0x08 */ u16 field_0x08;             // (only ever cleared)
-    /* 0x0A */ u16 mFlags;                 // bit 0: busy, bit 2: torn down
+    /* 0x0A */ u16 mFlags;                 // Flag
 };
 
 /** One child-manager slot of the sub-manager (0xC bytes). */
 struct LODChildEntry {
+    // name-guess
+    enum Flag {
+        FLAG_USED = 0x1  // asked for in this frame
+    };
+
     /* 0x00 */ nw4r::g3d::ResFile mResFile; // child resource file data
     /* 0x04 */ LODBlockHeader* mBlock;      // loaded block
     /* 0x08 */ s16 mId;                     // element id (-1 while the slot is free)
-    /* 0x0A */ u16 mFlags;                  // bit 0: bound
+    /* 0x0A */ u16 mFlags;                  // Flag
 };
 
 /** Per-child GX light block of the sub-manager (0x28C bytes). */
@@ -101,6 +112,35 @@ public:
  */
 class LODManager {
 public:
+    // name-guess: mFlags
+    enum Flag {
+        FLAG_ENABLED = 0x1,
+        FLAG_DRAW = 0x2,
+        FLAG_READY = 0x4,              // the file is set up
+        FLAG_PAUSED = 0x8,
+        FLAG_NO_SWING = 0x10,          // only read
+        FLAG_NO_HIDDEN_TEST = 0x20,    // no test against the collision; only read
+        FLAG_RED_ONLY = 0x40,          // draws red in all colour channels
+        FLAG_UPDATED = 0x80,           // updateLodTick has run
+        FLAG_LOOK = 0x100,             // an alternative look is shown
+        FLAG_FADE_IN = 0x200,          // fadeElements
+        FLAG_FADE_OUT = 0x400,
+        FLAG_PALETTE_MODEL = 0x800,    // has mPaletteModel
+        FLAG_TEX_NAMES_FOUND = 0x1000,
+        FLAG_TEX_NAMES = 0x2000,       // the file has texture names
+        FLAG_CLOSED = 0x8000,          // the models are destroyed after another frame
+        FLAG_DESTROY_MODELS = 0x10000
+    };
+
+    // name-guess: mDrawFlags
+    enum DrawFlag {
+        DRAW_ANY = 0x1,
+        DRAW_OPAQUE = 0x2,       // draw chains in use
+        DRAW_TRANSLUCENT = 0x4,
+        DRAW_BLOOM = 0x8,
+        DRAW_HIDDEN_TEST = 0x10  // test against the collision
+    };
+
     LODManager();
     ~LODManager();
 
@@ -171,8 +211,8 @@ public:
     /* 0x05C */ LODFileHeader* mFile;
     /* 0x060 */ LODBoxElem* mBoxes;
     /* 0x064 */ u32* mSeenBits;  // elements already handled in this view
-    /* 0x068 */ u32 mDrawFlags;  // bits 0-3: draw chains in use, bit 4: test against the collision
-    /* 0x06C */ u32 mFlags;  // bit 0: enabled, bit 2: file is set up, bit 3: paused, bits 9-10: fading in, out
+    /* 0x068 */ u32 mDrawFlags;  // DrawFlag
+    /* 0x06C */ u32 mFlags;  // Flag
     /* 0x070 */ u32 mTypeFlags;  // flags of all types in view
     /* 0x074 */ f32 mConeSlope;  // view cone
     /* 0x078 */ f32 mConeRadiusScale;

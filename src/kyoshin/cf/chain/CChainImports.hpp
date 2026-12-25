@@ -15,8 +15,6 @@ struct CBattleChainMenuState;
 struct CChainCamera;
 namespace cf { class CfObjectMove; }
 
-extern u8 visionSharedStateFlags;
-
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 namespace cf { class CfObjectActor; }

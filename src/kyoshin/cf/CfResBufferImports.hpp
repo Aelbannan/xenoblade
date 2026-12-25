@@ -29,12 +29,8 @@ typedef int (CfResBuffer::*MenuCmdHandler)(u16, u32, u32*, u32);
 // Party-slot character-data lookups used by CfResBuffer::partyRebuild.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
-// Imports of the CfResBuffer map/file-event handlers at the head of this TU
-// (defined in CfRes.cpp / CfTFile.cpp / CfScript.cpp / CtrlRemote.cpp /
-// CfGameManager.cpp / CfObjectManager.cpp).
+// Functions and variables of other files that CfResBuffer uses.
 namespace cf { struct CtrlObjectParamWork; }
 extern u16 gmEnemyHoldFrames;
-extern u16 gmMapId;  // current area id (reloadMapSection)
-extern u16 gmAreaId;  // current area sub-id (reloadMapSection)
 void loadMapDispRange();
 void createAreaTboxes();  // CfObjectManager.cpp (C++ linkage)

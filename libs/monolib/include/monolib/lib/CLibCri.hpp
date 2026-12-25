@@ -11,9 +11,8 @@ struct CRect16;
 }
 class CScnItemCamera;
 
-//size: 0x1d0
-// IErrorWii is an interface base, inherited privately: MWCC lists only public
-// bases in the class's RTTI base list, and retail's list has no IErrorWii entry.
+// size: 0x1d0
+// IErrorWii is an interface base, inherited privately: the RTTI does not list it.
 class CLibCri : public CWorkThread, public CDeviceVICb, IErrorWii {
 public:
     CLibCri(const char* pName, CWorkThread* pParent);
@@ -36,7 +35,7 @@ public:
     static void handleAxCallback();
     static int dispatchFilePlayback(const char* filename, u32 allocHandle, int fileHandle);
     // Stream API: static forwarders to CLibCriStreamingPlay taking the stream
-    // handle in r3 (callers spell them CLibCri::getInstance()->f(handle)).
+    // handle (callers spell them CLibCri::getInstance()->f(handle)).
     static bool isStreamActive(int id);
     static void stopStream(int id);
     static void stopAllStreams();

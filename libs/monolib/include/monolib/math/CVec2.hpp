@@ -33,8 +33,7 @@ namespace ml {
             return x != vec.x || y != vec.y;
         }
         
-        /* Nesting the variables in a nameless makes mwcc use lwz/stw for struct copies,
-        which is more efficient than lfs/stfd. */
+        //In a nameless struct: a copy of the whole moves words.
         struct{
             float x;
             float y;

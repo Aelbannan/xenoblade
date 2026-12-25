@@ -543,17 +543,17 @@ void CScnItemModelNw4r::updateNodeVisibility(u32 enable) {
 // Monochrome gives all three colour channels the red one.
 void CScnItemModelNw4r::setMonochrome(u32 enable) {
     mFlags.set(SCN_MODEL_MONOCHROME, enable);
-    u32 c0, c1, c2, c3;
+    u32 red, green, blue, alpha;
     if (enable != 0) {
-        c0 = 0;
-        c1 = 0;
-        c2 = 0;
-        c3 = 3;
+        red = 0;
+        green = 0;
+        blue = 0;
+        alpha = 3;
     } else {
-        c0 = 0;
-        c1 = 1;
-        c2 = 2;
-        c3 = 3;
+        red = 0;
+        green = 1;
+        blue = 2;
+        alpha = 3;
     }
     for (u32 i = 0; i < getResMdl().GetResMatNumEntries(); i++) {
         nw4r::g3d::ScnMdl::CopiedMatAccess access(mScnMdl, i);
@@ -561,31 +561,31 @@ void CScnItemModelNw4r::setMonochrome(u32 enable) {
         nw4r::g3d::ResTev tev = access.GetResTevEx();
         if (tev.GXGetTevSwapModeTable(GX_TEV_SWAP0, &chan, &chan, &chan, &chan)) {
             tev.GXSetTevSwapModeTable(GX_TEV_SWAP0,
-                                      (GXTevColorChan)c0,
-                                      (GXTevColorChan)c1,
-                                      (GXTevColorChan)c2,
-                                      (GXTevColorChan)c3);
+                                      (GXTevColorChan)red,
+                                      (GXTevColorChan)green,
+                                      (GXTevColorChan)blue,
+                                      (GXTevColorChan)alpha);
         }
         if (tev.GXGetTevSwapModeTable(GX_TEV_SWAP1, &chan, &chan, &chan, &chan)) {
             tev.GXSetTevSwapModeTable(GX_TEV_SWAP1,
-                                      (GXTevColorChan)c0,
-                                      (GXTevColorChan)c1,
-                                      (GXTevColorChan)c2,
-                                      (GXTevColorChan)c3);
+                                      (GXTevColorChan)red,
+                                      (GXTevColorChan)green,
+                                      (GXTevColorChan)blue,
+                                      (GXTevColorChan)alpha);
         }
         if (tev.GXGetTevSwapModeTable(GX_TEV_SWAP2, &chan, &chan, &chan, &chan)) {
             tev.GXSetTevSwapModeTable(GX_TEV_SWAP2,
-                                      (GXTevColorChan)c0,
-                                      (GXTevColorChan)c1,
-                                      (GXTevColorChan)c2,
-                                      (GXTevColorChan)c3);
+                                      (GXTevColorChan)red,
+                                      (GXTevColorChan)green,
+                                      (GXTevColorChan)blue,
+                                      (GXTevColorChan)alpha);
         }
         if (tev.GXGetTevSwapModeTable(GX_TEV_SWAP3, &chan, &chan, &chan, &chan)) {
             tev.GXSetTevSwapModeTable(GX_TEV_SWAP3,
-                                      (GXTevColorChan)c0,
-                                      (GXTevColorChan)c1,
-                                      (GXTevColorChan)c2,
-                                      (GXTevColorChan)c3);
+                                      (GXTevColorChan)red,
+                                      (GXTevColorChan)green,
+                                      (GXTevColorChan)blue,
+                                      (GXTevColorChan)alpha);
         }
     }
     CScnItemModel::setMonochrome(enable);
@@ -1081,7 +1081,7 @@ void CScnItemModelNw4r::ExecCallbackC(nw4r::math::MTX34* mtxs, nw4r::g3d::ResMdl
 
 // Updates the bounding sphere and the lights at the end of the world pass.
 void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
-                                                nw4r::g3d::ScnObj* pObj, u32 arg, void* pInfo) {
+                                                nw4r::g3d::ScnObj* pObj, u32 param, void* pInfo) {
     if (timing != 4) {
         return;
     }
@@ -1123,7 +1123,7 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing
 
 // Loads the lights. A half-transparent model is first drawn once without colour, for the depth buffer.
 void CScnItemModelNw4r::ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing timing,
-                                              nw4r::g3d::ScnObj* obj, u32 param, void* info) {
+                                              nw4r::g3d::ScnObj* pObj, u32 param, void* pInfo) {
     if (timing != 1) {
         return;
     }
@@ -1139,7 +1139,7 @@ void CScnItemModelNw4r::ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing timing,
     if (count == 0) {
         mDepthDrawCount = count + 1;
         GXSetColorUpdate(GX_FALSE);
-        obj->G3dProc(6, param, info);
+        pObj->G3dProc(6, param, pInfo);
         GXSetColorUpdate(GX_TRUE);
     }
 }
@@ -1166,7 +1166,7 @@ CScnItemModelNw4r* createScnItemModelNw4r(CScn* scn, nw4r::g3d::ResFileData* res
     if (scn->mStopped != 0) {
         return 0;
     }
-    if (scn->mItemPool->hasFreeSlot(1) == 0) {
+    if (scn->mItemPool->hasFreeSlot(CScnItem::ITEM_MODEL) == 0) {
         return 0;
     }
     nw4r::g3d::ResFile resFile(resFileData);
@@ -1218,7 +1218,7 @@ IEffectAct* createEffectActNw4r(CScn* scn, nw4r::g3d::ResFileData* resFileData,
     if (scn->mStopped != 0) {
         return 0;
     }
-    if (scn->mItemPool->hasFreeSlot(1) == 0) {
+    if (scn->mItemPool->hasFreeSlot(CScnItem::ITEM_MODEL) == 0) {
         return 0;
     }
     nw4r::g3d::ResFile resFile(resFileData);

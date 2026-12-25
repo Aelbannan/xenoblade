@@ -25,5 +25,5 @@ public:
     char mFileName[64];        // 0x1C8
     u32 mFileNameLen;          // 0x208
     CFileHandle* mFileHandle;  // 0x20C
-    void setFontPath(u32 arg, const char* pPath);
+    void setFontPath(u32 fontArg, const char* pPath);
 };

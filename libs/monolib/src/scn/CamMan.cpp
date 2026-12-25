@@ -1,8 +1,5 @@
 // Camera helpers: projecting a point to the screen, the perspective matrix and the
-// distance falloff of a sound source.
-//
-// Retail's .sdata2 for these functions starts on its own 8-byte boundary after
-// CScnCameraMan's single constant, so they are a source file of their own.
+// distance falloff of a sound source. Taken for a file of its own: retail aligns its data.
 
 #include <types.h>
 #include <revolution/MTX.h>
@@ -58,7 +55,7 @@ BOOL CamMan_ProjectToScreen(ml::CVec3* out, CScnItemCamera* item, nw4r::math::VE
 void CamMan_BuildPerspective(Mtx44 mtx, const CScnItemCamera* item) {
     f32 farZ = item->mFarZ;
     f32 nearZ = item->mNearZ;
-    // The starting value is never read, but retail's constant pool has the 0.0f here.
+    // The starting value is never read, but retail has it.
     f32 aspect = 0.0f;
     CGXCache* cache = CDeviceGX::getCacheInstance();
     f32 ratio = ((f32)cache->mViewArea.mSize.x / (f32)cache->mViewArea.mSize.y) * 0.947f;

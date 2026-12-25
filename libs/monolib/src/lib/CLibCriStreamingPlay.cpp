@@ -34,14 +34,14 @@ const int sVolumeDbTable[20] = {
 static int isEntryPaused(const StreamEntry* entry) {
     u32 flags = entry->flags;
     int paused = CWorkControl::hasFlow();
-    int held = (spStreamingPlay->mPauseCount != 0) | (flags & 1);
+    int held = (spStreamingPlay->mPauseCount != 0) | (flags & StreamEntry::FLAG_PAUSED);
     paused |= held | ((flags >> 1) & 1);
     return paused;
 }
 
 // True while a finished fade keeps the stream paused.
 static bool isFadePaused(const StreamEntry* entry) {
-    return entry->flags & 2;
+    return entry->flags & StreamEntry::FLAG_FADE_PAUSED;
 }
 
 static void updatePause(StreamEntry* entry) {
@@ -85,7 +85,7 @@ static StreamEntry* findStream(u32 id) {
 static void releaseSlot(StreamEntry* entry) {
     if (entry != NULL) {
         if (entry->adxt != NULL) {
-            if (entry->flags & 0x04) ADXT_DetachAhx(entry->adxt);
+            if (entry->flags & StreamEntry::FLAG_AHX) ADXT_DetachAhx(entry->adxt);
             ADXT_Destroy(entry->adxt);
             entry->adxt = NULL;
         }
@@ -157,9 +157,9 @@ int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int
 
     slot->flags = 0;
     if (CDeviceSC::isSoundModeMono()) {
-        slot->flags |= 0x40;
+        slot->flags |= StreamEntry::FLAG_MONO;
     } else {
-        slot->flags &= ~0x40;
+        slot->flags &= ~StreamEntry::FLAG_MONO;
     }
 
     strncpy(slot->name, filename, 0x40);
@@ -170,14 +170,14 @@ int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int
         found = 1;
     }
     if (found != 0) {
-        slot->flags |= 0x04;
+        slot->flags |= StreamEntry::FLAG_AHX;
     } else {
-        slot->flags &= ~0x04;
+        slot->flags &= ~StreamEntry::FLAG_AHX;
     }
 
     slot->allocHandle = (u32)allocHandle;
 
-    slot->bufSize = calcStreamBufferSize(slot->flags & 0x04);
+    slot->bufSize = calcStreamBufferSize(slot->flags & StreamEntry::FLAG_AHX);
 
     slot->buffer = static_cast<u8*>(mtl::MemManager::allocate_tail(
         (u32)allocHandle, slot->bufSize, 0x20));
@@ -203,19 +203,19 @@ int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int
     slot->panVolume = 1.0f;
 
     if (loopFlag) {
-        slot->flags |= 0x20;
+        slot->flags |= StreamEntry::FLAG_LOOP;
     } else {
-        slot->flags &= ~0x20;
+        slot->flags &= ~StreamEntry::FLAG_LOOP;
     }
 
     slot->afsFileId = (u32)afsId;
     slot->afsSubfileId = (u32)afsSubId;
 
-    // Create the ADX decoder unless this is a preload-only request (0x10).
-    if (!(slot->flags & 0x10)) {
-        slot->adxt = ADXT_Create((slot->flags & 0x04) ? 1 : 2, slot->buffer, slot->bufSize);
+    // Create the ADX decoder unless this is a preload-only request.
+    if (!(slot->flags & StreamEntry::FLAG_NO_DECODER)) {
+        slot->adxt = ADXT_Create((slot->flags & StreamEntry::FLAG_AHX) ? 1 : 2, slot->buffer, slot->bufSize);
 
-        if (slot->flags & 0x04) {
+        if (slot->flags & StreamEntry::FLAG_AHX) {
             u32 idx = slot->slotId << 13;
             ADXT_AttachAhx(slot->adxt, spStreamBuffer + idx, 0x2000);
             ADXT_SetSvrFreq(slot->adxt, 0x1e);
@@ -228,7 +228,7 @@ int CLibCriStreamingPlay::startStream(const char* filename, int allocHandle, int
         }
 
         // Mono streams get a centered pan.
-        if ((slot->flags & 0x40) && !(slot->flags & 0x04)) {
+        if ((slot->flags & StreamEntry::FLAG_MONO) && !(slot->flags & StreamEntry::FLAG_AHX)) {
             ADXT_SetOutPan(slot->adxt, 1, 0);
             ADXT_SetOutPan(slot->adxt, 0, 0);
         }
@@ -285,9 +285,9 @@ void CLibCriStreamingPlay::setStreamPause(int id, int pause) {
 
     if (entry != NULL) {
         if (pause) {
-            entry->flags |= 1;
+            entry->flags |= StreamEntry::FLAG_PAUSED;
         } else {
-            entry->flags &= ~1u;
+            entry->flags &= ~StreamEntry::FLAG_PAUSED;
         }
 
         updatePause(entry);
@@ -296,7 +296,6 @@ void CLibCriStreamingPlay::setStreamPause(int id, int pause) {
 }
 
 // getStreamPosition - Get playback position.
-// Retail entry takes the stream id directly in r3.
 int CLibCriStreamingPlay::getStreamPosition(int id) {
     StreamEntry* entry = findStream(id);
 
@@ -313,7 +312,7 @@ void CLibCriStreamingPlay::wkUpdate() {
         // Fade processing runs only while a fade is pending, nothing is globally
         // paused, and the stream is not individually paused.
         if (!(entry->fadeTime == 0.0f ||
-              this->mPauseCount != 0 || (entry->flags & 1))) {
+              this->mPauseCount != 0 || (entry->flags & StreamEntry::FLAG_PAUSED))) {
             entry->fadeElapsed += (1.0f / 30.0f);
 
             if (entry->fadeTime <= entry->fadeElapsed) {
@@ -325,7 +324,7 @@ void CLibCriStreamingPlay::wkUpdate() {
                     int action = entry->fadeEndAction;
                     if (action == 1) {
                         // Pause in place at fade end.
-                        entry->flags |= 2;
+                        entry->flags |= StreamEntry::FLAG_FADE_PAUSED;
                         updatePause(entry);
                     } else if (action == 2) {
                         // Stop and release the stream.
@@ -334,7 +333,7 @@ void CLibCriStreamingPlay::wkUpdate() {
                     }
                 } else if (isFadePaused(entry)) {
                     // Resume a stream parked by a previous fade-end pause.
-                    entry->flags &= ~2u;
+                    entry->flags &= ~StreamEntry::FLAG_FADE_PAUSED;
                     updatePause(entry);
                 }
             } else {
@@ -346,7 +345,7 @@ void CLibCriStreamingPlay::wkUpdate() {
                 // Un-pause a fading-in stream once its volume moved off the mute point.
                 if (entry->fadeEndAction == 1 && isFadePaused(entry) &&
                     entry->currentVolume != 0.0f) {
-                    entry->flags &= ~2u;
+                    entry->flags &= ~StreamEntry::FLAG_FADE_PAUSED;
                     updatePause(entry);
                 }
             }
@@ -505,16 +504,16 @@ void CLibCriStreamingPlay::setStreamPanVolume(int id, const ml::CVec3* pos, cons
 
         updateVolume(slot);
 
-        // Set pan unless the stream is mono (flag 0x40).
+        // Set pan unless the stream is mono.
         u32 flags = slot->flags;
-        if (!(flags & 0x40)) {
+        if (!(flags & StreamEntry::FLAG_MONO)) {
             int panVal = (int)(15.0f * pan);
             if (panVal < -15) {
                 panVal = -15;
             } else if (panVal > 15) {
                 panVal = 15;
             }
-            if (!(flags & 0x04)) {
+            if (!(flags & StreamEntry::FLAG_AHX)) {
                 ADXT_SetOutPan(slot->adxt, 1, panVal);
             }
             ADXT_SetOutPan(slot->adxt, 0, panVal);
@@ -528,7 +527,6 @@ void CLibCriStreamingPlay::onException() {
 }
 
 // calcStreamBufferSize - Calculate buffer size for stream.
-// Retail entry takes the channel flag directly in r3.
 int CLibCriStreamingPlay::calcStreamBufferSize(int ch) {
     return (((ch ? 1 : 2) * 25000 * (sStreamSampleRate / 1000) / 44 * 6 + 0x800) & ~0x7FF) + 100 +
            (ch ? 1 : 2) * 24768;
@@ -553,7 +551,7 @@ bool CLibCriStreamingPlay::isStreamPaused(u32 id) {
 
     // Paused when: stream pause bits set, global pause counter non-zero,
     // or the flow is active.
-    u32 bit0 = entry->flags & 1;
+    u32 bit0 = entry->flags & StreamEntry::FLAG_PAUSED;
     u32 bit1 = (entry->flags >> 1) & 1;
     int flow = CWorkControl::hasFlow();
     s32 pauseCount = inst->mPauseCount;

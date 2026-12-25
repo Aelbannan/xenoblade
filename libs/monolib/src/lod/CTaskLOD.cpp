@@ -138,9 +138,9 @@ void CTaskLOD::setLODFilterFlag(u32 enable) {
     if (spInstance) {
         LOD::LODManager* lod = spInstance->mpActiveLOD;
         if (enable) {
-            lod->mFlags |= 0x40;
+            lod->mFlags |= LOD::LODManager::FLAG_RED_ONLY;
         } else {
-            lod->mFlags &= ~0x40;
+            lod->mFlags &= ~LOD::LODManager::FLAG_RED_ONLY;
         }
     }
 }

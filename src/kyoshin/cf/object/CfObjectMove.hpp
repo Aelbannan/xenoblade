@@ -29,8 +29,6 @@ struct CVec3;
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 // The current map (CfObjectMove::setPos tests for map 4, area 1).
-extern u16 gmMapId;
-extern u16 gmAreaId;
 #include "monolib/scn/ScnColi.hpp" // ScnColi_slopeCos45
 
 // Imports only CfObjectMove.cpp needs live in CfObjectMoveImports.hpp.

@@ -86,7 +86,7 @@ public:
     void updateMsg();
     void renderView();
     void updateViewRect(const ml::CRect16& rect);
-    bool enqueueContextMsg(u32 param);
+    bool enqueueContextMsg(u32 event);
     void sortChildViews();
     s32 getSplitFrameFlag();
     CView* checkSplitActive();

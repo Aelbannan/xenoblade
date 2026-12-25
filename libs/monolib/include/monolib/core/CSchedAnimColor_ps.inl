@@ -54,8 +54,8 @@ static inline void SchedAnim_AdvanceColor10PS(register const CSchedEntryColor* a
                                               register const CSchedEntryColor* b,
                                               register f32 rate,
                                               CSchedAnimColor* item) {
-    u8 tmp[4];
-    register u8* ptmp = tmp;
+    u8 bytes[4];
+    register u8* ptmp = bytes;
     register f32 vb, va;
     register u8 c3, c1, c0, c2;
     asm {

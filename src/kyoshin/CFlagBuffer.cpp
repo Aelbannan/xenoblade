@@ -9,9 +9,9 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
-// Number of a quest-journal table (gQuestBdatTables). Reconstruction: updateRecord compares
-// its counter signed and steps it through a reference, which no integer type gives. The enum
-// and its names are a guess.
+// Number of a quest-journal table (gQuestBdatTables). Known from the code: updateRecord compares
+// its counter signed, and the counter is not a plain int as in the three other loops over the
+// tables. Guess: that it is an enum, its ++ and all names.
 enum QuestTableNo {
     QUEST_TABLE_FIRST = 1, // table 0, JNL_quest0000, has no first id
     QUEST_TABLE_MAX = 28,
@@ -31,8 +31,9 @@ static inline int getFirstId(CFlagOffsets ids, int table) {
     return ids.v[table];
 }
 
-// The first quest ids of the quest-journal tables. Reconstruction: updateRecord copies the
-// ids out of an object of another type than CFlagOffsets. The class and its names are a guess.
+// The first quest ids of the quest-journal tables. Known from the code: updateRecord copies all
+// ids once per table and does not read them from the table by name, as the other loops do.
+// Guess: the class, its accessor and all names. A pointer to the ids would give the same code.
 struct CQuestFirstIds {
     CFlagOffsets mIds;
 

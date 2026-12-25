@@ -814,7 +814,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CfHikariItemManager.cpp"),
             Object(Matching, "kyoshin/cf/CfHikariItem.cpp"),
             Object(Matching, "kyoshin/CUIErrMesWin.cpp"),
-            Object(NonMatching, "kyoshin/CErrMesSub.cpp"),
+            Object(Matching, "kyoshin/CErrMesSub.cpp"),
             Object(Matching, "kyoshin/menu/CMenuTitle.cpp"),
             Object(Matching, "kyoshin/CTitle.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             # TU-final 2026: 7/7 FULL_MATCH, split 0x12C exact. All symbols.txt

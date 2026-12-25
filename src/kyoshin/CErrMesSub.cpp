@@ -80,6 +80,26 @@ static inline bool isBlockingView(const ml::CVec3& eye, const ml::CVec3& target,
                           obj->mColi.mBodySize.x);
 }
 
+// name-guess, stripped: height and radius of the capsule that stands for a party member and for a treasure box.
+// playVoice has all four inlined and the linker dropped the functions themselves. Evidence: retail's constants
+// 1.75 0.75 0.1 1.0 stand in this order before the 0.0 of playVoice, whose own code would put 0.75 first and 0.0
+// third. That they were functions, and four of them, is a guess.
+f32 getPcBodyHeight() {
+    return 1.75f;
+}
+
+f32 getPcBodyRadius() {
+    return 0.75f;
+}
+
+f32 getTboxBodyHeight() {
+    return 0.1f;
+}
+
+f32 getTboxBodyRadius() {
+    return 1.0f;
+}
+
 // Marks the party members, enemies and other objects between the camera and the target, but never the player or the
 // target.
 void CErrMesSub::playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candidate,
@@ -94,7 +114,8 @@ void CErrMesSub::playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candida
         if (actor == player) {
             blocksView = false;
         } else {
-            blocksView = isBlockingView(eye, target, *actor->getPosVector(), 1.75f, 0.75f);
+            blocksView = isBlockingView(eye, target, *actor->getPosVector(), getPcBodyHeight(),
+                                        getPcBodyRadius());
         }
     }
     reslist<cf::CfObject*>* glist = getEneObjList();
@@ -110,7 +131,8 @@ void CErrMesSub::playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candida
     reslist<cf::CfObject*>* elist = getTboxObjList();
     for (reslist<cf::CfObject*>::iterator it = elist->begin(); it != elist->end(); ++it) {
         u8& blocksView = static_cast<cf::CfObjectMove*>(*it)->mBlocksView;
-        blocksView = isBlockingView(eye, target, *(*it)->getPosVector(), 0.1f, 1.0f);
+        blocksView = isBlockingView(eye, target, *(*it)->getPosVector(), getTboxBodyHeight(),
+                                    getTboxBodyRadius());
     }
     isActive = 1;
 }

@@ -8721,3 +8721,10 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - Refused: one shared helper for the gem texture switch. It is not exact at all 14 sites (two menus call it out of line, five read the element again in each case).
 - `CEvent1` was a second view of `CToken` (0x1104 is `m_data`), and its two functions stand directly behind CToken.cpp in the link order: one unit now, by inference from layout and order. The script events take a `CToken*` and a `CEventScript*` (name-guess).
 - `CRsrc::entry` and the functions of the file cache have the types their callers show. The allocators of the scene root are named after the strings of their regions. `CScnItem::getType` is the inline member that `CScnItemPool` calls out of line.
+
+### Batch 158: CErrMesSub finished, all units match
+
+- `CErrMesSub`: four plain getters (`getPcBodyHeight`, `getPcBodyRadius`, `getTboxBodyHeight`, `getTboxBodyRadius`) above `playVoice`, which calls all four. Accepted by the user on 2026-12-26 as a marked guess. This replaces the entries that keep the unit NonMatching.
+- Evidence: a literal gets its place in `.sdata2` when the function that holds it is generated, in the order of definition. `playVoice` alone gives 0.75 1.75 0.0 1.0 0.1; retail has 1.75 0.75 0.1 1.0 0.0. So the four sizes were held by code before `playVoice`. That they were functions, four of them, and their names is a guess.
+- Not exact: one function by kind with two out parameters (9 rows at best, about 60 arrangements), by struct (218 and more), by an enum of the four sizes (4 rows), two getters by kind (wrong order).
+- `CFlagBuffer::updateRecord`: comments corrected. The enum counter is not forced: an int read through a reference is exact too, with a pointer to the table of ids set before the loop. Both forms lose the match of the three sibling loops, so neither has more support; the source stays. Lookup helpers that take the number by reference: 6 rows at best.

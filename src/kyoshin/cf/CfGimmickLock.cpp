@@ -15,7 +15,7 @@
 namespace cf {}
 using namespace cf;
 
-const void* sGimmickLockIdColumns[2] = { "popID1", nullptr };
+char* sGimmickLockIdColumns[2] = { "popID1", nullptr };
 
 // Unregister the inner region (subA) from the collision manager.
 inline void cf::CfGimmickLock::releaseInnerRegion() {
@@ -72,10 +72,10 @@ cf::CfGimmickLock::CfGimmickLock(int row) {
     // Four lock-id columns; the shared column-name buffer is patched in place
     // with the per-slot character (index + 0x31).
     for (int i = 0; i < 4; ++i) {
-        u8* nameBuf = (u8*)sGimmickLockIdColumns[0];
+        char* nameBuf = sGimmickLockIdColumns[0];
         nameBuf[5] = (u8)(i + 0x31);
-        BdatValue v = getBdatStringColumnValue(holder, (const char*)nameBuf, row);
-        mPopIds[i] = (u8)(v.h);
+        BdatValue v = getBdatStringColumnValue(holder, nameBuf, row);
+        mPopIds[i] = (u8)v.h;
     }
 
     BdatValue vCfg = getBdatStringColumnValue(holder, "rockTYPE", row);
@@ -370,9 +370,9 @@ void cf::CfGimmickLock::Activate() {
             reslist<cf::CfObject*>* list = getEneObjList();
             for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                 cf::CfObjectMove* entry = static_cast<cf::CfObjectMove*>(*it);
-                void* target = entry->getController();
-                if (target != 0) {
-                    static_cast<cf::CtrlEnemy*>(target)->mMove.requestLeaveBattle();
+                cf::CtrlEnemy* ctrl = static_cast<cf::CtrlEnemy*>(entry->getController());
+                if (ctrl != 0) {
+                    ctrl->mMove.requestLeaveBattle();
                 }
             }
         }

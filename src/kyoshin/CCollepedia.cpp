@@ -117,12 +117,12 @@ void CLPPageInfo::setupDetPg() {
 
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
     IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
-    nw4r::ut::Font* fontHandle = fontObj->getFont();
-    ApplyFontToTxtPanes(rootPane, fontHandle);
+    nw4r::ut::Font* font = fontObj->getFont();
+    ApplyFontToTxtPanes(rootPane, font);
 
-    nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
-    setLayoutTextBoxFont(mpLayout, "txt_sysmes03_00", font9C);
-    setLayoutTextBoxFont(mpLayout, "txt_sysmes04_00", font9C);
+    nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
+    setLayoutTextBoxFont(mpLayout, "txt_sysmes03_00", battleFont02);
+    setLayoutTextBoxFont(mpLayout, "txt_sysmes04_00", battleFont02);
 
     mpLayout->SetAnimationEnable(mpAnimTrans, true);
     mpLayout->Animate(0);
@@ -532,64 +532,41 @@ void CLPCatalog::fillEntry(u8 page, u8 row, u8 col, u16 itemId) {
 
 // Works out which rows and pages are done and the share of each page that is collected.
 void CLPCatalog::updateProg() {
-    u8* self = (u8*)this;
-    u8* group;
-    u8* row;
-    u8 i;
-    u8 groupDone;
-    u8 rowCount;
-    u8 r;
-    u8 rowDone;
-    u8 c;
-
-    for (i = 0; i < self[0]; i++) {
-        group = self + i * 0x140;
-        rowCount = group[5];
-        groupDone = 1;
-        for (r = 0; r < rowCount; r++) {
-            row = group + r * 0x34;
-            rowDone = 1;
-            for (c = 0; c < 5; c++) {
-                u8 state = row[c * 0xA + 0x16];
-                if (state == 0) break;
-                if (state == 3) continue;
-                rowDone = 0;
-                break;
-            }
-            row[0xD] = rowDone;
-            if (rowDone == 0) groupDone = 0;
-        }
-        group[6] = groupDone;
-    }
-
-    // Ratio of collected (state 3) columns over columns reached before hitting
-    // an empty slot, seeded with the constant below.
-    float one = 1.0f;
-    {
-        u8* row2;
-        u8* grp;
-        u8 ii;
-        for (ii = 0; ii < self[0]; ii++) {
-            grp = self + ii * 0x140;
-            if (grp[6] != 0) {
-                *(float*)(grp + 8) = one;
-            } else {
-            float denom = 0.0f;
-            float num = denom;
-            u8 cnt = grp[5];
-            u8 rr;
-            u8 cc;
-            for (rr = 0; rr < cnt; rr++) {
-                row2 = grp + rr * 0x34;
-                for (cc = 0; cc < 5; cc++) {
-                    u8 state = row2[cc * 0xA + 0x16];
-                    if (state == 0) break;
-                    if (state == 3) num += one;
-                    denom += one;
+    for (u8 i = 0; i < mCount; i++) {
+        bool pageDone = true;
+        u8 rowCount = mPageTable.mPages[i].mRowCount;
+        for (u8 r = 0; r < rowCount; r++) {
+            bool rowDone = true;
+            for (u8 c = 0; c < 5; c++) {
+                u8 state = mPageTable.mPages[i].mRows[r].mCells[c].mState;
+                if (state == CLPCell::CLP_CELL_STATE_NONE) break;
+                if (state != CLPCell::CLP_CELL_STATE_COLLECTED) {
+                    rowDone = false;
+                    break;
                 }
             }
-            *(float*)(grp + 8) = num / denom;
+            mPageTable.mPages[i].mRows[r].mDone = rowDone;
+            if (!rowDone) pageDone = false;
+        }
+        mPageTable.mPages[i].mDone = pageDone;
+    }
+
+    for (u8 i = 0; i < mCount; i++) {
+        if (mPageTable.mPages[i].mDone) {
+            mPageTable.mPages[i].mProgress = 1.0f;
+        } else {
+            f32 total = 0.0f;
+            f32 collected = 0.0f;
+            u8 rowCount = mPageTable.mPages[i].mRowCount;
+            for (u8 r = 0; r < rowCount; r++) {
+                for (u8 c = 0; c < 5; c++) {
+                    u8 state = mPageTable.mPages[i].mRows[r].mCells[c].mState;
+                    if (state == CLPCell::CLP_CELL_STATE_NONE) break;
+                    if (state == CLPCell::CLP_CELL_STATE_COLLECTED) collected += 1.0f;
+                    total += 1.0f;
+                }
             }
+            mPageTable.mPages[i].mProgress = collected / total;
         }
     }
 }

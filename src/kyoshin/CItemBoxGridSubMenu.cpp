@@ -62,10 +62,10 @@ void CItemBoxGridSubMenu::initLayout(nw4r::lyt::ArcResourceAccessor* accessor) {
 
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign",
                                      cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1", 0x2b);
-    char* tex = MakeTplNameSysFile(msgId);
+    char* texName = MakeTplNameSysFile(msgId);
 
     TPLPalette* pal = static_cast<TPLPalette*>(
-        CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tex, 0));
+        CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
     if (pal != NULL) {
         PaneSetTexPaletteByName(mLayout, "pic_btn01", pal);
         TPLHeader* th = pal->descriptorArray->textureHeader;

@@ -173,7 +173,7 @@ extern f32 gGimmickFadeRate;
 // Bdat table data used by CfGimmick::lookupName / CfGimmick_LoadBdatAreaPos columns.
 extern const char* gGimmickBdatColumns[];
 // Returned when CfGimmick::lookupName cannot fetch a column row.
-extern const void* gGimmickFallbackName[2];
+extern const char* gGimmickFallbackName[2];
 
 // Column-capacity helpers (CBdat row begin/count).
 

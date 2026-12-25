@@ -70,20 +70,20 @@ CVS_THREAD_BUF* CVS_THREAD_BUF::create(cf::CfObjectActor* owner1, cf::CfObjectAc
         return NULL;
     }
 
-    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BUF));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BUF));
     if (mem == NULL) {
         return NULL;
     }
 
     CVS_THREAD_BUF* self = new (mem) CVS_THREAD_BUF(handles, ids, count);
-    self->mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BUF::advanceSlot);
+    self->mState = static_cast<State>(&CVS_THREAD_BUF::advanceSlot);
     return self;
 }
 
 // Plays the line of the current slot. Goes on without it when the slot is empty,
 // its actor cannot speak, or the request is refused.
 void CVS_THREAD_BUF::advanceSlot() {
-    mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BUF::advanceIndex);
+    mState = static_cast<State>(&CVS_THREAD_BUF::advanceIndex);
 
     cf::CfObjectActor* handle = this->slotHandles[this->currentSlotIndex];
     if (handle != NULL && handle->isDead() == 0) {
@@ -105,7 +105,7 @@ void CVS_THREAD_BUF::advanceIndex() {
     int idx = this->currentSlotIndex + 1;
     this->currentSlotIndex = idx;
     if (idx < this->voiceCount) {
-        mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BUF::advanceSlot);
+        mState = static_cast<State>(&CVS_THREAD_BUF::advanceSlot);
     } else {
         this->PlayThreadVoice();
     }
@@ -116,17 +116,11 @@ void CVS_THREAD_BUF::advanceIndex() {
 void CVS_THREAD_BUF::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
-    cf::CfObjectActor* h;
-    cf::CfObjectMove* vp;
-    CVS_THREAD_BUF* p = this;
-    int i;
-    for (i = 0; i < 3; i++) {
-        h = p->slotHandles[0];
-        vp = h;
-        if (vp == voice) {
-            p->slotHandles[0] = NULL;
+    for (int i = 0; i < 3; i++) {
+        cf::CfObjectMove* actor = slotHandles[i];
+        if (actor == voice) {
+            slotHandles[i] = NULL;
         }
-        p = (CVS_THREAD_BUF*)((u8*)p + 4);
     }
 }
 

@@ -553,7 +553,7 @@ void cf::CtrlMovePC::requestReposition() {
 }
 
 // ============================================================================
-// func_8019A9C4 - main per-tick movement controller (0xB14 bytes)
+// tickBattle - main per-tick movement controller (0xB14 bytes)
 //
 // One-shot reset (flag 0x00800000): release the move task, clear the counters
 // and check the distance to the leader. Then every tick: refresh the leader's
@@ -561,7 +561,7 @@ void cf::CtrlMovePC::requestReposition() {
 // count the ticks we stand still far from the leader and, when stuck, too far
 // away or asked to, warp to a free spot next to the leader.
 // ============================================================================
-void cf::CtrlMovePC::func_8019A9C4() {
+void cf::CtrlMovePC::tickBattle() {
     mPlayer = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
 
     if (mFlags4C & 0x00800000u) {

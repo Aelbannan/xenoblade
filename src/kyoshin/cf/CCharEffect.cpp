@@ -451,24 +451,25 @@ void CCharEffect::updateSlot(u32 idx) {
 }
 
 // Detaches every effect whose schedule is positioned by model's effect act.
-void CCharEffect::detachBySubId(CScnItemModel* model) {
-    IEffectAct* act;
-    if (model == NULL) return;
-    CfObjectEff** slot = (CfObjectEff**)this;
-    for (u32 i = 0; i < 44; i++, slot++) {
-        CfObjectEff* eff = slot[1];
-        if (eff != NULL) {
-            CSchedule* sched = eff->mSchedule;
-            if (sched != NULL) {
-                act = sched->mAct;
-                if (act == model->getEffectAct()) {
-                    slot[1]->mListener = NULL;
-                    slot[1]->mSchedule->mAct = NULL;
-                    slot[1]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
-                    slot[1] = NULL;
-                }
+static inline void detachIfUsing(CfObjectEff*& slot, CScnItemModel* model) {
+    if (slot != NULL) {
+        CSchedule* sched = slot->mSchedule;
+        if (sched != NULL) {
+            IEffectAct* act = sched->mAct;
+            if (act == model->getEffectAct()) {
+                slot->mListener = NULL;
+                slot->mSchedule->mAct = NULL;
+                slot->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
+                slot = NULL;
             }
         }
+    }
+}
+
+void CCharEffect::detachBySubId(CScnItemModel* model) {
+    if (model == NULL) return;
+    for (u32 i = 0; i < 44; i++) {
+        detachIfUsing(mEffects[i], model);
     }
 }
 

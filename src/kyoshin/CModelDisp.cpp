@@ -160,7 +160,7 @@ void CModelDisp::updateSlots() {
         if (slot->object == NULL) {
             continue;
         }
-        cf::CfObjectPc* actor = getCfObjectPc(static_cast<cf::CfObjectMove*>(slot->object));
+        cf::CfObjectPc* actor = getCfObjectPc(slot->object);
         // Two tests: the pointer itself and `ok`.
         int ok = actor != NULL;
         cf::CActParamAnimGame* ap;
@@ -170,11 +170,11 @@ void CModelDisp::updateSlots() {
             if (modelData == 0)
                 ok = false;
             s16 idx = actor->getResEntryIndex();
-            ResInfoEntry* table = cf::CfRes::tryGetPcEntry(idx, 0);
+            ResInfoEntry* entry = cf::CfRes::tryGetPcEntry(idx, 0);
             for (u8 j = 2; j <= 5; j++) {
                 if (actor->getResId(j) == 0)
                     continue;
-                ResInfoEntry* ps = &table[j];
+                ResInfoEntry* ps = &entry[j];
                 if (ps->mInfo->getResourceBase(ps, actor->mDataIndex) == NULL) {
                     ok = false;
                     break;
@@ -198,10 +198,10 @@ void CModelDisp::updateSlots() {
             u32 stateBits = actor->getResId(1);
             h->equipPtrs[1] = (stateBits >> 10) & 0x3FF;
             s16 idx2 = actor->getResEntryIndex();
-            ResInfoEntry* table2 = cf::CfRes::tryGetPcEntry(idx2, 0);
+            ResInfoEntry* entry2 = cf::CfRes::tryGetPcEntry(idx2, 0);
             for (u8 j = 2; j <= 5; j++) {
                 if (actor->getResId(j) != 0) {
-                    ResInfoEntry* ps = &table2[j];
+                    ResInfoEntry* ps = &entry2[j];
                     nw4r::g3d::ResFileData* p = static_cast<nw4r::g3d::ResFileData*>(ps->mInfo->getResourceBase(ps, actor->mDataIndex));
                     h->mModel->attachModel(p);
                     u32 bits = actor->getResId(j);
@@ -348,7 +348,7 @@ void CModelDisp::onItemMount(CActParamAnim* param, int enable, int slotIdx) {
             if (holder.get()->mObjList.mCount >= 1) {
                 cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
                 if (slot->object != NULL) {
-                    cf::CfObjectPc* actor = getCfObjectPc(static_cast<cf::CfObjectMove*>(slot->object));
+                    cf::CfObjectPc* actor = getCfObjectPc(slot->object);
                     const char* res = NULL; // name param from the lookup
                     s32 flag = 0;                    // slot kind for the rebinder
                     switch (enable) {

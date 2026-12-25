@@ -172,32 +172,32 @@ void CMenuGetItemMulti::Init() {
     IDeviceFontInfo* fontObject = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, fontObject->getFont());
 
-    nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
-    if (font9C != 0) {
-        setLayoutTextBoxFont(mLayout, "txt_num01", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_num02", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_num03", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_num04", font9C);
+    nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
+    if (battleFont02 != 0) {
+        setLayoutTextBoxFont(mLayout, "txt_num01", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_num02", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_num03", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_num04", battleFont02);
 
-        font9C = CUICfManager::getBattleFont02();
-        setLayoutTextBoxFont(mLayout, "txt_value02", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_value08", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_value09", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_value04", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_value07", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_value22", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_value50", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_value51", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_havenum", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_num01", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_num02", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_num03", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_num04", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_value30", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_value31", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_value32", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_value33", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_value34", font9C);
+        battleFont02 = CUICfManager::getBattleFont02();
+        setLayoutTextBoxFont(mLayout, "txt_value02", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_value08", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_value09", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_value04", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_value07", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_value22", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_value50", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_value51", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_havenum", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_num01", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_num02", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_num03", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_num04", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_value30", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_value31", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_value32", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_value33", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_value34", battleFont02);
 
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
         "txt_num01", true);

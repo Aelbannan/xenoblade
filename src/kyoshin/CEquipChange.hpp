@@ -142,4 +142,4 @@ extern nw4r::lyt::ArcResourceAccessor* sEquipChangeAccessor;
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
+cf::CfObjectPc* getCfObjectPc(cf::CfObject* obj);

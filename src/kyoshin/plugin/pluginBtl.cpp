@@ -145,10 +145,7 @@ int selectTgt(VMThread* pThread) {
         CfEnumListHolder holder;
         cf::CfObjEnumList* list = holder.get();
         list->startEnumObjects(0x100, 0x802);
-        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-        // Target getter at vtable+0xAC is
-        // cf::CfObject::getPosVector on the player object.
-        ml::CVec3* target = ((cf::CfObject*)player)->getPosVector();
+        ml::CVec3* target = cf::CfGameManager::getPlayer(0)->getPosVector();
         list = holder.get();
         list->sortEntriesByDistance(target);
         cf::CfObjectSelectorData::getInstance()->setRequestParams(0x80000003, 0, 0);

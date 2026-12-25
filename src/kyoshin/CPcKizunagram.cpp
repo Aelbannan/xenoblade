@@ -313,7 +313,7 @@ void CPcKizunagram::buildRowLookup() {
     for (k = 1; k <= 6; k++) {
         char buf[0x20];
         sprintf(buf, "on_pain%d", (u8)k);
-        u8 e8 = BdatGetU8Direct(table, buf, (s8)mField28 + 1);
+        u8 e8 = BdatGetU8Direct(table, buf, mField28 + 1);
         int id;
         u16 val = (u16)getGameFlag(e8 + (FLAG_PC_RELATE + 1));
         id = e8 + 1;
@@ -373,7 +373,7 @@ void CPcKizunagram::buildRowLookup() {
 // Move the affinity-chart cursor by one row in the given direction (arg!=0
 // steps backward, wrapping 0->7), skipping invalid target rows.
 void CPcKizunagram::stepRow(u32 arg) {
-    u8 order[8] = {0, 1, 7, 6, 3, 4, 2, 5};
+    const u8 order[8] = {0, 1, 7, 6, 3, 4, 2, 5};
     BdatHeader* table = CBdat::getInstance()->getFP("JNL_PCrelatelist");
     int count = CBdat::getMaxRow(table);
     // Locate the current character row inside the 8-entry order list.
@@ -381,8 +381,7 @@ void CPcKizunagram::stepRow(u32 arg) {
     // while keeping the row index in a register like retail (r6).
     int idx = 0;
     for (u8 k = 0; k < 8; k++) {
-        u8 b = order[k];
-        if (b == (s8)mField28) {
+        if (order[k] == mField28) {
             idx = k;
             break;
         }
@@ -400,7 +399,7 @@ void CPcKizunagram::stepRow(u32 arg) {
             if (idx > 7) idx = 0;
         }
         if (checkRowAvailable(table, (u8)(order[idx] + 1)) != 0) {
-            mField28 = ((u8*)order)[idx];
+            mField28 = order[idx];
             break;
         }
         tries++;
@@ -409,8 +408,7 @@ void CPcKizunagram::stepRow(u32 arg) {
 
 // Target a text pane by name, then move the cursor so it sits over the row
 void CPcKizunagram::placeCursor() {
-    char* path =
-        BdatTouchStringCell("JNL_PCrelatelist", "pain1", (s8)mField28 + 1);
+    char* path = BdatTouchStringCell("JNL_PCrelatelist", "pain1", mField28 + 1);
     nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName(path, true);
     nw4r::lyt::Pane* pane2 =
         mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
@@ -450,7 +448,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
     for (k = 1; k <= 6; k++) {
         char buf1[0x20];
         sprintf(buf1, "on_pain%d", (u8)k);
-        u8 e8 = BdatGetU8Direct(table, buf1, (s8)mField28 + 1);
+        u8 e8 = BdatGetU8Direct(table, buf1, mField28 + 1);
         // Declare both before the call; the rand column is evaluated first
         // (keeping raw e8 live across it), then the row id is derived.
         int id;
@@ -564,9 +562,9 @@ bool CPcKizunagram::OnFileEvent(CEventFile* event) {
 
         // Bind the font handle into the layout's root pane.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-        IDeviceFontInfo* font = CDeviceFont::getFontInfo(1);
-        nw4r::ut::Font* fontResult = font->getFont();
-        ApplyFontToTxtPanes(rootPane, fontResult);
+        IDeviceFontInfo* fontInfo = CDeviceFont::getFontInfo(1);
+        nw4r::ut::Font* font = fontInfo->getFont();
+        ApplyFontToTxtPanes(rootPane, font);
         CUICfManager::getBattleFont02();
 
         mLayout->SetAnimationEnable(mAnimTransform, true);

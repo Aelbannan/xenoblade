@@ -100,7 +100,7 @@ void cf::CtrlPc::updateInput() {
     updateBattleState();
     emptyHook();
     if (dispatched != 0) {
-        mMovePc.func_8019A9C4();
+        mMovePc.tickBattle();
     }
 }
 

@@ -20,7 +20,8 @@ class CVS_THREAD {
 public:
     // 0x00-0x0B: installed voice-event handler ptmf. Subclasses install
     // their own state handlers here.
-    void (CVS_THREAD::*mState)();
+    typedef void (CVS_THREAD::*State)();
+    State mState;
     CVS_THREAD* mNext;          // 0x0C  CCharVoiceMan node list (ctor zeroes it)
     cf::CfObjectMove* mTarget;        // 0x10  playing voice (released by DetachThreadVoice)
     s32 mTargetSub;             // 0x14

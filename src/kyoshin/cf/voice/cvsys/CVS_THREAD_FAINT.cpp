@@ -19,11 +19,11 @@ CVS_THREAD_FAINT* CVS_THREAD_FAINT::create(cf::CfObjectActor* owner1, cf::CfObje
 
     if (CCharVoiceMan::dispatchById(0xF0, 1) == NULL) return NULL;
 
-    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_FAINT));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_FAINT));
     if (mem == NULL) return NULL;
 
     CVS_THREAD_FAINT* thread = new (mem) CVS_THREAD_FAINT(owner1, owner2);
-    thread->mState = static_cast<void (CVS_THREAD::*)()>(
+    thread->mState = static_cast<State>(
         &CVS_THREAD_FAINT::advanceSlot1);
     return thread;
 }
@@ -33,7 +33,7 @@ CVS_THREAD_FAINT* CVS_THREAD_FAINT::create(cf::CfObjectActor* owner1, cf::CfObje
 // the voice is still active (vtable method at offset 0x2BC), and if
 // inactive, plays a random voice ID (mtRand(2) + 0x709).
 void CVS_THREAD_FAINT::advanceSlot1() {
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_FAINT::advanceSlot2);
 
     cf::CfObjectActor* handle20 = this->slot1;
@@ -60,7 +60,7 @@ void CVS_THREAD_FAINT::advanceSlot2() {
         return;
     }
 
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_FAINT::onPlaybackComplete);
 
     cf::CfObjectActor* handle24 = this->slot2;

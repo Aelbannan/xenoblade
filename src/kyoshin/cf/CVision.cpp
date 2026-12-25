@@ -1203,7 +1203,7 @@ void CVision::createEffect(int index) {
         return;
     }
     CfObjectEff* eff =
-        static_cast<CfObjectEff*>(CTaskGameEff::bindIndexedEffect(visionEffectClassTable[index].mFirst, 0));
+        CTaskGameEff::bindIndexedEffect(visionEffectClassTable[index].mFirst, 0);
     *slot = eff;
     if (eff != 0) {
         eff->mListener = this;

@@ -17,8 +17,7 @@
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "monolib/math/FloatUtils.hpp"
-
-void* memset(void*, int, unsigned long);
+#include <cstring>
 
 u16 sWeather;
 u16 sWeatherMapId;

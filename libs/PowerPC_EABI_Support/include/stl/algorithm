@@ -64,7 +64,7 @@ inline TIt min_element(TIt first, TIt last, TCompare compare) {
 }
 
 // Not `inline`: code_800B06A4 (-inline noauto) calls it out of line, while CItem,
-// CPartsChangeMan and g3d get it through auto-inlining.
+// CfPopManager and g3d get it through auto-inlining.
 template <typename TCompare, typename TIt>
 void __selection_sort(TIt first, TIt last, TCompare compare) {
     if (first != last) {

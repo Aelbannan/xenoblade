@@ -8414,3 +8414,24 @@ Open:
 
 - probePartnerSegment matches with the subtraction inside a small helper (getDifference, name-guess). Its registers show one more inline level than a direct CVec3::sub, about 18,000 direct forms do not give it, and CfGimmick.cpp has a helper of the same kind. Which function it was is not known.
 - Rule for helpers that are used once: accepted when retail shows something the direct forms cannot give and nothing speaks against it, refused when code that does the same matches only without it.
+
+## Batch 120 (2026-12-25, lane w9): types instead of casts in cf
+
+- Save image, voice file names (ml::FixStr<32>), thread states and slot arrays have their types: counted cast and void* lines in cf 294 to 170. Four structs nobody used are gone.
+- clearEquipGems and detachIfUsing are inline steps of one loop each (name-guess). The plain index loop differs from retail in registers only, with the step it is identical.
+- getNullPtrC returns u32: it takes a flag mask and always returns 0, the return type is a guess.
+- What keeps void* or a cast, and why, by file: buffers for files of any kind, records walked by a stride known at run time, zlib callback types, memory handed to the sound library.
+
+## Batch 120 (2026-12-25, lane w4): compilers of the SDK and CriWare, CfPopManager.cpp
+
+- RVL SDK builds with Wii/1.0: every version string in its libraries says (0x4302_145), which is that compiler. The pins of GXBump, KPAD, WPAD and sc are gone, and three functions take the plain expression.
+- CriWare builds with Wii/1.1. Its string MW4302 means Wii/1.0 or Wii/1.1. All 149 units give the same objects with both, so 1.1 stays because the analysis tools support it. The two Wii/1.0a pins (mps_dec, mps_del) only served sources written with goto. A plain switch matches with every Wii compiler.
+- 30Jul2008Patch04 in the CriWare strings is the version of the SDK, not of the compiler.
+- The version is not the cause of the open CriWare functions: same score with five compilers.
+- CPartsChangeMan.cpp is now CfPopManager.cpp, after its class.
+
+## Batch 120 (2026-12-25, lane w10): unnamed functions, storeFloat4, locals
+
+- storeFloat4 is ml::CCol4::set. CCollepedia::updateProg works on the page types instead of byte offsets. CTaskGame holds its parent as CProc*, getCfObjectPc takes a CfObject*.
+- Names that are guesses: calcMoveDamage, applyBattleEvent, applySelfEvent, isEventBusy, isOnFlaggedFloor, tickBattle (the weakest).
+- Texture results stay void* in four menu units: retail copies the result after the null test, so there were two variables.

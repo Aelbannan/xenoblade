@@ -774,10 +774,10 @@ void cf::CActParamAnimGame::stepAnimFrame() {
 
     // Falling into the water clears the topple and faint gauges.
     if (this->mMoveFlags.test(2) && !this->mPrevMoveFlags.test(2)) {
-        void* link = getObjectActor(this->mObj);
-        if (link != 0) {
-            ((cf::CActorParam*)link)->clearFaintGauge();
-            ((cf::CActorParam*)link)->clearDownGauge();
+        cf::CfObjectActor* actor = getObjectActor(this->mObj);
+        if (actor != 0) {
+            actor->clearFaintGauge();
+            actor->clearDownGauge();
         }
     }
 }
@@ -1538,9 +1538,9 @@ void cf::CActParamAnimGame::aimAtActorPos() {
     // The link is read again for every call.
     if (this->mObj == 0) return;
     if (this->mObj->getTargetId() == 0) return;
-    void* src = findObjectById((int)this->mObj->getTargetId());
-    if (src == 0) return;
-    ml::CVec3 d = *((cf::CfObject*)src)->getPosVector() - this->mPos;
+    cf::CfObject* target = findObjectById((int)this->mObj->getTargetId());
+    if (target == 0) return;
+    ml::CVec3 d = *target->getPosVector() - this->mPos;
     if (d.isZero()) return;
     this->mFlags.set(0x1000000);
     this->mObj->setRotY(nw4r::math::Atan2Rad(d.x, d.z));

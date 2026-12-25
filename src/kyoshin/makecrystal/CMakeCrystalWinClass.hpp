@@ -23,7 +23,7 @@ public:
     /* 0x08 */ CMenuMakeCrystal* mMenu;
     /* 0x0C */ CScn* mMenuScene;
     /* 0x10 */ CScn* mScene;            // scene of this window, null until it is built
-    /* 0x14 */ CView* mThread;          // child view (0 until opened)
+    /* 0x14 */ CView* mView;            // child view (0 until opened)
     /* 0x18 */ CTitleAHelp mTitleAHelp;             // sizeof 0x38
     /* 0x50 */ CModelDispMakeCrystal mModelDisp;    // sizeof 0x2DD8
     /* 0x2E28 */ CMCCrystalBox mCrystalBox;         // sizeof 0x1508

@@ -265,7 +265,7 @@
   "main/kyoshin/cf/CBattleManager": 2,
   "main/kyoshin/cf/CItem": 1,
   "main/kyoshin/cf/CMcaFile": 1,
-  "main/kyoshin/cf/CPartsChangeMan": 4,
+  "main/kyoshin/cf/CfPopManager": 4,
   "main/kyoshin/cf/CSuddenCommu": 1,
   "main/kyoshin/cf/CfCam": 2,
   "main/monolib/src/scn/CScnFilter": 1,

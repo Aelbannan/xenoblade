@@ -92,7 +92,6 @@ namespace cf {
         u32 testLoadBit27() { return testLoadFlags(0x08000000); }
         int isRemoveRequested() { return (mObjectFlags >> 6) & 1; }
         int testObjectFlags(u32 mask) { return (mObjectFlags & mask) != 0; }
-        u32 getLoadFlags(u32 mask) { return mask & mLoadFlags; }
         void requestLoad() {
             mLoadFlags &= ~LOAD_UNLOAD;
             addLoadFlags(LOAD_REQUEST);
@@ -317,7 +316,7 @@ namespace cf {
             }
         }
         // const: with a plain read a change of the flags after the test does not read them again.
-        u32 testFlags6C(u32 mask) const { return mLoadFlags & mask; }
+        u32 getLoadFlags(u32 mask) const { return mask & mLoadFlags; }
         char mObjectName[0x10];     // 0x78-0x87 bdat/object name
         u32 mObjectNameLen;         // 0x88 name length
         u16 mDataIndex;             // 0x8C number of the character, or row in the npc or enemy table

@@ -526,8 +526,8 @@ void cf::CfGameManager::createSubsystems(CScn* scene) {
 
 // The work of one frame: scenes, presentation and queued objects. Returns what
 // CfResBuffer::pumpCommands returns.
-void* cf::CfGameManager::runFrame() {
-    void* ret = (void*)this->mResBuffer->pumpCommands(&gmCommandBufferState);
+int cf::CfGameManager::runFrame() {
+    int ret = this->mResBuffer->pumpCommands(&gmCommandBufferState);
     if (gmSubManager60 != 0) {
         gmSubManager60->update();
     }
@@ -1083,7 +1083,7 @@ void cf::CfGameManager::leaveScene() {
     cf::CfMapEffectManager::setStepInterval(gMapEffectDefaultStepInterval);
 }
 
-void* cf::CfGameManager::getResetDataPtr() { return &gEffectSystem; }
+EffectRoot* cf::CfGameManager::getResetDataPtr() { return &gEffectSystem; }
 
 bool cf::CfGameManager::createMap(u32 mapId, u32 areaId) {
     gmRemoveObject(mMap);
@@ -1913,7 +1913,7 @@ void cf::CfGameManager::stubEmptyD(int flag, int enable) {}
 
 void cf::CfGameManager::stubEmptyE(u32 mask) {}
 
-void* cf::CfGameManager::getNullPtrC(u32 mask) { return nullptr; }
+u32 cf::CfGameManager::getNullPtrC(u32 mask) { return 0; }
 
 
 void cf::CfGameManager::suspendNpcs() {
@@ -3549,7 +3549,7 @@ void cf::CfGameManager::waitFrames(u32 frames) {
 static void refreshPartyBattleStatus() {
     reslist<cf::CfObject*>* list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
-        cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
+        cf::CfObjectPc* pc = getCfObjectPc(*it);
         if (pc != nullptr) {
             pc->fillHpAndValue08(1);
             pc->clearTimedStatuses();

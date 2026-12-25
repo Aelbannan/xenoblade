@@ -436,21 +436,21 @@ CMenuBattleCommu* CMenuBattleCommu::create(CProcess* parent, CScn* scene) {
 
 // The bright animation ends the prompt.
 void CMenuBattleCommu::brightOut() {
-    CMenuBattleCommu* self = CMenuBattleCommu::sInstance;
-    if (self == 0) {
+    CMenuBattleCommu* menu = CMenuBattleCommu::sInstance;
+    if (menu == 0) {
         return;
     }
-    if (self->mState == CMenuBattleCommu::BATTLE_COMMU_BRIGHT_OUT) {
+    if (menu->mState == CMenuBattleCommu::BATTLE_COMMU_BRIGHT_OUT) {
         return;
     }
 
-    self->mLayout->SetAnimationEnable(self->mAnimIn, false);
-    self->mLayout->SetAnimationEnable(self->mAnimRippleIn, false);
-    self->mLayout->SetAnimationEnable(self->mAnimRippleLoop, false);
-    self->mLayout->SetAnimationEnable(self->mAnimRippleOut, false);
-    self->mLayout->SetAnimationEnable(self->mAnimOut, false);
-    self->mLayout->SetAnimationEnable(self->mAnimBrightOut, true);
-    self->mAnimBrightOut->SetFrame(0.0f);
+    menu->mLayout->SetAnimationEnable(menu->mAnimIn, false);
+    menu->mLayout->SetAnimationEnable(menu->mAnimRippleIn, false);
+    menu->mLayout->SetAnimationEnable(menu->mAnimRippleLoop, false);
+    menu->mLayout->SetAnimationEnable(menu->mAnimRippleOut, false);
+    menu->mLayout->SetAnimationEnable(menu->mAnimOut, false);
+    menu->mLayout->SetAnimationEnable(menu->mAnimBrightOut, true);
+    menu->mAnimBrightOut->SetFrame(0.0f);
     // The original reads sInstance again here.
     CMenuBattleCommu::sInstance->mState = CMenuBattleCommu::BATTLE_COMMU_BRIGHT_OUT;
     playUISound(0x3f);

@@ -145,7 +145,7 @@ void CSuddenCommu::tallyParty() {
                 cf::CfObjectActor* other = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(j));
                 if (other == 0) continue;
                 if (other->isDead() == 0) {
-                    cf::CBattleManager::getInstance()->fireActorEvent918(other, &cmd, 0x34);
+                    cf::CBattleManager::getInstance()->applySelfEvent(other, &cmd, 0x34);
                 }
             }
         }
@@ -479,7 +479,7 @@ void CSuddenCommu::enterBattle() {
     mVoiceId = cf::CCharVoiceMan::allocCommuVoiceId();
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player != 0) {
-        cue = (cf::CfObjectEff*)CTaskGameEff::bindIndexedEffect(0xC0, static_cast<cf::CfObjectMove*>(player));
+        cue = CTaskGameEff::bindIndexedEffect(0xC0, static_cast<cf::CfObjectMove*>(player));
         mCue = cue;
         if (cue != 0) {
             cue->setActSpeed(5.0f);

@@ -39,7 +39,7 @@ const char* gGimmickBdatColumns[18] = {
     "S_FLG_MIN", "S_FLG_MAX", "quest_FLG",
     "quest_STFLG", "name1",
 };
-const void* gGimmickFallbackName[2] = { "MESS ERR", nullptr };
+const char* gGimmickFallbackName[2] = { "MESS ERR", nullptr };
 
 using namespace cf;
 
@@ -155,7 +155,7 @@ void cf::CfGimmick::updatePartyState(const cf::CfObjectPoint* touched, s32 skipP
     }
 
     if (cf::CfGameManager::getPlayer(0) != 0) {
-        cf::CfObject* player = (cf::CfObject*)cf::CfGameManager::getPlayer(0);
+        cf::CfObject* player = cf::CfGameManager::getPlayer(0);
         gGimmickPlayerPos = *player->getPosVector();
         gGimmickPlayerRotY = player->getRotY();
         gGimmickTouchedObject = touched;
@@ -632,7 +632,7 @@ int cf::CfGimmick::postName(int index) {
             }
         }
     }
-    return postMessage((const char*)gGimmickFallbackName[0]);
+    return postMessage(gGimmickFallbackName[0]);
 }
 
 // Whether a system window is open.
@@ -657,7 +657,7 @@ const char* cf::CfGimmick::lookupName(int index, int mod) {
             }
         }
     }
-    return (const char*)gGimmickFallbackName[0];
+    return gGimmickFallbackName[0];
 }
 
 static inline void subVec(ml::CVec3& out, const ml::CVec3& lhs, const ml::CVec3& rhs) {
@@ -722,7 +722,7 @@ int cf::CfGimmick::checkCylinderLocal(CfGimmickCollider* collider, const ml::CVe
     subVec(diff, *center, *point);
     if (diff.lenSq() <= collider->distance) {
         Vec tmp;
-        PSMTXMultVec((const f32 (*)[4])collider, (const Vec*)point, &tmp);
+        PSMTXMultVec(collider->matrix.mtx, *point, &tmp);
         // Order as above.
         if (tmp.x * tmp.x + tmp.z * tmp.z <= collider->extents[0] * collider->extents[0]) {
             if (collider->extents[1] >= tmp.y && collider->extents[2] <= tmp.y)
@@ -751,7 +751,7 @@ int cf::CfGimmick::checkBoxLocal(CfGimmickCollider* collider, const ml::CVec3* p
     // Nested, an early return changes the code.
     if (diff.lenSq() <= collider->distance) {
         Vec tmp;
-        PSMTXMultVec((const f32 (*)[4])collider, (const Vec*)point, &tmp);
+        PSMTXMultVec(collider->matrix.mtx, *point, &tmp);
         // Tested in the order x, z, y.
         if (collider->extents[0] >= tmp.x && -collider->extents[0] <= tmp.x &&
             collider->extents[3] >= tmp.z && -collider->extents[3] <= tmp.z &&

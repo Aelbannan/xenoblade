@@ -835,7 +835,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
     // Who the art is aimed at.
     u32 targetId;
     if (actor->mKindFlags & cf::CfObject::KIND_PC) {
-        cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(actor));
+        cf::CfObjectPc* pc = getCfObjectPc(actor);
         targetId = sub->mTargetId == 0 ? pc->getTargetId() : sub->mTargetId;
         if (targetId == 0) return;
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
@@ -1234,7 +1234,7 @@ void cf::CBattleManager::setupBattleMove(cf::CfObjectActor* obj, cf::CfObjectAct
         }
     }
 
-    func_800DCB54(obj, enemy, move);
+    calcMoveDamage(obj, enemy, move);
 }
 
 // The checks of setupBattleMove that set the knockback and launch flags, followed by the
@@ -1544,7 +1544,7 @@ guarded:
     mVision.unk26234++;
 }
 
-void cf::CBattleManager::func_800DCB54(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move) {
+void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move) {
     cf::CAttackParam* sub;
     s32 roll;
 
@@ -2952,9 +2952,9 @@ void cf::CBattleManager::dispatchBattleMove(cf::CfObjectActor* actor, cf::CfObje
                 ev.mSource = 0x00008000;
 
                 if (moveArg->mTargetId != 0) {
-                    func_800EC918(giver, giver, &ev, moveArg);
+                    applyBattleEvent(giver, giver, &ev, moveArg);
                 } else {
-                    func_800EC918(giver, giver, &ev, &local);
+                    applyBattleEvent(giver, giver, &ev, &local);
                 }
             }
         }
@@ -3125,7 +3125,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
             ev.mTimeLeft = 10.0f;                                                        \
             extra                                                                    \
             ev.mSource = 0x8000;                                                       \
-            func_800EC918(attacker, target, &ev, move);                              \
+            applyBattleEvent(attacker, target, &ev, move);                              \
         }                                                                            \
     }
 
@@ -3147,7 +3147,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                     ev.mValue = entry->mValue;
                     ev.mTimeLeft = ev.mInterval = 0.35f;
                     ev.mSource = 0x8000;
-                    func_800EC918(attacker, target, &ev, move);
+                    applyBattleEvent(attacker, target, &ev, move);
                 }
 
                 if (attacker->isStatusActive(0xA8)) {
@@ -3161,7 +3161,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                         ev.mValue = entry->mValue;
                         ev.mValue2 = entry->mValue;
                         ev.mSource = 0x8000;
-                        func_800EC918(attacker, target, &ev, move);
+                        applyBattleEvent(attacker, target, &ev, move);
                     }
                 }
 
@@ -3184,7 +3184,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                             ev2.mId = 0x7D;
                             ev2.mValue = entry->mValue;
                             ev2.mTimeLeft = ev2.mInterval = 0.35f;
-                            func_800EC918(attacker, target, &ev2, move);
+                            applyBattleEvent(attacker, target, &ev2, move);
                         }
                     }
                 }
@@ -3199,7 +3199,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                         ev3.mSourceKey = 0;
                         ev3.mId = 0xE2;
                         ev3.mValue = value;
-                        func_800EC918(attacker, target, &ev3, move);
+                        applyBattleEvent(attacker, target, &ev3, move);
                     }
                 }
             }
@@ -3375,7 +3375,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                                     ev.mTimeLeft = 10.0f;
                                     ev.mInterval = 0.0f;
                                     ev.mFlags |= 0x20000;
-                                    func_800EC918(target, attacker, &ev, &localMove);
+                                    applyBattleEvent(target, attacker, &ev, &localMove);
                                     CTaskGameEff::bindIndexedEffect(0x42, static_cast<cf::CfObjectMove*>(attacker));
                                     cf::CfSoundMan::playActorSound(0, 0x1B6, 0, 0, 0.6f);
                                 }
@@ -3621,7 +3621,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                     ev.mSourceKey = 0x32;
                     ev.mSource = 0x1000;
                     ev.mFlags |= 0x1800;
-                    cf::CBattleManager::spInstance->func_800EC918(0, attacker, &ev, 0);
+                    cf::CBattleManager::spInstance->applyBattleEvent(0, attacker, &ev, 0);
                     CMenuBattleDamage::filterNotifyDamage(attacker->mObjectId, 0x32, 9);
                 }
             }
@@ -3768,7 +3768,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
                                 ev.mTimeLeft = 10.0f;
                                 ev.mInterval = 0.0f;
                                 ev.mFlags |= 0x20000;
-                                func_800EC918(target, actor, &ev, move);
+                                applyBattleEvent(target, actor, &ev, move);
                                 CTaskGameEff::bindIndexedEffect(0x42, static_cast<cf::CfObjectMove*>(actor));
                                 cf::CfSoundMan::playActorSound(0, 0x1B6, 0, 0, 0.6f);
                             }
@@ -3938,9 +3938,9 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             break;
         }
         if (sub->mFlags & 0x400) {
-            func_800EC918(actor, actor, &ev, move);
+            applyBattleEvent(actor, actor, &ev, move);
         } else {
-            func_800EC918(actor, target, &ev, move);
+            applyBattleEvent(actor, target, &ev, move);
         }
     }
 
@@ -3959,9 +3959,9 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             ev.mTimeLeft = (f32)sub->mSpVal1;
             ev.mInterval = 0.0f;
             if (sub->mFlags & 0x800) {
-                func_800EC918(actor, actor, &ev, move);
+                applyBattleEvent(actor, actor, &ev, move);
             } else {
-                func_800EC918(actor, target, &ev, move);
+                applyBattleEvent(actor, target, &ev, move);
             }
             break;
         case cf::CAttackParam::ARTS_PROC_DOWN_OTHERS: {
@@ -3976,7 +3976,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                 cf::CfObjectActor* o = getObjectActor(holder.get()->getObjectAt(i));
                 if (o != target) {
-                    func_800EC918(actor, o, &ev, move);
+                    applyBattleEvent(actor, o, &ev, move);
                 }
             }
             break;
@@ -3988,7 +3988,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             ev.mValue = 3;
             ev.mTimeLeft = 3.0f;
             ev.mInterval = 0.0f;
-            func_800EC918(actor, target, &ev, move);
+            applyBattleEvent(actor, target, &ev, move);
             break;
         case cf::CAttackParam::ARTS_PROC_TENSION:
             actor->addTension(sub->mSpVal1);
@@ -4001,9 +4001,9 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             ev.mTimeLeft = (f32)sub->mSpVal1;
             ev.mInterval = 0.0f;
             if (sub->mFlags & 0x800) {
-                func_800EC918(actor, actor, &ev, move);
+                applyBattleEvent(actor, actor, &ev, move);
             } else {
-                func_800EC918(actor, target, &ev, move);
+                applyBattleEvent(actor, target, &ev, move);
             }
             break;
         case cf::CAttackParam::ARTS_PROC_HP_DAMAGE:
@@ -4023,9 +4023,9 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             ev.mId = 0xDC;
             ev.mValue = sub->mSpVal1;
             if (sub->mFlags & 0x800) {
-                func_800EC918(actor, actor, &ev, move);
+                applyBattleEvent(actor, actor, &ev, move);
             } else {
-                func_800EC918(actor, target, &ev, move);
+                applyBattleEvent(actor, target, &ev, move);
             }
             break;
         case cf::CAttackParam::ARTS_PROC_EVENT_DEFAULT:
@@ -4036,9 +4036,9 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             ev.mTimeLeft = sub->getStatusTime();
             ev.mInterval = sub->mStInterval;
             if (sub->mFlags & 0x800) {
-                func_800EC918(actor, actor, &ev, move);
+                applyBattleEvent(actor, actor, &ev, move);
             } else {
-                func_800EC918(actor, target, &ev, move);
+                applyBattleEvent(actor, target, &ev, move);
             }
             break;
         case cf::CAttackParam::ARTS_PROC_EVENT_C1:
@@ -4046,7 +4046,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             ev.mSourceKey = (u32)sub;
             ev.mId = 0xC1;
             ev.mTimeLeft = 5.0f;
-            func_800EC918(actor, actor, &ev, move);
+            applyBattleEvent(actor, actor, &ev, move);
             break;
         }
     }
@@ -4160,7 +4160,7 @@ void cf::CBattleManager::followUpBattleMove(cf::CfObjectActor* actor, cf::CfObje
             ev.mId = 0x12E;
             ev.mValue = type;
             ev.mTimeLeft = 5.0f;
-            func_800EC918(actor, actor, &ev, 0);
+            applyBattleEvent(actor, actor, &ev, 0);
         }
         actor->addTp(10.0f);
         cf::CActorMove* src = actor->getMoveAt(0);
@@ -4436,7 +4436,7 @@ void cf::CBattleManager::spreadChainArtsHits(cf::CfObjectActor* target, cf::CfOb
                                 ev.mSourceKey = 0x35;
                                 ev.mSource = 0x1000;
                                 ev.mFlags |= 0x1800;
-                                cf::CBattleManager::spInstance->func_800EC918(0, sub, &ev, 0);
+                                cf::CBattleManager::spInstance->applyBattleEvent(0, sub, &ev, 0);
                                 CMenuBattleDamage::filterNotifyDamage(sub->mObjectId, 0x35, 9);
                             }
                         }
@@ -4453,7 +4453,7 @@ void cf::CBattleManager::spreadChainArtsHits(cf::CfObjectActor* target, cf::CfOb
                             ev.mSourceKey = 0x13;
                             ev.mSource = 0x1000;
                             ev.mFlags |= 0x1800;
-                            cf::CBattleManager::spInstance->func_800EC918(0, listActor, &ev, 0);
+                            cf::CBattleManager::spInstance->applyBattleEvent(0, listActor, &ev, 0);
                             CMenuBattleDamage::filterNotifyDamage(listActor->mObjectId, 0x13, 9);
                         }
                     }
@@ -4707,12 +4707,12 @@ void cf::CBattleManager::detachVisionEffect(cf::CfObjectEff* effect) {
     mVision.detachEffect(effect);
 }
 
-void cf::CBattleManager::fireActorEvent918(cf::CfObjectActor* actor, cf::CBattleStateEntry* event, u32 id, u32 arg) {
+void cf::CBattleManager::applySelfEvent(cf::CfObjectActor* actor, cf::CBattleStateEntry* event, u32 id, u32 arg) {
     event->mGiverId = actor->mObjectId;
     event->mSourceKey = id;
     event->mSource = 0x1000;
     event->mFlags |= 0x1800;
-    cf::CBattleManager::spInstance->func_800EC918(0, actor, event, 0);
+    cf::CBattleManager::spInstance->applyBattleEvent(0, actor, event, 0);
     if (id != 0) {
         CMenuBattleDamage::filterNotifyDamage(actor->mObjectId, id, 9);
     }
@@ -5240,10 +5240,10 @@ fail:
 }
 
 void cf::CBattleManager::runBattleEvent(cf::CfObjectActor* accessor, cf::CBattleStateEntry* event, cf::CActorMove* target) {
-    func_800EC918(0, accessor, event, target);
+    applyBattleEvent(0, accessor, event, target);
 }
 
-s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* acc, cf::CBattleStateEntry* evt, cf::CActorMove* tgt) {
+s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActor* acc, cf::CBattleStateEntry* evt, cf::CActorMove* tgt) {
     f32 power = 0.0f;
     cf::CAttackParam* artsData = nullptr;
     u32 objId;
@@ -5475,7 +5475,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
             evt->mValue2 = 1;
         }
 
-        s32 subResult = func_800EC918(pc, acc, evt, tgt);
+        s32 subResult = applyBattleEvent(pc, acc, evt, tgt);
         if (!subResult) {
             return applyHitStop10(acc, evt, tgt);
         }
@@ -5494,7 +5494,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
             case17Followup.mValue = acc->mObjectId;
             case17Followup.mFlags |= 0x800;
 
-            func_800EC918(pc, pc, &case17Followup, tgt);
+            applyBattleEvent(pc, pc, &case17Followup, tgt);
 
             pc->mImpl->rebindHandler(acc->mObjectId);
 
@@ -5514,7 +5514,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         cf::CBattleStateEntry case4Followup = *evt;
         evt->mFlags |= 2;
         case4Followup.mId = 5;
-        func_800EC918(pc, acc, &case4Followup, tgt);
+        applyBattleEvent(pc, acc, &case4Followup, tgt);
         break;
     }
 
@@ -5619,18 +5619,18 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
 
         if (flag) {
             case227Event.mId = 6;
-            if (func_800EC918(pc, acc, &case227Event, tgt)) {
+            if (applyBattleEvent(pc, acc, &case227Event, tgt)) {
                 break;
             }
             return 0;
         }
 
         case227Event.mFlags |= 0x2000;
-        if (func_800EC918(pc, acc, &case227Event, tgt)) {
+        if (applyBattleEvent(pc, acc, &case227Event, tgt)) {
             break;
         }
         case227Event.mId = 6;
-        if (func_800EC918(pc, acc, &case227Event, tgt)) {
+        if (applyBattleEvent(pc, acc, &case227Event, tgt)) {
             break;
         }
         return 0;
@@ -6110,7 +6110,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
 
         case215Event.mId = 0x27;
         case215Event.mValue = 0x64;
-        func_800EC918(pc, acc, &case215Event, tgt);
+        applyBattleEvent(pc, acc, &case215Event, tgt);
         break;
     }
 
@@ -6398,7 +6398,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         evt->mFlags |= 2;
         case235Event.mId = 0x32;
         case235Event.mValue = 0;
-        func_800EC918(pc, acc, &case235Event, tgt);
+        applyBattleEvent(pc, acc, &case235Event, tgt);
         break;
     }
 
@@ -6408,15 +6408,15 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         evt->mFlags |= 2;
 
         case237Event.mId = 0x58;
-        func_800EC918(pc, acc, &case237Event, tgt);
+        applyBattleEvent(pc, acc, &case237Event, tgt);
 
         case237Event.mId = 0x95;
         case237Event.mValue = 0x78;
-        func_800EC918(pc, acc, &case237Event, tgt);
+        applyBattleEvent(pc, acc, &case237Event, tgt);
 
         case237Event.mId = 0x3C;
         case237Event.mValue = 0x19;
-        func_800EC918(pc, acc, &case237Event, tgt);
+        applyBattleEvent(pc, acc, &case237Event, tgt);
         break;
     }
 
@@ -6433,7 +6433,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         // The target aims at the user.
         case238ActorEvent.mId = 0x11;
         case238ActorEvent.mValue = pc->mObjectId;
-        if (!func_800EC918(pc, acc, &case238ActorEvent, tgt)) {
+        if (!applyBattleEvent(pc, acc, &case238ActorEvent, tgt)) {
             return 0;
         }
 
@@ -6442,12 +6442,12 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
 
         // The user gets the same event, then aims at the target.
         case238PlayerEvent.mId = 0xEE;
-        func_800EC918(0, pc, &case238PlayerEvent, tgt);
+        applyBattleEvent(0, pc, &case238PlayerEvent, tgt);
 
         case238PlayerEvent.mId = 0x11;
         case238PlayerEvent.mValue = acc->mObjectId;
         case238PlayerEvent.mFlags |= 0x800;
-        func_800EC918(pc, pc, &case238PlayerEvent, tgt);
+        applyBattleEvent(pc, pc, &case238PlayerEvent, tgt);
         return 1;
     }
 
@@ -6457,21 +6457,21 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         cf::CBattleStateEntry ev = *evt;
         evt->mFlags |= 2;
         ev.mId = 0x44;
-        func_800EC918(pc, acc, &ev, tgt);
+        applyBattleEvent(pc, acc, &ev, tgt);
 
         ev.mId = 0x6F;
         {
             cf::CActorStats* pcStat = pc->getCurrentStats();
             ev.mValue = pcStat->atkEth * 2;
         }
-        func_800EC918(pc, acc, &ev, tgt);
+        applyBattleEvent(pc, acc, &ev, tgt);
 
         ev.mId = 0x97;
         ev.mValue = 0x14;
         ev.mValue2 = 2;
         ev.mValue3 = savedField16;
         ev.mInterval = 1.0f;
-        func_800EC918(pc, acc, &ev, tgt);
+        applyBattleEvent(pc, acc, &ev, tgt);
         break;
     }
 
@@ -6498,7 +6498,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
 
                 for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
                     cf::CfObjectActor* actorAcc = getObjectActor(holder.get()->getObjectAt(i));
-                    func_800EC918(pc, actorAcc, &case243Event, tgt);
+                    applyBattleEvent(pc, actorAcc, &case243Event, tgt);
                 }
             }
 
@@ -6545,16 +6545,16 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         cf::CBattleStateEntry case254Event = *evt;
         evt->mFlags |= 2;
         case254Event.mId = 0x28;
-        func_800EC918(pc, acc, &case254Event, tgt);
+        applyBattleEvent(pc, acc, &case254Event, tgt);
 
         case254Event.mId = 0x29;
-        func_800EC918(pc, acc, &case254Event, tgt);
+        applyBattleEvent(pc, acc, &case254Event, tgt);
 
         case254Event.mId = 0xC6;
         case254Event.mValue = 2;
         case254Event.mValue2 = 0;
         case254Event.mInterval = 1.0f;
-        func_800EC918(pc, acc, &case254Event, tgt);
+        applyBattleEvent(pc, acc, &case254Event, tgt);
         break;
     }
 
@@ -6572,7 +6572,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
 
         case244ActorEvent.mId = 0x11;
         case244ActorEvent.mValue = pc->mObjectId;
-        if (!func_800EC918(pc, acc, &case244ActorEvent, tgt)) {
+        if (!applyBattleEvent(pc, acc, &case244ActorEvent, tgt)) {
             return 0;
         }
 
@@ -6580,15 +6580,15 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
 
         case244PlayerEvent.mId = 0x60;
         case244PlayerEvent.mValue = 0x19;
-        func_800EC918(0, pc, &case244PlayerEvent, tgt);
+        applyBattleEvent(0, pc, &case244PlayerEvent, tgt);
 
         case244PlayerEvent.mId = 0xF4;
-        func_800EC918(0, pc, &case244PlayerEvent, tgt);
+        applyBattleEvent(0, pc, &case244PlayerEvent, tgt);
 
         case244PlayerEvent.mId = 0x11;
         case244PlayerEvent.mValue = acc->mObjectId;
         case244PlayerEvent.mFlags |= 0x800;
-        func_800EC918(pc, pc, &case244PlayerEvent, tgt);
+        applyBattleEvent(pc, pc, &case244PlayerEvent, tgt);
         return 1;
     }
 
@@ -6597,15 +6597,15 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         cf::CBattleStateEntry case239Event = *evt;
         evt->mFlags |= 2;
         case239Event.mId = 0x2D;
-        func_800EC918(pc, acc, &case239Event, tgt);
+        applyBattleEvent(pc, acc, &case239Event, tgt);
 
         case239Event.mId = 0xCA;
         case239Event.mValue = 0;
-        func_800EC918(pc, acc, &case239Event, tgt);
+        applyBattleEvent(pc, acc, &case239Event, tgt);
 
         case239Event.mId = 0xCD;
         case239Event.mValue = 0;
-        func_800EC918(pc, acc, &case239Event, tgt);
+        applyBattleEvent(pc, acc, &case239Event, tgt);
         break;
     }
 
@@ -6630,17 +6630,17 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         case240Event.mValue = amount;
         case240Event.mValue2 = 0xF0;
         case240Event.mInterval = 1.0f;
-        func_800EC918(pc, acc, &case240Event, tgt);
+        applyBattleEvent(pc, acc, &case240Event, tgt);
 
         case240Event.mId = 0x34;
         case240Event.mValue = 0;
         case240Event.mValue2 = 3;
         case240Event.mInterval = 1.0f;
-        func_800EC918(pc, acc, &case240Event, tgt);
+        applyBattleEvent(pc, acc, &case240Event, tgt);
 
         case240Event.mId = 0x2E;
         case240Event.mValue = 0;
-        func_800EC918(pc, acc, &case240Event, tgt);
+        applyBattleEvent(pc, acc, &case240Event, tgt);
         break;
     }
 
@@ -6660,23 +6660,23 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         case241Event.mValue = amount;
         case241Event.mValue2 = 0xF1;
         case241Event.mInterval = 1.0f;
-        func_800EC918(pc, acc, &case241Event, tgt);
+        applyBattleEvent(pc, acc, &case241Event, tgt);
 
         case241Event.mId = 0x34;
         case241Event.mValue = 0;
         case241Event.mValue2 = 3;
         case241Event.mInterval = 1.0f;
-        func_800EC918(pc, acc, &case241Event, tgt);
+        applyBattleEvent(pc, acc, &case241Event, tgt);
 
         case241Event.mId = 0x2E;
         case241Event.mValue = 0;
-        func_800EC918(pc, acc, &case241Event, tgt);
+        applyBattleEvent(pc, acc, &case241Event, tgt);
 
         case241Event.mId = 0xCB;
-        func_800EC918(pc, acc, &case241Event, tgt);
+        applyBattleEvent(pc, acc, &case241Event, tgt);
 
         case241Event.mId = 0xCC;
-        func_800EC918(pc, acc, &case241Event, tgt);
+        applyBattleEvent(pc, acc, &case241Event, tgt);
         break;
     }
 
@@ -6685,11 +6685,11 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         cf::CBattleStateEntry case242Event = *evt;
         evt->mFlags |= 2;
         case242Event.mId = 0xD4;
-        func_800EC918(pc, acc, &case242Event, tgt);
+        applyBattleEvent(pc, acc, &case242Event, tgt);
 
         case242Event.mId = 0xC7;
         case242Event.mValue = 0;
-        func_800EC918(pc, acc, &case242Event, tgt);
+        applyBattleEvent(pc, acc, &case242Event, tgt);
         break;
     }
 
@@ -6710,11 +6710,11 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         evt->mFlags |= 2;
         case246Event.mId = 0xC3;
         case246Event.mValue = 0;
-        func_800EC918(pc, acc, &case246Event, tgt);
+        applyBattleEvent(pc, acc, &case246Event, tgt);
 
         case246Event.mId = 0x120;
         case246Event.mValue = 0;
-        func_800EC918(pc, acc, &case246Event, tgt);
+        applyBattleEvent(pc, acc, &case246Event, tgt);
         break;
     }
 
@@ -6732,23 +6732,23 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         evt->mFlags |= 2;
         case274Event.mId = 0x58;
         case274Event.mValue = 0x19;
-        func_800EC918(pc, acc, &case274Event, tgt);
+        applyBattleEvent(pc, acc, &case274Event, tgt);
 
         case274Event.mId = 0x02;
         case274Event.mValue = 0x32;
-        func_800EC918(pc, acc, &case274Event, tgt);
+        applyBattleEvent(pc, acc, &case274Event, tgt);
 
         case274Event.mId = 0x3B;
         case274Event.mValue = 0;
-        func_800EC918(pc, acc, &case274Event, tgt);
+        applyBattleEvent(pc, acc, &case274Event, tgt);
 
         case274Event.mId = 0x3A;
         case274Event.mValue = 0;
-        func_800EC918(pc, acc, &case274Event, tgt);
+        applyBattleEvent(pc, acc, &case274Event, tgt);
 
         case274Event.mId = 0x15;
         case274Event.mValue = 0x64;
-        func_800EC918(pc, acc, &case274Event, tgt);
+        applyBattleEvent(pc, acc, &case274Event, tgt);
 
         acc->setTp(0.0f);
 
@@ -6845,7 +6845,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         case275Event.mValue = 0;
         case275Event.mValue2 = 4;
         case275Event.mInterval = 2.0f;
-        func_800EC918(pc, acc, &case275Event, tgt);
+        applyBattleEvent(pc, acc, &case275Event, tgt);
         break;
     }
 
@@ -6878,10 +6878,10 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         evt->mFlags |= 2;
         case236Event.mFlags |= 0x800;
         case236Event.mId = 0x44;
-        func_800EC918(pc, acc, &case236Event, tgt);
+        applyBattleEvent(pc, acc, &case236Event, tgt);
 
         case236Event.mId = 0x45;
-        func_800EC918(pc, acc, &case236Event, tgt);
+        applyBattleEvent(pc, acc, &case236Event, tgt);
         break;
     }
 
@@ -6910,11 +6910,11 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         evt->mFlags |= 2;
         case257Event.mId = 0xD4;
         case257Event.mValue = 0;
-        func_800EC918(pc, acc, &case257Event, tgt);
+        applyBattleEvent(pc, acc, &case257Event, tgt);
 
         case257Event.mId = 0x62;
         case257Event.mValue = 0x64;
-        func_800EC918(pc, acc, &case257Event, tgt);
+        applyBattleEvent(pc, acc, &case257Event, tgt);
         break;
     }
 
@@ -6923,7 +6923,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         cf::CBattleStateEntry case258Event = *evt;
         evt->mFlags |= 2;
         case258Event.mId = 0x02;
-        func_800EC918(pc, acc, &case258Event, tgt);
+        applyBattleEvent(pc, acc, &case258Event, tgt);
 
         // Removes the statuses that may be lifted.
         for (s32 i = 0; i < 0x20; i++) {
@@ -6942,7 +6942,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
             cf::CBattleStateEntry case259Event = *evt;
             case259Event.mId = 0x0F;
             case259Event.mValue = 0x03;
-            func_800EC918(pc, acc, &case259Event, tgt);
+            applyBattleEvent(pc, acc, &case259Event, tgt);
         } else {
             return 0;
         }
@@ -7032,11 +7032,11 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         if (pc == acc) {
             const s32 eventTypes[5] = { 0x58, 0x59, 0x5A, 0x5B, 0x5C };
             case249Event.mId = eventTypes[ml::math::mtRand(5)];
-            func_800EC918(pc, acc, &case249Event, tgt);
+            applyBattleEvent(pc, acc, &case249Event, tgt);
         }
         case249Event.mId = 0xBF;
         case249Event.mValue = 0;
-        func_800EC918(pc, acc, &case249Event, tgt);
+        applyBattleEvent(pc, acc, &case249Event, tgt);
         if (pc == acc) {
             break;
         }
@@ -7169,8 +7169,8 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
                 }
                 }
                 if (actorEvent.mId != 0) {
-                    if (!func_800EC918(pc, acc, &actorEvent, tgt)) return 0;
-                    if (!func_800EC918(pc, pc, &playerEvent, tgt)) return 0;
+                    if (!applyBattleEvent(pc, acc, &actorEvent, tgt)) return 0;
+                    if (!applyBattleEvent(pc, pc, &playerEvent, tgt)) return 0;
                 }
                 break;
             }
@@ -7207,7 +7207,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         cf::CBattleStateEntry case261Event = *evt;
         case261Event.mId = 7;
         case261Event.mValue = pc->mObjectId;
-        if (!func_800EC918(pc, acc, &case261Event, tgt)) return 0;
+        if (!applyBattleEvent(pc, acc, &case261Event, tgt)) return 0;
         break;
     }
 
@@ -7246,7 +7246,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
                         case287Event.mValue = artsParam->getStatusValue();
                         case287Event.mValue2 =
                                      artsParam->mStVal2;
-                        cf::CBattleManager::spInstance->func_800EC918(pc, acc, &case287Event, nullptr);
+                        cf::CBattleManager::spInstance->applyBattleEvent(pc, acc, &case287Event, nullptr);
                         break;
                     }
                 }
@@ -7269,7 +7269,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         cf::CBattleStateEntry case250Event = *evt;
         evt->mFlags |= 2;
         case250Event.mId = 0x34;
-        func_800EC918(pc, acc, &case250Event, tgt);
+        applyBattleEvent(pc, acc, &case250Event, tgt);
         break;
     }
 
@@ -7278,13 +7278,13 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         cf::CBattleStateEntry case251Event = *evt;
         evt->mFlags |= 2;
         case251Event.mId = 2;
-        func_800EC918(pc, acc, &case251Event, tgt);
+        applyBattleEvent(pc, acc, &case251Event, tgt);
         case251Event.mId = 0x60;
         case251Event.mValue = 25;
-        func_800EC918(pc, acc, &case251Event, tgt);
+        applyBattleEvent(pc, acc, &case251Event, tgt);
         case251Event.mId = 0x3C;
         case251Event.mValue = 25;
-        func_800EC918(pc, acc, &case251Event, tgt);
+        applyBattleEvent(pc, acc, &case251Event, tgt);
         break;
     }
 
@@ -7295,18 +7295,18 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         cf::CBattleStateEntry case267SecondaryEvent = *evt;
         case267SecondaryEvent.mId = 0x11;
         case267SecondaryEvent.mValue = pc->mObjectId;
-        if (!func_800EC918(pc, acc, &case267SecondaryEvent, tgt)) return 0;
+        if (!applyBattleEvent(pc, acc, &case267SecondaryEvent, tgt)) return 0;
         acc->mImpl->rebindHandler(pc->mObjectId);
         case267PrimaryEvent.mId = 0x62;
         case267PrimaryEvent.mValue = 0x32;
-        func_800EC918(pc, pc, &case267PrimaryEvent, tgt);
+        applyBattleEvent(pc, pc, &case267PrimaryEvent, tgt);
         case267PrimaryEvent.mId = 0x121;
         case267PrimaryEvent.mValue = 5;
-        func_800EC918(pc, pc, &case267PrimaryEvent, tgt);
+        applyBattleEvent(pc, pc, &case267PrimaryEvent, tgt);
         case267PrimaryEvent.mId = 0x11;
         case267PrimaryEvent.mValue = acc->mObjectId;
         case267PrimaryEvent.mFlags |= 0x800;
-        func_800EC918(pc, pc, &case267PrimaryEvent, tgt);
+        applyBattleEvent(pc, pc, &case267PrimaryEvent, tgt);
         acc = pc;
         break;
     }
@@ -7317,7 +7317,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         evt->mFlags |= 2;
         case290Event.mFlags |= 0x400;
         case290Event.mId = 0x54;
-        if (!func_800EC918(pc, acc, &case290Event, tgt)) return 0;
+        if (!applyBattleEvent(pc, acc, &case290Event, tgt)) return 0;
         case290Event.mId = 0x5A;
         cf::CBattleStateEntry* entry = pc->matchStatusEntry(0x5A, case290Event.mGiverId, case290Event.mSourceKey, 0);
         if (entry != nullptr) {
@@ -7325,7 +7325,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
             entry->mTimeLeft = evt->mTimeLeft;
             break;
         }
-        func_800EC918(pc, pc, &case290Event, tgt);
+        applyBattleEvent(pc, pc, &case290Event, tgt);
         break;
     }
 
@@ -7335,7 +7335,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
         evt->mFlags |= 2;
         case291Event.mFlags |= 0x400;
         case291Event.mId = 0x52;
-        if (!func_800EC918(pc, acc, &case291Event, tgt)) return 0;
+        if (!applyBattleEvent(pc, acc, &case291Event, tgt)) return 0;
         case291Event.mId = 0x58;
         cf::CBattleStateEntry* entry = pc->matchStatusEntry(0x58, case291Event.mGiverId, case291Event.mSourceKey, 0);
         if (entry != nullptr) {
@@ -7343,7 +7343,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
             entry->mTimeLeft = evt->mTimeLeft;
             break;
         }
-        func_800EC918(pc, pc, &case291Event, tgt);
+        applyBattleEvent(pc, pc, &case291Event, tgt);
         break;
     }
 
@@ -7402,7 +7402,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
             tailEvent.mValue2 = 0;
             tailEvent.mInterval = 2.0f;
             tailEvent.mFlags |= data90->mFlags;
-            func_800EC918(pc, acc, &tailEvent, tgt);
+            applyBattleEvent(pc, acc, &tailEvent, tgt);
         }
     }
 
@@ -7496,7 +7496,7 @@ void cf::CBattleManager::clearEventNotify(cf::CfObjectActor* actor, u16 subId) {
     std::memset(&buf, 0, sizeof(buf));
     buf.mId = subId;
     buf.mFlags |= 1;
-    func_800EC918(0, actor, &buf, 0);
+    applyBattleEvent(0, actor, &buf, 0);
 }
 
 void cf::CBattleManager::clearActorStatus(cf::CfObjectActor* actor, u32 id) {
@@ -7690,7 +7690,7 @@ void cf::CBattleManager::onActorsEmpty() {
     if (sCItemFourSharedBlock.mCount == 0) return;
 
     if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(4)) {
-        if (!cf::CfGameManager::getInstance()->checkFlags_48000()) {
+        if (!cf::CfGameManager::getInstance()->isEventBusy()) {
             if (!cf::CfGameManager::getInstance()->getE24Bit22()) {
                 {
                     CfEnumListHolder holder;

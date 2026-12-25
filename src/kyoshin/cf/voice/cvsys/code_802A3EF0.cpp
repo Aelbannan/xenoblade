@@ -21,7 +21,7 @@
 // (+0x2BC), target record = getSelectedMove (+0x2A4).
 
 namespace cf { class CfObjectMove; class CfObjectPc; }
-cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
+cf::CfObjectPc* getCfObjectPc(cf::CfObject* obj);
 
 extern cf::CCharVoiceMan* spCharVoiceMan;
 int PickVoiceTarget(cf::CfObjectActor* actor);
@@ -77,7 +77,7 @@ cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor) {
 }
 
 int PickVoiceTarget(cf::CfObjectActor* actor) {
-    cf::CfObjectPc* pc = getCfObjectPc((cf::CfObjectMove*)findObjectById(actor->getSelectedMove()->mTargetId));
+    cf::CfObjectPc* pc = getCfObjectPc(findObjectById(actor->getSelectedMove()->mTargetId));
     if (pc == NULL) {
         return -1;
     }

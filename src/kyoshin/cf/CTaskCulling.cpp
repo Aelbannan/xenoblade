@@ -109,7 +109,7 @@ void CTaskCulling::clearOccFrustums(){
             spInstance->unkDC.slice(index + 1);
         }
 
-        OccBufferHead* head = (OccBufferHead*)spInstance->unk94;
+        OccBufferHead* head = static_cast<OccBufferHead*>(spInstance->unk94);
 
         if(std::strcmp(head->magic, "occ") == 0){
             OccFrustumEntry* entry = (OccFrustumEntry*)(head + 1); // entries at offset 0x10

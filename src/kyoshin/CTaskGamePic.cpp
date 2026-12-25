@@ -227,9 +227,9 @@ bool CTaskGamePic::OnFileEvent(CEventFile* pEvent) {
 // create - factory. Size-opt frame: stmw r29/lmw r29, ctor NOT inlined
 // (noinline on __ct__CTaskGamePic).
 CTaskGamePic* CTaskGamePic::create(CProcess* pParent, CScn* scene) {
-    CTaskGamePic* ths = new (CWorkThreadSystem::getWorkMem()) CTaskGamePic(scene);
-    ths->Regist(pParent, false);
-    return ths;
+    CTaskGamePic* task = new (CWorkThreadSystem::getWorkMem()) CTaskGamePic(scene);
+    task->Regist(pParent, false);
+    return task;
 }
 
 

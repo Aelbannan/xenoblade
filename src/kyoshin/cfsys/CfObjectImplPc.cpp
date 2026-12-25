@@ -251,30 +251,30 @@ void cf::CfObjectImplPc::onBattleChange()
                         eff.mValue = value;
                         eff.mTimeLeft = rate;
                         eff.mId = 0x58;
-                        cf::CBattleManager::getInstance()->fireActorEvent918(other, &eff, 5);
+                        cf::CBattleManager::getInstance()->applySelfEvent(other, &eff, 5);
                     }
                     if (other->getStatusTable()->QuerySumFloat(8, &value, &rate)) {
                         memset(&eff, 0, sizeof(eff));
                         eff.mValue = value;
                         eff.mTimeLeft = rate;
                         eff.mId = 0x58;
-                        cf::CBattleManager::getInstance()->fireActorEvent918(other, &eff, 0);
+                        cf::CBattleManager::getInstance()->applySelfEvent(other, &eff, 0);
                         eff.mId = 0x5b;
-                        cf::CBattleManager::getInstance()->fireActorEvent918(other, &eff, 8);
+                        cf::CBattleManager::getInstance()->applySelfEvent(other, &eff, 8);
                     }
                     if (other->getStatusTable()->QuerySumFloat(0x18, &value, &rate)) {
                         memset(&eff, 0, sizeof(eff));
                         eff.mValue = value;
                         eff.mTimeLeft = rate;
                         eff.mId = 0x5d;
-                        cf::CBattleManager::getInstance()->fireActorEvent918(other, &eff, 0x18);
+                        cf::CBattleManager::getInstance()->applySelfEvent(other, &eff, 0x18);
                     }
                     if (other->getStatusTable()->QuerySumFloat(0x9a, &value, &rate)) {
                         memset(&eff, 0, sizeof(eff));
                         eff.mValue = value;
                         eff.mTimeLeft = rate;
                         eff.mId = 0x59;
-                        cf::CBattleManager::getInstance()->fireActorEvent918(other, &eff, 0x9a);
+                        cf::CBattleManager::getInstance()->applySelfEvent(other, &eff, 0x9a);
                     }
                     if (other->getStatusTable()->GetSum(0x62, &value)) {
                         if (party.get()->mObjList.mCount == 1) {
@@ -609,13 +609,13 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                         eff.mValue = value;
                         eff.mTimeLeft = effF;
                         eff.mGroup = 0x2e;
-                        cf::CBattleManager::getInstance()->fireActorEvent918(res, &eff, 0x2e);
+                        cf::CBattleManager::getInstance()->applySelfEvent(res, &eff, 0x2e);
                         eff.mId = 0x58;
-                        cf::CBattleManager::getInstance()->fireActorEvent918(res, &eff, 0);
+                        cf::CBattleManager::getInstance()->applySelfEvent(res, &eff, 0);
                         eff.mId = 0x59;
-                        cf::CBattleManager::getInstance()->fireActorEvent918(res, &eff, 0);
+                        cf::CBattleManager::getInstance()->applySelfEvent(res, &eff, 0);
                         eff.mId = 0x5a;
-                        cf::CBattleManager::getInstance()->fireActorEvent918(res, &eff, 0);
+                        cf::CBattleManager::getInstance()->applySelfEvent(res, &eff, 0);
                     }
                 }
                 if (mActor->mDataIndex == 0xb) {
@@ -997,7 +997,7 @@ void cf::CfObjectImplPc::battleStartEffects()
         eff.mValue = entry->mValue;
         eff.mTimeLeft = 30.0f;
         eff.mSource = 0x8000;
-        cf::CBattleManager::getInstance()->func_800EC918(player, player, &eff, 0);
+        cf::CBattleManager::getInstance()->applyBattleEvent(player, player, &eff, 0);
     }
     if (mActor->isStatusActive(0xb0)) {
         cf::CBattleStateEntry* entry = mActor->findStatusEntry(0xb0);
@@ -1008,7 +1008,7 @@ void cf::CfObjectImplPc::battleStartEffects()
         eff.mValue = entry->mValue;
         eff.mTimeLeft = 30.0f;
         eff.mSource = 0x8000;
-        cf::CBattleManager::getInstance()->func_800EC918(player, player, &eff, 0);
+        cf::CBattleManager::getInstance()->applyBattleEvent(player, player, &eff, 0);
     }
     if (mActor->getStatusTable() == 0) {
         return;
@@ -1025,7 +1025,7 @@ void cf::CfObjectImplPc::battleStartEffects()
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = 0x58;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(mActor, &eff, 6);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 6);
                 }
             }
         }
@@ -1041,7 +1041,7 @@ void cf::CfObjectImplPc::battleStartEffects()
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = 0x5b;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(mActor, &eff, 0xe);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0xe);
                 }
             }
         }
@@ -1057,7 +1057,7 @@ void cf::CfObjectImplPc::battleStartEffects()
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = 0x5a;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(mActor, &eff, 0x12);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0x12);
                 }
             }
         }
@@ -1073,7 +1073,7 @@ void cf::CfObjectImplPc::battleStartEffects()
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = 0x5d;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(mActor, &eff, 0x17);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0x17);
                 }
             }
         }
@@ -1089,7 +1089,7 @@ void cf::CfObjectImplPc::battleStartEffects()
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = 0x5e;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(mActor, &eff, 0x1c);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0x1c);
                 }
             }
         }
@@ -1105,7 +1105,7 @@ void cf::CfObjectImplPc::battleStartEffects()
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = 0x5f;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(mActor, &eff, 0x26);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0x26);
                 }
             }
         }
@@ -1121,7 +1121,7 @@ void cf::CfObjectImplPc::battleStartEffects()
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = 2;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(mActor, &eff, 0x31);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0x31);
                 }
             }
         }
@@ -1146,7 +1146,7 @@ void cf::CfObjectImplPc::battleStartEffects()
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = 0x58;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(mActor, &eff, 7);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 7);
                 }
             }
         }
@@ -1161,7 +1161,7 @@ void cf::CfObjectImplPc::battleStartEffects()
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = 0x5b;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(mActor, &eff, 0xf);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0xf);
                 }
             }
         }
@@ -1176,7 +1176,7 @@ void cf::CfObjectImplPc::battleStartEffects()
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = 0x5d;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(mActor, &eff, 0x19);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0x19);
                 }
             }
         }
@@ -1191,7 +1191,7 @@ void cf::CfObjectImplPc::battleStartEffects()
                     eff.mValue = value;
                     eff.mTimeLeft = time;
                     eff.mId = 0x59;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(mActor, &eff, 0x9b);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0x9b);
                 }
             }
         }
@@ -1207,13 +1207,13 @@ void cf::CfObjectImplPc::battleStartEffects()
                     eff.mTimeLeft = time;
                     eff.mId = 0x5f;
                     eff.mGroup = 0x2e;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(mActor, &eff, 0x2e);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0x2e);
                     eff.mId = 0x58;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(mActor, &eff, 0);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0);
                     eff.mId = 0x59;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(mActor, &eff, 0);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0);
                     eff.mId = 0x5a;
-                    cf::CBattleManager::getInstance()->fireActorEvent918(mActor, &eff, 0);
+                    cf::CBattleManager::getInstance()->applySelfEvent(mActor, &eff, 0);
                 }
             }
         }

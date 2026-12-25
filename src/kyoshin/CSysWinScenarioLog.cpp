@@ -252,7 +252,7 @@ void CSysWinScenarioLog::openContent() {
     }
     mState = 1;
     playUISound(0xd);
-    char* tex;
+    char* texName;
     u16 maxId = (u16)getGameFlag(FLAG_SCENARIO);
     int chosen = 1;
     u16 count = (u16)CBdat::getMaxRow(sSysWinScenarioLogBdat);
@@ -276,16 +276,15 @@ void CSysWinScenarioLog::openContent() {
                           ? "fileID_2"
                           : "fileID_1";
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x2c);
-    tex = MakeTplNameSysFile(msgId);
+    texName = MakeTplNameSysFile(msgId);
     nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
-    TPLPalette* mat = static_cast<TPLPalette*>(mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tex, 0));
-    if (mat == 0) {
+    TPLPalette* tex = static_cast<TPLPalette*>(mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
+    if (tex == 0) {
         return;
     }
-    PaneSetTexPaletteByName(mpLayout, "pic_btn00", mat);
-    TPLPalette* pal = mat;
-    u16 w = pal->descriptorArray->textureHeader->width;
-    u16 h = pal->descriptorArray->textureHeader->height;
+    PaneSetTexPaletteByName(mpLayout, "pic_btn00", tex);
+    u16 w = tex->descriptorArray->textureHeader->width;
+    u16 h = tex->descriptorArray->textureHeader->height;
     nw4r::lyt::Pane* pane =
         mpLayout->GetRootPane()->FindPaneByName("pic_btn00", 1);
     if (pane == 0) {
@@ -319,8 +318,8 @@ bool CSysWinScenarioLog::OnFileEvent(CEventFile* pEventFile) {
         nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
         IDeviceFontInfo* fontObj =
             CDeviceFont::getFontInfo(1);
-        nw4r::ut::Font* fontHandle = fontObj->getFont();
-        ApplyFontToTxtPanes(rootPane, fontHandle);
+        nw4r::ut::Font* font = fontObj->getFont();
+        ApplyFontToTxtPanes(rootPane, font);
         mpLayout->SetAnimationEnable(mpAnim, true);
         mpLayout->Animate(0);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()

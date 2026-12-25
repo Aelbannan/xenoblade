@@ -2138,13 +2138,13 @@ void CMenuArtsSelect::updateSlotStates() {
                 mDrawFlags |= 1 << (i + 8);
                 mDrawFlags |= 0x20;
             }
-            char* tex = MakeTplNameSysFile(param->mIconBase);
-            TPLPalette* res = CUIBattleManager::findElemTimg(tex);
+            char* texName = MakeTplNameSysFile(param->mIconBase);
+            TPLPalette* res = CUIBattleManager::findElemTimg(texName);
             if (res != NULL) {
                 PaneSetTexPalette(mArtsPanes[i + 1], res);
             }
-            tex = MakeTplNameSysFile(param->mIcon);
-            res = CUIBattleManager::findPartyTimg(tex);
+            texName = MakeTplNameSysFile(param->mIcon);
+            res = CUIBattleManager::findPartyTimg(texName);
             if (res != NULL) {
                 PaneSetTexPalette(mIconPanes[i + 1], res);
             }

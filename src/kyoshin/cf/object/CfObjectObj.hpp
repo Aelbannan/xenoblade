@@ -8,7 +8,7 @@ namespace cf {
 }
 
 // The PC that the object is, null for all others.
-cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
+cf::CfObjectPc* getCfObjectPc(cf::CfObject* obj);
 
 namespace cf {
     // 0x71C CfObjectMove base (mShownTransparency at 0x718-0x71B) + u16 field_71C

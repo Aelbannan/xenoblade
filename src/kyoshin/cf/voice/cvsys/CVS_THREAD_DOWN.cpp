@@ -19,11 +19,11 @@ CVS_THREAD_DOWN* CVS_THREAD_DOWN::create(cf::CfObjectActor* owner1, cf::CfObject
 
     if (CCharVoiceMan::dispatchById(0xF0, 1) == NULL) return NULL;
 
-    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_DOWN));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_DOWN));
     if (mem == NULL) return NULL;
 
     CVS_THREAD_DOWN* self = new (mem) CVS_THREAD_DOWN(owner1, owner2);
-    self->mState = static_cast<void (CVS_THREAD::*)()>(
+    self->mState = static_cast<State>(
         &CVS_THREAD_DOWN::advanceSlot1);
     return self;
 }
@@ -33,7 +33,7 @@ CVS_THREAD_DOWN* CVS_THREAD_DOWN::create(cf::CfObjectActor* owner1, cf::CfObject
 // checks if the voice is still active (vtable method at offset 0x2BC), and
 // if inactive, plays a random voice ID (mtRand(2) + 0x70C).
 void CVS_THREAD_DOWN::advanceSlot1() {
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_DOWN::advanceSlot2);
     cf::CfObjectActor* handle20 = this->slot1;
 
@@ -58,7 +58,7 @@ void CVS_THREAD_DOWN::advanceSlot2() {
         return;
     }
 
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_DOWN::onComplete);
     cf::CfObjectActor* handle24 = this->slot2;
 

@@ -67,9 +67,9 @@ void CPresentWin::init(nw4r::lyt::ArcResourceAccessor* accessor) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", s1, 0);
 
     const char* msgName1 = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
-    char* handle1 = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", msgName1, 0x2b));
+    char* texName1 = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", msgName1, 0x2b));
     nw4r::lyt::ArcResourceAccessor* mgr1 = CUICfManager::getArcResourceAccessor();
-    TPLPalette* tex1 = (TPLPalette*)mgr1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, handle1, NULL);
+    TPLPalette* tex1 = (TPLPalette*)mgr1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName1, NULL);
     if (tex1) {
         PaneSetTexPaletteByName(mpLayout, "pic_btn00", tex1);
         TPLHeader* header1 = tex1->descriptorArray->textureHeader;
@@ -86,9 +86,9 @@ void CPresentWin::init(nw4r::lyt::ArcResourceAccessor* accessor) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_change00", s2, 0);
 
     const char* msgName2 = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
-    char* handle2 = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", msgName2, 0x9b));
+    char* texName2 = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", msgName2, 0x9b));
     nw4r::lyt::ArcResourceAccessor* mgr2 = CUICfManager::getArcResourceAccessor();
-    TPLPalette* tex2 = (TPLPalette*)mgr2->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, handle2, NULL);
+    TPLPalette* tex2 = (TPLPalette*)mgr2->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName2, NULL);
     if (tex2) {
         PaneSetTexPaletteByName(mpLayout, "pic_btn02", tex2);
         TPLHeader* header2 = tex2->descriptorArray->textureHeader;
@@ -164,9 +164,9 @@ void CPresentWin::open() {
     const char* msgName = cf::CfGameManager::isClassicController(-1)
                               ? "fileID_2"
                               : "fileID_1";
-    char* handle = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", msgName, 0x9b));
+    char* texName = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", msgName, 0x9b));
     nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
-    TPLPalette* tex2 = (TPLPalette*)mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, handle, NULL);
+    TPLPalette* tex2 = (TPLPalette*)mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL);
     if (tex2) {
         PaneSetTexPaletteByName(mpLayout, "pic_btn02", tex2);
         TPLHeader* header = tex2->descriptorArray->textureHeader;

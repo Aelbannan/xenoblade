@@ -78,19 +78,19 @@ CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int arg) {
 
     if (CCharVoiceMan::dispatchById(0x10e, 1) == NULL)
         return NULL;
-    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BATTLE_MAIN));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BATTLE_MAIN));
     if (mem == NULL)
         return NULL;
 
     CVS_THREAD_BATTLE_MAIN* self = new (mem) CVS_THREAD_BATTLE_MAIN(arg);
-    self->mState = static_cast<void (CVS_THREAD::*)()>(
+    self->mState = static_cast<State>(
         &CVS_THREAD_BATTLE_MAIN::refreshBase);
     return self;
 }
 
 // The player speaks first.
 void CVS_THREAD_BATTLE_MAIN::refreshBase() {
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_BATTLE_MAIN::refreshRemap);
 
     cf::CfObjectMove* voice = cf::CfGameManager::getPlayer(0);
@@ -113,7 +113,7 @@ void CVS_THREAD_BATTLE_MAIN::refreshRemap() {
     if (isThreadVoiceActive() != 0)
         return;
 
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_BATTLE_MAIN::dispatchUpdate);
 
     cf::CfObjectMove* voice = cf::CfGameManager::getPlayer(0);

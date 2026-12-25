@@ -82,7 +82,7 @@ void cf::CfObjectModel::release() {
 // Vtable +0x178 (Move calls it qualified as its base step).
 void cf::CfObjectModel::releaseModel() {
     if (mModel != 0) {
-        Scn_ReleaseItem((CScnItem*)mModel);
+        Scn_ReleaseItem(mModel);
         mModel = 0;
     }
 }

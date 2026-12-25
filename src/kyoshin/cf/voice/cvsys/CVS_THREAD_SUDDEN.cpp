@@ -12,13 +12,13 @@ CVS_THREAD_SUDDEN* CVS_THREAD_SUDDEN::create() {
     if (CCharVoiceMan::dispatchById(1, 0) == NULL) {
         return NULL;
     }
-    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_SUDDEN));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_SUDDEN));
     if (mem == NULL) {
         return NULL;
     }
 
     CVS_THREAD_SUDDEN* self = new (mem) CVS_THREAD_SUDDEN();
-    self->mState = static_cast<void (CVS_THREAD::*)()>(
+    self->mState = static_cast<State>(
         &CVS_THREAD_SUDDEN::clearIdleSlot);
     return self;
 }

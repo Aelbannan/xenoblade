@@ -11,18 +11,8 @@
 extern char*       sVoicePathTemplates[2]; // voice path template pair (path, null)
 
 cf::CCharVoice::CCharVoice()
-{
-    int zero = 0;
-    char* name = "";
-    mOwner          = (cf::CfObjectModel*)zero;
-    mVoiceId        = -1;
-    mPriorityCheck  = -1;
-    mSoundHandle    = -1;
-    mFileNameLen    = strlen(name);
-    strcpy(mFileName, name);
-    mField34        = zero;
-    mBattleSndHandle = 0xFFFF;
-}
+    : mOwner(0), mVoiceId(-1), mPriorityCheck(-1), mSoundHandle(-1), mFileName(""), mField34(0),
+      mBattleSndHandle(0xFFFF) {}
 
 void cf::CCharVoice::attachOwner(cf::CfObjectModel* owner)
 {
@@ -44,13 +34,12 @@ void cf::CCharVoice::attachOwner(cf::CfObjectModel* owner)
         if (posType == 8) posType = 3;
 
         char* vp = sVoicePathTemplates[0];
-        mFileNameLen = strlen(vp);
-        strcpy(mFileName, vp);
+        mFileName = vp;
 
-        mFileName[0x0A] = '0' + (posType / 10);
-        mFileName[0x0B] = '0' + (posType % 10);
-        mFileName[0x0F] = '0' + (posType / 10);
-        mFileName[0x10] = '0' + (posType % 10);
+        mFileName.mString[0x0A] = '0' + (posType / 10);
+        mFileName.mString[0x0B] = '0' + (posType % 10);
+        mFileName.mString[0x0F] = '0' + (posType / 10);
+        mFileName.mString[0x10] = '0' + (posType % 10);
 
         mField34     = 0x12;
         mSoundHandle = -1;
@@ -61,8 +50,8 @@ void cf::CCharVoice::attachOwner(cf::CfObjectModel* owner)
     }
 }
 
-// Format voice file path into buffer
-bool formatVoiceFilePath(char* buffer, int index, int value)
+// Writes the path of a voice file: character index, voice number.
+bool formatVoiceFilePath(ml::FixStr<32>& path, int index, int value)
 {
     if (index < 1 || index > 13) return false;
     if (value < 0 || value > 9999) return false;
@@ -74,16 +63,15 @@ bool formatVoiceFilePath(char* buffer, int index, int value)
 
     // Copy the template and store its length.
     char* src = sVoicePathTemplates[0];
-    *(u32*)(buffer + 0x20) = strlen(src);
-    strcpy(buffer, src);
+    path = src;
 
     // index digit pair (written at two pc slots), then value 4-wide.
     int idxTens = index / 10;
-    buffer[0x0A] = '0' + idxTens;
-    buffer[0x0F] = '0' + idxTens;
+    path.mString[0x0A] = '0' + idxTens;
+    path.mString[0x0F] = '0' + idxTens;
     int idxOnes = index % 10;
-    buffer[0x0B] = '0' + idxOnes;
-    buffer[0x10] = '0' + idxOnes;
+    path.mString[0x0B] = '0' + idxOnes;
+    path.mString[0x10] = '0' + idxOnes;
 
     int hi = value / 100;
     int lo = value % 100;
@@ -91,10 +79,10 @@ bool formatVoiceFilePath(char* buffer, int index, int value)
     int hiOnes = (u32)hi % 10;
     int loTens = (u32)lo / 10;
     int loOnes = (u32)lo % 10;
-    buffer[0x12] = '0' + hiTens;
-    buffer[0x13] = '0' + hiOnes;
-    buffer[0x15] = '0' + loTens;
-    buffer[0x16] = '0' + loOnes;
+    path.mString[0x12] = '0' + hiTens;
+    path.mString[0x13] = '0' + hiOnes;
+    path.mString[0x15] = '0' + loTens;
+    path.mString[0x16] = '0' + loOnes;
 
     return true;
 }
@@ -108,7 +96,7 @@ void cf::CCharVoice::updatePosition()
     if ((flags & 2) || (flags & 0x80000000)) {
         if (mSoundHandle == -1) return;
 
-        if (MenuSndManager::isSeStopped(mFileName) != 0) {
+        if (MenuSndManager::isSeStopped(mFileName.c_str()) != 0) {
             mVoiceId     = -1;
             mSoundHandle = -1;
             return;
@@ -168,7 +156,7 @@ void cf::CCharVoice::stopVoiceA()
 
     if ((flags & 2) || (flags & 0x80000000)) {
         if (mSoundHandle != -1) {
-            MenuSndManager::stopSe(mFileName, 0.0f);
+            MenuSndManager::stopSe(mFileName.c_str(), 0.0f);
             mVoiceId     = -1;
             mSoundHandle = -1;
         }
@@ -181,6 +169,11 @@ void cf::CCharVoice::stopVoiceA()
             mBattleSndHandle  = 0xFFFF;
         }
     }
+}
+
+// One character of the file name, for writing a digit.
+static inline char& digitAt(ml::FixStr<32>& name, int i) {
+    return name.mString[i];
 }
 
 bool cf::CCharVoice::playGated(float volume,
@@ -200,7 +193,7 @@ bool cf::CCharVoice::playGated(float volume,
 
         if ((flags & 2) || (flags & 0x80000000)) {
             if (mSoundHandle != -1) {
-                MenuSndManager::stopSe(mFileName, 0.0f);
+                MenuSndManager::stopSe(mFileName.c_str(), 0.0f);
                 mVoiceId     = -1;
                 mSoundHandle = -1;
             }
@@ -227,12 +220,12 @@ bool cf::CCharVoice::playGated(float volume,
         int b    = (u32)v100 % 10;                       // hundreds
         int c    = (u32)rem / 10;                        // tens
         int d    = (u32)rem % 10;                        // ones
-        mFileName[mField34 + 0] = '0' + a;
-        *((char*)((u32)mField34 + (u32)this) + 0x11) = '0' + b;
-        *((char*)((u32)mField34 + (u32)this) + 0x13) = '0' + c;
-        *((char*)((u32)mField34 + (u32)this) + 0x14) = '0' + d;
+        digitAt(mFileName, mField34 + 0) = '0' + a;
+        digitAt(mFileName, mField34 + 1) = '0' + b;
+        digitAt(mFileName, mField34 + 3) = '0' + c;
+        digitAt(mFileName, mField34 + 4) = '0' + d;
 
-        s32 h = MenuSndManager::playSe(mFileName, 1, fadeTime);
+        s32 h = MenuSndManager::playSe(mFileName.c_str(), 1, fadeTime);
         mSoundHandle = h;
 
         if (h != -1) {
@@ -268,7 +261,7 @@ void cf::CCharVoice::stopVoiceB()
 
     if ((flags & 2) || (flags & 0x80000000)) {
         if (mSoundHandle != -1) {
-            MenuSndManager::stopSe(mFileName, 0.0f);
+            MenuSndManager::stopSe(mFileName.c_str(), 0.0f);
             mVoiceId     = -1;
             mSoundHandle = -1;
         }

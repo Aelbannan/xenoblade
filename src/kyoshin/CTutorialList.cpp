@@ -542,16 +542,16 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
                               : "fileID_1";
         u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x61);
         char* texName = MakeTplNameSysFile((u32)msgId);
-        TPLPalette* obj =
+        TPLPalette* tex =
             static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                 texName, 0));
-        if (obj != 0) {
-            PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", obj);
+        if (tex != 0) {
+            PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", tex);
             // The pane takes the size of the texture. Both are lhz-loaded before the pane lookup; the
             // u16->f32 stores expand to MWCC's 0x4330-magic int-to-double
             // sequence against the .sdata2 pool constant.
-            u16 width = obj->descriptorArray->textureHeader->width;
-            u16 height = obj->descriptorArray->textureHeader->height;
+            u16 width = tex->descriptorArray->textureHeader->width;
+            u16 height = tex->descriptorArray->textureHeader->height;
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane();
             pane = pane->FindPaneByName("pic_soatbtn", true);
             if (pane != 0) {

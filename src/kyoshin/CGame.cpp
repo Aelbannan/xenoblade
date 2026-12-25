@@ -147,14 +147,14 @@ void CGame::wkRender() {
 // In 16:9 (wide==true), use the full framebuffer dimensions.
 // @param wide true = 16:9 content, false = 4:3 content with letterbox borders
 void CGame::setLetterbox(bool wide) {
-    CGame* self;
+    CGame* game;
     s32 height;
 
-    self = spInstance;
-    if (self == nullptr) {
+    game = spInstance;
+    if (game == nullptr) {
         return;
     }
-    if (self->mView == nullptr) {
+    if (game->mView == nullptr) {
         return;
     }
 
@@ -163,7 +163,7 @@ void CGame::setLetterbox(bool wide) {
         // mLetterboxBorder is shifted left by 1 (= *2) to account for both top and bottom.
         height = (s16)(CDeviceVI::getRenderModeObj()->efbHeight
             - ((u32)(u16)spInstance->mLetterboxBorder << 1));
-        setViewRect(self->mView, 0, (s16)((u16)self->mLetterboxBorder - 1),
+        setViewRect(game->mView, 0, (s16)((u16)game->mLetterboxBorder - 1),
             CDeviceVI::getRenderModeObj()->fbWidth, (s16)height);
     } else {
         // Full 16:9 viewport; using spInstance directly to match retail regalloc.

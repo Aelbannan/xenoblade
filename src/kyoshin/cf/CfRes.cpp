@@ -368,7 +368,7 @@ int cf::CfRes::tryLoadPreloadMapById(u32 packed, int arg2) {
 
 // Not while a map is changing.
 void cf::CfRes::runUpdatePipeline() {
-    if (cf::CfGameManager::checkFlags_48000() != 0 || CfRes_checkFlags_2000400() != 0) {
+    if (cf::CfGameManager::isEventBusy() != 0 || CfRes_checkFlags_2000400() != 0) {
         return;
     }
     KyoshinHeap::hasPreloadWhole();
@@ -377,7 +377,7 @@ void cf::CfRes::runUpdatePipeline() {
     KyoshinHeap::getPreloadWhole();
 }
 
-int cf::CfGameManager::checkFlags_48000() {
+int cf::CfGameManager::isEventBusy() {
     return (gmGameFlags.mBits & 0x00048000) != 0 ? 1 : 0;
 }
 

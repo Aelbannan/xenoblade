@@ -3219,14 +3219,14 @@ void CItemBoxGrid::tick() {
         u16 val = page->GetItemId(idx);
         if (!val) return;
         mState = ITEM_GRID_STATE_MESSAGE_OPENING;
-        char* obj;
+        char* text;
         if (page->GetKind(idx) == 3) {
-            obj = page->GetItemName(idx);
+            text = page->GetItemName(idx);
         } else {
-            obj = BdatGetPtrDirect(itemBoxGrid_shopItemIdTable, "help", val);
+            text = BdatGetPtrDirect(itemBoxGrid_shopItemIdTable, "help", val);
         }
         mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-        mMessageWin.setKindContent(obj, 0);
+        mMessageWin.setKindContent(text, 0);
         mMessageWin.applyKind(1);
         mMessageWin.openPhase1();
         mCur18.SetVisible(0);
@@ -4299,7 +4299,7 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
                     list = holder.get();
                     cf::CfObjEnumList::sObjInfo* slot = list->getEntryAt(0);
                     if (slot->object) {
-                        cf::CfObjectPc* mv = getCfObjectPc(static_cast<cf::CfObjectMove*>(slot->object));
+                        cf::CfObjectPc* mv = getCfObjectPc(slot->object);
                         if ((u8)pass == mv->mDataIndex) {
                             mv->setupFrame(0);
                             break;
@@ -4389,16 +4389,16 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         bindLayoutAnimTransform(mpLayout, &mAnimInfoIn, mArcResAcc, "mf02_box01_box_in_info.brlan");
         bindLayoutAnimTransform(mpLayout, &mAnimSelect, mArcResAcc, "mf02_box01_box_slct.brlan");
         ApplyFontToTxtPanes(mpLayout->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
-        nw4r::ut::PackedFont* font60 = CUICfManager::getBattleFont01();
-        setLayoutTextBoxFont(mpLayout, "txt_pg00", font60);
-        setLayoutTextBoxFont(mpLayout, "txt_pg01", font60);
-        nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
+        nw4r::ut::PackedFont* battleFont01 = CUICfManager::getBattleFont01();
+        setLayoutTextBoxFont(mpLayout, "txt_pg00", battleFont01);
+        setLayoutTextBoxFont(mpLayout, "txt_pg01", battleFont01);
+        nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
         for (u8 i = 1; i <= 0x1e; i++) {
             char nameBuf[0x20];
             sprintf(nameBuf, "txt_num%02d", i);
-            setLayoutTextBoxFont(mpLayout, nameBuf, font9C);
+            setLayoutTextBoxFont(mpLayout, nameBuf, battleFont02);
         }
-        setLayoutTextBoxFont(mpLayout, "txt_buyvalue02", font9C);
+        setLayoutTextBoxFont(mpLayout, "txt_buyvalue02", battleFont02);
         mpLayout->SetAnimationEnable(mAnimInfoIn, 0);
         mpLayout->SetAnimationEnable(mAnimSelect, 0);
         mpLayout->SetAnimationEnable(mAnimIn, 1);

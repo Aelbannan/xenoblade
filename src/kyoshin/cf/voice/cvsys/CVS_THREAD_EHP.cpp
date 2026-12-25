@@ -10,14 +10,6 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
-// 4-byte-strided walk view over the rotating handle slots: each step lands
-// one cf::CfObjectActor* later, with the slot always seen at offset 0x2C.
-struct CVSlotWalk {
-    u8 _00[0x2C];
-    cf::CfObjectActor* slot;
-};
-
-
 namespace cf {
 
 // Creates the thread when the HP of the target has just dropped below a threshold (all
@@ -56,13 +48,13 @@ CVS_THREAD_EHP* CVS_THREAD_EHP::create(cf::CfObjectActor* handle, cf::CfObjectAc
     if (CCharVoiceMan::dispatchById(0xB4, 1) == NULL) {
         return NULL;
     }
-    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_EHP));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_EHP));
     if (mem == NULL) {
         return NULL;
     }
 
     CVS_THREAD_EHP* thread = new (mem) CVS_THREAD_EHP(handle, owner2, hp);
-    thread->mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::selectEhpVoiceByHp);
+    thread->mState = static_cast<State>(&CVS_THREAD_EHP::selectEhpVoiceByHp);
     return thread;
 }
 
@@ -85,7 +77,7 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
         if (lowGauge != 0) {
             // Low-gauge path: install the slot-state triple, collect free
             // rotating handles, pick a random index among them.
-            mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::startEhpVoice);
+            mState = static_cast<State>(&CVS_THREAD_EHP::startEhpVoice);
             cf::CfObjectActor* exclude = this->mOwnerActor;
 
             int count = collectIdleVoices((cf::CfObjectActor**)this->mRotatingVoiceHandles, 3, exclude);
@@ -108,7 +100,7 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
 
             int highGauge = frac <= 0.3f && 0.3f < ratio;
             if (highGauge != 0) {
-                mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::playEhpSlot2);
+                mState = static_cast<State>(&CVS_THREAD_EHP::playEhpSlot2);
                 cf::CfObjectActor* handle = this->mOwnerActor;
 
                 // Bias a non-null handle to its embedded CCharVoice.
@@ -130,7 +122,7 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
 // a voice ID from the owner's battle state and play it on the rotating slot's
 // embedded CCharVoice. Any failure falls back to the playback-start virtual.
 void CVS_THREAD_EHP::startEhpVoice() {
-    mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::advanceEhpSlotIndex);
+    mState = static_cast<State>(&CVS_THREAD_EHP::advanceEhpSlotIndex);
     cf::CfObjectActor* owner = this->mOwnerActor;
 
     int voiceId = -1;
@@ -216,7 +208,7 @@ void CVS_THREAD_EHP::advanceEhpSlotIndex() {
 
     // Re-install startEhpVoice unless the index landed on the stop index.
     if (this->mCurrentRotatingIndex != this->mStopSlotIndex) {
-        mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::startEhpVoice);
+        mState = static_cast<State>(&CVS_THREAD_EHP::startEhpVoice);
     } else {
         this->PlayThreadVoice();
     }
@@ -231,7 +223,7 @@ void CVS_THREAD_EHP::playEhpSlot2() {
         return;
     }
 
-    mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_EHP::EhpVxOnComplete);
+    mState = static_cast<State>(&CVS_THREAD_EHP::EhpVxOnComplete);
     cf::CfObjectActor* handle = this->mOwnerActor;
 
     handle = pickIdleVoice(handle);
@@ -276,16 +268,11 @@ void CVS_THREAD_EHP::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     }
 
     // Rotating slots 0x2C..0x34 (count in mSlotCount)
-    CVSlotWalk* cursor = (CVSlotWalk*)this;
-    int i;
-    for (i = 0; i < this->mSlotCount; i++) {
-        handle = cursor->slot;
-        biased = handle;
+    for (int i = 0; i < this->mSlotCount; i++) {
+        biased = mRotatingVoiceHandles[i];
         if (biased == voicePtr) {
-            cursor->slot = NULL;
+            mRotatingVoiceHandles[i] = NULL;
         }
-        // advance one handle slot
-        cursor = (CVSlotWalk*)((cf::CfObjectActor**)cursor + 1);
     }
 }
 

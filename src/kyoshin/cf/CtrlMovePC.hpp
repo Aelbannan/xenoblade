@@ -40,7 +40,7 @@ public:
     bool checkSlowStall();
     bool checkLongStall();
     void requestReposition();
-    void func_8019A9C4();
+    void tickBattle(); // name-guess
     int updateWalk();
     int enterApproach();
     inline bool ensureTask();

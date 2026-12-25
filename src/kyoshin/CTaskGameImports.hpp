@@ -43,7 +43,7 @@ extern UnkClass_805764CC* getInstance();
 // Picks the mode that movePrepFade starts.
 extern u8 gMoveHookFlag;
 
-int formatVoiceFilePath(char* buffer, int index, int value);
+int formatVoiceFilePath(ml::FixStr<32>& path, int index, int value);
 
 class CLoad;
 class CBattery;

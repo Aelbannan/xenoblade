@@ -24,7 +24,6 @@ s32 MPV_IsEmptyBpic(const u8* data, s32 size, s32 flags) {
     u32 w1 = p[1];
     u32 cur;
     u32 v6;
-    u32 d22;
     int m;
     int tc;
     int rb;
@@ -72,33 +71,25 @@ s32 MPV_IsEmptyBpic(const u8* data, s32 size, s32 flags) {
         if (bit == 0) return 0;
     }
 
-    /* macroblock_type of first block (peek 6 bits).
-     * 17.6 goto-gate: retail lays out a linear ble/beq dispatch with both
-     * consume blocks forward plus a `b` to the outlined return. Plain
-     * if/else-if inlines the returns; the gate keeps them outlined
-     * (same family as CriWare mps_del MPS_CheckDelim). */
+    /* macroblock_type of first block (peek 6 bits). */
     {
         v6 = cur >> 26;
         if (bitpos > 26) v6 |= next >> (58 - bitpos);
-        d22 = v6 - 22u;
-        if (d22 <= 1u)
-            goto mb1_p5;
-        if (v6 == 11u)
-            goto mb1_p6;
-        goto mb1_ret0;
-mb1_p5:
-        bitpos += 5;
-        if (bitpos >= 32) { bitpos -= 32; cur = next << bitpos; next = *p++; }
-        else cur <<= 5;
-        goto mb1_join;
-mb1_p6:
-        bitpos += 6;
-        if (bitpos >= 32) { bitpos -= 32; cur = next << bitpos; next = *p++; }
-        else cur <<= 6;
-        goto mb1_join;
-mb1_ret0:
-        return 0;
-mb1_join: ;
+        switch (v6) {
+        case 22:
+        case 23:
+            bitpos += 5;
+            if (bitpos >= 32) { bitpos -= 32; cur = next << bitpos; next = *p++; }
+            else cur <<= 5;
+            break;
+        case 11:
+            bitpos += 6;
+            if (bitpos >= 32) { bitpos -= 32; cur = next << bitpos; next = *p++; }
+            else cur <<= 6;
+            break;
+        default:
+            return 0;
+        }
     }
 
     /* skip a run of "empty" macroblock codes */
@@ -141,28 +132,23 @@ mb1_join: ;
     }
 
     /* one more macroblock_type (peek 6 bits). `cur`/`next` are dead after
-     * this point: only the bit position and read pointer advance.
-     * 17.6 goto-gate, same as the first block above. */
+     * this point: only the bit position and read pointer advance. */
     {
         v6 = cur >> 26;
         if (bitpos > 26) v6 |= next >> (58 - bitpos);
-        d22 = v6 - 22u;
-        if (d22 <= 1u)
-            goto mb2_p5;
-        if (v6 == 11u)
-            goto mb2_p6;
-        goto mb2_ret0;
-mb2_p5:
-        bitpos += 5;
-        if (bitpos >= 32) { bitpos -= 32; p++; }
-        goto mb2_join;
-mb2_p6:
-        bitpos += 6;
-        if (bitpos >= 32) { bitpos -= 32; p++; }
-        goto mb2_join;
-mb2_ret0:
-        return 0;
-mb2_join: ;
+        switch (v6) {
+        case 22:
+        case 23:
+            bitpos += 5;
+            if (bitpos >= 32) { bitpos -= 32; p++; }
+            break;
+        case 11:
+            bitpos += 6;
+            if (bitpos >= 32) { bitpos -= 32; p++; }
+            break;
+        default:
+            return 0;
+        }
     }
 
     /* byte offset of the next unconsumed bit must stay within `size` */

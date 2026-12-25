@@ -45,7 +45,8 @@ public:
     // Flag/float accessors emitted out of line in CfCam.cpp. name-guess: named by the bits.
     unsigned int isInWater() const { return (mMoveFlags.mBits >> 1) & 1; }
     int isPushedByObject() { return (mMoveFlags.mBits >> 13) & 1; }
-    int getBit23_4EC() { return (mMoveFlags.mBits >> 23) & 1; }
+    // Collision flag 0x8000 of the floor.
+    int isOnFlaggedFloor() { return (mMoveFlags.mBits >> 23) & 1; }
     int isOnVolume() { return (mMoveFlags.mBits >> 24) & 1; }
     int hasHitWall() { return (mMoveFlags.mBits >> 25) & 1; }
     int isOnJumpGimmick() { return (mMoveFlags.mBits >> 26) & 1; }

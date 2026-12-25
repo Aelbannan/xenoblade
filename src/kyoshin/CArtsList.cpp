@@ -189,12 +189,12 @@ void CArtsPcSelect::refreshDisplay() {
     // The chosen character.
     {
         u8 id = getPcId(mIndex);
-        char* tex =
+        char* texName =
             MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2",
                                         id) &
                           0xFFFF);
         TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc
-                        ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tex, 0));
+                        ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mpLayout,
                           "pic_face00", res);
@@ -208,11 +208,11 @@ void CArtsPcSelect::refreshDisplay() {
             prev = mPcCount - 1;
         }
         u8 id = getPcId((u8)prev);
-        char* tex =
+        char* texName =
             MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon",
                                         id) &
                           0xFFFF);
-        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tex, 0));
+        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mpLayout,
                           "pic_face01", res);
@@ -226,11 +226,11 @@ void CArtsPcSelect::refreshDisplay() {
             next = 0;
         }
         u8 id = getPcId((u8)next);
-        char* tex =
+        char* texName =
             MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon",
                                         id) &
                           0xFFFF);
-        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tex, 0));
+        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mpLayout,
                           "pic_face02", res);
@@ -2177,32 +2177,32 @@ bool CArtsList::OnFileEvent(CEventFile* pEventFile) {
     nw4r::ut::Font* font =
         CDeviceFont::getFontInfo(1)->getFont();
     ApplyFontToTxtPanes(pane, font);
-    nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
-    if (font9C != 0) {
+    nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
+    if (battleFont02 != 0) {
         setLayoutTextBoxFont(mpLayout,
-                                                "txt_ap00", font9C);
+                                                "txt_ap00", battleFont02);
         setLayoutTextBoxFont(mpLayout,
-                                                "txt_ap09", font9C);
+                                                "txt_ap09", battleFont02);
         setLayoutTextBoxFont(mpLayout,
-                                                "txt_ap10", font9C);
+                                                "txt_ap10", battleFont02);
         setLayoutTextBoxFont(mpLayout,
-                                                "txt_ap11", font9C);
+                                                "txt_ap11", battleFont02);
         setLayoutTextBoxFont(mpLayout,
-                                                "txt_ap12", font9C);
+                                                "txt_ap12", battleFont02);
         setLayoutTextBoxFont(mpLayout,
-                                                "txt_ap13", font9C);
+                                                "txt_ap13", battleFont02);
         setLayoutTextBoxFont(mpLayout,
-                                                "txt_pt00", font9C);
+                                                "txt_pt00", battleFont02);
         setLayoutTextBoxFont(mpLayout,
-                                                "txt_pt09", font9C);
+                                                "txt_pt09", battleFont02);
         setLayoutTextBoxFont(mpLayout,
-                                                "txt_pt10", font9C);
+                                                "txt_pt10", battleFont02);
         setLayoutTextBoxFont(mpLayout,
-                                                "txt_pt11", font9C);
+                                                "txt_pt11", battleFont02);
         setLayoutTextBoxFont(mpLayout,
-                                                "txt_pt12", font9C);
+                                                "txt_pt12", battleFont02);
         setLayoutTextBoxFont(mpLayout,
-                                                "txt_pt13", font9C);
+                                                "txt_pt13", battleFont02);
     }
     mpLayout->SetAnimationEnable(mAnimInfoIn, 0);
     mpLayout->SetAnimationEnable(mAnimIn, 1);

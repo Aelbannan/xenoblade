@@ -672,7 +672,7 @@ int CEquipChange::RunMainFlow() {
         if (holder.get()->mObjList.mCount >= 1) {
             cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
             if (slot->object != 0) {
-                getCfObjectPc(static_cast<cf::CfObjectMove*>(slot->object))->setupFrame(0);
+                getCfObjectPc(slot->object)->setupFrame(0);
             }
         }
     }
@@ -1313,14 +1313,14 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         ApplyFontToTxtPanes(root, fontObj->getFont());
 
         // Seed the label textboxes with the shared text object.
-        nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
-        if (font9C != NULL) {
-            setLayoutTextBoxFont(mpLayout, "txt_num00", font9C);
-            setLayoutTextBoxFont(mpLayout, "txt_num01", font9C);
-            setLayoutTextBoxFont(mpLayout, "txt_num02", font9C);
-            setLayoutTextBoxFont(mpLayout, "txt_num03", font9C);
-            setLayoutTextBoxFont(mpLayout, "txt_num04", font9C);
-            setLayoutTextBoxFont(mpLayout, "txt_num05", font9C);
+        nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
+        if (battleFont02 != NULL) {
+            setLayoutTextBoxFont(mpLayout, "txt_num00", battleFont02);
+            setLayoutTextBoxFont(mpLayout, "txt_num01", battleFont02);
+            setLayoutTextBoxFont(mpLayout, "txt_num02", battleFont02);
+            setLayoutTextBoxFont(mpLayout, "txt_num03", battleFont02);
+            setLayoutTextBoxFont(mpLayout, "txt_num04", battleFont02);
+            setLayoutTextBoxFont(mpLayout, "txt_num05", battleFont02);
         }
 
         mpLayout->SetAnimationEnable(mAnimInfoIn, 0);

@@ -816,7 +816,7 @@ void cf::CfCamFollow::syncCamFlags(cf::CfObjectMove* arg) {
         setFollowFlag(0x80, testAnimMoveBit(x));
         setFollowFlag(0x40, x->isInWater());
         setFollowFlag(0x200, x->hasHitWall());
-        setFollowFlag(0x20, x->getBit23_4EC());
+        setFollowFlag(0x20, x->isOnFlaggedFloor());
         setFollowFlag(0x8000, x->hasMoveFlag(0x400000));
         setFollowFlag(0x10000, x->hasMoveFlag(0x40000000));
         magFlag = mSourceMove.length() < 0.01f;

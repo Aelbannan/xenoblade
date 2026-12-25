@@ -38,11 +38,11 @@ CVS_THREAD_PARTY_GAGE* CVS_THREAD_PARTY_GAGE::create(int owner1, int owner2) {
     if (member == NULL) return NULL;
     if (CCharVoiceMan::dispatchById(0x8c, 1) == NULL) return NULL;
 
-    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_PARTY_GAGE));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_PARTY_GAGE));
     if (mem == NULL) return NULL;
 
     CVS_THREAD_PARTY_GAGE* thread = new (mem) CVS_THREAD_PARTY_GAGE(member, gauge, (u32)level);
-    thread->mState = static_cast<void (CVS_THREAD::*)()>(
+    thread->mState = static_cast<State>(
         &CVS_THREAD_PARTY_GAGE::advanceA);
     return thread;
 }
@@ -52,7 +52,7 @@ CVS_THREAD_PARTY_GAGE* CVS_THREAD_PARTY_GAGE::create(int owner1, int owner2) {
 // party-member handle is present and idle, plays a threshold-dependent voice;
 // otherwise fires the playback-start virtual (blank1).
 void CVS_THREAD_PARTY_GAGE::advanceA() {
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_PARTY_GAGE::advanceB);
     cf::CfObjectActor* member = this->partyMember;
 
@@ -85,7 +85,7 @@ void CVS_THREAD_PARTY_GAGE::advanceA() {
 void CVS_THREAD_PARTY_GAGE::advanceB() {
     if (isThreadVoiceActive() != 0) return;
 
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_PARTY_GAGE::notifyDone);
 
     if (this->partyMember != NULL && this->gaugeData != NULL &&

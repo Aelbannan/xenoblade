@@ -1314,7 +1314,7 @@ kyoshin/cf/CPartsChange.cpp:
 	.sdata      start:0x80664DE0 end:0x80664DF0
 	.sdata2     start:0x8066A370 end:0x8066A378
 
-kyoshin/cf/CPartsChangeMan.cpp:
+kyoshin/cf/CfPopManager.cpp:
 	extab       start:0x8000F330 end:0x8000F47C
 	extabindex  start:0x8002A104 end:0x8002A2D8
 	.text       start:0x801931D0 end:0x80198710

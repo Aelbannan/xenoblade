@@ -700,11 +700,11 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
 
-        nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
-        if (font9C != 0) {
-            setLayoutTextBoxFont(mLayout, "txt_gold00", font9C);
-            setLayoutTextBoxFont(mLayout, "txt_gold01", font9C);
-            setLayoutTextBoxFont(mLayout, "txt_exp01", font9C);
+        nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
+        if (battleFont02 != 0) {
+            setLayoutTextBoxFont(mLayout, "txt_gold00", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_gold01", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_exp01", battleFont02);
         }
         LayoutSetTextBoxFmtValue(mLayout, "txt_gold01", BdatTouchStringCell("MNU_item", "name", 3), 0);
         enableFrameAnim();

@@ -45,8 +45,7 @@ CPartyStateWin::CPartyStateWin(CMenuPTState* menu, CScn* menuScene)
 CPartyStateWin::~CPartyStateWin() {}
 
 void CPartyStateWin::OpenWindow() {
-    mView = static_cast<CProc*>(CTaskGame::getInstance()->getThread())
-                  ->pssCreateView("CPartyStateWin", CTaskGame::getInstance()->getView(), 0);
+    mView = CTaskGame::getInstance()->getThread()->pssCreateView("CPartyStateWin", CTaskGame::getInstance()->getView(), 0);
 
     CView* mainView = cf::CfGameManager::getMainView();
     ml::CRect16 rect = mainView->getRect();
@@ -109,11 +108,11 @@ void CPartyStateWin::TeardownWindow() {
         mScene->SetRemove();
         mScene = 0;
     }
-    CWorkThread* thread = mView;
-    if (thread != 0) {
-        WORK_ID wid = thread->mWorkID;
+    CView* view = mView;
+    if (view != 0) {
+        WORK_ID wid = view->mWorkID;
         CTaskGame* game = CTaskGame::getInstance();
-        static_cast<CProc*>(game->mThread)->pssDetachView(wid);
+        game->mThread->pssDetachView(wid);
         mView->wkSetEvent(CWorkThread::EVT_NONE);
         mView = 0;
     }
@@ -623,7 +622,7 @@ void CPartyStateWin::StateEquipRefresh() {
             if (holder.get()->mObjList.mCount >= 1) {
                 cf::CfObjEnumList::sObjInfo* slot = holder.get()->getEntryAt(0);
                 if (slot->object != 0) {
-                    getCfObjectPc(static_cast<cf::CfObjectMove*>(slot->object))->setupFrame(0);
+                    getCfObjectPc(slot->object)->setupFrame(0);
                 }
             }
         }

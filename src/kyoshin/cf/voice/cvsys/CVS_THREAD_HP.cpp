@@ -49,13 +49,13 @@ CVS_THREAD_HP* CVS_THREAD_HP::create(cf::CfObjectActor* handle, int arg) {
     if (CCharVoiceMan::dispatchById(0xD2, 1) == NULL) {
         return NULL;
     }
-    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_HP));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_HP));
     if (mem == NULL) {
         return NULL;
     }
 
     CVS_THREAD_HP* self = new (mem) CVS_THREAD_HP(handle, voiceId);
-    self->mState = static_cast<void (CVS_THREAD::*)()>(
+    self->mState = static_cast<State>(
         &CVS_THREAD_HP::advancePlay);
     return self;
 }
@@ -64,7 +64,7 @@ CVS_THREAD_HP* CVS_THREAD_HP::create(cf::CfObjectActor* handle, int arg) {
 // pointer, then if the voice handle slot is present and idle, play the HP-change
 // voice ID; on failure fire the playback-start virtual (PlayThreadVoice).
 void CVS_THREAD_HP::advancePlay() {
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_HP::playChange);
 
     cf::CfObjectActor* handle = this->mVoiceHandle;
@@ -84,7 +84,7 @@ void CVS_THREAD_HP::playChange() {
     if (isThreadVoiceActive() != 0) {
         return;
     }
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_HP::notifyComplete);
 
     // Pick a random idle handle, excluding this thread's own voice slot.

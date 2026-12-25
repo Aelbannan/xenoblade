@@ -252,13 +252,13 @@ CMenuPTGauge* CMenuPTGauge::getInstance() {
 void CMenuPTGauge::tickSP() {
     // When the gauge is active (phase 2) on the default action and the party
     // value hits 300, switch to the special action with a 300-frame counter.
-    CMenuPTGauge* self = CMenuPTGauge::sInstance;
-    if (self->mPhase == 2) {
-        if (self->mActionIdx < 1) {
+    CMenuPTGauge* gauge = CMenuPTGauge::sInstance;
+    if (gauge->mPhase == 2) {
+        if (gauge->mActionIdx < 1) {
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
             if (bm->mPartyGauge.gaugeValue == 0x12c) {
-                self->mActionIdx = 1;
-                self->mSpecialGaugeTimer = 0x12c;
+                gauge->mActionIdx = 1;
+                gauge->mSpecialGaugeTimer = 0x12c;
             }
         }
     }

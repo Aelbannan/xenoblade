@@ -22,12 +22,6 @@ class CfObjectMove;
 class CfObjectImpl;  // kyoshin/cfsys/CfObjectImpl.hpp
 class CfObjectModel;
 
-// Object stored at parent+0x700: the first word is a handle pointer
-// (null-checked after the entry-build dispatch by CfResPcImpl_open).
-struct CfResPc700Obj {
-    /* 0x00 */ u8* field_00;
-};
-
 // Resource driver of a playable character.
 class CfResPcImpl : public CfResImpl {
 public:

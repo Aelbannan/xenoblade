@@ -236,14 +236,14 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
     if (CCharVoiceMan::dispatchById(0x46, 1) == NULL) {
         return NULL;
     }
-    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BATTLE_END_SP));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BATTLE_END_SP));
     if (mem == NULL) {
         return NULL;
     }
 
     CVS_THREAD_BATTLE_END_SP* self =
         new (mem) CVS_THREAD_BATTLE_END_SP(count, cmdString, active);
-    self->mState = static_cast<void (CVS_THREAD::*)()>(
+    self->mState = static_cast<State>(
         &CVS_THREAD_BATTLE_END_SP::resetAndSweep);
     return self;
 }
@@ -253,7 +253,7 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
 // together with the one before. The sequence ends when a speaker is missing or a
 // request is refused.
 void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_BATTLE_END_SP::resetState);
 
     do {
@@ -277,7 +277,7 @@ void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
 // (offsets 0x00..0x08) to resetAndSweep.
 void CVS_THREAD_BATTLE_END_SP::resetState() {
     if (isThreadVoiceActive() == 0) {
-        mState = static_cast<void (CVS_THREAD::*)()>(
+        mState = static_cast<State>(
             &CVS_THREAD_BATTLE_END_SP::resetAndSweep);
     }
 }

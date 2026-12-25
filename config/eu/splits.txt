@@ -768,7 +768,7 @@ kyoshin/cf/CPartsChange.cpp:
 	extabindex  start:0x8002A34C end:0x8002A388
 	.text       start:0x80194504 end:0x801948EC
 
-kyoshin/cf/CPartsChangeMan.cpp:
+kyoshin/cf/CfPopManager.cpp:
 	extab       start:0x8000F3C8 end:0x8000F514
 	extabindex  start:0x8002A388 end:0x8002A55C
 	.text       start:0x801948EC end:0x80199E2C

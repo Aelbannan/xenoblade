@@ -118,12 +118,12 @@ struct CfNandSaveImageV1 {
     u8 optdBlob[0x40];
 };
 
-int NandCheckSave(void* block);
+int NandCheckSave(CfNandSaveImage* image);
 // The pending-event handler consumes one dispatched NAND request: it applies
 // the per-type result, resolves the callback arguments and finally invokes
 // the queued completion callback. The flush pump prepends the request to the
 // ring before calling it.
-int NandImageMake(void* buf, bool flag);
+int NandImageMake(CfNandSaveImage* image, bool flag);
 
 class CScn;
 
@@ -139,7 +139,7 @@ char* sNandSaveFileStem = "monado";
 extern u8 gmVoiceFlag5D;
 
 // The order of the initializations is that of the members.
-cf::CfNandManager::CfNandManager(void* arg)
+cf::CfNandManager::CfNandManager(CScn* scene)
     : CTTask<cf::CfNandManager>(), IWorkEvent(), IScnRender(),
       mImageBuf(0) {
 
@@ -416,11 +416,10 @@ static inline u16 NandPackWeather(CfNandSaveImage* image) {
 // Assemble the on-media save image in the manager's staging buffer: the
 // 'USRD' header (version 0x70002), then each tagged region filled in place
 // and CRC16'd. Returns 0 when there is no buffer.
-int NandImageMake(void* buf, bool flag) {
-    if (buf == NULL) {
+int NandImageMake(CfNandSaveImage* image, bool flag) {
+    if (image == NULL) {
         return 0;
     }
-    CfNandSaveImage* image = (CfNandSaveImage*)buf;
     image->magic = 'USRD';
     image->headerSize = 0x10;
     image->totalSize = sizeof(CfNandSaveImage);
@@ -489,12 +488,11 @@ int NandImageMake(void* buf, bool flag) {
 
 // Validate the CRC chain of an on-media save image. Returns 1 when every
 // region checksum matches.
-int NandCheckSave(UNKTYPE* block) {
-    if (block == nullptr) {
+int NandCheckSave(CfNandSaveImage* image) {
+    if (image == nullptr) {
         return 0;
     }
     int result = 1;
-    CfNandSaveImage* image = (CfNandSaveImage*)block;
     u32 version = image->version;
     if (!(version == 0x70002 || version == 0x70001 || version == 0x60002)) {
         return 0;
@@ -866,15 +864,15 @@ int CfNandSaveImage::apply() {
 
 // Applies the image that was loaded and frees it. gNandTeardownFlag is set meanwhile, CSysWinScenarioLog reads it.
 int cf::CfNandManager::applyPendingImage() {
-    u8* none = 0;
-    u8* img = gpCfNandManager->mImageBuf ? gpCfNandManager->mImageBuf : none;
+    CfNandSaveImage* none = 0;
+    CfNandSaveImage* img = gpCfNandManager->mImageBuf ? gpCfNandManager->mImageBuf : none;
     if (img == none) {
         return 0;
     }
     gNandTeardownFlag = 1;
-    int result = ((CfNandSaveImage*)img)->apply();
+    int result = img->apply();
     gNandTeardownFlag = 0;
-    u8* still = gpCfNandManager->mImageBuf;
+    CfNandSaveImage* still = gpCfNandManager->mImageBuf;
     if (still != 0) {
         operator delete(still);
         gpCfNandManager->mImageBuf = 0;
@@ -1028,12 +1026,12 @@ void cf::CfNandManager::dispatchPendingEvent() {
         if (mPending.mCb != 0) {
             if (ok) {
                 if (type == 1 || type == 2) {
-                    if (NandCheckSave(mPending.mPayload) == 0) {
+                    if (NandCheckSave(static_cast<CfNandSaveImage*>(mPending.mPayload)) == 0) {
                         ok = 0;
                         result = 3;
                     }
                 } else if (type == 8) {
-                    if (NandCheckSave(mPending.mPayload) == 0) {
+                    if (NandCheckSave(static_cast<CfNandSaveImage*>(mPending.mPayload)) == 0) {
                         result = 3;
                         ok = 0;
                         mEventQueue.clear();
@@ -1113,11 +1111,10 @@ void cf::CfNandManager::resolveOp(u32 type, u8* ok, s32* result) {
 }
 
 // Build the image of an empty ('DMMY') slot. Returns 0 when there is no buffer.
-static inline int NandMakeDummyImage(u8* buf) {
-    if (buf == 0) {
+static inline int NandMakeDummyImage(CfNandSaveImage* image) {
+    if (image == 0) {
         return 0;
     }
-    CfNandSaveImage* image = (CfNandSaveImage*)buf;
     memset(image, 0, 0x248F0);
     image->magic = 'DMMY';
     image->headerSize = 0x10;
@@ -1130,11 +1127,10 @@ static inline int NandMakeDummyImage(u8* buf) {
 
 // Build an image whose slot is a valid but blank ('USRD') one. Returns 0 when
 // there is no buffer.
-static inline int NandMakeEmptyImage(u8* buf) {
-    if (buf == 0) {
+static inline int NandMakeEmptyImage(CfNandSaveImage* image) {
+    if (image == 0) {
         return 0;
     }
-    CfNandSaveImage* image = (CfNandSaveImage*)buf;
     memset(image, 0, 0x248F0);
     image->magic = 'USRD';
     image->headerSize = 0x10;
@@ -1223,11 +1219,11 @@ void cf::CfNandManager::flushEvents() {
             }
             return;
         } else if (type == 34) {
-            u8* buf = gpCfNandManager->allocImageBuf();
+            CfNandSaveImage* image = gpCfNandManager->allocImageBuf();
             if (gCfNandCaptureState == NAND_CAPTURE_COPIED) {
                 downsample();
             }
-            NandImageMake(buf, flag != 0);
+            NandImageMake(image, flag != 0);
             return;
         } else if (type == 35) {
             gpCfNandManager->makeDummyImage();
@@ -1241,7 +1237,7 @@ void cf::CfNandManager::flushEvents() {
                     nand.saveBanner(&CNandData::instance().mNandBanner);
                     return;
                 }
-                u8* image = gpCfNandManager->getImageBuf();
+                CfNandSaveImage* image = gpCfNandManager->getImageBuf();
                 mPending.mPayload = image;
                 if (type == 11) {
                     nand.save(fileName.c_str(), image, mPending.mTag, 0, 0x34);

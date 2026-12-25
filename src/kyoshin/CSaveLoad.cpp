@@ -1323,34 +1323,34 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
                             CDeviceFont::getFontInfo(1))->getFont());
 
     // Japanese-only caption strings applied to fixed pane names
-    nw4r::ut::PackedFont* fontD8 = CUICfManager::getBattleFont03();
-    if (fontD8 != nullptr) {
-        setLayoutTextBoxFont(mLayout, "txt_lv01", fontD8);
-        setLayoutTextBoxFont(mLayout, "txt_lvpara01", fontD8);
-        setLayoutTextBoxFont(mLayout, "txt_lv02", fontD8);
-        setLayoutTextBoxFont(mLayout, "txt_lvpara02", fontD8);
-        setLayoutTextBoxFont(mLayout, "txt_lv03", fontD8);
-        setLayoutTextBoxFont(mLayout, "txt_lvpara03", fontD8);
+    nw4r::ut::PackedFont* battleFont03 = CUICfManager::getBattleFont03();
+    if (battleFont03 != nullptr) {
+        setLayoutTextBoxFont(mLayout, "txt_lv01", battleFont03);
+        setLayoutTextBoxFont(mLayout, "txt_lvpara01", battleFont03);
+        setLayoutTextBoxFont(mLayout, "txt_lv02", battleFont03);
+        setLayoutTextBoxFont(mLayout, "txt_lvpara02", battleFont03);
+        setLayoutTextBoxFont(mLayout, "txt_lv03", battleFont03);
+        setLayoutTextBoxFont(mLayout, "txt_lvpara03", battleFont03);
     }
 
     // Localized caption strings applied to fifteen fixed pane names
-    nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
-    if (font9C != nullptr) {
-        setLayoutTextBoxFont(mLayout, "txt_tm01_00", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_tm01_01", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_tm01_02", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_date01", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_date01_01", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_tm02_00", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_tm02_01", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_tm02_02", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_date02", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_date02_01", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_tm03_00", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_tm03_01", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_tm03_02", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_date03", font9C);
-        setLayoutTextBoxFont(mLayout, "txt_date03_01", font9C);
+    nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
+    if (battleFont02 != nullptr) {
+        setLayoutTextBoxFont(mLayout, "txt_tm01_00", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_tm01_01", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_tm01_02", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_date01", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_date01_01", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_tm02_00", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_tm02_01", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_tm02_02", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_date02", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_date02_01", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_tm03_00", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_tm03_01", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_tm03_02", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_date03", battleFont02);
+        setLayoutTextBoxFont(mLayout, "txt_date03_01", battleFont02);
     }
 
     enAnimA();

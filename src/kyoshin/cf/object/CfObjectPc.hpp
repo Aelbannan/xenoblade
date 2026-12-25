@@ -68,18 +68,6 @@ namespace cf {
         void applyArtsEntry(u32 destRow, s32 itemId);
         int refreshGauge(int flag);
 
-        inline UNKTYPE* unkInline1(){
-            BOOL thing = getTargetId();
-            UNKTYPE* idk = findObjectById(thing);
-            return getObjectEne(static_cast<CfObject*>(idk));
-        }
-
-        inline UNKTYPE* unkInline2(){
-            BOOL thing2 = getTargetId();
-            CfObject* idk2 = findObjectById(thing2);
-            return getObjectPoint(idk2);
-        }
-
         //0x0-45C0: CfObjectActor
         float mDamageTimer; // 0x45C0 field-damage interval accumulator (refreshGauge)
     };

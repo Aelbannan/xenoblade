@@ -1153,16 +1153,16 @@ void __parse_cl_data(s32 chan, WPADStatusEx** status, s32 devMode, u8* data, s32
         // Reduced mode: 10-bit sticks (high 8 bits << 2 + 2 low bits) + 12 buttons
         s16 stick;
         stick = data[0] << 2;
-        stick &= 0xFFFC;
+        stick &= ~3;
         ((WPADCLStatus*)*status)->clLStickX = stick | (data[4] & 3);
         stick = data[1] << 2;
-        stick &= 0xFFFC;
+        stick &= ~3;
         ((WPADCLStatus*)*status)->clRStickX = stick | ((s16)(data[4] >> 2) & 3);
         stick = data[2] << 2;
-        stick &= 0xFFFC;
+        stick &= ~3;
         ((WPADCLStatus*)*status)->clLStickY = stick | ((s16)(data[4] >> 4) & 3);
         stick = data[3] << 2;
-        stick &= 0xFFFC;
+        stick &= ~3;
         ((WPADCLStatus*)*status)->clRStickY = stick | (s16)(data[4] >> 6);
         ((WPADCLStatus*)*status)->clTriggerL = data[5];
         ((WPADCLStatus*)*status)->clTriggerR = ((u32)size < 9) ? 0 : data[6];

@@ -226,13 +226,13 @@ bool CNumSelect::OnFileEvent(CEventFile* evt) {
         mpLayout->GetRootPane()->FindPaneByName("nul_shslct", true)->SetVisible(false);
 
         // The region flag selects the buy-caption row (11 vs 12).
-        char* table = "MNU_shop";
+        char* tableName = "MNU_shop";
         char* column = "name";
         u32 row = 11;
         if (mRegion == 1) {
             row = 12;
         }
-        LayoutSetTextBoxFmtValue(mpLayout, "txt_buy01", BdatTouchStringCell(table, column, row), 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_buy01", BdatTouchStringCell(tableName, column, row), 0);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_buy02", BdatTouchStringCell("MNU_shop", "name", 13), 0);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_buy03", BdatTouchStringCell("MNU_shop", "name", 14), 0);
 

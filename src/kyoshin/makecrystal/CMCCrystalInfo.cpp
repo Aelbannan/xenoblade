@@ -428,23 +428,23 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
             CDeviceFont::getFontInfo(1)
                 ->getFont());
 
-        nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
-        if (font9C != 0) {
-            setLayoutTextBoxFont(mLayout, "txt_value30", font9C);
-            setLayoutTextBoxFont(mLayout, "txt_value31", font9C);
-            setLayoutTextBoxFont(mLayout, "txt_value32", font9C);
-            setLayoutTextBoxFont(mLayout, "txt_value33", font9C);
-            setLayoutTextBoxFont(mLayout, "txt_value34", font9C);
-            setLayoutTextBoxFont(mLayout, "txt_para32", font9C);
-            setLayoutTextBoxFont(mLayout, "txt_para34", font9C);
-            setLayoutTextBoxFont(mLayout, "txt_para36", font9C);
-            setLayoutTextBoxFont(mLayout, "txt_para38", font9C);
+        nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
+        if (battleFont02 != 0) {
+            setLayoutTextBoxFont(mLayout, "txt_value30", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_value31", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_value32", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_value33", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_value34", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_para32", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_para34", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_para36", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_para38", battleFont02);
             char buf[0x20];
             for (u8 i = 1; i <= 8; i++) {
                 sprintf(buf, "txt_listvalue%02d", i);
-                setLayoutTextBoxFont(mLayout, buf, font9C);
+                setLayoutTextBoxFont(mLayout, buf, battleFont02);
                 sprintf(buf, "txt_listpara%02d", i);
-                setLayoutTextBoxFont(mLayout, buf, font9C);
+                setLayoutTextBoxFont(mLayout, buf, battleFont02);
             }
         }
 

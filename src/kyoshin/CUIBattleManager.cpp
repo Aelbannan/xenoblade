@@ -123,16 +123,16 @@ void CUIBattleManager::cancelPendingLoads() {
 }
 
 int CUIBattleManager::hasPendingLoads() {
-    CUIBattleManager* self = CUIBattleManager::spInstance;
+    CUIBattleManager* manager = CUIBattleManager::spInstance;
     int i;
 
-    if (self == NULL) return 0;
-    if (self->mFileArtsElem != NULL) return 1;
-    if (self->mFileArtsSys != NULL) return 1;
+    if (manager == NULL) return 0;
+    if (manager->mFileArtsElem != NULL) return 1;
+    if (manager->mFileArtsSys != NULL) return 1;
     // Retail unrolls this loop, folding the last iteration's i*4 into the base.
     for (i = 0; i < 3; i++) {
-        if (self->mFileArtsPc[i] != NULL) return 1;
-        if (self->mFileFacePc[i] != NULL) return 1;
+        if (manager->mFileArtsPc[i] != NULL) return 1;
+        if (manager->mFileFacePc[i] != NULL) return 1;
     }
     return 0;
 }

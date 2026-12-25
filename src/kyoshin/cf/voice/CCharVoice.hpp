@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/util/FixStr.hpp"
 #include <nw4r/math/math_types.h>
 
 // Opaque sound-system / scene types referenced through pointers only.
@@ -18,8 +19,7 @@ public:
     s32   mVoiceId;          // 0x04
     s32   mPriorityCheck;    // 0x08
     s32   mSoundHandle;      // 0x0C
-    char  mFileName[0x20];  // 0x10
-    u32   mFileNameLen;      // 0x30
+    ml::FixStr<32> mFileName;  // 0x10
     s32   mField34;          // 0x34
     u16   mBattleSndHandle;  // 0x38
     // 2 bytes padding to 0x3C

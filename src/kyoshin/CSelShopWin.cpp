@@ -201,17 +201,17 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
             cf::CfGameManager::isClassicController(-1) != 0 ? "fileID_2"
                                                            : "fileID_1",
             0x2b);
-        char* mssg = MakeTplNameSysFile(val);
+        char* texName = MakeTplNameSysFile(val);
 
         // The texture of the button.
         nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
-        TPLPalette* obj = static_cast<TPLPalette*>(mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, mssg, 0));
-        if (obj != NULL) {
-            PaneSetTexPaletteByName(mLayout, "pic_btn00", obj);
-            PaneSetTexPaletteByName(mLayout, "pic_btn01", obj);
+        TPLPalette* tex = static_cast<TPLPalette*>(mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
+        if (tex != NULL) {
+            PaneSetTexPaletteByName(mLayout, "pic_btn00", tex);
+            PaneSetTexPaletteByName(mLayout, "pic_btn01", tex);
 
             // Both panes take the size of the texture.
-            TPLHeader* header = obj->descriptorArray->textureHeader;
+            TPLHeader* header = tex->descriptorArray->textureHeader;
             u16 width = header->width;
             u16 height = header->height;
             nw4r::lyt::Pane* p1 = mLayout->GetRootPane()->FindPaneByName("pic_btn00", true);

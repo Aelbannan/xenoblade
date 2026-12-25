@@ -20,11 +20,11 @@ CVS_THREAD_TENSION_UP* CVS_THREAD_TENSION_UP::create(cf::CfObjectActor* owner, i
 
     if (CCharVoiceMan::dispatchById(0x82, 1) == NULL) return NULL;
 
-    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_TENSION_UP));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_TENSION_UP));
     if (mem == NULL) return NULL;
 
     CVS_THREAD_TENSION_UP* self = new (mem) CVS_THREAD_TENSION_UP(owner, index);
-    self->mState = static_cast<void (CVS_THREAD::*)()>(
+    self->mState = static_cast<State>(
         &CVS_THREAD_TENSION_UP::update);
     return self;
 }
@@ -32,7 +32,7 @@ CVS_THREAD_TENSION_UP* CVS_THREAD_TENSION_UP::create(cf::CfObjectActor* owner, i
 // Plays the first line: 0x5DE, or 0x5DD (with the answers reversed) at step 3
 // unless member 4 speaks early in the story.
 void CVS_THREAD_TENSION_UP::update() {
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_TENSION_UP::selectAndPlay);
 
     if (this->voiceHandle != NULL && this->voiceHandle->isDead() == 0) {
@@ -73,7 +73,7 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
         return;
     }
 
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_TENSION_UP::tryRunSlotAction);
     cf::CfObjectActor* handle = pickIdleVoice(this->voiceHandle);
     if (handle != NULL) {

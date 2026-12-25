@@ -449,11 +449,11 @@ void cf::CfResPcImpl::reload() {
     }
     bool cond = gmTestGameFlags(0x2000400) || gmTestGameFlags(0x40000);
     ResInfoTable* inst = CfRes::getTable();
-    if (mObject->testFlags6C(0x2)) {
+    if (mObject->getLoadFlags(0x2)) {
         mObject->mLoadFlags &= ~(cf::CfObject::LOAD_REQUEST | cf::CfObject::LOAD_UNLOAD);
         return;
     }
-    if (!mObject->testFlags6C(0x1)) {
+    if (!mObject->getLoadFlags(0x1)) {
         return;
     }
     if (mReloadDelay > 0) {
@@ -553,7 +553,7 @@ void cf::CfResPcImpl::reload() {
         u32 sp10 = 0xFFFFFFFF;
         ResInfoEntry* res = 0;
         if (cf::CfGameManager::isActiveMember(mObject->mDataIndex) != 0) {
-            res = (ResInfoEntry*)inst->findMidEntry((u32)token, &sp10);
+            res = inst->findMidEntry((u32)token, &sp10);
         }
         if (res != 0) {
             mWeaponMotionEntry = res;
@@ -617,7 +617,7 @@ void cf::CfResPcImpl::advance() {
         msg.format("%s(%x)", formatResToken(v2)->c_str(), v1);
         return;
     }
-    if (mObject->testFlags6C(0x2)) {
+    if (mObject->getLoadFlags(0x2)) {
         mObject->mLoadFlags &= 0xFFD88C0E;
         mState = 0;
         return;
@@ -693,7 +693,7 @@ void cf::CfResPcImpl::advance() {
             if (v2 != 0) {
                 u8* res = (u8*)(a[i].mInfo)->getResourceBase(&a[i], slot);
                 if (*(u32*)res != 0) {
-                    ((CScnItemModel*)mObject->mModel)->attachModel((nw4r::g3d::ResFileData*)res);
+                    mObject->mModel->attachModel((nw4r::g3d::ResFileData*)res);
                 }
             }
         }
@@ -794,7 +794,7 @@ void cf::CfResPcImpl::open() {
     ResInfoEntry* entry_e = CfRes::tryGetPcWeaponMotionEntry(state);
     int ok = 1;
     if (mObject->mKindFlags & 0x80000000) {
-        if (mObject->testFlags6C(0x20000)) {
+        if (mObject->getLoadFlags(0x20000)) {
             ResInfoEntry* installed = mWeaponMotionEntry;
             s16 index = mWeaponMotionEntryIndex;
             if (installed != 0) {
@@ -838,8 +838,8 @@ void cf::CfResPcImpl::open() {
         CScnItemModelNw4r* obj98 = mObject->mModel;
         if ((mObject->mLoadFlags & cf::CfObject::LOAD_WEAPON0) && mObject->mWeaponModels[0] == 0) {
             mObject->mWeaponResFile = (nw4r::g3d::ResFileData*)(entry_d->mInfo)->getResourceBase(entry_d, slot);
-            if (((cf::CfResPc700Obj*)mObject->mWeaponResFile)->field_00 != 0) {
-                mObject->mWeaponModels[0] = (CScnItemModel*)createScnItemModelNw4r(gmScene, mObject->mWeaponResFile, -1, 0, 0, 0x70);
+            if (mObject->mWeaponResFile->fileHeader.signature != 0) {
+                mObject->mWeaponModels[0] = createScnItemModelNw4r(gmScene, mObject->mWeaponResFile, -1, 0, 0, 0x70);
                 if (mObject->mWeaponModels[0] != 0) {
                     mObject->mWeaponModels[0]->mFlags.set(SCN_MODEL_NO_OCCLUSION);
                 }
@@ -848,7 +848,7 @@ void cf::CfResPcImpl::open() {
                         f32 rate = mObject->getTransparency();
                         mObject->mWeaponModels[0]->setTransparency(rate);
                     }
-                    if (obj98->linkToNamedNode((CScnItemModel*)mObject->mWeaponModels[0], cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), 0) == 0) {
+                    if (obj98->linkToNamedNode(mObject->mWeaponModels[0], cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), 0) == 0) {
                         mObject->releaseWeapon(0);
                     } else {
                         setModelSwingNode(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), 1);
@@ -862,8 +862,8 @@ void cf::CfResPcImpl::open() {
         }
         if ((mObject->mLoadFlags & cf::CfObject::LOAD_WEAPON1) && mObject->mWeaponModels[1] == 0) {
             mObject->mWeaponResFile = (nw4r::g3d::ResFileData*)(entry_d->mInfo)->getResourceBase(entry_d, slot);
-            if (((cf::CfResPc700Obj*)mObject->mWeaponResFile)->field_00 != 0) {
-                mObject->mWeaponModels[1] = (CScnItemModel*)createScnItemModelNw4r(gmScene, mObject->mWeaponResFile, -1, 0, 0, 0x70);
+            if (mObject->mWeaponResFile->fileHeader.signature != 0) {
+                mObject->mWeaponModels[1] = createScnItemModelNw4r(gmScene, mObject->mWeaponResFile, -1, 0, 0, 0x70);
                 if (mObject->mWeaponModels[1] != 0) {
                     mObject->mWeaponModels[1]->mFlags.set(SCN_MODEL_NO_OCCLUSION);
                 }
@@ -874,7 +874,7 @@ void cf::CfResPcImpl::open() {
                         f32 rate = mObject->getTransparency();
                         mObject->mWeaponModels[1]->setTransparency(rate);
                     }
-                    if (obj98->linkToNamedNode((CScnItemModel*)mObject->mWeaponModels[1], cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), 0) == 0) {
+                    if (obj98->linkToNamedNode(mObject->mWeaponModels[1], cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), 0) == 0) {
                         mObject->releaseWeapon(1);
                     } else {
                         setModelSwingNode(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), 1);
@@ -897,7 +897,7 @@ void cf::CfResPcImpl::open() {
         if (!(mObject->mObjectFlags & cf::CfObject::OBJ_VISIBLE)) {
             for (int i = 0; i < 2; i++) {
                 if (mObject->mWeaponModels[i] != 0) {
-                    ((CScnItemModel*)mObject->mWeaponModels[i])->setVisible(0);
+                    mObject->mWeaponModels[i]->setVisible(0);
                 }
             }
         }

@@ -23,7 +23,7 @@ namespace cf { class CPcEffect07; }
 bool isBattleEventKind1(int id);
 
 namespace cf { class CfObjectPc; }
-cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);  // getCfObjectPc__FPQ22cf12CfObjectMove
+cf::CfObjectPc* getCfObjectPc(cf::CfObject* obj);
 // (findObjectById__Fi is declared by kyoshin/cf/CfSoundMan.hpp)
 
 // Handler-entry table copied to the stack by ObjPc_BattleEventCmdDispatch_75D4 (indexed by the

@@ -84,7 +84,7 @@ void cf::CfResObjImpl::load() {
             this->mObject->mModel->mFlags.test(SCN_MODEL_BIND_FAILED) &&
             cf::CfGameManager::getMap() != 0 &&
             cf::CfGameManager::getMap()->mModel != 0) {
-            ((CScnItemModel*)this->mObject->mModel)->bindResource(cf::CfGameManager::getMap()->mModel);
+            this->mObject->mModel->bindResource(cf::CfGameManager::getMap()->mModel);
         }
         this->mObject->setObjScale(anim);
     }
@@ -115,7 +115,7 @@ void cf::CfResObjImpl::load() {
         this->mObject->mImpl->pushEventId();
     }
     if (this->mObject->mModel != 0) {
-        ((CScnItemModel*)this->mObject->mModel)->setHideWhenCulled((this->mObject->mLoadFlags >> 28) & 1);
+        this->mObject->mModel->setHideWhenCulled((this->mObject->mLoadFlags >> 28) & 1);
     }
 }
 

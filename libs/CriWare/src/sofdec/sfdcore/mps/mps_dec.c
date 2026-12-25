@@ -119,27 +119,22 @@ s32 mpsdec_DecOneHd(MPS_WORK *self, const u8 *buf, s32 size, s32 *used, s32 *fla
     *used = 0;
     delim = MPS_CheckDelim(buf);
     *flag = delim;
-    if (delim == 0x00010000) /* 0xBA: pack header */
-        goto pack_hd;
-    if (delim == 0x00020000) /* 0xBB: system header */
-        goto sys_hd;
-    if (delim != 0x00040000) /* 0xBC+: packet header */
-        goto done;
-    goto pket_hd;
-pack_hd:
-    mpsdec_DecPackHd(self, buf, (u32 *)used);
-    ret = 1;
-    goto done;
-sys_hd:
-    mpsdec_DecSysHd(self, buf, (u32 *)used);
-    ret = 1;
-    goto done;
-pket_hd:
-    mpsdec_DecPketHd(self, buf, (u32 *)used, self->field_0x10);
-    if (self->pes_fn != NULL) {
-        self->pes_fn(self->pes_obj, self->pket.stream_id, self->pket.pts);
+    switch (delim) {
+    case 0x00010000: /* 0xBA: pack header */
+        mpsdec_DecPackHd(self, buf, (u32 *)used);
+        ret = 1;
+        break;
+    case 0x00020000: /* 0xBB: system header */
+        mpsdec_DecSysHd(self, buf, (u32 *)used);
+        ret = 1;
+        break;
+    case 0x00040000: /* 0xBC+: packet header */
+        mpsdec_DecPketHd(self, buf, (u32 *)used, self->field_0x10);
+        if (self->pes_fn != NULL) {
+            self->pes_fn(self->pes_obj, self->pket.stream_id, self->pket.pts);
+        }
+        break;
     }
-done:
     return ret;
 }
 

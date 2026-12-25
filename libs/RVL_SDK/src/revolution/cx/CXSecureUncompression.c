@@ -36,12 +36,12 @@ BOOL CXiLHVerifyTable(u16* pTable, u32 shift) {
 
                 if((pCur[0] & bitHi) != 0){
                     u32 bit = (i & ~1) + len;
-                    array[bit/8] |= 1 << (bit & 0x7);
+                    array[bit/8] |= (u8)(1 << (bit & 0x7));
                 }
 
                 if((pCur[0] & bitLo) != 0){
                     u32 bit = (i & ~1) + len + 1;
-                    array[bit/8] |= 1 << (bit & 0x7);
+                    array[bit/8] |= (u8)(1 << (bit & 0x7));
                 }
             }
         }

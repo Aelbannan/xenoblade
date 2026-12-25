@@ -1379,14 +1379,14 @@ void CItemBoxLine::ShowDetailWin() {
         u16 v = page->GetItemId(idx);
         if (v != 0) {
             u8 bt = page->GetKind(idx);
-            char* obj;
+            char* text;
             if (bt == 3) {
-                obj = page->GetItemName(idx);
+                text = page->GetItemName(idx);
             } else {
-                obj = BdatTouchStringCell("MNU_skill", "help", v);
+                text = BdatTouchStringCell("MNU_skill", "help", v);
             }
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
-            mSysWin.setKindContent(obj, 0);
+            mSysWin.setKindContent(text, 0);
             mSysWin.applyKind(1);
             mSysWin.openPhase1();
         }
@@ -2509,11 +2509,11 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         ApplyFontToTxtPanes(root, fontObj->getFont());
 
         // Seed the seven slot-name textboxes with the line text.
-        nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
+        nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
         for (u8 i = 1; i <= 7; i++) {
             char buf[0x20];
             sprintf(buf, "txt_buyvalue%02d", i);
-            setLayoutTextBoxFont(mpLayout, buf, font9C);
+            setLayoutTextBoxFont(mpLayout, buf, battleFont02);
         }
         mpLayout->SetAnimationEnable(mAnimInfoIn, false);
         mpLayout->SetAnimationEnable(mAnimIn, true);

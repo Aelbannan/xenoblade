@@ -53,7 +53,7 @@ void cf::CtrlPad::updateAim() {
     CfGameManager::getInstance();
     CfCam* cam = CfGameManager::getCamera();
     CfObjectMove* target =
-        (CfObjectMove*)findObjectById(CfObjectSelectorData::getInstance()->mPrimary.mResult);
+        static_cast<CfObjectMove*>(findObjectById(CfObjectSelectorData::getInstance()->mPrimary.mResult));
 
     if (player()->hasActorStatus(1) || player()->hasActorStatus(2)) {
         return;

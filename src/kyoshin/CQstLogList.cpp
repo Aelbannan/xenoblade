@@ -594,44 +594,44 @@ void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
 
     sprintf(buf, "pic_icon%02d", index);
     nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
-    TPLPalette* str3 = 0;
+    TPLPalette* stateTex = 0;
     switch (flag) {
     case 1:
-        str3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(
+        stateTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_new.tpl", 0));
         break;
     case 0xFE:
     case 0xFF:
-        str3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(
+        stateTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_cmp.tpl", 0));
         break;
     }
-    if (str3 != 0) {
-        PaneSetTexPalette(pane1, str3);
+    if (stateTex != 0) {
+        PaneSetTexPalette(pane1, stateTex);
         pane1->SetVisible(true);
     }
 
     sprintf(buf, "pic_icon%02d_00", index);
     nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
-    TPLPalette* str4 = 0;
+    TPLPalette* typeTex = 0;
     switch (state) {
     case 0:
-        str4 = static_cast<TPLPalette*>(mArcResAcc->GetResource(
+        typeTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt01.tpl", 0));
         break;
     case 1:
-        str4 = static_cast<TPLPalette*>(mArcResAcc->GetResource(
+        typeTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt02.tpl", 0));
         break;
     case 3:
-        str4 = static_cast<TPLPalette*>(mArcResAcc->GetResource(
+        typeTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt03.tpl", 0));
         break;
     default:
         break;
     }
-    if (str4 != 0) {
-        PaneSetTexPalette(pane2, str4);
+    if (typeTex != 0) {
+        PaneSetTexPalette(pane2, typeTex);
         pane2->SetVisible(true);
     }
 }

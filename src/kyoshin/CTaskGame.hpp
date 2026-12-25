@@ -64,7 +64,7 @@ class CTaskGame : public CTTask<CTaskGame>,
                   ITitleMenu,
                   IErrMesWinSel {
 public:
-    CTaskGame(CView* pView, CWorkThread* pThread, int initFlag);
+    CTaskGame(CView* pView, CProc* pThread, int initFlag);
     virtual ~CTaskGame();
 
     static CTaskGame* getInstance();
@@ -131,7 +131,7 @@ public:
     void setNandFlag80000(u32 a, u32 b, u32 c);
     void setNandFlag800(u32 a, u32 b, u32 c);
     void requestGameExit();
-    static CTaskGame* create(CView* pView, CWorkThread* pThread, int initFlag);
+    static CTaskGame* create(CView* pView, CProc* pThread, int initFlag);
     static s32 isMoveFuncActive();
     // Pooled enum lists (mEnumLists): take a free one / give one back.
     static cf::CfObjEnumList* allocEnumList();
@@ -144,7 +144,7 @@ public:
         return mScene;
     }
 
-    CWorkThread* getThread() const {
+    CProc* getThread() const {
         return mThread;
     }
 
@@ -179,7 +179,7 @@ public:
     //0x64: vtable 6 (IErrMesWinSel)
     // name-guess: the members below, except the two scripts and what the constructor stores.
     CFlag32 mFlags; /* 0x68 */
-    CWorkThread* mThread; /* 0x6C */
+    CProc* mThread; /* 0x6C */
     CView* mView; /* 0x70 */
     CScnNw4r* mScene; /* 0x74 */
     u32 mWaitFrames; /* 0x78 frames left in the current step */

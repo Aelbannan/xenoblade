@@ -305,7 +305,7 @@ extern CColorS10 equipItemBox_sortOptionLabelAltBottom;
 #include "kyoshin/CItemBoxGridApi.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 
-namespace cf { class CfObjectMove; class CfObjectPc; }
-cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
+namespace cf { class CfObject; class CfObjectPc; }
+cf::CfObjectPc* getCfObjectPc(cf::CfObject* obj);
 namespace cf { class CfObjectPc; }
 

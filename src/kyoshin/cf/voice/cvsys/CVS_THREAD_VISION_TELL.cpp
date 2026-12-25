@@ -24,18 +24,18 @@ namespace cf {
 CVS_THREAD_VISION_TELL* CVS_THREAD_VISION_TELL::create(cf::CfObjectActor* h1, cf::CfObjectActor* h2) {
     if (CCharVoiceMan::dispatchById(0x32, 1) == NULL) return NULL;
 
-    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_VISION_TELL));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_VISION_TELL));
     if (mem == NULL) return NULL;
 
     CVS_THREAD_VISION_TELL* self = new (mem) CVS_THREAD_VISION_TELL(h1, h2);
-    self->mState = static_cast<void (CVS_THREAD::*)()>(
+    self->mState = static_cast<State>(
         &CVS_THREAD_VISION_TELL::playSlot1);
     return self;
 }
 
 // Advance/play function for voice slot 1 (slot1).
 void CVS_THREAD_VISION_TELL::playSlot1() {
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_VISION_TELL::playSlot2);
     cf::CfObjectActor* handle20 = this->slot1;
 
@@ -91,7 +91,7 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
         return;
     }
 
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_VISION_TELL::notifyComplete);
     cf::CfObjectActor* handle24 = this->slot2;
 

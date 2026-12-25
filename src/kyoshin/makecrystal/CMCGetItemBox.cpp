@@ -504,20 +504,20 @@ void CMCGetItemBox::moveDown() {
 }
 
 void CMCGetItemBox::nextPage() {
-    CMCGetItemList* x = &mList;
-    x->nextPage();
+    CMCGetItemList* list = &mList;
+    list->nextPage();
     showPage();
     showItem();
-    u8 lim = x->mPageCount != 0 ? x->mPageCount : 1;
+    u8 lim = list->mPageCount != 0 ? list->mPageCount : 1;
     if (lim != 1) playUISound(0xa);
 }
 
 void CMCGetItemBox::prevPage() {
-    CMCGetItemList* x = &mList;
-    x->prevPage();
+    CMCGetItemList* list = &mList;
+    list->prevPage();
     showPage();
     showItem();
-    u8 lim = x->mPageCount != 0 ? x->mPageCount : 1;
+    u8 lim = list->mPageCount != 0 ? list->mPageCount : 1;
     if (lim != 1) playUISound(0xa);
 }
 
@@ -559,9 +559,9 @@ u32 CMCGetItemBox::checkTakeAll() {
 
 // Puts all items into the inventory.
 void CMCGetItemBox::takeAll() {
-    CMCGetItemList* x = &mList;
-    for (u32 i = 0; (u32)(u16)i < x->mCount; i++) {
-        (x->getItem((u16)i))->lookupOrAlloc(0);
+    CMCGetItemList* list = &mList;
+    for (u32 i = 0; (u32)(u16)i < list->mCount; i++) {
+        (list->getItem((u16)i))->lookupOrAlloc(0);
     }
 }
 
@@ -670,7 +670,7 @@ void CMCGetItemBox::checkLoaded() {
 // Background of an item: the element of a gem or crystal, else column "icon_base".
 void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
     CItemData* e = entry != 0 ? entry : 0;
-    TPLPalette* h = 0;
+    TPLPalette* tex = 0;
     if (e != 0) {
         u32 type = (e->mBits >> 16) & 0xF;
         if (type == 3) {
@@ -687,15 +687,15 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
                 case 9: name = MakeTplNameSysFile(0x149); break;
             }
             if (name != 0)
-                h = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
+                tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
             else
-                h = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+                tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
         } else if (type == 9) {
             CItemImpl* inst = e->getImpl();
             u32 cnt = inst->isCylinder(e);
             if ((u16)cnt == 0) {
                 if (e->IsKind9State2() != 0) {
-                    h = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                    tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         MakeTplNameSysFile(0x155), 0);
                 } else {
                     char* s = 0;
@@ -708,9 +708,10 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
                         case 9: s = MakeTplNameSysFile(0x149); break;
                     }
                     if (s != 0)
-                        h = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s, 0);
+                        tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s, 0);
                     else
-                        h = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+                        tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                            "mf00_com00_dmy.tpl", 0);
                 }
             } else {
                 char* s = 0;
@@ -723,33 +724,33 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
                     case 9: s = MakeTplNameSysFile(0x149); break;
                 }
                 if (s != 0)
-                    h = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s, 0);
+                    tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s, 0);
                 else
-                    h = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+                    tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
             }
         }
     }
-    if (h == 0) {
+    if (tex == 0) {
         if (idx != 0) {
             char* name = MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon_base", idx));
-            h = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
-            if (h == 0)
-                h = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+            tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
+            if (tex == 0)
+                tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
         } else {
-            h = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+            tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
         }
     }
-    if (h != 0) {
+    if (tex != 0) {
         char buf[0x20];
         sprintf(buf, "pic_btnbs%02d", (int)(n + 1));
-        PaneSetTexPaletteByName(mLayout, buf, h);
+        PaneSetTexPaletteByName(mLayout, buf, tex);
     }
 }
 
 // Icon of an item: the rank of a gem or crystal, else column "icon".
 void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
     CItemData* e = entry != 0 ? entry : 0;
-    TPLPalette* h = 0;
+    TPLPalette* tex = 0;
     if (e != 0) {
         u32 type = (e->mBits >> 16) & 0xF;
         if (type == 3) {
@@ -764,9 +765,9 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
                 case 6: name = MakeTplNameSysFile(0x192); break;
             }
             if (name != 0)
-                h = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
+                tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
             else
-                h = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+                tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
         } else if (type == 9) {
             CItemImpl* inst = e->getImpl();
             if ((u16)inst->isCylinder(e) == 0) {
@@ -787,9 +788,10 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
                         case 5: name = MakeTplNameSysFile(0x18d); break;
                     }
                     if (name != 0)
-                        h = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
+                        tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
                     else
-                        h = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+                        tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                            "mf00_com00_dmy.tpl", 0);
                 } while (0);
             } else {
                 char* name = 0;
@@ -802,26 +804,26 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
                     case 5: name = MakeTplNameSysFile(0x198); break;
                 }
                 if (name != 0)
-                    h = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
+                    tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
                 else
-                    h = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+                    tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
             }
         }
     }
-    if (h == 0) {
+    if (tex == 0) {
         if (idx != 0) {
             char* name = MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon", idx));
-            h = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
-            if (h == 0)
-                h = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+            tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
+            if (tex == 0)
+                tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
         } else {
-            h = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
+            tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
         }
     }
-    if (h != 0) {
+    if (tex != 0) {
         char buf[0x20];
         sprintf(buf, "pic_icon%02d", (int)(n + 1));
-        PaneSetTexPaletteByName(mLayout, buf, h);
+        PaneSetTexPaletteByName(mLayout, buf, tex);
     }
 }
 void CMCGetItemBox::setRankText(int rank, u32 idx) {
@@ -950,13 +952,13 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         setLayoutTextBoxFont(mLayout, "txt_pg00", font);
         setLayoutTextBoxFont(mLayout, "txt_pg01", font);
 
-        nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
+        nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
         for (u8 i = 1; i <= 0x1e; i++) {
             char buf[0x20];
             sprintf(buf, "txt_num%02d", i);
-            setLayoutTextBoxFont(mLayout, buf, font9C);
+            setLayoutTextBoxFont(mLayout, buf, battleFont02);
         }
-        setLayoutTextBoxFont(mLayout, "txt_buyvalue02", font9C);
+        setLayoutTextBoxFont(mLayout, "txt_buyvalue02", battleFont02);
 
         mLayout->SetAnimationEnable(mAnimInfoIn, false);
         mLayout->SetAnimationEnable(mAnimIn, true);

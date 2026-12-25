@@ -20,7 +20,7 @@
 #include "kyoshin/CTaskGameEff.hpp"
 
 CMakeCrystalWin::CMakeCrystalWin(CMenuMakeCrystal* menu, CScn* menuScene)
-    : mMenu(menu), mMenuScene(menuScene), mScene(0), mThread(0), mTitleAHelp(0, 0), mModelDisp(0),
+    : mMenu(menu), mMenuScene(menuScene), mScene(0), mView(0), mTitleAHelp(0, 0), mModelDisp(0),
       mCrystalBox(0), mLoad(0) {
     mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_DISMISS;
     mFinished = 0;
@@ -31,14 +31,14 @@ CMakeCrystalWin::~CMakeCrystalWin() {}
 // Opens the window's view and scene, then builds the title help, crystal box, model
 // display and loading overlay.
 void CMakeCrystalWin::mkCrystalBuildWin() {
-    mThread = static_cast<CProc*>(CTaskGame::getInstance()->getThread())->pssCreateView("CMakeCrystalWin", CTaskGame::getInstance()->getView(), 0);
-    mThread->setRect(cf::CfGameManager::getMainView()->getRect());
-    mThread->setClearColor(ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
-    mThread->setColorClear(false);
+    mView = CTaskGame::getInstance()->getThread()->pssCreateView("CMakeCrystalWin", CTaskGame::getInstance()->getView(), 0);
+    mView->setRect(cf::CfGameManager::getMainView()->getRect());
+    mView->setClearColor(ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
+    mView->setColorClear(false);
 
     ScnInitParam param(mMenuScene, 20.0f, 0x20, 0x20, 8);
     mScene = CScnNw4r::create(CTaskManager::GetRootProcScn(), "CMakeCrystalScn", 0xD0000, mtl::MemManager::getHandleMEM2(), &param);
-    mScene->swapViewParam(mThread, 0);
+    mScene->swapViewParam(mView, 0);
     mScene->mVirtualLight->initLights2();
     CTaskGameEff::registerScene(mScene);
 
@@ -76,13 +76,13 @@ void CMakeCrystalWin::mkCrystalTeardown() {
         mScene = 0;
     }
 
-    CView* thread = mThread;
-    if (thread != 0) {
-        WORK_ID workID = thread->mWorkID;
+    CView* view = mView;
+    if (view != 0) {
+        WORK_ID workID = view->mWorkID;
         CTaskGame* game = CTaskGame::getInstance();
-        static_cast<CProc*>(game->mThread)->pssDetachView(workID);
-        mThread->wkSetEvent(CWorkThread::EVT_NONE);
-        mThread = 0;
+        game->mThread->pssDetachView(workID);
+        mView->wkSetEvent(CWorkThread::EVT_NONE);
+        mView = 0;
     }
 }
 
@@ -103,8 +103,8 @@ void CMakeCrystalWin::mkCrystalTick() {
     case CMakeCrystalWin::MAKE_CRYSTAL_STATE_CHARGE_A: mkCrystalToStateBCharge(); break;
     case CMakeCrystalWin::MAKE_CRYSTAL_STATE_CHARGE_B: mkCrystalRebuildOnChargeC(); break;
     }
-    if (mThread != 0) {
-        mThread->setRect(ml::CRect16(ml::CPnt16(0, 0), gmCurrentView->mRectData.mViewSize));
+    if (mView != 0) {
+        mView->setRect(ml::CRect16(ml::CPnt16(0, 0), gmCurrentView->mRectData.mViewSize));
     }
     mTitleAHelp.updateHelp();
     mModelDisp.TickAll();

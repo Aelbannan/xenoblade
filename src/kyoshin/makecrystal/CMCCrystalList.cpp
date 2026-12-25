@@ -500,14 +500,14 @@ bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
             CDeviceFont::getFontInfo(1)
                 ->getFont());
 
-        nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
-        if (font9C != 0) {
+        nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
+        if (battleFont02 != 0) {
             char buf[0x20];
             for (u8 i = 1; i <= 8; i++) {
                 sprintf(buf, "txt_listvalue%02d", i);
-                setLayoutTextBoxFont(mLayout, buf, font9C);
+                setLayoutTextBoxFont(mLayout, buf, battleFont02);
                 sprintf(buf, "txt_listpara%02d", i);
-                setLayoutTextBoxFont(mLayout, buf, font9C);
+                setLayoutTextBoxFont(mLayout, buf, battleFont02);
             }
         }
 

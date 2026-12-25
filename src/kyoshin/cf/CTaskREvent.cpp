@@ -553,7 +553,7 @@ inline void cf::CTaskREvent::setClock() {
 static inline void setPartyTransparency(f32 transparency) {
     for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
          it != cf::CfGameManager::getPcList()->end(); it++) {
-        cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
+        cf::CfObjectPc* pc = getCfObjectPc(*it);
         if (pc != 0) {
             pc->setTransparency(transparency);
         }
@@ -697,7 +697,7 @@ void cf::CTaskREvent::Move() {
         if (vision != 0 && (vision->mFlags & 0x00020000) != 0) {
             for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();
                  it != cf::CfGameManager::getPcList()->end(); it++) {
-                cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
+                cf::CfObjectPc* pc = getCfObjectPc(*it);
                 if (pc != 0) {
                     CScnItemModelNw4r* model = pc->mModel;
                     if (model != 0 && model->mFlags.test(SCN_MODEL_MONOCHROME)) {

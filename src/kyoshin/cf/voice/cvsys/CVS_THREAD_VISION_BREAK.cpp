@@ -34,11 +34,11 @@ CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* hand
 
     if (CCharVoiceMan::dispatchById(0xF, 1) == NULL) return NULL;
 
-    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_VISION_BREAK));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_VISION_BREAK));
     if (mem == NULL) return NULL;
 
     CVS_THREAD_VISION_BREAK* obj = new (mem) CVS_THREAD_VISION_BREAK(handle, param);
-    obj->mState = static_cast<void (CVS_THREAD::*)()>(
+    obj->mState = static_cast<State>(
         &CVS_THREAD_VISION_BREAK::dispatchPlayback);
     return obj;
 }
@@ -49,7 +49,7 @@ CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* hand
 // mPhase threshold) and plays it. Falls back to vtable[2] if play fails.
 void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
     reslist<cf::CfObject*>* list;
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_VISION_BREAK::tryRunSlotAction);
     cf::CfObjectActor* handle = this->mOwnerActor;
 

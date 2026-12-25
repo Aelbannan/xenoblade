@@ -25,13 +25,13 @@ CVS_THREAD_BATTLE_END* CVS_THREAD_BATTLE_END::create(int forced) {
         return NULL;
     }
 
-    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BATTLE_END));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BATTLE_END));
     if (mem == NULL) {
         return NULL;
     }
 
     CVS_THREAD_BATTLE_END* self = new (mem) CVS_THREAD_BATTLE_END(forced);
-    self->mState = static_cast<void (CVS_THREAD::*)()>(
+    self->mState = static_cast<State>(
         &CVS_THREAD_BATTLE_END::initSlots);
     return self;
 }
@@ -50,7 +50,7 @@ static inline bool isAnyActorLocked() {
 // (Re)initialise the thread: seed the slot array, pick a random starting
 // slot, and set the active flag based on whether any listed voice is live.
 void CVS_THREAD_BATTLE_END::initSlots() {
-    mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_END::playVoice);
+    mState = static_cast<State>(&CVS_THREAD_BATTLE_END::playVoice);
 
     int cnt = collectIdleVoices((cf::CfObjectActor**)this->slots, 3, 0);
     this->slotCount = cnt;
@@ -74,7 +74,7 @@ void CVS_THREAD_BATTLE_END::initSlots() {
 // pick a random ending line; otherwise gate on the thread sub-state (via
 // getVoiceMemberId mode) and play the appropriate variant ID.
 void CVS_THREAD_BATTLE_END::playVoice() {
-    mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_END::advanceSlot);
+    mState = static_cast<State>(&CVS_THREAD_BATTLE_END::advanceSlot);
 
     int idx = this->activeIndex;
     cf::CfObjectActor* handle = this->slots[idx];
@@ -143,7 +143,7 @@ void CVS_THREAD_BATTLE_END::advanceSlot() {
     }
 
     if (this->activeIndex != this->startIndex) {
-        mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_END::playVoice);
+        mState = static_cast<State>(&CVS_THREAD_BATTLE_END::playVoice);
     } else {
         // Advance/process virtual (vtable offset 8 = PlayThreadVoice), not the
         // size-getter blank1 (offset 0x10).
@@ -155,17 +155,11 @@ void CVS_THREAD_BATTLE_END::advanceSlot() {
 // embedded CCharVoice matches the one being freed.
 void CVS_THREAD_BATTLE_END::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
-    cf::CfObjectActor* handle;
-    cf::CfObjectMove* vp;
-    CVS_THREAD_BATTLE_END* p = this;
-    int i;
-    for (i = 0; i < slotCount; i++) {
-        handle = p->slots[0];
-        vp = handle;
-        if (vp == voice) {
-            p->slots[0] = NULL;
+    for (int i = 0; i < slotCount; i++) {
+        cf::CfObjectMove* actor = slots[i];
+        if (actor == voice) {
+            slots[i] = NULL;
         }
-        p = (CVS_THREAD_BATTLE_END*)((u8*)p + 4);
     }
 }
 

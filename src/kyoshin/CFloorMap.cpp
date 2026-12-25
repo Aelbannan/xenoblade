@@ -1403,10 +1403,10 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
             break;
         }
         case 3: {
-            cf::CfPopManager* table = cf::CfPopManager::getInstanceForMap();
-            s32 cnt = table->mPoints.size();
-            CfPopPoint* end = table->mPoints.begin() + cnt;
-            for (CfPopPoint* e = table->mPoints.begin(); e != end; e++) {
+            cf::CfPopManager* popManager = cf::CfPopManager::getInstanceForMap();
+            s32 cnt = popManager->mPoints.size();
+            CfPopPoint* end = popManager->mPoints.begin() + cnt;
+            for (CfPopPoint* e = popManager->mPoints.begin(); e != end; e++) {
                 if (e->mRow != rowId) continue;
                 foundPos.x = e->mPos.x;
                 foundPos.y = e->mPos.y;
@@ -1580,10 +1580,10 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
     } else {
         switch (id) {
         case 2: {
-            cf::CfPopManager* table = cf::CfPopManager::getInstanceForMap();
-            s32 count = table->mPoints.size();
-            CfPopPoint* end = table->mPoints.begin() + count;
-            for (CfPopPoint* el = table->mPoints.begin(); el != end; el++) {
+            cf::CfPopManager* popManager = cf::CfPopManager::getInstanceForMap();
+            s32 count = popManager->mPoints.size();
+            CfPopPoint* end = popManager->mPoints.begin() + count;
+            for (CfPopPoint* el = popManager->mPoints.begin(); el != end; el++) {
                 if (el->mRow != type) continue;
                 vec.x = el->mPos.x;
                 vec.y = el->mPos.y;
@@ -1739,11 +1739,11 @@ void CFloorMapMarkerLayout::PlacePlayerMarker() {
 
     holder->SetTranslate(mapPos);
 
-    cf::CfCam* mgr = cf::CfGameManager::getInstance()->getCamera();
-    if (mgr != NULL) {
+    cf::CfCam* camera = cf::CfGameManager::getInstance()->getCamera();
+    if (camera != NULL) {
         // Turned like the camera, in degrees.
         f32 scale =
-            180.0f * mgr->getDir()->y /
+            180.0f * camera->getDir()->y /
             ml::pi;
         holder->SetRotate(nw4r::math::VEC3(0.0f, 0.0f, scale));
     }

@@ -56,7 +56,7 @@ namespace cf {
             return result;
         } //0x2C
         virtual u32* getStateData() { return &unk8; } //0x30 (&unk8)
-        virtual void* setStateBitMask2() { return &unkC; } //0x34
+        virtual u32* setStateBitMask2() { return &unkC; } //0x34
         virtual void setStateBitMask3() { unkC = unk8; } //0x38
 
         //0x0: vtable

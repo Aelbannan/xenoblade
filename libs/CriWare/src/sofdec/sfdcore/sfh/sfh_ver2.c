@@ -158,69 +158,64 @@ u8 *searchStmId(SFHContext *work, u32 stm_id) {
     kind = stm_id & 0xE0;
     index = stm_id & 0x1F;
     found = NULL;
-    if (kind == 0xC0) goto caseC0;
-    if (kind == 0xE0) goto caseE0;
-    if (kind == 0xA0) goto caseA0;
-    goto done;
-caseC0:
-    if (is_v2 != 0) {
-        // Direct index into the v2 audio table (stride 0x10) plus footer base.
-        // Direct index into the v2 audio table (stride 0x10) plus footer base.
-        cur = 0x1C0 + base + (index << 4);
-        id = SFHLOCAL_GetNbyteB(cur, SFHLOCAL_GetSizeofMember(0, 1));
-        if (id == stm_id) {
-            found = cur;
-        }
-        goto done;
-    }
-    cur = base + 0x1C0;
-    i = 0;
-    while (i < n_aud) {
-        id = SFHLOCAL_GetNbyteB(cur, SFHLOCAL_GetSizeofMember(0, 1));
-        if (id == stm_id) {
-            found = cur;
+    switch (kind) {
+    case 0xC0:
+        if (is_v2 != 0) {
+            // Direct index into the v2 audio table (stride 0x10) plus footer base.
+            cur = 0x1C0 + base + (index << 4);
+            id = SFHLOCAL_GetNbyteB(cur, SFHLOCAL_GetSizeofMember(0, 1));
+            if (id == stm_id) {
+                found = cur;
+            }
             break;
         }
-        cur += 0x10;
-        i++;
-    }
-    goto done;
-caseE0:
-    if (is_v2 != 0) {
-        // Direct index into the v2 video table (stride 0x40) plus footer base.
-        // Direct index into the v2 video table (stride 0x40) plus footer base.
-        cur = 0x3C0 + base + (index << 6);
-        id = SFHLOCAL_GetNbyteB(cur, SFHLOCAL_GetSizeofMember(0, 1));
-        if (id == stm_id) {
-            found = cur;
+        cur = base + 0x1C0;
+        i = 0;
+        while (i < n_aud) {
+            id = SFHLOCAL_GetNbyteB(cur, SFHLOCAL_GetSizeofMember(0, 1));
+            if (id == stm_id) {
+                found = cur;
+                break;
+            }
+            cur += 0x10;
+            i++;
         }
-        goto done;
-    }
-    cur = base + 0x3C0;
-    i = 0;
-    while (i < n_vid) {
-        id = SFHLOCAL_GetNbyteB(cur, SFHLOCAL_GetSizeofMember(0, 1));
-        if (id == stm_id) {
-            found = cur;
+        break;
+    case 0xE0:
+        if (is_v2 != 0) {
+            // Direct index into the v2 video table (stride 0x40) plus footer base.
+            cur = 0x3C0 + base + (index << 6);
+            id = SFHLOCAL_GetNbyteB(cur, SFHLOCAL_GetSizeofMember(0, 1));
+            if (id == stm_id) {
+                found = cur;
+            }
             break;
         }
-        cur += 0x40;
-        i++;
+        cur = base + 0x3C0;
+        i = 0;
+        while (i < n_vid) {
+            id = SFHLOCAL_GetNbyteB(cur, SFHLOCAL_GetSizeofMember(0, 1));
+            if (id == stm_id) {
+                found = cur;
+                break;
+            }
+            cur += 0x40;
+            i++;
+        }
+        break;
+    case 0xA0:
+        cur = base + 0x7C0;
+        id = SFHLOCAL_GetNbyteB(cur, SFHLOCAL_GetSizeofMember(0, 1));
+        if (id == stm_id) {
+            found = cur;
+        }
+        cur = base + 0x7E0;
+        id = SFHLOCAL_GetNbyteB(cur, SFHLOCAL_GetSizeofMember(0, 1));
+        if (id == stm_id) {
+            found = cur;
+        }
+        break;
     }
-    goto done;
-caseA0:
-    cur = base + 0x7C0;
-    id = SFHLOCAL_GetNbyteB(cur, SFHLOCAL_GetSizeofMember(0, 1));
-    if (id == stm_id) {
-        found = cur;
-    }
-    cur = base + 0x7E0;
-    id = SFHLOCAL_GetNbyteB(cur, SFHLOCAL_GetSizeofMember(0, 1));
-    if (id == stm_id) {
-        found = cur;
-    }
-    goto done;
-done:
     return found;
 }
 

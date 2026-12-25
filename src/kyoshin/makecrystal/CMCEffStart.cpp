@@ -131,13 +131,13 @@ CMCEffUpPrm::~CMCEffUpPrm() {}
 
 void CMCEffUpPrm::init() {
     for(u8 i = 0; i < 8; ++i) {
-        CMCEffUpPrmSlot* unkStructure = &mSlots[i];
-        buildLayout(&unkStructure->layout, mArcResourceAccessor, "mf10_cry02_prt03.brlyt");
-        bindLayoutAnimTransform(unkStructure->layout, &unkStructure->animTrans, mArcResourceAccessor, "mf10_cry02_prt03_in.brlan");
-        nw4r::lyt::Pane* rootPane = unkStructure->layout->GetRootPane();
+        CMCEffUpPrmSlot* slot = &mSlots[i];
+        buildLayout(&slot->layout, mArcResourceAccessor, "mf10_cry02_prt03.brlyt");
+        bindLayoutAnimTransform(slot->layout, &slot->animTrans, mArcResourceAccessor, "mf10_cry02_prt03_in.brlan");
+        nw4r::lyt::Pane* rootPane = slot->layout->GetRootPane();
         ApplyFontToTxtPanes(rootPane, CUICfManager::getBattleFont02());
-        unkStructure->layout->SetAnimationEnable(unkStructure->animTrans, true);
-        unkStructure->layout->Animate(0);
+        slot->layout->SetAnimationEnable(slot->animTrans, true);
+        slot->layout->Animate(0);
     }
     mLoaded = 1;
 }
@@ -166,10 +166,10 @@ void CMCEffUpPrm::draw(nw4r::lyt::DrawInfo* drawInfo) {
 void CMCEffUpPrm::destroy() {
     mLoaded = 0;
     for(u8 i = 0; i < 8; i++) {
-        CMCEffUpPrmSlot* unk_struct = &mSlots[i];
-        if(unk_struct->layout != nullptr) {
-            delete unk_struct->layout;
-            unk_struct->layout = nullptr;
+        CMCEffUpPrmSlot* slot = &mSlots[i];
+        if(slot->layout != nullptr) {
+            delete slot->layout;
+            slot->layout = nullptr;
         }
     }
 }

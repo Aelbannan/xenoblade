@@ -1731,20 +1731,20 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         IDeviceFontInfo* fontObj1 = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(root1, fontObj1->getFont());
 
-        nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
-        if (font9C != 0) {
-            setLayoutTextBoxFont(mpLayout, "txt_ap00", font9C);
-            setLayoutTextBoxFont(mpLayout, "txt_ap", font9C);
-            setLayoutTextBoxFont(mpLayout, "txt_value02_02", font9C);
-            setLayoutTextBoxFont(mpLayout, "txt_value03_02", font9C);
-            setLayoutTextBoxFont(mpLayout, "txt_value04_02", font9C);
-            setLayoutTextBoxFont(mpLayout, "txt_value05_02", font9C);
-            setLayoutTextBoxFont(mpLayout, "txt_value06_02", font9C);
-            setLayoutTextBoxFont(mpLayout, "txt_value07_02", font9C);
-            setLayoutTextBoxFont(mpLayout, "txt_value08_02", font9C);
-            setLayoutTextBoxFont(mpLayout, "txt_value09_02", font9C);
-            setLayoutTextBoxFont(mpLayout, "txt_value10_02", font9C);
-            setLayoutTextBoxFont(mpLayout, "txt_value11_02", font9C);
+        nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
+        if (battleFont02 != 0) {
+            setLayoutTextBoxFont(mpLayout, "txt_ap00", battleFont02);
+            setLayoutTextBoxFont(mpLayout, "txt_ap", battleFont02);
+            setLayoutTextBoxFont(mpLayout, "txt_value02_02", battleFont02);
+            setLayoutTextBoxFont(mpLayout, "txt_value03_02", battleFont02);
+            setLayoutTextBoxFont(mpLayout, "txt_value04_02", battleFont02);
+            setLayoutTextBoxFont(mpLayout, "txt_value05_02", battleFont02);
+            setLayoutTextBoxFont(mpLayout, "txt_value06_02", battleFont02);
+            setLayoutTextBoxFont(mpLayout, "txt_value07_02", battleFont02);
+            setLayoutTextBoxFont(mpLayout, "txt_value08_02", battleFont02);
+            setLayoutTextBoxFont(mpLayout, "txt_value09_02", battleFont02);
+            setLayoutTextBoxFont(mpLayout, "txt_value10_02", battleFont02);
+            setLayoutTextBoxFont(mpLayout, "txt_value11_02", battleFont02);
         }
         mpLayout->SetAnimationEnable(mAnimInfoIn, false);
         mpLayout->SetAnimationEnable(mAnimLvupOut, false);
@@ -1789,17 +1789,17 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         ApplyFontToTxtPanes(root2,
                       (const nw4r::ut::Font*)((u32)fontObj2->getFont()));
 
-        if (font9C != 0) {
-            setLayoutTextBoxFont(mpNextLayout, "txt_value02_02", font9C);
-            setLayoutTextBoxFont(mpNextLayout, "txt_value03_02", font9C);
-            setLayoutTextBoxFont(mpNextLayout, "txt_value04_02", font9C);
-            setLayoutTextBoxFont(mpNextLayout, "txt_value05_02", font9C);
-            setLayoutTextBoxFont(mpNextLayout, "txt_value06_02", font9C);
-            setLayoutTextBoxFont(mpNextLayout, "txt_value07_02", font9C);
-            setLayoutTextBoxFont(mpNextLayout, "txt_value08_02", font9C);
-            setLayoutTextBoxFont(mpNextLayout, "txt_value09_02", font9C);
-            setLayoutTextBoxFont(mpNextLayout, "txt_value10_02", font9C);
-            setLayoutTextBoxFont(mpNextLayout, "txt_value11_02", font9C);
+        if (battleFont02 != 0) {
+            setLayoutTextBoxFont(mpNextLayout, "txt_value02_02", battleFont02);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value03_02", battleFont02);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value04_02", battleFont02);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value05_02", battleFont02);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value06_02", battleFont02);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value07_02", battleFont02);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value08_02", battleFont02);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value09_02", battleFont02);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value10_02", battleFont02);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value11_02", battleFont02);
         }
         mpNextLayout->SetAnimationEnable(mNextAnimLvup, false);
         mpNextLayout->SetAnimationEnable(mNextAnimLvupIn, true);

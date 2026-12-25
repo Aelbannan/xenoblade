@@ -215,7 +215,7 @@ sdk_hbm_version = 20090303 # JP
 sdk_hbm_compiler = "Wii/1.0a"
 if config.version != "jp":
     sdk_hbm_version = 20100224 # EU/US
-    sdk_hbm_compiler = "Wii/1.1"
+    sdk_hbm_compiler = "Wii/1.0"  # its version string: Feb 24 2010 (0x4302_145)
 
 # Base flags, common to most GC/Wii games.
 # Generally leave untouched, with overrides added below.
@@ -380,8 +380,13 @@ cflags_criware = [
 
 config.linker_version = "Wii/1.1"
 
+# The version strings of the SDK libraries in the game end in "(0x4302_145)": that is Wii/1.0 (4.3 build 145)
+sdk_compiler = "Wii/1.0"
+# Those of CriWare say MW4302: Wii/1.0 or Wii/1.1, which give the same code
+criware_compiler = "Wii/1.1"
+
 # Helper function for Dolphin libraries
-def DolphinLib(lib_name: str, objects: List[Object], version=config.linker_version, extra_cflags=[]) -> Dict[str, Any]:
+def DolphinLib(lib_name: str, objects: List[Object], version=sdk_compiler, extra_cflags=[]) -> Dict[str, Any]:
     return {
         "lib": lib_name,
         "mw_version": version,
@@ -391,7 +396,7 @@ def DolphinLib(lib_name: str, objects: List[Object], version=config.linker_versi
         "objects": objects,
     }
 
-def criwareLib(lib_name, objects, extra_cflags=[], mw_version="GC/3.0a5.2"):
+def criwareLib(lib_name, objects, extra_cflags=[], mw_version=criware_compiler):
     return {
         "lib": lib_name,
         "mw_version": mw_version,
@@ -609,7 +614,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuPTState.cpp"),
             Object(Matching, "kyoshin/cf/code_80194310.cpp"),
             Object(Matching, "kyoshin/cf/CPartsChange.cpp"),
-            Object(Matching, "kyoshin/cf/CPartsChangeMan.cpp"),
+            Object(Matching, "kyoshin/cf/CfPopManager.cpp"),
             Object(Matching, "kyoshin/cf/CfSpawnPose.cpp"),
             Object(Matching, "kyoshin/cf/CtrlMovePC.cpp"),
             Object(Matching, "kyoshin/cf/CtrlMoveNpc.cpp"),
@@ -1206,7 +1211,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/gx/GXFrameBuf.c"),
             Object(Matching, "RVL_SDK/src/revolution/gx/GXLight.c"),
             Object(Matching, "RVL_SDK/src/revolution/gx/GXTexture.c"),
-            Object(Matching, "RVL_SDK/src/revolution/gx/GXBump.c", mw_version = "Wii/1.0", extra_cflags=["-inline noauto"]),
+            Object(Matching, "RVL_SDK/src/revolution/gx/GXBump.c", extra_cflags=["-inline noauto"]),
             Object(Matching, "RVL_SDK/src/revolution/gx/GXTev.c"),
             Object(Matching, "RVL_SDK/src/revolution/gx/GXPixel.c"),
             Object(Matching, "RVL_SDK/src/revolution/gx/GXDisplayList.c"),
@@ -1313,7 +1318,7 @@ config.libs = [
     DolphinLib(
         "kpad",
         [
-            Object(NonMatching, "RVL_SDK/src/revolution/kpad/KPAD.c", mw_version="Wii/1.0a"),  # Wii/1.1 changes three functions
+            Object(NonMatching, "RVL_SDK/src/revolution/kpad/KPAD.c"),
         ],
     ),
     DolphinLib(
@@ -1405,7 +1410,6 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/sc/scapi.c"),
             Object(Matching, "RVL_SDK/src/revolution/sc/scapi_prdinfo.c"),
         ],
-        "Wii/1.0a",
     ),
     DolphinLib(
         "si",
@@ -1443,7 +1447,7 @@ config.libs = [
     DolphinLib(
         "wpad",
         [
-            Object(Matching, "RVL_SDK/src/revolution/wpad/WPAD.c", mw_version="Wii/1.0a"),
+            Object(Matching, "RVL_SDK/src/revolution/wpad/WPAD.c"),
             Object(Matching, "RVL_SDK/src/revolution/wpad/WPADHIDParser.c"),
             Object(Matching, "RVL_SDK/src/revolution/wpad/WPADEncrypt.c"),
             Object(Matching, "RVL_SDK/src/revolution/wpad/WPADMem.c"),
@@ -1525,7 +1529,6 @@ config.libs = [
             Object(Matching, "CriWare/src/adx/adxt/srcwii/adx_rnawii.c"),
             Object(Matching, "CriWare/src/adx/std/cri_crw_std.c"),
         ],
-        mw_version="Wii/1.1",
     ),
     criwareLib(
         "libmwsfdwii",
@@ -1571,8 +1574,8 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/sfdcore/dct/dct_isr.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/dct/dct_ver.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/memcpy/mcp_not.c"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_dec.c", mw_version="Wii/1.0a"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_del.c", mw_version="Wii/1.0a"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_dec.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_del.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_get.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mps/mps_lib.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_adxt.c"),
@@ -1618,7 +1621,6 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_cnv_to_Y84C44.c"),
             Object(Matching, "CriWare/src/sofdec/sud/sud_lib.c"),
         ],
-        mw_version="Wii/1.1",
     ),
     nw4rLib(
         "libnw4r_db",

@@ -53,7 +53,7 @@ s32 gLoadTimeoutCounter;
 s32 gLoadDelayCounter;
 
 
-CTaskGame::CTaskGame(CView* pView, CWorkThread* pThread, int initFlag) :
+CTaskGame::CTaskGame(CView* pView, CProc* pThread, int initFlag) :
     mThread(pThread),
     mView(pView),
     mScene(0),
@@ -1157,7 +1157,7 @@ void CTaskGame::updateStream() {
     }
 }
 
-CTaskGame* CTaskGame::create(CView* pView, CWorkThread* pThread, int initFlag){
+CTaskGame* CTaskGame::create(CView* pView, CProc* pThread, int initFlag){
     mtl::ALLOC_HANDLE handle = CWorkThreadSystem::getWorkMem();
     CTaskGame* taskGame = new (handle) CTaskGame(pView, pThread, initFlag);
     //Register CTaskGame under the root game process
@@ -1383,7 +1383,7 @@ int CTaskGame::playVoice(u32 a, u32 b, float f, u32 c, u32 d, u32 e) {
         return 0;
     }
     ml::FixStr<32> filename;
-    if (formatVoiceFilePath(filename.mString, a, b) == 0) {
+    if (formatVoiceFilePath(filename, a, b) == 0) {
         return 0;
     }
     if ((s32)gTaskGameInstance->mStreamVoiceId == (s32)a || (s32)gTaskGameInstance->mVoiceId == (s32)a) {

@@ -253,14 +253,14 @@ void UI::CPassiveSkillInfo::init() {
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
     IDeviceFontInfo* font = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, font->getFont());
-    nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
-    if (font9C != 0) {
-        setLayoutTextBoxFont(mpLayout, "txt_value01", font9C);
-        setLayoutTextBoxFont(mpLayout, "txt_value02", font9C);
-        setLayoutTextBoxFont(mpLayout, "txt_value02_01", font9C);
-        setLayoutTextBoxFont(mpLayout, "txt_value03", font9C);
-        setLayoutTextBoxFont(mpLayout, "txt_value04", font9C);
-        setLayoutTextBoxFont(mpLayout, "txt_value05", font9C);
+    nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
+    if (battleFont02 != 0) {
+        setLayoutTextBoxFont(mpLayout, "txt_value01", battleFont02);
+        setLayoutTextBoxFont(mpLayout, "txt_value02", battleFont02);
+        setLayoutTextBoxFont(mpLayout, "txt_value02_01", battleFont02);
+        setLayoutTextBoxFont(mpLayout, "txt_value03", battleFont02);
+        setLayoutTextBoxFont(mpLayout, "txt_value04", battleFont02);
+        setLayoutTextBoxFont(mpLayout, "txt_value05", battleFont02);
     }
     mpLayout->SetAnimationEnable(
         mAnimInfoIn, 0);
@@ -421,13 +421,13 @@ void UI::CPassiveSkillInfo::setNameTex(u8 id1, u8 id2) {
     BdatHeader* table = ::cf::CfBdat::spBtlPcListFileData;
     u16 v1 = BdatGetU16Direct(table, "tag_icon", id1);
     u16 v2 = BdatGetU16Direct(table, "tag_icon", id2);
-    char* text1 = MakeTplNameSysFile(v1);
-    TPLPalette* res1 = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, text1, 0));
+    char* texName1 = MakeTplNameSysFile(v1);
+    TPLPalette* res1 = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName1, 0));
     if (res1 != 0) {
         PaneSetTexPaletteByName(mpLayout, "pic_face02", res1);
     }
-    char* text2 = MakeTplNameSysFile(v2);
-    TPLPalette* res2 = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, text2, 0));
+    char* texName2 = MakeTplNameSysFile(v2);
+    TPLPalette* res2 = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName2, 0));
     if (res2 != 0) {
         PaneSetTexPaletteByName(mpLayout, "pic_face01", res2);
     }
@@ -2103,8 +2103,8 @@ void UI::CPassiveSkillLine::refreshNameTex() {
     u8 idUp = getPartyPcId((u8)up);
     u8 idDown = getPartyPcId((u8)down);
     u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", id);
-    char* text = MakeTplNameSysFile(msgId);
-    void* resource = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, text, 0);
+    char* texName = MakeTplNameSysFile(msgId);
+    void* resource = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0);
     if (resource != 0) {
         TPLPalette* res = static_cast<TPLPalette*>(resource);
         PaneSetTexPaletteByName(mSelfLayout, "pic_fc_sl00", res);
@@ -2538,8 +2538,8 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
         sprintf(buf, "nul_pt%02d", slotCount + 1);
         mFriendLayout->GetRootPane()->FindPaneByName(buf, true)->SetVisible(true);
         u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", entry);
-        char* text = MakeTplNameSysFile(msgId);
-        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, text, 0));
+        char* texName = MakeTplNameSysFile(msgId);
+        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
         if (res != 0) {
             sprintf(buf, "pic_fc_pt%02d", slotCount + 1);
             PaneSetTexPaletteByName(mFriendLayout, buf, res);
@@ -2581,8 +2581,8 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
                     }
                 }
                 msgId = BdatGetU16Direct(gpPassiveSkillHelpBdat, "icon", learnCell->word);
-                text = MakeTplNameSysFile(msgId);
-                res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, text, 0));
+                texName = MakeTplNameSysFile(msgId);
+                res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
             } else {
                 switch (v) {
                 case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_d00.tpl", 0)); break;

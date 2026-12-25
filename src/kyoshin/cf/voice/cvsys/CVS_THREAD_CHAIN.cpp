@@ -13,13 +13,13 @@ cf::CVS_THREAD_CHAIN* cf::CVS_THREAD_CHAIN::create() {
     if (CCharVoiceMan::dispatchById(1, 0) == NULL) {
         return NULL;
     }
-    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_CHAIN));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_CHAIN));
     if (mem == NULL) {
         return NULL;
     }
 
     CVS_THREAD_CHAIN* thread = new (mem) CVS_THREAD_CHAIN();
-    thread->mState = static_cast<void (CVS_THREAD::*)()>(
+    thread->mState = static_cast<State>(
         &cf::CVS_THREAD_CHAIN::clearIdleSlot);
     return thread;
 }

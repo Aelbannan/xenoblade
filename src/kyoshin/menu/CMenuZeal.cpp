@@ -344,17 +344,17 @@ int CMenuZeal::getZealResult() {
     mDrawHit = 1;
 
     // White.
-    GXColorS10 quadP;  // {ff,ff,ff,0}  (src1, passed third)
-    GXColorS10 quadQ;  // {ff,ff,ff,ff} (src2, passed fourth)
-    quadQ.a = 0xff;
-    quadQ.b = 0xff;
-    quadQ.g = 0xff;
-    quadQ.r = 0xff;
-    quadP.a = 0;
-    quadP.b = 0xff;
-    quadP.g = 0xff;
-    quadP.r = 0xff;
-    PaneMatSetTevColorsByName(mPointerLayout, "pic_pointer_def", &quadP, &quadQ);
+    GXColorS10 color1;  // {ff,ff,ff,0}  (src1, passed third)
+    GXColorS10 color2;  // {ff,ff,ff,ff} (src2, passed fourth)
+    color2.a = 0xff;
+    color2.b = 0xff;
+    color2.g = 0xff;
+    color2.r = 0xff;
+    color1.a = 0;
+    color1.b = 0xff;
+    color1.g = 0xff;
+    color1.r = 0xff;
+    PaneMatSetTevColorsByName(mPointerLayout, "pic_pointer_def", &color1, &color2);
 
     if (mButtonTimer >= 100.0f) {
         // Texture name depends on the detected pad type.

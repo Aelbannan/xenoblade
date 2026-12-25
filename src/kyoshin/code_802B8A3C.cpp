@@ -19,15 +19,15 @@ CVS_THREAD_ORDER* CVS_THREAD_ORDER::create(int slot) {
     if (CCharVoiceMan::dispatchById(0x78, 0) == NULL) {
         return NULL;
     }
-    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_ORDER));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_ORDER));
     if (mem == NULL) {
         return NULL;
     }
 
-    CVS_THREAD_ORDER* self = new (mem) CVS_THREAD_ORDER(slot);
-    self->mState = static_cast<void (CVS_THREAD::*)()>(
+    CVS_THREAD_ORDER* thread = new (mem) CVS_THREAD_ORDER(slot);
+    thread->mState = static_cast<State>(
         &CVS_THREAD_ORDER::startOrderThreadPlayback);
-    return self;
+    return thread;
 }
 
 } // namespace cf
@@ -41,7 +41,7 @@ namespace cf {
 // the player's voice is idle and the per-slot voice id allows it, plays the
 // configured voice for this thread's slot.
 void CVS_THREAD_ORDER::startOrderThreadPlayback() {
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_ORDER::dispatchOrderThreadPlayback);
 
     if (cf::CBattleManager::getInstance()->mChainState.mState != 0) {
@@ -50,11 +50,11 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
         return;
     }
 
-    cf::CfObjectActor* handle = getObjectActor(cf::CfGameManager::getPlayer(0));
-    if (handle == NULL) {
+    cf::CfObjectActor* player = getObjectActor(cf::CfGameManager::getPlayer(0));
+    if (player == NULL) {
         return;
     }
-    if (handle->isDead() != 0) {
+    if (player->isDead() != 0) {
         return;
     }
 
@@ -64,7 +64,7 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
         return;
     }
 
-    cf::CfObjectMove* biased = handle;
+    cf::CfObjectMove* biased = player;
     if (tryRequestVoice(biased, tableVal) == 0) {
         PlayThreadVoice();
     }
@@ -75,7 +75,7 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
 // player's battle-voice list and plays a random voice (mtRand(2)+0x9C9) for
 // each idle entry.
 void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
-    cf::CfObjectActor* handle;
+    cf::CfObjectActor* player;
     cf::CfObjectActor* arr[3];
     cf::CfObjectActor** bb;
     int zz;
@@ -90,20 +90,20 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
         return;
     }
 
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_ORDER::completeOrderThreadVoice);
 
-    handle = getObjectActor(cf::CfGameManager::getPlayer(0));
-    count = collectIdleVoices(arr, 3, handle);
+    player = getObjectActor(cf::CfGameManager::getPlayer(0));
+    count = collectIdleVoices(arr, 3, player);
 
     // Counter/walker loop matching retail's register layout: reusing
-    // `handle` as the entry variable (instead of a separate loop local)
+    // `player` as the entry variable (instead of a separate loop local)
     // is what puts its web in r30 like retail.
     bb = arr;
     zz = 0;
     while (zz < count) {
-        handle = *bb;
-        cf::CfObjectMove* biased = handle;
+        player = *bb;
+        cf::CfObjectMove* biased = player;
         // Rand result held in its own temp; the bias is added at the call
         // site (retail keeps mr/addi separate around the argument setup).
         rnd = ml::math::mtRand(2);

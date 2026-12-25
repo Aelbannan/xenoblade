@@ -228,7 +228,7 @@ void cf::CfObjectMap::updateEvents() {
             this->mNodePool.initFromConfig(static_cast<ScnWpoiHeader*>(this->mIdData));
         }
         if (this->mMpfData != 0) {
-            if (this->mMpf.initMpfSystem((MpfFileHeader*)this->mMpfData,
+            if (this->mMpf.initMpfSystem(static_cast<MpfFileHeader*>(this->mMpfData),
                                                gmScene, gmCurrentView) != 0) {
                 this->mLoadFlags |= 0x8000;
             }

@@ -104,7 +104,7 @@ namespace cf {
         virtual CBattleStateEntryList* getEntryArray();  // 0x68: the statuses
         virtual void setGemTable(const CBattleStateGem* src); //0x6C: statuses of the equipped gems (skill list table)
         virtual CBattleStateGemTable* getGemTable(); //0x70
-        virtual void* getGemRecord(unsigned long index);  // 0x74: gem effect by index
+        virtual CBattleStateGem* getGemRecord(unsigned long index);  // 0x74: gem effect by index
         virtual void clearGemEntries(); //0x78: all gem entries
         virtual void addAntiState(u32 flags); //0x7C: column anti_state
         virtual int hasAntiState(u32 id); //0x80: whether anti_state covers this status id
@@ -145,7 +145,7 @@ bool isBattleEventKind3(int value);
 int isArtsUsable(u32 id, u32 flag);
 
 // Inline, as they are emitted with the vtable in the first file that has it (CfObjectEne).
-inline void* cf::CBattleState::getGemRecord(unsigned long index) {
+inline cf::CBattleStateGem* cf::CBattleState::getGemRecord(unsigned long index) {
     return &this->mGems.entries[index];
 }
 inline cf::CBattleStateGemTable* cf::CBattleState::getGemTable() { return &this->mGems; }

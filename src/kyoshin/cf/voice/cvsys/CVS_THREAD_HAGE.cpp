@@ -19,11 +19,11 @@ CVS_THREAD_HAGE* CVS_THREAD_HAGE::create(cf::CfObjectActor* owner1, cf::CfObject
 
     if (CCharVoiceMan::dispatchById(0xF0, 1) == NULL) return NULL;
 
-    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_HAGE));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_HAGE));
     if (mem == NULL) return NULL;
 
     CVS_THREAD_HAGE* self = new (mem) CVS_THREAD_HAGE(owner1, owner2);
-    self->mState = static_cast<void (CVS_THREAD::*)()>(
+    self->mState = static_cast<State>(
         &CVS_THREAD_HAGE::advanceSlot1);
     return self;
 }
@@ -34,7 +34,7 @@ CVS_THREAD_HAGE* CVS_THREAD_HAGE::create(cf::CfObjectActor* owner1, cf::CfObject
 // (iter + 0xC1C) if the iterator check and slot conflict check both pass.
 // Retries until a voice ID is selected, then plays via CVS_THREAD::tryRequestVoice.
 void CVS_THREAD_HAGE::advanceSlot1() {
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_HAGE::advanceSlot2);
     cf::CfObjectActor* handle = this->slot1;
 
@@ -88,7 +88,7 @@ void CVS_THREAD_HAGE::advanceSlot1() {
 // inactive, plays a random voice ID (mtRand(2) + 0xC27).
 void CVS_THREAD_HAGE::advanceSlot2() {
     if (isThreadVoiceActive() == 0) {
-        mState = static_cast<void (CVS_THREAD::*)()>(
+        mState = static_cast<State>(
             &CVS_THREAD_HAGE::onComplete);
         cf::CfObjectActor* handle = this->slot2;
 

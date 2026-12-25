@@ -84,16 +84,11 @@ void cf::CtrlObjectParamEquipStats::init() {
     memset(stats, 0, sizeof(stats));
 }
 
-// Item category of an equip slot: armour slots 0-4 are categories 4-8, the
-// weapon slot 5 is category 2.
-static inline u32 getSlotCategory(u32 slot) { // name-guess
-    return slot > 4 ? 2 : slot + 4;
-}
-
+// Armour slots 0-4 hold the item kinds 4-8, the weapon slot 5 holds kind 2.
 CItemData* cf::CtrlObjectParamEquipStats::getItem(int idx) {
     CItemData* result = 0;
     if (hasItem(idx)) {
-        result = CItemBlock::getKindItem(getSlotCategory(idx), items[idx]);
+        result = CItemBlock::getKindItem((u32)idx > 4 ? 2 : idx + 4, items[idx]);
     }
     return result;
 }
@@ -173,15 +168,15 @@ static inline u16 getItemColumnU16(CItemData* item, const char* col) { // name-g
 }
 
 // Rescale the weapon's power pair by the arts level (flag 4 weapons).
-static void updateWeaponPower(cf::CtrlObjectParamEntry* self) {
-    CItemData* item = self->equip.getItem(5);
+static void updateWeaponPower(cf::CtrlObjectParamEntry* entry) {
+    CItemData* item = entry->equip.getItem(5);
     if (item != NULL) {
-        u16 level = self->mParam.getTableStats()->level;
-        if ((self->equip.stats[5].flag & 4) != 0) {
-            self->equip.stats[5].dmgLow = 1.4f * (level * getItemColumnU16(item, "dmg_low"));
-            self->equip.stats[5].dmgHi = 1.5f * (level * getItemColumnU16(item, "dmg_hi"));
-            if (self->equip.stats[5].dmgLow > 999) self->equip.stats[5].dmgLow = 999;
-            if (self->equip.stats[5].dmgHi > 999) self->equip.stats[5].dmgHi = 999;
+        u16 level = entry->mParam.getTableStats()->level;
+        if ((entry->equip.stats[5].flag & 4) != 0) {
+            entry->equip.stats[5].dmgLow = 1.4f * (level * getItemColumnU16(item, "dmg_low"));
+            entry->equip.stats[5].dmgHi = 1.5f * (level * getItemColumnU16(item, "dmg_hi"));
+            if (entry->equip.stats[5].dmgLow > 999) entry->equip.stats[5].dmgLow = 999;
+            if (entry->equip.stats[5].dmgHi > 999) entry->equip.stats[5].dmgHi = 999;
         }
     }
 }
@@ -648,15 +643,15 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
             if (rowType == 4) {
                 if (getRowColumnByte() == 1) rowType = 12;
             }
-            cf::CActorParam* view =
-                &mParam;
-            view->mTpAtk = getBdatStringColumnValue(bdat, "tp_atk", rowType).b;
-            view->mTpArts = getBdatStringColumnValue(bdat, "tp_arts", rowType).b;
-            view->mTpAtkDmg = getBdatStringColumnValue(bdat, "tp_atkdmg", rowType).b;
-            view->mTpArtsDmg = getBdatStringColumnValue(bdat, "tp_artsdmg", rowType).b;
-            view->mTension.setThresholds(getBdatStringColumnValue(bdat, "ts_low", mCharaId).b, getBdatStringColumnValue(bdat, "ts_nrm", mCharaId).b, getBdatStringColumnValue(bdat, "ts_high", mCharaId).b);
-            view->mTension.resetToMid();
-            if (getBdatStringColumnValue(bdat, "guest", mCharaId).b != 0) view->mNamed = 1;
+            cf::CActorParam* param = &mParam;
+            param->mTpAtk = getBdatStringColumnValue(bdat, "tp_atk", rowType).b;
+            param->mTpArts = getBdatStringColumnValue(bdat, "tp_arts", rowType).b;
+            param->mTpAtkDmg = getBdatStringColumnValue(bdat, "tp_atkdmg", rowType).b;
+            param->mTpArtsDmg = getBdatStringColumnValue(bdat, "tp_artsdmg", rowType).b;
+            param->mTension.setThresholds(getBdatStringColumnValue(bdat, "ts_low", mCharaId).b,
+                getBdatStringColumnValue(bdat, "ts_nrm", mCharaId).b, getBdatStringColumnValue(bdat, "ts_high", mCharaId).b);
+            param->mTension.resetToMid();
+            if (getBdatStringColumnValue(bdat, "guest", mCharaId).b != 0) param->mNamed = 1;
             mParam.dispatchItemLoad(3);
         } else {
             mObjParam.setObjectName(getBdatStringColumnValue(bdat, "name", mCharaId).str);
@@ -690,15 +685,15 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
             if (rowType == 4) {
                 if (getRowColumnByte() == 1) rowType = 12;
             }
-            cf::CActorParam* view =
-                &mParam;
-            view->mTpAtk = getBdatStringColumnValue(bdat, "tp_atk", rowType).b;
-            view->mTpArts = getBdatStringColumnValue(bdat, "tp_arts", rowType).b;
-            view->mTpAtkDmg = getBdatStringColumnValue(bdat, "tp_atkdmg", rowType).b;
-            view->mTpArtsDmg = getBdatStringColumnValue(bdat, "tp_artsdmg", rowType).b;
-            view->mTension.setThresholds(getBdatStringColumnValue(bdat, "ts_low", mCharaId).b, getBdatStringColumnValue(bdat, "ts_nrm", mCharaId).b, getBdatStringColumnValue(bdat, "ts_high", mCharaId).b);
-            view->mTension.resetToMid();
-            if (getBdatStringColumnValue(bdat, "guest", mCharaId).b != 0) view->mNamed = 1;
+            cf::CActorParam* param = &mParam;
+            param->mTpAtk = getBdatStringColumnValue(bdat, "tp_atk", rowType).b;
+            param->mTpArts = getBdatStringColumnValue(bdat, "tp_arts", rowType).b;
+            param->mTpAtkDmg = getBdatStringColumnValue(bdat, "tp_atkdmg", rowType).b;
+            param->mTpArtsDmg = getBdatStringColumnValue(bdat, "tp_artsdmg", rowType).b;
+            param->mTension.setThresholds(getBdatStringColumnValue(bdat, "ts_low", mCharaId).b,
+                getBdatStringColumnValue(bdat, "ts_nrm", mCharaId).b, getBdatStringColumnValue(bdat, "ts_high", mCharaId).b);
+            param->mTension.resetToMid();
+            if (getBdatStringColumnValue(bdat, "guest", mCharaId).b != 0) param->mNamed = 1;
             setTableLevel(record->level);
         }
         // Re-arm the arts list and refresh the actor param.
@@ -1074,11 +1069,11 @@ void cf::CtrlObjectParamEntry::growStatsTo(u16 valueArg) {
 }
 
 void cf::CtrlObjectParamEntry::raiseLevelBy(int amount) {
-    cf::CActorStats* view = mParam.getTableStats();
-    u16 target = (u16)(view->level + amount);
-    while (amount != 0 && view->level < target && view->level < 0x63) {
-        // one level per iteration; growStatsTo updates view->mCharaId
-        growStatsTo((u16)(view->level + 1));
+    cf::CActorStats* stats = mParam.getTableStats();
+    u16 target = (u16)(stats->level + amount);
+    while (amount != 0 && stats->level < target && stats->level < 0x63) {
+        // one level per iteration; growStatsTo updates stats->mCharaId
+        growStatsTo((u16)(stats->level + 1));
     }
     updateWeaponPower(this);
 }
@@ -1392,21 +1387,21 @@ void cf::CtrlObjectParamEntry::scaleRewards(int* exp, int* ap, int* sp,
 }
 
 // One level-up, when there is enough experience for it: keeps the rest and gives a link point.
-static bool levelUpIfDue(cf::CtrlObjectParamEntry* self) { // name-guess
+static bool levelUpIfDue(cf::CtrlObjectParamEntry* entry) { // name-guess
     BdatHeader* bdat = ::cf::CfBdat::spBtlGrowListFileData;
-    u32 next = self->mParam.getBaseLevel() + 1;
+    u32 next = entry->mParam.getBaseLevel() + 1;
     int missing;
     if (next > 99) {
         missing = 1;
     } else {
         missing = getBdatStringColumnValue(bdat, "level_exp", next).w;
-        missing -= self->mParam.getExp();
+        missing -= entry->mParam.getExp();
     }
     if (missing <= 0) {
-        self->raiseLevelBy(1);
-        self->mParam.addPastExp(missing + self->mParam.getExp());
-        self->addLinkPoints(1);
-        self->mParam.setExp(-missing);
+        entry->raiseLevelBy(1);
+        entry->mParam.addPastExp(missing + entry->mParam.getExp());
+        entry->addLinkPoints(1);
+        entry->mParam.setExp(-missing);
         return true;
     }
     return false;
@@ -1662,28 +1657,19 @@ int cf::CtrlObjectParamEntry::getRowColumnByte() {
     return type.b;
 }
 
-void cf::CtrlObjectParamWork::refreshAllEquipImpls() {
-    CItemData* inst;
-    int j;
-    cf::CtrlObjectParamEntry* vp;
-    for (u32 row = 1; row <= 13; ++row) {
-        u8* p = reinterpret_cast<u8*>(spCtrlObjectParamWork);
-        p += (u16)row * 0x3DD4;
-        vp = reinterpret_cast<cf::CtrlObjectParamEntry*>(p + 0x41F0);
-        for (j = 0; j <= 5; ++j) {
-            s16& slot = vp->equip.items[0];
-            inst = 0;
-            if (slot > -1) {
-                inst = CItemBlock::getKindItem(
-                    getSlotCategory(j),
-                    vp->equip.items[0]);
-            }
-            if (inst != 0) {
-                inst->getImpl()->clearSlotGems(inst);
-            }
-            vp = reinterpret_cast<cf::CtrlObjectParamEntry*>(
-                reinterpret_cast<char*>(vp) + 2);
+// Clears the gems in the slots of all six equipped items of one row.
+static inline void clearEquipGems(cf::CtrlObjectParamEntry* entry) {
+    for (int j = 0; j <= 5; ++j) {
+        CItemData* inst = entry->getEquipItem(j);
+        if (inst != 0) {
+            inst->getImpl()->clearSlotGems(inst);
         }
+    }
+}
+
+void cf::CtrlObjectParamWork::refreshAllEquipImpls() {
+    for (u32 row = 1; row <= 13; ++row) {
+        clearEquipGems(&spCtrlObjectParamWork->entries[(u16)row]);
     }
 }
 

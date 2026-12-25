@@ -26,7 +26,7 @@ CVS_THREAD_REVIVE* CVS_THREAD_REVIVE::create(cf::CfObjectActor* owner1, cf::CfOb
     if (mem == NULL) return NULL;
 
     CVS_THREAD_REVIVE* thread = new (mem) CVS_THREAD_REVIVE(owner1, owner2);
-    thread->mState = static_cast<void (CVS_THREAD::*)()>(
+    thread->mState = static_cast<State>(
         &CVS_THREAD_REVIVE::playSlot1);
     return thread;
 }
@@ -37,7 +37,7 @@ CVS_THREAD_REVIVE* CVS_THREAD_REVIVE::create(cf::CfObjectActor* owner1, cf::CfOb
 // validity, slot conflict, and a random gate.
 void CVS_THREAD_REVIVE::playSlot1() {
     CVS_THREAD_REVIVE* thread = this;
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_REVIVE::playSlot2);
     cf::CfObjectActor* handle20 = thread->field_0x20;
 
@@ -80,7 +80,7 @@ void CVS_THREAD_REVIVE::playSlot2() {
         return;
     }
 
-    mState = static_cast<void (CVS_THREAD::*)()>(
+    mState = static_cast<State>(
         &CVS_THREAD_REVIVE::onComplete);
     cf::CfObjectActor* handle24 = thread->field_0x24;
 

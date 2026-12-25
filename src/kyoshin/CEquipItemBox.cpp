@@ -1051,12 +1051,12 @@ u32 CEquipItemGrid::hasEIBSlotFlag(CItemData* item) {
 // result. A miss falls back to 0xB when the kind is at most 0x4C, else 0.
 u8 CEquipItemGrid::getEIBNameKey(CItemData* item) {
     u32 word = item->mBits;
-    BdatHeader* v = ::cf::CfBdat::spItmWpnListFileData;
+    BdatHeader* weaponTable = ::cf::CfBdat::spItmWpnListFileData;
     u16 kind = BdatGetItemId(word >> 20);
     for (u8 i = 1; i <= 10; i++) {
         char buf[0x28];
         sprintf(buf, "equip_pc%d", i);
-        if (BdatGetU8Direct(v, buf, kind)) {
+        if (BdatGetU8Direct(weaponTable, buf, kind)) {
             return i;
         }
     }
@@ -1795,7 +1795,7 @@ void CEquipItemBox::handleEIBConfirm() {
         if (holder.get()->mObjList.mCount >= 1) {
             cf::CfObjEnumList::sObjInfo* info = holder.get()->getEntryAt(0);
             if (info->object != 0) {
-                getCfObjectPc(static_cast<cf::CfObjectMove*>(info->object));
+                getCfObjectPc(info->object);
                 if (type != 3) {
                     switch (type) {
                     case 2:
@@ -3286,8 +3286,7 @@ int CEquipItemBox::useEIBSelectedItem() {
             if (holder.get()->mObjList.mCount >= 1) {
                 cf::CfObjEnumList::sObjInfo* info = holder.get()->getEntryAt(0);
                 if (info->object != 0) {
-                    cf::CfObjectPc* pc =
-                        getCfObjectPc(static_cast<cf::CfObjectMove*>(info->object));
+                    cf::CfObjectPc* pc = getCfObjectPc(info->object);
                     if (type != 3) {
                         cf::CtrlObjectParamEntry* owner = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(member));
                         switch (type) {
@@ -3427,14 +3426,14 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         buildLayout(&mpLayout, mArcResAcc, "mf02_eqbox.brlyt");
         bindLayoutAnimTransform(mpLayout, &mAnimIn, mArcResAcc, "mf02_eqbox_box_in.brlan");
         ApplyFontToTxtPanes(mpLayout->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
-        nw4r::ut::PackedFont* font60 = CUICfManager::getBattleFont01();
-        setLayoutTextBoxFont(mpLayout, "txt_pg00", font60);
-        setLayoutTextBoxFont(mpLayout, "txt_pg01", font60);
-        nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
+        nw4r::ut::PackedFont* battleFont01 = CUICfManager::getBattleFont01();
+        setLayoutTextBoxFont(mpLayout, "txt_pg00", battleFont01);
+        setLayoutTextBoxFont(mpLayout, "txt_pg01", battleFont01);
+        nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
         for (u8 i = 1; i <= 0x1e; i++) {
             char buf2[0x20];
             sprintf(buf2, "txt_num%02d", i);
-            setLayoutTextBoxFont(mpLayout, buf2, font9C);
+            setLayoutTextBoxFont(mpLayout, buf2, battleFont02);
         }
         mpLayout->SetAnimationEnable(mAnimIn, true);
         mpLayout->Animate(0);

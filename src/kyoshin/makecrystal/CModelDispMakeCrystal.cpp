@@ -1950,7 +1950,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         return;
     }
 
-    cf::CfObjectPc* actor = getCfObjectPc(static_cast<cf::CfObjectMove*>(cfMove));
+    cf::CfObjectPc* actor = getCfObjectPc(cfMove);
     int ready = actor != nullptr ? 1 : 0;
     nw4r::g3d::ResFileData* modelData = 0;
     if (actor != nullptr) {

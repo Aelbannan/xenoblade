@@ -2233,29 +2233,29 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
         nw4r::ut::Font* font = fontObj->getFont();
         ApplyFontToTxtPanes(rootPane, font);
-        nw4r::ut::PackedFont* font60 = CUICfManager::getBattleFont01();
-        if (font60 != 0) {
+        nw4r::ut::PackedFont* battleFont01 = CUICfManager::getBattleFont01();
+        if (battleFont01 != 0) {
             setLayoutTextBoxFont(
-                mLayout, "txt_pg00", font60);
+                mLayout, "txt_pg00", battleFont01);
             setLayoutTextBoxFont(
-                mLayout, "txt_pg01", font60);
+                mLayout, "txt_pg01", battleFont01);
             setLayoutTextBoxFont(
-                mLayout, "txt_crnum00", font60);
+                mLayout, "txt_crnum00", battleFont01);
         }
-        nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
-        if (font9C != 0) {
+        nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
+        if (battleFont02 != 0) {
             for (u8 i = 1; i <= 30; i++) {
                 sprintf(buf, "txt_num%02d", i);
                 setLayoutTextBoxFont(
-                    mLayout, buf, font9C);
+                    mLayout, buf, battleFont02);
             }
             for (u8 i = 1; i <= 8; i++) {
                 sprintf(buf, "txt_num_set%02d", i);
                 setLayoutTextBoxFont(
-                    mLayout, buf, font9C);
+                    mLayout, buf, battleFont02);
             }
             setLayoutTextBoxFont(
-                mLayout, "txt_kizuna01", font9C);
+                mLayout, "txt_kizuna01", battleFont02);
         }
 
         playInAnim();

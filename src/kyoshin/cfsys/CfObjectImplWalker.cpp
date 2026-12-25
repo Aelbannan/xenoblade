@@ -1225,7 +1225,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                 cf::CfObjectActor* item = getObjectActor(
                     holder.get()->getObjectAt((int)j));
-                cf::CBattleManager::getInstance()->fireActorEvent918(item, &spawn, 0x20);
+                cf::CBattleManager::getInstance()->applySelfEvent(item, &spawn, 0x20);
             }
         }
         sub = rec->getStatusTable();
@@ -1239,7 +1239,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                 cf::CfObjectActor* item = getObjectActor(
                     holder.get()->getObjectAt((int)j));
-                cf::CBattleManager::getInstance()->fireActorEvent918(item, &spawn, 0x21);
+                cf::CBattleManager::getInstance()->applySelfEvent(item, &spawn, 0x21);
             }
         }
         sub = rec->getStatusTable();
@@ -1251,7 +1251,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
             for (u32 j = 0; j < holder.get()->mObjList.mCount; j++) {
                 cf::CfObjectActor* item = getObjectActor(
                     holder.get()->getObjectAt((int)j));
-                cf::CBattleManager::getInstance()->fireActorEvent918(item, &spawn, 0x33);
+                cf::CBattleManager::getInstance()->applySelfEvent(item, &spawn, 0x33);
             }
         }
         sub = rec->getStatusTable();

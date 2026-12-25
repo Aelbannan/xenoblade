@@ -885,9 +885,9 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
                 u16 nameId = static_cast<u16>(
                     BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "icon", rec->mId));
                 if (nameId != 0) {
-                    char* tex = MakeTplNameSysFile(nameId);
+                    char* texName = MakeTplNameSysFile(nameId);
                     TPLPalette* bound = static_cast<TPLPalette*>(
-                CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tex, NULL));
+                CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL));
                     if (bound != 0) {
                         starPane->SetVisible(true);
                         PaneSetTexPalette(starPane, bound);
@@ -924,9 +924,9 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
             if (v != 0) {
                 if (static_cast<u8>(cur2) == 0x20) {
                     // The level up icon has a fixed number.
-                    char* tex = MakeTplNameSysFile(0x13D);
+                    char* texName = MakeTplNameSysFile(0x13D);
                     TPLPalette* bound = static_cast<TPLPalette*>(
-                CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tex, NULL));
+                CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL));
                     if (bound != 0) {
                         starPane->SetVisible(true);
                         PaneSetTexPalette(starPane, bound);
@@ -938,9 +938,9 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
                     u16 nameId = static_cast<u16>(
                         BdatGetU16Direct(::cf::CfBdat::spBtlBuffListFileData, "icon", v));
                     if (nameId != 0) {
-                        char* tex = MakeTplNameSysFile(nameId);
+                        char* texName = MakeTplNameSysFile(nameId);
                         TPLPalette* bound = static_cast<TPLPalette*>(
-                CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tex, NULL));
+                CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL));
                         if (bound != 0) {
                             starPane->SetVisible(true);
                             PaneSetTexPalette(starPane, bound);

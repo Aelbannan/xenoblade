@@ -242,7 +242,7 @@ void CfGimmickEne::waitArts() {
     } else {
         actor = mActor;
         if (actor->hasActorStatus(10)) {
-            CArtsParam* arts = (CArtsParam*)mActor->getMove()->mArts;
+            CAttackParam* arts = mActor->getMove()->mArts;
             if (arts != 0 && (arts->mFlags & 0x40000000) && mArts == arts) {
                 mStateFlags |= 0x40;
                 if (mState & 2) {
@@ -454,7 +454,7 @@ void CfGimmickEne::idle() {}
 
 void CfGimmickEne::drawProc(nw4r::g3d::ScnProc* proc, bool opa) {
     if (getScnRootPtr(Scn_GetCurrentScene())->mInBloomPass == 0 && !opa) {
-        ((CfGimmickEne*)proc->GetUserData())->draw(opa);
+        static_cast<CfGimmickEne*>(proc->GetUserData())->draw(opa);
     }
 }
 

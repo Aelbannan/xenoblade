@@ -53,13 +53,13 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(cf::CfObjectActor* hand
     if (CCharVoiceMan::dispatchById(0x1e, 1) == NULL) {
         return NULL;
     }
-    void* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BATTLE_BEGIN));
+    u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_BATTLE_BEGIN));
     if (mem == NULL) {
         return NULL;
     }
 
     CVS_THREAD_BATTLE_BEGIN* obj = new (mem) CVS_THREAD_BATTLE_BEGIN(A, count);
-    obj->mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_BEGIN::initSlots);
+    obj->mState = static_cast<State>(&CVS_THREAD_BATTLE_BEGIN::initSlots);
     return obj;
 }
 
@@ -67,7 +67,7 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(cf::CfObjectActor* hand
 // (capacity 3), then dispatch to the process virtual when the slot count is
 // non-positive.
 void CVS_THREAD_BATTLE_BEGIN::initSlots() {
-    mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
+    mState = static_cast<State>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
 
     int cnt = collectIdleVoices((cf::CfObjectActor**)&mVoiceHandleSlots[0], 3, 0);
     s16 scnt = (s16)cnt;
@@ -129,7 +129,7 @@ inline int CVS_THREAD_BATTLE_BEGIN::selectFirstVoiceId(cf::CfObjectActor* handle
 // party size, the speaker and the level gap; later speakers answer it, using
 // the relation table for the special replies.
 void CVS_THREAD_BATTLE_BEGIN::reinitSlots() {
-    mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_BEGIN::advanceSlot);
+    mState = static_cast<State>(&CVS_THREAD_BATTLE_BEGIN::advanceSlot);
 
     cf::CfObjectActor* handle = mVoiceHandleSlots[mActiveSlotIndex];
     if (handle == NULL) return;
@@ -176,7 +176,7 @@ void CVS_THREAD_BATTLE_BEGIN::reinitSlots() {
 void CVS_THREAD_BATTLE_BEGIN::advanceSlot() {
     if (isThreadVoiceActive() != 0) return;
 
-    mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
+    mState = static_cast<State>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
 
     if (mReverseDirection == 0) {
         // forward direction: bump the counter, wrap to 0 at the limit

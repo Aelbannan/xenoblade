@@ -76,13 +76,13 @@ void TalkListEntryArray::Build() {
         }
         if ((u32)n4 > (u32)LookupRelateValue(m1, m2)) continue;
 
-        TPLPalette* v1 = FindIcon(m1);
-        TPLPalette* v2 = FindIcon(m2);
+        TPLPalette* tex1 = FindIcon(m1);
+        TPLPalette* tex2 = FindIcon(m2);
         u8 x = BdatGetU8Direct(fp, "mapID", id);
         char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (int)x);
         u8 y = BdatGetU8Direct(fp, "list", id);
 
-        mEntries[mCount++] = TalkListEntry(fmt12, cond, v1, v2, (s8)1, (s16)n4, y);
+        mEntries[mCount++] = TalkListEntry(fmt12, cond, tex1, tex2, (s8)1, (s16)n4, y);
         collect[k] = 0;
     }
 
@@ -107,13 +107,13 @@ void TalkListEntryArray::Build() {
             if ((u32)m2 == 3) m2 = 8;
         }
 
-        TPLPalette* v1 = FindIcon(m1);
-        TPLPalette* v2 = FindIcon(m2);
+        TPLPalette* tex1 = FindIcon(m1);
+        TPLPalette* tex2 = FindIcon(m2);
         u8 x = BdatGetU8Direct(fp, "mapID", id);
         char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (int)x);
         u8 y = BdatGetU8Direct(fp, "list", id);
 
-        mEntries[mCount++] = TalkListEntry(fmt12, cond, v1, v2, (s8)2, (s16)n4, y);
+        mEntries[mCount++] = TalkListEntry(fmt12, cond, tex1, tex2, (s8)2, (s16)n4, y);
         collect[k] = 0;
     }
 
@@ -132,13 +132,13 @@ void TalkListEntryArray::Build() {
             if (m1 == 3 || m2 == 3) continue;
         }
 
-        TPLPalette* v1 = FindIcon(0);
-        TPLPalette* v2 = FindIcon(0);
+        TPLPalette* tex1 = FindIcon(0);
+        TPLPalette* tex2 = FindIcon(0);
         u8 x = BdatGetU8Direct(fp, "mapID", id);
         char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (int)x);
         u8 y = BdatGetU8Direct(fp, "list", id);
 
-        mEntries[mCount++] = TalkListEntry(fmt12, cond, v1, v2, (s8)3, (s16)-1, y);
+        mEntries[mCount++] = TalkListEntry(fmt12, cond, tex1, tex2, (s8)3, (s16)-1, y);
         collect[k] = 0;
     }
 
@@ -159,13 +159,13 @@ void TalkListEntryArray::Build() {
             if ((u32)m2 == 3) m2 = 8;
         }
 
-        TPLPalette* v1 = FindIcon(m1);
-        TPLPalette* v2 = FindIcon(m2);
+        TPLPalette* tex1 = FindIcon(m1);
+        TPLPalette* tex2 = FindIcon(m2);
         u8 x = BdatGetU8Direct(fp, "mapID", id);
         char* cond = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (int)x);
         u8 y = BdatGetU8Direct(fp, "list", id);
 
-        mEntries[mCount++] = TalkListEntry(name0, cond, v1, v2, (s8)0, (s16)n4, y);
+        mEntries[mCount++] = TalkListEntry(name0, cond, tex1, tex2, (s8)0, (s16)n4, y);
         collect[k] = 0;
     }
 

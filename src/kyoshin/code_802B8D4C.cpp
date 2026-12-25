@@ -34,11 +34,11 @@ static inline OrderConfigEntry* findOrderConfig(cf::CfObjectActor* obj) {
 }
 
 static OrderConfigEntry* resolveFromPlayer() {
-    cf::CfObjectActor* handle = getObjectActor(cf::CfGameManager::getPlayer(0));
-    if (handle == NULL) {
+    cf::CfObjectActor* player = getObjectActor(cf::CfGameManager::getPlayer(0));
+    if (player == NULL) {
         return NULL;
     }
-    int sel = handle->getTargetId();
+    int sel = player->getTargetId();
     cf::CfObjectActor* src = getObjectActor(findObjectById(sel));
     if (src == NULL) {
         return NULL;

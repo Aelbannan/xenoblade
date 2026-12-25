@@ -68,9 +68,9 @@ void cf::CfObjectObj::setMoveId(u16 id) {
 }
 
 // The PC that the object is, null for all others.
-cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove) {
-    if (objMove != 0 && (objMove->mKindFlags & cf::CfObject::KIND_PC) != 0) {
-        return static_cast<cf::CfObjectPc*>(objMove);
+cf::CfObjectPc* getCfObjectPc(cf::CfObject* obj) {
+    if (obj != 0 && (obj->mKindFlags & cf::CfObject::KIND_PC) != 0) {
+        return static_cast<cf::CfObjectPc*>(obj);
     }
     return 0;
 }

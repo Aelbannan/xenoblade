@@ -18,8 +18,6 @@ static ml::CVec3 equipScaleBaseB(0.0f, 1.0f, 0.0f);
 // The two idle animations picked at random by ModelDispEquip_TickAnim.
 static u32 equipSignAnimTable[2] = {0x7, 0x12};
 
-void storeFloat4(float* dest, float a, float b, float c, float d);
-
 CModelDispEquip::CModelDispEquip(CScn* scene, s32 equipSlot)
     : mScene(scene),
       weaponId(0),
@@ -150,26 +148,12 @@ void CModelDispEquip::StepFadeOut() {
         if (obj != 0) {
             obj->setTransparency(alpha);
         }
-        struct V4 {
-            u32 w[4];
-        };
-        u32 tmp[4];
-        storeFloat4(reinterpret_cast<float*>(tmp), 1.0f, 1.0f,
-                      1.0f, 1.0f - alpha);
-        CSchedule* p;
+        ml::CCol4 color;
+        color.set(1.0f, 1.0f, 1.0f, 1.0f - alpha);
         for (u8 i = 0; i < 2; i++) {
-            p = holder->animPtrs[i];
-            if (p != 0)
-                *(V4*)&p->mColor = *(const V4*)tmp;
+            if (holder->animPtrs[i] != 0) holder->animPtrs[i]->mColor = color;
         }
     }
-}
-
-void storeFloat4(float* dest, float a, float b, float c, float d) {
-    dest[0] = a;
-    dest[1] = b;
-    dest[2] = c;
-    dest[3] = d;
 }
 
 void CModelDispEquip::StepIdleBuildOrTick() {
@@ -192,15 +176,10 @@ void CModelDispEquip::StepFadeIn() {
     if (obj != 0) {
         obj->setTransparency(alpha);
     }
-    u32 tmp[4];
-    storeFloat4((float*)tmp, 1.0f, 1.0f, 1.0f,
-                  1.0f - alpha);
-    struct V4 { u32 w[4]; };
-    CSchedule* p;
+    ml::CCol4 color;
+    color.set(1.0f, 1.0f, 1.0f, 1.0f - alpha);
     for (u8 i = 0; i < 2; i++) {
-        p = holder->animPtrs[i];
-        if (p != 0)
-            *(V4*)&p->mColor = *(const V4*)tmp;
+        if (holder->animPtrs[i] != 0) holder->animPtrs[i]->mColor = color;
     }
 }
 

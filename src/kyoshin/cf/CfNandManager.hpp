@@ -22,6 +22,7 @@ class CEventFile;
 
 // name-guess: works the requests off and calls their functions (called by NandFileEvent).
 namespace cf { class CfNandManager; }
+struct CfNandSaveImage;
 
 // Called when a request is done. Retail passes all five arguments; most callbacks use two or three of them.
 typedef void (*CfNandCallback)(u32 type, u32 slot, u32 ok, s32 result, void* payload);
@@ -51,63 +52,10 @@ struct CfNandSaveBlock {
     u8 data[0x9C80];  // 0x20: payload covered by the CRC
 };
 
-// Head of the full on-media save image validated by NandCheckSave (offsets
-// shared by all three version tags): 12 independently CRC16'd regions, each
-// checksum word sitting immediately before its region.
-struct CfNandSaveHead {
-    u32 magic;        // 0x00
-    u8 _04[8];
-    u32 version;     // 0x0C version tag
-    u8 _10[0xC];
-    u32 crc0;         // 0x1C
-    u8 region1[0x9C80];    // 0x20
-    u32 crc1;         // 0xA02C
-    u8 region2[0x22C];     // 0xA030
-    u32 crc2;         // 0xB25C
-    u8 region3[0x6C28];    // 0xB260
-    u32 crc3;         // 0x11EAC
-    u8 region4[0xC];       // 0x11EB0
-    u32 crc4;         // 0x11EDC
-    u8 region5[0x34];      // 0x11EE0
-    u32 crc5;         // 0x11F2C
-    u8 region6[0x10];      // 0x11F30
-    u32 crc6;         // 0x11F5C
-};
-
-// Version-0x70002 tail (base 0x11F60).
-struct CfNandSaveTailOSC {
-    u8 region7[0x12120];   // 0x11F60
-    u32 crc7;         // 0x2408C
-    u8 region8[0x10];      // 0x24090
-    u32 crc8;         // 0x240BC
-    u8 region9[0x10];      // 0x240C0
-    u32 crc9;         // 0x240EC
-    u8 region10[0x384];    // 0x240F0
-    u32 crc10;        // 0x2449C
-    u8 region11[0x234];    // 0x244A0
-    u32 crc11;        // 0x248AC
-    u8 region12[0x40];     // 0x248B0
-};
-
-// Version-0x70001 tail (base 0x11F60); same shape, larger region 7.
-struct CfNandSaveTailCalc {
-    u8 region7[0x157D0];   // 0x11F60
-    u32 crc7;         // 0x2774C
-    u8 region8[0x10];      // 0x27750
-    u32 crc8;         // 0x2777C
-    u8 region9[0x10];      // 0x27780
-    u32 crc9;         // 0x277AC
-    u8 region10[0x384];    // 0x277B0
-    u32 crc10;        // 0x27B5C
-    u8 region11[0x234];    // 0x27B60
-    u32 crc11;        // 0x27F6C
-    u8 region12[0x40];     // 0x27F70
-};
-
 namespace cf{
     class CfNandManager : public CTTask<CfNandManager>, public IWorkEvent, public IScnRender{
     public:
-        CfNandManager(void* arg);
+        CfNandManager(CScn* scene);
         virtual ~CfNandManager();
 
         static CfNandManager* create(CProcess* parent, CScn* scene);
@@ -115,7 +63,7 @@ namespace cf{
         //0x000-0x054 CTTask
         //0x054-0x058 IWorkEvent
         //0x058-0x05C IScnRender
-        /* 0x5C */ u8* mImageBuf;          // heap save-image buffer (freed by Term)
+        /* 0x5C */ CfNandSaveImage* mImageBuf;          // heap save-image buffer (freed by Term)
         /* 0x60 */ mtl::fixed_ring<CfNandEvent, 16> mEventQueue;
         /* 0x170 */ CfNandEvent mPending; // request in flight
         // NOTE: there is no separate save-block member: mPending.mPayload
@@ -139,17 +87,18 @@ namespace cf{
             mPending.mFlag = 0;
         }
 
-        u8* getImageBuf() const {
-            u8* buf = mImageBuf;
+        CfNandSaveImage* getImageBuf() const {
+            CfNandSaveImage* buf = mImageBuf;
             if (buf != 0) {
                 return buf;
             }
             return 0;
         }
 
-        u8* allocImageBuf() {
+        CfNandSaveImage* allocImageBuf() {
             if (mImageBuf == 0) {
-                mImageBuf = (u8*)::operator new(0x40000, mtl::MemManager::getHandleMEM2(), 0x40);
+                mImageBuf = static_cast<CfNandSaveImage*>(
+                    ::operator new(0x40000, mtl::MemManager::getHandleMEM2(), 0x40));
             }
             return getImageBuf();
         }
@@ -244,11 +193,6 @@ extern f32 gmLeaderYaw;
 struct CfNandPartyEntry {
     ml::CVec3 mPos; // 0x00
     f32 mAngle;     // 0x0C: scaled facing angle (getRotYDeg)
-};
-
-// 12-byte info struct returned by the player vtable slot +0xAC.
-struct CfNandPartyInfo {
-    ml::CVec3 mPos; // 0x00
 };
 
 // 0x34-byte party snapshot (3 entries + CRC seed word) fed to OSCalcCRC16.

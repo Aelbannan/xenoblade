@@ -225,23 +225,23 @@ void CKizunaLine::buildKizLineLayout() {
     u16 id = mShowAll ? 0 : cf::CtrlObjectParamWork::getLastTalkNpc();
     if (id != 0) {
         mNpcId = id;
-        BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
+        BdatHeader* npcTable = ::cf::CfBdat::getFldNpcList();
         nw4r::lyt::Pane* rootP = mpLayout->GetRootPane();
 
         // Move the scroll pane so that this face ends up where the icons' origin is.
         nw4r::math::VEC3 scrollPos = rootP->FindPaneByName("nul_scroll", true)->GetTranslate();
         nw4r::math::VEC3 iconPos = rootP->FindPaneByName("face_icon", true)->GetTranslate();
-        s16 x = BdatGetS16Direct(mgr, "rlt_posX", id);
-        s16 y = BdatGetS16Direct(mgr, "rlt_posY", id);
+        s16 x = BdatGetS16Direct(npcTable, "rlt_posX", id);
+        s16 y = BdatGetS16Direct(npcTable, "rlt_posY", id);
         nw4r::math::VEC3 facePos(x, y, 0.0f);
         iconPos -= facePos;
         scrollPos += iconPos;
         rootP->FindPaneByName("nul_scroll", true)->SetTranslate(scrollPos);
 
-        if (getGameFlag(BdatGetU16Direct(mgr, "rlt_meet", id) + FLAG_NPC_MEET) != 0) {
-            char* face = BdatGetPtrDirect(mgr, "rlt_face", id);
+        if (getGameFlag(BdatGetU16Direct(npcTable, "rlt_meet", id) + FLAG_NPC_MEET) != 0) {
+            char* face = BdatGetPtrDirect(npcTable, "rlt_face", id);
             if (strcmp(face, "") != 0) {
-                char* texName = MakeTplNameSysFile(BdatGetU16Direct(mgr, "rlt_texture", id));
+                char* texName = MakeTplNameSysFile(BdatGetU16Direct(npcTable, "rlt_texture", id));
                 void* res = mFaceArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0);
                 if (res != NULL) {
                     TPLPalette* pal = static_cast<TPLPalette*>(res);
@@ -250,8 +250,8 @@ void CKizunaLine::buildKizLineLayout() {
                     char name[32];
                     sprintf(name, "%s", face);
                     pic->SetName(name);
-                    s16 picX = BdatGetS16Direct(mgr, "rlt_posX", id);
-                    s16 picY = BdatGetS16Direct(mgr, "rlt_posY", id);
+                    s16 picX = BdatGetS16Direct(npcTable, "rlt_posX", id);
+                    s16 picY = BdatGetS16Direct(npcTable, "rlt_posY", id);
                     nw4r::math::VEC3 picPos(picX, picY, 0.0f);
                     pic->SetTranslate(picPos);
                     pic->SetVisible(true);
@@ -317,8 +317,8 @@ void CKizunaLine::buildKizLineLayout() {
     }
 
     // Fixed per-layout color/tag overrides, then per-row entries.
-    BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
-    int rowCount = CBdat::getMaxRow(mgr);
+    BdatHeader* npcTable = ::cf::CfBdat::getFldNpcList();
+    int rowCount = CBdat::getMaxRow(npcTable);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_area01_00", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_area02_00", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_area03_00", "", 0);
@@ -346,13 +346,13 @@ void CKizunaLine::buildKizLineLayout() {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_area05_00l", "", 0);
 
     for (u16 row = 1; row <= rowCount; row++) {
-        if (getGameFlag(BdatGetU16Direct(mgr, "rlt_meet", row) + FLAG_NPC_MEET) == 0) {
+        if (getGameFlag(BdatGetU16Direct(npcTable, "rlt_meet", row) + FLAG_NPC_MEET) == 0) {
             continue;
         }
-        if (strcmp(BdatGetPtrDirect(mgr, "rlt_face", row), "") == 0) {
+        if (strcmp(BdatGetPtrDirect(npcTable, "rlt_face", row), "") == 0) {
             continue;
         }
-        u16 landmark = BdatGetU16Direct(mgr, "rlt_lnd", row);
+        u16 landmark = BdatGetU16Direct(npcTable, "rlt_lnd", row);
         u8 area = getMapTown(BdatGetU8ByTableKey("landmarklist", "mapID", landmark));
         sprintf(nameBuf, "pc_map%02d", area);
         mpLayout->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(true);
@@ -590,8 +590,8 @@ void CKizunaLine::refreshKizEntryPanes() {
 
     mpLayout->GetRootPane()->FindPaneByName("txt_relate01", true)->SetVisible(true);
 
-    BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
-    char* curName = BdatGetPtrDirect(mgr, "rlt_face", mNpcId);
+    BdatHeader* npcTable = ::cf::CfBdat::getFldNpcList();
+    char* curName = BdatGetPtrDirect(npcTable, "rlt_face", mNpcId);
 
     // 4-byte (3 chars + NUL) name copies compared as words
     char nameCur[4];
@@ -924,12 +924,12 @@ bool CKizunaLine::revealKizEntries() {
 // +0xBC string): walk all BDAT rows, compare each row's name against it, and
 // return the first row id whose unlock progress flag (row value + 0xa20) is set.
 u16 CKizunaLine::findKizByName(const char* name) {
-    BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
-    u16 count = (u16)CBdat::getMaxRow(mgr);
+    BdatHeader* npcTable = ::cf::CfBdat::getFldNpcList();
+    u16 count = (u16)CBdat::getMaxRow(npcTable);
     for (u16 id = 1; (u32)id <= count; id++) {
-        if (strcmp(BdatGetPtrDirect(mgr, "rlt_face", id),
+        if (strcmp(BdatGetPtrDirect(npcTable, "rlt_face", id),
                    name) == 0 &&
-            getGameFlag(BdatGetU16Direct(mgr, "rlt_meet",
+            getGameFlag(BdatGetU16Direct(npcTable, "rlt_meet",
                                                        id) + FLAG_NPC_MEET) != 0) {
             return id;
         }
@@ -1172,11 +1172,11 @@ void CKizunaInfo::buildInfoLayout() {
     const nw4r::ut::Font* font =
         CDeviceFont::getFontInfo(1)->getFont();
     ApplyFontToTxtPanes(rootPane, font);
-    nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
-    setLayoutTextBoxFont(mpLayout, "txt_info03_00", font9C);
-    setLayoutTextBoxFont(mpLayout, "txt_info03_02", font9C);
-    setLayoutTextBoxFont(mpLayout, "txt_info03_03", font9C);
-    setLayoutTextBoxFont(mpLayout, "txt_info06_00", font9C);
+    nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
+    setLayoutTextBoxFont(mpLayout, "txt_info03_00", battleFont02);
+    setLayoutTextBoxFont(mpLayout, "txt_info03_02", battleFont02);
+    setLayoutTextBoxFont(mpLayout, "txt_info03_03", battleFont02);
+    setLayoutTextBoxFont(mpLayout, "txt_info06_00", battleFont02);
     mpLayout->UnbindAllAnimation();
     LayoutSetTextBoxFmtValue(mpLayout, "txt_tit01",
                   BdatTouchStringCell("MNU_relate", "name", 0xb), 0);
@@ -1266,11 +1266,11 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
         return;
     }
 
-    BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
+    BdatHeader* npcTable = ::cf::CfBdat::getFldNpcList();
 
     // Progress-column color selector: look up the row value then map it to a
     // color index; the low byte picks which timg texture tag to bind.
-    u16 progRow = BdatGetU16Direct(mgr, "rlt_lnd", v);
+    u16 progRow = BdatGetU16Direct(npcTable, "rlt_lnd", v);
     u8 colIdx = BdatGetU8ByTableKey("landmarklist", "mapID", progRow);
     int rank = getMapTown(colIdx);
     TPLPalette* texName = NULL;
@@ -1306,7 +1306,7 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info07",
                   BdatGetPtrDirect(::cf::CfBdat::getFldMapList(), "name", colIdx), 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info01",
-                  BdatGetPtrDirect(mgr, "name", v), 0);
+                  BdatGetPtrDirect(npcTable, "name", v), 0);
 
     // Bond-stage label: stage indexes a per-language label table; stages above
     // 10 clamp to the first label.
@@ -1374,14 +1374,14 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info05", label, 0);
 
     // Encounter counter, both names, formatted "current/max" heart counts.
-    u16 age = BdatGetU16Direct(mgr, "rlt_age", v);
+    u16 age = BdatGetU16Direct(npcTable, "rlt_age", v);
     setLayoutTextBoxNumber(mpLayout, "txt_info06_00", age);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info06_01",
                   BdatTouchStringCell("MNU_relate", "name", 0x15), 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info02",
-                  BdatGetPtrDirect(mgr, "rlt_job", v), 0);
-    u8 heartsCur = BdatGetU8Direct(mgr, "range_s", v);
-    u8 heartsMax = BdatGetU8Direct(mgr, "range_e", v);
+                  BdatGetPtrDirect(npcTable, "rlt_job", v), 0);
+    u8 heartsCur = BdatGetU8Direct(npcTable, "range_s", v);
+    u8 heartsMax = BdatGetU8Direct(npcTable, "range_e", v);
     char buf[8];
     sprintf(buf, "%02d:00", heartsCur);
     LayoutSetTextBoxText(mpLayout, "txt_info03_00", buf, 0);

@@ -57,7 +57,7 @@ void CfResTboxImpl::load() {
         }
     }
     mtl::MemManager::setMemInitFlag(true);
-    if (mObject->testFlags6C(0x20000000)) {
+    if (mObject->getLoadFlags(0x20000000)) {
         mObject->mLoadFlags &= ~0x20000000;
         mObject->setTransparency(1.0f);
         mObject->fadeIn(20.0f);

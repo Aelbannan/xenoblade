@@ -364,27 +364,25 @@ void sfply_AdjustEtrg(SfdHandle* self) {
     if (self->cond[6] == 1) avFlags |= 1;
     if (self->cond[5] == 1) avFlags |= 2;
 
-    if (avFlags == 1) goto case1;
-    if (avFlags == 2) goto case2;
-    if (avFlags == 3) goto case3;
-    goto caseDefault;
-case1:
-    cond = 1;
-    goto setCond;
-case2:
-    cond = 2;
-    goto setCond;
-case3:
-    cond = SFSET_GetCond(self, 0x19);
-    if (cond) goto setCond;
-    if (UTY_IsTmrVoid()) goto set3;
-    if (SFSET_GetCond(self, 0x48)) goto setCond;
-set3:
-    cond = 3;
-    goto setCond;
-caseDefault:
-    cond = 3;
-setCond:
+    switch (avFlags) {
+    case 1:
+        cond = 1;
+        break;
+    case 2:
+        cond = 2;
+        break;
+    case 3:
+        cond = SFSET_GetCond(self, 0x19);
+        if (cond == 0) {
+            if (UTY_IsTmrVoid() || !SFSET_GetCond(self, 0x48)) {
+                cond = 3;
+            }
+        }
+        break;
+    default:
+        cond = 3;
+        break;
+    }
     SFSET_SetCond(self, 0x19, cond);
 }
 
@@ -514,23 +512,20 @@ s32 sfply_IsEtrg(SfdHandle* self) {
     af = SFTRN_GetTermFlg(self, 7);
     tf = SFTRN_GetTermFlg(self, 1);
     c19 = SFSET_GetCond(self, 0x19);
-    if (c19 == 1) goto case1;
-    if (c19 == 2) goto case2;
-    if (c19 == 3) goto case3;
-    if (c19 == 0) goto case0;
-    goto after;
-case1:
-    result = af;
-    goto after;
-case2:
-    result = vf;
-    goto after;
-case3:
-    result = af | vf;
-    goto after;
-case0:
-    result = af & vf;
-after:
+    switch (c19) {
+    case 1:
+        result = af;
+        break;
+    case 2:
+        result = vf;
+        break;
+    case 3:
+        result = af | vf;
+        break;
+    case 0:
+        result = af & vf;
+        break;
+    }
     if (SFTRN_IsSetup(self, 1)) result &= tf;
     if (result) goto ret1;
     return 0;
@@ -542,18 +537,19 @@ s32 SFD_IsMpsTerm(SfdHandle* self) { /* name-guess */
     s32 result = 0;
     if (SFTRN_IsSetup(self, 1)) {
         s32 st = self->errorState;
-        if ((u32)(st - 2) <= 2) goto callBlock;
-        if (st == 6) goto set1;
-        goto set0;
-callBlock:
-        if (SFTRN_GetTermFlg(self, 1)) result = 1;
-        goto end;
-set1:
-        result = 1;
-        goto end;
-set0:
-        result = 0;
-end:;
+        switch (st) {
+        case 2:
+        case 3:
+        case 4:
+            if (SFTRN_GetTermFlg(self, 1)) result = 1;
+            break;
+        case 6:
+            result = 1;
+            break;
+        default:
+            result = 0;
+            break;
+        }
     }
     return result;
 }

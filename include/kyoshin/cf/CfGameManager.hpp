@@ -15,6 +15,7 @@ struct CfSpawnRecord;
 struct CItemData;
 struct CItemRec;
 class CScn;
+struct EffectRoot;
 class CScnNw4r;
 class CView;
 struct VoiceSource;
@@ -77,7 +78,7 @@ namespace cf{
         static bool isGlobalCamFlagSet(int mask) { return (gmGameFlags.mBits & mask) != 0; }
         // gmGameFlags probes (defined in CfRes.cpp); like isGlobalCamFlagSet,
         // retail callers often evaluate getInstance() first.
-        static int checkFlags_48000();
+        static int isEventBusy(); // name-guess: an event is loading (0x8000) or running (0x40000)
         static u32 getE24Bit22();
         static int getE24Bit18();
         static int getE24Bit6() { return (gmGameFlags >> 6) & 1; }
@@ -165,7 +166,7 @@ public:
     ~CfGameManager();
     void resetManagerState();
     void createSubsystems(CScn* scene);
-    void* runFrame();
+    int runFrame();
     static bool isGameFlagEnabled();
     // Retail callers evaluate getInstance() first, then pass only the mask.
     static bool isGameFlagMaskSet(u32 mask);
@@ -178,7 +179,7 @@ public:
     static void restartFieldBgm();
     void syncMapObjects();
     void leaveScene();
-    static void* getResetDataPtr();
+    static EffectRoot* getResetDataPtr();
     bool createMap(u32 mapId, u32 areaId);
     static void initDefaultEquipment();
     static u32 getCharSlotRes(u32 charId, u32 slot);
@@ -216,7 +217,7 @@ public:
     static void stubEmptyD(int flag, int enable);
     static void stubEmptyE(u32 mask);
     // Debug-flag gate (retail returns 0); callers pass a flag mask (8, 0x800).
-    static void* getNullPtrC(u32 mask);
+    static u32 getNullPtrC(u32 mask);
     static void suspendNpcs();
     static void resumeNpcs();
     static CfObjectMove* spawnParty(u16 leaderId, const ml::CVec3* pos, u32 exactPos, float yaw);

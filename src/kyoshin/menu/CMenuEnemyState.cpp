@@ -61,7 +61,7 @@ CColorS10 sEnemyColorQuad7(70, 180, 255, 0);
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-extern cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
+extern cf::CfObjectPc* getCfObjectPc(cf::CfObject* obj);
 
 // Menu sound effect for the enemy-menu.
 extern void playUISound(u32);

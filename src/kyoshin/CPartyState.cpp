@@ -632,23 +632,23 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
         IDeviceFontInfo* font = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(rootPane, font->getFont());
 
-        nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
-        if (font9C != 0) {
-            setLayoutTextBoxFont(mLayout, "txt_othval02", font9C);
-            setLayoutTextBoxFont(mLayout, "txt_othval03", font9C);
-            setLayoutTextBoxFont(mLayout, "txt_othunit02", font9C);
-            setLayoutTextBoxFont(mLayout, "txt_othval01", font9C);
+        nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
+        if (battleFont02 != 0) {
+            setLayoutTextBoxFont(mLayout, "txt_othval02", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_othval03", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_othunit02", battleFont02);
+            setLayoutTextBoxFont(mLayout, "txt_othval01", battleFont02);
             for (u8 i = 1; i <= 7; i++) {
                 sprintf(buf68, "txt_pc%02dpara704", i);
-                setLayoutTextBoxFont(mLayout, buf68, font9C);
+                setLayoutTextBoxFont(mLayout, buf68, battleFont02);
                 sprintf(buf68, "txt_pc%02dvalue700", i);
                 setLayoutTextBoxFont(mLayout, buf68, CUICfManager::getBattleFont03());
                 sprintf(buf68, "txt_pc%02dpara700", i);
                 setLayoutTextBoxFont(mLayout, buf68, CUICfManager::getBattleFont03());
                 sprintf(buf68, "txt_pc%02dvalue703", i);
-                setLayoutTextBoxFont(mLayout, buf68, font9C);
+                setLayoutTextBoxFont(mLayout, buf68, battleFont02);
                 sprintf(buf68, "txt_pc%02dvalue704", i);
-                setLayoutTextBoxFont(mLayout, buf68, font9C);
+                setLayoutTextBoxFont(mLayout, buf68, battleFont02);
             }
         }
         mLayout->SetAnimationEnable(mAnimTrans0, false);

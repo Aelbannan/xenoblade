@@ -1191,14 +1191,7 @@ void CMenuGetItemMulti::ShowDetail(u16 itemId, CItemData* data) {
 
 // Empties the details.
 void CMenuGetItemMulti::ClearRanks() {
-    f32 f = 0.0f;
-    for (u8 i = 0; i < 12; i++) {
-        mPage.mItemIds[i] = 0;
-        f32 temp[3] = {f, f, f};
-        mPage.mPos[i].x = temp[0];
-        mPage.mPos[i].y = temp[1];
-        mPage.mPos[i].z = temp[2];
-    }
+    mPage.Clear();
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("nul_para_01", true);
     pane->SetVisible(false);
     pane = mLayout->GetRootPane()->FindPaneByName("nul_para_30", true);
@@ -1588,8 +1581,8 @@ void CMenuGetItemMulti::ShowItemRank(u16 itemId, CItemData* data) {
         "nul_proportion", true);
     nw4r::math::VEC3 pos = ScalePaneWorldPos(slotPane, refPane, mLayout->GetRootPane());
 
-    mPage.mItemIds[8] = rowId;
-    mPage.mKinds[8] = 0;
+    mPage.SetItemId(8, rowId);
+    mPage.SetKind(8, 0);
     mPage.SetPos(8, pos);
 }
 
@@ -1627,12 +1620,8 @@ void CMenuGetItemMulti::FillEntryRankPane(CItemData* data) {
         nw4r::math::VEC3 pos = ScalePaneWorldPos(slotPane, refPane, mLayout->GetRootPane());
 
         u8 idx = (u8)(i + 8);
-        if (idx < 0xc) {
-            mPage.mItemIds[idx] = itemId;
-        }
-        if (idx < 0xc) {
-            mPage.mKinds[idx] = 9;
-        }
+        mPage.SetItemId(idx, itemId);
+        mPage.SetKind(idx, ITEM_KIND_CRYSTAL);
         mPage.SetPos(idx, pos);
 
         ml::FixStr<32> str;
@@ -1811,15 +1800,9 @@ void CMenuGetItemMulti::FillRankSlots(u16 itemId, CItemData* data) {
                 "nul_proportion", true);
             nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, refPane, mLayout->GetRootPane());
             u8 idx = (u8)(i + 8);
-            if (idx < 0xc) {
-                mPage.mItemIds[idx] = slotItemId;
-            }
-            if (idx < 0xc) {
-                mPage.mKinds[idx] = 3;
-            }
-            if (idx < 0xc) {
-                mPage.mRanks[idx] = slotRank;
-            }
+            mPage.SetItemId(idx, slotItemId);
+            mPage.SetKind(idx, ITEM_KIND_GEM);
+            mPage.SetRank(idx, slotRank);
             if (idx < 0xc) {
                 mPage.mValues[idx] = slotVal;
             }
@@ -1911,15 +1894,9 @@ void CMenuGetItemMulti::FillRankSlots(u16 itemId, CItemData* data) {
                 "nul_proportion", true);
             nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, refPane, mLayout->GetRootPane());
             u8 idx = (u8)(j + 8);
-            if (idx < 0xc) {
-                mPage.mItemIds[idx] = slotId;
-            }
-            if (idx < 0xc) {
-                mPage.mKinds[idx] = 3;
-            }
-            if (idx < 0xc) {
-                mPage.mRanks[idx] = rankCnt;
-            }
+            mPage.SetItemId(idx, slotId);
+            mPage.SetKind(idx, ITEM_KIND_GEM);
+            mPage.SetRank(idx, rankCnt);
             if (idx < 0xc) {
                 mPage.mValues[idx] = altFlag;
             }

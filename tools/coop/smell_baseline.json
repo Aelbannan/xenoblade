@@ -41,7 +41,7 @@
  ],
  "tus": {
   "(whole tree)": {
-   "dup_tree": 9857
+   "dup_tree": 9849
   },
   "include/build_settings.h": {},
   "include/compat.h": {
@@ -1826,8 +1826,8 @@
   "src/kyoshin/CItemBoxGrid_Color.hpp": {},
   "src/kyoshin/CItemBoxInfo.cpp": {
    "bare_case": 58,
-   "dup_block": 2050,
-   "temp_name": 157
+   "dup_block": 2042,
+   "temp_name": 153
   },
   "src/kyoshin/CItemBoxInfo.hpp": {
    "dup_block": 84,
@@ -1836,7 +1836,7 @@
   "src/kyoshin/CItemBoxLine.cpp": {
    "bare_case": 32,
    "dup_block": 44,
-   "temp_name": 15
+   "temp_name": 14
   },
   "src/kyoshin/CItemBoxLine.hpp": {},
   "src/kyoshin/CKizunaTalkList.cpp": {
@@ -3212,7 +3212,7 @@
   "src/kyoshin/menu/CMenuGetItemMulti.cpp": {
    "bare_case": 25,
    "dup_block": 422,
-   "temp_name": 25,
+   "temp_name": 24,
    "void_ptr": 6
   },
   "src/kyoshin/menu/CMenuGetItemMulti.hpp": {

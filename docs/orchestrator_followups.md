@@ -8770,3 +8770,9 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - `cf::BattleStatus` names 221 status ids after what the code does with them; 253 uses of ids whose meaning does not show stay numbers. AI conditions, results of a move, flags of an actor and the states of the gimmicks are enumerations too. Row ids of tables stay numbers.
 - Least certain: the types of `CSuddenCommu`, some result flags of a move, `ACTOR_FLAG_IMMOBILE`, the reasons of the AI.
 - Doubtful names that nobody could improve are listed here: `validateHeap`, `dispatchScnCmd`, `closeEIBSortMenu`, `windowGate`, `isBattleType` of `CChain`.
+
+### Batch 165: copied blocks of CItemBoxInfo.cpp
+
+- The compiler flag decides whether a repeated block can have been an inline function. Measured on Wii/1.3: with `-O4,s` an inline function used twice or more is expanded only when it is tiny (about 6 calls, 2 stores, one small `if`), a bigger one becomes a separate function. Retail has none in these units, so their large repeated blocks were text there too, and stay. With `-O4,p` every inline function is expanded, whatever its size.
+- `CItemBoxPage` got `SetItemId`, `SetKind` and `SetRank` (38 sites in four units) and one `Clear` for all of them, `GetFilledItemId` covers 14 sites. The names are guesses.
+- The formula `0.01f * ((100.0f + rate) * value)` stays written out at its 101 sites: a helper fits only the 64 without a bonus.

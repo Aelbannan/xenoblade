@@ -1701,10 +1701,7 @@ void CItemBoxLine::SetInfo2Item(u16 itemData) {
 
 // Clears the slots and hides the texts of the information window.
 void CItemBoxLine::ResetPageTables() {
-    for (u8 i = 0; i < 12; i++) {
-        mPage.mItemIds[i] = 0;
-        static_cast<nw4r::math::VEC3&>(mPage.mPos[i]) = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    }
+    mPage.Clear();
     mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(false);
     mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(false);
     mpLayout->GetRootPane()->FindPaneByName("nul_para_60", true)->SetVisible(false);
@@ -1946,10 +1943,9 @@ void CItemBoxLine::FormatGemName(u16 itemData) {
     nw4r::lyt::Pane* ref =
         mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
     nw4r::math::VEC3 pos = ScalePaneWorldPos(anchor, ref, mpLayout->GetRootPane());
-    mPage.mItemIds[8] = cat;
-    mPage.mKinds[8] = 9;
-    nw4r::math::VEC3 pos2 = pos;
-    static_cast<nw4r::math::VEC3&>(mPage.mPos[8]) = pos2;
+    mPage.SetItemId(8, cat);
+    mPage.SetKind(8, ITEM_KIND_CRYSTAL);
+    mPage.SetPos(8, pos);
 }
 
 // Values of a collectable.
@@ -2083,22 +2079,13 @@ void CItemBoxLine::BuildPageData(u16 itemData) {
         nw4r::lyt::Pane* find = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, find, mpLayout->GetRootPane());
         u8 idx = (u8)(i + 8);
-        if (idx < 12) {
-            mPage.mItemIds[idx] = kindV;
-        }
-        if (idx < 12) {
-            mPage.mKinds[idx] = 3;
-        }
-        if (idx < 12) {
-            mPage.mRanks[idx] = b;
-        }
+        mPage.SetItemId(idx, kindV);
+        mPage.SetKind(idx, ITEM_KIND_GEM);
+        mPage.SetRank(idx, b);
         if (idx < 12) {
             mPage.mValues[idx] = a;
         }
-        nw4r::math::_VEC3 tmp = pos;
-        if (idx < 12) {
-            static_cast<nw4r::math::VEC3&>(mPage.mPos[idx]) = static_cast<const nw4r::math::VEC3&>(tmp);
-        }
+        mPage.SetPos(idx, pos);
     }
 }
 

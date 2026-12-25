@@ -2848,10 +2848,7 @@ void CEquipItemBox::dispatchEIBKind(u16 itemId, CItemData* item) {
 
 // Clears the crystal slots and hides the details.
 void CEquipItemBox::resetEIBPageView() {
-    for (u8 i = 0; i < 0xc; i++) {
-        mPage.mItemIds[i] = 0;
-        static_cast<nw4r::math::VEC3&>(mPage.mPos[i]) = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
-    }
+    mPage.Clear();
     mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(false);
     mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(false);
     mpLayout->GetRootPane()->FindPaneByName("txt_para01", true)->SetVisible(false);
@@ -3084,9 +3081,9 @@ void CEquipItemBox::rebuildEIBKind3Page(u16 itemId, CItemData* item) {
     nw4r::lyt::Pane* paneDetail = mpLayout->GetRootPane()->FindPaneByName("txt_para51", true);
     nw4r::lyt::Pane* paneAnchor = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
     nw4r::math::VEC3 pos = ScalePaneWorldPos(paneDetail, paneAnchor, mpLayout->GetRootPane());
-    mPage.mItemIds[8] = key;
-    mPage.mKinds[8] = 3;
-    mPage.mRanks[8] = item->getRank();
+    mPage.SetItemId(8, key);
+    mPage.SetKind(8, ITEM_KIND_GEM);
+    mPage.SetRank(8, item->getRank());
     mPage.SetValue(8, item->getSkillValue());
     mPage.SetPos(8, pos);
 }
@@ -3208,9 +3205,9 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
         nw4r::lyt::Pane* anchor = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, anchor, mpLayout->GetRootPane());
         u8 slot = i + 8;
-        if (slot < 12) mPage.mItemIds[slot] = setId;
-        if (slot < 12) mPage.mKinds[slot] = 3;
-        if (slot < 12) mPage.mRanks[slot] = rank;
+        mPage.SetItemId(slot, setId);
+        mPage.SetKind(slot, ITEM_KIND_GEM);
+        mPage.SetRank(slot, rank);
         if (slot < 12) mPage.mValues[slot] = value;
         mPage.SetPos(slot, pos);
     }

@@ -43,7 +43,13 @@ public:
 
     void Reset();
     char* GetItemName(u8 index);
-    void Clear();
+    // Empties every slot.
+    void Clear() {
+        for (u8 i = 0; i < 12; i++) {
+            mItemIds[i] = 0;
+            static_cast<nw4r::math::VEC3&>(mPos[i]) = nw4r::math::VEC3(0.0f, 0.0f, 0.0f);
+        }
+    }
     void SetValue(u8 index, s16 value);
     // name-guess: bounds-checked slot getters and setters.
     u16 GetItemId(u8 index) {
@@ -84,6 +90,22 @@ public:
             return static_cast<const nw4r::math::VEC3&>(mPos[index]);
         }
         return nw4r::math::VEC3();
+    }
+    // name-guess: write one field of a slot, bounds-checked.
+    void SetItemId(u8 index, u16 id) {
+        if (index < 12) {
+            mItemIds[index] = id;
+        }
+    }
+    void SetKind(u8 index, u8 kind) {
+        if (index < 12) {
+            mKinds[index] = kind;
+        }
+    }
+    void SetRank(u8 index, u8 rank) {
+        if (index < 12) {
+            mRanks[index] = rank;
+        }
     }
     void SetPos(u8 index, nw4r::math::VEC3 pos) {
         if (index < 12) {

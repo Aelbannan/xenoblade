@@ -13,37 +13,37 @@ class CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 struct ResInfoEntry;
 
 // "KYP" archive: a header followed by one record per packed file.
-struct CfResNameEntry {
+struct CfResArchiveFile {
     u32 mOffset;   // 0x00 - offset of the file from the start of the archive
     u32 mSize;   // 0x04 - size of the file
     char name[8];   // 0x08 - resource name, e.g. "pc010203"; its prefix gives the kind
 };
 
-struct CfResNameTable {
+struct CfResArchive {
     char mKey[8];                  // 0x00 - "KYP"
     u32 mCount;                  // 0x08 - number of entries
     u8 _0C[4];                     // 0x0C
-    CfResNameEntry entries[1];     // 0x10 - mCount of them
+    CfResArchiveFile entries[1];     // 0x10 - mCount of them
 };
 
 // Look an archive entry up by the kind its name prefix stands for
 // (0 model, 1 motion, 2 effect, 3 collision, 4 sound); *out is its size.
-u8* CfRes_lookupNameTable(void* archive, int type, u32* out);
+u8* CfRes_findArchiveFile(void* archive, int type, u32* out);
 
 // Entry lookups (IResInfo.cpp).
 u8* CfRes_findEntryById(ResInfoEntry* entry, u32 id);
-u8* CfRes_findKypEntryA(ResInfoEntry* entry);
+u8* CfRes_findArchiveEffect(ResInfoEntry* entry);
 
 namespace cf {
 
-// Per-category resource policy object referenced by ResInfoEntry::field_0x2C.
+// Per-category resource policy object of the entries (ResInfoEntry::mInfo).
 // The objects are stateless (vptr only) and live embedded in the resource
 // table (ResInfoTable). Retail evidence for the shape:
 // - vtables 0x80526944..0x80526DD0 (IResInfo.o .data) are compiler-emitted in
 //   reverse declaration order of the classes below, base lists after each;
 // - the inline virtuals (getFlags overrides, the base stubs) are weak copies:
 //   the ones a CfRes.cpp function calls virtually sit right after that caller
-//   (vcall04 -> lookupNameSlot0, vcall34 -> onRelease, ...), the rest close
+//   (vcall04 -> getModelData, vcall34 -> onRelease, ...), the rest close
 //   IResInfo.o in vtable-walk order;
 // - every class's key function (first non-inline virtual) is defined in
 //   IResInfo.cpp, except EneNpcEvent, whose only override is inline (weak
@@ -51,32 +51,30 @@ namespace cf {
 // With -RTTI on the first virtual lands at vtable +0x8.
 class IResInfo {
 public:
-    // Non-virtual heap accessors shared by the map categories (called as
-    // entry->field_0x2C->getLazyFieldNN(entry); the entry is unused).
-    void* getLazyField20(ResInfoEntry* entry);
-    void* getLazyField10(ResInfoEntry* entry);
-    // Non-virtual: cancel the entry's pending device-file read and clear its
-    // load state (called as entry->field_0x2C->cancelPendingRead(entry)).
+    // The buffers shared by the map categories.
+    void* getIdBuffer(ResInfoEntry* entry);
+    void* getMapBuffer(ResInfoEntry* entry);
+    // Cancels the running read of the entry.
     void cancelPendingRead(ResInfoEntry* entry);
 
     virtual void* getResourceBase(ResInfoEntry* entry, int arg) = 0;    // +0x08
     virtual u32 getFlags() = 0;                                          // +0x0C kind mask
     virtual bool isResFlag1(ResInfoEntry* entry) { return false; }      // +0x10
     virtual void resNoop(ResInfoEntry* entry) {}                         // +0x14
-    virtual u8* lookupNameSlot0(ResInfoEntry* entry) { return 0; }    // +0x18 model data
-    virtual u8* lookupNameSlot1(ResInfoEntry* entry) { return 0; }    // +0x1C motion data
-    virtual u32 lookupNameSlot1b(ResInfoEntry* entry) { return 0; }     // +0x20
-    virtual u8* lookupNameSlot4(ResInfoEntry* entry) { return 0; }    // +0x24
-    virtual int lookupNameSlot2cached(ResInfoEntry* entry) { return 0; } // +0x28
-    virtual u32 lookupNameSlot2(ResInfoEntry* entry) { return 0; }      // +0x2C
-    virtual u8* lookupNameSlot3(ResInfoEntry* entry) { return 0; }    // +0x30 collision data
+    virtual u8* getModelData(ResInfoEntry* entry) { return 0; }    // +0x18 model data
+    virtual u8* getMotionData(ResInfoEntry* entry) { return 0; }    // +0x1C motion data
+    virtual u32 getMotionSize(ResInfoEntry* entry) { return 0; }     // +0x20
+    virtual u8* getSoundData(ResInfoEntry* entry) { return 0; }    // +0x24
+    virtual int getEffectData(ResInfoEntry* entry) { return 0; } // +0x28
+    virtual u32 getEffectSize(ResInfoEntry* entry) { return 0; }      // +0x2C
+    virtual u8* getCollisionData(ResInfoEntry* entry) { return 0; }    // +0x30 collision data
     virtual void onRelease(ResInfoEntry* entry) {}                       // +0x34
     virtual void onLoaded(ResInfoEntry* entry) {}                        // +0x38
     virtual int isReading(ResInfoEntry* entry);                          // +0x3C
     virtual int isInUse(ResInfoEntry* entry);                            // +0x40
-    virtual int cmpField4Eq(ResInfoEntry* entry, u32 val);               // +0x44
+    virtual int isResource(ResInfoEntry* entry, u32 val);               // +0x44
     virtual int isAvailable(ResInfoEntry* entry) { return 1; }      // +0x48
-    virtual bool checkLimit(ResInfoEntry* entry, u32 value, u32 param) { return false; } // +0x4C
+    virtual bool isTooLarge(ResInfoEntry* entry, u32 value, u32 param) { return false; } // +0x4C
 };
 
 class IResInfoMap : public IResInfo {
@@ -113,7 +111,7 @@ public:
     virtual u32 getFlags() { return 0x20; }
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
-    virtual u32 lookupNameSlot2(ResInfoEntry* entry);
+    virtual u32 getEffectSize(ResInfoEntry* entry);
 };
 
 class IResInfoSe : public IResInfo {
@@ -150,25 +148,25 @@ class IResInfoPc : public IResInfo {
 public:
     virtual void* getResourceBase(ResInfoEntry* entry, int arg);
     virtual u32 getFlags() { return 2; }
-    virtual u32 lookupNameSlot1b(ResInfoEntry* entry);
-    virtual int lookupNameSlot2cached(ResInfoEntry* entry);
-    virtual u32 lookupNameSlot2(ResInfoEntry* entry);
+    virtual u32 getMotionSize(ResInfoEntry* entry);
+    virtual int getEffectData(ResInfoEntry* entry);
+    virtual u32 getEffectSize(ResInfoEntry* entry);
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
-    virtual bool checkLimit(ResInfoEntry* entry, u32 value, u32 param);
+    virtual bool isTooLarge(ResInfoEntry* entry, u32 value, u32 param);
 };
 
 class IResInfoEneNpc : public IResInfo {
 public:
     virtual void* getResourceBase(ResInfoEntry* entry, int arg);
     virtual u32 getFlags() { return 4; }
-    virtual u8* lookupNameSlot0(ResInfoEntry* entry);
-    virtual u8* lookupNameSlot1(ResInfoEntry* entry);
-    virtual u32 lookupNameSlot1b(ResInfoEntry* entry);
-    virtual u8* lookupNameSlot4(ResInfoEntry* entry);
-    virtual int lookupNameSlot2cached(ResInfoEntry* entry);
-    virtual u32 lookupNameSlot2(ResInfoEntry* entry);
-    virtual u8* lookupNameSlot3(ResInfoEntry* entry);
+    virtual u8* getModelData(ResInfoEntry* entry);
+    virtual u8* getMotionData(ResInfoEntry* entry);
+    virtual u32 getMotionSize(ResInfoEntry* entry);
+    virtual u8* getSoundData(ResInfoEntry* entry);
+    virtual int getEffectData(ResInfoEntry* entry);
+    virtual u32 getEffectSize(ResInfoEntry* entry);
+    virtual u8* getCollisionData(ResInfoEntry* entry);
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
     virtual void abortRead(ResInfoEntry* entry);                         // +0x50
@@ -182,44 +180,44 @@ public:
 
 } // namespace cf
 
-// 0x3C-byte resource record operated on by the IResInfo accessors.
-// Only the fields the accessors touch are declared.
+// One loaded or loading resource file.
 struct ResInfoEntry {
-    u32 mFlags;             // 0x00 - flags
-    u32 mResId;             // 0x04
-    u32* data;                  // 0x08 - data pointer (passed to CfRes_lookupNameTable)
-    u32* mFadingData;            // 0x0C - 0x0F: data pointer saved at fade start (freed when the fade ends)
-    void* mEffectData;           // 0x10 - cached effect resource base (registered with gEffectSystem)
-    void* mSoundData;           // 0x14 - cached resource base (IResInfoSe::onLoaded)
-    u32 mDataSize;             // 0x18 - data word (returned by lookup accessors)
-    u32 field_0x1C;             // 0x1C
-    u32 field_0x20;             // 0x20
-    u32 field_0x24;             // 0x24
-    CFileHandle* mFile;    // 0x28 - device file handle (CDeviceFile::cancel)
-    cf::IResInfo* mInfo;   // 0x2C - per-category policy object
-    u16 field_0x30;             // 0x30 - logical id (lhz)
-    u8 mSubtype;              // 0x32 - subtype
-    u8 mType;              // 0x33 - type
-    s16 mIndex;             // 0x34 - index
-    s16 mFadeCount;             // 0x36 - fade counter (lha/sth)
-    s16 field_0x38;             // 0x38 - dirty counter (lha)
-    s16 field_0x3A;             // 0x3A - availability counter (lha)
+    // 0x1 reading, 0x2 loaded, 0x4 not wanted, 0x10 copying, 0x40 cancelled, 0x80 has a buffer of
+    // its own, 0x200/0x400 event preload, 0x800 its sound is bound, 0x1000/0x2000 updated by
+    // updateHighGridFlagged. (name-guess in part)
+    u32 mFlags;             // 0x00
+    u32 mResId;             // 0x04 packed file name (0 = free)
+    u32* mData;             // 0x08 the file
+    u32* mFadingData;       // 0x0C buffer to free when mFadeCount has run out
+    void* mEffectData;      // 0x10 effect file registered with gEffectSystem
+    void* mSoundData;       // 0x14 sound file given to the sound manager
+    u32 mDataSize;          // 0x18
+    u32 mBufferSize;        // 0x1C
+    u32 field_0x20;         // 0x20
+    u32 mEventId;           // 0x24 event it was loaded for (gmPreloadedEvent)
+    CFileHandle* mFile;     // 0x28 running read
+    cf::IResInfo* mInfo;    // 0x2C category
+    u16 mEntryNo;           // 0x30 index in the table
+    u8 mSubtype;            // 0x32
+    u8 mType;               // 0x33
+    s16 mIndex;             // 0x34
+    s16 mFadeCount;         // 0x36 updates until mFadingData is freed
+    s16 mUseCount;          // 0x38 objects that use it
+    s16 mPlacedCount;       // 0x3A placed objects that want it loaded
 
     ResInfoEntry();
 
-    // Entry-state helpers and out-of-line thunks over the mInfo policy
-    // object (CfRes.cpp; onRelease/onLoaded return on a null policy).
     // Resource base through the policy object. IResInfo.cpp's grid walks need
     // the inlined call: updateGrids keeps the result in the register an inline
     // function's return value gets.
     void* getResource() { return mInfo->getResourceBase(this, 0); }
-    void initFields4(u32 id, CFileHandle* fileHandle, void* data, u32 size) {
+    void startRead(u32 id, CFileHandle* fileHandle, void* mData, u32 size) {
         mResId = id;
         mFile = fileHandle;
-        this->data = static_cast<u32*>(data);
+        this->mData = static_cast<u32*>(mData);
         mDataSize = size;
     }
-    void setBits1_2() {
+    void setReading() {
         int val = mFlags;
         mFlags = (val & ~2) | 1;
     }
@@ -228,7 +226,7 @@ struct ResInfoEntry {
         if (lookup == 0) return;
         lookup->onRelease(this);
     }
-    void resetState2() {
+    void setLoaded() {
         mFlags = (mFlags & ~0x51) | 2;
         mFile = 0;
     }
@@ -239,51 +237,51 @@ struct ResInfoEntry {
     }
     int isInUse();
     void* getResourceBase(int arg);
-    u8* lookupNameSlot0() {
+    u8* getModelData() {
         cf::IResInfo* lookup = mInfo;
-        return lookup->lookupNameSlot0(this);
+        return lookup->getModelData(this);
     }
-    u8* lookupNameSlot1() {
+    u8* getMotionData() {
         cf::IResInfo* lookup = mInfo;
-        return lookup->lookupNameSlot1(this);
+        return lookup->getMotionData(this);
     }
-    int lookupNameSlot2cached() {
+    int getEffectData() {
         cf::IResInfo* lookup = mInfo;
-        return lookup->lookupNameSlot2cached(this);
+        return lookup->getEffectData(this);
     }
-    u8* lookupNameSlot4() {
+    u8* getSoundData() {
         cf::IResInfo* lookup = mInfo;
-        return lookup->lookupNameSlot4(this);
+        return lookup->getSoundData(this);
     }
     void cancelPendingRead() {
         return mInfo->cancelPendingRead(this);
     }
-    unsigned long isField4Zero() {
+    unsigned long isEmpty() {
         unsigned long v = mResId;
         return v == 0 ? 1 : 0;
     }
     void clear() {
         mResId = 0;
-        this->data = 0;
+        this->mData = 0;
         mFile = 0;
         mFlags = 0;
-        field_0x24 = 0;
+        mEventId = 0;
         field_0x20 = 0;
     }
     void orFlags(u32 bits) {
         mFlags |= bits;
     }
-    u32 getLookupFlags() { return mInfo->getFlags(); }
+    u32 getInfoFlags() { return mInfo->getFlags(); }
     int checkMask(u32 mask) {
         u32 val = mFlags;
         return (val & mask) != 0 ? 1 : 0;
     }
-    int cmpField4Eq(u32 val) {
+    int isResource(u32 val) {
         cf::IResInfo* lookup = mInfo;
-        return lookup->cmpField4Eq(this, val);
+        return lookup->isResource(this, val);
     }
-    u32 getField18() { return mDataSize; }
-    void setBits11() {
+    u32 getSize() { return mDataSize; }
+    void setCopying() {
         u32 val = mFlags;
         mFlags = (val & ~0x42) | 0x11;
     }
@@ -291,33 +289,8 @@ struct ResInfoEntry {
     bool update(bool paramLoad, bool paramFade, bool paramCancel);
 };
 
-// Constructor view of the IResInfo container - see ResInfoTable below.
-struct ResInfoTable;
-
-// reslist<unsigned short> / _reslist_base<unsigned short> layout mirror
-// (monolib util/reslist.hpp). The retail dtor symbols use the old flat
-// template mangling, so the deleting destructors are plain global functions
-// over this layout (twin of ResListIUIBattle in CUIBattleManager.hpp).
-struct ResListUSNode {
-    ResListUSNode* next;    // 0x0
-    ResListUSNode* prev;    // 0x4
-    u16 item;               // 0x8
-};
-
-struct ResListUS {
-    void* vtable;               // 0x0 - lbl_eu_80526938
-    ResListUSNode* mHead;       // 0x4 - &mStartNode
-    ResListUSNode mStartNode;   // 0x8 - sentinel node
-    ResListUSNode* mList;       // 0x14 - slot array (freed on destroy)
-    int mCapacity;              // 0x18
-    u8 mOwnsList;               // 0x1C - 0 => slot array is owned
-};
-
-// The IResInfo resource table (constructor at 0x80067974): flag word, 130
-// 0x3C-stride records from +0x04, the 13 embedded per-category policy
-// objects (Pc is used by two categories), then the reslist<u16> ring.
-// Flag word + the 130 records: a base of its own, because retail clears both
-// before the policy objects and the reslist of ResInfoTable are constructed.
+// The entries: a base of its own, because retail clears it before the categories and the list of
+// ResInfoTable are constructed.
 struct ResInfoEntryTable {
     u32 flags;                    // 0x00
     ResInfoEntry entries[0x82];   // 0x04 - 0x1E7C
@@ -330,6 +303,7 @@ struct ResInfoEntryTable {
     void clearMask(u32 mask) { flags &= ~mask; }                  // name-guess
 };
 
+// All resource files and their categories (IResInfoPc serves two).
 struct ResInfoTable : ResInfoEntryTable {
     cf::IResInfoMap mInfoMap;                 // 0x1E7C
     cf::IResInfoPreloadMap mInfoPreloadMap;   // 0x1E80
@@ -373,7 +347,7 @@ struct ResInfoTable : ResInfoEntryTable {
     void resetAllEntries();
     ResInfoEntry* findResEntry(u32 id, u32* outIndex, u32* outValue);
     ResInfoEntry* getEneNpcEntry(int a, int b);
-    int hashIndex11(int a);
+    int getPcEntryIndex(int a);
     ResInfoEntry* getPcEntry(int a, int b);
 
     // Single category slots (CfRes.cpp).
@@ -398,16 +372,13 @@ struct ResInfoTable : ResInfoEntryTable {
     }
 };
 
-// Global cf flag words owned by CfGameManagerData / CUICfManager.
+// Event whose resources are loaded ahead (CfGameManagerData).
 extern u32 gmPreloadedEvent;
 
-// Per-entry helpers (IResInfo.cpp).
 void CfRes_releaseCachedBase(ResInfoEntry* entry, bool cleanup);
 void CfRes_attachEntryData(ResInfoEntry* entry, u32* data, u32 size);
 
-// The global pause-flag test (IResInfo.cpp).
+// Tests gmPauseFlags.
 bool testResInfoFlag(u32 flags);
 
-// Packed-token formatter (kyoshin/code_800AA008.cpp) and sound-manager
-// slot helpers (kyoshin/cf/CfSoundMan.cpp) - retail C symbol names.
 void CfSoundMan_CloseRecord(u32 idx);

@@ -632,7 +632,7 @@ void CTaskGame::moveShowTitle() {
 void CTaskGame::moveTitleTick() {
     mFlags.set(0x400000);
     if (windowGate() == 0) {
-        if (mReqMapId == 0 && CTaskGame_isStreamOpen() == 0 && EvtSeqGetStateBit10() != 0) {
+        if (mReqMapId == 0 && CTaskGame_isStreamOpen() == 0 && EvtSeqIsStarted() != 0) {
             CTaskGame_openStream(0, "snd/adx/e02_loop.adx", 1.0f, mScene->getBaseHandle(), 0, 1, 0);
         }
         if (mEvt != nullptr) {
@@ -920,52 +920,50 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
     }
 
     if (CLibHbm::isHbmActive() == 0) {
-
-    // ===== Hbm disabled: loading-screen state machine =====
-    if (gLoadScreen != 0) {
-        gLoadScreen->field_29 = (gCSaveLoadInstance == nullptr);
-        if (gLoadStep == 0 && gLoadScreen->isLoaded() != 0) {
-            gLoadStep++;
-            gLoadScreen->startFadeInStep();
-        } else if (gLoadStep == 1 && gLoadScreen->isAnimSettled() != 0) {
-            if (scene->getFadeColor()->a < 0.9f) {
+        if (gLoadScreen != 0) {
+            gLoadScreen->field_29 = (gCSaveLoadInstance == nullptr);
+            if (gLoadStep == 0 && gLoadScreen->isLoaded() != 0) {
                 gLoadStep++;
-                gLoadScreen->startRetryStep();
-            }
-        } else if (gLoadStep == 2 && gLoadScreen->isAnimSettled() != 0) {
-            gLoadStep++;
-        } else if (gLoadStep == 3) {
-            gLoadScreen->teardownLayout();
-            gLoadStep++;
-        } else if (gLoadStep == 4) {
-            if (gLoadScreen != 0) {
-                delete gLoadScreen;
-                gLoadScreen = 0;
-            }
-        }
-        this->mBlackFrames = 0;
-    } else {
-        // ===== D1C == 0: frame-counter / idle-pose gate =====
-        if (scene->isFadeOutDone() != 0) {
-            if (gmGameFlags & 0xafa40000) {
-                this->mBlackFrames = 0;
-            }
-            this->mBlackFrames++;
-            if (!(gmPauseFlags & 0x01000000) && !(gmGameFlags & 0xafa40000)) {
-                if (this->mBlackFrames > 0x1e) {
-                    if (scene->getFadeColor()->r == scene->getFadeColor()->g &&
-                        scene->getFadeColor()->g == scene->getFadeColor()->b &&
-                        scene->getFadeColor()->r == 0.0f) {
-                        gLoadIdleCounter = 1;
-                    }
+                gLoadScreen->startFadeInStep();
+            } else if (gLoadStep == 1 && gLoadScreen->isAnimSettled() != 0) {
+                if (scene->getFadeColor()->a < 0.9f) {
+                    gLoadStep++;
+                    gLoadScreen->startRetryStep();
+                }
+            } else if (gLoadStep == 2 && gLoadScreen->isAnimSettled() != 0) {
+                gLoadStep++;
+            } else if (gLoadStep == 3) {
+                gLoadScreen->teardownLayout();
+                gLoadStep++;
+            } else if (gLoadStep == 4) {
+                if (gLoadScreen != 0) {
+                    delete gLoadScreen;
+                    gLoadScreen = 0;
                 }
             }
-        } else {
             this->mBlackFrames = 0;
+        } else {
+            // A scene that stays black for more than 30 frames brings up the battery display.
+            if (scene->isFadeOutDone() != 0) {
+                if (gmGameFlags & 0xafa40000) {
+                    this->mBlackFrames = 0;
+                }
+                this->mBlackFrames++;
+                if (!(gmPauseFlags & 0x01000000) && !(gmGameFlags & 0xafa40000)) {
+                    if (this->mBlackFrames > 0x1e) {
+                        if (scene->getFadeColor()->r == scene->getFadeColor()->g &&
+                            scene->getFadeColor()->g == scene->getFadeColor()->b &&
+                            scene->getFadeColor()->r == 0.0f) {
+                            gLoadIdleCounter = 1;
+                        }
+                    }
+                }
+            } else {
+                this->mBlackFrames = 0;
+            }
         }
     }
-    }
-    // ===== loading-screen draw gate =====
+    // Draw the load screen, unless the scene is faded to white or gray.
     if (gLoadScreen != 0 && gLoadStep <= 2) {
         if (CLibHbm::isHbmActive() == 0 && cf::CfGameManager::isSceneLoading() == 0) {
             if (CGame::getInstance() == nullptr ||
@@ -973,19 +971,8 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
                 gLoadScreen->updateLayout();
             }
         }
-        // Camera at idle pose with non-origin x -> skip the draw.
-        if (scene->getFadeColor()->r == scene->getFadeColor()->g &&
-            scene->getFadeColor()->g == scene->getFadeColor()->b &&
-            scene->getFadeColor()->r != 0.0f) {
-            goto L_8004316C;
-        }
-        if (EvtSeqGetStateBit10() != 0) {
-            goto L_8004316C;
-        }
-        if (CMenuGCItem::isCreated() != 0) {
-            goto L_8004316C;
-        }
-        {
+        if (!(scene->getFadeColor()->r == scene->getFadeColor()->g &&
+              scene->getFadeColor()->g == scene->getFadeColor()->b && scene->getFadeColor()->r != 0.0f) && EvtSeqIsStarted() == 0 && CMenuGCItem::isCreated() == 0) {
             nw4r::lyt::DrawInfo drawInfo;
             SetWideLocAdjust(&drawInfo);
             gLoadScreen->drawIfVisible(&drawInfo);
@@ -993,8 +980,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
         }
     }
 
-L_8004316C:
-    // ===== battery timer upkeep =====
+    // An empty battery is shown for 10 seconds every 10 minutes.
     if (CLibHbm::isHbmActive() == 0) {
         if ((int)cf::CfPadTask::getWiimoteBattery() == 1 && (gmGameFlags & 0x02040000) == 0) {
             gLoadTimeoutCounter++;
@@ -1011,18 +997,10 @@ L_8004316C:
         }
     }
 
-    // ===== battery show/hide/create/delete =====
-    if ((int)cf::CfPadTask::getWiimoteBattery() != 1) {
-        goto L_800434CC;
-    }
-    if (gLoadIdleCounter > 0 || gLoadScreen != 0 || gLoadDelayCounter != 0) {
-        goto L_8004321C;
-    }
-    goto L_800434CC;
-
-L_8004321C:
-    {
-        bool flag = false;
+    // It is also shown during loading and black scenes.
+    if ((int)cf::CfPadTask::getWiimoteBattery() == 1 &&
+        (gLoadIdleCounter > 0 || gLoadScreen != 0 || gLoadDelayCounter != 0)) {
+        bool deleted = false;
         if (gLoadScreen == 0 && gLoadDelayCounter == 0) {
             if (scene->isFadeOutDone() == 0) {
                 if (gBatteryDisplay != 0) {
@@ -1032,18 +1010,16 @@ L_8004321C:
                     delete gBatteryDisplay;
                     gBatteryDisplay = 0;
                 }
-                flag = true;
-            } else {
-                if (gLoadStep >= 3 && gLoadScreen != 0) {
-                    if (gBatteryDisplay != 0) {
-                        gBatteryDisplay->releaseLayout();
-                    }
-                    if (gBatteryDisplay != 0) {
-                        delete gBatteryDisplay;
-                        gBatteryDisplay = 0;
-                    }
-                    flag = true;
+                deleted = true;
+            } else if (gLoadStep >= 3 && gLoadScreen != 0) {
+                if (gBatteryDisplay != 0) {
+                    gBatteryDisplay->releaseLayout();
                 }
+                if (gBatteryDisplay != 0) {
+                    delete gBatteryDisplay;
+                    gBatteryDisplay = 0;
+                }
+                deleted = true;
             }
         }
         if (gLoadDelayCounter == 0 && gLoadScreen == 0) {
@@ -1057,7 +1033,7 @@ L_8004321C:
                         delete gBatteryDisplay;
                         gBatteryDisplay = 0;
                     }
-                    flag = true;
+                    deleted = true;
                 }
             }
         }
@@ -1070,55 +1046,27 @@ L_8004321C:
                 }
             }
             gBatteryDisplay->mLayoutReady = (gCSaveLoadInstance == nullptr);
-            // Camera at idle pose with non-origin x -> D34-gated draw.
-            if (scene->getFadeColor()->r == scene->getFadeColor()->g &&
-                scene->getFadeColor()->g == scene->getFadeColor()->b &&
-                scene->getFadeColor()->r != 0.0f) {
-                goto L_80043454;
-            }
-            if (EvtSeqGetStateBit10() != 0) {
-                goto L_80043454;
-            }
-            if (CMenuGCItem::isCreated() != 0) {
-                goto L_80043454;
-            }
-            goto L_80043460;
-L_80043454:
-            if (gLoadDelayCounter == 0) {
-                goto L_80043514;
-            }
-L_80043460:
-            {
+            if ((!(scene->getFadeColor()->r == scene->getFadeColor()->g &&
+              scene->getFadeColor()->g == scene->getFadeColor()->b && scene->getFadeColor()->r != 0.0f) && EvtSeqIsStarted() == 0 && CMenuGCItem::isCreated() == 0) ||
+                gLoadDelayCounter != 0) {
                 nw4r::lyt::DrawInfo drawInfo;
                 SetWideLocAdjust(&drawInfo);
                 gBatteryDisplay->drawBattery(&drawInfo);
             }
-            goto L_80043514;
-        } else {
-            // Create battery widget when idle pose + no delete flag this frame.
-            if ((gmPauseFlags & 0x01000000) == 0 && flag == 0) {
-                CBattery* battery = new (CWorkThreadSystem::getWorkMem()) CBattery(0);
-                gBatteryDisplay = battery;
-                battery->loadBatteryArchive();
-            }
-            goto L_80043514;
+        } else if ((gmPauseFlags & 0x01000000) == 0 && !deleted) {
+            CBattery* battery = new (CWorkThreadSystem::getWorkMem()) CBattery(0);
+            gBatteryDisplay = battery;
+            battery->loadBatteryArchive();
         }
-    }
-
-L_800434CC:
-    if (gLoadDelayCounter != 0) {
-        goto L_80043514;
-    }
-    if (gBatteryDisplay != 0) {
-        gBatteryDisplay->releaseLayout();
+    } else if (gLoadDelayCounter == 0) {
         if (gBatteryDisplay != 0) {
-            delete gBatteryDisplay;
-            gBatteryDisplay = 0;
+            gBatteryDisplay->releaseLayout();
+            if (gBatteryDisplay != 0) {
+                delete gBatteryDisplay;
+                gBatteryDisplay = 0;
+            }
         }
     }
-
-L_80043514:
-    return;
 }
 // IWorkEvent::OnFileEvent override (li r3,0; blr). The compiler emits the
 // this-adjusting thunk @84@OnFileEvent__9CTaskGameFP10CEventFile at the end of the TU.
@@ -1190,7 +1138,7 @@ void CTaskGame::updateStream() {
             if (!gTaskGameInstance->mFlags.test(0x40)) {
                 // The operands are evaluated from right to left.
                 CLibCri::setStreamPause(mStreamHandle,
-                                          (cf::CfGameManager::isSceneLoading() | EvtSeqGetStateBit19()) != 0);
+                                          (cf::CfGameManager::isSceneLoading() | EvtSeqIsWaitingForStep()) != 0);
             }
         }
     }

@@ -5,6 +5,7 @@
 #include <revolution/mtx/mtxtypes.h>
 
 class CActParamAnim;
+struct CActParamRec;
 struct CfMoveParam;
 struct CfMoveCd460Arg;
 struct CfMoveSndParam;
@@ -56,27 +57,20 @@ struct CfMoveReqParam {
 };
 
 // Receiver of the events of a running action: the base of CModelDisp and its descendants
-// and of
-// the cf::CfObjectImpl classes. All events do nothing here; the defaults are in
-// CActParamData.cpp.
+// and of the cf::CfObjectImpl classes. All events do nothing here; the defaults are in
+// CActParamData.cpp. `src` is the animation that raised the event.
 class __declspec(novtable) IActParamEvent {
 public:
     virtual ~IActParamEvent() {}
-    // name-guess: slot names/params are inferred from the overriders.
-    // Slot 0 is overridden by CModelDisp (scan/rebind) and CModelDispEquip
-    // (swap party equip), both taking (parent, kind, sub-index).
-    virtual void actParamNop0(CActParamAnim* parent, int kind, int index);
-    // Slots 1-7 (name-guess from the cf::CfObjectImplMove overriders). The
-    // first argument is the object that raised the event; the receivers
-    // compare it with the anim target they are bound to (CfObjectMove's +0xC4
-    // mTarget, a void*), so it is kept as void*.
+    // name-guess: the names follow what the overriders do.
+    // An item (`kind`, `index`) is mounted or put away (ACT_REC_ITEM_MOUNT).
+    virtual void onItemMount(CActParamAnim* src, int kind, int index);
     virtual void onBattleEntry(CActParamAnim* src);                               // +0x10
     virtual void driveRequest(CActParamAnim* src, const CfMoveParam* param);            // +0x14
     virtual void dispatchRequest(CActParamAnim* src, const CfMoveReqParam* param);      // +0x18
     virtual void driveMoveSounds(CActParamAnim* src, const CfMoveSndParam* param);      // +0x1C
     virtual void triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* param);      // +0x20
     virtual void matchIdSetRegion(CActParamAnim* src, u32 region);                // +0x24
-    // Last slot is overridden by CModelDisp (dispatch chain) and
-    // CModelDispEquip (replay slot anims) as well.
-    virtual void driveTransition(CActParamAnim* src, u32 kind, u32 arg2, u32 chainId, u32 extra); // +0x28
+    // Another action starts.
+    virtual void driveTransition(CActParamAnim* src, u32 actionId, const CActParamRec* rec, u32 prevActionId, u32 tick); // +0x28
 };

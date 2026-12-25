@@ -22,11 +22,11 @@ cf::CCharEffect* cf::CfObjectImplObj::getCharEffect() {
 // driver's +0x98 event object.
 void cf::CfObjectImplObj::pushEventId() {
     CfObjectImplMove::pushEventId();
-    mPartsChange.ResolveSlotNames(0, mDriver->mModel);
+    mPartsChange.setModel(0, mDriver->mModel);
 }
 
 void cf::CfObjectImplObj::syncSlotState(u32 idx) {
-    mPartsChange.SyncSlotState(idx, 1);
+    mPartsChange.setPartVisible(idx, 1);
 }
 
 void cf::CfObjectImplObj::onBattleChange() {}

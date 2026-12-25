@@ -247,7 +247,7 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
     if (obj->isStatusActive(0xcb) != 0) return 0;
     if (obj->isStatusActive(0xf8) != 0) return 0;
     if (obj->hasActorStatus(0x1f) != 0) return 0;
-    if (obj->mTarget[0]->getAnimModelId() == 0x31)
+    if (obj->mTarget[0]->getCurrentActionId() == 0x31)
         return 0;
     if (actor->checkArtsUsable(1) == 0) return 0;
     int count = 0;

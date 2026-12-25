@@ -27,14 +27,13 @@
 #include "kyoshin/CUIBattleManager.hpp" // MapFx_ResolveOwner
 #include "kyoshin/cf/CtrlPc.hpp"
 
-// Retail 0x800979DC.
 cf::CtrlPc::CtrlPc(CfObjectMove* owner, int arg)
     : CtrlAct(owner), mMovePc(this, owner), mPad(0), mField1D8(arg) {
     mPad = CfGameManager::getCurrentPad();
     if (owner != 0) {
-        mPos7C = *owner->getPosVector();
+        mStartPos = *owner->getPosVector();
     } else {
-        mPos7C = ml::CVec3::zero;
+        mStartPos = ml::CVec3::zero;
     }
 }
 
@@ -42,20 +41,15 @@ cf::CtrlPc::~CtrlPc() {
     mMovePc.releaseTaskReset();
 }
 
-// Retail CtrlPc_UpdatePadState (0x80097B0C): per-frame player pad-state maintenance.
-// Probes actor-id flags via testActorStatus, feeds the battle manager, syncs
-// the voice-owner interface and the target's flag word. Each inlined
-// hasActorStatus probe keeps its own stack word (retail offsets 0x24 down to
-// 0x08).
+// Update of a party member the player does not steer: runs its actions in battle, follows the
+// leader otherwise.
 void cf::CtrlPc::updateInput() {
     mInputFlags = 0;
     cf::CfObjectPc* obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
-    // Global gate: either cutscene-ish bit set -> skip everything.
     if (((gmGameFlags & 0x02000000) | (gmGameFlags & 0x400)) != 0) {
         return;
     }
     int dispatched = 0;
-    // Both status probes are evaluated (retail ORs the two results).
     if (player() != 0 && (player()->hasActorStatus(3) | player()->hasActorStatus(4)) &&
         !player()->hasActorStatus(0x4000) &&
         player()->isStatusActive(6) == 0 &&
@@ -80,7 +74,7 @@ void cf::CtrlPc::updateInput() {
                 player()->mTarget[0]->mFixedLevelY = y;
             }
         } else if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
-            // Clear the lock-on bit when the target is stale.
+            // Let go of the fixed height again.
             if (player()->mTarget[0]->mMoveFlags.test(0x10) &&
                 (player()->mTarget[0]->mFlags.test(2) || player()->mTarget[0]->mMoveFlags.test(2))) {
                 player()->mTarget[0]->mMoveFlags.clear(0x10);
@@ -109,10 +103,7 @@ void cf::CtrlPc::updateInput() {
     }
 }
 
-// Retail dispatchCtrlPcActions (0x80097F70): pad action dispatch for the player.
-// Validates the pad-state, installs AI actions, and syncs the voice owner.
-// Each inlined hasActorStatus probe keeps its own stack word (retail offsets
-// 0x30 down to 0x08).
+// Decides what to do in battle: runs the current movement action, or walks to the target.
 void cf::CtrlPc::decideAction() {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0 ||
         player()->hasActorStatus(1) || player()->hasActorStatus(8) ||
@@ -136,7 +127,7 @@ void cf::CtrlPc::decideAction() {
             player()->CObjectParam_setTargetId(src);
         }
     }
-    if (handleActKind() != 0) {
+    if (updateMoveAct() != 0) {
         return;
     }
     if (player()->hasActorStatus(5)) {
@@ -146,7 +137,7 @@ void cf::CtrlPc::decideAction() {
             player()->setStateBitMask(0x200);
             return;
         }
-        updateActMain();
+        approachActionTarget();
     }
     if (player()->hasActorStatus(0x4000) ||
         player()->isStatusActive(6) != 0 ||
@@ -164,8 +155,7 @@ void cf::CtrlPc::decideAction() {
     }
 }
 
-// Retail CtrlPc_HandleMenuSelect (0x80098434): post-action pad handler. Gated on
-// CtrlPc_IsPadIdle; routes menu-select state into installArtsAction/dispatchPadAction.
+// Queues the arts the player picked in the battle menu for this member.
 void cf::CtrlPc::handleMenuSelect() {
     CArtsSelectState* sel;
     if (isPadIdle() == 0) {
@@ -173,11 +163,9 @@ void cf::CtrlPc::handleMenuSelect() {
     }
     CMenuZeal* h = GetZealObjPtr();
     if (h != 0 && h->mKind == 4) {
-        // Battle-menu open: gate the action on the pad bit mask.
         if ((getPad()->mPressedButtonFlags & getPadConfigEntry(0x16)) == 0) {
             return;
         }
-        // Retail duplicates the whole attach sequence in each arm.
         switch (h->getZealResult()) {
         case 2: {
             player()->addTension(0x19);
@@ -216,9 +204,7 @@ void cf::CtrlPc::handleMenuSelect() {
     if (b0 != 0) {
         return;
     }
-    // Combo-window guard: while the pad id is 4 and the combo counter is in
-    // [7,10], the dispatch below is suppressed. Each probe re-issues the
-    // slot-0x298 virtual (retail calls it three times).
+    // Character 4 finishes the actions 7-10 first.
     if (player()->mDataIndex == 4) {
         if (player()->getActionNo() != 0) {
             if (player()->getActionNo() >= 7) {
@@ -231,10 +217,8 @@ void cf::CtrlPc::handleMenuSelect() {
     dispatchPadAction(sel->mIndex);
 }
 
-// Retail CtrlPc_UpdateBattleState (0x8009864C): with a battle target, keep
-// its state word (mField4EC) in sync: bit 2 while a battle or chain attack is
-// running, bit 3 while the player is in action state 0x803 against a
-// lockable target (mMoveAngle bit 1) and in neither state 0x19 nor 0x1A.
+// Movement flags of the model: 4 during a chain attack, 8 in battle, except in the action
+// states 0x19 and 0x1A.
 void cf::CtrlPc::updateBattleState() {
     if (player()->mTarget[0] != 0) {
         if (cf::CBattleManager::getInstance()->mChain.isBattleType() ||
@@ -253,11 +237,9 @@ void cf::CtrlPc::updateBattleState() {
     }
 }
 
-// Retail 0x800987D4: 4-byte trivial hook.
 void cf::CtrlPc::emptyHook() {}
 
-// Retail CtrlPc_IsPadIdle (0x800987D8): idle/busy probe for the player pad
-// handler. Returns 1 when the player is in a usable (non-busy) state, else 0.
+// Whether the player may give this member an order.
 int cf::CtrlPc::isPadIdle() {
     u32 battleState = cf::CBattleManager::getInstance()->mChain.mHead.mState;
     u32 chainActive;
@@ -269,8 +251,7 @@ int cf::CtrlPc::isPadIdle() {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return 0;
     }
-    // Retail keeps the null-checked base conversion in its own two-definition
-    // local (colours r28); the implicit conversion colours one register later.
+    // Retail has the conversion of the pointer as a statement of its own.
     cf::CfObjectMove* owner = reinterpret_cast<cf::CfObjectMove*>(player());
     if (player() != 0) {
         owner = &static_cast<cf::CfObjectMove&>(*player());
@@ -289,10 +270,6 @@ int cf::CtrlPc::isPadIdle() {
         return 0;
     }
 
-    // The player must be in one of the controllable action states, not
-    // stunned (battle status 0xF), and in neither action state 1 nor 2.
-    // Each probe uses its own stack word (retail keeps them at distinct
-    // offsets).
     if (!player()->hasActorStatus(3) && !player()->hasActorStatus(0xA) &&
         !player()->hasActorStatus(0xB) && !player()->hasActorStatus(9) &&
         !player()->hasActorStatus(6) && !player()->hasActorStatus(0x14) &&
@@ -308,11 +285,8 @@ int cf::CtrlPc::isPadIdle() {
     return !player()->hasActorStatus(2);
 }
 
-// Retail 0x80098B6C (installArtsAction): queue an arts action on the
-// player's AI ring. The action's target comes from the enum-list selection
-// (0: the player's current target, 1/2: an object enumeration); with no
-// selection (-1) the action is untargeted. Finally the voice owner's sync
-// source is cleared when it no longer points elsewhere.
+// Queues an arts of the arts palette. `arg2` picks the target: 0 the member itself, 1 or 2 the
+// first object of a list, -1 the one the arts chooses.
 void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
     cf::CAIActionSlot slot;
 
@@ -358,8 +332,7 @@ void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
     this->player()->ringPrepend(&slot);
 }
 
-// Retail 0x80098D90 (dispatchPadAction): pad action dispatch for the
-// player's AI action ring.
+// Queues what the menu entry stands for: 5 the talent art, 6 the chain attack, 1 action 0x1B.
 void cf::CtrlPc::dispatchPadAction(s8 arg) {
     if (arg == 5) {
         cf::CAIActionSlot slot;
@@ -429,14 +402,12 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
     }
 }
 
-// CfObjectImplPc's field-0x380 setter (vtable +0xF8). Retail emits this
-// out-of-line definition here, between the CtrlPc bodies.
+// It stands here in retail.
 void cf::CfObjectImplPc::setField380(u32 value) {
     mField380 = value;
 }
 
-// Retail 0x80099060: enumerate battle objects within 10 units of the player
-// and return the first one that is not battle-locked.
+// First living enemy within 10 metres, or 0.
 u32 cf::CtrlPc::findSyncSource() {
     f32 radius = 10.0f;
     CfEnumListHolder holder;
@@ -452,9 +423,6 @@ u32 cf::CtrlPc::findSyncSource() {
     return 0;
 }
 
-// Retail 0x80099178 (CtrlPad_QueryMoveBase): with the gate set, clear the
-// caller's flag byte and aim the embedded CtrlMovePC at the target;
-// otherwise run its seek query.
 int cf::CtrlPc::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
                               int flag, int gate) {
     if (gate != 0) {
@@ -465,24 +433,22 @@ int cf::CtrlPc::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
     return mMovePc.seekTo(out, outFlag, src, flag);
 }
 
-// Move-base delegates on the embedded CtrlMovePC (retail 0x800991C4..0x800991E0).
-int cf::CtrlPc::aimAtTarget(ml::CVec3* out, const ml::CVec3* pos) {
+int cf::CtrlPc::findRoute(ml::CVec3* out, const ml::CVec3* pos) {
     return mMovePc.requestCachedRoute(out, pos, 30.0f);
 }
-int cf::CtrlPc::faceTargetVec(ml::CVec3* out) {
+int cf::CtrlPc::calcSwayDir(ml::CVec3* out) {
     return mMovePc.swayMove(out);
 }
-int cf::CtrlPc::probeTargetReset(ml::CVec3* out, int flag) {
+int cf::CtrlPc::canWalkTo(ml::CVec3* out, int flag) {
     return mMovePc.followRoute(out, flag);
 }
-int cf::CtrlPc::checkBlockedProbe() {
+int cf::CtrlPc::canUseRoutes() {
     return mMovePc.dispatchScnCmd();
 }
 
-// Retail 0x800991E8 (CtrlPc_MatchArtsSelection): returns 1 when the player's
-// arts selection is usable, syncing the active entry's arts flag byte from the
-// matching row/column record.
-int cf::CtrlPc::vfunc80() {
+// Character 7: an arts with flag 0x800 becomes the talent art of the active element. Returns 0
+// when no element is active.
+int cf::CtrlPc::selectElementArts() {
     if (player()->mDataIndex == 7) {
         cf::CActorMove* rec = player()->getSelectedMove();
         cf::CAttackParam* arts = rec->mArts;
@@ -534,10 +500,8 @@ int cf::CtrlPc::vfunc80() {
 void cf::CAttackParam::setArtsLevel(int val) { mLevel = val; }
 int cf::CAttackParam::getArtsLevel() { return mLevel; }
 
-// Retail CtrlPc_UpdatePadTriState: writes the tri-state pad state (-1/0/1)
-// into mActBranch and the player's move record, from the actor's move state
-// (2 = combo window, 5 = chain-attack selection).
-void cf::CtrlPc::vfunc84() {
+// Branch of the action for characters 2 and 5: 1 or -1 by the held status or the target.
+void cf::CtrlPc::setArtsBranch() {
     cf::CActorMove* rec = player()->getSelectedMove();
     cf::CAttackParam* arts = rec->mArts;
     u32 flags;
@@ -561,8 +525,7 @@ void cf::CtrlPc::vfunc84() {
     }
 }
 
-// Retail 0x800994C8: the dummy pad while the player's state holds 0x800 or
-// the global cam flag 0x10000000 is up, else the pad cached by the ctor.
+// The dummy pad while the member can't be steered.
 CPad* cf::CtrlPc::getActivePad() const {
     if (player()->mImpl->hasAnyFlags(0x800) != 0) {
         return CPadManager::getDummyPad();
@@ -573,8 +536,6 @@ CPad* cf::CtrlPc::getActivePad() const {
     return mPad;
 }
 
-// Retail 0x8009953C: the pad cached by the ctor.
 CPad* cf::CtrlPc::getPad() { return mPad; }
 
-// Retail 0x80099544.
 int cf::CtrlPc::isMoveAngleAbsolute() { return 1; }

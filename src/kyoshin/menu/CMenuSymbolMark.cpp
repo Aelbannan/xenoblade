@@ -903,15 +903,15 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
         if (marker == 0) {
             return;
         }
-        cf::CPartsChangeMan* table = CPartsChange_GetLandmarkTable();
-        for (CfPartsElem4C* elem = table->mElems.begin(); elem != table->mElems.end(); elem++) {
-            if (elem->field_1C != marker) {
+        cf::CPartsChangeMan* table = CPartsChange_GetManagerForMap();
+        for (CfPopPoint* elem = table->mPoints.begin(); elem != table->mPoints.end(); elem++) {
+            if (elem->mRow != marker) {
                 continue;
             }
-            if (!isNewMark(elem->field_1C)) {
+            if (!isNewMark(elem->mRow)) {
                 return;
             }
-            mEntries[mEntryCount].nameId = elem->field_1C;
+            mEntries[mEntryCount].nameId = elem->mRow;
             SymMark_Store(7, elem->mPos, nullptr, false, false);
             mRenderItem->setTarget(&elem->mPos);
             return;
@@ -1085,13 +1085,13 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             }
             break;
         case 3: {
-            cf::CPartsChangeMan* table = CPartsChange_GetLandmarkTable();
-            for (CfPartsElem4C* elem = table->mElems.begin(); elem != table->mElems.end(); elem++) {
-                if (elem->field_1C != marker) {
+            cf::CPartsChangeMan* table = CPartsChange_GetManagerForMap();
+            for (CfPopPoint* elem = table->mPoints.begin(); elem != table->mPoints.end(); elem++) {
+                if (elem->mRow != marker) {
                     continue;
                 }
-                if (isInView(elem->mPos) && isNewMark(elem->field_1C)) {
-                    mEntries[mEntryCount].nameId = elem->field_1C;
+                if (isInView(elem->mPos) && isNewMark(elem->mRow)) {
+                    mEntries[mEntryCount].nameId = elem->mRow;
                     if (isStory) {
                         SymMark_Store(5, elem->mPos, nullptr, false, false);
                     } else {

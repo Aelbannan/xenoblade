@@ -281,9 +281,9 @@ struct CfNandSaveBuf {
     u8 mDayOfMonth;       // 0x09
     u16 mPlayHours;       // 0x0A: play-clock bits 12 and up
     u16 mPlayMinutes;     // 0x0C: play-clock bits 6..11
-    u16 mProgressHi;     // 0x0E: high halfword of the source progress word (CfNandSaveSource::mProgressHi in NandSaveBuild)
+    u16 mMapId;     // 0x0E
     u8 field10 : 8;
-    u8 mProgressByte : 8; // 0x11: low byte of CfNandSaveSource::mProgressLo
+    u8 mAreaId : 8; // 0x11
     u16 field12;
     cf::CtrlObjectParamPartyIds mParty; // 0x14
     char mName[0x20];        // 0x44: bdat string column

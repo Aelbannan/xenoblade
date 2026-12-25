@@ -36,8 +36,8 @@ class CModelDisp : public IActParamEvent {
 public:
     CModelDisp(CScn* scene);
     virtual ~CModelDisp();
-    virtual void actParamNop0(CActParamAnim* parent, int kind, int index);
-    virtual void driveTransition(CActParamAnim* src, u32 kind, u32 arg2, u32 chainId, u32 extra);
+    virtual void onItemMount(CActParamAnim* parent, int kind, int index);
+    virtual void driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extra);
 
     void teardownSlot(CModelDispSub* sub);
     void teardownAll();

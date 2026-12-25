@@ -153,9 +153,9 @@ void cf::CfResReloadImpl::countEntryUsers() {
         if (v != 0) {
             ResInfoEntry* e = inst->findIdInRange((u32)v, 0x59, 0x61);
             if (e != 0) {
-                e->field_0x38++;
+                e->mUseCount++;
                 if (mObject->mLoadFlags & cf::CfObject::LOAD_REQUEST) {
-                    e->field_0x3A++;
+                    e->mPlacedCount++;
                 }
             }
         }
@@ -344,7 +344,7 @@ void cf::CfResReloadImpl::advanceReload() {
     mtl::MemManager::setMemInitFlag(false);
     if (mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) {
         if (mObject->mModel == 0) {
-            u8* slot18 = entry->mInfo->lookupNameSlot0(entry);
+            u8* slot18 = entry->mInfo->getModelData(entry);
             mObject->mModelData = slot18;
             CScnItemModelNw4r* h = createScnItemModelNw4r(gmScene, (nw4r::g3d::ResFileData*)mObject->mModelData, -1, 1, 0, 0x76);
             mObject->setModel(h);
@@ -354,14 +354,14 @@ void cf::CfResReloadImpl::advanceReload() {
         if (mObject->mMotion == 0) {
             ml::FixStr<64> name;
             Tok_FormatStr(name, entry->mResId, 1, 0);
-            u8* slot1C = entry->mInfo->lookupNameSlot1(entry);
+            u8* slot1C = entry->mInfo->getMotionData(entry);
             mObject->mMotionData = slot1C;
             // three-arg call: getD80Flag result lands in r3 like retail
             mObject->mMotion =
                 initMcaFile(CfRes_getScene(), mObject->mMotionData, name.c_str());
         }
     }
-    if (entry->mInfo->lookupNameSlot2cached(entry) != 0) {
+    if (entry->mInfo->getEffectData(entry) != 0) {
         mObject->mEffectResEntry = entry;
         cf::CfObjectMove* par = mObject;
         if (par->mKindFlags & cf::CfObject::KIND_NPC) {
@@ -388,7 +388,7 @@ mObject->setTransparency(1.0f);
     if (gmGameFlags & 0x40000) {
         mObject->setColiEnabled(0);
     } else if (mObject->mTarget[0] != 0) {
-        u8* slot30 = entry->mInfo->lookupNameSlot3(entry);
+        u8* slot30 = entry->mInfo->getCollisionData(entry);
         if (slot30 != 0) {
             mObject->mColi.setSpec((CColiProcTarget*)slot30);
         }
@@ -407,7 +407,7 @@ mObject->setTransparency(1.0f);
     if (mObject->mKindFlags & cf::CfObject::KIND_ENE) {
         cf::CfObjectMove* p = mObject;
         cf::CfObjectEne* ene = static_cast<cf::CfObjectEne*>(p);
-        if (ene->field_0x45ca & 0x6) {
+        if (ene->mSpawnFlags & 0x6) {
             // retail performs no null check on field_98 here
             p->mModel->setHideWhenCulled(0);
             // fresh parent load: retail does not keep the pointer live
@@ -427,8 +427,8 @@ void cf::CfResReloadImpl::tickReloadState() {
         return;
     }
     cf::CfObjectEne* obj = getEffOwner__(mObject);
-    if (obj != 0 && (obj->field_0x45ca & 0x2)) {
-        if (mObject->isActIdle() != 0) {
+    if (obj != 0 && (obj->mSpawnFlags & 0x2)) {
+        if (mObject->isMoveAllowed() != 0) {
             mReloadDelay = 0;
         } else {
             return;
@@ -447,20 +447,20 @@ void cf::CfResReloadImpl::tickReloadState() {
             if (skipReload == 0) {
                 // Const accessor read: retail re-loads 45CA for the clear below
                 // (the const-path load is not CSE-merged with the RMW).
-                if (!obj->testFlags45CA(0x6)) {
-                    obj->field_0x45ca &= 0xFFFE;    // Set flag bit 0 unless the +0xC4 sub-object (+0x0C bit 1) or the object's
+                if (!obj->testSpawnFlags(0x6)) {
+                    obj->mSpawnFlags &= 0xFFFE;    // Set flag bit 0 unless the +0xC4 sub-object (+0x0C bit 1) or the object's
                     // own +0x3374 bit 15 suppresses it.
                     if (!(mObject->mTarget[0] != 0 &&
                           (mObject->mTarget[0]->mFlags.test(0x2)))) {
                         if (!(obj->mActorFlags & 0x10000)) {
-                            obj->field_0x45ca |= 0x1;
+                            obj->mSpawnFlags |= 0x1;
                         }
                     }
                     // The +0xC4 sub-object's +0x4EC bit 1 clears the bit again.
                     if (mObject->mTarget[0] != 0 && (mObject->mTarget[0]->mMoveFlags & 0x2)) {
-                        obj->field_0x45ca &= 0xFFFE;
+                        obj->mSpawnFlags &= 0xFFFE;
                     }
-                    if (!(obj->field_0x45ca & 0x1)) {
+                    if (!(obj->mSpawnFlags & 0x1)) {
                         u8 v = mHoldTime;
                         mHoldTime = (u8)(v - 1);
                         if ((s8)v <= 0) {
@@ -472,13 +472,13 @@ void cf::CfResReloadImpl::tickReloadState() {
                     return;
                 efe8:
                     mHoldTime = 0;
-                    obj->field_0x45ca &= 0xFFFE;
+                    obj->mSpawnFlags &= 0xFFFE;
                 }
             }
         }
     }
     if (obj != 0) {
-        obj->field_0x45ca &= 0xFFF9;
+        obj->mSpawnFlags &= 0xFFF9;
     }
     mObject->fadeIn(20.0f);
     mState++;

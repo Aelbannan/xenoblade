@@ -40,7 +40,7 @@ namespace cf {
 // The CfResReloadImpl child is handed the CfObjectMove
 // subobject (the upcast carries the retail null guard).
 CfObjectEne::CfObjectEne()
-    : mPopSerial(0), field_0x45c6(0), field_0x45c8(0), field_0x45ca(0), field_0x45cc(0.0f) {
+    : mPopSerial(0), mGroupSlot(0), field_0x45c8(0), mSpawnFlags(0), field_0x45cc(0.0f) {
     mRes = new (CfRes_getAllocHandle()) cf::CfResReloadImpl(static_cast<CfObjectMove*>(this));
 }
 

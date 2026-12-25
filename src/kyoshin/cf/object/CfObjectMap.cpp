@@ -107,16 +107,16 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
         if (size > 0) {
             u32 rounded = (size + 0x7FF) & ~0x7FF;
             ResInfoEntry* res = CfRes_getMapLodEntry();
-            if (res->mInfo->cmpField4Eq(res, Tok_Pack08(field1, field2)) != 0 && KyoshinHeap::getLodBuffer() != 0) {
+            if (res->mInfo->isResource(res, Tok_Pack08(field1, field2)) != 0 && KyoshinHeap::getLodBuffer() != 0) {
                 this->mLodData = KyoshinHeap::getLodBuffer();
                 this->mHasLod = 1;
             } else {
                 res->mInfo->cancelPendingRead(res);
                 res->mResId = 0;
-                res->data = 0;
+                res->mData = 0;
                 res->mFile = 0;
                 res->mFlags = 0;
-                res->field_0x24 = 0;
+                res->mEventId = 0;
                 res->field_0x20 = 0;
                 this->mLodData = KyoshinHeap::allocLodBuffer(rounded);
                 if (CfRes_tryLoadMapLod((u32)this->mLodData, field1, field2, 4) != 0) {
@@ -167,7 +167,7 @@ void cf::CfObjectMap::updateEvents() {
                     obj = KyoshinHeap::allocMapMpfBuffer(size);
                     this->mMpfData = obj;
                 } else if (type == 3) {
-                    obj = resC->mInfo->getLazyField20(resC);
+                    obj = resC->mInfo->getIdBuffer(resC);
                     this->mIdData = obj;
                 } else if (type == 4) {
                     obj = KyoshinHeap::getLgtEnvBuffer();
@@ -217,8 +217,8 @@ void cf::CfObjectMap::updateEvents() {
         this->field_0x8E++;
         ml::FixStr<64> buf;
         Tok_FormatStr(buf, resB->mResId, 1, 0);
-        this->mModelData = (u8*)resB->mInfo->getLazyField10(resB);
-        this->mIdData = resC->mInfo->getLazyField20(resC);
+        this->mModelData = (u8*)resB->mInfo->getMapBuffer(resB);
+        this->mIdData = resC->mInfo->getIdBuffer(resC);
         CScnItemModelNw4r* sub = createScnItemModelNw4r(gmScene, (nw4r::g3d::ResFileData*)this->mModelData, 5, 1, 0, 0x30);
         this->setModel(sub);
         this->mNodePool.clearPoolData();

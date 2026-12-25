@@ -176,10 +176,10 @@ void cf::CREvtCamera::vfunc_1C() {
 
     CScnItemModel* sceneObj = mField1C;
     nw4r::g3d::ChrAnmResult* result =
-        evalModelNodeAnim(sceneObj, sCamAnimName, (f32)(s32)EvtSeqGetCounter100());
+        evalModelNodeAnim(sceneObj, sCamAnimName, (f32)(s32)EvtSeqGetStepFrame());
     result->GetRotTrans((nw4r::math::MTX34*)mMatrix58);
     mFieldA4 = 1;
-    result = evalModelNodeAnim(sceneObj, sCamAtrAnimName, (f32)(s32)EvtSeqGetCounter100());
+    result = evalModelNodeAnim(sceneObj, sCamAtrAnimName, (f32)(s32)EvtSeqGetStepFrame());
     result->GetRotTrans((nw4r::math::MTX34*)mMatrix28);
 
     CREvtCamObj* camObj = (CREvtCamObj*)gmScene->findCamera(-1);
@@ -239,7 +239,7 @@ void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeq
 
             if (!CREvtCamera::sInstance->mFieldA5) {
                 cf::CTaskREvent* manager = evtGetManagerAddr();
-                manager->field_0x1B8 = 1;
+                manager->mFlushDelay = 1;
             }
 
             const char* timeStr;
@@ -250,7 +250,7 @@ void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeq
                 u16 h = hour;
                 u16 m = minute;
                 if (h == 99 && m == 99) {
-                    EvtSeqPublishIdHalfwords();
+                    EvtSeqRestoreClock();
                 } else {
                     cf::CfGameManager::setClock((u16)hour, (u16)minute, 0);
                     ((CTaskEnvironment*)getGlobalSda())->SetClock((u16)hour, (u16)minute, 0);

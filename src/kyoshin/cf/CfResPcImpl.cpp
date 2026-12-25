@@ -183,7 +183,7 @@ int cf::CfResPcImpl::requestBattleMotion() {
         if (state < 0) {
             return 0;
         }
-        u32 token = (cf::CfBdat::resolveWpnTok(CtrlObjectParam_GetCharEntry(result)->field_0E[5]) >> 20) & 0x7F;
+        u32 token = (cf::CfBdat::resolveWpnTok(CtrlObjectParam_GetCharEntry(result)->mItemRows[5]) >> 20) & 0x7F;
         if ((result == 4 || (u32)(result - 0xC) <= 1) && token == 0x2B) {
             result = (result << 20) | 0x3800AC0A;
         } else {
@@ -347,9 +347,9 @@ void cf::CfResPcImpl::countEntryUsers() {
         if (obj->mResId != (u32)getResId(0)) {
             continue;
         }
-        obj->field_0x38++;
+        obj->mUseCount++;
         if (mObject->mLoadFlags & cf::CfObject::LOAD_REQUEST) {
-            obj->field_0x3A++;
+            obj->mPlacedCount++;
         }
     }
 }
@@ -507,7 +507,7 @@ void cf::CfResPcImpl::reload() {
         } else if (mKeepPartIds != 0) {
             slotRes = (u32)v;
         } else {
-            slotRes = bdatPcPartsRes(mObject->mDataIndex, (s16)(u16)charData->field_0E[(u16)idx], (u16)(idx + 1), 0);
+            slotRes = bdatPcPartsRes(mObject->mDataIndex, (s16)(u16)charData->mItemRows[(u16)idx], (u16)(idx + 1), 0);
         }
         if ((u32)v != slotRes) {
             v = (int)slotRes;

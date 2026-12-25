@@ -430,7 +430,7 @@ if (actor->getResId(idx) != 0) {
                             holder->actParams[i].setStateFlags();
                             holder->actParams[i].attachAnimObj(am, holder->unk_55C, actor->getWeaponMotionData());
                             startAnimSlot(&holder->actParams[i],
-                                          (int)(u32)holder->actParam.getAnimModelId(), 0, -1, 0);
+                                          (int)(u32)holder->actParam.getCurrentActionId(), 0, -1, 0);
                         }
                     }
                 }
@@ -669,7 +669,7 @@ void CModelDispEquip::BuildEquipModel() {
             holder->actParams[i].mSubIndex = i;
             holder->actParams[i].setStateFlags();
             holder->actParams[i].attachAnimObj(am, holder->unk_55C, itemAnimData);
-            startAnimSlot(&holder->actParams[i], (int)(u32)holder->actParam.getAnimModelId(), 0, -1, 0);
+            startAnimSlot(&holder->actParams[i], (int)(u32)holder->actParam.getCurrentActionId(), 0, -1, 0);
         }
     }
 
@@ -819,10 +819,10 @@ void CModelDispEquip::RearmAnimSlotChecked(cf::CfObjectPc* actor, const char* na
 }
 
 // ============================================================
-// us-80202c94 | CModelDispEquip::actParamNop0 (IActParamEvent slot 0)
+// us-80202c94 | CModelDispEquip::onItemMount (IActParamEvent slot 0)
 // ============================================================
 // Party slots (0-2) swap the party member's equipment, the rest the weapon.
-void CModelDispEquip::actParamNop0(CActParamAnim* parent, int kind, int index) {
+void CModelDispEquip::onItemMount(CActParamAnim* parent, int kind, int index) {
     if (equipSlot < 3)
         this->SwapPartyEquip(parent, kind, index);
     else
@@ -937,7 +937,7 @@ void CModelDispEquip::SwapWeaponEquip(CActParamAnim* unused,
 // ============================================================
 // For each occupied animation-model slot: pull the next chain object off the
 // act-param, cache it at actParams[i]+0x4B4, and replay animation `arg`.
-void CModelDispEquip::driveTransition(CActParamAnim* src, u32 kind, u32, u32, u32) {
+void CModelDispEquip::driveTransition(CActParamAnim* src, u32 kind, const CActParamRec*, u32, u32) {
     CActParamHolder* holder = &actParamHolder;
     for (u8 i = 0; i < 2; i++) {
         if (holder->animModelPtrs[i] != 0) {

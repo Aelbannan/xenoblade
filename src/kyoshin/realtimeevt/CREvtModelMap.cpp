@@ -29,7 +29,7 @@
 
 #include "monolib/scn/CScnTexWorkMan.hpp"
 
-u32 EvtSeqGetStateBit5();
+u32 EvtSeqUsesSceneHeap();
 
 namespace cf {
 
@@ -214,7 +214,7 @@ void CREvtModelMap::loadFiles()
                     handle, filePath.mString, this, 0, 0);
                 CDeviceFile::addHandleFallback(mFileHandle1, gmScene->getBaseHandle());
             }
-            if (EvtSeqGetStateBit5()) {
+            if (EvtSeqUsesSceneHeap()) {
                 CDeviceFile::addHandleFallback(mFileHandle1, getScnCounter());
             }
             CDeviceFile::addHandleFallback(mFileHandle1, mtl::MemManager::getHandleMEM1());
@@ -236,7 +236,7 @@ void CREvtModelMap::loadFiles()
                         handle, filePath.mString, this, 0, 0);
                     CDeviceFile::addHandleFallback(mFileHandle2, gmScene->getBaseHandle());
                 }
-                if (EvtSeqGetStateBit5()) {
+                if (EvtSeqUsesSceneHeap()) {
                     CDeviceFile::addHandleFallback(mFileHandle2, getScnCounter());
                 }
                 CDeviceFile::addHandleFallback(mFileHandle2, mtl::MemManager::getHandleMEM1());
@@ -259,7 +259,7 @@ void CREvtModelMap::loadFiles()
                         mtl::MemManager::getHandleMEM2(), filePath.mString, this, 0, 0);
                     CDeviceFile::addHandleFallback(mFileHandle3, gmScene->getBaseHandle());
                 }
-                if (EvtSeqGetStateBit5()) {
+                if (EvtSeqUsesSceneHeap()) {
                     CDeviceFile::addHandleFallback(mFileHandle2, getScnCounter());
                 }
                 CDeviceFile::addHandleFallback(mFileHandle3, mtl::MemManager::getHandleMEM1());
@@ -304,7 +304,7 @@ void CREvtModelMap::finishLoad()
 void CREvtModelMap::update()
 {
     if (mEmoteModel) {
-        f32 fTime = (f32)(s32)EvtSeqGetCounter100();
+        f32 fTime = (f32)(s32)EvtSeqGetStepFrame();
         mEmoteModel->setAnimFrame(fTime);
     }
     setVisible(REvtCam_IsField98Set());

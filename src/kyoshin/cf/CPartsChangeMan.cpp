@@ -2,168 +2,143 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/code_800A3B24.hpp"
-#include "kyoshin/cf/CfGameManager.hpp"  // canonical isCharJoined decl
-#include "kyoshin/cf/CfSoundMan.hpp"     // real CfSoundMan::playActorSound
-#include "monolib/math/Random.hpp"       // real ml::math::mtRand
-#include <nw4r/math/math_triangular.h>   // real SinRad / CosRad
-#include <nw4r/db/db_assert.h>           // real nw4r::db::Warning
+#include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfSoundMan.hpp"
+#include "monolib/math/Random.hpp"
+#include <nw4r/math/math_triangular.h>
+#include <nw4r/db/db_assert.h>
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfWeather.hpp"
 
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/cf/CfSpawnPose.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
-#include "kyoshin/cf/object/CActorParam.hpp"  // real CActorParam virtuals at primary-vtable slots
-#include "kyoshin/cf/object/CfObjectActor.hpp"  // real actor hierarchy (CfObjectMove at +0x3E9C)
-#include "kyoshin/cf/object/CfObjectTbox.hpp"  // real Tbox object (field_73C)
-#include "kyoshin/cf/object/CfObjectEne.hpp"  // spawned enemies (drop flag / level / kind words)
-#include "monolib/util/reslist.hpp"  // real _reslist_base layout for the manager list
+#include "kyoshin/cf/object/CActorParam.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/object/CfObjectTbox.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
+#include "monolib/util/reslist.hpp"
 #include "kyoshin/util/fixvector.hpp"
-#include "kyoshin/cf/CfTFile.hpp"  // CfT_GetTimeOfDay
-#include "kyoshin/plugin/ocBdat.hpp"  // BdatValue cell narrowing
-#include "kyoshin/cf/CfMapEffectManager.hpp"  // MapFx_ResolveOwner
-#include "kyoshin/cf/CfMapItemManager.hpp"  // testActorStatus
-#include "monolib/scn/CScn.hpp"  // real CScn scene type for the frame-delta query
+#include "kyoshin/cf/CfTFile.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/cf/CfMapItemManager.hpp"
+#include "monolib/scn/CScn.hpp"
 #include "monolib/util/CPathUtil.hpp"
 #include <string.h>
 #include <algorithm>
-#include "kyoshin/code_801F3BE0.hpp"  // getGimmickGlobal
-#include "monolib/math/FloatUtils.hpp"  // ml::epsilon
+#include "kyoshin/code_801F3BE0.hpp"
+#include "monolib/math/FloatUtils.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CfCam.hpp"
-#include "kyoshin/cf/CItem.hpp"  // Bdat_GetRowBase_B41C / Bdat_GetMaxRow_B1EC
-#include "kyoshin/code_800AA008.hpp"  // Tok_ParseFile
-#include "kyoshin/cf/CfResReloadImpl.hpp"  // CfRes_getResFileSize
-#include "kyoshin/cf/CBattleManager.hpp"  // CBattleManager::listHasValue
-#include "monolib/scn/code_804BD8E8.hpp"  // ScnColi_* ground-ray queries
+#include "kyoshin/cf/CItem.hpp"
+#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/cf/CfResReloadImpl.hpp"
+#include "kyoshin/cf/CBattleManager.hpp"
+#include "monolib/scn/code_804BD8E8.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 using cf::CfSpawnPose;
 using cf::CfPartyInfo;
 using cf::CfPartyInfoSortKey;
 
-// ---- retail data labels / runtime helpers ----------------------------------
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-// Manager-instance globals.
-extern unsigned char sPartsChangeEntryActive;
-extern s16 sPartsChangeScratch;
+extern unsigned char sPartsChangeDropActive;
+extern s16 sPartsChangeForcedBox;
 extern s16 sPartsChangeLoadState;
 
 void fireLvUpMode2(u32 actorId);
 
 u32 CfRes_getAllocHandle();
-void CPartsChange_RemoveListNode(reslist<CfPartyInfo*>* list, CfPartyInfo* const* key);
+void CPartsChange_UnlinkParty(reslist<CfPartyInfo*>* list, CfPartyInfo* const* key);
 
-
-void CPartsChange_ReseedElemTimer(CfPartsElem4C* elem) {
-    elem->field_1E &= (u16)~0x4u;
-    BdatValue val = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "e_repoptime",
+// The enemies of the point come back after the respawn time of the map, in minutes.
+void CPartsChange_StartRespawnTimer(CfPopPoint* point) {
+    point->mFlags &= (u16)~CfPopPoint::FLAG_SPAWNED;
+    BdatValue val = getBdatStringColumnValue(cf::CfBdat::spFldMapListFileData, "e_repoptime",
                                        gCurFldMapRow);
-    u8 row = val.b;
-    if (row == 0) row = 1;
-    f32 v = 60.0f * (30.0f * (f32)row);
-    elem->field_10 = v;
-    elem->field_14 = 1800.0f;
-    memset(elem->field_42, 0, 9);
+    u8 minutes = val.b;
+    if (minutes == 0) minutes = 1;
+    f32 frames = 60.0f * (30.0f * (f32)minutes);
+    point->mRespawnTimer = frames;
+    point->mRefillTimer = 1800.0f;
+    memset(point->mSpawned, 0, sizeof(point->mSpawned));
 }
 
-// 0x15C: full manager construction -- the reslist member's base+derived
-// vtables with a self-linked sentinel, counters/flags, the 0xA40 work-buffer
-// wipe, the manager globals, then a freshly reserved 16-slot actor list.
-// The reslist<cf::CfPartyInfo*> / _reslist_base dtors referenced by its
-// vtables are emitted right after it as template instances.
 cf::CPartsChangeMan::CPartsChangeMan() {
-    mFieldB268 = 1.0f;
-    mFieldB26C = 1.0f;
-    mFieldB270 = 1;
-    mFieldB276 = 0xF;
-    mFieldB278 = 1;
-    spPartsLandmarkTable = this;
-    spPartsActorTable = this;
-    sPartsChangeEntryActive = 0;
+    mDispRange = 1.0f;
+    mScanRange = 1.0f;
+    mNextSerial = 1;
+    mStartDelay = 0xF;
+    mIsScanRequested = 1;
+    spPartsChangeManMap = this;
+    spPartsChangeMan = this;
+    sPartsChangeDropActive = 0;
     sPartsChangeLoadState = 0;
-    memset(mWork, 0, sizeof(mWork));
+    memset(mParties, 0, sizeof(mParties));
     mPartyList.reserve(CfRes_getAllocHandle(), 16);
 }
 
-// 0x138: unregister the manager globals and destroy the party list; the
-// member reslist dtor runs inline behind its own null guard.
 cf::CPartsChangeMan::~CPartsChangeMan() {
-    spPartsLandmarkTable = 0;
-    spPartsActorTable = 0;
+    spPartsChangeManMap = 0;
+    spPartsChangeMan = 0;
     mPartyList.destroy();
 }
 
-cf::CPartsChangeMan* CPartsChange_GetActorTable() { return spPartsActorTable; }
+cf::CPartsChangeMan* CPartsChange_GetManager() { return spPartsChangeMan; }
 
-// 0x98: find the live party-change entry for an id, clear its 0x1E "fired"
-// bit, snap its 0x10 gauge to zero, and if it had not started falling wipe
-// the 9-byte 0x30 block.
-void CPartsChange_FireIdEffect(u32 id) {
-    cf::CPartsChangeMan* mgr = spPartsActorTable;
-    if (mgr == 0) return;
-    CfPartsElem4C* entry = mgr->FindEntryById(id);
-    if (entry == 0) return;
-    u16 flags = entry->field_1E;
-    flags &= ~0x4u;                     // u16 mask -> retail's `andi.`
-    entry->field_1E = flags;
-    entry->field_10 = 0.0f;
-    if (entry->field_14 <= 0.0f) {
-        memset(entry->field_30, 0, 9);
+inline void cf::CPartsChangeMan::resetPoint(u32 row) {
+    CfPopPoint* point = findPoint(row);
+    if (point != 0) {
+        point->reset();
     }
+}
+
+void CPartsChange_ResetPoint(u32 row) {
+    cf::CPartsChangeMan* mgr = spPartsChangeMan;
+    if (mgr == 0) return;
+    mgr->resetPoint(row);
 }
 
 static inline cf::CfObjectActor* PcActorOf(u32 id) {
     return static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(findObjectById((int)id)));
 }
 
-inline CfPartsElem4C* cf::CPartsChangeMan::findElem(u16 key) {
-    if (key != 0) {
-        for (u32 i = 0; i < mElems.size(); i++) {
-            if (key == mElems[i].field_1C) {
-                return &mElems[i];
+inline CfPopPoint* cf::CPartsChangeMan::findPointOfRow(u16 row) {
+    if (row != 0) {
+        for (u32 i = 0; i < mPoints.size(); i++) {
+            if (row == mPoints[i].mRow) {
+                return &mPoints[i];
             }
         }
     }
     return 0;
 }
 
-// 0xF4: when the object is flagged (0x3F00 bit 3, live 0x45C0) clear the
-// element selected by 0x456C >> 4 after the 0xa8 virtual runs: drop flag 0x4,
-// zero the 0x10 timer, and clear the 9-byte name when the 0x14 timer expired.
-void CPartsChange_ClearElemTimerForObj(cf::CfObjectEne* ene) {
-    cf::CPartsChangeMan* mgr = spPartsActorTable;
+void CPartsChange_ResetPointOf(cf::CfObjectEne* ene) {
+    cf::CPartsChangeMan* mgr = spPartsChangeMan;
     if (mgr == 0) return;
     if ((ene->mKindFlags & cf::CfObject::KIND_ENE) == 0) return;
     if (ene->mPopSerial == 0) return;
-    int key = ene->mGroupId >> 4;
+    int row = ene->mGroupId >> 4;
     ene->fillHpAndValue08(1);
-    CfPartsElem4C* found = mgr->findElem(key);
-    if (found == 0) return;
-    found->field_1E &= (u16)~0x4u;
-    found->field_10 = 0.0f;
-    if (found->field_14 <= 0.0f) {
-        memset(found->field_30, 0, 9);
-    }
+    CfPopPoint* point = mgr->findPointOfRow(row);
+    if (point == 0) return;
+    point->reset();
 }
 
-cf::CPartsChangeMan* CPartsChange_GetLandmarkTable() { return spPartsLandmarkTable; }
+cf::CPartsChangeMan* CPartsChange_GetManagerForMap() { return spPartsChangeManMap; }
 
-void cf::CPartsChangeMan::DispatchChangeList() { FlushChangeList(); }
+void cf::CPartsChangeMan::release() { removeAll(); }
 
-
-// Walk the party-change list at this+0xA80C: for each node whose slot
-// table has bit0 set, resolve up to 16 object ids through findObjectById,
-// keep those that pass isLiveObject, then notify each via gmRemoveObject
-// and reset the list / 0xA40-byte work buffer.
-void cf::CPartsChangeMan::FlushChangeList() {
+void cf::CPartsChangeMan::removeAll() {
     fixvector<cf::CfObjectMove*, 96> found;
     for (reslist<cf::CfPartyInfo*>::iterator it = mPartyList.begin(); it != mPartyList.end(); ++it) {
-        cf::CfPartyInfo* work = *it;
-        if ((work->mFieldA0 & 1) != 0) {
-            for (int i = 0; i < 16; i++) {
-                cf::CfObjectActor* actor = PcActorOf(work->mSlots[i][0]);
+        cf::CfPartyInfo* party = *it;
+        if ((party->mFlags & CfPartyInfo::FLAG_USED) != 0) {
+            for (int i = 0; i < cf::CfPartyInfo::MEMBER_COUNT; i++) {
+                cf::CfObjectActor* actor = PcActorOf(party->mMembers[i].mObjectId);
                 if (actor != 0 && isLiveObject(actor) != 0) {
                     found.push_back(actor);
                 }
@@ -173,43 +148,36 @@ void cf::CPartsChangeMan::FlushChangeList() {
     for (cf::CfObjectMove** obj = found.begin(); obj != found.end(); obj++) {
         gmRemoveObject(*obj);
     }
-    mElems.clear();
+    mPoints.clear();
     mNear.clear();
     mPartyList.clear();
-    memset(mWork, 0, sizeof(mWork));
-    mFieldB274 = 0;
-    mFieldB270 = 1;
-    mFieldB272 = 5;
+    memset(mParties, 0, sizeof(mParties));
+    mNearCursor = 0;
+    mNextSerial = 1;
+    mTimeOfDay = 5;
     sPartsChangeLoadState = 0;
 }
 
-// 0x10C: append a change record for `id` -- bail when the id is already
-// present (or zero), otherwise build the 0x4C record on the stack (three zero
-// floats, the id, flag word 1 with bit 0x400 cleared, four zeroed 9-byte
-// names) and memcpy it past the tail of the array before bumping the count.
-void cf::CPartsChangeMan::InitChangeRecord(u32 id) {
+void cf::CPartsChangeMan::addPoint(u32 row) {
     CBdat::getInstance();
-    if (id == 0) return;
-    CfPartsElem4C* p = mElems.begin();
-    CfPartsElem4C* end = mElems.end();
-    while (p != end) {
-        if (id == p->field_1C) return;
-        p++;
+    if (row == 0) return;
+    CfPopPoint* point = mPoints.begin();
+    CfPopPoint* end = mPoints.end();
+    while (point != end) {
+        if (row == point->mRow) return;
+        point++;
     }
-    CfPartsElem4C rec;
-    rec.init(id, 1);
-    mElems.push_back(rec);
+    CfPopPoint newPoint;
+    newPoint.init(row, CfPopPoint::FLAG_IN_RANGE);
+    mPoints.push_back(newPoint);
 }
 
-// Scan 16 actor slots at table+0xA828 (stride 0xA4); match word at +0xA8BC.
-cf::CfPartyInfo* cf::CPartsChangeMan::FindActorById(u32 id) {
-    // Shared null epilogue (retail or r3,r7). Pure reg_swap vs retail p/result
-    // colours is accepted via witness when FULL is not reached.
+cf::CfPartyInfo* cf::CPartsChangeMan::findParty(u32 serial) {
     CfPartyInfo* result = 0;
-    if (id != 0) {
+    if (serial != 0) {
         for (u32 i = 0; i < 16; i++) {
-            if (id == mWork[i].GetField94()) {
-                result = &mWork[i];
+            if (serial == mParties[i].getSerial()) {
+                result = &mParties[i];
                 break;
             }
         }
@@ -217,56 +185,51 @@ cf::CfPartyInfo* cf::CPartsChangeMan::FindActorById(u32 id) {
     return result;
 }
 
-// Claim the first free work slot (bit 0 of +0xA0 clear) for id: reset it,
-// stamp it with the running serial (which skips 0 on wrap) and queue it on
-// the +0xA808 list. Returns the slot, or null when all 16 are taken.
-cf::CfPartyInfo* cf::CPartsChangeMan::AcquireWorkSlot(u16 id) {
-    cf::CfPartyInfo* slot = 0;
+cf::CfPartyInfo* cf::CPartsChangeMan::createParty(u16 row) {
+    cf::CfPartyInfo* party = 0;
     for (int i = 0; i < 16; i++) {
-        if ((mWork[i].mFieldA0 & 1) == 0) {
-            slot = &mWork[i];
-            mWork[i].Init();
-            mWork[i].mField94 = mFieldB270;
-            mWork[i].mFieldA0 |= 1;
-            mWork[i].mField9E = id;
-            mFieldB270++;
-            if (mFieldB270 == 0) {
-                mFieldB270++;
+        if ((mParties[i].mFlags & CfPartyInfo::FLAG_USED) == 0) {
+            party = &mParties[i];
+            mParties[i].clear();
+            mParties[i].mSerial = mNextSerial;
+            mParties[i].mFlags |= CfPartyInfo::FLAG_USED;
+            mParties[i].mPointRow = row;
+            mNextSerial++;
+            if (mNextSerial == 0) {
+                mNextSerial++;
             }
-            mPartyList.push_back(slot);
+            mPartyList.push_back(party);
             break;
         }
     }
-    return slot;
-}
-// 0x54: wipe the 0x80-byte actor entry then re-seed its 0x90..0x9A block.
-void cf::CfPartyInfo::Init() {
-    memset(mSlots, 0, sizeof(mSlots));
-    mFieldA2 = 0;
-    mFieldA0 = 0;
-    mField90 = 0.0f;
-    mField94 = 0;
-    mField98 = 0;
-    mField9A = 0;
+    return party;
 }
 
-u16 cf::CfPartyInfo::GetField9E() { return mField9E; }
+void cf::CfPartyInfo::clear() {
+    memset(mMembers, 0, sizeof(mMembers));
+    mMemberCount = 0;
+    mFlags = 0;
+    field_90 = 0.0f;
+    mSerial = 0;
+    mLeaderRow = 0;
+    mDropRow = 0;
+}
 
-// 0x78: walk the +0xA80C list for the entry whose id matches the object's
-// 0x45C0 halfword, then resolve its object id through the actor table.
-cf::CfObjectActor* cf::CPartsChangeMan::FindActorByObj(CfObjectEne* obj) {
+u16 cf::CfPartyInfo::getPointRow() { return mPointRow; }
+
+cf::CfObjectActor* cf::CPartsChangeMan::findPartyLeader(CfObjectEne* obj) {
     _reslist_node<CfPartyInfo*>* sentinel;
-    CfPartyInfo* e;
+    CfPartyInfo* party;
     _reslist_node<CfPartyInfo*>* node;
     cf::CfObjectActor* result = 0;
-    u32 id = obj->mPopSerial;
-    if (id != 0) {
+    u32 serial = obj->mPopSerial;
+    if (serial != 0) {
         sentinel = mPartyList.mStartNodePtr;
         node = sentinel->mNext;
         while (node != sentinel) {
-            e = node->mItem;
-            if (id == e->mField94) {
-                result = PcActorOf(e->mSlots[0][0]);
+            party = node->mItem;
+            if (serial == party->mSerial) {
+                result = PcActorOf(party->mMembers[0].mObjectId);
                 break;
             }
             node = node->mNext;
@@ -275,19 +238,17 @@ cf::CfObjectActor* cf::CPartsChangeMan::FindActorByObj(CfObjectEne* obj) {
     return result;
 }
 
-// Rebuild the spawn records from the current map's enemy table: one record per
-// row that names at least one enemy group, with its position, radius and flag
-// words. Groups whose enemies stream their own model files add the number of
-// 0xBD000-byte blocks those files take (each file counted once per record).
-void cf::CPartsChangeMan::LoadBdatTables() {
-    // Per-group columns of the map's enemy table ('?' is patched to the group digit).
+// One point for every row of the map's "pop" sheet that has enemies. The files of the named kinds from 4 on are counted, each
+// file once per point.
+void cf::CPartsChangeMan::loadPoints() {
+    // The '?' is replaced with the group number.
     static char* sIdCol = "ene?ID";
     static char* sNumCol = "ene?num";
     CBdat::getInstance();
     BdatHeader* bdat = CfGameManager::getPopSheet();
     BdatHeader* eneList = CfBdat::spBtlEneListFileData;
     BdatHeader* curEneList = CfBdat::spCurBtlEneListFileData;
-    FlushChangeList();
+    removeAll();
     if (bdat == 0) {
         return;
     }
@@ -301,41 +262,42 @@ void cf::CPartsChangeMan::LoadBdatTables() {
         pos.y = getBdatStringColumnValue(bdat, "posY", row).s;
         pos.z = getBdatStringColumnValue(bdat, "posZ", row).s;
         f32 radius = getBdatStringColumnValue(bdat, "Radius", row).h;
-        u32 spawnFlags = getBdatStringColumnValue(bdat, "pop_type", row).b;
-        u32 recFlags = getBdatStringColumnValue(bdat, "ene_type", row).b;
+        u32 popType = getBdatStringColumnValue(bdat, "pop_type", row).b;
+        u32 eneType = getBdatStringColumnValue(bdat, "ene_type", row).b;
         getBdatStringColumnValue(bdat, "form", row);
-        u8 posScale = getBdatStringColumnValue(bdat, "posATR", row).b;
-        if (posScale == 1) {
+        u8 posAttr = getBdatStringColumnValue(bdat, "posATR", row).b;
+        if (posAttr == 1) {
             nw4r::math::VEC3Scale(pos, pos, 0.1f);
-        } else if (posScale == 2) {
+        } else if (posAttr == 2) {
             f32 centi = 0.01f;
             nw4r::math::VEC3Scale(pos, pos, centi);
         }
         bool hasEnemies = false;
-        CfPartsElem4C rec;
-        rec.init(row, 0);
+        CfPopPoint point;
+        point.init(row, 0);
         files.clear();
-        for (u32 j = 1; j <= 5; j++) {
-            sIdCol[3] = '0' + j;
-            sNumCol[3] = '0' + j;
+        for (u32 group = 1; group <= 5; group++) {
+            sIdCol[3] = '0' + group;
+            sNumCol[3] = '0' + group;
             f32 idValue = getBdatStringColumnValue(bdat, sIdCol, row).h;
             int id = idValue;
             f32 numValue = getBdatStringColumnValue(bdat, sNumCol, row).b;
             int num = numValue;
-            rec.field_27[j] = 0;
-            rec.field_42[j] = 0;
+            point.mAlive[group] = 0;
+            point.mSpawned[group] = 0;
             if ((u16)id == 0 || (u16)num == 0) {
                 continue;
             }
             hasEnemies = true;
             u16 kind = getBdatStringColumnValue(curEneList, "named", (u16)id).b;
             if (kind >= 4) {
-                rec.field_1E |= 0x200;
+                point.mFlags |= CfPopPoint::FLAG_LARGE_FILES;
                 u32 file = Tok_ParseFile(getBdatStringColumnValue(eneList, "resource", (u16)id).str);
                 bool known = false;
                 if (file == 0) {
                     continue;
                 }
+                // Retail starts at 1: the first file is not recognized.
                 u32 fileCount = files.size();
                 for (int k = 1; k < fileCount; k++) {
                     if (file == files[k]) {
@@ -351,49 +313,42 @@ void cf::CPartsChangeMan::LoadBdatTables() {
                 if (size % 0xBD000 != 0) {
                     blocks++;
                 }
-                rec.field_25 += blocks;
-                if (rec.field_26 < blocks) {
-                    rec.field_26 = blocks;
+                point.mFileBlocks += blocks;
+                if (point.mMaxFileBlocks < blocks) {
+                    point.mMaxFileBlocks = blocks;
                 }
                 files.push_back(file);
             } else if (kind == 2 || kind == 3) {
-                rec.field_1E |= 0x100;
+                point.mFlags |= CfPopPoint::FLAG_NAMED_KIND;
             }
         }
         if (!hasEnemies) {
             continue;
         }
-        ml::CVec3 recPos;
-        recPos = pos;
-        rec.set(recPos, radius, spawnFlags, recFlags);
-        if (recFlags & 1) {
-            rec.field_1E |= 8;
+        ml::CVec3 pointPos;
+        pointPos = pos;
+        point.set(pointPos, radius, popType, eneType);
+        if (eneType & CfPopPoint::ENE_PARTY) {
+            point.mFlags |= CfPopPoint::FLAG_PARTY;
         }
-        mElems.push_back(rec);
+        mPoints.push_back(point);
     }
 }
 
-// 0x180: sum the per-item offsets the B48 gimmick list reports and average
-// them (falling back to the second argument's vector when nothing matched).
-// Each item contributes through two virtual slots: 0xE0 (a float) and 0xAC (a
-// pointer) which, with the incoming float and the caller's vector, feed
-// VecMath_PushApartCircles into a scratch vector that is accumulated on success.
-// The gimmick list returned by getEneObjList is a real reslist of
-// cf::CfObject pointers (the CfObjectMove sub-object base).
-
-int CPartsChange_AverageGimmickOffsets(ml::CVec3* out, const ml::CVec3* pos, f32 f1) {
+// Moves pos out of the enemies closer than range. The average is taken when there are several. Whether there was one.
+int CPartsChange_PushOutOfEnemies(ml::CVec3* out, const ml::CVec3* pos, f32 range) {
     *out = ml::CVec3::zero;
-    ml::CVec3 tmp;
+    ml::CVec3 pushed;
     s32 count = 0;
     reslist<cf::CfObject*>* list = getEneObjList();
     reslist<cf::CfObject*>::iterator it = list->begin();
     while (it != list->end()) {
-        cf::CfObject* item = *it;
+        cf::CfObject* enemy = *it;
         ++it;
-        f32 a = item->getObjScale();
-        ml::CVec3* p = item->getPosVector();
-        if (VecMath_PushApartCircles(*pos, *p, &tmp, f1, a)) {
-            nw4r::math::VEC3Add(*out, *out, tmp);
+        f32 enemyRange = enemy->getObjScale();
+        ml::CVec3* enemyPos = enemy->getPosVector();
+        if (VecMath_PushApartCircles(*pos, *enemyPos, &pushed, range, enemyRange)) {
+            nw4r::math::VEC3Add(*out, *out, pushed);
             count++;
         }
     }
@@ -406,12 +361,9 @@ int CPartsChange_AverageGimmickOffsets(ml::CVec3* out, const ml::CVec3* pos, f32
     return count > 0;
 }
 
-// Scatter out around base: up to five tries at a random heading and a random
-// fraction of radius (scaled by the falloff table). Without probing the first
-// try is taken as is; otherwise a try counts once a ground probe below it hits
-// (snapping onto the ground and nudging off nearby gimmicks). Returns the last
-// heading drawn, in degrees.
-int CPartsChange_ComputeSpawnPoseBlend(ml::CVec3* out, const ml::CVec3* base, bool probe, f32 radius, f32 gimmickRadius) {
+// Picks a random position around base, at most radius away. With onGround it is put on the ground and moved out of the
+// enemies next to it; five tries are made to find ground. Returns the direction from base, in degrees.
+int CPartsChange_PickSpawnPos(ml::CVec3* out, const ml::CVec3* base, bool onGround, f32 radius, f32 ownRadius) {
     int angle;
     f32 rad;
     // The first try may land at the full radius, each retry pulls in closer until
@@ -424,16 +376,16 @@ int CPartsChange_ComputeSpawnPoseBlend(ml::CVec3* out, const ml::CVec3* base, bo
         rad = (f32)angle * ml::deg2rad;
         out->x += dist * nw4r::math::CosRad(rad);
         out->z += dist * nw4r::math::SinRad(rad);
-        if (!probe) {
+        if (!onGround) {
             return angle;
         }
         f32 maxSlope = 45.0f * ml::deg2rad;
         ml::CVec3 ground;
         if (VecMath_GroundProbeDown(out, &ground, 0x44A11, 40.0f, nw4r::math::SinRad(maxSlope))) {
             *out = ground;
-            ml::CVec3 avg;
-            if (CPartsChange_AverageGimmickOffsets(&avg, out, 2.0f * gimmickRadius)) {
-                *out = avg;
+            ml::CVec3 freePos;
+            if (CPartsChange_PushOutOfEnemies(&freePos, out, 2.0f * ownRadius)) {
+                *out = freePos;
             }
             return angle;
         }
@@ -441,46 +393,43 @@ int CPartsChange_ComputeSpawnPoseBlend(ml::CVec3* out, const ml::CVec3* base, bo
     return angle;
 }
 
-// Spawn one enemy of group (1..8) for the record from its BDAT row: place it
-// around the record (or at the row's fixed angle when the record is hidden),
-// give up when the player is out of reach, then apply the record's spawn
-// animation and flags and stamp the enemy with its row/group.
+// Spawns one enemy of a group, null when the player is too far away.
 extern f32 sCurEneReleaseH;
 u32 isInRangeFullY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
-cf::CfObjectEne* cf::CPartsChangeMan::SpawnEnemy(u16 id, u16 row, u16 group, CfPartsElem4C* elem) {
+cf::CfObjectEne* cf::CPartsChangeMan::spawnEnemy(u16 id, u16 row, u16 group, CfPopPoint* point) {
     f32 dist;
-    bool shown;
+    bool isScattered;
     BdatHeader* bdat = CfGameManager::getPopSheet();
-    BdatValue pv = getBdatStringColumnValue(bdat, "snap", row);
+    BdatValue snapValue = getBdatStringColumnValue(bdat, "snap", row);
     ml::CVec3 pos;
-    pos.set(elem->mPos);
-    shown = true;
-    int scatter = pv.b;
-    if (elem->mFlags24 != 0) {
-        bool visible = (elem->mFlags24 & 1) && !(elem->mFlags24 & 0x10);
-        if (!visible) {
-            shown = false;
+    pos.set(point->mPos);
+    isScattered = true;
+    int snap = snapValue.b;
+    if (point->mPopType != 0) {
+        bool isAnywhere = (point->mPopType & CfPopPoint::POP_SCATTER) && !(point->mPopType & CfPopPoint::POP_APPEAR);
+        if (!isAnywhere) {
+            isScattered = false;
         }
     }
     int angle;
-    if (shown) {
-        f32 radius = elem->mRadius;
+    if (isScattered) {
+        f32 radius = point->mRadius;
         if (radius <= ml::epsilon && group > 1) {
             radius = 2.0f;
         }
-        angle = CPartsChange_ComputeSpawnPoseBlend(&pos, &elem->mPos, scatter != 0, radius, 1.0f);
+        angle = CPartsChange_PickSpawnPos(&pos, &point->mPos, snap != 0, radius, 1.0f);
     } else {
-        BdatValue av = getBdatStringColumnValue(bdat, "Dir", row);
-        angle = av.h;
+        BdatValue dir = getBdatStringColumnValue(bdat, "Dir", row);
+        angle = dir.h;
     }
     CfObjectMove* player = CfGameManager::getPlayer(0);
     u8 blocked;
-    u32 inRange = isInRangeFullY(10.0f + mFieldB268, player->getPosVector(), &pos, 1,
-                                (elem->field_1E >> 6) & 1, &dist, &blocked);
-    u16 flags = elem->field_20;
-    if (flags & 0x10) {
+    u32 inRange = isInRangeFullY(10.0f + mDispRange, player->getPosVector(), &pos, 1,
+                                point->isFlag(CfPopPoint::FLAG_FAR), &dist, &blocked);
+    u16 eneType = point->mEneType;
+    if (eneType & CfPopPoint::ENE_ANY_DISTANCE) {
         inRange = true;
-    } else if (flags & 0x40) {
+    } else if (eneType & CfPopPoint::ENE_SAME_HEIGHT) {
         f32 limit = 0.75f * sCurEneReleaseH;
         inRange = ml::math::abs(player->getPosVector()->y - pos.y) < limit;
     }
@@ -490,69 +439,66 @@ cf::CfObjectEne* cf::CPartsChangeMan::SpawnEnemy(u16 id, u16 row, u16 group, CfP
     CfObjectEne* ene = static_cast<CfObjectEne*>(
         CfGameManager::createEnemyByName("BTL_enelist", id, row, group));
     if (ene != 0) {
-        if (scatter) {
+        if (snap) {
             ene->warpToGround(&pos, 1000.0f);
         } else {
             ene->mKindFlags |= 0x08000000;
             ene->setGravityOff(1);
             ene->warp(&pos);
         }
-        if (!shown) {
-            if ((elem->mFlags24 & 0x10) && !(elem->field_1E & 0x10)) {
+        if (!isScattered) {
+            if ((point->mPopType & CfPopPoint::POP_APPEAR) && !(point->mFlags & CfPopPoint::FLAG_FORCED)) {
                 ene->startAct(0x1C, 0, -1, 1);
-                ene->field_0x45ca |= 2;
-            } else if (elem->mFlags24 & 0x20) {
+                ene->mSpawnFlags |= 2;
+            } else if (point->mPopType & CfPopPoint::POP_ACT_1) {
                 ene->startAct(1, 1, 0, 1);
-                ene->field_0x45ca |= 4;
-            } else if (elem->mFlags24 & 0x80) {
+                ene->mSpawnFlags |= 4;
+            } else if (point->mPopType & CfPopPoint::POP_ACT_1_LOOP) {
                 ene->startAct(1, 1, 1, 1);
-                ene->field_0x45ca |= 8;
+                ene->mSpawnFlags |= 8;
             }
-            if (elem->mFlags24 & 0x40) {
+            if (point->mPopType & CfPopPoint::POP_OWN_RANGE_DELAYED) {
                 ene->setLoadDelay(5.0f);
             }
         }
-        if (elem->mFlags24 & 4) {
+        if (point->mPopType & CfPopPoint::POP_FLAG_4) {
             ene->mObjectFlags |= 0x08000000;
             ene->mKindFlags |= 0x02000000;
         }
-        if (!shown) {
+        if (!isScattered) {
             ene->mObjectFlags |= cf::CfObject::OBJ_LOAD_FIRST;
         }
         ene->setRotYDeg(angle);
         ene->mGroupId = (row << 4) + group;
-        BdatValue gv = getBdatStringColumnValue(bdat, "routeID", row);
-        ene->field_0x45c2 = gv.h;
+        BdatValue route = getBdatStringColumnValue(bdat, "routeID", row);
+        ene->field_0x45c2 = route.h;
     }
     return ene;
 }
 
-// Whether a row may appear now: 0x40 in the normal weather, 0x10 in weather area A, 0x20 in B;
-// bits 0-3 are the times of day (1..4), none meaning any time. No flags at all: always.
-int CPartsChange_CheckReloadGate(s32 slotId, u32 flags) {
-    if (flags == 0) return 1;
-    u32 v = CfWeather_getArea();
+// The weather bits are 0x40 (normal), 0x10 and 0x20 (weather 1 and 2 of the map), the lower four are the times of day; none of
+// those means any time.
+int CPartsChange_IsPopTime(s32 timeOfDay, u32 popTime) {
+    if (popTime == 0) return 1;
+    u32 weather = CfWeather_getArea();
     int ok = 0;
-    if ((flags & 0x40) != 0 && (u16)v == 0) {
+    if ((popTime & 0x40) != 0 && (u16)weather == 0) {
         ok = 1;
-    } else if ((flags & 0x10) != 0 && (u16)v == 1) {
+    } else if ((popTime & 0x10) != 0 && (u16)weather == 1) {
         ok = 1;
-    } else if ((flags & 0x20) != 0 && (u16)v == 2) {
+    } else if ((popTime & 0x20) != 0 && (u16)weather == 2) {
         ok = 1;
     }
     if (!ok) return 0;
-    if ((flags & 0xF) == 0) return 1;
-    if ((flags & 1) != 0 && slotId == 1) return 1;
-    if ((flags & 2) != 0 && slotId == 2) return 1;
-    if ((flags & 4) != 0 && slotId == 3) return 1;
-    if ((flags & 8) != 0 && slotId == 4) return 1;
+    if ((popTime & 0xF) == 0) return 1;
+    if ((popTime & 1) != 0 && timeOfDay == 1) return 1;
+    if ((popTime & 2) != 0 && timeOfDay == 2) return 1;
+    if ((popTime & 4) != 0 && timeOfDay == 3) return 1;
+    if ((popTime & 8) != 0 && timeOfDay == 4) return 1;
     return 0;
 }
 
-// Spawn gates read from a BDAT row (columns questID / quest_STFLG and
-// S_FLG_MIN / S_FLG_MAX of the column-name block).
-//
-// The scenario window holds while the scenario flag lies in [S_FLG_MIN, S_FLG_MAX].
+// Whether the story is in the part the row is for.
 static inline bool inScenarioWindow(BdatHeader* bdat, int row) {
     u16 now = cf::CfGameManager::getStoryProgress();
     u16 lo = getBdatStringColumnValue(bdat, "S_FLG_MIN", row).h;
@@ -560,6 +506,7 @@ static inline bool inScenarioWindow(BdatHeader* bdat, int row) {
     return lo <= now && now <= hi;
 }
 
+// Whether the quest of the row is running, and at the step the row asks for if it does.
 static inline bool isQuestActive(BdatHeader* bdat, int row) {
     BdatValue quest = getBdatStringColumnValue(bdat, "questID", row);
     u16 first = 1;
@@ -585,11 +532,8 @@ static inline bool isRowActive(BdatHeader* bdat, int row) {
     return inScenarioWindow(bdat, row);
 }
 
-// Re-check every enemy that belongs to a spawn group row: one whose row is
-// out of its scenario window is flagged 0x40 (despawn); one whose row is
-// in its window but whose quest gate closed is flagged 0x60, unless it is
-// already flagged or still busy. Returns whether any enemy was flagged 0x60.
-int cf::CPartsChangeMan::FindActorForFileEvent() {
+// Outside the story part the enemies go at once. When only the quest is over they fade out, unless they fight or are dead.
+int cf::CPartsChangeMan::removeInactiveEnemies() {
     reslist<cf::CfObject*>* list = getEneObjList();
     if (list->empty()) {
         return 0;
@@ -620,72 +564,70 @@ int cf::CPartsChangeMan::FindActorForFileEvent() {
     return changed;
 }
 
-// Tag every spawn record the player is close enough to reload, and collect
-// the ones inside the reload radius (with their squared distance) in the
-// near list. A record is in range when the distance test passes against
-// its own reload radius (fixed, or measured from the player's radius), or
-// when it only needs the player to be level with it.
+// Marks the points the player is near enough to, and lists those inside range. A point has its own range or the general
+// one, which starts at the edge of its radius.
 extern f32 sCurEneReleaseH;
 u32 isInRangeLowY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
-void cf::CPartsChangeMan::CheckPlayerReload(const ml::CVec3* pos, f32 radius) {
+void cf::CPartsChangeMan::collectNearPoints(const ml::CVec3* pos, f32 scanRange) {
     int paused;
-    u32 frame = CfT_GetTimeOfDay();
+    u32 timeOfDay = CfT_GetTimeOfDay();
     BdatHeader* bdat = CfGameManager::getPopSheet();
     CfGameManager::getPlayer(0);
     paused = (gmPauseFlags >> 4) & 1;
-    f32 radiusSq = ml::math::square(radius);
-    mFieldB272 = frame;
+    f32 scanRangeSq = ml::math::square(scanRange);
+    mTimeOfDay = timeOfDay;
     mNear.clear();
-    for (CfPartsElem4C* rec = mElems.begin(); rec != mElems.end(); rec++) {
-        f32 range = radius;
-        bool shown = rec->mFlags24 == 0 || ((rec->mFlags24 & 1) && !(rec->mFlags24 & 0x10));
-        rec->field_1E &= ~1;
-        bool fixedRange = (rec->mFlags24 & 0x48) != 0;
-        if (fixedRange) {
-            range = rec->mRadius;
-        } else if (shown) {
-            range = ml::math::abs(radius - rec->mRadius);
-        } else if ((rec->mFlags24 & 2) && (rec->field_20 & 1) && radius > 5.0f) {
-            range = radius - 5.0f;
+    for (CfPopPoint* point = mPoints.begin(); point != mPoints.end(); point++) {
+        f32 range = scanRange;
+        bool isScattered = point->mPopType == 0 || ((point->mPopType & CfPopPoint::POP_SCATTER) &&
+                                                    !(point->mPopType & CfPopPoint::POP_APPEAR));
+        point->mFlags &= ~CfPopPoint::FLAG_IN_RANGE;
+        bool hasOwnRange = (point->mPopType & (CfPopPoint::POP_OWN_RANGE | CfPopPoint::POP_OWN_RANGE_DELAYED)) != 0;
+        if (hasOwnRange) {
+            range = point->mRadius;
+        } else if (isScattered) {
+            range = ml::math::abs(scanRange - point->mRadius);
+        } else if ((point->mPopType & CfPopPoint::POP_FORMATION) && (point->mEneType & CfPopPoint::ENE_PARTY) &&
+                   scanRange > 5.0f) {
+            range = scanRange - 5.0f;
         }
-        u16 flags = rec->field_20;
-        bool near = false;
-        if ((flags & 4) && paused == 0) {
-            near = true;
-            if (fixedRange) {
-                near = false;
+        u16 eneType = point->mEneType;
+        bool isFar = false;
+        if ((eneType & CfPopPoint::ENE_FAR) && paused == 0) {
+            isFar = true;
+            if (hasOwnRange) {
+                isFar = false;
             }
         }
-        if (near) {
-            rec->field_1E |= 0x40;
+        if (isFar) {
+            point->mFlags |= CfPopPoint::FLAG_FAR;
         } else {
-            rec->field_1E &= ~0x40;
+            point->mFlags &= ~CfPopPoint::FLAG_FAR;
         }
-        rec->field_18 = range;
+        point->mScanRange = range;
         f32 dist;
         u8 blocked;
-        u32 hit = isInRangeLowY(range, pos, &rec->mPos, 1, near, &dist, &blocked);
+        u32 hit = isInRangeLowY(range, pos, &point->mPos, 1, isFar, &dist, &blocked);
         bool inRange = hit & (blocked == 0);
-        if (flags & 0x10) {
+        if (eneType & CfPopPoint::ENE_ANY_DISTANCE) {
             dist = 1.0f;
             inRange = true;
-        } else if (flags & 0x40) {
+        } else if (eneType & CfPopPoint::ENE_SAME_HEIGHT) {
             dist = 1.0f;
             f32 limit = 0.75f * sCurEneReleaseH;
-            inRange = ml::math::abs(pos->y - rec->mPos.y) < limit;
+            inRange = ml::math::abs(pos->y - point->mPos.y) < limit;
         }
-        if (inRange && isRowActive(bdat, rec->field_1C)) {
-            BdatValue gate = getBdatStringColumnValue(bdat, "POP_TIME", rec->field_1C);
-            if (CPartsChange_CheckReloadGate(frame, gate.b)) {
-
-                if (near) {
+        if (inRange && isRowActive(bdat, point->mRow)) {
+            BdatValue popTime = getBdatStringColumnValue(bdat, "POP_TIME", point->mRow);
+            if (CPartsChange_IsPopTime(timeOfDay, popTime.b)) {
+                if (isFar) {
                     dist *= (1.0f / 3.0f);
                 }
                 CfPartyInfoSortKey entry;
-                entry.mElem = rec;
-                rec->field_1E |= 1;
+                entry.mPoint = point;
+                point->mFlags |= CfPopPoint::FLAG_IN_RANGE;
                 entry.mDistSq = ml::math::square(dist);
-                if (entry.mDistSq < radiusSq) {
+                if (entry.mDistSq < scanRangeSq) {
                     mNear.push_back(entry);
                 }
             }
@@ -693,32 +635,30 @@ void cf::CPartsChangeMan::CheckPlayerReload(const ml::CVec3* pos, f32 radius) {
     }
 }
 
-class CScn;
-
 CScn* CfRes_getScene();
 
-
-// Per-frame speed decay across the party-change element array.
-void cf::CPartsChangeMan::UpdateElemSpeeds() {
+// The refill time starts when the last enemy of the point is gone, the respawn time runs while none is there.
+void cf::CPartsChangeMan::updateTimers() {
     CScn* scene = CfRes_getScene();
     f32 step = scene->getFrameDelta();
-    for (CfPartsElem4C* e = mElems.begin(); e != mElems.end(); e++) {
-        if (e->TestFlag400()) {
-            e->field_14 = 1800.0f;
-        } else if (e->field_14 > 0.0f) {
-            e->field_14 -= step;
-            if (e->field_14 < 0.0f) e->field_14 = 0.0f;
+    for (CfPopPoint* point = mPoints.begin(); point != mPoints.end(); point++) {
+        if (point->hasAlive()) {
+            point->mRefillTimer = 1800.0f;
+        } else if (point->mRefillTimer > 0.0f) {
+            point->mRefillTimer -= step;
+            if (point->mRefillTimer < 0.0f) point->mRefillTimer = 0.0f;
         }
-        if ((e->field_1E & 0x4) != 0) continue;
-        if (!(e->field_10 > 0.0f)) continue;
-        if (e->isFlag(0x800)) continue;
-        e->field_10 -= step;
-        if (!(e->field_10 > 0.0f)) {
-            e->field_10 = 0.0f;
-            if ((e->field_1E & 0x200) != 0 && (e->field_1E & 0x80) != 0) {
-                e->field_1E |= 0x20;
+        if ((point->mFlags & CfPopPoint::FLAG_SPAWNED) != 0) continue;
+        if (!(point->mRespawnTimer > 0.0f)) continue;
+        if (point->isFlag(CfPopPoint::FLAG_NO_RESPAWN)) continue;
+        point->mRespawnTimer -= step;
+        if (!(point->mRespawnTimer > 0.0f)) {
+            point->mRespawnTimer = 0.0f;
+            if ((point->mFlags & CfPopPoint::FLAG_LARGE_FILES) != 0 &&
+                (point->mFlags & CfPopPoint::FLAG_DEFEATED) != 0) {
+                point->mFlags |= CfPopPoint::FLAG_RESPAWN;
             }
-            memset(&e->field_30[0], 0, 9);
+            memset(point->mDefeated, 0, sizeof(point->mDefeated));
         }
     }
 }
@@ -726,16 +666,14 @@ void cf::CPartsChangeMan::UpdateElemSpeeds() {
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 
-// True when the record's sub-state bit (flag id offset into the 0x1D44 bit
-// range) has not been touched yet; flag 0 means no sub-state.
+// Whether the named enemy with this flag has not been beaten yet. Flag 0 is for no named enemy.
 int CPartsChange_IsNamedAlive(u32 flag) {
     if (flag == 0) return 0;
     return getGameFlag(flag + FLAG_NAMED) == 0;
 }
 
-// A named enemy was beaten for the first time: set its flag and count it for the
-// awards, then (when the id is one of the listed enemies) flip every set resource
-// flag and fire the player level-up callback for the first three players.
+// A named enemy was beaten: sets its flag and counts it for the awards. One on the list of isNamedId also raises the arts
+// counter of every character and plays the level-up effect for the party.
 void CPartsChange_SetNamedDefeated(u32 id) {
     if (id == 0) return;
     if ((gmGameFlags & 0x400000u) != 0) return;
@@ -744,7 +682,7 @@ void CPartsChange_SetNamedDefeated(u32 id) {
     if (isNamedId(id) == 0) return;
     for (s32 i = 1; i <= 8; i++) {
         if (cf::CfGameManager::isCharJoined((u32)i) != 0) {
-            CtrlObjectParam_GetCharEntry((u16)i)->bumpArtsCounter(1);
+            CtrlObjectParam_GetCharEntry((u16)i)->addLinkPoints(1);
         }
     }
     for (s32 j = 0; j < 3; j++) {
@@ -755,245 +693,236 @@ void CPartsChange_SetNamedDefeated(u32 id) {
     }
 }
 
-// 0x64: a live name-entry flag forces a BDAT row lookup; rows above 3 fail.
-int CPartsChange_CheckNameEntry(u16 eneId, u16 row, u16 group, CfPartsElem4C* actor) {
-    int ok = 1;
-    if ((actor->field_1E & 0x20) != 0) {
-        // Retail keeps the raw u32 result in a stack slot and reads its
-        // first byte (big-endian stw+lbz), i.e. a byte view of the value.
-        BdatValue val = getBdatStringColumnValue(::cf::CfBdat::spCurBtlEneListFileData, "named",
+// Whether the enemy may come back after the respawn time: those of the named kinds from 4 on do not.
+int CPartsChange_CanSpawnAgain(u16 eneId, u16 row, u16 group, CfPopPoint* point) {
+    int canSpawn = 1;
+    if ((point->mFlags & CfPopPoint::FLAG_RESPAWN) != 0) {
+        BdatValue named = getBdatStringColumnValue(cf::CfBdat::spCurBtlEneListFileData, "named",
                                            (s32)eneId);
-        u8 v = val.b;
-        if (v > 3) ok = 0;
+        u8 kind = named.b;
+        if (kind > 3) canSpawn = 0;
     }
-    return ok;
+    return canSpawn;
 }
 
-// Per-group spawn columns ('?' is patched to the group digit 1..5).
+// Columns of the enemy groups; the '?' is replaced with the group number.
 char sSpawnIdKey[] = "ene?ID";
 char sSpawnPerKey[] = "ene?Per";
 char sSpawnNumKey[] = "ene?num";
 
-// Top up one spawn record: for every enemy group of its BDAT row, roll the
-// group's spawn chance for each enemy still missing and spawn it. Linked
-// records (flag 0x8) own a work slot that the spawned enemies are filed into;
-// the slot is returned. outSpawned reports whether anything spawned.
+// Every missing enemy appears with the chance of its group. A named enemy that was not beaten yet always does; once it is
+// beaten, a failed roll starts the respawn time again.
 //
-// Retail expands nothing in this function, although FindActorById, HasAnyEntry
-// and the getters are expanded in their other callers and the code is far too
-// small to exceed the inline budget. The pragma spelling is inferred.
+// Retail expands nothing in this function, although findParty, hasMembers and the getters are expanded in their other
+// callers and the code is far too small to exceed the inline budget. The pragma spelling is inferred.
 #pragma dont_inline on
-cf::CfPartyInfo* cf::CPartsChangeMan::DispatchChangeRecord(CfPartsElem4C* elem, u8* outSpawned, int force) {
-    CfPartyInfo* slot = 0;
+cf::CfPartyInfo* cf::CPartsChangeMan::spawnPoint(CfPopPoint* point, u8* outSpawned, int needsRange) {
+    CfPartyInfo* party = 0;
     BdatHeader* bdat = CfGameManager::getPopSheet();
     CfT_GetTimeOfDay();
     *outSpawned = 0;
     bool spawned = false;
-    if (elem->field_1E & 4) {
+    if (point->mFlags & CfPopPoint::FLAG_SPAWNED) {
         return 0;
     }
-    if ((elem->field_1E & 1) || force == 0) {
-        u16 row = elem->field_1C;
+    if ((point->mFlags & CfPopPoint::FLAG_IN_RANGE) || needsRange == 0) {
+        u16 row = point->mRow;
         getBdatStringColumnValue(bdat, "move_type", row);
-        if (elem->TestFlag8()) {
-            if (elem->field_10 > 0.0f) {
+        if (point->isParty()) {
+            if (point->mRespawnTimer > 0.0f) {
                 return 0;
             }
-            BdatValue lv = getBdatStringColumnValue(bdat, "form", row);
-            int level = lv.b;
-            BdatValue sv = getBdatStringColumnValue(bdat, "form_range", row);
-            f32 scale = sv.b;
-            if (0.0f == scale) {
-                scale = 2.0f;
+            BdatValue formValue = getBdatStringColumnValue(bdat, "form", row);
+            int formation = formValue.b;
+            BdatValue rangeValue = getBdatStringColumnValue(bdat, "form_range", row);
+            f32 formationRange = rangeValue.b;
+            if (0.0f == formationRange) {
+                formationRange = 2.0f;
             }
-            if (elem->field_22 != 0) {
-                slot = FindActorById(elem->field_22);
+            if (point->mPartySerial != 0) {
+                party = findParty(point->mPartySerial);
             } else {
-                slot = AcquireWorkSlot(row);
+                party = createParty(row);
             }
-            if (slot == 0) {
-                return slot;
+            if (party == 0) {
+                return party;
             }
-            elem->field_22 = slot->GetField94();
-            if (elem->field_14 <= 0.0f) {
-                if (elem->TestFlag400()) {
-                    elem->field_14 = 1800.0f;
+            point->mPartySerial = party->getSerial();
+            if (point->mRefillTimer <= 0.0f) {
+                if (point->hasAlive()) {
+                    point->mRefillTimer = 1800.0f;
                 } else {
-                    memset(elem->field_30, 0, 9);
+                    memset(point->mDefeated, 0, sizeof(point->mDefeated));
                 }
             }
-            for (int j = 1; j <= 5u; j++) {
-                sSpawnIdKey[3] = '0' + j;
-                BdatValue idv = getBdatStringColumnValue(bdat, sSpawnIdKey, row);
-                if (idv.h == 0) {
+            for (int group = 1; group <= 5u; group++) {
+                sSpawnIdKey[3] = '0' + group;
+                BdatValue idValue = getBdatStringColumnValue(bdat, sSpawnIdKey, row);
+                if (idValue.h == 0) {
                     continue;
                 }
-                sSpawnNumKey[3] = '0' + j;
-                BdatValue nv = getBdatStringColumnValue(bdat, sSpawnNumKey, row);
-                int missing = nv.b - (elem->field_27[j] + elem->field_30[j]);
-                for (int k = 0; k < missing; k++) {
-                    sSpawnPerKey[3] = '0' + j;
-                    BdatValue pv = getBdatStringColumnValue(bdat, sSpawnPerKey, row);
-                    int percent = pv.b;
-                    bool reseed = false;
-                    int dropFlag = 0;
-                    if (j == 1) {
-                        BdatValue fv = getBdatStringColumnValue(bdat, "NAMED_FLG", row);
-                        u32 flag = fv.b;
+                sSpawnNumKey[3] = '0' + group;
+                BdatValue numValue = getBdatStringColumnValue(bdat, sSpawnNumKey, row);
+                int missing = numValue.b - (point->mAlive[group] + point->mDefeated[group]);
+                for (int n = 0; n < missing; n++) {
+                    sSpawnPerKey[3] = '0' + group;
+                    BdatValue chance = getBdatStringColumnValue(bdat, sSpawnPerKey, row);
+                    int percent = chance.b;
+                    bool isBeaten = false;
+                    int namedFlag = 0;
+                    if (group == 1) {
+                        BdatValue flagValue = getBdatStringColumnValue(bdat, "NAMED_FLG", row);
+                        u32 flag = flagValue.b;
                         if (flag != 0) {
                             if (CPartsChange_IsNamedAlive(flag)) {
-                                dropFlag = flag;
+                                namedFlag = flag;
                                 percent = 100;
                             } else {
-                                reseed = true;
+                                isBeaten = true;
                             }
                         }
                     }
                     if (ml::math::mtRand(100) >= percent) {
-                        if (reseed) {
-                            CPartsChange_ReseedElemTimer(elem);
+                        if (isBeaten) {
+                            CPartsChange_StartRespawnTimer(point);
                         }
                         continue;
                     }
-                    if (!CPartsChange_CheckNameEntry(idv.h, row, j, elem)) {
+                    if (!CPartsChange_CanSpawnAgain(idValue.h, row, group, point)) {
                         continue;
                     }
-                    CfObjectEne* ene = SpawnEnemy(idv.h, row, j, elem);
+                    CfObjectEne* ene = spawnEnemy(idValue.h, row, group, point);
                     if (ene == 0) {
                         continue;
                     }
                     spawned = true;
-                    slot->RegisterEntry(ene, row, (u16)j);
-                    slot->SetField8C(scale);
-                    ene->SetField45C4(level);
-                    ene->SetField45C8(dropFlag);
-                    elem->field_27[j]++;
-                    elem->SetFlag400(1);
-                    elem->field_42[j] = elem->field_27[j];
-                    if (elem->field_39[j] != 0) {
-                        elem->field_39[j]--;
+                    party->addMember(ene, row, (u16)group);
+                    party->setFormationRange(formationRange);
+                    ene->SetField45C4(formation);
+                    ene->SetField45C8(namedFlag);
+                    point->mAlive[group]++;
+                    point->setHasAlive(1);
+                    point->mSpawned[group] = point->mAlive[group];
+                    if (point->mPending[group] != 0) {
+                        point->mPending[group]--;
                     }
-                    if (!(elem->mFlags24 & 2) && level == 0) {
+                    if (!(point->mPopType & CfPopPoint::POP_FORMATION) && formation == 0) {
                         continue;
                     }
-                    if (j <= 1) {
+                    if (group <= 1) {
                         continue;
                     }
-                    CfSpawnPose info(ml::CVec3(*ene->getPosVector()), ene->getRotY(),
-                                     level, ene->GetField45C6(), scale,
+                    CfSpawnPose pose(ml::CVec3(*ene->getPosVector()), ene->getRotY(),
+                                     formation, ene->GetField45C6(), formationRange,
                                      ene->getColi()->getBodySize()->x + ene->getColi()->getBodySize()->x);
                     if (static_cast<CfObjectMove&>(*ene).testKindBit27()) {
-                        info.SetField2D(0);
+                        pose.SetField2D(0);
                     }
-                    ml::CVec3 out;
-                    if (info.ComputeSpawnPose(&out)) {
+                    ml::CVec3 formationPos;
+                    if (pose.ComputeSpawnPose(&formationPos)) {
                         if (static_cast<CfObjectMove&>(*ene).testKindBit27()) {
-                            ene->setPos(&out);
+                            ene->setPos(&formationPos);
                         } else {
-                            ene->warpToGround(&out, 50.0f);
+                            ene->warpToGround(&formationPos, 50.0f);
                         }
                     }
                 }
             }
-            if (slot->HasAnyEntry()) {
-                elem->field_1E |= 4;
-                slot->ResolveSlotReplayIds();
+            if (party->hasMembers()) {
+                point->mFlags |= CfPopPoint::FLAG_SPAWNED;
+                party->updateLeader();
             } else {
-                ResolveActorEntry(elem->field_22);
+                releaseParty(point->mPartySerial);
             }
         } else {
-            if (elem->field_10 > 0.0f) {
+            if (point->mRespawnTimer > 0.0f) {
                 return 0;
             }
-            for (int j = 1; j <= 5u; j++) {
-                sSpawnIdKey[3] = '0' + j;
-                BdatValue idv = getBdatStringColumnValue(bdat, sSpawnIdKey, row);
-                if (idv.h == 0) {
+            for (int group = 1; group <= 5u; group++) {
+                sSpawnIdKey[3] = '0' + group;
+                BdatValue idValue = getBdatStringColumnValue(bdat, sSpawnIdKey, row);
+                if (idValue.h == 0) {
                     continue;
                 }
-                u8 have = elem->field_27[j];
-                sSpawnNumKey[3] = '0' + j;
-                BdatValue nv = getBdatStringColumnValue(bdat, sSpawnNumKey, row);
-                int target = nv.b - elem->field_30[j];
-                for (int k = 0; k < target; k++) {
-                    if (have >= target) {
+                u8 alive = point->mAlive[group];
+                sSpawnNumKey[3] = '0' + group;
+                BdatValue numValue = getBdatStringColumnValue(bdat, sSpawnNumKey, row);
+                int target = numValue.b - point->mDefeated[group];
+                for (int n = 0; n < target; n++) {
+                    if (alive >= target) {
                         continue;
                     }
                     int roll = ml::math::mtRand(100);
-                    sSpawnPerKey[3] = '0' + j;
-                    BdatValue pv = getBdatStringColumnValue(bdat, sSpawnPerKey, row);
-                    int percent = pv.b;
-                    bool reseed = false;
-                    int dropFlag = 0;
-                    if (j == 1) {
-                        BdatValue fv = getBdatStringColumnValue(bdat, "NAMED_FLG", row);
-                        u32 flag = fv.b;
+                    sSpawnPerKey[3] = '0' + group;
+                    BdatValue chance = getBdatStringColumnValue(bdat, sSpawnPerKey, row);
+                    int percent = chance.b;
+                    bool isBeaten = false;
+                    int namedFlag = 0;
+                    if (group == 1) {
+                        BdatValue flagValue = getBdatStringColumnValue(bdat, "NAMED_FLG", row);
+                        u32 flag = flagValue.b;
                         if (flag != 0) {
                             if (CPartsChange_IsNamedAlive(flag)) {
-                                dropFlag = flag;
+                                namedFlag = flag;
                                 percent = 100;
                             } else {
-                                reseed = true;
+                                isBeaten = true;
                             }
                         }
                     }
                     if (roll >= percent) {
-                        if (reseed) {
-                            CPartsChange_ReseedElemTimer(elem);
+                        if (isBeaten) {
+                            CPartsChange_StartRespawnTimer(point);
                         }
                         continue;
                     }
-                    if (!CPartsChange_CheckNameEntry(idv.h, row, j, elem)) {
+                    if (!CPartsChange_CanSpawnAgain(idValue.h, row, group, point)) {
                         continue;
                     }
-                    CfObjectEne* ene = SpawnEnemy(idv.h, row, j, elem);
+                    CfObjectEne* ene = spawnEnemy(idValue.h, row, group, point);
                     if (ene == 0) {
                         continue;
                     }
-                    ene->SetField45C8(dropFlag);
-                    elem->field_27[j]++;
-                    elem->SetFlag400(1);
-                    elem->field_42[j] = elem->field_27[j];
-                    if (elem->field_39[j] != 0) {
-                        elem->field_39[j]--;
+                    ene->SetField45C8(namedFlag);
+                    point->mAlive[group]++;
+                    point->setHasAlive(1);
+                    point->mSpawned[group] = point->mAlive[group];
+                    if (point->mPending[group] != 0) {
+                        point->mPending[group]--;
                     }
                     spawned = true;
                 }
             }
             if (spawned) {
-                elem->field_1E |= 4;
+                point->mFlags |= CfPopPoint::FLAG_SPAWNED;
             }
         }
         *outSpawned = spawned;
     }
-    return slot;
+    return party;
 }
 #pragma dont_inline reset
 
-// 0xD0: look the id up in the manager's element table (count at +0x9800,
-// 0x4C stride, id at +0x1C) and, when found, arm the element: flag 0x1, both
-// timers cleared, manager spawn helper, then clear 0x20 bit 3 and set the
-// 0x810 armed flags. Returns whether an element matched.
-int CPartsChange_SpawnById(u32 id) {
-    cf::CPartsChangeMan* mgr = spPartsActorTable;
-    CfPartsElem4C* found = mgr->findElem(id);
-    u8 zero = 0;
-    if (found != 0) {
-        found->field_1E |= 0x1;
-        found->field_10 = 0.0f;
-        found->field_14 = 0.0f;
-        mgr->DispatchChangeRecord(found, &zero, 0);
-        found->field_20 &= (u16)~0x8u;
-        found->field_1E |= 0x810;
+int CPartsChange_SpawnById(u32 row) {
+    cf::CPartsChangeMan* mgr = spPartsChangeMan;
+    CfPopPoint* point = mgr->findPointOfRow(row);
+    u8 hasSpawned = 0;
+    if (point != 0) {
+        point->mFlags |= CfPopPoint::FLAG_IN_RANGE;
+        point->mRespawnTimer = 0.0f;
+        point->mRefillTimer = 0.0f;
+        mgr->spawnPoint(point, &hasSpawned, 0);
+        point->mEneType &= (u16)~CfPopPoint::ENE_BY_CHILD_ONLY;
+        point->mFlags |= CfPopPoint::FLAG_NO_RESPAWN | CfPopPoint::FLAG_FORCED;
     }
-    return found != 0;
+    return point != 0;
 }
 
-// True when any of the eight part slots (bytes 0x28..0x2F) is set.
-static inline bool HasAnyPartSlot(const CfPartsElem4C* e) {
+// Whether an enemy of the point is there.
+static inline bool hasEnemies(const CfPopPoint* point) {
     bool any = false;
     for (s16 k = 1; k <= 8; k++) {
-        if (e->field_27[k] != 0) {
+        if (point->mAlive[k] != 0) {
             any = true;
             break;
         }
@@ -1001,40 +930,29 @@ static inline bool HasAnyPartSlot(const CfPartsElem4C* e) {
     return any;
 }
 
-// Walks the spawn chain starting at `id` (column +0xBC of each row names the
-// next one, up to 8 links) and dispatches a change record for every linked
-// element; `slot` != 0 restricts it to that link. An element with no part
-// slots set first has its 0x4 / 0x400 flags dropped and its gauge reset.
-// Returns whether anything was dispatched (0 on a failed dispatch).
-s32 CPartsChange_SubmitSpawnRequest(u32 id, u16 slot) {
+// Every row names the next one in its column "child_ID". A point without enemies is reset first.
+s32 CPartsChange_SpawnChildren(u32 row, u16 link) {
     int count = 0;
     BdatHeader* bdat = cf::CfGameManager::getPopSheet();
-    cf::CPartsChangeMan* mgr = spPartsActorTable;
+    cf::CPartsChangeMan* mgr = spPartsChangeMan;
     if (gmGameFlags & 0x4000000) return 0;
     for (u32 i = 1; i <= 8; i++) {
-        BdatValue col = getBdatStringColumnValue(bdat, "child_ID", id);
-        id = col.h;
-        if (id == 0) break;
-        if (slot != 0 && (int)i != slot) continue;
-        CfPartsElem4C* e = mgr->FindEntryById(id);
-        if (e == 0) break;
-        if (!HasAnyPartSlot(e)) {
-            CfPartsElem4C* entry = mgr->FindEntryById(id);
-            if (entry != 0) {
-                entry->field_1E &= (u16)~0x4u;
-                entry->field_10 = 0.0f;
-                if (entry->field_14 <= 0.0f) {
-                    memset(entry->field_30, 0, 9);
-                }
-            }
-            e->field_1E &= (u16)~0x400u;
+        BdatValue child = getBdatStringColumnValue(bdat, "child_ID", row);
+        row = child.h;
+        if (row == 0) break;
+        if (link != 0 && (int)i != link) continue;
+        CfPopPoint* point = mgr->findPoint(row);
+        if (point == 0) break;
+        if (!hasEnemies(point)) {
+            mgr->resetPoint(row);
+            point->mFlags &= (u16)~CfPopPoint::FLAG_HAS_ALIVE;
         }
-        e->field_10 = 0.0f;
-        e->field_14 = 0.0f;
-        u8 rec;
-        if (mgr->DispatchChangeRecord(e, &rec, 0)) {
+        point->mRespawnTimer = 0.0f;
+        point->mRefillTimer = 0.0f;
+        u8 hasSpawned;
+        if (mgr->spawnPoint(point, &hasSpawned, 0)) {
             count++;
-            if (slot != 0) break;
+            if (link != 0) break;
         } else {
             return 0;
         }
@@ -1042,20 +960,19 @@ s32 CPartsChange_SubmitSpawnRequest(u32 id, u16 slot) {
     return count != 0;
 }
 
-// Free every live work slot whose party has no members left, and unlink it from
-// its spawn record. name-guess: expanded into its only caller, no symbol survives.
+// name-guess: expanded into its only caller, no symbol survives.
 inline void cf::CPartsChangeMan::releaseEmptyParties() {
-    CfPartsElem4C* elem;
-    u16 id;
+    CfPopPoint* point;
+    u16 row;
     for (int i = 0; i < 16; i++) {
-        if ((mWork[i].mFieldA0 & 1) && mWork[i].mFieldA2 == 0) {
-            id = mWork[i].mField9E;
-            elem = spPartsActorTable->FindEntryById(id);
-            if (elem != 0 && elem->field_22 != 0) {
-                elem->field_22 = 0;
+        if ((mParties[i].mFlags & CfPartyInfo::FLAG_USED) && mParties[i].mMemberCount == 0) {
+            row = mParties[i].mPointRow;
+            point = spPartsChangeMan->findPoint(row);
+            if (point != 0 && point->mPartySerial != 0) {
+                point->mPartySerial = 0;
             }
-            mWork[i].mField94 = 0;
-            mWork[i].mFieldA0 &= ~1;
+            mParties[i].mSerial = 0;
+            mParties[i].mFlags &= ~CfPartyInfo::FLAG_USED;
         }
     }
 }
@@ -1065,29 +982,26 @@ inline bool CompareSortKey(const CfPartyInfoSortKey& a, const CfPartyInfoSortKey
     return a.mDistSq < b.mDistSq;
 }
 
-
-// Per-frame driver: work out the reload radius for the current mode, re-scan
-// the spawn records when anything that affects them changed, then dispatch
-// the nearest live records (a few per frame, or all of them when an event
-// forces a full refresh).
-void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
+// Scans the points every fourth frame and when something changed, then spawns the enemies of the near ones: those of one point
+// per frame, or of several in a pause mode or after an event.
+void cf::CPartsChangeMan::update(f32 range) {
     CBdat::getInstance();
     BdatHeader* bdat = CfGameManager::getPopSheet();
-    BdatHeader* table = CfGameManager::getCurRouteList();
+    BdatHeader* routeList = CfGameManager::getCurRouteList();
     CfObjectMove* player = CfGameManager::getPlayer(0);
-    mFieldB268 = radius;
+    mDispRange = range;
     if (bdat == 0) {
         return;
     }
-    if (table == 0) {
+    if (routeList == 0) {
         return;
     }
-    if ((gmPauseFlags & 0x20) && mFieldB276 > 0) {
-        mFieldB276 = 0;
+    if ((gmPauseFlags & 0x20) && mStartDelay > 0) {
+        mStartDelay = 0;
     }
-    if (mFieldB276 > 0) {
-        mFieldB276--;
-        mFieldB278 = 1;
+    if (mStartDelay > 0) {
+        mStartDelay--;
+        mIsScanRequested = 1;
         return;
     }
     if (CfGameManager::isFieldBlockedByFlag() || gmGameFlags.test(0x02000400)) {
@@ -1102,74 +1016,75 @@ void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
     if (player == 0) {
         return;
     }
-    UpdateElemSpeeds();
-    bool busy = gmPauseFlags.test(0x30);
-    bool forced = gEventSequenceFlags.test(0x100);
-    int frame = CfT_GetTimeOfDay();
+    updateTimers();
+    bool isPaused = gmPauseFlags.test(0x30);
+    bool isAfterEvent = gEventSequenceFlags.test(0x100);
+    int timeOfDay = CfT_GetTimeOfDay();
     u32 eventFrame = gCfTEventFrameCounter;
-    bool scaledA = gmPauseFlags.test(0x10);
-    bool scaledB = gmPauseFlags.test(0x40);
-    int gimmickSlow = getGimmickGlobal() ? (getGimmickGlobal()->mFlags >> 15) & 1 : 0;
-    bool countdown = gmShortRangeTimer > ml::epsilon;
-    bool scaledC = gmPauseFlags.test(0x20);
-    if (scaledA && scaledB) {
-        radius = 10.0f;
-    } else if (countdown) {
-        radius = 30.0f;
-    } else if (gimmickSlow) {
-        radius *= 0.5f;
-    } else if (scaledA) {
-        radius *= 0.5f;
-    } else if (scaledC && scaledB) {
-        radius = 30.0f;
-    } else if (scaledC) {
-        radius *= 0.5f;
+    bool pause10 = gmPauseFlags.test(0x10);
+    bool pause40 = gmPauseFlags.test(0x40);
+    int isGimmickRange = getGimmickGlobal() ? (getGimmickGlobal()->mFlags >> 15) & 1 : 0;
+    bool isShortRange = gmShortRangeTimer > ml::epsilon;
+    bool pause20 = gmPauseFlags.test(0x20);
+    if (pause10 && pause40) {
+        range = 10.0f;
+    } else if (isShortRange) {
+        range = 30.0f;
+    } else if (isGimmickRange) {
+        range *= 0.5f;
+    } else if (pause10) {
+        range *= 0.5f;
+    } else if (pause20 && pause40) {
+        range = 30.0f;
+    } else if (pause20) {
+        range *= 0.5f;
     }
-    bool radiusChanged = mFieldB26C != radius;
-    mFieldB26C = radius;
-    if (mFieldB278 != 0 || (eventFrame & 3) == 0 || frame != mFieldB272 || busy || forced || radiusChanged) {
+    bool hasRangeChanged = mScanRange != range;
+    mScanRange = range;
+    if (mIsScanRequested != 0 || (eventFrame & 3) == 0 || timeOfDay != mTimeOfDay || isPaused || isAfterEvent || hasRangeChanged) {
         releaseEmptyParties();
-        CheckPlayerReload(player->getPosVector(), radius);
-        if (!busy && !forced && mFieldB278 == 0) {
+        collectNearPoints(player->getPosVector(), range);
+        if (!isPaused && !isAfterEvent && mIsScanRequested == 0) {
             return;
         }
-        mFieldB278 = 0;
+        mIsScanRequested = 0;
     }
-    FindActorForFileEvent();
-    if (frame != mFieldB272 && !forced) {
+    removeInactiveEnemies();
+    if (timeOfDay != mTimeOfDay && !isAfterEvent) {
         return;
     }
     if (getEneObjList()->size() >= 0x20) {
         return;
     }
     std::sort(mNear.begin(), mNear.end(), CompareSortKey);
-    RebuildPartyTable(radius);
+    spawnPending(range);
     int spawned = 0;
     u32 count = mNear.size();
     int limit = 16;
-    if (forced) {
-        mFieldB274 = 0;
+    if (isAfterEvent) {
+        mNearCursor = 0;
         limit = count;
         gEventSequenceFlags.reset(0x100);
-    } else if (busy) {
+    } else if (isPaused) {
         int half = count >> 1;
         if (half > 16) {
             limit = half;
         }
     }
-    CfPartsElem4C* elem;
+    CfPopPoint* point;
     for (u32 i = 0; i < count && (int)i < limit; i++) {
-        mFieldB274++;
-        if (mFieldB274 >= count) {
-            mFieldB274 = 0;
+        mNearCursor++;
+        if (mNearCursor >= count) {
+            mNearCursor = 0;
         }
-        elem = mNear[mFieldB274].mElem;
-        if (isRowActive(bdat, elem->field_1C) && !(elem->field_20 & 8) && (!forced || (elem->field_1E & 0x200))) {
-            u8 dispatched;
-            DispatchChangeRecord(elem, &dispatched, 1);
-            if (dispatched) {
+        point = mNear[mNearCursor].mPoint;
+        if (isRowActive(bdat, point->mRow) && !(point->mEneType & CfPopPoint::ENE_BY_CHILD_ONLY) &&
+            (!isAfterEvent || (point->mFlags & CfPopPoint::FLAG_LARGE_FILES))) {
+            u8 hasSpawned;
+            spawnPoint(point, &hasSpawned, 1);
+            if (hasSpawned) {
                 spawned++;
-                if (!busy) {
+                if (!isPaused) {
                     return;
                 }
                 if (spawned > 8) {
@@ -1181,107 +1096,102 @@ void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
 }
 
 
-
-// Column-name template for the per-enemy id columns; the rebuild writes the
-// slot digit over the '?'.
+// The '?' is replaced with the group number.
 char sEneIdKey[] = "ene?ID";
 
-
-// Spawn the enemies still owed by the nearest live records (refilling each
-// group's remaining count from its pending count once the record's timers
-// ran out), tie them to the record's work slot, and stop after the first
-// record that spawned anything.
-void cf::CPartsChangeMan::RebuildPartyTable(f32 radius) {
+// Once both times of a point are over, its beaten enemies are pending again.
+void cf::CPartsChangeMan::spawnPending(f32 range) {
     BdatHeader* bdat = CfGameManager::getPopSheet();
     CfT_GetTimeOfDay();
     u32 count = mNear.size();
     for (int i = 0; i < count && i < 16; i++) {
         CfPartyInfoSortKey& key = mNear[i];
-        CfPartsElem4C* elem = key.mElem;
-        CfPartyInfo* slot = 0;
-        if (!(elem->field_1E & 1)) {
+        CfPopPoint* point = key.mPoint;
+        CfPartyInfo* party = 0;
+        if (!(point->mFlags & CfPopPoint::FLAG_IN_RANGE)) {
             continue;
         }
-        u16 row = elem->field_1C;
-        BdatValue lv = getBdatStringColumnValue(bdat, "form", row);
-        int level = lv.b;
-        BdatValue sv = getBdatStringColumnValue(bdat, "form_range", row);
-        f32 scale = sv.b;
-        if (0.0f == scale) {
-            scale = 2.0f;
+        u16 row = point->mRow;
+        BdatValue formValue = getBdatStringColumnValue(bdat, "form", row);
+        int formation = formValue.b;
+        BdatValue rangeValue = getBdatStringColumnValue(bdat, "form_range", row);
+        f32 formationRange = rangeValue.b;
+        if (0.0f == formationRange) {
+            formationRange = 2.0f;
         }
-        if ((elem->field_1E & 1) && elem->field_14 <= 0.0f && elem->field_10 <= 0.0f && !(elem->field_1E & 0x400)) {
-            for (int j = 1; j <= 8; j++) {
-                if (elem->field_30[j] != 0) {
-                    elem->field_39[j] += elem->field_30[j];
-                    elem->field_30[j] = 0;
+        if ((point->mFlags & CfPopPoint::FLAG_IN_RANGE) && point->mRefillTimer <= 0.0f &&
+            point->mRespawnTimer <= 0.0f && !(point->mFlags & CfPopPoint::FLAG_HAS_ALIVE)) {
+            for (int group = 1; group <= 8; group++) {
+                if (point->mDefeated[group] != 0) {
+                    point->mPending[group] += point->mDefeated[group];
+                    point->mDefeated[group] = 0;
                 }
             }
         }
         bool spawned = false;
-        for (int j = 1; j <= 8; j++) {
-            int remaining = elem->getPending(j);
+        for (int group = 1; group <= 8; group++) {
+            int remaining = point->getPending(group);
             if (remaining <= 0) {
                 continue;
             }
-            sEneIdKey[3] = '0' + j;
-            BdatValue idv = getBdatStringColumnValue(bdat, sEneIdKey, row);
-            u8 dropFlag = 0;
-            if (j == 1) {
-                BdatValue fv = getBdatStringColumnValue(bdat, "NAMED_FLG", row);
-                dropFlag = fv.b;
-                if (dropFlag != 0) {
-                    bool unset = getGameFlag(dropFlag + FLAG_NAMED) == 0;
-                    if (!unset) {
-                        dropFlag = 0;
+            sEneIdKey[3] = '0' + group;
+            BdatValue idValue = getBdatStringColumnValue(bdat, sEneIdKey, row);
+            u8 namedFlag = 0;
+            if (group == 1) {
+                BdatValue flagValue = getBdatStringColumnValue(bdat, "NAMED_FLG", row);
+                namedFlag = flagValue.b;
+                if (namedFlag != 0) {
+                    bool isUnbeaten = getGameFlag(namedFlag + FLAG_NAMED) == 0;
+                    if (!isUnbeaten) {
+                        namedFlag = 0;
                     }
                 }
             }
-            for (int k = 0; k < remaining; k++) {
-                CfObjectEne* ene = SpawnEnemy(idv.h, row, j, elem);
+            for (int n = 0; n < remaining; n++) {
+                CfObjectEne* ene = spawnEnemy(idValue.h, row, group, point);
                 if (ene == 0) {
                     continue;
                 }
-                if ((elem->field_1E & 8) && slot == 0) {
-                    if (elem->field_22 == 0) {
-                        slot = AcquireWorkSlot(row);
-                        elem->field_22 = slot->mField94;
+                if ((point->mFlags & CfPopPoint::FLAG_PARTY) && party == 0) {
+                    if (point->mPartySerial == 0) {
+                        party = createParty(row);
+                        point->mPartySerial = party->mSerial;
                     } else {
-                        slot = FindActorById(elem->field_22);
+                        party = findParty(point->mPartySerial);
                     }
-                    if (slot == 0) {
+                    if (party == 0) {
                         break;
                     }
                 }
-                ene->field_0x45c8 = dropFlag;
+                ene->field_0x45c8 = namedFlag;
                 spawned = true;
-                elem->field_27[j]++;
-                elem->field_1E |= 0x400;
-                elem->field_39[j]--;
-                if (!(elem->field_1E & 8)) {
+                point->mAlive[group]++;
+                point->mFlags |= CfPopPoint::FLAG_HAS_ALIVE;
+                point->mPending[group]--;
+                if (!(point->mFlags & CfPopPoint::FLAG_PARTY)) {
                     continue;
                 }
-                slot = FindActorById(elem->field_22);
-                slot->RegisterEntry(ene, row, (u16)j);
-                slot->mField8C = scale;
-                ene->field_0x45c4 = level;
-                if (!(elem->mFlags24 & 2) && level == 0) {
+                party = findParty(point->mPartySerial);
+                party->addMember(ene, row, (u16)group);
+                party->mFormationRange = formationRange;
+                ene->mFormation = formation;
+                if (!(point->mPopType & CfPopPoint::POP_FORMATION) && formation == 0) {
                     continue;
                 }
-                if (j <= 1) {
+                if (group <= 1) {
                     continue;
                 }
-                ml::CVec3 out;
-                CfSpawnPose info(ml::CVec3(*ene->getPosVector()), ene->getRotY(),
-                                 level, ene->GetField45C6(), scale, ene->mColi.mBodySize.x + ene->mColi.mBodySize.x);
+                ml::CVec3 formationPos;
+                CfSpawnPose pose(ml::CVec3(*ene->getPosVector()), ene->getRotY(),
+                                 formation, ene->GetField45C6(), formationRange, ene->mColi.mBodySize.x + ene->mColi.mBodySize.x);
                 if (ene->mKindFlags & 0x08000000) {
-                    info.field_2D = 0;
+                    pose.field_2D = 0;
                 }
-                if (info.ComputeSpawnPose(&out)) {
+                if (pose.ComputeSpawnPose(&formationPos)) {
                     if (ene->mKindFlags & 0x08000000) {
-                        ene->setPos(&out);
+                        ene->setPos(&formationPos);
                     } else {
-                        ene->warpToGround(&out, 50.0f);
+                        ene->warpToGround(&formationPos, 50.0f);
                     }
                 }
             }
@@ -1289,51 +1199,49 @@ void cf::CPartsChangeMan::RebuildPartyTable(f32 radius) {
         if (!spawned) {
             continue;
         }
-        if (!(elem->field_1E & 8)) {
+        if (!(point->mFlags & CfPopPoint::FLAG_PARTY)) {
             return;
         }
-        if (elem->field_22 == 0) {
-            slot = AcquireWorkSlot(row);
+        if (point->mPartySerial == 0) {
+            party = createParty(row);
         } else {
-            slot = FindActorById(elem->field_22);
+            party = findParty(point->mPartySerial);
         }
-        if (slot == 0) {
+        if (party == 0) {
             return;
         }
-        elem->field_22 = slot->mField94;
-        if (slot->HasAnyEntry()) {
-            slot->ResolveSlotReplayIds();
-            elem->field_1E |= 4;
+        point->mPartySerial = party->mSerial;
+        if (party->hasMembers()) {
+            party->updateLeader();
+            point->mFlags |= CfPopPoint::FLAG_SPAWNED;
         }
         return;
     }
 }
 
-CfPartsElem4C* cf::CPartsChangeMan::FindEntryById(u32 id) {
-    if (id != 0) {
-        for (u32 i = 0; i < mElems.size(); i++) {
-            if (id == mElems[i].field_1C) {
-                return &mElems[i];
+CfPopPoint* cf::CPartsChangeMan::findPoint(u32 row) {
+    if (row != 0) {
+        for (u32 i = 0; i < mPoints.size(); i++) {
+            if (row == mPoints[i].mRow) {
+                return &mPoints[i];
             }
         }
     }
     return 0;
 }
 
-// The element an enemy actor was spawned from: the row id lives in the high
-// 12 bits of its group id (only for actors flagged as parts-change spawns).
-CfPartsElem4C* cf::CPartsChangeMan::FindPartsElem(CfObjectActor* obj) {
+// Point the enemy was spawned from: its group id is the row and the group number (4 bits).
+CfPopPoint* cf::CPartsChangeMan::findPointOf(CfObjectActor* obj) {
     if ((obj->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
-        u16 raw = obj->mGroupId;
-        u32 idx = (u32)((s32)raw >> 4);
-        if (idx != 0) {
-            CfPartsElem4C* p = mElems.begin();
-            u32 id = (u32)(u16)idx;
-            for (u32 i = 0; i < mElems.size(); i++) {
-                if (id == p->field_1C) {
-                    return &mElems[i];
+        u32 pointRow = obj->mGroupId >> 4;
+        if (pointRow != 0) {
+            CfPopPoint* point = mPoints.begin();
+            u32 row = (u32)(u16)pointRow;
+            for (u32 i = 0; i < mPoints.size(); i++) {
+                if (row == point->mRow) {
+                    return &mPoints[i];
                 }
-                p++;
+                point++;
             }
         }
         return 0;
@@ -1341,149 +1249,129 @@ CfPartsElem4C* cf::CPartsChangeMan::FindPartsElem(CfObjectActor* obj) {
     return 0;
 }
 
-
-// Whether the actor is still engaged: battle-locked, or flagged busy.
-static inline bool isActorEngaged(cf::CfObjectActor* actor) {
+// Whether the enemy is dead, or an event or the end of a battle counts it as such (load flag 0x8000000).
+static inline bool isActorDefeated(cf::CfObjectActor* actor) {
     return actor->isDead() || (actor->mLoadFlags & 0x08000000) != 0;
 }
 
-// Move one spawned enemy out of its element's live count: into the engaged
-// count when it is still fighting, otherwise into the defeated count.
-inline void CfPartsElem4C::releaseMember(cf::CfObjectActor* actor, bool engaged) {
-    u32 slot = actor->mGroupId & 0xF;
-    u16 j = slot > 8 ? 8 : slot;
-    if (field_27[j] != 0) {
-        field_27[j]--;
-        if (engaged) {
-            field_30[j]++;
+// Takes one enemy out of the point. A beaten one stays away for some time, any other is spawned again.
+inline void CfPopPoint::releaseMember(cf::CfObjectActor* actor, bool isDefeated) {
+    u32 number = actor->mGroupId & 0xF;
+    u16 group = number > 8 ? 8 : number;
+    if (mAlive[group] != 0) {
+        mAlive[group]--;
+        if (isDefeated) {
+            mDefeated[group]++;
         } else {
-            field_39[j]++;
+            mPending[group]++;
         }
     }
 }
 
-// Drop a removed enemy from the parts-change bookkeeping. When it leaves a
-// battle on its own, its battle-slot partners are released with it; then its
-// own element is updated, re-seeding the respawn timer once every group has
-// its full engaged count, and the element's live flag cleared when no
-// members remain.
-void cf::CPartsChangeMan::RemoveBattleEntry(cf::CfObjectActor* obj) {
+// Takes the enemy out of its point. A leader that goes unbeaten takes its party along, except those that fight. The respawn
+// time starts when all enemies of the point are beaten.
+void cf::CPartsChangeMan::removeFromPoint(cf::CfObjectActor* obj) {
     if ((obj->mKindFlags & cf::CfObject::KIND_ENE) == 0) return;
-    bool engaged = isActorEngaged(obj);
+    bool isDefeated = isActorDefeated(obj);
     if ((obj->mKindFlags & 0x04000000) != 0) {
         CBattleManager* battle = CBattleManager::getInstance();
-        if (!engaged) {
-            CfPartyInfo* slot = FindActorById(static_cast<CfObjectEne*>(obj)->mPopSerial);
-            if (slot != 0) {
+        if (!isDefeated) {
+            CfPartyInfo* party = findParty(static_cast<CfObjectEne*>(obj)->mPopSerial);
+            if (party != 0) {
                 for (int i = 0; i < 16; i++) {
-                    cf::CfObjectActor* member = PcActorOf(slot->mSlots[i][0]);
+                    cf::CfObjectActor* member = PcActorOf(party->mMembers[i].mObjectId);
                     if (member == 0) continue;
                     if (battle != 0 && battle->listHasValue(member) && obj != member) continue;
-                    bool memberEngaged = isActorEngaged(member);
-                    CfPartsElem4C* elem = FindPartsElem(member);
-                    if (elem != 0) {
-                        elem->releaseMember(member, memberEngaged);
+                    bool isMemberDefeated = isActorDefeated(member);
+                    CfPopPoint* point = findPointOf(member);
+                    if (point != 0) {
+                        point->releaseMember(member, isMemberDefeated);
                     }
                     member->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
                     if (member != obj) {
-                        slot->UnregisterEntry(member);
+                        party->removeMember(member);
                     }
                 }
             }
         }
     }
-    bool selfEngaged = isActorEngaged(obj);
-    CfPartsElem4C* elem = FindPartsElem(obj);
-    if (elem != 0) {
-        elem->releaseMember(obj, selfEngaged);
+    bool isObjDefeated = isActorDefeated(obj);
+    CfPopPoint* point = findPointOf(obj);
+    if (point != 0) {
+        point->releaseMember(obj, isObjDefeated);
     }
-    if (elem != 0 && engaged) {
-        bool full = true;
-        for (u32 j = 1; j < 9; j++) {
-            if (elem->field_30[j] < elem->field_42[j]) {
-                full = false;
+    if (point != 0 && isDefeated) {
+        bool areAllDefeated = true;
+        for (u32 group = 1; group < 9; group++) {
+            if (point->mDefeated[group] < point->mSpawned[group]) {
+                areAllDefeated = false;
                 break;
             }
         }
-        if (full) {
-            CPartsChange_ReseedElemTimer(elem);
+        if (areAllDefeated) {
+            CPartsChange_StartRespawnTimer(point);
         } else {
-            elem->field_14 = 1800.0f;
+            point->mRefillTimer = 1800.0f;
         }
     }
-    if (elem != 0) {
-        bool alive = false;
-        for (u32 j = 1; j < 9; j++) {
-            if (elem->field_27[j] != 0) {
-                alive = true;
+    if (point != 0) {
+        bool hasEnemy = false;
+        for (u32 group = 1; group < 9; group++) {
+            if (point->mAlive[group] != 0) {
+                hasEnemy = true;
                 break;
             }
         }
-        if (!alive) {
-            elem->field_1E &= (u16)~0x400u;
+        if (!hasEnemy) {
+            point->mFlags &= (u16)~CfPopPoint::FLAG_HAS_ALIVE;
         }
     }
 }
 
-// 0x88: clear the actor's slot entry (0x9E index), reset the actor entry,
-// then unlink it from the +0xA808 list if that list is non-empty.
-//
-// Retail expands nothing here either (34 instructions; FindEntryById, Init and
-// the rest are expanded in their other callers). The pragma spelling is inferred.
+// Retail expands nothing here either (34 instructions; findPoint, clear and the rest are expanded in their other callers). The
+// pragma spelling is inferred.
 #pragma dont_inline on
-void cf::CPartsChangeMan::ResolveActorEntry(u32 id) {
-    CfPartyInfo* actor = FindActorById(id);
-    if (actor != 0) {
-        u16 v = actor->GetField9E();
-        CfPartsElem4C* entry = FindEntryById(v);
-        if (entry != 0) entry->field_22 = 0;
-        actor->Init();
+void cf::CPartsChangeMan::releaseParty(u32 serial) {
+    CfPartyInfo* party = findParty(serial);
+    if (party != 0) {
+        u16 row = party->getPointRow();
+        CfPopPoint* point = findPoint(row);
+        if (point != 0) point->mPartySerial = 0;
+        party->clear();
         if (mPartyList.size() != 0) {
-            CPartsChange_RemoveListNode(&mPartyList, &actor);
+            CPartsChange_UnlinkParty(&mPartyList, &party);
         }
     }
 }
 #pragma dont_inline reset
 
-// 0x58: drop the container from the live manager (unlink + count-0 delete).
-void CPartsChange_TeardownContainer(cf::CfObjectEne* ene, int flags) {
+void CPartsChange_RemoveEnemy(cf::CfObjectEne* ene, int flags) {
     if (ene == 0) return;
-    if (spPartsActorTable == 0) return;
-    spPartsActorTable->RemoveBattleEntry(ene);
-    spPartsActorTable->ReleaseEntryWithDrop(ene, 0, 0);
+    if (spPartsChangeMan == 0) return;
+    spPartsChangeMan->removeFromPoint(ene);
+    spPartsChangeMan->removeFromParty(ene, 0, 0);
 }
 
-// 0xC8: only when a live manager exists and the object reports ready (its
-// 0x2bc virtual, or the +0x3F08 bit 27): run the pending collection update,
-// then drop the container from the manager.
-void CPartsChange_ResetBattleEntry(cf::CfObjectEne* ene, u32 a, u32 b) {
+void CPartsChange_DefeatEnemy(cf::CfObjectEne* ene, u32 isSilent, u32 canDrop) {
     if (ene == 0) return;
-    if (spPartsActorTable == 0) return;
-    bool flag = false;
-    if (ene->isDead() || (ene->mLoadFlags & 0x08000000) != 0) {
-        flag = true;
-    }
-    if (flag) {
-        u16 v = ene->field_0x45c8;
-        if (v != 0) {
-            CPartsChange_SetNamedDefeated(v);
+    if (spPartsChangeMan == 0) return;
+    if (isActorDefeated(ene)) {
+        u16 namedFlag = ene->field_0x45c8;
+        if (namedFlag != 0) {
+            CPartsChange_SetNamedDefeated(namedFlag);
             ene->field_0x45c8 = 0;
         }
     }
-    spPartsActorTable->RemoveBattleEntry(ene);
-    spPartsActorTable->ReleaseEntryWithDrop(ene, (int)a, (int)b);
+    spPartsChangeMan->removeFromPoint(ene);
+    spPartsChangeMan->removeFromParty(ene, (int)isSilent, (int)canDrop);
 }
 
-// 0x17C: spawn the item-drop actor for `id` unless it is already in the
-// TboxInfo reslist, the overflow flag blocks spawning, or no box row rolls.
-// The actor gets the position (raised by the 0x80667AE8 offset) through the
-// 0x9C slot, the angle through 0xC4, the 0x80667B24 constant through 0xDC,
-// the id at +0x73C, the Tbox copy, and a per-row sound.
 s32 CItem_rollBoxContents(u32 row, u32 flag);
 void removeOldestTbox();
 // Sound played for each box roll result (name-guess).
 u16 sPartsChangeDropSoundIds[4] = {0, 0x1CC, 0x1CD, 0x1CE};
 
+// Whether the enemy left its box already.
 // name-guess: isDropBoxSpawned. Retail leaves the search with a bool (set to 1
 // or 0 and then tested), so it was an inlined helper; in place it differs.
 static inline bool isDropBoxSpawned(u32 id) {
@@ -1500,242 +1388,211 @@ static inline bool isDropBoxSpawned(u32 id) {
     return false;
 }
 
-void CPartsChange_SpawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 fromSlot, f32 angle) {
+// Puts down the box of a beaten enemy: its kind is drawn from the enemy list row, unless sPartsChangeForcedBox sets it.
+void CPartsChange_SpawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 isParty, f32 angle) {
     f32 ang = angle;
     if (isDropBoxSpawned(id)) return;
     if ((gmGameFlags & 0x04000000) != 0) return;
-    s32 n;
-    u16 forced = sPartsChangeScratch;
-    if (forced != 0) {
-        n = forced;
+    s32 kind;
+    u16 forcedKind = sPartsChangeForcedBox;
+    if (forcedKind != 0) {
+        kind = forcedKind;
     } else {
-        n = CItem_rollBoxContents(row, fromSlot);
+        kind = CItem_rollBoxContents(row, isParty);
     }
-    sPartsChangeEntryActive = 0;
-    if (n == 0) return;
+    sPartsChangeDropActive = 0;
+    if (kind == 0) return;
     removeOldestTbox();
-    cf::CfObjectTbox* actor = gmCreateTbox(n, row, pos, ang);
-    ml::CVec3 vec = *pos;
-    vec.y += 0.1f;
-    actor->setPos(&vec);
-    actor->setRotY(ang);
-    actor->setObjScale(1.5f);
-    actor->field_73C = id;
-    addTboxInfo(actor);
-    cf::CfSoundMan::playActorSound(0, sPartsChangeDropSoundIds[n], 0, 0, 1.0f);
+    cf::CfObjectTbox* box = gmCreateTbox(kind, row, pos, ang);
+    ml::CVec3 boxPos = *pos;
+    boxPos.y += 0.1f;
+    box->setPos(&boxPos);
+    box->setRotY(ang);
+    box->setObjScale(1.5f);
+    box->field_73C = id;
+    addTboxInfo(box);
+    cf::CfSoundMan::playActorSound(0, sPartsChangeDropSoundIds[kind], 0, 0, 1.0f);
 }
 
-// A removed enemy leaves its work slot. When that empties a slot whose run
-// is not finished, the element's claim on the slot is dropped and the slot
-// leaves the party list; an enemy that was beaten (engaged, not silenced,
-// drops enabled) leaves an item drop keyed on the slot's row -- or on its
-// own row when it never belonged to a slot.
-void cf::CPartsChangeMan::ReleaseEntryWithDrop(cf::CfObjectActor* obj, int silent, int dropEnabled) {
-    bool engaged = isActorEngaged(obj);
-    u16 slotId = static_cast<CfObjectEne*>(obj)->mPopSerial;
-    CfPartyInfo* slot = FindActorById(slotId);
-    if (slot != 0) {
-        if (slot->UnregisterEntry(obj) == 0) {
+// The box comes with the last enemy of a party, or with an enemy that is in none.
+void cf::CPartsChangeMan::removeFromParty(cf::CfObjectActor* obj, int isSilent, int canDrop) {
+    bool isDefeated = isActorDefeated(obj);
+    u16 serial = static_cast<CfObjectEne*>(obj)->mPopSerial;
+    CfPartyInfo* party = findParty(serial);
+    if (party != 0) {
+        if (party->removeMember(obj) == 0) {
             return;
         }
-        if ((slot->mFieldA0 & 1) == 0) {
-            CfPartsElem4C* elem = FindPartsElem(obj);
-            if (elem != 0) {
-                elem->field_22 = 0;
-                if (engaged && (elem->field_1E & 0x200) != 0) {
-                    elem->field_1E |= 0x80;
+        if ((party->mFlags & CfPartyInfo::FLAG_USED) == 0) {
+            CfPopPoint* point = findPointOf(obj);
+            if (point != 0) {
+                point->mPartySerial = 0;
+                if (isDefeated && (point->mFlags & CfPopPoint::FLAG_LARGE_FILES) != 0) {
+                    point->mFlags |= CfPopPoint::FLAG_DEFEATED;
                 }
             }
-            mPartyList.remove(slot);
-            if (engaged && silent == 0 && dropEnabled != 0) {
-                u16 row = slot->mField9A;
-                u32 dropId = obj->mObjectId;
-                CPartsChange_SpawnItemDrop(dropId, row, obj->getPosVector(), 1, obj->getRotY());
+            mPartyList.remove(party);
+            if (isDefeated && isSilent == 0 && canDrop != 0) {
+                u16 row = party->mDropRow;
+                u32 objectId = obj->mObjectId;
+                CPartsChange_SpawnItemDrop(objectId, row, obj->getPosVector(), 1, obj->getRotY());
             }
         }
-    } else if (slotId == 0 && engaged && silent == 0 &&
-               dropEnabled != 0) {
+    } else if (serial == 0 && isDefeated && isSilent == 0 && canDrop != 0) {
         u16 row = obj->getDataIndex();
-        u32 dropId = obj->mObjectId;
-        CPartsChange_SpawnItemDrop(dropId, row, obj->getPosVector(), 0, obj->getRotY());
+        u32 objectId = obj->mObjectId;
+        CPartsChange_SpawnItemDrop(objectId, row, obj->getPosVector(), 0, obj->getRotY());
     }
-    if (slot == 0) {
-        CfPartsElem4C* elem = FindPartsElem(obj);
-        if (elem != 0 && engaged && (elem->field_1E & 0x200) != 0) {
-            elem->field_1E |= 0x80;
+    if (party == 0) {
+        CfPopPoint* point = findPointOf(obj);
+        if (point != 0 && isDefeated && (point->mFlags & CfPopPoint::FLAG_LARGE_FILES) != 0) {
+            point->mFlags |= CfPopPoint::FLAG_DEFEATED;
         }
     }
 }
 
-cf::CPartsChangeMan* spPartsLandmarkTable;
-cf::CPartsChangeMan* spPartsActorTable;
-unsigned char sPartsChangeEntryActive;
-short sPartsChangeScratch;
+cf::CPartsChangeMan* spPartsChangeManMap;
+cf::CPartsChangeMan* spPartsChangeMan;
+unsigned char sPartsChangeDropActive;
+short sPartsChangeForcedBox; // kind of box, 0 to draw it
 short sPartsChangeLoadState;
-void CPartsChange_SetLoadFlag(int arg) {
-    if (spPartsActorTable == 0) return;
-    spPartsActorTable->mFieldB278 = (unsigned short)arg;
-    if (arg == 0) return;
-    spPartsActorTable->mFieldB276 = 0;
+
+void CPartsChange_RequestScan(int isRequested) {
+    if (spPartsChangeMan == 0) return;
+    spPartsChangeMan->mIsScanRequested = (u16)isRequested;
+    if (isRequested == 0) return;
+    spPartsChangeMan->mStartDelay = 0;
 }
 
-// 0x14C: first of the 16 eight-byte slots whose leading word is zero, found
-// by a fully unrolled scan. Slot 0 doubles as scratch: when the caller passes
-// flag 1 and the free slot is not slot 0, slot 0's payload is moved into the
-// free slot and slot 0 becomes the target. Fills the slot with the object's
-// 0x3F10 id (second word cleared), mirrors the id/count into the object and
-// bumps the live-slot count. Returns 0 when all 16 slots are occupied.
-int cf::CfPartyInfo::RegisterEntry(CfObjectEne* obj, u32 arg3, u32 flags) {
+int cf::CfPartyInfo::addMember(CfObjectEne* obj, u32 row, u32 group) {
     s32 slot = -1;
     for (u32 i = 0; i < 16; i++) {
-        if (mSlots[i][0] == 0) {
+        if (mMembers[i].mObjectId == 0) {
             slot = (s32)i;
             break;
         }
     }
     if (slot >= 0) {
-    if (slot > 0 && flags == 1) {
+        if (slot > 0 && group == 1) {
+            // The leader takes the first place.
+            u32 last = (u32)slot;
+            mMembers[last].mObjectId = mMembers[0].mObjectId;
+            slot = 0;
+            mMembers[last].field_4 = mMembers[0].field_4;
+        }
         u32 idx = (u32)slot;
-        mSlots[idx][0] = mSlots[0][0];
-        slot = 0;
-        mSlots[idx][1] = mSlots[0][1];
-    }
-    u32 idx2 = (u32)slot;
-    mSlots[idx2][0] = obj->mObjectId;
-    mSlots[idx2][1] = 0;
-    obj->mPopSerial = (u16)mField94;
-    obj->field_0x45c6 = (u16)slot;
-    mFieldA2 = (s16)(mFieldA2 + 1);
-    return 1;
+        mMembers[idx].mObjectId = obj->mObjectId;
+        mMembers[idx].field_4 = 0;
+        obj->mPopSerial = (u16)mSerial;
+        obj->mGroupSlot = (u16)slot;
+        mMemberCount = (s16)(mMemberCount + 1);
+        return 1;
     }
     return 0;
 }
 
-// 0x8C: clear the actor-entry slot holding obj's 0x3F10 id and decrement the
-// live-slot counter; when it hits zero the entry is marked empty.
-int cf::CfPartyInfo::UnregisterEntry(CfObjectActor* obj) {
-    // One combined guard keeps a single shared `li r3,0` epilogue (retail jumps
-    // both early-outs and the loop fall-through to the same block).
+int cf::CfPartyInfo::removeMember(CfObjectActor* obj) {
     if (obj != 0 && obj->mObjectId != 0) {
-        u32 (*p)[2] = mSlots;
+        Member* member = mMembers;
         for (u32 i = 0; i < 16; i++) {
-            // Retail re-reads the 0x3F10 id every iteration: the loop reads it
-            // through the const accessor, which CSE keeps apart from the
-            // guard's plain field load.
-            if ((*p)[0] == obj->getObjectId()) {
-                mSlots[i][0] = 0;
-                mSlots[i][1] = 0;
-                s16 c = mFieldA2 - 1;
-                mFieldA2 = c;
-                if (c <= 0) {
-                    mFieldA2 = 0;
-                    mField94 = 0;
-                    mFieldA0 &= ~1u;
+            // Retail reads the id again for every member: through the const accessor.
+            if (member->mObjectId == obj->getObjectId()) {
+                mMembers[i].mObjectId = 0;
+                mMembers[i].field_4 = 0;
+                s16 count = mMemberCount - 1;
+                mMemberCount = count;
+                if (count <= 0) {
+                    mMemberCount = 0;
+                    mSerial = 0;
+                    mFlags &= ~FLAG_USED;
                 }
                 return 1;
             }
-            p++;
+            member++;
         }
     }
     return 0;
 }
 
-cf::CfObjectActor* cf::CfPartyInfo::ResolveLinkedObj() {
-    return PcActorOf(mSlots[0][0]);
+cf::CfObjectActor* cf::CfPartyInfo::getLeader() {
+    return PcActorOf(mMembers[0].mObjectId);
 }
 
-int cf::CfPartyInfo::HasAnyEntry() {
-    // Scan the 16 {id, data} records for a live id. The 16-count loop
-    // unrolls 8x into the retail two-trip CTR form and keeps the dead
-    // per-iteration induction update (li r4,0 / addi r4,r4,7).
+int cf::CfPartyInfo::hasMembers() {
     for (s32 i = 0; i < 16; i++) {
-        if (mSlots[i][0] != 0) return 1;
+        if (mMembers[i].mObjectId != 0) return 1;
     }
     return 0;
 }
 
-// 0xE4: 16-slot, 8-byte-stride search for a non-zero voice id (MWCC unrolls
-// it 8x under a 2x counted outer loop); -1 when absent.
-int cf::CfPartyInfo::FindVoiceIndex(u32 key) {
-    if (key != 0) {
+int cf::CfPartyInfo::findMemberId(u32 objectId) {
+    if (objectId != 0) {
         for (s32 i = 0; i < 16; i++) {
-            if (mSlots[i][0] == key) return i;
+            if (mMembers[i].mObjectId == objectId) return i;
         }
     }
     return -1;
 }
 
-u32 cf::CfPartyInfo::GetSlotEntryAt(unsigned long idx) {
-    return mSlots[idx][0];
+u32 cf::CfPartyInfo::getMemberId(unsigned long idx) {
+    return mMembers[idx].mObjectId;
 }
 
-cf::CfObjectActor* cf::CfPartyInfo::GetEnemySlotAt(u32 idx) {
-    return PcActorOf(mSlots[idx][0]);
+cf::CfObjectActor* cf::CfPartyInfo::getMember(u32 idx) {
+    return PcActorOf(mMembers[idx].mObjectId);
 }
 
-// First sweep of ResolveSlotReplayIds: live actors lose the 0x04000000 state bit, dead slots whose id
-// still resolves are emptied.
+// No member is the leader any more.
 // name-guess. Retail numbers this loop's counter like a local of an inlined call.
-inline void cf::CfPartyInfo::releaseMembers() {
+inline void cf::CfPartyInfo::cleanMembers() {
     for (s32 i = 0; i < 16; i++) {
-        cf::CfObjectActor* act = PcActorOf(mSlots[i][0]);
-        if (act != 0) {
-            act->mKindFlags &= ~0x04000000u;
-        } else if (PcActorOf(mSlots[i][0]) != 0) {
-            mSlots[i][0] = 0;
+        cf::CfObjectActor* member = PcActorOf(mMembers[i].mObjectId);
+        if (member != 0) {
+            member->mKindFlags &= ~0x04000000u;
+        } else if (PcActorOf(mMembers[i].mObjectId) != 0) {
+            mMembers[i].mObjectId = 0;
         }
     }
 }
 
-// 0x1A8: three sweeps over the 16 eight-byte id slots at self+0.
-//  1. resolve each slot: live actors lose 0x20 from their 0x3F00 flags,
-//     dead slots whose id still resolves are zeroed;
-//  2. the first slot arms the object's 0x40000 flag and mirrors the actor's
-//     0x3F28 replay id into self+0x98/0x9A (the 0x9A mirror is skipped when
-//     bit 2 of self+0xA0 is set and 0x9A is already non-zero);
-//  3. each live slot's 0x3F28 id is looked up in the BDAT name column: a
-//     "2" result commits that id and breaks out, otherwise a 1-in-100 roll
-//     (<= 30) commits it while the 0x9A mirror is unset.
-void cf::CfPartyInfo::ResolveSlotReplayIds() {
-    releaseMembers();
-    cf::CfObjectActor* act0 = PcActorOf(mSlots[0][0]);
-    if (act0 != 0) {
-        act0->mKindFlags |= 0x04000000u;
-        mField98 = act0->mDataIndex;
-        if ((mFieldA0 & 4) == 0 || mField9A == 0) {
-            mField9A = act0->mDataIndex;
+// Marks the first member as leader and picks the enemy the box is drawn from: one of the named kind 2 if there is one, else
+// the leader or, with a chance, another member.
+void cf::CfPartyInfo::updateLeader() {
+    cleanMembers();
+    cf::CfObjectActor* leader = PcActorOf(mMembers[0].mObjectId);
+    if (leader != 0) {
+        leader->mKindFlags |= 0x04000000u;
+        mLeaderRow = leader->mDataIndex;
+        if ((mFlags & FLAG_NAMED_DROP) == 0 || mDropRow == 0) {
+            mDropRow = leader->mDataIndex;
         }
     } else {
-        mField98 = 0;
+        mLeaderRow = 0;
     }
-    BdatHeader* bdat = ::cf::CfBdat::spCurBtlEneListFileData;
+    BdatHeader* bdat = CfBdat::spCurBtlEneListFileData;
     for (s32 i = 0; i < 16; i++) {
-        cf::CfObjectActor* act = PcActorOf(mSlots[i][0]);
-        if (act != 0) {
-            u16 replay = act->getDataIndex();
-            BdatValue val = getBdatStringColumnValue(
-                bdat, "named", (s32)replay);
-            u8 b = val.b;
-            if (b == 2) {
-                mField9A = replay;
-                mFieldA0 |= 4;
+        cf::CfObjectActor* member = PcActorOf(mMembers[i].mObjectId);
+        if (member != 0) {
+            u16 row = member->getDataIndex();
+            BdatValue named = getBdatStringColumnValue(bdat, "named", (s32)row);
+            u8 kind = named.b;
+            if (kind == 2) {
+                mDropRow = row;
+                mFlags |= FLAG_NAMED_DROP;
                 break;
             }
             if (ml::math::mtRand(100) <= 30) {
-                if ((mFieldA0 & 4) == 0 ||
-                    mField9A == 0) {
-                    mField9A = replay;
+                if ((mFlags & FLAG_NAMED_DROP) == 0 || mDropRow == 0) {
+                    mDropRow = row;
                 }
             }
-        } else if (mSlots[i][0] != 0) {
-            mSlots[i][0] = 0;
+        } else if (mMembers[i].mObjectId != 0) {
+            mMembers[i].mObjectId = 0;
         }
     }
 }
 
-void CPartsChange_RemoveListNode(reslist<CfPartyInfo*>* list, CfPartyInfo* const* key) {
-    // Same shape as matched unlinkNodesByKey (code_800B06A4): next before
-    // cur, next loaded first in the loop body → cur r8 / next r7.
+void CPartsChange_UnlinkParty(reslist<CfPartyInfo*>* list, CfPartyInfo* const* key) {
     _reslist_node<CfPartyInfo*>* sentinel = list->mStartNodePtr;
     _reslist_node<CfPartyInfo*>* next;
     _reslist_node<CfPartyInfo*>* cur = sentinel->mNext;

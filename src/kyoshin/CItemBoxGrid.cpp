@@ -2059,7 +2059,7 @@ float CItemBoxGridFull::GetItemValueFloat(CItemData* item) {
     // Bit 2 of the weapon flags scales the damage by character 1's arts data
     // word (x1.5), capped at 999.
     if (BdatGetU8Direct(wpn, "flag", id) & 4) {
-        int mul = val * (u16)CtrlObjectParam_GetCharEntry(1)->getArtsDataWord();
+        int mul = val * (u16)CtrlObjectParam_GetCharEntry(1)->getTableLevel();
         val = 1.5f * mul;
         if (val >= 999) val = 999;
     }

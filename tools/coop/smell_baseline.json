@@ -1499,9 +1499,7 @@
   "src/kyoshin/CKizunagram.hpp": {},
   "src/kyoshin/CLoad.cpp": {},
   "src/kyoshin/CLoad.hpp": {},
-  "src/kyoshin/CMainMenu.cpp": {
-   "goto_count": 9
-  },
+  "src/kyoshin/CMainMenu.cpp": {},
   "src/kyoshin/CMainMenu.hpp": {},
   "src/kyoshin/CMapSel.cpp": {
    "c_style_ptr_cast": 2,
@@ -1649,7 +1647,6 @@
   "src/kyoshin/CTalkWindow.hpp": {},
   "src/kyoshin/CTaskGame.cpp": {
    "extern_cpp_decl": 3,
-   "goto_count": 14,
    "reg_local": 1
   },
   "src/kyoshin/CTaskGame.hpp": {},
@@ -1735,8 +1732,7 @@
   "src/kyoshin/action/CActParamData.cpp": {
    "c_style_prim_ptr_cast": 8,
    "goto_count": 10,
-   "ptr_to_int_cast": 1,
-   "reinterpret_cast": 7
+   "reinterpret_cast": 6
   },
   "src/kyoshin/action/CActParamData.hpp": {},
   "src/kyoshin/cf/CActParamAnimGame.cpp": {
@@ -1822,14 +1818,13 @@
   "src/kyoshin/cf/CTaskGameEffAfter.cpp": {},
   "src/kyoshin/cf/CTaskGameEffAfter.hpp": {},
   "src/kyoshin/cf/CTaskREvent.cpp": {
-   "c_style_prim_ptr_cast": 3,
    "c_style_ptr_cast": 1
   },
   "src/kyoshin/cf/CTaskREvent.hpp": {},
   "src/kyoshin/cf/CTaskREvtSequence.cpp": {
-   "c_style_prim_ptr_cast": 8,
-   "c_style_ptr_cast": 4,
-   "reinterpret_cast": 5,
+   "c_style_prim_ptr_cast": 5,
+   "c_style_ptr_cast": 3,
+   "reinterpret_cast": 1,
    "void_ptr": 2
   },
   "src/kyoshin/cf/CTaskREvtSequence.hpp": {},
@@ -2008,9 +2003,7 @@
   },
   "src/kyoshin/cf/CtrlEnemy.cpp": {},
   "src/kyoshin/cf/CtrlEnemy.hpp": {},
-  "src/kyoshin/cf/CtrlMoveBase.cpp": {
-   "c_style_ptr_cast": 1
-  },
+  "src/kyoshin/cf/CtrlMoveBase.cpp": {},
   "src/kyoshin/cf/CtrlMoveBase.hpp": {},
   "src/kyoshin/cf/CtrlMoveEne.cpp": {
    "extern_cpp_decl": 2
@@ -2063,7 +2056,7 @@
    "void_ptr": 27
   },
   "src/kyoshin/cf/IResInfo.hpp": {
-   "void_ptr": 21
+   "void_ptr": 20
   },
   "src/kyoshin/cf/ResourceIndexTable.hpp": {},
   "src/kyoshin/cf/chain/CChain.cpp": {
@@ -2144,7 +2137,6 @@
    "memset_this": 2
   },
   "src/kyoshin/cf/object/CActorParam.cpp": {
-   "goto_count": 4,
    "memset_this": 1,
    "pseudo_member": 1
   },
@@ -2341,9 +2333,7 @@
   },
   "src/kyoshin/cfsys/CfObjectImpl.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplBase.hpp": {},
-  "src/kyoshin/cfsys/CfObjectImplEne.cpp": {
-   "goto_count": 6
-  },
+  "src/kyoshin/cfsys/CfObjectImplEne.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplEne.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplMove.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplMove.hpp": {},
@@ -2358,8 +2348,7 @@
   "src/kyoshin/cfsys/CfObjectImplTbox.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplTbox.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {
-   "c_style_ptr_cast": 2,
-   "goto_count": 48
+   "c_style_ptr_cast": 2
   },
   "src/kyoshin/cfsys/CfObjectImplWalker.hpp": {},
   "src/kyoshin/cfsys/CfWalkerCore.hpp": {

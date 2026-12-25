@@ -27,7 +27,7 @@ CREvtMovie::~CREvtMovie() {
 
 // vfunc_08: if scriptData->counter == currentTick + 1, stop playback.
 void CREvtMovie::vfunc_08() {
-    if (mScriptData->mCounter == EvtSeqGetWalkIndex() + 1) {
+    if (mScriptData->mCounter == EvtSeqGetStep() + 1) {
         evtStopMoviePlayback();
     }
 }
@@ -38,7 +38,7 @@ void CREvtMovie::vfunc_08() {
 // If scriptData->counter == currentTick and not already playing,
 // builds "/ev/realtime/" + scriptName + ".sfd" and starts playback
 void cf::CREvtMovie::startPlayback() {
-    if (this->mScriptData->mCounter != EvtSeqGetWalkIndex()) return;
+    if (this->mScriptData->mCounter != EvtSeqGetStep()) return;
 
     // Check if already playing or finished
     if (evtHasMoviePlayer() != 0) return;
@@ -62,21 +62,21 @@ void cf::CREvtMovie::startPlayback() {
     std::strcat(buf.mPath, name);
     buf.mLength += eLen;
 
-    evtStartMoviePlayback(buf.mPath, 1, EvtSeqGetC4FlagBit1());
+    evtStartMoviePlayback(buf.mPath, 1, EvtSeqMoviesUseMem2());
     this->mFlag19 = 0;
 }
 
 // CREvtMovie::vfunc_1C: Build SFD path and start playback (with timing checks)
 // Checks counter (currentTick + 1), timing, and memory availability
 void cf::CREvtMovie::vfunc_1C() {
-    if (this->mScriptData->mCounter != EvtSeqGetWalkIndex() + 1) return;
+    if (this->mScriptData->mCounter != EvtSeqGetStep() + 1) return;
 
     // Check if already playing or finished
     if (evtHasMoviePlayer() != 0) return;
 
     // Check timing: elapsed time since last event. The
     // delta is signed (retail compares it with cmpwi).
-    int elapsed = EvtSeqGetEntryLimit() - EvtSeqGetCounter100();
+    int elapsed = EvtSeqGetStepLength() - EvtSeqGetStepFrame();
     if (elapsed >= 25) return;  // too early
 
     // Check memory availability
@@ -104,14 +104,14 @@ void cf::CREvtMovie::vfunc_1C() {
     std::strcat(buf.mPath, name);
     buf.mLength += eLen;
 
-    evtStartMoviePlayback(buf.mPath, 1, EvtSeqGetC4FlagBit1());
+    evtStartMoviePlayback(buf.mPath, 1, EvtSeqMoviesUseMem2());
     this->mFlag19 = 0;
 }
 
 // CREvtMovie::togglePlayback: Build SFD path and start/stop playback
 // If playing, stops. Otherwise, starts with flag 0.
 void cf::CREvtMovie::togglePlayback() {
-    if (this->mScriptData->mCounter != EvtSeqGetWalkIndex()) return;
+    if (this->mScriptData->mCounter != EvtSeqGetStep()) return;
 
     // If currently playing, stop
     if (evtIsMoviePaused() != 0) {
@@ -136,7 +136,7 @@ void cf::CREvtMovie::togglePlayback() {
         std::strcat(buf.mPath, name);
         buf.mLength += eLen;
 
-        evtStartMoviePlayback(buf.mPath, 0, EvtSeqGetC4FlagBit1());
+        evtStartMoviePlayback(buf.mPath, 0, EvtSeqMoviesUseMem2());
         this->mFlag19 = 1;
     }
     this->mFlag19 = 1;

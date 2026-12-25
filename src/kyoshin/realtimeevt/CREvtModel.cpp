@@ -73,7 +73,7 @@ void CREvtModel::vfunc_1C() {
     if (mField34 < 4) {
         CREvtModelParam* data = mPtr1C;
         if (data->mToggleFrame[mField34] != 0 &&
-            EvtSeqGetCounter104() == mPtr1C->mToggleFrame[mField34]) {
+            EvtSeqGetFrame() == mPtr1C->mToggleFrame[mField34]) {
             if (!isFlag(0x400)) {
                 setFlag(0x400);
             } else {

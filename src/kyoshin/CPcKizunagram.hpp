@@ -97,9 +97,9 @@ struct CPcKizunaCompactSlot {         // 0xD bytes
 struct CPcKizunaCompact {             // 0xAD bytes
     CPcKizunaCompactSlot slots[0xb];  // 0x00 .. 0x8E
     u8 _pad8F;                        // 0x8F
-    u32 field_0x90;                   // 0x90 (from field_0x884)
-    u8 data94[0x14];                  // 0x94 .. 0xA7 (from data888)
-    u32 field_0xA8;                   // 0xA8 (from field_0x89C)
+    u32 mLinkPoints;                   // 0x90 (from mLinkPoints)
+    u8 mRowSp[0x14];                  // 0x94 .. 0xA7 (from mRowSp)
+    u32 mActiveSlot;                   // 0xA8 (from mActiveSlot)
 };
 
 

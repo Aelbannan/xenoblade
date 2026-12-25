@@ -2,8 +2,6 @@
 #include "kyoshin/menu/CMenuSkipTimer.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
-// Auto-scaffolded catalog TU for kyoshin/cf/CtrlRemote
-// Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
@@ -11,18 +9,12 @@
 #include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
-// harness_catalog.hpp removed: it pulls CTaskGameEff.hpp ->
-// CfObjectImplMove.hpp, whose ScnColi_QueryVertical decl clashes with
-// CtrlMoveBase.hpp (via CtrlPc.hpp). Nothing in this TU needs it.
 
 #include "kyoshin/cf/CtrlRemote.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/code_8028130C.hpp"
-// CtrlPc.hpp scaffolds
-// returning signature (CtrlRemote.hpp). Hide the scaffold decl so the two do
-// not conflict (the hidden name is never referenced in this TU).
 #include "kyoshin/cf/CtrlPc.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadTask.hpp"
@@ -43,8 +35,7 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-// Pad-config mask tables (US .data 0x80527E98 standard, 0x80527F10 classic
-// controller), indexed by pad action.
+// Pad buttons of each action, for the Wii Remote and the classic controller.
 u32 sPadMasks[30] = {
     0x0, 0x20, 0x20, 0x20, 0x10, 0x0,
     0x8, 0x1000, 0x1, 0x2, 0x0, 0x4,
@@ -66,18 +57,16 @@ u32 getPadConfigEntry(int index) {
                                                       : sPadMasks[index];
 }
 
-// Retail setPadConfigEntry: store into the standard table (CtrlPad's ctor
-// installs its defaults through here).
+// Changes the standard table.
 void setPadConfigEntry(int index, u32 value) {
     sPadMasks[index] = value;
 }
 
-// Retail 0x800995BC.
 cf::CtrlRemote::CtrlRemote(CfObjectMove* owner, int arg) : CtrlPc(owner, arg) {
-    mField25C = 0;
+    mMoveAngleLogPos = 0;
     mField260 = 0;
     for (int i = 0; i < 32; i++) {
-        mFloats1DC[i] = 0.0f;
+        mMoveAngleLog[i] = 0.0f;
     }
     CPadManager::updateLongHoldTimerThreshold(0xa);
 }
@@ -111,22 +100,16 @@ f32 cf::CtrlRemote::getStickY()
     return v / 55.0f;
 }
 
-// Target us-80099690. Per-frame remote-control update: when neither the
-// 0x20 nor the 0x400000 global gate is set, reset the +0x04 flag word and
-// the low byte of +0x2C, run the state virtual sweep, refresh the voice-
-// owner 4-gate and mirror it into the 0x800 flag range, then (outside menu
-// mode) re-aim via vf37 and push one sample into the 32-float ring buffer.
+// Update of the party leader: reads the pad, then runs the actions.
 void cf::CtrlRemote::updateInput()
 {
     if (((gmGameFlags & 0x02000000) | (gmGameFlags & 0x400)) != 0) {
         return;
     }
 
-    // clear +0x04, keep only the low byte of +0x2C
     mInputFlags = 0;
     mCtrlFlags &= 0xFF;
 
-    // State-refresh virtual sweep.
     menuBattleSweep();
     decideAction();
     updateBattleState();
@@ -140,7 +123,6 @@ void cf::CtrlRemote::updateInput()
     aimVoiceOwner();
     updateAim();
 
-    // Gate 4 on the embedded voice-owner interface: arm the 0x800 range.
     if (player()->checkStateFlags(4) != 0) {
         player()->mImpl->toggleObjectMask8(0x800, 1);
     }
@@ -155,27 +137,23 @@ void cf::CtrlRemote::updateInput()
         CUICfManager::queueMainMenu();
     }
 
-    // Push one sample into the float ring: the constant while the cutscene
-    // bit is clear, else the current target angle; wrap at 32 entries.
+    // Remember the move angle.
     if ((mInputFlags & 0x200) == 0) {
-        u32 i = mField25C;
-        mField25C = i + 1;
-        mFloats1DC[i] = 100.0f;
+        u32 i = mMoveAngleLogPos;
+        mMoveAngleLogPos = i + 1;
+        mMoveAngleLog[i] = 100.0f;
     } else {
-        u32 i = mField25C;
-        mField25C = i + 1;
-        mFloats1DC[i] = mMoveAngle;
+        u32 i = mMoveAngleLogPos;
+        mMoveAngleLogPos = i + 1;
+        mMoveAngleLog[i] = mMoveAngle;
     }
-    if ((s32)mField25C >= 0x20) {
-        mField25C = 0;
+    if ((s32)mMoveAngleLogPos >= 0x20) {
+        mMoveAngleLogPos = 0;
     }
 }
 
-// Target us-800998d0. Player-aim update: probe the player's control gates
-// and battle-manager state, then derive the aim fields (mStickAngle/mMoveAngle /
-// mFaceAngle/mMoveRate) from the voice-owner target positions, the stick
-// bytes, and the 0x1000 flag-range state. The final pass mirrors the
-// aim-sector bits into mInputFlags and re-aims at the battle target.
+// Reads the stick: move angle and rate, and the direction bits relative to the target. While the
+// player can't steer, the leader stands still or, in a chain attack, walks to its target.
 void cf::CtrlRemote::decideAction()
 {
     cf::CfCam* gm8;
@@ -210,10 +188,10 @@ void cf::CtrlRemote::decideAction()
         }
     }
 
-    // Player-state probe 0xb: re-aim the facing angle from the vf25 vector.
+    // Status 0xB: sways.
     if (player()->isStatusActive(0xb) != 0) {
         ml::CVec3 vec;
-        if (faceTargetVec(&vec) != 0 && (gmGameFlags & 0x4000000) == 0) {
+        if (calcSwayDir(&vec) != 0 && (gmGameFlags & 0x4000000) == 0) {
             f32 v = ml::math::atan2Rad(vec.x, vec.z);
             mMoveRate = 0.4f;
             mMoveAngle = v;
@@ -223,9 +201,7 @@ void cf::CtrlRemote::decideAction()
         }
     }
 
-    // Control-gate guard chain: any active gate/state routes to the
-    // aim/fallback block below; the fully-clear path takes the voice-owner
-    // sub-gate (DD0) branch.
+    // The player can't steer.
     if (player()->hasActorStatus(1) != 0 ||
         player()->hasActorStatus(2) != 0 ||
         player()->hasActorStatus(8) != 0 ||
@@ -243,9 +219,6 @@ void cf::CtrlRemote::decideAction()
         inBattle != 0 ||
         timerNZ != 0 ||
         (player()->getAnimTarget() != NULL && player()->getAnimTarget()->isHeld())) {
-        // Fallback: clear the 0x800 aim range unless the aim timer already
-        // ran out, and drop the facing angle when the 0x8 gate or menu state
-        // is active.
         if (vf14res == 0 || mMoveRate > 0.0f) {
             player()->mImpl->toggleObjectMask8(0x800, 1);
             if (player()->isStatusActive(0xb) == 0) {
@@ -261,13 +234,11 @@ void cf::CtrlRemote::decideAction()
             }
         }
         if (inBattle != 0 || timerNZ != 0) {
-            updateActMain();
+            approachActionTarget();
         } else {
             return;
         }
     } else {
-        // DD0: voice-owner chain gate - when the 0x800 aim range is set and the
-        // battle chain is idle, clear the range flags.
         if (vf14res != 0 && player()->checkStateFlags(4) == 0) {
             if (player()->hasActorStatus(3) != 0 ||
                 player()->hasActorStatus(6) != 0 ||
@@ -285,7 +256,7 @@ void cf::CtrlRemote::decideAction()
             mInputFlags.set(0x200);
         }
 
-        // 0x803 gate: engage the 0x1000 aim range toward the action source.
+        // In battle within 15 metres of the target: face it.
         if (player()->hasActorStatus(0x803) != 0) {
             if (actionSrc != 0 &&
                 (actionSrc->getPos() - player()->getPos()).lenSq() < 225.0f) {
@@ -303,7 +274,7 @@ void cf::CtrlRemote::decideAction()
             }
         }
 
-        // 0xa gate: aim-sector flags from the action-source bearing.
+        // Direction bits relative to the target.
         if (player()->hasActorStatus(0xa) == 0) {
             if (actionSrc == 0 || player()->mImpl->hasAnyFlags(0x1000) == 0) {
                 if (mInputFlags.test(0x200)) {
@@ -414,10 +385,7 @@ void cf::CtrlRemote::decideAction()
 
 float cf::CActorParam::getSpeedRate() { return mCurrentStats.speedRate; }
 
-// Target us-8009abb4. Pad-handler gate: when the global "demo/idle" state
-// word clears, run a battery of player-state probes; if none of them flag a
-// blocking condition, mirror the current menu-state bitmask into mInputFlags
-// bit 0 (set when the arts/menu mask is active, clear otherwise).
+// Input flag 1: the button of pad entry 2 is pressed while nothing is selected.
 void cf::CtrlRemote::pollPadLatchBit()
 {
     bool flag = true;
@@ -467,12 +435,8 @@ void cf::CtrlRemote::pollPadLatchBit()
     }
 }
 
-// Target us-8009ae84. Control-gate sweep: probe the player's control word
-// (gates 1, 2, 0x803, 0x802). When the 0x803 gate is active, run the
-// menu/battle-state mask sweep that derives the aim/voice flags (flagA /
-// flagB) and pushes them into the game-manager sub-object via
-// cfCam_andcUnk04 / cfCam_setClear04; the final pass mirrors the 0x400 flag
-// range state into the 0x3 range.
+// Camera: holding or tapping the camera button switches between following the target (camera
+// flag 0x10) and looking ahead (0x100).
 void cf::CtrlRemote::updateAim()
 {
     cf::CfGameManager::getInstance();
@@ -543,9 +507,6 @@ void cf::CtrlRemote::updateAim()
                         CPad* s6 = getPad();
                         if ((s6->mHeldButtonFlags & mask6) != 0 ||
                             (getPad()->mHeldButtonFlags & getPadConfigEntry(29)) != 0) {
-                            // Either menu-state word is set: clear the
-                            // 0x2000 flag range unless the 0x8000 menu bit
-                            // is already active.
                             u32 mf4 = gm8->mFlags.mBits;
                             if ((mf4 & 0x8000) == 0) {
                                 if ((mf4 & 0x10) != 0) {
@@ -631,7 +592,6 @@ void cf::CtrlRemote::updateAim()
             }
         }
     } else {
-        // 0x803 gate clear: voice-owner state probe.
         if (player()->checkStateFlags(0x100) == 0) {
             flagB = 1;
         }
@@ -640,7 +600,6 @@ void cf::CtrlRemote::updateAim()
         }
     }
 
-    // Merge point: push the derived flags into the game-manager sub-object.
     if (actionSrc == 0) {
         flagB = 1;
     }
@@ -659,8 +618,6 @@ void cf::CtrlRemote::updateAim()
         gm8->setLookatSrc(actionSrc->getPosVector());
     }
 
-    // 0x802 gate: clear the 0x20 flag range when the mask-19 word is set
-    // and neither 0x200 nor 0x20 is already active.
     if (player()->hasActorStatus(0x802) != 0) {
         u32 maskC = getPadConfigEntry(19);
         CPad* sC = getPad();
@@ -669,14 +626,11 @@ void cf::CtrlRemote::updateAim()
         }
     }
 
-    // Mirror the 0x400 flag range state into the 0x3 range.
     gm8->setFlag(0x3, player()->mImpl->hasAnyFlags(0x400) == 0);
 }
 
-// Target us-8009b858. Menu/battle-state sweep: probe the player control
-// gates, then combine the vf37 menu-state words with the action-source
-// presence to drive the 0x3ED4 flag ranges (0x400 / 0x4000), the +0x2C aim
-// mirror bits, and the camera shake requests.
+// Target selection: button entry 7 asks for a target (control flag 0x200), entry 1 cancels it
+// (0x400), entries 8 and 9 step to the next one (0x100000/0x80000).
 void cf::CtrlRemote::menuBattleSweep()
 {
     cf::CfGameManager::getInstance();
@@ -702,12 +656,8 @@ void cf::CtrlRemote::menuBattleSweep()
     int flag31 = 0;
     int flag30 = 0;
 
-    // The pad-mask ternary is written inline at each use site: retail keeps
-    // the selected mask in a callee-saved register and leaves the freshly
-    // loaded menu-state word in r0, which only falls out of this expression
-    // shape.
     if (actionSrc == NULL) {
-        // No action source: gate the 0x4000 range purely on the vf37 words.
+        // No target yet.
         if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(7)) != 0) {
             int keep = (getActivePad()->mTurboPressButtonFlags & getPadConfigEntry(8)) != 0 ||
                        (getActivePad()->mTurboPressButtonFlags & getPadConfigEntry(9)) != 0;
@@ -725,7 +675,6 @@ void cf::CtrlRemote::menuBattleSweep()
             }
         }
     } else {
-        // Action source present: the 0x10 menu word arms both flags.
         if ((getActivePad()->mShortPressButtonFlags & getPadConfigEntry(7)) != 0) {
             if (cf::CfGameManager::isClassicController(-1) == 0) {
                 flag30 = 1;
@@ -738,8 +687,6 @@ void cf::CtrlRemote::menuBattleSweep()
         if (((getActivePad()->mTurboPressButtonFlags & getPadConfigEntry(5)) != 0 &&
              (getActivePad()->mHeldButtonFlags & getPadConfigEntry(7)) != 0) ||
             mPlayer->mImpl->hasAnyFlags(0x4000) != 0) {
-            // State probe 0x11 either sets flag30 or clears the 0x4000
-            // range.
             if (mPlayer->isStatusActive(0x11) == 0) {
                 if (mPlayer->hasActorStatus(3) != 0) {
                     flag30 = 1;
@@ -748,7 +695,6 @@ void cf::CtrlRemote::menuBattleSweep()
                 }
             }
         } else if ((getActivePad()->mPressedButtonFlags & getPadConfigEntry(1)) != 0) {
-            // Gate-3 probe plus the 0x04 menu word sets flag30.
             if (mPlayer->hasActorStatus(3) != 0 &&
                 mPlayer->isStatusActive(0x11) == 0) {
                 if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(16)) == 0) {
@@ -759,8 +705,6 @@ void cf::CtrlRemote::menuBattleSweep()
     }
 
     if (flag30 != 0) {
-        // Arm the 0x4000 range and mirror the 0x400 bit into +0x2C unless the
-        // voice-owner chain already holds the 0x100 flag.
         if (mPlayer->checkStateFlags(0x100) == 0) {
             mPlayer->mImpl->toggleObjectMask8(0x4000, 1);
             mCtrlFlags |= 0x400;
@@ -770,8 +714,7 @@ void cf::CtrlRemote::menuBattleSweep()
         }
     }
     if (flag31 != 0) {
-        // Clear the 0x4000 range, swap +0x2C bit 0x400 for 0x200, and request
-        // the camera shake matching the 0x803 gate state.
+        // Ask the selector for a target.
         mPlayer->mImpl->clearObjectFlags(0x4000);
         mCtrlFlags = (mCtrlFlags & ~0x400) | 0x200;
         if (mPlayer->hasActorStatus(0x803) == 0) {
@@ -805,8 +748,6 @@ void cf::CtrlRemote::menuBattleSweep()
         (getActivePad()->mHeldButtonFlags & 0x10000000) != 0) {
         return;
     }
-    // Mirror the 0x08 menu-word bits into +0x2C (mask idx 9 -> 0x80000,
-    // mask idx 8 -> 0x100000).
     if ((getActivePad()->mTurboPressButtonFlags & getPadConfigEntry(9)) != 0) {
         mCtrlFlags |= 0x80000;
         return;
@@ -816,11 +757,7 @@ void cf::CtrlRemote::menuBattleSweep()
     }
 }
 
-// Target us-8009c160. Remote-control command dispatch: after the 0x400
-// global gate and the basic arts gates pass, branch on the 0x800 sub-object
-// flag and the embedded voice-owner 0x100/0x200 flags to either trigger the
-// camera enum-list sweep (0x20 mask), request voice-owner state changes, or
-// mirror the menu-word bits into mInputFlags (0x4 camera / 0x8 sudden-commu).
+// Drawing and putting away the weapon: input flags 4 and 8. (name-guess)
 void cf::CtrlRemote::pollActionLatchBit8()
 {
     cf::CfGameManager::getInstance();
@@ -853,8 +790,6 @@ void cf::CtrlRemote::pollActionLatchBit8()
     if (player()->checkStateFlags(0x100) != 0) {
         if (player()->hasActorStatus(0x803) == 0 ||
             player()->hasActorStatus(0x1f) != 0) {
-            // Camera-sweep path: only when the voice/battle target exists,
-            // its cutscene bit is clear, and the handle resolves.
             cf::CActParamAnimGame* sub3f60 = player()->mTarget[0];
             if (sub3f60 != NULL && (sub3f60->mMoveFlags & 0x2) == 0) {
                 if (MapFx_ResolveOwner(handle) != 0) {
@@ -932,8 +867,6 @@ void cf::CtrlRemote::pollActionLatchBit8()
 
 void cf::CtrlRemote::menuComboSweep()
 {
-    // The actor-list count is local to the battle-menu gate below; the
-    // circular list is walked only when the menu mask reaches that branch.
     cf::CfObject* handle = findObjectById(Selector_GetInstance()->mPrimary.mResult);
     if (handle == 0) {
         return;
@@ -943,9 +876,6 @@ void cf::CtrlRemote::menuComboSweep()
         return;
     }
     u32 bs = cf::CBattleManager::getInstance()->mChain.mHead.mState;
-    // Second comparison commuted: two same-operand unsigned compares with
-    // the same branch target get fused by MWCC into a subi/cmpli range
-    // check; commuting keeps retail's two cmplwi branches.
     int inBattle = bs >= 1u && 0x18u >= bs;
     if (inBattle != 0) {
         return;
@@ -959,10 +889,7 @@ void cf::CtrlRemote::menuComboSweep()
     u32 mask = getPadConfigEntry(24);
     u32 mf0 = getPad()->mHeldButtonFlags;
     if ((mf0 & mask) != 0) {
-        // Count the battle-manager's circular actor list from its +0x28
-        // reslist sentinel; a solo (or empty) party cannot trigger the
-        // menu-state sweeps below. The sentinel is held for the whole walk
-        // and compared against the advancing node each iteration.
+        // Nobody to give orders to.
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
         if ((s32)bm->mActorList2.size() <= 1) {
             return;
@@ -979,8 +906,7 @@ void cf::CtrlRemote::menuComboSweep()
         u32 mask1 = getPadConfigEntry(26);
         u32 mf1 = getPad()->mPressedButtonFlags;
         if ((mf1 & mask1) != 0) {
-            // Menu-state block 1: clear every actor accessor's combo word and the
-            // 0x10 state bit, noting whether any accessor already had either set.
+            // Cancel every order.
             bool flag = false;
             CfEnumListHolder holder1;
             cf::CfObjEnumList* list = holder1.get();
@@ -1003,8 +929,7 @@ void cf::CtrlRemote::menuComboSweep()
             u32 mask2 = getPadConfigEntry(25);
             u32 mf2 = getPad()->mPressedButtonFlags;
             if ((mf2 & mask2) != 0) {
-                // Menu-state block 2: restore each accessor's combo word to the
-                // voice handle's id, flagging accessors that were out of sync.
+                // Have everyone attack the selected target.
                 bool flag2 = false;
                 CfEnumListHolder holder2;
                 cf::CfObjEnumList* list2 = holder2.get();
@@ -1014,8 +939,6 @@ void cf::CtrlRemote::menuComboSweep()
                      i < holder2.get()->mObjList.mCount;
                      i++) {
                     cf::CfObjectActor* acc = MapFx_ResolveOwner(holder2.get()->getObjectAt(i));
-                    // Retail reloads the voice handle id from the handle each
-                    // iteration (lwz r4, 0x74(r31) inside the loop body).
                     u32 hv = handle->getObjectId();
                     if (acc->mOrderTargetId != hv || (acc->ring.unk4 & 0x10) != 0) {
                         flag2 = true;
@@ -1032,8 +955,7 @@ void cf::CtrlRemote::menuComboSweep()
                 u32 mask3 = getPadConfigEntry(27);
                 u32 mf3 = getPad()->mPressedButtonFlags;
                 if ((mf3 & mask3) != 0) {
-                    // Menu-state block 3: zero every accessor's combo word and set
-                    // the 0x10 state bit, then re-arm the voice chain.
+                    // Have everyone come back to the leader.
                     bool flag3 = false;
                     CfEnumListHolder holder3;
                     cf::CfObjEnumList* list3 = holder3.get();
@@ -1057,16 +979,10 @@ void cf::CtrlRemote::menuComboSweep()
     }
 }
 
-// Target us-8009cb94. Remote-control event pump: run the party-menu target
-// search over the player's sub3ED4 state, bail on sudden-commu activity and
-// on the menu-state word gate, apply the arts-select window-state actions,
-// then (once the 0xA state gate passes) dispatch one of six voice/battle
-// commands built from the player's +0x3F10 word; case 4 arms the chain
-// timer instead.
+// Runs the choice the player made in the party gauge or vision prompt: starts the action for it
+// or, with a full gauge, the chain attack.
 void cf::CtrlRemote::artsWindowDispatch()
 {
-    // Declaration order drives MWCC's saved-GPR assignment
-    // (fd=r26, sub=r27, bmFlag=r28, mode=r29 in retail).
     cf::CfObjectActor* obj374;
     u32 chainId;
     cf::CVision* vision;
@@ -1094,10 +1010,6 @@ void cf::CtrlRemote::artsWindowDispatch()
 
     fd = GetZealObjPtr();
     if (fd != NULL) {
-        // Arts-select window-state dispatch: window value 1 drives the
-        // select-state machine (slot 0xF4 closed / slots 0xF0 with the new
-        // page plus a UI refresh pair); value 5 flags the enum-list object
-        // once the select state sits in pages 1/2.
         u32 sel = fd->mKind;
         if (sel == 1) {
             switch (fd->getZealResult()) {
@@ -1148,7 +1060,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.entry.flags = 0;
         prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
-            player()->mTarget[0]->getAnimModelId();
+            player()->mTarget[0]->getCurrentActionId();
             player()->startAct(1, 0, -1, 1);
         }
         break;
@@ -1161,7 +1073,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.entry.flags = 0;
         prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
-            player()->mTarget[0]->getAnimModelId();
+            player()->mTarget[0]->getCurrentActionId();
             player()->startAct(1, 0, -1, 1);
         }
         break;
@@ -1174,7 +1086,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.entry.flags = 0;
         prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
-            player()->mTarget[0]->getAnimModelId();
+            player()->mTarget[0]->getCurrentActionId();
             player()->startAct(1, 0, -1, 1);
         }
         break;
@@ -1187,7 +1099,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.entry.flags = 0;
         prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
-            player()->mTarget[0]->getAnimModelId();
+            player()->mTarget[0]->getCurrentActionId();
             player()->startAct(1, 0, -1, 1);
         }
         break;
@@ -1200,7 +1112,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         prm.entry.flags = 0;
         prm.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_PASSTHROUGH;
         if (player()->mTarget[0] != NULL) {
-            player()->mTarget[0]->getAnimModelId();
+            player()->mTarget[0]->getCurrentActionId();
             player()->startAct(1, 0, -1, 1);
         }
         break;
@@ -1223,8 +1135,6 @@ void cf::CtrlRemote::artsWindowDispatch()
         return;
     }
 
-    // Common tail: re-arm the 0x800 flag range, install the command block
-    // when a voice id was selected, then notify the voice owner.
     player()->mImpl->toggleObjectMask8(0x800, 1);
     if (prm.entry.b9 != cf::CAIActionEntry::AI_ACTION_TYPE_0) {
         player()->ringPrepend(&prm);
@@ -1233,17 +1143,12 @@ void cf::CtrlRemote::artsWindowDispatch()
     battleCommuBrightOut();
 }
 
-// CfObjectImplPc's two empty slots (vtable +0xF4, +0xF0); retail emits
-// their out-of-line definitions here.
+// They stand here in retail.
 void cf::CfObjectImplPc::nopF4() {}
 
 void cf::CfObjectImplPc::nopF0(u32 arg) {}
 
-// Target us-8009d094. Menu/voice state gate: when the global demo flag and
-// the 0x04000000 game-manager flag are clear, mirror three probe results into
-// the high bits of mCtrlFlags: voice-owner busy (bit 0x20000000), and two
-// menu-state words read through vf37() gated by the 0x40000 actor-flag range
-// (bits 0xA0000000 / 0x40000000).
+// Requests to look at the target, talk or open a treasure box (control flags 0x200000 to 0x800000).
 void cf::CtrlRemote::aimVoiceOwner()
 {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
@@ -1277,15 +1182,11 @@ void cf::CtrlRemote::aimVoiceOwner()
     }
 }
 
-// Tail-call wrapper: report whether the [0x800,0x1000) flag range is set on
-// the player actor's +0x3ED4 flag object (virtual slot 0x40).
 int cf::CtrlRemote::isMoveAngleAbsolute()
 {
     return player()->mImpl->hasAnyFlags(0x800);
 }
 
-// Returns 1 when the 0x800 flag range is set, else 1 when the 0x1000 range is
-// clear (inverse of the second query).
 u32 cf::CtrlRemote::isTurnAllowed()
 {
     if (player()->mImpl->hasAnyFlags(0x800) != 0) {

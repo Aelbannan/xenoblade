@@ -809,7 +809,7 @@ void CMenuBattlePlayerState::refreshHpText(CMenuBattlePlayerStateSlot* slot) {
 // "N_HpGauge_Max" pane size.
 void CMenuBattlePlayerState::updateHpGauge(CMenuBattlePlayerStateSlot* slot) {
     u32 cost = 0;
-    u8 row = slot->mActorStatusTable->field_0x89C;
+    u8 row = slot->mActorStatusTable->mActiveSlot;
     for (u8 i = 1; i < 6; i++) {
         if (slot->mActorStatusTable->slots[row].entries[i].word == 0) {
             if (slot->mActorByteSnapshot <= 8) {
@@ -821,7 +821,7 @@ void CMenuBattlePlayerState::updateHpGauge(CMenuBattlePlayerStateSlot* slot) {
         }
     }
 
-    f32 points = slot->mActorStatusTable->data888[row];
+    f32 points = slot->mActorStatusTable->mRowSp[row];
     f32 needed = cost;
     bool valid = points && needed;
     f32 ratio = valid ? points / needed : 0.0f;

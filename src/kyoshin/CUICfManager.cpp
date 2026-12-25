@@ -675,7 +675,7 @@ void CUICfManager::FlagEvent1(int id, int a1, int a2) {
         u16 exp = BdatGetU16ByTableKey("JNL_playaward", "exp", award);
         if (exp != 0) {
             for (int i = 1; i <= 8; i++) {
-                CtrlObjectParam_GetCharEntry(i)->applyArtsRankUp(exp, 0, 0);
+                CtrlObjectParam_GetCharEntry(i)->gainExpApSp(exp, 0, 0);
             }
         }
         break;

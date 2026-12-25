@@ -1,6 +1,4 @@
 #include "monolib/core/CView.hpp"
-// Auto-scaffolded catalog TU for kyoshin/cfsys/CfObjectImplWalker
-// Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
@@ -118,27 +116,18 @@ void cf::CfObjectImplWalker::updateState() {
     }
 }
 
-// Per-frame battle-state watcher for the walker's own battle object
-// (retail labels L2DE0..L313C mirrored with gotos to keep the branch shape).
 cf::CCharEffect* cf::CfObjectImplPc::getCharEffect() { return &mEffect; }
 
+// Per-frame defeat watcher: ends the game when the bound battle object asks
+// for it, and while the walker is down either revives it or, once time or the
+// party gauge has run out, starts the game over.
 void cf::CfObjectImplWalker::onBattleChange() {
     CfObjectImplPc::onBattleChange();
     if (gmPauseFlags & 0x00080000) return;
 
-    f32 dist;
-
-    // Gate: needs a bound battle object, the 0x800 state clear, and bit 0x80
-    // in its flag word.
-    if (mActor->mTarget[0] == 0) goto L2DE0;
-    if (cf::CfGameManager::getNullPtrC(0x800) != 0) goto L2DE0;
-    if (!(mActor->mTarget[0]->mMoveFlags &
-          0x80)) {
-        goto L2DE0;
-    }
-    // If the bound battle object belongs to the player and area step 0x82
-    // has not been taken yet, take it now.
-    {
+    if (mActor->mTarget[0] != 0 && cf::CfGameManager::getNullPtrC(0x800) == 0 &&
+        (mActor->mTarget[0]->mMoveFlags & 0x80)) {
+        // The player's first time here counts as an award.
         cf::CfObjectActor* playerObj = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
         if (mActor == playerObj) {
             if (cf::CfGameManager::getAwardCount(0x82) == 0) {
@@ -146,107 +135,66 @@ void cf::CfObjectImplWalker::onBattleChange() {
                 cf::CfGameManager::queueAward(0x82);
             }
         }
+        if (cf::CBattleManager::getInstance() != 0) {
+            cf::CBattleManager::getInstance()->mPartyGauge.setClamped(0);
+        }
+        cf::CfGameManager::beginGameOver(1);
     }
-L2DBC:
-    if (cf::CBattleManager::getInstance() != 0) {
-        cf::CBattleManager::getInstance()->mPartyGauge.setClamped(0);
-    }
-    cf::CfGameManager::beginGameOver(1);
-L2DE0:
-    // Move-value changed?
     if (mActor->getMaxHp() == 0.0f) return;
 
-    {
-        cf::CfObjectActor* bo = mActor;
-        if (bo->hasActorStatus(0x1c) == 0) goto L30FC;
-    }
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) goto L2EA0;
-
-    // Accumulate elapsed time against one target-frame window.
-    mField3A0 = mField3A0 + gmScene->getFrameDelta();
-    {
-        f32 frames = (f32)(CDeviceVI::getTargetFramerate() * 0x3c);
-        if (!(mField3A0 >= frames)) goto L2EA0;
-    }
-    cf::CfGameManager::beginGameOver(0);
-    mField3A0 = 0.0f;
-L2EA0:
-    // Track the battle manager's current target record; when the flag probe
-    // is set and the record is live, a matching id disarms and exits early.
-    {
-        cf::CVisionSub* rec = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) goto L2EE8;
-        if (rec == 0) goto L2EE8;
-        // Either record id matching our move sub-object handle disarms.
-        if (rec->mTargetId == mActor->mObjectId) goto L30FC;
-        if (rec->mActorId == mActor->mObjectId) goto L30FC;
-    }
-L2EE8:
-    {
-    dist = *mActor->getAttackTimer();
-    CfEnumListHolder holder;
-    {
-        holder.get()->startEnumObjects(0x20, 0x800);
-
-        // Battle-start candidate gate: player-side battle object, no party
-        // member fighting, non-empty enum list.
-        if (mActor->mTarget[0] == 0) goto L3030;
-        if (mActor->mTarget[0]->calcAnimBlendWeight(0) == 0)
-            goto L3030;
-        if (mActor->mTarget[0]->mMoveFlags & 0x100)
-            goto L3030;
-        if (mActor->mActorFlags & 0x02000000) goto L3030;
-        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x200) != 0) goto L3030;
-        {
-            cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-            if (bm->mActorList3.size() != 0) goto L3030;
+    if (mActor->hasActorStatus(0x1c) != 0) {
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
+            // Game over after 60 seconds.
+            mField3A0 = mField3A0 + gmScene->getFrameDelta();
+            f32 frames = (f32)(CDeviceVI::getTargetFramerate() * 0x3c);
+            if (mField3A0 >= frames) {
+                cf::CfGameManager::beginGameOver(0);
+                mField3A0 = 0.0f;
+            }
         }
-        if (holder.get()->mObjList.mCount == 0) goto L3030;
+        // Nothing happens to the two actors of a running vision.
+        cf::CVisionSub* rec = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0 || rec == 0 ||
+            (rec->mTargetId != mActor->mObjectId && rec->mActorId != mActor->mObjectId)) {
+            f32 dist = *mActor->getAttackTimer();
+            CfEnumListHolder holder;
+            holder.get()->startEnumObjects(0x20, 0x800);
 
-        // Start the battle: notify the battle hooks, arm the move
-        // sub-object's fight command and close the manager call.
-        mActor->addHp(1.0f);
-        mActor->initTension();
-        mActor->startAct(0x2f, 1, -1, 1);
-        mActor->setStateBitMask(0x200);
-        cf::CfGameManager::cancelGameOver();
-        goto L313C;
+            // Out of battle with a party member left: stand up again.
+            if (mActor->mTarget[0] != 0 && mActor->mTarget[0]->hasReachedEnd(0) != 0 &&
+                !(mActor->mTarget[0]->mMoveFlags & 0x100) && !(mActor->mActorFlags & 0x02000000) &&
+                cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x200) == 0 &&
+                cf::CBattleManager::getInstance()->mActorList3.size() == 0 &&
+                holder.get()->mObjList.mCount != 0) {
+                mActor->addHp(1.0f);
+                mActor->initTension();
+                mActor->startAct(0x2f, 1, -1, 1);
+                mActor->setStateBitMask(0x200);
+                cf::CfGameManager::cancelGameOver();
+                return;
+            }
+            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
+                holder.get()->startEnumObjects(0x20, 0x1000);
+                if (dist > 5.0f) {
+                    // Nobody can revive the walker: the party gauge is not
+                    // full, no helper is left or the battle is over.
+                    if (cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue < 0x64 ||
+                        holder.get()->mObjList.mCount == 0 ||
+                        cf::CBattleManager::getInstance()->mActorList2.size() == 0 ||
+                        (mActor->mActorFlags & 0x02000000)) {
+                        cf::CfGameManager::beginGameOver(0);
+                    }
+                    if (mActor->mTarget[0] != 0 && (mActor->mTarget[0]->mMoveFlags & 0x100)) {
+                        cf::CfGameManager::beginGameOver(0);
+                    }
+                }
+            }
+        }
     }
-L3030:
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) goto L30F0;
-    holder.get()->startEnumObjects(0x20, 0x1000);
-    // Distance decayed past the threshold?
-    if (!(dist > 5.0f)) goto L30F0;
-    {
-        cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        if (bm->mPartyGauge.gaugeValue < 0x64) goto L30C4;
-        if (holder.get()->mObjList.mCount == 0) goto L30C4;
-        // Count live battles on the second list; an empty chain or the
-        // multi-battle flag disarms.
-        if (cf::CBattleManager::getInstance()->mActorList2.size() != 0 &&
-            !(mActor->mActorFlags & 0x02000000)) goto L30CC;
-    }
-L30C4:
-    cf::CfGameManager::beginGameOver(0);
-L30CC:
-    // Battle-object flag word still armed?
-    if (mActor->mTarget[0] == 0) goto L30F0;
-    if (!(mActor->mTarget[0]->mMoveFlags &
-          0x100)) {
-        goto L30F0;
-    }
-    cf::CfGameManager::beginGameOver(0);
-L30F0:;
-    }
-L30FC:
-    // Re-run the 0x1c query; on a miss the timer resets.
-    {
-        cf::CfObjectActor* bo2 = mActor;
-        if (bo2->hasActorStatus(0x1c) != 0) goto L313C;
+    // Back on its feet: the timer starts anew.
+    if (mActor->hasActorStatus(0x1c) == 0) {
         mField3A0 = 0.0f;
     }
-L313C:
-    return;
 }
 
 // Battle-entry/exit sync for the walker: arms the battle-entry notification
@@ -302,29 +250,19 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
     // Battle-exit forwarding: when the target actor differs from the move
     // sub-object's current target, bounce the notification to the selector
     // or the move sub-object depending on the battle-manager state.
-    {
-        if (Selector_GetInstance()->getTargetId() == 0) goto L3600;
-        u32 gid2 = Selector_GetInstance()->getTargetId();
-        if (gid2 == mActor->CObjectParam_getTargetId()) goto end;
-        if (mActor->isStatusActive(0x11) != 0) goto end;
-        if (mActor->mImpl->hasAnyFlags(0x800) == 0) {
-            goto L35D8;
+    if (Selector_GetInstance()->getTargetId() != 0) {
+        if (Selector_GetInstance()->getTargetId() != mActor->CObjectParam_getTargetId() &&
+            mActor->isStatusActive(0x11) == 0) {
+            // During a chain attack the walker needs a move target first.
+            if (mActor->mImpl->hasAnyFlags(0x800) == 0 ||
+                (cf::CBattleManager::getInstance()->isChainActive() &&
+                 mActor->getMove()->mTargetId != 0) ||
+                (cf::CBattleManager::getInstance()->mChainState.mState != 0 &&
+                 mActor->getMove()->mTargetId != 0)) {
+                rebindHandler(Selector_GetInstance()->getTargetId());
+            }
         }
-        u8 b = cf::CBattleManager::getInstance()->mChain.mHead.mState;
-        bool ok = (cf::CHAIN_STATE_START <= b && b <= cf::CHAIN_STATE_END_VOICES);
-        if (ok) {
-            if (mActor->getMove()->mTargetId != 0) goto L35D8;
-        }
-        if (cf::CBattleManager::getInstance()->mChainState.mState == 0) goto end;
-        if (mActor->getMove()->mTargetId == 0) goto end;
-    }
-L35D8:
-    rebindHandler(Selector_GetInstance()->getTargetId());
-    goto end;
-L3600:
-    if (mActor->CObjectParam_getTargetId() == 0) goto end;
-    if (gmGameFlags & 0x1000000) goto end;
-    {
+    } else if (mActor->CObjectParam_getTargetId() != 0 && !(gmGameFlags & 0x1000000)) {
         if (Selector_GetInstance()->issueRequest(0x80000003, 0, mActor->CObjectParam_getTargetId()) != 0) {
             if (cf::CBattleManager::getInstance()->CheckUnk84Flag(1) != 0) {
                 resolveActorRef();
@@ -334,8 +272,6 @@ L3600:
             mActor->dispatchItemLoad(0x800000);
         }
     }
-end:
-    return;
 }
 
 // Per-frame battle-state sync: asks the move sub-object's battle sub-object
@@ -359,7 +295,7 @@ void cf::CfObjectImplWalker::dispatchBattleSub() {
         if (sub->isTargetRequested() != 0) {
             Selector_GetInstance()->reissueRequest();
         }
-        if (sub->vfunc1C() != 0) {
+        if (sub->isRetargetRequested() != 0) {
             Selector_GetInstance()->reissueRequest();
         }
         sub->vfunc30();
@@ -502,7 +438,7 @@ void cf::CfObjectImplWalker::noopDC() {
                     if (memberId == 8) memberId = 3;
                     UIWin_BuildFlagBufRec(3, actor->mDataIndex, memberId);
                 }
-                CtrlObjectParam_SetWorkTailValue(npc->mDataIndex);
+                CtrlObjectParam_SetLastTalkNpc(npc->mDataIndex);
             } else if ((actor->mKindFlags & cf::CfObject::KIND_POINT) || (actor->mKindFlags & cf::CfObject::KIND_ATTR)) {
                 UIWin_BuildFlagBufRec(5, actor->mDataIndex, 0);
             }
@@ -525,9 +461,9 @@ void cf::CfObjectImplWalker::onBattleEntry(CActParamAnim* src) {
 // Battle-object command dispatch (battle id must match the walker's own):
 // routes sub-object commands (0x12 arts, 0x7 fight, 0x2/0x4 target queries)
 // to the move sub-object / battle manager.
-void cf::CfObjectImplWalker::driveTransition(CActParamAnim* src, u32 cmd, u32 a4, u32 a5, u32 a6) {
+void cf::CfObjectImplWalker::driveTransition(CActParamAnim* src, u32 cmd, const CActParamRec* rec, u32 a5, u32 a6) {
     if (src != mActor->mTarget[0]) return;
-    CfObjectImplPc::driveTransition(src, cmd, a4, a5, a6);
+    CfObjectImplPc::driveTransition(src, cmd, rec, a5, a6);
     switch (cmd) {
         case 0x12:
             mActor->setStateBitFlag(4);
@@ -538,26 +474,19 @@ void cf::CfObjectImplWalker::driveTransition(CActParamAnim* src, u32 cmd, u32 a4
             mActor->mObjectFlags &= ~cf::CfObject::OBJ_FADE_OUT;
             Selector_GetInstance()->setRequestParams( 0x80000004, 0x4002, 0);
             break;
-        case 0x2: {
-            cf::CfObjectActor* bo = mActor;
-            if (bo->hasActorStatus(3) != 0) {
+        case 0x2:
+            if (mActor->hasActorStatus(3) != 0) {
                 cf::CBattleManager::getInstance()->registerBattleActor(mActor);
             }
             break;
-        }
-        case 0x4: {
-            cf::CfObjectActor* bo = mActor;
+        case 0x4:
             // Either target query hitting arms the battle-exit notification.
-            if (bo->hasActorStatus(1) != 0) goto battle_exit;
-            bo = mActor;
-            if (bo->hasActorStatus(2) == 0) goto battle_skip;
-        battle_exit:
-            mActor->dispatchItemLoad(0xE);
-            CUIWindowManager::closeAll(1, 0);
-        battle_skip:
+            if (mActor->hasActorStatus(1) != 0 || mActor->hasActorStatus(2) != 0) {
+                mActor->dispatchItemLoad(0xE);
+                CUIWindowManager::closeAll(1, 0);
+            }
             mActor->setStateBitFlag(0x100);
             break;
-        }
     }
 }
 
@@ -708,7 +637,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
         mgr->CObjectParam_setTargetId(mActor->mObjectId);
         cf::CActParamAnimGame* sub = mgr->mTarget[0];
         if (sub != 0) {
-            if (!sub->mData.mSubA.mField00.test(0x400000)) {
+            if (!sub->mData.mMain.mFlags.test(ACT_FLAG_NO_TALK_VOICE)) {
                 if (mgr->mKindFlags & 0x80000000) {
                     mgr->requestVoice(
                         0x1195, -1, 1.0f, 30.0f);
@@ -742,10 +671,7 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
             }
             awardCount8F();
         }
-        goto L4C30;
-    }
-    // Non-talk actor: route through the cast checks and the area hooks.
-    if ((f64 & 0x4000) != 0 || (f64 & 0x8000) != 0) {
+    } else if ((f64 & cf::CfObject::KIND_POINT) || (f64 & cf::CfObject::KIND_ATTR)) {
         cf::CfObjectPoint* point =
             dynamic_cast<cf::CfObjectPoint*>(actor);
         if (point->getKind() == 0xc) return;
@@ -772,166 +698,157 @@ void cf::CfObjectImplWalker::dispatchObjectFunc52() {
                 }
             }
         }
-        goto L4C30;
+    } else if (f64 & 0x100) {
+        return;
     }
-    if (f64 & 0x100) return;
-L4C30:
     CUIWindowManager::clearSelectNum();
     mActor->setStateBitFlag(1);
     mActor->dispatchItemLoad(1);
     mActor->clearAttackTimer();
 }
 
-// Battle arts-state machine: uses the bdat table for the current battle
-// state (field_388) to pick the next action row, then advances the state or
-// resets the walker's battle fields. Returns 1 when a step was taken.
+// Party talk in three steps: the walker opens it, a party member answers (well or
+// badly, depending on their relation) and after a good answer the walker replies.
+// The lines come from the pctalk tables. Returns 1 when a line was started, 0
+// when the talk is over.
 int cf::CfObjectImplWalker::stepBattleArts(int battleId, int slot) {
     const char* tbl[3] = {"pctalk_01", "pctalk_02", "pctalk_02"};
     CBdat* bdat = CBdat::getInstance();
-    if (battleId == 0) goto reset;
-    if (mField388 == BATTLE_ARTS_STEP_3) goto reset;
-    if (hasAnyFlags(0x8000) == 0) {
-        toggleObjectMask8(0x8000, true);
-        mField388 = BATTLE_ARTS_STEP_0;
-        mField384 = battleId;
-    }
-    BdatHeader* fp = CBdat::getInstance()->getFP(tbl[mField388]);
-    if (fp == 0) goto reset;
-    if (bdat == 0) goto reset;
-    int rowCount = Bdat_GetMaxRow_B1EC(fp);
-    switch (mField388) {
-    case BATTLE_ARTS_STEP_0: {
-        mField398 = slot;
-        cf::CfObject* obj = findObjectById((int)Selector_GetInstance()->getTargetId());
-        if (obj != NULL) {
-            obj->applyStateFlags(1);
+    if (battleId != 0 && mField388 != BATTLE_ARTS_STEP_3) {
+        if (hasAnyFlags(0x8000) == 0) {
+            toggleObjectMask8(0x8000, true);
+            mField388 = BATTLE_ARTS_STEP_0;
+            mField384 = battleId;
         }
-        // Retail keeps the row index in the probe register (r28) and the
-        // 1-based column index in r29.
-        for (int i = 0; i < rowCount; i++) {
-            int idx = i + 1;
-            BdatValue cKind = getBdatStringColumnValue(fp, "type", idx);
-            if (cKind.b == battleId) {
-                BdatValue cType = getBdatStringColumnValue(fp, "server", idx);
-                int speakerId;
-                int memberId = mActor->mDataIndex;
-                speakerId = cType.b;
-                if (memberId == 8) memberId = 3;
-                if (memberId == speakerId) {
-                    char* col3 =
-                        getBdatStringColumnValue(fp, "message", idx).str;
-                    CUIWindowManager::createTalk(mActor->mObjectId, col3, 1);
-                    mField388++;
-                    return 1;
+        BdatHeader* fp = CBdat::getInstance()->getFP(tbl[mField388]);
+        if (fp != 0 && bdat != 0) {
+            int rowCount = Bdat_GetMaxRow_B1EC(fp);
+            switch (mField388) {
+            case BATTLE_ARTS_STEP_0: {
+                mField398 = slot;
+                cf::CfObject* obj = findObjectById((int)Selector_GetInstance()->getTargetId());
+                if (obj != NULL) {
+                    obj->applyStateFlags(1);
                 }
-            }
-        }
-        goto reset;
-    }
-    case BATTLE_ARTS_STEP_1: {
-        if (mField398 == 0) {
-            // Random flag mask: 86% chance of picking one of two enum-filter
-            // bits, otherwise unfiltered.
-            u32 mask;
-            if (rand() % 100 < 0x56) {
-                mask = (rand() & 1) ? 0x100000 : 0x200000;
-            } else {
-                mask = 0;
-            }
-            CfEnumListHolder holder;
-            holder.get()->startEnumObjects(mask, 0);
-            mField394 = holder.get()->findFirstCleanObjectId();
-        }
-        cf::CfObjectMove* talk =
-            getMoveObject(findObjectById((int)mField394));
-        if (talk == 0) goto reset;
-        int t8c = talk->mDataIndex;
-        if (t8c == 8) t8c = 3;
-        // Separate loop variable: the slot param dies in case 0, so retail
-        // colors this counter freshly (r23) instead of extending the param.
-        for (int row = 0; row < rowCount; row++) {
-            int idx = row + 1;
-            BdatValue cKind = getBdatStringColumnValue(fp, "type", idx);
-            if (cKind.b == battleId) {
-                BdatValue cType = getBdatStringColumnValue(fp, "server", idx);
-                int speakerId;
-                int memberId = mActor->mDataIndex;
-                speakerId = cType.b;
-                if (memberId == 8) memberId = 3;
-                if (memberId == speakerId) {
-                    BdatValue cFight = getBdatStringColumnValue(fp, "receiver", idx);
-                    if (cFight.b == t8c) {
-                        // This column is indexed beyond byte 0, so it stays a
-                        // real pointer in a register (no round-trip).
-                        char* pTime =
-                            getBdatStringColumnValue(fp, "low_receiver", idx).str;
-                        // "MM" style two-digit seconds field (colon marker).
-                        s32 digit = (s8)pTime[9] - '0';
-                        if ((u8)pTime[0xb] == ':') {
-                            digit = digit * 10 + ((s8)pTime[0xa] - '0');
+                for (int i = 0; i < rowCount; i++) {
+                    int idx = i + 1;
+                    BdatValue cKind = getBdatStringColumnValue(fp, "type", idx);
+                    if (cKind.b == battleId) {
+                        BdatValue cType = getBdatStringColumnValue(fp, "server", idx);
+                        int speakerId;
+                        int memberId = mActor->mDataIndex;
+                        speakerId = cType.b;
+                        if (memberId == 8) memberId = 3;
+                        if (memberId == speakerId) {
+                            char* col3 =
+                                getBdatStringColumnValue(fp, "message", idx).str;
+                            CUIWindowManager::createTalk(mActor->mObjectId, col3, 1);
+                            mField388++;
+                            return 1;
                         }
-                        int hit = getGameFlag(
-                            getFlagInRange(FLAG_RANGE_PC_RELATE, digit + 1));
-                        mField390 = 0;
-                        if (rand() % 100 < hit * 0.02f * 0.6f + 20.0f) {
-                            mField390 = 1;
-                        }
-                        char* col5 = getBdatStringColumnValue(
-                            fp, mField390 ? "high_receiver"
-                                                : "low_receiver",
-                            idx).str;
-                        CUIWindowManager::createTalk(talk->mObjectId, col5, 1);
-                        mField38C = idx;
-                        mField388++;
-                        cf::CfObjectMove* msub = mActor;
-                        talk->lookAtNode(msub, "JUhead");
-                        talk->applyStateFlags(1);
-                        awardCount91();
-                        return 1;
                     }
                 }
+                break;
+            }
+            case BATTLE_ARTS_STEP_1: {
+                if (mField398 == 0) {
+                    // 86 times out of 100 only one of two groups is asked, picked at
+                    // random, otherwise anybody.
+                    u32 mask;
+                    if (rand() % 100 < 0x56) {
+                        mask = (rand() & 1) ? 0x100000 : 0x200000;
+                    } else {
+                        mask = 0;
+                    }
+                    CfEnumListHolder holder;
+                    holder.get()->startEnumObjects(mask, 0);
+                    mField394 = holder.get()->findFirstCleanObjectId();
+                }
+                cf::CfObjectMove* talk =
+                    getMoveObject(findObjectById((int)mField394));
+                if (talk == 0) break;
+                int t8c = talk->mDataIndex;
+                if (t8c == 8) t8c = 3;
+                for (int row = 0; row < rowCount; row++) {
+                    int idx = row + 1;
+                    BdatValue cKind = getBdatStringColumnValue(fp, "type", idx);
+                    if (cKind.b == battleId) {
+                        BdatValue cType = getBdatStringColumnValue(fp, "server", idx);
+                        int speakerId;
+                        int memberId = mActor->mDataIndex;
+                        speakerId = cType.b;
+                        if (memberId == 8) memberId = 3;
+                        if (memberId == speakerId) {
+                            BdatValue cFight = getBdatStringColumnValue(fp, "receiver", idx);
+                            if (cFight.b == t8c) {
+                                char* pTime =
+                                    getBdatStringColumnValue(fp, "low_receiver", idx).str;
+                                // The label ends in the relation number, one or two digits before a colon.
+                                s32 digit = (s8)pTime[9] - '0';
+                                if ((u8)pTime[0xb] == ':') {
+                                    digit = digit * 10 + ((s8)pTime[0xa] - '0');
+                                }
+                                int hit = getGameFlag(
+                                    getFlagInRange(FLAG_RANGE_PC_RELATE, digit + 1));
+                                mField390 = 0;
+                                if (rand() % 100 < hit * 0.02f * 0.6f + 20.0f) {
+                                    mField390 = 1;
+                                }
+                                char* col5 = getBdatStringColumnValue(
+                                    fp, mField390 ? "high_receiver"
+                                                        : "low_receiver",
+                                    idx).str;
+                                CUIWindowManager::createTalk(talk->mObjectId, col5, 1);
+                                mField38C = idx;
+                                mField388++;
+                                cf::CfObjectMove* msub = mActor;
+                                talk->lookAtNode(msub, "JUhead");
+                                talk->applyStateFlags(1);
+                                awardCount91();
+                                return 1;
+                            }
+                        }
+                    }
+                }
+                break;
+            }
+            case BATTLE_ARTS_STEP_2: {
+                if (mField390 == 0) break;
+                char* col = getBdatStringColumnValue(
+                    fp, "high_server", mField38C).str;
+                CUIWindowManager::createTalk(mActor->mObjectId, col, 1);
+                cf::CfObjectMove* talk =
+                    getMoveObject(findObjectById((int)mField394));
+                if (talk != 0) {
+                    mActor->lookAtNode(talk, "JUhead");
+                }
+                mField388++;
+                return 1;
+            }
             }
         }
-        goto reset;
     }
-    case BATTLE_ARTS_STEP_2: {
-        if (mField390 == 0) goto reset;
-        char* col = getBdatStringColumnValue(
-            fp, "high_server", mField38C).str;
-        CUIWindowManager::createTalk(mActor->mObjectId, col, 1);
-        cf::CfObjectMove* talk =
-            getMoveObject(findObjectById((int)mField394));
-        if (talk != 0) {
-            mActor->lookAtNode(talk, "JUhead");
-        }
-        mField388++;
-        return 1;
+
+    // The talk is over or could not go on: everyone looks away again.
+    cf::CfObjectMove* talk =
+        getMoveObject(findObjectById((int)mField394));
+    if (talk != 0) {
+        talk->lookAtNode(0, "JUhead");
+        talk->applyStateFlags(3);
     }
-    default:
-        break;
+    cf::CfObjectMove* talk2 =
+        getMoveObject(
+            findObjectById((int)Selector_GetInstance()->getTargetId()));
+    if (talk2 != 0) {
+        mActor->lookAtNode(talk2, "JUhead");
     }
-reset:
-    {
-        cf::CfObjectMove* talk =
-            getMoveObject(findObjectById((int)mField394));
-        if (talk != 0) {
-            talk->lookAtNode(0, "JUhead");
-            talk->applyStateFlags(3);
-        }
-        cf::CfObjectMove* talk2 =
-            getMoveObject(
-                findObjectById((int)Selector_GetInstance()->getTargetId()));
-        if (talk2 != 0) {
-            mActor->lookAtNode(talk2, "JUhead");
-        }
-        mField384 = 0;
-        mField388 = BATTLE_ARTS_STEP_0;
-        mField38C = 0;
-        mField390 = 0;
-        mField398 = 0;
-        clearObjectFlags(0x8000);
-        return 0;
-    }
+    mField384 = 0;
+    mField388 = BATTLE_ARTS_STEP_0;
+    mField38C = 0;
+    mField390 = 0;
+    mField398 = 0;
+    clearObjectFlags(0x8000);
+    return 0;
 }
 
 // Battle-state gate for the walker: refuses while any battle/event is

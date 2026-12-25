@@ -1145,12 +1145,12 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
 
     // Start the second and third animations as the previous one ends.
     if (tag->field_84c != 0) {
-        if (speaker != NULL && speaker->mTarget[0]->calcAnimBlendWeight(0)) {
+        if (speaker != NULL && speaker->mTarget[0]->hasReachedEnd(0)) {
             startAnimSlot(speaker->mTarget[0], tag->field_848, 0, -1, 0);
             tag->field_84c = 0;
         }
     } else if (tag->field_854 != 0) {
-        if (speaker != NULL && speaker->mTarget[0]->calcAnimBlendWeight(0)) {
+        if (speaker != NULL && speaker->mTarget[0]->hasReachedEnd(0)) {
             startAnimSlot(speaker->mTarget[0], tag->field_850, 0, -1, 0);
             tag->field_854 = 0;
         }
@@ -1519,7 +1519,7 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
                 switch (k) {
                 case 0: {
                     cf::CActParamAnimGame* anim = speaker->mTarget[0];
-                    if (anim->mData.mSubA.mField00.test(0x80)) {
+                    if (anim->mData.mMain.mFlags.test(ACT_FLAG_TURN_OVER_ANIM)) {
                         tag->field_828 = ids[k];
                         tag->field_82c = 1;
                     } else {
@@ -1572,20 +1572,20 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
     if (tag->field_82c != 0) {
         if (tag->field_804 != 0 && speaker != NULL) {
             cf::CActParamAnimGame* anim = speaker->mTarget[0];
-            if (!anim->mData.mSubA.mField00.test(0x80) || anim->mData.mSubA.mField00.test(0x100)) {
+            if (!anim->mData.mMain.mFlags.test(ACT_FLAG_TURN_OVER_ANIM) || anim->mData.mMain.mFlags.test(ACT_FLAG_MAY_MOVE)) {
                 startAnimSlot(anim, tag->field_828, 0, -1, 0);
                 tag->field_82c = 0;
             }
         }
     } else if (tag->field_834 != 0) {
         if (tag->field_804 != 0 && speaker != NULL &&
-            speaker->mTarget[0]->calcAnimBlendWeight(0)) {
+            speaker->mTarget[0]->hasReachedEnd(0)) {
             startAnimSlot(speaker->mTarget[0], tag->field_830, 0, -1, 0);
             tag->field_834 = 0;
         }
     } else if (tag->field_83c != 0) {
         if (tag->field_804 != 0 && speaker != NULL &&
-            speaker->mTarget[0]->calcAnimBlendWeight(0)) {
+            speaker->mTarget[0]->hasReachedEnd(0)) {
             startAnimSlot(speaker->mTarget[0], tag->field_838, 0, -1, 0);
             tag->field_83c = 0;
         }

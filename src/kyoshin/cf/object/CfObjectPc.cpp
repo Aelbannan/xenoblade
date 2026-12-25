@@ -152,7 +152,7 @@ void cf::CfObjectPc::scanArtsEntries() {
     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(
         mDataIndex);
     for (int i = 0; i <= 5; i++) {
-        if (data->equip.getStats(i)->field_1A != 0) break;
+        if (data->equip.getStats(i)->armType != 0) break;
     }
 }
 
@@ -227,7 +227,7 @@ void cf::CfObjectPc::setupActionTable() {
         cf::CtrlObjectParamEntry* artsData = CtrlObjectParam_GetCharEntry(
             mDataIndex);
         if (getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData,
-            "wpn_type", artsData->field_02[5]).sb == 1) {
+            "wpn_type", artsData->mItemIds[5]).sb == 1) {
         installArts(0x70, 0xd);
             return;
         }
@@ -371,12 +371,12 @@ void cf::CfObjectPc::gainExpApSp(u32 arg1, u32 arg2, u32 arg3) {
         mAp = 0x05F60000u - 0x1F01u;
     }
     cf::CActorParamStatusTable* table = this->getStatusTable();
-    table->AddRowSp(table->field_0x89C, arg3);
+    table->AddRowSp(table->mActiveSlot, arg3);
     int acted = 0;
     // Drain the action queue through slot 0x35C.
     while (this->levelUp() != 0) {
         acted = 1;
-        arts->bumpArtsCounter(1);
+        arts->addLinkPoints(1);
     }
     BpsStateQueueDamage(mObjectId, arg1, arg2, arg3);
     if (arg3 != 0 && arts->reapplyArtsSet() != 0) {
@@ -404,7 +404,7 @@ int cf::CfObjectPc::levelUp() {
     if (spent <= 0) {
         cf::CtrlObjectParamEntry* data =
             CtrlObjectParam_GetCharEntry(mDataIndex);
-        data->raiseArtsLevelBy(1);
+        data->raiseLevelBy(1);
         this->setTableStats(
             data->mParam.getTableStats());
         u32 gained = this->getExp() + spent;

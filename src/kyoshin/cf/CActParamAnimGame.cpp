@@ -83,7 +83,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
 
     if (this->mMoveFlags.test(0x40)) {
         this->mMoveFlags.clear(0x40);
-    } else if (this->mData.mSubA.mField00.test(0x20)) {
+    } else if (this->mData.mMain.mFlags.test(ACT_FLAG_AIR)) {
         // Ground contact already tracked: probe straight down, then commit.
         ml::CVec3 start = this->mPos + ml::CVec3(0.0f, 2.0f, 0.0f);
         if (ScnColi_GetGroundMotion(&start, &this->mFloorMove, 0, 0, 0, -8.0f, 0.0f)) {
@@ -290,7 +290,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                 this->mMoveFlags.clear(0x800000);
             }
             if (ScnColi_HitHasFlag(0x400, selIdx) && this->mFlags.test(2) &&
-                !this->mData.mSubA.mField00.test(0x20)) {
+                !this->mData.mMain.mFlags.test(ACT_FLAG_AIR)) {
                 // Slippery ground: carry the speed over and drift down the slope.
                 ml::CVec3 normal;
                 ScnColi_CopyHitNormal(&normal, selIdx);
@@ -339,7 +339,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
     } else {
         this->mFlags.reset(0x200000);
     }
-    if (this->mClimbFlags.test(0x400) && this->mData.mSubA.mField00.test(0x20)) {
+    if (this->mClimbFlags.test(0x400) && this->mData.mMain.mFlags.test(ACT_FLAG_AIR)) {
         ml::CVec3 diff = this->mPos - this->mPrevPos;
         if (diff.lenSq() <= 64.0f) {
             if (isSegmentBlocked(this->mPos, this->mPrevPos, 0, 0x4000)) {
@@ -634,7 +634,7 @@ void cf::CActParamAnimGame::updateClimb() {
                         pos.x = contact.x - 0.08f * nx;
                         pos.z = contact.z - 0.08f * nz;
                     }
-                    if (this->mData.mSubA.mField00.test(0x100)) {
+                    if (this->mData.mMain.mFlags.test(ACT_FLAG_MAY_MOVE)) {
                         move *= 0.2f;
                         if (this->mObj != 0) {
                             ml::CVec3 resolved;
@@ -707,10 +707,10 @@ void cf::CActParamAnimGame::stepAnimFrame() {
     this->mClimbFlags.clear(0x1);
 
     // Water depths of the action data, then those of the actor.
-    f32 timerA = this->mData.getParamFloat0C();
+    f32 timerA = this->mData.getSwimHeight();
     if (timerA >= 0.0f) this->mSwimHeight = timerA;
     if (this->mSwimHeightOverride >= 0.0f) this->mSwimHeight = this->mSwimHeightOverride;
-    f32 timerB = this->mData.getParamFloat08();
+    f32 timerB = this->mData.getSwimDepth();
     if (timerB >= 0.0f) this->mSwimDepth = timerB;
     if (this->mSwimDepthOverride >= 0.0f) this->mSwimDepth = this->mSwimDepthOverride;
 
@@ -926,7 +926,7 @@ bool cf::CActParamAnimGame::startClimbOff(u32 type, u32 state) {
 
 // Grabs a climbing wall that the actor reaches in the air.
 bool cf::CActParamAnimGame::startWallGrab(u32 type) {
-    if (mData.mSubA.mField00.test(0x20) && probeClimbWall()) {
+    if (mData.mMain.mFlags.test(ACT_FLAG_AIR) && probeClimbWall()) {
         mClimbFlags.set(0x100);
         mDrift = ml::CVec3::zero;
         setAnimVelocity(this, &ml::CVec3::zero);
@@ -1362,7 +1362,7 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
         grounded = true;
         this->mMoveFlags.clear(0x1000);
         setAnimVelocity(this, &ml::CVec3(0.0f, 0.0f, 0.0f));
-    } else if (this->mData.mSubA.mField00.test(0x20)) {
+    } else if (this->mData.mMain.mFlags.test(ACT_FLAG_AIR)) {
         // Airborne.
         f32 targetY = pos->y + step.y;
         f32 drop;
@@ -1571,5 +1571,5 @@ void cf::CActParamAnimGame::syncYawToLink() {
 }
 
 bool cf::CActParamAnimGame::pushYawToLink() {
-    return mData.mSubA.mField00.test(0x800000) || mData.mSubB.mField00.test(0x800000);
+    return mData.mMain.mFlags.test(ACT_FLAG_BLENDING) || mData.mOverlay.mFlags.test(ACT_FLAG_BLENDING);
 }

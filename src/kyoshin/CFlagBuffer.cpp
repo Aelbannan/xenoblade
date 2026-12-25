@@ -555,7 +555,7 @@ void CFlagBuffer::load(BdatHeader* table, int row) {
     }
 
     mFlagMemoryState = getGameFlag(row < 0x3E8 ? row + FLAG_QUEST : -1);
-    mItemByteTable = CtrlObjectParam_GetItemSlotEntry(mQuestId);
+    mItemByteTable = CtrlObjectParam_GetQuestRoutes(mQuestId);
     mActiveFlag &= ~1;
 }
 

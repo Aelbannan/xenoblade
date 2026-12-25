@@ -364,7 +364,7 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
 
     if (mOwner->isStatusActive(0xB) && !mOwner->hasActorStatus(0x1C0)) {
         cf::CAIActionSlot slot;
-        slot.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_48;
+        slot.entry.b9 = cf::CAIActionEntry::AI_ACTION_PURSUE;
         slot.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
         ringAppend(&slot);
         return 0;
@@ -544,7 +544,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
         case 0x3F: {
             // Equipment category (BDAT column byte) of the character's weapon.
             cf::CtrlObjectParamEntry* ch = CtrlObjectParam_GetCharEntry(mOwner->mDataIndex);
-            u16 id = CItem_getNameIdFromFam(ch->field_02[4]);
+            u16 id = CItem_getNameIdFromFam(ch->mItemIds[4]);
             if (id) {
                 int type = getBdatStringColumnValue(::cf::CfBdat::spItmEquipListFileData, "arm_type", id).b - 3;
                 if (type != b[i])
@@ -583,10 +583,10 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
                 return 0;
             cf::CfObjectEne* obj = getEffOwner__(mOwner);
             cf::CfPartyInfo* work =
-                CPartsChange_GetActorTable()->FindActorById(obj->mPopSerial);
+                CPartsChange_GetManager()->findParty(obj->mPopSerial);
             if (work == 0)
                 return 0;
-            s16 ev = work->mFieldA2;
+            s16 ev = work->mMemberCount;
             switch (a[i]) {
             case 0x45:
                 if (ev != b[i])
@@ -693,13 +693,13 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
                 return 0;
         }
         return 1;
-    } else if ((cf::CAIActionEntry::AI_ACTION_TYPE_39 <= out->entry.b9 &&
-                out->entry.b9 <= cf::CAIActionEntry::AI_ACTION_TYPE_52) ||
-               out->entry.b9 == cf::CAIActionEntry::AI_ACTION_TYPE_83) {
+    } else if ((cf::CAIActionEntry::AI_ACTION_CIRCLE <= out->entry.b9 &&
+                out->entry.b9 <= cf::CAIActionEntry::AI_ACTION_STOP) ||
+               out->entry.b9 == cf::CAIActionEntry::AI_ACTION_FOLLOW_LEADER) {
         if (!mOwner->isStatusActive(6))
             return 1;
-    } else if ((cf::CAIActionEntry::AI_ACTION_TYPE_73 <= out->entry.b9 &&
-                out->entry.b9 <= cf::CAIActionEntry::AI_ACTION_TYPE_80)) {
+    } else if ((cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_0 <= out->entry.b9 &&
+                out->entry.b9 <= cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_7)) {
         return 1;
     } else if (out->entry.b9 == cf::CAIActionEntry::AI_ACTION_TYPE_81 ||
                out->entry.b9 == cf::CAIActionEntry::AI_ACTION_TYPE_82) {
@@ -1011,9 +1011,9 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         return 1;
     }
 
-    case cf::CAIActionEntry::AI_ACTION_TYPE_39: case cf::CAIActionEntry::AI_ACTION_TYPE_40: case cf::CAIActionEntry::AI_ACTION_TYPE_41: case cf::CAIActionEntry::AI_ACTION_TYPE_42: case cf::CAIActionEntry::AI_ACTION_TYPE_43: case cf::CAIActionEntry::AI_ACTION_TYPE_44: case cf::CAIActionEntry::AI_ACTION_TYPE_45:
-    case cf::CAIActionEntry::AI_ACTION_TYPE_46: case cf::CAIActionEntry::AI_ACTION_TYPE_47: case cf::CAIActionEntry::AI_ACTION_TYPE_48: case cf::CAIActionEntry::AI_ACTION_TYPE_49: case cf::CAIActionEntry::AI_ACTION_TYPE_50: case cf::CAIActionEntry::AI_ACTION_TYPE_51: case cf::CAIActionEntry::AI_ACTION_TYPE_52:
-    case cf::CAIActionEntry::AI_ACTION_TYPE_83: {
+    case cf::CAIActionEntry::AI_ACTION_CIRCLE: case cf::CAIActionEntry::AI_ACTION_BACK_OFF_5: case cf::CAIActionEntry::AI_ACTION_BACK_OFF_10: case cf::CAIActionEntry::AI_ACTION_BACK_OFF_15: case cf::CAIActionEntry::AI_ACTION_BACK_OFF_20: case cf::CAIActionEntry::AI_ACTION_BACK_OFF_25: case cf::CAIActionEntry::AI_ACTION_APPROACH_0:
+    case cf::CAIActionEntry::AI_ACTION_APPROACH_5: case cf::CAIActionEntry::AI_ACTION_APPROACH_10: case cf::CAIActionEntry::AI_ACTION_PURSUE: case cf::CAIActionEntry::AI_ACTION_GO_BESIDE: case cf::CAIActionEntry::AI_ACTION_GO_BEHIND: case cf::CAIActionEntry::AI_ACTION_WARP_BEHIND: case cf::CAIActionEntry::AI_ACTION_STOP:
+    case cf::CAIActionEntry::AI_ACTION_FOLLOW_LEADER: {
         in->mTargetId = targetQuery(in);
         obj = MapFx_ResolveOwner(findObjectById(in->mTargetId));
         in->entry.flags &= ~2;
@@ -1124,8 +1124,8 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         return 1;
     }
 
-    case cf::CAIActionEntry::AI_ACTION_TYPE_73: case cf::CAIActionEntry::AI_ACTION_TYPE_74: case cf::CAIActionEntry::AI_ACTION_TYPE_75: case cf::CAIActionEntry::AI_ACTION_TYPE_76:
-    case cf::CAIActionEntry::AI_ACTION_TYPE_77: case cf::CAIActionEntry::AI_ACTION_TYPE_78: case cf::CAIActionEntry::AI_ACTION_TYPE_79: case cf::CAIActionEntry::AI_ACTION_TYPE_80: {
+    case cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_0: case cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_1: case cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_2: case cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_3:
+    case cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_4: case cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_5: case cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_6: case cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_7: {
         int i;
         int id = (s16)(in->entry.b9 - 0x49);
         in->mArtsSlot = id;

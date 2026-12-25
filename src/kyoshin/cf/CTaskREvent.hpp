@@ -43,22 +43,21 @@ class CTaskREvtSequence;
 
 extern const char* gpEventBaseName; // base event-name string (returned by evtGetBaseNameAddr)
 extern u32 gStreamVolumeLevel;
-extern u16 gmMapId; // OnFileEvent expected event-id halfword
-extern u16 gmAreaId; // OnFileEvent expected event-id halfword
+extern u16 gmMapId;
+extern u16 gmAreaId;
 extern cf::CTaskREvent* gEventMgr; // the live event task (set by the ctor, cleared by the dtor)
 cf::CTaskREvent* evtGetManagerAddr(); // returns gEventMgr
-extern s32 gAutoSleepState; // auto-sleep/dimming state word written by the ctor + siblings
-// Frame-target word: getTargetFramerate() * 300 (ctor + syncBusyDimming/80166150).
+extern s32 gAutoSleepState; // frames until the screen may dim
+// Frames until the Wii Remote may sleep.
 extern s32 gEventFrameCounter[2];
 #include "kyoshin/cf/CfGameManagerData.hpp"
-// Init: 0xAE suffix strings appended to each entry (walked by pointer).
+// Every event name without its "vs".
 extern const char* sCTaskREventNameSuffixes[];
-// Event-name suffix table walked by evtLookupEntryWord (32 const char* entries).
+// The 32 events whose characters are recorded, without "vs".
 extern const char* sEvtCmdWordSuffixTable[];
-// 0x26-byte array shuffled by evtBeginShuffledSeq (retail .data:0x80530430).
+// Order of the title screen events, shuffled by evtBeginShuffledSeq.
 extern u8 gEventShuffleOrder[];
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-bool evtIsBusyBitSet();
+bool evtIsSequenceRunning();
 void evtClearMoviePause();
 float evtCalcStreamVolume();
 int evtIsMoviePaused();
@@ -66,10 +65,10 @@ void evtStopMoviePlayback();
 void evtFillCharEntry(u32 index);
 void evtStartMoviePlayback(const char* path, bool flag, u32 useMem2);
 int evtIsFullyIdle();
-void evtTeardownActive();
+void evtEndSequence();
 u32 evtLookupCmdWord(const char* key, u32 type, u32 slot);
 int evtIsActiveSeq();
-void evtUpdateSequenceKick();
+void evtSkipSequence();
 int evtLookupEntryWord(const char* key, u32 slot);
 int evtBeginShuffledSeq();
 int evtStartSeqFromPath(const char* path, int arg1, int arg2);
@@ -79,20 +78,13 @@ int CTaskGame_isStreamOpen();
 s32 CTaskGame_getStreamPos();
 void CTaskGame_setStreamVol(float v);
 int CTaskGame_isStreamPaused();
-cf::CTaskREvtSequence* EvtSeqGetSharedState();
-void EvtSeqSetBgmGateFlag(int arg);
+cf::CTaskREvtSequence* EvtSeqGetInstance();
+void EvtSeqRequestFinish(int arg);
 u8* getGlobalSda();
 
 namespace cf{
-    // Realtime-event task. Real MI class: CTTask<CTaskREvent> at +0x00 (0x54),
-    // then the CDeviceVICb (+0x54), IFlagEvent (+0x58), IScnRender (+0x5C) and
-    // IWorkEvent (+0x60) vptr-only bases. Retail CTaskREvent.o carries the
-    // composite __vt__Q22cf11CTaskREvent (primary + four sub-vtables + the
-    // appended override slots), __vt__26CTTask<Q22cf11CTaskREvent>, their RTTI,
-    // the @84/@88/@92/@96 adjustor thunks, and EH cleanup records for every
-    // base and the CInfoCf/CREvtMem members, all of which the compiler emits
-    // from this declaration. The task doubles as the event manager reached
-    // through gEventMgr.
+    // The event manager (gEventMgr): finds and starts the realtime events, plays their movies
+    // and keeps the screen and the Wii Remote awake.
     class CTaskREvent : public CTTask<CTaskREvent>, private CDeviceVICb, private IFlagEvent,
                         private IScnRender, private IWorkEvent {
     public:
@@ -112,45 +104,56 @@ namespace cf{
         virtual void Term();
         virtual void Move();
         virtual void Draw();
-        // Overrides of the secondary bases; retail appends their primary slots
-        // after the sub-vtables in this order.
         virtual bool OnFileEvent(CEventFile* pEventFile);
         virtual void FlagEvent1(int type, int upper, int lower);
         virtual void cbRenderBefore(CScn* scene);
         virtual void viBeginFrame();
 
-        // Busy/dimming and auto-sleep state machine on the +0x6C flag word
-        // (retail 0x80166F90 / 0x801671EC / 0x801672EC, called with r3 = task).
         void updateBusyDimming(int arg);
         void syncBusyDimming(int arg);
         void setAutoSleepFlag(u32 arg);
-        // Event clock of the shuffled list, inlined into Move.
+        // Clock of the title screen events, inlined into Move.
         void startClock();
         void updateClockSpeed();
         void setClock();
 
-        u32 field_0x64;             //0x064
-        u32 field_0x68;             //0x068
-        ml::CFlags<u32> field_0x6C; //0x06C flag word (0x100 set/cleared by viBeginFrame)
-        CInfoCf mInfoCf;            //0x070 settings singleton (0x14 bytes)
-        CREvtMem mEvtMem;           //0x084 realtime-event memory subobject (0x2C bytes)
-        CTaskREvtSequence* field_0xB0;    //0x0B0 running event sequence task (null-checked by viBeginFrame)
-        ml::FixStr<256> mFileName;  //0x0B4 path of the event file to load, empty when idle
-        s32 field_0x1B8;            //0x1B8
-        u8 field_0x1BC;             //0x1BC byte flag
-        CFileHandle* field_0x1C0;   //0x1C0 file handle (cancelled by Term)
-        CFileHandle* field_0x1C4;   //0x1C4 file handle (cancelled by Term)
-        u8* mBuf;                   //0x1C8 Init: allocated string-table buffer (0x1400 bytes)
-        u32 mIdx;                   //0x1CC Init: current table entry index
-        FileState field_0x1D0;      //0x1D0
-        s32 field_0x1D4;            //0x1D4
-        u32 field_0x1D8;            //0x1D8
-        s32 field_0x1DC;            //0x1DC
-        s32 mCri;                   //0x1E0 CRI movie-play handle, or -1
-        f32 field_0x1E4;            //0x1E4 time of day (ms)
-        f32 field_0x1E8;            //0x1E8 time of day added per frame
-        s16 field_0x1EC;            //0x1EC clock key being approached
-        s32 field_0x1F0;            //0x1F0
-        s32 field_0x1F4;            //0x1F4
+        enum Flags {
+            FLAG_SEQUENCE = 0x1,        // a sequence is running
+            FLAG_HOLD_START = 0x2,      // the next sequence waits for evtReleaseSeqStart
+            FLAG_REPEAT = 0x4,          // nothing sets it; the event list does not move on
+            FLAG_UNKNOWN_10 = 0x10,     // only cleared
+            FLAG_KEEP_AWAKE = 0x20,     // the player only watches (updateBusyDimming)
+            FLAG_AUTO_SLEEP = 0x40,     // setAutoSleepFlag
+            FLAG_SCENE_LOADING = 0x80,
+            FLAG_CATCHING_UP = 0x100,   // the game moves several frames at once (viBeginFrame)
+            FLAG_STREAM_STALLED = 0x200,
+            FLAG_ACTORS_FADED = 0x400,
+            FLAG_DIMMING = 0x800        // VIEnableDimming is on
+        };
+
+        // Names below are guesses from their use (name-guess).
+        u32 field_0x64;                 //0x064 only cleared
+        u32 field_0x68;                 //0x068 only cleared
+        ml::CFlags<u32> mEventFlags;    //0x06C
+        CInfoCf mInfoCf;                //0x070 settings singleton (0x14 bytes)
+        CREvtMem mEvtMem;               //0x084 realtime-event memory subobject (0x2C bytes)
+        CTaskREvtSequence* mSequence;   //0x0B0 running sequence
+        ml::FixStr<256> mFileName;      //0x0B4 path of the event file to load, empty when idle
+        s32 mFlushDelay;                //0x1B8 frames until the MPF buffer of the map is flushed
+        u8 mListEvent;                  //0x1BC the running event comes from the list of all events
+        CFileHandle* mOtherFile;        //0x1C0 never set; cancelled by Term
+        CFileHandle* mCheckFile;        //0x1C4 head of the next event file, read to find its map
+        char (*mEventNames)[0x14];      //0x1C8 names of all events, room for 256
+        u32 mEventNameCount;            //0x1CC
+        FileState mFileState;           //0x1D0
+        s32 mListIndex;                 //0x1D4 next event of the list, -1 when no list is played
+        u32 mCurrentIndex;              //0x1D8 event of the list that plays now
+        s32 mStartDelay;                //0x1DC frames
+        s32 mMovie;                     //0x1E0 CRI movie-play handle, or -1
+        f32 mClock;                     //0x1E4 time of day (ms)
+        f32 mClockSpeed;                //0x1E8 time of day added per frame
+        s16 mClockKey;                  //0x1EC clock key being approached
+        s32 mStreamPos;                 //0x1F0 of the last frame
+        s32 mStallFrames;               //0x1F4 frames the stream has not moved
     }; //size = 0x1F8
 } //namespace cf

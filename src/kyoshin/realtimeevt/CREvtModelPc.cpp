@@ -20,8 +20,8 @@ static const u32 sCoopVariant[12] = {0, 2, 3, 2, 2, 2, 3, 2, 4};
 
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
 
-extern int EvtSeqGetStateBit14();
-extern int EvtSeqGetStateBit12();
+extern int EvtSeqUsesOptimalAlloc();
+extern int EvtSeqUsesFixedOutfits();
 
 // Packed resource token: kind:5 | chara:7 | variant:10 | slot:10.
 static inline u32 packToken(u32 kind, u32 chara, u32 variant, u32 slot) {
@@ -61,7 +61,7 @@ CREvtModelPc::~CREvtModelPc() {
 }
 
 bool CREvtModelPc::isBusy() {
-    if (mCounter != EvtSeqGetWalkIndex() + 1) {
+    if (mCounter != EvtSeqGetStep() + 1) {
         return false;
     }
 
@@ -205,7 +205,7 @@ void CREvtModelPc::loadFiles() {
         }
 
         int haveTokens = 0;
-        if (mPtr1C->mSuffix[0] != 0 && !EvtSeqGetStateBit12()) {
+        if (mPtr1C->mSuffix[0] != 0 && !EvtSeqUsesFixedOutfits()) {
             mFileHandle[0] = evtLookupCmdWord(mPtr1C->mSuffix, decB, 1);
             mFileHandle[1] = evtLookupCmdWord(mPtr1C->mSuffix, decB, 2);
             mFileHandle[2] = evtLookupCmdWord(mPtr1C->mSuffix, decB, 3);
@@ -219,13 +219,13 @@ void CREvtModelPc::loadFiles() {
 
         int skipLoad = 0;
         if (!haveTokens) {
-            if (live != 0 && !EvtSeqGetStateBit12()) {
+            if (live != 0 && !EvtSeqUsesFixedOutfits()) {
                 mFileHandle[0] = live->getResId(1);
                 mFileHandle[1] = live->getResId(2);
                 mFileHandle[2] = live->getResId(3);
                 mFileHandle[3] = live->getResId(4);
                 mFileHandle[4] = live->getResId(5);
-            } else if (decC == 1 && !EvtSeqGetStateBit12()) {
+            } else if (decC == 1 && !EvtSeqUsesFixedOutfits()) {
                 if (forceLoad == 0) {
                     cf::CfGameManager::requestCharResources(decB, 0);
                     skipLoad = 1;
@@ -237,7 +237,7 @@ void CREvtModelPc::loadFiles() {
                 mFileHandle[4] = cf::CfGameManager::getCharSlotRes(decB, 4);
             } else {
                 u32 idx0 = decC;
-                if (EvtSeqGetStateBit12()) {
+                if (EvtSeqUsesFixedOutfits()) {
                     idx0 = sCoopVariant[decB];
                 }
                 u32 idx1 = idx0;
@@ -247,7 +247,7 @@ void CREvtModelPc::loadFiles() {
                     idx0 = 4;
                     idx1 = 4;
                 }
-                if (EvtSeqGetStateBit12()) {
+                if (EvtSeqUsesFixedOutfits()) {
                     if (decB == 1 && idx0 == 2) idx1 = 1;
                     if (decB == 2 && idx0 == 3) idx1 = 1;
                     if (decB == 5 && idx0 == 2) idx1 = 1;
@@ -303,7 +303,7 @@ void CREvtModelPc::loadFiles() {
                     if (mPtr1C->mFlags & 1) {
                         CDeviceFile::setHandleTailAlloc(mFileReq[i]);
                     }
-                    if (EvtSeqGetStateBit14()) {
+                    if (EvtSeqUsesOptimalAlloc()) {
                         CDeviceFile::setHandleOptimalAlloc(mFileReq[i]);
                     }
                     mStatus[i] = 3;
@@ -342,7 +342,7 @@ void CREvtModelPc::loadFiles() {
             if (mPtr1C->mFlags & 1) {
                 CDeviceFile::setHandleTailAlloc(mFileReq[0]);
             }
-            if (EvtSeqGetStateBit14()) {
+            if (EvtSeqUsesOptimalAlloc()) {
                 CDeviceFile::setHandleOptimalAlloc(mFileReq[0]);
             }
             mStatus[0] = 3;
@@ -379,7 +379,7 @@ void CREvtModelPc::loadFiles() {
             if (mPtr1C->mFlags & 1) {
                 CDeviceFile::setHandleTailAlloc(mFileReq[5]);
             }
-            if (EvtSeqGetStateBit14()) {
+            if (EvtSeqUsesOptimalAlloc()) {
                 CDeviceFile::setHandleOptimalAlloc(mFileReq[5]);
             }
             mStatus[5] = 3;
@@ -414,7 +414,7 @@ void CREvtModelPc::checkLoaded() {
 
 void CREvtModelPc::updatePos() {
     if (mModel != 0) {
-        mModel->setAnimFrame(EvtSeqGetCounter100());
+        mModel->setAnimFrame(EvtSeqGetStepFrame());
     }
 
     if (mFlags & 0x800) {

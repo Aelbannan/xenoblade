@@ -21,7 +21,7 @@ class CActorParam;
 // move controller (owned by this controller), then cache the battle actor
 // resolved from the parent object.
 cf::CtrlEnemy::CtrlEnemy(CfObjectMove* parent) : CtrlAct(parent), mMove(this) {
-    field_0x80 = MapFx_ResolveOwner(parent);
+    mEnemy = MapFx_ResolveOwner(parent);
 }
 
 cf::CtrlEnemy::~CtrlEnemy() {
@@ -34,7 +34,7 @@ cf::CtrlEnemy::~CtrlEnemy() {
 // +0x8C gauge, run the self vtable slots 0x8C then 0x58.
 void cf::CtrlEnemy::updateInput() {
     this->mInputFlags = 0;
-    if (this->field_0x80->getActSpeed() > 0.0f) {
+    if (this->mEnemy->getActSpeed() > 0.0f) {
         this->decideAction();
         this->parseActEntry();
     }
@@ -49,13 +49,13 @@ void cf::CtrlEnemy::updateInput() {
 void cf::CtrlEnemy::decideAction() {
     // Early-exit gates: global camera flag, actor status, battle-cmd status.
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0
-            || this->field_0x80->hasActorStatus(0x1)
-            || this->field_0x80->hasActorStatus(0x8)
-            || this->field_0x80->hasActorStatus(0x18)
-            || this->field_0x80->isStatusActive(0xf) != 0
-            || this->field_0x80->isStatusActive(0x10) != 0
-            || this->field_0x80->isStatusActive(0x9) != 0
-            || (this->field_0x80->mActorFlags & 0x2000)) {
+            || this->mEnemy->hasActorStatus(0x1)
+            || this->mEnemy->hasActorStatus(0x8)
+            || this->mEnemy->hasActorStatus(0x18)
+            || this->mEnemy->isStatusActive(0xf) != 0
+            || this->mEnemy->isStatusActive(0x10) != 0
+            || this->mEnemy->isStatusActive(0x9) != 0
+            || (this->mEnemy->mActorFlags & 0x2000)) {
         this->mMove.updateBattleMove();
         this->mMoveRate = 0.0f;
         return;
@@ -63,57 +63,57 @@ void cf::CtrlEnemy::decideAction() {
 
     // Attack-gauge reset when the actor's flag word shows it; then drive the
     // embedded move sub-object by battle-cmd state.
-    if (static_cast<cf::CfObjectEne*>(this->field_0x80)->field_0x45ca & 0x6) {
+    if (static_cast<cf::CfObjectEne*>(this->mEnemy)->mSpawnFlags & 0x6) {
         this->mMoveRate = 0.0f;
     }
-    if (this->field_0x80->checkStateFlags(0x200) != 0) {
-        if (this->field_0x80->mTarget[0] == 0) {
-            if (this->field_0x80->mActorFlags & 0x08000000) {
-                cf::CBattleManager::getInstance()->unregisterBattleActor(this->field_0x80);
+    if (this->mEnemy->checkStateFlags(0x200) != 0) {
+        if (this->mEnemy->mTarget[0] == 0) {
+            if (this->mEnemy->mActorFlags & 0x08000000) {
+                cf::CBattleManager::getInstance()->unregisterBattleActor(this->mEnemy);
             }
-            this->field_0x80->CObjectParam_setTargetId(0);
-            this->field_0x80->setStateBitFlag(0x200);
-            this->field_0x80->mActorFlags &= ~0x08000000;
-            if (this->field_0x80->isDead() == 0) {
-                this->field_0x80->dispatchItemLoad(0x3);
+            this->mEnemy->CObjectParam_setTargetId(0);
+            this->mEnemy->setStateBitFlag(0x200);
+            this->mEnemy->mActorFlags &= ~0x08000000;
+            if (this->mEnemy->isDead() == 0) {
+                this->mEnemy->dispatchItemLoad(0x3);
             }
         } else {
             this->mInputFlags |= 0x8;
         }
-    } else if (this->field_0x80->checkStateFlags(0x100) != 0) {
-        if (this->field_0x80->mActorFlags & 0x08000000) {
-            this->field_0x80->setStateBitFlag(0x100);
-        } else if (this->field_0x80->isDead() == 0) {
+    } else if (this->mEnemy->checkStateFlags(0x100) != 0) {
+        if (this->mEnemy->mActorFlags & 0x08000000) {
+            this->mEnemy->setStateBitFlag(0x100);
+        } else if (this->mEnemy->isDead() == 0) {
             this->mInputFlags |= 0x4;
         }
     }
 
-    if (this->handleActKind() != 0) {
-        if (!this->field_0x80->hasActorStatus(0x3)) {
+    if (this->updateMoveAct() != 0) {
+        if (!this->mEnemy->hasActorStatus(0x3)) {
             this->mMove.UpdateBattleAI();
         }
         return;
     }
 
-    if (this->field_0x80->hasActorStatus(0x3)) {
+    if (this->mEnemy->hasActorStatus(0x3)) {
         // Action re-selection: keep the current target while a new one resolves.
         int kept = 0;
         int enemy;
-        if (this->mMove.consumeTargetResolve() != 0) {
-            enemy = this->mMove.mLatchedActorId;
+        if (this->mMove.takeCalledTarget() != 0) {
+            enemy = this->mMove.mCallTargetId;
             kept = 1;
         } else if (!(this->mMove.mStateFlags & 0x9000)) {
-            enemy = this->field_0x80->CObjectParam_getTargetId();
+            enemy = this->mEnemy->CObjectParam_getTargetId();
             if (enemy == 0) {
                 enemy = this->pickNearestEnemy();
                 if (enemy == 0) {
-                    enemy = this->field_0x80->findMostHated();
+                    enemy = this->mEnemy->findMostHated();
                 }
                 if (enemy == 0) {
                     enemy = this->pickSameTypeEnemy();
                 }
             }
-            if (enemy != 0 && this->mMove.tryLatchTargetActor(enemy) != 0) {
+            if (enemy != 0 && this->mMove.tryStartCall(enemy) != 0) {
                 kept = 1;
             }
         }
@@ -123,43 +123,43 @@ void cf::CtrlEnemy::decideAction() {
             }
         }
         if (kept != 0) {
-            this->field_0x80->CObjectParam_setTargetId(enemy);
-            if (this->field_0x80->checkStateFlags(0x100) == 0) {
-                this->field_0x80->setStateBitMask(0x100);
+            this->mEnemy->CObjectParam_setTargetId(enemy);
+            if (this->mEnemy->checkStateFlags(0x100) == 0) {
+                this->mEnemy->setStateBitMask(0x100);
                 cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(enemy));
-                this->field_0x80->addHate(obj, 10.0f, 0.0f, 0.0f);
+                this->mEnemy->addHate(obj, 10.0f, 0.0f, 0.0f);
             }
         } else {
             this->mMove.dispatchMoveHook();
         }
     } else {
-        if (this->field_0x80->hasActorStatus(0x5)) {
+        if (this->mEnemy->hasActorStatus(0x5)) {
             this->mMoveRate = 0.0f;
-        } else if (this->field_0x80->hasActorStatus(0x19)) {
+        } else if (this->mEnemy->hasActorStatus(0x19)) {
             this->mMoveRate = 4.0f;
-        } else if (!this->field_0x80->hasActorStatus(0x800)) {
-            this->updateActMain();
+        } else if (!this->mEnemy->hasActorStatus(0x800)) {
+            this->approachActionTarget();
         }
         this->mMove.UpdateBattleAI();
     }
 
-    if (this->field_0x80->hasActorStatus(0x4000)
-            || this->field_0x80->isStatusActive(0x6) != 0
-            || this->field_0x80->isStatusActive(0xcd) != 0) {
+    if (this->mEnemy->hasActorStatus(0x4000)
+            || this->mEnemy->isStatusActive(0x6) != 0
+            || this->mEnemy->isStatusActive(0xcd) != 0) {
         this->mMoveRate = 0.0f;
     }
 
-    if (this->field_0x80->hasActorStatus(0x3)
-            || this->field_0x80->hasActorStatus(0x6)
-            || this->field_0x80->hasActorStatus(0x806)) {
-        if (this->field_0x80->checkStateFlags(0x4) != 0) {
-            if (!this->field_0x80->getMoveSpeedRate()) {
-                this->field_0x80->setStateBitFlag(0x4);
+    if (this->mEnemy->hasActorStatus(0x3)
+            || this->mEnemy->hasActorStatus(0x6)
+            || this->mEnemy->hasActorStatus(0x806)) {
+        if (this->mEnemy->checkStateFlags(0x4) != 0) {
+            if (!this->mEnemy->getMoveSpeedRate()) {
+                this->mEnemy->setStateBitFlag(0x4);
             } else {
                 this->mMoveRate = 0.0f;
-                this->field_0x80->setRotY(this->mMoveAngle);
-                this->field_0x80->startAct(0x3, 0, -0x1, 0x1);
-                this->field_0x80->setStateBitFlag(0x4);
+                this->mEnemy->setRotY(this->mMoveAngle);
+                this->mEnemy->startAct(0x3, 0, -0x1, 0x1);
+                this->mEnemy->setStateBitFlag(0x4);
             }
         }
     }
@@ -174,7 +174,7 @@ float cf::CfObjectMove::getMoveSpeedRate() {
 // of the first one that is alive, close enough in level and not hidden by a
 // range-reducing status.
 int cf::CtrlEnemy::pickNearestEnemy() {
-    if (*this->field_0x80->getDetects() == 0 || getGimmickGlobal()->mFlags & 0x20000) {
+    if (*this->mEnemy->getDetects() == 0 || getGimmickGlobal()->mFlags & 0x20000) {
         return 0;
     }
     if (cf::CBattleManager::getInstance()->CheckUnk84Flag(0x1000) != 0) {
@@ -182,41 +182,41 @@ int cf::CtrlEnemy::pickNearestEnemy() {
     }
 
     // Eye position: the head sample, else one unit above the actor.
-    ml::CMat34* head = this->field_0x80->getEffectPointMatrix(0x64);
+    ml::CMat34* head = this->mEnemy->getEffectPointMatrix(0x64);
     ml::CVec3 eye;
     eye.set(head != 0 ? head->getTranslation()
-                      : *this->field_0x80->getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f));
+                      : *this->mEnemy->getPosVector() + ml::CVec3(0.0f, 1.0f, 0.0f));
 
     CfEnumListHolder holder;
-    switch (*this->field_0x80->getDetects()) {
+    switch (*this->mEnemy->getDetects()) {
     case 1: {
         holder.get()->startEnumObjects(0x20, 0x900);
-        ml::CVec3* pos = this->field_0x80->getPosVector();
-        holder.rebuildByDistanceCone(pos, 0, *this->field_0x80->getSearchRange(),
-                                     *this->field_0x80->getSearchAngle(),
-                                     this->field_0x80->getRotY());
+        ml::CVec3* pos = this->mEnemy->getPosVector();
+        holder.rebuildByDistanceCone(pos, 0, *this->mEnemy->getSearchRange(),
+                                     *this->mEnemy->getSearchAngle(),
+                                     this->mEnemy->getRotY());
         holder.get()->filterLineOfSight(&eye, 0);
         break;
     }
     case 2: {
         holder.get()->startEnumObjects(0x20, 0xa00);
-        ml::CVec3* pos = this->field_0x80->getPosVector();
-        holder.filterInRange(pos, 0, *this->field_0x80->getSearchRange());
+        ml::CVec3* pos = this->mEnemy->getPosVector();
+        holder.filterInRange(pos, 0, *this->mEnemy->getSearchRange());
         holder.get()->filterLineOfSight(&eye, 0);
         break;
     }
     case 3: {
         holder.get()->startEnumObjects(0x20, 0x800);
-        ml::CVec3* pos = this->field_0x80->getPosVector();
-        holder.filterInRange(pos, 0, *this->field_0x80->getSearchRange());
+        ml::CVec3* pos = this->mEnemy->getPosVector();
+        holder.filterInRange(pos, 0, *this->mEnemy->getSearchRange());
         holder.get()->filterArtsKind(0);
         holder.get()->filterLineOfSight(&eye, 0);
         break;
     }
     case 4: {
         holder.get()->startEnumObjects(0x20, 0x800);
-        ml::CVec3* pos = this->field_0x80->getPosVector();
-        holder.filterInRange(pos, 0, *this->field_0x80->getSearchRange());
+        ml::CVec3* pos = this->mEnemy->getPosVector();
+        holder.filterInRange(pos, 0, *this->mEnemy->getSearchRange());
         holder.get()->filterValueBelow(0, 0.15f);
         break;
     }
@@ -233,26 +233,26 @@ int cf::CtrlEnemy::pickNearestEnemy() {
             continue;
         }
         // Enemies without a name ignore anyone six or more levels above them.
-        cf::CfObjectActor* actor = this->field_0x80;
+        cf::CfObjectActor* actor = this->mEnemy;
         if (actor->mNamed == 0
             && (int)(obj->getLevel() - actor->getLevel()) >= 6) {
             continue;
         }
 
-        f32 distSq = (*obj->getPosVector() - *this->field_0x80->getPosVector()).lenSq();
+        f32 distSq = (*obj->getPosVector() - *this->mEnemy->getPosVector()).lenSq();
         // The status against this enemy's way of noticing shortens its range.
-        if (this->field_0x80->mActorFlags & 0x10000) {
+        if (this->mEnemy->mActorFlags & 0x10000) {
             if (obj->isStatusActive(0xba)) {
                 cf::CBattleStateEntry* entry = obj->findStatusEntry(0xba);
-                f32 range = (100 - entry->mValue) * *this->field_0x80->getSearchRange() / 100.0f;
+                f32 range = (100 - entry->mValue) * *this->mEnemy->getSearchRange() / 100.0f;
                 if (range * range < distSq) {
                     continue;
                 }
             }
-        } else if (this->field_0x80->mActorFlags & 0x100) {
+        } else if (this->mEnemy->mActorFlags & 0x100) {
             if (obj->isStatusActive(0xbb)) {
                 cf::CBattleStateEntry* entry = obj->findStatusEntry(0xbb);
-                f32 range = (100 - entry->mValue) * *this->field_0x80->getSearchRange() / 100.0f;
+                f32 range = (100 - entry->mValue) * *this->mEnemy->getSearchRange() / 100.0f;
                 if (range * range < distSq) {
                     continue;
                 }
@@ -260,7 +260,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
         } else {
             if (obj->isStatusActive(0xb9)) {
                 cf::CBattleStateEntry* entry = obj->findStatusEntry(0xb9);
-                f32 range = (100 - entry->mValue) * *this->field_0x80->getSearchRange() / 100.0f;
+                f32 range = (100 - entry->mValue) * *this->mEnemy->getSearchRange() / 100.0f;
                 if (range * range < distSq) {
                     continue;
                 }
@@ -280,23 +280,23 @@ int cf::CtrlEnemy::pickNearestEnemy() {
 // (slot 0x28 with 0x1000). The list is filtered to 0x80000000 entries and
 // the sub-object slot-0xAC position feeds filterInRange first.
 int cf::CtrlEnemy::pickSameTypeEnemy() {
-    if (this->field_0x80->isAssist() == 0) return 0;
+    if (this->mEnemy->isAssist() == 0) return 0;
     if (cf::CBattleManager::getInstance()->CheckUnk84Flag(0x1000) !=
         0) {
         return 0;
     }
     CfEnumListHolder holder;
-    this->field_0x80->getDetects();
+    this->mEnemy->getDetects();
     holder.get()->startEnumObjects(0x80000000, 0);
-    ml::CVec3* pos = this->field_0x80->getPosVector();
-    f32 gauge = *this->field_0x80->getSearchRange();
+    ml::CVec3* pos = this->mEnemy->getPosVector();
+    f32 gauge = *this->mEnemy->getSearchRange();
     holder.get()->filterInRange(pos, 0, gauge);
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CfObjectActor* obj = MapFx_ResolveOwner(
             findObjectById(holder.get()->getObjectIdAt(i)));
         if (obj == 0) continue;
         int objId = obj->getFamily();
-        int battleId = this->field_0x80->getFamily();
+        int battleId = this->mEnemy->getFamily();
         if (battleId != objId) continue;
         // Reuse objId's (now-dead) register web for the v2E8 result so it
         // keeps the same saved register across the dtor call (retail puts
@@ -321,19 +321,19 @@ int cf::CtrlEnemy::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* s
     return this->mMove.seekTo(out, outFlag, src, flag);
 }
 
-int cf::CtrlEnemy::aimAtTarget(ml::CVec3* out, const ml::CVec3* pos) {
+int cf::CtrlEnemy::findRoute(ml::CVec3* out, const ml::CVec3* pos) {
     return mMove.requestCachedRoute(out, pos, 30.0f);
 }
 
-int cf::CtrlEnemy::faceTargetVec(ml::CVec3* out) {
+int cf::CtrlEnemy::calcSwayDir(ml::CVec3* out) {
     return mMove.swayMove(out);
 }
 
-int cf::CtrlEnemy::probeTargetReset(ml::CVec3* out, int flag) {
+int cf::CtrlEnemy::canWalkTo(ml::CVec3* out, int flag) {
     return mMove.followRoute(out, flag);
 }
 
-int cf::CtrlEnemy::checkBlockedProbe() {
+int cf::CtrlEnemy::canUseRoutes() {
     return mMove.dispatchScnCmd();
 }
 

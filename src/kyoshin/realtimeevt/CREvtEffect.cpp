@@ -65,7 +65,7 @@ cf::CREvtEffect::CREvtEffect(CREvtParam* param)
     mType = 0;
 
     // Load the bdat block for the param's effect id and register it
-    void* bdatData = EvtSeqResolveListEntryAddr(param->mBdatId);
+    void* bdatData = EvtSeqGetResource(param->mBdatId);
     mBdatData = bdatData;
     if (bdatData != 0) {
         gEffectSystem.EffSched_LoadRes(bdatData);
@@ -124,13 +124,13 @@ void cf::CREvtEffect::refreshChrAnim() {
     // Distinct result locals per anim group: each dies after its Get*
     // trio so model (live across all three) can claim r31 (retail).
     nw4r::g3d::ChrAnmResult* resultEff =
-        evalModelNodeAnim(model, eff, (f32)EvtSeqGetCounter100());
+        evalModelNodeAnim(model, eff, (f32)EvtSeqGetStepFrame());
     resultEff->GetTranslate(mAnm2Translate);
     resultEff->GetRotateDeg(mAnm2Rotate);
     resultEff->GetScale(mAnm2Scale);
 
     nw4r::g3d::ChrAnmResult* resultAtr =
-        evalModelNodeAnim(model, effAtr, (f32)EvtSeqGetCounter100());
+        evalModelNodeAnim(model, effAtr, (f32)EvtSeqGetStepFrame());
     resultAtr->GetTranslate(&mAnm1Translate);
     resultAtr->GetRotateDeg(&mAnm1Rotate);
     resultAtr->GetScale(&mAnm1Scale);
@@ -155,12 +155,12 @@ void cf::CREvtEffect::refreshChrAnim() {
 
     // "effTgt" animation -> mAnm3Translate
     nw4r::g3d::ChrAnmResult* resultTgt =
-        evalModelNodeAnim(model, effTgt, (f32)EvtSeqGetCounter100());
+        evalModelNodeAnim(model, effTgt, (f32)EvtSeqGetStepFrame());
     resultTgt->GetTranslate(&mAnm3Translate);
 
     // Refresh the spawned effects when the translate.y threshold is crossed
     if (mAnm1Translate.y > 0.95f) {
-        if (mLastFrame != EvtSeqGetCounter100()) {
+        if (mLastFrame != EvtSeqGetStepFrame()) {
             if (gmScene->getFrameDelta() >= 0.001f ||
                 (gmScene->getFrameDelta() < 0.001f &&
                  mFlag134 == 0)) {
@@ -212,7 +212,7 @@ bool cf::CREvtEffect::spawnEffect() {
     }
 
     // Culling mode forces effect state 7
-    if (EvtSeqIsSlotIndexFour()) {
+    if (EvtSeqIsNight()) {
         effect->mChannel = 7;
     }
 
@@ -232,7 +232,7 @@ bool cf::CREvtEffect::spawnEffect() {
 
     // Mark the effect as spawned this frame
     mFlag134 = 1;
-    mLastFrame = EvtSeqGetCounter100();
+    mLastFrame = EvtSeqGetStepFrame();
 
     // Per-type duration mode
     if (mTime == 1) {
@@ -299,7 +299,7 @@ void cf::CREvtEffect::updateEffects() {
 
         // Invalidate the last-frame cache once per new frame.
         if (gmScene->getFrameDelta() >= 0.001f &&
-            mLastFrame != EvtSeqGetCounter100()) {
+            mLastFrame != EvtSeqGetStepFrame()) {
             mLastFrame = -1;
         }
     }

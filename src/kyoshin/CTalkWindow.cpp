@@ -669,9 +669,9 @@ void CTalkWindow::driveTalkIntro() {
                 // a local would shrink the body by two loads.
                 if (src->mTarget[0] != 0) {
                     // Talk-stop flag: leave the intro playing.
-                    if (src->mTarget[0]->mData.mSubA.mField00.test(0x80)) return;
+                    if (src->mTarget[0]->mData.mMain.mFlags.test(ACT_FLAG_TURN_OVER_ANIM)) return;
                     src->mModel->setTalking(1, 0);
-                    int page = src->mTarget[0]->getAnimModelId();
+                    int page = src->mTarget[0]->getCurrentActionId();
                     if (page < 0x21 || 0x26 < page) {
                         startAnimSlot(src->mTarget[0], 0x1f, 0, -1, 0);
                     }
@@ -746,7 +746,7 @@ void CTalkWindow::driveTalkMessage() {
                     cf::CfObjectMove* src = getMoveObject(obj);
                     if (src->mTarget[0] != 0) {
                         src->mModel->setTalking(0, 0);
-                        int page = src->mTarget[0]->getAnimModelId();
+                        int page = src->mTarget[0]->getCurrentActionId();
                         if (page < 0x21 || 0x26 < page) {
                             startAnimSlot(src->mTarget[0], 1, 0, -1, 0);
                         }

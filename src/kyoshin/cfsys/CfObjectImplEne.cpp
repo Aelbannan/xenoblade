@@ -74,7 +74,7 @@ void cf::CfObjectImplEne::updateState() {
     int stateOk = 0;
     int actorOk = 0;
     cf::CfObjectEne* ene = getEffOwner__(mDriver);
-    if ((ene->field_0x45ca & 2) == 0) {
+    if ((ene->mSpawnFlags & 2) == 0) {
         battleObj = mActor;
         if (battleObj->hasActorStatus(0x803) == 0) actorOk = 1;
     }
@@ -153,7 +153,7 @@ void cf::CfObjectImplEne::onBattleChange() {
         }
 
         if (mActor->checkStateFlags(0x400) == 0) {
-            if (mActor->mTarget[0] != 0 && mActor->mTarget[0]->calcAnimBlendWeight(0) != 0) {
+            if (mActor->mTarget[0] != 0 && mActor->mTarget[0]->hasReachedEnd(0) != 0) {
                 mActor->clearAttackTimer();
                 mActor->setStateBitMask(0x400);
                 if (!mActor->hasActorStatus(0x20000000)) {
@@ -192,7 +192,7 @@ void cf::CfObjectImplEne::onBattleChange() {
                 cf::CBattleManager::getInstance()->bumpUnk94Key(mActor->mDataIndex);
                 cf::CBattleManager::getInstance()->spreadChainArtsHits(mActor, 0, 0);
                 cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
-                CPartsChange_ResetBattleEntry(static_cast<cf::CfObjectEne*>(mActor), killed,
+                CPartsChange_DefeatEnemy(static_cast<cf::CfObjectEne*>(mActor), killed,
                                               ((mActor->mActorFlags >> 26) & 1) ^ 1);
             }
 
@@ -214,9 +214,9 @@ void cf::CfObjectImplEne::onBattleChange() {
 void cf::CfObjectImplEne::execCallback(CScnItemModelNw4r* model) { syncTargetArrow(0); }
 
 // Plays a sound based on `kind` when the battle object's +0x3F60 id matches.
-void cf::CfObjectImplEne::driveTransition(CActParamAnim* src, u32 kind, u32 arg2, u32 chainId, u32 extra) {
+void cf::CfObjectImplEne::driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extra) {
     if (src != mActor->mTarget[0]) return;
-    CfObjectImplMove::driveTransition(src, kind, arg2, chainId, extra);
+    CfObjectImplMove::driveTransition(src, kind, rec, chainId, extra);
     switch (kind) {
     case 7:
     case 0xb:
@@ -243,11 +243,11 @@ int cf::CfObjectImplEne::scanTimelineCount() {
 
     cf::CfPartyInfo* actor = (cf::CfPartyInfo*)findPartyInfoOf(obj);
     int count = 0;
-    if (actor != 0 && (actor->mFieldA0 & 1) != 0) {
+    if (actor != 0 && (actor->mFlags & cf::CfPartyInfo::FLAG_USED) != 0) {
         BOOL v = mActor->CObjectParam_getTargetId();
         cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)v));
         for (int i = 0; i < 0x10; i++) {
-            cf::CfObjectActor* p = getEffOwner__(findObjectById((int)actor->GetSlotEntryAt(i)));
+            cf::CfObjectActor* p = getEffOwner__(findObjectById((int)actor->getMemberId(i)));
             if (p == 0) continue;
             if (p == mActor) continue;
             if (cf::CBattleManager::getInstance()->listHasValue(p) != 0) continue;
@@ -268,54 +268,54 @@ int cf::CfObjectImplEne::scanTimelineCount() {
 int cf::CfObjectImplEne::syncTargetArrow(int flag) {
     if (gmScene->getFrameDelta() == 0.0f) return 0;
 
-    if (mActor->isDead() != 0) goto fail;
-    if (mActor->mActorFlags & 0x800) goto fail;
-    if (cf::CBattleManager::getInstance()->listHasValue(mActor) == 0) goto fail;
+    if (mActor->isDead() == 0 && !(mActor->mActorFlags & 0x800) &&
+        cf::CBattleManager::getInstance()->listHasValue(mActor) != 0) {
+        cf::CfObjectActor* enemy = MapFx_ResolveOwner(
+            findObjectById((int)mActor->CObjectParam_getTargetId()));
+        if (enemy != 0) {
+            CScnItemModel* targetModel = enemy->mModel;
+            CScnItemModel* ownModel = mDriver->mModel;
+            if (targetModel != 0 && ownModel != 0) {
+                ml::CMat34* targetMtx = enemy->getMoveNodeMatrix();
+                ml::CMat34* ownMtx = mDriver->getMoveNodeMatrix();
+                if (targetMtx != 0 && ownMtx != 0) {
+                    // The arrow stands just in front of the target, on the side facing this enemy.
+                    ml::CVec3 targetPos = targetMtx->getTranslation();
+                    ml::CVec3 ownPos = ownMtx->getTranslation();
+                    ml::CVec3 dir = targetPos - ownPos;
+                    dir.y = 0.0f;
+                    if (dir.isZero()) {
+                        dir.set(0.0f, 0.0f, 1.0f);
+                    } else {
+                        dir.normalizeSub();
+                    }
+                    dir *= 0.52f;
+                    ml::CVec3 pos = targetPos - dir;
+                    f32 angle = dir.getYaw();
 
-    cf::CfObjectActor* enemy = MapFx_ResolveOwner(
-        findObjectById((int)mActor->CObjectParam_getTargetId()));
-    if (enemy == 0) goto fail;
-    CScnItemModel* targetModel = enemy->mModel;
-    CScnItemModel* ownModel = mDriver->mModel;
-    if (targetModel == 0 || ownModel == 0) goto fail;
+                    // Create the direction-arrow effect once per engagement.
+                    if (mArrowEffect == 0 && flag != 0 && mDriver->mTarget[0] != 0) {
+                        mArrowEffect = gEffectSystem.EffRoot_AddSchedReq(CfRes_findEntryById(CfRes_getEffectEntry(), 0x70100000), gmScene, 0xa5, 0, 0);
+                        if (mArrowEffect != 0) {
+                            mArrowEffect->AttachChild(static_cast<CScheduleChild*>(this));
+                        }
+                    }
 
-    ml::CMat34* targetMtx = enemy->getMoveNodeMatrix();
-    ml::CMat34* ownMtx = mDriver->getMoveNodeMatrix();
-    if (targetMtx == 0 || ownMtx == 0) goto fail;
-
-    // The arrow stands just in front of the target, on the side facing this enemy.
-    ml::CVec3 targetPos = targetMtx->getTranslation();
-    ml::CVec3 ownPos = ownMtx->getTranslation();
-    ml::CVec3 dir = targetPos - ownPos;
-    dir.y = 0.0f;
-    if (dir.isZero()) {
-        dir.set(0.0f, 0.0f, 1.0f);
-    } else {
-        dir.normalizeSub();
-    }
-    dir *= 0.52f;
-    ml::CVec3 pos = targetPos - dir;
-    f32 angle = dir.getYaw();
-
-    // Create the direction-arrow effect once per engagement.
-    if (mArrowEffect == 0 && flag != 0 && mDriver->mTarget[0] != 0) {
-        mArrowEffect = gEffectSystem.EffRoot_AddSchedReq(CfRes_findEntryById(CfRes_getEffectEntry(), 0x70100000), gmScene, 0xa5, 0, 0);
-        if (mArrowEffect != 0) {
-            mArrowEffect->AttachChild(static_cast<CScheduleChild*>(this));
+                    // While engaged, keep the arrow's position, rotation and mode in sync.
+                    if (mArrowEffect != 0 && flag == 0) {
+                        mArrowEffect->mColorChannel = mActor->mModel->mFlags.bit(4);
+                        mArrowEffect->mPos = pos;
+                        mArrowEffect->mRot = ml::CVec3(0.0f, angle, 0.0f);
+                        mArrowEffect->Update(mActor->mModel->getAnimSpeed());
+                        mArrowEffect->ReleaseAllItems();
+                    }
+                    return 1;
+                }
+            }
         }
     }
 
-    // While engaged, keep the arrow's position, rotation and mode in sync.
-    if (mArrowEffect != 0 && flag == 0) {
-        mArrowEffect->mColorChannel = mActor->mModel->mFlags.bit(4);
-        mArrowEffect->mPos = pos;
-        mArrowEffect->mRot = ml::CVec3(0.0f, angle, 0.0f);
-        mArrowEffect->Update(mActor->mModel->getAnimSpeed());
-        mArrowEffect->ReleaseAllItems();
-    }
-    return 1;
-
-fail:
+    // No target to point at: drop the arrow.
     if (mArrowEffect != 0) {
         mArrowEffect->Retire();
         mArrowEffect = 0;

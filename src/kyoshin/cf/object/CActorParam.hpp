@@ -829,7 +829,7 @@ inline void cf::CActorParam::gainExpApSp(u32 val, u32 argA, u32 argB) {
     this->addAp(argA);
     cf::CActorParamStatusTable* table = this->mStatusTable;
     if (table != NULL) {
-        table->AddRowSp(table->field_0x89C, argB);
+        table->AddRowSp(table->mActiveSlot, argB);
     }
 }
 inline u32 cf::CActorParam::getTotalExp() { return this->mUsedExp + this->mExp; }

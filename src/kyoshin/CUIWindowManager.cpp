@@ -237,7 +237,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
                 if (sel != 0) {
                     cf::CfObject* target = findObjectById(sel);
                     if (target != NULL && (target->mKindFlags & cf::CfObject::KIND_NPC) != 0) {
-                        CtrlObjectParam_SetWorkTailValue(target->mDataIndex);
+                        CtrlObjectParam_SetLastTalkNpc(target->mDataIndex);
                     }
                 }
             }

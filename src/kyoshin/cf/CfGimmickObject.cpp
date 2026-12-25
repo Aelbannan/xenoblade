@@ -1039,7 +1039,7 @@ int cf::CfGimmickObject::fightEneGroups(u16* ids) {
                 }
             } else {
                 if (this->mEneCount != this->mEneLeft && remaining == this->mEneLeft) {
-                    CPartsChange_FireIdEffect(id);
+                    CPartsChange_ResetPoint(id);
                     this->mEneLeft = this->mEneCount;
                     this->mDeadEneBits = 0;
                     return 0;
@@ -1452,7 +1452,7 @@ static inline void respawnStep3Enemies(cf::CfGimmickObject* o) {
     for (int i = 0; i < 3; i++) {
         u16 id = o->mStep3EneIds[i];
         if (id != 0)
-            CPartsChange_FireIdEffect(id);
+            CPartsChange_ResetPoint(id);
     }
 }
 
@@ -1635,7 +1635,7 @@ int cf::CfGimmickObject::runNext() {
             for (int i = 0; i < 3; i++) {
                 u16 id = mStep5EneIds[i];
                 if (id != 0)
-                    CPartsChange_FireIdEffect(id);
+                    CPartsChange_ResetPoint(id);
             }
         }
         if ((mStateFlags & 0x800) && mStep3EneSkip == 1)

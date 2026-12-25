@@ -61,7 +61,7 @@ void Vision_CopyEngageActor(cf::CfObjectActor* obj, cf::CVisionSlot* dst) {
     dst->mAnimPos = obj->mTarget[0]->mVelocity;
     obj->saveQueue(&dst->unk3F9C, &dst->unk3D8C);
     dst->w_3FC4 = obj->mTarget[0]->mMoveState;
-    dst->w_3FBC = obj->mTarget[0]->mData.mSubA.mField0C;
+    dst->w_3FBC = obj->mTarget[0]->mData.mMain.mActionId;
     dst->f_3FC0 = obj->mTarget[0]->getAttachedAnimTime();
     dst->w_47E8 = obj->getMoveSnapshot()->unk4C;
     if (obj->mTarget[0]->mFlags.test(0x1000)) {
@@ -73,7 +73,7 @@ void Vision_CopyEngageActor(cf::CfObjectActor* obj, cf::CVisionSlot* dst) {
     for (int i = 0; i < 2; i++) {
         cf::CActParamAnimGame* anim = obj->getSubAnimTarget(i);
         if (anim != NULL) {
-            dst->w_4800[i] = anim->mData.mSubA.mField0C;
+            dst->w_4800[i] = anim->mData.mMain.mActionId;
             dst->f_4808[i] = anim->getAttachedAnimTime();
             dst->w_4810[i] = anim->mMoveState;
         }
@@ -157,8 +157,8 @@ void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src) {
         }
     }
     if (src->w_3FC4 == 0) {
-        obj->mImpl->actParamNop0(NULL, 1, 0);
-        obj->mImpl->actParamNop0(NULL, 1, 1);
+        obj->mImpl->onItemMount(NULL, 1, 0);
+        obj->mImpl->onItemMount(NULL, 1, 1);
     }
     obj->setPos(&src->mPos);
     obj->snapRotY(src->mHeadAngle);
@@ -513,7 +513,7 @@ float CfObjectActor::getAdjustedFacing() {
     CActParamAnim* p = mTarget[0];
     if (p != 0) {
         float base = mRot.y;
-        return base + (float)(s16)p->mData.getParamSelS16(0);
+        return base + (float)(s16)p->mData.getFaceOffset(0);
     }
     return mRot.y;
 }

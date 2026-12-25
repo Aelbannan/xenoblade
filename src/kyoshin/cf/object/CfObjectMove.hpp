@@ -93,7 +93,7 @@ namespace cf {
         }
         virtual void setActSpeedScale(float value);            //0x90
         virtual float getActSpeedScale();                      //0x94
-        virtual int isActIdle();                        //0x98
+        virtual int isMoveAllowed();                        //0x98
         virtual void setPos(const ml::CVec3* vec);   //0x9C
         virtual void warp(const ml::CVec3* vec);     //0xA8
         virtual ml::CVec3* getPosVector();                     //0xAC

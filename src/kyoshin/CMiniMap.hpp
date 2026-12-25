@@ -55,7 +55,7 @@ extern const char* sMiniMapLayoutNames[];
 #include "kyoshin/code_801862C0.hpp"  // CBdat::getInstance
 // Gimmick-row helpers used by CMiniMapGimmickData::RebuildGimmickPanes (unmangled retail symbols;
 // same declaration scheme as CFloorMap.hpp).
-unsigned long CtrlObjectParam_GetWorkField50();
+unsigned long CtrlObjectParam_GetActiveQuest();
 bool isVisionAnimating();
 // Move() gate/state helpers.
 

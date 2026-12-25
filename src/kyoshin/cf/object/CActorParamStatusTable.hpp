@@ -62,11 +62,11 @@ public:
             CPcKizunaSlot charSlots[6]; // 0x3D4 - per-character slots
         };
     };
-    u32 field_0x86C;                    // 0x86C
+    u32 mCharaId;                    // 0x86C character
     u32 idBits[5];                      // 0x870 .. 0x884
-    s32 field_0x884;                    // 0x884 counter clamped to [0, 999] (AddCounter884 / SetCounter884)
-    s32 data888[5];                     // 0x888 .. 0x89C values clamped to [0, 999999] (Counter_*Clamped)
-    int field_0x89C;                    // 0x89C
+    s32 mLinkPoints;                    // 0x884 points for skill links (0 to 999), one per level (bdat "point_SP")
+    s32 mRowSp[5];                     // 0x888 SP of each skill tree (0 to 999999)
+    int mActiveSlot;                    // 0x89C skill tree that gets the SP
 
     bool HasSkillId(u16 id) const {
         if (id >= 0x9e) return false;
@@ -107,10 +107,10 @@ public:
     bool GetSumMax(int index, s32* outSum, s32* outMax);
     bool QuerySumMaxFloat(int index, s32* outSum, s32* outMax, f32* outFloat);
     int TestBit(u32 index);                            // idBits test
-    void AddRowSp(int index, int value);               // data888[index], clamped [0, 999999]
+    void AddRowSp(int index, int value);               // mRowSp[index], clamped [0, 999999]
     void SetRowSp(int index, int value);
-    void AddCounter884(int delta);                     // field_0x884, clamped [0, 999]
-    void SetCounter884(int value);
+    void addLinkPoints(int delta);                     // mLinkPoints, clamped [0, 999]
+    void setLinkPoints(int value);
     // Copy src into this table and rebase the entries' self-relative
     // +0x18/+0x1C chain pointers onto this copy.
     void DeepCopy(const CActorParamStatusTable* src);
@@ -126,11 +126,11 @@ public:
     // Inline reads with u8 indices (CPartyState scalePartySlotPane masks the
     // loop counter for this lookup only).
     const CPcKizunaSlotEntry& getEntry(u8 slot, u8 idx) const { return slots[slot].entries[idx]; }
-    s32 getSp(u8 row) const { return data888[row]; }
+    s32 getSp(u8 row) const { return mRowSp[row]; }
     // name-guess. Retail numbers the pointer like a call result (CPassiveSkillLine::updateLearnGrid).
     CPcKizunaSlot* getCharSlot(u8 i) { return &charSlots[i]; }
-    // Per-row SP (data888[idx]).
-    s32 getRowSp(u32 idx) const { return data888[idx]; }
+    // Per-row SP (mRowSp[idx]).
+    s32 getRowSp(u32 idx) const { return mRowSp[idx]; }
     void SetActiveSlot(int slotIdx);
     void PersistSlotEntry(CPcKizunaSlotEntry* entry);
     void KizunagramClearChartEntry(int a, int b);

@@ -12,7 +12,7 @@
 
 namespace cf {
 
-    class CfObject; // real owner of position slot at +0xAC (getPosVector)
+    class CfObject; 
 
     // Collision callback for the enemy/PC wall-steer probes (retail RTTI
     // "cf::CtrlEneAiCall"); one static instance, sEneColiProbeBuffer.
@@ -21,16 +21,12 @@ namespace cf {
         virtual void Update(u32 id);
     };
 
-    // CtrlMoveBase layout: 0x48 bytes of data (field_0x00..field_0x46) then
-    // the vptr for its single virtual initMove at +0x48 (retail RTTI name
-    // "cf::CtrlMoveBase"; vtable {RTTI, 0, initMove}).
-
+    // Moves an object for its controller. Shared by the party, NPC and enemy movement
+    // (CtrlMovePC, CtrlMoveEne).
     class CtrlMoveBase {
     public:
         CtrlMoveBase(CtrlBase* dataPtr);
 
-        // Steering helpers shared by the PC/NPC/enemy move controllers. The
-        // walk node at +0x30 is created lazily from the game manager's pool.
         int updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int probeGround);
         int seekTo(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int lerp);
         void aimMove(ml::CVec3* dst, const ml::CVec3* src, int lerp);
@@ -50,29 +46,26 @@ namespace cf {
         inline bool ensureWalkNode();
         inline bool walkToward(const ml::CVec3* goal, int mode);
 
-        ml::CVec3 field_0x00;    // 0x00
-        ml::CVec3 mPosition;     // 0x0C
-        ml::CVec3 mVelocity;     // 0x18
-        ml::CVec3 field_0x24;    // 0x24
-        CWalkerNode* mpSomePtr; // 0x30 move node (CWalkerSet pool)
-        CtrlBase* mpDataPtr;      // 0x34 owning controller (ctor param)
-        f32 mFloatParam1;        // 0x38
-        f32 mFloatParam2;        // 0x3C
-        u16 mFlagsU16_1;         // 0x40
-        u16 mFlagsU16_2;         // 0x42
-        u8 mByte1;               // 0x44
-        u8 mByte2;               // 0x45
-        u8 field_0x46[2];        // 0x46
+        ml::CVec3 mHomePos;    // 0x00 where the object started
+        ml::CVec3 mPosition;   // 0x0C goal of the current step
+        ml::CVec3 mVelocity;   // 0x18 current course (horizontal unit vector)
+        ml::CVec3 mRouteDir;   // 0x24 direction found by the last route search
+        CWalkerNode* mWalker;  // 0x30 walk node (from the map's pool)
+        CtrlBase* mCtrl;       // 0x34 controller this one works for
+        f32 mClearance;        // 0x38 name-guess: distance passed to the walk node
+        f32 mTurnRate;         // 0x3C share of a course change taken per update
+        // 0x1 mHomePos is set, 0x2 no ground ahead, 0x4 mRouteDir is valid, 0x8 sways to the
+        // left instead of the right
+        u16 mBaseFlags;        // 0x40
+        u16 mDetourFrames;     // 0x42 updates left on a course the walk node chose as detour
+        u8 mRouteCacheFrames;  // 0x44 updates mRouteDir has been used
+        u8 mSwayFrames;        // 0x45 updates until the next side is drawn
+        u8 field_0x46[2];      // 0x46
 
         // Declared after the data so MWCC places the vptr at +0x48.
-        // Called once by moveBaseSyncVel after the first position sync.
-        // Empty in the base; CtrlMoveEne overrides it (battle-move setup).
+        // Called once by syncPosition, when the object starts. Empty in the base.
         virtual void initMove();
     };
-
-
-    // Sub-object at CfGameManager's instance slot +0x2F2C: its first word
-    // decides whether the per-object move instance is created lazily.
 } // namespace cf
 
 extern cf::CtrlEneAiCall sEneColiProbeBuffer;

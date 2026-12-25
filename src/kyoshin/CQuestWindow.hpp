@@ -107,8 +107,8 @@ extern u32 gQuestWindowRefCount;
 struct CTagProcessor;
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
-u32 CtrlObjectParam_GetWorkField50();
-void CtrlObjectParam_SetWorkField50(u16);
+u32 CtrlObjectParam_GetActiveQuest();
+void CtrlObjectParam_SetActiveQuest(u16);
 u32 GetItemMulti_IsActiveFlag();
 
 CQuestWindow* createQuestWindow(CProcess* parent, CScn* scene, u32 id, u32 flag);

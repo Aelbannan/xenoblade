@@ -422,7 +422,7 @@ void CLPCatalog::selectItem(u8 row, u8 col) {
     if (row >= 6) return;
     if (col >= 5) return;
 
-    CtrlObjectParam_SetStateBitFlag(
+    CtrlObjectParam_SetCollepediaFlag(
         mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mKind, 1);
 
     mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mState = 3;
@@ -542,7 +542,7 @@ char* CLPCatalog::getEntryStr(u8 arg1, u8 arg2) {
 }
 
 // us-8025658c
-// Look up an entry in the sub-array, check if item is unlocked (via CtrlObjectParam_GetStateBitFlag), format its name
+// Look up an entry in the sub-array, check if item is unlocked (via CtrlObjectParam_GetCollepediaFlag), format its name
 // Returns nullptr if the entry is invalid or locked
 char* CLPCatalog::getItemName(u8 arg2, u8 arg3) {
     if (gpClpItemMsgTable == NULL) return NULL;
@@ -553,7 +553,7 @@ char* CLPCatalog::getItemName(u8 arg2, u8 arg3) {
     if (val == 0) return NULL;
 
     u16 check = mPageTable.mPages[mCurrentPage].mRows[arg2].mCells[arg3].mKind;
-    if (CtrlObjectParam_GetStateBitFlag(check) != 0) {
+    if (CtrlObjectParam_GetCollepediaFlag(check) != 0) {
         return BdatGetPtrDirect(gpClpItemMsgTable, "comment", val);
     }
     return NULL;
@@ -593,7 +593,7 @@ void CLPCatalog::fillEntry(u8 page, u8 row, u8 col, u16 itemId) {
     // Unlock state: 0=kindless, 3=owned, 2=new/claimable, 1=locked
     if (kind == 0) {
         mPageTable.mPages[page].mRows[row].mCells[col].mState = 0;
-    } else if (CtrlObjectParam_GetStateBitFlag(kind) != 0) {
+    } else if (CtrlObjectParam_GetCollepediaFlag(kind) != 0) {
         mPageTable.mPages[page].mRows[row].mCells[col].mState = 3;
     } else if (CItem_findRecByFamily(itemId) != 0) {
         mPageTable.mPages[page].mRows[row].mCells[col].mState = 2;

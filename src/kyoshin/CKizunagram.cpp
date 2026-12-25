@@ -220,7 +220,7 @@ void CKizunaLine::buildKizLineLayout() {
         (mpLayout)->GetRootPane()->FindPaneByName("nul_scroll", true);
     parent->AppendChild(newPane);
 
-    u16 id = mShowAll ? 0 : CtrlObjectParam_GetWorkTailValue();
+    u16 id = mShowAll ? 0 : CtrlObjectParam_GetLastTalkNpc();
     if (id != 0) {
         this->mNpcId = id;
         BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
@@ -712,7 +712,7 @@ bool CKizunaLine::buildKizEntryPanes() {
             return true;
         }
         u16 id = row + 101;
-        u16 skipId = mShowAll ? 0 : CtrlObjectParam_GetWorkTailValue();
+        u16 skipId = mShowAll ? 0 : CtrlObjectParam_GetLastTalkNpc();
         if (skipId == id) {
             continue;
         }
@@ -1796,7 +1796,7 @@ bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
         mRadar = CKizunaRadar(mArcResAcc);
         mRadar.buildRadarLayout();
 
-        if (CtrlObjectParam_GetWorkTailValue() == 0 || mShowAll != 0) {
+        if (CtrlObjectParam_GetLastTalkNpc() == 0 || mShowAll != 0) {
             fieldDC = 4;
         }
         rebuildKizLine();

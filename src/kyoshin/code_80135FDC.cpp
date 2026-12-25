@@ -1356,7 +1356,7 @@ enum {
 };
 
 // Marks a cell of a minimap sheet as seen. Cells and sheets count from 1.
-static void SetMapItemBitFlag(u8 map, u8 floor, u16 cell) {
+static void SetMinimapCellFlag(u8 map, u8 floor, u16 cell) {
     const char* sheets[34] = {
         NULL, "minimaplist0101", "minimaplist0201", "minimaplist0301",
         "minimaplist0401", "minimaplist0402", "minimaplist0501", "minimaplist0601",
@@ -1375,10 +1375,10 @@ static void SetMapItemBitFlag(u8 map, u8 floor, u16 cell) {
         }
     }
     first += (floor - 1) * MINIMAP_CELL_COUNT;
-    CtrlObjectParam_SetItemBitFlag(first + cell, 1);
+    CtrlObjectParam_SetMapCellFlag(first + cell, 1);
 }
 
-int GetMapItemBitFlag(u8 map, u8 floor, u16 cell) {
+int GetMinimapCellFlag(u8 map, u8 floor, u16 cell) {
     const char* sheets[31] = {
         NULL, "minimaplist0101", "minimaplist0201", "minimaplist0301",
         "minimaplist0401", "minimaplist0402", "minimaplist0501", "minimaplist0601",
@@ -1397,7 +1397,7 @@ int GetMapItemBitFlag(u8 map, u8 floor, u16 cell) {
         }
     }
     first += (floor - 1) * MINIMAP_CELL_COUNT;
-    return CtrlObjectParam_GetItemBitFlag(first + cell);
+    return CtrlObjectParam_GetMapCellFlag(first + cell);
 }
 
 void RevealMinimapArea() {
@@ -1468,8 +1468,8 @@ void RevealMinimapArea() {
         dx = dx * dx;
         dz = dz * dz;
         if (dx + dz <= radiusSq) {
-            if (!GetMapItemBitFlag(map, floor, i + 1)) {
-                SetMapItemBitFlag(map, floor, i + 1);
+            if (!GetMinimapCellFlag(map, floor, i + 1)) {
+                SetMinimapCellFlag(map, floor, i + 1);
             }
         }
     }
@@ -1513,7 +1513,7 @@ void SetMapAllBits(u32 map) {
     int floors = Bdat_GetMaxRow_B1EC(CBdat::getFP(sheets[last]));
     for (u8 floor = 0; floor < floors; floor++) {
         for (u16 cell = 0; cell < MINIMAP_CELL_COUNT; cell++) {
-            CtrlObjectParam_SetItemBitFlag(cell + (first + floor * MINIMAP_CELL_COUNT), 1);
+            CtrlObjectParam_SetMapCellFlag(cell + (first + floor * MINIMAP_CELL_COUNT), 1);
         }
     }
 }

@@ -2051,11 +2051,11 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
     int ch = getPartyPcId(sub->mPartyIndex);
     if (ch == 0) return;
     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(ch);
-    sub->mCrystalVals[1] = bdatPcPartsRes(ch, (s16)(u16)data->field_0E[0], 1, 0);
-    sub->mCrystalVals[2] = bdatPcPartsRes(ch, (s16)(u16)data->field_0E[1], 2, 0);
-    sub->mCrystalVals[3] = bdatPcPartsRes(ch, (s16)(u16)data->field_0E[2], 3, 0);
-    sub->mCrystalVals[4] = bdatPcPartsRes(ch, (s16)(u16)data->field_0E[3], 4, 0);
-    sub->mCrystalVals[5] = bdatPcPartsRes(ch, (s16)(u16)data->field_0E[4], 5, 0);
+    sub->mCrystalVals[1] = bdatPcPartsRes(ch, (s16)(u16)data->mItemRows[0], 1, 0);
+    sub->mCrystalVals[2] = bdatPcPartsRes(ch, (s16)(u16)data->mItemRows[1], 2, 0);
+    sub->mCrystalVals[3] = bdatPcPartsRes(ch, (s16)(u16)data->mItemRows[2], 3, 0);
+    sub->mCrystalVals[4] = bdatPcPartsRes(ch, (s16)(u16)data->mItemRows[3], 4, 0);
+    sub->mCrystalVals[5] = bdatPcPartsRes(ch, (s16)(u16)data->mItemRows[4], 5, 0);
 
     // Re-arm the 5 crystal buffers (slot stride 0xc at +0x568): each value
     // still set and not already loaded is re-requested; if any buffer was

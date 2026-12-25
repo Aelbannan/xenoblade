@@ -8313,3 +8313,13 @@ Open:
 - Kept as retail has it: disableVolume clamps one word past the table (id above 320), ColiExpandCylinder uses the top offset for the lower bound, CScnChrAnm::crossfadeAnim never resets mFadeTime.
 - Unknown and left alone: model flag 0x4000, vfuncBC, CVirtualLightObj::mField30, CScheduleFlags::b9, CColiObjCall::field_0x44.
 - TagProcMeasureText matches: the widths are an int array that is read directly, the count is an int.
+
+## Batch 107 (2026-12-25, lanes w9, w7)
+
+- CActParamData records and tracks are typed, the state data of CtrlMoveEne is a union with one group per movement state, CtrlAct, CtrlRemote, CtrlObjectParam and IResInfo have names. Left and right were exchanged in CtrlAct (CtrlRemote::decideAction shows it).
+- driveTransition takes the ended record as a pointer. It was a u32 with two casts.
+- 81 gotos are gone with identical code: CfObjectImplWalker, CfObjectImplEne, CTaskGame, CMainMenu and CActorParam::updateStatusEntries.
+- Gotos that stay: CBattleManager (57) and CActParamData fireLeaveEvents and fireLeaveItemMounts (10). Every structured form tried changes the code.
+- CTaskREvtSequence and CTaskREvent have names and flag enums, their copied blocks are inline members.
+- CPartsChangeMan holds the enemy spawn points and enemy parties of a map, not parts. The record is CfPopPoint now. The class and file names are ours and still wrong.
+- Names taken only from use are marked name-guess.

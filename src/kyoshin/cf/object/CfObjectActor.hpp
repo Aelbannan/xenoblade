@@ -8,7 +8,7 @@
 
 // C-linkage imports (retail symbols are unmangled).
 class CActParamData;
-// getParamSelS16 is now CActParamData::getParamSelS16 (kyoshin/action/CActParamData.hpp).
+// getFaceOffset is now CActParamData::getFaceOffset (kyoshin/action/CActParamData.hpp).
 
 // CfObjectActor::addHate tail-calls the base member
 // CActorParam::addHate(void*, f32, f32, f32) (CActorParam.hpp,

@@ -1501,7 +1501,7 @@ void CMenuEnemyState::refreshNameColor(MenuEnemyPanel* panel) {
             if (list != NULL) {
                 for (u32 i = 0; i < 0x10; i++) {
                     cf::CfObjectEne* e = static_cast<cf::CfObjectEne*>(
-                        list->GetEnemySlotAt(static_cast<u8>(i)));
+                        list->getMember(static_cast<u8>(i)));
                     if (e != NULL && e != sub && e->mObjectId == panel->actorId) {
                         // Retail clears bit 0 then sets it (rlwinm + ori).
                         panel->cursorSmallPic->SetVisible(true);

@@ -921,7 +921,7 @@ inline void cf::CfObjectImplMove::endMoveStatus() {
 
 // The action of the actor has changed to `kind`: ends the move that ran before, reports
 // the new state and starts the same action on the linked partner.
-void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u32 chainId, u32 extraParam) {
+void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const CActParamRec*, u32 chainId, u32 extraParam) {
     cf::CfObjectActor* other;
     if (src != mDriver->mTarget[0]) {
         return;

@@ -14,18 +14,18 @@
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 namespace cf {
 
 
-// One entry of the move-list array at +0x78 (0x14 bytes each): a position,
-// a flags halfword, two bytes and a scaled float.
+// One point of the route of an enemy.
 struct CfMoveSubEntry {
     ml::CVec3 mPos;             // 0x00 bdat "posX"/"posY"/"posZ" columns
-    u16 mFlags;                 // 0x0C flags (bdat "p_type" column, plus line_type bit 0x8000)
+    u16 mFlags;                 // 0x0C bdat "p_type": 0x4 go backwards next, 0x8 play action 0x66, 0x10 idle animation,
+                                //      0x20 wander around it, 0x80 stay here, 0x200 call point, 0x400 no detours; 0x8000 "line_type"
     u8 mWaitTime;               // 0x0E bdat "wait_time" column (x30 frames into mStepTimer)
-    u8 mPatTime;                // 0x0F bdat "pat_time" column (x30 frames into field_0x72)
+    u8 mPatTime;                // 0x0F bdat "pat_time" column (x30 frames into mListTimer)
     f32 mPatR;                  // 0x10 bdat "patR" column
 };
 
@@ -35,7 +35,6 @@ class CtrlEnemy;
 class CtrlMoveEne : public CtrlMoveBase {
 public:
     CtrlMoveEne(CtrlEnemy* owner);
-    // Battle-move (re)initialisation (vtable slot 2; was CtrlMoveEne_InitBattleMove).
     virtual void initMove();
     bool hasNoParty(CfObjectEne* enemy);  // name-guess
 
@@ -44,117 +43,132 @@ public:
     // Turn the owner to `angle` (radians) and start its move animation.
     void faceAngle(f32 angle);              // name-guess
 
-    // 0x4C-0x5F: per-state storage. The heading state keeps an angle, the
-    // pursuit/flee states a flag word, rate selector, timer, rate and probe
-    // radius, and the move-list states a goal position plus list flags.
+    // 0x4C-0x77: data of the current movement state.
     union {
-        f32 mHeading;                  // 0x4C heading state: move-head angle
+        f32 mHeading;                  // 0x4C UpdateMoveHeading: heading to keep
+
+        // UpdateWander and UpdateCircleWander
         struct {
-            u32 mRateFlags;            // 0x4C pursuit/flee flags (1/2 flee turn, 4/8 pursuit restart)
-            u32 mRateSel;              // 0x50 sRateSelectors index
+            u32 mRateFlags;            // 0x4C circling: 1 on the circle, 2 to the left; wandering: 4 just started, 8 first point is straight ahead
+            u32 mRateSel;              // 0x50 "move_type": index into sRateSelectors
             s32 mRateTimer;            // 0x54 frames left at the current rate
-            f32 mRate;                 // 0x58 move rate (setMoveFacing)
-            f32 mProbeRadius;          // 0x5C ProbeApproachPoint radius
+            f32 mRate;                 // 0x58
+            f32 mProbeRadius;          // 0x5C "rndwalkR": distance from home
+            f32 mCircleRadius;         // 0x60
         };
+
+        // StepMoveList, StepMoveEntry and RunToCallPoint
         struct {
-            ml::CVec3 mGoalPos;        // 0x4C move-list goal position
+            ml::CVec3 mGoalPos;        // 0x4C call point
             s16 mMoveEntryCount;       // 0x58 used entries of mMoveEntries
-            s16 mCurrMoveEntryIndex;   // 0x5A name-guess: current move-list entry index (indexes mMoveEntries)
-            u32 mListSel;              // 0x5C sRateSelectors index / wander seed
+            s16 mCurrMoveEntryIndex;   // 0x5A
+            u32 mListSel;              // 0x5C "move_type": index into sRateSelectors
+            s32 mStepTimer;            // 0x60 frames to wait
+            f32 mWeaveTarget;          // 0x64 angle off the straight way to turn to
+            f32 mWeaveAngle;           // 0x68 current angle off the straight way
+            f32 mListRate;             // 0x6C
+            // 0x1 goes backwards, 0x2 weaves to a side, 0x4 stays at an entry, 0x8 has a call
+            // point, 0x10 plays action 0x66 or 0x20 an idle animation there, 0x40 no detours,
+            // 0x80 turns slowly, 0x100 does not wait
+            u16 mListFlags;            // 0x70
+            u16 mListTimer;            // 0x72 frames left at an entry or to the next weave
+            s16 mSlowTurnTimer;        // 0x74
         };
-        struct {
-            u8 mMachinePad[0xC];       // 0x4C (not used by the state machine)
-            u16 mMachineFlags;         // 0x58 name-guess: RunMoveStateMachine flags
-            u16 mMachineCounter;       // 0x5A name-guess: RunMoveStateMachine frame counter
-        };
-    };
-    union {
-        f32 field_0x60;                 // 0x60 wander radius / battle speed (float states)
-        s32 mStepTimer;                 // 0x60 name-guess: move-list / gimmick-scan step timer
-                                        //      (stw/lwz in StepMoveList; Rate selectors' timer)
-    };
-    f32 field_0x64;                    // 0x64 turn target / smoothed speed
-    f32 field_0x68;                    // 0x68 turn current / latched arts speed
-    union {
-        f32 field_0x6C;                // 0x6C move-list rate (sRateSelectors output)
-        struct {
-            s16 mWanderTimer;          // 0x6C name-guess: state-machine wander countdown
-            s16 mWanderHaltTimer;      // 0x6E name-guess: state-machine halt countdown
-        };
-    };
-    union {
-        u16 field_0x70;                // 0x70 flags
-        s16 mStallTimer;               // 0x70 name-guess: state-machine frames near mGoalPos / halt countdown
-    };
-    union {
-        u16 field_0x72;                // 0x72 gate
-        s16 mTurnTimer;                // 0x72 name-guess: state-machine slow-turn countdown
-    };
-    s16 field_0x74;                    // 0x74 timer
-    s16 field_0x76;                    // 0x76 halt timer / party-probe counter
-    CfMoveSubEntry mMoveEntries[8];    // 0x78-0x117 move-list entries
-    u8 unk_118[0x12C - 0x118];         // 0x118-0x12B (never touched)
-    void (CtrlMoveEne::*mMoveHook)();  // 0x12C-0x137 ptmf hook (CtrlMoveEne_DispatchMoveHook / ctor)
-    ml::CVec3 mVec138;                  // 0x138 (ctor copies ml::CVec3::zero)
-    ml::CVec3 mVec144;                  // 0x144 (ctor copies ml::CVec3::zero)
-    ml::CVec3 mVec150;                  // 0x150 re-approach target point
-    int mLatchedActorId;                    // 0x15C latched actor id (TryLatchTargetActor / ConsumeTargetResolve)
-    f32 mTargetHeight;                    // 0x160 name-guess: latched target Y (ctor 10.0f; set from the goal/player y or the scaled "p_type" column at init, read against the sub y in StepMoveList)
-    f32 mApproachHeight;                  // 0x164 name-guess: latched approach height from the owner/ground probe in UpdateBattleAI (reused while mApproachHeightTimer > 0)
-    f32 field_0x168;                    // 0x168 (zeroed by CtrlMoveEne_ResetMoveState)
-    f32 mAvoidDistSq;            // 0x16C name-guess: squared avoid-distance threshold ("avoid" column squared, default 2500)
-    f32 mSpeedScaleTarget;       // 0x170 name-guess: speed-class scale target (sSpeedClassScale / 0.7f default)
-    f32 mSpeedScaleSmoothed;     // 0x174 name-guess: speed scale lerped 10% per frame toward mSpeedScaleTarget
-    f32 field_0x178;                    // 0x178 (zeroed by CtrlMoveEne_ResetMoveState)
-    u32 mStateFlags;                    // 0x17C name-guess: controller state flags word (0x1000 gate, 0x08000000 battle latch, heading/turn bits)
-    u32 mMoveFlags;                     // 0x180 name-guess: move-request flags word (bits mirrored from the battle object / bdat columns in InitMoveList; ctor raises 0x800)
-    u16 mIdleTimer;              // 0x184 name-guess: frames spent idle near the mVec138 waypoint (capped at 60)
-    u16 mEscapeTimer;            // 0x186 name-guess: out-of-reach/escape frame count (capped at 600)
-    s16 mAnimDelayTimer;                  // 0x188 name-guess: CheckKeepMoving countdown (mtRand(60)+30)*30 to the delayed startAnimSlot restart
-    u16 field_0x18A;                    // 0x18A (ctor stores mtRand(0x3C))
-    u16 mMoveMode;               // 0x18C name-guess: setup-path state (0 reset, 1 move-list, 2 pursuit/flee, 3 battle-init)
-    s16 mPartsMode;                       // 0x18E name-guess: parts-elem mode 1/2/3 from the +0x24 byte bits 0x10/0x20 (selects the snap/anim path; 0 = none)
-    u16 field_0x190;                    // 0x190 (zeroed by CtrlMoveEne_ResetMoveState)
-    s16 mApproachHeightTimer;    // 0x192 name-guess: while >0 (set to 60) the latched approach height mApproachHeight is reused
-    s16 mFallHoldTimer;          // 0x194 name-guess: fall-state hold countdown (set to 15 on a fall probe)
-    s16 field_0x196;                    // 0x196 (zeroed by CtrlMoveEne_ResetMoveState)
-    s16 mBattleTickTimer;                 // 0x198 name-guess: battle-update frame counter (capped at 300; >=90 lets TickMoveControl reset the move state)
-    u8 unk_19A[2];                     // 0x19A-0x19B (never touched)
-    f32 field_0x19C;                    // 0x19C (zeroed by CtrlMoveEne_ResetMoveState)
 
-    // Retail installs these as pointer-to-member hooks: the 12-byte ptmf
-    // records in sEneMoveHookTable hold each member's address, and CtrlMoveEne
-    // copies them into its +0x12C move hook. Bodies in CtrlMoveEne.cpp.
-    void RateZeroFlat(s32* out1, f32* out2);    // rate 0.0f
-    void RateDivisorSlot0(s32* out1, f32* out2);
-    void RateDivisorSlot12C(s32* out1, f32* out2);
-    void RateDivisorSlot258(s32* out1, f32* out2);
-    void RateDivisorSlot384(s32* out1, f32* out2);
-    void RateUnitFlat(s32* out1, f32* out2);    // rate 1.0f
-    void RateUnitSlot12C(s32* out1, f32* out2);
-    void RateUnitSlot258(s32* out1, f32* out2);
-    void RateUnitSlot384(s32* out1, f32* out2);
-    void RateRandGate50Slot0(s32* out1, f32* out2);
-    void RateRandGate46Slot12C(s32* out1, f32* out2);
-    void RateRandGate3CSlot258(s32* out1, f32* out2);
-    void RateRandGate32Slot384(s32* out1, f32* out2);
-    void RateSelectDuel50(s32* out1, f32* out2);
-    void RateSelectTriple5A3C(s32* out1, f32* out2);
+        // UpdateFormation
+        struct {
+            ml::CVec3 mStallPos;       // 0x4C where mStallTimer started to count
+            // 0x1 keeps the goal, 0x2 the place of mSpotSeed is free, 0x4 is put on its place
+            // at once, 0x8 arrived, 0x10 mRestTimer not set yet, 0x20 halted, 0x40 because
+            // stuck, 0x80 turns slowly, 0x100 keeps mLeaderRate, 0x200 has a place, 0x400
+            // catches up
+            u16 mFormationFlags;       // 0x58
+            u16 mGoalHoldFrames;       // 0x5A updates the goal has been kept
+            u32 mSpotSeed;             // 0x5C random place around the leader (free formation)
+            f32 mOwnRate;              // 0x60 walk speed of this enemy
+            f32 mFollowRate;           // 0x64 current rate, eased
+            f32 mLeaderRate;           // 0x68 last rate of the leader
+            s16 mSpotTimer;            // 0x6C updates to keep the place of mSpotSeed
+            s16 mRestTimer;            // 0x6E updates to stay before following again
+            s16 mStallTimer;           // 0x70 updates near mStallPos, or left to halt
+            s16 mTurnTimer;            // 0x72
+            s16 mLeaderRateTimer;      // 0x74 updates to keep mLeaderRate
+            s16 mGoalTries;            // 0x76 tries to find a first place
+        };
+    };
+    CfMoveSubEntry mMoveEntries[8];    // 0x78 route
+    u8 unk_118[0x12C - 0x118];         // 0x118 (never touched)
+    void (CtrlMoveEne::*mMoveHook)();  // 0x12C current movement state
+    ml::CVec3 mLastPos;                // 0x138 where mStuckFrames started to count
+    ml::CVec3 mReturnPos;              // 0x144 home
+    ml::CVec3 mDetourPos;              // 0x150
+    int mCallTargetId;                 // 0x15C object to call the others against
+    f32 mTargetHeight;                 // 0x160 height to fly at
+    f32 mApproachHeight;               // 0x164 height to fly at in battle
+    f32 mGiveUpTimer;                  // 0x168 frames on the way home, then at home
+    f32 mAvoidDistSq;                  // 0x16C bdat "avoid", squared: distance from home at which it leaves the battle (default 50)
+    f32 mSpeedScaleTarget;             // 0x170 by the size of the enemy
+    f32 mSpeedScaleSmoothed;           // 0x174
+    f32 mFallFrames;                   // 0x178
+    // 0x1 held by a talk, 0x2 has a call point, 0x4 follows a group leader, 0x8 plays action
+    // 0x66, 0x10 was called, 0x20 has a goal, 0x40 placed by a script, 0x80 idle animation
+    // wanted and 0x100 delayed, 0x200 place in the formation, 0x400 stands at an edge,
+    // 0x800 leaves the battle early, 0x1000 returning home, 0x2000 reset at home, 0x4000 target
+    // of a call waiting, 0x8000 calling, 0x10000 on a part, 0x20000 looking for a detour,
+    // 0x40000 on it, 0x80000 checks for being stuck, 0x100000 turning first, 0x800000 flyer
+    // on the ground, 0x1000000 size is read, 0x2000000 stuck: full speed, 0x4000000 is to
+    // leave the battle, 0x8000000 in battle, 0x10000000 moving, 0x20000000 back at home,
+    // 0x40000000 fell, 0x80000000 first place in the formation. (name-guess in part)
+    u32 mStateFlags;                   // 0x17C
+    // 0x1 bdat "snap" is 0, 0x2 never returns home by itself, 0x4 fights at any distance from
+    // home, 0x8 flies, 0x10/0x20 animation flags 0x2000/0x4000, 0x40 swims, 0x80 leaves the
+    // battle early (bdat "avoid" 0xFD), 0x100 "avoid" 0xFC, 0x200 a step down is an edge
+    // (bdat "posATR" 5), 0x400 "avoid" 0xFB, 0x800 stands at its place
+    u32 mMoveFlags;                    // 0x180
+    u16 mStuckFrames;                  // 0x184 updates spent near mLastPos (up to 60)
+    u16 mWalkFrames;                   // 0x186 updates on the way to a goal (up to 600)
+    s16 mAnimDelayTimer;               // 0x188 updates until the delayed idle animation
+    u16 mDetourTimer;                  // 0x18A updates until the next look ahead, tries of a detour
+    u16 mMoveMode;                     // 0x18C 0 stands, 1 route, 2 wanders, 3 formation
+    s16 mPartsMode;                    // 0x18E part it is placed on: 1, 2, 3, or 0 for none
+    u16 mPlayersAwayFrames;            // 0x190 updates without a player in range
+    s16 mApproachHeightTimer;          // 0x192 updates to keep mApproachHeight
+    s16 mEdgeHoldTimer;                // 0x194 updates to stand still at an edge
+    s16 mLeaderLeftFrames;             // 0x196 updates since the leader left the battle
+    s16 mBattleFrames;                 // 0x198 updates in battle (up to 300)
+    u8 unk_19A[2];                     // 0x19A (never touched)
+    f32 mStationaryFrames;             // 0x19C
 
-    // Movement rate relative to the move sub-object's rate scale (0 while
-    // the scale is 0).
+    // Rate selectors (sRateSelectors).
+    void rateStop(s32* out1, f32* out2);    // rate 0.0f
+    void rateWalk(s32* out1, f32* out2);
+    void rateWalkWait300(s32* out1, f32* out2);
+    void rateWalkWait600(s32* out1, f32* out2);
+    void rateWalkWait900(s32* out1, f32* out2);
+    void rateRun(s32* out1, f32* out2);    // rate 1.0f
+    void rateRunWait300(s32* out1, f32* out2);
+    void rateRunWait600(s32* out1, f32* out2);
+    void rateRunWait900(s32* out1, f32* out2);
+    void rateRun20(s32* out1, f32* out2);
+    void rateRun30Wait300(s32* out1, f32* out2);
+    void rateRun40Wait600(s32* out1, f32* out2);
+    void rateRun50Wait900(s32* out1, f32* out2);
+    void rateWalkPlayAnim20(s32* out1, f32* out2);
+    void rateRun30PlayAnim10(s32* out1, f32* out2);
+
+    // Walk speed as a share of the run speed.
     inline f32 getMoveRate();
 
-    // Move-hook switches (inlined into every caller).
-    void markGimmickTarget(int flag, int actorId);
+    // Movement states.
+    void callToTarget(int flag, int actorId);
     void startMoveHeading();
-    void startPursuit();
+    void startWander();
     void startMoveList();
-    void startFleeWander();
-    void startStateMachine();
-    int checkGimmickScan();
+    void startCircleWander();
+    void startFormation();
+    int checkCall();
     int checkTalkHold();
-    int checkWaypointLatch();
+    int isStuckAtPos();
     void finishReturn(CfObjectEne* obj);
     int isDisabled();                                                  // name-guess
     int checkStationary(f32 frameStep);                                // name-guess
@@ -162,55 +176,45 @@ public:
     int checkHoldBattle(CfObjectEne* obj, CActParamAnimGame* anim);    // name-guess
     void calcGoalDirection(ml::CVec3* dir);  // name-guess
 
-    // Move-state setup (called from the +0x08 virtual on battle start).
     void InitMoveHook();
     void InitMoveList();
-    // Per-frame move hooks installed into mMoveHook (+0x12C).
+    // Updates of the movement states (mMoveHook).
     void UpdateMoveHeading();
-    void UpdatePursuit();
-    void UpdateFleeWander();
+    void UpdateWander();
+    void UpdateCircleWander();
     void StepMoveList();
     void StepMoveEntry();
-    void ScanGimmickTargets();
-    void RunMoveStateMachine();
-    // TU-local helpers formerly free CtrlMoveEne_* functions.
-    int ProbeApproachPoint(ml::CVec3* out, const ml::CVec3* center, f32 f1, f32 f2, int arg);
-    void CheckActorState(CfObjectEne* obj, int active, u32 keep);
+    void RunToCallPoint();
+    void UpdateFormation();
+    int pickPointAround(ml::CVec3* out, const ml::CVec3* center, f32 f1, f32 f2, int arg);
+    void updateAnimFlags(CfObjectEne* obj, int active, u32 keep);
     void dispatchMoveHook();
-    // Per-frame battle-AI update (CtrlEnemy calls it on its +0x84 move controller).
     void UpdateBattleAI();
-    // Release the pooled move node (CtrlEnemy::~CtrlEnemy).
     void releaseMoveNode();
     void updateBattleMove();
-    int tryLatchTargetActor(int arg);
-    void markActiveSteady();
-    int consumeTargetResolve();
+    int tryStartCall(int arg);
+    void requestLeaveBattle();
+    int takeCalledTarget();
     void TickMoveControl();
-    int CheckPursuitStop(ml::CVec3* out, f32 dist);
-    void TrackMoveTarget(ml::CVec3* out, const ml::CVec3* src, f32 f1);
-    void ResetMoveState(CfObjectEne* obj, int flag);
-    int CheckKeepMoving();
+    int walkWithDetour(ml::CVec3* out, f32 dist);
+    void walkToGoalWithDetour(ml::CVec3* out, const ml::CVec3* src, f32 f1);
+    void startReturn(CfObjectEne* obj, int flag);
+    int updateReturn();
 };
 
 } // namespace cf
 
 inline f32 cf::CtrlMoveEne::getMoveRate() {
-    return *mpDataPtr->getMove()->getRunSpeed()
-               ? mpDataPtr->getMove()->getRateRatio()
+    return *mCtrl->getMove()->getRunSpeed()
+               ? mCtrl->getMove()->getRateRatio()
                : 0.0f;
 }
 
-// Global coli probe object (typed C-linkage declaration in the monolib coli owner header).
 #include "monolib/coli/code_804B2FF0.hpp"
-// Battle-object probe (code_800B06A4.cpp) and parts-element lookup (CPartsChange.cpp).
 cf::CfPartyInfo* findPartyInfo(u32 id);
-// C runtime rand() for the StepMoveList turn jitter.
 #include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/ObjListAccess.hpp"
-
-
-// CActParamAnim page-id query (retail unmangled name; same form as CtrlAct.hpp).

@@ -257,13 +257,13 @@ int CfResBuffer::dispatchSlotCleanup(u16 cond, u32 arg3, u32*, u32) {
 
 // CfResPcImpl_loadFileEventTable - file-event loader: queries the file-event table
 // (CtrlRemote_GetFileEventIds), loads the archive selected by arg2's packed bit fields
-// into the manager name buffer at +0x28 (func_8009EB2C), re-opens it
+// into the manager name buffer at +0x28 (CtrlObjectParam_SetMap), re-opens it
 // (createMap) with the result's two u16 ids, runs the script slot and
 // latches the game-manager event flag bit 13 (0x2000).
 int CfResBuffer::loadFileEventTable(u16 arg1, u32 arg2, u32*, u32) {
     cf::CtrlObjectParamWork* work = CtrlRemote_GetFileEventIds();
-    func_8009EB2C(Tok_GetParam1(arg2), Tok_GetParam2(arg2), mManager->mScriptName.c_str());
-    mManager->createMap(work->copy.ids.field_02, work->copy.ids.field_00);
+    CtrlObjectParam_SetMap(Tok_GetParam1(arg2), Tok_GetParam2(arg2), mManager->mScriptName.c_str());
+    mManager->createMap(work->mMap.mId.mMapId, work->mMap.mId.mAreaId);
     cf::CfScript_LoadSlot0(mManager->mScriptName.c_str());
     gmGameFlags |= 0x2000;
     return 0;
@@ -730,8 +730,8 @@ int CfResBuffer::fadeClear(u16, u32, u32*, u32) {
 
 int CfResBuffer::loadMapBdat(u16 arg1, u32 arg2, u32*, u32) {
     cf::CtrlObjectParamWork* work = CtrlRemote_GetFileEventIds();
-    func_8009EB2C(Tok_GetParam1(arg2), Tok_GetParam2(arg2), mManager->mScriptName.c_str());
-    if (CfRes_tryLoadMapBdat(work->copy.ids.field_02, work->copy.ids.field_00, 3) == 0) {
+    CtrlObjectParam_SetMap(Tok_GetParam1(arg2), Tok_GetParam2(arg2), mManager->mScriptName.c_str());
+    if (CfRes_tryLoadMapBdat(work->mMap.mId.mMapId, work->mMap.mId.mAreaId, 3) == 0) {
         markKey(0x28);
     }
     return 0;

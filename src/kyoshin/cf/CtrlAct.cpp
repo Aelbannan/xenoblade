@@ -16,56 +16,43 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-#include "kyoshin/cf/CArtsSet.hpp"  // real cf::CAttackParam (vptr at +0x84; slot +0x0C/+0x14)
+#include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 
-// name-guess: retail lbl_eu_80573A20 (.bss, 0x10-byte f32[4]); indexed by
-// the action parameter word as facing angles (dynamic init: deg2rad is extern).
-f32 gCtrlActFacingAngles[4] = {
+// Angle of each CtrlActFlags::MoveDir from the way to mCentre. (name-guess)
+f32 gCtrlActMoveDirAngles[4] = {
     ml::math::degToRad(90.0f), ml::math::degToRad(-90.0f), 0.0f, ml::math::degToRad(180.0f),
 };
 
-// name-guess: retail lbl_eu_80663EF8 (.sbss, 0x8-byte f32[2]); selected by
-// action kinds 5/6 as facing angles.
-f32 gCtrlActFacingAnglePair[2] = {
+// Angles from the target's back that count as "behind", left and right. (name-guess)
+f32 gCtrlActBehindAngles[2] = {
     ml::math::degToRad(170.0f),
     ml::math::degToRad(-170.0f),
 };
 
-// Retail getArtsGaugeMax__Q22cf12CAttackParamFv lives in this
-// TU's absorbed split (CtrlAct.s @ 800D34CC), so its out-of-line definition
-// stays here and dispatches through the real base virtuals.
-
-// CActInput/CtrlBase clear the input state and resolve
-// the owner's move object (getMoveObject); CtrlAct zeroes the 0x2C position
-// block, resolves the player via MapFx_ResolveOwner and clears the tail.
 cf::CtrlAct::CtrlAct(CfObjectMove* owner) : CtrlBase(owner) {
-    memset(&mPos30, 0, 0x2c);
+    memset(&mCentre, 0, 0x2c);
     mPlayer = MapFx_ResolveOwner(owner);
-    mField78 = 0;
-    mField79 = 0;
-    mField74 = 0;
-    mField76 = 0;
-    mField7A = 0;
-    mField7B = 0;
-    mField70 = 1.0f;
+    mWallCheckTimer = 0;
+    mNoGroundFrames = 0;
+    mStateFlags = 0;
+    mNearTimer = 0;
+    mFollowFrames = 0;
+    mStuckFrames = 0;
+    mSmoothRate = 1.0f;
 }
 
-// Player-facing action drive: gate on the battle-manager
-// range and the voice-owner state, resolve the action source (the player
-// itself when the 0x10 control bit and the 0x3388 bit 4 latch are live),
-// scan the battle list for the lowest probe height, then blend the anchor
-// position, pick the clearance margin and drive the facing/positioning
-// probes (tickTargetAct / scanPlayerTgt / atan2 aim).
-// name-guess: turns the player to face along `dir`.
+// name-guess: moves along `dir`, facing that way.
 inline void cf::CtrlAct::turnTowards(const ml::CVec3& dir) {
     this->mMoveAngle = nw4r::math::Atan2Rad(dir.x, dir.z);
     this->mPlayer->setRotY(this->mMoveAngle);
 }
-void cf::CtrlAct::updateActMain() {
+// Walks the actor to the target of its next action, or to player 0 while the follow bit is
+// set, and stops near enough for the shortest reach among the queued actions.
+void cf::CtrlAct::approachActionTarget() {
     cf::CfObjectActor* src;
     if (!cf::CBattleManager::getInstance()->isChainActive() && 0.0f == this->mPlayer->getActSpeed()) {
         this->mMoveRate = 0.0f;
@@ -74,15 +61,15 @@ void cf::CtrlAct::updateActMain() {
     // The source is player 0 for up to 30 updates after a latch, else the
     // object this actor is aimed at.
     int srcFlag = 1;
-    if (this->mField74 & 0x10) {
-        this->mField7A += 1;
-        if (this->mPlayer->ring.testFlag(0x10) && this->mField7A <= 30) {
+    if (this->mStateFlags & 0x10) {
+        this->mFollowFrames += 1;
+        if (this->mPlayer->ring.testFlag(0x10) && this->mFollowFrames <= 30) {
             src = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
             srcFlag = 0;
         } else {
             src = MapFx_ResolveOwner(findObjectById(this->mPlayer->CObjectParam_getTargetId()));
-            this->mField74 &= ~0x10;
-            this->mField7A = 0;
+            this->mStateFlags &= ~0x10;
+            this->mFollowFrames = 0;
         }
     } else {
         src = MapFx_ResolveOwner(findObjectById(this->mPlayer->CObjectParam_getTargetId()));
@@ -166,11 +153,11 @@ void cf::CtrlAct::updateActMain() {
         f32 margin;
         f32 reach = height + radius;
         bool restart = true;
-        if (this->mField74 & 0x8000) {
+        if (this->mStateFlags & 0x8000) {
             margin = distance - 0.7f * reach;
-            if (this->mField76-- <= 0) {
-                this->mField74 &= ~0x8000;
-                this->mField76 = 0;
+            if (this->mNearTimer-- <= 0) {
+                this->mStateFlags &= ~0x8000;
+                this->mNearTimer = 0;
             }
             restart = false;
         } else {
@@ -196,9 +183,9 @@ void cf::CtrlAct::updateActMain() {
                     }
                     if (this->mPlayer->isKind(cf::CfObject::KIND_PC)) {
                         this->mMoveRate = 0.81f * margin;
-                    } else if (this->mFlags58.mBit14) {
+                    } else if (this->mAct.mHasHeading) {
                         f32 ratio;
-                        if (this->mFlags58.mBit13) {
+                        if (this->mAct.mIsMovingSideways) {
                             ratio = 12.0f / *this->mPlayer->getRunSpeed() * this->mPlayer->getScale();
                         } else {
                             ratio = 18.0f / *this->mPlayer->getRunSpeed() * this->mPlayer->getScale();
@@ -207,7 +194,7 @@ void cf::CtrlAct::updateActMain() {
                             ratio = 0.1f;
                         }
                         this->mMoveRate = ratio;
-                        this->mField70 = ratio;
+                        this->mSmoothRate = ratio;
                     } else {
                         // Slow walkers speed up gradually while still far away.
                         if (*this->mPlayer->getRunSpeed() * this->mPlayer->getScale() < 34.0f &&
@@ -216,26 +203,26 @@ void cf::CtrlAct::updateActMain() {
                             if (ratio < 0.1) {
                                 ratio = 0.1f;
                             }
-                            this->mField70 += 0.1f * (ratio - this->mField70);
-                            margin = this->mField70;
+                            this->mSmoothRate += 0.1f * (ratio - this->mSmoothRate);
+                            margin = this->mSmoothRate;
                         }
-                        this->mField70 = margin;
+                        this->mSmoothRate = margin;
                         this->mMoveRate = margin;
                     }
                     if (restart) {
-                        this->mField74 |= 0x8000;
-                        this->mField76 = 30;
+                        this->mStateFlags |= 0x8000;
+                        this->mNearTimer = 30;
                     }
                 }
             } else {
                 this->mMoveRate = 0.0f;
             }
         } else {
-            this->mField74 &= ~0x8000;
-            this->mField76 = 30;
+            this->mStateFlags &= ~0x8000;
+            this->mNearTimer = 30;
             this->mMoveRate = 0.0f;
         }
-        if (this->mField74 & 0x2000) {
+        if (this->mStateFlags & 0x2000) {
             this->mMoveRate = 0.0f;
         }
         if ((this->mPlayer->mActorFlags & 0x800) == 0) {
@@ -244,9 +231,9 @@ void cf::CtrlAct::updateActMain() {
                     turnTowards(*src->getPosVector() - *this->mPlayer->getPosVector());
                 }
             } else if (this->mPlayer->mKindFlags & cf::CfObject::KIND_PC) {
-                tickTargetAct(src->getPosVector(), src, stuckFlag);
+                walkToTarget(src->getPosVector(), src, stuckFlag);
             } else {
-                scanPlayerTgt(src->getPosVector());
+                walkToTargetEne(src->getPosVector());
             }
         }
     }
@@ -258,12 +245,8 @@ void cf::CtrlAct::updateActMain() {
     }
 }
 
-// Player-facing action dispatch: gate on the voice-owner
-// state (v01) and the 0x1000 control word; when both pass, resolve the
-// action source from the voice handle, forward it to the voice-owner slot
-// 0x1AC, and re-aim the owner at the resolved source unless the battle
-// target is in a reserved state-page range (0x21..0x2A). The second
-// 0x1000 gate then marks the owner with v02(1) + dispatchItemLoad.
+// State bit 1: looks at the head of the target, turns to it and starts action 3, unless one
+// of the actions 0x21-0x2A is playing.
 void cf::CtrlAct::aimVoiceOwner() {
     if (this->mPlayer->checkStateFlags(1) == 0) {
         return;
@@ -275,7 +258,7 @@ void cf::CtrlAct::aimVoiceOwner() {
     if (target != 0) {
         this->mPlayer->lookAtNode(static_cast<cf::CfObjectActor*>(target), "JUhead");
         if (this->mPlayer->mTarget[0] != 0) {
-            int page = this->mPlayer->mTarget[0]->getAnimModelId();
+            int page = this->mPlayer->mTarget[0]->getCurrentActionId();
             if (page < 0x21 || 0x2a < page) {
                 ml::CVec3 d = *target->getPosVector() - *this->mPlayer->getPosVector();
                 this->mPlayer->setRotY(nw4r::math::Atan2Rad(d.x, d.z));
@@ -416,57 +399,57 @@ void cf::CtrlAct::parseActEntry() {
             CCharVoiceMan_EnqueueCtrlActVoiceC(mPlayer, src);
             break;
         }
-        case cf::CAIActionEntry::AI_ACTION_TYPE_39:
+        case cf::CAIActionEntry::AI_ACTION_CIRCLE:
             mPlayer->dispatchItemLoad(0x80);
-            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_SETUP_TIMER, 0);
+            startMoveAct(CtrlActFlags::CTRL_ACT_KIND_CIRCLE, 0);
             break;
-        case cf::CAIActionEntry::AI_ACTION_TYPE_40:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_41:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_42:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_43:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_44:
+        case cf::CAIActionEntry::AI_ACTION_BACK_OFF_5:
+        case cf::CAIActionEntry::AI_ACTION_BACK_OFF_10:
+        case cf::CAIActionEntry::AI_ACTION_BACK_OFF_15:
+        case cf::CAIActionEntry::AI_ACTION_BACK_OFF_20:
+        case cf::CAIActionEntry::AI_ACTION_BACK_OFF_25:
             mPlayer->dispatchItemLoad(0xc0);
-            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_PROGRESS_PHASE, entry.entry.b9);
+            startMoveAct(CtrlActFlags::CTRL_ACT_KIND_BACK_OFF, entry.entry.b9);
             break;
-        case cf::CAIActionEntry::AI_ACTION_TYPE_45:
+        case cf::CAIActionEntry::AI_ACTION_APPROACH_0:
             mPlayer->dispatchItemLoad(0x100);
-            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_ROTATE_POSE, 0);
+            startMoveAct(CtrlActFlags::CTRL_ACT_KIND_APPROACH, 0);
             break;
-        case cf::CAIActionEntry::AI_ACTION_TYPE_46:
+        case cf::CAIActionEntry::AI_ACTION_APPROACH_5:
             mPlayer->dispatchItemLoad(0x140);
-            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_ROTATE_POSE, 5);
+            startMoveAct(CtrlActFlags::CTRL_ACT_KIND_APPROACH, 5);
             break;
-        case cf::CAIActionEntry::AI_ACTION_TYPE_47:
+        case cf::CAIActionEntry::AI_ACTION_APPROACH_10:
             mPlayer->dispatchItemLoad(0x180);
-            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_ROTATE_POSE, 0xa);
+            startMoveAct(CtrlActFlags::CTRL_ACT_KIND_APPROACH, 0xa);
             break;
-        case cf::CAIActionEntry::AI_ACTION_TYPE_48:
+        case cf::CAIActionEntry::AI_ACTION_PURSUE:
             mPlayer->dispatchItemLoad(0x1c0);
             if (mPlayer->isStatusActive(0xb) != 0) {
-                ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_MOVE_CASE4, 0);
+                startMoveAct(CtrlActFlags::CTRL_ACT_KIND_SWAY, 0);
             } else {
-                ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_STORE_PARAM, 0);
+                startMoveAct(CtrlActFlags::CTRL_ACT_KIND_PURSUE, 0);
             }
             break;
-        case cf::CAIActionEntry::AI_ACTION_TYPE_49:
+        case cf::CAIActionEntry::AI_ACTION_GO_BESIDE:
             mPlayer->dispatchItemLoad(0x200);
-            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_TEST_AIM_WOBBLE, 0);
+            startMoveAct(CtrlActFlags::CTRL_ACT_KIND_GO_BESIDE, 0);
             break;
-        case cf::CAIActionEntry::AI_ACTION_TYPE_50:
+        case cf::CAIActionEntry::AI_ACTION_GO_BEHIND:
             mPlayer->dispatchItemLoad(0x240);
-            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_STEP_MOTION, 0);
+            startMoveAct(CtrlActFlags::CTRL_ACT_KIND_GO_BEHIND, 0);
             break;
-        case cf::CAIActionEntry::AI_ACTION_TYPE_51:
+        case cf::CAIActionEntry::AI_ACTION_WARP_BEHIND:
             mPlayer->dispatchItemLoad(0x280);
-            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_LOAD_ACTION_SRC, 0);
+            startMoveAct(CtrlActFlags::CTRL_ACT_KIND_WARP_BEHIND, 0);
             break;
-        case cf::CAIActionEntry::AI_ACTION_TYPE_52:
+        case cf::CAIActionEntry::AI_ACTION_STOP:
             mPlayer->dispatchItemLoad(0x2c0);
-            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_CLEAR_STATE, 0);
+            startMoveAct(CtrlActFlags::CTRL_ACT_KIND_STOP, 0);
             break;
-        case cf::CAIActionEntry::AI_ACTION_TYPE_83:
+        case cf::CAIActionEntry::AI_ACTION_FOLLOW_LEADER:
             mPlayer->dispatchItemLoad(0x300);
-            ctrlActSetupActionKind(CtrlActFlags::CTRL_ACT_KIND_DECAY_TIMER, 0);
+            startMoveAct(CtrlActFlags::CTRL_ACT_KIND_FOLLOW_LEADER, 0);
             break;
         case cf::CAIActionEntry::AI_ACTION_TYPE_56: {
             cf::CfObjectActor* target = MapFx_ResolveOwner(findObjectById(entry.mTargetId));
@@ -495,14 +478,14 @@ void cf::CtrlAct::parseActEntry() {
             cf::CBattleManager::getInstance()->runBattleEvent(mPlayer, &req, 0);
             break;
         }
-        case cf::CAIActionEntry::AI_ACTION_TYPE_73:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_74:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_75:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_76:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_77:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_78:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_79:
-        case cf::CAIActionEntry::AI_ACTION_TYPE_80: {
+        case cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_0:
+        case cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_1:
+        case cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_2:
+        case cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_3:
+        case cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_4:
+        case cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_5:
+        case cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_6:
+        case cf::CAIActionEntry::AI_ACTION_RESTART_RECAST_7: {
             cf::CAttackParam* arts = mPlayer->getArtsSet()->getArtsParamByIdx(entry.mArtsSlot);
             arts->mRecastLeft = arts->getRecast();
             break;
@@ -510,9 +493,9 @@ void cf::CtrlAct::parseActEntry() {
         case cf::CAIActionEntry::AI_ACTION_TYPE_81:
             if (mPlayer->mKindFlags & cf::CfObject::KIND_ENE) {
                 cf::CfObjectEne* enemy = getEffOwner__(mPlayer);
-                cf::CfPartyInfo* info = CPartsChange_GetActorTable()->FindActorById(enemy->mPopSerial);
+                cf::CfPartyInfo* info = CPartsChange_GetManager()->findParty(enemy->mPopSerial);
                 if (info != nullptr) {
-                    info->mFieldA0 |= 2;
+                    info->mFlags |= cf::CfPartyInfo::FLAG_STOCK;
                 }
             }
             break;
@@ -550,25 +533,16 @@ void cf::CtrlAct::parseActEntry() {
     }
 }
 
-// Attack-param gauge-max getter (slot +0x14): scale the base arts power by
-// rate. Calls the +0x0C virtual on itself (retail r12 ABI dispatch). The
-// (f32)(int) product conversion emits MWCC's 2^52 trick
-// (lis 0x4330 / xoris / lfd / fsubs) for the signed int -> float cast.
+// Recast time: grows shorter by mGrow[4] percent for each arts level above the first.
 float cf::CAttackParam::getRecast() {
     int prod = mGrow[4] * (getArtsLevel() - 1);
     float fprod = (float)prod;
     return mRecast * (1.0f - (fprod / 100.0f));
 }
 
-// Attack-action setup: gate on the player and source
-// state words, then fill the player's +0x2A4 action block from the argument
-// (attack index, actor id, kind flags 0x54/0x55 select the 0x78 flag bits).
-// (gate helper experiments reverted: direct calls reproduce retail's
-// stack-slot order)
+// Starts a normal attack: fills the actor's selected move from the queued entry. Returns 0
+// when the actor or its target can't take part.
 int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
-    // this->mPlayer is re-read at every use site (no cached local) so the
-    // compiler reloads it per block like the retail code; the casts only
-    // select real virtual dispatch through the cf::CfObjectActor interface.
     cf::CActorMove* sub = this->mPlayer->getSelectedMove();
     sub->mTargetId = entry->mTargetId;
     int kind = 0;
@@ -618,8 +592,7 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
         int atkCount = atk->mActIdx + 1;
         this->mActionNo = atkCount;
         state->mActionNo = atkCount;
-        // kind selects extra bits in the 0x78 flag word: base 0x40000200,
-        // 0x54 -> |0x42000000, 0x55 -> |0x41000000 (retail constants).
+        // Action types 84 and 85 add their own flag to the attack.
         state->mFlags[1].flags |= 0x40000200;
         if (kind == cf::CAIActionEntry::AI_ACTION_TYPE_84) {
             state->mFlags[1].flags |= 0x42000000;
@@ -632,12 +605,8 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     return ok == 1;
 }
 
-// Attack-action request: gate on the arts-param record,
-// the action source and the battle-manager state, then fill the player's
-// +0x2A4 action block from the argument (count from the arts-param, kind bits
-// into the 0x78 flag word). The block is snapshotted to the stack while the
-// arts container and battle state are probed, restored, and the facing
-// virtuals run before the block is committed.
+// Starts an arts: fills the actor's selected move from the queued entry. An arts that would
+// only end the status the actor holds clears that status instead.
 int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     s16 atkIndex = entry->mArtsSlot;
     cf::CfObjectActor* src = MapFx_ResolveOwner(findObjectById((int)entry->mTargetId));
@@ -661,9 +630,8 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     cf::CActorMove* sub = this->mPlayer->getSelectedMove();
     cf::CVisionSub* vs = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
     if (vs != 0 && vs->mActorId == this->mPlayer->mObjectId) {
-        // battle target matches: keep the existing block
+        // The actor of the vision keeps its move.
     } else if ((sub->mFlags[1].flags & 0x08000000) == 0) {
-        // fresh state block
         sub->init();
     }
     sub->mArts = entry->mArts;
@@ -685,7 +653,7 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
             sub->mFlags[1].flags |= 0x40000400;
         }
     }
-    // Snapshot the block while probing the arts container and battle state.
+    // Clearing a status may change the selected move, so it is put back below.
     cf::CActorMove snapshot(*sub);
     if (this->mPlayer->isStatusActive(0xeb) != 0) {
         this->mPlayer->clearStatusId(0xeb);
@@ -712,21 +680,16 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
         }
     }
     *sub = snapshot;
-    if (this->vfunc80() == 0) {
+    if (this->selectElementArts() == 0) {
         return 0;
     }
-    this->vfunc84();
+    this->setArtsBranch();
     this->mInputFlags |= 2;
     return 1;
 }
 
-int cf::CtrlAct::handleActKind() {
-    // Positive-condition wrap (MWCC_CASES §798): retail lays the guard as
-    // beq -> shared tail and the body inline; the early-return form inverts
-    // the first branch.
-    if (this->mFlags58.mKind != CtrlActFlags::CTRL_ACT_KIND_NONE) {
-    // NOTE: retail materializes this mask with lis -> the real value is
-    // 0x04000000, not 0x400.
+int cf::CtrlAct::updateMoveAct() {
+    if (this->mAct.mKind != CtrlActFlags::CTRL_ACT_KIND_NONE) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) {
         this->mMoveRate = 0.0f;
         return 1;
@@ -742,55 +705,53 @@ int cf::CtrlAct::handleActKind() {
     if (this->mPlayer->checkStateFlags(4) != 0) {
         return 0;
     }
-    this->mField74 &= 0xEC3F;
-    if (this->mField74 & 0x2000) {
+    this->mStateFlags &= 0xEC3F;
+    if (this->mStateFlags & 0x2000) {
         this->mMoveRate = 0.0f;
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         return 0;
     }
-    // Kinds 1-7 and 10 run their own handler, 8 clears the state block and 9
-    // decays the action timer (resetting on expiry).
-    switch (this->mFlags58.mKind) {
-    case CtrlActFlags::CTRL_ACT_KIND_SETUP_TIMER:
-        setupActTimer();
+    switch (this->mAct.mKind) {
+    case CtrlActFlags::CTRL_ACT_KIND_CIRCLE:
+        circleTarget();
         break;
-    case CtrlActFlags::CTRL_ACT_KIND_PROGRESS_PHASE:
-        progressPhase();
+    case CtrlActFlags::CTRL_ACT_KIND_BACK_OFF:
+        backOff();
         break;
-    case CtrlActFlags::CTRL_ACT_KIND_ROTATE_POSE:
-        rotateActPose();
+    case CtrlActFlags::CTRL_ACT_KIND_APPROACH:
+        approachTarget();
         break;
-    case CtrlActFlags::CTRL_ACT_KIND_STORE_PARAM:
-        ctrlActState4Handler();
+    case CtrlActFlags::CTRL_ACT_KIND_PURSUE:
+        pursueTarget();
         break;
-    case CtrlActFlags::CTRL_ACT_KIND_MOVE_CASE4:
-        ctrlActHandleCase4Move();
+    case CtrlActFlags::CTRL_ACT_KIND_SWAY:
+        swayAround();
         break;
-    case CtrlActFlags::CTRL_ACT_KIND_TEST_AIM_WOBBLE:
-        testAimWobble();
+    case CtrlActFlags::CTRL_ACT_KIND_GO_BESIDE:
+        goBeside();
         break;
-    case CtrlActFlags::CTRL_ACT_KIND_STEP_MOTION:
-        stepActMotion();
+    case CtrlActFlags::CTRL_ACT_KIND_GO_BEHIND:
+        goBehind();
         break;
-    case CtrlActFlags::CTRL_ACT_KIND_LOAD_ACTION_SRC:
-        loadActionSrc();
+    case CtrlActFlags::CTRL_ACT_KIND_WARP_BEHIND:
+        warpBehind();
         break;
-    case CtrlActFlags::CTRL_ACT_KIND_CLEAR_STATE:
-        memset(&this->mPos30, 0, 0x2c);
+    case CtrlActFlags::CTRL_ACT_KIND_STOP:
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         break;
-    case CtrlActFlags::CTRL_ACT_KIND_DECAY_TIMER: {
+    case CtrlActFlags::CTRL_ACT_KIND_FOLLOW_LEADER: {
         if (!this->mPlayer->hasActorStatus(0x807)) {
-            memset(&this->mPos30, 0, 0x2c);
+            memset(&this->mCentre, 0, 0x2c);
             this->mPlayer->requestItemLoad(0x40);
         } else {
-            this->mField74 |= 0x10;
-            this->mField7A = 0;
+            this->mStateFlags |= 0x10;
+            this->mFollowFrames = 0;
             f32 dt = gmScene->getFrameDelta();
-            this->mField54 = this->mField54 + 0.033333335f * dt;
-            if (this->mField54 >= 2.0f) {
-                memset(&this->mPos30, 0, 0x2c);
+            this->mActTimer = this->mActTimer + 0.033333335f * dt;
+            if (this->mActTimer >= 2.0f) {
+                memset(&this->mCentre, 0, 0x2c);
                 this->mPlayer->requestItemLoad(0x40);
             }
         }
@@ -799,28 +760,25 @@ int cf::CtrlAct::handleActKind() {
     default:
         break;
     }
-    // Common post-dispatch: measure the squared distance from the recorded
-    // anchor to the player; when the scaled height probe says the action is
-    // close (kinds 4/0xA exempt), clear the state block and give up.
+    // Give up when the actor no longer moves.
     bool stuck = isStuck();
-    this->mPos3C = *this->mPlayer->getPosVector();
+    this->mLastPos = *this->mPlayer->getPosVector();
     if (stuck) {
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         return 0;
     }
-    // Facing-clearance gate: 0x3F00 bit 1 picks the height-clearance probe,
-    // otherwise the facing-clearance probe; either failure clears the state.
+    // Party members look for ground ahead, everyone else only for water.
     u32 flags = this->mPlayer->mKindFlags;
     if (flags & 2) {
-        if (testHeightGap(0) != 0) {
+        if (checkGroundAhead(0) != 0) {
             this->mMoveRate = 0.0f;
-            memset(&this->mPos30, 0, 0x2c);
+            memset(&this->mCentre, 0, 0x2c);
             this->mPlayer->requestItemLoad(0x40);
         }
     } else {
         if (isMoveBlocked() != 0) {
-            memset(&this->mPos30, 0, 0x2c);
+            memset(&this->mCentre, 0, 0x2c);
             this->mPlayer->requestItemLoad(0x40);
         }
     }
@@ -828,7 +786,6 @@ int cf::CtrlAct::handleActKind() {
         if (!this->mPlayer->hasActorStatus(0x4000)
             && this->mPlayer->isStatusActive(6) == 0
             && this->mPlayer->isStatusActive(0xcd) == 0) {
-            // arts container clear
         } else {
             this->mMoveRate = 0.0f;
         }
@@ -839,37 +796,36 @@ return 0;
 }
 
 
-// name-guess: heading from the recorded position to the player.
-inline f32 cf::CtrlAct::getPlayerHeading() {
-    ml::CVec3 d = *this->mPlayer->getPosVector() - this->mPos30;
+// name-guess: heading from mCentre to the actor.
+inline f32 cf::CtrlAct::getHeadingFromCentre() {
+    ml::CVec3 d = *this->mPlayer->getPosVector() - this->mCentre;
     return nw4r::math::Atan2Rad(d.x, d.z);
 }
-// name-guess: snapshots the pose the timed action works from.
-inline void cf::CtrlAct::startTimedPose(cf::CfObjectActor* src, f32 timer, f32 range) {
-    this->mPos30 = *src->getPosVector();
-    this->mField48 = src->getRotY();
-    this->mField54 = timer;
-    this->mField50 = range;
-    ml::CVec3 d = *this->mPlayer->getPosVector() - this->mPos30;
-    this->mField4C = nw4r::math::Atan2Rad(d.x, d.z);
+// name-guess: starts a move of `timer` seconds around `src`, turning at most `range`.
+inline void cf::CtrlAct::startAround(cf::CfObjectActor* src, f32 timer, f32 range) {
+    this->mCentre = *src->getPosVector();
+    this->mCentreRotY = src->getRotY();
+    this->mActTimer = timer;
+    this->mTurnRange = range;
+    ml::CVec3 d = *this->mPlayer->getPosVector() - this->mCentre;
+    this->mStartHeading = nw4r::math::Atan2Rad(d.x, d.z);
 }
-// name-guess: the owner's move rate, or 0 without a move object.
+// name-guess: the owner's run speed, or 0 without a move object.
 inline f32 cf::CtrlAct::getOwnerMoveRate() {
     if (this->mMoveObj != 0) {
         return *this->mMoveObj->getRunSpeed();
     }
     return 0.0f;
 }
-// name-guess: the share of the move rate this action moves at.
+// name-guess: the share of the run speed this action moves at.
 inline f32 cf::CtrlAct::getMoveRatio() {
     return this->mMoveRate;
 }
-// name-guess: whether the player's heading is within `half` of the recorded
-// facing turned by `offset`.
-inline bool cf::CtrlAct::isPlayerHeadingNear(f32 offset, f32 half) {
-    ml::CVec3 d = *this->mPlayer->getPosVector() - this->mPos30;
+// name-guess: whether the actor stands within `half` of the angle `offset` from the target's facing.
+inline bool cf::CtrlAct::isNearHeading(f32 offset, f32 half) {
+    ml::CVec3 d = *this->mPlayer->getPosVector() - this->mCentre;
     f32 heading = nw4r::math::Atan2Rad(d.x, d.z);
-    f32 facing = this->mField48 + offset;
+    f32 facing = this->mCentreRotY + offset;
     while (ml::pi <= facing) facing -= ml::tau;
     while (facing < -ml::pi) facing += ml::tau;
     f32 delta = heading - facing;
@@ -880,7 +836,7 @@ inline bool cf::CtrlAct::isPlayerHeadingNear(f32 offset, f32 half) {
     }
     return false;
 }
-// name-guess: the actor this action is about.
+// name-guess: the actor this one is aimed at.
 inline cf::CfObjectActor* cf::CtrlAct::getActionSource() {
     cf::CfObjectActor* owner = MapFx_ResolveOwner(findObjectById(this->mPlayer->CObjectParam_getTargetId()));
     if (owner != 0) {
@@ -892,7 +848,7 @@ inline cf::CfObjectActor* cf::CtrlAct::getActionSource() {
 inline bool cf::CtrlAct::isStepUnsafe(const ml::CVec3& dir) {
     ml::CVec3 step = dir * 1.0f;
     ml::CVec3 pos = *this->mPlayer->getPosVector() + step;
-    if (this->probeTargetReset(&pos, 1) == 0) {
+    if (this->canWalkTo(&pos, 1) == 0) {
         ml::CVec3 probe = pos + ml::CVec3(0.0f, 1.0f, 0.0f);
         bool missing = true;
         if (ScnColi_QueryVertical(&probe, -3.0f, ScnColi_slopeCos45, 0x4a05, 0, 0) != 0) {
@@ -908,7 +864,7 @@ inline bool cf::CtrlAct::isStepUnsafe(const ml::CVec3& dir) {
 }
 // name-guess: whether the player can't be put at `pos`.
 inline bool cf::CtrlAct::isSpotUnsafe(ml::CVec3& pos) {
-    if (this->checkBlockedProbe() != 0) {
+    if (this->canUseRoutes() != 0) {
         ml::CVec3 probe = pos + ml::CVec3(0.0f, 1.0f, 0.0f);
         bool missing = true;
         if (ScnColi_QueryVertical(&probe, -3.0f, ScnColi_slopeCos45, 0x44a05, 0, 0) != 0) {
@@ -919,7 +875,7 @@ inline bool cf::CtrlAct::isSpotUnsafe(ml::CVec3& pos) {
         if (missing) {
             return true;
         }
-        if (this->probeTargetReset(&pos, 1) != 0) {
+        if (this->canWalkTo(&pos, 1) != 0) {
             return false;
         }
         return true;
@@ -929,63 +885,63 @@ inline bool cf::CtrlAct::isSpotUnsafe(ml::CVec3& pos) {
 // name-guess: whether the owner has hardly moved since the last update.
 inline bool cf::CtrlAct::isStuck() {
     bool stuck = false;
-    ml::CVec3 d = *this->mPlayer->getPosVector() - this->mPos3C;
+    ml::CVec3 d = *this->mPlayer->getPosVector() - this->mLastPos;
     f32 moved = d.lenSq();
     f32 limit = 0.009259259f * getOwnerMoveRate() * getMoveRatio();
     limit *= 0.5f;
     limit *= limit;
-    u32 kind = this->mFlags58.mKind;
-    if (kind != CtrlActFlags::CTRL_ACT_KIND_STORE_PARAM &&
-        kind != CtrlActFlags::CTRL_ACT_KIND_MOVE_CASE4 && moved < limit) {
+    u32 kind = this->mAct.mKind;
+    if (kind != CtrlActFlags::CTRL_ACT_KIND_PURSUE &&
+        kind != CtrlActFlags::CTRL_ACT_KIND_SWAY && moved < limit) {
         stuck = true;
     }
     return stuck;
 }
-void cf::CtrlAct::setupActTimer() {
+void cf::CtrlAct::circleTarget() {
     if (!this->mPlayer->hasActorStatus(0x807)) {
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         return;
     }
     cf::CfObjectActor* src = getActionSource();
     if (src == 0) {
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         return;
     }
-    switch (this->mFlags58.mPhase) {
+    switch (this->mAct.mPhase) {
     case CtrlActFlags::CTRL_ACT_PHASE_SETUP: {
         if (this->mPlayer->isKind(cf::CfObject::KIND_PC)) {
             this->mMoveRate = 0.5f;
         } else {
             this->mMoveRate = 1.0f;
         }
-        // 20 to 40 thirtieths of a second, 50 to 100 degrees.
+        // 2/3 to 4/3 seconds, 50 to 100 degrees.
         f32 range;
         f32 t = (f32)(int)ml::math::mtRand(0x65) / 100.0f;
         f32 timer = 20.0f * (1.0f + t) / 30.0f;
         f32 t2 = (f32)(int)ml::math::mtRand(0x65);
         range = (50.0f + 50.0f * t2 / 100.0f) * ml::deg2rad;
-        startTimedPose(src, timer, range);
-        aimNearestFoe();
-        this->mFlags58.mPhase = this->mFlags58.mPhase + 1;
+        startAround(src, timer, range);
+        pickCircleDir();
+        this->mAct.mPhase = this->mAct.mPhase + 1;
     }
     // fallthrough
     case CtrlActFlags::CTRL_ACT_PHASE_UPDATE:
-        this->mField54 -= 0.033333335f * gmScene->getFrameDelta();
-        if (this->mField54 <= 0.0f) {
+        this->mActTimer -= 0.033333335f * gmScene->getFrameDelta();
+        if (this->mActTimer <= 0.0f) {
             this->mMoveRate = 0.0f;
-            memset(&this->mPos30, 0, 0x2c);
+            memset(&this->mCentre, 0, 0x2c);
             this->mPlayer->requestItemLoad(0x40);
         } else {
-            testFacingGap(src);
-            f32 delta = getPlayerHeading() - this->mField4C;
+            moveAroundCentre(src);
+            f32 delta = getHeadingFromCentre() - this->mStartHeading;
             if (delta < 0.0f) {
                 delta *= -1.0f;
             }
-            if (delta > this->mField50) {
+            if (delta > this->mTurnRange) {
                 this->mMoveRate = 0.0f;
-                memset(&this->mPos30, 0, 0x2c);
+                memset(&this->mCentre, 0, 0x2c);
                 this->mPlayer->requestItemLoad(0x40);
             }
         }
@@ -993,24 +949,20 @@ void cf::CtrlAct::setupActTimer() {
     }
 }
 
-// Action-phase update: gate on the player state, resolve
-// the action source, then run the phase: phase 0 positions the action at the
-// source (voice position snapshot, timer from the attack param, aim at the
-// source, angle-state latch + phase+1); phase 1 decays the action timer and
-// refreshes the facing helper. Timer expiry resets the 0x30 state block.
-void cf::CtrlAct::progressPhase() {
+// Backs off from the target by mParam metres.
+void cf::CtrlAct::backOff() {
     if (!this->mPlayer->hasActorStatus(0x807)) {
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         return;
     }
     cf::CfObjectActor* src = getActionSource();
     if (src == 0) {
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         return;
     }
-    switch (this->mFlags58.mPhase) {
+    switch (this->mAct.mPhase) {
     case CtrlActFlags::CTRL_ACT_PHASE_SETUP: {
         if (this->mPlayer->isKind(cf::CfObject::KIND_PC)) {
             this->mMoveRate = 0.25f;
@@ -1018,58 +970,53 @@ void cf::CtrlAct::progressPhase() {
             this->mMoveRate = 0.5f;
         }
         f32 speed = 0.2777778f * getOwnerMoveRate() * getMoveRatio();
-        f32 timer = (f32)(u32)this->mFlags58.mParam / speed;
-        startTimedPose(src, timer, 0.0f);
-        this->mFlags58.mAngleState = 3;
-        this->mFlags58.mPhase = this->mFlags58.mPhase + 1;
+        f32 timer = (f32)(u32)this->mAct.mParam / speed;
+        startAround(src, timer, 0.0f);
+        this->mAct.mMoveDir = CtrlActFlags::MOVE_DIR_BACK;
+        this->mAct.mPhase = this->mAct.mPhase + 1;
     }
     // fallthrough
     case CtrlActFlags::CTRL_ACT_PHASE_UPDATE:
-        this->mField54 -= 0.033333335f * gmScene->getFrameDelta();
-        if (this->mField54 <= 0.0f) {
+        this->mActTimer -= 0.033333335f * gmScene->getFrameDelta();
+        if (this->mActTimer <= 0.0f) {
             this->mMoveRate = 0.0f;
-            memset(&this->mPos30, 0, 0x2c);
+            memset(&this->mCentre, 0, 0x2c);
             this->mPlayer->requestItemLoad(0x40);
         } else {
-            testFacingGap(src);
+            moveAroundCentre(src);
         }
         break;
     }
 }
 
-// Charge-action placement update: gate on the player
-// state, resolve the action source, then phase 0 places the action at a spot
-// offset from the source toward the player by the mParam-scaled direction,
-// rotated by a mtRand-driven angle, and latches the timer/facing; phase 1
-// (only when mParam==0) bails out when the source gets too close to either
-// the player or the stored anchor. The common tail walks the action toward
-// the player while the timer is live and re-aims via vf26 + ground probe.
-void cf::CtrlAct::rotateActPose() {
+// Approaches the target to mParam metres. The goal is set once; without a distance the
+// actor stops as soon as it has reached the target.
+void cf::CtrlAct::approachTarget() {
     if (!this->mPlayer->hasActorStatus(0x807)) {
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         return;
     }
     cf::CfObjectActor* src = getActionSource();
     if (src == 0) {
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         return;
     }
-    switch (this->mFlags58.mPhase) {
+    switch (this->mAct.mPhase) {
     case CtrlActFlags::CTRL_ACT_PHASE_SETUP: {
         // Goal: mParam units from the source towards the player, turned by up
         // to 10 degrees either way.
         ml::CVec3 dir = *this->mPlayer->getPosVector() - *src->getPosVector();
         dir.normalizeSub();
-        nw4r::math::VEC3Scale(dir, dir, this->mFlags58.mParam);
+        nw4r::math::VEC3Scale(dir, dir, this->mAct.mParam);
         f32 rnd = (f32)((int)ml::math::mtRand(0xc9) - 0x64);
         f32 angle = 10.0f * rnd / 100.0f * ml::deg2rad;
         ml::CMat33 rot;
         rot.setRotY(angle);
         dir = rot * dir;
-        this->mPos30 = *src->getPosVector() + dir;
-        ml::CVec3 move = this->mPos30 - *this->mPlayer->getPosVector();
+        this->mCentre = *src->getPosVector() + dir;
+        ml::CVec3 move = this->mCentre - *this->mPlayer->getPosVector();
         f32 distance = PSVECMag(move);
         if (this->mPlayer->isKind(cf::CfObject::KIND_PC)) {
             this->mMoveRate = 0.5f;
@@ -1077,42 +1024,42 @@ void cf::CtrlAct::rotateActPose() {
             this->mMoveRate = 1.0f;
         }
         f32 speed = 0.2777778f * getOwnerMoveRate() * getMoveRatio();
-        this->mField54 = distance / speed;
+        this->mActTimer = distance / speed;
         f32 heading = nw4r::math::Atan2Rad(move.x, move.z);
-        this->mFlags58.mPhase = this->mFlags58.mPhase + 1;
+        this->mAct.mPhase = this->mAct.mPhase + 1;
         this->mMoveAngle = heading;
         this->mFaceAngle = heading;
     }
     // fallthrough
     case CtrlActFlags::CTRL_ACT_PHASE_UPDATE: {
-        if (this->mFlags58.mParam == 0) {
+        if (this->mAct.mParam == 0) {
             // Stop once the player has reached the source.
             ml::CVec3 toSrc = *src->getPosVector() - *this->mPlayer->getPosVector();
             f32 distance = PSVECMag(toSrc);
-            ml::CVec3 moved = *src->getPosVector() - this->mPos3C;
+            ml::CVec3 moved = *src->getPosVector() - this->mLastPos;
             if (distance < PSVECMag(moved)) {
                 f32* extent = this->mPlayer->getHitRangeNear();
                 f32 reach = extent[0] + src->mColi.mBodySize.x;
                 if (distance < 0.9f * reach) {
                     this->mMoveRate = 0.0f;
-                    memset(&this->mPos30, 0, 0x2c);
+                    memset(&this->mCentre, 0, 0x2c);
                     this->mPlayer->requestItemLoad(0x40);
                     return;
                 }
             }
         }
-        ml::CVec3 dir = this->mPos30 - *this->mPlayer->getPosVector();
+        ml::CVec3 dir = this->mCentre - *this->mPlayer->getPosVector();
         dir.normalizeSub();
-        this->mField54 -= 0.033333335f * gmScene->getFrameDelta();
-        if (this->mField54 <= 0.0f) {
+        this->mActTimer -= 0.033333335f * gmScene->getFrameDelta();
+        if (this->mActTimer <= 0.0f) {
             this->mMoveRate = 0.0f;
-            memset(&this->mPos30, 0, 0x2c);
+            memset(&this->mCentre, 0, 0x2c);
             this->mPlayer->requestItemLoad(0x40);
             return;
         }
         if (isStepUnsafe(dir)) {
             this->mMoveRate = 0.0f;
-            memset(&this->mPos30, 0, 0x2c);
+            memset(&this->mCentre, 0, 0x2c);
             this->mPlayer->requestItemLoad(0x40);
             return;
         }
@@ -1124,20 +1071,15 @@ void cf::CtrlAct::rotateActPose() {
     }
 }
 
-// Battle-facing action update: when the 0x807 control
-// gate passes and a voice source resolves, decay the action timer and, while
-// it is live, aim at the resolved source's position through the vf24/vf23
-// slots and store the facing angle. Falling out of the timer or failing the
-// vf24 probe resets the 0x30 state block.
-
-void cf::CtrlAct::ctrlActState4Handler() {
+// Runs after the target along the route for two seconds.
+void cf::CtrlAct::pursueTarget() {
     ml::CVec3 vec1c;
     ml::CVec3 vec10;
     f32 x8;
     cf::CfObjectActor* player = ((cf::CfObjectActor*)this->mPlayer);
     {
         if (player->hasActorStatus(0x807) == 0) {
-            memset(&this->mPos30, 0, 0x2c);
+            memset(&this->mCentre, 0, 0x2c);
             this->mPlayer->requestItemLoad(0x40);
             return;
         }
@@ -1150,15 +1092,15 @@ void cf::CtrlAct::ctrlActState4Handler() {
         other = 0;
     }
     if (other == 0) {
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         return;
     }
     f32 dt = gmScene->getFrameDelta();
-    this->mField54 -= 0.033333335f * dt;
-    if (this->mField54 > 0.0f) {
+    this->mActTimer -= 0.033333335f * dt;
+    if (this->mActTimer > 0.0f) {
         ml::CVec3* p2 = other->getPosVector();
-        if (this->aimAtTarget(&vec1c, p2) != 0) {
+        if (this->findRoute(&vec1c, p2) != 0) {
             u8 x8;
             this->computeAimVec(&vec10, &x8, &vec1c, 1, 0);
             f32 az = vec10.z;
@@ -1172,36 +1114,30 @@ void cf::CtrlAct::ctrlActState4Handler() {
         }
     }
     this->mMoveRate = 0.0f;
-    memset(&this->mPos30, 0, 0x2c);
+    memset(&this->mCentre, 0, 0x2c);
     this->mPlayer->requestItemLoad(0x40);
 }
 
 
 
-int cf::CtrlAct::aimAtTarget(ml::CVec3* out, const ml::CVec3* pos) { return 0; }
+int cf::CtrlAct::findRoute(ml::CVec3* out, const ml::CVec3* pos) { return 0; }
 
 int cf::CtrlAct::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int flag, int gate) { return 0; }
 
-// Looming-action update (kind 5): gate on the player
-// state, resolve the action source, then run the phase: phase 0 positions
-// the action at the source (voice position snapshot, fixed timer, aim at
-// the source, phase+1); phase 1 decays the timer and, while live, checks
-// the heading delta against the source-facing reference offset by the two
-// wobble bands (D88 then D8C) - being inside either band ends the action,
-// otherwise the shared facing helper re-aims.
-void cf::CtrlAct::testAimWobble() {
+// Circles the target until the actor stands beside it: within a band around either side.
+void cf::CtrlAct::goBeside() {
     if (!this->mPlayer->hasActorStatus(0x807)) {
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         return;
     }
     cf::CfObjectActor* src = getActionSource();
     if (src == 0) {
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         return;
     }
-    switch (this->mFlags58.mPhase) {
+    switch (this->mAct.mPhase) {
     case CtrlActFlags::CTRL_ACT_PHASE_SETUP:
         // Fixed-duration setup: snapshot the source position/facing, set the
         // timer from the constants, pick the facing direction, then fall into
@@ -1212,33 +1148,33 @@ void cf::CtrlAct::testAimWobble() {
             } else {
                 this->mMoveRate = 1.0f;
             }
-            startTimedPose(src, 10.0f, 0.0f);
-            snapFacingAng();
-            this->mFlags58.mPhase = this->mFlags58.mPhase + 1;
+            startAround(src, 10.0f, 0.0f);
+            pickNearerDir();
+            this->mAct.mPhase = this->mAct.mPhase + 1;
             // fallthrough
         }
     case CtrlActFlags::CTRL_ACT_PHASE_UPDATE: {
         f32 dt = gmScene->getFrameDelta();
-        this->mField54 -= 0.033333335f * dt;
-        if (this->mField54 <= 0.0f) {
+        this->mActTimer -= 0.033333335f * dt;
+        if (this->mActTimer <= 0.0f) {
             this->mMoveRate = 0.0f;
-            memset(&this->mPos30, 0, 0x2c);
+            memset(&this->mCentre, 0, 0x2c);
             this->mPlayer->requestItemLoad(0x40);
             break;
         }
-        if (isPlayerHeadingNear(90.0f * ml::deg2rad, 20.0f * ml::deg2rad)) {
+        if (isNearHeading(90.0f * ml::deg2rad, 20.0f * ml::deg2rad)) {
             this->mMoveRate = 0.0f;
-            memset(&this->mPos30, 0, 0x2c);
+            memset(&this->mCentre, 0, 0x2c);
             this->mPlayer->requestItemLoad(0x40);
             break;
         }
-        if (isPlayerHeadingNear(-90.0f * ml::deg2rad, 20.0f * ml::deg2rad)) {
+        if (isNearHeading(-90.0f * ml::deg2rad, 20.0f * ml::deg2rad)) {
             this->mMoveRate = 0.0f;
-            memset(&this->mPos30, 0, 0x2c);
+            memset(&this->mCentre, 0, 0x2c);
             this->mPlayer->requestItemLoad(0x40);
             break;
         }
-        testFacingGap(src);
+        moveAroundCentre(src);
         break;
     }
     default:
@@ -1246,19 +1182,19 @@ void cf::CtrlAct::testAimWobble() {
     }
 }
 
-void cf::CtrlAct::stepActMotion() {
+void cf::CtrlAct::goBehind() {
     if (!this->mPlayer->hasActorStatus(0x807)) {
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         return;
     }
     cf::CfObjectActor* src = getActionSource();
     if (src == 0) {
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         return;
     }
-    switch (this->mFlags58.mPhase) {
+    switch (this->mAct.mPhase) {
     case CtrlActFlags::CTRL_ACT_PHASE_SETUP:
         // Fixed-duration setup: snapshot the source position/facing, set the
         // timer from the constants, pick the facing direction, then fall into
@@ -1269,26 +1205,26 @@ void cf::CtrlAct::stepActMotion() {
             } else {
                 this->mMoveRate = 1.0f;
             }
-            startTimedPose(src, 10.0f, 0.0f);
-            snapFacingAng();
-            this->mFlags58.mPhase = this->mFlags58.mPhase + 1;
+            startAround(src, 10.0f, 0.0f);
+            pickNearerDir();
+            this->mAct.mPhase = this->mAct.mPhase + 1;
             // fallthrough
         }
     case CtrlActFlags::CTRL_ACT_PHASE_UPDATE: {
         f32 dt = gmScene->getFrameDelta();
-        this->mField54 -= 0.033333335f * dt;
-        if (this->mField54 <= 0.0f) {
+        this->mActTimer -= 0.033333335f * dt;
+        if (this->mActTimer <= 0.0f) {
             this->mMoveRate = 0.0f;
-            memset(&this->mPos30, 0, 0x2c);
+            memset(&this->mCentre, 0, 0x2c);
             this->mPlayer->requestItemLoad(0x40);
             break;
         }
-        if (isPlayerHeadingNear(180.0f * ml::deg2rad, 30.0f * ml::deg2rad)) {
+        if (isNearHeading(180.0f * ml::deg2rad, 30.0f * ml::deg2rad)) {
             this->mMoveRate = 0.0f;
-            memset(&this->mPos30, 0, 0x2c);
+            memset(&this->mCentre, 0, 0x2c);
             this->mPlayer->requestItemLoad(0x40);
         } else {
-            testFacingGap(src);
+            moveAroundCentre(src);
         }
         break;
     }
@@ -1297,15 +1233,15 @@ void cf::CtrlAct::stepActMotion() {
     }
 }
 
-void cf::CtrlAct::loadActionSrc() {
+void cf::CtrlAct::warpBehind() {
     if (!this->mPlayer->hasActorStatus(0x807)) {
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         return;
     }
     cf::CfObjectActor* src = getActionSource();
     if (src == 0) {
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         return;
     }
@@ -1320,32 +1256,28 @@ void cf::CtrlAct::loadActionSrc() {
     nw4r::math::VEC3Scale(offset, offset, reach);
     ml::CVec3 pos = *src->getPosVector() + offset;
     if (isSpotUnsafe(pos)) {
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         return;
     }
     this->mPlayer->setPos(&pos);
     this->mPlayer->snapRotY(angle);
-    memset(&this->mPos30, 0, 0x2c);
+    memset(&this->mCentre, 0, 0x2c);
     this->mPlayer->requestItemLoad(0x40);
 }
 
-// Idle-facing update: when the 0x807 control gate is
-// clear, reset the 0x30 state block; otherwise decay the action timer and
-// re-aim at the current facing target while the timer is live (vf25 probe),
-// with the aim/fx state value written from either the success or failure
-// path.
-void cf::CtrlAct::ctrlActHandleCase4Move() {
+// Sways to and fro for two seconds while status 0xB is active.
+void cf::CtrlAct::swayAround() {
     cf::CfObjectActor* player = ((cf::CfObjectActor*)this->mPlayer);
     if (player->hasActorStatus(0x807) == 0) {
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
     } else {
-        f32 next = this->mField54 - 0.033333335f * gmScene->getFrameDelta();
-        this->mField54 = next;
+        f32 next = this->mActTimer - 0.033333335f * gmScene->getFrameDelta();
+        this->mActTimer = next;
         if (next > 0.0f) {
             ml::CVec3 vec;
-            if (this->faceTargetVec(&vec) != 0) {
+            if (this->calcSwayDir(&vec) != 0) {
                 f32 az = vec.z;
                 f32 ax = vec.x;
                 f32 ang = nw4r::math::Atan2FIdx(ax, az);
@@ -1357,68 +1289,61 @@ void cf::CtrlAct::ctrlActHandleCase4Move() {
                 this->mMoveRate = 0.0f;
             }
         } else {
-            memset(&this->mPos30, 0, 0x2c);
+            memset(&this->mCentre, 0, 0x2c);
             this->mPlayer->requestItemLoad(0x40);
             this->mMoveRate = 0.0f;
         }
     }
 }
 
-int cf::CtrlAct::faceTargetVec(ml::CVec3* out) { return 0; }
+int cf::CtrlAct::calcSwayDir(ml::CVec3* out) { return 0; }
 
-void cf::CtrlAct::clearState30() {
-    memset(&mPos30, 0, 0x2C);
+void cf::CtrlAct::stopAct() {
+    memset(&mCentre, 0, 0x2C);
     mPlayer->requestItemLoad(0x40);
 }
 
 u32 cf::CtrlAct::isTurnAllowed() {
-    unsigned long v = *(unsigned long*)&mFlags58;
+    unsigned long v = *(unsigned long*)&mAct;
     return !((v >> 15) & 1);
 }
 
-// Action setup: clear the 0x30 state block, record the
-// action kind + 0x8000 flag, snapshot the player position into 0x3C-0x44
-// (y offset by a constant), then apply the kind-specific parameter:
-// kind 3 stores the raw parameter, kinds 4/0xA set the timer constant, and
-// kind 2 maps the parameter through the 0x28..0x2C ladder.
-void cf::CtrlAct::ctrlActSetupActionKind(u32 kindParam, int param2) {
-    memset(&this->mPos30, 0, 0x2c);
-    this->mFlags58.mKind = kindParam;
-    this->mFlags58.mBit15 = 1;
-    this->mPos3C.x = this->mPlayer->getPosVector()->x;
-    this->mPos3C.y = this->mPlayer->getPosVector()->y - 999.0f;
-    this->mPos3C.z = this->mPlayer->getPosVector()->z;
-    // Kind dispatch: retail lowers this as two equality-cascade switches
-    // over cached register subjects (kind, then param2).
-    // Retail lowers both ladders as switch-style compare cascades with the
-    // case bodies grouped after the full test sequence.
-    switch (this->mFlags58.mKind) {
-    case CtrlActFlags::CTRL_ACT_KIND_ROTATE_POSE:
-        this->mFlags58.mParam = param2;
+// Starts a movement action. `param2` is the distance for CTRL_ACT_KIND_APPROACH and the AI action
+// (AI_ACTION_BACK_OFF_5 to _25) for CTRL_ACT_KIND_BACK_OFF.
+void cf::CtrlAct::startMoveAct(u32 kindParam, int param2) {
+    memset(&this->mCentre, 0, 0x2c);
+    this->mAct.mKind = kindParam;
+    this->mAct.mIsActive = 1;
+    this->mLastPos.x = this->mPlayer->getPosVector()->x;
+    this->mLastPos.y = this->mPlayer->getPosVector()->y - 999.0f;
+    this->mLastPos.z = this->mPlayer->getPosVector()->z;
+    switch (this->mAct.mKind) {
+    case CtrlActFlags::CTRL_ACT_KIND_APPROACH:
+        this->mAct.mParam = param2;
         break;
-    case CtrlActFlags::CTRL_ACT_KIND_STORE_PARAM:
-    case CtrlActFlags::CTRL_ACT_KIND_MOVE_CASE4:
-        this->mField54 = 2.0f;
+    case CtrlActFlags::CTRL_ACT_KIND_PURSUE:
+    case CtrlActFlags::CTRL_ACT_KIND_SWAY:
+        this->mActTimer = 2.0f;
         break;
-    case CtrlActFlags::CTRL_ACT_KIND_PROGRESS_PHASE:
+    case CtrlActFlags::CTRL_ACT_KIND_BACK_OFF:
         switch (param2) {
-        case 0x28:
-            this->mFlags58.mParam = 5;
+        case cf::CAIActionEntry::AI_ACTION_BACK_OFF_5:
+            this->mAct.mParam = 5;
             break;
-        case 0x29:
-            this->mFlags58.mParam = 0xa;
+        case cf::CAIActionEntry::AI_ACTION_BACK_OFF_10:
+            this->mAct.mParam = 10;
             break;
-        case 0x2a:
-            this->mFlags58.mParam = 0xf;
+        case cf::CAIActionEntry::AI_ACTION_BACK_OFF_15:
+            this->mAct.mParam = 15;
             break;
-        case 0x2b:
-            this->mFlags58.mParam = 0x14;
+        case cf::CAIActionEntry::AI_ACTION_BACK_OFF_20:
+            this->mAct.mParam = 20;
             break;
-        case 0x2c:
-            this->mFlags58.mParam = 0x19;
+        case cf::CAIActionEntry::AI_ACTION_BACK_OFF_25:
+            this->mAct.mParam = 25;
             break;
         default:
-            this->mFlags58.mParam = 5;
+            this->mAct.mParam = 5;
             break;
         }
         break;
@@ -1427,24 +1352,21 @@ void cf::CtrlAct::ctrlActSetupActionKind(u32 kindParam, int param2) {
     }
 }
 
-void cf::CtrlAct::updateData70() {
-    u16 temp = mField74;
-    f32 v = 1.0f;  // 1.0f (SDA2 float pool)
-    mField78 = 0;
-    mField7B = 0;
-    mField70 = v;
-    mField7A = 0;
-    mField79 = 0;
-    mField76 = 0;
-    mField74 = temp & 0x2000;
+void cf::CtrlAct::resetApproach() {
+    u16 temp = mStateFlags;
+    f32 v = 1.0f;
+    mWallCheckTimer = 0;
+    mStuckFrames = 0;
+    mSmoothRate = v;
+    mFollowFrames = 0;
+    mNoGroundFrames = 0;
+    mNearTimer = 0;
+    mStateFlags = temp & 0x2000;
 }
 
-// Facing picker: when the player's 0x3F00 bit 1 is set,
-// scan three enum-list candidates for the actors nearest to the player (via
-// the voice positions), aim at the nearer of the first two and latch the turn
-// direction into mAngleState (wrapped into (-pi, pi]); otherwise - or with no
-// candidates - pick a random turn.
-void cf::CtrlAct::aimNearestFoe() {
+// Picks the side to circle to. A party member goes to the side of the nearest of up to two
+// other party members that is away from it; everyone else picks at random.
+void cf::CtrlAct::pickCircleDir() {
     if (this->mPlayer->isKind(cf::CfObject::KIND_PC)) {
         cf::CfObjectActor* foes[2] = {0, 0};
         f32 distances[2] = {0.0f, 0.0f};
@@ -1468,9 +1390,9 @@ void cf::CtrlAct::aimNearestFoe() {
         }
         if (count == 0) {
             if (ml::math::mtRand(2) != 0) {
-                this->mFlags58.mAngleState = 0;
+                this->mAct.mMoveDir = CtrlActFlags::MOVE_DIR_LEFT;
             } else {
-                this->mFlags58.mAngleState = 1;
+                this->mAct.mMoveDir = CtrlActFlags::MOVE_DIR_RIGHT;
             }
             return;
         }
@@ -1478,39 +1400,35 @@ void cf::CtrlAct::aimNearestFoe() {
         if (count == 2 && distances[0] > distances[1]) {
             nearest = 1;
         }
-        ml::CVec3 d = this->mPos30 - *this->mPlayer->getPosVector();
+        ml::CVec3 d = this->mCentre - *this->mPlayer->getPosVector();
         f32 heading = nw4r::math::Atan2Rad(d.x, d.z);
         f32 delta = heading - nw4r::math::Atan2Rad(offsets[nearest].x, offsets[nearest].z);
         while (ml::pi <= delta) delta -= ml::tau;
         while (delta < -ml::pi) delta += ml::tau;
         if (delta >= 0.0f) {
-            this->mFlags58.mAngleState = 0;
+            this->mAct.mMoveDir = CtrlActFlags::MOVE_DIR_LEFT;
         } else {
-            this->mFlags58.mAngleState = 1;
+            this->mAct.mMoveDir = CtrlActFlags::MOVE_DIR_RIGHT;
         }
     } else if (ml::math::mtRand(2) != 0) {
-        this->mFlags58.mAngleState = 0;
+        this->mAct.mMoveDir = CtrlActFlags::MOVE_DIR_LEFT;
     } else {
-        this->mFlags58.mAngleState = 1;
+        this->mAct.mMoveDir = CtrlActFlags::MOVE_DIR_RIGHT;
     }
 }
 
-// Facing-angle update: derive the facing delta from the
-// player position vs the 0x30 position block, then pick the facing-state
-// table (kind 6/5) for the 0x48 base angle, wrap both deltas into (-pi, pi]
-// and latch the chosen delta's sign into the 0x58 angle-state bits.
-// Turns to whichever of the two candidate angles is nearer.
-void cf::CtrlAct::snapFacingAng() {
-    ml::CVec3 d = *this->mPlayer->getPosVector() - this->mPos30;
+// Picks the side that leads to the nearer of the two goal angles (beside or behind the target).
+void cf::CtrlAct::pickNearerDir() {
+    ml::CVec3 d = *this->mPlayer->getPosVector() - this->mCentre;
     f32 heading = nw4r::math::Atan2Rad(d.x, d.z);
-    u32 kind = this->mFlags58.mKind;
+    u32 kind = this->mAct.mKind;
     f32 a, b;
-    if (kind == CtrlActFlags::CTRL_ACT_KIND_STEP_MOTION) {
-        a = this->mField48 + gCtrlActFacingAnglePair[0];
-        b = this->mField48 + gCtrlActFacingAnglePair[1];
-    } else if (kind == CtrlActFlags::CTRL_ACT_KIND_TEST_AIM_WOBBLE) {
-        a = this->mField48 + gCtrlActFacingAngles[0];
-        b = this->mField48 + gCtrlActFacingAngles[1];
+    if (kind == CtrlActFlags::CTRL_ACT_KIND_GO_BEHIND) {
+        a = this->mCentreRotY + gCtrlActBehindAngles[0];
+        b = this->mCentreRotY + gCtrlActBehindAngles[1];
+    } else if (kind == CtrlActFlags::CTRL_ACT_KIND_GO_BESIDE) {
+        a = this->mCentreRotY + gCtrlActMoveDirAngles[0];
+        b = this->mCentreRotY + gCtrlActMoveDirAngles[1];
     }
     while (ml::pi <= a) a -= ml::tau;
     while (a < -ml::pi) a += ml::tau;
@@ -1532,45 +1450,40 @@ void cf::CtrlAct::snapFacingAng() {
     }
     f32 delta = absA < absB ? a : b;
     if (delta >= 0.0f) {
-        this->mFlags58.mAngleState = 0;
+        this->mAct.mMoveDir = CtrlActFlags::MOVE_DIR_LEFT;
     } else {
-        this->mFlags58.mAngleState = 1;
+        this->mAct.mMoveDir = CtrlActFlags::MOVE_DIR_RIGHT;
     }
 }
 
-int cf::CtrlAct::testFacingGap(cf::CfObjectActor* src) {
-    // Facing helper shared by the action handlers. Re-aims the target angle
-    // at the action source, wraps the heading into (-pi, pi], latches the
-    // heading-band flags into the 0x04 word, then projects a unit circle
-    // along the facing and probes the collision height before deciding
-    // whether the action state must be cleared (return 0) or kept (1).
-    // Retail indexes the facing table with flag-word bits 18-19
-    // (rlwinm rX, rX, 10, 28, 29) - the upper half of mParam.
-    f32 facingBand = gCtrlActFacingAngles[this->mFlags58.mAngleState];
+int cf::CtrlAct::moveAroundCentre(cf::CfObjectActor* src) {
+    // Moves in the direction mMoveDir relative to mCentre while facing `src`, and sets the
+    // matching stick bits. Returns 0 and ends the action when the next step leaves the ground.
+    f32 dirAngle = gCtrlActMoveDirAngles[this->mAct.mMoveDir];
     ml::CVec3 toSrc = *src->getPosVector() - *this->mPlayer->getPosVector();
     this->mFaceAngle = nw4r::math::Atan2Rad(toSrc.x, toSrc.z);
-    ml::CVec3 toGoal = this->mPos30 - *this->mPlayer->getPosVector();
-    f32 diffHeadingRad = nw4r::math::Atan2Rad(toGoal.x, toGoal.z);
-    f32 relHeadingRad = diffHeadingRad + facingBand;
-    while (ml::pi <= relHeadingRad) relHeadingRad -= ml::tau;
-    while (relHeadingRad < -ml::pi) relHeadingRad += ml::tau;
-    this->mMoveAngle = relHeadingRad;
-    bool behind, ahead, left, right;
-    f32 degrees = facingBand * ml::rad2deg;
-    right = false;
-    if (degrees > 35.0f && degrees < 140.0f) right = true;
+    ml::CVec3 toGoal = this->mCentre - *this->mPlayer->getPosVector();
+    f32 centreHeading = nw4r::math::Atan2Rad(toGoal.x, toGoal.z);
+    f32 moveHeading = centreHeading + dirAngle;
+    while (ml::pi <= moveHeading) moveHeading -= ml::tau;
+    while (moveHeading < -ml::pi) moveHeading += ml::tau;
+    this->mMoveAngle = moveHeading;
+    bool behind, ahead, right, left;
+    f32 degrees = dirAngle * ml::rad2deg;
     left = false;
-    if (degrees < -35.0f && degrees > -140.0f) left = true;
+    if (degrees > 35.0f && degrees < 140.0f) left = true;
+    right = false;
+    if (degrees < -35.0f && degrees > -140.0f) right = true;
     ahead = false;
     if (degrees >= -35.0f && degrees <= 35.0f) ahead = true;
     behind = false;
     if (degrees >= 140.0f || degrees <= -140.0f) behind = true;
-    if (right) {
+    if (left) {
         this->mInputFlags |= 0x800;
     } else {
         this->mInputFlags &= ~0x800;
     }
-    if (left) {
+    if (right) {
         this->mInputFlags |= 0x400;
     } else {
         this->mInputFlags &= ~0x400;
@@ -1585,35 +1498,32 @@ int cf::CtrlAct::testFacingGap(cf::CfObjectActor* src) {
     } else {
         this->mInputFlags &= ~0x1000;
     }
-    if (right || left) {
-        this->mFlags58.mBit13 = 1;
+    if (left || right) {
+        this->mAct.mIsMovingSideways = 1;
     } else {
-        this->mFlags58.mBit13 = 0;
+        this->mAct.mIsMovingSideways = 0;
     }
     f32 facing = this->mMoveAngle;
-    this->mFlags58.mBit14 = 1;
+    this->mAct.mHasHeading = 1;
     ml::CVec3 dir(0.0f, 0.0f, 1.0f);
     ml::CMat33 rot;
     rot.setRotY(facing);
     dir = rot * dir;
     if (isStepUnsafe(dir)) {
         this->mMoveRate = 0.0f;
-        memset(&this->mPos30, 0, 0x2c);
+        memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
         return 0;
     }
     return 1;
 }
 
-int cf::CtrlAct::checkBlockedProbe() { return 0; }
+int cf::CtrlAct::canUseRoutes() { return 0; }
 
-int cf::CtrlAct::probeTargetReset(ml::CVec3* out, int flag) { return 0; }
+int cf::CtrlAct::canWalkTo(ml::CVec3* out, int flag) { return 0; }
 
-// Facing-clearance probe: gate on the player's 0x3374
-// bit 15 and a live battle target, project a unit circle along mMoveAngle at the
-// player position, and scan the collision results for the highest point below
-// the probe - if the tallest hit leaves a gap wider than the threshold the
-// facing is clear (return 0).
+// Keeps a swimmer in the water: stops it and returns nonzero when there is no water deeper
+// than 0.1 one metre ahead.
 int cf::CtrlAct::isMoveBlocked() {
     if ((this->mPlayer->mActorFlags & 0x10000) != 0) {
         cf::CActParamAnimGame* target = this->mPlayer->mTarget[0];
@@ -1654,12 +1564,10 @@ int cf::CtrlAct::isMoveBlocked() {
     return 1;
 }
 
-// Height-clearance check for the facing direction:
-// probe a unit circle along mMoveAngle at the player position, find the highest
-// collision hit; depending on its height vs the player, gate on 0x40000/0x20000
-// flags and the target's 0x4EC bit 8, and latch the result into mField74.
-int cf::CtrlAct::testHeightGap(int flag) {
-    this->mField74 &= 0xfff1;
+// Looks at the ground 0.8 metres ahead and sets the mStateFlags bits 2, 4 and 8. Returns
+// nonzero when there is none, or when it hurts or is too deep.
+int cf::CtrlAct::checkGroundAhead(int flag) {
+    this->mStateFlags &= 0xfff1;
     cf::CActParamAnimGame* target = this->mPlayer->mTarget[0];
     if (target != 0) {
         f32 cos = nw4r::math::CosRad(this->mMoveAngle);
@@ -1672,7 +1580,6 @@ int cf::CtrlAct::testHeightGap(int flag) {
         if (ScnColi_QueryVertical(&local, -13.0f, ScnColi_slopeCos45, 0x4a05, 0, 1) != 0) {
             f32 bestY = -1e+06f;
             int best = -1;
-            // Retail scans with an unsigned counter here.
             for (u32 i = 0; i < (u32)ScnColi_GetHitCount(); i++) {
                 if (bestY < ScnColi_GetHitPos(i)->y) {
                     bestY = ScnColi_GetHitPos(i)->y;
@@ -1686,7 +1593,7 @@ int cf::CtrlAct::testHeightGap(int flag) {
                         return 1;
                     }
                 }
-                this->mField74 |= 2;
+                this->mStateFlags |= 2;
                 if (ScnColi_HitHasFlag(0x40000, best) != 0) {
                     f32 low = bestY - 100.0f;
                     for (int i = 0; i < ScnColi_GetHitCount(); i++) {
@@ -1696,14 +1603,14 @@ int cf::CtrlAct::testHeightGap(int flag) {
                         }
                     }
                     if (bestY - low > target->mSwimDepth) {
-                        this->mField74 |= 8;
+                        this->mStateFlags |= 8;
                         return 1;
                     }
                 }
             }
             if (ScnColi_HitHasFlag(0x20000, best) != 0) {
                 if ((target->mMoveFlags & 0x100) == 0) {
-                    this->mField74 |= 4;
+                    this->mStateFlags |= 4;
                     return 1;
                 }
             }
@@ -1714,83 +1621,77 @@ int cf::CtrlAct::testHeightGap(int flag) {
     return 0;
 }
 
-// (stub removed: real tickTargetAct defined below)
-
-// Voice/battle-target action: when the caller flag is
-// set the action state is cleared; otherwise the 0x40/0x180 control bits run
-// the probe-countdown and distance checks, the 0x200 bit runs the two-step
-// facing loop (segment probe + vf26 walk), and the 0x40-clear branch
-// resolves the facing from the player's base-facing angle. The common tail
-// decrements the mParam countdown or re-aims through vf23.
-void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag) {
+// Walks a party member to `pos`. When something is in the way for 30 updates it goes back
+// three metres, then to one side, and only then on to the target. `flag` drops the detour.
+void cf::CtrlAct::walkToTarget(ml::CVec3* pos, cf::CfObjectActor* src, int flag) {
     u16 level;
     u16 aheadLevel;
     ml::CVec3* target = pos;
     bool missed;
     if (flag != 0) {
-        this->mField74 &= 0xf83f;
-        this->mField7B = 0;
-    } else if (this->mField74 & 0x40) {
+        this->mStateFlags &= 0xf83f;
+        this->mStuckFrames = 0;
+    } else if (this->mStateFlags & 0x40) {
         // Heading for a detour point.
-        target = &this->mPos60;
-        if (this->mField74 & 0x180) {
-            this->mField7B++;
-            if (this->mField7B >= 30 && (this->mField7B & 0xf) == 15) {
-                if (sColiManager->isPointInside(this->mPlayer->getColi(), this->mPos60 + ml::CVec3(0.0f, 0.5f, 0.0f), 0, 0) != 0) {
-                    this->mField7B = 120;
+        target = &this->mDetourPos;
+        if (this->mStateFlags & 0x180) {
+            this->mStuckFrames++;
+            if (this->mStuckFrames >= 30 && (this->mStuckFrames & 0xf) == 15) {
+                if (sColiManager->isPointInside(this->mPlayer->getColi(), this->mDetourPos + ml::CVec3(0.0f, 0.5f, 0.0f), 0, 0) != 0) {
+                    this->mStuckFrames = 120;
                 }
             }
-            if (this->mField7B >= 120) {
-                this->mField74 &= 0xfc3f;
-                this->mField7B = 0;
+            if (this->mStuckFrames >= 120) {
+                this->mStateFlags &= 0xfc3f;
+                this->mStuckFrames = 0;
             } else {
                 ml::CVec3 d;
-                d.sub(*this->mPlayer->getPosVector(), this->mPos60);
-                if (this->mField74 & 0x80) {
+                d.sub(*this->mPlayer->getPosVector(), this->mDetourPos);
+                if (this->mStateFlags & 0x80) {
                     if (d.x * d.x + d.z * d.z <= 2.25f) {
-                        this->mField7B = 0;
-                        this->mField74 |= 0x200;
-                        this->mField74 &= ~0x80;
+                        this->mStuckFrames = 0;
+                        this->mStateFlags |= 0x200;
+                        this->mStateFlags &= ~0x80;
                     }
                 } else {
                     if (d.x * d.x + d.z * d.z <= 2.25f) {
-                        this->mField7B = 0;
-                        this->mField74 &= 0xfc3f;
+                        this->mStuckFrames = 0;
+                        this->mStateFlags &= 0xfc3f;
                     }
                 }
             }
         }
-        if (this->mField74 & 0x200) {
+        if (this->mStateFlags & 0x200) {
             // Try a second point to either side of the first.
             level = src->mColi.mLevel;
             src->mColi.mLevel = 1;
             missed = true;
             for (int i = 0; i < 2; i++) {
                 f32 side = (i & 1) ? 1.0f : -1.0f;
-                f32 angle = side * (0.5f * ml::quarterpi * (this->mField7B & 1) + ml::quarterpi) + this->mField6C;
+                f32 angle = side * (0.5f * ml::quarterpi * (this->mStuckFrames & 1) + ml::quarterpi) + this->mBlockedRotY;
                 ml::CVec3 dir(nw4r::math::SinRad(angle), 0.0f, nw4r::math::CosRad(angle));
                 ml::CVec3 from(this->mPlayer->getPosVector()->x, 1.0f + this->mPlayer->getPosVector()->y,
                                this->mPlayer->getPosVector()->z);
                 ml::CVec3 to = from + dir * 5.0f;
                 if (sColiManager->hitSegment(&this->mPlayer->mColi, from, to, 0, 0, 0) == 0 &&
-                    this->probeTargetReset(&to, 1) != 0) {
-                    this->mField74 &= ~0x200;
-                    this->mField74 |= 0x100;
-                    this->mField7B = 0;
-                    this->mPos60 = to;
+                    this->canWalkTo(&to, 1) != 0) {
+                    this->mStateFlags &= ~0x200;
+                    this->mStateFlags |= 0x100;
+                    this->mStuckFrames = 0;
+                    this->mDetourPos = to;
                     missed = false;
                     break;
                 }
             }
             src->mColi.mLevel = level;
             if (missed) {
-                this->mField7B++;
-                if (this->mField7B >= 2) {
-                    this->mField7B = 0;
-                    this->mField74 &= 0xfc3f;
+                this->mStuckFrames++;
+                if (this->mStuckFrames >= 2) {
+                    this->mStuckFrames = 0;
+                    this->mStateFlags &= 0xfc3f;
                 }
                 ml::CVec3 d;
-                d.sub(*this->mPlayer->getPosVector(), this->mPos60);
+                d.sub(*this->mPlayer->getPosVector(), this->mDetourPos);
                 if (d.x * d.x + d.z * d.z <= 0.25f) {
                     target = pos;
                 }
@@ -1808,40 +1709,40 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
         if (sColiManager->hitSegment(&this->mPlayer->mColi, from, from + dir * 2.0f, 0, 0, 0) != 0) {
             blocked = true;
         } else {
-            f32 length = (this->mField74 & 0x400) ? 1.2f : 1.6f;
+            f32 length = (this->mStateFlags & 0x400) ? 1.2f : 1.6f;
             from.y += 0.5f;
             if (sColiManager->hitSphere(&this->mPlayer->mColi, from + dir * length, 0, 0, 0, 0.5f) != 0) {
                 blocked = true;
-            } else if (this->mField74 & 0x400) {
-                this->mField74 &= ~0x400;
+            } else if (this->mStateFlags & 0x400) {
+                this->mStateFlags &= ~0x400;
             } else {
-                this->mField74 |= 0x400;
+                this->mStateFlags |= 0x400;
             }
         }
         if (blocked) {
-            if (this->mField7B++ >= 30) {
-                this->mField7B = 0;
-                this->mField6C = this->mPlayer->getRotY();
-                f32 angle = this->mField6C + ml::pi;
+            if (this->mStuckFrames++ >= 30) {
+                this->mStuckFrames = 0;
+                this->mBlockedRotY = this->mPlayer->getRotY();
+                f32 angle = this->mBlockedRotY + ml::pi;
                 ml::CVec3 back(nw4r::math::SinRad(angle), 0.0f, nw4r::math::CosRad(angle));
-                this->mPos60 = *this->mPlayer->getPosVector() + back * 3.0f;
-                if (this->probeTargetReset(&this->mPos60, 1) != 0) {
-                    this->mField74 |= 0xc0;
-                    target = &this->mPos60;
+                this->mDetourPos = *this->mPlayer->getPosVector() + back * 3.0f;
+                if (this->canWalkTo(&this->mDetourPos, 1) != 0) {
+                    this->mStateFlags |= 0xc0;
+                    target = &this->mDetourPos;
                 }
             }
         } else {
-            this->mField7B = 0;
+            this->mStuckFrames = 0;
         }
         src->mColi.mLevel = aheadLevel;
     }
-    if (this->mField74 & 0x1000) {
+    if (this->mStateFlags & 0x1000) {
         // Waiting next to the target.
         this->mMoveRate = 0.0f;
-        if ((int)this->mFlags58.mWait - 1 <= 0) {
-            this->mField74 &= ~0x1000;
+        if ((int)this->mAct.mWait - 1 <= 0) {
+            this->mStateFlags &= ~0x1000;
         } else {
-            this->mFlags58.mWait--;
+            this->mAct.mWait--;
         }
         return;
     }
@@ -1850,20 +1751,20 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
     if (this->computeAimVec(&aim, &near, target, 1, 0) != 0) {
         f32 heading = nw4r::math::Atan2Rad(aim.x, aim.z);
         this->mMoveAngle = heading;
-        if (testHeightGap(0) != 0) {
-            if (this->mField74 & 8) {
+        if (checkGroundAhead(0) != 0) {
+            if (this->mStateFlags & 8) {
                 this->mMoveAngle = heading;
                 this->mMoveRate = 0.0f;
-                this->mField79 = 0;
-            } else if (!(this->mField74 & 2)) {
-                if ((s8)this->mField79++ >= 40) {
-                    this->mField79 = 45;
+                this->mNoGroundFrames = 0;
+            } else if (!(this->mStateFlags & 2)) {
+                if ((s8)this->mNoGroundFrames++ >= 40) {
+                    this->mNoGroundFrames = 45;
                     this->mMoveAngle = heading;
                     this->mMoveRate = 0.0f;
                 }
             }
         } else {
-            this->mField79 = 0;
+            this->mNoGroundFrames = 0;
         }
         if (near != 0) {
             if (this->mMoveRate) {
@@ -1871,18 +1772,18 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
                 f32 dz = pos->z - this->mPlayer->getPosVector()->z;
                 f32 reach = 2.0f * this->mPlayer->getColiRadius();
                 if (dx * dx + dz * dz <= reach) {
-                    this->mFlags58.mWait = 60;
-                    this->mField74 |= 0x1000;
+                    this->mAct.mWait = 60;
+                    this->mStateFlags |= 0x1000;
                     this->mMoveRate = 0.0f;
                 }
             }
         }
         this->mFaceAngle = this->mMoveAngle;
     } else {
-        this->mField79 = 0;
+        this->mNoGroundFrames = 0;
         f32 heading = nw4r::math::Atan2Rad(aim.x, aim.z);
         this->mMoveAngle = heading;
-        if (testHeightGap(0) != 0) {
+        if (checkGroundAhead(0) != 0) {
             this->mMoveAngle = heading;
             this->mMoveRate = 0.0f;
         }
@@ -1891,8 +1792,8 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
             f32 dz = pos->z - this->mPlayer->getPosVector()->z;
             f32 reach = 2.0f * this->mPlayer->getColiRadius();
             if (dx * dx + dz * dz <= reach) {
-                this->mField74 |= 0x1000;
-                this->mFlags58.mWait = 60;
+                this->mStateFlags |= 0x1000;
+                this->mAct.mWait = 60;
                 this->mMoveRate = 0.0f;
             }
         }
@@ -1900,28 +1801,28 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
     }
 }
 
-void cf::CtrlAct::scanPlayerTgt(ml::CVec3* pos) {
+void cf::CtrlAct::walkToTargetEne(ml::CVec3* pos) {
     bool probing = false;
     ml::CVec3 aim;
     u8 aimFlag;
     if ((this->mPlayer->mActorFlags & 0x100) != 0) {
         // Every 120 updates, look for a wall between the player and the target.
         probing = true;
-        if ((s8)this->mField78-- <= 0) {
-            this->mField78 = 120;
+        if ((s8)this->mWallCheckTimer-- <= 0) {
+            this->mWallCheckTimer = 120;
             if (isSegmentBlocked(*this->mPlayer->getPosVector() + ml::CVec3(0.0f, 1.5f, 0.0f),
                                  *pos + ml::CVec3(0.0f, 1.5f, 0.0f), 0x44a11) != 0) {
-                this->mField74 &= ~1;
+                this->mStateFlags &= ~1;
             } else {
-                this->mField74 |= 1;
+                this->mStateFlags |= 1;
             }
         }
     }
-    if (this->mField74 & 1) {
-        this->mField74 &= ~0x20;
+    if (this->mStateFlags & 1) {
+        this->mStateFlags &= ~0x20;
         this->computeAimVec(&aim, &aimFlag, pos, 1, 1);
     } else if (this->computeAimVec(&aim, &aimFlag, pos, 1, 0) == 0) {
-        this->mField74 |= 0x20;
+        this->mStateFlags |= 0x20;
         if (!probing) {
             f32 cos = nw4r::math::CosRad(this->mMoveAngle);
             f32 y;
@@ -1932,26 +1833,26 @@ void cf::CtrlAct::scanPlayerTgt(ml::CVec3* pos) {
             ml::CVec3 ahead(this->mPlayer->getPosVector()->x + 0.5f * sin, y, z);
             if (ScnColi_QueryVertical(&ahead, -13.0f, ScnColi_slopeCos45, 0x4a11, 0, 0) == 0) {
                 this->mMoveRate = 0.0f;
-            } else if (this->mField74 & 0x800) {
+            } else if (this->mStateFlags & 0x800) {
                 this->mMoveRate = 0.0f;
                 if (this->mPlayer->mTarget[0] != 0 && !(this->mPlayer->mTarget[0]->mMoveFlags & 0x80000000)) {
-                    this->mField7B += 1;
+                    this->mStuckFrames += 1;
                 } else {
-                    this->mField7B += 2;
+                    this->mStuckFrames += 2;
                 }
-                if (this->mField7B >= 60) {
-                    this->mField7B = 0;
-                    this->mField74 &= ~0x800;
+                if (this->mStuckFrames >= 60) {
+                    this->mStuckFrames = 0;
+                    this->mStateFlags &= ~0x800;
                 }
             } else {
                 if (this->mPlayer->mTarget[0] != 0 && (this->mPlayer->mTarget[0]->mMoveFlags & 0x80000000)) {
-                    this->mField7B += 1;
-                    if (this->mField7B >= 15) {
-                        this->mField7B = 0;
-                        this->mField74 |= 0x800;
+                    this->mStuckFrames += 1;
+                    if (this->mStuckFrames >= 15) {
+                        this->mStuckFrames = 0;
+                        this->mStateFlags |= 0x800;
                     }
                 } else {
-                    this->mField7B = 0;
+                    this->mStuckFrames = 0;
                 }
             }
         }
@@ -1961,8 +1862,8 @@ void cf::CtrlAct::scanPlayerTgt(ml::CVec3* pos) {
             this->mMoveRate = 0.0f;
         }
     } else {
-        this->mField74 &= ~0x820;
-        this->mField7B = 0;
+        this->mStateFlags &= ~0x820;
+        this->mStuckFrames = 0;
     }
     turnTowards(aim);
 }

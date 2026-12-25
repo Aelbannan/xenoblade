@@ -380,7 +380,7 @@ int CScnItemModel::unlinkFromNode(CScnItemModel* other) { return 0; }
 // model pointer matches param->mModel, enumerates the object list
 // filtered by the per-slot type table, and rebinds the matched actor's
 // animation slot via rebindSlot. Returns after the first match.
-void CModelDisp::actParamNop0(CActParamAnim* param, int enable, int slotIdx) {
+void CModelDisp::onItemMount(CActParamAnim* param, int enable, int slotIdx) {
     for (u8 i = 0; i < 3; i++) {
         CModelDispSub* sub = &mSubs[i];
         if (sub->mModel == param->mModel) {
@@ -436,7 +436,7 @@ void CModelDisp::actParamNop0(CActParamAnim* param, int enable, int slotIdx) {
 
 // Scans sub-objects for one whose mModel matches param's mModel,
 // then dispatches getNextChainObj / setParam calls for active slots.
-void CModelDisp::driveTransition(CActParamAnim* src, u32 kind, u32, u32, u32) {
+void CModelDisp::driveTransition(CActParamAnim* src, u32 kind, const CActParamRec*, u32, u32) {
     for (u8 i = 0; i < 3; i++) {
         CModelDispSub* sub = &mSubs[i];
         if (sub->mModel == src->mModel) {

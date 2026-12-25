@@ -1639,7 +1639,7 @@ void CItemPartySlots::refreshSlots() {
                 }
                 CItem_initItemImplInstances(rec)->clearSlotGems(rec);
             }
-            t = cd->field_02[(u16)s];
+            t = cd->mItemIds[(u16)s];
             *sc = (s16)cd->getShortAt1C((u32)s);
             cd->writeEquipSlot(s, -1);
             cd->setSlotRowId((u16)s, t);

@@ -40,20 +40,24 @@ using cf::CActorMove;
 using cf::CActorStats;
 using cf::CActorStatRates;
 
-// 4-byte flag word at cf::CtrlAct+0x58. MWCC lays bitfields out MSB-first:
-// the first-declared field occupies the most significant bits, so
-// mKind(28-31)/mPhase(26-27)/mAngleState(24-25)/mParam(16-23) map to the
-// retail rlwimi masks (28,0-3), (26,4-5), (24,6-7), (16,8-15).
+// State of the movement action a CtrlAct is running.
 struct CtrlActFlags {
-    u32 mKind : 4;        // 28-31 action kind (switch in ctrlActSetupActionKind)
-    u32 mPhase : 2;       // 26-27 phase counter (incremented by progressPhase)
-    u32 mAngleState : 2;  // 24-25 facing state (snapFacingAng)
-    u32 mParam : 8;       // 16-23 action parameter
-    u32 mBit15 : 1;       // 15
-    u32 mBit14 : 1;       // 14 (0x4000, set by testFacingGap)
-    u32 mBit13 : 1;       // 13 (0x2000, latched by testFacingGap)
-    u32 mWait : 8;        // 5-12 name-guess: updates left to wait next to the target (tickTargetAct)
-    u32 : 5;              // 0-4
+    u32 mKind : 4;              // ActionKind
+    u32 mPhase : 2;             // Phase
+    u32 mMoveDir : 2;           // MoveDir, relative to the way to mCentre
+    u32 mParam : 8;             // distance in metres (back off, approach)
+    u32 mIsActive : 1;
+    u32 mHasHeading : 1;        // moveAroundCentre has set the move angle
+    u32 mIsMovingSideways : 1;  // moveAroundCentre moves to the left or right
+    u32 mWait : 8;              // name-guess: updates left to wait next to the target (walkToTarget)
+    u32 : 5;
+
+    enum MoveDir {
+        MOVE_DIR_LEFT = 0,
+        MOVE_DIR_RIGHT = 1,
+        MOVE_DIR_AHEAD = 2,
+        MOVE_DIR_BACK = 3
+    };
 
     enum Phase {
         CTRL_ACT_PHASE_SETUP = 0,
@@ -62,31 +66,23 @@ struct CtrlActFlags {
 
     enum ActionKind {
         CTRL_ACT_KIND_NONE = 0,
-        CTRL_ACT_KIND_SETUP_TIMER = 1,
-        CTRL_ACT_KIND_PROGRESS_PHASE = 2,
-        CTRL_ACT_KIND_ROTATE_POSE = 3,
-        CTRL_ACT_KIND_STORE_PARAM = 4,
-        CTRL_ACT_KIND_TEST_AIM_WOBBLE = 5,
-        CTRL_ACT_KIND_STEP_MOTION = 6,
-        CTRL_ACT_KIND_LOAD_ACTION_SRC = 7,
-        CTRL_ACT_KIND_CLEAR_STATE = 8,
-        CTRL_ACT_KIND_DECAY_TIMER = 9,
-        CTRL_ACT_KIND_MOVE_CASE4 = 10
+        CTRL_ACT_KIND_CIRCLE = 1,  // circle the target
+        CTRL_ACT_KIND_BACK_OFF = 2,  // back off by mParam metres
+        CTRL_ACT_KIND_APPROACH = 3,  // approach to mParam metres
+        CTRL_ACT_KIND_PURSUE = 4,  // run after the target for 2 s
+        CTRL_ACT_KIND_GO_BESIDE = 5,  // circle to its side
+        CTRL_ACT_KIND_GO_BEHIND = 6,  // circle to its back
+        CTRL_ACT_KIND_WARP_BEHIND = 7,  // appear behind it
+        CTRL_ACT_KIND_STOP = 8,
+        CTRL_ACT_KIND_FOLLOW_LEADER = 9,  // walk to player 0 for 2 s
+        CTRL_ACT_KIND_SWAY = 10  // sway for 2 s (status 0xB)
     };
 };
 
-
-
-
-
-
 namespace cf { struct CAIActionSlot; }
 
-
-// cf::CtrlAct: the action controller shared by CtrlEnemy/CtrlPc/CtrlRemote.
-// Abstract (slots 0x0C and 0x8C are pure). Its vtable is emitted here
-// (US .data 0x8052B080); the inline 0x80/0x84 bodies' weak copies land in
-// CtrlEnemy, the first TU that emits a vtable using them.
+// cf::CtrlAct: runs the queued AI actions of an actor and the movement they need. Base of
+// CtrlEnemy, CtrlPc and CtrlRemote.
 namespace cf {
 class CtrlAct : public CtrlBase {
 public:
@@ -97,28 +93,28 @@ public:
     virtual u32 isTurnAllowed();
     virtual void parseActEntry();                                          // 0x58
     virtual void aimVoiceOwner();                                          // 0x5C
-    virtual void updateActMain();                                          // 0x60
+    virtual void approachActionTarget();                                          // 0x60
     virtual int computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
                               int flag, int gate);                         // 0x64
-    virtual int aimAtTarget(ml::CVec3* out, const ml::CVec3* pos);         // 0x68
-    virtual int faceTargetVec(ml::CVec3* out);                             // 0x6C
-    virtual int probeTargetReset(ml::CVec3* out, int flag);                // 0x70
-    virtual int checkBlockedProbe();                         // 0x74
+    virtual int findRoute(ml::CVec3* out, const ml::CVec3* pos);         // 0x68
+    virtual int calcSwayDir(ml::CVec3* out);                             // 0x6C
+    virtual int canWalkTo(ml::CVec3* out, int flag);                // 0x70
+    virtual int canUseRoutes();                         // 0x74
     virtual int dispatchEntry(CAIActionSlot* entry);                  // 0x78
     virtual int runArtsAttack(CAIActionSlot* entry);                  // 0x7C
-    virtual int vfunc80() { return 1; }                                    // 0x80
-    virtual void vfunc84() {}                                              // 0x84
-    virtual int handleActKind();                                           // 0x88
+    virtual int selectElementArts() { return 1; }                                    // 0x80
+    virtual void setArtsBranch() {}                                              // 0x84
+    virtual int updateMoveAct();                                           // 0x88
     virtual void decideAction() = 0;                                       // 0x8C
 
-    // In-TU action handlers (parseActEntry / updateActMain / handleActKind).
-    void ctrlActSetupActionKind(u32 kind, int param);
-    int testFacingGap(CfObjectActor* src);
-    void setupActTimer();
-    void progressPhase();
-    void startTimedPose(cf::CfObjectActor* src, f32 timer, f32 range);
-    f32 getPlayerHeading();
-    bool isPlayerHeadingNear(f32 offset, f32 half);
+    // The movement actions.
+    void startMoveAct(u32 kind, int param);
+    int moveAroundCentre(CfObjectActor* src);
+    void circleTarget();
+    void backOff();
+    void startAround(cf::CfObjectActor* src, f32 timer, f32 range);
+    f32 getHeadingFromCentre();
+    bool isNearHeading(f32 offset, f32 half);
     f32 getOwnerMoveRate();
     f32 getMoveRatio();
     bool isStuck();
@@ -128,88 +124,45 @@ public:
     f32 getMoveRate() const { return mMoveRate; }
     bool isStepUnsafe(const ml::CVec3& dir);
     bool isSpotUnsafe(ml::CVec3& pos);
-    void rotateActPose();
-    void ctrlActState4Handler();
-    void testAimWobble();
-    void stepActMotion();
-    void loadActionSrc();
-    void ctrlActHandleCase4Move();
-    void aimNearestFoe();
-    // Move-controller resets driven through the owner (CtrlMoveEne / CtrlMovePC).
-    void clearState30();
-    void updateData70();
-    void snapFacingAng();
-    void scanPlayerTgt(ml::CVec3* pos);
+    void approachTarget();
+    void pursueTarget();
+    void goBeside();
+    void goBehind();
+    void warpBehind();
+    void swayAround();
+    void pickCircleDir();
+    void stopAct();
+    void resetApproach();
+    void pickNearerDir();
+    void walkToTargetEne(ml::CVec3* pos);
     int isMoveBlocked();
-    int testHeightGap(int flag);
-    void tickTargetAct(ml::CVec3* pos, CfObjectActor* src, int flag);
+    int checkGroundAhead(int flag);
+    void walkToTarget(ml::CVec3* pos, CfObjectActor* src, int flag);
 
-    ml::CVec3 mPos30;          // 0x30 (start of the 0x2C-byte block cleared in the handlers)
-    ml::CVec3 mPos3C;          // 0x3C last position (handleActKind)
-    f32 mField48;              // 0x48
-    f32 mField4C;              // 0x4C (facing angle written by progressPhase)
-    f32 mField50;              // 0x50
-    f32 mField54;              // 0x54 action timer
-    CtrlActFlags mFlags58;     // 0x58
-    CfObjectActor* mPlayer;    // 0x5C player actor object
-    ml::CVec3 mPos60;          // 0x60 position block (tickTargetAct walks it)
-    f32 mField6C;              // 0x6C (facing reference, tickTargetAct)
-    f32 mField70;              // 0x70 (facing blend value, updateActMain)
-    u16 mField74;              // 0x74 (action state bits 1-3, testHeightGap)
-    s16 mField76;              // 0x76 (countdown, updateActMain)
-    u8 mField78;               // 0x78 (probe countdown, scanPlayerTgt)
-    u8 mField79;               // 0x79
-    u8 mField7A;               // 0x7A (cleared by handleActKind kind 9)
-    u8 mField7B;               // 0x7B (probe counter, scanPlayerTgt)
+    // 0x30-0x5B: the running movement action, cleared as one block when it ends.
+    ml::CVec3 mCentre;          // 0x30 point the action moves around, or its goal
+    ml::CVec3 mLastPos;         // 0x3C position at the last update
+    f32 mCentreRotY;            // 0x48 heading of the target when the action began
+    f32 mStartHeading;          // 0x4C heading from mCentre to the actor when the action began
+    f32 mTurnRange;             // 0x50 angle to circle, in radians
+    f32 mActTimer;              // 0x54 seconds left (or passed: follow the leader)
+    CtrlActFlags mAct;          // 0x58
+
+    CfObjectActor* mPlayer;     // 0x5C actor this controller moves
+    ml::CVec3 mDetourPos;       // 0x60 point to walk to first (walkToTarget)
+    f32 mBlockedRotY;           // 0x6C heading of the actor when it was blocked
+    f32 mSmoothRate;            // 0x70 eased move rate of slow walkers (approachActionTarget)
+    // 0x1 clear line to the target, 0x2 ground ahead, 0x4 it hurts, 0x8 it is too deep,
+    // 0x10 follow the leader, 0x20 no route, 0x40 heading for mDetourPos, 0x80 first and
+    // 0x100 second detour point, 0x200 looking for the second one, 0x400 long probe next,
+    // 0x800 stuck, 0x1000 waiting next to the target, 0x2000 never moves, 0x8000 near it.
+    u16 mStateFlags;            // 0x74
+    s16 mNearTimer;             // 0x76 updates before the actor walks again (approachActionTarget)
+    u8 mWallCheckTimer;         // 0x78 updates until the next wall check (walkToTargetEne)
+    u8 mNoGroundFrames;         // 0x79 updates without ground ahead
+    u8 mFollowFrames;           // 0x7A updates spent following the leader
+    u8 mStuckFrames;            // 0x7B
 };
 } // namespace cf
 
-// Stack frame block built by rotateActPose phase 0: the rotated placement
-// offset followed by a Y-rotation basis (cos/sin columns and the CFC y-scale).
-// Retail writes the whole block but only reads the offset back.
-struct CtrlActRotFrame {
-    ml::CVec3 mOffset;  // 0x00 rotated/scaled direction (fed into mPos30)
-    ml::CVec3 mAxisX;   // 0x0C (cos, 0, -sin)
-    ml::CVec3 mAxisY;   // 0x18 (0, CFC, 0)
-    ml::CVec3 mAxisZ;   // 0x24 (sin, 0, cos)
-};
-
-
-// (case 22 dispatches through the real cf::CAttackParam virtual
-// getRecast, CArtsSet.hpp; no local pad.)
-
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 #include "kyoshin/cf/CfMapItemManager.hpp" // testActorStatus
-
-// updateActMain / tickTargetAct extra imports (retail C-ABI names).
-// Chain-start gate (chain/CChain.cpp); retail call site uses the plain name.
-// runArtsAttack imports: arts-param lookups, battle-manager sub-views and the
-// arts-id predicate. (getInstance__Q22cf14CBattleManagerFv is declared in
-// kyoshin/cf/CBattleManager.hpp.)
-// parseActEntry imports: status-block timers, battle-entry fetch, effect
-// requests and the chain/battle helpers.
-// getEffOwner is declared (mangled C++) in CfGameManager.hpp.
-// Collision-query API: ScnColi_QueryVertical is declared in CtrlMoveBase.hpp
-// (retail C-ABI name; 6-arg probe passing two FP args after the GPR args).
-// Attack-param table lookup (CArtsSet.cpp): base + index*0x88 + 0x10.
-// Enum-list actor-id query (target 5 scan loop).
-// findFirstCleanObjectId is a cf::CfObjEnumList member (CfObjectEnumList.hpp).
-
-
-// cf::CfGameManager singleton accessor (mangles to getInstance__Q22cf13CfGameManagerFv)
-// and the presentation/event flag probe isGlobalCamFlagSet__Fi.
-
-
-
-// Scene object pointer fed to CScn::getFrameDelta (.sbss).
-class CScn;
-
-
-// Sub-object resolver used by the cf::CtrlAct ctor (retail plain C name).
-namespace cf { class CfObjectMove; }
-
-// Global collision-probe object pointer (.sbss; monolib coli unit).
-
-// nw4r db Warning() file/format strings (.rodata; also used by CtrlNpc.cpp).
-

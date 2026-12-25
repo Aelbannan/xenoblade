@@ -167,7 +167,7 @@ namespace cf {
         virtual float getActSpeed() { return 0.0f; } //0x8C
         virtual void setActSpeedScale(float scale) {} //0x90
         virtual float getActSpeedScale() { return 0.0f; } //0x94
-        virtual int isActIdle() { return 1; } //0x98 (flag 0x100 of the current motion)
+        virtual int isMoveAllowed() { return 1; } //0x98 (flag 0x100 of the current motion)
         // Position. warp also restarts the model's dynamics (cloth, hair), so
         // that they do not swing over the distance.
         virtual void setPos(const ml::CVec3* pos) { mPos = *pos; } //0x9C

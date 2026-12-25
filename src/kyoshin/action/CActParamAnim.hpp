@@ -17,7 +17,7 @@
 
 class CActParamAnim; // real retail class; owning declaration for global-scope users
 class CActInput; // input/controller object driving the anim (mInput)
-struct ActParamStackNode;  // mca stream node (CActParamData.hpp)
+struct ActParamStream;  // mca stream node (CActParamData.hpp)
 class CScnItemAnim;
 class CScnItemModel;
 
@@ -26,8 +26,8 @@ class CScnItemModel;
 
 
 // C-linkage callees in sibling units (retail names, keep verbatim).
-// evalParamBySlot / evalParamChain / getParamByteSel / saveParamShadow / clearParamTags /
-// resetParamShorts / hasParamSubObjB / checkParamBlks / clearParamShadow
+// startAction / startRecord / hasLooped / saveLeaving / clearActionWindow /
+// clearRecordLog / hasOverlay / updateTracks / clearLeaving
 // are now real CActParamData members in kyoshin/action/CActParamData.hpp.
 bool setTurnScale(CActParamAnim* anim, f32 value);
 
@@ -35,7 +35,7 @@ bool setTurnScale(CActParamAnim* anim, f32 value);
 // count before the CDeviceVI call at every such product, as an inline does.
 inline f32 framesToSeconds(f32 frames) { return frames * CDeviceVI::getSecPerFrame(); }
 
-// pushParamNode: C++ helper (kyoshin/action/CActParamData.hpp).
+// addStream: C++ helper (kyoshin/action/CActParamData.hpp).
 #include "kyoshin/cf/CtrlMoveBase.hpp" // canonical ScnColi_QueryVertical decl
 
 // Interface base named by retail RTTI (__RTTI__14IActParamShift, the only
@@ -66,7 +66,7 @@ public:
     // start. startIfXxx starts action `param` when Xxx holds and returns whether it did.
     // cf::CActParamAnimGame overrides the slots that are stubs here.
     virtual void aimAtActorPos();
-    virtual int dispatchAnimSlot(u32 param, u32 arg2);
+    virtual int startNextAction(u32 param, u32 arg2);
     virtual int startIfMoveForward(u32 param);
     virtual int startIfMoveLeft(u32 param);
     virtual int startIfMoveRight(u32 param);
@@ -93,11 +93,9 @@ public:
     virtual int startIfOnGround(u32 param);
     // name-guess: pure in the base (retail slot 0x78 is 0); named after the
     // cf::CActParamAnimGame override.
-    // The sActParamTbl19 thunks forward the anim id in r4, which the
-    // override passes on to startAnimDual.
     virtual bool startIfHardLanded(u32 type) = 0;
     virtual int startIfActionNo(u32 param, s32 val);
-    virtual int calcAnimBlendWeight(u32 param);
+    virtual int hasReachedEnd(u32 param);
     virtual int startByChance(u32 param, int rngArg);
     virtual int startIfTurnRight(u32 param);
     virtual int startIfTurnFarRight(u32 param);
@@ -112,11 +110,9 @@ public:
     virtual bool startClimbMove(u32 type, u32 state);
     virtual bool startClimbOff(u32 type, u32 state);
     virtual bool startWallGrab(u32 type);
-    // Second parameter: retail callers (findParamEntry / findParamWide, the
-    // sActParamTbl19 entries for these slots) pass a 16-bit-truncated table
-    // index in r5; the base bodies ignore it. name-guess: its role and type.
-    virtual int fireOpenGate3(u32 param, u16 index);
-    virtual int fireOpenGate2(u32 param, u16 index);
+    // `updates`: the action must have run for that many updates, or that many past its end.
+    virtual int startAfterUpdates(u32 param, u16 updates);
+    virtual int startAfterEndUpdates(u32 param, u16 updates);
     virtual int checkDelayedAnim();
     virtual int startIfTurning(u32 param);
     virtual int startIfNotTurning(u32 param);
@@ -158,7 +154,7 @@ public:
     void setAnimOwner(CActInput* val);
     // name-guess: adds one frame of movement along `dir` to mVelocity.
     void addMove(const ml::CVec3& dir);
-    u32 getAnimModelId();
+    u32 getCurrentActionId();
     void setPcCollision();
     void setPcCollisionRaised();
     void setNpcCollision();
@@ -254,7 +250,7 @@ public:
     u32 mActionNo;                // +0x4B4: action asked for when there is no controller
     u32 mDamageVariant;           // +0x4B8: used when there is no controller
     u8 field4BC;                  // +0x4BC
-    u8 field4BD;                  // +0x4BD
+    u8 mForceMain;                  // +0x4BD
     u8 mIsActionLatched;          // +0x4BE: an action was asked for before it may start
     u8 field4BF;                  // +0x4BF
     u32 mLatchedActionNo;         // +0x4C0
@@ -334,27 +330,11 @@ public:
 };
 
 
-// getSubObjPlus14 is now CActParamData::getSubObjPlus14.
-// resetParamSubB is a CActParamData member (CActParamData.hpp).
-// flushParamPair is now CActParamData::flushParamPair.
 void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag, int seed);
 extern u8 sAnimGateFlag;
 
-// Same-TU helpers called from stepAnimFrame.
-
-// (dead premangled decls removed)
-
-// Child-data gate helpers called with the embedded CActParamData (+0x10).
-// getParamRefS16A / getParamRefS16B are now CActParamData members.
-
-// Helpers used by steerAnimHead / stepAnimFrame.
 f32 getAnimMinSpeed();
 u32 testAnimMoveBit(const CActParamAnim* anim);
-// Copies the vector's words into the anim's +0x3C0 triplet.
+// Sets mVelocity.
 void setAnimVelocity(CActParamAnim* anim, const ml::CVec3* pos);
-
-// Extra sdata2/sdata float constants.
-
-// nw4r debug strings used by the FSqrt-style assert (file/msg pair).
-// nw4r acos-domain assert strings (updateSlopeRot, line 0xef).
 

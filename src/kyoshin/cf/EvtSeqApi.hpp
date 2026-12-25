@@ -9,27 +9,27 @@ struct EvtSeqData;
 
 // Defined in kyoshin/cf/CTaskREvtSequence.cpp. C++ linkage: these signatures
 // produce the retail mangled symbol names.
-void EvtSeqPublishIdHalfwords();
-u32 EvtSeqGetStateBit10();
-u32 EvtSeqGetEntryLimit();
-int EvtSeqGetCounter104();
-int EvtSeqGetWalkIndex();
-void EvtSeqSetStateBit9();
-void EvtSeqClearStateBit9();
-u32 EvtSeqGetC4FlagBit1();
-void EvtSeqSetStateBit18(bool flag);
-u32 EvtSeqGetStateBit19();
+void EvtSeqRestoreClock();
+u32 EvtSeqIsStarted();
+u32 EvtSeqGetStepLength();
+int EvtSeqGetFrame();
+int EvtSeqGetStep();
+void EvtSeqHoldStart();
+void EvtSeqReleaseStart();
+u32 EvtSeqMoviesUseMem2();
+void EvtSeqSetWaitForStream(bool flag);
+u32 EvtSeqIsWaitingForStep();
 cf::CTaskREvtSequence* EvtSeqCreateTask(CProcess* parent, const char* name);
-int EvtSeqCheckWalkGate(cf::CTaskREvtSequence* seq);
+int EvtSeqCanCatchUp(cf::CTaskREvtSequence* seq);
 
 int EvtSeqCheckRegionStatus(CScnItemAnim* anim);
 int EvtSeqFindResAddr(CScnItemAnim* anim, const char* name, const char** out);
 int EvtSeqFindResFloat(CScnItemAnim* anim, const char* name, f32* out);
 // Retail callers compare the counter signed (cmpw), so it returns int.
-int EvtSeqGetCounter100();
-u32 EvtSeqIsSlotIndexFour();
+int EvtSeqGetStepFrame();
+u32 EvtSeqIsNight();
 int EvtSeqResolveAnmChr(CScnItemAnim* anim, const char* name, s32* out);
 int EvtSeqResolveAnmChr2(CScnItemAnim* anim, const char* name, const s32** out, s32* count);
-void* EvtSeqResolveListEntryAddr(int idx);
+void* EvtSeqGetResource(int idx);
 u32 EvtSeqResolvePackedResId(u32 resId);
-void EvtSeqXorSeqBuffer(const char* path, EvtSeqData* buf, s32 limit);
+void EvtSeqDecode(const char* path, EvtSeqData* buf, s32 limit);

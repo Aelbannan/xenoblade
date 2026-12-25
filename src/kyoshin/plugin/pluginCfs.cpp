@@ -1447,7 +1447,7 @@ int getWeaponID(VMThread* vmThread) {
 
     VMArg ret;
     ret.type = 3;
-    ret.value.intVal = charData->field_02[5];
+    ret.value.intVal = charData->mItemIds[5];
     vmRetValSet(vmThread, &ret);
     return 1;
 }

@@ -401,7 +401,7 @@ void CfObjectEff::createEffect() {
     }
     if (!valid) return;
     u8* bdat = CfRes_findEntryById(source, this->mResToken);
-    if (bdat == 0) bdat = CfRes_findKypEntryA(source);
+    if (bdat == 0) bdat = CfRes_findArchiveEffect(source);
     if (bdat != 0 && &gEffectSystem != nullptr) {
         // Drop dead partner objects before creating the effect.
         if (this->mCaster != 0 && isLiveObject(this->mCaster) == 0) {

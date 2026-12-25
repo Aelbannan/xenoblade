@@ -228,7 +228,7 @@ int cf::CChainActor::checkVoice() const {
     if (0.0f < mObj->getController()->mMoveRate) return 0;
     if (mObj->hasActorStatus(0x1000)) return 0;
     CfObjectActor* actor = mObj;
-    if (actor->mTarget[0] != 0 && actor->mTarget[0]->getAnimModelId() == 0x31) return 0;
+    if (actor->mTarget[0] != 0 && actor->mTarget[0]->getCurrentActionId() == 0x31) return 0;
     if (!mObj->hasActorStatus(6)) return 0;
     return 1;
 }

@@ -124,7 +124,7 @@ void InitCol6LodTables();
 // --- map reveal ---
 // Reveal every minimap area bit of map `v` (1..0x1D).
 void SetMapAllBits(u32 v);
-int GetMapItemBitFlag(u8 max, u8 count, u16 offset);
+int GetMinimapCellFlag(u8 max, u8 count, u16 offset);
 void RevealMinimapArea();
 void TryRevealMapArea(u8 area);
 void stopSoundSlots(s32 mode);

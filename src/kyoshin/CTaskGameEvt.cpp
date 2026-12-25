@@ -7,15 +7,15 @@
 #include "monolib/util/MemManager.hpp"
 
 // Event-sequence entry points defined in cf/CTaskREvent.cpp.
-void evtClearSeqStateBit9();
+void evtReleaseSeqStart();
 
 CTaskGameEvt::CTaskGameEvt(CScn* scene) : mScene(scene), mFlags(0) {}
 
 CTaskGameEvt::~CTaskGameEvt() {}
 
-void CTaskGameEvt::clearSeqState() { evtClearSeqStateBit9(); }
+void CTaskGameEvt::clearSeqState() { evtReleaseSeqStart(); }
 
-void CTaskGameEvt::teardownSeq() { evtTeardownActive(); }
+void CTaskGameEvt::teardownSeq() { evtEndSequence(); }
 
 void CTaskGameEvt::Init() {
     mScene->addRenderCB(this, 11, 0);

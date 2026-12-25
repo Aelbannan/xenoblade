@@ -18,7 +18,7 @@ public:
     virtual ~CfGimmickSaveOff();
     virtual void CfGimmick_Update();
 
-    /* 0x84 */ u32 mNaviOff;       // naviOff: 0 no saving, 1 no navigation, 2 markActiveSteady for every enemy
+    /* 0x84 */ u32 mNaviOff;       // naviOff: 0 no saving, 1 no navigation, 2 requestLeaveBattle for every enemy
 };
 
 } // namespace cf

@@ -101,7 +101,7 @@ public:
     u16 mSelectNpcId;                                   // 0x36 name-guess: the one whose relation texts are changed
     f32 mSelectFrame;                                   // 0x38
     u8 mSnapped;                                        // 0x3C name-guess: a face is close to the cursor; the sound is played once
-    u8 mShowAll;                                        // 0x3D name-guess: also the face CtrlObjectParam_GetWorkTailValue names
+    u8 mShowAll;                                        // 0x3D name-guess: also the face CtrlObjectParam_GetLastTalkNpc names
     f32 mFadeFrame;                                     // 0x40 0..5
 
     // The states of mState. The names are name-guess.
@@ -255,7 +255,7 @@ extern CColorS10 kizLineTevColorRegion1ASecond;
 
 // BDAT/layout-manager helpers (unmangled retail symbols).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"               // game-progress getter
-u32 CtrlObjectParam_GetWorkTailValue();                      // current kizuna id
+u32 CtrlObjectParam_GetLastTalkNpc();                      // current kizuna id
 
 // Per-frame kizuna-entry row cursors (buildKizEntryPanes / revealKizEntries).
 extern u16 sKizRowCursor;

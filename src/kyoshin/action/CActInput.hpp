@@ -25,7 +25,7 @@ public:
     virtual int isMoveAngleAbsolute() = 0; // 0x10 0: mMoveAngle is relative to the camera
     virtual u32 isTurnAllowed() = 0;   // 0x14
     virtual int isTargetRequested() { return 0; } // 0x18
-    virtual int vfunc1C() { return 0; } // 0x1C
+    virtual int isRetargetRequested() { return 0; } // 0x1C
     virtual int isTargetCancelled() { return 0; } // 0x20
     virtual int vfunc24() { return 0; } // 0x24
     virtual int vfunc28() { return 0; } // 0x28

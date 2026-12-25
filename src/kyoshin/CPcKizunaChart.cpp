@@ -18,9 +18,9 @@ CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p);
 // src is non-const: a const param makes MWCC hoist the tail-field loads
 // above the LR-save/prologue stores, which retail does not do.
 void KizunagramPackChart(CPcKizunaCompact* dst, cf::CActorParamStatusTable* src) {
-    dst->field_0xA8 = src->field_0x89C;
-    dst->field_0x90 = src->field_0x884;
-    memcpy(dst->data94, src->data888, 0x14);
+    dst->mActiveSlot = src->mActiveSlot;
+    dst->mLinkPoints = src->mLinkPoints;
+    memcpy(dst->mRowSp, src->mRowSp, 0x14);
     // The nonvolatiles hold the parameters themselves (retail r31=src,
     // r30=dst); the slot cursor aliases src and the entry cursor is a copy
     // taken after the call.
@@ -51,9 +51,9 @@ void KizunagramPackChart(CPcKizunaCompact* dst, cf::CActorParamStatusTable* src)
 // Invert KizunagramPackChart: rebuild each 0xC4 slot from its compact 0xD form.
 // Retail signature is (src=compact, dst=big) - r3 holds the compact struct.
 void KizunagramUnpackChart(CPcKizunaCompact* src, cf::CActorParamStatusTable* dst) {
-    dst->field_0x89C = src->field_0xA8;
-    dst->field_0x884 = src->field_0x90;
-    memcpy(dst->data888, src->data94, 0x14);
+    dst->mActiveSlot = src->mActiveSlot;
+    dst->mLinkPoints = src->mLinkPoints;
+    memcpy(dst->mRowSp, src->mRowSp, 0x14);
     memset(dst->idBits, 0, sizeof(dst->idBits));
     // Pointer-walk form mirrors retail: outer cursors advance by 0xD/0xC4,
     // the sub cursor by 0x20 and the compact byte cursor by 2 per sub-entry.
@@ -108,15 +108,15 @@ cf::CActorParamStatusTable::CActorParamStatusTable() {
         slot++;
     }
     memset(idBits, 0, sizeof(idBits));
-    memset(data888, 0, 0x14);
-    field_0x884 = 0;
-    field_0x89C = 0;
-    field_0x86C = 0;
+    memset(mRowSp, 0, 0x14);
+    mLinkPoints = 0;
+    mActiveSlot = 0;
+    mCharaId = 0;
 }
 
 void cf::CActorParamStatusTable::SetActiveSlot(int slotIdx) {
-    if (this->field_0x89C != slotIdx) {
-        this->field_0x89C = slotIdx;
+    if (this->mActiveSlot != slotIdx) {
+        this->mActiveSlot = slotIdx;
         KizunagramRebuildSlotList();
     }
 }
@@ -125,7 +125,7 @@ void cf::CActorParamStatusTable::SetActiveSlot(int slotIdx) {
 // Retail's linker dropped this function; its two strings still open the unit's
 // pool, before "skill". The name and the lookup are a reconstruction.
 const char* cf::CActorParamStatusTable::GetActiveSkillName() {
-    int value = slots[field_0x89C].entries[0].word;
+    int value = slots[mActiveSlot].entries[0].word;
     BdatValue name = getBdatStringColumnValue(cf::CfBdat::spBtlPsvSkillFileData, "name", value);
     if (value == 0) {
         return "";
@@ -142,9 +142,9 @@ void cf::CActorParamStatusTable::KizunagramRebuildSlotList() {
         ClearEntry(slots, i, 0);
     }
 
-    int active = field_0x89C;
+    int active = mActiveSlot;
     BdatHeader* bdat = cf::CfBdat::spBtlPsvLinkFileData;
-    int row = active + (field_0x86C - 1) * 5 + 1;
+    int row = active + (mCharaId - 1) * 5 + 1;
     CPcKizunaSlotEntry* entry = &slots[active].entries[0];
     int idx = slots[active].FindFreeEntry();
 

@@ -38,7 +38,7 @@ namespace ml {
         /* Conversion functions for converting to the SDK/NW4R vector types.
         The members below (except add) cast their operands for nw4r functions instead: each
         conversion is one more inline call, and the depth decides the register numbers of
-        the paired-single inlines (scale: CtrlAct::rotateActPose; dot: updateElementsByDesc;
+        the paired-single inlines (scale: CtrlAct::approachTarget; dot: updateElementsByDesc;
         lenSq: CMdlDynamics::pushSphere). */
         operator Vec*(){
             return reinterpret_cast<Vec*>(this);

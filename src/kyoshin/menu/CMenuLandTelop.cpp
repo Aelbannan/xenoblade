@@ -142,13 +142,13 @@ void CMenuLandTelop::Move() {
                                        ((0.01f * (u32)(msgId * weight) > 0.0f) ? 0.5 : -0.5));
                     switch (kind) {
                     case 0:
-                        data->applyArtsRankUp(frames, col0, col1);
+                        data->gainExpApSp(frames, col0, col1);
                         break;
                     case 1:
-                        data->applyArtsRankUp(frames, col0, col1);
+                        data->gainExpApSp(frames, col0, col1);
                         break;
                     case 2:
-                        data->applyArtsRankUp(frames, col0, col1);
+                        data->gainExpApSp(frames, col0, col1);
                         break;
                     }
                 }

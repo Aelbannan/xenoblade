@@ -1,14 +1,6 @@
-// Translation unit for kyoshin/cf/CtrlMoveBase
-// This file implements the CtrlMoveBase class - base for move-control objects.
-// Two virtual stubs are FULL_MATCH (100% instruction match, semantically equivalent).
-//
-// The base move controller works against a "move data" block (mpDataPtr): its
-// object at +0x28 exposes the entity position through vtable slot 0xAC. The
-// per-object runtime instance at +0x30 is lazily created through the game
-// manager's sub-object at +0x2F2C.
+// cf::CtrlMoveBase: steers an object along the walk map. The walk node is taken from the
+// map's pool when it is first needed.
 
-// updateBattleManager has a single shared decl on kyoshin/cf/CBattleManager.hpp;
-// CfGameManager.hpp carries no local copy.
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -19,17 +11,13 @@
 
 using cf::CtrlMoveBase;
 
-// Position source: data->mMoveObj is a CfObject (vtable slot 0xAC is
-// getPosVector). Real owning class is CfObject, not a TU-local
-// pad with _vNNN dummies. Call the real virtual directly.
+// Position of the object the controller moves.
 static inline ml::CVec3* getPos(CtrlMoveBase* move) {
-    cf::CtrlBase* data = move->mpDataPtr;
+    cf::CtrlBase* data = move->mCtrl;
     return data->mMoveObj->getPosVector();
 }
 
-// Normalize a vector; a zero-length vector is replaced by ml::CVec3::zero.
-// `zero` is the caller's pre-loaded copy of 0.0f used for the
-// component checks; the length test re-reads the global.
+// Normalizes a vector; one too short to normalize becomes zero.
 static inline void normalizeOrZeroZ(ml::CVec3* v, f32 zero) {
     if (v->x == zero && v->y == zero && v->z == zero) {
         return;
@@ -45,22 +33,18 @@ static inline void normalizeOrZero(ml::CVec3* v) {
     normalizeOrZeroZ(v, 0.0f);
 }
 
-// Move the horizontal velocity toward a target direction with the +0x3C
-// lerp factor, then export it back to the direction vector (moveBaseLerp
-// shape: y is left untouched).
+// Turns the course towards `dir` by mTurnRate and returns it in `dir`.
 static inline void lerpVel(CtrlMoveBase* move, ml::CVec3* dir) {
-    move->mVelocity.x = move->mFloatParam2 * (dir->x - move->mVelocity.x) + move->mVelocity.x;
-    move->mVelocity.z = move->mFloatParam2 * (dir->z - move->mVelocity.z) + move->mVelocity.z;
+    move->mVelocity.x = move->mTurnRate * (dir->x - move->mVelocity.x) + move->mVelocity.x;
+    move->mVelocity.z = move->mTurnRate * (dir->z - move->mVelocity.z) + move->mVelocity.z;
     dir->x = move->mVelocity.x;
     dir->y = move->mVelocity.y;
     dir->z = move->mVelocity.z;
 }
 
-// Lazily take a walk node from the game manager's +0x2F2C pool. Only an
-// unready pool or an exhausted one fails; a missing manager leaves the
-// slot empty and still reports success (retail behaviour).
+// Takes a walk node from the map's pool. Fails when the pool is not ready or empty.
 inline bool CtrlMoveBase::ensureWalkNode() {
-    if (this->mpSomePtr == NULL) {
+    if (this->mWalker == NULL) {
         cf::CfObjectMap* gm = cf::CfGameManager::getMap();
         if (gm != NULL) {
             CWalkerSet* pool = &gm->mNodePool;
@@ -69,7 +53,7 @@ inline bool CtrlMoveBase::ensureWalkNode() {
                     return false;
                 }
                 CWalkerNode* node = pool->allocFreeNode();
-                this->mpSomePtr = node;
+                this->mWalker = node;
                 if (node == NULL) {
                     return false;
                 }
@@ -79,40 +63,39 @@ inline bool CtrlMoveBase::ensureWalkNode() {
     return true;
 }
 
-// Step the walk node toward goal; false when no node could be taken or the
-// walker rejected the step.
+// Steps the walk node towards `goal`; false when there is no node or no way.
 inline bool CtrlMoveBase::walkToward(const ml::CVec3* goal, int mode) {
-    if (ensureWalkNode() && this->mpSomePtr->updateWalker(getPos(this), goal, 0.0f, 0.0f, mode) != 0) {
+    if (ensureWalkNode() && this->mWalker->updateWalker(getPos(this), goal, 0.0f, 0.0f, mode) != 0) {
         return true;
     }
     return false;
 }
 
-// Constructor (the compiler stores the vptr at +0x48).
 CtrlMoveBase::CtrlMoveBase(CtrlBase* dataPtr) {
-    // Interleaving matters: retail loads param1 before the mpSomePtr store
-    // and param2 after it.
+    // The order of the loads follows the order of these statements.
     f32 param2;
     f32 param1;
     param1 = 4.0f;
-    mpSomePtr = 0;
+    mWalker = 0;
     param2 = 0.1f;
-    mpDataPtr = dataPtr;
-    mFlagsU16_1 = 0;
+    mCtrl = dataPtr;
+    mBaseFlags = 0;
     mPosition = ml::CVec3::zero;
     mVelocity = ml::CVec3::zero;
-    mFlagsU16_2 = 0;
-    mByte1 = 0;
-    mByte2 = 0;
-    mFloatParam1 = param1;
-    mFloatParam2 = param2;
+    mDetourFrames = 0;
+    mRouteCacheFrames = 0;
+    mSwayFrames = 0;
+    mClearance = param1;
+    mTurnRate = param2;
 }
 
-// moveBaseUpdate - main per-frame move update (0x734 bytes)
+// Finds the direction to walk in to reach `src`. `lerp` turns towards it gradually,
+// `probeGround` keeps the old course when the ground ends or is too steep ahead (bit 2).
+// Returns nonzero when there is a way.
 int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int probeGround) {
-    mFlagsU16_1 &= ~0x2;
+    mBaseFlags &= ~0x2;
 
-    if (mpSomePtr == 0) {
+    if (mWalker == 0) {
         cf::CfObjectMap* map = cf::CfGameManager::getMap();
         if (map != 0) {
             CWalkerSet* pool = &map->mNodePool;
@@ -126,39 +109,39 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int
                     mVelocity = *out;
                     return 1;
                 }
-                mpSomePtr = pool->allocFreeNode();
+                mWalker = pool->allocFreeNode();
                 mVelocity.set(0.0f, 0.0f, 0.0f);
             }
         }
-        if (mpSomePtr == 0) {
+        if (mWalker == 0) {
             out->set(0.0f, 0.0f, 0.0f);
             return 0;
         }
     }
 
     int result = 0;
-    if (mpSomePtr != 0) {
+    if (mWalker != 0) {
         // Keep the last detour for a while.
-        if (mFlagsU16_2 != 0) {
-            mFlagsU16_2--;
+        if (mDetourFrames != 0) {
+            mDetourFrames--;
             *out = mVelocity;
             return 1;
         }
 
-        int state = mpSomePtr->runWalkerTick(out, getPos(this), 0.0f, mFloatParam1, src);
+        int state = mWalker->runWalkerTick(out, getPos(this), 0.0f, mClearance, src);
         if (state == 0) {
             result = 1;
             if (lerp != 0) {
-                mVelocity.x += mFloatParam2 * (out->x - mVelocity.x);
-                mVelocity.z += mFloatParam2 * (out->z - mVelocity.z);
+                mVelocity.x += mTurnRate * (out->x - mVelocity.x);
+                mVelocity.z += mTurnRate * (out->z - mVelocity.z);
                 if (probeGround != 0) {
                     // Test the ground one step ahead of the walker.
                     ml::CVec3 dir(mVelocity);
                     if (dir.x || dir.y || dir.z) {
                         dir.normalizeSub();
-                        ml::CVec3 goal(dir.x + mpDataPtr->mMoveObj->getPosX(), 1.0f + mpDataPtr->mMoveObj->getPosY(), dir.z + mpDataPtr->mMoveObj->getPosZ());
+                        ml::CVec3 goal(dir.x + mCtrl->mMoveObj->getPosX(), 1.0f + mCtrl->mMoveObj->getPosY(), dir.z + mCtrl->mMoveObj->getPosZ());
                         if (ScnColi_QueryVertical(&goal, -2.0f, 0.0f, 0x44a05, 0, 0) == 0) {
-                            mFlagsU16_1 |= 0x2;
+                            mBaseFlags |= 0x2;
                             mVelocity = *out;
                             return 1;
                         }
@@ -167,9 +150,9 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int
                         if (normal.y <= ScnColi_slopeCos45) {
                             ml::CVec3 ground;
                             ScnColi_CopyHitPos(&ground, 0);
-                            if (ground.y < mpDataPtr->mMoveObj->getPosY()) {
+                            if (ground.y < mCtrl->mMoveObj->getPosY()) {
                                 mVelocity = *out;
-                                mFlagsU16_1 |= 0x2;
+                                mBaseFlags |= 0x2;
                                 return 1;
                             }
                         }
@@ -186,7 +169,7 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int
             }
         } else if (state == 1) {
             mVelocity = *out;
-            mFlagsU16_2 = 30;
+            mDetourFrames = 30;
             result = 1;
         } else {
             *out = *src - *getPos(this);
@@ -194,8 +177,8 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int
                 out->normalizeSub();
             }
             if (lerp != 0) {
-                mVelocity.x += mFloatParam2 * (out->x - mVelocity.x);
-                mVelocity.z += mFloatParam2 * (out->z - mVelocity.z);
+                mVelocity.x += mTurnRate * (out->x - mVelocity.x);
+                mVelocity.z += mTurnRate * (out->z - mVelocity.z);
                 *out = mVelocity;
                 if (out->x || out->y || out->z) {
                     out->normalizeSub();
@@ -210,27 +193,24 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int
     return result;
 }
 
-// moveBaseSeekTo - move-toward-target with instance setup + fallback (0x2F0)
+// Direction to `src`: straight to it when the walk node can go there, else by updateMove.
+// `outFlag` tells which.
 int CtrlMoveBase::seekTo(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int flag) {
     if (walkToward(src, 1)) {
         *outFlag = 1;
         *out = *src - *getPos(this);
         out->y = 0.0f;
         if (out->x || out->z) {
-            // Normalize-or-snap WITHOUT the all-components-zero pre-guard
-            // (retail only tests the squared length here).
             if (out->x * out->x + out->y * out->y + out->z * out->z == 0.0f) {
                 *out = ml::CVec3::zero;
             } else {
                 PSVECNormalize(*out, *out);
             }
             if (flag != 0) {
-                // Lerp the horizontal velocity toward the normalized
-                // direction; when the lerped horizontal velocity is exactly
-                // zero, leave *out as-is.
+                // Without any course left, `out` stays as it is.
                 this->mVelocity.y = 0.0f;
-                this->mVelocity.x = this->mFloatParam2 * (out->x - this->mVelocity.x) + this->mVelocity.x;
-                this->mVelocity.z = this->mFloatParam2 * (out->z - this->mVelocity.z) + this->mVelocity.z;
+                this->mVelocity.x = this->mTurnRate * (out->x - this->mVelocity.x) + this->mVelocity.x;
+                this->mVelocity.z = this->mTurnRate * (out->z - this->mVelocity.z) + this->mVelocity.z;
                 if (this->mVelocity.x || this->mVelocity.z) {
                     if (this->mVelocity.x * this->mVelocity.x + this->mVelocity.y * this->mVelocity.y
                             + this->mVelocity.z * this->mVelocity.z == 0.0f) {
@@ -244,7 +224,7 @@ int CtrlMoveBase::seekTo(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int 
                 this->mVelocity = *out;
             }
         } else {
-            // Degenerate horizontal direction: face +Z.
+            // Already there: face +Z.
             out->x = 0.0f;
             out->y = 0.0f;
             out->z = 1.0f;
@@ -256,15 +236,15 @@ int CtrlMoveBase::seekTo(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int 
     return this->updateMove(out, src, flag, 0);
 }
 
-// aimMoveTarget - horizontal direction toward a source point (0x210)
+// Straight direction to `src`, without looking at the walk map.
 void CtrlMoveBase::aimMove(ml::CVec3* dst, const ml::CVec3* src, int flag) {
-    ml::CVec3* pos = this->mpDataPtr->mMoveObj->getPosVector();
+    ml::CVec3* pos = this->mCtrl->mMoveObj->getPosVector();
     ml::CVec3 diff = *src - *pos;
     *dst = diff;
     normalizeOrZero(dst);
     if (flag != 0) {
-        this->mVelocity.x = this->mFloatParam2 * (dst->x - this->mVelocity.x) + this->mVelocity.x;
-        this->mVelocity.z = this->mFloatParam2 * (dst->z - this->mVelocity.z) + this->mVelocity.z;
+        this->mVelocity.x = this->mTurnRate * (dst->x - this->mVelocity.x) + this->mVelocity.x;
+        this->mVelocity.z = this->mTurnRate * (dst->z - this->mVelocity.z) + this->mVelocity.z;
         *dst = this->mVelocity;
         normalizeOrZero(dst);
     } else {
@@ -272,147 +252,113 @@ void CtrlMoveBase::aimMove(ml::CVec3* dst, const ml::CVec3* src, int flag) {
     }
 }
 
-// Destination for the lazy position sync.
-// The wrapper spans offset 0x48, so MWCC cannot prove the copy stores are
-// disjoint from the secondary-vtable slot and keeps the iface load below
-// them (retail scheduling).
-struct SyncBlob {
-    ml::CVec3 head;
-    u8 tail[0x48];
-};
-
-static inline ml::CVec3* getSyncDst(CtrlMoveBase* move) {
-    return &((SyncBlob*)move)->head;
-}
-
-// Lazily sync velocity from the entity position (once, guarded by flag bit 0),
-// then notify through the +0x48 interface.
-// (volatile member keeps the dispatch load below the copy stores)
+// Remembers where the object starts, once, and lets the class set up its movement.
 void CtrlMoveBase::syncPosition() {
-    u16 flags = this->mFlagsU16_1;
+    u16 flags = this->mBaseFlags;
     if ((flags & 1) == 0) {
-        this->mFlagsU16_1 = flags | 1;
-        this->field_0x00 = *getPos(this);
+        this->mBaseFlags = flags | 1;
+        this->mHomePos = *getPos(this);
         this->initMove();
     }
 }
-
-// (lazy-init logic is duplicated inline in moveBaseScnCmd / moveBaseQuery)
 
 namespace cf {
 void CtrlMoveBase::initMove() {}
 }
 
-// Dispatch the pending +0x30 slot through the manager's +0x2F2C sub-object,
-// then clear it.
+// Gives the walk node back to the map's pool.
 void CtrlMoveBase::releaseWalkNode() {
-    if (this->mpSomePtr != 0) {
+    if (this->mWalker != 0) {
         cf::CfObjectMap* gm = cf::CfGameManager::getMap();
         if (gm && &gm->mNodePool) {
-            gm->mNodePool.releaseNode(this->mpSomePtr);
+            gm->mNodePool.releaseNode(this->mWalker);
         }
-        this->mpSomePtr = 0;
+        this->mWalker = 0;
     }
 }
 
 void CtrlMoveBase::clearMoveFlags() {
-    this->mFlagsU16_1 &= 1;
+    this->mBaseFlags &= 1;
 }
 
-// Cache facing angle (atan2 of x/z scaled) and the passed-in scalar into the
-// move data block. mpDataPtr is re-read per store, matching the two retail
-// loads at +0x34.
+// Tells the controller to move along `vec` at the given share of the run speed.
 void CtrlMoveBase::setFacing(const ml::CVec3* vec, f32 speed) {
-    this->mpDataPtr->mMoveAngle =
+    this->mCtrl->mMoveAngle =
         nw4r::math::Atan2FIdx(vec->x, vec->z) * 0.024543693f;
-    this->mpDataPtr->mMoveRate = speed;
+    this->mCtrl->mMoveRate = speed;
 }
 
-// Move toward src: direction = normalized(src - entityPos), then lerp the
-// horizontal velocity toward it and re-export/re-normalize.
-// The shared normalize-or-zero tail reloads the 0.0f literal at each site,
-// keeping the FPR live ranges identical to the other move controllers.
-// The velocity blend stays between the two normalization steps.
+// Turns the course towards `src` and returns it.
 void CtrlMoveBase::chaseTarget(ml::CVec3* dst, const ml::CVec3* src) {
     ml::CVec3* pos = getPos(this);
     *dst = *src - *pos;
     normalizeOrZero(dst);
-    this->mVelocity.x += this->mFloatParam2 * (dst->x - this->mVelocity.x);
-    this->mVelocity.z += this->mFloatParam2 * (dst->z - this->mVelocity.z);
+    this->mVelocity.x += this->mTurnRate * (dst->x - this->mVelocity.x);
+    this->mVelocity.z += this->mTurnRate * (dst->z - this->mVelocity.z);
     *dst = this->mVelocity;
     normalizeOrZero(dst);
 }
 
-// Lerp the horizontal velocity toward dir, copy the velocity back into dir
-// (struct copy -> retail's integer bit-move stores), then normalize.
-// The shared normalize-or-zero tail reloads the 0.0f literal at each site
-// rather than caching it in a register, and keeps the guard branch lattice
-// identical to the other move controllers.
+// Turns the course towards `dir` and returns it in `dir`.
 void CtrlMoveBase::lerpVelocity(ml::CVec3* dir) {
-    this->mVelocity.x += this->mFloatParam2 * (dir->x - this->mVelocity.x);
-    this->mVelocity.z += this->mFloatParam2 * (dir->z - this->mVelocity.z);
+    this->mVelocity.x += this->mTurnRate * (dir->x - this->mVelocity.x);
+    this->mVelocity.z += this->mTurnRate * (dir->z - this->mVelocity.z);
     *dir = this->mVelocity;
-    // The helper preserves the retail branch lattice (bne/bne/beqlr) and
-    // its zero-value live range across the component comparisons.
     normalizeOrZero(dir);
 }
 
-// Clear the walk node's transient state bits (keeps 0x7C).
+// Clears the walk node's state bits; bits 0-1 and 7 stay.
 void CtrlMoveBase::clearNodeFlags() {
-    CWalkerNode* node = mpSomePtr;
+    CWalkerNode* node = mWalker;
     if (node != 0) {
         node->mFlags &= 0xff83;
     }
 }
 
 void CtrlMoveBase::setNodeSpeed(float speed) {
-    CWalkerNode* node = mpSomePtr;
+    CWalkerNode* node = mWalker;
     if (node) {
         node->mSpeed = speed;
     }
 }
 
-// Move request with a short cache: for up to 30 frames after a successful
-// pathing update, replay the cached direction from field_0x24 instead of
-// querying the path instance again.
+// Direction of the route to `target`. A route found is used again for up to 30 updates.
 int CtrlMoveBase::requestCachedRoute(ml::CVec3* out, const ml::CVec3* target, f32 val) {
     if (ensureWalkNode()) {
-        // Short cache: once flag bit 2 is set (path cached), replay
-        // field_0x24 for up to 30 frames (counter at +0x44 bounds the window).
-        if ((this->mFlagsU16_1 & 0x4) != 0) {
-            u8 count = this->mByte1;
-            this->mByte1 = count + 1;
+        if ((this->mBaseFlags & 0x4) != 0) {
+            u8 count = this->mRouteCacheFrames;
+            this->mRouteCacheFrames = count + 1;
             if (count <= 0x1e) {
-                *out = this->field_0x24;
+                *out = this->mRouteDir;
                 return 1;
             }
         }
-        if (this->mpSomePtr->findWalkRoute(&this->field_0x24, getPos(this), target, val, 0.0f,
+        if (this->mWalker->findWalkRoute(&this->mRouteDir, getPos(this), target, val, 0.0f,
                                            0.0f) != 0) {
-            *out = this->field_0x24;
-            this->mFlagsU16_1 |= 0x4;
-            this->mByte1 = 0;
+            *out = this->mRouteDir;
+            this->mBaseFlags |= 0x4;
+            this->mRouteCacheFrames = 0;
             return 1;
         }
     }
     return 0;
 }
 
-// moveBaseSway - wobbly move update: timer re-roll + angle jitter (0x364)
+// Sways: walks 40 degrees to one side for 16 to 47 updates, then to a random side again.
 int CtrlMoveBase::swayMove(ml::CVec3* out) {
-    if ((s8)mByte2-- <= 0) {
+    if ((s8)mSwayFrames-- <= 0) {
         int r = ml::math::mtRand(0x20);
-        mByte2 = r + 0x10;
+        mSwayFrames = r + 0x10;
         if (r & 1) {
-            mFlagsU16_1 &= ~0x8;
+            mBaseFlags &= ~0x8;
         } else {
-            mFlagsU16_1 |= 0x8;
+            mBaseFlags |= 0x8;
         }
     }
 
     // Head 40 degrees to one side of the current course.
     f32 yaw = mVelocity.getYaw();
-    if (mFlagsU16_1 & 0x8) {
+    if (mBaseFlags & 0x8) {
         f32 turn = 40.0f * ml::deg2rad;
         yaw += turn;
     } else {
@@ -447,11 +393,10 @@ int CtrlMoveBase::swayMove(ml::CVec3* out) {
     return 0;
 }
 
-// Path-follow request through the lazily created instance; passes both extra
-// arguments straight through to the pathing helper.
+// Whether the walk node can walk to `src` (see CWalkerNode::updateWalker for `flag`).
 int CtrlMoveBase::followRoute(const ml::CVec3* src, int flag) {
     if (ensureWalkNode()
-            && this->mpSomePtr->updateWalker(getPos(this), src, 0.0f, 0.0f, flag) != 0) {
+            && this->mWalker->updateWalker(getPos(this), src, 0.0f, 0.0f, flag) != 0) {
         return 1;
     }
     return 0;
@@ -460,14 +405,14 @@ int CtrlMoveBase::followRoute(const ml::CVec3* src, int flag) {
 int CtrlMoveBase::dispatchScnCmd() {
     if (ensureWalkNode()) {
         ml::CVec3* pos = getPos(this);
-        return this->mpSomePtr->dispatchScnCommand(pos, 0.0f, 0.0f);
+        return this->mWalker->dispatchScnCommand(pos, 0.0f, 0.0f);
     }
     return 0;
 }
 
 int CtrlMoveBase::queryWalkPair(ml::CVec3* out) {
     if (ensureWalkNode()) {
-        return this->mpSomePtr->solveWalkPair(out, 0.0f, 0.0f);
+        return this->mWalker->solveWalkPair(out, 0.0f, 0.0f);
     }
     return 0;
 }

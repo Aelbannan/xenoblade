@@ -281,7 +281,7 @@ void UnkClass_805764CC::resetManagers() {
     // const decl lets MWCC hoist the sdata2 load above the frame stores.
     sPopWaitTime = 0.0f;
     if (mPartsChangeMan != 0) {
-        mPartsChangeMan->DispatchChangeList();
+        mPartsChangeMan->release();
     }
     if (mMapItemManager != nullptr) {
         mMapItemManager->clearMapItems();
@@ -326,14 +326,14 @@ void gmSetMapItemEnable(u32 enable) {
     }
 }
 
-void CPartsChange_SetLoadFlag(int arg);
+void CPartsChange_RequestScan(int arg);
 // Once per frame: load the enemy groups again when resources or the scene ask for it, otherwise update the
 // managers for gimmicks, items, mines and enemy groups.
 void UnkClass_805764CC::updateManagers() {
     cf::CfObjectMap* mgrObj = cf::CfGameManager::getMap();
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (CfRes_checkFlags_2000400()) {
-        CPartsChange_SetLoadFlag(1);
+        CPartsChange_RequestScan(1);
         cf::CfGameManager::disableGameFlag(0x80000000);
         mPopReadyWait = 0;
         return;
@@ -350,7 +350,7 @@ void UnkClass_805764CC::updateManagers() {
     }
     updateGimmickGlobal();
     if (cf::CfGameManager::getE24Bit18()) {
-        CPartsChange_SetLoadFlag(1);
+        CPartsChange_RequestScan(1);
         cf::CfGameManager::disableGameFlag(0x80000000);
         mPopReadyWait = 0;
         return;
@@ -363,7 +363,7 @@ void UnkClass_805764CC::updateManagers() {
 }
 
 // Add an enemy group to the list of groups to appear.
-void UnkClass_805764CC::addPopId(u32 id){if (mPartsChangeMan){mPartsChangeMan->InitChangeRecord(id);}}
+void UnkClass_805764CC::addPopId(u32 id){if (mPartsChangeMan){mPartsChangeMan->addPoint(id);}}
 
 // Choose the sheet with the enemy groups; a null name clears it.
 void gmSetPopSheet(const char* name) {
@@ -393,14 +393,14 @@ void gmStartPop() {
     obj->createGimmicks();
 }
 
-void UnkClass_805764CC::loadPopTable(){if (mPartsChangeMan){mPartsChangeMan->LoadBdatTables();}}
+void UnkClass_805764CC::loadPopTable(){if (mPartsChangeMan){mPartsChangeMan->loadPoints();}}
 
-void UnkClass_805764CC::removePopEnemies(){if (mPartsChangeMan){mPartsChangeMan->FlushChangeList();}}
+void UnkClass_805764CC::removePopEnemies(){if (mPartsChangeMan){mPartsChangeMan->removeAll();}}
 
 // Let the enemy groups that wait appear.
 void UnkClass_805764CC::updatePopEnemies() {
     if (mPartsChangeMan == 0) return;
-    mPartsChangeMan->UpdatePartyState(sCurEneDispR);
+    mPartsChangeMan->update(sCurEneDispR);
 }
 
 // Create the items lying on the map.
@@ -529,7 +529,7 @@ cf::CfObject* UnkClass_805764CC::createObject(u32 mask, const CfSpawnRecord* rec
             wasLoaded = CfRes_hasTblHandle(resourceId);
             handle = CfRes_registerTblHandle(resourceId);
             if (handle >= 0) {
-                hash = CfRes_getInstanceField()->hashIndex11(slot);
+                hash = CfRes_getInstanceField()->getPcEntryIndex(slot);
             }
             if (handle < 0) {
                 slot = -1;
@@ -811,14 +811,14 @@ void UnkClass_805764CC::removeObject(cf::CfObject* obj) {
         cf::CfObjectEne* container = static_cast<cf::CfObjectEne*>(static_cast<cf::CfObjectMove*>(obj));
         bool busy = container->isDead() != 0 || container->testLoadBit27() != 0;
         if (!busy) {
-            CPartsChange_TeardownContainer(container, 1);
+            CPartsChange_RemoveEnemy(container, 1);
         } else {
             if (container->getSoundRecord() >= 0) {
                 CfSoundMan_StopSoundSlots(container->getSoundRecord(), container->getObjectId(), 0xa);
             }
             cf::CfPartyInfo* voice = findPartyInfoOf(container);
-            if (voice != 0 && voice->FindVoiceIndex(container->getObjectId()) >= 0) {
-                CPartsChange_ResetBattleEntry(container, 0, 0);
+            if (voice != 0 && voice->findMemberId(container->getObjectId()) >= 0) {
+                CPartsChange_DefeatEnemy(container, 0, 0);
             }
         }
     }
@@ -1385,7 +1385,7 @@ void UnkClass_805764CC::removeByPopTime(reslist<cf::CfObject*>* list) {
             it++;
             if (p->isRemoveRequested() == 0) {
                 u8 matched = p->getEneBdatColumn("POP_TIME").b;
-                if (matched != 0 && CPartsChange_CheckReloadGate(ctx, matched) == 0 &&
+                if (matched != 0 && CPartsChange_IsPopTime(ctx, matched) == 0 &&
                     p->hasActorStatus(0x802) != 0) {
                     p->setColiEnabled(0);
                     if (big != 0) {
@@ -2238,7 +2238,7 @@ cf::CfPartyInfo* findPartyInfo(u32 id) {
 
     cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->mPartsChangeMan;
     if (ca0 != NULL) {
-        result = ca0->FindActorById(id);
+        result = ca0->findParty(id);
     }
 
     return result;
@@ -2251,7 +2251,7 @@ cf::CfPartyInfo* findPartyInfoOf(cf::CfObjectEne* obj) {
 
     cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->mPartsChangeMan;
     if (ca0 != NULL) {
-        result = ca0->FindActorById(id);
+        result = ca0->findParty(id);
     }
 
     return result;
@@ -2263,7 +2263,7 @@ cf::CfObjectActor* findPartyLeaderOf(cf::CfObjectEne* obj) {
 
     cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->mPartsChangeMan;
     if (ca0 != NULL) {
-        result = ca0->FindActorByObj(obj);
+        result = ca0->findPartyLeader(obj);
     }
 
     return result;
@@ -2312,7 +2312,7 @@ int isPopReady() {
     }
     UnkClass_805764CC* inst = UnkClass_805764CC::getInstance();
     if (inst->mPartsChangeMan != 0) {
-        inst->mPartsChangeMan->UpdatePartyState(sCurEneDispR);
+        inst->mPartsChangeMan->update(sCurEneDispR);
     }
     reslist<cf::CfObject*>* list = getEneObjList();
     float threshold = 0.0f;
@@ -2371,7 +2371,7 @@ s32 isNearPopReady() {
         return 1;
     }
     if (inst->mPartsChangeMan != 0) {
-        inst->mPartsChangeMan->UpdatePartyState(sCurEneDispR);
+        inst->mPartsChangeMan->update(sCurEneDispR);
     }
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     reslist<cf::CfObject*>* list = getEneObjList();

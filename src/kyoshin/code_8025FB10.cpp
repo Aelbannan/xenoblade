@@ -9,7 +9,7 @@
 
 // cf::CActorParamStatusTable (kyoshin/cf/object/CActorParamStatusTable.hpp):
 //   +0x870: idBits, one bit per id present in the chart (TestBit)
-//   +0x884: counter clamped to [0, 999] (AddCounter884 / SetCounter884)
+//   +0x884: counter clamped to [0, 999] (addLinkPoints / setLinkPoints)
 //   +0x888: per-row SP clamped to [0, 999999] (AddRowSp / SetRowSp)
 
 //   +0x000: 11 slots x 0xC4 (six 0x20-byte CPcKizunaSlotEntry + pad, 66 ids).
@@ -374,7 +374,7 @@ void cf::CActorParamStatusTable::AddRowSp(int index, int value) {
         return;
     }
     {
-        s32* pValue = &data888[index];
+        s32* pValue = &mRowSp[index];
         *pValue += value;
         if (*pValue < 0) {
             *pValue = 0;
@@ -386,7 +386,7 @@ void cf::CActorParamStatusTable::AddRowSp(int index, int value) {
 
 // Set mValues888[index] to value, clamped to [0, 999999].
 void cf::CActorParamStatusTable::SetRowSp(int index, int value) {
-    s32* pValue = &data888[index];
+    s32* pValue = &mRowSp[index];
     *pValue = value;
     if (value < 0) {
         *pValue = 0;
@@ -396,23 +396,23 @@ void cf::CActorParamStatusTable::SetRowSp(int index, int value) {
 }
 
 // Add delta to the +0x884 counter, clamped to [0, 999].
-void cf::CActorParamStatusTable::AddCounter884(int delta) {
-    s32 value = field_0x884 + delta;
-    field_0x884 = value;
+void cf::CActorParamStatusTable::addLinkPoints(int delta) {
+    s32 value = mLinkPoints + delta;
+    mLinkPoints = value;
     if (value < 0) {
-        field_0x884 = 0;
+        mLinkPoints = 0;
     } else if (value > 0x3e7) {
-        field_0x884 = 0x3e7;
+        mLinkPoints = 0x3e7;
     }
 }
 
 // Set the +0x884 counter, clamped to [0, 999].
-void cf::CActorParamStatusTable::SetCounter884(int value) {
-    field_0x884 = value;
+void cf::CActorParamStatusTable::setLinkPoints(int value) {
+    mLinkPoints = value;
     if (value < 0) {
-        field_0x884 = 0;
+        mLinkPoints = 0;
     } else if (value > 0x3e7) {
-        field_0x884 = 0x3e7;
+        mLinkPoints = 0x3e7;
     }
 }
 

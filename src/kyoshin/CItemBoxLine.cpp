@@ -2076,8 +2076,8 @@ void CItemBoxLine::ShowSlotCounts(u16 itemData) {
     if (BdatGetU8Direct(table, "flag", kind) & 4) {
         // Scaled by the party leader's arts data, capped at 999.
         cf::CtrlObjectParamEntry* pc = CtrlObjectParam_GetCharEntry(1);
-        dmgLow = 1.4f * (dmgLow * (u16)pc->getArtsDataWord());
-        dmgHi = 1.5f * (dmgHi * (u16)pc->getArtsDataWord());
+        dmgLow = 1.4f * (dmgLow * (u16)pc->getTableLevel());
+        dmgHi = 1.5f * (dmgHi * (u16)pc->getTableLevel());
         if (dmgLow >= 999) dmgLow = 999;
         if (dmgHi >= 999) dmgHi = 999;
     }

@@ -28,8 +28,8 @@
 
 #include "monolib/scn/CScnTexWorkMan.hpp"
 
-extern int EvtSeqGetStateBit14(void);
-extern int EvtSeqGetStateBit5(void);
+extern int EvtSeqUsesOptimalAlloc(void);
+extern int EvtSeqUsesSceneHeap(void);
 
 // "KYP" archive: a header followed by the entry table. Offsets count from the start of the file.
 struct KypEntry {
@@ -331,7 +331,7 @@ void CREvtModelObj::stepLoad() {
                     sWeaponFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), "eff/rec/ev/evwpn01.rec",
                                                         this, 0, 0);
                     CDeviceFile::tryUpdateJobPriority(sWeaponFile, 3);
-                    if (EvtSeqGetStateBit14()) {
+                    if (EvtSeqUsesOptimalAlloc()) {
                         CDeviceFile::setHandleOptimalAlloc(sWeaponFile);
                     }
                 }
@@ -400,14 +400,14 @@ void CREvtModelObj::stepLoad() {
                 } else {
                     mtl::ALLOC_HANDLE heap = CLibLayout::getAllocHandle();
                     mFileHandle = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
-                    if (EvtSeqGetStateBit5()) {
+                    if (EvtSeqUsesSceneHeap()) {
                         CDeviceFile::addHandleFallback(mFileHandle, getScnCounter());
                     }
                     setFileHeaps(mFileHandle, mPtr1C->mFlags, 0x40000);
                     if (mPtr1C->mFlags & 1) {
                         CDeviceFile::setHandleTailAlloc(mFileHandle);
                     }
-                    if (EvtSeqGetStateBit14()) {
+                    if (EvtSeqUsesOptimalAlloc()) {
                         CDeviceFile::setHandleOptimalAlloc(mFileHandle);
                     }
                     mFileState = 3;
@@ -434,7 +434,7 @@ void CREvtModelObj::stepLoad() {
         if (mPtr1C->mFlags & 1) {
             CDeviceFile::setHandleTailAlloc(mFileHandle2);
         }
-        if (EvtSeqGetStateBit14()) {
+        if (EvtSeqUsesOptimalAlloc()) {
             CDeviceFile::setHandleOptimalAlloc(mFileHandle2);
         }
     }
@@ -647,7 +647,7 @@ void CScnItemModel::bindResource(CScnItemModel* parent) {}
 
 void CREvtModelObj::stepUpdate() {
     if (mModel != nullptr) {
-        mModel->setAnimFrame(EvtSeqGetCounter100());
+        mModel->setAnimFrame(EvtSeqGetStepFrame());
     }
     checkRunGuard();
     scanPlayers();
@@ -667,12 +667,12 @@ void CREvtModelObj::scanPlayers() {
         int peer = -1;
         for (int i = 0; i < 4; i++) {
             s16 start = mPtr1C->mSlots[i].mStart;
-            if (start > 0 && start <= EvtSeqGetCounter104() + 1) {
+            if (start > 0 && start <= EvtSeqGetFrame() + 1) {
                 found = 1;
                 peer = mPtr1C->mSlots[i].mPeer;
             } else if (start < 0) {
                 int count = labs(start);
-                if (count <= EvtSeqGetCounter104() + 1) {
+                if (count <= EvtSeqGetFrame() + 1) {
                     found = 0;
                 }
             }
@@ -700,7 +700,7 @@ void CREvtModelObj::scanPlayers() {
         s16 start = mPtr1C->mSlots[i].mStart;
         if (start >= 0) continue;
         int count = labs(start);
-        if (count == EvtSeqGetCounter104() + 1) {
+        if (count == EvtSeqGetFrame() + 1) {
             CSchedule* sched = mSchedule;
             mState84 = 2;
             if (sched == nullptr) return;
@@ -716,7 +716,7 @@ void CREvtModelObj::scanPlayers() {
 }
 
 bool CREvtModelObj::isBusy() {
-    if (mField74 != EvtSeqGetWalkIndex() + 1) {
+    if (mField74 != EvtSeqGetStep() + 1) {
         return false;
     }
 

@@ -442,7 +442,7 @@ void CFloorMapCursor::RefreshFloorRows() {
     for (u8 k = count; k >= 1; k--) {
         int found = 0;
         for (u32 idx = 0; idx < 0x240; idx++) {
-            if (GetMapItemBitFlag(sCurrentMapId, count - (k - 1), idx + 1)) {
+            if (GetMinimapCellFlag(sCurrentMapId, count - (k - 1), idx + 1)) {
                 found = 1;
                 break;
             }
@@ -850,7 +850,7 @@ void CFloorMapMarkerLayout::ReleaseMarkers() {
 // Release the row-marker panes attached to each of the 12 marker-holder
 // groups, then rebuild every per-marker pane flag: for
 // idx 1..0x240 the pane named "pic_mask%02d" gets its visible bit set when the
-// map-table lookup GetMapItemBitFlag reports a valid (< 0x10000) result, and
+// map-table lookup GetMinimapCellFlag reports a valid (< 0x10000) result, and
 // finally all placement/refresh passes are re-run.
 void CFloorMapMarkerLayout::ReloadMarkerPanes(u8 floorId) {
     field_0C = floorId;
@@ -870,7 +870,7 @@ void CFloorMapMarkerLayout::ReloadMarkerPanes(u8 floorId) {
 
     // Rebuild each marker pane's visible bit from the map table lookup.
     for (u32 idx = 1; idx <= 0x240; idx++) {
-        int found = GetMapItemBitFlag(sCurrentMapId, field_0C, idx);
+        int found = GetMinimapCellFlag(sCurrentMapId, field_0C, idx);
         char buf[0x20];
         sprintf(buf, "pic_mask%02d", (u16)idx);
         nw4r::lyt::Pane* pane =
@@ -1526,16 +1526,16 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         }
         case 3: {
             // Landmark table: scan the 0x4C-byte rows for the row id.
-            cf::CPartsChangeMan* table = CPartsChange_GetLandmarkTable();
-            s32 cnt = table->mElems.size();
-            CfPartsElem4C* end = table->mElems.begin() + cnt;
-            for (CfPartsElem4C* e = table->mElems.begin(); e != end; e++) {
-                if (e->field_1C != rowId) continue;
+            cf::CPartsChangeMan* table = CPartsChange_GetManagerForMap();
+            s32 cnt = table->mPoints.size();
+            CfPopPoint* end = table->mPoints.begin() + cnt;
+            for (CfPopPoint* e = table->mPoints.begin(); e != end; e++) {
+                if (e->mRow != rowId) continue;
                 foundPos.x = e->mPos.x;
                 foundPos.y = e->mPos.y;
                 foundPos.z = e->mPos.z;
                 placed = 1;
-                sprintf(buf, "pic_pop%d", e->field_1C);
+                sprintf(buf, "pic_pop%d", e->mRow);
                 break;
             }
             break;
@@ -1713,15 +1713,15 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
         switch (id) {
         case 2: {
             // Landmark-table entry: scan the 0x4C-byte rows for the id.
-            cf::CPartsChangeMan* table = CPartsChange_GetLandmarkTable();
-            s32 count = table->mElems.size();
-            CfPartsElem4C* end = table->mElems.begin() + count;
-            for (CfPartsElem4C* el = table->mElems.begin(); el != end; el++) {
-                if (el->field_1C != type) continue;
+            cf::CPartsChangeMan* table = CPartsChange_GetManagerForMap();
+            s32 count = table->mPoints.size();
+            CfPopPoint* end = table->mPoints.begin() + count;
+            for (CfPopPoint* el = table->mPoints.begin(); el != end; el++) {
+                if (el->mRow != type) continue;
                 vec.x = el->mPos.x;
                 vec.y = el->mPos.y;
                 vec.z = el->mPos.z;
-                sprintf(buf, "pic_pop%d", el->field_1C);
+                sprintf(buf, "pic_pop%d", el->mRow);
                 break;
             }
             break;

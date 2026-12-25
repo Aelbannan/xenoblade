@@ -28,7 +28,7 @@ public:
     // Set the direction to move in and hand it to the object (CtrlNpc.cpp).
     void commitHeadAngle(f32 f);
 
-    // name-guess: the owner's move object. Retail numbers it like a call result (UpdateFleeWander, where getMoveRate
+    // name-guess: the owner's move object. Retail numbers it like a call result (UpdateCircleWander, where getMoveRate
     // reads it the same way).
     CfObjectMove* getMove() { return mMoveObj; }
 

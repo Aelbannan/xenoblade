@@ -462,7 +462,7 @@ void CQuestWindow::closeQuestWindow() {
                 (i == 4 && obj->getCurrentRowKey() != 0)) {
                 int v = 0x64;
                 obj->mStatusTable.ApplyBonusPercent(0x89, v);
-                obj->applyArtsRankUp(ml::math::round((f32)(mRewardExp * v) * 0.01f), 0, 0);
+                obj->gainExpApSp(ml::math::round((f32)(mRewardExp * v) * 0.01f), 0, 0);
             }
         }
     }
@@ -586,8 +586,8 @@ void CQuestWindow::refreshQuestContent() {
     LayoutSetTextBoxFmtValue(mLayout, "txt_reward02", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_reward03", "", 0);
     if (mReportOnly != 0) {
-        if (mQuestId == CtrlObjectParam_GetWorkField50()) {
-            CtrlObjectParam_SetWorkField50(0);
+        if (mQuestId == CtrlObjectParam_GetActiveQuest()) {
+            CtrlObjectParam_SetActiveQuest(0);
         }
         u8 message = BdatGetU8Direct(questRow, "reward_mes", questId);
         if (message == 1) {

@@ -27,10 +27,10 @@ public:
     virtual int isMoveAngleAbsolute() { return 1; }                                    // 0x10
     virtual int computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
                               int flag, int gate);                         // 0x64
-    virtual int aimAtTarget(ml::CVec3* out, const ml::CVec3* pos);         // 0x68
-    virtual int faceTargetVec(ml::CVec3* out);                             // 0x6C
-    virtual int probeTargetReset(ml::CVec3* out, int flag);                // 0x70
-    virtual int checkBlockedProbe();                         // 0x74
+    virtual int findRoute(ml::CVec3* out, const ml::CVec3* pos);         // 0x68
+    virtual int calcSwayDir(ml::CVec3* out);                             // 0x6C
+    virtual int canWalkTo(ml::CVec3* out, int flag);                // 0x70
+    virtual int canUseRoutes();                         // 0x74
     virtual void decideAction();                                           // 0x8C
 
     // Target pickers for decideAction's re-selection chain.
@@ -38,7 +38,7 @@ public:
     int pickSameTypeEnemy();
 
     u8 _pad7C[0x80 - 0x7C];          // 0x7C-0x7F
-    CfObjectActor* field_0x80;       // 0x80 (MapFx_ResolveOwner result, set by ctor)
+    CfObjectActor* mEnemy;       // 0x80 (MapFx_ResolveOwner result, set by ctor)
     CtrlMoveEne mMove;               // 0x84-0x223 embedded enemy move controller (CfObjectMove allocates 0x224)
 };
 

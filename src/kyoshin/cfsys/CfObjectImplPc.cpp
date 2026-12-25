@@ -189,7 +189,7 @@ void cf::CfObjectImplPc::onBattleChange()
             // status 0x802 or 0x1d with neither scene flag set.
             if (cf::CBattleManager::getInstance()->mActorList3.size() == 0 &&
                 mActor != cf::CfGameManager::getPlayer(0) &&
-                mActor->mTarget[0] != 0 && mActor->mTarget[0]->calcAnimBlendWeight(0) != 0) {
+                mActor->mTarget[0] != 0 && mActor->mTarget[0]->hasReachedEnd(0) != 0) {
                 if ((MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0))->hasActorStatus(0x802) ||
                      MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0))->hasActorStatus(0x1d)) &&
                     !cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) &&
@@ -403,7 +403,7 @@ void cf::CfObjectImplPc::execCallback(CScnItemModelNw4r* model)
 // battle flag is clear, dispatch the command id (0xEA..0xF2 -> action ids)
 // to the battle object's +0x3E9C sub-object (vtable 0x20C), then forward the
 // original args to gateEventCmd__Q22cf16CfObjectImplMoveFUl.
-void cf::CfObjectImplPc::actParamNop0(CActParamAnim* parent, int arg3, int arg4)
+void cf::CfObjectImplPc::onItemMount(CActParamAnim* parent, int arg3, int arg4)
 {
     if (parent != 0 && parent != mActor->mTarget[0]) {
         return;
@@ -815,7 +815,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
     res = mActor->getMove();
     sub = res->mArts;
     cf::CtrlObjectParamArtsBlock* info = CtrlObjectParam_GetCharEntry(mActor->mDataIndex)->equip.getStats(5);
-    if (info->field_1C != 0) {
+    if (info->wpnType != 0) {
         return;
     }
     if ((res->mFlags[1].flags & 0x800) == 0) {
@@ -834,7 +834,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
 // chain-0x2F transition finds the 0x200000 bit set, keeps the two attached
 // parts in step with the body, runs the shared driver, then does the
 // player-only work of the new state.
-void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, u32 arg2, u32 chainId, u32 extraParam)
+void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extraParam)
 {
     cf::CfObjectMove& move = *mActor;
     if (src != move.mTarget[0]) {
@@ -872,7 +872,7 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, u32 arg2,
         }
     }
 
-    CfObjectImplMove::driveTransition(src, kind, arg2, chainId, extraParam);
+    CfObjectImplMove::driveTransition(src, kind, rec, chainId, extraParam);
     switch (kind) {
     case 1:
         // States 0xC-0xE of characters 2 and 5 last as long as their status.

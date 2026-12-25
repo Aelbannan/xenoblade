@@ -373,14 +373,14 @@ int gameClear(VMThread* pThread) {
 int setLastTalkNpc(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     if (id <= 0) {
-        CtrlObjectParam_SetWorkTailValue(0);
+        CtrlObjectParam_SetLastTalkNpc(0);
         return 0;
     }
     BdatHeader* tbl = cf::CfBdat::spFldNpcListFileData;
     int count = Bdat_GetMaxRow_B1EC(tbl);
     for (int i = 1; i <= count; i++) {
         if (BdatGetU16Direct(tbl, "rlt_meet", i) == id) {
-            CtrlObjectParam_SetWorkTailValue(i);
+            CtrlObjectParam_SetLastTalkNpc(i);
             break;
         }
     }

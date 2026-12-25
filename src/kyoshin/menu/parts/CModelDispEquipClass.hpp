@@ -45,7 +45,7 @@ struct CActParamHolder {
 
 // Real retail class. The base list (.data:0x805355A4) names only IWorkEvent,
 // so IActParamEvent (+0x4) and CScheduleChild (+0x8) are private bases. The
-// overrides are declared in retail vtable-append order (actParamNop0,
+// overrides are declared in retail vtable-append order (onItemMount,
 // driveTransition, dispatchRequest, driveMoveSounds, driveRequest,
 // OnScheduleDelete); MWCC emits the @4@/@8@ this-adjust thunks.
 class CModelDispEquip : public IWorkEvent, IActParamEvent, CScheduleChild {
@@ -53,8 +53,8 @@ public:
     CModelDispEquip(CScn* scene, s32 equipSlot);
     virtual ~CModelDispEquip();
     virtual bool OnFileEvent(CEventFile* event);
-    virtual void actParamNop0(CActParamAnim* parent, int kind, int index);
-    virtual void driveTransition(CActParamAnim* src, u32 kind, u32 arg2, u32 chainId, u32 extra);
+    virtual void onItemMount(CActParamAnim* parent, int kind, int index);
+    virtual void driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extra);
     virtual void dispatchRequest(CActParamAnim* src, const CfMoveReqParam* cmd);
     virtual void driveMoveSounds(CActParamAnim* src, const CfMoveSndParam* param);
     virtual void driveRequest(CActParamAnim* src, const CfMoveParam* param);

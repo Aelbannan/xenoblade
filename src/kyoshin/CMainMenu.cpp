@@ -618,6 +618,19 @@ void CMainMenu::dispatchState() {
     }
 }
 
+// name-guess: saving is not possible while a gimmick or the game forbids it, while the
+// player is busy or in the air, and from late in the story on.
+static inline int isSaveLocked() {
+    if (getGimmickGlobal() != 0 && (getGimmickGlobal()->mFlags & 0x8)) return 1;
+    if (gmPauseFlags & 0x40000000) return 1;
+    cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
+    if (player != 0 && cf::CfGameManager::getPlayer(0)->mAnimTarget != 0) {
+        u32 flags = cf::CfGameManager::getPlayer(0)->mAnimTarget->mMoveFlags;
+        if ((flags & 0x1000000) || (flags & 0x8000) == 0 || (flags & 0x100)) return 1;
+    }
+    return getGameFlag(FLAG_SCENARIO) >= 0x18E;
+}
+
 void CMainMenu::advanceIdle() {
     CMainMenu* menu = this;
     // Per-frame menu advance: update the sub-cursor pane names/positions from
@@ -635,26 +648,7 @@ void CMainMenu::advanceIdle() {
     case 6: idx = 0x13; break;
     }
     if (idx == 0x13) {
-        // All-states cursor: while any presentation/player condition holds the
-        // cursor index is forced to 0x16 (no free roam).
-        int cond;
-        if (getGimmickGlobal() != 0 && (getGimmickGlobal()->mFlags & 0x8)) {
-            cond = 1;
-        } else if (gmPauseFlags & 0x40000000) {
-            cond = 1;
-        } else {
-            cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-            if (player == 0) goto math;
-            if (cf::CfGameManager::getPlayer(0)->mAnimTarget == 0) goto math;
-            u32 flags = cf::CfGameManager::getPlayer(0)->mAnimTarget->mMoveFlags;
-            if ((flags & 0x1000000) || (flags & 0x8000) == 0 || (flags & 0x100)) {
-                cond = 1;
-            } else {
-            math:
-                cond = (getGameFlag(FLAG_SCENARIO) >= 0x18E);
-            }
-        }
-        if (cond != 0) idx = 0x16;
+        if (isSaveLocked() != 0) idx = 0x16;
     }
     updateSubCursorPos();
     updateText(idx);
@@ -757,9 +751,7 @@ void CMainMenu::handleSubInput() {
         }
         updateSubCursorPos();
         playUISound(0x6a);
-        goto tail;
-    }
-    if (up != 0) {
+    } else if (up != 0) {
         // Up: wrap the sub-cursor forward, then move the cursor pane.
         switch (menu->field_0xC0) {
         case 1:
@@ -780,9 +772,7 @@ void CMainMenu::handleSubInput() {
         }
         updateSubCursorPos();
         playUISound(0x6a);
-        goto tail;
-    }
-    if (aPressed != 0) {
+    } else if (aPressed != 0) {
         // Confirm: reject blocked items with a buzz, otherwise open the
         // selected sub-screen (party state for the special "free roam" item).
         u8 idx = 0;
@@ -812,9 +802,7 @@ void CMainMenu::handleSubInput() {
         playUISound(0x6b);
         menu->field_0xE0 = 8;
         menu->mSubCur.SetActive();
-        goto tail;
-    }
-    if (confirm != 0) {
+    } else if (confirm != 0) {
         // Cancel: stop the animations and move to the exit state.
         menu->field_0x7C->SetAnimationEnable(menu->field_0x80, false);
         menu->field_0x7C->SetAnimationEnable(menu->field_0x84, false);
@@ -829,9 +817,7 @@ void CMainMenu::handleSubInput() {
         CUIWindowManager::createSysWinScenarioLog();
     }
 
-tail:
-    // Common tail: pick the sub-cursor index for the selected menu and set
-    // its text panes (free-roam gate identical to CMainMenu_AdvanceIdle).
+    // Show the help text of the item under the cursor.
     int idx = 0;
     switch (menu->field_0xC0) {
     case 1: idx = menu->field_0xC4 + 0x8; break;
@@ -841,24 +827,7 @@ tail:
     case 6:
         idx = menu->field_0xC4 + 0x13;
         if (idx == 0x13) {
-            int cond;
-            if (getGimmickGlobal() != 0 && (getGimmickGlobal()->mFlags & 0x8)) {
-                cond = 1;
-            } else if (gmPauseFlags & 0x40000000) {
-                cond = 1;
-            } else {
-                cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-                if (player == 0) goto math;
-                if (cf::CfGameManager::getPlayer(0)->mAnimTarget == 0) goto math;
-                u32 flags = cf::CfGameManager::getPlayer(0)->mAnimTarget->mMoveFlags;
-                if ((flags & 0x1000000) || (flags & 0x8000) == 0 || (flags & 0x100)) {
-                    cond = 1;
-                } else {
-                math:
-                    cond = (getGameFlag(FLAG_SCENARIO) >= 0x18E);
-                }
-            }
-            if (cond != 0) idx = 0x16;
+            if (isSaveLocked() != 0) idx = 0x16;
             if (gmPauseFlags & 0x40000000) idx = 0x17;
         } else if (idx == 0x14 && (gmPauseFlags & 0x40000000)) {
             idx = 0x18;
@@ -985,25 +954,7 @@ void CMainMenu::refreshFlags() {
     menu->mSubItemLocked[9] = 0;
     menu->mSubItemLocked[10] = 0;
 
-    // Free-roam gate (same expression shape as CMainMenu_AdvanceIdle).
-    int cond;
-    if (getGimmickGlobal() != 0 && (getGimmickGlobal()->mFlags & 0x8)) {
-        cond = 1;
-    } else if (gmPauseFlags & 0x40000000) {
-        cond = 1;
-    } else {
-        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
-        if (player == 0) goto math;
-        if (cf::CfGameManager::getPlayer(0)->mAnimTarget == 0) goto math;
-        u32 flags = cf::CfGameManager::getPlayer(0)->mAnimTarget->mMoveFlags;
-        if ((flags & 0x1000000) || (flags & 0x8000) == 0 || (flags & 0x100)) {
-            cond = 1;
-        } else {
-        math:
-            cond = (getGameFlag(FLAG_SCENARIO) >= 0x18E);
-        }
-    }
-    menu->mSubItemLocked[11] = cond;
+    menu->mSubItemLocked[11] = isSaveLocked();
 
     menu->mSubItemLocked[12] = (gmPauseFlags >> 30) & 1;
     menu->mSubItemLocked[13] = 0;

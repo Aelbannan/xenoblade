@@ -506,24 +506,22 @@ void cf::CActorParam::updateStatusEntries(float dt) {
         if (!(e->mFlags & 1)) {
             if (!flag) {
                 if (e->mTimeLeft > 0.0f) {
-                    if (e->mId == 0x10) {
-                        if (testActorStatus(this, this->mObjectState->getStateData(), 0x16)) goto unk20_done;
-                        if (this->isStatusActive(0xF) || this->isStatusActive(9)) goto unk20_done;
+                    if (e->mId != 0x10 ||
+                        (!testActorStatus(this, this->mObjectState->getStateData(), 0x16) &&
+                         !this->isStatusActive(0xF) && !this->isStatusActive(9))) {
+                        e->mTimeLeft -= dt;
+                        if (e->mTimeLeft < 0.0f) e->mTimeLeft = 0.0f;
                     }
-                    e->mTimeLeft -= dt;
-                    if (e->mTimeLeft < 0.0f) e->mTimeLeft = 0.0f;
                 }
             }
         }
-unk20_done:
         if (e->mIntervalLeft > 0.0f) {
-            if (e->mId == 0x10) {
-                if (testActorStatus(this, this->mObjectState->getStateData(), 0x16)) goto unk28_done;
-                if (this->isStatusActive(0xF) || this->isStatusActive(9)) goto unk28_done;
+            if (e->mId != 0x10 ||
+                (!testActorStatus(this, this->mObjectState->getStateData(), 0x16) &&
+                 !this->isStatusActive(0xF) && !this->isStatusActive(9))) {
+                e->mIntervalLeft -= dt;
             }
-            e->mIntervalLeft -= dt;
         }
-unk28_done:
         if (e->mIntervalLeft <= 0.0f && e->mInterval > 0.0f) {
             e->mIntervalLeft += e->mInterval;
             switch (e->mId) {
@@ -869,7 +867,7 @@ int roundToInt(float x) {
 
 void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     bool hasOwner = false;
-    if (arts != NULL && findPcByDataId(arts->field_00)) hasOwner = true;
+    if (arts != NULL && findPcByDataId(arts->mCharaId)) hasOwner = true;
     if (getOwner()) hasOwner = true;
     if (getStatusTable() != NULL) {
         CfEnumListHolder holder;
@@ -1239,41 +1237,41 @@ void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* arg) {
     bool unarmored = true;
     for (int i = 0; i <= 5; i++) {
         cf::CtrlObjectParamArtsBlock* row = arg->equip.getStats(i);
-        this->mCurrentStats.hitRangeNear += row->field_00;
-        this->mCurrentStats.hitRangeFar += row->field_04;
-        this->mCurrentStats.dmgLow += row->field_0C;
-        this->mCurrentStats.dmgHi += row->field_0E;
-        this->mCurrentStats.attLev += (u8)row->field_10;
-        this->mCurrentStats.delay += row->field_08;
-        this->mEquipEvasion += row->field_12;
-        this->mCurrentStats.guardRate += (u8)row->field_14;
-        this->mCurrentStats.armPhy += row->field_16;
-        this->mCurrentStats.armEth += row->field_18;
+        this->mCurrentStats.hitRangeNear += row->hitRangeNear;
+        this->mCurrentStats.hitRangeFar += row->hitRangeFar;
+        this->mCurrentStats.dmgLow += row->dmgLow;
+        this->mCurrentStats.dmgHi += row->dmgHi;
+        this->mCurrentStats.attLev += (u8)row->attLev;
+        this->mCurrentStats.delay += row->speed;
+        this->mEquipEvasion += row->evaRate;
+        this->mCurrentStats.guardRate += (u8)row->grdRate;
+        this->mCurrentStats.armPhy += row->armPhy;
+        this->mCurrentStats.armEth += row->armEth;
         this->mActorFlags &= ~0xC000;
-        if (row->field_1E & 1) this->mActorFlags |= 0x4000;
-        if (row->field_1E & 2) this->mActorFlags |= 0x8000;
+        if (row->flag & 1) this->mActorFlags |= 0x4000;
+        if (row->flag & 2) this->mActorFlags |= 0x8000;
         if (this->getStatusTable() != NULL && i != 5) {
             s32 sum;
-            if (row->field_1A == 3) {
+            if (row->armType == 3) {
                 if (this->getStatusTable()->GetSum(0xD, &sum)) {
-                    this->mCurrentStats.armPhy += (u16)row->field_16 * (sum / 100.0f);
-                    this->mCurrentStats.armEth += (u16)row->field_18 * (sum / 100.0f);
+                    this->mCurrentStats.armPhy += (u16)row->armPhy * (sum / 100.0f);
+                    this->mCurrentStats.armEth += (u16)row->armEth * (sum / 100.0f);
                 }
                 if (this->getStatusTable()->GetSum(0x24, &sum)) {
                     this->mCurrentStats.armEth += (s16)sum;
                 }
-            } else if (row->field_1A == 2) {
+            } else if (row->armType == 2) {
                 if (this->getStatusTable()->GetSum(0xC, &sum)) {
-                    this->mCurrentStats.armPhy += (u16)row->field_16 * (sum / 100.0f);
-                    this->mCurrentStats.armEth += (u16)row->field_18 * (sum / 100.0f);
+                    this->mCurrentStats.armPhy += (u16)row->armPhy * (sum / 100.0f);
+                    this->mCurrentStats.armEth += (u16)row->armEth * (sum / 100.0f);
                 }
-            } else if (row->field_1A == 1) {
+            } else if (row->armType == 1) {
                 if (this->getStatusTable()->GetSum(0xB, &sum)) {
-                    this->mCurrentStats.armPhy += (u16)row->field_16 * (sum / 100.0f);
-                    this->mCurrentStats.armEth += (u16)row->field_18 * (sum / 100.0f);
+                    this->mCurrentStats.armPhy += (u16)row->armPhy * (sum / 100.0f);
+                    this->mCurrentStats.armEth += (u16)row->armEth * (sum / 100.0f);
                 }
             }
-            if (row->field_1A != 0) unarmored = false;
+            if (row->armType != 0) unarmored = false;
         }
     }
     this->mActorFlags &= ~0x00200000;
@@ -1302,7 +1300,7 @@ void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* arg) {
     for (int i = 0; i < 6; i++) {
         if (this->getAttackSet()->getArtsId(i) == 0) continue;
         cf::CAttackParam* atk = this->getAttackSet()->getAtkParam(i);
-        int level = weapon->field_1D;
+        int level = weapon->elem;
         atk->mElem = level;
         atk->mAtkType = getArtsTier(level);
         atk->mRange = this->mCurrentStats.hitRangeFar ? this->mCurrentStats.hitRangeFar : this->mCurrentStats.hitRangeNear;

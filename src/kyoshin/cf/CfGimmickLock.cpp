@@ -375,7 +375,7 @@ void cf::CfGimmickLock::Activate() {
                 cf::CfObjectMove* entry = static_cast<cf::CfObjectMove*>(*it);
                 void* target = entry->getController();
                 if (target != 0) {
-                    static_cast<cf::CtrlEnemy*>(target)->mMove.markActiveSteady();
+                    static_cast<cf::CtrlEnemy*>(target)->mMove.requestLeaveBattle();
                 }
             }
         }

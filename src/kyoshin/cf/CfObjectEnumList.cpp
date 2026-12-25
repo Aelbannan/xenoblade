@@ -143,7 +143,7 @@ const ml::CVec3* spot);
         }                                                                     \
         if (!(rejected_) && ((options_) & 0x1000) &&                          \
             (actor_)->isDead() &&                               \
-            (actor_)->mTarget[0]->calcAnimBlendWeight(0)) {                                    \
+            (actor_)->mTarget[0]->hasReachedEnd(0)) {                                    \
             (rejected_) = true;                                               \
         }                                                                     \
         if (!(rejected_) && ((options_) & 0x2000) &&                          \
@@ -325,7 +325,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 }
             }
             if (!rejected && (options & 0x1000) &&
-                actor->isDead() && actor->mTarget[0]->calcAnimBlendWeight(0)) {
+                actor->isDead() && actor->mTarget[0]->hasReachedEnd(0)) {
                 rejected = true;
             }
             if (!rejected && (options & 0x2000) &&

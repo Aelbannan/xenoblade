@@ -1337,7 +1337,7 @@ void cf::CBattleManager::prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObject
             !arg2->isStatusActive(0xf0) && !arg2->isStatusActive(0xf1) &&
             !arg2->isStatusActive(0xf8) && !arg2->isStatusActive(0xf7) &&
             !arg2->isStatusActive(0x106) && arg2->mTarget[0] != nullptr &&
-            arg2->mTarget[0]->getAnimModelId() != 0x31) {
+            arg2->mTarget[0]->getCurrentActionId() != 0x31) {
             f32 chance = 0.0f;
             if ((int)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_1 ||
                 (int)sub->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_5) {
@@ -3237,13 +3237,13 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
 
             // Hit effect: the one of the attack's animation, or else the one for the
             // element.
-            if (attacker->mTarget[0]->mData.getLiveParamPtr() != nullptr) {
-                u32 kind = attacker->mTarget[0]->mData.getLiveParamPtr()->unk0C & 0x7F;
+            if (attacker->mTarget[0]->mData.getHitEffect() != nullptr) {
+                u32 kind = attacker->mTarget[0]->mData.getHitEffect()->mTargetFlags & 0x7F;
                 CActParamData* data;
                 cf::CfObjectActor* who = target;
                 if (!kind) who = attacker;
                 data = &attacker->mTarget[0]->mData;
-                attachEffectById(who, attacker, data->getLiveParamPtr()->unk0A, data->getLiveParamPtr()->unk08);
+                attachEffectById(who, attacker, data->getHitEffect()->mEffectId, data->getHitEffect()->mMode);
             } else {
                 if (sub->mFlags & 0x100) {
                     attachEffectById(target, attacker, sElementEffectTable[sub->mElem][1], 0);
@@ -4396,7 +4396,7 @@ void cf::CBattleManager::spreadChainArtsHits(cf::CfObjectActor* target, cf::CfOb
                     ? (s32)((move->mFlags[0].flags >> 14) & 1)
                     : 0;
                 cf::CtrlObjectParamEntry* arts = CtrlObjectParam_GetCharEntry(i);
-                arts->runPartyArtsFlow(
+                arts->giveRewards(
                     (target)->getExp(),
                     (target)->getAp(),
                     (target)->getLevel(), flag, 0, 0);
@@ -5569,7 +5569,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
     case 280: {
         u32 fmt = acc->mGroupId >> 4;
         u16 artsId = evt->mValue;
-        CPartsChange_SubmitSpawnRequest(fmt, artsId);
+        CPartsChange_SpawnChildren(fmt, artsId);
         break;
     }
 
@@ -7074,7 +7074,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
                         if (statObj->TestBit(0x78)) {
                             for (s32 n = 1; n <= 8; n++) {
                                 cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(n);
-                                obj->runPartyArtsFlow(acc->getExp() >> 1, 0, acc->getLevel(), 0, 1, 0);
+                                obj->giveRewards(acc->getExp() >> 1, 0, acc->getLevel(), 0, 1, 0);
                             }
                             chainResult = 1; selectedArts = 3;
                             break;
@@ -7092,7 +7092,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
                         if (statObj->TestBit(0x79)) {
                             for (s32 n = 1; n <= 8; n++) {
                                 cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(n);
-                                obj->runPartyArtsFlow(0, acc->getAp() >> 1, acc->getLevel(), 0, 1, 0);
+                                obj->giveRewards(0, acc->getAp() >> 1, acc->getLevel(), 0, 1, 0);
                             }
                             chainResult = 2; selectedArts = 4;
                             break;
@@ -7667,7 +7667,7 @@ void cf::CBattleManager::refreshChainEnum() {
                 cf::CfObjectEne* result = getEffOwner__(actor);
                 if (result != nullptr) {
                     result->mLoadFlags |= 0x8000000;
-                    CPartsChange_ResetBattleEntry(result, 0, 0);
+                    CPartsChange_DefeatEnemy(result, 0, 0);
                 }
             }
         }

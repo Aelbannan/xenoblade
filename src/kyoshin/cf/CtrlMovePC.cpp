@@ -70,9 +70,9 @@ inline void cf::CtrlMovePC::releaseTask() {
 inline void cf::CtrlMovePC::probeGroundAhead(const ml::CVec3& dir) {
     if (!(mFlags50 & 0x400u)) {
         mFlags50 |= 0x400u;
-        ml::CVec3 probe(mpDataPtr->mMoveObj->getPosVector()->x + 0.5f * dir.x,
-                        2.0f + mpDataPtr->mMoveObj->getPosVector()->y,
-                        mpDataPtr->mMoveObj->getPosVector()->z + 0.5f * dir.z);
+        ml::CVec3 probe(mCtrl->mMoveObj->getPosVector()->x + 0.5f * dir.x,
+                        2.0f + mCtrl->mMoveObj->getPosVector()->y,
+                        mCtrl->mMoveObj->getPosVector()->z + 0.5f * dir.z);
         if (ScnColi_QueryVertical(&probe, -4.0f, 0.0f, 0x4a05, 0, 0) != 0) {
             if (ScnColi_HitHasFlag(0x20000, 0) != 0) {
                 mFlags50 |= 0x1000u;
@@ -207,9 +207,9 @@ int cf::CtrlMovePC::updateTop() {
         this->clearNodeFlags();
         releaseTask();
         mVecD8 = *mObject->getPosVector();
-        mFloatParam1 = 32.0f;      // 32.0
+        mClearance = 32.0f;      // 32.0
         mObject->mColi.setLevel(100);
-        static_cast<cf::CtrlAct*>(mpDataPtr)->updateData70();
+        static_cast<cf::CtrlAct*>(mCtrl)->resetApproach();
         clearCounters();
         mStateFunc = &cf::CtrlMovePC::enterApproach;
     }
@@ -255,7 +255,7 @@ int cf::CtrlMovePC::updateTop() {
             mVec78.set(0.0f, 0.0f, 1.0f);
         }
 
-        mFloatParam2 = 0.1f;
+        mTurnRate = 0.1f;
         mFlags4C &= 0xFFE3E15Fu;
         mFlags50 &= 0xFFF862FDu;
 
@@ -488,9 +488,9 @@ int cf::CtrlMovePC::updateTop() {
             mFlags50 |= 0x80000u;
         }
 
-        if (mpSomePtr != 0) {
+        if (mWalker != 0) {
             own->mFlags.reset(0x1000);
-            mpSomePtr->mLimit = 6;
+            mWalker->mLimit = 6;
         }
 
         if (mFlags4C & 0x8u) {
@@ -510,7 +510,7 @@ int cf::CtrlMovePC::updateTop() {
         }
     }
 
-    mpDataPtr->setMoveRate(0.0f);
+    mCtrl->setMoveRate(0.0f);
     return 0;
 }
 
@@ -570,7 +570,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
         // --- one-shot reset ---
         this->clearNodeFlags();
         releaseTask();
-        mFloatParam1 = 4.0f;
+        mClearance = 4.0f;
         mArr124[0] = 0;
         mArr124[1] = 0;
         mArr124[2] = 0;
@@ -581,7 +581,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
         mArr124[13] = 0;
         mFlags50 = 0;
         mObject->mColi.setLevel(100);
-        mFloatParam2 = 0.25f;
+        mTurnRate = 0.25f;
         mFlags4C &= 0xE1634F1Fu;
 
         // Too far from the leader, and from the object it is tied to: ask for a new spot.
@@ -855,22 +855,22 @@ int cf::CtrlMovePC::updateWalk() {
     }
 
     // ---- common tail: follow the route node while one is held ----
-    if (mpSomePtr != 0) {
-        if (mpSomePtr->updateWalker(mpDataPtr->mMoveObj->getPosVector(), goal,
+    if (mWalker != 0) {
+        if (mWalker->updateWalker(mCtrl->mMoveObj->getPosVector(), goal,
                 0.0f, 0.0f, 1) != 0) {
             mFlags4C &= ~0x01000000u;
             ml::CVec3 dir;
-            dir = *goal - *mpDataPtr->mMoveObj->getPosVector();
+            dir = *goal - *mCtrl->mMoveObj->getPosVector();
             if (dir.x || dir.y || dir.z) {
                 dir.normalizeSub();
             }
             ml::CVec3 out;
-            out.x = mFloatParam2 * (dir.x - mVelocity.x) + mVelocity.x;
-            out.z = mFloatParam2 * (dir.z - mVelocity.z) + mVelocity.z;
+            out.x = mTurnRate * (dir.x - mVelocity.x) + mVelocity.x;
+            out.z = mTurnRate * (dir.z - mVelocity.z) + mVelocity.z;
             out.y = 0.0f;
             if (out.x || out.y || out.z) {
                 out.normalizeSub();
-                if (mFloatParam2 <= 0.15f) {
+                if (mTurnRate <= 0.15f) {
                     probeGroundAhead(out);
                     if (mFlags50 & 0x800u) {
                         // No ground ahead: turn faster and slow down.
@@ -1002,7 +1002,7 @@ int cf::CtrlMovePC::updateApproach() {
             }
         } else {
             if (f4C & 0x00000800u) {
-                mFloatParam2 = 0.25f;
+                mTurnRate = 0.25f;
                 radius = 0.5f;
             } else {
                 radius = 0.1f;
@@ -1077,7 +1077,7 @@ int cf::CtrlMovePC::updateApproach() {
                 mFlags4C = flags | 0x4u;
                 if (dist2 > 64.0f) {
                     spd = 0.1f * (nw4r::math::FSqrt(dist2) - 8.0f) + 1.0f;
-                    mFloatParam2 = 0.25f;
+                    mTurnRate = 0.25f;
                     if (spd > 1.5f) {
                         spd = 1.5f;
                     }
@@ -1150,7 +1150,7 @@ int cf::CtrlMovePC::updateApproach() {
             if ((f50 & 0x1000u) && !(f50 & 0x8000u)
                 && !(mObject->getMainAnimTarget()->mMoveFlags.test(0x100u))
                 && (mPlayer->getMainAnimTarget()->mMoveFlags.test(0x100u))) {
-                mpDataPtr->setMoveRate(0.0f);
+                mCtrl->setMoveRate(0.0f);
                 return 0;
             }
 
@@ -1187,7 +1187,7 @@ int cf::CtrlMovePC::updateApproach() {
     mArr124[3] = 0;
     mFlags4C |= 0x01000000u;
     mFlags4C &= ~0x1E000000u;
-    mpDataPtr->setMoveRate(0.0f);
+    mCtrl->setMoveRate(0.0f);
     return 0;
 }
 
@@ -1203,7 +1203,7 @@ int cf::CtrlMovePC::facingSinCosUpdate() {
         this->setFacing((const ml::CVec3*)&mVec90, 1.0f);
     } else {
         mStateFunc = &cf::CtrlMovePC::updateApproach;
-        mpDataPtr->setMoveRate(0.0f);
+        mCtrl->setMoveRate(0.0f);
     }
     return 0;
 }
@@ -1410,7 +1410,7 @@ int cf::CtrlMovePC::steerToGoal() {
     mArr124[3] = 0;
     mFlags4C |= 0x01000000u;
     mFlags4C &= ~0x1E000000u;
-    mpDataPtr->setMoveRate(0.0f);
+    mCtrl->setMoveRate(0.0f);
     return 0;
 }
 // updateFollow - state update: scan the other party members for one inside
@@ -1458,7 +1458,7 @@ int cf::CtrlMovePC::updateFollow() {
             mArr124[3] = 0;
             mFlags4C |= 0x01000000u;
             mFlags4C &= ~0x1E000000u;
-            mpDataPtr->setMoveRate(0.0f);
+            mCtrl->setMoveRate(0.0f);
             return 0;
         }
     }
@@ -1472,7 +1472,7 @@ int cf::CtrlMovePC::updateFollow() {
 // (0x9BC bytes). Returns 0 on every path.
 int cf::CtrlMovePC::updateReposition() {
     mFlags4C |= 0x8;
-    mpDataPtr->setMoveRate(0.0f);
+    mCtrl->setMoveRate(0.0f);
 
     // Bail out while the move-state reports an active condition/anim lock.
     cf::CActParamAnimGame* sub = (mObject)->getMainAnimTarget();
@@ -1756,7 +1756,7 @@ int cf::CtrlMovePC::tickState() {
         mArr124[3] = 0;
         mFlags4C |= 0x01000000u;
         mFlags4C &= ~0x1E000000u;
-        mpDataPtr->setMoveRate(0.0f);
+        mCtrl->setMoveRate(0.0f);
     }
     return 0;
 }
@@ -1767,10 +1767,10 @@ int cf::CtrlMovePC::tickCounterWrap() {
     mArr124[1] = (s16)(v + 1);
     if (v >= 8) {
         mArr124[1] = 0;
-        mpDataPtr->mInputFlags |= 1u;
+        mCtrl->mInputFlags |= 1u;
         mStateFunc = &cf::CtrlMovePC::facingSinCosUpdate;
     }
-    mpDataPtr->setMoveRate(0.0f);
+    mCtrl->setMoveRate(0.0f);
     return 0;
 }
 
@@ -1793,7 +1793,7 @@ int cf::CtrlMovePC::flagTransitionReset() {
     g &= 0xE1FFFFFFu;                  // rlwinm 0,7,2
     mArr124[3] = 0;              // 0x12a
     mFlags4C = g;
-    mpDataPtr->setMoveRate(0.0f);
+    mCtrl->setMoveRate(0.0f);
     return 0;
 }
 

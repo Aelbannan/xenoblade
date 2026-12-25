@@ -933,7 +933,7 @@ void UI::CPassiveSkillInfo::refreshSP(int id) {
             }
         }
     }
-    total = charSkills->field_0x884;
+    total = charSkills->mLinkPoints;
     char* text = BdatTouchStringCell("MNU_passive", "name", 4);
     char buf[0x1C];
     sprintf(buf, "%d%s%d", total - sum, text, total);
@@ -964,9 +964,9 @@ void UI::CPassiveSkillInfo::setCellMessage(u8 charId, u8 row, u8 slot) {
         u16 v100 = (u16)(result * 100);
         u16 cost = 0;
         if (slot == 0) {
-            cost = (u16)charSkills->data888[(u8)row];
+            cost = (u16)charSkills->mRowSp[(u8)row];
         } else if (rec->entries[(u8)slot].word != 0) {
-            cost = (u16)charSkills->data888[(u8)row];
+            cost = (u16)charSkills->mRowSp[(u8)row];
         }
         char* msg4 = BdatTouchStringCell("MNU_passive", "name", 4);
         char* msgE = BdatTouchStringCell("MNU_passive", "name", 0xe);
@@ -1820,7 +1820,7 @@ void UI::CPassiveSkillLine::handleInput() {
     } else if (mState == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPENED) {
         u8 ch = getPartyPcId(mPartyIndex);
         cf::CActorParamStatusTable* charSkills = &CtrlObjectParam_GetCharEntry(ch)->mStatusTable;
-        if (mSelfRow == charSkills->field_0x89C) {
+        if (mSelfRow == charSkills->mActiveSlot) {
             playUISound(5);
         } else {
             charSkills->SetActiveSlot(mSelfRow);
@@ -2456,7 +2456,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
         }
     }
     cf::CActorParamStatusTable* charSkills = CtrlObjectParam_GetCharEntry(id)->getStatusTable();
-    u32 cur = charSkills->field_0x89C;
+    u32 cur = charSkills->mActiveSlot;
     for (u8 row = 0; row < 5; row++) {
         sprintf(buf, "pic_ef%02d_00", row + 1);
         nw4r::lyt::Pane* paneA = mSelfLayout->GetRootPane()->FindPaneByName(buf, true);
@@ -2527,7 +2527,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
             cellLayout->Animate(0);
             if (charSkills->linkSlots[row].entries[i].word == 0) {
                 if (i == 1) {
-                    s32 cost = charSkills->data888[row];
+                    s32 cost = charSkills->mRowSp[row];
                     f32 paid = cost;
                     f32 required = value;
                     f32 ratio = cost != 0 ? paid / required : 0.0f;
@@ -2535,7 +2535,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
                     anim->SetFrame(lastFrame * ratio);
                     cellLayout->Animate(0);
                 } else if (charSkills->linkSlots[row].GetEntry(i - 1)->word != 0) {
-                    s32 cost = charSkills->data888[row];
+                    s32 cost = charSkills->mRowSp[row];
                     f32 paid = cost;
                     f32 required = value;
                     f32 ratio = cost != 0 ? paid / required : 0.0f;
@@ -2775,7 +2775,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                     if (own->charSlots[ownRow].GetEntry(mLinkSlot + 1)->word != 0) {
                         used -= BdatGetU16Direct(gpPassiveSkillBdat, "point_SP", own->charSlots[ownRow].GetEntry(mLinkSlot + 1)->word);
                     }
-                    int remaining = own->field_0x884;
+                    int remaining = own->mLinkPoints;
                     remaining -= used;
                     u16 cost = BdatGetU16Direct(gpPassiveSkillBdat, "point_SP", (u8)(i + row * 5 + (mFriendId - 1) * 25));
                     sprintf(bufB, "pic_msk_sl%02d_%02d", row + 1, i);

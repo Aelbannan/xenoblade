@@ -1475,7 +1475,7 @@ void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf
             rates = data;
             s32 n = (s32)(*(rates.f + mode - 1) * fu->getExp());
             cf::CtrlObjectParamEntry* handle = CtrlObjectParam_GetCharEntry(pl->mDataIndex);
-            handle->runPartyArtsFlow(n, 0, fu->getLevel(), 0, 0, 1);
+            handle->giveRewards(n, 0, fu->getLevel(), 0, 0, 1);
         }
     }
 }

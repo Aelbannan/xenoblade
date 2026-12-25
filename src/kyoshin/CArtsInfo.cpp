@@ -765,7 +765,7 @@ int CArtsInfo::CalcDmg52() {
                 u8 b = (u8)BdatGetU8Direct(::cf::CfBdat::spItmWpnListFileData, "flag", id);
                 if ((b & 4) != 0) {
                     // u16 local: retail masks the scale at definition (clrlwi in r3).
-                    u16 base = (u16)obj->getArtsDataWord();
+                    u16 base = (u16)obj->getTableLevel();
                     hp = 1.4f * (float)(hp * base);
                     if (hp >= 0x3e7) hp = 0x3e7;  // unsigned cmpli, clamp 999
                 }
@@ -794,7 +794,7 @@ int CArtsInfo::CalcDmg53() {
                 u8 b = (u8)BdatGetU8Direct(::cf::CfBdat::spItmWpnListFileData, "flag", id);
                 if ((b & 4) != 0) {
                     // u16 local: retail masks the scale at definition (clrlwi in r3).
-                    u16 base = (u16)obj->getArtsDataWord();
+                    u16 base = (u16)obj->getTableLevel();
                     hp = 1.5f * (float)(hp * base);
                     if (hp >= 0x3e7) hp = 0x3e7;
                 }

@@ -439,9 +439,9 @@ CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(u16 itemId) {
     rec.s3C = BdatGetU8Direct(global, "grd_rate", v2);
     if (BdatGetU8Direct(global, "flag", v2) & 4) {
         cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(1);
-        u16 r = lookup->getArtsDataWord();
+        u16 r = lookup->getTableLevel();
         rec.s2C = 1.4f * (f32)(rec.s2C * r);
-        u32 artsWord2 = lookup->getArtsDataWord();
+        u32 artsWord2 = lookup->getTableLevel();
         rec.s2E = (s16)(1.5f * (f32)(rec.s2E * (u16)artsWord2));
         if (rec.s2C >= 999) rec.s2C = 999;
         if (rec.s2E >= 999) rec.s2E = 999;
@@ -3544,9 +3544,9 @@ CItemBoxCompRecord CItemBoxInfo2::BuildCmpRecord(u16 itemId) {
         rec.s3C = BdatGetU8Direct(global, "grd_rate", v2);
         if (BdatGetU8Direct(global, "flag", v2) & 4) {
             cf::CtrlObjectParamEntry* lookup = CtrlObjectParam_GetCharEntry(1);
-            u16 r = lookup->getArtsDataWord();
+            u16 r = lookup->getTableLevel();
             rec.s2C = 1.4f * (f32)(rec.s2C * r);
-            u32 artsWord2 = lookup->getArtsDataWord();
+            u32 artsWord2 = lookup->getTableLevel();
             rec.s2E = (s16)(1.5f * (f32)(rec.s2E * (u16)artsWord2));
             if (rec.s2C >= 999) rec.s2C = 999;
             if (rec.s2E >= 999) rec.s2E = 999;

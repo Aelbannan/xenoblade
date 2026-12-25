@@ -135,7 +135,7 @@ void cf::CtrlNpc::updateAction() {
         }
     } else if ((this->mCtrlFlags & 0x10) != 0) {
         // Kept as an int, as in retail.
-        int ready = this->mMoveObj->isActIdle();
+        int ready = this->mMoveObj->isMoveAllowed();
         if (ready == 0) {
             CScnItemModel* s = this->mMoveObj->mModel;
             if (s != 0 && s->mFlags.test(SCN_MODEL_CULLED))
@@ -222,7 +222,7 @@ void cf::CtrlNpc::updateTalk() {
             cf::CfObject* target =
                 findObjectById(mMoveObj->CObjectParam_getTargetId());
             if (target != 0 && mMoveObj->mTarget[0] != 0) {
-                int animId = mMoveObj->mTarget[0]->getAnimModelId();
+                int animId = mMoveObj->mTarget[0]->getCurrentActionId();
                 u16 npcId = mMoveObj->mDataIndex;
                 bool turnHead = true;
                 if ((npcId == 1 || npcId == 8 || npcId == 0x13) && 0x21 <= animId &&
@@ -568,7 +568,7 @@ void cf::CtrlNpc::fireAnimMode16CorE() {
 void cf::CtrlNpc::fireAnimModeIdleE() {
     cf::CfObjectMove* obj = this->mMoveObj;
     CActParamAnim* flag = obj->mTarget[0];
-    if (flag != 0 && (obj->isActEnd() != 0 || flag->getAnimModelId() == 1)) {
+    if (flag != 0 && (obj->isActEnd() != 0 || flag->getCurrentActionId() == 1)) {
         if (this->mAnimAlt1 != 0) {
             int zero = (this->mMoveObj->getPrevMoveMode() == 0);
             this->mMoveObj->startAct(this->mAnimAlt1, zero, -1, 1);

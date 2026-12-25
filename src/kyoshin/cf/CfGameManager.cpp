@@ -644,7 +644,7 @@ void cf::CfGameManager::checkPauseButton() {
             ready = 0;
         }
     }
-    if ((gmGameFlags & 0x2000000) != 0 && evtIsBusyBitSet() == 0) {
+    if ((gmGameFlags & 0x2000000) != 0 && evtIsSequenceRunning() == 0) {
         ready = 0;
     }
 
@@ -1157,7 +1157,7 @@ void cf::CfGameManager::initDefaultEquipment() {
     static BdatHeader* table = ::cf::CfBdat::spBtlPcListFileData;
     for (s32 dataId = 1; dataId <= 13; ++dataId) {
         cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(dataId);
-        data->field_00 = dataId;
+        data->mCharaId = dataId;
         for (s32 col = 0; col <= 5; ++col) {
             u16 value = 0;
             if (col == 0) {
@@ -1730,7 +1730,7 @@ void cf::CfGameManager::setParty(void* inList, s32 mode) {
     int leader = 0;
     for (int i = 1; i <= 8; ++i) {
         if (i != 3 && cf::CfGameManager::isCharJoined(i)) {
-            u16 level = CtrlObjectParam_GetCharEntry(i)->getArtsDataWord();
+            u16 level = CtrlObjectParam_GetCharEntry(i)->getTableLevel();
             ++count;
             total += level;
         }
@@ -1747,27 +1747,27 @@ void cf::CfGameManager::setParty(void* inList, s32 mode) {
         if (x != 0 && cf::CfGameManager::setCharJoined(x, 1)) {
             cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(x);
             if (leader != 0 && x != 11 && !isGameFlagSet(FLAG_GAME_CLEAR)) {
-                obj->rampArtsLevel(leader);
+                obj->setTableLevel(leader);
                 obj->refreshCharEntry(0);
-                obj->applyArtsRankUp(0, gmJoinArtsPointTable[x], 0);
+                obj->gainExpApSp(0, gmJoinArtsPointTable[x], 0);
                 if (3 <= x && x <= 8) {
-                    obj->writeArtsCounter((static_cast<u16>(obj->getArtsDataWord()) - 1) + collepedia + bonus);
+                    obj->setLinkPoints((static_cast<u16>(obj->getTableLevel()) - 1) + collepedia + bonus);
                 }
             } else {
-                int level = static_cast<u16>(obj->getArtsDataWord());
+                int level = static_cast<u16>(obj->getTableLevel());
                 if (x == 3) {
                     cf::CtrlObjectParamEntry* obj8 = CtrlObjectParam_GetCharEntry(8);
-                    if (level < static_cast<u16>(obj8->getArtsDataWord())) {
-                        level = static_cast<u16>(obj8->getArtsDataWord());
+                    if (level < static_cast<u16>(obj8->getTableLevel())) {
+                        level = static_cast<u16>(obj8->getTableLevel());
                     }
                 }
                 if (3 <= x && x <= 8) {
-                    obj->writeArtsCounter((level - 1) + collepedia + bonus);
+                    obj->setLinkPoints((level - 1) + collepedia + bonus);
                 }
             }
             if (x == 8) {
                 cf::CtrlObjectParamEntry* obj3 = CtrlObjectParam_GetCharEntry(3);
-                obj->mStatusTable.SetActiveSlot(obj3->mStatusTable.field_0x89C);
+                obj->mStatusTable.SetActiveSlot(obj3->mStatusTable.mActiveSlot);
                 obj->mParam.setAp(obj3->mParam.getAp());
             }
         }
@@ -3506,7 +3506,7 @@ void cf::CfGameManager::resetBattlePresentation() {
     gmShortRangeTimer = 0.0f;
     sPopWaitTime = 0.0f;
     mineResetAll();
-    evtTeardownActive();
+    evtEndSequence();
     cf::CHelpManager::sInstance->reset();
     CCharVoiceMan_ClearFieldFlag();
     if (NandQueueBusy() != 0) {
@@ -3532,8 +3532,8 @@ void cf::CfGameManager::resetBattlePresentation() {
         CtrlObjectParam_GetSlotTableBase()->moveToHead(gmLeaderId);
         cf::CtrlObjectParamWork* work = CtrlRemote_GetFileEventIds();
         cf::CfGameManager::jumpMap(
-            work->copy.ids.field_02, work->copy.ids.field_00, &snap->mEntry[0].mPos,
-            work->copy.str, snap->mEntry[0].mAngle);
+            work->mMap.mId.mMapId, work->mMap.mId.mAreaId, &snap->mEntry[0].mPos,
+            work->mMap.mScriptName, snap->mEntry[0].mAngle);
         u16 eventDone = gCfNandRestoredEventFlag;
         gmPauseFlags =
             (eventDone != 0) ? (gmPauseFlags | 0x8000)
@@ -3591,7 +3591,7 @@ void cf::CfGameManager::quitScene() {
         cf::CfGameManager::pushSceneCommand(0x12, 0, 0, 0, 0);
         gmScene->setPalFixed(0);
     } else if (gmTestGameFlags(0x2000400)) {
-        evtUpdateSequenceKick();
+        evtSkipSequence();
     }
 
     clearBgmEntries();
@@ -3859,7 +3859,7 @@ void cf::CfGameManager::endRealtimeEvent() {
 }
 
 bool cf::CfGameManager::isRealtimeEventActive() {
-    bool result = evtIsBusyBitSet();
+    bool result = evtIsSequenceRunning();
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     CScn* scene = gmScene;
     if (result && manager->mCamEvents != nullptr) {
@@ -3877,10 +3877,10 @@ void cf::CfGameManager::beginEventSequence() {
     ResInfoEntry* data = CfRes_getPreloadMapEntry();
     data->mInfo->cancelPendingRead(data);
     data->mResId = 0;
-    data->data = 0;
+    data->mData = 0;
     data->mFile = 0;
     data->mFlags = 0;
-    data->field_0x24 = 0;
+    data->mEventId = 0;
     data->field_0x20 = 0;
     KyoshinHeap::allocPreload(0x10, true);
 }

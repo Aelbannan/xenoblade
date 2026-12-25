@@ -241,11 +241,11 @@ void CfRes_callFunc_67FE0() {
 // File `index` of a "KYP" archive; *out is the resource kind its name stands for.
 u8* CfRes_lookupStrTable(u8* archive, int index, u32* out) {
     u8* result = 0;
-    CfResNameTable* table = reinterpret_cast<CfResNameTable*>(archive);
+    CfResArchive* table = reinterpret_cast<CfResArchive*>(archive);
     if (table != 0) {
         int same = strcmp(gResKeyKyp, table->mKey) == 0;
         if (same) {
-            CfResNameEntry* entry = &table->entries[index];
+            CfResArchiveFile* entry = &table->entries[index];
             *out = Tok_GetPrefix(entry->name);
             result = archive + entry->mOffset;
         }
@@ -328,7 +328,7 @@ int CfRes_getPackedFileSize(u32 packed) {
 }
 
 // First file of a kind in an archive, 0 when there is none; *out is its size.
-u8* CfRes_lookupNameTable(void* archive, int type, u32* out) {
+u8* CfRes_findArchiveFile(void* archive, int type, u32* out) {
     u8* ret = 0;
     *out = 0;
     if (CfRes_getInstance() != 0) {
@@ -942,12 +942,12 @@ int cf::CfRes::tryLoadFromCache(void* b, u32 c, const char* path, int size, ResI
             u8* namePtr;
             if (SysCacheFetchIndexedEntry(i, &dataPtr, &namePtr, &field40) != 0 &&
                 CfRes_streq(str.mString, (const char*)namePtr) != 0) {
-                e->initFields4(c, 0, b, size);
-                e->setBits1_2();
+                e->startRead(c, 0, b, size);
+                e->setReading();
                 e->onRelease();
                 memcpy(b, (void*)dataPtr, size);
                 DCFlushRange(b, size);
-                e->resetState2();
+                e->setLoaded();
                 e->onLoaded();
                 return 1;
             }
@@ -1005,8 +1005,8 @@ int cf::CfRes::dispatchArchiveRead(void* b, u32 c, const char* path, ResInfoEntr
         if (f != PRIORITY_NORMAL) {
             CDeviceFile::tryUpdateJobPriority(handle, f);
         }
-        e->initFields4(c, handle, b, size);
-        e->setBits1_2();
+        e->startRead(c, handle, b, size);
+        e->setReading();
         e->onRelease();
         result = 1;
     }
@@ -1135,23 +1135,23 @@ void* cf::CfRes::resolveTokenEntry(u32 packed, int* out) {
             switch (bits) {
             case 3:
             case 4:
-                result = entry->lookupNameSlot0();
+                result = entry->getModelData();
                 break;
             case 8:
             case 9:
                 if (vcflag != 0) {
                     result = entry->getResourceBase(0);
                 } else {
-                    result = entry->lookupNameSlot1();
+                    result = entry->getMotionData();
                 }
                 break;
             case 16:
             case 17:
-                result = (void*)entry->lookupNameSlot2cached();
+                result = (void*)entry->getEffectData();
                 break;
             case 21:
             case 22:
-                result = entry->lookupNameSlot4();
+                result = entry->getSoundData();
                 break;
             }
         } else {
@@ -1241,7 +1241,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
         if (flag != 0) {
             entry = CfRes_getPreloadMapEntry();
             entry->cancelPendingRead();
-            if (!entry->isField4Zero()) {
+            if (!entry->isEmpty()) {
                 entry->clear();
             }
             if (!inst->findHighEntryById(packed, &out10, &outC)) {
@@ -1310,7 +1310,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
                                 } else {
                                     entry->orFlags(0x200);
                                 }
-                                entry->field_0x24 = CfRes_getE30();
+                                entry->mEventId = CfRes_getE30();
                             }
                         } else {
                             buf = KyoshinHeap::allocPreload(-(int)rounded, 0);
@@ -1343,8 +1343,8 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
             } else {
                 // Loaded already.
                 if (flag != 0) {
-                    entry->field_0x24 = CfRes_getE30();
-                } else if (entry->getLookupFlags() == 4 && !entry->checkMask(0x800)) {
+                    entry->mEventId = CfRes_getE30();
+                } else if (entry->getInfoFlags() == 4 && !entry->checkMask(0x800)) {
                     entry->isInUse();
                 }
                 result = 1;
@@ -1410,7 +1410,7 @@ int cf::CfRes::resolveGridToken(int a, int b, int d, int e) {
         return 0;
     }
     ResInfoEntry* entry = mTable.getPcEntry(a, d);
-    if (entry->cmpField4Eq(b) != 0) {
+    if (entry->isResource(b) != 0) {
         if (entry->isInUse() != 0) {
             if ((u32)(d - 9) <= 1) {
                 entry->onLoaded();
@@ -1473,7 +1473,7 @@ void cf::CfRes::reregisterTableEntry(int index, u32 packed) {
     if (entry == 0) {
         return;
     }
-    if (entry->cmpField4Eq(packed) == 0) {
+    if (entry->isResource(packed) == 0) {
         return;
     }
     if (entry->mResId != 0) {
@@ -1491,7 +1491,7 @@ int cf::CfRes::resolveTableToken(int a, int b, int d, int e) {
         return b;
     }
     ResInfoEntry* entry = mTable.getEneNpcEntry(a, d);
-    if (entry->cmpField4Eq(b) != 0) {
+    if (entry->isResource(b) != 0) {
         if (entry->isInUse() != 0) {
             entry->onLoaded();
         }
@@ -1517,11 +1517,11 @@ int cf::CfRes::loadMap(int a, int b, int c) {
     v = loadPreloadMap(a, b, c);
     p1 = mTable.getMapEntry();
     p2 = mTable.getPreloadMapEntry();
-    if (v != 0 && p2->getField18() != 0) {
-        u32 field18 = p2->getField18();
+    if (v != 0 && p2->getSize() != 0) {
+        u32 field18 = p2->getSize();
         void* vc = p1->getResourceBase(0);
-        p1->initFields4(v, 0, vc, field18);
-        p1->setBits11();
+        p1->startRead(v, 0, vc, field18);
+        p1->setCopying();
     }
     return v;
 }
@@ -1534,14 +1534,14 @@ int cf::CfRes::loadPreloadMap(int a, int b, int c) {
     if (result == 0) {
         return result;
     }
-    if (slot->cmpField4Eq(result) != 0) {
+    if (slot->isResource(result) != 0) {
         return result;
     }
     slot->cancelPendingRead();
     void* vc = slot->getResourceBase(0);
     if (vc == 0) {
         vc = KyoshinHeap::getPreloadBuffer();
-        slot->data = static_cast<u32*>(vc);
+        slot->mData = static_cast<u32*>(vc);
     }
     if (buildPathAndRead(vc, result, slot, c) == 0) {
         result = 0;
@@ -1553,7 +1553,7 @@ int cf::CfRes::loadPreloadMap(int a, int b, int c) {
 int cf::CfRes::loadMapId(int a, int b, int c) {
     u32 packed = Tok_Pack08(a, b);
     ResInfoEntry* slot = mTable.getMapIdEntry();
-    if (slot->cmpField4Eq(packed) != 0) {
+    if (slot->isResource(packed) != 0) {
         return packed;
     }
     slot->cancelPendingRead();
@@ -1576,7 +1576,7 @@ int cf::CfRes::loadMapId(int a, int b, int c) {
 int cf::CfRes::loadMapLod(int a, int b, int c, int d) {
     u32 packed = Tok_Pack08(b, c);
     ResInfoEntry* slot = mTable.getMapLodEntry();
-    if (slot->cmpField4Eq(packed) != 0) {
+    if (slot->isResource(packed) != 0) {
         return packed;
     }
     slot->cancelPendingRead();
@@ -1606,8 +1606,8 @@ void cf::CfRes::setMapObjLoaded(u32 size) {
         u16 second;
         cf::CfGameManager::getMapAndArea(&first, &second);
         u32 packed = CfRes_packThreeFields(0x1d, first, second);
-        p->initFields4(packed, 0, vc, size);
-        p->resetState2();
+        p->startRead(packed, 0, vc, size);
+        p->setLoaded();
     }
 }
 
@@ -1618,7 +1618,7 @@ int cf::CfRes::loadMapObj(int a, int b) {
     if (a == 0) {
         return a;
     }
-    if (slot->cmpField4Eq((u32)a) != 0) {
+    if (slot->isResource((u32)a) != 0) {
         if (slot->isInUse() != 0) {
             slot->onLoaded();
         }
@@ -1636,7 +1636,7 @@ int cf::CfRes::loadMapObj(int a, int b) {
 int cf::CfRes::loadMapBdat(int a, int b, int c) {
     int result = (int)Tok_Pack08(a, b);
     ResInfoEntry* slot = mTable.getMapBdatEntry();
-    if (slot->cmpField4Eq(result) != 0) {
+    if (slot->isResource(result) != 0) {
         CfRes_setE28Mask(0x2000);
         return result;
     }
@@ -1658,7 +1658,7 @@ int cf::CfRes::loadEffect(int a, int b) {
     if (a == 0) {
         return a;
     }
-    if (slot->cmpField4Eq((u32)a) != 0) {
+    if (slot->isResource((u32)a) != 0) {
         if (slot->isInUse() != 0) {
             slot->onLoaded();
         }
@@ -1685,7 +1685,7 @@ int cf::CfRes::loadSe(int a, int b) {
     if (slot == 0 || a == 0) {
         return a;
     }
-    if (slot->cmpField4Eq((u32)a) != 0) {
+    if (slot->isResource((u32)a) != 0) {
         if (slot->isInUse() != 0) {
             slot->onLoaded();
         }
@@ -1706,7 +1706,7 @@ int cf::CfRes::loadTbox(int a, int b) {
     if (a == 0) {
         return a;
     }
-    if (slot->cmpField4Eq((u32)a) != 0) {
+    if (slot->isResource((u32)a) != 0) {
         if (slot->isInUse() != 0) {
             slot->onLoaded();
         }
@@ -1721,9 +1721,9 @@ int cf::CfRes::loadTbox(int a, int b) {
 }
 
 u8* CfRes_lookupNameByType(void* archive, int type, u32* out) {
-    CfResNameTable* table = static_cast<CfResNameTable*>(archive);
-    CfResNameEntry* entries = table->entries;
-    CfResNameEntry* entry = entries;
+    CfResArchive* table = static_cast<CfResArchive*>(archive);
+    CfResArchiveFile* entries = table->entries;
+    CfResArchiveFile* entry = entries;
     u8* result = 0;
     *out = 0;
     for (u32 i = 0; i < table->mCount; entry++, i++) {

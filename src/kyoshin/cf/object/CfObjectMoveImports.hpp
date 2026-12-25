@@ -33,7 +33,7 @@ CScn* CfRes_getScene();
 // CActParamAnim*/CScnItemModel*, and that menu header is not included here).
 // attachAnimObj
 // attaches a model list + state with a vtable-query parameter;
-// getAnimModelId returns the C4 target's page id.
+// getCurrentActionId returns the C4 target's page id.
 // Heap query + MemManager allocate used by CfObjectMove::setupWeaponActs's +0xC8 target
 // construction (defined in CfRes.cpp / monolib; same declarations as
 // CfCamEvent.hpp, which is not included here).

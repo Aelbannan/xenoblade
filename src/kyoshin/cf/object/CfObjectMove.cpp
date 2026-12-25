@@ -546,7 +546,7 @@ void cf::CfObjectMove::moveByController() {
     }
     int force = 0;
     cf::CfObjectEne* enemy = getEffOwner__(this);
-    if (enemy != 0 && (enemy->field_0x45ca & 1)) {
+    if (enemy != 0 && (enemy->mSpawnFlags & 1)) {
         force = 1;
     } else if (isKind(KIND_NPC) && mMoveMode == 3) {
         force = 1;
@@ -755,7 +755,7 @@ int CScnItemModelNw4r::hasShadowTable() {
 // +0x4/+0x34 = the +0x38 sub-object, +0x4F4 = self), then advance the
 // animation model (setStateFlags), attach the model list via the vtable
 // +0x188 query and attachAnimObj, and reset the C4 target's pages via
-// getAnimModelId + the 5-arg startAnimSlot form. Retail re-reads the
+// getCurrentActionId + the 5-arg startAnimSlot form. Retail re-reads the
 // member target for the object field writes (no register reuse), so the
 // writes go through the member re-derivation.
 void cf::CfObjectMove::setupWeaponActs() {
@@ -787,10 +787,10 @@ void cf::CfObjectMove::setupWeaponActs() {
                 u8* anim = getWeaponMotionData();
                 (mTarget[i + 1])->attachAnimObj(slot, mWeaponMotion, anim);
                 if (mTarget[0] != 0) {
-                    // Retail: bl getAnimModelId; mr r4,r3; lwz r3,<target>;
+                    // Retail: bl getCurrentActionId; mr r4,r3; lwz r3,<target>;
                     // li r5/r6/r7; bl startAnimSlot.
                     startAnimSlot(mTarget[i + 1],
-                                  mTarget[0]->getAnimModelId(), 0, -1, 0);
+                                  mTarget[0]->getCurrentActionId(), 0, -1, 0);
                 }
             }
         }
@@ -1139,13 +1139,13 @@ namespace cf {
 // Slot 0x84: returns 1 on the null path and tail-calls the C4 target's
 // vtable +0x80 with a 0 arg. The C4 target
 // is the +0xD0 CActParamAnimGame, so +0x80 is CActParamAnim::
-// calcAnimBlendWeight (retail table lbl_eu_80526458, method 30) - called on
+// hasReachedEnd (retail table lbl_eu_80526458, method 30) - called on
 // the owning type instead of the old CfC4Target single-slot proxy (which
 // emitted +0x08: retail reads 128(r12)).
 int cf::CfObjectMove::isActEnd() {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0) {
-        return target->calcAnimBlendWeight(0);
+        return target->hasReachedEnd(0);
     }
     return 1;
 }

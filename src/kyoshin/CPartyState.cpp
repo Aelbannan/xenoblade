@@ -517,7 +517,7 @@ void rebuildPartySelect(CPartyState* partyState) {
                 pane->SetVisible(false);
             } else {
                 pane->SetVisible(true);
-                sprintf(buf78, "mf20_skl01_pc%02dcat%02d.tpl", member, data2->mStatusTable.field_0x89C + 1);
+                sprintf(buf78, "mf20_skl01_pc%02dcat%02d.tpl", member, data2->mStatusTable.mActiveSlot + 1);
                 TPLPalette* tex = static_cast<TPLPalette*>(partyState->mArcResAcc->GetResource(0x74696D67, buf78, 0));
                 if (tex != NULL) {
                     sprintf(buf78, "pic_sklcat%02d", i + 1);
@@ -587,7 +587,7 @@ void scalePartySlotPane(CPartyState* partyState, u16 memberIdx, const char* pane
     cf::CtrlObjectParamEntry* data = CtrlObjectParam_GetCharEntry(memberIdx);
     cf::CActorParamStatusTable* table = &data->mStatusTable;
     u32 required = 0;
-    u8 slot = table->field_0x89C;
+    u8 slot = table->mActiveSlot;
     s32 cur = table->getSp(slot);
     for (int i = 1; i <= 5; i++) {
         if (table->getEntry(slot, i).word == 0) {

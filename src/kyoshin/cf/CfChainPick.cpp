@@ -70,7 +70,7 @@ int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
         actor->hasActorStatus(0xa) ||
         actor->hasActorStatus(0xb) ||
         actor->hasActorStatus(0x1a) ||
-        actor->mTarget[0]->getAnimModelId() == 0x31) {
+        actor->mTarget[0]->getCurrentActionId() == 0x31) {
         return 0;
     }
 
@@ -117,7 +117,7 @@ int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
             cand = cands[k];
             if (cand->isDead() != 0 &&
                 cand->isActEnd() != 0 &&
-                cand->mTarget[0]->getAnimModelId() == 5 &&
+                cand->mTarget[0]->getCurrentActionId() == 5 &&
                 !cand->hasActorStatus(0x1d) &&
                 cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue >= 100 &&
                 !(dists[k] > CfCmd_GetThreshold()) &&

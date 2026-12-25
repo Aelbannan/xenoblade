@@ -37,7 +37,7 @@ public:
     bool isFatal() const { return mMoveFlags.test(0x80); }
     int getFallDamage() const { return static_cast<s16>(mFallDamage); }
     u32 getMoveFlags() const { return mMoveFlags; }
-    bool isHeld() const { return mData.mSubA.mField04.test(0x100000) && !mData.mSubA.mField00.test(0x200000); }
+    bool isHeld() const { return mData.mMain.mPrevFlags.test(ACT_FLAG_FACE_AFTER) && !mData.mMain.mFlags.test(ACT_FLAG_NO_FACE_AFTER); }
     void endClimb() {
         if ((mMoveFlags & 0x10) && (mFlags.test(2) || (mMoveFlags & 2))) {
             mMoveFlags.clear(0x10);

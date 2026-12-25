@@ -1089,7 +1089,7 @@ double CEquipItemGrid::getEIBProgress(CItemData* item) {
     u8 v2 = BdatGetU8Direct(g, "flag", kind);
     if (v2 & 4) {
         cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(1);
-        u16 n = obj->getArtsDataWord();
+        u16 n = obj->getTableLevel();
         result = 1.5f * (f32)(int)(result * n);
         if (result >= 0x3E7) result = 0x3E7;
     }
@@ -3184,8 +3184,8 @@ void CEquipItemBox::rebuildEIBEquipPage(u16 a, CItemData* b) {
     u8 flag92 = BdatGetU8Direct(g, "flag", kind2);
     if (flag92 & 4) {
         cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(1);
-        rateA = 1.4f * (f32)(rateA * (u16)obj->getArtsDataWord());
-        rateB = 1.5f * (f32)(rateB * (u16)obj->getArtsDataWord());
+        rateA = 1.4f * (f32)(rateA * (u16)obj->getTableLevel());
+        rateB = 1.5f * (f32)(rateB * (u16)obj->getTableLevel());
         if (rateA >= 0x3e7) rateA = 0x3e7;
         if (rateB >= 0x3e7) rateB = 0x3e7;
     }

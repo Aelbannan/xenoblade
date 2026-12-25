@@ -49,7 +49,7 @@ void cf::CChainActorEne::makeEffect() {
 int cf::CChainActorEne::isPrimary() const {
     cf::CfObjectEne* obj = getEffOwner__(mObj);
     if (obj != 0) {
-        if (obj == CPartsChange_GetActorTable()->FindActorByObj(obj)) return 1;
+        if (obj == CPartsChange_GetManager()->findPartyLeader(obj)) return 1;
         if (obj->mDataIndex == 0x96b) return 1;
     }
     return 0;
@@ -93,7 +93,7 @@ inline cf::CfObjectEne* cf::CChainActorEne::findChainEneTimeline() {
 
 inline cf::CfPartyInfo* cf::CChainActorEne::findChainEneActor(cf::CfObjectEne* obj) {
     if (obj != 0) {
-        return CPartsChange_GetActorTable()->FindActorById(obj->mPopSerial);
+        return CPartsChange_GetManager()->findParty(obj->mPopSerial);
     }
     return 0;
 }
@@ -102,13 +102,13 @@ int cf::CChainActorEne::hasStock() const {
     cf::CfObject* a0 = mObj;
     if (cf::CChainActorEne::isChainEneSpecial(getEffOwner__(a0))) {
         cf::CfPartyInfo* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
-        if (act != 0) return (act->mFieldA0 >> 1) & 1;
+        if (act != 0) return (act->mFlags >> 1) & 1;
     }
     cf::CfObject* a2 = mObj;
     cf::CfObjectEne* o2 = getEffOwner__(a2);
     if (o2 != 0) {
-        cf::CfPartyInfo* act = CPartsChange_GetActorTable()->FindActorById(o2->mPopSerial);
-        if (act != 0) return (act->mFieldA0 >> 1) & 1;
+        cf::CfPartyInfo* act = CPartsChange_GetManager()->findParty(o2->mPopSerial);
+        if (act != 0) return (act->mFlags >> 1) & 1;
     }
     return 0;
 }
@@ -117,13 +117,13 @@ void cf::CChainActorEne::clearStock() const {
     cf::CfObject* a1 = mObj;
     if (cf::CChainActorEne::isChainEneSpecial(getEffOwner__(a1))) {
         cf::CfPartyInfo* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
-        if (act != 0) act->mFieldA0 &= ~2;
+        if (act != 0) act->mFlags &= ~cf::CfPartyInfo::FLAG_STOCK;
     }
     cf::CfObject* a2 = mObj;
     cf::CfObjectEne* obj2 = getEffOwner__(a2);
     if (obj2 != 0) {
-        cf::CfPartyInfo* act2 = CPartsChange_GetActorTable()->FindActorById(obj2->mPopSerial);
-        if (act2 != 0) act2->mFieldA0 &= ~2;
+        cf::CfPartyInfo* act2 = CPartsChange_GetManager()->findParty(obj2->mPopSerial);
+        if (act2 != 0) act2->mFlags &= ~cf::CfPartyInfo::FLAG_STOCK;
     }
 }
 

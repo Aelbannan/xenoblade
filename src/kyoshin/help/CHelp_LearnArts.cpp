@@ -44,7 +44,7 @@ int CHelp_LearnArts::isTriggered() {
     for (int character = 1; character <= 13; ++character) {
         cf::CtrlObjectParamEntry* charData = CtrlObjectParam_GetCharEntry((u16)character);
         arts = charData->getArtsTable();
-        col = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", charData->field_02[5]);
+        col = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", charData->mItemIds[5]);
         byteVal = col.b;
         bound = ((s16)character == 1) ? 8 : 16;
         counter = 0;

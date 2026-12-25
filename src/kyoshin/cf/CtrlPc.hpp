@@ -12,9 +12,6 @@ namespace cf {
 // steering (CfObjectMove kind 10). Size 0x1DC. The vtable (US .data
 // 0x80527DB0) is emitted in CtrlPc.cpp, which defines the key function
 // ~CtrlPc.
-//
-// isMoveAngleAbsolute/vfunc80/vfunc84 keep CActInput's/CtrlAct's placeholder slot names:
-// an override has to reuse the base name, and no retail name survives.
 class CtrlPc : public CtrlAct {
 public:
     CtrlPc(CfObjectMove* owner, int arg);
@@ -24,12 +21,12 @@ public:
     virtual int isMoveAngleAbsolute();                                                 // 0x10 always 1
     virtual int computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
                               int flag, int gate);                         // 0x64
-    virtual int aimAtTarget(ml::CVec3* out, const ml::CVec3* pos);         // 0x68
-    virtual int faceTargetVec(ml::CVec3* out);                             // 0x6C
-    virtual int probeTargetReset(ml::CVec3* out, int flag);                // 0x70
-    virtual int checkBlockedProbe();                         // 0x74
-    virtual int vfunc80();                                                 // 0x80 arts selection match
-    virtual void vfunc84();                                                // 0x84 pad tri-state
+    virtual int findRoute(ml::CVec3* out, const ml::CVec3* pos);         // 0x68
+    virtual int calcSwayDir(ml::CVec3* out);                             // 0x6C
+    virtual int canWalkTo(ml::CVec3* out, int flag);                // 0x70
+    virtual int canUseRoutes();                         // 0x74
+    virtual int selectElementArts();                                                 // 0x80 arts that needs a talent art of the same element
+    virtual void setArtsBranch();                                                // 0x84
     virtual void decideAction();                                           // 0x8C
     virtual void handleMenuSelect();                                       // 0x90
     virtual void updateBattleState();                                      // 0x94
@@ -67,7 +64,7 @@ public:
     // through its cf::CfObjectActor interface.
     CfObjectActor* player() const { return mPlayer; }
 
-    ml::CVec3 mPos7C;          // 0x7C owner position at construction
+    ml::CVec3 mStartPos;          // 0x7C owner position at construction
     u32 mField88;              // 0x88
     CtrlMovePC mMovePc;       // 0x8C
     CPad* mPad;                // 0x1D4 pad cached by the ctor
@@ -96,7 +93,7 @@ public:
 
     // Pad-flag bit queries over mCtrlFlags.
     virtual int isTargetRequested() { return (mCtrlFlags >> 8) & 1; }
-    virtual int vfunc1C() { return (mCtrlFlags >> 9) & 1; }
+    virtual int isRetargetRequested() { return (mCtrlFlags >> 9) & 1; }
     virtual int isTargetCancelled() { return (mCtrlFlags >> 10) & 1; }
     virtual int vfunc24() { return (mCtrlFlags >> 11) & 1; }
     virtual int vfunc28() { return (mCtrlFlags >> 12) & 1; }
@@ -119,8 +116,9 @@ public:
     f32 getStickX();
     f32 getStickY();
 
-    f32 mFloats1DC[32];        // 0x1DC ring buffer
-    u32 mField25C;             // 0x25C ring index
+    // Move angles of the last 32 updates, 100.0 for those with the stick at rest.
+    f32 mMoveAngleLog[32];     // 0x1DC
+    u32 mMoveAngleLogPos;      // 0x25C next entry to write
     u32 mField260;             // 0x260
 };
 

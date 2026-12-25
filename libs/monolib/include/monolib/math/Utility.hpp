@@ -28,7 +28,7 @@ namespace ml{
     }
 
     // name-guess: x squared. The inline call (not a bare `x * x`) gives retail's
-    // register order in CPartsChangeMan::CheckPlayerReload.
+    // register order in CPartsChangeMan::collectNearPoints.
     inline float square(float x){
         return x * x;
     }

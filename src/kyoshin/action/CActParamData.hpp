@@ -7,315 +7,365 @@ class CScnItemAnim;
 class IActParamEvent; // kyoshin/cf/IActParamEvent.hpp: receiver held at CActParamData+0x24
 class CActParamAnim;  // kyoshin/action/CActParamAnim.hpp: owner of the embedded block
 
-// External data referenced by sub-object pointers at +0x74.
-// Both getShortValue_A and getShortValue_B read from this.
-struct CActParamDataRef {
-    u8 _pad_00[0x08];  // 0x00-0x07
-    s16 mShort08;       // 0x08: read in getShortValue_A
-    s16 mShort0A;       // 0x0A: read in getShortValue_B
-    s16 mShort0C;       // 0x0C: returned by getParamSelS16
+// Data of the actions of one model: the "mca" streams that come with its animations. A stream is a run of
+// records: ACT_REC_ACTION (CActParamRec) opens an action, the records behind it up to the next one belong to
+// it, and ACT_REC_END ends the stream. Each record type has one handler in sActParamRecFns.
+// Names are guesses from the use of each record.
+
+// Flag word of an action (CActParamRec::mFlags, CActParamTrack::mFlags). name-guess
+enum ActParamFlag {
+    ACT_FLAG_SPEED_FROM_MOVE = 0x4,     // plays as fast as the model moves
+    ACT_FLAG_MOVE_A = 0x8,              // two kinds of moving actions
+    ACT_FLAG_MOVE_B = 0x10,
+    ACT_FLAG_AIR = 0x20,                // jumping or falling
+    ACT_FLAG_CHAIN_BLEND = 0x40,        // handed to CScnItemModel::playChrAnim
+    ACT_FLAG_TURN_OVER_ANIM = 0x80,     // the turn is spread over the animation
+    ACT_FLAG_MAY_MOVE = 0x100,          // the model may be moved while it plays
+    ACT_FLAG_ITEM_MOUNT_ON_LEAVE = 0x200, // item mount events still ahead fire when it is left
+    ACT_FLAG_OVERLAY = 0x400,           // may play on the overlay track
+    ACT_FLAG_KEEP_OVERLAY = 0x800,      // does not end the action on the overlay track
+    ACT_FLAG_BACKWARDS = 0x1000,        // walks backwards
+    ACT_FLAG_NO_TURN = 0x2000,
+    ACT_FLAG_REPORT_LOOP = 0x4000,      // sets CActParamTrack::mHasLooped
+    ACT_FLAG_FORCE_MAIN = 0x8000,       // whatever follows plays on the main track
+    ACT_FLAG_LEAN = 0x10000,            // leans into turns
+    ACT_FLAG_LEAN_NOW = 0x40000,        // leans at once, taken once
+    ACT_FLAG_NO_TRANSITION = 0x80000,   // starts without a transition event
+    ACT_FLAG_FACE_AFTER = 0x100000,     // the next action starts at the angle of the animation
+    ACT_FLAG_NO_FACE_AFTER = 0x200000,
+    ACT_FLAG_NO_TALK_VOICE = 0x400000,
+    ACT_FLAG_BLENDING = 0x800000,
+    ACT_FLAG_SET_GATE = 0x1000000       // calls CActParamAnim::setAnimGate on every update
 };
 
-// Entry referenced by CActParamData::mEntry18: floats read by getParamFloat08 / getParamFloat0C.
-struct CActParamDataEntry {
-    u8 _pad_00[0x08];   // 0x00-0x07
-    float mFloat08;     // 0x08
-    float mFloat0C;     // 0x0C
+// Type of a record (ActParamRecHead::mType). name-guess
+enum ActParamRecType {
+    ACT_REC_ACTION = 0,             // opens an action
+    ACT_REC_END = 1,                // ends the stream
+    ACT_REC_NAME = 2,               // name of the action, for records of other actions
+    ACT_REC_ANIM_KMH = 3,
+    ACT_REC_NEXT_ACTION = 5,
+    ACT_REC_NEXT_RECORD = 6,
+    ACT_REC_BLEND_FRAMES = 7,
+    ACT_REC_START_MOVE_STATE = 8,
+    ACT_REC_ITEM_MOUNT = 9,
+    ACT_REC_BATTLE_ENTRY = 10,
+    ACT_REC_END_FRAME = 11,
+    ACT_REC_BLEND_OUT = 12,
+    ACT_REC_DRIVE = 13,
+    ACT_REC_WATER = 14,
+    ACT_REC_REQUEST = 15,
+    ACT_REC_CHANGE_FLAGS = 16,
+    ACT_REC_END_MOVE_STATE = 17,
+    ACT_REC_ACTION_WINDOW = 18,
+    ACT_REC_MOVE_SOUND = 19,
+    ACT_REC_REGION = 20,
+    ACT_REC_SHORT7C = 21,
+    ACT_REC_TRANSITION = 22,
+    ACT_REC_HIT_EFFECT = 23,
+    ACT_REC_CAM_SHAKE = 24,
+    ACT_REC_FIX_EFFECT_SCALE = 25,
+    ACT_REC_TURN_ANGLE = 26,
+    ACT_REC_FACE_OFFSET = 27,
+    ACT_REC_ITEM_VISIBILITY = 28,
+    ACT_REC_NODE_VISIBILITY = 29,
+    ACT_REC_CONDITION = 40,         // checked on every update
+    ACT_REC_START_CONDITION = 41,   // checked before the action starts
+    ACT_REC_TYPE_COUNT = 42
 };
 
-// Hit-effect record held at sub-object +0x78 (selected by getLiveParamPtr):
-// the battle manager attaches effect unk0A in mode unk08, on the target when
-// (unk0C & 0x7F) is set, else on the attacker.
-struct CActParamHitEffect {
-    u8 unk00[8];
-    u8 unk08;
-    u8 unk09;
-    u16 unk0A;
-    u8 unk0C;
-};
-
-// Record-chain walker driven through the handler table sActParamTbl1.
-struct ActParamT1Rec {
-    u16 mOffset0;                  // stride to the next record
-    u16 mType2;                    // handler-table index while > 1
-    u16 mIndex04;                  // value logged by CActParamData::logRecord
+// Head of every record.
+struct ActParamRecHead {
+    u16 mSize;    // 0x00: bytes to the next record
+    u16 mType;    // 0x02: ActParamRecType
+    u16 mNumber;  // 0x04: number kept in CActParamData::mRecordLog
     u16 mField06;
 };
 
-// Parameter record (type 0): head of a sub-object's record walk (mRec14)
-// and the entry held by the CActParamData::mSlots30 slot table. Records of a
-// stream follow each other at their own mOffset0 stride; type 1 ends it.
+// ACT_REC_ACTION.
 // A plain struct with the head as its first member, not derived from it: only then does the
 // compiler treat reads through a `const CActParamRec*` parameter as independent of stores, as
-// retail does in evalParamRecord and initParamBlock.
+// retail does in checkConditions and openRecord.
 struct CActParamRec {
-    ActParamT1Rec mHead;           // 0x00
-    u32 mId08;                     // 0x08: param id: slot index; nonzero also overrides the sub-object's model id
-    u32 mFlags0C;                  // 0x0C: flag word (bit10 selects sub-object B, bit11 keeps it)
-    u32 mAnimIdx10;                // 0x10: anim index resolved from mName14 (-1 = unlinked)
-    char mName14[4];               // 0x14: record title (NUL-terminated, may run past 4)
+    ActParamRecHead mHead;  // 0x00
+    u32 mActionId;          // 0x08: slot in CActParamData::mActions, 0 = only reached by name
+    u32 mFlags;             // 0x0C: ActParamFlag
+    u32 mAnimIndex;         // 0x10: animation found by mAnimName (-1 = none)
+    char mAnimName[4];      // 0x14: NUL-terminated, may run past 4
 };
 
-// Parameter sub-object (0x80 bytes); CActParamData embeds two at +0x260 / +0x2E0.
-struct CActParamDataSub {
-    CFlag32 mField00;          // 0x00: action flags
-    CFlag32 mField04;          // 0x04: flags of the previous record
-    u32    mField08;           // 0x08
-    u32    mField0C;           // 0x0C
-    u32    mField10;           // 0x10
-    const CActParamRec* mRec14;     // 0x14: current parameter record
-    const CActParamRec* mPrevRec18; // 0x18: previous record (initParamBlock)
-    u32    mField1C;           // 0x1C
-    u32    mField20;           // 0x20
-    float  mFloat24;         // 0x24
-    float  mFloat28;         // 0x28
-    float  mFloat2C;         // 0x2C
-    u8     mByte30;             // 0x30
-    s8     mByte31;             // 0x31
-    u8     _pad32[2];              // 0x32
-    CScnItemAnim* mAnim34;     // 0x34 anim whose record was last evaluated
-    char*  mStr38;           // 0x38: record name (shifted into mStr3C)
-    char*  mStr3C;           // 0x3C
-    float  mFloat40;         // 0x40
-    float  mFloat44;         // 0x44
-    const CActParamDataRef* mRef48; // 0x48: ref record (getParamSelS16)
-    u32    mField4C;           // 0x4C
-    float  mFloat50;         // 0x50
-    float  mFloat54;         // 0x54
-    s32    mField58;           // 0x58: streak counter (signed: retail compares with cmpwi)
-    u32    mField5C;           // 0x5C
-    u32    mField60;           // 0x60
-    u8     mByte64;             // 0x64
-    u8     _pad65[3];              // 0x65
-    float  mFloat68;         // 0x68
-    const CActParamRec* mSavedRec6C; // 0x6C: mRec14 shadow (saveParamShadow)
-    float  mFloat70;         // 0x70
-    CActParamDataRef* mRef74;  // 0x74: ref entry (getParamRefS16A/B)
-    CActParamHitEffect* mPtr78; // 0x78
-    s16    mShort7C;           // 0x7C
+// ACT_REC_WATER: how the model lies in the water.
+struct ActParamWaterRec {
+    u8 _pad00[0x08];
+    float mSwimDepth;   // 0x08: depth from which it swims
+    float mSwimHeight;  // 0x0C: height of the swimming model below the surface
 };
 
-struct ActParamSrc5;
-struct ActParamT1Rec;
-struct ActParamStackNode;
-struct ActParamStrRec;
+// ACT_REC_ACTION_WINDOW: the frames between which the next action may be asked for.
+struct ActParamActionWindowRec {
+    u8 _pad00[0x08];
+    s16 mStartFrame;  // 0x08
+    s16 mLatchFrame;  // 0x0A
+};
+
+// ACT_REC_HIT_EFFECT: effect of a hit, attached to the target when mTargetFlags & 0x7F, else to the attacker.
+struct ActParamHitEffectRec {
+    u8 _pad00[0x08];
+    u8 mMode;          // 0x08
+    u8 _pad09;
+    u16 mEffectId;     // 0x0A
+    u8 mTargetFlags;   // 0x0C
+};
+
+// ACT_REC_FACE_OFFSET: turns the face by an angle between two frames (0 = open).
+struct ActParamFaceOffsetRec {
+    u8 _pad00[0x08];
+    s16 mFromFrame;  // 0x08
+    s16 mToFrame;    // 0x0A
+    s16 mAngle;      // 0x0C
+};
+
+// State of one running action. CActParamData has two: the main one, and an overlay that plays a second
+// action over it.
+struct CActParamTrack {
+    CFlag32 mFlags;                 // 0x00: ActParamFlag
+    CFlag32 mPrevFlags;             // 0x04: flags of the previous record
+    u32 mPrevActionId;              // 0x08
+    u32 mActionId;                  // 0x0C
+    u32 mLastActionId;              // 0x10: overlay only: the action that resetOverlay ended
+    const CActParamRec* mRec;       // 0x14
+    const CActParamRec* mPrevRec;   // 0x18
+    u32 mNextAction;                // 0x1C: started at the end of this one
+    u32 mNextRecord;                // 0x20: the same, a record given by its name
+    float mBlendFrames;             // 0x24: frames of the blend into this action
+    float mBlendOutFrames;          // 0x28: frames of the blend into the next one (-1 = not given)
+    float mPrevBlendOutFrames;      // 0x2C
+    u8 mForceBlendOut;              // 0x30: mBlendOutFrames counts for every next action
+    s8 mPrevForceBlendOut;          // 0x31
+    u8 _pad32[2];
+    CScnItemAnim* mAnim;            // 0x34: animation resource the record belongs to
+    char* mNextAnimName;            // 0x38: animation of mNextAction
+    char* mPrevNextAnimName;        // 0x3C
+    float mTurnAngle;               // 0x40: angle the animation turns by
+    float mPrevTurnAngle;           // 0x44
+    const ActParamFaceOffsetRec* mFaceOffset; // 0x48
+    u32 mEndFrame;                  // 0x4C
+    float mPrevFrame;               // 0x50
+    float mFrame;                   // 0x54
+    s32 mStillFrames;               // 0x58: updates since mFrame last changed
+    u32 mUpdates;                   // 0x5C: updates since the start
+    u32 mEndUpdates;                // 0x60: updates since the end was reached
+    u8 mHasLooped;                  // 0x64
+    u8 _pad65[3];
+    float mElapsed;                 // 0x68
+    const CActParamRec* mLeavingRec; // 0x6C: record that is being replaced (saveLeaving)
+    float mLeavingFrame;            // 0x70
+    ActParamActionWindowRec* mActionWindow; // 0x74
+    ActParamHitEffectRec* mHitEffect; // 0x78
+    s16 mShort7C;                   // 0x7C: handed to CScnItemModel::playChrAnim (-1 = none)
+};
+
+struct ActParamEventRec;
+struct ActParamStream;
+struct ActParamNameRec;
 class CActParamData {
 public:
+    enum {
+        ACTION_COUNT = 0x68,
+        RECORD_LOG_COUNT = 32
+    };
+
     static void buildVTable();
     static void initParamStatics();
     CActParamData();
     virtual ~CActParamData();
-    CActParamHitEffect* getLiveParamPtr();
+    ActParamHitEffectRec* getHitEffect();
 
-    // +0x00: vtable
-    CActParamAnim* mOwner;          // 0x04: owning anim (frame step at CActParamAnim::mPlaySpeed)
-    ActParamStrRec* mRecs08;        // 0x08: first record of the head node
-    ActParamStackNode* mNode0C;     // 0x0C: linked node chain head
-    CActParamAnim* mObj10;          // 0x10: callback anim (vt+0x1C/0x80/0xC4)
-    float mFloat14;                 // 0x14
-    CActParamDataEntry* mEntry18;   // 0x18: optional entry record (float getters)
-    s32 mField1C;                   // 0x1C: anim slot (-1 = none; CActParamAnim switchSubAnim)
-    s32 mField20;                   // 0x20: anim slot (-1 = none; CActParamAnim dispatchAnimSlot)
-    IActParamEvent* mEvent;         // 0x24: event receiver (owner's CfObjectImpl)
-    u8 mBytes28[1];                 // 0x28: inline byte list, capacity 1 (appendParamByte)
-    s32 mCount2C;                   // 0x2C: entries used in mBytes28
-    CActParamRec* mSlots30[0x68];   // 0x30-0x1CF: param slot table (slot id -> record)
-    CScnItemAnim* mKeys1D0[8];      // 0x1D0: anim per pushed stream (pushParamNode)
-    ActParamStackNode* mNodes1F0[8]; // 0x1F0: node per key
-    s32 mCount210;                  // 0x210: number of pushed entries
-    u8 mByte214;                    // 0x214
-    u8 _pad215;                     // 0x215
-    u8 mByte216;                    // 0x216 (0x217 is alignment padding)
-    u16 mShorts218[32];             // 0x218-0x257: reset to 0xFFFF by resetParamShorts
-    s32 mField258;                  // 0x258: next mShorts218 entry (wraps at 32)
-    u8* mField25C;                  // 0x25C: eff request record (NULL = none)
-    CActParamDataSub mSubA;         // 0x260: sub-object A
-    CActParamDataSub mSubB;         // 0x2E0: sub-object B (reset block walked by resetParamSubB)
+    CActParamAnim* mOwner;            // 0x04
+    ActParamNameRec* mFirstRec;       // 0x08: first record of mFirstStream
+    ActParamStream* mFirstStream;     // 0x0C
+    CActParamAnim* mCallbackAnim;     // 0x10: asked for the start conditions and told to start actions
+    float mAnimKmh;                   // 0x14: speed the moving animation is made for
+    ActParamWaterRec* mWater;         // 0x18
+    s32 mStartMoveState;              // 0x1C: move state set when the action starts (-1 = none)
+    s32 mEndMoveState;                // 0x20: move state set when it ends (-1 = none)
+    IActParamEvent* mEvent;           // 0x24: receiver of the events
+    u8 mFixedEffectTypes[1];          // 0x28: effect types that keep their own scale
+    s32 mFixedEffectCount;            // 0x2C
+    CActParamRec* mActions[ACTION_COUNT]; // 0x30: opening record of each action
+    CScnItemAnim* mStreamAnims[8];    // 0x1D0
+    ActParamStream* mStreams[8];      // 0x1F0
+    s32 mStreamCount;                 // 0x210
+    u8 mIsOverlayLast;                // 0x214: the last action started went to the overlay
+    u8 _pad215;                       // 0x215
+    u8 mForceMain;                    // 0x216
+    u16 mRecordLog[RECORD_LOG_COUNT]; // 0x218: ring of the numbers of the records that fired
+    s32 mRecordLogPos;                // 0x258
+    u8* mItemVisibility;              // 0x25C: the ACT_REC_ITEM_VISIBILITY record
+    CActParamTrack mMain;             // 0x260
+    CActParamTrack mOverlay;          // 0x2E0
 
-    CActParamDataSub* getResetBlock2E0() { return &mSubB; }
-    s32 getByteCount() const { return mCount2C; }
-    // Active model id: sub-object B's id (+0x2EC) overrides sub-object A's
-    // (+0x26C).
-    u32 getModelId() {
-        if (mSubB.mField0C != 0) return mSubB.mField0C;
-        return mSubA.mField0C;
+    CActParamTrack* getOverlay() { return &mOverlay; }
+    s32 getFixedEffectCount() const { return mFixedEffectCount; }
+    // Action that shows: that of the overlay, or else that of the main track.
+    u32 getActionId() {
+        if (mOverlay.mActionId != 0) return mOverlay.mActionId;
+        return mMain.mActionId;
     }
-    float getParamFloat08();      // mPtr18 entry +0x08 float getter
-    float getParamFloat0C();      // mPtr18 entry +0x0C float getter
-    void resetParamSubB();        // wipe/restore the SubObjB block
-    int getParamRefS16A();
-    int getParamRefS16B();
-    int getParamByteSel(u32 sel);
-    const char* getSubObjPlus14();     // current B record title (+0x14) or NULL
-    void flushParamPair(u32 sel);
-    void resetParamShorts();
-    u32 evalParamBySlot(int* out, u32 paramIdx, u8 initFlag, u32 gate);
-    int checkParamBlks();
-    void walkParamRecords(CActParamDataSub* member);
-    void walkParamBlkB();
-    void walkParamType9();
-    // Opens a parameter record into one of the two sub-objects: resets its
-    // per-record state, runs the record handlers and tags the anim owning the
-    // record. Returns the record's anim index.
-    int initParamBlock(CActParamDataSub* dst, const CActParamRec* src);
-    // Evaluates a parameter record given by address.
-    int evalParamChain(int* out, const CActParamRec* rec, u8 initFlag, u32 gate);
-    // Anim whose stream node contains the record (NULL = none).
+    float getSwimDepth();
+    float getSwimHeight();
+    void resetOverlay();
+    // Frames of the action window (-1 = the action has none).
+    int getActionStartFrame();
+    int getActionLatchFrame();
+    // In these, 0 means the main track, else the overlay.
+    int hasLooped(u32 isOverlay);
+    int getFaceOffset(int isOverlay);
+    float getBlendFrames(int isOverlay);
+    void notifyTransition(u32 isOverlay);
+    const char* getOverlayAnimName();
+    void clearRecordLog();
+    // Start an action by its number or its record. *out is the animation to play (-1 = not started). Returns
+    // 1 when it went to the overlay.
+    u32 startAction(int* out, u32 actionId, u8 forceMain, u32 gate);
+    int startRecord(int* out, const CActParamRec* rec, u8 forceMain, u32 gate);
+    // Makes a record the current one of a track and runs its records. Returns its animation.
+    int openRecord(CActParamTrack* track, const CActParamRec* rec);
+    int updateTracks();
+    // Events of the action being left that have not fired yet.
+    void fireLeaveEvents(CActParamTrack* track);
+    void fireOverlayLeaveEvents();
+    void fireLeaveItemMounts();
+    // Animation whose stream contains the record.
     inline CScnItemAnim* findRecAnim(const CActParamRec* rec) const;
-    // Appends a record to the ring of recently fired records.
-    inline void logRecord(const ActParamT1Rec* rec);
-    // Last type-0 record of the chain at `list` before the name record `name`.
-    inline ActParamStrRec* findNameRec(ActParamStrRec* rec, const char* name);
-    int evalParamTiming(CActParamDataSub* member, const ActParamSrc5* rec, int gate);
-    void clearParamShadow();
-    void saveParamShadow();
-    int hasParamSubObjB();
-    void clearParamTags();
-    int getParamSelS16(int sel);
-    float getParamFloatByName(int sel);
-    // Flag-word bit tests on sub-object A (+0x260), called by CActParamAnim's
-    // steerAnimHead / stepAnimFrame.
-    bool testAnimBit3() { bool on = mSubA.mField00.test(0x8); return on; }
-    bool testAnimBit4() { bool on = mSubA.mField00.test(0x10); return on; }
-    bool testAnimBit5() { return mSubA.mField00.test(0x20); }
-    // Takes a key and its stream out of the parallel arrays.
-    void removeKey(CScnItemAnim* key) {
-        for (int i = 0; i < mCount210; i++) {
-            if (mKeys1D0[i] == key) {
-                for (; i < mCount210 - 1; i++) {
-                    mKeys1D0[i] = mKeys1D0[i + 1];
-                    mNodes1F0[i] = mNodes1F0[i + 1];
+    inline void logRecord(const ActParamRecHead* rec);
+    // The action, from `rec` on, that has a name record with this name.
+    inline ActParamNameRec* findNameRec(ActParamNameRec* rec, const char* name);
+    int fireRegionEvent(CActParamTrack* track, const ActParamEventRec* rec, int isLeaving);
+    void clearLeaving();
+    void saveLeaving();
+    int hasOverlay();
+    void clearActionWindow();
+    // Flags of the action on the main track.
+    bool isMoveA() { bool on = mMain.mFlags.test(ACT_FLAG_MOVE_A); return on; }
+    bool isMoveB() { bool on = mMain.mFlags.test(ACT_FLAG_MOVE_B); return on; }
+    bool isAirAction() { return mMain.mFlags.test(ACT_FLAG_AIR); }
+    void dropStream(CScnItemAnim* anim) {
+        for (int i = 0; i < mStreamCount; i++) {
+            if (mStreamAnims[i] == anim) {
+                for (; i < mStreamCount - 1; i++) {
+                    mStreamAnims[i] = mStreamAnims[i + 1];
+                    mStreams[i] = mStreams[i + 1];
                 }
-                mCount210--;
+                mStreamCount--;
                 break;
             }
         }
     }
     // The animation the current record plays on.
-    CScnItemAnim* getAnim() const { return mSubA.mAnim34; }
-    bool testAnimBit13() { return mSubA.mField00.test(0x2000); }
-    int takeAnimBit18() {
-        int result = mSubA.mField00.bit(18);
-        mSubA.mField00.reset(0x40000);
+    CScnItemAnim* getAnim() const { return mMain.mAnim; }
+    bool isTurnBlocked() { return mMain.mFlags.test(ACT_FLAG_NO_TURN); }
+    int takeLeanNow() {
+        int result = mMain.mFlags.bit(18);
+        mMain.mFlags.reset(ACT_FLAG_LEAN_NOW);
         return result;
     }
-    bool testAnimBit16() { return mSubA.mField00.test(0x10000); }
-    // Full reset; optionally registers the first anim/stream pair.
-    void initActParamData(CActParamAnim* entry, CActParamAnim* obj, CScnItemAnim* anim, ActParamStackNode* node);
-    int evalParamRecord(const CActParamRec* data, int sel, u32 gate);
-    void updateParamFloats(float arg1, float arg2);
-    int walkParamContext(CActParamDataSub* ctx);
-    int lookupParamByKey(CScnItemAnim* key);
-    void pushParamNode(CScnItemAnim* anim, ActParamStackNode* node);
-    // Register a stream's record chain into the slot table; returns 0.
-    int registerParamSlots(CScnItemAnim* anim, ActParamStackNode* node);
-    void unlinkParamRecs(CScnItemAnim* anim, ActParamStackNode* node);
-    void linkParamSlots(ActParamStackNode* node);
-    int linkParamNameRec(ActParamStrRec* list, ActParamStrRec* rec);
-    int copyParamNameRec(ActParamStrRec* dst, ActParamStrRec* src);
+    bool isLeanAllowed() { return mMain.mFlags.test(ACT_FLAG_LEAN); }
+    void initActParamData(CActParamAnim* owner, CActParamAnim* callbackAnim, CScnItemAnim* anim, ActParamStream* stream);
+    // 1 when an ACT_REC_START_CONDITION record started another action.
+    int checkConditions(const CActParamRec* rec, int isOverlay, u32 gate);
+    void advanceFrames(float mainFrame, float overlayFrame);
+    int updateTrack(CActParamTrack* track);
+    // Streams of the animation resources: records of all of them can name each other.
+    void addStream(CScnItemAnim* anim, ActParamStream* stream);
+    int removeStream(CScnItemAnim* anim);
+    int registerActions(CScnItemAnim* anim, ActParamStream* stream);
+    void unregisterActions(CScnItemAnim* anim, ActParamStream* stream);
+    void claimActions(ActParamStream* stream);
+    // Fill in, or clear, the links from the records of one stream to those named in another. Both return the
+    // number of names not found.
+    int resolveNames(ActParamNameRec* names, ActParamNameRec* rec);
+    int clearNameLinks(ActParamNameRec* names, ActParamNameRec* rec);
 };
 
-// Handler-table record payloads (sActParamTbl1): every handler is called as
-// (flags, host, sub-object, record); these name the record field it reads.
-struct CActParamFloatSrc08 { u8 _pad00[0x08]; float mFloat08; };
-struct CActParamWordSrc20 { u8 _pad00[0x20]; u32 mWord20; };
-struct CActParamWordSrc08 { u8 _pad00[0x08]; u32 mWord08; };
-struct CActParamByteSrc08 { u8 _pad00[0x08]; u8 mByte08; };
-struct CActParamCopySrc080C {
+// Records with a single value.
+struct ActParamFloatRec { u8 _pad00[0x08]; float mValue; };
+struct ActParamWordRec { u8 _pad00[0x08]; u32 mValue; };
+struct ActParamShortRec { u8 _pad00[0x08]; s16 mValue; };
+struct ActParamByteRec { u8 _pad00[0x08]; u8 mValue; };
+// ACT_REC_NEXT_RECORD.
+struct ActParamNextRec { u8 _pad00[0x20]; u32 mRecord; };
+// ACT_REC_BLEND_OUT.
+struct ActParamBlendOutRec {
     u8 _pad00[0x08];
-    float mFloat08;       // 0x08
-    u8 mByte0C;           // 0x0C
+    float mFrames;   // 0x08
+    u8 mIsForced;    // 0x0C
 };
 
-// Flag-gated record handlers: when bit 2 of `flags` is set, store the record
-// (or one of its fields) into the host / sub-object; always return 0.
-int setParamWord25C(u32 flags, CActParamData* host, CActParamDataSub* sub, u8* rec);
-int setParamWord18(u32 flags, CActParamData* host, CActParamDataSub* sub, CActParamDataEntry* rec);
-int setParamWord74(u32 flags, CActParamData* host, CActParamDataSub* sub, CActParamDataRef* rec);
-int setParamWord78(u32 flags, CActParamData* host, CActParamDataSub* sub, CActParamHitEffect* rec);
-int setParamWord48(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamDataRef* rec);
-int copyParamFlt14(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamFloatSrc08* src);
-int copyParamFlt24(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamFloatSrc08* src);
-int copyWord20Src(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamWordSrc20* src);
-int copyWord08To20(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamWordSrc08* src);
-int copyByteTo4C(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamByteSrc08* src);
-int copyFltByte28(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamCopySrc080C* src);
-int copyS16To7C(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamDataRef* src);
-
-
-// The callback object stored at CActParamData+0x10 is the real
-// CActParamAnim. Its retail virtual slots are declared on that class:
-//   vt+0x1C  dispatchAnimSlot(u32 sel, u32 val) - gate callback,
-//            sel distinguishes the A/B parameter block,
-//   vt+0x80  calcAnimBlendWeight(u32 sel) - counted gate result,
-//   vt+0xC4  checkDelayedAnim() - final gate result.
-// The former ActParamObjView duplicated those three slots over a fake
-// vtable with dummy entries; callers now name the real class members.
-// Cf. src/kyoshin/action/CActParamAnim.hpp for the declared slot order.
-// No extra data members live in the callback interface itself: the
-// CActParamData object owns the pointer and the CActParamAnim object owns
-// the state those virtuals inspect. This comment keeps the header's
-// declaration line positions stable for -ipa-file includers.
-// The three slots are all non-const and return int in the retail ABI.
-// Their names in the hand-built CActParamAnim vtable use the Fv linker
-// spelling, which is why the definitions are forced-name functions.
-// Only the declaration site changed here; no code was reordered.
-// Any future slot additions belong on CActParamAnim, not on this view.
-// The former ActParamObjView declaration occupied these same line positions.
-
-
-// setAnimGate is CActParamAnim::setAnimGate (CActParamAnim.hpp).
-
-// hasParamSubObjB / saveParamShadow are now CActParamData members above.
-// (line-neutral placeholder)
-// sActParamTbl19 thunks onto CActParamAnim vt+0xBC / vt+0xC0, guarded by the
-// global table's entry counts.
-int findParamEntry(CActParamAnim* obj, u32 param, u32 index);
-
-// Name-tagged record chain walked by linkParamNameRec / copyParamNameRec.
-struct ActParamStrRec : ActParamT1Rec {    // mType2 0x02: 0=end, 1=stop, 2=named, 6/0x29=indexed
-    char mName08[4];               // 0x08: NUL-terminated name (may run past 4)
-    char mName0C[4];               // 0x0C: secondary name
+// Records that carry a name: ACT_REC_NAME the one of its own action, ACT_REC_NEXT_RECORD and
+// ACT_REC_START_CONDITION that of another, with the link to it once it is resolved.
+struct ActParamNameRec : ActParamRecHead {
+    char mName[4];               // 0x08: NUL-terminated, may run past 4
+    char mTargetName[4];         // 0x0C: the name in ACT_REC_START_CONDITION
     u8 _pad10[0x20 - 0x10];
-    union {                        // 0x20: type-6 records: index, or the
-        u32 mField20;              //       linked record once copied
-        ActParamStrRec* mLink20;
-    };
-    union {                        // 0x24: type-0x29 records: index, or the
-        u32 mField24;              //       linked record once copied
-        ActParamStrRec* mLink24;
-    };
+    ActParamNameRec* mNextRec;   // 0x20: link of ACT_REC_NEXT_RECORD
+    ActParamNameRec* mStartRec;  // 0x24: link of ACT_REC_START_CONDITION
 };
-int findParamWide(CActParamAnim* obj, u32 param, u32 index);
-bool hasParamByteVal(CActParamData* host, u8 value);
-int bindParamNode(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamWordSrc08* src);
-int appendParamByte(u32 flags, CActParamData* host, CActParamDataSub* sub, const CActParamByteSrc08* src);
 
-// ---- dispatchParamTable ----
-// Range-gated table records: when sub->mFloat54 lies in the halfword window
-// (0 = open bound), dispatch sActParamTbl19[(u16)packed - 0x2A].
-struct ActParamT19ArgC : ActParamT1Rec {
-    u32 mField08;                  // packed lo/hi halfwords
+// ACT_REC_CONDITION and ACT_REC_START_CONDITION: start an action while a condition holds between two frames (0 = open).
+// The condition has its number (from 0x2A on) in the low half and an argument in the high half.
+struct ActParamConditionRec : ActParamRecHead {
+    u32 mCondition;   // 0x08
+    u32 mAction;      // 0x0C
+    u16 mFromFrame;   // 0x10
+    u16 mToFrame;     // 0x12
+};
+struct ActParamStartRec : ActParamRecHead {
+    u32 mCondition;   // 0x08
     u8 _pad0C[0x24 - 0x0C];
-    u32 mField24;
-    u16 mShort28;
-    u16 mShort2A;
+    u32 mStartRec;    // 0x24
+    u16 mFromFrame;   // 0x28
+    u16 mToFrame;     // 0x2A
 };
-struct ActParamT19ArgD : ActParamT1Rec {
-    u32 mWord08;                   // packed lo/hi halfwords
-    u32 mField0C;
-    u16 mShort10;
-    u16 mShort12;
+
+// Record of an event that fires at a frame (0 = at the end of the animation).
+struct ActParamEventRec : ActParamRecHead {
+    u16 mFrame;                    // 0x08
+    union {
+        u16 mEndFrame;             // 0x0A: ACT_REC_REGION: end of the region
+        struct {
+            u8 mArg0;              // 0x0A
+            u8 mArg1;              // 0x0B
+        };
+    };
+    union {
+        u32 mMask;                 // 0x0C: ACT_REC_CHANGE_FLAGS: the flags; ACT_REC_TRANSITION: the action that is reported
+        char mNodeName[4];         // 0x0C: ACT_REC_NODE_VISIBILITY, may run past 4
+    };
 };
-typedef int (*ActParamTbl19Fn)(CActParamAnim*, u32, u32);
-// name-guess: retail .bss 0x198 table written by CActParamData::initParamStatics
-extern ActParamTbl19Fn sActParamTbl19[0x66];
-// Handlers referenced by the dispatch tables but not yet decompiled.
+
+// Record stream of one animation resource.
+struct ActParamStream {
+    u8 _pad00[0x04];
+    u32 mSize;                     // 0x04: bytes, with this head
+    ActParamStream* mPrev;         // 0x08
+    ActParamStream* mNext;         // 0x0C
+    u32 mMode10;                   // 0x10: only streams with 3 are registered
+    u32 mUseCount;                 // 0x14
+    ActParamStream* mSelf;         // 0x18: set once registered
+    u8 _pad1C[4];
+    union {                        // 0x20
+        CActParamRec mFirstRec;
+        ActParamNameRec mFirstNameRec;
+    };
+};
+
+// Conditions, called as (animation, action to start, argument); number 0x2A is the first.
+typedef int (*ActParamConditionFn)(CActParamAnim*, u32, u32);
+extern ActParamConditionFn sActParamConditions[0x66];
+int actStartAfterUpdates(CActParamAnim* anim, u32 action, u32 updates);
+int actStartAfterEndUpdates(CActParamAnim* anim, u32 action, u32 updates);
 int actParamZero0(CActParamAnim*, u32, u32);
-int actParamZero1(u32, CActParamData*, CActParamDataSub*, const ActParamT1Rec*);
-int actParamZero2(u32, CActParamData*, CActParamDataSub*, const ActParamT1Rec*);
-int actParamZero3(u32, CActParamData*, CActParamDataSub*, const ActParamT1Rec*);
-// vtable-thunk handlers referenced by sActParamTbl19 but not yet decompiled.
 int actStartIfAction03(CActParamAnim*, u32);
 int actStartIfAction04(CActParamAnim*, u32);
 int actStartIfAction05(CActParamAnim*, u32);
@@ -342,85 +392,37 @@ int actStartIfAction27(CActParamAnim*, u32);
 int actStartIfAction28(CActParamAnim*, u32);
 int actStartIfAction29(CActParamAnim*, u32);
 int actStartIfAction31(CActParamAnim*, u32);
-int dispatchParamTable(u32 flags, CActParamData* host, CActParamDataSub* sub, ActParamT19ArgC* c);
 
-// ---- getParamFloatByName ----
-// (now CActParamData::getParamFloatByName member above)
+// Handlers of the record types, called as (when, data, track, record). `when` has one bit set per use:
+// 1 check of the running action, 2 before the start, 4 at the start, 8 every update. Each returns 1 when it
+// started another action.
+typedef int (*ActParamRecFn)(u32, CActParamData*, CActParamTrack*, const ActParamRecHead*);
+extern ActParamRecFn sActParamRecFns[ACT_REC_TYPE_COUNT];
+int actParamZero1(u32, CActParamData*, CActParamTrack*, const ActParamRecHead*);
+int actParamZero2(u32, CActParamData*, CActParamTrack*, const ActParamRecHead*);
+int actParamZero3(u32, CActParamData*, CActParamTrack*, const ActParamRecHead*);
+int actParamSetAnimKmh(u32 when, CActParamData* data, CActParamTrack* track, const ActParamFloatRec* rec);
+int actParamSetNextAction(u32 when, CActParamData* data, CActParamTrack* track, const ActParamWordRec* rec);
+int actParamSetNextRecord(u32 when, CActParamData* data, CActParamTrack* track, const ActParamNextRec* rec);
+int actParamSetBlendFrames(u32 when, CActParamData* data, CActParamTrack* track, const ActParamFloatRec* rec);
+int actParamItemMountEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec);
+int actParamBattleEntryEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec);
+int actParamSetEndFrame(u32 when, CActParamData* data, CActParamTrack* track, const ActParamByteRec* rec);
+int actParamSetBlendOut(u32 when, CActParamData* data, CActParamTrack* track, const ActParamBlendOutRec* rec);
+int actParamSetWater(u32 when, CActParamData* data, CActParamTrack* track, ActParamWaterRec* rec);
+int actParamRequestEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec);
+int actParamChangeFlags(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec);
+int actParamSetEndMoveState(u32 when, CActParamData* data, CActParamTrack* track, const ActParamWordRec* rec);
+int actParamSetActionWindow(u32 when, CActParamData* data, CActParamTrack* track, ActParamActionWindowRec* rec);
+int actParamMoveSoundEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec);
+int actParamSetShort7C(u32 when, CActParamData* data, CActParamTrack* track, const ActParamShortRec* rec);
+int actParamSetHitEffect(u32 when, CActParamData* data, CActParamTrack* track, ActParamHitEffectRec* rec);
+int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec);
+int actParamFixEffectScale(u32 when, CActParamData* data, CActParamTrack* track, const ActParamByteRec* rec);
+int actParamSetFaceOffset(u32 when, CActParamData* data, CActParamTrack* track, const ActParamFaceOffsetRec* rec);
+int actParamSetItemVisibility(u32 when, CActParamData* data, CActParamTrack* track, u8* rec);
+int actParamNodeVisibilityEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec);
+int actParamCheckStart(u32 when, CActParamData* data, CActParamTrack* track, ActParamStartRec* rec);
 
-// ---- evalParamBase ----
-// Timed event record: fires when the frame window passes mShort08 (0 = the
-// owner's attached-anim rate instead).
-struct ActParamSrc5 : ActParamT1Rec {
-    u16 mShort08;                  // 0x08: event frame
-    union {
-        u16 mShort0A;              // 0x0A: second event frame (evalParamTiming)
-        struct {
-            u8 mByte0A;            // 0x0A: callback arguments
-            u8 mByte0B;            // 0x0B
-        };
-    };
-    union {
-        u32 mWord0C;               // 0x0C: mask applied to vals+0x00 on fire
-        char mName0C[4];           // 0x0C: node name (evalParamTimed; may run past 4)
-    };
-};
-int evalParamBase(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
-
-// mca stream node: one per pushed anim (CActParamData::mNodes1F0), linked
-// through mPrev08/mNext0C from CActParamData::mNode0C. Its record stream
-// starts inline at +0x20; [this, this + mSize04) is the node's extent, used
-// to find the node owning a record.
-struct ActParamStackNode {
-    u8 _pad00[0x04];
-    u32 mSize04;                   // 0x04: byte extent of the node
-    ActParamStackNode* mPrev08;    // 0x08
-    ActParamStackNode* mNext0C;    // 0x0C: next link
-    u32 mMode10;                   // 0x10: registration mode (3 enables registerParamSlots)
-    u32 mCount14;                  // 0x14: registration count (<=1 enables splicing)
-    ActParamStackNode* mSelf18;    // 0x18: back self-pointer when registered
-    u8 _pad1C[4];
-    union {                        // 0x20: first record of the inline stream
-        CActParamRec mRec20;
-        ActParamStrRec mStrRec20;
-    };
-};
-// getParamFloat08 / getParamFloat0C / resetParamSubB are CActParamData members
-// (declared in the class above); the flat C-linkage views were retired when the
-// retail placeholder symbols were renamed to the member manglings.
-// resetParamShorts is now CActParamData::resetParamShorts member above.
-
-// ---- evalParamCb0C / evalParamCb14 / evalParamByte / evalParamFloat ----
-// Variants of evalParamBase differing only in the IActParamEvent slot fired
-// at the end (vt+0x0C/0x10/0x14/0x18/0x1C/0x20/0x28 on host->mCb24).
-// Import from kyoshin/action/CActParamAnim (asm-side): per-entry tick getter.
-
-// evalParamTimed: like evalParamCb18 but gated on vals+0x14 and firing invokes
-// the cb object held at obj04+0x3a0 (vt+0x28) with the time word pointer.
-int evalParamTimed(u32 flags, CActParamData* host, CActParamDataSub* vals,
-                  ActParamSrc5* src);
-// evalParamCb18: like evalParamBase but the range test clears the fire flag
-// instead of setting it, and firing invokes the cb object's vt+0x18.
-int evalParamCb18(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
-
-// applyParamMask: like evalParamCb18 but firing applies src+0x0C as a set/clear
-// mask on vals+0x00 (selected by the byte at src+0x0A) instead of a callback.
-int applyParamMask(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
-
-// evalParamCb0C: like evalParamBase but
-int evalParamCb14(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
-int evalParamByte(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
-int evalParamFloat(u32 flags, CActParamData* host, CActParamDataSub* vals, ActParamSrc5* src);
-
-// ---- walkParamRecords walker ----
-// Anim-side state queries used by evalParamTiming are CActParamAnim members
-// (checkAnimDist / callAttachFn).
-
-// walkParamRecords / walkParamBlkB / evalParamTiming are now CActParamData members above.
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// (line-neutral)
-// ---- initParamBlock ----
-typedef int (*ActParamTbl1Fn)(u32, CActParamData*, CActParamDataSub*, const ActParamT1Rec*);
-// name-guess: retail .bss 0xA8 table written by CActParamData::initParamStatics
-extern ActParamTbl1Fn sActParamTbl1[0x2A];
+// Does the action keep the scale of effects of this type?
+bool isEffectScaleFixed(CActParamData* data, u8 effectType);

@@ -9,94 +9,137 @@
 class CScnItemModel;
 namespace cf { class CfObjectActor; class CfObjectEne; class CPartsChangeMan; }
 
-// Queue a parts-change spawn for `id` into `slot` (CPartsChange.cpp).
-s32 CPartsChange_SubmitSpawnRequest(u32 id, u16 slot);
-// Drop an enemy from the live manager (`flags` is unused; callers pass 1).
-void CPartsChange_TeardownContainer(cf::CfObjectEne* ene, int flags);
-// Run the pending collection update for a ready enemy, then drop it from the
-// live manager (CPartsChange.cpp).
-void CPartsChange_ResetBattleEntry(cf::CfObjectEne* ene, u32 a, u32 b);
-// The live manager (spPartsActorTable).
-cf::CPartsChangeMan* CPartsChange_GetActorTable();
-// Landmark lookups (CMenuSymbolMark, CFloorMap, CMiniMap) walk mElems.
-cf::CPartsChangeMan* CPartsChange_GetLandmarkTable();
-// Clear the "fired" state of the element with this id.
-void CPartsChange_FireIdEffect(u32 id);
-// Arm and dispatch the element with this id; whether one matched.
-int CPartsChange_SpawnById(u32 id);
-// Clear the element timer of a flagged enemy's spawn record.
-void CPartsChange_ClearElemTimerForObj(cf::CfObjectEne* ene);
-// Reload-parameter gate for a spawn slot (1..4) and the row's flag byte.
-int CPartsChange_CheckReloadGate(s32 slotId, u32 flags);
+// Free functions of the enemy spawn points (CPartsChangeMan.cpp). A spawn point is named by its row in the "pop" sheet of
+// the current map.
+
+// Spawns the enemies of the points the row names as its children: all of them, or only link `link` (1-8).
+s32 CPartsChange_SpawnChildren(u32 row, u16 link);
+// Takes an enemy that was not beaten out of its spawn point and group (flags is not used, callers pass 1).
+void CPartsChange_RemoveEnemy(cf::CfObjectEne* ene, int flags);
+// Records a beaten enemy and takes it out of its spawn point and group. It leaves a box unless isSilent is set or canDrop
+// is not.
+void CPartsChange_DefeatEnemy(cf::CfObjectEne* ene, u32 isSilent, u32 canDrop);
+// The manager, null when there is none.
+cf::CPartsChangeMan* CPartsChange_GetManager();
+// The same for the maps and map marks, which walk mPoints.
+cf::CPartsChangeMan* CPartsChange_GetManagerForMap();
+// Lets the spawn point fill up again without waiting for its respawn time.
+void CPartsChange_ResetPoint(u32 row);
+// The same for the spawn point of the enemy, which gets its HP back.
+void CPartsChange_ResetPointOf(cf::CfObjectEne* ene);
+// Spawns the enemies of the point now, wherever the player is. Whether there is such a point.
+int CPartsChange_SpawnById(u32 row);
+// Whether the time of day (1-4) and the weather are among those of a "POP_TIME" value.
+int CPartsChange_IsPopTime(s32 timeOfDay, u32 popTime);
 struct BdatHeader;
 
-// One spawn-point record of the parts-change manager (0x4C bytes): its
-// position, reload radius and flag words, filled from a BDAT row.
-struct CfPartsElem4C {
-    // An empty record for a BDAT row (position and radius are left to the caller).
+// Spawn point: a row of the map's "pop" sheet that names up to five enemy groups, and how many enemies of each group are
+// there. The counts are indexed by the group number; 0 is not used.
+struct CfPopPoint {
+    enum Flag {
+        FLAG_IN_RANGE = 0x1,        // the player is near enough
+        FLAG_SPAWNED = 0x4,         // its enemies are there
+        FLAG_PARTY = 0x8,           // its enemies form a party (CfPartyInfo)
+        FLAG_FORCED = 0x10,         // spawned by CPartsChange_SpawnById
+        FLAG_RESPAWN = 0x20,        // the respawn time of a beaten FLAG_LARGE_FILES point is over
+        FLAG_FAR = 0x40,            // seen from three times the distance
+        FLAG_DEFEATED = 0x80,       // one of its enemies was beaten (FLAG_LARGE_FILES only)
+        FLAG_NAMED_KIND = 0x100,        // has an enemy of the named kinds 2 or 3
+        FLAG_LARGE_FILES = 0x200,   // has an enemy of the named kinds from 4 on, which bring their own files
+        FLAG_HAS_ALIVE = 0x400,     // an enemy of it lives
+        FLAG_NO_RESPAWN = 0x800     // the respawn time does not run
+    };
+    // "pop_type" (names are name-guess). 0 is the same as POP_SCATTER.
+    enum PopType {
+        POP_SCATTER = 0x1,          // anywhere inside the radius, facing anywhere
+        POP_FORMATION = 0x2,        // keeps a formation even when the row has none
+        POP_FLAG_4 = 0x4,           // sets bit 0x8000000 of the object flags and 0x2000000 of the kind flags
+        POP_OWN_RANGE = 0x8,        // appears when the player is inside its own radius
+        POP_APPEAR = 0x10,          // plays the appearance action
+        POP_ACT_1 = 0x20,           // waits in action 1
+        POP_OWN_RANGE_DELAYED = 0x40, // POP_OWN_RANGE, and its files are loaded with a delay
+        POP_ACT_1_LOOP = 0x80       // waits in action 1, started with other arguments
+    };
+    // "ene_type" (names are name-guess).
+    enum EneType {
+        ENE_PARTY = 0x1,
+        ENE_FAR = 0x4,              // see FLAG_FAR
+        ENE_BY_CHILD_ONLY = 0x8,    // update() leaves it alone
+        ENE_ANY_DISTANCE = 0x10,
+        ENE_SAME_HEIGHT = 0x40      // only the height difference to the player counts
+    };
+
+    // An empty point for a row; position and radius are left to the caller.
     void init(u16 row, u16 flags) {
-        field_10 = 0.0f;
-        field_14 = 0.0f;
-        field_18 = 0.0f;
-        field_1C = row;
-        field_1E = flags;
-        field_22 = 0;
-        field_25 = 0;
-        field_26 = 0;
-        memset(field_27, 0, 9);
-        memset(field_30, 0, 9);
-        memset(field_39, 0, 9);
-        memset(field_42, 0, 9);
-        SetFlag400(0);
+        mRespawnTimer = 0.0f;
+        mRefillTimer = 0.0f;
+        mScanRange = 0.0f;
+        mRow = row;
+        mFlags = flags;
+        mPartySerial = 0;
+        mFileBlocks = 0;
+        mMaxFileBlocks = 0;
+        memset(mAlive, 0, sizeof(mAlive));
+        memset(mDefeated, 0, sizeof(mDefeated));
+        memset(mPending, 0, sizeof(mPending));
+        memset(mSpawned, 0, sizeof(mSpawned));
+        setHasAlive(0);
     }
-    CfPartsElem4C& operator=(const CfPartsElem4C& other) {
-        memcpy(this, &other, sizeof(CfPartsElem4C));
+    CfPopPoint& operator=(const CfPopPoint& other) {
+        memcpy(this, &other, sizeof(CfPopPoint));
         return *this;
     }
-    void set(const ml::CVec3& pos, f32 radius, u8 spawnFlags, u16 flags) {
+    void set(const ml::CVec3& pos, f32 radius, u8 popType, u16 eneType) {
         mPos = pos;
         mRadius = radius;
-        mFlags24 = spawnFlags;
-        field_20 = flags;
-        field_18 = 0.0f;
+        mPopType = popType;
+        mEneType = eneType;
+        mScanRange = 0.0f;
     }
-    bool isFlag(u32 mask) const { return (field_1E & mask) != 0; }
-    void SetFlag400(int enable) {
+    bool isFlag(u32 mask) const { return (mFlags & mask) != 0; }
+    void setHasAlive(int enable) {
         if (enable) {
-            field_1E |= 0x400;
+            mFlags |= FLAG_HAS_ALIVE;
         } else {
-            field_1E &= ~0x400;
+            mFlags &= ~FLAG_HAS_ALIVE;
         }
     }
-    // Members of the group (1-8) still owed to the field.
-    u8 getPending(u32 group) const { return field_39[group]; }
-    bool TestFlag400() { return (field_1E & 0x400) != 0; }
-    bool TestFlag8() { return (field_1E & 0x8) != 0; }
-    void releaseMember(cf::CfObjectActor* actor, bool engaged);
+    // Lets it fill up again at once. The beaten enemies stay away until the refill time is over.
+    void reset() { // name-guess
+        mFlags &= (u16)~FLAG_SPAWNED;
+        mRespawnTimer = 0.0f;
+        if (mRefillTimer <= 0.0f) {
+            memset(mDefeated, 0, sizeof(mDefeated));
+        }
+    }
+    // Enemies of the group (1-8) that are still to be spawned.
+    u8 getPending(u32 group) const { return mPending[group]; }
+    bool hasAlive() { return (mFlags & FLAG_HAS_ALIVE) != 0; }
+    bool isParty() { return (mFlags & FLAG_PARTY) != 0; }
+    void releaseMember(cf::CfObjectActor* actor, bool isDefeated);
 
     /* 0x00 */ ml::CVec3 mPos;
     /* 0x0C */ f32 mRadius;
-    /* 0x10 */ f32 field_10;
-    /* 0x14 */ f32 field_14;
-    /* 0x18 */ f32 field_18;
-    /* 0x1C */ u16 field_1C;
-    /* 0x1E */ u16 field_1E;
-    /* 0x20 */ u16 field_20;
-    /* 0x22 */ u16 field_22;
-    /* 0x24 */ u8 mFlags24;
-    /* 0x25 */ u8 field_25;
-    /* 0x26 */ u8 field_26;
-    /* 0x27 */ u8 field_27[9];
-    /* 0x30 */ u8 field_30[9];
-    /* 0x39 */ u8 field_39[9];
-    /* 0x42 */ u8 field_42[9];
+    /* 0x10 */ f32 mRespawnTimer;   // frames until all its enemies come back
+    /* 0x14 */ f32 mRefillTimer;    // frames until the beaten enemies of a point that still has some come back
+    /* 0x18 */ f32 mScanRange;      // distance the player was last tested with
+    /* 0x1C */ u16 mRow;
+    /* 0x1E */ u16 mFlags;          // Flag
+    /* 0x20 */ u16 mEneType;        // EneType
+    /* 0x22 */ u16 mPartySerial;    // CfPartyInfo::mSerial of its party
+    /* 0x24 */ u8 mPopType;         // PopType
+    /* 0x25 */ u8 mFileBlocks;      // memory blocks of 0xBD000 bytes for the files of its enemies
+    /* 0x26 */ u8 mMaxFileBlocks;   // the most a single file needs
+    /* 0x27 */ u8 mAlive[9];
+    /* 0x30 */ u8 mDefeated[9];
+    /* 0x39 */ u8 mPending[9];      // left the field unbeaten, or due again
+    /* 0x42 */ u8 mSpawned[9];      // mAlive when the last one was spawned
 };
 
 namespace cf {
-// A record inside the reload radius, with its squared distance (the sort key
-// of the near list).
+// A spawn point near the player, with its squared distance.
 struct CfPartyInfoSortKey {
-    /* 0x00 */ CfPartsElem4C* mElem;
+    /* 0x00 */ CfPopPoint* mPoint;
     /* 0x04 */ f32 mDistSq;
 };
 } // namespace cf
@@ -106,97 +149,124 @@ namespace cf {
 class CfObjectEne;
 class CfObjectActor;
 
+// Model with exchangeable parts: the node "_pppNN" is part NN, and as a rule one of them is shown.
 class CPartsChange {
 public:
+    enum { PART_COUNT = 32 };
+
     CPartsChange();
     virtual ~CPartsChange();
-    void ResolveSlotNames(u8 flag, CScnItemModel* src);
-    void notifySlotStates();
-    void SyncSlotState(u32 idx, int flag);
+    void setModel(u8 isMultiple, CScnItemModel* model);
+    // Shows the first part when none is shown, otherwise hides all but the first shown one.
+    void showDefaultPart();
+    void hideParts(); // name-guess
+    void setPartVisible(u32 part, int isVisible);
 
-    /* 0x04 */ u8 mField04;
-    /* 0x08 */ CScnItemModel* mField08;  // model whose node names carry the "_pppNN" slots
-    /* 0x0C */ u8 mData[0x20];
-    /* 0x2C */ u8 mField2C;
+    /* 0x04 */ u8 mIsMultiple;  // any number of parts may be shown
+    /* 0x08 */ CScnItemModel* mModel;
+    /* 0x0C */ u8 mNodes[PART_COUNT]; // node of each part, 0xFF for none
+    /* 0x2C */ u8 mHasParts;
 };
 
-// One live enemy party (0xA4): up to 16 member object ids plus its serial
-// (+0x94) and state words. Named by the retail RTTI string of the manager's
-// list, "reslist<cf::CfPartyInfo *>", which holds pointers to these slots.
+// Enemy party: up to 16 enemies of one spawn point, the first of which leads. The struct name is in the RTTI string
+// "reslist<cf::CfPartyInfo *>".
 struct CfPartyInfo {
-    u32 GetField94() { return mField94; }
-    u16 GetField9E();
-    void SetField8C(float val) { mField8C = val; }
-    CfObjectActor* ResolveLinkedObj();
-    CfObjectActor* GetEnemySlotAt(u32 idx);
-    u32 GetSlotEntryAt(unsigned long idx);  // object id of slot idx
-    int FindVoiceIndex(u32 key);
-    int RegisterEntry(CfObjectEne* obj, u32 row, u32 flags);
-    int UnregisterEntry(CfObjectActor* obj);
-    int HasAnyEntry();
-    void ResolveSlotReplayIds();
-    void releaseMembers(); // name-guess
-    void Init();
+    enum { MEMBER_COUNT = 16 };
+    enum Flag {
+        FLAG_USED = 0x1,
+        FLAG_STOCK = 0x2,           // see CChainActorEne::hasStock
+        FLAG_NAMED_DROP = 0x4       // mDropRow is that of a named enemy
+    };
+    struct Member {
+        /* 0x0 */ u32 mObjectId;    // 0 for none
+        /* 0x4 */ u32 field_4;      // always 0
+    };
 
-    /* 0x00 */ u32 mSlots[16][2];
+    u32 getSerial() { return mSerial; }
+    u16 getPointRow();
+    void setFormationRange(float val) { mFormationRange = val; }
+    CfObjectActor* getLeader();
+    CfObjectActor* getMember(u32 idx);
+    u32 getMemberId(unsigned long idx);
+    // Index of the member, -1 when the object is none.
+    int findMemberId(u32 objectId);
+    // Adds an enemy; one of group 1 becomes the leader. Whether there was room.
+    int addMember(CfObjectEne* obj, u32 row, u32 group);
+    // Whether the object was a member. The party is given back with its last member.
+    int removeMember(CfObjectActor* obj);
+    int hasMembers();
+    void updateLeader();
+    void cleanMembers(); // name-guess
+    void clear();
+
+    /* 0x00 */ Member mMembers[MEMBER_COUNT];
     /* 0x80 */ u8 mPad80[0xC];
-    /* 0x8C */ f32 mField8C;
-    /* 0x90 */ f32 mField90;
-    /* 0x94 */ u32 mField94;
-    /* 0x98 */ u16 mField98;
-    /* 0x9A */ u16 mField9A;
+    /* 0x8C */ f32 mFormationRange;
+    /* 0x90 */ f32 field_90;        // only cleared
+    /* 0x94 */ u32 mSerial;         // CfObjectEne::mPopSerial of its members, never 0
+    /* 0x98 */ u16 mLeaderRow;      // enemy list row of the leader
+    /* 0x9A */ u16 mDropRow;        // enemy list row its box is drawn from
     /* 0x9C */ u8 mPad9C[2];
-    /* 0x9E */ u16 mField9E;
-    /* 0xA0 */ u16 mFieldA0;
-    /* 0xA2 */ s16 mFieldA2;
+    /* 0x9E */ u16 mPointRow;       // CfPopPoint::mRow
+    /* 0xA0 */ u16 mFlags;          // Flag
+    /* 0xA2 */ s16 mMemberCount;
 };
 
+// Enemies of the map: spawns those of the points near the player, counts them, and brings beaten ones back. The class name
+// is ours; it does not deal with parts.
 class CPartsChangeMan {
 public:
     CPartsChangeMan();
     ~CPartsChangeMan();
 
-    CfPartyInfo* AcquireWorkSlot(u16 id);
-    CfPartyInfo* DispatchChangeRecord(CfPartsElem4C* elem, u8* outSpawned, int force);
-    void DispatchChangeList();
-    void FlushChangeList();
-    CfPartsElem4C* findElem(u16 key);
-    void LoadBdatTables();
-    void CheckPlayerReload(const ml::CVec3* pos, f32 radius);
-    int FindActorForFileEvent();
-    void UpdateElemSpeeds();
-    void UpdatePartyState(f32 radius);
-    void RebuildPartyTable(f32 radius);
+    // Party with a new serial, null when all are used.
+    CfPartyInfo* createParty(u16 row);
+    // Spawns the missing enemies of the point, all of them with needsRange 0. Returns its party if it has one.
+    CfPartyInfo* spawnPoint(CfPopPoint* point, u8* outSpawned, int needsRange);
+    void release();
+    // Takes away all points, parties and their enemies.
+    void removeAll();
+    CfPopPoint* findPointOfRow(u16 row); // name-guess, copy of findPoint that is inlined
+    void loadPoints();
+    void collectNearPoints(const ml::CVec3* pos, f32 range);
+    // Takes away the enemies whose quest or scenario condition does not hold any more. Whether there were any.
+    int removeInactiveEnemies();
+    void updateTimers();
+    void update(f32 range);
+    // Spawns the pending enemies of the first near point that has some.
+    void spawnPending(f32 range);
     void releaseEmptyParties(); // name-guess
-    CfPartsElem4C* FindEntryById(u32 id);
-    void ResolveActorEntry(u32 id);
-    CfPartyInfo* FindActorById(u32 id);
-    CfObjectActor* FindActorByObj(CfObjectEne* obj);
-    CfPartsElem4C* FindPartsElem(CfObjectActor* obj);
-    void InitChangeRecord(u32 id);
-    CfObjectEne* SpawnEnemy(u16 id, u16 row, u16 group, CfPartsElem4C* elem);
-    void RemoveBattleEntry(CfObjectActor* obj);
-    void ReleaseEntryWithDrop(CfObjectActor* obj, int silent, int dropEnabled);
+    CfPopPoint* findPoint(u32 row);
+    void resetPoint(u32 row); // name-guess
+    void releaseParty(u32 serial);
+    CfPartyInfo* findParty(u32 serial);
+    CfObjectActor* findPartyLeader(CfObjectEne* obj);
+    CfPopPoint* findPointOf(CfObjectActor* obj);
+    // Adds a point without enemies or position.
+    void addPoint(u32 row);
+    CfObjectEne* spawnEnemy(u16 id, u16 row, u16 group, CfPopPoint* point);
+    void removeFromPoint(CfObjectActor* obj);
+    void removeFromParty(CfObjectActor* obj, int isSilent, int canDrop);
 
-    /* 0x0000 */ fixvector<CfPartsElem4C, 0x200> mElems;
+    /* 0x0000 */ fixvector<CfPopPoint, 0x200> mPoints;
     /* 0x9804 */ fixvector<CfPartyInfoSortKey, 0x200> mNear;
     /* 0xA808 */ reslist<CfPartyInfo*> mPartyList;
-    /* 0xA828 */ CfPartyInfo mWork[16];
-    /* 0xB268 */ f32 mFieldB268;
-    /* 0xB26C */ f32 mFieldB26C;
-    /* 0xB270 */ u16 mFieldB270;
-    /* 0xB272 */ u16 mFieldB272;
-    /* 0xB274 */ u16 mFieldB274;
-    /* 0xB276 */ s16 mFieldB276;
-    /* 0xB278 */ u16 mFieldB278;
+    /* 0xA828 */ CfPartyInfo mParties[16];
+    /* 0xB268 */ f32 mDispRange;        // display range update() was called with
+    /* 0xB26C */ f32 mScanRange;        // the same, adapted to the situation
+    /* 0xB270 */ u16 mNextSerial;
+    /* 0xB272 */ u16 mTimeOfDay;        // at the last scan
+    /* 0xB274 */ u16 mNearCursor;       // next point of mNear to spawn
+    /* 0xB276 */ s16 mStartDelay;       // frames before the first scan
+    /* 0xB278 */ u16 mIsScanRequested;
 };
 
 } // namespace cf
 
-// The live manager (null when none is loaded).
-extern cf::CPartsChangeMan* spPartsActorTable;
-// Second registration of the live manager (read by CPartsChange_GetLandmarkTable).
-extern cf::CPartsChangeMan* spPartsLandmarkTable;
+// The manager, null when there is none.
+extern cf::CPartsChangeMan* spPartsChangeMan;
+// The same, read by CPartsChange_GetManagerForMap.
+extern cf::CPartsChangeMan* spPartsChangeManMap;
 
-// Free functions defined in this TU (real C++ linkage, retail-mangled names).
-void CPartsChange_SetLoadFlag(int arg);
+// Asks for a new scan of the spawn points, without the start delay; 0 takes the request back.
+void CPartsChange_RequestScan(int isRequested);

@@ -110,9 +110,9 @@ void CMenuGameClear::Init() {
 
     cf::CtrlObjectParamEntry* src = CtrlObjectParam_GetCharEntry(8);
     cf::CtrlObjectParamEntry* dst = CtrlObjectParam_GetCharEntry(3);
-    dst->mStatusTable.SetActiveSlot(src->mStatusTable.field_0x89C);
+    dst->mStatusTable.SetActiveSlot(src->mStatusTable.mActiveSlot);
     for (u8 m = 0; m < 5; m++) {
-        dst->mStatusTable.SetRowSp(m, src->mStatusTable.data888[m]);
+        dst->mStatusTable.SetRowSp(m, src->mStatusTable.mRowSp[m]);
     }
     dst->mParam.setAp(src->mParam.getAp());
 
@@ -121,7 +121,7 @@ void CMenuGameClear::Init() {
     memcpy(mItemBlock, spItemBlock, sizeof(mItemBlock));
     for (u8 i = 0; i < 14; i++) {
         cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(i);
-        memcpy(mCharHeads[i], entry->field_02, sizeof(mCharHeads[i]));
+        memcpy(mCharHeads[i], entry->mItemIds, sizeof(mCharHeads[i]));
         memcpy(&mParams[i], &entry->equip, sizeof(mParams[i]));
     }
 
@@ -273,7 +273,7 @@ void CMenuGameClear::Move() {
                 memcpy(spItemBlock, mItemBlock, sizeof(mItemBlock));
                 for (u8 i = 0; i < 14; i++) {
                     cf::CtrlObjectParamEntry* entry = CtrlObjectParam_GetCharEntry(i);
-                    memcpy(entry->field_02, mCharHeads[i], sizeof(mCharHeads[i]));
+                    memcpy(entry->mItemIds, mCharHeads[i], sizeof(mCharHeads[i]));
                     memcpy(&entry->equip, &mParams[i], sizeof(mParams[i]));
                 }
             } else {

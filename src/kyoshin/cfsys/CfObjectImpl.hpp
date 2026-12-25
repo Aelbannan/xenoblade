@@ -48,7 +48,7 @@ public:
     virtual void driveMoveSounds(CActParamAnim* src, const CfMoveSndParam* param);
     virtual void triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* param);
     virtual void matchIdSetRegion(CActParamAnim* src, u32 region);
-    virtual void driveTransition(CActParamAnim* src, u32 kind, u32 arg2, u32 chainId, u32 extra);
+    virtual void driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extra);
     // CfObjectImpl overrides.
     virtual void bindDriver(CfObject* obj);
     virtual void rebindHandler(u32 id);
@@ -124,10 +124,10 @@ public:
     virtual void onBattleChange();                   // +0xD4
     virtual void sweepMoveEffects();                 // +0xD8
     virtual void execCallback(CScnItemModelNw4r* model);         // +0xE8
-    virtual void actParamNop0(CActParamAnim* parent, int kind, int index); // +0x0C
+    virtual void onItemMount(CActParamAnim* parent, int kind, int index); // +0x0C
     virtual void driveRequest(CActParamAnim* src, const CfMoveParam* param);       // +0x14
     virtual void dispatchRequest(CActParamAnim* src, const CfMoveReqParam* param); // +0x18
-    virtual void driveTransition(CActParamAnim* src, u32 kind, u32 arg2, u32 chainId, u32 extra); // +0x28
+    virtual void driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extra); // +0x28
     virtual void sweepReposition();                  // +0x78
     virtual void resetStateDriver();                 // +0x7C
     virtual void dispatchStart(const CBattleStateEntry* param); // +0x88
@@ -166,7 +166,7 @@ public:
     virtual void sweepMoveEffects();                 // +0xD8
     virtual void noopDC();                           // +0xDC
     virtual void onBattleEntry(CActParamAnim* src);           // +0x10
-    virtual void driveTransition(CActParamAnim* src, u32 kind, u32 arg2, u32 chainId, u32 extra); // +0x28
+    virtual void driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extra); // +0x28
     virtual void sweepReposition();                  // +0x78
     virtual void resetStateDriver();                 // +0x7C
     virtual void dispatchObjectFunc52();             // +0x9C
@@ -244,7 +244,7 @@ public:
     CfObjectImplEne() : mArrowEffect(0) {}
     virtual ~CfObjectImplEne();
 
-    virtual void driveTransition(CActParamAnim* src, u32 kind, u32 arg2, u32 chainId, u32 extra); // +0x28
+    virtual void driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extra); // +0x28
     virtual void sweepReposition();                 // +0x78
     virtual void syncBattleRoster(u32 id);   // +0x84
     virtual void initFields();                      // +0xA0

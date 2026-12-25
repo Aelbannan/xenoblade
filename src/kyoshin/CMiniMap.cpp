@@ -439,10 +439,10 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             break;
         }
         case 3: {
-            cf::CPartsChangeMan* parts = CPartsChange_GetLandmarkTable();
-            CfPartsElem4C* end = parts->mElems.end();
-            for (CfPartsElem4C* pop = parts->mElems.begin(); pop != end; pop++) {
-                if (pop->field_1C != id) continue;
+            cf::CPartsChangeMan* parts = CPartsChange_GetManagerForMap();
+            CfPopPoint* end = parts->mPoints.end();
+            for (CfPopPoint* pop = parts->mPoints.begin(); pop != end; pop++) {
+                if (pop->mRow != id) continue;
                 bool onFloor = false;
                 for (u8 k = 1; k <= count; k++) {
                     s16 height = BdatGetS16Direct(bdat, "height", k);
@@ -454,7 +454,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
                 if (onFloor) {
                     mRowPositions[mLiveRowCount] = pop->mPos;
                     found = true;
-                    sprintf(name, "pic_pop%d", pop->field_1C);
+                    sprintf(name, "pic_pop%d", pop->mRow);
                 }
                 break;
             }
@@ -529,7 +529,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
         u16 quest = BdatGetU16Direct(mBdatTable, "quest_no", i + 1);
         u32 icon = 9;
         field_0x4C8[mLiveRowCount] = 0;
-        if (quest == CtrlObjectParam_GetWorkField50()) {
+        if (quest == CtrlObjectParam_GetActiveQuest()) {
             icon = 8;
             field_0x4C8[mLiveRowCount] = 1;
         }
@@ -1030,12 +1030,12 @@ void CMiniMap::UpdateMapIcons() {
                 ml::CVec3 diff(0.0f, 0.0f, 0.0f);
                 switch (type) {
                 case 2: {
-                    cf::CPartsChangeMan* parts = CPartsChange_GetLandmarkTable();
-                    for (CfPartsElem4C* pop = parts->mElems.mItems; pop != parts->mElems.mItems + parts->mElems.mCount; pop++) {
-                        if (pop->field_1C != id) continue;
+                    cf::CPartsChangeMan* parts = CPartsChange_GetManagerForMap();
+                    for (CfPopPoint* pop = parts->mPoints.mItems; pop != parts->mPoints.mItems + parts->mPoints.mCount; pop++) {
+                        if (pop->mRow != id) continue;
                         if (MiniMapIsOnPlayerFloor(pop->mPos.y)) {
                             diff = *obj->getPosVector() - pop->mPos;
-                            sprintf(name, "pic_pop%d", pop->field_1C);
+                            sprintf(name, "pic_pop%d", pop->mRow);
                             break;
                         }
                     }

@@ -199,7 +199,7 @@ void CModelDisp::updateSlots() {
                 if (actor->getResId(j) == 0)
                     continue;
                 ResInfoEntry* ps = &table[j];
-                if (ps->field_0x2C->getResourceBase(ps, actor->mDataIndex) == NULL) {
+                if (ps->mInfo->getResourceBase(ps, actor->mDataIndex) == NULL) {
                     ok = false;
                     break;
                 }
@@ -208,9 +208,9 @@ void CModelDisp::updateSlots() {
                 actor->getBattleMotionData() == 0)
                 ok = false;
             ResInfoEntry* e = CfRes_getPcWeaponEntry(idx);
-            if (e->field_0x2C->getResourceBase(e, 0) == NULL)
+            if (e->mInfo->getResourceBase(e, 0) == NULL)
                 ok = false;
-            if (e->field_0x2C->isInUse(e) == 0)
+            if (e->mInfo->isInUse(e) == 0)
                 ok = false;
             if (actor->getWeaponMotionData() == 0)
                 ok = false;
@@ -230,7 +230,7 @@ void CModelDisp::updateSlots() {
             for (u8 j = 2; j <= 5; j++) {
                 if (actor->getResId(j) != 0) {
                     ResInfoEntry* ps = &table2[j];
-                    nw4r::g3d::ResFileData* p = static_cast<nw4r::g3d::ResFileData*>(ps->field_0x2C->getResourceBase(ps, actor->mDataIndex));
+                    nw4r::g3d::ResFileData* p = static_cast<nw4r::g3d::ResFileData*>(ps->mInfo->getResourceBase(ps, actor->mDataIndex));
                     h->mModel->attachModel(p);
                     u32 bits = actor->getResId(j);
                     h->equipPtrs[j] = (bits >> 10) & 0x3FF;
@@ -286,7 +286,7 @@ void CModelDisp::updateSlots() {
             ResInfoEntry* e3 = CfRes_getPcWeaponEntry(idx2);
             if (actor->mLoadFlags & cf::CfObject::LOAD_WEAPON0) {
                 h->animModelPtrs[0] =
-                    mScene->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
+                    mScene->loadModel((nw4r::g3d::ResFileData*)e3->mInfo->getResourceBase(e3, 0));
                 if (h->animModelPtrs[0] != NULL) {
                     h->mModel->vfuncC4(
                         h->animModelPtrs[0],
@@ -295,7 +295,7 @@ void CModelDisp::updateSlots() {
             }
             if (actor->mLoadFlags & cf::CfObject::LOAD_WEAPON1) {
                 h->animModelPtrs[1] =
-                    mScene->loadModel((nw4r::g3d::ResFileData*)e3->field_0x2C->getResourceBase(e3, 0));
+                    mScene->loadModel((nw4r::g3d::ResFileData*)e3->mInfo->getResourceBase(e3, 0));
                 if (h->animModelPtrs[1] != NULL) {
                     h->mModel->vfuncC4(
                         h->animModelPtrs[1],

@@ -8,8 +8,7 @@
 #include "kyoshin/cf/CfResInstPtr.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 
-// Defined in CfRes.cpp; canonical declaration for callers.
-// The resource table of the CfRes singleton (null before the task exists).
+// The resource table of the CfRes singleton, null before the task exists.
 ResInfoTable* CfRes_getInstanceField();
 class CFileHandle;
 class IWorkEvent;
@@ -26,18 +25,12 @@ CScn* CfRes_setScene(CScn* scene);
 #include "kyoshin/cf/CfResBuffer.hpp"
 #include "kyoshin/cf/CfResTag.hpp"
 
-// Ring-record appender; the scratch header word is an intentionally
-// uninitialized local (retail reads the raw frame slot).
-
-
-// Entry-table helpers shared across CfRes (defined in CfRes.cpp).
 void cfResNopValueSink(u32 value);
 
-// Acquire a resource-table entry for a resource id, bumping refcounts.
+// Slot of a character, see CfRes.cpp; counts one more user when incRef or incCount is
+// set.
 int CfRes_acquireSlot(int id, int incRef, int incCount);
 
-// Helpers used by the CfRes_dispatchLoad load dispatcher (defined across cf TUs;
-// C linkage keeps the call relocs carrying the retail unmangled names).
 inline void CfRes_clearE28Mask(unsigned long mask) {
     gmPauseFlags.mBits &= ~mask;
 }
@@ -61,27 +54,25 @@ int CfRes_getPackedFileSize(u32 packed);
 int CfRes_getResFileSize(u32 packed);
 int CfRes_tryResolveType0(int a, int b, int c);
 
-
-// 0xC-byte table-entry record (handle at +0, refcount at +4) used by the
-// manager's two entry tables and the CfResEntry_* helpers.
+// A character slot of the manager's tables.
 struct CfResSlot {
-    u32 field_00;   // 0x00 - handle
-    u32 field_04;   // 0x04 - refcount
-    u32 field_08;   // 0x08
+    u32 mHandle;   // 0x00 - handle
+    u32 mRefCount;   // 0x04 - refcount
+    u32 mExtraRefs;   // 0x08
 
-    CfResSlot() : field_00(0), field_04(0), field_08(0) {}
+    CfResSlot() : mHandle(0), mRefCount(0), mExtraRefs(0) {}
     void init() {
-        field_00 = 0;
-        field_04 = 0;
-        field_08 = 0;
+        mHandle = 0;
+        mRefCount = 0;
+        mExtraRefs = 0;
     }
     u32 getHandle();
-    u32 getField4() { return field_04; }
-    void setHandle(u32 val) { field_00 = val; }
-    u32 getField8() { return field_08; }
-    void setField4(u32 val) { field_04 = val; }
-    void clearField8() { field_08 = 0; }
-    void clearField4() { field_04 = 0; }
+    u32 getField4() { return mRefCount; }
+    void setHandle(u32 val) { mHandle = val; }
+    u32 getField8() { return mExtraRefs; }
+    void setField4(u32 val) { mRefCount = val; }
+    void clearField8() { mExtraRefs = 0; }
+    void clearField4() { mRefCount = 0; }
     int incRefCount();
     int decRefCount();
     int incField8();
@@ -160,7 +151,7 @@ public:
     ResInfoEntry* getTboxEntry() { return &mTable.entries[11]; }
     ResInfoEntry* getEffectEntry() { return &mTable.entries[9]; }
 
-    // Archive-read pipeline: the CfRes is the IWorkEvent the read reports to.
+    // Reading of files. The CfRes is the IWorkEvent the read reports to.
     int tryLoadFromCache(void* b, u32 c, const char* path, int size, ResInfoEntry* e);
     int dispatchArchiveRead(void* b, u32 c, const char* path, ResInfoEntry* e, int f);
     int buildPathAndRead(void* b, u32 c, ResInfoEntry* d, int e);
@@ -168,11 +159,9 @@ public:
     ResInfoEntry* scanTableById(int value, int start, int end, int stride, int offset);
     // Resolve a packed resource token through the table (*out = load done).
     void* resolveTokenEntry(u32 packed, int* out);
-    // Resource-load dispatcher: resolves a packed resource token to a resident
-    // buffer, allocating through the archive cache or the memory-manager
-    // fallback chain.
+    // Loads the resource with a packed id into memory of its own.
     int dispatchLoad(u32 packed, int flag, int kind);
-    // Forward to dispatchLoad with flag 1 / 0 and return its result.
+    // dispatchLoad with flag 1 and 0.
     int delegateOp1(u32 packed, int kind) {
         return dispatchLoad(packed, 1, kind);
     }
@@ -181,14 +170,11 @@ public:
     }
 
     /* 0x04 */ ResInfoTable mTable;
-    // Handle/refcount tables; the
-    // object ends at 0x1F50, filling CfResTask's 0x1FA4-byte allocation.
     /* 0x1ED8 */ mtl::fixed_array<CfResSlot, 3> mTable3;
     /* 0x1EFC */ mtl::fixed_array<CfResSlot, 7> mTable7;
 };
 
-// CRTP task base (CTTask<CfResTask>) occupies 0x00-0x54; the embedded CfRes
-// manager subobject lives at +0x54.
+// The task that holds the CfRes.
 class CfResTask : public CTTask<CfResTask> {
 public:
     CfResTask(CScn* scene);
@@ -199,22 +185,20 @@ public:
     virtual void Move();
     virtual void Draw();
 
-    // Create the task under `parent` and publish it in gCfResManager.
     static CfResTask* create(CProcess* parent, CScn* scene);
 
     /* 0x54 */ CfRes mRes;
 };
 } // namespace cf
 
-// The CfRes singleton (CfResTask's +0x54 subobject); null until the task exists.
+// Null until the task exists.
 extern cf::CfRes* gCfResInstance;
 cf::CfRes* CfRes_getInstance();
 
-// Map-archive record helpers (defined in CfRes.cpp; used by CfObjectMap).
 struct CfResNameRec;
 int CfRes_getNameRecCount(CfResNameRec* rec);
-char* CfRes_extType(CfResNameRec* archive, int index, u32* outType, u32* outFieldC, u32* outField10);
 struct CtrlRemoteBuf;
+CtrlRemoteBuf* CfRes_extType(CfResNameRec* archive, int index, u32* outType, u32* outPackedSize, u32* outSize);
 void CfRes_delegateOp2(void* dest, CtrlRemoteBuf* src, u32 arg);
 int CfRes_tryLoadMap(int a, int b, int c);
 int CfRes_tryLoadMapId(int a, int b, int c);
@@ -238,9 +222,9 @@ ResInfoEntry* CfRes_getTboxEntry();
 struct CfResExtRec {
     u32 field_00;
     u32 field_04;
-    u32 field_08;   // offset of the path from the start of the archive
-    u32 field_0C;
-    u32 field_10;
+    u32 mOffset;   // offset of the file (CtrlRemoteBuf) from the start of the archive
+    u32 mPackedSize;
+    u32 mSize;
     u32 field_14;
 };
 
@@ -250,55 +234,22 @@ struct CfResNameRec {
     CfResExtRec mRecs[1];  // 0x08 - mCount of them
 };
 
-// Name-key string pointer (in .sdata; points at "DAP1" etc.).
+// The archive keys.
 extern const char* gResKeyDap1;
 
-// Name-key string pointer (in .sdata; table key compared by CfRes_lookupStrTable).
 extern const char* gResKeyKyp;
 
-
-// The CfRes task (cleared by CfResTask::Term).
 extern cf::CfResTask* gCfResManager;
 
-// Effect-system singleton (gEffectSystem) and its schedule-resource lookups.
 #include "monolib/effect/EffectRoot.hpp"
 
-// C-linkage runtime import (retail symbol name - keep linkage/signatures verbatim)
-
-// Packed-token packer (kyoshin/code_800AA008.cpp) - retail C symbol name.
-
-// Same-unit helpers under their retail unmangled names (CfRes.cpp stubs -
-// linkage must stay C so call relocs carry the retail names).
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim).
-
-
-
-// table-entry handle registration/refcount bump.
 void CfRes_setTblHandle(int a, int b);
 
-// per-entry field_04/field_08 leftover rollover.
 void CfRes_rolloverResFields();
 
-// C++ virtual thunk dispatching the +0x2C sub-object's m02 (retail returns
-// the vtable call result in r3).
-
-
-// Same-TU helpers (defined in CfRes.cpp; forward-declared so earlier callers
-// in the file can reference them). CfRes::loadMapLod is C linkage so the call
-// reloc from CfRes_tryLoadMapLod carries the retail unmangled name.
-
-
-// Same-TU helpers (defined in CfRes.cpp). C linkage so call relocs carry the
-// retail unmangled names (same rule as the CfRes_getResFileSize stub above).
 int CfRes_tryLoadPreloadMap(u16 a, u16 b, int c);
 u8* CfRes_lookupNameByType(void* archive, int type, u32* out);
 
-
-// vtable +0x38 dispatch over the resource-entry lookup object (cf::IResInfo::onLoaded at +0x38).
-
-// Same-unit resource-table accessor (stub defined in CfRes.cpp; C linkage so
-// call relocs carry the retail unmangled name).
 ResInfoEntry* CfRes_getPcEntry(int id, int a);
 
 // Packed resource token `a` with its kind (bits 27-31) replaced by `b`.
@@ -306,46 +257,19 @@ inline unsigned long CfRes_packShift27(unsigned long a, unsigned long b) {
     return (a & 0x7FFFFFF) | (b << 27);
 }
 
-// Packed-token helpers (Tok_ParseFile / Tok_GetPrefix): owner header.
 #include "kyoshin/code_800AA008.hpp"
 
-
-// Same-TU resource resolvers called by the func_80062xxx wrappers. C linkage
-// so the call relocs carry the retail unmangled names (same rule as the
-// CfRes_getResFileSize / CfRes_onFileEventDone stubs above).
-
-
-
-
-// Same-unit resource resolvers (CfRes.cpp stubs - retail unmangled names so
-// call relocs carry the retail symbol names).
 int CfRes_registerTblHandle(int handle);
 bool CfRes_stripExtension(ml::FixStr<64>& dest, const char* src);
 int CfRes_getDeviceFileSize(const char* path);
 
-// Work-cache list helpers (defined in monolib/src/work/CWorkSystemCache.cpp
-// with C linkage; retail unmangled names). SysCacheCountListNodes counts the cached
-// entries; SysCacheFetchIndexedEntry looks up the index-th entry and writes out its item
-// fields (0x3C value, +0x4 buffer pointer, 0x40 value).
+// The work cache: number of its entries, and one entry with item, buffer and value.
 u32 SysCacheCountListNodes(void);
 bool SysCacheFetchIndexedEntry(int index, u32* outField3C, u8** outField4Addr, u32* outField40);
 
-// Same-TU string compare helper (defined in CfRes.cpp; C linkage so call
-// relocs carry the retail unmangled name).
 int CfRes_streq(const char* s1, const char* s2);
 
-// Same-TU entry helpers (defined in CfRes.cpp; C linkage so call relocs
-// carry the retail unmangled names).
-
-
-
 class CFileHandle; // full definition in monolib/device/CFileHandle.hpp
-
-
-// Destroying destructor of the embedded resource storage (defined with C
-// linkage in kyoshin/cf/IResInfo.cpp). C linkage here so the call relocs
-// carry the retail unmangled symbol name.
-
 
 void CfRes_callFunc_67E78();
 void CfRes_callFunc_68110(bool param);

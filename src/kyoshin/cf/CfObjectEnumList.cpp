@@ -668,7 +668,7 @@ u32 cf::CfObjEnumList::getObjectIdAt(int index) {
     return mObjList.mItems[index]->objectId;
 }
 
-void* cf::CfObjEnumList::getObjectAt(u32 idx) {
+cf::CfObject* cf::CfObjEnumList::getObjectAt(u32 idx) {
     return mObjList.mItems[idx]->object;
 }
 

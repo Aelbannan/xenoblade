@@ -535,7 +535,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuArtsSelect.cpp"),
             Object(Matching, "kyoshin/menu/CMenuBattleDamage.cpp"),
             Object(Matching, "kyoshin/menu/CMenuBattlePlayerState.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuEnemyState.cpp"),
+            Object(Matching, "kyoshin/menu/CMenuEnemyState.cpp"),
             Object(Matching, "kyoshin/menu/CMenuFade.cpp"),
             Object(Matching, "kyoshin/menu/CMenuKeyAssign.cpp"),
             Object(Matching, "kyoshin/CMiniMap.cpp"),

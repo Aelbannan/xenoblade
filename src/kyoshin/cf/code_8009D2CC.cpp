@@ -9,13 +9,6 @@
 #include "monolib/util/MemManager.hpp"
 #include "monolib/lib/UnkClass_80460C34.hpp" // zlib
 
-// Packed data: an 8-byte header and the payload.
-struct CtrlRemoteBuf {
-    u32 field_00;   // 0x00
-    u32 mSize;      // 0x04
-    u8 mData[4];    // 0x08
-};
-
 // The control data (class and member names are guesses). Indices address values
 // of four sizes: 32 words, 512 halfwords, 2048 bytes and 11440 bits.
 class CtrlRemoteData {

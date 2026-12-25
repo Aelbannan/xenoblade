@@ -64,7 +64,7 @@ void CfSoundMan_UpdateAllRecords() {
 void CfSoundMan_BindRecordBuffer(u32 idx, void* data, u32 size, u32 bufSize) {
     CfSoundRecord* rec = CfSoundMan::getRecords() + idx;
     rec->loadRecordBuffer(static_cast<u8*>(data), size, bufSize);
-    rec->field_0x1C = idx;
+    rec->mIndex = idx;
 }
 
 void CfSoundMan_CloseRecord(u32 idx) {
@@ -91,10 +91,8 @@ void CfSoundMan_WriteSlotParam(u32 id, const ml::CVec3* pos) {
     }
 }
 
-u32 CfSoundMan_PlayRequest(u32 a, u32 b, u32 c, float volume) {
-    // While a cutscene is running (gmGameFlags bit 22) with no blocking
-    // UI, refuse the request. Any blocking UI falls through to the record
-    // lookup, skipping the pause-state check below.
+u32 CfSoundMan_PlayRequest(u32 idx, u32 sound, u32 fadeFrames, float volume) {
+    // During an event only the menus play sounds.
     if ((gmGameFlags & 0x400000) != 0 &&
         cf::CfGameManager::isSceneActive() != 0) {
         if (CSysWinSave::isCreated() == 0 && CMenuSave::isCreated() == 0 &&
@@ -105,29 +103,26 @@ u32 CfSoundMan_PlayRequest(u32 a, u32 b, u32 c, float volume) {
                (gmGameFlags & 0x100000) != 0) {
         return 0xFFFF;
     }
-    CfSoundRecord* rec = CfSoundMan::getRecords() + a;
+    CfSoundRecord* rec = CfSoundMan::getRecords() + idx;
     if (rec == 0) {
         return 0xFFFF;
     }
-    return rec->startRecordSound(b, volume, c);
+    return rec->startRecordSound(sound, volume, fadeFrames);
 }
 
-u32 cf::CfSoundMan::playActorSound(u32 idx, u32 a, u32 b, u32 c, float volume) {
-    // HUD/menu jingle on record 0 is blocked while event bit 22 is latched.
-    if (idx == 0 && (s32)a == 0x1BB && (gmGameFlags & 0x400000) != 0) {
+u32 cf::CfSoundMan::playActorSound(u32 idx, u32 sound, u32 fadeFrames, u32 inEvent, float volume) {
+    // Not during an event.
+    if (idx == 0 && (s32)sound == 0x1BB && (gmGameFlags & 0x400000) != 0) {
         return 0xFFFF;
     }
-    if (gmTestGameFlags(0x40000) && c != 0) {
-        // Presentation mode: force a 30-frame fade when the caller left the
-        // fade count free and the game manager allows sound.
-        if (b == 0 && cf::CfGameManager::isSceneActive() != 0) {
-            b = 0x1E;
+    if (gmTestGameFlags(0x40000) && inEvent != 0) {
+        if (fadeFrames == 0 && cf::CfGameManager::isSceneActive() != 0) {
+            fadeFrames = 0x1E;
         }
     } else {
         if (gmTestGameFlags(0x400000) &&
             cf::CfGameManager::isSceneActive() != 0) {
-            // During an event, any active UI layer (movie wipe, talk window,
-            // staff roll, pause menu) cancels the request.
+            // During an event only the menus play sounds.
             if (CSysWinSave::isCreated() == 0 && CMenuSave::isCreated() == 0 &&
                 CMenuGameClear::isCreated() == 0 && !CMenuPause::isInitialized()) {
                 return 0xFFFF;
@@ -136,8 +131,7 @@ u32 cf::CfSoundMan::playActorSound(u32 idx, u32 a, u32 b, u32 c, float volume) {
             if ((gmGameFlags & 0x100000) != 0) {
                 return 0xFFFF;
             }
-            // Scale the volume by the scene's remaining display time unless
-            // the pause overlay covers record 0.
+            // Follow the screen fade, except for system sounds in the pause menu.
             int covered = 0;
             if (CMenuPause::isActive() != 0 && idx == 0) {
                 covered = 1;
@@ -155,27 +149,27 @@ u32 cf::CfSoundMan::playActorSound(u32 idx, u32 a, u32 b, u32 c, float volume) {
     if (rec == 0) {
         return 0xFFFF;
     }
-    return rec->startRecordSound(a, volume, b);
+    return rec->startRecordSound(sound, volume, fadeFrames);
 }
 
 // Plays sound `a` of record `idx` at a fixed position; returns the slot id.
-u32 CfSoundMan_PlayLinkedParam(u32 idx, u32 a, u32 pos, float f1, float f2) {
+u32 CfSoundMan_PlayLinkedParam(u32 idx, u32 sound, const ml::CVec3* pos, float volume, float range) {
     CfSoundRecord* rec = CfSoundMan::getRecords() + idx;
     if (rec == 0) {
         return 0xFFFF;
     }
-    return rec->startTableSound(a, reinterpret_cast<const ml::CVec3*>(pos), f1, f2);
+    return rec->startTableSound(sound, pos, volume, range);
 }
 
-u32 CfSoundMan_PlayActorParam(u32 idx, u32 a, u32 b, float f1, float f2) {
+u32 CfSoundMan_PlayActorParam(u32 idx, u32 sound, u32 objectId, float volume, float range) {
     CfSoundRecord* rec = CfSoundMan::getRecords() + idx;
     if (rec == 0) {
         return 0xFFFF;
     }
-    return rec->playSoundSimple(a, b, f1, f2);
+    return rec->playSoundSimple(sound, objectId, volume, range);
 }
 
-void CfSoundMan_SetSlotVolume(s32 idx, u32 a, u32 b, float volume) {
+void CfSoundMan_SetSlotVolume(s32 idx, u32 slotId, u32 fadeFrames, float volume) {
     if (idx < 0) {
         return;
     }
@@ -183,11 +177,11 @@ void CfSoundMan_SetSlotVolume(s32 idx, u32 a, u32 b, float volume) {
     if (rec == 0) {
         return;
     }
-    rec->setSoundVolume(a, b, volume);
+    rec->setSoundVolume(slotId, fadeFrames, volume);
 }
 
 // Stops sound `mode` of a record, or all of them (-1).
-void CfSoundMan_StopSlotByMode(s32 idx, s32 mode, u32 fadeFrames) {
+void CfSoundMan_StopSlotByMode(s32 idx, s32 sound, u32 fadeFrames) {
     if (idx < 0) {
         return;
     }
@@ -195,14 +189,14 @@ void CfSoundMan_StopSlotByMode(s32 idx, s32 mode, u32 fadeFrames) {
     if (rec == 0) {
         return;
     }
-    if (mode == -1) {
+    if (sound == -1) {
         rec->stopRecordVoices(0);
     } else {
-        rec->stopRecordSounds(mode, fadeFrames);
+        rec->stopRecordSounds(sound, fadeFrames);
     }
 }
 
-void CfSoundMan_ApplySlotStop(s32 idx, u32 a, u32 b) {
+void CfSoundMan_ApplySlotStop(s32 idx, u32 slotId, u32 fadeFrames) {
     if (idx < 0) {
         return;
     }
@@ -210,35 +204,35 @@ void CfSoundMan_ApplySlotStop(s32 idx, u32 a, u32 b) {
     if (rec == 0) {
         return;
     }
-    rec->stopSound(a, b);
+    rec->stopSound(slotId, fadeFrames);
 }
 
 // Stops all sounds of an object.
-void CfSoundMan_StopSoundSlots(u32 idx, u32 soundId, s32 stopFlag) {
-    if (soundId == 0) {
+void CfSoundMan_StopSoundSlots(u32 idx, u32 objectId, s32 fadeFrames) {
+    if (objectId == 0) {
         return;
     }
     CfSoundRecord* rec = CfSoundMan::getRecords() + idx;
     if (rec == 0) {
         return;
     }
-    CfSoundMan_StopSlotsOfSound(soundId, stopFlag);
+    CfSoundMan_StopSlotsOfSound(objectId, fadeFrames);
 }
 
 // Pauses or resumes sound `mode` of a record, or all of them (-1).
-void CfSoundMan_PauseSlotByMode(u32 idx, s32 mode, bool a, u32 b) {
+void CfSoundMan_PauseSlotByMode(u32 idx, s32 sound, bool pause, u32 fadeFrames) {
     CfSoundRecord* rec = CfSoundMan::getRecords() + idx;
     if (rec == 0) {
         return;
     }
-    if (mode == -1) {
-        rec->pauseRecordVoices(a, b);
+    if (sound == -1) {
+        rec->pauseRecordVoices(pause, fadeFrames);
     } else {
-        rec->pauseRecordSounds(mode, a, b);
+        rec->pauseRecordSounds(sound, pause, fadeFrames);
     }
 }
 
-void CfSoundMan_SetSlotPan(s32 idx, u32 a, float pan) {
+void CfSoundMan_SetSlotPan(s32 idx, u32 slotId, float pan) {
     if (idx < 0) {
         return;
     }
@@ -246,10 +240,10 @@ void CfSoundMan_SetSlotPan(s32 idx, u32 a, float pan) {
     if (rec == 0) {
         return;
     }
-    rec->setSoundPan(a, pan);
+    rec->setSoundPan(slotId, pan);
 }
 
-void CfSoundMan_WriteSlotGain(s32 idx, u32 a, u32 b) {
+void CfSoundMan_WriteSlotGain(s32 idx, u32 slotId, u32 flags) {
     if (idx < 0) {
         return;
     }
@@ -257,13 +251,13 @@ void CfSoundMan_WriteSlotGain(s32 idx, u32 a, u32 b) {
     if (rec == 0) {
         return;
     }
-    rec->applySlotGain(a, b);
+    rec->applySlotGain(slotId, flags);
 }
 
-void setMasterVolume(float f1, float f2) {
-    gSoundMasterVolume = f1;
+void setMasterVolume(float volume, float fadeTime) {
+    gSoundMasterVolume = volume;
     nw4r::snd::detail::AxManager::GetInstance().SetMasterVolume(
-        f1, (int)(1000.0f * f2));
+        volume, (int)(1000.0f * fadeTime));
 }
 
 float getMasterVolume() {

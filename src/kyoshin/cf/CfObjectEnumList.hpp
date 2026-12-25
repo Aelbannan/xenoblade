@@ -71,7 +71,7 @@ public:
                            float angleOffset, float cone2, float angleMax);
     u32 getObjectIdAt(int index);
     sObjInfo* getEntryAt(int index);
-    void* getObjectAt(u32 idx);
+    CfObject* getObjectAt(u32 idx);
 
     // Filters: rebuild mObjList.mItems from a snapshot, marking rejected entries
     // in sObjInfo::field_18. Options bit 1 inverts the test, bit 0 keeps

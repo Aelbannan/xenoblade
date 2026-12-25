@@ -2174,7 +2174,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         // Crystal attachment points 2..5; do-while keeps the retail loop shape.
         for (u8 idx = 2; idx <= 5; idx++) {
             if (actor->getResId(idx) != 0) {
-                nw4r::g3d::ResFileData* obj = (nw4r::g3d::ResFileData*)params[idx].field_0x2C->getResourceBase(&params[idx], actor->mDataIndex);
+                nw4r::g3d::ResFileData* obj = (nw4r::g3d::ResFileData*)params[idx].mInfo->getResourceBase(&params[idx], actor->mDataIndex);
                 sub->field_00->attachModel(obj);
                 sub->mCrystalVals[idx] =
                     (actor->getResId(idx) >> 10) & 0x3ff;

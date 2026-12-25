@@ -738,7 +738,7 @@ void CSuddenCommu::markCommuVoices() {
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList* list = holder.get();
             cf::CfObjectActor* actor =
-                static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(list->getObjectAt(i)));
+                static_cast<cf::CfObjectActor*>(list->getObjectAt(i));
             actor->ring.unk4 |= 0x2;
         }
     }
@@ -748,7 +748,7 @@ void CSuddenCommu::markCommuVoices() {
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList* list = holder.get();
             cf::CfObjectActor* actor =
-                static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(list->getObjectAt(i)));
+                static_cast<cf::CfObjectActor*>(list->getObjectAt(i));
             actor->ring.unk4 |= 0x2;
         }
     }
@@ -768,7 +768,7 @@ void CSuddenCommu::clearCommuVoices() {
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList* list = holder.get();
             cf::CfObjectActor* actor =
-                static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(list->getObjectAt(i)));
+                static_cast<cf::CfObjectActor*>(list->getObjectAt(i));
             actor->clearRingBits0006();
         }
     }
@@ -778,7 +778,7 @@ void CSuddenCommu::clearCommuVoices() {
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjEnumList* list = holder.get();
             cf::CfObjectActor* actor =
-                static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(list->getObjectAt(i)));
+                static_cast<cf::CfObjectActor*>(list->getObjectAt(i));
             actor->clearRingBits0006();
         }
     }

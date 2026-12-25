@@ -58,8 +58,7 @@ void cf::CChainActorEne::detach() {
 // object id, and only then runs the chain logic.
 int cf::CChainActorEne::checkReady(int arg) {
     if (arg == 0) return 0;
-    void* handle = findObjectById(arg);
-    cf::CfObjectActor* actor = MapFx_ResolveOwner(handle);
+    cf::CfObjectActor* actor = MapFx_ResolveOwner(findObjectById(arg));
     if (actor == 0) return 0;
     if (actor->hasActorStatus(0x803) != 0) {
         return CChainActor::checkReady(arg);

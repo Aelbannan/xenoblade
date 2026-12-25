@@ -132,12 +132,12 @@ void CfGimmickCollider::BuildColliderMtx(const f32* position, const ml::CVec3* r
 
 // Play the sound at `pos`; it can be heard from 30 or `distance` away.
 u32 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos) {
-    return CfSoundMan_PlayLinkedParam(1, id, (u32)pos,
+    return CfSoundMan_PlayLinkedParam(1, id, pos,
                   1.0f, 30.0f);
 }
 
 u32 CfGimmick_PlaySoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 distance) {
-    return CfSoundMan_PlayLinkedParam(1, id, (u32)pos,
+    return CfSoundMan_PlayLinkedParam(1, id, pos,
                   1.0f, distance);
 }
 

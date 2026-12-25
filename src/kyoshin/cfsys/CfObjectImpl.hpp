@@ -16,35 +16,17 @@ class CActInput;
 namespace ml { struct CMat34; }
 namespace cf { class CfObjectActor; }
 
-// The cf::CfObjectImpl family: the "impl" object a CfObject delegates its
-// action-parameter events to (CfObject::attachEffect). Hierarchy and layout
-// come from the retail vtables and RTTI records:
-//
-//   CfObjectImpl : IActParamEvent                       (RTTI in CfGameManager)
-//   CfObjectImplMove : CfObjectImpl, private IScnItemModelCallback (+0xC),
-//                      public IObjectInfo (+0x10)       (vtable 0xF0)
-//     CfObjectImplPc   : Move   (CCharEffectPc @0x68)   (vtable 0x100)
-//       CfObjectImplWalker : Pc                         (vtable 0x108)
-//     CfObjectImplNpc  : Move   (CCharEffectNpc @0x68)
-//     CfObjectImplObj  : Move   (CCharEffectObj @0x68, CPartsChange @0x368)
-//     CfObjectImplEne  : Move, private CScheduleChild (+0x68)
-//                               (CCharEffectEne @0x6C)  (vtable 0x108)
-//     CfObjectImplTbox : Move
-//
-// Move's RTTI base list names IObjectInfo, IActParamEvent and CfObjectImpl
-// only, so the +0xC base is private (its name is not recorded). It is the
-// object pushEventId registers in the actor's model.
-//
-// The constructors are inline (retail emits their out-of-line copies in the
-// creating TUs: CfGameManager and code_800B06A4), and so are the destructors
-// of everything up to CfObjectImplPc (their weak copies follow the ctors in
-// CfGameManager). Walker/Npc/Obj/Ene/Tbox destructors live in their own TUs.
-//
-// CfObjectImpl itself is in CfObjectImplBase.hpp.
+// The "impl" object to which a CfObject passes its action events
+// (CfObject::attachEffect):
+// CfObjectImpl : IActParamEvent
+// CfObjectImplMove : also IScnItemModelCallback (private) and IObjectInfo
+// CfObjectImplPc, CfObjectImplWalker : Pc
+// CfObjectImplNpc, CfObjectImplObj, CfObjectImplTbox
+// CfObjectImplEne : also CScheduleChild (private)
+// The destructors up to CfObjectImplPc are inline, the others are in the files of their
+// classes.
 
-// Views of the objects the move impl drives (kyoshin/cfsys/CfObjectImplMove.hpp).
 namespace cf { class CfObjectActor; class CfObjectMove; }
-struct CfMoveContact;
 
 namespace cf {
 
@@ -82,9 +64,6 @@ public:
     virtual void gatePresent(u32 id);
     virtual void initFields();
     virtual void updateState();
-    // Inline: the weak copy that survives follows CfObjectImplWalker's
-    // destructor. The callers in CfObjectEff, CfObjectMove and CfObjectPoint,
-    // linked earlier, have no copy: the root class only declares the slot.
     virtual void noopA8(const ml::CVec3* vec) {}
     virtual void resetFull();
     virtual void pushEventId();
@@ -98,22 +77,26 @@ public:
     virtual void releaseEffect(CfObjectEff* eff);   // +0xEC (IObjectInfo slot 1)
 
     // name-guess: non-virtual helpers.
+    inline void setObjectFlag100(bool enable); // CfObjectImplMove.cpp
     void syncEffectState(bool enable);
     void presentEffect();
+    inline void endMoveStatus(); // CfObjectImplMove.cpp
+    inline void removeLinkEffect(); // CfObjectImplMove.cpp
+    inline void resumeVisionMove(); // CfObjectImplMove.cpp
+    inline void endStatus(u32 id); // CfObjectImplMove.cpp
     // name-guess: the driver's attached part model (0 or 1), NULL when absent.
     ::CScnItemModel* getAttachModel(int i) const; // inline, CfObjectImplMove.cpp
-    // name-guess: getJointMtx. Inline joint lookup through the actor's model
-    // (+0x3f34), caching the joint index in mField20.
+    // name-guess: matrix of a joint of the actor's model; the index is kept in mNeckJoint.
     inline ml::CMat34* getJointMtx(const char* name);
     inline void playContactSound(int sndId); // CfObjectImplMove.cpp
-    void groundProbeA(const CfMoveContact* contact);
-    void groundProbeB(const CfMoveContact* contact);
+    void groundProbeA(const CfMoveReqParam* param);
+    void groundProbeB(const CfMoveReqParam* param);
 
     cf::CfObjectMove* mDriver;       // 0x14 (bound object's move part, getMoveObject)
     cf::CfObjectActor* mActor;              // 0x18 (owning actor, when the driver has one)
     CfObjectEff* mLinkEff;           // 0x1C (attached effect; releaseEffect drops it)
-    u32 mField20;                    // 0x20
-    f32 mField24;                    // 0x24
+    u32 mNeckJoint;                  // 0x20 name-guess: index of the neck joint, -1 = not looked up
+    f32 mSplashWait;                 // 0x24 name-guess: time until the next splash
     CCharVoice mVoice;               // 0x28
 };
 
@@ -136,9 +119,6 @@ public:
     }
     virtual ~CfObjectImplPc() {}
 
-    // Overrides, in retail definition order (CfObjectImplPc.cpp). The
-    // destructor is inline, so initFields is the key function and the vtable
-    // is emitted with it.
     virtual void initFields();                       // +0xA0
     virtual void resetFull();                        // +0xAC
     virtual void onBattleChange();                   // +0xD4
@@ -156,13 +136,9 @@ public:
     virtual void gateEventCmd(u32 id);               // +0x94
     virtual void syncBattleRoster(u32 id);    // +0x84
     virtual void startDispatch();                    // +0x74
-    // Defined in CfObjectImplWalker.cpp in retail (its copy sits between
-    // Walker's updateState and onBattleChange there).
     virtual CCharEffect* getCharEffect();            // +0xE4
 
-    // New slots (name-guess). In retail nopF4 and nopF0 are defined in
-    // CtrlRemote.cpp and setField380 in CtrlPc.cpp (their copies sit mid-TU
-    // there); getField380 is inline, its weak copy survives in Walker.
+    // New virtuals (name-guess).
     virtual void nopF0(u32 arg);                     // +0xF0
     virtual void nopF4();                            // +0xF4
     virtual void setField380(u32 value);             // +0xF8
@@ -184,7 +160,6 @@ class CfObjectImplWalker : public CfObjectImplPc {
 public:
     CfObjectImplWalker() {}
 
-    // Overrides, in retail definition order (CfObjectImplWalker.cpp).
     virtual void initFields();                       // +0xA0
     virtual void updateState();                      // +0xA4
     virtual void onBattleChange();                   // +0xD4
@@ -278,9 +253,6 @@ public:
     virtual void onBattleChange();                  // +0xD4
     virtual CCharEffect* getCharEffect();           // +0xE4
     virtual void execCallback(CScnItemModelNw4r* model);        // +0xE8
-    // New primary slots, in declaration order: scanTimelineCount (name-guess)
-    // at +0x100, then the direct entry of the CScheduleChild override at
-    // +0x104 (its thunk sits in the +0x68 table at +0xFC).
     virtual int scanTimelineCount();                // +0x100
     virtual void OnScheduleDelete(CSchedule* pSchedule); // +0x104
 
@@ -291,9 +263,7 @@ public:
     CSchedule* mArrowEffect;  // 0x36C (direction-arrow effect, name-guess)
 };
 
-// Treasure-box impl (CfObjectImplTbox.cpp). Adds no slots; the destructor is the key
-// function, so the vtable is emitted in CfObjectImplTbox.cpp. Member names past
-// the base overrides are name-guesses.
+// Impl of a treasure box (name-guess for its own members).
 class CfObjectImplTbox : public CfObjectImplMove {
 public:
     typedef void (CfObjectImplTbox::*StateFn)();
@@ -301,12 +271,11 @@ public:
     CfObjectImplTbox() : mState(0) { mField70 = 0; }
     virtual ~CfObjectImplTbox();
 
-    // Overrides in retail definition order.
     virtual void initFields();
     virtual void resetFull();
     virtual void updateState();
     virtual void releaseEffect(CfObjectEff* eff);
-    // No effect set: retail's weak copy returns null.
+    // A box has no effects.
     virtual CCharEffect* getCharEffect() { return 0; }
 
     void syncChildState(s16 state);

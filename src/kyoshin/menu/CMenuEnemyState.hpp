@@ -30,7 +30,7 @@ struct MenuEnemyPanel {
     u32 unk08;                     // +0x08
     nw4r::lyt::Layout* layout2;    // +0x0C  (entry+0xB0)
     u32 unk10;                     // +0x10
-    u8 drawLayout0Flag;            // +0x14  (entry[0xB8], panelData[0x14])
+    bool drawLayout0Flag;          // +0x14  (entry[0xB8], panelData[0x14])
     u8 visible;                    // +0x15  (entry[0xB9], panelData[0x15])
     f32 animMarker;                // +0x18  (entry+0xBC)
     u8 unk1C;                      // +0x1C  (entry[0xC0], panelData[0x1c])
@@ -54,7 +54,7 @@ struct MenuEnemyPanel {
 
     MenuEnemyPanel()
         : actorId(0), layout1(NULL), unk08(0), layout2(NULL), unk10(0),
-          drawLayout0Flag(0), visible(0), animMarker(0.0f), unk1C(0),
+          drawLayout0Flag(false), visible(0), animMarker(0.0f), unk1C(0),
           unk1D(0), unk1E(0), unk1F(0), unk20(0), unk21(0), unk22(0), unk24(0),
           panelType(0), unk29(1), obj1(NULL), obj2(NULL), obj3(NULL), unk38(0),
           unk3C(0), unk40(0), unk44(0), unk48(0) {}

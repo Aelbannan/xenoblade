@@ -452,7 +452,7 @@ void CfMapEffectManager::pushFlash(float first, float second) {
 }
 void CfMapEffectManager::setGlobalFloat(float val) { gMapEffectFlashScale = val; }
 
-cf::CfObjectActor* MapFx_ResolveOwner(void* obj) {
+cf::CfObjectActor* MapFx_ResolveOwner(cf::CfObject* obj) {
     cf::CfObjectMove* move = static_cast<cf::CfObjectMove*>(obj);
     if (move != 0) {
         u32 flags = move->mKindFlags;

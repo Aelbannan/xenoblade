@@ -3188,7 +3188,7 @@ void cf::CfGameManager::playJumpOutEffects(u32 effectId,
             }
             if (soundId && i == 0) {
                 const ml::CVec3* pos = player->getPosVector();
-                CfSoundMan_PlayLinkedParam(1, soundId, (u32)pos,
+                CfSoundMan_PlayLinkedParam(1, soundId, pos,
                               1.0f, 30.0f);
             }
             player->setTransparency(0.0f);
@@ -3211,7 +3211,7 @@ void cf::CfGameManager::playJumpInEffects(u32 effectId, u32 soundId, float speed
             }
             if (soundId && i == 0) {
                 const ml::CVec3* pos = player->getPosVector();
-                CfSoundMan_PlayLinkedParam(1, soundId, (u32)pos,
+                CfSoundMan_PlayLinkedParam(1, soundId, pos,
                               1.0f, 30.0f);
             }
             player->stopFade();
@@ -3875,11 +3875,11 @@ bool cf::CfGameManager::isRealtimeEventActive() {
 void cf::CfGameManager::beginEventSequence() {
     gmGameFlags |= 0x400;
     ResInfoEntry* data = CfRes_getPreloadMapEntry();
-    data->field_0x2C->cancelPendingRead(data);
-    data->field_0x04 = 0;
+    data->mInfo->cancelPendingRead(data);
+    data->mResId = 0;
     data->data = 0;
-    data->field_0x28 = 0;
-    data->field_0x00 = 0;
+    data->mFile = 0;
+    data->mFlags = 0;
     data->field_0x24 = 0;
     data->field_0x20 = 0;
     KyoshinHeap::allocPreload(0x10, true);

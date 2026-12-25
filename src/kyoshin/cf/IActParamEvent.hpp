@@ -1,6 +1,8 @@
 #pragma once
 
+#include <stdlib.h>
 #include <types.h>
+#include <revolution/mtx/mtxtypes.h>
 
 class CActParamAnim;
 struct CfMoveParam;
@@ -10,11 +12,20 @@ struct CfMoveSndParam;
 // Request record passed to IActParamEvent::dispatchRequest.
 struct CfMoveReqParam {
     u8 _00_09[0xa];
-    u8 field_A;
+    u8 mMode;
     u8 field_B;
     f32 field_C_f;                // 0x0c (float-loaded)
-    u8 _10_1B[0xc];
-    char field_1C[8];             // 0x1c (ASCII digit)
+    Vec mPos;                     // 0x10 contact point of a ground probe, local to the node below
+    char mName[8];                // 0x1c node name (empty = the model's own matrix), number or command word
+
+    // name-guess: the number mName stands for, or `none` when it is not one.
+    int getNumber(int none) const {
+        int number = none;
+        if ((u8)(mName[0] - '0') <= 9) {
+            number = atoi(mName);
+        }
+        return number;
+    }
 
     enum Mode {
         CF_MOVE_REQUEST_MODE_GROUND_PROBE_A = 0,
@@ -44,20 +55,10 @@ struct CfMoveReqParam {
     };
 };
 
-// Retail interface at the +4 base of CModelDispMakeCrystal / CModelDispEquip /
-// CModelDisp, and the primary base of the cf::CfObjectImpl* classes. Its RTTI
-// name string lives in CfGameManager.rodata and the weak RTTI locator
-// (__RTTI__14IActParamEvent) in CtrlEnemy.sdata. CModelDisp's base list names
-// it and its DESTROYBASE record names the 0x40 weak destructor emitted in
-// CfGameManager.o. The eight virtuals are listed in retail vtable order; the
-// no-op default bodies are defined in
-// CActParamData.cpp and appear unoverridden in the derived vtables
-// (CModelDispMakeCrystal uses all eight).
-//
-// Single inline-empty destructor: MWCC elides the base-dtor call in derived
-// destructors. __declspec(novtable) matches the interface: no retail standalone
-// vtable for IActParamEvent exists, only its derived classes' compiler-emitted
-// tables.
+// Receiver of the events of a running action: the base of CModelDisp and its descendants
+// and of
+// the cf::CfObjectImpl classes. All events do nothing here; the defaults are in
+// CActParamData.cpp.
 class __declspec(novtable) IActParamEvent {
 public:
     virtual ~IActParamEvent() {}

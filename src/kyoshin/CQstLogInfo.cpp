@@ -1,10 +1,9 @@
-// Auto-scaffolded catalog TU for kyoshin/CQstLogInfo
-// Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/CQstLogInfo.hpp"
+#include "kyoshin/CFlagBuffer.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CTagProcessor.hpp"
 #include "kyoshin/code_80135FDC.hpp"
@@ -18,10 +17,9 @@
 #include <stdio.h>
 #include <nw4r/ut/ut_PackedFont.h>
 
-// Compiler-owned quest-log data tables.  The pointer values and their
-// pointee strings are exactly the retail .data/.rodata objects emitted by
-// this TU; writing them as ordinary initializers lets MWCC build the pool.
-char* sQstLogTplNames[] = {
+// The quests' texts are split into one file and one table for each map, as getQuestMapId
+// counts them.
+char* sQuestTextFiles[] = {
     "/common/jp/bdat_qs0000.bin",
     "/common/jp/bdat_qs0101.bin",
     "/common/jp/bdat_qs0201.bin",
@@ -54,7 +52,7 @@ char* sQstLogTplNames[] = {
     0,
 };
 
-char* sQstLogBdatColumnNames[] = {
+char* sQuestTextTables[] = {
     "MNU_qt0000",
     "MNU_qt0101",
     "MNU_qt0201",
@@ -85,80 +83,59 @@ char* sQstLogBdatColumnNames[] = {
     "MNU_qt2401",
 };
 
-#include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/CFlagBuffer.hpp"
-
-
-// Constructor: IWorkEvent base, the mMemRegion member ctor, then the
-// zero/default field init.
 CQstLogInfo::CQstLogInfo() : mMemRegion() {
     mFileHandle = nullptr;
-    mCommonArcHandle = nullptr;
-    mArcResAcc = 0;
+    mTextFileHandle = nullptr;
+    mAccessor = nullptr;
     mLayout = nullptr;
-    mInAnimTransform = nullptr;
-    mInfoInAnimTransform = nullptr;
+    mFrameAnim = nullptr;
+    mInfoAnim = nullptr;
     mTagProcessor = 0;
-    mLayoutActive = 0;
-    mState = 0;
-    mLoadedFlag = 0;
-    mReadyFlag = 1;
-    mQuestIdSlot = 0;
-    mBdatTable = 0;
+    mIsBuilt = 0;
+    mState = STATE_CLOSED;
+    mIsLoaded = 0;
+    mIsIdle = 1;
+    mQuestId = 0;
+    mTextTable = nullptr;
 }
 
-// Destructor: destroys the embedded scratch region, then frees the object
-// when the deleting-dtor flag is set (standard MWCC pattern).
 CQstLogInfo::~CQstLogInfo() {}
 
-// us-8022b2f8 - CQstLogInfo::LoadArcHandle
-// Load the quest-log arc into a mem2 file handle, then clear the loaded flag.
-void CQstLogInfo::LoadArcHandle() {
+void CQstLogInfo::loadLayout() {
     mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
-                                              "menu/jp/QstLogInfo.arc", this, 0, 0);
-    mLoadedFlag = 0;
+                                        "menu/jp/QstLogInfo.arc", this, 0, 0);
+    mIsLoaded = 0;
 }
 
-// Loads the quest-category arc: maps mQuestIdSlot through the quest-name table
-// (sQstLogTplNames) and reads the common archive file into mCommonArcHandle,
-// clearing the loaded flag mLoadedFlag.
-void CQstLogInfo::LoadCommonArchive() {
-    mCommonArcHandle = CDeviceFile::readCommonArchiveFile(
+// The texts of the quest, which come with the file of its map.
+void CQstLogInfo::loadQuestTexts() {
+    mTextFileHandle = CDeviceFile::readCommonArchiveFile(
         KyoshinHeap::getMenuBdatBuffer(),
-        sQstLogTplNames[getQuestMapId(mQuestIdSlot)], // name-guess: .data[0x78] of 30 quest TPL names ("t05.tpl", "mf00_reg20_cat06.tpl", …)
-        this, 0, 0);
-    mLoadedFlag = 0;
+        sQuestTextFiles[getQuestMapId(mQuestId)], this, 0, 0);
+    mIsLoaded = 0;
 }
 
-// State machine driver: while the quest-log info is active, dispatch on the
-// current state (1/2/4/5) to the per-state animation handlers, then advance
-// the layout animation by one frame.
-void CQstLogInfo::StepStateMachine() {
-    if (mLayoutActive == 0) return;
+void CQstLogInfo::update() {
+    if (!mIsBuilt) return;
     switch (mState) {
-    case 1: AdvanceState1To2(); break;
-    case 2: AdvanceState2To3(); break;
-    case 4: RewindState4To5(); break;
-    case 5: RewindState5To0(); break;
+    case STATE_OPENING_FRAME: stepOpen(); break;
+    case STATE_OPENING_INFO: stepOpenInfo(); break;
+    case STATE_CLOSING_INFO: stepCloseInfo(); break;
+    case STATE_CLOSING_FRAME: stepClose(); break;
     }
     mLayout->Animate(0);
 }
 
-// retail: if (mLayoutActive) tail drawLayout(mLayout, drawInfo passthrough, 0, 1)
-void CQstLogInfo::DrawLayoutTail(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mLayoutActive == 0) return;
+void CQstLogInfo::draw(nw4r::lyt::DrawInfo* drawInfo) {
+    if (!mIsBuilt) return;
     drawLayout(mLayout, drawInfo, 0, 1);
 }
 
-// Quest-log teardown: release the bdat handle, close the two arc handles,
-// delete the layout + tag processor, release the resource accessor and tear
-// down the scratch region.
-void CQstLogInfo::TeardownLayout() {
+void CQstLogInfo::release() {
     CBdat::clearEntry(2);
     closeFileHandle(&mFileHandle);
-    closeFileHandle(&mCommonArcHandle);
-    mLayoutActive = 0;
+    closeFileHandle(&mTextFileHandle);
+    mIsBuilt = 0;
     if (mLayout != nullptr) {
         delete mLayout;
         mLayout = nullptr;
@@ -167,124 +144,101 @@ void CQstLogInfo::TeardownLayout() {
         delete mTagProcessor;
         mTagProcessor = 0;
     }
-    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)mArcResAcc);
+    releaseArcResourceAccessor(mAccessor);
     mMemRegion.deleteRegion();
 }
 
-int CQstLogInfo::QstLogInfo_GetLoadedMark() { return mLoadedFlag; }
+int CQstLogInfo::isLoaded() { return mIsLoaded; }
 
-int CQstLogInfo::QstLogInfo_GetReadyMark() { return mReadyFlag; }
+int CQstLogInfo::isIdle() { return mIsIdle; }
 
-// Start the quest-log state machine: set mState=1, clear mReadyFlag,
-// run the state step and play sound 0x6d. Guarded by the state.
-void CQstLogInfo::Start() {
-    if (mState == 0) {
-        mState = 1;
-        mReadyFlag = 0;
-        SwapAnimEnablePair();
+void CQstLogInfo::open() {
+    if (mState == STATE_CLOSED) {
+        mState = STATE_OPENING_FRAME;
+        mIsIdle = 0;
+        enableFrameAnim();
         playUISound(0x6d);
     }
 }
 
-// Continue the quest-log machine when idle-at-step-3: set mState=4,
-// clear mReadyFlag, step and play sound 6.
-void CQstLogInfo::Resume() {
-    if (mState == 3) {
-        mState = 4;
-        mReadyFlag = 0;
-        SwapAnimEnableDual();
+void CQstLogInfo::close() {
+    if (mState == STATE_OPEN) {
+        mState = STATE_CLOSING_INFO;
+        mIsIdle = 0;
+        enableInfoAnim();
         playUISound(6);
     }
 }
 
-void CQstLogInfo::QstLogInfo_SetQuestIdSlot(u16 val) { mQuestIdSlot = val; }
+void CQstLogInfo::setQuestId(u16 questId) { mQuestId = questId; }
 
-// us-8022b5a8 - CQstLogInfo::AdvanceState1To2
-// If the mInAnimTransform animation finishes, transition to state 2.
-void CQstLogInfo::AdvanceState1To2() {
-    f32 frame = 1.0f;
-    nw4r::lyt::AnimTransform* anim = mInAnimTransform;
-    if (advanceAnimTransform(anim, frame) != 0) {
-        mState = 2;
-        SwapAnimEnableDual();
+void CQstLogInfo::stepOpen() {
+    if (advanceAnimTransform(mFrameAnim, 1.0f) != 0) {
+        mState = STATE_OPENING_INFO;
+        enableInfoAnim();
     }
 }
 
-// us-8022b5f4 - CQstLogInfo::AdvanceState2To3
-// If the mInfoInAnimTransform animation finishes, transition to state 3 and set mReadyFlag.
-void CQstLogInfo::AdvanceState2To3() {
-    f32 frame = 1.0f;
-    nw4r::lyt::AnimTransform* anim = mInfoInAnimTransform;
-    if (advanceAnimTransform(anim, frame) != 0) {
-        mState = 3;
-        mReadyFlag = 1;
+void CQstLogInfo::stepOpenInfo() {
+    if (advanceAnimTransform(mInfoAnim, 1.0f) != 0) {
+        mState = STATE_OPEN;
+        mIsIdle = 1;
     }
 }
 
-// us-8022b640 - CQstLogInfo::RewindState4To5
-// If the mInfoInAnimTransform animation is done (via AnimRewindFrame), transition to state 5.
-void CQstLogInfo::RewindState4To5() {
-    if (AnimRewindFrame(mInfoInAnimTransform, 1.0f) != 0) {
-        mState = 5;
-        SwapAnimEnablePair();
+void CQstLogInfo::stepCloseInfo() {
+    if (AnimRewindFrame(mInfoAnim, 1.0f) != 0) {
+        mState = STATE_CLOSING_FRAME;
+        enableFrameAnim();
     }
 }
 
-// us-8022b68c - CQstLogInfo::RewindState5To0
-// If the mInAnimTransform animation is done (via AnimRewindFrame), reset to state 0.
-void CQstLogInfo::RewindState5To0() {
-    if (AnimRewindFrame(mInAnimTransform, 1.0f) != 0) {
-        mState = 0;
-        mReadyFlag = 1;
+void CQstLogInfo::stepClose() {
+    if (AnimRewindFrame(mFrameAnim, 1.0f) != 0) {
+        mState = STATE_CLOSED;
+        mIsIdle = 1;
     }
 }
 
-// Same SetAnimationEnable shape as CQstLogList::QstLogList_ShowOpenAnim (FULL_MATCH).
-void CQstLogInfo::SwapAnimEnablePair() {
-    mLayout->SetAnimationEnable(mInfoInAnimTransform, false);
-    mLayout->SetAnimationEnable(mInAnimTransform, true);
+// The panel has two animations, for the frame and for the texts in it. Only one is
+// enabled at a time.
+void CQstLogInfo::enableFrameAnim() {
+    mLayout->SetAnimationEnable(mInfoAnim, false);
+    mLayout->SetAnimationEnable(mFrameAnim, true);
 }
 
-void CQstLogInfo::SwapAnimEnableDual() {
-    mLayout->SetAnimationEnable(mInAnimTransform, false);
-    mLayout->SetAnimationEnable(mInfoInAnimTransform, true);
+void CQstLogInfo::enableInfoAnim() {
+    mLayout->SetAnimationEnable(mFrameAnim, false);
+    mLayout->SetAnimationEnable(mInfoAnim, true);
 }
 
-// Full quest-log refresh: reset the log to the current quest id, then run the
-// name / description / pane-color / icon chain of sub-updates.
-void CQstLogInfo::RefreshQuestDisplay() {
-    ClearAllLogPanes();
-    u8 v = (u8)getGameFlag(mQuestIdSlot + FLAG_QUEST);
-    u32 idx = getQuestMapId(mQuestIdSlot);
-    UpdateNameIconPane(gQuestBdatTables[idx], mQuestIdSlot, v);
-    UpdateClearReasonPane(gQuestBdatTables[idx], mQuestIdSlot);
-    UpdateExpRewardPane(mBdatTable, mQuestIdSlot);
-    UpdateBandObjectives(gQuestBdatTables[idx], mQuestIdSlot, v);
-    UpdateTypeObjectives(gQuestBdatTables[idx], mQuestIdSlot, v);
+void CQstLogInfo::showQuest() {
+    clearPanes();
+    u8 state = (u8)getGameFlag(mQuestId + FLAG_QUEST);
+    u32 idx = getQuestMapId(mQuestId);
+    showTitle(gQuestBdatTables[idx], mQuestId, state);
+    showClient(gQuestBdatTables[idx], mQuestId);
+    showPurpose(mTextTable, mQuestId);
+    showObjectives(gQuestBdatTables[idx], mQuestId, state);
+    showRewards(gQuestBdatTables[idx], mQuestId, state);
 }
 
-// Name-pane + icon update for one quest entry: BDAT text lookup into the
-// layout, root-pane icon lookup, then a 'timg' texture resource select by the
-// quest-category column, applied to the icon pane.
-void CQstLogInfo::UpdateNameIconPane(BdatHeader* table, u32 key, u8 v) {
-    char* str = BdatGetPtrDirect(table, "title", key);
+// Title of the quest and the icon of its kind.
+void CQstLogInfo::showTitle(BdatHeader* table, u32 questId, u8 state) {
+    char* str = BdatGetPtrDirect(table, "title", questId);
     LayoutSetTextBoxFmtValue(mLayout, "txt_tit", str, 0);
-    nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
-        "pic_icon_tit", true);
-    u8 kind = BdatGetU8Direct(table, "qst_genre", key);
+    nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("pic_icon_tit", true);
+    u8 kind = BdatGetU8Direct(table, "qst_genre", questId);
     TPLPalette* res = 0;
     switch (kind) {
     case 0:
-        res = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)mArcResAcc)
-                  ->GetResource(0x74696D67, "mf00_reg00_qt01.tpl", 0);
+        res = static_cast<TPLPalette*>(mAccessor->GetResource('timg', "mf00_reg00_qt01.tpl", 0));
         break;
     case 1:
-        res = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)mArcResAcc)
-                  ->GetResource(0x74696D67, "mf00_reg00_qt02.tpl", 0);
+        res = static_cast<TPLPalette*>(mAccessor->GetResource('timg', "mf00_reg00_qt02.tpl", 0));
         break;
     case 3:
-        res = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)mArcResAcc)
-                  ->GetResource(0x74696D67, "mf00_reg00_qt03.tpl", 0);
+        res = static_cast<TPLPalette*>(mAccessor->GetResource('timg', "mf00_reg00_qt03.tpl", 0));
         break;
     }
     if (res != 0) {
@@ -293,28 +247,23 @@ void CQstLogInfo::UpdateNameIconPane(BdatHeader* table, u32 key, u8 v) {
     }
 }
 
-// Sets the quest-log "txt_clear" pane from the BDAT table `table`: looks up
-// the "purpose" column of row `key` (0x78), pushes it through the UTF-8
-// conversion (GetBdatNameByNumId) into the pane, then picks the follow-up text
-// ("cleared"/"uncleared"/level-up variants) by quest state and category and
-// updates the "txt_clear_reason" pane at 0xab.
-void CQstLogInfo::UpdateClearReasonPane(BdatHeader* table, u32 key) {
-    u16 v = BdatGetU16Direct(table, "npc_id", key);
-    const char* numName = GetBdatNameByNumId(BdatGetPtrDirect(
-        ::cf::CfBdat::spFldNpcListFileData, "name", v));
-    LayoutSetTextBoxFmtValue(mLayout, "txt_man", numName, 0);
-    int flag = 0;
-    if (v >= 0x36C && v <= 0x36E || v == 0x38C || v == 0x391 || v == 0x393) {
-        flag = 1;
+// Name of the person who gave the quest and the place where the player finds them.
+void CQstLogInfo::showClient(BdatHeader* table, u32 questId) {
+    u16 npcId = BdatGetU16Direct(table, "npc_id", questId);
+    const char* name = GetBdatNameByNumId(
+        BdatGetPtrDirect(cf::CfBdat::spFldNpcListFileData, "name", npcId));
+    LayoutSetTextBoxFmtValue(mLayout, "txt_man", name, 0);
+    int isUnknown = 0;
+    if (npcId >= 0x36C && npcId <= 0x36E || npcId == 0x38C || npcId == 0x391 || npcId == 0x393) {
+        isUnknown = 1;
     }
     char* str;
-    if (flag != 0) {
+    if (isUnknown != 0) {
         str = BdatTouchStringCell("MNU_quest", "name", 0x35);
     } else {
-        if (BdatGetU8Direct(table, "qst_genre", key) != 1) {
-            u16 v2 = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData,
-                                   "rlt_lnd", v);
-            str = BdatTouchStringCell("landmarklist", "name", v2);
+        if (BdatGetU8Direct(table, "qst_genre", questId) != 1) {
+            u16 landmark = BdatGetU16Direct(cf::CfBdat::spFldNpcListFileData, "rlt_lnd", npcId);
+            str = BdatTouchStringCell("landmarklist", "name", landmark);
         } else {
             str = BdatTouchStringCell("MNU_quest", "name", 0x35);
         }
@@ -322,496 +271,411 @@ void CQstLogInfo::UpdateClearReasonPane(BdatHeader* table, u32 key) {
     LayoutSetTextBoxFmtValue(mLayout, "txt_map", str, 0);
 }
 
-// Sets the quest-log "txt_exp" pane from the BDAT table `table`: looks up
-// the "purpose" column of row `key` and writes the result into the layout
-// (mTagProcessor selects the pane color/state).
-void CQstLogInfo::UpdateExpRewardPane(BdatHeader* table, u32 key) {
-    char* str = BdatGetPtrDirect(table, "purpose", key);
+void CQstLogInfo::showPurpose(BdatHeader* table, u32 questId) {
+    char* str = BdatGetPtrDirect(table, "purpose", questId);
     LayoutSetTextBoxFmtValue(mLayout, "txt_exp", str, mTagProcessor);
 }
 
-// Quest-log objective/sub-objective update. For each of the four level bands
-// (0x6f / 0x79 / 0x83 / 0xfc) it formats a pane name from the band-specific
-// format, looks the row up in the BDAT quest table, and binds the found text
-// into the layout; the odd/even variant of each format picks the column. The
-// kind != 1 path repeats the fixed rows (loop over i) and binds them by name.
-void CQstLogInfo::UpdateBandObjectives(BdatHeader* table, u32 key, u8 v) {
-    char bufE8[0x20];
-    char bufC8[0x20];
-    char bufA8[0x20];
-    char buf88[0x20];
-    char buf68[0x20];
-    char buf48[0x20];
-    char buf28[0x20];
-    char buf8[0x20];
-    if (BdatGetU8Direct(table, "order_succ_A", key) == 1) {
-        char* s = BdatGetPtrDirect(mBdatTable,
-                                "info_prog", key);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_subtit01", s,
-                      mTagProcessor);
-        mLayout->GetRootPane()->FindPaneByName(
-                          "txt_subtit01", true)->SetVisible(true);
-        mLayout->GetRootPane()->FindPaneByName(
-                          "pic_chbx01", true)->SetVisible(true);
-        if (v > 1) {
-            mLayout->GetRootPane()->FindPaneByName(
-                              "pic_ch01", true)->SetVisible(true);
+// The conditions of a quest, one line each: text, check box and the check mark for a
+// condition that is met. If the conditions must be met in order (order_succ_A), the quest
+// state tells how many are met. If not, the flags of each condition do. A quest that has to
+// be reported gets a line for it, a finished quest one for its end. A quest has two routes, A
+// and B: the states are odd on route A up to 0xFB, and even from 0xFC on.
+void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
+    if (BdatGetU8Direct(table, "order_succ_A", questId) == 1) {
+        char* text = BdatGetPtrDirect(mTextTable, "info_prog", questId);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_subtit01", text, mTagProcessor);
+        setPaneVisible("txt_subtit01", true);
+        setPaneVisible("pic_chbx01", true);
+        if (state > 1) {
+            setPaneVisible("pic_ch01", true);
         }
-        u32 idx = 1;
-        if (v >= 0x6F) {
-            bool odd = ((s32)v >= 0xFC ? v - 1 : v) & 1;
-            if (odd) {
-                sprintf(bufE8, "type_succ_A2");
+        u32 lines = 1;
+        if (state >= 0x6F) {
+            char name[0x20];
+            int kind = state;
+            if (kind >= 0xFC) kind--;
+            bool isRouteA = kind & 1;
+            if (isRouteA) {
+                sprintf(name, "type_succ_A2");
             } else {
-                sprintf(bufE8, "type_succ_B2");
+                sprintf(name, "type_succ_B2");
             }
-            u32 val = BdatGetU16Direct(table, bufE8, key);
-            if ((u16)val != 0) {
-                if (odd) {
-                    sprintf(bufE8, "info_succ_A1");
+            u16 goal = BdatGetU16Direct(table, name, questId);
+            if (goal != 0) {
+                if (isRouteA) {
+                    sprintf(name, "info_succ_A1");
                 } else {
-                    sprintf(bufE8, "info_succ_B1");
+                    sprintf(name, "info_succ_B1");
                 }
-                char* s2 = BdatGetPtrDirect(mBdatTable,
-                                         bufE8, key);
-                sprintf(bufE8, "txt_subtit%02d", 2);
-                LayoutSetTextBoxFmtValue(mLayout, bufE8, s2, mTagProcessor);
-                mLayout->GetRootPane()->FindPaneByName(
-                                  bufE8, true)->SetVisible(true);
-                sprintf(bufE8, "pic_chbx%02d", 2);
-                mLayout->GetRootPane()->FindPaneByName(
-                                  bufE8, true)->SetVisible(true);
-                if (v >= 0x79) {
-                    sprintf(bufE8, "pic_ch%02d", 2);
-                    mLayout->GetRootPane()->FindPaneByName(
-                                      bufE8, true)->SetVisible(true);
+                char* text = BdatGetPtrDirect(mTextTable, name, questId);
+                sprintf(name, "txt_subtit%02d", 2);
+                LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
+                setPaneVisible(name, true);
+                sprintf(name, "pic_chbx%02d", 2);
+                setPaneVisible(name, true);
+                if (state >= 0x79) {
+                    sprintf(name, "pic_ch%02d", 2);
+                    setPaneVisible(name, true);
                 }
-                idx = 2;
+                lines = 2;
             }
         }
-        if (v >= 0x79) {
-            bool odd = ((s32)v >= 0xFC ? v - 1 : v) & 1;
-            if (odd) {
-                sprintf(bufC8, "type_succ_A3");
+        if (state >= 0x79) {
+            char name[0x20];
+            int kind = state;
+            if (kind >= 0xFC) kind--;
+            bool isRouteA = kind & 1;
+            if (isRouteA) {
+                sprintf(name, "type_succ_A3");
             } else {
-                sprintf(bufC8, "type_succ_B3");
+                sprintf(name, "type_succ_B3");
             }
-            u32 val = BdatGetU16Direct(table, bufC8, key);
-            if ((u16)val != 0) {
-                if (odd) {
-                    sprintf(bufC8, "info_succ_A2");
+            u16 goal = BdatGetU16Direct(table, name, questId);
+            if (goal != 0) {
+                if (isRouteA) {
+                    sprintf(name, "info_succ_A2");
                 } else {
-                    sprintf(bufC8, "info_succ_B2");
+                    sprintf(name, "info_succ_B2");
                 }
-                char* s2 = BdatGetPtrDirect(mBdatTable,
-                                         bufC8, key);
-                sprintf(bufC8, "txt_subtit%02d", idx + 1);
-                LayoutSetTextBoxFmtValue(mLayout, bufC8, s2, mTagProcessor);
-                mLayout->GetRootPane()->FindPaneByName(
-                                  bufC8, true)->SetVisible(true);
-                sprintf(bufC8, "pic_chbx%02d", idx + 1);
-                mLayout->GetRootPane()->FindPaneByName(
-                                  bufC8, true)->SetVisible(true);
-                if (v >= 0x83) {
-                    sprintf(bufC8, "pic_ch%02d", idx + 1);
-                    mLayout->GetRootPane()->FindPaneByName(
-                                      bufC8, true)->SetVisible(true);
+                char* text = BdatGetPtrDirect(mTextTable, name, questId);
+                sprintf(name, "txt_subtit%02d", lines + 1);
+                LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
+                setPaneVisible(name, true);
+                sprintf(name, "pic_chbx%02d", lines + 1);
+                setPaneVisible(name, true);
+                if (state >= 0x83) {
+                    sprintf(name, "pic_ch%02d", lines + 1);
+                    setPaneVisible(name, true);
                 }
-                idx++;
+                lines++;
             }
         }
-        if (v >= 0x83) {
-            bool odd = ((s32)v >= 0xFC ? v - 1 : v) & 1;
-            if (odd) {
-                sprintf(bufA8, "type_succ_A4");
+        if (state >= 0x83) {
+            char name[0x20];
+            int kind = state;
+            if (kind >= 0xFC) kind--;
+            bool isRouteA = kind & 1;
+            if (isRouteA) {
+                sprintf(name, "type_succ_A4");
             } else {
-                sprintf(bufA8, "type_succ_B4");
+                sprintf(name, "type_succ_B4");
             }
-            u32 val = BdatGetU16Direct(table, bufA8, key);
-            if ((u16)val != 0) {
-                if (odd) {
-                    sprintf(bufA8, "info_succ_A3");
+            u16 goal = BdatGetU16Direct(table, name, questId);
+            if (goal != 0) {
+                if (isRouteA) {
+                    sprintf(name, "info_succ_A3");
                 } else {
-                    sprintf(bufA8, "info_succ_B3");
+                    sprintf(name, "info_succ_B3");
                 }
-                char* s2 = BdatGetPtrDirect(mBdatTable,
-                                         bufA8, key);
-                sprintf(bufA8, "txt_subtit%02d", idx + 1);
-                LayoutSetTextBoxFmtValue(mLayout, bufA8, s2, mTagProcessor);
-                mLayout->GetRootPane()->FindPaneByName(
-                                  bufA8, true)->SetVisible(true);
-                sprintf(bufA8, "pic_chbx%02d", idx + 1);
-                mLayout->GetRootPane()->FindPaneByName(
-                                  bufA8, true)->SetVisible(true);
-                if (v >= 0xFC) {
-                    sprintf(bufA8, "pic_ch%02d", idx + 1);
-                    mLayout->GetRootPane()->FindPaneByName(
-                                      bufA8, true)->SetVisible(true);
+                char* text = BdatGetPtrDirect(mTextTable, name, questId);
+                sprintf(name, "txt_subtit%02d", lines + 1);
+                LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
+                setPaneVisible(name, true);
+                sprintf(name, "pic_chbx%02d", lines + 1);
+                setPaneVisible(name, true);
+                if (state >= 0xFC) {
+                    sprintf(name, "pic_ch%02d", lines + 1);
+                    setPaneVisible(name, true);
                 }
-                idx++;
+                lines++;
             }
         }
-        if (v >= 0xFC) {
-            if (BdatGetU8Direct(table, "no_report", key) == 0) {
-                char* s2 = BdatGetPtrDirect(mBdatTable,
-                                         "info_report", key);
-                sprintf(buf88, "txt_subtit%02d", idx + 1);
-                LayoutSetTextBoxFmtValue(mLayout, buf88, s2, mTagProcessor);
-                mLayout->GetRootPane()->FindPaneByName(
-                                  buf88, true)->SetVisible(true);
-                sprintf(buf88, "pic_chbx%02d", idx + 1);
-                mLayout->GetRootPane()->FindPaneByName(
-                                  buf88, true)->SetVisible(true);
-                if (v >= 0xFE) {
-                    sprintf(buf88, "pic_ch%02d", idx + 1);
-                    mLayout->GetRootPane()->FindPaneByName(
-                                      buf88, true)->SetVisible(true);
+        if (state >= 0xFC) {
+            if (BdatGetU8Direct(table, "no_report", questId) == 0) {
+                char name[0x20];
+                char* text = BdatGetPtrDirect(mTextTable, "info_report", questId);
+                sprintf(name, "txt_subtit%02d", lines + 1);
+                LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
+                setPaneVisible(name, true);
+                sprintf(name, "pic_chbx%02d", lines + 1);
+                setPaneVisible(name, true);
+                if (state >= 0xFE) {
+                    sprintf(name, "pic_ch%02d", lines + 1);
+                    setPaneVisible(name, true);
                 }
-                idx++;
+                lines++;
             }
         }
-        if (v >= 0xFE) {
-            char* s2 = (v & 1) != 0
-                ? BdatGetPtrDirect(mBdatTable,
-                                "info_end_B", key)
-                : BdatGetPtrDirect(mBdatTable,
-                                "info_end_A", key);
-            sprintf(buf68, "txt_subtit%02d", idx + 1);
-            LayoutSetTextBoxFmtValue(mLayout, buf68, s2, mTagProcessor);
-            mLayout->GetRootPane()->FindPaneByName(
-                              buf68, true)->SetVisible(true);
+        if (state >= 0xFE) {
+            char name[0x20];
+            char* text = (state & 1) != 0
+                ? BdatGetPtrDirect(mTextTable, "info_end_B", questId)
+                : BdatGetPtrDirect(mTextTable, "info_end_A", questId);
+            sprintf(name, "txt_subtit%02d", lines + 1);
+            LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
+            setPaneVisible(name, true);
         }
     } else {
-        u32 idx;
-        char* s2;
-        char* s = BdatGetPtrDirect(mBdatTable,
-                                "info_prog", key);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_subtit01", s,
-                      mTagProcessor);
-        mLayout->GetRootPane()->FindPaneByName(
-                          "txt_subtit01", true)->SetVisible(true);
-        mLayout->GetRootPane()->FindPaneByName(
-                          "pic_chbx01", true)->SetVisible(true);
-        int kind = v;
+        u32 lines;
+        char* text;
+        char* progress = BdatGetPtrDirect(mTextTable, "info_prog", questId);
+        LayoutSetTextBoxFmtValue(mLayout, "txt_subtit01", progress, mTagProcessor);
+        setPaneVisible("txt_subtit01", true);
+        setPaneVisible("pic_chbx01", true);
+        int kind = state;
         if (kind >= 0xFC) kind--;
-        CFlagBuffer* queryBuf = UIWin_BuildFlagBuf(key);
-        bool odd = kind & 1;
-        u32 notOdd = !odd;
-        if (queryBuf->queryItemAvail(notOdd, 0) != 0) {
-            mLayout->GetRootPane()->FindPaneByName(
-                              "pic_ch01", true)->SetVisible(true);
+        CFlagBuffer* quest = UIWin_BuildFlagBuf(questId);
+        bool isRouteA = kind & 1;
+        u32 route = !isRouteA;
+        if (quest->queryItemAvail(route, 0) != 0) {
+            setPaneVisible("pic_ch01", true);
         }
+        char name[0x20];
         u8 i;
-        for (i = 0, idx = 1; i < 3; i++) {
-            if (odd) {
-                sprintf(buf48, "type_succ_A%d", i + 2);
+        for (i = 0, lines = 1; i < 3; i++) {
+            if (isRouteA) {
+                sprintf(name, "type_succ_A%d", i + 2);
             } else {
-                sprintf(buf48, "type_succ_B%d", i + 2);
+                sprintf(name, "type_succ_B%d", i + 2);
             }
-            u32 val = BdatGetU16Direct(table, buf48, key);
-            if ((u16)val != 0) {
-                if (odd) {
-                    sprintf(buf48, "info_succ_A%d", i + 1);
+            u16 goal = BdatGetU16Direct(table, name, questId);
+            if (goal != 0) {
+                if (isRouteA) {
+                    sprintf(name, "info_succ_A%d", i + 1);
                 } else {
-                    sprintf(buf48, "info_succ_B%d", i + 1);
+                    sprintf(name, "info_succ_B%d", i + 1);
                 }
-                s2 = BdatGetPtrDirect(mBdatTable,
-                                    buf48, key);
-                sprintf(buf48, "txt_subtit%02d", idx + 1);
-                LayoutSetTextBoxFmtValue(mLayout, buf48, s2, mTagProcessor);
-                mLayout->GetRootPane()->FindPaneByName(
-                                  buf48, true)->SetVisible(true);
-                sprintf(buf48, "pic_chbx%02d", idx + 1);
-                mLayout->GetRootPane()->FindPaneByName(
-                                  buf48, true)->SetVisible(true);
+                text = BdatGetPtrDirect(mTextTable, name, questId);
+                sprintf(name, "txt_subtit%02d", lines + 1);
+                LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
+                setPaneVisible(name, true);
+                sprintf(name, "pic_chbx%02d", lines + 1);
+                setPaneVisible(name, true);
                 if (i == 3) {
-                    if (v >= 0xFC) {
-                        sprintf(buf48, "pic_ch%02d", idx + 1);
-                        mLayout->GetRootPane()->FindPaneByName(
-                                          buf48, true)->SetVisible(true);
-                        idx++;
+                    if (state >= 0xFC) {
+                        sprintf(name, "pic_ch%02d", lines + 1);
+                        setPaneVisible(name, true);
+                        lines++;
                     }
                 } else {
-                    if (queryBuf->queryItemAvail(notOdd, i + 1) != 0) {
-                        sprintf(buf48, "pic_ch%02d", idx + 1);
-                        mLayout->GetRootPane()->FindPaneByName(
-                                          buf48, true)->SetVisible(true);
+                    if (quest->queryItemAvail(route, i + 1) != 0) {
+                        sprintf(name, "pic_ch%02d", lines + 1);
+                        setPaneVisible(name, true);
                     }
-                    idx++;
+                    lines++;
                 }
             }
         }
-        if (v >= 0xFC) {
-            if (BdatGetU8Direct(table, "no_report", key) == 0) {
-                s2 = BdatGetPtrDirect(mBdatTable,
-                                    "info_report", key);
-                sprintf(buf28, "txt_subtit%02d", idx + 1);
-                LayoutSetTextBoxFmtValue(mLayout, buf28, s2, mTagProcessor);
-                mLayout->GetRootPane()->FindPaneByName(
-                                  buf28, true)->SetVisible(true);
-                sprintf(buf28, "pic_chbx%02d", idx + 1);
-                mLayout->GetRootPane()->FindPaneByName(
-                                  buf28, true)->SetVisible(true);
-                if (v >= 0xFE) {
-                    sprintf(buf28, "pic_ch%02d", idx + 1);
-                    mLayout->GetRootPane()->FindPaneByName(
-                                      buf28, true)->SetVisible(true);
+        if (state >= 0xFC) {
+            if (BdatGetU8Direct(table, "no_report", questId) == 0) {
+                char name[0x20];
+                text = BdatGetPtrDirect(mTextTable, "info_report", questId);
+                sprintf(name, "txt_subtit%02d", lines + 1);
+                LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
+                setPaneVisible(name, true);
+                sprintf(name, "pic_chbx%02d", lines + 1);
+                setPaneVisible(name, true);
+                if (state >= 0xFE) {
+                    sprintf(name, "pic_ch%02d", lines + 1);
+                    setPaneVisible(name, true);
                 }
-                idx++;
+                lines++;
             }
         }
-        if (v >= 0xFE) {
-            s2 = (v & 1) != 0
-                ? BdatGetPtrDirect(mBdatTable,
-                                "info_end_B", key)
-                : BdatGetPtrDirect(mBdatTable,
-                                "info_end_A", key);
-            sprintf(buf8, "txt_subtit%02d", idx + 1);
-            LayoutSetTextBoxFmtValue(mLayout, buf8, s2, mTagProcessor);
-            mLayout->GetRootPane()->FindPaneByName(
-                              buf8, true)->SetVisible(true);
+        if (state >= 0xFE) {
+            char name[0x20];
+            text = (state & 1) != 0
+                ? BdatGetPtrDirect(mTextTable, "info_end_B", questId)
+                : BdatGetPtrDirect(mTextTable, "info_end_A", questId);
+            sprintf(name, "txt_subtit%02d", lines + 1);
+            LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
+            setPaneVisible(name, true);
         }
     }
 }
 
-// Quest-log objective/sub-objective update with per-band pane binding (see
-// CQstLogInfo::UpdateBandObjectives for the v >= 0xFE band). The two loops are identical except
-// for their pane-name formats and buffers; the switch maps the BDAT quest
-// type (v1) to the table that supplies the objective text.
-void CQstLogInfo::UpdateTypeObjectives(BdatHeader* table, u32 key, u8 v) {
+// Experience, money and up to three items that the quest gives. With reward_mes 1 the quest
+// shows no rewards, with 3 it hides the items until it is finished.
+void CQstLogInfo::showRewards(BdatHeader* table, u32 questId, u8 state) {
     char* str = 0;
-    if (v >= 0xFE) {
+    if (state >= 0xFE) {
         char text[0x20];
         char name[0x20];
-        u8 kind = BdatGetU8Direct(table, "reward_mes", key);
+        u8 kind = BdatGetU8Direct(table, "reward_mes", questId);
         if (kind == 1) {
-            LayoutSetTextBoxFmtValue(mLayout, "txt_item01",
-                          BdatTouchStringCell("MNU_quest",
-                                        "name", 0x33), 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_item01", BdatTouchStringCell("MNU_quest", "name", 0x33), 0);
             setLayoutTextBoxNumber(mLayout, "txt_gold00", 0);
             setLayoutTextBoxNumber(mLayout, "txt_exp01", 0);
             return;
         }
-        int a = (u16)BdatGetU16Direct(table, "reward_exp", key);
-        int b = (u16)BdatGetU16Direct(table, "reward_money", key);
-        setLayoutTextBoxNumber(mLayout, "txt_gold00", b * 10);
-        setLayoutTextBoxNumber(mLayout, "txt_exp01", a * 10);
+        int exp = BdatGetU16Direct(table, "reward_exp", questId);
+        int money = BdatGetU16Direct(table, "reward_money", questId);
+        setLayoutTextBoxNumber(mLayout, "txt_gold00", money * 10);
+        setLayoutTextBoxNumber(mLayout, "txt_exp01", exp * 10);
         for (u8 i = 0; i < 3; i++) {
-            if (v & 1) {
+            if (state & 1) {
                 sprintf(name, "reward_B%d", i + 1);
             } else {
                 sprintf(name, "reward_A%d", i + 1);
             }
-            u16 val = BdatGetU16Direct(table, name, key);
-            if (val != 0) {
-                u16 v1 = BdatGetItemType(val);
-                u16 v2 = BdatGetItemId(val);
-                switch (v1) {
+            u16 item = BdatGetU16Direct(table, name, questId);
+            if (item != 0) {
+                u16 type = BdatGetItemType(item);
+                u16 id = BdatGetItemId(item);
+                switch (type) {
                 case 2:
-                    str = BdatGetPtrDirect(::cf::CfBdat::spItmWpnListFileData,
-                                        "name", v2);
+                    str = BdatGetPtrDirect(cf::CfBdat::spItmWpnListFileData, "name", id);
                     break;
                 case 3:
-                    str = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData,
-                                        "name", v2);
+                    str = BdatGetPtrDirect(cf::CfBdat::spBtlSkillListFileData, "name", id);
                     break;
                 case 4:
                 case 5:
                 case 6:
                 case 7:
                 case 8:
-                    str = BdatGetPtrDirect(::cf::CfBdat::spItmEquipListFileData,
-                                        "name", v2);
+                    str = BdatGetPtrDirect(cf::CfBdat::spItmEquipListFileData, "name", id);
                     break;
                 case 9:
-                    str = BdatGetPtrDirect(::cf::CfBdat::spItmCrystalListFileData,
-                                        "name", v2);
+                    str = BdatGetPtrDirect(cf::CfBdat::spItmCrystalListFileData, "name", id);
                     break;
                 case 10:
-                    str = BdatGetPtrDirect(::cf::CfBdat::spItmCollectListFileData,
-                                        "name", v2);
+                    str = BdatGetPtrDirect(cf::CfBdat::spItmCollectListFileData, "name", id);
                     break;
                 case 11:
-                    str = BdatGetPtrDirect(::cf::CfBdat::spItmMaterialListFileData,
-                                        "name", v2);
+                    str = BdatGetPtrDirect(cf::CfBdat::spItmMaterialListFileData, "name", id);
                     break;
                 case 12:
-                    str = BdatGetPtrDirect(::cf::CfBdat::spItmValuableListFileData,
-                                        "name", v2);
+                    str = BdatGetPtrDirect(cf::CfBdat::spItmValuableListFileData, "name", id);
                     break;
                 case 13:
-                    str = BdatGetPtrDirect(::cf::CfBdat::spItmArtsListFileData,
-                                        "name", v2);
+                    str = BdatGetPtrDirect(cf::CfBdat::spItmArtsListFileData, "name", id);
                     break;
                 default:
                     break;
                 }
                 sprintf(name, "txt_item%02d", i + 1);
-                if (v1 == 3) {
-                    u8 x = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
-                                         "rankType", val);
+                if (type == 3) {
+                    u8 rank = BdatGetU8Direct(cf::CfBdat::spItmItemListFileData, "rankType", item);
                     const char* itemTable = "MNU_item";
                     sprintf(text, "%s%s", str,
-                            BdatTouchStringCell(itemTable,
-                                          "name",
-                                          0x1e - (x - 1)));
+                            BdatTouchStringCell(itemTable, "name", 0x1e - (rank - 1)));
                 } else {
                     sprintf(text, "%s", str);
                 }
                 LayoutSetTextBoxText(mLayout, name, text, 0);
             } else if (i == 0) {
-                str = BdatTouchStringCell("MNU_quest",
-                                    "name", 0x33);
+                str = BdatTouchStringCell("MNU_quest", "name", 0x33);
                 LayoutSetTextBoxFmtValue(mLayout, "txt_item01", str, 0);
             }
         }
     } else {
         char text[0x20];
         char name[0x20];
-        u8 kind = BdatGetU8Direct(table, "reward_mes", key);
+        u8 kind = BdatGetU8Direct(table, "reward_mes", questId);
         if (kind == 3) {
-            LayoutSetTextBoxFmtValue(mLayout, "txt_item01",
-                          BdatTouchStringCell("MNU_quest",
-                                        "name", 0x32), 0);
-            int a = (u16)BdatGetU16Direct(table, "reward_exp", key);
-            int b = (u16)BdatGetU16Direct(table, "reward_money", key);
-            setLayoutTextBoxNumber(mLayout, "txt_gold00", b * 10);
-            setLayoutTextBoxNumber(mLayout, "txt_exp01", a * 10);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_item01", BdatTouchStringCell("MNU_quest", "name", 0x32), 0);
+            int exp = BdatGetU16Direct(table, "reward_exp", questId);
+            int money = BdatGetU16Direct(table, "reward_money", questId);
+            setLayoutTextBoxNumber(mLayout, "txt_gold00", money * 10);
+            setLayoutTextBoxNumber(mLayout, "txt_exp01", exp * 10);
             return;
         }
         if (kind == 1) {
-            LayoutSetTextBoxFmtValue(mLayout, "txt_item01",
-                          BdatTouchStringCell("MNU_quest",
-                                        "name", 0x33), 0);
+            LayoutSetTextBoxFmtValue(mLayout, "txt_item01", BdatTouchStringCell("MNU_quest", "name", 0x33), 0);
             setLayoutTextBoxNumber(mLayout, "txt_gold00", 0);
             setLayoutTextBoxNumber(mLayout, "txt_exp01", 0);
             return;
         }
-        int a = (u16)BdatGetU16Direct(table, "reward_exp", key);
-        int b = (u16)BdatGetU16Direct(table, "reward_money", key);
-        setLayoutTextBoxNumber(mLayout, "txt_gold00", b * 10);
-        setLayoutTextBoxNumber(mLayout, "txt_exp01", a * 10);
+        int exp = BdatGetU16Direct(table, "reward_exp", questId);
+        int money = BdatGetU16Direct(table, "reward_money", questId);
+        setLayoutTextBoxNumber(mLayout, "txt_gold00", money * 10);
+        setLayoutTextBoxNumber(mLayout, "txt_exp01", exp * 10);
         for (u8 i = 0; i < 3; i++) {
-            if (v == 1) {
+            if (state == 1) {
                 sprintf(name, "reward_A%d", i + 1);
-            } else if (v >= 0xFC) {
-                if (v & 1) {
+            } else if (state >= 0xFC) {
+                if (state & 1) {
                     sprintf(name, "reward_B%d", i + 1);
                 } else {
                     sprintf(name, "reward_A%d", i + 1);
                 }
             } else {
-                if (v & 1) {
+                if (state & 1) {
                     sprintf(name, "reward_A%d", i + 1);
                 } else {
                     sprintf(name, "reward_B%d", i + 1);
                 }
             }
-            u16 val = BdatGetU16Direct(table, name, key);
-            if (val != 0) {
-                u16 v1 = BdatGetItemType(val);
-                u16 v2 = BdatGetItemId(val);
-                switch (v1) {
+            u16 item = BdatGetU16Direct(table, name, questId);
+            if (item != 0) {
+                u16 type = BdatGetItemType(item);
+                u16 id = BdatGetItemId(item);
+                switch (type) {
                 case 2:
-                    str = BdatGetPtrDirect(::cf::CfBdat::spItmWpnListFileData,
-                                        "name", v2);
+                    str = BdatGetPtrDirect(cf::CfBdat::spItmWpnListFileData, "name", id);
                     break;
                 case 3:
-                    str = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData,
-                                        "name", v2);
+                    str = BdatGetPtrDirect(cf::CfBdat::spBtlSkillListFileData, "name", id);
                     break;
                 case 4:
                 case 5:
                 case 6:
                 case 7:
                 case 8:
-                    str = BdatGetPtrDirect(::cf::CfBdat::spItmEquipListFileData,
-                                        "name", v2);
+                    str = BdatGetPtrDirect(cf::CfBdat::spItmEquipListFileData, "name", id);
                     break;
                 case 9:
-                    str = BdatGetPtrDirect(::cf::CfBdat::spItmCrystalListFileData,
-                                        "name", v2);
+                    str = BdatGetPtrDirect(cf::CfBdat::spItmCrystalListFileData, "name", id);
                     break;
                 case 10:
-                    str = BdatGetPtrDirect(::cf::CfBdat::spItmCollectListFileData,
-                                        "name", v2);
+                    str = BdatGetPtrDirect(cf::CfBdat::spItmCollectListFileData, "name", id);
                     break;
                 case 11:
-                    str = BdatGetPtrDirect(::cf::CfBdat::spItmMaterialListFileData,
-                                        "name", v2);
+                    str = BdatGetPtrDirect(cf::CfBdat::spItmMaterialListFileData, "name", id);
                     break;
                 case 12:
-                    str = BdatGetPtrDirect(::cf::CfBdat::spItmValuableListFileData,
-                                        "name", v2);
+                    str = BdatGetPtrDirect(cf::CfBdat::spItmValuableListFileData, "name", id);
                     break;
                 case 13:
-                    str = BdatGetPtrDirect(::cf::CfBdat::spItmArtsListFileData,
-                                        "name", v2);
+                    str = BdatGetPtrDirect(cf::CfBdat::spItmArtsListFileData, "name", id);
                     break;
                 default:
                     break;
                 }
                 sprintf(name, "txt_item%02d", i + 1);
-                if (v1 == 3) {
-                    u8 x = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
-                                         "rankType", val);
+                if (type == 3) {
+                    u8 rank = BdatGetU8Direct(cf::CfBdat::spItmItemListFileData, "rankType", item);
                     const char* itemTable = "MNU_item";
                     sprintf(text, "%s%s", str,
-                            BdatTouchStringCell(itemTable,
-                                          "name",
-                                          0x1e - (x - 1)));
+                            BdatTouchStringCell(itemTable, "name", 0x1e - (rank - 1)));
                 } else {
                     sprintf(text, "%s", str);
                 }
                 LayoutSetTextBoxText(mLayout, name, text, 0);
             } else if (i == 0) {
-                str = BdatTouchStringCell("MNU_quest",
-                                    "name", 0x33);
+                str = BdatTouchStringCell("MNU_quest", "name", 0x33);
                 LayoutSetTextBoxFmtValue(mLayout, "txt_item01", str, 0);
             }
         }
     }
 }
 
-// Quest-log reset: clears every quest-name / objective / status pane back to
-// the empty string (pool+0x2a2) and resets the state panes' visibility.
-void CQstLogInfo::ClearAllLogPanes() {
+void CQstLogInfo::clearPanes() {
     LayoutSetTextBoxFmtValue(mLayout, "txt_tit", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_man", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_map", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_exp", "", 0);
-    mLayout->GetRootPane()->FindPaneByName(
-                      "pic_icon_tit", true)->SetVisible(false);
+    setPaneVisible("pic_icon_tit", false);
     LayoutSetTextBoxFmtValue(mLayout, "txt_subtit01", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_subtit02", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_subtit03", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_subtit04", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_subtit05", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_subtit06", "", 0);
-    mLayout->GetRootPane()->FindPaneByName(
-                      "pic_chbx01", true)->SetVisible(false);
-    mLayout->GetRootPane()->FindPaneByName(
-                      "pic_chbx02", true)->SetVisible(false);
-    mLayout->GetRootPane()->FindPaneByName(
-                      "pic_chbx03", true)->SetVisible(false);
-    mLayout->GetRootPane()->FindPaneByName(
-                      "pic_chbx04", true)->SetVisible(false);
-    mLayout->GetRootPane()->FindPaneByName(
-                      "pic_chbx05", true)->SetVisible(false);
-    mLayout->GetRootPane()->FindPaneByName(
-                      "pic_chbx06", true)->SetVisible(false);
-    mLayout->GetRootPane()->FindPaneByName(
-                      "pic_ch01", true)->SetVisible(false);
-    mLayout->GetRootPane()->FindPaneByName(
-                      "pic_ch02", true)->SetVisible(false);
-    mLayout->GetRootPane()->FindPaneByName(
-                      "pic_ch03", true)->SetVisible(false);
-    mLayout->GetRootPane()->FindPaneByName(
-                      "pic_ch04", true)->SetVisible(false);
-    mLayout->GetRootPane()->FindPaneByName(
-                      "pic_ch05", true)->SetVisible(false);
-    mLayout->GetRootPane()->FindPaneByName(
-                      "pic_ch06", true)->SetVisible(false);
+    setPaneVisible("pic_chbx01", false);
+    setPaneVisible("pic_chbx02", false);
+    setPaneVisible("pic_chbx03", false);
+    setPaneVisible("pic_chbx04", false);
+    setPaneVisible("pic_chbx05", false);
+    setPaneVisible("pic_chbx06", false);
+    setPaneVisible("pic_ch01", false);
+    setPaneVisible("pic_ch02", false);
+    setPaneVisible("pic_ch03", false);
+    setPaneVisible("pic_ch04", false);
+    setPaneVisible("pic_ch05", false);
+    setPaneVisible("pic_ch06", false);
     LayoutSetTextBoxFmtValue(mLayout, "txt_item01", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_item02", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_item03", "", 0);
@@ -819,33 +683,21 @@ void CQstLogInfo::ClearAllLogPanes() {
     LayoutSetTextBoxFmtValue(mLayout, "txt_exp01", "", 0);
 }
 
-// File-load completion callback for the two quest-log arc handles. The
-// quest-log arc (mFileHandle) builds the layout; the common archive
-// (mCommonArcHandle) primes the quest-category BDAT table (mBdatTable) and refreshes
-// the whole log display.
 bool CQstLogInfo::OnFileEvent(CEventFile* event) {
     if (mFileHandle == event->mFileHandle) {
-        mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x10000,
-                                "CQstLogInfo", 0);
+        mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x10000, "CQstLogInfo", 0);
         CLayoutRegionScope guard(&mMemRegion);
         u8* fileData = (u8*)mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
-        mArcResAcc = (u32)CLibLayout::createArcResourceAccessor();
-        ((nw4r::lyt::ArcResourceAccessor*)mArcResAcc)->Attach(
-            fileData, "arc");
-        buildLayout(&mLayout, (nw4r::lyt::ArcResourceAccessor*)mArcResAcc,
-                      "mf30_qst_dtl.brlyt");
-        bindLayoutAnimTransform(mLayout, &mInAnimTransform,
-                      (nw4r::lyt::ArcResourceAccessor*)mArcResAcc,
-                      "mf30_qst_dtl_in.brlan");
-        bindLayoutAnimTransform(mLayout, &mInfoInAnimTransform,
-                      (nw4r::lyt::ArcResourceAccessor*)mArcResAcc,
-                      "mf30_qst_dtl_info_in.brlan");
+        mAccessor = CLibLayout::createArcResourceAccessor();
+        mAccessor->Attach(fileData, "arc");
+        buildLayout(&mLayout, mAccessor, "mf30_qst_dtl.brlyt");
+        bindLayoutAnimTransform(mLayout, &mFrameAnim, mAccessor, "mf30_qst_dtl_in.brlan");
+        bindLayoutAnimTransform(mLayout, &mInfoAnim, mAccessor, "mf30_qst_dtl_info_in.brlan");
 
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-        ApplyFontToTxtPanes(rootPane,
-            CDeviceFont::getFontInfo(1)->getFont());
+        ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
 
         nw4r::ut::PackedFont* font9C = getBattleFont02();
         if (font9C != 0) {
@@ -853,34 +705,28 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
             setLayoutTextBoxFont(mLayout, "txt_gold01", font9C);
             setLayoutTextBoxFont(mLayout, "txt_exp01", font9C);
         }
-        LayoutSetTextBoxFmtValue(mLayout, "txt_gold01",
-                      BdatTouchStringCell("MNU_item",
-                                    "name", 3), 0);
-        this->SwapAnimEnablePair();
+        LayoutSetTextBoxFmtValue(mLayout, "txt_gold01", BdatTouchStringCell("MNU_item", "name", 3), 0);
+        enableFrameAnim();
         mLayout->Animate(0);
         char buf[0x18];
         for (u8 i = 1; i <= 6; i++) {
             sprintf(buf, "txt_subtit%02d", i);
-            nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
-                buf, true);
-            static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(
-                mTagProcessor);
+            nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
+            static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(mTagProcessor);
         }
-        nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
-            "txt_exp", true);
-        static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(
-            mTagProcessor);
-        mLoadedFlag = 1;
-        mLayoutActive = 1;
+        nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("txt_exp", true);
+        static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(mTagProcessor);
+        mIsLoaded = 1;
+        mIsBuilt = 1;
         mFileHandle = 0;
         mMemRegion.validateHeap();
         return 1;
-    } else if (mCommonArcHandle == event->mFileHandle) {
-        CBdat::setBdatEntry(2, mCommonArcHandle->getData());
-        mBdatTable = CBdat::getInstance()->getFP(sQstLogBdatColumnNames[getQuestMapId(mQuestIdSlot)]); // name-guess: .data[0x70] of BDAT column strings ("d%s", "eva_rate", "pc_arts", …)
-        this->RefreshQuestDisplay();
-        mLoadedFlag = 1;
-        mCommonArcHandle = 0;
+    } else if (mTextFileHandle == event->mFileHandle) {
+        CBdat::setBdatEntry(2, mTextFileHandle->getData());
+        mTextTable = CBdat::getInstance()->getFP(sQuestTextTables[getQuestMapId(mQuestId)]);
+        showQuest();
+        mIsLoaded = 1;
+        mTextFileHandle = 0;
         return 1;
     }
     return 0;

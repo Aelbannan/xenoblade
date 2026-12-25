@@ -719,7 +719,7 @@ unk28_done:
                     holder.get()->startEnumObjects(0x20, 0x800);
                     if (holder.get()->mObjList.mCount != 0) {
                         u32 idx = rand() % holder.get()->mObjList.mCount;
-                        e->mValue = static_cast<cf::CfObject*>(holder.get()->getObjectAt(idx))->mObjectId;
+                        e->mValue = holder.get()->getObjectAt(idx)->mObjectId;
                     }
                 }
                 break;

@@ -1616,8 +1616,7 @@
   "src/kyoshin/CPresentWin.hpp": {},
   "src/kyoshin/CPresentWinClass.hpp": {},
   "src/kyoshin/CQstLogInfo.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 3
+   "c_style_prim_ptr_cast": 1
   },
   "src/kyoshin/CQstLogInfo.hpp": {},
   "src/kyoshin/CQstLogList.cpp": {
@@ -1802,7 +1801,7 @@
    "cpp_undef": 1,
    "goto_count": 57,
    "ptr_to_int_cast": 32,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cf/CBattleManager.hpp": {},
   "src/kyoshin/cf/CBattleManagerApi.hpp": {},
@@ -1917,7 +1916,7 @@
    "c_style_prim_ptr_cast": 2,
    "const_cast": 1,
    "extern_cpp_decl": 1,
-   "ptr_to_int_cast": 3,
+   "ptr_to_int_cast": 1,
    "reinterpret_cast": 2,
    "void_ptr": 7
   },
@@ -1926,7 +1925,6 @@
    "c_style_prim_ptr_cast": 9,
    "c_style_ptr_cast": 3,
    "pseudo_member": 5,
-   "ptr_to_int_cast": 2,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfGimmick.hpp": {
@@ -1966,12 +1964,8 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfHikariItemManager.hpp": {},
-  "src/kyoshin/cf/CfMapEffectManager.cpp": {
-   "void_ptr": 1
-  },
-  "src/kyoshin/cf/CfMapEffectManager.hpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/cf/CfMapEffectManager.cpp": {},
+  "src/kyoshin/cf/CfMapEffectManager.hpp": {},
   "src/kyoshin/cf/CfMapItemManager.cpp": {},
   "src/kyoshin/cf/CfMapItemManager.hpp": {},
   "src/kyoshin/cf/CfMapMineManager.cpp": {
@@ -1995,23 +1989,19 @@
    "void_ptr": 6
   },
   "src/kyoshin/cf/CfObjectEnumList.cpp": {
-   "cpp_undef": 3,
-   "void_ptr": 1
+   "cpp_undef": 3
   },
-  "src/kyoshin/cf/CfObjectEnumList.hpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/cf/CfObjectEnumList.hpp": {},
   "src/kyoshin/cf/CfObjectMove.cpp": {},
   "src/kyoshin/cf/CfObjectSelectorObj.cpp": {},
   "src/kyoshin/cf/CfPadData.hpp": {},
   "src/kyoshin/cf/CfPadTask.cpp": {},
   "src/kyoshin/cf/CfPadTask.hpp": {},
   "src/kyoshin/cf/CfRes.cpp": {
-   "c_style_prim_ptr_cast": 3,
-   "c_style_ptr_cast": 1,
+   "c_style_prim_ptr_cast": 1,
    "extern_cpp_decl": 2,
    "pseudo_member": 7,
-   "reinterpret_cast": 2,
+   "reinterpret_cast": 3,
    "void_ptr": 24
   },
   "src/kyoshin/cf/CfRes.hpp": {
@@ -2037,13 +2027,8 @@
   "src/kyoshin/cf/CfResReloadImpl.hpp": {},
   "src/kyoshin/cf/CfResReloadViews.hpp": {},
   "src/kyoshin/cf/CfResTag.hpp": {},
-  "src/kyoshin/cf/CfResTboxImpl.cpp": {
-   "c_style_prim_ptr_cast": 5,
-   "c_style_ptr_cast": 1
-  },
-  "src/kyoshin/cf/CfResTboxImpl.hpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/cf/CfResTboxImpl.cpp": {},
+  "src/kyoshin/cf/CfResTboxImpl.hpp": {},
   "src/kyoshin/cf/CfScript.cpp": {},
   "src/kyoshin/cf/CfScript.hpp": {},
   "src/kyoshin/cf/CfSoundMan.cpp": {
@@ -2141,7 +2126,7 @@
   "src/kyoshin/cf/chain/CChainActor.hpp": {},
   "src/kyoshin/cf/chain/CChainActorEne.cpp": {
    "c_style_ptr_cast": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cf/chain/CChainActorEne.hpp": {},
   "src/kyoshin/cf/chain/CChainActorInline.hpp": {},
@@ -2194,7 +2179,6 @@
    "c_style_prim_ptr_cast": 1
   },
   "src/kyoshin/cf/code_801C1064.cpp": {
-   "reinterpret_cast": 1,
    "void_ptr": 3
   },
   "src/kyoshin/cf/code_801C2C14.cpp": {
@@ -2252,7 +2236,6 @@
   "src/kyoshin/cf/object/CfObjectMap.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1,
-   "reinterpret_cast": 1,
    "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectMap.hpp": {
@@ -2418,19 +2401,13 @@
    "goto_count": 6
   },
   "src/kyoshin/cfsys/CfObjectImplEne.hpp": {},
-  "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
-   "c_style_ptr_cast": 3,
-   "ptr_to_int_cast": 1
-  },
-  "src/kyoshin/cfsys/CfObjectImplMove.hpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/cfsys/CfObjectImplMove.cpp": {},
+  "src/kyoshin/cfsys/CfObjectImplMove.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplNpc.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplNpc.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplObj.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplObj.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplPc.cpp": {
-   "c_style_prim_ptr_cast": 5,
    "goto_count": 1
   },
   "src/kyoshin/cfsys/CfObjectImplPc.hpp": {},
@@ -2474,7 +2451,6 @@
   "src/kyoshin/code_80135FDC.cpp": {
    "c_style_prim_ptr_cast": 2,
    "deref_arith": 1,
-   "goto_count": 7,
    "reinterpret_cast": 12,
    "void_ptr": 1
   },
@@ -2825,11 +2801,7 @@
   "src/kyoshin/plugin/ocThread.cpp": {},
   "src/kyoshin/plugin/ocThread.hpp": {},
   "src/kyoshin/plugin/ocUnit.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 13,
-   "extern_cpp_decl": 3,
-   "reinterpret_cast": 1,
-   "void_ptr": 3
+   "c_style_prim_ptr_cast": 1
   },
   "src/kyoshin/plugin/ocUnit.hpp": {
    "extern_c_nonlbl_decl": 1
@@ -2866,9 +2838,7 @@
   },
   "src/kyoshin/plugin/pluginTime.cpp": {},
   "src/kyoshin/plugin/pluginTime.hpp": {},
-  "src/kyoshin/plugin/pluginUi.cpp": {
-   "c_style_ptr_cast": 2
-  },
+  "src/kyoshin/plugin/pluginUi.cpp": {},
   "src/kyoshin/plugin/pluginUi.hpp": {},
   "src/kyoshin/plugin/pluginUnit.cpp": {},
   "src/kyoshin/plugin/pluginVoice.cpp": {},
@@ -7013,6 +6983,14 @@
    "to": 1,
    "date": "2026-12-25",
    "reason": "getGemSlot is const, but the item functions return the gem record for writing (retail WriteArtsSlotIn reloads it, so it is not const there), so getSlotGem cannot take a const item. One cast inside the getter"
+  },
+  {
+   "tu": "src/kyoshin/cf/CfRes.cpp",
+   "metric": "reinterpret_cast",
+   "from": 2,
+   "to": 3,
+   "date": "2026-12-25",
+   "reason": "CfRes_extType returns the typed file data (CtrlRemoteBuf) at a byte offset in the archive. The old version returned char and left the cast to the callers"
   }
  ]
 }

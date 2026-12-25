@@ -257,7 +257,7 @@ int playSeCommon(VMThread* pThread) {
         u16 handle = cf::CfSoundMan::playActorSound(0, id, fadeFrames, 1, volume);
         cf::CfSoundSlot* entry = CfSoundMan_TouchSlotById(handle);
         if (entry != nullptr) {
-            entry->field_0x2A |= 0x20;
+            entry->mFlags |= 0x20;
         }
     }
     return 0;
@@ -297,7 +297,7 @@ int playSeMap(VMThread* pThread) {
         u16 handle = cf::CfSoundMan::playActorSound(1, id, fadeFrames, 1, volume);
         cf::CfSoundSlot* entry = CfSoundMan_TouchSlotById(handle);
         if (entry != nullptr) {
-            entry->field_0x2A |= 0x20;
+            entry->mFlags |= 0x20;
         }
     }
     return 0;

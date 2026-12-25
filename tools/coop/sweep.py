@@ -63,7 +63,7 @@ OUT = Path(os.environ.get("XB_SWEEP_OUT", "/tmp/xb/sweep/results.jsonl"))
 PRELUDE = ("template <typename T> inline T swValue(T v) { return v; }\n"
            "template <typename T> inline const T& swRef(const T& v) { return v; }\n"
            "template <typename T> inline T swRead(const T* p) { return *p; }\n")        # a load inside the inline, as in a getter: not the same as swValue
-PROBE_ONLY = frozenset({"value", "block", "local-out"})
+PROBE_ONLY = frozenset({"value", "block", "local-out", "expr"})
 SCALARS = {"u8": ["int", "u32"], "s8": ["int"], "u16": ["int", "u32", "s16"], "s16": ["int", "u16"], "u32": ["int", "u16", "u8"],
            "s32": ["int", "u32"], "int": ["u32", "u16", "u8", "s16", "s32"], "bool": ["int", "u8"], "BOOL": ["bool", "int"],
            "long": ["int"], "unsigned int": ["int"]}
@@ -713,9 +713,9 @@ class Gen(FnModel):
 
         for items in self.blocks():
             for i, s in enumerate(items):
-                for n in (2, 3):
-                    if i >= n - 1 and all(q.kind in ("simple", "decl") for q in items[i - n + 1:i + 1]):
-                        run(items, i - n + 1, i, f"{n} statements")
+                for n in (1, 2, 3):      # 1: the same statement one inline call deeper
+                    if i >= n - 1 and all(q.kind in ("simple", "decl") for q in items[i - n + 1:i + 1]) and (n > 1 or s.exprs):
+                        run(items, i - n + 1, i, f"{n} statement{'s' if n > 1 else ''}")
                 if s.kind in ("if", "for", "while", "do", "switch"):
                     run(items, i, i, "statement")
                     for back in (1, 2, 3):
@@ -818,13 +818,15 @@ class State:
     text: str
     helpers: tuple = ()
     way: tuple = ()
+    callees: tuple | None = None        # its own form of the functions in ctx["callees"], in the same order
 
 
 def with_muts(st: State, muts) -> State | None:
     ed = [e for m in muts for e in m.edits]
     if not edits_compatible(ed):
         return None
-    return State(apply_edits(st.text, ed), tuple(dict.fromkeys(st.helpers + tuple(h for m in muts for h in m.helpers))), st.way + tuple(f"{m.kind}: {m.desc}" for m in muts))
+    return State(apply_edits(st.text, ed), tuple(dict.fromkeys(st.helpers + tuple(h for m in muts for h in m.helpers))), st.way + tuple(f"{m.kind}: {m.desc}" for m in muts),
+                 st.callees)
 
 
 # --------------------------------------------------------------------------- compiling (worker processes)
@@ -958,25 +960,35 @@ def score(c: dict, fn) -> tuple[int, int, str]:
     return memo[h]
 
 
+def prelude(c: dict) -> str:
+    return PRELUDE if not c["file"].endswith(".c") else ""
+
+
 def helper_def(h, idx: str) -> str:
     ret, name, params, body, cls = h
+    if ret.startswith("template"):
+        ret, _, tail = ret.rpartition("> ")
+        return f"{ret}> inline {tail} {name.replace('@', idx)}({params}) {{ {body} }}\n"
     return f"inline {ret} {cls}{name.replace('@', idx)}({params}) {{ {body.replace('@', idx)} }}\n"
 
 
-def helper_decl(h, idx: str) -> str:
-    return re.sub(r"\s+", " ", f"inline {h[0]} {h[1].replace('@', idx)}({h[2]});") + "\n"
+def helper_decl(h, idx: str, static: bool = False) -> str:
+    if h[0].startswith("template"):     # stands outside the class
+        return ""
+    return re.sub(r"\s+", " ", f"{'static ' if static else ''}inline {h[0]} {h[1].replace('@', idx)}({h[2]});") + "\n"
 
 
 def assemble(c: dict, items: list[tuple[int, State]]) -> tuple[dict, dict]:
     """The unit with a renamed copy of the function per variant, and who owns which lines."""
+    callees = lambda st: c["callees"] if st.callees is None else st.callees
     src, end = c["src"], c["end"]
-    head = src[:c["start"]] + PRELUDE + src[c["start"]:end] + "\n"
+    head = src[:c["start"]] + prelude(c) + src[c["start"]:end] + "\n"
     line = head.count("\n") + 1
     parts, decls, own = [], [], {}
     inside = c["header"] == c["file"]
     if inside:      # the class stands in the unit: its new lines come first
         cut = c["class_at"][0]
-        k = sum(1 + len(st.helpers) + sum(bool(re.search(rf"::{re.escape(n)}\s*\(", x[:x.find("{")])) for n, x in c["callees"]) for _, st in items) + 2
+        k = sum(1 + sum(not h[0].startswith("template") for h in st.helpers) + sum(bool(re.search(rf"::{re.escape(n)}\s*\(", x[:x.find("{")])) for n, x in callees(st)) for _, st in items) + 2
         line += k
     pat = re.compile(rf"((?:\w+::)*)({re.escape(c['name'])})(\s*\()")
     if c["header"]:
@@ -991,9 +1003,9 @@ def assemble(c: dict, items: list[tuple[int, State]]) -> tuple[dict, dict]:
         new = st.text[:m.start(2)] + f"{c['name']}_sw{i}" + st.text[m.end(2):]
         new = re.sub(r"^(\s*)(?:(?:static|inline) )+", r"\1", new)
         copies = []
-        for n, d in c["callees"]:
+        for n, d in callees(st):
             copies.append(d)
-        for n, _ in c["callees"]:       # own copies of what only this function calls
+        for n, _ in callees(st):        # own copies of what only this function calls
             pn = re.compile(rf"(?<![\w.>~]){re.escape(n)}(?=\s*\()")
             new, copies = pn.sub(f"{n}_sw{i}", new), [pn.sub(f"{n}_sw{i}", x) for x in copies]
         text = "".join(helper_def(h, idx) for h in st.helpers) + "".join(x + "\n" for x in copies) + new.replace("_@(", f"_{i}(") + "\n"
@@ -1003,7 +1015,7 @@ def assemble(c: dict, items: list[tuple[int, State]]) -> tuple[dict, dict]:
         line += n
         parts.append(text)
         if c["member"]:
-            d = "".join(helper_decl(h, idx) for h in st.helpers)
+            d = "".join(helper_decl(h, idx, c["static"]) for h in st.helpers)
             for x in [*copies, new]:
                 sig = re.sub(r"\s+", " ", re.sub(r"//[^\n]*", "", x[:x.find("{")])).strip()
                 if re.search(r"(?:\w+::)+~?\w+_sw\d+\s*\(", sig):
@@ -1066,10 +1078,17 @@ def measure(path: str, items: list[tuple[int, State]]) -> list[tuple[int, tuple 
 def alone(c: dict, st: State):
     """(score, function) of a variant in the function's own place."""
     helpers = "".join(helper_def(h, "0") for h in st.helpers)
-    files = {c["file"]: c["src"][:c["start"]] + (PRELUDE if "sw" in st.text else "") + helpers + st.text.replace("_@(", "_0(") + c["src"][c["end"]:]}
+    before, after = c["src"][:c["start"]], c["src"][c["end"]:]
+    for (_, old), (_, new) in zip(c["callees"], st.callees or ()):
+        if old != new:
+            before, after = before.replace(old, new), after.replace(old, new)
+    asks = "sw" in st.text or any("sw" in x for _, x in st.callees or ())
+    # an edited callee may use the helpers too, and stands further up: they go before the first definition
+    at = min([before.find(x) for _, x in st.callees or () if x in before] or [len(before)]) if asks else len(before)
+    files = {c["file"]: before[:at] + (prelude(c) if asks else "") + helpers + before[at:] + st.text.replace("_@(", "_0(") + after}
     if c["header"]:
         at, back = c["class_at"]
-        extra = "".join(helper_decl(h, "0") for h in st.helpers) if c["member"] else ""
+        extra = "".join(helper_decl(h, "0", c["static"]) for h in st.helpers) if c["member"] else ""
         sig = ""
         if c["clone"] and c["member"]:
             a, b = (re.sub(r"\s+", " ", x[:x.find("{")]).strip() for x in (st.text, c["src"][c["start"]:c["end"]]))
@@ -1228,8 +1247,15 @@ def make_ctx(unit: dict, symbol: str, replace=(), nth: int = 0) -> dict | str:
                     break
                 c.update(header=rel, header_text=tx, class_at=at)
                 break
+        used = re.findall(r"(?m)^using namespace (?:::)?([\w:]+);", src[:span[0]])
+        if used and c["header"] and c["header"] != f:      # the copies are declared in the class with the names of the .cpp file
+            tx, line = c["header_text"], "".join(f"using namespace ::{n}; " for n in dict.fromkeys(used))
+            k = re.search(rf"^[ \t]*(class|struct)\s+{re.escape(cls)}\b[^;{{(]*\{{", tx, re.M).start()
+            c.update(header_text=tx[:k] + line + tx[k:], class_at=(c["class_at"][0] + len(line), c["class_at"][1]))
         if c["header"] is None:
             c["clone"] = False
+        else:
+            c["static"] = re.search(rf"\bstatic\b[^;{{}}]*\b{re.escape(m[2])}\s*\(", _strip_comments_keep_lines(c["header_text"])) is not None
     return c
 
 
@@ -1292,7 +1318,8 @@ class Search:
         finally:
             shutil.rmtree(work, ignore_errors=True)
 
-    def search(self) -> dict:
+    def setup(self) -> tuple[State, tuple] | dict:
+        """Make the fast probe and prove it: (unchanged source, its score), or the result when there is nothing to search."""
         c, nth = self.c, 0
         base = State(c["src"][c["start"]:c["end"]])
         b, _ = self.pool.submit(confirm, str(self.path), base).result()
@@ -1330,6 +1357,13 @@ class Search:
                     return dict(status="deferred", base=b[0], note="needs one compile per variant")
                 self.path = self.path.with_name("ctx1")
                 self.path.write_bytes(pickle.dumps(c))
+        return base, b
+
+    def search(self) -> dict:
+        got = self.setup()
+        if isinstance(got, dict):
+            return got
+        (base, b), c = got, self.c
         types, getters, inlines = tables(c["deps"], c["src"])
         cur, cs, singles, notes, rounds = base, b, [], [], 0
         while self.left() > 0 and cs[0]:

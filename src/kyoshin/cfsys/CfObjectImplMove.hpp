@@ -12,131 +12,35 @@ namespace cf { class CfObjectMove; class CfObjectActor; }
 
 namespace cf { class CActParamAnimGame; }
 
-// Forward views used by the class declarations below.
-struct CfVf218Result;
-struct CfBoundObj;
-
-// Battle-state block behind CActorMove::unk50 (getBattleStats): kind byte at +0x43,
-// count byte at +0x44.
-struct CfMoveBattleState {
-    u8 _00_42[0x43];              // 0x00-0x42
-    u8 field_0x43;                // 0x43 (kind: 1 -> count from +0x44, 2 -> 1)
-    u8 field_0x44;                // 0x44 (count value)
-};
-
-// Request parameter consumed by CfObjectImplMove::driveRequest: mode byte at +0xA, move id at
-// +0xC, flag/type byte at +0xE (bit 7 = flag, low 7 bits = effect type), and
-// a count byte at +0xF.
+// Action event that starts an effect (CfObjectImplMove::driveRequest).
 struct CfMoveParam {
-    u8 _00_09[0xa];               // 0x00-0x09
-    u8 field_0xA;                 // 0xa (mode: 0 = manager lookup, 1 = driver dispatch, 2 = manager pair)
-    u8 _pad0B;                    // 0xb
-    u16 field_0xC;                // 0xc (move id)
-    u8 field_0xE;                 // 0xe (bit 7 = flag, low 7 bits = effect type)
-    u8 field_0xF;                 // 0xf (count)
-};
-
-// 3-component float vector.
-struct CfMoveVec3f {
-    f32 x, y, z;
-};
-
-// Contact parameter block handed to CfObjectImplMove::groundProbeA / groundProbeB.
-struct CfMoveContact {
     u8 _00_09[0xa];
-    u8 field_0xA;                 // 0xa (request mode byte)
-    u8 _0B_0F[5];
-    ml::CVec3 mPos;               // 0x10 contact point, local to the node below
-    char boneName[4];             // 0x1c (NUL-terminated; empty = the model's own matrix)
+    u8 mMode;                     // 0x0a 0 = common effect, 1 = effect of the object, 2 = map effect
+    u8 _pad0B;
+    u16 mEffectId;                // 0x0c
+    u8 mTypeFlags;                // 0x0e low 7 bits: what it is attached to, bit 7: fixed scale
+    u8 mCount;                    // 0x0f frame step of the effect, 0 = as it is
 };
 
+#include "kyoshin/cf/CfMapItemManager.hpp"
 
-
-// Result of the embedded sub-object's slot 0x218 (CfObjectImplMove::driveTransition knockback
-// scaling): signed halfword at +0x28.
-struct CfVf218Result {
-    u8 _00_27[0x28];                           // 0x00-0x27
-    s16 field_28;                              // 0x28
-};
-
-// Object returned by the embedded sub-object's slot 0x110: its +0x18 is the
-// bound move-driver object swapped by CfObjectImplMove::driveTransition's partner tail.
-struct CfBoundObj {
-    u8 _00_17[0x18];                           // 0x00-0x17
-    void* field_0x18;                          // 0x18 (bound move object)
-};
-
-// Battle-manager gate view for CfObjectImplMove::dispatchRequest: battle-intro counter halfword
-// at +0x20c8 suppresses the 0x27 request while non-zero.
-
-// --- imports referenced by this TU (retail symbol names) ---
-
-
-
-// isGlobalCamFlagSet__Fi: presentation/event flag-bit probe (mangled C++ match).
-
-#include "kyoshin/cf/CfMapItemManager.hpp" // testActorStatus / requestItemLoad (owner decl)
-
-// C-linkage imports (retail symbol names are unmangled - keep verbatim).
-// Battle-manager helpers dispatched by CfObjectImplMove::driveTransition (retail symbols are
-// unmangled; owners: CfObjectImplEne.cpp / CBattleManager.cpp).
-// Voice-manager hook fired at the end of CfObjectImplMove::driveTransition's case 8 body.
 void CCharVoiceMan_FlushPendingActorVoice(cf::CfObjectActor* actor);
-// Battle-status add helper (CActParamAnimGame.cpp), used by CfObjectImplMove::driveTransition.
 
-
-// getInstance__Q22cf14CBattleManagerFv: the one shared declaration lives in
-// kyoshin/cf/CBattleManager.hpp (included at the top of this header).
-// Parameter block for CfObjectImplMove::triggerCamShake: embedded shake data plus a distance
-// threshold (0 means derive it from the event object's effect scale).
+// Action event that shakes the camera (CfObjectImplMove::triggerCamShake).
 struct CfMoveCd460Arg {
     u8 _00_0B[0xc];
-    FxParams shake;                 // 0x0c-0x3f (widths scaled by the distance falloff)
-    f32 field_40;                   // 0x40 threshold override
+    FxParams shake;               // 0x0c shake next to the camera
+    f32 mRange;                   // 0x40 0 = by the size of the model
 };
 
-// Move-target object view (position at +0x3a8, cf/object/CfObjectMove.hpp).
-struct CfMoveCd460Target {
-    u8 _00_3A7[0x3a8];
-    CfMoveVec3f pos;                // 0x3a8
-};
-
-
-class CScn;  // monolib scene (canonical decl: cf/object/CfObjectMove.hpp)
-
-
-namespace nw4r {
-namespace db {
-void Warning(const char* file, int line, const char* fmt, ...);
-} // namespace db
-} // namespace nw4r
-
-
-// Volatile here: CfObjectImplMove::presentEffect performs a dead reload of this pointer
-// (retail keeps the load), so the compiler must not elide it.
-extern const char* sMoveNeckJoint;
-
-// Presentation / sound / effect helpers used by the move-event dispatchers.
 #include <string.h>
-// Single shared flat-name form (CfGimmickEne/CfGimmickObject/CVision/
-// CfMapMineManager/CPartsChange convention).
-// Same form as CfResPcImpl/CfResReloadImpl/CfResObjImpl (single shared
-// signature; retail function returns the sound id).
-// CfObjectImplMove::groundProbeB shape: ground/screen probe writing the adjusted position and
-// taking the source vector plus a float constant. The canonical BE398 declaration
-// lives in CtrlMoveBase.hpp (included here); its int parameters match the other
-// matched callers. Variant call ABIs cast through local fn-pointer typedefs
-// (CfCam BE398Fn convention).
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-// (remaining helpers are declared by their owning headers)
 
-// Sound parameter handed to the +0x1C slot (CfObjectImplMove::driveMoveSounds):
-// play mode at +0xA (0 = plain, 1 = linked, 2 = relayed through the driver),
-// percent volume at +0xB, two sound ids, a range and an optional bone name.
+// Action event that plays a sound (CfObjectImplMove::driveMoveSounds).
 struct CfMoveSndParam {
     u8 _00_09[0xa];
-    u8 mode;                      // 0x0a
+    u8 mode;                      // 0x0a 0 = plain, 1 = linked, 2 = played by the object
     u8 volume;                    // 0x0b (percent)
     u16 relayId;                  // 0x0c
     u16 soundId;                  // 0x0e
@@ -144,8 +48,5 @@ struct CfMoveSndParam {
     char boneName[1];             // 0x12 (NUL-terminated)
 };
 
-// Request parameter handed to the +0x18 slot (CfObjectImplMove::dispatchRequest and
-// the leaf overrides): mode byte at +0xA, an ASCII digit at +0x1C.
-// CfMoveReqParam: defined with its interface in kyoshin/cf/IActParamEvent.hpp.
 #include "kyoshin/cf/IActParamEvent.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"

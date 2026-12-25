@@ -172,8 +172,7 @@ void cf::CfObjectImplPc::onBattleChange()
                     // battle-start state.
                     cf::CfGameManager::beginGameOver(0);
                     for (int i = 0; i < 3; i++) {
-                        cf::CfObjectActor* pl =
-                            MapFx_ResolveOwner((u8*)cf::CfGameManager::getPlayer(i));
+                        cf::CfObjectActor* pl = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
                         if (pl != 0 && !pl->hasActorStatus(0x1c)) {
                             pl->startAct(5, 0, -1, 1);
                         }
@@ -332,7 +331,7 @@ void cf::CfObjectImplPc::sweepMoveEffects()
         // word (slot 0x160) is set, and either its state machine is idle
         // (v2BC == 0) or its +0x3F00 bit 30 is set; otherwise re-arm the
         // 0x800000 flag via the fallback path below.
-        cf::CfObjectActor* obj = MapFx_ResolveOwner((u8*)findObjectById((int)mActor->CObjectParam_getTargetId()));
+        cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(mActor->CObjectParam_getTargetId()));
         if (obj == 0 || obj->isVisible() == 0 ||
             (obj->isDead() != 0 && (obj->mKindFlags & cf::CfObject::KIND_PC) == 0)) {
             // vtable offset 0x70 (declared index 26).
@@ -365,13 +364,13 @@ void cf::CfObjectImplPc::sweepMoveEffects()
         rebindHandler(holder.get()->findFirstCleanObjectId());
         // Back up from the embedded CfObjectMove entry to the owning actor.
         cf::CfObjectActor* target =
-            static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(holder.get()->getObjectAt(0)));
+            static_cast<cf::CfObjectActor*>(holder.get()->getObjectAt(0));
         mActor->addHate(target, 0.0f, 0.0f,
                               0.0f);
     } else {
         // Empty list: chase the player's current target instead.
         cf::CfObjectPc* player = getCfObjectPc(cf::CfGameManager::getPlayer(0));
-        cf::CfObjectActor* tgt = MapFx_ResolveOwner((u8*)findObjectById((int)player->CObjectParam_getTargetId()));
+        cf::CfObjectActor* tgt = MapFx_ResolveOwner(findObjectById(player->CObjectParam_getTargetId()));
         if (tgt != 0 && tgt->isDead() == 0 &&
             tgt->hasActorStatus(0x100000) != 0) {
             rebindHandler(player->CObjectParam_getTargetId());
@@ -462,8 +461,8 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
 {
     IEffectAct* partner = 0;
     cf::CfObjectActor* actor = mActor;
-    u8 type = moveParam->field_0xE & 0x7F;    // effect type
-    u8 lock = (moveParam->field_0xE >> 7) & 1; // passed to setScaleLocked
+    u8 type = moveParam->mTypeFlags & 0x7F;    // effect type
+    u8 lock = (moveParam->mTypeFlags >> 7) & 1; // passed to setScaleLocked
 
     bool left = type == 2 || type == 5 || type == 0x85;
     bool right = type == 3 || type == 6 || type == 0x86;
@@ -477,8 +476,8 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
         partner = model->vfuncA8();
     }
 
-    if (moveParam->field_0xA == 0) {
-        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(moveParam->field_0xC));
+    if (moveParam->mMode == 0) {
+        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(moveParam->mEffectId));
         if (eff != 0) {
             eff->setCaster(actor, partner);
             eff->setScaleLocked(lock);
@@ -486,8 +485,8 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
                 eff->setScale(&mDriver->mModel->mScale);
             }
         }
-    } else if (moveParam->field_0xA == 2) {
-        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(moveParam->field_0xC, 0));
+    } else if (moveParam->mMode == 2) {
+        cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(moveParam->mEffectId, 0));
         if (eff != 0) {
             eff->setCaster(actor, partner);
             eff->setScaleLocked(lock);
@@ -495,13 +494,13 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
                 eff->setScale(&mDriver->mModel->mScale);
             }
         }
-    } else if (moveParam->field_0xA == 1) {
+    } else if (moveParam->mMode == 1) {
         cf::CfObjectEff* eff = 0;
         if (type == 1) {
             cf::CActorMove* stats = mActor->getMoveAt(mActor->getMoveIndex());
             if ((stats != 0 && ((stats->mFlags[0].flags & 0x1) || (stats->mFlags[1].flags & 0x100))) ||
-                (stats == 0 && actor->mDataIndex == 6 && moveParam->field_0xC == 0x6B)) {
-                eff = actor->createEffect(moveParam->field_0xC);
+                (stats == 0 && actor->mDataIndex == 6 && moveParam->mEffectId == 0x6B)) {
+                eff = actor->createEffect(moveParam->mEffectId);
                 if (eff != 0) {
                     eff->setCaster(actor, partner);
                     eff->setScaleLocked(lock);
@@ -511,7 +510,7 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
                 }
             }
         } else {
-            eff = actor->createEffect(moveParam->field_0xC);
+            eff = actor->createEffect(moveParam->mEffectId);
             if (eff != 0) {
                 eff->setCaster(actor, partner);
                 eff->setScaleLocked(lock);
@@ -567,13 +566,13 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
     if (src != mDriver->mTarget[0]) {
         return;
     }
-    if (reqParam->field_A == CfMoveReqParam::CF_MOVE_REQUEST_MODE_PC_DISPATCH_COMMAND) {
+    if (reqParam->mMode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_PC_DISPATCH_COMMAND) {
         do {
             // Fired for every mode-0x12 event regardless of which command matches.
             cf::CfObjectActor* actor = mActor;
             actor->setStateBitFlag(0xFFFFFDFF);
 
-            if (strcmp(reqParam->field_1C, "INPUT") == 0) {
+            if (strcmp(reqParam->mName, "INPUT") == 0) {
                 // Self-target guard: the embedded sub-object must not be player 0.
                 if (mActor == cf::CfGameManager::getPlayer(0)) {
                     break;
@@ -593,7 +592,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 break;
             }
 
-            if (strcmp(reqParam->field_1C, "ENCO") == 0) {
+            if (strcmp(reqParam->mName, "ENCO") == 0) {
                 cf::CfObjectActor* res = MapFx_ResolveOwner(findObjectById((int)actor->trailer.mTargetId));
                 if (res == 0) {
                     return;
@@ -657,7 +656,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 break;
             }
 
-            if (strcmp(reqParam->field_1C, "AWAKE") == 0) {
+            if (strcmp(reqParam->mName, "AWAKE") == 0) {
                 // Like +7 but drives the arts container with ids 9 / 0xb and
                 // notifies with kind 7 (no duplicated call, no query ladder).
                 cf::CfObjectActor* res = MapFx_ResolveOwner(findObjectById((int)actor->trailer.mTargetId));
@@ -680,7 +679,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 break;
             }
 
-            if (strcmp(reqParam->field_1C, "HELP") == 0) {
+            if (strcmp(reqParam->mName, "HELP") == 0) {
                 // Same shape as +0xC minus the arts dispatch, slot 0x5AC.
                 cf::CfObjectActor* res = MapFx_ResolveOwner(findObjectById((int)actor->trailer.mTargetId));
                 if (res == 0) {
@@ -700,7 +699,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 break;
             }
 
-            if (strcmp(reqParam->field_1C, "REVIVE") == 0) {
+            if (strcmp(reqParam->mName, "REVIVE") == 0) {
                 // Fixed-damage command: 100 HP scaled down by the 0x7a query,
                 // pushed into the party gauge block at CBattleManager+0x194.
                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
@@ -732,11 +731,11 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 break;
             }
 
-            if (strcmp(reqParam->field_1C, "REVIVE_ME") == 0) {
+            if (strcmp(reqParam->mName, "REVIVE_ME") == 0) {
                 break;
             }
 
-            if (strcmp(reqParam->field_1C, "REVIVE_END") == 0) {
+            if (strcmp(reqParam->mName, "REVIVE_END") == 0) {
                 // Chain-gauge accumulation over all three players.
                 if ((mActor->mActorFlags & 0x02000000) != 0) {
                     return;
@@ -764,7 +763,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 break;
             }
 
-            if (strcmp(reqParam->field_1C, "FISHING") == 0) {
+            if (strcmp(reqParam->mName, "FISHING") == 0) {
                 // Summon command: resolve the summonable via RTTI, refresh its
                 // gauge display, then pick a handler from the copied entry table
                 // indexed by the current battle id.
@@ -773,7 +772,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if (dc == 0) {
                     return;
                 }
-                cf::CfObjectActor* obj = MapFx_ResolveOwner((u8*)findObjectById((int)dc->getField380()));
+                cf::CfObjectActor* obj = MapFx_ResolveOwner(findObjectById(dc->getField380()));
                 if (obj == 0) {
                     break;
                 }
@@ -804,10 +803,10 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
     if (mActor != cf::CfGameManager::getPlayer(0)) {
         return;
     }
-    if (reqParam->field_A != CfMoveReqParam::CF_MOVE_REQUEST_MODE_PC_DISPATCH_COMMAND) {
+    if (reqParam->mMode != CfMoveReqParam::CF_MOVE_REQUEST_MODE_PC_DISPATCH_COMMAND) {
         return;
     }
-    if (strcmp(reqParam->field_1C, "INPUT") != 0) {
+    if (strcmp(reqParam->mName, "INPUT") != 0) {
         return;
     }
     if (mActor->mDataIndex != 4) {
@@ -979,7 +978,7 @@ void cf::CfObjectImplPc::sweepReposition()
         mActor->CObjectParam_setTargetId(listId);
         if (mActor->CObjectParam_getTargetId() == 0) {
             cf::CfObjectActor* pobj = MapFx_ResolveOwner(
-                (u8*)findObjectById((int)getCfObjectPc(cf::CfGameManager::getPlayer(0))->CObjectParam_getTargetId()));
+                findObjectById(getCfObjectPc(cf::CfGameManager::getPlayer(0))->CObjectParam_getTargetId()));
             if (pobj == 0 || pobj->hasActorStatus(0x100000) == 0) {
                 return;
             }

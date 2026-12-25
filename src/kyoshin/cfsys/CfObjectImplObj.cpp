@@ -37,21 +37,11 @@ void cf::CfObjectImplObj::dispatchRequest(CActParamAnim* src, const CfMoveReqPar
     if (src != mDriver->mTarget[0]) {
         return;
     }
-    u8 mode = param->field_A;
+    u8 mode = param->mMode;
     if (mode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_OBJ_ATTACH_23_A) {
-        u8 c = param->field_1C[0];
-        int val = -1;
-        if ((u8)(c - '0') <= 9) {
-            val = atoi(param->field_1C);
-        }
-        mDriver->startEffect(0x23, 0, val, 0, 0);
+        mDriver->startEffect(0x23, 0, param->getNumber(-1), 0, 0);
     } else if (mode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_OBJ_ATTACH_23_B) {
-        u8 c = param->field_1C[0];
-        int val = -1;
-        if ((u8)(c - '0') <= 9) {
-            val = atoi(param->field_1C);
-        }
-        mDriver->startEffect(0x23, 0, val, 0, 0);
+        mDriver->startEffect(0x23, 0, param->getNumber(-1), 0, 0);
     }
 }
 

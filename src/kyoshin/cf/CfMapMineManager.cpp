@@ -53,7 +53,7 @@ static inline void showPoint(const MinePoint* pt, u32 full) {
 
 CfMapMineManager* CfMapMineManager::sInstance;
 
-CfMapMineManager::CfMapMineManager() : mTime(0.0f) {
+CfMapMineManager::CfMapMineManager() : mTime(0.0f), mMsgs() {
     sInstance = this;
     mPoints.reserve(CfRes_getAllocHandle(), 150);
     mineResetAll();

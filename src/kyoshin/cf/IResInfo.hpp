@@ -14,16 +14,16 @@ struct ResInfoEntry;
 
 // "KYP" archive: a header followed by one record per packed file.
 struct CfResNameEntry {
-    u32 field_00;   // 0x00 - offset of the file from the start of the archive
-    u32 field_04;   // 0x04 - size of the file
+    u32 mOffset;   // 0x00 - offset of the file from the start of the archive
+    u32 mSize;   // 0x04 - size of the file
     char name[8];   // 0x08 - resource name, e.g. "pc010203"; its prefix gives the kind
 };
 
 struct CfResNameTable {
     char mKey[8];                  // 0x00 - "KYP"
-    u32 field_08;                  // 0x08 - number of entries
+    u32 mCount;                  // 0x08 - number of entries
     u8 _0C[4];                     // 0x0C
-    CfResNameEntry entries[1];     // 0x10 - field_08 of them
+    CfResNameEntry entries[1];     // 0x10 - mCount of them
 };
 
 // Look an archive entry up by the kind its name prefix stands for
@@ -185,107 +185,107 @@ public:
 // 0x3C-byte resource record operated on by the IResInfo accessors.
 // Only the fields the accessors touch are declared.
 struct ResInfoEntry {
-    u32 field_0x00;             // 0x00 - flags
-    u32 field_0x04;             // 0x04
+    u32 mFlags;             // 0x00 - flags
+    u32 mResId;             // 0x04
     u32* data;                  // 0x08 - data pointer (passed to CfRes_lookupNameTable)
-    u32* field_0x0C;            // 0x0C - 0x0F: data pointer saved at fade start (freed when the fade ends)
-    void* field_0x10;           // 0x10 - cached effect resource base (registered with gEffectSystem)
-    void* field_0x14;           // 0x14 - cached resource base (IResInfoSe::onLoaded)
-    u32 field_0x18;             // 0x18 - data word (returned by lookup accessors)
+    u32* mFadingData;            // 0x0C - 0x0F: data pointer saved at fade start (freed when the fade ends)
+    void* mEffectData;           // 0x10 - cached effect resource base (registered with gEffectSystem)
+    void* mSoundData;           // 0x14 - cached resource base (IResInfoSe::onLoaded)
+    u32 mDataSize;             // 0x18 - data word (returned by lookup accessors)
     u32 field_0x1C;             // 0x1C
     u32 field_0x20;             // 0x20
     u32 field_0x24;             // 0x24
-    CFileHandle* field_0x28;    // 0x28 - device file handle (CDeviceFile::cancel)
-    cf::IResInfo* field_0x2C;   // 0x2C - per-category policy object
+    CFileHandle* mFile;    // 0x28 - device file handle (CDeviceFile::cancel)
+    cf::IResInfo* mInfo;   // 0x2C - per-category policy object
     u16 field_0x30;             // 0x30 - logical id (lhz)
-    u8 field_0x32;              // 0x32 - subtype
-    u8 field_0x33;              // 0x33 - type
-    s16 field_0x34;             // 0x34 - index
-    s16 field_0x36;             // 0x36 - fade counter (lha/sth)
+    u8 mSubtype;              // 0x32 - subtype
+    u8 mType;              // 0x33 - type
+    s16 mIndex;             // 0x34 - index
+    s16 mFadeCount;             // 0x36 - fade counter (lha/sth)
     s16 field_0x38;             // 0x38 - dirty counter (lha)
     s16 field_0x3A;             // 0x3A - availability counter (lha)
 
     ResInfoEntry();
 
-    // Entry-state helpers and out-of-line thunks over the field_0x2C policy
+    // Entry-state helpers and out-of-line thunks over the mInfo policy
     // object (CfRes.cpp; onRelease/onLoaded return on a null policy).
     // Resource base through the policy object. IResInfo.cpp's grid walks need
     // the inlined call: updateGrids keeps the result in the register an inline
     // function's return value gets.
-    void* getResource() { return field_0x2C->getResourceBase(this, 0); }
+    void* getResource() { return mInfo->getResourceBase(this, 0); }
     void initFields4(u32 id, CFileHandle* fileHandle, void* data, u32 size) {
-        field_0x04 = id;
-        field_0x28 = fileHandle;
+        mResId = id;
+        mFile = fileHandle;
         this->data = static_cast<u32*>(data);
-        field_0x18 = size;
+        mDataSize = size;
     }
     void setBits1_2() {
-        int val = field_0x00;
-        field_0x00 = (val & ~2) | 1;
+        int val = mFlags;
+        mFlags = (val & ~2) | 1;
     }
     void onRelease() {
-        cf::IResInfo* lookup = field_0x2C;
+        cf::IResInfo* lookup = mInfo;
         if (lookup == 0) return;
         lookup->onRelease(this);
     }
     void resetState2() {
-        field_0x00 = (field_0x00 & ~0x51) | 2;
-        field_0x28 = 0;
+        mFlags = (mFlags & ~0x51) | 2;
+        mFile = 0;
     }
     void onLoaded() {
-        cf::IResInfo* lookup = field_0x2C;
+        cf::IResInfo* lookup = mInfo;
         if (lookup == 0) return;
         lookup->onLoaded(this);
     }
     int isInUse();
     void* getResourceBase(int arg);
     u8* lookupNameSlot0() {
-        cf::IResInfo* lookup = field_0x2C;
+        cf::IResInfo* lookup = mInfo;
         return lookup->lookupNameSlot0(this);
     }
     u8* lookupNameSlot1() {
-        cf::IResInfo* lookup = field_0x2C;
+        cf::IResInfo* lookup = mInfo;
         return lookup->lookupNameSlot1(this);
     }
     int lookupNameSlot2cached() {
-        cf::IResInfo* lookup = field_0x2C;
+        cf::IResInfo* lookup = mInfo;
         return lookup->lookupNameSlot2cached(this);
     }
     u8* lookupNameSlot4() {
-        cf::IResInfo* lookup = field_0x2C;
+        cf::IResInfo* lookup = mInfo;
         return lookup->lookupNameSlot4(this);
     }
     void cancelPendingRead() {
-        return field_0x2C->cancelPendingRead(this);
+        return mInfo->cancelPendingRead(this);
     }
     unsigned long isField4Zero() {
-        unsigned long v = field_0x04;
+        unsigned long v = mResId;
         return v == 0 ? 1 : 0;
     }
     void clear() {
-        field_0x04 = 0;
+        mResId = 0;
         this->data = 0;
-        field_0x28 = 0;
-        field_0x00 = 0;
+        mFile = 0;
+        mFlags = 0;
         field_0x24 = 0;
         field_0x20 = 0;
     }
     void orFlags(u32 bits) {
-        field_0x00 |= bits;
+        mFlags |= bits;
     }
-    u32 getLookupFlags() { return field_0x2C->getFlags(); }
+    u32 getLookupFlags() { return mInfo->getFlags(); }
     int checkMask(u32 mask) {
-        u32 val = field_0x00;
+        u32 val = mFlags;
         return (val & mask) != 0 ? 1 : 0;
     }
     int cmpField4Eq(u32 val) {
-        cf::IResInfo* lookup = field_0x2C;
+        cf::IResInfo* lookup = mInfo;
         return lookup->cmpField4Eq(this, val);
     }
-    u32 getField18() { return field_0x18; }
+    u32 getField18() { return mDataSize; }
     void setBits11() {
-        u32 val = field_0x00;
-        field_0x00 = (val & ~0x42) | 0x11;
+        u32 val = mFlags;
+        mFlags = (val & ~0x42) | 0x11;
     }
     // Per-record state-machine tick (IResInfo.cpp).
     bool update(bool paramLoad, bool paramFade, bool paramCancel);
@@ -390,7 +390,7 @@ struct ResInfoTable : ResInfoEntryTable {
 
     inline int findIdIndex(u32 id, int start, int end) const {
         for (int i = start; i < end; i++) {
-            if (id == entries[i].field_0x04) {
+            if (id == entries[i].mResId) {
                 return i;
             }
         }

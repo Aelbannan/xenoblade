@@ -642,7 +642,8 @@ void CMenuEnemyState::Move() {
         // r24 in retail's loop = result of MapFx_ResolveOwner (not the early target).
         cf::CfObjectActor* actor2 = MapFx_ResolveOwner(handle);
         int skipDist = 0;
-        if (actor2 != NULL && actor2->mModel != NULL && actor2->mModel->flags7A4.bit(26)) {
+        bool hasModel = actor2 != NULL && actor2->getSubModel() != NULL;
+        if (hasModel && actor2->getSubModel()->flags7A4.bit(26)) {
             skipDist = 1;
         }
 
@@ -676,9 +677,13 @@ void CMenuEnemyState::Move() {
                     panel.obj1->SetVisible(true);
                     panel.obj2->SetVisible(false);
 
-                    s32 kind = *actor2->getDetects();
-                    if (kind >= 1 && kind <= 4) {
+                    switch (*actor2->getDetects()) {
+                    case 1:
+                    case 2:
+                    case 3:
+                    case 4:
                         panel.obj2->SetVisible(true);
+                        break;
                     }
 
                     panel.obj3->SetVisible(actor2->isAssist());
@@ -712,20 +717,15 @@ void CMenuEnemyState::Move() {
             this->EneSt_RefreshNameColor(&panel);
 
             if (panel.unk1C != 0) {
-                panel.drawLayout0Flag = cf::CBattleManager::getInstance()->mActorList1.size() ? 0 : 1;
+                panel.drawLayout0Flag = cf::CBattleManager::getInstance()->mActorList1.size() == 0;
             } else {
                 u32 localVal = *actor2->mObjectState->getStateData();
-                panel.drawLayout0Flag = testActorStatus(actor2, &localVal, 0x803) ? 0 : 1;
+                panel.drawLayout0Flag = !testActorStatus(actor2, &localVal, 0x803);
             }
 
-            if (panel.drawLayout0Flag == 0) {
-                f32 v12c = actor2->getMaxHp();
-                f32 v128 = actor2->getHp();
-                this->scalePaneWidths(&panel, v128, v12c);
-
-                v12c = actor2->getMaxHp();
-                v128 = actor2->getHp();
-                this->updateIndicator(&panel, v128, v12c);
+            if (!panel.drawLayout0Flag) {
+                this->scalePaneWidths(&panel, actor2->getHp(), actor2->getMaxHp());
+                this->updateIndicator(&panel, actor2->getHp(), actor2->getMaxHp());
 
                 this->searchHighlightTexture(&panel, actor2);
             }
@@ -831,7 +831,7 @@ void CMenuEnemyState::cbRenderBefore(CScn*) {
                         drawFlag = (drawFlag == 0) ? 1 : 0;
                         drawLayout(p.layout2, &drawInfo, drawFlag, 1);
                     }
-                    if (p.drawLayout0Flag == 0) {
+                    if (!p.drawLayout0Flag) {
                         drawLayout(p.layout1, &drawInfo, 0, 1);
                     }
                 }
@@ -915,7 +915,7 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     panel->actorId = actorId;
     panel->visible = 1;
     panel->animMarker = 0.0f;
-    panel->drawLayout0Flag = 1;
+    panel->drawLayout0Flag = true;
     panel->unk24 = 0;
     panel->panelType = 0;
 
@@ -950,7 +950,7 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     cf::CfObjectActor* actor2 = (MapFx_ResolveOwner(obj));
     if (actor2 == NULL) return;
 
-    panel->drawLayout0Flag = static_cast<u8>(actor2->hasActorStatus(0x802));
+    panel->drawLayout0Flag = actor2->hasActorStatus(0x802);
 
     panel->unk24 = actor2->getLevel();
 
@@ -1670,7 +1670,7 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         panel->actorId = lastId;
         panel->visible = 1;
         panel->animMarker = 0.0f;
-        panel->drawLayout0Flag = 1;
+        panel->drawLayout0Flag = true;
         panel->unk24 = 0;
         panel->panelType = 1;
 
@@ -1707,7 +1707,7 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         if (panel->unk1F == 0) {
             cf::CfObjectActor* actor2 = (MapFx_ResolveOwner(obj));
             if (actor2 != NULL) {
-                panel->drawLayout0Flag = static_cast<u8>(actor2->hasActorStatus(0x802));
+                panel->drawLayout0Flag = actor2->hasActorStatus(0x802);
 
                 panel->unk24 = actor2->getLevel();
 
@@ -1788,7 +1788,7 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         panel->actorId = lastId;
         panel->visible = 1;
         panel->animMarker = 0.0f;
-        panel->drawLayout0Flag = 1;
+        panel->drawLayout0Flag = true;
         panel->unk24 = 0;
         panel->panelType = 1;
 
@@ -1825,7 +1825,7 @@ void CMenuEnemyState::EneSt_RefreshMenu() {
         if (panel->unk1F == 0) {
             cf::CfObjectActor* actor2 = (MapFx_ResolveOwner(obj));
             if (actor2 != NULL) {
-                panel->drawLayout0Flag = static_cast<u8>(actor2->hasActorStatus(0x802));
+                panel->drawLayout0Flag = actor2->hasActorStatus(0x802);
 
                 panel->unk24 = actor2->getLevel();
 

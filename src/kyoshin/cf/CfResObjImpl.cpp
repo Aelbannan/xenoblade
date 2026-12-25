@@ -70,7 +70,7 @@ void cf::CfResObjImpl::load() {
     if (cf::CfGameManager::isMapReady() == 0) return;
     ResInfoEntry* entry = CfRes_getMapObjEntry();
     int ok = 1;
-    if (entry->field_0x2C->isInUse(entry) == 0) ok = 0;
+    if (entry->mInfo->isInUse(entry) == 0) ok = 0;
     if (!ok) return;
     this->mState = this->mState + 1;
     mtl::MemManager::setMemInitFlag(false);

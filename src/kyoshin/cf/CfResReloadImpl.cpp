@@ -57,8 +57,8 @@ int cf::CfResReloadImpl::isModelLoaded() const {
         mState == 1 && (p->mLoadFlags & cf::CfObject::LOAD_MODEL)) {
         ResInfoEntry* e = CfRes_getEneNpcEntry((s16)mEntryIndex);
         cf::CfObjectMove* q = mObject;
-        if (e->field_0x04 == q->mResToken) {
-            if (e->field_0x2C->isInUse(e) != 0) {
+        if (e->mResId == q->mResToken) {
+            if (e->mInfo->isInUse(e) != 0) {
                 return 1;
             }
         }
@@ -99,8 +99,8 @@ inline int cf::CfResReloadImpl::resolveReloadAttrId() const {
         return -1;
     } else {
         ResInfoEntry* e = CfRes_getEneNpcEntry(v);
-        if (e->field_0x00 & 0x800) {
-            r = e->field_0x32 + 5;
+        if (e->mFlags & 0x800) {
+            r = e->mSubtype + 5;
         }
     }
     return r;
@@ -266,7 +266,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
             mObject->mLoadFlags |= cf::CfObject::LOAD_MOTION | cf::CfObject::LOAD_MODEL;
             mState = 1;
             countEntryUsers();
-            found->field_0x0C = 0;
+            found->mFadingData = 0;
         }
     }
     if (found == 0) {
@@ -297,7 +297,7 @@ void cf::CfResReloadImpl::advanceReload() {
         release();
         return;
     }
-    if (entry->field_0x04 != mObject->mResToken) {
+    if (entry->mResId != mObject->mResToken) {
         release();
         CfRes_stub_63990();
         cf::CfObjectEff::detachFromAll(mObject);
@@ -308,7 +308,7 @@ void cf::CfResReloadImpl::advanceReload() {
         return;
     }
     if (f6c & cf::CfObject::LOAD_MODEL) {
-        if (entry->field_0x2C->isInUse(entry) == 0) {
+        if (entry->mInfo->isInUse(entry) == 0) {
             ok = 0;
         }
     }
@@ -344,7 +344,7 @@ void cf::CfResReloadImpl::advanceReload() {
     mtl::MemManager::setMemInitFlag(false);
     if (mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) {
         if (mObject->mModel == 0) {
-            u8* slot18 = entry->field_0x2C->lookupNameSlot0(entry);
+            u8* slot18 = entry->mInfo->lookupNameSlot0(entry);
             mObject->mModelData = slot18;
             CScnItemModelNw4r* h = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)mObject->mModelData, -1, 1, 0, 0x76);
             mObject->setModel(h);
@@ -353,21 +353,21 @@ void cf::CfResReloadImpl::advanceReload() {
     if (mObject->mLoadFlags & cf::CfObject::LOAD_MOTION) {
         if (mObject->mMotion == 0) {
             ml::FixStr<64> name;
-            Tok_FormatStr(name, entry->field_0x04, 1, 0);
-            u8* slot1C = entry->field_0x2C->lookupNameSlot1(entry);
+            Tok_FormatStr(name, entry->mResId, 1, 0);
+            u8* slot1C = entry->mInfo->lookupNameSlot1(entry);
             mObject->mMotionData = slot1C;
             // three-arg call: getD80Flag result lands in r3 like retail
             mObject->mMotion =
                 initMcaFile(CfRes_getScene(), mObject->mMotionData, name.c_str());
         }
     }
-    if (entry->field_0x2C->lookupNameSlot2cached(entry) != 0) {
+    if (entry->mInfo->lookupNameSlot2cached(entry) != 0) {
         mObject->mEffectResEntry = entry;
         cf::CfObjectMove* par = mObject;
         if (par->mKindFlags & cf::CfObject::KIND_NPC) {
-            par->mEffectResToken = (entry->field_0x04 & 0x07FFFFFF) | 0x88000000;
+            par->mEffectResToken = (entry->mResId & 0x07FFFFFF) | 0x88000000;
         } else {
-            par->mEffectResToken = (entry->field_0x04 & 0x07FFFFFF) | 0x80000000;
+            par->mEffectResToken = (entry->mResId & 0x07FFFFFF) | 0x80000000;
         }
     }
     mtl::MemManager::setMemInitFlag(true);
@@ -388,7 +388,7 @@ mObject->setTransparency(1.0f);
     if (gmGameFlags & 0x40000) {
         mObject->setColiEnabled(0);
     } else if (mObject->mTarget[0] != 0) {
-        u8* slot30 = entry->field_0x2C->lookupNameSlot3(entry);
+        u8* slot30 = entry->mInfo->lookupNameSlot3(entry);
         if (slot30 != 0) {
             mObject->mColi.SetTarget((CColiProcTarget*)slot30);
         }

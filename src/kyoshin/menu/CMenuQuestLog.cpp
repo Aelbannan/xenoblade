@@ -49,7 +49,7 @@ void CMenuQuestLog::Init() {
     mQstLogList.LoadArc();
 
     mQstLogInfo = CQstLogInfo();
-    mQstLogInfo.LoadArcHandle();
+    mQstLogInfo.loadLayout();
 
     // Register the render callback (IScnRender base at +0x58).
     mScene->addRenderCB(this, 0x10, 0);
@@ -67,7 +67,7 @@ void CMenuQuestLog::Term() {
     mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     mQstLogList.Teardown();
-    mQstLogInfo.TeardownLayout();
+    mQstLogInfo.release();
     sInstance = nullptr;
     popMenuDepth();
     if (getMenuDepth() == 0)
@@ -136,7 +136,7 @@ void CMenuQuestLog::Move() {
     mBgTex.BgTex_Tick_3D54();
     mTitleAHelp.updateHelp();
     mQstLogList.FrameUpdate();
-    mQstLogInfo.StepStateMachine();
+    mQstLogInfo.update();
 }
 
 void CMenuQuestLog::cbRenderBefore(CScn*) {
@@ -152,7 +152,7 @@ void CMenuQuestLog::cbRenderBefore(CScn*) {
         SetWideLocAdjust(&drawInfo);
         mBgTex.BgTex_Draw_3D7C(&drawInfo);
         mQstLogList.Draw(&drawInfo);
-        mQstLogInfo.DrawLayoutTail(&drawInfo);
+        mQstLogInfo.draw(&drawInfo);
         mTitleAHelp.drawHelp(&drawInfo);
     }
 }
@@ -185,7 +185,7 @@ void openQuestLogMenu(CMenuQuestLog* questLog) {
     if (questLog->mBgTex.BgTex_IsLoaded_3E34()) {
         if (questLog->mTitleAHelp.isInitialized()) {
             if (questLog->mQstLogList.ScrollFlag()) {
-                if (questLog->mQstLogInfo.QstLogInfo_GetLoadedMark()) {
+                if (questLog->mQstLogInfo.isLoaded()) {
                     questLog->mTitleAHelp.func_801C412C();
                     questLog->mQstLogList.BeginSortOpen();
                     questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_WAIT_LIST;
@@ -278,8 +278,8 @@ void selectQuestLogEntry(CMenuQuestLog* questLog)
     CMenuQuestLog* base = questLog;
     if (base->mTitleAHelp.func_801C4124() && base->mQstLogList.IsSortEnabled()) {
         unsigned int value = base->mQstLogList.GetSelectedQuestLo();
-        base->mQstLogInfo.QstLogInfo_SetQuestIdSlot(static_cast<unsigned short>(value));
-        base->mQstLogInfo.LoadCommonArchive();
+        base->mQstLogInfo.setQuestId(static_cast<unsigned short>(value));
+        base->mQstLogInfo.loadQuestTexts();
         base->mState = CMenuQuestLog::QUEST_LOG_STATE_LOAD_INFO;
     }
 }
@@ -290,10 +290,10 @@ void selectQuestLogEntry(CMenuQuestLog* questLog)
 // title help, finish the log info and advance to state 6.
 // ---------------------------------------------------------------------------
 void startQuestLogInfo(CMenuQuestLog* questLog) {
-    if (questLog->mQstLogInfo.QstLogInfo_GetLoadedMark()) {
+    if (questLog->mQstLogInfo.isLoaded()) {
         questLog->mTitleAHelp.layoutHelpRow(0x3d);
         questLog->mTitleAHelp.reopenFromClose();
-        questLog->mQstLogInfo.Start();
+        questLog->mQstLogInfo.open();
         questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_WAIT_INFO;
     }
 }
@@ -304,7 +304,7 @@ void startQuestLogInfo(CMenuQuestLog* questLog) {
 // state 7.
 // ---------------------------------------------------------------------------
 void finishQuestLogInfo(CMenuQuestLog* questLog) {
-    if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogInfo.QstLogInfo_GetReadyMark()) {
+    if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogInfo.isIdle()) {
         questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_CLOSE;
     }
 }
@@ -326,7 +326,7 @@ void closeQuestLogMenu(CMenuQuestLog* questLog) {
     }
     if (close) {
         questLog->mTitleAHelp.markReplayClose();
-        questLog->mQstLogInfo.Resume();
+        questLog->mQstLogInfo.close();
         questLog->mState = CMenuQuestLog::QUEST_LOG_STATE_RESORT;
     }
 }
@@ -338,7 +338,7 @@ void closeQuestLogMenu(CMenuQuestLog* questLog) {
 // to state 9.
 // ---------------------------------------------------------------------------
 void resortQuestLogList(CMenuQuestLog* questLog) {
-    if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogInfo.QstLogInfo_GetReadyMark()) {
+    if (questLog->mTitleAHelp.func_801C4124() && questLog->mQstLogInfo.isIdle()) {
         questLog->mTitleAHelp.layoutHelpRow(0x3c);
         questLog->mTitleAHelp.reopenFromClose();
         questLog->mQstLogList.BeginSortOpen();

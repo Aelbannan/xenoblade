@@ -1,21 +1,15 @@
-// Auto-scaffolded catalog TU for kyoshin/code_80135FDC
-// Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "monolib/core/CView.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-#include "kyoshin/cf/CfResReloadImpl.hpp"  // CfWeather_get (owner)
+#include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/code_80296898.hpp"
-
-// signatures that differ from the (not-yet-matched) definitions below, so
-// suppress those declarations when included from this defining TU.
-#define CODE_80135FDC_CPP
 #include "kyoshin/code_80135FDC.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
@@ -42,33 +36,18 @@
 #include <stdlib.h>
 #include <ctype.h>
 #include "kyoshin/cf/CItem.hpp"
-namespace nw4r { namespace db { void Panic(const char* file, int line, const char* fmt, ...); } }
-namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "monolib/scn/code_804BC9EC.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-
-
 #include "kyoshin/CTagProcessorBase.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 
 
-// --- helpers ---
-
-
-// void setGameFlag(int, int) - a move into code_80135FDC.hpp would clash in
-// CGame / CMenu* units that pull functions.hpp via monolib/scn.hpp.
-
-
-// Real class tree recovered from retail vtables (see header).
-
-
 u8 gMenuEnabled = 1;
 const wchar_t* gSjisTablePtr = L"SJIS";
 
-// ---------- init ----------
 void initMenuState() {
     gSimpleEvent = 0;
     gKizunaTalk = 0;
@@ -81,16 +60,6 @@ void initMenuState() {
     gLastPlayAward = 0;
 }
 
-// ---------- BDAT helpers ----------
-// BdatGetU8ByTableKey: BDAT string -> u8
-// BdatGetU16ByTableKey: BDAT string -> u16
-// BdatGetS8ByTableKey: BDAT string -> s8
-// BdatGetS16ByTableKey: BDAT string -> s16
-// BdatTouchStringCell: BDAT string -> void
-
-// BDAT string column readers. Each validates the table (CBdat::getInstance),
-// resolves the file pointer, reads the cell, and reinterprets it at the
-// requested width/sign: u8 / u16 / s16 / s8.
 u8 BdatGetU8ByTableKey(const char* tableName, const char* column, u32 key) {
     BdatValue result = getBdatStringColumnValue(CBdat::getInstance()->getFP(tableName),
                                         column, (s32)key);
@@ -106,9 +75,7 @@ u16 BdatGetU16ByTableKey(const char* tableName, const char* column, u32 key) {
 s8 BdatGetS8ByTableKey(const char* tableName, const char* column, u32 key) {
     BdatValue result = getBdatStringColumnValue(CBdat::getInstance()->getFP(tableName),
                                         column, (s32)key);
-    // Retail spills the cell value to the stack and re-reads it sign-extended.
-    s32 byte = (s8)result.b;
-    return (s8)byte;
+    return (s8)result.b;
 }
 
 s16 BdatGetS16ByTableKey(const char* tableName, const char* column, u32 key) {
@@ -176,13 +143,10 @@ u32 Utf8ToWcsCopyFix(const char* src, u16* dst, u32 destLen) {
     return 1;
 }
 
-// Range-pair fusion block (MWCC_CASES CItemBlock_testKindFlag): the second
-// comparison of each pair is commuted (constant-first), which blocks MWCC's
-// subi/cmpli range fusion while emitting the same cmpi+bgt/bng.
-// (An optimize_for_size pragma was tried here and has no effect on fusion.)
+// European languages write numbers with a comma. The second byte of a two-byte character
+// is
+// skipped.
 void SjisDotToCommaEU(char* str) {
-    // EU locales (2..4) use ',' as the decimal separator. Skip the trail
-    // byte of SJIS double-byte characters (lead 0x81-0x9F / 0xE0-0xEF).
     u8 lang = CDeviceSC::getLanguage();
     if (lang >= 2 && lang <= 4) {
         int len = strlen(str);
@@ -198,12 +162,6 @@ void SjisDotToCommaEU(char* str) {
 }
 
 int SplitStringTrim(char* src, char delim, char** outTokens) {
-    // Token slots via scaled subscript outTokens[count++] (explicit scale
-    // keeps a byte offset IV and stwx; a stepped byte offset or u32-slots
-    // word index strength-reduces to a walking pointer). count parallels it
-    // for the return value.
-    // Split declare (colors) from assign (loads): decl order drives the
-    // saved-reg allocation, init order keeps the retail load schedule.
     int len;
     int i;
     int count;
@@ -225,28 +183,12 @@ int SplitStringTrim(char* src, char delim, char** outTokens) {
                 q++;
                 j++;
             }
-        } else {
-            // Commuted 2nd comparisons block subi/cmpli fusion
-            // (MWCC_CASES CItemBlock_testKindFlag); lead falls into i++.
-            if (c < 0x81)
-                goto sjis2;
-            if (0x9f >= c)
-                goto lead;
-sjis2: {
-                char d = src[i];
-                if (d < 0xe0)
-                    goto next;
-                if (0xef < d)
-                    goto next;
-            }
-lead:
+        } else if ((0x81 <= c && c <= 0x9F) || (0xE0 <= src[i] && src[i] <= 0xEF)) {
             i++;
         }
-next:
         i++;
     }
-    // trim trailing spaces from each token; retail rotates this into a
-    // countdown loop (mtctr/bdnz on the remaining scan length)
+    // Cut the spaces at the end of each part.
     char** p = outTokens;
     char* t;
     for (int k = 0; k < count; k++) {
@@ -263,11 +205,6 @@ next:
 }
 
 int SplitWStringTrim(wchar_t* src, wchar_t delim, wchar_t** outTokens) {
-    // Mirrors SplitStringTrim: scaled subscript keeps byte-IV + stwx;
-    // test-first space skip via hand goto (beq-to-body, no guard);
-    // delim-first comparison matches retail cmpl order.
-    // (q is declared before j: retail gives q the lower saved reg, same
-    // declaration order as SplitStringTrim's spcbody walk.)
     wchar_t* p = src;
     int count = 1;
     outTokens[0] = src;
@@ -277,22 +214,18 @@ int SplitWStringTrim(wchar_t* src, wchar_t delim, wchar_t** outTokens) {
             *p = 0;
             wchar_t* q = p + 1;
             int j = 1;
-wspctest:
-            if (L' ' == *q)
-                goto wspcbody;
-            outTokens[count++] = p + j;
-            goto wnextp;
-wspcbody:
-            q++;
-            j++;
-            goto wspctest;
+            while (true) {
+                if (L' ' != *q) {
+                    outTokens[count++] = p + j;
+                    break;
+                }
+                q++;
+                j++;
+            }
         }
-wnextp:
         p++;
     }
-    // Trim trailing spaces from each token. The scan reads each character
-    // through its byte offset (pos * 2), which is why retail keeps
-    // that offset as a separate induction variable in the countdown loop.
+    // Cut the spaces at the end of each part.
     wchar_t* t;
     for (int k = 0; k < count; k++) {
         t = outTokens[k];
@@ -308,35 +241,29 @@ wnextp:
 
 void WcsToUpperInPlace(wchar_t* str) {
     int len = wcslen(str);
-    wchar_t* p = str;
-    while (len > 0) {
-        *p = (wchar_t)toupper(*p);
-        p++;
-        len--;
+    for (int i = 0; i < len; i++) {
+        str[i] = toupper(str[i]);
     }
 }
 
 void ApplyFontToTxtPanes(nw4r::lyt::Pane* node, const nw4r::ut::Font* font) {
     if (node == NULL) return;
     char buf[32];
-    // tokens is oversized in retail (stack frame reserves 18 entries);
-    // SplitStringTrim never fills more than a handful.
     char* tokens[18];
     for (nw4r::lyt::Pane::PaneList::Iterator it = node->GetChildList().GetBeginIter();
          it != node->GetChildList().GetEndIter(); ++it) {
         nw4r::lyt::Pane* type = &*it;
         sprintf(buf, "%s", type->GetName());
         SplitStringTrim(buf, '_', tokens);
-        char* t0 = tokens[0];
-        int tl = strlen(t0);
-        int i = 0;
-        while (i < tl) {
-            t0[i] = (char)toupper(t0[i]);
-            i++;
+        char* prefix = tokens[0];
+        int len = strlen(prefix);
+        for (int i = 0; i < len; i++) {
+            prefix[i] = toupper(prefix[i]);
         }
         if (strcmp(tokens[0], "TXT") == 0) {
-            if (type != 0) {
-                ((nw4r::lyt::TextBox*)type)->SetFont(font);
+            nw4r::lyt::TextBox* box = static_cast<nw4r::lyt::TextBox*>(type);
+            if (box != NULL) {
+                box->SetFont(font);
             }
         }
         ApplyFontToTxtPanes(type, font);
@@ -358,7 +285,7 @@ void setLayoutTextBoxNumber(
     LayoutSetTextBoxText(layout, name, buf, 0);
 }
 
-// Link-dead in retail (keeps its "%.1f" string-pool slot; PLAN 17.8).
+// Stripped from the game.
 void setLayoutTextBoxFloat(nw4r::lyt::Layout* layout, char* name, f32 value) {
     char buf[512];
     sprintf(buf, "%.1f", value);
@@ -431,7 +358,6 @@ void SetLayoutSelfText(
         wcscpy(reinterpret_cast<wchar_t*>(buf), reinterpret_cast<const wchar_t*>(res));
     }
 
-    // TextBox::SetString (slot 0x7C); the target is a text pane
     static_cast<nw4r::lyt::TextBox*>(textBox)->SetString(
         reinterpret_cast<const wchar_t*>(buf), 0);
 }
@@ -460,8 +386,6 @@ void LayoutBindAnimResource(
     nw4r::lyt::AnimResource** ppAnimRes,
     nw4r::lyt::ArcResourceAccessor* accessor,
     char* name) {
-    // Declaration order drives MWCC's saved-reg allocation: resource must
-    // land in r30 and mem in r31 to match retail.
     nw4r::lyt::AnimResource* mem;
     const nw4r::lyt::res::BinaryFileHeader* resource =
         static_cast<const nw4r::lyt::res::BinaryFileHeader*>(
@@ -486,7 +410,7 @@ void drawLayout(
         CScnItemCamera* viewCamera = camera->findViewCamera(view);
         GXSetProjection(viewCamera->mProjMtx2.mtx, GX_PERSPECTIVE);
 
-        drawInfo->SetViewMtx(*static_cast<const nw4r::math::MTX34*>(viewCamera->mTransform.mLocalMatInv));
+        drawInfo->SetViewMtx(*viewCamera->mTransform.mLocalMatInv);
         drawInfo->SetViewRect(rect);
         GXSetZMode(true, GX_LEQUAL, false);
     } else {
@@ -499,7 +423,7 @@ void drawLayout(
                    -1000.0f, 1000.0f);
         GXSetProjection(ortho, GX_ORTHOGRAPHIC);
 
-        drawInfo->SetViewMtx(*static_cast<const nw4r::math::MTX34*>(ml::CMat34::identity));
+        drawInfo->SetViewMtx(*ml::CMat34::identity);
         drawInfo->SetViewRect(rect);
         GXSetZMode(false, GX_NEVER, false);
     }
@@ -513,8 +437,6 @@ void drawLayout(
 void SetWideLocAdjust(nw4r::lyt::DrawInfo* drawInfo) {
     if (!CDeviceSC::isWideAspectRatio()) return;
 
-    // Toggle the locationAdjust flag bit and reload the location-adjust
-    // scale from the tuned sdata2 constants (wide aspect only).
     bool adj = !drawInfo->IsLocationAdjust();
     nw4r::math::VEC2 scale;
     scale.x = 0.75f;
@@ -523,8 +445,6 @@ void SetWideLocAdjust(nw4r::lyt::DrawInfo* drawInfo) {
     drawInfo->SetLocationAdjust(adj);
 }
 
-// Region value -> rank 0..5 (shared by getMapTown and the inlined copy in
-// getNpcTown).
 u8 getMapTown(int mapId) {
     enum Town {
         TOWN_NONE = 0,
@@ -571,14 +491,13 @@ u8 getMapTown(int mapId) {
     return TOWN_NONE;
 }
 
-// Link-dead in retail (keeps its "mapID"/"landmarklist" string-pool slots;
-// PLAN 17.8): landmark row -> map id.
+// Stripped from the game.
 u8 GetLandmarkMapId(u16 landmark) {
     return BdatGetU8ByTableKey("landmarklist", "mapID", landmark);
 }
 
 u32 getNpcTown(u32 row) {
-    BdatHeader* list = ::cf::CfBdat::spFldNpcListFileData;
+    BdatHeader* list = cf::CfBdat::spFldNpcListFileData;
     u16 landmark = BdatGetU16Direct(list, "rlt_lnd", row);
     return getMapTown(GetLandmarkMapId(landmark));
 }
@@ -604,8 +523,6 @@ u32 advanceAnimTransform(
 }
 
 u32 AnimRewindFrame(nw4r::lyt::AnimTransform* anim, float delta) {
-    // Single-exit form: result flag stays in a saved register and the frame
-    // is stored once at the end (retail has no early return).
     float newFrame = anim->GetFrame() - delta;
     u32 result = 0;
     if (CDeviceVI::isTvFormatPal()) {
@@ -613,9 +530,6 @@ u32 AnimRewindFrame(nw4r::lyt::AnimTransform* anim, float delta) {
     }
     if (newFrame <= 0.0f) {
         if (anim->IsLoopData()) {
-            // Builtin u16->f32 conversion emits retail's exact 0x4330 stack
-            // trick; MWCC pools the same 2^52 magic from this cast in first-use
-            // order, so no named pool object is needed here.
             newFrame = static_cast<float>(anim->GetFrameSize()) - 1.0f;
         } else {
             newFrame = 0.0f;
@@ -651,8 +565,6 @@ nw4r::math::VEC3 ScalePaneWorldPos(nw4r::lyt::Pane* node, nw4r::lyt::Pane* scale
     return v;
 }
 
-// Top/bottom vertex gradient: both top corners take `top`, both bottom
-// corners `bottom`, written left column first (LT, LB, RT, RB).
 static inline void setPaneVtxGradient(nw4r::lyt::Pane* pane, u32 top, u32 bottom) {
     pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LT, top);
     pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LB, bottom);
@@ -660,66 +572,66 @@ static inline void setPaneVtxGradient(nw4r::lyt::Pane* pane, u32 top, u32 bottom
     pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RB, bottom);
 }
 
-void PaneSetVtxColorByName(nw4r::lyt::Layout* a, const char* b, u32 c) {
-    if (a == NULL) return;
-    nw4r::lyt::Pane* result = a->GetRootPane()->FindPaneByName(b, true);
-    if (result == NULL) return;
-    setPaneVtxGradient(result, c, c);
+void PaneSetVtxColorByName(nw4r::lyt::Layout* layout, const char* name, u32 color) {
+    if (layout == NULL) return;
+    nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
+    if (pane == NULL) return;
+    setPaneVtxGradient(pane, color, color);
 }
 
-void PaneSetVtxColorAll(nw4r::lyt::Pane* obj, u32 value) {
-    if (obj == NULL) return;
-    obj->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LT, value);
-    obj->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LB, value);
-    obj->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RT, value);
-    obj->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RB, value);
+void PaneSetVtxColorAll(nw4r::lyt::Pane* pane, u32 color) {
+    if (pane == NULL) return;
+    pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LT, color);
+    pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LB, color);
+    pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RT, color);
+    pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RB, color);
 }
 
-void PaneSetVtxColorPairsByName(nw4r::lyt::Layout* a, const char* b, u32 c, u32 d) {
-    if (a == NULL) return;
-    nw4r::lyt::Pane* result = a->GetRootPane()->FindPaneByName(b, true);
-    if (result == NULL) return;
-    setPaneVtxGradient(result, c, d);
+void PaneSetVtxColorPairsByName(nw4r::lyt::Layout* layout, const char* name, u32 top, u32 bottom) {
+    if (layout == NULL) return;
+    nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
+    if (pane == NULL) return;
+    setPaneVtxGradient(pane, top, bottom);
 }
 
-void PaneSetVtxColorPairs(nw4r::lyt::Pane* a, u32 b, u32 c) {
-    if (a == NULL) return;
-    a->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LT, b);
-    a->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LB, c);
-    a->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RT, b);
-    a->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RB, c);
+void PaneSetVtxColorPairs(nw4r::lyt::Pane* pane, u32 top, u32 bottom) {
+    if (pane == NULL) return;
+    pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LT, top);
+    pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LB, bottom);
+    pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RT, top);
+    pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RB, bottom);
 }
 
-void PaneSetTexPaletteByName(nw4r::lyt::Layout* a, const char* b, TPLPalette* palette) {
-    if (a == NULL) return;
-    nw4r::lyt::Pane* res = a->GetRootPane()->FindPaneByName(b, true);
-    if (res == NULL) return;
+void PaneSetTexPaletteByName(nw4r::lyt::Layout* layout, const char* name, TPLPalette* palette) {
+    if (layout == NULL) return;
+    nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
+    if (pane == NULL) return;
     if (palette == NULL) return;
 
-    // res is a pane; its 0x68 vtable slot (Pane::GetMaterial) returns the material
-    nw4r::lyt::Material* mat = res->GetMaterial();
+    // pane is layout pane; its 0x68 vtable slot (Pane::GetMaterial) returns the material
+    nw4r::lyt::Material* mat = pane->GetMaterial();
 
     nw4r::lyt::TexMap texMap(palette, 0);
     mat->SetTexture(0, texMap);
 }
 
-void PaneSetTexPalette(nw4r::lyt::Pane* a, TPLPalette* palette) {
-    if (a == NULL || palette == NULL) return;
-    nw4r::lyt::Material* mat = a->GetMaterial();
+void PaneSetTexPalette(nw4r::lyt::Pane* pane, TPLPalette* palette) {
+    if (pane == NULL || palette == NULL) return;
+    nw4r::lyt::Material* mat = pane->GetMaterial();
     nw4r::lyt::TexMap texMap(palette, 0);
     mat->SetTexture(0, texMap);
 }
 
-void playUISound(u32 arg) {
-    cf::CfSoundMan::playActorSound(0, arg, 0, 0, 0.6f);
+void playUISound(u32 id) {
+    cf::CfSoundMan::playActorSound(0, id, 0, 0, 0.6f);
 }
 
 void stopSoundSlots(s32 mode) {
     CfSoundMan_StopSlotByMode(0, mode, 0);
 }
 
-// Link-dead in retail (keeps its initializer in .rodata, 0x80500118): the id counts of the
-// quest ranges whose first ids getFirstQuestId returns.
+// Stripped from the game. Number of quests of each map, for the ranges of
+// getFirstQuestId.
 u32 getQuestCount(u32 mapId) {
     u32 counts[28] = {
         1, 86, 30, 58, 87, 15, 35, 40, 114, 1, 30, 40, 75, 15,
@@ -739,16 +651,17 @@ u16 getFirstQuestId(u32 mapId) {
 
 u32 getQuestMapId(u32 questId) {
     u32 firstIds[28] = {
-        0xFFFFFFFF, 0x00000001, 0x00000056, 0x00000074, 0x000000AE, 0x00000105, 0x00000114, 0x00000137,
-        0x0000015F, 0x000001D1, 0x000001D2, 0x000001F0, 0x00000218, 0x00000263, 0x00000272, 0x00000281,
-        0x000002A9, 0x000002D1, 0x000002EF, 0xFFFFFFFF, 0x0000032B, 0x00000352, 0x00000353, 0x0000037B,
-        0x00000399, 0x000003C1, 0xFFFFFFFF, 0xFFFFFFFF
+        0xFFFFFFFF, 1, 86, 116, 174, 261, 276, 311,
+        351, 465, 466, 496, 536, 611, 626, 641,
+        681, 721, 751, 0xFFFFFFFF, 811, 850, 851, 891,
+        921, 961, 0xFFFFFFFF, 0xFFFFFFFF
     };
     for (int i = 27; i >= 0; i--) {
         if (questId >= firstIds[i]) return i;
     }
     return 0;
 }
+
 static inline u16 readBdatU16(BdatHeader* bdat, const char* col, u32 id) {
     if (bdat == NULL) {
         return 0;
@@ -770,140 +683,127 @@ static inline u8 readBdatU8(BdatHeader* bdat, const char* col, u32 id) {
 u32 canTakeQuest(BdatHeader* bdat, u32 id) {
     if (getGameFlag(id + FLAG_QUEST) != 0) return 0;
 
-    const char* c1 = "flg_s";
-    u16 v1 = readBdatU16(bdat, c1, id);
-    const char* c2 = "cnd_questID";
-    u16 v2 = readBdatU16(bdat, c2, id);
-    const char* c3 = "flg_famous";
-    u8 v3 = readBdatU8(bdat, c3, id);
-    const char* c4 = "cnd_famous";
-    u16 v4 = readBdatU16(bdat, c4, id);
-    const char* c5 = "npcmeetID1";
-    u16 v5 = readBdatU16(bdat, c5, id);
-    const char* c6 = "npcmeetID2";
-    u16 v6 = readBdatU16(bdat, c6, id);
-    const char* c7 = "flg_relate";
-    u16 v7 = readBdatU16(bdat, c7, id);
-    const char* c8 = "cnd_relate";
-    u8 v8 = readBdatU8(bdat, c8, id);
+    u16 scenario = readBdatU16(bdat, "flg_s", id);
+    u16 questBefore = readBdatU16(bdat, "cnd_questID", id);
+    u8 area = readBdatU8(bdat, "flg_famous", id);
+    u16 popularity = readBdatU16(bdat, "cnd_famous", id);
+    u16 meetNpc1 = readBdatU16(bdat, "npcmeetID1", id);
+    u16 meetNpc2 = readBdatU16(bdat, "npcmeetID2", id);
+    u16 relateFlag = readBdatU16(bdat, "flg_relate", id);
+    u8 relate = readBdatU8(bdat, "cnd_relate", id);
 
-    // Retail sums the eight cells in this exact pairwise grouping.
-    if (((u32)(v5 + v4) + (u32)(v8 + v2)) + ((u32)(v6 + v3) + (u32)(v7 + v1)) == 0) {
+    // A quest without any condition is not offered.
+    if (scenario + questBefore + area + popularity + meetNpc1 + meetNpc2 + relateFlag + relate == 0) {
         return 0;
     }
-    if ((u16)getGameFlag(FLAG_SCENARIO) < v1) return 0;
-    {
-        u8 bit = (u8)getGameFlag(v2 + FLAG_QUEST);
-        if (v2 != 0 && bit < 0xFE) return 0;
-    }
-    if ((u16)getGameFlag(v3 + FLAG_POPULAR) < v4) return 0;
+    if ((u16)getGameFlag(FLAG_SCENARIO) < scenario) return 0;
+    u8 state = getGameFlag(questBefore + FLAG_QUEST);
+    if (questBefore != 0 && state < 0xFE) return 0;
+    if ((u16)getGameFlag(area + FLAG_POPULAR) < popularity) return 0;
 
-    u32 flag = 0;
-    if (v5 != 0) {
-        BdatValue result = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_meet", v5);
-        u16 val = result.h;
-        if (getGameFlag(val + FLAG_NPC_MEET) == 0) {
-            flag = 1;
+    bool isNotMet1 = false;
+    if (meetNpc1 != 0) {
+        BdatValue result = getBdatStringColumnValue(cf::CfBdat::spFldNpcListFileData, "rlt_meet", meetNpc1);
+        u16 meetFlag = result.h;
+        if (getGameFlag(meetFlag + FLAG_NPC_MEET) == 0) {
+            isNotMet1 = true;
         }
     }
-    if (flag != 0) return 0;
+    if (isNotMet1 != 0) return 0;
 
-    {
-        u32 flag2 = 0;
-        if (v6 != 0) {
-            BdatValue result = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_meet", v6);
-            u16 val = result.h;
-            if (getGameFlag(val + FLAG_NPC_MEET) == 0) {
-                flag2 = 1;
-            }
+    bool isNotMet2 = false;
+    if (meetNpc2 != 0) {
+        BdatValue result = getBdatStringColumnValue(cf::CfBdat::spFldNpcListFileData, "rlt_meet", meetNpc2);
+        u16 meetFlag = result.h;
+        if (getGameFlag(meetFlag + FLAG_NPC_MEET) == 0) {
+            isNotMet2 = true;
         }
-        if (flag2 != 0) return 0;
     }
+    if (isNotMet2 != 0) return 0;
 
-    u16 cur = (u16)getGameFlag(v7 + FLAG_RELATE);
-    return (v8 - cur) == 0;
+    u16 current = getGameFlag(relateFlag + FLAG_RELATE);
+    return (relate - current) == 0;
 }
 
 u32 isMapMarkShown(BdatHeader* bdat, u32 id) {
     cf::CfObject* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return 0;
 
-    u8 v1 = BdatGetU8Direct(bdat, "main_PC", id);
-    if (v1 != 0 && v1 != player->mDataIndex) return 0;
+    u8 pcId = BdatGetU8Direct(bdat, "main_PC", id);
+    if (pcId != 0 && pcId != player->mDataIndex) return 0;
 
-    u16 v2 = BdatGetU16Direct(bdat, "scenario_s", id);
-    u16 v3 = BdatGetU16Direct(bdat, "scenario_e", id);
+    u16 scenarioStart = BdatGetU16Direct(bdat, "scenario_s", id);
+    u16 scenarioEnd = BdatGetU16Direct(bdat, "scenario_e", id);
 
-    u32 check = getGameFlag(FLAG_SCENARIO) & 0xFFFF;
-    if (v2 > check || check > v3) return 0;
+    u32 scenario = getGameFlag(FLAG_SCENARIO) & 0xFFFF;
+    if (scenarioStart > scenario || scenario > scenarioEnd) return 0;
 
-    u8 v4 = BdatGetU8Direct(bdat, "type", id);
-    if (v4 == 5) {
+    u8 type = BdatGetU8Direct(bdat, "type", id);
+    if (type == 5) {
         BdatHeader* fp = CBdat::getFP("FLD_valpoplist");
         u16 key = BdatGetU16Direct(bdat, "marker", id);
-        u8 v5 = BdatGetU8Direct(fp, "popTime", key);
-        if (v5 != 0 && v5 != CfT_GetTimeOfDay()) return 0;
+        u8 popTime = BdatGetU8Direct(fp, "popTime", key);
+        if (popTime != 0 && popTime != CfT_GetTimeOfDay()) return 0;
 
-        u8 v6 = BdatGetU8Direct(fp, "wtrType", key);
-        if (v6 != 0 && v6 != CfWeather_get()) return 0;
+        u8 weather = BdatGetU8Direct(fp, "wtrType", key);
+        if (weather != 0 && weather != CfWeather_get()) return 0;
     } else {
-        u16 tick = 0;
-        u16 other = 0;
-        CfT_GetPlayClock(&tick, &other);
-        if (tick >= 21) {
+        u16 hour = 0;
+        u16 minute = 0;
+        CfT_GetPlayClock(&hour, &minute);
+        if (hour >= 21) {
             if (BdatGetU8Direct(bdat, "OCLOCK_21", id) == 0) return 0;
-        } else if (tick >= 18) {
+        } else if (hour >= 18) {
             if (BdatGetU8Direct(bdat, "OCLOCK_18", id) == 0) return 0;
-        } else if (tick >= 15) {
+        } else if (hour >= 15) {
             if (BdatGetU8Direct(bdat, "OCLOCK_15", id) == 0) return 0;
-        } else if (tick >= 12) {
+        } else if (hour >= 12) {
             if (BdatGetU8Direct(bdat, "OCLOCK_12", id) == 0) return 0;
-        } else if (tick >= 9) {
+        } else if (hour >= 9) {
             if (BdatGetU8Direct(bdat, "OCLOCK_9", id) == 0) return 0;
-        } else if (tick >= 6) {
+        } else if (hour >= 6) {
             if (BdatGetU8Direct(bdat, "OCLOCK_6", id) == 0) return 0;
-        } else if (tick >= 3) {
+        } else if (hour >= 3) {
             if (BdatGetU8Direct(bdat, "OCLOCK_3", id) == 0) return 0;
         } else {
             if (BdatGetU8Direct(bdat, "OCLOCK_0", id) == 0) return 0;
         }
     }
 
-    u16 v7 = BdatGetU16Direct(bdat, "quest_no", id);
-    if (v7 != 0) {
-        u8 v8 = BdatGetU8Direct(bdat, "quest", id);
-        u8 have = getGameFlag(v7 + FLAG_QUEST);
-        if (have != v8) return 0;
+    u16 questNo = BdatGetU16Direct(bdat, "quest_no", id);
+    if (questNo != 0) {
+        u8 questState = BdatGetU8Direct(bdat, "quest", id);
+        u8 have = getGameFlag(questNo + FLAG_QUEST);
+        if (have != questState) return 0;
     }
-    u8 v9 = BdatGetU8Direct(bdat, "select_no", id);
-    if (v9 != 0) {
-        u8 v10 = BdatGetU8Direct(bdat, "select", id);
-        u8 have = getGameFlag(v9 + FLAG_SELECT);
-        if (have != v10) return 0;
+    u8 selectNo = BdatGetU8Direct(bdat, "select_no", id);
+    if (selectNo != 0) {
+        u8 select = BdatGetU8Direct(bdat, "select", id);
+        u8 have = getGameFlag(selectNo + FLAG_SELECT);
+        if (have != select) return 0;
     }
-    u8 v11 = BdatGetU8Direct(bdat, "popular_no", id);
-    if (v11 != 0) {
-        u16 v12 = BdatGetU16Direct(bdat, "popular", id);
-        if ((u16)getGameFlag(v11 + FLAG_POPULAR) < v12) return 0;
+    u8 popularNo = BdatGetU8Direct(bdat, "popular_no", id);
+    if (popularNo != 0) {
+        u16 popular = BdatGetU16Direct(bdat, "popular", id);
+        if ((u16)getGameFlag(popularNo + FLAG_POPULAR) < popular) return 0;
     }
-    u16 v13 = BdatGetU16Direct(bdat, "npcmeet_no", id);
-    if (v13 != 0) {
-        if (getGameFlag(v13 + FLAG_NPC_MEET) == 0) return 0;
+    u16 meetNo = BdatGetU16Direct(bdat, "npcmeet_no", id);
+    if (meetNo != 0) {
+        if (getGameFlag(meetNo + FLAG_NPC_MEET) == 0) return 0;
     }
-    u8 v14 = BdatGetU8Direct(bdat, "col6_h_no", id);
-    if (v14 != 0) {
-        u16 v15 = BdatGetU16Direct(bdat, "col6_h", id);
-        if ((u16)getGameFlag(v14 + FLAG_COL6_POINTS) < v15) return 0;
+    u8 pointsNo = BdatGetU8Direct(bdat, "col6_h_no", id);
+    if (pointsNo != 0) {
+        u16 points = BdatGetU16Direct(bdat, "col6_h", id);
+        if ((u16)getGameFlag(pointsNo + FLAG_COL6_POINTS) < points) return 0;
     }
-    u8 v16 = BdatGetU8Direct(bdat, "col6_k_no", id);
-    if (v16 != 0) {
+    u8 buildingNo = BdatGetU8Direct(bdat, "col6_k_no", id);
+    if (buildingNo != 0) {
         BdatGetU8Direct(bdat, "col6_k", id);
-        if (getGameFlag(v16 + FLAG_COL6_K) == 0) return 0;
+        if (getGameFlag(buildingNo + FLAG_COL6_K) == 0) return 0;
     }
     return 1;
 }
 
-// MNU_name row -> its "name" text.
 static inline char* BdatMenuName(int v) {
     const char* col = "name";
     const char* file = "MNU_name";
@@ -918,12 +818,12 @@ char* GetBdatNameByNumId(const char* str) {
 }
 
 u8 getNpcSex(u32 row) {
-    BdatHeader* list = ::cf::CfBdat::spFldNpcListFileData;
+    BdatHeader* list = cf::CfBdat::spFldNpcListFileData;
     return BdatGetU8Direct(list, "rlt_sex", row);
 }
 
 u32 getNpcRace(u32 row) {
-    BdatHeader* list = ::cf::CfBdat::spFldNpcListFileData;
+    BdatHeader* list = cf::CfBdat::spFldNpcListFileData;
     u32 result = 0;
     u8 v = BdatGetU8Direct(list, "rlt_sex", row);
     switch (v) {
@@ -962,8 +862,7 @@ char* MakeTplNameSysFile(u32 row) {
     return gTplNameBuffer;
 }
 
-// Link-dead in retail (keeps its "filename_1" string-pool slot; PLAN 17.8):
-// the first-icon sibling of MakeIconTplName.
+// Stripped from the game.
 char* MakeIconTplName1(u32 row) {
     if (gSysIconListBdat == 0) {
         gSysIconListBdat = CBdat::getInstance()->getFP("SYS_iconlist");
@@ -1014,14 +913,10 @@ void updatePartyList(int skipFlagged) {
             if (skipFlagged != 0) {
                 cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(v & 0xFFFF);
                 if (obj->mParam.mNamed != 1) {
-                    u8 n = gPartyCount;
-                    gPartyPcIds[n] = (u8)v;
-                    gPartyCount = n + 1;
+                    gPartyPcIds[gPartyCount++] = v;
                 }
             } else {
-                u8 n = gPartyCount;
-                gPartyPcIds[n] = (u8)v;
-                gPartyCount = n + 1;
+                gPartyPcIds[gPartyCount++] = v;
             }
         }
     }
@@ -1040,39 +935,39 @@ u8 getPartyPcId(u8 idx) {
 u8 getPartyCount() { return gPartyCount; }
 
 u8 getPartyNpcId(u32 idx) {
-    return (u8)(gPartyNpcIds[(u8)idx]);
+    return gPartyNpcIds[(u8)idx];
 }
 
 u8 getPartyNpcCount() { return gPartyNpcCount; }
 
 u16 BdatGetItemType(u16 row) {
-    BdatHeader* list = ::cf::CfBdat::spItmItemListFileData;
+    BdatHeader* list = cf::CfBdat::spItmItemListFileData;
     return BdatGetU16Direct(list, "itemType", row);
 }
 
 u16 BdatGetItemId(u16 row) {
-    BdatHeader* list = ::cf::CfBdat::spItmItemListFileData;
+    BdatHeader* list = cf::CfBdat::spItmItemListFileData;
     return BdatGetU16Direct(list, "itemID", row);
 }
 
 BdatHeader* LookupItemTypeTable(u32 row) {
-    BdatHeader* list = ::cf::CfBdat::spItmItemListFileData;
+    BdatHeader* list = cf::CfBdat::spItmItemListFileData;
     BdatHeader* result = 0;
     u16 type = BdatGetU16Direct(list, "itemType", row);
     switch (type) {
-    case 1: result = ::cf::CfBdat::spItmNullListFileData; break;
-    case 2: result = ::cf::CfBdat::spItmWpnListFileData; break;
-    case 3: result = ::cf::CfBdat::spBtlSkillListFileData; break;
-    case 4: result = ::cf::CfBdat::spItmEquipListFileData; break;
-    case 5: result = ::cf::CfBdat::spItmEquipListFileData; break;
-    case 6: result = ::cf::CfBdat::spItmEquipListFileData; break;
-    case 7: result = ::cf::CfBdat::spItmEquipListFileData; break;
-    case 8: result = ::cf::CfBdat::spItmEquipListFileData; break;
-    case 9: result = ::cf::CfBdat::spItmCrystalListFileData; break;
-    case 10: result = ::cf::CfBdat::spItmCollectListFileData; break;
-    case 11: result = ::cf::CfBdat::spItmMaterialListFileData; break;
-    case 12: result = ::cf::CfBdat::spItmValuableListFileData; break;
-    case 13: result = ::cf::CfBdat::spItmArtsListFileData; break;
+    case 1: result = cf::CfBdat::spItmNullListFileData; break;
+    case 2: result = cf::CfBdat::spItmWpnListFileData; break;
+    case 3: result = cf::CfBdat::spBtlSkillListFileData; break;
+    case 4: result = cf::CfBdat::spItmEquipListFileData; break;
+    case 5: result = cf::CfBdat::spItmEquipListFileData; break;
+    case 6: result = cf::CfBdat::spItmEquipListFileData; break;
+    case 7: result = cf::CfBdat::spItmEquipListFileData; break;
+    case 8: result = cf::CfBdat::spItmEquipListFileData; break;
+    case 9: result = cf::CfBdat::spItmCrystalListFileData; break;
+    case 10: result = cf::CfBdat::spItmCollectListFileData; break;
+    case 11: result = cf::CfBdat::spItmMaterialListFileData; break;
+    case 12: result = cf::CfBdat::spItmValuableListFileData; break;
+    case 13: result = cf::CfBdat::spItmArtsListFileData; break;
     default: break;
     }
     return result;
@@ -1080,25 +975,22 @@ BdatHeader* LookupItemTypeTable(u32 row) {
 
 char* BuildItemNameStr(u32 row) {
     BdatHeader* table = LookupItemTypeTable(row);
-    BdatHeader* list = ::cf::CfBdat::spItmItemListFileData;
+    BdatHeader* list = cf::CfBdat::spItmItemListFileData;
     u16 id = BdatGetU16Direct(list, "itemID", row);
-    list = ::cf::CfBdat::spItmItemListFileData;
+    list = cf::CfBdat::spItmItemListFileData;
     u16 type = BdatGetU16Direct(list, "itemType", row);
     char* name = BdatGetPtrDirect(table, "name", id);
-    sprintf(&gItemNameBuffer[0], "%s", name);
+    sprintf(gItemNameBuffer, "%s", name);
     if (type == 3) {
-        list = ::cf::CfBdat::spItmItemListFileData;
+        list = cf::CfBdat::spItmItemListFileData;
         u8 rank = BdatGetU8Direct(list, "rankType", row);
-        sprintf(&gItemNameBuffer[0], "%s%s", &gItemNameBuffer[0],
+        sprintf(gItemNameBuffer, "%s%s", gItemNameBuffer,
                 BdatTouchStringCell("MNU_item", "name", 0x1E - (rank - 1)));
     }
-    return &gItemNameBuffer[0];
+    return gItemNameBuffer;
 }
 
-// TEV color `idx` of `owner`'s material, or zero when there is none. Retail
-// inlines this body into PaneMatGetS16QuadByName (the unit builds with
-// -inline noauto, so it comes from an inline helper rather than from
-// PaneMatGetS16Quad, which keeps its own out-of-line copy).
+// TEV colour of the pane's material, zero without one.
 static inline GXColorS10 PaneTevColorS10(nw4r::lyt::Pane* owner, u8 idx) {
     GXColorS10 color;
     if (owner == NULL) {
@@ -1151,74 +1043,60 @@ GXColorS10 PaneMatGetS16Quad(nw4r::lyt::Pane* owner, u8 idx) {
     return r;
 }
 
-void PaneMatSetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* src, u8 idx) {
-    nw4r::lyt::Pane* owner = layout->GetRootPane();
-    nw4r::lyt::Pane* res = owner->FindPaneByName(name, true);
-    if (res == 0) return;
-    if (res == 0) return;
-    nw4r::lyt::Material* mat = res->GetMaterial();
+static inline void setPaneTevColor(nw4r::lyt::Pane* pane, const GXColorS10* color, u8 idx) {
+    if (pane == NULL) return;
+    nw4r::lyt::Material* mat = pane->GetMaterial();
     if (mat == NULL) return;
-    mat->SetTevColor(idx, *src);
+    mat->SetTevColor(idx, *color);
 }
 
-void PaneMatSetS16Quad(nw4r::lyt::Pane* owner, const GXColorS10* src, u8 idx) {
-    if (owner == NULL) return;
-    nw4r::lyt::Material* mat = owner->GetMaterial();
-    if (mat == NULL) return;
-    mat->SetTevColor(idx, *src);
+void PaneMatSetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* color, u8 idx) {
+    nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
+    if (pane == NULL) return;
+    setPaneTevColor(pane, color, idx);
 }
 
-void PaneMatSetTevColorsByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* src1,
-                                          const GXColorS10* src2) {
-    nw4r::lyt::Pane* owner = layout->GetRootPane();
-    nw4r::lyt::Pane* res = owner->FindPaneByName(name, true);
-    if (res == NULL) return;
-    if (res == NULL) return;
-    nw4r::lyt::Material* mat = res->GetMaterial();
-    if (mat == NULL) return;
-    mat->SetTevColor(0, *src1);
-    mat->SetTevColor(1, *src2);
+void PaneMatSetS16Quad(nw4r::lyt::Pane* pane, const GXColorS10* color, u8 idx) {
+    setPaneTevColor(pane, color, idx);
 }
 
-void PaneMatSetTevColors(nw4r::lyt::Pane* owner, const GXColorS10* src1, const GXColorS10* src2) {
-    if (owner == NULL) return;
-    nw4r::lyt::Material* mat = owner->GetMaterial();
+static inline void setPaneTevColors(nw4r::lyt::Pane* pane, const GXColorS10* black, const GXColorS10* white) {
+    if (pane == NULL) return;
+    nw4r::lyt::Material* mat = pane->GetMaterial();
     if (mat == NULL) return;
-    mat->SetTevColor(0, *src1);
-    mat->SetTevColor(1, *src2);
+    mat->SetTevColor(0, *black);
+    mat->SetTevColor(1, *white);
 }
 
-// Top/bottom text colours of a TextBox (TextBox::mTextColors at +0xDC).
-static inline void SetTextBoxColors(nw4r::lyt::TextBox* box, nw4r::ut::Color top, nw4r::ut::Color bottom) {
+void PaneMatSetTevColorsByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* black,
+                               const GXColorS10* white) {
+    nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
+    if (pane == NULL) return;
+    setPaneTevColors(pane, black, white);
+}
+
+void PaneMatSetTevColors(nw4r::lyt::Pane* pane, const GXColorS10* black, const GXColorS10* white) {
+    setPaneTevColors(pane, black, white);
+}
+
+static inline void setPaneTextColors(nw4r::lyt::Pane* pane, nw4r::ut::Color top, nw4r::ut::Color bottom) {
+    if (pane == NULL) return;
+    nw4r::lyt::TextBox* box = static_cast<nw4r::lyt::TextBox*>(pane);
+    if (box == NULL) return;
     box->SetTextColor(nw4r::lyt::TEXTCOLOR_TOP, top);
     box->SetTextColor(nw4r::lyt::TEXTCOLOR_BOTTOM, bottom);
 }
 
-void PaneSetColorFieldSingle(nw4r::lyt::Layout* layout, const char* name, u32 src) {
-    nw4r::lyt::Pane* owner = layout->GetRootPane();
-    nw4r::lyt::Pane* result = owner->FindPaneByName(name, true);
-    // Retail emits THREE beq's on the same null test (dead-duplicated-test
-    // family); the tripled condition reproduces it.
-    if (result != NULL) {
-        if (result != NULL) {
-            if (result != NULL) {
-                SetTextBoxColors(static_cast<nw4r::lyt::TextBox*>(result), src, src);
-            }
-        }
-    }
+void PaneSetColorFieldSingle(nw4r::lyt::Layout* layout, const char* name, u32 color) {
+    nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
+    if (pane == NULL) return;
+    setPaneTextColors(pane, color, color);
 }
 
-void PaneSetColorFieldPair(nw4r::lyt::Layout* layout, const char* name, u32 a, u32 b) {
-    nw4r::lyt::Pane* owner = layout->GetRootPane();
-    nw4r::lyt::Pane* result = owner->FindPaneByName(name, true);
-    // Retail emits the null test three times (three beq to the epilogue).
-    if (result != NULL) {
-        if (result != NULL) {
-            if (result != NULL) {
-                SetTextBoxColors(static_cast<nw4r::lyt::TextBox*>(result), a, b);
-            }
-        }
-    }
+void PaneSetColorFieldPair(nw4r::lyt::Layout* layout, const char* name, u32 top, u32 bottom) {
+    nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
+    if (pane == NULL) return;
+    setPaneTextColors(pane, top, bottom);
 }
 
 f32 calcDamageRate(u32 low, u32 high, u32 bonus, f32 interval) {
@@ -1228,309 +1106,202 @@ f32 calcDamageRate(u32 low, u32 high, u32 bonus, f32 interval) {
     return (0.5f * (fLow + fHigh) + fBonus) / interval;
 }
 
+// name-guess: shows or hides a part of the map, with its collision and its map parts.
+static inline void showCol6Part(cf::CfObjectMap* map, int id) {
+    CTaskLOD::showLOD(id);
+    getScnHandle()->clrSeenBit(id);
+    map->mMpf.forwardMpfCallB(id);
+}
+
+static inline void hideCol6Part(cf::CfObjectMap* map, int id) {
+    CTaskLOD::hideLOD(id);
+    getScnHandle()->setSeenBit(id);
+    map->mMpf.forwardMpfCallC(id);
+}
+
 void InitCol6LodTables() {
     CBdat::getInstance()->getFP("CL6_uplist");
-    cf::CfObjectMap* gm = cf::CfGameManager::getMap();
-    if (gm == NULL) return;
+    cf::CfObjectMap* map = cf::CfGameManager::getMap();
+    if (map == NULL) return;
 
     for (u8 i = 0; i <= 0x63; i++) {
-        CTaskLOD::hideLOD(i);
-        CScnColiHandle* snd = getScnHandle();
-        snd->setSeenBit(i);
-        gm->mMpf.forwardMpfCallC(i);
+        hideCol6Part(map, i);
     }
 
-    // LOD character ids to activate, -1 terminated.
-    s8 chars[] = {
+    // The parts that are there from the start.
+    s8 openIds[] = {
         0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A,
         0x47, 0x48, 0x49, 0x4A, 0x4B, 0x51, 0x52, 0x53, 0x54, -1
     };
-    u8 j = 0;
-    for (;;) {
-        s8 ch = chars[j];
-        if (ch < 0) break;
-        CTaskLOD::showLOD(ch);
-        CScnColiHandle* snd = getScnHandle();
-        snd->clrSeenBit(ch);
-        gm->mMpf.forwardMpfCallB(ch);
-        j++;
+    for (u8 i = 0;; i++) {
+        s8 id = openIds[i];
+        if (id < 0) break;
+        showCol6Part(map, id);
     }
 
     if (getGameFlag(FLAG_SELECT + 56) == 1) {
-        CTaskLOD::showLOD(0x50);
-        CScnColiHandle* snd = getScnHandle();
-        snd->clrSeenBit(0x50);
-        gm->mMpf.forwardMpfCallB(0x50);
-        CTaskLOD::showLOD(0x63);
-        snd = getScnHandle();
-        snd->clrSeenBit(0x63);
-        gm->mMpf.forwardMpfCallB(0x63);
-        CTaskLOD::showLOD(0x09);
-        snd = getScnHandle();
-        snd->clrSeenBit(0x09);
-        gm->mMpf.forwardMpfCallB(0x09);
+        showCol6Part(map, 0x50);
+        showCol6Part(map, 0x63);
+        showCol6Part(map, 0x09);
     }
 
     for (u8 i = 0; i < 4; i++) {
-        u8 n = (u8)getGameFlag(i + FLAG_COL6_LEVEL);
-        int base = (i + 1) * 10;
-        for (u8 k = 1; k <= n; k++) {
-            u8 v1 = (u8)(base + k);
-            CTaskLOD::showLOD(v1);
-            CScnColiHandle* snd = getScnHandle();
-            snd->clrSeenBit(v1);
-            gm->mMpf.forwardMpfCallB(v1);
+        u8 level = getGameFlag(i + FLAG_COL6_LEVEL);
+        int first = (i + 1) * 10;
+        for (u8 k = 1; k <= level; k++) {
+            u8 building = first + k;
+            showCol6Part(map, building);
 
-            u8 v2 = (u8)(k + 0x3C);
-            CTaskLOD::showLOD(v2);
-            snd = getScnHandle();
-            snd->clrSeenBit(v2);
-            gm->mMpf.forwardMpfCallB(v2);
+            u8 upgrade = k + 0x3C;
+            showCol6Part(map, upgrade);
 
-            u8 v3 = (u8)(k + 0x46);
-            CTaskLOD::hideLOD(v3);
-            snd = getScnHandle();
-            snd->setSeenBit(v3);
-            gm->mMpf.forwardMpfCallC(v3);
+            u8 oldPart = k + 0x46;
+            hideCol6Part(map, oldPart);
 
-            if (v2 == 0x3D) {
-                CTaskLOD::showLOD(0x55);
-                snd = getScnHandle();
-                snd->clrSeenBit(0x55);
-                gm->mMpf.forwardMpfCallB(0x55);
+            if (upgrade == 0x3D) {
+                showCol6Part(map, 0x55);
             }
-            if (v2 == 0x3E) {
-                CTaskLOD::showLOD(0x56);
-                snd = getScnHandle();
-                snd->clrSeenBit(0x56);
-                gm->mMpf.forwardMpfCallB(0x56);
+            if (upgrade == 0x3E) {
+                showCol6Part(map, 0x56);
             }
-            if (v2 == 0x3D) {
-                CTaskLOD::showLOD(0x57);
-                snd = getScnHandle();
-                snd->clrSeenBit(0x57);
-                gm->mMpf.forwardMpfCallB(0x57);
+            if (upgrade == 0x3D) {
+                showCol6Part(map, 0x57);
             }
-            if (v2 == 0x3D) {
-                CTaskLOD::showLOD(0x58);
-                snd = getScnHandle();
-                snd->clrSeenBit(0x58);
-                gm->mMpf.forwardMpfCallB(0x58);
+            if (upgrade == 0x3D) {
+                showCol6Part(map, 0x58);
             }
             if (getGameFlag(FLAG_SCENARIO) >= 0x16E) {
-                CTaskLOD::showLOD(0x59);
-                snd = getScnHandle();
-                snd->clrSeenBit(0x59);
-                gm->mMpf.forwardMpfCallB(0x59);
-                if (v1 == 0x0E) {
-                    CTaskLOD::showLOD(0x5A);
-                    snd = getScnHandle();
-                    snd->clrSeenBit(0x5A);
-                    gm->mMpf.forwardMpfCallB(0x5A);
+                showCol6Part(map, 0x59);
+                if (building == 0x0E) {
+                    showCol6Part(map, 0x5A);
                 }
             }
-            if (v2 == 0x3D) {
-                CTaskLOD::showLOD(0x5B);
-                snd = getScnHandle();
-                snd->clrSeenBit(0x5B);
-                gm->mMpf.forwardMpfCallB(0x5B);
+            if (upgrade == 0x3D) {
+                showCol6Part(map, 0x5B);
             }
-            if (v2 == 0x3D) {
-                CTaskLOD::showLOD(0x5C);
-                snd = getScnHandle();
-                snd->clrSeenBit(0x5C);
-                gm->mMpf.forwardMpfCallB(0x5C);
+            if (upgrade == 0x3D) {
+                showCol6Part(map, 0x5C);
             }
-            if (v2 == 0x3E) {
-                CTaskLOD::showLOD(0x5D);
-                snd = getScnHandle();
-                snd->clrSeenBit(0x5D);
-                gm->mMpf.forwardMpfCallB(0x5D);
+            if (upgrade == 0x3E) {
+                showCol6Part(map, 0x5D);
             }
-            if (v2 == 0x3F) {
-                CTaskLOD::showLOD(0x5E);
-                snd = getScnHandle();
-                snd->clrSeenBit(0x5E);
-                gm->mMpf.forwardMpfCallB(0x5E);
+            if (upgrade == 0x3F) {
+                showCol6Part(map, 0x5E);
             }
-            if (v2 == 0x40) {
-                CTaskLOD::showLOD(0x5F);
-                snd = getScnHandle();
-                snd->clrSeenBit(0x5F);
-                gm->mMpf.forwardMpfCallB(0x5F);
+            if (upgrade == 0x40) {
+                showCol6Part(map, 0x5F);
             }
-            if (v2 == 0x40) {
-                CTaskLOD::showLOD(0x60);
-                snd = getScnHandle();
-                snd->clrSeenBit(0x60);
-                gm->mMpf.forwardMpfCallB(0x60);
+            if (upgrade == 0x40) {
+                showCol6Part(map, 0x60);
             }
-            if (v2 == 0x41) {
-                CTaskLOD::showLOD(0x61);
-                snd = getScnHandle();
-                snd->clrSeenBit(0x61);
-                gm->mMpf.forwardMpfCallB(0x61);
+            if (upgrade == 0x41) {
+                showCol6Part(map, 0x61);
             }
-            if (v2 == 0x41) {
-                CTaskLOD::showLOD(0x62);
-                snd = getScnHandle();
-                snd->clrSeenBit(0x62);
-                gm->mMpf.forwardMpfCallB(0x62);
+            if (upgrade == 0x41) {
+                showCol6Part(map, 0x62);
             }
 
             if (CTaskLOD::isLODVisible(0x2D)) {
-                CTaskLOD::hideLOD(0x50);
-                snd = getScnHandle();
-                snd->setSeenBit(0x50);
-                gm->mMpf.forwardMpfCallC(0x50);
+                hideCol6Part(map, 0x50);
             }
             if (CTaskLOD::isLODVisible(0x0E)) {
-                CTaskLOD::hideLOD(0x51);
-                snd = getScnHandle();
-                snd->setSeenBit(0x51);
-                gm->mMpf.forwardMpfCallC(0x51);
+                hideCol6Part(map, 0x51);
             }
             if (CTaskLOD::isLODVisible(0x2A)) {
-                CTaskLOD::hideLOD(0x52);
-                snd = getScnHandle();
-                snd->setSeenBit(0x52);
-                gm->mMpf.forwardMpfCallC(0x52);
+                hideCol6Part(map, 0x52);
             }
             if (CTaskLOD::isLODVisible(0x22)) {
-                CTaskLOD::hideLOD(0x53);
-                snd = getScnHandle();
-                snd->setSeenBit(0x53);
-                gm->mMpf.forwardMpfCallC(0x53);
+                hideCol6Part(map, 0x53);
             }
             if (CTaskLOD::isLODVisible(0x23)) {
-                CTaskLOD::hideLOD(0x54);
-                snd = getScnHandle();
-                snd->setSeenBit(0x54);
-                gm->mMpf.forwardMpfCallC(0x54);
+                hideCol6Part(map, 0x54);
             }
             if (CTaskLOD::isLODVisible(0x3E)) {
-                CTaskLOD::hideLOD(0x55);
-                snd = getScnHandle();
-                snd->setSeenBit(0x55);
-                gm->mMpf.forwardMpfCallC(0x55);
+                hideCol6Part(map, 0x55);
             }
             if (CTaskLOD::isLODVisible(0x2D)) {
-                CTaskLOD::hideLOD(0x57);
-                snd = getScnHandle();
-                snd->setSeenBit(0x57);
-                gm->mMpf.forwardMpfCallC(0x57);
+                hideCol6Part(map, 0x57);
             }
             if (CTaskLOD::isLODVisible(0x2D)) {
-                CTaskLOD::hideLOD(0x58);
-                snd = getScnHandle();
-                snd->setSeenBit(0x58);
-                gm->mMpf.forwardMpfCallC(0x58);
+                hideCol6Part(map, 0x58);
             }
             if (CTaskLOD::isLODVisible(0x0E)) {
-                CTaskLOD::hideLOD(0x59);
-                snd = getScnHandle();
-                snd->setSeenBit(0x59);
-                gm->mMpf.forwardMpfCallC(0x59);
+                hideCol6Part(map, 0x59);
             }
             if (CTaskLOD::isLODVisible(0x0B)) {
-                CTaskLOD::hideLOD(0x5B);
-                snd = getScnHandle();
-                snd->setSeenBit(0x5B);
-                gm->mMpf.forwardMpfCallC(0x5B);
+                hideCol6Part(map, 0x5B);
             }
             if (CTaskLOD::isLODVisible(0x15)) {
-                CTaskLOD::hideLOD(0x5C);
-                snd = getScnHandle();
-                snd->setSeenBit(0x5C);
-                gm->mMpf.forwardMpfCallC(0x5C);
+                hideCol6Part(map, 0x5C);
             }
             if (CTaskLOD::isLODVisible(0x0C)) {
-                CTaskLOD::hideLOD(0x5D);
-                snd = getScnHandle();
-                snd->setSeenBit(0x5D);
-                gm->mMpf.forwardMpfCallC(0x5D);
+                hideCol6Part(map, 0x5D);
             }
             if (CTaskLOD::isLODVisible(0x0D)) {
-                CTaskLOD::hideLOD(0x5E);
-                snd = getScnHandle();
-                snd->setSeenBit(0x5E);
-                gm->mMpf.forwardMpfCallC(0x5E);
+                hideCol6Part(map, 0x5E);
             }
             if (CTaskLOD::isLODVisible(0x0E)) {
-                CTaskLOD::hideLOD(0x5F);
-                snd = getScnHandle();
-                snd->setSeenBit(0x5F);
-                gm->mMpf.forwardMpfCallC(0x5F);
+                hideCol6Part(map, 0x5F);
             }
             if (CTaskLOD::isLODVisible(0x2C)) {
-                CTaskLOD::hideLOD(0x60);
-                snd = getScnHandle();
-                snd->setSeenBit(0x60);
-                gm->mMpf.forwardMpfCallC(0x60);
+                hideCol6Part(map, 0x60);
             }
             if (CTaskLOD::isLODVisible(0x0F)) {
-                CTaskLOD::hideLOD(0x61);
-                snd = getScnHandle();
-                snd->setSeenBit(0x61);
-                gm->mMpf.forwardMpfCallC(0x61);
+                hideCol6Part(map, 0x61);
             }
             if (CTaskLOD::isLODVisible(0x19)) {
-                CTaskLOD::hideLOD(0x62);
-                snd = getScnHandle();
-                snd->setSeenBit(0x62);
-                gm->mMpf.forwardMpfCallC(0x62);
+                hideCol6Part(map, 0x62);
             }
         }
     }
 
-    u8 n2 = (u8)getGameFlag(FLAG_COL6_TOTAL_LEVEL);
-    for (u8 k = 1; k <= n2; k++) {
-        u8 v = (u8)(k + 0x32);
-        CTaskLOD::showLOD(v);
-        CScnColiHandle* snd = getScnHandle();
-        snd->clrSeenBit(v);
-        gm->mMpf.forwardMpfCallB(v);
+    u8 totalLevel = getGameFlag(FLAG_COL6_TOTAL_LEVEL);
+    for (u8 k = 1; k <= totalLevel; k++) {
+        u8 part = k + 0x32;
+        showCol6Part(map, part);
     }
 }
 
-int CheckViewAngle60(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c) {
-    if (b.x == 0.0f && b.z == 0.0f) return 0;
+int CheckViewAngle60(const ml::CVec3& eye, const ml::CVec3& target, const ml::CVec3& pos) {
+    if (target.x == 0.0f && target.z == 0.0f) return 0;
 
-    ml::CVec3 dirB = b - a;
-    ml::CVec3 dirC = c - a;
-    dirB.y = 0.0f;
-    dirC.y = 0.0f;
-    dirB.normalizeSub();
-    dirC.normalizeSub();
+    ml::CVec3 toTarget = target - eye;
+    ml::CVec3 toPos = pos - eye;
+    toTarget.y = 0.0f;
+    toPos.y = 0.0f;
+    toTarget.normalizeSub();
+    toPos.normalizeSub();
 
-    float dot = ml::CVec3::dot(dirB, dirC);
-    float lenB = dirB.getLength();
-    float lenC = dirC.getLength();
-    float prod = lenB * lenC;
-    if (ml::math::abs(prod) < ml::epsilon) return 0;
+    float dot = ml::CVec3::dot(toTarget, toPos);
+    float targetLength = toTarget.getLength();
+    float posLength = toPos.getLength();
+    float length = targetLength * posLength;
+    if (ml::math::abs(length) < ml::epsilon) return 0;
 
-    float t = dot / prod;
-    if (t < -1.0f) t = -1.0f;
-    else if (t > 1.0f) t = 1.0f;
-    float deg = nw4r::math::AcosRad(t);
-    deg *= ml::rad2deg;
-    return deg <= 60.0f;
+    float cosine = dot / length;
+    if (cosine < -1.0f) cosine = -1.0f;
+    else if (cosine > 1.0f) cosine = 1.0f;
+    float angle = nw4r::math::AcosRad(cosine);
+    angle *= ml::rad2deg;
+    return angle <= 60.0f;
 }
 
-u16 LookupRelateValue(int arg1, int arg2) {
-    int flag = 0;
-    if (getGameFlag(FLAG_SCENARIO) >= BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) flag = 1;
+// The affinity of two characters is the flag of the row of JNL_PClinelist with both of them. The
+// face numbers in it are 111 above the ids of the characters.
+u16 LookupRelateValue(int pc1, int pc2) {
+    int face = 0;
+    if (getGameFlag(FLAG_SCENARIO) >= BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) face = 1;
 
-    const char* arrA[2] = { "face_n01", "face_m01" };
-    const char* arrB[2] = { "face_n02", "face_m02" };
+    const char* columns1[2] = { "face_n01", "face_m01" };
+    const char* columns2[2] = { "face_n02", "face_m02" };
     BdatHeader* lines = CBdat::getFP("JNL_PClinelist");
     s16 result = -1;
     for (u8 i = 1; i <= 0x15; i++) {
-        u16 a = BdatGetU16Direct(lines, arrA[flag], i);
-        u16 b = BdatGetU16Direct(lines, arrB[flag], i);
-        a += -0x6F;
-        b += -0x6F;
-        if ((a == arg1 && b == arg2) || (a == arg2 && b == arg1)) {
+        u16 id1 = BdatGetU16Direct(lines, columns1[face], i);
+        u16 id2 = BdatGetU16Direct(lines, columns2[face], i);
+        id1 += -0x6F;
+        id2 += -0x6F;
+        if ((id1 == pc1 && id2 == pc2) || (id1 == pc2 && id2 == pc1)) {
             result = getGameFlag(i + FLAG_PC_RELATE);
             break;
         }
@@ -1539,23 +1310,23 @@ u16 LookupRelateValue(int arg1, int arg2) {
     return result;
 }
 
-void AdjustRelateValue(int arg1, int arg2, s8 delta) {
-    int flag = 0;
-    if (getGameFlag(FLAG_SCENARIO) >= BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) flag = 1;
+void AdjustRelateValue(int pc1, int pc2, s8 delta) {
+    int face = 0;
+    if (getGameFlag(FLAG_SCENARIO) >= BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) face = 1;
 
-    const char* arrA[2] = { "face_n01", "face_m01" };
-    const char* arrB[2] = { "face_n02", "face_m02" };
+    const char* columns1[2] = { "face_n01", "face_m01" };
+    const char* columns2[2] = { "face_n02", "face_m02" };
     BdatHeader* lines = CBdat::getFP("JNL_PClinelist");
     for (u8 i = 1; i <= 0x15; i++) {
-        u16 a = BdatGetU16Direct(lines, arrA[flag], i);
-        u16 b = BdatGetU16Direct(lines, arrB[flag], i);
-        a += -0x6F;
-        b += -0x6F;
-        if ((a == arg1 && b == arg2) || (a == arg2 && b == arg1)) {
+        u16 id1 = BdatGetU16Direct(lines, columns1[face], i);
+        u16 id2 = BdatGetU16Direct(lines, columns2[face], i);
+        id1 += -0x6F;
+        id2 += -0x6F;
+        if ((id1 == pc1 && id2 == pc2) || (id1 == pc2 && id2 == pc1)) {
             s16 v = getGameFlag(i + FLAG_PC_RELATE);
             v += delta;
             if (v < 0) v = 0;
-            if (v > 0x1388) v = 0x1388;
+            if (v > 5000) v = 5000;
             setGameFlag(i + FLAG_PC_RELATE, v);
             break;
         }
@@ -1564,23 +1335,28 @@ void AdjustRelateValue(int arg1, int arg2, s8 delta) {
 
 void FetchRelatePair(u8* out1, u8* out2, int idx) {
     int row = idx - 0x28;
-    int flag = 0;
-    if (getGameFlag(FLAG_SCENARIO) >= BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) flag = 1;
+    int face = 0;
+    if (getGameFlag(FLAG_SCENARIO) >= BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5)) face = 1;
 
-    const char* arrA[2] = { "face_n01", "face_m01" };
-    const char* arrB[2] = { "face_n02", "face_m02" };
+    const char* columns1[2] = { "face_n01", "face_m01" };
+    const char* columns2[2] = { "face_n02", "face_m02" };
     BdatHeader* lines = CBdat::getFP("JNL_PClinelist");
-    u8 a = BdatGetU16Direct(lines, arrA[flag], row);
-    u8 b = BdatGetU16Direct(lines, arrB[flag], row);
-    a += -0x6F;
-    b += -0x6F;
-    *out1 = a;
-    *out2 = b;
+    u8 id1 = BdatGetU16Direct(lines, columns1[face], row);
+    u8 id2 = BdatGetU16Direct(lines, columns2[face], row);
+    id1 += -0x6F;
+    id2 += -0x6F;
+    *out1 = id1;
+    *out2 = id2;
 }
 
-// Marks minimap cell `off` of floor `count` on map `max` as seen. Retail only
-// expands it in RevealMinimapArea.
-static void SetMapItemBitFlag(u8 max, u8 count, u16 off) {
+// The cells of one minimap sheet.
+enum {
+    MINIMAP_COLUMN_COUNT = 24,
+    MINIMAP_CELL_COUNT = 24 * 24,
+};
+
+// Marks a cell of a minimap sheet as seen. Cells and sheets count from 1.
+static void SetMapItemBitFlag(u8 map, u8 floor, u16 cell) {
     const char* sheets[34] = {
         NULL, "minimaplist0101", "minimaplist0201", "minimaplist0301",
         "minimaplist0401", "minimaplist0402", "minimaplist0501", "minimaplist0601",
@@ -1591,18 +1367,18 @@ static void SetMapItemBitFlag(u8 max, u8 count, u16 off) {
         "minimaplist2101", "minimaplist2201", "minimaplist2301", "minimaplist2401",
     };
     CBdat::getInstance();
-    u32 sum = 0;
-    for (u8 i = 2; i < max; i++) {
-        const char* p = sheets[i - 1];
-        if (p != 0) {
-            sum += Bdat_GetMaxRow_B1EC(CBdat::getFP(p)) * 0x240;
+    u32 first = 0;
+    for (u8 i = 2; i < map; i++) {
+        const char* sheet = sheets[i - 1];
+        if (sheet != 0) {
+            first += Bdat_GetMaxRow_B1EC(CBdat::getFP(sheet)) * MINIMAP_CELL_COUNT;
         }
     }
-    sum += (count - 1) * 0x240;
-    CtrlObjectParam_SetItemBitFlag(sum + off, 1);
+    first += (floor - 1) * MINIMAP_CELL_COUNT;
+    CtrlObjectParam_SetItemBitFlag(first + cell, 1);
 }
 
-int GetMapItemBitFlag(u8 max, u8 count, u16 off) {
+int GetMapItemBitFlag(u8 map, u8 floor, u16 cell) {
     const char* sheets[31] = {
         NULL, "minimaplist0101", "minimaplist0201", "minimaplist0301",
         "minimaplist0401", "minimaplist0402", "minimaplist0501", "minimaplist0601",
@@ -1613,15 +1389,15 @@ int GetMapItemBitFlag(u8 max, u8 count, u16 off) {
         "minimaplist2101", "minimaplist2201", "minimaplist2301", "minimaplist2401",
     };
     CBdat::getInstance();
-    u32 sum = 0;
-    for (u8 i = 2; i < max; i++) {
-        const char* p = sheets[i - 1];
-        if (p != 0) {
-            sum += Bdat_GetMaxRow_B1EC(CBdat::getFP(p)) * 0x240;
+    u32 first = 0;
+    for (u8 i = 2; i < map; i++) {
+        const char* sheet = sheets[i - 1];
+        if (sheet != 0) {
+            first += Bdat_GetMaxRow_B1EC(CBdat::getFP(sheet)) * MINIMAP_CELL_COUNT;
         }
     }
-    sum += (count - 1) * 0x240;
-    return CtrlObjectParam_GetItemBitFlag(sum + off);
+    first += (floor - 1) * MINIMAP_CELL_COUNT;
+    return CtrlObjectParam_GetItemBitFlag(first + cell);
 }
 
 void RevealMinimapArea() {
@@ -1632,14 +1408,14 @@ void RevealMinimapArea() {
 
     cf::CfObject* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return;
-    u8 map = (u8)gCurFldMapRow;
+    u8 map = gCurFldMapRow;
     if (map == 0) return;
 
-    BdatHeader* list = ::cf::CfBdat::spFldMapListFileData;
+    BdatHeader* list = cf::CfBdat::spFldMapListFileData;
     u16 origin = BdatGetU16Direct(list, "minimap_origin", map);
     if (origin == 0) return;
     origin--;
-    list = ::cf::CfBdat::spFldMapListFileData;
+    list = cf::CfBdat::spFldMapListFileData;
     f32 radiusSq;
     f32 scale;
     scale = BdatGetU8Direct(list, "minimap_rate", map);
@@ -1655,7 +1431,7 @@ void RevealMinimapArea() {
         "minimaplist2101", "minimaplist2201", "minimaplist2301", "minimaplist2401",
     };
     nw4r::math::VEC3* pos = *player->getPosVector();
-    ml::CVec3 mapPos = *(const ml::CVec3*)pos;
+    ml::CVec3 mapPos = *pos;
     mapPos.x /= scale;
     mapPos.z /= scale;
     mapPos.x *= 1.5f;
@@ -1665,9 +1441,9 @@ void RevealMinimapArea() {
     const char* name = sheets[map - 1];
     if (name == 0) return;
     BdatHeader* fp = CBdat::getFP(name);
-    u8 n = Bdat_GetMaxRow_B1EC(fp);
+    u8 floors = Bdat_GetMaxRow_B1EC(fp);
     u8 floor = 0;
-    for (u8 i = 1; i <= n; i++) {
+    for (u8 i = 1; i <= floors; i++) {
         if (BdatGetS16Direct(fp, "height", i) > mapPos.y) {
             floor = i;
             break;
@@ -1675,14 +1451,14 @@ void RevealMinimapArea() {
     }
 
     f32 cell = 64.0f;
-    int originCol = origin % 24;
-    int originRow = origin != 0 ? origin / 24 : 0;
+    int originCol = origin % MINIMAP_COLUMN_COUNT;
+    int originRow = origin != 0 ? origin / MINIMAP_COLUMN_COUNT : 0;
     f64 diagonal = cell * sqrt(2.0);
     f32 radius = 0.5 * diagonal;
     radiusSq = radius * radius;
-    for (u16 i = 0; i < 0x240; i++) {
-        int col = i % 24;
-        int row = i != 0 ? i / 24 : 0;
+    for (u16 i = 0; i < MINIMAP_CELL_COUNT; i++) {
+        int col = i % MINIMAP_COLUMN_COUNT;
+        int row = i != 0 ? i / MINIMAP_COLUMN_COUNT : 0;
         f32 cellX = col - originCol;
         f32 cellZ = row - originRow;
         cellX *= cell;
@@ -1699,8 +1475,8 @@ void RevealMinimapArea() {
     }
 }
 
-// Link-dead in retail (keeps its Colony 6 material string-pool slots;
-// PLAN 17.8): one upgrade row's money cost and its material/number pair.
+// Stripped from the game. Cost of one row of the Colony 6 reconstruction: money and one
+// of the materials.
 u32 GetCol6MaterialCost(u32 row, u32 slot, u16* item, u16* count) {
     char col[16];
     BdatHeader* fp = CBdat::getInstance()->getFP("CL6_materiallist");
@@ -1714,8 +1490,8 @@ u32 GetCol6MaterialCost(u32 row, u32 slot, u16* item, u16* count) {
     return money;
 }
 
-void SetMapAllBits(u32 v) {
-    if (v == 0 || v > 0x1D) return;
+void SetMapAllBits(u32 map) {
+    if (map == 0 || map > 0x1D) return;
     const char* sheets[34] = {
         NULL, "minimaplist0101", "minimaplist0201", "minimaplist0301",
         "minimaplist0401", "minimaplist0402", "minimaplist0501", "minimaplist0601",
@@ -1726,18 +1502,18 @@ void SetMapAllBits(u32 v) {
         "minimaplist2101", "minimaplist2201", "minimaplist2301", "minimaplist2401",
     };
     CBdat::getInstance();
-    u32 sum = 0;
-    for (u8 i = 2; i < v; i++) {
-        const char* p = sheets[i - 1];
-        if (p != 0) {
-            sum += Bdat_GetMaxRow_B1EC(CBdat::getFP(p)) * 0x240;
+    u32 first = 0;
+    for (u8 i = 2; i < map; i++) {
+        const char* sheet = sheets[i - 1];
+        if (sheet != 0) {
+            first += Bdat_GetMaxRow_B1EC(CBdat::getFP(sheet)) * MINIMAP_CELL_COUNT;
         }
     }
-    u32 last = v - 1;
-    int n = Bdat_GetMaxRow_B1EC(CBdat::getFP(sheets[last]));
-    for (u8 j = 0; j < n; j++) {
-        for (u16 k = 0; k < 0x240; k++) {
-            CtrlObjectParam_SetItemBitFlag(k + (sum + j * 0x240), 1);
+    u32 last = map - 1;
+    int floors = Bdat_GetMaxRow_B1EC(CBdat::getFP(sheets[last]));
+    for (u8 floor = 0; floor < floors; floor++) {
+        for (u16 cell = 0; cell < MINIMAP_CELL_COUNT; cell++) {
+            CtrlObjectParam_SetItemBitFlag(cell + (first + floor * MINIMAP_CELL_COUNT), 1);
         }
     }
 }
@@ -1758,8 +1534,6 @@ void ItemBlockSetDefaultFlags() {
 }
 
 f32 getAttackInterval(u32 pcId) {
-    // Retail computes idx - 1 up front, then struct-copies the whole
-    // 13-entry table to the stack, then scales the index.
     u32 i = pcId - 1;
     f32 table[13] = { 1.5f, 2.0f, 1.7f, 1.7f, 3.7f, 1.5f, 1.9f, 1.7f, 1.7f, 1.6f, 1.5f, 1.7f, 1.7f };
     return table[i];
@@ -1767,69 +1541,60 @@ f32 getAttackInterval(u32 pcId) {
 
 void countPlayAward(u32 award) {
     if (getGameFlag(FLAG_SCENARIO) <= 3) return;
-    // retail divides the param as SIGNED (mulhw + srawi + sign-adjust), so
-    // cast to int before the modulo even though the ABI type is unsigned.
-    u8 m = (u8)((int)award % 200);
-    // bool temp: forces the retail neg/or/srwi. booleanize idiom for the
-    // nonzero test (a plain != 0 would compile to cmpwi/bne)
-    bool busy = (getGameFlag(m + FLAG_AWARD) != 0);
-    if (busy) return;
+    u8 id = (int)award % 200;
+    bool isDone = getGameFlag(id + FLAG_AWARD);
+    if (isDone) return;
 
-    // u16 arithmetic: the ++ keeps the value's upper bits "dirty" so every
-    // use re-masks it (clrlwi) exactly like retail (call arg + each case body)
-    u16 n = (u16)getGameFlag(m + FLAG_AWARD_COUNT);
-    n++;
-    setGameFlag(m + FLAG_AWARD_COUNT, n);
+    u16 count = getGameFlag(id + FLAG_AWARD_COUNT);
+    count++;
+    setGameFlag(id + FLAG_AWARD_COUNT, count);
 
-    int flag = 0;
-    switch (m) {
+    int isReached = 0;
+    switch (id) {
     case 0:
         if (getGameFlag(FLAG_QUEST + 256) < 0xFE) break;
         if (getGameFlag(FLAG_QUEST + 257) < 0xFE) break;
         if (getGameFlag(FLAG_QUEST + 258) < 0xFE) break;
         if (getGameFlag(FLAG_QUEST + 259) < 0xFE) break;
-        if (getGameFlag(FLAG_QUEST + 260) >= 0xFE) flag = 1;
+        if (getGameFlag(FLAG_QUEST + 260) >= 0xFE) isReached = 1;
         break;
-    case 0x79: if (n == 0x1) flag = 1; break;
-    case 0x7A: if (n == 0xFA) flag = 1; break;
-    case 0x7B: if (n == 0x1F4) flag = 1; break;
-    case 0x7C: if (n == 0x1) flag = 1; break;
-    case 0x7D: if (n == 0x3) flag = 1; break;
-    case 0x7E: if (n == 0x1) flag = 1; break;
-    case 0x7F: if (n == 0x5) flag = 1; break;
-    case 0x80: if (n == 0x1) flag = 1; break;
-    case 0x86: if (n == 0x15) flag = 1; break;
-    case 0x87: if (n == 0x14) flag = 1; break;
-    case 0x89: if (n == 0x14) flag = 1; break;
-    case 0x8B: if (n == 0x14) flag = 1; break;
-    case 0x8C: if (n == 0x1E) flag = 1; break;
-    case 0x8D: if (n == 0x1E) flag = 1; break;
-    case 0x9F: if (n == 0xA) flag = 1; break;
-    case 0xA0: if (n == 0x32) flag = 1; break;
-    case 0xA1: if (n == 0x64) flag = 1; break;
-    case 0xA2: if (n == 0xC8) flag = 1; break;
+    case 0x79: if (count == 0x1) isReached = 1; break;
+    case 0x7A: if (count == 0xFA) isReached = 1; break;
+    case 0x7B: if (count == 0x1F4) isReached = 1; break;
+    case 0x7C: if (count == 0x1) isReached = 1; break;
+    case 0x7D: if (count == 0x3) isReached = 1; break;
+    case 0x7E: if (count == 0x1) isReached = 1; break;
+    case 0x7F: if (count == 0x5) isReached = 1; break;
+    case 0x80: if (count == 0x1) isReached = 1; break;
+    case 0x86: if (count == 0x15) isReached = 1; break;
+    case 0x87: if (count == 0x14) isReached = 1; break;
+    case 0x89: if (count == 0x14) isReached = 1; break;
+    case 0x8B: if (count == 0x14) isReached = 1; break;
+    case 0x8C: if (count == 0x1E) isReached = 1; break;
+    case 0x8D: if (count == 0x1E) isReached = 1; break;
+    case 0x9F: if (count == 0xA) isReached = 1; break;
+    case 0xA0: if (count == 0x32) isReached = 1; break;
+    case 0xA1: if (count == 0x64) isReached = 1; break;
+    case 0xA2: if (count == 0xC8) isReached = 1; break;
     case 0xA9: {
-        // separate counter: retail reuses the (dead) n register for the loop
-        // and calls queueAward with the ORIGINAL m afterwards
-        u8 i;
-        for (i = 1; i <= 5; i++) {
-            if (getGameFlag(i + FLAG_POPULAR) < 0x1F40) return;
+        for (u8 i = 1; i <= 5; i++) {
+            if (getGameFlag(i + FLAG_POPULAR) < 8000) return;
         }
-        flag = 1;
+        isReached = 1;
         break;
     }
-    case 0xB4: if (n == 0x1) flag = 1; break;
-    case 0xB5: if (n == 0xA) flag = 1; break;
-    case 0xB6: if (n == 0x64) flag = 1; break;
-    case 0xB7: if (n == 0xC8) flag = 1; break;
-    case 0xB8: if (n == 0x12C) flag = 1; break;
-    case 0xBB: if (n == 0x1) flag = 1; break;
-    case 0xBC: if (n == 0x14) flag = 1; break;
-    case 0xBD: if (n == 0x64) flag = 1; break;
-    default: flag = 1; break;
+    case 0xB4: if (count == 0x1) isReached = 1; break;
+    case 0xB5: if (count == 0xA) isReached = 1; break;
+    case 0xB6: if (count == 0x64) isReached = 1; break;
+    case 0xB7: if (count == 0xC8) isReached = 1; break;
+    case 0xB8: if (count == 0x12C) isReached = 1; break;
+    case 0xBB: if (count == 0x1) isReached = 1; break;
+    case 0xBC: if (count == 0x14) isReached = 1; break;
+    case 0xBD: if (count == 0x64) isReached = 1; break;
+    default: isReached = 1; break;
     }
-    if (flag) {
-        cf::CfGameManager::queueAward(m);
+    if (isReached) {
+        cf::CfGameManager::queueAward(id);
     }
 }
 
@@ -1837,98 +1602,92 @@ u8 setLastPlayAward(u8 award) { gLastPlayAward = award; return award; }
 
 u8 getLastPlayAward() { return gLastPlayAward; }
 
-void TryRevealMapArea(u8 v) {
-    if (v == 0 || v > 0x1D) return;
-    BdatHeader* fp = CBdat::getFP("landmarklist");
-    int n = Bdat_GetMaxRow_B1EC(fp);
+void TryRevealMapArea(u8 area) {
+    if (area == 0 || area > 0x1D) return;
+    BdatHeader* list = CBdat::getFP("landmarklist");
+    int rows = Bdat_GetMaxRow_B1EC(list);
     u8 count = 0;
-    u8 good = 0;
-    for (int i = 1; i <= n; i++) {
-        u8 map = BdatGetU8Direct(fp, "mapID", i);
-        if (map == v) {
+    u8 found = 0;
+    for (int i = 1; i <= rows; i++) {
+        u8 map = BdatGetU8Direct(list, "mapID", i);
+        if (map == area) {
             count++;
             if (getGameFlag(i + FLAG_LANDMARK) != 0) {
-                good++;
+                found++;
             }
         }
     }
-    if (count == good) {
-        SetMapAllBits(v);
+    if (count == found) {
+        SetMapAllBits(area);
     }
 }
 
-unsigned char pushMenuDepth() {
-    unsigned char v = gMenuDepth[0];
-    gMenuDepth[0] = v + 1;
-    return v;
+u8 pushMenuDepth() {
+    return gMenuDepth[0]++;
 }
 
 u8 popMenuDepth() {
-    u8 val = gMenuDepth[0];
-    u8 dec = val - 1;
-    gMenuDepth[0] = dec;
-    if ((s8)dec < 0) gMenuDepth[0] = 0;
-    return val;
+    u8 before = gMenuDepth[0];
+    u8 depth = before - 1;
+    gMenuDepth[0] = depth;
+    if ((s8)depth < 0) gMenuDepth[0] = 0;
+    return before;
 }
 
 u8 getMenuDepth() { return gMenuDepth[0]; }
 
-// Find the anim item matching arg: returns the first non-NULL result from the
-// direct item list / vt58 slot, recursing into child lists. The retail returns
-// the raw call result (nonzero) rather than a literal 1.
+// The link of the pane, else of its materials, else of its children.
 nw4r::lyt::AnimationLink* FindAnimLink(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
-    nw4r::lyt::Pane* owner = pane;
-    nw4r::lyt::AnimationLink* found = owner->FindAnimationLinkSelf(*res);
-    if (found != 0) return found;
-    u8 n = owner->GetMaterialNum();
-    for (u8 i = 0; i < n; i++) {
-        nw4r::lyt::Material* item = owner->GetMaterial(i);
-        nw4r::lyt::AnimationLink* r = item->FindAnimationLink(*res);
-        if (r != 0) return r;
+    nw4r::lyt::AnimationLink* link = pane->FindAnimationLinkSelf(*res);
+    if (link != 0) return link;
+    u8 count = pane->GetMaterialNum();
+    for (u8 i = 0; i < count; i++) {
+        nw4r::lyt::Material* item = pane->GetMaterial(i);
+        nw4r::lyt::AnimationLink* itemLink = item->FindAnimationLink(*res);
+        if (itemLink != 0) return itemLink;
     }
     for (nw4r::lyt::Pane::PaneList::Iterator it = pane->GetChildList().GetBeginIter();
          it != pane->GetChildList().GetEndIter(); ++it) {
-        nw4r::lyt::AnimationLink* r2 = FindAnimLink(&*it, res);
-        if (r2 != 0) return r2;
+        nw4r::lyt::AnimationLink* childLink = FindAnimLink(&*it, res);
+        if (childLink != 0) return childLink;
     }
     return 0;
 }
 
-void SetAnimLinkFrame(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res, f32 val) {
-    nw4r::lyt::Pane* owner = pane;
-    nw4r::lyt::AnimationLink* r0 = owner->FindAnimationLinkSelf(*res);
-    if (r0 != 0) {
-        r0->GetAnimTransform()->SetFrame(val);
+void SetAnimLinkFrame(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res, f32 frame) {
+    nw4r::lyt::AnimationLink* link = pane->FindAnimationLinkSelf(*res);
+    if (link != 0) {
+        link->GetAnimTransform()->SetFrame(frame);
     }
-    u8 n = owner->GetMaterialNum();
-    for (u8 i = 0; i < n; i++) {
-        nw4r::lyt::Material* item = owner->GetMaterial(i);
-        nw4r::lyt::AnimationLink* r = item->FindAnimationLink(*res);
-        if (r != 0) {
-            r->GetAnimTransform()->SetFrame(val);
+    u8 count = pane->GetMaterialNum();
+    for (u8 i = 0; i < count; i++) {
+        nw4r::lyt::Material* item = pane->GetMaterial(i);
+        nw4r::lyt::AnimationLink* itemLink = item->FindAnimationLink(*res);
+        if (itemLink != 0) {
+            itemLink->GetAnimTransform()->SetFrame(frame);
         }
     }
     for (nw4r::lyt::Pane::PaneList::Iterator it = pane->GetChildList().GetBeginIter();
          it != pane->GetChildList().GetEndIter(); ++it) {
-        SetAnimLinkFrame(&*it, res, val);
+        SetAnimLinkFrame(&*it, res, frame);
     }
 }
 
 int StepAnimLinkFrame(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
-    int ret = 1;
-    nw4r::lyt::AnimationLink* t = FindAnimLink(pane, res);
-    if (t == 0) {
+    int isAtEnd = 1;
+    nw4r::lyt::AnimationLink* link = FindAnimLink(pane, res);
+    if (link == 0) {
         return 1;
     }
-    nw4r::lyt::AnimTransform* anim = t->GetAnimTransform();
-    f32 f = anim->GetFrame();
-    f32 limit = (f32)(s32)(anim->GetFrameSize() - 1);
+    nw4r::lyt::AnimTransform* anim = link->GetAnimTransform();
+    f32 frame = anim->GetFrame();
+    f32 last = (anim->GetFrameSize() - 1);
     f32 one = 1.0f;
-    if (f < limit) {
-        SetAnimLinkFrame(pane, res, nw4r::ut::Min(limit, f + one));
-        ret = 0;
+    if (frame < last) {
+        SetAnimLinkFrame(pane, res, nw4r::ut::Min(last, frame + one));
+        isAtEnd = 0;
     }
-    return ret;
+    return isAtEnd;
 }
 
 void AnimResetToFirst(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
@@ -1938,20 +1697,17 @@ void AnimResetToFirst(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res)
 }
 
 void AnimJumpToLast(nw4r::lyt::Pane* pane, const nw4r::lyt::AnimResource* res) {
-    nw4r::lyt::AnimationLink* t = FindAnimLink(pane, res);
-    if (t != 0) {
-        nw4r::lyt::AnimTransform* anim = t->GetAnimTransform();
-        // Signed conversion (retail xoris r0,r3,0x8000): (u32) would emit the
-        // unsigned double-trick without the sign flip.
-        f32 f = (f32)(s32)(anim->GetFrameSize() - 1);
-        SetAnimLinkFrame(pane, res, f);
+    nw4r::lyt::AnimationLink* link = FindAnimLink(pane, res);
+    if (link != 0) {
+        nw4r::lyt::AnimTransform* anim = link->GetAnimTransform();
+        f32 last = (anim->GetFrameSize() - 1);
+        SetAnimLinkFrame(pane, res, last);
     }
 }
 
 void startSimpleEvent() {
     gSimpleEvent = 1;
 }
-
 
 void endSimpleEvent() { gSimpleEvent = 0; }
 
@@ -1972,7 +1728,6 @@ void startQuestAffinity() {
     gQuestAffinityShown = 0;
     gQuestAffinity = 1;
 }
-
 
 void refuseQuestAffinity() { gQuestAffinityRefused = 1; }
 
@@ -2000,11 +1755,10 @@ void endQuestAffinity() {
     gQuestAffinityShown = 0;
 }
 
-
 int isMenuEnabled() { return gMenuEnabled; }
 
 int isMiniMapRotating() {
-    return CGameOption::getInstance()->mRotateMiniMap != 0 ? 1 : 0;
+    return CGameOption::getInstance()->mRotateMiniMap != 0;
 }
 
 bool isMiniMapShown() {
@@ -2016,7 +1770,7 @@ bool isArtsHelpShown() {
 }
 
 int isKeyAssignShown() {
-    return (CGameOption::getInstance()->mShowKeyAssign != 0) ? 1 : 0;
+    return CGameOption::getInstance()->mShowKeyAssign != 0;
 }
 
 void setTalkVoiceWait() { gTalkVoiceWait = 1; }
@@ -2037,7 +1791,7 @@ int isTalkTextInstant() {
 }
 
 int isBuffHelpOnce() {
-    return (CGameOption::getInstance()->mBuffHelpOnce != 0) ? 1 : 0;
+    return CGameOption::getInstance()->mBuffHelpOnce != 0;
 }
 
 int isBattleTelopShown() {
@@ -2049,15 +1803,12 @@ int isSymbolMarkShown() {
 }
 
 int isGimmickMarkDone(u32 id) {
-    int v = (int)getGameFlag(id + FLAG_GIMMICK);
-    return (v == 1) ? 1 : 0;
+    return getGameFlag(id + FLAG_GIMMICK) == 1;
 }
-
 
 char gTplNameBuffer[0x80];
 char gIconNameBuffer[0x80];
 char gItemNameBuffer[0x20];
-
 
 u8 gSimpleEvent;
 u8 gKizunaTalk;

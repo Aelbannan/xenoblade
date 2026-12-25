@@ -9,7 +9,7 @@
 #include "monolib/math/CVec4.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/IResInfo.hpp"  // real cf::IResInfo owner (getResourceBase/isInUse/cmpField4Eq)
+#include "kyoshin/cf/IResInfo.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"  // IScnEnvCtl map controller + CScnEnvLgtCtrlResList (CScn::mLgtCtrl)
 #include "kyoshin/cf/CTaskCulling.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
@@ -17,13 +17,7 @@
 #include "libs/monolib/src/scn/CScnItemId.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"  // Scn_HasCamItem result (mTransform.mLocalMat)
 
-// (Local CResLookup deleted: uses real cf::IResInfo in kyoshin/cf/IResInfo.hpp.)
-
-// Fake table removed: retail slots at 0xC4/0xD0 are CfObject 29/32.
-// Wrappers below now call the real CfObject virtuals directly.
-
-// Slot 0x58: load the map named by the packed id at +0x70 through slot 0x18C;
-// 1 when no id is bound.
+// Loads the map of the resource id; 1 when there is none.
 int cf::CfObjectMap::initialize(CfObjectImpl* impl) {
     int ret = 1;
     if (this->mResToken) {
@@ -57,7 +51,7 @@ void cf::CfObjectMap::release() {
     cf::CTaskCulling::clearOccFrustums();
 }
 
-// Slot 0x158: show/hide the map model and its effect object.
+// Shows or hides the map model, its map parts and its lights.
 void cf::CfObjectMap::setVisible(int flag) {
     if (mModel) {
         mModel->setFlag2OnTree(flag);
@@ -74,8 +68,7 @@ void cf::CfObjectMap::setVisible(int flag) {
     }
 }
 
-// When the +0x6C bit-15 flag is set, refresh the region pairing through the
-// shared scene-view globals and re-bind the +0xF0 sub-object's +0x9C offset.
+// Hands the camera to the map parts, which decide by it what is drawn.
 void cf::CfObjectMap::refreshRegion() {
     if (mLoadFlags & 0x8000) {
         CScnItemCamera* camera = gmScene->findViewCamera(gmCurrentView);
@@ -114,15 +107,15 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
         if (size > 0) {
             u32 rounded = (size + 0x7FF) & ~0x7FF;
             ResInfoEntry* res = CfRes_getMapLodEntry();
-            if (res->field_0x2C->cmpField4Eq(res, Tok_Pack08(field1, field2)) != 0 && KyoshinHeap::getLodBuffer() != 0) {
+            if (res->mInfo->cmpField4Eq(res, Tok_Pack08(field1, field2)) != 0 && KyoshinHeap::getLodBuffer() != 0) {
                 this->mLodData = KyoshinHeap::getLodBuffer();
                 this->mHasLod = 1;
             } else {
-                res->field_0x2C->cancelPendingRead(res);
-                res->field_0x04 = 0;
+                res->mInfo->cancelPendingRead(res);
+                res->mResId = 0;
                 res->data = 0;
-                res->field_0x28 = 0;
-                res->field_0x00 = 0;
+                res->mFile = 0;
+                res->mFlags = 0;
                 res->field_0x24 = 0;
                 res->field_0x20 = 0;
                 this->mLodData = KyoshinHeap::allocLodBuffer(rounded);
@@ -135,7 +128,7 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
     return handle != 0;
 }
 
-// Slot 0x18C: load the map for a packed id (bits 20..26 / 10..19).
+// Load the map for a packed id (bits 20..26 / 10..19).
 int cf::CfObjectMap::requestModel(u32 id) {
     return resolveResource(Tok_GetParam1(id), Tok_GetParam2(id));
 }
@@ -155,33 +148,33 @@ void cf::CfObjectMap::updateEvents() {
     field1 = Tok_GetParam1(packed);
     field2 = Tok_GetParam2(packed);
 
-    if ((resB->field_0x00 & 0x10) != 0) {
-        // Per-frame map event processing (model-space delegate list).
-        if (resA->field_0x2C->isInUse(resA) != 0) {
-            CfResNameRec* archive = static_cast<CfResNameRec*>(resA->field_0x2C->getResourceBase(resA, 0));
+    if ((resB->mFlags & 0x10) != 0) {
+        // Unpack the files of the map archive, once it has been read.
+        if (resA->mInfo->isInUse(resA) != 0) {
+            CfResNameRec* archive = static_cast<CfResNameRec*>(resA->mInfo->getResourceBase(resA, 0));
             int count = CfRes_getNameRecCount(archive);
             for (s32 i = 0; i < count; i++) {
                 u32 type;
-                u32 fieldC;
-                u32 field10;
+                u32 packedSize;
+                u32 size;
                 void* obj = 0;
                 u32 flag = 0;
-                char* delegate = CfRes_extType(archive, (s16)i, &type, &fieldC, &field10);
+                CtrlRemoteBuf* file = CfRes_extType(archive, (s16)i, &type, &packedSize, &size);
                 if (type == 1) {
-                    KyoshinHeap::allocMapBuffer(field10);
-                    obj = resB->field_0x2C->getResourceBase(resB, 0);
+                    KyoshinHeap::allocMapBuffer(size);
+                    obj = resB->mInfo->getResourceBase(resB, 0);
                 } else if (type == 2) {
-                    obj = KyoshinHeap::allocMapMpfBuffer(field10);
+                    obj = KyoshinHeap::allocMapMpfBuffer(size);
                     this->mMpfData = obj;
                 } else if (type == 3) {
-                    obj = resC->field_0x2C->getLazyField20(resC);
+                    obj = resC->mInfo->getLazyField20(resC);
                     this->mIdData = obj;
                 } else if (type == 4) {
                     obj = KyoshinHeap::getLgtEnvBuffer();
                     this->mLgtEnvData = obj;
                 } else if (type == 6) {
-                    obj = KyoshinHeap::allocObjBuffer(field10);
-                    CfRes_trySetMapObjLoaded(field10);
+                    obj = KyoshinHeap::allocObjBuffer(size);
+                    CfRes_trySetMapObjLoaded(size);
                 } else if (type == 5) {
                     obj = cf::CTaskCulling::getOccBuffer();
                 } else if (type == 7) {
@@ -189,13 +182,13 @@ void cf::CfObjectMap::updateEvents() {
                     flag = 1;
                 }
                 if (obj != 0) {
-                    CfRes_delegateOp2(obj, reinterpret_cast<CtrlRemoteBuf*>(delegate), fieldC);
+                    CfRes_delegateOp2(obj, file, packedSize);
                     if (flag != 0) {
                         CBdat::setBdatEntry(1, obj);
                     }
                 }
             }
-            resB->field_0x00 &= ~0x10;
+            resB->mFlags &= ~0x10;
             if (this->mIdData == 0) {
                 CfRes_tryLoadMapId(field1, field2, 3);
             }
@@ -204,16 +197,16 @@ void cf::CfObjectMap::updateEvents() {
     }
 
     // Wait until the map and its files have been read, then build the map.
-    if (resB->field_0x2C->isInUse(resB) == 0) {
+    if (resB->mInfo->isInUse(resB) == 0) {
         return;
     }
-    if (this->mIdData == 0 && resC->field_0x2C->isInUse(resC) == 0) {
+    if (this->mIdData == 0 && resC->mInfo->isInUse(resC) == 0) {
         return;
     }
     int loadedFlag;
     if (this->mHasLod != 0) {
         ResInfoEntry* res = CfRes_getMapLodEntry();
-        loadedFlag = res->field_0x2C->isInUse(res);
+        loadedFlag = res->mInfo->isInUse(res);
     } else {
         loadedFlag = 1;
     }
@@ -223,9 +216,9 @@ void cf::CfObjectMap::updateEvents() {
     {
         this->field_0x8E++;
         ml::FixStr<64> buf;
-        Tok_FormatStr(buf, resB->field_0x04, 1, 0);
-        this->mModelData = (u8*)resB->field_0x2C->getLazyField10(resB);
-        this->mIdData = resC->field_0x2C->getLazyField20(resC);
+        Tok_FormatStr(buf, resB->mResId, 1, 0);
+        this->mModelData = (u8*)resB->mInfo->getLazyField10(resB);
+        this->mIdData = resC->mInfo->getLazyField20(resC);
         CScnItemModelNw4r* sub = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)this->mModelData, 5, 1, 0, 0x30);
         this->setModel(sub);
         this->mNodePool.clearPoolData();
@@ -303,9 +296,6 @@ void cf::CfObjectMap::updateFrame() {
     } else {
         value = 0.0f;
     }
-    // v passed uncast so MWCC emits a separate clrlwi per u16 site: the
-    // updateLODRange u16 parameter and the (u16) narrowing into the int
-    // scnLgtPushLgtValue flag (its body keeps flag live and subtracts per call).
     CTaskLOD::updateLODRange(v, value);
     gmScene->mLgtCtrl->scnLgtPushLgtValue((u16)v, value);
     if (gmPauseFlags & 0x01000000) {
@@ -335,7 +325,6 @@ void cf::CfObjectMap::updateFrame() {
 
 // Update-state table indexed by field_0x8E: 0 = no map, 1 = loading
 // (resolveResource sets it), 2 = running (updateEvents advances to it).
-// MWCC lowers (this->*table[idx])() to mulli/lis/addi + `bl __ptmf_scall`.
 static void (cf::CfObjectMap::*sUpdateFuncs[])() = {
     &cf::CfObjectMap::updateNone,
     &cf::CfObjectMap::updateEvents,
@@ -357,8 +346,8 @@ void cf::CfObjectMap::setActSpeed(float f) {
     }
 }
 
-// Slot 0x190: forward the red-mono flag to the sub model, then mirror it
-// into the map effect flag, the LOD filter and the map-effect slots.
+// Turns the map grey or back: the model, the map parts, the distant view and
+// the map effects.
 void cf::CfObjectMap::setMono(u32 enable) {
     if (mModel != 0) {
         mModel->vfuncB4(enable);
@@ -377,8 +366,6 @@ void cf::CfObjectMap::setMono(u32 enable) {
     }
 }
 
-// Weak copies of CfObjectModel inline-virtual bodies (retail places them in
-// this TU's .text).
 void cf::CfObjectModel::setWeaponVisible(int arg) {
     if (arg != 0)
         mObjectFlags |= OBJ_WEAPON_VISIBLE;
@@ -391,12 +378,10 @@ u8* cf::CfObjectModel::getWeaponMotionData() { return 0; }
 u8* cf::CfObjectModel::getBattleMotionData() { return 0; }
 
 void cf::CfObjectModel::snapRotYDeg(float value) {
-    // Retail forwarder at 0xD4 -> slot 0xD0 (virtual setRotYDeg).
     this->setRotYDeg(value);
 }
 
 void cf::CfObjectModel::snapRotY(float value) {
-    // Retail forwarder at 0xC8 -> slot 0xC4 (virtual setRotY).
     this->setRotY(value);
 }
 

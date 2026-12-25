@@ -1142,9 +1142,9 @@ void cf::CfGimmickObject::updateMarkerAndSound() {
             cf::CfSoundSlot* slot = CfSoundMan_TouchSlotById(this->mSoundHandle);
             if (slot != 0) {
                 if (gGimmickPartyFlags & 0x8) {
-                    slot->field_0x1C = 0.0f;
+                    slot->mVolume = 0.0f;
                 } else {
-                    slot->field_0x1C = 1.0f;
+                    slot->mVolume = 1.0f;
                     this->clrFlag(0x800000);
                 }
             } else {

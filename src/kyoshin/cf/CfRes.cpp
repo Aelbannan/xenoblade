@@ -239,14 +239,15 @@ void CfRes_callFunc_67FE0() {
 }
 
 // File `index` of a "KYP" archive; *out is the resource kind its name stands for.
-char* CfRes_lookupStrTable(char* table, int index, void** out) {
-    char* result = 0;
+u8* CfRes_lookupStrTable(u8* archive, int index, u32* out) {
+    u8* result = 0;
+    CfResNameTable* table = reinterpret_cast<CfResNameTable*>(archive);
     if (table != 0) {
-        int same = strcmp(gResKeyKyp, table) == 0;
+        int same = strcmp(gResKeyKyp, table->mKey) == 0;
         if (same) {
-            CfResNameEntry* entry = &reinterpret_cast<CfResNameTable*>(table)->entries[index];
-            *out = (void*)Tok_GetPrefix(entry->name);
-            result = table + entry->field_00;
+            CfResNameEntry* entry = &table->entries[index];
+            *out = Tok_GetPrefix(entry->name);
+            result = archive + entry->mOffset;
         }
     }
     return result;
@@ -275,35 +276,35 @@ static inline CfResExtRec* CfRes_getExtRec(CfResNameRec* archive, int index) {
     return rec;
 }
 
-// Path of file `index` in a "DAP1" archive. *outType is the kind its first
-// letters stand for (0 when unknown).
-char* CfRes_extType(CfResNameRec* archive, int index, u32* outType, u32* outFieldC, u32* outField10) {
-    char* result = 0;
+// File `index` of a "DAP1" archive. *outType is the kind its first letters
+// stand for (0 when unknown).
+CtrlRemoteBuf* CfRes_extType(CfResNameRec* archive, int index, u32* outType, u32* outPackedSize, u32* outSize) {
+    CtrlRemoteBuf* result = 0;
     *outType = 0;
-    *outFieldC = 0;
-    *outField10 = 0;
+    *outPackedSize = 0;
+    *outSize = 0;
     if (archive != 0) {
         int same = strcmp(gResKeyDap1, archive->mKey) == 0;
         if (same) {
             CfResExtRec* rec = CfRes_getExtRec(archive, index);
-            result = reinterpret_cast<char*>(archive) + rec->field_08;
-            *outFieldC = rec->field_0C;
-            *outField10 = rec->field_10;
-            if (strncmp(result, "map", 3) == 0) {
+            result = reinterpret_cast<CtrlRemoteBuf*>(reinterpret_cast<u8*>(archive) + rec->mOffset);
+            *outPackedSize = rec->mPackedSize;
+            *outSize = rec->mSize;
+            if (strncmp(result->mKind, "map", 3) == 0) {
                 *outType = 1;
-            } else if (strncmp(result, "mpf", 3) == 0) {
+            } else if (strncmp(result->mKind, "mpf", 3) == 0) {
                 *outType = 2;
-            } else if (strncmp(result, "id", 2) == 0) {
+            } else if (strncmp(result->mKind, "id", 2) == 0) {
                 *outType = 3;
-            } else if (strncmp(result, "lgt", 3) == 0) {
+            } else if (strncmp(result->mKind, "lgt", 3) == 0) {
                 *outType = 4;
-            } else if (strncmp(result, "lgt", 3) == 0) {
+            } else if (strncmp(result->mKind, "lgt", 3) == 0) {
                 *outType = 4;
-            } else if (strncmp(result, "kp", 2) == 0) {
+            } else if (strncmp(result->mKind, "kp", 2) == 0) {
                 *outType = 6;
-            } else if (strncmp(result, "occ", 3) == 0) {
+            } else if (strncmp(result->mKind, "occ", 3) == 0) {
                 *outType = 5;
-            } else if (strncmp(result, "bin", 3) == 0) {
+            } else if (strncmp(result->mKind, "bin", 3) == 0) {
                 *outType = 7;
             }
         }
@@ -316,8 +317,7 @@ void CfRes_delegateOp2(void* dest, CtrlRemoteBuf* src, u32 arg) {
 }
 
 #pragma dont_inline on  // noinline-ok: retail calls every small function of this stretch out of line
-// Resolve a resource via the CfRes manager; returns the
-// resolved size/state or -1 when the manager is unavailable.
+// Size of the file a packed id stands for, -1 when there is none.
 int CfRes_getPackedFileSize(u32 packed) {
     int ret = -1;
     if (CfRes_getInstance() != 0) {
@@ -327,8 +327,7 @@ int CfRes_getPackedFileSize(u32 packed) {
     return ret;
 }
 
-// Zero the output word, then resolve a resource through the
-// manager's CfRes_lookupNameByType helper when the CfRes manager exists (0 otherwise).
+// First file of a kind in an archive, 0 when there is none; *out is its size.
 u8* CfRes_lookupNameTable(void* archive, int type, u32* out) {
     u8* ret = 0;
     *out = 0;
@@ -339,8 +338,8 @@ u8* CfRes_lookupNameTable(void* archive, int type, u32* out) {
     return ret;
 }
 
-// Forward (a, b, c) into the manager's resource resolver
-// (CfRes::loadMap) when the CfRes manager exists; 0 otherwise.
+// The CfRes_try functions hand their arguments to the CfRes singleton and return 0 when
+// there is none yet.
 int CfRes_tryLoadMap(int a, int b, int c) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
@@ -353,8 +352,6 @@ u32 CfRes_extractBits20_7(u32 packed){ return (packed >> 20) & 0x7F; }
 
 u32 CfRes_extractBits10_10(u32 packed){ return (packed >> 10) & 0x3FF; }
 
-// Forward (a, b, c) into the manager's resource resolver
-// (CfRes::loadPreloadMap) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryLoadPreloadMap(u16 a, u16 b, int c) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
@@ -363,16 +360,13 @@ int CfRes_tryLoadPreloadMap(u16 a, u16 b, int c) {
     return ret;
 }
 
-// Pack the two index fields of `packed` as u16 halves and route
-// them (with arg2) into the resource-table walker CfRes_tryLoadPreloadMap. The raw
-// results are held in locals so the u16 truncation happens at the call site.
 int CfRes_tryLoadPreloadMapById(u32 packed, int arg2) {
     u32 a = CfRes_extractBits20_7(packed);
     u32 b = CfRes_extractBits10_10(packed);
     return CfRes_tryLoadPreloadMap((u16)a, (u16)b, arg2);
 }
 
-// Run the update pipeline only while neither busy flag is set
+// Not while a map is changing.
 void CfRes_runUpdatePipeline() {
     if (cf::CfGameManager::checkFlags_48000() != 0 || CfRes_checkFlags_2000400() != 0) {
         return;
@@ -391,8 +385,6 @@ int CfRes_checkFlags_2000400() {
     return (gmGameFlags.mBits & 0x02000400) != 0 ? 1 : 0;
 }
 
-// Forward (a, b, c) into the manager's resource resolver
-// (CfRes::loadMapId) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryLoadMapId(int a, int b, int c) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
@@ -401,8 +393,6 @@ int CfRes_tryLoadMapId(int a, int b, int c) {
     return ret;
 }
 
-// Forward (a, b, c, d) into the manager's resource resolver
-// (CfRes::loadMapLod) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryLoadMapLod(int a, int b, int c, int d) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
@@ -411,8 +401,6 @@ int CfRes_tryLoadMapLod(int a, int b, int c, int d) {
     return ret;
 }
 
-// Forward (a, b, c) into the manager's resource resolver
-// (CfRes::loadMapBdat) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryLoadMapBdat(int a, int b, int c) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
@@ -421,8 +409,6 @@ int CfRes_tryLoadMapBdat(int a, int b, int c) {
     return ret;
 }
 
-// Forward (a, b) into the manager's resource resolver
-// (CfRes::loadMapObj) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryLoadMapObj(int a, int b) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
@@ -431,15 +417,12 @@ int CfRes_tryLoadMapObj(int a, int b) {
     return ret;
 }
 
-// Register the resource with the CfRes manager if it exists
 void CfRes_trySetMapObjLoaded(u32 size) {
     if (CfRes_getInstance() != 0) {
         CfRes_getInstance()->setMapObjLoaded(size);
     }
 }
 
-// Forward (a, b) into the manager's resource resolver
-// (CfRes::loadEffect) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryLoadEffect(int a, int b) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
@@ -448,8 +431,6 @@ int CfRes_tryLoadEffect(int a, int b) {
     return ret;
 }
 
-// Forward (a, b) into the manager's resource resolver
-// (CfRes::loadSe) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryLoadSe(int a, int b) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
@@ -458,8 +439,6 @@ int CfRes_tryLoadSe(int a, int b) {
     return ret;
 }
 
-// Forward (a, b) into the manager's resource resolver
-// (CfRes::loadTbox) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryLoadTbox(int a, int b) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
@@ -468,8 +447,7 @@ int CfRes_tryLoadTbox(int a, int b) {
     return ret;
 }
 
-// Forward (a, b, c) into the manager's resource resolver
-// (CfRes_resolveTokenByBits) when the CfRes manager exists; `b` otherwise.
+// `b` unchanged when there is no CfRes.
 int CfRes_tryResolveByBits(s32 a, u32 b, u32 c) {
     int ret = b;
     if (CfRes_getInstance() != 0) {
@@ -480,8 +458,7 @@ int CfRes_tryResolveByBits(s32 a, u32 b, u32 c) {
 
 u32 CfRes_getField18(const CfSpawnRecord* rec) { return rec->w18; }
 
-// Forward (a, b, c) into the manager's resource resolver
-// (CfRes_resolveTokenType0) when the CfRes manager exists; `b` otherwise.
+// `b` unchanged when there is no CfRes.
 int CfRes_tryResolveType0(int a, int b, int c) {
     int ret = b;
     if (CfRes_getInstance() != 0) {
@@ -490,23 +467,19 @@ int CfRes_tryResolveType0(int a, int b, int c) {
     return ret;
 }
 
-// Forward a (index, ptr) pair into the manager's resolver
-// when the CfRes manager exists.
 void CfRes_tryReregisterSlot(int index, u32 packed) {
     if (CfRes_getInstance() != 0) {
         CfRes_getInstance()->reregisterTableEntry(index, packed);
     }
 }
 
-// Scan the 7x6 resource grid (rows x columns) for an in-flight
-// load request (CfRes_getPcEntry's +0x28 flag); 0 while any request is pending,
-// 1 when the grid is idle or the manager is unavailable.
+// 0 while a file of one of the seven player characters is being read.
 int CfRes_isGridLoadIdle() {
     if (CfRes_getInstance() != 0) {
         for (int row = 0; row < 7; row++) {
             for (int col = 1; col <= 6; col++) {
                 ResInfoEntry* entry = CfRes_getPcEntry(row, col);
-                if (entry != 0 && entry->field_0x28 != 0) {
+                if (entry != 0 && entry->mFile != 0) {
                     return 0;
                 }
             }
@@ -515,8 +488,7 @@ int CfRes_isGridLoadIdle() {
     return 1;
 }
 
-// Resolve the local resource index: when the global instance is present,
-// call the +0x140 table lookup with the instance and self.
+// -1 when there is no CfRes.
 int CfRes_lookupLocalIndex(u32 handle) {
     int r = -1;
     if (CfRes_getInstance()) {
@@ -525,8 +497,6 @@ int CfRes_lookupLocalIndex(u32 handle) {
     return r;
 }
 
-// Forward (a, b) into the manager's resource resolver
-// (resolveTokenEntry) when the CfRes manager exists; 0 otherwise.
 void* CfRes_tryResolveToken(u32 packed, int* out) {
     void* ret = 0;
     if (CfRes_getInstance() != 0) {
@@ -535,8 +505,6 @@ void* CfRes_tryResolveToken(u32 packed, int* out) {
     return ret;
 }
 
-// Forward (a, b) into the manager's delegate-op handler
-// (delegateOp1) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryDelegateLoad1(u32 packed, int op) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
@@ -545,8 +513,6 @@ int CfRes_tryDelegateLoad1(u32 packed, int op) {
     return ret;
 }
 
-// Forward (a, b) into the manager's delegate-op handler
-// (delegateOp0) when the CfRes manager exists; 0 otherwise.
 int CfRes_tryDelegateLoad0(int a, int b) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
@@ -682,8 +648,7 @@ ResInfoEntry* ResInfoTable::getCommonSeEntry() { return &entries[10]; }
 
 ResInfoEntry* ResInfoTable::getMapSeEntry() { return &entries[7]; }
 
-// Publish the owning scene, init the resource table, and
-// reset every slot of both entry tables (-1 = all).
+// Clears the entries of character `arg`, or of all of them for -1.
 void CfRes_initResEntries(u32 arg);
 void CfRes_initTblEntries(u32 arg);
 void cf::CfRes::initArchiveTables(CScn* scene) {
@@ -695,8 +660,6 @@ void cf::CfRes::initArchiveTables(CScn* scene) {
 
 void cf::CfRes::destroyResList() { mTable.destroyResList(); }
 
-// Init the single manager entry table slot when the index is
-// in range (<= 6), otherwise init all 7 slots.
 void CfRes_initResEntries(u32 arg) {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0) {
@@ -710,8 +673,7 @@ void CfRes_initResEntries(u32 arg) {
     }
 }
 
-// Init the single manager table entry slot when the index is
-// in range (<= 2), otherwise init all 3 slots.
+// Clears entry `arg` of the second table, or all of its entries.
 void CfRes_initTblEntries(u32 arg) {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0) {
@@ -725,10 +687,9 @@ void CfRes_initTblEntries(u32 arg) {
     }
 }
 
-u32 CfResSlot::getHandle() { return field_00; }
+u32 CfResSlot::getHandle() { return mHandle; }
 
-// Return the entry-table index (0-6) whose handle matches,
-// or -1 when the manager is missing, the handle is null, or nothing matched.
+// Slot of the character with this handle, -1 when it has none.
 int CfRes_findResByHandle(int handle) {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0 && handle != 0) {
@@ -741,8 +702,6 @@ int CfRes_findResByHandle(int handle) {
     return -1;
 }
 
-// 1 when a table entry (index 0-2) whose handle matches
-// exists, 0 otherwise.
 int CfRes_hasTblHandle(int handle) {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0) {
@@ -755,10 +714,8 @@ int CfRes_hasTblHandle(int handle) {
     return 0;
 }
 
-// Register `handle` in the manager's 3-slot table: return the
-// index of the slot that already carries it (refcount bumped), else claim the
-// first free slot (field_04 == 0) and bump its refcount; -1 when the manager
-// is missing or no slot is free.
+// Counts one more user of `handle`, in the slot that holds it or in a free one. Returns
+// the slot, -1 when all are taken.
 int CfRes_registerTblHandle(int handle) {
     int result = -1;
     if (handle == 0) {
@@ -784,8 +741,7 @@ int CfRes_registerTblHandle(int handle) {
     return result;
 }
 
-// For each of the 7 resource-grid entries, move
-// the leftover of (field_04 - field_08) into field_04 and clear field_08.
+// Drops the references that were counted separately.
 void CfRes_rolloverResFields() {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0) {
@@ -802,11 +758,7 @@ void CfRes_rolloverResFields() {
     }
 }
 
-// Resolve a resource id to one of the 7 resource-table slots.
-// If the handle lookup fails, special-case ids 3/8 re-check under the paired
-// id (3<->8) after a game-mode query; otherwise fall back to preferred slots
-// per id, then to a linear free-slot scan (field_04 == 0). Bumps refcounts
-// when requested.
+// Slot of character `id`: the one it has already, its preferred one, or a free one.
 int CfRes_acquireSlot(int id, int incRef, int incCount) {
     u32 uid = (u32)id;
     int idx = -1;
@@ -818,8 +770,8 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
     if (inst != 0) {
         idx = CfRes_findResByHandle(id);
         if (idx < 0) {
-            // Ids 3 and 8 share a slot: take over the partner's slot unless
-            // the game manager still needs it.
+            // Ids 3 and 8 share a slot: take over the partner's slot unless the partner
+            // is in the party.
             if (uid == 3) {
                 if (!cf::CfGameManager::isActiveMember(8)) {
                     idx = CfRes_findResByHandle(8);
@@ -857,8 +809,7 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
             return idx;
         }
 
-        // Preferred slots: ids 1-8 use slot id-1 (id 8 -> slot 2), ids 8-13
-        // have per-id preferred slots; then a linear free-slot scan.
+        // The preferred slot, else any free one.
         if (uid <= 8) {
             u32 slot = uid - 1;
             if (uid == 8) {
@@ -917,8 +868,6 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
     return idx;
 }
 
-// Decrement the refcount of the manager's table entry for a
-// non-negative index (entry table lives at manager + 0x1ed8).
 void CfRes_decTblRefByIdx(int idx) {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0 && idx >= 0) {
@@ -926,8 +875,6 @@ void CfRes_decTblRefByIdx(int idx) {
     }
 }
 
-// Find the entry-table record whose handle matches and
-// decrement its reference count (no-op when the manager is missing).
 void CfRes_decResRefByHandle(int handle) {
     if (handle > 0) {
         cf::CfRes* inst = CfRes_getInstance();
@@ -942,14 +889,11 @@ void CfRes_decResRefByHandle(int handle) {
     }
 }
 
-// Retail signature takes a value (called with 0 by the
-// acquire path); body owned by its own matching target.
+// Does nothing with the value.
 void cfResNopValueSink(u32 value) { (void)value; CfRes_getInstance(); }
 
 void CfRes_stub_63990() {}
 
-// record at index `a`; when the handle already matches, bump its refcount
-// instead of re-registering.
 void CfRes_setTblHandle(int a, int b) {
     cf::CfRes* inst = CfRes_getInstance();
     if (inst != 0) {
@@ -968,15 +912,13 @@ int CfRes_getDeviceFileSize(const char* path){
     return sz;
 }
 
-// The FixStr<64> default ctor is defined out-of-line (weak) in the
-// CfGameManager TU; declare the specialization here so MWCC emits a call
-// instead of inlining the trivial clear() body (retail calls it out-of-line).
+// Defined in CfGameManager.cpp; not inline here.
 namespace ml {
 template <> FixStr<64>::FixStr();
 }
 
-// Format the resource id into a path string and return the
-// file size (-1 when the path cannot be built or the file is missing).
+// Size of the file a packed id stands for, -1 when there is no path for it or no such
+// file.
 int CfRes_getResFileSize(u32 packed) {
     int ret = -1;
     ml::FixStr<64> str;
@@ -986,11 +928,8 @@ int CfRes_getResFileSize(u32 packed) {
     return ret;
 }
 
-// pre-open entry reservation/validation step in
-// the archive-read pipeline. Scans the work-cache for the entry whose name
-// matches the file portion of `d`; on a hit the cached data is copied into
-// `b` (then flushed to memory), the entry `e` is initialized and 1 is
-// returned. 0 when the cache is empty or no entry matches.
+// Copies a file out of the work cache when it is there by the same name. Returns 1 when
+// the entry has been filled that way.
 int cf::CfRes::tryLoadFromCache(void* b, u32 c, const char* path, int size, ResInfoEntry* e) {
     int count = SysCacheCountListNodes();
     if (count > 0) {
@@ -1006,8 +945,8 @@ int cf::CfRes::tryLoadFromCache(void* b, u32 c, const char* path, int size, ResI
                 e->initFields4(c, 0, b, size);
                 e->setBits1_2();
                 e->onRelease();
-                memcpy(b, (void*)dataPtr, (size_t)size);
-                DCFlushRange(b, (u32)size);
+                memcpy(b, (void*)dataPtr, size);
+                DCFlushRange(b, size);
                 e->resetState2();
                 e->onLoaded();
                 return 1;
@@ -1037,24 +976,20 @@ int cf::CfGameManager::getE24Bit18() {
     return (gmGameFlags >> 18) & 1;
 }
 
-// ResInfoEntry::isInUse/getResourceBase: out-of-line thunks for cf::IResInfo isInUse /
-// getResourceBase (vtable +0x8), shared by the resolve* helpers.
 int ResInfoEntry::isInUse() {
-    cf::IResInfo* lookup = field_0x2C;
+    cf::IResInfo* lookup = mInfo;
     return lookup->isInUse(this);
 }
 void* ResInfoEntry::getResourceBase(int arg) {
-    cf::IResInfo* lookup = field_0x2C;
+    cf::IResInfo* lookup = mInfo;
     return lookup->getResourceBase(this, arg);
 }
 
 u32 CfRes_extractBits27_5(u32 packed) { return (packed >> 27) & 0x1F; }
 
 #pragma dont_inline on  // noinline-ok: retail calls every small function of this stretch out of line
-// Async archive-read pipeline. Resolves the file
-// size for the path, reserves the entry slot (tryLoadFromCache), then opens the
-// common archive and initializes the entry's fields. Returns 1 once the read
-// is dispatched, 0 on failure.
+// Starts to read a file into `b`, or takes it from the work cache. Returns 1 when that
+// has succeeded, 0 on failure.
 int cf::CfRes::dispatchArchiveRead(void* b, u32 c, const char* path, ResInfoEntry* e, int f) {
     int result = 0;
     int size = CfRes_getDeviceFileSize(path);
@@ -1078,8 +1013,6 @@ int cf::CfRes::dispatchArchiveRead(void* b, u32 c, const char* path, ResInfoEntr
     return result;
 }
 
-// run the archive-read pipeline (dispatchArchiveRead); 0 when the path cannot be
-// built or the pipeline reports failure.
 int cf::CfRes::buildPathAndRead(void* b, u32 c, ResInfoEntry* d, int e) {
     int ret = 0;
     ml::FixStr<64> str;
@@ -1089,18 +1022,11 @@ int cf::CfRes::buildPathAndRead(void* b, u32 c, ResInfoEntry* d, int e) {
     return ret;
 }
 
-// Scan the 0x3C-stride resource table for the first entry
-// whose +0x0C id field matches `value` (0 = no match). `start`/`end` bound the
-// number of scanned slots, `offset` is the first table index and `stride`
-// advances the index each step. The record pointer is dereferenced without a
-// null check when the index is out of range - retail does the same load from
-// a null base.
+// The first entry of a table that holds packed id `value`. The search starts at `offset`
+// and looks at every `stride`-th entry.
 ResInfoEntry* cf::CfRes::scanTableById(int value, int start, int end, int stride, int offset) {
     ResInfoEntry* result = 0;
     if (value != 0) {
-        // entry declared before the accumulator: MWCC colors the pointer
-        // first (r5), then cur (r6), and the materialized range flag lands
-        // in the r0 scratch - matching retail.
         ResInfoEntry* entry;
         for (int count = end - start, cur = 0; count > 0; --count) {
             int inRange = 0;
@@ -1113,7 +1039,7 @@ ResInfoEntry* cf::CfRes::scanTableById(int value, int start, int end, int stride
             } else {
                 entry = 0;
             }
-            if (entry->field_0x04 == value) {
+            if (entry->mResId == value) {
                 return entry;
             }
             cur += stride;
@@ -1122,27 +1048,24 @@ ResInfoEntry* cf::CfRes::scanTableById(int value, int start, int end, int stride
     return result;
 }
 
-// CfRes_onFileEventDone: file-event completion handler. Walks the
-// 0x3C-stride resource-entry table from self+0xBC for the entry whose pending
-// file handle matches the event; clears its in-flight state and, on a
-// successful read, notifies the entry's lookup object. Returns 1 when an entry
-// was updated, 0 otherwise.
+// A file has been read: finds the entry that was waiting for it. Returns whether there
+// was one.
 bool cf::CfRes::onFileEventDone(CEventFile* evt, u32 field) {
     if (field != 0) {
         ResInfoEntry* table = mTable.entries + 3;
         int n = 0x7f;
         for (u32 idx = 3; n > 0; idx++, n--) {
             ResInfoEntry* entry = (idx < 0x82 && idx <= 0x81) ? table : 0;
-            if ((u32)entry->field_0x28 == field) {
+            if ((u32)entry->mFile == field) {
                 if (evt->unk0 == 1) {
-                    entry->field_0x00 = (entry->field_0x00 & 0xFFFFFFAEu) | 2;
-                    entry->field_0x28 = 0;
-                    if (entry->field_0x2C != 0) {
-                        entry->field_0x2C->onLoaded(entry);
+                    entry->mFlags = (entry->mFlags & 0xFFFFFFAEu) | 2;
+                    entry->mFile = 0;
+                    if (entry->mInfo != 0) {
+                        entry->mInfo->onLoaded(entry);
                     }
                 } else {
-                    entry->field_0x00 = (entry->field_0x00 & 0xFFFFFFACu);
-                    entry->field_0x28 = 0;
+                    entry->mFlags = (entry->mFlags & 0xFFFFFFACu);
+                    entry->mFile = 0;
                 }
                 return 1;
             }
@@ -1157,13 +1080,12 @@ int cf::CfRes::isLocalResReady(u32 b) {
     ResInfoEntry* r = scanTableById(b, 0, 130, 1, 0);
     if (r) {
         CFileHandle* none = NULL;
-        result = r->field_0x28 == none;
+        result = r->mFile == none;
     }
     return result;
 }
 
-// True when the packed resource tag has the marker shape
-// (field-27 bits == 8 and both low index fields zero).
+// True for an id of kind 8 without any index; it names a resource of its own.
 int CfRes_isPackedMarker(u32 packed) {
     u32 bits = CfRes_extractBits27_5(packed);
     int mid = (int)CfRes_extractBits10_10(packed);
@@ -1173,18 +1095,8 @@ int CfRes_isPackedMarker(u32 packed) {
 
 u32 CfRes_getAddrLow10(u32 packed) { return packed & 0x3FF; }
 
-// Resolve a packed resource token `a` through the manager's
-// resource table. Special bit-27 fields (7/8) are normalized before the
-// scan; after a match, `out` receives whether the entry's load is complete
-// and, for the special types, the entry's +0x2C lookup object is finalized
-// through its vtable.
-// resolveTokenEntry: resolve a packed resource token `packed` through the
-// manager's resource table (scanTableById scan of 0x82 slots). Bits 27-31 of
-// the token select normalization (7 -> 4, 8 -> 3 unless already the pure
-// (8,0,0) marker reported by CfRes_isPackedMarker). After a hit, *out receives
-// whether the entry finished loading; finished special-class entries are
-// finalized through their lookup-object vtable, everything
-// else through getResourceBase with the token's bits 20-26.
+// Data of packed id `packed`, 0 when it is not loaded. *out tells whether its file has
+// been read completely.
 void* cf::CfRes::resolveTokenEntry(u32 packed, int* out) {
     void* result = 0;
     *out = -1;
@@ -1193,9 +1105,7 @@ void* cf::CfRes::resolveTokenEntry(u32 packed, int* out) {
     }
     u32 bits = CfRes_extractBits27_5(packed);
     int vcflag = CfRes_isPackedMarker(packed);
-    // Model categories (bits 3/4, 8/9, 16/17, 21/22) re-key the token to the
-    // pair's base class before the table scan; everything else is a plain
-    // resource looked up by its own token.
+    // These kinds are parts of a character: look for the character itself.
     int special = 1;
     switch (bits) {
     case 4:
@@ -1219,7 +1129,7 @@ void* cf::CfRes::resolveTokenEntry(u32 packed, int* out) {
     ResInfoEntry* entry = scanTableById(packed, 0, 0x82, 1, 0);
     if (entry != NULL) {
         CFileHandle* none = NULL;
-        int done = entry->field_0x28 == none;
+        int done = entry->mFile == none;
         *out = done;
         if (special != 0 && done == 1) {
             switch (bits) {
@@ -1251,11 +1161,8 @@ void* cf::CfRes::resolveTokenEntry(u32 packed, int* out) {
     return result;
 }
 
-// resource-load dispatcher. `packed` is the packed resource
-// token; a jump table keyed on its bits-27-31 field selects a pre-check
-// (already-loaded probe, pending-read poll, or token repack). Then the entry
-// is located/cleaned up, a buffer is allocated (archive cache first, then the
-// MEM2/MEM1/scene memory-manager fallback chain) and handed to the loader.
+// Loads the resource with a packed id: takes a free entry, gets memory from the preload
+// cache or the first heap with room, and starts the read.
 int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
     int result = 0;
     u32 out10;
@@ -1338,7 +1245,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
                 entry->clear();
             }
             if (!inst->findHighEntryById(packed, &out10, &outC)) {
-                // Probe the cache; kinds 3/4/0x16 carry a 0x3800 header allowance.
+                // Kinds 3, 4 and 0x16 need room for a header.
                 int need = size;
                 if (bits == 4 || bits == 3 || bits == 0x16) {
                     need += 0x3800;
@@ -1347,7 +1254,6 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
             }
         }
 
-        // Fetch or create the resource record.
         if (flag != 0) {
             entry = inst->findHighEntry(packed, &out10, &outC);
         } else {
@@ -1366,7 +1272,8 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
                         if (check != 0) {
                             buf = KyoshinHeap::allocRes(rounded);
                             if (buf == NULL) {
-                                // Cache full: walk the MEM2 / MEM1 / scene-heap chain.
+                                // The cache is full: try MEM2, MEM1 and the heap of the
+                                // scene.
                                 inst->orFlags(2);
                                 if (e24bit != 0) {
                                     for (int h = 0; h < 3; h++) {
@@ -1410,7 +1317,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
                         }
                         kind = PRIORITY_NORMAL;
                     } else {
-                        // Round the request up to a whole 0xBD000 archive granule.
+                        // Whole blocks of 0xBD000 bytes.
                         int gran = size / 0xBD000;
                         if (size % 0xBD000 != 0) {
                             gran++;
@@ -1422,7 +1329,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
                         }
                     }
                     if (buf != NULL) {
-                        CfRes_attachEntryData(entry, (u32*)buf, rounded);
+                        CfRes_attachEntryData(entry, static_cast<u32*>(buf), rounded);
                         if (KyoshinHeap::containsRes(buf) != 0) {
                             KyoshinHeap::setResInfo(buf, 0, packed);
                         } else if (KyoshinHeap::containsPreload(buf) != 0) {
@@ -1434,7 +1341,7 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
                     }
                 }
             } else {
-                // Already resident.
+                // Loaded already.
                 if (flag != 0) {
                     entry->field_0x24 = CfRes_getE30();
                 } else if (entry->getLookupFlags() == 4 && !entry->checkMask(0x800)) {
@@ -1451,8 +1358,6 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
 
 extern u32 gmPreloadedEvent;
 
-// Async file-read completion for the resource manager:
-// pass the event and its owning-handle field into the per-event handler.
 u32 CfRes_getField4_64A6C(CEventFile* file);
 bool cf::CfRes::OnFileEvent(CEventFile* ev) {
     return onFileEventDone(ev, CfRes_getField4_64A6C(ev));
@@ -1460,9 +1365,8 @@ bool cf::CfRes::OnFileEvent(CEventFile* ev) {
 
 inline u32 CfRes_getField4_64A6C(CEventFile* file) { return (u32)file->mFileHandle; }
 
-// CfRes_resolveTokenByBits: resolve a packed resource token by its bits-27 field: pick a
-// payload value (special-casing bits 2/7 to index fields of the token) and
-// hand off to CfRes_resolveGridToken. `b` is returned unchanged when zero.
+// Reads part `b` (a packed id) of player character `a`; the kind of the id says which
+// entry holds it.
 int cf::CfRes::resolveTokenByBits(int a, int b, int c) {
     if (b == 0) {
         return b;
@@ -1496,12 +1400,8 @@ int cf::CfRes::resolveTokenByBits(int a, int b, int c) {
 
 inline u32 CfRes_getAddrLow10_64B70(u32 packed) { return packed & 0x3FF; }
 
-// CfRes_resolveGridToken: entry-state resolve helper. Looks up the grid
-// entry for (a, d) and checks whether it still tracks the token `b`; on a hit
-// the vtable cleanup path runs for the special types (d == 9/10) and `b` is
-// returned. On a miss, the entry is detached, its pending handle cleared and
-// the archive read is dispatched (buildPathAndRead), zeroing the token on
-// failure (type 7 failures return 0 immediately).
+// Makes entry (a, d) hold packed id `b`: nothing to do when it does already, else drops
+// the old file and starts to read the new one. Returns the id, 0 on failure.
 int cf::CfRes::resolveGridToken(int a, int b, int d, int e) {
     if (b == 0) {
         return b;
@@ -1510,7 +1410,7 @@ int cf::CfRes::resolveGridToken(int a, int b, int d, int e) {
         return 0;
     }
     ResInfoEntry* entry = mTable.getPcEntry(a, d);
-    if (entry->cmpField4Eq((u32)b) != 0) {
+    if (entry->cmpField4Eq(b) != 0) {
         if (entry->isInUse() != 0) {
             if ((u32)(d - 9) <= 1) {
                 entry->onLoaded();
@@ -1518,17 +1418,17 @@ int cf::CfRes::resolveGridToken(int a, int b, int d, int e) {
         }
         return b;
     }
-    if (entry->field_0x04 != 0) {
+    if (entry->mResId != 0) {
         CfRes_releaseCachedBase(entry, true);
     }
     entry->cancelPendingRead();
-    void* vc = entry->getResourceBase((int)CfRes_extractBits20_7(b));
+    void* vc = entry->getResourceBase(CfRes_extractBits20_7(b));
     if (vc == 0) {
         ml::FixStr<64> str;
-        Tok_FormatStr(str, (u32)b, 0, 0);
+        Tok_FormatStr(str, b, 0, 0);
         return 0;
     }
-    int result = buildPathAndRead(vc, (u32)b, entry, e);
+    int result = buildPathAndRead(vc, b, entry, e);
     if (d == 7 && result == 0) {
         return 0;
     }
@@ -1538,9 +1438,7 @@ int cf::CfRes::resolveGridToken(int a, int b, int d, int e) {
     return b;
 }
 
-// CfRes_resolveTokenType0: resolve a packed resource token when its bits-27 field is
-// one of the supported types (2-8 or 11); otherwise 0. `b` is returned
-// unchanged when zero, and negative `a` fails.
+// Entry `a` of the enemies and NPCs holds packed id `b`, when it is of a kind they have.
 int cf::CfRes::resolveTokenType0(int a, int b, int c) {
     if (b == 0) {
         return b;
@@ -1566,10 +1464,7 @@ int cf::CfRes::resolveTokenType0(int a, int b, int c) {
     return resolveTableToken(a, b, d, c);
 }
 
-// CfRes_reregisterTableEntry: re-register the resource-table entry at `index` for the
-// packed token `ptr`: detach the old registration, then repack (entry id,
-// params) from the token and store the packed result into the entry's
-// field_04.
+// Marks the resource of entry `index` as replaced when it is still `packed`.
 void cf::CfRes::reregisterTableEntry(int index, u32 packed) {
     if (packed == 0) {
         return;
@@ -1581,37 +1476,33 @@ void cf::CfRes::reregisterTableEntry(int index, u32 packed) {
     if (entry->cmpField4Eq(packed) == 0) {
         return;
     }
-    if (entry->field_0x04 != 0) {
+    if (entry->mResId != 0) {
         CfRes_releaseCachedBase(entry, true);
     }
     entry->cancelPendingRead();
     u32 out0, out1, out2, out3;
     Tok_Unpack(packed, &out0, &out1, &out2, &out3);
-    entry->field_0x04 = CfRes_packFourFields(out0, out1, out2, 0x63);
+    entry->mResId = CfRes_packFourFields(out0, out1, out2, 0x63);
 }
 
-// CfRes_resolveTableToken: resolve a packed resource token through the table entry at
-// (inst+4, a, d): when the entry still tracks the token, run its cleanup
-// probe and return the token; otherwise detach it, clear its pending handle
-// and dispatch the archive read (buildPathAndRead), zeroing the token on
-// failure. `b` is returned unchanged when zero.
+// Like resolveGridToken, for the enemies and NPCs.
 int cf::CfRes::resolveTableToken(int a, int b, int d, int e) {
     if (b == 0) {
         return b;
     }
     ResInfoEntry* entry = mTable.getEneNpcEntry(a, d);
-    if (entry->cmpField4Eq((u32)b) != 0) {
+    if (entry->cmpField4Eq(b) != 0) {
         if (entry->isInUse() != 0) {
             entry->onLoaded();
         }
         return b;
     }
-    if ((int)entry->field_0x04 != 0) {
+    if (entry->mResId != 0) {
         CfRes_releaseCachedBase(entry, true);
     }
     entry->cancelPendingRead();
     void* vc = entry->getResourceBase(0);
-    if (buildPathAndRead(vc, (u32)b, entry, e) == 0) {
+    if (buildPathAndRead(vc, b, entry, e) == 0) {
         b = 0;
     }
     return b;
@@ -1638,7 +1529,7 @@ int cf::CfRes::loadMap(int a, int b, int c) {
 // Read the preload archive of a map, into KyoshinHeap's preload buffer when
 // that is free. Returns the packed id, 0 when nothing could be read.
 int cf::CfRes::loadPreloadMap(int a, int b, int c) {
-    int result = (int)Tok_Pack08((u32)a, (u32)b);
+    int result = (int)Tok_Pack08(a, b);
     ResInfoEntry* slot = mTable.getPreloadMapEntry();
     if (result == 0) {
         return result;
@@ -1650,7 +1541,7 @@ int cf::CfRes::loadPreloadMap(int a, int b, int c) {
     void* vc = slot->getResourceBase(0);
     if (vc == 0) {
         vc = KyoshinHeap::getPreloadBuffer();
-        ((ResInfoEntry*)slot)->data = (u32*)vc;
+        slot->data = static_cast<u32*>(vc);
     }
     if (buildPathAndRead(vc, result, slot, c) == 0) {
         result = 0;
@@ -1660,10 +1551,10 @@ int cf::CfRes::loadPreloadMap(int a, int b, int c) {
 
 // Read the id file of a map. Returns the packed id, 0 on failure.
 int cf::CfRes::loadMapId(int a, int b, int c) {
-    u32 packed = Tok_Pack08((u32)a, (u32)b);
+    u32 packed = Tok_Pack08(a, b);
     ResInfoEntry* slot = mTable.getMapIdEntry();
     if (slot->cmpField4Eq(packed) != 0) {
-        return (int)packed;
+        return packed;
     }
     slot->cancelPendingRead();
     void* vc = slot->getResourceBase(0);
@@ -1678,15 +1569,15 @@ int cf::CfRes::loadMapId(int a, int b, int c) {
     } else {
         packed = 0;
     }
-    return (int)packed;
+    return packed;
 }
 
 // Read the distant view of a map. Returns the packed id, 0 on failure.
 int cf::CfRes::loadMapLod(int a, int b, int c, int d) {
-    u32 packed = Tok_Pack08((u32)b, (u32)c);
+    u32 packed = Tok_Pack08(b, c);
     ResInfoEntry* slot = mTable.getMapLodEntry();
     if (slot->cmpField4Eq(packed) != 0) {
-        return (int)packed;
+        return packed;
     }
     slot->cancelPendingRead();
     ml::FixStr<64> str;
@@ -1701,7 +1592,7 @@ int cf::CfRes::loadMapLod(int a, int b, int c, int d) {
     } else {
         packed = 0;
     }
-    return (int)packed;
+    return packed;
 }
 
 // The objects of the map have been read: store the current map as the id of
@@ -1743,7 +1634,7 @@ int cf::CfRes::loadMapObj(int a, int b) {
 
 // Read the bdat file of a map. Returns the packed id, 0 on failure.
 int cf::CfRes::loadMapBdat(int a, int b, int c) {
-    int result = (int)Tok_Pack08((u32)a, (u32)b);
+    int result = (int)Tok_Pack08(a, b);
     ResInfoEntry* slot = mTable.getMapBdatEntry();
     if (slot->cmpField4Eq(result) != 0) {
         CfRes_setE28Mask(0x2000);
@@ -1835,43 +1726,43 @@ u8* CfRes_lookupNameByType(void* archive, int type, u32* out) {
     CfResNameEntry* entry = entries;
     u8* result = 0;
     *out = 0;
-    for (u32 i = 0; i < table->field_08; entry++, i++) {
+    for (u32 i = 0; i < table->mCount; entry++, i++) {
         char name[0x20];
         strncpy(name, entry->name, 8);
         name[8] = '\0';
         u32 bits = CfRes_extractBits27_5(Tok_ParseFile(name));
         if (type == 0) {
             if (bits >= 2 && bits <= 6) {
-                u32 offset = entries[i].field_00;
-                *out = entries[i].field_04;
+                u32 offset = entries[i].mOffset;
+                *out = entries[i].mSize;
                 result = static_cast<u8*>(archive) + offset;
                 break;
             }
         } else if (type == 1) {
             if (bits >= 7 && bits <= 11) {
-                u32 offset = entries[i].field_00;
-                *out = entries[i].field_04;
+                u32 offset = entries[i].mOffset;
+                *out = entries[i].mSize;
                 result = static_cast<u8*>(archive) + offset;
                 break;
             }
         } else if (type == 2) {
             if (bits >= 0xc && bits <= 0x11) {
-                u32 offset = entries[i].field_00;
-                *out = entries[i].field_04;
+                u32 offset = entries[i].mOffset;
+                *out = entries[i].mSize;
                 result = static_cast<u8*>(archive) + offset;
                 break;
             }
         } else if (type == 4) {
             if (bits >= 0x12 && bits <= 0x16) {
-                u32 offset = entries[i].field_00;
-                *out = entries[i].field_04;
+                u32 offset = entries[i].mOffset;
+                *out = entries[i].mSize;
                 result = static_cast<u8*>(archive) + offset;
                 break;
             }
         } else if (type == 3) {
             if (bits == 0x1e) {
-                u32 offset = entries[i].field_00;
-                *out = entries[i].field_04;
+                u32 offset = entries[i].mOffset;
+                *out = entries[i].mSize;
                 result = static_cast<u8*>(archive) + offset;
                 break;
             }
@@ -1883,20 +1774,20 @@ u8* CfRes_lookupNameByType(void* archive, int type, u32* out) {
 #pragma dont_inline reset  // noinline-ok: closes the block above
 
 int CfResSlot::incRefCount() {
-    return ++field_04;
+    return ++mRefCount;
 }
 
 int CfResSlot::decRefCount() {
-    int v = (int)field_04;
+    int v = (int)mRefCount;
     if (v > 0) {
         v--;
-        field_04 = (u32)v;
+        mRefCount = (u32)v;
     }
-    return (int)field_04;
+    return (int)mRefCount;
 }
 
 int CfResSlot::incField8() {
-    return ++field_08;
+    return ++mExtraRefs;
 }
 
 cf::CfResTask::CfResTask(CScn* scene) {
@@ -1908,8 +1799,6 @@ cf::CfResTask::~CfResTask() {}
 
 void cf::CfResTask::Init() {}
 
-// Term: tear down the embedded resource storage and clear the global
-// manager-singleton state.
 void cf::CfResTask::Term() {
     mRes.mTable.resetAllEntries();
     mRes.destroyResList();

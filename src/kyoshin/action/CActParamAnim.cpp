@@ -1208,12 +1208,11 @@ int CActParamAnim::fireBlendCust(u32 param) {
 // then computes the frame delta (+0x48C) from the rotated axis and the speed.
 
 void CActParamAnim::solveHeadRate() {
-    f32 heading = field440;
     f32 rate = field460;
     ml::CVec3 v0;
     v0.set(ml::CVec3::zero);
     ml::CMat33 m;
-    m.setRotY(heading);
+    m.setRotY(field440);
 
     if (field0C.test(0x400000)) {
         if ((this)->alignAnimQuat(&mVec3D8) != 0) {
@@ -1260,9 +1259,9 @@ void CActParamAnim::solveHeadRate() {
     mVec3C0 = m * v0;
     mVec3C0 += mAnimOffset;
     mAnimOffset = ml::CVec3::zero;
-    f32 lenSq = mVec3C0.x * mVec3C0.x + mVec3C0.z * mVec3C0.z;
-    f32 len = ml::math::sqrt(lenSq);
-    f32 minLen = 0.45000002f * kmhToMps(field43C);
+    f32 minLen;
+    f32 len = mVec3C0.getLengthXZ();
+    minLen = 0.45000002f * kmhToMps(field43C);
     if (len < minLen) {
         len = minLen;
     }

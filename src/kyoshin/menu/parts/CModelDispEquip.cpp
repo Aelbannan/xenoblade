@@ -380,7 +380,7 @@ void CModelDispEquip::BuildPartyModel() {
                 // u8 index: retail emits clrlwi/mulli address math + cmplwi/ble
                 for (u8 idx = 2; idx <= 5; idx++) {
 if (actor->getResId(idx) != 0) {
-                        cf::IResInfo* obj = param[idx].field_0x2C;
+                        cf::IResInfo* obj = param[idx].mInfo;
                         holder->mModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(obj->getResourceBase(&param[idx], actor->mDataIndex)));
                         holder->equipPtrs[idx] =
 ((u32)actor->getResId(idx) >> 10) & 0x3FF;
@@ -400,7 +400,7 @@ if (actor->getResId(idx) != 0) {
                 this->colorA = 0.0f;
                 ResInfoEntry* mainSlot = CfRes_getPcWeaponEntry(be);
                 if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON0) != 0) {
-                    holder->animModelPtrs[0] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->field_0x2C->getResourceBase(mainSlot, 0));
+                    holder->animModelPtrs[0] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->mInfo->getResourceBase(mainSlot, 0));
                     if (holder->animModelPtrs[0] != 0) {
                         holder->mModel->vfuncC4(
                             holder->animModelPtrs[0],
@@ -408,7 +408,7 @@ if (actor->getResId(idx) != 0) {
                     }
                 }
                 if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON1) != 0) {
-                    holder->animModelPtrs[1] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->field_0x2C->getResourceBase(mainSlot, 0));
+                    holder->animModelPtrs[1] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->mInfo->getResourceBase(mainSlot, 0));
                     if (holder->animModelPtrs[1] != 0) {
                         holder->mModel->vfuncC4(
                             holder->animModelPtrs[1],
@@ -965,11 +965,11 @@ void CModelDispEquip::driveRequest(CActParamAnim*, const CfMoveParam*) {}
 // Retail symbol is unmangled (global), so the free function has C linkage.
 void CModelDispEquip::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* cmd) {
     CActParamHolder* holder = &actParamHolder;
-    if (cmd->field_A == CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_A) {
+    if (cmd->mMode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_A) {
         int val = 0xb;
-        u8 c = cmd->field_1C[0];
+        u8 c = cmd->mName[0];
         if ((u8)(c - '0') <= 9)
-            val = atoi(cmd->field_1C);
+            val = atoi(cmd->mName);
         for (u8 i = 0; i < 2; i++) {
             if (holder->animModelPtrs[i] != 0 &&
                 holder->animPtrs[i] == 0) {
@@ -985,7 +985,7 @@ void CModelDispEquip::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* 
                 }
             }
         }
-    } else if (cmd->field_A == CfMoveReqParam::CF_MOVE_REQUEST_MODE_TRANSFER_SLOTS_A) {
+    } else if (cmd->mMode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_TRANSFER_SLOTS_A) {
         // effect declared before the index for retail scratch coloring.
         CSchedule* effect;
         for (u8 i = 0; i < 2; i++) {

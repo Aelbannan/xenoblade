@@ -27,3 +27,34 @@ static inline const char* getOptString(VMThread* pThread, int& idx, const char* 
     }
     return value;
 }
+
+// name-guess: argument `n`, or the default when the script leaves it out.
+static inline int getIntArg(VMThread* pThread, int n, int def) {
+    int value;
+    if (vmArgOmitChk(pThread, n)) {
+        value = def;
+    } else {
+        value = vmArgIntGet(n + 1, vmArgPtrGet(pThread, n));
+    }
+    return value;
+}
+
+static inline int getFixedArg(VMThread* pThread, int n, int def) {
+    int value;
+    if (vmArgOmitChk(pThread, n)) {
+        value = def;
+    } else {
+        value = vmArgFixedGet(n + 1, vmArgPtrGet(pThread, n));
+    }
+    return value;
+}
+
+static inline int getBoolArg(VMThread* pThread, int n, bool def) {
+    int value;
+    if (vmArgOmitChk(pThread, n)) {
+        value = def;
+    } else {
+        value = vmArgBoolGet(n + 1, vmArgPtrGet(pThread, n));
+    }
+    return value;
+}

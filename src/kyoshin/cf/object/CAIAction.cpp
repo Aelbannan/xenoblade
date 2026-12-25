@@ -1718,7 +1718,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             CfEnumListHolder it2;
             it2.get()->startEnumObjects(16, 0);
             if (it2.get()->mObjList.mCount != 0) {
-                cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>((cf::CfObject*)it2.get()->getObjectAt(0));
+                cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>(it2.get()->getObjectAt(0));
                 it.get()->appendObjectById(obj->CObjectParam_getTargetId());
             }
             break;
@@ -1733,7 +1733,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
             it3.get()->startEnumObjects(filter, 0);
             it.get()->appendObjectById(mOwner->CObjectParam_getTargetId());
             for (u32 i = 0; i < it3.get()->mObjList.mCount; i++) {
-                cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>((cf::CfObject*)it3.get()->getObjectAt(i));
+                cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>(it3.get()->getObjectAt(i));
                 if (obj != mOwner)
                     it.get()->appendObjectById(obj->CObjectParam_getTargetId());
             }
@@ -2242,7 +2242,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
             CfEnumListHolder h2;
             h2.get()->startEnumObjects(0x10, 0);
             if (h2.get()->mObjList.mCount != 0) {
-                obj = static_cast<cf::CfObjectActor*>((cf::CfObjectMove*)h2.get()->getObjectAt(0));
+                obj = static_cast<cf::CfObjectActor*>(h2.get()->getObjectAt(0));
                 holder.get()->appendObjectById(obj->CObjectParam_getTargetId());
             }
         }
@@ -2288,7 +2288,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
             }
             holder.get()->appendObjectById(mOwner->CObjectParam_getTargetId());
             for (i = 0; i < h2.get()->mObjList.mCount; i++) {
-                cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>((cf::CfObjectMove*)h2.get()->getObjectAt(i));
+                cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(h2.get()->getObjectAt(i));
                 if (base != mOwner)
                     holder.get()->appendObjectById(base->CObjectParam_getTargetId());
             }

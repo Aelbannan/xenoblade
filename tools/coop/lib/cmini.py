@@ -576,6 +576,8 @@ class _SP:
             if first in self.values:
                 return None
             i = self.close_angle(i, hi) + 1
+            while i + 1 < hi and t[i].text == "::" and t[i + 1].kind == "id":     # List<T>::iterator
+                i += 2
         while i < hi and t[i].kind == "id" and (t[i].text in TYPE_KW or t[i].text == "const"):
             i += 1  # unsigned int, long long, const after type
         type_hi = i

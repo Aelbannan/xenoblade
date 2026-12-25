@@ -1,7 +1,6 @@
 #pragma once
 
-// pluginUi -- UI-related plugin commands for the VM scripting system,
-// registered by name through pluginCommandTable.
+// Script commands of the plugin "ui": windows, fades and messages.
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <types.h>
@@ -15,44 +14,17 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 
 
-// ---------------------------------------------------------------------------
-// Imports (the struct/label externs at global scope keep their plain names
-// since MWCC does not mangle global variables).
-// ---------------------------------------------------------------------------
-
-
-namespace cf { class CfObject; }
-
-// 3-entry u32 table (player-slot effect ids) copied onto the stack by setTrust.
+// name-guess: kinds of the three party members in the object lists.
 struct CfSlotTable {
-    u32 values[3];  // 0x0
+    u32 values[3];
 };
 extern const CfSlotTable pluginTrustEffectSlots;
 
-// The int->double conversion magic (lbl_eu_80665DC0) is planted as a TU-local
-
-// pool entry with it (see the comment there).
-
-
-// Shared BDAT character-name table pointer (.sbss); resolved by
-// BdatGetPtrDirect against the "name" key.
-
-// Sub-object hanging off the player at +0x3ED4 (real owner:
-// cf::CfObjectImplWalker, whose vf40 at +0x40 is the talk-busy probe used
-// by winTalkWait); handed to CfObjectImplWalker::stepBattleArts (pcTalk).
-namespace cf { class CfObjectImplWalker; }
-struct PcBattleTalkObj {
-    u8 _00[0x3ED4];
-    cf::CfObjectImplWalker* walker; // +0x3ED4: player's walker impl (stepBattleArts in pcTalk; talk-busy flag in winTalkWait)
-};
 
 void pluginUiRegist();
 
-class IUIWindow;
-
 #include "kyoshin/cf/CfGameFlag.hpp"
 
-// VM plugin commands (registered through pluginCommandTable).
 int winTalkNoName(VMThread* pThread);
 int fadeIn_1(VMThread* pThread);
 int fadeOut_1(VMThread* pThread);
@@ -85,8 +57,6 @@ int kizunaTalkStart(VMThread* pThread);
 int kizunaTalkEnd(VMThread* pThread);
 int isPrioReq(VMThread* pThread);
 int gameClear(VMThread* pThread);
-// Set the last-talked NPC by script index: find the row whose key equals
-// the id and record its ordinal.
 int setLastTalkNpc(VMThread* pThread);
 int isSETalkVoiceWait(VMThread* pThread);
 int setSETalkVoiceWait(VMThread* pThread);

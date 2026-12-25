@@ -22,34 +22,15 @@
 
 class CScn;
 
-// The single canonical declarations of this unit's functions live in the
-// lean headers below.
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-
-// LayoutSetTextBoxText/SetLayoutSelfText dispatch through real classes (no local pads):
-// - tagProc slot 0x14 is CTagProcessorBase::Proc (kyoshin/CTagProcessorBase.hpp).
-// - the slot-0x7C string setter is nw4r::lyt::TextBox::SetString.
-
-
-// Pane colour / material dispatches (PaneSetVtxColorByName and siblings) go through
-// real nw4r virtuals: slot 0x28 is Pane::SetVtxColor, slot 0x3C is
-// Pane::FindPaneByName, slot 0x68 is Pane::GetMaterial, slots 0x58/0x64/0x6C
-// are Pane::FindAnimationLinkSelf/GetMaterialNum/GetMaterial, and slot 0x24
-// is Material::FindAnimationLink. No local pads.
-
-// ---------------------------------------------------------------------------
-// Data owned by code_80135FDC.cpp (defined at the end of the TU). Global
-// variables are not name-mangled by MWCC, so plain C++ declarations name the
-// same retail symbols.
-// ---------------------------------------------------------------------------
+// Data of code_80135FDC.cpp.
 extern char gTplNameBuffer[];
 extern char gIconNameBuffer[];
 extern char gItemNameBuffer[];
 
-// menu state globals
 extern u8 gMenuEnabled;
 extern u8 gSimpleEvent;
 extern u8 gKizunaTalk;
@@ -67,12 +48,6 @@ extern u8 gPartyNpcCount;
 extern u8 gLastPlayAward;
 extern u8 gMenuDepth[8];
 extern const wchar_t* gSjisTablePtr;
-// Defined in cf/CfBdat.cpp.
 
-// (Bdat_GetMaxRow_B1EC stays inline in
-//  code_80135FDC.cpp - functions.hpp / CChainActorPc.hpp / CKizunaTalkList.hpp
-//  declare them with different signatures and are co-included by callers)
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
-
-// getBdatStringColumnValue: canonical decl in plugin/ocBdat.hpp (included above).

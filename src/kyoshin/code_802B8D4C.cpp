@@ -33,7 +33,7 @@ static inline OrderConfigEntry* findOrderConfig(cf::CfObjectActor* obj) {
 }
 
 static OrderConfigEntry* resolveFromPlayer() {
-    cf::CfObjectActor* handle = MapFx_ResolveOwner((void*)cf::CfGameManager::getPlayer(0));
+    cf::CfObjectActor* handle = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
     if (handle == NULL) {
         return NULL;
     }

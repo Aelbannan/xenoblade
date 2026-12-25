@@ -387,7 +387,7 @@ void CfObjectEff::createEffect() {
     } else if (type >= 0x10 && type <= 0x11) {
         source = this->mResEntry;
         if (source != 0 &&
-            source->field_0x0C != 0) {
+            source->mFadingData != 0) {
             return;
         }
     }
@@ -396,7 +396,7 @@ void CfObjectEff::createEffect() {
         return;
     }
     bool valid = true;
-    if (source->field_0x2C->isInUse(source) == 0) {
+    if (source->mInfo->isInUse(source) == 0) {
         valid = false;
     }
     if (!valid) return;

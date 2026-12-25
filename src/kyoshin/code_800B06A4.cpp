@@ -553,39 +553,39 @@ cf::CfObject* UnkClass_805764CC::createObject(u32 mask, const CfSpawnRecord* rec
                 battleMotionEntry = CfRes_getPcBattleMotionEntry(slot);
                 soundEntry = CfRes_getPcSoundEntry(slot);
                 effectEntry = CfRes_getPcEffectEntry(slot);
-                motionEntry->field_0x34 = handle;
-                weaponMotionEntry->field_0x34 = handle;
-                battleMotionEntry->field_0x34 = handle;
-                soundEntry->field_0x34 = handle;
-                effectEntry->field_0x34 = handle;
+                motionEntry->mIndex = handle;
+                weaponMotionEntry->mIndex = handle;
+                battleMotionEntry->mIndex = handle;
+                soundEntry->mIndex = handle;
+                effectEntry->mIndex = handle;
                 mask = 0x2;
                 if (!wasLoaded) {
                     CfRes_releaseCachedBase(effectEntry, true);
-                    motionEntry->field_0x04 = 0;
-                    weaponMotionEntry->field_0x04 = 0;
-                    battleMotionEntry->field_0x04 = 0;
-                    effectEntry->field_0x04 = 0;
-                    soundEntry->field_0x04 = 0;
-                    // Take the handle away from every other entry.
+                    motionEntry->mResId = 0;
+                    weaponMotionEntry->mResId = 0;
+                    battleMotionEntry->mResId = 0;
+                    effectEntry->mResId = 0;
+                    soundEntry->mResId = 0;
+                    // Take the handle away from every other slot.
                     for (int i = 0; i < 7; i++) {
                         if (i == slot) continue;
                         ResInfoEntry* otherMotion = CfRes_getPcMotionEntry(i);
-                        if (otherMotion->field_0x34 != handle) continue;
+                        if (otherMotion->mIndex != handle) continue;
                         ResInfoEntry* otherWeaponMotion = CfRes_getPcWeaponMotionEntry(i);
                         ResInfoEntry* otherBattleMotion = CfRes_getPcBattleMotionEntry(i);
                         ResInfoEntry* otherSound = CfRes_getPcSoundEntry(i);
                         ResInfoEntry* otherEffect = CfRes_getPcEffectEntry(i);
                         CfRes_releaseCachedBase(otherEffect, true);
-                        otherMotion->field_0x04 = 0;
-                        otherWeaponMotion->field_0x04 = 0;
-                        otherBattleMotion->field_0x04 = 0;
-                        otherEffect->field_0x04 = 0;
-                        otherSound->field_0x04 = 0;
-                        otherMotion->field_0x34 = 0;
-                        otherWeaponMotion->field_0x34 = 0;
-                        otherBattleMotion->field_0x34 = 0;
-                        otherSound->field_0x34 = 0;
-                        otherEffect->field_0x34 = 0;
+                        otherMotion->mResId = 0;
+                        otherWeaponMotion->mResId = 0;
+                        otherBattleMotion->mResId = 0;
+                        otherEffect->mResId = 0;
+                        otherSound->mResId = 0;
+                        otherMotion->mIndex = 0;
+                        otherWeaponMotion->mIndex = 0;
+                        otherBattleMotion->mIndex = 0;
+                        otherSound->mIndex = 0;
+                        otherEffect->mIndex = 0;
                     }
                 }
             } else {

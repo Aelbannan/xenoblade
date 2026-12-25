@@ -8276,3 +8276,14 @@ Open:
 
 - Members of the cameras, CTaskGame, CSuddenCommu, CtrlNpc, CActInput and the object manager have names. CfObjectColl has the enums AreaType, Shape and AreaFlag. Evidence: the setup functions, the script commands and the CfColl*Impl classes. Names taken only from use are marked name-guess at the declaration.
 - Left without a name for lack of evidence: CTaskGame unkE0 and unkFC, CfCam unk1D8 and unk252, CfCamEventState unk2C, CSuddenCommu unk28 and unk2C, class UnkClass_805764CC (the object manager, retail has no RTTI name for it).
+
+## Batch 103 (2026-12-25, lanes w7, w1, w3, w11)
+
+- Object movement, resources, sound, script plugins, the quest log panel and code_80135FDC: shared types in their headers, real parameter types, no gotos in code_80135FDC. CfMoveContact is folded into CfMoveReqParam, whose position is the SDK Vec (CVec3 changes CModelDispEquip::dispatchRequest).
+- ocUnit movePoint relied on two locals being neighbours on the stack. It is one array of ten points now.
+- solveHeadRate matches: the length comes from getLengthXZ, as in the twin block of the file.
+- CfMapMineManager: mMsgs is in the initialiser list of the constructor.
+- CMenuEnemyState::Move matches and the unit is finished: drawLayout0Flag and hasActorStatus are bool, the detect kind is a switch.
+- tools/coop/mutate.py searches the source of one function at random. Its hits are hints, each needs a reason of its own.
+- Held: probePartnerSegment. Retail's registers show CVec3::sub one inline call deeper than a direct call. A helper that only forwards gives 0 rows, but nothing shows that this helper existed, so it is not applied.
+- One more reinterpret_cast in CfRes.cpp: CfRes_extType returns the typed file data at a byte offset in the archive, before it returned a char pointer.

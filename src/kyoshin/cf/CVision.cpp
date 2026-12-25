@@ -260,7 +260,7 @@ void CVision::openVisionPairEngage() {
             vdlist.get()->startEnumObjects(0x328, 0);
             u32 i = 0;
             while (i < vdlist.get()->mObjList.mCount) {
-                cf::CfObjectModel* obj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(vdlist.get()->getObjectAt(i)));
+                cf::CfObjectModel* obj = dynamic_cast<cf::CfObjectModel*>(vdlist.get()->getObjectAt(i));
                 if (obj == 0) {
                     this->teardownVisionFx(1);
                     return;
@@ -360,7 +360,7 @@ void CVision::openVisionForPairs() {
             vdlist.get()->startEnumObjects(0x328, 0x1);
             u32 i = 0;
             while (i < vdlist.get()->mObjList.mCount) {
-                cf::CfObjectModel* obj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(vdlist.get()->getObjectAt(i)));
+                cf::CfObjectModel* obj = dynamic_cast<cf::CfObjectModel*>(vdlist.get()->getObjectAt(i));
                 if (obj == 0) {
                     this->teardownVisionFx(1);
                     return;
@@ -692,7 +692,7 @@ void CVision::runVisionResetWindows() {
             // cast fails mid-iteration.
             u32 i = 0;
             while (i < vdlist.get()->mObjList.mCount) {
-                cf::CfObjectModel* obj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(vdlist.get()->getObjectAt(i)));
+                cf::CfObjectModel* obj = dynamic_cast<cf::CfObjectModel*>(vdlist.get()->getObjectAt(i));
                 if (obj == 0) {
                     this->teardownVisionFx(1);
                     return;
@@ -1071,7 +1071,7 @@ int CVision::setupVisionEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* ob
         CfEnumListHolder vdlist;
         vdlist.get()->startEnumObjects(0x20, 0);
         for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
-            cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(vdlist.get()->getObjectAt(i)));
+            cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(vdlist.get()->getObjectAt(i));
             if (actor != obj && actor != obj2) {
                 actor->ring.unk4 &= ~0x8u;
                 Vision_CopyEngageActor(actor, &this->unk20D4[i + 2]);
@@ -1164,7 +1164,7 @@ void CVision::driveVisionFxUpdates() {
         CfEnumListHolder vdlist;
         vdlist.get()->startEnumObjects(0x20, 0);
         for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
-            cf::CfObjectActor* obj = dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(vdlist.get()->getObjectAt(i)));
+            cf::CfObjectActor* obj = dynamic_cast<cf::CfObjectActor*>(vdlist.get()->getObjectAt(i));
             if (obj == p1 || obj == p2) {
                 continue;
             }
@@ -1198,7 +1198,7 @@ void CVision::driveVisionFxUpdates() {
     CfEnumListHolder vdlist2;
     vdlist2.get()->startEnumObjects(0x80000, 0);
     for (u32 i = 0; i < vdlist2.get()->mObjList.mCount; i++) {
-        cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(vdlist2.get()->getObjectAt(i)));
+        cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(vdlist2.get()->getObjectAt(i));
         if (obj == 0) {
             this->teardownVisionFx(1);
             return;
@@ -1219,7 +1219,7 @@ void CVision::teardownVisionFx(int releaseFx) {
     CfEnumListHolder vdlist;
     vdlist.get()->startEnumObjects(0x328, 0);
     for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
-        cf::CfObjectModel* obj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(vdlist.get()->getObjectAt(i)));
+        cf::CfObjectModel* obj = dynamic_cast<cf::CfObjectModel*>(vdlist.get()->getObjectAt(i));
         if (obj == 0) {
             this->teardownVisionFx(1);
             return;
@@ -1253,7 +1253,7 @@ void CVision::teardownVisionFx(int releaseFx) {
     }
     vdlist.get()->startEnumObjects(0x20, 0);
     for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
-        cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(static_cast<cf::CfObject*>(vdlist.get()->getObjectAt(i)));
+        cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(vdlist.get()->getObjectAt(i));
         actor->ring.unk4 &= 0xFFFD;
         actor->mObjectState->clearStateFlags8(0x4000);
     }

@@ -31,23 +31,20 @@
 #include "kyoshin/cf/object/CfObjectModelInline.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
-// name-guess: the neck joint name (retail .sdata pointer to an .sdata2 string).
+// name-guess: the neck joint of the character models.
 const char* sMoveNeckJoint = "JUneck";
 // name-guess: frames left until the move effects may start again.
 s32 sMoveImplEffectCooldown;
 
 
 void cf::CfObjectImplMove::initFields() {
-    // Init helper: -1 at 0x20, 0 at 0x1c, shared float constant at 0x24.
-    mField20 = 0xFFFFFFFF;
+    mNeckJoint = 0xFFFFFFFF;
     mLinkEff = 0;
-    mField24 = 0.0f;
+    mSplashWait = 0.0f;
 }
 
-// Move-state update: when an actor is bound, run the four dispatch virtuals
-// (0xd4-0xe0); then, if the driver's flag word (bit 0x2 or bit 0x80) is set,
-// chain vfE4 -> slot 0x10; finally run updatePosition on the embedded buffer
-// when the status word and flag bit 0x2 are both live.
+// Per-frame update: battle state, move effects, character effect and, for a player
+// character, the position of its voice.
 void cf::CfObjectImplMove::updateState() {
     if (mActor != nullptr) {
         onBattleChange();
@@ -64,9 +61,16 @@ void cf::CfObjectImplMove::updateState() {
     }
 }
 
-// Full reset: unregister this object's callback source on the bound actor,
-// tear down effects, run the buffer cleanup, and clear the attached
-// flag-word object (+0xb0 word zeroed, bit 0x40 set, pointer released).
+// name-guess: ends the effect that hangs on this object.
+inline void cf::CfObjectImplMove::removeLinkEffect() {
+    if (mLinkEff != nullptr) {
+        mLinkEff->mListener = nullptr;
+        mLinkEff->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
+        mLinkEff = nullptr;
+    }
+}
+
+// Detaches this object from the model and from its effects.
 void cf::CfObjectImplMove::resetFull() {
     cf::CfObjectActor* actor = mActor;
     if (actor != 0 && actor->mModel != 0) {
@@ -76,11 +80,7 @@ void cf::CfObjectImplMove::resetFull() {
         getCharEffect()->detachAllSlots();
     }
     mVoice.stopVoiceA();
-    if (mLinkEff != 0) {
-        mLinkEff->mListener = 0;
-        mLinkEff->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
-        mLinkEff = 0;
-    }
+    removeLinkEffect();
 }
 
 void cf::CfObjectImplMove::pushEventId() {
@@ -97,12 +97,15 @@ inline ::CScnItemModel* cf::CfObjectImplMove::getAttachModel(int i) const {
     return mDriver->mWeaponModels[i];
 }
 
-// Move-start dispatcher: plays the entry sound for ids 0x111/0x112, then
-// runs the per-id jump-table body (embedded-handler teardown, driver state
-// resets, and move-state requests), and finally forwards the param through
-// the presentation gate. Case bodies are laid out in retail's emission order
-// (0x10, 0xf, 9/0xb, 0xa/0xc-0xe) so MWCC's jump table and body placement
-// match.
+// name-guess: ends a status of the actor.
+inline void cf::CfObjectImplMove::endStatus(u32 id) {
+    if (mActor->isStatusActive(id) != 0) {
+        mActor->clearStatusId(id);
+    }
+}
+
+// A status effect begins: plays its effect and sound, starts the action that goes with it
+// and ends the statuses it replaces.
 void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
     u32 id = param->mId;
     CfObjectImplMove::dispatch204(id);
@@ -116,75 +119,47 @@ void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
     }
     switch (id) {
     case 0x10:
-        // Release embedded handler objects 0xef/0xf0/0xf1, then request
-        // move state 0xb.
-        if (mActor->isStatusActive(0xef) != 0)
-            mActor->clearStatusId(0xef);
-        if (mActor->isStatusActive(0xf0) != 0)
-            mActor->clearStatusId(0xf0);
-        if (mActor->isStatusActive(0xf1) != 0)
-            mActor->clearStatusId(0xf1);
+        endStatus(0xef);
+        endStatus(0xf0);
+        endStatus(0xf1);
         mActor->startAct(0xb, 0, -1, 1);
         break;
     case 0xf:
         if ((param->mFlags & 8) == 0)
             cf::CfSoundMan::playActorSound(0, 0x194, 0, 0, 1.0f);
-        // Reset driver state and re-init the move buffer (retail reloads
-        // mActor for each of these stores).
-        {
-            cf::CAIAction& mst = *mActor;
-            mst.ring.queue.mSize = 0;
-            mst.ring.queue.mFront = 0;
-        }
+        // Drop the queued actions and the order.
+        mActor->ring.queue.clear();
         mActor->ringCompact();
         mActor->mOrderTargetId = 0;
         mActor->ring.unk4 &= ~0x10;
-        // Retail caches the actor in r29 for exactly this probe pair.
-        {
-            if (mActor->hasActorStatus(0x805) == 0) {
-                // Re-request the base move state unless the c4 object
-                // reports 5.
+        if (mActor->hasActorStatus(0x805) == 0) {
             cf::CfObjectMove& move = *mActor;
             if (move.mTarget[0]->field374 != 5) {
                 move.startAct(0xc, 0, -1, 1);
                 cf::CfObjectMove& move2 = *mActor;
-                if (move2.mTarget[0]->field374 != 5)
+                if (move2.mTarget[0]->field374 != 5) {
                     move2.startAct(0x31, 0, -1, 1);
+                }
             }
-            } else {
-                mActor->clearTrailer();
-            }
+        } else {
+            mActor->clearTrailer();
         }
-        // Release handlers 0xee..0x112.
-        if (mActor->isStatusActive(0xee) != 0)
-            mActor->clearStatusId(0xee);
-        if (mActor->isStatusActive(0xf4) != 0)
-            mActor->clearStatusId(0xf4);
-        if (mActor->isStatusActive(0xef) != 0)
-            mActor->clearStatusId(0xef);
-        if (mActor->isStatusActive(0xf0) != 0)
-            mActor->clearStatusId(0xf0);
-        if (mActor->isStatusActive(0xf1) != 0)
-            mActor->clearStatusId(0xf1);
-        if (mActor->isStatusActive(0x111) != 0)
-            mActor->clearStatusId(0x111);
-        if (mActor->isStatusActive(0x112) != 0)
-            mActor->clearStatusId(0x112);
-        // Gate word at +0x1528 feeds both the test and the dispatch argument.
-        cf::CBattleState& battle = *mActor;
-        if (battle.mHeldStatusId != 0)
-            battle.clearStatusId(battle.mHeldStatusId);
+        // Ends the statuses that do not outlast this one.
+        endStatus(0xee);
+        endStatus(0xf4);
+        endStatus(0xef);
+        endStatus(0xf0);
+        endStatus(0xf1);
+        endStatus(0x111);
+        endStatus(0x112);
+        mActor->clearHeldStatus();
         break;
     case 6:
-        // Registration probe 0x802: on success push command 0x100 into the
-        // embedded sub-object.
         if (mActor->hasActorStatus(0x802) != 0)
             mActor->setStateBitMask(0x100);
         break;
     case 9:
     case 0xb:
-        // Clear the request word and presentation bit and tear down the
-        // buffer, then share the 0xa/0xc-0xe sub-object teardown.
         mActor->mOrderTargetId = 0;
         mActor->ring.unk4 &= ~0x10;
         mActor->clearTrailer();
@@ -193,12 +168,9 @@ void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
     case 0xc:
     case 0xd:
     case 0xe:
-        // Run the sub-object teardown entry point.
         mActor->clearStateWord4();
         if (id == 0xc) {
-            // Bit 1 of the +0x3f00 flag word selects which registration
-            // probe (both id 0xa) gates the 0x31 request; retail emits both
-            // arms as separate bodies.
+            // Both kinds ask for the same status here.
             cf::CfObjectActor* ac = mActor;
             if ((ac->mKindFlags & cf::CfObject::KIND_PC) != 0) {
                 if (ac->hasActorStatus(0xa) != 0)
@@ -211,33 +183,24 @@ void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
             if (mActor->hasActorStatus(0x805) == 0)
                 mActor->startAct(0x31, 0, -1, 1);
         }
-        // Release handlers 0xee..0xf8.
-        if (mActor->isStatusActive(0xee) != 0)
-            mActor->clearStatusId(0xee);
-        if (mActor->isStatusActive(0xf4) != 0)
-            mActor->clearStatusId(0xf4);
-        if (mActor->isStatusActive(0xef) != 0)
-            mActor->clearStatusId(0xef);
-        if (mActor->isStatusActive(0xf0) != 0)
-            mActor->clearStatusId(0xf0);
-        if (mActor->isStatusActive(0xf1) != 0)
-            mActor->clearStatusId(0xf1);
-        if (mActor->isStatusActive(0xeb) != 0)
-            mActor->clearStatusId(0xeb);
-        if (mActor->isStatusActive(0xf8) != 0)
-            mActor->clearStatusId(0xf8);
+        // Ends the statuses that do not outlast this one.
+        endStatus(0xee);
+        endStatus(0xf4);
+        endStatus(0xef);
+        endStatus(0xf0);
+        endStatus(0xf1);
+        endStatus(0xeb);
+        endStatus(0xf8);
         break;
     }
-    // Presentation tail: forward the param unless both gate bits are set.
+    // The status takes the vision slot, unless it belongs to a group and does not ask for
+    // that.
     if (param->mGroup == 0 || (param->mFlags & 2) != 0) {
         releaseVisionSlot(mActor, param);
     }
 }
 
 void cf::CfObjectImplMove::dispatch204(u32 id) {
-    // Tail-call dispatch: each case issues an embedded sub-object virtual call
-    // (vtable 0x204) and returns; retail compiles each case to a bctr tail call.
-    // Case order is retail's body emission order (MWCC emits in source order).
     switch (id) {
     case 9:
         mActor->startEffect(0x1f, 0, -1, 0, 0);
@@ -275,16 +238,35 @@ void cf::CfObjectImplMove::dispatch204(u32 id) {
     }
 }
 
-// Move-event dispatcher: runs the MoveImplGateEventCmd pre-dispatch with the event
-// id, then routes per id. Cases 9/0xb-0xe share the battle-gated request
-// build (case 0xb first raises the actor's 0x40 presentation mask); case 0xa
-// only refreshes via vfB4; case 0xf adds the 0x194 sound request and a
-// conditional 0x31 move-state request behind three handler probes; case 0x10
-// re-registers handlers behind a 0x30 request; ids 0x33/0xf7 discard eight
-// stats entries (getMoveAt) while clearing flag-bit groups of the actor's +0x74 word.
+// name-guess: when this actor holds the vision, its arts goes to the front of the
+// action queue again; a plain attack without one.
+inline void cf::CfObjectImplMove::resumeVisionMove() {
+    cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
+    if (vision == nullptr || mActor->mObjectId != vision->mActorId) {
+        return;
+    }
+    cf::CAttackParam* arts = vision->getArts();
+    cf::CAIActionSlot req;
+    if (arts != nullptr) {
+        u8 slot = arts->mIdx;
+        req.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_90;
+        req.mArtsSlot = slot;
+        req.mDelay = 0.0f;
+        req.entry.flags = 0;
+        req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
+    } else {
+        req.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_4;
+        req.mArtsSlot = -1;
+        req.mDelay = 0.0f;
+        req.entry.flags = 0;
+        req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
+    }
+    mActor->ringPrepend(&req);
+}
+
+// A status effect ends: stops its effect, queues the action that was held back by it and
+// starts the action that leads back.
 void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
-    // Retail reloads the id halfword from the parameter block for every
-    // comparison (param stays cached in r31), so no local copy is kept.
     CfObjectImplMove::gateEventCmd(param->mId);
     switch (param->mId) {
     case 0xa:
@@ -294,37 +276,13 @@ void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
         mActor->requestItemLoad(0x40);
         // fallthrough
     case 9:
-    case 0xc: {
+    case 0xc:
         mActor->clearCasts();
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000))
             break;
-        cf::CVisionSub* bmId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-        if (bmId == nullptr ||
-            mActor->mObjectId != bmId->mActorId)
-            break;
-        cf::CAttackParam* src = bmId->getArts();
-        cf::CAIActionSlot req;
-        if (src != nullptr) {
-            u8 id = src->mIdx;
-            req.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_90;
-            req.mArtsSlot = id;
-            req.mDelay = 0.0f;
-            req.entry.flags = 0;
-            req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
-        } else {
-            req.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_4;
-            req.mArtsSlot = -1;
-            req.mDelay = 0.0f;
-            req.entry.flags = 0;
-            req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
-        }
-        mActor->ringPrepend(&req);
+        resumeVisionMove();
         break;
-    }
     case 0x10: {
-        // Handler re-registration: all three probes must come back empty;
-        // then request state 0x30 unless the driver flag (or its +0x4ec
-        // mirror on the +0xc4 object) blocks it.
         if (mActor->hasActorStatus(0x1a) != 0)
             break;
         if (mActor->hasActorStatus(0x19) != 0)
@@ -346,29 +304,7 @@ void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
         CfSoundMan_StopSlotByMode(0, 0x194, 0);
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000))
             break;
-        cf::CVisionSub* bmId = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-        if (bmId != nullptr &&
-            mActor->mObjectId == bmId->mActorId) {
-            cf::CAttackParam* src = bmId->getArts();
-            cf::CAIActionSlot req;
-            if (src != nullptr) {
-                u8 id = src->mIdx;
-                req.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_90;
-                req.mArtsSlot = id;
-                req.mDelay = 0.0f;
-                req.entry.flags = 0;
-                req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
-            } else {
-                req.entry.b9 = cf::CAIActionEntry::AI_ACTION_TYPE_4;
-                req.mArtsSlot = -1;
-                req.mDelay = 0.0f;
-                req.entry.flags = 0;
-                req.entry.b2 = cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT;
-            }
-            mActor->ringPrepend(&req);
-        }
-        // Handler probes (ids 0x805/0x1a/0x19), then a conditional 0x31
-        // move-state request gated on the driver flag word.
+        resumeVisionMove();
         if (mActor->hasActorStatus(0x805) != 0)
             break;
         if (mActor->hasActorStatus(0x1a) != 0)
@@ -383,26 +319,23 @@ void cf::CfObjectImplMove::dispatchEvent(const cf::CBattleStateEntry* param) {
         break;
     }
     case 0x33:
-        // Clear bit 0x8000 of the +0x74 flag word on each of the eight
-        // stats entries (getMoveAt).
         for (int i = 0; i < 8; i++) {
             mActor->getMoveAt(i)->mFlags[0].flags &= ~0x8000;
         }
         break;
     case 0xf7:
-        // Same sweep clearing bit 0x80 instead.
         for (int i = 0; i < 8; i++) {
             mActor->getMoveAt(i)->mFlags[0].flags &= ~0x80;
         }
     }
-    // Presentation tail: forward the param unless both gate bits are set.
+    // The status takes the vision slot, unless it belongs to a group and does not ask for
+    // that.
     if (param->mGroup == 0 || (param->mFlags & 2) != 0) {
         releaseVisionSlot(mActor, param);
     }
 }
 
-// Presentation event gate: the embedded handler at actor +0x08 must accept
-// the id before the vf8C presentation virtual is dispatched.
+// Stops the effect of a status unless the status is still active.
 void cf::CfObjectImplMove::gatePresent(u32 id) {
     if (mActor->isStatusActive(id) == 0) {
         gateEventCmd(id);
@@ -410,9 +343,7 @@ void cf::CfObjectImplMove::gatePresent(u32 id) {
 }
 
 void cf::CfObjectImplMove::gateEventCmd(u32 id) {
-    // Presentation/event gate: when the 0x04000000 event flag is set, skip all
-    // move dispatch. Otherwise map the incoming id to an embedded sub-object
-    // command (vtable 0x20c). Case order is retail's body emission order.
+    // Stops the effect of a status.
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
         return;
     }
@@ -430,8 +361,6 @@ void cf::CfObjectImplMove::gateEventCmd(u32 id) {
         mActor->stopEffect(0x2a);
         break;
     case 0xce:
-        // Event 0xce is gated on the +0x8 sub-object's handler accepting it;
-        // only then issue command 0x1c.
         if (mActor->isStatusActive(0xce) == 0) {
             mActor->stopEffect(0x1c);
         }
@@ -463,11 +392,8 @@ void cf::CfObjectImplMove::gateEventCmd(u32 id) {
     }
 }
 
-// Move-event handler. Bails while the global cam flag is set or the frame is
-// paused; drops the bound handler when its target is gone or accepts status
-// 0xf8; while status 6/0x806 and 0x400000/0x800000 hold, enumerates nearby
-// objects and retargets to the closest one (or clears the drive state); and
-// finally fires the 0x200 request when status 5 holds with a positive counter.
+// Looks after the battle target: drops it when it is gone or dead. In states 6 and 0x806
+// the nearest object found becomes the target.
 void cf::CfObjectImplMove::sweepMoveEffects() {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) {
         return;
@@ -477,7 +403,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
     }
     if (mActor->CObjectParam_getTargetId() != 0) {
         cf::CfObjectActor* found = MapFx_ResolveOwner(
-            findObjectById((int)mActor->CObjectParam_getTargetId()));
+            findObjectById(mActor->CObjectParam_getTargetId()));
         if (found == nullptr || found->isDead() != 0 ||
             found->isStatusActive(0xf8) != 0) {
             rebindHandler(0);
@@ -494,19 +420,15 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
         holder.get()->sortEntriesByDistance(pos);
         if (holder.get()->mObjList.mCount != 0) {
             rebindHandler(holder.get()->findFirstCleanObjectId());
-            // Enum entries are the embedded CfObjectMove subobjects; the
-            // downcast backs up to the owning actor (null-preserving).
             cf::CfObjectActor* arg =
-                static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(holder.get()->getObjectAt(0)));
+                static_cast<cf::CfObjectActor*>(holder.get()->getObjectAt(0));
             mActor->addHate(arg, 0.0f, 0.0f, 0.0f);
             if (mActor->hasActorStatus(0x806) == 0) {
                 mActor->clearTrailer();
             }
         } else if (mActor->hasActorStatus(0x806) != 0) {
-            // No targets left: clear the driver state and re-register the sub-object.
-            cf::CAIAction& mst = *mActor;
-            mst.ring.queue.mSize = 0;
-            mst.ring.queue.mFront = 0;
+            // Nobody left to attack.
+            mActor->ring.queue.clear();
             mActor->clearTrailer();
             mActor->startAct(0x31, 0, -1, 1);
         } else {
@@ -532,27 +454,22 @@ inline ml::CMat34* cf::CfObjectImplMove::getJointMtx(const char* name) {
     if (!model->flags7A4.test(0x40000000)) {
         return nullptr;
     }
-    if (mField20 == 0xFFFFFFFF) {
-        mField20 = model->vfunc44(name);
+    if (mNeckJoint == 0xFFFFFFFF) {
+        mNeckJoint = model->vfunc44(name);
     }
-    if (mField20 == 0xFFFFFFFF) {
+    if (mNeckJoint == 0xFFFFFFFF) {
         return nullptr;
     }
-    return (ml::CMat34*)mActor->mModel->vfunc40(mField20);
+    return (ml::CMat34*)mActor->mModel->vfunc40(mNeckJoint);
 }
 
-// Dead-stripped float-pool prefix: retail pools 4.0f between 1.0f and
-// the move-effect update's 0.6f literal.
+// Never called; its constant is still in the pool.
 f32 CfObjectImplMove_PoolFour() {
     return 4.0f;
 }
 
-// Move-effect update driver. While the bound event (+0x3F60) runs and the
-// actor sits low enough, keeps the linked effect (npc 0x16) at the neck joint
-// just above the event height; otherwise releases it. Then applies the
-// event's percentage drain (status 0xe8 scales it, the camera player is
-// clamped to 1 and raises event 0x82), fires presentEffect, and ticks the
-// presentation timer and the effect cooldown.
+// Keeps the surface effect above the neck joint while a player character stands in deep
+// water, applies the damage of the ground, and counts down the effect timers.
 void cf::CfObjectImplMove::repositionEffect() {
     cf::CActParamAnimGame* evt = mActor->mTarget[0];
     if (evt == nullptr) {
@@ -569,12 +486,8 @@ void cf::CfObjectImplMove::repositionEffect() {
         if ((sub.mKindFlags & cf::CfObject::KIND_PC) != 0 &&
             ((gmGameFlags & 0x2000000) | (gmGameFlags & 0x400)) == 0 && t > 0.6f) {
             t = evt->field4FC;
-            if (t - ((ml::CVec3*)sub.getPosVector())->y < 2.0f) {
-                ml::CVec3* src = dispatchObjectFunc23();
-                ml::CVec3 pos;
-                pos.x = src->x;
-                pos.y = src->y;
-                pos.z = src->z;
+            if (t - sub.getPosVector()->y < 2.0f) {
+                ml::CVec3 pos = *dispatchObjectFunc23();
                 ml::CMat34* mtx = getJointMtx(sMoveNeckJoint);
                 if (mtx == nullptr) {
                     CScnItemModelNw4r* model = mDriver->mModel;
@@ -605,10 +518,8 @@ void cf::CfObjectImplMove::repositionEffect() {
             }
         }
     }
-    if (release && mLinkEff != nullptr) {
-        mLinkEff->mListener = 0;
-        mLinkEff->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
-        mLinkEff = 0;
+    if (release) {
+        removeLinkEffect();
     }
     if ((evt->field4EC & 0x10000) != 0) {
         if (mActor->isDead() == 0) {
@@ -624,7 +535,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                         evt->field532 < 100) {
                         drain *= 1.0f - mActor->findStatusEntry(0xe8)->mValue / 100.0f;
                     }
-                    if (static_cast<cf::CfObjectMove*>(mActor) !=
+                    if (mActor !=
                         cf::CfGameManager::getLeader()) {
                         if (mActor->getHp() - 1.0f <= drain) {
                             drain = mActor->getHp() - 1.0f;
@@ -650,11 +561,11 @@ void cf::CfObjectImplMove::repositionEffect() {
                 }
                 if (mActor->isDead() != 0 || clamped) {
                     mActor->mActorFlags |= 0x2000000;
-                    SysWinLog_GateOwner((cf::CfObjectActor*)mActor);
+                    SysWinLog_GateOwner(mActor);
                 }
             }
         } else if (evt->field532 >= 100 &&
-                   static_cast<cf::CfObjectMove*>(mActor) ==
+                   mActor ==
                        cf::CfGameManager::getLeader()) {
             mActor->mActorFlags |= 0x2000000;
             if (cf::CBattleManager::getInstance() != nullptr) {
@@ -662,14 +573,14 @@ void cf::CfObjectImplMove::repositionEffect() {
             }
         }
     }
-    if (mField24 <= 0.0f && (evt->field4EC & 0x400000) != 0 && evt->mVec3C0.y < -0.01f &&
+    if (mSplashWait <= 0.0f && (evt->field4EC & 0x400000) != 0 && evt->mVec3C0.y < -0.01f &&
         ((gmGameFlags & 0x2000000) | (gmGameFlags & 0x400)) == 0 && evt->field4AC != 8) {
         presentEffect();
     }
-    if (mField24 > 0.0f) {
-        mField24 = mField24 - gmScene->getFrameDelta();
-        if (mField24 < 0.0f) {
-            mField24 = 0.0f;
+    if (mSplashWait > 0.0f) {
+        mSplashWait = mSplashWait - gmScene->getFrameDelta();
+        if (mSplashWait < 0.0f) {
+            mSplashWait = 0.0f;
         }
     }
     if ((mDriver->mLoadFlags & cf::CfObject::LOAD_BATTLE_MOTION) != 0 && sMoveImplEffectCooldown > 0) {
@@ -677,9 +588,7 @@ void cf::CfObjectImplMove::repositionEffect() {
     }
 }
 
-// Battle-entry hook: when the incoming id matches the bound actor's battle
-// id (+0x3F60), fire the vf64 entry virtual and hand the actor to the battle
-// manager's party-chain helper.
+// The action of the actor has reached its entry point: tell the battle manager.
 void cf::CfObjectImplMove::onBattleEntry(CActParamAnim* src) {
     cf::CfObjectActor* actor = mActor;
     if (actor != 0 && src == actor->mTarget[0]) {
@@ -689,11 +598,6 @@ void cf::CfObjectImplMove::onBattleEntry(CActParamAnim* src) {
 }
 
 void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, const CfMoveParam* param) {
-    // Move-request driver: gate on the driver's id, then resolve the move
-    // object from the request mode, reposition it for the 0x65/0x66 event
-    // pair, and finally attach partner objects / fire the count effect.
-    // The driver/mode are re-read from memory at each use (retail reloads
-    // 0x14(r28) / 0xa(r29)), so no locals are cached across calls.
     if (src != mDriver->mTarget[0]) {
         return;
     }
@@ -701,40 +605,30 @@ void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, const CfMoveParam* p
     if (evt != nullptr && evt->vfunc4C() > 0.9f) {
         return;
     }
-    u8 mode = param->field_0xA;    // scratch r3 (born first, dies before calls)
-    u8 type7;                       // saved r31 (1st declared local)
-    cf::CfObjectEff* obj = nullptr;    // saved r30 (2nd)
-    u8 bit7;                        // saved r27 (3rd)
-    type7 = param->field_0xE & 0x7f;   // low 7 bits: effect type
-    bit7 = (param->field_0xE >> 7) & 1;  // bit 7: flag passed to setScaleLocked
+    u8 mode = param->mMode;
+    u8 type7 = param->mTypeFlags & 0x7f;
+    cf::CfObjectEff* obj = nullptr;
+    u8 bit7 = (param->mTypeFlags >> 7) & 1;
     if (mode == 0) {
-        obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(param->field_0xC));
+        obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(param->mEffectId));
     } else if (mode == 2) {
-        obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(param->field_0xC, 0));
+        obj = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createMapEffect(param->mEffectId, 0));
     } else if (mode == 1) {
-        obj = mDriver->createEffect(param->field_0xC);
+        obj = mDriver->createEffect(param->mEffectId);
     }
     if (obj == nullptr) {
         return;
     }
-    if (param->field_0xA == 0 && param->field_0xC >= 0x65 && param->field_0xC <= 0x66) {
-        // Reposition: start from the driver's position, prefer the
-        // translation of its world matrix when present, and hand the result
-        // to the effect's setMoveTargetVec.
+    if (param->mMode == 0 && param->mEffectId >= 0x65 && param->mEffectId <= 0x66) {
+        // The model's node wins over the object's own position.
         ml::CMat34* mtx = mDriver->getMoveNodeMatrix();
-        ml::CVec3* ac = (ml::CVec3*)mDriver->getPosVector();
-        ml::CVec3 pos;
-        pos.x = ac->x;
-        pos.y = ac->y;
-        pos.z = ac->z;
+        ml::CVec3 pos = *mDriver->getPosVector();
         if (mtx != nullptr) {
             pos = mtx->getTranslation();
         }
         obj->setPos(&pos);
         return;
     }
-    // Common path: attach to the driver, pass the flag, then dispatch by
-    // effect type (MWCC folds the == chain into a bit test + range check).
     obj->setCaster(mDriver, NULL);
     obj->setScaleLocked(bit7);
     if (mDriver->mModel != 0) {
@@ -742,7 +636,7 @@ void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, const CfMoveParam* p
     }
     bool keep = type7 == 1 || type7 == 4 || type7 == 5 || type7 == 6 || type7 == 0x85 || type7 == 0x86;
     if (keep) {
-        obj->setTargetObject((cf::CfObjectModel*)findObjectById((int)mActor->getMove()->mTargetId));
+        obj->setTargetObject(static_cast<cf::CfObjectModel*>(findObjectById(mActor->getMove()->mTargetId)));
     }
     if (type7 == 2 || type7 == 5 || type7 == 0x85) {
         if (getAttachModel(0) != 0) {
@@ -753,59 +647,40 @@ void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, const CfMoveParam* p
             obj->setCaster(NULL, getAttachModel(1)->vfuncA8());
         }
     }
-    if (param->field_0xF != 0 && obj != 0 && obj->mSchedule != 0) {
-        // u8 count -> f32: MWCC emits the int->float conversion sequence.
-        obj->mSchedule->SetStepIntervals((f32)param->field_0xF, 1.0f);
+    if (param->mCount != 0 && obj != 0 && obj->mSchedule != 0) {
+        obj->mSchedule->SetStepIntervals((f32)param->mCount, 1.0f);
     }
 }
 
-// Move-event dispatcher (id pre-filtered against mSomeId by the caller
-// contract). Switches on the request mode byte (+0xa of the parameter block):
-// most modes drive the pair of partner objects at driver +0x6f8 / +0x6fc via
-// embedded-sub-object commands, two entries forward the raw block to the
-// contact handlers.
-// CfMoveReqParam (CfObjectImplMove.hpp) mirrors the raw retail layout: mode
-// byte +0xa, flag byte +0xb, float +0xc (loaded with lfs) and an ASCII digit
-// string at +0x1c fed to atoi.
+// Event of a running action: weapon effects, contact effects and requests to the actor.
+// The mode of the record says which.
 void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* param) {
     if (src != mDriver->mTarget[0]) {
         return;
     }
-    // Case bodies follow the retail jump-table emission order.
-    // Residual: retail re-reads mDriver after every partner-slot check
-    // (+0x6f8/+0x6fc) before the following call; the check expression is
-    // not the call receiver (case 7 calls through the entry load).
-    switch (param->field_A) {
+    switch (param->mMode) {
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_GROUND_PROBE_A:
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_GROUND_PROBE_A_ALT:
-        groundProbeA((const CfMoveContact*)param);
+        groundProbeA(param);
         break;
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_GROUND_PROBE_B:
-        groundProbeB((const CfMoveContact*)param);
+        groundProbeB(param);
         break;
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_PLAY_JINGLE: {
         // Only the first player's own driver plays the jingle.
         if (mDriver != cf::CfGameManager::getPlayer(0)) {
             return;
         }
-        int snd = 0xd0;
-        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
-            snd = atoi(&param->field_1C[0]);
-        }
+        int snd = param->getNumber(0xd0);
         if (sMoveImplEffectCooldown != 0) {
             return;
         }
         u32 handle = mDriver->mObjectId;
-        f32 vol = gmScene->getFadeColor()->a;
-        CfSoundMan_PlayActorParam(0, snd, handle,
-            1.0f - vol, 30.0f);
+        CfSoundMan_PlayActorParam(0, snd, handle, 1.0f - gmScene->getFadeColor()->a, 30.0f);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_A: {
-        int digit = -1;
-        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
-            digit = atoi(&param->field_1C[0]);
-        }
+        int digit = param->getNumber(-1);
         if (getAttachModel(0) != 0 && mDriver->hasEffect(0xa) == 0) {
             mDriver->startEffect(0xa, 0, digit, 0, 0);
         }
@@ -815,9 +690,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_TRANSFER_SLOTS_A: {
-        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
-            atoi(&param->field_1C[0]);
-        }
+        param->getNumber(-1);
         if (getAttachModel(0) != 0) {
             mDriver->stopEffect(0xa);
             mDriver->stopEffect(0xc);
@@ -828,17 +701,13 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
             mDriver->stopEffect(0xd);
             mDriver->stopEffect(0xf);
         }
-        // When the actor's 0x3f28 state halfword is 1, raise command 0x27 too.
         if (mActor->mDataIndex == 1) {
             mDriver->stopEffect(0x27);
         }
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_B: {
-        int digit = -1;
-        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
-            digit = atoi(&param->field_1C[0]);
-        }
+        int digit = param->getNumber(-1);
         if (getAttachModel(0) != 0) {
             mDriver->startEffect(0xc, 0, digit, 0, 0);
         }
@@ -848,9 +717,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_TRANSFER_SLOTS_B: {
-        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
-            atoi(&param->field_1C[0]);
-        }
+        param->getNumber(-1);
         if (getAttachModel(0) != 0) {
             mDriver->stopEffect(0xc);
         }
@@ -860,10 +727,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_C: {
-        int digit = -1;
-        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
-            digit = atoi(&param->field_1C[0]);
-        }
+        int digit = param->getNumber(-1);
         f32 val = param->field_C_f;
         if (getAttachModel(0) != 0) {
             if (val != 0.0f) {
@@ -900,44 +764,29 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_15: {
-        u32 aid = (u32)findObjectById((int)mActor->getMove()->mTargetId);
-        int digit = -1;
-        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
-            digit = atoi(&param->field_1C[0]);
-        }
+        u32 aid = (u32)findObjectById(mActor->getMove()->mTargetId);
+        int digit = param->getNumber(-1);
         mDriver->startEffect(0x15, aid, digit, 0, param->field_B);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_16: {
-        int digit = -1;
-        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
-            digit = atoi(&param->field_1C[0]);
-        }
+        int digit = param->getNumber(-1);
         mDriver->startEffect(0x16, 0, digit, 0, param->field_B);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_17: {
-        int digit = -1;
-        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
-            digit = atoi(&param->field_1C[0]);
-        }
+        int digit = param->getNumber(-1);
         mDriver->startEffect(0x17, 0, digit, 0, param->field_B);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_18: {
-        u32 aid = (u32)findObjectById((int)mActor->getMove()->mTargetId);
-        int digit = -1;
-        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
-            digit = atoi(&param->field_1C[0]);
-        }
+        u32 aid = (u32)findObjectById(mActor->getMove()->mTargetId);
+        int digit = param->getNumber(-1);
         mDriver->startEffect(0x18, aid, digit, 0, param->field_B);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_19: {
-        int digit = -1;
-        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
-            digit = atoi(&param->field_1C[0]);
-        }
+        int digit = param->getNumber(-1);
         mDriver->startEffect(0x19, 0, digit, 0, param->field_B);
         break;
     }
@@ -945,26 +794,17 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         mDriver->killEffect(0x19);
         break;
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_1A: {
-        int digit = -1;
-        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
-            digit = atoi(&param->field_1C[0]);
-        }
+        int digit = param->getNumber(-1);
         mDriver->startEffect(0x1a, 0, digit, 0, param->field_B);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_1B: {
-        int digit = -1;
-        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
-            digit = atoi(&param->field_1C[0]);
-        }
+        int digit = param->getNumber(-1);
         mDriver->startEffect(0x1b, 0, digit, 0, param->field_B);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_26: {
-        int digit = -1;
-        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
-            digit = atoi(&param->field_1C[0]);
-        }
+        int digit = param->getNumber(-1);
         mDriver->startEffect(0x26, 0, digit, 0, param->field_B);
         break;
     }
@@ -974,18 +814,12 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
             cf::CBattleManager::getInstance()->mChainState.field_0 != 0) {
             break;
         }
-        int digit = -1;
-        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
-            digit = atoi(&param->field_1C[0]);
-        }
+        int digit = param->getNumber(-1);
         mDriver->startEffect(0x27, 0, digit, 0, param->field_B);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_2B: {
-        int digit = -1;
-        if ((u8)(param->field_1C[0] - 0x30) <= 9) {
-            digit = atoi(&param->field_1C[0]);
-        }
+        int digit = param->getNumber(-1);
         mDriver->startEffect(0x2b, 0, digit, 0, param->field_B);
         break;
     }
@@ -993,10 +827,8 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
 }
 
 
-// Sound trigger: when the event comes from the bound anim target (and no
-// presentation cooldown runs), play the parameter block's sound at the named
-// bone, at the actor, or relayed through the driver, scaled by the percent
-// volume and the scene's master fade.
+// Plays the sound of an action event: at a named bone, at the actor, or handed on through
+// the driver. The volume follows the screen fade.
 void cf::CfObjectImplMove::driveMoveSounds(CActParamAnim* src, const CfMoveSndParam* param) {
     cf::CfObjectMove* drv = mDriver;
     if (src != drv->mTarget[0]) {
@@ -1020,7 +852,7 @@ void cf::CfObjectImplMove::driveMoveSounds(CActParamAnim* src, const CfMoveSndPa
         u32 linked = param->mode == 1 ? 1 : 0;
         if (bone != nullptr) {
             ml::CVec3 pos = bone->getTranslation();
-            CfSoundMan_PlayLinkedParam(linked, param->soundId, (u32)&pos,
+            CfSoundMan_PlayLinkedParam(linked, param->soundId, &pos,
                 0.01f * param->volume * (1.0f - gmScene->getFadeColor()->a), range);
         } else {
             u32 handle = mDriver->mObjectId;
@@ -1030,11 +862,8 @@ void cf::CfObjectImplMove::driveMoveSounds(CActParamAnim* src, const CfMoveSndPa
     }
 }
 
-// Camera-shake trigger: when the bound move event object exists, measure the
-// distance between the actor's target position and the scene pose position;
-// if it is within the threshold (param override, or base constant x event
-// scale), fade a shake scale from 1 down to 0 across the threshold band and
-// fire the camera shake with the parameter block's vectors scaled by it.
+// Shakes the camera for an action event, less with the distance from the camera and not
+// at all beyond the threshold.
 void cf::CfObjectImplMove::triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* param) {
     CScnItemModelNw4r* evt = mActor->mModel;
     if (evt == nullptr) {
@@ -1043,41 +872,26 @@ void cf::CfObjectImplMove::triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* p
 
     CScnItemCamera* pose = gmScene->findCamera(-1);
 
-    // Position delta between the actor and the scene pose, re-stored through a
-    // stack-slot pointer whose address feeds PSVECMag.
-    ml::CVec3 magIn;
-    ml::CVec3 diff;
-    Vec* pMag = magIn;
-    nw4r::math::VEC3Sub(diff, src->mVec3A8, pose->mTransform.mPrevPos);
-    pMag->x = diff.x; pMag->y = diff.y; pMag->z = diff.z;
-    f32 dist = PSVECMag(pMag);
+    f32 dist = ml::CVec3::difference(src->mVec3A8, pose->mTransform.mPrevPos).length();
 
-    f32 thresh = param->field_40;
+    f32 thresh = param->mRange;
     if (0.0f == thresh) {
-        CScnItemModelNw4r* cur = mActor->mModel;
-        thresh = 4.0f * cur->mBoundRadius;
+        thresh = 4.0f * mActor->mModel->mBoundRadius;
     }
     if (dist > thresh) {
         return;
     }
 
-    // Falloff: full shake at 0 distance, fading to 0 at the threshold edge.
-    // Written without intermediates so MWCC fuses (dist - C9C*thresh) into
-    // the retail fnmsubs.
+    // Full shake next to the camera, none at the threshold.
     f32 scale = 1.0f;
     if (0.1f * thresh <= dist) {
-        scale = 1.0f -
-                (dist - 0.1f * thresh) /
-                    (0.9f * thresh);
+        scale = 1.0f - (dist - 0.1f * thresh) / (0.9f * thresh);
     }
 
     FxParams shake;
     memcpy(&shake, &param->shake, sizeof(shake));
-    // VEC3Scale is the inlined PS kernel behind retail's ps_muls0 pairs.
-    nw4r::math::VEC3Scale((nw4r::math::VEC3*)&shake.posWidth,
-                          (nw4r::math::VEC3*)&shake.posWidth, scale);
-    nw4r::math::VEC3Scale((nw4r::math::VEC3*)&shake.rotWidth,
-                          (nw4r::math::VEC3*)&shake.rotWidth, scale);
+    shake.posWidth *= scale;
+    shake.rotWidth *= scale;
     CamEvtForwardShakeFlag(&shake, 0);
 }
 
@@ -1089,10 +903,24 @@ void cf::CfObjectImplMove::matchIdSetRegion(CActParamAnim* src, u32 region) {
     }
 }
 
-// Move-state transition driver (shared entry): gates on the bound move id,
-// toggles the 0x1000 state bits on the driver sub-object, runs the
-// chainId==2 stats-entry presentation chain, executes the per-kind body, then
-// forwards the transition to the partner actor linked at mPartnerId.
+// name-guess: the status that the first move was started with ends with it.
+inline void cf::CfObjectImplMove::endMoveStatus() {
+    if (mActor->getMoveAt(0)->mArts != nullptr) {
+        if (mActor->getMoveAt(0)->mArts->mStType != 0) {
+            CActorMove* move = mActor->getMoveAt(0);
+            gatePresent(move->mArts->mStType);
+        }
+    }
+    if ((mActor->getMoveAt(0)->mFlags[1].flags & 0x400) != 0) {
+        if (mActor->getMoveIndex() == 0) {
+            CActorMove* move = mActor->getMoveAt(0);
+            CfObjectImplMove::gateEventCmd(move->mArts->mStType);
+        }
+    }
+}
+
+// The action of the actor has changed to `kind`: ends the move that ran before, reports
+// the new state and starts the same action on the linked partner.
 void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u32 chainId, u32 extraParam) {
     cf::CfObjectActor* other;
     if (src != mDriver->mTarget[0]) {
@@ -1113,20 +941,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         return;
     }
     if (chainId == 2) {
-        // Presentation chain: walk the actor's stats entry list; when a chained
-        // item carries a live state halfword, raise it on this object.
-        if (mActor->getMoveAt(0)->mArts != nullptr) {
-            if (mActor->getMoveAt(0)->mArts->mStType != 0) {
-                CActorMove* entry = mActor->getMoveAt(0);
-                gatePresent(entry->mArts->mStType);
-            }
-        }
-        if ((mActor->getMoveAt(0)->mFlags[1].flags & 0x400) != 0) {
-            if (mActor->getMoveIndex() == 0) {
-                CActorMove* entry = mActor->getMoveAt(0);
-                CfObjectImplMove::gateEventCmd(entry->mArts->mStType);
-            }
-        }
+        endMoveStatus();
         mActor->setActSpeedScale(1.0f);
         if (kind != 2 && kind != 0x11) {
             if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
@@ -1213,8 +1028,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         mActor->dispatchItemLoad(0x1f);
         break;
     case 7:
-        // Full teardown: clear counters, reset the move buffer state and hand
-        // the actor back to the battle/voice managers.
+        // Dead: drop effects, actions and target and leave the battle.
         mActor->killEffect(0);
         mActor->killEffect(2);
         mActor->dispatchItemLoad(8);
@@ -1266,7 +1080,6 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         mActor->clearStatusId(0xf1);
         break;
     case 5:
-        // Reset body: drop the effect slots and the queued actions.
         mActor->mTarget[0]->setAnimCount(0xb);
         mActor->killEffect(0);
         mActor->killEffect(1);
@@ -1283,7 +1096,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         mActor->dispatchItemLoad(0x1d);
         break;
     case 2: {
-        // Under status 9 the refresh rate follows the actor's field_28 percentage.
+        // The action speed follows the attack speed bonus percent.
         mActor->killEffect(0);
         cf::CBattleManager::getInstance()->initBattleActorState(mActor, extraParam);
         if ((s32)mActor->getMove()->mActionNo >= 0x10) {
@@ -1336,11 +1149,9 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
         break;
     }
 
-    // Partner forward: when this actor links a partner (mPartnerId), swap
-    // the bound move objects through slot 0x110 and replay the transition on
-    // the partner actor; otherwise clear the link.
+    // The partner plays the same action.
     if (mActor->mPartnerId != 0) {
-        other = MapFx_ResolveOwner(findObjectById((int)mActor->mPartnerId));
+        other = MapFx_ResolveOwner(findObjectById(mActor->mPartnerId));
         if (other != nullptr && other->mTarget[0] != nullptr) {
             u32 count = mActor->getController()->mActionNo;
             CActInput* input = other->getController();
@@ -1355,10 +1166,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
     }
 }
 
-// Enum-list effect sweep: wake both field_04 channels, build a filtered enum
-// list (type 0x20) bound to this object's vf48 handle, then re-position each
-// listed effect at the shared constant vector and hand the list head to
-// vf70 before tearing the holder down.
+// Takes the objects found nearby into the hate list and the first of them as target.
 void cf::CfObjectImplMove::sweepReposition() {
     mActor->mObjectState->clearStateFlags8(0x400000);
     mActor->mObjectState->clearStateFlags8(0x800000);
@@ -1366,8 +1174,6 @@ void cf::CfObjectImplMove::sweepReposition() {
     holder.get()->startEnumObjects(0x20, 0);
     ml::CVec3* pos = dispatchObjectFunc23();
     holder.get()->sortEntriesByDistance(pos);
-    // The count is re-read through get__16CfEnumListHolderFv on every use (retail makes
-    // a fresh call each time).
     if (holder.get()->mObjList.mCount != 0) {
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObjectActor* entry =
@@ -1380,31 +1186,9 @@ void cf::CfObjectImplMove::sweepReposition() {
     resolveActorRef();
 }
 
-// Move-state reset driver: probes the actor's stats-entry chain (up to three
-// calls, each gated on the chained item's +0x50 pointer / +0x48 halfword) to
-// raise the presentation virtual or the MoveImplGateEventCmd event dispatch, then
-// releases the embedded handlers (0xf via slot 0x20, 0x100 via slot 0x30),
-// clears the move state bits and resets the driver bookkeeping fields.
+// Ends the running move and clears target, order and queued actions.
 void cf::CfObjectImplMove::resetStateDriver() {
-    cf::CActorMove* item = mActor->getMoveAt(0);
-    if (item->mArts != nullptr) {
-        cf::CActorMove* item2 = mActor->getMoveAt(0);
-        if (item2->mArts->mStType != 0) {
-            // Chained item's state halfword is live: forward it as an event id.
-            cf::CActorMove* item3 = mActor->getMoveAt(0);
-            gatePresent(item3->mArts->mStType);
-        }
-    }
-    item = mActor->getMoveAt(0);
-    if ((item->mFlags[1].flags & 0x400) != 0) {
-        // Only when the actor's 0x2a8 probe is empty, re-raise the event.
-        if (mActor->getMoveIndex() == 0) {
-            cf::CActorMove* item4 = mActor->getMoveAt(0);
-            CfObjectImplMove::gateEventCmd(item4->mArts->mStType);
-        }
-    }
-    // Release the embedded handler for ids 0xf (slot 0x20) and 0x100
-    // (slot 0x30); retail uses lwzu onto actor+8 for each dispatch.
+    endMoveStatus();
     mActor->clearStatusId(0xf);
     mActor->clearEntriesByMask(0x100);
     mActor->mObjectState->clearStateFlags8(0x00400000);
@@ -1418,26 +1202,17 @@ void cf::CfObjectImplMove::resetStateDriver() {
     mst.unkAFC = 1;
     mst.ring.unk0 = 1;
     mst.clearTrailer();
-    cf::CfObjectActor* actor = mActor;
-    actor->ring.queue.mSize = 0;
-    actor->ring.queue.mFront = 0;
+    mActor->ring.queue.clear();
     mActor->clearAllMoves();
 }
 
 void cf::CfObjectImplMove::resolveActorRef() {
-    // Virtual dispatch on the sub-object embedded at +0x3e9c of the actor
-    // object (vtable slot 0x4c), then chain the result through
-    // findObjectById (actor id lookup) into MapFx_ResolveOwner.
     MapFx_ResolveOwner(findObjectById(
-        (int)mActor->CObjectParam_getTargetId()));
+        mActor->CObjectParam_getTargetId()));
 }
 
-// Handler rebind: validate the actor against two registered handlers (ids
-// 0xa/0xb), bail under the game manager presentation mask, then - unless the
-// embedded handler is already bound to id - rebind it via CCharVoiceMan_EnqueueRebindVoice,
-// refresh the handler slots, and forward the id to vf84.
+// Changes the battle target to object `id`; 0 for none.
 void cf::CfObjectImplMove::rebindHandler(u32 id) {
-    // Retail reloads mActor (actor) from memory before every use.
     cf::CfObjectActor* actor = mActor;
     if (actor->hasActorStatus(0xa) != 0) {
         return;
@@ -1461,33 +1236,29 @@ void cf::CfObjectImplMove::rebindHandler(u32 id) {
     syncBattleRoster(id);
 }
 
-// Battle roster sync: wake both field_04 sub-object channels (0x40/0x80),
-// resolve this object's actor via the id lookup chain, then copy the battle
-// state's per-slot handles into the actor's stats entry list.
+// When this actor holds the vision, its moves aim at the current target.
 void cf::CfObjectImplMove::syncBattleRoster(u32) {
     mActor->mObjectState->clearStateFlags8(0x400000);
     mActor->mObjectState->clearStateFlags8(0x800000);
-    // The embedded handler probe result feeds straight into the actor-id lookup.
-    if (findObjectById((int)mActor->CObjectParam_getTargetId()) == 0) {
+    if (findObjectById(mActor->CObjectParam_getTargetId()) == 0) {
         return;
     }
     cf::CVisionSub* bmRes = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
     if (bmRes == nullptr) {
         return;
     }
-    cf::CfObjectActor* found = MapFx_ResolveOwner(findObjectById((int)bmRes->mActorId));
+    cf::CfObjectActor* found = MapFx_ResolveOwner(findObjectById(bmRes->mActorId));
     if (found != mActor) {
         return;
     }
-    int count = 0;
-    CfMoveBattleState* state =
-        (CfMoveBattleState*)found->getMove()->mArts;
+    int count = 0; // hits of the arts
+    cf::CAttackParam* state = found->getMove()->mArts;
     if (state == nullptr) {
         return;
     }
-    int kind = state->field_0x43;
+    int kind = state->mDmgType;
     if (kind == 1) {
-        count = state->field_0x44;
+        count = state->mDmgTime;
     }
     if (kind == 2) {
         count = 1;
@@ -1498,9 +1269,7 @@ void cf::CfObjectImplMove::syncBattleRoster(u32) {
     }
 }
 
-// Rebind the driver sub-object: store the request word at +0x04, resolve the
-// source object via getMoveObject into +0x14, then derive the actor pointer
-// back from it (source - 0x3e9c) when its slot-0x200 probe succeeds.
+// Sets the object this driver works for, and the actor when the object is one.
 void cf::CfObjectImplMove::bindDriver(CfObject* obj) {
     mObject = obj;
     cf::CfObjectMove* src = getMoveObject(obj);
@@ -1512,39 +1281,8 @@ void cf::CfObjectImplMove::bindDriver(CfObject* obj) {
     }
 }
 
-// Move-start dispatcher: when the driver flag word bit 0x4 is clear or the
-// global presentation word has bit 0x40000 set, start with enable=0 instead of
-// 1; then, if an event object is bound, push the resulting active state into
-// its slot-0x88 callback.
-void cf::CfObjectImplMove::startDispatch() {
-    if ((mDriver->mKindFlags & cf::CfObject::KIND_ENE) != 0 && (gmGameFlags & 0x40000) == 0) {
-        toggleObjectMask8(0x100, 1);
-        if (mDriver->mModel == 0) {
-            return;
-        }
-        if (hasAnyFlags(0x200) != 0) {
-            mDriver->mModel->vfunc88(1);
-        } else {
-            mDriver->mModel->vfunc88(hasAnyFlags(0x100));
-        }
-    } else {
-        toggleObjectMask8(0x100, 0);
-        if (mDriver->mModel == 0) {
-            return;
-        }
-        if (hasAnyFlags(0x200) != 0) {
-            mDriver->mModel->vfunc88(1);
-        } else {
-            mDriver->mModel->vfunc88(hasAnyFlags(0x100));
-        }
-    }
-}
-
-// Effect-state sync: run the driver's mode query (vf30), bail when no event
-// object is bound, then forward the resolved state to the event object's
-// slot 0x88 - a literal 1 when vf40(0x200) reports active, otherwise the
-// result of the fallback query vf40(0x100).
-void cf::CfObjectImplMove::syncEffectState(bool param) {
+// Sets object flag 0x100 and tells the model.
+inline void cf::CfObjectImplMove::setObjectFlag100(bool param) {
     toggleObjectMask8(0x100, param);
     if (mDriver->mModel == 0) {
         return;
@@ -1557,8 +1295,19 @@ void cf::CfObjectImplMove::syncEffectState(bool param) {
     }
 }
 
-// When the actor and its loaded model file are present, run the vfE4 and
-// vf14 virtuals (retail dispatches 0xE4 first, then 0x14).
+// Enemies start with object flag 0x100 set, unless game flag 0x40000 is on.
+void cf::CfObjectImplMove::startDispatch() {
+    if ((mDriver->mKindFlags & cf::CfObject::KIND_ENE) != 0 && (gmGameFlags & 0x40000) == 0) {
+        setObjectFlag100(true);
+    } else {
+        setObjectFlag100(false);
+    }
+}
+
+void cf::CfObjectImplMove::syncEffectState(bool param) {
+    setObjectFlag100(param);
+}
+
 void cf::CfObjectImplMove::execCallback(CScnItemModelNw4r* model) {
     if (mActor == 0)
         return;
@@ -1567,18 +1316,13 @@ void cf::CfObjectImplMove::execCallback(CScnItemModelNw4r* model) {
     getCharEffect()->vfunc14();
 }
 
-// Impact/land presentation driver: resolves an effect object through the
-// bound move event (slot 0x44 refreshes the cached handle at +0x20 when it is
-// unset, slot 0x40 queries the active effect), falls back to the event's
-// +0x14ac object, builds the presentation vector, picks effect/sound ids from
-// the move timers, then drives the effect manager, the attach helper and the
-// positional sound.
+// Splash of a character that drops into water: effect and sound at the surface, stronger
+// for a fast fall into deep water.
 void cf::CfObjectImplMove::presentEffect() {
     if (mDriver->mModel == nullptr) {
         return;
     }
     ml::CMat34* mtx = getJointMtx(sMoveNeckJoint);
-    // No live joint: fall back to the event's stored result object.
     if (mtx == nullptr) {
         CScnItemModelNw4r* fb = mDriver->mModel;
         if (fb->flags7A4.test(0x40000000)) {
@@ -1593,35 +1337,29 @@ void cf::CfObjectImplMove::presentEffect() {
     vec.y = floorY + 0.01f;
 
     cf::CfObjectMove* sub = mDriver;
-    cf::CActParamAnimGame* e60 =
-        sub->mTarget[0];
-    u32 flag = 0;      // set when the shake counter is positive
-    u32 kind = 0x2e;   // default effect id
-    u32 sndId = 0xd9;  // default impact sound
-    if (e60->mVec3C0.y > -4.0f ||
-        e60->field4F8 < 0.9f) {
-        // Move window expired: fixed tier plus a shake trigger while the
-        // global presentation counter runs.
-        kind = 0x2d;
+    cf::CActParamAnimGame* anim = sub->mTarget[0];
+    bool silent = false;
+    u32 effectId = 0x2e;
+    u32 sndId = 0xd9;
+    if (anim->mVec3C0.y > -4.0f || anim->field4F8 < 0.9f) {
+        // The small splash is silent while a large one is still sounding.
+        effectId = 0x2d;
         sndId = 0xd8;
         if (sMoveImplEffectCooldown > 0) {
-            flag = 1;
+            silent = true;
         }
     } else if ((sub->mLoadFlags & cf::CfObject::LOAD_BATTLE_MOTION) != 0) {
         sMoveImplEffectCooldown = 0x3c;
     }
-    cf::CfObjectEff* mgr =
-        static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(kind));
-    mgr->setPos(&vec);
+    cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(effectId));
+    eff->setPos(&vec);
     ml::CCol4 color;
     mDriver->getAmbientColor(color);
-    mgr->setColor(&color);
-    if (flag == 0) {
-        f32 vol = gmScene->getFadeColor()->a;
-        CfSoundMan_PlayLinkedParam(0, sndId, (u32)(uintptr_t)&vec, 1.0f - vol,
-            30.0f);
+    eff->setColor(&color);
+    if (!silent) {
+        CfSoundMan_PlayLinkedParam(0, sndId, &vec, 1.0f - gmScene->getFadeColor()->a, 30.0f);
     }
-    mField24 = 14.0f;
+    mSplashWait = 14.0f;
 }
 
 // name-guess: contact sound at the actor, faded with the screen; silent while a
@@ -1637,7 +1375,7 @@ inline void cf::CfObjectImplMove::playContactSound(int sndId) {
 // Footstep contact: finds the ground under the contact point, then plays the
 // effect and sound that go with the ground attribute (field4AC of the driver's
 // anim params). Above water the splash takes over.
-void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
+void cf::CfObjectImplMove::groundProbeA(const CfMoveReqParam* param) {
     cf::CfObjectMove* driver = mDriver;
     if (driver->mModel == nullptr) {
         return;
@@ -1651,16 +1389,16 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
 
     // The contact point is local to the named node, or to the model itself.
     ml::CMat34* mtx;
-    if (param->boneName[0] == '\0') {
+    if (param->mName[0] == '\0') {
         mtx = &driver->mModel->getLeafActData()->mLocalMat;
     } else {
-        mtx = driver->findNodeMatrix(param->boneName);
+        mtx = driver->findNodeMatrix(param->mName);
     }
     if (mtx == nullptr) {
         return;
     }
     ml::CVec3 pos;
-    mtx->mul(pos, param->mPos);
+    PSMTXMultVec(mtx->mtx, &param->mPos, pos);
 
     if (probeVertical(pos + ml::CVec3(0.0f, 0.3f, 0.0f), 0, 0, 0, -1.0f, 0.0f) == 0) {
         return;
@@ -1674,7 +1412,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
         if (mDriver->mTarget[0]->field4AC == 8) {
             return;
         }
-        if (param->field_0xA == 0x13 && mDriver->mTarget[0]->field4F8 >= 0.1f) {
+        if (param->mMode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_GROUND_PROBE_A_ALT && mDriver->mTarget[0]->field4F8 >= 0.1f) {
             presentEffect();
             return;
         }
@@ -1696,7 +1434,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
     int effId = -1;
     int sndId = -1;
     s32 attr = mDriver->mTarget[0]->field4AC;
-    if (param->field_0xA == 0) {
+    if (param->mMode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_GROUND_PROBE_A) {
         sndId = attr + 0xc9;
         if (attr == 4) {
             effId = 0x17;
@@ -1712,7 +1450,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
         } else if (attr == 7) {
             sndId = 0xd2;
         }
-    } else if (param->field_0xA == 0x13) {
+    } else if (param->mMode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_GROUND_PROBE_A_ALT) {
         sndId = attr + 0xd3;
         if (attr >= 0 && attr <= 3) {
             effId = 0x2b;
@@ -1763,7 +1501,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveContact* param) {
 // Landing contact of a large body: same ground search as groundProbeA with a
 // longer ray; the sound (and the effect size of enemies) follows the model's
 // bounding radius.
-void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
+void cf::CfObjectImplMove::groundProbeB(const CfMoveReqParam* param) {
     cf::CfObjectMove* driver = mDriver;
     if (driver->mModel == nullptr) {
         return;
@@ -1776,16 +1514,16 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveContact* param) {
     }
 
     ml::CMat34* mtx;
-    if (param->boneName[0] == '\0') {
+    if (param->mName[0] == '\0') {
         mtx = &driver->mModel->getLeafActData()->mLocalMat;
     } else {
-        mtx = driver->findNodeMatrix(param->boneName);
+        mtx = driver->findNodeMatrix(param->mName);
     }
     if (mtx == nullptr) {
         return;
     }
     ml::CVec3 pos;
-    mtx->mul(pos, param->mPos);
+    PSMTXMultVec(mtx->mtx, &param->mPos, pos);
 
     if (probeVertical(pos + ml::CVec3(0.0f, 0.3f, 0.0f), 0, 0, 0, -3.0f, 0.0f) == 0) {
         return;

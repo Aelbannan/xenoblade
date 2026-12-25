@@ -10,82 +10,74 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
-
-struct CTagProcessor;
-
-// Shared data pools (retail names; global scope - no C++ mangling).
-extern char* sQstLogTplNames[];  // quest TPL-name table (30 entries, split1 .data)
-
-class CFileHandle;
-class CEventFile;
-class CQstLogInfo;
-
-// C-linkage imports used by CQstLogInfo::LoadCommonArchive (retail names are unmangled).
 #include "kyoshin/KyoshinHeap.hpp"
-// Random / name-table helpers (retail unmangled).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-// Real C++ linkage helpers defined in CQstLogInfo.cpp (retail symbols carry
-// these manglings).
-// Pane helpers (retail unmangled).
+struct CTagProcessor;
 
-// BDAT text / name helpers (retail unmangled).
-// UIWin_BuildFlagBuf is owned by kyoshin/CUIWindowManager.hpp.
+class CFileHandle;
+class CEventFile;
 
-// Layout-build helpers (retail unmangled).
-// BDAT manager (C-linkage free function; the CBdat:: form would mangle).
-
-// BDAT table handles used by the quest-log sub-updates (.sbss).
-// Quest-category name table indexed by getQuestMapId (split1 .data).
-extern char* sQstLogBdatColumnNames[];
-
-class CQstLogInfo;
-
-/* Quest-log info panel; receives its arcs through IWorkEvent::OnFileEvent. */
+// Panel of the quest log (CMenuQuestLog) with the details of one quest.
 class CQstLogInfo : public IWorkEvent {
 public:
     CQstLogInfo();
     virtual ~CQstLogInfo();
     virtual bool OnFileEvent(CEventFile* event);
 
-    void Start();
-    void Resume();
-    void AdvanceState1To2();
-    void AdvanceState2To3();
-    void RewindState4To5();
-    void RewindState5To0();
-    void LoadArcHandle();
-    void SwapAnimEnablePair();
-    void SwapAnimEnableDual();
-    void StepStateMachine();
-    void TeardownLayout();
-    void LoadCommonArchive();
-    void RefreshQuestDisplay();
-    void UpdateNameIconPane(BdatHeader* table, u32 key, u8 v);
-    void UpdateClearReasonPane(BdatHeader* table, u32 key);
-    void UpdateExpRewardPane(BdatHeader* table, u32 key);
-    void UpdateBandObjectives(BdatHeader* table, u32 key, u8 v);
-    void UpdateTypeObjectives(BdatHeader* table, u32 key, u8 v);
-    void ClearAllLogPanes();
-    void DrawLayoutTail(nw4r::lyt::DrawInfo* drawInfo);
+    void open();
+    void close();
+    void stepOpen();
+    void stepOpenInfo();
+    void stepCloseInfo();
+    void stepClose();
+    void loadLayout();
+    void enableFrameAnim();
+    void enableInfoAnim();
+    void update();
+    void release();
+    void loadQuestTexts();
+    void showQuest();
+    void showTitle(BdatHeader* table, u32 questId, u8 state);
+    void showClient(BdatHeader* table, u32 questId);
+    void showPurpose(BdatHeader* table, u32 questId);
+    void showObjectives(BdatHeader* table, u32 questId, u8 state);
+    void showRewards(BdatHeader* table, u32 questId, u8 state);
+    void clearPanes();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
 
-    int QstLogInfo_GetLoadedMark();
-    int QstLogInfo_GetReadyMark();
-    void QstLogInfo_SetQuestIdSlot(u16 val);
+    int isLoaded();
+    int isIdle();
+    void setQuestId(u16 questId);
 
-    CLayoutRegion mMemRegion;             // 0x04 - scratch region (0x10 bytes)
-    CFileHandle* mFileHandle;                 // 0x14 - loaded quest-log arc handle
-    CFileHandle* mCommonArcHandle;               // 0x18 - common-archive handle (readCommonArchiveFile)
-    u32 mArcResAcc;                              // 0x1C - ArcResourceAccessor* (raw)
-    nw4r::lyt::Layout* mLayout;                  // 0x20 - quest-log detail layout (mf30_qst_dtl.brlyt)
-    nw4r::lyt::AnimTransform* mInAnimTransform;  // 0x24 - mf30_qst_dtl_in.brlan animation
-    nw4r::lyt::AnimTransform* mInfoInAnimTransform; // 0x28 - mf30_qst_dtl_info_in.brlan animation
-    CTagProcessor* mTagProcessor;                // 0x2C
-    u8 mLayoutActive;                            // 0x30 - layout built/active flag (guards Step/Draw)
-    s32 mState;                                  // 0x34 - animation state machine state (0..5)
-    u8 mLoadedFlag;                              // 0x38 - arc loaded flag (QstLogInfo_GetLoadedMark)
-    u8 mReadyFlag;                               // 0x39 - ready/idle flag (QstLogInfo_GetReadyMark)
-    u16 mQuestIdSlot;                            // 0x3A - selected quest id (QstLogInfo_SetQuestIdSlot)
-    BdatHeader* mBdatTable;                              // 0x3C - getFP-resolved quest-category BDAT table (raw)
+    // name-guess
+    void setPaneVisible(const char* name, bool visible) {
+        mLayout->GetRootPane()->FindPaneByName(name, true)->SetVisible(visible);
+    }
+
+    // name-guess
+    enum State {
+        STATE_CLOSED,
+        STATE_OPENING_FRAME,
+        STATE_OPENING_INFO,
+        STATE_OPEN,
+        STATE_CLOSING_INFO,
+        STATE_CLOSING_FRAME
+    };
+
+    CLayoutRegion mMemRegion;                  // 0x04
+    CFileHandle* mFileHandle;                  // 0x14 the layout's archive while it loads
+    CFileHandle* mTextFileHandle;              // 0x18 the text file while it loads
+    nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x1C
+    nw4r::lyt::Layout* mLayout;                // 0x20
+    nw4r::lyt::AnimTransform* mFrameAnim;      // 0x24
+    nw4r::lyt::AnimTransform* mInfoAnim;       // 0x28
+    CTagProcessor* mTagProcessor;              // 0x2C
+    u8 mIsBuilt;                               // 0x30 the layout exists
+    s32 mState;                                // 0x34 State
+    u8 mIsLoaded;                              // 0x38 the file asked for last is there
+    u8 mIsIdle;                                // 0x39 no opening or closing animation runs
+    u16 mQuestId;                              // 0x3A
+    BdatHeader* mTextTable;                    // 0x3C texts of the quests of the quest's map
 };

@@ -101,6 +101,29 @@ same code: `T value(T v) { return v; }`, where the caller loads the value, and `
 where the load is inside the inline function, as in a getter. `u32 id = value(obj->field_0x74)` leaves 6 rows in
 `CVision::setupVisionEngagement`, `u32 id = read(&obj->field_0x74)` and the real getter none.
 
+## Searching the source of one function
+
+`tools/coop/mutate.py` is for a function with a few rows left that has survived careful reading and the solver below. `sweep.py` tries all
+single edits, then pairs and triples of those that change the code. `mutate.py` walks at random: it applies several edits at once, keeps sources with
+the same or slightly worse code, and starts again when it is stuck. It works for the C units and the other compilers too.
+
+```
+.venv/bin/python3 tools/coop/mutate.py run monolib/src/core/CViewRoot invalidCurrent__9CViewRootFP5CView --time 1200 -j 4
+```
+
+- It compiles many renamed copies of the function behind one read of the headers and first proves that a copy has the original's code. Small functions of
+  the same file that it calls are copied with it and edited as well. Every improvement is then compiled once more in its own place in the whole unit.
+- The log lies outside the tree (`--out`, `XB_MUTATE_OUT`). The same command continues an earlier search, `report` lists all of them, `show` prints the
+  best source, and at the end the edits are reduced to the smallest set that keeps the result.
+- `natural` is the best result without edits that only ask a question: a value through an identity inline, a statement block or an expression in a new
+  function, a `__typeof__` local.
+- `--focus` takes a regular expression, for example the value that `regorder.py` names; edits that mention it are drawn more often.
+
+**A hit is a hint, never a solution.** Reduce it, explain what the compiler does differently, and then write the source a person would have typed that has
+this property. If only an odd form reaches 0, write that down and leave the function open. Nothing checks that a variant still does the same thing.
+A search without a hit is worth noting as well, with its number of tries: it says that the cause lies outside the function's own text (a type in a header,
+a signature, a flag), because all orders, types and shapes of the present statements have been tried many times.
+
 ## From retail's registers to the declaration order
 
 `tools/coop/regorder.py` does the comparison for a function that differs from retail in registers only: it takes the graph from

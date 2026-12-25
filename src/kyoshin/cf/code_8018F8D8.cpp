@@ -161,7 +161,7 @@ int CfResBuffer::reloadMapSection(u16 arg2, u32 arg3, u32*, u32) {
     mManager->mMapObjList->freeSlots();
     cf::CfBdat::resetMapBdatFileDataPointers();
     ResInfoEntry* entry = CfRes_getMapObjEntry();
-    entry->field_0x2C->cancelPendingRead(entry);
+    entry->mInfo->cancelPendingRead(entry);
     cf::CfGameManager::waitFrames(1);
     mManager->requestMap(arg2, (u16)arg3);
     mManager->clearPartyMaskFlag();

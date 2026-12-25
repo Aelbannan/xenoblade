@@ -101,7 +101,7 @@ static inline s32 getWindowSelectNum(IUIWindow* window) {
     if (window->mTagProc == NULL) {
         return window->mSelectNum;
     }
-    return window->mTagProc->field_828;
+    return window->mTagProc->mSelectResult;
 }
 
 void CUIWindowManager::Move() {

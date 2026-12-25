@@ -197,6 +197,9 @@ struct CItemData {
     const CItemRec* getGemSlot(u32 idx) const;
     u32 getGemSlotId(int idx) const;
 
+    // name-guess. Const read: CItemBoxGrid::ShowCellBadge tests the kind that IsKind9State1 has loaded.
+    bool isKind9() const { return mWord.mKind == 9; }
+
     // Kind-9 items in state 2 (CMCCrystalInfo::ShowItem tests it next to state 3).
     bool IsKind9State1() const {
         bool r = false;

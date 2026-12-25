@@ -1443,7 +1443,7 @@ void cf::CfGameManager::enterMap(int mapId, int areaId, const char* name, int na
         return;
     }
     if (!reentered && mapId != 0 && areaId != 0) {
-        CTutorial::Tutorial_ResetSharedFlags(true);
+        CTutorial::setAllShown(true);
     }
     manager->requestMap(mapId, areaId);
     manager->mResBuffer->pumpCommands(&gmCommandBufferState);
@@ -3726,7 +3726,7 @@ void cf::CfGameManager::setEventRunning(int running) {
             gmCurrentPad->mRStickXRaw = 0.0f;
             gmCurrentPad->mRStickYRaw = 0.0f;
         }
-        UIBattleMarkFlags82();
+        UIBattleRequestAll();
         if (MiniMapHasGlobalData() == 0) {
             cf::CfGameManager::pushSceneCommand(6, 4, 0, 0, 0);
             cf::CfGameManager::pushSceneCommand(0x20, 0, 0, 0, 0);

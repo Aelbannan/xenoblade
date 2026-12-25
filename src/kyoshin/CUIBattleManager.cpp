@@ -44,25 +44,22 @@ u32 UIBattleArtsSelectHandle;
 #include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
-// The CTTask / IWorkEvent / reslist base constructors run first; the body
-// clears the per-party slots, allocates the 8-node child pool from the
-// scene's heap, installs the initial move hook and creates the face heap.
 CUIBattleManager::CUIBattleManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE handle)
-    : unk58(pScene), unk7C(NULL), unk80(0), unk81(0),
-      mFileArtsElem(NULL), mFileArtsElemDone(NULL), mFileArtsSys(NULL),
-      mFileArtsSysDone(NULL), unkE8(0), unkE9(0),
+    : mScene(pScene), mUiParent(NULL), mRemoveAll(0), mCloseAll(0),
+      mFileArtsElem(NULL), mArtsElemArcResAcc(NULL), mFileArtsSys(NULL),
+      mArtsSysArcResAcc(NULL), mReady(0), mRequested(0),
       mHeap(static_cast<mtl::ALLOC_HANDLE>(-1)) {
     for (int i = 0; i < 3; i++) {
         mFileArtsPc[i] = NULL;
-        mFileArtsPcBusy[i] = NULL;
+        mArtsPcArcResAcc[i] = NULL;
         mFileFacePc[i] = NULL;
         mFaceTex[i][0] = NULL;
         mFaceTex[i][1] = NULL;
         mFaceTex[i][2] = NULL;
-        mFaceAccessor[i] = NULL;
+        mFaceArcResAcc[i] = NULL;
     }
-    unk82 = 0;
-    unk82 |= 8;
+    mRequests = 0;
+    mRequests |= REQ_VISION;
     mChildList.allocate(pScene->getAllocHandle(), 8);
     mMoveFunc = UIBattleInitialMovePmf;
     mtl::MemManager::getHandleMEM2();
@@ -77,13 +74,10 @@ CUIBattleManager::CUIBattleManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE handle)
 CUIBattleManager::~CUIBattleManager() {}
 
 void CUIBattleManager::Init() {
-    unk7C = new (CWorkThreadSystem::getWorkMem()) CUIBattleManager::CTest();
-    unk7C->Regist(CUIBattleManager::spInstance, false);
+    mUiParent = new (CWorkThreadSystem::getWorkMem()) CUIBattleManager::CTest();
+    mUiParent->Regist(CUIBattleManager::spInstance, false);
 }
 
-// Retail __dt__8012E534: battle-UI teardown helper (the Term virtual).
-// Cancels pending file loads, destroys every arc accessor, marks the init
-// child for removal, clears the child list, and releases the manager heap.
 void CUIBattleManager::Term() {
     int i;
 
@@ -92,12 +86,12 @@ void CUIBattleManager::Term() {
         mFaceTex[i][0] = NULL;
         mFaceTex[i][1] = NULL;
         mFaceTex[i][2] = NULL;
-        releaseArcResourceAccessor(mFaceAccessor[i]);
-        releaseArcResourceAccessor(mFileArtsPcBusy[i]);
+        releaseArcResourceAccessor(mFaceArcResAcc[i]);
+        releaseArcResourceAccessor(mArtsPcArcResAcc[i]);
     }
-    releaseArcResourceAccessor(mFileArtsSysDone);
-    releaseArcResourceAccessor(mFileArtsElemDone);
-    unk7C->SetRemove();
+    releaseArcResourceAccessor(mArtsSysArcResAcc);
+    releaseArcResourceAccessor(mArtsElemArcResAcc);
+    mUiParent->SetRemove();
     mChildList.destroy();
     mtl::MemManager::erase(mHeap);
     mHeap = mtl::INVALID_HANDLE;
@@ -142,8 +136,6 @@ int UIBattleHasPendingLoads() {
     return 0;
 }
 
-// Insert helper shape used six times below (retail inlines it each site):
-// find the first free child-pool slot, link the created child into the list.
 void CUIBattleManager::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
@@ -152,138 +144,135 @@ void CUIBattleManager::Move() {
 
     mtl::MemManager::getHandleMEM2();
 
-    if ((unk82 & 1) != 0 && getBattleFont01() != 0) {
-        unk82 &= ~1;
+    if ((mRequests & REQ_PLAYER_STATE) != 0 && getBattleFont01() != 0) {
+        mRequests &= ~REQ_PLAYER_STATE;
         UIBattleCreatePlayerState();
     }
 
-    if ((unk82 & 2) != 0 && getBattleFont01() != 0) {
-        unk82 &= 0xfd;
+    if ((mRequests & REQ_DAMAGE) != 0 && getBattleFont01() != 0) {
+        mRequests &= ~REQ_DAMAGE;
         if (CUIBattleManager::spInstance != NULL) {
             if (CUICfManager_getArcResourceAccessor() == NULL) {
-                CUIBattleManager::spInstance->unk82 |= 2;
+                CUIBattleManager::spInstance->mRequests |= REQ_DAMAGE;
             } else {
-                CUIBattleManager::spInstance->unk82 &= 0xfd;
-                CMenuBattleDamage* retCreate96B8 =
-                    CMenuBattleDamage::create(CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
-                if (retCreate96B8 != NULL) {
-                    CUIBattleManager::spInstance->mChildList.push_back(retCreate96B8);
+                CUIBattleManager::spInstance->mRequests &= ~REQ_DAMAGE;
+                CMenuBattleDamage* menu =
+                    CMenuBattleDamage::create(CUIBattleManager::spInstance->mUiParent, CUIBattleManager::spInstance->mScene);
+                if (menu != NULL) {
+                    CUIBattleManager::spInstance->mChildList.push_back(menu);
                 }
             }
         }
     }
 
-    if ((unk82 & 8) != 0 && getBattleFont01() != 0) {
-        unk82 &= 0xf7;
+    if ((mRequests & REQ_VISION) != 0 && getBattleFont01() != 0) {
+        mRequests &= ~REQ_VISION;
         if (CUIBattleManager::spInstance != NULL) {
             if (CUICfManager_getArcResourceAccessor() == NULL) {
-                CUIBattleManager::spInstance->unk82 |= 8;
+                CUIBattleManager::spInstance->mRequests |= REQ_VISION;
             } else {
-                CUIBattleManager::spInstance->unk82 &= 0xf7;
-                CMenuVision* retCreateACCE0 =
-                    CMenuVision::create(CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
-                if (retCreateACCE0 != NULL) {
-                    CUIBattleManager::spInstance->mChildList.push_back(retCreateACCE0);
+                CUIBattleManager::spInstance->mRequests &= ~REQ_VISION;
+                CMenuVision* menu =
+                    CMenuVision::create(CUIBattleManager::spInstance->mUiParent, CUIBattleManager::spInstance->mScene);
+                if (menu != NULL) {
+                    CUIBattleManager::spInstance->mChildList.push_back(menu);
                 }
             }
         }
     }
 
-    if ((unk82 & 0x10) != 0 && getBattleFont01() != 0) {
-        unk82 &= 0xef;
+    if ((mRequests & REQ_PT_GAUGE) != 0 && getBattleFont01() != 0) {
+        mRequests &= ~REQ_PT_GAUGE;
         if (CUIBattleManager::spInstance != NULL) {
             bool locked = getGameFlag(FLAG_TUTORIAL_CHAIN) == 0;
             if (locked) {
-                CUIBattleManager::spInstance->unk82 |= 0x10;
+                CUIBattleManager::spInstance->mRequests |= REQ_PT_GAUGE;
             } else if (CUICfManager_getArcResourceAccessor() == NULL) {
-                CUIBattleManager::spInstance->unk82 |= 0x10;
+                CUIBattleManager::spInstance->mRequests |= REQ_PT_GAUGE;
             } else {
-                CUIBattleManager::spInstance->unk82 &= 0xef;
-                CMenuPTGauge* retCreate87694 =
-                    CMenuPTGauge::create(CUIBattleManager::spInstance->unk7C,
-                                  CUIBattleManager::spInstance->unk58);
-                if (retCreate87694 != NULL) {
-                    CUIBattleManager::spInstance->mChildList.push_back(retCreate87694);
+                CUIBattleManager::spInstance->mRequests &= ~REQ_PT_GAUGE;
+                CMenuPTGauge* menu =
+                    CMenuPTGauge::create(CUIBattleManager::spInstance->mUiParent,
+                                  CUIBattleManager::spInstance->mScene);
+                if (menu != NULL) {
+                    CUIBattleManager::spInstance->mChildList.push_back(menu);
                 }
             }
         }
     }
 
-    if ((unk82 & 0x20) != 0 && getBattleFont01() != 0) {
-        unk82 &= 0xdf;
+    if ((mRequests & REQ_COMMU) != 0 && getBattleFont01() != 0) {
+        mRequests &= ~REQ_COMMU;
         if (CUIBattleManager::spInstance != NULL) {
             if (CUICfManager_getArcResourceAccessor() == NULL) {
-                CUIBattleManager::spInstance->unk82 |= 0x20;
+                CUIBattleManager::spInstance->mRequests |= REQ_COMMU;
             } else {
-                CUIBattleManager::spInstance->unk82 &= 0xdf;
-                CMenuBattleCommu* retCreateB0E0C =
-                    CMenuBattleCommu::create(CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
-                if (retCreateB0E0C != NULL) {
-                    CUIBattleManager::spInstance->mChildList.push_back(retCreateB0E0C);
+                CUIBattleManager::spInstance->mRequests &= ~REQ_COMMU;
+                CMenuBattleCommu* menu =
+                    CMenuBattleCommu::create(CUIBattleManager::spInstance->mUiParent, CUIBattleManager::spInstance->mScene);
+                if (menu != NULL) {
+                    CUIBattleManager::spInstance->mChildList.push_back(menu);
                 }
             }
         }
     }
 
-    if (unkE9 == 0 && evtIsActiveSeq() == 0) {
+    if (mRequested == 0 && evtIsActiveSeq() == 0) {
         if (cf::CfGameManager::getPlayer(0) != NULL) {
-            if (mFileArtsElemDone == NULL) {
+            if (mArtsElemArcResAcc == NULL) {
                 mFileArtsElem = CDeviceFile::readFile(
                     mHeap, "menu/jp/tpl/arts_elem.arc", this, 0, 0);
             }
-            if (mFileArtsSysDone == NULL) {
+            if (mArtsSysArcResAcc == NULL) {
                 mFileArtsSys = CDeviceFile::readFile(
                     mHeap, "menu/jp/tpl/arts_sys.arc", this, 0, 0);
             }
             for (int i = 0; i < 3; i++) {
                 int partyId = CtrlObjectParam_GetSlotTableBase()->ids.arr1[i];
                 if (partyId > 0) {
-                    if (mFileArtsPcBusy[i] == NULL) {
+                    if (mArtsPcArcResAcc[i] == NULL) {
                         u8 faceId = partyId;
-                        // Party slot 4 remaps to slot 12 while the 0x20
-                        // system flag is under 0x21 and 0x3508 is unset.
+                        // Character 4 has the arts of 12 until late in the story.
                         if (faceId == 4 && getGameFlag(FLAG_SCENARIO) < 0x21 &&
                             getGameFlag(FLAG_GAME_CLEAR) == 0) {
                             faceId = 0xC;
                         }
-                        char pathBuf178[0x80];
-                        sprintf(pathBuf178, "menu/jp/tpl/arts_pc%02d.arc", faceId);
+                        char artsPath[0x80];
+                        sprintf(artsPath, "menu/jp/tpl/arts_pc%02d.arc", faceId);
                         mFileArtsPc[i] = CDeviceFile::readFile(
-                            mHeap, pathBuf178, this, 0, 0);
+                            mHeap, artsPath, this, 0, 0);
                     }
-                    char pathBufF8[0x80];
-                    sprintf(pathBufF8, "menu/jp/tpl/face_pc%02d.arc", partyId);
+                    char facePath[0x80];
+                    sprintf(facePath, "menu/jp/tpl/face_pc%02d.arc", partyId);
                     mFileFacePc[i] = CDeviceFile::readFile(
-                        mHeap, pathBufF8, this, 0, 0);
+                        mHeap, facePath, this, 0, 0);
                 }
             }
-            unkE9 = 1;
+            mRequested = 1;
         }
     } else {
-        // A request pass ran on an earlier frame: fold load completion into
-        // unkE8 (all handles cleared -> assets ready).
-        if (unkE8 == 0) {
-            unkE8 = 1;
+        if (mReady == 0) {
+            mReady = 1;
             if (mFileArtsElem != NULL) {
-                unkE8 = 0;
+                mReady = 0;
             }
             if (mFileArtsSys != NULL) {
-                unkE8 = 0;
+                mReady = 0;
             }
             for (int i = 0; i < 3; i++) {
                 if (mFileArtsPc[i] != NULL) {
-                    unkE8 = 0;
+                    mReady = 0;
                     break;
                 }
                 if (mFileFacePc[i] != NULL) {
-                    unkE8 = 0;
+                    mReady = 0;
                     break;
                 }
             }
         }
     }
 
-    if (CUIBattleManager::spInstance->unkE8 != 0 && CMenuArtsSelect_isFinished() == 0) {
+    if (CUIBattleManager::spInstance->mReady != 0 && CMenuArtsSelect_isFinished() == 0) {
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) == 0) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
@@ -302,11 +291,11 @@ void CUIBattleManager::Move() {
                                         CMenuArtsSelect_isCreated() == 0) {
                                         UIBattleArtsSelectHandle = handle;
                                         if (CUIBattleManager::spInstance != NULL) {
-                                            CMenuArtsSelect* retMarkA = CMenuArtsSelect_CreateMenu(
-                                                CUIBattleManager::spInstance->unk7C,
-                                                CUIBattleManager::spInstance->unk58);
-                                            if (retMarkA != NULL) {
-                                                CUIBattleManager::spInstance->mChildList.push_back(retMarkA);
+                                            CMenuArtsSelect* menu = CMenuArtsSelect_CreateMenu(
+                                                CUIBattleManager::spInstance->mUiParent,
+                                                CUIBattleManager::spInstance->mScene);
+                                            if (menu != NULL) {
+                                                CUIBattleManager::spInstance->mChildList.push_back(menu);
                                             }
                                         }
                                     }
@@ -320,10 +309,10 @@ void CUIBattleManager::Move() {
                     if (CMenuArtsSelect_isCreated() == 0) {
                         UIBattleArtsSelectHandle = actor->CObjectParam_getTargetId();
                         if (CUIBattleManager::spInstance != NULL) {
-                            CMenuArtsSelect* retMarkB = CMenuArtsSelect_CreateMenu(CUIBattleManager::spInstance->unk7C,
-                                                     CUIBattleManager::spInstance->unk58);
-                            if (retMarkB != NULL) {
-                                CUIBattleManager::spInstance->mChildList.push_back(retMarkB);
+                            CMenuArtsSelect* menu = CMenuArtsSelect_CreateMenu(CUIBattleManager::spInstance->mUiParent,
+                                                     CUIBattleManager::spInstance->mScene);
+                            if (menu != NULL) {
+                                CUIBattleManager::spInstance->mChildList.push_back(menu);
                             }
                         }
                     }
@@ -332,12 +321,11 @@ void CUIBattleManager::Move() {
         }
     }
 
-    // Propagate update marks: once any child requests an update (or a global
-    // mark-all is armed), stamp every remaining child from the front.
+    // One menu that wants to close closes them all.
     for (reslist<IUIBattle*>::iterator it = mChildList.begin(); it != mChildList.end(); ++it) {
-        if ((*it)->unk55 != 0 || unk81 != 0) {
+        if ((*it)->mCloseRequest != 0 || mCloseAll != 0) {
             for (reslist<IUIBattle*>::iterator mark = mChildList.begin(); mark != mChildList.end(); ++mark) {
-                (*mark)->unk55 = 1;
+                (*mark)->mCloseRequest = 1;
             }
             break;
         }
@@ -347,7 +335,7 @@ void CUIBattleManager::Move() {
     reslist<IUIBattle*>::iterator pending[16];
     int count = 0;
     for (reslist<IUIBattle*>::iterator it = mChildList.begin(); it != mChildList.end(); ++it) {
-        if ((*it)->unk54 != 0 || unk80 != 0) {
+        if ((*it)->mRemoveRequest != 0 || mRemoveAll != 0) {
             (*it)->SetRemove();
             pending[count++] = it;
         }
@@ -356,22 +344,16 @@ void CUIBattleManager::Move() {
         mChildList.erase(pending[i]);
     }
 
-    unk80 = 0;
-    unk81 = 0;
+    mRemoveAll = 0;
+    mCloseAll = 0;
 }
 
 void CUIBattleManager::parkMoveHandler() {
-    // Swap the Move callback to the retail no-op pmf {0, -1, fn}.
-    // (Reached via the pmf installed by __ct__CUIBattleManager.)
     mMoveFunc = UIBattleParkMovePmf;
 }
 
 void CUIBattleManager::UIBattleMoveNoopMember() {}
 
-// CUIBattleManager::OnFileEvent: dispatches a completed file load. Elem/sys arcs get an
-// ArcResourceAccessor attached immediately; per-party arts arcs (kind 1) also
-// pull the three face 'timg' textures out of the face accessor. getData()
-// detaches the arc buffer (reads +4, stores NULL back).
 bool CUIBattleManager::OnFileEvent(CEventFile* evt) {
     TPLPalette* tex;
     nw4r::lyt::ArcResourceAccessor* acc;
@@ -379,7 +361,7 @@ bool CUIBattleManager::OnFileEvent(CEventFile* evt) {
     if (mFileArtsElem == evt->mFileHandle) {
         void* buf = mFileArtsElem->getData();
         acc = CLibLayout::createArcResourceAccessor();
-        mFileArtsElemDone = acc;
+        mArtsElemArcResAcc = acc;
         acc->Attach(buf, "arc");
         mFileArtsElem = NULL;
         return true;
@@ -387,7 +369,7 @@ bool CUIBattleManager::OnFileEvent(CEventFile* evt) {
     if (mFileArtsSys == evt->mFileHandle) {
         void* buf = mFileArtsSys->getData();
         acc = CLibLayout::createArcResourceAccessor();
-        mFileArtsSysDone = acc;
+        mArtsSysArcResAcc = acc;
         acc->Attach(buf, "arc");
         mFileArtsSys = NULL;
         return true;
@@ -396,8 +378,8 @@ bool CUIBattleManager::OnFileEvent(CEventFile* evt) {
         if (mFileArtsPc[i] == evt->mFileHandle) {
             if (evt->unk0 == 1) {
                 void* buf = mFileArtsPc[i]->getData();
-                mFileArtsPcBusy[i] = CLibLayout::createArcResourceAccessor();
-                mFileArtsPcBusy[i]->Attach(buf, "arc");
+                mArtsPcArcResAcc[i] = CLibLayout::createArcResourceAccessor();
+                mArtsPcArcResAcc[i]->Attach(buf, "arc");
             }
             mFileArtsPc[i] = NULL;
             return true;
@@ -405,22 +387,22 @@ bool CUIBattleManager::OnFileEvent(CEventFile* evt) {
         if (mFileFacePc[i] == evt->mFileHandle) {
             void* buf = mFileFacePc[i]->getData();
             mFileFacePc[i] = NULL;
-            mFaceAccessor[i] = CLibLayout::createArcResourceAccessor();
-            mFaceAccessor[i]->Attach(buf, "arc");
+            mFaceArcResAcc[i] = CLibLayout::createArcResourceAccessor();
+            mFaceArcResAcc[i]->Attach(buf, "arc");
             u8 partyId = CtrlObjectParam_GetSlotTableBase()->ids.arr1[i];
             if (partyId != 0) {
                 const char* name = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", partyId));
-                tex = static_cast<TPLPalette*>(mFaceAccessor[i]->GetResource(0x74696D67, name, 0));
+                tex = static_cast<TPLPalette*>(mFaceArcResAcc[i]->GetResource(0x74696D67, name, 0));
                 if (tex != NULL) {
                     mFaceTex[i][0] = tex;
                 }
                 name = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type3", partyId));
-                tex = static_cast<TPLPalette*>(mFaceAccessor[i]->GetResource(0x74696D67, name, 0));
+                tex = static_cast<TPLPalette*>(mFaceArcResAcc[i]->GetResource(0x74696D67, name, 0));
                 if (tex != NULL) {
                     mFaceTex[i][1] = tex;
                 }
                 name = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type", partyId));
-                tex = static_cast<TPLPalette*>(mFaceAccessor[i]->GetResource(0x74696D67, name, 0));
+                tex = static_cast<TPLPalette*>(mFaceArcResAcc[i]->GetResource(0x74696D67, name, 0));
                 if (tex != NULL) {
                     mFaceTex[i][2] = tex;
                 }
@@ -447,11 +429,7 @@ CUIBattleManager* UIBattleGetOrCreate(CProcess* pParent, CScnNw4r* pScene,
     return CUIBattleManager::spInstance;
 }
 
-// Retail UIBattleCreatePlayerState: create/bind request for the main battle window.
-// Returns the created child, or NULL (re-arming the unk82 bit 1 request on
-// any failure path). push_back takes the child as IUIBattle*: the converted
-// pointer is a temporary bound to push_back's const reference, which is the
-// stack-homed value retail reloads across the setItem try region.
+// Asks again in the next frame when the menu cannot be created yet.
 CUIBattleChild* UIBattleCreatePlayerState() {
     CMenuBattlePlayerState* savedRet;
 
@@ -459,20 +437,20 @@ CUIBattleChild* UIBattleCreatePlayerState() {
         return NULL;
     }
     if (CUICfManager_getArcResourceAccessor() == NULL) {
-        CUIBattleManager::spInstance->unk82 |= 1;
+        CUIBattleManager::spInstance->mRequests |= CUIBattleManager::REQ_PLAYER_STATE;
         return NULL;
     }
-    if (CUIBattleManager::spInstance->unkE8 == 0) {
-        CUIBattleManager::spInstance->unk82 |= 1;
+    if (CUIBattleManager::spInstance->mReady == 0) {
+        CUIBattleManager::spInstance->mRequests |= CUIBattleManager::REQ_PLAYER_STATE;
         return NULL;
     }
     if (evtIsActiveSeq() != 0) {
-        CUIBattleManager::spInstance->unk82 |= 1;
+        CUIBattleManager::spInstance->mRequests |= CUIBattleManager::REQ_PLAYER_STATE;
         return NULL;
     }
-    CUIBattleManager::spInstance->unk82 &= ~1u;
-    savedRet = BpsStateCreateSingleton(CUIBattleManager::spInstance->unk7C,
-                                       CUIBattleManager::spInstance->unk58);
+    CUIBattleManager::spInstance->mRequests &= ~CUIBattleManager::REQ_PLAYER_STATE;
+    savedRet = BpsStateCreateSingleton(CUIBattleManager::spInstance->mUiParent,
+                                       CUIBattleManager::spInstance->mScene);
     if (savedRet == NULL) {
         return NULL;
     }
@@ -480,9 +458,6 @@ CUIBattleChild* UIBattleCreatePlayerState() {
     return savedRet;
 }
 
-// Retail UIBattleCreateVisionMenu: create/bind request variant using bit 3 of unk82 and
-// the CMenuVision::create factory (no assets-ready gating, unlike UIBattleCreatePlayerState).
-// Same push_back of the derived pointer as UIBattleCreatePlayerState.
 CUIBattleChild* UIBattleCreateVisionMenu() {
     CMenuVision* savedRet;
 
@@ -490,11 +465,11 @@ CUIBattleChild* UIBattleCreateVisionMenu() {
         return NULL;
     }
     if (CUICfManager_getArcResourceAccessor() == NULL) {
-        CUIBattleManager::spInstance->unk82 |= 8;
+        CUIBattleManager::spInstance->mRequests |= CUIBattleManager::REQ_VISION;
         return NULL;
     }
-    CUIBattleManager::spInstance->unk82 &= ~8u;
-    savedRet = CMenuVision::create(CUIBattleManager::spInstance->unk7C, CUIBattleManager::spInstance->unk58);
+    CUIBattleManager::spInstance->mRequests &= ~CUIBattleManager::REQ_VISION;
+    savedRet = CMenuVision::create(CUIBattleManager::spInstance->mUiParent, CUIBattleManager::spInstance->mScene);
     if (savedRet == NULL) {
         return NULL;
     }
@@ -502,23 +477,19 @@ CUIBattleChild* UIBattleCreateVisionMenu() {
     return savedRet;
 }
 
-void UIBattleMarkFlags82() {
+void UIBattleRequestAll() {
     if (CUIBattleManager::spInstance != 0) {
-        CUIBattleManager::spInstance->unk82 |= 0x3b;
+        CUIBattleManager::spInstance->mRequests |= CUIBattleManager::REQ_ALL;
     }
 }
 
-// Retail UIBattleRemoveAll: remove-request processor. arg != 0 defers removal to
-// a mark-all (unk81); arg == 0 unlinks every child from the list immediately.
-// Do NOT cache the singleton in a local: retail re-spells CUIBattleManager::spInstance for
-// the null check, every walk-condition test, and the final clear, and a cached
-// local collapses those into one SDA21 load (reloc drift).
+// Every menu closes for 1 and goes at once for 0.
 void UIBattleRemoveAll(u32 arg) {
     if (CUIBattleManager::spInstance == NULL) {
         return;
     }
     if (arg != 0) {
-        CUIBattleManager::spInstance->unk81 = 1;
+        CUIBattleManager::spInstance->mCloseAll = 1;
     } else {
         reslist<IUIBattle*>::iterator removed[16];
         int count = 0;
@@ -531,23 +502,21 @@ void UIBattleRemoveAll(u32 arg) {
             CUIBattleManager::spInstance->mChildList.erase(removed[i]);
         }
     }
-    CUIBattleManager::spInstance->unk82 = 0;
+    CUIBattleManager::spInstance->mRequests = 0;
 }
 
-int UIBattleGetFlagE8() {
-    return CUIBattleManager::spInstance == 0 ? 0 : CUIBattleManager::spInstance->unkE8;
+int UIBattleIsReady() {
+    return CUIBattleManager::spInstance == 0 ? 0 : CUIBattleManager::spInstance->mReady;
 }
 
-TPLPalette* (*UIBattleGetTableB8())[3] {
+TPLPalette* (*UIBattleGetFaceTextures())[3] {
     CUIBattleManager* p = CUIBattleManager::spInstance;
     if (p == 0) return 0;
-    if (p->unkE8 != 0) return p->mFaceTex;
+    if (p->mReady != 0) return p->mFaceTex;
     return 0;
 }
 
-// Retail UIBattleReleaseAll: full battle-UI release. Waits for draw done, cancels
-// pending reads, removes the active move's mark window, then destroys the
-// face/party accessors and re-arms the create request.
+// Drops the pictures of the party, which has changed, and asks for the menus again.
 void UIBattleReleaseAll() {
     CDeviceVI::waitForDrawDone();
     if (CUIBattleManager::spInstance == NULL) {
@@ -582,25 +551,21 @@ void UIBattleReleaseAll() {
             for (j = 0; j < 3; j++) {
                 CUIBattleManager::spInstance->mFaceTex[i][j] = NULL;
             }
-            // Detach returns the arc buffer; deleting dtor frees the object,
-            // then the detached buffer is released back to the heap. Retail
-            // re-spells the singleton for every access so MWCC reloads the
-            // SDA21 base each time.
-            if (CUIBattleManager::spInstance->mFaceAccessor[i] != NULL) {
-                void* arcBuf = CUIBattleManager::spInstance->mFaceAccessor[i]->Detach();
-                if (CUIBattleManager::spInstance->mFaceAccessor[i] != NULL) {
-                    delete CUIBattleManager::spInstance->mFaceAccessor[i];
-                    CUIBattleManager::spInstance->mFaceAccessor[i] = NULL;
+            if (CUIBattleManager::spInstance->mFaceArcResAcc[i] != NULL) {
+                void* arcBuf = CUIBattleManager::spInstance->mFaceArcResAcc[i]->Detach();
+                if (CUIBattleManager::spInstance->mFaceArcResAcc[i] != NULL) {
+                    delete CUIBattleManager::spInstance->mFaceArcResAcc[i];
+                    CUIBattleManager::spInstance->mFaceArcResAcc[i] = NULL;
                 }
                 if (arcBuf != NULL) {
                     mtl::MemManager::deallocate(arcBuf);
                 }
             }
-            if (CUIBattleManager::spInstance->mFileArtsPcBusy[i] != NULL) {
-                void* arcBuf = CUIBattleManager::spInstance->mFileArtsPcBusy[i]->Detach();
-                if (CUIBattleManager::spInstance->mFileArtsPcBusy[i] != NULL) {
-                    delete CUIBattleManager::spInstance->mFileArtsPcBusy[i];
-                    CUIBattleManager::spInstance->mFileArtsPcBusy[i] = NULL;
+            if (CUIBattleManager::spInstance->mArtsPcArcResAcc[i] != NULL) {
+                void* arcBuf = CUIBattleManager::spInstance->mArtsPcArcResAcc[i]->Detach();
+                if (CUIBattleManager::spInstance->mArtsPcArcResAcc[i] != NULL) {
+                    delete CUIBattleManager::spInstance->mArtsPcArcResAcc[i];
+                    CUIBattleManager::spInstance->mArtsPcArcResAcc[i] = NULL;
                 }
                 if (arcBuf != NULL) {
                     mtl::MemManager::deallocate(arcBuf);
@@ -608,17 +573,15 @@ void UIBattleReleaseAll() {
             }
         }
     }
-    CUIBattleManager::spInstance->unkE9 = 0;
-    CUIBattleManager::spInstance->unkE8 = 0;
+    CUIBattleManager::spInstance->mRequested = 0;
+    CUIBattleManager::spInstance->mReady = 0;
     UIBattleCreatePlayerState();
 }
 
-// Search the three per-party arts accessors (0xA0 + i*4) for a named 'timg'
-// texture resource. Returns the first hit, or NULL.
 void* UIBattleFindPartyTimg(const char* name) {
     u8 i;
     for (i = 0; i < 3; i++) {
-        nw4r::lyt::ArcResourceAccessor* acc = CUIBattleManager::spInstance->mFileArtsPcBusy[i];
+        nw4r::lyt::ArcResourceAccessor* acc = CUIBattleManager::spInstance->mArtsPcArcResAcc[i];
         if (acc != NULL) {
             void* result = acc->GetResource(0x74696D67 /* 'timg' */, name, 0);
             if (result != NULL) {
@@ -629,10 +592,8 @@ void* UIBattleFindPartyTimg(const char* name) {
     return NULL;
 }
 
-// Check the arts-sys arc accessor (0x90) for a named 'timg' texture resource.
-// Returns the resource pointer, or NULL if the accessor is not ready / missing.
 void* UIBattleFindSysTimg(const char* name) {
-    nw4r::lyt::ArcResourceAccessor* acc = CUIBattleManager::spInstance->mFileArtsSysDone;
+    nw4r::lyt::ArcResourceAccessor* acc = CUIBattleManager::spInstance->mArtsSysArcResAcc;
     if (acc != NULL) {
         void* result = acc->GetResource(0x74696D67 /* 'timg' */, name, 0);
         if (result != NULL) {
@@ -642,9 +603,8 @@ void* UIBattleFindSysTimg(const char* name) {
     return NULL;
 }
 
-// Same as UIBattleFindSysTimg but for the arts-elem arc accessor (0x88).
 void* UIBattleFindElemTimg(const char* name) {
-    nw4r::lyt::ArcResourceAccessor* acc = CUIBattleManager::spInstance->mFileArtsElemDone;
+    nw4r::lyt::ArcResourceAccessor* acc = CUIBattleManager::spInstance->mArtsElemArcResAcc;
     if (acc != NULL) {
         void* result = acc->GetResource(0x74696D67 /* 'timg' */, name, 0);
         if (result != NULL) {
@@ -654,7 +614,7 @@ void* UIBattleFindElemTimg(const char* name) {
     return NULL;
 }
 
-mtl::ALLOC_HANDLE UIBattleGetWordEC() {
+mtl::ALLOC_HANDLE UIBattleGetHeap() {
     if (CUIBattleManager::spInstance == 0) return mtl::INVALID_HANDLE;
     return CUIBattleManager::spInstance->mHeap;
 }

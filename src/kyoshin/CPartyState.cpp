@@ -286,13 +286,13 @@ int CPartyState::isPartyHighlightSet() {
     return ((u32)(val >> 31) & 1) ^ 1;
 }
 
-void func_801FD594(void* partyState) {
-    ((CPartyState*)partyState)->mHighlightIndex = -1;
-    refreshPartyCursor((CPartyState*)partyState);
+void clearPartyHighlight(CPartyState* partyState) {
+    partyState->mHighlightIndex = -1;
+    refreshPartyCursor(partyState);
     playUISound(6);
 }
 
-u8 func_801FD5C4(CPartyState* partyState) {
+u8 getPartyHighlightState(CPartyState* partyState) {
     s8 a = partyState->mHighlightIndex;
     if (a < 0) return 0;
     s8 b = (s8)partyState->mPartySelectIndex;

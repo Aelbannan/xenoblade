@@ -21,23 +21,20 @@ class CEventFile;
 class CLayoutRegion;
 
 
-// 0x18-byte map-marker record shared by the local entry table (built by
-// CFloorMapCursor::RebuildMarkers) and the per-floor marker lists the entries are merged into.
+// A landmark of a floor.
 struct CFloorMapMarkerEntry {
     CFloorMapMarkerEntry() {}
-    u16 id;      // +0x00 row/map id
-    u8 type;     // +0x02 marker type
+    u16 id; // +0x00 row of landmarklist
+    u8 type; // +0x02 category of the landmark
     u8 _03;      // +0x03
-    nw4r::math::VEC3 pos;  // +0x04 world position (Bdat posX/posY/posZ)
-    char* name;  // +0x10 row label (Bdat "name" cell)
-    u8 flag;     // +0x14
+    nw4r::math::VEC3 pos; // +0x04
+    char* name; // +0x10
+    u8 flag; // +0x14 the landmark is out of the scenario's range
     u8 _15[0x18 - 0x15];
 };
 
-// 0x30C-byte floor entry of the floor-map cursor (16 of them at cursor
-// +0x10): floor id, floor-name id/height, floor-name string, up to 32 row
-// markers and the row count. The row records' empty ctor is what leaves
-// retail's collapsed array-ctor range test in the cursor ctor.
+// One floor of the map with its landmarks. The empty constructor of the records leaves retail's collapsed
+// array test in the constructor of the cursor.
 // name-guess: CFloorMapFloorEntry (no retail name for this record)
 struct CFloorMapFloorEntry {
     u8 mFloorId;                       // +0x000
@@ -59,7 +56,7 @@ public:
     };
 
     CFloorCur(nw4r::lyt::ArcResourceAccessor* acc = NULL)
-        : mpLayout(NULL), mArcResAcc(acc), mpAnimTrans0(NULL), mpAnimTrans1(NULL),
+        : mpLayout(NULL), mArcResAcc(acc), mAnimLoop(NULL), mAnimOn(NULL),
           mActive(FLOOR_CUR_ANIM_PRIMARY), mVisible(1) {}
     virtual void initLayout();
     // Empty dtor: it is what keeps retail's dead stack temporaries in
@@ -69,8 +66,8 @@ public:
 
     nw4r::lyt::Layout* mpLayout;                 // +0x04
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // +0x08
-    nw4r::lyt::AnimTransform* mpAnimTrans0;      // +0x0C
-    nw4r::lyt::AnimTransform* mpAnimTrans1;      // +0x10
+    nw4r::lyt::AnimTransform* mAnimLoop;      // +0x0C
+    nw4r::lyt::AnimTransform* mAnimOn;      // +0x10
     u8 mActive;                                  // +0x14
     u8 mVisible;                                 // +0x15
 };
@@ -93,8 +90,7 @@ public:
     virtual void initLayout();
 };
 
-// Floor-map cursor (CFloorMap+0x1FC, 0x3138 bytes): floor list layout,
-// current floor/page/row, 16 floor entries and the four row cursors.
+// The list of floors and landmarks, with its cursors.
 // name-guess: CFloorMapCursor / Init (retail keeps no name for the class;
 // its ctor is the unnamed __ct__80244F50).
 class CFloorMapCursor {
@@ -105,28 +101,28 @@ public:
     void UpdateFloorCur();
     void SetCurToFloorPane(CFloorCur& cur);
     // name-guess: GetCurFloor (entry of the floor being shown)
-    CFloorMapFloorEntry& GetCurFloor() { return mEntries[field_09]; }
+    CFloorMapFloorEntry& GetCurFloor() { return mEntries[mFloorIndex]; }
     // name-guess: GetCurFloorId (current floor entry's 1-based floor id)
-    u8 GetCurFloorId() { return mEntries[field_09].mFloorId; }
-    // name-guess: GetCurRowId. Row id under the cursor (0 when no page).
+    u8 GetCurFloorId() { return mEntries[mFloorIndex].mFloorId; }
+    // name-guess: GetCurRowId. Landmark under the cursor, 0 when there is none.
     u16 GetCurRowId() {
-        if (field_0A < 0) return 0;
-        return mEntries[field_09].mRows[field_0B + field_0A].id;
+        if (mCursorRow < 0) return 0;
+        return mEntries[mFloorIndex].mRows[mTopRow + mCursorRow].id;
     }
     // name-guess: GetRowId. Row id of row `idx` on the current floor; 0xFF
     // means the row under the cursor.
     u16 GetRowId(u8 idx) {
-        if (idx == 0xFF && field_0A < 0) return 0;
-        if (idx != 0xFF) return mEntries[field_09].mRows[idx].id;
-        return mEntries[field_09].mRows[field_0B + field_0A].id;
+        if (idx == 0xFF && mCursorRow < 0) return 0;
+        if (idx != 0xFF) return mEntries[mFloorIndex].mRows[idx].id;
+        return mEntries[mFloorIndex].mRows[mTopRow + mCursorRow].id;
     }
     // name-guess: GetCurRowFlag. Scenario-range flag of the row under the cursor.
     u8 GetCurRowFlag() {
-        if (field_0A < 0) return 0;
-        return mEntries[field_09].mRows[field_0B + field_0A].flag;
+        if (mCursorRow < 0) return 0;
+        return mEntries[mFloorIndex].mRows[mTopRow + mCursorRow].flag;
     }
     // name-guess: GetCurFloorRowCount. Row count of the current floor.
-    u8 GetCurFloorRowCount() { return mEntries[field_09].mRowCount; }
+    u8 GetCurFloorRowCount() { return mEntries[mFloorIndex].mRowCount; }
     void CursorUp();
     void CursorDown();
     void CursorPageDown();
@@ -137,11 +133,11 @@ public:
     // caller; retail RebuildMarkers keeps its position local below the
     // caller's own temporaries.
     void ResetScrollBar() {
-        if (field_3134) {
+        if (mpScrollBar) {
             nw4r::math::VEC3 pos(-120.0f, -50.0f, 0.0f);
-            field_3134->InitRootPane(&pos);
-            field_3134->UpdateThumb(5, mEntries[field_09].mRowCount);
-            field_3134->PlaceThumb(0);
+            mpScrollBar->InitRootPane(&pos);
+            mpScrollBar->UpdateThumb(5, mEntries[mFloorIndex].mRowCount);
+            mpScrollBar->PlaceThumb(0);
         }
     }
     void SetCursorState(u16 val);
@@ -149,20 +145,20 @@ public:
     void RebuildMarkers();
     void RefreshCursorRows();
 
-    nw4r::lyt::Layout* mData;                    // +0x0000
+    nw4r::lyt::Layout* mpLayout;                    // +0x0000
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // +0x0004
-    u8 field_08;                                 // +0x0008 - current-floor flag
-    s8 field_09;                                 // +0x0009 - floor index
-    s8 field_0A;                                 // +0x000A - page index
-    s8 field_0B;                                 // +0x000B - row index
-    bool field_0C;                               // +0x000C
+    u8 mPlayerFloorId; // +0x0008 floor of the player, or of the first landmark of another map; 0 none. name-guess
+    s8 mFloorIndex; // +0x0009 the floor shown. name-guess
+    s8 mCursorRow; // +0x000A visible row under the cursor, 0-4; -1 none
+    s8 mTopRow; // +0x000B first visible row
+    bool mListVisible; // +0x000C name-guess
     CFloorMapFloorEntry mEntries[16];            // +0x0010
-    u8 field_30D0;                               // +0x30D0 - floor count
-    CFloorCur mFloorCur;                         // +0x30D4
-    CFloorMarker mFloorMarker;                   // +0x30EC
+    u8 mFloorCount; // +0x30D0 name-guess
+    CFloorCur mFloorCur; // +0x30D4
+    CFloorMarker mFloorMarker; // +0x30EC marks the player's floor
     CLandCur mLandCur;                           // +0x3104
     CTargetCur mTargetCur;                       // +0x311C
-    CScrollBar* field_3134;                      // +0x3134 - scrollbar widget
+    CScrollBar* mpScrollBar; // +0x3134
 };
 
 // Layout wrappers embedded in CFloorMap: each pairs a built layout with the
@@ -221,7 +217,7 @@ public:
 // current map-row id.
 class CFloorMapMarkerLayout {
 public:
-    CFloorMapMarkerLayout() : mpLayout(NULL), mpArcResAcc(NULL), pane(NULL), field_0C(0) {}
+    CFloorMapMarkerLayout() : mpLayout(NULL), mpArcResAcc(NULL), pane(NULL), mFloorId(0) {}
     ~CFloorMapMarkerLayout();
     nw4r::math::VEC3 ResolveMapPos();
     // name-guess: GetPaneTranslate. Sum of the translates of `pane` and its
@@ -259,7 +255,7 @@ public:
     nw4r::lyt::Layout* mpLayout;                 // +0x00
     nw4r::lyt::ArcResourceAccessor* mpArcResAcc; // +0x04
     nw4r::lyt::Pane* pane;                       // +0x08
-    u8 field_0C;                                 // +0x0C - current map-row id
+    u8 mFloorId; // +0x0C - current map-row id. name-guess
 };
 
 // CFloorMap+0x3334: base window layout ("mf03_map01_win01.brlyt",
@@ -333,58 +329,61 @@ struct CFloorMapBufTimer {
     f32 mTimer;  // +0x04
 };
 
-// Full CFloorMap layout based on retail analysis.
-// Total size: 0x3348 bytes. IWorkEvent-derived: the compiler-emitted
-// __vt__9CFloorMap (.data 0x88: RTTI + 32 IWorkEvent slots) and the weak
-// __RTTI__9CFloorMap (.sdata) come from this declaration.
+// The map of one area: its picture, the marks on it and the list of floors and landmarks. 0x3348 bytes.
 class CFloorMap : public IWorkEvent {
 public:
     CFloorMap();
     virtual ~CFloorMap();
     virtual bool OnFileEvent(CEventFile* event);
-    int GetActiveFlag58();
+    int IsAskActive(); // name-guess
 
-    CLayoutRegion mMemRegion04;          // 0x04-0x13
-    CLayoutRegion mMemRegion14;          // 0x14-0x23
-    CFileHandle* field_24;                   // 0x24 floor-list layout archive file
-    CFileHandle* field_28;                   // 0x28 current-map layout archive file
-    CFileHandle* field_2C;                   // 0x2C per-floor map image file
-    CFileHandle* field_30;                   // 0x30 auxiliary map BDAT file
-    nw4r::lyt::ArcResourceAccessor* field_34;  // 0x34 floor-list layout archive
-    nw4r::lyt::ArcResourceAccessor* field_38;  // 0x38 current-map layout archive
-    TPLPalette* allocated_buf_3C;            // 0x3C current floor map image (field_2C data)
-    u8 field_40;                             // 0x40
-    u8 field_41;                             // 0x41
-    u8 field_42;                             // 0x42
-    u8 field_43;                             // 0x43 - ctor sets 1
-    f32 pos_x_44;                            // 0x44
-    f32 pos_y_48;                            // 0x48
-    f32 field_4C;                            // 0x4C
-    f32 field_50;                            // 0x50
-    f32 field_54;                            // 0x54
-    u8 cursor_active_58;                     // 0x58
-    u16 field_5A;                            // 0x5A-0x5B
-    s8 cursor_idx_5C;                        // 0x5C
-    u8 field_5D;                             // 0x5D
-    CScrollBar mScrollBar;                   // 0x60-0x9F
-    CCur18 mCursorA0;                        // 0xA0-0xB7
-    CSysWin mSysWinB8;                       // 0xB8-0xF3
-    CSysWin mSysWinF4;                       // 0xF4-0x12F
-    CFloorMapBgLayout mBgLayout;             // 0x130
-    CFloorMapRowLayout mRowLayout;           // 0x138
-    CFloorMapMarkerLayout mMarkerLayout;      // 0x140-0x14F
-    CFloorMapLayoutBlock mLayoutBlock;       // 0x150-0x1FB
-    CFloorMapCursor mCursor;                 // 0x1FC-0x3333
-    CFloorMapWinLayout mBaseLayout;          // 0x3334
-    bool field_333C;                         // 0x333C
-    CFloorMapBufTimer mBufTimer;             // 0x3340
+    CLayoutRegion mMemRegion; // 0x04-0x13
+    CLayoutRegion mMapMemRegion; // 0x14-0x23
+    CFileHandle* mArcFile; // 0x24 floor-list layout archive file
+    CFileHandle* mMapArcFile; // 0x28 current-map layout archive file
+    CFileHandle* mMapImageFile; // 0x2C per-floor map image file
+    CFileHandle* mBdatFile; // 0x30 auxiliary map BDAT file
+    nw4r::lyt::ArcResourceAccessor* mArcResAcc; // 0x34 floor-list layout archive
+    nw4r::lyt::ArcResourceAccessor* mMapArcResAcc; // 0x38 current-map layout archive
+    TPLPalette* mMapImage; // 0x3C current floor map image (mMapImageFile data)
+    u8 mLoaded; // 0x40
+    u8 mState; // 0x41 State
+    u8 mReady; // 0x42
+    u8 field_43; // 0x43 - ctor sets 1
+    f32 mPosX; // 0x44 position of the map picture
+    f32 mPosY; // 0x48
+    f32 mScrollStepX; // 0x4C movement a frame while scrolling. name-guess
+    f32 mScrollStepY; // 0x50 name-guess
+    f32 mScrollFrames; // 0x54 frames left. name-guess
+    u8 mAskActive; // 0x58 the question whether to go to the landmark is open. name-guess
+    u16 mSelectedLandmark; // 0x5A-0x5B the landmark to go to. name-guess
+    s8 mAskCursor; // 0x5C 0 yes, 1 no. name-guess
+    u8 mSnapPending; // 0x5D the map was moved by hand: put it on the row under the cursor. name-guess
+    CScrollBar mScrollBar; // 0x60-0x9F
+    CCur18 mAskCur; // 0xA0-0xB7. name-guess
+    CSysWin mAskWin; // 0xB8-0xF3. name-guess
+    CSysWin mMessageWin; // 0xF4-0x12F. name-guess
+    CFloorMapBgLayout mBgLayout; // 0x130
+    CFloorMapRowLayout mRowLayout; // 0x138
+    CFloorMapMarkerLayout mMarkerLayout; // 0x140-0x14F
+    CFloorMapLayoutBlock mLayoutBlock; // 0x150-0x1FB
+    CFloorMapCursor mCursor; // 0x1FC-0x3333
+    CFloorMapWinLayout mBaseLayout; // 0x3334
+    bool mLegendVisible; // 0x333C the window that explains the icons. name-guess
+    CFloorMapBufTimer mBufTimer; // 0x3340
+    // mState. name-guess
+    enum State {
+        FLOOR_MAP_STATE_NONE = 0,
+        FLOOR_MAP_STATE_IDLE = 1,
+        FLOOR_MAP_STATE_SCROLLING = 2
+    };
     void SetMapTable(u8 id);
     void UpdateMapView();
 
     // Push the current map position into every map layout's root pane.
     // name-guess: CFloorMap::SetLayoutTranslate
     void SetLayoutTranslate() {
-        nw4r::math::VEC3 trans(pos_x_44, pos_y_48, 0.0f);
+        nw4r::math::VEC3 trans(mPosX, mPosY, 0.0f);
         mBgLayout.SetTranslate(trans);
         mRowLayout.SetTranslate(trans);
         mMarkerLayout.SetTranslate(trans);
@@ -399,39 +398,38 @@ public:
     void UpdateFrame();
     void Draw(nw4r::lyt::DrawInfo* drawInfo);
     void Teardown();
-    int GetField42Gated();
-    int GetField40Flag();
-    void UpdateRowPanePos();
-    void CursorNextFloor();
-    void UpdateCursorMove();
-    // name-guess: SetCursorToSysWin. Map cursor onto the syswin row cursor_idx_5C.
-    void SetCursorToSysWin();
-    // name-guess: StartScroll. Scroll the map by `delta` over `frames` frames
-    // (field_41 == 2 is the scrolling state; the per-frame step is 4C/50).
+    int IsReady();
+    int IsLoaded();
+    void ShowPrevFloor();
+    void ShowNextFloor();
+    void CursorUp();
+    // name-guess: MoveAskCursor. Map cursor onto the syswin row mAskCursor.
+    void MoveAskCursor();
+    // name-guess: StartScroll. Scroll the map by `delta` over `frames` frames.
     void StartScroll(const nw4r::math::VEC3& delta, f32 frames) {
-        field_54 = frames;
-        field_41 = 2;
-        field_4C = delta.x / field_54;
-        field_50 = delta.y / field_54;
+        mScrollFrames = frames;
+        mState = FLOOR_MAP_STATE_SCROLLING;
+        mScrollStepX = delta.x / mScrollFrames;
+        mScrollStepY = delta.y / mScrollFrames;
     }
-    void UpdateWorldMap();
-    void HandleMapDown();
-    void NormalizeMapPos();
+    void CursorDown();
+    void CursorPageUp();
+    void CursorPageDown();
     void ScrollDown();
     void ScrollUp();
     void ScrollRight();
     void ScrollLeft();
     void OpenRowWindow();
-    u32 ClassifyByte41();
-    u16 GetU16Field5A();
-    void ConfirmSelect();
-    void SetPaneFlag(bool visible);
+    u32 IsScrolling();
+    u16 GetSelectedLandmark();
+    void CancelAsk();
+    void SetFloorArrowVisible(bool visible);
     u8 GetBdatMaxRow();
-    void Log2Field208();
-    int GetField208Gated();
-    int GetField208Plain();
-    u32 CheckRowVisited();
-    void Log2Field333C();
+    void ToggleList();
+    int IsListActive();
+    int IsListVisible();
+    u32 HasCursorRow();
+    void ToggleLegend();
     u32 IsSysWinBusy();
     void MoveToCursorRow();
     u8 FindFloorRow();

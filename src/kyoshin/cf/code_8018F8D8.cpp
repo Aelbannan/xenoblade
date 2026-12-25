@@ -43,8 +43,8 @@
 int CfRes_tryLoadTbox(int a, int b);
 s32 isNearPopReady();
 int  CCharVoiceMan_IsNodeActive(u32 value);
-void UIBattleMarkFlags82();
-int  UIBattleGetFlagE8();
+void UIBattleRequestAll();
+int  UIBattleIsReady();
 void UIBattleReleaseAll();
 
 namespace cf {}
@@ -511,7 +511,7 @@ int CfResBuffer::fwdCmd6(u16 p1, u32 p2, u32* p3, u32 p4) {
 
 int CfResBuffer::refreshUI(u16 a, u32 b, u32*, u32) {
     if (a != 0) {
-        UIBattleMarkFlags82();
+        UIBattleRequestAll();
     }
     if (b != 0) {
         CUICfManager::queueMiniMap();
@@ -522,7 +522,7 @@ int CfResBuffer::refreshUI(u16 a, u32 b, u32*, u32) {
 
 int CfResBuffer::fwd1FOrFlush(u16 p1, u32 p2, u32* p3, u32 p4) {
     int r = 0;
-    if (UIBattleGetFlagE8() != 0) {
+    if (UIBattleIsReady() != 0) {
         UIBattleReleaseAll();
     } else {
         pushBackwards(0x1f, p1, p2, p3, p4);
@@ -691,7 +691,7 @@ int CfResBuffer::clear80000(u16, u32, u32*, u32) {
 }
 
 int CfResBuffer::flushUI(u16, u32, u32*, u32) {
-    UIBattleMarkFlags82();
+    UIBattleRequestAll();
     CUICfManager::queueMiniMap();
     CUICfManager::requestHudMenus();
     return 0;

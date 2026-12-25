@@ -51,6 +51,18 @@ namespace cf {
         void addDamage(cf::CfObjectActor* target, float damage); // name-guess
         void StartArtsCombo(cf::CfObjectActor* target);
         void TickChain();
+        // Whether a chain is running and its members are not leaving yet. The constant stands first so that
+        // the two compares stay apart. name-guess
+        bool isRunning() const {
+            bool ok = false;
+            if (CHAIN_STATE_START <= mHead.mState && mHead.mState <= CHAIN_STATE_END_VOICES) ok = true;
+            return ok;
+        }
+        // name-guess
+        bool isTryExtend() const {
+            if (isRunning() && mHead.mState == CHAIN_STATE_TRY_EXTEND) return true;
+            return false;
+        }
         // name-guess: the inline helpers of TickChain.
         CChainActor* getCurrentActor() { return mChainMember.getActor(mHead.mMemberIndex); }
         CfObjectActor* getMemberObject(int index) {

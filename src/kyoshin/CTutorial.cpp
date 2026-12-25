@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/CTutorial
-// Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -7,7 +5,7 @@
 #include "kyoshin/CTutorial.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
-// name-guess: loaded MNU_ttrl BDAT table pointer; .sbss 0x80664A30 is owned by this TU.
+// The MNU_ttrl table. name-guess
 BdatHeader* gTutorialBdatTable;
 
 #include "monolib/device/CDeviceVI.hpp"
@@ -24,83 +22,67 @@ BdatHeader* gTutorialBdatTable;
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-// Tex palette binder (const char* pane name; code_80135FDC.hpp types it void*).
-
-// (Layout teardown goes through `delete`, whose deleting-dtor vcall
-// matches retail. Font dispatch goes through IDeviceFontInfo::getFont.)
-
-// Constructor: install the IWorkEvent vtable, construct the two memory
-// regions (in declaration order), null every pointer, then set the state
-// bytes - 0x47 defaults to visible; the two ctor args land at 0x48 (locale)
-// and 0x53 (region/flags).
 CTutorial::CTutorial(u8 param_1, u8 param_2) {
-    mFileHandle0 = nullptr;
-    mFileHandle1 = nullptr;
-    mFileHandle2 = nullptr;
-    mAccessor0 = nullptr;
-    mAccessor1 = nullptr;
+    mArcFile = nullptr;
+    mBdatFile = nullptr;
+    mTexArcFile = nullptr;
+    mArcResAcc = nullptr;
+    mTexArcResAcc = nullptr;
     mpLayout = nullptr;
-    mpAnimTrans0 = nullptr;
-    mpAnimTrans1 = nullptr;
-    field_44 = 0;
-    field_45 = CTutorial::TUTORIAL_STATE_IDLE;
-    field_46 = 0;
-    field_47 = 1;
-    field_48 = param_1;
-    field_4C = nullptr;
-    field_50 = 0;
-    field_51 = 0;
-    field_52 = 0;
-    field_53 = param_2;
+    mAnimIn = nullptr;
+    mAnimInfoIn = nullptr;
+    mLoaded = 0;
+    mState = CTutorial::TUTORIAL_STATE_IDLE;
+    mReady = 0;
+    mIdle = 1;
+    mTutorialId = param_1;
+    mBdatData = nullptr;
+    mPage = 0;
+    mPageCount = 0;
+    mFinished = 0;
+    mLoadsBdat = param_2;
 }
 
-// Compiler-generated complete-object dtor: destroy the two memory regions in
-// reverse declaration order, then free the object when the delete flag is set.
 CTutorial::~CTutorial() {}
 
-// Load the three tutorial data files: the layout arc, then (when the region
-// gate 0x53 is set) a locale-specific data file whose path is sprintf-ed, and
-// finally a game data file whose path depends on the CfGameManager flag.
-void CTutorial::Tutorial_LoadTutorialFiles() {
+void CTutorial::load() {
     char buf[0x40];
-    mFileHandle0 = CDeviceFile::readFile(
+    mArcFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/Tutorial.arc",
         this, 0, 0);
-    if (field_53 != 0) {
-        // Format string has no conversions - retail passes no varargs here
-        // (the stale r5 in the retail asm is leftover from the previous call).
+    if (mLoadsBdat != 0) {
         sprintf(buf, "/common/jp/bdat_menu_ttrl.bin");
-        mFileHandle1 = CDeviceFile::readFile(
+        mBdatFile = CDeviceFile::readFile(
             mtl::MemManager::getHandleMEM2(), buf,
             this, 0, 0);
     }
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        sprintf(buf, "menu/jp/tpl/c_ttrl_%03d.arc", field_48);
+        sprintf(buf, "menu/jp/tpl/c_ttrl_%03d.arc", mTutorialId);
     } else {
-        sprintf(buf, "menu/jp/tpl/r_ttrl_%03d.arc", field_48);
+        sprintf(buf, "menu/jp/tpl/r_ttrl_%03d.arc", mTutorialId);
     }
-    mFileHandle2 = CDeviceFile::readFile(
+    mTexArcFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), buf,
         this, 0, 0);
-    field_46 = 0;
+    mReady = 0;
 }
 
-void CTutorial::Tutorial_Move() {
-    if (field_44 == 0) {
+void CTutorial::update() {
+    if (mLoaded == 0) {
         return;
     }
-    switch (field_45) {
-    case CTutorial::TUTORIAL_STATE_ARMED:
-        Tutorial_StartAdvanceAnim();
+    switch (mState) {
+    case CTutorial::TUTORIAL_STATE_IN:
+        stepIn();
         break;
-    case CTutorial::TUTORIAL_STATE_ADVANCING:
-        Tutorial_FinishAdvanceAnim();
+    case CTutorial::TUTORIAL_STATE_INFO_IN:
+        stepInfoIn();
         break;
-    case CTutorial::TUTORIAL_STATE_REWIND_PENDING:
-        Tutorial_StartRewindAnim();
+    case CTutorial::TUTORIAL_STATE_INFO_OUT:
+        stepInfoOut();
         break;
-    case CTutorial::TUTORIAL_STATE_REWINDING:
-        Tutorial_FinishRewindAnim();
+    case CTutorial::TUTORIAL_STATE_OUT:
+        stepOut();
         break;
     default:
         break;
@@ -108,103 +90,88 @@ void CTutorial::Tutorial_Move() {
     mpLayout->Animate(0);
 }
 
-/* Draw the tutorial layout when the active gate (0x44) is set. r4 (the draw
- * info) is passed straight through to the layout draw helper. */
-void CTutorial::Tutorial_DrawLayoutGated(nw4r::lyt::DrawInfo* drawInfo) {
-    if (field_44 != 0) {
+void CTutorial::draw(nw4r::lyt::DrawInfo* drawInfo) {
+    if (mLoaded != 0) {
         drawLayout(mpLayout, drawInfo, 0, 1);
     }
 }
 
-// Unload: wait for draw done, release BDAT index 4 when the region gate is
-// clear, close the three file handles, destroy + clear the layout, release
-// both accessors, free the data buffer, clear the shared BDAT pointer, then
-// tear down both memory regions in declaration order.
-void CTutorial::Tutorial_TeardownTutorial() {
+void CTutorial::teardown() {
     CDeviceVI::waitForDrawDone();
-    if (field_53 != 0) {
+    if (mLoadsBdat != 0) {
         CBdat::clearEntry(4);
     }
-    closeFileHandle(&mFileHandle0);
-    closeFileHandle(&mFileHandle1);
-    closeFileHandle(&mFileHandle2);
-    field_44 = 0;
+    closeFileHandle(&mArcFile);
+    closeFileHandle(&mBdatFile);
+    closeFileHandle(&mTexArcFile);
+    mLoaded = 0;
     nw4r::lyt::Layout* layout = mpLayout;
     if (layout != nullptr) {
         delete layout;
         mpLayout = nullptr;
     }
-    releaseArcResourceAccessor(mAccessor0);
-    mAccessor0 = nullptr;
-    releaseArcResourceAccessor(mAccessor1);
-    mAccessor1 = nullptr;
-    if (field_4C != nullptr) {
-        mtl::MemManager::deallocate(field_4C);
-        field_4C = nullptr;
+    releaseArcResourceAccessor(mArcResAcc);
+    mArcResAcc = nullptr;
+    releaseArcResourceAccessor(mTexArcResAcc);
+    mTexArcResAcc = nullptr;
+    if (mBdatData != nullptr) {
+        mtl::MemManager::deallocate(mBdatData);
+        mBdatData = nullptr;
     }
     gTutorialBdatTable = 0;
-    mRegion0.deleteRegion();
-    mRegion1.deleteRegion();
+    mMemRegion.deleteRegion();
+    mTexMemRegion.deleteRegion();
 }
 
-bool CTutorial::Tutorial_GetField46Mark() { return this->field_46; }
-bool CTutorial::Tutorial_GetField47Mark() { return this->field_47; }
-bool CTutorial::Tutorial_GetField52Mark() { return this->field_52; }
+bool CTutorial::isReady() { return this->mReady; }
+bool CTutorial::isIdle() { return this->mIdle; }
+bool CTutorial::isFinished() { return this->mFinished; }
 
-/* Idempotent start: if not already running, mark state 1 and fire the 0x8
- * UI sound/effect event. */
-void CTutorial::Tutorial_StartIfIdle() {
-    if (field_45 == CTutorial::TUTORIAL_STATE_IDLE) {
-        field_45 = CTutorial::TUTORIAL_STATE_ARMED;
-        field_47 = 0;
+void CTutorial::beginOpen() {
+    if (mState == CTutorial::TUTORIAL_STATE_IDLE) {
+        mState = CTutorial::TUTORIAL_STATE_IN;
+        mIdle = 0;
         playUISound(8);
     }
 }
 
-/* Advance-anim fully finished: state 4, hide, swap back to anim0 (rewind
- * transform) and re-tick the layout, then play the completion sound. */
-void CTutorial::Tutorial_AdvanceState3To4() {
-    if (field_45 == CTutorial::TUTORIAL_STATE_ADVANCED) {
-        field_45 = CTutorial::TUTORIAL_STATE_REWIND_PENDING;
-        field_47 = 0;
-        mpLayout->SetAnimationEnable(mpAnimTrans1, false);
-        mpLayout->SetAnimationEnable(mpAnimTrans0, true);
+void CTutorial::beginClose() {
+    if (mState == CTutorial::TUTORIAL_STATE_OPEN) {
+        mState = CTutorial::TUTORIAL_STATE_INFO_OUT;
+        mIdle = 0;
+        mpLayout->SetAnimationEnable(mAnimInfoIn, false);
+        mpLayout->SetAnimationEnable(mAnimIn, true);
         mpLayout->Animate(0);
         playUISound(9);
     }
 }
 
-// Page-navigation helper: mark complete when the counter already sits on the
-// last page, else advance it clamped to bound-1, then refresh and play the
-// confirm sound.
-void CTutorial::Tutorial_NextPage() {
-    if (field_50 == field_51 - 1) {
-        field_52 = 1;
+void CTutorial::nextPage() {
+    if (mPage == mPageCount - 1) {
+        mFinished = 1;
         return;
     }
-    field_50 = field_50 + 1;
-    if ((s8)(u8)(field_50) >= field_51) {
-        field_50 = field_51 - 1;
+    mPage = mPage + 1;
+    if ((s8)(u8)(mPage) >= mPageCount) {
+        mPage = mPageCount - 1;
     }
-    Tutorial_RefreshPage();
+    refreshPage();
     playUISound(8);
 }
 
-// Page-counter tick: play the confirm sound while the counter is nonzero,
-// decrement it (u8-domain), clamp negatives to zero, then refresh.
-void CTutorial::Tutorial_PrevPage() {
-    if (field_50 != 0)
+void CTutorial::prevPage() {
+    if (mPage != 0)
         playUISound(8);
-    u8 next = (u8)field_50 - 1;
-    field_50 = (s8)next;
+    u8 next = (u8)mPage - 1;
+    mPage = (s8)next;
     if ((s8)next < 0)
-        field_50 = 0;
-    Tutorial_RefreshPage();
+        mPage = 0;
+    refreshPage();
 }
 
-u8 CTutorial::Tutorial_GetPageState() {
-    s8 last = field_51;
-    s8 cur = field_50;
+u8 CTutorial::getPageKind() {
+    s8 last = mPageCount;
+    s8 cur = mPage;
     if (cur == last - 1) {
         if (last == 1) {
             return 2;
@@ -214,114 +181,89 @@ u8 CTutorial::Tutorial_GetPageState() {
     return cur != 0;
 }
 
-// Advance-anim start: disable anim0 / enable anim1, mark state 2, and re-bind
-// both transforms onto the layout before kicking an animation tick.
-void CTutorial::Tutorial_StartAdvanceAnim() {
-    if (advanceAnimTransform(mpAnimTrans0, 1.0f) != 0) {
-        field_45 = CTutorial::TUTORIAL_STATE_ADVANCING;
-        mpLayout->SetAnimationEnable(mpAnimTrans0, false);
-        mpLayout->SetAnimationEnable(mpAnimTrans1, true);
+void CTutorial::stepIn() {
+    if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
+        mState = CTutorial::TUTORIAL_STATE_INFO_IN;
+        mpLayout->SetAnimationEnable(mAnimIn, false);
+        mpLayout->SetAnimationEnable(mAnimInfoIn, true);
         mpLayout->Animate(0);
     }
 }
 
-/* Advance-animation (0x40) reached the end frame: state 3, visible. */
-void CTutorial::Tutorial_FinishAdvanceAnim() {
-    if (advanceAnimTransform(mpAnimTrans1, 1.0f) != 0) {
-        field_45 = CTutorial::TUTORIAL_STATE_ADVANCED;
-        field_47 = 1;
+void CTutorial::stepInfoIn() {
+    if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
+        mState = CTutorial::TUTORIAL_STATE_OPEN;
+        mIdle = 1;
     }
 }
 
-// Rewind-anim start: mirror of Tutorial_StartAdvanceAnim with the transforms swapped.
-void CTutorial::Tutorial_StartRewindAnim() {
-    if (AnimRewindFrame(mpAnimTrans1, 1.0f) != 0) {
-        field_45 = CTutorial::TUTORIAL_STATE_REWINDING;
-        mpLayout->SetAnimationEnable(mpAnimTrans1, false);
-        mpLayout->SetAnimationEnable(mpAnimTrans0, true);
+void CTutorial::stepInfoOut() {
+    if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
+        mState = CTutorial::TUTORIAL_STATE_OUT;
+        mpLayout->SetAnimationEnable(mAnimInfoIn, false);
+        mpLayout->SetAnimationEnable(mAnimIn, true);
         mpLayout->Animate(0);
     }
 }
 
-/* Rewind-animation (0x3C) reached the start frame: state 0, visible. */
-void CTutorial::Tutorial_FinishRewindAnim() {
-    if (AnimRewindFrame(mpAnimTrans0, 1.0f) != 0) {
-        field_45 = CTutorial::TUTORIAL_STATE_IDLE;
-        field_47 = 1;
+void CTutorial::stepOut() {
+    if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
+        mState = CTutorial::TUTORIAL_STATE_IDLE;
+        mIdle = 1;
     }
 }
 
-// Tutorial data reload: validate the loaded resources, resolve the BDAT
-// text-table pointer when the region gate (0x53) is clear, then reset the
-// page counters and refresh.
-void CTutorial::Tutorial_ReloadTutorialData() {
-    if (field_53 != 0) {
-        if (mAccessor0 == nullptr || field_4C == nullptr ||
-            mAccessor1 == nullptr)
+void CTutorial::setReady() {
+    if (mLoadsBdat != 0) {
+        if (mArcResAcc == nullptr || mBdatData == nullptr ||
+            mTexArcResAcc == nullptr)
             return;
     } else {
-        if (mAccessor0 == nullptr || mAccessor1 == nullptr)
+        if (mArcResAcc == nullptr || mTexArcResAcc == nullptr)
             return;
-        // Resolve the tutorial BDAT table handle by its pooled tag string.
         gTutorialBdatTable = CBdat::getInstance()->getFP("MNU_ttrl");
     }
-    field_46 = 1;
-    field_44 = 1;
-    field_50 = 0;
-    field_51 =
-        (s8)BdatGetU8Direct(gTutorialBdatTable, (const char*)("page"), field_48);
-    Tutorial_RefreshPage();
+    mReady = 1;
+    mLoaded = 1;
+    mPage = 0;
+    mPageCount =
+        (s8)BdatGetU8Direct(gTutorialBdatTable, (const char*)("page"), mTutorialId);
+    refreshPage();
 }
 
-/* Refresh the tutorial page: set both text panes from the current/bound page
- * counters, sprintf the locale-specific texture name, fetch it from the
- * loaded game-data archive (mAccessor1)
- * and bind it onto the layout. */
-void CTutorial::Tutorial_RefreshPage() {
+void CTutorial::refreshPage() {
     char buf[0x20];
-    // Sign-extend before increment: retail computes extsb(field_50)+1.
-    setLayoutTextBoxNumber(mpLayout, "txt_pg00", field_50 + 1);
-    setLayoutTextBoxNumber(mpLayout, "txt_pg01", field_51);
+    setLayoutTextBoxNumber(mpLayout, "txt_pg00", mPage + 1);
+    setLayoutTextBoxNumber(mpLayout, "txt_pg01", mPageCount);
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        sprintf(buf, "cttrl_i%03d_%02d.tpl", field_48, field_50 + 1);
+        sprintf(buf, "cttrl_i%03d_%02d.tpl", mTutorialId, mPage + 1);
     } else {
-        sprintf(buf, "rttrl_i%03d_%02d.tpl", field_48, field_50 + 1);
+        sprintf(buf, "rttrl_i%03d_%02d.tpl", mTutorialId, mPage + 1);
     }
-    void* tex = mAccessor1->GetResource(0x74696d67, buf, 0);
+    void* tex = mTexArcResAcc->GetResource(0x74696d67, buf, 0);
     if (tex != NULL) {
         PaneSetTexPaletteByName(mpLayout, (const char*)("pic_cap"), (TPLPalette*)tex);
     }
 }
 
-// Font object returned by CDeviceFont::getFontInfo dispatches through
-// IDeviceFontInfo::getFont (vtable slot 9, +0x24).
-
-/* File-completion dispatcher: whichever of the three requested files arrived
- * determines the branch. Handle 0 (layout arc) builds the whole layout stack;
- * handle 1 (locale data) registers the BDAT table; handle 2 (game data)
- * attaches its archive then refreshes. Returns whether the event was ours. */
 bool CTutorial::OnFileEvent(CEventFile* pEventFile) {
-    if (mFileHandle0 == pEventFile->mFileHandle) {
-        // Scratch heap region (RAII CLayoutRegionScope guard).
-        mRegion0.createRegion(mtl::MemManager::getHandleMEM2(), 0x1800,
+    if (mArcFile == pEventFile->mFileHandle) {
+        mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x1800,
                               "CTutorial", 0);
-        CLayoutRegionScope regionHost(&mRegion0);
+        CLayoutRegionScope regionHost(&mMemRegion);
 
-        // Take ownership of the loaded arc buffer.
-        void* arcData = mFileHandle0->getData();
+        void* arcData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
 
-        mAccessor0 = CLibLayout::createArcResourceAccessor();
-        mAccessor0->Attach(arcData, "arc");
+        mArcResAcc = CLibLayout::createArcResourceAccessor();
+        mArcResAcc->Attach(arcData, "arc");
 
-        buildLayout(&mpLayout, mAccessor0, "mf85_opt01_tut01.brlyt");
-        bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mAccessor0,
+        buildLayout(&mpLayout, mArcResAcc, "mf85_opt01_tut01.brlyt");
+        bindLayoutAnimTransform(mpLayout, &mAnimIn, mArcResAcc,
                       "mf85_opt01_tut01_in.brlan");
-        bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mAccessor0,
+        bindLayoutAnimTransform(mpLayout, &mAnimInfoIn, mArcResAcc,
                       "mf85_opt01_tut01_info_in.brlan");
 
-        // Bind the shared font onto the root pane (retail loads the root pane
-        // before fetching the font handle from vtable slot 9).
         nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
 
@@ -331,42 +273,38 @@ bool CTutorial::OnFileEvent(CEventFile* pEventFile) {
             setLayoutTextBoxFont(mpLayout, "txt_pg01", font);
         }
 
-        // Start paused on the rewind transform (anim0 enabled, anim1 not).
-        mpLayout->SetAnimationEnable(mpAnimTrans1, false);
-        mpLayout->SetAnimationEnable(mpAnimTrans0, true);
+        mpLayout->SetAnimationEnable(mAnimInfoIn, false);
+        mpLayout->SetAnimationEnable(mAnimIn, true);
         mpLayout->Animate(0);
 
-        mFileHandle0 = nullptr;
-        mRegion0.validateHeap();
+        mArcFile = nullptr;
+        mMemRegion.validateHeap();
         return true;
     }
-    if (mFileHandle1 == pEventFile->mFileHandle) {
-        // Locale data: hand the buffer to the BDAT system, resolve the shared
-        // tutorial table, then refresh the page state.
-        u8* data = mFileHandle1->mData;
-        mFileHandle1->mData = nullptr;
-        field_4C = data;
+    if (mBdatFile == pEventFile->mFileHandle) {
+        u8* data = mBdatFile->mData;
+        mBdatFile->mData = nullptr;
+        mBdatData = data;
         CBdat::setBdatEntry(4, data);
         gTutorialBdatTable = CBdat::getInstance()->getFP("MNU_ttrl");
-        Tutorial_ReloadTutorialData();
-        mFileHandle1 = nullptr;
+        setReady();
+        mBdatFile = nullptr;
         return true;
     }
-    if (mFileHandle2 == pEventFile->mFileHandle) {
-        // Game data archive: attach to a fresh accessor, then refresh.
-        mRegion1.createRegion(mtl::MemManager::getHandleMEM2(), 0x1000,
+    if (mTexArcFile == pEventFile->mFileHandle) {
+        mTexMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x1000,
                               "CTutorialTex", 0);
-        CLayoutRegionScope regionHost(&mRegion1);
+        CLayoutRegionScope regionHost(&mTexMemRegion);
 
-        void* arcData = mFileHandle2->getData();
+        void* arcData = mTexArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
 
-        mAccessor1 = CLibLayout::createArcResourceAccessor();
-        mAccessor1->Attach(arcData, "arc");
+        mTexArcResAcc = CLibLayout::createArcResourceAccessor();
+        mTexArcResAcc->Attach(arcData, "arc");
 
-        Tutorial_ReloadTutorialData();
-        mFileHandle2 = nullptr;
-        mRegion1.validateHeap();
+        setReady();
+        mTexArcFile = nullptr;
+        mTexMemRegion.validateHeap();
         return true;
     }
     return false;

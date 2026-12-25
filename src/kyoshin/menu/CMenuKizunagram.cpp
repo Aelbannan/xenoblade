@@ -123,20 +123,10 @@ void CMenuKizunagram::Term() {
 }
 
 void CMenuKizunagram::Move() {
-    // Gate: when the global mode bit (0x200000) is set, skip the kizuna
-    // Move body. The `if (A && B) goto body; goto end; end: return; body:`
-    // chain (exit label BEFORE the body label) keeps the body off the
-    // fallthrough so MWCC emits retail's branch-over-branch: `bne end` for
-    // the first disjunct, `beq body; b end` for the second (MWCC_CASES
-    // §&&-gate branch-over-branch).
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() == 0 && (gmPauseFlags & 0x200000) == 0) {
-        goto body;
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) {
+        return;
     }
-    goto end;
-end:
-    return;
-body:
     // Confirm-press (classic bit 23 / wiimote bit 10) while the screen is
     // active skips the intro: play the SE and jump straight to state 8.
     if (mState != 0) {
@@ -284,34 +274,29 @@ void CMenuKizunagram::KizunagramDriveChart() {
     // Chart transition flags, then the per-button flags.
     u32 openWin, dismiss, toggle;
     u32 heldDir1, heldDir2, heldDir3, heldDir4, cursorA, cursorB;
-    if (cf::CfGameManager::isClassicController(-1) == 0) {
-        goto wiimote;
+    if (cf::CfGameManager::isClassicController(-1) != 0) {
+        heldDir1 = !!(pad->mHeldButtonFlags & 0x8004);
+        // 0x10008 = bit 16 | bit 3: MWCC splits the over-16-bit mask into
+        // rlwinm + rlwimi, matching retail.
+        heldDir2 = !!(pad->mHeldButtonFlags & 0x10008);
+        heldDir3 = !!(pad->mHeldButtonFlags & 0x2001);
+        heldDir4 = !!(pad->mHeldButtonFlags & 0x4002);
+        openWin = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        dismiss = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        toggle = (pad->mPad.mPressedButtonFlags >> 24) & 1;
+        cursorA = (pad->mPad.mHeldButtonFlags >> 10) & 1;
+        cursorB = (pad->mPad.mHeldButtonFlags >> 9) & 1;
+    } else {
+        heldDir1 = !!(pad->mHeldButtonFlags & 0x8004);
+        heldDir2 = !!(pad->mHeldButtonFlags & 0x10008);
+        heldDir3 = !!(pad->mHeldButtonFlags & 0x2001);
+        heldDir4 = !!(pad->mHeldButtonFlags & 0x4002);
+        openWin = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        dismiss = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        toggle = (pad->mPad.mPressedButtonFlags >> 11) & 1;
+        cursorA = (pad->mPad.mHeldButtonFlags >> 6) & 1;
+        cursorB = (pad->mPad.mHeldButtonFlags >> 7) & 1;
     }
-    // Classic controller layout (fall-through).
-    heldDir1 = !!(pad->mHeldButtonFlags & 0x8004);
-    // 0x10008 = bit 16 | bit 3: MWCC splits the over-16-bit mask into
-    // rlwinm + rlwimi, matching retail.
-    heldDir2 = !!(pad->mHeldButtonFlags & 0x10008);
-    heldDir3 = !!(pad->mHeldButtonFlags & 0x2001);
-    heldDir4 = !!(pad->mHeldButtonFlags & 0x4002);
-    openWin = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-    dismiss = (pad->mPad.mPressedButtonFlags >> 22) & 1;
-    toggle = (pad->mPad.mPressedButtonFlags >> 24) & 1;
-    cursorA = (pad->mPad.mHeldButtonFlags >> 10) & 1;
-    cursorB = (pad->mPad.mHeldButtonFlags >> 9) & 1;
-    goto merged;
-wiimote:
-    // Wii Remote layout.
-    heldDir1 = !!(pad->mHeldButtonFlags & 0x8004);
-    heldDir2 = !!(pad->mHeldButtonFlags & 0x10008);
-    heldDir3 = !!(pad->mHeldButtonFlags & 0x2001);
-    heldDir4 = !!(pad->mHeldButtonFlags & 0x4002);
-    openWin = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-    dismiss = (pad->mPad.mPressedButtonFlags >> 5) & 1;
-    toggle = (pad->mPad.mPressedButtonFlags >> 11) & 1;
-    cursorA = (pad->mPad.mHeldButtonFlags >> 6) & 1;
-    cursorB = (pad->mPad.mHeldButtonFlags >> 7) & 1;
-merged:
     if (openWin != 0) {
         // Open the per-character window: only when the chart is idle and the
         // follow-up check passes, dismiss the chart and advance to state 6.

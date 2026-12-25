@@ -27,7 +27,7 @@ CMenuTitle::CMenuTitle(CScn* scene, ITitleMenu* action) : mScene(scene) {
     mInputEnable = 1;
     mInputLock = 1;
     mProgress = 10.0f;
-    mTitle.field_0x20 = action;
+    mTitle.mpAction = action;
 }
 
 // The CTitle member and the CProcess
@@ -97,12 +97,12 @@ void CMenuTitle::stateOnLoadDone() {
 
 void CMenuTitle::stateShowSub() {
     mState = 3;
-    mTitle.showMenu();
+    mTitle.beginOpen();
 }
 
 void CMenuTitle::stateOnAnimDone4() {
     // Non-zero sub-menu query -> open the sub-menu transition state.
-    if (mTitle.isAnimDone()) {
+    if (mTitle.isIdle()) {
         mState = 0x4;
     }
 }
@@ -116,21 +116,21 @@ void CMenuTitle::statePollPress() {
     u32 mask = (cf::CfGameManager::isClassicController(-1) != 0) ? 0x1fe0060fU : 0x1effU;
     if (pad->mPadPressedFlags & mask) {
         mState = 5;
-        mTitle.beginMenuOutro();
+        mTitle.decideAnyKey();
         mProgress = 10.0f;
     }
 }
 
 void CMenuTitle::stateAdvanceProgress() {
     // Sub-menu still closed: poll input and open it on the activation mask.
-    if (mTitle.isAnimDone() == 0) {
+    if (mTitle.isIdle() == 0) {
         CfPadDataLocal* pad =
             (CfPadDataLocal*)cf::CfGameManager::getCfPadData();
         u32 mask = (cf::CfGameManager::isClassicController(-1) != 0)
                        ? 0x1fe0060fU
                        : 0x1effU;
         if (pad->mPadPressedFlags & mask) {
-            mTitle.stepLogoMenu();
+            mTitle.skipIn();
         }
         mProgress = 0.0f;
     } else {
@@ -192,7 +192,7 @@ void CMenuTitle::stateHandleInput() {
             }
         } else if (trigger2 != 0) {
             mState = 7;
-            mTitle.beginLogoOutro();
+            mTitle.beginClose();
         } else if (dirButton != 0) {
             mTitle.moveCursorUp();
         } else if (cancelButton != 0) {
@@ -203,13 +203,13 @@ void CMenuTitle::stateHandleInput() {
 
 void CMenuTitle::stateOnAnimDone2() {
     // Non-zero sub-menu query -> re-open the sub-menu transition state.
-    if (mTitle.isAnimDone()) {
+    if (mTitle.isIdle()) {
         mState = 0x2;
     }
 }
 
 void CMenuTitle::stateOnAnimDone9() {
-    if (mTitle.isAnimDone()) {
+    if (mTitle.isIdle()) {
         mState = 0x9;
     }
 }

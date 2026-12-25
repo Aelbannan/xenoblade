@@ -29,16 +29,22 @@ namespace lyt {
 }
 }
 
-// One cell of a page row (stride 0xA). The item id and kind are the
-// BDAT keys; the last byte is the unlock state (0 empty, 1 locked,
-// 2 claimable, 3 collected).
+// One cell of a page row: an item and its row in the collection list.
 struct CLPCell {
     /* 0x00 */ u16 mItemId;
     /* 0x02 */ u16 mKind;
     /* 0x04 */ u16 mSortKey;
     /* 0x06 */ u16 mNameId;
-    /* 0x08 */ u8 mState;
+    /* 0x08 */ u8 mState; // State
     /* 0x09 */ u8 _09;
+
+    // mState. name-guess
+    enum State {
+        CLP_CELL_STATE_NONE = 0, // no item
+        CLP_CELL_STATE_MISSING = 1, // neither held nor collected
+        CLP_CELL_STATE_HELD = 2, // held, can be put in
+        CLP_CELL_STATE_COLLECTED = 3
+    };
 }; // sizeof == 0xA
 
 // A row holds five cells; the first two bytes select the row's sub-category
@@ -143,10 +149,7 @@ struct CLPSize {
     f32 height;
 };
 
-
-// Detail-page record at CCollepedia+0x28EC (built by initPgInfo, finished
-// by setupDetPg): accessor, detail layout, its open/close animation, then
-// the open/close state machine bytes.
+// The detail page: shows an item and asks whether to put it in.
 struct CLPPageInfo {
     ~CLPPageInfo();
     nw4r::lyt::ArcResourceAccessor* mpAccessor; // +0x00
@@ -178,32 +181,52 @@ struct CLPPageInfo {
 
 // CCollepedia is a real IWorkEvent: MWCC emits its vptr and event virtuals.
 struct CCollepedia : public IWorkEvent {
-    /* 0x04 */ CLayoutRegion mRegion0;
-    /* 0x14 */ CLayoutRegion mRegion1;
-    /* 0x24 */ CFileHandle* field_24; // file handle 1
-    /* 0x28 */ CFileHandle* field_28; // file handle 2
-    /* 0x2C */ CFileHandle* field_2C; // archive file handle
-    /* 0x30 */ nw4r::lyt::ArcResourceAccessor* field_30;
-    /* 0x34 */ nw4r::lyt::ArcResourceAccessor* field_34;
-    /* 0x38 */ nw4r::lyt::Layout* field_38;
-    /* 0x3C */ nw4r::lyt::AnimTransform* field_3C;
-    /* 0x40 */ nw4r::lyt::AnimTransform* field_40; // AnimTransform* at 0x40
-    /* 0x44 */ nw4r::lyt::AnimTransform* field_44; // AnimTransform* at 0x44
-    /* 0x48 */ u8 field_48;
-    /* 0x49 */ u8 field_49;
-    /* 0x4C */ CTagProcessor* field_4C;
-    /* 0x50 */ u8 field_50;
-    /* 0x51 */ u8 field_51;
+    /* 0x04 */ CLayoutRegion mMemRegion;
+    /* 0x14 */ CLayoutRegion mIconMemRegion;
+    /* 0x24 */ CFileHandle* mArcFile; // Collepedia.arc
+    /* 0x28 */ CFileHandle* mIconArcFile; // ItemIcon.arc
+    /* 0x2C */ CFileHandle* mBdatFile; // the message tables
+    /* 0x30 */ nw4r::lyt::ArcResourceAccessor* mArcResAcc;
+    /* 0x34 */ nw4r::lyt::ArcResourceAccessor* mIconArcResAcc;
+    /* 0x38 */ nw4r::lyt::Layout* mpLayout;
+    /* 0x3C */ nw4r::lyt::AnimTransform* mAnimIn;
+    /* 0x40 */ nw4r::lyt::AnimTransform* mAnimInfoIn;
+    /* 0x44 */ nw4r::lyt::AnimTransform* mAnimCompAll;
+    /* 0x48 */ u8 mLoaded;
+    /* 0x49 */ u8 mState; // State
+    /* 0x4C */ CTagProcessor* mTagProcessor;
+    /* 0x50 */ u8 mReady;
+    /* 0x51 */ u8 mIdle; // 0 while an animation runs
     /* 0x54 */ CCur07 mCur07;
     /* 0x6C */ CCLPCur mClpCur;
     /* 0x84 */ CCur18 mCur18;
     /* 0x9C */ CSysWin mSysWin;
-    /* 0xD8 */ s8 field_D8;
-    /* 0xD9 */ s8 field_D9;
-    /* 0xDA */ s8 field_DA;
-    /* 0xDC */ nw4r::math::VEC3 field_DC; // saved page-hole pane position
+    /* 0xD8 */ s8 mCursorCol; // cell of the row, 0-4. name-guess
+    /* 0xD9 */ s8 mCursorRow; // row of the page
+    /* 0xDA */ s8 mAskCursor; // answer of the detail page: 0 puts the item in, 1 does not. name-guess
+    /* 0xDC */ nw4r::math::VEC3 mPageHolePos; // position of the last page mark
     /* 0xE8 */ CLPCatalog mCatalog; // page catalog (ends at 0x28EC)
     /* 0x28EC */ CLPPageInfo mPageInfo;
+    // mState. name-guess
+    enum State {
+        COLLEPEDIA_STATE_CLOSED = 0,
+        COLLEPEDIA_STATE_IN = 1,
+        COLLEPEDIA_STATE_INFO_IN = 2,
+        COLLEPEDIA_STATE_BROWSE = 3,
+        COLLEPEDIA_STATE_INFO_OUT = 4,
+        COLLEPEDIA_STATE_OUT = 5,
+        COLLEPEDIA_STATE_DETAIL_OPENING = 6,
+        COLLEPEDIA_STATE_DETAIL = 7,
+        COLLEPEDIA_STATE_DETAIL_CLOSING = 8,
+        COLLEPEDIA_STATE_ROW_DONE_OPENING = 9,
+        COLLEPEDIA_STATE_ROW_DONE = 10,
+        COLLEPEDIA_STATE_ROW_DONE_CLOSING = 11,
+        COLLEPEDIA_STATE_WAIT_ROW_REWARD = 12,
+        COLLEPEDIA_STATE_PAGE_DONE_OPENING = 13,
+        COLLEPEDIA_STATE_PAGE_DONE = 14,
+        COLLEPEDIA_STATE_PAGE_DONE_CLOSING = 15,
+        COLLEPEDIA_STATE_WAIT_PAGE_REWARD = 16
+    };
 
     bool OnFileEvent(CEventFile* pEventFile);
 
@@ -245,23 +268,11 @@ struct CCollepedia : public IWorkEvent {
     void setSlotIcn(u8 slot, u8 state, u16 icon);
 };
 
-// ---------------------------------------------------------------------------
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
 u32 GetItemMulti_IsActiveFlag();
 extern BdatHeader* gpClpCollectMsgTable;
 extern BdatHeader* gpClpItemMsgTable;
-// CCur per-frame update
-
 
 #include "kyoshin/KyoshinHeap.hpp"
 
-
-
-// Imports used by OnFileEvent / buildPages
-#include "kyoshin/cf/CtrlRemoteApi.hpp"                       // unlock-flag lookup
+#include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
-
-// import must keep C++ linkage (MWCC appends __Fv).
-// Verbatim-mangled import: the real retail CfGameManager controller-type check
-

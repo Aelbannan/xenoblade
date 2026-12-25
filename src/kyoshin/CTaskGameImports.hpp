@@ -83,7 +83,7 @@ void CTaskGame_nandCallback(u32 mode, u32 a, u32 b, u32 c);
 
 // Error-message-window active flag (.sdata); same symbol as CUIErrMesWin.hpp.
 class CUIErrMesWin;
-extern CUIErrMesWin* sErrMesWinActiveFlag;
+extern CUIErrMesWin* spErrMesWin;
 
 // Unmangled callee imports for the CTaskGame::moveResetFx reset sequence. The retail
 // relocs carry these flat names; the defining TUs (CTaskGameEff.cpp /

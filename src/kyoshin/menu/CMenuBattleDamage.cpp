@@ -175,8 +175,8 @@ void CMenuBattleDamage::Move() {
         layout->Animate(0);
     }
 
-    if (unk55 != 0) {
-        unk54 = 1;
+    if (mCloseRequest != 0) {
+        mRemoveRequest = 1;
     }
 }
 

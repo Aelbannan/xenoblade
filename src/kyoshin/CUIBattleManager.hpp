@@ -16,19 +16,15 @@ class CProcess;
 class CScn;
 class CUIBattleManager;
 
-// Real retail IUIBattle base: CTTask<IUIBattle> (0x00-0x53) plus the two
-// tail bytes at +0x54/+0x55.  The former byte-array view hid the inheritance
-// that CMenuVision's retail vtable and base list prove.
+// A battle menu that the manager can close and remove.
 class IUIBattle : public CTTask<IUIBattle> {
 public:
-    // Retail CMenuVision / CMenuBattlePlayerState ctors both store the two
-    // tail bytes after the CTTask ptmf init and before the derived vptr.
-    IUIBattle() : unk54(0), unk55(0) {}
+    IUIBattle() : mRemoveRequest(0), mCloseRequest(0) {}
 
     void SetRemove() { CProcess::SetRemove(); }
 
-    u8 unk54; // 0x54 - pending-remove request
-    u8 unk55; // 0x55 - pending update-mark
+    u8 mRemoveRequest; // 0x54 the manager removes it. name-guess
+    u8 mCloseRequest; // 0x55 it closes itself; the request of one goes to all. name-guess
 };
 
 typedef IUIBattle CUIBattleChild;
@@ -38,10 +34,10 @@ CUIBattleChild* UIBattleCreatePlayerState();
 CUIBattleChild* UIBattleCreateVisionMenu();
 void UIBattleReleaseAll();
 void UIBattleRemoveAll(u32 arg);
-void UIBattleMarkFlags82();
-int UIBattleGetFlagE8();
-TPLPalette* (*UIBattleGetTableB8())[3];
-mtl::ALLOC_HANDLE UIBattleGetWordEC();
+void UIBattleRequestAll(); // name-guess
+int UIBattleIsReady();
+TPLPalette* (*UIBattleGetFaceTextures())[3];
+mtl::ALLOC_HANDLE UIBattleGetHeap();
 
 // Texture lookup helpers over the private arc accessors (defined in
 // CUIBattleManager.cpp; friends of the class).
@@ -75,26 +71,35 @@ public:
 private:
     // 0x00-0x54 CTTask
     // 0x54-0x58 IWorkEvent
-    CScn* unk58;                         // 0x58 - scene / create arg
+    CScn* mScene; // 0x58
     reslist<IUIBattle*> mChildList;       // 0x5C
-    CProcess* unk7C;                       // 0x7C - Init child process
-    u8 unk80;                              // 0x80 - remove-all request
-    u8 unk81;                              // 0x81 - mark-all request
-    u8 unk82;                              // 0x82 - create/bind request bits
-    u8 unk83;                              // 0x83
-    CFileHandle* mFileArtsElem;                        // 0x84 - raw arc handle (cleared once accessor is built)
-    nw4r::lyt::ArcResourceAccessor* mFileArtsElemDone; // 0x88 - elem arc accessor (set by OnFileEvent)
-    CFileHandle* mFileArtsSys;                         // 0x8C - raw arc handle
-    nw4r::lyt::ArcResourceAccessor* mFileArtsSysDone;  // 0x90 - sys arc accessor (set by OnFileEvent)
-    CFileHandle* mFileArtsPc[3];                       // 0x94 - raw per-party arc handles
-    nw4r::lyt::ArcResourceAccessor* mFileArtsPcBusy[3]; // 0xA0 - per-party accessors (set by OnFileEvent)
-    CFileHandle* mFileFacePc[3];                       // 0xAC - raw face arc handles
+    CProcess* mUiParent; // 0x7C parent process of the menus. name-guess
+    u8 mRemoveAll; // 0x80 remove every menu. name-guess
+    u8 mCloseAll; // 0x81 tell every menu to close. name-guess
+    u8 mRequests; // 0x82 menus to create (Request). name-guess
+    u8 pad_83; // 0x83
+    CFileHandle* mFileArtsElem;                        // 0x84
+    nw4r::lyt::ArcResourceAccessor* mArtsElemArcResAcc; // 0x88
+    CFileHandle* mFileArtsSys;                         // 0x8C
+    nw4r::lyt::ArcResourceAccessor* mArtsSysArcResAcc; // 0x90
+    CFileHandle* mFileArtsPc[3];                       // 0x94
+    nw4r::lyt::ArcResourceAccessor* mArtsPcArcResAcc[3]; // 0xA0
+    CFileHandle* mFileFacePc[3];                       // 0xAC
     TPLPalette* mFaceTex[3][3];                        // 0xB8 - 3 'timg' face textures per party (icon_type2/3/1)
-    nw4r::lyt::ArcResourceAccessor* mFaceAccessor[3];  // 0xDC - face arc accessors (set by OnFileEvent)
-    u8 unkE8;                              // 0xE8 - assets ready
-    u8 unkE9;                              // 0xE9 - assets requested
-    u8 unkEA[0xEC - 0xEA];                 // 0xEA
+    nw4r::lyt::ArcResourceAccessor* mFaceArcResAcc[3]; // 0xDC
+    u8 mReady; // 0xE8 every arc has arrived
+    u8 mRequested; // 0xE9 the arcs were asked for. name-guess
+    u8 pad_EA[0xEC - 0xEA];                 // 0xEA
     mtl::ALLOC_HANDLE mHeap;               // 0xEC
+    // Bits of mRequests. name-guess
+    enum Request {
+        REQ_PLAYER_STATE = 1 << 0,
+        REQ_DAMAGE = 1 << 1,
+        REQ_VISION = 1 << 3,
+        REQ_PT_GAUGE = 1 << 4,
+        REQ_COMMU = 1 << 5,
+        REQ_ALL = REQ_PLAYER_STATE | REQ_DAMAGE | REQ_VISION | REQ_PT_GAUGE | REQ_COMMU
+    };
 
     friend void* UIBattleFindSysTimg(const char* name);
     friend void* UIBattleFindElemTimg(const char* name);
@@ -107,10 +112,10 @@ private:
     friend void UIBattleReleaseAll();
     friend void UIBattleRemoveAll(u32 arg);
     // Flag / table / heap getters used by the battle menus and CfGameManager.
-    friend void UIBattleMarkFlags82();
-    friend int UIBattleGetFlagE8();
-    friend TPLPalette* (*UIBattleGetTableB8())[3];
-    friend mtl::ALLOC_HANDLE UIBattleGetWordEC();
+    friend void UIBattleRequestAll();
+    friend int UIBattleIsReady();
+    friend TPLPalette* (*UIBattleGetFaceTextures())[3];
+    friend mtl::ALLOC_HANDLE UIBattleGetHeap();
     virtual ~CUIBattleManager();
 }; // size = 0xF0
 

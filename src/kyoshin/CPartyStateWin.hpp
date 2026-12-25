@@ -5,11 +5,6 @@
 #include "monolib/core/CViewFrame.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
-// Verbatim-mangled import: the real retail CfGameManager::isClassicController
-// takes the selector argument (call sites pass -1). The inline s16 overload
-// in include/kyoshin/cf/CfGameManager.hpp drops it, so callers that need the
-// argument use this declaration instead.
-
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "kyoshin/CModelDisp.hpp"
@@ -22,8 +17,6 @@ class CWorkThread;
 class IScnRender;
 class CProc;
 
-// nw4r layout DrawInfo (full definition in <nw4r/lyt/lyt_drawInfo.h>;
-// only a pointer is used in declarations here).
 namespace nw4r { namespace lyt { class DrawInfo; } }
 
 
@@ -48,17 +41,18 @@ public:
     CMenuPTState* mMenu;                   // 0x08 the menu that opened this window
     CScn* mMenuScene;                      // 0x0C its scene
     CScn* mScene;                          // 0x10 owning scene (0 until assigned)
-    CView* mWork14;                        // 0x14 child view (0 until assigned)
+    CView* mView;                          // 0x14 its view (0 until assigned)
     CTitleAHelp mTitleHelp;                // 0x18
     CModelDisp mModelDisp;                 // 0x50
     CPartyState mPartyState;               // 0x3038
     CModelDispEquip mModelDispEquip;       // 0x3090
     CEquipChange mEquipChange;             // 0x4150
     CSysWin mSysWin;                       // 0x6BA8
-    u8 field_6BE4;                         // 0x6BE4
-    u8 field_6BE5;                         // 0x6BE5 (CPartyStateWin::GetLatchFlag getter)
-    f32 field_6BE8;                        // 0x6BE8 (ctor init)
+    u8 mState;                             // 0x6BE4 State
+    u8 mClosed;                            // 0x6BE5 the party screen has gone out. name-guess
+    f32 mInputTimer;                       // 0x6BE8 frames since the shoulder button was let go, up to 10. name-guess
 
+    // mState. name-guess
     enum State {
         PARTY_STATE_OPEN = 0,
         PARTY_STATE_GATE_OPEN = 1,
@@ -86,12 +80,12 @@ public:
     void OpenWindow();
     void TeardownWindow();
     void FrameStep();
-    int GetLatchFlag();
+    int IsClosed(); // name-guess
     void StepPartySub();
     int QueryMenuClose();
 
 private:
-    // Per-state handlers dispatched by FrameStep on field_6BE4.
+    // Per-state handlers dispatched by FrameStep on mState.
     void StateOpen();
     void StateGateOpen();
     void StatePartyInput();
@@ -112,164 +106,30 @@ private:
     void RefreshTitleHelp();
 };
 
-// ---- imports folded from the former CPartyStateWinImports.hpp ----
-// Unit-private imports, copy views and helper structs of the CPartyStateWin
-// translation unit (kept out of CPartyStateWin.hpp so that including the class
-// does not pull these flat declarations into unrelated units).
-
 #include "monolib/util/MemManager.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
-#include "kyoshin/CSysWin.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
-namespace cf { class CfObjectMove; }
-#include "kyoshin/CPartyStateWin.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-class CModelDispEquip;
-
-// C-linkage import for the embedded CEquipChange sub-object used by
-// CPartyStateWin::StateRebuild (retail unmangled name; int return so the retail cmpwi
-// compares r3 directly).
-
-// C-linkage imports for the embedded CPartyState / CModelDisp / CEquipChange
-// sub-objects (retail unmangled names; CModelDisp.cpp / CEquipChange.cpp
-// define the same symbols). int returns where the retail cmpwi's the call
-// result directly (an u8 return would add a normalizing rlwinm).
 void setupPartySelect(CPartyState*);
-
-// Per-frame party-state input handlers used by CPartyStateWin::StatePartyInput's pad chain
-// (retail unmangled; CPartyState.hpp cannot be included here). int returns
-// where the retail cmpwi's the call result directly.
 void cancelPartySelect(CPartyState*);
-void func_801FD594(void* self);
+// The highlighted member is let go. name-guess
+void clearPartyHighlight(CPartyState* partyState);
 void stepPartySelectBack(CPartyState*);
 void stepPartySelectFwd(CPartyState*);
 void pageDownPartySelect(CPartyState*);
 void pageUpPartySelect(CPartyState*);
 void confirmPartySelect(CPartyState*);
 void startPartyPanelClose(CPartyState*);
-
-// C-linkage imports for the embedded CTitleAHelp sub-object (retail unmangled
-// names; CTitleAHelp.cpp defines the same symbols). isInitialized is a real
-// member (see CTitleAHelp.hpp).
-
-// String-pool lookup helper (retail unmangled; also declared in
-// CMenuKizunagram.hpp) and the string pool it indexes.
-
-// C-linkage CSysWin helper imports (retail unmangled names, defined in
-// CSysWin.cpp / CEquipChange-adjacent units).
-
-
-// CfGameManager controller-type query. Retail materializes r3=-1 into the
-// pre-mangled Fv symbol; the inline s16 wrapper in CfGameManager.hpp would
-// discard the arg when inlined, so bind the verbatim retail name with the
-// int arg (same scheme as CSysWin.hpp / CMenuSkipTimer.hpp).
-
-// UI sound effect (playUISound__FUl). C++ linkage so MWCC emits the mangled
-// retail name.
-
-// C-linkage imports for the embedded CPartyState sub-object used by
-// CPartyStateWin::StateSettle / CPartyStateWin::RefreshTitleHelp. func_801FD5C4 returns u8 (the
-// caller masks at each use, not after the call); isPartyReady returns int.
-u8 func_801FD5C4(CPartyState*);
-
-// Party-state selection getter used by CPartyStateWin::StateRefresh's equip-display refresh
-// (retail unmangled; distinct from func_801FD5C4 above). Returns u8 here
-// (the caller masks the result with clrlwi at the use site).
-
-// UI sound/announce helper (retail unmangled; declared in
-// CfGameManagerUnityHelpers.hpp, which is not included here).
-void UIBattleReleaseAll();
-
-// CTitleAHelp byte-setter (retail unmangled; CTitleAHelp.hpp cannot be
-// included here).
-
-// Party-size byte / config-word lookups (retail unmangled; also declared in
-// CPartyState.hpp / CMapSel.hpp, which cannot be included here).
-#include "kyoshin/cf/CtrlRemoteApi.hpp"
-
-// Scene object behind the common-archive alloc handle; its alloc-handle
-// getter (retail unmangled, same declarations as CPartyState.hpp).
-
-// Window-state word read by CPartyStateWin::RefreshTitleHelp (.sdata, retail unmangled). const
-// lets MWCC hoist the sda21 load above the frame stores (retail shape -
-// MWCC_CASES "extern const float" pattern).
-
-// Composite vtable written by the ctor at +0x00/+0x04 (owned by another
-// .data unit; +0x88 is the secondary interface vtable offset).
-
-// The ctor's initial field_6BE8 value and the equip-input timer step/clamp are
-// plain 0.0f / 1.0f / 10.0f literals in the .cpp (compiler-emitted .sdata2 pool).
-
-// Global mode bitfield (bit 0x400 gates the party-window render).
-
-// CTaskGame / render-gate helpers (retail pre-mangled names; same scheme as
-// CMenuKizunagram.hpp - the full CTaskGame.hpp pulls broken monolib umbrella
-// headers, so only a forward decl is used here).
-class CTaskGame;
-
-// Sub-object render helpers taking a DrawInfo (retail unmangled).
-void drawPartyState(CPartyState*, nw4r::lyt::DrawInfo*);
-
-
-
-// Title-help idle check. The retail symbol is the C++-mangled member name, so
-// it is referenced under C linkage with that literal name (repo-wide pattern
-// used by CMenuOption/CMenuShopBuy/...); int return avoids the u8-normalizing
-// rlwinm at the call sites (retail cmpwi's the result directly).
-
-
-// Sub-object teardown helpers used by CPartyStateWin::TeardownWindow (retail unmangled; the
-// embedded CTitleAHelp/CModelDisp/CPartyState/CEquipChange/CSysWin headers
-// cannot be included here). ModelDispEquip_ResetDisplay is declared above.
-void termPartyState(CPartyState*);
-
-// Effect-task scene unregister helper (retail unmangled; defined in
-// CTaskGameEff.cpp). CPartyStateWin::TeardownWindow calls it unconditionally with the owning
-// scene before removing the render callback.
-void unregisterEffectScene(CScn*);
-
-// Equip-change / sys-win settle checks used by CPartyStateWin::StateRefresh's gate (retail
-// unmangled; int returns so the retail cmpwi compares r3 directly).
-
-// Per-frame sub-object update helpers used by CPartyStateWin::FrameStep's tail (retail
-// unmangled; the embedded sub-object headers cannot be included here).
+// 0 no member is highlighted, 1 another one than the selected one, 2 the selected one. name-guess
+u8 getPartyHighlightState(CPartyState*);
+void loadPartyLayoutArc(CPartyState*);
 void advancePartyPanel(CPartyState*);
-
-// C-linkage imports for the embedded CEquipChange / CSysWin / CModelDispEquip
-// sub-object handlers used by CPartyStateWin::StateEquipInput's pad-dispatch chains (retail
-// unmangled; the embedded sub-object headers cannot be included here).
-// u8/u16 returns where the retail masks the call result (clrlwi) before
-// comparing; int returns where the retail cmpwi's the call result directly.
-
-// The game's main view (defined in CfGameManager.cpp); the menu windows size
-// their own view to its rect.
-class CView;
-
-
-// CModelDispEquip select-slot setter used by CPartyStateWin::StateRefresh (retail unmangled;
-// the value is masked to u8 at the call site, but the parameter is int: the
-// CPartyStateWin::StateEquipRefresh call site passes -1 as a full word).
-
-#include "monolib/util/MemManager.hpp"
-namespace cf { class CfObjectMove; }
-
-cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
-namespace cf { class CfObjectPc; }
-
-// Factory imports (retail unmangled names; the embedded sub-object headers
-// cannot be included here - see the forward-decl note at the top).
-void loadPartyLayoutArc(CPartyState* self);
-// Defined with C++ linkage in CTaskGameEff.cpp; declared here to match.
+void drawPartyState(CPartyState*, nw4r::lyt::DrawInfo*);
+void termPartyState(CPartyState*);
+// Defined in CTaskGameEff.cpp.
 void registerEffScene(CScn* scn);
-class CScnVirtualLight;
-class CProcess;
-class CScnNw4r;
-
-
-// Equip-display pad-chain targets used by CPartyStateWin::StateEquipDisplay (retail unmangled;
-// the CModelDispEquip header cannot be included here).
-
-// CTitleAHelp idle check distinct from (retail
-// unmangled; int return so the caller cntlzw/srwi-normalizes it)->func_801C4124().
+void unregisterEffectScene(CScn* scn);
+void UIBattleReleaseAll();

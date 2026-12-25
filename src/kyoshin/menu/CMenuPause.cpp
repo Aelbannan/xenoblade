@@ -145,21 +145,14 @@ void CMenuPause::Term() {
 
 void CMenuPause::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set()) goto exit;
-    if ((gmPauseFlags & (1u << 21)) != 0) goto exit;
-    // Branch-over-branch guard: `goto body` with the `exit` label + return
-    // placed BEFORE `body` keeps MWCC from folding the bit test to a single
-    // `bne` -- it emits retail's `beq body; b exit` (docs/MWCC_CASES.md
-    // 5824 / 4707).
-    goto body;
-exit:
-    return;
-body:
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) {
+        return;
+    }
     if (!isMenuEnabled()) {
-        goto exit;
+        return;
     }
     if (mLayout == NULL) {
-        goto exit;
+        return;
     }
 
     switch (mState) {
@@ -190,25 +183,18 @@ body:
 
 void CMenuPause::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set()) goto done;
-    // Branch-over-branch guard, same trick as Move(): keeps MWCC from folding
-    // the bit test into the first bne -- retail emits `beq body; b done`.
-    if ((gmPauseFlags & (1u << 21)) != 0) goto done;
-    goto body;
-done:
-    return;
-body:
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) {
+        return;
+    }
     if (!isMenuEnabled()) {
-        goto done;
+        return;
     }
 
-    {
-        GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
-        nw4r::lyt::DrawInfo drawInfo;
-        SetWideLocAdjust(&drawInfo);
-        if (mLayout != NULL) {
-            drawLayout(mLayout, &drawInfo, 0, 1);
-        }
+    GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
+    nw4r::lyt::DrawInfo drawInfo;
+    SetWideLocAdjust(&drawInfo);
+    if (mLayout != NULL) {
+        drawLayout(mLayout, &drawInfo, 0, 1);
     }
 }
 

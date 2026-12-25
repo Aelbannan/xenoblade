@@ -50,16 +50,6 @@ namespace cf {
 
 }
 
-// Whether a chain is running and its members are not leaving yet. The constant-first `1 <= type` keeps
-// retail's two standalone cmplwi compares (`type >= 1` folds to (u8)(type-1)<=23).
-static inline int chainIsBattleType(const cf::CChain* chain) {
-    int ok = 0;
-    if (cf::CHAIN_STATE_START <= chain->mHead.mState &&
-        chain->mHead.mState <= cf::CHAIN_STATE_END_VOICES) {
-        ok = 1;
-    }
-    return ok;
-}
 // Whether a member is carrying out its art (states 0xA..0xC, 0x14, 0x15).
 static inline int chainIsComboType(cf::CChain* chain) {
     int flag = 1;
@@ -655,14 +645,14 @@ int cf::CChainActor::getCharaId() {
 
 // Whether the leader has its monado turn. name-guess
 inline int cf::CChain::queryLeaderFlag(cf::CfObjectActor* target) {
-    if (!chainIsBattleType(this)) return 0;
+    if (!isRunning()) return 0;
     if (target != cf::CfGameManager::getPlayer(0)) return 0;
     return mHead.mIsTalentTurn;
 }
 
 // Whether the target may act in the running chain.
 int cf::CChain::ValidateTarget(cf::CfObjectActor* target) {
-    if (!chainIsBattleType(this)) return 0;
+    if (!isRunning()) return 0;
     cf::CChainActor* actor = mChainMember.findActor(target);
     if (actor == 0) return 0;
     int ret = mHead.mState >= (u32)cf::CHAIN_STATE_SET_TIMERS;
@@ -679,7 +669,7 @@ int cf::CChain::ValidateTarget(cf::CfObjectActor* target) {
 }
 
 bool cf::CChain::isValidChain(cf::CfObjectActor* actor, int a3) {
-    if (chainIsBattleType(this)) {
+    if (isRunning()) {
         if (mHead.mState != cf::CHAIN_STATE_TRY_EXTEND) return true;
         if (actor->mDataIndex == 5 && a3 != 0) return true;
     }

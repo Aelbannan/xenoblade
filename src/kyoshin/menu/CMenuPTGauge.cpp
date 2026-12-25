@@ -235,31 +235,7 @@ void CMenuPTGauge::Move() {
         }
 
         bm = cf::CBattleManager::getInstance();
-        s32 flag;
-        u8 byte = bm->mChain.mHead.mState;
-        u16 lowerByte = byte;
-        u32 upperByte = byte;
-        flag = 0;
-        if (lowerByte < 1) { // chain value range: [1, 0x18]
-            goto range_done;
-        }
-        if (upperByte > 0x18) {
-            goto range_done;
-        }
-        flag = 1;
-    range_done:
-        if (flag == 0) {
-            goto not_five;
-        }
-        if (byte != 5) { // chain == 5 triggers special animation path
-            goto not_five;
-        }
-        flag = 1;
-        goto after_five;
-    not_five:
-        flag = 0;
-    after_five:
-        if (flag == 0) {
+        if (!bm->mChain.isTryExtend()) {
             break;
         }
 
@@ -411,32 +387,7 @@ void CMenuPTGauge::PTGaugeSpecUp(s32 partyVal) {
     // Chain gate (shared with Move case 2): when the chain counter is 5,
     // keep the special animation running and skip the reset below.
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    int flag;
-    u8 chain = bm->mChain.mHead.mState;
-    // Differently-typed copies keep MWCC from folding the range check.
-    u16 lowerByte = chain;
-    u32 upperByte = chain;
-    flag = 0;
-    if (lowerByte < 1) { // chain value range: [1, 0x18]
-        goto range_done;
-    }
-    if (upperByte > 0x18) {
-        goto range_done;
-    }
-    flag = 1;
-range_done:
-    if (flag == 0) {
-        goto not_five;
-    }
-    if (chain != 5) { // chain == 5 keeps the special animation running
-        goto not_five;
-    }
-    flag = 1;
-    goto after_five;
-not_five:
-    flag = 0;
-after_five:
-    if (flag == 0) {
+    if (!bm->mChain.isTryExtend()) {
         // Reset to the default action and re-bind the gauge animation for the
         // current party gauge value: >= 300 idle, 200..299 close, < 200 open.
         mActionIdx = 0;

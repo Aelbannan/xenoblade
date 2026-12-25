@@ -19,11 +19,11 @@ struct CErrMesSub {
     void playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candidate, CScnItemCamera* camera);
 };
 
-// Error-message record (embedded in cf::CChain at +0x1F14).
+// The camera a chain step has asked for (embedded in cf::CChain).
 struct CErrMesEntry {
-    /* 0x00 */ u32 field_0;
-    /* 0x04 */ s32 field_4;   // state word (retail compares it signed: cmpwi)
-    /* 0x08 */ u8 field_8;
+    /* 0x00 */ u32 mOwnerId; // name-guess
+    /* 0x04 */ s32 mState; // the regEntrySN that ran last; 0 none
+    /* 0x08 */ u8 mIsPc; // the owner is a playable character. name-guess
     /* 0x09 */ CErrMesSub sub;  // embedded sub-object
 
     void clear();

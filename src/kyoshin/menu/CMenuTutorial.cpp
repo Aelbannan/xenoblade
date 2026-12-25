@@ -86,7 +86,7 @@ void CMenuTutorial::Init() {
 
     mTutorial = CTutorial(mType, 1);
 
-    mTutorial.Tutorial_LoadTutorialFiles();
+    mTutorial.load();
 
     // Register this screen's IScnRender subobject as a render callback on the
     // owning scene.
@@ -99,7 +99,7 @@ void CMenuTutorial::Term() {
     mScene->removeRenderCB(this);
 
     mTitleAHelp.teardown();
-    mTutorial.Tutorial_TeardownTutorial();
+    mTutorial.teardown();
 
     sInstance = nullptr;
     cf::CfGameManager::enablePadFlags((u32)-1, false);
@@ -135,7 +135,7 @@ void CMenuTutorial::Move() {
         break;
     }
     mTitleAHelp.updateHelp();
-    mTutorial.Tutorial_Move();
+    mTutorial.update();
     return;
 }
 
@@ -154,7 +154,7 @@ void CMenuTutorial::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    mTutorial.Tutorial_DrawLayoutGated(&drawInfo);
+    mTutorial.draw(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
     return;
 }
@@ -186,11 +186,11 @@ u32 CMenuTutorial::isCreated() { return sInstance != nullptr; }
  */
 void CMenuTutorial::handlePhase0() {
     if (mTitleAHelp.isInitialized() != 0 &&
-        mTutorial.Tutorial_GetField46Mark() != 0) {
+        mTutorial.isReady() != 0) {
         mTitleAHelp.applyPaneTevColorsAlt();
         mTitleAHelp.setNameText(BdatTouchStringCell("MNU_ttrl", "title", mType));
 
-        u8 phase = mTutorial.Tutorial_GetPageState();
+        u8 phase = mTutorial.getPageKind();
         switch (phase) {
         case 0:
             mTitleAHelp.layoutHelpRow(0x6f);
@@ -206,7 +206,7 @@ void CMenuTutorial::handlePhase0() {
             break;
         }
         mTitleAHelp.beginOpen();
-        mTutorial.Tutorial_StartIfIdle();
+        mTutorial.beginOpen();
         mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE1;
         playUISound(0x6d);
     }
@@ -218,7 +218,7 @@ void CMenuTutorial::handlePhase0() {
  */
 void CMenuTutorial::handlePhase1() {
     if (mTitleAHelp.isIdle() != 0 &&
-        mTutorial.Tutorial_GetField47Mark() != 0) {
+        mTutorial.isIdle() != 0) {
         mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE2;
     }
 }
@@ -229,7 +229,7 @@ void CMenuTutorial::handlePhase1() {
  * current phase.
  */
 void CMenuTutorial::handlePhase2() {
-    if (mTutorial.Tutorial_GetField46Mark() != 0) {
+    if (mTutorial.isReady() != 0) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         u32 first;
         u32 second;
@@ -241,17 +241,17 @@ void CMenuTutorial::handlePhase2() {
             second = (pad->mPressedButtonFlags >> 5) & 1;
         }
         if (first) {
-            mTutorial.Tutorial_NextPage();
-            if (mTutorial.Tutorial_GetField52Mark() != 0) {
+            mTutorial.nextPage();
+            if (mTutorial.isFinished() != 0) {
                 mTitleAHelp.beginClose();
-                mTutorial.Tutorial_AdvanceState3To4();
+                mTutorial.beginClose();
                 mIsInitialised = CMenuTutorial::MENU_TUTORIAL_STATE_PHASE3;
             }
         } else if (second) {
-            mTutorial.Tutorial_PrevPage();
+            mTutorial.prevPage();
         }
 
-        u8 phase = mTutorial.Tutorial_GetPageState();
+        u8 phase = mTutorial.getPageKind();
         switch (phase) {
         default:
             break;
@@ -277,7 +277,7 @@ void CMenuTutorial::handlePhase2() {
  */
 void CMenuTutorial::handlePhase3() {
     if (mTitleAHelp.isIdle() != 0 &&
-        mTutorial.Tutorial_GetField47Mark() != 0) {
+        mTutorial.isIdle() != 0) {
         mRemoveRequest = 1;
     }
 }

@@ -101,13 +101,13 @@ void CMenuPTState::Move() {
             mPhase = MENU_PT_PHASE_WAIT_LATCH;
             break;
         case MENU_PT_PHASE_WAIT_LATCH:
-            if (mPartyStateWin.GetLatchFlag() != 0) {
+            if (mPartyStateWin.IsClosed() != 0) {
                 mPhase = MENU_PT_PHASE_DONE;
             }
             break;
         case MENU_PT_PHASE_DONE:
             // System window opened over us: flag completion on the owner.
-            if (UIBattleGetFlagE8() != 0) {
+            if (UIBattleIsReady() != 0) {
                 mRemoveRequest = 1;
             }
             break;

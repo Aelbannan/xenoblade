@@ -219,7 +219,7 @@ bool isVisionAnimating() {
 // instance exists.
 void activateVisionMenu() {
     if (CMenuVision::sInstance != 0) {
-        CMenuVision::sInstance->unk54 = 1;
+        CMenuVision::sInstance->mRemoveRequest = 1;
     }
 }
 

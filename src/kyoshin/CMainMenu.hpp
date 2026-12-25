@@ -55,37 +55,48 @@ public:
     void moveWaitLoad();
     void moveMain();
     static int isAnyMenuOpen();
-    // Sub-menus call this on the live main menu when they close (sets the
-    // IUICf close-request flag the CUICfManager sweep acts on).
+    // The menus call this when they close.
     void requestClose();
 
     CLayoutRegion mMemRegion;              // 0x60
-    CScn* field_0x70;                          // 0x70 - owning scene (from ctor param)
-    CFileHandle* field_0x74;                   // 0x74 - file handle
-    nw4r::lyt::ArcResourceAccessor* field_0x78; // 0x78 - arc resource accessor
-    nw4r::lyt::Layout* field_0x7C;             // 0x7C - main layout
-    nw4r::lyt::AnimTransform* field_0x80;      // 0x80 - anim0
-    nw4r::lyt::AnimTransform* field_0x84;      // 0x84 - anim1
-    nw4r::lyt::AnimTransform* field_0x88;      // 0x88 - anim2
-    nw4r::lyt::AnimTransform* field_0x8C;      // 0x8C - anim3
+    CScn* mScene; // 0x70
+    CFileHandle* mArcFile; // 0x74 MainMenu.arc
+    nw4r::lyt::ArcResourceAccessor* mArcResAcc; // 0x78
+    nw4r::lyt::Layout* mpLayout; // 0x7C
+    nw4r::lyt::AnimTransform* mAnimIn; // 0x80
+    nw4r::lyt::AnimTransform* mAnimOut; // 0x84
+    nw4r::lyt::AnimTransform* mAnimSubIn; // 0x88
+    nw4r::lyt::AnimTransform* mAnimSubOut; // 0x8C
     CMainCur mMainCur;                         // 0x90
     CSubCur mSubCur;                           // 0xA8
-    s32 field_0xC0;                            // 0xC0 - cursor index
-    s32 field_0xC4;                            // 0xC4 - sub-index
-    u8 mItemLocked[7];                         // 0xC8 - main entries that cannot be opened
-    u8 mSubItemLocked[14];                     // 0xCF - sub entries, all pages in a row (3, 2, 4, 2, 3)
-    s32 field_0xE0;                            // 0xE0 - state
+    s32 mCursor; // 0xC0 main entry, 0-6. name-guess
+    s32 mSubCursor; // 0xC4 entry of the open page. name-guess
+    u8 mItemLocked[7]; // 0xC8 - main entries that cannot be opened. name-guess
+    u8 mSubItemLocked[14]; // 0xCF - sub entries, all pages in a row (3, 2, 4, 2, 3). name-guess
+    s32 mState; // 0xE0 State
+    // mState. name-guess
+    enum State {
+        MAIN_MENU_STATE_OPEN = 0,
+        MAIN_MENU_STATE_IN = 1,
+        MAIN_MENU_STATE_SELECT = 2,
+        MAIN_MENU_STATE_OUT = 3,
+        MAIN_MENU_STATE_OPEN_SCREEN = 4,
+        MAIN_MENU_STATE_SUB_IN = 5,
+        MAIN_MENU_STATE_SUB_SELECT = 6,
+        MAIN_MENU_STATE_SUB_OUT = 7,
+        MAIN_MENU_STATE_OPEN_SUB_SCREEN = 8
+    };
 
     // name-guess: retail has only inlined copies of these; the string and
-    // constant pool order shows bodies before moveMain and before dispatchState.
+    // constant pool order shows bodies before moveMain and before handleInput.
     void updateText(int id);
     void updateMainText();
     void updateMainCursor();
     void updateSubCursorPos();
-    void dispatchState();
-    void advanceIdle();
+    void handleInput();
+    void stepSubIn();
     void handleSubInput();
-    void dispatchMenuState();
+    void openSubScreen();
     int isInputBlocked();
     void refreshFlags();
 };

@@ -431,7 +431,7 @@ void CTaskGame::moveSelectErrWin() {
 }
 // Error window closed: check again.
 void CTaskGame::moveClrErrWin() {
-    if (sErrMesWinActiveFlag == 0) {
+    if (spErrMesWin == 0) {
         CWorkSystem::setSaveLoadInvalidReset(true);
         mFlags.reset(0x1A000);
         mMoveFunc = &CTaskGame::moveNandChkFc;
@@ -594,7 +594,7 @@ void CTaskGame::moveHook24() {
 }
 // Error window closed: go to the title screen.
 void CTaskGame::moveClrErrWin2() {
-    if (sErrMesWinActiveFlag == 0) {
+    if (spErrMesWin == 0) {
         CWorkSystem::setSaveLoadInvalidReset(true);
         mMoveFunc = &CTaskGame::moveShowTitle;
     }

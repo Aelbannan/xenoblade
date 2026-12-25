@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/CTagProcessor
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
@@ -342,48 +339,48 @@ TagTableEntry s_tagTable[] = {
 }  // namespace
 
 TagParam::TagParam() {
-    field_00 = TAG_PARAM_CODE_CLEAR;
-    field_01 = 0;
-    field_02 = 0;
-    field_03 = 0;
-    field_04 = 0;
-    field_06 = 0;
-    field_08 = 0.0f;
+    mCode = TAG_PARAM_CODE_CLEAR;
+    mFlags = 0;
+    mType = 0;
+    mPos = 0;
+    mValue = 0;
+    mFadeKind = 0;
+    mFadeTime = 0.0f;
 }
 
 TagParam::TagParam(u8 code, u8 kind, f32 speed) {
-    field_00 = code;
-    field_01 = 0;
-    field_02 = 0;
-    field_03 = 0;
-    field_04 = 0;
-    field_06 = kind;
-    field_08 = speed;
+    mCode = code;
+    mFlags = 0;
+    mType = 0;
+    mPos = 0;
+    mValue = 0;
+    mFadeKind = kind;
+    mFadeTime = speed;
 }
 
 TagParam::TagParam(u8 code, u16 value) {
-    field_00 = code;
-    field_01 = 0;
-    field_02 = 0;
-    field_03 = 0;
-    field_04 = value;
-    field_06 = 0;
-    field_08 = 0.0f;
+    mCode = code;
+    mFlags = 0;
+    mType = 0;
+    mPos = 0;
+    mValue = value;
+    mFadeKind = 0;
+    mFadeTime = 0.0f;
 }
 
 TagParam::TagParam(u8 code) {
-    field_00 = code;
-    field_01 = 0;
-    field_02 = 0;
-    field_03 = 0;
-    field_04 = 0;
-    field_06 = 0;
-    field_08 = 0.0f;
+    mCode = code;
+    mFlags = 0;
+    mType = 0;
+    mPos = 0;
+    mValue = 0;
+    mFadeKind = 0;
+    mFadeTime = 0.0f;
 }
 
 // Empty out-of-line destructor: auto-inlined at every local/temporary below,
 // but kept as a real function because ~CTagProcessorBase's exception-cleanup
-// record destroys field_814 through it.
+// record destroys mParam through it.
 TagParam::~TagParam() {}
 
 // Tag-processor base constructor: the member
@@ -391,9 +388,9 @@ TagParam::~TagParam() {}
 // to the compiler-emitted vtable -- placement new would add a null beq the
 // retail does not have.
 CTagProcessorBase::CTagProcessorBase()
-    : field_804(0), field_808(0.0f), field_80c(0.0f), field_810(0) {
+    : mSpeakerId(0), field_808(0.0f), field_80c(0.0f), mReadPos(0) {
     memset(mBuf, 0, sizeof(mBuf));
-    field_814 = TagParam();
+    mParam = TagParam();
 }
 
 // Deleting destructor for CTagProcessorBase (retail __dt__17CTagProcessorBaseFv):
@@ -461,11 +458,11 @@ u16* CTagProcessorBase::Proc(const void* src, u32 c, f32 a, f32 b) {
     wchar_t scratchA[0x80];
     wchar_t* tokens[16];
     memcpy(mBuf, src, 0x800);
-    field_804 = c;
+    mSpeakerId = c;
     wchar_t* p = (wchar_t*)mBuf;
     field_808 = a;
     field_80c = b;
-    field_810 = 0;
+    mReadPos = 0;
     while (*p != 0) {
         int count = 0;
         memset(bigbuf, 0, sizeof(bigbuf));
@@ -484,7 +481,7 @@ u16* CTagProcessorBase::Proc(const void* src, u32 c, f32 a, f32 b) {
             wcscpy(bigbuf, p + 1 + (count + 1));
             for (const TagTableEntry* e = s_tagTable; e->name != NULL; e++) {
                 if (wcscmp(tokens[0], e->name) == 0) {
-                    p = (wchar_t*)e->obj->v14((u16*)p, tokens[1], &field_814);
+                    p = (wchar_t*)e->obj->v14((u16*)p, tokens[1], &mParam);
                     break;
                 }
             }
@@ -615,18 +612,18 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
 // Tag-proc constructor for the full processor: base-construct, then the
 // CTagProcessor-specific fields. The 0x838 block is zeroed via memset.
 CTagProcessor::CTagProcessor() {
-    field_820 = 0;
-    field_824 = 0.0f;
-    field_828 = 0;
-    field_82c = 0;
-    field_830 = 0;
-    field_834 = -1;
-    field_844 = 10;
-    field_848 = 0;
-    field_84c = 0;
-    field_850 = 0;
-    field_854 = 0;
-    memset(m838, 0, sizeof(m838));
+    mShownCount = 0;
+    mWaitTimer = 0.0f;
+    mSelectResult = 0;
+    mSelectActive = 0;
+    mSelectCount = 0;
+    mSelectCursor = -1;
+    mSelectInputTimer = 10;
+    mNextAnim1 = 0;
+    mNextAnim1Pending = 0;
+    mNextAnim2 = 0;
+    mNextAnim2Pending = 0;
+    memset(mSelectLengths, 0, sizeof(mSelectLengths));
 }
 
 // Deleting destructor for CTagProcessor (retail __dt__13CTagProcessorFv): genuine C++
@@ -653,7 +650,7 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
 
     text[0] = 0;
     model = NULL;
-    speaker = getMoveObject(findObjectById(tag->field_804));
+    speaker = getMoveObject(findObjectById(tag->mSpeakerId));
     if (speaker != NULL) {
         model = speaker->mModel;
     }
@@ -666,9 +663,9 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
             u16 out = 0;
             text[out++] = code;
             text[out] = 0;
-            tag->field_810++;
-            textBox->SetString(text, tag->field_820);
-            tag->field_820++;
+            tag->mReadPos++;
+            textBox->SetString(text, tag->mShownCount);
+            tag->mShownCount++;
             break;
         }
         if (code == entry->tag) {
@@ -680,8 +677,8 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                 // <5 frames>: wait. -1 waits for the confirm button.
                 s16 frames = tag->GetText()[1];
                 if (frames == -1) {
-                    if (tag->field_824 < 3.0f) {
-                        tag->field_824 += 1.0f;
+                    if (tag->mWaitTimer < 3.0f) {
+                        tag->mWaitTimer += 1.0f;
                     } else {
                         CPad* pad = cf::CfGameManager::getCurrentPad();
                         bool pressed;
@@ -691,23 +688,23 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                             pressed = (pad->mPressedButtonFlags & 0x30) != 0;
                         }
                         if (pressed) {
-                            tag->field_824 = 0.0f;
-                            tag->field_810 += 2;
-                            tag->field_820 += 2;
+                            tag->mWaitTimer = 0.0f;
+                            tag->mReadPos += 2;
+                            tag->mShownCount += 2;
                         }
                     }
-                } else if (tag->field_824 < frames) {
-                    if (tag->field_824 < 1.0f && model != NULL) {
+                } else if (tag->mWaitTimer < frames) {
+                    if (tag->mWaitTimer < 1.0f && model != NULL) {
                         model->setTalking(0, 0);
                     }
-                    tag->field_824 += 1.0f;
+                    tag->mWaitTimer += 1.0f;
                 } else {
                     if (model != NULL) {
                         model->setTalking(1, 0);
                     }
-                    tag->field_824 = 0.0f;
-                    tag->field_810 += 2;
-                    tag->field_820 += 2;
+                    tag->mWaitTimer = 0.0f;
+                    tag->mReadPos += 2;
+                    tag->mShownCount += 2;
                 }
                 return 2;
             }
@@ -715,8 +712,8 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
             case 4: {
                 // <4 v>: end of page.
                 s16 v = tag->GetText()[1];
-                tag->field_810 += 2;
-                tag->field_820 = 0;
+                tag->mReadPos += 2;
+                tag->mShownCount = 0;
                 return v == -1;
             }
 
@@ -733,9 +730,9 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                 }
                 text[out] = 0;
                 int length = 2 + ruby + base;
-                tag->field_810 += (u16)length;
-                textBox->SetString(text, tag->field_820);
-                tag->field_820 += (u16)length;
+                tag->mReadPos += (u16)length;
+                textBox->SetString(text, tag->mShownCount);
+                tag->mShownCount += (u16)length;
                 return -1;
             }
 
@@ -746,9 +743,9 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                 text[out++] = tag->GetText()[1];
                 text[out++] = tag->GetText()[2];
                 text[out] = 0;
-                tag->field_810 += 3;
-                textBox->SetString(text, tag->field_820);
-                tag->field_820 += 3;
+                tag->mReadPos += 3;
+                textBox->SetString(text, tag->mShownCount);
+                tag->mShownCount += 3;
                 return -1;
             }
 
@@ -862,8 +859,8 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                         break;
                     }
                 }
-                tag->field_810 += 6;
-                tag->field_820 += 6;
+                tag->mReadPos += 6;
+                tag->mShownCount += 6;
                 return -1;
             }
 
@@ -877,8 +874,8 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                         model->setTalking(0, 0);
                     }
                 }
-                tag->field_810 += 2;
-                tag->field_820 += 2;
+                tag->mReadPos += 2;
+                tag->mShownCount += 2;
                 return -1;
             }
 
@@ -886,9 +883,9 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                 u16 out = 0;
                 text[out++] = code;
                 text[out] = 0;
-                tag->field_810++;
-                textBox->SetString(text, tag->field_820);
-                tag->field_820++;
+                tag->mReadPos++;
+                textBox->SetString(text, tag->mShownCount);
+                tag->mShownCount++;
                 return -1;
             }
 
@@ -896,34 +893,34 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
             case 7: {
                 // <6/7 count, lengths..., names...>: selection. The first step
                 // builds the lines, later ones read the pad.
-                if (tag->field_82c == 0) {
+                if (tag->mSelectActive == 0) {
                     u16 header = tag->GetText()[1];
                     u8 count = header & 0xFF;
-                    tag->field_830 = count;
+                    tag->mSelectCount = count;
                     if (header & 1) {
                         count++;
                     }
                     count /= 2;
-                    memset(tag->m838, 0, sizeof(tag->m838));
+                    memset(tag->mSelectLengths, 0, sizeof(tag->mSelectLengths));
                     for (int i = 0; i < count; i++) {
-                        tag->m838[i * 2] = (tag->GetText()[2 + i] >> 8) & 0xFF;
-                        tag->m838[i * 2 + 1] = tag->GetText()[2 + i] & 0xFF;
+                        tag->mSelectLengths[i * 2] = (tag->GetText()[2 + i] >> 8) & 0xFF;
+                        tag->mSelectLengths[i * 2 + 1] = tag->GetText()[2 + i] & 0xFF;
                     }
                     wchar_t lines[3][0x20];
                     memset(lines, 0, sizeof(lines));
                     int pos = 0;
-                    for (int i = 0; i < tag->field_830; i++) {
+                    for (int i = 0; i < tag->mSelectCount; i++) {
                         wcscpy(lines[i], (const wchar_t*)(tag->GetText() + count + pos + 2));
-                        pos += tag->m838[i];
-                        lines[i][tag->m838[i]] = 0;
+                        pos += tag->mSelectLengths[i];
+                        lines[i][tag->mSelectLengths[i]] = 0;
                     }
                     wchar_t page[0x400];
                     page[0] = 0;
                     int start = 0;
-                    for (int i = 0; i < tag->field_830; i++) {
+                    for (int i = 0; i < tag->mSelectCount; i++) {
                         wcscpy(&page[start], lines[i]);
-                        start += tag->m838[i];
-                        if (i < tag->field_830 - 1) {
+                        start += tag->mSelectLengths[i];
+                        if (i < tag->mSelectCount - 1) {
                             page[start++] = L'\n';
                         }
                     }
@@ -940,7 +937,7 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                         }
                     }
                     it++;
-                    for (int i = 0; it != panes.GetEndIter() && i < tag->field_830; ++it, i++) {
+                    for (int i = 0; it != panes.GetEndIter() && i < tag->mSelectCount; ++it, i++) {
                         nw4r::lyt::Pane* parent = textBox->GetParent();
                         nw4r::lyt::TextBox* line = static_cast<nw4r::lyt::TextBox*>(
                             parent->FindPaneByName(it->GetName(), true));
@@ -950,12 +947,12 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                         line->SetString(lines[i], 0);
                         line->SetTextColor(nw4r::ut::Color(0x5A5A5AFF), nw4r::ut::Color(0x5A5A5AFF));
                     }
-                    tag->field_828 = 0;
-                    tag->field_82c = 1;
-                    tag->field_844 = 10;
+                    tag->mSelectResult = 0;
+                    tag->mSelectActive = 1;
+                    tag->mSelectInputTimer = 10;
                     if (entry->tag == 7) {
-                        tag->field_844 = 0;
-                        tag->field_834 = tag->field_830 - 1;
+                        tag->mSelectInputTimer = 0;
+                        tag->mSelectCursor = tag->mSelectCount - 1;
                         nw4r::lyt::Pane::PaneList& panes = textBox->GetParent()->GetChildList();
                         nw4r::lyt::Pane::PaneList::Iterator it = panes.GetBeginIter();
                         for (; it != panes.GetEndIter(); ++it) {
@@ -964,11 +961,11 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                             }
                         }
                         it++;
-                        for (int i = 0; it != panes.GetEndIter() && i < tag->field_830; ++it, i++) {
+                        for (int i = 0; it != panes.GetEndIter() && i < tag->mSelectCount; ++it, i++) {
                             nw4r::lyt::Pane* parent = textBox->GetParent();
                             nw4r::lyt::TextBox* line = static_cast<nw4r::lyt::TextBox*>(
                                 parent->FindPaneByName(it->GetName(), true));
-                            if (i == tag->field_834) {
+                            if (i == tag->mSelectCursor) {
                                 line->SetTextColor(nw4r::ut::Color(0x006400FF), nw4r::ut::Color(0x006400FF));
                             } else {
                                 line->SetTextColor(nw4r::ut::Color(0x5A5A5AFF), nw4r::ut::Color(0x5A5A5AFF));
@@ -989,10 +986,10 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                         up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
                         down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
                     }
-                    tag->field_844++;
+                    tag->mSelectInputTimer++;
                     if (decide) {
-                        if (tag->field_844 > 10) {
-                            if (tag->field_834 >= 0) {
+                        if (tag->mSelectInputTimer > 10) {
+                            if (tag->mSelectCursor >= 0) {
                                 nw4r::lyt::Pane::PaneList& panes = textBox->GetParent()->GetChildList();
                                 nw4r::lyt::Pane::PaneList::Iterator it = panes.GetBeginIter();
                                 for (; it != panes.GetEndIter(); ++it) {
@@ -1001,7 +998,7 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                                     }
                                 }
                                 it++;
-                                for (int i = 0; it != panes.GetEndIter() && i < tag->field_830; ++it, i++) {
+                                for (int i = 0; it != panes.GetEndIter() && i < tag->mSelectCount; ++it, i++) {
                                     nw4r::lyt::Pane* parent = textBox->GetParent();
                                     nw4r::lyt::TextBox* line = static_cast<nw4r::lyt::TextBox*>(
                                         parent->FindPaneByName(it->GetName(), true));
@@ -1009,23 +1006,23 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                                     line->AllocStringBuffer(0x20);
                                     line->SetTextColor(nw4r::ut::Color(0x483A21FF), nw4r::ut::Color(0x483A21FF));
                                 }
-                                int count = tag->field_830;
+                                int count = tag->mSelectCount;
                                 if (count & 1) {
                                     count++;
                                 }
-                                tag->field_810 += (u16)(count / 2 + 2);
-                                for (int i = 0; i < tag->field_830; i++) {
-                                    tag->field_810 += (u16)tag->m838[i];
+                                tag->mReadPos += (u16)(count / 2 + 2);
+                                for (int i = 0; i < tag->mSelectCount; i++) {
+                                    tag->mReadPos += (u16)tag->mSelectLengths[i];
                                 }
-                                tag->field_820 = 0;
-                                tag->field_824 = 0.0f;
-                                tag->field_830 = 0;
-                                tag->field_828 = tag->field_834 + 1;
-                                tag->field_834 = -1;
-                                tag->field_82c = 0;
+                                tag->mShownCount = 0;
+                                tag->mWaitTimer = 0.0f;
+                                tag->mSelectCount = 0;
+                                tag->mSelectResult = tag->mSelectCursor + 1;
+                                tag->mSelectCursor = -1;
+                                tag->mSelectActive = 0;
                             } else {
-                                tag->field_844 = 0;
-                                tag->field_834 = 0;
+                                tag->mSelectInputTimer = 0;
+                                tag->mSelectCursor = 0;
                                 nw4r::lyt::Pane::PaneList& panes = textBox->GetParent()->GetChildList();
                                 nw4r::lyt::Pane::PaneList::Iterator it = panes.GetBeginIter();
                                 for (; it != panes.GetEndIter(); ++it) {
@@ -1034,11 +1031,11 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                                     }
                                 }
                                 it++;
-                                for (int i = 0; it != panes.GetEndIter() && i < tag->field_830; ++it, i++) {
+                                for (int i = 0; it != panes.GetEndIter() && i < tag->mSelectCount; ++it, i++) {
                                     nw4r::lyt::Pane* parent = textBox->GetParent();
                                     nw4r::lyt::TextBox* line = static_cast<nw4r::lyt::TextBox*>(
                                         parent->FindPaneByName(it->GetName(), true));
-                                    if (i == tag->field_834) {
+                                    if (i == tag->mSelectCursor) {
                                         line->SetTextColor(nw4r::ut::Color(0x006400FF), nw4r::ut::Color(0x006400FF));
                                     } else {
                                         line->SetTextColor(nw4r::ut::Color(0x5A5A5AFF), nw4r::ut::Color(0x5A5A5AFF));
@@ -1047,9 +1044,9 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                             }
                         }
                     } else if (up) {
-                        tag->field_834--;
-                        if (tag->field_834 < 0) {
-                            tag->field_834 = tag->field_830 - 1;
+                        tag->mSelectCursor--;
+                        if (tag->mSelectCursor < 0) {
+                            tag->mSelectCursor = tag->mSelectCount - 1;
                         }
                         nw4r::lyt::Pane::PaneList& panes = textBox->GetParent()->GetChildList();
                         nw4r::lyt::Pane::PaneList::Iterator it = panes.GetBeginIter();
@@ -1059,20 +1056,20 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                             }
                         }
                         it++;
-                        for (int i = 0; it != panes.GetEndIter() && i < tag->field_830; ++it, i++) {
+                        for (int i = 0; it != panes.GetEndIter() && i < tag->mSelectCount; ++it, i++) {
                             nw4r::lyt::Pane* parent = textBox->GetParent();
                             nw4r::lyt::TextBox* line = static_cast<nw4r::lyt::TextBox*>(
                                 parent->FindPaneByName(it->GetName(), true));
-                            if (i == tag->field_834) {
+                            if (i == tag->mSelectCursor) {
                                 line->SetTextColor(nw4r::ut::Color(0x006400FF), nw4r::ut::Color(0x006400FF));
                             } else {
                                 line->SetTextColor(nw4r::ut::Color(0x5A5A5AFF), nw4r::ut::Color(0x5A5A5AFF));
                             }
                         }
                     } else if (down) {
-                        tag->field_834++;
-                        if (tag->field_834 > tag->field_830 - 1) {
-                            tag->field_834 = 0;
+                        tag->mSelectCursor++;
+                        if (tag->mSelectCursor > tag->mSelectCount - 1) {
+                            tag->mSelectCursor = 0;
                         }
                         nw4r::lyt::Pane::PaneList& panes = textBox->GetParent()->GetChildList();
                         nw4r::lyt::Pane::PaneList::Iterator it = panes.GetBeginIter();
@@ -1082,11 +1079,11 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                             }
                         }
                         it++;
-                        for (int i = 0; it != panes.GetEndIter() && i < tag->field_830; ++it, i++) {
+                        for (int i = 0; it != panes.GetEndIter() && i < tag->mSelectCount; ++it, i++) {
                             nw4r::lyt::Pane* parent = textBox->GetParent();
                             nw4r::lyt::TextBox* line = static_cast<nw4r::lyt::TextBox*>(
                                 parent->FindPaneByName(it->GetName(), true));
-                            if (i == tag->field_834) {
+                            if (i == tag->mSelectCursor) {
                                 line->SetTextColor(nw4r::ut::Color(0x006400FF), nw4r::ut::Color(0x006400FF));
                             } else {
                                 line->SetTextColor(nw4r::ut::Color(0x5A5A5AFF), nw4r::ut::Color(0x5A5A5AFF));
@@ -1125,17 +1122,17 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                         startAnimSlot(speaker->mTarget[0], ids[k], 0, -1, 0);
                         break;
                     case 1:
-                        tag->field_848 = ids[k];
-                        tag->field_84c = 1;
+                        tag->mNextAnim1 = ids[k];
+                        tag->mNextAnim1Pending = 1;
                         break;
                     case 2:
-                        tag->field_850 = ids[k];
-                        tag->field_854 = 1;
+                        tag->mNextAnim2 = ids[k];
+                        tag->mNextAnim2Pending = 1;
                         break;
                     }
                 }
-                tag->field_810 += 3;
-                tag->field_820 += 3;
+                tag->mReadPos += 3;
+                tag->mShownCount += 3;
                 break;
             }
             }
@@ -1144,26 +1141,26 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
     }
 
     // Start the second and third animations as the previous one ends.
-    if (tag->field_84c != 0) {
+    if (tag->mNextAnim1Pending != 0) {
         if (speaker != NULL && speaker->mTarget[0]->hasReachedEnd(0)) {
-            startAnimSlot(speaker->mTarget[0], tag->field_848, 0, -1, 0);
-            tag->field_84c = 0;
+            startAnimSlot(speaker->mTarget[0], tag->mNextAnim1, 0, -1, 0);
+            tag->mNextAnim1Pending = 0;
         }
-    } else if (tag->field_854 != 0) {
+    } else if (tag->mNextAnim2Pending != 0) {
         if (speaker != NULL && speaker->mTarget[0]->hasReachedEnd(0)) {
-            startAnimSlot(speaker->mTarget[0], tag->field_850, 0, -1, 0);
-            tag->field_854 = 0;
+            startAnimSlot(speaker->mTarget[0], tag->mNextAnim2, 0, -1, 0);
+            tag->mNextAnim2Pending = 0;
         }
     }
     return -1;
 }
 
-// Tag-processor message pump: check the next tag code at buf[field_810+2]; if
+// Tag-processor message pump: check the next tag code at buf[mReadPos+2]; if
 // the message is exhausted return 3, otherwise keep running the text-processing
 // step TagProcStepMessage until it reports <= 4 (page/section done).
 int TagProcPumpMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                        nw4r::lyt::TextBox* window, nw4r::lyt::TextBox* name) {
-    if (tag->mBuf[tag->field_810] == 0)
+    if (tag->mBuf[tag->mReadPos] == 0)
         return 3;
     u32 r;
     do {
@@ -1182,10 +1179,10 @@ void TagProcRenderPage(CTagProcessor* msg, nw4r::lyt::TextBox* a, nw4r::lyt::Tex
     if (text == NULL) {
         // Copy one page out of the message buffer; codes 0/3/4 end the page.
         u16 out = 0;
-        u16 pos = msg->field_810;
+        u16 pos = msg->mReadPos;
         u16 code;
         while ((code = msg->mBuf[pos]) != 0 && code != 3 && code != 4) {
-            if (pos - msg->field_810 >= 0x3ff) {
+            if (pos - msg->mReadPos >= 0x3ff) {
                 break;
             }
             if (code == 6) {
@@ -1355,23 +1352,23 @@ void TagProcResetPage(CTagProcessor* tag, nw4r::lyt::Pane* a,
     nw4r::lyt::TextBox* tb = static_cast<nw4r::lyt::TextBox*>(a);
     tb->FreeStringBuffer();
     tb->AllocStringBuffer(0x400);
-    tag->field_810++;
+    tag->mReadPos++;
     TagProcRenderPage(tag, (nw4r::lyt::TextBox*)a, (nw4r::lyt::TextBox*)b, (nw4r::lyt::TextBox*)c,
                   0);
-    tag->field_820 = 0;
+    tag->mShownCount = 0;
 }
 
 // Sound-effect variant of the tag processor:
 // base-construct, then the SE-specific fields (byte at +0x834, u32 at +0x838).
 CTagProcessorSE::CTagProcessorSE() {
-    field_820 = 0;
-    field_824 = 0.0f;
-    field_828 = 0;
-    field_82c = 0;
-    field_830 = 0;
-    field_834 = 0;
-    field_838 = 0;
-    field_83c = 0;
+    mShownCount = 0;
+    mWaitTimer = 0.0f;
+    mNextAnim1 = 0;
+    mNextAnim1Pending = 0;
+    mNextAnim2 = 0;
+    mNextAnim2Pending = 0;
+    mNextAnim3 = 0;
+    mNextAnim3Pending = 0;
 }
 
 // Deleting destructor for CTagProcessorSE (retail __dt__15CTagProcessorSEFv): member
@@ -1387,7 +1384,7 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
     }
 
     CScnItemModelNw4r* model = NULL;
-    cf::CfObjectMove* speaker = getMoveObject(findObjectById(tag->field_804));
+    cf::CfObjectMove* speaker = getMoveObject(findObjectById(tag->mSpeakerId));
     if (speaker != NULL) {
         model = speaker->mModel;
     }
@@ -1409,9 +1406,9 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
         }
         text[out] = 0;
         int length = 2 + ruby + base;
-        tag->field_810 += (u16)length;
-        textBox->SetString(text, tag->field_820);
-        tag->field_820 += (u16)length;
+        tag->mReadPos += (u16)length;
+        textBox->SetString(text, tag->mShownCount);
+        tag->mShownCount += (u16)length;
         break;
     }
 
@@ -1422,9 +1419,9 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
         text[out++] = tag->GetText()[1];
         text[out++] = tag->GetText()[2];
         text[out] = 0;
-        tag->field_810 += 3;
-        textBox->SetString(text, tag->field_820);
-        tag->field_820 += 3;
+        tag->mReadPos += 3;
+        textBox->SetString(text, tag->mShownCount);
+        tag->mShownCount += 3;
         break;
     }
 
@@ -1434,8 +1431,8 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
     case 4: {
         // <4 v>: end of page.
         s16 v = tag->GetText()[1];
-        tag->field_810 += 2;
-        tag->field_820 = 0;
+        tag->mReadPos += 2;
+        tag->mShownCount = 0;
         return v == -1;
     }
 
@@ -1443,15 +1440,15 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
         // <5 frames>: wait. -1 waits for the confirm button, -2 for the voice.
         s16 frames = tag->GetText()[1];
         if (frames == -1) {
-            if (tag->field_824 < 3.0f) {
-                tag->field_824 += 1.0f;
+            if (tag->mWaitTimer < 3.0f) {
+                tag->mWaitTimer += 1.0f;
             } else {
-                if (tag->field_824 < 10.0f && isTalkVoiceWait() == 0 &&
+                if (tag->mWaitTimer < 10.0f && isTalkVoiceWait() == 0 &&
                     MenuSnd_IsSeStopped(NULL) != 0) {
-                    if (tag->field_804 != 0 && model != NULL) {
+                    if (tag->mSpeakerId != 0 && model != NULL) {
                         model->setTalking(0, 0);
                     }
-                    tag->field_824 = 20.0f;
+                    tag->mWaitTimer = 20.0f;
                 }
                 CPad* pad = cf::CfGameManager::getCurrentPad();
                 bool pressed;
@@ -1461,34 +1458,34 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
                     pressed = (pad->mPressedButtonFlags & 0x30) != 0;
                 }
                 if (pressed) {
-                    tag->field_824 = 0.0f;
-                    tag->field_810 += 2;
-                    tag->field_820 += 2;
+                    tag->mWaitTimer = 0.0f;
+                    tag->mReadPos += 2;
+                    tag->mShownCount += 2;
                     MenuSnd_StopSe(NULL, 0.0f);
                 } else if (MenuSnd_IsSeStopped(NULL) != 0 && isTalkVoiceWait() != 0) {
-                    tag->field_824 = 0.0f;
-                    tag->field_810 += 2;
-                    tag->field_820 += 2;
+                    tag->mWaitTimer = 0.0f;
+                    tag->mReadPos += 2;
+                    tag->mShownCount += 2;
                 }
             }
         } else if (frames == -2) {
             if (MenuSnd_IsSeStopped(NULL) != 0) {
-                tag->field_824 = 0.0f;
-                tag->field_810 += 2;
-                tag->field_820 += 2;
+                tag->mWaitTimer = 0.0f;
+                tag->mReadPos += 2;
+                tag->mShownCount += 2;
             }
-        } else if (tag->field_824 < frames) {
-            if (tag->field_824 < 1.0f && tag->field_804 != 0 && model != NULL) {
+        } else if (tag->mWaitTimer < frames) {
+            if (tag->mWaitTimer < 1.0f && tag->mSpeakerId != 0 && model != NULL) {
                 model->setTalking(0, 0);
             }
-            tag->field_824 += 1.0f;
+            tag->mWaitTimer += 1.0f;
         } else {
-            if (tag->field_804 != 0 && model != NULL) {
+            if (tag->mSpeakerId != 0 && model != NULL) {
                 model->setTalking(1, 0);
             }
-            tag->field_824 = 0.0f;
-            tag->field_810 += 2;
-            tag->field_820 += 2;
+            tag->mWaitTimer = 0.0f;
+            tag->mReadPos += 2;
+            tag->mShownCount += 2;
         }
         return 2;
     }
@@ -1501,7 +1498,7 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
         args[2] = (v2 >> 8) & 0xFF;
         args[1] = v1 & 0xFF;
         args[0] = (v1 >> 8) & 0xFF;
-        if (tag->field_804 != 0 && speaker != NULL) {
+        if (tag->mSpeakerId != 0 && speaker != NULL) {
             u32 anims[54] = {
                 0x00, 0x01, 0x1F, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39,
                 0x3A, 0x00, 0x3B, 0x3C, 0x3D, 0x3E, 0x3F, 0x40, 0x41,
@@ -1520,39 +1517,39 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
                 case 0: {
                     cf::CActParamAnimGame* anim = speaker->mTarget[0];
                     if (anim->mData.mMain.mFlags.test(ACT_FLAG_TURN_OVER_ANIM)) {
-                        tag->field_828 = ids[k];
-                        tag->field_82c = 1;
+                        tag->mNextAnim1 = ids[k];
+                        tag->mNextAnim1Pending = 1;
                     } else {
                         startAnimSlot(anim, ids[k], 0, -1, 0);
                     }
                     break;
                 }
                 case 1:
-                    tag->field_830 = ids[k];
-                    tag->field_834 = 1;
+                    tag->mNextAnim2 = ids[k];
+                    tag->mNextAnim2Pending = 1;
                     break;
                 case 2:
-                    tag->field_838 = ids[k];
-                    tag->field_83c = 1;
+                    tag->mNextAnim3 = ids[k];
+                    tag->mNextAnim3Pending = 1;
                     break;
                 }
             }
         }
-        tag->field_810 += 3;
+        tag->mReadPos += 3;
         break;
     }
 
     case 9: {
         // <9 v>: mouth animation, 0 starts it and -1 stops it.
         s16 v = tag->GetText()[1];
-        if (tag->field_804 != 0 && model != NULL) {
+        if (tag->mSpeakerId != 0 && model != NULL) {
             if (v == 0) {
                 model->setTalking(1, 0);
             } else if (v == -1) {
                 model->setTalking(0, 0);
             }
         }
-        tag->field_810 += 2;
+        tag->mReadPos += 2;
         break;
     }
 
@@ -1561,33 +1558,33 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
         u16 out = 0;
         text[out++] = code;
         text[out] = 0;
-        tag->field_810++;
-        textBox->SetString(text, tag->field_820);
-        tag->field_820++;
+        tag->mReadPos++;
+        textBox->SetString(text, tag->mShownCount);
+        tag->mShownCount++;
         break;
     }
     }
 
     // Start each pending animation as the previous one ends.
-    if (tag->field_82c != 0) {
-        if (tag->field_804 != 0 && speaker != NULL) {
+    if (tag->mNextAnim1Pending != 0) {
+        if (tag->mSpeakerId != 0 && speaker != NULL) {
             cf::CActParamAnimGame* anim = speaker->mTarget[0];
             if (!anim->mData.mMain.mFlags.test(ACT_FLAG_TURN_OVER_ANIM) || anim->mData.mMain.mFlags.test(ACT_FLAG_MAY_MOVE)) {
-                startAnimSlot(anim, tag->field_828, 0, -1, 0);
-                tag->field_82c = 0;
+                startAnimSlot(anim, tag->mNextAnim1, 0, -1, 0);
+                tag->mNextAnim1Pending = 0;
             }
         }
-    } else if (tag->field_834 != 0) {
-        if (tag->field_804 != 0 && speaker != NULL &&
+    } else if (tag->mNextAnim2Pending != 0) {
+        if (tag->mSpeakerId != 0 && speaker != NULL &&
             speaker->mTarget[0]->hasReachedEnd(0)) {
-            startAnimSlot(speaker->mTarget[0], tag->field_830, 0, -1, 0);
-            tag->field_834 = 0;
+            startAnimSlot(speaker->mTarget[0], tag->mNextAnim2, 0, -1, 0);
+            tag->mNextAnim2Pending = 0;
         }
-    } else if (tag->field_83c != 0) {
-        if (tag->field_804 != 0 && speaker != NULL &&
+    } else if (tag->mNextAnim3Pending != 0) {
+        if (tag->mSpeakerId != 0 && speaker != NULL &&
             speaker->mTarget[0]->hasReachedEnd(0)) {
-            startAnimSlot(speaker->mTarget[0], tag->field_838, 0, -1, 0);
-            tag->field_83c = 0;
+            startAnimSlot(speaker->mTarget[0], tag->mNextAnim3, 0, -1, 0);
+            tag->mNextAnim3Pending = 0;
         }
     }
     return -1;
@@ -1596,7 +1593,7 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
 // SE variant of TagProcPumpMessage: returns 3 when no tag is pending,
 // otherwise steps until a code <= 4 comes back.
 int TagProcPumpSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
-    if (tag->mBuf[tag->field_810] == 0)
+    if (tag->mBuf[tag->mReadPos] == 0)
         return 3;
     u32 r;
     do {
@@ -1613,13 +1610,13 @@ int TagProcStartMessage(CTagProcessorSE* tagProc, nw4r::lyt::Pane* pane) {
     nw4r::lyt::TextBox* tb = static_cast<nw4r::lyt::TextBox*>(pane);
     tb->FreeStringBuffer();
     tb->AllocStringBuffer(0x400);
-    tagProc->field_810++;
+    tagProc->mReadPos++;
     TagProcBuildOpenText(tagProc, pane, 0);
-    tagProc->field_820 = 0;
+    tagProc->mShownCount = 0;
 }
 
 // Talk-open text setup: build the display string (either the caller's string
-// or a scan of the message buffer from field_810 that stops at a control
+// or a scan of the message buffer from mReadPos that stops at a control
 // code (0/3/4) or 0x3FF chars, flagging a "1 after newline"), push it into
 // the pane's +0x7C setter, pick the message-speed constant from the newline
 // flag, measure the line position, and update the pane's position VEC3.
@@ -1636,9 +1633,9 @@ void TagProcBuildOpenText(CTagProcessorBase* msg, nw4r::lyt::Pane* pane,
     nl = 0;
     if (str == 0) {
         j = 0;
-        i = msg->field_810;
+        i = msg->mReadPos;
         while ((ch = msg->mBuf[i]) != 0 && ch != 3 && ch != 4) {
-            if (i - msg->field_810 >= 0x3ff)
+            if (i - msg->mReadPos >= 0x3ff)
                 break;
             if (ch == 0xA)
                 nl++;
@@ -1703,7 +1700,7 @@ inline u16* CTagCodeTailOff::v14(u16* buf, wchar_t* arg, TagParam* prm) {
     u16* ret = buf;
     TagParam* target = prm;
     *target = TagParam(TagParam::TAG_PARAM_CODE_SELECTOR);
-    target->field_01 |= 1;
+    target->mFlags |= TagParam::TAG_PARAM_FLAG_TAIL_OFF;
     return ret;
 }
 
@@ -1823,7 +1820,7 @@ inline u16* CTagCodeSelect::v14(u16* dst, wchar_t* str, TagParam* prm) {
 // strings from the tag buffer (lengths are the low/high bytes of the u16 header; the
 // second string starts 2*len2 bytes in), add the max width (plus the writer's char
 // space unless bit0 of field_10 is set) to the real writer's cursor, write
-// out->field_08, advance the buffer pointer past both strings, destroy the scratch,
+// out->mFadeTime, advance the buffer pointer past both strings, destroy the scratch,
 // and return 2.
 inline nw4r::ut::TagProcessorBase<wchar_t>::Operation CTagCodeRuby::CalcRect(nw4r::ut::Rect* rect, u16 tag, nw4r::ut::PrintContext<wchar_t>* ctx) {
     const wchar_t* buf = ctx->str;
@@ -2027,8 +2024,8 @@ inline u16* CTagCodePos::v14(u16* ret, wchar_t* str, TagParam* dst) {
     else if (wcscmp(str, L"BRIGHT") == 0)
         v = 9;
     *dst = TagParam(TagParam::TAG_PARAM_CODE_SELECTOR);
-    dst->field_03 = v;
-    dst->field_01 |= 0x2;
+    dst->mPos = v;
+    dst->mFlags |= TagParam::TAG_PARAM_FLAG_POS;
     return ret;
 }
 
@@ -2048,8 +2045,8 @@ inline u16* CTagCodeType::v14(u16* ret, wchar_t* str, TagParam* dst) {
     else if (wcscmp(str, L"THINK") == 0)
         v = 3;
     *dst = TagParam(TagParam::TAG_PARAM_CODE_SELECTOR);
-    dst->field_02 = v;
-    dst->field_01 |= 0x4;
+    dst->mType = v;
+    dst->mFlags |= TagParam::TAG_PARAM_FLAG_TYPE;
     return ret;
 }
 

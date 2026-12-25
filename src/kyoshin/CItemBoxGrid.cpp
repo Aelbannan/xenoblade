@@ -3809,24 +3809,14 @@ void CItemBoxGrid::FinishSysWin() {
     }
 }
 
-// Check conditions; set flags.
+// Once the layout, the icons and the shop tables are loaded.
 void CItemBoxGrid::SetGridReady() {
-    // Guard chain: the message object at +0x44 and the list at +0x40 must be
-    // live, and the three global table pointers must all be non-null, before
-    // the busy/dirty flags are set.  The exit label keeps retail's
-    // `bne store; blr` gate layout (see MWCC_CASES goto-gate pattern).
-    if (this->mpLayout == 0) goto exit;
-    if (this->mIconArcResAcc == 0) goto exit;
-    if (itemBoxGrid_shopItemTypeTable == 0) goto exit;
-    if (itemBoxGrid_shopSkillTable == 0) goto exit;
-    if (itemBoxGrid_shopItemIdTable != 0) goto store;
-    goto exit;
-exit:
-    return;
-store:
-    this->mReady = 1;
-    this->mLoaded = 1;
-    return;
+    if (mpLayout == 0 || mIconArcResAcc == 0 || itemBoxGrid_shopItemTypeTable == 0 ||
+        itemBoxGrid_shopSkillTable == 0 || itemBoxGrid_shopItemIdTable == 0) {
+        return;
+    }
+    mReady = 1;
+    mLoaded = 1;
 }
 
 // Resolve the cell's detail-message id and show it: per-item-type message
@@ -3962,29 +3952,22 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, CItemData* item, u16 idx) {
             CItemImpl* inst = CItem_initItemImplInstances(obj);
             u16 hasArts = (u16)inst->isCylinder(obj);
             if (hasArts == 0) {
-                if (obj->IsKind9State2()) {
-                    // skill item - use the 0x191..0x18d mapping below
-                } else {
-                    u32 w = obj->mBits;
-                    int isArts = 0;
-                    u32 t = (w >> 16) & 0xF;
-                    if (t == 9 && (u8)(obj->field_07 & 3) == 1) isArts = 1;
-                    if (!isArts && t != 9) goto done_item;
-                }
-                name = 0;
-                CItemImpl* inst2 = CItem_initItemImplInstances(obj);
-                u16 v = (u16)inst2->getRank(obj);
-                switch (v) {
-                case 1: name = MakeTplNameSysFile(0x191); break;
-                case 2: name = MakeTplNameSysFile(0x190); break;
-                case 3: name = MakeTplNameSysFile(0x18f); break;
-                case 4: name = MakeTplNameSysFile(0x18e); break;
-                case 5: name = MakeTplNameSysFile(0x18d); break;
-                }
-                if (name) {
-                    tex = static_cast<TPLPalette*>(this->mIconArcResAcc->GetResource(0x74696d67, name, 0));
-                } else {
-                    tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0));
+                if (obj->IsKind9State2() || obj->IsKind9State1() || obj->isKind9()) {
+                    name = 0;
+                    CItemImpl* inst2 = CItem_initItemImplInstances(obj);
+                    u16 v = (u16)inst2->getRank(obj);
+                    switch (v) {
+                    case 1: name = MakeTplNameSysFile(0x191); break;
+                    case 2: name = MakeTplNameSysFile(0x190); break;
+                    case 3: name = MakeTplNameSysFile(0x18f); break;
+                    case 4: name = MakeTplNameSysFile(0x18e); break;
+                    case 5: name = MakeTplNameSysFile(0x18d); break;
+                    }
+                    if (name) {
+                        tex = static_cast<TPLPalette*>(this->mIconArcResAcc->GetResource(0x74696d67, name, 0));
+                    } else {
+                        tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0));
+                    }
                 }
             } else {
                 // origin arts - use the 0x19c..0x198 mapping
@@ -4006,7 +3989,6 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, CItemData* item, u16 idx) {
             }
         }
     }
-done_item:
     if (!tex) {
         if (kind) {
             u16 v = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon", kind);

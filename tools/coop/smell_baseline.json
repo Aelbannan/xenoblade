@@ -1463,7 +1463,6 @@
   },
   "src/kyoshin/CGame.hpp": {},
   "src/kyoshin/CItemBoxGrid.cpp": {
-   "goto_count": 7,
    "void_ptr": 5
   },
   "src/kyoshin/CItemBoxGrid.hpp": {
@@ -1483,7 +1482,6 @@
    "c_style_prim_ptr_cast": 13,
    "c_style_ptr_cast": 6,
    "extern_cpp_decl": 17,
-   "goto_count": 9,
    "reinterpret_cast": 1,
    "void_ptr": 1
   },
@@ -1536,16 +1534,11 @@
   "src/kyoshin/COption.hpp": {},
   "src/kyoshin/CPartyMemBudget.hpp": {},
   "src/kyoshin/CPartyState.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 2,
-   "void_ptr": 1
+   "c_style_prim_ptr_cast": 1
   },
   "src/kyoshin/CPartyState.hpp": {},
   "src/kyoshin/CPartyStateWin.cpp": {},
-  "src/kyoshin/CPartyStateWin.hpp": {
-   "self_params": 2,
-   "void_ptr": 1
-  },
+  "src/kyoshin/CPartyStateWin.hpp": {},
   "src/kyoshin/CPassiveSkill.cpp": {
    "void_ptr": 1
   },
@@ -1574,7 +1567,6 @@
   "src/kyoshin/CQstLogList.cpp": {
    "c_style_prim_ptr_cast": 7,
    "c_style_ptr_cast": 2,
-   "goto_count": 4,
    "void_ptr": 1
   },
   "src/kyoshin/CQstLogList.hpp": {},
@@ -2607,9 +2599,7 @@
   "src/kyoshin/menu/CMenuKizunaTalk.hpp": {},
   "src/kyoshin/menu/CMenuKizunaTalkList.cpp": {},
   "src/kyoshin/menu/CMenuKizunaTalkList.hpp": {},
-  "src/kyoshin/menu/CMenuKizunagram.cpp": {
-   "goto_count": 4
-  },
+  "src/kyoshin/menu/CMenuKizunagram.cpp": {},
   "src/kyoshin/menu/CMenuKizunagram.hpp": {},
   "src/kyoshin/menu/CMenuLandTelop.cpp": {},
   "src/kyoshin/menu/CMenuLandTelop.hpp": {},
@@ -2631,8 +2621,7 @@
   },
   "src/kyoshin/menu/CMenuPTChangeNotice.hpp": {},
   "src/kyoshin/menu/CMenuPTGauge.cpp": {
-   "extern_cpp_decl": 1,
-   "goto_count": 10
+   "extern_cpp_decl": 1
   },
   "src/kyoshin/menu/CMenuPTGauge.hpp": {},
   "src/kyoshin/menu/CMenuPTState.cpp": {},
@@ -2641,7 +2630,6 @@
   "src/kyoshin/menu/CMenuPassiveSkill.hpp": {},
   "src/kyoshin/menu/CMenuPause.cpp": {
    "c_style_ptr_cast": 2,
-   "goto_count": 9,
    "pseudo_member": 1
   },
   "src/kyoshin/menu/CMenuPause.hpp": {},

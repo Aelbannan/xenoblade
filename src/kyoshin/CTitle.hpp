@@ -12,101 +12,104 @@
 
 class ITitleMenu;
 
-// Forward decls (nw4r math VEC3 is only used as a pointer in the cursor view).
-namespace nw4r { namespace math { struct VEC3; } }
-
-/*
- * Title-screen UI widget. Layout (0x88 bytes):
- *   +0x00: vtable pointer (__vt__6CTitle, IWorkEvent-derived)
- *   +0x04: CLayoutRegion scratch mem region (0x10)
- *   +0x14: CFileHandle* - async load handle
- *   +0x18: ArcResourceAccessor* - built from the loaded arc
- *   +0x1C: u8 - layout-ready flag
- *   +0x20: ITitleMenu* - told the chosen entry by CTitle_confirmSelection
- *   +0x24: u8 - phase/state
- *   +0x25: s8 - menu selection index (-1 = none)
- *   +0x2C: CTitleLogo (0x1C)
- *   +0x48: CTitleMenu (0x28)
- *   +0x70: CCur18 cursor (0x18, opaque)
- */
+// The logo that comes in with the menu.
 class CTitleLogo {
 public:
     CTitleLogo();
     virtual ~CTitleLogo();
 
-    /* 0x04 */ nw4r::lyt::ArcResourceAccessor* mAccessor;
-    /* 0x08 */ nw4r::lyt::Layout* mLayout;
-    /* 0x0C */ nw4r::lyt::AnimTransform* mAnimTrans0;
-    /* 0x10 */ nw4r::lyt::AnimTransform* mAnimTrans1;
-    /* 0x14 */ nw4r::lyt::AnimTransform* mAnimTrans2;
-    /* 0x18 */ u8 field_0x18; // active flag
-    /* 0x19 */ u8 field_0x19; // phase flag (init 1)
-    /* 0x1A */ u8 field_0x1A; // state machine index (0..3)
+    /* 0x04 */ nw4r::lyt::ArcResourceAccessor* mArcResAcc;
+    /* 0x08 */ nw4r::lyt::Layout* mpLayout;
+    /* 0x0C */ nw4r::lyt::AnimTransform* mAnimIn;
+    /* 0x10 */ nw4r::lyt::AnimTransform* mAnimLoop;
+    /* 0x14 */ nw4r::lyt::AnimTransform* mAnimOut;
+    /* 0x18 */ u8 mActive; // drawn and updated. name-guess
+    /* 0x19 */ u8 mIdle; // 1 while no in or out animation runs
+    /* 0x1A */ u8 mState; // State
+    // mState. name-guess
+    enum State {
+        LOGO_STATE_CLOSED = 0,
+        LOGO_STATE_IN = 1,
+        LOGO_STATE_LOOP = 2,
+        LOGO_STATE_OUT = 3
+    };
 
     void build(nw4r::lyt::ArcResourceAccessor* arcResAcc);
     void update();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void release();
-    void activate();
-    void beginOutro();
-    void stepState1();
-    void bindIntro();
-    void bindAnim1();
-    void bindAnim2();
+    void beginOpen();
+    void beginClose();
+    void skipIn(); // name-guess
+    void bindInAnim();
+    void bindLoopAnim();
+    void bindOutAnim();
 
-    // State handlers dispatched through sStateFuncs[field_0x1A].
-    void nop();
-    void onAnim0Done();
-    void tickAnim1();
-    void onAnim2Done();
+    // One handler per state.
+    void stepClosed();
+    void stepIn();
+    void stepLoop();
+    void stepOut();
     static void (CTitleLogo::*sStateFuncs[4])();
 };
 
+// The "press any button" text and the menu below the logo.
 class CTitleMenu {
 public:
     CTitleMenu();
     virtual ~CTitleMenu();
 
-    /* 0x04 */ nw4r::lyt::ArcResourceAccessor* mAccessor;
-    /* 0x08 */ nw4r::lyt::Layout* mLayout;
-    /* 0x0C */ nw4r::lyt::AnimTransform* mAnimTrans0;
-    /* 0x10 */ nw4r::lyt::AnimTransform* mAnimTrans1;
-    /* 0x14 */ nw4r::lyt::AnimTransform* mAnimTrans2;
-    /* 0x18 */ nw4r::lyt::AnimTransform* mAnimTrans3;
-    /* 0x1C */ nw4r::lyt::AnimTransform* mAnimTrans4;
-    /* 0x20 */ nw4r::lyt::AnimTransform* mAnimTrans5;
-    /* 0x24 */ u8 field_0x24; // active flag
-    /* 0x25 */ u8 field_0x25; // phase flag (init 1)
-    /* 0x26 */ u8 field_0x26; // state machine index (0..6)
+    /* 0x04 */ nw4r::lyt::ArcResourceAccessor* mArcResAcc;
+    /* 0x08 */ nw4r::lyt::Layout* mpLayout;
+    /* 0x0C */ nw4r::lyt::AnimTransform* mAnimAnyKeyIn;
+    /* 0x10 */ nw4r::lyt::AnimTransform* mAnimAnyKeyLoop;
+    /* 0x14 */ nw4r::lyt::AnimTransform* mAnimAnyKeyOn; // a button was pressed
+    /* 0x18 */ nw4r::lyt::AnimTransform* mAnimIn;
+    /* 0x1C */ nw4r::lyt::AnimTransform* mAnimLoop;
+    /* 0x20 */ nw4r::lyt::AnimTransform* mAnimOut;
+    /* 0x24 */ u8 mActive; // drawn and updated. name-guess
+    /* 0x25 */ u8 mIdle; // 1 while no in, on or out animation runs
+    /* 0x26 */ u8 mState; // State
+    // mState. name-guess
+    enum State {
+        MENU_STATE_CLOSED = 0,
+        MENU_STATE_ANY_KEY_IN = 1,
+        MENU_STATE_ANY_KEY = 2,
+        MENU_STATE_ANY_KEY_ON = 3,
+        MENU_STATE_IN = 4,
+        MENU_STATE_LOOP = 5,
+        MENU_STATE_OUT = 6
+    };
 
     void build(nw4r::lyt::ArcResourceAccessor* arcResAcc);
     void update();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void release();
-    void activate();
-    void beginOutro();
-    void advanceToState4();
-    void beginFinal();
-    void stepState4();
-    void bindIntro();
-    void bindAnim1();
-    void bindAnim2();
-    void bindAnim3();
-    void bindAnim4();
-    void bindOutro();
+    void beginAnyKey();
+    void decideAnyKey(); // name-guess
+    void beginOpen();
+    void beginClose();
+    void skipIn(); // name-guess
+    void bindAnyKeyInAnim();
+    void bindAnyKeyLoopAnim();
+    void bindAnyKeyOnAnim();
+    void bindInAnim();
+    void bindLoopAnim();
+    void bindOutAnim();
     nw4r::math::VEC3 calcCursorPos(u8 val);
 
-    // State handlers dispatched through sStateFuncs[field_0x26].
-    void nop();
-    void onAnim0Done();
-    void tickAnim1();
-    void onAnim2Done();
-    void onAnim3Done();
-    void tickAnim4();
-    void onAnim5Done();
+    // One handler per state.
+    void stepClosed();
+    void stepAnyKeyIn();
+    void stepAnyKey();
+    void stepAnyKeyOn();
+    void stepIn();
+    void stepLoop();
+    void stepOut();
     static void (CTitleMenu::*sStateFuncs[7])();
 };
 
+// The title screen.
 class CTitle : public IWorkEvent {
 public:
     CTitle();
@@ -114,58 +117,55 @@ public:
     virtual bool OnFileEvent(CEventFile* pEventFile) override;
 
     /* 0x04 */ CLayoutRegion mMemRegion;
-    /* 0x14 */ CFileHandle* mFileHandle;
-    /* 0x18 */ nw4r::lyt::ArcResourceAccessor* mAccessor;
-    /* 0x1C */ u8 field_0x1C; // 1 once the layout is built
-    /* 0x1D */ u8 field_0x1D[0x03]; // padding
-    /* 0x20 */ ITitleMenu* field_0x20;
-    /* 0x24 */ u8 field_0x24; // phase/state
-    /* 0x25 */ s8 field_0x25; // menu selection index (-1 = none)
-    /* 0x26 */ u8 field_0x26[0x06]; // padding
+    /* 0x14 */ CFileHandle* mArcFile;
+    /* 0x18 */ nw4r::lyt::ArcResourceAccessor* mArcResAcc;
+    /* 0x1C */ u8 mLoaded; // 1 once the layouts are built
+    /* 0x1D */ u8 pad_0x1D[0x03];
+    /* 0x20 */ ITitleMenu* mpAction; // told the chosen entry. name-guess
+    /* 0x24 */ u8 mState; // State
+    /* 0x25 */ s8 mCursor; // menu entry; -1 until the check for save data has ended. name-guess
+    /* 0x26 */ u8 pad_0x26[0x06];
     /* 0x2C */ CTitleLogo mLogo;
     /* 0x48 */ CTitleMenu mMenu;
     /* 0x70 */ CCur18 mCur;
+    // mState. name-guess
+    enum State {
+        TITLE_STATE_CLOSED = 0,
+        TITLE_STATE_ANY_KEY_IN = 1,
+        TITLE_STATE_ANY_KEY = 2,
+        TITLE_STATE_ANY_KEY_ON = 3,
+        TITLE_STATE_IN = 4,
+        TITLE_STATE_SELECT = 5,
+        TITLE_STATE_OUT = 6
+    };
 
     void startLoad();
     void update();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void teardown();
     int isLoadDone();
-    int isAnimDone();
-    void showMenu();
-    void beginLogoOutro();
-    void beginMenuOutro();
+    int isIdle();
+    void beginOpen();
+    void beginClose();
+    void decideAnyKey(); // name-guess
     void moveCursorUp();
     void moveCursorDown();
     int confirmSelection();
-    void stepLogoMenu();
+    void skipIn(); // name-guess
 
-    // State handlers dispatched through sStateFuncs[field_0x24].
-    void nopA();
-    void setState2IfFlag();
-    void nopB();
-    void showTitle();
-    void enterSelection();
-    void nopC();
-    void resetState();
+    // One handler per state.
+    void stepClosed();
+    void stepAnyKeyIn();
+    void stepAnyKey();
+    void stepAnyKeyOn();
+    void stepIn();
+    void stepSelect();
+    void stepOut();
     static void (CTitle::*sStateFuncs[7])();
 }; // sizeof 0x88
 
-// C-linkage imports / retail short-name decls (retail stripped manglings in
-// this TU; keep linkage/signatures verbatim). noinline: retail calls each sub
-// ctor via bl, so the call must survive.
 void CTitle_fileEventCallback(void* a, unsigned int b, unsigned char v);
 int NandTitleFile(void (*pCallback)(void*, unsigned int, unsigned char));
-// Menu-cursor SFX cue (mangles to playUISound__FUl).
-// Cursor-position builder (retail calls it via bl, so keep it out of line).
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)
-
-
-namespace cf {
-
-class CfObjectMove;
-
-} // namespace cf
-

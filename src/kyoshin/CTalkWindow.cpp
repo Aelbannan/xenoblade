@@ -96,7 +96,7 @@ void TalkWin_ClearFlag_BDD0() { gTalkWinLiveCount = 0; }
 // ---------------------------------------------------------------------------
 // CTalkWindow::Init (us-8012c8a8)
 // Open a scratch region (CLayoutRegionScope RAII guard), allocate and prime the
-// tag processor, then dispatch on its +0x814 mode byte. Modes 0 and 8 build the
+// tag processor, then dispatch on the tag. CLEAR and SELECTOR build the
 // full talk layout (5 animations, font binding, message panes, corner
 // pictures), wires the page panes and registers the render callback.
 // ---------------------------------------------------------------------------
@@ -111,21 +111,20 @@ void CTalkWindow::Init() {
     mTagProc->Proc(mMsgBuffer, mObjectId, 38.0f, 38.0f);
     CTagProcessor* tagProc = mTagProc;
 
-    // The message's mode tag either opens another window (1-7) or shows the
-    // message in this one: 0 plain, 8 with page options.
-    u8 type = tagProc->field_814.field_00;
+    // The message either opens another window or is shown in this one.
+    u8 type = tagProc->mParam.mCode;
     switch (type) {
-    case 1: {
-        f32 wait = tagProc->field_814.field_08;
-        CUICfManager::queueFadeMenu(tagProc->field_814.field_06, 0, wait, -1.0f, -1.0f);
+    case TagParam::TAG_PARAM_CODE_FADE: {
+        f32 time = tagProc->mParam.mFadeTime;
+        CUICfManager::queueFadeMenu(tagProc->mParam.mFadeKind, 0, time, -1.0f, -1.0f);
         mRemoveRequest = 1;
         break;
     }
-    case 2:
-        CUIWindowManager::createQuestWin(tagProc->field_814.field_04, 0, 0);
+    case TagParam::TAG_PARAM_CODE_QUEST:
+        CUIWindowManager::createQuestWin(tagProc->mParam.mValue, 0, 0);
         mRemoveRequest = 1;
         break;
-    case 3: {
+    case TagParam::TAG_PARAM_CODE_INVISIBLE: {
         cf::CfObject* s3 = findObjectById(mObjectId);
         if (s3 != 0) {
             s3->setVisible(0);
@@ -133,29 +132,29 @@ void CTalkWindow::Init() {
         mRemoveRequest = 1;
         break;
     }
-    case 4:
+    case TagParam::TAG_PARAM_CODE_PRESENT:
         mRemoveRequest = 1;
         break;
-    case 5: {
+    case TagParam::TAG_PARAM_CODE_EXCHANGE: {
         cf::CfObject* s5 = findObjectById(mObjectId);
         CUIWindowManager::createItemExchange(s5->mDataIndex);
         mRemoveRequest = 1;
         break;
     }
-    case 6:
-        CUIWindowManager::createSelectShop(tagProc->field_814.field_04);
+    case TagParam::TAG_PARAM_CODE_SHOP:
+        CUIWindowManager::createSelectShop(tagProc->mParam.mValue);
         mRemoveRequest = 1;
         break;
-    case 7:
+    case TagParam::TAG_PARAM_CODE_MAKE_CRYSTAL:
         CUICfManager::queueMakeCrystalMenu();
         mRemoveRequest = 1;
         break;
-    case 0:
-    case 8: {
+    case TagParam::TAG_PARAM_CODE_CLEAR:
+    case TagParam::TAG_PARAM_CODE_SELECTOR: {
         // Full layout build: page index, layout + 5 animations from the
         // shared arc (re-acquired per build call), font binding, then the
         // message / corner panes.
-        mPageIndex = tagProc->field_814.field_02;
+        mPageIndex = tagProc->mParam.mType;
 
         buildLayout(&mLayout, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00.brlyt");
         bindLayoutAnimTransform(mLayout, &mAnimIn, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_in.brlan");
@@ -228,7 +227,7 @@ void CTalkWindow::Init() {
         mLayout->Animate(0);
 
         // Page-mode banner panes + the shared 'timg' page texture.
-        u8 opt = tagProc->field_814.field_01;
+        u8 opt = tagProc->mParam.mFlags;
         mLayout->GetRootPane()->
             FindPaneByName("win_n", true)->SetVisible(true);
         mLayout->GetRootPane()->
@@ -239,9 +238,9 @@ void CTalkWindow::Init() {
             0x74696d67, "mf70_cf00_twin_line_n.tpl", 0);
         playUISound(0x29);
 
-        // A plain message (type 0) has no option byte.
-        if (type != 0) {
-            if ((opt & 0x4) != 0) {
+        // A plain message has no options.
+        if (type != TagParam::TAG_PARAM_CODE_CLEAR) {
+            if ((opt & TagParam::TAG_PARAM_FLAG_TYPE) != 0) {
                 switch (mPageIndex) {
                 case 0:
                     mLayout->GetRootPane()->
@@ -283,15 +282,15 @@ void CTalkWindow::Init() {
                     break;
                 }
             }
-            if ((opt & 0x1) != 0) {
+            if ((opt & TagParam::TAG_PARAM_FLAG_TAIL_OFF) != 0) {
                 gTalkWinPageModeFlag = 1;
                 mLayout->GetRootPane()->
                     FindPaneByName("pic_tail_over", true)->SetVisible(false);
                 mLayout->GetRootPane()->
                     FindPaneByName("pic_tail_under", true)->SetVisible(false);
             }
-            if ((opt & 0x2) != 0) {
-                mPagePosIndex = tagProc->field_814.field_03;
+            if ((opt & TagParam::TAG_PARAM_FLAG_POS) != 0) {
+                mPagePosIndex = tagProc->mParam.mPos;
             }
         }
 

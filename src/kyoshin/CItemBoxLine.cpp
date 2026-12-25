@@ -2131,8 +2131,7 @@ void CItemBoxLine::ShowSlotCounts(u16 itemData) {
 
 // ============================================================================
 // ShowSlotCounters: show the item-slot panes, bind the per-kind counter text into
-// the three slots, then pick the slot-name format strings via the kind selector
-// (a compare ladder plus a jump-table switch) and refresh the pane colors.
+// the three slots, then show the name of the armour type and refresh the pane colors.
 // ============================================================================
 void CItemBoxLine::ShowSlotCounters(u16 itemData) {
     mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
@@ -2166,33 +2165,37 @@ void CItemBoxLine::ShowSlotCounters(u16 itemData) {
     setLayoutTextBoxNumber(mpLayout, "txt_value09", b);
     setLayoutTextBoxNumber(mpLayout, "txt_value22", c);
 
-    // Slot-name format ladder (kind selector). The range check and the three
-    // equality tests each branch to their case body; the bodies sit after the
-    // tests in retail order (0x32, 0x31, 0x30, 0x2e) with the default last.
+    // Name of the armour type.
     BdatHeader* selTable = ::cf::CfBdat::getItmEquipList();
     u8 sel = BdatGetU8Direct(selTable, "arm_type",
                            BdatGetItemId(itemData));
     char* name;
-    if ((u32)(sel - 4) <= 9) goto sel2e;
-    if ((int)sel == 3) goto sel32;
-    if ((int)sel == 2) goto sel31;
-    if ((int)sel == 1) goto sel30;
-    goto selElse;
-sel32:
-    name = BdatTouchStringCell("MNU_item", "name", 0x32);
-    goto selDone;
-sel31:
-    name = BdatTouchStringCell("MNU_item", "name", 0x31);
-    goto selDone;
-sel30:
-    name = BdatTouchStringCell("MNU_item", "name", 0x30);
-    goto selDone;
-sel2e:
-    name = BdatTouchStringCell("MNU_item", "name", 0x2e);
-    goto selDone;
-selElse:
-    name = 0;
-selDone:
+    switch (sel) {
+    case 3:
+        name = BdatTouchStringCell("MNU_item", "name", 0x32);
+        break;
+    case 2:
+        name = BdatTouchStringCell("MNU_item", "name", 0x31);
+        break;
+    case 1:
+        name = BdatTouchStringCell("MNU_item", "name", 0x30);
+        break;
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+        name = BdatTouchStringCell("MNU_item", "name", 0x2e);
+        break;
+    default:
+        name = 0;
+        break;
+    }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para24", name, 0);
 
     // Secondary slot-name switch (selectors 4..12 via jump table).

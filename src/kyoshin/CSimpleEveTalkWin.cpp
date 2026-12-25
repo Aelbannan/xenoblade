@@ -49,13 +49,11 @@ void CSimpleEveTalkWin::Init() {
     tagProc->Proc(mMsgBuf, mObjectId, 38.0f, 38.0f);
 
     CTagProcessorSE* tagFields = mTagProcessor;
-    if (tagFields->field_814.field_00 == TagParam::TAG_PARAM_CODE_FADE) {
-        // Tag processor claims the message needs no layout: play its voice
-        // and finish without building the window. Retail loads the 0x81C
-        // float before the 0x81A byte.
-        f32 voiceVol = tagFields->field_814.field_08;
-        u8 voiceId = tagFields->field_814.field_06;
-        CUICfManager::queueFadeMenu(voiceId, 0, voiceVol, -1.0f,
+    if (tagFields->mParam.mCode == TagParam::TAG_PARAM_CODE_FADE) {
+        // The message only asks for a fade: no window.
+        f32 fadeTime = tagFields->mParam.mFadeTime;
+        u8 fadeKind = tagFields->mParam.mFadeKind;
+        CUICfManager::queueFadeMenu(fadeKind, 0, fadeTime, -1.0f,
                       -1.0f);
         mRemoveRequest = 1;
         return;
@@ -273,9 +271,9 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
     tagProc->Proc(owner->mMsgBuf, owner->mObjectId, 38.0f, 38.0f);
 
     CTagProcessorSE* tagFields = owner->mTagProcessor;
-    if (tagFields->field_814.field_00 == TagParam::TAG_PARAM_CODE_FADE) {
-        f32 voiceVol = tagFields->field_814.field_08;
-        u8 voiceId = tagFields->field_814.field_06;
+    if (tagFields->mParam.mCode == TagParam::TAG_PARAM_CODE_FADE) {
+        f32 voiceVol = tagFields->mParam.mFadeTime;
+        u8 voiceId = tagFields->mParam.mFadeKind;
         CUICfManager::queueFadeMenu(voiceId, 0, voiceVol, -1.0f,
                       -1.0f);
         owner->mRemoveRequest = 1;

@@ -1,6 +1,3 @@
-// Decomp of kyoshin/CTutorialList.
-// Tutorial list widget (IWorkEvent): loads the list layout, owns the cursor,
-// scrollbar, sort menu and the tutorial id table.
 
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CScrollBar.hpp"
@@ -17,18 +14,15 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 
-// Layout / BDAT helpers with unmangled retail names.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 
-// .sdata2 u16 -> f32 conversion goes through MWCC's 0x4330-magic double.
-// Global term/active flag: the loaded common BDAT table (.sbss word, sda21).
-BdatHeader* sTutorialListBdatData;  // name-guess: cached CBdat::getFP("MNU_ttrl") BDAT entry; only this TU reads/writes it
+// The MNU_ttrl table. name-guess
+BdatHeader* sTutorialListBdatData;
 
 // Overlay structs for OnFileEvent's 'timg' message resource: the resource
 // object holds a chain whose first field points at the u16 row/column pair
@@ -45,7 +39,6 @@ struct CTutorialMsgObj {
     CTutorialMsgChain* chain;  // 0x8
 };
 
-// Id table ctor: zero the three summary halfwords.
 CTutorialIdTable::CTutorialIdTable() {
     mCount = 0;
     mSelRow = 0;
@@ -54,11 +47,7 @@ CTutorialIdTable::CTutorialIdTable() {
 
 CTutorialIdTable::~CTutorialIdTable() {}
 
-// Rebuild the tutorial id table: collect every active tutorial whose BDAT
-// category matches the filter (all of them when filter==0), sort ascending by
-// name key, then locate the target id to derive the row/scroll split stored
-// after the table.
-// -O4,s (unit) keeps the retail rolled mtctr/bdnz loops.
+// Collects the seen tutorials of a category (all for 0) in display order and looks for the row of the target.
 void CTutorialIdTable::Rebuild(u16 target, int filter) {
     if (sTutorialListBdatData == 0) return;
     mCount = 0;
@@ -110,22 +99,17 @@ void CTutorialIdTable::Rebuild(u16 target, int filter) {
     }
 }
 
-
-
 u16 CTutorialIdTable::GetEntryIdAt(u16 index) {
     if (index >= mCount)
         return 0;
     return mIds[index];
 }
 
-// Tutorial list constructor (retail __ct__13CTutorialListFUs). Members are
-// constructed in declaration order from the init list; the body then rebuilds
-// the scrollbar, sort menu and id table by assigning from temporaries.
 CTutorialList::CTutorialList(u16 targetId)
-    : mRegion(), mFileHandle0(0), mFileHandle1(0), mAccessor(0), mLayout(0),
-      mAnim24(0), mAnim28(0), mCursor(0), mScrollBar(0), mSortMenu(),
-      mActive(0), mState175(TUTORIAL_LIST_STATE_IDLE), mListVisible(0), mInitialized(1),
-      mSelRow(0), mScrollBase(0), mTargetId(targetId), mSortCategory(0), mIdTable() {
+    : mMemRegion(), mArcFile(0), mBdatFile(0), mArcResAcc(0), mpLayout(0),
+      mAnimIn(0), mAnimInfoIn(0), mCursor(0), mScrollBar(0), mSortMenu(),
+      mLoaded(0), mState(TUTORIAL_LIST_STATE_IDLE), mReady(0), mIdle(1),
+      mCursorRow(0), mTopRow(0), mTargetId(targetId), mSortCategory(0), mIdTable() {
     mScrollBar = CScrollBar(1);
     mSortMenu = CSortMenu();
     mIdTable = CTutorialIdTable();
@@ -133,93 +117,80 @@ CTutorialList::CTutorialList(u16 targetId)
 
 CTutorialList::~CTutorialList() {}
 
-// File loading: request the list file and the common archive file, then
-// initialise the scrollbar and the sort-menu sub-object.
-void CTutorialList::TutorialList_LoadLayoutFiles() {
-    mFileHandle0 = CDeviceFile::readFile(
+void CTutorialList::load() {
+    mArcFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/TutorialList.arc", this, 0, 0);
-    mFileHandle1 = CDeviceFile::readCommonArchiveFile(
+    mBdatFile = CDeviceFile::readCommonArchiveFile(
         KyoshinHeap::getMenuBdatBuffer(),
         "/common/jp/bdat_menu_ttrl.bin", this, 0, 0);
     mScrollBar.loadLayoutArc();
     mSortMenu.Init();
-    mListVisible = 0;
+    mReady = 0;
 }
 
-// Per-frame update: dispatch on the anim state byte, animate the layout, then
-// move the cursor, scrollbar and sort-menu sub-object.
-void CTutorialList::TutorialList_UpdatePerFrame() {
-    if (mActive == 0) return;
-    switch (mState175) {
-    case TUTORIAL_LIST_STATE_OPEN_ANIM24:
-        TutorialList_OnOpenAnimDone();
+void CTutorialList::update() {
+    if (mLoaded == 0) return;
+    switch (mState) {
+    case TUTORIAL_LIST_STATE_IN:
+        stepIn();
         break;
-    case TUTORIAL_LIST_STATE_OPEN_ANIM28:
-        TutorialList_OnIdleAnimDone();
+    case TUTORIAL_LIST_STATE_INFO_IN:
+        stepInfoIn();
         break;
-    case TUTORIAL_LIST_STATE_CLOSE_ANIM28:
-        TutorialList_OnCloseAnimRewind();
+    case TUTORIAL_LIST_STATE_INFO_OUT:
+        stepInfoOut();
         break;
-    case TUTORIAL_LIST_STATE_CLOSE_ANIM24:
-        TutorialList_OnShutdownAnimRewind();
+    case TUTORIAL_LIST_STATE_OUT:
+        stepOut();
         break;
     }
-    mLayout->Animate(0);
+    mpLayout->Animate(0);
     mCursor.Update();
     mScrollBar.UpdateDispatch();
     mSortMenu.Move();
 }
 
-// Render the tutorial list when the visible gate byte is set: draw the
-// layout, scrollbar, sort menu and cursor with the given draw info.
-void CTutorialList::TutorialList_DrawVisible(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mActive != 0) {
-        drawLayout(mLayout, drawInfo, 0, 1);
+void CTutorialList::draw(nw4r::lyt::DrawInfo* drawInfo) {
+    if (mLoaded != 0) {
+        drawLayout(mpLayout, drawInfo, 0, 1);
         mScrollBar.draw(drawInfo);
         mSortMenu.Draw(drawInfo);
         mCursor.DrawLayout(drawInfo);
     }
 }
 
-// Release the list widget: free the CBdat index, close the two file handles,
-// release the bound layout and resource accessor, then run the
-// cursor/scrollbar/sort-menu/region teardown helpers.
-void CTutorialList::TutorialList_ReleaseResources() {
+void CTutorialList::teardown() {
     CBdat::clearEntry(4);
-    closeFileHandle(&mFileHandle0);
-    closeFileHandle(&mFileHandle1);
-    mActive = 0;
-    if (mLayout != 0) {
-        delete mLayout;
-        mLayout = 0;
+    closeFileHandle(&mArcFile);
+    closeFileHandle(&mBdatFile);
+    mLoaded = 0;
+    if (mpLayout != 0) {
+        delete mpLayout;
+        mpLayout = 0;
     }
-    releaseArcResourceAccessor(mAccessor);
+    releaseArcResourceAccessor(mArcResAcc);
     sTutorialListBdatData = 0;
     mCursor.cleanup();
     mScrollBar.Teardown();
     mSortMenu.Term();
-    mRegion.deleteRegion();
+    mMemRegion.deleteRegion();
 }
 
-int CTutorialList::TutorialList_IsListVisible() {
-    // Inner test written as != so MWCC emits beq-forward + li-tail like retail.
+int CTutorialList::isReady() {
     if (mScrollBar.isVisible() == 0)
         return 0;
     if (mSortMenu.IsReady() != 0)
-        return mListVisible;
+        return mReady;
     return 0;
 }
 
-int CTutorialList::TutorialList_IsInitialized() { return mInitialized; }
+int CTutorialList::isIdle() { return mIdle; }
 
-// Initialise the list widget: latch the state byte, clear the initialised
-// flag, seed the scrollbar fade colours and sizes, then run the two
-// per-frame helpers.
-void CTutorialList::TutorialList_OpenListInit() {
-    if (mState175 != TUTORIAL_LIST_STATE_IDLE) return;
-    mState175 = TUTORIAL_LIST_STATE_OPEN_ANIM24;
-    mInitialized = 0;
-    TutorialList_EnableOpenAnims();
+void CTutorialList::beginOpen() {
+    if (mState != TUTORIAL_LIST_STATE_IDLE) return;
+    mState = TUTORIAL_LIST_STATE_IN;
+    mIdle = 0;
+    enableInAnim();
 
     f32 v[3];
     v[0] = 144.0f;
@@ -227,29 +198,23 @@ void CTutorialList::TutorialList_OpenListInit() {
     v[2] = 0.0f;
     mScrollBar.InitRootPane(reinterpret_cast<const nw4r::math::VEC3*>(v));
     mScrollBar.UpdateThumb(0xa, mIdTable.mCount);
-    mScrollBar.PlaceThumb(mScrollBase);
-    TutorialList_UpdateRowTexts();
-    TutorialList_MoveCursorToRow();
+    mScrollBar.PlaceThumb(mTopRow);
+    updateRowTexts();
+    moveCursor();
 }
 
-// Start closing the list once anim state 3 is reached: latch state 4, clear
-// the initialised flag, swap the anim transforms, park the cursor, request
-// the scrollbar scroll-out and play sound 6.
-void CTutorialList::TutorialList_BeginClose() {
-    if (mState175 == TUTORIAL_LIST_STATE_ACTIVE) {
-        mState175 = TUTORIAL_LIST_STATE_CLOSE_ANIM28;
-        mInitialized = 0;
-        TutorialList_EnableCloseAnims();
+void CTutorialList::beginClose() {
+    if (mState == TUTORIAL_LIST_STATE_OPEN) {
+        mState = TUTORIAL_LIST_STATE_INFO_OUT;
+        mIdle = 0;
+        enableInfoAnim();
         mCursor.SetVisible(0);
         mScrollBar.requestScrollOut();
         playUISound(6);
     }
 }
 
-// Page up: wheel the sort menu back one page when idle; when the menu is
-// still animating, decrement the page byte and wrap to the previous 10-row
-// block of the content.
-void CTutorialList::TutorialList_PageUpIdle() {
+void CTutorialList::cursorUp() {
     if (mSortMenu.IsOpen() != 0) {
         if (mSortMenu.IsIdle() == 0)
             return;
@@ -257,39 +222,34 @@ void CTutorialList::TutorialList_PageUpIdle() {
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
         mCursor.setRootPaneTranslate(&pos);
     } else {
-        // idle page-up: wrap to the previous 10-row block of the content
-        u8 page = mSelRow;
+        u8 page = mCursorRow;
         u16 content = mIdTable.mCount;
         u8 cnt8 = (u8)content;
-        mSelRow = page - 1;
+        mCursorRow = page - 1;
         if ((s8)(u8)(page - 1) < 0) {
-            mSelRow = 0;
-            s16 sel = mScrollBase;
-            mScrollBase = sel - 1;
-            // explicit (s16) conversion -> separate subi + extsh. like retail
+            mCursorRow = 0;
+            s16 sel = mTopRow;
+            mTopRow = sel - 1;
             if ((s16)(sel - 1) < 0) {
                 if (cnt8 >= 10) {
-                    mSelRow = 9;
-                    mScrollBase = cnt8 - 10;
+                    mCursorRow = 9;
+                    mTopRow = cnt8 - 10;
                 } else {
-                    // retail reuses the zero reg here: both stores are 0
-                    mSelRow = cnt8 - 1;
-                    mScrollBase = 0;
+                    mCursorRow = cnt8 - 1;
+                    mTopRow = 0;
                     if ((s8)(u8)(cnt8 - 1) < 0)
-                        mSelRow = 0;
+                        mCursorRow = 0;
                 }
             }
         }
-        TutorialList_UpdateRowTexts();
-        TutorialList_MoveCursorToRow();
-        mScrollBar.PlaceThumb(mScrollBase);
+        updateRowTexts();
+        moveCursor();
+        mScrollBar.PlaceThumb(mTopRow);
     }
     playUISound(1);
 }
 
-// Page up (alt): same gate shape as PageUpIdle but with different wrap
-// arithmetic on the page/selection bytes.
-void CTutorialList::TutorialList_PageUpWrap() {
+void CTutorialList::cursorDown() {
     if (mSortMenu.IsOpen() != 0) {
         if (mSortMenu.IsIdle() == 0)
             return;
@@ -297,36 +257,33 @@ void CTutorialList::TutorialList_PageUpWrap() {
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
         mCursor.setRootPaneTranslate(&pos);
     } else {
-        // idle page-up: step the page byte and wrap to the previous block
         u8 count = (u8)mIdTable.mCount;
         if (count >= 10) {
-            mSelRow = mSelRow + 1;
-            if (mSelRow >= 10) {
+            mCursorRow = mCursorRow + 1;
+            if (mCursorRow >= 10) {
                 int limit = count - 10;
-                mSelRow = 9;
-                mScrollBase = mScrollBase + 1;
-                if ((int)mScrollBase > limit) {
-                    mSelRow = 0;
-                    mScrollBase = 0;
+                mCursorRow = 9;
+                mTopRow = mTopRow + 1;
+                if ((int)mTopRow > limit) {
+                    mCursorRow = 0;
+                    mTopRow = 0;
                 }
             }
         } else {
-            mSelRow = mSelRow + 1;
-            if ((s8)(u8)mSelRow >= count) {
-                mSelRow = 0;
-                mScrollBase = 0;
+            mCursorRow = mCursorRow + 1;
+            if ((s8)(u8)mCursorRow >= count) {
+                mCursorRow = 0;
+                mTopRow = 0;
             }
         }
-        TutorialList_UpdateRowTexts();
-        TutorialList_MoveCursorToRow();
-        mScrollBar.PlaceThumb(mScrollBase);
+        updateRowTexts();
+        moveCursor();
+        mScrollBar.PlaceThumb(mTopRow);
     }
     playUISound(1);
 }
 
-// Page down: advance one page while the sort menu is busy; otherwise wheel it
-// forward and move the cursor onto the new entry.
-void CTutorialList::TutorialList_PageDownStep() {
+void CTutorialList::pageUp() {
     if (mSortMenu.IsOpen() != 0) {
         if (mSortMenu.IsIdle() == 0)
             return;
@@ -336,31 +293,29 @@ void CTutorialList::TutorialList_PageDownStep() {
     } else {
         u8 count = (u8)mIdTable.mCount;
         if (count >= 10) {
-            s16 sel = mScrollBase;
+            s16 sel = mTopRow;
             s16 v = sel - 10;
-            mScrollBase = v;
+            mTopRow = v;
             if (v < 0) {
-                // page byte = last row of the previous block; clamp when negative
+                // The last row of the page before, unless there is none.
                 int b = v + 9;
-                mSelRow = b;
-                mScrollBase = 0;
+                mCursorRow = b;
+                mTopRow = 0;
                 if ((s8)(u8)b < 0)
-                    mSelRow = 0;
+                    mCursorRow = 0;
             }
         } else {
-            mSelRow = 0;
-            mScrollBase = 0;
+            mCursorRow = 0;
+            mTopRow = 0;
         }
-        TutorialList_UpdateRowTexts();
-        TutorialList_MoveCursorToRow();
-        mScrollBar.PlaceThumb(mScrollBase);
+        updateRowTexts();
+        moveCursor();
+        mScrollBar.PlaceThumb(mTopRow);
     }
     playUISound(1);
 }
 
-// Page down (alt): busy path wheels the menu forward; idle path advances the
-// selection by 10 and re-derives the page byte.
-void CTutorialList::TutorialList_PageDownBlock() {
+void CTutorialList::pageDown() {
     if (mSortMenu.IsOpen() != 0) {
         if (mSortMenu.IsIdle() == 0)
             return;
@@ -368,57 +323,53 @@ void CTutorialList::TutorialList_PageDownBlock() {
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
         mCursor.setRootPaneTranslate(&pos);
     } else {
-        // idle page-down: advance one full 10-row block
         u8 count = (u8)mIdTable.mCount;
         if (count >= 10) {
             int limit = count - 10;
-            s16 v = mScrollBase + 10;
-            mScrollBase = v;
+            s16 v = mTopRow + 10;
+            mTopRow = v;
             if ((int)v > limit) {
                 u8 d = (u8)((int)v - limit);
-                mSelRow = d;
-                mScrollBase = limit;
+                mCursorRow = d;
+                mTopRow = limit;
                 if ((s8)d >= 10)
-                    mSelRow = 9;
+                    mCursorRow = 9;
             }
         } else {
             // keep the decrement unmasked in an int so retail's single-reg
             // subi/stb/extsb shape is reproduced
             int last = count - 1;
-            mSelRow = last;
-            mScrollBase = 0;
+            mCursorRow = last;
+            mTopRow = 0;
             if ((s8)(u8)last < 0)
-                mSelRow = 0;
+                mCursorRow = 0;
         }
-        TutorialList_UpdateRowTexts();
-        TutorialList_MoveCursorToRow();
-        mScrollBar.PlaceThumb(mScrollBase);
+        updateRowTexts();
+        moveCursor();
+        mScrollBar.PlaceThumb(mTopRow);
     }
     playUISound(1);
 }
 
-u16 CTutorialList::TutorialList_GetSelectedEntryId() {
-    return mIdTable.GetEntryIdAt((u16)(mSelRow + mScrollBase));
+u16 CTutorialList::getSelectedId() {
+    return mIdTable.GetEntryIdAt((u16)(mCursorRow + mTopRow));
 }
 
-void CTutorialList::TutorialList_RefreshRowTexts() { TutorialList_UpdateRowTexts(); }
+void CTutorialList::refreshRowTexts() { updateRowTexts(); }
 
-// Confirm/open: while the sort menu is animating just refresh cursor/page
-// text; on first open resolve the two anchor panes around the scrollbar,
-// place the sort menu there, rebuild its entries and move the cursor onto the
-// selected row.
-void CTutorialList::TutorialList_ConfirmOpenMenu() {
+// Closes the category menu, or opens it next to its button.
+void CTutorialList::toggleSortMenu() {
     if (mSortMenu.IsOpen() != 0) {
         if (mSortMenu.IsIdle() == 0)
             return;
         mCursor.SetVisible(1);
         mSortMenu.Close();
-        TutorialList_UpdateTitleText();
-        TutorialList_MoveCursorToRow();
+        updateSortText();
+        moveCursor();
         playUISound(6);
         return;
     }
-    nw4r::lyt::Pane* root = mLayout->GetRootPane();
+    nw4r::lyt::Pane* root = mpLayout->GetRootPane();
     // Both panes resolved inline in the call: MWCC evaluates args
     // right-to-left, so the bar pane (arg 3) is looked up and spilled first.
     nw4r::math::VEC3 pos = ScalePaneWorldPos(
@@ -426,7 +377,7 @@ void CTutorialList::TutorialList_ConfirmOpenMenu() {
                   root->FindPaneByName("nul_proportion", true),
                   root);
     mSortMenu.SetPos(&pos);
-    TutorialList_RebuildSortEntries();
+    fillSortMenu();
     mCursor.SetVisible(1);
     mSortMenu.Open();
     nw4r::math::VEC3 curPos = mSortMenu.GetCursorPos();
@@ -434,115 +385,96 @@ void CTutorialList::TutorialList_ConfirmOpenMenu() {
     playUISound(2);
 }
 
-// Tail-calls the sort menu's visibility query on the embedded sort menu.
-int CTutorialList::TutorialList_IsSortMenuActive() { return mSortMenu.IsOpen(); }
+int CTutorialList::isSortMenuOpen() { return mSortMenu.IsOpen(); }
 
-// Advance the list: gate on the sort-menu active/button flags, move the
-// cursor, refresh the sort menu, run the per-frame helpers and (when
-// requested) play the confirm sound.
-void CTutorialList::TutorialList_AdvanceSelection(int arg) {
+// Closes the category menu; silent for 1.
+void CTutorialList::closeSortMenu(int arg) {
     if (mSortMenu.IsOpen() == 0) return;
     if (mSortMenu.IsIdle() == 0) return;
     mCursor.SetVisible(1);
     mSortMenu.Close();
-    TutorialList_UpdateTitleText();
-    TutorialList_MoveCursorToRow();
+    updateSortText();
+    moveCursor();
     if (arg == 0) {
         playUISound(6);
     }
 }
 
-// Rebuild the list content once the sort menu finished loading: gate on the
-// sort-menu active/button flags, latch the page byte, rebuild the id table,
-// reset the page/selection ids, size the scrollbar to the content and play
-// the confirm sound.
-void CTutorialList::TutorialList_RebuildAfterLoad() {
+// Shows the category chosen in the menu.
+void CTutorialList::applySort() {
     if (mSortMenu.IsOpen() == 0) return;
     if (mSortMenu.IsIdle() == 0) return;
     u8 page = mSortMenu.GetCursor();
     mSortCategory = page;
     mIdTable.Rebuild(0, page);
-    mSelRow = 0;
-    mScrollBase = 0;
+    mCursorRow = 0;
+    mTopRow = 0;
     mScrollBar.UpdateThumb(0xa, mIdTable.mCount);
-    mScrollBar.PlaceThumb(mScrollBase);
-    TutorialList_AdvanceSelection(1);
-    TutorialList_UpdateRowTexts();
+    mScrollBar.PlaceThumb(mTopRow);
+    closeSortMenu(1);
+    updateRowTexts();
     playUISound(3);
 }
 
-int CTutorialList::TutorialList_GetMenuStateCode() {
+int CTutorialList::getKeyHelpId() {
     return (mSortMenu.IsOpen() != 0) + 0x73;
 }
 
-// Animation-finish handlers: the +0x24/+0x28 anim transform reached its end
-// frame -> latch the state byte and run the follow-up.
-void CTutorialList::TutorialList_OnOpenAnimDone() {
-    if (advanceAnimTransform(mAnim24, 1.0f) != 0) {
-        mState175 = TUTORIAL_LIST_STATE_OPEN_ANIM28;
-        TutorialList_EnableCloseAnims();
+void CTutorialList::stepIn() {
+    if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
+        mState = TUTORIAL_LIST_STATE_INFO_IN;
+        enableInfoAnim();
         mScrollBar.requestScrollIn();
     }
 }
 
-void CTutorialList::TutorialList_OnIdleAnimDone() {
-    if (advanceAnimTransform(mAnim28, 1.0f) != 0) {
-        mState175 = TUTORIAL_LIST_STATE_ACTIVE;
-        TutorialList_MoveCursorToRow();
-        mInitialized = 1;
+void CTutorialList::stepInfoIn() {
+    if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
+        mState = TUTORIAL_LIST_STATE_OPEN;
+        moveCursor();
+        mIdle = 1;
     }
 }
 
-void CTutorialList::TutorialList_OnCloseAnimRewind() {
-    if (AnimRewindFrame(mAnim28, 1.0f) != 0) {
-        mState175 = TUTORIAL_LIST_STATE_CLOSE_ANIM24;
-        TutorialList_EnableOpenAnims();
+void CTutorialList::stepInfoOut() {
+    if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
+        mState = TUTORIAL_LIST_STATE_OUT;
+        enableInAnim();
     }
 }
 
-void CTutorialList::TutorialList_OnShutdownAnimRewind() {
-    if (AnimRewindFrame(mAnim24, 1.0f) != 0) {
-        mState175 = TUTORIAL_LIST_STATE_IDLE;
-        mInitialized = 1;
+void CTutorialList::stepOut() {
+    if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
+        mState = TUTORIAL_LIST_STATE_IDLE;
+        mIdle = 1;
     }
 }
 
-// Disable the +0x28 anim transform and enable the +0x24 one.
-void CTutorialList::TutorialList_EnableOpenAnims() {
-    mLayout->SetAnimationEnable(mAnim28, false);
-    mLayout->SetAnimationEnable(mAnim24, true);
+void CTutorialList::enableInAnim() {
+    mpLayout->SetAnimationEnable(mAnimInfoIn, false);
+    mpLayout->SetAnimationEnable(mAnimIn, true);
 }
 
-// Re-enable the two anim transforms on the layout: mAnim24 disabled, mAnim28
-// enabled.
-void CTutorialList::TutorialList_EnableCloseAnims() {
-    mLayout->SetAnimationEnable(mAnim24, false);
-    mLayout->SetAnimationEnable(mAnim28, true);
+void CTutorialList::enableInfoAnim() {
+    mpLayout->SetAnimationEnable(mAnimIn, false);
+    mpLayout->SetAnimationEnable(mAnimInfoIn, true);
 }
 
-// Per-frame tutorial list upkeep. For each of the 10 rows: format the icon
-// pane name ("pic_icon%02d") and the title pane name ("txt_tit%02d"), resolve
-// the icon pane through the layout root-pane vtable call, and either push the
-// title text directly (empty string) or walk the text-lookup path keyed on
-// the id table.
-void CTutorialList::TutorialList_UpdateRowTexts() {
+void CTutorialList::updateRowTexts() {
     for (u32 i = 0; i < 10; i++) {
         char buf[0x20];
-        // Retail computes the id-table index early (live across the layout
-        // calls, kept in callee-saved r28); the mScrollBase read sign-extends
-        // (lha).
-        u8 idx = (u8)(i + mScrollBase);
+        u8 idx = (u8)(i + mTopRow);
         sprintf(buf, "pic_icon%02d", (u8)i + 1);
-        nw4r::lyt::Pane* pane = mLayout->GetRootPane();
+        nw4r::lyt::Pane* pane = mpLayout->GetRootPane();
         nw4r::lyt::Pane* text = pane->FindPaneByName(buf, true);
         text->SetVisible(false);
         sprintf(buf, "txt_tit%02d", (u8)i + 1);
         u16 sel = mIdTable.GetEntryIdAt(idx);
         if (sel == 0) {
-            LayoutSetTextBoxFmtValue(mLayout, buf, "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
         } else {
             char* txt = BdatGetPtrDirect(sTutorialListBdatData, "title", sel);
-            LayoutSetTextBoxFmtValue(mLayout, buf, txt, 0);
+            LayoutSetTextBoxFmtValue(mpLayout, buf, txt, 0);
             if (BdatGetU8Direct(sTutorialListBdatData, (const char*)("type"), sel) == 0) {
                 if (getGameFlag(sel + FLAG_TUTORIAL_READ) == 0) {
                     text->SetVisible(true);
@@ -552,25 +484,19 @@ void CTutorialList::TutorialList_UpdateRowTexts() {
     }
 }
 
-// Move the cursor onto the current tutorial row: format the page number,
-// resolve the root pane, find the page-name pane and the scrollbar thumb
-// pane, ask ScalePaneWorldPos for the position between them and feed it to the
-// cursor's Move virtual (vtable +0x10).
-void CTutorialList::TutorialList_MoveCursorToRow() {
+void CTutorialList::moveCursor() {
     char name[0x28];
-    sprintf(name, "nul_tit%02d", (int)mSelRow + 1);
+    sprintf(name, "nul_tit%02d", (int)mCursorRow + 1);
     mCursor.SetVisible(1);
     nw4r::lyt::Pane* pagePane =
-        mLayout->GetRootPane()->FindPaneByName(name, true);
+        mpLayout->GetRootPane()->FindPaneByName(name, true);
     nw4r::lyt::Pane* barPane =
-        mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    nw4r::math::VEC3 pos = ScalePaneWorldPos(pagePane, barPane, mLayout->GetRootPane());
+        mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(pagePane, barPane, mpLayout->GetRootPane());
     mCursor.setRootPaneTranslate(&pos);
 }
 
-// Rebuild the sort menu entries: reset the menu, push the four tutorial-row
-// labels (text ids 0x25-0x28) and select the current page.
-void CTutorialList::TutorialList_RebuildSortEntries() {
+void CTutorialList::fillSortMenu() {
     if (mSortMenu.IsOpen() != 0) return;
     mSortMenu.Clear();
     mSortMenu.Add(BdatTouchStringCell("MNU_main", "name", 0x25));
@@ -580,60 +506,50 @@ void CTutorialList::TutorialList_RebuildSortEntries() {
     mSortMenu.SetSelect(mSortCategory);
 }
 
-void CTutorialList::TutorialList_UpdateTitleText() {
+void CTutorialList::updateSortText() {
     char* text = BdatTouchStringCell("MNU_main", "name", mSortCategory + 0x25);
-    LayoutSetTextBoxFmtValue(mLayout, "txt_btn", text, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_btn", text, 0);
 }
 
-// Open the tutorial list once the layout resource finished loading: flag the
-// visible selection, rebuild the id table, copy the row/selection ids and run
-// the per-frame helper.
-void CTutorialList::TutorialList_OpenAfterFilesReady() {
-    if (mAccessor == 0 || mFileHandle1 != 0) return;
-    mListVisible = 1;
-    mActive = 1;
+// Shows the list once every file is there.
+void CTutorialList::setReady() {
+    if (mArcResAcc == 0 || mBdatFile != 0) return;
+    mReady = 1;
+    mLoaded = 1;
     mIdTable.Rebuild(mTargetId, 0);
-    mSelRow = (s8)mIdTable.mSelRow;
-    mScrollBase = mIdTable.mScrollBase;
-    TutorialList_UpdateRowTexts();
+    mCursorRow = (s8)mIdTable.mSelRow;
+    mTopRow = mIdTable.mScrollBase;
+    updateRowTexts();
 }
 
-// File-load completion callback: on the layout-archive handle, rebuild the
-// whole scene (region guard, arc accessor, layout + two anims, font binding,
-// message pane sizing, embedded cursor); on the shared-archive handle, hand
-// its data to the BDAT layer and latch the shared table pointer.
 bool CTutorialList::OnFileEvent(CEventFile* event) {
-    if (mFileHandle0 == event->mFileHandle) {
-        // Layout archive finished loading: rebuild the whole scene.
-        mRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000,
+    if (mArcFile == event->mFileHandle) {
+        mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000,
                              "CTutorialList", 0);
-        CLayoutRegionScope regionHost(&mRegion);
+        CLayoutRegionScope regionHost(&mMemRegion);
 
-        // getData() reads and clears the handle's buffer pointer.
-        u8* fileData = static_cast<u8*>(mFileHandle0->getData());
+        u8* fileData = static_cast<u8*>(mArcFile->getData());
         mtl::MemManager::setMemInitFlag(false);
 
-        mAccessor = CLibLayout::createArcResourceAccessor();
-        mAccessor->Attach(fileData, "arc");
+        mArcResAcc = CLibLayout::createArcResourceAccessor();
+        mArcResAcc->Attach(fileData, "arc");
 
-        buildLayout(&mLayout, mAccessor, "mf85_opt01_tutlist.brlyt");
-        bindLayoutAnimTransform(mLayout, &mAnim24, mAccessor,
+        buildLayout(&mpLayout, mArcResAcc, "mf85_opt01_tutlist.brlyt");
+        bindLayoutAnimTransform(mpLayout, &mAnimIn, mArcResAcc,
                                 "mf85_opt01_tutlist_in.brlan");
-        bindLayoutAnimTransform(mLayout, &mAnim28, mAccessor,
+        bindLayoutAnimTransform(mpLayout, &mAnimInfoIn, mArcResAcc,
                                 "mf85_opt01_tutlist_info_in.brlan");
 
-        // Bind the device font onto the layout's root pane. Retail hoists
-        // the root-pane fetch (+0x10 raw field) above the font lookup.
-        nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
+        nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
 
-        TutorialList_EnableOpenAnims();
-        mLayout->Animate(0);
+        enableInAnim();
+        mpLayout->Animate(0);
 
         char* title = BdatTouchStringCell("MNU_main", "name", 0x24);
-        LayoutSetTextBoxFmtValue(mLayout, "txt_btntit", title, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_btntit", title, 0);
 
-        // Pick the message archive variant from the game-manager mode.
+        // Icon of the button for the controller in use.
         const char* sel = cf::CfGameManager::isClassicController(-1) != 0
                               ? "fileID_2"
                               : "fileID_1";
@@ -642,38 +558,35 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         CTutorialMsgObj* obj =
             (CTutorialMsgObj*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, texName, 0);
         if (obj != 0) {
-            PaneSetTexPaletteByName(mLayout, "pic_soatbtn", (TPLPalette*)obj);
+            PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", (TPLPalette*)obj);
             // Row/col counts are lhz-loaded before the pane lookup; the
             // u16->f32 stores expand to MWCC's 0x4330-magic int-to-double
             // sequence against the .sdata2 pool constant.
             u16 row = obj->chain->pCoords->c2;
             u16 col = obj->chain->pCoords->c0;
-            nw4r::lyt::Pane* pane = mLayout->GetRootPane();
+            nw4r::lyt::Pane* pane = mpLayout->GetRootPane();
             pane = pane->FindPaneByName("pic_soatbtn", true);
             if (pane != 0) {
                 pane->SetSize(nw4r::lyt::Size(row, col));
             }
         }
 
-        TutorialList_UpdateTitleText();
+        updateSortText();
 
-        // Rebuild the embedded cursor: assignment from a temporary, then run
-        // the cursor layout-init virtual.
         mCursor = CCur18(CUICfManager_getArcResourceAccessor());
         mCursor.initLayout();
 
-        TutorialList_OpenAfterFilesReady();
-        mFileHandle0 = 0;
-        mRegion.validateHeap();
+        setReady();
+        mArcFile = 0;
+        mMemRegion.validateHeap();
         return true;
     }
-    if (mFileHandle1 == event->mFileHandle) {
-        // Shared archive hit: release its buffered data into the BDAT layer.
-        u8* data2 = static_cast<u8*>(mFileHandle1->getData());
+    if (mBdatFile == event->mFileHandle) {
+        u8* data2 = static_cast<u8*>(mBdatFile->getData());
         CBdat::setBdatEntry(4, data2);
         sTutorialListBdatData = CBdat::getInstance()->getFP("MNU_ttrl");
-        mFileHandle1 = 0;
-        TutorialList_OpenAfterFilesReady();
+        mBdatFile = 0;
+        setReady();
         return true;
     }
     return false;

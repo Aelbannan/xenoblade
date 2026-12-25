@@ -269,7 +269,7 @@ CMenuBattlePlayerState::~CMenuBattlePlayerState() {}
 
 void CMenuBattlePlayerState::Init() {
     mtl::MemManager::getHandleMEM2();
-    mMemRegion.createRegion(UIBattleGetWordEC(), 0x10E00, "CMenuBattlePlayerState", 0);
+    mMemRegion.createRegion(UIBattleGetHeap(), 0x10E00, "CMenuBattlePlayerState", 0);
 
     {
         CLayoutRegionScope regionGuard(&mMemRegion);
@@ -859,11 +859,11 @@ void CMenuBattlePlayerState::updateTensionGauge(CMenuBattlePlayerStateSlot* slot
 
 // ---------------------------------------------------------------------------
 // Target us-8010dbb0: per-slot face select. Picks one of the slot's three
-// face textures from the battle manager (UIBattleGetTableB8) by `mode`; a
+// face textures from the battle manager (UIBattleGetFaceTextures) by `mode`; a
 // missing texture resets the battle UI via UIBattleReleaseAll.
 // ---------------------------------------------------------------------------
 void CMenuBattlePlayerState::selectSlotAnim(CMenuBattlePlayerStateSlot* slot, s32 mode) {
-    TPLPalette* (*table)[3] = UIBattleGetTableB8();
+    TPLPalette* (*table)[3] = UIBattleGetFaceTextures();
     if (table != NULL) {
         // Retail lowers this as a switch: range tests 0/1 and 3/4 unsigned
         // with deferred case bodies in source order, equality test 2 last.

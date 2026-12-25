@@ -15,44 +15,18 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-// CSysWin advance helper (retail C-linkage; same declaration as CSystemWindow.hpp).
-
-// CSysWin content setters / advance-close helpers (retail unmangled names,
-// defined in CSysWin.cpp). sysWinApplyKind is declared by CSysWin.hpp.
-
-// Pane-name format helper (code_80135FDC.cpp, retail unmangled name).
-
-
-// cf::CfGameManager helper. Retail names it with the no-arg Fv suffix, but the
-// call site passes three zero args; declare the retail symbol verbatim under
-// C linkage so calls bind to it (same pattern as isClassicController in CSysWin.hpp).
-
-// cf::CfGameManager error-message helper (ErrWin_RegEntryS1_48E4 dispatches 0x29/0x24).
-// Retail ships the no-arg-Fv mangled name verbatim; keep it under C linkage so
-// the call site binds to the retail symbol (same pattern as createFollowCamera).
 namespace cf { class CfObjectMove; class CfObjectActor; }
 
-// Global window-active flags cleared by the Term functions (.sbss words).
 class CUIErrMesWin;
-extern CUIErrMesWin* sErrMesWinActiveFlag;  // the open window
-
-
-// Layout DrawInfo setup helper - retail emits the mangled name
-// SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo, so it is a plain C++ declaration.
+extern CUIErrMesWin* spErrMesWin;  // the open window
 
 class CScn;
-
 
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 
-// CProcess/CTask base (0x00-0x53): CDoubleListNode, vtable at +0x10, Move/Draw
-// ptmf hooks at +0x3C/+0x48. The retail object is CTTask<CUIErrMesWin>-derived
-// (retail emits Move__22CTTask<12CUIErrMesWin>Fv / Draw over the +0x3C/+0x48
-// hooks). Both interfaces are public bases, so their sub-objects sit right
-// after the task (IWorkEvent +0x54, IScnRender +0x58) and retail's RTTI base
-// list names them; MWCC emits the two secondary vtables itself.
+// Shows one message of MNU_sysmes until it is confirmed.
 class CUIErrMesWin : public CTTask<CUIErrMesWin>, public IWorkEvent, public IScnRender {
 public:
     CUIErrMesWin(CScn* scene, u16 msgId, u8 kind);
@@ -63,23 +37,33 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    void setState1();
-    void markReady();
-    void loadText();
-    void markActive4();
-    void onConfirm();
-    void markActive6();
-    void close();
+    void stepInit();
+    void stepLoading();
+    void stepOpen();
+    void stepOpening();
+    void stepInput();
+    void stepClosing();
+    void stepRemove();
 
-    // Per-frame handler of each window state (indexed by field_0x9C).
+    // Per-frame handler of each window state (indexed by mState).
     static void (CUIErrMesWin::*sStateFuncs[7])();
 
-    /* 0x5C */ CScn* mScene;         // +0x5C - owning scene
-    /* 0x60 */ CSysWin mSysWin;      // +0x60 - embedded system window
-    /* 0x9C */ u8 field_0x9C;        // window state byte (2=ready, 4=active)
+    /* 0x5C */ CScn* mScene;
+    /* 0x60 */ CSysWin mSysWin;
+    /* 0x9C */ u8 mState;        // State
     /* 0x9D */ u8 _9D;
-    /* 0x9E */ u16 field_0x9E;       // message id (string-pool index)
-    /* 0xA0 */ u8 field_0xA0;        // window kind
+    /* 0x9E */ u16 mMsgId;       // row of MNU_sysmes
+    /* 0xA0 */ u8 mKind;        // CSysWin kind
+    // mState. name-guess
+    enum State {
+        ERR_MES_STATE_INIT = 0,
+        ERR_MES_STATE_LOADING = 1,
+        ERR_MES_STATE_OPEN = 2,
+        ERR_MES_STATE_OPENING = 3,
+        ERR_MES_STATE_INPUT = 4,
+        ERR_MES_STATE_CLOSING = 5,
+        ERR_MES_STATE_REMOVE = 6
+    };
 };
 
 // Singleton creator. Returns 0 when the window already exists.

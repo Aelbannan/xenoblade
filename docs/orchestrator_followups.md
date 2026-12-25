@@ -8330,3 +8330,11 @@ Open:
 - switchSubAnim matches: the start angle and the turned angle are one variable, the walk speed is read through a getter. Doubt: blendFrames is set to 0 at its declaration and that value is never read, like leafRate and leafRate2 in the same function.
 - CActParamAnim is not finished: the order of the weak copy constructor of CVec3 is still open.
 - mutate.py tries two more kinds of edit: a value through a reference parameter, and an if chain against a switch.
+
+## Batch 109 (2026-12-25, lane w2)
+
+- Members and states of the floor map, collepedia, main menu, tag processor, title, quest list, tutorial, party and battle windows have names. Names taken only from use are marked name-guess.
+- The gotos of CMenuPause, CMenuPTGauge, CMenuKizunagram, CItemBoxGrid, CItemBoxLine and CQstLogList are gone with identical code.
+- CChain::isRunning and isTryExtend replace the helper chainIsBattleType and two copies of its test.
+- Doubt: CItemData::isKind9 is a const read next to the non-const getKind. The badge test needs it (getKind: 5 rows).
+- Placeholders left: CTagProcessorBase field_808 and field_80c, CFloorMap field_43.

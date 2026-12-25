@@ -15,10 +15,10 @@
 #include <stdio.h>
 #include "kyoshin/code_80135FDC_State.hpp"
 
-// Rows of the sort menu, and the row count.
+// Rows of the sort menu.
 CQstLogListEntry sQuestLogEntries[0x20];
-u32 sQuestEntryCount;
-s32 sQuestListScrollBase;
+u32 sSortEntryCount;
+s32 sQuestCount;
 u32 sSelectedQuestId;
 u32 sSelectedQuestIndex;
 u32 sSelectedQuestResource;
@@ -189,7 +189,7 @@ u16 QstData::FindIndex(u16 id) {
 }
 
 
-// name-guess: quest-pane vertex colour cached by this TU from the layout.
+// Colour of an ordinary row, read from the layout. name-guess
 u32 sQuestLogPaneColor = 0xFFFFFFFF;
 
 CQstLogListEntry::CQstLogListEntry(s8 filter, u8 sortKind, const char* text) {
@@ -198,18 +198,15 @@ CQstLogListEntry::CQstLogListEntry(s8 filter, u8 sortKind, const char* text) {
     sprintf(mText, "%s", text);
 }
 
-// Quest-log list constructor. Members come up in declaration order (the
-// CSortMenu/QstData wrappers run the retail ctor calls); the three re-init
-// blocks are assignments from temporaries, like the menu Init functions.
 CQstLogList::CQstLogList(u16 arg2)
-    : mFileHandle(0), mArcResAcc(0), mpLayout(0), mpAnim0(0), mpAnim1(0),
-      mCur18(0), mScrollBar(0), field_0x170(0), field_0x174(0), field_0x178(0),
-      mSortEnabled(1), mSortDescending(0), field_0x17B(0), field_0x17C(0),
-      field_0x17D(0), field_0x17E(0), field_0x180(arg2) {
+    : mArcFile(0), mArcResAcc(0), mpLayout(0), mAnimIn(0), mAnimInfoIn(0),
+      mCur18(0), mScrollBar(0), mLoaded(0), mState(QST_LOG_STATE_CLOSED), mReady(0),
+      mIdle(1), mSortMenuOpen(0), mSortCursor(0), mSortTop(0),
+      mCursorRow(0), mTopRow(0), mQuestId(arg2) {
     for (u32 i = 0; i < 0x20; i++) {
         sQuestLogEntries[(u8)i] = CQstLogListEntry();
     }
-    sQuestEntryCount = 0;
+    sSortEntryCount = 0;
 
     // CScrollBar's implicit operator= is emitted out of line (weak
     // __as__10CScrollBarFRC10CScrollBar) because the class is polymorphic.
@@ -220,32 +217,28 @@ CQstLogList::CQstLogList(u16 arg2)
 
 CQstLogList::~CQstLogList() {}
 
-// Loads the quest-log arc file into the mem2 handle,
-// then primes the scroll bar and sort menu layouts.
 void CQstLogList::LoadArc() {
-    mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), "menu/jp/QstLogList.arc",
+    mArcFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), "menu/jp/QstLogList.arc",
                                         this, 0, 0);
     mScrollBar.loadLayoutArc();
     mSortMenu.Init();
-    field_0x178 = 0;
+    mReady = 0;
 }
 
-// Per-frame update while the quest-log list is loaded: run the active open/
-// close animation step, then advance layout, cursor, scroll bar and sort menu.
 void CQstLogList::FrameUpdate() {
-    if (field_0x170 != 0) {
-        switch (field_0x174) {
-        case 1:
-            StepOpenAnim();
+    if (mLoaded != 0) {
+        switch (mState) {
+        case QST_LOG_STATE_IN:
+            StepIn();
             break;
-        case 2:
-            StepSortAnim();
+        case QST_LOG_STATE_INFO_IN:
+            StepInfoIn();
             break;
-        case 4:
-            RewindSortAnim();
+        case QST_LOG_STATE_INFO_OUT:
+            StepInfoOut();
             break;
-        case 5:
-            RewindOpenAnim();
+        case QST_LOG_STATE_OUT:
+            StepOut();
             break;
         }
         mpLayout->Animate(0);
@@ -255,10 +248,8 @@ void CQstLogList::FrameUpdate() {
     }
 }
 
-// Draws the layout plus the scroll bar, sort menu and cursor when the
-// quest-log layout is loaded (field_0x170).
 void CQstLogList::Draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if (field_0x170 != 0) {
+    if (mLoaded != 0) {
         drawLayout(mpLayout, drawInfo, 0, 1);
         mScrollBar.draw(drawInfo);
         mSortMenu.Draw(drawInfo);
@@ -266,11 +257,9 @@ void CQstLogList::Draw(nw4r::lyt::DrawInfo* drawInfo) {
     }
 }
 
-// Unload the quest-log screen: close the arc file handle, delete the layout,
-// release the resource accessor and tear down cursor/scroll bar/sort menu.
 void CQstLogList::Teardown() {
-    closeFileHandle(&mFileHandle);
-    field_0x170 = 0;
+    closeFileHandle(&mArcFile);
+    mLoaded = 0;
     if (mpLayout != 0) {
         delete mpLayout;
         mpLayout = 0;
@@ -282,46 +271,39 @@ void CQstLogList::Teardown() {
     mMemRegion.deleteRegion();
 }
 
-// Returns the quest-list's own "layout loaded" byte only when the scroll bar
-// AND the sort menu are both visible (mirrors CSortMenu::IsReady's
-// scrollbar-gate pattern).
-int CQstLogList::ScrollFlag() {
+int CQstLogList::IsReady() {
     if (mScrollBar.isVisible() == 0) {
         return 0;
     }
     if (mSortMenu.IsReady() != 0) {
-        return field_0x178;
+        return mReady;
     }
     return 0;
 }
 
-int CQstLogList::IsSortEnabled() { return mSortEnabled; }
+int CQstLogList::IsIdle() { return mIdle; }
 
-int CQstLogList::IsSortDescending() { return mSortDescending; }
+int CQstLogList::IsSortMenuOpen() { return mSortMenuOpen; }
 
-// Sort-menu open-in animation start (one-shot on mode 0): switch animations,
-// prime the scroll bar geometry and request scroll-in.
-void CQstLogList::BeginSortOpen() {
-    if (field_0x174 == 0) {
-        field_0x174 = 1;
-        mSortEnabled = 0;
-        ShowOpenAnim();
+void CQstLogList::BeginOpen() {
+    if (mState == QST_LOG_STATE_CLOSED) {
+        mState = QST_LOG_STATE_IN;
+        mIdle = 0;
+        EnableInAnim();
         MoveCursor();
         nw4r::math::VEC3 pos(214.0f, 118.0f, 0.0f);
         mScrollBar.InitRootPane(&pos);
-        mScrollBar.UpdateThumb(10, (u16)sQuestListScrollBase);
-        mScrollBar.PlaceThumb((u16)field_0x17E);
+        mScrollBar.UpdateThumb(10, (u16)sQuestCount);
+        mScrollBar.PlaceThumb((u16)mTopRow);
         mScrollBar.requestScrollIn();
     }
 }
 
-// Sort-menu exit callback: when the sort menu is closing (mode 3) switch to
-// mode 4, disable sorting and request scroll-bar out.
-void CQstLogList::EndSortMode(int flag) {
-    if (field_0x174 == 3) {
-        field_0x174 = 4;
-        mSortEnabled = 0;
-        ShowSortAnim();
+void CQstLogList::BeginClose(int flag) {
+    if (mState == QST_LOG_STATE_OPEN) {
+        mState = QST_LOG_STATE_INFO_OUT;
+        mIdle = 0;
+        EnableInfoAnim();
         mCur18.SetVisible(0);
         mScrollBar.requestScrollOut();
         if (flag != 0) {
@@ -330,156 +312,138 @@ void CQstLogList::EndSortMode(int flag) {
     }
 }
 
-// Quest-log scroll up. With the sort menu open, scroll up through its
-// options; otherwise step the row index (field_0x17D) back, wrapping through
-// the scroll position (field_0x17E) against the shared boundary.
 void CQstLogList::ScrollUp() {
-    if (mSortDescending != 0) {
+    if (mSortMenuOpen != 0) {
         mSortMenu.CursorUp();
         MoveCursor();
     } else {
-        u8 d = field_0x17D - 1;
-        field_0x17D = (s8)d;
+        u8 d = mCursorRow - 1;
+        mCursorRow = (s8)d;
         if ((s8)d < 0) {
-            field_0x17D = 0;
-            field_0x17E -= 1;
-            if (field_0x17E < 0) {
-                if (sQuestListScrollBase >= 10) {
-                    field_0x17D = 9;
-                    field_0x17E = sQuestListScrollBase - 10;
+            mCursorRow = 0;
+            mTopRow -= 1;
+            if (mTopRow < 0) {
+                if (sQuestCount >= 10) {
+                    mCursorRow = 9;
+                    mTopRow = sQuestCount - 10;
                 } else {
-                    u8 g = (u8)(sQuestListScrollBase - 1);
-                    field_0x17D = (s8)g;
-                    field_0x17E = 0;
+                    u8 g = (u8)(sQuestCount - 1);
+                    mCursorRow = (s8)g;
+                    mTopRow = 0;
                     if ((s8)g < 0) {
-                        field_0x17D = 0;
+                        mCursorRow = 0;
                     }
                 }
             }
         }
         RefreshRows();
         MoveCursor();
-        mScrollBar.PlaceThumb((u16)field_0x17E);
+        mScrollBar.PlaceThumb((u16)mTopRow);
     }
     playUISound(1);
 }
 
-// Quest-log scroll down. With the sort menu open, scroll down through its
-// options instead; otherwise advance the row index (field_0x17D), wrapping
-// through the scroll position (field_0x17E) against the shared boundary
-// (sQuestListScrollBase).
 void CQstLogList::ScrollDown() {
-    if (mSortDescending != 0) {
+    if (mSortMenuOpen != 0) {
         mSortMenu.CursorDown();
         MoveCursor();
     } else {
-        if (sQuestListScrollBase >= 10) {
-            u8 d = field_0x17D + 1;
-            field_0x17D = (s8)d;
+        if (sQuestCount >= 10) {
+            u8 d = mCursorRow + 1;
+            mCursorRow = (s8)d;
             if ((s8)d >= 10) {
-                s16 e = field_0x17E + 1;
-                field_0x17D = 9;
-                field_0x17E = e;
-                if (e > sQuestListScrollBase - 10) {
-                    field_0x17D = 0;
-                    field_0x17E = 0;
+                s16 e = mTopRow + 1;
+                mCursorRow = 9;
+                mTopRow = e;
+                if (e > sQuestCount - 10) {
+                    mCursorRow = 0;
+                    mTopRow = 0;
                 }
             }
         } else {
-            u8 d = field_0x17D + 1;
-            field_0x17D = (s8)d;
-            if ((s8)d >= sQuestListScrollBase) {
-                field_0x17D = 0;
-                field_0x17E = 0;
+            u8 d = mCursorRow + 1;
+            mCursorRow = (s8)d;
+            if ((s8)d >= sQuestCount) {
+                mCursorRow = 0;
+                mTopRow = 0;
             }
         }
         RefreshRows();
         MoveCursor();
-        mScrollBar.PlaceThumb((u16)field_0x17E);
+        mScrollBar.PlaceThumb((u16)mTopRow);
     }
     playUISound(1);
 }
 
-// Quest-log page up. With the sort menu open, page up through its options;
-// otherwise step the scroll position (field_0x17E) back by a page of 10.
 void CQstLogList::PageUp() {
-    if (mSortDescending != 0) {
+    if (mSortMenuOpen != 0) {
         mSortMenu.PageUp();
         MoveCursor();
     } else {
-        if (sQuestListScrollBase >= 10) {
-            s16 v = field_0x17E - 10;
-            field_0x17E = v;
+        if (sQuestCount >= 10) {
+            s16 v = mTopRow - 10;
+            mTopRow = v;
             if (v < 0) {
-                field_0x17D = (s8)(v + 9);
-                field_0x17E = 0;
-                if (field_0x17D < 0) {
-                    field_0x17D = 0;
+                mCursorRow = (s8)(v + 9);
+                mTopRow = 0;
+                if (mCursorRow < 0) {
+                    mCursorRow = 0;
                 }
             }
         } else {
-            field_0x17D = 0;
-            field_0x17E = 0;
+            mCursorRow = 0;
+            mTopRow = 0;
         }
         RefreshRows();
         MoveCursor();
-        mScrollBar.PlaceThumb((u16)field_0x17E);
+        mScrollBar.PlaceThumb((u16)mTopRow);
     }
     playUISound(1);
 }
 
-// Quest-log page down. With the sort menu open, page down through its
-// options; otherwise step the scroll position forward by a page of 10.
 void CQstLogList::PageDown() {
-    if (mSortDescending != 0) {
+    if (mSortMenuOpen != 0) {
         mSortMenu.PageDown();
         MoveCursor();
     } else {
-        if (sQuestListScrollBase >= 10) {
-            s16 v = field_0x17E + 10;
-            field_0x17E = v;
-            if (v > sQuestListScrollBase - 10) {
-                u8 b = (u8)(v - (sQuestListScrollBase - 10));
-                field_0x17D = (s8)b;
-                field_0x17E = sQuestListScrollBase - 10;
+        if (sQuestCount >= 10) {
+            s16 v = mTopRow + 10;
+            mTopRow = v;
+            if (v > sQuestCount - 10) {
+                u8 b = (u8)(v - (sQuestCount - 10));
+                mCursorRow = (s8)b;
+                mTopRow = sQuestCount - 10;
                 if ((s8)b >= 10) {
-                    field_0x17D = 9;
+                    mCursorRow = 9;
                 }
             }
         } else {
-            field_0x17D = (s8)(sQuestListScrollBase - 1);
-            field_0x17E = 0;
-            if (field_0x17D < 0) {
-                field_0x17D = 0;
+            mCursorRow = (s8)(sQuestCount - 1);
+            mTopRow = 0;
+            if (mCursorRow < 0) {
+                mCursorRow = 0;
             }
         }
         RefreshRows();
         MoveCursor();
-        mScrollBar.PlaceThumb((u16)field_0x17E);
+        mScrollBar.PlaceThumb((u16)mTopRow);
     }
     playUISound(1);
 }
 
-// Quest-log sort toggle. With the sort menu active, closing the menu (current
-// direction descending) resets the direction and rebuilds; otherwise the
-// sort-menu cursor is positioned under the list and the direction is enabled.
+// Opens the sort menu, or closes it without a choice.
 void CQstLogList::ToggleSort() {
     if (mSortMenu.IsIdle() == 0) {
         return;
     }
-    if (mSortDescending != 0) {
+    if (mSortMenuOpen != 0) {
         mCur18.SetVisible(1);
         mSortMenu.Close();
-        mSortDescending = 0;
+        mSortMenuOpen = 0;
         RefreshHeader();
         MoveCursor();
         playUISound(6);
     } else {
-        // Four live values here (self/pool base/root/pane1) drive the
-        // retail r28-r31 allocation.
-        // Nested-call argument form (right-to-left eval): pane1 is
-        // evaluated first and must survive the second FindPaneByName call,
-        // reproducing the retail r29/r30/r31 assignment.
         nw4r::lyt::Pane* root = mpLayout->GetRootPane();
         nw4r::math::VEC3 pos = ScalePaneWorldPos(root->FindPaneByName("nul_sort", true),
                       root->FindPaneByName("nul_proportion", true), root);
@@ -487,19 +451,18 @@ void CQstLogList::ToggleSort() {
         FillSortMenu();
         mCur18.SetVisible(1);
         mSortMenu.Open();
-        mSortDescending = 1;
+        mSortMenuOpen = 1;
         MoveCursor();
         playUISound(2);
     }
 }
 
-// Sort-menu confirm/select: rebuilds the quest list (QstLogList_RefreshHeader) and
-// re-sorts (QstLogList_MoveCursor) when the sort menu reports an active button.
+// Closes the sort menu.
 void CQstLogList::ConfirmSort(int flag) {
     if (mSortMenu.IsIdle() != 0) {
         mCur18.SetVisible(1);
         mSortMenu.Close();
-        mSortDescending = 0;
+        mSortMenuOpen = 0;
         RefreshHeader();
         MoveCursor();
         if (flag == 0) {
@@ -508,89 +471,85 @@ void CQstLogList::ConfirmSort(int flag) {
     }
 }
 
-// Sort-menu confirm: adopt the selected page/entry indices into the list,
-// reset the row cursor and rebuild; otherwise clear sorting once entries exist.
+// Takes the row of the sort menu, or, in the list, the quest.
 void CQstLogList::ApplySortSelection() {
-    if (mSortDescending != 0) {
+    if (mSortMenuOpen != 0) {
         if (mSortMenu.IsIdle() == 0) {
             return;
         }
-        field_0x17B = mSortMenu.GetCursor();
-        field_0x17C = mSortMenu.GetTop();
-        field_0x17D = 0;
-        field_0x17E = 0;
+        mSortCursor = mSortMenu.GetCursor();
+        mSortTop = mSortMenu.GetTop();
+        mCursorRow = 0;
+        mTopRow = 0;
         ConfirmSort(1);
         RefreshRows();
     } else {
-        if (sQuestListScrollBase > 0) {
-            mSortEnabled = 0;
+        if (sQuestCount > 0) {
+            mIdle = 0;
         }
     }
     playUISound(3);
 }
 
-// retail: lwz r0,sSelectedQuestId@sda21; clrlwi r3,r0,16 = (u16)global
 u32 CQstLogList::GetSelectedQuestLo() { return sSelectedQuestId & 0xFFFF; }
 
-void CQstLogList::StepOpenAnim() {
+void CQstLogList::StepIn() {
     f32 frame = 1.0f;
-    nw4r::lyt::AnimTransform* anim = mpAnim0;
+    nw4r::lyt::AnimTransform* anim = mAnimIn;
     if (advanceAnimTransform(anim, frame) != 0) {
-        field_0x174 = 2;
-        ShowSortAnim();
+        mState = QST_LOG_STATE_INFO_IN;
+        EnableInfoAnim();
     }
 }
 
-void CQstLogList::StepSortAnim() {
+void CQstLogList::StepInfoIn() {
     f32 frame = 1.0f;
-    nw4r::lyt::AnimTransform* anim = mpAnim1;
+    nw4r::lyt::AnimTransform* anim = mAnimInfoIn;
     if (advanceAnimTransform(anim, frame) != 0) {
-        field_0x174 = 3;
+        mState = QST_LOG_STATE_OPEN;
         mCur18.SetVisible(1);
         MoveCursor();
-        mSortEnabled = 1;
+        mIdle = 1;
     }
 }
 
-void CQstLogList::RewindSortAnim() {
-    if (AnimRewindFrame(mpAnim1, 1.0f) != 0) {
-        field_0x174 = 5;
-        ShowOpenAnim();
+void CQstLogList::StepInfoOut() {
+    if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
+        mState = QST_LOG_STATE_OUT;
+        EnableInAnim();
     }
 }
 
-void CQstLogList::RewindOpenAnim() {
-    if (AnimRewindFrame(mpAnim0, 1.0f) != 0) {
-        field_0x174 = 0;
-        mSortEnabled = 1;
+void CQstLogList::StepOut() {
+    if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
+        mState = QST_LOG_STATE_CLOSED;
+        mIdle = 1;
     }
 }
 
-void CQstLogList::ShowOpenAnim() {
-    mpLayout->SetAnimationEnable(mpAnim1, false);
-    mpLayout->SetAnimationEnable(mpAnim0, true);
+void CQstLogList::EnableInAnim() {
+    mpLayout->SetAnimationEnable(mAnimInfoIn, false);
+    mpLayout->SetAnimationEnable(mAnimIn, true);
 }
 
-void CQstLogList::ShowSortAnim() {
-    mpLayout->SetAnimationEnable(mpAnim0, false);
-    mpLayout->SetAnimationEnable(mpAnim1, true);
+void CQstLogList::EnableInfoAnim() {
+    mpLayout->SetAnimationEnable(mAnimIn, false);
+    mpLayout->SetAnimationEnable(mAnimInfoIn, true);
 }
 
-// Scroll-bar/page refresh helper.
+// Sorts the quests and shows the ten rows from the first visible one.
 void CQstLogList::RefreshRows() {
     u32 questId;
-    int row = field_0x17B + field_0x17C;
+    int row = mSortCursor + mSortTop;
     int filter = sQuestLogEntries[row].mFilter;
     u8 sortKind = sQuestLogEntries[row].mSortKind;
     ClearRows();
-    sQuestListScrollBase = 0;
+    sQuestCount = 0;
     mQstData.Sort(sortKind, (u8)filter);
 
-    // Rebuild the visible rows from the quest-info buffer, starting at the
-    // current scroll position; stop after ten rows or the list end.
     int i = 0;
     u16 total = mQstData.GetCount();
-    u32 cur = (u16)field_0x17E;
+    u32 cur = (u16)mTopRow;
     for (; (u16)cur < total; i++, cur++) {
         if (i >= 10) break;
         QstInfo* entry = mQstData.GetInfo((u16)cur);
@@ -599,33 +558,30 @@ void CQstLogList::RefreshRows() {
         u8 res = (u8)getGameFlag(questId + FLAG_QUEST);
         DrawRow(gQuestBdatTables[idx], questId,
                       (u8)(i + 1), res, entry->mShow, entry->mState);
-        if (i == field_0x17D) {
+        if (i == mCursorRow) {
             sSelectedQuestId = questId;
             sSelectedQuestIndex = idx;
             sSelectedQuestResource = res;
         }
     }
-    sQuestListScrollBase = total;
+    sQuestCount = total;
     if (mScrollBar.isVisible()) {
-        mScrollBar.UpdateThumb(10, (u16)sQuestListScrollBase);
+        mScrollBar.UpdateThumb(10, (u16)sQuestCount);
     }
 }
 
-// One quest-row display update: name pane, detail-pane text chain and the
-// icon pane. mode selects the icon resource key (0xFE/0xFF = unused-row
-// state, 1 = the active row's texture); a6 picks the color pool; a7 picks
-// the icon pane's resource key.
+// Fills one row: title, map, the icon of the quest flag (1 new, 0xFE and 0xFF done) and the icon of the
+// quest kind. A row to show is red.
 void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
-                                                    int mode, u8 a6, u8 a7) {
+                                                    int flag, u8 show, u8 state) {
     char buf[0x20];
     const char* str = BdatGetPtrDirect(name, "title", questId);
     sprintf(buf, "txt_tit%02d", index);
     LayoutSetTextBoxFmtValue(mpLayout, buf, (char*)str, 0);
     PaneSetVtxColorByName(mpLayout, buf,
-                  a6 != 0 ? 0xC81E1EFFu : sQuestLogPaneColor);
+                  show != 0 ? 0xC81E1EFFu : sQuestLogPaneColor);
 
-    // Detail text: BDAT lookup chain (name -> column A -> column B -> row
-    // string) formatted into the second pane.
+    // The map of the landmark of the person who gives the quest.
     u16 a = BdatGetU16Direct(name, "npc_id", questId);
     u16 b = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData, "rlt_lnd", a);
     u8 c = BdatGetU8ByTableKey("landmarklist", "mapID", b);
@@ -633,25 +589,22 @@ void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
     sprintf(buf, "txt_map%02d", index);
     LayoutSetTextBoxFmtValue(mpLayout, buf, (char*)str2, 0);
     PaneSetVtxColorByName(mpLayout, buf,
-                  a6 != 0 ? 0xC81E1EFFu : sQuestLogPaneColor);
+                  show != 0 ? 0xC81E1EFFu : sQuestLogPaneColor);
 
     sprintf(buf, "pic_icon%02d", index);
     nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
     const char* str3 = 0;
-    // Row-state icon: mode 1 = active-row texture, 0xFE/0xFF = unused-row
-    // state. Goto-chain keeps the mode==1 body in the fall-through like
-    // retail (if-else-if emits bne-skips with the wrong block order).
-    if ((u32)(mode - 0xFE) <= 1) goto modeFE;
-    if (mode == 1) goto modeOne;
-    goto iconDone;
-modeOne:
-    str3 = (const char*)mArcResAcc->GetResource(
-        0x74696D67u, "mf00_reg00_new.tpl", 0);
-    goto iconDone;
-modeFE:
-    str3 = (const char*)mArcResAcc->GetResource(
-        0x74696D67u, "mf00_reg00_cmp.tpl", 0);
-iconDone:
+    switch (flag) {
+    case 1:
+        str3 = (const char*)mArcResAcc->GetResource(
+            0x74696D67u, "mf00_reg00_new.tpl", 0);
+        break;
+    case 0xFE:
+    case 0xFF:
+        str3 = (const char*)mArcResAcc->GetResource(
+            0x74696D67u, "mf00_reg00_cmp.tpl", 0);
+        break;
+    }
     if (str3 != 0) {
         PaneSetTexPalette(pane1, (TPLPalette*)str3);
         pane1->SetVisible(true);
@@ -660,7 +613,7 @@ iconDone:
     sprintf(buf, "pic_icon%02d_00", index);
     nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
     const char* str4 = 0;
-    switch (a7) {
+    switch (state) {
     case 0:
         str4 = (const char*)mArcResAcc->GetResource(
             0x74696D67u, "mf00_reg00_qt01.tpl", 0);
@@ -682,8 +635,6 @@ iconDone:
     }
 }
 
-// Resets the ten quest-row panes: formats each pane name, clears its text
-// and hides empty panes.
 void CQstLogList::ClearRows() {
     char buf[0x20];
     u32 i = 1;
@@ -706,17 +657,13 @@ void CQstLogList::ClearRows() {
     } while (++i <= 10);
 }
 
-// Rebuild the quest list display: with the sort menu open, copy its selection
-// state into the cursor; otherwise format the quest icon pane name, position
-// the icon against the proportion pane and move the cursor to it.
-// Locals are declared buf/pos/tmp so the stack slots land at the retail
-// offsets (buf 0x20, pos 0x14, tmp 0x08) keeping r29/r30/r31 live (stmw).
+// Puts the cursor on the row of the sort menu or of the list.
 void CQstLogList::MoveCursor() {
     char buf[0x20];
-    if (mSortDescending != 0) {
+    if (mSortMenuOpen != 0) {
         mCur18.setRootPaneTranslate(&mSortMenu.GetCursorPos());
     } else {
-        sprintf(buf, "pic_icon%02d_00", field_0x17D + 1);
+        sprintf(buf, "pic_icon%02d_00", mCursorRow + 1);
         nw4r::lyt::Pane* pane1 =
             mpLayout->GetRootPane()->FindPaneByName(buf, true);
         nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()
@@ -726,55 +673,48 @@ void CQstLogList::MoveCursor() {
     }
 }
 
-// Re-populate the embedded sort menu's array from the shared quest text table
-// (one entry per logged quest) and select the current page.
 void CQstLogList::FillSortMenu() {
     if (mSortMenu.IsReady() == 0) {
         return;
     }
     mSortMenu.Clear();
-    for (u8 i = 0; i < (int)sQuestEntryCount; i++) {
+    for (u8 i = 0; i < (int)sSortEntryCount; i++) {
         mSortMenu.Add(sQuestLogEntries[i].mText);
     }
-    mSortMenu.SetSelect((u8)(field_0x17B + field_0x17C));
+    mSortMenu.SetSelect((u8)(mSortCursor + mSortTop));
 }
 
-// Rebuild the quest list display from the sort-menu/quest state: formats the
-// quest text pane name and loads the entry text (LayoutSetTextBoxText).
+// Shows the sorting in use.
 void CQstLogList::RefreshHeader() {
     LayoutSetTextBoxText(mpLayout, "txt_soat01",
-                  sQuestLogEntries[field_0x17B + field_0x17C].mText, 0);
+                  sQuestLogEntries[mSortCursor + mSortTop].mText, 0);
 }
 
-// File-load completion callback: builds the quest-log layout from the
-// freshly-loaded arc, primes the shared quest-text table with the four fixed
-// rows plus every quest type present in the BDAT quest table (sorted by its
-// sort key), then sizes the quest panes from the 'timg' message resource.
 bool CQstLogList::OnFileEvent(CEventFile* event) {
-    if (mFileHandle == event->mFileHandle) {
+    if (mArcFile == event->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000, "CQstLogList", 0);
         CLayoutRegionScope regionGuard(&mMemRegion);
 
-        void* fileData = mFileHandle->getData();
+        void* fileData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(fileData, "arc");
         buildLayout(&mpLayout, mArcResAcc, "mf30_qst_all.brlyt");
-        bindLayoutAnimTransform(mpLayout, &mpAnim0, mArcResAcc, "mf30_qst_all_in.brlan");
-        bindLayoutAnimTransform(mpLayout, &mpAnim1, mArcResAcc, "mf30_qst_all_info_in.brlan");
+        bindLayoutAnimTransform(mpLayout, &mAnimIn, mArcResAcc, "mf30_qst_all_in.brlan");
+        bindLayoutAnimTransform(mpLayout, &mAnimInfoIn, mArcResAcc, "mf30_qst_all_info_in.brlan");
         ApplyFontToTxtPanes(mpLayout->GetRootPane(),
                             CDeviceFont::getFontInfo(1)->getFont());
-        ShowOpenAnim();
+        EnableInAnim();
         mpLayout->Animate(0);
 
         mCur18 = CCur18(CUICfManager_getArcResourceAccessor());
         mCur18.initLayout();
 
         // The fixed sort choices come first, then one per map that has been visited.
-        sQuestLogEntries[sQuestEntryCount++] = CQstLogListEntry(-1, 0, BdatTouchStringCell("MNU_quest", "name", 0x44));
-        sQuestLogEntries[sQuestEntryCount++] = CQstLogListEntry(-1, 1, BdatTouchStringCell("MNU_quest", "name", 0x45));
-        sQuestLogEntries[sQuestEntryCount++] = CQstLogListEntry(-1, 2, BdatTouchStringCell("MNU_quest", "name", 0x46));
-        sQuestLogEntries[sQuestEntryCount++] = CQstLogListEntry(-1, 3, BdatTouchStringCell("MNU_quest", "name", 0x47));
+        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, 0, BdatTouchStringCell("MNU_quest", "name", 0x44));
+        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, 1, BdatTouchStringCell("MNU_quest", "name", 0x45));
+        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, 2, BdatTouchStringCell("MNU_quest", "name", 0x46));
+        sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(-1, 3, BdatTouchStringCell("MNU_quest", "name", 0x47));
 
         BdatHeader* landmarkTable = ::cf::CfBdat::spLandmarkListFileData;
         BdatHeader* mapTable = ::cf::CfBdat::spFldMapListFileData;
@@ -815,7 +755,7 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
 
         for (u8 k = 0; k < count; k++) {
             u8 mapId = maps[k];
-            sQuestLogEntries[sQuestEntryCount++] = CQstLogListEntry(mapId, 4, BdatGetPtrDirect(mapTable, "name", mapId));
+            sQuestLogEntries[sSortEntryCount++] = CQstLogListEntry(mapId, 4, BdatGetPtrDirect(mapTable, "name", mapId));
         }
 
         LayoutSetTextBoxFmtValue(mpLayout, "txt_soattit", BdatTouchStringCell("MNU_quest", "name", 2), 0);
@@ -842,19 +782,19 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
         RefreshRows();
 
         // Put the selection on the quest the menu was opened for.
-        u16 index = mQstData.FindIndex(field_0x180);
+        u16 index = mQstData.FindIndex(mQuestId);
         if (index < 10) {
-            field_0x17D = index;
-            field_0x17E = 0;
+            mCursorRow = index;
+            mTopRow = 0;
         } else {
-            field_0x17D = 9;
-            field_0x17E = index - 9;
+            mCursorRow = 9;
+            mTopRow = index - 9;
         }
         RefreshRows();
 
-        field_0x178 = 1;
-        field_0x170 = 1;
-        mFileHandle = 0;
+        mReady = 1;
+        mLoaded = 1;
+        mArcFile = 0;
         mMemRegion.validateHeap();
         return true;
     }

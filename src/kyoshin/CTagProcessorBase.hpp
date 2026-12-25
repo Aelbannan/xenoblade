@@ -9,16 +9,22 @@
 #include <nw4r/ut/ut_TagProcessorBase.h>
 #include <nw4r/ut/ut_Rect.h>
 
-/* Tag parameter block (12 bytes, retail tag-proc layout). */
+/* What the last tag of a message asks for. */
 struct TagParam {
-    u8 field_00;   // +0x00
-    u8 field_01;   // +0x01
-    u8 field_02;   // +0x02
-    u8 field_03;   // +0x03
-    u16 field_04;  // +0x04
-    u8 field_06;   // +0x06
-    u8 field_07;   // +0x07 (unused/padding)
-    f32 field_08;  // +0x08
+    u8 mCode; // +0x00 ParamCode
+    u8 mFlags; // +0x01 Flags: which of the next two are set
+    u8 mType; // +0x02 kind of the window. name-guess
+    u8 mPos; // +0x03 place of the window. name-guess
+    u16 mValue; // +0x04 quest id or shop id
+    u8 mFadeKind; // +0x06 fade out or in. name-guess
+    u8 pad_07; // +0x07
+    f32 mFadeTime; // +0x08 name-guess
+    // mFlags. name-guess
+    enum Flags {
+        TAG_PARAM_FLAG_TAIL_OFF = 1,
+        TAG_PARAM_FLAG_POS = 2,
+        TAG_PARAM_FLAG_TYPE = 4
+    };
 
     enum ParamCode {
         TAG_PARAM_CODE_CLEAR = 0,
@@ -39,13 +45,13 @@ struct TagParam {
     ~TagParam();
 
     TagParam& operator=(const TagParam& other) {
-        field_00 = other.field_00;
-        field_01 = other.field_01;
-        field_02 = other.field_02;
-        field_03 = other.field_03;
-        field_04 = other.field_04;
-        field_06 = other.field_06;
-        field_08 = other.field_08;
+        mCode = other.mCode;
+        mFlags = other.mFlags;
+        mType = other.mType;
+        mPos = other.mPos;
+        mValue = other.mValue;
+        mFadeKind = other.mFadeKind;
+        mFadeTime = other.mFadeTime;
         return *this;
     }
 };
@@ -66,36 +72,36 @@ struct CTagProcessorBase
     virtual u16* Proc(const void* src, u32 flags, f32 a, f32 b);
 
     // The message from the read position on.
-    u16* GetText() { return &mBuf[field_810]; }
+    u16* GetText() { return &mBuf[mReadPos]; }
 
     u16 mBuf[0x400];    // +0x04 message buffer (0x800 bytes)
-    u32 field_804;      // +0x804 talk-source index (findObjectById arg)
-    f32 field_808;      // +0x808 current char scale
-    f32 field_80c;      // +0x80c
-    u16 field_810;      // +0x810 next-tag write position
+    u32 mSpeakerId; // +0x804 object id of the speaker. name-guess
+    f32 field_808; // +0x808 Proc's third argument
+    f32 field_80c; // +0x80c Proc's last argument
+    u16 mReadPos; // +0x810 next character of mBuf. name-guess
     u8  pad_812[2];     // +0x812
-    TagParam field_814; // +0x814
+    TagParam mParam; // +0x814
 };
 
 struct CTagProcessor : public CTagProcessorBase {
     CTagProcessor();
     virtual ~CTagProcessor();
 
-    u16 field_820;       // +0x820 text-done flag
+    u16 mShownCount; // +0x820 position in the text box. name-guess
     u8  pad_822[2];      // +0x822
-    f32 field_824;       // +0x824 auto-advance speed (negative steps)
-    u32 field_828;       // +0x828
-    u8  field_82c;       // +0x82c name-display active flag
+    f32 mWaitTimer; // +0x824 frames spent at a wait tag. name-guess
+    u32 mSelectResult; // +0x828 the chosen answer, counted from 1; 0 none. name-guess
+    u8 mSelectActive; // +0x82c a choice is open. name-guess
     u8  pad_82d[3];      // +0x82d
-    s32 field_830;       // +0x830 name count
-    s32 field_834;       // +0x834 current name index (-1 = none)
-    s32 m838[3];         // +0x838 per-name char counts
-    s32 field_844;       // +0x844 input hold counter (init 10)
-    u32 field_848;       // +0x848 icon 1 id
-    u8  field_84c;       // +0x84c icon 1 pending flag
+    s32 mSelectCount; // +0x830 number of answers. name-guess
+    s32 mSelectCursor; // +0x834 answer under the cursor, -1 none. name-guess
+    s32 mSelectLengths[3]; // +0x838 characters of each answer. name-guess
+    s32 mSelectInputTimer; // +0x844 frames since the choice opened or the cursor moved. name-guess
+    u32 mNextAnim1; // +0x848 animation id for the speaker. name-guess
+    u8 mNextAnim1Pending; // +0x84c name-guess
     u8  pad_84d[3];      // +0x84d
-    u32 field_850;       // +0x850 icon 2 id
-    u8  field_854;       // +0x854 icon 2 pending flag
+    u32 mNextAnim2; // +0x850 animation id for the speaker. name-guess
+    u8 mNextAnim2Pending; // +0x854 name-guess
     u8  pad_855[3];      // +0x855
 };
 
@@ -103,17 +109,17 @@ struct CTagProcessorSE : public CTagProcessorBase {
     CTagProcessorSE();
     virtual ~CTagProcessorSE();
 
-    u16 field_820;       // +0x820 text-done flag
+    u16 mShownCount; // +0x820 position in the text box. name-guess
     u8  pad_822[2];      // +0x822
-    f32 field_824;       // +0x824
-    u32 field_828;       // +0x828
-    u8  field_82c;       // +0x82c
+    f32 mWaitTimer; // +0x824 frames spent at a wait tag. name-guess
+    u32 mNextAnim1; // +0x828 name-guess
+    u8 mNextAnim1Pending; // +0x82c name-guess
     u8  pad_82d[3];      // +0x82d
-    u32 field_830;       // +0x830
-    u8  field_834;       // +0x834
+    u32 mNextAnim2; // +0x830 name-guess
+    u8 mNextAnim2Pending; // +0x834 name-guess
     u8  pad_835[3];      // +0x835
-    u32 field_838;       // +0x838
-    u8  field_83c;       // +0x83c
+    u32 mNextAnim3; // +0x838 name-guess
+    u8 mNextAnim3Pending; // +0x83c name-guess
     u8  pad_83d[3];      // +0x83d
 };
 

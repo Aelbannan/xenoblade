@@ -515,7 +515,7 @@ void CMenuArtsSelect::Move() {
     switch (mState) {
     case ARTS_SELECT_WAIT:
         mDrawFlags |= 0x10;
-        if (UIBattleGetFlagE8() != 0) {
+        if (UIBattleIsReady() != 0) {
             refreshPaneTextures();
             playUISound(0x42);
             mState = ARTS_SELECT_OPENING;
@@ -542,7 +542,7 @@ void CMenuArtsSelect::Move() {
     case ARTS_SELECT_CLOSING:
         mDrawFlags |= 0x90;
         if (advanceAnimTransform(mBaseAnimOut, 1.0f) != 0) {
-            unk54 = 1;
+            mRemoveRequest = 1;
         }
         if (mDrawFlags & 0x2) {
             f32 frame = mBaseAnimOut->GetFrame();

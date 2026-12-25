@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/CPartyStateWin
-// Replace stubs with high-level C/C++ during decomp.
-
 #include "monolib.mch"
 #include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -37,29 +34,25 @@
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 
 CPartyStateWin::CPartyStateWin(CMenuPTState* menu, CScn* menuScene)
-    : mMenu(menu), mMenuScene(menuScene), mScene(0), mWork14(0), mTitleHelp(0, 0), mModelDisp(0),
+    : mMenu(menu), mMenuScene(menuScene), mScene(0), mView(0), mTitleHelp(0, 0), mModelDisp(0),
       mModelDispEquip(0, 0), mSysWin(0) {
-    field_6BE4 = PARTY_STATE_OPEN;
-    field_6BE5 = 0;
-    field_6BE8 = 0.0f;
+    mState = PARTY_STATE_OPEN;
+    mClosed = 0;
+    mInputTimer = 0.0f;
 }
 
 CPartyStateWin::~CPartyStateWin() {}
 
-// Factory for the party-state window. Builds the child work-thread view,
-// sizes the client rect from the shared window object, allocates the scene,
-// then constructs each embedded sub-object through a stack temp + copy
-// helper + temp-dtor sequence.
 void CPartyStateWin::OpenWindow() {
-    mWork14 = static_cast<CProc*>(CTaskGame::getInstance()->getThread())
+    mView = static_cast<CProc*>(CTaskGame::getInstance()->getThread())
                   ->pssCreateView("CPartyStateWin", CTaskGame::getInstance()->getView(), 0);
 
     CView* mainView = cf::CfGameManager::getMainView();
     ml::CRect16 rect = mainView->getRect();
-    mWork14->setRect(rect);
+    mView->setRect(rect);
 
-    mWork14->setClearColor(ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
-    mWork14->setMsgFlag4(false);
+    mView->setClearColor(ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
+    mView->setMsgFlag4(false);
 
     CPartyMemBudget mem;
     ScnInitParam param(mMenuScene, 0.0f, 0x20, 0x20, 0x10);
@@ -67,7 +60,7 @@ void CPartyStateWin::OpenWindow() {
 
     mScene = CScnNw4r::create(CTaskManager::GetRootProcScn(), "CPartyStateScn", 0x90000,
                               handle, &param);
-    mScene->swapViewParam(mWork14, 0);
+    mScene->swapViewParam(mView, 0);
     registerEffScene(mScene);
     mScene->getVirtualLight()->initLights2();
     mtl::MemManager::setOptimalAlloc(true);
@@ -89,17 +82,12 @@ void CPartyStateWin::OpenWindow() {
 
     mSysWin = CSysWin(0);
 
-    // Virtual dispatch (vtable +0x88) through a pointer to the embedded window.
     CSysWin* sysWin = &mSysWin;
     sysWin->loadSystemArc();
 
     mScene->addRenderCB(this, 0xd, 0);
 }
 
-// us-801fbf10 | CPartyStateWin::TeardownWindow Window teardown: wait for the draw
-// callback, switch the mem allocator off the optimal path, unregister the owning
-// scene's render callback, destroy the six embedded sub-objects, flag the scene bytes
-// and detach the child work thread's view, then clear both owning pointers.
 void CPartyStateWin::TeardownWindow() {
     CDeviceVI::waitForDrawDone();
     mtl::MemManager::setOptimalAlloc(false);
@@ -116,37 +104,22 @@ void CPartyStateWin::TeardownWindow() {
     mSysWin.termLayout();
     CScn* scene2 = mScene;
     if (scene2 != 0) {
-        // Retail re-reads mScene for the second store (no CSE across the
-        // pointer writes - same scheme as CMakeCrystalWin).
         mScene->mStopped = 1;
         mScene->SetRemove();
         mScene = 0;
     }
-    CWorkThread* thread = mWork14;
+    CWorkThread* thread = mView;
     if (thread != 0) {
-        // Retail loads thread->mWorkID into a saved register BEFORE the
-        // getInstance call (the value must survive it), then passes it as the
-        // pssDetachView argument. Both the value and the receiver are
-        // materialized as locals so MWCC cannot sink the load into the call
-        // argument slot.
         WORK_ID wid = thread->mWorkID;
         CTaskGame* game = CTaskGame::getInstance();
-        // +0x6C is the parent process passed to the CTaskGame ctor.
         static_cast<CProc*>(game->mThread)->pssDetachView(wid);
-        mWork14->wkSetEvent(CWorkThread::EVT_NONE);
-        mWork14 = 0;
+        mView->wkSetEvent(CWorkThread::EVT_NONE);
+        mView = 0;
     }
 }
 
-// us-801fbff4 | CPartyStateWin::FrameStep Party-window frame step: dispatch on the
-// window state byte (0..0x14) and run the per-state handler, then update every
-// embedded sub-object (the equip-change update is skipped while the equip display is
-// active, state 0x12) and refresh the child view's client rect from the shared window
-// object's stored s16 pair. Forward decls for the per-state handlers
-// (defined later in this TU).
-
 void CPartyStateWin::FrameStep() {
-    switch (field_6BE4) {
+    switch (mState) {
     case PARTY_STATE_OPEN: StateOpen(); break;
     case PARTY_STATE_GATE_OPEN: StateGateOpen(); break;
     case PARTY_STATE_PARTY_INPUT: StatePartyInput(); break;
@@ -155,7 +128,7 @@ void CPartyStateWin::FrameStep() {
     case PARTY_STATE_EQUIP_INIT:
         mTitleHelp.reopenFromClose();
         mEquipChange.InitScreen();
-        field_6BE4 = PARTY_STATE_GATE_EQUIP;
+        mState = PARTY_STATE_GATE_EQUIP;
         break;
     case PARTY_STATE_GATE_EQUIP: StateGateEquip(); break;
     case PARTY_STATE_EQUIP_INPUT: StateEquipInput(); break;
@@ -166,19 +139,19 @@ void CPartyStateWin::FrameStep() {
     case PARTY_STATE_EQUIP_REFRESH: StateEquipRefresh(); break;
     case PARTY_STATE_WAIT_SYSWIN:
         if (mSysWin.isIdle() != 0) {
-            field_6BE4 = PARTY_STATE_SHORTCUT_OPEN;
+            mState = PARTY_STATE_SHORTCUT_OPEN;
         }
         break;
     case PARTY_STATE_SHORTCUT_OPEN: StateShortcutOpen(); break;
     case PARTY_STATE_WAIT_SHORTCUT:
         if (mSysWin.isIdle() != 0) {
-            field_6BE4 = PARTY_STATE_EQUIP_INPUT;
+            mState = PARTY_STATE_EQUIP_INPUT;
         }
         break;
     case PARTY_STATE_EQUIP_EXIT: StateEquipExit(); break;
     case PARTY_STATE_EQUIP_DISPLAY_WAIT:
         if (mModelDispEquip.GetState20() != 0) {
-            field_6BE4 = PARTY_STATE_EQUIP_DISPLAY;
+            mState = PARTY_STATE_EQUIP_DISPLAY;
         }
         break;
     case PARTY_STATE_EQUIP_DISPLAY: StateEquipDisplay(); break;
@@ -189,31 +162,26 @@ void CPartyStateWin::FrameStep() {
     mModelDisp.tickState();
     advancePartyPanel(&mPartyState);
     mModelDispEquip.StepStateDispatch();
-    if (field_6BE4 != PARTY_STATE_EQUIP_DISPLAY) {
+    if (mState != PARTY_STATE_EQUIP_DISPLAY) {
         mEquipChange.AdvanceScreen();
     }
     mSysWin.dispatchPhase();
-    if (mWork14 != 0) {
-        mWork14->setRect(ml::CRect16(ml::CPnt16(0, 0), gmCurrentView->mRectData.mViewSize));
+    if (mView != 0) {
+        mView->setRect(ml::CRect16(ml::CPnt16(0, 0), gmCurrentView->mRectData.mViewSize));
     }
 }
 
-int CPartyStateWin::GetLatchFlag() { return field_6BE5; }
+int CPartyStateWin::IsClosed() { return mClosed; }
 
-// Party-state sub-step gate: once the embedded party state at +0x3038 is
-// ready (isPartyReady), advance its internal step (UIBattleReleaseAll).
 void CPartyStateWin::StepPartySub() {
     if (mPartyState.isPartyReady()) {
         UIBattleReleaseAll();
     }
 }
 
-// us-801fc1e0 | CPartyStateWin::QueryMenuClose
-// Menu-close gate: returns 1 while the window is armed (state 0xC), the game
-// manager is not ready, or the system window is active; otherwise advances the
-// equip-change state and returns its result.
+// Whether the menu has to stay open.
 int CPartyStateWin::QueryMenuClose() {
-    if (field_6BE4 == PARTY_STATE_EQUIP_REFRESH) {
+    if (mState == PARTY_STATE_EQUIP_REFRESH) {
         return 1;
     }
     if (cf::CfGameManager::isPlayerReadyForEvent(0, true) == 0) {
@@ -225,39 +193,27 @@ int CPartyStateWin::QueryMenuClose() {
     return mEquipChange.IsSubcurBusy();
 }
 
-// us-801fc258 | CPartyStateWin::StateOpen
-// Party-menu open: once the title help and party state settle, update all
-// sub-objects, arm the window (state 0x1) and play the open sound.
 void CPartyStateWin::StateOpen() {
     if (mTitleHelp.isInitialized() &&
         mPartyState.isPartySettled()) {
         mTitleHelp.beginOpen();
         setupPartySelect(&mPartyState);
         mModelDisp.startFadeOut();
-        field_6BE4 = PARTY_STATE_GATE_OPEN;
+        mState = PARTY_STATE_GATE_OPEN;
         RefreshTitleHelp();
         playUISound(0x6D);
     }
 }
 
-// us-801fc2d0 | CPartyStateWin::StateGateOpen
-// Menu-open gate: when the title help is idle, the party state is settled and
-// the model display is ready, arm the window (state 0x2).
 void CPartyStateWin::StateGateOpen() {
     if (mTitleHelp.isIdle() &&
         mPartyState.isPartyIdle() &&
         mModelDisp.getDoneFlag()) {
-        field_6BE4 = PARTY_STATE_PARTY_INPUT;
+        mState = PARTY_STATE_PARTY_INPUT;
     }
 }
 
-// us-801fc330 | CPartyStateWin::StatePartyInput Party-menu pad input step: map the
-// turbo/pressed flags to the A/B/Y buttons (classic vs Wii layout) and the four
-// directions, then run the party-state sub-step for whichever input is active. A/B act
-// on the party-state selection; the directions move the selection cursor; Y opens the
-// sort dialog when the party is in the multi-member config. The flag decoding is
-// duplicated per controller layout (retail shape: each branch reloads turbo/pressed
-// and re-decodes).
+// A opens the equipment of a member, or swaps it with the highlighted one. Y highlights a member, B goes back.
 void CPartyStateWin::StatePartyInput() {
     cf::CfPadData* cfPad = cf::CfGameManager::getCfPadData();
     bool up, down, left, right;
@@ -287,17 +243,17 @@ void CPartyStateWin::StatePartyInput() {
             mTitleHelp.markReplayClose();
             startPartyPanelClose(&mPartyState);
             mModelDisp.startFadeIn();
-            field_6BE4 = PARTY_STATE_REFRESH;
+            mState = PARTY_STATE_REFRESH;
         }
     } else if (b) {
         if (mPartyState.isPartyHighlightSet() != 0) {
-            func_801FD594(&mPartyState);
+            clearPartyHighlight(&mPartyState);
             RefreshTitleHelp();
         } else if (cf::CfGameManager::isPlayerReadyForEvent(0, true)) {
             mTitleHelp.beginClose();
             startPartyPanelClose(&mPartyState);
             mModelDisp.startFadeIn();
-            field_6BE4 = PARTY_STATE_SETTLE;
+            mState = PARTY_STATE_SETTLE;
         }
     } else if (up) {
         stepPartySelectBack(&mPartyState);
@@ -312,9 +268,6 @@ void CPartyStateWin::StatePartyInput() {
         pageUpPartySelect(&mPartyState);
         RefreshTitleHelp();
     } else if (y) {
-        // Sort dialog opens only in the non-default party config with more
-        // than one member. Same cfgIsZero idiom as CPartyStateWin::RefreshTitleHelp: the
-        // == 0 normalization's srwi. flag feeds the branch directly.
         u32 cfgIsZero = (getGameFlag(FLAG_TUTORIAL_PARTY) == 0);
         if (cfgIsZero || getPartyCount() <= 1) {
         } else {
@@ -324,28 +277,20 @@ void CPartyStateWin::StatePartyInput() {
     }
 }
 
-// Party menu per-frame settle: once the title help, party state and model
-// display are all idle, run the party-state sub-step (with the announce
-// sound when it advances) and latch the 0x6BE5 flag.
 void CPartyStateWin::StateSettle() {
     if (mTitleHelp.isIdle() &&
         mPartyState.isPartyIdle() &&
         mModelDisp.getDoneFlag()) {
-        if (field_6BE5 == 0) {
+        if (mClosed == 0) {
             if (mPartyState.isPartyReady()) {
                 UIBattleReleaseAll();
             }
-            field_6BE5 = 1;
+            mClosed = 1;
         }
     }
 }
 
-// us-801fc5e8 | CPartyStateWin::StateRefresh
-// Window refresh gate: once the title help, party state, model display,
-// equip change and system window all settle, rebuild the window (reload the
-// string-pool name, stamp it into the title help, set the title-help byte,
-// refresh the equip display slot and the equip-change category) and arm
-// state 0x5.
+// The equipment screen follows the party screen.
 void CPartyStateWin::StateRefresh() {
     if (mTitleHelp.isIdle() &&
         mPartyState.isPartyIdle() &&
@@ -358,36 +303,22 @@ void CPartyStateWin::StateRefresh() {
         mTitleHelp.setNameText(name);
         mTitleHelp.layoutHelpRow(0x15);
         mModelDispEquip.SetEquipSlot((u8)mPartyState.getPartySelectIndex());
-        // The slot value goes through a local so the mask lands after the
-        // receiver setup (retail: mr r0,r3 / addi r3 / clrlwi r4,r0,24 -
-        // same shape as CPartyStateWin::StateEquipNext).
         u32 equipSlot = mModelDispEquip.GetEquipSlot();
         mEquipChange.RefreshCategory((u8)equipSlot);
-        field_6BE4 = PARTY_STATE_EQUIP_INIT;
+        mState = PARTY_STATE_EQUIP_INIT;
     }
 }
 
-// Gate: when the help sub-object is idle and the +0x4150 window accepts
-// input, raise the +0x6BE4 state byte to 7.
 void CPartyStateWin::StateGateEquip() {
     if (mTitleHelp.isIdle() && mEquipChange.IsIdle())
-        field_6BE4 = PARTY_STATE_EQUIP_INPUT;
+        mState = PARTY_STATE_EQUIP_INPUT;
 }
 
-// us-801fc71c | CPartyStateWin::StateEquipInput
-// Equip-change input step: increments the window timer field_6BE8 (clamped at
-// 10.0f), then while the equip-change sub-object is active,
-// dispatches on the held/pressed/turbo pad flags. Two mirror chains (classic
-// vs Wii controller layout, selected by isClassicController): each chain tests a
-// list of flag combinations and either opens a system window (string ids
-// 0x84/0x85/0x8A via sysWinSetKindContent/8022BFC8/8022B8B8 + state 0xD), arms a
-// display state (0x8/0xA/0xB/0xC/0x10), or plays a sound (playUISound).
-// The shared tail refreshes the title help from the sys-win state or the
-// equip-change result.
+// Shoulder buttons change the character (on the Wii Remote with a direction while the button is held).
 void CPartyStateWin::StateEquipInput() {
-    field_6BE8 += 1.0f;
-    if (field_6BE8 > 10.0f) {
-        field_6BE8 = 10.0f;
+    mInputTimer += 1.0f;
+    if (mInputTimer > 10.0f) {
+        mInputTimer = 10.0f;
     }
     if (mEquipChange.IsIdle() == 0) {
         return;
@@ -405,10 +336,10 @@ void CPartyStateWin::StateEquipInput() {
                 mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x85), 0);
                 mSysWin.applyKind(1);
                 mSysWin.openPhase1();
-                field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
+                mState = PARTY_STATE_WAIT_SYSWIN;
             } else {
                 mModelDispEquip.StartFadeIn();
-                field_6BE4 = PARTY_STATE_EQUIP_PREV;
+                mState = PARTY_STATE_EQUIP_PREV;
                 playUISound(0xA);
             }
         } else if ((cfPad->mTurboPressButtonFlags & 0x04000000) != 0 &&
@@ -420,30 +351,30 @@ void CPartyStateWin::StateEquipInput() {
                 mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x85), 0);
                 mSysWin.applyKind(1);
                 mSysWin.openPhase1();
-                field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
+                mState = PARTY_STATE_WAIT_SYSWIN;
             } else {
                 mModelDispEquip.StartFadeIn();
-                field_6BE4 = PARTY_STATE_EQUIP_NEXT;
+                mState = PARTY_STATE_EQUIP_NEXT;
                 playUISound(0xA);
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & 0x00200000) != 0) {
             mEquipChange.ConfirmSelect();
             if (mEquipChange.GetBoxCount() != 0) {
                 mModelDispEquip.StartFadeIn();
-                field_6BE4 = PARTY_STATE_EQUIP_REFRESH;
+                mState = PARTY_STATE_EQUIP_REFRESH;
             } else if ((u8)mEquipChange.GetLockedState() == 2) {
                 playUISound(0x5);
                 mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x84), 0);
                 mSysWin.applyKind(1);
                 mSysWin.openPhase1();
-                field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
+                mState = PARTY_STATE_WAIT_SYSWIN;
             } else if (mEquipChange.IsEquipKept() != 0) {
                 u16 v = mEquipChange.GetEquippedResId(1);
                 if (v == 0x296 || v == 0x2A0) {
                     mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), 0);
                     mSysWin.applyKind(1);
                     mSysWin.openPhase1();
-                    field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
+                    mState = PARTY_STATE_WAIT_SYSWIN;
                 }
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
@@ -456,7 +387,7 @@ void CPartyStateWin::StateEquipInput() {
                 mTitleHelp.markReplayClose();
                 mEquipChange.CloseScreen();
                 mModelDispEquip.StartFadeIn();
-                field_6BE4 = PARTY_STATE_REBUILD;
+                mState = PARTY_STATE_REBUILD;
             }
         } else if ((cfPad->mTurboPressButtonFlags & 0x8004) != 0) {
             mEquipChange.CursorPrev();
@@ -475,12 +406,12 @@ void CPartyStateWin::StateEquipInput() {
                 u8 v = (u8)mEquipChange.RunMainFlow();
                 if (v == 1) {
                     mModelDispEquip.StartFadeIn();
-                    field_6BE4 = PARTY_STATE_EQUIP_REFRESH;
+                    mState = PARTY_STATE_EQUIP_REFRESH;
                 } else if (v == 2) {
                     mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x84), 0);
                     mSysWin.applyKind(1);
                     mSysWin.openPhase1();
-                    field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
+                    mState = PARTY_STATE_WAIT_SYSWIN;
                 } else if (v != 3) {
                     playUISound(0x5);
                     u16 w = mEquipChange.GetEquippedResId(0);
@@ -488,7 +419,7 @@ void CPartyStateWin::StateEquipInput() {
                         mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), 0);
                         mSysWin.applyKind(1);
                         mSysWin.openPhase1();
-                        field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
+                        mState = PARTY_STATE_WAIT_SYSWIN;
                     }
                 }
             }
@@ -501,7 +432,7 @@ void CPartyStateWin::StateEquipInput() {
             if (mEquipChange.IsSortOrSubPage() == 0 &&
                 mModelDispEquip.GetState21() != 0 &&
                 mEquipChange.CheckBoxOpen() == 0) {
-                field_6BE4 = PARTY_STATE_EQUIP_EXIT;
+                mState = PARTY_STATE_EQUIP_EXIT;
                 mModelDispEquip.StartFadeIn();
                 playUISound(0x2);
             } else if (mEquipChange.CheckBoxOpen() != 0) {
@@ -515,10 +446,10 @@ void CPartyStateWin::StateEquipInput() {
             getPartyCount() > 1 &&
             mEquipChange.IsSortOrSubPage() == 0 &&
             mEquipChange.IsWeaponRow() == 0) {
-            if (field_6BE8 > 1.0f) {
+            if (mInputTimer > 1.0f) {
                 playUISound(0x2);
             }
-            field_6BE8 = 0.0f;
+            mInputTimer = 0.0f;
             mEquipChange.ShowSubPanes(1);
             if ((cfPad->mTurboPressButtonFlags & 0x2001) != 0) {
                 if (mEquipChange.CheckBoxOpen() != 0 &&
@@ -526,10 +457,10 @@ void CPartyStateWin::StateEquipInput() {
                     mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x85), 0);
                     mSysWin.applyKind(1);
                     mSysWin.openPhase1();
-                    field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
+                    mState = PARTY_STATE_WAIT_SYSWIN;
                 } else {
                     mModelDispEquip.StartFadeIn();
-                    field_6BE4 = PARTY_STATE_EQUIP_PREV;
+                    mState = PARTY_STATE_EQUIP_PREV;
                     playUISound(0xA);
                 }
             } else if ((cfPad->mTurboPressButtonFlags & 0x4002) != 0) {
@@ -538,10 +469,10 @@ void CPartyStateWin::StateEquipInput() {
                     mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x85), 0);
                     mSysWin.applyKind(1);
                     mSysWin.openPhase1();
-                    field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
+                    mState = PARTY_STATE_WAIT_SYSWIN;
                 } else {
                     mModelDispEquip.StartFadeIn();
-                    field_6BE4 = PARTY_STATE_EQUIP_NEXT;
+                    mState = PARTY_STATE_EQUIP_NEXT;
                     playUISound(0xA);
                 }
             }
@@ -549,20 +480,20 @@ void CPartyStateWin::StateEquipInput() {
             mEquipChange.ConfirmSelect();
             if (mEquipChange.GetBoxCount() != 0) {
                 mModelDispEquip.StartFadeIn();
-                field_6BE4 = PARTY_STATE_EQUIP_REFRESH;
+                mState = PARTY_STATE_EQUIP_REFRESH;
             } else if ((u8)mEquipChange.GetLockedState() == 2) {
                 playUISound(0x5);
                 mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x84), 0);
                 mSysWin.applyKind(1);
                 mSysWin.openPhase1();
-                field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
+                mState = PARTY_STATE_WAIT_SYSWIN;
             } else if (mEquipChange.IsEquipKept() != 0) {
                 u16 v = mEquipChange.GetEquippedResId(1);
                 if (v == 0x296 || v == 0x2A0) {
                     mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), 0);
                     mSysWin.applyKind(1);
                     mSysWin.openPhase1();
-                    field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
+                    mState = PARTY_STATE_WAIT_SYSWIN;
                 }
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & 0x20) != 0) {
@@ -575,7 +506,7 @@ void CPartyStateWin::StateEquipInput() {
                 mTitleHelp.markReplayClose();
                 mEquipChange.CloseScreen();
                 mModelDispEquip.StartFadeIn();
-                field_6BE4 = PARTY_STATE_REBUILD;
+                mState = PARTY_STATE_REBUILD;
             }
         } else if ((cfPad->mTurboPressButtonFlags & 0x8004) != 0) {
             mEquipChange.CursorPrev();
@@ -594,12 +525,12 @@ void CPartyStateWin::StateEquipInput() {
                 u8 v = (u8)mEquipChange.RunMainFlow();
                 if (v == 1) {
                     mModelDispEquip.StartFadeIn();
-                    field_6BE4 = PARTY_STATE_EQUIP_REFRESH;
+                    mState = PARTY_STATE_EQUIP_REFRESH;
                 } else if (v == 2) {
                     mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x84), 0);
                     mSysWin.applyKind(1);
                     mSysWin.openPhase1();
-                    field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
+                    mState = PARTY_STATE_WAIT_SYSWIN;
                 } else if (v != 3) {
                     playUISound(0x5);
                     u16 w = mEquipChange.GetEquippedResId(0);
@@ -607,7 +538,7 @@ void CPartyStateWin::StateEquipInput() {
                         mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), 0);
                         mSysWin.applyKind(1);
                         mSysWin.openPhase1();
-                        field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
+                        mState = PARTY_STATE_WAIT_SYSWIN;
                     }
                 }
             }
@@ -620,7 +551,7 @@ void CPartyStateWin::StateEquipInput() {
             if (mEquipChange.IsSortOrSubPage() == 0 &&
                 mModelDispEquip.GetState21() != 0 &&
                 mEquipChange.CheckBoxOpen() == 0) {
-                field_6BE4 = PARTY_STATE_EQUIP_EXIT;
+                mState = PARTY_STATE_EQUIP_EXIT;
                 mModelDispEquip.StartFadeIn();
                 playUISound(0x2);
             } else if (mEquipChange.CheckBoxOpen() != 0) {
@@ -631,18 +562,12 @@ void CPartyStateWin::StateEquipInput() {
     if (mSysWin.isOpened() != 0) {
         mTitleHelp.layoutHelpRow(0);
     } else {
-        // The equip-change result goes through a u32 local so the mask lands after
-        // the receiver setup (retail: mr r0,r3 / addi r3 / clrlwi r4,r0,24 -
-        // same shape as CPartyStateWin::StateRefresh / CPartyStateWin::StateEquipNext).
         u32 v = mEquipChange.GetMenuId();
         mTitleHelp.layoutHelpRow((u8)v);
     }
 }
 
-// us-801fd21c | CPartyStateWin::StateRebuild
-// Party-window refresh: once the title help is idle and the equip display /
-// equip-change states are settled, rebuild the window (reload the string
-// pool names, refresh all sub-objects) and arm state 0x9.
+// Back from the equipment to the party screen.
 void CPartyStateWin::StateRebuild() {
     if (mTitleHelp.isIdle() &&
         mModelDispEquip.GetState20() &&
@@ -654,53 +579,40 @@ void CPartyStateWin::StateRebuild() {
         mTitleHelp.reopenFromClose();
         setupPartySelect(&mPartyState);
         mModelDisp.startFadeOut();
-        field_6BE4 = PARTY_STATE_GATE_REOPEN;
+        mState = PARTY_STATE_GATE_REOPEN;
     }
 }
 
-// us-801fd2c8 | CPartyStateWin::StateGateReopen (same body as CPartyStateWin::StateGateOpen)
 void CPartyStateWin::StateGateReopen() {
     if (mTitleHelp.isIdle() &&
         mPartyState.isPartyIdle() &&
         mModelDisp.getDoneFlag()) {
-        field_6BE4 = PARTY_STATE_PARTY_INPUT;
+        mState = PARTY_STATE_PARTY_INPUT;
     }
 }
 
-// us-801fd328 | CPartyStateWin::StateEquipNext
-// Equip display enter: once state20 clears, restart the display, hand the
-// current equip-slot category to CEquipChange and arm the window (state 0x7).
 void CPartyStateWin::StateEquipNext() {
     if (mModelDispEquip.GetState20()) {
         mModelDispEquip.NextEquipSlot();
         u32 equipSlot = mModelDispEquip.GetEquipSlot();
         mEquipChange.RefreshCategory((u8)equipSlot);
-        field_6BE4 = PARTY_STATE_EQUIP_INPUT;
+        mState = PARTY_STATE_EQUIP_INPUT;
     }
 }
 
-// us-801fd388 | CPartyStateWin::StateEquipPrev
-// Equip display enter (restart variant): once state20 clears, restart the
-// display, hand the current equip-slot category to CEquipChange and arm the
-// window (state 0x7).
 void CPartyStateWin::StateEquipPrev() {
     if (mModelDispEquip.GetState20()) {
         mModelDispEquip.PrevEquipSlot();
         u32 equipSlot = mModelDispEquip.GetEquipSlot();
         mEquipChange.RefreshCategory((u8)equipSlot);
-        field_6BE4 = PARTY_STATE_EQUIP_INPUT;
+        mState = PARTY_STATE_EQUIP_INPUT;
     }
 }
 
-// us-801fd3e8 | CPartyStateWin::StateEquipRefresh Equip display refresh: once the
-// display settles, reset its slot, hand the current slot to CEquipChange, and when the
-// party has fewer than 3 members filter the party list by the slot's name-table entry
-// and detach the matching member's object. Arms state 0x7.
+// The equipment has changed: refresh the model and the character on the field.
 void CPartyStateWin::StateEquipRefresh() {
     if (mModelDispEquip.GetState20()) {
         mModelDispEquip.SetEquipSlot(-1);
-        // The slot value goes through a local so the mask lands after the
-        // receiver setup (retail: mr r0,r3 / addi r3 / clrlwi r4,r0,24).
         u32 v = mModelDispEquip.GetEquipSlot();
         mEquipChange.RefreshCategory((u8)v);
         if ((u8)mModelDispEquip.GetEquipSlot() < 3) {
@@ -714,14 +626,11 @@ void CPartyStateWin::StateEquipRefresh() {
                 }
             }
         }
-        field_6BE4 = PARTY_STATE_EQUIP_INPUT;
+        mState = PARTY_STATE_EQUIP_INPUT;
     }
 }
 
-// us-801fd4f0 | CPartyStateWin::StateShortcutOpen
-// Shortcut-open: when the mode-appropriate button combo is pressed (classic
-// mode vs not), arm the window (state 0xF) and open the system window.
-
+// A message waits for A or B.
 void CPartyStateWin::StateShortcutOpen() {
     const CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 cond;
@@ -731,24 +640,21 @@ void CPartyStateWin::StateShortcutOpen() {
         cond = (pad->mPressedButtonFlags & 0x00000030) != 0;
     }
     if (cond != 0) {
-        field_6BE4 = PARTY_STATE_WAIT_SHORTCUT;
+        mState = PARTY_STATE_WAIT_SHORTCUT;
         mSysWin.advancePhase3();
     }
 }
 
-// us-801fd56c | CPartyStateWin::StateEquipExit
-// Equip display exit: once state20 clears, arm the window (state 0x11),
-// restart the display and repaint it.
+// To the display of the model alone.
 void CPartyStateWin::StateEquipExit() {
     if (mModelDispEquip.GetState20()) {
-        field_6BE4 = PARTY_STATE_EQUIP_DISPLAY_WAIT;
+        mState = PARTY_STATE_EQUIP_DISPLAY_WAIT;
         mModelDispEquip.StartFadeOut();
         mModelDispEquip.ResetColorWhite();
     }
 }
 
-// Equip display input (state 0x12): the held buttons turn, zoom, fade and move
-// the model, the pressed ones toggle the title help or open the equip menu.
+// The held buttons turn, zoom, fade and move the model; the pressed ones toggle the help or go back.
 void CPartyStateWin::StateEquipDisplay() {
     const CPad* pad = cf::CfGameManager::getCurrentPad();
     int shift, reset, depthDown, depthUp, alphaDown, alphaUp, heightA, heightB, help, menu;
@@ -799,7 +705,7 @@ void CPartyStateWin::StateEquipDisplay() {
                 playUISound(0xe);
             }
         } else if (menu) {
-            field_6BE4 = PARTY_STATE_EQUIP_MENU_OPEN;
+            mState = PARTY_STATE_EQUIP_MENU_OPEN;
             mModelDispEquip.StartFadeIn();
             playUISound(0x2);
         }
@@ -830,7 +736,7 @@ void CPartyStateWin::StateEquipDisplay() {
                 playUISound(0xe);
             }
         } else if (menu) {
-            field_6BE4 = PARTY_STATE_EQUIP_MENU_OPEN;
+            mState = PARTY_STATE_EQUIP_MENU_OPEN;
             mModelDispEquip.StartFadeIn();
             playUISound(0x2);
         }
@@ -838,32 +744,24 @@ void CPartyStateWin::StateEquipDisplay() {
     }
 }
 
-// us-801fd89c | CPartyStateWin::StateEquipMenuOpen
-// Menu-open for the equip window: once state20 clears, arm the window
-// (state 0x14), restart the display and repaint it.
 void CPartyStateWin::StateEquipMenuOpen() {
     if (mModelDispEquip.GetState20()) {
-        field_6BE4 = PARTY_STATE_MARK_EQUIP_ACTIVE;
+        mState = PARTY_STATE_MARK_EQUIP_ACTIVE;
         mModelDispEquip.StartFadeOut();
         mModelDispEquip.ResetColorStep();
     }
 }
 
-// When the equip model display (+0x3090) is active, mark the +0x6BE4 state
-// byte 7 and run the +0x18 sub-object init.
 void CPartyStateWin::StateMarkEquipActive() {
     if (mModelDispEquip.GetState20() != 0) {
-        field_6BE4 = PARTY_STATE_EQUIP_INPUT;
+        mState = PARTY_STATE_EQUIP_INPUT;
         mTitleHelp.setActive(1);
     }
 }
 
-// Picks one of the four help rows by the party-state selection value and shows
-// it in the title help. In the default cases (3+ members or the normal config) a
-// selection of 0 becomes 3.
 void CPartyStateWin::RefreshTitleHelp() {
     u8 helpRows[] = {0x10, 0x12, 0x11, 0x13};
-    u8 val = func_801FD5C4(&mPartyState);
+    u8 val = getPartyHighlightState(&mPartyState);
     u32 cfgIsZero = (getGameFlag(FLAG_TUTORIAL_PARTY) == 0);
     if (cfgIsZero || getPartyCount() <= 1) {
         if (val == 0) {
@@ -873,12 +771,6 @@ void CPartyStateWin::RefreshTitleHelp() {
     mTitleHelp.layoutHelpRow(helpRows[val]);
 }
 
-// us-801faf94 | ctor (retail symbol __ct__14CPartyStateWinFUlUl)
-// Constructs the composite vtables, stores the two ctor args, then builds
-// the six embedded sub-objects in ascending address order and finishes with
-// the byte flags and the field_6BE8 float.
-
-// cbRenderBefore is a large out-of-line function, 0xBC bytes).
 void CPartyStateWin::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) {
@@ -892,7 +784,7 @@ void CPartyStateWin::cbRenderBefore(CScn*) {
     SetWideLocAdjust(&drawInfo);
     drawPartyState(&mPartyState,
                   &drawInfo);
-    if (field_6BE4 < PARTY_STATE_EQUIP_EXIT) {
+    if (mState < PARTY_STATE_EQUIP_EXIT) {
         mEquipChange.DrawLayouts(&drawInfo);
     }
     mSysWin.drawLayout(&drawInfo);

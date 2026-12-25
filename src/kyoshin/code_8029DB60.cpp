@@ -4,7 +4,7 @@
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 // Marks every tutorial as shown or not, and quest 80 as finished or not started.
-void CTutorial::Tutorial_ResetSharedFlags(bool enable) {
+void CTutorial::setAllShown(bool enable) {
     for (s16 i = FLAG_TUTORIAL + 1; i < FLAG_TUTORIAL_READ; i++) {
         setGameFlag(i, enable);
     }

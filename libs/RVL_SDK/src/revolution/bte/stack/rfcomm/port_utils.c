@@ -21,22 +21,17 @@ void port_select_mtu(tPORT* port)
         if (max_packet == 0) {
             RFCOMM_TRACE_WARNING0("port_select_mtu bad packet size");
             port->mtu = 0x7F;
-            goto done;
-        }
-
-        if (max_packet <= 0x69F) {
+        } else if (max_packet <= 0x69F) {
             port->mtu = (u16)((0x69F / max_packet) * max_packet - 0xA);
             RFCOMM_TRACE_DEBUG1("port_select_mtu selected %d based on connection speed", port->mtu);
-            goto done;
+        } else {
+            port->mtu = 0x695;
+            RFCOMM_TRACE_DEBUG1("port_select_mtu selected %d based on l2cap PDU size", 0x695);
         }
-
-        port->mtu = 0x695;
-        RFCOMM_TRACE_DEBUG1("port_select_mtu selected %d based on l2cap PDU size", 0x695);
     } else {
         RFCOMM_TRACE_DEBUG1("port_select_mtu application selected %d", port->mtu);
     }
 
-done:
     mtu_val = port->mtu;
     port->credit_rx_max = 0x1F40 / mtu_val;
     port->credit_rx_low = 0x1388 / mtu_val;

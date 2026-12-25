@@ -190,13 +190,12 @@ void SFX_CnvFrmByCbFunc(SFXHandle* self, SFXStmInf* inf, SFXCftBuf* dst) {
 
     switch (compoMode) {
     case 0x11:
-        if (inf->colAdj == 1) {
-            goto cnvByLumiTable;
+        if (inf->colAdj != 1) {
+            sfxcnv_ExecCnvFrmByCbFunc(self, inf, dst, FALSE);
+            break;
         }
-        sfxcnv_ExecCnvFrmByCbFunc(self, inf, dst, FALSE);
-        break;
+        /* fallthrough */
     case 0x1001:
-    cnvByLumiTable:
         sfxcnv_MakeTable(self, inf, 0x15);
         sfxcnv_ExecCnvFrmByCbFunc(self, inf, dst, TRUE);
         break;

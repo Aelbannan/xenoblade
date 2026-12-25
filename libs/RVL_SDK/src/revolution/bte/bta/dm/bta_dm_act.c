@@ -399,26 +399,20 @@ void bta_dm_sdp_result(tBTA_DM_MSG *p_data) {
     if (status == 0 || status == 0xfff0 || status == 0xfff4) {
         /* successful SDP transaction for the current service */
         uuid = bta_service_id_to_uuid_lkup_tbl[bta_dm_search_cb.service_index - 1];
-        if (status != 0xfff4) {
-            p_rec = (void *)SDP_FindServiceInDb(bta_dm_search_cb.p_sdp_db, uuid, NULL);
-            if (p_rec == NULL) {
-                goto sdp_db_cleanup;
-            }
-        }
-        if (uuid == 0x1200) {
-            if (p_rec != NULL) {
-                if (SDP_FindAttributeInRec(p_rec, 0x8001) != NULL) {
+        if (status == 0xfff4 ||
+            (p_rec = (void *)SDP_FindServiceInDb(bta_dm_search_cb.p_sdp_db, uuid, NULL)) != NULL) {
+            if (uuid == 0x1200) {
+                if (p_rec != NULL && SDP_FindAttributeInRec(p_rec, 0x8001) != NULL) {
                     found = 1;
                 }
+            } else {
+                found = 1;
             }
-        } else {
-            found = 1;
+            if (found != 0) {
+                bta_dm_search_cb.services_found |=
+                    1u << (bta_dm_search_cb.service_index - 1);
+            }
         }
-        if (found != 0) {
-            bta_dm_search_cb.services_found |=
-                1u << (bta_dm_search_cb.service_index - 1);
-        }
-    sdp_db_cleanup:
         GKI_freebuf(bta_dm_search_cb.p_sdp_db);
         bta_dm_search_cb.p_sdp_db = NULL;
         if (bta_dm_search_cb.services_to_search != 0) {

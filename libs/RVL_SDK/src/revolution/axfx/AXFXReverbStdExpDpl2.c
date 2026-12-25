@@ -31,7 +31,6 @@ BOOL AXFXReverbStdExpInitDpl2(AXFX_REVERBSTD_EXP_DPL2* reverb) {
     u32 i;
     BOOL result = TRUE;
     BOOL mask = OSDisableInterrupts();
-    BOOL nested;
 
     if (AXGetMode() != AX_OUTPUT_DPL2) {
         OSRestoreInterrupts(mask);
@@ -41,10 +40,7 @@ BOOL AXFXReverbStdExpInitDpl2(AXFX_REVERBSTD_EXP_DPL2* reverb) {
     reverb->active = 1;
 
     if (reverb->preDelayTimeMax < 0.0f) {
-        nested = OSDisableInterrupts();
-        reverb->active |= 1;
-        __FreeDelayLine(reverb);
-        OSRestoreInterrupts(nested);
+        AXFXReverbStdExpShutdownDpl2(reverb);
         OSRestoreInterrupts(mask);
         return FALSE;
     }
@@ -62,10 +58,7 @@ BOOL AXFXReverbStdExpInitDpl2(AXFX_REVERBSTD_EXP_DPL2* reverb) {
 
     result = __AllocDelayLine(reverb);
     if (result == FALSE) {
-        nested = OSDisableInterrupts();
-        reverb->active |= 1;
-        __FreeDelayLine(reverb);
-        OSRestoreInterrupts(nested);
+        AXFXReverbStdExpShutdownDpl2(reverb);
         OSRestoreInterrupts(mask);
         return FALSE;
     }
@@ -73,10 +66,7 @@ BOOL AXFXReverbStdExpInitDpl2(AXFX_REVERBSTD_EXP_DPL2* reverb) {
     __BzeroDelayLines(reverb);
     result = __InitParams(reverb);
     if (result == FALSE) {
-        nested = OSDisableInterrupts();
-        reverb->active |= 1;
-        __FreeDelayLine(reverb);
-        OSRestoreInterrupts(nested);
+        AXFXReverbStdExpShutdownDpl2(reverb);
         OSRestoreInterrupts(mask);
         return FALSE;
     }
@@ -88,22 +78,15 @@ BOOL AXFXReverbStdExpInitDpl2(AXFX_REVERBSTD_EXP_DPL2* reverb) {
 
 BOOL AXFXReverbStdExpSettingsDpl2(AXFX_REVERBSTD_EXP_DPL2* reverb) {
     BOOL mask = OSDisableInterrupts();
-    BOOL nested;
     BOOL result;
 
     reverb->active |= 1;
 
-    nested = OSDisableInterrupts();
-    reverb->active |= 1;
-    __FreeDelayLine(reverb);
-    OSRestoreInterrupts(nested);
+    AXFXReverbStdExpShutdownDpl2(reverb);
 
     result = AXFXReverbStdExpInitDpl2(reverb);
     if (result == FALSE) {
-        nested = OSDisableInterrupts();
-        reverb->active |= 1;
-        __FreeDelayLine(reverb);
-        OSRestoreInterrupts(nested);
+        AXFXReverbStdExpShutdownDpl2(reverb);
         OSRestoreInterrupts(mask);
         return FALSE;
     }
@@ -115,7 +98,6 @@ BOOL AXFXReverbStdExpSettingsDpl2(AXFX_REVERBSTD_EXP_DPL2* reverb) {
 }
 
 BOOL AXFXReverbStdExpSettingsUpdateDpl2(AXFX_REVERBSTD_EXP_DPL2* reverb) {
-    BOOL nested;
     BOOL mask = OSDisableInterrupts();
     BOOL result;
 
@@ -123,10 +105,7 @@ BOOL AXFXReverbStdExpSettingsUpdateDpl2(AXFX_REVERBSTD_EXP_DPL2* reverb) {
     __BzeroDelayLines(reverb);
     result = __InitParams(reverb);
     if (result == FALSE) {
-        nested = OSDisableInterrupts();
-        reverb->active |= 1;
-        __FreeDelayLine(reverb);
-        OSRestoreInterrupts(nested);
+        AXFXReverbStdExpShutdownDpl2(reverb);
         OSRestoreInterrupts(mask);
         return FALSE;
     }

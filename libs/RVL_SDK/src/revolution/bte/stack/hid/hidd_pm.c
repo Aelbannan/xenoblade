@@ -4,50 +4,31 @@
 
 #include "revolution/BTE/stack/hid/hidd_int.h"
 
-static int hidd_pm_set_now(tBTM_PM_PWR_MD *p_params);
-
 static int hidd_pm_set_now(tBTM_PM_PWR_MD *p_params)
 {
     UINT8 status;
-    UINT8 new_mode;
-    UINT8 cur_mode;
-    UINT16 cur_interval;
     tBTM_PM_PWR_MD zero_md = {0};
 
     status = 0;
 
-    if (hd_cb.pm_pending)
-        goto accept;
+    if (hd_cb.pm_pending ||
+        (p_params->mode == hd_cb.curr_mode &&
+         (p_params->mode == BTM_PM_MD_ACTIVE ||
+          (hd_cb.curr_interval >= p_params->min && hd_cb.curr_interval <= p_params->max))))
+    {
+        hd_cb.next_pm.mode = 0xFF;
+        return 1;
+    }
 
-    cur_mode = hd_cb.curr_mode;
-    new_mode = p_params->mode;
-
-    if (new_mode != cur_mode)
-        goto process;
-
-    if (new_mode == BTM_PM_MD_ACTIVE)
-        goto accept;
-
-    cur_interval = hd_cb.curr_interval;
-    if (cur_interval < p_params->min)
-        goto process;
-    if (cur_interval > p_params->max)
-        goto process;
-
-accept:
-    hd_cb.next_pm.mode = 0xFF;
-    return 1;
-
-process:
-    switch (new_mode)
+    switch (p_params->mode)
     {
     case BTM_PM_MD_ACTIVE:
-        if (cur_mode == BTM_PM_MD_SNIFF)
+        if (hd_cb.curr_mode == BTM_PM_MD_SNIFF)
         {
             status = BTM_SetPowerMode(BTM_PM_SET_ONLY_ID, hd_cb.host_addr, &zero_md);
             hd_cb.pm_pending = TRUE;
         }
-        else if (cur_mode == BTM_PM_MD_PARK)
+        else if (hd_cb.curr_mode == BTM_PM_MD_PARK)
         {
             status = BTM_SetPowerMode(BTM_PM_SET_ONLY_ID, hd_cb.host_addr, &zero_md);
             hd_cb.pm_pending = TRUE;
@@ -55,7 +36,7 @@ process:
         break;
 
     case BTM_PM_MD_SNIFF:
-        if (cur_mode != BTM_PM_MD_ACTIVE)
+        if (hd_cb.curr_mode != BTM_PM_MD_ACTIVE)
         {
             hidd_pm_set_now(&zero_md);
         }
@@ -67,7 +48,7 @@ process:
         break;
 
     case BTM_PM_MD_PARK:
-        if (cur_mode != BTM_PM_MD_ACTIVE)
+        if (hd_cb.curr_mode != BTM_PM_MD_ACTIVE)
         {
             hidd_pm_set_now(&zero_md);
         }
@@ -108,22 +89,17 @@ void hidd_pm_proc_mode_change(UINT8 hci_status, UINT8 mode, UINT16 interval)
 
     if (hd_cb.next_pm.mode != 0xFF)
     {
-        if (hd_cb.next_pm.mode != mode)
-            goto process;
-        if (hd_cb.next_pm.mode == 0)
-            goto accept;
-        if (interval < hd_cb.next_pm.min)
-            goto process;
-        if (interval <= hd_cb.next_pm.max)
-            goto accept;
-
-    process:
-        hidd_pm_set_now(&hd_cb.next_pm);
-        goto done;
-
-    accept:
-        hd_cb.next_pm.mode = 0xFF;
-        goto done;
+        /* Go on until the wanted mode is reached. */
+        if (hd_cb.next_pm.mode != mode ||
+            (hd_cb.next_pm.mode != BTM_PM_MD_ACTIVE &&
+             (interval < hd_cb.next_pm.min || interval > hd_cb.next_pm.max)))
+        {
+            hidd_pm_set_now(&hd_cb.next_pm);
+        }
+        else
+        {
+            hd_cb.next_pm.mode = 0xFF;
+        }
     }
     else
     {
@@ -137,7 +113,6 @@ void hidd_pm_proc_mode_change(UINT8 hci_status, UINT8 mode, UINT16 interval)
         }
     }
 
-done:
     if (hd_cb.app_cback != NULL)
         hd_cb.app_cback(3, mode, (UINT32)&interval);
 }

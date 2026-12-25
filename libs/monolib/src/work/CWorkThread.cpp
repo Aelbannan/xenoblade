@@ -152,32 +152,11 @@ void CWorkThread::wkEntryChild(CWorkThread* pChild, bool prepend){
 }
 
 void CWorkThread::wkRemoveChild(CWorkThread* pChild){
-    // Retail only unlinks the first matching node (unlike reslist::remove, which walks all).
-    // Loop shape matches retail: advance-at-top, head-check, then item compare.
-    _reslist_node<CWorkThread*>* head = mChildren.mStartNodePtr;
-    _reslist_node<CWorkThread*>* curr = head->mNext;
-    goto check;
-
-advance:
-    curr = curr->mNext;
-check:
-    if(curr == head){
-        goto done;
+    // Takes out the first entry only; reslist::remove would take out all.
+    reslist<CWorkThread*>::iterator it = mChildren.find(pChild);
+    if(it != mChildren.end()){
+        mChildren.erase(it);
     }
-    if(curr->mItem != pChild){
-        goto advance;
-    }
-
-done:
-    if(curr == head){
-        return;
-    }
-
-    _reslist_node<CWorkThread*>* prev = curr->mPrev;
-    _reslist_node<CWorkThread*>* next = curr->mNext;
-    prev->mNext = next;
-    next->mPrev = prev;
-    curr->mNext = nullptr;
 }
 
 // Sends the event to this thread and all of its descendants.

@@ -11,6 +11,8 @@
  *   bit0 (1): an update/reinit is in progress on another thread
  *   bit1 (2): parameters changed; the audio callback skips one block
  */
+static BOOL __AllocDelayLine(AXFX_DELAY_EXP* fx);
+static void __FreeDelayLine(AXFX_DELAY_EXP* fx);
 static BOOL __InitParams(AXFX_DELAY_EXP* fx);
 
 #pragma scheduling off
@@ -20,29 +22,12 @@ u32 AXFXDelayExpGetMemSize(const AXFX_DELAY_EXP* fx) {
 #pragma scheduling on
 
 BOOL AXFXDelayExpInit(AXFX_DELAY_EXP* fx) {
-    BOOL ok;
     BOOL mask = OSDisableInterrupts();
-    BOOL nested;
 
     fx->active = 1;
 
     if (fx->delayTimeMax <= 0.0f) {
-        /* Invalid config: release whatever was allocated. */
-        nested = OSDisableInterrupts();
-        fx->active |= 1;
-        if (fx->line[0] != NULL) {
-            __AXFXFree(fx->line[0]);
-            fx->line[0] = NULL;
-        }
-        if (fx->line[1] != NULL) {
-            __AXFXFree(fx->line[1]);
-            fx->line[1] = NULL;
-        }
-        if (fx->line[2] != NULL) {
-            __AXFXFree(fx->line[2]);
-            fx->line[2] = NULL;
-        }
-        OSRestoreInterrupts(nested);
+        AXFXDelayExpShutdown(fx);
         OSRestoreInterrupts(mask);
         return FALSE;
     }
@@ -52,55 +37,14 @@ BOOL AXFXDelayExpInit(AXFX_DELAY_EXP* fx) {
         fx->maxLength = 1;
     }
 
-    fx->line[0] = (s32*)__AXFXAlloc(fx->maxLength * 4);
-    if (fx->line[0] == NULL) {
-        ok = FALSE;
-    } else {
-        fx->line[1] = (s32*)__AXFXAlloc(fx->maxLength * 4);
-        if (fx->line[1] == NULL) {
-            ok = FALSE;
-        } else {
-            fx->line[2] = (s32*)__AXFXAlloc(fx->maxLength * 4);
-            ok = fx->line[2] != NULL;
-        }
-    }
-
-    if (ok == FALSE) {
-        nested = OSDisableInterrupts();
-        fx->active |= 1;
-        if (fx->line[0] != NULL) {
-            __AXFXFree(fx->line[0]);
-            fx->line[0] = NULL;
-        }
-        if (fx->line[1] != NULL) {
-            __AXFXFree(fx->line[1]);
-            fx->line[1] = NULL;
-        }
-        if (fx->line[2] != NULL) {
-            __AXFXFree(fx->line[2]);
-            fx->line[2] = NULL;
-        }
-        OSRestoreInterrupts(nested);
+    if (__AllocDelayLine(fx) == FALSE) {
+        AXFXDelayExpShutdown(fx);
         OSRestoreInterrupts(mask);
         return FALSE;
     }
 
     if (__InitParams(fx) == FALSE) {
-        nested = OSDisableInterrupts();
-        fx->active |= 1;
-        if (fx->line[0] != NULL) {
-            __AXFXFree(fx->line[0]);
-            fx->line[0] = NULL;
-        }
-        if (fx->line[1] != NULL) {
-            __AXFXFree(fx->line[1]);
-            fx->line[1] = NULL;
-        }
-        if (fx->line[2] != NULL) {
-            __AXFXFree(fx->line[2]);
-            fx->line[2] = NULL;
-        }
-        OSRestoreInterrupts(nested);
+        AXFXDelayExpShutdown(fx);
         OSRestoreInterrupts(mask);
         return FALSE;
     }
@@ -114,43 +58,13 @@ BOOL AXFXDelayExpInit(AXFX_DELAY_EXP* fx) {
 BOOL AXFXDelayExpSettings(AXFX_DELAY_EXP* fx) {
     BOOL result;
     BOOL mask = OSDisableInterrupts();
-    BOOL nested;
 
     fx->active |= 1;
-
-    nested = OSDisableInterrupts();
-    fx->active |= 1;
-    if (fx->line[0] != NULL) {
-        __AXFXFree(fx->line[0]);
-        fx->line[0] = NULL;
-    }
-    if (fx->line[1] != NULL) {
-        __AXFXFree(fx->line[1]);
-        fx->line[1] = NULL;
-    }
-    if (fx->line[2] != NULL) {
-        __AXFXFree(fx->line[2]);
-        fx->line[2] = NULL;
-    }
-    OSRestoreInterrupts(nested);
+    AXFXDelayExpShutdown(fx);
 
     result = AXFXDelayExpInit(fx);
     if (result == FALSE) {
-        nested = OSDisableInterrupts();
-        fx->active |= 1;
-        if (fx->line[0] != NULL) {
-            __AXFXFree(fx->line[0]);
-            fx->line[0] = NULL;
-        }
-        if (fx->line[1] != NULL) {
-            __AXFXFree(fx->line[1]);
-            fx->line[1] = NULL;
-        }
-        if (fx->line[2] != NULL) {
-            __AXFXFree(fx->line[2]);
-            fx->line[2] = NULL;
-        }
-        OSRestoreInterrupts(nested);
+        AXFXDelayExpShutdown(fx);
         OSRestoreInterrupts(mask);
         return FALSE;
     }
@@ -162,27 +76,11 @@ BOOL AXFXDelayExpSettings(AXFX_DELAY_EXP* fx) {
 }
 
 BOOL AXFXDelayExpSettingsUpdate(AXFX_DELAY_EXP* fx) {
-    BOOL nested;
-    BOOL mask;
+    BOOL mask = OSDisableInterrupts();
 
-    mask = OSDisableInterrupts();
     fx->active |= 1;
     if (__InitParams(fx) == FALSE) {
-        nested = OSDisableInterrupts();
-        fx->active |= 1;
-        if (fx->line[0] != NULL) {
-            __AXFXFree(fx->line[0]);
-            fx->line[0] = NULL;
-        }
-        if (fx->line[1] != NULL) {
-            __AXFXFree(fx->line[1]);
-            fx->line[1] = NULL;
-        }
-        if (fx->line[2] != NULL) {
-            __AXFXFree(fx->line[2]);
-            fx->line[2] = NULL;
-        }
-        OSRestoreInterrupts(nested);
+        AXFXDelayExpShutdown(fx);
         OSRestoreInterrupts(mask);
         return FALSE;
     }
@@ -197,18 +95,7 @@ void AXFXDelayExpShutdown(AXFX_DELAY_EXP* fx) {
     BOOL mask = OSDisableInterrupts();
 
     fx->active |= 1;
-    if (fx->line[0] != NULL) {
-        __AXFXFree(fx->line[0]);
-        fx->line[0] = NULL;
-    }
-    if (fx->line[1] != NULL) {
-        __AXFXFree(fx->line[1]);
-        fx->line[1] = NULL;
-    }
-    if (fx->line[2] != NULL) {
-        __AXFXFree(fx->line[2]);
-        fx->line[2] = NULL;
-    }
+    __FreeDelayLine(fx);
     OSRestoreInterrupts(mask);
 }
 
@@ -300,6 +187,31 @@ void AXFXDelayExpCallback(AXFX_BUFFERUPDATE* update, AXFX_DELAY_EXP* fx) {
             *outR++ = (delayedR * fx->sendGainI) >> 7;
             *outS++ = (delayedS * fx->sendGainI) >> 7;
         }
+    }
+}
+
+static BOOL __AllocDelayLine(AXFX_DELAY_EXP* fx) { /* name-guess */
+    fx->line[0] = (s32*)__AXFXAlloc(fx->maxLength * sizeof(s32));
+    if (fx->line[0] == NULL) return FALSE;
+    fx->line[1] = (s32*)__AXFXAlloc(fx->maxLength * sizeof(s32));
+    if (fx->line[1] == NULL) return FALSE;
+    fx->line[2] = (s32*)__AXFXAlloc(fx->maxLength * sizeof(s32));
+    if (fx->line[2] == NULL) return FALSE;
+    return TRUE;
+}
+
+static void __FreeDelayLine(AXFX_DELAY_EXP* fx) { /* name-guess */
+    if (fx->line[0] != NULL) {
+        __AXFXFree(fx->line[0]);
+        fx->line[0] = NULL;
+    }
+    if (fx->line[1] != NULL) {
+        __AXFXFree(fx->line[1]);
+        fx->line[1] = NULL;
+    }
+    if (fx->line[2] != NULL) {
+        __AXFXFree(fx->line[2]);
+        fx->line[2] = NULL;
     }
 }
 

@@ -104,6 +104,11 @@ static s32 sfply_StopPlay(SfdHandle* self) {
     return 0;
 }
 
+static s32 sfply_IsStagnant(SfdHandle* self) { /* name-guess */
+    if (self->errorState != 4 || self->pause == 1 || self->plyInf.bpa == 1) return 0;
+    return SFTIM_IsStagnant(self) != 0;
+}
+
 void sfply_ExecOne(SfdHandle* self) {
     u64 startTmr;
     s32 canExec;
@@ -195,27 +200,11 @@ void sfply_ExecOne(SfdHandle* self) {
                 reached = (UTY_CmpTime(timeSec, timeUsec, limSec, limUsec) == 0);
             }
         }
-        if (reached) {
-            goto stop_path;
-        }
-        if (sfply_IsEtrg(self)) {
-            goto stop_path;
-        }
-        {
-            s32 stag;
-            if (self->errorState != 4 || self->pause == 1 ||
-                self->plyInf.bpa == 1) {
-                stag = 0;
-            } else {
-                s32 s = SFTIM_IsStagnant(self);
-                stag = (s != 0);
-            }
-            if (stag || sfply_IsPlayTimeAutoStop(self) || self->field_0x0070 != 0) {
-            stop_path:
-                tr = sfply_StopPlay(self);
-            } else {
-                tr = 0;
-            }
+        if (reached || sfply_IsEtrg(self) || sfply_IsStagnant(self) || sfply_IsPlayTimeAutoStop(self) ||
+            self->field_0x0070 != 0) {
+            tr = sfply_StopPlay(self);
+        } else {
+            tr = 0;
         }
         if (tr != 0) {
             result = self->errorState;
@@ -350,11 +339,7 @@ s32 sfply_IsPrepEnd(SfdHandle* self) { /* name-guess */
         s32 t = SFTRN_GetTermFlg(self, 7);
         ready6 = p | t;
     }
-    if (!ready5) goto ret0;
-    if (ready6) goto ret1;
-ret0:
-    return 0;
-ret1:
+    if (!ready5 || !ready6) return 0;
     return 1;
 }
 
@@ -386,9 +371,29 @@ void sfply_AdjustEtrg(SfdHandle* self) {
     SFSET_SetCond(self, 0x19, cond);
 }
 
-s32 sfply_IsBpaOn(SfdHandle* self) {
-    s32 flag;
+/* The video input buffer is full to 80 % or to the limit of condition 0x46 */
+static s32 sfply_IsVideoBufFull(SfdHandle* self) { /* name-guess */
+    SfdBuf* buf = &self->buf[self->trn[2].bufIdx];
+    SJ sj = buf->u.ring.sup.sj;
+    s32 num = sj->vtbl->GetNumData(sj, SJ_DATA);
+
+    if (num >= buf->u.ring.sup.size * 80 / 100 || num >= SFSET_GetCond(self, 0x46)) return 1;
+    return 0;
+}
+
+/* A track or a buffer has been given its last data */
+static s32 sfply_IsAnyTerm(SfdHandle* self) { /* name-guess */
     s32 i;
+
+    if (SFSET_GetCond(self, 5) && SFTRN_GetTermFlg(self, 6)) return 1;
+    if (SFSET_GetCond(self, 6) && SFTRN_GetTermFlg(self, 7)) return 1;
+    for (i = 0; i < 8; i++) {
+        if (SFBUF_GetTermFlg(self, i)) return 1;
+    }
+    return 0;
+}
+
+s32 sfply_IsBpaOn(SfdHandle* self) {
     s32 sec, usec;
     s32 playSec;
     s32 playFrac;
@@ -398,42 +403,14 @@ s32 sfply_IsBpaOn(SfdHandle* self) {
     if (self->pause) return 0;
     if (self->errorState != 4) return 0;
 
-    /* any active transport/buffer still terminating disqualifies BPA-on */
-    if (SFSET_GetCond(self, 5) && SFTRN_GetTermFlg(self, 6)) {
-        flag = 1;
-    } else if (SFSET_GetCond(self, 6) && SFTRN_GetTermFlg(self, 7)) {
-        flag = 1;
-    } else {
-        for (i = 0; i < 8; i++) {
-            if (SFBUF_GetTermFlg(self, i)) {
-                flag = 1;
-                goto flagDone;
-            }
-        }
-        flag = 0;
-flagDone:;
-    }
-    if (flag) return 0;
+    if (sfply_IsAnyTerm(self)) return 0;
 
     if (SFSET_GetCond(self, 5) == 1 && self->plyInf.field_0x28 == 0) return 0;
     if (SFSET_GetCond(self, 6) == 1 && SFBUF_RingGetDataSiz(self, 2) > 0) return 0;
     if (SFTRN_IsSetup(self, 1) && SFBUF_RingGetDataSiz(self, 0) > 0) return 0;
 
     if (SFSET_GetCond(self, 5) == 1) {
-        /* video track fill level: obj->vtable[9](obj, 1) vs field*80/100 and
-           the configured cap; over-full means BPA cannot engage */
-        SfdBuf* buf = &self->buf[self->trn[2].bufIdx];
-        SJ sj = buf->u.ring.sup.sj;
-        s32 result = sj->vtbl->GetNumData(sj, SJ_DATA);
-        s32 thr = buf->u.ring.sup.size * 80 / 100;
-        s32 over;
-
-        if (result >= thr || result >= SFSET_GetCond(self, 0x46)) {
-            over = 1;
-        } else {
-            over = 0;
-        }
-        if (over) return 0;
+        if (sfply_IsVideoBufFull(self)) return 0;
     }
 
     {
@@ -447,43 +424,14 @@ flagDone:;
 }
 
 s32 sfply_IsBpaOff(SfdHandle* self) {
-    s32 i;
-    s32 ended;
     s32 timeSec, timeUsec;
     s32 playStartSec, playStartFrac;
     s32 limitVal, scaled;
 
-    /* any transport/buffer still running counts as BPA-active */
-    if (SFSET_GetCond(self, 5) && SFTRN_GetTermFlg(self, 6)) {
-        ended = 1;
-        goto check_ended;
-    }
-    if (SFSET_GetCond(self, 6) && SFTRN_GetTermFlg(self, 7)) {
-        ended = 1;
-        goto check_ended;
-    }
-    for (i = 0; i < 8; i++) {
-        if (SFBUF_GetTermFlg(self, i)) {
-            ended = 1;
-            goto check_ended;
-        }
-    }
-    ended = 0;
-check_ended:
-    if (ended) return 1;
+    if (sfply_IsAnyTerm(self)) return 1;
 
     if (SFSET_GetCond(self, 5) == 1) {
-        SfdBuf* buf = &self->buf[self->trn[2].bufIdx];
-        SJ sj = buf->u.ring.sup.sj;
-        s32 result = sj->vtbl->GetNumData(sj, SJ_DATA);
-        s32 over;
-        if (result >= buf->u.ring.sup.size * 80 / 100 ||
-            result >= SFSET_GetCond(self, 0x46)) {
-            over = 1;
-        } else {
-            over = 0;
-        }
-        if (over) return 1;
+        if (sfply_IsVideoBufFull(self)) return 1;
     }
 
     if (SFSET_GetCond(self, 6) == 1) {
@@ -527,9 +475,7 @@ s32 sfply_IsEtrg(SfdHandle* self) {
         break;
     }
     if (SFTRN_IsSetup(self, 1)) result &= tf;
-    if (result) goto ret1;
-    return 0;
-ret1:
+    if (!result) return 0;
     return 1;
 }
 
@@ -557,12 +503,7 @@ s32 SFD_IsMpsTerm(SfdHandle* self) { /* name-guess */
 s32 sfply_IsPlayTimeAutoStop(SfdHandle* self) {
     s32 timeSec, timeUsec;
     s32 limitTime;
-    if (self->errorState != 4) goto ret0;
-    if (self->pause == 1) goto ret0;
-    if (self->plyInf.bpa != 1) goto cont;
-ret0:
-    return 0;
-cont:
+    if (self->errorState != 4 || self->pause == 1 || self->plyInf.bpa == 1) return 0;
     if (SFTIM_GetTimeSub(self, &timeSec, &timeUsec)) return 0;
     if (timeSec < 0) return 0;
     sfply_SetDflLimitTime(self, timeUsec);
@@ -1161,17 +1102,16 @@ s32 SFD_TermSupply(SfdHandle* self) {
 
     if (SFLIB_CheckHn(self)) {
         result = SFLIB_SetErr(NULL, 0xff00013D);
-        goto out;
+    } else {
+        bufId = self->trn[0].termIdx;
+        if (SFBUF_GetTermFlg(self, bufId) == 1) {
+            result = 0;
+        } else {
+            SFBUF_SetTermFlg(self, bufId, 1);
+            self->execFlg = 1;
+            result = 0;
+        }
     }
-    bufId = self->trn[0].termIdx;
-    if (SFBUF_GetTermFlg(self, bufId) == 1) {
-        result = 0;
-        goto out;
-    }
-    SFBUF_SetTermFlg(self, bufId, 1);
-    self->execFlg = 1;
-    result = 0;
-out:
     ctx = gpSfdCoreTraceCb;
     if (ctx) {
         ctx->vtbl->trace(ctx, &sTraceSfdTermSupply.exit);

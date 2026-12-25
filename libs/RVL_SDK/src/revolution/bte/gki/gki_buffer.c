@@ -4,13 +4,20 @@
 #error Number of pools out of range (16 Max)!
 #endif
 
-/* Nonzero if the magic number behind a buffer is misaligned or overwritten. */
-#define gki_magic_corrupted(magic)                                             \
-    (((UINT32)(magic) & 1)                                                     \
-         ? 1u                                                                  \
-         : ((((MAGIC_NO) - *(UINT32*)(magic)) |                                \
-             (*(UINT32*)(magic) - (MAGIC_NO))) >>                              \
-            31))
+/* Checks the magic number behind a buffer. */
+static BOOLEAN gki_chk_buf_damage(void* p_buf) {
+    UINT32* magic = (UINT32*)((UINT8*)p_buf + GKI_get_buf_size(p_buf));
+
+    if ((UINT32)magic & 1) {
+        return TRUE;
+    }
+
+    if (*magic == MAGIC_NO) {
+        return FALSE;
+    }
+
+    return TRUE;
+}
 
 void gki_init_free_queue(UINT8 id, UINT16 size, UINT16 total, void* p_mem) {
     UINT16 i;
@@ -133,11 +140,13 @@ void* GKI_getbuf(UINT16 size) {
 
     GKI_disable();
 
-    /* Second phase: access-mask + free slot only (no size re-check). */
-    goto getbuf_take_test;
-getbuf_take:
-    pool = p_cb->pool_list[i];
-    if (!(p_cb->pool_access_mask & ((UINT16)1 << pool))) {
+    /* Take a buffer from the first pool that has one. */
+    for (; i < p_cb->curr_total_no_of_pools; i++) {
+        pool = p_cb->pool_list[i];
+        if (p_cb->pool_access_mask & ((UINT16)1 << pool)) {
+            continue;
+        }
+
         Q = &p_cb->freeq[pool];
         if (Q->cur_cnt < Q->total) {
             p_hdr = Q->p_first;
@@ -157,15 +166,11 @@ getbuf_take:
             return ret;
         }
     }
-    i++;
-getbuf_take_test:
-    if (i < p_cb->curr_total_no_of_pools) {
-        goto getbuf_take;
-    }
 
     GKI_enable();
     return NULL;
 }
+
 void* GKI_getpoolbuf(UINT8 pool_id) {
     FREE_QUEUE_T* Q;
     BUFFER_HDR_T* p_hdr;
@@ -205,49 +210,15 @@ void* GKI_getpoolbuf(UINT8 pool_id) {
 void GKI_freebuf(void* p_buf) {
     FREE_QUEUE_T* Q;
     BUFFER_HDR_T* p_hdr;
-    UINT32* magic;
-    UINT16 buf_size;
-    UINT32 v;
-    UINT32 exp;
-    UINT8 bad;
-    char* msg = (char*)"getbuf: Size is zero";
 
 #if (GKI_ENABLE_BUF_CORRUPTION_CHECK == TRUE)
-    if (!p_buf) {
-        goto free_corrupted;
-    }
-
-    p_hdr = (BUFFER_HDR_T*)((UINT8*)p_buf - BUFFER_HDR_SIZE);
-    /* A misaligned header or an invalid pool id counts as size 0. */
-    if ((UINT32)p_hdr & 1) {
-        buf_size = 0;
-    } else {
-        if (p_hdr->q_id < GKI_NUM_TOTAL_BUF_POOLS) {
-            buf_size = gki_cb.com.freeq[p_hdr->q_id].size;
-        } else {
-            buf_size = 0;
-        }
-    }
-
-    magic = (UINT32*)((UINT8*)p_buf + buf_size);
-    if ((UINT32)magic & 1) {
-        bad = 1;
-    } else {
-        /* Materialize exp first; the != compare lowers to the dual-subf form. */
-        UINT32 exp = MAGIC_NO;
-        UINT32 v = *magic;
-        bad = (v != exp);
-    }
-
-    if (bad) {
-    free_corrupted:
+    if (!p_buf || gki_chk_buf_damage(p_buf)) {
         GKI_exception(GKI_ERROR_BUF_CORRUPTED, "Free - Buf Corrupted");
         return;
     }
-#else
-    p_hdr = (BUFFER_HDR_T*)((UINT8*)p_buf - BUFFER_HDR_SIZE);
 #endif
 
+    p_hdr = (BUFFER_HDR_T*)((UINT8*)p_buf - BUFFER_HDR_SIZE);
     if (p_hdr->status != BUF_STATUS_UNLINKED) {
         GKI_exception(GKI_ERROR_FREEBUF_BUF_LINKED, "Freeing Linked Buf");
         return;
@@ -296,11 +267,7 @@ UINT16 GKI_get_buf_size(void* p_buf) {
 
 void GKI_send_msg(UINT8 task_id, UINT8 mbox, void* msg) {
     BUFFER_HDR_T* p_hdr;
-    UINT32* magic;
-    UINT16 buf_size;
-    UINT8 bad;
     tGKI_COM_CB* p_cb = &gki_cb.com;
-    char* str = (char*)"getbuf: Size is zero";
 
     if ((task_id >= GKI_MAX_TASKS) || (mbox >= NUM_TASK_MBOX) ||
         (p_cb->OSRdyTbl[task_id] == TASK_DEAD)) {
@@ -310,35 +277,13 @@ void GKI_send_msg(UINT8 task_id, UINT8 mbox, void* msg) {
     }
 
 #if (GKI_ENABLE_BUF_CORRUPTION_CHECK == TRUE)
-    p_hdr = (BUFFER_HDR_T*)((UINT8*)msg - BUFFER_HDR_SIZE);
-    if ((UINT32)p_hdr & 1) {
-        buf_size = 0;
-    } else {
-        if (p_hdr->q_id < GKI_NUM_TOTAL_BUF_POOLS) {
-            buf_size = gki_cb.com.freeq[p_hdr->q_id].size;
-        } else {
-            buf_size = 0;
-        }
-    }
-
-    magic = (UINT32*)((UINT8*)msg + buf_size);
-    if ((UINT32)magic & 1) {
-        bad = 1;
-    } else {
-        /* Materialize exp first; the != compare lowers to the dual-subf form. */
-        UINT32 exp = MAGIC_NO;
-        UINT32 v = *magic;
-        bad = (v != exp);
-    }
-
-    if (bad) {
+    if (gki_chk_buf_damage(msg)) {
         GKI_exception(GKI_ERROR_BUF_CORRUPTED, "Send - Buffer corrupted");
         return;
     }
-#else
-    p_hdr = (BUFFER_HDR_T*)((UINT8*)msg - BUFFER_HDR_SIZE);
 #endif
 
+    p_hdr = (BUFFER_HDR_T*)((UINT8*)msg - BUFFER_HDR_SIZE);
     if (p_hdr->status != BUF_STATUS_UNLINKED) {
         GKI_exception(GKI_ERROR_SEND_MSG_BUF_LINKED, "Send - buffer linked");
         return;
@@ -387,34 +332,11 @@ void* GKI_read_mbox(UINT8 mbox) {
 
 void GKI_enqueue(BUFFER_Q* p_q, void* p_buf) {
     BUFFER_HDR_T* p_hdr;
-    UINT32* magic;
-    UINT16 buf_size;
-    UINT8 bad;
 
     p_hdr = (BUFFER_HDR_T*)((UINT8*)p_buf - BUFFER_HDR_SIZE);
 
 #if (GKI_ENABLE_BUF_CORRUPTION_CHECK == TRUE)
-    if ((UINT32)p_hdr & 1) {
-        buf_size = 0;
-    } else {
-        if (p_hdr->q_id < GKI_NUM_TOTAL_BUF_POOLS) {
-            buf_size = gki_cb.com.freeq[p_hdr->q_id].size;
-        } else {
-            buf_size = 0;
-        }
-    }
-
-    magic = (UINT32*)((UINT8*)p_buf + buf_size);
-    if ((UINT32)magic & 1) {
-        bad = 1;
-    } else {
-        /* Materialize exp first; the != compare lowers to the dual-subf form. */
-        UINT32 exp = MAGIC_NO;
-        UINT32 v = *magic;
-        bad = (v != exp);
-    }
-
-    if (bad) {
+    if (gki_chk_buf_damage(p_buf)) {
         GKI_exception(GKI_ERROR_BUF_CORRUPTED, "Enqueue - Buffer corrupted");
         return;
     }
@@ -444,40 +366,15 @@ void GKI_enqueue(BUFFER_Q* p_q, void* p_buf) {
 
 void GKI_enqueue_head(BUFFER_Q* p_q, void* p_buf) {
     BUFFER_HDR_T* p_hdr;
-    UINT32* magic;
-    UINT16 buf_size;
-    UINT8 bad;
 
 #if (GKI_ENABLE_BUF_CORRUPTION_CHECK == TRUE)
-    p_hdr = (BUFFER_HDR_T*)((UINT8*)p_buf - BUFFER_HDR_SIZE);
-    if ((UINT32)p_hdr & 1) {
-        buf_size = 0;
-    } else {
-        if (p_hdr->q_id < GKI_NUM_TOTAL_BUF_POOLS) {
-            buf_size = gki_cb.com.freeq[p_hdr->q_id].size;
-        } else {
-            buf_size = 0;
-        }
-    }
-
-    magic = (UINT32*)((UINT8*)p_buf + buf_size);
-    if ((UINT32)magic & 1) {
-        bad = 1;
-    } else {
-        /* Materialize exp first; the != compare lowers to the dual-subf form. */
-        UINT32 exp = MAGIC_NO;
-        UINT32 v = *magic;
-        bad = (v != exp);
-    }
-
-    if (bad) {
+    if (gki_chk_buf_damage(p_buf)) {
         GKI_exception(GKI_ERROR_BUF_CORRUPTED, "Enqueue - Buffer corrupted");
         return;
     }
-#else
-    p_hdr = (BUFFER_HDR_T*)((UINT8*)p_buf - BUFFER_HDR_SIZE);
 #endif
 
+    p_hdr = (BUFFER_HDR_T*)((UINT8*)p_buf - BUFFER_HDR_SIZE);
     if (p_hdr->status != BUF_STATUS_UNLINKED) {
         GKI_exception(GKI_ERROR_ENQUEUE_BUF_LINKED, "Eneueue head - buf already linked");
         return;

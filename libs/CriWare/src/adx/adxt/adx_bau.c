@@ -160,11 +160,7 @@ void ADXB_ExecOneAu16(ADXB* self) {
     s32 i;
     s32 remain;
 
-    if (self->stat == 1) {
-        if (ADXPD_GetStat(self->pd) != 0) {
-            goto done;
-        }
-
+    if (self->stat == 1 && ADXPD_GetStat(self->pd) == 0) {
         // Pull a block of source samples via callback
         self->getWr(self->getWrObj, &self->wrPos, &self->wrRoom,
                       &self->wrTrap);
@@ -201,7 +197,6 @@ void ADXB_ExecOneAu16(ADXB* self) {
         self->stat = 2;
     }
 
-done:
     if (self->stat == 2) {
         self->addWr(self->addWrObj, self->decDtLen, self->decNumSmpl);
         self->stat = 3;
@@ -215,11 +210,7 @@ void ADXB_ExecOneAu8(ADXB* self) {
     s32 i;
     s32 remain;
 
-    if (self->stat == 1) {
-        if (ADXPD_GetStat(self->pd) != 0) {
-            goto done;
-        }
-
+    if (self->stat == 1 && ADXPD_GetStat(self->pd) == 0) {
         // Pull a block of source samples via callback
         self->getWr(self->getWrObj, &self->wrPos, &self->wrRoom,
                       &self->wrTrap);
@@ -253,7 +244,6 @@ void ADXB_ExecOneAu8(ADXB* self) {
         self->stat = 2;
     }
 
-done:
     if (self->stat == 2) {
         self->addWr(self->addWrObj, self->decDtLen, self->decNumSmpl);
         self->stat = 3;
@@ -269,11 +259,7 @@ void ADXB_ExecOneAuUlaw(ADXB* self) {
     s32 i;
     s32 remain;
 
-    if (self->stat == 1) {
-        if (ADXPD_GetStat(self->pd) != 0) {
-            goto done;
-        }
-
+    if (self->stat == 1 && ADXPD_GetStat(self->pd) == 0) {
         // Pull a block of source samples via callback
         self->getWr(self->getWrObj, &self->wrPos, &self->wrRoom,
                       &self->wrTrap);
@@ -307,7 +293,6 @@ void ADXB_ExecOneAuUlaw(ADXB* self) {
         self->stat = 2;
     }
 
-done:
     if (self->stat == 2) {
         self->addWr(self->addWrObj, self->decDtLen, self->decNumSmpl);
         self->stat = 3;

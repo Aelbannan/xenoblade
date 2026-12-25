@@ -81,30 +81,26 @@ NWC24Err NWC24iPrepareShutdown() {
 
 s32 NWC24iSetRtcCounter_(u32 rtc, u32 param_2);
 
-NWC24Err NWC24iSynchronizeRtcCounter(BOOL val) {
-    s32 result;
-    s32 rtc;
+/* The seconds of the RTC, once the counter bias has been read from SYSCONF */
+static inline s32 GetRtcCounter(s32* rtc) { /* name-guess */
+    u32 status;
+    u32 bias;
 
-    
     while (TRUE) {
-        u32 status = SCCheckStatus();
-        if (status == 2) {
-            result = -1;
-            goto check_result;
-        }
-        if (status == 0) {
-            break;
-        }
+        status = SCCheckStatus();
+        if (status == 2) return -1;
+        if (status == 0) break;
     }
-    
-    {
-        u32 bias = SCGetCounterBias();
-        s64 time = OSGetTime();
-        rtc = OS_TICKS_TO_SEC(time) - bias;
-    }
-    result = 0;
-    
-check_result:
+
+    bias = SCGetCounterBias();
+    *rtc = OS_TICKS_TO_SEC(OSGetTime()) - bias;
+    return 0;
+}
+
+NWC24Err NWC24iSynchronizeRtcCounter(BOOL val) {
+    s32 rtc;
+    s32 result = GetRtcCounter(&rtc);
+
     if (result != 0) {
         return result;
     }

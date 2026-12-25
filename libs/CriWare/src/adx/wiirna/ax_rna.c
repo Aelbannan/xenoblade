@@ -533,10 +533,8 @@ void axrna_start_trans(AXRNA_OBJ* self) {
     s32 size;
 
     for (i = 0; i < self->chanNum; i++) {
-        if (self->voice[i] == 0)
-            goto next;
-        if (self->transBusy[i] != 0)
-            goto next;
+        if (self->voice[i] == 0) continue;
+        if (self->transBusy[i] != 0) continue;
         sj = self->sjPlay[i];
         sj->vtbl->GetChunk(sj, 0, 0x2000, &chunkA);
         obj = self->sjIn[i];
@@ -570,8 +568,6 @@ void axrna_start_trans(AXRNA_OBJ* self) {
                 self->feedTotal += self->halfFeedPos;
             }
         }
-    next:
-        ;
     }
 }
 
@@ -672,8 +668,7 @@ void axrna_start_flash(AXRNA_OBJ* self) {
     SJCK split;
 
     for (i = 0; i < self->chanNum; i++) {
-        if (self->flashBusy[i] != 0)
-            goto next;
+        if (self->flashBusy[i] != 0) continue;
         {
             SJ sj = self->sjPlay[i];
             sj->vtbl->GetChunk(sj, 0, 0x2000, &out);
@@ -701,8 +696,6 @@ void axrna_start_flash(AXRNA_OBJ* self) {
                 self->flashTotal += self->flashPos;
             }
         }
-    next:
-        ;
     }
 }
 

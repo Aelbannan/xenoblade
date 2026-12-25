@@ -268,28 +268,19 @@ s32 mwsfcre_MallocRfb(MWSFDPLY* self, MwsfdCrePrm* prm, u8** rfb) {
     s32 ret = 0;
 
     if (num != 0) {
-        if (num < 2) {
-            goto fail;
+        /* the size is tested twice, perhaps once for each of the two frames */
+        if (num < 2 || prm->outerFrmPoolSiz < siz || prm->outerFrmPoolSiz < siz) {
+            rfb[0] = NULL;
+            ret = -1;
+            rfb[1] = NULL;
+        } else {
+            rfb[0] = prm->outerFrmPoolPtr[0];
+            rfb[1] = prm->outerFrmPoolPtr[1];
         }
-        if (prm->outerFrmPoolSiz < siz) {
-            goto fail;
-        }
-        if (prm->outerFrmPoolSiz >= siz) {
-            goto good;
-        }
-    fail:
-        rfb[0] = NULL;
-        ret = -1;
-        rfb[1] = NULL;
-        goto check;
-    good:
-        rfb[0] = prm->outerFrmPoolPtr[0];
-        rfb[1] = prm->outerFrmPoolPtr[1];
     } else {
         rfb[0] = MWSFD_Malloc(self, siz);
         rfb[1] = MWSFD_Malloc(self, siz);
     }
-check:
     if (rfb[0] == NULL || rfb[1] == NULL) {
         ret = -1;
     }

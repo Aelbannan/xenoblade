@@ -379,7 +379,7 @@ void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* type, CScnItemMo
             shadow->mEntries[count].mNodeId = node.GetMtxID();
             shadow->mEntries[count].mPercent = 100.0f * scale.GetValueF32Array()[0];
             if (++count >= 8) {
-                goto done;
+                break;
             }
         }
 
@@ -392,7 +392,6 @@ void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* type, CScnItemMo
             *type |= (v & ~3u);
         }
     }
-done:
     if (count != 0) {
         shadow->mEntryCount = (u8)count;
         shadow->mFlags.set(CScnMaruShadowNw4r::FLAG_SCALE_TABLE);

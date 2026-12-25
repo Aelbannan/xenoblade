@@ -314,12 +314,10 @@ void UUSB_Register(tUUSB_CFG* cfg) {
     usb.ctrl_pending = 0;
     usb.pool_id_intr = GKI_create_pool(0x294, 0x2d, 1, NULL);
     usb.pool_id_bulk = GKI_create_pool(0x708, 0x1e, 1, NULL);
-    if (usb.pool_id_intr == 0xff) goto done;
-    if (usb.pool_id_bulk == 0xff) goto done;
-    goto body;
-done:
-    return;
-body:
+    if (usb.pool_id_intr == 0xff || usb.pool_id_bulk == 0xff) {
+        return;
+    }
+
     GKI_disable();
     usb.state = UUSB_STATE_READY;
     GKI_enable();
@@ -334,48 +332,45 @@ void UUSB_Open(tUUSB_CFG* cfg, tUUSB_CLOSE_CB close_cb) {
     BT_HDR* buf;
     u8* data;
 
-    if (usb.state != UUSB_STATE_READY) goto done;
-    if (usb.pool_id_intr == 0xff) goto done;
-    if (usb.pool_id_bulk == 0xff) goto done;
-    goto body;
-done:
-    return;
-body:
-        GKI_disable();
-        usb.close_cb = close_cb;
-        usb.state = UUSB_STATE_OPEN;
-        GKI_enable();
+    if (usb.state != UUSB_STATE_READY || usb.pool_id_intr == 0xff ||
+        usb.pool_id_bulk == 0xff) {
+        return;
+    }
 
-        /* Arm the interrupt-in read. */
-        do {
-            buf = (BT_HDR*)GKI_getpoolbuf(usb.pool_id_intr);
-        } while (buf == NULL);
-        buf->event = BT_EVT_TO_BTU_HCI_EVT;
-        buf->len = 0;
-        data = (u8*)(((u32)buf + 0x27) & ~0x1Fu);
-        buf->offset = (u16)(data - ((u8*)buf + BT_HDR_SIZE));
-        if (IUSB_ReadIntrMsgAsync(usb.fd, usb.ep_intr_in,
-                                  (u16)GKI_get_buf_size(buf) - 0x28 - buf->offset,
-                                  data, uusb_ReadIntrDataCB, buf) != 0) {
-            GKI_freebuf(buf);
-        }
-        usb.field_0x2B = 1;
+    GKI_disable();
+    usb.close_cb = close_cb;
+    usb.state = UUSB_STATE_OPEN;
+    GKI_enable();
 
-        /* Arm the bulk-in read. */
-        do {
-            buf = (BT_HDR*)GKI_getpoolbuf(usb.pool_id_bulk);
-        } while (buf == NULL);
-        buf->event = BT_EVT_TO_BTU_HCI_ACL;
-        buf->len = 0;
-        data = (u8*)(((u32)buf + 0x27) & ~0x1Fu);
-        buf->offset = (u16)(data - ((u8*)buf + BT_HDR_SIZE));
-        if (IUSB_ReadBlkMsgAsync(usb.fd, usb.ep_bulk_in,
-                                 (u16)GKI_get_buf_size(buf) - 0x28 - buf->offset,
-                                 data, uusb_ReadBulkDataCB, buf) != 0) {
-            GKI_freebuf(buf);
-        }
-        wait4hci = 0;
-    return;
+    /* Arm the interrupt-in read. */
+    do {
+        buf = (BT_HDR*)GKI_getpoolbuf(usb.pool_id_intr);
+    } while (buf == NULL);
+    buf->event = BT_EVT_TO_BTU_HCI_EVT;
+    buf->len = 0;
+    data = (u8*)(((u32)buf + 0x27) & ~0x1Fu);
+    buf->offset = (u16)(data - ((u8*)buf + BT_HDR_SIZE));
+    if (IUSB_ReadIntrMsgAsync(usb.fd, usb.ep_intr_in,
+                              (u16)GKI_get_buf_size(buf) - 0x28 - buf->offset,
+                              data, uusb_ReadIntrDataCB, buf) != 0) {
+        GKI_freebuf(buf);
+    }
+    usb.field_0x2B = 1;
+
+    /* Arm the bulk-in read. */
+    do {
+        buf = (BT_HDR*)GKI_getpoolbuf(usb.pool_id_bulk);
+    } while (buf == NULL);
+    buf->event = BT_EVT_TO_BTU_HCI_ACL;
+    buf->len = 0;
+    data = (u8*)(((u32)buf + 0x27) & ~0x1Fu);
+    buf->offset = (u16)(data - ((u8*)buf + BT_HDR_SIZE));
+    if (IUSB_ReadBlkMsgAsync(usb.fd, usb.ep_bulk_in,
+                             (u16)GKI_get_buf_size(buf) - 0x28 - buf->offset,
+                             data, uusb_ReadBulkDataCB, buf) != 0) {
+        GKI_freebuf(buf);
+    }
+    wait4hci = 0;
 }
 
 u16 UUSB_Read(u8 channel, void* p_buf, u16 len) {
@@ -398,59 +393,57 @@ s32 UUSB_Write(s32 type, void* data, u16 length, BT_HDR* p_buf) {
         return 0;
     }
 
-    if (type == 0) goto ctrl;
-    if (type == 2) goto bulk;
-    goto ret;
-ctrl: {
-    ctrl_buf = (BT_HDR*)GKI_getpoolbuf(usb.pool_id_intr);
-    if (ctrl_buf == NULL) {
-        return 0;
+    switch (type) {
+    case 0:
+        ctrl_buf = (BT_HDR*)GKI_getpoolbuf(usb.pool_id_intr);
+        if (ctrl_buf == NULL) {
+            return 0;
+        }
+        p = (u8*)(((u32)ctrl_buf + 0x27) & ~0x1Fu);
+        ctrl_buf->len = length;
+        ctrl_buf->offset = (u16)(p - ((u8*)ctrl_buf + BT_HDR_SIZE));
+        memcpy(p, data, length);
+        if (usb.ctrl_pending < 5 && usb.ctrl_write_q.count == 0) {
+            rc = IUSB_WriteCtrlMsgAsync(usb.fd, 0x20, 0, 0, 0, length, p,
+                                        uusb_WriteCtrlDataCB, ctrl_buf);
+        } else {
+            GKI_enqueue(&usb.ctrl_write_q, ctrl_buf);
+            return 0;
+        }
+        if (rc != 0) {
+            GKI_freebuf(ctrl_buf);
+        } else {
+            GKI_disable();
+            usb.ctrl_pending += 1;
+            GKI_enable();
+        }
+        break;
+    case 2:
+        bulk_buf = (BT_HDR*)GKI_getpoolbuf(usb.pool_id_bulk);
+        if (bulk_buf == NULL) {
+            return 0;
+        }
+        p = (u8*)(((u32)bulk_buf + 0x27) & ~0x1Fu);
+        bulk_buf->len = length;
+        bulk_buf->offset = (u16)(p - ((u8*)bulk_buf + BT_HDR_SIZE));
+        memcpy(p, data, length);
+        if (usb.bulk_pending < 5 && usb.bulk_write_q.count == 0) {
+            rc = IUSB_WriteBlkMsgAsync(usb.fd, usb.ep_bulk_out, length, p,
+                                       uusb_WriteBulkDataCB, bulk_buf);
+        } else {
+            GKI_enqueue(&usb.bulk_write_q, bulk_buf);
+            return 0;
+        }
+        if (rc != 0) {
+            GKI_freebuf(bulk_buf);
+        } else {
+            GKI_disable();
+            usb.bulk_pending += 1;
+            GKI_enable();
+        }
+        break;
     }
-    p = (u8*)(((u32)ctrl_buf + 0x27) & ~0x1Fu);
-    ctrl_buf->len = length;
-    ctrl_buf->offset = (u16)(p - ((u8*)ctrl_buf + BT_HDR_SIZE));
-    memcpy(p, data, length);
-    if (usb.ctrl_pending < 5 && usb.ctrl_write_q.count == 0) {
-        rc = IUSB_WriteCtrlMsgAsync(usb.fd, 0x20, 0, 0, 0, length, p,
-                                    uusb_WriteCtrlDataCB, ctrl_buf);
-    } else {
-        GKI_enqueue(&usb.ctrl_write_q, ctrl_buf);
-        return 0;
-    }
-    if (rc != 0) {
-        GKI_freebuf(ctrl_buf);
-    } else {
-        GKI_disable();
-        usb.ctrl_pending += 1;
-        GKI_enable();
-    }
-    goto ret;
-}
-bulk: {
-    bulk_buf = (BT_HDR*)GKI_getpoolbuf(usb.pool_id_bulk);
-    if (bulk_buf == NULL) {
-        return 0;
-    }
-    p = (u8*)(((u32)bulk_buf + 0x27) & ~0x1Fu);
-    bulk_buf->len = length;
-    bulk_buf->offset = (u16)(p - ((u8*)bulk_buf + BT_HDR_SIZE));
-    memcpy(p, data, length);
-    if (usb.bulk_pending < 5 && usb.bulk_write_q.count == 0) {
-        rc = IUSB_WriteBlkMsgAsync(usb.fd, usb.ep_bulk_out, length, p,
-                                   uusb_WriteBulkDataCB, bulk_buf);
-    } else {
-        GKI_enqueue(&usb.bulk_write_q, bulk_buf);
-        return 0;
-    }
-    if (rc != 0) {
-        GKI_freebuf(bulk_buf);
-    } else {
-        GKI_disable();
-        usb.bulk_pending += 1;
-        GKI_enable();
-    }
-}
-ret:
+
     return (u16)rc;
 }
 

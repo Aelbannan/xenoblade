@@ -145,12 +145,9 @@ s32 sfpts_SearchPtsQue(SfdPtsQue* q, u8* target, u8* win_start, s32 win_len) {
             if (entry_pos <= target && target < entry_end)
                 return i;
         } else {
-            if (entry_pos <= target && target < win_end)
-                goto found;
-            if (win_start <= target && target < entry_end - win_len) {
-            found:
+            if ((entry_pos <= target && target < win_end) ||
+                (win_start <= target && target < entry_end - win_len))
                 return i;
-            }
         }
 
         start = (start + 1 < maxIdx) ? start + 1 : start + 1 - maxIdx;

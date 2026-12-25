@@ -132,16 +132,16 @@ void MPVSL_DecSliceOne(MpvHn* self, SJ sj, MpvSliceOut* out) {
     MPVDEC_ResetMv(&self->backMv);
     MPVDEC_ResetDc(self);
 
-    /* Scan the slice payload: while the MSB is 1 consume 9 bits; a 0 bit
-     * marks the slice-end code. Exhausting the chunk stops without a split. */
-    do {
+    /* Extra slice information: a byte follows each 1 bit, a 0 bit ends it.
+     * Exhausting the chunk stops without a split. */
+    for (;;) {
         if ((buf >> 31) == 0) {
             bitoff += 1;
             if (bitoff >= 0x20) {
                 bitoff -= 0x20;
                 wp += 4;
             }
-            goto slice_end;
+            break;
         }
         bitoff += 9;
         if (bitoff >= 0x20) {
@@ -152,27 +152,22 @@ void MPVSL_DecSliceOne(MpvHn* self, SJ sj, MpvSliceOut* out) {
         } else {
             buf <<= 9;
         }
-    } while (self->ck.len >
-             (s32)(wp + ((bitoff + 7) >> 3) - 8) - (s32)(uintptr_t)self->ck.data);
-    return;
-
-    /* Slice end: split the remainder, hand it back to the job, decode a row. */
-slice_end:
-    {
-        s32 byte_off = bitoff & 7;
-        s32 used = (bitoff - byte_off + 7) >> 3;
-        self->ckBit = byte_off;
-        SJ_SplitChunk(&self->ck,
-                      (s32)(wp + used - 8) - (s32)(uintptr_t)self->ck.data,
-                      &self->ck, &rest);
-        sj->vtbl->PutChunk(sj, SJ_FREE, &self->ck);
-        sj->vtbl->UngetChunk(
-            sj, 1, &rest);
-        self->mbsFunc(self, sj);
-        if (self->mbIndex >= self->mbLast)
-            out->isLast = 1;
-        out->numErr = self->errInf.numErr - be8;
-        out->field_0x04 = self->errInf.field_0x10 - bec;
-        out->sliceErr = self->sliceErr;
+        if (self->ck.len <= (s32)(wp + ((bitoff + 7) >> 3) - 8) - (s32)(uintptr_t)self->ck.data) return;
     }
+
+    /* Split the remainder, hand it back to the job, decode a row. */
+    s32 byte_off = bitoff & 7;
+    s32 used = (bitoff - byte_off + 7) >> 3;
+    self->ckBit = byte_off;
+    SJ_SplitChunk(&self->ck,
+                  (s32)(wp + used - 8) - (s32)(uintptr_t)self->ck.data,
+                  &self->ck, &rest);
+    sj->vtbl->PutChunk(sj, SJ_FREE, &self->ck);
+    sj->vtbl->UngetChunk(sj, SJ_DATA, &rest);
+    self->mbsFunc(self, sj);
+    if (self->mbIndex >= self->mbLast)
+        out->isLast = 1;
+    out->numErr = self->errInf.numErr - be8;
+    out->field_0x04 = self->errInf.field_0x10 - bec;
+    out->sliceErr = self->sliceErr;
 }

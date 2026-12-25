@@ -300,7 +300,7 @@ void sjmem_PutChunk(SJMEM* self, s32 id, SJCK* chunk) {
         CRICRW_Strcpy(buf, 0x40, "E2004090243");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
-        goto end;
+        return;
     }
     if (self->valid == 0) {
         char buf[64];
@@ -308,13 +308,9 @@ void sjmem_PutChunk(SJMEM* self, s32 id, SJCK* chunk) {
         CRICRW_Strcpy(buf, 0x40, "E2004090244");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
-        goto end;
+        return;
     }
-    if (chunk->len > 0 && chunk->data != NULL) goto body;
-    goto exit;
-exit:
-    return;
-body:
+    if (chunk->len <= 0 || chunk->data == NULL) return;
     if (id == 0) {
         /* no-op */
         return;
@@ -326,8 +322,6 @@ body:
     chunk->len = 0;
     chunk->data = NULL;
     if (self->err_func) self->err_func(self->err_arg, -3);
-end:
-    return;
 }
 
 void SJMEM_UngetChunk(SJ sj, s32 id, SJCK* chunk) {
@@ -345,21 +339,17 @@ void sjmem_UngetChunk(SJMEM* self, s32 id, SJCK* chunk) {
         CRICRW_Strcpy(buf_null, 0x40, "E2004090245");
         CRICRW_Strcat(buf_null, 0x40, suffix);
         SJERR_CallErr(buf_null);
-        goto end;
+        return;
     }
     if (self->valid == 0) {
         const char* suffix = " : Specified handle is invalid.";
         CRICRW_Strcpy(buf_valid, 0x40, "E2004090246");
         CRICRW_Strcat(buf_valid, 0x40, suffix);
         SJERR_CallErr(buf_valid);
-        goto end;
+        return;
     }
     /* unget only applies to a live chunk */
-    if (chunk->len > 0 && chunk->data != NULL) goto body;
-    goto exit;
-exit:
-    return;
-body:
+    if (chunk->len <= 0 || chunk->data == NULL) return;
     if (id == 0) {
         if (self->err_func) self->err_func(self->err_arg, -3);
         return;
@@ -382,8 +372,6 @@ body:
     chunk->len = 0;
     chunk->data = NULL;
     if (self->err_func) self->err_func(self->err_arg, -3);
-end:
-    return;
 }
 
 s32 SJMEM_IsGetChunk(SJ sj, s32 id, s32 size, s32* out) {

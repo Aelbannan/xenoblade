@@ -228,6 +228,12 @@ s32 SFTIM_GetNextItime(SfdTim* tim, s32 time) {
     return sum2;
 }
 
+static s32 sftim_IsPlaying(SfdHandle* h) { /* name-guess */
+    if (h->errorState != 4) return 0;
+    if (h->pause != 0) return 0;
+    return h->plyInf.bpa == 0;
+}
+
 void SFTIM_VbIn(void) {
     SfdSys* sys = &SFLIB_libwork;
     s32 delta;
@@ -251,16 +257,7 @@ void SFTIM_VbIn(void) {
         delta = h->tim.speedNum * sys->tim.field_0x10 / h->tim.speedDen;
 
         {
-            s32 playing;
-            if (h->errorState != 4) {
-                playing = 0;
-            } else if (h->pause != 0) {
-                playing = 0;
-            } else {
-                playing = (h->plyInf.bpa == 0);
-            }
-
-            if (playing) {
+            if (sftim_IsPlaying(h)) {
                 h->tim.vsyncTime += delta;
                 if (h->tim.cyc.den != 0) {
                     SFLIB_LockCs(&csA);
@@ -431,77 +428,37 @@ s32 SFTIM_GetTime(SfdHandle* h, s32* time, s32* unit) {
     return 0;
 }
 
+/* The states 4 and 6 have a time, also after an error in them (-4, -6) */
+static s32 sftim_ChkRegularTime(SfdHandle* h, s32* time, s32* unit) { /* name-guess */
+    if (h->errorState != 4 && h->errorState != -4 && h->errorState != 6 && h->errorState != -6) {
+        *time = -1;
+        *unit = 1;
+        return 0;
+    }
+    return 1;
+}
+
 s32 sftim_GetTimeNone(SfdHandle* h, s32 *out1, s32 *out2) {
-    s32 val = h->errorState;
-    s32 tmp;
-    if (val == 4) goto good;
-    if (val == -4) goto good;
-    if (val == 6) goto good;
-    if (val == -6) goto good;
-    tmp = -1;
-    *out1 = tmp;
-    tmp = 1;
-    *out2 = tmp;
-    tmp = 0;
-    goto check;
-good:
-    tmp = 1;
-check:
-    if (!tmp) return 0;
-    tmp = -2;
-    *out1 = tmp;
-    tmp = 1;
-    *out2 = tmp;
+    if (!sftim_ChkRegularTime(h, out1, out2)) return 0;
+    *out1 = -2;
+    *out2 = 1;
     return 0;
 }
 
 s32 sftim_GetTimeVsync(SfdHandle* h, s32* out1, s32* out2) {
-    s32 val = h->errorState;
-    s32 ok;
-
-    if (val == 4) goto good;
-    if (val == -4) goto good;
-    if (val == 6) goto good;
-    if (val == -6) goto good;
-    *out1 = -1;
-    *out2 = 1;
-    ok = 0;
-    goto check;
-good:
-    ok = 1;
-check:
-    if (!ok) {
-        return 0;
-    }
+    if (!sftim_ChkRegularTime(h, out1, out2)) return 0;
     *out1 = h->tim.vsyncTime;
     *out2 = SFLIB_libwork.tim.field_0x0c;
     return 0;
 }
 
 s32 sftim_GetTimeUfrm(SfdHandle* h, s32* out1, s32* out2) {
-    s32 val = h->errorState;
-    if (!(val == 4 || val == -4 || val == 6 || val == -6)) {
-        *out1 = -1;
-        *out2 = 1;
-    }
+    sftim_ChkRegularTime(h, out1, out2);
     return 0;
 }
 
 s32 sftim_GetTimeUtim(SfdHandle* h, s32* out1, s32* out2) {
-    s32 val = h->errorState;
-    s32 ok;
-
-    if (val != 4 && val != -4 && val != 6 && val != -6) {
-        *out1 = -1;
-        *out2 = 1;
-        ok = 0;
-    } else {
-        ok = 1;
-    }
-
-    if (!ok) {
-        return 0;
-    }
+    if (!sftim_ChkRegularTime(h, out1, out2)) return 0;
 
     {
         SfdUsrTimeFn fn = h->tim.usrTimeFn;
@@ -515,20 +472,7 @@ s32 sftim_GetTimeUtim(SfdHandle* h, s32* out1, s32* out2) {
 }
 
 s32 sftim_GetTimeExtClock(SfdHandle* h, s32* out1, s32* out2) {
-    s32 val = h->errorState;
-    s32 ok = 0;
-
-    if (val != 4 && val != -4 && val != 6 && val != -6) {
-        *out1 = -1;
-        *out2 = 1;
-        ok = 0;
-    } else {
-        ok = 1;
-    }
-
-    if (!ok) {
-        return 0;
-    }
+    if (!sftim_ChkRegularTime(h, out1, out2)) return 0;
 
     {
         SfdExtClockFn fn = h->tim.extClockFn;
@@ -543,16 +487,7 @@ s32 sftim_GetTimeExtClock(SfdHandle* h, s32* out1, s32* out2) {
         fn(h->tim.extClockArg, &clockVal, &clockUnit);
 
         {
-            s32 playing;
-            if (h->errorState != 4) {
-                playing = 0;
-            } else if (h->pause != 0) {
-                playing = 0;
-            } else {
-                playing = (h->plyInf.bpa == 0);
-            }
-
-            if (playing) {
+            if (sftim_IsPlaying(h)) {
                 if (h->tim.extClock != -5) {
                     s32 diff = clockVal - h->tim.extClock;
                     if (diff < 0) {
@@ -571,13 +506,7 @@ s32 sftim_GetTimeExtClock(SfdHandle* h, s32* out1, s32* out2) {
 }
 
 s32 SFTIM_ChkRegularTime(SfdHandle* h, s32* time, s32* unit) {
-    s32 val = h->errorState;
-    if (val != 4 && val != -4 && val != 6 && val != -6) {
-        *time = -1;
-        *unit = 1;
-        return 0;
-    }
-    return 1;
+    return sftim_ChkRegularTime(h, time, unit);
 }
 
 s32 SFD_SetUsrIsSkipFn(SfdHandle* h, void* fn) {
@@ -900,16 +829,7 @@ void sftim_IsGrExecTime(SfdHandle* h, s32 cmpA, s32 cmpB, s32 timeVal, s32 timeU
     }
 
     {
-        s32 playing;
-        if (h->errorState != 4) {
-            playing = 0;
-        } else if (h->pause != 0) {
-            playing = 0;
-        } else {
-            playing = (h->plyInf.bpa == 0);
-        }
-
-        if (!playing) {
+        if (!sftim_IsPlaying(h)) {
             if (UTY_CmpTime(cmpA, cmpB, timeVal + grOffset / 2, timeUnit) != 0) {
                 *out = 1;
                 h->tim.field_0x2c8 = cmpA;

@@ -33,7 +33,7 @@ BOOL __DVDCheckDevice(void) {
     }
 
     lowDone = FALSE;
-    DVDLowUnencryptedRead((void*)CheckBuffer, 32, checkCode, lowCallback);\
+    DVDLowUnencryptedRead((void*)CheckBuffer, 32, checkCode, lowCallback);
 
     while (!lowDone) {
 
@@ -44,10 +44,8 @@ BOOL __DVDCheckDevice(void) {
             break;
         case 1:
             goto invalid;
-            break;
         default:
             goto fatal;
-            break;
     }
 
     lowDone = FALSE;
@@ -64,7 +62,6 @@ BOOL __DVDCheckDevice(void) {
         {
             if ((DVDLowGetImmBufferReg() & 0xFF000000) != 0) {
                 goto recover;
-                break;
             }
 
             switch (DVDLowGetImmBufferReg() & 0xFFFFFF) {
@@ -72,7 +69,6 @@ BOOL __DVDCheckDevice(void) {
                     break;
                 default:
                     goto invalid;
-                    break;
             }
 
             break;
@@ -80,7 +76,6 @@ BOOL __DVDCheckDevice(void) {
 
         default:
             goto fatal;
-            break;
     }
 
     lowDone = FALSE;
@@ -95,10 +90,8 @@ BOOL __DVDCheckDevice(void) {
             break;
         case 1:
             goto invalid;
-            break;
         default:
             goto fatal;
-            break;
     }
 
     lowDone = FALSE;
@@ -113,7 +106,6 @@ BOOL __DVDCheckDevice(void) {
         case 1:
             if ((DVDLowGetImmBufferReg() & 0xFF000000) != 0) {
                 goto recover;
-                break;
             }
 
             switch (DVDLowGetImmBufferReg() & 0xFFFFFF) {
@@ -122,17 +114,14 @@ BOOL __DVDCheckDevice(void) {
                     break;
                 default:
                     goto invalid;
-                    break;
             }
 
             break;
 
         default:
             goto fatal;
-            break;
     }
 
-valid:
     return TRUE;
 
 invalid:

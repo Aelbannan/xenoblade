@@ -4,6 +4,9 @@
 
 #include <string.h>
 
+static BOOL __AllocDelayLine(AXFX_CHORUS_EXP_DPL2* fx);
+static BOOL __InitDelayLine(AXFX_CHORUS_EXP_DPL2* fx);
+static void __FreeDelayLine(AXFX_CHORUS_EXP_DPL2* fx);
 static BOOL __InitParams(AXFX_CHORUS_EXP_DPL2* fx);
 static void __CalcLFO(s32* dst, AXFX_CHORUS_EXP_LFO* lfo);
 
@@ -13,16 +16,6 @@ u32 AXFXChorusExpGetMemSizeDpl2(const AXFX_CHORUS_EXP_DPL2* fx) {
 }
 
 BOOL AXFXChorusExpInitDpl2(AXFX_CHORUS_EXP_DPL2* fx) {
-    u32 i;
-    u32 c1;
-    BOOL n2;
-    BOOL n3;
-    BOOL n1;
-    f32** walk;
-    u32 c2;
-    u32 c3;
-    u32 k;
-    BOOL ok;
     BOOL mask = OSDisableInterrupts();
 
     if (AXGetMode() != AX_OUTPUT_DPL2) {
@@ -33,73 +26,20 @@ BOOL AXFXChorusExpInitDpl2(AXFX_CHORUS_EXP_DPL2* fx) {
     fx->active = 1;
     fx->delay.size = 0xc80;
 
-    walk = fx->delay.line;
-    for (i = 0; i < 4; i++) {
-        *walk = (f32*)__AXFXAlloc(fx->delay.size * 4);
-        if (*walk == NULL) {
-            ok = FALSE;
-            goto alloc_done;
-        }
-        walk++;
-    }
-    ok = TRUE;
-alloc_done:
-    if (ok == FALSE) {
-        n1 = OSDisableInterrupts();
-        fx->active |= 1;
-        for (c1 = 0; c1 < 4; c1++) {
-            if (fx->delay.line[c1] != NULL) {
-                __AXFXFree(fx->delay.line[c1]);
-            }
-            fx->delay.line[c1] = NULL;
-        }
-        OSRestoreInterrupts(n1);
+    if (__AllocDelayLine(fx) == FALSE) {
+        AXFXChorusExpShutdownDpl2(fx);
         OSRestoreInterrupts(mask);
         return FALSE;
     }
 
-    {
-        f32** walkM;
-        walkM = fx->delay.line;
-        for (k = 0; k < 4; k++) {
-            if (*walkM == NULL) {
-                ok = FALSE;
-                goto memset_done;
-            }
-            memset(*walkM, 0, fx->delay.size * 4);
-            walkM++;
-        }
-    }
-    fx->delay.inPos = 0;
-    fx->delay.outPos = (fx->delay.size - (u32)(32.0f * fx->delayTime)) << 16;
-    fx->delay.lastPos = fx->delay.outPos;
-    fx->delay.sizeFP = fx->delay.size << 16;
-    ok = TRUE;
-memset_done:
-    if (ok == FALSE) {
-        n2 = OSDisableInterrupts();
-        fx->active |= 1;
-        for (c2 = 0; c2 < 4; c2++) {
-            if (fx->delay.line[c2] != NULL) {
-                __AXFXFree(fx->delay.line[c2]);
-            }
-            fx->delay.line[c2] = NULL;
-        }
-        OSRestoreInterrupts(n2);
+    if (__InitDelayLine(fx) == FALSE) {
+        AXFXChorusExpShutdownDpl2(fx);
         OSRestoreInterrupts(mask);
         return FALSE;
     }
 
     if (__InitParams(fx) == FALSE) {
-        n3 = OSDisableInterrupts();
-        fx->active |= 1;
-        for (c3 = 0; c3 < 4; c3++) {
-            if (fx->delay.line[c3] != NULL) {
-                __AXFXFree(fx->delay.line[c3]);
-            }
-            fx->delay.line[c3] = NULL;
-        }
-        OSRestoreInterrupts(n3);
+        AXFXChorusExpShutdownDpl2(fx);
         OSRestoreInterrupts(mask);
         return FALSE;
     }
@@ -110,58 +50,20 @@ memset_done:
 }
 
 BOOL AXFXChorusExpSettingsUpdateDpl2(AXFX_CHORUS_EXP_DPL2* fx) {
-    u32 i;
-    u32 c1;
-    BOOL n2;
-    BOOL n1;
-    f32** walk;
-    u32 j;
     BOOL result;
-    BOOL ok;
     BOOL mask = OSDisableInterrupts();
 
     fx->active |= 1;
 
-    walk = fx->delay.line;
-    for (i = 0; i < 4; i++) {
-        if (*walk == NULL) {
-            ok = FALSE;
-            goto memset_done;
-        }
-        memset(*walk, 0, fx->delay.size * 4);
-        walk++;
-    }
-    fx->delay.inPos = 0;
-    fx->delay.outPos = (fx->delay.size - (u32)(32.0f * fx->delayTime)) << 16;
-    fx->delay.lastPos = fx->delay.outPos;
-    fx->delay.sizeFP = fx->delay.size << 16;
-    ok = TRUE;
-memset_done:
-    if (ok == FALSE) {
-        n1 = OSDisableInterrupts();
-        fx->active |= 1;
-        for (c1 = 0; c1 < 4; c1++) {
-            if (fx->delay.line[c1] != NULL) {
-                __AXFXFree(fx->delay.line[c1]);
-            }
-            fx->delay.line[c1] = NULL;
-        }
-        OSRestoreInterrupts(n1);
+    if (__InitDelayLine(fx) == FALSE) {
+        AXFXChorusExpShutdownDpl2(fx);
         OSRestoreInterrupts(mask);
         return FALSE;
     }
 
     result = __InitParams(fx);
     if (result == FALSE) {
-        n2 = OSDisableInterrupts();
-        fx->active |= 1;
-        for (j = 0; j < 4; j++) {
-            if (fx->delay.line[j] != NULL) {
-                __AXFXFree(fx->delay.line[j]);
-            }
-            fx->delay.line[j] = NULL;
-        }
-        OSRestoreInterrupts(n2);
+        AXFXChorusExpShutdownDpl2(fx);
         OSRestoreInterrupts(mask);
         return FALSE;
     }
@@ -173,16 +75,10 @@ memset_done:
 }
 
 void AXFXChorusExpShutdownDpl2(AXFX_CHORUS_EXP_DPL2* fx) {
-    u32 i;
     BOOL mask = OSDisableInterrupts();
 
     fx->active |= 1;
-    for (i = 0; i < 4; i++) {
-        if (fx->delay.line[i] != NULL) {
-            __AXFXFree(fx->delay.line[i]);
-        }
-        fx->delay.line[i] = NULL;
-    }
+    __FreeDelayLine(fx);
     OSRestoreInterrupts(mask);
 }
 
@@ -304,6 +200,42 @@ void AXFXChorusExpCallbackDpl2(AXFX_BUFFERUPDATE_DPL2* update, AXFX_CHORUS_EXP_D
         if (fx->delay.outPos >= fx->delay.sizeFP) {
             fx->delay.outPos = 0;
         }
+    }
+}
+
+static BOOL __AllocDelayLine(AXFX_CHORUS_EXP_DPL2* fx) { /* name-guess */
+    u32 i;
+
+    for (i = 0; i < 4; i++) {
+        fx->delay.line[i] = (f32*)__AXFXAlloc(fx->delay.size * sizeof(f32));
+        if (fx->delay.line[i] == NULL) return FALSE;
+    }
+    return TRUE;
+}
+
+static BOOL __InitDelayLine(AXFX_CHORUS_EXP_DPL2* fx) { /* name-guess */
+    u32 i;
+
+    for (i = 0; i < 4; i++) {
+        if (fx->delay.line[i] == NULL) return FALSE;
+        memset(fx->delay.line[i], 0, fx->delay.size * sizeof(f32));
+    }
+
+    fx->delay.inPos = 0;
+    fx->delay.outPos = (fx->delay.size - (u32)(32.0f * fx->delayTime)) << 16;
+    fx->delay.lastPos = fx->delay.outPos;
+    fx->delay.sizeFP = fx->delay.size << 16;
+    return TRUE;
+}
+
+static void __FreeDelayLine(AXFX_CHORUS_EXP_DPL2* fx) { /* name-guess */
+    u32 i;
+
+    for (i = 0; i < 4; i++) {
+        if (fx->delay.line[i] != NULL) {
+            __AXFXFree(fx->delay.line[i]);
+        }
+        fx->delay.line[i] = NULL;
     }
 }
 

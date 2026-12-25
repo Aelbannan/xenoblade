@@ -321,10 +321,13 @@ static void CloseCallbackFromReload(s32 result, NANDCommandBlock* block) {
 static void FinishFromReload(void) {
     SCStatus status;
 
-_openFile:
-    Control.openFileType++;
+    while (TRUE) {
+        Control.openFileType++;
 
-    if (Control.openFileType < SC_CONF_FILE_MAX) {
+        if (Control.openFileType >= SC_CONF_FILE_MAX) {
+            break;
+        }
+
         Control.isFileOpen = FALSE;
 
         if (NANDPrivateOpenAsync(Control.filePaths[Control.openFileType],
@@ -333,8 +336,6 @@ _openFile:
                                  &Control.commandBlock) == NAND_RESULT_OK) {
             return;
         }
-
-        goto _openFile;
     }
 
     switch (Control.asyncResult) {
@@ -559,6 +560,7 @@ static SCStatus ParseConfBuf(u8* conf, u32 size) {
     ItemRestSize = itemRest;
     return SC_STATUS_OK;
 
+    // One shared exit for all errors
 _error:
     return SC_STATUS_FATAL;
 }
@@ -871,6 +873,7 @@ static BOOL CreateItemByID(SCItemID id, u8 primType, const void* src, u32 len) {
     __SCSetDirtyFlag();
     return TRUE;
 
+    // One shared exit for all errors
 _error:
     return FALSE;
 }
@@ -1062,74 +1065,73 @@ static void MyNandCallback(s32 result, NANDCommandBlock* block) {
             if (NANDPrivateGetStatusAsync(
                     ConfFileName, &ctrl->fileAttr, MyNandCallback,
                     &ctrl->commandBlock) != NAND_RESULT_OK) {
-                goto _error;
+                break;
             }
         } else {
-            goto _case_1_lbl;
+            // Skips the check of the next state, there is no status to look at
+            goto _delete_file;
         }
         return;
 
     case NAND_CB_STATE_1:
         if (result == NAND_RESULT_OK &&
             ctrl->fileAttr.perm == NAND_PERM_RWALL) {
-            goto _case_5_lbl;
+            goto _open_file;
         }
-    _case_1_lbl:
+    _delete_file:
         ctrl->nandCbState = NAND_CB_STATE_2;
 
         if (NANDPrivateDeleteAsync(ConfFileName, MyNandCallback,
-                                   &ctrl->commandBlock) != NAND_RESULT_OK) {
-            goto _error;
+                                   &ctrl->commandBlock) == NAND_RESULT_OK) {
+            return;
         }
-        return;
+        break;
 
     case NAND_CB_STATE_2:
         ctrl->nandCbState = NAND_CB_STATE_3;
 
         if (NANDPrivateGetTypeAsync(ConfDirName, &ctrl->fileType,
                                     MyNandCallback,
-                                    &ctrl->commandBlock) != NAND_RESULT_OK) {
-            goto _error;
+                                    &ctrl->commandBlock) == NAND_RESULT_OK) {
+            return;
         }
-        return;
+        break;
 
     case NAND_CB_STATE_3:
-        if (result == NAND_RESULT_OK && ctrl->fileType == NAND_FILE_TYPE_DIR) {
-            goto _case_4_lbl;
-        }
+        if (result != NAND_RESULT_OK || ctrl->fileType != NAND_FILE_TYPE_DIR) {
+            ctrl->nandCbState = NAND_CB_STATE_4;
 
-        ctrl->nandCbState = NAND_CB_STATE_4;
-
-        if (NANDPrivateCreateDirAsync(ConfDirName, NAND_PERM_RWALL, 0,
-                                      MyNandCallback,
-                                      &ctrl->commandBlock) != NAND_RESULT_OK) {
-            goto _error;
+            if (NANDPrivateCreateDirAsync(
+                    ConfDirName, NAND_PERM_RWALL, 0, MyNandCallback,
+                    &ctrl->commandBlock) == NAND_RESULT_OK) {
+                return;
+            }
+            break;
         }
-        return;
+        // FALLTHROUGH
 
     case NAND_CB_STATE_4:
-    _case_4_lbl:
         ctrl->nandCbState = NAND_CB_STATE_5;
         if (NANDPrivateCreateAsync(ConfFileName, NAND_PERM_RWALL, 0,
                                    MyNandCallback,
-                                   &ctrl->commandBlock) != NAND_RESULT_OK) {
-            goto _error;
+                                   &ctrl->commandBlock) == NAND_RESULT_OK) {
+            return;
         }
-        return;
+        break;
 
     case NAND_CB_STATE_5:
-    _case_5_lbl:
+    _open_file:
         ctrl->nandCbState = NAND_CB_STATE_6;
         if (NANDPrivateOpenAsync(ConfFileName, &ctrl->fileInfo,
                                  NAND_ACCESS_WRITE, MyNandCallback,
-                                 &ctrl->commandBlock) != NAND_RESULT_OK) {
-            goto _error;
+                                 &ctrl->commandBlock) == NAND_RESULT_OK) {
+            return;
         }
-        return;
+        break;
 
     case NAND_CB_STATE_6:
         if (result != NAND_RESULT_OK) {
-            goto _error;
+            break;
         }
 
         ctrl->isFileOpen = TRUE;
@@ -1137,28 +1139,28 @@ static void MyNandCallback(s32 result, NANDCommandBlock* block) {
 
         if (NANDWriteAsync(&ctrl->fileInfo, ConfBufForFlush, ctrl->flushSize,
                            MyNandCallback,
-                           &ctrl->commandBlock) != NAND_RESULT_OK) {
-            goto _error;
+                           &ctrl->commandBlock) == NAND_RESULT_OK) {
+            return;
         }
-        return;
+        break;
 
     case NAND_CB_STATE_7:
         if (result != ctrl->flushSize) {
-            goto _error;
+            break;
         }
 
         ctrl->isFileOpen = FALSE;
         ctrl->nandCbState = NAND_CB_STATE_8;
 
         if (NANDCloseAsync(&ctrl->fileInfo, MyNandCallback,
-                           &ctrl->commandBlock) != NAND_RESULT_OK) {
-            goto _error;
+                           &ctrl->commandBlock) == NAND_RESULT_OK) {
+            return;
         }
-        return;
+        break;
 
     case NAND_CB_STATE_8:
         if (result != NAND_RESULT_OK) {
-            goto _error;
+            break;
         }
         // FALLTHROUGH
 
@@ -1170,7 +1172,6 @@ static void MyNandCallback(s32 result, NANDCommandBlock* block) {
         return;
     }
 
-_error:
     ErrorFromFlush();
 }
 

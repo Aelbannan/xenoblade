@@ -886,7 +886,6 @@
    "c_style_ptr_cast": 1
   },
   "libs/monolib/src/scn/CScnMaruShadowNw4r.cpp": {
-   "goto_count": 1,
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnMem.cpp": {},
@@ -968,9 +967,7 @@
    "c_style_ptr_cast": 3,
    "void_ptr": 2
   },
-  "libs/monolib/src/work/CWorkThread.cpp": {
-   "goto_count": 3
-  },
+  "libs/monolib/src/work/CWorkThread.cpp": {},
   "libs/monolib/src/work/CWorkUtil.cpp": {},
   "libs/nw4r/src/db/db_DbgPrintBase.cpp": {},
   "libs/nw4r/src/db/db_assert.cpp": {

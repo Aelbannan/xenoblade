@@ -227,23 +227,22 @@ s32 __OSGetPlayTime(ESTicketView* ticket, s32* outType, u32* outRemaining) {
     }
 
     result = ESP_GetConsumption(ticket->ticketID, NULL, &hasConsumed);
-    if (result > 0) {
-        goto check_result;
-    }
-    switch (result) {
-    case 0:
-        if (hasConsumed != 0) {
-            result = ESP_GetConsumption(ticket->ticketID, entries, &hasConsumed);
-            switch (result) {
-            case 0:
-                break;
-            default:
-                goto check_result;
+    if (result <= 0) {
+        switch (result) {
+        case 0:
+            if (hasConsumed != 0) {
+                result = ESP_GetConsumption(ticket->ticketID, entries, &hasConsumed);
+                // The error is tested, but nothing is done with it
+                switch (result) {
+                case 0:
+                default:
+                    break;
+                }
             }
+            break;
         }
-        break;
     }
-check_result:
+
     if (result == 0) {
         // Search the 8-element limits array
         for (i = 0; i < 8; i++) {
@@ -298,71 +297,51 @@ void __OSInitPlayTime(void) {
     __OSExpireCallback = NULL;
     __OSExpireSetExpiredFlag = TRUE;
 
-    result = ESP_InitLib();
-    switch (result) {
+    switch (ESP_InitLib()) {
     case 0:
-        goto get_ticket_view;
-    default:
-        goto close_lib;
-    }
+        result = ESP_DiGetTicketView(NULL, &ticketView);
+        if (result != -0x3F9) {
+            switch (result) {
+            case 0:
+                result = __OSGetPlayTime(&ticketView, &resultType, &remaining);
+                break;
+            default:
+                break;
+            }
+        }
 
-get_ticket_view:
-    result = ESP_DiGetTicketView(NULL, &ticketView);
-    switch (result) {
-    case -0x3F9:
-        goto check_result;
-    default:
-        break;
-    }
-    switch (result) {
-    case 0:
-        goto get_play_time;
-    default:
-        goto check_result;
-    }
+        if (result != 0) {
+            // No kind of error is reported
+            switch (result) {
+            case -0x3F9:
+            default:
+                break;
+            }
+            break;
+        }
 
-get_play_time:
-    result = __OSGetPlayTime(&ticketView, &resultType, &remaining);
+        if (resultType == 0 || resultType != 1) {
+            break;
+        }
 
-check_result:
-    switch (result) {
-    case 0:
-        goto type_checks;
-    default:
-        break;
-    }
-    switch (result) {
-    case -0x3F9:
-        goto close_lib;
-    default:
-        goto close_lib;
-    }
+        if (remaining == 0) {
+            OSPanic("OSPlayTime.c", 0x2E1, "Expired");
+        }
 
-type_checks:
-    if (resultType == 0 || resultType != 1) {
-        goto close_lib;
-    }
-
-    if (remaining == 0) {
-        OSPanic("OSPlayTime.c", 0x2E1, "Expired");
-    }
-
-    // Set up an alarm that fires when the play time expires
-    {
-        s64 tick;
-
+        // Set up an alarm that fires when the play time expires
         OSCreateAlarm(&__OSExpireAlarm);
-
-        tick = ((s64)remaining + 20) * (s64)(OS_BUS_CLOCK_SPEED >> 2);
-
-        OSSetAlarm(&__OSExpireAlarm, tick, __OSPlayTimeAlarmExpired);
+        OSSetAlarm(&__OSExpireAlarm,
+                   ((s64)remaining + 20) * (s64)(OS_BUS_CLOCK_SPEED >> 2),
+                   __OSPlayTimeAlarmExpired);
 
         // Store the alarm end time for OSPlayTimeIsLimited
         __OSExpireTime = __OSExpireAlarm.end;
 
         OSReport("PlayTime: %d seconds left\n", remaining);
+        break;
+    default:
+        break;
     }
 
-close_lib:
     ESP_CloseLib();
 }

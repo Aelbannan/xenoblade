@@ -294,43 +294,34 @@ s32 VER1_AnlyMaxPicSiz(SFHContext* work, s32* out) {
 
 s32 VER1_AnlyElemCodecAud(SFHContext* work, u32 stm_id, s32* out) {
     u8 *found;
-    u32 v;
-    u32 r;
+    s32 codec;
 
     *out = 0;
     found = ver1_SearchStmId(work, stm_id);
     if (found == NULL) {
         return 0;
     }
-    v = (u32)SFHLOCAL_GetNbyteL(found + 0x19, SFHLOCAL_GetSizeofMember(0x19, 0x1A));
-    if ((s32)v == 0) goto set1;
-    if ((s32)v == 1) goto set2;
-    if ((s32)v == 2) goto set6;
-    if ((s32)v == 3) goto set7;
-    if ((s32)v != 4) {
-        goto setdef;
-    } else {
-        goto set8;
+    switch ((s32)SFHLOCAL_GetNbyteL(found + 0x19, SFHLOCAL_GetSizeofMember(0x19, 0x1A))) {
+    case 0:
+        codec = 1;
+        break;
+    case 1:
+        codec = 2;
+        break;
+    case 2:
+        codec = 6;
+        break;
+    case 3:
+        codec = 7;
+        break;
+    case 4:
+        codec = 8;
+        break;
+    default:
+        codec = 0;
+        break;
     }
-set1:
-    r = 1;
-    goto store;
-set2:
-    r = 2;
-    goto store;
-set6:
-    r = 6;
-    goto store;
-set7:
-    r = 7;
-    goto store;
-set8:
-    r = 8;
-    goto store;
-setdef:
-    r = 0;
-store:
-    *out = r;
+    *out = codec;
     return 1;
 }
 
@@ -379,51 +370,40 @@ s32 VER1_AnlyElemSmpHz(SFHContext* work, u32 stm_id, s32* out) {
 
 s32 VER1_AnlyElemCodecVid(SFHContext* work, u32 stm_id, s32* out) {
     u8 *found;
-    u32 v;
-    u32 r;
+    s32 codec;
 
     *out = 0;
     found = ver1_SearchStmId(work, stm_id);
     if (found == NULL) {
         return 0;
     }
-    v = (u32)SFHLOCAL_GetNbyteL(found + 0x19, SFHLOCAL_GetSizeofMember(0x19, 0x1A));
-    if ((s32)v == 0) goto set1;
-    if ((s32)v == 1) goto set3;
-    if ((s32)v == 2) goto set3b;
-    if ((s32)v == 3) goto set4;
-    if ((s32)v == 4) goto set5;
-    if ((s32)v == 5) goto set6;
-    if ((s32)v != 6) {
-        goto setdef;
-    } else {
-        goto set7;
+    switch ((s32)SFHLOCAL_GetNbyteL(found + 0x19, SFHLOCAL_GetSizeofMember(0x19, 0x1A))) {
+    case 0:
+        codec = 1;
+        break;
+    case 1:
+        codec = 3;
+        break;
+    case 2:
+        codec = 3;
+        break;
+    case 3:
+        codec = 4;
+        break;
+    case 4:
+        codec = 5;
+        break;
+    case 5:
+        codec = 6;
+        break;
+    case 6:
+        codec = 7;
+        break;
+    default:
+        codec = 0;
+        break;
     }
-set1:
-    r = 1;
-    goto store;
-set3:
-    r = 3;
-    goto store;
-set3b:
-    r = 3;
-    goto store;
-set4:
-    r = 4;
-    goto store;
-set5:
-    r = 5;
-    goto store;
-set6:
-    r = 6;
-    goto store;
-set7:
-    r = 7;
-    goto store;
-setdef:
-    r = 0;
-store:
-    *out = r;
+    *out = codec;
     return 1;
 }
 

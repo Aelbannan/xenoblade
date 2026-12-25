@@ -137,12 +137,12 @@ typedef struct IPCRequest {
 
 typedef struct IPCRequestEx {
     IPCRequest base;           // at 0x0
-    IPCAsyncCallback callback; // at 0x20
+    // The IOS side only sees base; the rest starts on a cache line of its own.
+    IPCAsyncCallback callback ALIGN(32); // at 0x20
     void* callbackArg;         // at 0x24
     BOOL reboot;               // at 0x28
     OSThreadQueue queue;       // at 0x2C
-    char padding[64 - 0x34];
-} IPCRequestEx;
+} IPCRequestEx; // size 0x40
 
 s32 IPCCltInit(void);
 s32 IPCCltReInit(void);

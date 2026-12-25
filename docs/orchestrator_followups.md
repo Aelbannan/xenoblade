@@ -8445,3 +8445,11 @@ Open:
 
 - Retail keeps the address of the capsule's start in a register and loads through it. That needs a local `const nw4r::math::VEC3*`, one use through CVec3::add, and the pointer read from the object again. The cast to CVec3 is the one this file uses wherever an nw4r vector pointer comes in.
 - isPointInCapsule and segmentHitsCapsule use plain VEC3Add. They do not keep the address in retail either.
+
+## Batch 123 (2026-12-25, lane w4): control flow of CriWare and the SDK
+
+- About 30 library files lost their gotos: they were switches, loops, early returns and small static functions that we had written out. mpvabdec.c went from 4,900 lines to macros for its two repeated steps.
+- IPCRequestEx::callback is ALIGN(32): size 0x40, only the first 0x20 bytes are flushed, and the optimizer is off in IpcReplyHandler as it is for any function that uses an aligned member. Two raw opcode blocks are gone with it. An aligned local OSContext would match as well.
+- OSPlayTime.c has two empty switches: retail has the compares, what stood in them is not known.
+- Helper names are guesses where marked.
+- Gotos that stay: one in mpvabdec and the error exits of two scsystem functions (plain forms tried), and those nobody tried yet (MyNandCallback, dvdDeviceError, OSFatal, SetAnmObj, WUD).

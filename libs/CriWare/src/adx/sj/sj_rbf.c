@@ -380,7 +380,7 @@ void sjrbf_PutChunk(SJRBF* self, s32 id, SJCK* chunk) {
         CRICRW_Strcpy(buf, 0x40, "E2004090213");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
-        goto end;
+        return;
     }
     if (self->valid == 0) {
         char buf[64];
@@ -388,13 +388,9 @@ void sjrbf_PutChunk(SJRBF* self, s32 id, SJCK* chunk) {
         CRICRW_Strcpy(buf, 0x40, "E2004090214");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
-        goto end;
+        return;
     }
-    if (chunk->len > 0 && chunk->data != NULL) goto body;
-    goto exit;
-exit:
-    return;
-body:
+    if (chunk->len <= 0 || chunk->data == NULL) return;
     if (id == 1) {
         if (self->put_func) self->put_func(self->put_arg, chunk);
         {
@@ -429,8 +425,6 @@ body:
     chunk->len = 0;
     chunk->data = NULL;
     if (self->err_func) self->err_func(self->err_arg, -3);
-end:
-    return;
 }
 
 void SJRBF_UngetChunk(SJ sj, s32 id, SJCK* chunk) {
@@ -447,7 +441,7 @@ void sjrbf_UngetChunk(SJRBF* self, s32 id, SJCK* chunk) {
         CRICRW_Strcpy(buf, 0x40, "E2004090215");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
-        goto end;
+        return;
     }
     if (self->valid == 0) {
         char buf[64];
@@ -455,7 +449,7 @@ void sjrbf_UngetChunk(SJRBF* self, s32 id, SJCK* chunk) {
         CRICRW_Strcpy(buf, 0x40, "E2004090216");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
-        goto end;
+        return;
     }
     if (self->buf_size == 0) {
         char buf[64];
@@ -463,13 +457,9 @@ void sjrbf_UngetChunk(SJRBF* self, s32 id, SJCK* chunk) {
         CRICRW_Strcpy(buf, 0x40, "E2004090220");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
-        goto end;
+        return;
     }
-    if (chunk->len > 0 && chunk->data != NULL) goto body;
-    goto exit;
-exit:
-    return;
-body:
+    if (chunk->len <= 0 || chunk->data == NULL) return;
     if (id == 0) {
         s32 new_pos = (self->get_pos + self->buf_size - chunk->len) % self->buf_size;
         s32 expected = (chunk->data - self->pool_mem) % self->buf_size;
@@ -497,8 +487,6 @@ body:
     chunk->len = 0;
     chunk->data = NULL;
     if (self->err_func) self->err_func(self->err_arg, -3);
-end:
-    return;
 }
 
 s32 SJRBF_IsGetChunk(SJ sj, s32 id, s32 size, s32* out) {

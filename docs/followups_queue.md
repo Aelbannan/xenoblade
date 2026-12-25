@@ -264,6 +264,7 @@ Group these into batched Opus hub-header passes so shared headers are edited onc
 
 ## Decisions (2026-12-06, Ahmed)
 - FQ-062: confirmed (already DONE 2026-12-01: libmwsfdwii on Wii/1.1 after a zero-regression sweep, with per-object GC pins).
+- FQ-061 SETTLED (2026-12-25): mps_dec.c matches as plain `switch` code on the library's Wii/1.1; no version of its own. The older note was:
 - FQ-061: no Wii/1.0a for mps_dec.c unless the Wii/1.1 lib switch can't match it. mps_dec stays pinned to GC/3.0a5.2 for now; re-test it under Wii/1.1 when its other functions are worked.
 - FQ-059: yes, MPV_Finish and the other mpv_lib.c sites use the real `dcbi`/`dcbz_l` instructions (the current `__dcbz` is semantically wrong). Use an RVL SDK cache wrapper if one emits them; otherwise a documented §17.6 inline-asm macro.
 - FQ-064 RESOLVED 2026-12-22: both match with the plain SDK expression and a non-const parameter. Earlier decision:

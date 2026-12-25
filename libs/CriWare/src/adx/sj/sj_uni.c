@@ -330,8 +330,6 @@ void SJUNI_PutChunk(SJ sj, s32 id, SJCK* chunk) {
 }
 
 /* --- sjuni_PutChunk (internal) --- */
-#pragma push
-#pragma opt_propagation off
 void sjuni_PutChunk(SJUNI* self, s32 id, SJCK* chunk) {
     if (self == NULL) {
         char buf[64];
@@ -339,7 +337,7 @@ void sjuni_PutChunk(SJUNI* self, s32 id, SJCK* chunk) {
         CRICRW_Strcpy(buf, 0x40, "E2004090273");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
-        goto exit;
+        return;
     }
     if (self->valid == 0) {
         char buf[64];
@@ -347,17 +345,13 @@ void sjuni_PutChunk(SJUNI* self, s32 id, SJCK* chunk) {
         CRICRW_Strcpy(buf, 0x40, "E2004090274");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
-        goto exit;
+        return;
     }
     if ((u32)id > 3) {
         if (self->err_func) self->err_func(self->err_arg, -3);
-        goto exit;
+        return;
     }
-    if (chunk->len > 0 && chunk->data != NULL) goto body;
-    goto exit;
-exit:
-    return;
-body:;
+    if (chunk->len <= 0 || chunk->data == NULL) return;
     {
         SJUNI_CHUNK* prev = NULL;
         SJUNI_CHUNK** tail = &self->queue[id];
@@ -368,27 +362,21 @@ body:;
         if (self->index == 1 && prev != NULL &&
             prev->ck.data + prev->ck.len == chunk->data) {
             prev->ck.len += chunk->len;
-            goto exit;
+            return;
         }
         {
             SJUNI_CHUNK* free_chunk = self->free_head;
             if (free_chunk == NULL) {
                 if (self->err_func) self->err_func(self->err_arg, -3);
             } else {
-                s32 sz;
-                u8* p;
                 self->free_head = free_chunk->next;
                 free_chunk->next = NULL;
-                sz = chunk->len;
-                p = chunk->data;
-                free_chunk->ck.data = p;
-                free_chunk->ck.len = sz;
+                free_chunk->ck = *chunk;
                 *tail = free_chunk;
             }
         }
     }
 }
-#pragma pop
 
 void SJUNI_UngetChunk(SJ sj, s32 id, SJCK* chunk) {
     SJCRS_Lock();
@@ -397,8 +385,6 @@ void SJUNI_UngetChunk(SJ sj, s32 id, SJCK* chunk) {
 }
 
 /* --- sjuni_UngetChunk (internal) --- */
-#pragma push
-#pragma opt_propagation off
 void sjuni_UngetChunk(SJUNI* self, s32 id, SJCK* chunk) {
     if (self == NULL) {
         char buf[64];
@@ -406,7 +392,7 @@ void sjuni_UngetChunk(SJUNI* self, s32 id, SJCK* chunk) {
         CRICRW_Strcpy(buf, 0x40, "E2004090275");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
-        goto exit;
+        return;
     }
     if (self->valid == 0) {
         char buf[64];
@@ -414,47 +400,35 @@ void sjuni_UngetChunk(SJUNI* self, s32 id, SJCK* chunk) {
         CRICRW_Strcpy(buf, 0x40, "E2004090276");
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
-        goto exit;
+        return;
     }
     if ((u32)id > 3) {
         if (self->err_func) self->err_func(self->err_arg, -3);
-        goto exit;
+        return;
     }
-    if (chunk->len > 0 && chunk->data != NULL) goto body;
-    goto exit;
-exit:
-    return;
-body:;
+    if (chunk->len <= 0 || chunk->data == NULL) return;
     {
         SJUNI_CHUNK** queue_ptr = &self->queue[id];
         SJUNI_CHUNK* head = *queue_ptr;
-        if (self->index != 1 || head == NULL ||
-            chunk->data + chunk->len != head->ck.data)
-            goto freepath;
-        head->ck.data = chunk->data;
-        head->ck.len += chunk->len;
-        goto exit;
-    freepath:;
+        if (self->index == 1 && head != NULL && chunk->data + chunk->len == head->ck.data) {
+            head->ck.data = chunk->data;
+            head->ck.len += chunk->len;
+            return;
+        }
         {
             SJUNI_CHUNK* free_chunk = self->free_head;
             if (free_chunk == NULL) {
                 if (self->err_func) self->err_func(self->err_arg, -3);
             } else {
-                s32 sz;
-                u8* p;
                 self->free_head = free_chunk->next;
                 free_chunk->next = NULL;
-                p = chunk->data;
-                sz = chunk->len;
-                free_chunk->ck.data = p;
-                free_chunk->ck.len = sz;
+                free_chunk->ck = *chunk;
                 free_chunk->next = *queue_ptr;
                 *queue_ptr = free_chunk;
             }
         }
     }
 }
-#pragma pop
 
 s32 SJUNI_IsGetChunk(SJ sj, s32 id, s32 size, s32* out) {
     s32 r;

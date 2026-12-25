@@ -45,16 +45,14 @@ static s32 ipcFree(void* block) {
     return IPC_RESULT_OK;
 }
 
-static DECOMP_INLINE s32 __ipcQueueRequest(IPCRequest* req) {
+/* The distance from one queue counter to another; the counters run round. Without
+   brackets around the whole, a comparison behind it belongs to the second arm only. */
+#define IPC_COUNT_DIFF(a, b) (a) < (b) ? (u32)~0 - (b) + (a) + 1 : (a) - (b)
+
+static inline s32 __ipcQueueRequest(IPCRequest* req) {
     s32 ret = IPC_RESULT_OK;
-    s32 waiting;
 
-    waiting =
-        (__responses.queued < __responses.sent)
-            ? (s32)((u32)~0 - __responses.sent + __responses.queued + 1)
-            : (__responses.queued - __responses.sent) >= IPC_QUEUE_CAPACITY;
-
-    if (waiting != 0) {
+    if (IPC_COUNT_DIFF(__responses.queued, __responses.sent) >= IPC_QUEUE_CAPACITY) {
         ret = IPC_RESULT_BUSY_INTERNAL;
     } else {
         __responses.queue[__responses.back] = (IPCRequestEx*)req;
@@ -66,56 +64,15 @@ static DECOMP_INLINE s32 __ipcQueueRequest(IPCRequest* req) {
     return ret;
 }
 
-static DECOMP_INLINE s32 __ipcSendRequest(void) {
-    s32 ret = IPC_RESULT_OK;
+static inline void __ipcSendRequest(void) {
     IPCRequestEx* req;
-    s32 waiting;
 
-    waiting = (__responses.queued < __responses.sent)
-                  ? (s32)((u32)~0 - __responses.sent + __responses.queued + 1)
-                  : (__responses.queued - __responses.sent) == 0;
-
-    if (waiting != 0) {
-        ret = IPC_RESULT_BUSY_INTERNAL;
-    } else {
-        req = __responses.queue[__responses.front];
-        if (req == NULL) {
-            goto exit;
-        }
-
-        if (req->reboot) {
-            __mailboxAck--;
-        }
-
-        IPCWriteReg(IPC_IPC_PPCMSG, (u32)OSCachedToPhysical(req));
-        __responses.front = (__responses.front + 1) % IPC_QUEUE_CAPACITY;
-        __responses.sent++;
-        __mailboxAck--;
-        IPCWriteReg(IPC_IPC_PPCCTRL, (IPCReadReg(IPC_IPC_PPCCTRL) & 0x30) | 1);
+    if (IPC_COUNT_DIFF(__responses.queued, __responses.sent) == 0) {
+        return;
     }
 
-exit:
-    return ret;
-}
-
-
-
-static DECOMP_INLINE void __ipcSendRequestSubf(void) {
-    IPCRequestEx* req;
-    u32 queued;
-    u32 sent;
-    s32 waiting;
-
-    queued = __responses.queued;
-    sent = __responses.sent;
-    waiting = (queued < sent) ? (s32)(queued - sent) : (queued - sent) == 0;
-
-    if (waiting == 0) {
-        req = __responses.queue[__responses.front];
-        if (req == NULL) {
-            return;
-        }
-
+    req = __responses.queue[__responses.front];
+    if (req != NULL) {
         if (req->reboot) {
             __mailboxAck--;
         }
@@ -142,14 +99,7 @@ static void IpcReplyHandler(s32 intr, OSContext* ctx) {
         req = (IPCRequestEx*)OSPhysicalToCached(reg);
 
         IPCWriteReg(IPC_IPC_PPCCTRL, (IPCReadReg(IPC_IPC_PPCCTRL) & 0x30) | 4);
-        /* §17.6 opword: BASE_FIRST ACR without lis-asm r0 RA clobber. */
-        DECOMP_ASM_INSN_BEGIN
-        asm {
-            opword 0x3c60cd00
-            opword 0x3c004000
-            opword 0x90030030
-        }
-        DECOMP_ASM_INSN_END
+        IPC_PPC_HW_REGS[IPC_PPCIRQFLAG] = 0x40000000;
         DCInvalidateRange(&req->base, sizeof(IPCRequest));
 
         switch (req->base.fd) {
@@ -186,10 +136,6 @@ static void IpcReplyHandler(s32 intr, OSContext* ctx) {
                                   sizeof(IPCIOVector));
 
             for (i = 0; i < args->inCount + args->outCount; i++) {
-                // Just trust me
-                i++;
-                i--;
-
                 req->base.ioctlv.vectors[i].base =
                     (args->vectors[i].base != NULL)
                         ? OSPhysicalToCached((u32)args->vectors[i].base)
@@ -231,13 +177,7 @@ static void IpcAckHandler(s32 intr, OSContext* ctx) {
 #pragma unused(ctx)
 
     IPCWriteReg(IPC_IPC_PPCCTRL, (IPCReadReg(IPC_IPC_PPCCTRL) & 0x30) | 2);
-    DECOMP_ASM_INSN_BEGIN
-    asm {
-        opword 0x3c60cd00
-        opword 0x3c004000
-        opword 0x90030030
-    }
-    DECOMP_ASM_INSN_END
+    IPC_PPC_HW_REGS[IPC_PPCIRQFLAG] = 0x40000000;
 
     if (__mailboxAck < 1) {
         __mailboxAck++;
@@ -252,7 +192,7 @@ static void IpcAckHandler(s32 intr, OSContext* ctx) {
             IPCWriteReg(IPC_IPC_PPCCTRL,
                         (IPCReadReg(IPC_IPC_PPCCTRL) & 0x30) | 8);
         }
-        __ipcSendRequestSubf();
+        __ipcSendRequest();
     }
 }
 
@@ -722,30 +662,7 @@ s32 IOS_IoctlvReboot(s32 fd, s32 type, s32 inCount, s32 outCount,
     }
 
     if (__mailboxAck > 0) {
-        s32 waiting;
-        IPCRequestEx* sendReq;
-
-        waiting = (__responses.queued < __responses.sent)
-                      ? (s32)((u32)~0 - __responses.sent + __responses.queued +
-                              1)
-                      : (__responses.queued - __responses.sent) == 0;
-
-        if (waiting == 0) {
-            sendReq = __responses.queue[__responses.front];
-            if (sendReq != NULL) {
-                if (sendReq->reboot) {
-                    __mailboxAck--;
-                }
-
-                IPCWriteReg(IPC_IPC_PPCMSG, (u32)OSCachedToPhysical(sendReq));
-                __responses.front =
-                    (__responses.front + 1) % IPC_QUEUE_CAPACITY;
-                __responses.sent++;
-                __mailboxAck--;
-                IPCWriteReg(IPC_IPC_PPCCTRL,
-                            (IPCReadReg(IPC_IPC_PPCCTRL) & 0x30) | 1);
-            }
-        }
+        __ipcSendRequest();
     }
 
     OSSleepThread(&__relnchRpc->queue);

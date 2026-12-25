@@ -54,11 +54,7 @@ s32 SFH_IsSfdHeader(SFHContext* ctx, s32* outIsValid) {
             moduleMinor = 0;
         }
         ctx->state = 2;
-        goto check_result;
-    } else {
-        if (!VER2_IsSfdHeader(ctx, &isValid)) {
-            goto check_result;
-        }
+    } else if (VER2_IsSfdHeader(ctx, &isValid)) {
         VER2_AnlyHdrToolVer(ctx, &toolMajor, &toolMinor);
         if (!VER2_AnlyHdrSfhVer(ctx, &sfhMajor, &sfhMinor)) {
             return 0;
@@ -69,12 +65,10 @@ s32 SFH_IsSfdHeader(SFHContext* ctx, s32* outIsValid) {
         ctx->state = 2;
     }
 
-check_result:
-    if (ctx->state == 2)
-        goto success;
-    ctx->state = -1;
-    return 0;
-success:
+    if (ctx->state != 2) {
+        ctx->state = -1;
+        return 0;
+    }
     ctx->toolVer = toolMinor + toolMajor * 100;
     ctx->sfhVer = sfhMinor + sfhMajor * 100;
     ctx->moduleVer = moduleMinor + moduleMajor * 100;

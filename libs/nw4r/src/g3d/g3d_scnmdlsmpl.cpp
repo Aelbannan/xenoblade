@@ -351,7 +351,7 @@ bool ScnMdlSimple::SetAnmObj(AnmObj *pObj, AnmObjType type) {
                 goto _type_chr;
             }
 
-            goto _bad_cast;
+            break;
         }
 
         case ANMOBJTYPE_VIS: {
@@ -359,7 +359,7 @@ bool ScnMdlSimple::SetAnmObj(AnmObj *pObj, AnmObjType type) {
                 goto _type_vis;
             }
 
-            goto _bad_cast;
+            break;
         }
 
         case ANMOBJTYPE_MATCLR: {
@@ -367,7 +367,7 @@ bool ScnMdlSimple::SetAnmObj(AnmObj *pObj, AnmObjType type) {
                 goto _type_clr;
             }
 
-            goto _bad_cast;
+            break;
         }
 
         case ANMOBJTYPE_TEXPAT: {
@@ -375,7 +375,7 @@ bool ScnMdlSimple::SetAnmObj(AnmObj *pObj, AnmObjType type) {
                 goto _type_pat;
             }
 
-            goto _bad_cast;
+            break;
         }
 
         case ANMOBJTYPE_TEXSRT: {
@@ -383,7 +383,7 @@ bool ScnMdlSimple::SetAnmObj(AnmObj *pObj, AnmObjType type) {
                 goto _type_srt;
             }
 
-            goto _bad_cast;
+            break;
         }
 
         case ANMOBJTYPE_NOT_SPECIFIED: {
@@ -403,15 +403,16 @@ bool ScnMdlSimple::SetAnmObj(AnmObj *pObj, AnmObjType type) {
                 goto _type_srt;
             }
 
-            // FALLTHROUGH
+            break;
         }
 
-        _bad_cast:
         case ANMOBJTYPE_SHP:
         default:             {
-            return false;
+            break;
         }
     }
+
+    return false;
 
 _type_chr:
     if (!pChr->IsBound()) {

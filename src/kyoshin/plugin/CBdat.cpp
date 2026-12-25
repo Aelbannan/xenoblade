@@ -102,9 +102,8 @@ const BdatColEntry* CBdat::findColumnEntry(const BdatHeader* bdat, const char* c
     if (bdat == 0) {
         return 0;
     }
-    const char* base = reinterpret_cast<const char*>(bdat);
     u16 bucketCount = bdat->bucketCount;
-    const u16* buckets = reinterpret_cast<const u16*>(base + bdat->hashBaseOff);
+    const u16* buckets = tablePtr<u16>(bdat, bdat->hashBaseOff);
     int length = strlen(col);
     if (length > 8) {
         length = 8;

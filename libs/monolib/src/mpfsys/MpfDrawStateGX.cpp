@@ -35,7 +35,7 @@ struct MpfsysTevEntry {
 // name-guess: colour of the TEV constant that setKeyAlpha changes.
 GXColor sMpfKeyColor = { 0xFF, 0xFF, 0xFF, 0xFF };
 
-u8* sMpfDrawDataBase;
+MpfFileHeader* sMpfDrawDataBase;
 u8* sDispListPtrTableBase;
 nw4r::g3d::ResFile* MpfMapResFile;
 ml::CVec3* sBillboardCornerTable;
@@ -145,7 +145,7 @@ void mpfsys::MpfDrawState::bindTexture(int texIndex, f32 texScale) {
 
 // Binds the textures of list `index` to the texture maps, starting at map 0.
 void mpfsys::MpfDrawState::setupLayerDraw(s32 index, f32 scale) {
-    MpfsysTevItem* items = (MpfsysTevItem*)(sMpfDrawDataBase + MpfTevEntryTable[index].ofs);
+    MpfsysTevItem* items = sMpfDrawDataBase->getData<MpfsysTevItem>(MpfTevEntryTable[index].ofs);
     MpfBoundTextureIndex = -1;
     s32 count = MpfTevEntryTable[index].count;
     if (MpfTevSetupState != 1) {
@@ -185,7 +185,7 @@ void mpfsys::MpfDrawState::drawMapLayer(
     GXSetCurrentMtx(0);
     GXLoadPosMtxImm(sMpfViewMatrix.mtx, 0);
 
-    sMpfDrawDataBase = (u8*)desc;
+    sMpfDrawDataBase = desc;
     sDispListPtrTableBase = desc->getData<u8>(*desc->getData<u32>(desc->ofsTexCoords));
     MpfsysVtxTables* tables = desc->getData<MpfsysVtxTables>(desc->ofsVtxTables);
     sBillboardCornerTable = desc->getData<ml::CVec3>(tables->ofsCorners);
@@ -295,7 +295,7 @@ void mpfsys::MpfDrawState::pushLayerDraw(
     sBillboardProbeScaleA = 1.0f / lenSq;
     sBillboardProbeScaleB = 2.0f * nw4r::math::TanRad(halfFov);
 
-    sMpfDrawDataBase = (u8*)desc;
+    sMpfDrawDataBase = desc;
     MpfsysVtxTables* tables = desc->getData<MpfsysVtxTables>(desc->ofsVtxTables);
     sBillboardCornerTable = desc->getData<ml::CVec3>(tables->ofsCorners);
     sBillboardTexCoordTable = desc->getData<u16>(tables->ofsColors);

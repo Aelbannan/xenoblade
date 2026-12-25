@@ -47,7 +47,7 @@ void GXLoadTexObj(const GXTexObj*, GXTexMapID);
 void GXInitTexObjTlut(GXTexObj*, u32);
 u32 GXGetTexObjTlut(GXTexObj*);
 
-void GXInitTlutObj(GXTlutObj*, void*, GXTlutFmt, u16);
+void GXInitTlutObj(GXTlutObj*, const void*, GXTlutFmt, u16);
 
 void GXLoadTlut(GXTlutObj*, u32);
 

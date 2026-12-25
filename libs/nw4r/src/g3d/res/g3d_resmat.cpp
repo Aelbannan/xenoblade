@@ -81,9 +81,9 @@ void ResMatPix::CallDisplayList(bool sync) const {
     const ResPixDL& r = ref();
 
     if (sync) {
-        GXCallDisplayList(const_cast<ResPixDL*>(&r), sizeof(ResPixDL));
+        GXCallDisplayList(&r, sizeof(ResPixDL));
     } else {
-        GXFastCallDisplayList(const_cast<ResPixDL*>(&r), sizeof(ResPixDL));
+        GXFastCallDisplayList(&r, sizeof(ResPixDL));
     }
 }
 
@@ -93,11 +93,9 @@ void ResMatTevColor::CallDisplayList(bool sync) const {
     const ResTevColorDL& r = ref();
 
     if (sync) {
-        GXCallDisplayList(const_cast<ResTevColorDL*>(&r),
-                          sizeof(ResTevColorDL));
+        GXCallDisplayList(&r, sizeof(ResTevColorDL));
     } else {
-        GXFastCallDisplayList(const_cast<ResTevColorDL*>(&r),
-                              sizeof(ResTevColorDL));
+        GXFastCallDisplayList(&r, sizeof(ResTevColorDL));
     }
 }
 
@@ -914,11 +912,9 @@ void ResMatIndMtxAndScale::CallDisplayList(u8 indNum, bool sync) const {
     const ResIndMtxAndScaleDL& r = ref();
 
     if (sync) {
-        GXCallDisplayList(const_cast<ResIndMtxAndScaleDL*>(&r),
-                          sizeof(ResIndMtxAndScaleDL));
+        GXCallDisplayList(&r, sizeof(ResIndMtxAndScaleDL));
     } else {
-        GXFastCallDisplayList(const_cast<ResIndMtxAndScaleDL*>(&r),
-                              sizeof(ResIndMtxAndScaleDL));
+        GXFastCallDisplayList(&r, sizeof(ResIndMtxAndScaleDL));
     }
 }
 
@@ -1626,25 +1622,23 @@ void ResMatTexCoordGen::CallDisplayList(u8 numGens, bool sync) const {
 
     if (sync) {
         if (numGens < 2) {
-            GXCallDisplayList(const_cast<ResTexCoordGenDL*>(&r), 32);
+            GXCallDisplayList(&r, 32);
         } else if (numGens < 4) {
-            GXCallDisplayList(const_cast<ResTexCoordGenDL*>(&r), 64);
+            GXCallDisplayList(&r, 64);
         } else if (numGens < 8) {
-            GXCallDisplayList(const_cast<ResTexCoordGenDL*>(&r), 128);
+            GXCallDisplayList(&r, 128);
         } else {
-            GXCallDisplayList(const_cast<ResTexCoordGenDL*>(&r),
-                              sizeof(ResTexCoordGenDL));
+            GXCallDisplayList(&r, sizeof(ResTexCoordGenDL));
         }
     } else {
         if (numGens < 2) {
-            GXFastCallDisplayList(const_cast<ResTexCoordGenDL*>(&r), 32);
+            GXFastCallDisplayList(&r, 32);
         } else if (numGens < 4) {
-            GXFastCallDisplayList(const_cast<ResTexCoordGenDL*>(&r), 64);
+            GXFastCallDisplayList(&r, 64);
         } else if (numGens < 8) {
-            GXFastCallDisplayList(const_cast<ResTexCoordGenDL*>(&r), 128);
+            GXFastCallDisplayList(&r, 128);
         } else {
-            GXFastCallDisplayList(const_cast<ResTexCoordGenDL*>(&r),
-                                  sizeof(ResTexCoordGenDL));
+            GXFastCallDisplayList(&r, sizeof(ResTexCoordGenDL));
         }
     }
 }
@@ -1738,7 +1732,7 @@ inline void ResTexPlttInfo::BindPltt_(const ResPltt pltt, ResTlutObj tlutObj) {
     // @bug Shouldn't this be the TLUT id?
     GXTlutObj* pGXObj = tlutObj.GetTlut(static_cast<GXTlut>(r.mapID));
 
-    GXInitTlutObj(pGXObj, const_cast<u16*>(pltt.GetPlttData()), pltt.GetFmt(),
+    GXInitTlutObj(pGXObj, pltt.GetPlttData(), pltt.GetFmt(),
                   pltt.GetNumEntries());
 
     // @bug Shouldn't this be the TLUT id?

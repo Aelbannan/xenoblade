@@ -302,20 +302,20 @@ s32 CWalker::solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clearanceA, f3
         OSSetGQR5(OS_GQR_TYPE_S16, 3);
 
         s32 result = 0;
-        s32 localA;
+        s32 region;
         if (mFlags & 4) {
-            if (manager->resolveNodeAtPos(&localA, outSeg,
+            if (manager->resolveNodeAtPos(&region, outSeg,
                                           mCurRegion, mCurNode,
                                           pos, 0.5f)) {
                 result = 1;
-                mCurRegion = localA;
+                mCurRegion = region;
                 mCurNode = *outSeg;
             }
         }
         if (!result) {
-            if (manager->findNode(&localA, outSeg, pos, 1.0f)) {
+            if (manager->findNode(&region, outSeg, pos, 1.0f)) {
                 result = 1;
-                mCurRegion = localA;
+                mCurRegion = region;
                 mCurNode = *outSeg;
             }
         }

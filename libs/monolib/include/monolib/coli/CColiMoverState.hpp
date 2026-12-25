@@ -125,6 +125,8 @@ struct ColiRayChunk {
     u32 quadCount;         // 0x10
     u32 bvhNodesOffset;    // 0x14
     u32 bvhIndicesOffset;  // 0x18
+
+    template <typename T> T* getData(u32 offset) { return (T*)((u8*)this + offset); }
 };
 
 // Entry of the list the tree leaves point at (chunk 0xB).

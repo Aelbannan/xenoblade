@@ -542,7 +542,7 @@ void mwPlySetCnvBottomUp(MWSFDPLY* self, u32 enable) {
         MWSFSVM_Error("E404010 mwPlySetCnvBottomUp: handle is invalid.");
         return;
     }
-    self->field_0x74 = enable;
+    self->cnvBottomUp = enable;
 }
 
 // name-guess: the pool text "E404011 mwPlyGetCnvBottomUp: ..." names this API.
@@ -551,7 +551,7 @@ u32 mwPlyGetCnvBottomUp(MWSFDPLY* self) {
         MWSFSVM_Error("E404011 mwPlyGetCnvBottomUp: handle is invalid.");
         return 0;
     }
-    return self->field_0x74;
+    return self->cnvBottomUp;
 }
 
 void MWSFD_GetZfrmRange(MWSFDPLY* self, MwlSfdFrmInf* frm, s32* zmin, s32* zmax) {

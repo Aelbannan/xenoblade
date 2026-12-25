@@ -89,7 +89,7 @@ void IResInfoEffect::onRelease(ResInfoEntry* entry) {}
 // Registers the effect file.
 void IResInfoEffect::onLoaded(ResInfoEntry* entry) {
     if (entry->mEffectData == 0) {
-        void* r = entry->mInfo->getResourceBase(entry, 0);
+        u8* r = static_cast<u8*>(entry->mInfo->getResourceBase(entry, 0));
         if (r != 0) {
             EffectRoot* fc18 = &gEffectSystem;
             if (fc18 != 0) {
@@ -209,11 +209,11 @@ void* IResInfoPc::getResourceBase(ResInfoEntry* entry, int arg) {
     return ret;
 }
 
-int IResInfoPc::getEffectData(ResInfoEntry* entry) {
-    int ret = 0;
+u8* IResInfoPc::getEffectData(ResInfoEntry* entry) {
+    u8* ret = NULL;
     u8 t = entry->mType;
     s16 v = entry->mIndex;
-    if (t == 10 && v < 3) ret = (int)KyoshinHeap::getPcEffectBuffer(v);
+    if (t == 10 && v < 3) ret = KyoshinHeap::getPcEffectBuffer(v);
     return ret;
 }
 
@@ -268,7 +268,7 @@ void IResInfoPc::onLoaded(ResInfoEntry* entry) {
     s16 idx = entry->mIndex;
     if (type == 10) {
         if (entry->mEffectData == 0) {
-            void* r = entry->mInfo->getResourceBase(entry, 0);
+            u8* r = static_cast<u8*>(entry->mInfo->getResourceBase(entry, 0));
             if (r != 0 && &gEffectSystem != nullptr) {
                 entry->mEffectData = r;
                 gEffectSystem.loadRes(r);
@@ -287,10 +287,10 @@ void* IResInfoEneNpc::getResourceBase(ResInfoEntry* entry, int arg) {
     return (entry != 0) ? entry->mData : 0;
 }
 
-u8* IResInfoEneNpc::getModelData(ResInfoEntry* entry) {
+nw4r::g3d::ResFileData* IResInfoEneNpc::getModelData(ResInfoEntry* entry) {
     u32 result = 0;
     if (entry != 0 && entry->mData != 0) {
-        return findArchiveFile(entry->mData, 0, &result);
+        return reinterpret_cast<nw4r::g3d::ResFileData*>(findArchiveFile(entry->mData, 0, &result));
     }
     return 0;
 }
@@ -322,12 +322,12 @@ u8* IResInfoEneNpc::getSoundData(ResInfoEntry* entry) {
     return 0;
 }
 
-int IResInfoEneNpc::getEffectData(ResInfoEntry* entry) {
+u8* IResInfoEneNpc::getEffectData(ResInfoEntry* entry) {
     u32 result = 0;
     if (entry != 0 && entry->mData != 0) {
         findArchiveFile(entry->mData, 2, &result);
     }
-    return (int)entry->mEffectData;
+    return entry->mEffectData;
 }
 
 u32 IResInfoEneNpc::getEffectSize(ResInfoEntry* entry) {
@@ -341,10 +341,10 @@ u32 IResInfoEneNpc::getEffectSize(ResInfoEntry* entry) {
     return result;
 }
 
-u8* IResInfoEneNpc::getCollisionData(ResInfoEntry* entry) {
+CColiProcTarget* IResInfoEneNpc::getCollisionData(ResInfoEntry* entry) {
     u32 result = 0;
     if (entry != 0 && entry->mData != 0) {
-        return findArchiveFile(entry->mData, 3, &result);
+        return reinterpret_cast<CColiProcTarget*>(findArchiveFile(entry->mData, 3, &result));
     }
     return 0;
 }

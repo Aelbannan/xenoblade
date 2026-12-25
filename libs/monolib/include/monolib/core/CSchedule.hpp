@@ -34,6 +34,8 @@ struct CScheduleFlags {
 struct ScheduleEntry {
     EffResU16 mLifetime; // 0x00: frames (0 = unlimited)
     EffResU16 mOffset;   // 0x02: item data (0 = none)
+
+    template <typename T> T* getData(u32 offset) { return (T*)((u8*)this + offset); }
 };
 
 // Interface of the objects that belong to a CSchedule; ~CSchedule calls OnScheduleDelete(this) on

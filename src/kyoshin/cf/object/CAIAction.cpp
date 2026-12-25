@@ -839,7 +839,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
     cf::CfObjectActor* obj;
     in->mReason = 0;
     if (mOwner->hasActorStatus(0x1000)
-        || (mOwner->checkObjFlags(4) && (cf::CfObject*)mOwner != CfGameManager::getPlayer(0))) {
+        || (mOwner->checkObjFlags(4) && mOwner != CfGameManager::getPlayer(0))) {
         in->mReason = 3;
         return 0;
     }
@@ -880,7 +880,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         if (in->mDelay > -10.0f && r != 1) {
             in->mReason = 4;
             in->entry.flags |= 2;
-            if ((cf::CfObject*)mOwner == CfGameManager::getPlayer(0))
+            if (mOwner == CfGameManager::getPlayer(0))
                 in->entry.flags |= 4;
             return 0;
         }
@@ -906,7 +906,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         if (in->mDelay > -10.0f && r != 2) {
             in->mReason = 4;
             in->entry.flags |= 2;
-            if ((cf::CfObject*)mOwner == CfGameManager::getPlayer(0))
+            if (mOwner == CfGameManager::getPlayer(0))
                 in->entry.flags |= 4;
             return 0;
         }
@@ -932,7 +932,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         if (in->mDelay > -10.0f && r != 3) {
             in->mReason = 4;
             in->entry.flags |= 2;
-            if ((cf::CfObject*)mOwner == CfGameManager::getPlayer(0))
+            if (mOwner == CfGameManager::getPlayer(0))
                 in->entry.flags |= 4;
             return 0;
         }
@@ -952,7 +952,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         if (in->mDelay > -10.0f && r != 7) {
             in->mReason = 4;
             in->entry.flags |= 2;
-            if ((cf::CfObject*)mOwner == CfGameManager::getPlayer(0))
+            if (mOwner == CfGameManager::getPlayer(0))
                 in->entry.flags |= 4;
             return 0;
         }
@@ -972,7 +972,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         if (r != 8) {
             in->mReason = 4;
             in->entry.flags |= 2;
-            if ((cf::CfObject*)mOwner == CfGameManager::getPlayer(0))
+            if (mOwner == CfGameManager::getPlayer(0))
                 in->entry.flags |= 4;
             return 0;
         }
@@ -992,7 +992,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
         if (r != 4) {
             in->mReason = 4;
             in->entry.flags |= 2;
-            if ((cf::CfObject*)mOwner == CfGameManager::getPlayer(0))
+            if (mOwner == CfGameManager::getPlayer(0))
                 in->entry.flags |= 4;
             return 0;
         }
@@ -1763,7 +1763,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
                 cf::CfObjectActor* obj = getObjectActor(findObjectById(id));
                 if ((obj != 0 && obj->isDead()) || obj == 0) {
                     if (mOwner->mKindFlags & cf::CfObject::KIND_PC) {
-                        id = ((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->getTargetId();
+                        id = cf::CfGameManager::getPlayer(0)->getTargetId();
                     }
                 }
             }
@@ -1783,7 +1783,7 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
                 cf::CfObjectActor* obj = getObjectActor(findObjectById(id));
                 if ((obj != 0 && obj->isDead()) || obj == 0) {
                     if (mOwner->mKindFlags & cf::CfObject::KIND_PC) {
-                        id = ((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->getTargetId();
+                        id = cf::CfGameManager::getPlayer(0)->getTargetId();
                     }
                 }
             }
@@ -2368,7 +2368,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
                 cf::CfObjectActor* obj = getObjectActor(findObjectById(id));
                 if ((obj != 0 && obj->isDead()) || obj == 0) {
                     if (mOwner->mKindFlags & cf::CfObject::KIND_PC)
-                        id = ((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->getTargetId();
+                        id = cf::CfGameManager::getPlayer(0)->getTargetId();
                 }
             }
             holder.get()->appendObjectById(id);
@@ -2384,7 +2384,7 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
                 cf::CfObjectActor* obj = getObjectActor(findObjectById(id));
                 if ((obj != 0 && obj->isDead()) || obj == 0) {
                     if (mOwner->mKindFlags & cf::CfObject::KIND_PC)
-                        id = ((cf::CObjectParam*)cf::CfGameManager::getPlayer(0))->getTargetId();
+                        id = cf::CfGameManager::getPlayer(0)->getTargetId();
                 }
             }
             holder.get()->appendObjectById(id);

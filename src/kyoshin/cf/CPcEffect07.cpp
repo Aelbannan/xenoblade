@@ -69,9 +69,8 @@ s32 cf::CPcEffect07::spawn(u32 type, s32 slot) {
 
     // Create the effect object through the bank's own factory virtual.
     CfObjectEff* obj = gpPcEffectData->createEffect(id, -1, 0, 0);
-    // Stash the bank as the effect's owner; the C-style cast performs the
-    // (zero) conversion to the private IObjectInfo base.
-    obj->mListener = (IObjectInfo*)gpPcEffectData;
+    // The bank is the effect's owner.
+    obj->mListener = gpPcEffectData;
     obj->setCaster(gpPcEffectData->mActor, NULL);
 
     // Store the object into the entry, then point the entry's transform at

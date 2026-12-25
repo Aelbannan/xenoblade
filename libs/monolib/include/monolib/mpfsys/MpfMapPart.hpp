@@ -65,5 +65,5 @@ public:
     u32* mMarks;                     // 0x1C mark lists of MpfLayerDrawer
     nw4r::g3d::ResFile mResFile;     // 0x20
     mpfsys::MpfDrawState mSub;  // 0x24
-    nw4r::g3d::G3dObj* mScnProc;     // 0x2E38
+    nw4r::g3d::ScnProc* mScnProc;    // 0x2E38
 };

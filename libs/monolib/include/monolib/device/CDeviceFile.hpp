@@ -22,7 +22,7 @@ public:
     DECL_WORKTHREAD_CREATE(CDeviceFile);
 
     static int setParent(CWorkThread* parent);
-    bool clearParent();
+    static bool clearParent(CWorkThread* parent);
     static void cancelJobsForPath(const char* pPath);
     static int isInitialized();
     static bool isStandbyReady();

@@ -238,15 +238,15 @@ void cf::CfRes::tryUpdateHighGridFlagged() {
 }
 
 // File `index` of a "KYP" archive; *out is the resource kind its name stands for.
-u8* lookupStrTable(u8* archive, int index, u32* out) {
+u8* lookupStrTable(void* archive, int index, u32* out) {
     u8* result = 0;
-    CfResArchive* table = reinterpret_cast<CfResArchive*>(archive);
+    CfResArchive* table = static_cast<CfResArchive*>(archive);
     if (table != 0) {
         int same = strcmp(gResKeyKyp, table->mKey) == 0;
         if (same) {
             CfResArchiveFile* entry = &table->entries[index];
             *out = getTokenPrefix(entry->name);
-            result = archive + entry->mOffset;
+            result = static_cast<u8*>(archive) + entry->mOffset;
         }
     }
     return result;
@@ -392,7 +392,7 @@ int cf::CfRes::tryLoadMapId(int a, int b, int c) {
     return ret;
 }
 
-int cf::CfRes::tryLoadMapLod(int a, int b, int c, int d) {
+int cf::CfRes::tryLoadMapLod(void* a, int b, int c, int d) {
     int ret = 0;
     if (getInstance() != 0) {
         ret = getInstance()->loadMapLod(a, b, c, d);
@@ -1141,7 +1141,7 @@ void* cf::CfRes::resolveTokenEntry(u32 packed, int* out) {
                 break;
             case 16:
             case 17:
-                result = (void*)entry->getEffectData();
+                result = entry->getEffectData();
                 break;
             case 21:
             case 22:
@@ -1563,7 +1563,7 @@ int cf::CfRes::loadMapId(int a, int b, int c) {
 }
 
 // Read the distant view of a map. Returns the packed id, 0 on failure.
-int cf::CfRes::loadMapLod(int a, int b, int c, int d) {
+int cf::CfRes::loadMapLod(void* a, int b, int c, int d) {
     u32 packed = packToken08(b, c);
     ResInfoEntry* slot = mTable.getMapLodEntry();
     if (slot->isResource(packed) != 0) {
@@ -1575,7 +1575,7 @@ int cf::CfRes::loadMapLod(int a, int b, int c, int d) {
         ml::FixStr<64> path;
         stripExtension(path, str);
         path += ".lod";
-        if (dispatchArchiveRead((void*)a, packed,
+        if (dispatchArchiveRead(a, packed,
                           path, slot, d) == 0) {
             packed = 0;
         }

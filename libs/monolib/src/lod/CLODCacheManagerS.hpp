@@ -35,6 +35,8 @@ struct LODCacheHeader {
     LODTableRef hermiteKeys;  // 0x20 LODHermiteKey
     LODTableRef texKeys;      // 0x28 LODTexKey
     LODTableRef visibleKeys;  // 0x30 LODVisibleKey
+
+    template <typename T> T* getData(const LODTableRef& table) { return (T*)((u8*)this + table.offset); }
 };
 
 struct LODBillboard;

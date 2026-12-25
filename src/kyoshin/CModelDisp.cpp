@@ -164,7 +164,7 @@ void CModelDisp::updateSlots() {
         cf::CActParamAnimGame* ap;
         nw4r::g3d::ResFileData* modelData = 0;
         if (actor != NULL) {
-            modelData = reinterpret_cast<nw4r::g3d::ResFileData*>(actor->mModelData);
+            modelData = actor->mModelData;
             if (modelData == 0)
                 ok = false;
             s16 idx = actor->getResEntryIndex();

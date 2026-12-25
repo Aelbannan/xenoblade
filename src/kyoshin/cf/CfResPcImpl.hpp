@@ -30,7 +30,7 @@ public:
     void requestWeaponEffect(u32 token);                                        // name-guess
     void requestWeaponSound(u32 token);                                         // name-guess
     void requestWeaponRes(u32 id);                                              // name-guess
-    u8* getBodyRes();                                                           // name-guess: slot 1's resource
+    nw4r::g3d::ResFileData* getBodyRes();                                                           // name-guess: slot 1's resource
     int requestResourceByBits(u32 token, u32 part);
     void loadPcState(int keepPartIds);
     void reload();

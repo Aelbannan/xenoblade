@@ -565,15 +565,15 @@ void cf::CfResPcImpl::reload() {
 
 
 // The model file the character model is built from.
-inline u8* cf::CfResPcImpl::getBodyRes() {
-    u8* res = 0;
+inline nw4r::g3d::ResFileData* cf::CfResPcImpl::getBodyRes() {
+    nw4r::g3d::ResFileData* res = 0;
     if (getResId(1) != 0) {
         if (mEntryIndex < 0) {
             res = 0;
         } else {
             u16 pcNo = mObject->mDataIndex;
             ResInfoEntry* parts = CfRes::tryGetPcEntry(mEntryIndex, 0);
-            res = (u8*)parts[1].mInfo->getResourceBase(&parts[1], pcNo);
+            res = static_cast<nw4r::g3d::ResFileData*>(parts[1].mInfo->getResourceBase(&parts[1], pcNo));
         }
     }
     return res;
@@ -669,7 +669,7 @@ void cf::CfResPcImpl::advance() {
     mtl::MemManager::setMemInitFlag(false);
     if ((mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) && mObject->mModel == 0) {
         mObject->mModelData = getBodyRes();
-        CScnItemModel* hnd = CfRes::getScene()->loadModel((nw4r::g3d::ResFileData*)mObject->mModelData, -1, 1);
+        CScnItemModel* hnd = CfRes::getScene()->loadModel(mObject->mModelData, -1, 1);
         CScnItemModelNw4r* d = dynamic_cast<CScnItemModelNw4r*>(hnd);
         mObject->setModel(d);
         mObject->mModel->setSubAnimNode("JUspA");
@@ -679,9 +679,9 @@ void cf::CfResPcImpl::advance() {
         }
         for (int i = 2; i <= 5; i++) {
             if (getResId(i) != 0) {
-                u8* res = (u8*)(a[i].mInfo)->getResourceBase(&a[i], slot);
-                if (*(u32*)res != 0) {
-                    mObject->mModel->attachModel((nw4r::g3d::ResFileData*)res);
+                nw4r::g3d::ResFileData* res = static_cast<nw4r::g3d::ResFileData*>(a[i].mInfo->getResourceBase(&a[i], slot));
+                if (res->fileHeader.signature != 0) {
+                    mObject->mModel->attachModel(res);
                 }
             }
         }

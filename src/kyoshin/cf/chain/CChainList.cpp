@@ -185,7 +185,7 @@ void cf::CChainTemp::saveRecasts(cf::CfObjectActor* owner){
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
             if (arts->getArtsSlotRC((short)i, (short)j) != 0) {
-                mRecasts[i][j] = ((cf::CAttackParam*)arts->getArtsParamRC2(i, j))->mRecastLeft;
+                mRecasts[i][j] = arts->getArtsParamRC2(i, j)->mRecastLeft;
             } else {
                 mRecasts[i][j] = 0.0f;
             }
@@ -201,7 +201,7 @@ void cf::CChainTemp::restoreRecasts(cf::CfObjectActor* owner){
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
             if (arts->getArtsSlotRC((short)i, (short)j) != 0) {
-                ((cf::CAttackParam*)arts->getArtsParamRC2(i, j))->mRecastLeft = mRecasts[i][j];
+                arts->getArtsParamRC2(i, j)->mRecastLeft = mRecasts[i][j];
             }
         }
     }

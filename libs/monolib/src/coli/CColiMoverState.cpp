@@ -528,13 +528,12 @@ struct CColiQuadEdges {
 };
 
 void CColiMoverState::setRayTables(ColiRayChunk* chunk) {
-    u8* data = (u8*)chunk;
-    mQuadVerts = (nw4r::math::VEC3*)(data + chunk->vertsOffset);
-    mQuadNormals = (ml::CVec3*)(data + chunk->normalsOffset);
-    mQuadEdges = (CColiQuadEdges*)(data + chunk->edgesOffset);
-    mQuads = (CColiQuad*)(data + chunk->quadsOffset);
+    mQuadVerts = chunk->getData<nw4r::math::VEC3>(chunk->vertsOffset);
+    mQuadNormals = chunk->getData<ml::CVec3>(chunk->normalsOffset);
+    mQuadEdges = chunk->getData<CColiQuadEdges>(chunk->edgesOffset);
+    mQuads = chunk->getData<CColiQuad>(chunk->quadsOffset);
     mQuadCount = chunk->quadCount;
-    setBvh((ColiBvhNode*)(data + chunk->bvhNodesOffset), (u16*)(data + chunk->bvhIndicesOffset));
+    setBvh(chunk->getData<ColiBvhNode>(chunk->bvhNodesOffset), chunk->getData<u16>(chunk->bvhIndicesOffset));
 }
 
 // Create the movers at their start matrices.

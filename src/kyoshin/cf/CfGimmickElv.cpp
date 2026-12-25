@@ -197,10 +197,10 @@ void CfGimmickElv::setLiftAtB(int atB) {
 }
 
 void CfGimmickElv::updateColliderMatrix() {
-    mCollider.BuildColliderMtx(&mPos.x, &mRot);
-    mColliderB.BuildColliderMtx(&mPosB.x, &mRotB);
-    mColliderC.BuildColliderMtx(&mPosC.x, &mRotC);
-    mColliderD.BuildColliderMtx(&mPosD.x, &mRotD);
+    mCollider.BuildColliderMtx(&mPos, &mRot);
+    mColliderB.BuildColliderMtx(&mPosB, &mRotB);
+    mColliderC.BuildColliderMtx(&mPosC, &mRotC);
+    mColliderD.BuildColliderMtx(&mPosD, &mRotD);
 }
 
 // Keep the call-point markers spawned, and the shutter markers while the

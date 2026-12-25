@@ -11,8 +11,8 @@ PlayerHeap::PlayerHeap() {
     mSound = NULL;
     mPlayer = NULL;
     mStart = NULL;
-    mUnk0x10 = NULL;
     mEnd = NULL;
+    mCurrent = NULL;
     node.Init();
 }
 
@@ -22,63 +22,57 @@ PlayerHeap::~PlayerHeap() {
 
         DisposeCallbackManager::GetInstance().Dispose(
             mStart,
-            static_cast<u32>(static_cast<u8*>(mEnd) -
-                             static_cast<u8*>(mStart)),
+            ut::GetOffsetFromPtr(mStart, mCurrent),
             NULL);
         DisposeCallbackManager::GetInstance().DisposeWave(
             mStart,
-            static_cast<u32>(static_cast<u8*>(mEnd) -
-                             static_cast<u8*>(mStart)),
+            ut::GetOffsetFromPtr(mStart, mCurrent),
             NULL);
-        mEnd = mStart;
+        mCurrent = mStart;
     }
-    mEnd = NULL;
+    mCurrent = NULL;
 }
 
 bool PlayerHeap::Create(void* pBase, u32 size) {
-    u32 base = reinterpret_cast<u32>(pBase);
-    u32 aligned = (base + 0x1F) & ~0x1Fu;
-    u32 limit = size + base;
+    void* pEnd = ut::AddOffsetToPtr(pBase, size);
+    void* pStart = ut::RoundUp(pBase, 32);
 
-    if (aligned > limit) {
+    if (pStart > pEnd) {
         return false;
     }
 
-    mStart = reinterpret_cast<void*>(aligned);
-    mUnk0x10 = reinterpret_cast<void*>(limit);
-    mEnd = reinterpret_cast<void*>(aligned);
+    mStart = pStart;
+    mEnd = pEnd;
+    mCurrent = pStart;
     return true;
 }
 
 void* PlayerHeap::Alloc(u32 size) {
-    u8* pCur = static_cast<u8*>(mEnd);
-    u32 nextAddr = size;
-    nextAddr += reinterpret_cast<u32>(pCur);
-    u8* pNext = reinterpret_cast<u8*>(nextAddr);
+    void* pBlock = mCurrent;
+    void* pNext = ut::AddOffsetToPtr(pBlock, size);
 
-    if (pNext > static_cast<u8*>(mUnk0x10)) {
+    if (pNext > mEnd) {
         return NULL;
     }
 
-    mEnd = reinterpret_cast<void*>(
-        (reinterpret_cast<u32>(pNext) + 0x1F) & ~0x1Fu);
-    return pCur;
+    mCurrent = ut::RoundUp(pNext, 32);
+    return pBlock;
 }
 
 void PlayerHeap::Clear() {
     SoundThread::AutoLock lock;
 
     DisposeCallbackManager::GetInstance().Dispose(
-        mStart, reinterpret_cast<u32>(mEnd) - reinterpret_cast<u32>(mStart),
+        mStart, ut::GetOffsetFromPtr(mStart, mCurrent),
         NULL);
     DisposeCallbackManager::GetInstance().DisposeWave(
-        mStart, reinterpret_cast<u32>(mEnd) - reinterpret_cast<u32>(mStart),
+        mStart, ut::GetOffsetFromPtr(mStart, mCurrent),
         NULL);
-    mEnd = mStart;
+    mCurrent = mStart;
 }
 
 u32 PlayerHeap::GetFreeSize() const {
-    return static_cast<u32>(static_cast<u8*>(mUnk0x10) - static_cast<u8*>(mEnd));
+    return ut::GetOffsetFromPtr(mCurrent, mEnd);
 }
 
 void PlayerHeap::AttachSound(BasicSound* pSound) {

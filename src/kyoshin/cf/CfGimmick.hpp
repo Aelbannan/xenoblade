@@ -32,7 +32,7 @@ struct CfGimmickCollider {
     /* 0x40 */ f32 distance;    // squared interaction distance
     /* 0x44 */ u32 kind;        // placement kind (0..4)
 
-    void BuildColliderMtx(const f32* basis, const ml::CVec3* point);
+    void BuildColliderMtx(const ml::CVec3* position, const ml::CVec3* rotation);
 };
 
 class CfGimmick : public IObjectInfo {

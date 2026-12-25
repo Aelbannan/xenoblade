@@ -59,8 +59,8 @@ public:
     }
 
 private:
-    ResDicNodeData* Get(const ResName name) const;
-    ResDicNodeData* Get(const char* pName, u32 len) const;
+    const ResDicNodeData* Get(const ResName name) const;
+    const ResDicNodeData* Get(const char* pName, u32 len) const;
 
 public:
 

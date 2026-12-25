@@ -17,7 +17,7 @@
 const u32 sLodMask = 0xFE;
 
 LODFileHeader* LodBufferBase;  // current file
-u8* LodCurrentObject;
+LOD::LodDrawObject* LodCurrentObject;
 u8* LodTexCoordArray;
 u8* LodColorArray;
 LODTypeDesc* LodTypeDescs;
@@ -225,7 +225,7 @@ void LOD::LODElemDraw::bindLodCache(u32 index, u32 value, f32 scale) {
     LodTexSelRecords = texSel;
     LodIndTexMtxRecords = indTexMtx;
 
-    LOD::LODCurve::initLodTables(block->getData<u8>(block->mCurveOffset));
+    LOD::LODCurve::initLodTables(block->getData<LOD::LODCacheHeader>(block->mCurveOffset));
 
     LodMatrixSlotBias = value;
     LodDrawDispatchTable[1](block->getData<void>(block->mDrawObjOffset), &LodElemDescs[value]);

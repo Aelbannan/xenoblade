@@ -42,7 +42,7 @@ CfObjectNpc::~CfObjectNpc() {
 int CfObjectNpc::initialize(CfObjectImpl* impl) {
     this->CfObjectModel::initialize(impl);
     mObjectFlags |= OBJ_VISIBLE;
-    ((cf::CfObjectMove*)this)->setShadowVisible(1);
+    this->setShadowVisible(1);
     setColiEnabled(1);
     mColi.setBodyColumn(0, 0.6f, 1.8f);
     mColi.mLevel = 0x15E;

@@ -64,7 +64,7 @@ Layout::~Layout() {
 }
 
 bool Layout::Build(const void *lytResBuf, ResourceAccessor *pResAcsr) {
-    const res::BinaryFileHeader *pFileHead = (const res::BinaryFileHeader *)(lytResBuf);
+    const res::BinaryFileHeader *pFileHead = (const res::BinaryFileHeader *)lytResBuf;
     if (!detail::TestFileHeader(*pFileHead, 'RLYT')) {
         return false;
     }
@@ -78,23 +78,23 @@ bool Layout::Build(const void *lytResBuf, ResourceAccessor *pResAcsr) {
     bool bReadRootGroup = false;
     int groupNestLevel = 0;
 
-    const void *dataPtr = ((u8 *)lytResBuf + pFileHead->headerSize);
+    const res::DataBlockHeader *pDataBlockHead =
+        detail::ConvertOffsToPtr<res::DataBlockHeader>(lytResBuf, pFileHead->headerSize);
     for (int i = 0; i < pFileHead->dataBlocks; i++) {
-        const res::DataBlockHeader *pDataBlockHead = (const res::DataBlockHeader *)dataPtr;
         switch (detail::GetSignatureInt(pDataBlockHead->kind)) {
             case 'lyt1': // Main Layout
             {
-                const res::Layout *pResLyt = ((const res::Layout *)dataPtr);
+                const res::Layout *pResLyt = (const res::Layout *)pDataBlockHead;
                 mLayoutSize = pResLyt->layoutSize;
             } break;
             case 'txl1': // Texture List
-                resBlockSet.pTextureList = (const res::TextureList *)dataPtr;
+                resBlockSet.pTextureList = (const res::TextureList *)pDataBlockHead;
                 break;
             case 'fnl1': // Font List
-                resBlockSet.pFontList = (const res::FontList *)dataPtr;
+                resBlockSet.pFontList = (const res::FontList *)pDataBlockHead;
                 break;
             case 'mat1': // Material
-                resBlockSet.pMaterialList = (const res::MaterialList *)dataPtr;
+                resBlockSet.pMaterialList = (const res::MaterialList *)pDataBlockHead;
                 break;
             case 'wnd1': // Window
             case 'pan1': // Pane
@@ -102,7 +102,7 @@ bool Layout::Build(const void *lytResBuf, ResourceAccessor *pResAcsr) {
             case 'txt1': // Text Box
             case 'bnd1': // Boundary Pane
             {
-                Pane *pPane = BuildPaneObj(detail::GetSignatureInt(pDataBlockHead->kind), dataPtr, resBlockSet);
+                Pane *pPane = BuildPaneObj(detail::GetSignatureInt(pDataBlockHead->kind), pDataBlockHead, resBlockSet);
                 if (pPane) {
                     if (mpRootPane == NULL) {
                         mpRootPane = pPane;
@@ -114,7 +114,7 @@ bool Layout::Build(const void *lytResBuf, ResourceAccessor *pResAcsr) {
                 }
             } break;
             case 'usd1': // User Data
-                pLastPane->SetExtUserDataList((const ExtUserDataList *)dataPtr);
+                pLastPane->SetExtUserDataList((const ExtUserDataList *)pDataBlockHead);
                 break;
             case 'pas1': // PaneChildren Start
                 pParentPane = pLastPane;
@@ -129,7 +129,7 @@ bool Layout::Build(const void *lytResBuf, ResourceAccessor *pResAcsr) {
                     mpGroupContainer = NewObj<GroupContainer>();
                 } else {
                     if (mpGroupContainer && groupNestLevel == 1) {
-                        Group *pGroup = NewObj<Group>((const res::Group *)dataPtr, mpRootPane);
+                        Group *pGroup = NewObj<Group>((const res::Group *)pDataBlockHead, mpRootPane);
                         if (pGroup) {
                             mpGroupContainer->AppendGroup(pGroup);
                         }
@@ -144,7 +144,7 @@ bool Layout::Build(const void *lytResBuf, ResourceAccessor *pResAcsr) {
                 break;
             default: break;
         }
-        dataPtr = ((u8 *)dataPtr + pDataBlockHead->size);
+        pDataBlockHead = detail::ConvertOffsToPtr<res::DataBlockHeader>(pDataBlockHead, pDataBlockHead->size);
     }
     return true;
 }

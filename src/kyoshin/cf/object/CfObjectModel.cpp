@@ -462,7 +462,8 @@ void cf::CfObjectModel::lookAtNode(cf::CfObject* other, const char* name) {
     }
     if (other != 0) {
         // Two conditions: one with `||` changes the code.
-        if (((cf::CfObjectModel*)other)->mModel == 0) {
+        cf::CfObjectModel* target = static_cast<cf::CfObjectModel*>(other);
+        if (target->mModel == 0) {
             return;
         }
         if (name == 0) {
@@ -476,15 +477,15 @@ void cf::CfObjectModel::lookAtNode(cf::CfObject* other, const char* name) {
         }
 
         ml::CVec3 pos;
-        CScnItemModelNw4r* srcSub = ((cf::CfObjectModel*)other)->mModel;
+        CScnItemModelNw4r* srcSub = target->mModel;
         if (srcSub != 0) {
-            float* mtx = (float*)static_cast<CScnItemModel*>(srcSub)->getNodeMtx(name);
-            pos = ml::CVec3(mtx[3], mtx[7], mtx[11]);
+            nw4r::math::MTX34* mtx = srcSub->getNodeMtx(name);
+            pos = ml::CVec3(mtx->_03, mtx->_13, mtx->_23);
         } else {
             pos = ml::CVec3::zero;
         }
         this->lookAt(&pos);
-        this->mLookAtObject = (cf::CfObjectModel*)other;
+        this->mLookAtObject = target;
         this->mLookAtNode = name;
         return;
     }

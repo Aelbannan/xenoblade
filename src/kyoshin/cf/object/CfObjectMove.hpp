@@ -152,7 +152,7 @@ namespace cf {
         virtual void loopMotion(int arg); //0x1F8
         virtual void corpMotion(int a, int b, int c); //0x1FC
         virtual int isActor() { return 0; } //0x200 (tested != 0 in syncReloadObjectNameScale)
-        virtual void startEffect(int a, u32 b, int c, u16 d, u8 e); //0x204
+        virtual void startEffect(int a, CfObjectModel* b, int c, u16 d, u8 e); //0x204
         virtual void killEffect(u32 arg); //0x208
         virtual void stopEffect(u32 flag); //0x20C
         virtual int hasEffect(u32 flag); //0x210

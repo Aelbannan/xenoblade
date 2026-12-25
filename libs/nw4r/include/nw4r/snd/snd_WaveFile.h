@@ -73,7 +73,7 @@ struct AdpcmParamSet {
  *
  ******************************************************************************/
 struct ChannelParam {
-    void* dataAddr;                // at 0x0
+    const void* dataAddr;          // at 0x0
     AdpcmParam adpcmParam;         // at 0x4
     AdpcmLoopParam adpcmLoopParam; // at 0x2C
 };

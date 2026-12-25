@@ -234,7 +234,7 @@ inline void cf::CfGimmickLock::placeRegion(CColiNode* node) {
 // inner region according to the placement kind (1/2 = door, 3/4 = lift shape)
 // and reset its filter.
 void cf::CfGimmickLock::updateColliderMatrix() {
-    mCollider.BuildColliderMtx(&mPos.x, &mRot);
+    mCollider.BuildColliderMtx(&mPos, &mRot);
 
     // Written as a branch: `(mRectype & 4) != 0` changes the code.
     int flag = 0;

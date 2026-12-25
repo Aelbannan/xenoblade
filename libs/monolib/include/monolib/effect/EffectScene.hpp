@@ -33,24 +33,24 @@ struct SrcMtx {
     ml::CMat34 mTargetMtx; // 0x54: aim matrix
 };
 
-// Bitfield views of the u16 flag word at offset 0x06.
+// Bitfield view of the u16 flag word at offset 0x06. The names are guesses.
 struct SceneFlagBits {
-    u16 b15 : 1;   // bit 15
-    u16 b14 : 1;   // 0x4000
-    u16 b13 : 1;   // 0x2000
-    u16 b12 : 1;   // 0x1000
-    u16 b11 : 1;   // 0x0800
-    u16 b10 : 1;   // 0x0400
-    u16 b9 : 1;    // 0x0200
-    u16 b8 : 1;    // 0x0100
-    u16 b7 : 1;    // 0x0080
-    u16 b6 : 1;    // 0x0040
+    u16 mAlive : 1;        // 0x8000 off: the node is removed
+    u16 mHold : 1;         // 0x4000 off: mFadeTime runs down, then the node dies
+    u16 mIsSecond : 1;     // 0x2000 EffSrc3::mIsSecond
+    u16 mReseeded : 1;     // 0x1000 the channel of the schedule has ended mHold once
+    u16 mPlaced : 1;       // 0x0800 setupSceneXforms was called
+    u16 mVisible : 1;      // 0x0400 the alpha of mCurColor is not 0
+    u16 mReachedNow : 1;   // 0x0200 has reached the target in this frame (starts child effects)
+    u16 mReached : 1;      // 0x0100 has reached the target
+    u16 mSpinPositive : 1; // 0x0080 random: direction of the turn
+    u16 mTrailDirty : 1;   // 0x0040 the trail gets the position when it is drawn
     u16 : 4;       // bits 5..2
     u16 b1 : 1;    // 0x0002
     u16 : 1;       // bit 0
 
-    bool isB15() const { return b15; }
-    bool isB9() const { return b9; }
+    bool isAlive() const { return mAlive; }
+    bool isReachedNow() const { return mReachedNow; }
 };
 
 
@@ -122,15 +122,15 @@ struct EffectScene {
     void testSegmentRegionB(const ml::CVec3& from, const ml::CVec3& to);
     // Is `p` on the segment a..b, measured along its longest axis?
     s32 segmentRegionTest(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& p);
-    void condClearFlag15();
+    void endWhenFaded(); // name-guess
     void normalizeDirDelta(const ml::CVec3* a, const ml::CVec3* b);
     void setupSceneMatrices(ml::CVec3* p1, ml::CVec3* p3);
     void driveAttachedLight(ml::CVec3* p);
-    void armNodeFlag40();
+    void markTrailDirty(); // name-guess
     void transformStoredDir(ml::CVec3* out);
     void setupAxisRotation(ml::CMat34* a, u32 type, ml::CVec3* p3);
     void computeInheritDir(ml::CVec3* out, u32 type);
-    void setupMatrixPair(ml::CMat34* a, ml::CMat34* b, s32 type, ml::CVec3* p1, ml::CMat34* spA, ml::CVec3* spB);
+    void setupMatrixPair(ml::CMat34* a, ml::CMat34* b, s32 type, ml::CVec3* p1, ml::CMat34* rot, ml::CVec3* scale);
     void updateLightColor(ml::CCol4* out, const ml::CVec3* pos);
     void buildScaleMatrix(f32* out, s32 i5, s32 i6, s32 i7);
 

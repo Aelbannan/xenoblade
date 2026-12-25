@@ -91,7 +91,7 @@ public:
     int loadMap(int a, int b, int c);
     int loadPreloadMap(int a, int b, int c);
     int loadMapId(int a, int b, int c);
-    int loadMapLod(int a, int b, int c, int d);
+    int loadMapLod(void* a, int b, int c, int d);
     void setMapObjLoaded(u32 size);
     int loadMapObj(int a, int b);
     int loadMapBdat(int a, int b, int c);
@@ -170,7 +170,7 @@ public:
     static int tryLoadPreloadMapById(u32 packed, int arg2);
     static void runUpdatePipeline();
     static int tryLoadMapId(int a, int b, int c);
-    static int tryLoadMapLod(int a, int b, int c, int d);
+    static int tryLoadMapLod(void* a, int b, int c, int d);
     static int tryLoadMapBdat(int a, int b, int c);
     static int tryLoadMapObj(int a, int b);
     static void trySetMapObjLoaded(u32 size);

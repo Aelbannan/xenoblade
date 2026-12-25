@@ -85,67 +85,57 @@ void cf::CfObjEnumList::startEnumObjects(u32 param, u32 param2) {
     runEnumObjects(mType, mOptions);
 }
 
+// name-guess: the tests that all kinds of objects share. options: 1 = also objects that are not ready, 2 = only
+// visible ones.
+static inline void rejectHidden(bool& rejected, cf::CfObject* object, u32 options) {
+    if (!rejected && !(options & 1) && !object->isReady()) {
+        rejected = true;
+    }
+    if (!rejected && (options & 2) && (!object->isVisible() || 0.0f != object->getTransparency())) {
+        rejected = true;
+    }
+}
 
+// name-guess: the same for actors, which can also fade in or have their model hidden.
+static inline void rejectHiddenActor(bool& rejected, cf::CfObject* object, cf::CfObjectActor* actor, u32 options) {
+    if (!rejected && !(options & 1) && !object->isReady()) {
+        rejected = true;
+    }
+    if (!rejected && (options & 2) &&
+        (!actor->isVisible() || 0.0f != actor->getTransparency() || 1.0f != actor->getAppearAlpha() ||
+         !actor->isModelShown())) {
+        rejected = true;
+    }
+}
 
-#define ENUM_BASIC_FILTERS(rejected_, object_, options_, compare_)           \
-    do {                                                                     \
-        if (!(rejected_) && !((options_) & 1) &&                             \
-            !(object_)->isReady()) {                        \
-            (rejected_) = true;                                              \
-        }                                                                    \
-        if (!(rejected_) && ((options_) & 2) &&                              \
-            (!(object_)->isVisible() ||                         \
-             (compare_) != (object_)->getTransparency())) {           \
-            (rejected_) = true;                                              \
-        }                                                                    \
-    } while (false)
-
-#define ENUM_ACTOR_CORE_FILTERS(rejected_, object_, actor_, options_, zero_, one_) \
-    do {                                                                           \
-        if (!(rejected_) && !((options_) & 1) && !(object_)->isReady()) {        \
-            (rejected_) = true;                                                    \
-        }                                                                          \
-        if (!(rejected_) && ((options_) & 2) &&                                    \
-            (!(actor_)->isVisible() || (zero_) != (actor_)->getTransparency() ||             \
-             (one_) != (actor_)->getAppearAlpha() || !(actor_)->isModelShown())) {             \
-            (rejected_) = true;                                                    \
-        }                                                                          \
-    } while (false)
-
-#define ENUM_ACTOR_FILTERS(rejected_, object_, actor_, options_, zero_, one_) \
-    do {                                                                      \
-        ENUM_ACTOR_CORE_FILTERS(                                              \
-            rejected_, object_, actor_, options_, zero_, one_);              \
-        if (!(rejected_) && ((options_) & 0x100) &&                           \
-            (actor_)->isStatusActive(0xE5)) {                       \
-            (rejected_) = true;                                               \
-        }                                                                     \
-        if (!(rejected_) && ((options_) & 0x200)) {                           \
-            if ((actor_)->isStatusActive(0xE6)) {                   \
-                (rejected_) = true;                                           \
-            } else if ((actor_)->mTarget[0] == 0 ||                            \
-                       !(actor_)->mTarget[0]->isSpeedAbove()) {                 \
-                (rejected_) = true;                                           \
-            }                                                                 \
-        }                                                                     \
-        if (!(rejected_) && ((options_) & 0x800)) {                           \
-            if ((actor_)->isDead()) {                           \
-                (rejected_) = true;                                           \
-            }                                                                 \
-            if ((actor_)->isStatusActive(0xF8)) {                   \
-                (rejected_) = true;                                           \
-            }                                                                 \
-        }                                                                     \
-        if (!(rejected_) && ((options_) & 0x1000) &&                          \
-            (actor_)->isDead() &&                               \
-            (actor_)->mTarget[0]->hasReachedEnd(0)) {                                    \
-            (rejected_) = true;                                               \
-        }                                                                     \
-        if (!(rejected_) && ((options_) & 0x2000) &&                          \
-            !cf::CBattleManager::getInstance()->listHasValue(actor_)) { \
-            (rejected_) = true;                                               \
-        }                                                                     \
-    } while (false)
+// name-guess: the tests for the actors of a battle.
+static inline void rejectBattleActor(bool& rejected, cf::CfObject* object, cf::CfObjectActor* actor, u32 options) {
+    rejectHiddenActor(rejected, object, actor, options);
+    if (!rejected && (options & 0x100) && actor->isStatusActive(0xE5)) {
+        rejected = true;
+    }
+    if (!rejected && (options & 0x200)) {
+        if (actor->isStatusActive(0xE6)) {
+            rejected = true;
+        } else if (actor->mTarget[0] == 0 || !actor->mTarget[0]->isSpeedAbove()) {
+            rejected = true;
+        }
+    }
+    if (!rejected && (options & 0x800)) {
+        if (actor->isDead()) {
+            rejected = true;
+        }
+        if (actor->isStatusActive(0xF8)) {
+            rejected = true;
+        }
+    }
+    if (!rejected && (options & 0x1000) && actor->isDead() && actor->mTarget[0]->hasReachedEnd(0)) {
+        rejected = true;
+    }
+    if (!rejected && (options & 0x2000) && !cf::CBattleManager::getInstance()->listHasValue(actor)) {
+        rejected = true;
+    }
+}
 
 void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
     cf::CfObject* object;
@@ -211,7 +201,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             if (!(object->mKindFlags & cf::CfObject::KIND_PC)) {
                 rejected = true;
             }
-            ENUM_ACTOR_CORE_FILTERS(rejected, object, actor, options, 0.0f, 1.0f);
+            rejectHiddenActor(rejected, object, actor, options);
             if (!rejected && (options & 0x100) &&
                 actor->isStatusActive(0xE5)) {
                 rejected = true;
@@ -266,7 +256,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             if (!(object->mKindFlags & cf::CfObject::KIND_MAP)) {
                 rejected = true;
             }
-            ENUM_BASIC_FILTERS(rejected, object, options, 0.0f);
+            rejectHidden(rejected, object, options);
             if (rejected) {
                 getInstance();
                 object = nextMapObject(object);
@@ -410,7 +400,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             if (!(object->mKindFlags & cf::CfObject::KIND_OBJ)) {
                 rejected = true;
             }
-            ENUM_BASIC_FILTERS(rejected, object, options, 0.0f);
+            rejectHidden(rejected, object, options);
             if (rejected) {
                 getInstance();
                 object = nextObjKindObject(object);
@@ -458,7 +448,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             if (!(object->mKindFlags & cf::CfObject::KIND_EFFECT)) {
                 rejected = true;
             }
-            ENUM_BASIC_FILTERS(rejected, object, options, 0.0f);
+            rejectHidden(rejected, object, options);
             if (rejected) {
                 getInstance();
                 object = nextEffectObject(object);
@@ -478,7 +468,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 !(object->mKindFlags & cf::CfObject::KIND_ATTR)) {
                 rejected = true;
             }
-            ENUM_BASIC_FILTERS(rejected, object, options, 0.0f);
+            rejectHidden(rejected, object, options);
             if (!rejected && (options & 0x8000) &&
                 (u16)(object->mDataIndex + 0xFED1) <= 1) {
                 rejected = true;
@@ -510,7 +500,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             if (!(object->mKindFlags & cf::CfObject::KIND_TBOX)) {
                 rejected = true;
             }
-            ENUM_BASIC_FILTERS(rejected, object, options, 0.0f);
+            rejectHidden(rejected, object, options);
             if (rejected) {
                 getInstance();
                 object = nextTboxObject(object);
@@ -529,7 +519,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         while (object != 0) {
             bool rejected = false;
             cf::CfObjectActor* actor = getObjectActor(object);
-            ENUM_ACTOR_FILTERS(rejected, object, actor, options, 0.0f, 1.0f);
+            rejectBattleActor(rejected, object, actor, options);
             if (rejected) {
                 manager = cf::CBattleManager::getInstance();
                 source = manager->getNextActor(object);
@@ -553,7 +543,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             if (!(object->mKindFlags & cf::CfObject::KIND_PC)) {
                 rejected = true;
             }
-            ENUM_ACTOR_FILTERS(rejected, object, actor, options, 0.0f, 1.0f);
+            rejectBattleActor(rejected, object, actor, options);
             if (rejected) {
                 manager = cf::CBattleManager::getInstance();
                 source = manager->getNextActor(object);
@@ -577,7 +567,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             if (object->mKindFlags & cf::CfObject::KIND_ENE) {
                 rejected = true;
             }
-            ENUM_ACTOR_FILTERS(rejected, object, actor, options, 0.0f, 1.0f);
+            rejectBattleActor(rejected, object, actor, options);
             if (rejected) {
                 manager = cf::CBattleManager::getInstance();
                 source = manager->getNextActor(object);
@@ -622,10 +612,6 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
 
     this->runEnumObjects(flags, options);
 }
-
-#undef ENUM_ACTOR_FILTERS
-#undef ENUM_ACTOR_CORE_FILTERS
-#undef ENUM_BASIC_FILTERS
 
 // Appends the object with the id. Its entry is filled in part, the rest is what the stack holds.
 void cf::CfObjEnumList::appendObjectById(int objectId) {

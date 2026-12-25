@@ -534,7 +534,7 @@ inline void ScnGroup::ScnGroup_G3DPROC_CALC_WORLD(
     CheckCallback_CALC_WORLD(CALLBACK_TIMING_B, param,
                              const_cast<math::MTX34*>(pParent));
 
-    math::MTX34* pWorldMtx = const_cast<math::MTX34*>(GetMtxPtr(MTX_WORLD));
+    math::MTX34* pWorldMtx = &mMtxArray[MTX_WORLD];
 
     for (u32 i = 0; i < mNumScnObj; i++) {
         mpScnObjArray[i]->G3dProc(G3DPROC_CALC_WORLD, param, pWorldMtx);

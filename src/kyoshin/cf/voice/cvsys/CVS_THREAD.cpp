@@ -33,7 +33,7 @@ static inline int requestSceneVoice(cf::CfObjectMove* voice, int voiceId, int pr
     if (cf::CfGameManager::isSceneLoading()) {
         return 0;
     }
-    cf::CfObject* obj = (cf::CfObject*)voice;
+    cf::CfObject* obj = voice;
     if (obj->mKindFlags & cf::CfObject::KIND_ENE) {
         return obj->requestVoice(voiceId, priority,
             sVoiceVolumeScale * (1.0f - gmScene->getFadeColor()->a),

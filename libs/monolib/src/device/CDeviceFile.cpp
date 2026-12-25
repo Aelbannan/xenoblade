@@ -51,7 +51,7 @@ int CDeviceFile::setParent(CWorkThread* parent) {
     return 1;
 }
 
-bool CDeviceFile::clearParent() {
+bool CDeviceFile::clearParent(CWorkThread* parent) {
     spInstance->mParentThread = nullptr;
     return true;
 }

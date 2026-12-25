@@ -29,7 +29,7 @@ bool mpfsys::MpfDrawState::tryAttach(
     MpfFileHeader* desc, nw4r::g3d::ResFile* outFile, CScn* scene, CView* view) {
     if (desc->magic == 'MPFF' && desc->revision == 0x3EA) {
         if (desc->hasResFile != 0) {
-            nw4r::g3d::ResFile resFile((u8*)desc + desc->ofsResFile);
+            nw4r::g3d::ResFile resFile(desc->getData<u8>(desc->ofsResFile));
             if (!resFile.CheckRevision()) {
                 return false;
             }
@@ -58,7 +58,7 @@ void mpfsys::MpfDrawState::submitDraw(
         f32 fovY = camera->mFovY;
         pushLayerDraw(desc, camera->mTransform.mLocalMat, slotChain, drawCfg, fovY);
         MPFDrawDisplayList::getInstance()->paintDrawNode(
-            (MPFDrawNode*)((u8*)desc + desc->ofsDrawNode), mDirty, paintMode);
+            desc->getData<MPFDrawNode>(desc->ofsDrawNode), mDirty, paintMode);
     }
     mDirty = 0;
 }
@@ -79,8 +79,8 @@ void mpfsys::MpfDrawState::buildDisplayList(
     if (nodeOffset == 0) {
         return;
     }
-    const MPFDrawNode* node = (const MPFDrawNode*)((const u8*)desc + nodeOffset);
-    const MPFDrawItem* item = (const MPFDrawItem*)((const u8*)desc + node->itemOffset);
+    const MPFDrawNode* node = desc->getData<MPFDrawNode>(nodeOffset);
+    const MPFDrawItem* item = desc->getData<MPFDrawItem>(node->itemOffset);
     // The entries start behind the header; the lists then take the front of that area:
     // the template and two double-buffered cut lists of each item.
     setEntryArea(cfg, total, offsetof(MPFDrawCfg, displayLists));

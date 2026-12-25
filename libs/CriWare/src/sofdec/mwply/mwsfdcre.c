@@ -750,7 +750,7 @@ MWSFDPLY* mwply_CreateSofdec(MwsfdCrePrm* prm) {
         return NULL;
     }
 
-    ply->field_0x74 = sibSiz;
+    ply->cnvBottomUp = sibSiz;
     ply->field_0x54 = 1;
     ply->svrBusy = 0;
     ply->stat = 0;

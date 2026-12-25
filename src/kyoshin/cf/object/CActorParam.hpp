@@ -673,7 +673,7 @@ inline u32 effectClass(int cat) {
 }
 
 inline u32 cf::CActorParam::getFamily() { return mFamily; }
-inline u32 cf::CActorParam::getLevel() { return *(u32*)&mCurrentStats; }
+inline u32 cf::CActorParam::getLevel() { return mCurrentStats.level; }
 inline s32* cf::CActorParam::getDetects() { return &mDetects; }
 inline bool cf::CActorParam::isAssist() { return !!mAssist; }
 inline float* cf::CActorParam::getSearchRange() { return &mSearchRange; }

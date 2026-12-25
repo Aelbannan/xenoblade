@@ -29,6 +29,20 @@
 namespace nw4r {
 namespace math {
 
+namespace detail {
+
+// Entry of the sine/cosine table: value at the index and difference to the next
+struct SinCosSample {
+    f32 sin_val;   // at 0x0
+    f32 cos_val;   // at 0x4
+    f32 sin_delta; // at 0x8
+    f32 cos_delta; // at 0xC
+};
+
+extern const SinCosSample gSinCosTbl[];
+
+} // namespace detail
+
 /******************************************************************************
  *
  * Sin functions

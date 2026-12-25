@@ -112,9 +112,8 @@ void CEffectObj::release() {
 s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* sched, s32 parent, u8 timerSlot) {
     if (data->mEmitterOffset == 0) return 0;
     if (data->mNodeOffset == 0) return 0;
-    u8* base = (u8*)entries;
-    const EffEmitterOffsets* emitter = data->mEmitterOffset ? (const EffEmitterOffsets*)(base + data->mEmitterOffset) : 0;
-    const EffNodeOffsets* nodes = data->mNodeOffset ? (const EffNodeOffsets*)(base + data->mNodeOffset) : 0;
+    const EffEmitterOffsets* emitter = data->mEmitterOffset ? entries->getData<const EffEmitterOffsets>(data->mEmitterOffset) : 0;
+    const EffNodeOffsets* nodes = data->mNodeOffset ? entries->getData<const EffNodeOffsets>(data->mNodeOffset) : 0;
     this->flags1 = 0;
     this->mType = nodes->mType;
     this->mBlendMode = 2;
@@ -130,31 +129,31 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
     this->mRotOrder = 4;
     this->mTexWrap0 = 0;
     this->mTexWrap1 = 0;
-    this->mFadeTable = data->mFadeOffset ? (EffFadeTable*)(base + data->mFadeOffset) : 0;
-    this->mRangeTable = data->mRangeOffset ? (EffRangeTable*)(base + data->mRangeOffset) : 0;
+    this->mFadeTable = data->mFadeOffset ? entries->getData<EffFadeTable>(data->mFadeOffset) : 0;
+    this->mRangeTable = data->mRangeOffset ? entries->getData<EffRangeTable>(data->mRangeOffset) : 0;
 
-    this->mAnimAData = emitter->mAnimA ? base + emitter->mAnimA : 0;
-    this->mAnimBData = emitter->mAnimB ? base + emitter->mAnimB : 0;
-    this->mSpawnData = emitter->mSpawn ? base + emitter->mSpawn : 0;
-    this->mToneTable = nodes->mTone ? (ToneTable*)(base + nodes->mTone) : 0;
-    this->mSplineData = nodes->mSpline ? base + nodes->mSpline : 0;
-    this->mScalarData = nodes->mScalar ? base + nodes->mScalar : 0;
-    this->mSampleData = nodes->mSample ? base + nodes->mSample : 0;
-    this->mSlotsData = nodes->mSlots ? base + nodes->mSlots : 0;
-    this->mPosDirData = nodes->mPosDir ? base + nodes->mPosDir : 0;
-    this->mRandVecData = nodes->mRandVec ? base + nodes->mRandVec : 0;
-    this->mColorData = nodes->mColor ? base + nodes->mColor : 0;
-    this->mScaleData = nodes->mScale ? base + nodes->mScale : 0;
+    this->mAnimAData = emitter->mAnimA ? entries->getData<u8>(emitter->mAnimA) : 0;
+    this->mAnimBData = emitter->mAnimB ? entries->getData<u8>(emitter->mAnimB) : 0;
+    this->mSpawnData = emitter->mSpawn ? entries->getData<u8>(emitter->mSpawn) : 0;
+    this->mToneTable = nodes->mTone ? entries->getData<ToneTable>(nodes->mTone) : 0;
+    this->mSplineData = nodes->mSpline ? entries->getData<u8>(nodes->mSpline) : 0;
+    this->mScalarData = nodes->mScalar ? entries->getData<u8>(nodes->mScalar) : 0;
+    this->mSampleData = nodes->mSample ? entries->getData<u8>(nodes->mSample) : 0;
+    this->mSlotsData = nodes->mSlots ? entries->getData<u8>(nodes->mSlots) : 0;
+    this->mPosDirData = nodes->mPosDir ? entries->getData<u8>(nodes->mPosDir) : 0;
+    this->mRandVecData = nodes->mRandVec ? entries->getData<u8>(nodes->mRandVec) : 0;
+    this->mColorData = nodes->mColor ? entries->getData<u8>(nodes->mColor) : 0;
+    this->mScaleData = nodes->mScale ? entries->getData<u8>(nodes->mScale) : 0;
 
     u8* animA = this->mAnimAData;
     if (animA != 0) {
         u16 off = ((const CSchedEmitterParams*)animA)[-1].mExtOffset;
-        this->mAnimAExt = off ? base + off : 0;
+        this->mAnimAExt = off ? entries->getData<u8>(off) : 0;
     }
     u8* slots = this->mSlotsData;
     if (slots != 0) {
         u16 off = ((const CSchedSlotsParams*)slots)[-1].mQuadOffset;
-        this->mQuadData = off ? base + off : 0;
+        this->mQuadData = off ? entries->getData<u8>(off) : 0;
     }
 
     this->mAnimA.init(this->mAnimAData);
@@ -351,12 +350,12 @@ void CEffectObj::update(f32 delta) {
             f32 time = node->mTime;
             s16 start = this->mStartFrame;
             if (start != -1) {
-                if (!node->flags.isB15()) continue;
+                if (!node->flags.isAlive()) continue;
                 if (!isStarted(start, time)) continue;
                 if (!isNotEnded(this->mEndFrame, time)) continue;
                 if (!this->stepSpawnTimer(node->mSpawnTimers[this->mTimerSlot])) continue;
             } else {
-                if (!node->flags.isB9()) continue;
+                if (!node->flags.isReachedNow()) continue;
             }
             this->mAnimA.mFrame = time - 1.0f;
             this->mAnimA.advance(this->mAnimAData, 1.0f, this->mSchedule);
@@ -454,7 +453,7 @@ inline void CEffectObj::updateNodes() {
             valid = this->updateEmitMtx(node->mParentIndex, pos, posScaled, target, targetScaled);
         }
         if (valid) {
-            if (!node->flags.b11) {
+            if (!node->flags.mPlaced) {
                 emitUpdate(node, posScaled, targetScaled, pos, target);
             }
             u32 select = this->mObjFlags.mSelect;

@@ -122,8 +122,7 @@ bool WaveFileReader::ReadWaveInfo(WaveInfo* pWaveInfo,
             rParam.adpcmLoopParam = pParamSet->adpcmLoopParam;
         }
 
-        rParam.dataAddr = const_cast<void*>(
-            GetWaveDataAddress(pChannelInfo, pWaveAddr));
+        rParam.dataAddr = GetWaveDataAddress(pChannelInfo, pWaveAddr);
     }
 
     return true;

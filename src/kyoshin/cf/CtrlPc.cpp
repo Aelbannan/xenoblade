@@ -415,7 +415,7 @@ u32 cf::CtrlPc::findSyncSource() {
     u32 id;
     for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         id = holder.get()->getObjectIdAt(i);
-        if (((cf::CActorParam*)getObjectActor(findObjectById(id)))->isDead() == 0) {
+        if (getObjectActor(findObjectById(id))->isDead() == 0) {
             return id;
         }
     }

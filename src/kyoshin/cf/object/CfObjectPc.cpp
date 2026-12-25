@@ -409,7 +409,7 @@ int cf::CfObjectPc::applyDamageFloor(int flag) {
 }
 
 // Effects from 0x2C on belong to CfObjectImplPc.
-void cf::CfObjectPc::startEffect(int a, u32 b, int c, u16 d, u8 e) {
+void cf::CfObjectPc::startEffect(int a, CfObjectModel* b, int c, u16 d, u8 e) {
     if (a < 0x2c) {
         CfObjectMove::startEffect(a, b, c, d, e);
     } else {

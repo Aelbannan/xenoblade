@@ -148,7 +148,7 @@ void AnimateTextureSRT(
 }
 
 void AnimateTexturePattern(
-    Material *pMaterial, const res::AnimationInfo *pAnimInfo, const u32 *animTargetOffsets, f32 frame, void **tpls
+    Material *pMaterial, const res::AnimationInfo *pAnimInfo, const u32 *animTargetOffsets, f32 frame, TPLPalette **tpls
 ) {
     for (int i = 0; i < pAnimInfo->num; i++) {
         const res::AnimationTarget *pAnimTarget =
@@ -157,7 +157,7 @@ void AnimateTexturePattern(
             const res::StepKey *keys = detail::ConvertOffsToPtr<res::StepKey>(pAnimTarget, pAnimTarget->keysOffset);
             u16 fileIdx = GetStepCurveValue(frame, keys, pAnimTarget->keyNum);
             if (tpls[fileIdx] != NULL) {
-                pMaterial->GetTexturePtr(pAnimTarget->id)->ReplaceImage((TPLPalette *)tpls[fileIdx], 0);
+                pMaterial->GetTexturePtr(pAnimTarget->id)->ReplaceImage(tpls[fileIdx], 0);
             }
         }
     }
@@ -226,12 +226,13 @@ void AnimTransformBasic::SetResource(const res::AnimationBlock *pRes, ResourceAc
     mpRes = pRes;
     mpFileResAry = NULL;
     if (mpRes->fileNum != 0) {
-        mpFileResAry = Layout::NewArray<void *>(mpRes->fileNum);
+        mpFileResAry = Layout::NewArray<TPLPalette *>(mpRes->fileNum);
         if (mpFileResAry) {
             const u32 *fileNameOffsets = detail::ConvertOffsToPtr<u32>(mpRes, sizeof(*mpRes));
             for (int i = 0; i < mpRes->fileNum; i++) {
                 const char *fileName = detail::GetStrTableStr(fileNameOffsets, i);
-                mpFileResAry[i] = pResAccessor->GetResource('timg', fileName, NULL);
+                mpFileResAry[i] =
+                    static_cast<TPLPalette *>(pResAccessor->GetResource('timg', fileName, NULL));
             }
         }
     }
@@ -357,7 +358,7 @@ AnimResource::AnimResource() {
 
 void AnimResource::Set(const void *animResBuf) {
     Init();
-    const res::BinaryFileHeader *pFileHeader = (res::BinaryFileHeader *)animResBuf;
+    const res::BinaryFileHeader *pFileHeader = (const res::BinaryFileHeader *)animResBuf;
     if (detail::TestFileHeader(*pFileHeader, 'RLAN')) {
         if (detail::TestFileVersion(*pFileHeader)) {
             mpFileHeader = pFileHeader;
@@ -365,9 +366,9 @@ void AnimResource::Set(const void *animResBuf) {
                 detail::ConvertOffsToPtr<res::DataBlockHeader>(mpFileHeader, mpFileHeader->headerSize);
             for (int i = 0; i < mpFileHeader->dataBlocks; i++) {
                 switch (detail::GetSignatureInt(pDataBlockHead->kind)) {
-                    case 'pat1': mpTagBlock = (res::AnimationTagBlock *)pDataBlockHead; break;
-                    case 'pah1': mpShareBlock = (res::AnimationShareBlock *)pDataBlockHead; break;
-                    case 'pai1': mpResBlock = (res::AnimationBlock *)pDataBlockHead; break;
+                    case 'pat1': mpTagBlock = (const res::AnimationTagBlock *)pDataBlockHead; break;
+                    case 'pah1': mpShareBlock = (const res::AnimationShareBlock *)pDataBlockHead; break;
+                    case 'pai1': mpResBlock = (const res::AnimationBlock *)pDataBlockHead; break;
                 }
                 pDataBlockHead = detail::ConvertOffsToPtr<res::DataBlockHeader>(pDataBlockHead, pDataBlockHead->size);
             }

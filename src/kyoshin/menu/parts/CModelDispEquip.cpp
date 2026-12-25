@@ -257,7 +257,7 @@ void CModelDispEquip::BuildPartyModel() {
             int ready = actor != 0;
             nw4r::g3d::ResFileData* m = 0;
             if (actor != 0) {
-                m = reinterpret_cast<nw4r::g3d::ResFileData*>(actor->mModelData);
+                m = actor->mModelData;
                 if (m == 0) ready = 0;
                 if (actor->isReady() == 0) ready = 0;
                 if (LoadModelArc(actor->mDataIndex) == 0) ready = 0;

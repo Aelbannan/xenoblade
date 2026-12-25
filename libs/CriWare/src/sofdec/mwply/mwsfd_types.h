@@ -110,7 +110,8 @@ struct MWSFDPLY {
     s32 compoMode;          /* 0x068 composition mode, 0 = take it from the stream */
     s32 curCompoMode;       /* 0x06c the one in use */
     u32 field_0x70;         /* 0x070 */
-    u32 field_0x74;         /* 0x074 */
+    u32 cnvBottomUp;        /* 0x074 mwPlySetCnvBottomUp(), read back by mwPlyGetCnvBottomUp() only.
+                             * mwply_CreateSofdec() stores the size of the system stream buffer here */
     s32 sleepFlg;           /* 0x078 1 = mwlSfdSleepDecSvr() waits for the server */
     s32 mwplySvrFlg;        /* 0x07c 1 = the server runs this player */
     s32 sfdSvrFlg;          /* 0x080 1 = in SFD_ExecOne() */

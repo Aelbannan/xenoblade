@@ -119,7 +119,7 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
                 res->mEventId = 0;
                 res->field_0x20 = 0;
                 this->mLodData = KyoshinHeap::allocLodBuffer(rounded);
-                if (CfRes::tryLoadMapLod((u32)this->mLodData, mapId, areaId, 4) != 0) {
+                if (CfRes::tryLoadMapLod(this->mLodData, mapId, areaId, 4) != 0) {
                     this->mHasLod = 1;
                 }
             }
@@ -212,9 +212,9 @@ void cf::CfObjectMap::updateEvents() {
         this->mUpdateStep++;
         ml::FixStr<64> buf;
         formatToken(buf, resB->mResId, 1, 0);
-        this->mModelData = (u8*)resB->mInfo->getMapBuffer(resB);
+        this->mModelData = static_cast<nw4r::g3d::ResFileData*>(resB->mInfo->getMapBuffer(resB));
         this->mIdData = resC->mInfo->getIdBuffer(resC);
-        CScnItemModelNw4r* sub = createScnItemModelNw4r(gmScene, (nw4r::g3d::ResFileData*)this->mModelData, 5, 1, 0, 0x30);
+        CScnItemModelNw4r* sub = createScnItemModelNw4r(gmScene, this->mModelData, 5, 1, 0, 0x30);
         this->setModel(sub);
         this->mNodePool.clearPoolData();
         if (this->mIdData != 0) {

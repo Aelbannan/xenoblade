@@ -327,9 +327,9 @@ void cf::CfResReloadImpl::advanceReload() {
     mtl::MemManager::setMemInitFlag(false);
     if (mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) {
         if (mObject->mModel == 0) {
-            u8* slot18 = entry->mInfo->getModelData(entry);
+            nw4r::g3d::ResFileData* slot18 = entry->mInfo->getModelData(entry);
             mObject->mModelData = slot18;
-            CScnItemModelNw4r* h = createScnItemModelNw4r(gmScene, (nw4r::g3d::ResFileData*)mObject->mModelData, -1, 1, 0, 0x76);
+            CScnItemModelNw4r* h = createScnItemModelNw4r(gmScene, mObject->mModelData, -1, 1, 0, 0x76);
             mObject->setModel(h);
         }
     }
@@ -367,9 +367,9 @@ mObject->setTransparency(1.0f);
     if (gmGameFlags & 0x40000) {
         mObject->setColiEnabled(0);
     } else if (mObject->mTarget[0] != 0) {
-        u8* slot30 = entry->mInfo->getCollisionData(entry);
+        CColiProcTarget* slot30 = entry->mInfo->getCollisionData(entry);
         if (slot30 != 0) {
-            mObject->mColi.setSpec((CColiProcTarget*)slot30);
+            mObject->mColi.setSpec(slot30);
         }
     }
     if (ok2 != 0) {

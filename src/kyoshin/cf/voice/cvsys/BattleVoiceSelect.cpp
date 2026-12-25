@@ -16,6 +16,7 @@
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
 
 namespace cf { class CfObjectMove; class CfObjectPc; }
 
@@ -82,7 +83,7 @@ int PickVoiceTarget(cf::CfObjectActor* actor) {
         return -1;
     }
     int speaker = getVoiceMemberId(actor);
-    int other = getVoiceMemberId((cf::CfObjectActor*)pc);
+    int other = getVoiceMemberId(pc);
     if (speaker == 1 && other == 3) {
         return 0x8FD;
     }

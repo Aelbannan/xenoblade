@@ -24,4 +24,4 @@ public:
 
 } // namespace cf
 
-u8* lookupStrTable(u8* archive, int index, u32* out);
+u8* lookupStrTable(void* archive, int index, u32* out);

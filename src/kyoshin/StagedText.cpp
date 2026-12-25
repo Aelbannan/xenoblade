@@ -67,7 +67,7 @@ void seekTextIndex(int idx) {
     }
 
     const u8* p = textStateMessageCursor;
-    const char* found = NULL;
+    const u8* found = NULL;
     while (true) {
         u8 idHigh = p[0];
         bool end = idHigh == 0xB8 && p[1] == 0x18;
@@ -77,14 +77,14 @@ void seekTextIndex(int idx) {
         if (p[1] + (idHigh << 8) > idx) {
             break;
         }
-        found = (const char*)p + 2;
-        p = (const u8*)found;
+        found = p + 2;
+        p = found;
         while (*p++) {}
         textStateMessageCursor = p;
     }
 
     if (found != NULL) {
-        setMessage(found);
+        setMessage((const char*)found);
     }
     textStateMessageIndex = idx;
 }

@@ -246,7 +246,7 @@ public:
     }
 
     u8* GetDL() {
-        return const_cast<u8*>(ofs_to_ptr<u8>(ref().toDL));
+        return ofs_to_ptr<u8>(ref().toDL);
     }
     const u8* GetDL() const {
         return ofs_to_ptr<u8>(ref().toDL);

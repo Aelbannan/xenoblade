@@ -267,8 +267,6 @@ inline bool BackToFront(const detail::workmem::MdlZ &rLhs, const detail::workmem
 }
 
 void DrawResMdlLoop(const ResMdl mdl, const u8 *pByteCode, u32 drawMode) {
-#define pDrawCmd reinterpret_cast<const ResByteCodeData::DrawParams *>(pByteCode)
-
     u8 c;
 
     ResMat mat;
@@ -288,6 +286,9 @@ void DrawResMdlLoop(const ResMdl mdl, const u8 *pByteCode, u32 drawMode) {
     }
 
     for (; (c = *pByteCode) != ResByteCodeData::END; pByteCode += sizeof(ResByteCodeData::DrawParams)) {
+        const ResByteCodeData::DrawParams *pDrawCmd =
+            reinterpret_cast<const ResByteCodeData::DrawParams *>(pByteCode);
+
         node = mdl.GetResNode(pDrawCmd->nodeIdHi << 8 | pDrawCmd->nodeIdLo);
         shp = mdl.GetResShp(pDrawCmd->shpIdHi << 8 | pDrawCmd->shpIdLo);
 
@@ -302,13 +303,9 @@ void DrawResMdlLoop(const ResMdl mdl, const u8 *pByteCode, u32 drawMode) {
             prevMat = mat;
         }
     }
-
-#undef pDrawCmd
 }
 
 void DrawResMdlLoop(const ResMdl mdl, const u8 *pByteCode, DrawResMdlReplacement *pReplacement, u32 drawMode) {
-#define pDrawCmd reinterpret_cast<const ResByteCodeData::DrawParams *>(pByteCode)
-
     u8 c;
 
     ResMat mat;
@@ -330,6 +327,9 @@ void DrawResMdlLoop(const ResMdl mdl, const u8 *pByteCode, DrawResMdlReplacement
     }
 
     for (; (c = *pByteCode) != ResByteCodeData::END; pByteCode += sizeof(ResByteCodeData::DrawParams)) {
+        const ResByteCodeData::DrawParams *pDrawCmd =
+            reinterpret_cast<const ResByteCodeData::DrawParams *>(pByteCode);
+
         node = mdl.GetResNode(pDrawCmd->nodeIdHi << 8 | pDrawCmd->nodeIdLo);
         shp = mdl.GetResShp(pDrawCmd->shpIdHi << 8 | pDrawCmd->shpIdLo);
 
@@ -354,8 +354,6 @@ void DrawResMdlLoop(const ResMdl mdl, const u8 *pByteCode, DrawResMdlReplacement
             prevMat = mat;
         }
     }
-
-#undef pDrawCmd
 }
 
 void DrawResMdlLoop(const ResMdl mdl, const detail::workmem::MdlZ *pMdlZArray, u32 numMdlZ, u32 drawMode) {
@@ -440,8 +438,6 @@ detail::workmem::MdlZ *SetUpMdlZ(
     u32 *pNumMdlZ, const ResMdl mdl, const math::MTX34 *pViewPosMtxArray, const u8 *pByteCode,
     DrawResMdlReplacement *pReplacement
 ) {
-#define pDrawCmd reinterpret_cast<const ResByteCodeData::DrawParams *>(pByteCode)
-
     u16 nodeID;
     u8 c;
     u32 mdlZNum = 0;
@@ -452,6 +448,9 @@ detail::workmem::MdlZ *SetUpMdlZ(
     detail::workmem::MdlZ *pMdlZArray = detail::workmem::GetMdlZTemporary();
 
     for (; (c = *pByteCode) != ResByteCodeData::END; pByteCode += sizeof(ResByteCodeData::DrawParams)) {
+        const ResByteCodeData::DrawParams *pDrawCmd =
+            reinterpret_cast<const ResByteCodeData::DrawParams *>(pByteCode);
+
         nodeID = pDrawCmd->nodeIdHi << 8 | pDrawCmd->nodeIdLo;
         node = mdl.GetResNode(nodeID);
 
@@ -486,8 +485,6 @@ detail::workmem::MdlZ *SetUpMdlZ(
 
     *pNumMdlZ = mdlZNum;
     return pMdlZArray;
-
-#undef pDrawCmd
 }
 
 } // namespace

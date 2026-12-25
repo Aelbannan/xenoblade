@@ -41,7 +41,7 @@ extern volatile union {
     // 4-byte
     int i;
     unsigned int ui;
-    void* p;
+    const void* p;
     float f;
 } WGPIPE DECL_ADDRESS(0xCC008000);
 

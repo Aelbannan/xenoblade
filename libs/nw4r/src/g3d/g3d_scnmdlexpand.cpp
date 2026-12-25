@@ -140,9 +140,7 @@ void ScnMdlExpand::G3dProc(u32 task, u32 param, void* pInfo) {
         CheckCallback_CALC_WORLD(ScnObj::CALLBACK_TIMING_B, param, pInfo);
 
         if (mpScnMdl != NULL) {
-            mpScnMdl->G3dProc(
-                task, param,
-                const_cast<math::MTX34*>(GetMtxPtr(ScnObj::MTX_WORLD)));
+            mpScnMdl->G3dProc(task, param, &mMtxArray[ScnObj::MTX_WORLD]);
         }
 
         u32 numChildren = Size();

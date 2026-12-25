@@ -6,6 +6,8 @@
 #include "monolib/util/reslist.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
+struct CColiProcTarget;
+namespace nw4r { namespace g3d { struct ResFileData; } }
 class CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 
 
@@ -47,13 +49,13 @@ public:
     virtual u32 getFlags() = 0;                                          // +0x0C kind mask
     virtual bool isResFlag1(ResInfoEntry* entry) { return false; }      // +0x10
     virtual void resNoop(ResInfoEntry* entry) {}                         // +0x14
-    virtual u8* getModelData(ResInfoEntry* entry) { return 0; }    // +0x18 model data
+    virtual nw4r::g3d::ResFileData* getModelData(ResInfoEntry* entry) { return 0; }    // +0x18 model data
     virtual u8* getMotionData(ResInfoEntry* entry) { return 0; }    // +0x1C motion data
     virtual u32 getMotionSize(ResInfoEntry* entry) { return 0; }     // +0x20
     virtual u8* getSoundData(ResInfoEntry* entry) { return 0; }    // +0x24
-    virtual int getEffectData(ResInfoEntry* entry) { return 0; } // +0x28
+    virtual u8* getEffectData(ResInfoEntry* entry) { return 0; } // +0x28
     virtual u32 getEffectSize(ResInfoEntry* entry) { return 0; }      // +0x2C
-    virtual u8* getCollisionData(ResInfoEntry* entry) { return 0; }    // +0x30 collision data
+    virtual CColiProcTarget* getCollisionData(ResInfoEntry* entry) { return 0; }    // +0x30 collision data
     virtual void onRelease(ResInfoEntry* entry) {}                       // +0x34
     virtual void onLoaded(ResInfoEntry* entry) {}                        // +0x38
     virtual int isReading(ResInfoEntry* entry);                          // +0x3C
@@ -135,7 +137,7 @@ public:
     virtual void* getResourceBase(ResInfoEntry* entry, int arg);
     virtual u32 getFlags() { return 2; }
     virtual u32 getMotionSize(ResInfoEntry* entry);
-    virtual int getEffectData(ResInfoEntry* entry);
+    virtual u8* getEffectData(ResInfoEntry* entry);
     virtual u32 getEffectSize(ResInfoEntry* entry);
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
@@ -146,13 +148,13 @@ class IResInfoEneNpc : public IResInfo {
 public:
     virtual void* getResourceBase(ResInfoEntry* entry, int arg);
     virtual u32 getFlags() { return 4; }
-    virtual u8* getModelData(ResInfoEntry* entry);
+    virtual nw4r::g3d::ResFileData* getModelData(ResInfoEntry* entry);
     virtual u8* getMotionData(ResInfoEntry* entry);
     virtual u32 getMotionSize(ResInfoEntry* entry);
     virtual u8* getSoundData(ResInfoEntry* entry);
-    virtual int getEffectData(ResInfoEntry* entry);
+    virtual u8* getEffectData(ResInfoEntry* entry);
     virtual u32 getEffectSize(ResInfoEntry* entry);
-    virtual u8* getCollisionData(ResInfoEntry* entry);
+    virtual CColiProcTarget* getCollisionData(ResInfoEntry* entry);
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
     virtual void abortRead(ResInfoEntry* entry);                         // +0x50
@@ -175,7 +177,7 @@ struct ResInfoEntry {
     u32 mResId;             // 0x04 packed file name (0 = free)
     u32* mData;             // 0x08 the file
     u32* mFadingData;       // 0x0C buffer to free when mFadeCount has run out
-    void* mEffectData;      // 0x10 effect file registered with gEffectSystem
+    u8* mEffectData;         // 0x10 effect file registered with gEffectSystem
     void* mSoundData;       // 0x14 sound file given to the sound manager
     u32 mDataSize;          // 0x18
     u32 mBufferSize;        // 0x1C
@@ -221,7 +223,7 @@ struct ResInfoEntry {
     }
     int isInUse();
     void* getResourceBase(int arg);
-    u8* getModelData() {
+    nw4r::g3d::ResFileData* getModelData() {
         cf::IResInfo* lookup = mInfo;
         return lookup->getModelData(this);
     }
@@ -229,7 +231,7 @@ struct ResInfoEntry {
         cf::IResInfo* lookup = mInfo;
         return lookup->getMotionData(this);
     }
-    int getEffectData() {
+    u8* getEffectData() {
         cf::IResInfo* lookup = mInfo;
         return lookup->getEffectData(this);
     }

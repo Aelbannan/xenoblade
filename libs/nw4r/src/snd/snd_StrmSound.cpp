@@ -25,9 +25,9 @@ void StrmSound::InitParam() {
     }
 }
 
-int StrmSound::Setup(StrmBufferPool* pPool, int voices, u16 unk) {
+int StrmSound::Setup(StrmBufferPool* pPool, int channels, u16 trackMask) {
     InitParam();
-    return mStrmPlayer.Setup(pPool, voices, unk, GetVoiceOutCount());
+    return mStrmPlayer.Setup(pPool, channels, trackMask, GetVoiceOutCount());
 }
 
 bool StrmSound::Prepare(StrmPlayer::StartOffsetType offsetType, s32 offset,

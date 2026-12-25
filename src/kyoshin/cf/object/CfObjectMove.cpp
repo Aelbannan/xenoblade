@@ -688,9 +688,9 @@ void cf::CfObjectMove::setupWeaponActs() {
                 mTarget[i + 1]->mParentObj = this;
             }
             if (mTarget[i + 1] != 0) {
-                ((cf::CActParamAnimGame*)mTarget[i + 1])->setStateFlags();
+                mTarget[i + 1]->setStateFlags();
                 u8* anim = getWeaponMotionData();
-                (mTarget[i + 1])->attachAnimObj(slot, mWeaponMotion, anim);
+                mTarget[i + 1]->attachAnimObj(slot, mWeaponMotion, anim);
                 if (mTarget[0] != 0) {
                     mTarget[i + 1]->startAnimSlot(mTarget[0]->getCurrentActionId(), 0, -1, 0);
                 }
@@ -1253,12 +1253,12 @@ void cf::CfObjectMove::useBattleMotion(int flag) {
 
 namespace cf {
 
-void cf::CfObjectMove::startEffect(int a, u32 b, int c, u16 d, u8 e) {
+void cf::CfObjectMove::startEffect(int a, CfObjectModel* b, int c, u16 d, u8 e) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
     if (sub != 0) {
         if (sub->getCharEffect() != 0) {
             cf::CCharEffect* r = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
-            r->registerSlot(a, (cf::CfObjectModel*)b, c, d, e);
+            r->registerSlot(a, b, c, d, e);
         }
     }
 }

@@ -1933,7 +1933,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
     int ready = actor != nullptr ? 1 : 0;
     nw4r::g3d::ResFileData* modelData = 0;
     if (actor != nullptr) {
-        modelData = reinterpret_cast<nw4r::g3d::ResFileData*>(actor->mModelData);
+        modelData = actor->mModelData;
         if (modelData == 0) ready = 0;
         if (actor->isReady() == 0) ready = 0;
         if (sub->mSubBufs[5].mData == 0) {

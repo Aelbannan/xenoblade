@@ -551,7 +551,7 @@ void CVision::gateByFusionParam() {
     if (isStateTimeReached(0.415f)) {
         // Without the flag, bail out early unless vt2BC says otherwise.
         if (!changed) {
-            if (((cf::CActorParam*)p)->isDead() == 0) {
+            if (p->isDead() == 0) {
                 return;
             }
         }

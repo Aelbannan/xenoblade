@@ -34,7 +34,7 @@ namespace cf {
 // then allocates and initialises a new CVS_THREAD_BATTLE_BEGIN object.
 CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(cf::CfObjectActor* handle, cf::CfObjectActor* A) {
     // Bias the handle to its embedded character voice (or keep NULL).
-    if (handle != (cf::CfObjectMove*)cf::CfGameManager::getPlayer(0)) {
+    if (handle != cf::CfGameManager::getPlayer(0)) {
         return NULL;
     }
     if (hasBattleVoice(A) != 0) {
@@ -68,7 +68,7 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(cf::CfObjectActor* hand
 void CVS_THREAD_BATTLE_BEGIN::initSlots() {
     mState = static_cast<State>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
 
-    int cnt = collectIdleVoices((cf::CfObjectActor**)&mVoiceHandleSlots[0], 3, 0);
+    int cnt = collectIdleVoices(&mVoiceHandleSlots[0], 3, 0);
     s16 scnt = (s16)cnt;
     mSlotCount = scnt;
     if (scnt > 0) return;

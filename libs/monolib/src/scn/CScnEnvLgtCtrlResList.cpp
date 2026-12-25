@@ -514,8 +514,8 @@ void CScnEnvLgtCtrlResList::resetFilters() {
         return;
     }
     u32 one = 1;
-    u32 maskF = 0xf;
-    u32 valEB = 0xeb;
+    u32 minLevel = 0xf;
+    u32 maxLevel = 0xeb;
     u32 four = 4;
     u32 zero = 0;
 
@@ -526,8 +526,8 @@ void CScnEnvLgtCtrlResList::resetFilters() {
     mSceneBloom->mFourTap = one;
     mSceneBloom->mBlurStep = 2.0f;
     mSceneBloom->mPassNum = 3;
-    mSceneBloom->mMinLevel = maskF;
-    mSceneBloom->mMaxLevel = valEB;
+    mSceneBloom->mMinLevel = minLevel;
+    mSceneBloom->mMaxLevel = maxLevel;
     mSceneBloom->mBlendType = one;
     mSceneBloom->mBlendSrc = four;
     mSceneBloom->mBlendDst = one;
@@ -558,6 +558,6 @@ void CScnEnvLgtCtrlResList::resetFilters() {
     mBloom->mPassNum = 2;
     mBloom->mBlurStep = 1.5f;
     mBloom->mColor = ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f);
-    mBloom->mMinLevel = maskF;
-    mBloom->mMaxLevel = valEB;
+    mBloom->mMinLevel = minLevel;
+    mBloom->mMaxLevel = maxLevel;
 }

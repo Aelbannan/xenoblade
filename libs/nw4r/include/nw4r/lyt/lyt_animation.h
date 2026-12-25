@@ -8,6 +8,8 @@
 
 #include <nw4r/ut.h>
 
+#include <revolution/TPL.h>
+
 namespace nw4r {
 namespace lyt {
 
@@ -210,8 +212,8 @@ public:
                              ResourceAccessor* pAccessor,
                              u16 animNum) = 0; // at 0x10
 
-    virtual void Bind(Pane* pPane, bool recursive, bool unk) = 0; // at 0x14
-    virtual void Bind(Material* pMaterial, bool param) = 0; // at 0x18
+    virtual void Bind(Pane* pPane, bool recursive, bool disable) = 0; // at 0x14
+    virtual void Bind(Material* pMaterial, bool disable) = 0; // at 0x18
 
     virtual void Animate(u32 idx, Pane* pPane) = 0;         // at 0x1C
     virtual void Animate(u32 idx, Material* pMaterial) = 0; // at 0x20
@@ -261,8 +263,8 @@ public:
                              ResourceAccessor* pAccessor,
                              u16 animNum); // at 0x10
 
-    virtual void Bind(Pane* pPane, bool recursive, bool unk); // at 0x14
-    virtual void Bind(Material* pMaterial, bool param); // at 0x18
+    virtual void Bind(Pane* pPane, bool recursive, bool disable); // at 0x14
+    virtual void Bind(Material* pMaterial, bool disable); // at 0x18
 
     virtual void Animate(u32 idx, Pane* pPane);         // at 0x1C
     virtual void Animate(u32 idx, Material* pMaterial); // at 0x20
@@ -274,7 +276,7 @@ public:
                         bool disable);
 
 protected:
-    void** mpFileResAry;         // at 0x14
+    TPLPalette** mpFileResAry;   // at 0x14
     AnimationLink* mAnimLinkAry; // at 0x18
     u16 mAnimLinkNum;            // at 0x1C
 };

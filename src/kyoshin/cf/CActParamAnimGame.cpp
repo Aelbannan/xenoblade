@@ -171,7 +171,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                 if (ml::math::abs(this->mPos.y - floorY) <= 0.01f) {
                     if (!this->mMoveFlags.test(4)) {
                         ml::CVec3 scroll;
-                        if (ScnColi_GetHitScroll((f32*)&scroll, lowerIdx)) {
+                        if (ScnColi_GetHitScroll(&scroll.x, lowerIdx)) {
                             scroll *= CDeviceVI::getTargetFramerate();
                             this->mDrift = scroll;
                             needDefault = 0;
@@ -188,7 +188,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
             selIdx = upperIdx;
             if (!this->mMoveFlags.test(4)) {
                 ml::CVec3 scroll;
-                if (ScnColi_GetHitScroll((f32*)&scroll, upperIdx)) {
+                if (ScnColi_GetHitScroll(&scroll.x, upperIdx)) {
                     scroll *= CDeviceVI::getTargetFramerate();
                     this->mDrift = scroll;
                     needDefault = 0;

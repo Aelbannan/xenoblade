@@ -27,13 +27,13 @@ public:
     virtual void setVisible(int flag);                      //0x158
     virtual int isVisible() { return (mObjectFlags >> 20) & 1; } //0x160
 
-    // Object kind (0x91), widened to int for comparisons.
-    int getKind() const { return mFlag91; }
+    // The kind, widened to int for comparisons.
+    int getKind() const { return mKind; }
 
     void setName(const char* name, int val);
 
     u8 mIsGimmick; // 0x90 made by a gimmick, which also handles the touch
-    u8 mFlag91; // 0x91 object kind (CMenuKeyAssign / CHelp_Target / CfObjEnumList)
+    u8 mKind; // 0x91 Kind, column icon_type
 
     enum Kind {
         CF_OBJECT_POINT_KIND_NONE = 0,

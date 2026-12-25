@@ -110,17 +110,17 @@ void CDeviceGX::viAfterDrawDone(){
     GXGetCPUFifo(&fifoTemp);
     GXGetFifoPtrs(&fifoTemp, (void**)&readPtr, (void**)&writePtr);
     
-    u32 temp1 = mFifoWritePtr;
-    u32 temp = (u32)writePtr;
-    u32 temp2;
+    u32 start = mFifoWritePtr;
+    u32 end = (u32)writePtr;
+    u32 used;
 
-    if(temp >= temp1){
-        temp2 = temp - temp1;
+    if(end >= start){
+        used = end - start;
     }else{
-        temp1 -= temp;
-        temp2 = gxHeapSize - temp1;
+        start -= end;
+        used = gxHeapSize - start;
     }
-    mFifoLoad = ((f32)temp2 / (f32)gxHeapSize) * 2.0f;
+    mFifoLoad = ((f32)used / (f32)gxHeapSize) * 2.0f;
 }
 
 void CDeviceGX::viBeginFrame(){

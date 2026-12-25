@@ -582,7 +582,7 @@ inline void CMenuSymbolMark::addTargetMarks() {
         if (object == nullptr || object->isVisible() == 0) {
             continue;
         }
-        if (static_cast<int>(static_cast<cf::CfObjectColl*>(object)->mFlag91) == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET && isNewMark(object->mObjectId)) {
+        if (static_cast<int>(static_cast<cf::CfObjectColl*>(object)->mKind) == cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET && isNewMark(object->mObjectId)) {
             mEntries[mEntryCount].nameId = object->mObjectId;
             storeNear(0x10, *object->getPosVector(), object->getEffectPointMatrix(100), false);
         }
@@ -1159,7 +1159,7 @@ void CMenuSymbolMark::addPointMarks() {
         if (object == nullptr || object->isVisible() == 0) {
             continue;
         }
-        switch (static_cast<cf::CfObjectColl*>(object)->mFlag91) {
+        switch (static_cast<cf::CfObjectColl*>(object)->mKind) {
         case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_SYMBOL_MARK:
             if (isNewMark(object->mObjectId)) {
                 mEntries[mEntryCount].nameId = object->mObjectId;

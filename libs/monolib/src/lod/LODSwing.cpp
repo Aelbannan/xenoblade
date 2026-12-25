@@ -140,7 +140,7 @@ void LOD::LODSwing::advanceLodAnim(int flags, f32 scale) {
 // with a damped velocity, and is pulled back when it strays from the origin.
 void LOD::LODSwing::updateLodWalk(LODWanderPoint* e) {
     ml::CVec3 t;
-    ml::CVec3 tmp3;
+    ml::CVec3 delta;
     ml::CVec3 tmp;
 
     f32 push, turnY, turnZ;
@@ -160,21 +160,21 @@ void LOD::LODSwing::updateLodWalk(LODWanderPoint* e) {
     t.y = e->mDir.y * push;
     t.x = e->mDir.x * push;
     t.z = e->mDir.z * push;
-    nw4r::math::VEC3Scale(tmp3, t, 0.033333335f * mStep);
-    nw4r::math::VEC3Add(e->mVel, e->mVel, tmp3);
+    nw4r::math::VEC3Scale(delta, t, 0.033333335f * mStep);
+    nw4r::math::VEC3Add(e->mVel, e->mVel, delta);
 
     // Pull back when far from the origin.
     t.set(-e->mPos.x, -e->mPos.y, -e->mPos.z);
     f32 mag = PSVECMag(t);
     if (mag >= 0.0001f) {
         f32 s = 0.02f * mag;
-        nw4r::math::VEC3Scale(tmp3, t, mStep * (1.0f / mag * s));
-        nw4r::math::VEC3Add(e->mVel, e->mVel, tmp3);
+        nw4r::math::VEC3Scale(delta, t, mStep * (1.0f / mag * s));
+        nw4r::math::VEC3Add(e->mVel, e->mVel, delta);
     }
 
     // Move, then damp the velocity.
-    nw4r::math::VEC3Scale(tmp3, e->mVel, mStep);
-    nw4r::math::VEC3Add(e->mPos, e->mPos, tmp3);
+    nw4r::math::VEC3Scale(delta, e->mVel, mStep);
+    nw4r::math::VEC3Add(e->mPos, e->mPos, delta);
     nw4r::math::VEC3Scale(e->mVel, e->mVel, 1.0f - 0.03f * mStep);
 }
 

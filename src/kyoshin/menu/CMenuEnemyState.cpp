@@ -1449,7 +1449,7 @@ void CMenuEnemyState::refreshMenu() {
             panel->isTbox = fv;
         }
         if (panel->isPoint != 0 && panel->isTbox == 0 && obj != NULL) {
-            switch (static_cast<cf::CfObjectPoint*>(obj)->mFlag91) {
+            switch (static_cast<cf::CfObjectPoint*>(obj)->mKind) {
             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET:
                 panel->isTargetPoint = 1;
                 break;
@@ -1724,5 +1724,3 @@ void CMenuEnemyState::searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObject
         obj48->SetScale(v2);
     }
 }
-
-bool func_801135C8() { return false; }

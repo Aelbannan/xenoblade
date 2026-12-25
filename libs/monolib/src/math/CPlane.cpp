@@ -4,10 +4,10 @@ namespace ml {
 
     //Sets this plane from the given position, and two given points on the plane.
     CPlane* CPlane::set(const CVec3& pos, const CVec3& p1, const CVec3& p2){
-        CVec3 temp1, temp2, cross;
-        CVec3::sub(temp1, p1, pos);
-        CVec3::sub(temp2, p2, pos);
-        CVec3::cross(cross, temp1, temp2);
+        CVec3 edge1, edge2, cross;
+        CVec3::sub(edge1, p1, pos);
+        CVec3::sub(edge2, p2, pos);
+        CVec3::cross(cross, edge1, edge2);
 
         mNormal = cross;
         mNormal.normalizeSub();

@@ -205,7 +205,7 @@ void CMenuKeyAssign::Move() {
                                 break;
                             }
                         } else if ((flags & 0x4000) || (flags & 0x8000)) {
-                            switch (static_cast<cf::CfObjectPoint*>(target)->mFlag91) {
+                            switch (static_cast<cf::CfObjectPoint*>(target)->mKind) {
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON:
                                 openKeyAssignColumns(0x15, 1, 0);
                                 break;
@@ -355,7 +355,7 @@ void CMenuKeyAssign::Move() {
                                 break;
                             }
                         } else if ((flags & 0x4000) || (flags & 0x8000)) {
-                            switch (static_cast<cf::CfObjectPoint*>(target)->mFlag91) {
+                            switch (static_cast<cf::CfObjectPoint*>(target)->mKind) {
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON:
                                 openKeyAssignColumns(0x15, 1, 0);
                                 break;

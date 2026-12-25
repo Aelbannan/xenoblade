@@ -7,6 +7,7 @@
 
 
 namespace cf {
+    class CAttackParam;
     class CfObjectActor;
 
     // Element of a status, an art or a crystal, as the "elem" columns give it.
@@ -58,7 +59,11 @@ namespace cf {
     // A status or gem effect, 0x34 bytes. For the 0x68 statuses and the eight gem effects.
     struct CBattleStateEntry {
         u32 mGiverId;      // 0x00 object id of the actor that gave the status, 0 when shared by all
-        u32 mSourceKey;    // 0x04 what gave it (address of the arts, or a status id)
+        // 0x04 what gave it: the arts of the move, or a number (a status id, 0 = nothing)
+        union {
+            CAttackParam* mSourceArts;
+            u32 mSourceKey;
+        };
         u32 mSource;       // 0x08 kind of source (0x2000 and 0x4000: gems)
         u16 mId;           // 0x0C row of the status list table
         s32 mValue;        // 0x10

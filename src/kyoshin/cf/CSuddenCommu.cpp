@@ -467,7 +467,7 @@ void CSuddenCommu::enterBattle() {
     mVoiceId = cf::CCharVoiceMan::allocCommuVoiceId();
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player != 0) {
-        cf::CfObjectEff* cue = (cf::CfObjectEff*)CTaskGameEff::bindIndexedEffect(0xC0, static_cast<cf::CfObjectMove*>(player));
+        cf::CfObjectEff* cue = CTaskGameEff::bindIndexedEffect(0xC0, player);
         mCue = cue;
         if (cue != 0) {
             cue->setActSpeed(5.0f);

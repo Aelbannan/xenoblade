@@ -24,6 +24,10 @@ void selectLodTexCoord(s32 value);
 void uploadLodMatrix(s32 index, s32 offset, const f32 (*mtx)[3][4]);
 void bindLodVertexArrays(s32 count);
 
+namespace LOD {
+struct LodDrawObject;
+}
+
 // name-guess: how an element is drawn (applyLodRecState).
 struct LodStateRec {
     u16 mTexSelIndex;  // texture-selector table index
@@ -83,7 +87,7 @@ extern int sLodDiffuseFnTable[3];             // GXDiffuseFn of each light group
 extern ml::CMat34 sLodFogRamp;                 // normal to sphere map coordinate
 extern ml::CMat34 sLodFixedTexMtx;          // camera projection texture matrix
 extern ml::CMat34 LodFixedMatrixTable;       // camera to element
-extern u8* LodCurrentObject;                // draw object
+extern LOD::LodDrawObject* LodCurrentObject;  // draw object
 extern u8* LodTexCoordArray;                // of the file
 extern u8* LodColorArray;                   // of the file
 extern LODTypeDesc* LodTypeDescs;     // type descriptors
@@ -158,6 +162,8 @@ struct LodDrawObject {
     u32 mClrOffset;          // 0x18
     u32 mCommandOffsets[3];  // 0x1C
     u32 mRecordOffset;       // 0x28 LodNode array
+
+    template <typename T> T* getData(u32 offset) { return (T*)((u8*)this + offset); }
 };
 
 // name-guess (all command structs): one entry of a draw object's command

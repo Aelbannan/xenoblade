@@ -36,7 +36,7 @@ void CScheduleItem::release() {
 int CScheduleItem::InitFromData(ScheduleEntry* entries, const ScheduleEntry* data, CSchedule* owner) {
     mLifetime = data->mLifetime;
     u16 offset = data->mOffset;
-    CItemEntry* entryData = (offset != 0) ? (CItemEntry*)((u8*)entries + offset) : NULL;
+    CItemEntry* entryData = (offset != 0) ? entries->getData<CItemEntry>(offset) : NULL;
     mEntryData = entryData;
     mOwner = owner;
     if (entryData == NULL) {

@@ -9,6 +9,7 @@ class CScnItemAnim;
 namespace nw4r {
 namespace g3d {
 struct ResMdlData;  // forward decl (full type in nw4r/g3d/res/g3d_resmdl.h)
+struct ResFileData;
 class ScnMdlSimple; // owner of the world-matrix array at +0xEC
 }
 }
@@ -54,7 +55,7 @@ namespace cf {
         // name-guess: ambient light colour of the model with full alpha, the tint of the effects spawned for it.
         inline void getAmbientColor(ml::CCol4& color) const;
 
-        u8* mModelData;              // 0x90 model file (ResFileData)
+        nw4r::g3d::ResFileData* mModelData; // 0x90 model file
         u8* mMotionData;             // 0x94 .mca file
         CScnItemModelNw4r* mModel;   // 0x98
         CScnItemAnim* mMotion;       // 0x9C motions of the .mca file (initMcaFile)

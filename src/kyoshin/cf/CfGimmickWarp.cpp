@@ -127,8 +127,8 @@ void CfGimmickWarp::releaseEffect(CfObjectEff* eff) {
 }
 
 void CfGimmickWarp::updateColliderMatrix() {
-    mCollider.BuildColliderMtx(&mPos.x, &mRot);
-    mColliderB.BuildColliderMtx(&mPosB.x, &mRotB);
+    mCollider.BuildColliderMtx(&mPos, &mRot);
+    mColliderB.BuildColliderMtx(&mPosB, &mRotB);
 }
 
 inline void CfGimmickWarp::releaseEffects() {

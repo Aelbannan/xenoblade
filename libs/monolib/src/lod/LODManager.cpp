@@ -288,9 +288,9 @@ bool LOD::LODManager::resetAndReload(LODFileHeader* file, CScn* scene) {
 }
 
 void LOD::LODManager::resetFrameFields() {
-    f32 v0, v1;
-    v1 = 0.0f;
-    v0 = 1.0f;
+    f32 one, zero;
+    zero = 0.0f;
+    one = 1.0f;
     mElems = 0;
     mAnims = 0;
     mElemCount = 0;
@@ -302,14 +302,14 @@ void LOD::LODManager::resetFrameFields() {
     mHour = 9;
     mMinute = 0;
     mSecond = 0;
-    mChannels[2] = v1;
-    mChannels[1] = v1;
-    mChannels[0] = v1;
+    mChannels[2] = zero;
+    mChannels[1] = zero;
+    mChannels[0] = zero;
     mFadeMode = 0;
-    mPlaySpeed = v0;
-    mColiLeadFrames = v0;
+    mPlaySpeed = one;
+    mColiLeadFrames = one;
     mAnimDescCount = 0;
-    mFadeSpeed = v0;
+    mFadeSpeed = one;
 }
 void LOD::LODManager::clearManagers() {
     mScene = 0;
@@ -378,7 +378,7 @@ void LOD::LODManager::updateLodTick() {
     if (!(mFlags & 8)) {
         mFlags |= 0x80;
         LODFileHeader* file = mFile;
-        LOD::LODCurve::initLodTables(mFile->getData<u8>(file->mCurveOffset));
+        LOD::LODCurve::initLodTables(mFile->getData<LOD::LODCacheHeader>(file->mCurveOffset));
         LodTypeDescs = mTypes;
         LodBufferBase = mFile;
         if (mActiveHead != 0) {
@@ -549,7 +549,7 @@ void LOD::LODManager::updateSubViewFrame(const nw4r::math::MTX34* viewMtx, int o
     if ((mFlags & 0x2000) && (mFlags & 0x1000)) {
         sLodTexPlttInfo = mTexPlttInfos;
     }
-    LOD::LODCurve::initLodTables(mFile->getData<u8>(file->mCurveOffset));
+    LOD::LODCurve::initLodTables(mFile->getData<LOD::LODCacheHeader>(file->mCurveOffset));
     if (mFlags & 0x40) {
         LOD::LODGXState::setTevSwapRedAlpha();
     } else {
@@ -1413,15 +1413,15 @@ void LOD::LODManager::linkElementToChains(
     LODElem* elem, u16 id, const ml::CVec3* v) {
     LODTypeDesc* desc = &mTypes[id];
     int base = id * 6;
-    s32 flag1 = 0;
-    s32 flag2 = 0;
+    s32 translucent = 0;
+    s32 faded = 0;
     mTypeFlags |= desc->mFlags;
     mDrawFlags |= 1;
     if (elem->mAlpha != 0xff) {
-        flag1 = 1;
-        flag2 = 1;
+        translucent = 1;
+        faded = 1;
     } else if (elem->mFlags & 0x8000) {
-        flag1 = 1;
+        translucent = 1;
     }
     if (desc->mFlags & 0x80) {
         f32 dist2 = v->x * v->x + v->z * v->z;
@@ -1431,22 +1431,22 @@ void LOD::LODManager::linkElementToChains(
             if (t < 0) {
                 t = 0;
             } else {
-                flag1 = 1;
-                flag2 = 1;
+                translucent = 1;
+                faded = 1;
             }
         } else {
             t += 51;
             if (t > 0xff) {
                 t = 0xff;
             } else {
-                flag1 = 1;
-                flag2 = 1;
+                translucent = 1;
+                faded = 1;
             }
         }
         elem->mNearAlpha = (s16)t;
     }
-    if (flag1) {
-        if (flag2 && (desc->mFlags & 1)) {
+    if (translucent) {
+        if (faded && (desc->mFlags & 1)) {
             elem->mFlags |= 0x8404;
             if (desc->mFlags & 2) {
                 elem->mFlags |= 0x4000;
@@ -1580,8 +1580,8 @@ void LOD::LODManager::updateElementAnim(LODElem* elem) {
                     elem->mFlags = newFlags;
                     changed = 1;
                 }
-                f32 v0 = elem->mFrame;
-                f32 v = v0 + step * mColiLeadFrames;
+                f32 oldFrame = elem->mFrame;
+                f32 v = oldFrame + step * mColiLeadFrames;
                 sLodFrame = v;
                 sLodFrameInt = (s16)v;
                 if (rec->mFlags & 2) {

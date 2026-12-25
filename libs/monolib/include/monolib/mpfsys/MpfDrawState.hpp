@@ -28,7 +28,7 @@ struct MPFDrawSlot;
 // Header of a map part file (name-guess). Most fields are offsets from the descriptor itself.
 struct MpfFileHeader {
     template <typename T>
-    T* getData(u32 offset) { return reinterpret_cast<T*>(reinterpret_cast<u8*>(this) + offset); }
+    T* getData(u32 offset) const { return (T*)((u8*)this + offset); }
 
     u32 magic;            // +0x00 magic 'MPFF'
     u32 revision;         // +0x04 revision (0x3EA)
@@ -170,7 +170,7 @@ public:
 // mpfsys render-state globals (.sbss).  Defined in lod/LODMemMan.cpp
 // (MpfTevZModeFlags in mpfsys/MpfDrawStateGX.cpp).
 extern mpfsys::MpfDrawState* sMpfsysDrawState; // active layer state (set by tryAttach / initMpfDrawBuffer)
-extern u8* sMpfDrawDataBase;                       // draw-data arena base
+extern MpfFileHeader* sMpfDrawDataBase;            // map file being drawn
 extern u8* sDispListPtrTableBase;                  // display-list pointer table (GX_VA_TEX5 array)
 extern nw4r::g3d::ResFile* MpfMapResFile;          // active map ResFile
 extern u16* sBillboardTexCoordTable;               // billboard texcoord table

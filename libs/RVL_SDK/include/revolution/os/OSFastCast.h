@@ -51,7 +51,7 @@ static inline void OSSetGQR7(register u32 type, register u32 scale) {
  * Convert from U8
  *
  ******************************************************************************/
-static inline f32 __OSu8tof32(register u8* in) {
+static inline f32 __OSu8tof32(register const u8* in) {
     register f32 ret;
 
     ASM (
@@ -61,7 +61,7 @@ static inline f32 __OSu8tof32(register u8* in) {
     return ret;
 }
 
-static inline void OSu8tof32(u8* in, volatile f32* out) {
+static inline void OSu8tof32(const u8* in, volatile f32* out) {
     *out = __OSu8tof32(in);
 }
 
@@ -70,7 +70,7 @@ static inline void OSu8tof32(u8* in, volatile f32* out) {
  * Convert from U16
  *
  ******************************************************************************/
-static inline f32 __OSu16tof32(register u16* arg) {
+static inline f32 __OSu16tof32(register const u16* arg) {
     register f32 ret;
 
     ASM (
@@ -80,7 +80,7 @@ static inline f32 __OSu16tof32(register u16* arg) {
     return ret;
 }
 
-static inline void OSu16tof32(u16* in, volatile f32* out) {
+static inline void OSu16tof32(const u16* in, volatile f32* out) {
     *out = __OSu16tof32(in);
 }
 

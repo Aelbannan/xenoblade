@@ -128,10 +128,15 @@ static inline void ReplaceLineMarks(wchar_t* text, int len) {
     }
 }
 
+// Converts a text to UTF-16. `destLen` takes the room in `dst` and becomes the length. (name-guess)
+static inline ENCResult Utf8ToWcs(const char* src, u32* srcLen, wchar_t* dst, u32* destLen) {
+    return ENCConvertStringUtf8ToUtf16(
+        reinterpret_cast<u16*>(dst), destLen, reinterpret_cast<const u8*>(src), srcLen);
+}
+
 u32 Utf8ToWcsCopyFix(const char* src, wchar_t* dst, u32 destLen) {
     u32 srcLen = strlen(src);
-    ENCResult result = ENCConvertStringUtf8ToUtf16(
-        reinterpret_cast<u16*>(dst), &destLen, reinterpret_cast<const u8*>(src), &srcLen);
+    ENCResult result = Utf8ToWcs(src, &srcLen, dst, &destLen);
     if (result != 0) {
         wcscpy(dst, gSjisTablePtr);
         return 1;
@@ -291,8 +296,7 @@ void LayoutSetTextBoxText(
     u32 srcLen = strlen(text);
 
     wchar_t buf[1024];
-    ENCResult result = ENCConvertStringUtf8ToUtf16(
-        reinterpret_cast<u16*>(buf), &destLen, reinterpret_cast<const u8*>(text), &srcLen);
+    ENCResult result = Utf8ToWcs(text, &srcLen, buf, &destLen);
 
     if (result != 0) {
         wcscpy(buf, gSjisTablePtr);
@@ -328,8 +332,7 @@ void SetLayoutSelfText(
     u32 srcLen = strlen(text);
 
     wchar_t buf[1024];
-    ENCResult result = ENCConvertStringUtf8ToUtf16(
-        reinterpret_cast<u16*>(buf), &destLen, reinterpret_cast<const u8*>(text), &srcLen);
+    ENCResult result = Utf8ToWcs(text, &srcLen, buf, &destLen);
 
     if (result != 0) {
         wcscpy(buf, gSjisTablePtr);

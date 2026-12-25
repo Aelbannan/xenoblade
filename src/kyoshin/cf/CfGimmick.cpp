@@ -66,7 +66,7 @@ void CfGimmick::releaseEffect(CfObjectEff* eff) {
 }
 
 void CfGimmick::updateColliderMatrix() {
-    mCollider.BuildColliderMtx(&mPos.x, &mRot);
+    mCollider.BuildColliderMtx(&mPos, &mRot);
 }
 
 // Hands `value` to the running effect.
@@ -79,8 +79,8 @@ void cf::CfGimmick::PushRefreshValue(float value) {
 // Build a rotation/placement matrix for the gimmick's collider box from its
 // axis-extents (extents[0..3]), its position and its rotation, then invert it
 // in place.  kind records which placement shape was selected.
-void CfGimmickCollider::BuildColliderMtx(const f32* position, const ml::CVec3* rotation) {
-    const ml::CVec3& pos = *(const ml::CVec3*)position;
+void CfGimmickCollider::BuildColliderMtx(const ml::CVec3* position, const ml::CVec3* rotation) {
+    const ml::CVec3& pos = *position;
 
     if (extents[2] > 0.0f)
         extents[2] = -extents[2];

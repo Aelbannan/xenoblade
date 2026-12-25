@@ -452,7 +452,7 @@ void ResTev::CallDisplayList(bool sync) const {
         PPCSync();
     }
 
-    GXCallDisplayList(const_cast<ResTevDL*>(&ref().dl),
+    GXCallDisplayList(&ref().dl,
                       dlsize[GetNumTevStages() - 1]);
 }
 

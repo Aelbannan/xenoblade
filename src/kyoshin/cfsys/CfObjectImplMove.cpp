@@ -758,7 +758,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_15: {
-        u32 aid = (u32)findObjectById(mActor->getMove()->mTargetId);
+        cf::CfObjectModel* aid = static_cast<cf::CfObjectModel*>(findObjectById(mActor->getMove()->mTargetId));
         int digit = param->getNumber(-1);
         mDriver->startEffect(0x15, aid, digit, 0, param->mEffectFlags);
         break;
@@ -774,7 +774,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_18: {
-        u32 aid = (u32)findObjectById(mActor->getMove()->mTargetId);
+        cf::CfObjectModel* aid = static_cast<cf::CfObjectModel*>(findObjectById(mActor->getMove()->mTargetId));
         int digit = param->getNumber(-1);
         mDriver->startEffect(0x18, aid, digit, 0, param->mEffectFlags);
         break;

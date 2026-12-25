@@ -70,9 +70,8 @@ inline void CETrail::SPLINE::setA(reslist<POINT>::iterator* near) {
     tan[1] = (after - pos[0]) * 0.5f;
 }
 
-inline void CETrail::SPLINE::evalA(ml::CVec3& out, const f32* h) const {
-    const ml::CVec3* tan = m_tanA;
-    const ml::CVec3* pos = m_posA;
+// Point of a cubic Hermite curve; `h`: the four weights of one row of the cubic table.
+static inline void hermite(ml::CVec3& out, const ml::CVec3* pos, const ml::CVec3* tan, const f32* h) {
     out = pos[0] * h[0] + tan[0] * h[1] + tan[1] * h[2] + pos[1] * h[3];
 }
 
@@ -89,12 +88,6 @@ inline void CETrail::SPLINE::setB(reslist<POINT>::iterator* near) {
     tan[1] = (after - pos[0]) * 0.5f;
 }
 
-inline void CETrail::SPLINE::evalB(ml::CVec3& out, const f32* h) const {
-    const ml::CVec3* tan = m_tanB;
-    const ml::CVec3* pos = m_posB;
-    out = pos[0] * h[0] + tan[0] * h[1] + tan[1] * h[2] + pos[1] * h[3];
-}
-
 typedef reslist<CETrail::POINT> TrailPoints;
 
 // Lays the curves of both edges through the four points around a segment.
@@ -104,9 +97,9 @@ inline void CETrail::STRIP::setCurves(TrailPoints::iterator* near) {
 }
 
 // Writes the next vertex of each edge: row `i` of the cubic table.
-inline void CETrail::STRIP::evalCurves(CETrailVertex& a, CETrailVertex& b, s16 i) {
-    m_spline.evalA(a.m_pos, &m_spline.m_buffer[i * 4]);
-    m_spline.evalB(b.m_pos, &m_spline.m_buffer[i * 4]);
+inline void CETrail::SPLINE::eval(CETrailVertex& a, CETrailVertex& b, s16 i) const {
+    hermite(a.m_pos, m_posA, m_tanA, &m_buffer[i * 4]);
+    hermite(b.m_pos, m_posB, m_tanB, &m_buffer[i * 4]);
 }
 
 // us-804da1e8 - trail segment builder (called from CETrail::drawStrip).
@@ -136,7 +129,7 @@ void CETrail::STRIP::build(TrailPoints& points, u8* color, bool fade, bool textu
                 bool last = getNeighbours(points, it, near[0], near[1], near[2], near[3]);
                 setCurves(near);
                 for (s16 i = 0; i < m_segCount; i++) {
-                    evalCurves(m_verts[m_numVerts], m_verts[m_numVerts + 1], i);
+                    m_spline.eval(m_verts[m_numVerts], m_verts[m_numVerts + 1], i);
                     f32 age = ml::math::lerp(near[1]->m_age, near[2]->m_age, i * invSeg);
                     u8 shade = color[3] * (1.0f - age * fadeRate);
                     m_verts[m_numVerts].m_shade = shade;

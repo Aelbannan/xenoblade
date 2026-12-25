@@ -37,14 +37,14 @@ CfObjectPoint::~CfObjectPoint() {
 
 void CfObjectPoint::resetState() {
     setVisible(1);
-    mFlag91 = cf::CfObjectPoint::CF_OBJECT_POINT_KIND_NONE;
+    mKind = cf::CfObjectPoint::CF_OBJECT_POINT_KIND_NONE;
     mIsGimmick = 0;
 }
 
 void CfObjectPoint::loadRow() {
     BdatHeader* fp = CBdat::getInstance()->getFP(mObjectName);
     setObjectName(getBdatStringColumnValue(fp, "name", mDataIndex).str);
-    mFlag91 = getBdatStringColumnValue(fp, "icon_type", mDataIndex).b;
+    mKind = getBdatStringColumnValue(fp, "icon_type", mDataIndex).b;
 }
 
 } // namespace cf
@@ -52,7 +52,7 @@ void CfObjectPoint::loadRow() {
 // Gives the point a name.
 void cf::CfObjectPoint::setName(const char* name, int val) {
     setObjectName(name);
-    mFlag91 = val;
+    mKind = val;
 }
 
 namespace cf {

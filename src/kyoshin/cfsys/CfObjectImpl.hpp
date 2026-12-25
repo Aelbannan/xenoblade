@@ -147,7 +147,7 @@ public:
     // name-guess: non-virtual helpers.
     void battleStartEffects();
     int battleActorRecount();
-    void createPcEffect(int a, u32 b, int c, u16 d, u8 e);
+    void createPcEffect(int a, CfObjectModel* b, int c, u16 d, u8 e);
 
     CCharEffectPc mEffect;         // 0x68
     CfChainPickResult mChainPick;  // 0x368 pickChainTarget record (mode / vision pick / target actor)

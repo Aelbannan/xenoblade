@@ -264,20 +264,18 @@ void ResShp::CallPrePrimitiveDisplayList(bool sync, bool cacheIsSame) const {
 
     if (cacheIsSame) {
         if (sync) {
-            GXCallDisplayList(const_cast<u8*>(rTag.GetDL() + 32),
-                              rTag.GetCmdSize() - 32);
+            GXCallDisplayList(rTag.GetDL() + 32, rTag.GetCmdSize() - 32);
         } else {
-            GXFastCallDisplayList(const_cast<u8*>(rTag.GetDL() + 32),
-                                  rTag.GetCmdSize() - 32);
+            GXFastCallDisplayList(rTag.GetDL() + 32, rTag.GetCmdSize() - 32);
         }
 
         return;
     }
 
     if (sync) {
-        GXCallDisplayList(const_cast<u8*>(rTag.GetDL()), rTag.GetCmdSize());
+        GXCallDisplayList(rTag.GetDL(), rTag.GetCmdSize());
     } else {
-        GXFastCallDisplayList(const_cast<u8*>(rTag.GetDL()), rTag.GetCmdSize());
+        GXFastCallDisplayList(rTag.GetDL(), rTag.GetCmdSize());
     }
 }
 
@@ -285,9 +283,9 @@ void ResShp::CallPrimitiveDisplayList(bool sync) const {
     const ResTagDL rTag = GetPrimDLTag();
 
     if (sync) {
-        GXCallDisplayList(const_cast<u8*>(rTag.GetDL()), rTag.GetCmdSize());
+        GXCallDisplayList(rTag.GetDL(), rTag.GetCmdSize());
     } else {
-        GXFastCallDisplayList(const_cast<u8*>(rTag.GetDL()), rTag.GetCmdSize());
+        GXFastCallDisplayList(rTag.GetDL(), rTag.GetCmdSize());
     }
 }
 

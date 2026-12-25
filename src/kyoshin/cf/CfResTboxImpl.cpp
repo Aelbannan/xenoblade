@@ -37,11 +37,11 @@ void CfResTboxImpl::load() {
     mState++;
     mtl::MemManager::setMemInitFlag(false);
     if ((mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) && mObject->mModel == 0) {
-        mObject->mModelData = entry->findEntryById(getResId(1));
+        mObject->mModelData = reinterpret_cast<nw4r::g3d::ResFileData*>(entry->findEntryById(getResId(1)));
         u32 kind;
-        mObject->mModelData = lookupStrTable(mObject->mModelData, 0, &kind);
+        mObject->mModelData = reinterpret_cast<nw4r::g3d::ResFileData*>(lookupStrTable(mObject->mModelData, 0, &kind));
         float scale = mObject->getObjScale();
-        CScnItemModelNw4r* model = createScnItemModelNw4r(gmScene, (nw4r::g3d::ResFileData*)mObject->mModelData, 6, 1, 0, 0x70);
+        CScnItemModelNw4r* model = createScnItemModelNw4r(gmScene, mObject->mModelData, 6, 1, 0, 0x70);
         mObject->setModel(model);
         mObject->setObjScale(scale);
     }

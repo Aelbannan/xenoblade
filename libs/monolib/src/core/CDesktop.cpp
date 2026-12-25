@@ -56,9 +56,7 @@ CDesktopException* CDesktop::getException(){
         return nullptr; 
     }
 
-    // Keep the singleton load below the null check (retail order);
-    // the instruction emitted is the same plain lwz.
-    return reinterpret_cast<CDesktopException*>(*reinterpret_cast<u32*>(&CDesktopException::spInstance));
+    return CDesktopException::spInstance;
 }
 
 void CDesktop::wkUpdate() {
@@ -122,7 +120,7 @@ bool CDesktop::wkStandbyLogin(){
 bool CDesktop::wkStandbyLogout(){
     if(hasChild(this) == false && CProcRoot::getInstance()->getWorkThread("CDesktopBackGround") == nullptr){
         CDeviceVI::setBlack(true);
-        (reinterpret_cast<CDeviceFile*>(this))->clearParent();
+        CDeviceFile::clearParent(this);
         return CProc::wkStandbyLogout();
     }
 

@@ -31,7 +31,7 @@ CVS_THREAD_PARTY_GAGE* CVS_THREAD_PARTY_GAGE::create(int owner1, int owner2) {
         return NULL;
     }
 
-    cf::CfObjectActor* member = pickIdleVoice((cf::CfObjectActor*)0);
+    cf::CfObjectActor* member = pickIdleVoice(0);
     cf::CfObjectActor* gauge = pickIdleVoice(member);
     if (member == NULL) return NULL;
     if (CCharVoiceMan::dispatchById(0x8c, 1) == NULL) return NULL;
@@ -62,7 +62,7 @@ void CVS_THREAD_PARTY_GAGE::advanceA() {
             voiceId = 0x641;
             break;
         case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_MID:
-            voiceId = 0x641 + (checkVoiceHpBase((cf::CfObjectActor*)this->partyMember) == 0);
+            voiceId = 0x641 + (checkVoiceHpBase(this->partyMember) == 0);
             break;
         case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_HIGH:
             voiceId = sPartyGageVoiceIds[ml::math::mtRand(2)];
@@ -84,7 +84,7 @@ void CVS_THREAD_PARTY_GAGE::advanceB() {
 
     if (this->partyMember != NULL && this->gaugeData != NULL &&
         this->gaugeData->isDead() == 0) {
-        int iter = getVoiceMemberId((cf::CfObjectActor*)this->partyMember);
+        int iter = getVoiceMemberId(this->partyMember);
         int voiceId = -1;
         switch ((s32)this->thresholdLevel) {
         case CVS_THREAD_PARTY_GAGE::PARTY_GAGE_THRESHOLD_LOW:

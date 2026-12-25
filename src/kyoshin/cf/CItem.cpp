@@ -1004,8 +1004,8 @@ u32 CItemBlock::countKindSlots(u16 arg) {
 CItemData* CItemBlock::getKindItem(u32 a, s16 b) {
     if (b == -1) return 0;
     s32 out1;
-    u32 stride;
-    CItemData* result = getKindList(a, &out1, (s32*)&stride);
+    s32 stride;
+    CItemData* result = getKindList(a, &out1, &stride);
     if (result != 0) {
         s32 idx;
         switch (a) {
@@ -2403,12 +2403,12 @@ void cf::ItemEquipImpl::setSlotGemId(CItemData* data, int index, s16 value) {
             }
             if (rec != 0) {
                 CItemRec* r = rec->getImpl()->getSlotGem(rec, 0);
-                CItemRec* dst = (CItemRec*)&(data)->mBody[index * 8];
+                CItemRec* dst = &data->mGems[index];
                 dst->mBits = r->mBits;
                 dst->mSlotBits = r->mSlotBits;
             }
         } else {
-            memset(&(data)->mBody[index * 8], 0, 8);
+            memset(&data->mGems[index], 0, 8);
         }
         s32 c = CtrlObjectParamWork::findCharByItem(data);
         if (c > 0) {

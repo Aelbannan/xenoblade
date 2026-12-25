@@ -65,7 +65,7 @@ void CVS_THREAD_VISION_TELL::playSlot1() {
         voiceId = 0xCE;
         break;
     case 1:
-        voiceId = (checkVoicePairGate((cf::CfObjectActor*)this->slot1, (cf::CfObjectActor*)this->slot2) == 0) ? 0xCF : 0x51A;
+        voiceId = (checkVoicePairGate(this->slot1, this->slot2) == 0) ? 0xCF : 0x51A;
         break;
     default:
         this->PlayThreadVoice();

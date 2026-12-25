@@ -5,7 +5,7 @@
 namespace nw4r {
 namespace g3d {
 
-ResDicNodeData* ResDic::Get(const ResName name) const {
+const ResDicNodeData* ResDic::Get(const ResName name) const {
     u32 len = name.GetLength();
     const char* pName = name.GetName();
     const ResDicData& r = ref();
@@ -27,13 +27,13 @@ ResDicNodeData* ResDic::Get(const ResName name) const {
     }
 
     if (name == NW4R_G3D_OFS_TO_RESNAME(&r, x->ofsString)) {
-        return const_cast<ResDicNodeData*>(x);
+        return x;
     }
 
     return nullptr;
 }
 
-ResDicNodeData* ResDic::Get(const char* pName, u32 len) const {
+const ResDicNodeData* ResDic::Get(const char* pName, u32 len) const {
     const ResDicData& r = ref();
 
     const ResDicNodeData* c = &r.data[0];
@@ -54,7 +54,7 @@ ResDicNodeData* ResDic::Get(const char* pName, u32 len) const {
 
     if (x->ofsString != 0 &&
         std::strcmp(pName, ofs_to_ptr<char>(x->ofsString)) == 0) {
-        return const_cast<ResDicNodeData*>(x);
+        return x;
     }
 
     return nullptr;
@@ -62,7 +62,7 @@ ResDicNodeData* ResDic::Get(const char* pName, u32 len) const {
 
 void* ResDic::operator[](const char* pName) const {
     if (IsValid() && pName != nullptr) {
-        ResDicNodeData* pNode = Get(pName, std::strlen(pName));
+        const ResDicNodeData* pNode = Get(pName, std::strlen(pName));
 
         if (pNode != nullptr) {
             return const_cast<void*>(ofs_to_ptr_raw<void>(pNode->ofsData));
@@ -74,7 +74,7 @@ void* ResDic::operator[](const char* pName) const {
 
 void* ResDic::operator[](const ResName name) const {
     if (IsValid() && name.IsValid()) {
-        ResDicNodeData* pNode = Get(name);
+        const ResDicNodeData* pNode = Get(name);
 
         if (pNode != nullptr) {
             return const_cast<void*>(ofs_to_ptr_raw<void>(pNode->ofsData));
@@ -87,7 +87,7 @@ void* ResDic::operator[](const ResName name) const {
 s32 ResDic::GetIndex(const char* s) const {
     if (IsValid() && s != nullptr) {
         u32 len = std::strlen(s);
-        ResDicNodeData* pNode = Get(s, len);
+        const ResDicNodeData* pNode = Get(s, len);
 
         if (pNode != nullptr) {
             return pNode - (ref().data + 1);
@@ -99,7 +99,7 @@ s32 ResDic::GetIndex(const char* s) const {
 
 s32 ResDic::GetIndex(const ResName name) const {
     if (IsValid() && name.IsValid()) {
-        ResDicNodeData* pNode = Get(name);
+        const ResDicNodeData* pNode = Get(name);
 
         if (pNode != nullptr) {
             return pNode - (ref().data + 1);

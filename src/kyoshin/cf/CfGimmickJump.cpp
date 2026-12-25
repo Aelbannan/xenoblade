@@ -133,11 +133,11 @@ CfGimmickJump::~CfGimmickJump() {
 
 void CfGimmickJump::updateColliderMatrix() {
     mLiftCollider = mCollider;
-    mCollider.BuildColliderMtx(&mPos.x, &mRot);
+    mCollider.BuildColliderMtx(&mPos, &mRot);
     // The lift collider spans the whole rise.
     mLiftCollider.extents[1] = mTop;
-    mLiftCollider.BuildColliderMtx(&mPos.x, &mRot);
-    mClCollider.BuildColliderMtx(&mPos.x, &mRot);
+    mLiftCollider.BuildColliderMtx(&mPos, &mRot);
+    mClCollider.BuildColliderMtx(&mPos, &mRot);
 }
 
 void CfGimmickJump::update() {

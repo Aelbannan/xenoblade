@@ -41,6 +41,13 @@ namespace mtl {
         u32 getStartAddr() {
             return reinterpret_cast<u32>(this + 1);
         }
+        void* getData() {
+            return this + 1;
+        }
+        //The block `offset` bytes after this one (name-guess)
+        MemBlock* getBlockAt(u32 offset) {
+            return reinterpret_cast<MemBlock*>(reinterpret_cast<u8*>(this) + offset);
+        }
         u32 getEndAddr() {
             return reinterpret_cast<u32>(this) + size;
         }

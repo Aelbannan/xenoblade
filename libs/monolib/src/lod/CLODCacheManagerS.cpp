@@ -17,16 +17,15 @@ u16 sLodFrameInt;  // its integer part
 
 using namespace LOD;
 
-void LODCurve::initLodTables(u8* buf)
+void LODCurve::initLodTables(LODCacheHeader* data)
 {
-    const LODCacheHeader* hdr = reinterpret_cast<const LODCacheHeader*>(buf);
-    sLodCurves = reinterpret_cast<LODCurve*>(buf + hdr->curves.offset);
-    sLodLinearKeys = reinterpret_cast<LODLinearKey*>(buf + hdr->linearKeys.offset);
-    sLodCurveListOffsets = reinterpret_cast<u32*>(buf + hdr->listOffsets.offset);
-    sLodCurveLists = reinterpret_cast<u16*>(buf + hdr->lists.offset);
-    sLodHermiteKeys = reinterpret_cast<LODHermiteKey*>(buf + hdr->hermiteKeys.offset);
-    sLodVisibleKeys = reinterpret_cast<LODVisibleKey*>(buf + hdr->visibleKeys.offset);
-    sLodTexKeys = reinterpret_cast<LODTexKey*>(buf + hdr->texKeys.offset);
+    sLodCurves = data->getData<LODCurve>(data->curves);
+    sLodLinearKeys = data->getData<LODLinearKey>(data->linearKeys);
+    sLodCurveListOffsets = data->getData<u32>(data->listOffsets);
+    sLodCurveLists = data->getData<u16>(data->lists);
+    sLodHermiteKeys = data->getData<LODHermiteKey>(data->hermiteKeys);
+    sLodVisibleKeys = data->getData<LODVisibleKey>(data->visibleKeys);
+    sLodTexKeys = data->getData<LODTexKey>(data->texKeys);
 }
 
 f32 LODCurve::evalLinear(const LODCurve* rec)

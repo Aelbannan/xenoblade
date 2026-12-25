@@ -47,7 +47,7 @@ static inline bool isAnyActorLocked() {
 void CVS_THREAD_BATTLE_END::initSlots() {
     mState = static_cast<State>(&CVS_THREAD_BATTLE_END::playVoice);
 
-    int cnt = collectIdleVoices((cf::CfObjectActor**)this->slots, 3, 0);
+    int cnt = collectIdleVoices(this->slots, 3, 0);
     this->slotCount = cnt;
     if (cnt <= 0) {
         this->PlayThreadVoice();

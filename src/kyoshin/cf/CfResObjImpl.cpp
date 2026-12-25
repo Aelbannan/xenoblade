@@ -56,8 +56,6 @@ int CfResObjImpl::getSoundRecord() const {
 // State 1: once the object archive is in memory, build the model (flag 0x20) and
 // the motion file (flag 0x10), attach the collision and show the object.
 void cf::CfResObjImpl::load() {
-    u8 buf64[0x44];
-
     this->mObject->releaseMotion();
     this->mObject->releaseModel();
     this->mObject->mModelData = 0;
@@ -72,9 +70,9 @@ void cf::CfResObjImpl::load() {
     mtl::MemManager::setMemInitFlag(false);
     if ((this->mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) && this->mObject->mModel == 0) {
         u32 handle1 = this->getResId(1);
-        this->mObject->mModelData = entry->findEntryById(handle1);
+        this->mObject->mModelData = reinterpret_cast<nw4r::g3d::ResFileData*>(entry->findEntryById(handle1));
         f32 anim = this->mObject->getObjScale();
-        CScnItemModelNw4r* obj = createScnItemModelNw4r(gmScene, (nw4r::g3d::ResFileData*)this->mObject->mModelData, 6, 1, 0, 0x70);
+        CScnItemModelNw4r* obj = createScnItemModelNw4r(gmScene, this->mObject->mModelData, 6, 1, 0, 0x70);
         this->mObject->setModel(obj);
         if (this->mObject->mModel != 0 &&
             this->mObject->mModel->mFlags.test(SCN_MODEL_BIND_FAILED) &&
@@ -85,16 +83,14 @@ void cf::CfResObjImpl::load() {
         this->mObject->setObjScale(anim);
     }
     if (this->mObject->mLoadFlags & cf::CfObject::LOAD_MOTION) {
-        // The buffer is addressed directly at each use, a pointer to it changes the code.
-        ((ml::FixStr<64>*)buf64)->mString[0] = 0;
-        ((ml::FixStr<64>*)buf64)->mLength = 0;
+        ml::FixStr<64> name;
         if (this->mObject->mMotion == 0) {
             u32 handle0 = this->getResId(0);
-            formatToken(*(ml::FixStr<64>*)buf64, handle0, 0, 0);
+            formatToken(name, handle0, 0, 0);
             u32 handle1 = this->getResId(0);
             this->mObject->mMotionData = entry->findEntryById(handle1);
             this->mObject->mMotion = initMcaFile(
-                CfRes::getScene(), this->mObject->mMotionData, (const char*)buf64);
+                CfRes::getScene(), this->mObject->mMotionData, name.c_str());
         }
     }
     mtl::MemManager::setMemInitFlag(true);

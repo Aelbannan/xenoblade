@@ -17,6 +17,11 @@ namespace nw4r {
 namespace g3d {
 namespace {
 
+// Dictionary of the resource groups in the file
+inline ResDic GetTopLevelDic(const ResFile& rFile) {
+    return ResDic(const_cast<ResDicData*>(&rFile.ref().dict.topLevel));
+}
+
 } // namespace
 
 /******************************************************************************
@@ -25,8 +30,7 @@ namespace {
  *
  ******************************************************************************/
 ResMdl ResFile::GetResMdl(int idx) const {
-    void* pResMdlDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResMdlName)];
+    void* pResMdlDicData = GetTopLevelDic(*this)[ResName(&sResMdlName)];
 
     if (pResMdlDicData != NULL) {
         return ResMdl(ResDic(pResMdlDicData)[idx]);
@@ -40,8 +44,7 @@ ResMdl ResFile::GetResMdl(u32 idx) const {
 }
 
 u32 ResFile::GetResMdlNumEntries() const {
-    void* pResMdlDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResMdlName)];
+    void* pResMdlDicData = GetTopLevelDic(*this)[ResName(&sResMdlName)];
 
     if (pResMdlDicData != NULL) {
         return ResDic(pResMdlDicData).GetNumData();
@@ -56,8 +59,7 @@ u32 ResFile::GetResMdlNumEntries() const {
  *
  ******************************************************************************/
 ResPltt ResFile::GetResPltt(const char* pName) const {
-    void* pResPlttDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResPlttName)];
+    void* pResPlttDicData = GetTopLevelDic(*this)[ResName(&sResPlttName)];
 
     if (pResPlttDicData != NULL) {
         return ResPltt(ResDic(pResPlttDicData)[pName]);
@@ -67,8 +69,7 @@ ResPltt ResFile::GetResPltt(const char* pName) const {
 }
 
 ResPltt ResFile::GetResPltt(const ResName name) const {
-    void* pResPlttDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResPlttName)];
+    void* pResPlttDicData = GetTopLevelDic(*this)[ResName(&sResPlttName)];
 
     if (pResPlttDicData != NULL) {
         return ResPltt(ResDic(pResPlttDicData)[name]);
@@ -78,8 +79,7 @@ ResPltt ResFile::GetResPltt(const ResName name) const {
 }
 
 ResPltt ResFile::GetResPltt(int idx) const {
-    void* pResPlttDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResPlttName)];
+    void* pResPlttDicData = GetTopLevelDic(*this)[ResName(&sResPlttName)];
 
     if (pResPlttDicData != NULL) {
         return ResPltt(ResDic(pResPlttDicData)[idx]);
@@ -93,8 +93,7 @@ ResPltt ResFile::GetResPltt(u32 idx) const {
 }
 
 u32 ResFile::GetResPlttNumEntries() const {
-    void* pResPlttDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResPlttName)];
+    void* pResPlttDicData = GetTopLevelDic(*this)[ResName(&sResPlttName)];
 
     if (pResPlttDicData != NULL) {
         return ResDic(pResPlttDicData).GetNumData();
@@ -109,8 +108,7 @@ u32 ResFile::GetResPlttNumEntries() const {
  *
  ******************************************************************************/
 ResTex ResFile::GetResTex(const char* pName) const {
-    void* pResTexDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResTexName)];
+    void* pResTexDicData = GetTopLevelDic(*this)[ResName(&sResTexName)];
 
     if (pResTexDicData != NULL) {
         return ResTex(ResDic(pResTexDicData)[pName]);
@@ -120,8 +118,7 @@ ResTex ResFile::GetResTex(const char* pName) const {
 }
 
 ResTex ResFile::GetResTex(const ResName name) const {
-    void* pResTexDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResTexName)];
+    void* pResTexDicData = GetTopLevelDic(*this)[ResName(&sResTexName)];
 
     if (pResTexDicData != NULL) {
         return ResTex(ResDic(pResTexDicData)[name]);
@@ -131,8 +128,7 @@ ResTex ResFile::GetResTex(const ResName name) const {
 }
 
 ResTex ResFile::GetResTex(int idx) const {
-    void* pResTexDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResTexName)];
+    void* pResTexDicData = GetTopLevelDic(*this)[ResName(&sResTexName)];
 
     if (pResTexDicData != NULL) {
         return ResTex(ResDic(pResTexDicData)[idx]);
@@ -146,8 +142,7 @@ ResTex ResFile::GetResTex(u32 idx) const {
 }
 
 u32 ResFile::GetResTexNumEntries() const {
-    void* pResTexDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResTexName)];
+    void* pResTexDicData = GetTopLevelDic(*this)[ResName(&sResTexName)];
 
     if (pResTexDicData != NULL) {
         return ResDic(pResTexDicData).GetNumData();
@@ -162,8 +157,7 @@ u32 ResFile::GetResTexNumEntries() const {
  *
  ******************************************************************************/
 ResAnmChr ResFile::GetResAnmChr(int idx) const {
-    void* pResAnmChrDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmChrName)];
+    void* pResAnmChrDicData = GetTopLevelDic(*this)[ResName(&sResAnmChrName)];
 
     if (pResAnmChrDicData != NULL) {
         return ResAnmChr(ResDic(pResAnmChrDicData)[idx]);
@@ -177,8 +171,7 @@ ResAnmChr ResFile::GetResAnmChr(u32 idx) const {
 }
 
 u32 ResFile::GetResAnmChrNumEntries() const {
-    void* pResAnmChrDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmChrName)];
+    void* pResAnmChrDicData = GetTopLevelDic(*this)[ResName(&sResAnmChrName)];
 
     if (pResAnmChrDicData != NULL) {
         return ResDic(pResAnmChrDicData).GetNumData();
@@ -193,8 +186,7 @@ u32 ResFile::GetResAnmChrNumEntries() const {
  *
  ******************************************************************************/
 ResAnmVis ResFile::GetResAnmVis(int idx) const {
-    void* pResAnmVisDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmVisName)];
+    void* pResAnmVisDicData = GetTopLevelDic(*this)[ResName(&sResAnmVisName)];
 
     if (pResAnmVisDicData != NULL) {
         return ResAnmVis(ResDic(pResAnmVisDicData)[idx]);
@@ -208,8 +200,7 @@ ResAnmVis ResFile::GetResAnmVis(u32 idx) const {
 }
 
 u32 ResFile::GetResAnmVisNumEntries() const {
-    void* pResAnmVisDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmVisName)];
+    void* pResAnmVisDicData = GetTopLevelDic(*this)[ResName(&sResAnmVisName)];
 
     if (pResAnmVisDicData != NULL) {
         return ResDic(pResAnmVisDicData).GetNumData();
@@ -224,8 +215,7 @@ u32 ResFile::GetResAnmVisNumEntries() const {
  *
  ******************************************************************************/
 ResAnmClr ResFile::GetResAnmClr(int idx) const {
-    void* pResAnmClrDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmClrName)];
+    void* pResAnmClrDicData = GetTopLevelDic(*this)[ResName(&sResAnmClrName)];
 
     if (pResAnmClrDicData != NULL) {
         return ResAnmClr(ResDic(pResAnmClrDicData)[idx]);
@@ -239,8 +229,7 @@ ResAnmClr ResFile::GetResAnmClr(u32 idx) const {
 }
 
 u32 ResFile::GetResAnmClrNumEntries() const {
-    void* pResAnmClrDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmClrName)];
+    void* pResAnmClrDicData = GetTopLevelDic(*this)[ResName(&sResAnmClrName)];
 
     if (pResAnmClrDicData != NULL) {
         return ResDic(pResAnmClrDicData).GetNumData();
@@ -255,8 +244,7 @@ u32 ResFile::GetResAnmClrNumEntries() const {
  *
  ******************************************************************************/
 ResAnmTexPat ResFile::GetResAnmTexPat(int idx) const {
-    void* pResAnmTexPatDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmTexPatName)];
+    void* pResAnmTexPatDicData = GetTopLevelDic(*this)[ResName(&sResAnmTexPatName)];
 
     if (pResAnmTexPatDicData != NULL) {
         return ResAnmTexPat(ResDic(pResAnmTexPatDicData)[idx]);
@@ -270,8 +258,7 @@ ResAnmTexPat ResFile::GetResAnmTexPat(u32 idx) const {
 }
 
 u32 ResFile::GetResAnmTexPatNumEntries() const {
-    void* pResAnmTexPatDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmTexPatName)];
+    void* pResAnmTexPatDicData = GetTopLevelDic(*this)[ResName(&sResAnmTexPatName)];
 
     if (pResAnmTexPatDicData != NULL) {
         return ResDic(pResAnmTexPatDicData).GetNumData();
@@ -286,8 +273,7 @@ u32 ResFile::GetResAnmTexPatNumEntries() const {
  *
  ******************************************************************************/
 ResAnmTexSrt ResFile::GetResAnmTexSrt(int idx) const {
-    void* pResAnmTexSrtDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmTexSrtName)];
+    void* pResAnmTexSrtDicData = GetTopLevelDic(*this)[ResName(&sResAnmTexSrtName)];
 
     if (pResAnmTexSrtDicData != NULL) {
         return ResAnmTexSrt(ResDic(pResAnmTexSrtDicData)[idx]);
@@ -301,8 +287,7 @@ ResAnmTexSrt ResFile::GetResAnmTexSrt(u32 idx) const {
 }
 
 u32 ResFile::GetResAnmTexSrtNumEntries() const {
-    void* pResAnmTexSrtDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmTexSrtName)];
+    void* pResAnmTexSrtDicData = GetTopLevelDic(*this)[ResName(&sResAnmTexSrtName)];
 
     if (pResAnmTexSrtDicData != NULL) {
         return ResDic(pResAnmTexSrtDicData).GetNumData();
@@ -317,8 +302,7 @@ u32 ResFile::GetResAnmTexSrtNumEntries() const {
  *
  ******************************************************************************/
 ResAnmShp ResFile::GetResAnmShp(int idx) const {
-    void* pResAnmShpDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmShpName)];
+    void* pResAnmShpDicData = GetTopLevelDic(*this)[ResName(&sResAnmShpName)];
 
     if (pResAnmShpDicData != NULL) {
         return ResAnmShp(ResDic(pResAnmShpDicData)[idx]);
@@ -332,8 +316,7 @@ ResAnmShp ResFile::GetResAnmShp(u32 idx) const {
 }
 
 u32 ResFile::GetResAnmShpNumEntries() const {
-    void* pResAnmShpDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmShpName)];
+    void* pResAnmShpDicData = GetTopLevelDic(*this)[ResName(&sResAnmShpName)];
 
     if (pResAnmShpDicData != NULL) {
         return ResDic(pResAnmShpDicData).GetNumData();
@@ -348,8 +331,7 @@ u32 ResFile::GetResAnmShpNumEntries() const {
  *
  ******************************************************************************/
 ResAnmScn ResFile::GetResAnmScn(int idx) const {
-    void* pResAnmScnDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmScnName)];
+    void* pResAnmScnDicData = GetTopLevelDic(*this)[ResName(&sResAnmScnName)];
 
     if (pResAnmScnDicData != NULL) {
         return ResAnmScn(ResDic(pResAnmScnDicData)[idx]);
@@ -363,8 +345,7 @@ ResAnmScn ResFile::GetResAnmScn(u32 idx) const {
 }
 
 u32 ResFile::GetResAnmScnNumEntries() const {
-    void* pResAnmScnDicData = ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmScnName)];
+    void* pResAnmScnDicData = GetTopLevelDic(*this)[ResName(&sResAnmScnName)];
 
     if (pResAnmScnDicData != NULL) {
         return ResDic(pResAnmScnDicData).GetNumData();
@@ -380,38 +361,31 @@ u32 ResFile::GetResAnmScnNumEntries() const {
  ******************************************************************************/
 
 bool ResFile::HasResTex() const {
-    return ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResTexName)] != NULL;
+    return GetTopLevelDic(*this)[ResName(&sResTexName)] != NULL;
 }
 
 bool ResFile::HasResAnmChr() const {
-    return ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmChrName)] != NULL;
+    return GetTopLevelDic(*this)[ResName(&sResAnmChrName)] != NULL;
 }
 
 bool ResFile::HasResAnmClr() const {
-    return ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmClrName)] != NULL;
+    return GetTopLevelDic(*this)[ResName(&sResAnmClrName)] != NULL;
 }
 
 bool ResFile::HasResAnmTexPat() const {
-    return ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmTexPatName)] != NULL;
+    return GetTopLevelDic(*this)[ResName(&sResAnmTexPatName)] != NULL;
 }
 
 bool ResFile::HasResAnmTexSrt() const {
-    return ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmTexSrtName)] != NULL;
+    return GetTopLevelDic(*this)[ResName(&sResAnmTexSrtName)] != NULL;
 }
 
 bool ResFile::HasResAnmShp() const {
-    return ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmShpName)] != NULL;
+    return GetTopLevelDic(*this)[ResName(&sResAnmShpName)] != NULL;
 }
 
 bool ResFile::HasResAnmScn() const {
-    return ResDic(const_cast<ResDicData*>(
-        &ref().dict.topLevel))[ResName(&sResAnmScnName)] != NULL;
+    return GetTopLevelDic(*this)[ResName(&sResAnmScnName)] != NULL;
 }
 
 bool ResFile::Bind(const ResFile file) {

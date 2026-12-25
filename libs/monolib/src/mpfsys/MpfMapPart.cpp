@@ -35,8 +35,7 @@ int MpfMapPart::initMpfSystem(MpfFileHeader* desc, CScn* cscn, CView* view) {
             &MpfMapPart::initMpfDrawBuffer, true, true, 0);
         mScnProc = proc;
         proc->SetUserData(this);
-        nw4r::g3d::ScnObj* procCopy =
-            (nw4r::g3d::ScnObj*)mScnProc;
+        nw4r::g3d::ScnObj* procCopy = mScnProc;
         nw4r::g3d::ScnGroup* group = getScnGroupChild(cscn, 8);
         group->PushBack(procCopy);
         return 1;
@@ -121,10 +120,9 @@ void MpfMapPart::clear() {
     }
     mSlots = NULL;
     if (mScnProc != NULL) {
-        nw4r::g3d::ScnObj* scnObj = getScnGroupChild(mSub.mCamera, 8);
-        if (((nw4r::g3d::ScnGroup*)scnObj)->Size() != 0) {
-            ((nw4r::g3d::ScnGroup*)scnObj)->Remove(
-                (nw4r::g3d::ScnObj*)mScnProc);
+        nw4r::g3d::ScnGroup* group = getScnGroupChild(mSub.mCamera, 8);
+        if (group->Size() != 0) {
+            group->Remove(mScnProc);
             mScnProc->Destroy();
         }
         mScnProc = NULL;

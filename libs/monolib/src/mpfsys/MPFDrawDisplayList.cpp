@@ -890,15 +890,15 @@ void MPFDrawDisplayList::paintDrawNode(MPFDrawNode* node, s32 updateAll, s32 pla
     }
 
     s32 count = 1;
-    mCols = (MPFDrawCol*)(sMpfDrawDataBase + node->colorOffset);
-    mCellVerts = (MPFDrawVert*)(sMpfDrawDataBase + node->cellVertexOffset);
-    mCellGrid = (u32*)(sMpfDrawDataBase + node->gridOffset);
-    mCellIndex = (u16*)(sMpfDrawDataBase + node->cellIndexOffset);
-    mEntries = (MPFDrawEntry*)(sMpfDrawDataBase + node->entryOffset);
-    mCells = (MPFDrawCell*)(sMpfDrawDataBase + node->cellOffset);
-    mVerts = (MPFDrawVert*)(sMpfDrawDataBase + node->vertexOffset);
-    mTris = (MPFDrawTri*)(sMpfDrawDataBase + node->planeOffset);
-    mItem = (MPFDrawItem*)(sMpfDrawDataBase + node->itemOffset);
+    mCols = sMpfDrawDataBase->getData<MPFDrawCol>(node->colorOffset);
+    mCellVerts = sMpfDrawDataBase->getData<MPFDrawVert>(node->cellVertexOffset);
+    mCellGrid = sMpfDrawDataBase->getData<u32>(node->gridOffset);
+    mCellIndex = sMpfDrawDataBase->getData<u16>(node->cellIndexOffset);
+    mEntries = sMpfDrawDataBase->getData<MPFDrawEntry>(node->entryOffset);
+    mCells = sMpfDrawDataBase->getData<MPFDrawCell>(node->cellOffset);
+    mVerts = sMpfDrawDataBase->getData<MPFDrawVert>(node->vertexOffset);
+    mTris = sMpfDrawDataBase->getData<MPFDrawTri>(node->planeOffset);
+    mItem = sMpfDrawDataBase->getData<MPFDrawItem>(node->itemOffset);
 
     if (updateAll != 0) {
         mInitialFade = 15;
@@ -1128,7 +1128,8 @@ static inline void startEntry(MPFDispEntry* entry, const MPFDrawSlot* slot) {
 
 // Writes the billboards in view as quads, one opaque and one translucent entry at a time.
 void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 limit) {
-    MPFDrawItem* items = (MPFDrawItem*)(sMpfDrawDataBase + mNode->itemOffset);
+    // Not through getData: the parameters are then saved in another order.
+    MPFDrawItem* items = (MPFDrawItem*)((u8*)sMpfDrawDataBase + mNode->itemOffset);
     s32 currentItem = -1;
     ml::CVec3* corners = (ml::CVec3*)Coli_GetWorkArea();
     s32 variantMask = 0;
@@ -1359,7 +1360,7 @@ void MPFDrawDisplayList::drawPlainList() {
     u32 offset;
     u32 positions;
     u32 colors;
-    MPFDrawItem* items = (MPFDrawItem*)(sMpfDrawDataBase + mNode->itemOffset);
+    MPFDrawItem* items = sMpfDrawDataBase->getData<MPFDrawItem>(mNode->itemOffset);
     u8* entries = (u8*)cfg->entries;
     s32 count;
     s32 i;
@@ -1403,7 +1404,7 @@ void MPFDrawDisplayList::drawColoredList() {
     u32 offset;
     u32 positions;
     u32 colors;
-    MPFDrawItem* items = (MPFDrawItem*)(sMpfDrawDataBase + mNode->itemOffset);
+    MPFDrawItem* items = sMpfDrawDataBase->getData<MPFDrawItem>(mNode->itemOffset);
     u8* entries = (u8*)cfg->entries;
     s32 count;
     s32 i;

@@ -75,7 +75,7 @@ int CColiWork::createShapes(u16* outBodyNode, u8** outRecords, ml::CVec3* bodySi
     g_coliBodySize = bodySize;
 
     s32 total = 0;
-    CColiEntry* e = (CColiEntry*)((u8*)table + table->entriesOff);
+    CColiEntry* e = table->getData<CColiEntry>(table->entriesOff);
     u32 entryCount = table->entryCount;
     for (u32 i = 0; i < entryCount; i++) {
         u16 type = e->type;
@@ -96,7 +96,7 @@ int CColiWork::createShapes(u16* outBodyNode, u8** outRecords, ml::CVec3* bodySi
         buf = (u8*)mtl::MemManager::allocate_head(sColiManager->mHeap, (u32)total, 0x20);
     }
 
-    q = (CColiEntry*)((u8*)mSpec + table->entriesOff);
+    q = mSpec->getData<CColiEntry>(table->entriesOff);
     offset = 0;
     u32 solidCount = 0;
     g_coliBodyNode = -1;
@@ -109,12 +109,12 @@ int CColiWork::createShapes(u16* outBodyNode, u8** outRecords, ml::CVec3* bodySi
         }
         if ((q->flags & COLI_ENTRY_MOVING) && q->type != COLI_ENTRY_TYPE_BODY) {
             dst = (CColiHead*)(buf + offset);
-            ColiSpecBindHandlers[q->type](dst, (const char*)mSpec + q->dataOff, mModel, q->payload);
+            ColiSpecBindHandlers[q->type](dst, mSpec->getData<char>(q->dataOff), mModel, q->payload);
             memcpy(buf + (ColiSpecRecordSize[q->type] + offset), dst, ColiSpecRecordSize[q->type]);
             offset += 2 * ColiSpecRecordSize[q->type] + COLI_MTX_SIZE;
         } else {
             u8* dst = buf + offset;
-            ColiSpecBindHandlers[q->type]((CColiHead*)dst, (const char*)mSpec + q->dataOff, mModel, q->payload);
+            ColiSpecBindHandlers[q->type]((CColiHead*)dst, mSpec->getData<char>(q->dataOff), mModel, q->payload);
             offset += ColiSpecRecordSize[q->type];
         }
         q = nextEntry(q);
@@ -132,7 +132,7 @@ int CColiWork::createShapes(u16* outBodyNode, u8** outRecords, ml::CVec3* bodySi
 // bounds are included), and the bone's matrices.
 void CColiWork::updateShapes(CColiAabb* bounds, ml::CVec3* bodyPos, ml::CVec3* bodySize, u16 bodyNode) {
     CColiProcTarget* table = mSpec;
-    CColiEntry* e = (CColiEntry*)((u8*)table + table->entriesOff);
+    CColiEntry* e = table->getData<CColiEntry>(table->entriesOff);
     g_coliBounds = (CColiBounds*)bounds;
     g_coliBodyPos = bodyPos;
     g_coliBodySize = bodySize;
@@ -198,7 +198,7 @@ int CColiWork::hitShapes(CColiObject* obj) {
     obj->mFaceHitCount = 0;
     obj->mEdgeHitCount = 0;
     table = mSpec;
-    e = (CColiEntry*)((u8*)table + table->entriesOff);
+    e = table->getData<CColiEntry>(table->entriesOff);
     obj->setMeshTables(table);
     offset = 0;
     for (i = 0; i < table->entryCount; i++) {
@@ -248,7 +248,7 @@ int CColiWork::testShapes(CColiObject* obj) {
     obj->mFaceHitCount = 0;
     obj->mEdgeHitCount = 0;
     CColiProcTarget* table = mSpec;
-    CColiEntry* e = (CColiEntry*)((u8*)table + table->entriesOff);
+    CColiEntry* e = table->getData<CColiEntry>(table->entriesOff);
     obj->setMeshTables(table);
     u32 offset = 0;
     for (u32 i = 0; i < table->entryCount; i++) {
@@ -288,7 +288,7 @@ int CColiWork::testAreas(CColiObject* obj) {
     obj->mFaceHitCount = 0;
     obj->mEdgeHitCount = 0;
     CColiProcTarget* table = mSpec;
-    CColiEntry* e = (CColiEntry*)((u8*)table + table->entriesOff);
+    CColiEntry* e = table->getData<CColiEntry>(table->entriesOff);
     obj->setMeshTables(table);
     u32 offset = 0;
     for (u32 i = 0; i < table->entryCount; i++) {

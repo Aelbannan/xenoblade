@@ -4,21 +4,21 @@
 #include "monolib/scn.hpp"
 #include <cstring>
 
-// Buffer header for spInstance->mOccBuffer (occ culling data)
-struct OccBufferHead {
-    char magic[4];   // "occ\0"
-    u8 _04[2];       // padding
-    u16 count;        // at offset 6
-    u8 _08[8];        // 0x08-0x0F
-    // OccFrustumEntry entries[] at offset 0x10
-};
-
 struct OccFrustumEntry {
     ml::CVec3 mPos;   // 0x00
     ml::CVec3 mRot;   // 0x0C
     ml::CVec3 mScale;   // 0x18
     u32 mFlags;      // 0x24
     u8 _28[0x0C];      // 0x28-0x33 padding
+};
+
+// Buffer header for spInstance->mOccBuffer (occ culling data)
+struct OccBufferHead {
+    char magic[4];   // "occ\0"
+    u8 _04[2];       // padding
+    u16 count;        // at offset 6
+    u8 _08[8];        // 0x08-0x0F
+    OccFrustumEntry entries[1]; // at offset 0x10, `count` of them
 };
 
 cf::CTaskCulling* cf::CTaskCulling::spInstance;
@@ -109,7 +109,7 @@ void CTaskCulling::clearOccFrustums(){
         OccBufferHead* head = static_cast<OccBufferHead*>(spInstance->mOccBuffer);
 
         if(std::strcmp(head->magic, "occ") == 0){
-            OccFrustumEntry* entry = (OccFrustumEntry*)(head + 1); // entries at offset 0x10
+            OccFrustumEntry* entry = head->entries;
 
             for (int i = 0; i < head->count; i++, entry++) {
                 u32 flags = entry->mFlags;

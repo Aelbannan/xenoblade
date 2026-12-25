@@ -3,6 +3,8 @@
 #include <types.h>
 
 namespace LOD {
+struct LODCacheHeader;
+
 // name-guess: animation curve of a map LOD file. Which key table it uses depends
 // on what reads it.
 struct LODCurve {
@@ -12,7 +14,7 @@ struct LODCurve {
     u16 mKeyCount;     // 0x06
     u32 mFirstKey;     // 0x08 index into the key table
 
-    static void initLodTables(u8* buf);
+    static void initLodTables(LODCacheHeader* data);
     // Value at sLodFrame.
     s32 isVisible() const;
     static f32 evalLinear(const LODCurve* rec);

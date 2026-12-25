@@ -21,6 +21,13 @@
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
+// Name of a character: its three letters are compared as one word. (name-guess)
+union KizName {
+    char text[4];
+    s32 word;
+};
+
+
 CKizunaRadar::CKizunaRadar(nw4r::lyt::ArcResourceAccessor* arg)
     : mArcResAcc(arg), mpLayout(0), mScrollPane(0), mAllPane(0) {}
 
@@ -582,8 +589,8 @@ void CKizunaLine::refreshKizEntryPanes() {
     char* curName = BdatGetPtrDirect(npcTable, "rlt_face", mNpcId);
 
     // 4-byte (3 chars + NUL) name copies compared as words
-    char nameCur[4];
-    copyKizName3(nameCur, curName);
+    KizName nameCur;
+    copyKizName3(nameCur.text, curName);
 
     BdatHeader* fp = CBdat::getFP("JNL_relatelist");
     u16 count = CBdat::getMaxRow(fp);
@@ -592,13 +599,13 @@ void CKizunaLine::refreshKizEntryPanes() {
 
     for (u16 i = 1; i <= count; i++) {
         char* rowName = BdatGetPtrDirect(fp, "pain1", i);
-        char nameRow[4];
-        copyKizName3(nameRow, rowName);
-        char nameRowAlt[4];
-        copyKizName3(nameRowAlt, rowName + 3);
+        KizName nameRow;
+        copyKizName3(nameRow.text, rowName);
+        KizName nameRowAlt;
+        copyKizName3(nameRowAlt.text, rowName + 3);
 
         // word compare: current name equals the row name or its offset-3 form
-        if (*(s32*)nameCur != *(s32*)nameRow && *(s32*)nameCur != *(s32*)nameRowAlt) {
+        if (nameCur.word != nameRow.word && nameCur.word != nameRowAlt.word) {
             continue;
         }
 
@@ -966,18 +973,18 @@ void CKizunaLine::rewriteKizEntryText(u32 frame) {
     }
 
     char* curName = BdatGetPtrDirect(::cf::CfBdat::getFldNpcList(), "rlt_face", mSelectNpcId);
-    char nameCur[4];
-    copyKizTag3(nameCur, curName);
+    KizName nameCur;
+    copyKizTag3(nameCur.text, curName);
 
     BdatHeader* table = CBdat::getFP("JNL_relatelist");
     u16 count = CBdat::getMaxRow(table);
     for (u16 i = 1; i <= count; i++) {
         char* rowName = BdatGetPtrDirect(table, "pain1", i);
-        char nameRow[4];
-        copyKizTag3(nameRow, rowName);
-        char nameRowAlt[4];
-        copyKizTag3(nameRowAlt, rowName + 3);
-        if (*(s32*)nameCur != *(s32*)nameRow && *(s32*)nameCur != *(s32*)nameRowAlt) {
+        KizName nameRow;
+        copyKizTag3(nameRow.text, rowName);
+        KizName nameRowAlt;
+        copyKizTag3(nameRowAlt.text, rowName + 3);
+        if (nameCur.word != nameRow.word && nameCur.word != nameRowAlt.word) {
             continue;
         }
 

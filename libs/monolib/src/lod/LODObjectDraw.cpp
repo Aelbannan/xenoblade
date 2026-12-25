@@ -13,7 +13,7 @@ using namespace LOD;
 // Builds the matrix of every node of a draw object in LodMatrixWorkArea; a node
 // that names a parent (1-based) is placed in the parent's space.
 static inline void buildLodRecordMatrices(const LodDrawObject* obj) { // name-guess
-    LodNode* rec = (LodNode*)(LodCurrentObject + obj->mRecordOffset);
+    LodNode* rec = LodCurrentObject->getData<LodNode>(obj->mRecordOffset);
     for (int i = 0; i < obj->mRecordCount; i++, rec++) {
         ColiLodBuildRecordMatrix(&LodMatrixWorkArea[i], rec);
         if (rec->mParent != 0) {
@@ -25,7 +25,7 @@ static inline void buildLodRecordMatrices(const LodDrawObject* obj) { // name-gu
 
 // Uploads the position and normal matrix of every node that is drawn with.
 static inline void uploadLodRecordMatrices(const LodDrawObject* obj) { // name-guess
-    LodNode* rec = (LodNode*)(LodCurrentObject + obj->mRecordOffset);
+    LodNode* rec = LodCurrentObject->getData<LodNode>(obj->mRecordOffset);
     for (int i = 0; i < obj->mRecordCount; i++, rec++) {
         if (rec->mFlags & 1) {
             ml::CMat34 work;
@@ -44,7 +44,7 @@ static inline void uploadLodRecordMatrices(const LodDrawObject* obj) { // name-g
 // command stream of the current pass.
 void LOD::LODObjectDraw::dispatchLodRecord(LodDrawObject* obj,
                                                 LODElemDesc* elem) {
-    LodCurrentObject = (u8*)obj;
+    LodCurrentObject = obj;
     u16 count = obj->mCommandCounts[LodObjectIndex];
     if (count == 0) {
         return;
@@ -93,26 +93,26 @@ void LOD::LODObjectDraw::dispatchLodRecord(LodDrawObject* obj,
 
     if (LodStateFlags & 1) {
         if (obj->mPosOffset != 0) {
-            GXSetArray(GX_VA_POS, LodCurrentObject + obj->mPosOffset, 12);
+            GXSetArray(GX_VA_POS, LodCurrentObject->getData<u8>(obj->mPosOffset), 12);
         }
         if (obj->mNrmOffset != 0) {
-            GXSetArray(GX_VA_NRM, LodCurrentObject + obj->mNrmOffset, LodNormalStride);
+            GXSetArray(GX_VA_NRM, LodCurrentObject->getData<u8>(obj->mNrmOffset), LodNormalStride);
         }
         if (obj->mClrOffset != 0) {
-            GXSetArray(GX_VA_CLR0, LodCurrentObject + obj->mClrOffset, 4);
+            GXSetArray(GX_VA_CLR0, LodCurrentObject->getData<u8>(obj->mClrOffset), 4);
         }
         if (obj->mTexOffset != 0) {
             for (int i = 0; i < obj->mTexCount; i++) {
-                GXSetArray((GXAttr)(GX_VA_TEX0 + i), LodCurrentObject + obj->mTexOffset, 8);
+                GXSetArray((GXAttr)(GX_VA_TEX0 + i), LodCurrentObject->getData<u8>(obj->mTexOffset), 8);
             }
         }
     } else if (LodStateFlags & 2) {
         if (obj->mClrOffset != 0) {
-            GXSetArray(GX_VA_CLR0, LodCurrentObject + obj->mClrOffset, 4);
+            GXSetArray(GX_VA_CLR0, LodCurrentObject->getData<u8>(obj->mClrOffset), 4);
         }
         if (obj->mTexOffset != 0) {
             for (int i = 0; i < obj->mTexCount; i++) {
-                GXSetArray((GXAttr)(GX_VA_TEX0 + i), LodCurrentObject + obj->mTexOffset, 8);
+                GXSetArray((GXAttr)(GX_VA_TEX0 + i), LodCurrentObject->getData<u8>(obj->mTexOffset), 8);
             }
         }
         LodStateFlags &= ~2;
@@ -120,7 +120,7 @@ void LOD::LODObjectDraw::dispatchLodRecord(LodDrawObject* obj,
     LodStateFlags &= ~4;
 
     // Each command returns the next one.
-    LodCommand* cmd = (LodCommand*)((u8*)obj + obj->mCommandOffsets[LodObjectIndex]);
+    LodCommand* cmd = obj->getData<LodCommand>(obj->mCommandOffsets[LodObjectIndex]);
     for (int i = 0; i < count; i++) {
         cmd = sLodBatchDrawFuncTable[cmd->mType](cmd);
     }
@@ -128,11 +128,11 @@ void LOD::LODObjectDraw::dispatchLodRecord(LodDrawObject* obj,
 
 // True when a command of the current pass is shown at the current time of day.
 s32 LOD::LODObjectDraw::dispatchLodRecords(LodDrawObject* obj) {
-    LodCurrentObject = (u8*)obj;
+    LodCurrentObject = obj;
     s32 n = obj->mCommandCounts[LodObjectIndex];
     if (n != 0) {
         u8 flag = 0;
-        LodCommand* cmd = (LodCommand*)((u8*)obj + obj->mCommandOffsets[LodObjectIndex]);
+        LodCommand* cmd = obj->getData<LodCommand>(obj->mCommandOffsets[LodObjectIndex]);
         for (s32 i = 0; i < n; i++) {
             cmd = sLodCullFuncTable[cmd->mType](cmd, &flag);
         }
@@ -170,7 +170,7 @@ LodCommand* LOD::LODObjectDraw::renderLodBatch(LodCommand* cmd) {
     selectLodTexCoord(batch->mTexCoordSel);
     LOD::LODBillboard::applyLodRecState(batch->mStateIndex);
     LODGXState::setCurrentMtxCached(batch->mNodeMtx + 3);
-    GXCallDisplayList(LodCurrentObject + batch->mDisplayListOffset, batch->mDisplayListSize);
+    GXCallDisplayList(LodCurrentObject->getData<u8>(batch->mDisplayListOffset), batch->mDisplayListSize);
     return next;
 }
 
@@ -203,7 +203,7 @@ LodCommand* LOD::LODObjectDraw::renderLodBatchAlt(LodCommand* cmd) {
     uploadLodMatrix(batch->mMtxSet >> 1, batch->mMtxElem, &batch->mMtx);
     selectLodTexCoord(batch->mTexCoordSel);
     LOD::LODBillboard::applyLodRecState(batch->mStateIndex);
-    GXCallDisplayList(LodCurrentObject + batch->mDisplayListOffset, batch->mDisplayListSize);
+    GXCallDisplayList(LodCurrentObject->getData<u8>(batch->mDisplayListOffset), batch->mDisplayListSize);
     sCachedCurrentMtx = -1;
     return next;
 }
@@ -666,11 +666,11 @@ void LOD::LODObjectDraw::transformSpawnPosAlt(ml::CVec3* pos, ml::CVec3* corner,
 void LOD::LODObjectDraw::submitLodBillMtx(u32 idx, const LODElemDesc* elem,
                                                 u8 moverIndex) {
     LodDrawObject* obj = (LodDrawObject*)((u8*)LodBufferBase + LodTypeDescs[idx].mData);
-    LodCurrentObject = (u8*)obj;
+    LodCurrentObject = obj;
 
     buildLodRecordMatrices(obj);
 
-    LodNode* rec = (LodNode*)(LodCurrentObject + obj->mRecordOffset);
+    LodNode* rec = LodCurrentObject->getData<LodNode>(obj->mRecordOffset);
     ml::CMat34 work;
     work.set(elem->mMtx[0], elem->mMtx[1], elem->mMtx[2], elem->mPos.x,
              elem->mMtx[3], elem->mMtx[4], elem->mMtx[5], elem->mPos.y,

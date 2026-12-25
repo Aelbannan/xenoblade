@@ -28,9 +28,6 @@ void CalcWorld(
     math::MTX34 *pModelMtxArray, u32 *pModelMtxAttribArray, const u8 *pByteCode, const math::MTX34 *pBaseMtx,
     ResMdl mdl, AnmObjChr *pAnmChr, FuncObjCalcWorld *pFuncObj, u32 rootAttrib
 ) {
-#define pCalcCmd reinterpret_cast<const ResByteCodeData::CalcParams *>(pByteCode)
-#define pMtxDupCmd reinterpret_cast<const ResByteCodeData::MtxDupParams *>(pByteCode)
-
     u8 c;
 
     ChrAnmResult result;
@@ -60,6 +57,8 @@ void CalcWorld(
 
     while ((c = *pByteCode) != ResByteCodeData::END) {
         if (c == ResByteCodeData::CALC) {
+            const ResByteCodeData::CalcParams *pCalcCmd =
+                reinterpret_cast<const ResByteCodeData::CalcParams *>(pByteCode);
             u32 nodeID = (pCalcCmd->nodeIdHi << 8) + pCalcCmd->nodeIdLo;
 
             u32 parentMtxID = (pCalcCmd->parentMtxIdHi << 8) + pCalcCmd->parentMtxIdLo;
@@ -129,6 +128,8 @@ void CalcWorld(
             pByteCode += sizeof(ResByteCodeData::CalcParams);
 
         } else /* Assume MTXDUP */ {
+            const ResByteCodeData::MtxDupParams *pMtxDupCmd =
+                reinterpret_cast<const ResByteCodeData::MtxDupParams *>(pByteCode);
             u32 toMtxID = (pMtxDupCmd->toMtxIdHi << 8) + pMtxDupCmd->toMtxIdLo;
 
             u32 fromMtxID = (pMtxDupCmd->fromMtxIdHi << 8) + pMtxDupCmd->fromMtxIdLo;
@@ -157,9 +158,6 @@ void CalcWorld(
     if (pFuncObj != NULL) {
         pFuncObj->CheckCallbackC(pModelMtxArray, mdl);
     }
-
-#undef pCalcCmd
-#undef pMtxDupCmd
 }
 
 /******************************************************************************
@@ -175,10 +173,6 @@ void CalcSkinning(math::MTX34 *pModelMtxArray, u32 *pModelMtxAttribArray, const 
     // Allows struct offsets inside assembly
     using nw4r::math::MTX34;
 
-#define pWeightCmd reinterpret_cast<const ResByteCodeData::WeightParams *>(pByteCode)
-#define pWeightEntry reinterpret_cast<const ResByteCodeData::WeightEntry *>(pByteCode)
-#define pEvpMtxCmd reinterpret_cast<const ResByteCodeData::EvpMtxParams *>(pByteCode)
-
     u8 c;
 
     if (pByteCode == NULL) {
@@ -193,6 +187,8 @@ void CalcSkinning(math::MTX34 *pModelMtxArray, u32 *pModelMtxAttribArray, const 
 
     while ((c = *pByteCode) != ResByteCodeData::END) {
         if (c == ResByteCodeData::WEIGHT) {
+            const ResByteCodeData::WeightParams *pWeightCmd =
+                reinterpret_cast<const ResByteCodeData::WeightParams *>(pByteCode);
             u32 targetMtxID = (pWeightCmd->tgtIdHi << 8) + pWeightCmd->tgtIdLo;
             u32 numBlendMtx = pWeightCmd->numBlendMtx;
 
@@ -219,6 +215,8 @@ void CalcSkinning(math::MTX34 *pModelMtxArray, u32 *pModelMtxAttribArray, const 
             // clang-format on
 
             for (u32 i = 0; i < numBlendMtx; i++) {
+                const ResByteCodeData::WeightEntry *pWeightEntry =
+                    reinterpret_cast<const ResByteCodeData::WeightEntry *>(pByteCode);
                 u32 mtxID = (pWeightEntry->mtxIdHi << 8) + pWeightEntry->mtxIdLo;
 
                 u32 iraito = pWeightEntry->fWeight0 << 24 | pWeightEntry->fWeight1 << 16 | pWeightEntry->fWeight2 << 8 |
@@ -275,6 +273,8 @@ void CalcSkinning(math::MTX34 *pModelMtxArray, u32 *pModelMtxAttribArray, const 
             m._20 = m._21 = m._22 = m._23 = 0.0f;
 
             for (u32 i = 0; i < numBlendMtx; i++) {
+                const ResByteCodeData::WeightEntry *pWeightEntry =
+                    reinterpret_cast<const ResByteCodeData::WeightEntry *>(pByteCode);
                 u32 mtxID = (pWeightEntry->mtxIdHi << 8) + pWeightEntry->mtxIdLo;
 
                 u32 iraito = pWeightEntry->fWeight0 << 24 | pWeightEntry->fWeight1 << 16 | pWeightEntry->fWeight2 << 8 |
@@ -298,6 +298,8 @@ void CalcSkinning(math::MTX34 *pModelMtxArray, u32 *pModelMtxAttribArray, const 
 
 #endif
         } else /* Assume EVPMTX */ {
+            const ResByteCodeData::EvpMtxParams *pEvpMtxCmd =
+                reinterpret_cast<const ResByteCodeData::EvpMtxParams *>(pByteCode);
             u32 mtxID = (pEvpMtxCmd->mtxIdHi << 8) + pEvpMtxCmd->mtxIdLo;
             u32 nodeID = (pEvpMtxCmd->nodeIdHi << 8) + pEvpMtxCmd->nodeIdLo;
 
@@ -334,10 +336,6 @@ void CalcSkinning(math::MTX34 *pModelMtxArray, u32 *pModelMtxAttribArray, const 
             }
         } break;
     }
-
-#undef pWeightCmd
-#undef pWeightEntry
-#undef pEvpMtxCmd
 }
 
 } // namespace g3d

@@ -200,8 +200,7 @@ void* MemManager::MemRegion::allocateImpl(MemBlock* block, u32 buffer, u32 size,
     /* Split off the rest of the block that we will not use,
     which first involves creating a new block header. */
     else {
-        MemBlock* afterBlock = reinterpret_cast<MemBlock*>(
-            reinterpret_cast<u8*>(block) + blockSize);
+        MemBlock* afterBlock = block->getBlockAt(blockSize);
 
         std::memcpy(afterBlock, block, sizeof(MemBlock));
         afterBlock->size -= blockSize;
@@ -249,8 +248,7 @@ void* MemManager::MemRegion::allocateImpl(MemBlock* block, u32 buffer, u32 size,
 
     //Move the header if we created an aligned one
     if (offset != 0) {
-        MemBlock* alignedBlock = reinterpret_cast<MemBlock*>(
-            reinterpret_cast<u8*>(block) + offset);
+        MemBlock* alignedBlock = block->getBlockAt(offset);
 
         std::memmove(alignedBlock, block, sizeof(MemBlock));
         block = alignedBlock;
@@ -272,7 +270,7 @@ void* MemManager::MemRegion::allocateImpl(MemBlock* block, u32 buffer, u32 size,
         block->next = nullptr;
     }
     
-    return reinterpret_cast<void*>(block->getStartAddr());
+    return block->getData();
 }
 
 /*
@@ -338,8 +336,7 @@ MemBlock* MemManager::MemRegion::coalesceRecursive(MemBlock* block) {
 
     if (block->prev != nullptr) {
         //Blocks must be contiguous in memory
-        if (reinterpret_cast<u8*>(block) ==
-            reinterpret_cast<u8*>(prev) + prev->size) {
+        if (block == prev->getBlockAt(prev->size)) {
 
             //Previous block takes ownership
             prev->size += block->size;
@@ -908,7 +905,7 @@ void* MemManager::getMaxAllocData(ALLOC_HANDLE handle) {
         }
     }
 
-    return reinterpret_cast<void*>(maxBlock->getStartAddr());
+    return maxBlock->getData();
 }
 
 /*

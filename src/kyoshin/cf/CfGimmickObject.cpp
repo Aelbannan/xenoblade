@@ -1149,8 +1149,8 @@ inline bool cf::CfGimmickObject::pollNamePost(u16 id) {
 }
 
 void cf::CfGimmickObject::updateColliderMatrix() {
-    mCollider.BuildColliderMtx(&mPos.x, &mRot);
-    mClCollider.BuildColliderMtx(&mPos.x, &mRot);
+    mCollider.BuildColliderMtx(&mPos, &mRot);
+    mClCollider.BuildColliderMtx(&mPos, &mRot);
 }
 
 // Step 1: the conditions of the gimmick itself.

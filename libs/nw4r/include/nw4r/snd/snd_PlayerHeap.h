@@ -38,9 +38,9 @@ public:
 private:
     BasicSound* mSound;   // at 0x4
     SoundPlayer* mPlayer; // at 0x8
-    void* mStart;         // at 0xC
-    void* mUnk0x10;       // at 0x10
-    void* mEnd;           // at 0x14
+    void* mStart;         // at 0xC, start of the buffer
+    void* mEnd;           // at 0x10, end of the buffer
+    void* mCurrent;       // at 0x14, start of the next block
 
 public:
     NW4R_UT_LINKLIST_NODE_DECL(); // at 0x18

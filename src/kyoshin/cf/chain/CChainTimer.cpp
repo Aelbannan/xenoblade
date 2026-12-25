@@ -349,7 +349,7 @@ int cf::CChainState::start(cf::CfObjectActor* p1, cf::CfObjectActor* p2, u32 p3)
 // and pass the usage check.
 static inline int isConeReverseArts(cf::CfObjectActor* obj, int slot) {
     if (0 > slot || slot >= 8) return 0;
-    cf::CAttackParam* arts = (cf::CAttackParam*)obj->getArtsSet()->getParamAt(slot);
+    cf::CAttackParam* arts = obj->getArtsSet()->getParamAt(slot);
     if (arts->checkUse(obj, -2) != 0) return 0;
     return arts->mRangeType == cf::CAttackParam::ARTS_RANGE_TYPE_CONE_REVERSE;
 }
@@ -362,10 +362,10 @@ static inline int isMissingSlot(cf::CfObjectActor* obj, int slot) {
 // Usage check of an arts slot; slot 8 is the talent arts.
 static inline int checkSlotArts(cf::CfObjectActor* obj, int slot, int flags) {
     if (slot < 8) {
-        return ((cf::CAttackParam*)obj->getArtsSet()->getParamAt(slot))->checkUse(obj, flags);
+        return obj->getArtsSet()->getParamAt(slot)->checkUse(obj, flags);
     }
     if (slot == 8) {
-        return ((cf::CAttackParam*)obj->getArtsSet()->getArtsParamRC(2, 0))->checkUse(obj, flags);
+        return obj->getArtsSet()->getArtsParamRC(2, 0)->checkUse(obj, flags);
     }
     return 0;
 }

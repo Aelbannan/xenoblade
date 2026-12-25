@@ -63,7 +63,7 @@ CColiTriangle* sColiTriangles;
 CColiTriangle* sColiMeshTriangles;   // those of the current mesh
 ml::CVec3* sColiExtraVertices;
 CColiTreeNode* sColiTreeNodes;
-const u8* sColiSpec;
+const CColiProcTarget* sColiSpec;
 CColiMeshEntry* sColiMeshEntry;
 u32 sColiShapeColumn[2];
 
@@ -217,12 +217,12 @@ void CColiObject::setMeshTables(const CColiProcTarget* spec) {
         sColiExtraVertices = spec->getData<ml::CVec3>(spec->extraVerticesOff);
         sColiTreeNodes = spec->getData<CColiTreeNode>(spec->treeOff);
     }
-    sColiSpec = (const u8*)spec;
+    sColiSpec = spec;
 }
 
 void CColiObject::beginShape(u32 v, CColiEntry* entry) {
     u16 flag = entry->flags;
-    this->mpProc->mName = (const char*)sColiSpec + entry->dataOff;
+    this->mpProc->mName = sColiSpec->getData<char>(entry->dataOff);
     if (flag & COLI_ENTRY_MOVING) {
         mFlags |= COLI_OBJECT_MOVING_SHAPE;
     } else {
@@ -1067,7 +1067,7 @@ inline void CColiObject::hitTriangles(int count, const u16* ids) {
 
 inline void CColiObject::hitTree(CColiTreeNode* obj) {
     if (obj->axis == CColiTreeNode::LEAF) {
-        hitTriangles(obj->count, (const u16*)(sColiSpec + obj->trianglesOff));
+        hitTriangles(obj->count, (const u16*)((const u8*)sColiSpec + obj->trianglesOff));
         return;
     }
     if (mLocalA.v[obj->axis] >=
@@ -1098,7 +1098,7 @@ inline void CColiObject::castTriangles(int count, const u16* ids) {
 
 inline void CColiObject::castTree(CColiTreeNode* obj) {
     if (obj->axis == CColiTreeNode::LEAF) {
-        castTriangles(obj->count, (const u16*)(sColiSpec + obj->trianglesOff));
+        castTriangles(obj->count, (const u16*)((const u8*)sColiSpec + obj->trianglesOff));
         return;
     }
     if (mLocalMin.v[obj->axis] <= obj->split + obj->size &&

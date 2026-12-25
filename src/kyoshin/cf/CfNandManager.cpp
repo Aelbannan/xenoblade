@@ -44,7 +44,7 @@ unsigned short gNandTeardownFlag;
 // name-guess: read from the save image in NandRestore, copied to gmPauseFlags 0x8000 and cleared by CfGameManager after
 // the load
 unsigned short gCfNandRestoredEventFlag;
-unsigned int gNandDirEntryCount;  // name-guess: number of entries that nand.readdir found
+u32 gNandDirEntryCount;  // name-guess: number of entries that nand.readdir found
 u8* gpCfNandCaptureBuf;
 u8* gpCfNandCaptureBufTail;
 
@@ -539,7 +539,7 @@ int NandCheckSave(CfNandSaveImage* image) {
             result = 0;
         }
     } else if (version == 0x70001) {
-        crc = mtl::MemManager::calculateCrc((const u8*)&image->slot, sizeof(CfNandSaveBuf));
+        crc = mtl::MemManager::calculateCrc(&image->slot, sizeof(CfNandSaveBuf));
         if (crc != image->slotTag.crc) {
             result = 0;
         }
@@ -551,15 +551,15 @@ int NandCheckSave(CfNandSaveImage* image) {
         if (crc != image->gameTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&image->progress, 0xC);
+        crc = mtl::MemManager::calculateCrc(&image->progress, 0xC);
         if (crc != image->timeTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&image->snapshot, 0x34);
+        crc = mtl::MemManager::calculateCrc(&image->snapshot, 0x34);
         if (crc != image->partyTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&image->camBlock, 0x10);
+        crc = mtl::MemManager::calculateCrc(&image->camBlock, 0x10);
         if (crc != image->camTag.crc) {
             result = 0;
         }
@@ -567,11 +567,11 @@ int NandCheckSave(CfNandSaveImage* image) {
         if (crc != image->itemTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&image->wthrBlock, 0x10);
+        crc = mtl::MemManager::calculateCrc(&image->wthrBlock, 0x10);
         if (crc != image->wthrTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&image->sndArea, 0x10);
+        crc = mtl::MemManager::calculateCrc(&image->sndArea, 0x10);
         if (crc != image->sndTag.crc) {
             result = 0;
         }
@@ -579,7 +579,7 @@ int NandCheckSave(CfNandSaveImage* image) {
         if (crc != image->mineTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&image->names, 0x234);
+        crc = mtl::MemManager::calculateCrc(&image->names, 0x234);
         if (crc != image->tboxTag.crc) {
             result = 0;
         }
@@ -597,27 +597,27 @@ int NandCheckSave(CfNandSaveImage* image) {
         if (crc != v1->gameTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&v1->progress, 0xC);
+        crc = mtl::MemManager::calculateCrc(&v1->progress, 0xC);
         if (crc != v1->timeTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&v1->snapshot, 0x34);
+        crc = mtl::MemManager::calculateCrc(&v1->snapshot, 0x34);
         if (crc != v1->partyTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&v1->camBlock, 0x10);
+        crc = mtl::MemManager::calculateCrc(&v1->camBlock, 0x10);
         if (crc != v1->camTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&v1->itemBlob, 0x157D0);
+        crc = mtl::MemManager::calculateCrc(&v1->itemBlob, 0x157D0);
         if (crc != v1->itemTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&v1->wthrBlock, 0x10);
+        crc = mtl::MemManager::calculateCrc(&v1->wthrBlock, 0x10);
         if (crc != v1->wthrTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&v1->sndArea, 0x10);
+        crc = mtl::MemManager::calculateCrc(&v1->sndArea, 0x10);
         if (crc != v1->sndTag.crc) {
             result = 0;
         }
@@ -625,7 +625,7 @@ int NandCheckSave(CfNandSaveImage* image) {
         if (crc != v1->mineTag.crc) {
             result = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&v1->names, 0x234);
+        crc = mtl::MemManager::calculateCrc(&v1->names, 0x234);
         if (crc != v1->tboxTag.crc) {
             result = 0;
         }
@@ -718,37 +718,37 @@ int CfNandSaveImage::apply() {
         } else if (v1->gameTag.length != 0x6C50) {
             ok = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&v1->progress, 0xC);
+        crc = mtl::MemManager::calculateCrc(&v1->progress, 0xC);
         if (crc != v1->timeTag.crc) {
             ok = 0;
         } else if (v1->timeTag.length != 0x30) {
             ok = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&v1->snapshot, 0x34);
+        crc = mtl::MemManager::calculateCrc(&v1->snapshot, 0x34);
         if (crc != v1->partyTag.crc) {
             ok = 0;
         } else if (v1->partyTag.length != 0x50) {
             ok = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&v1->camBlock, 0x10);
+        crc = mtl::MemManager::calculateCrc(&v1->camBlock, 0x10);
         if (crc != v1->camTag.crc) {
             ok = 0;
         } else if (v1->camTag.length != 0x30) {
             ok = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&v1->itemBlob, 0x157D0);
+        crc = mtl::MemManager::calculateCrc(&v1->itemBlob, 0x157D0);
         if (crc != v1->itemTag.crc) {
             ok = 0;
         } else if (v1->itemTag.length != 0x157F0) {
             ok = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&v1->wthrBlock, 0x10);
+        crc = mtl::MemManager::calculateCrc(&v1->wthrBlock, 0x10);
         if (crc != v1->wthrTag.crc) {
             ok = 0;
         } else if (v1->wthrTag.length != 0x30) {
             ok = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&v1->sndArea, 0x10);
+        crc = mtl::MemManager::calculateCrc(&v1->sndArea, 0x10);
         if (crc != v1->sndTag.crc) {
             ok = 0;
         } else if (v1->sndTag.length != 0x30) {
@@ -760,7 +760,7 @@ int CfNandSaveImage::apply() {
         } else if (v1->mineTag.length != 0x3B0) {
             ok = 0;
         }
-        crc = mtl::MemManager::calculateCrc((const u8*)&v1->names, 0x234);
+        crc = mtl::MemManager::calculateCrc(&v1->names, 0x234);
         if (crc != v1->tboxTag.crc) {
             ok = 0;
         } else if (v1->tboxTag.length != 0x410) {
@@ -1150,7 +1150,7 @@ void cf::CfNandManager::flushEvents() {
         if (type == 17) {
             gNandDirEntryCount = 0;
             mPending.mPayload = sNandDirEntryBuffer;
-            nand.readdir((char*)sNandDirEntryBuffer, 0x200, (u32*)&gNandDirEntryCount);
+            nand.readdir((char*)sNandDirEntryBuffer, 0x200, &gNandDirEntryCount);
             return;
         }
         if (type == 3) {

@@ -21,7 +21,7 @@ namespace fastcast {
  ******************************************************************************/
 inline f32 U8_0ToF32(const u8* pPtr) {
     f32 x;
-    OSu8tof32(const_cast<u8*>(pPtr), &x);
+    OSu8tof32(pPtr, &x);
     return x;
 }
 
@@ -32,7 +32,7 @@ inline f32 U8_0ToF32(const u8* pPtr) {
  ******************************************************************************/
 inline f32 U16_0ToF32(const u16* pPtr) {
     f32 x;
-    OSu16tof32(const_cast<u16*>(pPtr), &x);
+    OSu16tof32(pPtr, &x);
     return x;
 }
 

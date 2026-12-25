@@ -298,10 +298,9 @@ static inline int damageFlags(const cf::CActorMove* m) {
 }
 
 // Whether a pointer lies in main memory.
-static inline int IsValidPtr(const void* p) {
-    int ok = 0;
-    if (((u32)p & 3) == 0 && (u32)p >= 0x80000000u && (u32)p < 0x93800000u) ok = 1;
-    return ok;
+static inline bool IsValidPtr(const void* p) {
+    u32 address = (u32)p;
+    return (address & 3) == 0 && address >= 0x80000000u && address < 0x93800000u;
 }
 
 namespace cf {
@@ -2483,7 +2482,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
                     break;
                 case cf::CAttackParam::ARTS_PROC_DOWN:
                     ev.mGiverId = attacker->mObjectId;
-                    ev.mSourceKey = (u32)subObj;
+                    ev.mSourceArts = subObj;
                     ev.mId = 0x10;
                     ev.mValue = 0;
                     ev.mTimeLeft = (f32)subObj->mSpVal1;
@@ -2496,7 +2495,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
                     break;
                 case cf::CAttackParam::ARTS_PROC_DOWN_OTHERS: {
                     ev.mGiverId = attacker->mObjectId;
-                    ev.mSourceKey = (u32)subObj;
+                    ev.mSourceArts = subObj;
                     ev.mId = 0x10;
                     ev.mValue = 3;
                     ev.mTimeLeft = 3.0f;
@@ -2513,7 +2512,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
                 }
                 case cf::CAttackParam::ARTS_PROC_DOWN_FIXED:
                     ev.mGiverId = attacker->mObjectId;
-                    ev.mSourceKey = (u32)subObj;
+                    ev.mSourceArts = subObj;
                     ev.mId = 0x10;
                     ev.mValue = 3;
                     ev.mTimeLeft = 3.0f;
@@ -2522,7 +2521,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
                     break;
                 case cf::CAttackParam::ARTS_PROC_FAINT:
                     ev.mGiverId = attacker->mObjectId;
-                    ev.mSourceKey = (u32)subObj;
+                    ev.mSourceArts = subObj;
                     ev.mId = 0x0F;
                     ev.mValue = 0;
                     ev.mTimeLeft = (f32)subObj->mSpVal1;
@@ -2535,7 +2534,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
                     break;
                 case cf::CAttackParam::ARTS_PROC_EVENT_DC:
                     ev.mGiverId = attacker->mObjectId;
-                    ev.mSourceKey = (u32)subObj;
+                    ev.mSourceArts = subObj;
                     ev.mId = 0xDC;
                     ev.mValue = subObj->mSpVal1;
                     if (subObj->mFlags & 0x800) {
@@ -2546,7 +2545,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
                     break;
                 case cf::CAttackParam::ARTS_PROC_EVENT_DEFAULT:
                     ev.mGiverId = attacker->mObjectId;
-                    ev.mSourceKey = (u32)subObj;
+                    ev.mSourceArts = subObj;
                     ev.mId = (s32)subObj->mSpVal1;
                     ev.mValue = subObj->mSpVal2;
                     ev.mTimeLeft = subObj->getStatusTime();
@@ -2573,7 +2572,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
                 cf::CBattleStateEntry ev;
                 std::memset(&ev, 0, sizeof(ev));
                 ev.mGiverId = attacker->mObjectId;
-                ev.mSourceKey = (u32)subObj;
+                ev.mSourceArts = subObj;
                 ev.mId = subObj->mStType;
                 ev.mValue = subObj->getStatusValue();
                 ev.mValue2 = subObj->mStVal2;
@@ -2951,7 +2950,7 @@ void cf::CBattleManager::dispatchBattleMove(cf::CfObjectActor* actor, cf::CfObje
                 // A guarded status stays.
             } else {
                 cf::CBattleStateEntry* entryC1 = actor->findStatusEntry(0xC1);
-                if (entryC1->mSourceKey != (u32)sub) {
+                if (entryC1->mSourceArts != sub) {
                     actor->clearStatusId(0xC1);
                 }
             }
@@ -2971,6 +2970,27 @@ void cf::CBattleManager::dispatchBattleMove(cf::CfObjectActor* actor, cf::CfObje
                     }
                 }
             }
+        }
+    }
+}
+
+// name-guess: fires the status `id` when the attacker has `status` and the roll of the hit is below its chance.
+// `value`: 0 = the value of the attacker's status. `periodic`: it acts again every two seconds.
+inline void cf::CBattleManager::emitHitStatus(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move,
+                                              cf::CBattleStateEntry& ev, s32 bonus, u32 status, u16 id, s32 value, bool periodic) {
+    if (attacker->isStatusActive(status)) {
+        cf::CBattleStateEntry* entry = attacker->findStatusEntry(status);
+        s32 chance = entry->mRate;
+        if (entry->mSource == 0x4000) chance += bonus;
+        if ((s32)move->mRolls[9] < chance) {
+            std::memset(&ev, 0, sizeof(ev));
+            ev.mGiverId = attacker->mObjectId;
+            ev.mId = id;
+            ev.mValue = value != 0 ? value : entry->mValue;
+            ev.mTimeLeft = 10.0f;
+            if (periodic) ev.mInterval = 2.0f;
+            ev.mSource = 0x8000;
+            applyBattleEvent(attacker, target, &ev, move);
         }
     }
 }
@@ -3093,32 +3113,15 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                     bonus = attacker->findStatusEntry(0xA0)->mValue;
                 }
 
-#define EMIT_TAG(tag, evType, value, extra)                                          \
-    if (attacker->isStatusActive(tag)) {                                \
-        cf::CBattleStateEntry* entry = attacker->findStatusEntry(tag); \
-        s32 chance = entry->mRate;                                                   \
-        if (entry->mSource == 0x4000) chance += bonus;                                 \
-        if ((s32)move->mRolls[9] < chance) {                                          \
-            std::memset(&ev, 0, sizeof(ev));                                         \
-            ev.mGiverId = attacker->mObjectId;                                         \
-            ev.mId = evType;                                                       \
-            ev.mValue = value;                                                        \
-            ev.mTimeLeft = 10.0f;                                                        \
-            extra                                                                    \
-            ev.mSource = 0x8000;                                                       \
-            applyBattleEvent(attacker, target, &ev, move);                              \
-        }                                                                            \
-    }
-
-                EMIT_TAG(0xA3, 0x52, entry->mValue, )
-                EMIT_TAG(0xA4, 0x53, entry->mValue, )
-                EMIT_TAG(0xA5, 0x54, entry->mValue, )
-                EMIT_TAG(0xAC, 0x3C, entry->mValue, )
-                EMIT_TAG(0xAD, 0x3D, entry->mValue, )
-                EMIT_TAG(0x7E, 0x66, entry->mValue, ev.mInterval = 2.0f;)
-                EMIT_TAG(0x7F, 0x67, entry->mValue, ev.mInterval = 2.0f;)
-                EMIT_TAG(0x80, 0x68, entry->mValue, ev.mInterval = 2.0f;)
-                EMIT_TAG(0x81, 0x69, entry->mValue, ev.mInterval = 2.0f;)
+                emitHitStatus(attacker, target, move, ev, bonus, 0xA3, 0x52, 0, false);
+                emitHitStatus(attacker, target, move, ev, bonus, 0xA4, 0x53, 0, false);
+                emitHitStatus(attacker, target, move, ev, bonus, 0xA5, 0x54, 0, false);
+                emitHitStatus(attacker, target, move, ev, bonus, 0xAC, 0x3C, 0, false);
+                emitHitStatus(attacker, target, move, ev, bonus, 0xAD, 0x3D, 0, false);
+                emitHitStatus(attacker, target, move, ev, bonus, 0x7E, 0x66, 0, true);
+                emitHitStatus(attacker, target, move, ev, bonus, 0x7F, 0x67, 0, true);
+                emitHitStatus(attacker, target, move, ev, bonus, 0x80, 0x68, 0, true);
+                emitHitStatus(attacker, target, move, ev, bonus, 0x81, 0x69, 0, true);
 
                 if (attacker->isStatusActive(0x82)) {
                     cf::CBattleStateEntry* entry = attacker->findStatusEntry(0x82);
@@ -3146,12 +3149,10 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                     }
                 }
 
-                EMIT_TAG(0xA9, 0x07, 0x4B, )
-                EMIT_TAG(0xAA, 0x12, entry->mValue, )
-                EMIT_TAG(0xA6, 0x04, 0x32, )
-                EMIT_TAG(0xA7, 0x06, entry->mValue, )
-
-#undef EMIT_TAG
+                emitHitStatus(attacker, target, move, ev, bonus, 0xA9, 0x07, 0x4B, false);
+                emitHitStatus(attacker, target, move, ev, bonus, 0xAA, 0x12, 0, false);
+                emitHitStatus(attacker, target, move, ev, bonus, 0xA6, 0x04, 0x32, false);
+                emitHitStatus(attacker, target, move, ev, bonus, 0xA7, 0x06, 0, false);
 
                 if (!(move->mFlags[0].flags & 0x40)) {
                     cf::CBattleStateEntry* entry = attacker->findStatusEntry(0xCF);
@@ -3484,7 +3485,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                                 cf::CBattleStateEntry ev;
                                 std::memset(&ev, 0, sizeof(ev));
                                 ev.mGiverId = attacker->mObjectId;
-                                ev.mSourceKey = (u32)sub;
+                                ev.mSourceArts = sub;
                                 ev.mId = 0xF;
                                 ev.mGroup = 0xF;
                                 if (emitBattleMoveEvents(attacker, target, &ev, &localMove) != 0) {
@@ -3902,7 +3903,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
         cf::CBattleStateEntry ev;
         std::memset(&ev, 0, sizeof(ev));
         ev.mGiverId = actor->mObjectId;
-        ev.mSourceKey = (u32)sub;
+        ev.mSourceArts = sub;
         ev.mId = sub->mStType;
         ev.mValue = sub->getStatusValue();
         ev.mValue2 = sub->mStVal2;
@@ -3934,7 +3935,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             break;
         case cf::CAttackParam::ARTS_PROC_DOWN:
             ev.mGiverId = actor->mObjectId;
-            ev.mSourceKey = (u32)sub;
+            ev.mSourceArts = sub;
             ev.mId = 0x10;
             ev.mValue = 0;
             ev.mTimeLeft = (f32)sub->mSpVal1;
@@ -3947,7 +3948,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             break;
         case cf::CAttackParam::ARTS_PROC_DOWN_OTHERS: {
             ev.mGiverId = actor->mObjectId;
-            ev.mSourceKey = (u32)sub;
+            ev.mSourceArts = sub;
             ev.mId = 0x10;
             ev.mValue = 3;
             ev.mTimeLeft = 3.0f;
@@ -3964,7 +3965,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
         }
         case cf::CAttackParam::ARTS_PROC_DOWN_FIXED:
             ev.mGiverId = actor->mObjectId;
-            ev.mSourceKey = (u32)sub;
+            ev.mSourceArts = sub;
             ev.mId = 0x10;
             ev.mValue = 3;
             ev.mTimeLeft = 3.0f;
@@ -3976,7 +3977,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             break;
         case cf::CAttackParam::ARTS_PROC_FAINT:
             ev.mGiverId = actor->mObjectId;
-            ev.mSourceKey = (u32)sub;
+            ev.mSourceArts = sub;
             ev.mId = 0x0F;
             ev.mValue = 0;
             ev.mTimeLeft = (f32)sub->mSpVal1;
@@ -4000,7 +4001,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             break;
         case cf::CAttackParam::ARTS_PROC_EVENT_DC:
             ev.mGiverId = actor->mObjectId;
-            ev.mSourceKey = (u32)sub;
+            ev.mSourceArts = sub;
             ev.mId = 0xDC;
             ev.mValue = sub->mSpVal1;
             if (sub->mFlags & 0x800) {
@@ -4011,7 +4012,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             break;
         case cf::CAttackParam::ARTS_PROC_EVENT_DEFAULT:
             ev.mGiverId = actor->mObjectId;
-            ev.mSourceKey = (u32)sub;
+            ev.mSourceArts = sub;
             ev.mId = (s32)sub->mSpVal1;
             ev.mValue = sub->mSpVal2;
             ev.mTimeLeft = sub->getStatusTime();
@@ -4024,7 +4025,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
             break;
         case cf::CAttackParam::ARTS_PROC_EVENT_C1:
             ev.mGiverId = actor->mObjectId;
-            ev.mSourceKey = (u32)sub;
+            ev.mSourceArts = sub;
             ev.mId = 0xC1;
             ev.mTimeLeft = 5.0f;
             applyBattleEvent(actor, actor, &ev, move);
@@ -4137,7 +4138,7 @@ void cf::CBattleManager::followUpBattleMove(cf::CfObjectActor* actor, cf::CfObje
             cf::CBattleStateEntry ev;
             std::memset(&ev, 0, sizeof(ev));
             ev.mGiverId = actor->mObjectId;
-            ev.mSourceKey = (u32)sub;
+            ev.mSourceArts = sub;
             ev.mId = 0x12E;
             ev.mValue = type;
             ev.mTimeLeft = 5.0f;
@@ -4703,13 +4704,13 @@ static inline bool rollStatusGuard(cf::CfObjectActor* actor, u32 id, cf::CActorM
 }
 
 // Checks whether a battle event of a move takes hold of actorB, and works out the values that depend on both actors.
-// Sets the resisted or immune flag of the move when it does not. The three ways out at the end stay gotos: returns or
-// an inlined check change the code.
+// Sets the resisted or immune flag of the move when it does not. The three ways out at the end stay gotos: retail has
+// each of them once, but one copy for each plain return in front of them.
 s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA, cf::CfObjectActor* actorB, cf::CBattleStateEntry* evt, cf::CActorMove* stat) {
     cf::CActorStats* a224 = actorA->getCurrentStats();
     actorB->getCurrentStats();
 
-    cf::CAttackParam* subObj = (cf::CAttackParam*)evt->mSourceKey;
+    cf::CAttackParam* subObj = evt->mSourceArts;
     if (subObj == nullptr && stat != nullptr) {
         subObj = stat->mArts;
     }

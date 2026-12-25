@@ -688,7 +688,7 @@ void GXLoadTexObj(const GXTexObj* obj, GXTexMapID id) {
     GXLoadTexObjPreLoaded((GXTexObj*)obj, r, id);
 }
 
-void GXInitTlutObj(GXTlutObj* tlut_obj, void* lut, GXTlutFmt fmt, u16 n_entries) {
+void GXInitTlutObj(GXTlutObj* tlut_obj, const void* lut, GXTlutFmt fmt, u16 n_entries) {
     u32 tlut;
     u32 loadTlut0;
     GX_SETUP_TLUTOBJ(t, tlut_obj);

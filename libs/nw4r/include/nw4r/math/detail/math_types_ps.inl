@@ -42,17 +42,11 @@
 
 #if defined(__MWERKS__) && !defined(NONMATCHING)
 
-// The sin/cos table (256 entries of {sin_val, cos_val, sin_delta,
-// cos_delta} = 16 bytes each), defined in math_triangular.cpp.
-namespace detail {
-extern const f32 gSinCosTbl[];
-}
-
 // clang-format off
 
 MTX34* MTX34RotXYZFIdx(register MTX34* pMtx, register f32 fx, register f32 fy, register f32 fz) {
     u32 work;
-    register const f32* pTbl = detail::gSinCosTbl;
+    register const detail::SinCosSample* pTbl = detail::gSinCosTbl;
     register __vec2x32float__ idxmax = 65536.0f;
     register __vec2x32float__ neg_idxmax, c_zero, abs_fxy;
     register f32 abs_fz;

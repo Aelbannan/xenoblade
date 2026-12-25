@@ -48,9 +48,8 @@ public:
         // Lay the curve of an edge between near[1] and near[2].
         void setA(reslist<POINT>::iterator* near);
         void setB(reslist<POINT>::iterator* near);
-        // `h`: the four weights of one row of the cubic table.
-        void evalA(ml::CVec3& out, const f32* h) const;
-        void evalB(ml::CVec3& out, const f32* h) const;
+        // Writes the next vertex of each edge: row `i` of the cubic table.
+        void eval(CETrailVertex& a, CETrailVertex& b, s16 i) const;
 
         f32* m_buffer;       // 0x00: cubic table, four weights for each step
         ml::CVec3 m_posA[2]; // 0x04: through the m_posA of the points
@@ -70,7 +69,6 @@ public:
         void build(reslist<POINT>& points, u8* color, bool fade, bool textured,
                    const ml::CVec4& texOfs, const ml::CVec4& texScale);
         void setCurves(reslist<POINT>::iterator* near);
-        void evalCurves(CETrailVertex& a, CETrailVertex& b, s16 i);
         bool getNeighbours(reslist<POINT>& points, reslist<POINT>::iterator it,
                            reslist<POINT>::iterator& prev, reslist<POINT>::iterator& cur,
                            reslist<POINT>::iterator& next, reslist<POINT>::iterator& next2);

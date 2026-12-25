@@ -41,7 +41,7 @@ public:
     virtual BasicPlayer& GetBasicPlayer(); // at 0x68
     virtual const BasicPlayer& GetBasicPlayer() const; // at 0x6C
 
-    int Setup(StrmBufferPool* pPool, int voices, u16 unk);
+    int Setup(StrmBufferPool* pPool, int channels, u16 trackMask);
     bool Prepare(StrmPlayer::StartOffsetType offsetType, s32 offset,
                  ut::FileStream* pStream);
     void InitParam();

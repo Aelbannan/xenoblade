@@ -58,7 +58,7 @@ void EffectNode::updateNodeChain(f32 f) {
     for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
         node->updateNodeToneLight(f);
         if (!(f <= 0.0f)) {
-            if (!node->flags.b15) {
+            if (!node->flags.mAlive) {
                 if (findLinkSlot(node)) {
                     unlinkChainNode();
                 }

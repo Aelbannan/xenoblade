@@ -16,7 +16,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" definitions (forced names) | 0 |
 | ad-hoc C++ `extern` declarations in `.cpp` | 84 |
 | `self`/register-style params | 7 |
-| `void*` (params + locals) | 1015 |
+| `void*` (params + locals) | 1013 |
 | raw pointer offset arithmetic | 7 |
 | deref-through-cast arithmetic | 2 |
 | inline asm / `register` | 117 |
@@ -25,7 +25,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | goto | 99 |
 | member functions written as free `Owner_name(Owner*)` functions | 7 |
 | `reinterpret_cast` (project C++: `src/`, `include/`, `libs/monolib/`) | 137 |
-| C-style class-pointer casts `(CFoo*)x` (project C++) | 339 |
+| C-style class-pointer casts `(CFoo*)x` (project C++) | 338 |
 | C-style primitive-pointer casts `(u32*)x` (project C++) | 250 |
 | inline pointer-cast type-punning (`*(u32*)&x`) | 16 |
 | manual vtable / indirect fn-ptr call casts | 0 |
@@ -67,18 +67,18 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 14714 | 3672728 |
-| **clean** | 4174 | 1057120 |
-| accepted but dirty | 464 | 236112 |
-| accepted, body unlocated | 10076 | 2379496 |
+| **clean** | 4160 | 1056780 |
+| accepted but dirty | 462 | 235816 |
+| accepted, body unlocated | 10092 | 2380132 |
 
-- Clean TUs (every target clean): **76** / 722
+- Clean TUs (every target clean): **77** / 722
 
 Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
 | void* | 289 |
-| c-ptr-cast | 52 |
+| c-ptr-cast | 50 |
 | const-cast | 44 |
 | c-prim-ptr | 42 |
 | ptr-to-int | 29 |
@@ -499,8 +499,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CInfoCf.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CInfoCf.hpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CItem.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 16 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 7 | 0 |
-| src/kyoshin/cf/CMcaFile.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CMcaFile.hpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CMcaFile.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CPcEffect07.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CSuddenCommu.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CTaskCulling.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -20532,7 +20531,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/CMcaFile.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 2,
+  "c_style_ptr_cast": 1,
   "char_literal_cast": 0,
   "const_cast": 0,
   "cpp_undef": 0,
@@ -20575,8 +20574,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "void_ptr": 2
+  "self_assign": 0
  },
  "src/kyoshin/cf/CPartsChange.cpp": {
   "asm_insn_shim": 0,

@@ -260,7 +260,7 @@ int CfResBuffer::loadFileEventTable(u16 arg1, u32 arg2, u32*, u32) {
     cf::CtrlObjectParamWork* work = cf::CtrlObjectParamWork::getInstance();
     cf::CtrlObjectParamWork::setMap(Tok_GetParam1(arg2), Tok_GetParam2(arg2), mManager->mScriptName.c_str());
     mManager->createMap(work->mMap.mId.mMapId, work->mMap.mId.mAreaId);
-    cf::CfScript_LoadSlot0(mManager->mScriptName.c_str());
+    cf::CfScriptManager::loadMapScript(mManager->mScriptName.c_str());
     gmGameFlags |= 0x2000;
     return 0;
 }
@@ -299,7 +299,7 @@ cf::CfRes::tryLoadSe(((u32)gmAreaId << 10) | (((u32)gmMapId << 20) | 0x98000000)
 cf::CfRes::tryLoadSe(((u32)gmAreaId << 10) | (((u32)gmMapId << 20) | 0x98000000), 5);
     }
     if (!(gmPauseFlags & 0x2000000)) {
-        cf::CfScript_FlagSlot0();
+        cf::CfScriptManager::startMapScript();
         pushRec(6, 2, 0, 0, 0);
         pushRec(0x19, 0, 0, 0, 0);
         pushRec(0x1a, 0, 0, 0, 0);
@@ -574,7 +574,7 @@ int CfResBuffer::openMenu12(u16 p1, u32 p2, u32* p3, u32 p4) {
     }
     gmGameFlags &= ~0x100;
     cf::CfGameManager::endEvent(0);
-    cf::CfScript_ClearReq2();
+    cf::CfScriptManager::clearEventScript();
     gmSetMono(0);
     return 0;
 }

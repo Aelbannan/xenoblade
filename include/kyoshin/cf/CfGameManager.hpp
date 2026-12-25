@@ -125,7 +125,7 @@ namespace cf{
         // Player 0 displacement over the last frame (updateField).
         ml::CVec3 mPlayerMove; // 0x18
         f32 mWarpYaw;          // 0x24
-        // Script/event name: CfScript_MakeName writes it, enterMap formats it.
+        // Script/event name: CfScriptManager::makeName writes it, enterMap formats it.
         ml::FixStr<64> mScriptName;
         // Map name, "%02d%02d"-style (requestMap).
         ml::FixStr<16> mMapName;

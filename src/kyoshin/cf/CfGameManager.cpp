@@ -629,7 +629,7 @@ void cf::CfGameManager::checkPauseButton() {
 
     if (gmTestGameFlags(0x40000)) {
         int resourceReady;
-        if (gmTestGameFlags(0x8000) && cf::CfScript_TestMask(0x20) == 0) {
+        if (gmTestGameFlags(0x8000) && cf::CfScriptManager::testEventFlags(0x20) == 0) {
             resourceReady = 0;
         } else {
             resourceReady = areObjectsReady();
@@ -1074,9 +1074,9 @@ void cf::CfGameManager::leaveScene() {
     CfRes::tryGetMapObjEntry()->update(false, false, false);
     CfObjectSelectorData::getInstance()->resetState();
     cf::CBattleManager::getInstance()->resetBattleState();
-    cf::CfScript_ClearReq0();
-    cf::CfScript_ClearReq1();
-    cf::CfScript_ClearReq2();
+    cf::CfScriptManager::clearMapScript();
+    cf::CfScriptManager::clearAreaScript();
+    cf::CfScriptManager::clearEventScript();
     gmGameFlags = gmGameFlags & 0x505B0208;
     gmPauseFlags = gmPauseFlags & 0xFBFFF430;
     clearNpcRowBitmap();
@@ -1131,7 +1131,7 @@ cf::CfGameManager* cf::CfGameManager::init(CScnNw4r* scene, CView* view, bool ha
     KyoshinHeap::init();
     clearNpcRowBitmap();
     gmInitManager();
-    cf::CfScript_InitMgr();
+    cf::CfScriptManager::initInstance();
     mgr->createSubsystems(scene);
     initTextCallbacks();
     registerTextCallback(&cf::CfGameManager::tick, 0);
@@ -1142,7 +1142,7 @@ cf::CfGameManager* cf::CfGameManager::init(CScnNw4r* scene, CView* view, bool ha
     cf::CfGameManager::loadCharResources(gmLeaderId, &fallback, 4);
     CfRes::tryLoadEffect(packResourceId(14, 1), 4);
     CfRes::tryLoadSe(packResourceId(18, 1), 5);
-    cf::CfScript_InitPath(1);
+    cf::CfScriptManager::initPath(1);
     return mgr;
 }
 
@@ -1333,7 +1333,7 @@ void cf::CfGameManager::teardown() {
     }
     gmScene = nullptr;
     gmGameFlags &= ~0x30000;
-    cf::CfScript_ResetMgr();
+    cf::CfScriptManager::resetInstance();
     CfObjectSelectorData::getInstance()->resetState();
     (manager)->resetManagerState();
     initSharedBuf();
@@ -1389,9 +1389,9 @@ void cf::CfGameManager::fadeOutGameEffects() {
 void cf::CfGameManager::enterMap(int mapId, int areaId, const char* name, int nameIndex,
                                       int restore) {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
-    cf::CfScript_ClearReq0();
-    cf::CfScript_ClearReq1();
-    cf::CfScript_ClearReq2();
+    cf::CfScriptManager::clearMapScript();
+    cf::CfScriptManager::clearAreaScript();
+    cf::CfScriptManager::clearEventScript();
     gmEnabledPadFlags |= 0xFFFFFFFF;
     gmBgmTimer = 0.0f;
     clearBgmEntries();
@@ -1849,7 +1849,7 @@ void cf::CfGameManager::updateField() {
     CfGameManager* manager = getInstance();
     CfSoundMan::updateAllRecords();
     if (!CTaskGame::isFlag01Set() && !isSceneLoading()) {
-        cf::CfScript_UpdateMgr();
+        cf::CfScriptManager::updateInstance();
     }
     dispatchTextCallbacks();
     CActParamAnim::clrAnimGate();
@@ -3050,8 +3050,8 @@ void cf::CfGameManager::startAreaScript(const char* dayName, const char* nightNa
 
         if (cf::CfGameManager::getE24Bit6() == 0) {
             gmAreaScriptId = scriptId;
-            cf::CfScript_LoadSlot1(dayName);
-            cf::CfScript_FlagSlot1();
+            cf::CfScriptManager::loadAreaScript(dayName);
+            cf::CfScriptManager::startAreaScript();
             cf::CfGameManager::enableGameFlag(8);
         }
         enableFlag40();
@@ -3061,8 +3061,8 @@ void cf::CfGameManager::startAreaScript(const char* dayName, const char* nightNa
 
 void cf::CfGameManager::loadCfEvent(const char* name) {
     gmEventName = name;
-    if (!isLeavingMap() && name != nullptr && cf::CfScript_LoadSlot2(name)) {
-        cf::CfScript_FlagSlot2();
+    if (!isLeavingMap() && name != nullptr && cf::CfScriptManager::loadEventScript(name)) {
+        cf::CfScriptManager::startEventScript();
         cf::CfGameManager::enableGameFlag(0x8000);
     }
 }
@@ -3122,7 +3122,7 @@ void cf::CfGameManager::startMapJump(u32 mode, u32 mapId, u32 areaId,
     bool useFacing = 360.0f == yaw && mgr->mPlayers[0] != nullptr;
     mgr->mWarpYaw = useFacing ? mgr->mPlayers[0]->getRotYDeg() : yaw;
 
-    cf::CfScript_MakeName(&mgr->mScriptName, mapId, areaId, name);
+    cf::CfScriptManager::makeName(&mgr->mScriptName, mapId, areaId, name);
     gmBgmEntries[0] = gmBgmEntries[1];
     CfCam::syncFollowDistance();
 }
@@ -3315,9 +3315,9 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
         for (int i = 0; i < 30; i++) {
             setGameFlag(0x31F4 + i, 0);
         }
-        cf::CfScript_ClearReq0();
-        cf::CfScript_ClearReq1();
-        cf::CfScript_ClearReq2();
+        cf::CfScriptManager::clearMapScript();
+        cf::CfScriptManager::clearAreaScript();
+        cf::CfScriptManager::clearEventScript();
         gmResetManagers();
         cf::CfGameManager::jumpMap(mapId, areaId, &pos, nullptr, yaw);
     }
@@ -3409,7 +3409,7 @@ void cf::CfGameManager::commitArtsStatus(u32 mask) {
 
 
 bool cf::CfGameManager::isEventResReady() {
-    if ((gmGameFlags & 0x8000) != 0 && !cf::CfScript_TestMask(0x20)) {
+    if ((gmGameFlags & 0x8000) != 0 && !cf::CfScriptManager::testEventFlags(0x20)) {
         return false;
     }
     return areObjectsReady();
@@ -3418,7 +3418,7 @@ bool cf::CfGameManager::isEventResReady() {
 
 bool cf::CfGameManager::isFieldBlockedByFlag() {
     if ((gmGameFlags & 0x48000) != 0) {
-        if (cf::CfScript_TestMask(0x20)) {
+        if (cf::CfScriptManager::testEventFlags(0x20)) {
             return true;
         }
     }
@@ -3434,7 +3434,7 @@ void cf::CfGameManager::stopAreaScript() {
     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
     u32 checkFlags = gmGameFlags;
     if (checkFlags & 0x40) {
-        cf::CfScript_ClearReq1();
+        cf::CfScriptManager::clearAreaScript();
         ::getInstance()->removeByKind(0x10000000);
         u32 flags = gmGameFlags;
         manager->mAreaScriptPeriod = 0;
@@ -3567,7 +3567,7 @@ void cf::CfGameManager::quitScene() {
         MenuSndManager::stopSubBgm(0.0f);
         CfSoundMan::stopMaskedSlots(0x20, 0xf);
         CUIWindowManager::closeTalks(0);
-        cf::CfScript_SleepReq2();
+        cf::CfScriptManager::sleepEventScript();
         if (gm->mEventId != -1) {
             ml::CCol4 value;
             value.r = 0.0f;
@@ -4023,7 +4023,7 @@ void cf::CfGameManager::setClock(int hour, int minute, int settle) {
 
     resetNpcMotion();
     for (int i = 0; i < 5; ++i) {
-        cf::CfScript_UpdateMgr();
+        cf::CfScriptManager::updateInstance();
         gmUpdateObjects(cf::CfGameManager::getPlayer(0), 1);
     }
 
@@ -4033,7 +4033,7 @@ void cf::CfGameManager::setClock(int hour, int minute, int settle) {
     gmPauseFlags &= ~0x100;
     int count = hour % 3 != 0 ? 16 : 8;
     for (int i = 0; i < count; ++i) {
-        cf::CfScript_UpdateMgr();
+        cf::CfScriptManager::updateInstance();
         gmUpdateObjects(cf::CfGameManager::getPlayer(0), 1);
     }
     gmPauseFlags &= ~0x04000000;

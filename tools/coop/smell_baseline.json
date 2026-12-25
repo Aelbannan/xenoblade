@@ -1713,12 +1713,10 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/CMcaFile.cpp": {
-   "c_style_ptr_cast": 2,
+   "c_style_ptr_cast": 1,
    "pre_include_define": 1
   },
-  "src/kyoshin/cf/CMcaFile.hpp": {
-   "void_ptr": 2
-  },
+  "src/kyoshin/cf/CMcaFile.hpp": {},
   "src/kyoshin/cf/CPartsChange.cpp": {},
   "src/kyoshin/cf/CPartsChange.hpp": {},
   "src/kyoshin/cf/CPcEffect07.cpp": {

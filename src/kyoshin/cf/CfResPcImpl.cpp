@@ -891,7 +891,7 @@ void cf::CfResPcImpl::open() {
             formatToken(buf, entry_e->mResId, 1, 0);
             mObject->mWeaponMotionData = (u8*)(entry_e->mInfo)->getResourceBase(entry_e, slot);
             CMcaFile mca(mObject->mWeaponMotionData);
-            mObject->mWeaponMotion = CfRes::getScene()->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, buf.c_str());
+            mObject->mWeaponMotion = CfRes::getScene()->createItemAnim(mca.mResFile, buf.c_str());
             mObject->setupWeaponActs();
         }
         if (!(mObject->mObjectFlags & cf::CfObject::OBJ_VISIBLE)) {

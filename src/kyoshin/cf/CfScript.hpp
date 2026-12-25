@@ -172,37 +172,36 @@ public:
     // Main update and exec
     void updateScript();
     void resetScripts();
-    // Memberized from the former free CfScript_TestFlags.
-    // name-guess: TestFlags
-    u32 TestFlags(int index, int mask) {
+    u32 testFlags(int index, int mask) {
         CfScript& script = mScripts[index];
         u32 result = script.mFlags & mask;
         return result != 0;
     }
 
-    // File-owned state defined in CfScript.cpp.
+    // The same for the single instance, which all users outside this file go through. name-guess, all of them: slot 0
+    // holds the script of the map, slot 1 the one of the area (day or night), slot 2 the one of the running event.
+    static void initPath(int);
+    static void initInstance();
+    static void updateInstance();
+    static void resetInstance();
+    static bool loadMapScript(const char* name);
+    static bool loadAreaScript(const char* name);
+    static bool loadEventScript(const char* name);
+    static void startMapScript();
+    static void startAreaScript();
+    static void startEventScript();
+    static void sleepEventScript();
+    static void clearMapScript();
+    static void clearAreaScript();
+    static void clearEventScript();
+    static u32 testEventFlags(int mask);
+    // name, or without one the number of the map and the area with an f behind.
+    static void makeName(ml::FixStr<64>* dest, int mapId, int areaId, const char* name);
+
     static ml::FixStr<64> sPathBuffer;
     static char* spDirPointer;
     static CfScriptPMF sWaitHandlers[2];
 };
-
-// Free entry points defined in CfScript.cpp (they wrap the singleton).
-void CfScript_InitPath(int);
-void CfScript_InitMgr();
-void CfScript_UpdateMgr();
-void CfScript_ResetMgr();
-bool CfScript_LoadSlot0(const char* name);
-bool CfScript_LoadSlot1(const char* name);
-bool CfScript_LoadSlot2(const char* name);
-void CfScript_FlagSlot0();
-void CfScript_FlagSlot1();
-void CfScript_FlagSlot2();
-void CfScript_SleepReq2();
-void CfScript_ClearReq0();
-void CfScript_ClearReq1();
-void CfScript_ClearReq2();
-u32 CfScript_TestMask(int mask);
-void CfScript_MakeName(ml::FixStr<64>* dest, int first, int second, const char* name);
 
 } // namespace cf
 

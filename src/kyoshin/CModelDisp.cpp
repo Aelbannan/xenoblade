@@ -275,7 +275,7 @@ void CModelDisp::updateSlots() {
             if (actor->mLoadFlags & cf::CfObject::LOAD_WEAPON_MOTION &&
                 actor->getWeaponMotionData() != 0) {
                 CMcaFile mca(actor->getWeaponMotionData());
-                h->unk_55C = mScene->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
+                h->unk_55C = mScene->createItemAnim(mca.mResFile, "AAA");
                 for (u8 j = 0; j < 2; j++) {
                     CScnItemModel* mp = h->animModelPtrs[j];
                     if (mp != NULL && h->unk_55C != NULL) {

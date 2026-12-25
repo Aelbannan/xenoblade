@@ -8435,3 +8435,8 @@ Open:
 - storeFloat4 is ml::CCol4::set. CCollepedia::updateProg works on the page types instead of byte offsets. CTaskGame holds its parent as CProc*, getCfObjectPc takes a CfObject*.
 - Names that are guesses: calcMoveDamage, applyBattleEvent, applySelfEvent, isEventBusy, isOnFlaggedFloor, tickBattle (the weakest).
 - Texture results stay void* in four menu units: retail copies the result after the null test, so there were two variables.
+
+## Batch 121 (2026-12-25, lane w9): CfScriptManager members
+
+- The 16 CfScript_* functions are static members of CfScriptManager. Names are guesses from what callers put in the slots: map, area (day or night) and event script.
+- CMcaFile::mResFile is a ResFileData*, mHasHeader says whether a .mca header stands in front of it.

@@ -24,101 +24,85 @@ CfScriptPMF CfScriptManager::sWaitHandlers[2] = { &CfScript::waitLoad, &CfScript
 // Path of the current script (set by InitPath).
 ml::FixStr<64> CfScriptManager::sPathBuffer(CfScriptManager::spDirPointer);
 
-#pragma dont_inline on  // noinline-ok: retail calls the slot members and the name assignment out of line up to CfScript_MakeName, and inlines them after it
-// Initializer for path string
-void CfScript_InitPath(int) {
-    CfScriptManager::sPathBuffer = CfScriptManager::spDirPointer;
+#pragma dont_inline on  // noinline-ok: retail calls the slot members and the name assignment out of line up to makeName, and inlines them after it
+void CfScriptManager::initPath(int) {
+    sPathBuffer = spDirPointer;
 }
 
-// Get singleton and init
-void CfScript_InitMgr() {
-    CfScriptManager* mgr = CfScriptManager::getInstance();
+void CfScriptManager::initInstance() {
+    CfScriptManager* mgr = getInstance();
     mgr->init();
 }
 
-// Get singleton and call func_800694B0
-void CfScript_UpdateMgr() {
-    CfScriptManager* mgr = CfScriptManager::getInstance();
+void CfScriptManager::updateInstance() {
+    CfScriptManager* mgr = getInstance();
     mgr->updateScript();
 }
 
-// Get singleton and call func_8006953C
-void CfScript_ResetMgr() {
-    CfScriptManager* mgr = CfScriptManager::getInstance();
+void CfScriptManager::resetInstance() {
+    CfScriptManager* mgr = getInstance();
     mgr->resetScripts();
 }
 
-// Get singleton and load slot 0
-bool CfScript_LoadSlot0(const char* name) {
-    CfScriptManager* mgr = CfScriptManager::getInstance();
+bool CfScriptManager::loadMapScript(const char* name) {
+    CfScriptManager* mgr = getInstance();
     return mgr->loadSlot0(name);
 }
 
-// Loads slot 1; the other slots have a member for that.
-bool CfScript_LoadSlot1(const char* name) {
-    CfScriptManager* mgr = CfScriptManager::getInstance();
+bool CfScriptManager::loadAreaScript(const char* name) {
+    CfScriptManager* mgr = getInstance();
     return mgr->loadSlot1(name);
 }
 
-// Get singleton and call loadSlot2
-bool CfScript_LoadSlot2(const char* name) {
-    CfScriptManager* mgr = CfScriptManager::getInstance();
+bool CfScriptManager::loadEventScript(const char* name) {
+    CfScriptManager* mgr = getInstance();
     return mgr->loadSlot2(name);
 }
 
-// Get singleton and call setFlag0
-void CfScript_FlagSlot0() {
-    CfScriptManager* mgr = CfScriptManager::getInstance();
+void CfScriptManager::startMapScript() {
+    CfScriptManager* mgr = getInstance();
     mgr->setFlag0();
 }
 
-// Get singleton and call setFlag1
-void CfScript_FlagSlot1() {
-    CfScriptManager* mgr = CfScriptManager::getInstance();
+void CfScriptManager::startAreaScript() {
+    CfScriptManager* mgr = getInstance();
     mgr->setFlag1();
 }
 
-// Get singleton and call setFlag2
-void CfScript_FlagSlot2() {
-    CfScriptManager* mgr = CfScriptManager::getInstance();
+void CfScriptManager::startEventScript() {
+    CfScriptManager* mgr = getInstance();
     mgr->setFlag2();
 }
 
-// Get singleton and call sleepSlot2
-void CfScript_SleepReq2() {
-    CfScriptManager* mgr = CfScriptManager::getInstance();
+void CfScriptManager::sleepEventScript() {
+    CfScriptManager* mgr = getInstance();
     mgr->sleepSlot2();
 }
 
-// Get singleton and call clearSlot0
-void CfScript_ClearReq0() {
-    CfScriptManager* mgr = CfScriptManager::getInstance();
+void CfScriptManager::clearMapScript() {
+    CfScriptManager* mgr = getInstance();
     mgr->clearSlot0();
 }
 
-// Get singleton and call clearSlot1
-void CfScript_ClearReq1() {
-    CfScriptManager* mgr = CfScriptManager::getInstance();
+void CfScriptManager::clearAreaScript() {
+    CfScriptManager* mgr = getInstance();
     mgr->clearSlot1();
 }
 
-// Get singleton and call clearSlot2
-void CfScript_ClearReq2() {
-    CfScriptManager* mgr = CfScriptManager::getInstance();
+void CfScriptManager::clearEventScript() {
+    CfScriptManager* mgr = getInstance();
     mgr->clearSlot2();
 }
 
-// Get singleton and call CfScriptManager::TestFlags
-u32 CfScript_TestMask(int mask) {
-    return CfScriptManager::getInstance()->TestFlags(2, mask);
+u32 CfScriptManager::testEventFlags(int mask) {
+    return getInstance()->testFlags(2, mask);
 }
 
-// Format or copy string based on condition
-void CfScript_MakeName(ml::FixStr<64>* dest, int first, int second, const char* name) {
+void CfScriptManager::makeName(ml::FixStr<64>* dest, int mapId, int areaId, const char* name) {
     if (name != nullptr) {
         *dest = name;
     } else {
-        dest->format("%02d%02df", first, second);
+        dest->format("%02d%02df", mapId, areaId);
     }
 }
 
@@ -255,7 +239,6 @@ CfScriptManager* CfScriptManager::getInstance() {
 }
 #pragma no_static_dtors reset
 
-// CfScriptManager::init
 void CfScriptManager::init() {
     vmInit();
     pluginRegist();
@@ -298,7 +281,7 @@ void CfScriptManager::updateScript() {
     }
 }
 
-// CfScriptManager::func_8006953C - cleanup: reset slots 0 and 1, then re-init VM.
+// Clears the scripts of the map and the area and starts the script machine afresh.
 void CfScriptManager::resetScripts() {
     clearSlot0();
     clearSlot1();

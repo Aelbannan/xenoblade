@@ -19,9 +19,9 @@ public:
     nw4r::g3d::ResFile getResFile() const;
 
     // 0x00: vtable
-    u8 mFlag;       // 0x04
-    void* mData;    // 0x08
-    void* mDataAdj; // 0x0C
+    u8 mHasHeader;                    // 0x04 .mca header in front of the BRRES file
+    u8* mData;                        // 0x08
+    nw4r::g3d::ResFileData* mResFile; // 0x0C the BRRES file
 };
 
 // Wraps an MCA (or bare BRRES) buffer and creates the scene anim item named

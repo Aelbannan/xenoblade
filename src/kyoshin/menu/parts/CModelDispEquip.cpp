@@ -315,7 +315,7 @@ if (actor->getResId(idx) != 0) {
                 if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON_MOTION) != 0) {
                     if (actor->getWeaponMotionData() != 0) {
                         CMcaFile mca(actor->getWeaponMotionData());
-                        holder->unk_55C = mScene->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
+                        holder->unk_55C = mScene->createItemAnim(mca.mResFile, "AAA");
                         for (u8 i = 0; i < 2; i++) {
                             CScnItemModel* am =
                                 holder->animModelPtrs[i];
@@ -531,7 +531,7 @@ void CModelDispEquip::BuildEquipModel() {
 
     itemAnimData = fileSlots[8].data;
     CMcaFile mca(itemAnimData);
-    holder->unk_55C = mScene->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
+    holder->unk_55C = mScene->createItemAnim(mca.mResFile, "AAA");
 
     // Start the weapon animations.
     for (u8 i = 0; i < 2; i++) {

@@ -1229,22 +1229,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/hbm/HBMGUIManager.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/HBMController.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/HBMRemoteSpk.cpp"),
-            Object(Matching, "RVL_SDK/src/revolution/hbm/HBMAxSound.cpp", link_transform={
-                # mwldeppc symbol-hash collision: the HBMSEQ* names are
-                # unresolvable in the full link at the current symbol scale.
-                # The link uses a renamed *.link.o copy; the compiled object
-                # (objdiff / split checks) keeps the retail names.
-                "renames": [
-                    ("HBMSEQInit", "hbmseq_fix_Init"),
-                    ("HBMSEQQuit", "hbmseq_fix_Quit"),
-                    ("HBMSEQSetState", "hbmseq_fix_SetState"),
-                    ("HBMSEQRunAudioFrame", "hbmseq_fix_RunAudioFrame"),
-                    ("HBMSEQAddSequence", "hbmseq_fix_AddSequence"),
-                    ("HBMSEQRemoveSequence", "hbmseq_fix_RemoveSequence"),
-                    ("HBMSEQGetState", "hbmseq_fix_GetState"),
-                    ("HBMSEQSetVolume", "hbmseq_fix_SetVolume"),
-                ],
-            }),
+            Object(Matching, "RVL_SDK/src/revolution/hbm/HBMAxSound.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/HBMCommon.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/HBMBase.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_animation.cpp"),
@@ -1252,12 +1237,7 @@ config.libs = [
                 Matching,
                 "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_arcResourceAccessor.cpp",
                 mw_version = "Wii/1.0a" if sdk_hbm_version > 20090303 else sdk_hbm_compiler), # Only matches on 1.0a in EU/US
-            Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_bounding.cpp", link_transform={
-                # Retail declares __sinit_\lyt_bounding_cpp as a global symbol
-                # (symbols.txt, FORCEACTIVE in ldscript.lcf); MWCC emits the
-                # auto-generated sinit as local. Globalize on the link-only copy.
-                "globalize": [r"__sinit_\lyt_bounding_cpp"],
-            }),
+            Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_bounding.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_common.cpp"),  # demoted 2026-08: DrawQuad detail 68 structural — re-match before promoting
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_drawInfo.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_group.cpp"),
@@ -1287,21 +1267,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/hbm/synpitch.c"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/synsample.c"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/synvoice.c"),
-            Object(Matching, "RVL_SDK/src/revolution/hbm/seq.c", extra_cflags=["-inline noauto"], link_transform={
-                # See HBMAxSound.cpp: link-only rename of the HBMSEQ* symbols
-                # (definitions here, references in HBMAxSound.o) to dodge the
-                # mwldeppc symbol-hash collision in the full link.
-                "renames": [
-                    ("HBMSEQInit", "hbmseq_fix_Init"),
-                    ("HBMSEQQuit", "hbmseq_fix_Quit"),
-                    ("HBMSEQSetState", "hbmseq_fix_SetState"),
-                    ("HBMSEQRunAudioFrame", "hbmseq_fix_RunAudioFrame"),
-                    ("HBMSEQAddSequence", "hbmseq_fix_AddSequence"),
-                    ("HBMSEQRemoveSequence", "hbmseq_fix_RemoveSequence"),
-                    ("HBMSEQGetState", "hbmseq_fix_GetState"),
-                    ("HBMSEQSetVolume", "hbmseq_fix_SetVolume"),
-                ],
-            }),
+            Object(Matching, "RVL_SDK/src/revolution/hbm/seq.c", extra_cflags=["-inline noauto"]),
         ],
     },
     DolphinLib(
@@ -1825,18 +1791,9 @@ config.libs = [
             Object(Matching, "monolib/src/util/MemManager.cpp"),
             Object(Matching, "monolib/src/util/CPathUtil.cpp"),
             Object(Matching, "monolib/src/math/MTRand.cpp"),
-            Object(Matching, "monolib/src/math/CRect16.cpp", link_transform={
-                # Retail __sinit_\CRect16_cpp is global; MWCC emits it local.
-                "globalize": [r"__sinit_\CRect16_cpp"],
-            }),
-            Object(Matching, "monolib/src/math/CVec3.cpp", link_transform={
-                # Retail __sinit_\CVec3_cpp is global; MWCC emits it local.
-                "globalize": [r"__sinit_\CVec3_cpp"],
-            }),
-            Object(Matching, "monolib/src/math/CVec4.cpp", link_transform={
-                # Retail __sinit_\CVec4_cpp is global; MWCC emits it local.
-                "globalize": [r"__sinit_\CVec4_cpp"],
-            }),
+            Object(Matching, "monolib/src/math/CRect16.cpp"),
+            Object(Matching, "monolib/src/math/CVec3.cpp"),
+            Object(Matching, "monolib/src/math/CVec4.cpp"),
             Object(Matching, "monolib/src/math/Main.cpp"),
             Object(Matching, "monolib/src/math/MathConstants.cpp"),
             Object(Matching, "monolib/src/math/Random.cpp"),
@@ -1869,10 +1826,7 @@ config.libs = [
             Object(Matching, "monolib/src/work/CWorkRoot.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/work/CWorkSystem.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/work/CWorkSystemMem.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(Matching, "monolib/src/work/CProcess.cpp", link_transform={
-                # Retail __sinit_\CProcess_cpp is global; MWCC emits it local.
-                "globalize": [r"__sinit_\CProcess_cpp"],
-            }),
+            Object(Matching, "monolib/src/work/CProcess.cpp"),
             Object(Matching, "monolib/src/util/CDoubleListNode.cpp"),
             Object(Matching, "monolib/src/util/CChildListNode.cpp"),
             Object(Matching, "monolib/src/core/CPadManager.cpp"),
@@ -1898,12 +1852,7 @@ config.libs = [
             Object(Matching, "monolib/src/device/CGXCache.cpp"),
             Object(Matching, "monolib/src/device/CStateCacheMsg.cpp"),
             Object(Matching, "monolib/src/device/CDevice.cpp"),
-            Object(Matching, "monolib/src/device/CDeviceClock.cpp", link_transform={
-                "renames": [
-                    ("__dt__29reslist_P17IDeviceClockFrameFv", "__dt__29reslist<P17IDeviceClockFrame>Fv"),
-                    ("__dt__35_reslist_base_P17IDeviceClockFrameFv", "__dt__35_reslist_base<P17IDeviceClockFrame>Fv"),
-                ],
-            }),
+            Object(Matching, "monolib/src/device/CDeviceClock.cpp"),
             Object(Matching, "monolib/src/device/CDeviceFile.cpp"),
             Object(Matching, "monolib/src/device/CDeviceFileCri.cpp"),
             Object(Matching, "monolib/src/device/CDeviceFileDvd.cpp"),
@@ -2026,10 +1975,7 @@ config.libs = [
             Object(Matching, "monolib/src/scn/CLight.cpp"),
             Object(Matching, "monolib/src/scn/CScnEnvLgtCtrlResList.cpp"),
             Object(Matching, "monolib/src/scn/CScnEnvLgtCtrl.cpp"),
-            Object(Matching, "monolib/src/scn/CScnEnvLgtWork.cpp", link_transform={
-                # Retail __sinit_ is global; MWCC emits it local.
-                "globalize": [r"__sinit_\CScnEnvLgtWork_cpp"],
-            }),
+            Object(Matching, "monolib/src/scn/CScnEnvLgtWork.cpp"),
             Object(NonMatching, "monolib/src/effect/Unknown1.cpp"),
             Object(Matching, "monolib/src/effect/EffCtl.cpp"),
             Object(Matching, "monolib/src/effect/CEffectObj.cpp"),

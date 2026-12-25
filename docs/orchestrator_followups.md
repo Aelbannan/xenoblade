@@ -8728,3 +8728,9 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - Evidence: a literal gets its place in `.sdata2` when the function that holds it is generated, in the order of definition. `playVoice` alone gives 0.75 1.75 0.0 1.0 0.1; retail has 1.75 0.75 0.1 1.0 0.0. So the four sizes were held by code before `playVoice`. That they were functions, four of them, and their names is a guess.
 - Not exact: one function by kind with two out parameters (9 rows at best, about 60 arrangements), by struct (218 and more), by an enum of the four sizes (4 rows), two getters by kind (wrong order).
 - `CFlagBuffer::updateRecord`: comments corrected. The enum counter is not forced: an int read through a reference is exact too, with a pointer to the table of ids set before the loop. Both forms lose the match of the three sibling loops, so neither has more support; the source stays. Lookup helpers that take the number by reference: 6 rows at best.
+
+### Batch 159: no object is changed before the link
+
+- The nine `link_transform` entries and their support code are gone; `main.dol` is linked from the objects as compiled.
+- `__sinit_` functions are `scope:local` in all three symbol tables. "Retail's is global" only repeated our own table, the image has no names; the entry in `.ctors` keeps the functions in the link. The "Ignored" warnings of the linker are gone with it.
+- `CDeviceClock`: the compiler already writes the names our table has. `HBMSEQ*`: the undefined symbols of 2026-08 do not come back, also not with 40,000 more global functions; what caused them then is not known (`docs/MWCC_CASES.md`).

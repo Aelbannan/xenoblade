@@ -3477,21 +3477,14 @@ mangled names (`zero__Q22ml5CVec4`) that the retail object uses.
 
 ### How to make MWCC emit an auto-`__sinit_` (verified 2026-08)
 
-**Sinit symbol binding (2026-08):** MWCC always emits the auto-`__sinit_` as a
-**local** symbol (`nm: t`), while `symbols.txt` declares the retail sinits as
-`scope:global` and dtk's ldscript `FORCEACTIVE` block lists them — mwldeppc's
-FORCEACTIVE only matches **global** symbols, so every link printed `FORCEACTIVE
-symbol 'X' is either not a global symbol or doesn't exist. Ignored.` for each
-matched TU with a global-scope sinit (CRect16, CVec3, CProcess, hbm
-lyt_bounding). No compiler flag/pragma/version (Wii/1.1, GC/3.0a5.2,
--O4,p/-O4,s, -ipa file/off, `#pragma global_constructors`) changes the
-binding. Fix: use the `link_transform={"globalize": [...]}` object option
-(configure.py) — it emits a `*.link.o` objcopy copy with
-`--globalize-symbol=<sinit>` for the link while the original object (objdiff /
-split checks) keeps MWCC's local binding. Note: ninja runs rules via `sh -c`, so
-backslash symbol names (`__sinit_\\CRect16_cpp`) are doubled in the rule
-string by tools/project.py. Bytes are untouched; only the symbol-table entry
-changes.
+**Sinit symbol binding (2026-08, corrected 2026-12-26):** MWCC always emits the auto-`__sinit_` as a
+**local** symbol (`nm: t`). Retail's binding is unknown: the image has no symbol names, and "global" was
+only what our own `config/*/symbols.txt` said. A sinit without `scope:local` there counts as global, and
+dtk then lists it in the `FORCEACTIVE` block of the generated `ldscript.lcf`; mwldeppc's FORCEACTIVE only
+matches global symbols, so every link printed `FORCEACTIVE symbol 'X' is either not a global symbol or
+doesn't exist. Ignored.` Fix: write `scope:local` on the sinit in `symbols.txt` (all regions). The
+`.ctors` entry keeps the function in the link. Until 2026-12-26 six objects were changed with
+`objcopy --globalize-symbol` before the link instead; that was not needed.
 
 MWCC emits `__sinit_\<tu>_cpp` + a `.ctors` pointer when the TU **defines a
 global/static object with a constructor call** (not a hand-written function):
@@ -7916,46 +7909,20 @@ had `!= 0` (busy→found), semantically inverted. MWCC then canonicalizes to
 `beq → check` (1 instr shorter, 0x78 vs retail 0x7C) — branch-layout gap
 (bne+fall-through+b unreachable via C on GC/3.0a5.2).
 
-## Link-only symbol renames (mwldeppc symbol-hash collision)
+## Undefined HBMSEQ* in the full link (2026-08; no longer happens)
 
-**Symptom:** with the US full link at ~33,200 global symbols, mwldeppc reports
-`undefined: 'HBMSEQInit'` (and the other HBMSEQ*/HBMMIX*/HBMSYN* entry points)
-even though the definitions exist in linked `seq.o`/`mix.o`/`syn.o` and the
-symbol names are byte-identical on both sides (verified via `.strtab` dumps).
-The same objects resolve fine in isolation (2-object link). The linker's
-`-listclosure` map shows `seq.o`/`synctrl.o`/`synsample.o` with **zero** closure
-entries while their undefined refs (e.g. `_savegpr_*`, `HBMSYNMidiInput`) still
-resolve — i.e. the definitions vanish from the internal symbol table, not the
-objects.
+**Symptom (2026-08-04, `371c46c31`):** in the US full link mwldeppc reported `undefined: 'HBMSEQInit'` and
+14 other HBMSEQ*/HBMMIX*/HBMSYN* names although linked objects defined them. The workaround was to link
+`objcopy --redefine-sym` copies of `seq.o` and `HBMAxSound.o`; it was explained as a symbol-hash collision
+at about 33,200 global symbols.
 
-**Root cause:** mwldeppc's internal symbol table is a hash structure with a
-collision bug that triggers at the current link scale. The trigger is the
-**presence of the `HBMSEQ*` names themselves**: renaming any single
-`HBMSEQ*` symbol (definition in `seq.o` + reference in `HBMAxSound.o`, both
-sides via `objcopy --redefine-sym`) makes the entire link succeed (all 15
-HBM* errors disappear at once). Renaming only one side does not help; the
-reference's `UNDEF` entry also corrupts the bucket. `FORCEACTIVE` in the lcf
-does not help. The DOL output is byte-identical under the rename (reloc
-*values* are unchanged; names never reach the DOL).
-
-**Fix (approved infrastructure):** a link-only object transform — `Object(
-..., link_transform={"renames": [(old, new), ...]})` in `configure.py`.
-`tools/project.py` emits a `link_symbol_rename` ninja rule producing a
-`<unit>.link.o` copy (`powerpc-eabi-objcopy --redefine-sym=…`) that the
-main.dol link consumes instead of the compiled object. The compiled object
-stays pristine, so objdiff/split-size/`hexdiff`/`cycle` continue to see the
-retail names and matching is unaffected. Currently applied to
-`RVL_SDK/src/revolution/hbm/seq.c` + `HBMAxSound.cpp` (HBMSEQ* → `hbmseq_fix_*`).
-
-**Rules when extending:**
-- Rename **both** the defining object and every referencing object.
-- Keep the renamed names out of `src/**` — the transform is link-only.
-- If a future symbol-count increase re-triggers the bug for other families,
-  add their renames to the same `link_transform` dicts (or new ones).
-- Do not try to "fix" this by localizing unused globals: localizing enough
-  symbols to clear the closure also crashes mwldeppc at `ELF_linker.c:5774`
-  (observed with `.bss`+`.rodata` pad symbols, `__OS*` debug-vector symbols,
-  and extabindex-referenced functions) — the rename is the safe workaround.
+**Measured 2026-12-26 (same linker, Wii/1.1):** the unchanged objects link without any undefined symbol and
+main.dol has the retail sha1. Each HBMSEQ* name has one definition (`seq.o`) and one user
+(`HBMAxSound.o`). Our elf now has 23,273 global and weak symbols, but the count alone does not
+cause it: 11 links with 500 to 40,000 extra global functions added had no undefined symbol either. What the cause was in 2026-08
+is not known. The workaround and its support code (`link_transform`) are removed. If such an error comes
+back, look for a real difference in the objects first (duplicate or stale definitions, missing objects,
+names in `symbols.txt`).
 
 **Also fixed in the same batch (genuine source issues, not linker bugs):**
 - `rfc_crctable` was declared `extern` in `rfc_utils.c` but defined nowhere;
@@ -15810,8 +15777,8 @@ N lines, `pre - N_above` gives the insertion point. The anchors that make this e
   `CScnEnvLgtCtrlSinit*` scaffolding are gone; (2) the three tables are ordinary `.bss` arrays initialised
   with per-entry `(CScnEnvLgtCtrlWorkBlobFn)&CScnEnvLgtCtrlWorkBlob::handler` conversions; (3) the hand
   `sinit_804C8174` function is deleted, the blob shrunk to its 44-word vtable+base-list part, and the
-  retail sinit renamed `sinit_804C8174` → `__sinit_\CScnEnvLgtCtrl_cpp` (rename_syms.py) with
-  `link_transform={"globalize": [r"__sinit_\CScnEnvLgtCtrl_cpp"]}` in configure.py (retail's is global).
+  retail sinit renamed `sinit_804C8174` → `__sinit_\CScnEnvLgtCtrl_cpp` (rename_syms.py), `scope:local`
+  in symbols.txt.
   NOTE rename_syms.py writes the backslash unescaped into targets.json - fix the JSON manually.
 - Result:    94/127 functions (unchanged, all 35 handlers still 100%), `.data` 644B identical (+0x4 retail
   link tail pad), `.bss` 0x1A8 with the retail offsets 0/0xB8/0x190, `.ctors` 4B, extab unchanged,

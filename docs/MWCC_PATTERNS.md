@@ -6423,7 +6423,7 @@ decisions. The width lever above was found this way after nine if/goto/helper sh
   `typedef void (Blob::*BlobFn)(void*); BlobFn table[15] = { (BlobFn)&Blob::handler0, ... };`
   MWCC then emits the `.data` constants, the `.bss` tables (with the retail hole) and the `__sinit` copy
   itself; delete the hand `u32[]` blob and the hand copy function, and rename the retail sinit symbol to
-  `__sinit_\<tu>_cpp` (+ `link_transform={"globalize": [...]}` when retail's is global).
+  `__sinit_\<tu>_cpp` (with `scope:local` in symbols.txt).
 - Result:    CScnEnvLgtCtrl: 35 handlers re-typed as `CScnEnvLgtCtrlWorkBlob` members (all still 100%),
   5 offset-view structs retired (unit `view_struct` 83 -> 43), `.data`/`.bss`/`.ctors` all match retail,
   sinit 0.0% -> 77.5% (0 structural, size 0x510 == retail).

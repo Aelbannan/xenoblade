@@ -20,9 +20,9 @@ config.libs = [
         "progress_category": "game",
         "objects": [
             Object(NonMatching, "kyoshin/CGame.cpp", extra_cflags=["-O4,s"]),  # note → ✓
-            Object(NonMatching, "kyoshin/CTaskGame.cpp", extra_cflags=["-O4,s"], link_transform={
-                "renames": [("a", "b")],
-            }),
+            Object(NonMatching, "kyoshin/CTaskGame.cpp", extra_cflags=[
+                "-O4,s",
+            ]),
         ],
     },
     DolphinLib(

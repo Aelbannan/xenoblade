@@ -51,7 +51,7 @@ class LinkMapTest(unittest.TestCase):
         found = lg.assign([lg.Piece("A.o", ".text", 0, 0x20), lg.Piece("A.o", ".text", 0x20, 0x10)],
                           objects, {"y/A": split["y/A"]})
         self.assertEqual(list(found), [("y/A", ".text")])
-        self.assertEqual(lg.unit_of("build/us/src/x/A.link.o"), "x/A")
+        self.assertEqual(lg.unit_of("build/us/src/x/A.o"), "x/A")
 
 
 class CompareTest(unittest.TestCase):

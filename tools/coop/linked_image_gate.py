@@ -162,8 +162,7 @@ def link(root: Path) -> tuple[list[str], list[tuple[int, bytes]], dict[str, int]
 
 
 def unit_of(path: str) -> str:
-    path = re.sub(r"^build/us/(src|obj)/", "", path).removesuffix(".o")
-    return path.removesuffix(".link")
+    return re.sub(r"^build/us/(src|obj)/", "", path).removesuffix(".o")
 
 
 def assign(pieces: list[Piece], objects: list[str], split: dict[str, dict]) -> dict[tuple[str, str], Piece]:

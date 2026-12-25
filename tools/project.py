@@ -86,7 +86,6 @@ class Object:
             "extra_cflags": [],
             "extra_clang_flags": [],
             "lib": None,
-            "link_transform": None,
             "mw_version": None,
             "progress_category": None,
             "scratch_preset_id": None,
@@ -835,21 +834,6 @@ def generate_build_ninja(
     )
     n.newline()
 
-    # Link-only symbol rename (objcopy --redefine-sym). Produces a *.link.o
-    # copy of a compiled object with selected symbols renamed, used ONLY for
-    # the main.dol link — the original object (objdiff base_path, split-size
-    # checks, reloc matching) stays untouched. This works around mwldeppc
-    # symbol-hash collisions that make some retail names (e.g. the HBMSEQ*
-    # family) unresolvable at the current link scale; see
-    # docs/MWCC_PATTERNS.md §Link-only symbol renames.
-    n.comment("Link symbol rename (link-only object transform)")
-    n.rule(
-        name="link_symbol_rename",
-        command=f"{binutils / f'powerpc-eabi-objcopy{EXE}'} $renames $in $out",
-        description="RENAMESYM $out",
-    )
-    n.newline()
-
     n.comment("Build precompiled header")
     n.rule(
         name="mwcc_pch",
@@ -1152,43 +1136,6 @@ def generate_build_ninja(
 
             if obj.options["add_to_all"]:
                 source_inputs.append(obj.src_obj_path)
-
-            # Link-only transform: emit a *.link.o copy with selected symbols
-            # renamed / globalized (objdiff/split checks keep the original
-            # object). `renames` uses --redefine-sym (old=new); `globalize`
-            # uses --globalize-symbol (local -> global binding, e.g. for
-            # compiler-emitted `__sinit_` functions that the retail object
-            # table declares as global and the lcf FORCEACTIVE block requires).
-            link_transform = obj.options.get("link_transform")
-            if link_transform:
-                link_obj = obj.src_obj_path.with_name(
-                    obj.src_obj_path.stem + ".link.o"
-                )
-                args = []
-                if link_transform.get("renames"):
-                    args.extend(
-                        f"--redefine-sym='{old}={new}'"
-                        for old, new in link_transform["renames"]
-                    )
-                if link_transform.get("globalize"):
-                    args.extend(
-                        f"--globalize-symbol={sym}"
-                        for sym in link_transform["globalize"]
-                    )
-                # ninja executes rules via sh -c, so backslashes in symbol
-                # names (e.g. `__sinit_\CRect16_cpp`) must be doubled in the
-                # rule string or the shell eats them.
-                renames = " ".join(args).replace("\\", "\\\\")
-                n.comment(f"{obj.name}: link symbol transform (link-only)")
-                n.build(
-                    outputs=link_obj,
-                    rule="link_symbol_rename",
-                    inputs=obj.src_obj_path,
-                    variables={"renames": renames},
-                    implicit=[binutils_implicit or binutils],
-                )
-                n.newline()
-                return link_obj
 
             return obj.src_obj_path
 

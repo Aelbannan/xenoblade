@@ -1369,6 +1369,11 @@ static s32 sfmpv_CalcFrmSiz(s32 w, s32 h) {
     return h * ypitch + (h / 2) * cpitch * 2 + 32;
 }
 
+/* The same for the size of a picture, which need not be whole macroblocks */
+static s32 sfmpv_CalcPicSiz(s32 width, s32 height) {
+    return sfmpv_CalcFrmSiz(SFMPV_ALIGN16(width), SFMPV_ALIGN16(height));
+}
+
 /* Reference planes of a w x h picture: the forward and backward pictures share one layout */
 static void sfmpv_CalcRefPlane(SfdYccPlane* fwdPlane, SfdYccPlane* bwdPlane, SfdFrame* fwd,
                                SfdFrame* bwd, s32 w, s32 h) {
@@ -1387,66 +1392,63 @@ static void sfmpv_CalcRefPlane(SfdYccPlane* fwdPlane, SfdYccPlane* bwdPlane, Sfd
     bwdPlane->cr = bwdPlane->cb + (h / 2) * cpitch;
 }
 
-/* Planes of the two reference frame buffers for w x h pictures. `int` and not s32: retail
- * computes the pitches again here instead of reusing those of sfmpv_CalcFrmSiz() */
-static void sfmpv_CalcRfbPlane(SfdYccPlane* plane, u8* const* adr, int w, int h) {
-    int ypitch = SFMPV_ALIGN32(w);
-    int cpitch = SFMPV_ALIGN32(w / 2);
-
-    plane[0].ypitch = ypitch;
-    plane[0].cpitch = cpitch;
+/* Planes of the two reference frame buffers for w x h pictures */
+static void sfmpv_CalcRfbPlane(SfdYccPlane* plane, u8* const* adr, s32 w, s32 h) {
+    plane[0].ypitch = SFMPV_ALIGN32(w);
+    plane[0].cpitch = SFMPV_ALIGN32(w / 2);
     plane[0].y = adr[0];
-    plane[0].cb = plane[0].y + h * ypitch;
-    plane[0].cr = plane[0].cb + (h / 2) * cpitch;
-    plane[1].ypitch = ypitch;
-    plane[1].cpitch = cpitch;
+    plane[0].cb = plane[0].y + h * SFMPV_ALIGN32(w);
+    plane[0].cr = plane[0].cb + (h / 2) * SFMPV_ALIGN32(w / 2);
+    plane[1].ypitch = SFMPV_ALIGN32(w);
+    plane[1].cpitch = SFMPV_ALIGN32(w / 2);
     plane[1].y = adr[1];
-    plane[1].cb = plane[1].y + h * ypitch;
-    plane[1].cr = plane[1].cb + (h / 2) * cpitch;
+    plane[1].cb = plane[1].y + h * SFMPV_ALIGN32(w);
+    plane[1].cr = plane[1].cb + (h / 2) * SFMPV_ALIGN32(w / 2);
 }
 
 s32 sfmpv_ChkBufSiz(SfdHandle* self, SfdPicInf* inf) {
-    s32 w;
-    s32 h;
-    s32 maxSiz;
-    s32 siz;
     SfdFrame* frames = self->frames;
     s32 maxNum = self->para.para.numFrm;
     SfdMpvSession* shc = self->trn[2].hdr;
+    SfdYccPlane* plane = shc->plane;
+    s32 width = inf->width;
+    s32 height = inf->height;
+    s32 maxSiz;
+    s32 siz;
     u8* frmAdr;
     s32 num;
+    s32 need;
     s32 i;
 
-    w = SFMPV_ALIGN16(self->para.para.width);
-    h = SFMPV_ALIGN16(self->para.para.height);
-    maxSiz = sfmpv_CalcFrmSiz(w, h);
-    w = SFMPV_ALIGN16(inf->width);
-    h = SFMPV_ALIGN16(inf->height);
-    siz = sfmpv_CalcFrmSiz(w, h);
-    if (siz * 2 > maxSiz * 2) {
+    maxSiz = sfmpv_CalcPicSiz(self->para.para.width, self->para.para.height);
+    if (sfmpv_CalcPicSiz(width, height) * 2 > maxSiz * 2) {
         return SFLIB_SetErr(self, 0xff000f17);
     }
-    frmAdr = self->para.para.frmAdr;
-    if (frmAdr == NULL) {
+    if (self->para.para.frmAdr == NULL) {
         num = maxNum;
     } else {
+        siz = sfmpv_CalcPicSiz(width, height);
         /* how many pictures of this size fit into the pool */
+        need = siz;
         for (num = 1; num <= 16; num++) {
-            if (num * siz > maxNum * maxSiz) {
+            if (need > maxNum * maxSiz) {
                 num--;
                 break;
             }
+            need += siz;
         }
         if (num < maxNum) {
             return SFLIB_SetErr(self, 0xff000f17);
         }
+        frmAdr = self->para.para.frmAdr;
         self->para.rfbAdr[0] = self->para.para.rfbAdr;
         self->para.rfbAdr[1] = self->para.para.rfbAdr + siz;
         for (i = 0; i < num; i++) {
             self->para.frmAdr[i] = frmAdr + i * siz;
         }
     }
-    sfmpv_CalcRfbPlane(shc->plane, self->para.rfbAdr, w, h);
+    sfmpv_CalcRfbPlane(plane, self->para.rfbAdr, SFMPV_ALIGN16(width),
+                       SFMPV_ALIGN16(height));
     if (self->cfg.bufFmt == 3) {
         num = (num < 14) ? num : 14;
         self->frameCount = num + 2;

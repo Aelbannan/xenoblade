@@ -8626,3 +8626,6 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 ## Batch 139 (2026-12-25, lane w1)
 
 - cvFsAddDev matches and cri_cvfs is finished. The registration is the global function addDevice, which JP still has right after cvFsAddDev; the names are upper-cased inside it (the JP sizes of the functions fit only that way). The spelling of cvfs_upper is inferred from the registers.
+## Batch 140 (2026-12-25, lane w4)
+
+- sfmpv_ChkBufSiz matches. The size helper takes the raw picture size and rounds it to macroblocks inside, as mwsfcre_CalcFrmSiz in mwsfdcre.c does; the locals w, h and the int parameters of sfmpv_CalcRfbPlane were ours and are gone. That sfmpv_CalcRfbPlane writes the pitches out at each use is inferred from the registers (locals for them leave 8 rows).

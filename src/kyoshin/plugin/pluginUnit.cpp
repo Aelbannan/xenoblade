@@ -31,7 +31,7 @@ using namespace cf;
 // current one does.
 static inline bool hasEnteredState(cf::CfObjectActor* actor, u32 state) {
     bool entered = false;
-    u32 previous = *actor->mObjectState->setStateBitMask2();
+    u32 previous = *actor->mObjectState->getPrevObjState();
     if (!testActorStatus(actor, &previous, state)) {
         if (actor->hasActorStatus(state)) {
             entered = true;

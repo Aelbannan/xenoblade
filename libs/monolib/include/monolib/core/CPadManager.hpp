@@ -15,7 +15,7 @@ struct CPad;
 struct CPadData_UnkStruct2;
 
 typedef void (*PadUpdateFunc)();
-typedef void (*Unk511CFunc)(s32 chan, s32 result);
+typedef void (*PadConnectFunc)(s32 chan, s32 result);
 
 const float PAD_STICK_DEADZONE = 0.15f;
 
@@ -141,7 +141,7 @@ struct CPadConfig{
     int shortPressMaxFrames; //0x10
     float mLStickDeadzone; //0x14
     float mRStickDeadzone; //0x18
-    u32 unk1C;
+    u32 mFlags; //0x1C bit 0: follow the connections and extensions of the remotes
 };
 
 struct CWpadStatus : public KPADStatus {
@@ -246,7 +246,7 @@ struct CPadData {
     KPADUnifiedWpadStatus mWpadStatus; //0x3518
     u8 unk3550[0x5118 - 0x3550];
     u32 unk5118;
-    Unk511CFunc unk511C;
+    PadConnectFunc mConnectCallback; // 0x511C told when a remote connects or disconnects
 };
 
 //Unofficial name

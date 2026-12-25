@@ -8,9 +8,9 @@ namespace cf {
     public:
         // Inline: the kept out-of-line copy is CfObjectEne.cpp's, and the vtable
         // is emitted at the end of CActorParam.cpp's .data.
-        // mObjectState is the Move subobject (this+0x3E9C); slot +0x38 = setStateBitMask3.
+        // mObjectState is the Move subobject (this+0x3E9C); slot +0x38 = savePrevObjState.
         virtual void setObjStateBit3() { //0x8
-            mObjectState->setStateBitMask3();
+            mObjectState->savePrevObjState();
         }
 
         // state = owning actor's object state (its CfObjectMove subobject).

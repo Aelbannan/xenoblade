@@ -4,7 +4,7 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -55,7 +55,7 @@ void CChainActorPc::update() {
             }
             if (mObj->hasActorStatus(0xb)) {
                 if (mObj->hasActorStatus(0xb)) {
-                    mObj->mObjectState->clearStateFlags8(0xb);
+                    mObj->mObjectState->clearObjState(0xb);
                 }
             }
             CfObjectActor* obj = mObj;

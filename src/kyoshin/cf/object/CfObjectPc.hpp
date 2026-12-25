@@ -3,7 +3,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
 #include <types.h>
 #include "kyoshin/cf/object/CfObjectActor.hpp"

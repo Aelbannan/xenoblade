@@ -1,7 +1,7 @@
 #include "kyoshin/action/CActParamAnim.hpp"
 #include <types.h>
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CPcEffect07.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
@@ -722,7 +722,7 @@ int cf::CChain::ScanGimmickArts() {
         // same register (a null entry just faults through the id read).
         obj = static_cast<cf::CfObjectActor*>(node->mItem);
         if (obj->mDataIndex == 0x9C5) {
-            local = *(int*)obj->mObjectState->getStateData();
+            local = *(int*)obj->mObjectState->getObjState();
             if (testActorStatus(obj, &local, 0xA) == 0) return 0;
             cf::CActorMove* holder = obj->getSelectedMove();
             if (holder->mArts == 0) return 0;

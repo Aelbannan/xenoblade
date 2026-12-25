@@ -124,7 +124,7 @@ void cf::CtrlRemote::updateInput()
     aimVoiceOwner();
     updateAim();
 
-    if (player()->checkStateFlags(4) != 0) {
+    if (player()->checkObjFlags(4) != 0) {
         player()->mImpl->toggleObjectMask8(0x800, 1);
     }
 
@@ -240,7 +240,7 @@ void cf::CtrlRemote::decideAction()
             return;
         }
     } else {
-        if (vf14res != 0 && player()->checkStateFlags(4) == 0) {
+        if (vf14res != 0 && player()->checkObjFlags(4) == 0) {
             if (player()->hasActorStatus(3) != 0 ||
                 player()->hasActorStatus(6) != 0 ||
                 player()->hasActorStatus(0x801) != 0) {
@@ -356,7 +356,7 @@ void cf::CtrlRemote::decideAction()
          player()->hasActorStatus(6) != 0 ||
          player()->hasActorStatus(9) != 0 ||
          player()->hasActorStatus(0x806) != 0) &&
-        player()->checkStateFlags(4) != 0) {
+        player()->checkObjFlags(4) != 0) {
         cf::CfObjectActor* other = getObjectActor(findObjectById((s32)player()->getTargetId()));
         if (other != 0) {
             const ml::CVec3* pSelf = player()->getPosVector();
@@ -367,7 +367,7 @@ void cf::CtrlRemote::decideAction()
             mMoveAngle = ang;
             player()->setRotY(mMoveAngle);
         }
-        player()->setStateBitFlag(4);
+        player()->clearObjFlags(4);
     }
 
     if (cf::CBattleManager::getInstance()->mChain.HasMemberEntry(mPlayer) != 0 &&
@@ -593,7 +593,7 @@ void cf::CtrlRemote::updateAim()
             }
         }
     } else {
-        if (player()->checkStateFlags(0x100) == 0) {
+        if (player()->checkObjFlags(0x100) == 0) {
             flagB = 1;
         }
         if ((gm8->mFlags.mBits & 0x100) != 0) {
@@ -706,7 +706,7 @@ void cf::CtrlRemote::menuBattleSweep()
     }
 
     if (flag30 != 0) {
-        if (mPlayer->checkStateFlags(0x100) == 0) {
+        if (mPlayer->checkObjFlags(0x100) == 0) {
             mPlayer->mImpl->toggleObjectMask8(0x4000, 1);
             mCtrlFlags |= 0x400;
             if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(7)) == 0) {
@@ -777,7 +777,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
         return;
     }
     if (player()->mImpl->hasAnyFlags(0x800) != 0) {
-        if (player()->checkStateFlags(0x200) != 0) {
+        if (player()->checkObjFlags(0x200) != 0) {
             mInputFlags |= 0x8;
         }
         return;
@@ -788,7 +788,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
         return;
     }
 
-    if (player()->checkStateFlags(0x100) != 0) {
+    if (player()->checkObjFlags(0x100) != 0) {
         if (player()->hasActorStatus(0x803) == 0 ||
             player()->hasActorStatus(0x1f) != 0) {
             cf::CActParamAnimGame* sub3f60 = player()->mTarget[0];
@@ -801,7 +801,7 @@ void cf::CtrlRemote::pollActionLatchBit8()
                 return;
             }
         }
-        player()->setStateBitFlag(0x100);
+        player()->clearObjFlags(0x100);
         return;
     }
 
@@ -838,11 +838,11 @@ void cf::CtrlRemote::pollActionLatchBit8()
         if (getObjectActor(handle) == 0) {
             return;
         }
-        player()->setStateBitMask(0x100);
+        player()->setObjFlags(0x100);
         return;
     }
 
-    if (player()->checkStateFlags(0x200) != 0) {
+    if (player()->checkObjFlags(0x200) != 0) {
         mInputFlags |= 0x8;
         return;
     }
@@ -1139,7 +1139,7 @@ void cf::CtrlRemote::artsWindowDispatch()
     if (prm.entry.mType != cf::CAIActionEntry::AI_ACTION_NONE) {
         player()->ringPrepend(&prm);
     }
-    player()->setStateBitMask(0x800);
+    player()->setObjFlags(0x800);
     CMenuBattleCommu::brightOut();
 }
 
@@ -1162,7 +1162,7 @@ void cf::CtrlRemote::aimVoiceOwner()
     if ((sub->mHeldButtonFlags & mask) != 0) {
         return;
     }
-    if (player()->checkStateFlags(1) != 0) {
+    if (player()->checkObjFlags(1) != 0) {
         mCtrlFlags |= 0x200000;
         return;
     }

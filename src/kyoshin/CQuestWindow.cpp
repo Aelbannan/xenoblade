@@ -4,7 +4,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/CQuestWindow.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/code_80135FDC.hpp"              // advanceAnimTransform (anim frame wait)

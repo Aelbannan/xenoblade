@@ -13,17 +13,6 @@ struct ScnNodeRef {
     s16 q1;         // 0x0A quantized origin z (GQR5)
 };
 
-// 10-byte per-node lookup record (manager +0x0C pool): two alternate ids, a
-// value, and two flag bytes.
-struct ScnNodeMap {
-    u16 field_0x0;   // 0x00
-    u16 field_0x2;   // 0x02
-    u16 field_0x4;   // 0x04
-    u16 field_0x6;   // 0x06
-    u8 field_0x8;    // 0x08
-    u8 field_0x9;    // 0x09
-};
-
 // Walk-graph node pool entry (stride 0x10).
 struct ScnWalkNode {
     union {
@@ -42,14 +31,14 @@ struct ScnWalkNode {
 struct WalkSpawnDesc {
     u32 nodeCount;       // 0x00 walk node count (name-guess)
     u32 offNodes;      // 0x04 relative pointer
-    u32 field_0x8;
-    u32 offEdges;      // 0x0C relative pointer
-    u32 walkTableEntryCount; // 0x10 walk-table entry count (name-guess)
-    u32 offField14;    // 0x14 relative pointer
-    u32 field_0x18;
-    u32 offField1C;    // 0x1C relative pointer
+    u32 nodeRefCount;    // 0x08 name-guess: not read
+    u32 offNodeRefs;      // 0x0C relative pointer
+    u32 linkCount; // 0x10 name-guess: number of link records
+    u32 offLinks;    // 0x14 relative pointer
+    u32 edgeCount;       // 0x18 name-guess: not read
+    u32 offEdges;    // 0x1C relative pointer
     u32 field_0x20;
-    u32 offField24;    // 0x24 relative pointer
+    u32 offField24;    // 0x24 relative pointer; the data is not read
     u32 offRef;        // 0x28 relative pointer to a DescRef block
     f32 waypointCellSize; // 0x2C quantized waypoint cell size (name-guess)
     f32 vertClearanceMargin; // 0x30 added to 1.0f in init for the base vertical clearance (name-guess)
@@ -89,9 +78,9 @@ struct WalkDescRef {
     u32 offNodes;   // 0x1C relative to the descriptor
 };
 
-// stride-10 per-node record used by expandWalkPath / func_80480F48.
+// Link between two regions, stride 10.
 // (+4/+6) select the record by node id; (+0/+2) hold each endpoint's paired id.
-struct ScnRec10 {
+struct ScnWalkLink {
     u16 node[2];   // paired ids for the two endpoints (+0/+2)
     u16 coord[2];  // endpoint ids (+4/+6)
     u8 grp[2];
@@ -107,14 +96,14 @@ public:
     const WalkSpawnDesc* spawnDesc; // 0x00 spawn descriptor (name-guess)
     ScnWalkNode* nodes;   // 0x04 node pool
     ScnNodeRef* nodeRefs; // 0x08 walk-region records
-    ScnRec10* links; // 0x0C region link records
+    ScnWalkLink* links; // 0x0C region link records
     u32 field_0x10;
     u16* edges;           // 0x14 edge pool
     f32 waypointCellSize; // 0x18 quantized waypoint cell size (name-guess)
     f32 baseVertClearance; // 0x1C base vertical clearance (name-guess)
     f32 vertClearance; // 0x20 vertical clearance (name-guess)
     f32 heightLimit[2]; // 0x24 max height step to a neighbour: [0] drop, [1] rise (name-guess)
-    ml::CVec3 field_0x2C; // 0x2C position the walk box was set from
+    ml::CVec3 walkBoxPos; // 0x2C position the walk box was set from
     u32 flags;      // 0x38 flags (bit 0 = walk box active)
     const WalkDescRef* boundsBlock; // 0x3C area bounds and kd-tree header (name-guess)
     const ScnKdNode* kdNodePool;  // 0x40 kd-tree node pool (name-guess)

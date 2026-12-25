@@ -25,10 +25,10 @@ CWalkGraph sWalkGraph; // the global walk-graph manager
 void CWalkGraph::init(WalkSpawnDesc* desc) {
     spawnDesc = desc;
     nodes = (ScnWalkNode*)((u32)desc + desc->offNodes);
-    nodeRefs = (ScnNodeRef*)((u32)desc + desc->offEdges);
-    links = (ScnRec10*)((u32)desc + desc->offField14);
+    nodeRefs = (ScnNodeRef*)((u32)desc + desc->offNodeRefs);
+    links = (ScnWalkLink*)((u32)desc + desc->offLinks);
     field_0x10 = (u32)desc + desc->offField24;
-    edges = (u16*)((u32)desc + desc->offField1C);
+    edges = (u16*)((u32)desc + desc->offEdges);
     waypointCellSize = desc->waypointCellSize;
     vertClearance = baseVertClearance = 1.0f + desc->vertClearanceMargin;
     const WalkDescRef* ref = (const WalkDescRef*)((u32)desc + desc->offRef);
@@ -452,7 +452,7 @@ s32 CWalkGraph::expandWalkPath(u16* out, s32 seed, s32 depth)
         s32 count = len[half];
         s32 pos = mid + step;
         for (s32 i = 0; i < count; i++, pos += step) {
-            const ScnRec10& rec = links[link];
+            const ScnWalkLink& rec = links[link];
             for (s32 axis = 0; axis < 2; axis++) {
                 const ScnNodeRef& region = nodeRefs[rec.coord[axis]];
                 s32 grp = rec.grp[axis];
@@ -622,7 +622,7 @@ s32 CWalkGraph::floodFillWalkTable(u16* out, s32 count1, s32 count2)
 {
     u16* dist = waypointTable;
     u32* bits = Coli_GetWorkArea();
-    u32 entries = spawnDesc->walkTableEntryCount;
+    u32 entries = spawnDesc->linkCount;
     u16* cur = tableCursor;
     u16* next = cur + ((entries >> 1) + 10);
     s32 i;
@@ -646,7 +646,7 @@ s32 CWalkGraph::floodFillWalkTable(u16* out, s32 count1, s32 count2)
         s32 phases = 0;
         n = 0;
         for (s32 j = 0; j < count; j++) {
-            const ScnRec10& rec = links[cur[j]];
+            const ScnWalkLink& rec = links[cur[j]];
             for (s32 axis = 0; axis < 2; axis++) {
                 s32 grp = rec.grp[axis];
                 const ScnNodeRef& region = nodeRefs[rec.coord[axis]];
@@ -654,7 +654,7 @@ s32 CWalkGraph::floodFillWalkTable(u16* out, s32 count1, s32 count2)
                 const u16* p = &edges[region.linkList + 1];
                 for (s32 k = 0; k < linkCount; k++, p++) {
                     const u16& id = *p;
-                    const ScnRec10& link = links[id];
+                    const ScnWalkLink& link = links[id];
                     // the side of the neighbour facing this region
                     if (grp != link.grp[rec.coord[axis] != link.coord[0]])
                         continue;
@@ -691,7 +691,7 @@ s32 CWalkGraph::floodFillWalkTable(u16* out, s32 count1, s32 count2)
 // floodFillWalkTable when the lists share nothing.
 s32 CWalkGraph::queryWalkTable(u16* outResult, u16* outValue, s32 p1, s32 p2, s32 p3, s32 p4) {
     waypointTable = sWalkerPool.mWorkTable;
-    tableCursor = waypointTable + spawnDesc->walkTableEntryCount;
+    tableCursor = waypointTable + spawnDesc->linkCount;
     u32 count1 = buildCandidateList(tableCursor, p1, p2, 0);
     if (count1 == 0)
         return 0;
@@ -1179,7 +1179,7 @@ void CWalkGraph::setWalkBox(f32 rise, f32 drop, const ml::CVec3& pos, f32 margin
     if (rise || drop) {
         heightLimit[0] = drop;
         heightLimit[1] = rise;
-        field_0x2C = pos;
+        walkBoxPos = pos;
         flags |= 1;
     } else {
         flags &= ~1;

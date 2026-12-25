@@ -566,7 +566,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuLandTelop.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CBattleState.cpp"),
             Object(Matching, "kyoshin/menu/CMenuGetItem.cpp"),
-            Object(NonMatching, "kyoshin/cf/object/CAIAction.cpp"),
+            Object(Matching, "kyoshin/cf/object/CAIAction.cpp"),
             Object(NonMatching, "kyoshin/cf/CArtsParam.cpp"),
             Object(Matching, "kyoshin/cf/CItem.cpp"),
             Object(Matching, "kyoshin/cf/CCharEffect.cpp"),

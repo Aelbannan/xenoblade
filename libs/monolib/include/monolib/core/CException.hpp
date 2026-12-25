@@ -34,7 +34,7 @@ public:
     // An exception thread that stands in for the view viewID.
     static CException* create(const char* pName, CWorkThread* pParent, WORK_ID viewID){
         CException* exception = create(pName, pParent);
-        exception->unk1E4 = viewID;
+        exception->mParentViewID = viewID;
         return exception;
     }
 

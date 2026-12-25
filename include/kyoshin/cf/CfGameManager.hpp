@@ -52,7 +52,7 @@ struct CtrlObjectParamSlots;
 // (The old UnkContainerIntf3E9C / UnkObj3E9C container view was deleted:
 // setClock now addresses the +0x3E9C CfObjectMove subobject directly
 // ((u8*)rawObj + 0x3E9C, same idiom as CfObjectActor.cpp) and dispatches its
-// real slots 0x10/0x20 (CObjectState::setStateBitFlag/clearStateFlags8).)
+// real slots 0x10/0x20 (CObjectState::clearObjFlags/clearObjState).)
 
 /* TODO: it's possible this file contains multiple separate classes, either just all being put in here,
 or due to being in separate files, but compiled together in one file (unity compilation). For now,

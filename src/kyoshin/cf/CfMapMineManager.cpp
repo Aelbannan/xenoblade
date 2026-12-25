@@ -14,7 +14,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 
 #include <types.h>
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include <decomp.h>
 #include <string.h>
 #include <math.h>

@@ -156,7 +156,7 @@ void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
         break;
     case 6:
         if (mActor->hasActorStatus(0x802) != 0)
-            mActor->setStateBitMask(0x100);
+            mActor->setObjFlags(0x100);
         break;
     case 9:
     case 0xb:
@@ -168,7 +168,7 @@ void cf::CfObjectImplMove::dispatchStart(const cf::CBattleStateEntry* param) {
     case 0xc:
     case 0xd:
     case 0xe:
-        mActor->clearStateWord4();
+        mActor->resetObjFlags();
         if (id == 0xc) {
             // Both kinds ask for the same status here.
             cf::CfObjectActor* ac = mActor;
@@ -440,7 +440,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
         }
     }
     if (mActor->hasActorStatus(5) != 0 && *mActor->getAttackTimer() > 0.0f) {
-        mActor->setStateBitMask(0x200);
+        mActor->setObjFlags(0x200);
     }
 }
 
@@ -926,16 +926,16 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
     if (src != mDriver->mTarget[0]) {
         return;
     }
-    if (mDriver->checkStateFlags8(0x1000) != 0 && kind != 3) {
-        mDriver->clearStateFlags8(0x1000);
-        if (mDriver->checkStateFlags(1) != 0) {
-            mDriver->setStateBitFlag(1);
-            mDriver->applyStateFlags(1);
+    if (mDriver->checkObjState(0x1000) != 0 && kind != 3) {
+        mDriver->clearObjState(0x1000);
+        if (mDriver->checkObjFlags(1) != 0) {
+            mDriver->clearObjFlags(1);
+            mDriver->setObjState(1);
         }
     }
     if (kind == 3) {
-        mDriver->applyStateFlags(0x1000);
-        mDriver->setStateBitFlag(4);
+        mDriver->setObjState(0x1000);
+        mDriver->clearObjFlags(4);
     }
     if (mActor == nullptr) {
         return;
@@ -997,11 +997,11 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
                 if ((member->mActorFlags & 0x08000000) == 0 &&
                     member->hasActorStatus(0x1d) == 0 &&
                     mActor->hasActorStatus(8) == 0 &&
-                    mActor->checkStateFlags(0x200) == 0) {
+                    mActor->checkObjFlags(0x200) == 0) {
                     cf::CBattleManager::getInstance()->registerBattleActor(mActor);
                 }
             }
-            mActor->setStateBitFlag(0x100);
+            mActor->clearObjFlags(0x100);
             mActor->dispatchItemLoad(6);
         } else if (actor->getMoveState() == 4) {
             actor->dispatchItemLoad(0x17);
@@ -1012,16 +1012,16 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
         } else if (actor->getMoveState() == 0xa) {
             actor->dispatchItemLoad(0x10);
         } else if (actor->hasActorStatus(1) == 0 && mActor->hasActorStatus(2) == 0) {
-            mActor->setStateBitFlag(0x200);
+            mActor->clearObjFlags(0x200);
             mActor->dispatchItemLoad(3);
         }
         break;
     }
     case 0x12:
         mActor->dispatchItemLoad(7);
-        mActor->setStateBitFlag(0x100);
-        mActor->setStateBitFlag(0x200);
-        mActor->setStateBitMask(4);
+        mActor->clearObjFlags(0x100);
+        mActor->clearObjFlags(0x200);
+        mActor->setObjFlags(4);
         cf::CBattleManager::getInstance()->registerBattleActor(mActor);
         break;
     case 0x1b:
@@ -1032,8 +1032,8 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
         mActor->killEffect(0);
         mActor->killEffect(2);
         mActor->dispatchItemLoad(8);
-        mActor->setStateBitFlag(0x200);
-        mActor->setStateBitFlag(0x100);
+        mActor->clearObjFlags(0x200);
+        mActor->clearObjFlags(0x100);
         mActor->ring.queue.clear();
         rebindHandler(0);
         cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
@@ -1044,20 +1044,20 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
         mActor->startEffect(0, 0, -1, 0, 0);
         break;
     case 0xb:
-        mActor->clearStateWord4();
+        mActor->resetObjFlags();
         mActor->killEffect(0);
         mActor->killEffect(2);
         mActor->dispatchItemLoad(0x16);
         break;
     case 0xc:
-        mActor->clearStateWord4();
+        mActor->resetObjFlags();
         mActor->dispatchItemLoad(0x15);
         break;
     case 0x30:
         mActor->dispatchItemLoad(0x18);
         break;
     case 0x1d:
-        mActor->clearStateWord4();
+        mActor->resetObjFlags();
         if ((mActor->mKindFlags & cf::CfObject::KIND_PC) == 0 || (mActor->mTarget[0]->mMoveFlags & 2) == 0) {
             mActor->mTarget[0]->setMoveState(0xb);
             mActor->dispatchItemLoad(0x19);
@@ -1068,7 +1068,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
         mActor->clearStatusId(0xf1);
         break;
     case 0x1e:
-        mActor->clearStateWord4();
+        mActor->resetObjFlags();
         if ((mActor->mKindFlags & cf::CfObject::KIND_PC) == 0 || (mActor->mTarget[0]->mMoveFlags & 2) == 0) {
             mActor->mTarget[0]->setMoveState(0xb);
             mActor->dispatchItemLoad(0x1a);
@@ -1084,15 +1084,15 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
         mActor->killEffect(0);
         mActor->killEffect(1);
         mActor->killEffect(2);
-        mActor->clearStateWord4();
+        mActor->resetObjFlags();
         mActor->ring.queue.clear();
         mActor->dispatchItemLoad(0x1c);
         mActor->mOrderTargetId = 0;
         mActor->ring.mFlags &= ~0x10;
         break;
     case 0x2f:
-        mActor->mObjectState->clearStateFlags8(0x02000000);
-        mActor->mObjectState->clearStateFlags8(0x04000000);
+        mActor->mObjectState->clearObjState(0x02000000);
+        mActor->mObjectState->clearObjState(0x04000000);
         mActor->dispatchItemLoad(0x1d);
         break;
     case 2: {
@@ -1122,7 +1122,7 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
     case 4:
         if (mActor->hasActorStatus(0x802) != 0) {
             mActor->dispatchItemLoad(0xe);
-            mActor->setStateBitMask(0x100);
+            mActor->setObjFlags(0x100);
         } else if (mActor->hasActorStatus(0x805) != 0) {
             mActor->dispatchItemLoad(0xf);
         } else {
@@ -1131,19 +1131,19 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
         break;
     case 0x2c:
         if (mActor->hasActorStatus(0x802) != 0) {
-            mActor->setStateBitMask(0x100);
+            mActor->setObjFlags(0x100);
         }
         mActor->dispatchItemLoad(0x12);
         break;
     case 0x2e:
         if (mActor->hasActorStatus(0x802) != 0) {
-            mActor->setStateBitMask(0x100);
+            mActor->setObjFlags(0x100);
         }
         mActor->dispatchItemLoad(0x13);
         break;
     case 0x2d:
         if (mActor->hasActorStatus(0x802) != 0) {
-            mActor->setStateBitMask(0x100);
+            mActor->setObjFlags(0x100);
         }
         mActor->dispatchItemLoad(0x14);
         break;
@@ -1168,8 +1168,8 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, const C
 
 // Takes the objects found nearby into the hate list and the first of them as target.
 void cf::CfObjectImplMove::sweepReposition() {
-    mActor->mObjectState->clearStateFlags8(0x400000);
-    mActor->mObjectState->clearStateFlags8(0x800000);
+    mActor->mObjectState->clearObjState(0x400000);
+    mActor->mObjectState->clearObjState(0x800000);
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x20, 0);
     ml::CVec3* pos = dispatchObjectFunc23();
@@ -1191,8 +1191,8 @@ void cf::CfObjectImplMove::resetStateDriver() {
     endMoveStatus();
     mActor->clearStatusId(0xf);
     mActor->clearEntriesByMask(0x100);
-    mActor->mObjectState->clearStateFlags8(0x00400000);
-    mActor->mObjectState->clearStateFlags8(0x00800000);
+    mActor->mObjectState->clearObjState(0x00400000);
+    mActor->mObjectState->clearObjState(0x00800000);
     mActor->setTargetId(0);
     mActor->dispatchItemLoad(0x08000000);
     mActor->dispatchItemLoad(0x10000000);
@@ -1231,15 +1231,15 @@ void cf::CfObjectImplMove::rebindHandler(u32 id) {
     CCharVoiceMan::enqueueRebindVoice(mActor, mActor->getTargetId(), id);
     mActor->setTargetId(id);
     if (id != 0) {
-        mActor->setStateBitMask(4);
+        mActor->setObjFlags(4);
     }
     syncBattleRoster(id);
 }
 
 // When this actor holds the vision, its moves aim at the current target.
 void cf::CfObjectImplMove::syncBattleRoster(u32) {
-    mActor->mObjectState->clearStateFlags8(0x400000);
-    mActor->mObjectState->clearStateFlags8(0x800000);
+    mActor->mObjectState->clearObjState(0x400000);
+    mActor->mObjectState->clearObjState(0x800000);
     if (findObjectById(mActor->getTargetId()) == 0) {
         return;
     }

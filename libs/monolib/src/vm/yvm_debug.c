@@ -16,7 +16,7 @@ void vmCodePut(VMThread* pThread, u8 code){
 #if defined(DEBUG)
     VMCOpcode* opcode = &vmcOpcodes[code];
     u32 paramVal = vmDataGet(pThread, pThread->reg.pc + 1, vmcOpcodes[code].paramSize);
-    int offset = sprintf(codeInfoBuffer,"\t%05X#%02X:%05X: %02X ", pThread, pThread->unk2C, pThread->reg.pc, code);
+    int offset = sprintf(codeInfoBuffer,"\t%05X#%02X:%05X: %02X ", pThread, pThread->package, pThread->reg.pc, code);
     char* bufferPtr = codeInfoBuffer + offset;
 
     if(vmcOpcodes[code].paramSize == 1){

@@ -1,6 +1,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -248,7 +248,7 @@ void cf::CfObjectPc::update() {
 
     if (this == cf::CfGameManager::getPlayer(0)) {
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000)) {
-            if (active == 0 && this->checkStateFlags(1) == 0) {
+            if (active == 0 && this->checkObjFlags(1) == 0) {
                 if (mModel != NULL) {
                     mModel->mFlags.set(SCN_MODEL_STOP_ONE_FRAME);
                 }

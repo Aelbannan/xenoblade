@@ -36,7 +36,7 @@ namespace ml {
         }
 
         /* Conversion functions for converting to the SDK/NW4R vector types.
-        The members below (except add) cast their operands for nw4r functions instead: each
+        The members below (except add and sub) cast their operands for nw4r functions instead: each
         conversion is one more inline call, and the depth decides the register numbers of
         the paired-single inlines (scale: CtrlAct::approachTarget; dot: updateElementsByDesc;
         lenSq: CMdlDynamics::pushSphere). */
@@ -221,7 +221,7 @@ namespace ml {
 
         //Writes straight into this vector (no copy through a temporary as in the static sub).
         CVec3& sub(const CVec3& lhs, const CVec3& rhs){
-            nw4r::math::VEC3Sub((nw4r::math::VEC3*)this, (const nw4r::math::VEC3*)&lhs, (const nw4r::math::VEC3*)&rhs);
+            nw4r::math::VEC3Sub(*this, lhs, rhs);
             return *this;
         }
         // name-guess: used by CScnVirtualLight only

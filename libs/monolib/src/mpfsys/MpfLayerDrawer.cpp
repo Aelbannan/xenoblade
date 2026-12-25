@@ -135,7 +135,7 @@ void MpfLayerDrawer::mpfCullMarkLayers(const MpfLayerRun* view, u32 count) {
 
 // Draws the layers that have marked elements. (name-guess)
 inline void MpfLayerDrawer::drawLayers(MpfFileHeader* desc) {
-    int count = desc->field_0xC;
+    int count = desc->layerCount;
     for (int i = 0; i < count; i++) {
         u32* list = getMarkList(i);
         if (list[0] > 1) {
@@ -149,7 +149,7 @@ inline void MpfLayerDrawer::drawLayers(MpfFileHeader* desc) {
 
 // Same for the layers drawn after the plain display lists. (name-guess)
 inline void MpfLayerDrawer::drawFlaggedLayers(MpfFileHeader* desc) {
-    int count = desc->field_0xC;
+    int count = desc->layerCount;
     for (int i = 0; i < count; i++) {
         u32* list = getMarkList(i);
         if (list[0] > 1) {
@@ -163,7 +163,7 @@ inline void MpfLayerDrawer::drawFlaggedLayers(MpfFileHeader* desc) {
 
 // Same for the fading elements, whose lists follow the plain ones. (name-guess)
 inline void MpfLayerDrawer::drawPairedLayers(MpfFileHeader* desc) {
-    int count = desc->field_0xC;
+    int count = desc->layerCount;
     for (int i = 0; i < count; i++) {
         u32* list = getMarkList(i + count);
         if (list[0] > 1) {
@@ -178,15 +178,15 @@ void MpfLayerDrawer::mpfDrawLayerOpa(
     MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32* marks,
     nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 swapMode, f32 fovScale) {
     mDesc = desc;
-    mLayers = desc->getData<MpfLayer>(desc->field_0x8);
-    MpfsysVtxTables* tables = (MpfsysVtxTables*)((u8*)desc + desc->field_0x24);
+    mLayers = desc->getData<MpfLayer>(desc->ofsLayers);
+    MpfsysVtxTables* tables = (MpfsysVtxTables*)((u8*)desc + desc->ofsVtxTables);
     mCorners = desc->getData<ml::CVec3>(tables->ofsCorners);
-    mTexCoords = desc->getData<u8>(*desc->getData<u32>(desc->field_0x1C));
+    mTexCoords = desc->getData<u8>(*desc->getData<u32>(desc->ofsTexCoords));
     mpfsys::MpfDrawState::drawMapLayer(
         desc, resFile, camera, slotChain, drawCfg, swapMode, fovScale);
-    if (desc->field_0x28) {
+    if (desc->hasLayers) {
         mMarks = marks;
-        int layerCount = desc->field_0xC;
+        int layerCount = desc->layerCount;
         mLayerCount = (u16)layerCount;
         int count = layerCount * 2;
         for (int i = 0; i < count; i++) {
@@ -197,12 +197,12 @@ void MpfLayerDrawer::mpfDrawLayerOpa(
             &sMpfProbeRefVec3, &sColiProbeCoefVec, tables->mViewDistance);
         drawLayers(desc);
     }
-    u32 dlNode = desc->field_0x10;
+    u32 dlNode = desc->ofsDrawNode;
     if (dlNode) {
         mpfsys::MPFDrawDisplayList* dl = mpfsys::MPFDrawDisplayList::getInstance();
         dl->setPlainDrawNode(mDesc->getData<MPFDrawNode>(dlNode));
     }
-    if (desc->field_0x28 && (desc->field_0x30 & 1)) {
+    if (desc->hasLayers && (desc->flags & 1)) {
         drawFlaggedLayers(desc);
     }
 }
@@ -212,15 +212,15 @@ void MpfLayerDrawer::mpfDrawLayerXlu(
     MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32* marks,
     nw4r::g3d::ResFile* resFile, const ml::CMat34& camera, u32 swapMode, f32 fovScale) {
     mDesc = desc;
-    mLayers = desc->getData<MpfLayer>(desc->field_0x8);
-    mCorners = desc->getData<ml::CVec3>(desc->getData<MpfsysVtxTables>(desc->field_0x24)->ofsCorners);
-    mTexCoords = desc->getData<u8>(*desc->getData<u32>(desc->field_0x1C));
+    mLayers = desc->getData<MpfLayer>(desc->ofsLayers);
+    mCorners = desc->getData<ml::CVec3>(desc->getData<MpfsysVtxTables>(desc->ofsVtxTables)->ofsCorners);
+    mTexCoords = desc->getData<u8>(*desc->getData<u32>(desc->ofsTexCoords));
     mpfsys::MpfDrawState::drawMapLayer(
         desc, resFile, camera, slotChain, drawCfg, swapMode, fovScale);
-    if (desc->field_0x28) {
+    if (desc->hasLayers) {
         drawPairedLayers(desc);
     }
-    u32 dlNode = desc->field_0x10;
+    u32 dlNode = desc->ofsDrawNode;
     if (dlNode) {
         mpfsys::MPFDrawDisplayList* dl = mpfsys::MPFDrawDisplayList::getInstance();
         dl->setColorDrawNode(mDesc->getData<MPFDrawNode>(dlNode));

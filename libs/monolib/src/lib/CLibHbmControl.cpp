@@ -222,7 +222,7 @@ void CLibHbmControl::wkRender(){
 
 CLibHbmControl* CLibHbmControl::create() {
     CLibHbmControl* control = CLibHbmControl::create("CLibHbmControl", CLibHbm::getInstance());
-    control->unk1E4 = CDesktop::getView()->mWorkID;
+    control->mParentViewID = CDesktop::getView()->mWorkID;
     return control;
 }
 

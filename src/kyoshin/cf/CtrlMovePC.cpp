@@ -415,7 +415,7 @@ int cf::CtrlMovePC::updateTop() {
 
         // --- reasons to warp next to the leader ---
         if (!(mFlags4C & 0x8u)) {
-            if ((own->mClimbFlags & 1) && mPlayer->checkStateFlags(0x100) != 0) {
+            if ((own->mClimbFlags & 1) && mPlayer->checkObjFlags(0x100) != 0) {
                 requestReposition();
             } else if ((mFlags4C & 0x100u) || mDistFC >= 100.0f) {
                 requestReposition();

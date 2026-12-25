@@ -196,8 +196,8 @@ inline void CfGimmickWarp::startWarp() {
     CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(0));
     if (actor != 0) {
         if (actor->hasActorStatus(0x803) != 0) {
-            if (!actor->checkStateFlags(0x200)) {
-                actor->setStateBitMask(0x200);
+            if (!actor->checkObjFlags(0x200)) {
+                actor->setObjFlags(0x200);
             }
             mState = 4;
             mTimer = 0.0f;

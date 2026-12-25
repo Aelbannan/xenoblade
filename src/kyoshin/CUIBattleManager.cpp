@@ -278,7 +278,7 @@ void CUIBattleManager::Move() {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
                 cf::CfObjectActor* actor = getObjectActor(player);
-                u32 state = *actor->mObjectState->getStateData();
+                u32 state = *actor->mObjectState->getObjState();
                 if (!testActorStatus(actor, &state, 0x803)) {
                     cf::CActParamAnimGame* anim = actor->mTarget[0];
                     if (anim != NULL && (anim->mClimbFlags & 1) == 0) {

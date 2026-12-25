@@ -73,7 +73,7 @@ public:
         mArrayPtr = mEntries;
         mSize = 0;
         mFront = 0;
-        field6 = 0;
+        mCurrent = 0;
     }
 
     ~CMsgParamRing(){
@@ -94,7 +94,7 @@ public:
     u32 mFront;
     u32 mSize;
     u32 mCapacity;
-    u32 field6;
+    u32 mCurrent; // index of the entry that last() returns, from mFront
 };
 
 // vptr + ring: sizeof(CMsgParam<N>) = 0x18 + N * 0x24.
@@ -132,18 +132,18 @@ public:
         slot.data = entry.data;
         slot.type = entry.type;
         mRing.mSize++;
-        mRing.field6 = mRing.mSize - 1;
+        mRing.mCurrent = mRing.mSize - 1;
     }
 
     // Queues a message with a one-word payload.
     void enqueue(u32 msg, u32 value){
         enqueue(msg);
-        mRing[mRing.field6].type = CMsgParamEntry::TYPE_U32;
-        mRing[mRing.field6].template get<u32>() = value;
+        mRing[mRing.mCurrent].type = CMsgParamEntry::TYPE_U32;
+        mRing[mRing.mCurrent].template get<u32>() = value;
     }
 
     CMsgParamEntry& last(){
-        return mRing[mRing.field6];
+        return mRing[mRing.mCurrent];
     }
 
     void pop(){
@@ -177,7 +177,7 @@ public:
     void select(u32 msg){
         int index = findIndex(msg);
         if(index >= 0){
-            mRing.field6 = index;
+            mRing.mCurrent = index;
         }else{
             enqueue(msg);
         }

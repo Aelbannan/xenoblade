@@ -91,11 +91,11 @@ int attack(VMThread* pThread) {
         if (actor != 0) {
             // showArt set: player-side arts on / enemy-side off; cleared: swapped.
             if (showArt != 0) {
-                actor->setStateBitMask(0x100);
-                actor->setStateBitFlag(0x200);
+                actor->setObjFlags(0x100);
+                actor->clearObjFlags(0x200);
             } else {
-                actor->setStateBitMask(0x200);
-                actor->setStateBitFlag(0x100);
+                actor->setObjFlags(0x200);
+                actor->clearObjFlags(0x100);
             }
         }
     }

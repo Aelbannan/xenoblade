@@ -20,7 +20,7 @@ extern "C" {
 
 typedef struct VMArg{
     u8 type; //0x0
-    u16 unk2;
+    u16 aux; //0x2 length of a string or array, package of a function, plugin module, OC number
     union {
         void* pointerVal;
         u32 uintVal;
@@ -31,30 +31,29 @@ typedef struct VMArg{
 typedef struct VMReg{
     int pc; //0x0
     int sp; //0x4
-    int unk8; //0x8
+    int fp; //0x8 stack index of the first local
     int exception; //0xC
-    int unk10; //0x10
+    int exceptionPc; //0x10
 } VMReg;
 
 typedef struct _sVMThread{
     VMReg reg; //0x0
-    VMArg unk14[2];
-    s16 unk24;
+    VMArg exceptionArgs[2]; //0x14 the values that caused the exception
+    s16 startPackage; //0x24 package and function the thread was created with
     u8 unk26[2];
-    u32 unk28;
-    s16 unk2C;
+    u32 startFunc; //0x28
+    s16 package; //0x2C package of the running function
     u8 unk2E[2];
     SBHeader* scriptData; //0x30
     u8* codeData; //0x34
-    StaticVarsEntry* staticVarsEntries; //0x38
+    VMArg* staticVarsEntries; //0x38
     VMArg* stack; //0x3C
-    u32 unk40;
+    u32 stackSize; //0x40 name-guess: entries of the stack
     u32 id; //0x44
-    int unk48;
+    int flags; //0x48 1: waiting, 0x80000000: asleep
     BOOL waitMode; //0x4C
     u32 wkIdx; //0x50
-    u32 unk54;
-    u8 unk58[0x60 - 0x58];
+    u32 work[3]; //0x54 for the waiting plugin (vmWkGet)
 } VMThread;
 
 //Forward declaration
@@ -92,16 +91,16 @@ typedef struct OCData{
 
 typedef struct VMPackage{
     SBHeader* scriptDataPtr; //0x0
-    u32 unk4;
+    const char* name; //0x4 system attribute 1
 } VMPackage;
 
 typedef struct VMPlugin{
-    char* unk0;
-    PluginFuncData* unk4;
+    char* name; //0x0
+    PluginFuncData* funcs; //0x4
 } VMPlugin;
 
 typedef struct VMOC{
-    OCData* unk0;
+    OCData* data; //0x0
 } VMOC;
 
 typedef struct VMBreakpoint{
@@ -112,7 +111,7 @@ typedef struct VMState{
     VMPackage packages[MAX_PACKAGES]; //0x0
     VMThread* activeThread; //0x40
     u32 nextThreadId; //0x44
-    VMThread* unk48[MAX_THREADS]; //0x48
+    VMThread* threadList[MAX_THREADS]; //0x48 the active threads
     VMThread threads[MAX_THREADS]; //0x88
     VMArg threadStacks[MAX_THREADS][MAX_STACK_ENTRIES]; //0x688
     VMPlugin plugins[MAX_PLUGINS]; //0x4688

@@ -1,6 +1,6 @@
 #include <types.h>
 #include "kyoshin/menu/code_8018C5FC.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "monolib/scn/CScn.hpp"

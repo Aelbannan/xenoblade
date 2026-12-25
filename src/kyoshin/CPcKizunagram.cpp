@@ -2,7 +2,7 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CPcKizunagram.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 
 #include "monolib/device/CDeviceFile.hpp"

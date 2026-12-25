@@ -9,7 +9,7 @@
 #include "kyoshin/menu/code_8018C5FC.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cfsys/CfObjectImplPc.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
@@ -44,7 +44,7 @@ void cf::CfObjectImplPc::initFields()
     u32 out8;
     unpackToken(mDriver->mResToken, &out14, &out10, &outC, &out8);
     if (out10 == 7) {
-        mField378 = new (CfRes::getHeapHandle())
+        mPcEffect = new (CfRes::getHeapHandle())
             cf::CPcEffect07(static_cast<cf::CfObjectActor*>(mDriver));
     }
     if (mActor->mDataIndex == 1) {
@@ -56,9 +56,9 @@ void cf::CfObjectImplPc::initFields()
 
 void cf::CfObjectImplPc::resetFull()
 {
-    if (mField378 != 0) {
-        delete mField378;
-        mField378 = 0;
+    if (mPcEffect != 0) {
+        delete mPcEffect;
+        mPcEffect = 0;
     }
     CfObjectImplMove::resetFull();
 }
@@ -183,7 +183,7 @@ void cf::CfObjectImplPc::onBattleChange()
                         mActor->addHp(1.0f);
                         mActor->initTension();
                         mActor->startAct(0x2f, 1, -1, 1);
-                        mActor->setStateBitMask(0x200);
+                        mActor->setObjFlags(0x200);
                     }
                 }
             }
@@ -287,8 +287,8 @@ void cf::CfObjectImplPc::onBattleChange()
     }
 L_recount:
     battleActorRecount();
-    if (mField378 != 0) {
-        mField378->tick();
+    if (mPcEffect != 0) {
+        mPcEffect->tick();
     }
 }
 
@@ -364,7 +364,7 @@ void cf::CfObjectImplPc::sweepMoveEffects()
                 mActor->clearTrailer();
                 mActor->startAct(0x31, 0, -1, 1);
             } else if (mActor->hasActorStatus(0x803) != 0) {
-                mActor->setStateBitMask(0x200);
+                mActor->setObjFlags(0x200);
             }
         }
     }
@@ -372,8 +372,8 @@ void cf::CfObjectImplPc::sweepMoveEffects()
 
 void cf::CfObjectImplPc::execCallback(CScnItemModelNw4r* model)
 {
-    if (mField378 != 0 && mActor->mModelData != 0) {
-        mField378->update();
+    if (mPcEffect != 0 && mActor->mModelData != 0) {
+        mPcEffect->update();
     }
     CfObjectImplMove::execCallback(model);
 }
@@ -549,7 +549,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
         do {
             // Fired for every mode-0x12 event regardless of which command matches.
             cf::CfObjectActor* actor = mActor;
-            actor->setStateBitFlag(0xFFFFFDFF);
+            actor->clearObjFlags(0xFFFFFDFF);
 
             if (strcmp(reqParam->mName, "INPUT") == 0) {
                 // Self-target guard: the embedded sub-object must not be player 0.
@@ -751,7 +751,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if (dc == 0) {
                     return;
                 }
-                cf::CfObjectActor* obj = getObjectActor(findObjectById(dc->getField380()));
+                cf::CfObjectActor* obj = getObjectActor(findObjectById(dc->getActTargetId()));
                 if (obj == 0) {
                     break;
                 }
@@ -764,7 +764,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                                0.0f, 0.0f);
                 }
                 if (cf::CBattleManager::getInstance()->listHasValue(obj) == 0) {
-                    obj->setStateBitMask(0x100);
+                    obj->setObjFlags(0x100);
                 }
                 u32 tbl[9] = {0, 0x3D, 0x3D, 0x3D, 0x3D, 0x3D, 0x3D, 0x49, 0x43};
                 if (mActor->mDataIndex > 8) {
@@ -820,8 +820,8 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
         return;
     }
     if (chainId == 0x2f) {
-        if (move.checkStateFlags(0x200000) != 0) {
-            mActor->setStateBitFlag(0x200000);
+        if (move.checkObjFlags(0x200000) != 0) {
+            mActor->clearObjFlags(0x200000);
             mActor->startAct(0x1b, 0, 6, 1);
             return;
         }
@@ -930,8 +930,8 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
 // that of the leader.
 void cf::CfObjectImplPc::sweepReposition()
 {
-    mActor->mObjectState->clearStateFlags8(0x400000);
-    mActor->mObjectState->clearStateFlags8(0x800000);
+    mActor->mObjectState->clearObjState(0x400000);
+    mActor->mObjectState->clearObjState(0x800000);
     u32 listId;
     {
         CfEnumListHolder holder;
@@ -1245,8 +1245,8 @@ void cf::CfObjectImplPc::resetStateDriver()
     }
     mActor->clearStatusId(0xf);
     mActor->clearEntriesByMask(0x100);
-    mActor->mObjectState->clearStateFlags8(0x400000);
-    mActor->mObjectState->clearStateFlags8(0x800000);
+    mActor->mObjectState->clearObjState(0x400000);
+    mActor->mObjectState->clearObjState(0x800000);
     mActor->setTargetId(0);
 
     s32 enable = 1;
@@ -1392,7 +1392,7 @@ void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* param)
             if (cf::CBattleManager::getInstance()->mActorList3.size() == 0) {
                 cf::CfObjectMove* mover = mActor;
                 if (cf::CfGameManager::getPlayer(0) == mover) {
-                    mActor->setStateBitMask(0x200);
+                    mActor->setObjFlags(0x200);
                 }
             }
         }
@@ -1504,9 +1504,9 @@ int cf::CfObjectImplPc::battleActorRecount()
 {
     u32 targetId;
     u32 v = 0;
-    u32 prev = mField37C;
+    u32 prev = mBattleActorCount;
     u32 i;
-    mField37C = 0;
+    mBattleActorCount = 0;
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x80000000, 0x800);
     for (i = 0; i < holder.get()->mObjList.mCount; i++) {
@@ -1515,10 +1515,10 @@ int cf::CfObjectImplPc::battleActorRecount()
         targetId = mActor->mObjectId;
         u32 res = obj->getTargetId();
         if (res == targetId) {
-            mField37C++;
+            mBattleActorCount++;
         }
     }
-    if (mField37C > prev) {
+    if (mBattleActorCount > prev) {
         v = mActor->hasEffect(0x11);
         mActor->killEffect(0x11);
         mActor->startEffect(0x11, 0, -1, 0, 0);
@@ -1527,7 +1527,7 @@ int cf::CfObjectImplPc::battleActorRecount()
         }
         return 1;
     }
-    if (mField37C == 0) {
+    if (mBattleActorCount == 0) {
         mActor->killEffect(0x11);
     }
     return 0;
@@ -1537,8 +1537,8 @@ int cf::CfObjectImplPc::battleActorRecount()
 // exists, forwarding args 1, 3, 4, 5 (arg 2 is not forwarded).
 void cf::CfObjectImplPc::forwardVf0C(int a, u32 b, int c, u16 d, u8 e)
 {
-    if (mField378 != 0) {
-        mField378->createEffect(a, c, d, e);
+    if (mPcEffect != 0) {
+        mPcEffect->createEffect(a, c, d, e);
     }
 }
 

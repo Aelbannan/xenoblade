@@ -51,47 +51,42 @@ typedef struct SBHeader{
 //Function pool
 
 typedef struct FunctionPoolEntry{
-    u16 unk0;     //0x0: name id
-    u16 unk2;     //0x2: declared argument count
-    u16 unk4;     //0x4
-    u16 unk6;     //0x6
-    u16 unk8;     //0x8: local pool id (0xFFFF = none)
-    u32 unkC;     //0xC: initial pc
+    u16 nameId;     //0x0
+    u16 argCount;   //0x2: declared arguments
+    u16 retCount;   //0x4: return values
+    u16 unk6;       //0x6
+    u16 localPool;  //0x8: local pool id (0xFFFF = none)
+    u32 pc;         //0xC: initial pc
     u8 unk10[0x14 - 0x10];
 } FunctionPoolEntry;
 
 //Plugin imports
 
+//Both are ids of names in the file. vmLink replaces them by the numbers of the plugin and of its function.
 typedef struct PluginImportEntry{
-    u16 unk0;
-    u16 unk2;
+    u16 plugin; //0x0
+    u16 func;   //0x2
 } PluginImportEntry;
 
 //OC imports
 
 typedef struct OCImportEntry{
-    u16 unk0;
+    u16 oc; //0x0 id of the name, then number of the OC
 } OCImportEntry;
 
 //Function imports
 
+//Name ids, then the numbers of the package and of its function.
 typedef struct FunctionImportEntry{
-    u16 unk0;
-    u16 unk2;
+    u16 package; //0x0
+    u16 func;    //0x2
 } FunctionImportEntry;
-
-//Static vars
-
-typedef struct StaticVarsEntry{
-    u32 unk0;
-    u32 unk4;
-} StaticVarsEntry;
 
 //Local pool
 
 typedef struct LocalPoolEntry{
-    u32 unk0;
-    u32 unk4;
+    u32 offset; //0x0 offset of the values from the entry
+    u32 count;  //0x4
 } LocalPoolEntry;
 
 #ifdef __cplusplus

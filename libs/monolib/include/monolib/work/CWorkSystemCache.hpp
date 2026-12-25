@@ -10,14 +10,14 @@ class CCacheItem {
 public:
     virtual ~CCacheItem();
 
-    u8 field_0x4;                          // 0x4 (start of the name buffer)
+    u8 mName;                          // 0x4 (start of the name buffer)
     u8 pad_5[0x3c - 0x5];                  // 0x5..0x3c
-    u32 field_0x3c;                        // 0x3c
-    u32 field_0x40;                        // 0x40
-    s32 field_0x44;                        // 0x44
-    u8 field_0x48;                         // 0x48
+    u32 mData; // 0x3c address of the file data
+    u32 mSize; // 0x40 size of the file data
+    s32 mFramesLeft; // 0x44 the item goes at 0
+    u8 mKeep; // 0x48 name-guess: mFramesLeft does not run
     u8 pad_49[0x4c - 0x49];                // 0x49..0x4c
-    u32 field_0x4c;                        // 0x4c
+    u32 mInUse; // 0x4c name-guess: with mData, keeps the item
 };
 
 // POD mirror of _reslist_base<CCacheItem*>::iterator.
@@ -54,7 +54,7 @@ public:
 
 void SysCacheDecLoginRef(CCacheItem* item);
 u32 SysCacheCountListNodes(void);
-bool SysCacheFetchIndexedEntry(int index, u32* outField3C, u8** outField4Addr, u32* outField40);
+bool SysCacheFetchIndexedEntry(int index, u32* outData, u8** outName, u32* outSize);
 // _reslist_base<CCacheItem*>::erase(iterator): unlink it, return the next node.
 CacheListIter SysCacheUnlinkFront(CacheList* list, CacheListIter it);
 bool SysCacheItemWaitReady(CCacheItem* item);

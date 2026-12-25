@@ -2,7 +2,7 @@
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/code_8025FB10.hpp"  // owner->TestBit()
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"  // owner->TestBit()
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"  // CCharVoiceMan::enqueueGaugePairVoice
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // CtrlObjectParamWork::getCharEntry (owner)
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -161,15 +161,15 @@ void CTensionGauge::setScale(f32 scale) {
 // 0x7c0 open the 0x7c0 range. Every id is then loaded.
 void cf::CActorState::dispatchItemLoad(u32 id) {
     if (id < 0x3f) {
-        mObjectState->clearStateFlags8(0x3f);
+        mObjectState->clearObjState(0x3f);
         if (id != 6 && id != 0x13 && id != 0xd) {
-            mObjectState->clearStateFlags8(0x7c0);
-            mObjectState->applyStateFlags(0x40);
+            mObjectState->clearObjState(0x7c0);
+            mObjectState->setObjState(0x40);
         }
     } else if (id < 0x7c0) {
-        mObjectState->clearStateFlags8(0x7c0);
+        mObjectState->clearObjState(0x7c0);
     }
-    mObjectState->applyStateFlags(id);
+    mObjectState->setObjState(id);
 }
 
 // Open the 0x7c0 item range on the actor's object state and load `id`.
@@ -177,8 +177,8 @@ void cf::CActorState::requestItemLoad(u32 id) {
     // Two early returns: one combined condition changes the code.
     if (id <= 0x3f) return;
     if (id >= 0x7c0) return;
-    mObjectState->clearStateFlags8(0x7c0);
-    mObjectState->applyStateFlags(id);
+    mObjectState->clearObjState(0x7c0);
+    mObjectState->setObjState(id);
 }
 
 // Ids below 0x3f compare the flag word's low field, ids below 0x7c0 its middle
@@ -256,7 +256,7 @@ cf::CActorStats::CActorStats() {
 
     speedRate = 1.0f;
     critRate = 5;
-    unk3A = 5;
+    critRateEth = 5;
 }
 
 namespace cf {
@@ -368,17 +368,17 @@ void cf::CActorParam::updateTick(int arg, float frames) {
     if (targetId != this->mLastTargetId) {
         this->mLastTargetId = this->mObjectParam->getTargetId();
     }
-    if (testActorStatus(this, this->mObjectState->getStateData(), 0x802) &&
-        !testActorStatus(this, this->mObjectState->getStateData(), 8)) {
+    if (testActorStatus(this, this->mObjectState->getObjState(), 0x802) &&
+        !testActorStatus(this, this->mObjectState->getObjState(), 8)) {
         this->mTension.advance(frames);
     }
     this->updateStatusEntries(seconds);
     if (arg != 0) {
-        this->mObjectState->setStateBitMask3();
+        this->mObjectState->savePrevObjState();
     }
     this->updateStats(0);
-    if (testActorStatus(this, this->mObjectState->getStateData(), 1) ||
-        testActorStatus(this, this->mObjectState->getStateData(), 2)) {
+    if (testActorStatus(this, this->mObjectState->getObjState(), 1) ||
+        testActorStatus(this, this->mObjectState->getObjState(), 2)) {
         return;
     }
     this->updateHateEntries(frames);
@@ -403,9 +403,9 @@ void cf::CActorParam::updateTick(int arg, float frames) {
         if (this->getFaintGaugeMax() != 0 &&
             this->getFaintTime() &&
             !this->isStatusActive(0xF)) {
-            if (testActorStatus(this, this->mObjectState->getStateData(), 6) ||
-                testActorStatus(this, this->mObjectState->getStateData(), 0x12) ||
-                testActorStatus(this, this->mObjectState->getStateData(), 0x801)) {
+            if (testActorStatus(this, this->mObjectState->getObjState(), 6) ||
+                testActorStatus(this, this->mObjectState->getObjState(), 0x12) ||
+                testActorStatus(this, this->mObjectState->getObjState(), 0x801)) {
                 if (this->getFaintGauge() == this->getFaintGaugeMax()) {
                     cf::CBattleStateEntry st;
                     std::memset(&st, 0, sizeof(st));
@@ -449,7 +449,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
             if (!flag) {
                 if (e->mTimeLeft > 0.0f) {
                     if (e->mId != 0x10 ||
-                        (!testActorStatus(this, this->mObjectState->getStateData(), 0x16) &&
+                        (!testActorStatus(this, this->mObjectState->getObjState(), 0x16) &&
                          !this->isStatusActive(0xF) && !this->isStatusActive(9))) {
                         e->mTimeLeft -= dt;
                         if (e->mTimeLeft < 0.0f) e->mTimeLeft = 0.0f;
@@ -459,7 +459,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
         }
         if (e->mIntervalLeft > 0.0f) {
             if (e->mId != 0x10 ||
-                (!testActorStatus(this, this->mObjectState->getStateData(), 0x16) &&
+                (!testActorStatus(this, this->mObjectState->getObjState(), 0x16) &&
                  !this->isStatusActive(0xF) && !this->isStatusActive(9))) {
                 e->mIntervalLeft -= dt;
             }
@@ -678,7 +678,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
             case 0x7B: case 0x7C: {
                 if (this->isStatusActive(0x117)) break;
                 if (!this->getOwner()) break;
-                if ((this->mActorFlags & 0x40000) && testActorStatus(this, this->mObjectState->getStateData(), 0x16)) break;
+                if ((this->mActorFlags & 0x40000) && testActorStatus(this, this->mObjectState->getObjState(), 0x16)) break;
                 {
                     CfEnumListHolder holder;
                     if (this->getOwner()->mKindFlags & cf::CfObject::KIND_PC) {
@@ -847,11 +847,11 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
         float inBattle = 0.0f;
         int slot = cf::CfGameManager::getTimeOfDay();
         bool lowHp = hpRate <= 0.5f;
-        u32 state = *mObjectState->getStateData();
+        u32 state = *mObjectState->getObjState();
         if (testActorStatus(this, &state, 0x803)) inBattle = 1.0f;
         if (getStatusTable()->TestBit(37)) {
             int sum = getStatusTable()->SumValues(37);
-            if (sum != 0) this->mRateBonus1.hp += (s16)sum;
+            if (sum != 0) this->mRateBonus1.maxHp += (s16)sum;
         }
         if (getStatusTable()->TestBit(1)) {
             int sum = getStatusTable()->SumValues(1);
@@ -972,7 +972,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     this->mRateBonusSum.eth = this->mRateBonus1.eth;
     this->mRateBonusSum.armPhy = this->mRateBonus1.armPhy;
     this->mRateBonusSum.armEth = this->mRateBonus1.armEth;
-    this->mRateBonusSum.hp = this->mRateBonus1.hp;
+    this->mRateBonusSum.maxHp = this->mRateBonus1.maxHp;
     this->mTotalStats.keepMinimum(this->mTableStats);
     this->mTotalStats.critRate += (s16)this->mTotalStats.getAttLev();
 
@@ -982,7 +982,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
             this->mRateBonus1.str += (s16)sum;
             this->mRateBonus1.eth += (s16)sum;
             this->mRateBonus1.agi += (s16)sum;
-            this->mRateBonus1.hp += (s16)sum;
+            this->mRateBonus1.maxHp += (s16)sum;
         }
     }
 
@@ -1000,7 +1000,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
             break;
         case 98:
             this->mCurrentStats.critRate += (s16)entry->mValue;
-            this->mCurrentStats.unk3A += (s16)entry->mValue;
+            this->mCurrentStats.critRateEth += (s16)entry->mValue;
             break;
         case 4:
             this->mRateBonus1.attackSpeed -= (s16)entry->mValue;
@@ -1067,10 +1067,10 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
             this->mAddedStats.armEth += entry->mValue2;
             break;
         case 87:
-            this->mRateBonus1.hp -= (s16)entry->mValue;
+            this->mRateBonus1.maxHp -= (s16)entry->mValue;
             break;
         case 95:
-            this->mRateBonus1.hp += (s16)entry->mValue;
+            this->mRateBonus1.maxHp += (s16)entry->mValue;
             break;
         case 93:
             this->mAddedStats.evasion += (s16)entry->mValue;
@@ -1093,7 +1093,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     this->mCurrentStats.eth = this->mCurrentStats.eth * ((this->mRateBonus1.eth + 100) / 100.0f) + 0.001f;
     this->mCurrentStats.armPhy = this->mCurrentStats.armPhy * ((this->mRateBonus1.armPhy + 100) / 100.0f) + 0.001f;
     this->mCurrentStats.armEth = this->mCurrentStats.armEth * ((this->mRateBonus1.armEth + 100) / 100.0f) + 0.001f;
-    this->mCurrentStats.maxHp = this->mCurrentStats.maxHp * ((this->mRateBonus1.hp + 100) / 100.0f) + 0.001f;
+    this->mCurrentStats.maxHp = this->mCurrentStats.maxHp * ((this->mRateBonus1.maxHp + 100) / 100.0f) + 0.001f;
     this->mCurrentStats.keepMinimum(this->mTableStats);
 
     if (this->mRateBonus1.moveSpeed < -50) this->mRateBonus1.moveSpeed = -50;
@@ -1337,8 +1337,8 @@ void cf::CActorParam::updateRecasts(float f1) {
             if (!arts->getArtsSlotRC(artsRow, artsCol)) continue;
             cf::CArtsSet* arts2 = this->getArtsSet();
             cf::CAttackParam* p = arts2->getArtsParamRC2(artsRow, artsCol);
-            if (!testActorStatus(this, this->mObjectState->getStateData(), 0x805)) {
-                if (!testActorStatus(this, this->mObjectState->getStateData(), 0x18) &&
+            if (!testActorStatus(this, this->mObjectState->getObjState(), 0x805)) {
+                if (!testActorStatus(this, this->mObjectState->getObjState(), 0x18) &&
                     !this->isStatusActive(0xF)) {
                     switch (p->mStType) {
                     case 0xD5: case 0x11E: case 0x107: case 0xFA:
@@ -1799,8 +1799,8 @@ void cf::CActorParam::clearCasts() {
 bool cf::CActorParam::isDead() {
     // Written with an if: `return a || b || c` changes the code.
     if ((this->getHp() <= 0.0f)
-        || (testActorStatus(this, this->mObjectState->getStateData(), 0x1C))
-        || (testActorStatus(this, this->mObjectState->getStateData(), 0x1E))) {
+        || (testActorStatus(this, this->mObjectState->getObjState(), 0x1C))
+        || (testActorStatus(this, this->mObjectState->getObjState(), 0x1E))) {
         return true;
     }
     return false;

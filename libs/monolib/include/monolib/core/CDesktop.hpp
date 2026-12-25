@@ -45,7 +45,7 @@ public:
 
     //0x0-1EC: CProc
     //0x0: vtable
-    ml::CCol4 unk1EC;
+    ml::CCol4 mFrameColor; //0x1EC default colour of view frames
     CView* mView; //0x1FC
 
 private:

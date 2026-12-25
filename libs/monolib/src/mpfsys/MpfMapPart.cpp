@@ -73,7 +73,7 @@ void MpfMapPart::allocMpfBuffer(u32 sizeA, u32 sizeB) {
         mFlags |= FLAG_BUFFER;
         memset(mSlots, 0, offsetof(MPFDrawSlot, probes));
         // One list of 256 words for every layer and one for its fading elements, and the size word.
-        u32 markSize = ((mDesc->field_0xC << 8) + 1) << 2;
+        u32 markSize = ((mDesc->layerCount << 8) + 1) << 2;
         mSlots->size = sizeA - markSize;
         mMarks = (u32*)((u8*)mSlots + (sizeA - markSize));
         mMarks[0] = 0x80;
@@ -83,7 +83,7 @@ void MpfMapPart::allocMpfBuffer(u32 sizeA, u32 sizeB) {
 }
 
 void MpfMapPart::setMpfFloatParam(float value) {
-    mSub.field_0x2DF0 = value;
+    mSub.mTimeScale = value;
 }
 
 void MpfMapPart::forwardMpfCallA(int mode) {

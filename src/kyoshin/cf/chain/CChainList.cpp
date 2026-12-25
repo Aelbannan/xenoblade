@@ -1,7 +1,7 @@
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/chain/CChainActorList.hpp"
 #include "kyoshin/cf/chain/CChainApi.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/chain/CChainEffect.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/cf/chain/CChainTimer.hpp"

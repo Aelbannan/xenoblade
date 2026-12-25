@@ -53,7 +53,7 @@ static inline int returnNewObject(VMThread* pThread, cf::CfObject* object, u16 r
     object->mObjectFlags |= cf::CfObject::OBJ_IN_SCRIPT;
     VMArg retVal;
     retVal.type = VM_TYPE_OC;
-    retVal.unk2 = retType;
+    retVal.aux = retType;
     retVal.value.uintVal = handle;
     vmRetValSet(pThread, &retVal);
     return 1;
@@ -136,7 +136,7 @@ int unit(VMThread* pThread, int handle, u16 unk) {
     found->mObjectFlags |= cf::CfObject::OBJ_IN_SCRIPT;
     VMArg retVal;
     retVal.type = VM_TYPE_OC;
-    retVal.unk2 = unk;
+    retVal.aux = unk;
     retVal.value.uintVal = oc;
     vmRetValSet(pThread, &retVal);
     return 1;
@@ -182,7 +182,7 @@ int name(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
     VMArg retVal;
     retVal.type = VM_TYPE_STRING;
-    retVal.unk2 = strlen(obj->getObjectName());
+    retVal.aux = strlen(obj->getObjectName());
     retVal.value.pointerVal = (void*)obj->getObjectName();
     vmRetValSet(pThread, &retVal);
     return 1;
@@ -303,8 +303,8 @@ int dispOff(VMThread* pThread, int handle) {
     // Not while the object is in a talk.
     cf::CfObject* disp = static_cast<cf::CfObjectMove*>(obj)->getNpc();
     if (disp != 0 && !(disp->mKindFlags & 0x10000)) {
-        if (disp->checkStateFlags8(1) != 0 ||
-            disp->checkStateFlags(1) != 0) {
+        if (disp->checkObjState(1) != 0 ||
+            disp->checkObjFlags(1) != 0) {
             return 0;
         }
     }
@@ -416,7 +416,7 @@ int movePoint(VMThread* pThread, int handle) {
     arr = vmArgArrayGet(4, vmArgPtrGet(pThread, 3));
     angle = getIntArg(pThread, 4, 360);
     obj = getOCObject(handle);
-    u16 count = arr->unk2;
+    u16 count = arr->aux;
     if (count % 3 != 0 || (u32)(count - 3) > 0x18) {
         vmOCExceptionThrow(pThread);
         return 0;
@@ -496,7 +496,7 @@ int isTalk(VMThread* pThread, int handle) {
             retVal.type = VM_TYPE_FALSE;
         }
     } else if (flags & cf::CfObject::KIND_NPC) {
-        if (obj->checkStateFlags8(1) != 0) {
+        if (obj->checkObjState(1) != 0) {
             retVal.type = VM_TYPE_TRUE;
         } else {
             retVal.type = VM_TYPE_FALSE;
@@ -515,7 +515,7 @@ int onEvent(VMThread* pThread, int handle) {
     u32 flags = obj->mKindFlags;
     VMArg retVal;
     if ((flags & cf::CfObject::KIND_NPC) || (flags & cf::CfObject::KIND_PC) || (flags & cf::CfObject::KIND_POINT) || (flags & cf::CfObject::KIND_ATTR)) {
-        if (obj->setStateBitMask0(1, 1) != 0 || obj->setStateBitMask0(2, 1) != 0) {
+        if (obj->isObjStateChanged(1, 1) != 0 || obj->isObjStateChanged(2, 1) != 0) {
             if ((gmGameFlags & 0x08000000) == 0) {
                 retVal.type = VM_TYPE_TRUE;
             } else {
@@ -538,7 +538,7 @@ int onEventAutoTalk(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
     VMArg retVal;
     if (obj->mKindFlags & cf::CfObject::KIND_NPC) {
-        if (obj->setStateBitMask0(0x2000, 1) != 0) {
+        if (obj->isObjStateChanged(0x2000, 1) != 0) {
             retVal.type = VM_TYPE_TRUE;
         } else {
             retVal.type = VM_TYPE_FALSE;
@@ -560,21 +560,21 @@ static int winTalk(VMThread* pThread, int handle) {
     CUIWindowManager::createTalk(obj->mObjectId, str, 1);
     u32 flags = obj->mKindFlags;
     if (flags & cf::CfObject::KIND_NPC) {
-        if (obj->setStateBitMask0(1, 1) == 0) {
-            obj->setStateBitMask(1);
+        if (obj->isObjStateChanged(1, 1) == 0) {
+            obj->setObjFlags(1);
         }
         if (!isSimpleEvent()) {
             if (player->hasActorStatus(1) == 0) {
-                player->setStateBitMask(1);
+                player->setObjFlags(1);
                 player->setTargetId(obj->mObjectId);
             }
         }
     } else if ((flags & cf::CfObject::KIND_POINT) || (flags & cf::CfObject::KIND_ATTR)) {
-        if (obj->checkStateFlags8(1) == 0) {
-            obj->setStateBitMask(1);
+        if (obj->checkObjState(1) == 0) {
+            obj->setObjFlags(1);
         }
         if (player->hasActorStatus(1) == 0) {
-            player->setStateBitMask(1);
+            player->setObjFlags(1);
             player->setTargetId(obj->mObjectId);
         }
     }
@@ -587,9 +587,9 @@ int holdTalk(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
     if (obj->mKindFlags & cf::CfObject::KIND_NPC) {
         if (boolVal) {
-            obj->setStateBitMask(0x10);
+            obj->setObjFlags(0x10);
         } else {
-            obj->setStateBitFlag(0x10);
+            obj->clearObjFlags(0x10);
         }
     }
     return 0;
@@ -618,12 +618,12 @@ int winTalkToSimpleEve(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
     CUIWindowManager::createEveTalk(obj->mObjectId, str);
     if (obj->mKindFlags & cf::CfObject::KIND_NPC) {
-        if (!obj->setStateBitMask0(1, 1)) {
-            obj->setStateBitMask(1);
+        if (!obj->isObjStateChanged(1, 1)) {
+            obj->setObjFlags(1);
         }
     } else if ((obj->mKindFlags & cf::CfObject::KIND_POINT) || (obj->mKindFlags & cf::CfObject::KIND_ATTR)) {
-        if (!obj->checkStateFlags8(1)) {
-            obj->setStateBitMask(1);
+        if (!obj->checkObjState(1)) {
+            obj->setObjFlags(1);
         }
     }
     return 0;
@@ -764,7 +764,7 @@ int getTargetOC(VMThread* pThread, int handle) {
             typeName = "unit";
         }
         retVal.type = VM_TYPE_OC;
-        retVal.unk2 = vmOCSearch(typeName);
+        retVal.aux = vmOCSearch(typeName);
         retVal.value.uintVal = target->mObjectId;
     } else {
         vmOCExceptionThrow(pThread);

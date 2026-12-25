@@ -1,7 +1,7 @@
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include <types.h>
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 

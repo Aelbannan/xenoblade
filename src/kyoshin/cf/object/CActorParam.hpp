@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
 #include <types.h>
 #include "kyoshin/cf/object/CBattleState.hpp"
@@ -224,17 +224,17 @@ namespace cf {
             std::memset(this, 0, sizeof(*this)); //wtf??
         }
 
-        // Percent that is added to the value of the same name.
-        s16 field_00; s16 field_02; s16 field_04; s16 hp;
-        s16 field_08; s16 field_0A; s16 str; s16 agi;
-        s16 eth; s16 field_12; s16 field_14; s16 field_16;
-        s16 armPhy; s16 field_1A; s16 armEth; s16 field_1E;
-        s16 field_20; s16 critRate; s16 field_24; s16 field_26;
-        s16 attackSpeed; s16 field_2A; s16 field_2C; s16 field_2E;
-        s16 field_30; s16 field_32; s16 field_34; s16 field_36;
-        s16 field_38; s16 field_3A; s16 moveSpeed;
-        s16 field_3E[8]; // copied as word pairs, like CActorStats::field_60..6E
-        CElemToleranceTable unk4E;
+        // Percent that is added to the value of the same name in CActorStats; the order is that of its members from hp on.
+        s16 hp; s16 field_02; s16 tp; s16 maxHp;
+        s16 field_08; s16 maxTp; s16 str; s16 agi;
+        s16 eth; s16 dmgLow; s16 dmgHi; s16 atkPhy;
+        s16 armPhy; s16 atkEth; s16 armEth; s16 field_1E;
+        s16 evasion; s16 critRate; s16 critRateEth; s16 attLev;
+        s16 attackSpeed; s16 hitRangeNear; s16 hitRangeFar; s16 attackAngle;
+        s16 field_30; s16 guardCut; s16 guardRate; s16 doubleAttack;
+        s16 counter; s16 actFailRate; s16 moveSpeed;
+        s16 elem[8]; // elemPhx to elemRes9, copied as word pairs
+        CElemToleranceTable elemTol;
     };
 
     // Battle values of an actor, size 0x78, named after the columns of the enemy, weapon and level tables. The field
@@ -265,7 +265,7 @@ namespace cf {
         s16 field_34;
         s16 evasion; // column eva_rate
         s16 critRate;
-        s16 unk3A;
+        s16 critRateEth; // the same for ether attacks
         u8 attLev; // column att_lev, added to critRate
         // 0x3D..0x3F padding
         float delay; // seconds between two attacks (enemy column delay, weapon column speed)
@@ -273,7 +273,7 @@ namespace cf {
         float hitRangeFar;
         float attackAngle; // name-guess: full angle in front in which an attack reaches
         float field_50;
-        u8 field_54;
+        u8 guardCut; // name-guess: taken from the rate 0.5 of a guarded hit
         u8 guardRate; // column grd_rate
         u8 doubleAttack; // percent, column dbl_atk
         u8 counter; // percent, column cnt_atk

@@ -2,7 +2,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CArtsInfo.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/CTitle.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/CBaseCur.hpp"

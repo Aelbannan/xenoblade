@@ -2190,7 +2190,6 @@
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 2
   },
-  "src/kyoshin/code_8025FB10.hpp": {},
   "src/kyoshin/code_802618D8.cpp": {
    "c_style_prim_ptr_cast": 2
   },

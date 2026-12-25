@@ -2086,7 +2086,7 @@ void refreshPartyStatus() {
         if (0 >= slotVal) continue;
         if (13 < slotVal) continue;
         cf::CtrlObjectParamEntry* chr = cf::CtrlObjectParamWork::getCharEntry((u16)slotVal);
-        u32 src = *chr->mParam.mObjectState->getStateData();
+        u32 src = *chr->mParam.mObjectState->getObjState();
         if (testActorStatus(&chr->mParam, &src, 0x1c) != 0 || chr->mParam.getHp() <= threshold) {
             chr->mParam.revive(1);
             chr->mParam.clearRecasts();

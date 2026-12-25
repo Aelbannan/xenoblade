@@ -4,7 +4,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
 #include "kyoshin/menu/CMenuLandTelop.hpp"
 #include "kyoshin/menu/CMenuGetItem.hpp"

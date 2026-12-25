@@ -23,6 +23,7 @@ struct OccFrustumEntry {
 
 cf::CTaskCulling* cf::CTaskCulling::spInstance;
 
+
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 
 namespace cf{

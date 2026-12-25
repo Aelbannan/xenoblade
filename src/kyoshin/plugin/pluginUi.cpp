@@ -42,7 +42,7 @@ static inline cf::CfObjectImplWalker* getPlayerImpl() {
 // pcTalk(kind): starts a conversation between party members (bdat pctalk_01, pctalk_02).
 int pcTalk(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    getPlayerImpl()->stepBattleArts(id, id == 8);
+    getPlayerImpl()->stepPartyTalk(id, id == 8);
     return 0;
 }
 

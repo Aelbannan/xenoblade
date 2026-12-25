@@ -169,12 +169,12 @@ int waitRealtimeEvent(VMThread* pThread) {
 
 int onTalk(VMThread* pThread) {
     // Report (TRUE=1 / FALSE=2) whether the player actor's embedded move
-    // object is currently talking. Query via setStateBitMask0(mask)
+    // object is currently talking. Query via isObjStateChanged(mask)
     // (same (1|2, 1) shape as ocUnit::onEvent); packed void* 0x1000x was wrong.
     cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     VMArg ret;
-    if (actor->setStateBitMask0(1, 1) != 0 ||
-        actor->setStateBitMask0(2, 1) != 0) {
+    if (actor->isObjStateChanged(1, 1) != 0 ||
+        actor->isObjStateChanged(2, 1) != 0) {
         ret.type = VM_TYPE_TRUE;
     } else {
         ret.type = VM_TYPE_FALSE;
@@ -188,8 +188,8 @@ int onTalkEnd(VMThread* pThread) {
     // (arg2 = 0 in both dispatch calls).
     cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     VMArg ret;
-    if (actor->setStateBitMask0(1, 0) != 0 ||
-        actor->setStateBitMask0(2, 0) != 0) {
+    if (actor->isObjStateChanged(1, 0) != 0 ||
+        actor->isObjStateChanged(2, 0) != 0) {
         ret.type = VM_TYPE_TRUE;
     } else {
         ret.type = VM_TYPE_FALSE;

@@ -35,10 +35,10 @@ public:
     virtual void OnPauseTrigger(bool paused);
     static void onExit();
 
-    static inline CGame* create(const char* pName, CWorkThread* pParent, u32 capacity){
+    static inline CGame* create(const char* pName, CWorkThread* pParent, u32 viewID){
         CGame* game = new (CWorkThreadSystem::getWorkMem()) CGame(pName, pParent);
         CWorkUtil::entryWork(game, pParent, false);
-        game->unk1E4 = capacity;
+        game->mParentViewID = viewID;
         return game;
     }
 
@@ -90,7 +90,7 @@ namespace {
             CGameRestart* gameRestart = new (CWorkThreadSystem::getWorkMem()) CGameRestart(pName, pParent, MAX_CHILD);
             
             CWorkUtil::entryWork(gameRestart, pParent, false);
-            gameRestart->unk1E4 = CDesktop::getView()->mWorkID;
+            gameRestart->mParentViewID = CDesktop::getView()->mWorkID;
             spInstance = gameRestart;
             return gameRestart;
         }

@@ -1,6 +1,6 @@
 #pragma once
 #include "kyoshin/code_802618D8.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/CfWeather.hpp"
 #include <types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"

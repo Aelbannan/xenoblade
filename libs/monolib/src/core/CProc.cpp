@@ -9,8 +9,8 @@
 
 CProc::CProc(const char* pName, CWorkThread* pParent, s16 capacity) :
 CWorkThread(pName, pParent, capacity),
-unk1E4(mtl::INVALID_HANDLE),
-unk1E8(2){
+mParentViewID(mtl::INVALID_HANDLE),
+mViewOrder(2){
     mType = THREAD_CPROC;
     mViewIDList.reserve(mAllocHandle, 16);
 }

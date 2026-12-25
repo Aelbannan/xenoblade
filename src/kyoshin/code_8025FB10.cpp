@@ -1,7 +1,7 @@
 // cf::CActorParamStatusTable accessors (affinity chart records, SP rows).
 
 #include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
 #include "kyoshin/CPcKizunagram.hpp"
 

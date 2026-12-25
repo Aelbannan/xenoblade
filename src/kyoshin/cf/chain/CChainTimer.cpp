@@ -5,7 +5,7 @@
 // the chain wave) and the chain state machine.
 
 #include "kyoshin/cf/chain/CChainTimer.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/chain/CChainEffect.hpp"
 
 #include "kyoshin/cf/CfMapItemManager.hpp"
@@ -258,7 +258,7 @@ void cf::CChainState::setActive(int val) {
                 this->mCaller->mTarget[0]->mMoveFlags |= 0x1000;
         } else {
             this->mCaller->clearHoldFlags();
-            this->mCaller->mObjectState->clearStateFlags8(0x4000);
+            this->mCaller->mObjectState->clearObjState(0x4000);
         }
     }
     if (this->mActor != 0) {
@@ -292,7 +292,7 @@ void cf::CChainState::setActive(int val) {
                 this->mActor->mTarget[0]->mMoveFlags |= 0x1000;
         } else {
             this->mActor->clearHoldFlags();
-            this->mActor->mObjectState->clearStateFlags8(0x4000);
+            this->mActor->mObjectState->clearObjState(0x4000);
             if (mWave.mObject != 0)
                 mWave.mObject->setAmbientColor(&ml::CCol3::white.r);
             mWave.clear();

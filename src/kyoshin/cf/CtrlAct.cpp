@@ -226,8 +226,8 @@ void cf::CtrlAct::approachActionTarget() {
             this->mMoveRate = 0.0f;
         }
         if ((this->mPlayer->mActorFlags & 0x800) == 0) {
-            if (this->mPlayer->checkStateFlags(4) != 0 || this->mPlayer->hasActorStatus(0x806) || getMoveRate() == 0.0f) {
-                if (!this->mPlayer->hasActorStatus(0x1f) && this->mPlayer->checkStateFlags(0x800) == 0) {
+            if (this->mPlayer->checkObjFlags(4) != 0 || this->mPlayer->hasActorStatus(0x806) || getMoveRate() == 0.0f) {
+                if (!this->mPlayer->hasActorStatus(0x1f) && this->mPlayer->checkObjFlags(0x800) == 0) {
                     turnTowards(*src->getPosVector() - *this->mPlayer->getPosVector());
                 }
             } else if (this->mPlayer->mKindFlags & cf::CfObject::KIND_PC) {
@@ -248,7 +248,7 @@ void cf::CtrlAct::approachActionTarget() {
 // State bit 1: looks at the head of the target, turns to it and starts action 3, unless one
 // of the actions 0x21-0x2A is playing.
 void cf::CtrlAct::aimVoiceOwner() {
-    if (this->mPlayer->checkStateFlags(1) == 0) {
+    if (this->mPlayer->checkObjFlags(1) == 0) {
         return;
     }
     if (this->mPlayer->hasActorStatus(0x1000)) {
@@ -269,7 +269,7 @@ void cf::CtrlAct::aimVoiceOwner() {
     if (this->mPlayer->hasActorStatus(0x1000)) {
         return;
     }
-    this->mPlayer->setStateBitFlag(1);
+    this->mPlayer->clearObjFlags(1);
     this->mPlayer->dispatchItemLoad(1);
 }
 
@@ -702,7 +702,7 @@ int cf::CtrlAct::updateMoveAct() {
     if (this->mPlayer->hasActorStatus(0x1000)) {
         return 0;
     }
-    if (this->mPlayer->checkStateFlags(4) != 0) {
+    if (this->mPlayer->checkObjFlags(4) != 0) {
         return 0;
     }
     this->mStateFlags &= 0xEC3F;

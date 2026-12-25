@@ -18,7 +18,7 @@
 #include "kyoshin/CEquipChange.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
@@ -662,10 +662,10 @@ void CVision::evalTrigger() {
     if (isStateTimeReached(0.0f)) {
         CBattleManager::getInstance()->applyTimeScale(1.0f, 0x13);
         fr->ring.mFlags &= 0xFFFD;
-        fr->mObjectState->clearStateFlags8(0x4000);
+        fr->mObjectState->clearObjState(0x4000);
         if (fr != fr2) {
             fr2->ring.mFlags &= 0xFFFD;
-            fr2->mObjectState->clearStateFlags8(0x4000);
+            fr2->mObjectState->clearObjState(0x4000);
         }
         sub->mArts->mCastLeft = sub->getTimeLeft();
         this->checkCallbackState();
@@ -1159,11 +1159,11 @@ void CVision::teardownFx(int releaseFx) {
         cf::CfObjectActor* target = getObjectActor(findObjectById(sub->mTargetId));
         if (visionActor != 0) {
             visionActor->ring.mFlags &= 0xFFFD;
-            visionActor->mObjectState->clearStateFlags8(0x4000);
+            visionActor->mObjectState->clearObjState(0x4000);
         }
         if (target != 0) {
             target->ring.mFlags &= 0xFFFD;
-            target->mObjectState->clearStateFlags8(0x4000);
+            target->mObjectState->clearObjState(0x4000);
         }
         sub->reset();
     }
@@ -1171,7 +1171,7 @@ void CVision::teardownFx(int releaseFx) {
     for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
         cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(vdlist.get()->getObjectAt(i));
         actor->ring.mFlags &= 0xFFFD;
-        actor->mObjectState->clearStateFlags8(0x4000);
+        actor->mObjectState->clearObjState(0x4000);
     }
     this->mTime = 0.0f;
     cf::CfSoundMan::clearFxEffect(0, 0);

@@ -59,13 +59,13 @@ void cf::CtrlEnemy::decideAction() {
     if (static_cast<cf::CfObjectEne*>(this->mEnemy)->mSpawnFlags & 0x6) {
         this->mMoveRate = 0.0f;
     }
-    if (this->mEnemy->checkStateFlags(0x200) != 0) {
+    if (this->mEnemy->checkObjFlags(0x200) != 0) {
         if (this->mEnemy->mTarget[0] == 0) {
             if (this->mEnemy->mActorFlags & 0x08000000) {
                 cf::CBattleManager::getInstance()->unregisterBattleActor(this->mEnemy);
             }
             this->mEnemy->setTargetId(0);
-            this->mEnemy->setStateBitFlag(0x200);
+            this->mEnemy->clearObjFlags(0x200);
             this->mEnemy->mActorFlags &= ~0x08000000;
             if (this->mEnemy->isDead() == 0) {
                 this->mEnemy->dispatchItemLoad(0x3);
@@ -73,9 +73,9 @@ void cf::CtrlEnemy::decideAction() {
         } else {
             this->mInputFlags |= 0x8;
         }
-    } else if (this->mEnemy->checkStateFlags(0x100) != 0) {
+    } else if (this->mEnemy->checkObjFlags(0x100) != 0) {
         if (this->mEnemy->mActorFlags & 0x08000000) {
-            this->mEnemy->setStateBitFlag(0x100);
+            this->mEnemy->clearObjFlags(0x100);
         } else if (this->mEnemy->isDead() == 0) {
             this->mInputFlags |= 0x4;
         }
@@ -117,8 +117,8 @@ void cf::CtrlEnemy::decideAction() {
         }
         if (kept != 0) {
             this->mEnemy->setTargetId(enemy);
-            if (this->mEnemy->checkStateFlags(0x100) == 0) {
-                this->mEnemy->setStateBitMask(0x100);
+            if (this->mEnemy->checkObjFlags(0x100) == 0) {
+                this->mEnemy->setObjFlags(0x100);
                 cf::CfObjectActor* obj = getObjectActor(findObjectById(enemy));
                 this->mEnemy->addHate(obj, 10.0f, 0.0f, 0.0f);
             }
@@ -145,14 +145,14 @@ void cf::CtrlEnemy::decideAction() {
     if (this->mEnemy->hasActorStatus(0x3)
             || this->mEnemy->hasActorStatus(0x6)
             || this->mEnemy->hasActorStatus(0x806)) {
-        if (this->mEnemy->checkStateFlags(0x4) != 0) {
+        if (this->mEnemy->checkObjFlags(0x4) != 0) {
             if (!this->mEnemy->getMoveSpeedRate()) {
-                this->mEnemy->setStateBitFlag(0x4);
+                this->mEnemy->clearObjFlags(0x4);
             } else {
                 this->mMoveRate = 0.0f;
                 this->mEnemy->setRotY(this->mMoveAngle);
                 this->mEnemy->startAct(0x3, 0, -0x1, 0x1);
-                this->mEnemy->setStateBitFlag(0x4);
+                this->mEnemy->clearObjFlags(0x4);
             }
         }
     }

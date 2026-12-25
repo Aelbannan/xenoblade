@@ -7,11 +7,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 ## Summary
 
-- Files scanned: 740 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src` + 648 headers across `src/kyoshin`, `include`, `libs/monolib/include`
+- Files scanned: 740 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src` + 647 headers across `src/kyoshin`, `include`, `libs/monolib/include`
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 459 |
+| extern "C" (total lines) | 453 |
 | extern "C" declarations (non-lbl_*, imports) | 75 |
 | extern "C" definitions (forced names) | 0 |
 | ad-hoc C++ `extern` declarations in `.cpp` | 75 |
@@ -43,7 +43,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 2 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 0 |
-| #pragma | 794 |
+| #pragma | 793 |
 
 ## Top offenders (by cleanable severity)
 
@@ -66,10 +66,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 14715 | 3673640 |
-| **clean** | 4173 | 1058476 |
+| accepted | 14717 | 3687944 |
+| **clean** | 4169 | 1055880 |
 | accepted but dirty | 444 | 231992 |
-| accepted, body unlocated | 10098 | 2383172 |
+| accepted, body unlocated | 10104 | 2400072 |
 
 - Clean TUs (every target clean): **78** / 722
 
@@ -81,7 +81,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | c-ptr-cast | 45 |
 | const-cast | 44 |
 | c-prim-ptr | 41 |
-| ptr-to-int | 29 |
+| ptr-to-int | 28 |
 | reint-cast | 22 |
 | asm | 15 |
 | cpp-undef | 7 |
@@ -28003,30 +28003,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
   "ptr_sites": 1,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "src/kyoshin/code_8025FB10.hpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
   "reg_local": 0,

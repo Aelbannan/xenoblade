@@ -1,7 +1,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include <types.h>
-#include "kyoshin/code_8025FB10.hpp"
 #include "monolib/scn/CScn.hpp"
 #include <cstring>
 #include "monolib/util/MemManager.hpp"

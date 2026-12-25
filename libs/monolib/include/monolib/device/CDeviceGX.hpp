@@ -70,14 +70,14 @@ public:
     u8* mGxHeapEndAddr; //0x254
     u8 mVFilter[8]; //0x258
     float unk260;
-    float unk264;
+    float mFifoLoad; // 0x264 part of the fifo that the last frame filled, 2 = all of it
     u8 unk268[4];
-    u32 unk26C;
-    u32 unk270;
-    u8 unk274;
+    u32 mFifoWritePtr; // 0x26C fifo pointers at the last drawFrame
+    u32 mFifoReadPtr; // 0x270
+    u8 mClearEfb; // 0x274 clear flag of GXCopyDisp; if 0, drawFrame clears by drawing
     u8 unk275[3];
     EVerticalFilter mFilter; //0x278
-    CGXCache unk27C;
+    CGXCache mCache; // 0x27C
 
     //Graphics callback tokens
     static const u16 token1 = 0xB00B;

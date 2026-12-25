@@ -29,15 +29,15 @@ non-const load. */
 static inline void copyArg(VMArg* lhs, const VMArg* rhs){
     lhs->type = rhs->type;
     *((u8*)lhs + 1) = *((const u8*)rhs + 1);
-    *(u32*)&lhs->unk2 = *(const u32*)&rhs->unk2;
+    *(u32*)&lhs->aux = *(const u32*)&rhs->aux;
     *(u16*)((u8*)lhs + 6) = *(const u16*)((const u8*)rhs + 6);
 }
 
 static inline void saveArg(VMThread* pThread, VMArg* pArg, int index){
-    copyArg(&pThread->unk14[index], pArg);
+    copyArg(&pThread->exceptionArgs[index], pArg);
 }
 
 static inline void setThreadSleepFlag(VMThread* pThread, BOOL state){
-    if(state == TRUE) pThread->unk48 |= 0x80000000;
-    else pThread->unk48 &= ~0x80000000;
+    if(state == TRUE) pThread->flags |= 0x80000000;
+    else pThread->flags &= ~0x80000000;
 }

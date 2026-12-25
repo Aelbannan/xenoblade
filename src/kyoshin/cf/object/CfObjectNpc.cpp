@@ -66,20 +66,20 @@ int CfObjectNpc::initialize(CfObjectImpl* impl) {
 // Per-frame NPC update: decides whether to show the NPC's dialogue bubble
 // and advances the trigger timer.
 void CfObjectNpc::update() {
-    this->setStateBitMask3();
+    this->savePrevObjState();
 
     bool resetTimer = true;
 
     // Nothing pending if the global mask is clear AND the NPC is not already
     // in its "meet" state: skip straight to the timer reset below.
     if ((gmGameFlags & 0x9840000) == 0 &&
-        this->checkStateFlags8(1) == 0) {
+        this->checkObjState(1) == 0) {
         // fall through to timer reset (resetTimer stays true)
     } else {
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000) == 0 &&
-            this->checkStateFlags8(1) == 0 &&
-            this->checkStateFlags(1) == 0 &&
-            this->checkStateFlags(0x10) == 0) {
+            this->checkObjState(1) == 0 &&
+            this->checkObjFlags(1) == 0 &&
+            this->checkObjFlags(0x10) == 0) {
             // Fast path: flag the model and reset the trigger timer.
             CScnItemModelNw4r* model = this->mModel;
             if (model != nullptr) {
@@ -93,12 +93,12 @@ void CfObjectNpc::update() {
 
         // Dialogue-decided path.
         if (gmScene->getFrameDelta() > 0.0f &&
-            this->checkStateFlags8(1) != 0 &&
-            this->checkStateFlags(1) == 0 &&
-            this->checkStateFlags(0x10) == 0 &&
+            this->checkObjState(1) != 0 &&
+            this->checkObjFlags(1) == 0 &&
+            this->checkObjFlags(0x10) == 0 &&
             CUIWindowManager::isBlocking(1) == 0) {
             if (this->mTimer > 0.1f) {
-                this->applyStateFlags(3);
+                this->setObjState(3);
                 static_cast<cf::CObjectParam*>(this)->setTargetId(0);
                 static_cast<cf::CfObjectModel*>(this)->lookAtNode(nullptr, "JUhead");
                 this->mTimer = 0.0f;

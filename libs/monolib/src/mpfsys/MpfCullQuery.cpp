@@ -35,7 +35,7 @@ void MpfCullQuery::mpfQueryRadiusNodes(MpfCullNode* node) {
 }
 
 void MpfCullQuery::mpfRunDescQuery(MpfFileHeader* desc, ml::CVec3* origin, ml::CVec3* dir, f32 length) {
-    MpfsysVtxTables* tables = desc->getData<MpfsysVtxTables>(desc->field_0x24);
+    MpfsysVtxTables* tables = desc->getData<MpfsysVtxTables>(desc->ofsVtxTables);
     mOrigin = origin;
 
     mAxis = *dir * length;

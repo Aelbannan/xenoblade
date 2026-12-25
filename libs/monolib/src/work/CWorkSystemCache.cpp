@@ -40,15 +40,15 @@ u32 SysCacheCountListNodes(void) {
 
 // Look up the index-th node's item in the singleton cache list and write out
 // its fields; returns true on a hit.
-bool SysCacheFetchIndexedEntry(int index, u32* outField3C, u8** outField4Addr, u32* outField40) {
+bool SysCacheFetchIndexedEntry(int index, u32* outData, u8** outName, u32* outSize) {
     CacheListNode* end = sCacheInstance->mCache.mStartNodePtr;
     CacheListNode* node = end->mNext;
     int i = 0;
     while (node != end) {
         if (i == index) {
-            *outField3C = node->mItem->field_0x3c;
-            *outField4Addr = &node->mItem->field_0x4;
-            *outField40 = node->mItem->field_0x40;
+            *outData = node->mItem->mData;
+            *outName = &node->mItem->mName;
+            *outSize = node->mItem->mSize;
             return true;
         }
         node = node->mNext;
@@ -105,17 +105,17 @@ bool CWorkSystemCache::wkStandbyLogout() {
 }
 
 void SysCacheDecLoginRef(CCacheItem* ths) {
-    if (ths->field_0x48 == 0) {
-        ths->field_0x44 -= 1;
+    if (ths->mKeep == 0) {
+        ths->mFramesLeft -= 1;
     }
 }
 
 // Login-wait helper.
  bool SysCacheItemWaitReady(CCacheItem* ths) {
-    if (ths->field_0x3c == 0 && ths->field_0x4c == 0) {
+    if (ths->mData == 0 && ths->mInUse == 0) {
         return true;
     }
-    return ths->field_0x44 <= 0;
+    return ths->mFramesLeft <= 0;
 }
 
 // Compiler-emitted data owns the vtables, base lists, RTTI locators and

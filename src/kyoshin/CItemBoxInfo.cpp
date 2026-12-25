@@ -8,7 +8,7 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include <cstring>
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
@@ -1684,7 +1684,7 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
     s16 bar5 = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)(stA->armPhy + GetEffect(member, 0x51, NULL))));
     s16 bar6 = (0.01f * ((100.0f + (f32)stC->critRate) * (f32)(stA->critRate + GetEffect(member, 0x54, NULL))));
     s16 hpStat = (stA->maxHp + (f32)RoundHalfAway0(
-        0.01f * (stB->maxHp * (f32)(stC->hp + GetEffect(member, 0x11, NULL)))));
+        0.01f * (stB->maxHp * (f32)(stC->maxHp + GetEffect(member, 0x11, NULL)))));
     if (hpStat > 9999) hpStat = 9999;
 
     // ---- equip-mode gate: recompute bars with the equipped stat (0x30) ----
@@ -1695,7 +1695,7 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
             bar2 = (0.01f * ((100.0f + (f32)stC->str + (f32)eq) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
             bar4 = (0.01f * ((100.0f + (f32)stC->agi + (f32)eq) * (f32)(stA->agi + GetEffect(member, 0x41, NULL) - artsSum)));
             hpStat = (stA->maxHp + (f32)RoundHalfAway0(
-                0.01f * (stB->maxHp * (f32)(stC->hp + (eq + GetEffect(member, 0x11, NULL))))));
+                0.01f * (stB->maxHp * (f32)(stC->maxHp + (eq + GetEffect(member, 0x11, NULL))))));
             if (hpStat > 9999) hpStat = 9999;
         }
     }
@@ -1805,8 +1805,8 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
 
         // row D: 0x11 + RoundHalfAway0 -> panes 0x40/0x48
         {
-            s16 pb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->hp + (e1 + GetEffect(member, 0x11, NULL))))));
-            s16 nb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->hp + (e2 + GetEffect(member, 0x11, arg3))))));
+            s16 pb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (e1 + GetEffect(member, 0x11, NULL))))));
+            s16 nb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (e2 + GetEffect(member, 0x11, arg3))))));
             if (pb > 9999) pb = 9999;
             if (nb > 9999) nb = 9999;
             s16 dD = (s16)(nb - pb);
@@ -2071,10 +2071,10 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
         ITEMBOX_DELTA_COLOR(mSlotPane4, mSlotPane5, physicalDelta);
 
         s16 oldHp = (stA->maxHp + (f32)RoundHalfAway0(
-            0.01f * (stB->maxHp * (f32)(stC->hp + (currentEquipBonus +
+            0.01f * (stB->maxHp * (f32)(stC->maxHp + (currentEquipBonus +
                 GetEffect(member, 0x11, NULL))))));
         s16 newHp = (stA->maxHp + (f32)RoundHalfAway0(
-            0.01f * (stB->maxHp * (f32)(stC->hp +
+            0.01f * (stB->maxHp * (f32)(stC->maxHp +
                 SumGemBonus(member, 0x11, arg3, slot)))));
         if (oldHp > 9999) oldHp = 9999;
         if (newHp > 9999) newHp = 9999;
@@ -2178,8 +2178,8 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
             s16 pB = (0.01f * ((100.0f + (f32)stC->str + (f32)eq1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
             s16 bB = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, arg3))));
             LayoutSetTextBoxInt(mSlotPane4, (s16)bB);
-            s16 pb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->hp + (eq1 + GetEffect(member, 0x11, NULL))))));
-            s16 nb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->hp + (eq2 + GetEffect(member, 0x11, arg3))))));
+            s16 pb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (eq1 + GetEffect(member, 0x11, NULL))))));
+            s16 nb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (eq2 + GetEffect(member, 0x11, arg3))))));
             if (nb > 9999) nb = 9999;
             if (stats->getHp() > (f32)nb) {
                 LayoutSetTextBoxInt(mSlotPane0, nb);
@@ -4392,7 +4392,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
     s16 bar4 = (0.01f * ((100.0f + (f32)stC->agi) * (f32)(stA->agi + GetEffect(member, 0x41, NULL) - artsSum)));
     s32 bar5 = (s32)(0.01f * ((100.0f + (f32)stC->armPhy) * (f32)(stA->armPhy + GetEffect(member, 0x51, NULL))));
     s32 bar6 = (s32)(0.01f * ((100.0f + (f32)stC->critRate) * (f32)(stA->critRate + GetEffect(member, 0x54, NULL))));
-    s16 barHp = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->hp + GetEffect(member, 0x11, NULL)))));
+    s16 barHp = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + GetEffect(member, 0x11, NULL)))));
 
     // ---- equip-mode gate: recompute bars with the equipped stat (0x30) ----
     if (TestEquip(member, 0)) {
@@ -4401,7 +4401,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
             bar1 = (s32)(0.01f * ((100.0f + (f32)stC->eth + (f32)eq) * (f32)(stA->eth + GetEffect(member, 0x21, NULL))));
             bar2 = (s32)(0.01f * ((100.0f + (f32)stC->str + (f32)eq) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
             bar4 = (0.01f * ((100.0f + (f32)stC->agi + (f32)eq) * (f32)(stA->agi + GetEffect(member, 0x41, NULL) - artsSum)));
-            barHp = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->hp + (eq + GetEffect(member, 0x11, NULL))))));
+            barHp = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (eq + GetEffect(member, 0x11, NULL))))));
         }
     }
 
@@ -4503,8 +4503,8 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
 
         // row D: 0x11 + RoundHalfAway0 -> panes 0x40/0x48
         {
-            s16 pb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->hp + (e1 + GetEffect(member, 0x11, NULL))))));
-            s16 nb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->hp + (e2 + GetEffect(member, 0x11, arg2))))));
+            s16 pb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (e1 + GetEffect(member, 0x11, NULL))))));
+            s16 nb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (e2 + GetEffect(member, 0x11, arg2))))));
             if (pb > 9999) pb = 9999;
             if (nb > 9999) nb = 9999;
             s16 dD = (s16)(nb - pb);
@@ -4751,8 +4751,8 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
             s16 pB = (0.01f * ((100.0f + (f32)stC->str + (f32)eq1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
             s16 bB = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, arg2))));
             LayoutSetTextBoxInt(mSlotPane4, (s16)bB);
-            s16 pb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->hp + (eq1 + GetEffect(member, 0x11, NULL))))));
-            s16 nb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->hp + (eq2 + GetEffect(member, 0x11, arg2))))));
+            s16 pb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (eq1 + GetEffect(member, 0x11, NULL))))));
+            s16 nb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (eq2 + GetEffect(member, 0x11, arg2))))));
             if (nb > 9999) nb = 9999;
             if (stats->getHp() > (f32)nb) {
                 LayoutSetTextBoxInt(mSlotPane0, nb);

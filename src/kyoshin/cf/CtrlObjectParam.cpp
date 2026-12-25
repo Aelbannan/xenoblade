@@ -1,5 +1,5 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/CfBdat.hpp"       // owning declarations for the shared bdat globals
 #include "kyoshin/CPcKizunagram.hpp"  // owning declaration for KizunagramRebuildSlotList
 #include "monolib/math/MathConstants.hpp"

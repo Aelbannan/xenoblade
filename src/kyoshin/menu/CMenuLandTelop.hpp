@@ -1,5 +1,5 @@
 #pragma once
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
 #include <types.h>
 #include "kyoshin/menu/MenuSnd.hpp"

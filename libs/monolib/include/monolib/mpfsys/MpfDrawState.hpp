@@ -30,19 +30,19 @@ struct MpfFileHeader {
     template <typename T>
     T* getData(u32 offset) { return reinterpret_cast<T*>(reinterpret_cast<u8*>(this) + offset); }
 
-    u32 field_0x0;        // +0x00 magic 'MPFF'
-    u32 field_0x4;        // +0x04 revision (0x3EA)
-    u32 field_0x8;        // +0x08 relative offset -> obj->field_0x10
-    u32 field_0xC;        // +0x0C element count
-    u32 field_0x10;       // +0x10 relative offset of the scatter-billboard arena (MPFDrawNode), 0: none
-    u32 field_0x14;       // +0x14 relative offset of the ResFile
-    u32 field_0x18;       // +0x18 ResFile gate (0: none)
-    u32 field_0x1C;       // +0x1C relative offset of the word that locates the texcoord array
+    u32 magic;            // +0x00 magic 'MPFF'
+    u32 revision;         // +0x04 revision (0x3EA)
+    u32 ofsLayers;        // +0x08 offset of the MpfLayer records
+    u32 layerCount;       // +0x0C number of layers
+    u32 ofsDrawNode;      // +0x10 offset of the scatter-billboard arena (MPFDrawNode), 0: none
+    u32 ofsResFile;       // +0x14 offset of the ResFile
+    u32 hasResFile;       // +0x18 0: no ResFile
+    u32 ofsTexCoords;     // +0x1C offset of the word that locates the texcoord array
     u32 field_0x20;       // +0x20
-    u32 field_0x24;       // +0x24 relative offset of MpfsysVtxTables
-    u32 field_0x28;       // +0x28 mark-loop gate count
-    u32 field_0x2C;       // +0x2C relative offset of the texture lists
-    u32 field_0x30;       // +0x30 flag (bit 0 = xlu layers)
+    u32 ofsVtxTables;     // +0x24 offset of MpfsysVtxTables
+    u32 hasLayers;        // +0x28 name-guess: 0: no layers to mark and draw
+    u32 ofsTexLists;      // +0x2C offset of the texture lists
+    u32 flags;            // +0x30 flag (bit 0 = xlu layers)
 };
 
 // Node of the sphere tree over the elements of a map. (name-guess)
@@ -54,7 +54,7 @@ struct MpfCullNode {
     f32 radius;     // 0x10
 };
 
-// Tables found through MpfFileHeader::field_0x24. The offsets are relative to the descriptor.
+// Tables found through MpfFileHeader::ofsVtxTables. The offsets are relative to the descriptor.
 struct MpfsysVtxTables {
     u32 ofsCorners;        // +0x00 billboard corner offsets
     u32 ofsRuns;           // +0x04 MpfLayerRun records of the leaves
@@ -135,13 +135,13 @@ public:
     u32 mFlags[8];            // +0x2D00
     // Viewpoint of each display-list item's last placement pass (MPFDrawDisplayList).
     Vec mItemViewPos[16];     // +0x2D20
-    f32 field_0x2DE0;         // +0x2DE0 random part of mPushScale
-    f32 field_0x2DE4;         // +0x2DE4 constant part of mPushScale
+    f32 mPushScaleRange;         // +0x2DE0 random part of mPushScale
+    f32 mPushScaleMin;         // +0x2DE4 constant part of mPushScale
     f32 mPushScale;           // +0x2DE8 strength of the random push
     f32 mTimeStep;            // +0x2DEC
-    f32 field_0x2DF0;         // +0x2DF0 time scale
-    f32 field_0x2DF4;         // +0x2DF4 longest time until mPushScale changes
-    f32 field_0x2DF8;         // +0x2DF8 time left until mPushScale changes
+    f32 mTimeScale;         // +0x2DF0 time scale
+    f32 mPushInterval;         // +0x2DF4 longest time until mPushScale changes
+    f32 mPushTimeLeft;         // +0x2DF8 time left until mPushScale changes
 
     // Written by setLayerScale and read by mpfCullMarkLayers.
     f32 mLayerScale;          // +0x2DFC

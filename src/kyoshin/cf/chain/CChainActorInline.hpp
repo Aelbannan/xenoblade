@@ -7,7 +7,7 @@
 #include "kyoshin/cf/chain/CChainActorPc.hpp"
 #include "kyoshin/cf/chain/CChainMember.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
 namespace cf {
     // name-guess: clears a battle status on every member that has it.

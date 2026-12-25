@@ -70,28 +70,28 @@ void CfObjectPoint::release() {
 }
 
 void CfObjectPoint::update() {
-    setStateBitMask3();
+    savePrevObjState();
 
     if ((gmGameFlags & 0x01000000) != 0) {
-        if (checkStateFlags8(1) == 0 && checkStateFlags(1) == 0) {
+        if (checkObjState(1) == 0 && checkObjFlags(1) == 0) {
             return;
         }
     }
 
     float dist = gmScene->getFrameDelta();
     if (dist > 0.0f) {
-        if (checkStateFlags8(1) != 0) {
-            if (checkStateFlags(1) == 0) {
+        if (checkObjState(1) != 0) {
+            if (checkObjFlags(1) == 0) {
                 if (CUIWindowManager::isBlocking(1) == 0) {
-                    clearStateFlags8(1);
+                    clearObjState(1);
                 }
             }
         }
     }
 
-    if (checkStateFlags(1) != 0) {
-        applyStateFlags(1);
-        setStateBitFlag(1);
+    if (checkObjFlags(1) != 0) {
+        setObjState(1);
+        clearObjFlags(1);
     }
 
     if (mImpl != nullptr) {

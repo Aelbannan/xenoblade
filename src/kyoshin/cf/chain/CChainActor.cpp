@@ -1,7 +1,7 @@
 #include "kyoshin/action/CActParamAnim.hpp"
 #include <types.h>
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/CPcEffect07.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/chain/CChainImports.hpp"
@@ -104,7 +104,7 @@ void cf::CChainActor::setMoveLock(u32 param) {
             mObj->dispatchItemLoad(0x4000);
         } else {
             mObj->clearHoldFlags();
-            mObj->mObjectState->clearStateFlags8(0x4000);
+            mObj->mObjectState->clearObjState(0x4000);
         }
         if (param != 0) {
             mFlags |= 2;
@@ -172,7 +172,7 @@ int cf::CChainActor::checkReady(int target) {
     if (isInRange(target) == 0) return 0;
 
     if (mObj->isAnimFlag8000Clear() != 0) return 0;
-    return mObj->checkStateFlags(0x200) == 0;
+    return mObj->checkObjFlags(0x200) == 0;
 }
 
 int cf::CChainActor::isBusy() {

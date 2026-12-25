@@ -14,7 +14,7 @@
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/CfResBuffer.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
@@ -165,7 +165,6 @@ CfBgmEntry gmTownBgmEntry;
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
-#include "kyoshin/code_8025FB10.hpp"
 #include <monolib/util/FixStr.hpp>
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/IActParamEvent.hpp"
@@ -3956,7 +3955,7 @@ int cf::CfGameManager::getCurRouteCount() { CfBdat::getTotalRows(); }
 float cf::CfGameManager::getPlayRate() { return getPlayClockRate(); }
 
 // Puts every npc back to its standing motion. Both loops of setClock are this function
-// inlined; retail's clearStateFlags8 copy stands in front of that function, after the stripped
+// inlined; retail's clearObjState copy stands in front of that function, after the stripped
 // original of this one. name-guess
 static void resetNpcMotion() {
     reslist<cf::CfObject*>* list = getNpcObjList();
@@ -3964,8 +3963,8 @@ static void resetNpcMotion() {
         cf::CfObjectActor* actor = getObjectActor(*it);
         if (actor != nullptr) {
             actor->startAct(1, 0, -1, 1);
-            actor->setStateBitFlag(4);
-            actor->clearStateFlags8(0x1000);
+            actor->clearObjFlags(4);
+            actor->clearObjState(0x1000);
         }
     }
 }

@@ -6,7 +6,7 @@
 int cfp(VMThread* ths, int a, int subType){
     VMArg arg;
     arg.type = VM_TYPE_OC;
-    arg.unk2 = subType;
+    arg.aux = subType;
     arg.value.intVal = 0;
     vmRetValSet(ths, &arg);
     return 1;

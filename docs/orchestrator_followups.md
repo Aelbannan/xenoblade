@@ -8505,3 +8505,15 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - CAIAction.hpp must not include CBattleState.hpp: ocUnit.o then emits its RTTI in another order than retail.
 - pushTboxInfo keeps its steps of 0x24, every typed form differs. gGimmickBdatColumns stays const char*.
 - CCol4::set is weak in symbols.txt, as an inline member called out of line.
+
+## Batch 126 (2026-12-25, lanes w6 and w9): judgeAction, tagDispatch, field names
+
+- judgeAction: the kinds and values of the two conditions are a small class with `const int& operator[](u32) const`, and the
+  outer loop holds `const int& kind`. Retail reads the element again after every call, one unsigned offset for both. The class
+  name is a guess. The "" in front of the unit's string belongs to a function the linker stripped (clearArtsName, a guess).
+- tagDispatch: CVec3::sub(lhs, rhs) converts its operands through CVec3's conversion operators instead of casting them, one
+  inline level more. No other function changes.
+- The script VM members, CObjectState (its method names said "set" for clear and for a getter), CActorStatRates (same members as
+  CActorStats from hp on), the walker (its "battle leave" opens a treasure chest), the map part header and others have names
+  for what they hold. Guesses are marked at the declaration.
+- Left without a name, no use tells the meaning: CActorStats field_08/14/34/50, CActorMove unk0/unk7C, CActorParam unk336C.

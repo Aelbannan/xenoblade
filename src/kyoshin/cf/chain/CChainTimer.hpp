@@ -56,7 +56,7 @@ namespace cf {
     };
 }
 
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
 // TU-private imports for kyoshin/cf/chain/CChainTimer.cpp (moved out of the public
 // CChainTimer.hpp, which keeps the classes).

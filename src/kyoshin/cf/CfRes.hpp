@@ -289,7 +289,7 @@ int getDeviceFileSize(const char* path);
 
 // The work cache: number of its entries, and one entry with item, buffer and value.
 u32 SysCacheCountListNodes(void);
-bool SysCacheFetchIndexedEntry(int index, u32* outField3C, u8** outField4Addr, u32* outField40);
+bool SysCacheFetchIndexedEntry(int index, u32* outData, u8** outName, u32* outSize);
 
 int isStringEqual(const char* s1, const char* s2);
 

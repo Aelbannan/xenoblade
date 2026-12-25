@@ -57,7 +57,7 @@ PadUpdateFunc CPadManager::initialize(mtl::ALLOC_HANDLE handle){
     sPadDataSlots[0]->mConfig.mRStickDeadzone = 0.15f;
     sPadDataSlots[0]->mConfig.unk0 = nullptr;
 
-    sPadDataSlots[0]->unk511C = nullptr;
+    sPadDataSlots[0]->mConnectCallback = nullptr;
 
     //Reset the connected flag for all controllers
     for(int i = 0; i < TOTAL_CONTROLLERS; i++){
@@ -65,7 +65,7 @@ PadUpdateFunc CPadManager::initialize(mtl::ALLOC_HANDLE handle){
     }
 
 
-    sPadDataSlots[0]->mConfig.unk1C = 0b11;
+    sPadDataSlots[0]->mConfig.mFlags = 0b11;
 
     //Wait until the status isn't 3
     while(WPADGetStatus() != WPAD_LIB_STATUS_3){}
@@ -161,11 +161,11 @@ void CPad::checkExtension(s32 chan){
 void CPadManager::kpadConnectCallback(s32 chan, s32 result){
     if(sPadDataSlots[0] == nullptr) return;
 
-    if(sPadDataSlots[0]->mConfig.unk1C & 1){
+    if(sPadDataSlots[0]->mConfig.mFlags & 1){
         CPad* pad = getPadData(0, chan);
         pad->setExtensionCB(chan, result);
 
-        Unk511CFunc func = sPadDataSlots[0]->unk511C;
+        PadConnectFunc func = sPadDataSlots[0]->mConnectCallback;
         if(func != nullptr){
             func(chan, result);
         }
@@ -175,14 +175,14 @@ void CPadManager::kpadConnectCallback(s32 chan, s32 result){
 void CPadManager::wpadExtensionCallback(s32 chan, s32 dev){
     if(sPadDataSlots[0] == nullptr) return;
 
-    if(sPadDataSlots[0]->mConfig.unk1C & 1){
+    if(sPadDataSlots[0]->mConfig.mFlags & 1){
         CPad* pad = getPadData(0, chan);
         pad->setWiiPadType(dev);
     }
 }
 
 void CPadManager::updatePadExtensions(){
-    if(sPadDataSlots[0]->mConfig.unk1C & 1){
+    if(sPadDataSlots[0]->mConfig.mFlags & 1){
         for(int i = 0; i < WPAD_MAX_CONTROLLERS; i++){
             KPADChannel channel = (KPADChannel)i; //Required for matching
             WPADSetExtensionCallback(channel, wpadExtensionCallback);

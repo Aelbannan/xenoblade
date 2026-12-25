@@ -187,6 +187,12 @@ void cf::CAIAction::resetEntries() {
     }
 }
 
+// name-guess: a function the linker stripped. Only its "" is left, in front of the unit's
+// other string; mArtsName is the only string this class holds.
+void cf::CAIAction::clearArtsName() {
+    mArtsName = "";
+}
+
 void cf::CAIAction::storeEntry(int index, int set, int targetFilter, int target, int checkFilter,
                                int checkTarget, int cond1, int condValue1, int cond2, int condValue2, int type,
                                int rate, int flags) {
@@ -254,7 +260,7 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
         return 0;
     }
 
-    if (mOwner->checkStateFlags(0x200))
+    if (mOwner->checkObjFlags(0x200))
         return 0;
     if (mOwner->isStatusActive(0xF) || mOwner->isStatusActive(9))
         return 0;
@@ -315,7 +321,7 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
                 u32 id = s->mTargetId;
                 if (id != 0 && id != mOwner->getTargetId() &&
                     id != mOwner->getObjectId() && (s->entry.flags & 0x400) &&
-                    !mOwner->checkStateFlags(4)) {
+                    !mOwner->checkObjFlags(4)) {
                     mOwner->mImpl->rebindHandler(s->mTargetId);
                 }
             }
@@ -325,8 +331,8 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
     } else {
         cf::CfObjectActor* owner = getObjectActor(findObjectById(mOwner->getTargetId()));
         if (owner != 0 && owner->isSameSide(mOwner) &&
-            !mOwner->checkStateFlags(4) && !mOwner->hasActorStatus(0x1F) &&
-            !mOwner->checkStateFlags(0x800)) {
+            !mOwner->checkObjFlags(4) && !mOwner->hasActorStatus(0x1F) &&
+            !mOwner->checkObjFlags(0x800)) {
             mOwner->mImpl->rebindHandler(0);
         }
     }
@@ -375,6 +381,20 @@ static inline int aiPick(int n) {
     return lot / 100;
 }
 
+// One column of an entry's two conditions (name-guess): retail reads the element again after
+// every call, with one unsigned byte offset for both columns.
+class AIConditionPair {
+public:
+    AIConditionPair(int first, int second) {
+        mItems[0] = first;
+        mItems[1] = second;
+    }
+    const int& operator[](u32 index) const { return mItems[index]; }
+
+private:
+    int mItems[2];
+};
+
 // CAIAction::judgeAction - evaluate one AI action entry for the owner and fill
 // the 0x20-byte result slot. Returns 1 when the action is usable.
 int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* out) {
@@ -402,15 +422,13 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
     // Copy the entry into the result slot (the action record + its flags).
     out->entry = *e;
 
-    // Two condition pairs: (kind, value) = (e5, e6) and (e7, e8).
-    int a[2];
-    int b[2];
-    a[0] = e->mCond1; a[1] = e->mCond2;
-    b[0] = e->mCondValue1; b[1] = e->mCondValue2;
+    // Kinds and values of the two conditions.
+    AIConditionPair kinds(e->mCond1, e->mCond2);
+    AIConditionPair values(e->mCondValue1, e->mCondValue2);
 
     for (int i = 0; i < 2; i++) {
-        int k = a[i];
-        switch (k) {
+        const int& kind = kinds[i];
+        switch (kind) {
         case 7:
             // State-tag probe must be accepted by the handler.
             if (!mOwner->hasActorStatus(0x8000000))
@@ -427,17 +445,17 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             if (mOwner->mKindFlags & cf::CfObject::KIND_ENE)
                 sel = 0x80000000;
             h.get()->startEnumObjects(sel, 0x800);
-            switch (a[i]) {
+            switch (kinds[i]) {
             case 1:
-                if ((u32)b[i] != h.get()->mObjList.size())
+                if ((u32)values[i] != h.get()->mObjList.size())
                     return 0;
                 break;
             case 2:
-                if (h.get()->mObjList.size() < (u32)b[i])
+                if (h.get()->mObjList.size() < (u32)values[i])
                     return 0;
                 break;
             case 3:
-                if (h.get()->mObjList.size() > (u32)b[i])
+                if (h.get()->mObjList.size() > (u32)values[i])
                     return 0;
                 break;
             }
@@ -450,17 +468,17 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             if (mOwner->mKindFlags & cf::CfObject::KIND_ENE)
                 sel = 0x20;
             h.get()->startEnumObjects(sel, 0x800);
-            switch (a[i]) {
+            switch (kinds[i]) {
             case 4:
-                if ((u32)b[i] != h.get()->mObjList.size())
+                if ((u32)values[i] != h.get()->mObjList.size())
                     return 0;
                 break;
             case 5:
-                if (h.get()->mObjList.size() < (u32)b[i])
+                if (h.get()->mObjList.size() < (u32)values[i])
                     return 0;
                 break;
             case 6:
-                if (h.get()->mObjList.size() > (u32)b[i])
+                if (h.get()->mObjList.size() > (u32)values[i])
                     return 0;
                 break;
             }
@@ -476,7 +494,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             break;
         case 0x1C: case 0x1D: case 0x1E: case 0x1F: case 0x20: case 0x21: case 0x22: case 0x23:
         case 0x24: case 0x25: case 0x26: case 0x27: case 0x28: case 0x29: case 0x2A: case 0x2B: {
-            cf::CArtsParam* artsParam = mOwner->getArtsSet()->findParamById(k - 0x1C);
+            cf::CArtsParam* artsParam = mOwner->getArtsSet()->findParamById(kind - 0x1C);
             if (artsParam->canAIUse(mOwner, 0) == 0)
                 return 0;
             break;
@@ -490,32 +508,34 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
                 cnt++;
             if (CPcEffect07::isWaiting(2))
                 cnt++;
-            switch (a[i]) {
+            switch (kinds[i]) {
             case 0x2C:
-                if (cnt != b[i])
+                if (cnt != values[i])
                     return 0;
                 break;
             case 0x2D:
-                if (cnt < b[i])
+                if (cnt < values[i])
                     return 0;
                 break;
             case 0x2E:
-                if (cnt > b[i])
+                if (cnt > values[i])
                     return 0;
                 break;
             }
             break;
         }
         case 0x2F: case 0x30: case 0x31: case 0x32: case 0x33: case 0x34: case 0x35:
-        case 0x36: case 0x37: case 0x38: case 0x39: case 0x3A: case 0x3B:
+        case 0x36: case 0x37: case 0x38: case 0x39: case 0x3A: case 0x3B: {
             // The weather (1..13) must be the one named.
-            if (k - 0x2E != getWeather())
+            int weather = kind - 0x2E;
+            if (weather != getWeather())
                 return 0;
             break;
+        }
         case 0x3E: {
             // Character category must match.
             cf::CtrlObjectParamEntry* ch = CtrlObjectParamWork::getCharEntry(mOwner->mDataIndex);
-            if (b[i] != (int)ch->getCurrentRowKey())
+            if (values[i] != (int)ch->getCurrentRowKey())
                 return 0;
             break;
         }
@@ -525,20 +545,20 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             u16 id = getItemNameIdFromFamily(ch->mItemIds[4]);
             if (id) {
                 int type = getBdatStringColumnValue(::cf::CfBdat::spItmEquipListFileData, "arm_type", id).b - 3;
-                if (type != b[i])
+                if (type != values[i])
                     return 0;
             }
             break;
         }
         case 0x40: case 0x41:
             // Battle-time window.
-            switch (k) {
+            switch (kind) {
             case 0x40:
-                if (cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue < b[i] * 10)
+                if (cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue < values[i] * 10)
                     return 0;
                 break;
             case 0x41:
-                if (cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue > b[i] * 10)
+                if (cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue > values[i] * 10)
                     return 0;
                 break;
             }
@@ -565,17 +585,17 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             if (work == 0)
                 return 0;
             s16 ev = work->mMemberCount;
-            switch (a[i]) {
+            switch (kinds[i]) {
             case 0x45:
-                if (ev != b[i])
+                if (ev != values[i])
                     return 0;
                 break;
             case 0x46:
-                if (ev < b[i])
+                if (ev < values[i])
                     return 0;
                 break;
             case 0x47:
-                if (ev > b[i])
+                if (ev > values[i])
                     return 0;
                 break;
             }
@@ -591,13 +611,13 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
                 if (mOwner->getStatusTable()->GetSum(0x57, &val))
                     acc += val;
             }
-            switch (a[i]) {
+            switch (kinds[i]) {
             case 0x4E:
-                if (acc < b[i])
+                if (acc < values[i])
                     return 0;
                 break;
             case 0x4F:
-                if (acc > b[i])
+                if (acc > values[i])
                     return 0;
                 break;
             }
@@ -714,7 +734,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             for (u32 i = 0; i < h.get()->mObjList.size(); i++) {
                 cf::CfObjectActor* obj = getObjectActor(h.get()->getObjectAt(i));
                 if (obj != 0) {
-                    if (obj->hasActorStatus(0x1F) || obj->checkStateFlags(0x800))
+                    if (obj->hasActorStatus(0x1F) || obj->checkObjFlags(0x800))
                         return 0;
                 }
             }
@@ -827,7 +847,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
     cf::CfObjectActor* obj;
     in->mReason = 0;
     if (mOwner->hasActorStatus(0x1000)
-        || (mOwner->checkStateFlags(4) && (cf::CfObject*)mOwner != CfGameManager::getPlayer(0))) {
+        || (mOwner->checkObjFlags(4) && (cf::CfObject*)mOwner != CfGameManager::getPlayer(0))) {
         in->mReason = 3;
         return 0;
     }

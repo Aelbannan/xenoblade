@@ -6,8 +6,7 @@
 int msgYuka(VMThread* pThread, void*, s16 subType) {
     VMArg result;
     result.type = VM_TYPE_OC;
-    // VMArg::unk2 carries the OC subtype.
-    result.unk2 = static_cast<u16>(subType);
+    result.aux = static_cast<u16>(subType);
     result.value.pointerVal = getOcMsgYuka();
     vmRetValSet(pThread, &result);
     return 1;
@@ -86,8 +85,7 @@ int receiveYuka(VMThread* pThread, OcMsgYuka* msg) {
 int msgNpc(VMThread* pThread, void*, s16 subType) {
     VMArg result;
     result.type = VM_TYPE_OC;
-    // VMArg::unk2 carries the OC subtype.
-    result.unk2 = static_cast<u16>(subType);
+    result.aux = static_cast<u16>(subType);
     result.value.pointerVal = getOcMsgNpc();
     vmRetValSet(pThread, &result);
     return 1;

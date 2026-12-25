@@ -114,8 +114,8 @@ public:
 
     CfObjectImplPc() {
         mChainPick.reset();
-        mField378 = 0;
-        mField37C = 0;
+        mPcEffect = 0;
+        mBattleActorCount = 0;
     }
     virtual ~CfObjectImplPc() {}
 
@@ -141,8 +141,8 @@ public:
     // New virtuals (name-guess).
     virtual void nopF0(u32 arg);                     // +0xF0
     virtual void nopF4();                            // +0xF4
-    virtual void setField380(u32 value);             // +0xF8
-    virtual u32 getField380() { return mField380; }  // +0xFC
+    virtual void setActTargetId(u32 value);             // +0xF8
+    virtual u32 getActTargetId() { return mActTargetId; }  // +0xFC
 
     // name-guess: non-virtual helpers.
     void battleStartEffects();
@@ -151,9 +151,9 @@ public:
 
     CCharEffectPc mEffect;         // 0x68
     CfChainPickResult mChainPick;  // 0x368 pickChainTarget record (mode / vision pick / target actor)
-    IPcEffect* mField378;          // 0x378 (CPcEffect07's +4 interface, set for entry 7)
-    u32 mField37C;                 // 0x37C (battle-actor count)
-    u32 mField380;                 // 0x380
+    IPcEffect* mPcEffect;          // 0x378 (CPcEffect07's +4 interface, set for entry 7)
+    u32 mBattleActorCount;                 // 0x37C (battle-actor count)
+    u32 mActTargetId; // 0x380 name-guess: target of action 0x1B
 };
 
 class CfObjectImplWalker : public CfObjectImplPc {
@@ -173,7 +173,7 @@ public:
     // New slots (name-guess), in declaration order.
     virtual void tryStartBattle();                   // +0x100
     virtual void rebindHandler(u32 id);       // +0x70
-    virtual void bindBattleObj();                    // +0x104
+    virtual void startTboxOpening();                    // +0x104
     virtual void nopF0(u32 arg);                     // +0xF0
     virtual void nopF4();                            // +0xF4
     virtual ~CfObjectImplWalker();
@@ -181,26 +181,26 @@ public:
     // name-guess: non-virtual helpers.
     void dispatchBattleSub();
     void toggleTargetSel();
-    int stepBattleArts(int battleId, int slot);
+    int stepPartyTalk(int battleId, int slot);
     int advanceBattleStep(int a, int b);
-    void finishLeave();
+    void updateTboxOpening();
 
-    int mField384;  // 0x384 talk id being played (0 = none)
-    int mField388;  // 0x388 talk step (BattleArtsStep)
-    int mField38C;  // 0x38C bdat row of the running talk
-    int mField390;  // 0x390 the reply is the "high" one
-    u32 mField394;  // 0x394 object id of the talk partner
-    int mField398;  // 0x398 the partner is preset
-    u8 mField39C;   // 0x39C
-    f32 mField3A0;  // 0x3A0
+    int mTalkId;  // 0x384 talk id being played (0 = none)
+    int mTalkStep;  // 0x388 talk step (PartyTalkStep)
+    int mTalkRow;  // 0x38C bdat row of the running talk
+    int mIsHighReply;  // 0x390 the reply is the "high" one
+    u32 mTalkPartnerId;  // 0x394 object id of the talk partner
+    int mHasPresetPartner;  // 0x398 the partner is preset
+    u8 mIsOpeningTbox; // 0x39C a chest is being opened (CfGameManager::mOpenTboxId)
+    f32 mDownTimer; // 0x3A0 frames since the walker went down; game over after 60 seconds
 
-    enum BattleArtsStep {
-        BATTLE_ARTS_STEP_0 = 0,
-        BATTLE_ARTS_STEP_1 = 1,
-        BATTLE_ARTS_STEP_2 = 2,
-        BATTLE_ARTS_STEP_3 = 3,
-        BATTLE_ARTS_STEP_4 = 4,
-        BATTLE_ARTS_STEP_5 = 5
+    enum PartyTalkStep {
+        PARTY_TALK_STEP_0 = 0,
+        PARTY_TALK_STEP_1 = 1,
+        PARTY_TALK_STEP_2 = 2,
+        PARTY_TALK_STEP_3 = 3,
+        PARTY_TALK_STEP_4 = 4,
+        PARTY_TALK_STEP_5 = 5
     };
 };
 

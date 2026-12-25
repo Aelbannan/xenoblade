@@ -186,11 +186,11 @@ void mpfsys::MpfDrawState::drawMapLayer(
     GXLoadPosMtxImm(sMpfViewMatrix.mtx, 0);
 
     sMpfDrawDataBase = (u8*)desc;
-    sDispListPtrTableBase = desc->getData<u8>(*desc->getData<u32>(desc->field_0x1C));
-    MpfsysVtxTables* tables = desc->getData<MpfsysVtxTables>(desc->field_0x24);
+    sDispListPtrTableBase = desc->getData<u8>(*desc->getData<u32>(desc->ofsTexCoords));
+    MpfsysVtxTables* tables = desc->getData<MpfsysVtxTables>(desc->ofsVtxTables);
     sBillboardCornerTable = desc->getData<ml::CVec3>(tables->ofsCorners);
     sBillboardTexCoordTable = desc->getData<u16>(tables->ofsColors);
-    MpfTevEntryTable = desc->getData<MpfsysTevEntry>(desc->field_0x2C);
+    MpfTevEntryTable = desc->getData<MpfsysTevEntry>(desc->ofsTexLists);
     sBillboardProbeScaleA = 1.0f / ml::CVec3::dot(sColiProbeCoefVec, sColiProbeCoefVec);
     f32 halfFov = fovScale * ml::deg2rad;
     halfFov = 0.5f * halfFov;
@@ -296,7 +296,7 @@ void mpfsys::MpfDrawState::pushLayerDraw(
     sBillboardProbeScaleB = 2.0f * nw4r::math::TanRad(halfFov);
 
     sMpfDrawDataBase = (u8*)desc;
-    MpfsysVtxTables* tables = desc->getData<MpfsysVtxTables>(desc->field_0x24);
+    MpfsysVtxTables* tables = desc->getData<MpfsysVtxTables>(desc->ofsVtxTables);
     sBillboardCornerTable = desc->getData<ml::CVec3>(tables->ofsCorners);
     sBillboardTexCoordTable = desc->getData<u16>(tables->ofsColors);
     sMpfDispListBitMaskTable = sMpfsysDrawState->mFlags;

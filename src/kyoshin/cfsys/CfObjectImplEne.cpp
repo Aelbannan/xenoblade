@@ -150,10 +150,10 @@ void cf::CfObjectImplEne::onBattleChange() {
             mActor->dispatchItemLoad(0x40000000);
         }
 
-        if (mActor->checkStateFlags(0x400) == 0) {
+        if (mActor->checkObjFlags(0x400) == 0) {
             if (mActor->mTarget[0] != 0 && mActor->mTarget[0]->hasReachedEnd(0) != 0) {
                 mActor->clearAttackTimer();
-                mActor->setStateBitMask(0x400);
+                mActor->setObjFlags(0x400);
                 if (!mActor->hasActorStatus(0x20000000)) {
                     if (mActor->getDropVlb() != 0) {
                         CUIWindowManager::createGetItemMulti(mActor->getDropVlb(), 0, 0, 0, 0, 1, 0, 1, 0);

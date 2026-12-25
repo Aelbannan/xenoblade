@@ -7,7 +7,7 @@
 #include <string.h>
 #include "monolib/util/FixStr.hpp"
 #include "kyoshin/cf/object/CAIActionSlot.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/CfWeather.hpp"
 
 namespace cf {
@@ -101,6 +101,7 @@ public:
                     int condValue1, int cond2, int condValue2, int type, int rate, int flags);
     void clearHoldFlags();
     void resetEntries();
+    void clearArtsName(); // name-guess, stripped
     int fetchAction(CAIActionSlot* out);
     void rebootAction();
     void installEntry(const CAIActionTableEntry* entry);

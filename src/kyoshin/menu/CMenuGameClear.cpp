@@ -21,7 +21,7 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_800B06A4.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/CPcKizunagram.hpp"
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"

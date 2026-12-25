@@ -44,7 +44,7 @@ public:
     void renderRect(const ml::CRect16& rect);
     void renderCube(const ml::CVec3& p1, const ml::CVec3& p2);
     void renderCircle(const ml::CVec3& pos, int verts, float r);
-    void setGXCacheId(u32 id) { unk1C = id; }
+    void setGXCacheId(u32 id) { mGXCacheId = id; }
     const ml::CCol4& getCol() const { return mCol; }
 
     void setFlag4(){
@@ -92,14 +92,14 @@ private:
     ml::CCol4 mCol; //0x4
     float mOpacity; //0x14
     u32 mDrawPrim; //0x18
-    u32 unk1C;
+    u32 mGXCacheId; // 0x1C depth layer, see CGXCache::scaleDepth
     u32 mVerts; //0x20
     float mZFar; //0x24
     float mZNear; //0x28
     float mFovy; //0x2C
-    ml::CMat34 unk30;
-    ml::CMat34 unk60;
-    ml::CMat34 unk90;
+    ml::CMat34 mCameraMtx; // 0x30 argument of setPerspective
+    ml::CMat34 mViewMtx; // 0x60 its inverse
+    ml::CMat34 mModelMtx; // 0x90 argument of setMatrix
     u32 mVertCount; //0xC0
     u32 mLineWidth; //0xC4
     u32 mZPos; //0xC8

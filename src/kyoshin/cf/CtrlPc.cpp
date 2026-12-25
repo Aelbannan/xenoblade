@@ -57,10 +57,10 @@ void cf::CtrlPc::updateInput() {
         player()->isStatusActive(0xCD) == 0 &&
         obj->hasActorStatus(0x803) && !obj->hasActorStatus(0x800000) &&
         cf::CBattleManager::getInstance()->listHasValue(obj) != 0) {
-        player()->setStateBitMask(0x100);
+        player()->setObjFlags(0x100);
     }
 
-    if (player()->checkStateFlags(0x100) != 0 && obj->hasActorStatus(0x803) &&
+    if (player()->checkObjFlags(0x100) != 0 && obj->hasActorStatus(0x803) &&
         !obj->hasActorStatus(0x1F) && player()->isDead() == 0) {
         mInputFlags |= 4;
     }
@@ -116,9 +116,9 @@ void cf::CtrlPc::decideAction() {
     }
 
     cf::CfObjectPc* obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
-    if (player()->checkStateFlags(0x200) != 0) {
+    if (player()->checkObjFlags(0x200) != 0) {
         mInputFlags |= 8;
-    } else if (player()->checkStateFlags(0x100) != 0 &&
+    } else if (player()->checkObjFlags(0x100) != 0 &&
                player()->isDead() == 0) {
         mInputFlags |= 4;
     }
@@ -135,7 +135,7 @@ void cf::CtrlPc::decideAction() {
         mMoveRate = 0.0f;
     } else if (!player()->hasActorStatus(0x800)) {
         if (obj->hasActorStatus(0x802)) {
-            player()->setStateBitMask(0x200);
+            player()->setObjFlags(0x200);
             return;
         }
         approachActionTarget();
@@ -148,11 +148,11 @@ void cf::CtrlPc::decideAction() {
     // Any of the three status probes set routes into the voice sync.
     if ((player()->hasActorStatus(3) || player()->hasActorStatus(6) ||
          player()->hasActorStatus(0x806)) &&
-        player()->checkStateFlags(4) != 0) {
+        player()->checkObjFlags(4) != 0) {
         mMoveRate = 0.0f;
         player()->setRotY(mMoveAngle);
         player()->startAct(3, 0, -1, 1);
-        player()->setStateBitFlag(4);
+        player()->clearObjFlags(4);
     }
 }
 
@@ -397,15 +397,15 @@ void cf::CtrlPc::dispatchPadAction(s8 arg) {
     } else if (arg == 1) {
         cf::CfObjectImplPc* pc = dynamic_cast<cf::CfObjectImplPc*>(this->player()->mImpl);
         if (pc != 0) {
-            pc->setField380(this->player()->getTargetId());
+            pc->setActTargetId(this->player()->getTargetId());
             this->player()->startAct(0x1B, 0, 0x63, 1);
         }
     }
 }
 
 // It belongs to CfObjectImplPc but stands here.
-void cf::CfObjectImplPc::setField380(u32 value) {
-    mField380 = value;
+void cf::CfObjectImplPc::setActTargetId(u32 value) {
+    mActTargetId = value;
 }
 
 // First living enemy within 10 metres, or 0.

@@ -53,6 +53,6 @@ public:
     //0x0: vtable
     //0x0-1c4: CWorkThread
     reslist<WORK_ID> mViewIDList; //0x1C4
-    u32 unk1E4;
-    u32 unk1E8;
+    u32 mParentViewID; // 0x1E4 name-guess: view that the process was started from
+    u32 mViewOrder; // 0x1E8 name-guess: a root with a higher value gets its view in front
 };

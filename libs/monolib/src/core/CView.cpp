@@ -394,7 +394,7 @@ void CView::sortChildViews() {
                 CProc* root = CProc::pssGetRoot(CProc::convertToProc(CWorkUtil::getWorkThread(view->getWorkIDList().front())));
                 CProc* nextRoot = CProc::pssGetRoot(CProc::convertToProc(CWorkUtil::getWorkThread(nextView->getWorkIDList().front())));
                 if (root != nullptr && nextRoot != nullptr && root == currentRoot && nextRoot == currentRoot &&
-                    (s32)root->unk1E8 < (s32)nextRoot->unk1E8) {
+                    (s32)root->mViewOrder < (s32)nextRoot->mViewOrder) {
                     *next = view;
                     *it = nextView;
                     swapped = true;

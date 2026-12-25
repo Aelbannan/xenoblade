@@ -35,7 +35,7 @@ static f32 sProbeRandScale = 0.005f;  // name-guess
 inline void cf::CtrlMoveEne::startMoveAnim(CfObjectMove* obj) {
     if (obj->mTarget[0] != 0 && obj->mModel != 0 && !obj->mModel->mFlags.test(SCN_MODEL_CULLED)) {
         obj->startAct(3, 0, -1, 1);
-        obj->setStateBitFlag(4);
+        obj->clearObjFlags(4);
         mStateFlags |= 1;
     }
 }
@@ -570,7 +570,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
     } else if ((mStateFlags & 0x2000) != 0) {
         mStateFlags &= ~0x2000;
         cf::CfObjectEne* obj = static_cast<cf::CfObjectEne*>(mCtrl->mMoveObj);
-        if (obj->checkStateFlags(0x200) == 0) {
+        if (obj->checkObjFlags(0x200) == 0) {
             obj->mActorFlags &= ~0x08000000;
             mStateFlags &= ~0x1000;
         }
@@ -1147,7 +1147,7 @@ void cf::CtrlMoveEne::startReturn(cf::CfObjectEne* obj, int flag) {
     mLeaderLeftFrames = 0;
     this->clearNodeFlags();
     if (flag != 0) {
-        obj->setStateBitMask(0x200);
+        obj->setObjFlags(0x200);
     } else {
         mStateFlags |= 0x2000;
     }
@@ -1576,7 +1576,7 @@ inline int cf::CtrlMoveEne::checkTalkHold() {
             if (sub->mTarget[0] != 0) {
                 startAnimSlot(sub->mTarget[0], 1, 0, -1, 0);
             }
-        } else if (sub->mTarget[0] != 0 && sub->checkStateFlags(4) != 0) {
+        } else if (sub->mTarget[0] != 0 && sub->checkObjFlags(4) != 0) {
             mCtrl->setMoveRate(0.0f);
             return 1;
         }

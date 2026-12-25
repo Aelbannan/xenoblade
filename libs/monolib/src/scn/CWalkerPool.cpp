@@ -41,7 +41,7 @@ void CWalkerPool::configurePoolLayout(const WalkSpawnDesc* desc) {
     if (!(mFlags & 1)) return;
 
     u32 cap = desc->nodeCount;
-    u32 t = desc->walkTableEntryCount * 2;
+    u32 t = desc->linkCount * 2;
     t += t;
     u32 base = t + 0x28;
     u32 grow = (cap + ((cap < 0x1f4) ? cap : (cap >> 1)) * 2) * 2;

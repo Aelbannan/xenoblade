@@ -79,7 +79,7 @@ CfObjectMove::CfObjectMove() : mAnimTarget(0) {
     memset(mWeaponMounts, 0, sizeof(mWeaponMounts));
     memset(mWeaponIds, 0, sizeof(mWeaponIds));
     memset(mWeaponModels, 0, sizeof(mWeaponModels));
-    applyStateFlags(3);
+    setObjState(3);
 }
 } // namespace cf
 
@@ -562,7 +562,7 @@ void cf::CfObjectMove::updatePosition() {
         cf::CActParamAnimGame* anim = mTarget[0];
         ml::CVec3 oldPos = anim->mPos;
         if (isKind(KIND_NPC) && mModel->mFlags.test(SCN_MODEL_CULLED) && (gmGameFlags & 0x01040000) == 0 &&
-            checkStateFlags8(0x1000) == 0) {
+            checkObjState(0x1000) == 0) {
             moveByController();
             mTarget[0]->setAnimLastPos(mPos);
         } else if (isVisible() != 0) {

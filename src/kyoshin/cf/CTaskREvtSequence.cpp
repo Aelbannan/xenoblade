@@ -7,7 +7,7 @@
 #include "kyoshin/code_801A929C.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CInfoCf.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "nw4r/g3d/res/g3d_resfile.h"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "monolib/scn/CScn.hpp"

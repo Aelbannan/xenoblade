@@ -43,7 +43,7 @@ namespace cf {
         // Query one actor status: the state word is copied out of the
         // CActorState sub-object and passed by address to testActorStatus.
         bool hasActorStatus(u32 mask) {
-            u32 state = *mObjectState->getStateData();
+            u32 state = *mObjectState->getObjState();
             return testActorStatus(this, &state, mask);
         }
 

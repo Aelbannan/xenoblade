@@ -24,7 +24,7 @@ int isExistSelector(VMThread* pThread, int handle, OCData* pOC) {
 int getOCName(VMThread* pThread, int handle, OCData* pOC) {
     VMArg arg;
     arg.type = VM_TYPE_STRING;
-    arg.unk2 = strlen(pOC->name);
+    arg.aux = strlen(pOC->name);
     arg.value.pointerVal = (void*)pOC->name;
     vmRetValSet(pThread, &arg);
     return 1;

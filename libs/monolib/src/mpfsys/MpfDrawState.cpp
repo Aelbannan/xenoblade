@@ -27,9 +27,9 @@ mpfsys::MpfDrawState* sMpfsysDrawState;
 // scene and view, then resets the layer records.
 bool mpfsys::MpfDrawState::tryAttach(
     MpfFileHeader* desc, nw4r::g3d::ResFile* outFile, CScn* scene, CView* view) {
-    if (desc->field_0x0 == 'MPFF' && desc->field_0x4 == 0x3EA) {
-        if (desc->field_0x18 != 0) {
-            nw4r::g3d::ResFile resFile((u8*)desc + desc->field_0x14);
+    if (desc->magic == 'MPFF' && desc->revision == 0x3EA) {
+        if (desc->hasResFile != 0) {
+            nw4r::g3d::ResFile resFile((u8*)desc + desc->ofsResFile);
             if (!resFile.CheckRevision()) {
                 return false;
             }
@@ -53,12 +53,12 @@ void mpfsys::MpfDrawState::update(void) { updateLayers(); }
 void mpfsys::MpfDrawState::submitDraw(
     MpfFileHeader* desc, MPFDrawSlot* slotChain, u8* drawCfg, u32 paintMode) {
     sMpfsysDrawState = this;
-    if (desc->field_0x10 != 0) {
+    if (desc->ofsDrawNode != 0) {
         CScnItemCamera* camera = mCamera->findViewCamera(mView);
         f32 fovY = camera->mFovY;
         pushLayerDraw(desc, camera->mTransform.mLocalMat, slotChain, drawCfg, fovY);
         MPFDrawDisplayList::getInstance()->paintDrawNode(
-            (MPFDrawNode*)((u8*)desc + desc->field_0x10), mDirty, paintMode);
+            (MPFDrawNode*)((u8*)desc + desc->ofsDrawNode), mDirty, paintMode);
     }
     mDirty = 0;
 }
@@ -67,7 +67,7 @@ void mpfsys::MpfDrawState::submitDraw(
 // 63 quads (position, colour and texture coordinate indices) padded to 0x300 bytes.
 void mpfsys::MpfDrawState::buildDisplayList(
     const MpfFileHeader* desc, MPFDrawCfg* cfg, u32 total) {
-    u32 nodeOffset = desc->field_0x10;
+    u32 nodeOffset = desc->ofsDrawNode;
     cfg->flags = 0;
     cfg->capacity = 0;
     if (nodeOffset == 0) {
@@ -170,13 +170,13 @@ void mpfsys::MpfDrawState::initLayerRecords() {
         mItemViewPos[i].y = -100000.0f;
         mItemViewPos[i].z = -100000.0f;
     }
-    field_0x2DE0 = 0.3f;
-    field_0x2DE4 = 0.1f;
+    mPushScaleRange = 0.3f;
+    mPushScaleMin = 0.1f;
     mPushScale = 0.6f;
     mTimeStep = 1.0f;
-    field_0x2DF0 = 1.0f;
-    field_0x2DF4 = 10.0f;
-    field_0x2DF8 = 10.0f;
+    mTimeScale = 1.0f;
+    mPushInterval = 10.0f;
+    mPushTimeLeft = 10.0f;
     mCellIndex = 0;
     mLayerColorMode = 0xA;
     mDirty = 0;
@@ -189,25 +189,25 @@ void mpfsys::MpfDrawState::setColorMode(s32 mode) {
     mLayerColorMode = mode;
     if (mode == 0) {
         f32 f = 0.0f;
-        field_0x2DE0 = f;
-        field_0x2DE4 = f;
+        mPushScaleRange = f;
+        mPushScaleMin = f;
         mPushScale = f;
     } else if (mode == 1) {
         // Reused component held in a named local, single-use component read
         // directly (matches the retail f1/f0 split).
         f32 f = 0.3f;
-        field_0x2DE0 = f;
-        field_0x2DE4 = 0.1f;
+        mPushScaleRange = f;
+        mPushScaleMin = 0.1f;
         mPushScale = f;
     } else if (mode == 2) {
         f32 f = 0.5f;
-        field_0x2DE0 = f;
-        field_0x2DE4 = 0.1f;
+        mPushScaleRange = f;
+        mPushScaleMin = 0.1f;
         mPushScale = f;
     } else {
         f32 f = 1.5f;
-        field_0x2DE0 = f;
-        field_0x2DE4 = 0.5f;
+        mPushScaleRange = f;
+        mPushScaleMin = 0.5f;
         mPushScale = f;
     }
 }
@@ -316,15 +316,15 @@ void mpfsys::MpfDrawState::simulateLayer(MpfsysLayerRec* rec, f32 rate) {
 void mpfsys::MpfDrawState::updateLayers() {
     // Decay the shared scale by the scene-provided step; when it bottoms out,
     // re-randomise both the scale and the wobble amplitude.
-    f32 decay = field_0x2DF0 * mCamera->getFrameDelta();
+    f32 decay = mTimeScale * mCamera->getFrameDelta();
     mTimeStep = decay;
-    f32 next = field_0x2DF8 - decay;
-    field_0x2DF8 = next;
+    f32 next = mPushTimeLeft - decay;
+    mPushTimeLeft = next;
     if (next <= 0.0f) {
         f32 t = (f32)(rand() % 1000) / 1000.0f;
-        field_0x2DF8 = field_0x2DF4 * t;
+        mPushTimeLeft = mPushInterval * t;
         f32 u = (f32)(rand() % 20) / 20.0f;
-        mPushScale = field_0x2DE0 * u + field_0x2DE4;
+        mPushScale = mPushScaleRange * u + mPushScaleMin;
     }
 
     // Step all 64 layer records: the first half at unit rate, the second half

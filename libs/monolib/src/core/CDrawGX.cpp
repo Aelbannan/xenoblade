@@ -12,14 +12,14 @@ CDrawGX::CDrawGX() :
 mFlags(0),
 mOpacity(1.0f),
 mDrawPrim(PRIM_INVALID),
-unk1C(0),
+mGXCacheId(0),
 mVerts(0),
 mVertCount(0),
 mLineWidth(LINE_WIDTH),
 mZPos(0),
 mPrimitive(0){
     mCol.set(1.0f,1.0f,1.0f,1.0f);
-    unk90.setUnit();
+    mModelMtx.setUnit();
 }
 
 CDrawGX::~CDrawGX(){
@@ -30,17 +30,17 @@ void CDrawGX::clear(){
     mOpacity = 1.0f;
     mVertCount = 0;
     mPrimitive = 0;
-    unk1C = 0;
+    mGXCacheId = 0;
     mDrawPrim = PRIM_INVALID;
     mVerts = 0;
     mZPos = 0;
     mLineWidth = LINE_WIDTH;
     mCol.set(1.0f,1.0f,1.0f,1.0f);
-    unk90.setUnit();
+    mModelMtx.setUnit();
 }
 
 void CDrawGX::setMatrix(const ml::CMat34& mat){
-    unk90 = mat;
+    mModelMtx = mat;
 
     setFlag(FLAG_5, true);
     setFlag(FLAG_INITIALIZED, false);
@@ -50,9 +50,9 @@ void CDrawGX::setPerspective(const ml::CMat34& mat, float fovy, float znear, flo
     mZFar = zfar;
     mZNear = znear;
     mFovy = fovy;
-    unk30 = mat;
-    unk60 = mat;
-    unk60.invert(&unk60);
+    mCameraMtx = mat;
+    mViewMtx = mat;
+    mViewMtx.invert(&mViewMtx);
 
     setFlag(FLAG_PERSPECTIVE, true);
     setFlag(FLAG_INITIALIZED, false);
@@ -191,12 +191,12 @@ void CDrawGX::setupGX(){
         if(checkFlag(FLAG_5)){
             CDeviceGX::getCacheInstance()->setPerspProj(mFovy, mZNear, mZFar);
             ml::CMat34 mat;
-            ml::CMat34::mul(mat, unk90, unk60);
+            ml::CMat34::mul(mat, mModelMtx, mViewMtx);
             ml::CMat34 copy = mat;
             GXLoadPosMtxImm(*copy, 0);
         }else{
             CDeviceGX::getCacheInstance()->setPerspProj(mFovy, mZNear, mZFar);
-            GXLoadPosMtxImm(*unk60, 0);
+            GXLoadPosMtxImm(*mViewMtx, 0);
         }
     }else{
         CDeviceGX::getCacheInstance()->setOrthoProj();
@@ -253,7 +253,7 @@ void CDrawGX::begin(u32 primType, u32 vertCount){
 
     GXBegin((GXPrimitive)mPrimitive, GX_VTXFMT0, mVerts);
 
-    mZPos = (s16)CDeviceGX::getCacheInstance()->scaleDepth(unk1C);
+    mZPos = (s16)CDeviceGX::getCacheInstance()->scaleDepth(mGXCacheId);
     mVertCount = 0;
 
     setFlag(FLAG_INITIALIZED, true);

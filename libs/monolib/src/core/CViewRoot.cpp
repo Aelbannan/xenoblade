@@ -104,8 +104,8 @@ void CViewRoot::setCurrent(CView* view) {
 
     // Stay with the current view while its process is running and clean.
     if (spInstance->mCurrentView != nullptr && spInstance->mAttachedProc0 != nullptr &&
-        spInstance->mAttachedProc1 == rootProc && spInstance->mAttachedProc0->unk1E8 == 0 &&
-        proc->unk1E8 != 0) {
+        spInstance->mAttachedProc1 == rootProc && spInstance->mAttachedProc0->mViewOrder == 0 &&
+        proc->mViewOrder != 0) {
         return;
     }
 

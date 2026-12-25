@@ -30,7 +30,7 @@ void writeBdatVmArg(VMArg* out, BdatValue* value, u32 type) {
         break;
     case 7:
         out->type = VM_TYPE_STRING;
-        out->unk2 = strlen(value->str);
+        out->aux = strlen(value->str);
         out->value.pointerVal = value->str;
         break;
     case 8:
@@ -50,7 +50,7 @@ int bdat(VMThread* pThread, void* /*unused*/, u16 unk) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     VMArg result;
     result.type = VM_TYPE_OC;
-    result.unk2 = unk;
+    result.aux = unk;
     result.value.pointerVal = CBdat::getFP(name);
     vmRetValSet(pThread, &result);
     return 1;

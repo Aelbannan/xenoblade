@@ -29,13 +29,13 @@ CDeviceVICb(),
 mDevicesInitialized(false),
 mGxHeap(nullptr),
 mGxHeapEndAddr(nullptr),
-unk264(0),
-unk26C(0),
-unk270(0),
-unk274(1),
+mFifoLoad(0),
+mFifoWritePtr(0),
+mFifoReadPtr(0),
+mClearEfb(1),
 mFilter(VFILTER_NONE){
     spInstance = this;
-    cacheInstance = &unk27C;
+    cacheInstance = &mCache;
     mGxHeap = new (CDevice::getDevSys1Handle(), 32) u8[gxHeapSize];
     mGxHeapEndAddr = mGxHeap + gxHeapSize;
     cacheInstance->mCopyGamma = 0;
@@ -110,7 +110,7 @@ void CDeviceGX::viAfterDrawDone(){
     GXGetCPUFifo(&fifoTemp);
     GXGetFifoPtrs(&fifoTemp, (void**)&readPtr, (void**)&writePtr);
     
-    u32 temp1 = unk26C;
+    u32 temp1 = mFifoWritePtr;
     u32 temp = (u32)writePtr;
     u32 temp2;
 
@@ -120,7 +120,7 @@ void CDeviceGX::viAfterDrawDone(){
         temp1 -= temp;
         temp2 = gxHeapSize - temp1;
     }
-    unk264 = ((f32)temp2 / (f32)gxHeapSize) * 2.0f;
+    mFifoLoad = ((f32)temp2 / (f32)gxHeapSize) * 2.0f;
 }
 
 void CDeviceGX::viBeginFrame(){
@@ -140,14 +140,14 @@ void CDeviceGX::drawFrame(){
 
         GXGetCPUFifo(&fifoTemp);
         GXGetFifoPtrs(&fifoTemp, (void**)&readPtr, (void**)&writePtr);
-        spInstance->unk26C = (u32)writePtr;
-        spInstance->unk270 = (u32)readPtr;
+        spInstance->mFifoWritePtr = (u32)writePtr;
+        spInstance->mFifoReadPtr = (u32)readPtr;
         GXEnableBreakPt(writePtr);
 
         GXSetDrawSync(token1);
         cacheInstance->resetGXStateA();
 
-        if(spInstance->unk274 == 0){
+        if(spInstance->mClearEfb == 0){
             CDrawGX something;
             something.setCol(*cacheInstance->getClearColor());
             s16 efbHeight = CDeviceVI::getRenderModeObj()->efbHeight;
@@ -169,7 +169,7 @@ void CDeviceGX::copyEfbToXfb(void* pDestFrameBuffer){
     GXBool aa = CDeviceVI::getRenderModeObj()->aa;
     u8* vfilter = gx->mVFilter;
     GXSetCopyFilter(aa, rmode->sample_pattern, vf, vfilter);
-    GXCopyDisp(pDestFrameBuffer, spInstance->unk274);
+    GXCopyDisp(pDestFrameBuffer, spInstance->mClearEfb);
 }
 
 void CDeviceGX::calculateCost(){

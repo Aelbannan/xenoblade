@@ -26,8 +26,8 @@ CProc(pName, pParent, MAX_CHILD),
 mView(nullptr) {
     spInstance = this;
     mType = THREAD_CDESKTOP;
-    unk1EC.set(0.5f, 0.5f, 0.5f, 1.0f);
-    CView::setDefaultFrameColor(unk1EC);
+    mFrameColor.set(0.5f, 0.5f, 0.5f, 1.0f);
+    CView::setDefaultFrameColor(mFrameColor);
 }
 
 // Retail saves r30+r31 via stmw (-O4,s unit).
@@ -98,10 +98,10 @@ bool CDesktop::wkStandbyLogin(){
         mView->setName(scViewName);
 
         CDesktopBackGround* backGround = CREATE_WORKTHREAD(CDesktopBackGround, CProcRoot::getInstance());
-        backGround->unk1E4 = getView()->mWorkID;
+        backGround->mParentViewID = getView()->mWorkID;
 
         CDesktopException* exception = CREATE_WORKTHREAD(CDesktopException, CProcRoot::getInstance());
-        exception->unk1E4 = getView()->mWorkID;
+        exception->mParentViewID = getView()->mWorkID;
 
         //Call the desktop icon's start function if set (CGame::GameMain)
         if(sIconInitialized != 0){

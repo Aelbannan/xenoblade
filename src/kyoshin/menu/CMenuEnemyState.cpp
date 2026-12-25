@@ -638,7 +638,7 @@ void CMenuEnemyState::Move() {
             if (panel.isPc != 0) {
                 panel.hideGauge = cf::CBattleManager::getInstance()->mActorList1.size() == 0;
             } else {
-                u32 localVal = *actor2->mObjectState->getStateData();
+                u32 localVal = *actor2->mObjectState->getObjState();
                 panel.hideGauge = !testActorStatus(actor2, &localVal, 0x803);
             }
 

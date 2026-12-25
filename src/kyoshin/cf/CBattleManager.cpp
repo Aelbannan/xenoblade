@@ -2,7 +2,7 @@
 #include "kyoshin/cf/object/CAIAction.hpp"
 #include "kyoshin/menu/CMenuBattleDamage.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/chain/CChainActorList.hpp"
 #include "kyoshin/cf/chain/CChain.hpp"
 #include "kyoshin/cf/CBattleManagerImports.hpp"
@@ -209,7 +209,7 @@ static inline void accumulateMoveDamage(f32& total, cf::CActorMove* slot) {
 }
 
 static inline u32 getStatusId(cf::CfObjectActor* o) {
-    return *o->mObjectState->getStateData();
+    return *o->mObjectState->getObjState();
 }
 
 static inline s32 hasStatus(cf::CfObjectActor* o, int id) {
@@ -640,7 +640,7 @@ void cf::CBattleManager::update() {
                     break;
                 }
                 if (obj != nullptr) {
-                    u32 state = *obj->mObjectState->getStateData();
+                    u32 state = *obj->mObjectState->getObjState();
                     if (testActorStatus(obj, &state, 0x802)) {
                         unregisterBattleActor(obj);
                         break;
@@ -683,9 +683,9 @@ namespace cf {
             for(int i = 0; i < 3; i++){
                 cf::CfObjectActor* action = getObjectActor(cf::CfGameManager::getPlayer(i));
                 if(action != nullptr){
-                    action->mObjectState->clearStateFlags8(0x400000);
-                    action->mObjectState->clearStateFlags8(0x800000);
-                    action->mObjectState->clearStateFlags8(0x80000000);
+                    action->mObjectState->clearObjState(0x400000);
+                    action->mObjectState->clearObjState(0x800000);
+                    action->mObjectState->clearObjState(0x80000000);
                     action->dispatchItemLoad(0x8000000);
                     action->dispatchItemLoad(0x10000000);
                 }
@@ -788,9 +788,9 @@ void cf::CBattleManager::unregisterBattleActor(cf::CfObjectActor* target) {
     for(int i = 0; i < 3; i++){
         cf::CfObjectActor* action = getObjectActor(cf::CfGameManager::getPlayer(i));
         if(action != nullptr){
-            action->mObjectState->clearStateFlags8(0x400000);
-            action->mObjectState->clearStateFlags8(0x800000);
-            action->mObjectState->clearStateFlags8(0x80000000);
+            action->mObjectState->clearObjState(0x400000);
+            action->mObjectState->clearObjState(0x800000);
+            action->mObjectState->clearObjState(0x80000000);
             action->dispatchItemLoad(0x8000000);
             action->dispatchItemLoad(0x10000000);
         }
@@ -1727,7 +1727,7 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
 
             if (move->mFlags[0].flags & 0x2) {
                 f32 rate = 0.5f;
-                rate -= tgtParam->field_54;
+                rate -= tgtParam->guardCut;
                 move->mBaseDamage *= rate;
             } else {
                 // Critical hits.
@@ -1985,7 +1985,7 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
             // A blocked hit cannot be critical.
             if (!move->testFlag(cf::CActorMove::FLAG_BIT_3)) {
                 // Critical hits.
-                s32 critRate = atkParam->unk3A;
+                s32 critRate = atkParam->critRateEth;
                 if (attacker->isKind(cf::CfObject::KIND_PC)) {
                     critRate += sCritRateByStatusCount[attacker->getTensionLevel()];
                 }
@@ -2856,7 +2856,7 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
 
     u32 sid = getStatusId(actor);
     if (testActorStatus(actor, &sid, 0x8000000)) {
-        actor->mObjectState->clearStateFlags8(0x8000000);
+        actor->mObjectState->clearObjState(0x8000000);
     }
 
     if ((cf::CBattleManager::spInstance ? mVision.getActiveSub() : 0) != nullptr) {
@@ -3672,7 +3672,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
     }
 
     if (hasStatus(target, 0x10000000)) {
-        target->mObjectState->clearStateFlags8(0x10000000);
+        target->mObjectState->clearObjState(0x10000000);
     }
 }
 
@@ -4106,7 +4106,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
     if (actor->isSameSide(target) == 0) {
         target->addHate(actor, 1.0f, 0.0f, 0.0f);
     } else if (hasStatus(target, 0x10000000)) {
-        target->mObjectState->clearStateFlags8(0x10000000);
+        target->mObjectState->clearObjState(0x10000000);
     }
 }
 
@@ -4365,7 +4365,7 @@ void cf::CBattleManager::spreadChainArtsHits(cf::CfObjectActor* target, cf::CfOb
 
     {
         cf::CObjectState* holder4 = target->mObjectState;
-        sid = *holder4->getStateData();
+        sid = *holder4->getObjState();
         if (testActorStatus(target, &sid, 0x02000000)) return;
     }
 

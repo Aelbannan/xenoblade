@@ -1,5 +1,5 @@
 #pragma once
-#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 
 // Imports shared by CChainActorList.cpp, CChainChance.cpp and CChainList.cpp (moved out of the public

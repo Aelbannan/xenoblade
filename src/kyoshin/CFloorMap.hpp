@@ -56,6 +56,13 @@ public:
     virtual void initLayout();
     ~CFloorCur() {}
     void setFloorName(const char* name);
+    void Animate();
+    // name-guess: StartTransition. Runs the "_on" animation once.
+    void StartTransition() {
+        mpLayout->SetAnimationEnable(mAnimLoop, false);
+        mpLayout->SetAnimationEnable(mAnimOn, true);
+        mActive = FLOOR_CUR_ANIM_TRANSITION;
+    }
 
     nw4r::lyt::Layout* mpLayout;                 // +0x04
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // +0x08

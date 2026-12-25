@@ -138,8 +138,6 @@ void CMenuBattleCommu::Term() {
 }
 
 void CMenuBattleCommu::Move() {
-    char* name;
-    u8 value;
     CTaskGame::getInstance();
     if (CTaskGame::isExiting() != 0 ||
         (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
@@ -164,162 +162,32 @@ void CMenuBattleCommu::Move() {
             }
             switch (state) {
             case cf::CfObjectImplPc::PC_BATTLE_STATE_1: {
-                char* name = BdatTouchStringCell("MNU_kyeassign", "help",
-                                           count + 0x1b);
-                char buf[0x40];
-                sprintf(buf, "%s", name);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_l", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_r", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_o", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_u", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess", buf, 0);
+                showHelp(count + 0x1b);
                 break;
             }
             case cf::CfObjectImplPc::PC_BATTLE_STATE_2: {
-                char* name = BdatTouchStringCell("MNU_kyeassign", "help",
-                                           count + 0x1c);
-                char buf[0x40];
-                sprintf(buf, "%s", name);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_l", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_r", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_o", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_u", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess", buf, 0);
+                showHelp(count + 0x1c);
                 break;
             }
             case cf::CfObjectImplPc::PC_BATTLE_STATE_3: {
-                char* name = BdatTouchStringCell("MNU_kyeassign", "help",
-                                           count + 0x1d);
-                char buf[0x40];
-                sprintf(buf, "%s", name);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_l", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_r", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_o", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_u", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess", buf, 0);
+                showHelp(count + 0x1d);
                 break;
             }
             case cf::CfObjectImplPc::PC_BATTLE_STATE_4: {
                 cf::CfObjectActor* target = battle->mChainPick.mTarget;
                 if (count == 1) {
-                    char* name;
-                    u8 value = (u8)target->mDataIndex;
-                    name = BdatTouchStringCell("MNU_kyeassign", "help",
-                                               0x1f);
-                    char buf[0x40];
-                    if (value != 0) {
-                        u8 lang = CDeviceSC::getLanguage();
-                        int jp = 0;
-                        if (lang == 2 || lang == 0) {
-                            jp = 1;
-                        }
-                        if (jp != 0) {
-                            sprintf(buf, "%s %s",
-                                    BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name",
-                                                  value),
-                                    name);
-                        } else {
-                            sprintf(buf, "%s %s", name,
-                                    BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name",
-                                                  value));
-                        }
-                    } else {
-                        sprintf(buf, "%s", name);
-                    }
-                    LayoutSetTextBoxText(mLayout,
-                                  "txt_mess_l", buf, 0);
-                    LayoutSetTextBoxText(mLayout,
-                                  "txt_mess_r", buf, 0);
-                    LayoutSetTextBoxText(mLayout,
-                                  "txt_mess_o", buf, 0);
-                    LayoutSetTextBoxText(mLayout,
-                                  "txt_mess_u", buf, 0);
-                    LayoutSetTextBoxText(mLayout,
-                                  "txt_mess", buf, 0);
+                    showHelpWithName(0x1f, (u8)target->mDataIndex);
                 } else {
-                    value = (u8)target->mDataIndex;
-                    name = BdatTouchStringCell("MNU_kyeassign", "help",
-                                               0x20);
-                    char buf[0x40];
-                    if (value != 0) {
-                        u8 lang = CDeviceSC::getLanguage();
-                        int jp = 0;
-                        if (lang == 2 || lang == 0) {
-                            jp = 1;
-                        }
-                        if (jp != 0) {
-                            sprintf(buf, "%s %s",
-                                    BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name",
-                                                  value),
-                                    name);
-                        } else {
-                            sprintf(buf, "%s %s", name,
-                                    BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name",
-                                                  value));
-                        }
-                    } else {
-                        sprintf(buf, "%s", name);
-                    }
-                    LayoutSetTextBoxText(mLayout,
-                                  "txt_mess_l", buf, 0);
-                    LayoutSetTextBoxText(mLayout,
-                                  "txt_mess_r", buf, 0);
-                    LayoutSetTextBoxText(mLayout,
-                                  "txt_mess_o", buf, 0);
-                    LayoutSetTextBoxText(mLayout,
-                                  "txt_mess_u", buf, 0);
-                    LayoutSetTextBoxText(mLayout,
-                                  "txt_mess", buf, 0);
+                    showHelpWithName(0x20, (u8)target->mDataIndex);
                 }
                 break;
             }
             case cf::CfObjectImplPc::PC_BATTLE_STATE_7: {
-                char* name = BdatTouchStringCell("MNU_kyeassign", "help",
-                                           count + 0x25);
-                char buf[0x40];
-                sprintf(buf, "%s", name);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_l", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_r", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_o", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_u", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess", buf, 0);
+                showHelp(count + 0x25);
                 break;
             }
             case cf::CfObjectImplPc::PC_BATTLE_STATE_8: {
-                char* name = BdatTouchStringCell("MNU_kyeassign", "help",
-                                           count + 0x26);
-                char buf[0x40];
-                sprintf(buf, "%s", name);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_l", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_r", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_o", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess_u", buf, 0);
-                LayoutSetTextBoxText(mLayout,
-                              "txt_mess", buf, 0);
+                showHelp(count + 0x26);
                 break;
             }
             default:
@@ -465,8 +333,6 @@ bool CMenuBattleCommu::isActive() {
 
 // Shows the prompt for the battle state of the player's character.
 void CMenuBattleCommu::show() {
-    char* name;
-    u8 value;
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* actor = getObjectActor(player);
     if (actor == 0) {
@@ -485,167 +351,37 @@ void CMenuBattleCommu::show() {
     }
     switch (state) {
     case cf::CfObjectImplPc::PC_BATTLE_STATE_1: {
-        char* name = BdatTouchStringCell("MNU_kyeassign", "help",
-                                   count + 0x1b);
-        char buf[0x40];
-        sprintf(buf, "%s", name);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_l", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_r", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_o", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_u", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess", buf, 0);
+        showHelp(count + 0x1b);
         handled = 1;
         break;
     }
     case cf::CfObjectImplPc::PC_BATTLE_STATE_2: {
-        char* name = BdatTouchStringCell("MNU_kyeassign", "help",
-                                   count + 0x1c);
-        char buf[0x40];
-        sprintf(buf, "%s", name);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_l", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_r", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_o", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_u", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess", buf, 0);
+        showHelp(count + 0x1c);
         handled = 1;
         break;
     }
     case cf::CfObjectImplPc::PC_BATTLE_STATE_3: {
-        char* name = BdatTouchStringCell("MNU_kyeassign", "help",
-                                   count + 0x1d);
-        char buf[0x40];
-        sprintf(buf, "%s", name);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_l", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_r", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_o", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_u", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess", buf, 0);
+        showHelp(count + 0x1d);
         handled = 1;
         break;
     }
     case cf::CfObjectImplPc::PC_BATTLE_STATE_4: {
         cf::CfObjectActor* target = battle->mChainPick.mTarget;
         if (count == 1) {
-            char* name;
-            u8 value = (u8)target->mDataIndex;
-            name = BdatTouchStringCell("MNU_kyeassign", "help",
-                                       0x1f);
-            char buf[0x40];
-            if (value != 0) {
-                u8 lang = CDeviceSC::getLanguage();
-                int jp = 0;
-                if (lang == 2 || lang == 0) {
-                    jp = 1;
-                }
-                if (jp != 0) {
-                    sprintf(buf, "%s %s",
-                            BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name",
-                                          value),
-                            name);
-                } else {
-                    sprintf(buf, "%s %s", name,
-                            BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name",
-                                          value));
-                }
-            } else {
-                sprintf(buf, "%s", name);
-            }
-            LayoutSetTextBoxText(mLayout,
-                          "txt_mess_l", buf, 0);
-            LayoutSetTextBoxText(mLayout,
-                          "txt_mess_r", buf, 0);
-            LayoutSetTextBoxText(mLayout,
-                          "txt_mess_o", buf, 0);
-            LayoutSetTextBoxText(mLayout,
-                          "txt_mess_u", buf, 0);
-            LayoutSetTextBoxText(mLayout,
-                          "txt_mess", buf, 0);
+            showHelpWithName(0x1f, (u8)target->mDataIndex);
         } else {
-            value = (u8)target->mDataIndex;
-            name = BdatTouchStringCell("MNU_kyeassign", "help",
-                                       0x20);
-            char buf[0x40];
-            if (value != 0) {
-                u8 lang = CDeviceSC::getLanguage();
-                int jp = 0;
-                if (lang == 2 || lang == 0) {
-                    jp = 1;
-                }
-                if (jp != 0) {
-                    sprintf(buf, "%s %s",
-                            BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name",
-                                          value),
-                            name);
-                } else {
-                    sprintf(buf, "%s %s", name,
-                            BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name",
-                                          value));
-                }
-            } else {
-                sprintf(buf, "%s", name);
-            }
-            LayoutSetTextBoxText(mLayout,
-                          "txt_mess_l", buf, 0);
-            LayoutSetTextBoxText(mLayout,
-                          "txt_mess_r", buf, 0);
-            LayoutSetTextBoxText(mLayout,
-                          "txt_mess_o", buf, 0);
-            LayoutSetTextBoxText(mLayout,
-                          "txt_mess_u", buf, 0);
-            LayoutSetTextBoxText(mLayout,
-                          "txt_mess", buf, 0);
+            showHelpWithName(0x20, (u8)target->mDataIndex);
         }
         handled = 1;
         break;
     }
     case cf::CfObjectImplPc::PC_BATTLE_STATE_7: {
-        char* name = BdatTouchStringCell("MNU_kyeassign", "help",
-                                   count + 0x25);
-        char buf[0x40];
-        sprintf(buf, "%s", name);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_l", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_r", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_o", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_u", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess", buf, 0);
+        showHelp(count + 0x25);
         handled = 1;
         break;
     }
     case cf::CfObjectImplPc::PC_BATTLE_STATE_8: {
-        char* name = BdatTouchStringCell("MNU_kyeassign", "help",
-                                   count + 0x26);
-        char buf[0x40];
-        sprintf(buf, "%s", name);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_l", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_r", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_o", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess_u", buf, 0);
-        LayoutSetTextBoxText(mLayout,
-                      "txt_mess", buf, 0);
+        showHelp(count + 0x26);
         handled = 1;
         break;
     }
@@ -666,6 +402,46 @@ void CMenuBattleCommu::show() {
     mAnimIn->SetFrame(0.0f);
     playUISound(0x60);
     mState = BATTLE_COMMU_IN;
+}
+
+// name-guess: CMenuBattleCommu::setMessage. The letters and the four copies that make their outline.
+// This and the next two are not in the retail image, which has them inline at every call.
+void CMenuBattleCommu::setMessage(const char* text) {
+    LayoutSetTextBoxText(mLayout, "txt_mess_l", text, 0);
+    LayoutSetTextBoxText(mLayout, "txt_mess_r", text, 0);
+    LayoutSetTextBoxText(mLayout, "txt_mess_o", text, 0);
+    LayoutSetTextBoxText(mLayout, "txt_mess_u", text, 0);
+    LayoutSetTextBoxText(mLayout, "txt_mess", text, 0);
+}
+
+// name-guess: CMenuBattleCommu::showHelp. A row of the help table.
+void CMenuBattleCommu::showHelp(int row) {
+    char* name = BdatTouchStringCell("MNU_kyeassign", "help", row);
+    char buf[0x40];
+    sprintf(buf, "%s", name);
+    setMessage(buf);
+}
+
+// name-guess: CMenuBattleCommu::showHelpWithName. A row of the help table with the name of a character, which comes first in
+// two of the languages.
+void CMenuBattleCommu::showHelpWithName(int row, u8 pc) {
+    char* name = BdatTouchStringCell("MNU_kyeassign", "help", row);
+    char buf[0x40];
+    if (pc != 0) {
+        u8 lang = CDeviceSC::getLanguage();
+        int nameFirst = 0;
+        if (lang == 2 || lang == 0) {
+            nameFirst = 1;
+        }
+        if (nameFirst != 0) {
+            sprintf(buf, "%s %s", BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", pc), name);
+        } else {
+            sprintf(buf, "%s %s", name, BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", pc));
+        }
+    } else {
+        sprintf(buf, "%s", name);
+    }
+    setMessage(buf);
 }
 
 // The prompt stays while that battle state is 1 to 4, 7 or 8.
@@ -693,18 +469,16 @@ void CMenuBattleCommu::stepRippleLoop() {
                 return;
             }
             // Normal path: switch to the state-4 animation set.
-            mLayout->SetAnimationEnable(mAnimOut, false);
-            mLayout->SetAnimationEnable(mAnimBrightOut, false);
-            mLayout->SetAnimationEnable(mAnimIn, false);
-            mLayout->SetAnimationEnable(mAnimRippleIn, false);
-            mLayout->SetAnimationEnable(mAnimRippleLoop, false);
-            mLayout->SetAnimationEnable(mAnimRippleOut, true);
-            mAnimRippleOut->SetFrame(0.0f);
-            mState = BATTLE_COMMU_RIPPLE_OUT;
+            startRippleOut();
             return;
         }
     }
     // No valid actor (or not in battle): same transition.
+    startRippleOut();
+}
+
+// name-guess: CMenuBattleCommu::startRippleOut
+inline void CMenuBattleCommu::startRippleOut() {
     mLayout->SetAnimationEnable(mAnimOut, false);
     mLayout->SetAnimationEnable(mAnimBrightOut, false);
     mLayout->SetAnimationEnable(mAnimIn, false);

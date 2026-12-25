@@ -74,6 +74,46 @@ void CMenuKeyAssign::Term() {
     sInstance = NULL;
 }
 
+// name-guess: CMenuKeyAssign::openKeyAssignPick. The help for the vision that is offered to the character. handled stays 0
+// when there is none.
+inline void CMenuKeyAssign::openKeyAssignPick(cf::CfObjectMove* player, int& handled) {
+    cf::CfObjectImplPc* pc = static_cast<cf::CfObjectImplPc*>(player->mImpl);
+    int pick = pc->mChainPick.mVisionPick;
+    switch (pc->mChainPick.mResult) {
+    case cf::CfObjectImplPc::PC_BATTLE_STATE_1:
+        openKeyAssignColumns(pick + 0x1b, 0, 0);
+        handled = 1;
+        break;
+    case cf::CfObjectImplPc::PC_BATTLE_STATE_2:
+        openKeyAssignColumns(pick + 0x1c, 0, 0);
+        handled = 1;
+        break;
+    case cf::CfObjectImplPc::PC_BATTLE_STATE_3:
+        openKeyAssignColumns(pick + 0x1d, 0, 0);
+        handled = 1;
+        break;
+    case cf::CfObjectImplPc::PC_BATTLE_STATE_4:
+        if (pick == 1) {
+            openKeyAssignColumns(0x1e, 0, 0);
+        } else {
+            openKeyAssignColumns(0x1f, 0, 0);
+        }
+        handled = 1;
+        break;
+    case cf::CfObjectImplPc::PC_BATTLE_STATE_7:
+        openKeyAssignColumns(pick + 0x25, 0, 0);
+        handled = 1;
+        break;
+    case cf::CfObjectImplPc::PC_BATTLE_STATE_8:
+        openKeyAssignColumns(pick + 0x26, 0, 0);
+        handled = 1;
+        break;
+    default:
+        openKeyAssignColumns(0x1a, 1, 0);
+        break;
+    }
+}
+
 // The key help fits what the player can do now.
 void CMenuKeyAssign::Move() {
     CTaskGame::getInstance();
@@ -127,41 +167,7 @@ void CMenuKeyAssign::Move() {
                     }
                     handled = 1;
                 } else {
-                    cf::CfObjectImplPc* pc = static_cast<cf::CfObjectImplPc*>(player->mImpl);
-                    int pick = pc->mChainPick.mVisionPick;
-                    switch (pc->mChainPick.mResult) {
-                    case cf::CfObjectImplPc::PC_BATTLE_STATE_1:
-                        openKeyAssignColumns(pick + 0x1b, 0, 0);
-                        handled = 1;
-                        break;
-                    case cf::CfObjectImplPc::PC_BATTLE_STATE_2:
-                        openKeyAssignColumns(pick + 0x1c, 0, 0);
-                        handled = 1;
-                        break;
-                    case cf::CfObjectImplPc::PC_BATTLE_STATE_3:
-                        openKeyAssignColumns(pick + 0x1d, 0, 0);
-                        handled = 1;
-                        break;
-                    case cf::CfObjectImplPc::PC_BATTLE_STATE_4:
-                        if (pick == 1) {
-                            openKeyAssignColumns(0x1e, 0, 0);
-                        } else {
-                            openKeyAssignColumns(0x1f, 0, 0);
-                        }
-                        handled = 1;
-                        break;
-                    case cf::CfObjectImplPc::PC_BATTLE_STATE_7:
-                        openKeyAssignColumns(pick + 0x25, 0, 0);
-                        handled = 1;
-                        break;
-                    case cf::CfObjectImplPc::PC_BATTLE_STATE_8:
-                        openKeyAssignColumns(pick + 0x26, 0, 0);
-                        handled = 1;
-                        break;
-                    default:
-                        openKeyAssignColumns(0x1a, 1, 0);
-                        break;
-                    }
+                    openKeyAssignPick(player, handled);
                 }
             } else {
                 // The original reads arts here even when it is null.
@@ -289,41 +295,7 @@ void CMenuKeyAssign::Move() {
         } else if (CMenuArtsSelect::isCreated() != 0) {
             int handled = 0;
             if (arts != 0 && arts->hasActorStatus(0x803) != 0) {
-                cf::CfObjectImplPc* pc = static_cast<cf::CfObjectImplPc*>(player->mImpl);
-                int pick = pc->mChainPick.mVisionPick;
-                switch (pc->mChainPick.mResult) {
-                case cf::CfObjectImplPc::PC_BATTLE_STATE_1:
-                    openKeyAssignColumns(pick + 0x1b, 0, 0);
-                    handled = 1;
-                    break;
-                case cf::CfObjectImplPc::PC_BATTLE_STATE_2:
-                    openKeyAssignColumns(pick + 0x1c, 0, 0);
-                    handled = 1;
-                    break;
-                case cf::CfObjectImplPc::PC_BATTLE_STATE_3:
-                    openKeyAssignColumns(pick + 0x1d, 0, 0);
-                    handled = 1;
-                    break;
-                case cf::CfObjectImplPc::PC_BATTLE_STATE_4:
-                    if (pick == 1) {
-                        openKeyAssignColumns(0x1e, 0, 0);
-                    } else {
-                        openKeyAssignColumns(0x1f, 0, 0);
-                    }
-                    handled = 1;
-                    break;
-                case cf::CfObjectImplPc::PC_BATTLE_STATE_7:
-                    openKeyAssignColumns(pick + 0x25, 0, 0);
-                    handled = 1;
-                    break;
-                case cf::CfObjectImplPc::PC_BATTLE_STATE_8:
-                    openKeyAssignColumns(pick + 0x26, 0, 0);
-                    handled = 1;
-                    break;
-                default:
-                    openKeyAssignColumns(0x1a, 1, 0);
-                    break;
-                }
+                openKeyAssignPick(player, handled);
             }
             if (handled == 0) {
                 if (CMenuArtsSelect::isAvailable() != 0) {
@@ -441,14 +413,6 @@ CMenuKeyAssign* CMenuKeyAssign::create(CProcess* parent, CScn* scene) {
     return sInstance;
 }
 
-// Shows a texture at its own size in a pane.
-static inline void showPicture(nw4r::lyt::Pane* pane, TPLPalette* tex) {
-    PaneSetTexPalette(pane, tex);
-    f32 width = tex->descriptorArray->textureHeader->width;
-    pane->SetSize(nw4r::lyt::Size(width, tex->descriptorArray->textureHeader->height));
-    pane->SetVisible(true);
-}
-
 // Shows count rows of the help table from state on, or rows 26 and state when count is 0.
 void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
     if (mShown == state) {
@@ -467,55 +431,16 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
 
     if (count > 0) {
         for (int i = 0; i < count; i++) {
-            u32 timg = nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE;
-            u16 r = BdatGetU16ByTableKey("MNU_kyeassign", name, state + i);
-            char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
-            ml::FixStr<32> str(true);
-            str.format("%s.tpl", texName);
-            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
-            TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(timg, str.mString, NULL));
-            if (tex != 0) {
-                str.format("pic_pos%02d", ((count == 3 && mode != 0 && i == 2) ? 4 : i) + 1);
-                showPicture(mLayout->GetRootPane()->FindPaneByName(str.mString, true), tex);
-            }
+            showRowPicture(name, state + i, (count == 3 && mode != 0 && i == 2) ? 4 : i);
             if (i < 4) {
-                char* label = BdatTouchStringCell("MNU_kyeassign", "help", state + i);
-                setKeyAssignLabels(label, i);
+                showRowText(state + i, i);
             }
         }
     } else {
-        {
-            u16 r = BdatGetU16ByTableKey("MNU_kyeassign", name, 26);
-            char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
-            ml::FixStr<32> str2(true);
-            str2.format("%s.tpl", texName);
-            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
-            nw4r::lyt::Pane* pane;
-            TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str2.mString, NULL));
-            if (tex != 0) {
-                str2.format("pic_pos%02d", 1);
-                pane = mLayout->GetRootPane()->FindPaneByName(str2.mString, true);
-                showPicture(pane, tex);
-            }
-            char* label = BdatTouchStringCell("MNU_kyeassign", "help", 26);
-            setKeyAssignLabels(label, 0);
-        }
-        {
-            u16 r = BdatGetU16ByTableKey("MNU_kyeassign", name, state);
-            char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
-            ml::FixStr<32> str3(true);
-            str3.format("%s.tpl", texName);
-            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
-            nw4r::lyt::Pane* pane;
-            TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str3.mString, NULL));
-            if (tex != 0) {
-                str3.format("pic_pos%02d", 2);
-                pane = mLayout->GetRootPane()->FindPaneByName(str3.mString, true);
-                showPicture(pane, tex);
-            }
-            char* label = BdatTouchStringCell("MNU_kyeassign", "help", state);
-            setKeyAssignLabels(label, 1);
-        }
+        showRowPicture(name, 26, 0);
+        showRowText(26, 0);
+        showRowPicture(name, state, 1);
+        showRowText(state, 1);
     }
 }
 
@@ -549,54 +474,16 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
 
     if (count > 0) {
         for (int i = 0; i < count; i++) {
-            u16 r = BdatGetU16ByTableKey("MNU_kyeassign", name, args[i]);
-            char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
-            ml::FixStr<32> str(true);
-            str.format("%s.tpl", texName);
-            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
-            TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str.mString, NULL));
-            if (tex != 0) {
-                str.format("pic_pos%02d", ((count >= 3 && mode != 0 && i == 2) ? 4 : i) + 1);
-                showPicture(mLayout->GetRootPane()->FindPaneByName(str.mString, true), tex);
-            }
+            showRowPicture(name, args[i], (count >= 3 && mode != 0 && i == 2) ? 4 : i);
             if (i < 4) {
-                char* label = BdatTouchStringCell("MNU_kyeassign", "help", args[i]);
-                setKeyAssignLabels(label, i);
+                showRowText(args[i], i);
             }
         }
     } else {
-        {
-            u16 r = BdatGetU16ByTableKey("MNU_kyeassign", name, 26);
-            char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
-            ml::FixStr<32> str2(true);
-            str2.format("%s.tpl", texName);
-            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
-            nw4r::lyt::Pane* pane;
-            TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str2.mString, NULL));
-            if (tex != 0) {
-                str2.format("pic_pos%02d", 1);
-                pane = mLayout->GetRootPane()->FindPaneByName(str2.mString, true);
-                showPicture(pane, tex);
-            }
-            char* label = BdatTouchStringCell("MNU_kyeassign", "help", 26);
-            setKeyAssignLabels(label, 0);
-        }
-        {
-            u16 r = BdatGetU16ByTableKey("MNU_kyeassign", name, state);
-            char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
-            ml::FixStr<32> str3(true);
-            str3.format("%s.tpl", texName);
-            nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
-            nw4r::lyt::Pane* pane;
-            TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str3.mString, NULL));
-            if (tex != 0) {
-                str3.format("pic_pos%02d", 2);
-                pane = mLayout->GetRootPane()->FindPaneByName(str3.mString, true);
-                showPicture(pane, tex);
-            }
-            char* label = BdatTouchStringCell("MNU_kyeassign", "help", state);
-            setKeyAssignLabels(label, 1);
-        }
+        showRowPicture(name, 26, 0);
+        showRowText(26, 0);
+        showRowPicture(name, state, 1);
+        showRowText(state, 1);
     }
 }
 
@@ -622,22 +509,37 @@ void CMenuKeyAssign::openKeyAssignPlayer() {
             mapped = 5;
         }
         idx = i + 3;
-        u16 r = BdatGetU16ByTableKey("MNU_kyeassign", name, idx);
-        char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
-        ml::FixStr<32> str(true);
-        str.format("%s.tpl", texName);
-        nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
-        TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str.mString, NULL));
-        if (tex != 0) {
-            str.format("pic_pos%02d", mapped + 1);
-            showPicture(mLayout->GetRootPane()->FindPaneByName(str.mString, true), tex);
-        }
+        showRowPicture(name, idx, mapped);
         if (mapped == 4) {
             mapped = 2;
         }
-        char* label = BdatTouchStringCell("MNU_kyeassign", "help", idx);
-        setKeyAssignLabels(label, mapped);
+        showRowText(idx, mapped);
     }
+}
+
+// name-guess: CMenuKeyAssign::showRowPicture. The picture of a row of the help table.
+// This and the next are not in the retail image, which has them inline at every call.
+void CMenuKeyAssign::showRowPicture(const char* column, int row, int place) {
+    u16 r = BdatGetU16ByTableKey("MNU_kyeassign", column, row);
+    char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
+    ml::FixStr<32> str(true);
+    str.format("%s.tpl", texName);
+    nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
+    TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str.mString, NULL));
+    if (tex != 0) {
+        str.format("pic_pos%02d", place + 1);
+        nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(str.mString, true);
+        PaneSetTexPalette(pane, tex);
+        f32 width = tex->descriptorArray->textureHeader->width;
+        pane->SetSize(nw4r::lyt::Size(width, tex->descriptorArray->textureHeader->height));
+        pane->SetVisible(true);
+    }
+}
+
+// name-guess: CMenuKeyAssign::showRowText. The text of a row of the help table.
+void CMenuKeyAssign::showRowText(int row, int place) {
+    char* text = BdatTouchStringCell("MNU_kyeassign", "help", row);
+    setKeyAssignLabels(text, place);
 }
 
 // The fifth place has a picture only.

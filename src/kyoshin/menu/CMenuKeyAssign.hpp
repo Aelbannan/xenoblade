@@ -8,6 +8,7 @@
 #include "monolib/lib/CLayoutRegion.hpp"
 
 namespace nw4r { namespace lyt { class Layout; } }
+namespace cf { class CfObjectMove; }
 class CScn;
 
 // The menu for the button layout.
@@ -35,5 +36,8 @@ public:
     void setKeyAssignLabels(char* str, int idx);
     void openKeyAssignPlayer();
     void openKeyAssignColumns(int state, int count, int mode);
+    void showRowPicture(const char* column, int row, int place);
+    void showRowText(int row, int place);
+    void openKeyAssignPick(cf::CfObjectMove* player, int& handled);
     void openKeyAssignButtons(int a, int b, int c, int d, int e, int mode);
 };

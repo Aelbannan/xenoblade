@@ -8791,3 +8791,9 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - Three foldings were exact but only with a tuned order of declarations or a reference for its own sake. They were left out: the sphere movers of `CColiMoverState`, `scaleRandomly` of `LODSwing`, the cylinder normal of `CColiObject`.
 - Odd code that retail has too: `!mListFlags & LIST_NO_WAIT` in `CtrlMoveEne::StepMoveList` (the `!` binds first), and `CVision::routeSlotFx` tests the bit of tile 2 for a change of target.
 - Not named, because their use shows no meaning: about 25 camera flags, the arts flag 0x8, the result flag 0x20, the `CfObjectImpl` flags, the status ids 0xEA to 0x10C.
+
+### Batch 168: copied blocks in eight menus
+
+- 1600 lines of copied blocks went down to 454 in `CFloorMap`, `CMenuGetItemMulti`, `CMenuBattleCommu`, `CMenuKeyAssign`, `CMenuEnemyState`, `CMenuVision`, `CMenuMapSelect` and `CCol6System`. All units are `-O4,p`, all functions stay exact, the names of the helpers are guesses.
+- Six helpers write to a variable of the caller by reference, because the forms that return the value are not exact. Six members are not declared `inline`: an `inline` member would address its strings on their own, and retail addresses them from the string base of the caller. The linker drops the spare copies.
+- Refused, because no form is exact: the marker loops of the map, the pane lists of the item window, the target info of the enemy window, the reached level of the colony. The two help blocks of `CMenuKeyAssign` call different functions.

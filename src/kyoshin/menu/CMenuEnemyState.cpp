@@ -40,6 +40,15 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 
+// name-guess: MenuEnemyPanel::setKind. What the object is, by its flags.
+inline void MenuEnemyPanel::setKind(const cf::CfObject* object) {
+    isPc = (object->mKindFlags >> 1) & 1;
+    isEnemy = (object->mKindFlags >> 2) & 1;
+    isNpc = (object->mKindFlags >> 3) & 1;
+    isPoint = (object->mKindFlags >> 14) & 1;
+    isTbox = 0;
+}
+
 CMenuEnemyState* CMenuEnemyState::sInstance;
 
 // TEV colour pairs (black, white) of the target marker: the layout's own, then
@@ -746,6 +755,38 @@ CMenuEnemyState* CMenuEnemyState::create(CProcess* parent, CScn* scene, u32 obje
 
 CMenuEnemyState* CMenuEnemyState::getInstance() { return CMenuEnemyState::sInstance; }
 
+// name-guess: getDetectTexture. The mark for how an enemy notices the player. It stays as it is for the other ways.
+static inline void getDetectTexture(TPLPalette*& tex, cf::CfObjectActor* actor) {
+    switch (*actor->getDetects()) {
+    case 1:
+        tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
+                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk00.tpl", 0));
+        break;
+    case 2:
+        tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
+                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk01.tpl", 0));
+        break;
+    case 3:
+        tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
+                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk02.tpl", 0));
+        break;
+    }
+}
+
+// name-guess: getMarkerColors. The colours for enemies, persons and places; others keep the ones given.
+static inline void getMarkerColors(const MenuEnemyPanel* panel, CColorS10& black, CColorS10& white) {
+    if (panel->isEnemy != 0) {
+        black = sEnemyColorQuad2;
+        white = sEnemyColorQuad3;
+    } else if (panel->isNpc != 0) {
+        black = sEnemyColorQuad4;
+        white = sEnemyColorQuad5;
+    } else if (panel->isPoint != 0) {
+        black = sEnemyColorQuad6;
+        white = sEnemyColorQuad7;
+    }
+}
+
 // Gives an actor a panel, unless it has one.
 void CMenuEnemyState::registerPanel(u32 actorId) {
     CMenuEnemyState* state = this;
@@ -773,21 +814,12 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     if (obj == NULL) return;
 
     MenuEnemyPanel* panel = &state->mPanels[freeIdx];
-    panel->isPc = static_cast<u8>((obj->mKindFlags >> 1) & 1);
-    panel->isEnemy = static_cast<u8>((obj->mKindFlags >> 2) & 1);
-    panel->isNpc = static_cast<u8>((obj->mKindFlags >> 3) & 1);
-    panel->isPoint = static_cast<u8>((obj->mKindFlags >> 14) & 1);
-    panel->isTbox = 0;
+    panel->setKind(obj);
     if (panel->isPoint == 0) {
         panel->isPoint = static_cast<u8>((obj->mKindFlags >> 15) & 1);
     }
 
-    panel->actorId = actorId;
-    panel->visible = 1;
-    panel->depth = 0.0f;
-    panel->hideGauge = true;
-    panel->level = 0;
-    panel->isSelected = 0;
+    panel->assign(actorId, 0);
 
     ml::CMat34* sample = obj->getEffectPointMatrix(100);
     ml::CVec3 posA = sample != nullptr ? sample->getTranslation() : *obj->getPosVector();
@@ -797,23 +829,10 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     // The marker is tinted by what the target is.
     CColorS10 black = sEnemyColorQuad0;
     CColorS10 white = sEnemyColorQuad1;
-    if (panel->isEnemy != 0) {
-        black = sEnemyColorQuad2;
-        white = sEnemyColorQuad3;
-    } else if (panel->isNpc != 0) {
-        black = sEnemyColorQuad4;
-        white = sEnemyColorQuad5;
-    } else if (panel->isPoint != 0) {
-        black = sEnemyColorQuad6;
-        white = sEnemyColorQuad7;
-    }
+    getMarkerColors(panel, black, white);
     PaneMatSetTevColors(panel->cursorPic, &black, &white);
 
-    panel->sensesPic->SetVisible(false);
-    panel->marksPane->SetVisible(false);
-    panel->cursorPane->SetVisible(false);
-    panel->cursorSmallPic->SetVisible(false);
-    panel->bsPic->SetVisible(false);
+    panel->hideMarks();
 
     if (panel->isPoint != 0) return;
 
@@ -828,22 +847,7 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
 
     // How it notices the player.
     TPLPalette* tex = NULL;
-    switch (*actor2->getDetects()) {
-    case 1:
-        tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk00.tpl", 0));
-        break;
-    case 2:
-        tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk01.tpl", 0));
-        break;
-    case 3:
-        tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk02.tpl", 0));
-        break;
-    default:
-        break;
-    }
+    getDetectTexture(tex, actor2);
     if (tex != NULL) {
         PaneSetTexPalette(panel->sensesPic, tex);
         panel->sensesPic->SetVisible(true);
@@ -1431,11 +1435,7 @@ void CMenuEnemyState::refreshMenu() {
         if (obj == NULL) return;
         mTargetId = lastId;
 
-                panel->isPc = ((obj->mKindFlags >> 1) & 1);
-        panel->isEnemy = ((obj->mKindFlags >> 2) & 1);
-        panel->isNpc = ((obj->mKindFlags >> 3) & 1);
-        panel->isPoint = ((obj->mKindFlags >> 14) & 1);
-        panel->isTbox = 0;
+        panel->setKind(obj);
         panel->isTargetPoint = 0;
         panel->isSymbolMark = 0;
         if (panel->isPoint == 0) {
@@ -1457,12 +1457,7 @@ void CMenuEnemyState::refreshMenu() {
             }
         }
 
-        panel->actorId = lastId;
-        panel->visible = 1;
-        panel->depth = 0.0f;
-        panel->hideGauge = true;
-        panel->level = 0;
-        panel->isSelected = 1;
+        panel->assign(lastId, 1);
 
         ml::CMat34* sample = obj->getEffectPointMatrix(100);
         ml::CVec3 posA = sample != nullptr ? sample->getTranslation() : *obj->getPosVector();
@@ -1472,23 +1467,10 @@ void CMenuEnemyState::refreshMenu() {
         // The marker is tinted by what the target is.
         CColorS10 black = sEnemyColorQuad0;
         CColorS10 white = sEnemyColorQuad1;
-        if (panel->isEnemy != 0) {
-            black = sEnemyColorQuad2;
-            white = sEnemyColorQuad3;
-        } else if (panel->isNpc != 0) {
-            black = sEnemyColorQuad4;
-            white = sEnemyColorQuad5;
-        } else if (panel->isPoint != 0) {
-            black = sEnemyColorQuad6;
-            white = sEnemyColorQuad7;
-        }
+        getMarkerColors(panel, black, white);
         PaneMatSetTevColors(panel->cursorPic, &black, &white);
 
-        panel->sensesPic->SetVisible(false);
-        panel->marksPane->SetVisible(false);
-        panel->cursorPane->SetVisible(false);
-        panel->cursorSmallPic->SetVisible(false);
-        panel->bsPic->SetVisible(false);
+        panel->hideMarks();
         nw4r::lyt::Pane* markPane = mSensesPic;
         markPane->SetVisible(false);
         mMarksPane->SetVisible(false);
@@ -1504,20 +1486,7 @@ void CMenuEnemyState::refreshMenu() {
 
                 // How it notices the player.
                 TPLPalette* tex = NULL;
-                switch (*actor2->getDetects()) {
-                case 1:
-                    tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                              ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk00.tpl", 0));
-                    break;
-                case 2:
-                    tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                              ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk01.tpl", 0));
-                    break;
-                case 3:
-                    tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                              ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk02.tpl", 0));
-                    break;
-                }
+                getDetectTexture(tex, actor2);
                 if (tex != NULL) {
                     PaneSetTexPalette(markPane, tex);
                     markPane->SetVisible(true);
@@ -1559,11 +1528,7 @@ void CMenuEnemyState::refreshMenu() {
         if (obj == NULL) return;
         mTargetId = lastId;
 
-                panel->isPc = ((obj->mKindFlags >> 1) & 1);
-        panel->isEnemy = ((obj->mKindFlags >> 2) & 1);
-        panel->isNpc = ((obj->mKindFlags >> 3) & 1);
-        panel->isPoint = ((obj->mKindFlags >> 14) & 1);
-        panel->isTbox = 0;
+        panel->setKind(obj);
         if (panel->isPoint == 0) {
             panel->isPoint = ((obj->mKindFlags >> 15) & 1);
         }
@@ -1573,12 +1538,7 @@ void CMenuEnemyState::refreshMenu() {
             panel->isTbox = fv;
         }
 
-        panel->actorId = lastId;
-        panel->visible = 1;
-        panel->depth = 0.0f;
-        panel->hideGauge = true;
-        panel->level = 0;
-        panel->isSelected = 1;
+        panel->assign(lastId, 1);
 
         ml::CMat34* sample = obj->getEffectPointMatrix(100);
         ml::CVec3 posA = sample != nullptr ? sample->getTranslation() : *obj->getPosVector();
@@ -1588,23 +1548,10 @@ void CMenuEnemyState::refreshMenu() {
         // The marker is tinted by what the target is.
         CColorS10 black = sEnemyColorQuad0;
         CColorS10 white = sEnemyColorQuad1;
-        if (panel->isEnemy != 0) {
-            black = sEnemyColorQuad2;
-            white = sEnemyColorQuad3;
-        } else if (panel->isNpc != 0) {
-            black = sEnemyColorQuad4;
-            white = sEnemyColorQuad5;
-        } else if (panel->isPoint != 0) {
-            black = sEnemyColorQuad6;
-            white = sEnemyColorQuad7;
-        }
+        getMarkerColors(panel, black, white);
         PaneMatSetTevColors(panel->cursorPic, &black, &white);
 
-        panel->sensesPic->SetVisible(false);
-        panel->marksPane->SetVisible(false);
-        panel->cursorPane->SetVisible(false);
-        panel->cursorSmallPic->SetVisible(false);
-        panel->bsPic->SetVisible(false);
+        panel->hideMarks();
         nw4r::lyt::Pane* markPane = mSensesPic;
         markPane->SetVisible(false);
         mMarksPane->SetVisible(false);
@@ -1620,20 +1567,7 @@ void CMenuEnemyState::refreshMenu() {
 
                 // How it notices the player.
                 TPLPalette* tex2 = NULL;
-                switch (*actor2->getDetects()) {
-                case 1:
-                    tex2 = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                               ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk00.tpl", 0));
-                    break;
-                case 2:
-                    tex2 = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                               ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk01.tpl", 0));
-                    break;
-                case 3:
-                    tex2 = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                               ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk02.tpl", 0));
-                    break;
-                }
+                getDetectTexture(tex2, actor2);
                 if (tex2 != NULL) {
                     PaneSetTexPalette(markPane, tex2);
                     markPane->SetVisible(true);

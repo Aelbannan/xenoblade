@@ -75,6 +75,13 @@ public:
     void PruneEntries();
     void HandleWindowPadAuto();
     void HandleWindowPadOnce();
+    void SetPicture(const char* paneName, const char* textureName);
+    void SelectNextAnswer();
+    void SelectPrevAnswer();
+    void OpenQuestion(char* text, char* yes, char* no);
+    void OpenNotice(char* text);
+    void UpdateAfterTake();
+    void ShowSelectedDetail();
 
     static void clearSkillBdat();
     static CMenuGetItemMulti* create(CProcess* pParent, CScn* pScene, u32 a, u32 b, u32 c, u32 d, bool e,

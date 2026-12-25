@@ -37,6 +37,10 @@ public:
     static CMenuBattleCommu* sInstance;
     void show();
     void stepRippleLoop();
+    void startRippleOut();
+    void showHelpWithName(int row, u8 pc);
+    void showHelp(int row);
+    void setMessage(const char* text);
 
     static void brightOut();
 

@@ -31,6 +31,11 @@ public:
     static u32 isCreated();
 
     void setupFloorMap();
+    void updateHelpRow();
+    void scrollFloorMap(const CPad* pad);
+    void closeMainMenu();
+    void decide();
+    void cancel();
     void handleFloorMapInput();
     static CMenuMapSelect* sInstance;
 

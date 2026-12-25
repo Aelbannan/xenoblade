@@ -1163,10 +1163,9 @@ int CCol6System::canPayMaterials() {
     return 1;
 }
 
-// First menu: rebuild, the list of hints or leave.
-void CCol6System::inputMenu() {
+// name-guess: readButtons. The buttons of the menus here, for either controller.
+static inline void readButtons(int& up, int& down, int& decide, int& cancel) {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    int decide, cancel, up, down;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
         down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
@@ -1178,6 +1177,12 @@ void CCol6System::inputMenu() {
         decide = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0;
         cancel = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) != 0;
     }
+}
+
+// First menu: rebuild, the list of hints or leave.
+void CCol6System::inputMenu() {
+    int decide, cancel, up, down;
+    readButtons(up, down, decide, cancel);
 
     if (decide) {
         if (mCursorRow == 0) {
@@ -1222,19 +1227,8 @@ void CCol6System::inputMenu() {
 
 // The four categories and the "back" row.
 void CCol6System::inputCategory() {
-    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int decide, cancel, up, down;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
-        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        decide = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0;
-        cancel = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) != 0;
-    } else {
-        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        decide = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0;
-        cancel = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) != 0;
-    }
+    readButtons(up, down, decide, cancel);
 
     if (decide) {
         if (mCursorRow == CATEGORY_COUNT) {
@@ -1292,19 +1286,8 @@ void CCol6System::inputCategory() {
 
 // Yes or no in the confirm window.
 void CCol6System::inputConfirm() {
-    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int decide, cancel, up, down;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
-        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        decide = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_A) != 0;
-        cancel = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CLASSIC_B) != 0;
-    } else {
-        up = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        down = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_DOWN | PAD_INPUT_FLAG_LSTICK_DOWN)) != 0;
-        decide = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_A) != 0;
-        cancel = (pad->mPad.mPressedButtonFlags & PAD_INPUT_FLAG_CORE_B) != 0;
-    }
+    readButtons(up, down, decide, cancel);
 
     if (up) {
         mConfirmRow--;

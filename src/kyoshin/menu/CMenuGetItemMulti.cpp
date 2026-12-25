@@ -144,6 +144,137 @@ static inline bool GetItemMulti_GetFlag(BdatHeader* table, const char* column, u
     return BdatGetU8Direct(table, column, row) != 0;
 }
 
+// name-guess: GetGemTexture. The picture of a gem slot by the element of its skill.
+static inline void GetGemTexture(void*& texture, u8 element) {
+    switch (element) {
+    case cf::ELEMENT_NONE:
+        texture = CUICfManager::getArcResourceAccessor()->GetResource(
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+            "mf00_reg30_crys00.tpl", NULL);
+        break;
+    case cf::ELEMENT_FIRE:
+        texture = CUICfManager::getArcResourceAccessor()->GetResource(
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+            "mf00_reg30_crys01.tpl", NULL);
+        break;
+    case cf::ELEMENT_WATER:
+        texture = CUICfManager::getArcResourceAccessor()->GetResource(
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+            "mf00_reg30_crys02.tpl", NULL);
+        break;
+    case cf::ELEMENT_ELECTRIC:
+        texture = CUICfManager::getArcResourceAccessor()->GetResource(
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+            "mf00_reg30_crys03.tpl", NULL);
+        break;
+    case cf::ELEMENT_ICE:
+        texture = CUICfManager::getArcResourceAccessor()->GetResource(
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+            "mf00_reg30_crys04.tpl", NULL);
+        break;
+    case cf::ELEMENT_WIND:
+        texture = CUICfManager::getArcResourceAccessor()->GetResource(
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+            "mf00_reg30_crys05.tpl", NULL);
+        break;
+    case cf::ELEMENT_EARTH:
+        texture = CUICfManager::getArcResourceAccessor()->GetResource(
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+            "mf00_reg30_crys06.tpl", NULL);
+        break;
+    }
+}
+
+// name-guess: CMenuGetItemMulti::SelectNextAnswer
+inline void CMenuGetItemMulti::SelectNextAnswer() {
+    mWindowPaneIndex = mWindowPaneIndex + 1;
+    if (mWindowPaneIndex > 1) {
+        mWindowPaneIndex = 0;
+    }
+    SetCursorToWindowPane();
+    playUISound(1);
+}
+
+// name-guess: CMenuGetItemMulti::SelectPrevAnswer
+inline void CMenuGetItemMulti::SelectPrevAnswer() {
+    mWindowPaneIndex = mWindowPaneIndex - 1;
+    if (mWindowPaneIndex < 0) {
+        mWindowPaneIndex = 1;
+    }
+    SetCursorToWindowPane();
+    playUISound(1);
+}
+
+// name-guess: readWindowPad. The buttons for a window with two answers.
+static inline void readWindowPad(u32& up, u32& down, u32& curHeld, u32& maskHeld) {
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
+    if (cf::CfGameManager::isClassicController(-1) != 0) {
+        maskHeld = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        curHeld = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
+                   (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
+        up = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        down = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+    } else {
+        maskHeld = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
+        curHeld = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
+                   (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
+        up = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        down = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+    }
+}
+
+// name-guess: CMenuGetItemMulti::OpenQuestion. A window with two answers, the cursor on the second.
+inline void CMenuGetItemMulti::OpenQuestion(char* text, char* yes, char* no) {
+    mSystemWindow.switchKindPane(2);
+    mSystemWindow.setKindContent(text, 0);
+    mSystemWindow.setTwoTextValues(yes, no);
+    mSystemWindow.applyKind(0);
+    mSystemWindow.open();
+    mCursor.SetVisible(0);
+    mWindowPaneIndex = 1;
+}
+
+// name-guess: CMenuGetItemMulti::OpenNotice. A window that only tells something.
+inline void CMenuGetItemMulti::OpenNotice(char* text) {
+    mSystemWindow.switchKindPane(0);
+    mSystemWindow.setKindContent(text, 0);
+    mSystemWindow.applyKind(1);
+    mSystemWindow.open();
+    mCursor.SetVisible(0);
+}
+
+// name-guess: CMenuGetItemMulti::UpdateAfterTake. Draws the list without what was taken. The window closes when it is empty.
+inline void CMenuGetItemMulti::UpdateAfterTake() {
+    RefreshList();
+    SetCursorToSelection();
+    if (mVisibleItemCount == 0) {
+        mCursor.SetVisible(0);
+        mMoveState = MOVE_STATE_CLOSING;
+        playUISound(0x89);
+    } else {
+        mMoveState = MOVE_STATE_SELECT;
+    }
+}
+
+// name-guess: CMenuGetItemMulti::ShowSelectedDetail. The details of the item under the cursor.
+inline void CMenuGetItemMulti::ShowSelectedDetail() {
+    if (mItems.mCount != 0) {
+        CItemData* entry = mVisibleEntries[mMaxVisibleItems];
+        if (entry != 0) {
+            ShowDetail(entry->mBits >> 20, entry);
+        } else {
+            ShowDetail(0, 0);
+        }
+    } else {
+        u16 id = mVisibleItemIds[mMaxVisibleItems];
+        if (id != 0) {
+            ShowDetail(id, 0);
+        } else {
+            ShowDetail(0, 0);
+        }
+    }
+}
+
 void CMenuGetItemMulti::Init() {
     int memHandle = (int)mtl::MemManager::getHandleMEM2();
     mRegion.createRegion(
@@ -360,18 +491,7 @@ void CMenuGetItemMulti::Init() {
                 case ITEM_KIND_VALUABLE: textureName = "mf00_reg20_cat11.tpl"; break;
                 case ITEM_KIND_ARTS: textureName = "mf00_reg20_cat08.tpl"; break;
                 }
-                nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
-                void* itemTexture = accessor->GetResource(
-                    nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, textureName, NULL);
-                if (itemTexture == NULL) {
-                    accessor = CUICfManager::getArcResourceAccessor();
-                    itemTexture = accessor->GetResource(
-                        nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                        "mf00_com00_dmy.tpl", NULL);
-                }
-                if (itemTexture != NULL) {
-                    PaneSetTexPaletteByName(mLayout, itemPaneName, static_cast<TPLPalette*>(itemTexture));
-                }
+                SetPicture(itemPaneName, textureName);
 
                 sprintf(itemPaneName, "txt_num%02d", mVisibleItemCount + 1);
                 LayoutSetTextBoxFmtValue(mLayout, itemPaneName, "", 0);
@@ -496,18 +616,7 @@ void CMenuGetItemMulti::Init() {
             case ITEM_KIND_VALUABLE: textureName = "mf00_reg20_cat11.tpl"; break;
             case ITEM_KIND_ARTS: textureName = "mf00_reg20_cat08.tpl"; break;
             }
-            nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
-            void* itemTexture = accessor->GetResource(
-                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, textureName, NULL);
-            if (itemTexture == NULL) {
-                accessor = CUICfManager::getArcResourceAccessor();
-                itemTexture = accessor->GetResource(
-                    nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                    "mf00_com00_dmy.tpl", NULL);
-            }
-            if (itemTexture != NULL) {
-                PaneSetTexPaletteByName(mLayout, initialItemPaneName, static_cast<TPLPalette*>(itemTexture));
-            }
+            SetPicture(initialItemPaneName, textureName);
 
             sprintf(initialItemPaneName, "txt_num%02d", sourceIndex + 1);
             LayoutSetTextBoxFmtValue(mLayout, initialItemPaneName, "", 0);
@@ -898,16 +1007,7 @@ void CMenuGetItemMulti::RefreshList() {
             case ITEM_KIND_VALUABLE: textureName = "mf00_reg20_cat11.tpl"; break;
             case ITEM_KIND_ARTS: textureName = "mf00_reg20_cat08.tpl"; break;
             }
-            void* itemTexture = CUICfManager::getArcResourceAccessor()->GetResource(
-                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, textureName, NULL);
-            if (itemTexture == NULL) {
-                itemTexture = CUICfManager::getArcResourceAccessor()->GetResource(
-                    nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                    "mf00_com00_dmy.tpl", NULL);
-            }
-            if (itemTexture != NULL) {
-                PaneSetTexPaletteByName(mLayout, paneName, static_cast<TPLPalette*>(itemTexture));
-            }
+            SetPicture(paneName, textureName);
 
             sprintf(paneName, "txt_num%02d", i + 1);
             LayoutSetTextBoxFmtValue(mLayout, paneName, "", 0);
@@ -1020,16 +1120,7 @@ void CMenuGetItemMulti::RefreshList() {
             case ITEM_KIND_VALUABLE: textureName = "mf00_reg20_cat11.tpl"; break;
             case ITEM_KIND_ARTS: textureName = "mf00_reg20_cat08.tpl"; break;
             }
-            void* itemTexture = CUICfManager::getArcResourceAccessor()->GetResource(
-                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, textureName, NULL);
-            if (itemTexture == NULL) {
-                itemTexture = CUICfManager::getArcResourceAccessor()->GetResource(
-                    nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                    "mf00_com00_dmy.tpl", NULL);
-            }
-            if (itemTexture != NULL) {
-                PaneSetTexPaletteByName(mLayout, paneName, static_cast<TPLPalette*>(itemTexture));
-            }
+            SetPicture(paneName, textureName);
 
             sprintf(paneName, "txt_num%02d", i + 1);
             LayoutSetTextBoxFmtValue(mLayout, paneName, "", 0);
@@ -1095,20 +1186,20 @@ void CMenuGetItemMulti::RefreshList() {
     mMaxVisibleItems = 0;
     SetCursorToSelection();
 
-    if (mItems.mCount != 0) {
-        CItemData* entry = mVisibleEntries[mMaxVisibleItems];
-        if (entry != 0) {
-            ShowDetail(entry->mBits >> 20, entry);
-        } else {
-            ShowDetail(0, 0);
-        }
-    } else {
-        u16 id = mVisibleItemIds[mMaxVisibleItems];
-        if (id != 0) {
-            ShowDetail(id, 0);
-        } else {
-            ShowDetail(0, 0);
-        }
+    ShowSelectedDetail();
+}
+
+// name-guess: CMenuGetItemMulti::SetPicture. Puts a texture in a pane, the empty one when it is missing.
+// Not in the retail image, which has it inline at every call.
+void CMenuGetItemMulti::SetPicture(const char* paneName, const char* textureName) {
+    void* itemTexture = CUICfManager::getArcResourceAccessor()->GetResource(
+        nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, textureName, NULL);
+    if (itemTexture == NULL) {
+        itemTexture = CUICfManager::getArcResourceAccessor()->GetResource(
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL);
+    }
+    if (itemTexture != NULL) {
+        PaneSetTexPaletteByName(mLayout, paneName, static_cast<TPLPalette*>(itemTexture));
     }
 }
 
@@ -1735,43 +1826,7 @@ void CMenuGetItemMulti::FillRankSlots(u16 itemId, CItemData* data) {
                         "MNU_item", "name",
                         30 - (slotRank - 1));
                     u8 type = BdatGetU8Direct(fontTbl, "atr_type", skillId);
-                    switch (type) {
-                    case cf::ELEMENT_NONE:
-                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
-                            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                            "mf00_reg30_crys00.tpl", NULL);
-                        break;
-                    case cf::ELEMENT_FIRE:
-                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
-                            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                            "mf00_reg30_crys01.tpl", NULL);
-                        break;
-                    case cf::ELEMENT_WATER:
-                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
-                            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                            "mf00_reg30_crys02.tpl", NULL);
-                        break;
-                    case cf::ELEMENT_ELECTRIC:
-                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
-                            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                            "mf00_reg30_crys03.tpl", NULL);
-                        break;
-                    case cf::ELEMENT_ICE:
-                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
-                            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                            "mf00_reg30_crys04.tpl", NULL);
-                        break;
-                    case cf::ELEMENT_WIND:
-                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
-                            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                            "mf00_reg30_crys05.tpl", NULL);
-                        break;
-                    case cf::ELEMENT_EARTH:
-                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
-                            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                            "mf00_reg30_crys06.tpl", NULL);
-                        break;
-                    }
+                    GetGemTexture(texture, type);
                     str.format("%s%s",
                                BdatGetPtrDirect(fontTbl, "name",
                                              skillId),
@@ -1832,43 +1887,7 @@ void CMenuGetItemMulti::FillRankSlots(u16 itemId, CItemData* data) {
                                             "rankType", id);
                     BdatHeader* skillTbl = ::cf::CfBdat::getBtlSkillList();
                     u32 skillId = BdatGetItemId(id);
-                    switch (BdatGetU8Direct(skillTbl, "atr_type", skillId)) {
-                    case cf::ELEMENT_NONE:
-                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
-                            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                            "mf00_reg30_crys00.tpl", NULL);
-                        break;
-                    case cf::ELEMENT_FIRE:
-                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
-                            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                            "mf00_reg30_crys01.tpl", NULL);
-                        break;
-                    case cf::ELEMENT_WATER:
-                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
-                            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                            "mf00_reg30_crys02.tpl", NULL);
-                        break;
-                    case cf::ELEMENT_ELECTRIC:
-                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
-                            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                            "mf00_reg30_crys03.tpl", NULL);
-                        break;
-                    case cf::ELEMENT_ICE:
-                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
-                            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                            "mf00_reg30_crys04.tpl", NULL);
-                        break;
-                    case cf::ELEMENT_WIND:
-                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
-                            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                            "mf00_reg30_crys05.tpl", NULL);
-                        break;
-                    case cf::ELEMENT_EARTH:
-                        texture = CUICfManager::getArcResourceAccessor()->GetResource(
-                            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
-                            "mf00_reg30_crys06.tpl", NULL);
-                        break;
-                    }
+                    GetGemTexture(texture, BdatGetU8Direct(skillTbl, "atr_type", skillId));
                     str.format("%s", BuildItemNameStr(id));
                     slotId = BdatGetItemId(id);
                 } else {
@@ -2022,21 +2041,7 @@ void CMenuGetItemMulti::HandlePad() {
                 mMaxVisibleItems = 5;
             }
         }
-        if (mItems.mCount != 0) {
-            CItemData* entry = mVisibleEntries[mMaxVisibleItems];
-            if (entry != 0) {
-                ShowDetail(entry->mBits >> 20, entry);
-            } else {
-                ShowDetail(0, 0);
-            }
-        } else {
-            u16 id = mVisibleItemIds[mMaxVisibleItems];
-            if (id != 0) {
-                ShowDetail(id, 0);
-            } else {
-                ShowDetail(0, 0);
-            }
-        }
+        ShowSelectedDetail();
         SetCursorToSelection();
         playUISound(1);
         return;
@@ -2071,21 +2076,7 @@ void CMenuGetItemMulti::HandlePad() {
                 mMaxVisibleItems = 4;
             }
         }
-        if (mItems.mCount != 0) {
-            CItemData* entry = mVisibleEntries[mMaxVisibleItems];
-            if (entry != 0) {
-                ShowDetail(entry->mBits >> 20, entry);
-            } else {
-                ShowDetail(0, 0);
-            }
-        } else {
-            u16 id = mVisibleItemIds[mMaxVisibleItems];
-            if (id != 0) {
-                ShowDetail(id, 0);
-            } else {
-                ShowDetail(0, 0);
-            }
-        }
+        ShowSelectedDetail();
         SetCursorToSelection();
         playUISound(1);
         return;
@@ -2184,15 +2175,7 @@ void CMenuGetItemMulti::PruneEntries() {
         }
 
         // Refresh the display and reposition the cursor on the active item.
-        RefreshList();
-        SetCursorToSelection();
-        if (mVisibleItemCount == 0) {
-            mCursor.SetVisible(0);
-            mMoveState = MOVE_STATE_CLOSING;
-            playUISound(0x89);
-        } else {
-            mMoveState = MOVE_STATE_SELECT;
-        }
+        UpdateAfterTake();
         return;
     }
 
@@ -2206,59 +2189,28 @@ void CMenuGetItemMulti::PruneEntries() {
             entry->lookupOrAlloc(0);
             mVisibleEntries[mMaxVisibleItems] = 0;
             CFlagBuffer::updateRecord(2, entry->mBits >> 20, 0);
-            RefreshList();
-            SetCursorToSelection();
-            if (mVisibleItemCount == 0) {
-                mCursor.SetVisible(0);
-                mMoveState = MOVE_STATE_CLOSING;
-                playUISound(0x89);
-            } else {
-                mMoveState = MOVE_STATE_SELECT;
-            }
+            UpdateAfterTake();
             return;
         }
         u8 cat = entry->mWord.mKind;
         if (cat >= ITEM_KIND_COLLECT && cat <= ITEM_KIND_ARTS) {
             if ((int)CItemBlock::getFamilyCount(entry->mWord.mId) >= 99) {
                 mMoveState = MOVE_STATE_SELECT;
-                char* name = BdatTouchStringCell("MNU_sysmes",
-                                           "name", 3);
-                mSystemWindow.switchKindPane(0);
-                mSystemWindow.setKindContent(name, 0);
-                mSystemWindow.applyKind(1);
-                mSystemWindow.open();
-                mCursor.SetVisible(0);
+                char* text = BdatTouchStringCell("MNU_sysmes", "name", 3);
+                OpenNotice(text);
             } else {
                 mMoveState = MOVE_STATE_OPENING_FULL;
-                char* question = BdatTouchStringCell("MNU_sysmes",
-                                         "name", 2);
-                char* choiceA = BdatTouchStringCell("MNU_sysmes",
-                                         "name", 4);
-                char* choiceB = BdatTouchStringCell("MNU_sysmes",
-                                         "name", 5);
-                mSystemWindow.switchKindPane(2);
-                mSystemWindow.setKindContent(question, 0);
-                mSystemWindow.setTwoTextValues(choiceA, choiceB);
-                mSystemWindow.applyKind(0);
-                mSystemWindow.open();
-                mCursor.SetVisible(0);
-                mWindowPaneIndex = 1;
+                char* text = BdatTouchStringCell("MNU_sysmes", "name", 2);
+                char* yes = BdatTouchStringCell("MNU_sysmes", "name", 4);
+                char* no = BdatTouchStringCell("MNU_sysmes", "name", 5);
+                OpenQuestion(text, yes, no);
             }
         } else {
             mMoveState = MOVE_STATE_OPENING_FULL;
-            char* question = BdatTouchStringCell("MNU_sysmes",
-                                     "name", 2);
-            char* choiceA = BdatTouchStringCell("MNU_sysmes",
-                                     "name", 4);
-            char* choiceB = BdatTouchStringCell("MNU_sysmes",
-                                     "name", 5);
-            mSystemWindow.switchKindPane(2);
-            mSystemWindow.setKindContent(question, 0);
-            mSystemWindow.setTwoTextValues(choiceA, choiceB);
-            mSystemWindow.applyKind(0);
-            mSystemWindow.open();
-            mCursor.SetVisible(0);
-            mWindowPaneIndex = 1;
+            char* text = BdatTouchStringCell("MNU_sysmes", "name", 2);
+            char* yes = BdatTouchStringCell("MNU_sysmes", "name", 4);
+            char* no = BdatTouchStringCell("MNU_sysmes", "name", 5);
+            OpenQuestion(text, yes, no);
         }
         return;
     }
@@ -2271,80 +2223,35 @@ void CMenuGetItemMulti::PruneEntries() {
         CItemBlock::addItem(id, 1);
         mVisibleItemIds[mMaxVisibleItems] = 0;
         CFlagBuffer::updateRecord(2, id, 0);
-        RefreshList();
-        SetCursorToSelection();
-        if (mVisibleItemCount == 0) {
-            mCursor.SetVisible(0);
-            mMoveState = MOVE_STATE_CLOSING;
-            playUISound(0x89);
-        } else {
-            mMoveState = MOVE_STATE_SELECT;
-        }
+        UpdateAfterTake();
         return;
     }
     u8 cat = BdatGetItemType(id);
     if (cat >= ITEM_KIND_COLLECT && cat <= ITEM_KIND_ARTS) {
         if ((int)CItemBlock::getFamilyCount(id) >= 99) {
             mMoveState = MOVE_STATE_SELECT;
-            char* name = BdatTouchStringCell("MNU_sysmes",
-                                       "name", 3);
-            mSystemWindow.switchKindPane(0);
-            mSystemWindow.setKindContent(name, 0);
-            mSystemWindow.applyKind(1);
-            mSystemWindow.open();
-            mCursor.SetVisible(0);
+            char* text = BdatTouchStringCell("MNU_sysmes", "name", 3);
+            OpenNotice(text);
         } else {
             mMoveState = MOVE_STATE_OPENING_FULL;
-            char* question = BdatTouchStringCell("MNU_sysmes",
-                                     "name", 2);
-            char* choiceA = BdatTouchStringCell("MNU_sysmes",
-                                     "name", 4);
-            char* choiceB = BdatTouchStringCell("MNU_sysmes",
-                                     "name", 5);
-            mSystemWindow.switchKindPane(2);
-            mSystemWindow.setKindContent(question, 0);
-            mSystemWindow.setTwoTextValues(choiceA, choiceB);
-            mSystemWindow.applyKind(0);
-            mSystemWindow.open();
-            mCursor.SetVisible(0);
-            mWindowPaneIndex = 1;
+            char* text = BdatTouchStringCell("MNU_sysmes", "name", 2);
+            char* yes = BdatTouchStringCell("MNU_sysmes", "name", 4);
+            char* no = BdatTouchStringCell("MNU_sysmes", "name", 5);
+            OpenQuestion(text, yes, no);
         }
     } else {
         mMoveState = MOVE_STATE_OPENING_FULL;
-        char* question = BdatTouchStringCell("MNU_sysmes",
-                                 "name", 2);
-        char* choiceA = BdatTouchStringCell("MNU_sysmes",
-                                 "name", 4);
-        char* choiceB = BdatTouchStringCell("MNU_sysmes",
-                                 "name", 5);
-        mSystemWindow.switchKindPane(2);
-        mSystemWindow.setKindContent(question, 0);
-        mSystemWindow.setTwoTextValues(choiceA, choiceB);
-        mSystemWindow.applyKind(0);
-        mSystemWindow.open();
-        mCursor.SetVisible(0);
-        mWindowPaneIndex = 1;
+        char* text = BdatTouchStringCell("MNU_sysmes", "name", 2);
+        char* yes = BdatTouchStringCell("MNU_sysmes", "name", 4);
+        char* no = BdatTouchStringCell("MNU_sysmes", "name", 5);
+        OpenQuestion(text, yes, no);
     }
 }
 
 // Input of the window. HandleWindowPadAuto is nearly the same.
 void CMenuGetItemMulti::HandleWindowPadOnce() {
-    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-
     u32 up, down, curHeld, maskHeld;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
-        maskHeld = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        curHeld = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
-                   (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
-        up = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        down = (pad->mPad.mPressedButtonFlags >> 22) & 1;
-    } else {
-        maskHeld = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        curHeld = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
-                   (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
-        up = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        down = (pad->mPad.mPressedButtonFlags >> 5) & 1;
-    }
+    readWindowPad(up, down, curHeld, maskHeld);
 
     if (up) {
         if (mWindowPaneIndex == 0) {
@@ -2362,40 +2269,16 @@ void CMenuGetItemMulti::HandleWindowPadOnce() {
         SetCursorToSelection();
         playUISound(6);
     } else if (maskHeld) {
-        mWindowPaneIndex = mWindowPaneIndex - 1;
-        if (mWindowPaneIndex < 0) {
-            mWindowPaneIndex = 1;
-        }
-        SetCursorToWindowPane();
-        playUISound(1);
+        SelectPrevAnswer();
     } else if (curHeld) {
-        mWindowPaneIndex = mWindowPaneIndex + 1;
-        if (mWindowPaneIndex > 1) {
-            mWindowPaneIndex = 0;
-        }
-        SetCursorToWindowPane();
-        playUISound(1);
+        SelectNextAnswer();
     }
 }
 
 // Input while the items are only shown.
 void CMenuGetItemMulti::HandleWindowPadAuto() {
-    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-
     u32 up, down, curHeld, maskHeld;
-    if (cf::CfGameManager::isClassicController(-1) != 0) {
-        maskHeld = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        curHeld = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
-                   (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
-        up = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        down = (pad->mPad.mPressedButtonFlags >> 22) & 1;
-    } else {
-        maskHeld = (pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0;
-        curHeld = ((pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_LSTICK_DOWN) |
-                   (pad->mTurboPressButtonFlags & PAD_INPUT_FLAG_DOWN)) != 0;
-        up = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        down = (pad->mPad.mPressedButtonFlags >> 5) & 1;
-    }
+    readWindowPad(up, down, curHeld, maskHeld);
 
     if (up) {
         mMoveState = MOVE_STATE_CLOSING_LEAVE;
@@ -2411,19 +2294,9 @@ void CMenuGetItemMulti::HandleWindowPadAuto() {
         mWindowPaneIndex = 1;
         playUISound(6);
     } else if (maskHeld) {
-        mWindowPaneIndex = mWindowPaneIndex - 1;
-        if (mWindowPaneIndex < 0) {
-            mWindowPaneIndex = 1;
-        }
-        SetCursorToWindowPane();
-        playUISound(1);
+        SelectPrevAnswer();
     } else if (curHeld) {
-        mWindowPaneIndex = mWindowPaneIndex + 1;
-        if (mWindowPaneIndex > 1) {
-            mWindowPaneIndex = 0;
-        }
-        SetCursorToWindowPane();
-        playUISound(1);
+        SelectNextAnswer();
     }
 }
 

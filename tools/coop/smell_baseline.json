@@ -41,7 +41,7 @@
  ],
  "tus": {
   "(whole tree)": {
-   "dup_tree": 9426
+   "dup_tree": 8252
   },
   "include/build_settings.h": {},
   "include/compat.h": {
@@ -1582,7 +1582,7 @@
    "offset_name": 1
   },
   "src/kyoshin/CCol6System.cpp": {
-   "dup_block": 90
+   "dup_block": 52
   },
   "src/kyoshin/CCol6System.hpp": {
    "offset_name": 1
@@ -1627,7 +1627,7 @@
   },
   "src/kyoshin/CFloorMap.cpp": {
    "bare_case": 40,
-   "dup_block": 248,
+   "dup_block": 156,
    "reinterpret_cast": 1
   },
   "src/kyoshin/CFloorMap.hpp": {
@@ -2698,7 +2698,6 @@
   "src/kyoshin/menu/CMenuBattleChain.cpp": {},
   "src/kyoshin/menu/CMenuBattleChain.hpp": {},
   "src/kyoshin/menu/CMenuBattleCommu.cpp": {
-   "dup_block": 304,
    "void_ptr": 2
   },
   "src/kyoshin/menu/CMenuBattleCommu.hpp": {},
@@ -2719,8 +2718,8 @@
   "src/kyoshin/menu/CMenuCollepedia.cpp": {},
   "src/kyoshin/menu/CMenuCollepedia.hpp": {},
   "src/kyoshin/menu/CMenuEnemyState.cpp": {
-   "bare_case": 13,
-   "dup_block": 124
+   "bare_case": 7,
+   "dup_block": 38
   },
   "src/kyoshin/menu/CMenuEnemyState.hpp": {
    "offset_name": 3
@@ -2744,8 +2743,8 @@
   "src/kyoshin/menu/CMenuGetItem.hpp": {},
   "src/kyoshin/menu/CMenuGetItemMulti.cpp": {
    "bare_case": 19,
-   "dup_block": 422,
-   "void_ptr": 6
+   "dup_block": 146,
+   "void_ptr": 3
   },
   "src/kyoshin/menu/CMenuGetItemMulti.hpp": {
    "offset_name": 3
@@ -2758,7 +2757,7 @@
   "src/kyoshin/menu/CMenuItemExchange.hpp": {},
   "src/kyoshin/menu/CMenuKeyAssign.cpp": {
    "bare_case": 6,
-   "dup_block": 184,
+   "dup_block": 62,
    "raw_mask": 6
   },
   "src/kyoshin/menu/CMenuKeyAssign.hpp": {},
@@ -2776,9 +2775,7 @@
   "src/kyoshin/menu/CMenuLvUp.hpp": {
    "offset_name": 2
   },
-  "src/kyoshin/menu/CMenuMapSelect.cpp": {
-   "dup_block": 76
-  },
+  "src/kyoshin/menu/CMenuMapSelect.cpp": {},
   "src/kyoshin/menu/CMenuMapSelect.hpp": {},
   "src/kyoshin/menu/CMenuMapSelectSC.cpp": {
    "dup_block": 86
@@ -2845,8 +2842,7 @@
   },
   "src/kyoshin/menu/CMenuUpdate.hpp": {},
   "src/kyoshin/menu/CMenuVision.cpp": {
-   "bare_case": 127,
-   "dup_block": 152,
+   "bare_case": 71,
    "raw_mask": 7,
    "temp_name": 2
   },

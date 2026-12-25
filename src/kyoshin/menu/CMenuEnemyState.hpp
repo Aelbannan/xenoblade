@@ -54,6 +54,26 @@ struct MenuEnemyPanel {
           isEnemy(0), isNpc(0), isPoint(0), isTbox(0), isTargetPoint(0), isSymbolMark(0), level(0),
           isSelected(0), inView(1), bsPic(NULL), sensesPic(NULL), marksPane(NULL), cursorPic(0),
           cursorPane(0), cursorSmallPic(0), targetPane(0), panicPic(0) {}
+    void setKind(const cf::CfObject* object);
+
+    // name-guess: assign. Gives the panel to an object.
+    void assign(u32 id, u8 selected) {
+        actorId = id;
+        visible = 1;
+        depth = 0.0f;
+        hideGauge = true;
+        level = 0;
+        isSelected = selected;
+    }
+
+    // name-guess: hideMarks. Until it is known which of them the object has.
+    void hideMarks() {
+        sensesPic->SetVisible(false);
+        marksPane->SetVisible(false);
+        cursorPane->SetVisible(false);
+        cursorSmallPic->SetVisible(false);
+        bsPic->SetVisible(false);
+    }
 };
 
 // Cursor over the enemy an art is aimed at.

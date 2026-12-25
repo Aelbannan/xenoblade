@@ -394,7 +394,7 @@ s32 MWSTM_GetStat(ADXSTM* stm);
 
 /* mwsfdlib.c */
 void MWSFLIB_SfdErrFunc(void* obj, s32 err);
-extern s32 mwply_vsync_enabled;
+extern s32 mwsfd_init_flag;
 MWSFDLibWork* MWSFLIB_GetLibWorkPtr(void);
 s32 MWSFD_GetUsePicUsr(void);
 s32 MWSFD_GetPauseBdr(void);

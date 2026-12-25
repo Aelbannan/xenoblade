@@ -15,7 +15,7 @@ void sfxzmv_MakeZ32TblFromOrgZ32(SFXZmvSlot* self, u32* org, u32* tbl);
 SFXZmvGlobal sfxz_work;
 
 void SFXZ_Init(void) {
-    memset(&sfxz_work, 0, 0x26c);
+    memset(&sfxz_work, 0, sizeof(sfxz_work));
     sfxz_work.maxCount = 8;
     sfxz_work.projMode = 0;
 }

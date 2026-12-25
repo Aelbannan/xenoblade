@@ -87,18 +87,18 @@ void SoundPlayer::detail_SortPriorityList() {
 
     // Static buckets, not a stack array.
     static detail::BasicSoundPlayerPrioList
-        listsByPrio[detail::BasicSound::PRIORITY_MAX + 1];
+        tmplist[detail::BasicSound::PRIORITY_MAX + 1];
 
     while (!mPriorityList.IsEmpty()) {
         detail::BasicSound& rSound = mPriorityList.GetFront();
         mPriorityList.PopFront();
-        listsByPrio[rSound.CalcCurrentPlayerPriority()].PushBack(&rSound);
+        tmplist[rSound.CalcCurrentPlayerPriority()].PushBack(&rSound);
     }
 
     for (int i = 0; i < detail::BasicSound::PRIORITY_MAX + 1; i++) {
-        while (!listsByPrio[i].IsEmpty()) {
-            detail::BasicSound& rSound = listsByPrio[i].GetFront();
-            listsByPrio[i].PopFront();
+        while (!tmplist[i].IsEmpty()) {
+            detail::BasicSound& rSound = tmplist[i].GetFront();
+            tmplist[i].PopFront();
             mPriorityList.PushBack(&rSound);
         }
     }

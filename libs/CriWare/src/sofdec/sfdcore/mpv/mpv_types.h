@@ -156,8 +156,7 @@ typedef struct MpvLibWork {
     MpvTblWork* tbl;        /* 0x50 */
     s32 hnNum;              /* 0x54 number of handles */
     struct MpvHn* hn;       /* 0x58 the handles */
-    u32 field_0x5c;         /* 0x5c */
-} MpvLibWork;               /* 0x60 */
+} MpvLibWork;               /* 0x5c */
 
 /* Registered error function and the last error (mpv_err.c) */
 typedef void (*MpvErrFn)(void* obj, s32 err);

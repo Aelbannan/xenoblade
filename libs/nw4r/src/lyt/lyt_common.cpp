@@ -64,7 +64,7 @@ void TexCoordAry::Reserve(u8 num) {
 void TexCoordAry::SetSize(u8 num) {
     if (mpData != NULL && num <= mCap) {
         // clang-format off
-        static TexCoord pCoords = {
+        static TexCoord texCoords = {
             math::VEC2(0.0f, 0.0f),
             math::VEC2(1.0f, 0.0f),
             math::VEC2(0.0f, 1.0f),
@@ -74,7 +74,7 @@ void TexCoordAry::SetSize(u8 num) {
 
         for (int j = mNum; j < num; j++) {
             for (int i = 0; i < VERTEXCOLOR_MAX; i++) {
-                mpData[j][i] = pCoords[i];
+                mpData[j][i] = texCoords[i];
             }
         }
 

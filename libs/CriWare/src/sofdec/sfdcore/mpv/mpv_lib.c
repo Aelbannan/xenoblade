@@ -25,8 +25,8 @@ MpvLibWork mpvlib_libwork;
 u8 mpv_clip_0_255_tbl[0x400];   /* clips -0x180..0x27f to 0..255 */
 u8* mpv_clip_0_255_base;        /* entry of 0 */
 MpvHn* mpvlib_mpvobj;           /* the handle checked last */
-s32 mpvlib_oix;
 s32 mpvlib_iix;
+s32 mpvlib_oix;
 
 const char MPVLIB_version_str[] =
     "\nCRI MPV/WII Ver.2.067 Build:Oct 28 2009 11:37:59\n"

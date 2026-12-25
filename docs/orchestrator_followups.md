@@ -8369,3 +8369,11 @@ Open:
 - CBM_DONE and CBM_FAILED are guesses from CFileHandle::call.
 - Removed: two static members of CLibHbm and one CDeviceVI function that were declared but defined nowhere.
 - Members that are only cleared or never used stay unnamed.
+
+## Batch 114 (2026-12-25, lane w4): symbol sizes and .bss names
+
+- 766 sizes (us) and 759 (eu) in symbols.txt included the padding behind an object. They now have the object's own size.
+- 48 .bss/.sbss entries per region get the name, size and scope the JP table has at the same place of the same unit, among them CriWare's mwsfd_libwork, mwsfd_init_flag and mwg_sfd_errstr. The numbers behind $ and @ are those of the JP map, the us and eu ones are not known.
+- MpvLibWork and SFXZmvGlobal lose a last member that was only padding.
+- Matched data rises because objects now have retail's borders, no byte changes. Units whose border would be a guess are left alone.
+- CriWare's version strings name the compiler MW4302, WII30Jul2008Patch04, which we do not have.

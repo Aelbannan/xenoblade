@@ -8,7 +8,7 @@
 const char adxf_build[] = "\nADXF/WII Ver.7.71 Build:Oct 28 2009 21:11:19\n\0Append: MW4302 WII30Jul2008Patch04\n";
 
 s32 adxf_init_cnt = 0;
-static const char* adxf_build_ptr = NULL;
+static const char* cri_verstr_ptr = NULL;
 ADXF adxf_obj[ADXF_MAX_HN] = {0};
 ADXF_PTINFO* adxf_ptinfo[ADXF_MAX_PT] = {0};
 ADXF_LOG adxf_cmd_hstry[ADXF_MAX_LOG] = {0};
@@ -21,7 +21,7 @@ s32 adxf_ldptnw_ptid = 0;
 s32 adxf_ldptnw_last_stat = 0;
 
 void ADXF_Init(void) {
-    adxf_build_ptr = adxf_build;
+    cri_verstr_ptr = adxf_build;
 
     if (adxf_init_cnt == 0) {
         memset(adxf_obj, 0, sizeof(adxf_obj));

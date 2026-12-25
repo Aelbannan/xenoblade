@@ -10,7 +10,7 @@ void UTY_MemsetDword(void* dst, u32 val, u32 num);
 
 const char MPSLIB_version_str[] = "\nCRI MPS/WII Ver.2.067 Build:Oct 28 2009 11:37:53\n\0Append: MW4302 WII30Jul2008Patch04\n";
 
-const char* mpslib_version = NULL;
+static const char* cri_verstr_ptr = NULL;
 MPS_LIBWORK* MPSLIB_libwork = NULL;
 MPS_WORK* mpslib_hn_last = NULL;
 
@@ -61,7 +61,7 @@ s32 MPS_Init(s32 num, MPS_LIBWORK* work) {
         u8 byte[4];
     } order;
 
-    mpslib_version = MPSLIB_version_str;
+    cri_verstr_ptr = MPSLIB_version_str;
     /* the library is built for one byte order */
     order.val = 0x01020304;
     if (order.byte[0] != 1) {

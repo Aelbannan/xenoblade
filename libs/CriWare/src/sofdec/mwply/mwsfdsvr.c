@@ -94,11 +94,11 @@ u32 mwg_vcnt = 0;
 static s32 mwsfsvr_VbIn(void) {
     mwg_field_no++;
     mwg_vcnt++;
-    if (mwply_vsync_enabled == 1) {
+    if (mwsfd_init_flag == 1) {
         MWSFDLibWork* wk = MWSFLIB_GetLibWorkPtr();
 
         if (MWSFSVM_TestAndSet(&wk->vsyncFlg) == 1) {
-            if (mwply_vsync_enabled == 1) SFD_VbIn();
+            if (mwsfd_init_flag == 1) SFD_VbIn();
             wk->vsyncFlg = 0;
         }
     }
@@ -143,7 +143,7 @@ static void mwsfsvr_ExecUni(void) {
     MWSFDLibWork* wk;
     s32 i;
 
-    if (mwply_vsync_enabled != 1) return;
+    if (mwsfd_init_flag != 1) return;
     wk = MWSFLIB_GetLibWorkPtr();
     if (MWSFLIB_GetLibWorkPtr()->prohibitSvr == 1) return;
     for (i = 0; i < 8; i++) {
@@ -157,7 +157,7 @@ static void mwsfsvr_ExecLp(void) {
     MWSFDLibWork* wk;
     s32 i;
 
-    if (mwply_vsync_enabled != 1) return;
+    if (mwsfd_init_flag != 1) return;
     wk = MWSFLIB_GetLibWorkPtr();
     if (MWSFLIB_GetLibWorkPtr()->prohibitSvr == 1) return;
     for (i = 0; i < 8; i++) {
@@ -246,7 +246,7 @@ s32 mwsfsvr_DecodeServer(void* obj) {
     s32 i;
     s32 remain;
 
-    if (mwply_vsync_enabled != 1) return 0;
+    if (mwsfd_init_flag != 1) return 0;
     wk = MWSFLIB_GetLibWorkPtr();
     if (MWSFSVM_TestAndSet(&wk->mwsfdSvrFlg) != 1) return 0;
     mwsfsvr_CallPreFn();
@@ -270,7 +270,7 @@ s32 mwsfsvr_DecodeServer(void* obj) {
 s32 mwply_ExecSvrHndl(MWSFDPLY* self) {
     s32 remain;
 
-    if (mwply_vsync_enabled != 1) return 0;
+    if (mwsfd_init_flag != 1) return 0;
     if (self == NULL) {
         MWSFSVM_Error("E1071901 mwPlyExecSvrHndl: NULL handle.");
         return 0;
@@ -441,7 +441,7 @@ void mwPlyExecRequestServer(void* obj) {
     MWSFDLibWork* wk;
     s32 i;
 
-    if (mwply_vsync_enabled != 1) return;
+    if (mwsfd_init_flag != 1) return;
     wk = MWSFLIB_GetLibWorkPtr();
     if (MWSFLIB_GetLibWorkPtr()->prohibitSvr == 1) return;
     for (i = 0; i < 8; i++) {

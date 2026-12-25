@@ -101,8 +101,7 @@ typedef struct SFXZmvGlobal {
     s32 projMode;          /* 0x004 1: Z is linear */
     s32 maxCount;          /* 0x008 */
     SFXZmvSlot slots[8];   /* 0x00c */
-    s32 field_0x26c;       /* 0x26c */
-} SFXZmvGlobal;            /* 0x270 */
+} SFXZmvGlobal;            /* 0x26c */
 
 /* Conversion handle, one per player */
 typedef struct SFXHandle {

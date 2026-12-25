@@ -161,21 +161,21 @@ SfdTrcRec mwsfdsvr_player_server_slot = {
     sTrFunc_mwSfdVsync, {0}, {0}
 };
 
-u32 mwsfd_global = 0;
-s32 mwply_vsync_enabled = 0;
+u32 mwsfd_init_cnt = 0;
+s32 mwsfd_init_flag = 0;
 SfdTraceCtx* gpMwPlyTraceCb = NULL;
-MWSFDLibWork sMwsfdLibWork = {0};
-static const void* sMwsfdVerPtr = NULL;
-static MWSFDPLY* sMwsfdErrHndl = NULL;
-static SfdHandle* sMwsfdErrSfdHn = NULL;
-static s32 sMwsfdErrCount = 0;
-static s32 sMwsfdErrStack[16] = {0};
-static char sMwsfdErrMsg[0x100];
+MWSFDLibWork mwsfd_libwork = {0};
+static const void* cri_verstr_ptr = NULL;
+MWSFDPLY* mwsfd_err_mwsfdhn = NULL;
+SfdHandle* mwsfd_err_sfdhn = NULL;
+s32 mwg_sfd_errcnt = 0;
+s32 mwg_sfd_errcode[16] = {0};
+char mwg_sfd_errstr[0x100];
 
 static void mwsflib_InitLibWork(MwsfdInitPrm* prm);
 s32 mwPlySfdInit(s32 vsyncRate);
 
-MWSFDLibWork* MWSFLIB_GetLibWorkPtr(void) { return &sMwsfdLibWork; }
+MWSFDLibWork* MWSFLIB_GetLibWorkPtr(void) { return &mwsfd_libwork; }
 
 void mwsflib_LscErrFunc(void* obj, const char* msg) { MWSFSVM_Error(msg); }
 
@@ -203,20 +203,20 @@ void mwPlyInitSfdFx(MwsfdInitPrm* prm) {
         initPrm.field_0x14 = prm->field_0x14;
         initPrm.field_0x18 = prm->field_0x18;
         initPrm.field_0x1c = prm->field_0x1c;
-        sMwsfdVerPtr = &mwsfd_ver_str;
+        cri_verstr_ptr = &mwsfd_ver_str;
         MWSFSVM_Init();
 
         initPrm.dispLatency = initPrm.dispLatency - 2;
         if (initPrm.dispLatency < 0)
             initPrm.dispLatency = 0;
 
-        if (mwsfd_global == 0) {
+        if (mwsfd_init_cnt == 0) {
             ADXT_Init();
             SJRBF_Init();
             SJMEM_Init();
             SJUNI_Init();
             if (MWSTM_SetTrSct() != 0) {
-                sMwsfdLibWork.errCode = -101;
+                mwsfd_libwork.errCode = -101;
                 MWSFSVM_Error("E2005 mwPlyInitSfdFx: can't init GSC");
             }
             mwsflib_InitLibWork(pInit);
@@ -225,7 +225,7 @@ void mwPlyInitSfdFx(MwsfdInitPrm* prm) {
             if (mwPlySfdInit(v) != 0) {
                 MWSFSVM_Error("ERR20010421A mwPlyInitSfdFx");
             }
-            mwply_vsync_enabled = 1;
+            mwsfd_init_flag = 1;
             MWSFD_SetCond(NULL, 0x1B, (s32)initPrm.fps);
             MWSFD_SetCond(NULL, 7, 1);
             LSC_Init();
@@ -236,14 +236,14 @@ void mwPlyInitSfdFx(MwsfdInitPrm* prm) {
             MWSFSVM_EntryIdleFunc(MWSFSVR_IdleThrdProc, NULL, "MWSFSVR_IdleThrdProc");
         }
     }
-    mwsfd_global++;
+    mwsfd_init_cnt++;
     if (gpMwPlyTraceCb != NULL) {
         gpMwPlyTraceCb->vtbl->trace(gpMwPlyTraceCb, &sTraceInitSfdFx.exit);
     }
 }
 
 static void mwsflib_InitLibWork(MwsfdInitPrm* prm) {
-    MWSFDLibWork* w = &sMwsfdLibWork;
+    MWSFDLibWork* w = &mwsfd_libwork;
     memset(w, 0, sizeof(*w));
     MWSFSVR_SetMwsfdSvrFlg(0);
     w->vsyncFlg = 0;
@@ -264,15 +264,15 @@ static void mwsflib_InitLibWork(MwsfdInitPrm* prm) {
 }
 
 s32 MWSFD_GetUsePicUsr(void) {
-    return sMwsfdLibWork.usePicUsr;
+    return mwsfd_libwork.usePicUsr;
 }
 
 s32 MWSFD_GetPauseBdr(void) {
-    return sMwsfdLibWork.pauseBdr;
+    return mwsfd_libwork.pauseBdr;
 }
 
 s32 MWSFLIB_SetErrCode(s32 code) {
-    sMwsfdLibWork.errCode = code;
+    mwsfd_libwork.errCode = code;
     if (code == 0) return 0;
     return code;
 }
@@ -288,11 +288,11 @@ s32 mwPlySfdInit(s32 vsyncRate) {
         return -1;
     }
     if (SFD_SetErrFn(NULL, MWSFLIB_SfdErrFunc, NULL) != 0) {
-        sMwsfdLibWork.errCode = -303;
+        mwsfd_libwork.errCode = -303;
         return -303;
     }
     if (SFD_Init(&cfg) != 0) {
-        sMwsfdLibWork.errCode = -301;
+        mwsfd_libwork.errCode = -301;
         return -301;
     }
     return 0;
@@ -307,28 +307,28 @@ void MWSFLIB_SfdErrFunc(void* obj, s32 err) {
 
     if (h != NULL) {
         sfdhn = mwPlyGetSfdHn(h);
-        sMwsfdErrHndl = h;
-        sMwsfdErrSfdHn = sfdhn;
+        mwsfd_err_mwsfdhn = h;
+        mwsfd_err_sfdhn = sfdhn;
     } else {
         h = NULL;
         sfdhn = NULL;
-        sMwsfdErrHndl = h;
-        sMwsfdErrSfdHn = sfdhn;
+        mwsfd_err_mwsfdhn = h;
+        mwsfd_err_sfdhn = sfdhn;
     }
     if (err != 0) {
-        c = sMwsfdErrCount;
-        sMwsfdErrStack[c] = err;
+        c = mwg_sfd_errcnt;
+        mwg_sfd_errcode[c] = err;
         if (c < 0xF)
-            sMwsfdErrCount = c + 1;
+            mwg_sfd_errcnt = c + 1;
     }
     switch (err) {
     case -3:
     case -2:
-        sprintf(sMwsfdErrMsg, "DATA ERROR(%08X)", err);
+        sprintf(mwg_sfd_errstr, "DATA ERROR(%08X)", err);
         break;
     case 0xFF000431:
     case 0xFF000F5B:
-        sprintf(sMwsfdErrMsg, "DEC ERROR(%08X): %s", err, SFD_GetDecErrMsg());
+        sprintf(mwg_sfd_errstr, "DEC ERROR(%08X): %s", err, SFD_GetDecErrMsg());
         break;
     case 0xFF000F17:
     case 0xFF000F18: {
@@ -342,31 +342,31 @@ void MWSFLIB_SfdErrFunc(void* obj, s32 err) {
                 validSize = 1;
         }
         if (validSize == 0)
-            sprintf(sMwsfdErrMsg, "SFD ERROR(%08X): 'max_width, max_height' of creation parameter is short. Increase this value.", err, width, height);
+            sprintf(mwg_sfd_errstr, "SFD ERROR(%08X): 'max_width, max_height' of creation parameter is short. Increase this value.", err, width, height);
         else
-            sprintf(sMwsfdErrMsg, "SFD ERROR(%08X): 'max_width, max_height' of creation parameter is short. This movie size is %d x %d.", err, width, height);
+            sprintf(mwg_sfd_errstr, "SFD ERROR(%08X): 'max_width, max_height' of creation parameter is short. This movie size is %d x %d.", err, width, height);
         break;
     }
     case 0xFF000408:
     case 0xFF00040C:
     case 0xFF000F1C:
-        sprintf(sMwsfdErrMsg, "SFD ERROR(%08X): Read buffer is small. Increase 'max_bps' of creation parameter.", err);
+        sprintf(mwg_sfd_errstr, "SFD ERROR(%08X): Read buffer is small. Increase 'max_bps' of creation parameter.", err);
         break;
     case 0xFF000F15:
-        sprintf(sMwsfdErrMsg, "SFD ERROR(%08X): Frame pool size is incorrect. Set positive integer to 'nfrm_pool_wk' of creation parameter.", err);
+        sprintf(mwg_sfd_errstr, "SFD ERROR(%08X): Frame pool size is incorrect. Set positive integer to 'nfrm_pool_wk' of creation parameter.", err);
         break;
     case 0xFF000C04:
-        sprintf(sMwsfdErrMsg, "SFD ERROR(%08X): Number of ADXT handles exceeds its maximum number. MWPLY handle uses one ADXT handle(stereo) for MWSFD_FTYPE_SFD.", err);
+        sprintf(mwg_sfd_errstr, "SFD ERROR(%08X): Number of ADXT handles exceeds its maximum number. MWPLY handle uses one ADXT handle(stereo) for MWSFD_FTYPE_SFD.", err);
         break;
     case 0xFF000F1F:
-        sprintf(sMwsfdErrMsg, "SFD ERROR(%08X): mwPlyRelFrm() was called twice to the same frame ID.", err);
+        sprintf(mwg_sfd_errstr, "SFD ERROR(%08X): mwPlyRelFrm() was called twice to the same frame ID.", err);
         break;
     case 0xFF000F04:
-        sprintf(sMwsfdErrMsg, "SFD ERROR(%08X): Decode picture error. For example, this library can't decode MPEG-2 video.", err);
+        sprintf(mwg_sfd_errstr, "SFD ERROR(%08X): Decode picture error. For example, this library can't decode MPEG-2 video.", err);
         break;
     default:
-        sprintf(sMwsfdErrMsg, "SFD ERROR(%08X)", err);
+        sprintf(mwg_sfd_errstr, "SFD ERROR(%08X)", err);
         break;
     }
-    MWSFSVM_Error(sMwsfdErrMsg);
+    MWSFSVM_Error(mwg_sfd_errstr);
 }

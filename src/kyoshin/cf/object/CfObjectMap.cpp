@@ -1,6 +1,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "monolib/scn/CScn.hpp"
-#include "kyoshin/code_800AA008_Tok.hpp"
+#include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "monolib/device/CDeviceVI.hpp"

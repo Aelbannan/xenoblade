@@ -197,22 +197,12 @@ void CVS_THREAD_BATTLE_BEGIN::advanceSlot() {
 // Removes a voice that goes away from the slots.
 void CVS_THREAD_BATTLE_BEGIN::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
-    cf::CfObjectActor* handle;
-    cf::CfObjectMove* vp;
-    u32* w = (u32*)this;
-    int i = 0;
-    while (i < mSlotCount) {
-        handle = *(cf::CfObjectActor**)(w + 0xA);
-        vp = handle;
-        if (vp == voicePtr) {
-            *(cf::CfObjectActor**)(w + 0xA) = NULL;
+    for (int i = 0; i < mSlotCount; i++) {
+        if (mVoiceHandleSlots[i] == voicePtr) {
+            mVoiceHandleSlots[i] = NULL;
         }
-        w++;
-        i++;
     }
-    handle = mDedicatedVoiceHandle;
-    vp = handle;
-    if (vp == voicePtr) {
+    if (mDedicatedVoiceHandle == voicePtr) {
         mDedicatedVoiceHandle = NULL;
     }
 }

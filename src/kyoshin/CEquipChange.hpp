@@ -12,6 +12,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // cf::CtrlObjectParamEntry (owner)
+#include "kyoshin/cf/object/CfObjectObj.hpp"
 
 namespace nw4r {
 namespace lyt {
@@ -141,5 +142,3 @@ extern CColorS10 sEquipCursorColorB1;
 extern nw4r::lyt::ArcResourceAccessor* sEquipChangeAccessor;
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-
-cf::CfObjectPc* getCfObjectPc(cf::CfObject* obj);

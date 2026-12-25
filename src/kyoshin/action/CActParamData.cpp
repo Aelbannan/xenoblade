@@ -304,11 +304,11 @@ static inline To* recordBehind(From* rec, u16 size) {
     return reinterpret_cast<To*>(reinterpret_cast<Byte*>(rec) + size);
 }
 
-static inline ActParamRecHead* nextRec(ActParamRecHead* rec) {
-    return recordBehind<ActParamRecHead, u8>(rec, rec->mSize);
+inline ActParamRecHead* ActParamRecHead::next() {
+    return recordBehind<ActParamRecHead, u8>(this, mSize);
 }
-static inline const ActParamRecHead* nextRec(const ActParamRecHead* rec) {
-    return recordBehind<const ActParamRecHead, const u8>(rec, rec->mSize);
+inline const ActParamRecHead* ActParamRecHead::next() const {
+    return recordBehind<const ActParamRecHead, const u8>(this, mSize);
 }
 
 inline void CActParamData::logRecord(const ActParamRecHead* rec) {
@@ -334,8 +334,8 @@ static CActParamTrack* spCurTrack;
 int CActParamData::checkConditions(const CActParamRec* opening, int isOverlay, u32 gate) {
     CActParamTrack* track = isOverlay != 0 ? &mOverlay : &mMain;
     spCurTrack = track;
-    const ActParamRecHead* rec = nextRec(&opening->mHead);
-    for (; rec->mType > ACT_REC_END; rec = nextRec(rec)) {
+    const ActParamRecHead* rec = opening->mHead.next();
+    for (; rec->mType > ACT_REC_END; rec = rec->next()) {
         u16 type = rec->mType;
         if (gate != 0 && type != ACT_REC_START_CONDITION && type != ACT_REC_NAME) {
             break;
@@ -432,7 +432,7 @@ int CActParamData::openRecord(CActParamTrack* track, const CActParamRec* opening
     track->mActionWindow = 0;
     mAnimKmh = 22.0f;
 
-    for (const ActParamRecHead* rec = nextRec(&track->mRec->mHead); rec->mType > ACT_REC_END; rec = nextRec(rec)) {
+    for (const ActParamRecHead* rec = track->mRec->mHead.next(); rec->mType > ACT_REC_END; rec = rec->next()) {
         sActParamRecFns[rec->mType](4, this, track, rec);
     }
     track->mAnim = findRecAnim(opening);
@@ -447,7 +447,7 @@ void CActParamData::fireLeaveItemMounts() {
     if (track.mPrevRec == NULL) {
         return;
     }
-    const ActParamEventRec* rec = static_cast<const ActParamEventRec*>(nextRec(&mMain.mPrevRec->mHead));
+    const ActParamEventRec* rec = static_cast<const ActParamEventRec*>(mMain.mPrevRec->mHead.next());
     // Retail tests the type behind the bodies. A for loop with a switch or ifs puts the tests in
     // front of them, so the jumps stay until its source shape is known.
     goto check;
@@ -456,7 +456,7 @@ fire:
         mEvent->onItemMount(mOwner, rec->mArg0, rec->mArg1);
     }
 next:
-    rec = static_cast<const ActParamEventRec*>(nextRec(rec));
+    rec = static_cast<const ActParamEventRec*>(rec->next());
 check:
     if (rec->mType > ACT_REC_END) {
         if (rec->mType == ACT_REC_ITEM_MOUNT) {
@@ -490,7 +490,7 @@ int CActParamData::updateTrack(CActParamTrack* track) {
     if (checkConditions(head, track == &mOverlay, 0) != 0) {
         return 1;
     }
-    for (const ActParamRecHead* rec = nextRec(&track->mRec->mHead); rec->mType > ACT_REC_END; rec = nextRec(rec)) {
+    for (const ActParamRecHead* rec = track->mRec->mHead.next(); rec->mType > ACT_REC_END; rec = rec->next()) {
         if (sActParamRecFns[rec->mType](9, this, track, rec) != 0) {
             logRecord(rec);
             logRecord(&head->mHead);
@@ -521,58 +521,58 @@ void CActParamData::fireOverlayLeaveEvents() {
 
 // A frame is due when it lies in (mPrevFrame, mFrame] while the action plays forwards, or on the first update
 // that stands on it.
-static inline float actParamPlaySpeed(CActParamData* data) {
-    return data->mOwner->mPlaySpeed;
+inline float CActParamData::getPlaySpeed() {
+    return mOwner->mPlaySpeed;
 }
 
-static inline bool actParamPastStart(CActParamData* data, CActParamTrack* track, float t) {
-    return t > track->mPrevFrame && actParamPlaySpeed(data) > 0.0f;
+inline bool CActParamData::isPastStart(CActParamTrack* track, float t) {
+    return t > track->mPrevFrame && getPlaySpeed() > 0.0f;
 }
 
-static inline bool actParamInWindow(CActParamData* data, CActParamTrack* track, float t) {
-    return t <= track->mFrame && actParamPastStart(data, track, t);
+inline bool CActParamData::isInWindow(CActParamTrack* track, float t) {
+    return t <= track->mFrame && isPastStart(track, t);
 }
 
-static inline bool actParamAtStart(CActParamData* data, CActParamTrack* track, float t) {
-    return t == track->mPrevFrame && actParamPlaySpeed(data) > 0.0f;
+inline bool CActParamData::isAtStart(CActParamTrack* track, float t) {
+    return t == track->mPrevFrame && getPlaySpeed() > 0.0f;
 }
 
-static inline bool actParamAtPoint(CActParamData* data, CActParamTrack* track, float t) {
-    return t == track->mFrame && actParamAtStart(data, track, t);
+inline bool CActParamData::isAtPoint(CActParamTrack* track, float t) {
+    return t == track->mFrame && isAtStart(track, t);
 }
 
-static inline bool actParamFirstHit(CActParamData* data, CActParamTrack* track, float t) {
-    return actParamAtPoint(data, track, t) && track->mStillFrames < 1;
+inline bool CActParamData::isFirstHit(CActParamTrack* track, float t) {
+    return isAtPoint(track, t) && track->mStillFrames < 1;
 }
 
-static inline bool actParamShouldFire(CActParamData* data, CActParamTrack* track, float t) {
+inline bool CActParamData::shouldFire(CActParamTrack* track, float t) {
     if (track->mPrevFrame <= 0.0f && track->mFrame >= 8.0f) {
         return false;
     }
-    return actParamInWindow(data, track, t) || actParamFirstHit(data, track, t);
+    return isInWindow(track, t) || isFirstHit(track, t);
 }
 
 // Sends a request event that is due. `isLeaving`: the action is being left, so
 // a request still ahead, or without a frame, goes out too.
-static inline void fireRequest(CActParamData* data, CActParamTrack* track, const CfMoveReqParam* rec, int isLeaving) {
+inline void CActParamData::fireRequest(CActParamTrack* track, const CfMoveReqParam* rec, int isLeaving) {
     float t = rec->mFrame;
     if (0.0f == t) {
-        t = data->mOwner->getAttachedAnimRate();
+        t = mOwner->getAttachedAnimRate();
     }
-    if (actParamShouldFire(data, track, t) ||
+    if (shouldFire(track, t) ||
         ((rec->mFrame == 0 || track->mLeavingFrame < rec->mFrame) && isLeaving != 0)) {
-        if (data->mEvent != NULL) {
-            data->mEvent->dispatchRequest(data->mOwner, rec);
+        if (mEvent != NULL) {
+            mEvent->dispatchRequest(mOwner, rec);
         }
     }
 }
 
 // `isLeaving`: the action is being left, so an event still ahead fires too.
-static inline bool actParamShouldFireEnd(CActParamData* data, CActParamTrack* track, float t, int isLeaving) {
+inline bool CActParamData::shouldFireEnd(CActParamTrack* track, float t, int isLeaving) {
     if (isLeaving == 0 && track->mPrevFrame <= 0.0f && track->mFrame >= 8.0f) {
         return false;
     }
-    return actParamInWindow(data, track, t) || actParamFirstHit(data, track, t) ||
+    return isInWindow(track, t) || isFirstHit(track, t) ||
            (isLeaving != 0 && t >= track->mFrame);
 }
 
@@ -584,7 +584,7 @@ void CActParamData::fireLeaveEvents(CActParamTrack* track) {
     }
     const ActParamEventRec* rec;
     int fireMounts = (head->mFlags >> 9) & 1;
-    rec = static_cast<const ActParamEventRec*>(nextRec(&head->mHead));
+    rec = static_cast<const ActParamEventRec*>(head->mHead.next());
     // The same shape as fireLeaveItemMounts.
     goto check;
 fireMount:
@@ -593,18 +593,18 @@ fireMount:
         if (0.0f == t) {
             t = mOwner->getAttachedAnimRate();
         }
-        if (actParamShouldFireEnd(this, track, t, 1) && mEvent != NULL) {
+        if (shouldFireEnd(track, t, 1) && mEvent != NULL) {
             mEvent->onItemMount(mOwner, rec->mArg0, rec->mArg1);
         }
     }
     goto next;
 fireRequestRec:
-    fireRequest(this, track, reinterpret_cast<const CfMoveReqParam*>(rec), 1);
+    fireRequest(track, reinterpret_cast<const CfMoveReqParam*>(rec), 1);
     goto next;
 fireRegion:
     fireRegionEvent(track, rec, 1);
 next:
-    rec = static_cast<const ActParamEventRec*>(nextRec(rec));
+    rec = static_cast<const ActParamEventRec*>(rec->next());
 check:
     if (rec->mType > ACT_REC_END) {
         if (rec->mType == ACT_REC_ITEM_MOUNT) {
@@ -647,7 +647,7 @@ int CActParamData::fireRegionEvent(CActParamTrack* track, const ActParamEventRec
             if (0.0f == t) {
                 t = mOwner->getAttachedAnimRate();
             }
-            if (actParamShouldFire(this, track, t)) {
+            if (shouldFire(track, t)) {
                 mEvent->matchIdSetRegion(mOwner, 0);
                 return 1;
             }
@@ -657,7 +657,7 @@ int CActParamData::fireRegionEvent(CActParamTrack* track, const ActParamEventRec
         if (0.0f == t) {
             t = mOwner->getAttachedAnimRate();
         }
-        if (actParamShouldFireEnd(this, track, t, isLeaving)) {
+        if (shouldFireEnd(track, t, isLeaving)) {
             mEvent->matchIdSetRegion(mOwner, 1);
             return 1;
         }
@@ -710,8 +710,8 @@ void CActParamData::notifyTransition(u32 isOverlay) {
     paramData->mEvent->driveTransition(paramData->mOwner, track->mActionId, track->mRec, track->mPrevActionId, tick);
 }
 
-static inline CActParamRec* nextParamRec(CActParamRec* rec) {
-    return recordBehind<CActParamRec, u8>(rec, rec->mHead.mSize);
+inline CActParamRec* CActParamRec::next() {
+    return recordBehind<CActParamRec, u8>(this, mHead.mSize);
 }
 
 // Finds the animations of a stream's actions and enters the actions into the table. An action with a name record
@@ -733,7 +733,7 @@ int CActParamData::registerActions(CScnItemAnim* anim, ActParamStream* stream) {
             u32 actionId = rec->mActionId;
             if (actionId != 0) {
                 CActParamRec** slot = &this->mActions[actionId];
-                CActParamRec* next = nextParamRec(rec);
+                CActParamRec* next = rec->next();
                 if (*slot == 0) {
                     *slot = rec;
                 } else if (next->mHead.mType != ACT_REC_NAME) {
@@ -743,7 +743,7 @@ int CActParamData::registerActions(CScnItemAnim* anim, ActParamStream* stream) {
         } else if (type == ACT_REC_END) {
             break;
         }
-        rec = nextParamRec(rec);
+        rec = rec->next();
     }
     int misses = 0;
     if (stream->mUseCount == 1) {
@@ -776,7 +776,7 @@ void CActParamData::unregisterActions(CScnItemAnim* anim, ActParamStream* stream
         } else if (type == ACT_REC_END) {
             break;
         }
-        rec = nextParamRec(rec);
+        rec = rec->next();
     }
     clearNameLinks(names, names);
 }
@@ -790,7 +790,7 @@ void CActParamData::claimActions(ActParamStream* stream) {
             u32 actionId = rec->mActionId;
             if (actionId != 0) {
                 CActParamRec** slot = &this->mActions[actionId];
-                CActParamRec* next = nextParamRec(rec);
+                CActParamRec* next = rec->next();
                 if (*slot == 0) {
                     *slot = rec;
                 } else if (next->mHead.mType != ACT_REC_NAME) {
@@ -800,12 +800,12 @@ void CActParamData::claimActions(ActParamStream* stream) {
         } else if (type == ACT_REC_END) {
             return;
         }
-        rec = nextParamRec(rec);
+        rec = rec->next();
     }
 }
 
-static inline ActParamNameRec* nextNameRec(ActParamNameRec* rec) {
-    return static_cast<ActParamNameRec*>(nextRec(rec));
+inline ActParamNameRec* ActParamNameRec::nextName() {
+    return static_cast<ActParamNameRec*>(next());
 }
 
 inline ActParamNameRec* CActParamData::findNameRec(ActParamNameRec* rec, const char* name) {
@@ -824,14 +824,14 @@ inline ActParamNameRec* CActParamData::findNameRec(ActParamNameRec* rec, const c
         } else if (type == ACT_REC_END) {
             break;
         }
-        rec = nextNameRec(rec);
+        rec = rec->nextName();
     }
     return NULL;
 }
 
 int CActParamData::resolveNames(ActParamNameRec* names, ActParamNameRec* rec) {
     int misses = 0;
-    for (;; rec = nextNameRec(rec)) {
+    for (;; rec = rec->nextName()) {
         if (rec->mType == ACT_REC_START_CONDITION) {
             ActParamNameRec* found = findNameRec(names, rec->mTargetName);
             if (found != NULL) {
@@ -876,7 +876,7 @@ int CActParamData::clearNameLinks(ActParamNameRec* names, ActParamNameRec* rec) 
         } else if (type == ACT_REC_END) {
             break;
         }
-        rec = nextNameRec(rec);
+        rec = rec->nextName();
     }
     return misses;
 }
@@ -1365,7 +1365,7 @@ int actParamSetNextAction(u32 when, CActParamData* data, CActParamTrack* track, 
                 track->mNextAnimName = next->mAnimName;
                 break;
             }
-            next = nextParamRec(next);
+            next = next->next();
         }
     }
     return 0;
@@ -1397,7 +1397,7 @@ int actParamItemMountEvent(u32 when, CActParamData* data, CActParamTrack* track,
     if (0.0f == t) {
         t = data->mOwner->getAttachedAnimRate();
     }
-    if (actParamShouldFire(data, track, t)) {
+    if (data->shouldFire(track, t)) {
         if (data->mEvent != 0) {
             data->mEvent->onItemMount(data->mOwner, rec->mArg0, rec->mArg1);
         }
@@ -1413,7 +1413,7 @@ int actParamBattleEntryEvent(u32 when, CActParamData* data, CActParamTrack* trac
     if (0.0f == t) {
         t = data->mOwner->getAttachedAnimRate();
     }
-    if (actParamShouldFire(data, track, t)) {
+    if (data->shouldFire(track, t)) {
         if (data->mEvent != 0) {
             data->mEvent->onBattleEntry(data->mOwner);
         }
@@ -1462,7 +1462,7 @@ int actParamDriveEvent(u32 when, CActParamData* data, CActParamTrack* track, CfM
     if (0.0f == t) {
         t = data->mOwner->getAttachedAnimRate();
     }
-    if (actParamShouldFire(data, track, t)) {
+    if (data->shouldFire(track, t)) {
         if (data->mEvent != 0) {
             data->mEvent->driveRequest(data->mOwner, rec);
         }
@@ -1480,7 +1480,7 @@ int actParamRequestEvent(u32 when, CActParamData* data, CActParamTrack* track, C
     if ((when & 8) == 0) {
         return 0;
     }
-    fireRequest(data, track, rec, 0);
+    data->fireRequest(track, rec, 0);
     return 0;
 }
 
@@ -1493,7 +1493,7 @@ int actParamChangeFlags(u32 when, CActParamData* data, CActParamTrack* track, Ac
         if (0.0f == t) {
             t = data->mOwner->getAttachedAnimRate();
         }
-        if (actParamShouldFire(data, track, t)) {
+        if (data->shouldFire(track, t)) {
             u8 set = rec->mArg0;
             u32 mask = rec->mMask;
             if (set != 0) {
@@ -1526,7 +1526,7 @@ int actParamMoveSoundEvent(u32 when, CActParamData* data, CActParamTrack* track,
     if (0.0f == t) {
         t = data->mOwner->getAttachedAnimRate();
     }
-    if (actParamShouldFire(data, track, t)) {
+    if (data->shouldFire(track, t)) {
         if (data->mEvent != 0) {
             data->mEvent->driveMoveSounds(data->mOwner, rec);
         }
@@ -1557,7 +1557,7 @@ int actParamTransitionEvent(u32 when, CActParamData* data, CActParamTrack* track
         if (0.0f == t) {
             t = data->mOwner->getAttachedAnimRate();
         }
-        if (actParamShouldFire(data, track, t)) {
+        if (data->shouldFire(track, t)) {
             data->mEvent->driveTransition(data->mOwner, rec->mMask, track->mRec, track->mActionId,
                                           data->mOwner->getAnimTick());
         }
@@ -1580,7 +1580,7 @@ int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, 
         if (0.0f == t) {
             t = data->mOwner->getAttachedAnimRate();
         }
-        if (actParamShouldFire(data, track, t)) {
+        if (data->shouldFire(track, t)) {
             if (data->mEvent != 0) {
                 data->mEvent->triggerCamShake(data->mOwner, rec);
             }
@@ -1616,7 +1616,7 @@ int actParamNodeVisibilityEvent(u32 when, CActParamData* data, CActParamTrack* t
         if (0.0f == t) {
             t = data->mOwner->getAttachedAnimRate();
         }
-        if (actParamShouldFire(data, track, t)) {
+        if (data->shouldFire(track, t)) {
             CScnItemModel* model = data->mOwner->mModel;
             if (model != NULL) {
                 model->setNodeVisible(rec->mNodeName, rec->mArg0 != 0);

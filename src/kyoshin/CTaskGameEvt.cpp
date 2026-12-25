@@ -6,9 +6,6 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/util/MemManager.hpp"
 
-// Event-sequence entry points defined in cf/CTaskREvent.cpp.
-void evtReleaseSeqStart();
-
 CTaskGameEvt::CTaskGameEvt(CScn* scene) : mScene(scene), mFlags(0) {}
 
 CTaskGameEvt::~CTaskGameEvt() {}

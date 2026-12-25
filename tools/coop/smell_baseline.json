@@ -414,7 +414,7 @@
   },
   "libs/monolib/include/monolib/vm/sb_types.h": {},
   "libs/monolib/include/monolib/vm/yvm2.h": {
-   "extern_c_nonlbl_decl": 55,
+   "extern_c_nonlbl_decl": 57,
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/vm/yvm_debug.h": {
@@ -1419,10 +1419,8 @@
   "src/kyoshin/CErrMes.hpp": {},
   "src/kyoshin/CErrMesEntry.hpp": {},
   "src/kyoshin/CErrMesSub.cpp": {},
-  "src/kyoshin/CErrMesSubImports.hpp": {},
   "src/kyoshin/CExchangeWin.cpp": {
    "c_style_ptr_cast": 1,
-   "extern_cpp_decl": 1,
    "void_ptr": 1
   },
   "src/kyoshin/CExchangeWin.hpp": {},
@@ -1438,9 +1436,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/CFloorMap.hpp": {},
-  "src/kyoshin/CGame.cpp": {
-   "extern_cpp_decl": 1
-  },
+  "src/kyoshin/CGame.cpp": {},
   "src/kyoshin/CGame.hpp": {},
   "src/kyoshin/CItemBoxGrid.cpp": {
    "void_ptr": 5
@@ -1702,11 +1698,10 @@
    "void_ptr": 2
   },
   "src/kyoshin/cf/CItem.cpp": {
-   "c_style_prim_ptr_cast": 16,
-   "c_style_ptr_cast": 16,
+   "c_style_prim_ptr_cast": 14,
+   "c_style_ptr_cast": 17,
    "pseudo_member": 1,
    "raw_hex_escape_str": 1,
-   "reinterpret_cast": 1,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CMcaFile.cpp": {
@@ -1986,9 +1981,7 @@
    "reinterpret_cast": 1
   },
   "src/kyoshin/cf/code_8018F8D8.hpp": {},
-  "src/kyoshin/cf/code_80194310.cpp": {
-   "c_style_prim_ptr_cast": 1
-  },
+  "src/kyoshin/cf/code_80194310.cpp": {},
   "src/kyoshin/cf/code_801C1064.cpp": {
    "void_ptr": 3
   },
@@ -2000,9 +1993,7 @@
   },
   "src/kyoshin/cf/code_802B371C.cpp": {},
   "src/kyoshin/cf/code_802B371C.hpp": {},
-  "src/kyoshin/cf/object/CAIAction.cpp": {
-   "c_style_prim_ptr_cast": 4
-  },
+  "src/kyoshin/cf/object/CAIAction.cpp": {},
   "src/kyoshin/cf/object/CAIAction.hpp": {},
   "src/kyoshin/cf/object/CAIActionApi.hpp": {},
   "src/kyoshin/cf/object/CAIActionSlot.hpp": {
@@ -2078,9 +2069,7 @@
   "src/kyoshin/cf/voice/cvsys/BmVoiceTable.cpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD.cpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD.hpp": {},
-  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp": {
-   "c_style_prim_ptr_cast": 1
-  },
+  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.hpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp": {
    "extern_cpp_decl": 4
@@ -2169,17 +2158,17 @@
    "const_cast": 1
   },
   "src/kyoshin/code_800AA008.hpp": {},
-  "src/kyoshin/code_800AA008_Tok.hpp": {},
   "src/kyoshin/code_800B06A4.cpp": {
    "c_style_prim_ptr_cast": 1,
    "extern_cpp_decl": 1,
    "ptr_to_int_cast": 1,
    "void_ptr": 1
   },
-  "src/kyoshin/code_800B06A4Api.hpp": {},
+  "src/kyoshin/code_800B06A4Api.hpp": {
+   "void_ptr": 1
+  },
   "src/kyoshin/code_80135FDC.cpp": {
-   "c_style_prim_ptr_cast": 2,
-   "deref_arith": 1,
+   "c_style_prim_ptr_cast": 1,
    "reinterpret_cast": 6,
    "void_ptr": 1
   },
@@ -2298,9 +2287,7 @@
   "src/kyoshin/makecrystal/CMCCrystalSupport.cpp": {
    "c_style_ptr_cast": 1
   },
-  "src/kyoshin/makecrystal/CMCCylinderGauge.cpp": {
-   "extern_cpp_decl": 2
-  },
+  "src/kyoshin/makecrystal/CMCCylinderGauge.cpp": {},
   "src/kyoshin/makecrystal/CMCCylinderGauge.hpp": {},
   "src/kyoshin/makecrystal/CMCEffStart.cpp": {
    "c_style_ptr_cast": 2,
@@ -2322,7 +2309,6 @@
    "void_ptr": 1
   },
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.hpp": {
-   "extern_c_nonlbl_decl": 1,
    "void_ptr": 2
   },
   "src/kyoshin/menu/CBattleChainMenuState.hpp": {},
@@ -2348,9 +2334,7 @@
   "src/kyoshin/menu/CMenuBattlePlayerState.hpp": {},
   "src/kyoshin/menu/CMenuCollepedia.cpp": {},
   "src/kyoshin/menu/CMenuCollepedia.hpp": {},
-  "src/kyoshin/menu/CMenuEnemyState.cpp": {
-   "extern_cpp_decl": 2
-  },
+  "src/kyoshin/menu/CMenuEnemyState.cpp": {},
   "src/kyoshin/menu/CMenuEnemyState.hpp": {},
   "src/kyoshin/menu/CMenuFade.cpp": {},
   "src/kyoshin/menu/CMenuFade.hpp": {},
@@ -2364,9 +2348,7 @@
    "void_ptr": 6
   },
   "src/kyoshin/menu/CMenuGetItemMulti.hpp": {},
-  "src/kyoshin/menu/CMenuItem.cpp": {
-   "extern_cpp_decl": 1
-  },
+  "src/kyoshin/menu/CMenuItem.cpp": {},
   "src/kyoshin/menu/CMenuItem.hpp": {},
   "src/kyoshin/menu/CMenuItemExchange.cpp": {},
   "src/kyoshin/menu/CMenuItemExchange.hpp": {},
@@ -2396,9 +2378,7 @@
    "c_style_ptr_cast": 4
   },
   "src/kyoshin/menu/CMenuPTChangeNotice.hpp": {},
-  "src/kyoshin/menu/CMenuPTGauge.cpp": {
-   "extern_cpp_decl": 1
-  },
+  "src/kyoshin/menu/CMenuPTGauge.cpp": {},
   "src/kyoshin/menu/CMenuPTGauge.hpp": {},
   "src/kyoshin/menu/CMenuPTState.cpp": {},
   "src/kyoshin/menu/CMenuPTState.hpp": {},
@@ -2410,12 +2390,8 @@
   "src/kyoshin/menu/CMenuPause.hpp": {},
   "src/kyoshin/menu/CMenuPlayAward.cpp": {},
   "src/kyoshin/menu/CMenuPlayAward.hpp": {},
-  "src/kyoshin/menu/CMenuQstCnt.cpp": {
-   "extern_cpp_decl": 1
-  },
-  "src/kyoshin/menu/CMenuQstCnt.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/menu/CMenuQstCnt.cpp": {},
+  "src/kyoshin/menu/CMenuQstCnt.hpp": {},
   "src/kyoshin/menu/CMenuQuestLog.cpp": {},
   "src/kyoshin/menu/CMenuQuestLog.hpp": {},
   "src/kyoshin/menu/CMenuSave.cpp": {},
@@ -2471,9 +2447,7 @@
   "src/kyoshin/plugin/ocBdat.hpp": {
    "void_ptr": 2
   },
-  "src/kyoshin/plugin/ocBuiltin.cpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/plugin/ocBuiltin.cpp": {},
   "src/kyoshin/plugin/ocBuiltin.hpp": {},
   "src/kyoshin/plugin/ocCfp.cpp": {},
   "src/kyoshin/plugin/ocCfp.hpp": {},
@@ -2484,9 +2458,7 @@
   "src/kyoshin/plugin/ocUnit.cpp": {
    "c_style_prim_ptr_cast": 1
   },
-  "src/kyoshin/plugin/ocUnit.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/plugin/ocUnit.hpp": {},
   "src/kyoshin/plugin/pluginArgs.hpp": {},
   "src/kyoshin/plugin/pluginBtl.cpp": {},
   "src/kyoshin/plugin/pluginCam.cpp": {},
@@ -6719,6 +6691,30 @@
    "to": 13,
    "date": "2026-12-25",
    "reason": "decodeEntries takes the table header instead of void*, so the byte base of the offsets in the file is a visible cast"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/vm/yvm2.h",
+   "metric": "extern_c_nonlbl_decl",
+   "from": 55,
+   "to": 57,
+   "date": "2026-12-25",
+   "reason": "vmBuiltinOCRegist and vmArrayGet are defined in yvm2.c, a C file; their hand declarations in other files moved into its header"
+  },
+  {
+   "tu": "src/kyoshin/cf/CItem.cpp",
+   "metric": "c_style_ptr_cast",
+   "from": 16,
+   "to": 17,
+   "date": "2026-12-25",
+   "reason": "the item stride is a run-time value, so the step through the list is a visible cast instead of a cursor held in a char pointer"
+  },
+  {
+   "tu": "src/kyoshin/code_800B06A4Api.hpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-25",
+   "reason": "detachEffectResource has one declaration here instead of several in the files that call it"
   }
  ]
 }

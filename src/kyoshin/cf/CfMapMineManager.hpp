@@ -33,8 +33,6 @@ class CScn;
 #include "kyoshin/cf/CItemBlockApi.hpp"
 class UnkClass_805764CC;
 struct CfSpawnRecord;
-UnkClass_805764CC* getInstance();
-
 
 extern u16 gmMapId;                 // sbss: current area id
 extern u16 gmAreaId;                 // sbss: current area sub-id
@@ -94,6 +92,7 @@ public:
             mObj0 = NULL;
             mObj4 = NULL;
         }
+        void show(u32 full) const;
 
         cf::CfObjectEff* mObj0; // 0x00  point effect
         cf::CfObjectPoint* mObj4; // 0x04  point object (createObject 0x4000)

@@ -239,34 +239,17 @@ void MiniMapTable::PlaceMarkers(u32 row) {
 }
 
 CMiniMapGimmickData::CMiniMapGimmickData() {
-    f32 zero = 0.0f;
     mBdatTable = 0;
-    u32 off = 0;
     mLayout = 0;
-    mScale = zero;
+    mScale = 0.0f;
     mRowCount = 0;
     mFillCursor = 0;
     mMarkerParentPane = 0;
     mEnableTableIndex = 0;
     mLiveRowCount = 0;
-    // Byte-offset cursor; trip count stays 25.
-    for (u32 k = 0; k < 25; k++, off += 8) {
-        mEnableTableA[off + 0] = 0;
-        mEnableTableB[off + 0] = 0;
-        mEnableTableA[off + 1] = 0;
-        mEnableTableB[off + 1] = 0;
-        mEnableTableA[off + 2] = 0;
-        mEnableTableB[off + 2] = 0;
-        mEnableTableA[off + 3] = 0;
-        mEnableTableB[off + 3] = 0;
-        mEnableTableA[off + 4] = 0;
-        mEnableTableB[off + 4] = 0;
-        mEnableTableA[off + 5] = 0;
-        mEnableTableB[off + 5] = 0;
-        mEnableTableA[off + 6] = 0;
-        mEnableTableB[off + 6] = 0;
-        mEnableTableA[off + 7] = 0;
-        mEnableTableB[off + 7] = 0;
+    for (int i = 0; i < 25 * 8; i++) {
+        mEnableTableA[i] = 0;
+        mEnableTableB[i] = 0;
     }
 }
 

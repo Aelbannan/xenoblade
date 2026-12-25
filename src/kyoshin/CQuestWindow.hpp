@@ -23,6 +23,7 @@
 #include "kyoshin/IUIWindow.hpp"
 
 #include "monolib/scn/CScn.hpp"
+#include "kyoshin/CQuestWindowApi.hpp"
 
 // +0x90 object destroyed by Term through its first virtual (vtable +0x8).
 class CQuestWinRes {
@@ -117,6 +118,3 @@ struct CTagProcessor;
 // Retail .sbss pointer (global-scope data symbols are not mangled by MWCC).
 // The object is the real CQuestWindow; CQuestWindow::isOpen reads its +0xDA byte.
 extern CQuestWindow* spQuestWindow;
-
-u32 getQuestWindow();
-void resetQuestWindow();

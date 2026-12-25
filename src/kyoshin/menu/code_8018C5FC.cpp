@@ -19,28 +19,28 @@ static inline bool PartyGaugeLocked() {
 
 namespace cf {
 
-static inline s32 applyGaugeClamped(UnkClass_8018C5FC* gauge, s32 newVal) {
-    if (PartyGaugeLocked()) return gauge->gaugeValue;
+inline s32 UnkClass_8018C5FC::setGauge(s32 newVal) {
+    if (PartyGaugeLocked()) return gaugeValue;
 
-    s32 oldVal = gauge->gaugeValue;
-    gauge->gaugeValue = newVal;
+    s32 oldVal = gaugeValue;
+    gaugeValue = newVal;
 
     if (newVal < 0) {
-        gauge->gaugeValue = 0;
+        gaugeValue = 0;
     } else if (newVal > 0x12c) {
-        gauge->gaugeValue = 0x12c;
+        gaugeValue = 0x12c;
     }
 
-    CCharVoiceMan::enqueuePartyGageVoice(gauge->gaugeValue, oldVal);
+    CCharVoiceMan::enqueuePartyGageVoice(gaugeValue, oldVal);
 
-    s32 clamped = gauge->gaugeValue;
+    s32 clamped = gaugeValue;
     if ((oldVal < 0x64 && clamped >= 0x64) ||
         (oldVal < 0xc8 && clamped >= 0xc8))
     {
         cf::CfSoundMan::playActorSound(0, 0x64, 0, 0, 0.6f);
     }
 
-    return gauge->gaugeValue;
+    return gaugeValue;
 }
 
 UnkClass_8018C5FC::UnkClass_8018C5FC() : gaugeValue(0) {
@@ -91,12 +91,12 @@ void UnkClass_8018C5FC::tickDecay() {
 
 // Add a delta to the party gauge counter, clamp to [0, 300], and return the new value.
 s32 UnkClass_8018C5FC::addClamped(s32 delta) {
-    return applyGaugeClamped(this, gaugeValue + delta);
+    return setGauge(gaugeValue + delta);
 }
 
 // Set the party gauge counter
 s32 UnkClass_8018C5FC::setClamped(s32 val) {
-    return applyGaugeClamped(this, val);
+    return setGauge(val);
 }
 
 } // namespace cf

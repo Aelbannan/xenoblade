@@ -68,12 +68,12 @@ static inline int getEnterStatusKind(int value) {
 }
 
 // Whether any status slot still holds the id.
-static int hasStatusEntry(cf::CBattleState* state, u32 id) {
+inline int cf::CBattleState::hasStatusEntry(u32 id) {
     if (id >= 0x12f) {
         return 0;
     }
     for (int i = 0; i < 0x68; i++) {
-        if (state->mStatus.entries[i].mId == id) {
+        if (mStatus.entries[i].mId == id) {
             return 1;
         }
     }
@@ -403,7 +403,7 @@ void cf::CBattleState::clearGemEntries() {
     for (int i = 0; i < 8; i++, entry++) {
         u32 id = entry->mId;
         memset(entry, 0, sizeof(*entry));
-        if (!hasStatusEntry(this, id)) {
+        if (!hasStatusEntry(id)) {
             this->mStatusBits[id >> 5] &= ~(1 << (id & 0x1F));
         }
     }
@@ -446,7 +446,7 @@ void cf::CBattleState::removeStatusEntry(cf::CBattleStateEntry* entry) {
         this->removeKeyedEntries(&saved);
 
         u16 savedId = saved.mId;
-        if (!hasStatusEntry(this, savedId)) {
+        if (!hasStatusEntry(savedId)) {
             this->mStatusBits[savedId >> 5] &= ~(1 << (savedId & 0x1F));
         }
         this->notifyEntryRemoved(&saved);
@@ -489,7 +489,7 @@ void cf::CBattleState::removeKeyedEntries(cf::CBattleStateEntry* arg) {
         cf::CBattleStateEntry saved = *slot;
         memset(slot, 0, sizeof(*slot));
         u16 savedId = saved.mId;
-        if (!hasStatusEntry(this, savedId)) {
+        if (!hasStatusEntry(savedId)) {
             this->mStatusBits[savedId >> 5] &= ~(1 << (savedId & 0x1F));
         }
         this->notifyEntryRemoved(&saved);
@@ -546,7 +546,7 @@ void cf::CBattleState::clearEntriesByMask(u32 mask) {
             this->notifyEntryRemoved(entry);
             u32 id = entry->mId;
             memset(entry, 0, sizeof(*entry));
-            if (!hasStatusEntry(this, id)) {
+            if (!hasStatusEntry(id)) {
                 this->mStatusBits[id >> 5] &= ~(1 << (id & 0x1F));
             }
         }

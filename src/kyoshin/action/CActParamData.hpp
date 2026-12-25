@@ -76,6 +76,9 @@ enum ActParamRecType {
 
 // Head of every record.
 struct ActParamRecHead {
+    ActParamRecHead* next();
+    const ActParamRecHead* next() const;
+
     u16 mSize;    // 0x00: bytes to the next record
     u16 mType;    // 0x02: ActParamRecType
     u16 mNumber;  // 0x04: number kept in CActParamData::mRecordLog
@@ -87,6 +90,8 @@ struct ActParamRecHead {
 // compiler treat reads through a `const CActParamRec*` parameter as independent of stores, as
 // retail does in checkConditions and openRecord.
 struct CActParamRec {
+    CActParamRec* next();
+
     ActParamRecHead mHead;  // 0x00
     u32 mActionId;          // 0x08: slot in CActParamData::mActions, 0 = only reached by name
     u32 mFlags;             // 0x0C: ActParamFlag
@@ -291,6 +296,16 @@ public:
     // number of names not found.
     int resolveNames(ActParamNameRec* names, ActParamNameRec* rec);
     int clearNameLinks(ActParamNameRec* names, ActParamNameRec* rec);
+    float getPlaySpeed();
+    // The parts of shouldFire: whether an event at frame t is due.
+    bool isPastStart(CActParamTrack* track, float t);
+    bool isInWindow(CActParamTrack* track, float t);
+    bool isAtStart(CActParamTrack* track, float t);
+    bool isAtPoint(CActParamTrack* track, float t);
+    bool isFirstHit(CActParamTrack* track, float t);
+    bool shouldFire(CActParamTrack* track, float t);
+    void fireRequest(CActParamTrack* track, const CfMoveReqParam* rec, int isLeaving);
+    bool shouldFireEnd(CActParamTrack* track, float t, int isLeaving);
 };
 
 // Records with a single value.
@@ -310,6 +325,8 @@ struct ActParamBlendOutRec {
 // Records that carry a name: ACT_REC_NAME the one of its own action, ACT_REC_NEXT_RECORD and
 // ACT_REC_START_CONDITION that of another, with the link to it once it is resolved.
 struct ActParamNameRec : ActParamRecHead {
+    ActParamNameRec* nextName();
+
     char mName[4];               // 0x08: NUL-terminated, may run past 4
     char mTargetName[4];         // 0x0C: the name in ACT_REC_START_CONDITION
     u8 _pad10[0x20 - 0x10];

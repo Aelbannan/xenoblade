@@ -7,8 +7,6 @@
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
-int           isVoiceMemberId(int iter);
-
 // name-guess: the two party-gauge voice IDs (0x659/0x65A) read by advanceA.
 static u32 sPartyGageVoiceIds[2] = { 0x659, 0x65A };
 

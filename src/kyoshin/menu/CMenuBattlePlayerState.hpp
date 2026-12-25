@@ -69,6 +69,7 @@ struct CMenuBattlePlayerStateSlot {
         mLastLevelIconCursor = 0;
     }
     ~CMenuBattlePlayerStateSlot() {}
+    void switchPartyGaugeAnim(nw4r::lyt::AnimTransform* anim);
 
     nw4r::lyt::Layout* mActivateLayout; // +0x00: activation-transition layout (flag 0x40)
     nw4r::lyt::AnimTransform* mActivateAnim; // +0x04: activation-transition anim (with main anim)
@@ -212,4 +213,3 @@ public:
 };
 
 struct CMenuBattleDamageQueue;
-

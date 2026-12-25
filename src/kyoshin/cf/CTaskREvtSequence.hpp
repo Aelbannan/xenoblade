@@ -28,7 +28,6 @@
 #include "libs/monolib/src/scn/CScnItemAnim.hpp"
 
 void gmRemoveByKind(u32 mask);
-u32 isEventPending();
 
 // Names of the members below are guesses from their use (name-guess).
 

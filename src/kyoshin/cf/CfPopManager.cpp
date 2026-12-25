@@ -36,7 +36,7 @@
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "monolib/scn/ScnColi.hpp"
-namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
+#include "kyoshin/menu/CMenuLvUp.hpp"
 
 using cf::CfSpawnPose;
 using cf::CfPartyInfo;
@@ -391,7 +391,6 @@ int cf::CfPopManager::pickSpawnPos(ml::CVec3* out, const ml::CVec3* base, bool o
 
 // Spawns one enemy of a group, null when the player is too far away.
 extern f32 sCurEneReleaseH;
-u32 isInRangeFullY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
 cf::CfObjectEne* cf::CfPopManager::spawnEnemy(u16 id, u16 row, u16 group, CfPopPoint* point) {
     f32 dist;
     bool isScattered;
@@ -562,7 +561,6 @@ int cf::CfPopManager::removeInactiveEnemies() {
 // Marks the points the player is near enough to, and lists those inside range. A point has its own range or the general
 // one, which starts at the edge of its radius.
 extern f32 sCurEneReleaseH;
-u32 isInRangeLowY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
 void cf::CfPopManager::collectNearPoints(const ml::CVec3* pos, f32 scanRange) {
     int paused;
     u32 timeOfDay = getClockTimeOfDay();
@@ -1360,8 +1358,6 @@ void cf::CfPopManager::defeatEnemy(cf::CfObjectEne* ene, u32 isSilent, u32 canDr
     spPopManager->removeFromParty(ene, (int)isSilent, (int)canDrop);
 }
 
-s32 rollBoxContents(u32 row, u32 flag);
-void removeOldestTbox();
 // Sound played for each box roll result (name-guess).
 u16 sPopDropSoundIds[4] = {0, 0x1CC, 0x1CD, 0x1CE};
 

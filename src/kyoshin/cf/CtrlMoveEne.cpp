@@ -20,7 +20,6 @@
 #include "kyoshin/cf/object/CObjectParam.hpp"
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"

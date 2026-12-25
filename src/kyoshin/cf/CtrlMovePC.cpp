@@ -22,7 +22,6 @@
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/code_800B06A4.hpp"
 #include "monolib/scn/CWalker.hpp"
-namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 using cf::CtrlMovePC;
 

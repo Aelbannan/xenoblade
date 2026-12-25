@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/help/CHelp.hpp"
+#include "kyoshin/CQuestWindowApi.hpp"
 
 namespace cf {
 // size: 0xF
@@ -24,6 +25,4 @@ public:
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // CHelpManager singleton is declared (with mLearnedArts @0x16) in
 // kyoshin/cf/CHelpManager.hpp; see that header.
-bool hasQuestWindow();
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-

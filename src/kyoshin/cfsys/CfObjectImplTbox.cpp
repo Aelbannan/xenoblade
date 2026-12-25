@@ -55,11 +55,11 @@ void spawnOpenEffect(cf::CfObjectImplTbox* impl, const ml::CVec3* pos) {
 }
 
 // Starts the glow of the box, not during a battle.
-static inline void attachChildEffect(cf::CfObjectImplTbox* impl) {
+inline void cf::CfObjectImplTbox::attachChildEffect() {
     if (cf::CfGameManager::isInBattle()) {
         return;
     }
-    if (impl->mChild != nullptr) {
+    if (mChild != nullptr) {
         return;
     }
 
@@ -69,14 +69,14 @@ static inline void attachChildEffect(cf::CfObjectImplTbox* impl) {
         return;
     }
 
-    eff->mListener = impl;
-    impl->mChild = eff;
-    eff->setCaster(impl->mDriver, NULL);
-    eff->setObjScale(impl->mDriver->getObjScale());
-    impl->syncChildState(2);
+    eff->mListener = this;
+    mChild = eff;
+    eff->setCaster(mDriver, NULL);
+    eff->setObjScale(mDriver->getObjScale());
+    syncChildState(2);
 
     ml::CCol4 color;
-    impl->mDriver->getAmbientColor(color);
+    mDriver->getAmbientColor(color);
     eff->setColor(&color);
 }
 
@@ -101,7 +101,7 @@ void cf::CfObjectImplTbox::tickState0() {
             target->mSwimDepthOverride = 0.4f;
         }
     } else if (target->mFlags.test(2)) {
-        attachChildEffect(this);
+        attachChildEffect();
     }
 }
 
@@ -110,7 +110,7 @@ void cf::CfObjectImplTbox::tickState1() {
     if (mDriver->mTarget[0] == nullptr) {
         return;
     }
-    attachChildEffect(this);
+    attachChildEffect();
 }
 
 void cf::CfObjectImplTbox::initFields() {

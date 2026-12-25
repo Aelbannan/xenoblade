@@ -103,48 +103,33 @@ static inline void menuVisionSetVisible(nw4r::lyt::Pane* pane, bool visible) {
     }
 }
 
-static inline void menuVisionBegin(CMenuVisionEntry& entry) {
-    entry.mLayout->SetAnimationEnable(entry.mAnimOut, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimRebirth, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimBrightOut, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimChangeOut, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimChangeIn, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimBreak, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimTimeStop, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimIn, true);
-    entry.mAnimIn->SetFrame(0.0f);
-    entry.mExpired = 0;
-    entry.mState = 1;
+inline void CMenuVisionEntry::begin() {
+    mLayout->SetAnimationEnable(mAnimOut, false);
+    mLayout->SetAnimationEnable(mAnimRebirth, false);
+    mLayout->SetAnimationEnable(mAnimBrightOut, false);
+    mLayout->SetAnimationEnable(mAnimChangeOut, false);
+    mLayout->SetAnimationEnable(mAnimChangeIn, false);
+    mLayout->SetAnimationEnable(mAnimBreak, false);
+    mLayout->SetAnimationEnable(mAnimTimeStop, false);
+    mLayout->SetAnimationEnable(mAnimIn, true);
+    mAnimIn->SetFrame(0.0f);
+    mExpired = 0;
+    mState = 1;
     playUISound(0x1C3);
 }
 
-static inline void menuVisionBeginWithoutSecond(CMenuVisionEntry& entry) {
-    entry.mLayout->SetAnimationEnable(entry.mAnimOut, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimRebirth, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimBrightOut, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimChangeOut, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimChangeIn, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimBreak, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimTimeStop, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimIn, true);
-    entry.mAnimIn->SetFrame(0.0f);
-    entry.mExpired = 0;
-    entry.mState = 1;
-    playUISound(0x1C3);
-}
-
-static inline void menuVisionBeginSilent(CMenuVisionEntry& entry) {
-    entry.mLayout->SetAnimationEnable(entry.mAnimOut, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimRebirth, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimBrightOut, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimChangeOut, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimChangeIn, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimBreak, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimTimeStop, false);
-    entry.mLayout->SetAnimationEnable(entry.mAnimIn, true);
-    entry.mAnimIn->SetFrame(0.0f);
-    entry.mExpired = 0;
-    entry.mState = 1;
+inline void CMenuVisionEntry::beginSilent() {
+    mLayout->SetAnimationEnable(mAnimOut, false);
+    mLayout->SetAnimationEnable(mAnimRebirth, false);
+    mLayout->SetAnimationEnable(mAnimBrightOut, false);
+    mLayout->SetAnimationEnable(mAnimChangeOut, false);
+    mLayout->SetAnimationEnable(mAnimChangeIn, false);
+    mLayout->SetAnimationEnable(mAnimBreak, false);
+    mLayout->SetAnimationEnable(mAnimTimeStop, false);
+    mLayout->SetAnimationEnable(mAnimIn, true);
+    mAnimIn->SetFrame(0.0f);
+    mExpired = 0;
+    mState = 1;
 }
 
 static inline void menuVisionReplacePaneImage(nw4r::lyt::Pane* pane, TPLPalette* image) {
@@ -432,29 +417,29 @@ CMenuVision* CMenuVision::create(CProcess* parent, CScn* scn) {
 }
 
 // The picture breaks.
-static inline void menuVisionStartSustain(CMenuVisionEntry& e) {
-    e.mLayout->SetAnimationEnable(e.mAnimTimeStop, false);
-    e.mLayout->SetAnimationEnable(e.mAnimIn, false);
-    e.mLayout->SetAnimationEnable(e.mAnimOut, false);
-    e.mLayout->SetAnimationEnable(e.mAnimRebirth, false);
-    e.mLayout->SetAnimationEnable(e.mAnimBrightOut, false);
-    e.mLayout->SetAnimationEnable(e.mAnimChangeOut, false);
-    e.mLayout->SetAnimationEnable(e.mAnimChangeIn, false);
-    e.mLayout->SetAnimationEnable(e.mAnimBreak, true);
-    e.mAnimBreak->SetFrame(0.0f);
-    e.mState = 5;
+inline void CMenuVisionEntry::startBreak() {
+    mLayout->SetAnimationEnable(mAnimTimeStop, false);
+    mLayout->SetAnimationEnable(mAnimIn, false);
+    mLayout->SetAnimationEnable(mAnimOut, false);
+    mLayout->SetAnimationEnable(mAnimRebirth, false);
+    mLayout->SetAnimationEnable(mAnimBrightOut, false);
+    mLayout->SetAnimationEnable(mAnimChangeOut, false);
+    mLayout->SetAnimationEnable(mAnimChangeIn, false);
+    mLayout->SetAnimationEnable(mAnimBreak, true);
+    mAnimBreak->SetFrame(0.0f);
+    mState = 5;
 }
 
 // Disable/enable pass only (no SetFrame/state latch).
-static inline void menuVisionResetAnims(CMenuVisionEntry& e) {
-    e.mLayout->SetAnimationEnable(e.mAnimTimeStop, false);
-    e.mLayout->SetAnimationEnable(e.mAnimIn, false);
-    e.mLayout->SetAnimationEnable(e.mAnimOut, false);
-    e.mLayout->SetAnimationEnable(e.mAnimRebirth, false);
-    e.mLayout->SetAnimationEnable(e.mAnimBrightOut, false);
-    e.mLayout->SetAnimationEnable(e.mAnimChangeOut, false);
-    e.mLayout->SetAnimationEnable(e.mAnimChangeIn, false);
-    e.mLayout->SetAnimationEnable(e.mAnimBreak, true);
+inline void CMenuVisionEntry::enableBreak() {
+    mLayout->SetAnimationEnable(mAnimTimeStop, false);
+    mLayout->SetAnimationEnable(mAnimIn, false);
+    mLayout->SetAnimationEnable(mAnimOut, false);
+    mLayout->SetAnimationEnable(mAnimRebirth, false);
+    mLayout->SetAnimationEnable(mAnimBrightOut, false);
+    mLayout->SetAnimationEnable(mAnimChangeOut, false);
+    mLayout->SetAnimationEnable(mAnimChangeIn, false);
+    mLayout->SetAnimationEnable(mAnimBreak, true);
 }
 
 // Breaks the chosen pictures, one after another; bit 0x10 breaks picture 4 as well.
@@ -471,7 +456,7 @@ void CMenuVision::restartSlots(int flags) {
         if (e.mState == 4) {
             return;
         }
-        menuVisionStartSustain(e);
+        e.startBreak();
         e.mTimer = 0.0f;
     }
 
@@ -483,7 +468,7 @@ void CMenuVision::restartSlots(int flags) {
         if (e.mState == 4) {
             return;
         }
-        menuVisionStartSustain(e);
+        e.startBreak();
         f32 t = 0.0f;
         if (CMenuVision::sInstance->mEntries[0].mState == 5) {
             t = 8.0f;
@@ -499,7 +484,7 @@ void CMenuVision::restartSlots(int flags) {
         if (e.mState == 4) {
             return;
         }
-        menuVisionStartSustain(e);
+        e.startBreak();
         f32 t = 0.0f;
         if (CMenuVision::sInstance->mEntries[1].mState == 5) {
             t += 1.0f;
@@ -518,7 +503,7 @@ void CMenuVision::restartSlots(int flags) {
         if (e.mState == 4) {
             return;
         }
-        menuVisionStartSustain(e);
+        e.startBreak();
         f32 t = 0.0f;
         if (CMenuVision::sInstance->mEntries[2].mState == 5) {
             t += 1.0f;
@@ -541,9 +526,9 @@ void CMenuVision::restartSlots(int flags) {
         if (e5.mState == 4) {
             return;
         }
-        menuVisionStartSustain(e5);
+        e5.startBreak();
         CMenuVisionEntry& e4 = CMenuVision::sInstance->mEntries[4];
-        menuVisionResetAnims(e4);
+        e4.enableBreak();
         CMenuVision::sInstance->mEntries[4].mAnimBreak->SetFrame(0.0f);
         CMenuVision::sInstance->mEntries[4].mState = 5;
         f32 t = 0.0f;
@@ -682,7 +667,7 @@ void CMenuVision::driveUpdate(int flags) {
                 menuVisionSetVisible(pane, true);
             }
         }
-        menuVisionBegin(entry);
+        entry.begin();
     }
 
     if (flags & 2) {
@@ -760,7 +745,7 @@ void CMenuVision::driveUpdate(int flags) {
         if (image != 0) {
             PaneSetTexPaletteByName(entry.mLayout, "pic_rng", image);
         }
-        menuVisionBeginWithoutSecond(entry);
+        entry.begin();
     }
 
     if (flags & 4) {
@@ -895,7 +880,7 @@ void CMenuVision::driveUpdate(int flags) {
                 menuVisionSetVisible(pane, true);
             }
         }
-        menuVisionBegin(entry);
+        entry.begin();
     }
 
     if (flags & 8) {
@@ -1050,7 +1035,7 @@ void CMenuVision::driveUpdate(int flags) {
                 }
             }
         }
-        menuVisionBegin(entry);
+        entry.begin();
     }
 
     if (flags & 0x10) {
@@ -1064,7 +1049,7 @@ void CMenuVision::driveUpdate(int flags) {
         }
         setLayoutTextBoxNumber(
             entry.mLayout, "txt_time_num", value);
-        menuVisionBeginSilent(entry);
+        entry.beginSilent();
 
         CMenuVisionEntry& barEntry = menu->mEntries[4];
         nw4r::lyt::Pane* bar = barEntry.mLayout->GetRootPane()->FindPaneByName("pic_bar", true);
@@ -1072,7 +1057,7 @@ void CMenuVision::driveUpdate(int flags) {
         size.width = 298.0f * battle->getRatio();
         bar = barEntry.mLayout->GetRootPane()->FindPaneByName("pic_bar", true);
         bar->SetSize(size);
-        menuVisionBegin(barEntry);
+        barEntry.begin();
     }
 }
 

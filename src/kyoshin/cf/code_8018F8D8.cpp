@@ -37,11 +37,9 @@
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/CMiniMap.hpp"  // CMenuMiniMap2::isCreated
 #include "kyoshin/cf/CfNandManager.hpp"  // NandPartySnap / CfNandManager::isQueueBusy
-#include "kyoshin/code_800AA008_Tok.hpp"
+#include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
-
-s32 isNearPopReady();
 
 namespace cf {}
 using namespace cf;

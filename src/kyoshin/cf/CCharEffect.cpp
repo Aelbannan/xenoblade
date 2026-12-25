@@ -8,7 +8,7 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/action/CActParamData.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-#include "kyoshin/code_800AA008_Tok.hpp"
+#include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/code_802B8A3C.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"

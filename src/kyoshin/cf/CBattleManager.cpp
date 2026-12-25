@@ -110,9 +110,6 @@ namespace cf {
 CBattleManager* cf::CBattleManager::spInstance = nullptr;
 }
 
-bool isBattleEventKind1(int);
-int classifyBattleCommand(int);
-
 #include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/CfPopManager.hpp"

@@ -7,9 +7,6 @@
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CUICfManager.hpp"
 
-extern void playUISound(u32);
-extern void countPlayAward(u32);
-
 CMCCylinderGauge::CMCCylinderGauge(nw4r::lyt::ArcResourceAccessor* arg) {
     mArcResourceAccessor = arg;
     mLayout = nullptr;

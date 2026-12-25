@@ -11,7 +11,7 @@
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/CInfoCf.hpp"
-#include "kyoshin/code_800AA008_Tok.hpp"
+#include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/cf/EvtSeqApi.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"

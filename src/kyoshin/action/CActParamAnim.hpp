@@ -329,8 +329,11 @@ public:
     f32 getCollisionRadius() const { return mCollisionRadius; }
     f32 getCollisionHeight() const { return mCollisionHeight; }
     f32 getCollisionOffset() const { return mCollisionOffset; }
+    void startSlotAnim(u32 param, BOOL seed);
+    BOOL isAnimStopped() const;
+    s32 getRequestedActionNo() const;
+    BOOL testInputFlag(u32 mask) const;
 };
-
 
 void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag, int seed);
 extern u8 sAnimGateFlag;
@@ -339,4 +342,3 @@ f32 getAnimMinSpeed();
 u32 testAnimMoveBit(const CActParamAnim* anim);
 // Sets mVelocity.
 void setAnimVelocity(CActParamAnim* anim, const ml::CVec3* pos);
-

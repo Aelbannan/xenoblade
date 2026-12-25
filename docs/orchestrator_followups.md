@@ -8494,3 +8494,14 @@ Xxx_Yyy names left are single helpers, no group: FloorMap_*, CItem_*, CfRes_*, C
 CtrlRemote_GetFixedSize1214, CmText_FindFirstEntry3, PlugTime_GetControllerWord, GetItemMulti_*, Tok_*, and the pool
 anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 
+
+## Batch 125 (2026-12-25, lane w10): one declaration per function, helpers as members
+
+- 57 free functions had two to six hand-written declarations; each now stands once in the header of its unit.
+- 35 file-local helpers are inline members of the class they work on. Their names are guesses, retail has no symbol.
+- updateWeaponPower, levelUpIfDue, CPartsChange findPartNode, CMainMenu showSubBasePanes and CfMapMineManager minePoint
+  stay file-local: they hold string literals. In an inline member the compiler puts a literal into a weak object of its
+  own instead of the string pool, and the code changes. So they were not inline members in retail. Good test for others.
+- CAIAction.hpp must not include CBattleState.hpp: ocUnit.o then emits its RTTI in another order than retail.
+- pushTboxInfo keeps its steps of 0x24, every typed form differs. gGimmickBdatColumns stays const char*.
+- CCol4::set is weak in symbols.txt, as an inline member called out of line.

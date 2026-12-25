@@ -2,7 +2,6 @@
 // record. A TU of its own: retail emits CUIErrMesWin's template members and
 // thunks (end of a TU) right before these functions.
 #include "kyoshin/CErrMesEntry.hpp"
-#include "kyoshin/CErrMesSubImports.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -17,6 +16,7 @@
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/cf/CfRes.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
 
 // ErrWin_ClearSubIfActive (us-802b7bb8) - if the sub-object's active flag is set, run its
 // update (ErrWin_ClearAllLists_58A4); otherwise do nothing.

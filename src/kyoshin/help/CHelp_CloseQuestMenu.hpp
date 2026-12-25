@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/help/CHelp.hpp"
+#include "kyoshin/CQuestWindowApi.hpp"
 
 namespace cf {
 class CHelp_CloseQuestMenu : public CHelpSwitch {
@@ -11,5 +12,3 @@ public:
     virtual int isTriggered();
 };
 } // namespace cf
-
-bool hasQuestWindow();

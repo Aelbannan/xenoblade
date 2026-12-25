@@ -9,8 +9,6 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
 
-float getFrameStep();
-
 CScnItemModel::CScnItemModel(CScn* pParent, nw4r::g3d::ResFileData* resData)
     : CScnItem(pParent, 1), mBoundCenter(0.0f, 0.0f, 0.0f), mBoundRadius(0.0f), mScale(1.0f, 1.0f, 1.0f),
       mPos(0.0f, 0.0f, 0.0f), mBaseRadius(0.0f), mAnimSpeed(1.0f), mCoupled(0), mOwner(0),

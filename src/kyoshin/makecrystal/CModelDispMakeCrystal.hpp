@@ -286,6 +286,3 @@ struct CMCCrystalProb {
     u8 mStreak;   // +0x4 times in a row that colour was drawn
     u8 mActive;   // +0x5 set once the rates are loaded
 };
-
-extern "C" void __construct_array(void*, void*, void*, u32, u32);
-

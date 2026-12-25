@@ -10,7 +10,6 @@
 #include "kyoshin/code_8025FB10.hpp"
 #include "nw4r/g3d/res/g3d_resfile.h"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-#include "kyoshin/code_800AA008_Tok.hpp"
 #include "monolib/scn/CScn.hpp"
 #include <string.h>
 

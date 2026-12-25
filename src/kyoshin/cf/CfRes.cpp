@@ -1,5 +1,5 @@
 #include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/code_800AA008_Tok.hpp"
+#include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "monolib/util/MemManager.hpp"
 

@@ -4,6 +4,7 @@
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // cf::CtrlObjectParamEntry (owner)
 #include <types.h>
+#include "kyoshin/cf/object/CfObjectObj.hpp"
 namespace nw4r { namespace g3d { struct ResFileData; } }
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
@@ -20,21 +21,9 @@ class CActParamAnimGame;
 
 namespace cf { class CPcEffect07; }
 
-bool isBattleEventKind1(int id);
-
 namespace cf { class CfObjectPc; }
-cf::CfObjectPc* getCfObjectPc(cf::CfObject* obj);
-// (findObjectById__Fi is declared by kyoshin/cf/CfSoundMan.hpp)
 
 // Handler-entry table copied to the stack by ObjPc_BattleEventCmdDispatch_75D4 (indexed by the
 // battle id at +0x3F28) and the two typeinfo operands of its __dynamic_cast.
 
 // String table (rodata) referenced by ObjPc_TickPlayer_A458 (substring at +0x3B).
-
-namespace ml {
-namespace math {
-int mtRand(int n);                   // mtRand__Q22ml4mathFi
-}
-}
-
-

@@ -10,6 +10,9 @@ namespace cf { class CfObjectActor; class CfObject; }
 
 // Camera pose: what the event tracks are keyed with.
 struct CamEventPose {
+    // Takes over the pose of a camera.
+    void read(cf::CfCam* cam);
+
     ml::CVec3 pos;     // +0x00
     ml::CVec3 lookat;  // +0x0C
     ml::CVec3 dir;     // +0x18 - angles
@@ -153,4 +156,3 @@ public:
     CamEventPose mPose;       // 0x54 - outgoing pose, start of a blend
     CfCamEventTrack tracks[3];  // 0x7C - position, rotation (or look-at point) and field of view
 };
-

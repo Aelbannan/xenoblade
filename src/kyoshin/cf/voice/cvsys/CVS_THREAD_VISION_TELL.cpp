@@ -14,8 +14,6 @@
 extern s16 visionTellActiveVoiceIds[4];
 extern s16 visionTellInactiveVoiceIds[4];
 
-int isVoiceMemberId(int iter);
-
 namespace cf {
 
 // Factory for CVS_THREAD_VISION_TELL. The priority slot is reserved first,

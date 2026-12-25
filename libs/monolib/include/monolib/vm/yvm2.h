@@ -14,6 +14,7 @@ BOOL vmUnlink(u8* pData);
 void vmExec();
 BOOL vmPluginRegist(const char* name, PluginFuncData* plugin_funcs);
 BOOL vmOCRegist(OCData* pOC);
+void vmBuiltinOCRegist(OCData* pOC);
 void vmStart(u8* pData);
 
 VMThread* vmThreadCreate(SBHeader* pData, u32 funcIndex);
@@ -35,6 +36,7 @@ int vmArgFixedGet(u32 index, VMArg* pArg);
 const char* vmArgStringGet(u32 index, VMArg* pArg);
 u32 vmArgFunctionGet(u32 index, VMArg* pArg);
 VMArg* vmArgArrayGet(u32 index, VMArg* pArg);
+VMArg* vmArrayGet(VMThread* pThread, VMArg* pArg, int index);
 VMArg* vmArgOCGet(u32 index, VMArg* pArg);
 u32 vmDataGet(VMThread* pThread, int startIndex, int length);
 

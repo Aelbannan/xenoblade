@@ -30,7 +30,6 @@
 #include "kyoshin/menu/code_8018C5FC.hpp" // UnkClass_8018C5FC::setClamped
 #include "kyoshin/cf/object/CfObjectModelInline.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
-namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 // name-guess: the neck joint of the character models.
 const char* sMoveNeckJoint = "JUneck";

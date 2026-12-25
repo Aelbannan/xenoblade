@@ -79,6 +79,9 @@ namespace cf{
         static int forwardNodeCall(u32 nodeId, CfObjectMove* voice, int flag);
         static int isNodeActive(u32 arg);
         int checkBattleGauge();
+        void updateAutoTalk();
+        void appendNode(CVS_THREAD* node);
+        void flushNodes();
         u8 mArena[0x200];
         u32 mAllocOffset;
         u32 mHeadOffset;
@@ -113,4 +116,3 @@ extern u16 gmMapId;
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
-

@@ -188,17 +188,13 @@ int SplitStringTrim(char* src, char delim, char** outTokens) {
         i++;
     }
     // Cut the spaces at the end of each part.
-    char** p = outTokens;
-    char* t;
     for (int k = 0; k < count; k++) {
-        t = *p;
-        for (int pos = strlen(t) - 1; pos >= 0; pos--) {
-            if (t[pos] != ' ') {
-                t[pos + 1] = 0;
+        for (int pos = strlen(outTokens[k]) - 1; pos >= 0; pos--) {
+            if (outTokens[k][pos] != ' ') {
+                outTokens[k][pos + 1] = 0;
                 break;
             }
         }
-        p++;
     }
     return count;
 }
@@ -225,12 +221,10 @@ int SplitWStringTrim(wchar_t* src, wchar_t delim, wchar_t** outTokens) {
         p++;
     }
     // Cut the spaces at the end of each part.
-    wchar_t* t;
     for (int k = 0; k < count; k++) {
-        t = outTokens[k];
-        for (int pos = wcslen(t) - 1; pos >= 0; pos--) {
-            if (*(wchar_t*)((u8*)t + pos * 2) != L' ') {
-                t[pos + 1] = 0;
+        for (int pos = wcslen(outTokens[k]) - 1; pos >= 0; pos--) {
+            if (outTokens[k][pos] != L' ') {
+                outTokens[k][pos + 1] = 0;
                 break;
             }
         }

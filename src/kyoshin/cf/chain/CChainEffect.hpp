@@ -3,6 +3,7 @@
 #include <types.h>
 #include "kyoshin/cf/object/IObjectInfo.hpp"
 #include "kyoshin/ObjListAccess.hpp"
+#include "kyoshin/code_800B06A4Api.hpp"
 
 namespace cf {
     class CChainActor;
@@ -39,4 +40,3 @@ int chainUnbindMatchingObjects(s32 id, u32 p2);
 
 cf::CfObjectEff* getObjectEff(cf::CfObject* object);
 class UnkClass_805764CC;
-UnkClass_805764CC* getInstance(void);

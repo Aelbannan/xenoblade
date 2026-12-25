@@ -126,9 +126,6 @@ int NandCheckSave(CfNandSaveImage* image);
 int NandImageMake(CfNandSaveImage* image, bool flag);
 
 class CScn;
-
-
-reslist<cf::TboxInfo>* getTboxInfoList();
 #include "kyoshin/code_80296898.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"

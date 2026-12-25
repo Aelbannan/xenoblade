@@ -29,3 +29,6 @@ public:
 };
 
 } // namespace cf
+
+void clearNpcRowBitmap();
+void refreshNpcRowFlags();

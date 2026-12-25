@@ -4,7 +4,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/code_800AA008_Tok.hpp"
+#include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -687,12 +687,12 @@ cf::CActorMove* cf::CActorParam::getMove() {
     return &this->mMoves[this->mMoveIndex];
 }
 
-static inline void CamEvtReadPose(CamEventPose* pose, cf::CfCam* cam) {
+inline void CamEventPose::read(cf::CfCam* cam) {
     if (cam != 0) {
-        pose->pos = *cam->getCamPos();
-        pose->lookat = *cam->getCamLookat();
-        pose->dir = *cam->getDir();
-        pose->fov = cam->getFov();
+        pos = *cam->getCamPos();
+        lookat = *cam->getCamLookat();
+        dir = *cam->getDir();
+        fov = cam->getFov();
     }
 }
 
@@ -709,7 +709,7 @@ static inline cf::CfObject* CamEvtFindTarget(cf::CfObject* obj) {
 // Append the pose of the follow camera as a key.
 inline void CfCamEventManager::pushCamPose(u16 frame, int kind) {
     CamEventPose pose;
-    CamEvtReadPose(&pose, getActiveCam());
+    pose.read(getActiveCam());
     pushPose(frame, kind, &pose, 0);
 }
 
@@ -973,9 +973,9 @@ cf::CfCam* CfCamEventManager::createSlotCam(u32 first, cf::CfObject* second, int
 
     // Keep the pose of the camera that ends.
     if (first == 0) {
-        if (oldState != 0) CamEvtReadPose(&cfCamEventManagerPtr->mPose, cur);
+        if (oldState != 0) cfCamEventManagerPtr->mPose.read(cur);
     } else {
-        CamEvtReadPose(&cfCamEventManagerPtr->mPose, cur);
+        cfCamEventManagerPtr->mPose.read(cur);
     }
 
     // Make the slot's camera again unless the current one is already of this kind.
@@ -1527,5 +1527,3 @@ void CfCamEventManager::updateSlots() {
         mFxList->apply(slots[mSlotIndex]->mCamera);
     }
 }
-
-

@@ -10,6 +10,7 @@ cf::CVS_THREAD* playHpVoice(cf::CfObjectActor* handle);
 
 // HpVoice.cpp
 int getVoiceMemberId(cf::CfObjectActor* handle);
+int isVoiceMemberId(int iter);
 int collectIdleVoices(cf::CfObjectActor** out, int capacity, cf::CfObjectActor* exclude);
 int countIdleVoices(cf::CfObjectActor* exclude);
 int isVoicePair26(cf::CfObjectActor* a, cf::CfObjectActor* b);

@@ -10,18 +10,25 @@
 
 namespace cf {
 class CfObject;
+class CfObjectColl;
+class CfObjectMap;
 class CfObjectTbox;
 class CfObjectActor;
 class CfObjectEne;
 class CfObjectMove;
 class CfObjectImpl;
 struct CfPartyInfo;
+struct TboxInfo;
 }
+template <typename T> class reslist;
 namespace ml {
 struct CVec3;
 }
 class UnkClass_805764CC;
 struct CfSpawnRecord;
+UnkClass_805764CC* getInstance();
+// The same.
+UnkClass_805764CC* getGameMgr();
 cf::CfObject* findObjectById(int id);
 // Whether the pointer still belongs to a listed object.
 int isLiveObject(cf::CfObject* obj);
@@ -44,6 +51,11 @@ void gmInitManager();
 void gmCallNopA();
 void gmCallNopB();
 bool areObjectsReady();
+// Whether every enemy that should be there is loaded.
+int isPopReady();
+s32 isNearPopReady();
+// Range in which enemies are shown.
+void setMapDispRange(float range);
 void gmSetPopSheet(const char* name);
 void gmSetMapItemEnable(u32 enable);
 // Load the enemy groups and create items, mines and gimmicks.
@@ -54,16 +66,28 @@ void setupPcFrame(u32 itemId, u32 frame);
 extern CFlag32 gEventSequenceFlags;
 // Set or clear event sequence flag 8, never while flag 0x40 is set.
 void maybeNullThenFlag(int on);
+s32 gflagGateMask8();
+// The stored treasure boxes.
+reslist<cf::TboxInfo>* getTboxInfoList();
 // Forget all stored treasure boxes.
 void clearTboxInfoList();
 // Forget the stored data of a treasure box.
 void removeTboxInfo(cf::CfObject* obj);
+// With 20 or more stored boxes, remove the oldest one.
+void removeOldestTbox();
 // Data of the group an enemy belongs to.
 cf::CfPartyInfo* findPartyInfoOf(cf::CfObjectEne* ene);
 // Release the resource with this number from every enemy and NPC.
 void releaseResBySerial(s32 type);
 // Remove the attribute areas with this id (script delAttr).
 void gmRemoveAttrAreas(u32 type);
+// Remove the event areas with this name.
+void gmRemoveEventAreas(const char* name);
+void gmRemoveAllObjects();
+cf::CfObjectColl* gmCreateAttrArea();
+cf::CfObjectMap* gmCreateMap(u32 first, u32 second);
+// Every effect lets go of this resource.
+void detachEffectResource(void* resource);
 // Update all objects; `flag` leaves the enemies out.
 void gmUpdateObjects(cf::CfObjectMove* player, int flag);
 
@@ -102,3 +126,5 @@ cf::CfObject* nextAreaObject(cf::CfObject* obj);
 cf::CfObject* nextTboxObject(cf::CfObject* obj);
 cf::CfObjectActor* findPcByDataId(s32 id);
 cf::CfObjectActor* findEneByDataId(s32 id);
+u32 isInRangeLowY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
+u32 isInRangeFullY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);

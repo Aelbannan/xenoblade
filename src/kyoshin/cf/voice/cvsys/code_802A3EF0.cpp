@@ -16,12 +16,12 @@
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.hpp"
+#include "kyoshin/cf/object/CfObjectObj.hpp"
 
 // Actor handles are cf::CActorParam: idle check = isDead
 // (+0x2BC), target record = getSelectedMove (+0x2A4).
 
 namespace cf { class CfObjectMove; class CfObjectPc; }
-cf::CfObjectPc* getCfObjectPc(cf::CfObject* obj);
 
 extern cf::CCharVoiceMan* spCharVoiceMan;
 int PickVoiceTarget(cf::CfObjectActor* actor);

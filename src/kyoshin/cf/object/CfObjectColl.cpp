@@ -9,7 +9,6 @@
 
 #include "kyoshin/cf/CfGameManager.hpp"
 
-#include "kyoshin/code_800AA008_Tok.hpp"
 #include "types.h"
 #include "monolib/core/CDrawGX.hpp"
 #include "monolib/scn/CScnTexWorkMan.hpp"

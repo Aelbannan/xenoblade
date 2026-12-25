@@ -72,8 +72,6 @@ public:
 };
 
 class IUIWindow;
-bool hasQuestWindow();
-
 
 class CScn;
 

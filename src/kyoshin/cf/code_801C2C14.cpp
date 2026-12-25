@@ -47,25 +47,20 @@ public:
 char sAxManagerBusBoundsFmt[] = "bus is out of bounds(%d)\n%d <= bus < %d not satisfied.";
 char sAxManagerFileName[] = "AxManager.h";
 
-
-namespace {
-
 // Takes the effect of a slot off its bus, frees its work buffer and marks the slot as unused.
-inline void ClearSlotEffect(FxSoundSlot* slot) {
-    if (!slot->mWorkBuffer)
+inline void FxSoundSlot::clearEffect() {
+    if (!mWorkBuffer)
         return;
     nw4r::snd::detail::AxManager::GetInstance()
-        .ClearEffect((nw4r::snd::AuxBus)slot->mBusId, 0);
-    if (slot->mFxType == 0)
-        slot->mReverb.ReleaseWorkBuffer();
-    else if (slot->mFxType == 1)
-        slot->mChorus.ReleaseWorkBuffer();
-    else if (slot->mFxType == 2)
-        slot->mDelay.ReleaseWorkBuffer();
-    slot->mWorkBuffer = nullptr;
+        .ClearEffect((nw4r::snd::AuxBus)mBusId, 0);
+    if (mFxType == 0)
+        mReverb.ReleaseWorkBuffer();
+    else if (mFxType == 1)
+        mChorus.ReleaseWorkBuffer();
+    else if (mFxType == 2)
+        mDelay.ReleaseWorkBuffer();
+    mWorkBuffer = nullptr;
 }
-
-} // namespace
 
 // FX-slot constructor: the parameter blocks take the nw4r defaults and the
 // three DPL2 effects are constructed (member order), then the slot header is
@@ -102,7 +97,7 @@ FxSoundSlot::FxSoundSlot() {
 // FX-slot destructor: clears any active effect; the three DPL2 members are
 // then destroyed (their inline dtors shut down and release the work buffer).
 FxSoundSlot::~FxSoundSlot() {
-    ClearSlotEffect(this);
+    clearEffect();
 }
 
 // Puts an effect on a slot: ends the one it has, passes the stored parameters on, starts the new one with the buffer
@@ -174,8 +169,8 @@ FxSoundPair::FxSoundPair() {
 
 // Clears both slots' active effects before the slot array is destroyed.
 FxSoundPair::~FxSoundPair() {
-    ClearSlotEffect(&mSlot[0]);
-    ClearSlotEffect(&mSlot[1]);
+    mSlot[0].clearEffect();
+    mSlot[1].clearEffect();
 }
 
 int FxSoundPair::clearEffect(int index, int frame) {

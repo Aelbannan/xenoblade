@@ -22,17 +22,10 @@
 #include "kyoshin/code_8028130C.hpp"  // scenario-log helpers (owning header)
 #include "kyoshin/cf/CfMapItemManager.hpp"
 
-int classifyBattleCommand(int);
-bool isBattleStatusValid(unsigned int);
-
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/CPcEffect07.hpp"
-
-
-int getArtsTier(int x);
-
 
 
 

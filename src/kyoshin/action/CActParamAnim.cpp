@@ -351,17 +351,17 @@ u32 CActParamAnim::getActionNo() {
 }
 
 // Starts slot action `param`; `seed` is the value for mForceMain when that is still 0.
-static inline void startSlotAnim(CActParamAnim* anim, u32 param, BOOL seed) {
+inline void CActParamAnim::startSlotAnim(u32 param, BOOL seed) {
     int local;
-    if (anim->mForceMain == 0) {
-        anim->mForceMain = seed;
+    if (mForceMain == 0) {
+        mForceMain = seed;
     }
-    anim->mFlags.reset(0x200);
-    u32 ret = anim->mData.startAction(&local, param, anim->mForceMain,
-                              anim->mData.getActionId() == 1 && !anim->mData.mMain.mFlags.test(ACT_FLAG_MOVE_B) &&
-                                  !anim->mData.mMain.mFlags.test(ACT_FLAG_MOVE_A));
-    anim->switchSubAnim(local, ret, anim->mData.mMain.mAnim, 0);
-    anim->mFlags.reset(0x200);
+    mFlags.reset(0x200);
+    u32 ret = mData.startAction(&local, param, mForceMain,
+                              mData.getActionId() == 1 && !mData.mMain.mFlags.test(ACT_FLAG_MOVE_B) &&
+                                  !mData.mMain.mFlags.test(ACT_FLAG_MOVE_A));
+    switchSubAnim(local, ret, mData.mMain.mAnim, 0);
+    mFlags.reset(0x200);
 }
 
 // Starts slot action `anim` (0x2D and 0x2E become action 2 while an action waits for its frame). `noBlend` skips
@@ -372,7 +372,7 @@ void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag, int seed)
     if (obj->mFlags.test(0x40000) && anim == 0x12) return;
     if (obj->mIsActionLatched != 0 && anim - 0x2D <= 1) {
         obj->mData.clearActionWindow();
-        startSlotAnim(obj, 2, !obj->mData.hasOverlay());
+        obj->startSlotAnim(2, !obj->mData.hasOverlay());
         return;
     }
     obj->mStartBranch = tag;
@@ -615,11 +615,11 @@ u32 CActParamAnim::getCurrentActionId() {
 
 // Anim-stopped test shared by the start gates and the heading/leaf updates:
 // no owner, zero anim speed, or a spent scaled remaining time.
-static inline BOOL isAnimStopped(const CActParamAnim* anim) {
-    if (anim->mInput == NULL) return TRUE;
-    f32 speed = anim->mMoveScale;
+inline BOOL CActParamAnim::isAnimStopped() const {
+    if (mInput == NULL) return TRUE;
+    f32 speed = mMoveScale;
     if (0.0f == speed) return TRUE;
-    return anim->mInput->mMoveRate * anim->mMaxSpeed < 0.1f;
+    return mInput->mMoveRate * mMaxSpeed < 0.1f;
 }
 
 // Turns the input of the controller into the heading and the step of this frame. The heading is absolute, or
@@ -637,12 +637,12 @@ void CActParamAnim::updateInputMove() {
     if (this->mInput->isMoveAngleAbsolute() != 0) {
         // While running, adopt the owner's heading; once stopped fall back
         // to mRotY under the hold flag.
-        if (!isAnimStopped(this)) {
+        if (!isAnimStopped()) {
             this->mHeading = saved;
         } else if (this->mFlags.test(0x400)) {
             this->mHeading = this->mRotY;
         }
-    } else if (!isAnimStopped(this)) {
+    } else if (!isAnimStopped()) {
         // Take the heading from the horizontal direction the camera looks in.
         CScnItemCamera* eye = this->mModel->mParent->findCamera(-1);
         CScnItemCamera* aim = this->mModel->mParent->findCamera(-1);
@@ -712,7 +712,7 @@ void CActParamAnim::updatePlaySpeed() {
             this->mLastFramesMoveA = 0.0f;
         }
     }
-    if (isAnimStopped(this)) {
+    if (isAnimStopped()) {
         this->mIdleFrames = this->mIdleFrames + this->getAnimPlayRate();
     } else {
         this->mIdleFrames = 0.0f;
@@ -847,7 +847,7 @@ int CActParamAnim::startNextAction(u32 param, u32 arg2) {
 // Start `param` while the anim is running (0x100 data flag set, owner not busy).
 int CActParamAnim::startIfMoving(u32 param) {
     if (!mData.mMain.mFlags.test(ACT_FLAG_MAY_MOVE)) return 0;
-    if (!isAnimStopped(this) && (mInput->mInputFlags & 2) == 0) {
+    if (!isAnimStopped() && (mInput->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
@@ -856,7 +856,7 @@ int CActParamAnim::startIfMoving(u32 param) {
 
 // Start `param` once the anim has stopped, unless the owner is busy.
 int CActParamAnim::startIfStopped(u32 param) {
-    if (isAnimStopped(this) && (mInput->mInputFlags & 2) == 0) {
+    if (isAnimStopped() && (mInput->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
@@ -917,44 +917,44 @@ void CActParamAnim::clrAnimEff() {
     this->mLatchedActionNo = 0;
 }
 
-static inline s32 effTimer(const CActParamAnim* anim) {
-    return anim->mInput != NULL ? anim->mInput->mActionNo : anim->mActionNo;
+inline s32 CActParamAnim::getRequestedActionNo() const {
+    return mInput != NULL ? mInput->mActionNo : mActionNo;
 }
 
 int CActParamAnim::checkDelayedAnim() {
     if (mActionFrames < 1) return 0;
     if (mIsActionLatched != 0 && getAttachedAnimTime() >= (f32)mData.getActionStartFrame()) {
         mData.clearActionWindow();
-        startSlotAnim(this, 2, !mData.hasOverlay());
+        startSlotAnim(2, !mData.hasOverlay());
         return 1;
     }
     if (mData.getActionStartFrame() < 0) return 0;
     if (mInput != NULL && (mInput->mInputFlags & 2) == 0) return 0;
-    if (effTimer(this) < 7 || effTimer(this) > 0x2F) return 0;
+    if (getRequestedActionNo() < 7 || getRequestedActionNo() > 0x2F) return 0;
     if (mData.getActionLatchFrame() >= 0) {
         f32 time = getAttachedAnimTime();
         if ((f32)mData.getActionStartFrame() > time) {
             mIsActionLatched = 1;
-            mLatchedActionNo = effTimer(this);
+            mLatchedActionNo = getRequestedActionNo();
         } else {
             mData.clearActionWindow();
-            startSlotAnim(this, 2, !mData.hasOverlay());
+            startSlotAnim(2, !mData.hasOverlay());
             return 1;
         }
     }
     return 0;
 }
 
-static inline BOOL testOwnerFlag(const CActParamAnim* anim, u32 mask) {
-    CActInput* owner = anim->mInput;
+inline BOOL CActParamAnim::testInputFlag(u32 mask) const {
+    CActInput* owner = mInput;
     if (owner == NULL) return FALSE;
-    return !isAnimStopped(anim) && (owner->mInputFlags & mask) != 0;
+    return !isAnimStopped() && (owner->mInputFlags & mask) != 0;
 }
 
 // The startFlag*Anim gates: start `param` when the anim is running and the
 // owner has the given flag set, unless the owner is busy (flag 0x2).
 int CActParamAnim::startIfMoveForward(u32 param) {
-    if (testOwnerFlag(this, 0x2000) && (mInput->mInputFlags & 2) == 0) {
+    if (testInputFlag(0x2000) && (mInput->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
@@ -962,7 +962,7 @@ int CActParamAnim::startIfMoveForward(u32 param) {
 }
 
 int CActParamAnim::startIfMoveLeft(u32 param) {
-    if (testOwnerFlag(this, 0x800) && (mInput->mInputFlags & 2) == 0) {
+    if (testInputFlag(0x800) && (mInput->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
@@ -970,7 +970,7 @@ int CActParamAnim::startIfMoveLeft(u32 param) {
 }
 
 int CActParamAnim::startIfMoveRight(u32 param) {
-    if (testOwnerFlag(this, 0x400) && (mInput->mInputFlags & 2) == 0) {
+    if (testInputFlag(0x400) && (mInput->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
@@ -978,7 +978,7 @@ int CActParamAnim::startIfMoveRight(u32 param) {
 }
 
 int CActParamAnim::startIfMoveBack(u32 param) {
-    if (testOwnerFlag(this, 0x1000) && (mInput->mInputFlags & 2) == 0) {
+    if (testInputFlag(0x1000) && (mInput->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
@@ -1970,4 +1970,3 @@ bool CActParamAnim::startClimbOn(u32 type, u32 state) { return false; }
 bool CActParamAnim::startIfShallowWater(u32 type) { return false; }
 
 bool CActParamAnim::startIfDeepWater(u32 type) { return false; }
-

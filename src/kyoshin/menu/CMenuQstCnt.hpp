@@ -61,6 +61,3 @@ public:
     QstEntry mSelEntry;                  // 0x194
     u8  mReady;                            // 0x19C ready flag (set at end of Init)
 };
-
-extern "C" void __construct_array(void*, void*, void*, u32, u32);
-

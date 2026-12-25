@@ -29,6 +29,9 @@ class CScnItemCamera;
 #include <revolution/vi/vi.h>
 
 u32 isEventPending();
+void setAutoSleep(u32 value);
+// Lets the sequence start that waits (FLAG_HOLD_START).
+void evtReleaseSeqStart();
 
 class CScnNw4r;
 class CView;

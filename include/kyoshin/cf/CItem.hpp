@@ -36,6 +36,9 @@
 
 // Rebuild the item-box tables / clear the per-slot counts (CItem.cpp).
 u16 getItemKindFromFamily(u16 param);
+u16 getItemNameIdFromFamily(u16 value);
+// Rolls the contents of a treasure box, 0 for nothing.
+s32 rollBoxContents(u32 row, u32 flag);
 
 // Per-category name tables indexed by (itemWord >> 7) & 7.
 extern const char* sItemNameTableA[7];
@@ -483,4 +486,3 @@ namespace cf { struct CtrlObjectParamEquipStats; }
 // Item record / slot helpers (CItem.cpp).
 void CItem_lookupItemIdColumns(BdatHeader* h, u32 row);
 void CItem_lookupNameColumns(BdatHeader* h, u32 row);
-

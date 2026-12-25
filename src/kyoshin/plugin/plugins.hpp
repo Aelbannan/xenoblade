@@ -7,20 +7,18 @@
 #include "kyoshin/plugin/pluginPad.hpp"
 #include "kyoshin/plugin/pluginVoice.hpp"
 #include "kyoshin/plugin/pluginUi.hpp"
+#include "kyoshin/plugin/ocThread.hpp"
+#include "kyoshin/plugin/ocMsg.hpp"
+#include "kyoshin/plugin/pluginCfs.hpp"
+#include "kyoshin/plugin/pluginTime.hpp"
+#include "kyoshin/plugin/ocCfp.hpp"
+#include "kyoshin/plugin/ocUnit.hpp"
+#include "kyoshin/plugin/ocBuiltin.hpp"
+#include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/plugin/pluginCam.hpp"
 
-void ocThreadRegist();
-void ocMsgRegist();
-void pluginCfsRegist();
-void pluginTimeRegist();
 void pluginSndRegist();
-void ocCfpRegist();
 void pluginHelpRegist();
 void pluginEveRegist();
 void pluginBtlRegist();
-void ocUnitRegist();
-void ocBuiltinRegist();
-void ocBdatRegist();
-
-// Defined with C++ linkage in their owning TUs.
 void pluginUnitRegist();
-void pluginCamRegist();

@@ -90,6 +90,7 @@ public:
     void scrollLods(f32 step);
     void resetLods();
     bool pollNamePost(u16 id);
+    void respawnStep3Enemies();
 
     bool isFlag(u32 mask) const { return (mStateFlags & mask) != 0; }
     // Linked peer (mPeer) is absent or not fading in (flag 0x2).
@@ -147,4 +148,3 @@ public:
 
 #include "kyoshin/cf/CfMapObjList.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-

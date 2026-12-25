@@ -136,11 +136,4 @@ namespace cf { class CObjectState; struct CBattleStateEntry; }
 // Imports used by CAIAction.cpp
 #include "kyoshin/cf/CfMapItemManager.hpp" // testActorStatus
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-u16 getItemNameIdFromFamily(u16 value);   // CItem.cpp
 #include "kyoshin/plugin/ocBdat.hpp"
-// Canonical declarations for the two CBattleState.cpp helpers (CBattleManager and
-// CActorParam pass the CBattleState sub-object as an opaque pointer).
-bool isBattleStatusKind1(int value);
-
-namespace cf { class CfObject; }
-cf::CfObject* firstPcObject();

@@ -81,6 +81,8 @@ extern TextKeyword sCmTextKeywords[6];
 int decodeSjisChar(const char* str, int* type, int* len);
 int splitLineIntoWords(char* str, char** out, int maxLen); // out: start of each word
 void parseTextTable(const char* text, CmTextTable* buf);
-void registerTextCallback(void (*callback)(void), u8 flag);
+void initTextCallbacks();
+void registerTextCallback(void (*callback)(), u8 flag);
+void dispatchTextCallbacks();
 // Debug text print (x, y, format, ...), empty in retail.
 void textDebugPrint(...);

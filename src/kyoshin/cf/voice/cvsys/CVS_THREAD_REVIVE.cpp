@@ -8,8 +8,6 @@
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
-int isVoiceMemberId(int iter);
-
 namespace cf {
 
 // Factory for CVS_THREAD_REVIVE. Both owners must have their factory-active

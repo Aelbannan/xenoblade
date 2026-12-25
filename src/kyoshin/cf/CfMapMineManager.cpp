@@ -39,13 +39,13 @@ int CfMapMineManager::rollCount(u32 row) {
 }
 
 // Show the point's map object with ore (full) or mined out.
-static inline void showPoint(const MinePoint* pt, u32 full) {
-    if (pt->mFlagLod) {
+inline void MinePoint::show(u32 full) const {
+    if (mFlagLod) {
         u32 frames = (gmGameFlags & 0x100000) ? 0 : 160;
-        CTaskLOD::fadeLOD(pt->mPointId1C, full, frames);
+        CTaskLOD::fadeLOD(mPointId1C, full, frames);
     } else {
         cf::CfObjectObj* object =
-            static_cast<cf::CfObjectObj*>(cf::CfMapObjList::getEntry(pt->mPointId1C));
+            static_cast<cf::CfObjectObj*>(cf::CfMapObjList::getEntry(mPointId1C));
         if (object != NULL) {
             object->setMoveId(full ? 1 : 2);
         }
@@ -298,11 +298,11 @@ void CfMapMineManager::ScanPoints() {
             FillPointFromRow(row, &found->mItem, 0);
             if (found->mItem.mTimer14 < ml::epsilon) {
                 RespawnPoint(&found->mItem);
-                showPoint(&found->mItem, 1);
+                found->mItem.show(1);
             } else if (area == found->mItem.mArea1E && sub == found->mItem.mAreaSub1F &&
                        hasNoActivePoint(found->mItem.mPointId1C, found->mItem.mArea1E,
                                             found->mItem.mAreaSub1F)) {
-                showPoint(&found->mItem, 0);
+                found->mItem.show(0);
             }
         } else if (FillPointFromRow(row, &point, 1)) {
             RespawnPoint(&point);
@@ -330,7 +330,7 @@ void CfMapMineManager::UpdatePoint(MinePoint* pt) {
     if (pt->mFlagCount == 0 && area == pt->mArea1E && sub == pt->mAreaSub1F) {
         pt->mFlagCount = rollCount(pt->mFlagId);
         if (pt->mFlagCount != 0) {
-            showPoint(pt, 1);
+            pt->show(1);
         }
         RespawnPoint(pt);
     }
@@ -448,7 +448,7 @@ static inline void minePoint(MinePoint* pt) {
         pt->mObj4 = NULL;
     }
     if (!pt->mFlagLod || cf::CfMapMineManager::hasNoActivePoint(pt->mPointId1C, pt->mArea1E, pt->mAreaSub1F)) {
-        showPoint(pt, 0);
+        pt->show(0);
     }
     pt->mTimer14 = 60.0f * (30.0f * getBdatStringColumnValue(
                                         cf::CfBdat::getCurMineList(), "reset_time",

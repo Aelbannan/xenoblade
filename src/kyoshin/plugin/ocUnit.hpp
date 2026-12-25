@@ -16,8 +16,6 @@
 #include "kyoshin/code_801862C0.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-extern "C" VMArg* vmArrayGet(VMThread* pThread, VMArg* pArray, int index);
-
 void ocUnitRegist();
 
 bool isValid();

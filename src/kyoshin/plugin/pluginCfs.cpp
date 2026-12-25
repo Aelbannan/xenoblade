@@ -34,12 +34,6 @@
 // code_800B06A4.cpp .sbss wait-pop timer (no owner header declares it).
 extern f32 sPopWaitTime;
 
-// Imports whose definitions are C-linkage functions in other units (no owner
-// header declares them yet).
-void gmRemoveEventAreas(const char*);
-int isPopReady();
-
-
 // Destination map and area, the ends and the radius of the trigger, the two ends of the line the
 // party arrives on; then optional: direction on arrival in degrees (360 keeps that of the leader),
 // a name that the area does not keep, enable flag, and the BGM of the destination for the day and the night.

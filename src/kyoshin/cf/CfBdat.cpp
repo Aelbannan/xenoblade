@@ -12,7 +12,6 @@ char gBdatPcColumn[8] = "pc1";
 #include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/code_800AA008_Tok.hpp"
 
 cf::CfBdat::~CfBdat() {}
 

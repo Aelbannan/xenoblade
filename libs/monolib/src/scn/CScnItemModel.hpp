@@ -273,3 +273,6 @@ nw4r::g3d::ChrAnmResult* evalModelNodeAnim(CScnItemModel* model, const char* nam
 // Lets the node `name` swing after the movement of the model, or stops that.
 void setModelSwingNode(CScnItemModelNw4r* model, const char* name, u32 enable);
 void setModelSwingRates(CScnItemModelNw4r* model, const char* name, f32 spring, f32 damping);
+
+// Animation frames per video frame. (name-guess)
+float getFrameStep();

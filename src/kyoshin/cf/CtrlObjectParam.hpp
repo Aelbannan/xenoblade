@@ -14,6 +14,7 @@
 #include "kyoshin/CItemBoxInfo.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/cf/CItem.hpp"
 
 struct CItemData;
 
@@ -24,8 +25,6 @@ extern cf::CtrlObjectParamWork* spCtrlObjectParamWork;    // the save data being
 
 extern f32 sCurEneDispR;
 extern const char* sCtrlObjParamStatNames[4];  // stat column names (growStatsTo)
-
-u16 getItemNameIdFromFamily(u16 value);                                        // CItem.cpp (arts level lookup)
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"                                // CfGameManager.cpp (resource lookup)
 
@@ -355,4 +354,3 @@ namespace cf {
         u32  mLastTalkNpc;               // 0x3A388 set by the scripts
     };  // total 0x3A38C
 } // namespace cf
-

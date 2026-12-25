@@ -33,3 +33,6 @@ struct CErrMesEntry {
     void regEntryS2(cf::CfObjectActor* owner);
     void regEntryS3(cf::CfObjectActor* owner);
 };
+
+// CErrMesSub.cpp
+int pickErrMesVoiceId(cf::CfObjectActor* a, cf::CfObjectActor* b, cf::CfObjectActor* c);

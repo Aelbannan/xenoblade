@@ -1,10 +1,6 @@
 #include "kyoshin/plugin/ocBuiltin.hpp"
 #include <cstring>
 
-extern "C" {
-void vmBuiltinOCRegist(OCData* pOC);
-}
-
 int isExistProperty(VMThread* pThread, int handle, OCData* pOC) {
     VMArg arg;
     VMArg* ptr = vmArgPtrGet(pThread, 1);

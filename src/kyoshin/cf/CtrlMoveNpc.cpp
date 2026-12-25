@@ -10,7 +10,6 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/CtrlNpc.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
-namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "monolib/scn/code_804BC9EC.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 

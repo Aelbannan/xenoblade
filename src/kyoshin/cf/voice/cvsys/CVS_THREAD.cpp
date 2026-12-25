@@ -28,27 +28,6 @@ float sVoiceVolumeScale = 1.0f;
 float sVoiceRange = 30.0f;
 float sVoiceRangeFar = 1000.0f;
 
-// Inline thread helpers shared by the virtuals and the C-ABI entry points.
-static inline int isVoicePlaying(cf::CVS_THREAD* thread) {
-    if (thread->mTarget != 0 && thread->mTargetSub >= 0) {
-        int active = ((cf::CfObjectMove*)thread->mTarget)->isVoicePlaying(thread->mTargetSub);
-        if (!active) {
-            thread->mTarget = 0;
-            thread->mTargetSub = -1;
-        }
-        return active;
-    }
-    return 0;
-}
-
-static inline void stopVoice(cf::CVS_THREAD* thread) {
-    if (thread->mTarget != 0) {
-        ((cf::CfObjectMove*)thread->mTarget)->stopVoice();
-    }
-    thread->mTarget = 0;
-    thread->mTargetSub = -1;
-}
-
 static inline int requestSceneVoice(cf::CfObjectMove* voice, int voiceId, int priority) {
     if (voiceId < 0) {
         return 0;
@@ -77,7 +56,7 @@ void cf::CVS_THREAD::runHandler() {
 
 void cf::CVS_THREAD::PlayThreadVoice() {
     mState = &voiceNoop;
-    if (isVoicePlaying(this)) {
+    if (isThreadVoiceActive()) {
         mTarget = 0;
         mTargetSub = -1;
     }
@@ -85,7 +64,7 @@ void cf::CVS_THREAD::PlayThreadVoice() {
 
 void cf::CVS_THREAD::DetachThreadVoice(cf::CfObjectMove* voice) {
     if (mTarget != 0 && mTarget == voice) {
-        stopVoice(this);
+        stopThreadVoice();
     }
 }
 
@@ -107,16 +86,28 @@ int RequestVoicePlayback(cf::CfObjectMove* voice, int voiceId, int priority) {
 }
 
 void cf::CVS_THREAD::stopThreadVoice() {
-    stopVoice(this);
+    if (mTarget != 0) {
+        mTarget->stopVoice();
+    }
+    mTarget = 0;
+    mTargetSub = -1;
 }
 
 // Stops the voice of a thread.
 void cf::CVS_THREAD::releaseThreadVoice() {
     if (mTarget != 0) {
-        ((cf::CfObjectMove*)mTarget)->stopVoice();
+        mTarget->stopVoice();
     }
 }
 
 int cf::CVS_THREAD::isThreadVoiceActive() {
-    return isVoicePlaying(this);
+    if (mTarget != 0 && mTargetSub >= 0) {
+        int active = mTarget->isVoicePlaying(mTargetSub);
+        if (!active) {
+            mTarget = 0;
+            mTargetSub = -1;
+        }
+        return active;
+    }
+    return 0;
 }

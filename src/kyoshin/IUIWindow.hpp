@@ -25,6 +25,7 @@ public:
           mForceClose(0), mIsBlocking(1), mObjectId(0) {}
 
     virtual ~IUIWindow() {}
+    s32 getSelectNum();
 
     nw4r::lyt::Layout* mLayout; // 0x54 built in Init
     void* mField58;             // 0x58

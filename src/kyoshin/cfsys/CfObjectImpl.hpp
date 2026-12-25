@@ -281,6 +281,7 @@ public:
     void syncChildState(s16 state);
     void tickState0();
     void tickState1();
+    void attachChildEffect();
 
     // Per-state tick handlers, indexed by mState.
     static StateFn sStateFuncs[2];

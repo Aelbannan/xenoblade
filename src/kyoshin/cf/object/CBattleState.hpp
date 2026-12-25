@@ -119,6 +119,7 @@ namespace cf {
         CBattleStateEntry* lookupStatusEntry(u32 id);
         CBattleStateEntry* findTopStatusEntry(u32 id);
         CBattleStateEntry* matchStatusEntry(u32 id, u32 a, u32 b, u32 c);
+        int hasStatusEntry(u32 id);
 
         u16 mAntiState;
         u16 mResiState;
@@ -165,3 +166,8 @@ inline cf::CBattleStateEntry* cf::CBattleState::getBuffEntry(int index) {
 inline cf::CBattleStateEntry* cf::CBattleState::getEntryByIndex(int index) {
     return this->getStatusSlot(index);
 }
+
+bool isBattleStatusKind1(int value);
+bool isBattleEventKind1(int id);
+int classifyBattleCommand(int id);
+bool isBattleStatusValid(unsigned int id);

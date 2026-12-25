@@ -24,8 +24,6 @@
 #include "kyoshin/menu/CMenuGetItemMulti.hpp"
 #include "kyoshin/CSystemWindow.hpp"
 
-extern void playUISound(u32);
-
 CMenuQstCnt* CMenuQstCnt::sInstance;
 
 CMenuQstCnt::CMenuQstCnt(CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e)
@@ -302,4 +300,3 @@ void CMenuQstCnt::RefreshDisplay() {
     setLayoutTextBoxNumber(mLayout, "txt_value00", mSelEntry.count);
     setLayoutTextBoxNumber(mLayout, "txt_value01", mSelEntry.goal);
 }
-

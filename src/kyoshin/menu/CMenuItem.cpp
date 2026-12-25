@@ -27,7 +27,6 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 #include "kyoshin/CArtsInfo.hpp"
-extern void playUISound(u32);
 
 CMenuItem::~CMenuItem() {}
 

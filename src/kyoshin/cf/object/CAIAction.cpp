@@ -695,7 +695,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
         if (mOwner->isStatusActive(0xCA))
             return 0;
         int idx = out->entry.mType - 0x56;
-        if (((u16*)mOwner->getAttackSet())[(s16)idx] != 0) {
+        if (mOwner->getAttackSet()->getArtsId(idx) != 0) {
             out->mArts = mOwner->getAttackSet()->getAtkParam(idx);
             out->mArtsSlot = idx;
             return 1;
@@ -1028,7 +1028,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                 int buf[6];
                 int n = 0;
                 for (int i = 0; i < 6; i++) {
-                    if (((u16*)mOwner->getAttackSet())[(s16)i] != 0)
+                    if (mOwner->getAttackSet()->getArtsId(i) != 0)
                         { buf[n] = i; n++; }
                 }
                 if (n != 0) {
@@ -1036,7 +1036,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                     idx = in->mArtsSlot;
                 }
             }
-            if (((u16*)mOwner->getAttackSet())[(s16)idx] != 0) {
+            if (mOwner->getAttackSet()->getArtsId(idx) != 0) {
                 in->mArts = mOwner->getAttackSet()->getAtkParam(idx);
             } else {
                 in->mReason = 9;
@@ -1121,7 +1121,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
     case cf::CAIActionEntry::AI_ACTION_ATTACK_SLOT_0: case cf::CAIActionEntry::AI_ACTION_ATTACK_SLOT_1: case cf::CAIActionEntry::AI_ACTION_ATTACK_SLOT_2: {
         if (in->mArts == 0) {
             int idx = in->entry.mType - 0x56;
-            if (((u16*)mOwner->getAttackSet())[(s16)idx] != 0) {
+            if (mOwner->getAttackSet()->getArtsId(idx) != 0) {
                 in->mArts = mOwner->getAttackSet()->getAtkParam(idx);
             } else {
                 in->mReason = 9;

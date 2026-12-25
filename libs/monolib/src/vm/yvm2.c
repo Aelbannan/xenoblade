@@ -614,7 +614,7 @@ VMArg* vmArgArrayGet(u32 index, VMArg* pArg){
 static BOOL getArray(VMThread* pThread, VMArg* pArg, int index, void** pArray);
 static BOOL setArray(VMThread* pThread, VMArg* pArg, int index, VMArg* value);
 
-void* vmArrayGet(VMThread* pThread, VMArg* pArg, int index){
+VMArg* vmArrayGet(VMThread* pThread, VMArg* pArg, int index){
     void* array;
     if(!getArray(pThread, pArg, index, &array)) vmHalt();
     return array;

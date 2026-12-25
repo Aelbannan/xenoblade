@@ -1017,8 +1017,8 @@ void CMenuBattlePlayerState::BpsStateActivateSlot(CMenuBattlePlayerStateSlot* sl
     }
 }
 // Replace the party gauge's animation and start it from the beginning.
-inline void switchPartyGaugeAnim(CMenuBattlePlayerStateSlot* slot, nw4r::lyt::AnimTransform* anim) {
-    nw4r::lyt::Layout* layout = slot->mPartyGaugeLayout;
+inline void CMenuBattlePlayerStateSlot::switchPartyGaugeAnim(nw4r::lyt::AnimTransform* anim) {
+    nw4r::lyt::Layout* layout = mPartyGaugeLayout;
     layout->Animate(0);
     layout->UnbindAllAnimation();
     layout->BindAnimation(anim);
@@ -1261,11 +1261,11 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         if (slot->mHpRatio > 0.0f) {
             if (slot->mMode == 4) {
                 changed2 = 1;
-                switchPartyGaugeAnim(slot, slot->mPartyGaugeAnim0);
+                slot->switchPartyGaugeAnim(slot->mPartyGaugeAnim0);
                 slot->mPartyGaugeState = 0xC;
             } else if (slot->mMode == 0) {
                 changed2 = 1;
-                switchPartyGaugeAnim(slot, slot->mPartyGaugeAnim3);
+                slot->switchPartyGaugeAnim(slot->mPartyGaugeAnim3);
                 slot->mPartyGaugeState = 0xF;
             }
         }
@@ -1273,7 +1273,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
     case 0xC:
         changed2 = 1;
         if (advanceAnimTransform(slot->mPartyGaugeAnim0, 1.0f) != 0) {
-            switchPartyGaugeAnim(slot, slot->mPartyGaugeAnim1);
+            slot->switchPartyGaugeAnim(slot->mPartyGaugeAnim1);
             slot->mPartyGaugeState = 0xD;
         }
         break;
@@ -1282,7 +1282,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         advanceAnimTransform(slot->mPartyGaugeAnim1, 1.0f);
         if (slot->mMode != 4 || (slot->mDirtyFlag == 0 && mFullHpSoundPlayed != 0) ||
             slot->mHpRatio <= 0.0f) {
-            switchPartyGaugeAnim(slot, slot->mPartyGaugeAnim2);
+            slot->switchPartyGaugeAnim(slot->mPartyGaugeAnim2);
             slot->mPartyGaugeState = 0xE;
         }
         break;
@@ -1296,7 +1296,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
     case 0xF:
         changed2 = 1;
         if (advanceAnimTransform(slot->mPartyGaugeAnim3, 1.0f) != 0) {
-            switchPartyGaugeAnim(slot, slot->mPartyGaugeAnim4);
+            slot->switchPartyGaugeAnim(slot->mPartyGaugeAnim4);
             slot->mPartyGaugeState = 0x10;
         }
         break;
@@ -1305,7 +1305,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         advanceAnimTransform(slot->mPartyGaugeAnim4, 1.0f);
         if (slot->mMode != 0 || (slot->mDirtyFlag == 0 && mFullHpSoundPlayed != 0) ||
             slot->mHpRatio <= 0.0f) {
-            switchPartyGaugeAnim(slot, slot->mPartyGaugeAnim5);
+            slot->switchPartyGaugeAnim(slot->mPartyGaugeAnim5);
             slot->mPartyGaugeState = 0x11;
         }
         break;

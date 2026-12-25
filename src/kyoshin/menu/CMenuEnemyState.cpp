@@ -13,6 +13,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include <types.h>
 #include <nw4r/ut/ut_PackedFont.h>
+#include "kyoshin/cf/object/CfObjectObj.hpp"
 
 int sprintf(char*, const char*, ...);
 
@@ -60,11 +61,6 @@ CColorS10 sEnemyColorQuad7(70, 180, 255, 0);
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/CUICfManager.hpp"
-
-extern cf::CfObjectPc* getCfObjectPc(cf::CfObject* obj);
-
-// Menu sound effect for the enemy-menu.
-extern void playUISound(u32);
 
 // The steps of update(); each finishes its animation and moves to the next state.
 void CPcSelectCursor::stepShow() {

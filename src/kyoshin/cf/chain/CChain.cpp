@@ -51,17 +51,17 @@ namespace cf {
 }
 
 // Whether a member is carrying out its art (states 0xA..0xC, 0x14, 0x15).
-static inline int chainIsComboType(cf::CChain* chain) {
+inline int cf::CChain::isActing() {
     int flag = 1;
     int ok = 0;
-    if (cf::CHAIN_STATE_SET_TIMERS <= chain->mHead.mState &&
-        chain->mHead.mState <= cf::CHAIN_STATE_WAIT_VOICE) {
+    if (cf::CHAIN_STATE_SET_TIMERS <= mHead.mState &&
+        mHead.mState <= cf::CHAIN_STATE_WAIT_VOICE) {
         ok = 1;
     }
     if (ok == 0) {
         ok = 0;
-        if (cf::CHAIN_STATE_ACTION_CHECK <= chain->mHead.mState &&
-            chain->mHead.mState <= cf::CHAIN_STATE_ARTS_CHECK) {
+        if (cf::CHAIN_STATE_ACTION_CHECK <= mHead.mState &&
+            mHead.mState <= cf::CHAIN_STATE_ARTS_CHECK) {
             ok = 1;
         }
         if (ok == 0) {
@@ -108,7 +108,7 @@ void cf::CChain::UpdatePerFrame() {
 }
 // The current member starts its art: counts it for the combo.
 void cf::CChain::StartArtsCombo(cf::CfObjectActor* target) {
-    if (!chainIsComboType(this)) return;
+    if (!isActing()) return;
 
     s8 idx = mHead.mMemberIndex;
     cf::CChainActor* actor;
@@ -150,7 +150,7 @@ static inline int isLastHit(cf::CfObjectActor* obj) {
 
 // Applies a chain hit of the current member: damage bonus, combo payout, last-hit flag.
 void cf::CChain::RegisterCombo(cf::CfObjectActor* target) {
-    if (!chainIsComboType(this)) return;
+    if (!isActing()) return;
     cf::CChainActor* actor = mChainMember.getActor(mHead.mMemberIndex);
     if (target != (actor != 0 ? actor->mObj : 0)) return;
 
@@ -177,7 +177,7 @@ void cf::CChain::RegisterCombo(cf::CfObjectActor* target) {
 void cf::CChain::addDamage(cf::CfObjectActor* target, float damage) {
     if (mHead.mIsPcChain != 0 && (target->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
         if ((int)damage > 0) {
-            if (!chainIsComboType(this)) return;
+            if (!isActing()) return;
             cf::CChainChance* tail =
                 &mChainChance;
             int sum = tail->mTotalDamage.mValue + (int)damage;

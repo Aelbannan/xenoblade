@@ -16,6 +16,7 @@
 #include "kyoshin/CItemBoxGrid_Color.hpp"  // CColorS10
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/cf/object/CfObjectObj.hpp"
 
 namespace nw4r {
 namespace math {
@@ -306,6 +307,3 @@ extern CColorS10 equipItemBox_sortOptionLabelAltBottom;
 #include "kyoshin/cf/CItemBlockApi.hpp"
 
 namespace cf { class CfObject; class CfObjectPc; }
-cf::CfObjectPc* getCfObjectPc(cf::CfObject* obj);
-namespace cf { class CfObjectPc; }
-

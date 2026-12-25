@@ -1065,14 +1065,12 @@ CItemData* CItemBlock::getKindItem(u32 a, s16 b) {
 s32 CItemBlock::countEmpty(u32 arg) {
     s32 count, stride;
     s32 result = 0;
-    char* list = (char*)getKindList(arg, &count, &stride);
+    CItemData* list = getKindList(arg, &count, &stride);
     if (list != 0) {
-        // Using `stride` directly changes the code.
-        s32 off = 0;
-        s32 step = stride;
-        char* p = list;
-        for (s32 i = count; i > 0; i--, off += step) {
-            if (*(u32*)(p + off) == 0) result++;
+        s32 step = stride; // a copy, the callers differ without it
+        for (s32 i = 0; i < count; i++) {
+            CItemData* rec = (CItemData*)((char*)list + i * step);
+            if (rec->mBits == 0) result++;
         }
         if (arg - 2 <= 6) {
             result -= getSlotCount(arg);
@@ -1183,9 +1181,8 @@ u32 CItemBlock::getFamilyCount(u16 family) {
         BdatValue tmp = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", family);
         CItemData* list = getKindList(tmp.h, &count, &stride);
         if (list != 0) {
-            u8* base = (u8*)list;
             for (s32 i = 0; i < count; i++) {
-                CItemData* rec = (CItemData*)(base + i * stride);
+                CItemData* rec = (CItemData*)((char*)list + i * stride);
                 if (family == (rec->mBits >> 20)) {
                     result += rec->mNum;
                 }
@@ -1391,9 +1388,8 @@ CItemData* CItemBlock::findItemByFamily(u32 family) {
     if (tmp.h == 0) return 0;
     CItemData* list = getKindList(tmp.h, &count, &stride);
     if (list != 0) {
-        u8* base = (u8*)list;
         for (s32 i = 0; i < count; i++) {
-            CItemData* rec = (CItemData*)(base + i * stride);
+            CItemData* rec = (CItemData*)((char*)list + i * stride);
             if (family == (rec->mBits >> 20)) return rec;
         }
     }
@@ -1489,58 +1485,42 @@ void CItemBlock::rerankAllKinds() {
 // (item id, slot, sub-index) entries into the parallel arrays and re-sync
 // the slot through the row-table helpers.
 void CItemPartySlots::refreshSlots() {
-    CItemPartySlots* party = this;
-    // p + 0x4E/0xB6/0x11E is mArr1/2/3[id]: the rows are 8 halfwords apart, so
-    // one cursor at +0x10 (row 1) serves all three arrays.
     CItemData* rec;
-    s16* p = &party->mSlots[1][2];
-    s16* slots = &party->mSlots[1][0];
-    // Declaring any of these four at its first use changes the code.
-    s16* sc;
-    u8* cdc;
-    s16* pc;
     u16 t;
+    // Rows 1 to 13, so row 13 of each table lies behind its end, as in retail.
     for (s32 id = 1; id <= 13; id++) {
         cf::CtrlObjectParamEntry* cd = cf::CtrlObjectParamWork::getCharEntry((u16)id);
-        // Clear the three parallel per-character u16 tables (8 entries each).
         for (s32 k = 0; k <= 7; k++) {
-            p[0x4E + k] = -1;    // mArr1[id][k]
-            p[0xB6 + k] = -1;    // mArr2[id][k]
-            p[0x11E + k] = -1;   // mArr3[id][k]
+            mArr1[id][k] = -1;
+            mArr2[id][k] = -1;
+            mArr3[id][k] = -1;
         }
-        // Per-character working copies of the two cursors.
-        sc = slots;
-        cdc = reinterpret_cast<u8*>(cd);
-        pc = p;
-        for (s32 s = 0; s <= 5; s++, cdc += 2) {
-            *sc = -1;
-            if (*(const s16*)(cdc + 0x1c) > -1) {
+        s32 n = 0;
+        for (s32 s = 0; s <= 5; s++) {
+            mSlots[id][s] = -1;
+            if (cd->equip.hasItem(s)) {
                 rec = cd->getEquipItem(s);
                 if (rec->mBits == 0) {
                     cd->writeEquipSlot(s, -1);
                 } else {
-                    u16 count =
-                        (u16)rec->getImpl()->getSlotNum(rec);
+                    u16 count = (u16)rec->getImpl()->getSlotNum(rec);
                     for (s32 k = 0; k < count; k++) {
                         u32 v = rec->getImpl()->getSlotGemId(rec, (u32)k);
                         if ((s16)v != -1) {
-                            pc[0x4E] = (s16)v;
-                            pc[0xB6] = (s16)s;
-                            pc[0x11E] = (s16)k;
-                            pc++;
+                            mArr1[id][n] = (s16)v;
+                            mArr2[id][n] = (s16)s;
+                            mArr3[id][n] = (s16)k;
+                            n++;
                         }
                     }
                 }
                 rec->getImpl()->clearSlotGems(rec);
             }
             t = cd->mItemIds[(u16)s];
-            *sc = (s16)cd->getShortAt1C((u32)s);
+            mSlots[id][s] = (s16)cd->getShortAt1C((u32)s);
             cd->writeEquipSlot(s, -1);
             cd->setSlotRowId((u16)s, t);
-            sc++;
         }
-        p += 8;
-        slots += 6;
     }
 }
 

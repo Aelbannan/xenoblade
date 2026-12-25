@@ -12,8 +12,6 @@
 #include "monolib/work/CEventFile.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-extern void playUISound(u32);
-
 
 
 

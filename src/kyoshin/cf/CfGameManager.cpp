@@ -80,13 +80,7 @@
 #include "kyoshin/help/CHelp_Exchange.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"
-
-
-cf::CfObjectMap* gmCreateMap(u32 first, u32 second);
-
-
-void dispatchTextCallbacks();
-
+#include "kyoshin/cf/CtrlMoveNpc.hpp"
 
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 
@@ -164,13 +158,9 @@ s16 gmBattleBgmKind = -1;
 CfBgmEntry gmBgmEntries[2];
 CfBgmEntry gmTownBgmEntry;
 
-
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-void refreshNpcRowFlags();
-
 #include "kyoshin/CPcKizunagram.hpp"
-#include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
@@ -216,10 +206,6 @@ cf::CfObject* createObjectFromRecord(
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/ResourceIndexTable.hpp"
 
-
-cf::CfObjectColl* gmCreateAttrArea();
-
-
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
@@ -231,14 +217,6 @@ cf::CfObjectColl* gmCreateAttrArea();
 
 
 namespace cf { class CfObjectPc; }
-
-
-void gmRemoveEventAreas(const char* name);
-void setMapDispRange(float amount);
-
-
-UnkClass_805764CC* getGameMgr();
-
 
 extern u8 gFixedMapItemFlag;
 
@@ -277,12 +255,6 @@ inline void cf::CfGameManager::setKeepMapItems(u32 value) {
 inline unsigned int packResourceId(unsigned int first, unsigned int second) {
     return (first << 27) | (second << 20);
 }
-
-void clearNpcRowBitmap();
-void initTextCallbacks();
-void registerTextCallback(void (*callback)(), u8 flag);
-
-void gmRemoveAllObjects();
 
 // Battle music by rank: a playing track whose 3-letter stem ranks higher is not interrupted
 // by a lower one.

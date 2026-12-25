@@ -75,6 +75,7 @@ namespace cf {
         void setTargetIds(CChainActor* actor) { mChainMember.setTargetIds(actor->getTargetId()); }
         inline int isChainBroken();
         inline void endChain();
+        int isActing(); // name-guess: a member is carrying out its art
         void advanceLink();
         void discardVoice();
         void TryExtend();

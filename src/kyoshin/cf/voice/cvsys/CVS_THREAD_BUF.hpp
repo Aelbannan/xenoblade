@@ -13,6 +13,7 @@ struct CVSPlayQueue {
     // Fills the queue with up to three (handle, voice id) pairs for the two
     // owners and the third create() argument; returns the queued count.
     int fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2, UNKTYPE* arg);
+    bool push(cf::CfObjectActor* handle, int voiceId);
     cf::CfObjectActor** handleArr;  // 0x0
     int*           idArr;      // 0x4
     int            count;      // 0x8

@@ -94,11 +94,11 @@ void CUIWindowManager::Term() {
     CUIWindowManager::spInstance = NULL;
 }
 
-static inline s32 getWindowSelectNum(IUIWindow* window) {
-    if (window->mTagProc == NULL) {
-        return window->mSelectNum;
+inline s32 IUIWindow::getSelectNum() {
+    if (mTagProc == NULL) {
+        return mSelectNum;
     }
-    return window->mTagProc->mSelectResult;
+    return mTagProc->mSelectResult;
 }
 
 void CUIWindowManager::Move() {
@@ -110,14 +110,14 @@ void CUIWindowManager::Move() {
     int count;
 
     for (WindowIter it = spInstance->mWindowList.begin(); it != spInstance->mWindowList.end(); ++it) {
-        s32 selectNum = getWindowSelectNum(*it);
+        s32 selectNum = (*it)->getSelectNum();
         if (selectNum > 0) {
             sSelectNum = (u16)selectNum;
             break;
         }
     }
     for (WindowIter it = spInstance->mTalkWindowList.begin(); it != spInstance->mTalkWindowList.end(); ++it) {
-        s32 selectNum = getWindowSelectNum(*it);
+        s32 selectNum = (*it)->getSelectNum();
         if (selectNum > 0) {
             sSelectNum = (u16)selectNum;
             break;
@@ -876,4 +876,3 @@ void CUIWindowManager::CTest::Move() {}
 void CUIWindowManager::CTest::Term() {}
 
 void CUIWindowManager::CTest::Init() {}
-

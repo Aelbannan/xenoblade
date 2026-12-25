@@ -86,24 +86,24 @@ void cf::CCharVoiceMan::create() {
     sVoiceEventIdCounter = 0;
 }
 // Play out every active node's level-thread handler, then empty the list.
-static inline void flushVoiceNodes(cf::CCharVoiceMan* m) {
-    cf::CVS_THREAD* node = m->mNodeHead;
+inline void cf::CCharVoiceMan::flushNodes() {
+    cf::CVS_THREAD* node = mNodeHead;
     while (node != 0) {
         if (node->isActive())
             node->PlayThreadVoice();
         node = node->mNext;
     }
-    m->mNodeHead = 0;
-    m->mNodeTail = 0;
-    m->mAllocOffset = 0;
-    m->mHeadOffset = 0;
+    mNodeHead = 0;
+    mNodeTail = 0;
+    mAllocOffset = 0;
+    mHeadOffset = 0;
 }
 // Reset the voice-event list: run each node's level-thread handler (+0x08),
 // then clear the list and all resetable manager fields.
 void cf::CCharVoiceMan::flushAll() {
     cf::CCharVoiceMan* m = spCharVoiceMan;
     m->mPaused = 0;
-    flushVoiceNodes(m);
+    m->flushNodes();
     spCharVoiceMan->mVoiceTimer = 0.0f;
     spCharVoiceMan->mPrevBattleCount = 0;
     spCharVoiceMan->mGaugeState = 0;
@@ -118,15 +118,15 @@ void cf::CCharVoiceMan::flushAll() {
 
 // Link node at the tail of m's voice list (Tick's form: the manager is
 // already cached in a caller local).
-static inline void appendVoiceNode(cf::CCharVoiceMan* m, cf::CVS_THREAD* node) {
-    cf::CVS_THREAD* tail = m->mNodeTail;
+inline void cf::CCharVoiceMan::appendNode(cf::CVS_THREAD* node) {
+    cf::CVS_THREAD* tail = mNodeTail;
     if (tail != 0)
         tail->mNext = node;
-    if (m->mNodeHead == 0) {
-        m->mNodeHead = node;
-        m->mHeadOffset = (u8*)node - m->mArena;
+    if (mNodeHead == 0) {
+        mNodeHead = node;
+        mHeadOffset = (u8*)node - mArena;
     }
-    m->mNodeTail = node;
+    mNodeTail = node;
 }
 // Appends a node to the voice list; false when there is no node.
 static inline bool addVoiceThread(cf::CVS_THREAD* node) {
@@ -148,8 +148,8 @@ static inline bool addVoiceThread(cf::CVS_THREAD* node) {
 // Battle voice auto-talk: resolve the talking actor and the current player,
 // then fire. A failed status test keeps the pending flag set so the talk is
 // retried next frame.
-static inline void updateAutoTalk(cf::CCharVoiceMan* m) {
-    if (m->mAutoTalkPending == 0)
+inline void cf::CCharVoiceMan::updateAutoTalk() {
+    if (mAutoTalkPending == 0)
         return;
     cf::CfObjectActor* src = findIdleVoiceById(1);
     cf::CfObjectActor* player = getPlayerActor(0);
@@ -159,7 +159,7 @@ static inline void updateAutoTalk(cf::CCharVoiceMan* m) {
         if (!(gmGameFlags & 0x00400000))
             playGatedBattleVoice(player, 0xbb9, 0x14);
     }
-    m->mAutoTalkPending = 0;
+    mAutoTalkPending = 0;
 }
 
 // Main per-frame character-voice tick. Flush the level-thread list on a
@@ -170,7 +170,7 @@ void cf::CCharVoiceMan::tick(){
     if (m->mNodeHead != 0 && (gmGameFlags & 0x10000000)) {
         // Presentation pause: play out and drop every queued node.
         m->mPaused = 0;
-        flushVoiceNodes(m);
+        m->flushNodes();
     }
     m->mPendingVoice = 0;
     if (m->mPaused == 0) {
@@ -183,7 +183,7 @@ void cf::CCharVoiceMan::tick(){
             !(gmGameFlags & 0x00400000)) {
             cf::CVS_THREAD* node = selectEhpVoicePair(count, oldCount);
             if (node != 0)
-                appendVoiceNode(m, node);
+                m->appendNode(node);
         }
 
         // Battle-participant play-gate: resolve the current player to a
@@ -199,7 +199,7 @@ void cf::CCharVoiceMan::tick(){
                         if (src != 0) {
                             cf::CVS_THREAD* node = playBattleBeginVoice(src);
                             if (node != 0)
-                                appendVoiceNode(m, node);
+                                m->appendNode(node);
                         }
                     }
                     m->mPendingActionId = 0;
@@ -213,7 +213,7 @@ void cf::CCharVoiceMan::tick(){
         if (oldGauge == 0 && m->mGaugeState != 0 && !(gmGameFlags & 0x00400000)) {
             cf::CVS_THREAD* node = cf::CVS_THREAD_BATTLE_MAIN::create(1);
             if (node != 0)
-                appendVoiceNode(m, node);
+                m->appendNode(node);
         }
 
         // Interact/battle voice: probe the top gauges and enqueue on rising edge.
@@ -253,7 +253,7 @@ interactStore:
         if (oldInteract == 0 && m->mInteractState != 0 && !(gmGameFlags & 0x00400000)) {
             cf::CVS_THREAD* node = cf::CVS_THREAD_BATTLE_MAIN::create(0);
             if (node != 0)
-                appendVoiceNode(m, node);
+                m->appendNode(node);
         }
 
         // While the story is between 0x109 and 0x115.
@@ -261,7 +261,7 @@ interactStore:
         if (0x108 < phase && 0x116 > phase && ((1 << (gmMapId - 1)) & 0xFE00))
             m->mFieldFlag = 1;
 
-        updateAutoTalk(m);
+        m->updateAutoTalk();
 
         // No battle participants and the flag is clear: rolling gauge node.
         if (m->mBattleActive != 0) {
@@ -275,10 +275,10 @@ interactStore:
                 if (ml::math::mtRand(0x64) >= 5 ||
                     ((spNode = cf::CVS_THREAD_BATTLE_END_SP::create()) == 0
                          ? false
-                         : (appendVoiceNode(m, spNode), true)) == false) {
+                         : (m->appendNode(spNode), true)) == false) {
                     cf::CVS_THREAD* endNode = cf::CVS_THREAD_BATTLE_END::create((int)ge);
                     if (endNode != 0)
-                        appendVoiceNode(m, endNode);
+                        m->appendNode(endNode);
                 }
             }
         }

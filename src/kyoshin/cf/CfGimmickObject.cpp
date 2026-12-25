@@ -1427,9 +1427,9 @@ int cf::CfGimmickObject::waitStep5() {
 }
 
 // Lets the enemies of s3gimENID appear again. name-guess
-static inline void respawnStep3Enemies(cf::CfGimmickObject* o) {
+inline void cf::CfGimmickObject::respawnStep3Enemies() {
     for (int i = 0; i < 3; i++) {
-        u16 id = o->mStep3EneIds[i];
+        u16 id = mStep3EneIds[i];
         if (id != 0)
             cf::CfPopManager::tryResetPoint(id);
     }
@@ -1595,7 +1595,7 @@ int cf::CfGimmickObject::runStep5() {
         else
             mStep = 0;
         if (isFlag(0x800) && mStep3EneSkip == 1)
-            respawnStep3Enemies(this);
+            respawnStep3Enemies();
     } else {
         mStep = 6;
     }
@@ -1618,7 +1618,7 @@ int cf::CfGimmickObject::runNext() {
             }
         }
         if ((mStateFlags & 0x800) && mStep3EneSkip == 1)
-            respawnStep3Enemies(this);
+            respawnStep3Enemies();
     } else {
         mStep = 6;
     }

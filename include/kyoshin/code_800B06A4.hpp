@@ -97,6 +97,7 @@ public:
     void createGimmicks();
     void updateGimmickGlobal();
     void updateMapMines();
+    void advanceObjectSerial();
     void scanMapMines();
     void removeByKind(u32 mask);
     void clearTbox();
@@ -244,14 +245,8 @@ inline s32 removeRingEntry(mtl::fixed_ring<cf::CfObject*, N>* ring, cf::CfObject
     return idx;
 }
 
-// Global factory-manager singleton defined in this TU (retail getInstance__Fv).
-UnkClass_805764CC* getInstance();
-// Retail plain-C work-address lookup (canonical spelling from the definition).
-
-
 #include "monolib/math/CVec3.hpp"
 
-void cfResNopValueSink(u32 value);
 inline int isShortRange() { return gmShortRangeTimer > ml::epsilon; }
 extern float sEneReleaseR;
 extern float sEneDispR;
@@ -279,8 +274,6 @@ inline u16 cf::CfPopManager::getLoadState() { return sPopLoadState; }
 inline u16 getGlobalU16_3E42() { return gmMapId; }
 inline u16 getGlobalU16_3E44() { return gmAreaId; }
 inline void gflagNandMask(int mask) { gEventSequenceFlags.reset(mask); }
-void gmRemoveAllObjects();
-cf::CfObjectMap* gmCreateMap(u32 first, u32 second);
 
 cf::CfObject* nextLiveObject(reslist<cf::CfObject*>* list, cf::CfObject* obj);
 void clearFixStrBuf(ml::FixStr<64>* str);
@@ -313,9 +306,6 @@ class CfCamEventManager;
 u32 isInDispRange(int modeY, float scale, const ml::CVec3& posA,
                              const ml::CVec3& posB, int modeNear, int modeScale,
                              float* outDist, u8* outHit);
-u32 isInRangeLowY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
-u32 isInRangeFullY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
-
 
 // Manager list / pool helpers (this unit).
 void pushTboxInfo(reslist<cf::TboxInfo>* list, cf::TboxInfo* src);

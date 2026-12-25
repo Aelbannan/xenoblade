@@ -44,6 +44,7 @@ namespace cf {
         int queryWalkPair(ml::CVec3* out);
         inline bool ensureWalkNode();
         inline bool walkToward(const ml::CVec3* goal, int mode);
+        ml::CVec3* getPos();
 
         ml::CVec3 mHomePos;    // 0x00 where the object started
         ml::CVec3 mPosition;   // 0x0C goal of the current step

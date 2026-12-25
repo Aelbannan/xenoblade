@@ -16,7 +16,6 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "monolib/device/CDeviceVI.hpp"
-namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "monolib/scn/code_804BC9EC.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
@@ -60,8 +59,6 @@ void cf::CActParamAnimGame::setStateFlags() {
     mFlags.set(0x160);
     mMoveFlags.set(1);
 }
-
-f32 getFrameStep();
 
 // Per-frame ground update: probes straight down to follow the ground, scans the
 // hits of a downward ray for the floor (lowerIdx) and for a step or wall top

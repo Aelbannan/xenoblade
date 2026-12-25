@@ -26,6 +26,10 @@ struct CMenuVisionEntry {
         mExpired = 0;
         mTimer = 0.0f;
     }
+    void begin();
+    void beginSilent();
+    void startBreak();
+    void enableBreak();
 
     nw4r::lyt::Layout* mLayout;
     nw4r::lyt::AnimTransform* mAnimIn;

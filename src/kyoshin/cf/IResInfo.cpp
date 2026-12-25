@@ -11,10 +11,6 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
-void detachEffectResource(void*);
-s32 gflagGateMask8();
-
-
 // cf::IResInfo base: the out-of-line virtuals (key function isReading)
 namespace cf {
 

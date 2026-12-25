@@ -12,8 +12,8 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/CQuestWindowApi.hpp"
 
-bool hasQuestWindow();
 class CSysWinBuff;
 #include <stdio.h>
 class CScn;

@@ -13,6 +13,7 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/CQuestWindowApi.hpp"
 
 namespace nw4r {
 namespace lyt {
@@ -76,6 +77,3 @@ public:
 #include "monolib/scn/CScn.hpp"
 
 #include "kyoshin/CTaskGame.hpp"
-
-bool hasQuestWindow();                      // quest-menu gate (CQuestWindow.cpp)
-

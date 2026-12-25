@@ -20,7 +20,6 @@
 
 using namespace ml;
 
-extern void setAutoSleep(u32 value);
 // Layout draw helpers. Owner decls live in kyoshin/code_80135FDC.hpp, but that
 // header's C-linkage import block (getCurrentView/getInstance/func_80462D04/
 // func_80462D5C) conflicts with cf/CTaskREvent.hpp's caller-shape copies, so
@@ -373,5 +372,3 @@ void CGame::onExit() {
         }
     }
 }
-
-

@@ -20,8 +20,6 @@
 
 #include "kyoshin/CUICfManager.hpp"
 
-extern void playUISound(u32);
-
 // Handlers by mActionIdx and by mGaugeBase.
 CMenuPTGaugePtmf sPTGaugeActionDispatch[] = {
     &CMenuPTGauge::PTGaugeDispat,

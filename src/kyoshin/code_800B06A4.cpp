@@ -9,7 +9,7 @@
 #include "kyoshin/cf/CfCamEventManager.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include <types.h>
-#include "kyoshin/code_800AA008_Tok.hpp"
+#include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
@@ -443,12 +443,12 @@ void UnkClass_805764CC::updateMapMines(){if (mMapMineManager){mMapMineManager->U
 #pragma dont_inline reset  // noinline-ok: closes the block above
 
 // Next serial number for a new object; never zero.
-static void advanceObjectSerial(UnkClass_805764CC* manager) {
-    u32 serial = manager->mObjectSerial + 1;
+inline void UnkClass_805764CC::advanceObjectSerial() {
+    u32 serial = mObjectSerial + 1;
     if ((serial & 0x80000000) || serial == 0) {
         serial = 1;
     }
-    manager->mObjectSerial = serial;
+    mObjectSerial = serial;
 }
 
 // Hands the record's model parts to a player or human npc.
@@ -484,7 +484,7 @@ cf::CfObject* UnkClass_805764CC::createObject(u32 mask, const CfSpawnRecord* rec
         if (obj != NULL) {
             obj->mResToken = dataId;
             obj->mObjectId = mObjectSerial;
-            advanceObjectSerial(this);
+            advanceObjectSerial();
         }
         break;
 
@@ -588,7 +588,7 @@ cf::CfObject* UnkClass_805764CC::createObject(u32 mask, const CfSpawnRecord* rec
             } else {
                 mask = 0x80000008;
             }
-            advanceObjectSerial(this);
+            advanceObjectSerial();
         } else if (needSlot) {
             if (obj != NULL) {
                 delete obj;
@@ -602,7 +602,7 @@ cf::CfObject* UnkClass_805764CC::createObject(u32 mask, const CfSpawnRecord* rec
             setSpawnParts(move, record);
             move->mObjectId = mObjectSerial;
             mask = 0x80000008;
-            advanceObjectSerial(this);
+            advanceObjectSerial();
         }
         break;
     }
@@ -622,7 +622,7 @@ cf::CfObject* UnkClass_805764CC::createObject(u32 mask, const CfSpawnRecord* rec
                 move->setResId(0, resourceId);
                 move->setResId(1, dataId);
                 move->mObjectId = mObjectSerial;
-                advanceObjectSerial(this);
+                advanceObjectSerial();
             }
         }
         break;
@@ -634,7 +634,7 @@ cf::CfObject* UnkClass_805764CC::createObject(u32 mask, const CfSpawnRecord* rec
             if (object != NULL) {
                 object->setup(dataId, resourceId);
                 object->mObjectId = mObjectSerial;
-                advanceObjectSerial(this);
+                advanceObjectSerial();
             }
         }
         break;
@@ -646,7 +646,7 @@ cf::CfObject* UnkClass_805764CC::createObject(u32 mask, const CfSpawnRecord* rec
             if (tbox != NULL) {
                 tbox->setup(dataId, resourceId);
                 tbox->mObjectId = mObjectSerial;
-                advanceObjectSerial(this);
+                advanceObjectSerial();
             }
         }
         break;
@@ -664,7 +664,7 @@ cf::CfObject* UnkClass_805764CC::createObject(u32 mask, const CfSpawnRecord* rec
                 effect->mDataIndex = Tok_GetParam3(resourceId);
                 effect->mResToken = dataId;
                 effect->mObjectId = mObjectSerial;
-                advanceObjectSerial(this);
+                advanceObjectSerial();
             }
         }
         break;
@@ -675,7 +675,7 @@ cf::CfObject* UnkClass_805764CC::createObject(u32 mask, const CfSpawnRecord* rec
             obj = coll;
             if (coll != NULL) {
                 coll->mObjectId = mObjectSerial;
-                advanceObjectSerial(this);
+                advanceObjectSerial();
                 coll->setVisible(1);
             }
         }
@@ -687,7 +687,7 @@ cf::CfObject* UnkClass_805764CC::createObject(u32 mask, const CfSpawnRecord* rec
             obj = point;
             if (point != NULL) {
                 point->mObjectId = mObjectSerial;
-                advanceObjectSerial(this);
+                advanceObjectSerial();
                 point->setVisible(1);
             }
         }
@@ -1513,10 +1513,7 @@ reslist<cf::CfObject*>* getAreaObjList() { return &getInstance()->mAreaList; }
 
 reslist<cf::CfObject*>* getTboxObjList() { return &getInstance()->mTboxList; }
 
-reslist<cf::TboxInfo>* getTboxInfoList();
-
 // Remove every treasure box and forget the saved ones (script command clearTbox).
-reslist<cf::TboxInfo>* getTboxInfoList();
 reslist<cf::TboxInfo>* getTboxInfoList() { return &getInstance()->mTboxInfoList; }
 
 reslist<cf::CfObject*>* findJumpAreas() {
@@ -2570,4 +2567,3 @@ void unlinkNodesByKey(reslist<cf::CfObject*>* list, cf::CfObject* const& key) {
 void clearFixStrBuf(ml::FixStr<64>* str) {
     str->clear();
 }
-

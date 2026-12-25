@@ -9,6 +9,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene
 #include "kyoshin/cf/object/CAIAction.hpp"   // getObjectAt / isBattleStatusActive
 #include "kyoshin/cf/object/CActorParam.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 
@@ -55,17 +56,13 @@ static inline bool hasPtStateActor() {
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x80000000, 0);
 
-    u8* actor;
+    cf::CfObjectActor* actor;
     u32 i = 0;
     // List handle is re-fetched twice per iteration (count check + element
     // fetch); never cached in a register across calls.
     while (holder.get()->mObjList.mCount > i) {
-        actor = (u8*)holder.get()->getObjectAt(i);
-        if (actor != nullptr) {
-            actor -= 0x3e9c;
-        }
-        if (((cf::CBattleState*)(actor + 8))->isStatusActive(0x10) != 0 ||
-            ((cf::CBattleState*)(actor + 8))->isStatusActive(0xf) != 0) {
+        actor = static_cast<cf::CfObjectActor*>(holder.get()->getObjectAt(i));
+        if (actor->isStatusActive(0x10) != 0 || actor->isStatusActive(0xf) != 0) {
             return true;
         }
         i++;
@@ -95,4 +92,3 @@ void cf::UnkClass_80192BF4::updateTimer() {
         }
     }
 }
-

@@ -10,16 +10,16 @@
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
-static bool pushQueueEntry(CVSPlayQueue* queue, cf::CfObjectActor* handle, int voiceId) {
+inline bool CVSPlayQueue::push(cf::CfObjectActor* handle, int voiceId) {
     if (handle == NULL) {
         return false;
     }
-    if (queue->count >= 3) {
+    if (count >= 3) {
         return false;
     }
-    queue->handleArr[queue->count] = handle;
-    queue->idArr[queue->count] = voiceId;
-    queue->count++;
+    handleArr[count] = handle;
+    idArr[count] = voiceId;
+    count++;
     return true;
 }
 
@@ -148,9 +148,9 @@ int CVSPlayQueue::fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* ow
 
     if (s2 == 5 && s1 == 2) {
         if (ml::math::mtRand(100) < 25) {
-            if (pushQueueEntry(this, owner1, 0x8ff)) {
+            if (push(owner1, 0x8ff)) {
                 if (ml::math::mtRand(100) < 50) {
-                    pushQueueEntry(this, owner2, 0x8fd);
+                    push(owner2, 0x8fd);
                 }
             }
         }
@@ -158,15 +158,15 @@ int CVSPlayQueue::fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* ow
 
     if (s2 == 1 && s1 == 2) {
         if (ml::math::mtRand(100) < 25) {
-            pushQueueEntry(this, owner1, 0x900);
+            push(owner1, 0x900);
         }
     }
 
     if (s2 == 4 && s1 == 2) {
         if (ml::math::mtRand(100) < 25) {
-            if (pushQueueEntry(this, owner1, 0x902)) {
+            if (push(owner1, 0x902)) {
                 if (ml::math::mtRand(100) < 50) {
-                    pushQueueEntry(this, owner2, 0x8fd);
+                    push(owner2, 0x8fd);
                 }
             }
         }
@@ -174,45 +174,45 @@ int CVSPlayQueue::fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* ow
 
     if (s2 == 1 && s1 == 3) {
         if (ml::math::mtRand(100) < 25) {
-            pushQueueEntry(this, owner1, 0x900);
+            push(owner1, 0x900);
         }
     }
 
     if (s2 == 4 && s1 == 3) {
         if (ml::math::mtRand(100) < 25) {
-            pushQueueEntry(this, owner1, 0x902);
+            push(owner1, 0x902);
         }
     }
 
     if (count < 1) {
-        pushQueueEntry(this, owner1, ml::math::mtRand(2) + 0x579);
+        push(owner1, ml::math::mtRand(2) + 0x579);
     }
 
     if (s2 != 1 && s1 == 3) {
         if (ml::math::mtRand(100) < 25) {
             cf::CfObjectActor* h = findIdleVoiceById(1);
-            pushQueueEntry(this, h, 0x903);
+            push(h, 0x903);
         }
     }
 
     if (s2 == 1 && s1 == 3) {
         if (ml::math::mtRand(100) < 25) {
             cf::CfObjectActor* h = findIdleVoiceById(3);
-            pushQueueEntry(this, h, 0x8fd);
+            push(h, 0x8fd);
         }
     }
 
     if (s2 == 5 && s1 == 2) {
         if (ml::math::mtRand(100) < 25) {
             cf::CfObjectActor* h = findIdleVoiceById(3);
-            pushQueueEntry(this, h, 0x8fe);
+            push(h, 0x8fe);
         }
     }
 
     if (s2 == 1 && s1 == 3) {
         if (ml::math::mtRand(100) < 25) {
             cf::CfObjectActor* h = findIdleVoiceById(2);
-            pushQueueEntry(this, h, 0x8fd);
+            push(h, 0x8fd);
         }
     }
 
@@ -222,9 +222,9 @@ int CVSPlayQueue::fillSchedDesc(cf::CfObjectActor* owner1, cf::CfObjectActor* ow
                 static_cast<cf::CActorMove*>(arg);
             if (hasNoState2Actor(move)) {
                 cf::CfObjectActor* h = findIdleVoiceById(2);
-                if (pushQueueEntry(this, h, 0x8fe)) {
+                if (push(h, 0x8fe)) {
                     if (ml::math::mtRand(100) < 50) {
-                        pushQueueEntry(this, owner2, 0x8fe);
+                        push(owner2, 0x8fe);
                     }
                 }
             }

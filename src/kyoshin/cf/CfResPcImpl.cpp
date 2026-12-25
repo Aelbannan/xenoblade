@@ -691,7 +691,7 @@ void cf::CfResPcImpl::advance() {
         ml::FixStr<64> name(true);
         if (mObject->mMotion == 0) {
             formatToken(name, b->mResId, 1, 0);
-            mObject->mMotionData = (u8*)(b->mInfo)->getResourceBase(b, slot);
+            mObject->mMotionData = static_cast<ActParamStream*>(b->mInfo->getResourceBase(b, slot));
             mObject->mMotion = initMcaFile(CfRes::getScene(),
                                                          mObject->mMotionData,
                                                          name.c_str());
@@ -699,7 +699,7 @@ void cf::CfResPcImpl::advance() {
         if (mObject->mLoadFlags & cf::CfObject::LOAD_BATTLE_MOTION) {
             if (mObject->mBattleMotion == 0) {
                 formatToken(name, f->mResId, 1, 0);
-                mObject->mBattleMotionData = (u8*)(f->mInfo)->getResourceBase(f, slot);
+                mObject->mBattleMotionData = static_cast<ActParamStream*>(f->mInfo->getResourceBase(f, slot));
                 mObject->mBattleMotion = initMcaFile(CfRes::getScene(),
                                                               mObject->mBattleMotionData,
                                                               name.c_str());
@@ -879,7 +879,7 @@ void cf::CfResPcImpl::open() {
         if ((mObject->mLoadFlags & cf::CfObject::LOAD_WEAPON_MOTION) && mObject->mWeaponMotion == 0) {
             ml::FixStr<64> buf(true);
             formatToken(buf, entry_e->mResId, 1, 0);
-            mObject->mWeaponMotionData = (u8*)(entry_e->mInfo)->getResourceBase(entry_e, slot);
+            mObject->mWeaponMotionData = static_cast<ActParamStream*>(entry_e->mInfo->getResourceBase(entry_e, slot));
             CMcaFile mca(mObject->mWeaponMotionData);
             mObject->mWeaponMotion = CfRes::getScene()->createItemAnim(mca.mResFile, buf.c_str());
             mObject->setupWeaponActs();

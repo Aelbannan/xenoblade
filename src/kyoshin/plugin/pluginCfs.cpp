@@ -26,6 +26,7 @@
 #include "kyoshin/cf/CtrlPc.hpp"
 #include "monolib/scn/CScnColiHandle.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
+#include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
@@ -1191,7 +1192,7 @@ int setActMapObj(VMThread* vmThread) {
         state = vmArgIntGet(3, arg);
     }
 
-    cf::CfObjectMove* mapObj = static_cast<cf::CfObjectMove*>(cf::CfMapObjList::getEntry(mapObjId & 0xFFFF));
+    cf::CfObjectMove* mapObj = cf::CfMapObjList::getEntry(mapObjId & 0xFFFF);
     if (mapObj != NULL) {
         if (mapObj->mTarget[0] != 0) {
             mapObj->startAct(state, 0, -1, 1);

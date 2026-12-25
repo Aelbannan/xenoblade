@@ -12,6 +12,7 @@ class CFileHandle;
 class CEventFile;
 class CScnItemAnim;
 class CScnItemModel;
+struct SchedResData;
 namespace cf { class CfObjectPc; }
 
 // File slot: 12 bytes per entry
@@ -19,7 +20,7 @@ struct FileSlot {
     FileSlot() : handle(NULL), data(NULL), flag(0) {}
 
     CFileHandle* handle; // 0x00 file handle (CDeviceFile::readFile result)
-    u8* data;            // 0x04 loaded file buffer (CFileHandle::mData)
+    void* data;          // 0x04 the file: slots 0 to 5 models, 6 to 8 motions
     u8 flag;             // 0x08
     u8 _pad[3];
 };
@@ -100,7 +101,7 @@ public:
     u8 built;      // 0x1021 the model is up to date; 0 asks StepIdleBuildOrTick to build it
     FileSlot fileSlots[9]; // 0x1024-0x108F
     CFileHandle* modelFileHandle; // 0x1090
-    u8* modelData;  // 0x1094
+    SchedResData* effectData; // 0x1094 effect file of the weapons
     ml::CVec3 color;    // 0x1098 r, g, b
     f32 colorA;     // 0x10A4
     ml::CVec3 scale1;  // 0x10A8

@@ -127,8 +127,8 @@ namespace cf {
         virtual void setTransparency(float value);               //0x168
         virtual void releaseModel();                   //0x178
         virtual void releaseMotion();                  //0x17C
-        virtual u8* getBattleMotionData();                       //0x184
-        virtual u8* getWeaponMotionData();                       //0x188
+        virtual ActParamStream* getBattleMotionData();                       //0x184
+        virtual ActParamStream* getWeaponMotionData();                       //0x188
         virtual int requestModel(u32 id);         //0x18C
         virtual void removeEffect(CfObjectEff* effect);        //0x1BC
         virtual void setWeaponVisible(int flag);           //0x1C0
@@ -268,8 +268,8 @@ namespace cf {
         u8 _6F5[3];                  // 0x6F5
         ::CScnItemModel* mWeaponModels[2]; // 0x6F8 right and left hand
         nw4r::g3d::ResFileData* mWeaponResFile; // 0x700
-        u8* mWeaponMotionData;       // 0x704 .mca file
-        u8* mBattleMotionData;       // 0x708 .mca file
+        ActParamStream* mWeaponMotionData; // 0x704 .mca file
+        ActParamStream* mBattleMotionData; // 0x708 .mca file
         u16 mWeaponMounts[2];        // 0x70C node the weapon hangs on (findWeaponMount)
         u16 mWeaponIds[2];           // 0x710 row in the weapon table
         u8 mWeaponDrawn;             // 0x714
@@ -280,5 +280,5 @@ namespace cf {
 u32 getWeaponDefMount(u32 id, u32 hand);
 u32 getWeaponBatMount(u32 id, u32 hand);
 
-inline u8* cf::CfObjectMove::getWeaponMotionData() { return this->mWeaponMotionData; }
-inline u8* cf::CfObjectMove::getBattleMotionData() { return this->mBattleMotionData; }
+inline ActParamStream* cf::CfObjectMove::getWeaponMotionData() { return this->mWeaponMotionData; }
+inline ActParamStream* cf::CfObjectMove::getBattleMotionData() { return this->mBattleMotionData; }

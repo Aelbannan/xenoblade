@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include <monolib/math.hpp>
+#include <monolib/math/CSphere.hpp>
 #include <monolib/scn/CScnItem.hpp>
 #include <monolib/scn/CamMan.hpp>
 #include <monolib/util/FixStr.hpp>
@@ -33,7 +34,7 @@ public:
     virtual void update();                          // 0x0C (empty)
     virtual void apply();                           // 0x14 (retail ScnCamViewReg)
     virtual const char* getName() { return mName.c_str(); } // 0x18
-    virtual bool testSphere(const void* sphere) = 0; // 0x20
+    virtual bool testSphere(const ml::CSphere* sphere) = 0; // 0x20
     virtual void rebuild();                         // 0x24 (retail ScnCamRebuild)
 
     void shiftBy(const ml::CVec3* v);

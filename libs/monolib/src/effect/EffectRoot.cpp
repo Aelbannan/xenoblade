@@ -228,16 +228,16 @@ void EffectRoot::teardown() {
 }
 
 // Loads a resource file; 0 while the effect system is off.
-s32 EffectRoot::loadRes(void* key) {
+s32 EffectRoot::loadRes(SchedResData* res) {
     if (this->mFlags.mEnabled) {
-        return SchedRes_FindOrClaim(static_cast<SchedResData*>(key));
+        return SchedRes_FindOrClaim(res);
     }
     return 0;
 }
 
-s32 EffectRoot::releaseRes(void* key) {
+s32 EffectRoot::releaseRes(SchedResData* res) {
     if (this->mFlags.mEnabled) {
-        return SchedRes_ReleaseEntries(static_cast<SchedResData*>(key));
+        return SchedRes_ReleaseEntries(res);
     }
     return 0;
 }
@@ -245,13 +245,13 @@ s32 EffectRoot::releaseRes(void* key) {
 // addSchedReq: add a schedule request. When either the 0x2000 or 0x1000
 // flag is set, resolve an entry range via SchedRes_FindEntryValue and forward it to the
 // schedule lists; returns 0 when no flag is set or the entry carries no data.
-CSchedule* EffectRoot::addSchedReq(void* key, CScn* scene, u32 index, u32 autoDelete, u32 flag) {
+CSchedule* EffectRoot::addSchedReq(SchedResData* res, CScn* scene, u32 index, u32 autoDelete, u32 flag) {
     if (!this->mFlags.mDirty && !this->mFlags.mResBank) return 0;
-    CResEntry* res;
+    CResEntry* entry;
     ScheduleEntry* entries;
-    if (SchedRes_FindEntryValue(&res, &entries, static_cast<SchedResData*>(key), index) == 0) return 0;
+    if (SchedRes_FindEntryValue(&entry, &entries, res, index) == 0) return 0;
     if (entries->mOffset == 0) return 0;
-    return SchedList_RouteAddReq(entries, entries->mOffset ? (u8*)entries + entries->mOffset : NULL, res, autoDelete, flag, scene);
+    return SchedList_RouteAddReq(entries, entries->mOffset ? (u8*)entries + entries->mOffset : NULL, entry, autoDelete, flag, scene);
 }
 
 void EffectRoot::resetSchedules() { SchedList_ResetBoth(); }

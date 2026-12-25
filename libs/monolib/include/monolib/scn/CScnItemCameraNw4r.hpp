@@ -14,7 +14,7 @@ public:
     virtual ~CScnItemCameraNw4r();
 
     virtual void apply();                           // 0x14
-    virtual bool testSphere(const void* sphere);    // 0x20
+    virtual bool testSphere(const ml::CSphere* sphere);    // 0x20
     virtual void rebuild();                         // 0x24
 
     nw4r::math::FRUSTUM mFrustum; // 0x2B8

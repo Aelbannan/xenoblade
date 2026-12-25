@@ -7,6 +7,8 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 
 struct CColiProcTarget;
+struct SchedResData;
+struct ActParamStream;
 namespace nw4r { namespace g3d { struct ResFileData; } }
 class CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 
@@ -30,7 +32,7 @@ struct CfResArchive {
 
 // Look an archive entry up by the kind its name prefix stands for
 // (0 model, 1 motion, 2 effect, 3 collision, 4 sound); *out is its size.
-u8* findArchiveFile(void* archive, int type, u32* out);
+void* findArchiveFile(void* archive, int type, u32* out);
 
 
 namespace cf {
@@ -50,10 +52,10 @@ public:
     virtual bool isResFlag1(ResInfoEntry* entry) { return false; }      // +0x10
     virtual void resNoop(ResInfoEntry* entry) {}                         // +0x14
     virtual nw4r::g3d::ResFileData* getModelData(ResInfoEntry* entry) { return 0; }    // +0x18 model data
-    virtual u8* getMotionData(ResInfoEntry* entry) { return 0; }    // +0x1C motion data
+    virtual ActParamStream* getMotionData(ResInfoEntry* entry) { return 0; }    // +0x1C motion data
     virtual u32 getMotionSize(ResInfoEntry* entry) { return 0; }     // +0x20
     virtual u8* getSoundData(ResInfoEntry* entry) { return 0; }    // +0x24
-    virtual u8* getEffectData(ResInfoEntry* entry) { return 0; } // +0x28
+    virtual SchedResData* getEffectData(ResInfoEntry* entry) { return 0; } // +0x28
     virtual u32 getEffectSize(ResInfoEntry* entry) { return 0; }      // +0x2C
     virtual CColiProcTarget* getCollisionData(ResInfoEntry* entry) { return 0; }    // +0x30 collision data
     virtual void onRelease(ResInfoEntry* entry) {}                       // +0x34
@@ -137,7 +139,7 @@ public:
     virtual void* getResourceBase(ResInfoEntry* entry, int slot);
     virtual u32 getFlags() { return 2; }
     virtual u32 getMotionSize(ResInfoEntry* entry);
-    virtual u8* getEffectData(ResInfoEntry* entry);
+    virtual SchedResData* getEffectData(ResInfoEntry* entry);
     virtual u32 getEffectSize(ResInfoEntry* entry);
     virtual void onRelease(ResInfoEntry* entry);
     virtual void onLoaded(ResInfoEntry* entry);
@@ -149,10 +151,10 @@ public:
     virtual void* getResourceBase(ResInfoEntry* entry, int slot);
     virtual u32 getFlags() { return 4; }
     virtual nw4r::g3d::ResFileData* getModelData(ResInfoEntry* entry);
-    virtual u8* getMotionData(ResInfoEntry* entry);
+    virtual ActParamStream* getMotionData(ResInfoEntry* entry);
     virtual u32 getMotionSize(ResInfoEntry* entry);
     virtual u8* getSoundData(ResInfoEntry* entry);
-    virtual u8* getEffectData(ResInfoEntry* entry);
+    virtual SchedResData* getEffectData(ResInfoEntry* entry);
     virtual u32 getEffectSize(ResInfoEntry* entry);
     virtual CColiProcTarget* getCollisionData(ResInfoEntry* entry);
     virtual void onRelease(ResInfoEntry* entry);
@@ -177,7 +179,7 @@ struct ResInfoEntry {
     u32 mResId;             // 0x04 packed file name (0 = free)
     u32* mData;             // 0x08 the file
     u32* mFadingData;       // 0x0C buffer to free when mFadeCount has run out
-    u8* mEffectData;         // 0x10 effect file registered with gEffectSystem
+    SchedResData* mEffectData; // 0x10 effect file registered with gEffectSystem
     void* mSoundData;       // 0x14 sound file given to the sound manager
     u32 mDataSize;          // 0x18
     u32 mBufferSize;        // 0x1C
@@ -227,11 +229,11 @@ struct ResInfoEntry {
         cf::IResInfo* lookup = mInfo;
         return lookup->getModelData(this);
     }
-    u8* getMotionData() {
+    ActParamStream* getMotionData() {
         cf::IResInfo* lookup = mInfo;
         return lookup->getMotionData(this);
     }
-    u8* getEffectData() {
+    SchedResData* getEffectData() {
         cf::IResInfo* lookup = mInfo;
         return lookup->getEffectData(this);
     }
@@ -276,9 +278,9 @@ struct ResInfoEntry {
 
     void releaseCachedBase(bool cleanup);
     void attachData(u32* data, u32 size);
-    u8* findArchiveEffect();
+    SchedResData* findArchiveEffect();
     u8* findArchiveSound(u32* outSize);
-    u8* findEntryById(u32 id);
+    void* findEntryById(u32 id);
 };
 
 // The entries. A base of its own, as it is cleared before the other members of ResInfoTable are constructed.

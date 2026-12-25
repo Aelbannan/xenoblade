@@ -259,7 +259,7 @@
   "libs/monolib/include/monolib/effect/EffectDrawCtx.hpp": {},
   "libs/monolib/include/monolib/effect/EffectNode.hpp": {},
   "libs/monolib/include/monolib/effect/EffectRoot.hpp": {
-   "void_ptr": 4
+   "void_ptr": 1
   },
   "libs/monolib/include/monolib/effect/EffectScene.hpp": {},
   "libs/monolib/include/monolib/effect/Unknown1.hpp": {
@@ -341,6 +341,7 @@
    "reinterpret_cast": 2
   },
   "libs/monolib/include/monolib/math/CRect16.hpp": {},
+  "libs/monolib/include/monolib/math/CSphere.hpp": {},
   "libs/monolib/include/monolib/math/CVec2.hpp": {},
   "libs/monolib/include/monolib/math/CVec3.hpp": {
    "reinterpret_cast": 4,
@@ -459,12 +460,8 @@
   "libs/monolib/include/monolib/scn/CScnItem.hpp": {
    "void_ptr": 1
   },
-  "libs/monolib/include/monolib/scn/CScnItemCamera.hpp": {
-   "void_ptr": 1
-  },
-  "libs/monolib/include/monolib/scn/CScnItemCameraNw4r.hpp": {
-   "void_ptr": 1
-  },
+  "libs/monolib/include/monolib/scn/CScnItemCamera.hpp": {},
+  "libs/monolib/include/monolib/scn/CScnItemCameraNw4r.hpp": {},
   "libs/monolib/include/monolib/scn/CScnItemPool.hpp": {
    "void_ptr": 1
   },
@@ -687,8 +684,7 @@
   "libs/monolib/src/core/CProc.hpp": {},
   "libs/monolib/src/core/CProcRoot.cpp": {},
   "libs/monolib/src/core/CResEntry.cpp": {
-   "bare_case": 4,
-   "c_style_ptr_cast": 2
+   "bare_case": 4
   },
   "libs/monolib/src/core/CRsrc.cpp": {
    "void_ptr": 4
@@ -838,7 +834,7 @@
   "libs/monolib/src/effect/EffectRoot.cpp": {
    "c_style_prim_ptr_cast": 1,
    "ptr_to_int_cast": 1,
-   "void_ptr": 4
+   "void_ptr": 1
   },
   "libs/monolib/src/effect/EffectScene.cpp": {
    "bare_case": 46,
@@ -1133,9 +1129,7 @@
   "libs/monolib/src/scn/CScnItemCamera.cpp": {
    "temp_name": 1
   },
-  "libs/monolib/src/scn/CScnItemCameraNw4r.cpp": {
-   "void_ptr": 1
-  },
+  "libs/monolib/src/scn/CScnItemCameraNw4r.cpp": {},
   "libs/monolib/src/scn/CScnItemId.cpp": {
    "void_ptr": 1
   },
@@ -1975,7 +1969,6 @@
    "void_ptr": 2
   },
   "src/kyoshin/CSaveLoad.hpp": {
-   "offset_name": 6,
    "temp_name": 1,
    "void_ptr": 2
   },
@@ -2156,7 +2149,7 @@
   },
   "src/kyoshin/action/CActParamAnim.cpp": {
    "dup_block": 24,
-   "reinterpret_cast": 4,
+   "reinterpret_cast": 2,
    "self_assign": 3,
    "temp_name": 3
   },
@@ -2234,7 +2227,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/cf/CMcaFile.cpp": {
-   "c_style_ptr_cast": 1,
+   "c_style_prim_ptr_cast": 1,
    "pre_include_define": 1
   },
   "src/kyoshin/cf/CMcaFile.hpp": {},
@@ -2433,11 +2426,11 @@
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 3,
    "temp_name": 2,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cf/CfNandManager.hpp": {
    "offset_name": 3,
-   "void_ptr": 4
+   "void_ptr": 3
   },
   "src/kyoshin/cf/CfObjectEnumList.cpp": {
    "dup_block": 56,
@@ -2449,12 +2442,9 @@
    "bare_case": 9,
    "ptr_to_int_cast": 1,
    "raw_mask": 11,
-   "temp_name": 5,
-   "void_ptr": 1
+   "temp_name": 5
   },
-  "src/kyoshin/cf/CfObjectManagerApi.hpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/cf/CfObjectManagerApi.hpp": {},
   "src/kyoshin/cf/CfObjectMove.cpp": {},
   "src/kyoshin/cf/CfObjectSelectorObj.cpp": {
    "raw_mask": 18
@@ -2475,7 +2465,7 @@
    "raw_mask": 1,
    "reinterpret_cast": 2,
    "temp_name": 5,
-   "void_ptr": 27
+   "void_ptr": 28
   },
   "src/kyoshin/cf/CfRes.hpp": {
    "offset_name": 3,
@@ -2492,13 +2482,10 @@
   "src/kyoshin/cf/CfResBufferImports.hpp": {},
   "src/kyoshin/cf/CfResImpl.hpp": {},
   "src/kyoshin/cf/CfResObjImpl.cpp": {
-   "c_style_ptr_cast": 1,
-   "raw_mask": 1,
-   "reinterpret_cast": 1
+   "raw_mask": 1
   },
   "src/kyoshin/cf/CfResObjImpl.hpp": {},
   "src/kyoshin/cf/CfResPcImpl.cpp": {
-   "c_style_prim_ptr_cast": 3,
    "raw_mask": 9,
    "temp_name": 4
   },
@@ -2513,8 +2500,7 @@
   "src/kyoshin/cf/CfResReloadViews.hpp": {},
   "src/kyoshin/cf/CfResTag.hpp": {},
   "src/kyoshin/cf/CfResTboxImpl.cpp": {
-   "raw_mask": 3,
-   "reinterpret_cast": 2
+   "raw_mask": 3
   },
   "src/kyoshin/cf/CfResTboxImpl.hpp": {
    "void_ptr": 1
@@ -2664,13 +2650,13 @@
    "raw_mask": 21,
    "reinterpret_cast": 2,
    "temp_name": 14,
-   "void_ptr": 24
+   "void_ptr": 25
   },
   "src/kyoshin/cf/IResInfo.hpp": {
    "offset_name": 2,
    "raw_mask": 2,
    "temp_name": 3,
-   "void_ptr": 19
+   "void_ptr": 20
   },
   "src/kyoshin/cf/ResourceIndexTable.hpp": {},
   "src/kyoshin/cf/chain/CChain.cpp": {
@@ -2808,11 +2794,9 @@
   "src/kyoshin/cf/object/CfObjectColl.hpp": {},
   "src/kyoshin/cf/object/CfObjectEff.cpp": {
    "raw_mask": 7,
-   "temp_name": 3
+   "temp_name": 2
   },
-  "src/kyoshin/cf/object/CfObjectEff.hpp": {
-   "temp_name": 1
-  },
+  "src/kyoshin/cf/object/CfObjectEff.hpp": {},
   "src/kyoshin/cf/object/CfObjectEne.cpp": {
    "raw_mask": 11,
    "temp_name": 2
@@ -3140,7 +3124,7 @@
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp": {
    "bare_case": 20,
    "dup_block": 170,
-   "reinterpret_cast": 1,
+   "reinterpret_cast": 2,
    "temp_name": 4
   },
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.hpp": {
@@ -3381,12 +3365,13 @@
   "src/kyoshin/menu/PcCursorState.hpp": {},
   "src/kyoshin/menu/parts/CModelDispEquip.cpp": {
    "ptr_to_int_cast": 1,
-   "reinterpret_cast": 7,
+   "reinterpret_cast": 2,
    "temp_name": 6
   },
   "src/kyoshin/menu/parts/CModelDispEquip.hpp": {},
   "src/kyoshin/menu/parts/CModelDispEquipClass.hpp": {
-   "temp_name": 1
+   "temp_name": 1,
+   "void_ptr": 1
   },
   "src/kyoshin/plugin/CBdat.cpp": {
    "bare_case": 15,
@@ -3464,11 +3449,10 @@
    "offset_name": 1
   },
   "src/kyoshin/realtimeevt/CREvtEffect.cpp": {
-   "bare_case": 3,
-   "void_ptr": 1
+   "bare_case": 3
   },
   "src/kyoshin/realtimeevt/CREvtEffect.hpp": {
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/realtimeevt/CREvtLight.cpp": {
    "temp_name": 2,
@@ -3505,10 +3489,9 @@
   "src/kyoshin/realtimeevt/CREvtModelMap.hpp": {},
   "src/kyoshin/realtimeevt/CREvtModelObj.cpp": {
    "dup_block": 70,
-   "offset_name": 1,
    "ptr_to_int_cast": 2,
    "raw_mask": 6,
-   "reinterpret_cast": 7,
+   "reinterpret_cast": 8,
    "void_ptr": 1
   },
   "src/kyoshin/realtimeevt/CREvtModelObj.hpp": {
@@ -8012,6 +7995,62 @@
    "to": 1,
    "date": "2026-12-26",
    "reason": "moved with getVec3Param from CEvent1.cpp, that file is gone"
+  },
+  {
+   "tu": "src/kyoshin/cf/CMcaFile.cpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-26",
+   "reason": "the BRRES file starts behind the records, at a byte offset the file itself holds; one class pointer cast goes"
+  },
+  {
+   "tu": "src/kyoshin/cf/CfRes.cpp",
+   "metric": "void_ptr",
+   "from": 27,
+   "to": 28,
+   "date": "2026-12-26",
+   "reason": "lookups in an archive return a file of any kind, five reinterpret_cast at the callers go"
+  },
+  {
+   "tu": "src/kyoshin/cf/IResInfo.cpp",
+   "metric": "void_ptr",
+   "from": 24,
+   "to": 25,
+   "date": "2026-12-26",
+   "reason": "lookups in an archive return a file of any kind, five reinterpret_cast at the callers go"
+  },
+  {
+   "tu": "src/kyoshin/cf/IResInfo.hpp",
+   "metric": "void_ptr",
+   "from": 19,
+   "to": 20,
+   "date": "2026-12-26",
+   "reason": "lookups in an archive return a file of any kind, five reinterpret_cast at the callers go"
+  },
+  {
+   "tu": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
+   "metric": "reinterpret_cast",
+   "from": 1,
+   "to": 2,
+   "date": "2026-12-26",
+   "reason": "the effect file gets its type where the bytes of the file handle arrive"
+  },
+  {
+   "tu": "src/kyoshin/realtimeevt/CREvtModelObj.cpp",
+   "metric": "reinterpret_cast",
+   "from": 7,
+   "to": 8,
+   "date": "2026-12-26",
+   "reason": "the effect file gets its type where the bytes of the file handle arrive"
+  },
+  {
+   "tu": "src/kyoshin/menu/parts/CModelDispEquipClass.hpp",
+   "metric": "void_ptr",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-26",
+   "reason": "a file slot holds a model or a motion, five reinterpret_cast in CModelDispEquip.cpp go"
   }
  ]
 }

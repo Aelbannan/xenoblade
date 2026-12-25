@@ -11,6 +11,7 @@ class CScn;
 
 class IEffectAct;
 struct ResInfoEntry;
+struct SchedResData;
 namespace cf {
 class CfObjectEff;
 class CfObjectModel;
@@ -24,7 +25,7 @@ namespace cf {
 class CfObjectEff : public CfObject, CScheduleChild {
 public:
     CSchedule* mSchedule;    // 0x94 effect schedule (addSchedReq)
-    u8* mResData;            // 0x98 - object (cleared with mCaster in detachResource)
+    SchedResData* mResData;  // 0x98 effect file the schedule came from
     CfObjectModel* mCaster; // 0x9C - object (setCaster)
     CfObjectModel* mTargetObject; // 0xA0 - target (setTargetObject)
     u16 mEffectFlags;
@@ -78,7 +79,7 @@ public:
     virtual void detachSchedule();              // +0x190
     virtual void setScaleLocked(u32 flag);  // 0x194; u32, with a bool the callers convert the value
     virtual bool detachObject(CfObjectModel* obj);       // +0x198
-    virtual bool detachResource(u8* arg);       // +0x19C
+    virtual bool detachResource(SchedResData* resource); // +0x19C
     virtual void setDestroyFlag(int flag);      // +0x1A0
     virtual bool testEffectFlags(u16 flags);     // +0x1A4
 

@@ -239,7 +239,7 @@ void cf::CfRes::tryUpdateHighGridFlagged() {
 }
 
 // File `index` of a "KYP" archive; *out is the resource kind its name stands for.
-u8* lookupStrTable(void* archive, int index, u32* out) {
+void* lookupStrTable(void* archive, int index, u32* out) {
     u8* result = 0;
     CfResArchive* table = static_cast<CfResArchive*>(archive);
     if (table != 0) {
@@ -328,8 +328,8 @@ int getPackedFileSize(u32 packed) {
 }
 
 // First file of a kind in an archive, 0 when there is none; *out is its size.
-u8* findArchiveFile(void* archive, int type, u32* out) {
-    u8* ret = 0;
+void* findArchiveFile(void* archive, int type, u32* out) {
+    void* ret = 0;
     *out = 0;
     if (cf::CfRes::getInstance() != 0) {
         cf::CfRes::getInstance();
@@ -1711,7 +1711,7 @@ int cf::CfRes::loadTbox(int packed, int priority) {
     return packed;
 }
 
-u8* lookupNameByType(void* archive, int type, u32* out) {
+void* lookupNameByType(void* archive, int type, u32* out) {
     CfResArchive* table = static_cast<CfResArchive*>(archive);
     CfResArchiveFile* entries = table->entries;
     CfResArchiveFile* entry = entries;

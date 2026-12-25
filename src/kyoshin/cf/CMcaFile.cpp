@@ -5,22 +5,19 @@
 #include "monolib/util/CPathUtil.hpp"
 #include "kyoshin/cf/CMcaFile.hpp"
 #include "monolib/scn/CScn.hpp"
-
-// Header of an .mca file (name-guess).
-struct McaFileHeader { u8 magic[4]; u32 dataOff; };
+#include "kyoshin/action/CActParamData.hpp"
 
 // name-guess: the BRRES file behind the header.
-static inline nw4r::g3d::ResFileData* getMcaResFile(u8* data) {
-    u32 offset = ((McaFileHeader*)data)->dataOff;
-    return (nw4r::g3d::ResFileData*)(data + offset);
+static inline nw4r::g3d::ResFileData* getMcaResFile(ActParamStream* data) {
+    return (nw4r::g3d::ResFileData*)((u8*)data + data->mSize);
 }
 
-CMcaFile::CMcaFile(u8* data) {
+CMcaFile::CMcaFile(ActParamStream* data) {
     mHasHeader = 0;
     mData = data;
     mResFile = (nw4r::g3d::ResFileData*)data;
 
-    if ((s8)data[0] == 0x6D && (s8)data[1] == 0x63 && (s8)data[2] == 0x61 && (s8)data[3] == 0) {
+    if (data->mMagic[0] == 'm' && data->mMagic[1] == 'c' && data->mMagic[2] == 'a' && data->mMagic[3] == 0) {
         mHasHeader = 1;
         mResFile = getMcaResFile(data);
     }
@@ -32,11 +29,11 @@ CMcaFile::~CMcaFile() {}
 // behind the vtable, though no function here creates a ResFile; mResFile is what it would take.
 nw4r::g3d::ResFile CMcaFile::getResFile() const { return nw4r::g3d::ResFile(mResFile); }
 
-CScnItemAnim* initMcaFile(CScn* scene, u8* data, const char* name) {
+CScnItemAnim* initMcaFile(CScn* scene, ActParamStream* data, const char* name) {
     s32 hasMagic = 0;
     nw4r::g3d::ResFileData* file = (nw4r::g3d::ResFileData*)data;
 
-    if ((s8)data[0] == 0x6D && (s8)data[1] == 0x63 && (s8)data[2] == 0x61 && (s8)data[3] == 0) {
+    if (data->mMagic[0] == 'm' && data->mMagic[1] == 'c' && data->mMagic[2] == 'a' && data->mMagic[3] == 0) {
         hasMagic = 1;
         file = getMcaResFile(data);
     }

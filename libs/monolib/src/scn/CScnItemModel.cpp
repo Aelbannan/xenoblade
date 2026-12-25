@@ -10,7 +10,7 @@
 #include "monolib/scn/CScnItemPool.hpp"
 
 CScnItemModel::CScnItemModel(CScn* pParent, nw4r::g3d::ResFileData* resData)
-    : CScnItem(pParent, 1), mBoundCenter(0.0f, 0.0f, 0.0f), mBoundRadius(0.0f), mScale(1.0f, 1.0f, 1.0f),
+    : CScnItem(pParent, 1), mBound(0.0f, 0.0f, 0.0f, 0.0f), mScale(1.0f, 1.0f, 1.0f),
       mPos(0.0f, 0.0f, 0.0f), mBaseRadius(0.0f), mAnimSpeed(1.0f), mCoupled(0), mOwner(0),
       mDeltaTrans(0.0f, 0.0f, 0.0f), mDeltaRot(0.0f, 0.0f, 0.0f), mResFileData(resData), mDynamicsSteps(1),
       mPolyShadow(0), mCallbackCount(0), mNodeOwner(0), mTransparency(-1.0f), mPoolFlags(0), mPoolUsed(0) {
@@ -623,7 +623,7 @@ void CScnItemModel::update() {
     } else {
         mChrAnim.setAnimSpeed(mAnimSpeed);
     }
-    mBoundRadius = mBaseRadius * mScale.x;
+    mBound.mRadius = mBaseRadius * mScale.x;
     mChrAnim.updateAnims();
     mTransform.update();
 }

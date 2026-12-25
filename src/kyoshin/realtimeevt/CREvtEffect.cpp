@@ -61,10 +61,10 @@ cf::CREvtEffect::CREvtEffect(CREvtParam* param)
     mMonochrome = 0;
     mMonoRgb = 0;
 
-    void* bdatData = CTaskREvtSequence::getResource(param->mBdatId);
-    mEffectRes = bdatData;
-    if (bdatData != 0) {
-        gEffectSystem.loadRes(bdatData);
+    SchedResData* file = static_cast<SchedResData*>(CTaskREvtSequence::getResource(param->mBdatId));
+    mEffectRes = file;
+    if (file != 0) {
+        gEffectSystem.loadRes(file);
     }
 }
 

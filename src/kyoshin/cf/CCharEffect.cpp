@@ -307,7 +307,7 @@ void CCharEffect::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
     if (action == 1) {
         eff->setScale(&mManager->mModel->mScale);
     } else if (action == 2) {
-        eff->setObjScale(0.25f * mManager->mModel->mBoundRadius);
+        eff->setObjScale(0.25f * mManager->mModel->mBound.mRadius);
     }
 
     eff->setPlaySpeed(mManager->mModel->getAnimSpeed());

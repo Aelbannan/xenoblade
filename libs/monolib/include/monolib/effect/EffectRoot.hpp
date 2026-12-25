@@ -6,6 +6,7 @@
 
 class CScn;
 struct CSchedule;
+struct SchedResData;
 
 namespace ml {
 struct CVec3;
@@ -54,10 +55,10 @@ struct EffectRoot {
     void resetSchedules();
 
     // Schedule-resource lookups and add-requests gated on the singleton flags.
-    // The key is the effect resource blob (bdat / model data) the caller owns.
-    s32 loadRes(void* key);
-    s32 releaseRes(void* key);
-    CSchedule* addSchedReq(void* key, CScn* scene, u32 index, u32 autoDelete, u32 flag);
+    // `res` is an effect file the caller owns.
+    s32 loadRes(SchedResData* res);
+    s32 releaseRes(SchedResData* res);
+    CSchedule* addSchedReq(SchedResData* res, CScn* scene, u32 index, u32 autoDelete, u32 flag);
 };                           // size 0x88
 
 extern EffectRoot gEffectSystem;

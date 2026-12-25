@@ -274,7 +274,7 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
 
                     // Create the direction-arrow effect once per engagement.
                     if (mArrowEffect == 0 && flag != 0 && mDriver->mTarget[0] != 0) {
-                        mArrowEffect = gEffectSystem.addSchedReq(CfRes::tryGetEffectEntry()->findEntryById(0x70100000), gmScene,
+                        mArrowEffect = gEffectSystem.addSchedReq(static_cast<SchedResData*>(CfRes::tryGetEffectEntry()->findEntryById(0x70100000)), gmScene,
                             0xa5, 0, 0);
                         if (mArrowEffect != 0) {
                             mArrowEffect->AttachChild(this);

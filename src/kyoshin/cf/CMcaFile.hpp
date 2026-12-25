@@ -6,10 +6,11 @@
 
 class CScn;
 class CScnItemAnim;
+struct ActParamStream;
 
 class CMcaFile {
 public:
-    CMcaFile(u8* data);
+    CMcaFile(ActParamStream* data);
     // The files that delete one inline the destructor. CMcaFile.cpp has it as a function between the others: defined
     // here it would move behind initMcaFile.
 #ifdef CMCAFILE_OUTLINE_DTOR
@@ -21,10 +22,10 @@ public:
     nw4r::g3d::ResFile getResFile() const;
 
     u8 mHasHeader;                    // 0x04 .mca header in front of the BRRES file
-    u8* mData;                        // 0x08
+    ActParamStream* mData;            // 0x08
     nw4r::g3d::ResFileData* mResFile; // 0x0C the BRRES file
 };
 
 // Wraps an MCA (or bare BRRES) buffer and creates the scene anim item named
 // after the file stem.
-CScnItemAnim* initMcaFile(CScn* scene, u8* data, const char* name);
+CScnItemAnim* initMcaFile(CScn* scene, ActParamStream* data, const char* name);

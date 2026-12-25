@@ -337,7 +337,7 @@ void cf::CfResReloadImpl::advanceReload() {
         if (mObject->mMotion == 0) {
             ml::FixStr<64> name;
             formatToken(name, entry->mResId, 1, 0);
-            u8* motionData = entry->mInfo->getMotionData(entry);
+            ActParamStream* motionData = entry->mInfo->getMotionData(entry);
             mObject->mMotionData = motionData;
             mObject->mMotion =
                 initMcaFile(CfRes::getScene(), mObject->mMotionData, name.c_str());

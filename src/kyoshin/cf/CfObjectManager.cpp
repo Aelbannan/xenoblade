@@ -1745,13 +1745,13 @@ cf::CfObject* nextTboxObject(cf::CfObject* obj) {
 }
 
 // The effects let go of a resource that is released.
-void detachEffectResource(void* bound) {
+void detachEffectResource(SchedResData* resource) {
     if (cf::CfGameManager::getResetDataPtr() == 0) {
         return;
     }
     cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(firstEffectObject());
     while (eff != 0) {
-        eff->detachResource(static_cast<u8*>(bound));
+        eff->detachResource(resource);
         eff = static_cast<cf::CfObjectEff*>(nextEffectObject(eff));
     }
 }

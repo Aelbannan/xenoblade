@@ -139,9 +139,9 @@ public:
         mEventReceiver = reinterpret_cast<u32>(receiver);
         mData.mEvent = receiver;
     }
-    void attachAnimObj(CScnItemModel* model, CScnItemAnim* anim, u8* mca);
+    void attachAnimObj(CScnItemModel* model, CScnItemAnim* anim, ActParamStream* mca);
     void releaseAnimObj(CScnItemAnim* anim);
-    void pushAnimNode(CScnItemAnim* anim, u8* mca);
+    void pushAnimNode(CScnItemAnim* anim, ActParamStream* mca);
     void tickAnimFrame();
     void setAnimOwner(CActInput* val);
     // name-guess: adds one frame of movement along `dir` to mVelocity.

@@ -70,7 +70,7 @@ void cf::CfResObjImpl::load() {
     mtl::MemManager::setMemInitFlag(false);
     if ((this->mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) && this->mObject->mModel == 0) {
         u32 handle1 = this->getResId(1);
-        this->mObject->mModelData = reinterpret_cast<nw4r::g3d::ResFileData*>(entry->findEntryById(handle1));
+        this->mObject->mModelData = static_cast<nw4r::g3d::ResFileData*>(entry->findEntryById(handle1));
         f32 anim = this->mObject->getObjScale();
         CScnItemModelNw4r* obj = createScnItemModelNw4r(gmScene, this->mObject->mModelData, 6, 1, 0, 0x70);
         this->mObject->setModel(obj);
@@ -88,7 +88,7 @@ void cf::CfResObjImpl::load() {
             u32 handle0 = this->getResId(0);
             formatToken(name, handle0, 0, 0);
             u32 handle1 = this->getResId(0);
-            this->mObject->mMotionData = entry->findEntryById(handle1);
+            this->mObject->mMotionData = static_cast<ActParamStream*>(entry->findEntryById(handle1));
             this->mObject->mMotion = initMcaFile(
                 CfRes::getScene(), this->mObject->mMotionData, name.c_str());
         }
@@ -96,9 +96,9 @@ void cf::CfResObjImpl::load() {
     mtl::MemManager::setMemInitFlag(true);
     this->mObject->setupModel();
     u32 handle = this->getResId(1);
-    u8* obj = entry->findEntryById((handle & 0x07FFFFFF) | 0xF0000000);
-    if (obj != 0) {
-        this->mObject->mColi.setSpec((CColiProcTarget*)obj);
+    CColiProcTarget* spec = static_cast<CColiProcTarget*>(entry->findEntryById((handle & 0x07FFFFFF) | 0xF0000000));
+    if (spec != 0) {
+        this->mObject->mColi.setSpec(spec);
         this->mObject->setColiEnabled(1);
         this->mObject->mColi.mFilter = 2;
         this->mObject->mColi.mFlags |= 0x800;

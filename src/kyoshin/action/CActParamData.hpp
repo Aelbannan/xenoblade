@@ -364,10 +364,10 @@ struct ActParamEventRec : ActParamRecHead {
     };
 };
 
-// Record stream of one animation resource.
+// A motion file (.mca): the records of its actions, then the BRRES file with the animations at mSize.
 struct ActParamStream {
-    u8 _pad00[0x04];
-    u32 mSize;                     // 0x04: bytes, with this head
+    s8 mMagic[4];                  // 0x00: "mca"
+    u32 mSize;                     // 0x04: bytes of the records, with this head
     ActParamStream* mPrev;         // 0x08
     ActParamStream* mNext;         // 0x0C
     u32 mMode10;                   // 0x10: only streams with 3 are registered

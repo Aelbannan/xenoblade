@@ -164,10 +164,10 @@ void CScnMaruShadowNw4r::draw(CScnItemModelNw4r* model) {
         return;
     }
 
-    f32 depth = 2.0f * model->mBoundRadius;
-    ml::CVec3 pos(model->mBoundCenter.x, model->mBoundCenter.y + 0.1f, model->mBoundCenter.z);
+    f32 depth = 2.0f * model->mBound.mRadius;
+    ml::CVec3 pos(model->mBound.mCenter.x, model->mBound.mCenter.y + 0.1f, model->mBound.mCenter.z);
     if (mFlags.test(FLAG_SCALE_TABLE)) {
-        depth = 1.0f + model->mBoundRadius;
+        depth = 1.0f + model->mBound.mRadius;
     } else if (!model->mFlags.test(SCN_MODEL_ATTACHED) && !model->mFlags.test(SCN_MODEL_COUPLED)) {
         depth = 5.0f;
         if (model->mMoveNodeMtx != NULL) {
@@ -190,7 +190,7 @@ void CScnMaruShadowNw4r::draw(CScnItemModelNw4r* model) {
     // The shadow fades with the height above the ground.
     f32 fade = 1.0f;
     mHeightFade = fade;
-    f32 height = model->mBoundCenter.y - groundY;
+    f32 height = model->mBound.mCenter.y - groundY;
     if (height > 0.7f * depth) {
         mHeightFade = fade - (height - 0.7f * depth) / (0.3f * depth);
         if (mHeightFade < 0.0f) {

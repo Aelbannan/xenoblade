@@ -5,6 +5,7 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
+#include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"  // cf::CfObjectEff definition
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"

@@ -9,6 +9,7 @@ class CScnItemAnim;
 #include "monolib/scn/IScnItemModelCallback.hpp"
 #include "libs/monolib/src/scn/CScnChrAnm.hpp"
 #include "monolib/math/CAABB.hpp"
+#include "monolib/math/CSphere.hpp"
 #include "monolib/math/CAttrTransform.hpp"
 #include "monolib/util/CFlag.hpp"
 #include "monolib/util/resvector.hpp"
@@ -231,15 +232,14 @@ public:
 
     CScnChrAnm mChrAnim;                    // 0x00C
     ml::CAttrTransform mTransform;          // 0x1F8
-    ml::CVec3 mBoundCenter;                 // 0x2DC bounding sphere in world space
-    f32 mBoundRadius;                       // 0x2E8
+    ml::CSphere mBound;                     // 0x2DC bounding sphere in world space
     ml::CAABB mBox;                         // 0x2EC bounding box of the resource
     ml::CVec3 mScale;                       // 0x304
     ml::CVec3 mPos;                         // 0x310 world position, see lateUpdate()
     CScnEnvLgtData mEnvLight;               // 0x31C
     CFlag32 mFlags;                         // 0x7A4 ScnModelFlag
     CFlag32 mFlags2;                        // 0x7A8 ScnModelFlag2
-    f32 mBaseRadius;                        // 0x7AC mBoundRadius at scale 1
+    f32 mBaseRadius;                        // 0x7AC radius of mBound at scale 1
     f32 mAnimSpeed;                         // 0x7B0
     CScnItemModel* mAttached[4];            // 0x7B4
     CScnItemModel* mCoupled;                // 0x7C4

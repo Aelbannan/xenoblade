@@ -14,6 +14,8 @@ class CBaseCur;
 #include "monolib/work/CEventFile.hpp"
 
 class CFileHandle;
+struct CfNandSaveBlock;
+struct CfNandSaveBuf;
 
 // The cursor on a slot.
 class CSLCur {
@@ -72,40 +74,7 @@ public:
     u8 mIdle;                                  // 0x0E
 };
 
-// Data of a slot, 0x20 bytes into its header buffer. What the unknown bytes mean is open.
-struct CSLSaveSlot {
-    u8 mUnk00;                 // 0x00
-    u8 mUnk01;                 // 0x01
-    u8 mClockMinute;           // 0x02 time of saving
-    u8 mClockSecond;           // 0x03 name-guess
-    u16 mYear;                 // 0x04 date of saving
-    u16 mMonth;                // 0x06
-    u8 mClockHour;             // 0x08
-    u8 mDay;                   // 0x09
-    u16 mPlayTime;             // 0x0A
-    u16 mMinutes;              // 0x0C
-    u16 mStartPlace;           // 0x0E
-    u8 mUnk10;                 // 0x10
-    u8 mGender;                // 0x11
-    u16 mUnk12;                // 0x12
-    u32 mAwardRecord[7];       // 0x14
-    u8 mUnk30[0x14];           // 0x30
-    char mPlayerName[0x20];    // 0x44
-    u16 mLevel;                // 0x64
-    u8 mClassFlag;             // 0x66
-    u8 mClassIndex;            // 0x67
-    u8 mUnk68[0x18];           // 0x68
-    u8 mThumbnail[0x9C00];     // 0x80
-};
-
-/* NAND header buffer: the first 0x20 bytes are the transfer header, then
- the save record. */
-struct CSLBuffer {
-    u8 mNandHeader[0x20];      // 0x00
-    CSLSaveSlot mSlot;         // 0x20
-};
-
-// The three header buffers.
+// The front parts of the three save files.
 class CSLData {
 public:
     CSLData();
@@ -114,10 +83,10 @@ public:
     void freeBufs();
     void bindSlots();
     int isReady();
-    CSLSaveSlot* getSlot(u8 index);
+    CfNandSaveBuf* getSlot(u8 index);
     static void onSlotRead(u32 type, u32 slot, u32 ok, s32 result, void* payload);
 
-    CSLBuffer* mBuf[3]; // 0x00
+    CfNandSaveBlock* mBuf[3]; // 0x00
     u8 mRead[3];     // 0x0C - header read finished
     u8 mValid[3];    // 0x0F - header valid
 };

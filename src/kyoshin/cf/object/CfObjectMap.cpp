@@ -368,9 +368,9 @@ void cf::CfObjectModel::setWeaponVisible(int arg) {
         mObjectFlags &= ~OBJ_WEAPON_VISIBLE;
 }
 
-u8* cf::CfObjectModel::getWeaponMotionData() { return 0; }
+ActParamStream* cf::CfObjectModel::getWeaponMotionData() { return 0; }
 
-u8* cf::CfObjectModel::getBattleMotionData() { return 0; }
+ActParamStream* cf::CfObjectModel::getBattleMotionData() { return 0; }
 
 void cf::CfObjectModel::snapRotYDeg(float value) {
     this->setRotYDeg(value);

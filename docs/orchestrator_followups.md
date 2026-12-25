@@ -8747,3 +8747,10 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - `cf::CharaId` names the characters 1 to 8. The code shows 1, 4, 5 and 7, and 3 with 8 as one column; 2 and 6 follow by elimination. Ids from 9 up stay numbers.
 - The states of the menu windows are enumerations of their class; all names are marked guesses.
 - `smell_report.py` counts copied blocks, bare case numbers, raw masks, names like `temp_r3`, names made of offsets, and whole numbers used as truth values (the last one is shown only). Today's counts are the ceilings; they may only go down.
+
+### Batch 162: cleanup round 29, types and casts
+
+- The save slot had three descriptions: `CfNandSaveBlock` with `CfNandSaveBuf` is the one that stays, after what `CfNandSaveImage::build` writes. Wrong fields: the "award record" was the party, the "gender" the area id, the "class index" the flag of a finished game, the "character id" the level.
+- Effect files are `SchedResData*` and motion files (`.mca`) `ActParamStream*` from the loader on. Lookups in an archive return `void*`, because they return a file of any kind.
+- `CfMapObjList` holds `CfObjectObj*`; `ml::CSphere` (a guess after `CPlane` and `CAABB`) is what `testSphere` reads.
+- `onBattleChange` and `fireLeaveEvents` keep their `goto`: five and nine forms without it do not match.

@@ -33,6 +33,6 @@ void CScnItemCameraNw4r::apply() {
                  *mTransform.mLocalMatInv);
 }
 
-bool CScnItemCameraNw4r::testSphere(const void* sphere) {
-    return mFrustum.IntersectSphere(static_cast<const nw4r::math::SPHERE*>(sphere));
+bool CScnItemCameraNw4r::testSphere(const ml::CSphere* sphere) {
+    return mFrustum.IntersectSphere(*sphere);
 }

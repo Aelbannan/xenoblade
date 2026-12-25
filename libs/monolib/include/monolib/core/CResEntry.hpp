@@ -1,18 +1,18 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/core/CSchedule.hpp"
 #include <nw4r/g3d/res/g3d_resfile.h>
 #include <revolution/TPL.h>
 #include <revolution/gx/GXTypes.h>
 
-struct ScheduleEntry;
 class CScn;
 class IEffectAct;
 
 // One schedule of a resource.
 struct CResLookupEntry {
     const char* mName;        // 0x00 SchedResChunk::mName
-    ScheduleEntry* mSchedule; // 0x04 SchedResChunk::mBody
+    ScheduleEntry* mSchedule; // 0x04 SchedResChunk::mSchedule
 };
 
 // One chunk of a schedule resource's chunk chain. Chunks and their payloads lie on
@@ -24,7 +24,11 @@ struct SchedResChunk {
     u16 mType;       // 0x04 chunk kind (0 = end of chain)
     u8 _06[2];       // 0x06
     char mName[0x18]; // 0x08 name of the schedule
-    u8 mBody[1];     // 0x20 payload (schedule, ResFile or textures)
+    union {           // 0x20 payload, by mType; its size is that of the chunk
+        TPLPalette mTextures;          // 1
+        ScheduleEntry mSchedule;       // 3
+        nw4r::g3d::ResFileData mModel; // 4
+    };
 
     SchedResChunk* next() { return (SchedResChunk*)((u8*)this + mSize); }
 };

@@ -28,26 +28,13 @@
 
 #include "monolib/scn/CScnTexWorkMan.hpp"
 
-// "KYP" archive: a header followed by the entry table. Offsets count from the start of the file.
-struct KypEntry {
-    /* 0x0 */ u32 mOffset;
-    /* 0x4 */ u32 mSize;
-    /* 0x8 */ char mName[8];
-};
-struct KypHeader {
-    /* 0x00 */ char mMagic[8];
-    /* 0x08 */ u32 mCount;
-    /* 0x0C */ u32 _0C;
-    /* 0x10 */ KypEntry mEntries[1];
-};
-
 // Model archive section names tried in stepSetup.
 static const char* sModelExts[] = {"en", "np", "oj", nullptr};
 // Weapon model names; the two digits select the player slot.
 static const char* sWeaponNames[] = {"wp42", "wp82", "wp83", "wp84", "np62"};
 
 // Weapon effect file shared by all object models.
-static u8* sWeaponEffectData;
+static SchedResData* sWeaponEffectData;
 static CFileHandle* sWeaponEffectFile;
 static s32 sWeaponEffectUsers;
 
@@ -439,14 +426,14 @@ void CREvtModelObj::stepLoad() {
 // When `data` is an archive ("KYP"), sets `model` to its first model section.
 inline void CREvtModelObj::findPackModel(u8* data, u8*& model) {
     if (data[0] == 'K' && data[1] == 'Y' && data[2] == 'P') {
-        KypHeader* header = reinterpret_cast<KypHeader*>(data);
+        CfResArchive* header = reinterpret_cast<CfResArchive*>(data);
         const char** ext;
         u32 i = 0;
-        KypEntry* entry = header->mEntries;
+        CfResArchiveFile* entry = header->entries;
         for (; i < header->mCount; i++, entry++) {
             const char* name;
             for (ext = sModelExts; (name = *ext) != nullptr; ext++) {
-                if (memcmp(entry->mName, name, strlen(name)) == 0) {
+                if (memcmp(entry->name, name, strlen(name)) == 0) {
                     model = reinterpret_cast<u8*>(entry->mOffset + reinterpret_cast<u32>(data));
                     break;
                 }
@@ -565,13 +552,13 @@ void CREvtModelObj::stepSetup() {
             // Same search as findPackModel; here the section replaces the file pointer itself.
             u8* base = data;
             if (data[0] == 'K' && data[1] == 'Y' && data[2] == 'P') {
-                KypHeader* header = reinterpret_cast<KypHeader*>(data);
-                KypEntry* entry = header->mEntries;
+                CfResArchive* header = reinterpret_cast<CfResArchive*>(data);
+                CfResArchiveFile* entry = header->entries;
                 const char* name;
                 u32 count = header->mCount;
                 for (u32 i = 0; i < count; i++, entry++) {
                     for (const char** ext = sModelExts; (name = *ext) != nullptr; ext++) {
-                        if (memcmp(entry->mName, name, strlen(name)) == 0) {
+                        if (memcmp(entry->name, name, strlen(name)) == 0) {
                             data = reinterpret_cast<u8*>(entry->mOffset + reinterpret_cast<u32>(data));
                             break;
                         }
@@ -756,7 +743,7 @@ bool CREvtModelObj::OnFileEvent(CEventFile* pEvent) {
 
     if (pEvent->mFileHandle == sWeaponEffectFile) {
         if (pEvent->mResult == CBM_DONE) {
-            sWeaponEffectData = sWeaponEffectFile->getData();
+            sWeaponEffectData = reinterpret_cast<SchedResData*>(sWeaponEffectFile->getData());
             gEffectSystem.loadRes(sWeaponEffectData);
         }
         sWeaponEffectFile = nullptr;

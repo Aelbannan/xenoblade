@@ -4,6 +4,7 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 class CScnItemModelNw4r;
 class CScnItemAnim;
+struct ActParamStream;
 #include "monolib/math/CVec3.hpp"
 
 namespace nw4r {
@@ -29,8 +30,8 @@ namespace cf {
         virtual void releaseMotion();  //0x17C (empty here)
         virtual const char* getModelName();  //0x180
         // Motion data (.mca) used while a weapon is drawn, and of the weapon.
-        virtual u8* getBattleMotionData();  //0x184
-        virtual u8* getWeaponMotionData();  //0x188
+        virtual ActParamStream* getBattleMotionData();  //0x184
+        virtual ActParamStream* getWeaponMotionData();  //0x188
         // Ask for the model with this packed id; what CfResImpl::requestModel
         // answers. CfObjectMap loads a map here.
         virtual int requestModel(u32 id);  //0x18C
@@ -56,7 +57,7 @@ namespace cf {
         inline void getAmbientColor(ml::CCol4& color) const;
 
         nw4r::g3d::ResFileData* mModelData; // 0x90 model file
-        u8* mMotionData;             // 0x94 .mca file
+        ActParamStream* mMotionData; // 0x94 .mca file
         CScnItemModelNw4r* mModel;   // 0x98
         CScnItemAnim* mMotion;       // 0x9C motions of the .mca file (initMcaFile)
         float mTransparency;         // 0xA0 0 opaque .. 1 gone

@@ -1969,10 +1969,10 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
                     (actor->getResId(idx) >> 10) & 0x3ff;
             }
         }
-        u8* handle = static_cast<u8*>(sub->mSubBufs[5].mData);
-        sub->mpAnimItem = initMcaFile(mScene, handle, "ANM");
+        ActParamStream* mca = static_cast<ActParamStream*>(sub->mSubBufs[5].mData);
+        sub->mpAnimItem = initMcaFile(mScene, mca, "ANM");
         sub->mAnim.initAnimState();
-        sub->mAnim.attachAnimObj(sub->mpModel, sub->mpAnimItem, handle);
+        sub->mAnim.attachAnimObj(sub->mpModel, sub->mpAnimItem, mca);
         sub->mAnim.mFlags.set(0x160);
         setActParamParent(&sub->mAnim, this);
         sub->mpModel->getTransform()->mPos = sub->mPos;
@@ -2041,7 +2041,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
         sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[2].mData));
         sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[3].mData));
         sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[4].mData));
-        u8* motionData = static_cast<u8*>(sub->mSubBufs[5].mData);
+        ActParamStream* motionData = static_cast<ActParamStream*>(sub->mSubBufs[5].mData);
         sub->mpAnimItem = initMcaFile(
             mScene, motionData,
             "ANM");
@@ -2067,7 +2067,7 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
         return 1;
     }
     if (mEffFile == ev->mFileHandle) {
-        mEffRes = mEffFile->getData();
+        mEffRes = reinterpret_cast<SchedResData*>(mEffFile->getData());
         if (&gEffectSystem != nullptr) (&gEffectSystem)->loadRes(mEffRes);
         mEffFile = 0;
         return 1;

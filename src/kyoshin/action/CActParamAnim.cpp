@@ -192,17 +192,17 @@ bool CActParamAnim::setTurnScale(f32 value) {
 }
 
 
-void CActParamAnim::attachAnimObj(CScnItemModel* model, CScnItemAnim* anim, u8* mca) {
+void CActParamAnim::attachAnimObj(CScnItemModel* model, CScnItemAnim* anim, ActParamStream* mca) {
     this->mModel = model;
     this->mAnim = anim;
     this->mFlags.set(8, 1);
-    this->mData.init(this, this, anim, reinterpret_cast<ActParamStream*>(mca));
+    this->mData.init(this, this, anim, mca);
     startAnimSlot(1, 0, -1, 0);
 }
 
-void CActParamAnim::pushAnimNode(CScnItemAnim* anim, u8* mca) {
+void CActParamAnim::pushAnimNode(CScnItemAnim* anim, ActParamStream* mca) {
     if (this->mAnim != 0) {
-        this->mData.addStream(anim, reinterpret_cast<ActParamStream*>(mca));
+        this->mData.addStream(anim, mca);
     }
 }
 

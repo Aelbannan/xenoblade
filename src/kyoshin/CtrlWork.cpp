@@ -9,6 +9,7 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
+#include "kyoshin/cf/object/CfObjectObj.hpp"
 #include <types.h>
 #include <math.h>
 #include "kyoshin/cf/CfSoundMan.hpp"

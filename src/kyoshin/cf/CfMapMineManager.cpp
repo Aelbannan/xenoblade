@@ -45,7 +45,7 @@ inline void MinePoint::show(u32 full) const {
         CTaskLOD::fadeLOD(mMapObjId, full, frames);
     } else {
         cf::CfObjectObj* object =
-            static_cast<cf::CfObjectObj*>(cf::CfMapObjList::getEntry(mMapObjId));
+            cf::CfMapObjList::getEntry(mMapObjId);
         if (object != NULL) {
             object->setMoveId(full ? 1 : 2);
         }

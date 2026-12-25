@@ -583,7 +583,7 @@ void cf::CfObjectMove::setupModel() {
             // Both are read before the call.
             CScnItemAnim* motion = mBattleMotion;
             CScnItemModel* model = mModel;
-            u8* anim = getBattleMotionData();
+            ActParamStream* anim = getBattleMotionData();
             mTarget[0]->attachAnimObj(model, motion, anim);
             mTarget[0]->pushAnimNode(mMotion, mMotionData);
         } else {
@@ -690,7 +690,7 @@ void cf::CfObjectMove::setupWeaponActs() {
             }
             if (mTarget[i + 1] != 0) {
                 mTarget[i + 1]->setStateFlags();
-                u8* anim = getWeaponMotionData();
+                ActParamStream* anim = getWeaponMotionData();
                 mTarget[i + 1]->attachAnimObj(slot, mWeaponMotion, anim);
                 if (mTarget[0] != 0) {
                     mTarget[i + 1]->startAnimSlot(mTarget[0]->getCurrentActionId(), 0, -1, 0);

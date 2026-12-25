@@ -23,6 +23,7 @@ struct CVec3;
 }
 class CfObjectManager;
 struct CfSpawnRecord;
+struct SchedResData;
 CfObjectManager* getInstance();
 // The same.
 CfObjectManager* getGameMgr();
@@ -84,7 +85,7 @@ void gmRemoveAllObjects();
 cf::CfObjectColl* gmCreateAttrArea();
 cf::CfObjectMap* gmCreateMap(u32 first, u32 second);
 // Every effect lets go of this resource.
-void detachEffectResource(void* resource);
+void detachEffectResource(SchedResData* resource);
 // Update all objects; `flag` leaves the enemies out.
 void gmUpdateObjects(cf::CfObjectMove* player, int flag);
 

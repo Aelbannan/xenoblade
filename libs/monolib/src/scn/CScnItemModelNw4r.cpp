@@ -632,11 +632,11 @@ inline void CScnItemModelNw4r::syncHidden() {
 inline void CScnItemModelNw4r::updateCulled() {
     u32 culled = mFlags.bit(16);
     if (!mFlags2.test(SCN_MODEL2_NO_CULLING)) {
-        mFlags.set(SCN_MODEL_CULLED, mParent->findCamera(-1)->testSphere(&mBoundCenter) == 0);
+        mFlags.set(SCN_MODEL_CULLED, mParent->findCamera(-1)->testSphere(&mBound) == 0);
         if (!mFlags.test(SCN_MODEL_NO_OCCLUSION) && !mFlags.test(SCN_MODEL_CULLED)) {
             ICulling* culling = mParent->mCulling;
             if (culling != 0) {
-                mFlags.set(SCN_MODEL_CULLED, culling->isOccluded(mBoundCenter, mBoundRadius));
+                mFlags.set(SCN_MODEL_CULLED, culling->isOccluded(mBound.mCenter, mBound.mRadius));
             }
         }
     } else {
@@ -749,11 +749,11 @@ u32 CScnItemModelNw4r::isLinked() {
 inline void CScnItemModelNw4r::updateBound() {
     const ml::CVec3& boxMin = mBox.mPoints[0];
     const ml::CVec3& boxMax = mBox.mPoints[1];
-    mBoundCenter.x = mScale.x * (0.5f * (boxMax.x + boxMin.x));
-    mBoundCenter.y = mScale.y * (0.5f * (boxMax.y + boxMin.y));
-    mBoundCenter.z = mScale.z * (0.5f * (boxMax.z + boxMin.z));
-    mBoundRadius = mBaseRadius * mScale.getMax();
-    PSMTXMultVec(getTransform()->mLocalMat.m, mBoundCenter, mBoundCenter);
+    mBound.mCenter.x = mScale.x * (0.5f * (boxMax.x + boxMin.x));
+    mBound.mCenter.y = mScale.y * (0.5f * (boxMax.y + boxMin.y));
+    mBound.mCenter.z = mScale.z * (0.5f * (boxMax.z + boxMin.z));
+    mBound.mRadius = mBaseRadius * mScale.getMax();
+    PSMTXMultVec(getTransform()->mLocalMat.m, mBound.mCenter, mBound.mCenter);
 }
 
 // Before drawing: tests the visibility, and lets the light and the dynamics rest while the model is
@@ -763,10 +763,10 @@ void CScnItemModelNw4r::apply() {
     mDepthDrawCount = 0;
     if (mFlags.test(SCN_MODEL_TAKEN_OUT)) {
         if (mMoveNodeMtx != 0) {
-            mBoundCenter.x = mMoveNodePos.x;
-            mBoundCenter.y = mMoveNodePos.y;
-            mBoundCenter.z = mMoveNodePos.z;
-            PSMTXMultVec(getTransform()->mLocalMat.m, mBoundCenter, mBoundCenter);
+            mBound.mCenter.x = mMoveNodePos.x;
+            mBound.mCenter.y = mMoveNodePos.y;
+            mBound.mCenter.z = mMoveNodePos.z;
+            PSMTXMultVec(getTransform()->mLocalMat.m, mBound.mCenter, mBound.mCenter);
         } else {
             updateBound();
         }
@@ -1097,10 +1097,10 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing
     }
     if (mMoveNodeMtx != 0) {
         ml::CMat34* src = mMoveNodeMtx;
-        mBoundCenter.x = src->m[0][3];
-        mBoundCenter.y = src->m[1][3];
-        mBoundCenter.z = src->m[2][3];
-        mBoundRadius = mBaseRadius * PSVECMag((const Vec*)src);
+        mBound.mCenter.x = src->m[0][3];
+        mBound.mCenter.y = src->m[1][3];
+        mBound.mCenter.z = src->m[2][3];
+        mBound.mRadius = mBaseRadius * PSVECMag((const Vec*)src);
         if (mNodeOwner != 0) {
             ml::CAttrTransform* t = getTransform();
             t->mMtx = *src;
@@ -1114,8 +1114,8 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing
     if (mFlags.test(SCN_MODEL_OWN_LIGHT) && mFlags.test(SCN_MODEL_LIGHT_UPDATE) && !mFlags.test(SCN_MODEL_ATTACHED) &&
         mNodeOwner == 0) {
         int mode = (mFlags.test(SCN_MODEL_VISIBLE) && !mFlags.test(SCN_MODEL_CULLED)) ? 1 : 0;
-        ml::CVec3 pos = mBoundCenter;
-        mParent->mVirtualLight->update(&mEnvLight, &pos, mode, mBoundRadius);
+        ml::CVec3 pos = mBound.mCenter;
+        mParent->mVirtualLight->update(&mEnvLight, &pos, mode, mBound.mRadius);
         setEnvLight(0);
         mEnvLight.applyScales();
     }
@@ -1645,28 +1645,28 @@ void CScnItemModelNw4r::initBound() {
         node.CalcChrAnmResult(&result);
         nw4r::math::MTX34 mtx;
         result.GetMtx(&mtx);
-        mBoundCenter.set(mtx.m[0][3], mtx.m[1][3], mtx.m[2][3]);
-        mBoundRadius = 0.0f;
+        mBound.mCenter.set(mtx.m[0][3], mtx.m[1][3], mtx.m[2][3]);
+        mBound.mRadius = 0.0f;
     } else {
         const ml::CVec3& boxMin = mBox.mPoints[0];
         const ml::CVec3& boxMax = mBox.mPoints[1];
-        mBoundCenter.set(0.5f * (boxMax.x + boxMin.x), 0.5f * (boxMax.y + boxMin.y),
+        mBound.mCenter.set(0.5f * (boxMax.x + boxMin.x), 0.5f * (boxMax.y + boxMin.y),
                          0.5f * (boxMax.z + boxMin.z));
-        mBoundRadius = 0.0f;
-        mBoundCenter += getTransform()->mPrevPos;
+        mBound.mRadius = 0.0f;
+        mBound.mCenter += getTransform()->mPrevPos;
     }
     // Radius to the farthest corner of the box.
     f32 maxDist = 0.0f;
     const ml::CVec3* points = mBox.mPoints;
     for (int i = 0; i < 8; i++) {
         ml::CVec3 corner(points[(i >> 2) & 1].x, points[(i >> 1) & 1].y, points[i & 1].z);
-        f32 dist = ml::CVec3::distSq(mBoundCenter, corner);
+        f32 dist = ml::CVec3::distSq(mBound.mCenter, corner);
         if (maxDist < dist) {
             maxDist = dist;
         }
     }
-    mBoundRadius = nw4r::math::FSqrt(maxDist);
-    mBaseRadius = mBoundRadius;
+    mBound.mRadius = nw4r::math::FSqrt(maxDist);
+    mBaseRadius = mBound.mRadius;
 }
 
 int CScnItemModelNw4r::getNodeId(const char* name) const {

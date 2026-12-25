@@ -52,9 +52,9 @@ CSLData::~CSLData() {}
 
 void CSLData::allocBufs() {
     gCSLDataInstance = this;
-    mBuf[0] = static_cast<CSLBuffer*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0xA000, 0x40));
-    mBuf[1] = static_cast<CSLBuffer*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0xA000, 0x40));
-    mBuf[2] = static_cast<CSLBuffer*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0xA000, 0x40));
+    mBuf[0] = static_cast<CfNandSaveBlock*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0xA000, 0x40));
+    mBuf[1] = static_cast<CfNandSaveBlock*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0xA000, 0x40));
+    mBuf[2] = static_cast<CfNandSaveBlock*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0xA000, 0x40));
 }
 
 void CSLData::freeBufs() {
@@ -88,13 +88,13 @@ int CSLData::isReady() {
     return result;
 }
 
-// Slot record (+0x20 into the header buffer) when the slot holds valid data.
-CSLSaveSlot* CSLData::getSlot(u8 index) {
+// Save data of the slot when the slot holds valid data.
+CfNandSaveBuf* CSLData::getSlot(u8 index) {
     if (index >= 3) return nullptr;
-    CSLBuffer* buf = mBuf[index];
+    CfNandSaveBlock* buf = mBuf[index];
     if (buf == nullptr) return nullptr;
     if (mValid[index] != 0) {
-        return &buf->mSlot;
+        return &buf->slot;
     }
     return nullptr;
 }
@@ -771,8 +771,8 @@ void CSaveLoad::execOp() {
         gSaveLoadOperation = 2;
 
         if ((gmPauseFlags & PAUSE_FLAG_PAUSE_MODE) == 0) {
-            CSLSaveSlot* result = mData.getSlot(mCursorRow);
-            cf::CfGameManager::preloadMap(result->mStartPlace, result->mGender, 1);
+            CfNandSaveBuf* result = mData.getSlot(mCursorRow);
+            cf::CfGameManager::preloadMap(result->mMapId, result->mAreaId, 1);
         }
     } else {
         // Save path
@@ -960,7 +960,7 @@ void CSaveLoad::renderSlots() {
 
         LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, str4c, 0u);
 
-        CSLSaveSlot* slotData = mData.getSlot(slot);
+        CfNandSaveBuf* slotData = mData.getSlot(slot);
         char textBuf[0x20];
         if (slotData == NULL) {
             sprintf(textBuf, "%s%s", str4d, str4d);
@@ -1026,16 +1026,16 @@ void CSaveLoad::renderSlots() {
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
 
             sprintf(slotNameBuf, "txt_pc%02d", slotNum);
-            LayoutSetTextBoxText(mLayout, slotNameBuf, slotData->mPlayerName, 0u);
+            LayoutSetTextBoxText(mLayout, slotNameBuf, slotData->mName, 0u);
 
             // Format time played string (three-digit hours from 100 up)
-            u16 hours = slotData->mPlayTime;
+            u16 hours = slotData->mPlayHours;
             if (hours > 99) {
                 sprintf(textBuf, "%03d%s%02d", hours > 999 ? 999 : hours, str4a,
-                        hours > 999 || slotData->mMinutes > 59 ? 59 : slotData->mMinutes);
+                        hours > 999 || slotData->mPlayMinutes > 59 ? 59 : slotData->mPlayMinutes);
             } else {
                 sprintf(textBuf, "%02d%s%02d", hours > 99 ? 99 : hours, str4a,
-                        hours > 99 || slotData->mMinutes > 59 ? 59 : slotData->mMinutes);
+                        hours > 99 || slotData->mPlayMinutes > 59 ? 59 : slotData->mPlayMinutes);
             }
 
             sprintf(slotNameBuf, "txt_tm%02d_00", slotNum);
@@ -1046,15 +1046,15 @@ void CSaveLoad::renderSlots() {
                 sprintf(textBuf, "%04d%s%02d%s%02d",
                         slotData->mYear, str4b,
                         slotData->mMonth, str4b,
-                        slotData->mDay);
+                        slotData->mDayOfMonth);
             } else if (isGerman != 0) {
                 sprintf(textBuf, "%02d.%02d.%04d",
-                        slotData->mDay,
+                        slotData->mDayOfMonth,
                         slotData->mMonth,
                         slotData->mYear);
             } else {
                 sprintf(textBuf, "%02d%s%02d%s%04d",
-                        slotData->mDay, str4b,
+                        slotData->mDayOfMonth, str4b,
                         slotData->mMonth, str4b,
                         slotData->mYear);
             }
@@ -1063,24 +1063,23 @@ void CSaveLoad::renderSlots() {
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
 
             sprintf(textBuf, "%02d%s%02d",
-                    slotData->mClockHour, str4a, slotData->mClockMinute);
+                    slotData->mHour, str4a, slotData->mMinute);
             sprintf(slotNameBuf, "txt_date%02d_01", slotNum);
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
 
-            // Set up the 7 award buttons
+            // The faces of the first seven party members
             for (u8 btn = 0; btn < 7; btn++) {
                 char dataBtnBuf[0x20];
                 sprintf(dataBtnBuf, "pic_facebs%02d_%02d", slotNum, btn + 1);
                 nw4r::lyt::Pane* pane =
                     mLayout->GetRootPane()->FindPaneByName(dataBtnBuf, 1);
 
-                // Record presence flag lives in the low byte of a word entry
-                u8 rec = slotData->mAwardRecord[btn];
+                u8 rec = slotData->mParty.getId(btn);
                 if (rec != 0) {
                     if (pane != 0) {
                         pane->SetVisible(true);
                     }
-                    // Look up the award icon texture and attach it
+                    // The member's icon
                     char* iconName = MakeTplNameSysFile(
                         BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", rec));
                     TPLPalette* awardRes = static_cast<TPLPalette*>(
@@ -1097,28 +1096,28 @@ void CSaveLoad::renderSlots() {
                 }
             }
 
-            // Resolve the character-class indicator string
-            u8 charResult = cf::CfBdat::lookupRes(slotData->mStartPlace, slotData->mGender);
+            // Name of the place
+            u8 charResult = cf::CfBdat::lookupRes(slotData->mMapId, slotData->mAreaId);
             char* slotIndicator;
-            if (slotData->mClassFlag != 0) {
+            if (slotData->mIsEventSave != 0) {
                 slotIndicator = BdatTouchStringCell("MNU_sysmes", "name", 0x53);
             } else {
                 slotIndicator = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", charResult);
             }
 
-            if (slotData->mClassIndex != 0 && charResult == 1) {
+            if (slotData->mGameClear != 0 && charResult == 1) {
                 slotIndicator = BdatTouchStringCell("MNU_sysmes", "name", 0x30);
             }
 
             sprintf(slotNameBuf, "txt_map%02d", slotNum);
             LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, slotIndicator, 0u);
 
-            memcpy(mSlotTex[slot], slotData->mThumbnail, 0x9C00);
+            memcpy(mSlotTex[slot], &slotData->tex, 0x9C00);
             DCStoreRange(mSlotTex[slot], 0x9C00);
 
-            // Handle class-specific data
+            // The picture of the save, or a fixed one for a save during an event
             TPLPalette* classData;
-            if (slotData->mClassFlag != 0) {
+            if (slotData->mIsEventSave != 0) {
                 classData = static_cast<TPLPalette*>(
                     mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf95_sys10_sys.tpl", 0));
             } else {
@@ -1130,11 +1129,11 @@ void CSaveLoad::renderSlots() {
                 PaneSetTexPaletteByName(mLayout, slotNameBuf, classData);
             }
 
-            // Show/hide the final button depending on the character's sex flag
+            // The mark of a finished game
             sprintf(slotNameBuf, "nul_comp%02d", slotNum);
             nw4r::lyt::Pane* pane =
                 mLayout->GetRootPane()->FindPaneByName(slotNameBuf, 1);
-            pane->SetVisible((slotData->mClassIndex != 0) ? 1u : 0u);
+            pane->SetVisible((slotData->mGameClear != 0) ? 1u : 0u);
         }
     }
 }
@@ -1149,30 +1148,30 @@ void CSaveLoad::bestSlot() {
 
     s32 best = -1;
     for (u8 i = 0; i < 3; i++) {
-        CSLSaveSlot* slot = mData.getSlot(i);
+        CfNandSaveBuf* slot = mData.getSlot(i);
         if (slot == nullptr) continue;
 
         if (best >= 0) {
-            CSLSaveSlot* bestSlot = mData.getSlot(best);
+            CfNandSaveBuf* bestSlot = mData.getSlot(best);
             if (bestSlot->mYear < slot->mYear) {
                 best = i;
             } else if (bestSlot->mYear == slot->mYear) {
                 if (bestSlot->mMonth < slot->mMonth) {
                     best = i;
                 } else if (bestSlot->mMonth == slot->mMonth) {
-                    if (bestSlot->mDay < slot->mDay) {
+                    if (bestSlot->mDayOfMonth < slot->mDayOfMonth) {
                         best = i;
-                    } else if (bestSlot->mDay == slot->mDay) {
-                        if (bestSlot->mClockHour < slot->mClockHour) {
+                    } else if (bestSlot->mDayOfMonth == slot->mDayOfMonth) {
+                        if (bestSlot->mHour < slot->mHour) {
                             best = i;
-                        } else if (bestSlot->mClockHour == slot->mClockHour) {
-                            if (bestSlot->mClockMinute < slot->mClockMinute) {
+                        } else if (bestSlot->mHour == slot->mHour) {
+                            if (bestSlot->mMinute < slot->mMinute) {
                                 best = i;
                                 continue;
                             }
-                            // The original tests >= here, so mClockSecond is never compared.
-                            if (bestSlot->mClockMinute >= slot->mClockMinute) continue;
-                            if (bestSlot->mClockSecond < slot->mClockSecond) {
+                            // The original tests >= here, so mSecond is never compared.
+                            if (bestSlot->mMinute >= slot->mMinute) continue;
+                            if (bestSlot->mSecond < slot->mSecond) {
                                 best = i;
                             }
                         }

@@ -4,7 +4,7 @@
 
 namespace cf {
 
-class CfObject;
+class CfObjectObj;
 
 // The objects of the map from the table MapObjList, and the last state that each one was given.
 class CfMapObjList {
@@ -17,12 +17,12 @@ public:
                    const char* c4, const char* c5, const char* c6, const char* c7);
     void updateRow(int row);
     void syncRows();
-    static CfObject* getEntry(int id);
+    static CfObjectObj* getEntry(int id);
     static void notifyAll(int enable);
 
     static CfMapObjList* spInstance;
 
-    CfObject* mObjects[64]; // 0x000
+    CfObjectObj* mObjects[64]; // 0x000
     u16 mStates[64];        // 0x100
 };
 

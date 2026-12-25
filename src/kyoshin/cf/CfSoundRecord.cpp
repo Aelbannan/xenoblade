@@ -98,7 +98,7 @@ s32 CfSoundSlot::readSlotPosition(ml::CVec3* out) {
         CfObjectModel* obj = static_cast<CfObjectModel*>(findObjectById(mSoundId));
         if (obj != 0) {
             if (obj != 0 && obj->mModel != 0) {
-                *out = ml::CVec3(obj->mModel->mBoundCenter);
+                *out = ml::CVec3(obj->mModel->mBound.mCenter);
             } else {
                 *out = *obj->getPosVector();
             }

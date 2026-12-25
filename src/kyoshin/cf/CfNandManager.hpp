@@ -40,14 +40,70 @@ struct CfNandEvent {
     CfNandEvent() : mCb(0), mPayload(0), mType(0), mSubtype(0), mFlag(0) {}
 };
 
-// The save data: 'DMMY', a version (0x70001 or 0x70002), a CRC16 and 0x9C80 bytes of data.
+// Descriptor block preceding each CRC'd region of the save image.
+struct CfNandSaveTagBlock {
+    u32 tag;     // four-character region tag
+    u32 length;  // region length
+    u32 headerSize; // always 0x10 (the tag-block size; the region data follows the block)
+    u32 crc;     // CRC16 of the following region
+};
+
+struct CfNandTexSub {
+    u16 height;      // +0x00: 0x74
+    u16 width;       // +0x02: 0xa4
+    u32 format;      // +0x04: 4
+    u32 offset;      // +0x08: 32-aligned payload offset
+    u32 wrapS;
+    u32 wrapT;
+    u32 minFilter;
+    u32 magFilter;
+    f32 LODBias;
+    u8 lodBytes[4];  // edgeLODEnable, minLOD, maxLOD, unpacked
+};
+
+// Descriptor block filled by NandTileDescr (0x38-byte header + payload).
+struct CfNandTexBlock {
+    u32 tag;         // 0x20AF30 resource tag
+    u32 numDescriptors;     // 1
+    u32 descriptorOffset;     // 0xC
+    u32 headerOffset;   // offset of the sub-descriptor (runtime-computed)
+    u32 clutOffset;     // 0
+    CfNandTexSub sub; // +0x14
+};
+
+// Save slot laid out by CfNandSaveImage::build (0x9C80 bytes, CRC16 over all of it).
+struct CfNandSaveBuf {
+    s16 mScenarioCounter; // 0x00: scenario counter
+    u8 mMinute;           // 0x02
+    u8 mSecond;           // 0x03
+    u16 mYear;            // 0x04
+    u16 mMonth;           // 0x06: 1..12
+    u8 mHour;             // 0x08
+    u8 mDayOfMonth;       // 0x09
+    u16 mPlayHours;       // 0x0A: play-clock bits 12 and up
+    u16 mPlayMinutes;     // 0x0C: play-clock bits 6..11
+    u16 mMapId;     // 0x0E
+    u8 field10 : 8;
+    u8 mAreaId : 8; // 0x11
+    u16 field12;
+    cf::CtrlObjectParamPartyIds mParty; // 0x14
+    char mName[0x20];        // 0x44: bdat string column
+    u16 mLevel;              // 0x64: level of the first party member
+    u8 mIsEventSave;         // 0x66: name-guess, saved while an event runs; shown with a text of its own instead of the map
+    u8 mGameClear;           // 0x67: FLAG_GAME_CLEAR
+    u8 _pad68[0x18];
+    CfNandTexBlock tex;      // 0x80
+    u8 mTexData[0x9BC8];     // 0xB8: thumbnail texels, starting at the next 0x20 boundary
+};
+
+// Front part of a save file, read alone for the list of the slots: the first fields of CfNandSaveImage.
 struct CfNandSaveBlock {
-    u32 magic;        // 0x00: 0x444D4D59 ('DMMY') = empty slot
-    u8 _pad04[8];
-    u32 version;      // 0x0C: version tag (0x70001/0x70002, read by CfNandManager::verifyBlock)
-    u8 _pad10[0xC];
-    u32 crc;          // 0x1C: stored CRC16 compared against the payload CRC in CfNandManager::verifyBlock
-    u8 data[0x9C80];  // 0x20: payload covered by the CRC
+    u32 magic;                  // 0x00: 'DMMY' = empty slot
+    u32 totalSize;              // 0x04
+    u32 headerSize;             // 0x08
+    u32 version;                // 0x0C: 0x70001 or 0x70002
+    CfNandSaveTagBlock slotTag; // 0x10
+    CfNandSaveBuf slot;         // 0x20: covered by the CRC
 };
 
 namespace cf{
@@ -144,7 +200,7 @@ namespace cf{
         static int queueBannerSave(CfNandCallback cb);
         static int queueSlotsCreate(CfNandCallback cb);
         static int queueSlotClear(u32 slot, CfNandCallback cb);
-        static int queueSlotRead(void* buf, int slot, CfNandCallback cb);
+        static int queueSlotRead(CfNandSaveBlock* buf, int slot, CfNandCallback cb);
         static int queueLoadCheck(int slot, CfNandCallback cb);
         static int queueSpaceCheck(CfNandCallback cb);
         static int queueSlotsCheck(CfNandCallback cb);
@@ -192,54 +248,6 @@ struct CfNandPartySnapshot {
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"   // message-count lookup - (u32) form must match CUICfManager.hpp (10197)
 
-struct CfNandTexSub {
-    u16 height;      // +0x00: 0x74
-    u16 width;       // +0x02: 0xa4
-    u32 format;      // +0x04: 4
-    u32 offset;      // +0x08: 32-aligned payload offset
-    u32 wrapS;
-    u32 wrapT;
-    u32 minFilter;
-    u32 magFilter;
-    f32 LODBias;
-    u8 lodBytes[4];  // edgeLODEnable, minLOD, maxLOD, unpacked
-};
-
-// Descriptor block filled by NandTileDescr (0x38-byte header + payload).
-struct CfNandTexBlock {
-    u32 tag;         // 0x20AF30 resource tag
-    u32 numDescriptors;     // 1
-    u32 descriptorOffset;     // 0xC
-    u32 headerOffset;   // offset of the sub-descriptor (runtime-computed)
-    u32 clutOffset;     // 0
-    CfNandTexSub sub; // +0x14
-};
-
-// Save slot laid out by CfNandSaveImage::build (0x9C80 bytes, CRC16 over all of it).
-struct CfNandSaveBuf {
-    s16 mScenarioCounter; // 0x00: scenario counter
-    u8 mMinute;           // 0x02
-    u8 mSecond;           // 0x03
-    u16 mYear;            // 0x04
-    u16 mMonth;           // 0x06: 1..12
-    u8 mHour;             // 0x08
-    u8 mDayOfMonth;       // 0x09
-    u16 mPlayHours;       // 0x0A: play-clock bits 12 and up
-    u16 mPlayMinutes;     // 0x0C: play-clock bits 6..11
-    u16 mMapId;     // 0x0E
-    u8 field10 : 8;
-    u8 mAreaId : 8; // 0x11
-    u16 field12;
-    cf::CtrlObjectParamPartyIds mParty; // 0x14
-    char mName[0x20];        // 0x44: bdat string column
-    u16 mCharId;             // 0x64: character id
-    u8 mSlotId;              // 0x66: slot id
-    u8 mMessageCount;        // 0x67: message count
-    u8 _pad68[0x18];
-    CfNandTexBlock tex;      // 0x80
-    u8 mTexData[0x9BC8];     // 0xB8: thumbnail texels, starting at the next 0x20 boundary
-};
-
 extern char sNandDirEntryBuffer[];
 
 
@@ -286,14 +294,6 @@ struct CfNandWorkBuf {
 extern u16 gCfTCalendarDay;
 extern u16 gCfTCalendarYear;
 extern f32 gCfTPlayClockSeconds;                         // progress-area float default
-
-// Descriptor block preceding each CRC'd region of the save image.
-struct CfNandSaveTagBlock {
-    u32 tag;     // four-character region tag
-    u32 length;  // region length
-    u32 headerSize; // always 0x10 (the tag-block size; the region data follows the block)
-    u32 crc;     // CRC16 of the following region
-};
 
 // Progress of the story.
 struct CfNandProgressArea {

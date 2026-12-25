@@ -870,7 +870,7 @@ void cf::CfObjectImplMove::triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* p
 
     f32 thresh = param->mRange;
     if (0.0f == thresh) {
-        thresh = 4.0f * mActor->mModel->mBoundRadius;
+        thresh = 4.0f * mActor->mModel->mBound.mRadius;
     }
     if (dist > thresh) {
         return;
@@ -1524,7 +1524,7 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveReqParam* param) {
     ml::CVec3 normal;
     ScnColi_CopyHitNormal(&normal, 0);
 
-    f32 radius = mDriver->mModel->mBoundRadius;
+    f32 radius = mDriver->mModel->mBound.mRadius;
     if (mDriver->mTarget[0]->mWaterDepth > 0.0f) {
         // In water.
         if (!(mDriver->mTarget[0]->mWaterDepth <= 0.6f)) {

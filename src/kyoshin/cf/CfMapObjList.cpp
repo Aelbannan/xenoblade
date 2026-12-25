@@ -6,6 +6,7 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
+#include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/Utility.hpp"
@@ -49,7 +50,7 @@ void cf::CfMapObjList::spawnRow(int row) {
 
     u8 model = getBdatStringColumnValue(bdat, "model", row).b;
     u8 motion = getBdatStringColumnValue(bdat, "motion", row).b;
-    mObjects[row] = cf::CfGameManager::createObjByKey(model, motion);
+    mObjects[row] = static_cast<cf::CfObjectObj*>(cf::CfGameManager::createObjByKey(model, motion));
     if (mObjects[row] == NULL) {
         return;
     }
@@ -125,12 +126,12 @@ int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
 }
 
 // Object of the row `id`, NULL if there is none.
-cf::CfObject* cf::CfMapObjList::getEntry(int id) {
+cf::CfObjectObj* cf::CfMapObjList::getEntry(int id) {
     if (spInstance != NULL && id != 0) {
         BdatHeader* bdat = ::cf::CfBdat::spCurMapObjListFileData;
         int rowBase = (int)CBdat::getRowBase(bdat);
         int rowCount = (int)CBdat::getMaxRow(bdat) + rowBase;
-        cf::CfObject** entries = spInstance->mObjects;
+        cf::CfObjectObj** entries = spInstance->mObjects;
         for (int i = rowBase; i < rowCount; i++) {
             if (entries[i] != NULL && i == id) {
                 return entries[i];
@@ -145,17 +146,17 @@ cf::CfObject* cf::CfMapObjList::getEntry(int id) {
 void cf::CfMapObjList::notifyAll(int enable) {
     if (spInstance != NULL) {
         for (s32 i = 0; i < 64; i++) {
-            cf::CfObject** entries = spInstance->mObjects;
-            cf::CfObject* widget = entries[i];
-            if (widget == NULL) {
+            cf::CfObjectObj** entries = spInstance->mObjects;
+            cf::CfObjectObj* object = entries[i];
+            if (object == NULL) {
                 continue;
             }
-            CScnItemModelNw4r* model = static_cast<cf::CfObjectModel*>(widget)->mModel;
+            CScnItemModelNw4r* model = object->mModel;
             if (model == NULL) {
                 continue;
             }
             int armed = 0;
-            u32 loadFlags = widget->mLoadFlags;
+            u32 loadFlags = object->mLoadFlags;
             if ((loadFlags & 0x10000000) != 0 && enable != 0) {
                 armed = 1;
             }
@@ -179,7 +180,7 @@ void cf::CfMapObjList::updateRow(int row) {
             checkAvail(row, "act_questID", "act_qst_sflg", "act_qst_eflg", "act_sflg1",
                              "act_eflg1", "act_sflg2", "act_eflg2") != 0 &&
             action != mStates[row]) {
-            static_cast<cf::CfObjectMove*>(mObjects[row])->startAct(action, 1, -1, 1);
+            mObjects[row]->startAct(action, 1, -1, 1);
             mStates[row] = action;
         }
     }

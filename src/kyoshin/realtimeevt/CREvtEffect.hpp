@@ -11,6 +11,7 @@
 
 class CScnItemAnim;
 class IEffectAct;
+struct SchedResData;
 
 struct CREvtParam : CREvtRecord {
     /* 0x08 */ u8 mPad8[0x04];
@@ -71,7 +72,7 @@ public:
     /* 0x120 */ ml::CCol4 mColor;
     /* 0x130 */ s32 mLastFrame;
     /* 0x134 */ u8 mSpawned;           // an effect was spawned in this frame
-    /* 0x138 */ void* mEffectRes;
+    /* 0x138 */ SchedResData* mEffectRes;
     /* 0x13C */ s32 mMonochrome;       // curves "Monochrome" and "MonoRGB" of the animation
     /* 0x140 */ s32 mMonoRgb;
 };

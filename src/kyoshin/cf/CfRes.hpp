@@ -274,7 +274,7 @@ extern cf::CfResTask* gCfResManager;
 #include "monolib/effect/EffectRoot.hpp"
 
 
-u8* lookupNameByType(void* archive, int type, u32* out);
+void* lookupNameByType(void* archive, int type, u32* out);
 
 
 // Packed resource token `a` with its kind (bits 27-31) replaced by `b`.

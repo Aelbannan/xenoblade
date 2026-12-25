@@ -28,7 +28,7 @@ CModelDispEquip::CModelDispEquip(CScn* scene, s32 equipSlot)
       fadeDone(1),
       built(1),
       modelFileHandle(NULL),
-      modelData(NULL) {
+      effectData(NULL) {
     CActParamHolder* holder = &actParamHolder;
     holder->mModel = NULL;
     holder->mMcaAnim = NULL;
@@ -97,11 +97,11 @@ void CModelDispEquip::ResetDisplay() {
         }
     }
     closeFileHandle(&modelFileHandle);
-    if (modelData != NULL) {
-        gEffectSystem.releaseRes(modelData);
-        if (modelData != NULL) {
-            mtl::MemManager::deallocate(modelData);
-            modelData = NULL;
+    if (effectData != NULL) {
+        gEffectSystem.releaseRes(effectData);
+        if (effectData != NULL) {
+            mtl::MemManager::deallocate(effectData);
+            effectData = NULL;
         }
     }
     built = 1;
@@ -227,11 +227,11 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
         }
     }
     closeFileHandle(&modelFileHandle);
-    if (modelData != 0) {
-        gEffectSystem.releaseRes(modelData);
-        if (modelData != 0) {
-            mtl::MemManager::deallocate(modelData);
-            modelData = 0;
+    if (effectData != 0) {
+        gEffectSystem.releaseRes(effectData);
+        if (effectData != 0) {
+            mtl::MemManager::deallocate(effectData);
+            effectData = 0;
         }
     }
 }
@@ -352,7 +352,7 @@ void setActParamParent(CActParamAnim* anim, IActParamEvent* listener) {
 void CModelDispEquip::BuildEquipModel() {
     CActParamHolder* holder = &actParamHolder;
     CPartyMemBudget budget;
-    u8* itemAnimData;
+    ActParamStream* itemAnimData;
     if (holder->mModel != 0) return;
 
     cf::CtrlObjectParamWork::getSlots();
@@ -453,7 +453,7 @@ void CModelDispEquip::BuildEquipModel() {
         } else {
             fs->flag = 1;
             int outType;
-            fs->data = static_cast<u8*>(cf::CfRes::tryResolveToken(holder->equipPtrs[i], &outType));
+            fs->data = cf::CfRes::tryResolveToken(holder->equipPtrs[i], &outType);
             if (outType == -1) {
                 cf::CfGameManager::requestCharResources(charId, 0);
             }
@@ -463,18 +463,18 @@ void CModelDispEquip::BuildEquipModel() {
     if (LoadModelArc(charId) == 0) allLoaded = 0;
     if (allLoaded == 0) return;
 
-    holder->mModel = mScene->loadModel(reinterpret_cast<nw4r::g3d::ResFileData*>(fileSlots[0].data), -1, 1);
+    holder->mModel = mScene->loadModel(static_cast<nw4r::g3d::ResFileData*>(fileSlots[0].data), -1, 1);
     holder->mModel->setEyeState(0);
     holder->mModel->setLeafFlag4000(1);
     holder->mModel->setDynamicsRestart(1);
     if (holder->mModel == 0) return;
-    holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(fileSlots[1].data));
-    holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(fileSlots[2].data));
-    holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(fileSlots[3].data));
-    holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(fileSlots[4].data));
+    holder->mModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(fileSlots[1].data));
+    holder->mModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(fileSlots[2].data));
+    holder->mModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(fileSlots[3].data));
+    holder->mModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(fileSlots[4].data));
 
     // Where the weapon sits: 2 off hand, 3 and 8 both hands, all others main hand.
-    nw4r::g3d::ResFileData* weaponFile = reinterpret_cast<nw4r::g3d::ResFileData*>(fileSlots[5].data);
+    nw4r::g3d::ResFileData* weaponFile = static_cast<nw4r::g3d::ResFileData*>(fileSlots[5].data);
     u8 wtype = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "def_mount", rec->mItemRows[5]);
     if (wtype == 8) {
         holder->animModelPtrs[0] = mScene->loadModel(weaponFile);
@@ -509,8 +509,8 @@ void CModelDispEquip::BuildEquipModel() {
         }
     }
 
-    u8* stateData = fileSlots[6].data;
-    u8* mcaData = fileSlots[7].data;
+    ActParamStream* stateData = static_cast<ActParamStream*>(fileSlots[6].data);
+    ActParamStream* mcaData = static_cast<ActParamStream*>(fileSlots[7].data);
     holder->mMcaAnim = initMcaFile(mScene, mcaData, "BBB");
     holder->mStateAnim = initMcaFile(mScene, stateData, "FFF");
     holder->actParam.initAnimState();
@@ -523,7 +523,7 @@ void CModelDispEquip::BuildEquipModel() {
     color = ml::CVec3(0.2f, 0.0f, 0.0f);
     colorA = 0.0f;
 
-    itemAnimData = fileSlots[8].data;
+    itemAnimData = static_cast<ActParamStream*>(fileSlots[8].data);
     CMcaFile mca(itemAnimData);
     holder->mWeaponAnim = mScene->createItemAnim(mca.mResFile, "AAA");
 
@@ -555,7 +555,7 @@ void CModelDispEquip::BuildEquipModel() {
 // Loads the effect archive of a weapon.
 int CModelDispEquip::LoadModelArc(u32 param) {
     CPartyMemBudget budget;
-    if (modelData != 0)
+    if (effectData != 0)
         return 1;
     if (modelFileHandle == 0) {
         u32 h = cf::CfGameManager::getCharSlotRes(param, 5);
@@ -615,8 +615,8 @@ bool CModelDispEquip::OnFileEvent(CEventFile* event) {
         if (event->mResult == CBM_DONE) {
             d = modelFileHandle->mData;
             modelFileHandle->mData = 0;
-            modelData = d;
-            gEffectSystem.loadRes(d);
+            effectData = reinterpret_cast<SchedResData*>(d);
+            gEffectSystem.loadRes(effectData);
         }
         modelFileHandle = 0;
     }
@@ -766,7 +766,7 @@ void CModelDispEquip::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* 
             if (holder->animModelPtrs[i] != 0 &&
                 holder->animPtrs[i] == 0) {
                 CSchedule* effect =
-                    gEffectSystem.addSchedReq(modelData, mScene, val - 1, 1, 0);
+                    gEffectSystem.addSchedReq(effectData, mScene, val - 1, 1, 0);
                 holder->animPtrs[i] = effect;
                 if (effect != 0) {
                     effect->AttachChild(this);

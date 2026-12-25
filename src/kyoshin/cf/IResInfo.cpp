@@ -89,7 +89,7 @@ void IResInfoEffect::onRelease(ResInfoEntry* entry) {}
 // Registers the effect file.
 void IResInfoEffect::onLoaded(ResInfoEntry* entry) {
     if (entry->mEffectData == 0) {
-        u8* r = static_cast<u8*>(entry->mInfo->getResourceBase(entry, 0));
+        SchedResData* r = static_cast<SchedResData*>(entry->mInfo->getResourceBase(entry, 0));
         if (r != 0) {
             EffectRoot* fc18 = &gEffectSystem;
             if (fc18 != 0) {
@@ -159,7 +159,7 @@ void IResInfoObj::onLoaded(ResInfoEntry* entry) {
     if (entry->mEffectData == 0) {
         u16 a, b;
         cf::CfGameManager::getMapAndArea(&a, &b);
-        u8* result = entry->findEntryById((b << 10) | ((a << 20) | 0x60000000));
+        SchedResData* result = static_cast<SchedResData*>(entry->findEntryById((b << 10) | ((a << 20) | 0x60000000)));
         if (result != 0) {
             EffectRoot* fc18 = &gEffectSystem;
             if (fc18 != 0) {
@@ -209,11 +209,11 @@ void* IResInfoPc::getResourceBase(ResInfoEntry* entry, int slot) {
     return ret;
 }
 
-u8* IResInfoPc::getEffectData(ResInfoEntry* entry) {
-    u8* ret = NULL;
+SchedResData* IResInfoPc::getEffectData(ResInfoEntry* entry) {
+    SchedResData* ret = NULL;
     u8 t = entry->mType;
     s16 v = entry->mIndex;
-    if (t == 10 && v < 3) ret = KyoshinHeap::getPcEffectBuffer(v);
+    if (t == 10 && v < 3) ret = reinterpret_cast<SchedResData*>(KyoshinHeap::getPcEffectBuffer(v));
     return ret;
 }
 
@@ -268,7 +268,7 @@ void IResInfoPc::onLoaded(ResInfoEntry* entry) {
     s16 idx = entry->mIndex;
     if (type == 10) {
         if (entry->mEffectData == 0) {
-            u8* r = static_cast<u8*>(entry->mInfo->getResourceBase(entry, 0));
+            SchedResData* r = static_cast<SchedResData*>(entry->mInfo->getResourceBase(entry, 0));
             if (r != 0 && &gEffectSystem != nullptr) {
                 entry->mEffectData = r;
                 gEffectSystem.loadRes(r);
@@ -290,15 +290,15 @@ void* IResInfoEneNpc::getResourceBase(ResInfoEntry* entry, int arg) {
 nw4r::g3d::ResFileData* IResInfoEneNpc::getModelData(ResInfoEntry* entry) {
     u32 result = 0;
     if (entry != 0 && entry->mData != 0) {
-        return reinterpret_cast<nw4r::g3d::ResFileData*>(findArchiveFile(entry->mData, 0, &result));
+        return static_cast<nw4r::g3d::ResFileData*>(findArchiveFile(entry->mData, 0, &result));
     }
     return 0;
 }
 
-u8* IResInfoEneNpc::getMotionData(ResInfoEntry* entry) {
+ActParamStream* IResInfoEneNpc::getMotionData(ResInfoEntry* entry) {
     u32 result = 0;
     if (entry != 0 && entry->mData != 0) {
-        return findArchiveFile(entry->mData, 1, &result);
+        return static_cast<ActParamStream*>(findArchiveFile(entry->mData, 1, &result));
     }
     return 0;
 }
@@ -317,12 +317,12 @@ u32 IResInfoEneNpc::getMotionSize(ResInfoEntry* entry) {
 u8* IResInfoEneNpc::getSoundData(ResInfoEntry* entry) {
     u32 result = 0;
     if (entry != 0 && entry->mData != 0) {
-        return findArchiveFile(entry->mData, 4, &result);
+        return static_cast<u8*>(findArchiveFile(entry->mData, 4, &result));
     }
     return 0;
 }
 
-u8* IResInfoEneNpc::getEffectData(ResInfoEntry* entry) {
+SchedResData* IResInfoEneNpc::getEffectData(ResInfoEntry* entry) {
     u32 result = 0;
     if (entry != 0 && entry->mData != 0) {
         findArchiveFile(entry->mData, 2, &result);
@@ -344,7 +344,7 @@ u32 IResInfoEneNpc::getEffectSize(ResInfoEntry* entry) {
 CColiProcTarget* IResInfoEneNpc::getCollisionData(ResInfoEntry* entry) {
     u32 result = 0;
     if (entry != 0 && entry->mData != 0) {
-        return reinterpret_cast<CColiProcTarget*>(findArchiveFile(entry->mData, 3, &result));
+        return static_cast<CColiProcTarget*>(findArchiveFile(entry->mData, 3, &result));
     }
     return 0;
 }
@@ -369,7 +369,7 @@ void IResInfoEneNpc::onRelease(ResInfoEntry* entry) {
 
 // Registers the effect and sound files of the archive.
 void IResInfoEneNpc::onLoaded(ResInfoEntry* entry) {
-    u8* r = entry->findArchiveEffect();
+    SchedResData* r = entry->findArchiveEffect();
     if (entry->mEffectData == 0 && r != 0 && &gEffectSystem != nullptr) {
         entry->mEffectData = r;
         gEffectSystem.loadRes(r);
@@ -585,10 +585,10 @@ void ResInfoEntry::attachData(u32* data, u32 size) {
 }
 
 // ResInfoEntry::findArchiveEffect (0xB4) - find entry by name
-u8* ResInfoEntry::findArchiveEffect() {
+SchedResData* ResInfoEntry::findArchiveEffect() {
     void* base;
     CfResArchiveFile* file;
-    u8* result = 0;
+    SchedResData* result = 0;
     base = mInfo->getResourceBase(this, 0);
     if (base != 0) {
         CfResArchive* table = static_cast<CfResArchive*>(base);
@@ -598,7 +598,7 @@ u8* ResInfoEntry::findArchiveEffect() {
             for (u32 i = 0; i < table->mCount; file++, i++) {
                 u32 kind = getTokenPrefix(file->name);
                 if (kind >= 0xC && kind <= 0x11) {
-                    result = static_cast<u8*>(base) + entries[i].mOffset;
+                    result = reinterpret_cast<SchedResData*>(static_cast<u8*>(base) + entries[i].mOffset);
                     break;
                 }
             }
@@ -634,7 +634,7 @@ u8* ResInfoEntry::findArchiveSound(u32* outSize) {
 // ResInfoEntry::findEntryById (0x120) - find entry by ID
 // The archive entry with the name of packed token `id`. Kinds 14 and 15 are
 // not archives: the whole resource is returned.
-u8* ResInfoEntry::findEntryById(u32 id) {
+void* ResInfoEntry::findEntryById(u32 id) {
     void* base;
     CfResArchiveFile* file;
     u32 count;
@@ -642,7 +642,7 @@ u8* ResInfoEntry::findEntryById(u32 id) {
     base = mInfo->getResourceBase(this, 0);
     u32 cat = id >> 27;
     if (cat >= 0x0E && cat <= 0x0F) {
-        if (mInfo->isInUse(this) != 0) return static_cast<u8*>(base);
+        if (mInfo->isInUse(this) != 0) return base;
         return 0;
     }
     if (base != 0 && strcmp("KYP", static_cast<const char*>(base)) == 0) {

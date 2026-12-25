@@ -73,12 +73,12 @@ int CResEntry::bind(SchedResData* res, u32 flagBit) {
     while (chunk->mType != 0) {
         switch (chunk->mType) {
         case 1:
-            mTextures = (TPLPalette*)chunk->mBody;
+            mTextures = &chunk->mTextures;
             chunk = chunk->next();
             break;
         case 4: {
             if (mTable != NULL) {
-                mTable[mTableCount] = (nw4r::g3d::ResFileData*)chunk->mBody;
+                mTable[mTableCount] = &chunk->mModel;
                 mTableCount++;
             }
             SchedResChunk* next = chunk->next();
@@ -91,7 +91,7 @@ int CResEntry::bind(SchedResData* res, u32 flagBit) {
         case 3:
             if (mEntries != NULL) {
                 mEntries[mCount].mName = chunk->mName;
-                mEntries[mCount].mSchedule = (ScheduleEntry*)chunk->mBody;
+                mEntries[mCount].mSchedule = &chunk->mSchedule;
                 mCount++;
             }
             chunk = chunk->next();

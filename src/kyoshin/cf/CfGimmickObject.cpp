@@ -6,6 +6,7 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
+#include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfGimmickObject.hpp"
@@ -338,7 +339,7 @@ void cf::CfGimmickObject::applyStepResults(int first, int end) {
             }
         }
         if (statusId != 0) {
-            cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(cf::CfMapObjList::getEntry(this->mMapObjId));
+            cf::CfObjectMove* obj = cf::CfMapObjList::getEntry(this->mMapObjId);
             if (obj != 0) {
                 // With the three flags set, action 0x24 in place of the one from the table.
                 u32 f = this->mStateFlags;
@@ -507,7 +508,7 @@ void cf::CfGimmickObject::setMapVisible(int mode) {
     }
 
     if (this->mMapObjId != 0) {
-        cf::CfObjectMove* mapObj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(this->mMapObjId);
+        cf::CfObjectMove* mapObj = cf::CfMapObjList::getEntry(this->mMapObjId);
         if (mapObj != 0) {
             mapObj->setVisible(mode);
             mapObj->mColi.setEnabled(mode);
@@ -688,7 +689,7 @@ void cf::CfGimmickObject::applyStep() {
     }
 
     if (step->mAct != 0 && this->mMapObjId != 0) {
-        cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(cf::CfMapObjList::getEntry(this->mMapObjId));
+        cf::CfObjectMove* obj = cf::CfMapObjList::getEntry(this->mMapObjId);
         if (obj != 0)
             obj->startAct(step->mAct, 0, step->mLodSub, 1);
     }
@@ -853,7 +854,7 @@ void cf::CfGimmickObject::applyClearType(u8 clearType) {
         this->mFadeFrames = 30;
         this->mStateFlags |= 2;
         if (this->mMapObjId != 0) {
-            cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(this->mMapObjId);
+            cf::CfObjectMove* obj = cf::CfMapObjList::getEntry(this->mMapObjId);
             if (obj != 0) {
                 obj->setTransparency(1.0f);
                 obj->fadeIn(20.0f);
@@ -866,7 +867,7 @@ void cf::CfGimmickObject::applyClearType(u8 clearType) {
         this->mFadeFrames = 60;
         this->mStateFlags |= 2;
         if (this->mMapObjId != 0) {
-            cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(this->mMapObjId);
+            cf::CfObjectMove* obj = cf::CfMapObjList::getEntry(this->mMapObjId);
             if (obj != 0) {
                 obj->setTransparency(1.0f);
                 obj->fadeIn(20.0f);
@@ -879,7 +880,7 @@ void cf::CfGimmickObject::applyClearType(u8 clearType) {
         this->mFadeFrames = 90;
         this->mStateFlags |= 2;
         if (this->mMapObjId != 0) {
-            cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(this->mMapObjId);
+            cf::CfObjectMove* obj = cf::CfMapObjList::getEntry(this->mMapObjId);
             if (obj != 0) {
                 obj->setTransparency(1.0f);
                 obj->fadeIn(20.0f);
@@ -893,7 +894,7 @@ void cf::CfGimmickObject::applyClearType(u8 clearType) {
             this->mFadeFrames = 30;
             this->mStateFlags |= 4;
             if (this->mMapObjId != 0) {
-                cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(this->mMapObjId);
+                cf::CfObjectMove* obj = cf::CfMapObjList::getEntry(this->mMapObjId);
                 if (obj != 0) {
                     obj->setTransparency(1.0f);
                     obj->fadeOut(20.0f);
@@ -908,7 +909,7 @@ void cf::CfGimmickObject::applyClearType(u8 clearType) {
             this->mFadeFrames = 60;
             this->mStateFlags |= 4;
             if (this->mMapObjId != 0) {
-                cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(this->mMapObjId);
+                cf::CfObjectMove* obj = cf::CfMapObjList::getEntry(this->mMapObjId);
                 if (obj != 0) {
                     obj->setTransparency(1.0f);
                     obj->fadeOut(20.0f);
@@ -923,7 +924,7 @@ void cf::CfGimmickObject::applyClearType(u8 clearType) {
             this->mFadeFrames = 90;
             this->mStateFlags |= 4;
             if (this->mMapObjId != 0) {
-                cf::CfObjectMove* obj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(this->mMapObjId);
+                cf::CfObjectMove* obj = cf::CfMapObjList::getEntry(this->mMapObjId);
                 if (obj != 0) {
                     obj->setTransparency(1.0f);
                     obj->fadeOut(20.0f);

@@ -347,7 +347,7 @@ u16 CfNandSaveImage::build(CfNandSaveBuf* buf, bool slot) {
     buf->mSecond = time.sec;
     buf->mMinute = time.min;
     buf->mHour = time.hour;
-    buf->mMessageCount = (u8)getGameFlag(FLAG_GAME_CLEAR);
+    buf->mGameClear = (u8)getGameFlag(FLAG_GAME_CLEAR);
     buf->field10 = 0;
     u32 timer = getFrameTimer();
     buf->mPlayHours = timer >> 12;
@@ -363,8 +363,8 @@ u16 CfNandSaveImage::build(CfNandSaveBuf* buf, bool slot) {
         id++;
     }
     cf::CtrlObjectParamEntry* charEntry = cf::CtrlObjectParamWork::getCharEntry((u16)buf->mParty.arr1[0]);
-    buf->mCharId = (u16)charEntry->getTableLevel();
-    buf->mSlotId = slot;
+    buf->mLevel = (u16)charEntry->getTableLevel();
+    buf->mIsEventSave = slot;
     const char* name = getBdatStringColumnValue(::cf::CfBdat::spBtlPcListFileData, "name", buf->mParty.arr1[0]).str;
     std::memcpy(buf->mName, name, 0x20);
     NandTileDescr(&buf->tex, slot);
@@ -647,7 +647,7 @@ int CfNandSaveImage::apply() {
         }
         u32 flagLen = CtrlRemote_GetFixedSize1214();
         memcpy(getSharedBuf(), flagData, flagLen);
-        gCfNandRestoredEventFlag = slot.mSlotId;
+        gCfNandRestoredEventFlag = slot.mIsEventSave;
         live = cf::CtrlObjectParamWork::getInstance();
         CfNandWorkBuf* work = &this->work;
         memcpy(live, work->head, sizeof(work->head));
@@ -890,14 +890,14 @@ void cf::CfNandManager::verifyBlock(u16 type, u8* ok, s32* result) {
         } else {
             u32 version = block->version;
             if (version == 0x70002) {
-                u16 crc = OSCalcCRC16(block->data, 0x9C80);
-                if (crc != block->crc) {
+                u16 crc = OSCalcCRC16((const u8*)&block->slot, sizeof(CfNandSaveBuf));
+                if (crc != block->slotTag.crc) {
                     *ok = 0;
                     *result = 3;
                 }
             } else if (version == 0x70001) {
-                u16 crc = mtl::MemManager::calculateCrc(block->data, 0x9C80);
-                if (crc != block->crc) {
+                u16 crc = mtl::MemManager::calculateCrc(&block->slot, sizeof(CfNandSaveBuf));
+                if (crc != block->slotTag.crc) {
                     *ok = 0;
                     *result = 3;
                 }
@@ -1311,7 +1311,7 @@ int cf::CfNandManager::queueSlotClear(u32 slot, CfNandCallback cb) {
 }
 
 // Register a heap-buffer request with the manager: clear the buffer first.
-int cf::CfNandManager::queueSlotRead(void* buf, int slot, CfNandCallback cb) {
+int cf::CfNandManager::queueSlotRead(CfNandSaveBlock* buf, int slot, CfNandCallback cb) {
     memset(buf, 0, 0xA000);
     return gpCfNandManager->queueEvent(cb, 0xA000, buf, 3, (u8)slot, 0);
 }

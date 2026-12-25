@@ -26,6 +26,7 @@ class CScnItemModel;
 class CEventFile;
 class CMCCrystalParamTable;
 class CScn;
+struct SchedResData;
 
 namespace cf { class CfObjEnumList; }
 
@@ -141,7 +142,7 @@ public:
     CSchedule* mFireSchedule;          // 0x010 effect schedule (name-guess)
     CSchedule* mFeverSchedule;          // 0x014 effect schedule (name-guess)
     CFileHandle* mEffFile;        // 0x018
-    u8* mEffRes;                 // 0x01C
+    SchedResData* mEffRes;       // 0x01C
     CScnItemModel* mpFurnaceModel;      // 0x020 (name-guess)
     CFileHandle* mModelFile;        // 0x024
     nw4r::g3d::ResFileData* mModelData;// 0x028

@@ -296,7 +296,7 @@ bool CCharEffect::isSlotOccupied(int idx) {
 void CCharEffect::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
     if (mManager->mModel == NULL) return;
 
-    u32 x = ((flags >> 7) & 1) | isEffectScaleFixed(&mManager->mTarget[0]->mData, type);
+    u32 x = ((flags >> 7) & 1) | mManager->mTarget[0]->mData.isEffectScaleFixed(type);
     bool lock = (x != 0);
     if (strstr(mManager->mModel->getName(), "en014911") != NULL && type == 3) {
         lock = 1;

@@ -14,20 +14,19 @@ CScnEffectActNw4r::CScnEffectActNw4r() { mPointCount = 0; }
 
 CScnEffectActNw4r::~CScnEffectActNw4r() {}
 
-void collectEffectPoints(CScnEffectActNw4r* act, nw4r::g3d::ResNode* node);
 
-void initEffectAct(CScnEffectActNw4r* act, CScnItemModelNw4r* model) {
-    act->mModel = model;
-    act->mPointCount = 0;
+void CScnEffectActNw4r::init(CScnItemModelNw4r* model) {
+    mModel = model;
+    mPointCount = 0;
     nw4r::g3d::ResMdl resMdl(model->mResMdl);
     nw4r::g3d::ResNode node = resMdl.GetResNode(0);
-    collectEffectPoints(act, &node);
+    collectEffectPoints(&node);
 }
 
 const char* CScnEffectActNw4r::getName() { return mModel->getName(); }
 
 // Adds the node if it is an effect point, then its siblings and children.
-void collectEffectPoints(CScnEffectActNw4r* act, nw4r::g3d::ResNode* node) {
+void CScnEffectActNw4r::collectEffectPoints(nw4r::g3d::ResNode* node) {
     if (node->ptr() == NULL) {
         return;
     }
@@ -44,20 +43,20 @@ void collectEffectPoints(CScnEffectActNw4r* act, nw4r::g3d::ResNode* node) {
             }
             if (flag != 0) {
                 u32 mtxId = node->GetMtxID();
-                act->mPointMtx[act->mPointCount] =
-                    reinterpret_cast<ml::CMat34*>(act->mModel->mScnMdl->GetWldMtxArray() + mtxId);
+                mPointMtx[mPointCount] =
+                    reinterpret_cast<ml::CMat34*>(mModel->mScnMdl->GetWldMtxArray() + mtxId);
                 const char* p = node->GetName();
                 const char* q = node->GetName();
                 u16 v = (q[2] - '0') * 100 + (node->GetName()[3] - '0') * 10 + (p[4] - '0');
-                act->mPointIds[act->mPointCount] = v;
-                act->mPointCount++;
+                mPointIds[mPointCount] = v;
+                mPointCount++;
             }
         }
     }
     nw4r::g3d::ResNode sibling = node->GetNextSibling();
-    collectEffectPoints(act, &sibling);
+    collectEffectPoints(&sibling);
     nw4r::g3d::ResNode next = node->GetChildNode();
-    collectEffectPoints(act, &next);
+    collectEffectPoints(&next);
 }
 
 void CScnEffectActNw4r::release() { Scn_ReleaseItem(mModel); }

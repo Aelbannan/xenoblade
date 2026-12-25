@@ -31,7 +31,6 @@ namespace cf { class CfObjEnumList; }
 
 namespace nw4r { namespace lyt { class DrawInfo; } }
 class CMCEffStart;
-void draw(CMCEffStart*, nw4r::lyt::DrawInfo*);
 
 namespace cf { class IResInfo; }
 
@@ -50,7 +49,7 @@ struct CMCrystalDispSub {
     ~CMCrystalDispSub();
 
     void playAnim(int anim) {
-        if (mpModel) startAnimSlot(&mAnim, anim, 0, -1, 0);
+        if (mpModel) mAnim.startAnimSlot(anim, 0, -1, 0);
     }
 
     CScnItemModel* mpModel;   // +0x00 built display model (CScn::loadModel)

@@ -189,17 +189,17 @@ u32 cf::CtrlBase::isTurnAllowed() {
     return 1;
 }
 
-bool setTurnScale(CActParamAnim* anim, f32 value) {
-    CActInput* owner = anim->mInput;
+bool CActParamAnim::setTurnScale(f32 value) {
+    CActInput* owner = mInput;
     if (owner == 0 || owner->isTurnAllowed() != 0) {
-        if (!anim->mFlags.test(0x20)) {
-            anim->mHeading = value;
+        if (!mFlags.test(0x20)) {
+            mHeading = value;
         }
     }
-    if (!anim->mFlags.test(0x20)) {
-        anim->mRotY = value;
-        if (anim->mModel != NULL) {
-            anim->mModel->getTransform()->setRot(ml::CVec3(0.0f, anim->getTurnTarget(), 0.0f));
+    if (!mFlags.test(0x20)) {
+        mRotY = value;
+        if (mModel != NULL) {
+            mModel->getTransform()->setRot(ml::CVec3(0.0f, getTurnTarget(), 0.0f));
         }
     }
     return true;
@@ -211,7 +211,7 @@ void CActParamAnim::attachAnimObj(CScnItemModel* model, CScnItemAnim* anim, u8* 
     this->mAnim = anim;
     this->mFlags.set(8, 1);
     this->mData.init(this, this, anim, reinterpret_cast<ActParamStream*>(mca));
-    startAnimSlot(this, 1, 0, -1, 0);
+    startAnimSlot(1, 0, -1, 0);
 }
 
 void CActParamAnim::pushAnimNode(CScnItemAnim* anim, u8* mca) {
@@ -256,8 +256,8 @@ f32 CActParamAnim::getAnimPlayRate() {
     return anim->mFrameStep;
 }
 
-void setAnimVelocity(CActParamAnim* anim, const ml::CVec3* pos) {
-    anim->mVelocity = *pos;
+void CActParamAnim::setAnimVelocity(const ml::CVec3* pos) {
+    mVelocity = *pos;
 }
 
 void CActParamAnim::addVelocityY(f32 amount) {
@@ -272,8 +272,8 @@ void CActParamAnim::setVelocityY(f32 val) {
     mVelocity.y = val;
 }
 
-u32 testAnimMoveBit(const CActParamAnim* anim) {
-    return anim->mFlags.test(2);
+u32 CActParamAnim::testAnimMoveBit() const {
+    return mFlags.test(2);
 }
 
 float CActParamAnim::getAttachedAnimTime() {
@@ -367,40 +367,40 @@ inline void CActParamAnim::startSlotAnim(u32 param, BOOL seed) {
 // Starts slot action `anim` (0x2D and 0x2E become action 2 while an action waits for its frame). `noBlend` skips
 // the blend-in, `tag` is the branch that startIfActBranch sees while the action starts, `seed` the value for
 // mForceMain when that is still 0. Action 3, the turn, spreads the rest of the turn over 20 frames.
-void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag, int seed) {
+void CActParamAnim::startAnimSlot(u32 anim, u32 noBlend, s32 tag, int seed) {
     if (anim == 0) return;
-    if (obj->mFlags.test(0x40000) && anim == 0x12) return;
-    if (obj->mIsActionLatched != 0 && anim - 0x2D <= 1) {
-        obj->mData.clearActionWindow();
-        obj->startSlotAnim(2, !obj->mData.hasOverlay());
+    if (mFlags.test(0x40000) && anim == 0x12) return;
+    if (mIsActionLatched != 0 && anim - 0x2D <= 1) {
+        mData.clearActionWindow();
+        startSlotAnim(2, !mData.hasOverlay());
         return;
     }
-    obj->mStartBranch = tag;
+    mStartBranch = tag;
     if (anim == 3) {
-        f32 delta = obj->mHeading - obj->getTurnTarget();
+        f32 delta = mHeading - getTurnTarget();
         while (ml::pi <= delta) delta -= ml::tau;
         while (delta < -ml::pi) delta += ml::tau;
-        obj->mTurnFrames = 20.0f;
-        obj->mTurnStep = ml::math::abs(delta) / 20.0f;
+        mTurnFrames = 20.0f;
+        mTurnStep = ml::math::abs(delta) / 20.0f;
     }
-    obj->mData.saveLeaving();
-    if (obj->mForceMain == 0) {
-        obj->mForceMain = seed;
+    mData.saveLeaving();
+    if (mForceMain == 0) {
+        mForceMain = seed;
     }
     if (noBlend != 0) {
-        obj->mFlags.set(0x200);
+        mFlags.set(0x200);
     } else {
-        obj->mFlags.reset(0x200);
+        mFlags.reset(0x200);
     }
-    obj->mData.clearRecordLog();
+    mData.clearRecordLog();
     int local;
-    u32 ret = obj->mData.startAction(&local, anim, obj->mForceMain,
-                              obj->mData.getActionId() == 1 && !obj->mData.mMain.mFlags.test(ACT_FLAG_MOVE_B) &&
-                                  !obj->mData.mMain.mFlags.test(ACT_FLAG_MOVE_A));
-    obj->switchSubAnim(local, ret, obj->mData.mMain.mAnim, noBlend);
-    obj->mFlags.reset(0x200);
-    obj->mData.clearLeaving();
-    obj->mStartBranch = -1;
+    u32 ret = mData.startAction(&local, anim, mForceMain,
+                              mData.getActionId() == 1 && !mData.mMain.mFlags.test(ACT_FLAG_MOVE_B) &&
+                                  !mData.mMain.mFlags.test(ACT_FLAG_MOVE_A));
+    switchSubAnim(local, ret, mData.mMain.mAnim, noBlend);
+    mFlags.reset(0x200);
+    mData.clearLeaving();
+    mStartBranch = -1;
 }
 
 f32 wrapAnglePi(f32 value) {
@@ -496,12 +496,12 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
         blendFrames = 0.0f;
         if (angle > ml::pi) {
             angle -= ml::tau;
-            setTurnScale(this, angle);
+            setTurnScale(angle);
         } else if (angle < -ml::pi) {
             angle = ml::tau + angle;
-            setTurnScale(this, angle);
+            setTurnScale(angle);
         } else {
-            setTurnScale(this, angle);
+            setTurnScale(angle);
         }
         syncYawToLink();
     }
@@ -1581,7 +1581,7 @@ void CActParamAnim::steerAnimHead() {
     f32 angle = getTurnTarget();
     if (mFlags.test(0x2000) || mData.isLeanAllowed()) {
         // Lean with the ground, at most 45 degrees.
-        if (testAnimMoveBit(this)) {
+        if (testAnimMoveBit()) {
             ml::CVec3 normal(mFloorNormal);
             if (mFloorNormal.y < ScnColi_slopeCos45) {
                 f32 length = ml::math::sqrt(mFloorNormal.x * mFloorNormal.x + mFloorNormal.z * mFloorNormal.z);
@@ -1618,7 +1618,7 @@ void CActParamAnim::steerAnimHead() {
         mStraightenFrames = 15;
     } else if (mFlags.test(0x4000)) {
         // Lean only along the heading.
-        if (testAnimMoveBit(this)) {
+        if (testAnimMoveBit()) {
             ml::CVec3 normal(mFloorNormal);
             if (mFloorNormal.y < ScnColi_slopeCos45) {
                 f32 length = ml::math::sqrt(mFloorNormal.x * mFloorNormal.x + mFloorNormal.z * mFloorNormal.z);

@@ -47,8 +47,8 @@ void CScnFogMan::setMode(u32 mode) {
     mMode = mode;
 }
 
-bool applyFog(CScnFogMan* fogMan) {
-    return fogMan->apply();
+bool CScnFogMan::applyFog() {
+    return apply();
 }
 
 void CScnFogMan::setBaseFog(GXFogType type, const ml::CCol4& color, f32 start, f32 end, f32 nearZ, f32 farZ) {

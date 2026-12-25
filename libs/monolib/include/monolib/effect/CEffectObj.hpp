@@ -155,4 +155,6 @@ struct CEffectObj {
     void EffFrame_Update();
     void EffObj_StepNode();
     void PickEmitVec(ml::CVec3* out, s32 mode, s32 fill, const ml::CVec3* in, const ml::CVec3* refPos);
+    void EffObj_EmitUpdate(EffectScene* node, const ml::CMat34& m1,
+                           const ml::CMat34& m2, const ml::CMat34& m3, const ml::CMat34& m4);
 };                           // size 0x22C

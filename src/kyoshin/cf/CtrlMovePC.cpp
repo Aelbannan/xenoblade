@@ -1622,7 +1622,7 @@ int cf::CtrlMovePC::updateReposition() {
     mObject->fadeIn(20.0f);
 
     if (mObject->getMainAnimTarget() != 0) {
-        setAnimVelocity(mObject->getMainAnimTarget(), &ml::CVec3::zero);
+        mObject->getMainAnimTarget()->setAnimVelocity(&ml::CVec3::zero);
         mObject->getMainAnimTarget()->mDrift = ml::CVec3::zero;
     }
     this->clearNodeFlags();

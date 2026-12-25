@@ -289,7 +289,7 @@ public:
         return data->GetData<T>(mStepResources[idx].mDataOffset);
     }
 
-    EvtSeqStep* getStep() const { return static_cast<EvtSeqStep*>(mSteps->At(mStep)); }
+    EvtSeqStep* getStep() const { return EVT_SEQ_RECORD(EvtSeqStep, mSteps, mStep); }
     u32 advanceFrame();
     void LoadStep(u32 idx);
     void StartStep();

@@ -37,6 +37,7 @@ public:
     virtual void rebuild();                         // 0x24 (retail ScnCamRebuild)
 
     void shiftBy(const ml::CVec3* v);
+    void pointAt(const ml::CVec3& eye, const ml::CVec3& target, f32 roll);
     void turnAim(const ml::CVec3* delta);
     void depthUp();
     void placeAt(const ml::CVec3* v);
@@ -103,4 +104,3 @@ public:
 };
 
 // Places the camera at `eye` looking at `target`, with the given roll angle.
-void ScnCamPointAt(CScnItemCamera* camera, const ml::CVec3& eye, const ml::CVec3& target, f32 roll);

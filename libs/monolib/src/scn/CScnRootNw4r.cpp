@@ -7,7 +7,9 @@
 #include "monolib/util/MemManager.hpp"
 #include "monolib/scn/CScnTexWorkMan.hpp"
 #include "monolib/scn/CScnBloomView.hpp"
+#include "libs/monolib/src/scn/CScnFogMan.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
+#include "libs/monolib/src/scn/CScnLightMan.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include <stdlib.h>
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
@@ -307,8 +309,8 @@ void CScnRootNw4r::DrawFrame() {
     }
 
     mpScn->mLgtCtrl->updateFilters();
-    applyLightMan(mpScn->mLightMan);
-    applyFog(mpScn->mFogMan);
+    mpScn->mLightMan->apply();
+    mpScn->mFogMan->applyFog();
     mpScn->mItemPool->applyAll();
 
     mScnRoot->CalcView();

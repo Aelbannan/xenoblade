@@ -10,15 +10,17 @@ template <typename T> inline T* EvtSeqOffsetPtr(void* base, u32 offset) {
 // Header shared by every record of a realtime-event sequence buffer
 // (cf::CTaskREvtSequence::field_0xC4): a type word (-1 ends the record list)
 // and the record's byte size, which is also the stride to the next record.
-// Each per-kind table is a run of same-sized records, so At(n) on a table's first
-// record gives its n-th entry.
+// Each per-kind table is a run of same-sized records: see EVT_SEQ_RECORD.
 struct CREvtRecord {
     s32 mType;   // 0x00: record kind (-1 = end of list)
     u32 mSize;   // 0x04: byte size / stride to the next record
 
-    CREvtRecord* At(u32 n) { return EvtSeqOffsetPtr<CREvtRecord>(this, mSize * n); }
     CREvtRecord* GetNext() { return EvtSeqOffsetPtr<CREvtRecord>(this, mSize); }
 };
+
+// n-th entry of a table, given its first record. A macro (name-guess) and not a member: every use evaluates
+// `table` twice, which cf::CREvtModel::isLoadDue shows and which all other uses allow.
+#define EVT_SEQ_RECORD(T, table, n) reinterpret_cast<T*>(reinterpret_cast<u8*>(table) + (table)->mSize * (n))
 
 // Camera and light records. Nothing reads their contents; SetupObjLists downcasts the table
 // entries before it passes them to the constructors.

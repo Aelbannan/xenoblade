@@ -12,6 +12,7 @@ public:
     virtual ~CScnLightMan();
     void loadModelLights(CScnEnvLgtData* lights);
     void loadSceneLights();
+    void apply();
     CScnItemLight* getLight() const { return mLight; }
 
     CScn* mScene;              // +0x04

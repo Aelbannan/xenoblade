@@ -834,20 +834,20 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
     // move state is moved over first.
     if (mActor->mTarget[1] != 0) {
         mActor->mTarget[1]->mActionNo = mActor->mTarget[0]->getActionNo();
-        startAnimSlot(mActor->mTarget[1], kind, 0, mActor->mTarget[0]->mStartBranch, 0);
+        mActor->mTarget[1]->startAnimSlot(kind, 0, mActor->mTarget[0]->mStartBranch, 0);
         if (mActor->mTarget[1]->mMoveState != mActor->mTarget[0]->mMoveState) {
             mActor->mTarget[1]->setMoveState(mActor->mTarget[0]->mMoveState);
             mActor->mTarget[1]->mActionNo = mActor->mTarget[0]->getActionNo();
-            startAnimSlot(mActor->mTarget[1], kind, 0, mActor->mTarget[0]->mStartBranch, 0);
+            mActor->mTarget[1]->startAnimSlot(kind, 0, mActor->mTarget[0]->mStartBranch, 0);
         }
     }
     if (mActor->mTarget[2] != 0) {
         mActor->mTarget[2]->mActionNo = mActor->mTarget[0]->getActionNo();
-        startAnimSlot(mActor->mTarget[2], kind, 0, mActor->mTarget[0]->mStartBranch, 0);
+        mActor->mTarget[2]->startAnimSlot(kind, 0, mActor->mTarget[0]->mStartBranch, 0);
         if (mActor->mTarget[2]->mMoveState != mActor->mTarget[0]->mMoveState) {
             mActor->mTarget[2]->setMoveState(mActor->mTarget[0]->mMoveState);
             mActor->mTarget[2]->mActionNo = mActor->mTarget[0]->getActionNo();
-            startAnimSlot(mActor->mTarget[2], kind, 0, mActor->mTarget[0]->mStartBranch, 0);
+            mActor->mTarget[2]->startAnimSlot(kind, 0, mActor->mTarget[0]->mStartBranch, 0);
         }
     }
 

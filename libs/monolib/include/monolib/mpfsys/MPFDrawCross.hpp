@@ -2,6 +2,7 @@
 
 #include <types.h>
 
+#include "monolib/math/CVec3.hpp"
 #include "monolib/mpfsys/MPFDraw.hpp"
 
 struct MPFDrawBillData;
@@ -17,6 +18,7 @@ public:
 
     virtual void draw(void* data, void* list);
     virtual void drawPaired(void* data, void* list);
+    void setupBillDraw(MPFDrawBillData* billboard, ml::CVec3* positions);
 };
 
 } // namespace mpfsys

@@ -1065,7 +1065,7 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
                     ids[k] = anims[args[k]];
                     switch (k) {
                     case 0:
-                        startAnimSlot(speaker->mTarget[0], ids[k], 0, -1, 0);
+                        speaker->mTarget[0]->startAnimSlot(ids[k], 0, -1, 0);
                         break;
                     case 1:
                         mNextAnim1 = ids[k];
@@ -1089,12 +1089,12 @@ int CTagProcessor::stepMessage(nw4r::lyt::TextBox* textBox,
     // Start the second and third animations as the previous one ends.
     if (mNextAnim1Pending != 0) {
         if (speaker != NULL && speaker->mTarget[0]->hasReachedEnd(0)) {
-            startAnimSlot(speaker->mTarget[0], mNextAnim1, 0, -1, 0);
+            speaker->mTarget[0]->startAnimSlot(mNextAnim1, 0, -1, 0);
             mNextAnim1Pending = 0;
         }
     } else if (mNextAnim2Pending != 0) {
         if (speaker != NULL && speaker->mTarget[0]->hasReachedEnd(0)) {
-            startAnimSlot(speaker->mTarget[0], mNextAnim2, 0, -1, 0);
+            speaker->mTarget[0]->startAnimSlot(mNextAnim2, 0, -1, 0);
             mNextAnim2Pending = 0;
         }
     }
@@ -1444,7 +1444,7 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
                         mNextAnim1 = ids[k];
                         mNextAnim1Pending = 1;
                     } else {
-                        startAnimSlot(anim, ids[k], 0, -1, 0);
+                        anim->startAnimSlot(ids[k], 0, -1, 0);
                     }
                     break;
                 }
@@ -1494,20 +1494,20 @@ int CTagProcessorSE::stepMessage(nw4r::lyt::TextBox* textBox) {
         if (mSpeakerId != 0 && speaker != NULL) {
             cf::CActParamAnimGame* anim = speaker->mTarget[0];
             if (!anim->mData.mMain.mFlags.test(ACT_FLAG_TURN_OVER_ANIM) || anim->mData.mMain.mFlags.test(ACT_FLAG_MAY_MOVE)) {
-                startAnimSlot(anim, mNextAnim1, 0, -1, 0);
+                anim->startAnimSlot(mNextAnim1, 0, -1, 0);
                 mNextAnim1Pending = 0;
             }
         }
     } else if (mNextAnim2Pending != 0) {
         if (mSpeakerId != 0 && speaker != NULL &&
             speaker->mTarget[0]->hasReachedEnd(0)) {
-            startAnimSlot(speaker->mTarget[0], mNextAnim2, 0, -1, 0);
+            speaker->mTarget[0]->startAnimSlot(mNextAnim2, 0, -1, 0);
             mNextAnim2Pending = 0;
         }
     } else if (mNextAnim3Pending != 0) {
         if (mSpeakerId != 0 && speaker != NULL &&
             speaker->mTarget[0]->hasReachedEnd(0)) {
-            startAnimSlot(speaker->mTarget[0], mNextAnim3, 0, -1, 0);
+            speaker->mTarget[0]->startAnimSlot(mNextAnim3, 0, -1, 0);
             mNextAnim3Pending = 0;
         }
     }

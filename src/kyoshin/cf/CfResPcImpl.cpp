@@ -851,9 +851,9 @@ void cf::CfResPcImpl::open() {
                     if (obj98->linkToNamedNode(mObject->mWeaponModels[0], cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), 0) == 0) {
                         mObject->releaseWeapon(0);
                     } else {
-                        setModelSwingNode(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), 1);
+                        obj98->setSwingNode(cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), 1);
                         if (slot <= 10) {
-                            setModelSwingRates(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
+                            obj98->setSwingRates(cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
                         }
                         mObject->mWeaponModels[0]->setFixedLight(2, 0);
                     }
@@ -877,9 +877,9 @@ void cf::CfResPcImpl::open() {
                     if (obj98->linkToNamedNode(mObject->mWeaponModels[1], cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), 0) == 0) {
                         mObject->releaseWeapon(1);
                     } else {
-                        setModelSwingNode(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), 1);
+                        obj98->setSwingNode(cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), 1);
                         if (slot <= 10) {
-                            setModelSwingRates(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
+                            obj98->setSwingRates(cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
                         }
                         mObject->mWeaponModels[1]->setFixedLight(2, 0);
                     }

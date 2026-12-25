@@ -277,14 +277,14 @@ void cf::CTaskREvtSequence::CreateObjects() {
                      data->mCameraCount + (lights + movies) + (data->mModelCount + data->mEffectCount));
     if (mCameraParams != 0 && mData->mCameraCount != 0) {
         for (u32 i = 0; i < mData->mCameraCount; i++) {
-            CREvtCameraParam* entry = static_cast<CREvtCameraParam*>(mCameraParams->At(i));
+            CREvtCameraParam* entry = EVT_SEQ_RECORD(CREvtCameraParam, mCameraParams, i);
             mObjects.push_back(new CREvtCamera(entry));
         }
     }
     // In a second playthrough two party members are played by npc models.
     if (mModelParams != 0 && mData->mModelCount != 0) {
         for (u32 i = 0; i < mData->mModelCount; i++) {
-            CREvtModelParam* entry = static_cast<CREvtModelParam*>(mModelParams->At(i));
+            CREvtModelParam* entry = EVT_SEQ_RECORD(CREvtModelParam, mModelParams, i);
             if (cf::CfGameManager::isNewGamePlus() != 0) {
                 if (strcmp(entry->mName, "pc100101") == 0) {
                     strcpy(entry->mName, "np620109");
@@ -301,19 +301,19 @@ void cf::CTaskREvtSequence::CreateObjects() {
     }
     if (mEffectParams != 0 && mData->mEffectCount != 0) {
         for (u32 i = 0; i < mData->mEffectCount; i++) {
-            CREvtParam* entry = static_cast<CREvtParam*>(mEffectParams->At(i));
+            CREvtParam* entry = EVT_SEQ_RECORD(CREvtParam, mEffectParams, i);
             mObjects.push_back(new CREvtEffect(entry));
         }
     }
     if (mLightParams != 0 && mData->mLightCount != 0) {
         for (u32 i = 0; i < mData->mLightCount; i++) {
-            CREvtLightParam* entry = static_cast<CREvtLightParam*>(mLightParams->At(i));
+            CREvtLightParam* entry = EVT_SEQ_RECORD(CREvtLightParam, mLightParams, i);
             mObjects.push_back(new CREvtLight(entry));
         }
     }
     if (mMovieScripts != 0 && mData->mMovieCount != 0) {
         for (u32 i = 0; i < mData->mMovieCount; i++) {
-            CREvtMovieScript* entry = static_cast<CREvtMovieScript*>(mMovieScripts->At(i));
+            CREvtMovieScript* entry = EVT_SEQ_RECORD(CREvtMovieScript, mMovieScripts, i);
             mObjects.push_back(new CREvtMovie(entry));
         }
     }
@@ -403,7 +403,7 @@ void cf::CTaskREvtSequence::WaitForStep() {
     u32 stopsAtStart = 0;
     if (mSoundEvents != 0) {
         for (u32 j = 0; j < mData->mSoundEventCount; j++) {
-            EvtSeqSoundEvent* entry = static_cast<EvtSeqSoundEvent*>(mSoundEvents->At(j));
+            EvtSeqSoundEvent* entry = EVT_SEQ_RECORD(EvtSeqSoundEvent, mSoundEvents, j);
             switch (entry->mKind) {
             case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_BGM_STOP:
                 if (entry->mFrame == 0) {
@@ -671,7 +671,7 @@ void cf::CTaskREvtSequence::LoadStep(u32 idx) {
         return;
     }
     mSeqFlags &= ~FLAG_STEP_READ;
-    EvtSeqStep* entry = static_cast<EvtSeqStep*>(mSteps->At(idx));
+    EvtSeqStep* entry = EVT_SEQ_RECORD(EvtSeqStep, mSteps, idx);
     if (mStepData != 0 && mStepData->mNextOffset != 0) {
         mStepData = mStepData->GetData<EvtSeqStepData>(mStepData->mNextOffset);
         mSeqFlags |= FLAG_STEP_READ;
@@ -705,7 +705,7 @@ void cf::CREvtModel::load() {}
 // Gives each object its data and its bind entry for the current step.
 void cf::CTaskREvtSequence::StartStep() {
     mStepFrame = 0;
-    EvtSeqStep* entry = static_cast<EvtSeqStep*>(mSteps->At(mStep));
+    EvtSeqStep* entry = EVT_SEQ_RECORD(EvtSeqStep, mSteps, mStep);
     EvtSeqStepData* walk = mStepData;
     u32 n = 0;
     mStepResources = walk->GetData<EvtSeqResource>(walk->mResourceOffset);
@@ -920,7 +920,7 @@ void cf::CTaskREvtSequence::StopSequence() {
         }
         // Show the map parts that were visible before the event.
         for (u32 i = 0; i < mData->mLodPartCount; i++) {
-            EvtSeqLodPart* row = static_cast<EvtSeqLodPart*>(mLodParts->At(i));
+            EvtSeqLodPart* row = EVT_SEQ_RECORD(EvtSeqLodPart, mLodParts, i);
             if (row->mWasVisible != 0 && row->mWasVisible != 0xFF) {
                 CTaskLOD::showLOD(row->mLod);
             }
@@ -929,7 +929,7 @@ void cf::CTaskREvtSequence::StopSequence() {
             // BGM changes the sequence has not reached yet.
             if (mBgmChanged == 0 && mSoundEvents != 0) {
                 for (u32 i = 0; i < mData->mSoundEventCount; i++) {
-                    EvtSeqSoundEvent* e = static_cast<EvtSeqSoundEvent*>(mSoundEvents->At(i));
+                    EvtSeqSoundEvent* e = EVT_SEQ_RECORD(EvtSeqSoundEvent, mSoundEvents, i);
                     if (e->mFrame != 0 && e->mFrame >= (s32)mFrame) {
                         switch (e->mKind) {
                         case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_BGM_SET:
@@ -948,7 +948,7 @@ void cf::CTaskREvtSequence::StopSequence() {
             }
             if (mSoundEvents != 0) {
                 for (u32 i = 0; i < mData->mSoundEventCount; i++) {
-                    EvtSeqSoundEvent* e = static_cast<EvtSeqSoundEvent*>(mSoundEvents->At(i));
+                    EvtSeqSoundEvent* e = EVT_SEQ_RECORD(EvtSeqSoundEvent, mSoundEvents, i);
                     switch (e->mKind) {
                     case EvtSeqSoundEvent::EVT_SEQ_ENTRY_TYPE_WINDOW_FLAG_SET:
                         gEventWindowFlags.set(MenuSndFlags::EVENT_BGM);
@@ -1256,7 +1256,7 @@ void cf::CTaskREvtSequence::UpdateSoundEvents() {
         return;
     }
     for (u32 i = 0; i < mData->mSoundEventCount; i++) {
-        EvtSeqSoundEvent* e = static_cast<EvtSeqSoundEvent*>(mSoundEvents->At(i));
+        EvtSeqSoundEvent* e = EVT_SEQ_RECORD(EvtSeqSoundEvent, mSoundEvents, i);
         if (e->mFrame != 0 && e->mFrame == (s32)mFrame) {
             f32 fadeSec = e->GetFadeSec();
             switch (e->mKind) {
@@ -1300,7 +1300,7 @@ void cf::CTaskREvtSequence::HideLodParts() {
                 return;
             }
             for (u32 j = 0; j < mData->mLodPartCount; j++) {
-                EvtSeqLodPart* e = static_cast<EvtSeqLodPart*>(mLodParts->At(j));
+                EvtSeqLodPart* e = EVT_SEQ_RECORD(EvtSeqLodPart, mLodParts, j);
                 if (strcmp(e->mName, entry->getName()) == 0) {
                     if (e->mWasVisible == 0xFF) {
                         e->mWasVisible = (u8)CTaskLOD::isLODVisible(e->mLod);
@@ -1395,16 +1395,17 @@ int cf::CREvtModel::isLoadDue(s32* out) {
     }
     s32 size = 0;
     if (isParamFlag10() == 0) {
+        u32 target = mParam->mLoadStep;
         s32 step = spEvtSeqState->mStep;
-        if (mParam->mLoadStep - step < spEvtSeqState->mData->mLoadAhead + 3) {
+        if (target - step < spEvtSeqState->mData->mLoadAhead + 3) {
             for (s32 i = mParam->mLoadStep - 1; i >= step; i--) {
-                size += static_cast<EvtSeqStep*>(spEvtSeqState->mSteps->At(i))->mLength;
+                size += EVT_SEQ_RECORD(EvtSeqStep, spEvtSeqState->mSteps, i)->mLength;
                 if (spEvtSeqState->getClaims(i) < 8 && size >= 150) {
                     return claimStep(spEvtSeqState, step, out);
                 }
             }
         }
-        if (mParam->mLoadStep - step < spEvtSeqState->mData->mLoadAhead + 5) {
+        if (target - step < spEvtSeqState->mData->mLoadAhead + 5) {
             for (s32 i = mParam->mLoadStep - 1; i >= step; i--) {
                 if (spEvtSeqState->getClaims(i) < 8) {
                     return claimStep(spEvtSeqState, step, out);

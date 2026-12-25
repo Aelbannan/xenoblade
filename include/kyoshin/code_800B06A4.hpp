@@ -117,6 +117,8 @@ public:
     u32 addToLists(cf::CfObject* obj);
     s32 updateAreas(cf::CfObjectMove* arg);
     void collectAttrAreas(int id);
+    void updateDispOffArea();
+    void resetObjectSerial();
 
     ObjectRing mObjectsById; // 0x20 all objects, sorted by id
     reslist<cf::CfObject*> mPcList; // 0xB28 party members
@@ -291,12 +293,10 @@ extern float sCurNpcReleaseRSq;
 
 int cmpSortValue(const SortEntry& a, const SortEntry& b);
 
-void resetObjectSerial(UnkClass_805764CC* mgr);
 
 
 extern float sCurEneReleaseH;
 
-void updateDispOffArea(UnkClass_805764CC* mgr);
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "monolib/scn/ICulling.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"

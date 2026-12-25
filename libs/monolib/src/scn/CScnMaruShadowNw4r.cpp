@@ -19,9 +19,8 @@
 #include <nw4r/math/math_arithmetic.h>
 #include <nw4r/math/math_triangular.h>
 
-void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* model, u32 nodeId, f32 radius, f32 depth);
 
-// Set by MaruShadowDrawQuad for its MaruShadowStreamVerts callback (name-guess):
+// Set by drawQuad for its MaruShadowStreamVerts callback (name-guess):
 // where the shadow is centred, and one over its width (texture units per world unit).
 static ml::CVec3 sMaruShadowCenter;
 static f32 sMaruShadowDepthScale;
@@ -143,7 +142,7 @@ static const char* sMaruShadowJointNames[] = {
 inline void CScnMaruShadowNw4r::drawJoint(CScnItemModelNw4r* model, const char* name, f32 radius, f32 depth) {
     nw4r::g3d::ResNode node = model->getResMdl().GetResNode(name);
     if (node.IsValid()) {
-        MaruShadowDrawQuad(this, model, node.GetMtxID(), radius, depth);
+        drawQuad(model, node.GetMtxID(), radius, depth);
     }
 }
 
@@ -227,14 +226,14 @@ void CScnMaruShadowNw4r::draw(CScnItemModelNw4r* model) {
         // One quad per entry of the model's own table.
         int count = mEntryCount;
         for (int i = 0; i < count; i++) {
-            MaruShadowDrawQuad(this, model, mEntries[i].mNodeId, 0.01f * (radius * mEntries[i].mPercent), depth);
+            drawQuad(model, mEntries[i].mNodeId, 0.01f * (radius * mEntries[i].mPercent), depth);
         }
     } else if (mJointMode == 2) {
         // The feet only.
         drawJoint(model, sMaruShadowJointNames[5], radius, depth);
         drawJoint(model, sMaruShadowJointNames[6], radius, depth);
     } else if (mJointMode == 1 && mFlags.test(FLAG_FIXED_PLANE)) {
-        MaruShadowDrawBillboard(this, model, radius * MaruShadow_scaleTable[0]);
+        drawBillboard(model, radius * MaruShadow_scaleTable[0]);
     } else {
         int count = mJointMode == 1 ? 1 : 7;
         for (int i = 0; i < count; i++) {
@@ -265,11 +264,11 @@ void MaruShadowStreamVerts(const ml::CVec3* verts, const ml::CVec3* normal, int 
 
 // Draws the shadow under one bone of the model: projected onto the ground polygons, or as one
 // quad on the ground plane below the bone.
-void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* model, u32 nodeId, f32 radius, f32 depth) {
+void CScnMaruShadowNw4r::drawQuad(CScnItemModelNw4r* model, u32 nodeId, f32 radius, f32 depth) {
     f32 lift = sMaruShadowLift;
     const ml::CMat34* nodeMtx = (const ml::CMat34*)&model->mScnMdl->GetWldMtxArray()[nodeId];
 
-    if (shadow->mFlags.test(CScnMaruShadowNw4r::FLAG_PROJECT)) {
+    if (mFlags.test(FLAG_PROJECT)) {
         ml::CVec3 center(nodeMtx->getTranslation().x, nodeMtx->getTranslation().y - 0.5f * depth,
                          nodeMtx->getTranslation().z);
         sMaruShadowCenter = center;
@@ -287,16 +286,16 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* model, u3
                         nodeMtx->getTranslation().z);
         ml::CVec3 normal;
         ml::CVec3 hit;
-        if (shadow->mFlags.test(CScnMaruShadowNw4r::FLAG_GROUND_FIXED)) {
-            shadow->mFlags.reset(CScnMaruShadowNw4r::FLAG_GROUND_FIXED);
-            hit.set(start.x, shadow->mGroundY, start.z);
+        if (mFlags.test(FLAG_GROUND_FIXED)) {
+            mFlags.reset(FLAG_GROUND_FIXED);
+            hit.set(start.x, mGroundY, start.z);
             normal = ml::CVec3::unitY;
         } else {
             if (!ScnColi_QueryVertical(&start, -depth, 0.0f, 0x44A05, 0, 0)) {
                 return;
             }
             ScnColi_CopyHitNormal(&normal, 0);
-            if (shadow->mFlags.test(CScnMaruShadowNw4r::FLAG_SLOPE_LIMIT) && normal.y < shadow->mMinNormalY) {
+            if (mFlags.test(FLAG_SLOPE_LIMIT) && normal.y < mMinNormalY) {
                 return;
             }
             ScnColi_CopyHitPos(&hit, 0);
@@ -327,9 +326,9 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* model, u3
 }
 
 // Draws one quad on the plane the owner has set (position and normal).
-void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* model, f32 radius) {
+void CScnMaruShadowNw4r::drawBillboard(CScnItemModelNw4r* model, f32 radius) {
     f32 lift = sMaruShadowLift;
-    const ml::CVec3* normal = shadow->mPlaneNormal;
+    const ml::CVec3* normal = mPlaneNormal;
 
     ml::CVec3 angle;
     angle.x = ml::math::atan2Rad(normal->y, normal->getLengthXZ());
@@ -338,7 +337,7 @@ void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* mode
     angle.x = -angle.x;
     ml::CMat34 mtx;
     mtx.setRotZXY(angle);
-    mtx.replaceTranslation(ml::CVec3(shadow->mPlanePos->x, shadow->mPlanePos->y + lift, shadow->mPlanePos->z));
+    mtx.replaceTranslation(ml::CVec3(mPlanePos->x, mPlanePos->y + lift, mPlanePos->z));
     ml::CMat34 viewMtx = *model->mParent->getCameraMtxInv(-1) * mtx;
     GXLoadPosMtxImm(viewMtx.mtx, GX_PNMTX0);
 
@@ -362,7 +361,7 @@ void CScnMaruShadowNw4r::setFadeIn(int condition) {
 }
 
 // Up to 8 nodes.
-void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* type, CScnItemModelNw4r* model) {
+void CScnMaruShadowNw4r::buildScaleTable(u32* type, CScnItemModelNw4r* model) {
     int count = 0;
     *type = 0;
     int numNodes = nw4r::g3d::ResMdl(model->mResMdl).GetResNodeNumEntries();
@@ -376,8 +375,8 @@ void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* type, CScnItemMo
 
         nw4r::g3d::ResUserDataItem scale = userData.GetResUserDataItem(sShadowSizeKey);
         if (scale.IsValid()) {
-            shadow->mEntries[count].mNodeId = node.GetMtxID();
-            shadow->mEntries[count].mPercent = 100.0f * scale.GetValueF32Array()[0];
+            mEntries[count].mNodeId = node.GetMtxID();
+            mEntries[count].mPercent = 100.0f * scale.GetValueF32Array()[0];
             if (++count >= 8) {
                 break;
             }
@@ -387,14 +386,14 @@ void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* type, CScnItemMo
         if (flags.IsValid()) {
             u32 v = flags.GetValueS32Array()[0];
             if ((v & SCN_NODE_NO_SHADOW) != 0) {
-                shadow->mFlags.set(CScnMaruShadowNw4r::FLAG_NO_DRAW);
+                mFlags.set(FLAG_NO_DRAW);
             }
             *type |= (v & ~3u);
         }
     }
     if (count != 0) {
-        shadow->mEntryCount = (u8)count;
-        shadow->mFlags.set(CScnMaruShadowNw4r::FLAG_SCALE_TABLE);
+        mEntryCount = (u8)count;
+        mFlags.set(FLAG_SCALE_TABLE);
     }
 }
 

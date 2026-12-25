@@ -599,7 +599,7 @@ void CTalkWindow::driveTalkIntro() {
                     src->mModel->setTalking(1, 0);
                     int page = src->mTarget[0]->getCurrentActionId();
                     if (page < 0x21 || 0x26 < page) {
-                        startAnimSlot(src->mTarget[0], 0x1f, 0, -1, 0);
+                        src->mTarget[0]->startAnimSlot(0x1f, 0, -1, 0);
                     }
                 }
             }
@@ -667,7 +667,7 @@ void CTalkWindow::driveTalkMessage() {
                         src->mModel->setTalking(0, 0);
                         int page = src->mTarget[0]->getCurrentActionId();
                         if (page < 0x21 || 0x26 < page) {
-                            startAnimSlot(src->mTarget[0], 1, 0, -1, 0);
+                            src->mTarget[0]->startAnimSlot(1, 0, -1, 0);
                         }
                     }
                 }

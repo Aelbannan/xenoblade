@@ -201,6 +201,7 @@ namespace cf {
         void syncNpcColi();
         void setEye(u32 value);  // script setEye: picture of the eye texture
         int isVoicePlaying(int value);
+        int getVoicePriority();
         void stopVoice();
         // Entry of the resource (index and serial number) and its shared slot (CfResImpl).
         u16 getResEntrySerial();
@@ -280,7 +281,6 @@ namespace cf {
         float mShownTransparency;    // 0x718 what updateTransparency gave the model last
     };
 }
-int getVoicePriority(cf::CfObjectMove* moveObj);
 u32 getWeaponDefMount(u32 id, u32 hand);
 u32 getWeaponBatMount(u32 id, u32 hand);
 

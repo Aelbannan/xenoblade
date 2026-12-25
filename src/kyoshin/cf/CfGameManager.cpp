@@ -2842,7 +2842,7 @@ bool cf::CfGameManager::isLeaderFree(int) {
                 result = false;
             } else if (actor->getHp() <= 0.0f) {
                 result = false;
-            } else if (testAnimMoveBit(state) || state->isInWater()) {
+            } else if (state->testAnimMoveBit() || state->isInWater()) {
                 if (!state->isFatal()) {
                     result = true;
                 }
@@ -3279,7 +3279,7 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
         }
         cf::CfObjectPc* leader = static_cast<cf::CfObjectPc*>(player);
         if (leader->mTarget[0] != nullptr) {
-            setAnimVelocity(leader->mTarget[0], &ml::CVec3::zero);
+            leader->mTarget[0]->setAnimVelocity(&ml::CVec3::zero);
             leader->mTarget[0]->mDrift = ml::CVec3::zero;
         }
     } else {

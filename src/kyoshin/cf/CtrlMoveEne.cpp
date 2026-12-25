@@ -1178,7 +1178,7 @@ inline void cf::CtrlMoveEne::finishReturn(cf::CfObjectEne* obj) {
         cf::CActParamAnimGame* anim = obj->mTarget[0];
         if (anim != 0) {
             anim->setSnapFlags(0, 1, 0.0f);
-            setAnimVelocity(anim, &ml::CVec3::zero);
+            anim->setAnimVelocity(&ml::CVec3::zero);
         }
         obj->setGravityOff(1);
     }
@@ -1204,7 +1204,7 @@ int cf::CtrlMoveEne::updateReturn() {
             if (anim != 0 && (mMoveFlags & 0x8u) != 0) {
                 if (mPartsMode != 0) {
                     anim->setSnapFlags(0, 1, 0.0f);
-                    setAnimVelocity(anim, &ml::CVec3::zero);
+                    anim->setAnimVelocity(&ml::CVec3::zero);
                     obj->setGravityOff(1);
                     obj->setPos(&mReturnPos);
                 } else {
@@ -1283,14 +1283,14 @@ int cf::CtrlMoveEne::updateReturn() {
             if (--mAnimDelayTimer <= 0) {
                 mStateFlags &= ~0x180u;
                 if (anim != 0) {
-                    startAnimSlot(anim, 1, 0, 2, 0);
+                    anim->startAnimSlot(1, 0, 2, 0);
                 }
             }
         } else {
             mStateFlags |= 0x100;
             mAnimDelayTimer = (ml::math::mtRand(60) + 30) * 30;
             if (anim != 0) {
-                startAnimSlot(anim, 1, 0, 0, 0);
+                anim->startAnimSlot(1, 0, 0, 0);
             }
         }
         keepMoving = 0;
@@ -1574,7 +1574,7 @@ inline int cf::CtrlMoveEne::checkTalkHold() {
         CScnItemModelNw4r* p98 = sub->mModel;
         if (p98 != 0 && p98->mFlags.test(SCN_MODEL_CULLED)) {
             if (sub->mTarget[0] != 0) {
-                startAnimSlot(sub->mTarget[0], 1, 0, -1, 0);
+                sub->mTarget[0]->startAnimSlot(1, 0, -1, 0);
             }
         } else if (sub->mTarget[0] != 0 && sub->checkObjFlags(4) != 0) {
             mCtrl->setMoveRate(0.0f);

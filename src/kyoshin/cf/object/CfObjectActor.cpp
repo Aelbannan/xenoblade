@@ -143,7 +143,7 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
         startAct(src->mActionId, 1, -1, 1);
     }
     mTarget[0]->setAttachRate(src->mAnimTime);
-    setAnimVelocity(mTarget[0], &src->mAnimPos);
+    mTarget[0]->setAnimVelocity(&src->mAnimPos);
     if (src->mActionId == 6) {
         if (src->mWallDir.x || src->mWallDir.y || src->mWallDir.z) {
             mTarget[0]->mFlags.set(0x1000);

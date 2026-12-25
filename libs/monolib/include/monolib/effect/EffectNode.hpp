@@ -36,6 +36,8 @@ struct EffectNode {
     EffectScene* EffFxFetchHeadNode();
     void setSwapMode(s32 mode);
     void EffFxProcessNodeChain();
+    s32 EffFxFindLinkSlot(const EffectScene* target);
+    void EffFxUpdateNodeChain(f32 f);
     void EffFxAppendChainNode(const EffSrc3* src);
     void EffFxUnlinkChainNode();
 

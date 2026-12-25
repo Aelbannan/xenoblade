@@ -52,7 +52,7 @@ void CMdlMouth::bindModel(CScnItemModelNw4r* model) {
     if (node.IsValid()) {
         mNodeId = node.GetID();
         mRestRotZ = node.GetRotate().z;
-        addModelCallbackNode(model, mNodeId);
+        model->addCallbackNode(mNodeId);
     }
 
     u32 num = nw4r::g3d::ResMdl(model->mResMdl).GetResMatNumEntries();

@@ -813,7 +813,7 @@ void cf::CfCamFollow::syncCamFlags(cf::CfObjectMove* arg) {
         setFollowFlag(1, x->isOnJumpGimmick());
         setFollowFlag(2, x->hasMoveFlag(0x40000));
         setFollowFlag(4, x->hasMoveFlag(0x20000));
-        setFollowFlag(0x80, testAnimMoveBit(x));
+        setFollowFlag(0x80, x->testAnimMoveBit());
         setFollowFlag(0x40, x->isInWater());
         setFollowFlag(0x200, x->hasHitWall());
         setFollowFlag(0x20, x->isOnFlaggedFloor());
@@ -1189,7 +1189,7 @@ void cf::CfCamFollow::frameDriver() {
     }
     if (talkSrc != 0 && talkSrc->getAnimTarget() != 0) {
         cf::CActParamAnimGame* anim = talkSrc->getAnimTarget();
-        histDist = testAnimMoveBit(anim) != 0 ? ml::math::abs(anim->getFloorNormal()->y) : mGroundNormalY;
+        histDist = anim->testAnimMoveBit() != 0 ? ml::math::abs(anim->getFloorNormal()->y) : mGroundNormalY;
     }
 
     blendCamHistory(histDist, &pos, &source, this->testFollowFlag(0x10));
@@ -2193,7 +2193,7 @@ void cf::CfCamFollow::applyToCamera(const ml::CVec3& src, const ml::CVec3& arg, 
     cfCamFollowRelativePos.x = mAngles.x;
     cfCamFollowRelativePos.y = mAngles.y;
     if (this->getFlagBit31() != 0) {
-        ScnCamPointAt(mScnCamera, mCamPos, arg, f2);
+        mScnCamera->pointAt(mCamPos, arg, f2);
         mScnCamera->setFovY(f1);
     }
 }

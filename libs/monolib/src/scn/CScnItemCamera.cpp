@@ -110,18 +110,17 @@ void CScnItemCamera::rebuild() {
 }
 
 // Places the camera at `eye` looking at `target`, with the given roll angle.
-void ScnCamPointAt(CScnItemCamera* self, const ml::CVec3& eye,
-                   const ml::CVec3& target, f32 roll) {
-    self->mTransform.mPos = eye;
-    self->mTarget = target;
-    self->mTransform.mRot.z = roll;
+void CScnItemCamera::pointAt(const ml::CVec3& eye, const ml::CVec3& target, f32 roll) {
+    mTransform.mPos = eye;
+    mTarget = target;
+    mTransform.mRot.z = roll;
 
     ml::CVec3 arg;
-    arg = self->mTarget - eye;
-    self->mUnk1F4 = arg.length();
+    arg = mTarget - eye;
+    mUnk1F4 = arg.length();
 
     // Yaw around Y from the x/z components (atan2(y=dx, x=-dz)).
-    self->mTransform.mRot.y =
+    mTransform.mRot.y =
         -(0.024543693f * nw4r::math::Atan2FIdx(arg.x, -arg.z));
 
     // Pitch from the y component against the horizontal length. The length
@@ -129,10 +128,10 @@ void ScnCamPointAt(CScnItemCamera* self, const ml::CVec3& eye,
     // after) the guard compares below.
     f32 len2d = arg.x * arg.x + arg.z * arg.z;
     f32 lenXZ = nw4r::math::FSqrt(len2d);
-    self->mTransform.mRot.x =
+    mTransform.mRot.x =
         0.024543693f * nw4r::math::Atan2FIdx(arg.y, lenXZ);
 
-    self->rebuild();
+    rebuild();
 }
 
 // Moves the camera and its target.
@@ -225,7 +224,7 @@ CScnItemCamera* ScnCamFactory(CScn* scene, int index) {
 
     CScnItemCamera* camera = new (scene->mItemPool->allocBigSlot()) CScnItemCameraNw4r(scene, name.c_str());
     camera->mIndex = index;
-    ScnCamPointAt(camera, sCamDefaultPos, sCamDefaultTarget, 0.0f);
+    camera->pointAt(sCamDefaultPos, sCamDefaultTarget, 0.0f);
     camera->setFovY(30.0f);
 
     scene->mItemPool->registerOtherList(camera, 0);

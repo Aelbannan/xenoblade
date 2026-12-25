@@ -272,7 +272,7 @@ void mpfsys::MPFDrawBillboard::drawPaired(void* billboardRaw, void* listRaw) {
     mpfsys::MpfDrawState::loadTevKColor();
 }
 
-void setupBillDraw(mpfsys::MPFDrawCross*, MPFDrawBillData* billboard, ml::CVec3* positions) {
+void mpfsys::MPFDrawCross::setupBillDraw(MPFDrawBillData* billboard, ml::CVec3* positions) {
     mpfsys::MpfDrawState::bindTexture(billboard->texIndex, billboard->texScale);
     mpfsys::MpfDrawState::setupGfxMode0();
 
@@ -363,7 +363,7 @@ void mpfsys::MPFDrawCross::draw(void* billboardRaw, void* listRaw) {
     ml::CVec3* positions = (ml::CVec3*)Coli_GetWorkArea();
     MPFDrawBillIndexList* list = static_cast<MPFDrawBillIndexList*>(listRaw);
     if (sLastBillDrawData != billboardRaw) {
-        setupBillDraw(this, billboard, positions);
+        setupBillDraw(billboard, positions);
         sLastBillDrawData = billboardRaw;
     }
 
@@ -434,7 +434,7 @@ void mpfsys::MPFDrawCross::drawPaired(void* billboardRaw, void* listRaw) {
     ml::CVec3* positions = (ml::CVec3*)Coli_GetWorkArea();
     MPFDrawBillPairList* list = static_cast<MPFDrawBillPairList*>(listRaw);
     if (sLastBillDrawData != billboardRaw) {
-        setupBillDraw(this, billboard, positions);
+        setupBillDraw(billboard, positions);
         sLastBillDrawData = billboardRaw;
     }
 

@@ -48,7 +48,6 @@ const char* spScnImN4NodeName = "move";
 
 void* allocFromModelPool(MEMAllocator* allocator, u32 size);
 void freeToModelPool(MEMAllocator* allocator, void* block);
-void updateHiddenParts(CScnItemModelNw4r* model, u32 param, CScnItemModelNw4r* other);
 
 // Builds the scene object and the parts that animate it. Small buffers come from the item's own
 // pool while they fit.
@@ -236,7 +235,7 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
         nw4r::g3d::ResNode node = getResMdl().GetResNode(spScnImN4NodeName);
         if (node.IsValid()) {
             mMoveNodeId = node.GetID();
-            addModelCallbackNode(this, mMoveNodeId);
+            addCallbackNode(mMoveNodeId);
             mMoveNodeMtx = reinterpret_cast<ml::CMat34*>(mScnMdl->GetWldMtxArray() + node.GetMtxID());
             mMaterial.readNodeUserData(node, *mMoveNodeMtx);
         }
@@ -300,14 +299,14 @@ CScnItemModelNw4r::CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl,
     }
 
     mpEffectAct = &mEffectAct;
-    initEffectAct(&mEffectAct, this);
+    mEffectAct.init(this);
     setVisible(1);
     initBound();
     if (mBaseRadius >= 30.0f) {
         mFlags.set(SCN_MODEL_NO_OCCLUSION);
     }
     u32 type;
-    MaruShadowBuildScaleTable(&mMaruShadow, &type, this);
+    mMaruShadow.buildScaleTable(&type, this);
     if (type != 0) {
         if (type & SCN_NODE_FORCE_OUTDOOR) {
             mEnvLight.forceOutdoor(1);
@@ -347,75 +346,74 @@ void CScnItemModelNw4r::bindResource(CScnItemModel* source) {
     }
 }
 
-void setModelSwingNode(CScnItemModelNw4r* model, const char* name, u32 enable) {
-    nw4r::g3d::ResNode node = model->getResMdl().GetResNode(name);
+void CScnItemModelNw4r::setSwingNode(const char* name, u32 enable) {
+    nw4r::g3d::ResNode node = getResMdl().GetResNode(name);
     if (node.ptr() == 0) {
         return;
     }
     s32 nodeId = node.GetID();
     if (enable != 0) {
         for (u32 i = 0; i < 2; i++) {
-            if (model->mSwingNodes[i].mNodeId == -1) {
-                model->mSwingNodes[i].mNodeId = nodeId;
-                model->mSwingNodes[i].mFlags = 0;
-                model->mSwingNodes[i].mPos = ml::CVec3::zero;
-                model->mSwingNodes[i].mVelocity = ml::CVec3::zero;
-                model->mSwingNodes[i].mSpring = 10;
-                model->mSwingNodes[i].mDamping = 90;
+            if (mSwingNodes[i].mNodeId == -1) {
+                mSwingNodes[i].mNodeId = nodeId;
+                mSwingNodes[i].mFlags = 0;
+                mSwingNodes[i].mPos = ml::CVec3::zero;
+                mSwingNodes[i].mVelocity = ml::CVec3::zero;
+                mSwingNodes[i].mSpring = 10;
+                mSwingNodes[i].mDamping = 90;
                 break;
             }
         }
         if (enable != 0) {
-            model->mFlags.set(SCN_MODEL_SWING_NODES);
+            mFlags.set(SCN_MODEL_SWING_NODES);
         } else {
-            model->mFlags.reset(SCN_MODEL_SWING_NODES);
+            mFlags.reset(SCN_MODEL_SWING_NODES);
         }
     } else {
         for (u32 i = 0; i < 2; i++) {
-            if (model->mSwingNodes[i].mNodeId == (s32)(u32)nodeId) {
-                model->mSwingNodes[i].mNodeId = -1;
+            if (mSwingNodes[i].mNodeId == (s32)(u32)nodeId) {
+                mSwingNodes[i].mNodeId = -1;
                 break;
             }
         }
         s32 anyActive = 0;
         for (u32 i = 0; i < 2; i++) {
-            if (model->mSwingNodes[i].mNodeId != -1) {
+            if (mSwingNodes[i].mNodeId != -1) {
                 anyActive = 1;
                 break;
             }
         }
         if (anyActive != 0) {
-            model->mFlags.set(SCN_MODEL_SWING_NODES);
+            mFlags.set(SCN_MODEL_SWING_NODES);
         } else {
-            model->mFlags.reset(SCN_MODEL_SWING_NODES);
+            mFlags.reset(SCN_MODEL_SWING_NODES);
         }
     }
 }
 
-void setModelSwingRates(CScnItemModelNw4r* model, const char* name,
-                        f32 spring, f32 damping) {
-    nw4r::g3d::ResMdl mdl = model->getResMdl();
+void CScnItemModelNw4r::setSwingRates(const char* name, f32 spring, f32 damping) {
+    nw4r::g3d::ResMdl mdl = getResMdl();
     nw4r::g3d::ResNode node = mdl.GetResNode(name);
     if (node.ptr() == 0) {
         return;
     }
     s32 nodeId = node.GetID();
     for (int i = 0; i < 2; i++) {
-        if (nodeId == (s16)model->mSwingNodes[i].mNodeId) {
-            model->mSwingNodes[i].setRates(spring, damping);
+        if (nodeId == (s16)mSwingNodes[i].mNodeId) {
+            mSwingNodes[i].setRates(spring, damping);
             return;
         }
     }
 }
 
-void resetModelSwing(CScnItemModelNw4r* model) {
-    model->mSwingNodes[0].mFlags |= CScnItemModelNw4rSwingNode::SWING_RESTART;
-    model->mSwingNodes[1].mFlags |= CScnItemModelNw4rSwingNode::SWING_RESTART;
+void CScnItemModelNw4r::resetSwing() {
+    mSwingNodes[0].mFlags |= CScnItemModelNw4rSwingNode::SWING_RESTART;
+    mSwingNodes[1].mFlags |= CScnItemModelNw4rSwingNode::SWING_RESTART;
 }
 
-void resetModelDynamics(CScnItemModelNw4r* model) { model->mDynamics.reset(); }
+void CScnItemModelNw4r::resetDynamics() { mDynamics.reset(); }
 
-void moveModelDynamics(CScnItemModelNw4r* model, const ml::CVec3& offset) { model->mDynamics.move(offset); }
+void CScnItemModelNw4r::moveDynamics(const ml::CVec3& offset) { mDynamics.move(offset); }
 
 void CScnItemModelNw4r::rebindResource() {
     nw4r::g3d::ResMdl mdl = getResMdl();
@@ -431,7 +429,7 @@ void CScnItemModelNw4r::rebindResource() {
 
 void CScnItemModelNw4r::uncouple() {
     if (mCoupled != 0) {
-        updateHiddenParts(this, 1, (CScnItemModelNw4r*)mCoupled);
+        updateHiddenParts(1, (CScnItemModelNw4r*)mCoupled);
         mCoupledGroup->Remove(((CScnItemModelNw4r*)mCoupled)->mScnMdl);
         Scn_ReleaseItem(mCoupled);
         mCoupled = 0;
@@ -465,7 +463,7 @@ void CScnItemModelNw4r::releaseParts() {
     }
     for (u16 i = 0; i < 4; i++) {
         if (mAttached[i] != 0) {
-            updateHiddenParts(this, 1, static_cast<CScnItemModelNw4r*>(mAttached[i]));
+            updateHiddenParts(1, static_cast<CScnItemModelNw4r*>(mAttached[i]));
             mAttachedGroup->Remove(static_cast<CScnItemModelNw4r*>(mAttached[i])->mScnMdl);
             Scn_ReleaseItem(mAttached[i]);
             mAttached[i] = 0;
@@ -796,7 +794,7 @@ int CScnItemModelNw4r::attach(CScnItemModel* model) {
     if (CScnItemModel::attach(model)) {
         nw4r::g3d::ScnGroup* group = mAttachedGroup;
         u32 r = group->Insert(group->Size(), other->mScnMdl);
-        updateHiddenParts(this, 0, other);
+        updateHiddenParts(0, other);
         return r;
     }
     return 0;
@@ -833,7 +831,7 @@ int CScnItemModelNw4r::couple(CScnItemModel* model) {
     if (CScnItemModel::couple(model) != 0) {
         nw4r::g3d::ScnGroup* group = mCoupledGroup;
         u32 r = group->Insert(group->Size(), other->mScnMdl);
-        updateHiddenParts(this, 0, other);
+        updateHiddenParts(0, other);
         return r;
     }
     return 0;
@@ -853,21 +851,21 @@ void CScnItemModelNw4r::onCoupled(CScnItemModel* model) {
 
 // A model can hide material groups of the models it is worn with. Shows or hides them for `other` and all the
 // others that belong to `model`.
-void updateHiddenParts(CScnItemModelNw4r* model, u32 show, CScnItemModelNw4r* other) {
+void CScnItemModelNw4r::updateHiddenParts(u32 show, CScnItemModelNw4r* other) {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModelNw4r* m = static_cast<CScnItemModelNw4r*>(model->mAttached[i]);
+        CScnItemModelNw4r* m = static_cast<CScnItemModelNw4r*>(mAttached[i]);
         if (m != 0 && other != m) {
             m->mMaterial.showCoveredGroups(show, other);
             other->mMaterial.showCoveredGroups(show, m);
         }
     }
-    CScnItemModelNw4r* link = (CScnItemModelNw4r*)model->mCoupled;
+    CScnItemModelNw4r* link = (CScnItemModelNw4r*)mCoupled;
     if (link != 0 && other != link) {
         link->mMaterial.showCoveredGroups(show, other);
         other->mMaterial.showCoveredGroups(show, link);
     }
-    model->mMaterial.showCoveredGroups(show, other);
-    other->mMaterial.showCoveredGroups(show, model);
+    mMaterial.showCoveredGroups(show, other);
+    other->mMaterial.showCoveredGroups(show, this);
 }
 
 void CScnItemModelNw4r::showMatGroup(int show, u32 group) {
@@ -957,18 +955,18 @@ void CScnItemModelNw4r::clearFixedLight() {
     restoreAmbient();
 }
 
-void addModelCallbackNode(CScnItemModelNw4r* model, u32 nodeId) {
-    if (std::find(model->mCallbackNodes.begin(), model->mCallbackNodes.end(), nodeId) != model->mCallbackNodes.end()) {
+void CScnItemModelNw4r::addCallbackNode(u32 nodeId) {
+    if (std::find(mCallbackNodes.begin(), mCallbackNodes.end(), nodeId) != mCallbackNodes.end()) {
         return;
     }
-    model->mCallbackNodes.push_back(nodeId);
+    mCallbackNodes.push_back(nodeId);
 
     bool swapped;
     do {
         swapped = false;
-        u32* q = model->mCallbackNodes.begin();
-        while (q != model->mCallbackNodes.end()) {
-            if (q + 1 == model->mCallbackNodes.end()) break;
+        u32* q = mCallbackNodes.begin();
+        while (q != mCallbackNodes.end()) {
+            if (q + 1 == mCallbackNodes.end()) break;
             u32 next = q[1];
             u32 cur = q[0];
             if (cur > next) {

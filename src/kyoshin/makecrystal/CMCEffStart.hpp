@@ -18,6 +18,7 @@ public:
     void update();
     void destroy();
     int isFinished();
+    void draw(nw4r::lyt::DrawInfo* drawInfo);
     // Starts the in animation; the leaves add their own state.
     virtual void play();
     void updateInAnim();

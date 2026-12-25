@@ -250,16 +250,16 @@ void CModelDispMakeCrystal::DrawAll(nw4r::lyt::DrawInfo* drawInfo) {
     mCrystalList.crystalListDrawIfActive(drawInfo);
     mGauge.draw(drawInfo);
     mSupport.DrawLayout(drawInfo);
-    draw(&mEffStart, drawInfo);
-    draw(&mEffUpRed, drawInfo);
-    draw(&mEffUpBlue, drawInfo);
-    draw(&mEffUpGreen, drawInfo);
+    mEffStart.draw(drawInfo);
+    mEffUpRed.draw(drawInfo);
+    mEffUpBlue.draw(drawInfo);
+    mEffUpGreen.draw(drawInfo);
     mEffUpPrm.draw(drawInfo);
     mEffSuccess.draw(drawInfo);
-    draw(&mEffFailure, drawInfo);
+    mEffFailure.draw(drawInfo);
     mEffCrystal.draw(drawInfo);
-    draw(&mEffUpRank, drawInfo);
-    draw(&mEffDivide, drawInfo);
+    mEffUpRank.draw(drawInfo);
+    mEffDivide.draw(drawInfo);
     mEffCylinder.draw(drawInfo);
     mListCursor.DrawLayout(drawInfo);
     mScrollBar.draw(drawInfo);
@@ -2131,7 +2131,7 @@ void CModelDispMakeCrystal::SetMembers(int slotA, int slotB) {
     mItemBox.loadFiles();
     // The same camera as CModelDisp::initPoseSlots.
     CScnItemCamera* camera = mScene->findCamera(-1);
-    ScnCamPointAt(camera, ml::CVec3(0.0f, 1.5f, 5.0f), ml::CVec3(0.0f, 1.0f, 0.0f), 0.0f);
+    camera->pointAt(ml::CVec3(0.0f, 1.5f, 5.0f), ml::CVec3(0.0f, 1.0f, 0.0f), 0.0f);
     for (u8 j = 0; j < 2; j++) {
         CMCrystalDispSub* slot = &mSlots[j];
         for (u8 i = 0; i < 6; i++) {

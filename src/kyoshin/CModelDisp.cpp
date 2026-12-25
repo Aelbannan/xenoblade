@@ -37,7 +37,7 @@ CModelDisp::~CModelDisp() {
 // Sets the camera and shows the first models.
 void CModelDisp::initPoseSlots() {
     CScnItemCamera* camera = mScene->findCamera(-1);
-    ScnCamPointAt(camera, ml::CVec3(0.0f, 1.5f, 5.0f), ml::CVec3(0.0f, 1.0f, 0.0f), 0.0f);
+    camera->pointAt(ml::CVec3(0.0f, 1.5f, 5.0f), ml::CVec3(0.0f, 1.0f, 0.0f), 0.0f);
     updateSlots();
 }
 
@@ -216,7 +216,7 @@ void CModelDisp::updateSlots() {
             h->actParam.attachAnimObj(h->mModel, h->mStateAnim, actor->getBattleMotionData());
             h->actParam.pushAnimNode(h->mMcaAnim, actor->mMotionData);
             h->actParam.mFlags.reset(0x100);
-            startAnimSlot(&h->actParam, 1, 0, -1, 0);
+            h->actParam.startAnimSlot(1, 0, -1, 0);
             // Place of the slot; higher with weapon 6.
             f32 subX = 0.0f;
             f32 subY = 0.0f;
@@ -281,7 +281,7 @@ void CModelDisp::updateSlots() {
                         ap = &h->actParams[j];
                         ap->setStateFlags();
                         ap->attachAnimObj(mp, h->mWeaponAnim, actor->getWeaponMotionData());
-                        startAnimSlot(ap, 1, 0, -1, 0);
+                        ap->startAnimSlot(1, 0, -1, 0);
                     }
                 }
             }
@@ -310,7 +310,7 @@ void CModelDisp::flushSlotAnims() {
             continue;
         }
         if (sub->timer <= 0) {
-            startAnimSlot(&sub->actParam, 1, 0, -1, 0);
+            sub->actParam.startAnimSlot(1, 0, -1, 0);
             sub->timer = 150;
         }
         sub->actParam.tickAnimFrame();
@@ -395,12 +395,12 @@ void CModelDisp::driveTransition(CActParamAnim* src, u32 kind, const CActParamRe
         if (sub->mModel == src->mModel) {
             if (sub->animModelPtrs[0] != NULL) {
                 sub->actParams[0].mActionNo = sub->actParam.getActionNo();
-                startAnimSlot(&sub->actParams[0], kind, 0, -1, 0);
+                sub->actParams[0].startAnimSlot(kind, 0, -1, 0);
             }
 
             if (sub->animModelPtrs[1] != NULL) {
                 sub->actParams[1].mActionNo = sub->actParam.getActionNo();
-                startAnimSlot(&sub->actParams[1], kind, 0, -1, 0);
+                sub->actParams[1].startAnimSlot(kind, 0, -1, 0);
             }
 
             break;

@@ -42,6 +42,6 @@ void CScnLightMan::loadSceneLights() {
     }
 }
 
-void applyLightMan(CScnLightMan* lightMan) {
-    lightMan->mLight->apply();
+void CScnLightMan::apply() {
+    mLight->apply();
 }

@@ -14,9 +14,7 @@
 
 
 // Entry points defined in EffectScene.cpp.
-void EffFxUpdateNodeToneLight(EffectScene* node, f32 f);
 void EffFxResetPlacerColors();
-void EffFxAccumNodeWeight(EffectScene* scene);
 
 
 void EffectNode::EffFxInitNodeHead() {
@@ -54,17 +52,16 @@ void EffectNode::EffFxStoreNodeParams(CSchedule* sched, CEffectObj* owner) {
     this->mOwner = owner;
 }
 
-s32 EffFxFindLinkSlot(EffectNode* owner, const EffectScene* target);
 
 // Target 4: walk the node chain updating each; advance via the step.
-void func_804D401C(EffectNode* scene, f32 f) {
-    if (scene->mCount <= 0) return;
-    for (EffectScene* node = scene->EffFxFetchHeadNode(); node != 0; node = scene->EffFxStepNextNode()) {
-        EffFxUpdateNodeToneLight(node, f);
+void EffectNode::EffFxUpdateNodeChain(f32 f) {
+    if (mCount <= 0) return;
+    for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
+        node->EffFxUpdateNodeToneLight(f);
         if (!(f <= 0.0f)) {
             if (!node->flags.b15) {
-                if (EffFxFindLinkSlot(scene, node)) {
-                    scene->EffFxUnlinkChainNode();
+                if (EffFxFindLinkSlot(node)) {
+                    EffFxUnlinkChainNode();
                 }
             }
         }
@@ -74,14 +71,14 @@ void func_804D401C(EffectNode* scene, f32 f) {
 void EffectNode::EffFxProcessNodeChain() {
     if (this->mCount <= 0) return;
     for (EffectScene* node = this->EffFxFetchHeadNode(); node != 0; node = this->EffFxStepNextNode()) {
-        EffFxAccumNodeWeight(node);
+        node->EffFxAccumNodeWeight();
     }
 }
 
 // 0 while a node in use still has `target` as its parent; nodes with flag 0x800 are detached
 // from it instead.
-s32 EffFxFindLinkSlot(EffectNode* owner, const EffectScene* target) {
-    if (!((owner->mOwner->flags1 >> 13) & 1)) return 1;
+s32 EffectNode::EffFxFindLinkSlot(const EffectScene* target) {
+    if (!((mOwner->flags1 >> 13) & 1)) return 1;
     s32 result = 1;
     s16 i = 0;
     while ((s32)(s16)i < (s32)SchedNode_CountTotal()) {

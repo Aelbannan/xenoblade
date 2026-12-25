@@ -162,6 +162,13 @@ public:
     // Null when `size` bytes do not fit.
     void* allocPool(u32 size);
     void showMatGroup(int show, u32 group);
+    void addCallbackNode(u32 nodeId);
+    void updateHiddenParts(u32 show, CScnItemModelNw4r* other);
+    void moveDynamics(const ml::CVec3& offset);
+    void resetDynamics();
+    void resetSwing();
+    void setSwingRates(const char* name, f32 spring, f32 damping);
+    void setSwingNode(const char* name, u32 enable);
 
     /* 0x146C */ nw4r::g3d::ResMdl mResMdl;
     /* 0x1470 */ nw4r::g3d::ScnGroup* mGroup;          // the three below; null when built alone
@@ -204,11 +211,7 @@ public:
     /* 0x17DC */ CScnItemModelNw4rSwingNode mSwingNodes[2];
 };
 
-void resetModelDynamics(CScnItemModelNw4r* model);
-void moveModelDynamics(CScnItemModelNw4r* model, const ml::CVec3& offset);
-void resetModelSwing(CScnItemModelNw4r* model);
 // Asks for a calcWorld callback on a node.
-void addModelCallbackNode(CScnItemModelNw4r* model, u32 nodeId);
 
 // Set while the scene model of the next item is to come from the scene's other allocator.
 extern u8 gScnImN4AllocPathFlag;

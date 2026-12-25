@@ -38,6 +38,8 @@ public:
     virtual void applyTransform();
     virtual u32 isScaled();
     virtual u32 isMtxReady();
+    void init(CScnItemModelNw4r* model);
+    void collectEffectPoints(nw4r::g3d::ResNode* node);
 
     /* 0x04 */ CScnItemModelNw4r* mModel;
     /* 0x08 */ ml::CMat34* mPointMtx[64];
@@ -46,4 +48,3 @@ public:
 };
 
 // Sets the model and looks up its effect points.
-void initEffectAct(CScnEffectActNw4r* act, CScnItemModelNw4r* model);

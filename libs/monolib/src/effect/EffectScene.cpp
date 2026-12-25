@@ -36,7 +36,6 @@
 #include "monolib/math/FloatUtils.hpp"
 
 
-void EffFxAccumNodeWeight(EffectScene* scene);
 
 // Signed, for the class switches.
 static inline s32 EffFxSubClass(const CEffectObj* sub) { return (u32)sub->mType; }
@@ -450,44 +449,44 @@ void EffectScene::EffFxSetupSceneXforms(const SrcMtx* src) {
 // Target 7: per-node per-frame update. Scales the frame delta into the
 // node's accumulated weight, refreshes the tone-table state, then drives the
 // five light/material processor blocks and the attached virtual applier.
-void EffFxUpdateNodeToneLight(EffectScene* node, f32 f) {
-    node->mTimeStep = f * node->mTimeScale;
+void EffectScene::EffFxUpdateNodeToneLight(f32 f) {
+    mTimeStep = f * mTimeScale;
 
     // Scenes without the live bit only advance their delta.
-    if (!node->flags.b15) {
+    if (!flags.b15) {
         return;
     }
 
     // Tone-gate refresh: when the owner's 0x40 flag (restart tone countdown)
     // is set, release the gate and reset the accumulated value.
-    bool restart = node->mSchedule->isRestarting();
+    bool restart = mSchedule->isRestarting();
     if (restart) {
-        node->flags.b14 = 0;
-        node->mFadeTime = 0.0f;
+        flags.b14 = 0;
+        mFadeTime = 0.0f;
     }
 
     // Per-material random-phase reseed: the gate byte selects a bit from the
     // signed shift count in the material object.
     u8 sel;
-    CEffectObj* sub = node->mOwner;
+    CEffectObj* sub = mOwner;
     if (sub->mToneTable != 0) {
         sel = sub->mToneTable->mReseedMask;
-        if (sel != 0 && !node->flags.b12) {
-            s8 cnt = node->mSchedule->mChannel;
+        if (sel != 0 && !flags.b12) {
+            s8 cnt = mSchedule->mChannel;
             if (cnt > 0 && ((1 << (cnt - 1)) & sel)) {
-                node->flags.b14 = 0;
-                node->mFadeTime = sub->mToneTable->mReseedFrames;
-                node->flags.b12 = 1;
+                flags.b14 = 0;
+                mFadeTime = sub->mToneTable->mReseedFrames;
+                flags.b12 = 1;
             }
         }
     }
 
-    if (!node->flags.b14) {
-        node->mFadeTime -= node->mTimeStep;
+    if (!flags.b14) {
+        mFadeTime -= mTimeStep;
     }
 
-    s32 clamped = (node->mTime <= 1.0f);
-    f32 val = node->mTimeStep;
+    s32 clamped = (mTime <= 1.0f);
+    f32 val = mTimeStep;
     f32 lim = CDeviceVI::isTvFormatPal() ? 1.2f : 1.0f;
     if (lim < val) {
         if (clamped) {
@@ -499,82 +498,82 @@ void EffFxUpdateNodeToneLight(EffectScene* node, f32 f) {
     if (!clamped) {
         // Five guarded processor blocks; each fires while its active bit is
         // set, passing its own storage block and the current weight.
-        CSchedAnimFlags f = node->mSpline.mFlags;
+        CSchedAnimFlags f = mSpline.mFlags;
         if (f.isActive() || f.mMode != 0) {
-            node->mSpline.advance(node->mOwner->mSplineData, val, node->mSchedule);
+            mSpline.advance(mOwner->mSplineData, val, mSchedule);
         }
-        if (node->mScalar.mFlags.isActive()) {
-            node->mScalar.advance(node->mOwner->mScalarData, val, node->mSchedule);
+        if (mScalar.mFlags.isActive()) {
+            mScalar.advance(mOwner->mScalarData, val, mSchedule);
         }
-        if (node->mSlots.mFlags.isActive()) {
-            node->mSlots.advance(node->mOwner->mSlotsData, val, node->mSchedule);
+        if (mSlots.mFlags.isActive()) {
+            mSlots.advance(mOwner->mSlotsData, val, mSchedule);
         }
-        if (node->mQuad.mFlags.isActive()) {
-            node->mQuad.advance(node->mOwner->mQuadData, val, node->mSchedule);
+        if (mQuad.mFlags.isActive()) {
+            mQuad.advance(mOwner->mQuadData, val, mSchedule);
         }
-        if (node->mScale.mFlags.isActive()) {
-            node->mScale.advance(node->mOwner->mScaleData, val, node->mSchedule);
+        if (mScale.mFlags.isActive()) {
+            mScale.advance(mOwner->mScaleData, val, mSchedule);
         }
     }
 
     // Random vector: a shared one follows the anim of the effect object, else the node runs its own.
-    if (!CSchedRandVecParams::isShared(node->mOwner->mRandVecData)) {
-        if (!clamped && node->mRandVec.mFlags.isActive()) {
-            node->mRandVec.advance(node->mOwner->mRandVecData, val, node->mSchedule);
+    if (!CSchedRandVecParams::isShared(mOwner->mRandVecData)) {
+        if (!clamped && mRandVec.mFlags.isActive()) {
+            mRandVec.advance(mOwner->mRandVecData, val, mSchedule);
         }
     } else {
-        CEffectObj* sub = node->mOwner;
-        node->mRandVec.mFrame = sub->mRandVec.mFrame;
-        node->mRandVec.mFlags = sub->mRandVec.mFlags;
-        node->mRandVec.mElem = sub->mRandVec.mElem;
-        node->mRandVec.mNextElem = sub->mRandVec.mNextElem;
-        node->mRandVec.mElemCount = sub->mRandVec.mElemCount;
-        node->mRandVec.mScale = sub->mRandVec.mScale;
-        node->mRandVec.mRate = sub->mRandVec.mRate;
-        node->mRandVec.mVec = sub->mRandVec.mVec;
+        CEffectObj* sub = mOwner;
+        mRandVec.mFrame = sub->mRandVec.mFrame;
+        mRandVec.mFlags = sub->mRandVec.mFlags;
+        mRandVec.mElem = sub->mRandVec.mElem;
+        mRandVec.mNextElem = sub->mRandVec.mNextElem;
+        mRandVec.mElemCount = sub->mRandVec.mElemCount;
+        mRandVec.mScale = sub->mRandVec.mScale;
+        mRandVec.mRate = sub->mRandVec.mRate;
+        mRandVec.mVec = sub->mRandVec.mVec;
     }
 
     // Rotation, likewise.
-    if (!CSchedPosDirParams::isShared(node->mOwner->mPosDirData)) {
-        if (!clamped && node->mPosDir.mFlags.isActive()) {
-            node->mPosDir.advance(node->mOwner->mPosDirData, val, node->mSchedule);
+    if (!CSchedPosDirParams::isShared(mOwner->mPosDirData)) {
+        if (!clamped && mPosDir.mFlags.isActive()) {
+            mPosDir.advance(mOwner->mPosDirData, val, mSchedule);
         }
     } else {
-        CEffectObj* sub = node->mOwner;
-        node->mPosDir.mFrame = sub->mPosDir.mFrame;
-        node->mPosDir.mFlags = sub->mPosDir.mFlags;
-        node->mPosDir.mElem = sub->mPosDir.mElem;
-        node->mPosDir.mNextElem = sub->mPosDir.mNextElem;
-        node->mPosDir.mElemCount = sub->mPosDir.mElemCount;
-        node->mPosDir.mNegate = sub->mPosDir.mNegate;
+        CEffectObj* sub = mOwner;
+        mPosDir.mFrame = sub->mPosDir.mFrame;
+        mPosDir.mFlags = sub->mPosDir.mFlags;
+        mPosDir.mElem = sub->mPosDir.mElem;
+        mPosDir.mNextElem = sub->mPosDir.mNextElem;
+        mPosDir.mElemCount = sub->mPosDir.mElemCount;
+        mPosDir.mNegate = sub->mPosDir.mNegate;
 
-        node->mPosDir.mVel = sub->mPosDir.mVel;
-        node->mPosDir.mRange = sub->mPosDir.mRange;
-        node->mPosDir.mPos = sub->mPosDir.mPos;
-        node->mPosDir.mMul = sub->mPosDir.mMul;
+        mPosDir.mVel = sub->mPosDir.mVel;
+        mPosDir.mRange = sub->mPosDir.mRange;
+        mPosDir.mPos = sub->mPosDir.mPos;
+        mPosDir.mMul = sub->mPosDir.mMul;
     }
 
     // Colour, likewise.
-    if (!CSchedColorParams::isShared(node->mOwner->mColorData)) {
-        if (!clamped && node->mColor.mFlags.isActive()) {
-            node->mColor.advance(node->mOwner->mColorData, val, node->mSchedule);
+    if (!CSchedColorParams::isShared(mOwner->mColorData)) {
+        if (!clamped && mColor.mFlags.isActive()) {
+            mColor.advance(mOwner->mColorData, val, mSchedule);
         }
     } else {
-        CEffectObj* sub = node->mOwner;
-        node->mColor.mFrame = sub->mColor.mFrame;
-        node->mColor.mFlags = sub->mColor.mFlags;
-        node->mColor.mElem = sub->mColor.mElem;
-        node->mColor.mNextElem = sub->mColor.mNextElem;
-        node->mColor.mElemCount = sub->mColor.mElemCount;
-        node->mColor.mKey = sub->mColor.mKey;
-        node->mColor.mAlpha = sub->mColor.mAlpha;
-        node->mColor.mGain = sub->mColor.mGain;
+        CEffectObj* sub = mOwner;
+        mColor.mFrame = sub->mColor.mFrame;
+        mColor.mFlags = sub->mColor.mFlags;
+        mColor.mElem = sub->mColor.mElem;
+        mColor.mNextElem = sub->mColor.mNextElem;
+        mColor.mElemCount = sub->mColor.mElemCount;
+        mColor.mKey = sub->mColor.mKey;
+        mColor.mAlpha = sub->mColor.mAlpha;
+        mColor.mGain = sub->mColor.mGain;
     }
 
     // Apply the accumulated weight through the attached object's slot-5
     // virtual when the target gate and the object pointer are live.
-    if (EffFxSubHasTarget(node->mOwner) && node->mAct != NULL) {
-        node->mAct->setAnimSpeed(node->mTimeStep);
+    if (EffFxSubHasTarget(mOwner) && mAct != NULL) {
+        mAct->setAnimSpeed(mTimeStep);
     }
 }
 
@@ -603,11 +602,11 @@ void EffectScene::EffFxSceneTickDispatch() {
     if (type == 0x8) this->EffFxArmNodeFlag40();
 }
 
-void EffFxAccumNodeWeight(EffectScene* scene) {
-    u32 flags = scene->mStateFlags;
+void EffectScene::EffFxAccumNodeWeight() {
+    u32 flags = mStateFlags;
     if (!((flags >> 11) & 1)) return;
     if (!((flags >> 15) & 1)) return;
-    scene->mTime += scene->mTimeStep;
+    mTime += mTimeStep;
 }
 
 // Pull the nearer anchor onto the far anchor's distance from the current

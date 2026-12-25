@@ -89,8 +89,6 @@ void cf::CfObjEnumList::startEnumObjects(u32 param, u32 param2) {
 }
 
 
-int probePartnerSegment(cf::CfObjEnumList* list, cf::CfObjectMove* aux,
-const ml::CVec3* spot);
 
 #define ENUM_BASIC_FILTERS(rejected_, object_, options_, compare_)           \
     do {                                                                     \
@@ -925,7 +923,7 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
             rejected = aux->mColi.touchesSphere(*spot, threshold) == 0;
         }
         if (!rejected && (options & 8)) {
-            rejected = probePartnerSegment(this, aux, spot) == 0;
+            rejected = probePartnerSegment(aux, spot) == 0;
         }
         if (options & 2) {
             rejected = !rejected;
@@ -970,7 +968,7 @@ void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
             rejected = aux->mColi.touchesCone(*spot, range, cone, angleOffset) == 0;
         }
         if (!rejected && (flags & 8)) {
-            rejected = probePartnerSegment(this, aux, spot) == 0;
+            rejected = probePartnerSegment(aux, spot) == 0;
         }
         if (flags & 2) {
             rejected = !rejected;
@@ -1017,7 +1015,7 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
                        aux->mColi.touchesCone(*spot, range, cone2, angleMax) == 0;
         }
         if (!rejected && (flags & 8)) {
-            rejected = probePartnerSegment(this, aux, spot) == 0;
+            rejected = probePartnerSegment(aux, spot) == 0;
         }
         if (flags & 2) {
             rejected = !rejected;
@@ -1084,7 +1082,7 @@ void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
             }
         }
         if (!rejected && (options & 8)) {
-            rejected = probePartnerSegment(this, aux, spot) == 0;
+            rejected = probePartnerSegment(aux, spot) == 0;
         }
         if (options & 2) {
             rejected = !rejected;
@@ -1661,8 +1659,7 @@ static inline void getDifference(ml::CVec3& out, const ml::CVec3& lhs, const ml:
 
 // Whether the line between `spot` and the object is free: in the direct line or in one of four that are shifted by one
 // unit in x and z. `list` is not used.
-int probePartnerSegment(cf::CfObjEnumList* list, cf::CfObjectMove* aux,
-                             const ml::CVec3* spot) {
+int cf::CfObjEnumList::probePartnerSegment(cf::CfObjectMove* aux, const ml::CVec3* spot) {
     if (aux == 0) {
         return 1;
     }

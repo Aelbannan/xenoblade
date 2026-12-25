@@ -33,7 +33,7 @@ void CMdlLook::bindModel(CScnItemModelNw4r* model) {
     nw4r::g3d::ResNode spine = nw4r::g3d::ResMdl(model->mResMdl).GetResNode("JUspA");
     if (spine.IsValid()) {
         mSpineNodeId = spine.GetID();
-        addModelCallbackNode(model, mSpineNodeId);
+        model->addCallbackNode(mSpineNodeId);
 
         nw4r::g3d::ChrAnmResult result;
         spine.CalcChrAnmResult(&result);
@@ -48,7 +48,7 @@ void CMdlLook::bindModel(CScnItemModelNw4r* model) {
     nw4r::g3d::ResNode head = nw4r::g3d::ResMdl(model->mResMdl).GetResNode("JUhead");
     if (head.IsValid()) {
         mHeadNodeId = head.GetID();
-        addModelCallbackNode(model, mHeadNodeId);
+        model->addCallbackNode(mHeadNodeId);
 
         // Collect the parents of the head up to the model's "move" node.
         u32 parents[12];

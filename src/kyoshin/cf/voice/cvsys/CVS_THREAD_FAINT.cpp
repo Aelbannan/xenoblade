@@ -118,7 +118,7 @@ int CVS_THREAD_FAINT::GetPriority() {
 cf::CVS_THREAD* playFaintVoice(cf::CfObjectActor* handle) {
     if (!(handle->mKindFlags & cf::CfObject::KIND_PC)) return NULL;
     if (cf::CCharVoiceMan::dispatchById(0xa, 1) == NULL) return NULL;
-    if (getVoicePriority(&static_cast<cf::CfObjectMove&>(*handle)) == 0xa) return NULL;
+    if (static_cast<cf::CfObjectMove&>(*handle).getVoicePriority() == 0xa) return NULL;
 
     cf::CfObjectMove* voice = handle;
     RequestVoicePlayback(voice, 0x2bf, 0xa);

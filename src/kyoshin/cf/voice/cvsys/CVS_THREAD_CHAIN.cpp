@@ -73,7 +73,7 @@ cf::CVS_THREAD* chainVoiceLifetimeHandler(cf::CfObjectActor* handle, int flag) {
     if (handle->isDead() != 0) {
         return NULL;
     }
-    if (getVoicePriority(&static_cast<cf::CfObjectMove&>(*handle)) == 0x12C) {
+    if (static_cast<cf::CfObjectMove&>(*handle).getVoicePriority() == 0x12C) {
         return NULL;
     }
     if (cf::CCharVoiceMan::dispatchById(0x12C, 1) == nullptr) {

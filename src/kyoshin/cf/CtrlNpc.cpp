@@ -102,7 +102,7 @@ inline void cf::CtrlNpc::settleSearchModel() {
           this->mMoveObj->getAppearAlpha() < 1.0f) ||
          (0.0f < this->mMoveObj->getTransparency() &&
           this->mMoveObj->getTransparency() < 1.0f)))
-        resetModelDynamics(this->mMoveObj->mModel);
+        this->mMoveObj->mModel->resetDynamics();
 }
 
 void cf::CtrlNpc::updateAction() {

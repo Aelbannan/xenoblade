@@ -104,6 +104,8 @@ struct EffectScene {
     CETrailLight* mLight;       // attached light (type 0xd)
     CERandomizerSimple* mRandomizer; // randomizer (type 4)
     void EffFxSceneTickDispatch();
+    void EffFxAccumNodeWeight();
+    void EffFxUpdateNodeToneLight(f32 f);
     void EffFxSetupSceneXforms(const SrcMtx* src);
     void EffFxApplySceneMatrix(IEffectAct* act, const ml::CMat34* mtx, const ml::CVec3* scale, const ml::CCol4* color, bool flag);
 

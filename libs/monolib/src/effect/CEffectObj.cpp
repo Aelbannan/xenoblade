@@ -46,9 +46,6 @@ struct EffNodeOffsets {
     EffResU16 mScale;   // 0x12
     EffResU16 mType;    // 0x14
 };
-void EffObj_EmitUpdate(CEffectObj* obj, EffectScene* node, const ml::CMat34& m1,
-                       const ml::CMat34& m2, const ml::CMat34& m3, const ml::CMat34& m4);
-void func_804D401C(EffectNode* a, f32 f);
 
 // Defined in CETrailLight.cpp with C++ linkage.
 
@@ -391,7 +388,7 @@ void CEffectObj::EffObj_Update(f32 delta) {
 // EffSys_AdvanceChain: advance the per-effect node chain head (0x24) using the
 // accumulated frame fraction at 0x14.
 void CEffectObj::EffSys_AdvanceChain() {
-    func_804D401C(&this->mNodeHead, this->mFrameDelta);
+    this->mNodeHead.EffFxUpdateNodeChain(this->mFrameDelta);
 }
 
 // Builds one emit matrix from its anchor link: `rot` is turned back, moved to
@@ -459,7 +456,7 @@ inline void CEffectObj::updateNodes() {
         }
         if (valid) {
             if (!node->flags.b11) {
-                EffObj_EmitUpdate(this, node, posScaled, targetScaled, pos, target);
+                EffObj_EmitUpdate(node, posScaled, targetScaled, pos, target);
             }
             u32 select = this->mObjFlags.mSelect;
             if (select != 0) {
@@ -565,36 +562,36 @@ static inline void calcEmitPos(ml::CVec3& pos, CEffectObj* obj, const u8* anim, 
 // direction vector (either the difference of the two matrix translations or
 // of the emission vectors), normalizes it, and hands the packet to
 // EffFxSetupSceneXforms.
-void EffObj_EmitUpdate(CEffectObj* obj, EffectScene* node, const ml::CMat34& m1,
-                       const ml::CMat34& m2, const ml::CMat34& m3, const ml::CMat34& m4) {
+void CEffectObj::EffObj_EmitUpdate(EffectScene* node, const ml::CMat34& m1,
+                                   const ml::CMat34& m2, const ml::CMat34& m3, const ml::CMat34& m4) {
     if (node->mParentIndex >= 0) {
         EffectScene* ref = SchedNode_FetchByIndex(node->mParentIndex);
         if (ref == 0) return;
         f32 time = ref->mTime;
-        obj->mAnimA.mFrame = time - 1.0f;
-        obj->mAnimA.advance(obj->mAnimAData, 0.0f, obj->mSchedule);
-        obj->mAnimB.mFrame = time - 1.0f;
-        obj->mAnimB.advance(obj->mAnimBData, 0.0f, obj->mSchedule);
-        obj->mSpawn.mFrame = time - 1.0f;
-        obj->mSpawn.advance(obj->mSpawnData, 0.0f, obj->mSchedule);
-        if (CSchedRandVecParams::isShared(obj->mRandVecData)) {
-            obj->mRandVec.mFrame = time - 1.0f;
-            obj->mRandVec.advance(obj->mRandVecData, 0.0f, obj->mSchedule);
+        mAnimA.mFrame = time - 1.0f;
+        mAnimA.advance(mAnimAData, 0.0f, mSchedule);
+        mAnimB.mFrame = time - 1.0f;
+        mAnimB.advance(mAnimBData, 0.0f, mSchedule);
+        mSpawn.mFrame = time - 1.0f;
+        mSpawn.advance(mSpawnData, 0.0f, mSchedule);
+        if (CSchedRandVecParams::isShared(mRandVecData)) {
+            mRandVec.mFrame = time - 1.0f;
+            mRandVec.advance(mRandVecData, 0.0f, mSchedule);
         }
-        if (CSchedPosDirParams::isShared(obj->mPosDirData)) {
-            obj->mPosDir.mFrame = time - 1.0f;
-            obj->mPosDir.advance(obj->mPosDirData, 0.0f, obj->mSchedule);
+        if (CSchedPosDirParams::isShared(mPosDirData)) {
+            mPosDir.mFrame = time - 1.0f;
+            mPosDir.advance(mPosDirData, 0.0f, mSchedule);
         }
-        if (CSchedColorParams::isShared(obj->mColorData)) {
-            obj->mColor.mFrame = time - 1.0f;
-            obj->mColor.advance(obj->mColorData, 0.0f, obj->mSchedule);
+        if (CSchedColorParams::isShared(mColorData)) {
+            mColor.mFrame = time - 1.0f;
+            mColor.advance(mColorData, 0.0f, mSchedule);
         }
     }
 
     SrcMtx data;
-    calcEmitPos(data.mPos, obj, obj->mAnimAData, obj->mAnimA, m1, obj->mType == 0xe);
-    calcEmitPos(data.mTarget, obj, obj->mAnimBData, obj->mAnimB, m2, false);
-    if (CSchedEmitterParams::getShape(obj->mAnimBData) != 1) {
+    calcEmitPos(data.mPos, this, mAnimAData, mAnimA, m1, mType == 0xe);
+    calcEmitPos(data.mTarget, this, mAnimBData, mAnimB, m2, false);
+    if (CSchedEmitterParams::getShape(mAnimBData) != 1) {
         setDirection(data.mDir, data.mTarget, data.mPos);
     } else {
         setDirection(data.mDir, m2.getTranslation(), m1.getTranslation());

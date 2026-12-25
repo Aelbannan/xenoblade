@@ -579,7 +579,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CInfoCf.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "kyoshin/menu/CMenuItem.cpp"),
             Object(Matching, "kyoshin/realtimeevt/CREvtMem.cpp"),
-            Object(NonMatching, "kyoshin/cf/CTaskREvtSequence.cpp"),
+            Object(Matching, "kyoshin/cf/CTaskREvtSequence.cpp"),
             Object(Matching, "kyoshin/cf/CfResObjImpl.cpp"),
             Object(Matching, "kyoshin/cf/CfResReloadImpl.cpp"),
             Object(Matching, "kyoshin/cf/CfWeather.cpp"),

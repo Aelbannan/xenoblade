@@ -57,7 +57,7 @@ CModelDispEquip::~CModelDispEquip() {}
 void CModelDispEquip::SyncScalePose() {
     scale1 = equipScaleBaseA;
     scale2 = equipScaleBaseB;
-    ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
+    mScene->findCamera(-1)->pointAt(scale1, scale2, 0.0f);
 }
 
 void CModelDispEquip::StepStateDispatch() {
@@ -319,8 +319,7 @@ if (actor->getResId(idx) != 0) {
                             holder->actParams[i].mSubIndex = i;
                             holder->actParams[i].setStateFlags();
                             holder->actParams[i].attachAnimObj(am, holder->mWeaponAnim, actor->getWeaponMotionData());
-                            startAnimSlot(&holder->actParams[i],
-                                          (int)(u32)holder->actParam.getCurrentActionId(), 0, -1, 0);
+                            holder->actParams[i].startAnimSlot((int)(u32)holder->actParam.getCurrentActionId(), 0, -1, 0);
                         }
                     }
                 }
@@ -535,7 +534,7 @@ void CModelDispEquip::BuildEquipModel() {
             holder->actParams[i].mSubIndex = i;
             holder->actParams[i].setStateFlags();
             holder->actParams[i].attachAnimObj(am, holder->mWeaponAnim, itemAnimData);
-            startAnimSlot(&holder->actParams[i], (int)(u32)holder->actParam.getCurrentActionId(), 0, -1, 0);
+            holder->actParams[i].startAnimSlot((int)(u32)holder->actParam.getCurrentActionId(), 0, -1, 0);
         }
     }
 
@@ -588,7 +587,7 @@ void CModelDispEquip::TickAnim() {
         s32 anim = equipSignAnimTable[sign];
         if ((anim == 0x12 && holder->actParam.mMoveState == 0) ||
             (anim == 0x7 && holder->actParam.mMoveState == 0xb)) {
-            startAnimSlot(&holder->actParam, (int)anim, 0, -1, 0);
+            holder->actParam.startAnimSlot((int)anim, 0, -1, 0);
         }
         holder->timer = 0x96;
     }
@@ -749,7 +748,7 @@ void CModelDispEquip::driveTransition(CActParamAnim* src, u32 kind, const CActPa
         if (holder->animModelPtrs[i] != 0) {
             u32 p = holder->actParam.getActionNo();
             holder->actParams[i].mActionNo = p;
-            startAnimSlot(&holder->actParams[i], kind, 0, -1, 0);
+            holder->actParams[i].startAnimSlot(kind, 0, -1, 0);
         }
     }
 }
@@ -826,7 +825,7 @@ void CModelDispEquip::FadeAlphaUp() {
     if (actParamHolder.mModel != 0) {
         colorA += 0.1f;
         actParamHolder.actParam.mFlags.reset(0x20);
-        setTurnScale(&actParamHolder.actParam, colorA);
+        actParamHolder.actParam.setTurnScale(colorA);
         actParamHolder.actParam.mFlags.set(0x20);
     }
 }
@@ -836,7 +835,7 @@ void CModelDispEquip::FadeAlphaDown() {
     if (actParamHolder.mModel != 0) {
         colorA -= 0.1f;
         actParamHolder.actParam.mFlags.reset(0x20);
-        setTurnScale(&actParamHolder.actParam, colorA);
+        actParamHolder.actParam.setTurnScale(colorA);
         actParamHolder.actParam.mFlags.set(0x20);
     }
 }
@@ -849,7 +848,7 @@ void CModelDispEquip::ScaleHeightUp() {
     scale2.y += 0.1f;
     if (scale2.y > 3.5f)
         scale2.y = 3.5f;
-    ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
+    mScene->findCamera(-1)->pointAt(scale1, scale2, 0.0f);
 }
 
 // Moves the camera down, to its limit.
@@ -860,7 +859,7 @@ void CModelDispEquip::ScaleHeightDown() {
     scale2.y -= 0.1f;
     if (scale2.y < -1.5f)
         scale2.y = -1.5f;
-    ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
+    mScene->findCamera(-1)->pointAt(scale1, scale2, 0.0f);
 }
 
 // Moves the camera nearer, to its limit.
@@ -868,7 +867,7 @@ void CModelDispEquip::ScaleDepthDown() {
     scale1.z -= 0.1f;
     if (scale1.z < 2.0f)
         scale1.z = 2.0f;
-    ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
+    mScene->findCamera(-1)->pointAt(scale1, scale2, 0.0f);
 }
 
 // Moves the camera away, to its limit.
@@ -876,7 +875,7 @@ void CModelDispEquip::ScaleDepthUp() {
     scale1.z += 0.1f;
     if (scale1.z > 8.0f)
         scale1.z = 8.0f;
-    ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
+    mScene->findCamera(-1)->pointAt(scale1, scale2, 0.0f);
 }
 
 // Puts the model and the camera back; the model stands at x 0.2.
@@ -885,7 +884,7 @@ void CModelDispEquip::ResetColorStep() {
         color = ml::CVec3(0.2f, 0.0f, 0.0f);
         colorA = 0.0f;
         actParamHolder.actParam.mFlags.reset(0x20);
-        setTurnScale(&actParamHolder.actParam, colorA);
+        actParamHolder.actParam.setTurnScale(colorA);
         actParamHolder.actParam.mFlags.set(0x20);
         actParamHolder.actParam.mFlags.reset(0x100);
         actParamHolder.actParam.setAnimSubPos(color);
@@ -893,7 +892,7 @@ void CModelDispEquip::ResetColorStep() {
     }
     scale1 = equipScaleBaseA;
     scale2 = equipScaleBaseB;
-    ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
+    mScene->findCamera(-1)->pointAt(scale1, scale2, 0.0f);
 }
 
 // Puts the model and the camera back; the model stands at x 0.
@@ -902,7 +901,7 @@ void CModelDispEquip::ResetColorWhite() {
         color = ml::CVec3(0.0f, 0.0f, 0.0f);
         colorA = 0.0f;
         actParamHolder.actParam.mFlags.reset(0x20);
-        setTurnScale(&actParamHolder.actParam, colorA);
+        actParamHolder.actParam.setTurnScale(colorA);
         actParamHolder.actParam.mFlags.set(0x20);
         actParamHolder.actParam.mFlags.reset(0x100);
         actParamHolder.actParam.setAnimSubPos(color);
@@ -910,5 +909,5 @@ void CModelDispEquip::ResetColorWhite() {
     }
     scale1 = equipScaleBaseA;
     scale2 = equipScaleBaseB;
-    ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
+    mScene->findCamera(-1)->pointAt(scale1, scale2, 0.0f);
 }

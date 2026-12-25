@@ -150,6 +150,7 @@ public:
     bool isLandmarkFound();
     // Whether obj is inside; *out gets the position pushed out of the shape.
     int hitTest(CfObject* obj, ml::CVec3* out, float f1);
+    CfCollImpl* getCollImpl();
 };
 
 } // namespace cf

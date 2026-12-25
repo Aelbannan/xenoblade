@@ -19,8 +19,6 @@ class CScnItemModel;
 class CScnItemModelNw4r;
 class CScnItemCamera;
 
-void applyLightMan(CScnLightMan* man);
-bool applyFog(CScnFogMan* fogMan);
 int MaruShadowSetupTexturePipe(CScn* scene);
 
 // The scene in nw4r: its root, the memory it is built in and the order in which it is drawn.

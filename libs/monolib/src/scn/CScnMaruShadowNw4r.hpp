@@ -14,6 +14,5 @@
 class CScnMaruShadowNw4r;
 class CScnItemModelNw4r;
 
-void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, CScnItemModelNw4r* model, f32 radius);
 
 #include "libs/monolib/src/scn/IScnPolyShadow.hpp"

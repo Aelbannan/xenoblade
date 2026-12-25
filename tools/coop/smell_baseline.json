@@ -854,9 +854,7 @@
   "libs/monolib/src/scn/CScnItemAnim.cpp": {
    "void_ptr": 1
   },
-  "libs/monolib/src/scn/CScnItemCamera.cpp": {
-   "self_params": 1
-  },
+  "libs/monolib/src/scn/CScnItemCamera.cpp": {},
   "libs/monolib/src/scn/CScnItemCameraNw4r.cpp": {
    "void_ptr": 1
   },
@@ -2545,7 +2543,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/realtimeevt/CREvtRecord.hpp": {
-   "reinterpret_cast": 1,
+   "reinterpret_cast": 3,
    "void_ptr": 1
   },
   "src/kyoshin/util/QSort.hpp": {},
@@ -6711,6 +6709,14 @@
    "to": 1,
    "date": "2026-12-25",
    "reason": "detachEffectResource has one declaration here instead of several in the files that call it"
+  },
+  {
+   "tu": "src/kyoshin/realtimeevt/CREvtRecord.hpp",
+   "metric": "reinterpret_cast",
+   "from": 1,
+   "to": 3,
+   "date": "2026-12-25",
+   "reason": "EVT_SEQ_RECORD steps through a table of records whose size stands in the first record; isLoadDue shows that the table expression is evaluated twice, so it was a macro and the byte step is visible"
   }
  ]
 }

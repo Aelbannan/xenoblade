@@ -8536,3 +8536,13 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
   optimize_for_size pragmas and the list local that stood in for this are gone; the text is that of WUDiMoveTopOfUnusedStdDevice.
 - read_kpad_ext: a local copy of the data format, shared by all branches, was ours. The format is read in each condition. The
   else-if chain is a choice, retail does not decide between it and nested ifs with returns.
+
+## Batch 129 (2026-12-25, lanes w5 and w10): isLoadDue, members, weak scopes
+
+- isLoadDue: the n-th record of a sequence table is reached through a macro (EVT_SEQ_RECORD, a guessed name), not a member: retail
+  loads the table pointer twice. All other uses of the former At() allow the macro too. CTaskREvtSequence is finished.
+- 32 free functions with a symbol of their own are members of the class they stand among; none is called on null. Weakest
+  evidence: resetObjectSerial, applyLightMan (class members on one side only), getVoicePriority.
+- Left free: Scn_SetCurrentScene, getObjectEff, NandImageMake, NandCheckSave (null reaches them).
+- symbols.txt: 1767 / 1579 / 1551 (us/eu/jp) inline functions, their strings, template vtables and statics are weak, as our
+  finished units emit them. Only the binding in the split objects changes. Not taken: thunks, static locals, RTTI.

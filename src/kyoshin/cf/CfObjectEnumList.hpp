@@ -12,6 +12,8 @@ class CScn;
 
 namespace cf {
 
+class CfObjectMove;
+
 class CfObjEnumList : public reslist<CfObject*> {
 public:
     struct sObjInfo {
@@ -95,6 +97,7 @@ public:
     void filterArtsGroup(int group, u32 options);
     void filterArtsKind(u32 options);
     void removeMarked();
+    int probePartnerSegment(CfObjectMove* aux, const ml::CVec3* spot);
 };
 
 } // namespace cf

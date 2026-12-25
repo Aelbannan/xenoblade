@@ -30,6 +30,7 @@ public:
     bool apply();
     // Fog of the scene file; the scene starts with it.
     void setBaseFog(GXFogType type, const ml::CCol4& color, f32 start, f32 end, f32 nearZ, f32 farZ);
+    bool applyFog();
     void setColor(const ml::CCol4* color);
     void setRange(f32 start, f32 end);
 
@@ -54,4 +55,3 @@ public:
     ml::CCol4 mBaseColor;  // 0x64
 };
 
-bool applyFog(CScnFogMan* fogMan);

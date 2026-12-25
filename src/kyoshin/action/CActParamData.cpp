@@ -151,10 +151,10 @@ float CActParamData::getBlendFrames(int isOverlay) {
     return frames;
 }
 
-bool isEffectScaleFixed(CActParamData* data, u8 effectType) {
-    int count = data->mFixedEffectCount;
+bool CActParamData::isEffectScaleFixed(u8 effectType) {
+    int count = mFixedEffectCount;
     for (int i = 0; i < count; i++) {
-        if (effectType == data->mFixedEffectTypes[i]) {
+        if (effectType == mFixedEffectTypes[i]) {
             return true;
         }
     }

@@ -230,10 +230,10 @@ void CfCamEvent::frameDriver() {
             CfObjectModel* payload = static_cast<CfObjectModel*>(*it);
             if (payload->mModel != 0) {
                 if ((payload->mObjectFlags & cf::CfObject::OBJ_DYNAMICS_RESET_OFF) == 0) {
-                    resetModelDynamics(payload->mModel);
+                    payload->mModel->resetDynamics();
                 }
                 payload->mModel->setDynamicsSteps(1);
-                resetModelSwing(payload->mModel);
+                payload->mModel->resetSwing();
             }
         }
     }

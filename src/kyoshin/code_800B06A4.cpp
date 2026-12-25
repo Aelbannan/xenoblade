@@ -158,7 +158,7 @@ void UnkClass_805764CC::initManager() {
     mPurgeTimer = 0;
     mLowMemoryFrames = 0;
     sBecListNodeCount = 0;
-    resetObjectSerial(this);
+    resetObjectSerial();
     cf::CfRes::initResEntries(-1);
     cf::CfRes::initTblEntries(-1);
     gflag_setBits(1);
@@ -899,8 +899,8 @@ void UnkClass_805764CC::collectAttrAreas(int id) {
     }
 }
 
-void resetObjectSerial(UnkClass_805764CC* mgr) {
-    mgr->mObjectSerial = 0x10000;
+void UnkClass_805764CC::resetObjectSerial() {
+    mObjectSerial = 0x10000;
 }
 
 static bool listReady45A0(reslist<cf::CfObject*>* list) {
@@ -1458,15 +1458,15 @@ void UnkClass_805764CC::hideInArea(cf::CfObject* partner,
 }
 
 // Apply the hidden area to its list, or end it when the target is gone.
-void updateDispOffArea(UnkClass_805764CC* mgr) {
+void UnkClass_805764CC::updateDispOffArea() {
     if (gflagHasMask(4) == 0) return;
     if (cf::CfGameManager::isSceneLoading() != 0) return;
     cf::CfGameManager::setPartyPointsEnabled(0);
-    cf::CfObject* partner = findObjectById(mgr->mDispOffId);
-    float limit = mgr->mDispOffDistance;
+    cf::CfObject* partner = findObjectById(mDispOffId);
+    float limit = mDispOffDistance;
     if (partner != 0) {
-        mgr->hideInArea(partner, &mgr->mEneList, 1, limit);
-        mgr->hideInArea(partner, &mgr->mNpcList, 1, limit);
+        hideInArea(partner, &mEneList, 1, limit);
+        hideInArea(partner, &mNpcList, 1, limit);
     }
 }
 
@@ -2060,7 +2060,7 @@ void refreshPartyStatus() {
 // Updates all objects, then removes those that asked for it.
 void UnkClass_805764CC::updateObjects(cf::CfObjectMove* arg, int other) {
     updateDispRange(arg);
-    updateDispOffArea(this);
+    updateDispOffArea();
     cf::CfRes::getScene()->findCamera(-1);
     s32 gmActive = cf::CfGameManager::isMapReady();
     maybeNullThenFlag(0);

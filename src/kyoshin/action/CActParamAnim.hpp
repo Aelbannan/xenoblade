@@ -29,7 +29,6 @@ class CScnItemModel;
 // startAction / startRecord / hasLooped / saveLeaving / clearActionWindow /
 // clearRecordLog / hasOverlay / updateTracks / clearLeaving
 // are now real CActParamData members in kyoshin/action/CActParamData.hpp.
-bool setTurnScale(CActParamAnim* anim, f32 value);
 
 // name-guess: play time covered by a number of frames. Retail loads the frame
 // count before the CDeviceVI call at every such product, as an inline does.
@@ -165,6 +164,7 @@ public:
     // Attached-model fade query (sel picks the second fade distance).
     int callAttachFn(u32 sel);
     u32 getActionNo();
+    void startAnimSlot(u32 anim, u32 noBlend, s32 tag, int seed);
     bool setTurnAngle(f32 value);
     void setVelocityY(f32 val);
     void setSnapFlags(u32 param1, u32 param2, f32 value);
@@ -285,6 +285,9 @@ public:
     void setOnGround(u32 param);
     f32 getAnimWalkKmh();
     void addVelocityY(f32 amount);
+    u32 testAnimMoveBit() const;
+    void setAnimVelocity(const ml::CVec3* pos);
+    bool setTurnScale(f32 value);
     void switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim, u32 useDefaultScale);
     void updateHover();
     void bendMoveToSlope(ml::CVec3* v);
@@ -335,10 +338,7 @@ public:
     BOOL testInputFlag(u32 mask) const;
 };
 
-void startAnimSlot(CActParamAnim* obj, u32 anim, u32 noBlend, s32 tag, int seed);
 extern u8 sAnimGateFlag;
 
 f32 getAnimMinSpeed();
-u32 testAnimMoveBit(const CActParamAnim* anim);
 // Sets mVelocity.
-void setAnimVelocity(CActParamAnim* anim, const ml::CVec3* pos);

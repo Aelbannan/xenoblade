@@ -236,7 +236,7 @@ void CfObjectColl::resetState() {
 } // namespace cf
 
 // Shape strategy for mShape (1..5); anything else tests as a sphere.
-cf::CfCollImpl* getCollImpl(cf::CfObjectColl* coll) {
+cf::CfCollImpl* cf::CfObjectColl::getCollImpl() {
     static cf::CfCollCircleImpl sCircle;
     static cf::CfCollSphereImpl sSphere;
     static cf::CfCollAABBImpl sAABB;
@@ -244,7 +244,7 @@ cf::CfCollImpl* getCollImpl(cf::CfObjectColl* coll) {
     static cf::CfCollCapsuleImpl sCapsule;
     static cf::CfCollImpl* sImpls[6] = {&sSphere, &sCircle, &sSphere, &sAABB, &sCylinder, &sCapsule};
 
-    int id = coll->mShape;
+    int id = mShape;
     if (1 <= id) {
         if (id < 6) {
             return sImpls[id];
@@ -273,7 +273,7 @@ int cf::CfObjectColl::hitTest(CfObject* obj, ml::CVec3* out, float f1) {
         *out = *obj->getPosVector();
         out = NULL; // vector already captured; loader receives a null sink
     }
-    int ok = getCollImpl(this)->pushOut(this, obj, out, f1);
+    int ok = getCollImpl()->pushOut(this, obj, out, f1);
     // Read through a const reference, as the flags are read again for the change.
     const u16& areaFlags = mAreaFlags;
     if (areaFlags & AREA_WAIT_LEAVE) {

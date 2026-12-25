@@ -53,7 +53,7 @@ void CMdlAnmUV::bindModel(CScnItemModelNw4r* model) {
             mPairNo[mPairCount] = -1;
             mHasBasePair = 1;
             mPairCount++;
-            addModelCallbackNode(model, baseNode.GetID());
+            model->addCallbackNode(baseNode.GetID());
         }
     }
 
@@ -103,7 +103,7 @@ void CMdlAnmUV::bindModel(CScnItemModelNw4r* model) {
             mMatIds[mPairCount] = mat.GetID();
             mPairNo[mPairCount] = (nodeName[sfxOfs - 2] - '0') * 10 + (nodeName[sfxOfs - 1] - '0');
             mPairCount++;
-            addModelCallbackNode(model, node.GetID());
+            model->addCallbackNode(node.GetID());
             break;
         }
     }

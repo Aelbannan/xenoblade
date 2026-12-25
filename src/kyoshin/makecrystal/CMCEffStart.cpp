@@ -36,9 +36,9 @@ void CMCEffStart::update() {
     }
 }
 
-void draw(CMCEffStart* obj, nw4r::lyt::DrawInfo* drawInfo) {
-    if (!obj->mLoaded) return;
-    drawLayout(obj->mLayout, drawInfo, 0, 1);
+void CMCEffStart::draw(nw4r::lyt::DrawInfo* drawInfo) {
+    if (!mLoaded) return;
+    drawLayout(mLayout, drawInfo, 0, 1);
 }
 
 void CMCEffStart::destroy() {

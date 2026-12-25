@@ -231,6 +231,7 @@ public:
     int hasLooped(u32 isOverlay);
     int getFaceOffset(int isOverlay);
     float getBlendFrames(int isOverlay);
+    bool isEffectScaleFixed(u8 effectType);
     void notifyTransition(u32 isOverlay);
     const char* getOverlayAnimName();
     f32 getAnimKmh() const { return mAnimKmh; } // name-guess
@@ -447,4 +448,3 @@ int actParamNodeVisibilityEvent(u32 when, CActParamData* data, CActParamTrack* t
 int actParamCheckStart(u32 when, CActParamData* data, CActParamTrack* track, ActParamStartRec* rec);
 
 // Does the action keep the scale of effects of this type?
-bool isEffectScaleFixed(CActParamData* data, u8 effectType);

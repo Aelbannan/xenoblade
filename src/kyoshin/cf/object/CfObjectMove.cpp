@@ -663,7 +663,7 @@ void cf::CfObjectMove::setupModel() {
         // Push the mode bytes to the CActParamAnim helper, then reset them
         // unless the busy bit is set.
         int noBlend = mActBits.mNoBlend;
-        startAnimSlot(mTarget[0], mActId,
+        mTarget[0]->startAnimSlot(mActId,
                       noBlend != 0, mActTag, 0);
         if ((mKindFlags & KIND_NPC) == 0) {
             mActId = 1;
@@ -743,8 +743,7 @@ void cf::CfObjectMove::setupWeaponActs() {
                 u8* anim = getWeaponMotionData();
                 (mTarget[i + 1])->attachAnimObj(slot, mWeaponMotion, anim);
                 if (mTarget[0] != 0) {
-                    startAnimSlot(mTarget[i + 1],
-                                  mTarget[0]->getCurrentActionId(), 0, -1, 0);
+                    mTarget[i + 1]->startAnimSlot(mTarget[0]->getCurrentActionId(), 0, -1, 0);
                 }
             }
         }
@@ -919,7 +918,7 @@ void cf::CfObjectMove::warp(const ml::CVec3* vec) {
     if (target != 0) {
         target->setAnimLastPos(*vec);
         if (this->mModel != 0) {
-            resetModelDynamics(this->mModel);
+            this->mModel->resetDynamics();
         }
     }
     CfObjectModel::warp(vec);
@@ -947,7 +946,7 @@ void cf::CfObjectMove::setPosOnGround(const ml::CVec3* vec, float amount) {
     if (this->mTarget[0] != 0) {
         this->mTarget[0]->setAnimSubPos(this->mPos);
         if (this->mModel != 0) {
-            resetModelDynamics(this->mModel);
+            this->mModel->resetDynamics();
         }
     }
 }
@@ -973,7 +972,7 @@ void cf::CfObjectMove::warpToGround(const ml::CVec3* vec, float amount) {
     if (this->mTarget[0] != 0) {
         this->mTarget[0]->setAnimLastPos(this->mPos);
         if (this->mModel != 0) {
-            resetModelDynamics(this->mModel);
+            this->mModel->resetDynamics();
         }
     }
 }
@@ -1043,7 +1042,7 @@ void cf::CfObjectMove::snapRotY(float value) {
     CfObjectModel::setRotY(value);
     ::CActParamAnim* target = (::CActParamAnim*)moveObj->mTarget[0];
     if (target != 0 && ((moveObj->mObjectFlags & OBJ_ANIM_READY) != 0)) {
-        setTurnScale(target, value);
+        target->setTurnScale(value);
         ((::CActParamAnim*)moveObj->mTarget[0])->mFlags.set(0x400);
     }
     cf::CtrlNpc* moveTarget = static_cast<cf::CtrlNpc*>(moveObj->mController);
@@ -1131,7 +1130,7 @@ void cf::CfObjectMove::startAct(int anim, int noBlend, int tag, int seed) {
     mActTag = tag;
     mActBits.mNoBlend = noBlend;
     if (target != 0) {
-        startAnimSlot(target, anim, noBlend, tag, seed);
+        target->startAnimSlot(anim, noBlend, tag, seed);
         if ((mKindFlags & KIND_NPC) == 0) {
             mActId = 1;
             mActTag = -1;
@@ -1485,8 +1484,8 @@ int cf::CfObjectMove::isVoicePlaying(int value) {
 }
 
 // Priority of the voice that is playing, -1 for none.
-int getVoicePriority(cf::CfObjectMove* moveObj) {
-    cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(moveObj->mImpl);
+int cf::CfObjectMove::getVoicePriority() {
+    cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
     if (sub != 0) {
         if (sub->mVoice.mVoiceId >= 0) {
             return sub->mVoice.mPriorityCheck;

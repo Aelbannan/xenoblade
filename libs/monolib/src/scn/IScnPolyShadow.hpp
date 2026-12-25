@@ -52,6 +52,9 @@ public:
 
     bool setupColor(CScnItemModelNw4r* model);
     void drawJoint(CScnItemModelNw4r* model, const char* name, f32 radius, f32 depth);
+    void drawQuad(CScnItemModelNw4r* model, u32 nodeId, f32 radius, f32 depth);
+    void drawBillboard(CScnItemModelNw4r* model, f32 radius);
+    void buildScaleTable(u32* type, CScnItemModelNw4r* model);
 
     void setColor(const ml::CCol4& rgba) {
         GXColor color = rgba;
@@ -92,7 +95,6 @@ enum ScnNodeType {
 };
 
 // Reads the shadow sizes of the nodes from the user data of the model. `type` gets the other SCN_NODE_ bits.
-void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* type, CScnItemModelNw4r* model);
 
 // How high the shadows float over the ground.
 f32 getMaruShadowLift();

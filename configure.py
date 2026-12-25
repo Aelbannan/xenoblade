@@ -1531,7 +1531,7 @@ config.libs = [
     criwareLib(
         "libmwsfdwii",
         [
-            Object(NonMatching, "CriWare/src/sofdec/cft/srcgc/cftyp422_ppc.c"),
+            Object(Matching, "CriWare/src/sofdec/cft/srcgc/cftyp422_ppc.c"),
             Object(Matching, "CriWare/src/sofdec/cft/cft_common.c"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdfrm.c"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfdrna.c"),

@@ -8655,3 +8655,8 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - 59 units called code_XXXXXXXX (57 of ours, the two chain units) are named after the class or the functions they hold; list, reasons and weak guesses: free functions (ResToken, StagedText, GradQuad ...) have descriptive names. CfSoundMan.cpp is now CfSoundRecord.cpp and LODMemMan.cpp is LODManager.cpp, because the classes CfSoundMan and LODMemMan live in other files, which got those names.
 - Kept, no evidence: code_800A3B24, code_80135FDC, code_80274B20, code_8029DB60, code_803BFD20.c.
 - code_804CC2B8.hpp is folded into EffectScene.hpp, sfd_tst.hpp (included nowhere, older form of SfdTst) is deleted.
+
+## Batch 149: removed functions of cftyp422_ppc
+- The unit is finished. 0x48 bytes of `.rodata` belonged to functions that the linker dropped; four marked reconstructions now hold them (`CFT_MakeYccToArgbTbl`, `CFT_MakeAlp3110Tbl`, `CFT_MakeAlpLumiTbl`, `CFT_MakeAlp3211Tbl`). Evidence: the constants, their order, and the table callbacks of `sfx_cnv.c`. Names, bodies and table layouts are guesses; the YCbCr table is the weakest.
+- `CErrMesSub`: no reconstruction written. Building the capsule brings 0.0 into the pool and breaks its order; only functions that return sizes would be left, and nothing but the pool order points to them. The unit stays NonMatching for its `.sdata2` order.
+- Batch 148 follow-up: `smell_report.py --check` reported `CfSoundMan.cpp: void* 1 → 3` before the commit. No new `void*`: the path now belongs to the former `code_801C1064.cpp`, whose ceiling was already 3.

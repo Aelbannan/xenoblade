@@ -60,6 +60,110 @@ void CFT_Ycc420plnToArgb8888Init(void) {
     }
 }
 
+/* Reconstructions of four removed functions, up to the Y84C44 converter. Nothing in the game
+ * calls them and the linker dropped them; their constants still stand in .rodata in this order.
+ * The constants are evidence, the bodies and the names are guesses. */
+
+/* name-guess, stripped. The pixel as a sum, in floats like the tables above: alpha and level from
+ * Y, what Cb and Cr add to B, G and R. Evidence: the constants 255, 1.164, 2.017, -0.392, 0,
+ * -0.813, 1.596 are the columns of the YCbCr matrix, with the zero that Cb adds to R and Cr adds
+ * to B; no 128 stands there, so the offsets were subtracted as integers. */
+void CFT_MakeYccToArgbTbl(f32 (*y)[2], f32 (*cb)[3], f32 (*cr)[3]) {
+    s32 i;
+
+    for (i = 0; i < 256; i++) {
+        y[i][0] = 255.0f;
+        y[i][1] = 1.164f * (f32)(i - 16);
+
+        cb[i][0] = 2.017f * (f32)(i - 128);
+        cb[i][1] = -0.392f * (f32)(i - 128);
+        cb[i][2] = 0.0f;
+
+        cr[i][0] = 0.0f;
+        cr[i][1] = -0.813f * (f32)(i - 128);
+        cr[i][2] = 1.596f * (f32)(i - 128);
+    }
+}
+
+/* name-guess: a level as a byte, rounded by the caller */
+static inline u8 cft_ClipLevel(f32 v) {
+    if (v < 0.0f) {
+        v = 0.0f;
+    }
+    if (v > 255.0f) {
+        v = 255.0f;
+    }
+    return (u8)(s32)v;
+}
+
+/* name-guess: entry of a 0x400-byte alpha table, A and three times the level. The layout is a guess. */
+static inline void cft_SetAlpEntry(u8* ent, s32 alp, u8 level) {
+    ent[0] = alp;
+    ent[1] = level;
+    ent[2] = level;
+    ent[3] = level;
+}
+
+/* name-guess, stripped: callback of SFX_SetMakeAlp3110TableCbFunc(). The luma holds one of three
+ * alpha values and the level: transparent, 110 steps upwards from 16, 110 steps down to 251.
+ * Evidence: the constants 16, 255 / 110 and 251; "110" fits two equal parts and none for the
+ * transparent one. The directions and the limit between the two ramps are guesses. */
+void CFT_MakeAlp3110Tbl(u8* tbl, s32 alp0, s32 alp1, s32 alp2) {
+    f32 v;
+    u32 i;
+
+    for (i = 0; i < 256; i++) {
+        if (i < 16) {
+            cft_SetAlpEntry(&tbl[i * 4], alp0, 0);
+        } else if (i < 134) {
+            v = (f32)i - 16.0f;
+            v *= 255.0f / 110.0f;
+            cft_SetAlpEntry(&tbl[i * 4], alp1, cft_ClipLevel(v + 0.5f));
+        } else {
+            v = 251.0f - (f32)i;
+            v *= 255.0f / 110.0f;
+            cft_SetAlpEntry(&tbl[i * 4], alp2, cft_ClipLevel(v + 0.5f));
+        }
+    }
+}
+
+/* name-guess, stripped: callback of SFX_SetMakeLumiTableCbFunc(). Alpha from the luma, the level
+ * as in CFT_Ycc420plnToArgb8888Init(). Evidence: -18.130136 is 0.5 - 16 * 255 / 219. The alpha
+ * ramp from arg1 to arg2 (31 and 100 unless set) is a guess, what arg0 did is unknown. */
+void CFT_MakeAlpLumiTbl(s32 arg0, s32 arg1, s32 arg2, u8* tbl) {
+    f32 alp;
+    f32 v;
+    u32 i;
+
+    for (i = 0; i < 256; i++) {
+        alp = 255.0f * (f32)((s32)i - arg1) / (f32)(arg2 - arg1);
+        v = 255.0f / 219.0f * (f32)i + (0.5f - 255.0f / 219.0f * 16.0f);
+        cft_SetAlpEntry(&tbl[i * 4], cft_ClipLevel(alp + 0.5f), cft_ClipLevel(v));
+    }
+}
+
+/* name-guess, stripped: callback of SFX_SetMakeAlp3TableCbFunc(), like CFT_MakeAlp3110Tbl() with
+ * 55 steps upwards from 68 and 111 steps down to 247. Evidence: the constants 68, 255 / 55, 247
+ * and 255 / 111; "211" fits parts of 2:1:1. The directions and the limit are guesses. */
+void CFT_MakeAlp3211Tbl(u8* tbl, s32 alp0, s32 alp1, s32 alp2) {
+    f32 v;
+    u32 i;
+
+    for (i = 0; i < 256; i++) {
+        if (i < 68) {
+            cft_SetAlpEntry(&tbl[i * 4], alp0, 0);
+        } else if (i < 130) {
+            v = (f32)i - 68.0f;
+            v *= 255.0f / 55.0f;
+            cft_SetAlpEntry(&tbl[i * 4], alp1, cft_ClipLevel(v + 0.5f));
+        } else {
+            v = 247.0f - (f32)i;
+            v *= 255.0f / 111.0f;
+            cft_SetAlpEntry(&tbl[i * 4], alp2, cft_ClipLevel(v + 0.5f));
+        }
+    }
+}
+
 /* Convert a planar YCbCr 4:2:0 frame to the Y84C44 texture layout: four lines of
  * the source make one row of 32-byte tiles. */
 void CFT_Ycc420plnToY84C44(const SFXCftBuf* src, const SFXCftBuf* dst, SFXCnvPara* para) {

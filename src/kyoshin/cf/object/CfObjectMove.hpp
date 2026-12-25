@@ -266,6 +266,10 @@ namespace cf {
             value += slot;
             mGroupId = value;
         }
+        void getGroupId(u16& index, u16& slot) const {
+            index = mGroupId >> 4;
+            slot = mGroupId & 0xF;
+        }
         u8 _6D2[2];             // 0x6D2-0x6D3
         CScnItemAnim* mBattleMotion; // 0x6D4 motions with the weapon drawn (from mBattleMotionData)
         CScnItemAnim* mWeaponMotion; // 0x6D8 motions of the weapon models (from mWeaponMotionData)

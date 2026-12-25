@@ -462,6 +462,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
     if ((s32)param >= (s32)anim->mResFile.GetResAnmChrNumEntries())
         return;
 
+    f32 blendFrames = 0.0f;
     f32 prevBlend = getAttachedAnimTime();
     f32 blendTime = getAttachedAnimRate();
 
@@ -475,15 +476,14 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
     }
 
     this->mActBranch = -1;
-    f32 blendFrames =
-        this->mData.getBlendFrames(sel);
+    blendFrames = this->mData.getBlendFrames(sel);
     if (useDefaultScale != 0) blendFrames = 0.0f;
 
-    f32 startAngle = (sel != 0) ? this->mData.mOverlay.mPrevTurnAngle : this->mData.mMain.mPrevTurnAngle;
-    if (startAngle) {
+    f32 angle = (sel != 0) ? this->mData.mOverlay.mPrevTurnAngle : this->mData.mMain.mPrevTurnAngle;
+    if (angle) {
         // Turn the stored heading by the anim's start angle, wrapped into
         // [-pi, pi].
-        f32 angle = startAngle + this->getTurnTarget();
+        angle = angle + this->getTurnTarget();
         blendFrames = 0.0f;
         if (angle > ml::pi) {
             angle -= ml::tau;
@@ -518,7 +518,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
     if (this->mData.mMain.mFlags.test(ACT_FLAG_SPEED_FROM_MOVE)) {
         leafRate = this->getModelScale();
         f32 rate = this->getAnimPlayRate();
-        f32 kmh = this->mData.mAnimKmh;
+        f32 kmh = this->mData.getAnimKmh();
         leafRate = this->mMoveLength / (kmhToMps(kmh) * framesToSeconds(rate)) / leafRate;
     }
     f32 rateScaled = leafRate * this->getPlaySpeed() * this->getPlaySpeedScale();
@@ -537,7 +537,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
         f32 leafRate2 = 1.0f;
         if (this->mData.mMain.mFlags.test(ACT_FLAG_SPEED_FROM_MOVE)) {
             f32 rate = this->getAnimPlayRate();
-            f32 kmh = this->mData.mAnimKmh;
+            f32 kmh = this->mData.getAnimKmh();
             leafRate2 = this->mMoveLength / (kmhToMps(kmh) * framesToSeconds(rate)) / modelScale;
         }
         if (this->mData.mMain.mFlags.test(ACT_FLAG_BACKWARDS)) leafRate2 = -leafRate2;

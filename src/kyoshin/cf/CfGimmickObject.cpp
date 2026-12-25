@@ -1005,9 +1005,9 @@ int cf::CfGimmickObject::fightEneGroups(u16* ids) {
             int remaining = this->mEneLeft;
             for (; it != list->end(); ++it) {
                 cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(*it);
-                u16 pid = base->mGroupId;
-                int slot = pid & 0xF;
-                if ((pid >> 4) == id) {
+                u16 pid, slot;
+                base->getGroupId(pid, slot);
+                if (pid == id) {
                     remaining--;
                     if (base->getHp() <= 0.0f) {
                         u32 bits = this->mDeadEneBits;

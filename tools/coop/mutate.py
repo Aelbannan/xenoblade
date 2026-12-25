@@ -220,13 +220,73 @@ class Gen(sweep.Gen):
                              [self.rep(n, f"{name}_@({', '.join(seen)})")],
                              [(f"template <{types}> {ret}", name + "_@", ", ".join(f"{'const ' if ref else ''}T{i}{ref} p{i}" for i in range(len(seen))), f"return {body};", "")])
 
+    def g_out(self):
+        """A value that an inline function hands back through a reference."""
+        t = self.a.toks
+        for s, name, ty, k, init, arr in self.decls:
+            if init is None or arr or s.kind == "for" or len(s.declarators) > 1 or "&" in ty or ty.startswith("const ") and "*" not in ty or t[init[0] - 1].text != "=" or t[init[0]].text == "{":
+                continue
+            h = [("template <typename T0, typename T1> void", "swOut_@", "T0& out, const T1& v", "out = v;", "")]
+            self.add("value", f"{name} through a reference parameter", [(*self.span(s.lo, s.hi), f"{ty} {name}; swOut_@({name}, {self.a.text(*init)});")], h)
+
+    def g_switch(self):
+        """An if chain over one value as a switch, and back."""
+        t = self.a.toks
+        words = lambda q: {x.text for x in t[q.lo:q.hi]}
+        chained = set()
+        for s in self.all_stmts():
+            if s.kind == "if" and s.lo not in chained:
+                arms, q, what = [], s, None
+                while q is not None and q.kind == "if":
+                    c = self.ast(q.exprs[0])
+                    if c is None or c.kind != "bin" or c.op != "==" or c.kids[1].kind not in ("num", "id") or c.kids[1].name in self.values or what not in (None, self.node_text(c.kids[0])):
+                        break
+                    what = self.node_text(c.kids[0])
+                    arms.append((f"case {self.node_text(c.kids[1])}:", q.kids[0]))
+                    chained.add(q.lo)
+                    q = q.kids[1] if len(q.kids) > 1 else None
+                else:
+                    if q is not None:
+                        arms.append(("default:", q))
+                    if len(arms) > 1 and not any(words(b) & {"break", "case"} for _, b in arms):
+                        self.add("switch", f"switch ({what})", [(*self.span(s.lo, s.hi), f"switch ({what}) {{ " + " ".join(f"{l} {{ {self.inner(b)} }} break;" for l, b in arms) + " }")])
+            elif s.kind == "switch" and s.kids[0].kind == "block":
+                arms, ok = [], True
+                for q in s.kids[0].kids:
+                    if q.kind == "label":
+                        if arms and not arms[-1][1]:
+                            arms[-1][0].append(q)
+                        else:
+                            arms.append(([q], []))
+                    elif arms:
+                        arms[-1][1].append(q)
+                    else:
+                        ok = False
+                x = self.tok_text(*s.exprs[0][:2])
+                out = []
+                for labels, body in arms:
+                    end = body and body[-1].kind == "jump"
+                    default = any(t[q.lo].text == "default" for q in labels)
+                    if not end or default and len(labels) > 1 or default and labels is not arms[-1][0]:
+                        ok = False
+                        break
+                    keep = body[:-1] if self.tok_text(body[-1].lo, body[-1].hi) == "break;" else body
+                    if any("break" in words(q) for q in keep):
+                        ok = False
+                        break
+                    text = self.src[t[keep[0].lo].start:t[keep[-1].hi - 1].end] if keep else ""
+                    cond = " || ".join(f"{x} == {self.tok_text(q.lo + 1, q.hi - 1)}" for q in labels)
+                    out.append(f"{{ {text} }}" if default else f"if ({cond}) {{ {text} }}")
+                if ok and out and out[0].startswith("if"):
+                    self.add("switch", f"if chain for switch ({x})", [(*self.span(s.lo, s.hi), " else ".join(out))])
+
     def params(self):
         return self.src[self.src.find("(") + 1:self.src.rfind(")", 0, self.brace)]
 
     def generate(self):
         out = super().generate()
         self.out = []
-        for g in (self.g_swap, self.g_copy, self.g_more, self.g_expr, self.g_expand):
+        for g in (self.g_swap, self.g_copy, self.g_more, self.g_expr, self.g_expand, self.g_out, self.g_switch):
             try:
                 g()
             except (ParseError, IndexError, StopIteration, RecursionError, KeyError, ValueError, TypeError) as exc:

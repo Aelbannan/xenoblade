@@ -194,15 +194,15 @@ void cf::CfObjectEne::CObjectParam_loadRow() {
     this->mTpArts = 0;
     this->mTpAtkDmg = 3;
     this->mTpArtsDmg = 7;
-    int level = mGroupId >> 4;
-    int grade = mGroupId & 0xF;
+    u16 level, grade;
+    getGroupId(level, grade);
     if (level != 0) {
         // Both column names end in the grade digit.
         sLvCol[3] = grade + '0';
         sScaleCol[3] = grade + '0';
         BdatHeader* levelTable = ::cf::CfBdat::getFetchCache();
-        int levelUp = getBdatStringColumnValue(levelTable, sLvCol, (u16)level).asS8();
-        int scaleUp = getBdatStringColumnValue(levelTable, sScaleCol, (u16)level).asS8();
+        int levelUp = getBdatStringColumnValue(levelTable, sLvCol, level).asS8();
+        int scaleUp = getBdatStringColumnValue(levelTable, sScaleCol, level).asS8();
         u8 baseScale = getBdatStringColumnValue(bdat, "scale", this->mDataIndex).b;
         int hpUp = getBdatStringColumnValue(bdat, "Lv_up_hp", this->mDataIndex).h;
         int strUp = getBdatStringColumnValue(bdat, "Lv_up_str", this->mDataIndex).h;
@@ -210,7 +210,7 @@ void cf::CfObjectEne::CObjectParam_loadRow() {
         int ethUp = getBdatStringColumnValue(bdat, "Lv_up_eth", this->mDataIndex).h;
         int scale = baseScale + scaleUp;
         // Unique monsters (ene_type bit 0x20) take the scale unreduced.
-        if (getBdatStringColumnValue(levelTable, "ene_type", (u16)level).b & 0x20) {
+        if (getBdatStringColumnValue(levelTable, "ene_type", level).b & 0x20) {
             setScale(scale);
         } else {
             setScale(0.1f * scale);

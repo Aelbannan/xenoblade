@@ -542,16 +542,15 @@ int cf::CPartsChangeMan::removeInactiveEnemies() {
     int changed = 0;
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(*it);
-        const u16 group = obj->mGroupId >> 4;
-        if (group == 0) {
+        u16 row, slot;
+        obj->getGroupId(row, slot);
+        if (row == 0) {
             continue;
         }
-        u16 row = group;
         if (isRowActive(bdat, row)) {
             continue;
         }
-        u16 windowRow = group;
-        if (!inScenarioWindow(bdat, windowRow)) {
+        if (!inScenarioWindow(bdat, row)) {
             obj->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
         } else if ((obj->mObjectFlags & cf::CfObject::OBJ_FADE_REMOVE) == 0) {
             cf::CfObjectActor* owner = MapFx_ResolveOwner(obj);

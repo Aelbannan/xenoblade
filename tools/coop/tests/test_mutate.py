@@ -57,6 +57,17 @@ class MutateTest(unittest.TestCase):
         assert any("(sqrt(at.x*at.x+at.z*at.z)) + kmh" in t for t in got), got
         assert any("(1000.0f*mSpeed/3600.0f)" in t for t in got), got
 
+    def test_switch_and_if_chain(self):
+        src = "int CFoo::go(int n) {\n    int a = 0;\n    if (n == 1) {\n        a = 3;\n    } else if (n == 2) {\n        a = 4;\n    } else {\n        a = 5;\n    }\n    return a;\n}"
+        one = next(iter(texts("switch", src)))
+        assert "switch (n) { case 1:" in one and "default:" in one
+        back = next(iter(texts("switch", one)))
+        assert "if (n == 1)" in back and "else if (n == 2)" in back and "switch" not in back
+
+    def test_value_through_a_reference(self):
+        ms = [m for m in mutate.Gen(FN, *TABLES, True).generate() if "through a reference parameter" in m.desc]
+        assert ms and all(m.kind in sweep.PROBE_ONLY and m.helpers for m in ms)
+
     def test_dependent_stores_stay(self):
         src = FN.replace("mLast = half;", "mLast = mCount;")
         assert not any("mLast = mCount;\n    mCount = id;" in t for t in texts("swap", src))

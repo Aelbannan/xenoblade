@@ -8323,3 +8323,10 @@ Open:
 - CTaskREvtSequence and CTaskREvent have names and flag enums, their copied blocks are inline members.
 - CPartsChangeMan holds the enemy spawn points and enemy parties of a map, not parts. The record is CfPopPoint now. The class and file names are ours and still wrong.
 - Names taken only from use are marked name-guess.
+
+## Batch 108 (2026-12-25, lanes w1, w3)
+
+- FindActorForFileEvent matches and CPartsChangeMan is finished: CfObjectMove::getGroupId(index, slot) splits the packed enemy id, the counterpart of setGroupId. CfObjectEne::CObjectParam_loadRow and CfGimmickObject::GimObjScanIdTable match exactly through it too, and loadRow fixes the order of its two lines. FindPartsElem does not match through it and reads the member. The name is a guess.
+- switchSubAnim matches: the start angle and the turned angle are one variable, the walk speed is read through a getter. Doubt: blendFrames is set to 0 at its declaration and that value is never read, like leafRate and leafRate2 in the same function.
+- CActParamAnim is not finished: the order of the weak copy constructor of CVec3 is still open.
+- mutate.py tries two more kinds of edit: a value through a reference parameter, and an if chain against a switch.

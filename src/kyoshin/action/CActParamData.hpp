@@ -224,6 +224,7 @@ public:
     float getBlendFrames(int isOverlay);
     void notifyTransition(u32 isOverlay);
     const char* getOverlayAnimName();
+    f32 getAnimKmh() const { return mAnimKmh; } // name-guess
     void clearRecordLog();
     // Start an action by its number or its record. *out is the animation to play (-1 = not started). Returns
     // 1 when it went to the overlay.

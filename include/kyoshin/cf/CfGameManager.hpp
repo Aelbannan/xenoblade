@@ -27,6 +27,8 @@ struct ResInfoEntry;
 struct BdatHeader;
 namespace ml { struct CVec3; struct CCol4; }
 
+extern u8 gNandTeardownByte; // CfNandManager.cpp
+
 namespace cf {
 class CHelpManager;
 class CfMapEffectManager;
@@ -224,7 +226,7 @@ public:
     // Retail callers pass (id & 0xFFFF, flag) in r3/r4.
     static CfObjectMove* changeLeader(u16 id, u32 reset);
     static u32 getVoiceFlag5D();
-    static u8 getVoiceFlag6D();
+    static u8 getVoiceFlag6D() { return gNandTeardownByte; }
     static CfObject* createObjectByName(const char* name, u32 row);
     static CfObject* createObjectFromRes(u32 modelRes, u32 motionRes, CfObjectImpl* impl);
     // Release a spawned object (tail call into gmRemoveObject).

@@ -233,8 +233,6 @@ class CScn;
 // Small inline functions of this file. Retail's copies stand after the first function that uses each.
 inline u32 cf::CfGameManager::getVoiceFlag5D() { return gmVoiceFlag5D; }
 
-inline u8 cf::CfGameManager::getVoiceFlag6D() { return gNandTeardownByte; }
-
 inline bool cf::CfGameManager::isAllEventsDone() {
     return gNandTeardownFlag != 0;
 }

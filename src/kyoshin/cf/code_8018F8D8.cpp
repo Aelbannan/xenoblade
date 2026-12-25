@@ -370,7 +370,7 @@ int CfResBuffer::clearOrFwd25(u16 p1, u32 p2, u32* p3, u32 p4) {
 static inline void restorePartyPlacement() {
     if (gmGameFlags & 0x100000) {
         CfNandPartySnapshot* snapshot = NandPartySnap();
-        u8 tag = gNandTeardownByte;
+        u8 tag = cf::CfGameManager::getVoiceFlag6D();
         for (int i = 0; i < 3; i++) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
             if (player != 0) {
@@ -385,31 +385,33 @@ static inline void restorePartyPlacement() {
 }
 
 
+// Rebuild the parameters of every character in the party list.
+static inline void refreshPartyParams() {
+    int* slotList = cf::CtrlObjectParamWork::getSlots()->ids.all;
+    for (int i = 0; i < 9; i++) {
+        u32 entry = slotList[i];
+        if (entry == 0) continue;
+        cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry((u16)entry);
+        data->recollectArtsRows();
+        data->mParam.updateStats(NULL);
+        data->mParam.fillHpAndValue08(1);
+        data->syncParamFromActor();
+    }
+}
+
 // Party-rebuild event: reposition/notify all players from the shared offset
 // table, refresh the nine party slots, then raise the rebuild task events.
 int CfResBuffer::partyRebuild(u16 p1, u32 p2, u32* p3, u32 p4) {
     // Selector byte defaults to 0 and is only loaded when bit20 is set.
     u32 selectId = 0;
     if (gmGameFlags & 0x100000) {
-        selectId = gNandTeardownByte;
+        selectId = cf::CfGameManager::getVoiceFlag6D();
     }
     cf::CfObjectMove* found = cf::CfGameManager::spawnParty(
         gmLeaderId, &mManager->mWarpPos, selectId, mManager->mWarpYaw);
     restorePartyPlacement();
 
-    // Refresh every occupied party slot: resolve its character data, reset
-    // the two display sub-object modes (+0x17C slots 0xA4/0xA8) and sync.
-    cf::CtrlObjectParamEntry* data;
-    int* slotList = cf::CtrlObjectParamWork::getSlots()->ids.all;
-    for (int i = 0; i < 9; i++) {
-        u32 entry = slotList[i];
-        if (entry == 0) continue;
-        data = cf::CtrlObjectParamWork::getCharEntry((u16)entry);
-        data->recollectArtsRows();
-        data->mParam.updateStats(NULL);
-        data->mParam.fillHpAndValue08(1);
-        data->syncParamFromActor();
-    }
+    refreshPartyParams();
 
     if (found != 0) {
         pushBackwards(0xe, 1, 1, 0, 0);

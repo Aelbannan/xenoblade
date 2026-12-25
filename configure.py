@@ -607,7 +607,7 @@ config.libs = [
             Object(Matching, "kyoshin/menu/CMenuShopBuy.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/menu/code_8018C5FC.cpp"),
             Object(Matching, "kyoshin/cf/CfResPcImpl.cpp"),
-            Object(NonMatching, "kyoshin/cf/code_8018F8D8.cpp"),
+            Object(Matching, "kyoshin/cf/code_8018F8D8.cpp"),
             Object(Matching, "kyoshin/cf/CfChainPick.cpp"),
             Object(Matching, "kyoshin/menu/CMenuPTState.cpp"),
             Object(Matching, "kyoshin/cf/code_80194310.cpp"),

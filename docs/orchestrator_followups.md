@@ -8639,3 +8639,6 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - Elements with a variable index given to nw4r VEC3 functions are written (VEC3*)&arr[i] everywhere. Retail shows this form wherever the two forms differ (10 functions of 18 measured); in the others it is uniformity.
 - 23 FmtRow functions of CArtsInfo, six sort functions and CfObjectImplPc::createPcEffect are named after the column, stat or getter in their bodies (guesses). Rows with equal bodies or constants keep their numbers.
 - Left on evidence: MpfDrawWalkConfig as u8* (typed, paintDrawNode differs in 20 forms), Coli_GetWorkArea as u32*, getResourceBase as void*.
+## Batch 143 (2026-12-25)
+
+- CfResBuffer::partyRebuild matches and code_8018F8D8 is finished. restorePartyPlacement reads the byte through CfGameManager::getVoiceFlag6D(), a weak function in retail (US and JP) and so an inline; its body now stands in the class. The slot loop is an inline of its own (refreshPartyParams, name and existence are guesses: without it 12 rows). partyMove uses the same restorePartyPlacement and stays exact.

@@ -41,7 +41,7 @@ cf::CfObjEnumList::CfObjEnumList() {
 // point a new mObjList.mItems slot at it.
 void cf::CfObjEnumList::appendEnumEntries(cf::CfObjEnumList* src) {
     for (u32 i = 0; i < src->mObjList.mCount; i++) {
-        mObjInfo.push_back(*src->mObjList.mItems[i]);
+        mObjInfo.push_back(*src->mObjList[i]);
         // Post-increment: single mObjList.mCount load feeds both the slot address
         // and the stored-back count (a separate count statement would force
         // an aliasing reload).
@@ -646,26 +646,26 @@ u32 cf::CfObjEnumList::findFirstCleanObjectId() {
     }
     int last = count - 1;
     for (int i = (last + 1) % count; last != i; i = (i + 1) % mObjList.size()) {
-        if ((mObjList.mItems[i]->mMarks & 0x70) == 0) {
-            return mObjList.mItems[i]->objectId;
+        if ((mObjList[i]->mMarks & 0x70) == 0) {
+            return mObjList[i]->objectId;
         }
     }
-    if (mObjList.mItems[last]->mMarks & 0x70) {
+    if (mObjList[last]->mMarks & 0x70) {
         return 0;
     }
-    return mObjList.mItems[last]->objectId;
+    return mObjList[last]->objectId;
 }
 
 u32 cf::CfObjEnumList::getObjectIdAt(int index) {
-    return mObjList.mItems[index]->objectId;
+    return mObjList[index]->objectId;
 }
 
 cf::CfObject* cf::CfObjEnumList::getObjectAt(u32 idx) {
-    return mObjList.mItems[idx]->object;
+    return mObjList[idx]->object;
 }
 
 cf::CfObjEnumList::sObjInfo* cf::CfObjEnumList::getEntryAt(int index) {
-    return mObjList.mItems[index];
+    return mObjList[index];
 }
 
 // Sorts by the distance from `spot`, nearest first.
@@ -674,7 +674,7 @@ void cf::CfObjEnumList::sortEntriesByDistance(ml::CVec3* spot) {
         return;
     }
     for (u32 i = 0; i < mObjList.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = mObjList[i];
         ml::CVec3 delta = *p->object->getPosVector() - *spot;
         p->mSortValue = PSVECMag(delta);
     }
@@ -693,8 +693,8 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
 
     // Pass 1: view-space transform of each entry without the bit-0 mark.
     for (u32 i = 0; i < mObjList.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
-        cf::CfObject* obj = p->object;
+        cf::CfObject* obj = mObjList[i]->object;
+        cf::CfObjEnumList::sObjInfo* p = mObjList[i];
         if ((p->mMarks & 1) != 0) {
             continue;
         }
@@ -709,7 +709,7 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
     // stays an int; the int->float conversion happens inside the loop.
     s16 half = vf->getRect().mSize.x / 2;
     for (u32 i = 0; i < mObjList.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = mObjList[i];
         p->mSortValue = p->mScreenPos.x - (float)half;
     }
 
@@ -719,13 +719,13 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
 
     // Pass 4: find the unmarked entry nearest the screen centre (smallest
     // |sort value|, truncated to int), seeded from entry 0.
-    int nearest = (int)ml::math::abs(mObjList.mItems[0]->mSortValue);
+    int nearest = (int)ml::math::abs(mObjList[0]->mSortValue);
     u32 start = 0;
     for (u32 i = 0; i < mObjList.mCount; i++) {
-        if (mObjList.mItems[i]->mMarks & 0x70) {
+        if (mObjList[i]->mMarks & 0x70) {
             continue;
         }
-        float c = ml::math::abs(mObjList.mItems[i]->mSortValue);
+        float c = ml::math::abs(mObjList[i]->mSortValue);
         if (nearest > c) {
             nearest = (int)c;
             start = i;
@@ -738,7 +738,7 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
 
     mObjList.mCount = 0;
     for (u32 i = 0; i < ctx.mCount; i++) {
-        mObjList.push_back(ctx.mItems[(start + i) % ctx.mCount]);
+        mObjList.push_back(ctx[(start + i) % ctx.mCount]);
     }
 }
 
@@ -748,7 +748,7 @@ void cf::CfObjEnumList::resortByActorValue() {
         return;
     }
     for (u32 i = 0; i < mObjList.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = mObjList.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = mObjList[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor != NULL) {
             p->mSortValue = actor->getHp();
@@ -778,7 +778,7 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
 
     mObjList.mCount = 0;
     for (u32 i = 0; i < ctx.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObject* obj = p->object;
         ml::CVec3 points[2];
         ml::CMat34* mtx = obj->getMoveNodeMatrix();
@@ -850,7 +850,7 @@ void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* eye, u32 options) {
     mObjList.mCount = 0;
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObject* objView =
             p->object;
         ml::CMat34* v = objView->getEffectPointMatrix(0x64);
@@ -891,7 +891,7 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
 
     mObjList.mCount = 0;
     for (u32 i = 0; i < ctx.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObject* obj = p->object;
         cf::CfObjectMove* aux = getMoveObject(obj);
         // Three stacked delta temps (address-taken array keeps the middle
@@ -937,7 +937,7 @@ void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
 
     mObjList.mCount = 0;
     for (u32 i = 0; i < ctx.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObject* obj = p->object;
         float targetDist = range;
         cf::CfObjectMove* aux = getMoveObject(obj);
@@ -981,7 +981,7 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
 
     mObjList.mCount = 0;
     for (u32 i = 0; i < ctx.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObject* obj = p->object;
         float targetDist = range;
         cf::CfObjectMove* aux = getMoveObject(obj);
@@ -1052,7 +1052,7 @@ void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
     ml::CVec3 pb = ml::CMat33().setRotY(angle) * ml::CVec3(0.0f, 0.0f, range) + *spot;
 
     for (u32 i = 0; i < ctx.mCount; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObject* obj = p->object;
         cf::CfObjectMove* aux = getMoveObject(obj);
         float dist = distToSegmentXZ(*obj->getPosVector(), pa, pb);
@@ -1095,7 +1095,7 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag, u32 flags) {
     OBJ_LIST ctx = mObjList;
 
     mObjList.mCount = 0;
-    cf::CfObjEnumList::sObjInfo** it = &ctx.mItems[0];
+    cf::CfObjEnumList::sObjInfo** it = &ctx[0];
     u32 invert = flags & 2;       // accept-hit instead of reject-hit
     u32 appendMarked = flags & 1; // re-append 0x70-marked entries
     u32 n = ctx.mCount;
@@ -1135,7 +1135,7 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag1, u32 tag2, u32 options) {
     mObjList.mCount = 0;
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
@@ -1170,7 +1170,7 @@ void cf::CfObjEnumList::filterActorStatus(u32 kind, u32 options) {
     mObjList.mCount = 0;
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
@@ -1203,7 +1203,7 @@ void cf::CfObjEnumList::filterActorStatus(u32 kind1, u32 kind2, u32 options) {
     mObjList.mCount = 0;
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
@@ -1242,7 +1242,7 @@ void cf::CfObjEnumList::filterValueBelow(u32 flags, float threshold) {
     mObjList.mCount = 0;
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
@@ -1278,7 +1278,7 @@ void cf::CfObjEnumList::filterValueAtLeast(u32 flags, float threshold) {
     mObjList.mCount = 0;
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
@@ -1310,7 +1310,7 @@ void cf::CfObjEnumList::filterValue2Below(u32 flags, float threshold) {
     mObjList.mCount = 0;
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
@@ -1341,7 +1341,7 @@ void cf::CfObjEnumList::filterValue2AtLeast(u32 flags, float threshold) {
     mObjList.mCount = 0;
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
@@ -1372,7 +1372,7 @@ void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
     mObjList.mCount = 0;
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
@@ -1411,7 +1411,7 @@ void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
     bool flagBit1 = flags & 2;
     bool flagBit2 = flags & 4;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
@@ -1450,7 +1450,7 @@ void cf::CfObjEnumList::filterHasRival(u32 actorId, u32 options) {
     mObjList.mCount = 0;
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
@@ -1500,7 +1500,7 @@ void cf::CfObjEnumList::filterArtsGroup(int group, u32 options) {
     mObjList.mCount = 0;
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
@@ -1541,7 +1541,7 @@ void cf::CfObjEnumList::filterArtsKind(u32 options) {
     mObjList.mCount = 0;
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
         if (actor == 0) {
             continue;
@@ -1580,7 +1580,7 @@ void cf::CfObjEnumList::removeMarked() {
     mObjList.mCount = 0;
     u32 n = ctx.mCount;
     for (u32 i = 0; i < n; i++) {
-        cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
+        cf::CfObjEnumList::sObjInfo* p = ctx[i];
         if ((p->mMarks & 0x70) == 0) {
             mObjList.push_back(p);
         }
@@ -1592,14 +1592,14 @@ void cf::CfObjEnumList::removeMarked() {
 // objectId, or 0 if the whole cycle is flagged.
 u32 cf::CfObjEnumList::findNextCleanObjectId(int index) {
     for (int i = (index + 1) % mObjList.size(); index != i; i = (i + 1) % mObjList.size()) {
-        if ((mObjList.mItems[i]->mMarks & 0x70) == 0) {
-            return mObjList.mItems[i]->objectId;
+        if ((mObjList[i]->mMarks & 0x70) == 0) {
+            return mObjList[i]->objectId;
         }
     }
-    if (mObjList.mItems[index]->mMarks & 0x70) {
+    if (mObjList[index]->mMarks & 0x70) {
         return 0;
     }
-    return mObjList.mItems[index]->objectId;
+    return mObjList[index]->objectId;
 }
 
 // findPrevCleanObjectId: search backward from (index + count - 1) mod count for the
@@ -1607,14 +1607,14 @@ u32 cf::CfObjEnumList::findNextCleanObjectId(int index) {
 // objectId, or 0 if the whole cycle is flagged.
 u32 cf::CfObjEnumList::findPrevCleanObjectId(int index) {
     for (int i = (index + mObjList.size() - 1) % mObjList.size(); index != i; i = (i + mObjList.size() - 1) % mObjList.size()) {
-        if ((mObjList.mItems[i]->mMarks & 0x70) == 0) {
-            return mObjList.mItems[i]->objectId;
+        if ((mObjList[i]->mMarks & 0x70) == 0) {
+            return mObjList[i]->objectId;
         }
     }
-    if (mObjList.mItems[index]->mMarks & 0x70) {
+    if (mObjList[index]->mMarks & 0x70) {
         return 0;
     }
-    return mObjList.mItems[index]->objectId;
+    return mObjList[index]->objectId;
 }
 
 // name-guess. The registers of probePartnerSegment show the subtraction there inside one more inline function than a

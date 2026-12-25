@@ -8647,3 +8647,6 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - `CFT_Ycc420plnToY84C44`: the step local carries three values (forced by the registers). The four `stfdu` go through `cft_Stfdu`, a one-instruction asm helper like `cft_Dcbz`/`cft_Dcbt` in the same file. C stores leave exactly those four instructions different, because the compiler joins their steps. The unit stays NonMatching: 0x48 bytes of `.rodata` belong to colour converters that the linker dropped.
 - `sfmpv_DecodePicAtr`: the one-case `switch` in `sfmpv_ReformTc` is a guess, a `goto` compiles to the same code. The helper split is needed for automatic inlining.
 - `CErrMesSub::playVoice`: the mark is written through `u8& blocksView` in all three loops. Only the third loop needs it, the code is the only evidence. The order of the four size constants in `.sdata2` is not explained.
+
+## Batch 147
+- `CfObjEnumList::sortEntriesByScreenX` matches and the unit is finished. The entries are read through the existing `fixvector::operator[]`, object first, then the entry pointer. All functions of the file now use the operator in place of `mItems[]`, and all stay exact. The order of the two reads in pass 1 is known from the registers only.

@@ -532,7 +532,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CtrlAct.cpp"),
             Object(Matching, "kyoshin/cf/CBattleManager.cpp", extra_cflags=["-inline noauto"]),  # inlining would swallow handleMoveType45, which retail calls
             Object(Matching, "kyoshin/cf/code_800F42AC.cpp"),
-            Object(NonMatching, "kyoshin/cf/CfObjectEnumList.cpp"),
+            Object(Matching, "kyoshin/cf/CfObjectEnumList.cpp"),
             Object(Matching, "kyoshin/cf/CfObjectSelectorObj.cpp"),
             Object(Matching, "kyoshin/CMainMenu.cpp"),
             Object(Matching, "kyoshin/menu/CMenuArtsSelect.cpp"),

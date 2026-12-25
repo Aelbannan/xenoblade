@@ -1,5 +1,5 @@
 #include "kyoshin/harness_catalog.hpp"
-#include "monolib/coli/code_804B2FF0.hpp"
+#include "monolib/coli/ColiShape.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/CfGimmickLock.hpp"

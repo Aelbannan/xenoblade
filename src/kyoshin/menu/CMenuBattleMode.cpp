@@ -8,7 +8,7 @@
 #include "kyoshin/cf/object/CAIAction.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/code_800F42AC.hpp"
+#include "kyoshin/cf/CVisionSub.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/CScn.hpp"

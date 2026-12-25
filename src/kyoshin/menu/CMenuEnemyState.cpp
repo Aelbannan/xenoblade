@@ -1,6 +1,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfPopManager.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/menu/CMenuEnemyState.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"

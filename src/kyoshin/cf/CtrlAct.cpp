@@ -3,7 +3,7 @@
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/chain/CChainApi.hpp"
-#include "monolib/coli/code_804B2FF0.hpp"
+#include "monolib/coli/ColiShape.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/scn/CScn.hpp"

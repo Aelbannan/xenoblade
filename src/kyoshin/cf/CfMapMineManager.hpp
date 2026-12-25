@@ -25,7 +25,7 @@ class CScn;
 #include "monolib/util/MemManager.hpp"
 #include "monolib/math/Random.hpp"
 #include "monolib/core/CPadManager.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CfMapObjList.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"

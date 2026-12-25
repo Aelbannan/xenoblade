@@ -7,7 +7,7 @@
 #include <revolution/MTX.h>
 #include <nw4r/math/math_types.h>
 #include <nw4r/db/db_assert.h>
-#include "monolib/effect/code_804CC2B8.hpp"
+#include "monolib/effect/EffectScene.hpp"
 #include "monolib/scn/ScnColiHits.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 

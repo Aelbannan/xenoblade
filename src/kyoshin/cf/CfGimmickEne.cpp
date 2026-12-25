@@ -15,7 +15,7 @@
 #include "monolib/scn/CScnNw4r.hpp"
 #include <nw4r/g3d/g3d_scnproc.h>
 #include <revolution/GX.h>
-#include "monolib/scn/code_804BC9EC.hpp"
+#include "monolib/scn/CScnColiHandle.hpp"
 
 // Motion states, indexed by mMode.
 static void (cf::CfGimmickEne::*sStateFuncs[])() = {

@@ -7,7 +7,7 @@
 #include "monolib/scn/CScnItemPool.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/util/CPathUtil.hpp"
-#include "monolib/scn/code_804BC9EC.hpp"
+#include "monolib/scn/CScnColiHandle.hpp"
 
 CScnItemId::CScnItemId(CScn* pParent, const char* name, UNKTYPE* data)
     : CScnItem(pParent, 5), mName(name), mResData(data) {

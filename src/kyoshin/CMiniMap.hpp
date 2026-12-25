@@ -39,10 +39,10 @@ extern const char* sMiniMapLayoutNames[];
 
 #include "kyoshin/CTaskGame.hpp"
 
-#include "kyoshin/code_801F3BE0.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-#include "kyoshin/code_801862C0.hpp"
+#include "kyoshin/CArtsSelectContainer.hpp"
 
 namespace cf {
 class CfObjectColl;

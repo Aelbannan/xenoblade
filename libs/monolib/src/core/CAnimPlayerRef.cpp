@@ -6,11 +6,11 @@
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
 #include <math.h>
-#include "monolib/effect/code_804CC2B8.hpp"
-#include "monolib/effect/code_804D854C.hpp"
+#include "monolib/effect/EffectScene.hpp"
+#include "monolib/effect/EffectDrawCtx.hpp"
 #include "monolib/effect/CERand.hpp"
 #include "monolib/math/CVec3.hpp"
-#include "monolib/core/code_804F0258.hpp"
+#include "monolib/core/TexMtxSrc.hpp"
 #include "monolib/core/CLytBind.hpp"
 #include "libs/monolib/src/scn/IEffectAct.hpp"
 #include "monolib/math/CCol4.hpp"

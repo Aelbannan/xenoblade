@@ -228,11 +228,11 @@ Generated from target registry.
 
 - src/kyoshin/cf/chain/CChainTime.cpp
 
-- src/kyoshin/cf/code_801C2C14.cpp
+- src/kyoshin/cf/FxSoundSlot.cpp
 
 - src/kyoshin/cf/object/CfObjectPoint.cpp
 
-- src/kyoshin/code_802B9064.cpp
+- src/kyoshin/BattleGaugeTierVoiceGate.cpp
 
 - src/kyoshin/help/CHelp_ArtsAttack.cpp
 
@@ -274,9 +274,9 @@ Generated from target registry.
 
 - libs/monolib/src/effect/CETrail.cpp
 
-- libs/monolib/src/effect/code_804D9274.cpp
+- libs/monolib/src/effect/CERandMtx.cpp
 
-- libs/monolib/src/effect/code_804DB938.cpp
+- libs/monolib/src/effect/CERot.cpp
 
 - libs/monolib/src/lib/CLayoutRegionScope.cpp
 
@@ -343,7 +343,7 @@ Generated from target registry.
 
 - libs/monolib/src/scn/CWalker.cpp
 
-- libs/monolib/src/scn/code_8049431C.cpp
+- libs/monolib/src/scn/ExtendedTexObj.cpp
 
 - libs/monolib/src/work/CEvent1.cpp
 

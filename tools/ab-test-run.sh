@@ -7,7 +7,7 @@ TUS=(
   --tu RVL_SDK/src/revolution/bte/stack/l2cap/l2c_api
   --tu CriWare/src/sofdec/mwply/mwsfdply
   --tu kyoshin/plugin/pluginUnit
-  --tu kyoshin/code_800AA008
+  --tu kyoshin/ResToken
 )
 
 CONFIGS=(

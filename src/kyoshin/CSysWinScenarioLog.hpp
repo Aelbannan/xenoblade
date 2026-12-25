@@ -71,7 +71,7 @@ extern u16  gmMapId;          // current area id (driveAwardCounters gate)
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-#include "kyoshin/code_8028130C.hpp"
+#include "kyoshin/Award.hpp"
 
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"

@@ -1,5 +1,5 @@
 """Dump .sdata2/.sdata pool contents and per-function pool references for a target/base object pair.
-usage: pooldump.py <unit-path-without-.o e.g. monolib/src/lod/LODMemMan> [--sec .sdata2]"""
+usage: pooldump.py <unit-path-without-.o e.g. monolib/src/lod/LODManager> [--sec .sdata2]"""
 import sys, struct, collections
 from elftools.elf.elffile import ELFFile
 from elftools.elf.relocation import RelocationSection

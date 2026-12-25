@@ -2,7 +2,7 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 
 #include "kyoshin/CUIBattleManager.hpp"
 #include "kyoshin/menu/CMenuBattleDamageQueue.hpp"

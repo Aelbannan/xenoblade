@@ -1,12 +1,12 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/ResToken.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
-#include "kyoshin/menu/code_8018C5FC.hpp"
+#include "kyoshin/cf/CPartyGauge.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
@@ -16,7 +16,7 @@
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/CPcEffect07.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
-#include "kyoshin/code_8028130C.hpp"
+#include "kyoshin/Award.hpp"
 
 #include "monolib/util/MemManager.hpp"
 #include <string.h>

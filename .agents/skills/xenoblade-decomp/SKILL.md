@@ -255,7 +255,7 @@ Convergence path, per symbol:
 2. **Authority = the definition, not the nicer type** — grep the defining TU for its decl;
    `extc header-drift <class>` and `tools/coop/member_check.py` report where a header is contradicted
    by retail asm (param count, static-ness, `void* self`). A "canonical" header can be the stale side
-   (`code_802405F4`: header `u32` vs real `u16`).
+   (`CamShake`: header `u32` vs real `u16`).
 3. **Fix order** — (a) conflicts no matched function depends on: plain bugs, fix the stale copy;
    (b) spelling-only clusters (`void*` vs `Class*`, `int` vs `s32`) whose definition is accepted: set
    the definition to the true type (a discarded return is free in C++), `hexdiff --symbol` it, then

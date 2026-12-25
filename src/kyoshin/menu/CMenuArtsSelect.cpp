@@ -11,7 +11,7 @@
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/code_801F3BE0.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"

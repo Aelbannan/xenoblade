@@ -13,7 +13,7 @@
 #include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/cf/CfNandManager.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
-#include "kyoshin/code_80296898.hpp"
+#include "kyoshin/CGameOption.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"

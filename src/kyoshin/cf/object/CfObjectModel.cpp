@@ -11,7 +11,7 @@
 #include <nw4r/g3d/g3d_scnmdlsmpl.h>
 #include <nw4r/db/db_assert.h>
 #include "kyoshin/cf/CfResImpl.hpp"  // complete type for delete below
-#include "kyoshin/code_801862C0.hpp"
+#include "kyoshin/CArtsSelectContainer.hpp"
 #include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"

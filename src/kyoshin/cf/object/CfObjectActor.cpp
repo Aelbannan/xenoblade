@@ -3,10 +3,10 @@
 #include "kyoshin/cf/CVision.hpp"
 #include "monolib/math/Utility.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/menu/code_8018C5FC.hpp"
+#include "kyoshin/cf/CPartyGauge.hpp"
 #include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-#include "kyoshin/code_802B8A3C.hpp"  // findObjectById imports
+#include "kyoshin/OrderConfigVoice.hpp"  // findObjectById imports
 #include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::isGlobalCamFlagSet (static member)
 #include "kyoshin/cf/CfGameManagerData.hpp"
 

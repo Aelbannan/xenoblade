@@ -15,7 +15,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include <types.h>
 #include "kyoshin/CItemBoxGrid.hpp"
-#include "kyoshin/code_800B06A4.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"

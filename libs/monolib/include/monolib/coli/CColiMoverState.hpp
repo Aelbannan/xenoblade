@@ -3,7 +3,7 @@
 #include <types.h>
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CMat34.hpp"
-#include "monolib/coli/code_804B59C8.hpp"
+#include "monolib/coli/ColiQueryState.hpp"
 #include "monolib/scn/ScnIdFile.hpp"
 
 // Collision data of the current map (the 'IDDE' file loaded by CScnColiHandle::parseChunks)
@@ -290,7 +290,7 @@ public:
     u32 getGroundMotion(ml::CVec3& pos, ml::CVec3& motion, f32* angle, u32 exclude, u32 include,
                         f32 rayLen, f32 minNormalY);
 
-    // Tree walks and what starts them (code_804BAE10).
+    // Tree walks and what starts them (CColiTriTree).
     inline void visitLeaf(ColiTreeNode* node);
     void walkSphereTree(ColiTreeNode* node);
     void walkSegTree(ColiTreeNode* node);

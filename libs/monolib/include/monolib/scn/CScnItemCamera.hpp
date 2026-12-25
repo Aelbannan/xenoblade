@@ -3,7 +3,7 @@
 #include <types.h>
 #include <monolib/math.hpp>
 #include <monolib/scn/CScnItem.hpp>
-#include <monolib/scn/code_8049F680.hpp>
+#include <monolib/scn/CamMan.hpp>
 #include <monolib/util/FixStr.hpp>
 
 /**

@@ -19,7 +19,7 @@ struct CETrailLight {
 };
 
 // Scene fog fade state (CETrailLight.cpp): Trail_SnapFog / Trail_RestoreFog
-// write it, resolveEffectFog / pushEffectFog (code_804D854C.cpp) read it.
+// write it, resolveEffectFog / pushEffectFog (EffectFog.cpp) read it.
 extern nw4r::g3d::FogData sTrailFogBackup; // fog at the start of a fade
 extern nw4r::g3d::FogData sTrailFogCur;    // fog pushed to GX
 extern s32 sTrailFogIndex;                 // scene fog index being tracked (-1: none)

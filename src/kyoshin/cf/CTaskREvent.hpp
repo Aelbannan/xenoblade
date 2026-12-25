@@ -24,7 +24,7 @@ class CScnItemCamera;
 #include "kyoshin/cf/CInfoCf.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/realtimeevt/CREvtMem.hpp"
-#include "kyoshin/code_80296898.hpp"
+#include "kyoshin/CGameOption.hpp"
 #include <revolution/wpad/WPAD.h>
 #include <revolution/vi/vi.h>
 

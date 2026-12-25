@@ -56,8 +56,8 @@ MWCC_CASES sections before re-litigating a ruled-out shape.
    4096-path limit, missing callee lemmas . → **FULL_MATCH-only**: byte-identity; match callee frontier first.
 9. Auto-unroll of rlwimi/mtctr readers — every loop form unrolls; pragmas no-op .
    → catalogue at the static cap.
-10. GQR5 mtspr setup — SOLVED 2026-12-23: an inline `OSSetGQR5` of the SDK's OSSetGQR6/7 form (code_804B59C8.hpp).
-    → six functions of code_804B59C8 match in full with it; still to apply in scn/code_8047D2AC.
+10. GQR5 mtspr setup — SOLVED 2026-12-23: an inline `OSSetGQR5` of the SDK's OSSetGQR6/7 form (ColiQueryState.hpp).
+    → six functions of CColiMoverState match in full with it; still to apply in scn/code_8047D2AC.
 11. Uncontrollable CSE / rlwimi merge direction — MWCC-internal; 8+ variants ruled out .
     → **FULL_MATCH-only**: record; byte-identity still accepts.
 12. `li`-float family — return-constant li floats above an r0-store; ~18 shapes ruled out

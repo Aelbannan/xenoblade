@@ -19,7 +19,7 @@
 #include "monolib/device/CDeviceFile.hpp"
 
 #include <string.h>
-#include "monolib/scn/code_804BC9EC.hpp"
+#include "monolib/scn/CScnColiHandle.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/CUIWindowManager.hpp"

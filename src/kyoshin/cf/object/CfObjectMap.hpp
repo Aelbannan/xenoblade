@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/ResToken.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/CfWeather.hpp"
@@ -21,7 +21,7 @@ class CScn;
 class CScnItemId;
 class CView;
 
-#include "kyoshin/code_801F3BE0.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
 namespace cf {

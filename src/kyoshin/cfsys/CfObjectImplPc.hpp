@@ -1,6 +1,6 @@
 #pragma once
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // cf::CtrlObjectParamEntry (owner)
 #include <types.h>

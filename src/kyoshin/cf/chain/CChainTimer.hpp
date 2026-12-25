@@ -2,7 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/menu/CMenuArtsSelectApi.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/chain/CChainTime.hpp"
 #include "kyoshin/cf/chain/CChainTemp.hpp"

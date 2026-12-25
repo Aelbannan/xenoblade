@@ -1,7 +1,7 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/CTagProcessorApi.hpp"
 
 #include "monolib/work/CProcess.hpp"

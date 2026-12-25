@@ -16,12 +16,12 @@ agent_units = ['kyoshin/cf/CfCamEvent_1', 'kyoshin/cf/CtrlMoveEne', 'ScheduleLis
                'monolib/src/scn/CWalkGraph', 'kyoshin/cf/CPartsChange',
                'kyoshin/action/CActParamData', 'kyoshin/cf/CfGameManager',
                'kyoshin/cf/CtrlObjectParam', 'monolib/src/core/CEffectPool',
-               'monolib/src/coli/code_804B59C8', 'kyoshin/code_800B06A4',
+               'monolib/src/coli/CColiMoverState', 'kyoshin/cf/CfObjectManager',
                'kyoshin/action/CActParamAnim', 'kyoshin/CItemBoxGrid', 'kyoshin/cf/CfCam',
                'kyoshin/code_80135FDC', 'kyoshin/cf/CItem', 'kyoshin/CEquipItemBox',
                'kyoshin/cf/CBattleManager', 'kyoshin/makecrystal/CModelDispMakeCrystal',
                'monolib/src/scn/CScnEnvLgtCtrl', 'kyoshin/CFloorMap', 'kyoshin/CArtsInfo',
-               'kyoshin/CItemBoxInfo', 'monolib/src/coli/code_804A6C60',
+               'kyoshin/CItemBoxInfo', 'monolib/src/coli/ColiLodXform',
                'monolib/src/effect/EffectScene', 'kyoshin/CItemBoxLine', 'rvl-data-2']
 
 total_unmatched_all = sum(v['total'] - v['matched'] for v in units.values())

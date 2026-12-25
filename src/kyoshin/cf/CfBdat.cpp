@@ -8,7 +8,7 @@ char gBdatPcColumn[8] = "pc1";
 #include "kyoshin/cf/CfGameManager.hpp"
 #include <cstring>
 #include "kyoshin/cf/CItemBlockApi.hpp"
-#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/ResToken.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
 cf::CfBdat::~CfBdat() {}

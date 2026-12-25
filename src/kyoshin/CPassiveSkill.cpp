@@ -1535,7 +1535,7 @@ void UI::CPassiveSkillLine::closeDispatch() {
     }
 }
 
-#include "kyoshin/code_8028130C.hpp"
+#include "kyoshin/Award.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 
 // Confirm button: answers the system window, makes the selected row the active one, opens the choice for a link slot,

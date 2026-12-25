@@ -1,8 +1,8 @@
 #pragma once
 
 #include "monolib/scn/ScnColi.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
-#include "kyoshin/code_802405F4.hpp" // CamShakeParams
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
+#include "kyoshin/CamShake.hpp" // CamShakeParams
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include <types.h>
 #include "kyoshin/cf/CfCamSymbols.hpp"

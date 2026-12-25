@@ -3,7 +3,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 
 #include "kyoshin/harness_catalog.hpp"
-#include "monolib/coli/code_804B2FF0.hpp"
+#include "monolib/coli/ColiShape.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"

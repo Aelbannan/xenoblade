@@ -14,7 +14,7 @@
 #include <revolution/OS.h>
 #include <monolib/scn/CWalkerSet.hpp>
 
-#include <monolib/coli/code_804B59C8.hpp> // OSSetGQR5
+#include <monolib/coli/ColiQueryState.hpp> // OSSetGQR5
 #include <monolib/scn/CWalker.hpp>
 #include <monolib/scn/CWalkGraph.hpp>
 

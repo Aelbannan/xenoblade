@@ -130,7 +130,7 @@ class LibTemplateRespecialize(unittest.TestCase):
                "template <>\nreslist<MinePoint>::~reslist() {\n}\n")
         self.assertEqual(n(self.K, src), 2)
 
-    def test_held_member_of_class_specialization(self):  # WRTTI3-00 code_800B06A4.cpp
+    def test_held_member_of_class_specialization(self):  # WRTTI3-00 CfObjectManager.cpp
         src = ("inline _reslist_base<cf::TboxInfo>::~_reslist_base() {\n}\n"
                "reslist<cf::TboxInfo>::~reslist() {\n}\n")
         self.assertEqual(n(self.K, src), 2)

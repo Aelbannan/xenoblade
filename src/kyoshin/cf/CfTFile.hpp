@@ -5,10 +5,10 @@
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/util/FixStr.hpp"
-#include "kyoshin/code_800AA008.hpp"  // formatToken
+#include "kyoshin/ResToken.hpp"  // formatToken
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfTime.hpp"  // play clock, used through this header by several units
-#include "kyoshin/cf/code_800C17DC.hpp"  // CmTextTable, parseTextTable
+#include "kyoshin/cf/CmTextProc.hpp"  // CmTextTable, parseTextTable
 
 namespace cf {
 

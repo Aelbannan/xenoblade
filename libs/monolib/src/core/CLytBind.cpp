@@ -18,14 +18,14 @@
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/MathConstants.hpp"
-#include "monolib/core/code_804F0258.hpp"
+#include "monolib/core/TexMtxSrc.hpp"
 #include "monolib/core/CLytBind.hpp"
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/effect/EffectScene.hpp"
 #include "monolib/device/CDeviceGX.hpp"
-#include "monolib/effect/code_804D854C.hpp"
-#include "monolib/effect/code_804DB938.hpp"
-#include "monolib/effect/code_804DD754.hpp"
+#include "monolib/effect/EffectDrawCtx.hpp"
+#include "monolib/effect/CERot.hpp"
+#include "monolib/effect/CESinCos.hpp"
 
 // [.bss] 0x80661748-0x806617C0.
 // Marker-fan vertex texcoords (centre + ring), constructed by the TU's __sinit.

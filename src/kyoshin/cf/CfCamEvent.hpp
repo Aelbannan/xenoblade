@@ -95,7 +95,7 @@ public:
 
 // Per-frame update imports.
 // cfCam_syncCamFlags -> cf::CfCamFollow::syncCamFlags
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 // cfCam_nop07C0/correctCamGround/applyToCamera -> cf::CfCamFollow methods
 class CScn;
 extern f32 sCamGroundProbeOffsetY;

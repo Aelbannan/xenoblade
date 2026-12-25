@@ -34,4 +34,4 @@ int hasBattleVoice(cf::CfObjectActor* owner);
 // Voice triggers that play a cue directly; they always return null, so the
 // callers' addVoiceThread gets nothing to queue.
 cf::CVS_THREAD* playTutorialVoice(cf::CfObjectActor* actor);                  // CTutorialList.cpp
-cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 cur, f32 prev);   // code_802B9064.cpp
+cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 cur, f32 prev);   // BattleGaugeTierVoiceGate.cpp

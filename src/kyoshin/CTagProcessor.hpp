@@ -2,7 +2,7 @@
 
 namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/menu/MenuSnd.hpp"  // MenuSndManager::stopSe
 #include <types.h>
 #include "kyoshin/CTaskGameEff.hpp"

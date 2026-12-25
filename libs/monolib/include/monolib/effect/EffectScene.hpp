@@ -8,6 +8,11 @@
 #include "monolib/math/CVec4.hpp"
 #include "monolib/core/CSchedAnimItem.hpp"
 #include "monolib/core/CLytBind.hpp"
+#include "monolib/core/CEffectPool.hpp"
+#include <nw4r/math/math_types.h>
+#include "monolib/effect/EffectNode.hpp"
+#include "monolib/effect/CERot.hpp"
+#include "monolib/effect/CETrail.hpp"
 
 struct CEffectObj;
 struct CSchedule;
@@ -146,3 +151,11 @@ struct EffectScene {
     void init(const EffSrc3* src);
 };
 
+void EffFxEmptyStub();
+
+extern const s8 sEffectPosPalette0[];
+extern const s8 sEffectPosPalette1[];
+extern s32 sCachedZMode;
+extern s32 sCachedTevMode;
+extern s32 sCachedMatColor;
+extern s32 sCachedTexGenCount;

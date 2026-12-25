@@ -199,7 +199,7 @@ struct LODColiRecord {
     u8  mPad_0C[0x1C - 0x0C];
 };
 
-// Collision side of the records (coli/code_804A6C60.cpp).
+// Collision side of the records (coli/ColiLodXform.cpp).
 void ColiLodBuildRecordMatrix(ml::CMat34* mtx, LodNode* node);
 s32 ColiLodLookupRecordBin(const LODColiRecord* record);
 

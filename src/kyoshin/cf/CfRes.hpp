@@ -282,7 +282,7 @@ inline unsigned long packShift27(unsigned long a, unsigned long b) {
     return (a & 0x7FFFFFF) | (b << 27);
 }
 
-#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/ResToken.hpp"
 
 bool stripExtension(ml::FixStr<64>& dest, const char* src);
 int getDeviceFileSize(const char* path);

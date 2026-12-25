@@ -24,7 +24,7 @@ struct CVec3;
 #include "monolib/scn/CScn.hpp"
 
 // Collision node (CColiNode) and CTaskColiManager::addNode / removeNode.
-#include "monolib/coli/code_804B2FF0.hpp"
+#include "monolib/coli/ColiShape.hpp"
 #include "monolib/coli/CColiNode.hpp"
 
 #include "kyoshin/cf/CfGameManagerData.hpp"

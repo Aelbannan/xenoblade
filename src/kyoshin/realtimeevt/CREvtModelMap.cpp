@@ -3,7 +3,7 @@
 
 #include <string.h>
 #include "monolib/lod/CTaskLOD.hpp"
-#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/ResToken.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/realtimeevt/CREvtModelMap.hpp"

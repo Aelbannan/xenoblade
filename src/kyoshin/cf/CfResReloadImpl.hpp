@@ -15,7 +15,7 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/CfResImpl.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 
 #include <nw4r/snd/snd_BasicSound.h>
 
@@ -88,4 +88,4 @@ void CfRes_stub_63990();
 // startAct is owned by kyoshin/cf/object/CfObjectMove.hpp.
 
 
-#include "kyoshin/code_801A929C.hpp"
+#include "kyoshin/CtrlWork.hpp"

@@ -1,6 +1,6 @@
 #pragma once
 #include "kyoshin/cf/CfCamSymbols.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include <types.h>
 #include <nw4r/math/math_types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"
@@ -45,7 +45,7 @@ public:
 
 
 
-#include "kyoshin/code_801F3BE0.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 

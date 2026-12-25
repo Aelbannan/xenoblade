@@ -1,6 +1,6 @@
 // CfMapMineManager - mine-point management (field collection points)
 #include "kyoshin/cf/CfCamBase.hpp"
-#include "kyoshin/code_800B06A4.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "monolib/lod/CTaskLOD.hpp"

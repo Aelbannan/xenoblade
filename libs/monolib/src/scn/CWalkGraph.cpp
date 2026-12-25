@@ -8,7 +8,7 @@
 #include <string.h>
 #include <monolib/scn/CScnItemCameraNw4r.hpp>
 #include <monolib/scn/CWalkerSet.hpp>
-#include <monolib/coli/code_804B59C8.hpp>
+#include <monolib/coli/ColiQueryState.hpp>
 
 using ml::CVec3;
 

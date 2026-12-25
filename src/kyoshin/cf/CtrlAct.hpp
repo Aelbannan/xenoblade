@@ -2,7 +2,7 @@
 #include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/CfPopManager.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/cf/CArtsSet.hpp"

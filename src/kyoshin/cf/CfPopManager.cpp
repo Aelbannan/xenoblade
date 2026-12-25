@@ -1,6 +1,6 @@
 #include "kyoshin/cf/CfAward.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
@@ -27,12 +27,12 @@
 #include "monolib/util/CPathUtil.hpp"
 #include <string.h>
 #include <algorithm>
-#include "kyoshin/code_801F3BE0.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
 #include "monolib/math/FloatUtils.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CfCam.hpp"
 #include "kyoshin/cf/CItem.hpp"
-#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/ResToken.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "monolib/scn/ScnColi.hpp"

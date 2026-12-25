@@ -6,7 +6,7 @@ namespace cf {
 class CfObject;
 }
 
-// Object lists of the object manager (code_800B06A4.cpp). The entries are the CfObject bases of the objects.
+// Object lists of the object manager (CfObjectManager.cpp). The entries are the CfObject bases of the objects.
 reslist<cf::CfObject*>* getPcObjList();     // +0xB28 party (PC) actors
 reslist<cf::CfObject*>* getEneObjList();  // +0xB48 enemy actors
 reslist<cf::CfObject*>* getNpcObjList();  // +0xB68

@@ -1,7 +1,7 @@
 // Voice thread that plays a short queue of lines.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"

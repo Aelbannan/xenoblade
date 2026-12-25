@@ -1,5 +1,5 @@
 #include "kyoshin/cf/CfCamBase.hpp"
-#include "kyoshin/code_801F3BE0.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CFloorMap.hpp"

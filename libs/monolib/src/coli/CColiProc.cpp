@@ -7,8 +7,8 @@
 #include <revolution/mtx/mtxvec.h>
 #include <cstring>
 #include "monolib/coli/CColiProc.hpp"
-#include "monolib/coli/code_804B2FF0.hpp"
-#include "monolib/coli/code_804A6C60.hpp"
+#include "monolib/coli/ColiShape.hpp"
+#include "monolib/coli/CColiObject.hpp"
 #include "monolib/util/MemManager.hpp"
 
 // Moves the query object out of the shapes: adds up the pushes and takes the object
@@ -40,7 +40,7 @@ public:
 
 CColiResCall g_coliResCall;
 
-// The node the handlers of code_804B2FF0 work on.
+// The node the handlers of ColiShape work on.
 const char* g_coliSpecTable;
 CColiBounds* g_coliBounds;
 ml::CVec3* g_coliBodyPos;

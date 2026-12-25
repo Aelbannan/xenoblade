@@ -1,7 +1,7 @@
 // Marks the bodies that hide a target, and picks battle voices.
 #include "kyoshin/CErrMesEntry.hpp"
 #include "kyoshin/ObjListAccess.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"

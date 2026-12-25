@@ -48,7 +48,7 @@ struct CtrlObjectParamSlots;
 
 
 // Typed C-linkage declaration lives in the monolib coli owner header.
-#include "monolib/coli/code_804B2FF0.hpp"
+#include "monolib/coli/ColiShape.hpp"
 
 // (The old UnkContainerIntf3E9C / UnkObj3E9C container view was deleted:
 // setClock now addresses the +0x3E9C CfObjectMove subobject directly
@@ -393,7 +393,7 @@ public:
 } // namespace cf
 
 // Object-list walkers over the manager's B48 / B68 lists (defined in
-// CfGameManager.cpp; the list heads live in kyoshin/code_800B06A4).
+// CfGameManager.cpp; the list heads live in kyoshin/cf/CfObjectManager).
 cf::CfObject* getFirstEne();
 cf::CfObject* getFirstNpc();
 cf::CfObject* getNextEne(cf::CfObject* obj);

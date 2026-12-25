@@ -3,14 +3,14 @@
 namespace cf { class CfObjectMove; }
 
 #include "monolib/scn/ScnColi.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CfCamUtil.hpp"
 #include <types.h>
 #include <monolib/math/CVec3.hpp>
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
-#include "kyoshin/code_802405F4.hpp"
+#include "kyoshin/CamShake.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "monolib/math/FloatUtils.hpp"
 

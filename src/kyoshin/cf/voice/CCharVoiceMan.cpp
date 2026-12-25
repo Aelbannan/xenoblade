@@ -30,7 +30,7 @@
 #include "kyoshin/cfsys/CfObjectImplPc.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-#include "kyoshin/code_800B06A4.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "monolib/math/Random.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"

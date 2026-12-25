@@ -106,7 +106,7 @@ enum ColiWorkFlag {
 };
 
 // The shapes of one node: a spec file, the model whose bones they follow and
-// their packed records (code_804B2FF0.hpp).
+// their packed records (ColiShape.hpp).
 class CColiWork {
 public:
     void setup(CColiProcTarget* spec, CScnItemModelNw4r* model);

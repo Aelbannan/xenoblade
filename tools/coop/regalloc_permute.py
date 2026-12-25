@@ -79,7 +79,7 @@ RESULTS_MD = REPO / "docs" / "evidence" / "regalloc" / "permute_results.md"
 # Units other agents own (coordinator scope update 2026-12-05).
 DEFAULT_EXCLUDE = (
     "kyoshin/cf/CBattleManager", "kyoshin/CItemBoxInfo", "kyoshin/CItemBoxGrid",
-    "kyoshin/CFloorMap", "kyoshin/code_800B06A4", "kyoshin/CCol6System",
+    "kyoshin/CFloorMap", "kyoshin/cf/CfObjectManager", "kyoshin/CCol6System",
     "kyoshin/cf/CfGameManager",
 )
 

@@ -2,7 +2,7 @@
 
 #include <types.h>
 
-#include "kyoshin/code_8028130C.hpp"  // tickAwardCounter2C
+#include "kyoshin/Award.hpp"  // tickAwardCounter2C
 
 // The tension of a party member: the level (0 to 4) and how far it is filled. add() goes on to the next level or back
 // to the one before; advance() runs once per second of the battle.

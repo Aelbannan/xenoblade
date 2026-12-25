@@ -8,7 +8,7 @@
 // and its owner scn/ScnColiHits.cpp. The names of the push state are guesses (name-guess).
 
 // One hit of the last query (32 of them at sColiHitList). The collision manager
-// fills them in coli/code_804B59C8.cpp.
+// fills them in coli/CColiMoverState.cpp.
 struct ScnColiHit {
     ml::CVec3 pos;      // 0x00 - hit position
     ml::CVec3 normal;   // 0x0C - hit normal

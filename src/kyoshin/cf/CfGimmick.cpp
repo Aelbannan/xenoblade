@@ -3,7 +3,7 @@
 #include <cstring>
 
 #include "kyoshin/cf/CfGimmick.hpp"
-#include "kyoshin/code_800B06A4.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CTaskGameImports.hpp"   // getInstance (CfObjectManager)
 #include "kyoshin/cf/object/CfObjectMove.hpp"

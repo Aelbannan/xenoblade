@@ -240,7 +240,7 @@ def generate_function(fn: dict, header_path: str) -> str:
 
 
 def main():
-    asm_path = 'build/us/asm/kyoshin/code_800B06A4.s'
+    asm_path = 'build/us/asm/kyoshin/cf/CfObjectManager.s'
     if not Path(asm_path).exists():
         print(f"ERROR: {asm_path} not found")
         sys.exit(1)
@@ -249,11 +249,11 @@ def main():
     print(f"Parsed {len(functions)} functions")
 
     # Generate source file
-    output = '''// Auto-generated from retail assembly for kyoshin/code_800B06A4
+    output = '''// Auto-generated from retail assembly for kyoshin/cf/CfObjectManager
 // High-level C/C++ reconstruction
 
 #include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/code_800B06A4.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 
 // Forward declarations
 UnkClass_805764CC* func_800B07E8();
@@ -269,7 +269,7 @@ u32 func_800AA2BC(u32 a, u32 b);
         output += generate_function(fn, '')
 
     # Write output
-    out_path = 'src/kyoshin/code_800B06A4.cpp.new'
+    out_path = 'src/kyoshin/cf/CfObjectManager.cpp.new'
     Path(out_path).write_text(output)
     print(f"Wrote {out_path}")
 

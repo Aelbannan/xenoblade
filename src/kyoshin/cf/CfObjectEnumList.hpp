@@ -54,7 +54,7 @@ public:
         mObjInfo.push_back(info);
         mObjList.push_back(&mObjInfo.back());
     }
-    u32 getObjCount(); // out of line in code_800B06A4.cpp (us-800ba2a0)
+    u32 getObjCount(); // out of line in CfObjectManager.cpp (us-800ba2a0)
     void appendEnumEntries(CfObjEnumList* src);
     void appendObjectById(int objectId);
     u32 findFirstCleanObjectId();
@@ -102,7 +102,7 @@ public:
 
 
 // sColiManager / ColiQuerySegment come from the monolib coli headers.
-#include "monolib/coli/code_804B2FF0.hpp"
+#include "monolib/coli/ColiShape.hpp"
 
 // Whether `pos` lies within `range` of `origin` and inside the sector of width
 // `cone` around the heading `angle`.

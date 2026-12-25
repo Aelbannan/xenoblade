@@ -11,7 +11,7 @@
 #include "monolib/math/FloatUtils.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
-#include "monolib/coli/code_804B2FF0.hpp"
+#include "monolib/coli/ColiShape.hpp"
 
 class CScn;
 class CView;

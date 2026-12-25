@@ -79,7 +79,7 @@ public:
 extern CERandomizer ceRandomizer;
 extern CERandomizerSimple ceRandomizerSimple;
 
-// Emission-vector generators (code_804D9274.cpp). `radius` is the inner radius as a 0..1 fraction.
+// Emission-vector generators (CERandMtx.cpp). `radius` is the inner radius as a 0..1 fraction.
 void cerandRandDir(ml::CVec3* out, const ml::CVec3* scale, const ml::CVec3* dir, f32 radius);
 void cerandRandBox(ml::CVec3* out, const ml::CVec3* scale, const ml::CVec3* dir, f32 radius);
 void cerandRandCylinder(ml::CVec3* out, const ml::CVec3* scale, const ml::CVec3* dir, f32 radius);

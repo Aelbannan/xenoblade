@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/ResToken.hpp"
 #include <types.h>
 #include "monolib/util/FixStr.hpp"
 #include "monolib/util/reslist.hpp"

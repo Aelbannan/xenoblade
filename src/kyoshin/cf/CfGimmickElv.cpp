@@ -9,7 +9,7 @@
 #include "monolib/math/CMat34.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "nw4r/math/math_types.h"
-#include "monolib/scn/code_804BC9EC.hpp"
+#include "monolib/scn/CScnColiHandle.hpp"
 
 
 // Motion-state handlers, indexed by mState.

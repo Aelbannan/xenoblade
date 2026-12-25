@@ -4,7 +4,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/ResToken.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -22,7 +22,7 @@
 using nw4r::math::SinFIdx;
 using nw4r::math::CosFIdx;
 #include "monolib/math/FloatUtils.hpp"
-#include "kyoshin/code_802405F4.hpp"
+#include "kyoshin/CamShake.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 using nw4r::math::Atan2FIdx;
 using nw4r::db::Warning;

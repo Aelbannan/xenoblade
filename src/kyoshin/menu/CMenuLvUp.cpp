@@ -1,7 +1,7 @@
 // The level up display.
 
 #include <nw4r/lyt/lyt_drawInfo.h>
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/code_80135FDC.hpp"

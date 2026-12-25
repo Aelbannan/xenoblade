@@ -1,9 +1,9 @@
 
 #include "kyoshin/cf/chain/CChainActorPc.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/chain/CChainTimer.hpp"
-#include "kyoshin/menu/code_8018C5FC.hpp"
+#include "kyoshin/cf/CPartyGauge.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
 #include "kyoshin/cf/CfMapItemManager.hpp"

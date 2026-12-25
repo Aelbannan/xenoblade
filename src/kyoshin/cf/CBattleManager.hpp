@@ -9,7 +9,7 @@
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
-#include "kyoshin/menu/code_8018C5FC.hpp"
+#include "kyoshin/cf/CPartyGauge.hpp"
 #include "monolib/util/reslist.hpp"
 
 namespace cf {

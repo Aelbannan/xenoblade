@@ -1,5 +1,5 @@
 #pragma once
-#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/ResToken.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include <types.h>

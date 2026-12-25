@@ -7,7 +7,7 @@
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/code_800B06A4.hpp"  // findPartyInfoOf
+#include "kyoshin/cf/CfObjectManager.hpp"  // findPartyInfoOf
 #include "kyoshin/cf/CfPopManager.hpp"  // cf::CfPartyInfo (real owner)
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"

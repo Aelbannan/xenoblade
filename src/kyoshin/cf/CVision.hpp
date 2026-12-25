@@ -60,7 +60,7 @@ namespace cf{
             reset();
         }
 
-        // Defined in kyoshin/cf/code_800F42AC.cpp.
+        // Defined in kyoshin/cf/CVisionSub.cpp.
         f32 getTimeLeft();
         f32 getRatio();
         void reset();

@@ -26,7 +26,7 @@ class CSysWinScenarioLog;
 
 #include "kyoshin/cf/CBattleManager.hpp"
 
-#include "kyoshin/code_801F3BE0.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
 
 #include "kyoshin/IUICf.hpp"
 #include "kyoshin/CBaseCur.hpp"

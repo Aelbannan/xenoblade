@@ -5,7 +5,7 @@
 
 // The game's heap regions (CF_MEM1 / CF_MEM2 / CF_BDAT), the fixed buffers cut
 // from them and the block lists for resources, stage data and preloaded maps.
-// Defined in kyoshin/code_800A75FC.cpp. The names are guesses from the callers:
+// Defined in kyoshin/KyoshinHeap.cpp. The names are guesses from the callers:
 // mostly the cf::IResInfo* class that returns a buffer as its resource base.
 class KyoshinHeap {
 public:

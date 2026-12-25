@@ -1,7 +1,7 @@
 // kyoshin/cf/CtrlPc: cf::CtrlPc (CtrlPc.hpp), the pad controller of a party
 // member. Its subclasses have their own files, CtrlPad.cpp and CtrlRemote.cpp.
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -19,7 +19,7 @@
 #include "kyoshin/cf/CArtsParam.hpp" // artsFlatIndex
 #include "kyoshin/cf/CPcEffect07.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
-#include "kyoshin/cf/code_800F42AC.hpp"
+#include "kyoshin/cf/CVisionSub.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"

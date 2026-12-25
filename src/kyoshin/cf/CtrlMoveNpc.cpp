@@ -10,7 +10,7 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/CtrlNpc.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
-#include "monolib/scn/code_804BC9EC.hpp"
+#include "monolib/scn/CScnColiHandle.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
 using cf::CtrlMoveNpc;

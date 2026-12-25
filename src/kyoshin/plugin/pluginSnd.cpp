@@ -1,5 +1,5 @@
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/code_801A929C.hpp"
+#include "kyoshin/CtrlWork.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)

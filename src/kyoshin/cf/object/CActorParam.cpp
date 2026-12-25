@@ -1,5 +1,5 @@
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
@@ -19,10 +19,10 @@
 #include "kyoshin/cf/CVision.hpp"  // TU imports formerly reached via the fat CBattleManager/chain headers
 #include "kyoshin/cf/chain/CChainActorListImports.hpp"  // TU imports formerly reached via the fat CBattleManager/chain headers
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/code_8028130C.hpp"  // scenario-log helpers (owning header)
+#include "kyoshin/Award.hpp"  // scenario-log helpers (owning header)
 #include "kyoshin/cf/CfMapItemManager.hpp"
 
-#include "kyoshin/code_8028130C.hpp"
+#include "kyoshin/Award.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/CPcEffect07.hpp"

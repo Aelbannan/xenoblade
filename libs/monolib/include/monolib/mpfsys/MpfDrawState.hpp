@@ -167,21 +167,21 @@ public:
 };
 } // namespace mpfsys
 
-// mpfsys render-state globals (.sbss).  Defined in lod/code_80471450.cpp
-// (MpfTevZModeFlags in mpfsys/code_804774D0.cpp).
+// mpfsys render-state globals (.sbss).  Defined in lod/LODMemMan.cpp
+// (MpfTevZModeFlags in mpfsys/MpfDrawStateGX.cpp).
 extern mpfsys::MpfDrawState* sMpfsysDrawState; // active layer state (set by tryAttach / initMpfDrawBuffer)
 extern u8* sMpfDrawDataBase;                       // draw-data arena base
 extern u8* sDispListPtrTableBase;                  // display-list pointer table (GX_VA_TEX5 array)
 extern nw4r::g3d::ResFile* MpfMapResFile;          // active map ResFile
 extern u16* sBillboardTexCoordTable;               // billboard texcoord table
-extern ml::CMat34 sMpfCameraRotMatrix;             // world matrix without the translation (code_804774D0)
+extern ml::CMat34 sMpfCameraRotMatrix;             // world matrix without the translation (MpfDrawStateGX)
 extern s32 MpfTevSetupState;
 extern s16 MpfBoundTextureIndex;
 extern s16 MpfGfxMode;
 extern s16 MpfFogIndex;
 extern void* sLastBillDrawData;                    // data argument of the last MPFDraw call (billboards and models)
 extern u32 MpfTevZModeFlags;                       // shared TEV/Z-mode flag state
-// Defined in mpfsys/code_804774D0.cpp (pushLayerDraw / setupMapView publish them).
+// Defined in mpfsys/MpfDrawStateGX.cpp (pushLayerDraw / setupMapView publish them).
 extern u32* sMpfDispListBitMaskTable;              // 256-bit layer flag array (MpfDrawState::mFlags)
 extern f32 sBillboardProbeScaleA;                  // 1 / |view axis|^2
 extern f32 sBillboardProbeScaleB;                  // 2 * tan(fov / 2)
@@ -189,6 +189,6 @@ extern f32 sBillboardProbeScaleB;                  // 2 * tan(fov / 2)
 // name-guess: retail reads the scale through an inline function in mpfCullMarkLayers.
 inline f32 getBillboardProbeScaleA() { return sBillboardProbeScaleA; }
 
-// Camera position and unit view direction of the current draw, defined in code_804774D0.cpp.
+// Camera position and unit view direction of the current draw, defined in MpfDrawStateGX.cpp.
 extern ml::CVec3 sMpfProbeRefVec3;  // viewpoint
 extern ml::CVec3 sColiProbeCoefVec; // view axis

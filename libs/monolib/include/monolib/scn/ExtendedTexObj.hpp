@@ -7,7 +7,7 @@
 // name-guess: ExtendedTexObj. 0x2C-byte texture-work buffer: created by
 // CScnTexWorkMan::allocBuffer (new (work mem) ExtendedTexObj) and deleted by
 // CScnTexWorkMan::release. Its ctor, dtor and copy helpers are defined in
-// code_8049431C.cpp. The GX texture object is the first member, followed by
+// ExtendedTexObj.cpp. The GX texture object is the first member, followed by
 // the work-pool bookkeeping.
 struct ExtendedTexObj {
     ExtendedTexObj(u8* image, u16 w, u16 h, u32 fmt, u32 cursor);

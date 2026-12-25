@@ -1,7 +1,7 @@
 #pragma once
 
 #include "monolib/scn/ScnColi.hpp"
-#include "monolib/scn/code_804BC9EC.hpp"
+#include "monolib/scn/CScnColiHandle.hpp"
 #include <types.h>
 #include <revolution/GX.h>
 #include <revolution/gx/GXVert.h>

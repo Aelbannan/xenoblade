@@ -1,5 +1,5 @@
 #pragma once
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 
 // Declarations that only CTaskGame.cpp uses.

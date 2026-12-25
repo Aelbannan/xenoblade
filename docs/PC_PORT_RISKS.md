@@ -82,7 +82,7 @@ The blocks that do have a guard were not tested for correct fallback results.
 
 ## 3. 32-bit pointer assumptions
 
-- **Casts.** The most pointer-to-integer casts are in `code_800A75FC.cpp` (34), `CItemBoxLine.cpp` (29) and
+- **Casts.** The most pointer-to-integer casts are in `KyoshinHeap.cpp` (34), `CItemBoxLine.cpp` (29) and
   `CBattleManager.cpp` (28).
 - **Raw offsets.** 88 lines match the pattern; some are harmless arithmetic. Start with `CScnChrAnm.cpp` (16),
   `CFloorMap.cpp` (14) and `CArtsParam.cpp` (4), which step through objects by fixed byte offsets.
@@ -103,7 +103,7 @@ A 32-bit PC build would avoid most of this group at first.
   `-fno-delete-null-pointer-checks`. These are probably retail's own code.
 - **Argument evaluation order.** 8 calls in `pluginCfs.cpp` and `pluginSnd.cpp` use `idx` (or `argPos`) and its
   post-increment in one argument list. The result depends on the compiler.
-- **Returned address of a local.** `CGimmickGlobal::findPosByRow` (`code_801F3BE0.cpp:514`).
+- **Returned address of a local.** `CGimmickGlobal::findPosByRow` (`CGimmickGlobal.cpp:514`).
 - **Uninitialised on some paths.** `reloadInRange` (`radius`), `CtrlAct::snapFacingAng` (`facingPairA`), and four places
   in nw4r `snd`. Check each against retail before "fixing" it: the bug may be Nintendo's or Monolith's.
 - **Fixed address.** `MemManager::initialize` assumes MEM1 starts at `0x80000000`.
@@ -171,7 +171,7 @@ Still open:
   The other callers (`CfCam`, `CMdlDynamics`, `CPartsChange` and more) still use the stand-ins, with one pointer signature
   everywhere, so they are safe to port. Converting them is open work. `CfCam` calls these members but inlines the nw4r
   helpers, so `-inline off` for the whole file is wrong there (exact matches fell from 151 to 124). Declaring the members
-  non-inline in `CVec3.hpp` lost 51 matches in 13 units, because units such as `code_804CC2B8` do inline them.
+  non-inline in `CVec3.hpp` lost 51 matches in 13 units, because units such as `EffectScene` do inline them.
 - **`CScnLightMan` constructor.** Correct, but not matched (89%). Passing the user data costs 4 bytes, so it landed with an
   `extab` allowance (`docs/land_gate.md`).
 - **20 TUs clang cannot parse.** `summary.json` lists them.

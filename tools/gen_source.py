@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Rewrite src/kyoshin/code_800B06A4.cpp with functions in retail order."""
+"""Rewrite src/kyoshin/cf/CfObjectManager.cpp with functions in retail order."""
 import re, struct, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from tools.ppc_equivalence.elf_symbols import list_text_functions
 
-ASM_PATH = Path('build/us/asm/kyoshin/code_800B06A4.s')
-OUT_PATH = Path('src/kyoshin/code_800B06A4.cpp.new')
-RETAIL_OBJ = Path('build/us/obj/kyoshin/code_800B06A4.o')
+ASM_PATH = Path('build/us/asm/kyoshin/cf/CfObjectManager.s')
+OUT_PATH = Path('src/kyoshin/cf/CfObjectManager.cpp.new')
+RETAIL_OBJ = Path('build/us/obj/kyoshin/cf/CfObjectManager.o')
 
 
 def parse_asm():
@@ -118,11 +118,11 @@ def main():
     retail_by_off = {f.value: f for f in retail_fn}
 
     out = [
-        '// Auto-generated retail-ordered source for kyoshin/code_800B06A4',
+        '// Auto-generated retail-ordered source for kyoshin/cf/CfObjectManager',
         '// Replace stubs with high-level C/C++ during decomp.',
         '',
         '#include "kyoshin/harness_catalog.hpp"',
-        '#include "kyoshin/code_800B06A4.hpp"',
+        '#include "kyoshin/cf/CfObjectManager.hpp"',
         '',
         'UnkClass_805764CC* func_800B07E8();',
         'u32 func_800AA2BC(u32 a, u32 b);',

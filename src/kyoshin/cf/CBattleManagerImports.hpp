@@ -3,7 +3,7 @@
 // What only kyoshin/cf/CBattleManager.cpp needs.
 
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/chain/CChainImports.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"

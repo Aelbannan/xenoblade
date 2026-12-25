@@ -1,8 +1,8 @@
 
-#include "kyoshin/code_800B06A4Api.hpp"  // findPartyLeaderOf
+#include "kyoshin/cf/CfObjectManagerApi.hpp"  // findPartyLeaderOf
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
-#include "monolib/coli/code_804B2FF0.hpp"
+#include "monolib/coli/ColiShape.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include <stddef.h>

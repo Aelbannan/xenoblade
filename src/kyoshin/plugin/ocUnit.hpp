@@ -13,7 +13,7 @@
 
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 
-#include "kyoshin/code_801862C0.hpp"
+#include "kyoshin/CArtsSelectContainer.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
 void ocUnitRegist();

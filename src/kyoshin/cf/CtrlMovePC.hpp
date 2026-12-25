@@ -4,7 +4,7 @@
 #include <types.h>
 #include <revolution/MTX.h>
 #include <monolib/math/CVec3.hpp>
-#include "kyoshin/code_801F3BE0.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 
 // Parts of a member function pointer.

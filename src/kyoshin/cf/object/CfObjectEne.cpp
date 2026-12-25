@@ -10,7 +10,7 @@
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 
-#include "kyoshin/code_801F3BE0.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"

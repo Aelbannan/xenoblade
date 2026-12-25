@@ -4,7 +4,7 @@
 #include "kyoshin/cf/CfCamBase.hpp"
 
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/menu/code_8018C5FC.hpp"
+#include "kyoshin/cf/CPartyGauge.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
@@ -14,7 +14,7 @@
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
-#include "kyoshin/code_8028130C.hpp"
+#include "kyoshin/Award.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadTask.hpp"

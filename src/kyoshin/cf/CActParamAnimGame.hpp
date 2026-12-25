@@ -1,7 +1,7 @@
 #pragma once
 
 #include "monolib/util/flagword.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/action/CActParamData.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "monolib/math/CVec3.hpp"

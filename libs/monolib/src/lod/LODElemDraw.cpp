@@ -12,7 +12,7 @@
 #include "monolib/lod/LODMemMan.hpp"
 #include "monolib/lod/LODManager.hpp"
 #include "libs/monolib/src/lod/LODObjectDraw.hpp"
-#include "monolib/effect/code_804CC2B8.hpp"
+#include "monolib/effect/EffectScene.hpp"
 
 const u32 sLodMask = 0xFE;
 

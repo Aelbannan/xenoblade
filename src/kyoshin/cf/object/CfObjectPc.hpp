@@ -1,7 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 

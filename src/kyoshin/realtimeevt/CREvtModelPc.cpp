@@ -5,7 +5,7 @@
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/realtimeevt/CREvtModelPc.hpp"
-#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/ResToken.hpp"
 
 #include <cstring>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene (CScn)

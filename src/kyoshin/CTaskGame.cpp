@@ -1,6 +1,6 @@
 #include "kyoshin/CTaskGame.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
-#include "kyoshin/code_800B06A4.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "monolib/effect/EffectRoot.hpp"
 #include "monolib/scn/CScnNw4r.hpp"

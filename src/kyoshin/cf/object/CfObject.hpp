@@ -132,7 +132,7 @@ namespace cf {
         // The names of the virtuals are name-guesses: from the bodies, from the script functions that end in them
         // (plugin/ocUnit.cpp) and from the bdat columns stored through them.
         virtual ~CfObject() { release(); } //0x54
-        // Initialises the object with its driver, which the factory (code_800B06A4) creates. All versions return 1.
+        // Initialises the object with its driver, which the factory (CfObjectManager) creates. All versions return 1.
         virtual int initialize(CfObjectImpl* impl) = 0;  //0x58
         virtual void resetState() {} //0x5C (called by the constructors)
         virtual void update() = 0;  //0x60 (once per frame)

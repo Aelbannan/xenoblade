@@ -8,8 +8,8 @@
 #include "kyoshin/cf/CfCamEventManager.hpp"
 #include "kyoshin/cf/ICamControl.hpp" // cam-control dispatch helpers (owning header)
 #include "kyoshin/cf/CfTFile.hpp"
-#include "kyoshin/cf/code_800C17DC.hpp" // textDebugPrint
-#include "monolib/coli/code_804B2FF0.hpp"
+#include "kyoshin/cf/CmTextProc.hpp" // textDebugPrint
+#include "monolib/coli/ColiShape.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "monolib/scn/CScn.hpp" // CScn::getFrameDelta / Scn_SetTimeScale
 #include "monolib/util/MemManager.hpp"
@@ -21,7 +21,7 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/action/CActInput.hpp"
-#include "kyoshin/code_80296898.hpp"
+#include "kyoshin/CGameOption.hpp"
 
 #include <nw4r/math.h>
 #include <math.h>

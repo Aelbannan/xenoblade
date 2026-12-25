@@ -3,7 +3,7 @@
 // of its own: it has its own constants, strings and static initializer.
 
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/code_801A929C.hpp"
+#include "kyoshin/CtrlWork.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"

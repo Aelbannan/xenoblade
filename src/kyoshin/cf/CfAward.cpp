@@ -4,7 +4,7 @@
 #include "kyoshin/CSaveLoad.hpp"
 #include "kyoshin/cf/CfAward.hpp"
 
-#include "kyoshin/code_8028130C.hpp"
+#include "kyoshin/Award.hpp"
 
 cf::CfAward::~CfAward() {
     removeFlagEvent(this);

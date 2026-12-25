@@ -1,5 +1,5 @@
 #pragma once
-#include "kyoshin/code_802618D8.hpp"
+#include "kyoshin/StagedText.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/CfWeather.hpp"
 #include <types.h>
@@ -21,7 +21,7 @@
 #include "kyoshin/realtimeevt/CREvtMovie.hpp"
 #include "kyoshin/realtimeevt/CREvtRecord.hpp"
 #include "kyoshin/realtimeevt/CREvtModel.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "nw4r/g3d/res/g3d_resanmchr.h"

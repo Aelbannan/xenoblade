@@ -11,7 +11,7 @@
 #include "monolib/core/ScheduleList.hpp"
 #include "monolib/core/CEffectPool.hpp"
 #include "monolib/effect/CEffectObj.hpp"
-#include "monolib/effect/code_804DB938.hpp"
+#include "monolib/effect/CERot.hpp"
 
 CSchedule::CSchedule() {
     mEntries = nullptr;

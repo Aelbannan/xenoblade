@@ -62,7 +62,7 @@ struct EffectRoot {
 
 extern EffectRoot gEffectSystem;
 
-// Nothing reads what it stores (code_804C8684.cpp).
+// Nothing reads what it stores (EffCtl.cpp).
 void EffCtl_StoreFlagAndParams(u8 flag, const ml::CVec3* src);
 
 // Effect constant-table base (CEffectObj.cpp).

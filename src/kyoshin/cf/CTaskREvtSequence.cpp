@@ -4,7 +4,7 @@
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 #include <types.h>
-#include "kyoshin/code_801A929C.hpp"
+#include "kyoshin/CtrlWork.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CInfoCf.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
@@ -21,7 +21,7 @@
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/CMiniMap.hpp"
 #include "kyoshin/CUICfManager.hpp"
-#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/ResToken.hpp"
 #include "monolib/scn/CScnTexWorkMan.hpp"
 #include "monolib/scn/CScnVirtualLight.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"

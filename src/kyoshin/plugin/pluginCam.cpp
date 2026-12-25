@@ -1,14 +1,14 @@
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/plugin/pluginGame.hpp"
 #include <types.h>
-#include "kyoshin/code_802405F4.hpp" // CamShakeParams
+#include "kyoshin/CamShake.hpp" // CamShakeParams
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/plugin/pluginCam.hpp"
 #include "monolib/vm/yvm2.h"
 #include "monolib/math.hpp"
-#include "kyoshin/code_801862C0.hpp"
+#include "kyoshin/CArtsSelectContainer.hpp"
 #include "monolib/core.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
 

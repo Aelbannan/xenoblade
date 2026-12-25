@@ -137,7 +137,7 @@ public:
 
 } // namespace cf
 
-#include "kyoshin/code_801F3BE0.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
 

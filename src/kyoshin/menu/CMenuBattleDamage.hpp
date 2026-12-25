@@ -1,7 +1,7 @@
 #pragma once
 
 #include "kyoshin/IUICf.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/CErrMes.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"

@@ -2,7 +2,7 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "monolib/scn/ScnColi.hpp"
-#include "monolib/coli/code_804B2FF0.hpp"
+#include "monolib/coli/ColiShape.hpp"
 #include <nw4r/math/math_arithmetic.h>
 #include <nw4r/math/math_triangular.h>
 #include <revolution/mtx/vec.h>
@@ -15,7 +15,7 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "monolib/device/CDeviceVI.hpp"
-#include "monolib/scn/code_804BC9EC.hpp"
+#include "monolib/scn/CScnColiHandle.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 // Radii of the ground probes. They are writable data.

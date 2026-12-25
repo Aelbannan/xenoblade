@@ -1,9 +1,9 @@
 #include <types.h>
 #include "monolib/coli/CTaskColiManager.hpp"
 #include "monolib/coli/CColiNode.hpp"
-#include <monolib/coli/code_804A6C60.hpp>
+#include <monolib/coli/CColiObject.hpp>
 #include <monolib/coli/CColiProc.hpp>
-#include "monolib/coli/code_804B2FF0.hpp"
+#include "monolib/coli/ColiShape.hpp"
 #include "monolib/work/CTTask.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"

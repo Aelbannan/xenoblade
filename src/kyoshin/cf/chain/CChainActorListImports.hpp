@@ -9,11 +9,11 @@
 #include "kyoshin/cf/chain/CChainEffect.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 namespace cf { class CfObjectActor; }
 
 // Reports the chain tally thresholds (CChainChance.cpp).
 void emitChainTallyEvents(unsigned int tally);
 
-#include "kyoshin/code_8028130C.hpp"
+#include "kyoshin/Award.hpp"
 

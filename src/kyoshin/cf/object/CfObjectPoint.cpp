@@ -4,7 +4,7 @@
 #include "libs/monolib/src/scn/CScnIdMan.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
-#include "kyoshin/code_801862C0.hpp"
+#include "kyoshin/CArtsSelectContainer.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
 #include <types.h>

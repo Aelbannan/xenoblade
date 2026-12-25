@@ -3,7 +3,7 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
-#include "kyoshin/cf/code_800F42AC.hpp"
+#include "kyoshin/cf/CVisionSub.hpp"
 #include "kyoshin/realtimeevt/CREvtEffect.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/IResInfo.hpp"

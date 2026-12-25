@@ -2,7 +2,7 @@
 
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/ScnColi.hpp"
-#include "monolib/scn/code_804BC9EC.hpp"
+#include "monolib/scn/CScnColiHandle.hpp"
 #include <types.h>
 #include "monolib/util/CFlag.hpp"
 

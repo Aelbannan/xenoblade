@@ -4,7 +4,7 @@
 #include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/cf/CfSpawnPose.hpp"
 #include "kyoshin/cf/CtrlMoveBase.hpp"
-#include "monolib/coli/code_804B2FF0.hpp"
+#include "monolib/coli/ColiShape.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 
 #include "kyoshin/cf/CtrlMovePC.hpp"
@@ -20,7 +20,7 @@
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
-#include "kyoshin/code_800B06A4.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "monolib/scn/CWalker.hpp"
 
 using cf::CtrlMovePC;

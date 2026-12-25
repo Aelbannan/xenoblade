@@ -1,5 +1,5 @@
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfPopManager.hpp"
@@ -60,7 +60,7 @@ const char* sMiniMapLayoutNames[28] = {
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/code_801862C0.hpp"
+#include "kyoshin/CArtsSelectContainer.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/menu/CMenuMapSelect.hpp"

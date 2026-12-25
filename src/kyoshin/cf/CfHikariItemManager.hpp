@@ -5,7 +5,7 @@
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/cf/code_802B371C.hpp"
+#include "kyoshin/cf/CfHikariItem.hpp"
 
 class CScn;
 

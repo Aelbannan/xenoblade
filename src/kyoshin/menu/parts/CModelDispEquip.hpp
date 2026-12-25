@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/ResToken.hpp"
 #include <stdio.h>
 #include "kyoshin/CPartyMemBudget.hpp"
 #include "monolib/core/CSchedule.hpp"

@@ -4,7 +4,7 @@
 #include <monolib/scn/CScnItem.hpp>
 #include <monolib/util/FixStr.hpp>
 
-// Scene-resource helpers (scn/code_804BC9EC.cpp).
+// Scene-resource helpers (scn/CScnColiHandle.cpp).
 
 
 /**

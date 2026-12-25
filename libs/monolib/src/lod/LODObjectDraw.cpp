@@ -6,7 +6,7 @@
 #include "monolib/lod/LODGXState.hpp"
 #include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
 #include "libs/monolib/src/lod/LODObjectDraw.hpp"
-#include "monolib/scn/code_804BC9EC.hpp"
+#include "monolib/scn/CScnColiHandle.hpp"
 
 using namespace LOD;
 

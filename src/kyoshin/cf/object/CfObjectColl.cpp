@@ -1,6 +1,6 @@
 // The five shape classes stand here ahead of CfObjectColl; they share its constant pool.
 
-#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/ResToken.hpp"
 #include "monolib/math/CVec3.hpp"
 #include <nw4r/math.h>
 

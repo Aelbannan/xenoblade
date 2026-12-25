@@ -1,6 +1,6 @@
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
-#include "kyoshin/code_800B06A4.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/CfCamUtil.hpp"
 #include "kyoshin/CMiniMap.hpp"
 #include "kyoshin/cf/CfRes.hpp"
@@ -13,16 +13,16 @@
 #include "kyoshin/KyoshinHeap.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-#include "kyoshin/menu/code_8018C5FC.hpp"
+#include "kyoshin/cf/CPartyGauge.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/CfResBuffer.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "monolib/coli/code_804B2FF0.hpp"
+#include "monolib/coli/ColiShape.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CfAward.hpp"
 #include "kyoshin/cf/CTaskREvent.hpp"
-#include "kyoshin/code_801A929C.hpp"
+#include "kyoshin/CtrlWork.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "kyoshin/CTutorial.hpp"
@@ -48,7 +48,7 @@
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
-#include "kyoshin/code_801862C0.hpp"
+#include "kyoshin/CArtsSelectContainer.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CtrlPlayerObj.hpp"
 
@@ -66,17 +66,17 @@
 #include "monolib/math/FloatUtils.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CfNandManager.hpp"
-#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/ResToken.hpp"
 #include "kyoshin/cf/CTaskEnvironment.hpp"
 #include "monolib/work/CProcess.hpp"
 #include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/menu/CMenuPause.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
-#include "kyoshin/code_8028130C.hpp"
+#include "kyoshin/Award.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
-#include "kyoshin/cf/code_8018F8D8.hpp"
+#include "kyoshin/cf/CfResBufferImports.hpp"
 #include "kyoshin/help/CHelp_Exchange.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"
@@ -169,7 +169,7 @@ CfBgmEntry gmTownBgmEntry;
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/IActParamEvent.hpp"
 #include "kyoshin/menu/MenuSnd.hpp"
-#include "kyoshin/code_801F3BE0.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
@@ -185,7 +185,7 @@ inline FixStr<64>::FixStr() {
 #include "kyoshin/CFlagBuffer.hpp"
 #include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
-#include "kyoshin/code_801A929C.hpp"
+#include "kyoshin/CtrlWork.hpp"
 
 
 #include "monolib/math/CCol4.hpp"
@@ -1567,7 +1567,7 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
 
 // Two stretches of this file (here, and from spawnParty to playJumpInEffects) are compiled with
 // inlining off: retail calls every inline and template function out of line in them, while the code
-// around them expands the same functions. code_800B06A4 has four such stretches.
+// around them expands the same functions. CfObjectManager has four such stretches.
 #pragma dont_inline on  // noinline-ok: retail calls every small function of this stretch out of line
 
 void cf::CfGameManager::checkCharItems(u16 dataId) {

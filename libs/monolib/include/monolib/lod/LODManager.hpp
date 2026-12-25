@@ -78,7 +78,7 @@ public:
     void reloadChildGxLights(int childIdx);
     void registerChildSlot(CLight* light, const f32 mtx[3][4], int index);
 
-    // Model/resource slot binding (LODMemMan.cpp).
+    // Model/resource slot binding (LODManager.cpp).
     int bindResMdl(CScn* scene, u32 mdlIdx, u32 elem, const LODElemDesc* desc);
     s32 acquireResFileSlot(LODMemMan* pool, s32 id, s32* out);
     int bindModelToSlot(CScn* scene, nw4r::g3d::ResFile* resFile, u32 id,

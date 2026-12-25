@@ -8650,3 +8650,8 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 
 ## Batch 147
 - `CfObjEnumList::sortEntriesByScreenX` matches and the unit is finished. The entries are read through the existing `fixvector::operator[]`, object first, then the entry pointer. All functions of the file now use the operator in place of `mItems[]`, and all stay exact. The order of the two reads in pass 1 is known from the registers only.
+
+## Batch 148: file names
+- 59 units called code_XXXXXXXX (57 of ours, the two chain units) are named after the class or the functions they hold; list, reasons and weak guesses: free functions (ResToken, StagedText, GradQuad ...) have descriptive names. CfSoundMan.cpp is now CfSoundRecord.cpp and LODMemMan.cpp is LODManager.cpp, because the classes CfSoundMan and LODMemMan live in other files, which got those names.
+- Kept, no evidence: code_800A3B24, code_80135FDC, code_80274B20, code_8029DB60, code_803BFD20.c.
+- code_804CC2B8.hpp is folded into EffectScene.hpp, sfd_tst.hpp (included nowhere, older form of SfdTst) is deleted.

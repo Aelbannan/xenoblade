@@ -249,7 +249,7 @@ typedef struct MWSFDLibWork {
 
 extern SfdTraceCtx* gpMwPlyTraceCb;
 
-/* memory of a player (mwsfd_mem part of code_803A3AE4) */
+/* memory of a player (mwsfd_mem.c) */
 void MWSFD_FreeAll(MWSFDPLY* self);
 u8* MWSFD_Malloc(MWSFDPLY* self, s32 size);
 void MWSFD_InitMallocNum(MWSFDPLY* self);
@@ -264,7 +264,7 @@ void MWSFCRE_FreeUsr(u8* ptr);
 void MWSFCRE_SetSupplySj(MWSFDPLY* self);
 s32 MWSFCRE_ResetSfdHn(MWSFDPLY* self);
 
-/* code_8051BF50.c: creation parameters of the decoder per stream format */
+/* mwsfd_tbl.c: creation parameters of the decoder per stream format */
 extern SfdCreateCfg sSfdCondTblMode1;
 extern SfdCreateCfg sSfdCondTblMode2;
 extern SfdCreateCfg sSfdCondTblMode3;

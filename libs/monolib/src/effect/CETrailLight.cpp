@@ -7,7 +7,7 @@
 // which a single TU-wide pool would have deduplicated.  A new extabindex run
 // starts at the CETrailLight constructor (0x804DC1F0).  The fog-fade state
 // (.bss 0x8065FCA0, .sbss 0x806659B8, .sdata 0x80663B38) is only written by
-// Trail_SnapFog / Trail_RestoreFog here and read by code_804D854C and EffectRoot.
+// Trail_SnapFog / Trail_RestoreFog here and read by EffectFog and EffectRoot.
 
 #include <harness_catalog.h>
 #include "monolib/scn/CLight.hpp"
@@ -16,7 +16,7 @@
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
 #include "libs/monolib/src/effect/CETrailLight.hpp"
 #include "monolib/scn/CScnNw4r.hpp"
-#include "monolib/effect/code_804CC2B8.hpp"
+#include "monolib/effect/EffectScene.hpp"
 
 // [.bss] 0x8065FCA0-0x8065FD00: fade-start and current fog snapshots.
 nw4r::g3d::FogData sTrailFogBackup;

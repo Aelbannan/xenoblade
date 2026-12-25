@@ -1,13 +1,13 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include "monolib/math/CVec3.hpp"
 #include <nw4r/snd.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-#include "kyoshin/cf/code_801C2C14.hpp"
+#include "kyoshin/cf/FxSoundSlot.hpp"
 
 namespace cf {
 
@@ -33,7 +33,7 @@ namespace cf {
         /* 0x2C */ nw4r::snd::MemorySoundArchive mArchive;
         /* 0x17C */ nw4r::snd::SoundArchivePlayer mArchivePlayer;
 
-        inline void shutdown(); // CfSoundMan.cpp
+        inline void shutdown(); // CfSoundRecord.cpp
         void releaseRecord();
         bool loadRecordBuffer(u8* data, u32 size, u32 bufSize);
         bool commitRecordSetup(void* work, u32 workSize, u32 playableCount);
@@ -137,7 +137,7 @@ namespace cf {
 
         s32 readSlotPosition(ml::CVec3* out);
         void updateSlot();
-        inline void release(); // CfSoundMan.cpp
+        inline void release(); // CfSoundRecord.cpp
     };
 
     // Parameters of a stop or pause request.

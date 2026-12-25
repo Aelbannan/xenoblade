@@ -19,7 +19,7 @@ RUNLOG = os.path.join(ROOT, "build/pi-harness/run-20260810-135336.log")
 OUT = os.path.join(ROOT, "build/pi-harness/monitor_tu_done.log")
 TARGETS = os.path.join(ROOT, "tools/coop/targets.json")
 TUS = [
-    "monolib/src/coli/code_804A6C60",
+    "monolib/src/coli/ColiLodXform",
     "kyoshin/CItemBoxInfo",
     "kyoshin/CItemBoxGrid",
     "kyoshin/CEquipItemBox",

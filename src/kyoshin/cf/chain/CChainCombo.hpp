@@ -4,7 +4,7 @@
 
 namespace cf {
 
-// The gauge of the chain. Its functions are in code_80296E20.cpp.
+// The gauge of the chain. Its functions are in CChainGauge.cpp.
 struct CChainGauge {
     float mVal0; // 0x0
     float mVal1; // 0x4

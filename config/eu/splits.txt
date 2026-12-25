@@ -270,7 +270,7 @@ kyoshin/cf/CtrlRemote.cpp:
 	extabindex  start:0x80024760 end:0x800247F0
 	.text       start:0x8009954C end:0x8009D2CC
 
-kyoshin/cf/code_8009D2CC.cpp:
+kyoshin/cf/CtrlRemoteData.cpp:
 	extab       start:0x80008FAC end:0x8000901C
 	extabindex  start:0x800247F0 end:0x80024898
 	.text       start:0x8009D2CC end:0x8009DFD4
@@ -280,7 +280,7 @@ kyoshin/cf/CtrlObjectParam.cpp:
 	extabindex  start:0x80024898 end:0x80024A6C
 	.text       start:0x8009DFD4 end:0x800A3D90
 
-kyoshin/code_800A34C8.cpp:
+kyoshin/HeapBlockList.cpp:
 	extab       start:0x80009154 end:0x80009184
 	extabindex  start:0x80024A6C end:0x80024AB4
 	.text       start:0x800A3D90 end:0x800A43EC
@@ -290,13 +290,13 @@ kyoshin/code_800A3B24.cpp:
 	extabindex  start:0x80024AB4 end:0x80024BC8
 	.text       start:0x800A43EC end:0x800A7EC4
 
-kyoshin/code_800A75FC.cpp:
+kyoshin/KyoshinHeap.cpp:
 	extab       start:0x8000925C end:0x800093A4
 	extabindex  start:0x80024BC8 end:0x80024DB4
 	.text       start:0x800A7EC4 end:0x800AA8D4
 	.ctors      start:0x804F9FEC end:0x804F9FF0
 
-kyoshin/code_800AA008.cpp:
+kyoshin/ResToken.cpp:
 	extab       start:0x800093A4 end:0x800093C4
 	extabindex  start:0x80024DB4 end:0x80024DE4
 	.text       start:0x800AA8D4 end:0x800AB4A0
@@ -317,7 +317,7 @@ kyoshin/cf/object/CfObjectEne.cpp:
 	extabindex  start:0x80025048 end:0x80025138
 	.text       start:0x800AE12C end:0x800B0F70
 
-kyoshin/code_800B06A4.cpp:
+kyoshin/cf/CfObjectManager.cpp:
 	extab       start:0x800096AC end:0x80009B44
 	extabindex  start:0x80025138 end:0x800257A4
 	.text       start:0x800B0F70 end:0x800BA38C
@@ -360,7 +360,7 @@ kyoshin/cf/object/CfObjectPoint.cpp:
 
 	.data        start:0x8052A3B0 end:0x8052A528
 
-kyoshin/cf/code_800C17DC.cpp:
+kyoshin/cf/CmTextProc.cpp:
 	extab       start:0x8000A114 end:0x8000A14C
 	extabindex  start:0x80025E34 end:0x80025E88
 	.text       start:0x800C2224 end:0x800C298C
@@ -407,7 +407,7 @@ kyoshin/cf/CBattleManager.cpp:
 	extabindex  start:0x80026380 end:0x80026668
 	.text       start:0x800D84EC end:0x800F4D94
 
-kyoshin/cf/code_800F42AC.cpp:
+kyoshin/cf/CVisionSub.cpp:
 	extab       start:0x8000AC20 end:0x8000AC48
 	extabindex  start:0x80026668 end:0x800266A4
 	.text       start:0x800F4D94 end:0x800F5280
@@ -707,7 +707,7 @@ kyoshin/plugin/pluginBtl.cpp:
 	extabindex  start:0x80029B3C end:0x80029C14
 	.text       start:0x80186C90 end:0x80187748
 
-kyoshin/code_801862C0.cpp:
+kyoshin/CArtsSelectContainer.cpp:
 	extab       start:0x8000EAE4 end:0x8000EAEC
 	extabindex  start:0x80029C14 end:0x80029C20
 	.text       start:0x80187748 end:0x80187A00
@@ -743,7 +743,7 @@ kyoshin/menu/CMenuShopBuy.cpp:
 	extabindex  start:0x80029F44 end:0x80029FC8
 	.text       start:0x8018CC6C end:0x8018DBB0
 
-kyoshin/menu/code_8018C5FC.cpp:
+kyoshin/cf/CPartyGauge.cpp:
 	extab       start:0x8000F048 end:0x8000F060
 	extabindex  start:0x80029FC8 end:0x80029FEC
 	.text       start:0x8018DBB0 end:0x8018DF78
@@ -753,7 +753,7 @@ kyoshin/cf/CfResPcImpl.cpp:
 	extabindex  start:0x80029FEC end:0x8002A10C
 	.text       start:0x8018DF78 end:0x80190584
 
-kyoshin/cf/code_8018F8D8.cpp:
+kyoshin/cf/CfResBuffer.cpp:
 	extab       start:0x8000F14C end:0x8000F33C
 	extabindex  start:0x8002A10C end:0x8002A328
 	.text       start:0x80190584 end:0x801941D4
@@ -815,7 +815,7 @@ kyoshin/cf/CVision.cpp:
 	extabindex  start:0x8002A88C end:0x8002AA18
 	.text       start:0x801A47F8 end:0x801AAA6C
 
-kyoshin/code_801A929C.cpp:
+kyoshin/CtrlWork.cpp:
 	extab       start:0x8000FB44 end:0x8000FB8C
 	extabindex  start:0x8002AA18 end:0x8002AA84
 	.text       start:0x801AAA6C end:0x801AC454
@@ -866,12 +866,12 @@ kyoshin/menu/CMenuItemExchange.cpp:
 	extabindex  start:0x8002AFE8 end:0x8002B0D8
 	.text       start:0x801BF69C end:0x801C1064
 
-kyoshin/cf/code_801C1064.cpp:
+kyoshin/cf/CfSoundMan.cpp:
 	extab       start:0x8001047C end:0x8001057C
 	extabindex  start:0x8002B0D8 end:0x8002B18C
 	.text       start:0x801C1064 end:0x801C1C2C
 
-kyoshin/cf/CfSoundMan.cpp:
+kyoshin/cf/CfSoundRecord.cpp:
 	extab       start:0x8001057C end:0x800106E0
 	extabindex  start:0x8002B18C end:0x8002B2DC
 	.text       start:0x801C1C2C end:0x801C331C
@@ -882,7 +882,7 @@ kyoshin/cf/CfPadTask.cpp:
 	extabindex  start:0x8002B2DC end:0x8002B36C
 	.text       start:0x801C331C end:0x801C45D8
 
-kyoshin/cf/code_801C2C14.cpp:
+kyoshin/cf/FxSoundSlot.cpp:
 	extab       start:0x800107B8 end:0x80010914
 	extabindex  start:0x8002B36C end:0x8002B3E4
 	.text       start:0x801C45D8 end:0x801C4F6C
@@ -941,7 +941,7 @@ kyoshin/CScrollBar.cpp:
 	extabindex  start:0x8002C56C end:0x8002C5E4
 	.text       start:0x801F50CC end:0x801F589C
 
-kyoshin/code_801F3BE0.cpp:
+kyoshin/CGimmickGlobal.cpp:
 	extab       start:0x80012308 end:0x800123A8
 	extabindex  start:0x8002C5E4 end:0x8002C6D4
 	.text       start:0x801F589C end:0x801F6C24
@@ -1139,7 +1139,7 @@ kyoshin/cf/CfNandManager.cpp:
 	.text       start:0x8023DE1C end:0x802427CC
 	.ctors      start:0x804FA074 end:0x804FA078
 
-kyoshin/code_802405F4.cpp:
+kyoshin/CamShake.cpp:
 	extab       start:0x800161E0 end:0x80016338
 	extabindex  start:0x8002F35C end:0x8002F3EC
 	.text       start:0x802427CC end:0x802443D4
@@ -1206,12 +1206,12 @@ kyoshin/CPcKizunaChart.cpp:
 	extabindex  start:0x800301CC end:0x80030238
 	.text       start:0x80260D58 end:0x80261C5C
 
-kyoshin/code_8025FB10.cpp:
+kyoshin/cf/object/CActorParamStatusTable.cpp:
 	extab       start:0x800177E0 end:0x80017820
 	extabindex  start:0x80030238 end:0x80030298
 	.text       start:0x80261C5C end:0x80263B68
 
-kyoshin/code_802618D8.cpp:
+kyoshin/StagedText.cpp:
 	extab       start:0x80017820 end:0x80017890
 	extabindex  start:0x80030298 end:0x800302D4
 	.text       start:0x80263B68 end:0x802655C8
@@ -1325,11 +1325,11 @@ kyoshin/CSysWinScenarioLog.cpp:
 	extabindex  start:0x80031390 end:0x800313FC
 	.text       start:0x80280934 end:0x8028130C
 
-kyoshin/code_8028130C.cpp:
+kyoshin/AwardBattle.cpp:
 	extab       start:0x80018C48 end:0x80018CD8
 	extabindex  start:0x800313FC end:0x800314D4
 	.text       start:0x8028130C end:0x80283188
-kyoshin/code_80283188.cpp:
+kyoshin/AwardLevel.cpp:
 	extab       start:0x80018CD8 end:0x80018CF0
 	extabindex  start:0x800314D4 end:0x800314F8
 	.text       start:0x80283188 end:0x80283680
@@ -1379,7 +1379,7 @@ kyoshin/CSysWinSave.cpp:
 	extabindex  start:0x80031F30 end:0x80031F84
 	.text       start:0x802965B4 end:0x80296E20
 
-kyoshin/code_80296E20.cpp:
+kyoshin/CChainGauge.cpp:
 	.text       start:0x80296E20 end:0x80296E70
 
 kyoshin/realtimeevt/CREvtMovie.cpp:
@@ -1408,7 +1408,7 @@ kyoshin/cf/CHelpListHolder.cpp:
 	extabindex  start:0x8003211C end:0x80032134
 	.text       start:0x80298EA4 end:0x80299000
 
-kyoshin/code_80296898.cpp:
+kyoshin/CGameOption.cpp:
 	extab       start:0x80019CB0 end:0x80019CC8
 	extabindex  start:0x80032134 end:0x80032158
 	.text       start:0x80299000 end:0x8029917C
@@ -1476,7 +1476,7 @@ kyoshin/cf/voice/cvsys/CVS_THREAD.cpp:
 	extabindex  start:0x80032BE4 end:0x80032C44
 	.text       start:0x802A61B4 end:0x802A6624
 
-kyoshin/cf/voice/cvsys/code_802A3EF0.cpp:
+kyoshin/cf/voice/cvsys/BattleVoiceSelect.cpp:
 	extab       start:0x8001AB78 end:0x8001ABA0
 	extabindex  start:0x80032C44 end:0x80032C80
 	.text       start:0x802A6624 end:0x802A6FA4
@@ -1562,7 +1562,7 @@ kyoshin/menu/CMenuBattleChain.cpp:
 	.text       start:0x802AC2C4 end:0x802ADB08
 	.ctors      start:0x804FA09C end:0x804FA0A0
 
-kyoshin/menu/code_802ADB08.cpp:
+kyoshin/menu/CBattleChainMenuState.cpp:
 	extab       start:0x8001B140 end:0x8001B170
 	extabindex  start:0x80033148 end:0x80033190
 	.text       start:0x802ADB08 end:0x802ADD28
@@ -1638,7 +1638,7 @@ kyoshin/cf/CfHikariItemManager.cpp:
 	extabindex  start:0x800336C4 end:0x80033718
 	.text       start:0x802B509C end:0x802B618C
 
-kyoshin/cf/code_802B371C.cpp:
+kyoshin/cf/CfHikariItem.cpp:
 	extab       start:0x8001B9C0 end:0x8001BA00
 	extabindex  start:0x80033718 end:0x80033778
 	.text       start:0x802B618C end:0x802B7310
@@ -1779,12 +1779,12 @@ kyoshin/help/CHelp_ToAttack.cpp:
 	extabindex  start:0x80033B68 end:0x80033B74
 	.text       start:0x802BA500 end:0x802BA644
 
-kyoshin/code_802B8A3C.cpp:
+kyoshin/cf/voice/cvsys/CVS_THREAD_ORDER.cpp:
 	extab       start:0x8001BEE4 end:0x8001BF28
 	extabindex  start:0x80033CA0 end:0x80033CD0
 	.text       start:0x802BB4AC end:0x802BB7BC
 
-kyoshin/code_802B8D4C.cpp:
+kyoshin/OrderConfigVoice.cpp:
 	extab       start:0x8001BF28 end:0x8001BF30
 	extabindex  start:0x80033CD0 end:0x80033CDC
 	.text       start:0x802BB7BC end:0x802BB9E0
@@ -1794,7 +1794,7 @@ kyoshin/plugin/pluginVoice.cpp:
 	extabindex  start:0x80033CDC end:0x80033CE8
 	.text       start:0x802BB9E0 end:0x802BBAD4
 
-kyoshin/code_802B9064.cpp:
+kyoshin/BattleGaugeTierVoiceGate.cpp:
 	extab       start:0x8001BF38 end:0x8001BF40
 	extabindex  start:0x80033CE8 end:0x80033CF4
 	.text       start:0x802BBAD4 end:0x802BBC58
@@ -3712,7 +3712,7 @@ CriWare/src/sofdec/mwply/mwsfdsst.c:
 CriWare/src/sofdec/mwply/mwsfx_Y84C44.c:
 	.text       start:0x803A7128 end:0x803A71C4
 
-CriWare/src/sofdec/mwply/code_803A3AE4.c:
+CriWare/src/sofdec/mwply/mwsfd_mem.c:
 	.text       start:0x803A71C4 end:0x803A7330
 
 CriWare/src/sofdec/sfdcore/mpv/mpv_bdec.c:
@@ -4845,12 +4845,12 @@ monolib/src/lod/LODElemDraw.cpp:
 	.text       start:0x8046773C end:0x8046859C
 	.ctors      start:0x804FA140 end:0x804FA144
 
-monolib/src/lod/code_8046859C.cpp:
+monolib/src/lod/LODBillboardExt.cpp:
 	extab       start:0x8001DC08 end:0x8001DC10
 	extabindex  start:0x800359E0 end:0x800359EC
 	.text       start:0x8046859C end:0x80468B54
 
-monolib/src/lod/code_80468B54.cpp:
+monolib/src/lod/LODBillboard.cpp:
 	extab       start:0x8001DC10 end:0x8001DC18
 	extabindex  start:0x800359EC end:0x800359F8
 	.text       start:0x80468B54 end:0x8046910C
@@ -4873,7 +4873,7 @@ monolib/src/lod/LODSwing.cpp:
 	extabindex  start:0x80035D28 end:0x80035D88
 	.text       start:0x8046E500 end:0x80470FB0
 
-monolib/src/lod/LODMemMan.cpp:
+monolib/src/lod/LODManager.cpp:
 	extab       start:0x8001DE78 end:0x8001E01C
 	extabindex  start:0x80035D88 end:0x80035FB0
 	.text       start:0x80470FB0 end:0x80475E98
@@ -4883,7 +4883,7 @@ monolib/src/mpfsys/MpfDrawState.cpp:
 	extabindex  start:0x80035FB0 end:0x80036004
 	.text       start:0x80475E98 end:0x804774D0
 
-monolib/src/mpfsys/code_804774D0.cpp:
+monolib/src/mpfsys/MpfDrawStateGX.cpp:
 	extab       start:0x8001E054 end:0x8001E0F4
 	extabindex  start:0x80036004 end:0x800360F4
 	.text       start:0x804774D0 end:0x80478F50
@@ -5033,7 +5033,7 @@ monolib/src/scn/CScnVirtualLight.cpp:
 	.text       start:0x80495EE8 end:0x80498390
 	.ctors      start:0x804FA160 end:0x804FA164
 
-monolib/src/scn/code_8049431C.cpp:
+monolib/src/scn/ExtendedTexObj.cpp:
 	extab       start:0x8001F040 end:0x8001F068
 	extabindex  start:0x80036D90 end:0x80036DCC
 	.text       start:0x80498390 end:0x804986EC
@@ -5093,7 +5093,7 @@ monolib/src/scn/CScnCameraMan.cpp:
 	extabindex  start:0x80037114 end:0x800371A4
 	.text       start:0x8049EDA0 end:0x8049F680
 
-monolib/src/scn/code_8049F680.cpp:
+monolib/src/scn/CamMan.cpp:
 	extab       start:0x8001F570 end:0x8001F588
 	extabindex  start:0x800371A4 end:0x800371C8
 	.text       start:0x8049F680 end:0x8049FA78
@@ -5152,20 +5152,20 @@ monolib/src/vm/yvm2.c:
 monolib/src/vm/yvm_debug.c:
 	.text       start:0x804AADAC end:0x804AADBC
 
-monolib/src/coli/code_804A6C60.cpp:
+monolib/src/coli/ColiLodXform.cpp:
 	extab       start:0x8001FB34 end:0x8001FB5C
 	extabindex  start:0x800377E0 end:0x8003781C
 	.text       start:0x804AADBC end:0x804AB9D4
 
-monolib/src/coli/code_804A7878.cpp:
+monolib/src/coli/CColiObject.cpp:
 	extab       start:0x8001FB5C end:0x8001FD04
 	extabindex  start:0x8003781C end:0x80037A98
 	.text       start:0x804AB9D4 end:0x804B4858
 
-monolib/src/coli/code_804B06FC.cpp:
+monolib/src/coli/CColiAabb.cpp:
 	.text       start:0x804B4858 end:0x804B4A80
 
-monolib/src/coli/code_804B0924.cpp:
+monolib/src/coli/CColiNode.cpp:
 	extab       start:0x8001FD04 end:0x8001FDB4
 	extabindex  start:0x80037A98 end:0x80037BA0
 	.text       start:0x804B4A80 end:0x804B66D4
@@ -5180,25 +5180,25 @@ monolib/src/coli/CColiProc.cpp:
 	.text       start:0x804B66EC end:0x804B7228
 	.ctors      start:0x804FA16C end:0x804FA170
 
-monolib/src/coli/code_804B2FF0.cpp:
+monolib/src/coli/ColiShape.cpp:
 	extab       start:0x8001FDEC end:0x8001FEE8
 	extabindex  start:0x80037BF4 end:0x80037D50
 	.text       start:0x804B7228 end:0x804B9B24
 	.ctors      start:0x804FA170 end:0x804FA174
 
-monolib/src/coli/code_804B59C8.cpp:
+monolib/src/coli/CColiMoverState.cpp:
 	extab       start:0x8001FEE8 end:0x80020040
 	extabindex  start:0x80037D50 end:0x80037F18
 	.text       start:0x804B9B24 end:0x804BEF6C
 	.ctors      start:0x804FA174 end:0x804FA178
 
-monolib/src/coli/code_804BAE10.cpp:
+monolib/src/coli/CColiTriTree.cpp:
 	extab       start:0x80020040 end:0x80020090
 	extabindex  start:0x80037F18 end:0x80037F90
 	.text       start:0x804BEF6C end:0x804C0B48
 	.ctors      start:0x804FA178 end:0x804FA17C
 
-monolib/src/scn/code_804BC9EC.cpp:
+monolib/src/scn/CScnColiHandle.cpp:
 	extab       start:0x80020090 end:0x800200B0
 	extabindex  start:0x80037F90 end:0x80037FC0
 	.text       start:0x804C0B48 end:0x804C1AA8
@@ -5231,7 +5231,7 @@ monolib/src/scn/CScnEnvLgtCtrl.cpp:
 	.text       start:0x804C4D40 end:0x804CC7E0
 	.ctors      start:0x804FA184 end:0x804FA188
 
-monolib/src/effect/code_804C8684.cpp:
+monolib/src/effect/EffCtl.cpp:
 	.text       start:0x804CC7E0 end:0x804CC874
 	.ctors      start:0x804FA188 end:0x804FA18C
 
@@ -5256,12 +5256,12 @@ monolib/src/effect/CETrail.cpp:
 	extabindex  start:0x8003877C end:0x80038824
 	.text       start:0x804DADD4 end:0x804DC6C0
 
-monolib/src/effect/code_804D854C.cpp:
+monolib/src/effect/EffectFog.cpp:
 	extab       start:0x80020700 end:0x80020710
 	extabindex  start:0x80038824 end:0x8003883C
 	.text       start:0x804DC6C0 end:0x804DCC9C
 
-monolib/src/effect/code_804D8B28.cpp:
+monolib/src/effect/EffectDrawCtx.cpp:
 	extab       start:0x80020710 end:0x80020728
 	extabindex  start:0x8003883C end:0x80038860
 	.text       start:0x804DCC9C end:0x804DCF04
@@ -5271,12 +5271,12 @@ monolib/src/work/CWorkSystemCache.cpp:
 	extabindex  start:0x80038860 end:0x800388A8
 	.text       start:0x804DCF04 end:0x804DD380
 
-monolib/src/effect/code_804D9274.cpp:
+monolib/src/effect/CERandMtx.cpp:
 	extab       start:0x8002078C end:0x80020794
 	extabindex  start:0x800388A8 end:0x800388B4
 	.text       start:0x804DD380 end:0x804DD4D8
 
-monolib/src/effect/code_804D9364.cpp:
+monolib/src/effect/CERandShape.cpp:
 	extab       start:0x80020794 end:0x800207B4
 	extabindex  start:0x800388B4 end:0x800388E4
 	.text       start:0x804DD4D8 end:0x804DE22C
@@ -5323,12 +5323,12 @@ monolib/src/effect/CERand.cpp:
 	.text       start:0x804DF750 end:0x804DFC98
 	.ctors      start:0x804FA1A8 end:0x804FA1AC
 
-monolib/src/effect/code_804DB938.cpp:
+monolib/src/effect/CERot.cpp:
 	extab       start:0x8002095C end:0x8002099C
 	extabindex  start:0x80038B60 end:0x80038BC0
 	.text       start:0x804DFC98 end:0x804E1A6C
 
-monolib/src/effect/code_804DD754.cpp:
+monolib/src/effect/CESinCos.cpp:
 	extab       start:0x8002099C end:0x800209A4
 	extabindex  start:0x80038BC0 end:0x80038BCC
 	.text       start:0x804E1A6C end:0x804E1C0C
@@ -5408,17 +5408,17 @@ monolib/src/core/CLytBind.cpp:
 	.text       start:0x804F2AB4 end:0x804F47B4
 	.ctors      start:0x804FA1AC end:0x804FA1B0
 
-monolib/src/core/code_804F0258.cpp:
+monolib/src/core/GradBands.cpp:
 	extab       start:0x800210B0 end:0x800210C0
 	extabindex  start:0x8003940C end:0x80039424
 	.text       start:0x804F47B4 end:0x804F5488
 
-monolib/src/core/code_804F0F2C.cpp:
+monolib/src/core/MarkerTrail.cpp:
 	extab       start:0x800210C0 end:0x800210D8
 	extabindex  start:0x80039424 end:0x80039448
 	.text       start:0x804F5488 end:0x804F6474
 
-monolib/src/core/code_804F1F18.cpp:
+monolib/src/core/BlitTexQuad.cpp:
 	extab       start:0x800210D8 end:0x800210E8
 	extabindex  start:0x80039448 end:0x80039460
 	.text       start:0x804F6474 end:0x804F6FE8
@@ -5428,12 +5428,12 @@ monolib/src/core/CAnimPlayerRef.cpp:
 	extabindex  start:0x80039460 end:0x80039490
 	.text       start:0x804F6FE8 end:0x804F73A0
 
-monolib/src/core/code_804F2E44.cpp:
+monolib/src/core/GradQuad.cpp:
 	extab       start:0x80021108 end:0x80021118
 	extabindex  start:0x80039490 end:0x800394A8
 	.text       start:0x804F73A0 end:0x804F7EE4
 
-monolib/src/core/code_804F3988.cpp:
+monolib/src/core/DbgProj.cpp:
 	extab       start:0x80021118 end:0x80021140
 	extabindex  start:0x800394A8 end:0x800394E4
 	.text       start:0x804F7EE4 end:0x804F92D8

@@ -10,7 +10,7 @@
 #include "monolib/core/CEffectPool.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/effect/CERand.hpp"
-#include "monolib/effect/code_804DB938.hpp"
+#include "monolib/effect/CERot.hpp"
 
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CVec4.hpp"

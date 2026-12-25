@@ -9,7 +9,7 @@
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/code_80296898.hpp"
+#include "kyoshin/CGameOption.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
@@ -36,7 +36,7 @@
 #include <stdlib.h>
 #include <ctype.h>
 #include "kyoshin/cf/CItem.hpp"
-#include "monolib/scn/code_804BC9EC.hpp"
+#include "monolib/scn/CScnColiHandle.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"

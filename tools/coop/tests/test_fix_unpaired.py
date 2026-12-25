@@ -312,7 +312,7 @@ class TestFixDirectionEvidence(unittest.TestCase):
         src = ["void setErrMesLanguage(s32 lang) {", "}"]
         us = {"setErrMesLanguage": [_sym("setErrMesLanguage", 0x802B14F8)]}
         idx = FU.SourceIndex()
-        idx.extc_header_decls["setErrMesLanguage"].add("src/kyoshin/code_80296898.hpp")
+        idx.extc_header_decls["setErrMesLanguage"].add("src/kyoshin/CGameOption.hpp")
         row = self._plan("main/kyoshin/CErrMes", "setErrMesLanguage", "setErrMesLanguage__Fl", src_lines=src, us_syms=us, idx=idx)
         self.assertEqual(row.fix_type, "add_extern_c")
 

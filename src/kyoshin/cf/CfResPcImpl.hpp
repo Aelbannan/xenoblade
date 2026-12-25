@@ -1,5 +1,5 @@
 #pragma once
-#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/ResToken.hpp"
 #include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfTFile.hpp"

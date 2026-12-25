@@ -6,7 +6,7 @@
 #include <revolution/BASE.h>
 #include <revolution/OS.h>
 #include <revolution/VI.h>
-#include "monolib/scn/code_804BC9EC.hpp"
+#include "monolib/scn/CScnColiHandle.hpp"
 
 
 

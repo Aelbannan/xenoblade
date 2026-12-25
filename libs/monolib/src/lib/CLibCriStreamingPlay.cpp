@@ -4,7 +4,7 @@
 #include "monolib/core/CException.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CDeviceSC.hpp"
-#include "monolib/scn/code_8049F680.hpp"
+#include "monolib/scn/CamMan.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkControl.hpp"
 #include <revolution/VI.h>

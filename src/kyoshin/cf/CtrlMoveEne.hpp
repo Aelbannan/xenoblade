@@ -1,7 +1,7 @@
 #pragma once
 #include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/cf/CfPopManager.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include "kyoshin/cf/CtrlMoveBase.hpp"
@@ -210,10 +210,10 @@ inline f32 cf::CtrlMoveEne::getMoveRate() {
                : 0.0f;
 }
 
-#include "monolib/coli/code_804B2FF0.hpp"
+#include "monolib/coli/ColiShape.hpp"
 cf::CfPartyInfo* findPartyInfo(u32 id);
 #include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
-#include "kyoshin/code_801F3BE0.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"

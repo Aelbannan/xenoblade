@@ -14,7 +14,7 @@
 
 static float delta = 0.0f;
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "monolib/scn/code_804BC9EC.hpp"
+#include "monolib/scn/CScnColiHandle.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
 #include "kyoshin/CFlagBuffer.hpp"

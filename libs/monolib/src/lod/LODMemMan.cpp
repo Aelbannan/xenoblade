@@ -1,1918 +1,367 @@
-// Map LOD manager: which elements of a map are drawn, how they are animated, and
-// the models that are placed as elements.
+// Lights of the map LOD models, and the memory and loading of the LOD file.
 
-#include "nw4r_g3d.mch"
 #include <harness_catalog.h>
 #include "monolib/lod/LODManager.hpp"
-#include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
-#include "libs/monolib/src/lod/LODObjectDraw.hpp"
-#include "monolib/lod/LODGXState.hpp"
-#include "monolib/coli/code_804B59C8.hpp"   // OSSetGQR5, Coli_GetWorkArea
-#include "monolib/scn/ScnColi.hpp"
-#include "monolib/core/CView.hpp"           // CView::getCurrentView
-#include "nw4r/g3d/g3d_obj.h"               // nw4r::g3d::G3dObj::Destroy
-#include <string.h>                         // strlen / strcpy
-#include <math.h>                           // tan
-#include "monolib/util/MemManager.hpp"      // mtl::MemManager::deallocate
-#include "monolib/math/Random.hpp"          // ml::math::mtRand
-#include "monolib/math/Utility.hpp"         // ml::degToRad / ml::sin
-#include "monolib/device/CDeviceFile.hpp"   // CDeviceFile::cancel
-#include <nw4r/g3d/g3d_scnobj.h>            // nw4r::g3d::ScnGroup (Remove at vtable+0x3C)
-#include "monolib/work/CEventFile.hpp"   // CEventFile (global) - file-event record
-#include <nw4r/g3d/res/g3d_resfile.h>       // nw4r::g3d::ResFile::Init
-#include <nw4r/g3d/res/g3d_resmdl.h>        // nw4r::g3d::ResMdl texture-palette queries
-#include <nw4r/g3d/g3d_scnmdl.h>           // nw4r::g3d::ScnMdl::Construct
-#include <nw4r/math/math_types.h>           // nw4r::math::MTX34
-#include <nw4r/math/math_triangular.h>      // SinFIdx / CosFIdx
-#include <nw4r/g3d/g3d_scnproc.h>           // nw4r::g3d::ScnProc::Construct
-#include <revolution/mtx.h>                 // PSMTXConcat
-#include <revolution/GX.h>                  // GXInitLightColor / GXLoadLightObjImm
-#include <nw4r/db/db_assert.h>              // nw4r::db::Panic
-#include "monolib/scn/code_804BC9EC.hpp"
-#include "monolib/scn/CScnNw4r.hpp"
-#include "monolib/scn/CScnRootNw4r.hpp"
-#include "monolib/scn/CScnItemCamera.hpp"
-#include "monolib/scn/CScn.hpp"           // CScn::mItemPool (scene pool walk)
-#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
-#include "monolib/scn/CScnItemPool.hpp"
-#include "libs/monolib/src/scn/CScnLightMan.hpp"
-#include "libs/monolib/src/scn/CScnItemLight.hpp"
+#include "monolib/lod/LODMemMan.hpp"
+#include "monolib/util/MemManager.hpp"      // mtl::MemManager
+#include "monolib/device/CDeviceFile.hpp"   // CDeviceFile
+#include "monolib/work/CEventFile.hpp"      // CEventFile
+#include <revolution/GX.h>
+#include <revolution/os/OSFastCast.h>
 
-using LOD::LODChildEntry;
 using LOD::LODChildLight;
 using LOD::LODG3dMgr;
-using LOD::LODG3dSlot;
 
-// name-guess: ends a list of linked elements
-u32 sLodLinkSentinel[2] = {0x0000FFFF, 0x00000000};
-// name-guess: frames an LODAnimDesc element takes to fade in and out
-f32 sLodScaleDivisor = 90.0f;
+// File memory that is kept over map changes.
+LODFileHeader* LodMemPersistentBuffer;
 
-LOD::LODManager::LODManager() : mResFile(0) {
-    resetFrameFields();
+void LOD::LODG3dMgr::setLightScale(s16 value) {
+    mLightScale = __OSs16tof32(&value);
 }
 
-LOD::LODManager::~LODManager() {
-    nw4r::g3d::ScnGroup* group;
-    if (mOpaProc != 0) {
-        group = getScnGroupChild(mScene, 7);
-        if (!group->Empty()) {
-            group->Remove(mOpaProc);
-        }
-        mOpaProc->Destroy();
-        mOpaProc = 0;
-    }
-    if (mXluProc != 0) {
-        group = getScnGroupChild(mScene, 8);
-        if (!group->Empty()) {
-            group->Remove(mXluProc);
-        }
-        mXluProc->Destroy();
-        mXluProc = 0;
-    }
-    mScene = 0;
-    mFile = 0;
-    mG3dMgr.notifyG3dManager(0);
-    mG3dMgr.destroyAllG3dObjects();
-    mMemMan.resetManagerState();
-    mFlags &= 0x800u;
+void LOD::LODG3dMgr::initLightScales() {
+    f32 one = 1.0f;
+    mStoredLightScale = one;
+    mLightScale = one;
+    mLastChildIdx = -1;
 }
 
-// Sets up everything that is made from the file.
-void LOD::LODManager::rebuildFromSharedBuffer(LODFileHeader* file) {
-    if (mOpaProc != 0) {
-        nw4r::g3d::ScnGroup* group = getScnGroupChild(mScene, 7);
-        if (group->Size() != 0) {
-            group->Remove(mOpaProc);
-        }
-        mOpaProc->Destroy();
-        mOpaProc = 0;
-    }
-    if (mXluProc != 0) {
-        nw4r::g3d::ScnGroup* group = getScnGroupChild(mScene, 8);
-        if (group->Size() != 0) {
-            group->Remove(mXluProc);
-        }
-        mXluProc->Destroy();
-        mXluProc = 0;
-    }
-
-    mOpaProc = 0;
-    mXluProc = 0;
-    mTexPlttInfos = NULL;
-    mActiveHead = 0;
-    mActiveTail = 0;
-    mHeadClr[2] = 0;
-    mHeadClr[1] = 0;
-    mHeadClr[0] = 0;
-    mHeadSet[2] = 0;
-    mHeadSet[1] = 0;
-    mHeadSet[0] = 0;
-    mFile = file;
-
-    mElemDescs = file->getData<LODElemDesc>(file->mElemOffset);
-    mTypes = file->getData<LODTypeDesc>(file->mTypeOffset);
-    mColiRecords = file->getData<LODColiRecord>(file->mColiOffset);
-
-    if (file->mMdlFileOffset != 0) {
-        mG3dMgr.initSceneGroup(file->getData<void>(file->mMdlFileOffset), mScene);
+// Loads the lights of a group, scaled for the element that is drawn. Does nothing
+// when the group and the scale are still the same.
+void LOD::LODG3dMgr::reloadChildGxLights(int childIdx) {
+    if (childIdx == -1) return;
+    LODChildLight* p = &mChildLights[childIdx];
+    if (p->mSlotCount == 0) return;
+    if (childIdx == mLastChildIdx) {
+        if (mStoredLightScale == mLightScale) return;
     } else {
-        mG3dMgr.initSceneGroup(0, mScene);
-    }
-
-    u32 animCount = 0;
-    if (file->mAnimDescCount != 0) {
-        mAnimIndices = mFile->getData<u16>(file->mAnimOffset);
-        // The descriptors follow the indices, 4-aligned.
-        u32 indexCount = file->mElemCount;
-        if (indexCount & 1) {
-            indexCount++;
-        }
-        mAnimDescs = (LODAnimDesc*)(mAnimIndices + indexCount);
-        mAnimDescCount = file->mAnimDescCount;
-
-        LODAnimDesc* d = mAnimDescs;
-        for (int i = 0; i < file->mAnimDescCount; i++, d++) {
-            animCount += d->mElemCount;
-        }
-    } else {
-        mAnimDescs = 0;
-        mAnimIndices = 0;
-        mAnimDescCount = 0;
-    }
-
-    // Bit 0x2000: the file has texture names, bit 0x1000: they are resolved.
-    u32 texNameCount = 0;
-    if (file->mFlags & 0x10) {
-        texNameCount = mFile->getData<LODTexNameGroup>(file->mTexNameOffset)->mCount;
-        mFlags = (mFlags | 0x2000) & ~0x1000u;
-    } else {
-        mFlags &= ~0x3000u;
-    }
-
-    mMemMan.allocSecondaryBuffers(
-        file->mElemCount, file->mTypeCount, animCount, texNameCount,
-        &mElems, &mTypeChains, &mAnims, &mTexPlttInfos);
-    mMemMan.adjustBufferOffsets(file->mElemCount, file->mTypeCount, file->mSize);
-
-    LODElemDesc* e = mElemDescs;
-    LODElem* rec = mElems;
-    for (int i = 0; i < file->mElemCount; i++, rec++, e++) {
-        rec->mIndex = i;
-        rec->mFrame = 0.0f;
-        rec->mFlags = 0;
-        rec->mNearAlpha = 0xFF;
-        rec->mAlpha = 0xFF;
-        rec->mGroup = 0;
-        rec->mPrevGroup = 0;
-        rec->mEndFrame = e->mFrameCount;
-        if (e->mFlags & 4) {
-            rec->mFlags |= 0x20;
-        }
-        if (e->mFlags & 0x10) {
-            rec->mFlags |= 0x1000;
-        }
-        if (e->mFlags & 8) {
-            if (mColiRecords[e->mColiIndex].mFlags & 3) {
-                CScnColiHandle* p = getScnHandle();
-                rec->mMoverEntry = p->findMover(e->mId);
-            }
-        }
-        rec->mNextActive = (u16)sLodLinkSentinel[0];
-        if (e->mFrameCount == 0) {
-            rec->mFlags |= 0x40;
-        } else {
-            if (mActiveHead == 0) {
-                mActiveHead = rec;
-            } else {
-                mActiveTail->mNextActive = i;
-            }
-            mActiveTail = rec;
-            rec->mFlags |= 0x10000;
-        }
-    }
-
-    // Start the moving elements at a random place of their cycle.
-    if (mAnimDescCount != 0) {
-        LODAnimDesc* d = mAnimDescs;
-        LODAnimElem* o = mAnims;
-        for (int di = 0; di < mAnimDescCount; di++, d++) {
-            int n1000 = (int)d->mPeriod * 1000;
-            for (int j = 0; j < d->mElemCount; j++, o++) {
-                if (d->mFlags & 2) {
-                    o->mTime = 0.001f * ml::math::mtRand(n1000);
-                    o->mSpeed = 1.2f - 0.004 * ml::math::mtRand(100);
-                } else {
-                    o->mTime = 0.0f;
-                    o->mSpeed = 1.0f;
-                }
-            }
-        }
-    }
-
-    mElemCount = file->mElemCount;
-
-    if (file->mHasTexFile != 0) {
-        mResFile = nw4r::g3d::ResFile(mFile->getData<void>(file->mTexFileOffset));
-        mResFile.Init();
-    }
-
-    u32 size;
-    mOpaProc = nw4r::g3d::ScnProc::Construct(
-        getScnRoot45C(mScene), &size,
-        &LOD::LODManager::dispatchViewUpdate,
-        true, false, 0);
-    mXluProc = nw4r::g3d::ScnProc::Construct(
-        getScnRoot45C(mScene), &size,
-        &LOD::LODMemMan::handleViewUpdate,
-        false, true, 0);
-    mOpaProc->SetUserData(this);
-    mXluProc->SetUserData(this);
-
-    getScnGroupChild(mScene, 6)->PushBack(mOpaProc);
-    getScnGroupChild(mScene, 8)->PushBack(mXluProc);
-
-    mSubObject.initLodState();
-
-    mPlaySpeed = 1.0f;
-    mTypeFlags = 0;
-    mChannels[2] = 0.0f;
-    mChannels[1] = 0.0f;
-    mChannels[0] = 0.0f;
-    mFadeMode = 0;
-    mFlags |= 6;
-}
-
-// Shows another file.
-bool LOD::LODManager::resetAndReload(LODFileHeader* file, CScn* scene) {
-    if (mFlags & 4) {
-        if (mOpaProc != 0) {
-            nw4r::g3d::ScnGroup* group = getScnGroupChild(mScene, 7);
-            if (!group->Empty()) {
-                group->Remove(mOpaProc);
-            }
-            mOpaProc->Destroy();
-            mOpaProc = 0;
-        }
-        if (mXluProc != 0) {
-            nw4r::g3d::ScnGroup* group = getScnGroupChild(mScene, 8);
-            if (!group->Empty()) {
-                group->Remove(mXluProc);
-            }
-            mXluProc->Destroy();
-            mXluProc = 0;
-        }
-        mG3dMgr.notifyG3dManager(mScene);
-        mMemMan.cancelFileAndRelease();
-        mScene = 0;
-        mFile = 0;
-        mFlags = (mFlags & ~0x3086u) | 0x8000u;
-    }
-    mFile = 0;
-    mOpaProc = 0;
-    mXluProc = 0;
-    mTexPlttInfos = NULL;
-    mFadeSpeed = 1.0f;
-    mHeadClr[2] = 0;
-    mHeadClr[1] = 0;
-    mHeadClr[0] = 0;
-    mHeadSet[2] = 0;
-    mHeadSet[1] = 0;
-    mHeadSet[0] = 0;
-    u32 flags = mFlags | 1;
-    mScene = scene;
-    mFlags = flags;
-    mMemMan.setArchiveReadyFlag();
-    rebuildFromSharedBuffer(file);
-    return true;
-}
-
-void LOD::LODManager::resetFrameFields() {
-    f32 v0, v1;
-    v1 = 0.0f;
-    v0 = 1.0f;
-    mElems = 0;
-    mAnims = 0;
-    mElemCount = 0;
-    mFile = 0;
-    mOpaProc = 0;
-    mXluProc = 0;
-    mPaletteModel = 0;
-    mFlags = 0;
-    mHour = 9;
-    mMinute = 0;
-    mSecond = 0;
-    mChannels[2] = v1;
-    mChannels[1] = v1;
-    mChannels[0] = v1;
-    mFadeMode = 0;
-    mPlaySpeed = v0;
-    mColiLeadFrames = v0;
-    mAnimDescCount = 0;
-    mFadeSpeed = v0;
-}
-void LOD::LODManager::clearManagers() {
-    mScene = 0;
-    mFile = 0;
-    mG3dMgr.notifyG3dManager(0);
-    mG3dMgr.destroyAllG3dObjects();
-    mMemMan.resetManagerState();
-    mFlags &= 0x800;
-}
-
-// Stops drawing. With `param` the path of the file is forgotten too.
-void LOD::LODManager::teardownG3dObjects(int param) {
-    if (mOpaProc) {
-        nw4r::g3d::ScnGroup* group = getScnGroupChild(mScene, 7);
-        if (group->Size() != 0) {
-            group->Remove(mOpaProc);
-        }
-        mOpaProc->Destroy();
-        mOpaProc = 0;
-    }
-    if (mXluProc) {
-        nw4r::g3d::ScnGroup* group = getScnGroupChild(mScene, 8);
-        if (group->Size() != 0) {
-            group->Remove(mXluProc);
-        }
-        mXluProc->Destroy();
-        mXluProc = 0;
-    }
-    mG3dMgr.notifyG3dManager(mScene);
-    mMemMan.cancelFileAndRelease();
-    if (param) {
-        mMemMan.clearFlagAndResetName();
-    }
-    mScene = 0;
-    mFile = 0;
-    mFlags = (mFlags & -0x3087) | 0x8000;
-}
-
-// Per frame: loads, animates the elements and moves the swinging points. After a
-// change of the file one frame passes before the old models are destroyed.
-void LOD::LODManager::updateLodTick() {
-    u32 flags = mFlags;
-    if (!(flags & 1)) return;
-    mFlags = flags & ~0x80u;
-    mDrawFlags = 0;
-    u32 newFlags = flags & ~0x80u;
-    if (flags & 0x18000) {
-        if (newFlags & 0x10000) {
-            mFlags = newFlags & ~0x10000u;
-            mG3dMgr.destroyAllG3dObjects();
-        }
-        u32 g = mFlags;
-        if (!(g & 0x8000)) return;
-        mFlags = (g & ~0x8000u) | 0x10000u;
-        return;
-    }
-    mMemMan.driveArchiveLoadState();
-    if (!(mFlags & 4)) {
-        if (mMemMan.getFlags() & 2) {
-            rebuildFromSharedBuffer(mMemMan.getData());
-        } else {
-            return;
-        }
-    }
-    mFrameStep = mPlaySpeed * mScene->getFrameDelta();
-    if (!(mFlags & 8)) {
-        mFlags |= 0x80;
-        LODFileHeader* file = mFile;
-        LOD::LODCurve::initLodTables(mFile->getData<u8>(file->mCurveOffset));
-        LodTypeDescs = mTypes;
-        LodBufferBase = mFile;
-        if (mActiveHead != 0) {
-            int idx = mActiveHead->mIndex;
-            while ((u32)idx != sLodLinkSentinel[0]) {
-                LODElem* e = &mElems[idx];
-                updateElementAnim(e);
-                idx = e->mNextActive;
-            }
-        }
-        updateAnimElements();
-        u32 flags2 = mFlags;
-        if (flags2 & 0x600) {
-            mShrinkFrame += mFrameStep;
-            if (mShrinkFrame >= mShrinkFrames) {
-                if (flags2 & 0x400) {
-                    if (mShrinkElems[0] != 0) mShrinkElems[0]->mFlags |= 0x10;
-                    if (mShrinkElems[1] != 0) mShrinkElems[1]->mFlags |= 0x10;
-                }
-                mFlags &= ~0x600u;
-            }
-        }
-        if ((mFlags & 0x10) == 0) {
-            mSubObject.isLodActive(mTypeFlags, mFrameStep);
-        }
-    }
-}
-
-// Per view: finds the elements to draw and links them into the draw chains.
-void LOD::LODManager::updateLodLayersForView(const nw4r::math::MTX34* viewMtx, f32 fovy) {
-    if ((mFlags & 1) == 0) return;
-    if ((mFlags & 0x80) == 0) return;
-
-    f32 step = mFrameStep * mFadeSpeed;
-    if (mFlags & 0x100) {
-        // Fade in the kind selected by the mode, and the kind both modes show.
-        for (int i = 0; i < 2; i++) {
-            if (i == mFadeMode) {
-                mChannels[i] += step;
-                if (mChannels[i] > 1.0f) mChannels[i] = 1.0f;
-            } else {
-                mChannels[i] -= step;
-                if (mChannels[i] < 0.0f) mChannels[i] = 0.0f;
-            }
-        }
-        mChannels[2] += step;
-        if (mChannels[2] > 1.0f) mChannels[2] = 1.0f;
-    } else {
-        for (int i = 0; i < 3; i++) {
-            mChannels[i] -= step;
-            if (mChannels[i] < 0.0f) mChannels[i] = 0.0f;
-        }
-    }
-
-    LODFileHeader* file = mFile;
-    mTypeFlags = 0;
-    mViewPos.x = viewMtx->_03;
-    mViewPos.y = viewMtx->_13;
-    mViewPos.z = viewMtx->_23;
-    nw4r::math::MTX34 rot = *viewMtx;
-    rot._03 = 0.0f;
-    rot._13 = 0.0f;
-    rot._23 = 0.0f;
-    mViewDir.set(0.0f, 0.0f, -1.0f);
-    PSMTXMultVec(rot, mViewDir, mViewDir);
-    mViewDirInvLenSq = 1.0f / ml::CVec3::dot(mViewDir, mViewDir);
-
-    // Slopes of the view cone that linkBoxElements culls against.
-    mConeSlope = 2.0f * ml::math::sin(0.5f * ml::math::degToRad(fovy));
-    f32 rest = 90.0f - fovy;
-    if (rest > 0.0f) {
-        f32 cot = 1.0f / nw4r::math::TanRad(ml::math::degToRad(rest));
-        mConeRadiusScale = ml::math::sqrt(cot * cot + 1.0f);
-    } else {
-        mConeRadiusScale = 100.0f;
-    }
-
-    mBoxes = mFile->getData<LODBoxElem>(file->mBoxOffset);
-    mSeenBits = Coli_GetWorkArea();
-    memset(mSeenBits, 0, ((mElemCount >> 5) + 1) * sizeof(u32));
-    memset(mTypeChains, 0, file->mTypeCount * (6 * sizeof(LODElem*)));
-    mHeadClr[0] = mHeadClr[1] = mHeadClr[2] = 0;
-    mHeadSet[0] = mHeadSet[1] = mHeadSet[2] = 0;
-    if ((mFlags & 0x8) == 0) {
-        updateViewLayers(mBoxes);
-    }
-    rebuildElementChains(file->mTypeCount);
-    mG3dMgr.teardownSubEntries(&mMemMan);
-
-    // Tell the scene when an element of the third chain needs the bloom pass.
-    if (mDrawFlags & 0x8) {
-        LodTimeOfDay = ((mHour * 60) + mMinute) * 60 + mSecond;
-        LodBufferBase = mFile;
-        LodObjectIndex = 2;
-        if (mHeadClr[2] != 0) {
-            int link = mHeadClr[2]->mIndex;
-            while (link != sLodLinkSentinel[0]) {
-                LODElem* elem = &mElems[link];
-                if (LOD::LODElemDraw::dispatchLodPick(&mTypes[elem->mSlot])) {
-                    CScnRootNw4r* root = getScnRootPtr(mScene);
-                    root->mRedrawReq = 1;
-                    break;
-                }
-                link = (u16)elem->mLinks[2];
-            }
-        }
-    }
-    refreshPaletteBinding();
-}
-
-// Draws one chain. During the bloom pass that is chain 2 (opaque pass only), with
-// the elements of fadeElements at their fade alpha; otherwise the opaque pass draws
-// chain 0 and the other one chain 1.
-void LOD::LODManager::updateSubViewFrame(const nw4r::math::MTX34* viewMtx, int opaque) {
-    if (!(mFlags & 0x1)) return;
-    if (!(mFlags & 0x2)) return;
-    if (!(mDrawFlags & 0x1)) return;
-
-    LODFileHeader* file = mFile;
-    int chain;
-    s16 savedKind[2];
-    if (getScnRootPtr(mScene)->mInBloomPass != 0) {
-        if (opaque == 0) return;
-        if (mDrawFlags & 0x8) {
-            chain = 2;
-            if (mFlags & 0x600) {
-                s32 value;
-                if (mFlags & 0x200) {
-                    value = 255.0f * (mShrinkFrame / mShrinkFrames);
-                } else {
-                    value = 255.0f * ((mShrinkFrames - mShrinkFrame) / mShrinkFrames);
-                }
-                u16 kind = value;
-                for (int i = 0; i < 2; i++) {
-                    if (mShrinkElems[i] == 0) break;
-                    savedKind[i] = mShrinkElems[i]->mAlpha;
-                    mShrinkElems[i]->mAlpha = kind;
-                }
-            }
-        } else {
-            return;
-        }
-    } else if (opaque != 0) {
-        bindLodChildren(viewMtx);
-        if (!(mDrawFlags & 0x2)) return;
-        chain = 0;
-    } else {
-        if (!(mDrawFlags & 0x4)) return;
-        chain = 1;
-    }
-
-    OSSetGQR5(OS_GQR_TYPE_S16, 14);
-    mG3dMgr.initLightScales();
-    LodBufferBase = mFile;
-    LOD::LODElemDraw::setupLodFrame(
-        &viewMtx->m, mTypes, &mG3dMgr, mFile->getData<u8>(file->mTexCoordOffset),
-        mFile->getData<u8>(file->mColorOffset), &mSubObject, mElemDescs, mAnims, mAnimIndices);
-    LOD::LODBillboard::setupLodTexFog(mScene, &mG3dMgr);
-
-    LodTimeOfDay = ((mHour * 60) + mMinute) * 60 + mSecond;
-    LodCurrentResFile = &mResFile;
-    LodIndTexMtxEntry* indTexMtx = mFile->getData<LodIndTexMtxEntry>(file->mIndTexMtxOffset);
-    LodTexSel* texSel = mFile->getData<LodTexSel>(file->mTexSelOffset);
-    LodStateRec* state = mFile->getData<LodStateRec>(file->mStateOffset);
-    LodStateRecords = state;
-    LodTexSelRecords = texSel;
-    LodIndTexMtxRecords = indTexMtx;
-    if ((mFlags & 0x2000) && (mFlags & 0x1000)) {
-        sLodTexPlttInfo = mTexPlttInfos;
-    }
-    LOD::LODCurve::initLodTables(mFile->getData<u8>(file->mCurveOffset));
-    if (mFlags & 0x40) {
-        LOD::LODGXState::setTevSwapRedAlpha();
-    } else {
-        LOD::LODGXState::setTevSwapIdentity();
-    }
-    setLodFadeScalars(mFadeMode, mChannels[0], mChannels[1], mChannels[2]);
-
-    if (mHeadClr[chain] != 0) {
-        if (mHeadClr[chain] != 0) {
-            LodObjectIndex = chain;
-            int idx = mHeadClr[chain]->mIndex;
-            while (idx != sLodLinkSentinel[0]) {
-                LODElem* elem = &mElems[idx];
-                if (!(elem->mFlags & (4 << chain))) {
-                    f32 dist = elem->mFrame;
-                    sLodFrame = dist;
-                    sLodFrameInt = (s16)dist;
-                    if (elem->mFlags & (0x200 << chain)) {
-                        LodObjectIndex = chain - 1;
-                        LOD::LODElemDraw::dispatchLodDraw(elem);
-                        LodObjectIndex = chain;
-                        if (elem->mFlags & 0x4000) {
-                            LOD::LODElemDraw::dispatchLodDraw(elem);
-                        }
-                    } else {
-                        LOD::LODElemDraw::dispatchLodDraw(elem);
-                    }
-                }
-                idx = (u16)elem->mLinks[chain];
-            }
-        }
-    }
-    if (mHeadSet[chain] != 0) {
-        LodObjectIndex = chain;
-        int idx = mHeadSet[chain]->mIndex;
-        while (idx != sLodLinkSentinel[0]) {
-            LODElem* elem = &mElems[idx];
-            f32 dist = elem->mFrame;
-            sLodFrame = dist;
-            sLodFrameInt = (s16)dist;
-            LOD::LODElemDraw::bindLodCache(elem->mSlot, elem->mIndex, 1.0f);
-            idx = (u16)elem->mLinks[chain];
-        }
-    }
-    LOD::LODBillboard::updateLodState();
-    OSSetGQR5(OS_GQR_TYPE_S16, 0);
-
-    if (chain == 2 && (mFlags & 0x600)) {
-        for (int i = 0; i < 2; i++) {
-            if (mShrinkElems[i] == 0) break;
-            mShrinkElems[i]->mAlpha = savedKind[i];
-        }
-    }
-}
-
-void LOD::LODManager::setPauseFlag(int param) {
-    if (param != 0) {
-        mFlags &= ~8;
-    } else {
-        mFlags |= 8;
-    }
-}
-
-// The model item whose textures replace the named textures of the file; 0 for none.
-void LOD::LODManager::attachSceneObjects(CScnItem* item) {
-    if (item) {
-        if (mOpaProc) {
-            nw4r::g3d::ScnGroup* group = getScnGroupChild(mScene, 7);
-            if (!group->Empty()) {
-                group->Remove(mOpaProc);
-            }
-            group->PushBack(mOpaProc);
-        }
-        if (mXluProc) {
-            nw4r::g3d::ScnGroup* group = getScnGroupChild(mScene, 8);
-            if (!group->Empty()) {
-                group->Remove(mXluProc);
-            }
-            group->PushBack(mXluProc);
-        }
-        mPaletteModel = item;
-        mFlags = (mFlags | 0x800) & ~0x1000;
-    } else {
-        mPaletteModel = 0;
-        mFlags &= ~0x1800;
-    }
-}
-
-// Also looks the moving elements up in the scene collision again.
-void LOD::LODManager::setLodScaleAndRefresh(float scale) {
-    mColiLeadFrames = scale;
-    if (mFile == 0) return;
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
-    LODFileHeader* file = mFile;
-    u32 i = 0;
-    while (i < file->mElemCount) {
-        if ((p48->mFlags & 8) && (mColiRecords[p48->mColiIndex].mFlags & 3) != 0) {
-            p20->mMoverEntry = getScnHandle()->findMover(p48->mId);
-        }
-        i++;
-        p20++;
-        p48++;
-    }
-}
-
-void LOD::LODManager::setTime(u32 a, u32 b, u32 c) {
-    mHour = a;
-    mMinute = b;
-    mSecond = c;
-}
-
-// Moves the frame of an element on in its direction, within lo and hi. Returns the step made.
-static inline f32 stepFrame(LODElem* elem, f32 step, f32 lo, f32 hi) { // name-guess
-    if (elem->mFlags & 0x80) {
-        step = -step;
-        elem->mFrame += step;
-        if (lo > elem->mFrame) {
-            if (elem->mFlags & 0x20) {
-                elem->mFrame = lo;
-            } else {
-                elem->mFrame = hi - (lo - elem->mFrame);
-            }
-        }
-    } else {
-        elem->mFrame += step;
-        if (hi <= elem->mFrame) {
-            if (elem->mFlags & 0x20) {
-                elem->mFrame = hi;
-            } else {
-                elem->mFrame = lo + (elem->mFrame - hi);
-            }
-        }
-    }
-    return step;
-}
-
-void LOD::LODManager::showElements(int id) {
-    if (!(mFlags & 1)) return;
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
-    int i = 0;
-    while (i < mElemCount) {
-        if (p48->mId == id) p20->mFlags &= ~2u;
-        i++;
-        p48++;
-        p20++;
-    }
-}
-
-void LOD::LODManager::hideElements(int id) {
-    if (!(mFlags & 1)) return;
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
-    int i = 0;
-    while (i < mElemCount) {
-        if (p48->mId == id) p20->mFlags |= 2u;
-        i++;
-        p48++;
-        p20++;
-    }
-}
-
-void LOD::LODManager::setElementsVisible(int id, int flag) {
-    if (flag) {
-        if (!(mFlags & 1)) return;
-        int i = 0;
-        LODElem* p20;
-        LODElemDesc* p48;
-        p48 = mElemDescs;
-        p20 = mElems;
-        while (i < mElemCount) {
-            if (p48->mId == id) p20->mFlags &= ~2u;
-            i++;
-            p48++;
-            p20++;
-        }
-    } else {
-        if (!(mFlags & 1)) return;
-        int i = 0;
-        LODElem* p20;
-        LODElemDesc* p48;
-        p48 = mElemDescs;
-        p20 = mElems;
-        while (i < mElemCount) {
-            if (p48->mId == id) p20->mFlags |= 2u;
-            i++;
-            p48++;
-            p20++;
-        }
-    }
-}
-
-bool LOD::LODManager::isElementVisible(int id) {
-    if (mFlags & 1) {
-        int i = 0;
-        LODElemDesc* p48 = mElemDescs;
-        LODElem* p20 = mElems;
-        while (i < mElemCount) {
-            if (p48->mId == id) {
-                return !(p20->mFlags & 2);
-            }
-            i++;
-            p48++;
-            p20++;
-        }
-    }
-    return false;
-}
-
-void LOD::LODManager::setElementAlpha(int id, f32 value) {
-    if (!(mFlags & 1)) return;
-    u16 v = (u16)(s32)(255.0f * value);
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
-    int i = 0;
-    while (i < mElemCount) {
-        if (p48->mId == id) {
-            p20->mAlpha = (s16)v;
-        }
-        i++;
-        p48++;
-        p20++;
-    }
-}
-
-// Fades up to two elements in or out over `val` frames, or switches at once when it
-// is 0. A fade that is still running is finished first.
-void LOD::LODManager::fadeElements(f32 val, int id, int flag) {
-    u32 flags = mFlags;
-    if (!(flags & 1)) return;
-    if (flags & 0x400) {
-        if (mShrinkElems[0] != 0) mShrinkElems[0]->mFlags |= 0x10;
-        if (mShrinkElems[1] != 0) mShrinkElems[1]->mFlags |= 0x10;
-    }
-    f32 zero = 0.0f;
-    flags = mFlags & ~0x600u;
-    mFlags = flags;
-    if (val <= zero) {
-        if (!(flags & 1)) return;
         int i;
-        LODElem* p20;
-        LODElemDesc* p48 = mElemDescs;
-        p20 = mElems;
-        i = 0;
-        while (i < mElemCount) {
-            if (p48->mId == id) {
-                if (flag != 0) {
-                    p20->mFlags &= ~0x10u;
-                } else {
-                    p20->mFlags |= 0x10u;
-                }
-            }
-            i++;
-            p48++;
-            p20++;
-        }
-    } else {
-        int found = 0;
-        LODElemDesc* p48 = mElemDescs;
-        LODElem* p20 = mElems;
-        int i = 0;
-        mShrinkFrame = zero;
-        mShrinkFrames = val;
-        mShrinkElems[0] = 0;
-        mShrinkElems[1] = 0;
-        while (i < mElemCount) {
-            if (p48->mId == id) {
-                mShrinkElems[found] = p20;
-                found++;
-                p20->mFlags &= ~0x10u;
-                if (found >= 2) break;
-            }
-            i++;
-            p48++;
-            p20++;
-        }
-        if (found != 0) {
-            if (flag != 0) {
-                mFlags |= 0x200;
-            } else {
-                mFlags |= 0x400;
+        for (i = 0; i < p->mSlotCount; i++) {
+            if (!(p->mUsedMask & (1 << i))) {
+                GXLoadLightObjImm(&p->mLightObjs[i], (GXLightID)(1 << i));
             }
         }
     }
-}
-
-void LOD::LODManager::setElementLoop(int id, int flag) {
-    if (!(mFlags & 1)) return;
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
+    f32 scale = mLightScale;
+    mLastChildIdx = childIdx;
+    f32 limit = 255.0f;
+    mStoredLightScale = scale;
     int i = 0;
-    while (i < mElemCount) {
-        if (p48->mId == id) {
-            if (flag != 0) {
-                p20->mFlags &= ~0x20;
-            } else {
-                p20->mFlags |= 0x20;
-            }
+    GXColor baseColor = {0, 0, 0, 255};
+    for (; i < p->mSlotCount; i++) {
+        if (p->mUsedMask & (1 << i)) {
+            f32 c0 = mLightScale * (limit * p->mSlotColors[i].r);
+            f32 c1 = mLightScale * (limit * p->mSlotColors[i].g);
+            f32 c2 = mLightScale * (limit * p->mSlotColors[i].b);
+            if (c0 > limit) c0 = limit;
+            if (c1 > limit) c1 = limit;
+            if (c2 > limit) c2 = limit;
+            GXColor color = baseColor;
+            color.r = (u8)c0;
+            color.g = (u8)c1;
+            color.b = (u8)c2;
+            GXInitLightColor(&p->mLightObjs[i], color);
+            GXLoadLightObjImm(&p->mLightObjs[i], (GXLightID)(1 << i));
         }
-        i++;
-        p48++;
-        p20++;
     }
 }
 
-void LOD::LODManager::setElementFrame(int id, f32 v) {
-    if (mFlags & 1) {
-        LODElemDesc* p48 = mElemDescs;
-        LODElem* p20 = mElems;
-        int i = 0;
-        while (i < mElemCount) {
-            if (p48->mId == id) {
-                p20->mFrame = v;
-                if (p48->mFlags & 8) {
-                    if (p48->mFrameCount != 0) {
-                        p20->checkLodFlagState();
-                    }
+// Memory for a block from the first free pool block that is large enough; the rest
+// of that stays free. 0 when there is none.
+LODBlockHeader* LOD::LODMemMan::allocatePoolBlock(LODPoolBlock* head, u32 size, int id) {
+    LODPoolBlock* cur = head;
+    s32 end = (s32)size + 32;
+    while (cur) {
+        u32 fl = cur->mFlags;
+        if (!(fl & 1)) {
+            if ((s32)cur->mSize >= end) {
+                cur->mFlags = fl | 1;
+                cur->field_0xC = 0;
+                cur->mId = (u32)id;
+                s32 rem = (s32)cur->mSize - end;
+                if (rem >= 10240) {
+                    cur->mSize = (u32)end;
+                    LODPoolBlock* nb = (LODPoolBlock*)((u8*)cur + end);
+                    nb->mFlags = 0;
+                    nb->mSize = (u32)rem;
+                    nb->mNext = cur->mNext;
+                    cur->mNext = nb;
                 }
-            }
-            i++;
-            p48++;
-            p20++;
-        }
-    }
-}
-
-void LOD::LODManager::setElementLastFrame(int id) {
-    if (mFlags & 1) {
-        LODElemDesc* p48 = mElemDescs;
-        LODElem* p20 = mElems;
-        int i = 0;
-        while (i < mElemCount) {
-            if (p48->mId == id) {
-                p20->mFrame = p20->mEndFrame;
-                if (p48->mFlags & 8) {
-                    if (p48->mFrameCount != 0) {
-                        p20->checkLodFlagState();
-                    }
-                }
-            }
-            i++;
-            p48++;
-            p20++;
-        }
-    }
-}
-
-f32 LOD::LODManager::getElementFrame(int id) {
-    if (mFlags & 1) {
-        LODElemDesc* p48 = mElemDescs;
-        LODElem* p20 = mElems;
-        int i = 0;
-        while (i < mElemCount) {
-            if (p48->mId == id) {
-                return p20->mFrame;
-            }
-            i++;
-            p48++;
-            p20++;
-        }
-    }
-    return 0.0f;
-}
-
-// Lets an element play or stop. A moving one stops one frame later, so that its
-// collision is told.
-void LOD::LODManager::setElementPlaying(int id, int flag) {
-    if (!(mFlags & 1)) return;
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
-    int i = 0;
-    while (i < mElemCount) {
-        if (p48->mId == id) {
-            if (flag != 0 && p48->mFrameCount != 0) {
-                p20->mFlags &= ~0x40;
-                p20->mFlags &= ~0x100;
-            } else {
-                if (p48->mFlags & 8) {
-                    p20->mFlags |= 0x100;
-                } else {
-                    p20->mFlags |= 0x40;
-                }
+                return cur->getData();
             }
         }
-        i++;
-        p48++;
-        p20++;
-    }
-}
-
-void LOD::LODManager::setElementReverse(int id, int flag) {
-    if (!(mFlags & 1)) return;
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
-    int i = 0;
-    while (i < mElemCount) {
-        if (p48->mId == id) {
-            if (flag != 0) {
-                p20->mFlags |= 0x80;
-            } else {
-                p20->mFlags &= ~0x80;
-            }
-        }
-        i++;
-        p48++;
-        p20++;
-    }
-}
-
-// Switches to another group of the element's draw commands, with a fade.
-void LOD::LODManager::setElementGroup(int id, int value) {
-    if (!(mFlags & 1)) return;
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
-    int i = 0;
-    while (i < mElemCount) {
-        if (p48->mId == id) {
-            int changed;
-            if (p20->mGroup != value && (p20->mFlags & 0x1000)) {
-                p20->mFlags |= 0x2000;
-                changed = 1;
-                p20->mPrevGroup = p20->mGroup;
-                p20->mGroup = value;
-                p20->mGroupFrame = 0;
-            } else {
-                changed = 0;
-            }
-            if (changed) {
-                if (!(p20->mFlags & 0x10000)) {
-                    LODElem* tail = mActiveTail;
-                    if (tail == 0) {
-                        mActiveHead = p20;
-                    } else {
-                        int own = p20->mIndex;
-                        tail->mNextActive = own;
-                    }
-                    mActiveTail = p20;
-                    p20->mNextActive = sLodLinkSentinel[0];
-                    p20->mFlags |= 0x10000;
-                }
-            }
-        }
-        i++;
-        p48++;
-        p20++;
-    }
-}
-
-u16 LOD::LODManager::getElementGroup(int id) {
-    if (mFlags & 1) {
-        LODElemDesc* p48 = mElemDescs;
-        LODElem* p20 = mElems;
-        int i = 0;
-        while (i < mElemCount) {
-            if (p48->mId == id) {
-                return p20->mGroup;
-            }
-            i++;
-            p48++;
-            p20++;
-        }
+        cur = cur->mNext;
     }
     return 0;
 }
 
-void LOD::LODManager::setElementEndFrame(int id, f32 value) {
-    if (!(mFlags & 1)) return;
-    LODElemDesc* p48 = mElemDescs;
-    LODElem* p20 = mElems;
-    int i = 0;
-    while (i < mElemCount) {
-        if (p48->mId == id) {
-            p20->mEndFrame = value;
-        }
-        i++;
-        p48++;
-        p20++;
-    }
-}
-
-f32 LOD::LODManager::getElementEndFrame(int id) {
-    if (mFlags & 1) {
-        LODElemDesc* p48 = mElemDescs;
-        LODElem* p20 = mElems;
-        int i = 0;
-        while (i < mElemCount) {
-            if (p48->mId == id) {
-                return p20->mEndFrame;
-            }
-            i++;
-            p48++;
-            p20++;
-        }
-    }
-    return 0.0f;
-}
-
-void LOD::LODManager::updateElement(int id) {
-    if (mFlags & 1) {
-        f32 dt = mScene->getFrameDelta();
-        mFrameStep = mPlaySpeed * dt;
-        LODElemDesc* p48 = mElemDescs;
-        LODElem* p20 = mElems;
-        int i = 0;
-        while (i < mElemCount) {
-            if (p48->mId == id) {
-                updateElementAnim(p20);
-            }
-            i++;
-            p48++;
-            p20++;
-        }
-    }
-}
-
-void LOD::LODManager::setPlaySpeed(float a) { mSubObject.mPlaySpeed = a; mPlaySpeed = a; }
-
-float LOD::LODManager::getPlaySpeed() {
-    return mPlaySpeed;
-}
-
-// Which of the two alternative looks of the map is shown, and how fast it fades in
-// (in frames, 0: at once).
-void LOD::LODManager::configureFadeMode(int mode, int value, f32 fadeTime) {
-    if (mode) {
-        mFadeMode = value;
-        mFlags |= 0x100;
-        if ((s16)value >= 2) {
-            mFadeMode = 1;
-        }
-    } else {
-        mFlags &= ~0x100;
-    }
-    if (fadeTime) {
-        mFadeSpeed = 1.0f / fadeTime;
-    } else {
-        mFadeSpeed = 1.0f;
-    }
-}
-
-void LOD::LODManager::setVariation(int type) {
-    mSubObject.setVariation(type);
-}
-
-// Walks the visibility tree from its root box.
-void LOD::LODManager::updateViewLayers(LODBoxElem* view) {
-    if (ScnColi_HasRayTables() != 0 && (mFlags & 0x20) == 0) {
-        mDrawFlags |= 0x10;
-    } else {
-        mDrawFlags &= ~0x10;
-    }
-    if (view->mBoxListOffset != 0) {
-        u8* data = (u8*)mFile;
-        data += view->mBoxListOffset;
-        LODIndexList* list = (LODIndexList*)data;
-        u16* entries = list->mEntries;
-        u16 count = list->mCount;
-        int i = 0;
-        while (i < count) {
-            updateBoxElement(&mBoxes[*entries]);
-            i++;
-            entries++;
-        }
-    }
-    if (view->mElemListOffset != 0) {
-        LODTypedElemList* list = mFile->getData<LODTypedElemList>(view->mElemListOffset);
-        linkBoxElements(list->mCount, list->mEntries);
-    }
-    updateElementsByDesc();
-}
-
-// Handles the elements of a box, and the boxes inside, while the camera is in it.
-void LOD::LODManager::updateBoxElement(LODBoxElem* box) {
-    if (box->mMax.x < mViewPos.x) return;
-    if (box->mMax.y < mViewPos.y) return;
-    if (box->mMax.z < mViewPos.z) return;
-    if (box->mMin.x > mViewPos.x) return;
-    if (box->mMin.y > mViewPos.y) return;
-    if (box->mMin.z > mViewPos.z) return;
-    if (box->mBoxListOffset != 0) {
-        u8* data = (u8*)mFile;
-        data += box->mBoxListOffset;
-        LODIndexList* list = (LODIndexList*)data;
-        u16* entries = list->mEntries;
-        u16 count = list->mCount;
-        int i = 0;
-        while (i < count) {
-            updateBoxElement(&mBoxes[*entries]);
-            i++;
-            entries++;
-        }
-    }
-    if (box->mElemListOffset != 0) {
-        LODTypedElemList* list = mFile->getData<LODTypedElemList>(box->mElemListOffset);
-        linkBoxElements(list->mCount, list->mEntries);
-    }
-}
-
-// Links every element of a list that is near enough and inside the view cone into
-// the draw chains. mSeenBits keeps an element that several boxes list from being
-// handled twice.
-void LOD::LODManager::linkBoxElements(u16 count, const LODTypedElem* list) {
-    ml::CVec3 delta;
-    ml::CVec3 side;
-    for (int i = 0; i < count; i++, list++) {
-        u16 idx = list->mElem;
-        if (mSeenBits[idx >> 5] & (1 << (idx & 0x1F))) {
-            continue;
-        }
-        if (mElems[idx].mFlags & 2) {
-            mSeenBits[idx >> 5] |= 1 << (idx & 0x1F);
-            continue;
-        }
-        LODElemDesc* desc = &mElemDescs[idx];
-        LODTypeDesc* type = &mTypes[list->mType];
-        nw4r::math::VEC3Sub(delta, desc->mPos, mViewPos);
-        f32 distSq = ml::CVec3::dot(delta, delta);
-        if (!(type->mDrawDistance * type->mDrawDistance > distSq)) {
-            continue;
-        }
-        if (type->mKind == 1) {
-            mSeenBits[list->mElem >> 5] |= 1 << (list->mElem & 0x1F);
-            mG3dMgr.bindResMdl(mScene, type->mData, idx, desc);
-            continue;
-        }
-        LODElem* elem = &mElems[list->mElem];
-        s32 slot;
-        if (type->mFlags & 0x8000) {
-            if (!mG3dMgr.acquireResFileSlot(&mMemMan, type->mData, &slot)) {
-                continue;
-            }
-            elem->mFlags |= 1;
-        } else {
-            slot = list->mType;
-            elem->mFlags &= ~1;
-        }
-        mSeenBits[list->mElem >> 5] |= 1 << (list->mElem & 0x1F);
-        f32 radiusSq = desc->mRadius * desc->mRadius;
-        if (radiusSq < distSq) {
-            f32 depth = mViewDir.dot(delta);
-            if (depth <= 0.0f) {
-                f32 along = depth * mViewDirInvLenSq;
-                if (radiusSq < along * along) {
-                    continue;
-                }
-                nw4r::math::VEC3Scale(side, mViewDir, along);
-                nw4r::math::VEC3Sub(side, delta, side);
-                f32 limit = along * mConeSlope + desc->mRadius * mConeRadiusScale;
-                if (ml::CVec3::dot(side, side) > limit * limit) {
-                    continue;
-                }
-            } else {
-                f32 along = depth * mViewDirInvLenSq;
-                nw4r::math::VEC3Scale(side, mViewDir, along);
-                nw4r::math::VEC3Sub(side, delta, side);
-                f32 limit = along * mConeSlope + desc->mRadius * mConeRadiusScale;
-                if (ml::CVec3::dot(side, side) > limit * limit) {
-                    continue;
-                }
-            }
-            if ((mDrawFlags & 0x10) && (desc->mFlags & 1)) {
-                if (ScnColi_IsHidden(&mViewPos, &desc->mPos)) {
-                    continue;
-                }
-            }
-        }
-        if (elem->mAlpha != 0) {
-            elem->mSlot = slot;
-            linkElementToChains(elem, list->mType, &delta);
-        }
-    }
-}
-
-// The same for the elements that move, which can be anywhere and are not in a box.
-// Each takes the first type that is near enough, and gets the matrix it is drawn with.
-void LOD::LODManager::updateElementsByDesc() {
-    if (mAnimDescCount == 0) {
-        return;
-    }
-    LODAnimElem* out = mAnims;
-    LODAnimDesc* d = mAnimDescs;
-    ml::CVec3 delta;
-    ml::CVec3 side;
-    for (int i = 0; i < mAnimDescCount; i++, d++) {
-        int typeCount = d->mTypeCount;
-        u16* elems = mFile->getData<u16>(d->mElemOffset);
-        for (int j = 0; j < d->mElemCount; j++, out++) {
-            LODElem* elem = &mElems[elems[j]];
-            if (elem->mFlags & 2) {
-                continue;
-            }
-            LODElemDesc* desc = &mElemDescs[elems[j]];
-            nw4r::math::VEC3Sub(delta, out->mPos, mViewPos);
-            f32 distSq = ml::CVec3::dot(delta, delta);
-            for (int k = 0; k < typeCount; k++) {
-                LODTypeDesc* type = &mTypes[d->mTypes[k]];
-                if (!(type->mDrawDistance * type->mDrawDistance > distSq)) {
-                    continue;
-                }
-                s32 slot;
-                if (type->mKind == 1) {
-                    mG3dMgr.bindResMdl(mScene, type->mData, elems[j], desc);
-                    break;
-                }
-                if (type->mFlags & 0x8000) {
-                    if (!mG3dMgr.acquireResFileSlot(&mMemMan, type->mData, &slot)) {
-                        continue;
-                    }
-                    elem->mFlags |= 1;
-                } else {
-                    slot = d->mTypes[k];
-                    elem->mFlags &= ~1;
-                }
-                f32 radiusSq = desc->mRadius * desc->mRadius;
-                if (radiusSq < distSq) {
-                    f32 depth = mViewDir.dot(delta);
-                    if (depth <= 0.0f) {
-                        f32 along = depth * mViewDirInvLenSq;
-                        if (radiusSq < along * along) {
-                            continue;
-                        }
-                        nw4r::math::VEC3Scale(side, mViewDir, along);
-                        nw4r::math::VEC3Sub(side, delta, side);
-                        f32 limit = along * mConeSlope + desc->mRadius * mConeRadiusScale;
-                        if (ml::CVec3::dot(side, side) > limit * limit) {
-                            continue;
-                        }
-                    } else {
-                        f32 along = depth * mViewDirInvLenSq;
-                        nw4r::math::VEC3Scale(side, mViewDir, along);
-                        nw4r::math::VEC3Sub(side, delta, side);
-                        f32 limit = along * mConeSlope + desc->mRadius * mConeRadiusScale;
-                        if (ml::CVec3::dot(side, side) > limit * limit) {
-                            continue;
-                        }
-                    }
-                }
-                if (elem->mAlpha == 0) {
-                    continue;
-                }
-                elem->mSlot = slot;
-                linkElementToChains(elem, d->mTypes[k], &delta);
-                if (d->mFlags & 0x1C) {
-                    f32 angle = out->mAngle;
-                    bool rotated = false;
-                    ml::CMat34 rot;
-                    out->mMtx.set(
-                        desc->mMtx[0], desc->mMtx[1], desc->mMtx[2], 0.0f,
-                        desc->mMtx[3], desc->mMtx[4], desc->mMtx[5], 0.0f,
-                        desc->mMtx[6], desc->mMtx[7], desc->mMtx[8], 0.0f);
-                    if (d->mFlags & 0x4) {
-                        rot.setRotX(ml::math::degToRad(angle * d->mTurnX));
-                        rotated = true;
-                    }
-                    if (d->mFlags & 0x8) {
-                        if (rotated) {
-                            rot.addRotY(ml::math::degToRad(angle * d->mTurnY));
-                        } else {
-                            rot.setRotY(ml::math::degToRad(angle * d->mTurnY));
-                            rotated = true;
-                        }
-                    }
-                    if (d->mFlags & 0x10) {
-                        if (rotated) {
-                            rot.addRotZ(ml::math::degToRad(angle * d->mTurnZ));
-                        } else {
-                            rot.setRotZ(ml::math::degToRad(angle * d->mTurnZ));
-                        }
-                    }
-                    ml::CMat34::mul(out->mMtx, rot, out->mMtx);
-                    out->mMtx.m[0][3] = out->mPos.x;
-                    out->mMtx.m[1][3] = out->mPos.y;
-                    out->mMtx.m[2][3] = out->mPos.z;
-                } else {
-                    out->mMtx.set(
-                        desc->mMtx[0], desc->mMtx[1], desc->mMtx[2], out->mPos.x,
-                        desc->mMtx[3], desc->mMtx[4], desc->mMtx[5], out->mPos.y,
-                        desc->mMtx[6], desc->mMtx[7], desc->mMtx[8], out->mPos.z);
-                }
-                break;
-            }
-        }
-    }
-}
-
-// Looks the named textures up in the model of attachSceneObjects, once.
-void LOD::LODManager::refreshPaletteBinding() {
-    u32 flags = mFlags;
-    if (!(flags & 0x800)) return;
-    if (!(flags & 0x2000)) return;
-    bool notFound = true;
-    CScnItemList* items = mScene->mItemPool->lookupSubPool(1);
-    CScnItemList::iterator end = items->end();
-    for (CScnItemList::iterator it = items->begin(); it != end; ++it) {
-        if (*it != mPaletteModel) continue;
-        notFound = false;
-        if (mFlags & 0x1000) break;
-        mFlags |= 0x1000;
-        LODTexNameGroup* group = (LODTexNameGroup*)((u8*)mFile + mFile->mTexNameOffset);
-        u32* names = group->mNameOffsets;
-        CScnItemModelNw4r* model = dynamic_cast<CScnItemModelNw4r*>(*it);
-        if (model == NULL) break;
-        nw4r::g3d::ResMdl mdl(model->mResMdl);
-        int numEntries = mdl.GetResTexPlttInfoOffsetFromTexNameNumEntries();
-        int count = group->mCount;
-        for (int i = 0; i < count; i++) {
-            const char* name = (const char*)group + names[i];
-            for (int j = 0; j < numEntries; j++) {
-                nw4r::g3d::ResTexPlttInfoOffset offset = mdl.GetResTexPlttInfoOffsetFromTexName((u32)j);
-                mTexPlttInfos[i] = offset.GetResTexPlttInfo(0);
-                if (strcmp(mTexPlttInfos[i].GetName(), name) == 0) break;
-            }
-        }
-        break;
-    }
-    if (notFound) {
-        mFlags &= ~0x1800u;
-        mPaletteModel = 0;
-    }
-}
-
-// Takes an element out of the active list.
-void LOD::LODManager::unlinkElement(LODElem* elem) {
-    if (!(elem->mFlags & 0x10000)) return;
-    elem->mFlags &= ~0x10000;
-    if (mActiveTail == 0 || mActiveHead == 0) {
-        elem->mNextActive = sLodLinkSentinel[0];
-        return;
-    }
-    if (mActiveHead == elem) {
-        int next = elem->mNextActive;
-        if (next != sLodLinkSentinel[0]) {
-            mActiveHead = &mElems[next];
-        } else {
-            mActiveHead = 0;
-            mActiveTail = 0;
-        }
-    } else {
-        // Find the element before it.
-        u32 sentinel;
-        s16 elemIdx = elem->mIndex;
-        int idx = mActiveHead->mIndex;
-        sentinel = sLodLinkSentinel[0];
-        while ((u32)idx != sentinel) {
-            LODElem* p = &mElems[idx];
-            if (p->mNextActive == elemIdx) {
-                p->mNextActive = elem->mNextActive;
-                if (mActiveTail == elem) mActiveTail = p;
-                break;
-            }
-            idx = p->mNextActive;
-        }
-    }
-    elem->mNextActive = sLodLinkSentinel[0];
-}
-
-// Links an element into the draw chains of its type. `v` is its distance from the
-// camera: some types fade out close to it.
-void LOD::LODManager::linkElementToChains(
-    LODElem* elem, u16 id, const ml::CVec3* v) {
-    LODTypeDesc* desc = &mTypes[id];
-    int base = id * 6;
-    s32 flag1 = 0;
-    s32 flag2 = 0;
-    mTypeFlags |= desc->mFlags;
-    mDrawFlags |= 1;
-    if (elem->mAlpha != 0xff) {
-        flag1 = 1;
-        flag2 = 1;
-    } else if (elem->mFlags & 0x8000) {
-        flag1 = 1;
-    }
-    if (desc->mFlags & 0x80) {
-        f32 dist2 = v->x * v->x + v->z * v->z;
-        s32 t = elem->mNearAlpha;
-        if (dist2 < desc->mFadeDistanceSq) {
-            t -= 26;
-            if (t < 0) {
-                t = 0;
-            } else {
-                flag1 = 1;
-                flag2 = 1;
-            }
-        } else {
-            t += 51;
-            if (t > 0xff) {
-                t = 0xff;
-            } else {
-                flag1 = 1;
-                flag2 = 1;
-            }
-        }
-        elem->mNearAlpha = (s16)t;
-    }
-    if (flag1) {
-        if (flag2 && (desc->mFlags & 1)) {
-            elem->mFlags |= 0x8404;
-            if (desc->mFlags & 2) {
-                elem->mFlags |= 0x4000;
-            } else {
-                elem->mFlags &= ~0x4000u;
-                mDrawFlags |= 4;
-                if (mTypeChains[base + 2] != 0) {
-                    mTypeChains[base + 3]->mLinks[1] = elem->mIndex;
-                } else {
-                    mTypeChains[base + 2] = elem;
-                }
-                mTypeChains[base + 3] = elem;
+// Frees a block, and joins it with the free one before it.
+void LOD::LODMemMan::freePoolBlock(LODPoolBlock* list, LODBlockHeader* data) {
+    LODPoolBlock* cur = list;
+    LODPoolBlock* prev = 0;
+    while (cur) {
+        if (cur->getData() == data) {
+            cur->mFlags = 0;
+            if (prev == 0) {
                 return;
             }
-        } else {
-            elem->mFlags &= ~0x8000u;
-            elem->mFlags &= ~0x4u;
-            elem->mFlags &= ~0x400u;
-            elem->mFlags &= ~0x4000u;
-        }
-    }
-    for (int i = 0, w = base; i < 3; i++, w += 2) {
-        if (desc->mFlags & (1 << i)) {
-            mDrawFlags |= (2 << i);
-            if (mTypeChains[w] != 0) {
-                mTypeChains[w + 1]->mLinks[i] = elem->mIndex;
-            } else {
-                mTypeChains[w] = elem;
+            if ((prev->mFlags & 1) != 0) {
+                return;
             }
-            mTypeChains[w + 1] = elem;
-        }
-    }
-}
-
-// Joins the chains of all types to one chain per draw pass, for the elements of the
-// file and for those of the blocks.
-void LOD::LODManager::rebuildElementChains(int count) {
-    LODElem* tailClr[3] = { 0, 0, 0 };
-    LODElem* tailSet[3] = { 0, 0, 0 };
-    int bound = count * 6;
-    int w = 0;
-    while (w < bound) {
-        for (int i = 0; i < 3; i++, w += 2) {
-            LODElem* elem = mTypeChains[w];
-            if (elem != 0) {
-                if (elem->mFlags & 1) {
-                    if (tailSet[i] != 0) {
-                        tailSet[i]->mLinks[i] = elem->mIndex;
-                    } else {
-                        mHeadSet[i] = elem;
-                    }
-                    tailSet[i] = mTypeChains[w + 1];
-                } else {
-                    if (tailClr[i] != 0) {
-                        tailClr[i]->mLinks[i] = elem->mIndex;
-                    } else {
-                        mHeadClr[i] = elem;
-                    }
-                    tailClr[i] = mTypeChains[w + 1];
-                }
-            }
-        }
-    }
-    for (int i = 0; i < 3; i++) {
-        if (tailClr[i] != 0) {
-            tailClr[i]->mLinks[i] = (u16)sLodLinkSentinel[0];
-        }
-        if (tailSet[i] != 0) {
-            tailSet[i]->mLinks[i] = (u16)sLodLinkSentinel[0];
-        }
-    }
-}
-
-// Advances the animation of an element, and its collision when it has one.
-void LOD::LODManager::updateElementAnim(LODElem* elem) {
-    if ((elem->mFlags & 0x1000) && (elem->mFlags & 0x2000)) {
-        s32 cnt = elem->mGroupFrame;
-        if (cnt + 1 >= 0x5A) {
-            elem->mFlags &= ~0x2000;
-            LODElemDesc* d0 = &mElemDescs[elem->mIndex];
-            if (d0->mFrameCount == 0) {
-                unlinkElement(elem);
-            }
-        } else {
-            elem->mGroupFrame = cnt + 1;
-        }
-    }
-    if ((elem->mFlags & 0x40) != 0 || (elem->mFlags & 0x2) != 0) {
-        return;
-    }
-    {
-        LODElemDesc* desc = &mElemDescs[elem->mIndex];
-        f32 lo;
-        f32 hi = elem->mEndFrame; 
-        lo = 0.0f;
-        f32 orig;
-        f32 step;
-        if (desc->mFlags & 2) {
-            f32 base = 0.1f * (f32)desc->mSpeed;
-            step = base * mFrameStep;
-        } else {
-            step = mFrameStep;
-        }
-
-        if (desc->mFlags & 8) {
-            orig = elem->mFrame;
-            LODColiRecord* rec = &mColiRecords[desc->mColiIndex];
-            if (rec->mFlags & 4) {
-                f32 th = (f32)rec->mLoopFrame;
-                if (orig >= th) {
-                    u32 bit7 = elem->mFlags & 0x80;
-                    if (bit7) {
-                        hi = th;
-                    }
-                    if (!bit7) {
-                        lo = th;
-                    }
-                }
-            }
-            step = stepFrame(elem, step, lo, hi);
-            if (orig != elem->mFrame || (elem->mFlags & 0x20000)) {
-                int changed = 0;
-                u32 oldFlags = elem->mFlags;
-                u32 newFlags = oldFlags & ~0x20000;
-                elem->mFlags = newFlags;
-                if (oldFlags & 0x100) {
-                    // Stopped: stay at the last frame.
-                    elem->mFrame = orig;
-                    newFlags &= ~0x100;
-                    newFlags |= 0x40;
-                    elem->mFlags = newFlags;
-                    changed = 1;
-                }
-                f32 v0 = elem->mFrame;
-                f32 v = v0 + step * mColiLeadFrames;
-                sLodFrame = v;
-                sLodFrameInt = (s16)v;
-                if (rec->mFlags & 2) {
-                    if (ColiLodLookupRecordBin(rec) != 0) {
-                        CScnColiHandle* p = getScnHandle();
-                        p->enableVolume(desc->mId);
-                    } else {
-                        CScnColiHandle* p = getScnHandle();
-                        p->disableVolume(desc->mId);
-                    }
-                }
-                if (rec->mFlags & 1) {
-                    LOD::LODObjectDraw::submitLodBillMtx(rec->mTypeIndex, desc, elem->mMoverEntry);
-                    if (changed) {
-                        CScnColiHandle* p = getScnHandle();
-                        p->clearMoverMoved(elem->mMoverEntry);
-                    }
-                }
-            } else {
-                if (rec->mFlags & 1) {
-                    CScnColiHandle* p = getScnHandle();
-                    p->clearMoverMoved(elem->mMoverEntry);
-                }
-            }
-        } else {
-            step = stepFrame(elem, step, lo, hi);
-        }
-    }
-}
-
-// Moves the elements of the LODAnimDescs along their line; they fade in and out at
-// its ends.
-void LOD::LODManager::updateAnimElements() {
-    int countA4 = mAnimDescCount;
-    if (countA4 == 0) return;
-    LODAnimDesc* desc = mAnimDescs;
-    LODAnimElem* out = mAnims;
-    nw4r::math::VEC3 tmp;
-    u8* ps = (u8*)desc + countA4 * 0x74;  // PS vector stream after descriptors
-    for (int i = 0; i < mAnimDescCount; i++, desc++) {
-        f32 invPeriod = 1.0f / desc->mPeriod;
-        f32 speed = desc->mDistance * invPeriod;
-        u16* group = mFile->getData<u16>(desc->mElemOffset);
-        for (int j = 0; j < desc->mElemCount; j++, group++, out++) {
-            LODElemDesc* d48 = &mElemDescs[*group];
-            if (!(desc->mFlags & 1)) {
-                f32 v;
-                if (d48->mFlags & 2) {
-                    v = out->getTime() + d48->mSpeed * 0.1f * mFrameStep;
-                } else {
-                    v = out->getTime() + mFrameStep;
-                }
-                if (desc->mPeriod <= v) v -= desc->mPeriod;
-                out->mTime = v;
-                static f32 scale = 1.0f / sLodScaleDivisor;
-                s32 idx = 0xff;
-                LODElem* elem = &mElems[*group];
-                if (out->getTime() >= desc->mPeriod - sLodScaleDivisor) {
-                    idx = (s32)(scale * (255.0f * (desc->mPeriod - out->getTime())));
-                } else if (out->getTime() <= sLodScaleDivisor) {
-                    idx = (s32)(scale * (255.0f * out->getTime()));
-                }
-                elem->mAlpha = (s16)idx;
-            }
-            if (d48->mFlags & 0x40) {
-                nw4r::math::VEC3Scale(&tmp, (const nw4r::math::VEC3*)ps, speed * out->getTime());
-                ps += 0xc;
-            } else {
-                nw4r::math::VEC3Scale(&tmp, &desc->mMoveDir, speed * out->getTime());
-            }
-            out->mPos = ml::CVec3(d48->mPos.x + tmp.x, d48->mPos.y + tmp.y, d48->mPos.z + tmp.z);
-            out->mAngle = invPeriod * out->getTime() * 360.0f * out->getSpeed();
-        }
-    }
-}
-
-// Collects the lights of the scene that shine on the map.
-void LOD::LODManager::bindLodChildren(const nw4r::math::MTX34* viewMtx) {
-    Mtx mtx;
-    *(nw4r::math::MTX34*)mtx = *viewMtx;
-    PSMTXInverse(mtx, mtx);
-    mG3dMgr.resetChildMasks();
-    mG3dMgr.resetLightColor();
-
-    CLightEnv& env = mScene->mLightMan->mLight->mEnv;
-    for (int g = 0; g < 3; g++) {
-        sLodAttnFnTable[g] = 2;
-        CLight* d = env.mSlotPtrs[g + 1];
-        s32 count = env.mSlotMax[g + 1];
-        int seen = 0;
-        for (int i = 0; i < count; i++, d++) {
-            if (d->isEnabled()) {
-                mG3dMgr.registerChildSlot(d, mtx, g);
-                seen++;
-            }
-        }
-        if (seen != 0) {
-            sLodDiffuseFnTable[g] = 2;
-        } else {
-            sLodDiffuseFnTable[g] = 0;
-        }
-    }
-}
-
-// Draw callback of the opaque pass.
-void LOD::LODManager::dispatchViewUpdate(nw4r::g3d::ScnProc* proc, bool opa) {
-    CView* view = CView::getCurrentView();
-    CScnItemCamera* camera = CScn::getCurrentScene()->findViewCamera(view);
-    LOD::LODManager* manager = (LOD::LODManager*)proc->GetUserData();
-    if (opa) {
-        if (getScnRootPtr(CScn::getCurrentScene())->mInBloomPass == 0) {
-            manager->updateLodLayersForView(camera->getLocalMtx(), camera->getFovY());
-        }
-        manager->updateSubViewFrame(camera->getLocalMtx(), opa);
-    }
-}
-
-// Draw callback of the translucent pass.
-void LOD::LODMemMan::handleViewUpdate(nw4r::g3d::ScnProc* proc, bool opa) {
-    if (!opa) {
-        CScn* scn = CScn::getCurrentScene();
-        CScnRootNw4r* root = getScnRootPtr(scn);
-        if (root->mInBloomPass != 0) {
+            prev->mSize = cur->getSize() + prev->getSize();
+            prev->mNext = cur->mNext;
             return;
         }
-        CView* view = CView::getCurrentView();
-        CScnItemCamera* camera = CScn::getCurrentScene()->findViewCamera(view);
-        LOD::LODManager* manager = (LOD::LODManager*)proc->GetUserData();
-        manager->updateSubViewFrame(camera->getLocalMtx(), opa);
+        prev = cur;
+        cur = cur->mNext;
     }
 }
 
-void LOD::LODG3dMgr::initSceneGroup(void* resFile, CScn* scene) {
-    MEMAllocator* alloc = getScnRoot45C(scene);
-    u32 size;
-    nw4r::g3d::ScnGroup* grp = nw4r::g3d::ScnGroup::Construct(alloc, &size, 0x10);
-    mGroup = grp;
-    nw4r::g3d::ScnGroup* group = getScnGroupChild(scene, 7);
-    group->PushBack(grp);
-    if (resFile != 0) {
-        mResFile = nw4r::g3d::ResFile(resFile);
-        mResFile.Init();
-        mResFile.Bind(mResFile);
-    }
-    for (int i = 0; i < 16; i++) {
-        mSlots[i].mObject = 0;
-        mSlots[i].mId = -1;
-        mSlots[i].field_0x08 = 0;
-        mSlots[i].mFlags = 0;
-    }
-    for (int i = 0; i < 16; i++) {
-        mChildren[i].mBlock = 0;
-        mChildren[i].mId = -1;
-        mChildren[i].mFlags = 0;
-    }
-}
-
-// Shows a model of the file as element `elem` for this frame.
-int LOD::LODG3dMgr::bindResMdl(CScn* scene, u32 mdlIdx, u32 elem, const LODElemDesc* desc) {
-    return bindModelToSlot(scene, &mResFile, ((u16)elem << 16) | mdlIdx, mdlIdx, desc);
-}
-
-// Finds a loaded block, or starts to load it. False while it is not there yet.
-s32 LOD::LODG3dMgr::acquireResFileSlot(LOD::LODMemMan* pool, s32 id, s32* out) {
-    s32 result = -1;
-
-    for (int i = 0; i < 16; i++) {
-        if (mChildren[i].mId == id) {
-            result = i;
-            mChildren[i].mFlags |= 1;
-            break;
+LODPoolBlock* LOD::LODMemMan::findPoolBlockById(LODPoolBlock* head, int id) {
+    LODPoolBlock* cur = head;
+    while (cur) {
+        if ((cur->mFlags & 1) && id == (int)cur->mId) {
+            return cur;
         }
+        cur = cur->mNext;
     }
+    return 0;
+}
 
-    if (result < 0) {
-        LODBlockHeader* block = pool->getOrCreatePoolData(id);
-        if (block != 0) {
-            for (int j = 0; j < 16; j++) {
-                if (mChildren[j].mId >= 0) {
-                    continue;
-                }
-                result = j;
-                mChildren[j].mId = (s16)id;
-                mChildren[j].mBlock = block;
-                mChildren[j].mFlags |= 1;
-                mChildren[j].mResFile = nw4r::g3d::ResFile(block->getData<void>(block->mTexFileOffset));
-                mChildren[j].mResFile.Init();
-                break;
-            }
+// The block is loaded.
+void LOD::LODMemMan::markPoolBlockReady(LODPoolBlock* list, LODBlockHeader* data) {
+    LODPoolBlock* cur = list;
+    while (cur) {
+        if ((cur->mFlags & 1) && cur->getData() == data) {
+            cur->mFlags |= 2;
+            return;
+        }
+        cur = cur->mNext;
+    }
+}
+
+// One free block that covers the whole pool.
+void LOD::LODMemMan::initPool(LODPoolBlock* list, u32 size) {
+    list->mFlags = 0;
+    list->mNext = 0;
+    list->mSize = size;
+}
+
+void LOD::LODMemMan::allocPersistentBuffer(u32 handle, u32 size) {
+    if (LodMemPersistentBuffer) {
+        DELETE_OBJ(LodMemPersistentBuffer);
+    }
+    LodMemPersistentBuffer = (LODFileHeader*)mtl::MemManager::allocate_head(handle, size, 0x20);
+}
+
+void LOD::LODMemMan::freePersistentBuffer() {
+    if (LodMemPersistentBuffer) {
+        DELETE_OBJ(LodMemPersistentBuffer);
+    }
+    LodMemPersistentBuffer = 0;
+}
+
+// Memory for the file: the persistent buffer when there is one.
+void LOD::LODMemMan::initElementBuffers(u32 handle, u32 size) {
+    if (mSecondaryData) {
+        DELETE_OBJ(mSecondaryData);
+    }
+    if (size != 0) {
+        if (LodMemPersistentBuffer != 0) {
+            mData = LodMemPersistentBuffer;
         } else {
-            return 0;
+            if (mData) {
+                DELETE_OBJ(mData);
+            }
+            mData = (LODFileHeader*)mtl::MemManager::allocate_head(handle, size, 0x20);
+        }
+    } else {
+        if (mData) {
+            DELETE_OBJ(mData);
         }
     }
-
-    *out = result;
-    return 1;
+    mPool = 0;
+    mFlags = 1;
+    mDataSize = size;
+    mFile = 0;
+    mName = "";
 }
 
-int LOD::LODG3dMgr::bindModelToSlot(CScn* scene, nw4r::g3d::ResFile* resFile, u32 id,
-                                     int mdlIdx, const LODElemDesc* desc) {
-    for (int i = 0; i < 16; i++) {
-        if (mSlots[i].mObject != 0 && mSlots[i].mId == id) {
-            mSlots[i].mFlags |= 1;
-            return 1;
+// Releases everything.
+void LOD::LODMemMan::resetManagerState() {
+    if (LodMemPersistentBuffer == 0) {
+        if (mData) {
+            DELETE_OBJ(mData);
+        }
+    } else {
+        mData = 0;
+    }
+    if (mSecondaryData) {
+        DELETE_OBJ(mSecondaryData);
+    }
+    if (mFile) {
+        CDeviceFile::cancel(mFile);
+        mFile = 0;
+    }
+    mPool = 0;
+    mFlags = 0;
+    mName = "";
+}
+
+// Stops loading and releases the tables, but keeps the memory of the file.
+void LOD::LODMemMan::cancelFileAndRelease() {
+    if (mFile) {
+        CDeviceFile::cancel(mFile);
+        mFile = 0;
+    }
+    mFlags &= 0xFFFCFF8D;
+    if (mSecondaryData) {
+        DELETE_OBJ(mSecondaryData);
+    }
+}
+
+void LOD::LODMemMan::clearFlagAndResetName() {
+    mFlags &= ~4u;
+    mName = "";
+}
+
+// One allocation for all tables that are made from the file.
+void LOD::LODMemMan::allocSecondaryBuffers(u32 elemCount, u32 typeCount, u32 animCount, u32 texNameCount,
+                                           LODElem** elems, LODElem*** chains, LODAnimElem** anims,
+                                           nw4r::g3d::ResTexPlttInfo** texPlttInfos) {
+    u32 elemSize = elemCount * sizeof(LODElem);
+    u32 animSize = animCount * sizeof(LODAnimElem);
+    u8* old = mSecondaryData;
+    u32 size;
+    u32 chainOffset;
+    u32 offset;
+    size = elemSize + animSize + texNameCount * sizeof(nw4r::g3d::ResTexPlttInfo);
+    size += 0x20 - (size & 0x1F);
+    chainOffset = size;
+    size += typeCount * (6 * sizeof(LODElem*));
+    size += 0x20 - (size & 0x1F);
+    if (old != 0) {
+        if (old != 0) {
+            mtl::MemManager::deallocate(old);
+            mSecondaryData = 0;
         }
     }
-    for (int i = 0; i < 16; i++) {
-        if (mSlots[i].mObject == 0) {
-            nw4r::g3d::ResMdl resMdl = resFile->GetResMdl(mdlIdx);
-            u32 p;
-            nw4r::g3d::ScnMdl* scnMdl = (mSlots[i].mObject =
-                nw4r::g3d::ScnMdl::Construct(getScnRoot44C(scene), &p, resMdl, 0, 2));
-            mGroup->PushBack(scnMdl);
-            nw4r::math::MTX34 mtx;
-            mtx._03 = desc->mPos.x;
-            mtx._13 = desc->mPos.y;
-            mtx._23 = desc->mPos.z;
-            mtx._00 = desc->mMtx[0];
-            mtx._01 = desc->mMtx[1];
-            mtx._02 = desc->mMtx[2];
-            mtx._10 = desc->mMtx[3];
-            mtx._11 = desc->mMtx[4];
-            mtx._12 = desc->mMtx[5];
-            mtx._20 = desc->mMtx[6];
-            mtx._21 = desc->mMtx[7];
-            mtx._22 = desc->mMtx[8];
-            mSlots[i].mObject->SetMtx((nw4r::g3d::ScnObj::ScnObjMtxType)0, mtx);
-            mSlots[i].mId = id;
-            mSlots[i].mFlags |= 1;
-            return 1;
+    mSecondaryData = (u8*)mtl::MemManager::allocate_head(
+        mtl::MemManager::getHandleMEM1(), size, 0x20);
+    memset(mSecondaryData, 0, size);
+    *elems = (LODElem*)mSecondaryData;
+    offset = elemSize;
+    if (animCount != 0) {
+        *anims = (LODAnimElem*)(mSecondaryData + elemSize);
+        offset += animSize;
+    }
+    if (texNameCount != 0) *texPlttInfos = (nw4r::g3d::ResTexPlttInfo*)(mSecondaryData + offset);
+    *chains = (LODElem**)(mSecondaryData + chainOffset);
+}
+
+// The memory behind the file becomes the block pool.
+void LOD::LODMemMan::adjustBufferOffsets(int elemCount, int typeCount, int fileSize) {
+    if (mData != 0) {
+        int rem = mDataSize - fileSize;
+        mPool = mData->getData<LODPoolBlock>(fileSize);
+        mPoolSize = rem;
+        LOD::LODMemMan::initPool(mPool, rem);
+    }
+}
+
+// A loaded block, or 0 while it is not there; then starts to load it.
+LODBlockHeader* LOD::LODMemMan::getOrCreatePoolData(int id) {
+    LODPoolBlock* block = LOD::LODMemMan::findPoolBlockById(mPool, id);
+    if (block != 0) {
+        if (!(block->mFlags & 2)) return 0;
+        return block->getData();
+    }
+    if (!(mFlags & 0x70)) {
+        int idx = id * 2;
+        u32* blocks = mData->mBlocks;
+        LODBlockHeader* data = LOD::LODMemMan::allocatePoolBlock(mPool, blocks[idx + 1], id);
+        if (data != 0) {
+            mBlock = data;
+            mBlockOffset = blocks[idx];
+            mBlockSize = blocks[idx + 1];
+            mFlags |= 0x40;
         }
     }
     return 0;
 }
 
-// Removes the models and blocks that no element asked for in this frame.
-void LOD::LODG3dMgr::teardownSubEntries(LOD::LODMemMan* sub) {
-    int i = 0;
-    do {
-        if (mSlots[i].mObject != 0) {
-            u16 flags = mSlots[i].mFlags;
-            if (flags & 4) {
-                mSlots[i].mObject->Destroy();
-                mSlots[i].mObject = 0;
-                mSlots[i].mFlags = 0;
+void LOD::LODMemMan::delegateMergeToSub(LOD::LODMemMan* manager, LODBlockHeader* data) {
+    LOD::LODMemMan::freePoolBlock(manager->mPool, data);
+}
+
+void LOD::LODMemMan::setArchiveReadyFlag() {
+    mFlags |= 0x40000000;
+}
+
+// Loads in steps: first the header of the file, then the rest, then blocks as they
+// are asked for.
+void LOD::LODMemMan::driveArchiveLoadState() {
+    u32 flags = mFlags;
+    if (flags & 0x80000000u) return;
+    if (flags & 0x40000000u) return;
+    if (!(flags & 0x70)) return;
+    if (flags & 0x10) {
+        if (flags & 0x10000) {
+            if (flags & 0x20000) {
+                mFlags = (flags & ~0x30010u) | 0x20;
+            }
+        } else {
+            mFlags = flags | 0x10000;
+            mFile = CDeviceFile::readCommonArchiveFile(
+                mData, mName.c_str(), this, 0, LODFileHeader::SIZE);
+        }
+    }
+    flags = mFlags;
+    if (flags & 0x20) {
+        if (flags & 0x10000) {
+            if (flags & 0x20000) {
+                mFlags = (flags & ~0x30020u) | 0x6;
+            }
+        } else {
+            mFlags = flags | 0x10000;
+            LODFileHeader* file = mData;
+            if (file->mMagic == LODFileHeader::MAGIC && file->mVersion >= 0x3ED) {
+                mFile = CDeviceFile::readCommonArchiveFile(
+                    file->getData<void>(LODFileHeader::SIZE), mName.c_str(), this,
+                    LODFileHeader::SIZE, file->mSize - LODFileHeader::SIZE);
             } else {
-                if (!(flags & 1)) {
-                    mSlots[i].mFlags = flags | 4;
-                    mGroup->Remove(mSlots[i].mObject);
-                } else {
-                    mSlots[i].mFlags = flags & 0xFFFD;
+                if (mFile) {
+                    CDeviceFile::cancel(mFile);
+                    mFile = 0;
                 }
-                mSlots[i].mFlags &= ~1;
-            }
-        }
-        i++;
-    } while (i < 16);
-
-    i = 0;
-    do {
-        if (mChildren[i].mBlock != 0) {
-            if (!(mChildren[i].mFlags & 1)) {
-                LOD::LODMemMan::delegateMergeToSub(sub, mChildren[i].mBlock);
-                mChildren[i].mBlock = 0;
-                mChildren[i].mId = -1;
-            }
-            mChildren[i].mFlags = 0;
-        }
-        i++;
-    } while (i < 16);
-}
-
-void LOD::LODG3dMgr::destroyAllG3dObjects() {
-    int i = 0;
-    while (i < 16) {
-        if (mSlots[i].mObject) {
-            mGroup->Remove(mSlots[i].mObject);
-            mSlots[i].mObject->Destroy();
-            mSlots[i].mObject = 0;
-        }
-        i++;
-    }
-    if (mGroup) {
-        mGroup->Destroy();
-        mGroup = 0;
-    }
-}
-
-// Takes the models out of the scene without destroying them.
-void LOD::LODG3dMgr::notifyG3dManager(CScn* scene) {
-    if (mGroup != 0) {
-        for (int i = 0; i < 16; i++) {
-            if (mSlots[i].mObject != 0) {
-                mGroup->Remove(mSlots[i].mObject);
+                mFlags &= ~0x30072u;
+                if (mSecondaryData) {
+                    DELETE_OBJ(mSecondaryData);
+                }
             }
         }
     }
-    if (scene != 0) {
-        if (mGroup != 0) {
-            getScnGroupChild(scene, 7)->Remove(mGroup);
+    flags = mFlags;
+    if (flags & 0x40) {
+        if (flags & 0x10000) {
+            if (flags & 0x20000) {
+                mFlags = flags & ~0x30040u;
+                LOD::LODMemMan::markPoolBlockReady(mPool, mBlock);
+            }
+        } else {
+            mFlags = flags | 0x10000;
+            mFile = CDeviceFile::readCommonArchiveFile(
+                mBlock, mName.c_str(), this, mBlockOffset, mBlockSize);
         }
     }
 }
 
-void LOD::LODG3dMgr::resetChildMasks() {
-    for (int i = 0; i < 3; i++) {
-        mChildLights[i].mSlotCount = 0;
-        mChildLights[i].mUsedMask = 0;
-        mChildLights[i].mDoneMask = 0;
+bool LOD::LODMemMan::OnFileEvent(CEventFile* evt) {
+    CFileHandle* current = mFile;
+    if (current == evt->mFileHandle) {
+        u32 flags = mFlags;
+        mFile = 0;
+        mFlags = flags | 0x20000;
     }
-}
-
-void LOD::LODG3dMgr::resetLightColor() {
-    GXColor zero = {0, 0, 0, 0};
-    GXInitLightColor(&mLight, zero);
-}
-
-// Adds a light to a light group.
-void LOD::LODG3dMgr::registerChildSlot(CLight* light, const Mtx mtx, int index) {
-    if (mChildLights[index].mSlotCount >= 8) return;
-    LODChildLight* p = &mChildLights[index];
-    const int& type = light->mType;
-    if (type == CLight::TYPE_POINT || type == CLight::TYPE_SPOT) {
-        sLodAttnFnTable[index] = 1;
-    } else {
-        p->mUsedMask |= 1 << p->mSlotCount;
-    }
-    f32 s = light->mIntensity;
-    ml::CCol4 col = light->getScaledColor(s);
-    p->mSlotColors[p->mSlotCount] = col;
-    light->initGXLight(&p->mLightObjs[p->mSlotCount], mtx);
-    p->mDoneMask |= 1 << p->mSlotCount;
-    p->mSlotCount++;
+    return true;
 }

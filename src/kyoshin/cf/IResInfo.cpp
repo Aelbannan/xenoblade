@@ -2,7 +2,7 @@
 #include <new>
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include "monolib/device/CFileHandle.hpp"

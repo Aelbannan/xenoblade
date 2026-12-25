@@ -20,7 +20,7 @@
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
-#include "kyoshin/code_800B06A4.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/CPcKizunagram.hpp"
 #include "kyoshin/cf/CItemImpl.hpp"

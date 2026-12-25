@@ -4,7 +4,7 @@
 #include <revolution/MTX.h>
 #include "monolib/math/CMat34.hpp"
 #include "monolib/math/CVec3.hpp"
-#include "monolib/coli/code_804B59C8.hpp"
+#include "monolib/coli/ColiQueryState.hpp"
 
 // Scene collision queries. Each query collects its hits, 32 at most, in one shared list; the
 // hit functions below read that list until the next query.

@@ -3,7 +3,7 @@
 
 
 #include "kyoshin/cf/CTaskREvent.hpp"
-#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/ResToken.hpp"
 #include "kyoshin/cf/CfResTag.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/KyoshinHeap.hpp"

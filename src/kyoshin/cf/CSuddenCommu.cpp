@@ -2,7 +2,7 @@
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include <types.h>
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
-#include "kyoshin/menu/code_8018C5FC.hpp"
+#include "kyoshin/cf/CPartyGauge.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 
 #include "kyoshin/CTaskGameEff.hpp"
@@ -10,8 +10,8 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/core/CPadManager.hpp"
-#include "kyoshin/code_8028130C.hpp"
-#include "kyoshin/code_801F3BE0.hpp"
+#include "kyoshin/Award.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp" // cf::CfSoundMan::playActorSound
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/math/Random.hpp"

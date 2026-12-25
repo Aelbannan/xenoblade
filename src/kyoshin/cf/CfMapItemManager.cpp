@@ -31,7 +31,7 @@ char sMapItemPerScratchKey[] = "itm?Per";
 
 
 
-#include "kyoshin/code_8028130C.hpp"
+#include "kyoshin/Award.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"

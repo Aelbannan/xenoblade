@@ -10,7 +10,7 @@
 #include "kyoshin/realtimeevt/CREvtEffect.hpp"
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
 #include "kyoshin/realtimeevt/CREvtCamera.hpp"
-#include "kyoshin/code_801862C0.hpp"
+#include "kyoshin/CArtsSelectContainer.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "libs/monolib/src/scn/CScnItemAnim.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"

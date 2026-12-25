@@ -26,8 +26,8 @@
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/code_8028130C.hpp"   // gateAwardOwner
-#include "kyoshin/menu/code_8018C5FC.hpp" // CPartyGauge::setClamped
+#include "kyoshin/Award.hpp"   // gateAwardOwner
+#include "kyoshin/cf/CPartyGauge.hpp" // CPartyGauge::setClamped
 #include "kyoshin/cf/object/CfObjectModelInline.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
 

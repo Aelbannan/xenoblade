@@ -1,6 +1,6 @@
 #pragma once
 
-#include "kyoshin/code_800AA008.hpp"
+#include "kyoshin/ResToken.hpp"
 #include "monolib/work.hpp"
 #include "monolib/device.hpp"
 #include "monolib/util.hpp"

@@ -1,6 +1,6 @@
 // Translation unit for kyoshin/plugin/pluginCfs
 #include "kyoshin/cf/CfAward.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"
+#include "kyoshin/cf/CfObjectManagerApi.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
@@ -14,20 +14,20 @@
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/code_801F3BE0.hpp"
+#include "kyoshin/CGimmickGlobal.hpp"
 #include "kyoshin/plugin/pluginCfs.hpp"
 #include "kyoshin/plugin/pluginArgs.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/code_80296898.hpp"
+#include "kyoshin/CGameOption.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/plugin/pluginCam.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
-#include "monolib/scn/code_804BC9EC.hpp"
+#include "monolib/scn/CScnColiHandle.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/code_800B06A4.hpp"
+#include "kyoshin/cf/CfObjectManager.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 
 
@@ -1237,7 +1237,7 @@ int partyMember(VMThread* vmThread) {
     return 1;
 }
 
-#include "kyoshin/menu/code_8018C5FC.hpp"
+#include "kyoshin/cf/CPartyGauge.hpp"
 
 int clearPartyGauge(VMThread* vmThread) {
     if (cf::CBattleManager::getInstance() != NULL) {

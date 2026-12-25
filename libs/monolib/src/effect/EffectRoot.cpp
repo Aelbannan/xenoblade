@@ -12,19 +12,18 @@
 #include "monolib/core/CEffectPool.hpp"
 #include "monolib/effect/CERand.hpp"
 
-#include "monolib/effect/code_804CC2B8.hpp"
+#include "monolib/effect/EffectScene.hpp"
 #include "libs/monolib/src/effect/CETrailLight.hpp"
-#include "monolib/core/code_804F0258.hpp"
+#include "monolib/core/TexMtxSrc.hpp"
 #include <revolution/MTX.h>
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CMat34.hpp"
 
-#include "monolib/effect/EffectScene.hpp"
 #include "monolib/effect/CEffectObj.hpp"
 #include "monolib/effect/EffectRoot.hpp"
 #include "monolib/core/CSchedule.hpp"
-#include "monolib/effect/code_804DD754.hpp"
+#include "monolib/effect/CESinCos.hpp"
 
 void resolveEffectFog(void);
 

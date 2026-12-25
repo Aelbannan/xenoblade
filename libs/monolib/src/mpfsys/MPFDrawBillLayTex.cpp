@@ -2,7 +2,7 @@
 #include "monolib/mpfsys/MPFDrawCross.hpp"
 #include "monolib/mpfsys/MPFDrawBillLayTex.hpp"
 #include "monolib/mpfsys/MpfDrawState.hpp"
-#include "monolib/coli/code_804B59C8.hpp"
+#include "monolib/coli/ColiQueryState.hpp"
 
 #include <revolution/GX.h>
 #include <revolution/MTX.h>

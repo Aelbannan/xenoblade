@@ -2,7 +2,7 @@
 #include "libs/monolib/src/scn/CScnIdMan.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
-#include "monolib/scn/code_804BC9EC.hpp"
+#include "monolib/scn/CScnColiHandle.hpp"
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
 
 

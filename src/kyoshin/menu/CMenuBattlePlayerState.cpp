@@ -584,29 +584,29 @@ void CMenuBattlePlayerState::Move() {
             }
 
             switch (slot->mState) {
-            case 0:
+            case CMenuBattlePlayerStateSlot::STATE_CLOSED:
                 BpsStateActivateSlot(slot, i);
                 break;
-            case 1: {
+            case CMenuBattlePlayerStateSlot::STATE_OPENING: {
                 u32 a = advanceAnimTransform(slot->mActivateAnim, 1.0f);
                 u32 b = advanceAnimTransform(slot->mMainAnim, 1.0f);
                 slot->mDrawFlags = (slot->mDrawFlags & ~0x300u) | 0xC0u;
                 if (a != 0 && b != 0) {
-                    slot->mState = 2;
+                    slot->mState = CMenuBattlePlayerStateSlot::STATE_OPEN;
                 }
                 break;
             }
-            case 2:
+            case CMenuBattlePlayerStateSlot::STATE_OPEN:
                 BpsStateRefreshSlot(slot);
                 break;
-            case 3: {
+            case CMenuBattlePlayerStateSlot::STATE_CLOSING: {
                 u32 a = AnimRewindFrame(slot->mActivateAnim,
                                       1.0f);
                 u32 b = AnimRewindFrame(slot->mMainAnim,
                                       1.0f);
                 slot->mDrawFlags = (slot->mDrawFlags | 0xC0u) & ~0x700u;
                 if (a != 0 && b != 0) {
-                    slot->mState = 0;
+                    slot->mState = CMenuBattlePlayerStateSlot::STATE_CLOSED;
                 }
                 break;
             }
@@ -614,7 +614,7 @@ void CMenuBattlePlayerState::Move() {
                 break;
             }
 
-            if (slot->mState == 0) {
+            if (slot->mState == CMenuBattlePlayerStateSlot::STATE_CLOSED) {
                 continue;
             }
 
@@ -675,7 +675,7 @@ void CMenuBattlePlayerState::cbRenderBefore(CScn*) {
         for (u8 i = 0; i < 3; i++) {
             CMenuBattlePlayerStateSlot& slot = mSlots[i];
 
-            if (slot.mState == 0) {
+            if (slot.mState == CMenuBattlePlayerStateSlot::STATE_CLOSED) {
                 continue;
             }
 
@@ -986,7 +986,7 @@ void CMenuBattlePlayerState::BpsStateActivateSlot(CMenuBattlePlayerStateSlot* sl
     }
 
     slot->mPartyGaugeLayout->UnbindAllAnimation();
-    slot->mPartyGaugeState = 0xB;
+    slot->mPartyGaugeState = CMenuBattlePlayerStateSlot::STATE_MAX_OFF;
     slot->mFlashAnim->SetFrame(0.0f);
     slot->mFlashLayout->GetRootPane()->SetVisible(true);
     slot->mDrawFlags &= ~0x40000000u;
@@ -999,9 +999,9 @@ void CMenuBattlePlayerState::BpsStateActivateSlot(CMenuBattlePlayerStateSlot* sl
     slot->mTensionLayout->Animate(0);
     slot->unk248 = 4;
     slot->mQuantizedTensionWidth = 0;
-    slot->mTensionAnimState = 6;
+    slot->mTensionAnimState = CMenuBattlePlayerStateSlot::STATE_CAUTION_OFF;
     slot->mMainLayout->SetAnimationEnable(slot->mMainAnim, true);
-    slot->mState = 1;
+    slot->mState = CMenuBattlePlayerStateSlot::STATE_OPENING;
     if (index == 0) {
         playUISound(0x99);
     }
@@ -1043,7 +1043,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         }
 
         slot->mDrawFlags = slot->mDrawFlags | 0x1000;
-        if (slot->mTensionAnimState != 6) {
+        if (slot->mTensionAnimState != CMenuBattlePlayerStateSlot::STATE_CAUTION_OFF) {
             // Rewind every tension animation, ending on the first one.
             slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimHigh, false);
             slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimMid, false);
@@ -1060,7 +1060,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
             slot->mTensionLayout->SetAnimationEnable(slot->mTensionAnimHigh, true);
             slot->mTensionAnimHigh->SetFrame(0.0f);
             slot->mTensionLayout->Animate(0);
-            slot->mTensionAnimState = 6;
+            slot->mTensionAnimState = CMenuBattlePlayerStateSlot::STATE_CAUTION_OFF;
         }
         slot->mMode = 0;
         slot->mMode2 = 0;
@@ -1133,7 +1133,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
     // Tension anim state machine (mTensionAnimState).
     u32 changed1 = 0;
     switch (slot->mTensionAnimState) {
-    case 6:
+    case CMenuBattlePlayerStateSlot::STATE_CAUTION_OFF:
         if (slot->mHpRatio <= 50.0f) {
             if (slot->mHpRatio > 0.0f) {
                 slot->mTensionLayout->SetAnimationEnable(
@@ -1142,12 +1142,12 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                     slot->mTensionAnimLow, false);
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimHigh, true);
-                slot->mTensionAnimState = 7;
+                slot->mTensionAnimState = CMenuBattlePlayerStateSlot::STATE_CAUTION_IN;
                 changed1 = 1;
             }
         }
         break;
-    case 7:
+    case CMenuBattlePlayerStateSlot::STATE_CAUTION_IN:
         changed1 = 1;
         if (advanceAnimTransform(slot->mTensionAnimHigh, 1.0f) != 0) {
             if (slot->mHpRatio <= 15.0f) {
@@ -1157,7 +1157,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                     slot->mTensionAnimMid, false);
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimLow, true);
-                slot->mTensionAnimState = 0xa;
+                slot->mTensionAnimState = CMenuBattlePlayerStateSlot::STATE_CAUTION_UNDER20;
             } else if (slot->mHpRatio <= 50.0f) {
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimLow, false);
@@ -1165,7 +1165,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                     slot->mTensionAnimHigh, false);
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimMid, true);
-                slot->mTensionAnimState = 8;
+                slot->mTensionAnimState = CMenuBattlePlayerStateSlot::STATE_CAUTION_UNDER50;
             } else {
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimMid, false);
@@ -1173,11 +1173,11 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                     slot->mTensionAnimLow, false);
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimHigh, true);
-                slot->mTensionAnimState = 9;
+                slot->mTensionAnimState = CMenuBattlePlayerStateSlot::STATE_CAUTION_OUT;
             }
         }
         break;
-    case 8:
+    case CMenuBattlePlayerStateSlot::STATE_CAUTION_UNDER50:
         changed1 = 1;
         if (advanceAnimTransform(slot->mTensionAnimMid, 1.0f) != 0) {
             if (slot->mHpRatio <= 15.0f) {
@@ -1187,7 +1187,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                     slot->mTensionAnimMid, false);
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimLow, true);
-                slot->mTensionAnimState = 0xa;
+                slot->mTensionAnimState = CMenuBattlePlayerStateSlot::STATE_CAUTION_UNDER20;
             } else if (slot->mHpRatio > 50.0f) {
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimMid, false);
@@ -1195,17 +1195,17 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                     slot->mTensionAnimLow, false);
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimHigh, true);
-                slot->mTensionAnimState = 9;
+                slot->mTensionAnimState = CMenuBattlePlayerStateSlot::STATE_CAUTION_OUT;
             }
         }
         break;
-    case 9:
+    case CMenuBattlePlayerStateSlot::STATE_CAUTION_OUT:
         changed1 = 1;
         if (AnimRewindFrame(slot->mTensionAnimHigh, 1.0f) != 0) {
-            slot->mTensionAnimState = 6;
+            slot->mTensionAnimState = CMenuBattlePlayerStateSlot::STATE_CAUTION_OFF;
         }
         break;
-    case 0xa:
+    case CMenuBattlePlayerStateSlot::STATE_CAUTION_UNDER20:
         changed1 = 1;
         if (advanceAnimTransform(slot->mTensionAnimLow, 1.0f) != 0) {
             if (slot->mHpRatio > 50.0f) {
@@ -1215,7 +1215,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                     slot->mTensionAnimLow, false);
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimHigh, true);
-                slot->mTensionAnimState = 9;
+                slot->mTensionAnimState = CMenuBattlePlayerStateSlot::STATE_CAUTION_OUT;
             } else if (slot->mHpRatio > 15.0f) {
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimLow, false);
@@ -1223,7 +1223,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                     slot->mTensionAnimHigh, false);
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimMid, true);
-                slot->mTensionAnimState = 8;
+                slot->mTensionAnimState = CMenuBattlePlayerStateSlot::STATE_CAUTION_UNDER50;
             } else if (slot->mHpRatio <= 0.0f) {
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimMid, false);
@@ -1231,7 +1231,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                     slot->mTensionAnimLow, false);
                 slot->mTensionLayout->SetAnimationEnable(
                     slot->mTensionAnimHigh, true);
-                slot->mTensionAnimState = 9;
+                slot->mTensionAnimState = CMenuBattlePlayerStateSlot::STATE_CAUTION_OUT;
             }
         }
         break;
@@ -1247,63 +1247,63 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
     // SetAnimationEnable(true), rewind frame, Animate again.
     u32 changed2 = 0;
     switch (slot->mPartyGaugeState) {
-    case 0xB:
+    case CMenuBattlePlayerStateSlot::STATE_MAX_OFF:
         if (slot->mHpRatio > 0.0f) {
             if (slot->mMode == 4) {
                 changed2 = 1;
                 slot->switchPartyGaugeAnim(slot->mPartyGaugeAnim0);
-                slot->mPartyGaugeState = 0xC;
+                slot->mPartyGaugeState = CMenuBattlePlayerStateSlot::STATE_MAX_H_IN;
             } else if (slot->mMode == 0) {
                 changed2 = 1;
                 slot->switchPartyGaugeAnim(slot->mPartyGaugeAnim3);
-                slot->mPartyGaugeState = 0xF;
+                slot->mPartyGaugeState = CMenuBattlePlayerStateSlot::STATE_MAX_L_IN;
             }
         }
         break;
-    case 0xC:
+    case CMenuBattlePlayerStateSlot::STATE_MAX_H_IN:
         changed2 = 1;
         if (advanceAnimTransform(slot->mPartyGaugeAnim0, 1.0f) != 0) {
             slot->switchPartyGaugeAnim(slot->mPartyGaugeAnim1);
-            slot->mPartyGaugeState = 0xD;
+            slot->mPartyGaugeState = CMenuBattlePlayerStateSlot::STATE_MAX_H_LOOP;
         }
         break;
-    case 0xD:
+    case CMenuBattlePlayerStateSlot::STATE_MAX_H_LOOP:
         changed2 = 1;
         advanceAnimTransform(slot->mPartyGaugeAnim1, 1.0f);
         if (slot->mMode != 4 || (slot->mDirtyFlag == 0 && mFullHpSoundPlayed != 0) ||
             slot->mHpRatio <= 0.0f) {
             slot->switchPartyGaugeAnim(slot->mPartyGaugeAnim2);
-            slot->mPartyGaugeState = 0xE;
+            slot->mPartyGaugeState = CMenuBattlePlayerStateSlot::STATE_MAX_H_OUT;
         }
         break;
-    case 0xE:
+    case CMenuBattlePlayerStateSlot::STATE_MAX_H_OUT:
         changed2 = 1;
         if (advanceAnimTransform(slot->mPartyGaugeAnim2, 1.0f) != 0) {
             slot->mPartyGaugeLayout->UnbindAllAnimation();
-            slot->mPartyGaugeState = 0xB;
+            slot->mPartyGaugeState = CMenuBattlePlayerStateSlot::STATE_MAX_OFF;
         }
         break;
-    case 0xF:
+    case CMenuBattlePlayerStateSlot::STATE_MAX_L_IN:
         changed2 = 1;
         if (advanceAnimTransform(slot->mPartyGaugeAnim3, 1.0f) != 0) {
             slot->switchPartyGaugeAnim(slot->mPartyGaugeAnim4);
-            slot->mPartyGaugeState = 0x10;
+            slot->mPartyGaugeState = CMenuBattlePlayerStateSlot::STATE_MAX_L_LOOP;
         }
         break;
-    case 0x10:
+    case CMenuBattlePlayerStateSlot::STATE_MAX_L_LOOP:
         changed2 = 1;
         advanceAnimTransform(slot->mPartyGaugeAnim4, 1.0f);
         if (slot->mMode != 0 || (slot->mDirtyFlag == 0 && mFullHpSoundPlayed != 0) ||
             slot->mHpRatio <= 0.0f) {
             slot->switchPartyGaugeAnim(slot->mPartyGaugeAnim5);
-            slot->mPartyGaugeState = 0x11;
+            slot->mPartyGaugeState = CMenuBattlePlayerStateSlot::STATE_MAX_L_OUT;
         }
         break;
-    case 0x11:
+    case CMenuBattlePlayerStateSlot::STATE_MAX_L_OUT:
         changed2 = 1;
         if (advanceAnimTransform(slot->mPartyGaugeAnim5, 1.0f) != 0) {
             slot->mPartyGaugeLayout->UnbindAllAnimation();
-            slot->mPartyGaugeState = 0xB;
+            slot->mPartyGaugeState = CMenuBattlePlayerStateSlot::STATE_MAX_OFF;
         }
         break;
     default:
@@ -1330,11 +1330,11 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
 
     // The party gauge has come to its last step: the slot goes on.
     if (slot->mQueue.mFlag == 0 && slot->mDirtyFlag == 0 && mFullHpSoundPlayed != 0 &&
-        slot->mPartyGaugeState == 0xB) {
+        slot->mPartyGaugeState == CMenuBattlePlayerStateSlot::STATE_MAX_OFF) {
         nw4r::lyt::Pane* fp = slot->mFlashLayout->GetRootPane();
         fp->SetVisible(false);
         slot->mMainLayout->SetAnimationEnable(slot->mMainAnim,
             true);
-        slot->mState = 3;
+        slot->mState = CMenuBattlePlayerStateSlot::STATE_CLOSING;
     }
 }

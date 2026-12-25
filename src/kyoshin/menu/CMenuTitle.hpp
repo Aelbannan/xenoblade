@@ -48,7 +48,21 @@ private:
 
     /* 0x5C */ CScn* mScene;
     /* 0x60 */ CTitle mTitle;
-    /* 0xE8 */ u8 mState;       // index into sStateFuncs
+    // mState (name-guess): index into sStateFuncs
+    enum State {
+        STATE_INIT = 0,
+        STATE_LOADING = 1,
+        STATE_OPEN = 2,
+        STATE_OPENING = 3,
+        STATE_ANY_KEY = 4,
+        STATE_OPENING_MENU = 5,
+        STATE_SELECT = 6,
+        STATE_CLOSING_MENU = 7,
+        STATE_DECIDING = 8,
+        STATE_DECIDED = 9
+    };
+
+    /* 0xE8 */ u8 mState;       // a State
     /* 0xE9 */ u8 mInputEnable; // draw gate / input enable
     /* 0xEA */ u8 mInputLock;   // transient lock (non-zero blocks input)
     /* 0xEC */ f32 mProgress;

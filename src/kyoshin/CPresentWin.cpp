@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 
 CPresentWin::CPresentWin() {
     mAccessor = NULL;
@@ -195,7 +196,7 @@ void CPresentWin::give() {
     u32 itemId = BdatGetItemId(mItemNo);
 
     int pc = getPcId(mReceiver);
-    if (pc == 8) pc = 3; // the two Fioras share a column (name-guess)
+    if (pc == cf::CHARA_FIORA_MECHON) pc = cf::CHARA_FIORA; // they share a column
 
     char buf[0x20];
     sprintf(buf, "FSplus%d", pc);

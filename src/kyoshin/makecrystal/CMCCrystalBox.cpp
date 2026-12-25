@@ -77,7 +77,7 @@ void CMCCrystalData::collectByTarget(u8 target) {
     limit = t;
     current = 0;
     sortIdOrder();
-    if ((CItemBlock::getSortType(9) & 0xffffU) == 0) {
+    if ((CItemBlock::getSortType(ITEM_KIND_CRYSTAL) & 0xffffU) == 0) {
         sortKeyOrder();
     }
 }
@@ -175,8 +175,8 @@ void CMCCrystalData::sortIdOrder() {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CMCCrystalDataEntry* pa = &entries[j];
             CMCCrystalDataEntry* pb = &entries[j + 1];
-            CItemData* o1 = CItemBlock::getKindItem(9, pa->id);
-            CItemData* o2 = CItemBlock::getKindItem(9, pb->id);
+            CItemData* o1 = CItemBlock::getKindItem(ITEM_KIND_CRYSTAL, pa->id);
+            CItemData* o2 = CItemBlock::getKindItem(ITEM_KIND_CRYSTAL, pb->id);
             u32 a = o2->mWord.mId;
             BdatGetItemId(o1->mWord.mId);
             BdatGetItemId(a);
@@ -215,8 +215,8 @@ void CMCCrystalData::sortKeyOrder() {
         while (i < (count - 1) - o) {
             CMCCrystalDataEntry* pa = &entries[i];
             CMCCrystalDataEntry* pb = &entries[i + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(9, pa->id);
-            CItemData* obj2 = CItemBlock::getKindItem(9, pb->id);
+            CItemData* obj1 = CItemBlock::getKindItem(ITEM_KIND_CRYSTAL, pa->id);
+            CItemData* obj2 = CItemBlock::getKindItem(ITEM_KIND_CRYSTAL, pb->id);
             if (obj1->mAge > obj2->mAge) {
                 swapEntry(pa, pb);
                 swapped = 1;
@@ -236,8 +236,8 @@ void CMCCrystalData::sortCategoryOrder(int skillCategory) {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CMCCrystalDataEntry* pa = &entries[j];
             CMCCrystalDataEntry* pb = &entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(9, pa->id);
-            CItemData* obj2 = CItemBlock::getKindItem(9, pb->id);
+            CItemData* obj1 = CItemBlock::getKindItem(ITEM_KIND_CRYSTAL, pa->id);
+            CItemData* obj2 = CItemBlock::getKindItem(ITEM_KIND_CRYSTAL, pb->id);
             u16 skill1 = obj1->getImpl()->getSkillId(obj1);
             u16 skill2 = obj2->getImpl()->getSkillId(obj2);
             u8 c1 = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", skill1);
@@ -290,7 +290,7 @@ void CMCCrystalBox::initCrystalBoxResources() {
     mScrollBar.loadLayoutArc();
     sysWin.loadSystemArc();
     gpCrystalBoxSkillBdat = 0;
-    CItemBlock::setSortType(9, 0);
+    CItemBlock::setSortType(ITEM_KIND_CRYSTAL, 0);
 }
 
 void CMCCrystalBox::updateCrystalBoxState() {
@@ -979,13 +979,13 @@ void CMCCrystalBox::handleCrystalBoxConfirm()
     } else if (sortMenuOpen != 0) {
         if (sortMenu.IsIdle() == 0) return;
         u8 sel = sortMenu.GetSelect();
-        CItemBlock::setSortType(9, sel);
+        CItemBlock::setSortType(ITEM_KIND_CRYSTAL, sel);
         sortCursor = sortMenu.GetCursor();
         sortTop = sortMenu.GetTop();
         cancelCrystalBox(0);
         CMCCrystalData* data = &this->data;
         data->sortIdOrder();
-        if ((CItemBlock::getSortType(9) & 0xffffU) == 0) {
+        if ((CItemBlock::getSortType(ITEM_KIND_CRYSTAL) & 0xffffU) == 0) {
             data->sortKeyOrder();
         }
         cursorCol = 0;
@@ -1502,7 +1502,7 @@ void CMCCrystalBox::setBoxSlotIcon(u16 id, CItemData* item, u8 i) {
         CItemImpl* inst = it->getImpl();
         if ((u16)inst->isCylinder(it) == 0) {
             if (it->IsKind9State2() != 0 || it->IsKind9State1() != 0 ||
-                it->mWord.mKind == 9) {
+                it->mWord.mKind == ITEM_KIND_CRYSTAL) {
                 const char* m = 0;
                 switch ((u16)it->getImpl()
                             ->getRank(it)) {
@@ -1573,7 +1573,7 @@ void CMCCrystalBox::setPlacedSlotIcon(u16 id, CItemData* item, u8 i) {
         CItemImpl* inst = it->getImpl();
         if ((u16)inst->isCylinder(it) == 0) {
             if (it->IsKind9State2() != 0 || it->IsKind9State1() != 0 ||
-                it->mWord.mKind == 9) {
+                it->mWord.mKind == ITEM_KIND_CRYSTAL) {
                 const char* m = 0;
                 switch ((u16)it->getImpl()
                             ->getRank(it)) {
@@ -1802,7 +1802,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
 
 void CMCCrystalBox::rebuildCrystalSortMenu() {
     int arr[3] = { 0x44, 0x58, 0 };
-    unsigned long id = CItemBlock::getSortType(9);
+    unsigned long id = CItemBlock::getSortType(ITEM_KIND_CRYSTAL);
     int idx = id & 0xFFFF;
     char* s1 = BdatTouchStringCell("MNU_item", "name", arr[idx]);
     LayoutSetTextBoxFmtValue(mLayout,

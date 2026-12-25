@@ -907,7 +907,7 @@ int equipWeapon(VMThread* pThread) {
 
         if (1 <= charId && charId <= 11) {
             s16 syncId;
-            CItemData* invSlot = CItemBlock::getKindSlot(2, charId, 0);
+            CItemData* invSlot = CItemBlock::getKindSlot(ITEM_KIND_WEAPON, charId, 0);
             if (weaponId != 0) {
                 invSlot->initFromFamily((u16)weaponId, 1);
                 invSlot->reCount();
@@ -945,7 +945,7 @@ int getWeaponSlot(VMThread* vmThread) {
         do {
             if (1 > charId) break;
             if (charId > 11) break;
-            CItemData* invSlot = CItemBlock::getKindSlot(2, charId, 0);
+            CItemData* invSlot = CItemBlock::getKindSlot(ITEM_KIND_WEAPON, charId, 0);
             // The type is read unsigned, a signed read changes the code.
             if ((invSlot->mBits >> 16 & 0xF) == 2) {
                 CItemImpl* inst = invSlot->getImpl();
@@ -980,7 +980,7 @@ int setWeaponSlot(VMThread* vmThread) {
         do {
             if (1 > charId) break;
             if (11 < charId) break;
-            CItemData* invSlot = CItemBlock::getKindSlot(2, charId, 0);
+            CItemData* invSlot = CItemBlock::getKindSlot(ITEM_KIND_WEAPON, charId, 0);
             CItemImpl* inst = invSlot->getImpl();
             inst->setSlotNum(invSlot, itemId);
         } while (0);

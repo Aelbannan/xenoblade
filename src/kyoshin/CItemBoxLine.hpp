@@ -50,22 +50,10 @@ struct CIBLTab {
 
     CIBLTabEntry entries[12]; // +0x00..0x8F
     u16 count;                // +0x90
-    u8 mCategory;                                       // +0x92 a TabKind
+    u8 mCategory;                                       // +0x92 an ItemKind
     u8 mIsExchange;                                     // +0x93 entries come from the exchange columns, not from "shoplist"
     ml::FixStr<32> mEntryName;                          // +0x94 result of formatTabEntryName
     ml::FixStr<128> mEntryComment;                      // +0xB8 result of formatDisplayName
-
-    enum TabKind {
-        ITEM_TAB_KIND_NONE = 0,
-        ITEM_TAB_KIND_WEAPON = 2,
-        ITEM_TAB_KIND_CRYSTAL = 3,
-        ITEM_TAB_KIND_HEAD = 4,
-        ITEM_TAB_KIND_BODY = 5,
-        ITEM_TAB_KIND_ARM = 6,
-        ITEM_TAB_KIND_WAIST = 7,
-        ITEM_TAB_KIND_LEGG = 8,
-        ITEM_TAB_KIND_ARTS = 13
-    };
 };
 
 // The cursor on the tabs.
@@ -155,7 +143,7 @@ public:
     CTagProcessor* mTagProcessor;                       // +0x54
     u8 mReady;                                          // +0x58
     u8 mIdle;                                           // +0x59 no opening or closing animation runs
-    u8 mTabCategories[9];                               // 0x5A..0x62 TabKind of each tab
+    u8 mTabCategories[9];                               // 0x5A..0x62 ItemKind of each tab
     u8 mTabCount;                                       // +0x63
     u8 mTabFilled[9];                                   // 0x64..0x6C whether the tab has entries
     s8 mTabIndex;                                       // +0x6D

@@ -180,22 +180,6 @@ public:
     CQuestItem mQuestItems;           // +0x2CA8
     CVisionItem mVisionItems;         // +0x34B0
     CArtsBookItem mArtsBookItems;     // +0x3CB8
-
-    enum Category {
-        ITEM_BOX_CATEGORY_NONE = 0,
-        ITEM_BOX_CATEGORY_WEAPON = 2,
-        ITEM_BOX_CATEGORY_CRYSTAL = 3,
-        ITEM_BOX_CATEGORY_HEAD = 4,
-        ITEM_BOX_CATEGORY_BODY = 5,
-        ITEM_BOX_CATEGORY_ARM = 6,
-        ITEM_BOX_CATEGORY_WAIST = 7,
-        ITEM_BOX_CATEGORY_LEGG = 8,
-        ITEM_BOX_CATEGORY_9 = 9,
-        ITEM_BOX_CATEGORY_10 = 10,
-        ITEM_BOX_CATEGORY_11 = 11,
-        ITEM_BOX_CATEGORY_12 = 12,
-        ITEM_BOX_CATEGORY_ARTS = 13
-    };
 };
 
 // Screen with the items of the party; also used to sell, to exchange and to give presents.
@@ -289,7 +273,7 @@ public:
     CTagProcessor* mTagProcessor;                       // +0x5C
     u8 mReady;                                          // +0x60
     u8 mIdle;                                           // +0x61 no opening or closing animation runs
-    u8 mTabCategories[0xC];                             // +0x62 Category of each tab
+    u8 mTabCategories[0xC];                             // +0x62 ItemKind of each tab
     u8 mTabCount;                                       // +0x6E
     s8 mTabIndex;                                       // +0x6F
     CCur07 mCur07;                        // +0x70

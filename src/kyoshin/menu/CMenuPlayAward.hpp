@@ -46,7 +46,16 @@ public:
     CTitleAHelp mTitleAHelp;
     CPlayAwardList mPlayAwardList;
     f32 mPhaseTimer; // 0x115C frames in the input phase, up to 10
-    u8 mPhaseState; // 0x1160 0 wait for the files, 1 opening, 2 input, 3 closing, 4 leaving the main menu
+    // mPhaseState (name-guess): CLOSED when the button for the main menu was pressed
+    enum State {
+        STATE_LOADING = 0,
+        STATE_OPENING = 1,
+        STATE_SELECT = 2,
+        STATE_CLOSING = 3,
+        STATE_CLOSED = 4
+    };
+
+    u8 mPhaseState; // 0x1160 a State
 };
 
 #include "kyoshin/cf/CfGameManagerData.hpp"

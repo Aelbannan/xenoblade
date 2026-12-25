@@ -208,6 +208,16 @@ public:
     /* 0x88 */ nw4r::lyt::Pane* mSlotPane18;
     /* 0x8C */ nw4r::lyt::Pane* mSlotPane19;
     u8 mActive;                                    // 0x90
+    // mState, also of CItemBoxInfo2 (name-guess)
+    enum State {
+        STATE_CLOSED = 0,
+        STATE_OPENING = 1,
+        STATE_OPENING_INFO = 2,
+        STATE_OPEN = 3,
+        STATE_CLOSING_INFO = 4,
+        STATE_CLOSING = 5
+    };
+
     s32 mState;                                    // 0x94
     u8 mCurrent;                                   // 0x98
     u8 mVisible;                                   // 0x99

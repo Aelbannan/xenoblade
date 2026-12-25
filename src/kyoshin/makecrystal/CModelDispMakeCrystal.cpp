@@ -291,7 +291,7 @@ void CModelDispMakeCrystal::Start() {
     mState = MC_STATE_FADE_OUT;
     mIdle = 0;
     int charId = getPartyPcId(mSlots[0].mPartyIndex);
-    if (charId == 3 || charId == 8) {
+    if (charId == cf::CHARA_FIORA || charId == cf::CHARA_FIORA_MECHON) {
         mGauge.setLevel(3);
     } else {
         mGauge.setLevel(1);
@@ -1071,7 +1071,7 @@ void CModelDispMakeCrystal::StepListOut() {
     int found = 0;
     for (u8 i = 0; i < mStepCount; i++) {
         CItemData* p = &mStepTable[i];
-        if (p && p->mWord.mKind == 9) {
+        if (p && p->mWord.mKind == ITEM_KIND_CRYSTAL) {
             found = 1;
             break;
         }
@@ -1161,7 +1161,7 @@ void CModelDispMakeCrystal::StepCrystalBoxOut()
     int found = 0;
     for (u8 i = 0; i < count; i++) {
         CItemData* p = &mStepTable[i];
-        if (p && p->mWord.mKind == 3) {
+        if (p && p->mWord.mKind == ITEM_KIND_GEM) {
             found = 1;
             break;
         }
@@ -1239,7 +1239,7 @@ void CModelDispMakeCrystal::StepCrystalBoxAskOut() {
             cf::CCharVoiceMan::flushAll();
             MenuSndManager::stopAll();
             CTaskGame::stopVoice();
-            CUICfManager::queueItemMenu(0x9, mScene, 0x0);
+            CUICfManager::queueItemMenu(ITEM_KIND_CRYSTAL, mScene, 0x0);
         } else {
             mStep = MC_STEP_CRYSTAL_BOX_OUT;
             mItemBox.close();
@@ -1384,7 +1384,7 @@ void CModelDispMakeCrystal::StepGemBoxAskOut() {
             cf::CCharVoiceMan::flushAll();
             MenuSndManager::stopAll();
             CTaskGame::stopVoice();
-            CUICfManager::queueItemMenu(0x3, mScene, 0x0);
+            CUICfManager::queueItemMenu(ITEM_KIND_GEM, mScene, 0x0);
         } else {
             mStep = MC_STEP_GEM_BOX_OUT;
             mItemBox.close();

@@ -420,7 +420,7 @@ void CEquipChange::RefreshCategory(u8 cat) {
         if ((u8)cur3a <= 3) {
             s16 id = obj->equip.items[5];
             if (id != -1) {
-                item = CItemBlock::getKindItem(2, id);
+                item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, id);
                 if (item != NULL && item->mBits != 0) {
                     u8 slotNum = (u8)item->getImpl()->getSlotNum(item);
                     if (slotNum >= (u8)cur3a)
@@ -515,13 +515,13 @@ int CEquipChange::RunMainFlow() {
             return 0;
         cat = mEquipItemBox.getEIBSelCat();
     }
-    if ((u8)cat != 3) {
+    if ((u8)cat != ITEM_KIND_GEM) {
     switch ((u8)cat) {
-    case 2: {
+    case ITEM_KIND_WEAPON: {
         s16 id = obj->equip.items[5];
         if (id == -1)
             return 0;
-        CItemData* item = CItemBlock::getKindItem(2, id);
+        CItemData* item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, id);
         if (item != NULL && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
@@ -531,11 +531,11 @@ int CEquipChange::RunMainFlow() {
         obj->setEquipSlot5(-1);
         break;
     }
-    case 4: {
+    case ITEM_KIND_HEAD: {
         s16 id = obj->equip.items[0];
         if (id == -1)
             return 0;
-        CItemData* item = CItemBlock::getKindItem(4, id);
+        CItemData* item = CItemBlock::getKindItem(ITEM_KIND_HEAD, id);
         if (item != NULL && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
@@ -545,11 +545,11 @@ int CEquipChange::RunMainFlow() {
         obj->setEquipSlot0(-1);
         break;
     }
-    case 5: {
+    case ITEM_KIND_BODY: {
         s16 id = obj->equip.items[1];
         if (id == -1)
             return 0;
-        CItemData* item = CItemBlock::getKindItem(5, id);
+        CItemData* item = CItemBlock::getKindItem(ITEM_KIND_BODY, id);
         if (item != NULL && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
@@ -559,11 +559,11 @@ int CEquipChange::RunMainFlow() {
         obj->setEquipSlot1(-1);
         break;
     }
-    case 6: {
+    case ITEM_KIND_ARM: {
         s16 id = obj->equip.items[2];
         if (id == -1)
             return 0;
-        CItemData* item = CItemBlock::getKindItem(6, id);
+        CItemData* item = CItemBlock::getKindItem(ITEM_KIND_ARM, id);
         if (item != NULL && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
@@ -573,11 +573,11 @@ int CEquipChange::RunMainFlow() {
         obj->setEquipSlot2(-1);
         break;
     }
-    case 7: {
+    case ITEM_KIND_WAIST: {
         s16 id = obj->equip.items[3];
         if (id == -1)
             return 0;
-        CItemData* item = CItemBlock::getKindItem(7, id);
+        CItemData* item = CItemBlock::getKindItem(ITEM_KIND_WAIST, id);
         if (item != NULL && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
@@ -587,11 +587,11 @@ int CEquipChange::RunMainFlow() {
         obj->setEquipSlot3(-1);
         break;
     }
-    case 8: {
+    case ITEM_KIND_LEGG: {
         s16 id = obj->equip.items[4];
         if (id == -1)
             return 0;
-        CItemData* item = CItemBlock::getKindItem(8, id);
+        CItemData* item = CItemBlock::getKindItem(ITEM_KIND_LEGG, id);
         if (item != NULL && item->mBits != 0) {
             bool isKeep = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                           item->mWord.mId) == 1;
@@ -636,12 +636,12 @@ int CEquipChange::RunMainFlow() {
         return 2;
     }
     switch (cursor) {
-    case 1: case 2: case 3: cat = 2; break;
-    case 4: cat = 4; break;
-    case 5: cat = 5; break;
-    case 6: cat = 6; break;
-    case 7: cat = 7; break;
-    case 8: cat = 8; break;
+    case 1: case 2: case 3: cat = ITEM_KIND_WEAPON; break;
+    case 4: cat = ITEM_KIND_HEAD; break;
+    case 5: cat = ITEM_KIND_BODY; break;
+    case 6: cat = ITEM_KIND_ARM; break;
+    case 7: cat = ITEM_KIND_WAIST; break;
+    case 8: cat = ITEM_KIND_LEGG; break;
     }
     int gem;
     if ((u8)v == 2)
@@ -650,12 +650,12 @@ int CEquipChange::RunMainFlow() {
         gem = (u8)v == 3 ? 2 : 0;
     s16 id = -1;
     switch ((u8)cat) {
-    case 2: id = obj->equip.items[5]; break;
-    case 4: id = obj->equip.items[0]; break;
-    case 5: id = obj->equip.items[1]; break;
-    case 6: id = obj->equip.items[2]; break;
-    case 7: id = obj->equip.items[3]; break;
-    case 8: id = obj->equip.items[4]; break;
+    case ITEM_KIND_WEAPON: id = obj->equip.items[5]; break;
+    case ITEM_KIND_HEAD: id = obj->equip.items[0]; break;
+    case ITEM_KIND_BODY: id = obj->equip.items[1]; break;
+    case ITEM_KIND_ARM: id = obj->equip.items[2]; break;
+    case ITEM_KIND_WAIST: id = obj->equip.items[3]; break;
+    case ITEM_KIND_LEGG: id = obj->equip.items[4]; break;
     default: break;
     }
     CItemData* item = CItemBlock::getKindItem((u8)cat, id);
@@ -730,12 +730,12 @@ int CEquipChange::GetEquippedResId(u32 param) {
         int selCat = (u8)mEquipItemBox.getEIBSelCat();
         CItemData* item;
         switch (selCat) {
-        case 2: item = CItemBlock::getKindItem(2, obj->equip.items[5]); break;
-        case 4: item = CItemBlock::getKindItem(4, obj->equip.items[0]); break;
-        case 5: item = CItemBlock::getKindItem(5, obj->equip.items[1]); break;
-        case 6: item = CItemBlock::getKindItem(6, obj->equip.items[2]); break;
-        case 7: item = CItemBlock::getKindItem(7, obj->equip.items[3]); break;
-        case 8: item = CItemBlock::getKindItem(8, obj->equip.items[4]); break;
+        case ITEM_KIND_WEAPON: item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, obj->equip.items[5]); break;
+        case ITEM_KIND_HEAD: item = CItemBlock::getKindItem(ITEM_KIND_HEAD, obj->equip.items[0]); break;
+        case ITEM_KIND_BODY: item = CItemBlock::getKindItem(ITEM_KIND_BODY, obj->equip.items[1]); break;
+        case ITEM_KIND_ARM: item = CItemBlock::getKindItem(ITEM_KIND_ARM, obj->equip.items[2]); break;
+        case ITEM_KIND_WAIST: item = CItemBlock::getKindItem(ITEM_KIND_WAIST, obj->equip.items[3]); break;
+        case ITEM_KIND_LEGG: item = CItemBlock::getKindItem(ITEM_KIND_LEGG, obj->equip.items[4]); break;
         default: return 0;
         }
         if (item != NULL && item->mBits != 0)
@@ -745,12 +745,12 @@ int CEquipChange::GetEquippedResId(u32 param) {
         cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
         CItemData* item;
         switch (mCursor) {
-        case 0: item = CItemBlock::getKindItem(2, obj->equip.items[5]); break;
-        case 4: item = CItemBlock::getKindItem(4, obj->equip.items[0]); break;
-        case 6: item = CItemBlock::getKindItem(5, obj->equip.items[1]); break;
-        case 8: item = CItemBlock::getKindItem(6, obj->equip.items[2]); break;
-        case 10: item = CItemBlock::getKindItem(7, obj->equip.items[3]); break;
-        case 11: item = CItemBlock::getKindItem(8, obj->equip.items[4]); break;
+        case 0: item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, obj->equip.items[5]); break;
+        case 4: item = CItemBlock::getKindItem(ITEM_KIND_HEAD, obj->equip.items[0]); break;
+        case 6: item = CItemBlock::getKindItem(ITEM_KIND_BODY, obj->equip.items[1]); break;
+        case 8: item = CItemBlock::getKindItem(ITEM_KIND_ARM, obj->equip.items[2]); break;
+        case 10: item = CItemBlock::getKindItem(ITEM_KIND_WAIST, obj->equip.items[3]); break;
+        case 11: item = CItemBlock::getKindItem(ITEM_KIND_LEGG, obj->equip.items[4]); break;
         default: return 0;
         }
         if (item != NULL && item->mBits != 0)
@@ -914,13 +914,13 @@ void CEquipChange::RebuildCursorList() {
     armId = obj->equip.items[2];
     s16 waistId = obj->equip.items[3];
     s16 legId = obj->equip.items[4];
-    CItemData* weapon = CItemBlock::getKindItem(2, obj->equip.items[5]);
+    CItemData* weapon = CItemBlock::getKindItem(ITEM_KIND_WEAPON, obj->equip.items[5]);
     CItemData* armor[5];
-    armor[0] = CItemBlock::getKindItem(4, headId);
-    armor[1] = CItemBlock::getKindItem(5, bodyId);
-    armor[2] = CItemBlock::getKindItem(6, armId);
-    armor[3] = CItemBlock::getKindItem(7, waistId);
-    armor[4] = CItemBlock::getKindItem(8, legId);
+    armor[0] = CItemBlock::getKindItem(ITEM_KIND_HEAD, headId);
+    armor[1] = CItemBlock::getKindItem(ITEM_KIND_BODY, bodyId);
+    armor[2] = CItemBlock::getKindItem(ITEM_KIND_ARM, armId);
+    armor[3] = CItemBlock::getKindItem(ITEM_KIND_WAIST, waistId);
+    armor[4] = CItemBlock::getKindItem(ITEM_KIND_LEGG, legId);
 
     LayoutSetTextBoxFmtValue(mpLayout, "txt_num00", "", 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_num01", "", 0);
@@ -959,7 +959,7 @@ void CEquipChange::RebuildCursorList() {
             if (i < slotNum) {
                 s16 gemId = weapon->getImpl()->getSlotGemId(weapon, i);
                 if (gemId != -1) {
-                    CItemData* gem = CItemBlock::getKindItem(3, gemId);
+                    CItemData* gem = CItemBlock::getKindItem(ITEM_KIND_GEM, gemId);
                     if (gem != NULL) {
                         mSlotMarks[slotCount++] = 3;
                         recs[recCount++].set(CEqChCursorRec(BdatGetItemId(gem->mWord.mId),
@@ -1053,7 +1053,7 @@ void CEquipChange::RebuildCursorList() {
                 PaneMatSetTevColorsByName(mpLayout, numPane, &sEquipCursorColorA0, &sEquipCursorColorB0);
                 s16 gemId = item->getImpl()->getSlotGemId(item, 0);
                 if (gemId != -1) {
-                    CItemData* gem = CItemBlock::getKindItem(3, gemId);
+                    CItemData* gem = CItemBlock::getKindItem(ITEM_KIND_GEM, gemId);
                     if (gem != NULL) {
                         mSlotMarks[slotCount++] = 3;
                         recs[recCount++].set(CEqChCursorRec(BdatGetItemId(gem->mWord.mId),
@@ -1131,15 +1131,15 @@ CItemData* CEquipChange::ResolveEquipItem() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
     int gem;
     int cat = MapCursorToCat();
-    if ((u8)cat != 3) {
+    if ((u8)cat != ITEM_KIND_GEM) {
         s16 id = -1;
         switch ((u8)cat) {
-        case 2: id = obj->equip.items[5]; break;
-        case 4: id = obj->equip.items[0]; break;
-        case 5: id = obj->equip.items[1]; break;
-        case 6: id = obj->equip.items[2]; break;
-        case 7: id = obj->equip.items[3]; break;
-        case 8: id = obj->equip.items[4]; break;
+        case ITEM_KIND_WEAPON: id = obj->equip.items[5]; break;
+        case ITEM_KIND_HEAD: id = obj->equip.items[0]; break;
+        case ITEM_KIND_BODY: id = obj->equip.items[1]; break;
+        case ITEM_KIND_ARM: id = obj->equip.items[2]; break;
+        case ITEM_KIND_WAIST: id = obj->equip.items[3]; break;
+        case ITEM_KIND_LEGG: id = obj->equip.items[4]; break;
         }
         return CItemBlock::getKindItem((u8)cat, id);
     }
@@ -1152,12 +1152,12 @@ CItemData* CEquipChange::ResolveEquipItem() {
     if (mark == 1)
         return NULL;
     switch (cursor) {
-    case 1: case 2: case 3: cat = 2; break;
-    case 4: cat = 4; break;
-    case 5: cat = 5; break;
-    case 6: cat = 6; break;
-    case 7: cat = 7; break;
-    case 8: cat = 8; break;
+    case 1: case 2: case 3: cat = ITEM_KIND_WEAPON; break;
+    case 4: cat = ITEM_KIND_HEAD; break;
+    case 5: cat = ITEM_KIND_BODY; break;
+    case 6: cat = ITEM_KIND_ARM; break;
+    case 7: cat = ITEM_KIND_WAIST; break;
+    case 8: cat = ITEM_KIND_LEGG; break;
     }
     if ((u8)slot == 2)
         gem = 1;
@@ -1165,12 +1165,12 @@ CItemData* CEquipChange::ResolveEquipItem() {
         gem = (u8)slot == 3 ? 2 : 0;
     s16 id = -1;
     switch ((u8)cat) {
-    case 2: id = obj->equip.items[5]; break;
-    case 4: id = obj->equip.items[0]; break;
-    case 5: id = obj->equip.items[1]; break;
-    case 6: id = obj->equip.items[2]; break;
-    case 7: id = obj->equip.items[3]; break;
-    case 8: id = obj->equip.items[4]; break;
+    case ITEM_KIND_WEAPON: id = obj->equip.items[5]; break;
+    case ITEM_KIND_HEAD: id = obj->equip.items[0]; break;
+    case ITEM_KIND_BODY: id = obj->equip.items[1]; break;
+    case ITEM_KIND_ARM: id = obj->equip.items[2]; break;
+    case ITEM_KIND_WAIST: id = obj->equip.items[3]; break;
+    case ITEM_KIND_LEGG: id = obj->equip.items[4]; break;
     }
     CItemData* item = CItemBlock::getKindItem((u8)cat, id);
     if (item != NULL && item->mBits != 0) {
@@ -1178,7 +1178,7 @@ CItemData* CEquipChange::ResolveEquipItem() {
         if (rec != NULL && rec->mSlot.mEnabled == 0) {
             // Socketed gem from the inventory.
             u32 gemId = item->getImpl()->getSlotGemId(item, (u8)gem);
-            return CItemBlock::getKindItem(3, (s16)gemId);
+            return CItemBlock::getKindItem(ITEM_KIND_GEM, (s16)gemId);
         }
         if (rec != NULL) {
             // Fixed gem: rebuild it from its record on the first kessyou (kind 3) family.

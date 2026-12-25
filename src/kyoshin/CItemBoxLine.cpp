@@ -33,7 +33,7 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-CIBLTab::CIBLTab() : count(0), mCategory(CIBLTab::ITEM_TAB_KIND_NONE), mIsExchange(0) {
+CIBLTab::CIBLTab() : count(0), mCategory(ITEM_KIND_NONE), mIsExchange(0) {
     for (u16 i = 0; i < 12; i++) {
         entries[i].Set(CIBLTabEntry(0, 0, false, false));
     }
@@ -82,21 +82,21 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
             entry->price = calcCountKey(item);
             if (entry->price > money) entry->locked = true;
             if (pc != 0) {
-                if (mCategory == CIBLTab::ITEM_TAB_KIND_ARTS) {
+                if (mCategory == ITEM_KIND_ARTS) {
                     if (BdatGetU8Direct(::cf::CfBdat::getItmArtsList(), "pc_type", BdatGetItemId(item)) != 0) {
                         entry->isReady = true;
                     }
                 } else {
                     table = NULL;
                     switch (mCategory) {
-                    case CIBLTab::ITEM_TAB_KIND_WEAPON: table = ::cf::CfBdat::getItmWpnList(); break;
-                    case CIBLTab::ITEM_TAB_KIND_HEAD: table = ::cf::CfBdat::getItmEquipList(); break;
-                    case CIBLTab::ITEM_TAB_KIND_BODY: table = ::cf::CfBdat::getItmEquipList(); break;
-                    case CIBLTab::ITEM_TAB_KIND_ARM: table = ::cf::CfBdat::getItmEquipList(); break;
-                    case CIBLTab::ITEM_TAB_KIND_WAIST: table = ::cf::CfBdat::getItmEquipList(); break;
-                    case CIBLTab::ITEM_TAB_KIND_LEGG: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case ITEM_KIND_WEAPON: table = ::cf::CfBdat::getItmWpnList(); break;
+                    case ITEM_KIND_HEAD: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case ITEM_KIND_BODY: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case ITEM_KIND_ARM: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case ITEM_KIND_WAIST: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case ITEM_KIND_LEGG: table = ::cf::CfBdat::getItmEquipList(); break;
                     }
-                    if (mCategory == CIBLTab::ITEM_TAB_KIND_WEAPON) {
+                    if (mCategory == ITEM_KIND_WEAPON) {
                         str.format("equip_pc%d", pc);
                     } else {
                         str.format("pc%d", pc);
@@ -104,7 +104,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                     if (BdatGetU8Direct(table, str.mString, BdatGetItemId(item)) != 0) {
                         entry->isReady = true;
                     }
-                    if (mCategory != CIBLTab::ITEM_TAB_KIND_WEAPON) {
+                    if (mCategory != ITEM_KIND_WEAPON) {
                         u8 armType = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(item));
                         cf::CActorParamStatusTable* skills = &cf::CtrlObjectParamWork::getCharEntry(pc)->mStatusTable;
                         if (armType == 3) {
@@ -159,19 +159,19 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
             BdatGetItemId(item);
             entry->price = calcCountKey(item);
             if (pc != 0) {
-                if (mCategory == CIBLTab::ITEM_TAB_KIND_CRYSTAL) {
+                if (mCategory == ITEM_KIND_GEM) {
                     entry->isReady = true;
-                } else if (mCategory <= CIBLTab::ITEM_TAB_KIND_LEGG) {
+                } else if (mCategory <= ITEM_KIND_LEGG) {
                     table = NULL;
                     switch (mCategory) {
-                    case CIBLTab::ITEM_TAB_KIND_WEAPON: table = ::cf::CfBdat::getItmWpnList(); break;
-                    case CIBLTab::ITEM_TAB_KIND_HEAD: table = ::cf::CfBdat::getItmEquipList(); break;
-                    case CIBLTab::ITEM_TAB_KIND_BODY: table = ::cf::CfBdat::getItmEquipList(); break;
-                    case CIBLTab::ITEM_TAB_KIND_ARM: table = ::cf::CfBdat::getItmEquipList(); break;
-                    case CIBLTab::ITEM_TAB_KIND_WAIST: table = ::cf::CfBdat::getItmEquipList(); break;
-                    case CIBLTab::ITEM_TAB_KIND_LEGG: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case ITEM_KIND_WEAPON: table = ::cf::CfBdat::getItmWpnList(); break;
+                    case ITEM_KIND_HEAD: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case ITEM_KIND_BODY: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case ITEM_KIND_ARM: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case ITEM_KIND_WAIST: table = ::cf::CfBdat::getItmEquipList(); break;
+                    case ITEM_KIND_LEGG: table = ::cf::CfBdat::getItmEquipList(); break;
                     }
-                    if (mCategory == CIBLTab::ITEM_TAB_KIND_WEAPON) {
+                    if (mCategory == ITEM_KIND_WEAPON) {
                         str.format("equip_pc%d", pc);
                     } else {
                         str.format("pc%d", pc);
@@ -179,7 +179,7 @@ void CIBLTab::buildTabEntries(u8 kind, u16 row, u8 pc) {
                     if (BdatGetU8Direct(table, str.mString, BdatGetItemId(item)) != 0) {
                         entry->isReady = true;
                     }
-                    if (mCategory != CIBLTab::ITEM_TAB_KIND_WEAPON) {
+                    if (mCategory != ITEM_KIND_WEAPON) {
                         u8 armType = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(item));
                         cf::CActorParamStatusTable* skills = &cf::CtrlObjectParamWork::getCharEntry(pc)->mStatusTable;
                         if (armType == 3) {
@@ -230,7 +230,7 @@ u8 CIBLTab::probePageSlot(u32 index) {
                 break;
             }
         }
-        if (tab->mCategory != CIBLTab::ITEM_TAB_KIND_ARTS) {
+        if (tab->mCategory != ITEM_KIND_ARTS) {
             int v = CItemBlock::countEmpty(tab->mCategory);
             if (v < result) result = v;
         } else {
@@ -261,7 +261,7 @@ char* CIBLTab::formatDisplayName(u16 index) {
     if (index < count) {
         u16 itemId = entries[index].itemId;
         if (itemId == 0) return NULL;
-        if (mCategory == ITEM_TAB_KIND_CRYSTAL) {
+        if (mCategory == ITEM_KIND_GEM) {
             BdatHeader* skills = ::cf::CfBdat::getBtlSkillList();
             BdatGetItemType(itemId);
             u16 skill = BdatGetItemId(itemId);
@@ -337,7 +337,7 @@ char* CIBLTab::formatDisplayName(u16 index) {
             mEntryComment = text;
         } else {
             BdatHeader* messages = gItemBoxLineMnuItemMesBTable;
-            if ((mCategory >= ITEM_TAB_KIND_HEAD && mCategory <= 9) || mCategory == ITEM_TAB_KIND_WEAPON) {
+            if ((mCategory >= ITEM_KIND_HEAD && mCategory <= ITEM_KIND_CRYSTAL) || mCategory == ITEM_KIND_WEAPON) {
                 messages = gItemBoxLineMnuItemMesATable;
             }
             u16 comment = BdatGetU16Direct(::cf::CfBdat::getItmItemList(), "comment", itemId);
@@ -355,7 +355,7 @@ void CIBLTab::allocEntryStock(u32 index, u32 count) {
     LookupItemTypeTable(entry->itemId);
     BdatGetItemType(entry->itemId);
     BdatGetItemId(entry->itemId);
-    if (tab->mCategory != CIBLTab::ITEM_TAB_KIND_ARTS) {
+    if (tab->mCategory != ITEM_KIND_ARTS) {
         for (u8 i = 0; i < count; i++) {
             CItemBlock::addItem(entry->itemId, 1);
         }
@@ -380,14 +380,14 @@ int CIBLTab::probeNameSlot(u32 index) {
         if (itemId != 0) {
             u16 v = BdatGetItemId(itemId);
             switch (mCategory) {
-            case 2:
-            case 4:
-            case 5:
-            case 6:
-            case 7:
-            case 8: {
+            case ITEM_KIND_WEAPON:
+            case ITEM_KIND_HEAD:
+            case ITEM_KIND_BODY:
+            case ITEM_KIND_ARM:
+            case ITEM_KIND_WAIST:
+            case ITEM_KIND_LEGG: {
                 BdatHeader* obj;
-                if ((u32)mCategory == 2) {
+                if ((u32)mCategory == ITEM_KIND_WEAPON) {
                     obj = ::cf::CfBdat::getItmWpnList();
                 } else {
                     obj = ::cf::CfBdat::getItmEquipList();
@@ -403,7 +403,7 @@ int CIBLTab::probeNameSlot(u32 index) {
                 }
                 break;
             }
-            case 0xd:
+            case ITEM_KIND_ARTS:
                 return 0;
             default:
                 break;
@@ -419,14 +419,14 @@ u32 CIBLTab::calcCountKey(u16 item) {
     u16 kind = BdatGetItemType(item);
     u16 id = BdatGetItemId(item);
     u32 price = 0;
-    if (kind == 3) {
+    if (kind == ITEM_KIND_GEM) {
         u8 rank = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", item);
         u32 money = BdatGetU16Direct(table, "money", id);
         float rates[7] = {0.0f, 1.0f, 1.2f, 1.5f, 1.8f, 2.0f, 2.5f};
         float rate = rates[rank];
         price = money * rate;
-    } else if (kind != 9) {
-        if (2 <= kind && kind <= 8) {
+    } else if (kind != ITEM_KIND_CRYSTAL) {
+        if (ITEM_KIND_WEAPON <= kind && kind <= ITEM_KIND_LEGG) {
             price = BdatGetU16Direct(table, "money", id);
             u8 slots = BdatGetU8Direct(table, "jwl_slot", id);
             float rate = 1.0f;
@@ -1042,10 +1042,10 @@ void CItemBoxLine::ResolveEntry() {
             u16 kind = BdatGetItemType(item);
             BdatGetItemId(item);
             switch (kind) {
-            case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9:
+            case ITEM_KIND_WEAPON: case ITEM_KIND_GEM: case ITEM_KIND_HEAD: case ITEM_KIND_BODY: case ITEM_KIND_ARM: case ITEM_KIND_WAIST: case ITEM_KIND_LEGG: case ITEM_KIND_CRYSTAL:
                 text = BdatTouchStringCell("MNU_shop", "name", 0x11);
                 break;
-            case 10: case 11: case 12: case 13:
+            case ITEM_KIND_COLLECT: case ITEM_KIND_MATERIAL: case ITEM_KIND_VALUABLE: case ITEM_KIND_ARTS:
                 text = (int)CItemBlock::getFamilyCount(item) >= 1
                            ? BdatTouchStringCell("MNU_sysmes", "name", 3)
                            : BdatTouchStringCell("MNU_shop", "name", 0x11);
@@ -1059,7 +1059,7 @@ void CItemBoxLine::ResolveEntry() {
             return;
         }
         u16 item;
-        if (mTabCategories[mTabIndex] == 0xd
+        if (mTabCategories[mTabIndex] == ITEM_KIND_ARTS
             && (item = tabs->getTabEntryItem(key), ProbeAvailability(item))) {
             // Armed page: ask for confirmation in the two-value syswin.
             char* shopText = BdatTouchStringCell("MNU_shop", "name", 24);
@@ -1089,14 +1089,14 @@ void CItemBoxLine::ResolveEntry() {
         u16 kind = BdatGetItemType(item);
         BdatGetItemId(item);
         switch (kind) {
-        case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9:
+        case ITEM_KIND_WEAPON: case ITEM_KIND_GEM: case ITEM_KIND_HEAD: case ITEM_KIND_BODY: case ITEM_KIND_ARM: case ITEM_KIND_WAIST: case ITEM_KIND_LEGG: case ITEM_KIND_CRYSTAL:
             if (CItemBlock::countEmpty(kind) != 0) {
                 full = 1;
             } else {
                 text = BdatTouchStringCell("MNU_shop", "name", 0x11);
             }
             break;
-        case 10: case 11: case 12: case 13: {
+        case ITEM_KIND_COLLECT: case ITEM_KIND_MATERIAL: case ITEM_KIND_VALUABLE: case ITEM_KIND_ARTS: {
             int count = CItemBlock::getFamilyCount(item);
             if (count >= 1) {
                 if (count < 0x63) {
@@ -1344,7 +1344,7 @@ void CItemBoxLine::CompactTabList() {
     }
     mTabCount = 0;
     for (u8 n = 0; n < 9; n++) {
-        if (mTabCategories[n] == 0) break;
+        if (mTabCategories[n] == ITEM_KIND_NONE) break;
         mTabCount++;
     }
     for (u8 i = 0; i < mTabCount; i++) {
@@ -1436,18 +1436,18 @@ void CItemBoxLine::BindSlotTexture(u8 kind, u32 index) {
     if (kind != 0) {
         char buf[0x20];
         switch (kind) {
-        case 2:  sprintf(buf, "mf00_reg20_cat00.tpl"); break;
-        case 3:  sprintf(buf, "mf00_reg20_cat07.tpl"); break;
-        case 4:  sprintf(buf, "mf00_reg20_cat01.tpl"); break;
-        case 5:  sprintf(buf, "mf00_reg20_cat02.tpl"); break;
-        case 6:  sprintf(buf, "mf00_reg20_cat03.tpl"); break;
-        case 7:  sprintf(buf, "mf00_reg20_cat04.tpl"); break;
-        case 8:  sprintf(buf, "mf00_reg20_cat05.tpl"); break;
-        case 9:  sprintf(buf, "mf00_reg20_cat06.tpl"); break;
-        case 10:  sprintf(buf, "mf00_reg20_cat09.tpl"); break;
-        case 11: sprintf(buf, "mf00_reg20_cat10.tpl"); break;
-        case 12: sprintf(buf, "mf00_reg20_cat11.tpl"); break;
-        case 13: sprintf(buf, "mf00_reg20_cat08.tpl"); break;
+        case ITEM_KIND_WEAPON:  sprintf(buf, "mf00_reg20_cat00.tpl"); break;
+        case ITEM_KIND_GEM:  sprintf(buf, "mf00_reg20_cat07.tpl"); break;
+        case ITEM_KIND_HEAD:  sprintf(buf, "mf00_reg20_cat01.tpl"); break;
+        case ITEM_KIND_BODY:  sprintf(buf, "mf00_reg20_cat02.tpl"); break;
+        case ITEM_KIND_ARM:  sprintf(buf, "mf00_reg20_cat03.tpl"); break;
+        case ITEM_KIND_WAIST:  sprintf(buf, "mf00_reg20_cat04.tpl"); break;
+        case ITEM_KIND_LEGG:  sprintf(buf, "mf00_reg20_cat05.tpl"); break;
+        case ITEM_KIND_CRYSTAL:  sprintf(buf, "mf00_reg20_cat06.tpl"); break;
+        case ITEM_KIND_COLLECT:  sprintf(buf, "mf00_reg20_cat09.tpl"); break;
+        case ITEM_KIND_MATERIAL: sprintf(buf, "mf00_reg20_cat10.tpl"); break;
+        case ITEM_KIND_VALUABLE: sprintf(buf, "mf00_reg20_cat11.tpl"); break;
+        case ITEM_KIND_ARTS: sprintf(buf, "mf00_reg20_cat08.tpl"); break;
         }
         tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf, 0));
         if (tex == 0) {
@@ -1609,7 +1609,7 @@ void CItemBoxLine::RefreshTabLabels(unsigned int) {
         sprintf(nameB, "pic_tbbcof%02d", (u8)i + 1);
         bool visA = false;
         bool visB = false;
-        if (mTabCategories[i] != 0) {
+        if (mTabCategories[i] != ITEM_KIND_NONE) {
             if (i == mTabIndex) {
                 visA = true;
                 visB = false;
@@ -1657,41 +1657,41 @@ void CItemBoxLine::SetInfo2Item(u16 itemData) {
     ResetPageTables();
     setLayoutTextBoxNumber(mpLayout, "txt_havenum", CItemBlock::getFamilyCount(itemData));
     switch ((int)mTabCategories[mTabIndex]) {
-    case 2:
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
-    case 0xd:
+    case ITEM_KIND_WEAPON:
+    case ITEM_KIND_HEAD:
+    case ITEM_KIND_BODY:
+    case ITEM_KIND_ARM:
+    case ITEM_KIND_WAIST:
+    case ITEM_KIND_LEGG:
+    case ITEM_KIND_ARTS:
         mpLayout->GetRootPane()->FindPaneByName("nul_bcln01", true)->SetVisible(true);
         break;
-    case 3:
+    case ITEM_KIND_GEM:
         mpLayout->GetRootPane()->FindPaneByName("nul_bcln50", true)->SetVisible(true);
         break;
-    case 0xa:
-    case 0xb:
+    case ITEM_KIND_COLLECT:
+    case ITEM_KIND_MATERIAL:
         mpLayout->GetRootPane()->FindPaneByName("nul_bcln60", true)->SetVisible(true);
         break;
     }
     switch ((int)(BdatGetItemType(itemData) & 0xff)) {
-    case 2:
+    case ITEM_KIND_WEAPON:
         ShowSlotCounts(itemData);
         break;
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
+    case ITEM_KIND_HEAD:
+    case ITEM_KIND_BODY:
+    case ITEM_KIND_ARM:
+    case ITEM_KIND_WAIST:
+    case ITEM_KIND_LEGG:
         ShowSlotCounters(itemData);
         break;
-    case 3:
+    case ITEM_KIND_GEM:
         FormatGemName(itemData);
         break;
-    case 0xa:
+    case ITEM_KIND_COLLECT:
         ShowPageTabs(itemData);
         break;
-    case 0xd:
+    case ITEM_KIND_ARTS:
         FormatKindDName(itemData);
         break;
     }
@@ -1777,7 +1777,7 @@ void CItemBoxLine::ShowSlotCounts(u16 itemData) {
     u8 grdRate = BdatGetU8Direct(table, "grd_rate", kind);
     if (BdatGetU8Direct(table, "flag", kind) & 4) {
         // Scaled by the party leader's arts data, capped at 999.
-        cf::CtrlObjectParamEntry* pc = cf::CtrlObjectParamWork::getCharEntry(1);
+        cf::CtrlObjectParamEntry* pc = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK);
         dmgLow = 1.4f * (dmgLow * (u16)pc->getTableLevel());
         dmgHi = 1.5f * (dmgHi * (u16)pc->getTableLevel());
         if (dmgLow >= 999) dmgLow = 999;

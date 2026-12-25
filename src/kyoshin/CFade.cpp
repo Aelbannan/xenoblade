@@ -13,7 +13,7 @@ CFade::CFade() : mMemRegion() {
     mLayout = nullptr;
     mAnimTrans = nullptr;
     mIsLoaded = 0;
-    mFadeState = 0;
+    mFadeState = FADE_STATE_IDLE;
     mReady = 0;
     mVisible = 1;
 }
@@ -30,12 +30,12 @@ void CFade::StartLoad() {
 // Steps the fade.
 void CFade::Update() {
     if (mIsLoaded == 0) return;
-    if (mFadeState == 0) return;
+    if (mFadeState == FADE_STATE_IDLE) return;
     switch (mFadeState) {
-    case 1:
+    case FADE_STATE_FADING_IN:
         StepFadeIn();
         break;
-    case 3:
+    case FADE_STATE_FADING_OUT:
         StepFadeOut();
         break;
     }
@@ -45,7 +45,7 @@ void CFade::Update() {
 // render the fade layout once loaded and fading.
 void CFade::Draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mIsLoaded == 0) return;
-    if (mFadeState == 0) return;
+    if (mFadeState == FADE_STATE_IDLE) return;
     drawLayout(mLayout, drawInfo, 0, 1);
 }
 
@@ -68,28 +68,28 @@ int CFade::IsVisible() { return mVisible; }
 
 // start fading in if currently idle.
 void CFade::In() {
-    if (mFadeState == 0) {
-        mFadeState = 1;
+    if (mFadeState == FADE_STATE_IDLE) {
+        mFadeState = FADE_STATE_FADING_IN;
         mVisible = 0;
     }
 }
 
 // start fading out if fully faded in.
 void CFade::FadeOut() {
-    if (mFadeState == 2) {
-        mFadeState = 3;
+    if (mFadeState == FADE_STATE_FADED_IN) {
+        mFadeState = FADE_STATE_FADING_OUT;
         mVisible = 0;
     }
 }
 void CFade::StepFadeIn() {
     if (advanceAnimTransform(mAnimTrans, 1.0f) == 0) return;
-    mFadeState = 2;
+    mFadeState = FADE_STATE_FADED_IN;
     mVisible = 1;
 }
 
 void CFade::StepFadeOut() {
     if (AnimRewindFrame(mAnimTrans, 1.0f) != 0) {
-        mFadeState = 0;
+        mFadeState = FADE_STATE_IDLE;
         mVisible = 1;
     }
 }

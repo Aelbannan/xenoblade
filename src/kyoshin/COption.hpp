@@ -95,6 +95,31 @@ public:
     s32 mSyncState;                                // 0xFC - config-sync sub-state (tickConfigSync)
     u32 field_0x100;                               // 0x100
 
+    // Rows of the screen, each named after the setting it changes (name-guess)
+    enum Row {
+        OPTION_ROW_VOICE_LANGUAGE = 0,
+        OPTION_ROW_BRIGHTNESS = 1,
+        OPTION_ROW_SHOW_KEY_ASSIGN = 2,
+        OPTION_ROW_SHOW_ARTS_HELP = 3,
+        OPTION_ROW_SHOW_ENEMY_ICON = 4,
+        OPTION_ROW_BUFF_HELP_ONCE = 5,
+        OPTION_ROW_SHOW_BATTLE_TELOP = 6,
+        OPTION_ROW_SHOW_SYMBOL_MARK = 7,
+        OPTION_ROW_CAMERA_DIR_Y = 8,
+        OPTION_ROW_CAMERA_DIR_X = 9,
+        OPTION_ROW_CAMERA_SPEED_Y = 10,
+        OPTION_ROW_CAMERA_SPEED_X = 11,
+        OPTION_ROW_CAMERA_ZOOM_SPEED = 12,
+        OPTION_ROW_CAMERA_HEIGHT = 13,
+        OPTION_ROW_CAMERA_SLOPE = 14,
+        OPTION_ROW_CAMERA_TARGET = 15,
+        OPTION_ROW_SHOW_MINI_MAP = 16,
+        OPTION_ROW_ROTATE_MINI_MAP = 17,
+        OPTION_ROW_TALK_VOICE_WAIT = 18,
+        OPTION_ROW_SHOW_SUBTITLE = 19,
+        OPTION_ROW_INSTANT_TALK_TEXT = 20
+    };
+
     enum State {
         OPTION_STATE_IDLE = 0,
         OPTION_STATE_OPEN_A = 1,

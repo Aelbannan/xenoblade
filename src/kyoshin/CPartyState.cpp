@@ -28,7 +28,7 @@ static const CPartyStateFiveFloats sPartyPanePositions = { { 0.0f, 17.0f, 34.0f,
 CPartyState::CPartyState()
     : mFileHandle(0), mArcResAcc(0), mLayout(0),
       mAnimTrans1(0), mAnimTrans0(0),
-      mPanelActive(0), mPanelState(0), mIsPartySettled(0), mIsPartyIdle(1), mCur22(nullptr) {
+      mPanelActive(0), mPanelState(STATE_CLOSED), mIsPartySettled(0), mIsPartyIdle(1), mCur22(nullptr) {
     mPartySelectIndex = 0;
     mHighlightIndex = -1;
     mCloseRequested = 0;
@@ -61,16 +61,16 @@ void CPartyState::advancePanel() {
     if (mPanelActive != 0) {
         refreshHeader();
         switch (mPanelState) {
-        case 1:
+        case STATE_OPENING:
             stepOpenAnim();
             break;
-        case 2:
+        case STATE_OPENING_MEMBERS:
             finishIntroAnim();
             break;
-        case 4:
+        case STATE_CLOSING_MEMBERS:
             stepCloseAnim();
             break;
-        case 5:
+        case STATE_CLOSING:
             finishClose();
             break;
         }
@@ -109,9 +109,9 @@ int CPartyState::isPartyReady() { return mIsPartyReady; }
 
 // Opens the page.
 void CPartyState::setupSelect() {
-    if (mPanelState != 0)
+    if (mPanelState != STATE_CLOSED)
         return;
-    mPanelState = 1;
+    mPanelState = STATE_OPENING;
     mIsPartyIdle = 0;
     mCloseRequested = 0;
     rebuildSelect();
@@ -119,8 +119,8 @@ void CPartyState::setupSelect() {
 
 // Closes the page, with the cancel sound unless it was asked to close.
 void CPartyState::startClose() {
-    if (mPanelState == 3) {
-        mPanelState = 4;
+    if (mPanelState == STATE_OPEN) {
+        mPanelState = STATE_CLOSING_MEMBERS;
         mIsPartyIdle = 0;
         mCur22.HighlightPane(0xff);
         if (mCloseRequested == 0) {
@@ -315,14 +315,14 @@ void CPartyState::stepOpenAnim() {
     if (advanceAnimTransform(mAnimTrans1, 1.0f) != 0) {
         mLayout->SetAnimationEnable(mAnimTrans1, false);
         mLayout->SetAnimationEnable(mAnimTrans0, true);
-        mPanelState = 2;
+        mPanelState = STATE_OPENING_MEMBERS;
     }
 }
 
 // When the members have come in, shows the cursor.
 void CPartyState::finishIntroAnim() {
     if (advanceAnimTransform(mAnimTrans0, 1.0f) != 0) {
-        mPanelState = 3;
+        mPanelState = STATE_OPEN;
         mIsPartyIdle = 1;
         mCur22.SetVisible(1);
         refreshCursor();
@@ -334,7 +334,7 @@ void CPartyState::stepCloseAnim() {
     if (AnimRewindFrame(mAnimTrans0, 1.0f) != 0) {
         mLayout->SetAnimationEnable(mAnimTrans0, false);
         mLayout->SetAnimationEnable(mAnimTrans1, true);
-        mPanelState = 5;
+        mPanelState = STATE_CLOSING;
     }
 }
 
@@ -342,7 +342,7 @@ void CPartyState::stepCloseAnim() {
 void CPartyState::finishClose() {
     if (AnimRewindFrame(mAnimTrans1, 1.0f) != 0) {
         mIsPartyIdle = 1;
-        mPanelState = 0;
+        mPanelState = STATE_CLOSED;
         mCur22.HighlightPane(0xFF);
     }
 }

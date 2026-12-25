@@ -100,7 +100,7 @@ void CMenuPause::Init() {
         }
     }
 
-    mState = 1;
+    mState = STATE_OPENING;
     playUISound(0xd);
 
     mField74 = 0;
@@ -140,22 +140,22 @@ void CMenuPause::Move() {
     }
 
     switch (mState) {
-    case 1:
-        // Opening animation: tick it forward; when it finishes arms state 2.
+    case STATE_OPENING:
+        // Opening animation: tick it forward; when it finishes the menu is open.
         if (advanceAnimTransform(mAnim,
                           1.0f) != 0) {
-            mState = 2;
+            mState = STATE_OPEN;
         }
         break;
-    case 2:
+    case STATE_OPEN:
         // Wait for a cancel/confirm input to leave the pause menu.
         handleExitInput();
         break;
-    case 3:
-        // Closing animation: when it finishes, reset to state 0 / clear flag.
+    case STATE_CLOSING:
+        // Closing animation: when it finishes, the menu is closed.
         if (AnimRewindFrame(mAnim,
                           1.0f) != 0) {
-            mState = 0;
+            mState = STATE_CLOSED;
             mRemoveRequest = 1;
         }
         break;
@@ -204,7 +204,7 @@ u32 CMenuPause::isActive() {
     if (sInstance == NULL) {
         return 0;
     }
-    return sInstance->mState != 3;
+    return sInstance->mState != STATE_CLOSING;
 }
 
 void CMenuPause::handleExitInput() {
@@ -223,10 +223,10 @@ void CMenuPause::handleExitInput() {
         cf::CfGameManager::quitScene();
         cf::CfSoundMan::playRequest(0, 3, 0, 0.6f);
         cf::CfSoundMan::playRequest(0, 0xe, 0, 0.6f);
-        mState = 3;
+        mState = STATE_CLOSING;
     } else if (second) {
         playUISound(6);
         playUISound(0xe);
-        mState = 3;
+        mState = STATE_CLOSING;
     }
 }

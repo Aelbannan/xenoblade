@@ -187,12 +187,12 @@ void CItemBoxGridSubMenu::setupOptions(int arg) {
     SetLayoutSelfText(mTxtBoxC, "", 0);
 
     switch (arg) {
-    case 10:
+    case ITEM_KIND_COLLECT:
         SetLayoutSelfText(mTxtBoxA, BdatTouchStringCell("MNU_item", "name", 'A'), 0);
         SetLayoutSelfText(mTxtBoxB, BdatTouchStringCell("MNU_item", "name", 'C'), 0);
         mSubState = 2;
         break;
-    case 13:
+    case ITEM_KIND_ARTS:
         SetLayoutSelfText(mTxtBoxA, BdatTouchStringCell("MNU_item", "name", '@'), 0);
         SetLayoutSelfText(mTxtBoxB, BdatTouchStringCell("MNU_item", "name", 'C'), 0);
         mSubState = 2;

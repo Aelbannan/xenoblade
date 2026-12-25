@@ -31,9 +31,18 @@
   "delete_void_ptr",
   "asm_insn_shim",
   "schedule_pragma",
-  "init_side_effect"
+  "init_side_effect",
+  "dup_block",
+  "dup_tree",
+  "bare_case",
+  "raw_mask",
+  "temp_name",
+  "offset_name"
  ],
  "tus": {
+  "(whole tree)": {
+   "dup_tree": 9833
+  },
   "include/build_settings.h": {},
   "include/compat.h": {
    "asm_code": 4
@@ -48,20 +57,30 @@
   "include/kyoshin/CTimeLightGrp.hpp": {},
   "include/kyoshin/ObjListAccess.hpp": {},
   "include/kyoshin/cf/CItem.hpp": {
-   "const_cast": 1
+   "const_cast": 1,
+   "offset_name": 11
   },
   "include/kyoshin/cf/CItemBlockApi.hpp": {},
   "include/kyoshin/cf/CItemImpl.hpp": {},
   "include/kyoshin/cf/CfDebugDrawManager.hpp": {},
-  "include/kyoshin/cf/CfGameManager.hpp": {},
-  "include/kyoshin/cf/CfObjectManager.hpp": {},
+  "include/kyoshin/cf/CfGameManager.hpp": {
+   "offset_name": 1,
+   "temp_name": 1
+  },
+  "include/kyoshin/cf/CfObjectManager.hpp": {
+   "temp_name": 2
+  },
   "include/kyoshin/cf/CfSpawnRecord.hpp": {
    "memset_this": 1
   },
   "include/kyoshin/cf/CmTextProc.hpp": {},
   "include/kyoshin/cf/object/CfObjectEne.hpp": {},
-  "include/kyoshin/cf/object/CfObjectPoint.hpp": {},
-  "include/kyoshin/makecrystal/CMCCrystalSupport.hpp": {},
+  "include/kyoshin/cf/object/CfObjectPoint.hpp": {
+   "raw_mask": 1
+  },
+  "include/kyoshin/makecrystal/CMCCrystalSupport.hpp": {
+   "offset_name": 1
+  },
   "include/lang.h": {},
   "include/macros.h": {
    "c_style_prim_ptr_cast": 2
@@ -70,24 +89,33 @@
   "libs/monolib/include/monolib/coli/CColiMoverState.hpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 2,
+   "offset_name": 6,
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/coli/CColiNode.hpp": {},
   "libs/monolib/include/monolib/coli/CColiObject.hpp": {},
   "libs/monolib/include/monolib/coli/CColiProc.hpp": {
    "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 1
+   "c_style_ptr_cast": 1,
+   "offset_name": 4
   },
   "libs/monolib/include/monolib/coli/CTaskColiManager.hpp": {},
   "libs/monolib/include/monolib/coli/ColiQueryState.hpp": {
-   "asm_code": 2
+   "asm_code": 2,
+   "offset_name": 1
   },
-  "libs/monolib/include/monolib/coli/ColiShape.hpp": {},
+  "libs/monolib/include/monolib/coli/ColiShape.hpp": {
+   "offset_name": 1
+  },
   "libs/monolib/include/monolib/coli/coli_types.hpp": {},
   "libs/monolib/include/monolib/core.hpp": {},
   "libs/monolib/include/monolib/core/CArcItem.hpp": {},
-  "libs/monolib/include/monolib/core/CDesktop.hpp": {},
-  "libs/monolib/include/monolib/core/CDrawGX.hpp": {},
+  "libs/monolib/include/monolib/core/CDesktop.hpp": {
+   "offset_name": 4
+  },
+  "libs/monolib/include/monolib/core/CDrawGX.hpp": {
+   "temp_name": 2
+  },
   "libs/monolib/include/monolib/core/CEffectPool.hpp": {
    "c_style_ptr_cast": 1
   },
@@ -95,90 +123,138 @@
   "libs/monolib/include/monolib/core/CFontLayer.hpp": {},
   "libs/monolib/include/monolib/core/CLytBind.hpp": {},
   "libs/monolib/include/monolib/core/CPackItem.hpp": {
+   "offset_name": 1,
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/core/CPadManager.hpp": {
+   "offset_name": 6,
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/core/CProc.hpp": {},
-  "libs/monolib/include/monolib/core/CProcRoot.hpp": {},
+  "libs/monolib/include/monolib/core/CProcRoot.hpp": {
+   "offset_name": 1
+  },
   "libs/monolib/include/monolib/core/CResEntry.hpp": {
    "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 1
+   "c_style_ptr_cast": 1,
+   "offset_name": 5
   },
   "libs/monolib/include/monolib/core/CRsrc.hpp": {
    "void_ptr": 4
   },
   "libs/monolib/include/monolib/core/CRsrcData.hpp": {
+   "offset_name": 1,
    "void_ptr": 1
+  },
+  "libs/monolib/include/monolib/core/CSchedAnimColor_ps.inl": {
+   "temp_name": 5
   },
   "libs/monolib/include/monolib/core/CSchedAnimItem.hpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1,
+   "offset_name": 7,
    "void_ptr": 5
   },
   "libs/monolib/include/monolib/core/CSchedule.hpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1
   },
-  "libs/monolib/include/monolib/core/CScheduleItem.hpp": {},
-  "libs/monolib/include/monolib/core/CScriptCode.hpp": {},
+  "libs/monolib/include/monolib/core/CScheduleItem.hpp": {
+   "offset_name": 6
+  },
+  "libs/monolib/include/monolib/core/CScriptCode.hpp": {
+   "offset_name": 2
+  },
   "libs/monolib/include/monolib/core/CSplitFrame.hpp": {},
   "libs/monolib/include/monolib/core/CTaskManager.hpp": {},
   "libs/monolib/include/monolib/core/CToken.hpp": {},
-  "libs/monolib/include/monolib/core/CView.hpp": {},
-  "libs/monolib/include/monolib/core/CViewFrame.hpp": {},
+  "libs/monolib/include/monolib/core/CView.hpp": {
+   "offset_name": 5,
+   "temp_name": 1
+  },
+  "libs/monolib/include/monolib/core/CViewFrame.hpp": {
+   "offset_name": 1
+  },
   "libs/monolib/include/monolib/core/CViewRectData.hpp": {},
   "libs/monolib/include/monolib/core/CViewRectDataCore.hpp": {},
   "libs/monolib/include/monolib/core/CViewRoot.hpp": {},
   "libs/monolib/include/monolib/core/ScheduleList.hpp": {},
   "libs/monolib/include/monolib/core/TexMtxSrc.hpp": {},
   "libs/monolib/include/monolib/device.hpp": {},
-  "libs/monolib/include/monolib/device/CDevice.hpp": {},
+  "libs/monolib/include/monolib/device/CDevice.hpp": {
+   "offset_name": 1
+  },
   "libs/monolib/include/monolib/device/CDeviceBase.hpp": {},
-  "libs/monolib/include/monolib/device/CDeviceClock.hpp": {},
+  "libs/monolib/include/monolib/device/CDeviceClock.hpp": {
+   "offset_name": 2
+  },
   "libs/monolib/include/monolib/device/CDeviceFile.hpp": {
+   "offset_name": 1,
    "void_ptr": 1
   },
-  "libs/monolib/include/monolib/device/CDeviceFileCri.hpp": {},
+  "libs/monolib/include/monolib/device/CDeviceFileCri.hpp": {
+   "offset_name": 2
+  },
   "libs/monolib/include/monolib/device/CDeviceFileDvd.hpp": {
    "extern_c_nonlbl_decl": 1
   },
-  "libs/monolib/include/monolib/device/CDeviceFileJob.hpp": {},
+  "libs/monolib/include/monolib/device/CDeviceFileJob.hpp": {
+   "offset_name": 1
+  },
   "libs/monolib/include/monolib/device/CDeviceFileJobReadDvd.hpp": {},
   "libs/monolib/include/monolib/device/CDeviceFont.hpp": {
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/device/CDeviceFontInfo.hpp": {},
   "libs/monolib/include/monolib/device/CDeviceFontInfoExt.hpp": {
+   "offset_name": 2,
    "void_ptr": 5
   },
   "libs/monolib/include/monolib/device/CDeviceFontInfoRom.hpp": {
    "void_ptr": 1
   },
-  "libs/monolib/include/monolib/device/CDeviceFontLayer.hpp": {},
-  "libs/monolib/include/monolib/device/CDeviceFontLoader.hpp": {},
+  "libs/monolib/include/monolib/device/CDeviceFontLayer.hpp": {
+   "offset_name": 1
+  },
+  "libs/monolib/include/monolib/device/CDeviceFontLoader.hpp": {
+   "temp_name": 1
+  },
   "libs/monolib/include/monolib/device/CDeviceGX.hpp": {
+   "offset_name": 3,
    "void_ptr": 2
   },
-  "libs/monolib/include/monolib/device/CDeviceRemotePad.hpp": {},
-  "libs/monolib/include/monolib/device/CDeviceSC.hpp": {},
+  "libs/monolib/include/monolib/device/CDeviceRemotePad.hpp": {
+   "offset_name": 1
+  },
+  "libs/monolib/include/monolib/device/CDeviceSC.hpp": {
+   "offset_name": 2
+  },
   "libs/monolib/include/monolib/device/CDeviceVI.hpp": {
+   "offset_name": 4,
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/device/CDeviceVICb.hpp": {},
   "libs/monolib/include/monolib/device/CFileHandle.hpp": {
+   "offset_name": 3,
+   "temp_name": 2,
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/device/CGXCache.hpp": {
+   "offset_name": 3,
+   "temp_name": 2,
    "void_ptr": 2
   },
-  "libs/monolib/include/monolib/effect/CERand.hpp": {},
+  "libs/monolib/include/monolib/effect/CERand.hpp": {
+   "temp_name": 1
+  },
   "libs/monolib/include/monolib/effect/CERandMtx.hpp": {},
   "libs/monolib/include/monolib/effect/CERot.hpp": {},
   "libs/monolib/include/monolib/effect/CESinCos.hpp": {},
+  "libs/monolib/include/monolib/effect/CESinCos_ps.inl": {},
   "libs/monolib/include/monolib/effect/CETrail.hpp": {},
-  "libs/monolib/include/monolib/effect/CEffectObj.hpp": {},
+  "libs/monolib/include/monolib/effect/CEffectObj.hpp": {
+   "temp_name": 4
+  },
   "libs/monolib/include/monolib/effect/EffResType.hpp": {},
   "libs/monolib/include/monolib/effect/EffectDrawCtx.hpp": {},
   "libs/monolib/include/monolib/effect/EffectNode.hpp": {},
@@ -186,16 +262,28 @@
    "void_ptr": 4
   },
   "libs/monolib/include/monolib/effect/EffectScene.hpp": {},
-  "libs/monolib/include/monolib/effect/Unknown1.hpp": {},
+  "libs/monolib/include/monolib/effect/Unknown1.hpp": {
+   "offset_name": 1
+  },
   "libs/monolib/include/monolib/lib.hpp": {},
   "libs/monolib/include/monolib/lib/CLayoutRegion.hpp": {
    "void_ptr": 2
   },
-  "libs/monolib/include/monolib/lib/CLib.hpp": {},
-  "libs/monolib/include/monolib/lib/CLibCri.hpp": {},
-  "libs/monolib/include/monolib/lib/CLibCriMoviePlay.hpp": {},
-  "libs/monolib/include/monolib/lib/CLibCriStreamingPlay.hpp": {},
-  "libs/monolib/include/monolib/lib/CLibG3d.hpp": {},
+  "libs/monolib/include/monolib/lib/CLib.hpp": {
+   "offset_name": 1
+  },
+  "libs/monolib/include/monolib/lib/CLibCri.hpp": {
+   "offset_name": 1
+  },
+  "libs/monolib/include/monolib/lib/CLibCriMoviePlay.hpp": {
+   "offset_name": 1
+  },
+  "libs/monolib/include/monolib/lib/CLibCriStreamingPlay.hpp": {
+   "offset_name": 4
+  },
+  "libs/monolib/include/monolib/lib/CLibG3d.hpp": {
+   "offset_name": 1
+  },
   "libs/monolib/include/monolib/lib/CLibHbm.hpp": {
    "void_ptr": 5
   },
@@ -205,9 +293,12 @@
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/lib/CLibStaticData.hpp": {
+   "offset_name": 1,
    "void_ptr": 3
   },
-  "libs/monolib/include/monolib/lib/CLibVM.hpp": {},
+  "libs/monolib/include/monolib/lib/CLibVM.hpp": {
+   "offset_name": 1
+  },
   "libs/monolib/include/monolib/lib/zlib.hpp": {
    "extern_c_nonlbl_decl": 5,
    "void_ptr": 4
@@ -217,10 +308,14 @@
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/lod/LODGXState.hpp": {},
-  "libs/monolib/include/monolib/lod/LODManager.hpp": {},
+  "libs/monolib/include/monolib/lod/LODManager.hpp": {
+   "offset_name": 1,
+   "temp_name": 1
+  },
   "libs/monolib/include/monolib/lod/LODMemMan.hpp": {
    "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 3
+   "c_style_ptr_cast": 3,
+   "offset_name": 3
   },
   "libs/monolib/include/monolib/lod/LODSwing.hpp": {},
   "libs/monolib/include/monolib/math.hpp": {},
@@ -234,10 +329,13 @@
   "libs/monolib/include/monolib/math/CCol4.hpp": {},
   "libs/monolib/include/monolib/math/CMat33.hpp": {},
   "libs/monolib/include/monolib/math/CMat34.hpp": {
-   "reinterpret_cast": 3
+   "reinterpret_cast": 3,
+   "temp_name": 2
   },
   "libs/monolib/include/monolib/math/CMat44.hpp": {},
-  "libs/monolib/include/monolib/math/CPlane.hpp": {},
+  "libs/monolib/include/monolib/math/CPlane.hpp": {
+   "temp_name": 4
+  },
   "libs/monolib/include/monolib/math/CPnt16.hpp": {},
   "libs/monolib/include/monolib/math/CQuat.hpp": {
    "reinterpret_cast": 2
@@ -245,13 +343,18 @@
   "libs/monolib/include/monolib/math/CRect16.hpp": {},
   "libs/monolib/include/monolib/math/CVec2.hpp": {},
   "libs/monolib/include/monolib/math/CVec3.hpp": {
-   "reinterpret_cast": 4
+   "reinterpret_cast": 4,
+   "temp_name": 5
   },
   "libs/monolib/include/monolib/math/CVec4.hpp": {},
   "libs/monolib/include/monolib/math/FloatUtils.hpp": {
    "ptr_pun_deref": 1
   },
-  "libs/monolib/include/monolib/math/MTRand.hpp": {},
+  "libs/monolib/include/monolib/math/MTRand.hpp": {
+   "offset_name": 1,
+   "raw_mask": 2,
+   "temp_name": 2
+  },
   "libs/monolib/include/monolib/math/Main.hpp": {},
   "libs/monolib/include/monolib/math/MathConstants.hpp": {},
   "libs/monolib/include/monolib/math/Random.hpp": {},
@@ -270,6 +373,7 @@
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp": {
+   "offset_name": 8,
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/mpfsys/MPFDrawMdlColor.hpp": {
@@ -278,37 +382,50 @@
   "libs/monolib/include/monolib/mpfsys/MPFDrawMdlNoColor.hpp": {
    "void_ptr": 2
   },
-  "libs/monolib/include/monolib/mpfsys/MpfCullQuery.hpp": {},
+  "libs/monolib/include/monolib/mpfsys/MpfCullQuery.hpp": {
+   "offset_name": 1
+  },
   "libs/monolib/include/monolib/mpfsys/MpfDrawState.hpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1,
+   "offset_name": 2,
    "void_ptr": 1
   },
-  "libs/monolib/include/monolib/mpfsys/MpfLayerDrawer.hpp": {},
+  "libs/monolib/include/monolib/mpfsys/MpfLayerDrawer.hpp": {
+   "offset_name": 2
+  },
   "libs/monolib/include/monolib/mpfsys/MpfMapPart.hpp": {},
   "libs/monolib/include/monolib/nand/CNBanner.hpp": {},
   "libs/monolib/include/monolib/nand/CNReqtask.hpp": {
+   "temp_name": 2,
    "void_ptr": 4
   },
   "libs/monolib/include/monolib/nand/CNReqtaskCheck.hpp": {
+   "temp_name": 2,
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/nand/CNReqtaskCreatedir.hpp": {
+   "temp_name": 2,
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/nand/CNReqtaskLoad.hpp": {
+   "temp_name": 2,
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/nand/CNReqtaskReaddir.hpp": {
+   "temp_name": 2,
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/nand/CNReqtaskRemove.hpp": {
+   "temp_name": 2,
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/nand/CNReqtaskSave.hpp": {
+   "temp_name": 2,
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/nand/CNReqtaskSaveBanner.hpp": {
+   "temp_name": 3,
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/nand/CNRequest.hpp": {
@@ -322,12 +439,17 @@
   "libs/monolib/include/monolib/scn/CMdlDynamics.hpp": {},
   "libs/monolib/include/monolib/scn/CMdlMaterial.hpp": {},
   "libs/monolib/include/monolib/scn/CScn.hpp": {
+   "offset_name": 3,
+   "temp_name": 1,
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/scn/CScnBloom.hpp": {},
   "libs/monolib/include/monolib/scn/CScnBloomBase.hpp": {},
-  "libs/monolib/include/monolib/scn/CScnBloomView.hpp": {},
+  "libs/monolib/include/monolib/scn/CScnBloomView.hpp": {
+   "offset_name": 1
+  },
   "libs/monolib/include/monolib/scn/CScnColiHandle.hpp": {
+   "offset_name": 2,
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/scn/CScnEnvLgtData.hpp": {},
@@ -350,15 +472,21 @@
   "libs/monolib/include/monolib/scn/CScnNw4r.hpp": {},
   "libs/monolib/include/monolib/scn/CScnRoot.hpp": {},
   "libs/monolib/include/monolib/scn/CScnRootNw4r.hpp": {
+   "temp_name": 1,
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/scn/CScnTexWorkMan.hpp": {},
   "libs/monolib/include/monolib/scn/CScnVirtualLight.hpp": {},
   "libs/monolib/include/monolib/scn/CVirtualLightDir.hpp": {},
-  "libs/monolib/include/monolib/scn/CVirtualLightObj.hpp": {},
+  "libs/monolib/include/monolib/scn/CVirtualLightObj.hpp": {
+   "offset_name": 1
+  },
   "libs/monolib/include/monolib/scn/CVirtualLightPoint.hpp": {},
   "libs/monolib/include/monolib/scn/CVirtualLightSpot.hpp": {},
-  "libs/monolib/include/monolib/scn/CWalkGraph.hpp": {},
+  "libs/monolib/include/monolib/scn/CWalkGraph.hpp": {
+   "offset_name": 5,
+   "temp_name": 4
+  },
   "libs/monolib/include/monolib/scn/CWalker.hpp": {},
   "libs/monolib/include/monolib/scn/CWalkerSet.hpp": {},
   "libs/monolib/include/monolib/scn/CamMan.hpp": {},
@@ -367,21 +495,33 @@
   "libs/monolib/include/monolib/scn/IScnItemModelCallback.hpp": {},
   "libs/monolib/include/monolib/scn/IScnRender.hpp": {},
   "libs/monolib/include/monolib/scn/ScnColi.hpp": {},
-  "libs/monolib/include/monolib/scn/ScnColiHits.hpp": {},
+  "libs/monolib/include/monolib/scn/ScnColiHits.hpp": {
+   "offset_name": 1
+  },
   "libs/monolib/include/monolib/scn/ScnIdFile.hpp": {
    "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 1
+   "c_style_ptr_cast": 1,
+   "offset_name": 1
   },
   "libs/monolib/include/monolib/util.hpp": {},
   "libs/monolib/include/monolib/util/BoolUtils.hpp": {},
-  "libs/monolib/include/monolib/util/CChildListNode.hpp": {},
-  "libs/monolib/include/monolib/util/CDoubleListNode.hpp": {},
-  "libs/monolib/include/monolib/util/CErrorWii.hpp": {},
+  "libs/monolib/include/monolib/util/CChildListNode.hpp": {
+   "offset_name": 2
+  },
+  "libs/monolib/include/monolib/util/CDoubleListNode.hpp": {
+   "offset_name": 2
+  },
+  "libs/monolib/include/monolib/util/CErrorWii.hpp": {
+   "offset_name": 1
+  },
   "libs/monolib/include/monolib/util/CFlag.hpp": {},
   "libs/monolib/include/monolib/util/CPathUtil.hpp": {},
-  "libs/monolib/include/monolib/util/CStopwatchUtil.hpp": {},
+  "libs/monolib/include/monolib/util/CStopwatchUtil.hpp": {
+   "offset_name": 1
+  },
   "libs/monolib/include/monolib/util/FixStr.hpp": {},
   "libs/monolib/include/monolib/util/MemManager.hpp": {
+   "offset_name": 3,
    "ptr_to_int_cast": 2,
    "reinterpret_cast": 4,
    "void_ptr": 18
@@ -396,12 +536,16 @@
   "libs/monolib/include/monolib/util/fixed_ring.hpp": {},
   "libs/monolib/include/monolib/util/fixed_vector.hpp": {},
   "libs/monolib/include/monolib/util/flagword.hpp": {},
-  "libs/monolib/include/monolib/util/reslist.hpp": {},
+  "libs/monolib/include/monolib/util/reslist.hpp": {
+   "temp_name": 2
+  },
   "libs/monolib/include/monolib/util/resvector.hpp": {
    "manual_dtor_call": 1,
    "void_ptr": 1
   },
-  "libs/monolib/include/monolib/vm/sb_types.h": {},
+  "libs/monolib/include/monolib/vm/sb_types.h": {
+   "offset_name": 3
+  },
   "libs/monolib/include/monolib/vm/yvm2.h": {
    "extern_c_nonlbl_decl": 57,
    "void_ptr": 3
@@ -409,9 +553,12 @@
   "libs/monolib/include/monolib/vm/yvm_debug.h": {
    "extern_c_nonlbl_decl": 4
   },
-  "libs/monolib/include/monolib/vm/yvm_opcode_data.h": {},
+  "libs/monolib/include/monolib/vm/yvm_opcode_data.h": {
+   "offset_name": 1
+  },
   "libs/monolib/include/monolib/vm/yvm_types.h": {
    "extern_c_nonlbl_decl": 4,
+   "offset_name": 5,
    "void_ptr": 2
   },
   "libs/monolib/include/monolib/vm/yvm_util.h": {
@@ -420,10 +567,12 @@
    "ptr_arith": 1,
    "ptr_pun_deref": 2,
    "ptr_to_int_cast": 1,
+   "raw_mask": 2,
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/work.hpp": {},
   "libs/monolib/include/monolib/work/CEventFile.hpp": {
+   "offset_name": 1,
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/work/CEventScript.hpp": {},
@@ -432,18 +581,31 @@
   },
   "libs/monolib/include/monolib/work/CProcess.hpp": {},
   "libs/monolib/include/monolib/work/CTTask.hpp": {},
-  "libs/monolib/include/monolib/work/CWorkControl.hpp": {},
-  "libs/monolib/include/monolib/work/CWorkFlowSetup.hpp": {},
+  "libs/monolib/include/monolib/work/CWorkControl.hpp": {
+   "offset_name": 1
+  },
+  "libs/monolib/include/monolib/work/CWorkFlowSetup.hpp": {
+   "offset_name": 1
+  },
   "libs/monolib/include/monolib/work/CWorkFlowShutdownAll.hpp": {},
   "libs/monolib/include/monolib/work/CWorkFlowWiiMenu.hpp": {},
   "libs/monolib/include/monolib/work/CWorkFlowWiiPowerOff.hpp": {},
   "libs/monolib/include/monolib/work/CWorkFlowWiiReset.hpp": {},
   "libs/monolib/include/monolib/work/CWorkRoot.hpp": {},
-  "libs/monolib/include/monolib/work/CWorkSystem.hpp": {},
-  "libs/monolib/include/monolib/work/CWorkSystemCache.hpp": {},
+  "libs/monolib/include/monolib/work/CWorkSystem.hpp": {
+   "offset_name": 1
+  },
+  "libs/monolib/include/monolib/work/CWorkSystemCache.hpp": {
+   "offset_name": 1
+  },
   "libs/monolib/include/monolib/work/CWorkSystemMem.hpp": {},
-  "libs/monolib/include/monolib/work/CWorkSystemPack.hpp": {},
-  "libs/monolib/include/monolib/work/CWorkThread.hpp": {},
+  "libs/monolib/include/monolib/work/CWorkSystemPack.hpp": {
+   "offset_name": 1
+  },
+  "libs/monolib/include/monolib/work/CWorkThread.hpp": {
+   "offset_name": 2,
+   "temp_name": 2
+  },
   "libs/monolib/include/monolib/work/CWorkThreadSystem.hpp": {},
   "libs/monolib/include/monolib/work/CWorkUtil.hpp": {},
   "libs/monolib/include/monolib/work/IWorkEvent.hpp": {},
@@ -453,40 +615,60 @@
   "libs/monolib/src/coli/CColiMoverState.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 1,
-   "ptr_arith": 1
+   "dup_block": 222,
+   "ptr_arith": 1,
+   "raw_mask": 6,
+   "temp_name": 7
   },
   "libs/monolib/src/coli/CColiNode.cpp": {
-   "c_style_prim_ptr_cast": 1
+   "c_style_prim_ptr_cast": 1,
+   "raw_mask": 3
   },
   "libs/monolib/src/coli/CColiObject.cpp": {
    "c_style_prim_ptr_cast": 4,
-   "c_style_ptr_cast": 3
+   "c_style_ptr_cast": 3,
+   "dup_block": 99,
+   "offset_name": 3,
+   "temp_name": 27
   },
   "libs/monolib/src/coli/CColiProc.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 10,
-   "ptr_to_int_cast": 1
+   "dup_block": 26,
+   "offset_name": 1,
+   "ptr_to_int_cast": 1,
+   "temp_name": 1
   },
   "libs/monolib/src/coli/CColiProcBase.cpp": {},
-  "libs/monolib/src/coli/CColiTriTree.cpp": {},
-  "libs/monolib/src/coli/CTaskColiManager.cpp": {},
+  "libs/monolib/src/coli/CColiTriTree.cpp": {
+   "offset_name": 1
+  },
+  "libs/monolib/src/coli/CTaskColiManager.cpp": {
+   "dup_block": 24
+  },
   "libs/monolib/src/coli/ColiLodXform.cpp": {
-   "c_style_ptr_cast": 1
+   "c_style_ptr_cast": 1,
+   "raw_mask": 1
   },
   "libs/monolib/src/coli/ColiShape.cpp": {
-   "c_style_ptr_cast": 10
+   "c_style_ptr_cast": 10,
+   "temp_name": 2
   },
   "libs/monolib/src/core/BlitTexQuad.cpp": {},
   "libs/monolib/src/core/CAnimPlayerRef.cpp": {
    "reinterpret_cast": 1
   },
   "libs/monolib/src/core/CDesktop.cpp": {},
-  "libs/monolib/src/core/CDrawGX.cpp": {},
+  "libs/monolib/src/core/CDesktop.hpp": {},
+  "libs/monolib/src/core/CDrawGX.cpp": {
+   "temp_name": 2
+  },
   "libs/monolib/src/core/CEffectPool.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 4,
    "pseudo_member": 2,
    "ptr_to_int_cast": 2,
+   "temp_name": 4,
    "void_ptr": 1
   },
   "libs/monolib/src/core/CException.cpp": {
@@ -494,13 +676,18 @@
    "reinterpret_cast": 2
   },
   "libs/monolib/src/core/CFontLayer.cpp": {},
-  "libs/monolib/src/core/CLytBind.cpp": {},
+  "libs/monolib/src/core/CLytBind.cpp": {
+   "bare_case": 18,
+   "temp_name": 1
+  },
   "libs/monolib/src/core/CPadManager.cpp": {
    "void_ptr": 2
   },
   "libs/monolib/src/core/CProc.cpp": {},
+  "libs/monolib/src/core/CProc.hpp": {},
   "libs/monolib/src/core/CProcRoot.cpp": {},
   "libs/monolib/src/core/CResEntry.cpp": {
+   "bare_case": 4,
    "c_style_ptr_cast": 2
   },
   "libs/monolib/src/core/CRsrc.cpp": {
@@ -509,17 +696,25 @@
   "libs/monolib/src/core/CRsrcData.cpp": {
    "void_ptr": 1
   },
+  "libs/monolib/src/core/CRsrcData.hpp": {},
   "libs/monolib/src/core/CSchedAnimItem.cpp": {
+   "bare_case": 9,
+   "raw_mask": 1,
+   "temp_name": 7,
    "void_ptr": 3
   },
   "libs/monolib/src/core/CSchedule.cpp": {
    "c_style_prim_ptr_cast": 1
   },
-  "libs/monolib/src/core/CScheduleItem.cpp": {},
+  "libs/monolib/src/core/CScheduleItem.cpp": {
+   "raw_mask": 1
+  },
   "libs/monolib/src/core/CScriptCode.cpp": {
    "c_style_prim_ptr_cast": 1
   },
+  "libs/monolib/src/core/CScriptCode.hpp": {},
   "libs/monolib/src/core/CSplitFrame.cpp": {},
+  "libs/monolib/src/core/CSplitFrame.hpp": {},
   "libs/monolib/src/core/CTaskManager.cpp": {},
   "libs/monolib/src/core/CToken.cpp": {
    "c_style_prim_ptr_cast": 3,
@@ -527,33 +722,48 @@
   },
   "libs/monolib/src/core/CView.cpp": {
    "const_cast": 1,
+   "dup_block": 73,
    "ptr_to_int_cast": 1,
-   "reinterpret_cast": 1
+   "reinterpret_cast": 1,
+   "temp_name": 2
   },
   "libs/monolib/src/core/CViewFrame.cpp": {},
   "libs/monolib/src/core/CViewRectDataCore.cpp": {},
+  "libs/monolib/src/core/CViewRectDataCore.hpp": {},
   "libs/monolib/src/core/CViewRoot.cpp": {},
-  "libs/monolib/src/core/DbgProj.cpp": {},
+  "libs/monolib/src/core/DbgProj.cpp": {
+   "bare_case": 3
+  },
   "libs/monolib/src/core/GradBands.cpp": {
-   "reinterpret_cast": 1
+   "reinterpret_cast": 1,
+   "temp_name": 2
   },
   "libs/monolib/src/core/GradQuad.cpp": {},
   "libs/monolib/src/core/MarkerTrail.cpp": {},
   "libs/monolib/src/core/ScheduleList.cpp": {
+   "temp_name": 1,
    "void_ptr": 2
   },
   "libs/monolib/src/device/CDevice.cpp": {
-   "extern_cpp_decl": 1
+   "extern_cpp_decl": 1,
+   "offset_name": 1
   },
   "libs/monolib/src/device/CDeviceClock.cpp": {},
   "libs/monolib/src/device/CDeviceFile.cpp": {
+   "dup_block": 62,
    "void_ptr": 1
   },
-  "libs/monolib/src/device/CDeviceFileCri.cpp": {},
+  "libs/monolib/src/device/CDeviceFile.hpp": {},
+  "libs/monolib/src/device/CDeviceFileCri.cpp": {
+   "bare_case": 9
+  },
   "libs/monolib/src/device/CDeviceFileDvd.cpp": {
-   "raw_hex_escape_str": 5
+   "bare_case": 5,
+   "raw_hex_escape_str": 5,
+   "temp_name": 1
   },
   "libs/monolib/src/device/CDeviceFileJob.cpp": {},
+  "libs/monolib/src/device/CDeviceFileJob.hpp": {},
   "libs/monolib/src/device/CDeviceFileJobReadDvd.cpp": {},
   "libs/monolib/src/device/CDeviceFont.cpp": {
    "c_style_prim_ptr_cast": 3,
@@ -561,20 +771,25 @@
    "void_ptr": 2
   },
   "libs/monolib/src/device/CDeviceFontInfoExt.cpp": {
+   "bare_case": 47,
    "c_style_prim_ptr_cast": 1,
    "reinterpret_cast": 1,
    "void_ptr": 3
   },
+  "libs/monolib/src/device/CDeviceFontInfoExt.hpp": {},
   "libs/monolib/src/device/CDeviceFontInfoRom.cpp": {},
   "libs/monolib/src/device/CDeviceFontLayer.cpp": {
    "c_style_prim_ptr_cast": 1,
    "void_ptr": 5
   },
-  "libs/monolib/src/device/CDeviceFontLoader.cpp": {},
+  "libs/monolib/src/device/CDeviceFontLoader.cpp": {
+   "temp_name": 1
+  },
   "libs/monolib/src/device/CDeviceGX.cpp": {
    "ptr_to_int_cast": 3,
    "void_ptr": 2
   },
+  "libs/monolib/src/device/CDeviceGX.hpp": {},
   "libs/monolib/src/device/CDeviceRemotePad.cpp": {},
   "libs/monolib/src/device/CDeviceSC.cpp": {},
   "libs/monolib/src/device/CDeviceVI.cpp": {},
@@ -586,54 +801,82 @@
   "libs/monolib/src/device/CGXCache.cpp": {
    "c_style_prim_ptr_cast": 8,
    "c_style_ptr_cast": 2,
+   "temp_name": 2,
    "void_ptr": 1
   },
   "libs/monolib/src/device/CStateCacheMsg.cpp": {},
   "libs/monolib/src/effect/CERand.cpp": {},
   "libs/monolib/src/effect/CERandMtx.cpp": {},
   "libs/monolib/src/effect/CERandShape.cpp": {},
-  "libs/monolib/src/effect/CERot.cpp": {},
+  "libs/monolib/src/effect/CERot.cpp": {
+   "bare_case": 12
+  },
   "libs/monolib/src/effect/CESinCos.cpp": {},
   "libs/monolib/src/effect/CETrail.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "reg_local": 1
+   "reg_local": 1,
+   "temp_name": 2
   },
   "libs/monolib/src/effect/CETrailLight.cpp": {},
-  "libs/monolib/src/effect/CEffectObj.cpp": {},
-  "libs/monolib/src/effect/EffCtl.cpp": {},
-  "libs/monolib/src/effect/EffectDrawCtx.cpp": {},
+  "libs/monolib/src/effect/CETrailLight.hpp": {},
+  "libs/monolib/src/effect/CEffectObj.cpp": {
+   "bare_case": 6,
+   "dup_block": 32,
+   "offset_name": 1,
+   "temp_name": 4
+  },
+  "libs/monolib/src/effect/EffCtl.cpp": {
+   "offset_name": 1
+  },
+  "libs/monolib/src/effect/EffectDrawCtx.cpp": {
+   "temp_name": 2
+  },
   "libs/monolib/src/effect/EffectFog.cpp": {},
-  "libs/monolib/src/effect/EffectNode.cpp": {},
+  "libs/monolib/src/effect/EffectNode.cpp": {
+   "bare_case": 18
+  },
   "libs/monolib/src/effect/EffectRoot.cpp": {
    "c_style_prim_ptr_cast": 1,
    "ptr_to_int_cast": 1,
    "void_ptr": 4
   },
   "libs/monolib/src/effect/EffectScene.cpp": {
-   "ptr_pun_deref": 2
+   "bare_case": 46,
+   "ptr_pun_deref": 2,
+   "raw_mask": 3,
+   "temp_name": 11
   },
-  "libs/monolib/src/effect/Unknown1.cpp": {},
+  "libs/monolib/src/effect/Unknown1.cpp": {
+   "offset_name": 1
+  },
   "libs/monolib/src/lib/CLayoutRegionScope.cpp": {},
   "libs/monolib/src/lib/CLib.cpp": {},
   "libs/monolib/src/lib/CLibCri.cpp": {
    "void_ptr": 2
   },
   "libs/monolib/src/lib/CLibCriMoviePlay.cpp": {
+   "bare_case": 5,
    "raw_hex_escape_str": 5,
    "reinterpret_cast": 2
   },
-  "libs/monolib/src/lib/CLibCriStreamingPlay.cpp": {},
+  "libs/monolib/src/lib/CLibCriStreamingPlay.cpp": {
+   "raw_mask": 15
+  },
   "libs/monolib/src/lib/CLibG3d.cpp": {},
+  "libs/monolib/src/lib/CLibG3d.hpp": {},
   "libs/monolib/src/lib/CLibHbm.cpp": {
    "extern_cpp_decl": 1,
    "reinterpret_cast": 1
   },
-  "libs/monolib/src/lib/CLibHbmControl.cpp": {},
+  "libs/monolib/src/lib/CLibHbmControl.cpp": {
+   "bare_case": 4
+  },
   "libs/monolib/src/lib/CLibLayout.cpp": {
    "void_ptr": 2
   },
   "libs/monolib/src/lib/CLibStaticData.cpp": {},
   "libs/monolib/src/lib/CLibVM.cpp": {},
+  "libs/monolib/src/lib/CLibVM.hpp": {},
   "libs/monolib/src/lib/adler32.cpp": {
    "extern_c_nonlbl_decl": 1
   },
@@ -642,41 +885,72 @@
    "goto_count": 2
   },
   "libs/monolib/src/lib/inflate.cpp": {
+   "bare_case": 4,
    "c_style_ptr_cast": 1,
-   "goto_count": 7
+   "goto_count": 7,
+   "raw_mask": 1
   },
   "libs/monolib/src/lib/inftrees.cpp": {},
-  "libs/monolib/src/lod/CLODCacheManagerS.cpp": {},
+  "libs/monolib/src/lod/CLODCacheManagerS.cpp": {
+   "temp_name": 2
+  },
+  "libs/monolib/src/lod/CLODCacheManagerS.hpp": {},
   "libs/monolib/src/lod/CTaskLOD.cpp": {
+   "raw_mask": 2,
    "void_ptr": 1
   },
-  "libs/monolib/src/lod/LODBillboard.cpp": {},
-  "libs/monolib/src/lod/LODBillboardExt.cpp": {},
-  "libs/monolib/src/lod/LODElemDraw.cpp": {},
+  "libs/monolib/src/lod/CTaskLOD.hpp": {},
+  "libs/monolib/src/lod/LODBillboard.cpp": {
+   "raw_mask": 3
+  },
+  "libs/monolib/src/lod/LODBillboardExt.cpp": {
+   "raw_mask": 3
+  },
+  "libs/monolib/src/lod/LODElemDraw.cpp": {
+   "raw_mask": 22,
+   "temp_name": 1
+  },
   "libs/monolib/src/lod/LODElemDrawTexMtx.cpp": {},
   "libs/monolib/src/lod/LODGXState.cpp": {
+   "raw_mask": 18,
    "void_ptr": 2
   },
   "libs/monolib/src/lod/LODManager.cpp": {
    "c_style_prim_ptr_cast": 5,
-   "c_style_ptr_cast": 6
+   "c_style_ptr_cast": 6,
+   "dup_block": 38,
+   "raw_mask": 111,
+   "temp_name": 3
   },
   "libs/monolib/src/lod/LODMemMan.cpp": {
    "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 6
+   "c_style_ptr_cast": 6,
+   "raw_mask": 19,
+   "temp_name": 3
   },
   "libs/monolib/src/lod/LODObjectDraw.cpp": {
    "c_style_prim_ptr_cast": 7,
-   "c_style_ptr_cast": 7
+   "c_style_ptr_cast": 7,
+   "dup_block": 208,
+   "raw_mask": 12
   },
-  "libs/monolib/src/lod/LODSwing.cpp": {},
+  "libs/monolib/src/lod/LODObjectDraw.hpp": {
+   "offset_name": 1
+  },
+  "libs/monolib/src/lod/LODSwing.cpp": {
+   "dup_block": 134,
+   "raw_mask": 8,
+   "temp_name": 1
+  },
   "libs/monolib/src/math/CAttrTransform.cpp": {},
   "libs/monolib/src/math/CCamUtil.cpp": {},
   "libs/monolib/src/math/CCol3.cpp": {},
   "libs/monolib/src/math/CCol4.cpp": {},
   "libs/monolib/src/math/CMat34.cpp": {},
   "libs/monolib/src/math/CMat44.cpp": {},
-  "libs/monolib/src/math/CPlane.cpp": {},
+  "libs/monolib/src/math/CPlane.cpp": {
+   "temp_name": 2
+  },
   "libs/monolib/src/math/CQuat.cpp": {},
   "libs/monolib/src/math/CRect16.cpp": {},
   "libs/monolib/src/math/CVec3.cpp": {},
@@ -687,24 +961,33 @@
   "libs/monolib/src/math/MathConstants.cpp": {},
   "libs/monolib/src/math/Random.cpp": {},
   "libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp": {
+   "dup_block": 124,
    "void_ptr": 6
   },
   "libs/monolib/src/mpfsys/MPFDrawBillboard.cpp": {},
   "libs/monolib/src/mpfsys/MPFDrawCross.cpp": {},
   "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp": {
    "c_style_prim_ptr_cast": 4,
-   "c_style_ptr_cast": 7
+   "c_style_ptr_cast": 7,
+   "dup_block": 100,
+   "raw_mask": 5,
+   "temp_name": 3
   },
   "libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp": {
+   "dup_block": 24,
    "void_ptr": 4
   },
   "libs/monolib/src/mpfsys/MPFDrawMdlNoColor.cpp": {},
-  "libs/monolib/src/mpfsys/MpfCullQuery.cpp": {},
+  "libs/monolib/src/mpfsys/MpfCullQuery.cpp": {
+   "temp_name": 1
+  },
   "libs/monolib/src/mpfsys/MpfDrawState.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 1
   },
   "libs/monolib/src/mpfsys/MpfDrawStateGX.cpp": {
+   "offset_name": 1,
+   "raw_mask": 26,
    "void_ptr": 3
   },
   "libs/monolib/src/mpfsys/MpfLayerDrawer.cpp": {
@@ -719,27 +1002,35 @@
    "reinterpret_cast": 4
   },
   "libs/monolib/src/nand/CNReqtask.cpp": {
+   "temp_name": 1,
    "void_ptr": 3
   },
   "libs/monolib/src/nand/CNReqtaskCheck.cpp": {
+   "bare_case": 3,
    "void_ptr": 2
   },
   "libs/monolib/src/nand/CNReqtaskCreatedir.cpp": {
+   "bare_case": 3,
    "void_ptr": 2
   },
   "libs/monolib/src/nand/CNReqtaskLoad.cpp": {
+   "bare_case": 5,
    "void_ptr": 2
   },
   "libs/monolib/src/nand/CNReqtaskReaddir.cpp": {
+   "bare_case": 4,
    "void_ptr": 2
   },
   "libs/monolib/src/nand/CNReqtaskRemove.cpp": {
+   "bare_case": 3,
    "void_ptr": 2
   },
   "libs/monolib/src/nand/CNReqtaskSave.cpp": {
+   "bare_case": 7,
    "void_ptr": 2
   },
   "libs/monolib/src/nand/CNReqtaskSaveBanner.cpp": {
+   "bare_case": 12,
    "void_ptr": 3
   },
   "libs/monolib/src/nand/CNRequest.cpp": {
@@ -750,80 +1041,131 @@
   },
   "libs/monolib/src/scn/CLight.cpp": {},
   "libs/monolib/src/scn/CLightEnv.cpp": {},
-  "libs/monolib/src/scn/CMdlAnmEye.cpp": {},
-  "libs/monolib/src/scn/CMdlAnmUV.cpp": {},
+  "libs/monolib/src/scn/CLightEnv.hpp": {},
+  "libs/monolib/src/scn/CMdlAnmEye.cpp": {
+   "bare_case": 3
+  },
+  "libs/monolib/src/scn/CMdlAnmEye.hpp": {},
+  "libs/monolib/src/scn/CMdlAnmUV.cpp": {
+   "temp_name": 2
+  },
+  "libs/monolib/src/scn/CMdlAnmUV.hpp": {},
   "libs/monolib/src/scn/CMdlDynamics.cpp": {
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CMdlLook.cpp": {},
+  "libs/monolib/src/scn/CMdlLook.hpp": {},
   "libs/monolib/src/scn/CMdlMaterial.cpp": {},
   "libs/monolib/src/scn/CMdlMouth.cpp": {},
+  "libs/monolib/src/scn/CMdlMouth.hpp": {},
   "libs/monolib/src/scn/CScn.cpp": {
    "c_style_prim_ptr_cast": 3,
    "c_style_ptr_cast": 3,
+   "temp_name": 1,
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnBlend.cpp": {
+   "raw_mask": 1,
+   "temp_name": 1,
    "void_ptr": 1
   },
+  "libs/monolib/src/scn/CScnBlend.hpp": {},
   "libs/monolib/src/scn/CScnBloom.cpp": {},
   "libs/monolib/src/scn/CScnBloomBase.cpp": {},
   "libs/monolib/src/scn/CScnBloomView.cpp": {},
   "libs/monolib/src/scn/CScnCameraMan.cpp": {
    "ptr_to_int_cast": 1
   },
+  "libs/monolib/src/scn/CScnCameraMan.hpp": {},
   "libs/monolib/src/scn/CScnChrAnm.cpp": {},
+  "libs/monolib/src/scn/CScnChrAnm.hpp": {},
   "libs/monolib/src/scn/CScnColiHandle.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 5,
+   "raw_mask": 7,
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnEffectActNw4r.cpp": {
-   "reinterpret_cast": 1
+   "reinterpret_cast": 1,
+   "temp_name": 2
   },
+  "libs/monolib/src/scn/CScnEffectActNw4r.hpp": {},
   "libs/monolib/src/scn/CScnEnvLgtCtrl.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 1,
+   "raw_mask": 1,
+   "temp_name": 6,
    "void_ptr": 1
+  },
+  "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp": {
+   "offset_name": 27
   },
   "libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp": {
    "void_ptr": 1
   },
+  "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp": {},
   "libs/monolib/src/scn/CScnEnvLgtData.cpp": {},
   "libs/monolib/src/scn/CScnEnvLgtWork.cpp": {
-   "reinterpret_cast": 2
+   "bare_case": 4,
+   "raw_mask": 3,
+   "reinterpret_cast": 2,
+   "temp_name": 2
   },
   "libs/monolib/src/scn/CScnFadeMan.cpp": {},
   "libs/monolib/src/scn/CScnFilter.cpp": {},
-  "libs/monolib/src/scn/CScnFilterMan.cpp": {},
-  "libs/monolib/src/scn/CScnFogMan.cpp": {
-   "c_style_ptr_cast": 1
+  "libs/monolib/src/scn/CScnFilterMan.cpp": {
+   "temp_name": 1
   },
+  "libs/monolib/src/scn/CScnFilterMan.hpp": {},
+  "libs/monolib/src/scn/CScnFogMan.cpp": {
+   "c_style_ptr_cast": 1,
+   "temp_name": 1
+  },
+  "libs/monolib/src/scn/CScnFogMan.hpp": {},
   "libs/monolib/src/scn/CScnFrame.cpp": {},
+  "libs/monolib/src/scn/CScnFrame.hpp": {},
   "libs/monolib/src/scn/CScnIdMan.cpp": {},
+  "libs/monolib/src/scn/CScnIdMan.hpp": {},
   "libs/monolib/src/scn/CScnItemAnim.cpp": {
    "void_ptr": 1
   },
-  "libs/monolib/src/scn/CScnItemCamera.cpp": {},
+  "libs/monolib/src/scn/CScnItemAnim.hpp": {},
+  "libs/monolib/src/scn/CScnItemCamera.cpp": {
+   "temp_name": 1
+  },
   "libs/monolib/src/scn/CScnItemCameraNw4r.cpp": {
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnItemId.cpp": {
    "void_ptr": 1
   },
+  "libs/monolib/src/scn/CScnItemId.hpp": {},
   "libs/monolib/src/scn/CScnItemLight.cpp": {
    "void_ptr": 2
   },
+  "libs/monolib/src/scn/CScnItemLight.hpp": {},
   "libs/monolib/src/scn/CScnItemLightNw4r.cpp": {
    "void_ptr": 1
   },
-  "libs/monolib/src/scn/CScnItemModel.cpp": {},
+  "libs/monolib/src/scn/CScnItemLightNw4r.hpp": {},
+  "libs/monolib/src/scn/CScnItemModel.cpp": {
+   "temp_name": 2
+  },
+  "libs/monolib/src/scn/CScnItemModel.hpp": {
+   "temp_name": 2
+  },
   "libs/monolib/src/scn/CScnItemModelNw4r.cpp": {
+   "bare_case": 4,
    "c_style_ptr_cast": 8,
    "reinterpret_cast": 3,
+   "temp_name": 7,
    "void_ptr": 10
   },
+  "libs/monolib/src/scn/CScnItemModelNw4r.hpp": {
+   "temp_name": 3
+  },
   "libs/monolib/src/scn/CScnItemPool.cpp": {
+   "bare_case": 10,
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 2,
    "manual_dtor_call": 2,
@@ -833,14 +1175,17 @@
   "libs/monolib/src/scn/CScnLightMan.cpp": {
    "c_style_ptr_cast": 1
   },
+  "libs/monolib/src/scn/CScnLightMan.hpp": {},
   "libs/monolib/src/scn/CScnMaruShadowNw4r.cpp": {
    "void_ptr": 1
   },
+  "libs/monolib/src/scn/CScnMaruShadowNw4r.hpp": {},
   "libs/monolib/src/scn/CScnMem.cpp": {},
   "libs/monolib/src/scn/CScnNw4r.cpp": {},
   "libs/monolib/src/scn/CScnRoot.cpp": {},
   "libs/monolib/src/scn/CScnRootNw4r.cpp": {
    "c_style_ptr_cast": 2,
+   "temp_name": 1,
    "void_ptr": 3
   },
   "libs/monolib/src/scn/CScnTexWorkMan.cpp": {
@@ -850,16 +1195,25 @@
   "libs/monolib/src/scn/CScnVirtualLight.cpp": {
    "c_style_ptr_cast": 1
   },
+  "libs/monolib/src/scn/CScnVirtualLight.hpp": {},
   "libs/monolib/src/scn/CVirtualLightAmb.cpp": {},
+  "libs/monolib/src/scn/CVirtualLightAmb.hpp": {},
   "libs/monolib/src/scn/CVirtualLightDir.cpp": {},
-  "libs/monolib/src/scn/CVirtualLightObj.cpp": {},
+  "libs/monolib/src/scn/CVirtualLightObj.cpp": {
+   "bare_case": 15
+  },
+  "libs/monolib/src/scn/CVirtualLightObj.hpp": {},
   "libs/monolib/src/scn/CWalkGraph.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 6,
    "ptr_to_int_cast": 8,
-   "reg_local": 1
+   "raw_mask": 5,
+   "reg_local": 1,
+   "temp_name": 6
   },
-  "libs/monolib/src/scn/CWalker.cpp": {},
+  "libs/monolib/src/scn/CWalker.cpp": {
+   "raw_mask": 5
+  },
   "libs/monolib/src/scn/CWalkerPool.cpp": {
    "c_style_prim_ptr_cast": 3
   },
@@ -868,23 +1222,36 @@
   },
   "libs/monolib/src/scn/CamMan.cpp": {},
   "libs/monolib/src/scn/ExtendedTexObj.cpp": {},
+  "libs/monolib/src/scn/IEffectAct.hpp": {},
+  "libs/monolib/src/scn/IScnEnvCtl.hpp": {},
+  "libs/monolib/src/scn/IScnPolyShadow.hpp": {},
   "libs/monolib/src/scn/ScnColi.cpp": {},
   "libs/monolib/src/scn/ScnColiHits.cpp": {
-   "ptr_arith": 1
+   "ptr_arith": 1,
+   "temp_name": 1
   },
   "libs/monolib/src/util/CChildListNode.cpp": {},
   "libs/monolib/src/util/CDoubleListNode.cpp": {},
   "libs/monolib/src/util/CErrorWii.cpp": {
    "c_style_prim_ptr_cast": 1
   },
-  "libs/monolib/src/util/CPathUtil.cpp": {},
+  "libs/monolib/src/util/CPathUtil.cpp": {
+   "temp_name": 1
+  },
   "libs/monolib/src/util/CStopwatchUtil.cpp": {},
   "libs/monolib/src/util/MemManager.cpp": {
    "manual_dtor_call": 2,
    "ptr_to_int_cast": 1,
+   "raw_mask": 2,
    "reinterpret_cast": 7,
    "void_ptr": 18
   },
+  "libs/monolib/src/vm/yvm2.c": {
+   "dup_block": 134,
+   "raw_mask": 5,
+   "temp_name": 13
+  },
+  "libs/monolib/src/vm/yvm_debug.c": {},
   "libs/monolib/src/work/CProcess.cpp": {},
   "libs/monolib/src/work/CWorkControl.cpp": {},
   "libs/monolib/src/work/CWorkFlowSetup.cpp": {},
@@ -892,10 +1259,13 @@
   "libs/monolib/src/work/CWorkFlowWiiMenu.cpp": {},
   "libs/monolib/src/work/CWorkFlowWiiPowerOff.cpp": {},
   "libs/monolib/src/work/CWorkFlowWiiReset.cpp": {},
-  "libs/monolib/src/work/CWorkRoot.cpp": {},
+  "libs/monolib/src/work/CWorkRoot.cpp": {
+   "offset_name": 1
+  },
   "libs/monolib/src/work/CWorkSystem.cpp": {
    "raw_hex_escape_str": 1
   },
+  "libs/monolib/src/work/CWorkSystem.hpp": {},
   "libs/monolib/src/work/CWorkSystemCache.cpp": {},
   "libs/monolib/src/work/CWorkSystemMem.cpp": {},
   "libs/monolib/src/work/CWorkSystemPack.cpp": {
@@ -903,7 +1273,9 @@
    "c_style_ptr_cast": 1,
    "void_ptr": 2
   },
-  "libs/monolib/src/work/CWorkThread.cpp": {},
+  "libs/monolib/src/work/CWorkThread.cpp": {
+   "temp_name": 2
+  },
   "libs/monolib/src/work/CWorkUtil.cpp": {},
   "libs/nw4r/src/db/db_DbgPrintBase.cpp": {},
   "libs/nw4r/src/db/db_assert.cpp": {
@@ -1309,152 +1681,322 @@
    "void_ptr": 10
   },
   "src/kyoshin/Award.hpp": {},
-  "src/kyoshin/AwardBattle.cpp": {},
-  "src/kyoshin/AwardLevel.cpp": {},
+  "src/kyoshin/AwardBattle.cpp": {
+   "bare_case": 8,
+   "raw_mask": 10,
+   "temp_name": 4
+  },
+  "src/kyoshin/AwardLevel.cpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/BattleGaugeTierVoiceGate.cpp": {},
   "src/kyoshin/CArtsInfo.cpp": {
-   "c_style_ptr_cast": 1
+   "bare_case": 50,
+   "c_style_ptr_cast": 1,
+   "dup_block": 90,
+   "temp_name": 114
   },
   "src/kyoshin/CArtsInfo.hpp": {},
-  "src/kyoshin/CArtsList.cpp": {},
-  "src/kyoshin/CArtsList.hpp": {},
+  "src/kyoshin/CArtsList.cpp": {
+   "bare_case": 18,
+   "dup_block": 56,
+   "raw_mask": 2,
+   "temp_name": 2
+  },
+  "src/kyoshin/CArtsList.hpp": {
+   "offset_name": 2
+  },
   "src/kyoshin/CArtsSelectContainer.cpp": {},
   "src/kyoshin/CArtsSelectContainer.hpp": {},
   "src/kyoshin/CBaseCur.hpp": {},
-  "src/kyoshin/CBattery.cpp": {},
-  "src/kyoshin/CBattery.hpp": {},
-  "src/kyoshin/CBgTex.cpp": {},
+  "src/kyoshin/CBattery.cpp": {
+   "temp_name": 1
+  },
+  "src/kyoshin/CBattery.hpp": {
+   "offset_name": 1
+  },
+  "src/kyoshin/CBgTex.cpp": {
+   "bare_case": 12
+  },
   "src/kyoshin/CBgTex.hpp": {},
   "src/kyoshin/CBgTexApi.hpp": {},
   "src/kyoshin/CChainGauge.cpp": {},
   "src/kyoshin/CCol6CheckBat.hpp": {},
-  "src/kyoshin/CCol6Invite.hpp": {},
-  "src/kyoshin/CCol6System.cpp": {},
-  "src/kyoshin/CCol6System.hpp": {},
-  "src/kyoshin/CCollepedia.cpp": {
-   "c_style_ptr_cast": 1
+  "src/kyoshin/CCol6Invite.hpp": {
+   "offset_name": 1
   },
-  "src/kyoshin/CCollepedia.hpp": {},
+  "src/kyoshin/CCol6System.cpp": {
+   "dup_block": 90
+  },
+  "src/kyoshin/CCol6System.hpp": {
+   "offset_name": 1
+  },
+  "src/kyoshin/CCollepedia.cpp": {
+   "bare_case": 8,
+   "c_style_ptr_cast": 1,
+   "temp_name": 1
+  },
+  "src/kyoshin/CCollepedia.hpp": {
+   "offset_name": 5
+  },
   "src/kyoshin/CCur.cpp": {},
-  "src/kyoshin/CEquipChange.cpp": {},
-  "src/kyoshin/CEquipChange.hpp": {},
+  "src/kyoshin/CEquipChange.cpp": {
+   "bare_case": 58,
+   "dup_block": 76,
+   "temp_name": 7
+  },
+  "src/kyoshin/CEquipChange.hpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/CEquipItemBox.cpp": {
+   "bare_case": 85,
+   "dup_block": 184,
+   "temp_name": 13,
    "void_ptr": 5
   },
-  "src/kyoshin/CEquipItemBox.hpp": {},
-  "src/kyoshin/CErrMes.cpp": {},
+  "src/kyoshin/CEquipItemBox.hpp": {
+   "offset_name": 4,
+   "temp_name": 8
+  },
+  "src/kyoshin/CErrMes.cpp": {
+   "temp_name": 2
+  },
   "src/kyoshin/CErrMes.hpp": {},
   "src/kyoshin/CErrMesEntry.hpp": {},
-  "src/kyoshin/CErrMesSub.cpp": {},
+  "src/kyoshin/CErrMesSub.cpp": {
+   "temp_name": 2
+  },
   "src/kyoshin/CExchangeWin.cpp": {
    "c_style_ptr_cast": 1,
+   "temp_name": 4,
    "void_ptr": 1
   },
   "src/kyoshin/CExchangeWin.hpp": {},
-  "src/kyoshin/CFade.cpp": {},
+  "src/kyoshin/CFade.cpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/CFade.hpp": {},
-  "src/kyoshin/CFlagBuffer.cpp": {},
+  "src/kyoshin/CFlagBuffer.cpp": {
+   "bare_case": 13
+  },
   "src/kyoshin/CFlagBuffer.hpp": {
-   "memset_this": 2
+   "memset_this": 2,
+   "offset_name": 1
   },
   "src/kyoshin/CFloorMap.cpp": {
-   "reinterpret_cast": 1
+   "bare_case": 46,
+   "dup_block": 248,
+   "reinterpret_cast": 1,
+   "temp_name": 25
   },
-  "src/kyoshin/CFloorMap.hpp": {},
-  "src/kyoshin/CGame.cpp": {},
-  "src/kyoshin/CGame.hpp": {},
+  "src/kyoshin/CFloorMap.hpp": {
+   "offset_name": 3
+  },
+  "src/kyoshin/CGame.cpp": {
+   "offset_name": 1
+  },
+  "src/kyoshin/CGame.hpp": {
+   "offset_name": 1
+  },
   "src/kyoshin/CGameOption.cpp": {
    "memset_this": 1,
    "void_ptr": 1
   },
   "src/kyoshin/CGameOption.hpp": {
+   "offset_name": 9,
    "void_ptr": 1
   },
-  "src/kyoshin/CGimmickGlobal.cpp": {},
+  "src/kyoshin/CGimmickGlobal.cpp": {
+   "dup_block": 26,
+   "raw_mask": 14
+  },
   "src/kyoshin/CGimmickGlobal.hpp": {},
-  "src/kyoshin/CItemBoxGrid.cpp": {},
-  "src/kyoshin/CItemBoxGrid.hpp": {},
+  "src/kyoshin/CItemBoxGrid.cpp": {
+   "bare_case": 76,
+   "dup_block": 28,
+   "raw_mask": 2,
+   "temp_name": 129
+  },
+  "src/kyoshin/CItemBoxGrid.hpp": {
+   "offset_name": 2,
+   "temp_name": 1
+  },
   "src/kyoshin/CItemBoxGridApi.hpp": {},
-  "src/kyoshin/CItemBoxGridSubMenu.cpp": {},
-  "src/kyoshin/CItemBoxGridSubMenu.hpp": {},
+  "src/kyoshin/CItemBoxGridSubMenu.cpp": {
+   "bare_case": 12,
+   "temp_name": 1
+  },
+  "src/kyoshin/CItemBoxGridSubMenu.hpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/CItemBoxGrid_Color.hpp": {},
-  "src/kyoshin/CItemBoxInfo.cpp": {},
-  "src/kyoshin/CItemBoxInfo.hpp": {},
-  "src/kyoshin/CItemBoxLine.cpp": {},
+  "src/kyoshin/CItemBoxInfo.cpp": {
+   "bare_case": 58,
+   "dup_block": 2050,
+   "temp_name": 159
+  },
+  "src/kyoshin/CItemBoxInfo.hpp": {
+   "dup_block": 84,
+   "offset_name": 5
+  },
+  "src/kyoshin/CItemBoxLine.cpp": {
+   "bare_case": 32,
+   "dup_block": 44,
+   "temp_name": 15
+  },
   "src/kyoshin/CItemBoxLine.hpp": {},
-  "src/kyoshin/CKizunaTalkList.cpp": {},
+  "src/kyoshin/CKizunaTalkList.cpp": {
+   "bare_case": 4,
+   "dup_block": 30,
+   "temp_name": 14
+  },
   "src/kyoshin/CKizunaTalkList.hpp": {},
   "src/kyoshin/CKizunagram.cpp": {
+   "bare_case": 38,
+   "temp_name": 5,
    "void_ptr": 2
   },
-  "src/kyoshin/CKizunagram.hpp": {},
-  "src/kyoshin/CLoad.cpp": {},
-  "src/kyoshin/CLoad.hpp": {},
-  "src/kyoshin/CMainMenu.cpp": {},
+  "src/kyoshin/CKizunagram.hpp": {
+   "offset_name": 7,
+   "temp_name": 1
+  },
+  "src/kyoshin/CLoad.cpp": {
+   "temp_name": 1
+  },
+  "src/kyoshin/CLoad.hpp": {
+   "temp_name": 1
+  },
+  "src/kyoshin/CMainMenu.cpp": {
+   "bare_case": 10,
+   "dup_block": 28,
+   "raw_mask": 4,
+   "temp_name": 14
+  },
   "src/kyoshin/CMainMenu.hpp": {},
   "src/kyoshin/CMapSel.cpp": {
    "reinterpret_cast": 1
   },
   "src/kyoshin/CMapSel.hpp": {},
   "src/kyoshin/CMiniMap.cpp": {
+   "bare_case": 23,
+   "dup_block": 34,
    "reinterpret_cast": 1
   },
-  "src/kyoshin/CMiniMap.hpp": {},
-  "src/kyoshin/CModelDisp.cpp": {},
+  "src/kyoshin/CMiniMap.hpp": {
+   "offset_name": 3
+  },
+  "src/kyoshin/CModelDisp.cpp": {
+   "bare_case": 6,
+   "temp_name": 2
+  },
   "src/kyoshin/CModelDisp.hpp": {},
-  "src/kyoshin/CNandData.cpp": {},
+  "src/kyoshin/CNandData.cpp": {
+   "raw_mask": 1
+  },
   "src/kyoshin/CNandData.hpp": {},
   "src/kyoshin/CNumSelect.cpp": {
    "c_style_ptr_cast": 1
   },
   "src/kyoshin/CNumSelect.hpp": {},
   "src/kyoshin/COccCulling.cpp": {
-   "c_style_ptr_cast": 1
+   "c_style_ptr_cast": 1,
+   "temp_name": 1
   },
-  "src/kyoshin/COccCulling.hpp": {},
-  "src/kyoshin/COption.cpp": {},
-  "src/kyoshin/COption.hpp": {},
+  "src/kyoshin/COccCulling.hpp": {
+   "offset_name": 4
+  },
+  "src/kyoshin/COption.cpp": {
+   "bare_case": 5
+  },
+  "src/kyoshin/COption.hpp": {
+   "offset_name": 1
+  },
   "src/kyoshin/CPartyMemBudget.hpp": {},
-  "src/kyoshin/CPartyState.cpp": {},
+  "src/kyoshin/CPartyState.cpp": {
+   "bare_case": 6,
+   "dup_block": 38,
+   "temp_name": 14
+  },
   "src/kyoshin/CPartyState.hpp": {},
-  "src/kyoshin/CPartyStateWin.cpp": {},
+  "src/kyoshin/CPartyStateWin.cpp": {
+   "dup_block": 112
+  },
   "src/kyoshin/CPartyStateWin.hpp": {},
   "src/kyoshin/CPassiveSkill.cpp": {
+   "bare_case": 101,
+   "dup_block": 164,
+   "temp_name": 45,
    "void_ptr": 1
   },
-  "src/kyoshin/CPassiveSkill.hpp": {},
+  "src/kyoshin/CPassiveSkill.hpp": {
+   "offset_name": 1,
+   "temp_name": 2
+  },
   "src/kyoshin/CPcKizunaChart.cpp": {},
-  "src/kyoshin/CPcKizunagram.cpp": {},
-  "src/kyoshin/CPcKizunagram.hpp": {},
-  "src/kyoshin/CPlayAwardList.cpp": {},
-  "src/kyoshin/CPlayAwardList.hpp": {},
+  "src/kyoshin/CPcKizunagram.cpp": {
+   "dup_block": 28,
+   "temp_name": 15
+  },
+  "src/kyoshin/CPcKizunagram.hpp": {
+   "offset_name": 1
+  },
+  "src/kyoshin/CPlayAwardList.cpp": {
+   "temp_name": 7
+  },
+  "src/kyoshin/CPlayAwardList.hpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/CPresentWin.cpp": {
-   "c_style_ptr_cast": 16
+   "c_style_ptr_cast": 16,
+   "temp_name": 5
   },
   "src/kyoshin/CPresentWin.hpp": {},
   "src/kyoshin/CPresentWinClass.hpp": {},
-  "src/kyoshin/CQstLogInfo.cpp": {},
+  "src/kyoshin/CQstLogInfo.cpp": {
+   "bare_case": 3,
+   "dup_block": 94
+  },
   "src/kyoshin/CQstLogInfo.hpp": {},
-  "src/kyoshin/CQstLogList.cpp": {},
+  "src/kyoshin/CQstLogList.cpp": {
+   "bare_case": 9,
+   "temp_name": 6
+  },
   "src/kyoshin/CQstLogList.hpp": {},
-  "src/kyoshin/CQuestWindow.cpp": {},
+  "src/kyoshin/CQuestWindow.cpp": {
+   "bare_case": 3,
+   "dup_block": 110,
+   "temp_name": 6
+  },
   "src/kyoshin/CQuestWindow.hpp": {},
   "src/kyoshin/CQuestWindowApi.hpp": {},
   "src/kyoshin/CSaveLoad.cpp": {
+   "bare_case": 4,
+   "temp_name": 10,
    "void_ptr": 2
   },
   "src/kyoshin/CSaveLoad.hpp": {
+   "offset_name": 6,
+   "temp_name": 1,
    "void_ptr": 2
   },
-  "src/kyoshin/CScrollBar.cpp": {},
+  "src/kyoshin/CScrollBar.cpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/CScrollBar.hpp": {},
-  "src/kyoshin/CSelShopWin.cpp": {},
+  "src/kyoshin/CSelShopWin.cpp": {
+   "temp_name": 3
+  },
   "src/kyoshin/CSelShopWin.hpp": {},
   "src/kyoshin/CSimpleEveTalkWin.cpp": {
-   "c_style_ptr_cast": 2
+   "c_style_ptr_cast": 2,
+   "dup_block": 30
   },
-  "src/kyoshin/CSimpleEveTalkWin.hpp": {},
+  "src/kyoshin/CSimpleEveTalkWin.hpp": {
+   "offset_name": 1
+  },
   "src/kyoshin/CSkipTimer.cpp": {
+   "bare_case": 7,
+   "dup_block": 26,
    "reinterpret_cast": 2
   },
   "src/kyoshin/CSkipTimer.hpp": {},
@@ -1462,30 +2004,57 @@
   "src/kyoshin/CSortMenu.hpp": {},
   "src/kyoshin/CSysWin.cpp": {},
   "src/kyoshin/CSysWin.hpp": {},
-  "src/kyoshin/CSysWinBuff.cpp": {},
-  "src/kyoshin/CSysWinBuff.hpp": {},
-  "src/kyoshin/CSysWinSave.cpp": {},
+  "src/kyoshin/CSysWinBuff.cpp": {
+   "temp_name": 1
+  },
+  "src/kyoshin/CSysWinBuff.hpp": {
+   "temp_name": 2
+  },
+  "src/kyoshin/CSysWinSave.cpp": {
+   "temp_name": 3
+  },
   "src/kyoshin/CSysWinSave.hpp": {},
   "src/kyoshin/CSysWinScenarioLog.cpp": {},
-  "src/kyoshin/CSysWinScenarioLog.hpp": {},
-  "src/kyoshin/CSysWinSelect.hpp": {},
-  "src/kyoshin/CSystemWindow.cpp": {},
+  "src/kyoshin/CSysWinScenarioLog.hpp": {
+   "offset_name": 1
+  },
+  "src/kyoshin/CSysWinSelect.hpp": {
+   "offset_name": 1
+  },
+  "src/kyoshin/CSystemWindow.cpp": {
+   "temp_name": 5
+  },
   "src/kyoshin/CSystemWindow.hpp": {},
   "src/kyoshin/CTagProcessor.cpp": {
-   "reinterpret_cast": 1
+   "bare_case": 35,
+   "dup_block": 88,
+   "reinterpret_cast": 1,
+   "temp_name": 45
   },
   "src/kyoshin/CTagProcessor.hpp": {},
   "src/kyoshin/CTagProcessorApi.hpp": {},
-  "src/kyoshin/CTagProcessorBase.hpp": {},
-  "src/kyoshin/CTalkWindow.cpp": {},
-  "src/kyoshin/CTalkWindow.hpp": {},
+  "src/kyoshin/CTagProcessorBase.hpp": {
+   "offset_name": 1
+  },
+  "src/kyoshin/CTalkWindow.cpp": {
+   "bare_case": 6,
+   "temp_name": 8
+  },
+  "src/kyoshin/CTalkWindow.hpp": {
+   "offset_name": 2
+  },
   "src/kyoshin/CTaskGame.cpp": {
+   "raw_mask": 2,
    "void_ptr": 1
   },
   "src/kyoshin/CTaskGame.hpp": {
+   "offset_name": 5,
+   "temp_name": 7,
    "void_ptr": 1
   },
-  "src/kyoshin/CTaskGameEff.cpp": {},
+  "src/kyoshin/CTaskGameEff.cpp": {
+   "raw_mask": 3
+  },
   "src/kyoshin/CTaskGameEff.hpp": {
    "void_ptr": 1
   },
@@ -1493,9 +2062,12 @@
   "src/kyoshin/CTaskGameEvt.hpp": {},
   "src/kyoshin/CTaskGameImports.hpp": {},
   "src/kyoshin/CTaskGamePic.cpp": {
-   "reinterpret_cast": 1
+   "reinterpret_cast": 1,
+   "temp_name": 2
   },
-  "src/kyoshin/CTaskGamePic.hpp": {},
+  "src/kyoshin/CTaskGamePic.hpp": {
+   "offset_name": 1
+  },
   "src/kyoshin/CTimeLightGrp.cpp": {},
   "src/kyoshin/CTitle.cpp": {
    "void_ptr": 1
@@ -1516,18 +2088,32 @@
    "void_ptr": 2
   },
   "src/kyoshin/CUIBattleManager.hpp": {},
-  "src/kyoshin/CUICfManager.cpp": {},
-  "src/kyoshin/CUICfManager.hpp": {},
+  "src/kyoshin/CUICfManager.cpp": {
+   "raw_mask": 1,
+   "temp_name": 7
+  },
+  "src/kyoshin/CUICfManager.hpp": {
+   "temp_name": 9
+  },
   "src/kyoshin/CUIErrMesWin.cpp": {},
-  "src/kyoshin/CUIErrMesWin.hpp": {},
-  "src/kyoshin/CUIWindowManager.cpp": {},
-  "src/kyoshin/CUIWindowManager.hpp": {},
+  "src/kyoshin/CUIErrMesWin.hpp": {
+   "offset_name": 1
+  },
+  "src/kyoshin/CUIWindowManager.cpp": {
+   "temp_name": 6
+  },
+  "src/kyoshin/CUIWindowManager.hpp": {
+   "temp_name": 6
+  },
   "src/kyoshin/CamShake.cpp": {},
   "src/kyoshin/CamShake.hpp": {
+   "offset_name": 1,
    "reinterpret_cast": 2
   },
   "src/kyoshin/CfEnumListHolder.hpp": {},
-  "src/kyoshin/CtrlWork.cpp": {},
+  "src/kyoshin/CtrlWork.cpp": {
+   "offset_name": 1
+  },
   "src/kyoshin/CtrlWork.hpp": {},
   "src/kyoshin/ErrMesData.cpp": {},
   "src/kyoshin/ErrMesData.hpp": {},
@@ -1540,6 +2126,7 @@
   },
   "src/kyoshin/IUICf.hpp": {},
   "src/kyoshin/IUIWindow.hpp": {
+   "offset_name": 1,
    "void_ptr": 1
   },
   "src/kyoshin/KyoshinHeap.cpp": {
@@ -1547,23 +2134,34 @@
    "void_ptr": 41
   },
   "src/kyoshin/KyoshinHeap.hpp": {
+   "offset_name": 3,
    "void_ptr": 49
   },
   "src/kyoshin/OrderConfigVoice.cpp": {},
   "src/kyoshin/OrderConfigVoice.hpp": {},
   "src/kyoshin/QstData.hpp": {},
-  "src/kyoshin/ResToken.cpp": {},
-  "src/kyoshin/ResToken.hpp": {},
+  "src/kyoshin/ResToken.cpp": {
+   "bare_case": 18,
+   "temp_name": 26
+  },
+  "src/kyoshin/ResToken.hpp": {
+   "temp_name": 3
+  },
   "src/kyoshin/StagedText.cpp": {
    "c_style_prim_ptr_cast": 1
   },
   "src/kyoshin/StagedText.hpp": {},
-  "src/kyoshin/action/CActInput.hpp": {},
+  "src/kyoshin/action/CActInput.hpp": {
+   "offset_name": 1
+  },
   "src/kyoshin/action/CActParamAnim.cpp": {
+   "dup_block": 24,
    "reinterpret_cast": 4,
-   "self_assign": 3
+   "self_assign": 3,
+   "temp_name": 3
   },
   "src/kyoshin/action/CActParamAnim.hpp": {
+   "offset_name": 3,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 1
   },
@@ -1572,23 +2170,45 @@
    "goto_count": 10,
    "reinterpret_cast": 3
   },
-  "src/kyoshin/action/CActParamData.hpp": {},
-  "src/kyoshin/cf/CActParamAnimGame.cpp": {},
-  "src/kyoshin/cf/CActParamAnimGame.hpp": {},
+  "src/kyoshin/action/CActParamData.hpp": {
+   "offset_name": 1
+  },
+  "src/kyoshin/cf/CActParamAnimGame.cpp": {
+   "dup_block": 36,
+   "offset_name": 1,
+   "raw_mask": 7,
+   "temp_name": 2
+  },
+  "src/kyoshin/cf/CActParamAnimGame.hpp": {
+   "raw_mask": 3
+  },
   "src/kyoshin/cf/CArtsComboTimer.cpp": {},
-  "src/kyoshin/cf/CArtsParam.cpp": {},
+  "src/kyoshin/cf/CArtsParam.cpp": {
+   "bare_case": 10,
+   "raw_mask": 74
+  },
   "src/kyoshin/cf/CArtsParam.hpp": {},
-  "src/kyoshin/cf/CArtsSet.hpp": {},
+  "src/kyoshin/cf/CArtsSet.hpp": {
+   "offset_name": 1
+  },
   "src/kyoshin/cf/CBattleManager.cpp": {
+   "bare_case": 226,
+   "dup_block": 288,
    "goto_count": 57,
    "ptr_to_int_cast": 10,
+   "raw_mask": 403,
+   "temp_name": 15,
    "void_ptr": 1
   },
-  "src/kyoshin/cf/CBattleManager.hpp": {},
+  "src/kyoshin/cf/CBattleManager.hpp": {
+   "temp_name": 2
+  },
   "src/kyoshin/cf/CBattleManagerApi.hpp": {},
   "src/kyoshin/cf/CBattleManagerImports.hpp": {},
   "src/kyoshin/cf/CCharEffect.cpp": {},
-  "src/kyoshin/cf/CCharEffect.hpp": {},
+  "src/kyoshin/cf/CCharEffect.hpp": {
+   "offset_name": 1
+  },
   "src/kyoshin/cf/CCharEffectEne.cpp": {},
   "src/kyoshin/cf/CCharEffectNpc.cpp": {},
   "src/kyoshin/cf/CCharEffectObj.cpp": {},
@@ -1604,10 +2224,13 @@
    "void_ptr": 2
   },
   "src/kyoshin/cf/CItem.cpp": {
+   "bare_case": 65,
    "c_style_prim_ptr_cast": 3,
    "c_style_ptr_cast": 11,
+   "dup_block": 38,
    "pseudo_member": 1,
    "raw_hex_escape_str": 1,
+   "temp_name": 47,
    "void_ptr": 2
   },
   "src/kyoshin/cf/CMcaFile.cpp": {
@@ -1620,37 +2243,66 @@
   "src/kyoshin/cf/CPartyGauge.cpp": {},
   "src/kyoshin/cf/CPartyGauge.hpp": {},
   "src/kyoshin/cf/CPcEffect07.cpp": {},
-  "src/kyoshin/cf/CPcEffect07.hpp": {},
-  "src/kyoshin/cf/CSuddenCommu.cpp": {
-   "ptr_pun_deref": 2
+  "src/kyoshin/cf/CPcEffect07.hpp": {
+   "offset_name": 3
   },
-  "src/kyoshin/cf/CSuddenCommu.hpp": {},
-  "src/kyoshin/cf/CTaskCulling.cpp": {},
+  "src/kyoshin/cf/CSuddenCommu.cpp": {
+   "bare_case": 6,
+   "ptr_pun_deref": 2,
+   "raw_mask": 24,
+   "temp_name": 2
+  },
+  "src/kyoshin/cf/CSuddenCommu.hpp": {
+   "offset_name": 2
+  },
+  "src/kyoshin/cf/CTaskCulling.cpp": {
+   "offset_name": 3
+  },
   "src/kyoshin/cf/CTaskCulling.hpp": {},
   "src/kyoshin/cf/CTaskEnvironment.cpp": {},
-  "src/kyoshin/cf/CTaskEnvironment.hpp": {},
+  "src/kyoshin/cf/CTaskEnvironment.hpp": {
+   "offset_name": 2
+  },
   "src/kyoshin/cf/CTaskGameCf.cpp": {},
   "src/kyoshin/cf/CTaskGameCf.hpp": {},
   "src/kyoshin/cf/CTaskGameEffAfter.cpp": {},
   "src/kyoshin/cf/CTaskGameEffAfter.hpp": {},
-  "src/kyoshin/cf/CTaskREvent.cpp": {},
-  "src/kyoshin/cf/CTaskREvent.hpp": {},
+  "src/kyoshin/cf/CTaskREvent.cpp": {
+   "raw_mask": 2,
+   "temp_name": 8
+  },
+  "src/kyoshin/cf/CTaskREvent.hpp": {
+   "offset_name": 2
+  },
   "src/kyoshin/cf/CTaskREvtSequence.cpp": {
+   "bare_case": 4,
+   "raw_mask": 4,
    "reinterpret_cast": 2,
+   "temp_name": 8,
    "void_ptr": 2
   },
   "src/kyoshin/cf/CTaskREvtSequence.hpp": {
+   "offset_name": 3,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CVision.cpp": {
-   "c_style_ptr_cast": 1
+   "bare_case": 13,
+   "c_style_ptr_cast": 1,
+   "dup_block": 42,
+   "raw_mask": 89,
+   "temp_name": 1
   },
-  "src/kyoshin/cf/CVision.hpp": {},
+  "src/kyoshin/cf/CVision.hpp": {
+   "offset_name": 4
+  },
   "src/kyoshin/cf/CVisionSub.cpp": {
+   "raw_mask": 4,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CVisionSub.hpp": {},
-  "src/kyoshin/cf/CfAward.cpp": {},
+  "src/kyoshin/cf/CfAward.cpp": {
+   "bare_case": 16
+  },
   "src/kyoshin/cf/CfAward.hpp": {},
   "src/kyoshin/cf/CfBdat.cpp": {
    "raw_hex_escape_str": 1,
@@ -1659,124 +2311,237 @@
   "src/kyoshin/cf/CfBdat.hpp": {
    "void_ptr": 1
   },
-  "src/kyoshin/cf/CfCam.cpp": {},
+  "src/kyoshin/cf/CfCam.cpp": {
+   "bare_case": 12,
+   "dup_block": 108,
+   "raw_mask": 1,
+   "temp_name": 21
+  },
   "src/kyoshin/cf/CfCam.hpp": {},
-  "src/kyoshin/cf/CfCamBase.hpp": {},
-  "src/kyoshin/cf/CfCamEvent.cpp": {},
-  "src/kyoshin/cf/CfCamEvent.hpp": {},
-  "src/kyoshin/cf/CfCamEventManager.hpp": {},
-  "src/kyoshin/cf/CfCamEvent_1.cpp": {},
-  "src/kyoshin/cf/CfCamEvent_1.hpp": {},
+  "src/kyoshin/cf/CfCamBase.hpp": {
+   "dup_block": 56,
+   "offset_name": 4,
+   "raw_mask": 2,
+   "temp_name": 6
+  },
+  "src/kyoshin/cf/CfCamEvent.cpp": {
+   "temp_name": 1
+  },
+  "src/kyoshin/cf/CfCamEvent.hpp": {
+   "offset_name": 2,
+   "temp_name": 1
+  },
+  "src/kyoshin/cf/CfCamEventManager.hpp": {
+   "offset_name": 4
+  },
+  "src/kyoshin/cf/CfCamEvent_1.cpp": {
+   "bare_case": 41,
+   "dup_block": 26,
+   "raw_mask": 5,
+   "temp_name": 20
+  },
+  "src/kyoshin/cf/CfCamEvent_1.hpp": {
+   "temp_name": 7
+  },
   "src/kyoshin/cf/CfCamSymbols.hpp": {},
   "src/kyoshin/cf/CfCamUtil.hpp": {},
   "src/kyoshin/cf/CfChainPick.cpp": {},
-  "src/kyoshin/cf/CfChainPick.hpp": {},
+  "src/kyoshin/cf/CfChainPick.hpp": {
+   "offset_name": 1
+  },
   "src/kyoshin/cf/CfGameFlag.hpp": {},
-  "src/kyoshin/cf/CfGameManager.cpp": {},
+  "src/kyoshin/cf/CfGameManager.cpp": {
+   "bare_case": 39,
+   "dup_block": 24,
+   "temp_name": 1
+  },
   "src/kyoshin/cf/CfGameManagerData.hpp": {},
-  "src/kyoshin/cf/CfGimmick.cpp": {},
+  "src/kyoshin/cf/CfGimmick.cpp": {
+   "dup_block": 60,
+   "raw_mask": 16,
+   "temp_name": 2
+  },
   "src/kyoshin/cf/CfGimmick.hpp": {},
-  "src/kyoshin/cf/CfGimmickElv.cpp": {},
+  "src/kyoshin/cf/CfGimmickElv.cpp": {
+   "raw_mask": 51
+  },
   "src/kyoshin/cf/CfGimmickElv.hpp": {},
-  "src/kyoshin/cf/CfGimmickEne.cpp": {},
+  "src/kyoshin/cf/CfGimmickEne.cpp": {
+   "raw_mask": 9
+  },
   "src/kyoshin/cf/CfGimmickEne.hpp": {},
-  "src/kyoshin/cf/CfGimmickItem.cpp": {},
+  "src/kyoshin/cf/CfGimmickItem.cpp": {
+   "raw_mask": 1
+  },
   "src/kyoshin/cf/CfGimmickItem.hpp": {},
-  "src/kyoshin/cf/CfGimmickJump.cpp": {},
+  "src/kyoshin/cf/CfGimmickJump.cpp": {
+   "raw_mask": 17
+  },
   "src/kyoshin/cf/CfGimmickJump.hpp": {},
-  "src/kyoshin/cf/CfGimmickLock.cpp": {},
+  "src/kyoshin/cf/CfGimmickLock.cpp": {
+   "raw_mask": 34
+  },
   "src/kyoshin/cf/CfGimmickLock.hpp": {},
-  "src/kyoshin/cf/CfGimmickObject.cpp": {},
-  "src/kyoshin/cf/CfGimmickObject.hpp": {},
+  "src/kyoshin/cf/CfGimmickObject.cpp": {
+   "bare_case": 9,
+   "dup_block": 50,
+   "raw_mask": 122
+  },
+  "src/kyoshin/cf/CfGimmickObject.hpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/cf/CfGimmickSaveOff.cpp": {},
   "src/kyoshin/cf/CfGimmickSaveOff.hpp": {},
-  "src/kyoshin/cf/CfGimmickWarp.cpp": {},
+  "src/kyoshin/cf/CfGimmickWarp.cpp": {
+   "raw_mask": 13
+  },
   "src/kyoshin/cf/CfGimmickWarp.hpp": {},
-  "src/kyoshin/cf/CfHikariItem.cpp": {},
-  "src/kyoshin/cf/CfHikariItem.hpp": {},
+  "src/kyoshin/cf/CfHikariItem.cpp": {
+   "raw_mask": 13
+  },
+  "src/kyoshin/cf/CfHikariItem.hpp": {
+   "offset_name": 1,
+   "raw_mask": 1
+  },
   "src/kyoshin/cf/CfHikariItemManager.cpp": {
+   "raw_mask": 6,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfHikariItemManager.hpp": {},
-  "src/kyoshin/cf/CfMapEffectManager.cpp": {},
+  "src/kyoshin/cf/CfMapEffectManager.cpp": {
+   "raw_mask": 2
+  },
   "src/kyoshin/cf/CfMapEffectManager.hpp": {},
   "src/kyoshin/cf/CfMapItemManager.cpp": {},
   "src/kyoshin/cf/CfMapItemManager.hpp": {},
   "src/kyoshin/cf/CfMapMineManager.cpp": {},
   "src/kyoshin/cf/CfMapMineManager.hpp": {},
-  "src/kyoshin/cf/CfMapObjList.cpp": {},
-  "src/kyoshin/cf/CfMapObjList.hpp": {},
+  "src/kyoshin/cf/CfMapObjList.cpp": {
+   "raw_mask": 3,
+   "temp_name": 14
+  },
+  "src/kyoshin/cf/CfMapObjList.hpp": {
+   "temp_name": 7
+  },
   "src/kyoshin/cf/CfNandManager.cpp": {
+   "bare_case": 11,
    "c_style_prim_ptr_cast": 14,
    "c_style_ptr_cast": 3,
+   "dup_block": 34,
+   "offset_name": 1,
    "ptr_arith": 1,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 3,
+   "temp_name": 2,
    "void_ptr": 2
   },
   "src/kyoshin/cf/CfNandManager.hpp": {
+   "offset_name": 3,
    "void_ptr": 4
   },
-  "src/kyoshin/cf/CfObjectEnumList.cpp": {},
+  "src/kyoshin/cf/CfObjectEnumList.cpp": {
+   "dup_block": 56,
+   "raw_mask": 9,
+   "temp_name": 1
+  },
   "src/kyoshin/cf/CfObjectEnumList.hpp": {},
   "src/kyoshin/cf/CfObjectManager.cpp": {
+   "bare_case": 9,
    "ptr_to_int_cast": 1,
+   "raw_mask": 11,
+   "temp_name": 5,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfObjectManagerApi.hpp": {
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfObjectMove.cpp": {},
-  "src/kyoshin/cf/CfObjectSelectorObj.cpp": {},
+  "src/kyoshin/cf/CfObjectSelectorObj.cpp": {
+   "raw_mask": 18
+  },
   "src/kyoshin/cf/CfPadData.hpp": {},
   "src/kyoshin/cf/CfPadTask.cpp": {},
   "src/kyoshin/cf/CfPadTask.hpp": {},
-  "src/kyoshin/cf/CfPopManager.cpp": {},
-  "src/kyoshin/cf/CfPopManager.hpp": {},
+  "src/kyoshin/cf/CfPopManager.cpp": {
+   "dup_block": 28,
+   "raw_mask": 5
+  },
+  "src/kyoshin/cf/CfPopManager.hpp": {
+   "offset_name": 2
+  },
   "src/kyoshin/cf/CfRes.cpp": {
+   "bare_case": 28,
    "pseudo_member": 1,
+   "raw_mask": 1,
    "reinterpret_cast": 2,
+   "temp_name": 5,
    "void_ptr": 27
   },
   "src/kyoshin/cf/CfRes.hpp": {
+   "offset_name": 3,
+   "temp_name": 7,
    "void_ptr": 10
   },
-  "src/kyoshin/cf/CfResBuffer.cpp": {},
-  "src/kyoshin/cf/CfResBuffer.hpp": {},
+  "src/kyoshin/cf/CfResBuffer.cpp": {
+   "raw_mask": 2,
+   "temp_name": 63
+  },
+  "src/kyoshin/cf/CfResBuffer.hpp": {
+   "temp_name": 62
+  },
   "src/kyoshin/cf/CfResBufferImports.hpp": {},
   "src/kyoshin/cf/CfResImpl.hpp": {},
   "src/kyoshin/cf/CfResObjImpl.cpp": {
    "c_style_ptr_cast": 1,
+   "raw_mask": 1,
    "reinterpret_cast": 1
   },
   "src/kyoshin/cf/CfResObjImpl.hpp": {},
   "src/kyoshin/cf/CfResPcImpl.cpp": {
-   "c_style_prim_ptr_cast": 3
+   "c_style_prim_ptr_cast": 3,
+   "raw_mask": 9,
+   "temp_name": 4
   },
-  "src/kyoshin/cf/CfResPcImpl.hpp": {},
-  "src/kyoshin/cf/CfResReloadImpl.cpp": {},
+  "src/kyoshin/cf/CfResPcImpl.hpp": {
+   "offset_name": 1
+  },
+  "src/kyoshin/cf/CfResReloadImpl.cpp": {
+   "raw_mask": 14,
+   "temp_name": 1
+  },
   "src/kyoshin/cf/CfResReloadImpl.hpp": {},
   "src/kyoshin/cf/CfResReloadViews.hpp": {},
   "src/kyoshin/cf/CfResTag.hpp": {},
   "src/kyoshin/cf/CfResTboxImpl.cpp": {
+   "raw_mask": 3,
    "reinterpret_cast": 2
   },
   "src/kyoshin/cf/CfResTboxImpl.hpp": {
    "void_ptr": 1
   },
-  "src/kyoshin/cf/CfScript.cpp": {},
-  "src/kyoshin/cf/CfScript.hpp": {},
+  "src/kyoshin/cf/CfScript.cpp": {
+   "raw_mask": 12,
+   "temp_name": 1
+  },
+  "src/kyoshin/cf/CfScript.hpp": {
+   "raw_mask": 7
+  },
   "src/kyoshin/cf/CfSoundMan.cpp": {
    "void_ptr": 3
   },
   "src/kyoshin/cf/CfSoundMan.hpp": {
+   "offset_name": 7,
    "void_ptr": 4
   },
   "src/kyoshin/cf/CfSoundRecord.cpp": {
+   "raw_mask": 3,
+   "temp_name": 1,
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfSpawnPose.cpp": {},
-  "src/kyoshin/cf/CfSpawnPose.hpp": {},
+  "src/kyoshin/cf/CfSpawnPose.hpp": {
+   "offset_name": 1
+  },
   "src/kyoshin/cf/CfTFile.cpp": {
    "c_style_prim_ptr_cast": 1,
    "pseudo_member": 1,
@@ -1785,41 +2550,96 @@
   "src/kyoshin/cf/CfTFile.hpp": {},
   "src/kyoshin/cf/CfTaskMain.cpp": {},
   "src/kyoshin/cf/CfTaskMain.hpp": {},
-  "src/kyoshin/cf/CfTime.cpp": {},
+  "src/kyoshin/cf/CfTime.cpp": {
+   "raw_mask": 2
+  },
   "src/kyoshin/cf/CfTime.hpp": {},
-  "src/kyoshin/cf/CfWeather.cpp": {},
+  "src/kyoshin/cf/CfWeather.cpp": {
+   "raw_mask": 14
+  },
   "src/kyoshin/cf/CfWeather.hpp": {},
   "src/kyoshin/cf/CmTextProc.cpp": {},
-  "src/kyoshin/cf/CtrlAct.cpp": {},
-  "src/kyoshin/cf/CtrlAct.hpp": {},
-  "src/kyoshin/cf/CtrlBase.hpp": {},
-  "src/kyoshin/cf/CtrlEnemy.cpp": {},
-  "src/kyoshin/cf/CtrlEnemy.hpp": {},
-  "src/kyoshin/cf/CtrlMoveBase.cpp": {},
-  "src/kyoshin/cf/CtrlMoveBase.hpp": {},
-  "src/kyoshin/cf/CtrlMoveEne.cpp": {},
-  "src/kyoshin/cf/CtrlMoveEne.hpp": {},
-  "src/kyoshin/cf/CtrlMoveNpc.cpp": {},
-  "src/kyoshin/cf/CtrlMoveNpc.hpp": {},
-  "src/kyoshin/cf/CtrlMovePC.cpp": {},
-  "src/kyoshin/cf/CtrlMovePC.hpp": {},
-  "src/kyoshin/cf/CtrlNpc.cpp": {},
-  "src/kyoshin/cf/CtrlNpc.hpp": {},
-  "src/kyoshin/cf/CtrlObjectParam.cpp": {},
-  "src/kyoshin/cf/CtrlObjectParam.hpp": {},
-  "src/kyoshin/cf/CtrlObjectParamSymbols.hpp": {},
-  "src/kyoshin/cf/CtrlPad.cpp": {},
-  "src/kyoshin/cf/CtrlPc.cpp": {
-   "reinterpret_cast": 1
+  "src/kyoshin/cf/CtrlAct.cpp": {
+   "bare_case": 5,
+   "dup_block": 76,
+   "raw_mask": 65,
+   "temp_name": 3
   },
-  "src/kyoshin/cf/CtrlPc.hpp": {},
+  "src/kyoshin/cf/CtrlAct.hpp": {
+   "temp_name": 1
+  },
+  "src/kyoshin/cf/CtrlBase.hpp": {},
+  "src/kyoshin/cf/CtrlEnemy.cpp": {
+   "bare_case": 4,
+   "raw_mask": 10
+  },
+  "src/kyoshin/cf/CtrlEnemy.hpp": {},
+  "src/kyoshin/cf/CtrlMoveBase.cpp": {
+   "raw_mask": 8
+  },
+  "src/kyoshin/cf/CtrlMoveBase.hpp": {
+   "offset_name": 1
+  },
+  "src/kyoshin/cf/CtrlMoveEne.cpp": {
+   "dup_block": 24,
+   "raw_mask": 288,
+   "temp_name": 1
+  },
+  "src/kyoshin/cf/CtrlMoveEne.hpp": {
+   "offset_name": 2
+  },
+  "src/kyoshin/cf/CtrlMoveNpc.cpp": {
+   "temp_name": 1
+  },
+  "src/kyoshin/cf/CtrlMoveNpc.hpp": {
+   "offset_name": 1
+  },
+  "src/kyoshin/cf/CtrlMovePC.cpp": {
+   "dup_block": 24,
+   "raw_mask": 24,
+   "temp_name": 4
+  },
+  "src/kyoshin/cf/CtrlMovePC.hpp": {},
+  "src/kyoshin/cf/CtrlNpc.cpp": {
+   "raw_mask": 9,
+   "temp_name": 4
+  },
+  "src/kyoshin/cf/CtrlNpc.hpp": {},
+  "src/kyoshin/cf/CtrlObjectParam.cpp": {
+   "dup_block": 26,
+   "raw_mask": 4,
+   "temp_name": 14
+  },
+  "src/kyoshin/cf/CtrlObjectParam.hpp": {
+   "offset_name": 8
+  },
+  "src/kyoshin/cf/CtrlObjectParamSymbols.hpp": {},
+  "src/kyoshin/cf/CtrlPad.cpp": {
+   "raw_mask": 4,
+   "temp_name": 3
+  },
+  "src/kyoshin/cf/CtrlPc.cpp": {
+   "dup_block": 36,
+   "raw_mask": 12,
+   "reinterpret_cast": 1,
+   "temp_name": 1
+  },
+  "src/kyoshin/cf/CtrlPc.hpp": {
+   "offset_name": 2,
+   "temp_name": 2
+  },
   "src/kyoshin/cf/CtrlPlayerObj.hpp": {},
-  "src/kyoshin/cf/CtrlRemote.cpp": {},
+  "src/kyoshin/cf/CtrlRemote.cpp": {
+   "bare_case": 9,
+   "raw_mask": 39,
+   "temp_name": 19
+  },
   "src/kyoshin/cf/CtrlRemote.hpp": {},
   "src/kyoshin/cf/CtrlRemoteApi.hpp": {
    "void_ptr": 1
   },
   "src/kyoshin/cf/CtrlRemoteData.cpp": {
+   "offset_name": 1,
    "void_ptr": 6
   },
   "src/kyoshin/cf/EvtSeqApi.hpp": {},
@@ -1829,32 +2649,61 @@
   "src/kyoshin/cf/FxSoundSlot.hpp": {
    "void_ptr": 3
   },
-  "src/kyoshin/cf/IActParamEvent.hpp": {},
+  "src/kyoshin/cf/IActParamEvent.hpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/cf/IBattleEvent.hpp": {},
-  "src/kyoshin/cf/ICamControl.cpp": {},
+  "src/kyoshin/cf/ICamControl.cpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/cf/ICamControl.hpp": {},
   "src/kyoshin/cf/IFactoryEvent.hpp": {},
   "src/kyoshin/cf/IFlagEvent.hpp": {},
   "src/kyoshin/cf/IResInfo.cpp": {
+   "bare_case": 22,
+   "raw_mask": 21,
    "reinterpret_cast": 2,
+   "temp_name": 14,
    "void_ptr": 24
   },
   "src/kyoshin/cf/IResInfo.hpp": {
+   "offset_name": 2,
+   "raw_mask": 2,
+   "temp_name": 3,
    "void_ptr": 19
   },
   "src/kyoshin/cf/ResourceIndexTable.hpp": {},
-  "src/kyoshin/cf/chain/CChain.cpp": {},
-  "src/kyoshin/cf/chain/CChain.hpp": {},
+  "src/kyoshin/cf/chain/CChain.cpp": {
+   "dup_block": 26,
+   "raw_mask": 5,
+   "temp_name": 1
+  },
+  "src/kyoshin/cf/chain/CChain.hpp": {
+   "offset_name": 2,
+   "temp_name": 1
+  },
   "src/kyoshin/cf/chain/CChainActor.cpp": {},
-  "src/kyoshin/cf/chain/CChainActor.hpp": {},
-  "src/kyoshin/cf/chain/CChainActorEne.cpp": {},
-  "src/kyoshin/cf/chain/CChainActorEne.hpp": {},
+  "src/kyoshin/cf/chain/CChainActor.hpp": {
+   "temp_name": 1
+  },
+  "src/kyoshin/cf/chain/CChainActorEne.cpp": {
+   "temp_name": 6
+  },
+  "src/kyoshin/cf/chain/CChainActorEne.hpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/cf/chain/CChainActorInline.hpp": {},
-  "src/kyoshin/cf/chain/CChainActorList.cpp": {},
+  "src/kyoshin/cf/chain/CChainActorList.cpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/cf/chain/CChainActorList.hpp": {},
   "src/kyoshin/cf/chain/CChainActorListImports.hpp": {},
-  "src/kyoshin/cf/chain/CChainActorPc.cpp": {},
-  "src/kyoshin/cf/chain/CChainActorPc.hpp": {},
+  "src/kyoshin/cf/chain/CChainActorPc.cpp": {
+   "temp_name": 1
+  },
+  "src/kyoshin/cf/chain/CChainActorPc.hpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/cf/chain/CChainActorPool.cpp": {},
   "src/kyoshin/cf/chain/CChainActorPool.hpp": {},
   "src/kyoshin/cf/chain/CChainApi.hpp": {},
@@ -1864,18 +2713,37 @@
   "src/kyoshin/cf/chain/CChainCombo.cpp": {},
   "src/kyoshin/cf/chain/CChainCombo.hpp": {},
   "src/kyoshin/cf/chain/CChainEffect.cpp": {},
-  "src/kyoshin/cf/chain/CChainEffect.hpp": {},
-  "src/kyoshin/cf/chain/CChainImports.hpp": {},
+  "src/kyoshin/cf/chain/CChainEffect.hpp": {
+   "temp_name": 1
+  },
+  "src/kyoshin/cf/chain/CChainImports.hpp": {
+   "temp_name": 2
+  },
   "src/kyoshin/cf/chain/CChainList.cpp": {},
   "src/kyoshin/cf/chain/CChainMember.hpp": {},
   "src/kyoshin/cf/chain/CChainTemp.hpp": {},
   "src/kyoshin/cf/chain/CChainTime.cpp": {},
   "src/kyoshin/cf/chain/CChainTime.hpp": {},
-  "src/kyoshin/cf/chain/CChainTimer.cpp": {},
-  "src/kyoshin/cf/chain/CChainTimer.hpp": {},
-  "src/kyoshin/cf/chain/CChainVoice.cpp": {},
-  "src/kyoshin/cf/object/CAIAction.cpp": {},
+  "src/kyoshin/cf/chain/CChainTimer.cpp": {
+   "bare_case": 3,
+   "raw_mask": 14,
+   "temp_name": 2
+  },
+  "src/kyoshin/cf/chain/CChainTimer.hpp": {
+   "offset_name": 2
+  },
+  "src/kyoshin/cf/chain/CChainVoice.cpp": {
+   "bare_case": 15,
+   "temp_name": 6
+  },
+  "src/kyoshin/cf/object/CAIAction.cpp": {
+   "bare_case": 88,
+   "dup_block": 70,
+   "raw_mask": 38,
+   "temp_name": 5
+  },
   "src/kyoshin/cf/object/CAIAction.hpp": {
+   "offset_name": 3,
    "reinterpret_cast": 1
   },
   "src/kyoshin/cf/object/CAIActionApi.hpp": {},
@@ -1883,137 +2751,274 @@
    "memset_this": 2
   },
   "src/kyoshin/cf/object/CActorParam.cpp": {
-   "memset_this": 1
+   "bare_case": 113,
+   "memset_this": 1,
+   "raw_mask": 20,
+   "temp_name": 18
   },
   "src/kyoshin/cf/object/CActorParam.hpp": {
-   "memset_this": 2
+   "bare_case": 25,
+   "memset_this": 2,
+   "offset_name": 11,
+   "raw_mask": 12,
+   "temp_name": 5
   },
   "src/kyoshin/cf/object/CActorParamStatusTable.cpp": {
    "c_style_prim_ptr_cast": 2,
-   "c_style_ptr_cast": 2
+   "c_style_ptr_cast": 2,
+   "dup_block": 148
   },
-  "src/kyoshin/cf/object/CActorParamStatusTable.hpp": {},
+  "src/kyoshin/cf/object/CActorParamStatusTable.hpp": {
+   "offset_name": 3
+  },
   "src/kyoshin/cf/object/CActorState.hpp": {},
   "src/kyoshin/cf/object/CBattleState.cpp": {
-   "memset_this": 1
+   "bare_case": 181,
+   "dup_block": 104,
+   "memset_this": 1,
+   "raw_mask": 12,
+   "temp_name": 3
   },
   "src/kyoshin/cf/object/CBattleState.hpp": {
-   "memset_this": 1
+   "memset_this": 1,
+   "offset_name": 1,
+   "temp_name": 1
   },
   "src/kyoshin/cf/object/CDebugState.hpp": {},
   "src/kyoshin/cf/object/CObjectParam.hpp": {},
-  "src/kyoshin/cf/object/CObjectState.hpp": {},
-  "src/kyoshin/cf/object/CTensionGauge.hpp": {},
+  "src/kyoshin/cf/object/CObjectState.hpp": {
+   "temp_name": 1
+  },
+  "src/kyoshin/cf/object/CTensionGauge.hpp": {
+   "temp_name": 3
+  },
   "src/kyoshin/cf/object/CfObject.hpp": {},
-  "src/kyoshin/cf/object/CfObjectActor.cpp": {},
-  "src/kyoshin/cf/object/CfObjectActor.hpp": {},
-  "src/kyoshin/cf/object/CfObjectColl.cpp": {},
+  "src/kyoshin/cf/object/CfObjectActor.cpp": {
+   "raw_mask": 12,
+   "temp_name": 5
+  },
+  "src/kyoshin/cf/object/CfObjectActor.hpp": {
+   "temp_name": 1
+  },
+  "src/kyoshin/cf/object/CfObjectColl.cpp": {
+   "dup_block": 50,
+   "raw_mask": 2,
+   "temp_name": 2
+  },
   "src/kyoshin/cf/object/CfObjectColl.hpp": {},
-  "src/kyoshin/cf/object/CfObjectEff.cpp": {},
-  "src/kyoshin/cf/object/CfObjectEff.hpp": {},
-  "src/kyoshin/cf/object/CfObjectEne.cpp": {},
+  "src/kyoshin/cf/object/CfObjectEff.cpp": {
+   "raw_mask": 7,
+   "temp_name": 3
+  },
+  "src/kyoshin/cf/object/CfObjectEff.hpp": {
+   "temp_name": 1
+  },
+  "src/kyoshin/cf/object/CfObjectEne.cpp": {
+   "raw_mask": 11,
+   "temp_name": 2
+  },
   "src/kyoshin/cf/object/CfObjectMap.cpp": {
+   "raw_mask": 6,
+   "temp_name": 1,
    "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectMap.hpp": {
+   "offset_name": 3,
    "void_ptr": 4
   },
   "src/kyoshin/cf/object/CfObjectModel.cpp": {
-   "reinterpret_cast": 2
+   "bare_case": 8,
+   "raw_mask": 5,
+   "reinterpret_cast": 2,
+   "temp_name": 3
   },
-  "src/kyoshin/cf/object/CfObjectModel.hpp": {},
+  "src/kyoshin/cf/object/CfObjectModel.hpp": {
+   "temp_name": 2
+  },
   "src/kyoshin/cf/object/CfObjectModelInline.hpp": {},
-  "src/kyoshin/cf/object/CfObjectMove.cpp": {},
-  "src/kyoshin/cf/object/CfObjectMove.hpp": {},
+  "src/kyoshin/cf/object/CfObjectMove.cpp": {
+   "raw_mask": 20,
+   "temp_name": 13
+  },
+  "src/kyoshin/cf/object/CfObjectMove.hpp": {
+   "offset_name": 3,
+   "raw_mask": 1,
+   "temp_name": 9
+  },
   "src/kyoshin/cf/object/CfObjectNpc.cpp": {},
   "src/kyoshin/cf/object/CfObjectNpc.hpp": {},
   "src/kyoshin/cf/object/CfObjectObj.cpp": {},
   "src/kyoshin/cf/object/CfObjectObj.hpp": {},
-  "src/kyoshin/cf/object/CfObjectPc.cpp": {},
-  "src/kyoshin/cf/object/CfObjectPc.hpp": {},
+  "src/kyoshin/cf/object/CfObjectPc.cpp": {
+   "raw_mask": 3,
+   "temp_name": 2
+  },
+  "src/kyoshin/cf/object/CfObjectPc.hpp": {
+   "temp_name": 2
+  },
   "src/kyoshin/cf/object/CfObjectPoint.cpp": {},
-  "src/kyoshin/cf/object/CfObjectSelectorObj.hpp": {},
+  "src/kyoshin/cf/object/CfObjectSelectorObj.hpp": {
+   "offset_name": 3,
+   "raw_mask": 4
+  },
   "src/kyoshin/cf/object/CfObjectTbox.cpp": {},
   "src/kyoshin/cf/object/CfObjectTbox.hpp": {},
   "src/kyoshin/cf/object/IObjectInfo.hpp": {},
   "src/kyoshin/cf/object/TBoxInfo.hpp": {},
   "src/kyoshin/cf/util/Flusher.hpp": {},
-  "src/kyoshin/cf/voice/CCharVoice.cpp": {},
+  "src/kyoshin/cf/voice/CCharVoice.cpp": {
+   "dup_block": 41,
+   "raw_mask": 6
+  },
   "src/kyoshin/cf/voice/CCharVoice.hpp": {},
   "src/kyoshin/cf/voice/CCharVoiceMan.cpp": {
    "c_style_prim_ptr_cast": 4,
-   "goto_count": 1
+   "goto_count": 1,
+   "raw_mask": 3,
+   "temp_name": 3
   },
-  "src/kyoshin/cf/voice/CCharVoiceMan.hpp": {},
-  "src/kyoshin/cf/voice/cvsys/BattleVoiceSelect.cpp": {},
-  "src/kyoshin/cf/voice/cvsys/BmVoiceTable.cpp": {},
+  "src/kyoshin/cf/voice/CCharVoiceMan.hpp": {
+   "offset_name": 2,
+   "temp_name": 2
+  },
+  "src/kyoshin/cf/voice/cvsys/BattleVoiceSelect.cpp": {
+   "bare_case": 16
+  },
+  "src/kyoshin/cf/voice/cvsys/BmVoiceTable.cpp": {
+   "offset_name": 1,
+   "temp_name": 1
+  },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD.cpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD.hpp": {},
-  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp": {},
+  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp": {
+   "bare_case": 7,
+   "raw_mask": 3
+  },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.hpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.hpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.cpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.hpp": {},
-  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp": {},
-  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.hpp": {},
-  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.cpp": {},
+  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp": {
+   "temp_name": 3
+  },
+  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.hpp": {
+   "temp_name": 4
+  },
+  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.cpp": {
+   "temp_name": 2
+  },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.hpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.cpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.hpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.cpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.hpp": {},
-  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.cpp": {},
+  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.cpp": {
+   "bare_case": 10
+  },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.hpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.cpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.hpp": {},
-  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.cpp": {},
+  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.cpp": {
+   "bare_case": 3
+  },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.hpp": {},
-  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.cpp": {},
-  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.hpp": {},
+  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.cpp": {
+   "temp_name": 2
+  },
+  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.hpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_ORDER.cpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_ORDER.hpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE.cpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE.hpp": {},
-  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.cpp": {},
-  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.hpp": {},
+  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.cpp": {
+   "temp_name": 1
+  },
+  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.hpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN.cpp": {},
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN.hpp": {},
-  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.cpp": {},
+  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.cpp": {
+   "bare_case": 7
+  },
   "src/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.hpp": {},
-  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.cpp": {},
-  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.hpp": {},
-  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.cpp": {},
-  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.hpp": {},
+  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.cpp": {
+   "temp_name": 1
+  },
+  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.hpp": {
+   "temp_name": 2
+  },
+  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.cpp": {
+   "bare_case": 7,
+   "temp_name": 2
+  },
+  "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.hpp": {
+   "temp_name": 4
+  },
   "src/kyoshin/cf/voice/cvsys/HpVoice.cpp": {},
-  "src/kyoshin/cf/voice/cvsys/HpVoiceApi.hpp": {},
-  "src/kyoshin/cfsys/CfObjectImpl.hpp": {},
-  "src/kyoshin/cfsys/CfObjectImplBase.hpp": {},
-  "src/kyoshin/cfsys/CfObjectImplEne.cpp": {},
+  "src/kyoshin/cf/voice/cvsys/HpVoiceApi.hpp": {
+   "temp_name": 1
+  },
+  "src/kyoshin/cfsys/CfObjectImpl.hpp": {
+   "offset_name": 2,
+   "temp_name": 7
+  },
+  "src/kyoshin/cfsys/CfObjectImplBase.hpp": {
+   "temp_name": 3
+  },
+  "src/kyoshin/cfsys/CfObjectImplEne.cpp": {
+   "bare_case": 6,
+   "raw_mask": 4
+  },
   "src/kyoshin/cfsys/CfObjectImplEne.hpp": {},
-  "src/kyoshin/cfsys/CfObjectImplMove.cpp": {},
+  "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
+   "bare_case": 61,
+   "dup_block": 64,
+   "raw_mask": 17,
+   "temp_name": 6
+  },
   "src/kyoshin/cfsys/CfObjectImplMove.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplNpc.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplNpc.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplObj.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplObj.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplPc.cpp": {
-   "goto_count": 1
+   "bare_case": 61,
+   "goto_count": 1,
+   "raw_mask": 7,
+   "temp_name": 8
   },
   "src/kyoshin/cfsys/CfObjectImplPc.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplTbox.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplTbox.hpp": {},
-  "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {},
+  "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {
+   "bare_case": 4,
+   "raw_mask": 13,
+   "temp_name": 2
+  },
   "src/kyoshin/cfsys/CfObjectImplWalker.hpp": {},
-  "src/kyoshin/code_800A3B24.cpp": {},
-  "src/kyoshin/code_800A3B24.hpp": {},
+  "src/kyoshin/code_800A3B24.cpp": {
+   "dup_block": 26,
+   "temp_name": 19
+  },
+  "src/kyoshin/code_800A3B24.hpp": {
+   "temp_name": 4
+  },
   "src/kyoshin/code_80135FDC.cpp": {
+   "bare_case": 66,
+   "dup_block": 56,
    "reinterpret_cast": 2,
+   "temp_name": 10,
    "void_ptr": 1
   },
   "src/kyoshin/code_80135FDC.hpp": {},
   "src/kyoshin/code_80135FDC_Bdat.hpp": {},
-  "src/kyoshin/code_80135FDC_Lyt.hpp": {},
+  "src/kyoshin/code_80135FDC_Lyt.hpp": {
+   "temp_name": 4
+  },
   "src/kyoshin/code_80135FDC_State.hpp": {},
   "src/kyoshin/code_80274B20.cpp": {},
   "src/kyoshin/code_8029DB60.cpp": {},
@@ -2066,111 +3071,226 @@
   "src/kyoshin/help/CHelp_Sp.hpp": {},
   "src/kyoshin/help/CHelp_Talk.cpp": {},
   "src/kyoshin/help/CHelp_Talk.hpp": {},
-  "src/kyoshin/help/CHelp_Target.cpp": {},
+  "src/kyoshin/help/CHelp_Target.cpp": {
+   "bare_case": 3
+  },
   "src/kyoshin/help/CHelp_Target.hpp": {},
   "src/kyoshin/help/CHelp_ToAttack.cpp": {},
   "src/kyoshin/help/CHelp_ToAttack.hpp": {},
   "src/kyoshin/main.cpp": {
    "void_ptr": 6
   },
-  "src/kyoshin/makecrystal/CMCCrystalBox.cpp": {},
-  "src/kyoshin/makecrystal/CMCCrystalBox.hpp": {},
+  "src/kyoshin/makecrystal/CMCCrystalBox.cpp": {
+   "bare_case": 20,
+   "dup_block": 224,
+   "temp_name": 8
+  },
+  "src/kyoshin/makecrystal/CMCCrystalBox.hpp": {
+   "offset_name": 2
+  },
   "src/kyoshin/makecrystal/CMCCrystalData.hpp": {},
   "src/kyoshin/makecrystal/CMCCrystalInfo.cpp": {
    "c_style_ptr_cast": 8
   },
-  "src/kyoshin/makecrystal/CMCCrystalInfo.hpp": {},
-  "src/kyoshin/makecrystal/CMCCrystalList.cpp": {
-   "c_style_ptr_cast": 12
+  "src/kyoshin/makecrystal/CMCCrystalInfo.hpp": {
+   "offset_name": 3
   },
-  "src/kyoshin/makecrystal/CMCCrystalList.hpp": {},
+  "src/kyoshin/makecrystal/CMCCrystalList.cpp": {
+   "bare_case": 3,
+   "c_style_ptr_cast": 12,
+   "temp_name": 1
+  },
+  "src/kyoshin/makecrystal/CMCCrystalList.hpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/makecrystal/CMCCrystalParamTable.hpp": {},
   "src/kyoshin/makecrystal/CMCCrystalSupport.cpp": {
    "c_style_ptr_cast": 1
   },
-  "src/kyoshin/makecrystal/CMCCylinderGauge.cpp": {},
-  "src/kyoshin/makecrystal/CMCCylinderGauge.hpp": {},
+  "src/kyoshin/makecrystal/CMCCylinderGauge.cpp": {
+   "temp_name": 3
+  },
+  "src/kyoshin/makecrystal/CMCCylinderGauge.hpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/makecrystal/CMCEffStart.cpp": {
+   "bare_case": 7,
    "c_style_ptr_cast": 2,
+   "temp_name": 2,
    "void_ptr": 1
   },
-  "src/kyoshin/makecrystal/CMCEffStart.hpp": {},
+  "src/kyoshin/makecrystal/CMCEffStart.hpp": {
+   "offset_name": 1
+  },
   "src/kyoshin/makecrystal/CMCGetItemBox.cpp": {
+   "bare_case": 20,
    "c_style_ptr_cast": 19,
+   "dup_block": 24,
+   "temp_name": 8,
    "void_ptr": 1
   },
-  "src/kyoshin/makecrystal/CMCGetItemBox.hpp": {},
+  "src/kyoshin/makecrystal/CMCGetItemBox.hpp": {
+   "offset_name": 1
+  },
   "src/kyoshin/makecrystal/CMakeCrystalWin.cpp": {},
   "src/kyoshin/makecrystal/CMakeCrystalWin.hpp": {},
   "src/kyoshin/makecrystal/CMakeCrystalWinClass.hpp": {},
   "src/kyoshin/makecrystal/CMenuMakeCrystal.cpp": {},
   "src/kyoshin/makecrystal/CMenuMakeCrystal.hpp": {},
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp": {
-   "reinterpret_cast": 1
+   "bare_case": 20,
+   "dup_block": 170,
+   "reinterpret_cast": 1,
+   "temp_name": 4
   },
   "src/kyoshin/makecrystal/CModelDispMakeCrystal.hpp": {
    "void_ptr": 1
   },
   "src/kyoshin/menu/CBattleChainMenuState.cpp": {},
   "src/kyoshin/menu/CBattleChainMenuState.hpp": {},
-  "src/kyoshin/menu/CMenuArtsSelect.cpp": {},
-  "src/kyoshin/menu/CMenuArtsSelect.hpp": {},
+  "src/kyoshin/menu/CMenuArtsSelect.cpp": {
+   "bare_case": 9,
+   "dup_block": 26,
+   "raw_mask": 43,
+   "temp_name": 5
+  },
+  "src/kyoshin/menu/CMenuArtsSelect.hpp": {
+   "offset_name": 7
+  },
   "src/kyoshin/menu/CMenuArtsSelectApi.hpp": {},
-  "src/kyoshin/menu/CMenuArtsSet.cpp": {},
+  "src/kyoshin/menu/CMenuArtsSet.cpp": {
+   "dup_block": 32
+  },
   "src/kyoshin/menu/CMenuArtsSet.hpp": {},
-  "src/kyoshin/menu/CMenuBattleChain.cpp": {},
-  "src/kyoshin/menu/CMenuBattleChain.hpp": {},
+  "src/kyoshin/menu/CMenuBattleChain.cpp": {
+   "temp_name": 2
+  },
+  "src/kyoshin/menu/CMenuBattleChain.hpp": {
+   "temp_name": 2
+  },
   "src/kyoshin/menu/CMenuBattleCommu.cpp": {
+   "dup_block": 304,
    "void_ptr": 2
   },
   "src/kyoshin/menu/CMenuBattleCommu.hpp": {},
-  "src/kyoshin/menu/CMenuBattleDamage.cpp": {},
+  "src/kyoshin/menu/CMenuBattleDamage.cpp": {
+   "bare_case": 9,
+   "dup_block": 24,
+   "raw_mask": 10
+  },
   "src/kyoshin/menu/CMenuBattleDamage.hpp": {},
-  "src/kyoshin/menu/CMenuBattleDamageQueue.hpp": {},
-  "src/kyoshin/menu/CMenuBattleEnd.cpp": {},
-  "src/kyoshin/menu/CMenuBattleEnd.hpp": {},
+  "src/kyoshin/menu/CMenuBattleDamageQueue.hpp": {
+   "temp_name": 3
+  },
+  "src/kyoshin/menu/CMenuBattleEnd.cpp": {
+   "temp_name": 3
+  },
+  "src/kyoshin/menu/CMenuBattleEnd.hpp": {
+   "temp_name": 3
+  },
   "src/kyoshin/menu/CMenuBattleMode.cpp": {},
   "src/kyoshin/menu/CMenuBattleMode.hpp": {},
-  "src/kyoshin/menu/CMenuBattlePlayerState.cpp": {},
-  "src/kyoshin/menu/CMenuBattlePlayerState.hpp": {},
+  "src/kyoshin/menu/CMenuBattlePlayerState.cpp": {
+   "raw_mask": 36,
+   "temp_name": 3
+  },
+  "src/kyoshin/menu/CMenuBattlePlayerState.hpp": {
+   "offset_name": 1
+  },
   "src/kyoshin/menu/CMenuCollepedia.cpp": {},
   "src/kyoshin/menu/CMenuCollepedia.hpp": {},
-  "src/kyoshin/menu/CMenuEnemyState.cpp": {},
-  "src/kyoshin/menu/CMenuEnemyState.hpp": {},
-  "src/kyoshin/menu/CMenuFade.cpp": {},
+  "src/kyoshin/menu/CMenuEnemyState.cpp": {
+   "bare_case": 13,
+   "dup_block": 124,
+   "raw_mask": 3,
+   "temp_name": 7
+  },
+  "src/kyoshin/menu/CMenuEnemyState.hpp": {
+   "offset_name": 3
+  },
+  "src/kyoshin/menu/CMenuFade.cpp": {
+   "bare_case": 3
+  },
   "src/kyoshin/menu/CMenuFade.hpp": {},
-  "src/kyoshin/menu/CMenuGCItem.cpp": {},
-  "src/kyoshin/menu/CMenuGCItem.hpp": {},
-  "src/kyoshin/menu/CMenuGameClear.cpp": {},
-  "src/kyoshin/menu/CMenuGameClear.hpp": {},
-  "src/kyoshin/menu/CMenuGetItem.cpp": {},
-  "src/kyoshin/menu/CMenuGetItem.hpp": {},
+  "src/kyoshin/menu/CMenuGCItem.cpp": {
+   "temp_name": 2
+  },
+  "src/kyoshin/menu/CMenuGCItem.hpp": {
+   "temp_name": 2
+  },
+  "src/kyoshin/menu/CMenuGameClear.cpp": {
+   "dup_block": 62,
+   "raw_mask": 1
+  },
+  "src/kyoshin/menu/CMenuGameClear.hpp": {
+   "offset_name": 1
+  },
+  "src/kyoshin/menu/CMenuGetItem.cpp": {
+   "dup_block": 56,
+   "temp_name": 3
+  },
+  "src/kyoshin/menu/CMenuGetItem.hpp": {
+   "temp_name": 3
+  },
   "src/kyoshin/menu/CMenuGetItemMulti.cpp": {
+   "bare_case": 25,
+   "dup_block": 398,
+   "temp_name": 25,
    "void_ptr": 6
   },
-  "src/kyoshin/menu/CMenuGetItemMulti.hpp": {},
+  "src/kyoshin/menu/CMenuGetItemMulti.hpp": {
+   "offset_name": 3
+  },
   "src/kyoshin/menu/CMenuItem.cpp": {},
   "src/kyoshin/menu/CMenuItem.hpp": {},
-  "src/kyoshin/menu/CMenuItemExchange.cpp": {},
-  "src/kyoshin/menu/CMenuItemExchange.hpp": {},
-  "src/kyoshin/menu/CMenuKeyAssign.cpp": {},
+  "src/kyoshin/menu/CMenuItemExchange.cpp": {
+   "dup_block": 32,
+   "temp_name": 2
+  },
+  "src/kyoshin/menu/CMenuItemExchange.hpp": {
+   "temp_name": 2
+  },
+  "src/kyoshin/menu/CMenuKeyAssign.cpp": {
+   "bare_case": 6,
+   "dup_block": 184,
+   "raw_mask": 6,
+   "temp_name": 7
+  },
   "src/kyoshin/menu/CMenuKeyAssign.hpp": {},
-  "src/kyoshin/menu/CMenuKizunaTalk.cpp": {},
+  "src/kyoshin/menu/CMenuKizunaTalk.cpp": {
+   "bare_case": 5,
+   "temp_name": 10
+  },
   "src/kyoshin/menu/CMenuKizunaTalk.hpp": {},
   "src/kyoshin/menu/CMenuKizunaTalkList.cpp": {},
   "src/kyoshin/menu/CMenuKizunaTalkList.hpp": {},
   "src/kyoshin/menu/CMenuKizunagram.cpp": {},
   "src/kyoshin/menu/CMenuKizunagram.hpp": {},
-  "src/kyoshin/menu/CMenuLandTelop.cpp": {},
-  "src/kyoshin/menu/CMenuLandTelop.hpp": {},
+  "src/kyoshin/menu/CMenuLandTelop.cpp": {
+   "bare_case": 16,
+   "temp_name": 3
+  },
+  "src/kyoshin/menu/CMenuLandTelop.hpp": {
+   "temp_name": 3
+  },
   "src/kyoshin/menu/CMenuLvUp.cpp": {},
-  "src/kyoshin/menu/CMenuLvUp.hpp": {},
-  "src/kyoshin/menu/CMenuMapSelect.cpp": {},
+  "src/kyoshin/menu/CMenuLvUp.hpp": {
+   "offset_name": 2
+  },
+  "src/kyoshin/menu/CMenuMapSelect.cpp": {
+   "dup_block": 76
+  },
   "src/kyoshin/menu/CMenuMapSelect.hpp": {},
-  "src/kyoshin/menu/CMenuMapSelectSC.cpp": {},
+  "src/kyoshin/menu/CMenuMapSelectSC.cpp": {
+   "dup_block": 86
+  },
   "src/kyoshin/menu/CMenuMapSelectSC.hpp": {},
-  "src/kyoshin/menu/CMenuOption.cpp": {},
-  "src/kyoshin/menu/CMenuOption.hpp": {},
+  "src/kyoshin/menu/CMenuOption.cpp": {
+   "temp_name": 2
+  },
+  "src/kyoshin/menu/CMenuOption.hpp": {
+   "temp_name": 2
+  },
   "src/kyoshin/menu/CMenuPTChangeNotice.cpp": {
    "c_style_ptr_cast": 4
   },
@@ -2184,7 +3304,9 @@
   "src/kyoshin/menu/CMenuPause.cpp": {
    "c_style_ptr_cast": 2
   },
-  "src/kyoshin/menu/CMenuPause.hpp": {},
+  "src/kyoshin/menu/CMenuPause.hpp": {
+   "offset_name": 2
+  },
   "src/kyoshin/menu/CMenuPlayAward.cpp": {},
   "src/kyoshin/menu/CMenuPlayAward.hpp": {},
   "src/kyoshin/menu/CMenuQstCnt.cpp": {},
@@ -2193,50 +3315,91 @@
   "src/kyoshin/menu/CMenuQuestLog.hpp": {},
   "src/kyoshin/menu/CMenuSave.cpp": {},
   "src/kyoshin/menu/CMenuSave.hpp": {},
-  "src/kyoshin/menu/CMenuSelectShop.cpp": {},
+  "src/kyoshin/menu/CMenuSelectShop.cpp": {
+   "bare_case": 3
+  },
   "src/kyoshin/menu/CMenuSelectShop.hpp": {},
-  "src/kyoshin/menu/CMenuShopBuy.cpp": {},
-  "src/kyoshin/menu/CMenuShopBuy.hpp": {},
+  "src/kyoshin/menu/CMenuShopBuy.cpp": {
+   "dup_block": 32,
+   "temp_name": 2
+  },
+  "src/kyoshin/menu/CMenuShopBuy.hpp": {
+   "temp_name": 2
+  },
   "src/kyoshin/menu/CMenuShopSell.cpp": {},
   "src/kyoshin/menu/CMenuShopSell.hpp": {},
   "src/kyoshin/menu/CMenuSkipTimer.cpp": {},
   "src/kyoshin/menu/CMenuSkipTimer.hpp": {},
   "src/kyoshin/menu/CMenuSymbolMark.cpp": {
+   "bare_case": 11,
+   "dup_block": 28,
+   "raw_mask": 2,
    "reinterpret_cast": 1,
    "void_ptr": 2
   },
   "src/kyoshin/menu/CMenuSymbolMark.hpp": {},
   "src/kyoshin/menu/CMenuTitle.cpp": {},
   "src/kyoshin/menu/CMenuTitle.hpp": {},
-  "src/kyoshin/menu/CMenuTutorial.cpp": {},
+  "src/kyoshin/menu/CMenuTutorial.cpp": {
+   "bare_case": 8,
+   "dup_block": 24
+  },
   "src/kyoshin/menu/CMenuTutorial.hpp": {},
-  "src/kyoshin/menu/CMenuTutorialList.cpp": {},
+  "src/kyoshin/menu/CMenuTutorialList.cpp": {
+   "bare_case": 8,
+   "dup_block": 32
+  },
   "src/kyoshin/menu/CMenuTutorialList.hpp": {},
-  "src/kyoshin/menu/CMenuUpdate.cpp": {},
-  "src/kyoshin/menu/CMenuUpdate.hpp": {},
-  "src/kyoshin/menu/CMenuVision.cpp": {},
+  "src/kyoshin/menu/CMenuUpdate.cpp": {
+   "bare_case": 18,
+   "temp_name": 10
+  },
+  "src/kyoshin/menu/CMenuUpdate.hpp": {
+   "temp_name": 12
+  },
+  "src/kyoshin/menu/CMenuVision.cpp": {
+   "bare_case": 127,
+   "dup_block": 152,
+   "raw_mask": 8,
+   "temp_name": 2
+  },
   "src/kyoshin/menu/CMenuVision.hpp": {},
   "src/kyoshin/menu/CMenuZeal.cpp": {
+   "temp_name": 2,
    "void_ptr": 1
   },
-  "src/kyoshin/menu/CMenuZeal.hpp": {},
-  "src/kyoshin/menu/MenuSnd.cpp": {},
-  "src/kyoshin/menu/MenuSnd.hpp": {},
+  "src/kyoshin/menu/CMenuZeal.hpp": {
+   "temp_name": 2
+  },
+  "src/kyoshin/menu/MenuSnd.cpp": {
+   "offset_name": 1,
+   "temp_name": 1
+  },
+  "src/kyoshin/menu/MenuSnd.hpp": {
+   "offset_name": 3
+  },
   "src/kyoshin/menu/PcCursorState.hpp": {},
   "src/kyoshin/menu/parts/CModelDispEquip.cpp": {
    "ptr_to_int_cast": 1,
-   "reinterpret_cast": 7
+   "reinterpret_cast": 7,
+   "temp_name": 6
   },
   "src/kyoshin/menu/parts/CModelDispEquip.hpp": {},
-  "src/kyoshin/menu/parts/CModelDispEquipClass.hpp": {},
+  "src/kyoshin/menu/parts/CModelDispEquipClass.hpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/plugin/CBdat.cpp": {
+   "bare_case": 15,
    "c_style_prim_ptr_cast": 1,
    "ptr_arith": 1,
    "reinterpret_cast": 11,
    "void_ptr": 2
   },
-  "src/kyoshin/plugin/ocBdat.cpp": {},
+  "src/kyoshin/plugin/ocBdat.cpp": {
+   "bare_case": 9
+  },
   "src/kyoshin/plugin/ocBdat.hpp": {
+   "offset_name": 2,
    "void_ptr": 1
   },
   "src/kyoshin/plugin/ocBuiltin.cpp": {},
@@ -2248,14 +3411,19 @@
   "src/kyoshin/plugin/ocThread.cpp": {},
   "src/kyoshin/plugin/ocThread.hpp": {},
   "src/kyoshin/plugin/ocUnit.cpp": {
-   "c_style_prim_ptr_cast": 1
+   "c_style_prim_ptr_cast": 1,
+   "raw_mask": 2,
+   "temp_name": 8
   },
   "src/kyoshin/plugin/ocUnit.hpp": {},
   "src/kyoshin/plugin/pluginArgs.hpp": {},
   "src/kyoshin/plugin/pluginBtl.cpp": {},
   "src/kyoshin/plugin/pluginCam.cpp": {},
   "src/kyoshin/plugin/pluginCam.hpp": {},
-  "src/kyoshin/plugin/pluginCfs.cpp": {},
+  "src/kyoshin/plugin/pluginCfs.cpp": {
+   "raw_mask": 1,
+   "temp_name": 14
+  },
   "src/kyoshin/plugin/pluginCfs.hpp": {},
   "src/kyoshin/plugin/pluginDeb.cpp": {},
   "src/kyoshin/plugin/pluginDeb.hpp": {},
@@ -2272,29 +3440,43 @@
   "src/kyoshin/plugin/pluginMath.hpp": {},
   "src/kyoshin/plugin/pluginPad.cpp": {},
   "src/kyoshin/plugin/pluginPad.hpp": {},
-  "src/kyoshin/plugin/pluginSnd.cpp": {},
+  "src/kyoshin/plugin/pluginSnd.cpp": {
+   "dup_block": 88,
+   "raw_mask": 2
+  },
   "src/kyoshin/plugin/pluginTime.cpp": {},
   "src/kyoshin/plugin/pluginTime.hpp": {},
-  "src/kyoshin/plugin/pluginUi.cpp": {},
+  "src/kyoshin/plugin/pluginUi.cpp": {
+   "temp_name": 8
+  },
   "src/kyoshin/plugin/pluginUi.hpp": {},
-  "src/kyoshin/plugin/pluginUnit.cpp": {},
+  "src/kyoshin/plugin/pluginUnit.cpp": {
+   "raw_mask": 1,
+   "temp_name": 6
+  },
   "src/kyoshin/plugin/pluginVoice.cpp": {},
   "src/kyoshin/plugin/pluginVoice.hpp": {},
   "src/kyoshin/plugin/pluginWait.cpp": {},
   "src/kyoshin/plugin/pluginWait.hpp": {},
   "src/kyoshin/plugin/plugins.hpp": {},
   "src/kyoshin/realtimeevt/CREvtCamera.cpp": {},
-  "src/kyoshin/realtimeevt/CREvtCamera.hpp": {},
+  "src/kyoshin/realtimeevt/CREvtCamera.hpp": {
+   "offset_name": 1
+  },
   "src/kyoshin/realtimeevt/CREvtEffect.cpp": {
+   "bare_case": 3,
    "void_ptr": 1
   },
   "src/kyoshin/realtimeevt/CREvtEffect.hpp": {
    "void_ptr": 2
   },
   "src/kyoshin/realtimeevt/CREvtLight.cpp": {
+   "temp_name": 2,
    "void_ptr": 1
   },
   "src/kyoshin/realtimeevt/CREvtLight.hpp": {
+   "offset_name": 1,
+   "temp_name": 1,
    "void_ptr": 1
   },
   "src/kyoshin/realtimeevt/CREvtMem.cpp": {
@@ -2303,19 +3485,29 @@
    "void_ptr": 3
   },
   "src/kyoshin/realtimeevt/CREvtMem.hpp": {
+   "offset_name": 1,
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 1,
    "void_ptr": 2
   },
-  "src/kyoshin/realtimeevt/CREvtModel.cpp": {},
-  "src/kyoshin/realtimeevt/CREvtModel.hpp": {},
+  "src/kyoshin/realtimeevt/CREvtModel.cpp": {
+   "raw_mask": 3
+  },
+  "src/kyoshin/realtimeevt/CREvtModel.hpp": {
+   "offset_name": 3
+  },
   "src/kyoshin/realtimeevt/CREvtModelMap.cpp": {
    "c_style_ptr_cast": 8,
-   "reinterpret_cast": 1
+   "raw_mask": 8,
+   "reinterpret_cast": 1,
+   "temp_name": 4
   },
   "src/kyoshin/realtimeevt/CREvtModelMap.hpp": {},
   "src/kyoshin/realtimeevt/CREvtModelObj.cpp": {
+   "dup_block": 70,
+   "offset_name": 1,
    "ptr_to_int_cast": 2,
+   "raw_mask": 6,
    "reinterpret_cast": 7,
    "void_ptr": 1
   },
@@ -2323,11 +3515,15 @@
    "void_ptr": 1
   },
   "src/kyoshin/realtimeevt/CREvtModelPc.cpp": {
+   "raw_mask": 13,
    "reinterpret_cast": 1,
+   "temp_name": 6,
    "void_ptr": 3
   },
   "src/kyoshin/realtimeevt/CREvtModelPc.hpp": {},
-  "src/kyoshin/realtimeevt/CREvtMovie.cpp": {},
+  "src/kyoshin/realtimeevt/CREvtMovie.cpp": {
+   "dup_block": 45
+  },
   "src/kyoshin/realtimeevt/CREvtMovie.hpp": {},
   "src/kyoshin/realtimeevt/CREvtObj.cpp": {
    "void_ptr": 2
@@ -2339,7 +3535,9 @@
    "reinterpret_cast": 3,
    "void_ptr": 1
   },
-  "src/kyoshin/util/QSort.hpp": {},
+  "src/kyoshin/util/QSort.hpp": {
+   "temp_name": 1
+  },
   "src/kyoshin/util/fixvector.hpp": {}
  },
  "_ceiling_raises": [

@@ -19,6 +19,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CBgTexApi.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
+#include "kyoshin/cf/CItem.hpp" // ItemKind
 
 // name-guess
 CMenuItemExchange* CMenuItemExchange::sInstance = nullptr;
@@ -47,21 +48,21 @@ void CMenuItemExchange::Init() {
 
     mItemBoxLine = CItemBoxLine((u16)mPageId, CItemBoxLine::ITEM_LINE_EXCHANGE);
     mItemBoxLine.ResetTabBytes();
-    mItemBoxLine.PushTabByte(2);
-    mItemBoxLine.PushTabByte(4);
-    mItemBoxLine.PushTabByte(5);
-    mItemBoxLine.PushTabByte(6);
-    mItemBoxLine.PushTabByte(7);
-    mItemBoxLine.PushTabByte(8);
-    mItemBoxLine.PushTabByte(0xb);
-    mItemBoxLine.PushTabByte(3);
-    mItemBoxLine.PushTabByte(0xa);
+    mItemBoxLine.PushTabByte(ITEM_KIND_WEAPON);
+    mItemBoxLine.PushTabByte(ITEM_KIND_HEAD);
+    mItemBoxLine.PushTabByte(ITEM_KIND_BODY);
+    mItemBoxLine.PushTabByte(ITEM_KIND_ARM);
+    mItemBoxLine.PushTabByte(ITEM_KIND_WAIST);
+    mItemBoxLine.PushTabByte(ITEM_KIND_LEGG);
+    mItemBoxLine.PushTabByte(ITEM_KIND_MATERIAL);
+    mItemBoxLine.PushTabByte(ITEM_KIND_GEM);
+    mItemBoxLine.PushTabByte(ITEM_KIND_COLLECT);
     mItemBoxLine.LoadFiles();
 
     mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_EXCHANGE, (u16)mPageId, 0, 0);
     mItemBoxGrid.ClearListSlots();
-    mItemBoxGrid.PushToList(0xb);
-    mItemBoxGrid.PushToList(0xa);
+    mItemBoxGrid.PushToList(ITEM_KIND_MATERIAL);
+    mItemBoxGrid.PushToList(ITEM_KIND_COLLECT);
 
     mScene->addRenderCB(this, 0xd, 0);
 }

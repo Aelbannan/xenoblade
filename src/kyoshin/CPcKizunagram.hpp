@@ -31,7 +31,13 @@ public:
     nw4r::lyt::Layout* mpLayout;              // 0x08
     nw4r::lyt::AnimTransform* mpAnim0;        // 0x0C
     nw4r::lyt::AnimTransform* mpAnim1;        // 0x10
-    u8 mState;                                // 0x14 0 loop, 1 swap animation
+    // mState, after the animation that runs (name-guess)
+    enum State {
+        STATE_LOOP = 0,
+        STATE_SWAP = 1
+    };
+
+    u8 mState;                                // 0x14 a State
     u8 mIdle;                                 // 0x15 no swap animation runs
     u8 mField16;                              // 0x16
 };
@@ -49,12 +55,26 @@ public:
     nw4r::lyt::Layout* mLayout;               // 0x1C
     nw4r::lyt::AnimTransform* mAnimTransform; // 0x20
     u8 mActive;                               // 0x24 - active flag
-    u8 mState;                                // 0x25 - sub-state (0=hidden, 1=opening, 2=open, 3=closing)
+    // mState (name-guess)
+    enum State {
+        STATE_HIDDEN = 0,
+        STATE_OPENING = 1,
+        STATE_OPEN = 2,
+        STATE_CLOSING = 3
+    };
+
+    u8 mState;                                // 0x25 a State
     u8 mIsHidden;                             // 0x26 - set externally to hide/show
     u8 mIsOpen;                               // 0x27 - 1 when in stable visible state (state 2)
     s8 mCursorRow; // 0x28 row of JNL_PCrelatelist under the cursor, from 0
     CPcKizunaCur mKizunaCur;                  // 0x2C
-    u8 mPulseState;                           // 0x44 0 rise, 1 fall
+    // mPulseState (name-guess)
+    enum PulseState {
+        PULSE_STATE_RISE = 0,
+        PULSE_STATE_FALL = 1
+    };
+
+    u8 mPulseState;                           // 0x44 a PulseState
     f32 mPulseFrame;                          // 0x48 frames in that state
     int isHidden();
     void updateMainState();

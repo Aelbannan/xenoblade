@@ -510,39 +510,39 @@ void CQstLogInfo::showRewards(BdatHeader* table, u32 questId, u8 state) {
                 u16 type = BdatGetItemType(item);
                 u16 id = BdatGetItemId(item);
                 switch (type) {
-                case 2:
+                case ITEM_KIND_WEAPON:
                     str = BdatGetPtrDirect(cf::CfBdat::spItmWpnListFileData, "name", id);
                     break;
-                case 3:
+                case ITEM_KIND_GEM:
                     str = BdatGetPtrDirect(cf::CfBdat::spBtlSkillListFileData, "name", id);
                     break;
-                case 4:
-                case 5:
-                case 6:
-                case 7:
-                case 8:
+                case ITEM_KIND_HEAD:
+                case ITEM_KIND_BODY:
+                case ITEM_KIND_ARM:
+                case ITEM_KIND_WAIST:
+                case ITEM_KIND_LEGG:
                     str = BdatGetPtrDirect(cf::CfBdat::spItmEquipListFileData, "name", id);
                     break;
-                case 9:
+                case ITEM_KIND_CRYSTAL:
                     str = BdatGetPtrDirect(cf::CfBdat::spItmCrystalListFileData, "name", id);
                     break;
-                case 10:
+                case ITEM_KIND_COLLECT:
                     str = BdatGetPtrDirect(cf::CfBdat::spItmCollectListFileData, "name", id);
                     break;
-                case 11:
+                case ITEM_KIND_MATERIAL:
                     str = BdatGetPtrDirect(cf::CfBdat::spItmMaterialListFileData, "name", id);
                     break;
-                case 12:
+                case ITEM_KIND_VALUABLE:
                     str = BdatGetPtrDirect(cf::CfBdat::spItmValuableListFileData, "name", id);
                     break;
-                case 13:
+                case ITEM_KIND_ARTS:
                     str = BdatGetPtrDirect(cf::CfBdat::spItmArtsListFileData, "name", id);
                     break;
                 default:
                     break;
                 }
                 sprintf(name, "txt_item%02d", i + 1);
-                if (type == 3) {
+                if (type == ITEM_KIND_GEM) {
                     u8 rank = BdatGetU8Direct(cf::CfBdat::spItmItemListFileData, "rankType", item);
                     const char* itemTable = "MNU_item";
                     sprintf(text, "%s%s", str,
@@ -599,39 +599,39 @@ void CQstLogInfo::showRewards(BdatHeader* table, u32 questId, u8 state) {
                 u16 type = BdatGetItemType(item);
                 u16 id = BdatGetItemId(item);
                 switch (type) {
-                case 2:
+                case ITEM_KIND_WEAPON:
                     str = BdatGetPtrDirect(cf::CfBdat::spItmWpnListFileData, "name", id);
                     break;
-                case 3:
+                case ITEM_KIND_GEM:
                     str = BdatGetPtrDirect(cf::CfBdat::spBtlSkillListFileData, "name", id);
                     break;
-                case 4:
-                case 5:
-                case 6:
-                case 7:
-                case 8:
+                case ITEM_KIND_HEAD:
+                case ITEM_KIND_BODY:
+                case ITEM_KIND_ARM:
+                case ITEM_KIND_WAIST:
+                case ITEM_KIND_LEGG:
                     str = BdatGetPtrDirect(cf::CfBdat::spItmEquipListFileData, "name", id);
                     break;
-                case 9:
+                case ITEM_KIND_CRYSTAL:
                     str = BdatGetPtrDirect(cf::CfBdat::spItmCrystalListFileData, "name", id);
                     break;
-                case 10:
+                case ITEM_KIND_COLLECT:
                     str = BdatGetPtrDirect(cf::CfBdat::spItmCollectListFileData, "name", id);
                     break;
-                case 11:
+                case ITEM_KIND_MATERIAL:
                     str = BdatGetPtrDirect(cf::CfBdat::spItmMaterialListFileData, "name", id);
                     break;
-                case 12:
+                case ITEM_KIND_VALUABLE:
                     str = BdatGetPtrDirect(cf::CfBdat::spItmValuableListFileData, "name", id);
                     break;
-                case 13:
+                case ITEM_KIND_ARTS:
                     str = BdatGetPtrDirect(cf::CfBdat::spItmArtsListFileData, "name", id);
                     break;
                 default:
                     break;
                 }
                 sprintf(name, "txt_item%02d", i + 1);
-                if (type == 3) {
+                if (type == ITEM_KIND_GEM) {
                     u8 rank = BdatGetU8Direct(cf::CfBdat::spItmItemListFileData, "rankType", item);
                     const char* itemTable = "MNU_item";
                     sprintf(text, "%s%s", str,

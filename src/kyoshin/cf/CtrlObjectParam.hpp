@@ -200,6 +200,20 @@ namespace cf {
         u8   unk_17A[2];         // 0x17A
     };
 
+    // Ids of the party members (name-guess). The code fits 1 (Monado arts), 4 (12 and 13 stand in for it), 5 (a weapon that
+    // cools down), 7 (arts of elements) and 3 with 8 (one column in the present table); 2 and 6 are named by elimination.
+    // 9 and up have no name here: addParty swaps 9 with 6, 10 with 7, 12 and 13 with 4.
+    enum CharaId {
+        CHARA_SHULK = 1,
+        CHARA_REYN = 2,
+        CHARA_FIORA = 3,
+        CHARA_DUNBAN = 4,
+        CHARA_SHARLA = 5,
+        CHARA_RIKI = 6,
+        CHARA_MELIA = 7,
+        CHARA_FIORA_MECHON = 8
+    };
+
     struct CtrlObjectParamEntry : CtrlObjectParamEntryHead {
         CtrlObjectParamEntry() : mParam(&mObjParam, &mStatusTable) {}
 

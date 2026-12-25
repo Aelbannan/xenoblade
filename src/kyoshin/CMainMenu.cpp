@@ -217,10 +217,10 @@ void CMainMenu::moveMain() {
     case MAIN_MENU_STATE_OPEN_SCREEN:
         if (isInputBlocked() == 0 && CMenuTutorial::isCreated() == 0) {
             switch (mCursor) {
-            case 0:
+            case MAIN_MENU_ENTRY_MAP:
                 CUICfManager::queueMapSelectMenu();
                 break;
-            case 3:
+            case MAIN_MENU_ENTRY_PARTY:
                 CUICfManager::queuePTStateMenu();
                 break;
             }
@@ -462,16 +462,16 @@ void CMainMenu::handleInput() {
             playUISound(5);
             return;
         }
-        // Icons 0 and 3 open a screen at once, the others their sub menu.
+        // MAP and PARTY open a screen at once, the others their sub menu.
         switch (sel) {
-        case 0:
-        case 3:
+        case MAIN_MENU_ENTRY_MAP:
+        case MAIN_MENU_ENTRY_PARTY:
             // Header entries: activate the main cursor and enter screen-open state.
             mMainCur.SetActive();
             mState = MAIN_MENU_STATE_OPEN_SCREEN;
             playUISound(0x6b);
             return;
-        case 1: {
+        case MAIN_MENU_ENTRY_ITEM: {
             showSubBasePanes(this, true, false, false, false, false);
             mpLayout->SetAnimationEnable(mAnimSubOut, false);
             mpLayout->SetAnimationEnable(mAnimIn, false);
@@ -482,7 +482,7 @@ void CMainMenu::handleInput() {
             playUISound(0x6c);
             return;
         }
-        case 2: {
+        case MAIN_MENU_ENTRY_ARTS: {
             showSubBasePanes(this, false, true, false, false, false);
             mpLayout->SetAnimationEnable(mAnimSubOut, false);
             mpLayout->SetAnimationEnable(mAnimIn, false);
@@ -493,7 +493,7 @@ void CMainMenu::handleInput() {
             playUISound(0x6c);
             return;
         }
-        case 4: {
+        case MAIN_MENU_ENTRY_RECORD: {
             showSubBasePanes(this, false, false, true, false, false);
             mpLayout->SetAnimationEnable(mAnimSubOut, false);
             mpLayout->SetAnimationEnable(mAnimIn, false);
@@ -504,7 +504,7 @@ void CMainMenu::handleInput() {
             playUISound(0x6c);
             return;
         }
-        case 5: {
+        case MAIN_MENU_ENTRY_OTHER: {
             showSubBasePanes(this, false, false, false, true, false);
             mpLayout->SetAnimationEnable(mAnimSubOut, false);
             mpLayout->SetAnimationEnable(mAnimIn, false);
@@ -515,7 +515,7 @@ void CMainMenu::handleInput() {
             playUISound(0x6c);
             return;
         }
-        case 6: {
+        case MAIN_MENU_ENTRY_SYSTEM: {
             showSubBasePanes(this, false, false, false, false, true);
             mpLayout->SetAnimationEnable(mAnimSubOut, false);
             mpLayout->SetAnimationEnable(mAnimIn, false);
@@ -569,11 +569,11 @@ void CMainMenu::stepSubIn() {
     mSubCursor = 0;
     int idx = 0;
     switch (mCursor) {
-    case 1: idx = 0x8; break;
-    case 2: idx = 0xb; break;
-    case 4: idx = 0xd; break;
-    case 5: idx = 0x11; break;
-    case 6: idx = 0x13; break;
+    case MAIN_MENU_ENTRY_ITEM: idx = 0x8; break;
+    case MAIN_MENU_ENTRY_ARTS: idx = 0xb; break;
+    case MAIN_MENU_ENTRY_RECORD: idx = 0xd; break;
+    case MAIN_MENU_ENTRY_OTHER: idx = 0x11; break;
+    case MAIN_MENU_ENTRY_SYSTEM: idx = 0x13; break;
     }
     if (idx == 0x13) {
         if (isSaveLocked() != 0) idx = 0x16;
@@ -658,19 +658,19 @@ void CMainMenu::handleSubInput() {
     if (down != 0) {
         // Down: wrap the sub-cursor backward, then move the cursor pane.
         switch (mCursor) {
-        case 1:
+        case MAIN_MENU_ENTRY_ITEM:
             if (--mSubCursor < 0) mSubCursor = 2;
             break;
-        case 2:
+        case MAIN_MENU_ENTRY_ARTS:
             if (--mSubCursor < 0) mSubCursor = 1;
             break;
-        case 4:
+        case MAIN_MENU_ENTRY_RECORD:
             if (--mSubCursor < 0) mSubCursor = 3;
             break;
-        case 5:
+        case MAIN_MENU_ENTRY_OTHER:
             if (--mSubCursor < 0) mSubCursor = 1;
             break;
-        case 6:
+        case MAIN_MENU_ENTRY_SYSTEM:
             if (--mSubCursor < 0) mSubCursor = 2;
             break;
         }
@@ -679,19 +679,19 @@ void CMainMenu::handleSubInput() {
     } else if (up != 0) {
         // Up: wrap the sub-cursor forward, then move the cursor pane.
         switch (mCursor) {
-        case 1:
+        case MAIN_MENU_ENTRY_ITEM:
             if (++mSubCursor > 2) mSubCursor = 0;
             break;
-        case 2:
+        case MAIN_MENU_ENTRY_ARTS:
             if (++mSubCursor > 1) mSubCursor = 0;
             break;
-        case 4:
+        case MAIN_MENU_ENTRY_RECORD:
             if (++mSubCursor > 3) mSubCursor = 0;
             break;
-        case 5:
+        case MAIN_MENU_ENTRY_OTHER:
             if (++mSubCursor > 1) mSubCursor = 0;
             break;
-        case 6:
+        case MAIN_MENU_ENTRY_SYSTEM:
             if (++mSubCursor > 2) mSubCursor = 0;
             break;
         }
@@ -701,17 +701,17 @@ void CMainMenu::handleSubInput() {
         // A locked entry only buzzes.
         u8 idx = 0;
         switch (mCursor) {
-        case 1: idx = mSubCursor; break;
-        case 2: idx = mSubCursor + 3; break;
-        case 4: idx = mSubCursor + 5; break;
-        case 5: idx = mSubCursor + 9; break;
-        case 6: idx = mSubCursor + 0xb; break;
+        case MAIN_MENU_ENTRY_ITEM: idx = mSubCursor; break;
+        case MAIN_MENU_ENTRY_ARTS: idx = mSubCursor + 3; break;
+        case MAIN_MENU_ENTRY_RECORD: idx = mSubCursor + 5; break;
+        case MAIN_MENU_ENTRY_OTHER: idx = mSubCursor + 9; break;
+        case MAIN_MENU_ENTRY_SYSTEM: idx = mSubCursor + 0xb; break;
         }
         if (mSubItemLocked[idx] != 0) {
             playUISound(5);
             return;
         }
-        if (mCursor == 6 && mSubCursor == 0) {
+        if (mCursor == MAIN_MENU_ENTRY_SYSTEM && mSubCursor == 0) {
             cf::CfGameManager::setPresentationFlag(true);
             cf::CfObjectActor* player =
                 static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
@@ -740,11 +740,11 @@ void CMainMenu::handleSubInput() {
     // Show the help text of the item under the cursor.
     int idx = 0;
     switch (mCursor) {
-    case 1: idx = mSubCursor + 0x8; break;
-    case 2: idx = mSubCursor + 0xb; break;
-    case 4: idx = mSubCursor + 0xd; break;
-    case 5: idx = mSubCursor + 0x11; break;
-    case 6:
+    case MAIN_MENU_ENTRY_ITEM: idx = mSubCursor + 0x8; break;
+    case MAIN_MENU_ENTRY_ARTS: idx = mSubCursor + 0xb; break;
+    case MAIN_MENU_ENTRY_RECORD: idx = mSubCursor + 0xd; break;
+    case MAIN_MENU_ENTRY_OTHER: idx = mSubCursor + 0x11; break;
+    case MAIN_MENU_ENTRY_SYSTEM:
         idx = mSubCursor + 0x13;
         if (idx == 0x13) {
             if (isSaveLocked() != 0) idx = 0x16;
@@ -760,20 +760,20 @@ void CMainMenu::handleSubInput() {
 void CMainMenu::openSubScreen() {
     if (isInputBlocked() == 0 && CMenuTutorial::isCreated() == 0) {
         switch (mCursor) {
-        case 1:
+        case MAIN_MENU_ENTRY_ITEM:
             switch (mSubCursor) {
             case 0: CUICfManager::queueItemMenu(); break;
             case 1: CUICfManager::queueMakeCrystalMenu(); break;
             case 2: CUICfManager::queueCollepediaMenu(); break;
             }
             break;
-        case 2:
+        case MAIN_MENU_ENTRY_ARTS:
             switch (mSubCursor) {
             case 0: CUICfManager::queueArtsSetMenu(); break;
             case 1: CUICfManager::queuePassiveSkillMenu(); break;
             }
             break;
-        case 4:
+        case MAIN_MENU_ENTRY_RECORD:
             switch (mSubCursor) {
             case 0: CUICfManager::queueQuestLogMenu(0); break;
             case 1: CUICfManager::queueKizunagramMenu(1); break;
@@ -781,13 +781,13 @@ void CMainMenu::openSubScreen() {
             case 3: CUICfManager::queuePlayAwardMenu(); break;
             }
             break;
-        case 5:
+        case MAIN_MENU_ENTRY_OTHER:
             switch (mSubCursor) {
             case 0: CUICfManager::queueSkipTimerMenu(); break;
             case 1: CUICfManager::queueTutorialListMenu(0); break;
             }
             break;
-        case 6:
+        case MAIN_MENU_ENTRY_SYSTEM:
             switch (mSubCursor) {
             case 0: CUICfManager::queueSaveMenu(0, 1); break;
             case 1: CUICfManager::openSaveMenu(); break;

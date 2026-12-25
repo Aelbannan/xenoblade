@@ -193,6 +193,33 @@ baseline. The checkpoint runs it, `precheck.py` does not.
   a copy.
 - `retail has N bytes, our link M`: something in between was kept or dropped; read the unit's rows in the link map (`configure.py --map`).
 
+## Readability counters (`smell_report.py`, `style_scan.py`)
+
+`docs/CODE_SMELLS.md` also counts code that is right but hard to read. The counters cover `src/kyoshin`,
+`include/kyoshin` and `libs/monolib`, sources and headers, with comments, strings and preprocessor lines left out.
+`land check` does not look at them. `smell_report.py --check` and the checkpoint's `--ratchet` do, against the ceilings in
+`tools/coop/smell_baseline.json`. List the hits of a file with `python3 tools/coop/style_scan.py <counter> <path>`.
+
+| counter | counted | not counted |
+|---|---|---|
+| `dup_block` | lines of a file inside a block of 12 or more equal lines that the same file repeats | blanks, comments, lone braces, includes, forward declarations, tables, a run of one repeated line |
+| `dup_tree` | the same over all files together, one ceiling for the tree (row `(whole tree)`) | |
+| `bare_case` | `case 7:` labels in a switch with three or more of them; a nested switch counts for itself | |
+| `raw_mask` | hex literals with one or two bits set (or cleared: `& 0xFFFB`) next to `&`, `\|`, `&=`, `\|=` | field masks (`0x3`, `0xFF`, `0x70`), a shifted operand (colours, packing, `0x10 << i`), rounding up, enumerators, named constants |
+| `temp_name` | declarations of locals and parameters called like `v0`, `t1`, `p2`, `tmp`, `temp`, `arg`, `param`, `var` | loop indices, `i1`/`j1`, coordinates and sizes (`x0`, `f32 w1`), `u0`/`v0` pairs, `f32 d2` (a square), `m01`, `VMArg* arg` (its type), `r3`/`f1` (they have counters) |
+| `offset_name` | declarations of members and variables called `field_0x10`, `unk4`, `mField1C`, `_08`, `lbl_8066B550` | uses; functions; `pad_74` |
+| `bool_as_int` | `is/has/can/should` functions that return neither `bool` nor `void`; report only, retail decides many of them | |
+
+- A copy that sits in two files raises neither file's `dup_block`, only `dup_tree`. So an edit in one file cannot raise
+  the ceiling check of another, not even a better name that makes two blocks equal. Splitting a file leaves `dup_tree` as it is.
+- A block moved to another file, or a renamed file, is handled as for the other counters: a new file is registered at its
+  counts, a rise in an existing file needs a reviewed entry in `_ceiling_raises`.
+- An honest `field_0x10` is still better than an invented name. When padding is split into real members `offset_name` may
+  rise: record the raise with that reason.
+- A new counter needs no hand-made ceilings. `--check` prints a note while the baseline file does not list it, the next
+  `--ratchet` seeds it, and the comparison with the base branch starts once the base branch's report has it.
+- The line numbers in "Largest repeated blocks" are those of the last `--write`; they alone never make the report stale.
+
 ## Review still matters
 
 The gate catches mechanical regressions; it cannot judge whether a shape is what the original

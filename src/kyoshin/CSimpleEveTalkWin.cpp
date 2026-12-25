@@ -23,7 +23,7 @@ u8 sEveTalkWinTerminated = 0;
 
 CSimpleEveTalkWin::CSimpleEveTalkWin(CScn* scene, u32 text, wchar_t* msgBuf, u8 flag)
     : mScene(scene), mTagProcessor(0), mIntroAnim(0), mCursorInAnim(0), mCursorDefAnim(0),
-      mMsgBuf(msgBuf), mDefaultAnimSetFlag(flag), mWindowState(1), mPageAnimState(CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_START) {
+      mMsgBuf(msgBuf), mDefaultAnimSetFlag(flag), mWindowState(WINDOW_STATE_OPENING), mPageAnimState(CSimpleEveTalkWin::EVE_TALK_PAGE_ANIM_START) {
     mObjectId = text;
 }
 
@@ -154,7 +154,7 @@ void CSimpleEveTalkWin::Move() {
     if (CMenuPause::isInitialized()) return;
 
     switch (mWindowState) {
-    case 1:
+    case WINDOW_STATE_OPENING:
         // Opened: the voice starts.
         if (advanceAnimTransform(mIntroAnim, 1.0f) != 0) {
             cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
@@ -165,20 +165,20 @@ void CSimpleEveTalkWin::Move() {
             mLayout->SetAnimationEnable(mCursorDefAnim, 0);
             mLayout->SetAnimationEnable(mIntroAnim, 0);
             mLayout->SetAnimationEnable(mCursorInAnim, 1);
-            mWindowState = 2;
+            mWindowState = WINDOW_STATE_MESSAGE;
         }
         break;
-    case 2:
+    case WINDOW_STATE_MESSAGE:
         // Message advance (tag-processor page logic in CSimpleEveTalkWin::advancePage).
         advancePage();
         break;
-    case 3:
+    case WINDOW_STATE_CLOSING:
         if (AnimRewindFrame(mIntroAnim, 1.0f) != 0) {
             CDeviceVI::waitForDrawDone();
             mScene->removeRenderCB(this);
             mRemoveRequest = 1;
             spEveTalkWinInstance = 0;
-            mWindowState = 0;
+            mWindowState = WINDOW_STATE_CLOSED;
             sEveTalkWinTerminated = 1;
         }
         break;
@@ -403,7 +403,7 @@ void CSimpleEveTalkWin::advancePage() {
         mLayout->SetAnimationEnable(mCursorDefAnim, 0);
         mLayout->SetAnimationEnable(mCursorInAnim, 0);
         mLayout->SetAnimationEnable(mIntroAnim, 1);
-        mWindowState = 3;
+        mWindowState = WINDOW_STATE_CLOSING;
     } else {
         if (state == 1) {
             if (mCloseRequest == 0) {

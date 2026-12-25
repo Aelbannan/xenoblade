@@ -33,7 +33,15 @@ public:
     nw4r::lyt::AnimTransform* mAnimTrans;    // 0x20
 
     u8 mIsLoaded;   // 0x24 - true after OnFileEvent completes loading
-    u8 mFadeState;  // 0x25 - 0:idle, 1:fading in, 2:faded in, 3:fading out
+    // mFadeState (name-guess)
+    enum FadeState {
+        FADE_STATE_IDLE = 0,
+        FADE_STATE_FADING_IN = 1,
+        FADE_STATE_FADED_IN = 2,
+        FADE_STATE_FADING_OUT = 3
+    };
+
+    u8 mFadeState;  // 0x25 a FadeState
     u8 mReady;      // 0x26 - true after layout is attached and visible
     u8 mVisible;    // 0x27 - visibility flag (toggled during fade animation)
 };

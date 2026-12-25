@@ -73,11 +73,30 @@ extern char* sItemSingleColumn;
 // Item data types (unit kyoshin/cf/CItem)
 // ---------------------------------------------------------------------------
 
+// Kind of an item: column "itemType" of ITM_itemlist, which picks the table that describes it (getItemFamilyBdat).
+// The names are guesses after those tables.
+enum ItemKind {
+    ITEM_KIND_NONE = 0,
+    ITEM_KIND_NULL = 1, // CfBdat::spItmNullListFileData
+    ITEM_KIND_WEAPON = 2, // ITM_wpnlist
+    ITEM_KIND_GEM = 3, // BTL_skilllist, class ItemKessyouImpl: the gems of the equipment
+    ITEM_KIND_HEAD = 4, // ITM_equiplist, as the next four
+    ITEM_KIND_BODY = 5,
+    ITEM_KIND_ARM = 6,
+    ITEM_KIND_WAIST = 7,
+    ITEM_KIND_LEGG = 8,
+    ITEM_KIND_CRYSTAL = 9, // ITM_crystallist, class ItemCrystalImpl: what gems are made of
+    ITEM_KIND_COLLECT = 10, // ITM_collectlist
+    ITEM_KIND_MATERIAL = 11, // ITM_materiallist
+    ITEM_KIND_VALUABLE = 12, // ITM_valuablelist
+    ITEM_KIND_ARTS = 13 // ITM_artslist
+};
+
 // Packed item word at +0x00 of every item record. PPC bitfields allocate
 // from the MSB: the item id is the top 12 bits (retail `srwi 20`).
 struct CItemWord {
     /* bits  0-11 */ u32 mId : 12;    // item family id (ITM itemList row)
-    /* bits 12-15 */ u32 mKind : 4;   // item category (getItemKindSize key)
+    /* bits 12-15 */ u32 mKind : 4;   // ItemKind (getItemKindSize key)
     /* bits 16-26 */ u32 mRow : 11;   // per-category BDAT row
     /* bits 27-29 */ u32 mCat : 3;    // rank / sub-category
     /* bits 30-31 */ u32 mLow : 2;
@@ -198,18 +217,18 @@ struct CItemData {
     u32 getGemSlotId(int idx) const;
 
     // name-guess. Const read: CItemBoxGrid::ShowCellBadge tests the kind that IsKind9State1 has loaded.
-    bool isKind9() const { return mWord.mKind == 9; }
+    bool isKind9() const { return mWord.mKind == ITEM_KIND_CRYSTAL; }
 
     // Kind-9 items in state 2 (CMCCrystalInfo::ShowItem tests it next to state 3).
     bool IsKind9State1() const {
         bool r = false;
-        if (mWord.mKind == 9 && mAttr.mState == 1) r = true;
+        if (mWord.mKind == ITEM_KIND_CRYSTAL && mAttr.mState == 1) r = true;
         return r;
     }
 
     bool IsKind9State2() const {
         bool r = false;
-        if (mWord.mKind == 9 && mAttr.mState == 2) r = true;
+        if (mWord.mKind == ITEM_KIND_CRYSTAL && mAttr.mState == 2) r = true;
         return r;
     }
 
@@ -217,7 +236,7 @@ struct CItemData {
     // row 0x9C instead of their own).
     bool IsKind9State3() const {
         bool r = false;
-        if (mWord.mKind == 9 && mAttr.mState == 3) r = true;
+        if (mWord.mKind == ITEM_KIND_CRYSTAL && mAttr.mState == 3) r = true;
         return r;
     }
 

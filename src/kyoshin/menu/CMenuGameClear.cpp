@@ -61,15 +61,15 @@ void CMenuGameClear::Init() {
         }
     }
 
-    int itemCount = CItemBlock::countKindSlots(12);
+    int itemCount = CItemBlock::countKindSlots(ITEM_KIND_VALUABLE);
     for (u16 j = 0; j < itemCount; j++) {
-        CItemData* item = CItemBlock::getKindItem(12, j);
+        CItemData* item = CItemBlock::getKindItem(ITEM_KIND_VALUABLE, j);
         if (item != NULL && item->mBits != 0) {
             item->getImpl()->clear(item);
         }
     }
 
-    cf::CtrlObjectParamEntry* entry3 = cf::CtrlObjectParamWork::getCharEntry(3);
+    cf::CtrlObjectParamEntry* entry3 = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA);
     u8 row = entry3->getCurrentRowKey();
     u8 keys[4] = {37, 38, 39, 40};
     u8 k;
@@ -79,8 +79,8 @@ void CMenuGameClear::Init() {
         artsRow->arts[arts].mFlags |= 0xC0;
     }
 
-    cf::CtrlObjectParamEntry* src = cf::CtrlObjectParamWork::getCharEntry(8);
-    cf::CtrlObjectParamEntry* dst = cf::CtrlObjectParamWork::getCharEntry(3);
+    cf::CtrlObjectParamEntry* src = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA_MECHON);
+    cf::CtrlObjectParamEntry* dst = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA);
     dst->mStatusTable.SetActiveSlot(src->mStatusTable.mActiveSlot);
     for (u8 m = 0; m < 5; m++) {
         dst->mStatusTable.SetRowSp(m, src->mStatusTable.mRowSp[m]);

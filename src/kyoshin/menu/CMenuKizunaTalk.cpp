@@ -32,7 +32,7 @@ BdatHeader* sKizunaBdatTable;  // BDAT character table (JNL_kizunalist)
 
 CMenuKizunaTalk::CMenuKizunaTalk(CScn* scene, u32 charId)
     : mScene(scene), mMemRegion(), mFile1(0), mFile2(0), mArcAccessor(0),
-      mAnim(0), mCharId(charId), mPage(1), mMoveState(0), mWindowState(KIZUNA_TALK_WINDOW_STATE_TALK), mCur(),
+      mAnim(0), mCharId(charId), mPage(1), mMoveState(MOVE_STATE_INIT), mWindowState(KIZUNA_TALK_WINDOW_STATE_TALK), mCur(),
       mSysWin(0) {}
 
 CMenuKizunaTalk::~CMenuKizunaTalk() {}
@@ -74,24 +74,24 @@ void CMenuKizunaTalk::Move() {
         return;
 
     switch (mMoveState) {
-    case 0:
+    case MOVE_STATE_INIT:
         kickoffWindow();
         break;
-    case 1:
+    case MOVE_STATE_LOADING:
         updateWindow();
         break;
-    case 2:
+    case MOVE_STATE_OPENING:
         advanceWindow();
         break;
-    case 3:
+    case MOVE_STATE_INPUT:
         drivePad();
         break;
-    case 4:
+    case MOVE_STATE_CLOSING:
         pollReady();
         break;
     }
 
-    if (mMoveState == 1)
+    if (mMoveState == MOVE_STATE_LOADING)
         return;
     // The talk layout animates itself once built; until then the system
     // window (and its cursor on the choice page) runs instead.
@@ -139,7 +139,7 @@ void CMenuKizunaTalk::kickoffWindow() {
     if (sKizunaBdatTable == 0) {
         return;
     }
-    mMoveState = 1;
+    mMoveState = MOVE_STATE_LOADING;
     checkGate();
     switch (mWindowState) {
     case KIZUNA_TALK_WINDOW_STATE_TALK:
@@ -197,7 +197,7 @@ void CMenuKizunaTalk::updateWindow() {
         mSysWin.openPhase1();
         break;
     }
-    mMoveState = 2;
+    mMoveState = MOVE_STATE_OPENING;
     mScene->addRenderCB(this, 0xd, 0);
 }
 
@@ -206,17 +206,17 @@ void CMenuKizunaTalk::advanceWindow() {
     switch (mWindowState) {
     case KIZUNA_TALK_WINDOW_STATE_TALK:
         if (mSysWin.isIdle() != 0) {
-            mMoveState = 3;
+            mMoveState = MOVE_STATE_INPUT;
         }
         break;
     case KIZUNA_TALK_WINDOW_STATE_LOAD:
         if (advanceAnimTransform(mAnim, 1.0f) != 0) {
-            mMoveState = 3;
+            mMoveState = MOVE_STATE_INPUT;
         }
         break;
     case KIZUNA_TALK_WINDOW_STATE_LEAVE:
         if (mSysWin.isIdle() != 0) {
-            mMoveState = 3;
+            mMoveState = MOVE_STATE_INPUT;
             mCur.SetVisible(1);
             mCur.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin, (u8)mPage));
         }
@@ -249,11 +249,11 @@ void CMenuKizunaTalk::drivePad() {
         if (left != 0) {
             mSelectNum = 2;
             playUISound(3);
-            mMoveState = 4;
+            mMoveState = MOVE_STATE_CLOSING;
             mSysWin.advancePhase3();
         } else if (right != 0) {
             mSelectNum = 2;
-            mMoveState = 4;
+            mMoveState = MOVE_STATE_CLOSING;
             playUISound(6);
             mSysWin.advancePhase3();
         }
@@ -262,10 +262,10 @@ void CMenuKizunaTalk::drivePad() {
         if (left != 0) {
             mSelectNum = 2;
             playUISound(3);
-            mMoveState = 4;
+            mMoveState = MOVE_STATE_CLOSING;
         } else if (right != 0) {
             mSelectNum = 2;
-            mMoveState = 4;
+            mMoveState = MOVE_STATE_CLOSING;
             playUISound(6);
         }
         break;
@@ -292,12 +292,12 @@ void CMenuKizunaTalk::drivePad() {
             } else {
                 playUISound(3);
             }
-            mMoveState = 4;
+            mMoveState = MOVE_STATE_CLOSING;
             mSysWin.advancePhase3();
             mCur.SetVisible(0);
         } else if (right != 0) {
             mSelectNum = 2;
-            mMoveState = 4;
+            mMoveState = MOVE_STATE_CLOSING;
             playUISound(6);
             mSysWin.advancePhase3();
             mCur.SetVisible(0);

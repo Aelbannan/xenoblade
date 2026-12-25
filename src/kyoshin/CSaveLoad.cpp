@@ -124,10 +124,10 @@ void CSLCur::update() {
     if (mLayout == nullptr) return;
 
     switch (mState) {
-    case 0:
+    case STATE_LOOP:
         advanceAnimTransform(mAnimLoop, 1.0f);
         break;
-    case 1:
+    case STATE_PUSH:
         tickAnim();
         break;
     }
@@ -157,7 +157,7 @@ void CSLCur::setPos(const nw4r::math::VEC3* pos) {
 
 void CSLCur::tickAnim() {
     if (advanceAnimTransform(mAnimPush, 1.0f) != 0) {
-        mState = 0;
+        mState = STATE_LOOP;
         bindPane();
     }
 }
@@ -187,10 +187,10 @@ void CSLSub::update() {
     if (mLayout == nullptr) return;
 
     switch (mState) {
-    case 1:
+    case STATE_IN:
         tickIn();
         break;
-    case 3:
+    case STATE_OUT:
         tickOut();
         break;
     }
@@ -205,21 +205,21 @@ void CSLSub::destroy() {
 }
 
 void CSLSub::setBusy() {
-    mState = 1;
+    mState = STATE_IN;
     mShown = 1;
     mIdle = 0;
 }
 
 void CSLSub::tickIn() {
     if (advanceAnimTransform(mAnimTrans, 1.0f) != 0) {
-        mState = 2;
+        mState = STATE_SHOWN;
         mIdle = 1;
     }
 }
 
 void CSLSub::tickOut() {
     if (AnimRewindFrame(mAnimTrans, 1.0f) != 0) {
-        mState = 0;
+        mState = STATE_IDLE;
         mShown = 0;
         mIdle = 1;
     }
@@ -234,7 +234,7 @@ void CSLSub::bindPane() {
 CSaveLoad::CSaveLoad(u8 load, u8 arg)
     : mFileHandle(nullptr), mArcAccessor(nullptr), mLayout(nullptr), mAnimTransA(nullptr),
       mAnimTransB(nullptr), mCur(nullptr), mCursor(nullptr), mScrollBar(0), mConfirmWin(0),
-      mResultWin(0), mSub(nullptr), mIsOpen(0), mState(SAVE_LOAD_STATE_0), mReady(0), mIdle(1),
+      mResultWin(0), mSub(nullptr), mIsOpen(0), mState(SAVE_LOAD_STATE_CLOSED), mReady(0), mIdle(1),
       mCursorRow(0), mScrollTop(0), mConfirmCursor(1), mLoadMode(load), mDone(0), mCantCancel(arg),
       mDeleteMode(0), mLoadConfirmed(0), mErrorPending(0), mMsgKind(0) {
     mSlotTex[0] = nullptr;
@@ -275,40 +275,40 @@ void CSaveLoad::update() {
     if (mIsOpen == 0) return;
 
     switch (mState) {
-    case SAVE_LOAD_STATE_1:
+    case SAVE_LOAD_STATE_OPENING:
         tickOpenA();
         break;
-    case SAVE_LOAD_STATE_2:
+    case SAVE_LOAD_STATE_OPENING_SLOTS:
         tickOpenB();
         break;
-    case SAVE_LOAD_STATE_4:
+    case SAVE_LOAD_STATE_CLOSING_SLOTS:
         tickCloseB();
         break;
-    case SAVE_LOAD_STATE_5:
+    case SAVE_LOAD_STATE_CLOSING:
         tickCloseA();
         break;
-    case SAVE_LOAD_STATE_6:
+    case SAVE_LOAD_STATE_OPENING_CONFIRM:
         tickConf();
         break;
-    case SAVE_LOAD_STATE_7:
+    case SAVE_LOAD_STATE_ANSWERED:
         execOp();
         break;
-    case SAVE_LOAD_STATE_8:
+    case SAVE_LOAD_STATE_OPENING_RESULT:
         // Second window finished: drop back to the selection state
         if (mResultWin.isIdle() != 0) {
-            mState = SAVE_LOAD_STATE_3;
+            mState = SAVE_LOAD_STATE_SELECT;
         }
         break;
-    case SAVE_LOAD_STATE_9:
+    case SAVE_LOAD_STATE_CLOSING_RESULT:
         finish();
         break;
-    case SAVE_LOAD_STATE_10:
+    case SAVE_LOAD_STATE_OPENING_BUSY:
         tickWait();
         break;
-    case SAVE_LOAD_STATE_11:
+    case SAVE_LOAD_STATE_CLOSING_BUSY:
         tickWindow();
         break;
-    case SAVE_LOAD_STATE_12:
+    case SAVE_LOAD_STATE_READING_SLOTS:
         tickSlot();
         break;
     }
@@ -331,7 +331,7 @@ void CSaveLoad::draw(nw4r::lyt::DrawInfo* drawInfo) {
 
     // Cursor pane is only drawn while both windows are idle
     if (mConfirmWin.isOpened() == 0 && mResultWin.isOpened() == 0 &&
-        mSub.mShown == 0 && mState <= SAVE_LOAD_STATE_5) {
+        mSub.mShown == 0 && mState <= SAVE_LOAD_STATE_CLOSING) {
         mCur.draw(drawInfo);
     }
 
@@ -396,16 +396,16 @@ int CSaveLoad::getIdle() { return mIdle; }
 
 // 0 while the player can choose a slot.
 int CSaveLoad::isBusy() {
-    if (mState != SAVE_LOAD_STATE_3) return 1;
+    if (mState != SAVE_LOAD_STATE_SELECT) return 1;
     if (mConfirmWin.isOpened() != 0) return 1;
     if (mResultWin.isOpened() != 0) return 1;
     return mSub.mShown;
 }
 
 void CSaveLoad::open() {
-    if (mState != SAVE_LOAD_STATE_0) return;
+    if (mState != SAVE_LOAD_STATE_CLOSED) return;
 
-    mState = SAVE_LOAD_STATE_1;
+    mState = SAVE_LOAD_STATE_OPENING;
     mIdle = 0;
     enAnimA();
     bestSlot();
@@ -425,8 +425,8 @@ void CSaveLoad::open() {
 }
 
 void CSaveLoad::close() {
-    if (mState != SAVE_LOAD_STATE_3) return;
-    mState = SAVE_LOAD_STATE_4;
+    if (mState != SAVE_LOAD_STATE_SELECT) return;
+    mState = SAVE_LOAD_STATE_CLOSING_SLOTS;
     mIdle = 0;
     enAnimB();
     mCur.mVisible = 0;
@@ -436,7 +436,7 @@ void CSaveLoad::close() {
 
 // One row up; before the first slot comes the last one.
 void CSaveLoad::curUp() {
-    if (mState != SAVE_LOAD_STATE_3) return;
+    if (mState != SAVE_LOAD_STATE_SELECT) return;
     if (mResultWin.isOpened() != 0) return;
     if (mSub.mShown != 0) return;
     
@@ -481,7 +481,7 @@ void CSaveLoad::curUp() {
 
 // One row down; after the last slot comes the first one.
 void CSaveLoad::curDown() {
-    if (mState != SAVE_LOAD_STATE_3) return;
+    if (mState != SAVE_LOAD_STATE_SELECT) return;
     if (mResultWin.isOpened() != 0) return;
     if (mSub.mShown != 0) return;
     
@@ -524,7 +524,7 @@ void CSaveLoad::curDown() {
 
 // Three slots back.
 void CSaveLoad::pageUp() {
-    if (mState != SAVE_LOAD_STATE_3) return;
+    if (mState != SAVE_LOAD_STATE_SELECT) return;
     if (mConfirmWin.isOpened() != 0) return;
     if (mResultWin.isOpened() != 0) return;
     if (mSub.mShown != 0) return;
@@ -551,7 +551,7 @@ void CSaveLoad::pageUp() {
 
 // One slot on.
 void CSaveLoad::pageDown() {
-    if (mState != SAVE_LOAD_STATE_3) return;
+    if (mState != SAVE_LOAD_STATE_SELECT) return;
     if (mConfirmWin.isOpened() != 0) return;
     if (mResultWin.isOpened() != 0) return;
     if (mSub.mShown != 0) return;
@@ -596,7 +596,7 @@ void CSaveLoad::confirm() {
             }
             mConfirmWin.advancePhase3();
             mCursor.SetVisible(0);
-            mState = SAVE_LOAD_STATE_7;
+            mState = SAVE_LOAD_STATE_ANSWERED;
         }
         return;
     }
@@ -604,7 +604,7 @@ void CSaveLoad::confirm() {
     if (mResultWin.isOpened() != 0) {
         if (mResultWin.isIdle() != 0) {
             mResultWin.advancePhase3();
-            mState = SAVE_LOAD_STATE_9;
+            mState = SAVE_LOAD_STATE_CLOSING_RESULT;
             if (mDeleteMode != 0) {
                 mDeleteMode = 0;
             }
@@ -613,7 +613,7 @@ void CSaveLoad::confirm() {
         return;
     }
 
-    if (mState != SAVE_LOAD_STATE_3) return;
+    if (mState != SAVE_LOAD_STATE_SELECT) return;
 
     char* s1;
     char* s2;
@@ -640,7 +640,7 @@ void CSaveLoad::confirm() {
     mConfirmWin.applyKind(0);
     mConfirmWin.openPhase1();
     mConfirmCursor = 1;
-    mState = SAVE_LOAD_STATE_6;
+    mState = SAVE_LOAD_STATE_OPENING_CONFIRM;
     playUISound(3);
 }
 
@@ -652,7 +652,7 @@ void CSaveLoad::cancel() {
     mConfirmWin.advancePhase3();
     mCursor.SetVisible(0);
 
-    mState = SAVE_LOAD_STATE_7;
+    mState = SAVE_LOAD_STATE_ANSWERED;
     mConfirmCursor = 1;
     mDeleteMode = 0;
 }
@@ -661,7 +661,7 @@ int CSaveLoad::getDone() { return mDone; }
 
 // Asks before the selected slot is deleted.
 void CSaveLoad::openDel() {
-    if (mState != SAVE_LOAD_STATE_3) return;
+    if (mState != SAVE_LOAD_STATE_SELECT) return;
     if (mConfirmWin.isOpened() != 0) return;
     if (mResultWin.isOpened() != 0) return;
     if (mSub.mShown != 0) return;
@@ -676,13 +676,13 @@ void CSaveLoad::openDel() {
     mConfirmWin.openPhase1();
     mConfirmCursor = 1;
     mDeleteMode = 1;
-    mState = SAVE_LOAD_STATE_6;
+    mState = SAVE_LOAD_STATE_OPENING_CONFIRM;
     playUISound(3);
 }
 
 // Number of the button help.
 u8 CSaveLoad::getHelpKind() {
-    if (mState != SAVE_LOAD_STATE_3) return 0;
+    if (mState != SAVE_LOAD_STATE_SELECT) return 0;
     if (mConfirmWin.isOpened() != 0) return 0;
     if (mResultWin.isOpened() != 0) return 0;
     if (mSub.mShown != 0) return 0;
@@ -700,14 +700,14 @@ u8 CSaveLoad::getHelpKind() {
 
 void CSaveLoad::tickOpenA() {
     if (advanceAnimTransform(mAnimTransA, 1.0f) != 0) {
-        mState = SAVE_LOAD_STATE_2;
+        mState = SAVE_LOAD_STATE_OPENING_SLOTS;
         enAnimB();
     }
 }
 
 void CSaveLoad::tickOpenB() {
     if (advanceAnimTransform(mAnimTransB, 1.0f) != 0) {
-        mState = SAVE_LOAD_STATE_3;
+        mState = SAVE_LOAD_STATE_SELECT;
         mCur.mVisible = 1;
         refresh();
         mIdle = 1;
@@ -716,21 +716,21 @@ void CSaveLoad::tickOpenB() {
 
 void CSaveLoad::tickCloseB() {
     if (AnimRewindFrame(mAnimTransB, 1.0f) != 0) {
-        mState = SAVE_LOAD_STATE_5;
+        mState = SAVE_LOAD_STATE_CLOSING;
         enAnimA();
     }
 }
 
 void CSaveLoad::tickCloseA() {
     if (AnimRewindFrame(mAnimTransA, 1.0f) != 0) {
-        mState = SAVE_LOAD_STATE_0;
+        mState = SAVE_LOAD_STATE_CLOSED;
         mIdle = 1;
     }
 }
 
 void CSaveLoad::tickConf() {
     if (mConfirmWin.isIdle() != 0) {
-        mState = SAVE_LOAD_STATE_3;
+        mState = SAVE_LOAD_STATE_SELECT;
         mCursor.SetVisible(1);
         refresh();
     }
@@ -740,10 +740,10 @@ void CSaveLoad::tickConf() {
 void CSaveLoad::execOp() {
     if (mConfirmWin.isIdle() == 0) return;
 
-    mState = SAVE_LOAD_STATE_3;
+    mState = SAVE_LOAD_STATE_SELECT;
     if ((s8)mConfirmCursor != 0) return;
 
-    mState = SAVE_LOAD_STATE_10;
+    mState = SAVE_LOAD_STATE_OPENING_BUSY;
 
     if (mDeleteMode != 0) {
         // Delete/overwrite path
@@ -814,13 +814,13 @@ void CSaveLoad::finish() {
             cf::CfGameManager::resetBattlePresentation();
         }
     } else {
-        mState = SAVE_LOAD_STATE_3;
+        mState = SAVE_LOAD_STATE_SELECT;
     }
 }
 
 void CSaveLoad::tickWait() {
     if (mSub.mIdle != 0) {
-        mState = SAVE_LOAD_STATE_3;
+        mState = SAVE_LOAD_STATE_SELECT;
     }
 }
 
@@ -828,7 +828,7 @@ void CSaveLoad::tickWait() {
 void CSaveLoad::tickWindow() {
     if (mSub.mIdle == 0) return;
 
-    mState = SAVE_LOAD_STATE_8;
+    mState = SAVE_LOAD_STATE_OPENING_RESULT;
 
     char* s1;
     if (mErrorPending != 0) {
@@ -858,7 +858,7 @@ void CSaveLoad::tickWindow() {
             mConfirmWin.openPhase1();
             mConfirmCursor = 1;
             mDeleteMode = 1;
-            mState = SAVE_LOAD_STATE_6;
+            mState = SAVE_LOAD_STATE_OPENING_CONFIRM;
             break;
         }
         mErrorPending = 0;
@@ -905,8 +905,8 @@ void CSaveLoad::tickWindow() {
 
 void CSaveLoad::tickSlot() {
     if (mData.isReady() != 0) {
-        mState = SAVE_LOAD_STATE_11;
-        mSub.mState = 3;
+        mState = SAVE_LOAD_STATE_CLOSING_BUSY;
+        mSub.mState = CSLSub::STATE_OUT;
         mSub.mIdle = 0;
         renderSlots();
     }
@@ -1195,22 +1195,22 @@ void CSaveLoad::onFile(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
 
     if (ok != 0) {
         if (gCSaveLoadInstance->mDeleteMode != 0) {
-            gCSaveLoadInstance->mState = SAVE_LOAD_STATE_12;
+            gCSaveLoadInstance->mState = SAVE_LOAD_STATE_READING_SLOTS;
             gCSaveLoadInstance->mData.bindSlots();
         } else if (gCSaveLoadInstance->mLoadMode != 0) {
-            gCSaveLoadInstance->mState = SAVE_LOAD_STATE_11;
+            gCSaveLoadInstance->mState = SAVE_LOAD_STATE_CLOSING_BUSY;
             CSaveLoad* q = gCSaveLoadInstance;
-            q->mSub.mState = 3;
+            q->mSub.mState = CSLSub::STATE_OUT;
             q->mSub.mIdle = 0;
         } else {
-            gCSaveLoadInstance->mState = SAVE_LOAD_STATE_12;
+            gCSaveLoadInstance->mState = SAVE_LOAD_STATE_READING_SLOTS;
             gCSaveLoadInstance->mData.bindSlots();
         }
         stopSoundSlots(0x80);
     } else {
-        gCSaveLoadInstance->mState = SAVE_LOAD_STATE_11;
+        gCSaveLoadInstance->mState = SAVE_LOAD_STATE_CLOSING_BUSY;
         CSaveLoad* q = gCSaveLoadInstance;
-        q->mSub.mState = 3;
+        q->mSub.mState = CSLSub::STATE_OUT;
         q->mSub.mIdle = 0;
         gCSaveLoadInstance->mErrorPending = 1;
         gCSaveLoadInstance->mMsgKind = result;

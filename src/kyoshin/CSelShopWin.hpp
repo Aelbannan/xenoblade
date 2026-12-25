@@ -47,6 +47,14 @@ public:
     // +0x25
     u8 mIsLoaded;
     // +0x26 0 idle, 1 opening, 2 open, 3 closing
+    // mAnimState (name-guess)
+    enum AnimState {
+        STATE_CLOSED = 0,
+        STATE_OPENING = 1,
+        STATE_OPEN = 2,
+        STATE_CLOSING = 3
+    };
+
     u8 mAnimState;
     // +0x27
     u8 mAnimActive;

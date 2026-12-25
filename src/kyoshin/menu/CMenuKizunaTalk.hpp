@@ -54,7 +54,16 @@ public:
     nw4r::lyt::AnimTransform* mAnim;     // 0x94
     u32 mCharId;                         // 0x98
     s8 mPage;                            // 0x9C page (0..1 pane index; wraps in CMenuKizunaTalk::drivePad)
-    s32 mMoveState;                      // 0xA0 Move state (0..4)
+    // mMoveState (name-guess)
+    enum MoveState {
+        MOVE_STATE_INIT = 0,
+        MOVE_STATE_LOADING = 1,
+        MOVE_STATE_OPENING = 2,
+        MOVE_STATE_INPUT = 3,
+        MOVE_STATE_CLOSING = 4
+    };
+
+    s32 mMoveState;                      // 0xA0 a MoveState
     u8 mWindowState;                     // 0xA4 window state (0..2; set by CMenuKizunaTalk::checkGate)
     u8 _padA5[3];                        // 0xA5 - padding before mCur
     CCur18 mCur;                         // 0xA8

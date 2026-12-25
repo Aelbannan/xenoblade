@@ -65,7 +65,7 @@ CMenuGetItemMulti::CMenuGetItemMulti(CScn* scn, u32 item0, u32 item1,
     mWindowPaneIndex = 1;
     mConfirmPending = 0;
     mHasItemData = hasItemData;
-    mMoveState = 0;
+    mMoveState = MOVE_STATE_LOADING;
     field_1FC = 0;
     mPadInputLockout = 0;
     mPauseItemMenuFlag = pauseItemMenu;
@@ -93,7 +93,7 @@ CMenuGetItemMulti::CMenuGetItemMulti(CScn* scn, const CItemFour& items)
     mWindowPaneIndex = 1;
     mConfirmPending = 0;
     mHasItemData = 0;
-    mMoveState = 0;
+    mMoveState = MOVE_STATE_LOADING;
     field_1FC = 0;
     mPadInputLockout = 0;
     mPauseItemMenuFlag = 1;
@@ -120,12 +120,12 @@ static bool GetItemMulti_CanStoreItem(u16 id, u32 kind) {
     u16 cat = kind != 0 ? kind : BdatGetItemType(id);
     BdatGetItemId(id);
     switch (cat) {
-    case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9:
+    case ITEM_KIND_WEAPON: case ITEM_KIND_GEM: case ITEM_KIND_HEAD: case ITEM_KIND_BODY: case ITEM_KIND_ARM: case ITEM_KIND_WAIST: case ITEM_KIND_LEGG: case ITEM_KIND_CRYSTAL:
         if (CItemBlock::countEmpty(cat) != 0) {
             return true;
         }
         break;
-    case 10: case 11: case 12: case 13: {
+    case ITEM_KIND_COLLECT: case ITEM_KIND_MATERIAL: case ITEM_KIND_VALUABLE: case ITEM_KIND_ARTS: {
         int count = CItemBlock::getFamilyCount(id);
         if (count >= 1) {
             if (count < 99) {
@@ -341,24 +341,24 @@ void CMenuGetItemMulti::Init() {
 
                 const char* textureName = "mf00_com00_dmy.tpl";
                 switch ((entry->mBits >> 16) & 0xf) {
-                case 2: textureName = "mf00_reg20_cat00.tpl"; break;
-                case 3: textureName = "mf00_reg20_cat07.tpl"; break;
-                case 4: textureName = "mf00_reg20_cat01.tpl"; break;
-                case 5: textureName = "mf00_reg20_cat02.tpl"; break;
-                case 6: textureName = "mf00_reg20_cat03.tpl"; break;
-                case 7: textureName = "mf00_reg20_cat04.tpl"; break;
-                case 8: textureName = "mf00_reg20_cat05.tpl"; break;
-                case 9: textureName = "mf00_reg20_cat06.tpl"; break;
-                case 10: textureName = "mf00_reg20_cat09.tpl"; break;
-                case 11: {
+                case ITEM_KIND_WEAPON: textureName = "mf00_reg20_cat00.tpl"; break;
+                case ITEM_KIND_GEM: textureName = "mf00_reg20_cat07.tpl"; break;
+                case ITEM_KIND_HEAD: textureName = "mf00_reg20_cat01.tpl"; break;
+                case ITEM_KIND_BODY: textureName = "mf00_reg20_cat02.tpl"; break;
+                case ITEM_KIND_ARM: textureName = "mf00_reg20_cat03.tpl"; break;
+                case ITEM_KIND_WAIST: textureName = "mf00_reg20_cat04.tpl"; break;
+                case ITEM_KIND_LEGG: textureName = "mf00_reg20_cat05.tpl"; break;
+                case ITEM_KIND_CRYSTAL: textureName = "mf00_reg20_cat06.tpl"; break;
+                case ITEM_KIND_COLLECT: textureName = "mf00_reg20_cat09.tpl"; break;
+                case ITEM_KIND_MATERIAL: {
                     BdatHeader* materialTbl = ::cf::CfBdat::spItmMaterialListFileData;
                     bool rare = GetItemMulti_GetFlag(materialTbl, "rare",
                                                      BdatGetItemId(entry->mBits >> 20));
                     textureName = rare ? "mf00_reg20_cat12.tpl" : "mf00_reg20_cat10.tpl";
                     break;
                 }
-                case 12: textureName = "mf00_reg20_cat11.tpl"; break;
-                case 13: textureName = "mf00_reg20_cat08.tpl"; break;
+                case ITEM_KIND_VALUABLE: textureName = "mf00_reg20_cat11.tpl"; break;
+                case ITEM_KIND_ARTS: textureName = "mf00_reg20_cat08.tpl"; break;
                 }
                 nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
                 void* itemTexture = accessor->GetResource(
@@ -378,12 +378,12 @@ void CMenuGetItemMulti::Init() {
                 PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiPaneColor08, &gItemMultiPaneColor09);
 
                 switch ((int)((entry->mBits >> 16) & 0xF)) {
-                case 2:
-                case 4:
-                case 5:
-                case 6:
-                case 7:
-                case 8:
+                case ITEM_KIND_WEAPON:
+                case ITEM_KIND_HEAD:
+                case ITEM_KIND_BODY:
+                case ITEM_KIND_ARM:
+                case ITEM_KIND_WAIST:
+                case ITEM_KIND_LEGG:
                     {
                         u32 slotCount = (u8)entry->getImpl()->getSlotNum(entry);
                         if (slotCount != 0) {
@@ -404,8 +404,8 @@ void CMenuGetItemMulti::Init() {
                         }
                     }
                     break;
-                case 3:
-                case 9:
+                case ITEM_KIND_GEM:
+                case ITEM_KIND_CRYSTAL:
                     {
                         u16 rankCount = (u16)entry->getImpl()->getRank(entry);
                         LayoutSetTextBoxFmtValue(mLayout, itemPaneName,
@@ -454,13 +454,13 @@ void CMenuGetItemMulti::Init() {
                         mVisibleItemCount + 1);
                 LayoutSetTextBoxFmtValue(mLayout, initialTextPaneName, BuildItemNameStr(itemId), 0);
                 u32 special = 0;
-                if (category != 3 && category != 9) {
+                if (category != ITEM_KIND_GEM && category != ITEM_KIND_CRYSTAL) {
                     u32 hit = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
                                                 "item_keep",
                                                 itemId);
                     special = hit != 0;
                 }
-                if (category == 12 || special != 0) {
+                if (category == ITEM_KIND_VALUABLE || special != 0) {
                     mHasSpecialItem = 1;
                 }
                 if (!GetItemMulti_CanStoreItem(itemId, 0)) {
@@ -478,23 +478,23 @@ void CMenuGetItemMulti::Init() {
 
             const char* textureName = "mf00_com00_dmy.tpl";
             switch (category) {
-            case 2: textureName = "mf00_reg20_cat00.tpl"; break;
-            case 3: textureName = "mf00_reg20_cat07.tpl"; break;
-            case 4: textureName = "mf00_reg20_cat01.tpl"; break;
-            case 5: textureName = "mf00_reg20_cat02.tpl"; break;
-            case 6: textureName = "mf00_reg20_cat03.tpl"; break;
-            case 7: textureName = "mf00_reg20_cat04.tpl"; break;
-            case 8: textureName = "mf00_reg20_cat05.tpl"; break;
-            case 9: textureName = "mf00_reg20_cat06.tpl"; break;
-            case 10: textureName = "mf00_reg20_cat09.tpl"; break;
-            case 11: {
+            case ITEM_KIND_WEAPON: textureName = "mf00_reg20_cat00.tpl"; break;
+            case ITEM_KIND_GEM: textureName = "mf00_reg20_cat07.tpl"; break;
+            case ITEM_KIND_HEAD: textureName = "mf00_reg20_cat01.tpl"; break;
+            case ITEM_KIND_BODY: textureName = "mf00_reg20_cat02.tpl"; break;
+            case ITEM_KIND_ARM: textureName = "mf00_reg20_cat03.tpl"; break;
+            case ITEM_KIND_WAIST: textureName = "mf00_reg20_cat04.tpl"; break;
+            case ITEM_KIND_LEGG: textureName = "mf00_reg20_cat05.tpl"; break;
+            case ITEM_KIND_CRYSTAL: textureName = "mf00_reg20_cat06.tpl"; break;
+            case ITEM_KIND_COLLECT: textureName = "mf00_reg20_cat09.tpl"; break;
+            case ITEM_KIND_MATERIAL: {
                 BdatHeader* materialTbl = ::cf::CfBdat::spItmMaterialListFileData;
                 bool rare = GetItemMulti_GetFlag(materialTbl, "rare", tableId);
                 textureName = rare ? "mf00_reg20_cat12.tpl" : "mf00_reg20_cat10.tpl";
                 break;
             }
-            case 12: textureName = "mf00_reg20_cat11.tpl"; break;
-            case 13: textureName = "mf00_reg20_cat08.tpl"; break;
+            case ITEM_KIND_VALUABLE: textureName = "mf00_reg20_cat11.tpl"; break;
+            case ITEM_KIND_ARTS: textureName = "mf00_reg20_cat08.tpl"; break;
             }
             nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
             void* itemTexture = accessor->GetResource(
@@ -515,12 +515,12 @@ void CMenuGetItemMulti::Init() {
                          &gItemMultiPaneColor09);
 
             switch (category) {
-            case 2:
-            case 4:
-            case 5:
-            case 6:
-            case 7:
-            case 8:
+            case ITEM_KIND_WEAPON:
+            case ITEM_KIND_HEAD:
+            case ITEM_KIND_BODY:
+            case ITEM_KIND_ARM:
+            case ITEM_KIND_WAIST:
+            case ITEM_KIND_LEGG:
                 {
                     u8 slotCount = BdatGetU8Direct(
                         itemTable, "jwl_slot", (u16)tableId);
@@ -543,8 +543,8 @@ void CMenuGetItemMulti::Init() {
                     }
                 }
                 break;
-            case 3:
-            case 9:
+            case ITEM_KIND_GEM:
+            case ITEM_KIND_CRYSTAL:
                 {
                     u8 rankCount = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
                                                   "rankType", itemId);
@@ -655,38 +655,38 @@ void CMenuGetItemMulti::Move() {
     }
 
     switch (mMoveState) {
-    case 0:  // window ready: show the item-select cursor
+    case MOVE_STATE_LOADING:  // window ready: show the item-select cursor
         if (mSystemWindow.isReady() == 0) break;
         if (gpItemMultiSkillBdat == 0) break;
-        mMoveState = 1;
+        mMoveState = MOVE_STATE_OPENING;
         playUISound(0x2d);
         break;
-    case 1:  // opening animation: position the cursor on the active item
+    case MOVE_STATE_OPENING:  // opening animation: position the cursor on the active item
         if (advanceAnimTransform(mAnim, 1.0f) == 0) break;
         mCursor.SetVisible(1);
         SetCursorToSelection();
-        mMoveState = 2;
+        mMoveState = MOVE_STATE_SELECT;
         break;
-    case 2:  // idle: pad-input handler
+    case MOVE_STATE_SELECT:  // idle: pad-input handler
         HandlePad();
         break;
-    case 3:  // closing animation: flag the fade-out
+    case MOVE_STATE_CLOSING:  // closing animation: flag the fade-out
         if (AnimRewindFrame(mAnim, 1.0f) == 0) break;
         mRemoveRequest = 1;
         break;
-    case 4:  // closing: teardown handler
+    case MOVE_STATE_TAKE_ITEM:  // closing: teardown handler
         PruneEntries();
         break;
-    case 5:  // window active: cursor follows the slot selection
+    case MOVE_STATE_OPENING_FULL:  // window active: cursor follows the slot selection
         if (mSystemWindow.isIdle() == 0) break;
         mCursor.SetVisible(1);
         SetCursorToWindowPane();
-        mMoveState = 6;
+        mMoveState = MOVE_STATE_ASK_FULL;
         break;
-    case 6:  // window selection: pad-input handler
+    case MOVE_STATE_ASK_FULL:  // window selection: pad-input handler
         HandleWindowPadOnce();
         break;
-    case 7:  // confirm selection: open the item menu for the active item
+    case MOVE_STATE_CLOSING_FULL:  // confirm selection: open the item menu for the active item
         if (mSystemWindow.isIdle() == 0) break;
         if (mConfirmPending != 0) {
             u32 cat;
@@ -696,38 +696,38 @@ void CMenuGetItemMulti::Move() {
                 cat = BdatGetItemType(mVisibleItemIds[mMaxVisibleItems]) & 0xff;
             }
             CUICfManager::queueItemMenu((u8)cat, nullptr, mPauseItemMenuFlag);
-            mMoveState = 0xb;
+            mMoveState = MOVE_STATE_ITEM_MENU;
             mConfirmPending = 0;
         } else {
             mCursor.SetVisible(1);
-            mMoveState = 2;
+            mMoveState = MOVE_STATE_SELECT;
         }
         break;
-    case 8:  // window active (alt): cursor follows the slot selection
+    case MOVE_STATE_OPENING_LEAVE:  // window active (alt): cursor follows the slot selection
         if (mSystemWindow.isIdle() == 0) break;
         mCursor.SetVisible(1);
         SetCursorToWindowPane();
-        mMoveState = 9;
+        mMoveState = MOVE_STATE_ASK_LEAVE;
         break;
-    case 9:  // window selection (alt): pad-input handler
+    case MOVE_STATE_ASK_LEAVE:  // window selection (alt): pad-input handler
         HandleWindowPadAuto();
         break;
-    case 10: // confirm from slot state: reopen or confirm
+    case MOVE_STATE_CLOSING_LEAVE: // confirm from slot state: reopen or confirm
         if (mSystemWindow.isIdle() == 0) break;
         if (mWindowPaneIndex == 0) {
-            mMoveState = 3;
+            mMoveState = MOVE_STATE_CLOSING;
             playUISound(0x89);
         } else {
             mCursor.SetVisible(1);
-            mMoveState = 2;
+            mMoveState = MOVE_STATE_SELECT;
         }
         break;
-    case 11: // menu closing: reposition the cursor on the active item
+    case MOVE_STATE_ITEM_MENU: // menu closing: reposition the cursor on the active item
         if (CMenuItem::isCreated() != 0) break;
         mCursor.SetVisible(1);
         RefreshList();
         SetCursorToSelection();
-        mMoveState = 2;
+        mMoveState = MOVE_STATE_SELECT;
         break;
     }
 
@@ -856,11 +856,11 @@ void CMenuGetItemMulti::RefreshList() {
                 u32 raw = entry->mBits;
                 u32 cat2 = (raw >> 16) & 0xF;
                 int special2 = 0;
-                if (cat2 != 3 && cat2 != 9) {
+                if (cat2 != ITEM_KIND_GEM && cat2 != ITEM_KIND_CRYSTAL) {
                     special2 = GetItemMulti_GetFlag(::cf::CfBdat::spItmItemListFileData, "item_keep",
                                                     raw >> 20);
                 }
-                if (cat2 == 12 || special2 != 0) {
+                if (cat2 == ITEM_KIND_VALUABLE || special2 != 0) {
                     mHasSpecialItem = 1;
                 }
             } else {
@@ -876,16 +876,16 @@ void CMenuGetItemMulti::RefreshList() {
 
             char* textureName = "mf00_com00_dmy.tpl";
             switch ((entry->mBits >> 16) & 0xF) {
-            case 2: textureName = "mf00_reg20_cat00.tpl"; break;
-            case 3: textureName = "mf00_reg20_cat07.tpl"; break;
-            case 4: textureName = "mf00_reg20_cat01.tpl"; break;
-            case 5: textureName = "mf00_reg20_cat02.tpl"; break;
-            case 6: textureName = "mf00_reg20_cat03.tpl"; break;
-            case 7: textureName = "mf00_reg20_cat04.tpl"; break;
-            case 8: textureName = "mf00_reg20_cat05.tpl"; break;
-            case 9: textureName = "mf00_reg20_cat06.tpl"; break;
-            case 10: textureName = "mf00_reg20_cat09.tpl"; break;
-            case 11: {
+            case ITEM_KIND_WEAPON: textureName = "mf00_reg20_cat00.tpl"; break;
+            case ITEM_KIND_GEM: textureName = "mf00_reg20_cat07.tpl"; break;
+            case ITEM_KIND_HEAD: textureName = "mf00_reg20_cat01.tpl"; break;
+            case ITEM_KIND_BODY: textureName = "mf00_reg20_cat02.tpl"; break;
+            case ITEM_KIND_ARM: textureName = "mf00_reg20_cat03.tpl"; break;
+            case ITEM_KIND_WAIST: textureName = "mf00_reg20_cat04.tpl"; break;
+            case ITEM_KIND_LEGG: textureName = "mf00_reg20_cat05.tpl"; break;
+            case ITEM_KIND_CRYSTAL: textureName = "mf00_reg20_cat06.tpl"; break;
+            case ITEM_KIND_COLLECT: textureName = "mf00_reg20_cat09.tpl"; break;
+            case ITEM_KIND_MATERIAL: {
                 BdatHeader* materialTbl = ::cf::CfBdat::spItmMaterialListFileData;
                 bool rare = GetItemMulti_GetFlag(materialTbl, "rare",
                                                  BdatGetItemId(entry->mBits >> 20));
@@ -895,8 +895,8 @@ void CMenuGetItemMulti::RefreshList() {
                 }
                 break;
             }
-            case 12: textureName = "mf00_reg20_cat11.tpl"; break;
-            case 13: textureName = "mf00_reg20_cat08.tpl"; break;
+            case ITEM_KIND_VALUABLE: textureName = "mf00_reg20_cat11.tpl"; break;
+            case ITEM_KIND_ARTS: textureName = "mf00_reg20_cat08.tpl"; break;
             }
             void* itemTexture = CUICfManager::getArcResourceAccessor()->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, textureName, NULL);
@@ -915,12 +915,12 @@ void CMenuGetItemMulti::RefreshList() {
                          &gItemMultiPaneColor09);
 
             switch ((int)((entry->mBits >> 16) & 0xF)) {
-            case 2:
-            case 4:
-            case 5:
-            case 6:
-            case 7:
-            case 8: {
+            case ITEM_KIND_WEAPON:
+            case ITEM_KIND_HEAD:
+            case ITEM_KIND_BODY:
+            case ITEM_KIND_ARM:
+            case ITEM_KIND_WAIST:
+            case ITEM_KIND_LEGG: {
                 u8 slotCount = (u8)entry->getImpl()->getSlotNum(entry);
                 if (slotCount != 0) {
                     LayoutSetTextBoxFmtValue(mLayout, paneName, getGemSlotMarkText(), 0);
@@ -940,8 +940,8 @@ void CMenuGetItemMulti::RefreshList() {
                 }
                 break;
             }
-            case 3:
-            case 9: {
+            case ITEM_KIND_GEM:
+            case ITEM_KIND_CRYSTAL: {
                 u16 rankCount = (u16)entry->getImpl()->getRank(entry);
                 LayoutSetTextBoxFmtValue(mLayout, paneName,
                                BdatTouchStringCell("MNU_item",
@@ -981,10 +981,10 @@ void CMenuGetItemMulti::RefreshList() {
                 mPaneVisible[i] = GetItemMulti_CanStoreItem(itemId, 0) == 0;
 
                 int keep = 0;
-                if (category != 3 && category != 9) {
+                if (category != ITEM_KIND_GEM && category != ITEM_KIND_CRYSTAL) {
                     keep = GetItemMulti_GetFlag(::cf::CfBdat::spItmItemListFileData, "item_keep", itemId);
                 }
-                if (category == 12 || keep != 0) {
+                if (category == ITEM_KIND_VALUABLE || keep != 0) {
                     mHasSpecialItem = 1;
                 }
             }
@@ -1000,16 +1000,16 @@ void CMenuGetItemMulti::RefreshList() {
 
             char* textureName = "mf00_com00_dmy.tpl";
             switch (category) {
-            case 2: textureName = "mf00_reg20_cat00.tpl"; break;
-            case 3: textureName = "mf00_reg20_cat07.tpl"; break;
-            case 4: textureName = "mf00_reg20_cat01.tpl"; break;
-            case 5: textureName = "mf00_reg20_cat02.tpl"; break;
-            case 6: textureName = "mf00_reg20_cat03.tpl"; break;
-            case 7: textureName = "mf00_reg20_cat04.tpl"; break;
-            case 8: textureName = "mf00_reg20_cat05.tpl"; break;
-            case 9: textureName = "mf00_reg20_cat06.tpl"; break;
-            case 10: textureName = "mf00_reg20_cat09.tpl"; break;
-            case 11: {
+            case ITEM_KIND_WEAPON: textureName = "mf00_reg20_cat00.tpl"; break;
+            case ITEM_KIND_GEM: textureName = "mf00_reg20_cat07.tpl"; break;
+            case ITEM_KIND_HEAD: textureName = "mf00_reg20_cat01.tpl"; break;
+            case ITEM_KIND_BODY: textureName = "mf00_reg20_cat02.tpl"; break;
+            case ITEM_KIND_ARM: textureName = "mf00_reg20_cat03.tpl"; break;
+            case ITEM_KIND_WAIST: textureName = "mf00_reg20_cat04.tpl"; break;
+            case ITEM_KIND_LEGG: textureName = "mf00_reg20_cat05.tpl"; break;
+            case ITEM_KIND_CRYSTAL: textureName = "mf00_reg20_cat06.tpl"; break;
+            case ITEM_KIND_COLLECT: textureName = "mf00_reg20_cat09.tpl"; break;
+            case ITEM_KIND_MATERIAL: {
                 bool rare = GetItemMulti_GetFlag(::cf::CfBdat::spItmMaterialListFileData, "rare", tableId);
                 textureName = "mf00_reg20_cat10.tpl";
                 if (rare) {
@@ -1017,8 +1017,8 @@ void CMenuGetItemMulti::RefreshList() {
                 }
                 break;
             }
-            case 12: textureName = "mf00_reg20_cat11.tpl"; break;
-            case 13: textureName = "mf00_reg20_cat08.tpl"; break;
+            case ITEM_KIND_VALUABLE: textureName = "mf00_reg20_cat11.tpl"; break;
+            case ITEM_KIND_ARTS: textureName = "mf00_reg20_cat08.tpl"; break;
             }
             void* itemTexture = CUICfManager::getArcResourceAccessor()->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, textureName, NULL);
@@ -1037,12 +1037,12 @@ void CMenuGetItemMulti::RefreshList() {
                          &gItemMultiPaneColor09);
 
             switch (category) {
-            case 2:
-            case 4:
-            case 5:
-            case 6:
-            case 7:
-            case 8: {
+            case ITEM_KIND_WEAPON:
+            case ITEM_KIND_HEAD:
+            case ITEM_KIND_BODY:
+            case ITEM_KIND_ARM:
+            case ITEM_KIND_WAIST:
+            case ITEM_KIND_LEGG: {
                 u8 slotCount = BdatGetU8Direct(itemTable, "jwl_slot",
                                              tableId);
                 if (slotCount != 0) {
@@ -1062,8 +1062,8 @@ void CMenuGetItemMulti::RefreshList() {
                 }
                 break;
             }
-            case 3:
-            case 9: {
+            case ITEM_KIND_GEM:
+            case ITEM_KIND_CRYSTAL: {
                 u8 rankCount = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType",
                                              itemId);
                 LayoutSetTextBoxFmtValue(mLayout, paneName,
@@ -1163,26 +1163,26 @@ void CMenuGetItemMulti::ShowDetail(u16 itemId, CItemData* data) {
         setLayoutTextBoxNumber(mLayout, "txt_havenum", CItemBlock::getFamilyCount((data != 0) ? data->getId() : itemId));
         u8 cat = (data != 0) ? data->getKind() : BdatGetItemType(itemId);
         switch (cat) {
-        case 2:
+        case ITEM_KIND_WEAPON:
             ShowEquipped(itemId, data);
             break;
-        case 4:
-        case 5:
-        case 6:
-        case 7:
-        case 8:
+        case ITEM_KIND_HEAD:
+        case ITEM_KIND_BODY:
+        case ITEM_KIND_ARM:
+        case ITEM_KIND_WAIST:
+        case ITEM_KIND_LEGG:
             ShowEntryDetailPanes(itemId, data);
             break;
-        case 3:
+        case ITEM_KIND_GEM:
             ShowItemRank(itemId, data);
             break;
-        case 9:
+        case ITEM_KIND_CRYSTAL:
             FillEntryRankPane(data);
             break;
-        case 10:
+        case ITEM_KIND_COLLECT:
             ShowIdCategoryPanes(itemId);
             break;
-        case 13:
+        case ITEM_KIND_ARTS:
             ShowCat13(itemId);
             break;
         }
@@ -1340,7 +1340,7 @@ void CMenuGetItemMulti::ShowEquipped(u16 itemId,
     u8 flags = BdatGetU8Direct(font, "flag", (u16)tableId);
 
     if ((flags & 4) != 0) {
-        cf::CtrlObjectParamEntry* mgr = cf::CtrlObjectParamWork::getCharEntry(1);
+        cf::CtrlObjectParamEntry* mgr = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK);
         w1 = 1.4f * (f32)(int)(w1 * (u16)mgr->getTableLevel());
         w2 = 1.5f * (f32)(int)(w2 * (u16)mgr->getTableLevel());
         if (w1 >= 999) {
@@ -1977,7 +1977,7 @@ void CMenuGetItemMulti::HandlePad() {
         }
         if (mMaxVisibleItems == 5) {
             if (mHasSpecialItem == 0) {
-                mMoveState = 8;
+                mMoveState = MOVE_STATE_OPENING_LEAVE;
                 char* n1 = BdatTouchStringCell("MNU_sysmes", "name", 0x1c);
                 char* n2 = BdatTouchStringCell("MNU_sysmes", "name", 0x1d);
                 char* n3 = BdatTouchStringCell("MNU_sysmes", "name", 0x1e);
@@ -1993,7 +1993,7 @@ void CMenuGetItemMulti::HandlePad() {
             }
             return;
         }
-        mMoveState = 4;
+        mMoveState = MOVE_STATE_TAKE_ITEM;
         playUISound(3);
         return;
     }
@@ -2211,10 +2211,10 @@ void CMenuGetItemMulti::PruneEntries() {
         SetCursorToSelection();
         if (mVisibleItemCount == 0) {
             mCursor.SetVisible(0);
-            mMoveState = 3;
+            mMoveState = MOVE_STATE_CLOSING;
             playUISound(0x89);
         } else {
-            mMoveState = 2;
+            mMoveState = MOVE_STATE_SELECT;
         }
         return;
     }
@@ -2233,17 +2233,17 @@ void CMenuGetItemMulti::PruneEntries() {
             SetCursorToSelection();
             if (mVisibleItemCount == 0) {
                 mCursor.SetVisible(0);
-                mMoveState = 3;
+                mMoveState = MOVE_STATE_CLOSING;
                 playUISound(0x89);
             } else {
-                mMoveState = 2;
+                mMoveState = MOVE_STATE_SELECT;
             }
             return;
         }
         u8 cat = entry->mWord.mKind;
-        if (cat >= 10 && cat <= 13) {
+        if (cat >= ITEM_KIND_COLLECT && cat <= ITEM_KIND_ARTS) {
             if ((int)CItemBlock::getFamilyCount(entry->mWord.mId) >= 99) {
-                mMoveState = 2;
+                mMoveState = MOVE_STATE_SELECT;
                 char* name = BdatTouchStringCell("MNU_sysmes",
                                            "name", 3);
                 mSystemWindow.switchKindPane(0);
@@ -2252,7 +2252,7 @@ void CMenuGetItemMulti::PruneEntries() {
                 mSystemWindow.openPhase1();
                 mCursor.SetVisible(0);
             } else {
-                mMoveState = 5;
+                mMoveState = MOVE_STATE_OPENING_FULL;
                 char* n2 = BdatTouchStringCell("MNU_sysmes",
                                          "name", 2);
                 char* n4 = BdatTouchStringCell("MNU_sysmes",
@@ -2268,7 +2268,7 @@ void CMenuGetItemMulti::PruneEntries() {
                 mWindowPaneIndex = 1;
             }
         } else {
-            mMoveState = 5;
+            mMoveState = MOVE_STATE_OPENING_FULL;
             char* n2 = BdatTouchStringCell("MNU_sysmes",
                                      "name", 2);
             char* n4 = BdatTouchStringCell("MNU_sysmes",
@@ -2298,17 +2298,17 @@ void CMenuGetItemMulti::PruneEntries() {
         SetCursorToSelection();
         if (mVisibleItemCount == 0) {
             mCursor.SetVisible(0);
-            mMoveState = 3;
+            mMoveState = MOVE_STATE_CLOSING;
             playUISound(0x89);
         } else {
-            mMoveState = 2;
+            mMoveState = MOVE_STATE_SELECT;
         }
         return;
     }
     u8 cat = BdatGetItemType(id);
-    if (cat >= 10 && cat <= 13) {
+    if (cat >= ITEM_KIND_COLLECT && cat <= ITEM_KIND_ARTS) {
         if ((int)CItemBlock::getFamilyCount(id) >= 99) {
-            mMoveState = 2;
+            mMoveState = MOVE_STATE_SELECT;
             char* name = BdatTouchStringCell("MNU_sysmes",
                                        "name", 3);
             mSystemWindow.switchKindPane(0);
@@ -2317,7 +2317,7 @@ void CMenuGetItemMulti::PruneEntries() {
             mSystemWindow.openPhase1();
             mCursor.SetVisible(0);
         } else {
-            mMoveState = 5;
+            mMoveState = MOVE_STATE_OPENING_FULL;
             char* n2 = BdatTouchStringCell("MNU_sysmes",
                                      "name", 2);
             char* n4 = BdatTouchStringCell("MNU_sysmes",
@@ -2333,7 +2333,7 @@ void CMenuGetItemMulti::PruneEntries() {
             mWindowPaneIndex = 1;
         }
     } else {
-        mMoveState = 5;
+        mMoveState = MOVE_STATE_OPENING_FULL;
         char* n2 = BdatTouchStringCell("MNU_sysmes",
                                  "name", 2);
         char* n4 = BdatTouchStringCell("MNU_sysmes",
@@ -2373,13 +2373,13 @@ void CMenuGetItemMulti::HandleWindowPadOnce() {
         if (mWindowPaneIndex == 0) {
             mConfirmPending = 1;
         }
-        mMoveState = 0x7;
+        mMoveState = MOVE_STATE_CLOSING_FULL;
         mSystemWindow.advancePhase3();
         mCursor.SetVisible(0);
         SetCursorToSelection();
         playUISound(3);
     } else if (down) {
-        mMoveState = 0x7;
+        mMoveState = MOVE_STATE_CLOSING_FULL;
         mSystemWindow.advancePhase3();
         mCursor.SetVisible(0);
         SetCursorToSelection();
@@ -2421,13 +2421,13 @@ void CMenuGetItemMulti::HandleWindowPadAuto() {
     }
 
     if (up) {
-        mMoveState = 0xa;
+        mMoveState = MOVE_STATE_CLOSING_LEAVE;
         mSystemWindow.advancePhase3();
         mCursor.SetVisible(0);
         SetCursorToSelection();
         playUISound(3);
     } else if (down) {
-        mMoveState = 0xa;
+        mMoveState = MOVE_STATE_CLOSING_LEAVE;
         mSystemWindow.advancePhase3();
         mCursor.SetVisible(0);
         SetCursorToSelection();

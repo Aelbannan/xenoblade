@@ -35,5 +35,13 @@ public:
     /* 0x78 */ u32 mField78;
     /* 0x7C */ nw4r::lyt::Layout* mLayout;
     /* 0x80 */ nw4r::lyt::AnimTransform* mAnim;
+    // mState (name-guess)
+    enum State {
+        STATE_CLOSED = 0,
+        STATE_OPENING = 1,
+        STATE_OPEN = 2,
+        STATE_CLOSING = 3
+    };
+
     /* 0x84 */ u8 mState;
 }; // size: 0x88

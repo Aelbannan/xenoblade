@@ -19,6 +19,7 @@
 #include "kyoshin/CBgTexApi.hpp"
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/cf/CItem.hpp" // ItemKind
 
 CMenuGCItem* CMenuGCItem::sInstance;
 
@@ -40,18 +41,18 @@ void CMenuGCItem::Init() {
     mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_GAME_CLEAR, 0, mScene, 1);
     mItemBoxGrid.ClearListSlots();
     if (mArg == 0) {
-        mItemBoxGrid.PushToList(2);
-        mItemBoxGrid.PushToList(4);
-        mItemBoxGrid.PushToList(5);
-        mItemBoxGrid.PushToList(6);
-        mItemBoxGrid.PushToList(7);
-        mItemBoxGrid.PushToList(8);
-        mItemBoxGrid.PushToList(11);
-        mItemBoxGrid.PushToList(13);
-        mItemBoxGrid.PushToList(12);
-        mItemBoxGrid.PushToList(3);
-        mItemBoxGrid.PushToList(9);
-        mItemBoxGrid.PushToList(10);
+        mItemBoxGrid.PushToList(ITEM_KIND_WEAPON);
+        mItemBoxGrid.PushToList(ITEM_KIND_HEAD);
+        mItemBoxGrid.PushToList(ITEM_KIND_BODY);
+        mItemBoxGrid.PushToList(ITEM_KIND_ARM);
+        mItemBoxGrid.PushToList(ITEM_KIND_WAIST);
+        mItemBoxGrid.PushToList(ITEM_KIND_LEGG);
+        mItemBoxGrid.PushToList(ITEM_KIND_MATERIAL);
+        mItemBoxGrid.PushToList(ITEM_KIND_ARTS);
+        mItemBoxGrid.PushToList(ITEM_KIND_VALUABLE);
+        mItemBoxGrid.PushToList(ITEM_KIND_GEM);
+        mItemBoxGrid.PushToList(ITEM_KIND_CRYSTAL);
+        mItemBoxGrid.PushToList(ITEM_KIND_COLLECT);
     } else {
         mItemBoxGrid.PushToList(mArg);
     }

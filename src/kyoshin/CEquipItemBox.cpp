@@ -85,12 +85,12 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 kind, u8 pcId, u8 hi) {
                                     cf::CtrlObjectParamEntry* chara = cf::CtrlObjectParamWork::getCharEntry(pc);
                                     s16 equipCheck = 0;
                                     switch (slotCat) {
-                                    case 2: equipCheck = chara->equip.items[5]; break;
-                                    case 4: equipCheck = chara->equip.items[0]; break;
-                                    case 5: equipCheck = chara->equip.items[1]; break;
-                                    case 6: equipCheck = chara->equip.items[2]; break;
-                                    case 7: equipCheck = chara->equip.items[3]; break;
-                                    case 8: equipCheck = chara->equip.items[4]; break;
+                                    case ITEM_KIND_WEAPON: equipCheck = chara->equip.items[5]; break;
+                                    case ITEM_KIND_HEAD: equipCheck = chara->equip.items[0]; break;
+                                    case ITEM_KIND_BODY: equipCheck = chara->equip.items[1]; break;
+                                    case ITEM_KIND_ARM: equipCheck = chara->equip.items[2]; break;
+                                    case ITEM_KIND_WAIST: equipCheck = chara->equip.items[3]; break;
+                                    case ITEM_KIND_LEGG: equipCheck = chara->equip.items[4]; break;
                                     }
                                     if (equipCheck == m) {
                                         cell->mOwnerPc = pc;
@@ -126,22 +126,22 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 kind, u8 pcId, u8 hi) {
             if (pcId != 0) {
                 BdatHeader* table = NULL;
                 switch (kind) {
-                case 2: table = ::cf::CfBdat::spItmWpnListFileData; break;
-                case 4: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                case 5: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                case 6: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                case 7: table = ::cf::CfBdat::spItmEquipListFileData; break;
-                case 8: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                case ITEM_KIND_WEAPON: table = ::cf::CfBdat::spItmWpnListFileData; break;
+                case ITEM_KIND_HEAD: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                case ITEM_KIND_BODY: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                case ITEM_KIND_ARM: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                case ITEM_KIND_WAIST: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                case ITEM_KIND_LEGG: table = ::cf::CfBdat::spItmEquipListFileData; break;
                 }
                 char buf[0x20];
-                if (kind == 2) {
+                if (kind == ITEM_KIND_WEAPON) {
                     sprintf(buf, "equip_pc%d", pcId);
                 } else {
                     sprintf(buf, "pc%d", pcId);
                 }
                 if (BdatGetU8Direct(table, buf, BdatGetItemId(obj->mBits >> 20)) != 0) cell->mEquipable = 1;
-                if (kind == 2 && pcId == 0xb && (obj->mBits >> 20) == 0x4c) cell->mEquipable = 1;
-                if (kind != 2) {
+                if (kind == ITEM_KIND_WEAPON && pcId == 0xb && (obj->mBits >> 20) == 0x4c) cell->mEquipable = 1;
+                if (kind != ITEM_KIND_WEAPON) {
                     // Heavy and medium armor need their equip skill.
                     BdatHeader* armors = ::cf::CfBdat::spItmEquipListFileData;
                     u8 armType = BdatGetU8Direct(armors, "arm_type", BdatGetItemId(obj->mBits >> 20));
@@ -158,12 +158,12 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 kind, u8 pcId, u8 hi) {
                 cf::CtrlObjectParamEntry* chara = cf::CtrlObjectParamWork::getCharEntry(pc);
                 s16 equipCheck = 0;
                 switch (kind) {
-                case 2: equipCheck = chara->equip.items[5]; break;
-                case 4: equipCheck = chara->equip.items[0]; break;
-                case 5: equipCheck = chara->equip.items[1]; break;
-                case 6: equipCheck = chara->equip.items[2]; break;
-                case 7: equipCheck = chara->equip.items[3]; break;
-                case 8: equipCheck = chara->equip.items[4]; break;
+                case ITEM_KIND_WEAPON: equipCheck = chara->equip.items[5]; break;
+                case ITEM_KIND_HEAD: equipCheck = chara->equip.items[0]; break;
+                case ITEM_KIND_BODY: equipCheck = chara->equip.items[1]; break;
+                case ITEM_KIND_ARM: equipCheck = chara->equip.items[2]; break;
+                case ITEM_KIND_WAIST: equipCheck = chara->equip.items[3]; break;
+                case ITEM_KIND_LEGG: equipCheck = chara->equip.items[4]; break;
                 }
                 if (equipCheck == cell->id) {
                     cell->mEquipped = 1;
@@ -281,12 +281,12 @@ s8 CEquipItemGrid::chkEIBEquip(u16 index) {
         CItemData* obj = CItemBlock::getKindItem(cat, item->id);
         if (obj != 0 && obj->mBits != 0) {
             switch (cat) {
-            case 2:
-            case 4:
-            case 5:
-            case 6:
-            case 7:
-            case 8: {
+            case ITEM_KIND_WEAPON:
+            case ITEM_KIND_HEAD:
+            case ITEM_KIND_BODY:
+            case ITEM_KIND_ARM:
+            case ITEM_KIND_WAIST:
+            case ITEM_KIND_LEGG: {
                 u8 count = (u8)obj->getImpl()->getSlotNum(obj);
                 if (count != 0) {
                     for (u8 i = 0; i < count; i++) {
@@ -301,7 +301,7 @@ s8 CEquipItemGrid::chkEIBEquip(u16 index) {
                 }
                 return item->mEquipped ? -1 : 0;
             }
-            case 3:
+            case ITEM_KIND_GEM:
                 return item->mEquipped ? -1 : 0;
             }
         }
@@ -386,7 +386,7 @@ char* CEquipItemGrid::fmtEIBItemName(u32 index) {
             if (obj->mBits != 0) {
                 sprintf(&mCellName[0], "%s",
                         obj->getImpl()->getName(obj));
-                if (cat == 3) {
+                if (cat == ITEM_KIND_GEM) {
                     u32 v = obj->getImpl()->getRank(obj);
                     char* str = BdatTouchStringCell("MNU_item", "name", 0x1e - ((u8)v - 1));
                     sprintf(&mCellName[0], "%s%s", &mCellName[0], str);
@@ -403,7 +403,7 @@ void CEquipItemGrid::sortEIBGridByPage() {
     sortEIBGridByCat(cat);
     u8 page = (u8)CItemBlock::getSortType(cat);
     switch (cat) {
-    case 2:
+    case ITEM_KIND_WEAPON:
         sortEIBByFlags();
         switch (page) {
         case 0:
@@ -434,11 +434,11 @@ void CEquipItemGrid::sortEIBGridByPage() {
             break;
         }
         break;
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
+    case ITEM_KIND_HEAD:
+    case ITEM_KIND_BODY:
+    case ITEM_KIND_ARM:
+    case ITEM_KIND_WAIST:
+    case ITEM_KIND_LEGG:
         sortEIBByFlags();
         switch (page) {
         case 1:
@@ -479,7 +479,7 @@ void CEquipItemGrid::sortEIBGridByPage() {
             break;
         }
         break;
-    case 3:
+    case ITEM_KIND_GEM:
         switch (page) {
         case 0:
             sortEIBByFlags();
@@ -558,13 +558,13 @@ u32 CEquipItemGrid::calcEIBCountKey(CItemData* item) {
     u16 key = BdatGetItemId(kind);
     u32 result = 0;
 
-    if (type == 3) {
+    if (type == ITEM_KIND_GEM) {
         key = item->getSkillId();
         u8 rank = item->getRank();
         u32 price = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "money", key);
         float rate = getCrystalRankRate(rank);
         result = price * rate;
-    } else if (type == 9) {
+    } else if (type == ITEM_KIND_CRYSTAL) {
         u8 rank = item->getRank();
         for (u8 i = 0; i < 4; i++) {
             u16 skill = item->getImpl()->getSlotSkillId(item, i);
@@ -574,7 +574,7 @@ u32 CEquipItemGrid::calcEIBCountKey(CItemData* item) {
                 result += 0.25f * (price * rate);
             }
         }
-    } else if (2 <= type && type <= 8) {
+    } else if (ITEM_KIND_WEAPON <= type && type <= ITEM_KIND_LEGG) {
         result = BdatGetU16Direct(LookupItemTypeTable(kind), "money", key);
         float scale = 1.0f;
         u8 count = item->getImpl()->getSlotNum(item);
@@ -606,14 +606,14 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
             u16 kindB;
             CItemData* objA = CItemBlock::getKindItem(this->cat, a->id);
             CItemData* objB = CItemBlock::getKindItem(this->cat, b->id);
-            if (cat == 3) {
+            if (cat == ITEM_KIND_GEM) {
                 u16 keyB = objB->getImpl()->getSkillId(objB);
                 u16 keyA = objA->getImpl()->getSkillId(objA);
                 if (keyA > keyB) {
                     swapEIBCells(*a, *b);
                     swapped = 1;
                 }
-            } else if (cat == 9) {
+            } else if (cat == ITEM_KIND_CRYSTAL) {
                 u32 kA = objA->IsKind9State2();
                 u32 kB = objB->IsKind9State2();
                 if ((u16)objA->getImpl()->isCylinder(objA) != 0) {
@@ -1021,7 +1021,7 @@ double CEquipItemGrid::getEIBProgress(CItemData* item) {
     u16 result = BdatGetU16Direct(g, "dmg_hi", kind);
     u8 v2 = BdatGetU8Direct(g, "flag", kind);
     if (v2 & 4) {
-        cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(1);
+        cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK);
         u16 n = obj->getTableLevel();
         result = 1.5f * (f32)(int)(result * n);
         if (result >= 0x3E7) result = 0x3E7;
@@ -1165,13 +1165,13 @@ CEquipItemBox::CEquipItemBox()
     ItemBlockSetDefaultFlags();
     mGrid = CEquipItemGrid();
     equipItemBoxEquipListFilePtr = 0;
-    CItemBlock::setSortType(2, 0);
-    CItemBlock::setSortType(4, 0);
-    CItemBlock::setSortType(5, 0);
-    CItemBlock::setSortType(6, 0);
-    CItemBlock::setSortType(7, 0);
-    CItemBlock::setSortType(8, 0);
-    CItemBlock::setSortType(3, 0);
+    CItemBlock::setSortType(ITEM_KIND_WEAPON, 0);
+    CItemBlock::setSortType(ITEM_KIND_HEAD, 0);
+    CItemBlock::setSortType(ITEM_KIND_BODY, 0);
+    CItemBlock::setSortType(ITEM_KIND_ARM, 0);
+    CItemBlock::setSortType(ITEM_KIND_WAIST, 0);
+    CItemBlock::setSortType(ITEM_KIND_LEGG, 0);
+    CItemBlock::setSortType(ITEM_KIND_GEM, 0);
 }
 
 CEquipItemBox::~CEquipItemBox() {}
@@ -1684,7 +1684,7 @@ void CEquipItemBox::handleEIBConfirm() {
             u32 msg0 = 134;
             u32 msg1 = 135;
             u32 msg2 = 136;
-            if (mTabCategories[mTabIndex] == 3) {
+            if (mTabCategories[mTabIndex] == ITEM_KIND_GEM) {
                 if (owned == 1) {
                     msg0 = 139;
                 } else if (owned == 2) {
@@ -1705,7 +1705,7 @@ void CEquipItemBox::handleEIBConfirm() {
             return;
         }
         u32 slot = mEquipTarget & 0xf;
-        if (mTabCategories[mTabIndex] == 3 && slot != grid->getEIBGemSlot(idx)) {
+        if (mTabCategories[mTabIndex] == ITEM_KIND_GEM && slot != grid->getEIBGemSlot(idx)) {
             // The crystal is set in another slot of the same member.
             mState = EIB_STATE_CONFIRM;
             char* text0 = BdatTouchStringCell("MNU_item", "name", 137);
@@ -1738,22 +1738,22 @@ void CEquipItemBox::handleEIBConfirm() {
     case 1:
     case 2:
     case 3:
-        cat = 2;
+        cat = ITEM_KIND_WEAPON;
         break;
     case 4:
-        cat = 4;
+        cat = ITEM_KIND_HEAD;
         break;
     case 5:
-        cat = 5;
+        cat = ITEM_KIND_BODY;
         break;
     case 6:
-        cat = 6;
+        cat = ITEM_KIND_ARM;
         break;
     case 7:
-        cat = 7;
+        cat = ITEM_KIND_WAIST;
         break;
     case 8:
-        cat = 8;
+        cat = ITEM_KIND_LEGG;
         break;
     }
     if (slot == 2) {
@@ -1773,24 +1773,24 @@ void CEquipItemBox::handleEIBConfirm() {
             cf::CfObjEnumList::sObjInfo* info = holder.get()->getEntryAt(0);
             if (info->object != 0) {
                 getCfObjectPc(info->object);
-                if (type != 3) {
+                if (type != ITEM_KIND_GEM) {
                     switch (type) {
-                    case 2:
+                    case ITEM_KIND_WEAPON:
                         entry->setEquipSlot5(itemId);
                         break;
-                    case 4:
+                    case ITEM_KIND_HEAD:
                         entry->setEquipSlot0(itemId);
                         break;
-                    case 5:
+                    case ITEM_KIND_BODY:
                         entry->setEquipSlot1(itemId);
                         break;
-                    case 6:
+                    case ITEM_KIND_ARM:
                         entry->setEquipSlot2(itemId);
                         break;
-                    case 7:
+                    case ITEM_KIND_WAIST:
                         entry->setEquipSlot3(itemId);
                         break;
-                    case 8:
+                    case ITEM_KIND_LEGG:
                         entry->setEquipSlot4(itemId);
                         break;
                     }
@@ -1804,22 +1804,22 @@ void CEquipItemBox::handleEIBConfirm() {
                 } else {
                     s16 pieceId = -1;
                     switch (cat) {
-                    case 2:
+                    case ITEM_KIND_WEAPON:
                         pieceId = entry->equip.items[5];
                         break;
-                    case 4:
+                    case ITEM_KIND_HEAD:
                         pieceId = entry->equip.items[0];
                         break;
-                    case 5:
+                    case ITEM_KIND_BODY:
                         pieceId = entry->equip.items[1];
                         break;
-                    case 6:
+                    case ITEM_KIND_ARM:
                         pieceId = entry->equip.items[2];
                         break;
-                    case 7:
+                    case ITEM_KIND_WAIST:
                         pieceId = entry->equip.items[3];
                         break;
-                    case 8:
+                    case ITEM_KIND_LEGG:
                         pieceId = entry->equip.items[4];
                         break;
                     }
@@ -1834,24 +1834,24 @@ void CEquipItemBox::handleEIBConfirm() {
             }
         }
     } else {
-        if (type != 3) {
+        if (type != ITEM_KIND_GEM) {
             switch (type) {
-            case 2:
+            case ITEM_KIND_WEAPON:
                 entry->setEquipSlot5(itemId);
                 break;
-            case 4:
+            case ITEM_KIND_HEAD:
                 entry->setEquipSlot0(itemId);
                 break;
-            case 5:
+            case ITEM_KIND_BODY:
                 entry->setEquipSlot1(itemId);
                 break;
-            case 6:
+            case ITEM_KIND_ARM:
                 entry->setEquipSlot2(itemId);
                 break;
-            case 7:
+            case ITEM_KIND_WAIST:
                 entry->setEquipSlot3(itemId);
                 break;
-            case 8:
+            case ITEM_KIND_LEGG:
                 entry->setEquipSlot4(itemId);
                 break;
             }
@@ -1865,22 +1865,22 @@ void CEquipItemBox::handleEIBConfirm() {
         } else {
             s16 pieceId = -1;
             switch (cat) {
-            case 2:
+            case ITEM_KIND_WEAPON:
                 pieceId = entry->equip.items[5];
                 break;
-            case 4:
+            case ITEM_KIND_HEAD:
                 pieceId = entry->equip.items[0];
                 break;
-            case 5:
+            case ITEM_KIND_BODY:
                 pieceId = entry->equip.items[1];
                 break;
-            case 6:
+            case ITEM_KIND_ARM:
                 pieceId = entry->equip.items[2];
                 break;
-            case 7:
+            case ITEM_KIND_WAIST:
                 pieceId = entry->equip.items[3];
                 break;
-            case 8:
+            case ITEM_KIND_LEGG:
                 pieceId = entry->equip.items[4];
                 break;
             }
@@ -1941,20 +1941,20 @@ void CEquipItemBox::eibOpenPages(u32 v, CItemData* focusItem, int flag) {
     u8 x = (u8)raw;
     clearEIBCatList();
     if (x == 3) {
-        pushEIBCatList(3);
+        pushEIBCatList(ITEM_KIND_GEM);
     } else {
-        pushEIBCatList(2);
-        pushEIBCatList(4);
-        pushEIBCatList(5);
-        pushEIBCatList(6);
-        pushEIBCatList(7);
-        pushEIBCatList(8);
+        pushEIBCatList(ITEM_KIND_WEAPON);
+        pushEIBCatList(ITEM_KIND_HEAD);
+        pushEIBCatList(ITEM_KIND_BODY);
+        pushEIBCatList(ITEM_KIND_ARM);
+        pushEIBCatList(ITEM_KIND_WAIST);
+        pushEIBCatList(ITEM_KIND_LEGG);
         switch (x) {
-        case 4: mTabIndex = 1; break;
-        case 5: mTabIndex = 2; break;
-        case 6: mTabIndex = 3; break;
-        case 7: mTabIndex = 4; break;
-        case 8: mTabIndex = 5; break;
+        case ITEM_KIND_HEAD: mTabIndex = 1; break;
+        case ITEM_KIND_BODY: mTabIndex = 2; break;
+        case ITEM_KIND_ARM: mTabIndex = 3; break;
+        case ITEM_KIND_WAIST: mTabIndex = 4; break;
+        case ITEM_KIND_LEGG: mTabIndex = 5; break;
         }
     }
     refreshEIBSortTabs();
@@ -1980,13 +1980,13 @@ void CEquipItemBox::eibApplySelect(u32 target, CItemData* item) {
     case 1:
     case 2:
     case 3:
-        hi = 2;
+        hi = ITEM_KIND_WEAPON;
         break;
-    case 4: hi = 4; break;
-    case 5: hi = 5; break;
-    case 6: hi = 6; break;
-    case 7: hi = 7; break;
-    case 8: hi = 8; break;
+    case 4: hi = ITEM_KIND_HEAD; break;
+    case 5: hi = ITEM_KIND_BODY; break;
+    case 6: hi = ITEM_KIND_ARM; break;
+    case 7: hi = ITEM_KIND_WAIST; break;
+    case 8: hi = ITEM_KIND_LEGG; break;
     }
     grid->rebuildEIBGridPage(mTabCategories[mTabIndex], pcId, hi);
     refreshEIBPageDisp();
@@ -2065,7 +2065,7 @@ int CEquipItemBox::canConfirmEIB() {
         u16 member = getPartyPcId((mEquipTarget >> 8) & 0xff);
         cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(member);
         if (member >= 9) return 0;
-        if (mTabCategories[mTabIndex] == 2 && member == grid->getEIBOwner(idx)) return 0;
+        if (mTabCategories[mTabIndex] == ITEM_KIND_WEAPON && member == grid->getEIBOwner(idx)) return 0;
 
         // Equipped item id per equipment category (2 = weapon, 4..8 = armour).
         s16 equipped[14] = {0};
@@ -2169,7 +2169,7 @@ int CEquipItemBox::eibHudPrompt() {
     if (mInSlotSelect != 0) return 0x22;
     if (mCursorRow == -1) {
         u32 cat = mTabCategories[mTabIndex];
-        if (cat == 3) {
+        if (cat == ITEM_KIND_GEM) {
             if (vis) {
                 if (manyParty) return 0x28;
                 return 0x2a;
@@ -2187,12 +2187,12 @@ int CEquipItemBox::eibHudPrompt() {
         u32 cat = mTabCategories[mTabIndex];
         // The number goes through a local: two returns with neighbouring numbers become code without a branch.
         int ret;
-        if (cat == 3) {
+        if (cat == ITEM_KIND_GEM) {
             ret = 0x1c;
             if (vis) ret = 0x1d;
             return ret;
         }
-        if (cat == 2) {
+        if (cat == ITEM_KIND_WEAPON) {
             if (vis) {
                 ret = 0x21;
                 if (manyParty) ret = 0x20;
@@ -2303,7 +2303,7 @@ void CEquipItemBox::bindEIBCellTexture(u16 kind, CItemData* itemPtr,
         }
     }
     if (b7 != 0) {
-        if (mTabCategories[mTabIndex] == 3) {
+        if (mTabCategories[mTabIndex] == ITEM_KIND_GEM) {
             res = mIconArcResAcc->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg10_base21.tpl", 0);
         } else {
@@ -2397,7 +2397,7 @@ void CEquipItemBox::refreshEIBCellText(s8 v,
     sprintf(bufName, "txt_num%02d", i + 1);
     u8 kind = (p != 0) ? ((p->mBits >> 16) & 0xF) : 0;
     char bufText[0x20];
-    if (kind == 3 || kind == 9) {
+    if (kind == ITEM_KIND_GEM || kind == ITEM_KIND_CRYSTAL) {
         CItemImpl* impl = p->getImpl();
         u32 n = impl->getRank(p);
         char* str = BdatTouchStringCell("MNU_item", "name",
@@ -2459,13 +2459,13 @@ void CEquipItemBox::rebuildEIBPage(int a) {
     case 1:
     case 2:
     case 3:
-        hi = 2;
+        hi = ITEM_KIND_WEAPON;
         break;
-    case 4: hi = 4; break;
-    case 5: hi = 5; break;
-    case 6: hi = 6; break;
-    case 7: hi = 7; break;
-    case 8: hi = 8; break;
+    case 4: hi = ITEM_KIND_HEAD; break;
+    case 5: hi = ITEM_KIND_BODY; break;
+    case 6: hi = ITEM_KIND_ARM; break;
+    case 7: hi = ITEM_KIND_WAIST; break;
+    case 8: hi = ITEM_KIND_LEGG; break;
     }
     grid->rebuildEIBGridPage(page, b, hi);
     if (a != 0 && mFocusItem != 0) {
@@ -2615,20 +2615,20 @@ void CEquipItemBox::fillEIBSortMenu() {
     int buf[12];
     memset(buf, 0, 0x30);
     switch (page) {
-    case 2:
+    case ITEM_KIND_WEAPON:
         buf[0] = 0x44; buf[1] = 0x46; buf[2] = 0x55; buf[3] = 0x56;
         buf[4] = 0x47; buf[5] = 0x48; buf[6] = 0x45;
         break;
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
+    case ITEM_KIND_HEAD:
+    case ITEM_KIND_BODY:
+    case ITEM_KIND_ARM:
+    case ITEM_KIND_WAIST:
+    case ITEM_KIND_LEGG:
         buf[0] = 0x44; buf[1] = 0x49; buf[2] = 0x4a; buf[3] = 0x4b;
         buf[4] = 0x4c; buf[5] = 0x4d; buf[6] = 0x54; buf[7] = 0x47;
         buf[8] = 0x4f; buf[9] = 0x45;
         break;
-    case 3:
+    case ITEM_KIND_GEM:
         buf[0] = 0x44; buf[1] = 0x59; buf[2] = 0x5a; buf[3] = 0x5b;
         buf[4] = 0x5c; buf[5] = 0x5d; buf[6] = 0x5e; buf[7] = 0x5f;
         buf[8] = 0x60; buf[9] = 0x61; buf[10] = 0x62; buf[11] = 0x45;
@@ -2706,7 +2706,7 @@ void CEquipItemBox::refreshEIBSortTabs() {
                 flagA = false;
                 flagB = true;
             }
-            if ((u32)(v - 4) <= 4 || (int)v == 2 || (int)v == 0xb) {
+            if ((u32)(v - ITEM_KIND_HEAD) <= ITEM_KIND_LEGG - ITEM_KIND_HEAD || (int)v == ITEM_KIND_WEAPON || (int)v == ITEM_KIND_MATERIAL) {
                 PaneMatSetTevColorsByName(mpLayout, buf1, &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
                 PaneMatSetTevColorsByName(mpLayout, buf2, &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
             } else {
@@ -2730,18 +2730,18 @@ void CEquipItemBox::bindEIBPageTexture(u8 v, u8 i) {
     if (v != 0) {
         char texName[0x20];
         switch (v) {
-        case 2: sprintf(texName, "mf00_reg20_cat00.tpl"); break;
-        case 3: sprintf(texName, "mf00_reg20_cat07.tpl"); break;
-        case 4: sprintf(texName, "mf00_reg20_cat01.tpl"); break;
-        case 5: sprintf(texName, "mf00_reg20_cat02.tpl"); break;
-        case 6: sprintf(texName, "mf00_reg20_cat03.tpl"); break;
-        case 7: sprintf(texName, "mf00_reg20_cat04.tpl"); break;
-        case 8: sprintf(texName, "mf00_reg20_cat05.tpl"); break;
-        case 9: sprintf(texName, "mf00_reg20_cat06.tpl"); break;
-        case 10: sprintf(texName, "mf00_reg20_cat09.tpl"); break;
-        case 11: sprintf(texName, "mf00_reg20_cat10.tpl"); break;
-        case 12: sprintf(texName, "mf00_reg20_cat11.tpl"); break;
-        case 13: sprintf(texName, "mf00_reg20_cat08.tpl"); break;
+        case ITEM_KIND_WEAPON: sprintf(texName, "mf00_reg20_cat00.tpl"); break;
+        case ITEM_KIND_GEM: sprintf(texName, "mf00_reg20_cat07.tpl"); break;
+        case ITEM_KIND_HEAD: sprintf(texName, "mf00_reg20_cat01.tpl"); break;
+        case ITEM_KIND_BODY: sprintf(texName, "mf00_reg20_cat02.tpl"); break;
+        case ITEM_KIND_ARM: sprintf(texName, "mf00_reg20_cat03.tpl"); break;
+        case ITEM_KIND_WAIST: sprintf(texName, "mf00_reg20_cat04.tpl"); break;
+        case ITEM_KIND_LEGG: sprintf(texName, "mf00_reg20_cat05.tpl"); break;
+        case ITEM_KIND_CRYSTAL: sprintf(texName, "mf00_reg20_cat06.tpl"); break;
+        case ITEM_KIND_COLLECT: sprintf(texName, "mf00_reg20_cat09.tpl"); break;
+        case ITEM_KIND_MATERIAL: sprintf(texName, "mf00_reg20_cat10.tpl"); break;
+        case ITEM_KIND_VALUABLE: sprintf(texName, "mf00_reg20_cat11.tpl"); break;
+        case ITEM_KIND_ARTS: sprintf(texName, "mf00_reg20_cat08.tpl"); break;
         }
         tex = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0);
         if (tex == 0) {
@@ -2775,7 +2775,7 @@ void CEquipItemBox::refreshEIBSortPages(int isNext) {
         bool flagA = false;
         s32 b = buf[(u8)i];
         bool flagB = false;
-        if (mTabCategories[b] != 0) {
+        if (mTabCategories[b] != ITEM_KIND_NONE) {
             if (b == mTabIndex) {
                 flagA = true;
                 flagB = false;
@@ -2790,7 +2790,7 @@ void CEquipItemBox::refreshEIBSortPages(int isNext) {
         pane->SetVisible(flagB);
     }
     u8 v2 = mTabCategories[mTabIndex];
-    if ((u32)(v2 - 4) <= 4 || (int)v2 == 2 || (int)v2 == 0xb) {
+    if ((u32)(v2 - ITEM_KIND_HEAD) <= ITEM_KIND_LEGG - ITEM_KIND_HEAD || (int)v2 == ITEM_KIND_WEAPON || (int)v2 == ITEM_KIND_MATERIAL) {
         PaneMatSetTevColorsByName(mpLayout, "pic_bxbco00", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
         PaneMatSetTevColorsByName(mpLayout, "pic_bxbco01", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
         PaneMatSetTevColorsByName(mpLayout, "pic_bxbco02", &equipItemBox_sortMenuTabSelectedTop, &equipItemBox_sortMenuTabSelectedBottom);
@@ -2825,22 +2825,22 @@ void CEquipItemBox::refreshEIBSortPages(int isNext) {
     }
 }
 
-// Shows the details of an item for its kind: weapon, armour or crystal.
+// Shows the details of an item for its kind: weapon, armour or gem.
 void CEquipItemBox::dispatchEIBKind(u16 itemId, CItemData* item) {
     resetEIBPageView();
     int v = (u8)BdatGetItemType(itemId);
     switch (v) {
-    case 2:
+    case ITEM_KIND_WEAPON:
         rebuildEIBEquipPage(itemId, item);
         break;
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
+    case ITEM_KIND_HEAD:
+    case ITEM_KIND_BODY:
+    case ITEM_KIND_ARM:
+    case ITEM_KIND_WAIST:
+    case ITEM_KIND_LEGG:
         rebuildEIBKind48Page(itemId, item);
         break;
-    case 3:
+    case ITEM_KIND_GEM:
         rebuildEIBKind3Page(itemId, item);
         break;
     }
@@ -2922,7 +2922,7 @@ void CEquipItemBox::rebuildEIBEquipPage(u16 itemId, CItemData* item) {
     u8 grdRate = BdatGetU8Direct(g, "grd_rate", kind2);
     u8 flags = BdatGetU8Direct(g, "flag", kind2);
     if (flags & 4) {
-        cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(1);
+        cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK);
         rateA = 1.4f * (f32)(rateA * (u16)obj->getTableLevel());
         rateB = 1.5f * (f32)(rateB * (u16)obj->getTableLevel());
         if (rateA >= 0x3e7) rateA = 0x3e7;
@@ -3112,7 +3112,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
             s16 gemId = piece->getGemSlotId(i);
             if (gemId != -1) {
                 // A crystal item is set in the slot.
-                CItemData* item = CItemBlock::getKindItem(3, gemId);
+                CItemData* item = CItemBlock::getKindItem(ITEM_KIND_GEM, gemId);
                 BdatHeader* skills = ::cf::CfBdat::getBtlSkillList();
                 u32 skillId = item->getSkillId();
                 char* rankText = BdatTouchStringCell("MNU_item", "name", 0x1e - (item->getRank() - 1));
@@ -3226,11 +3226,11 @@ int CEquipItemBox::useEIBSelectedItem() {
     if (kind != 0) {
         u16 type = BdatGetItemType(kind);
         BdatGetItemId(kind);
-        if (type == 2) {
+        if (type == ITEM_KIND_WEAPON) {
             return 0;
         }
         u8 member = 0;
-        if (type != 3) {
+        if (type != ITEM_KIND_GEM) {
             for (u8 i = 0; i < getPartyCount(); i++) {
                 u8 owner = getPartyPcId(i);
                 if (owner == grid->getEIBOwner(idx)) {
@@ -3251,25 +3251,25 @@ int CEquipItemBox::useEIBSelectedItem() {
                 cf::CfObjEnumList::sObjInfo* info = holder.get()->getEntryAt(0);
                 if (info->object != 0) {
                     cf::CfObjectPc* pc = getCfObjectPc(info->object);
-                    if (type != 3) {
+                    if (type != ITEM_KIND_GEM) {
                         cf::CtrlObjectParamEntry* owner = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(member));
                         switch (type) {
-                        case 2:
+                        case ITEM_KIND_WEAPON:
                             owner->setEquipSlot5(-1);
                             break;
-                        case 4:
+                        case ITEM_KIND_HEAD:
                             owner->setEquipSlot0(-1);
                             break;
-                        case 5:
+                        case ITEM_KIND_BODY:
                             owner->setEquipSlot1(-1);
                             break;
-                        case 6:
+                        case ITEM_KIND_ARM:
                             owner->setEquipSlot2(-1);
                             break;
-                        case 7:
+                        case ITEM_KIND_WAIST:
                             owner->setEquipSlot3(-1);
                             break;
-                        case 8:
+                        case ITEM_KIND_LEGG:
                             owner->setEquipSlot4(-1);
                             break;
                         }
@@ -3301,25 +3301,25 @@ int CEquipItemBox::useEIBSelectedItem() {
                     }
                 }
             }
-        } else if (type != 3) {
+        } else if (type != ITEM_KIND_GEM) {
             cf::CtrlObjectParamEntry* owner = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(member));
             switch (type) {
-            case 2:
+            case ITEM_KIND_WEAPON:
                 owner->setEquipSlot5(-1);
                 break;
-            case 4:
+            case ITEM_KIND_HEAD:
                 owner->setEquipSlot0(-1);
                 break;
-            case 5:
+            case ITEM_KIND_BODY:
                 owner->setEquipSlot1(-1);
                 break;
-            case 6:
+            case ITEM_KIND_ARM:
                 owner->setEquipSlot2(-1);
                 break;
-            case 7:
+            case ITEM_KIND_WAIST:
                 owner->setEquipSlot3(-1);
                 break;
-            case 8:
+            case ITEM_KIND_LEGG:
                 owner->setEquipSlot4(-1);
                 break;
             }
@@ -3357,18 +3357,18 @@ char* CEquipItemBox::getEIBPageHint() {
     u32 val = 0;
     u8 v = mTabCategories[mTabIndex];
     switch (v) {
-    case 0x02: val = 0x33; break;
-    case 0x03: val = 0x3c; break;
-    case 0x04: val = 0x34; break;
-    case 0x05: val = 0x35; break;
-    case 0x06: val = 0x36; break;
-    case 0x07: val = 0x37; break;
-    case 0x08: val = 0x38; break;
-    case 0x09: val = 0x3d; break;
-    case 0x0a: val = 0x3e; break;
-    case 0x0b: val = 0x39; break;
-    case 0x0c: val = 0x3b; break;
-    case 0x0d: val = 0x3a; break;
+    case ITEM_KIND_WEAPON: val = 0x33; break;
+    case ITEM_KIND_GEM: val = 0x3c; break;
+    case ITEM_KIND_HEAD: val = 0x34; break;
+    case ITEM_KIND_BODY: val = 0x35; break;
+    case ITEM_KIND_ARM: val = 0x36; break;
+    case ITEM_KIND_WAIST: val = 0x37; break;
+    case ITEM_KIND_LEGG: val = 0x38; break;
+    case ITEM_KIND_CRYSTAL: val = 0x3d; break;
+    case ITEM_KIND_COLLECT: val = 0x3e; break;
+    case ITEM_KIND_MATERIAL: val = 0x39; break;
+    case ITEM_KIND_VALUABLE: val = 0x3b; break;
+    case ITEM_KIND_ARTS: val = 0x3a; break;
     }
     if (val != 0) {
         return BdatTouchStringCell("MNU_item", "name", val);

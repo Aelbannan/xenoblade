@@ -66,7 +66,18 @@ public:
     nw4r::lyt::AnimTransform* mAnimSubOut; // 0x8C
     CMainCur mMainCur;                         // 0x90
     CSubCur mSubCur;                           // 0xA8
-    s32 mCursor; // 0xC0 main entry, 0-6. name-guess
+    // mCursor (name-guess): MAP and PARTY open a screen, the others a page of entries
+    enum Entry {
+        MAIN_MENU_ENTRY_MAP = 0,
+        MAIN_MENU_ENTRY_ITEM = 1,
+        MAIN_MENU_ENTRY_ARTS = 2,
+        MAIN_MENU_ENTRY_PARTY = 3,
+        MAIN_MENU_ENTRY_RECORD = 4,
+        MAIN_MENU_ENTRY_OTHER = 5,
+        MAIN_MENU_ENTRY_SYSTEM = 6
+    };
+
+    s32 mCursor; // 0xC0 an Entry
     s32 mSubCursor; // 0xC4 entry of the open page. name-guess
     u8 mItemLocked[7]; // 0xC8 - main entries that cannot be opened. name-guess
     u8 mSubItemLocked[14]; // 0xCF - sub entries, all pages in a row (3, 2, 4, 2, 3). name-guess

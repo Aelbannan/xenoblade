@@ -17,7 +17,7 @@ CSelShopWin::CSelShopWin() : mMemRegion() {
     mAnimTransform = nullptr;
     mIsLayoutBuilt = 0;
     mIsLoaded = 1;
-    mAnimState = 0;
+    mAnimState = STATE_CLOSED;
     mAnimActive = 1;
 }
 
@@ -35,10 +35,10 @@ void CSelShopWin::loadShopWinArc() {
 void CSelShopWin::driveShopWinAnim() {
     if (mIsLayoutBuilt == 0) return;
     switch (mAnimState) {
-        case 1:
+        case STATE_OPENING:
             advanceShopWinOpen();
             break;
-        case 3:
+        case STATE_CLOSING:
             rewindShopWinClose();
             break;
     }
@@ -47,7 +47,7 @@ void CSelShopWin::driveShopWinAnim() {
 
 void CSelShopWin::drawShopWin(nw4r::lyt::DrawInfo* drawInfo) {
     if (mIsLayoutBuilt == 0) return;
-    if (mAnimState == 0) return;
+    if (mAnimState == STATE_CLOSED) return;
     return drawLayout(mLayout, drawInfo, 0, 1);
 }
 
@@ -72,15 +72,15 @@ int CSelShopWin::isShopWinAnimActive() {
 }
 
 void CSelShopWin::showShopWin() {
-    if (mAnimState != 0) return;
-    mAnimState = 1;
+    if (mAnimState != STATE_CLOSED) return;
+    mAnimState = STATE_OPENING;
     mAnimActive = 0;
     return playUISound(0xd);
 }
 
 void CSelShopWin::hideShopWin() {
-    if (mAnimState != 2) return;
-    mAnimState = 3;
+    if (mAnimState != STATE_OPEN) return;
+    mAnimState = STATE_CLOSING;
     mAnimActive = 0;
     return playUISound(0xe);
 }
@@ -97,7 +97,7 @@ nw4r::math::VEC3 CSelShopWin::getPanePos(int idx) {
 void CSelShopWin::advanceShopWinOpen() {
     float f = 1.0f;
     if (advanceAnimTransform(mAnimTransform, f) != 0) {
-        mAnimState = 2;
+        mAnimState = STATE_OPEN;
         mAnimActive = 1;
     }
 }
@@ -105,7 +105,7 @@ void CSelShopWin::advanceShopWinOpen() {
 void CSelShopWin::rewindShopWinClose() {
     float f = 1.0f;
     if (AnimRewindFrame(mAnimTransform, f) != 0) {
-        mAnimState = 0;
+        mAnimState = STATE_CLOSED;
         mAnimActive = 1;
     }
 }

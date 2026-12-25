@@ -51,6 +51,14 @@ public:
     // 0x7C
     CLayoutRegion mMemRegion;
     CScn* mScene;              // 0x8C owning scene (ctor param)
+    // mState (name-guess)
+    enum State {
+        STATE_LOADING = 0,
+        STATE_OPENING = 1,
+        STATE_OPEN = 2,
+        STATE_CLOSING = 3
+    };
+
     /* 0x90 */ u8 mState;    // Move() state machine
     u8 _91[3];                 // 0x91-0x93
     CTagProcessor* mpTagProcessor;               // 0x94 name-guess: installed on txt_sysmes01 via SetTagProcessor

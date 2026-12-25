@@ -375,7 +375,7 @@ void CModelDispEquip::BuildEquipModel() {
         if (fileSlots[6].handle == 0) {
             u32 ex = (v6 >> 20) & 0x7F;
             char buf1[0x20];
-            if ((charId == 4 || (u16)(charId + 0x10000 - 0xC) <= 1) && ex == 0x2B) {
+            if ((charId == cf::CHARA_DUNBAN || (u16)(charId + 0x10000 - 0xC) <= 1) && ex == 0x2B) {
                 sprintf(buf1, "/chr/jp/pc/mp%02d%02d%02d.mca", charId, ex, 0xa);
             } else {
                 sprintf(buf1, "/chr/jp/pc/mp%02d%02d%02d.mca", charId, 0, 0xa);
@@ -392,7 +392,7 @@ void CModelDispEquip::BuildEquipModel() {
         if (fileSlots[7].handle == 0) {
             u32 ex2 = (holder->equipPtrs[6] >> 20) & 0x7F;
             char buf2[0x20];
-            if ((charId == 4 || (u16)(charId + 0x10000 - 0xC) <= 1) && ex2 == 0x2B) {
+            if ((charId == cf::CHARA_DUNBAN || (u16)(charId + 0x10000 - 0xC) <= 1) && ex2 == 0x2B) {
                 sprintf(buf2, "/chr/jp/pc/mp%02d%02d%02d.mca", charId, ex2, 0x14);
             } else {
                 sprintf(buf2, "/chr/jp/pc/mp%02d%02d%02d.mca", charId, 0, 0x14);
@@ -416,7 +416,7 @@ void CModelDispEquip::BuildEquipModel() {
                 buf3[0x10] = '1';
             }
             u32 ex3 = (holder->equipPtrs[6] >> 20) & 0x7F;
-            if ((charId == 4 || (u16)(charId + 0x10000 - 0xC) <= 1) && ex3 == 0x2B) {
+            if ((charId == cf::CHARA_DUNBAN || (u16)(charId + 0x10000 - 0xC) <= 1) && ex3 == 0x2B) {
                 buf3[0xE] = '3';
             }
             int size = CDeviceFile::getFileSize(buf3, 1);
@@ -539,7 +539,7 @@ void CModelDispEquip::BuildEquipModel() {
     }
 
     // Character 8 gets a special greeting at high progress.
-    if (charId == 8) {
+    if (charId == cf::CHARA_FIORA_MECHON) {
         if ((u32)cf::CfGameManager::getStoryProgress() >= 0x167) {
             holder->mModel->setNodeVisible("core", 0);
         }

@@ -336,7 +336,7 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                             if (cur >= 1) {
                                 int itemType = getBdatStringColumnValue(
                                     ::cf::CfBdat::spItmItemListFileData, "itemType", value).h;
-                                if (itemType == 10 || itemType == 11) {
+                                if (itemType == ITEM_KIND_COLLECT || itemType == ITEM_KIND_MATERIAL) {
                                     CItemBlock::consumeFamily((u16)value, row->mEntryLimits[j]);
                                 }
                             }
@@ -384,7 +384,7 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                                 }
                                 int itemType = getBdatStringColumnValue(
                                     ::cf::CfBdat::spItmItemListFileData, "itemType", row->mEntryValues[j]).h;
-                                if (itemType == 10 || itemType == 11) {
+                                if (itemType == ITEM_KIND_COLLECT || itemType == ITEM_KIND_MATERIAL) {
                                     CItemBlock::consumeFamily(row->mEntryValues[j], row->mEntryLimits[j]);
                                 }
                             }
@@ -400,7 +400,7 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                         }
                         int itemType = getBdatStringColumnValue(
                             ::cf::CfBdat::spItmItemListFileData, "itemType", row->mEntryValues[j]).h;
-                        if (itemType == 10 || itemType == 11) {
+                        if (itemType == ITEM_KIND_COLLECT || itemType == ITEM_KIND_MATERIAL) {
                             CItemBlock::consumeFamily(row->mEntryValues[j], row->mEntryLimits[j]);
                         }
                     }

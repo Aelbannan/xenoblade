@@ -260,7 +260,7 @@ void CLPCatalog::buildPages() {
     u16 numIds = CBdat::getMaxRow(::cf::CfBdat::spItmItemListFileData);
     u16 ids[300];
     for (u16 id = 1; id <= numIds; id++) {
-        if ((u8)BdatGetItemType(id) == 0xa) {
+        if ((u8)BdatGetItemType(id) == ITEM_KIND_COLLECT) {
             ids[n++] = id;
             if (n >= 300) break;
         }

@@ -55,24 +55,24 @@ void CMenuArtsSet::Move() {
         return;
     }
     switch (mState) {
-    case 0:
+    case STATE_LOADING:
         if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
             mList.isReady() != 0) {
             mTitleAHelp.beginOpen();
             mList.beginOpen();
-            mState = 1;
+            mState = STATE_OPENING;
             playUISound(0x6d);
         }
         break;
-    case 1:
+    case STATE_OPENING:
         if (mTitleAHelp.isIdle() != 0 && mList.isIdle() != 0) {
-            mState = 2;
+            mState = STATE_SELECT;
         }
         break;
-    case 2:
+    case STATE_SELECT:
         handleInput();
         break;
-    case 3:
+    case STATE_CLOSING:
         if (mTitleAHelp.isIdle() != 0 && mList.isIdle() != 0) {
             mRemoveRequest = 1;
         }
@@ -158,7 +158,7 @@ void CMenuArtsSet::handleInput() {
             } else {
                 mTitleAHelp.beginClose();
                 mList.beginClose();
-                mState = 3;
+                mState = STATE_CLOSING;
             }
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
             mList.cursorUp();
@@ -187,7 +187,7 @@ void CMenuArtsSet::handleInput() {
                     mainMenu->requestClose();
                     playUISound(6);
                 }
-                mState = 4;
+                mState = STATE_CLOSED;
                 mRemoveRequest = 1;
             }
         }
@@ -225,7 +225,7 @@ void CMenuArtsSet::handleInput() {
             } else {
                 mTitleAHelp.beginClose();
                 mList.beginClose();
-                mState = 3;
+                mState = STATE_CLOSING;
             }
         } else if ((pad->mTurboPressButtonFlags & (PAD_INPUT_FLAG_UP | PAD_INPUT_FLAG_LSTICK_UP)) != 0) {
             mList.cursorUp();
@@ -253,7 +253,7 @@ void CMenuArtsSet::handleInput() {
                     mainMenu->requestClose();
                     playUISound(6);
                 }
-                mState = 4;
+                mState = STATE_CLOSED;
                 mRemoveRequest = 1;
             }
         }

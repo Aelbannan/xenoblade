@@ -102,7 +102,24 @@ public:
     u8 mConfirmPending;   // name-guess: +0x1F5 the item menu shall open
     u8 mHasItemData;      // name-guess: +0x1F6
     u8 field_1F7;
-    u32 mMoveState;       // +0x1F8 step of Move, 0 to 11
+    // mMoveState (name-guess). FULL: there is no room, the window offers the item menu. LEAVE: the window asks
+    // whether to leave the rest.
+    enum MoveState {
+        MOVE_STATE_LOADING = 0,
+        MOVE_STATE_OPENING = 1,
+        MOVE_STATE_SELECT = 2,
+        MOVE_STATE_CLOSING = 3,
+        MOVE_STATE_TAKE_ITEM = 4,
+        MOVE_STATE_OPENING_FULL = 5,
+        MOVE_STATE_ASK_FULL = 6,
+        MOVE_STATE_CLOSING_FULL = 7,
+        MOVE_STATE_OPENING_LEAVE = 8,
+        MOVE_STATE_ASK_LEAVE = 9,
+        MOVE_STATE_CLOSING_LEAVE = 10,
+        MOVE_STATE_ITEM_MENU = 11
+    };
+
+    u32 mMoveState;       // +0x1F8 a MoveState
     u32 field_1FC;
     u8 mPadInputLockout;  // name-guess: +0x200 no input until the buttons held at the start are let go
     u8 mPauseItemMenuFlag;// name-guess: +0x201 passed on to the item menu

@@ -8740,3 +8740,10 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - `GameStateFlag` and `PauseFlag` name the bits of `gmGameFlags` and `gmPauseFlags`; script commands prove about a third of the names, the others are marked guesses. A bit whose meaning does not show keeps `..._BIT_nn`.
 - Pad masks use `PadInputFlags`; `CfObjEnumList` has `EnumKind`, `EnumOption` and `Mark`. Shifts stay numbers where retail tests a bit by its number.
 - Probably wrong names, for the review of names: `isLeavingMap` tests the flag of the script command clearEventSkip, `isGlobalCamFlagSet` and `CfRes_setE28Mask` work on the game and pause words, `CfRes_getE30` returns `gmPreloadedEvent`, `setPresentationFlag` stops the time.
+
+### Batch 161: cleanup round 30, enumerations for the menus, and new quality counters
+
+- `ItemKind` names the 13 item kinds after their tables. Kind 3 is the gems (`BTL_skilllist`, `ItemKessyouImpl`) and kind 9 the crystals (`ITM_crystallist`); the old names called 3 a crystal.
+- `cf::CharaId` names the characters 1 to 8. The code shows 1, 4, 5 and 7, and 3 with 8 as one column; 2 and 6 follow by elimination. Ids from 9 up stay numbers.
+- The states of the menu windows are enumerations of their class; all names are marked guesses.
+- `smell_report.py` counts copied blocks, bare case numbers, raw masks, names like `temp_r3`, names made of offsets, and whole numbers used as truth values (the last one is shown only). Today's counts are the ceilings; they may only go down.

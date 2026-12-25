@@ -2815,19 +2815,19 @@ void UI::CPassiveSkillLine::syncEquipState() {
         }
         if (flag != 0) {
             switch (b) {
-            case 4:
+            case ITEM_KIND_HEAD:
                 data->setEquipSlot0(-1);
                 break;
-            case 5:
+            case ITEM_KIND_BODY:
                 data->setEquipSlot1(-1);
                 break;
-            case 6:
+            case ITEM_KIND_ARM:
                 data->setEquipSlot2(-1);
                 break;
-            case 7:
+            case ITEM_KIND_WAIST:
                 data->setEquipSlot3(-1);
                 break;
-            case 8:
+            case ITEM_KIND_LEGG:
                 data->setEquipSlot4(-1);
                 break;
             }

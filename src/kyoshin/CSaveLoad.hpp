@@ -33,7 +33,13 @@ public:
     nw4r::lyt::AnimTransform* mAnimLoop;       // 0x0C
     nw4r::lyt::AnimTransform* mAnimPush;       // 0x10
     u8 mVisible;                               // 0x14
-    u8 mState;                                 // 0x15 - 0 loop, 1 push
+    // mState, after the animation that runs (name-guess)
+    enum State {
+        STATE_LOOP = 0,
+        STATE_PUSH = 1
+    };
+
+    u8 mState;                                 // 0x15 a State
 };
 
 // The "now saving" window.
@@ -53,7 +59,15 @@ public:
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x00
     nw4r::lyt::Layout* mLayout;                // 0x04
     nw4r::lyt::AnimTransform* mAnimTrans;      // 0x08
-    u8 mState;                                 // 0x0C - 0 idle, 1 in, 2 shown, 3 out
+    // mState (name-guess)
+    enum State {
+        STATE_IDLE = 0,
+        STATE_IN = 1,
+        STATE_SHOWN = 2,
+        STATE_OUT = 3
+    };
+
+    u8 mState;                                 // 0x0C a State
     u8 mShown;                                 // 0x0D
     u8 mIdle;                                  // 0x0E
 };
@@ -178,20 +192,21 @@ public:
     TPLPalette* mSlotTex[3];                       // 0x130 pictures of the slots, 0x9C00 bytes each
     CSLData mData;                                 // 0x13C
 
+    // mState (name-guess)
     enum State {
-        SAVE_LOAD_STATE_0 = 0,
-        SAVE_LOAD_STATE_1 = 1,
-        SAVE_LOAD_STATE_2 = 2,
-        SAVE_LOAD_STATE_3 = 3,
-        SAVE_LOAD_STATE_4 = 4,
-        SAVE_LOAD_STATE_5 = 5,
-        SAVE_LOAD_STATE_6 = 6,
-        SAVE_LOAD_STATE_7 = 7,
-        SAVE_LOAD_STATE_8 = 8,
-        SAVE_LOAD_STATE_9 = 9,
-        SAVE_LOAD_STATE_10 = 10,
-        SAVE_LOAD_STATE_11 = 11,
-        SAVE_LOAD_STATE_12 = 12
+        SAVE_LOAD_STATE_CLOSED = 0,
+        SAVE_LOAD_STATE_OPENING = 1,
+        SAVE_LOAD_STATE_OPENING_SLOTS = 2,
+        SAVE_LOAD_STATE_SELECT = 3,
+        SAVE_LOAD_STATE_CLOSING_SLOTS = 4,
+        SAVE_LOAD_STATE_CLOSING = 5,
+        SAVE_LOAD_STATE_OPENING_CONFIRM = 6,
+        SAVE_LOAD_STATE_ANSWERED = 7,
+        SAVE_LOAD_STATE_OPENING_RESULT = 8,
+        SAVE_LOAD_STATE_CLOSING_RESULT = 9,
+        SAVE_LOAD_STATE_OPENING_BUSY = 10,
+        SAVE_LOAD_STATE_CLOSING_BUSY = 11,
+        SAVE_LOAD_STATE_READING_SLOTS = 12
     };
 
     // Rows of MNU_sysmes for the second answer.

@@ -41,10 +41,10 @@ void CPcKizunaCur::initLayout() {
 void CPcKizunaCur::update() {
     if (mpLayout == 0) return;
     switch (mState) {
-    case 0:
+    case STATE_LOOP:
         advanceAnimTransform(mpAnim0, 1.0f);
         break;
-    case 1:
+    case STATE_SWAP:
         advanceSwapAnim();
         break;
     }
@@ -64,7 +64,7 @@ void CPcKizunaCur::setPos(nw4r::math::VEC3 pos) {
 
 void CPcKizunaCur::advanceSwapAnim() {
     if (advanceAnimTransform(mpAnim1, 1.0f) == 0) return;
-    mState = 0;
+    mState = STATE_LOOP;
     mIdle = 1;
     mpLayout->SetAnimationEnable(mpAnim1, false);
     mpLayout->SetAnimationEnable(mpAnim0, true);
@@ -75,7 +75,7 @@ CPcKizunagram::CPcKizunagram()
     : mFileHandle(0), mArcRes(0), mLayout(0), mAnimTransform(0),
       mActive(0), mState(0), mIsHidden(0), mIsOpen(1), mCursorRow(0),
       mKizunaCur(0) {
-    mPulseState = 0;
+    mPulseState = PULSE_STATE_RISE;
     mPulseFrame = 0.0f;
 }
 
@@ -89,15 +89,15 @@ void CPcKizunagram::beginFileRead() {
 
 void CPcKizunagram::updateMainState() {
     if (mActive == 0) return;
-    if (mState == 0) return;
+    if (mState == STATE_HIDDEN) return;
     switch (mState) {
-    case 1:
+    case STATE_OPENING:
         finishOpening();
         break;
-    case 2:
+    case STATE_OPEN:
         tickPulse();
         break;
-    case 3:
+    case STATE_CLOSING:
         finishClosing();
         break;
     }
@@ -107,7 +107,7 @@ void CPcKizunagram::updateMainState() {
 
 void CPcKizunagram::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mActive == 0) return;
-    if (mState == 0) return;
+    if (mState == STATE_HIDDEN) return;
     drawLayout(mLayout, drawInfo, 0, 1);
     nw4r::lyt::Layout* cursorLayout = mKizunaCur.mpLayout;
     if (cursorLayout != 0) {
@@ -132,15 +132,15 @@ int CPcKizunagram::isHidden() { return mIsHidden; }
 int CPcKizunagram::isOpen() { return mIsOpen; }
 
 void CPcKizunagram::open() {
-    if (mState != 0) return;
-    mState = 1;
+    if (mState != STATE_HIDDEN) return;
+    mState = STATE_OPENING;
     mIsOpen = 0;
     playUISound(0x6d);
 }
 
 void CPcKizunagram::close() {
-    if (mState != 2) return;
-    mState = 3;
+    if (mState != STATE_OPEN) return;
+    mState = STATE_CLOSING;
     mIsOpen = 0;
     mKizunaCur.mpLayout->GetRootPane()
                       ->FindPaneByName("nul_curs02", true)->SetVisible(false);
@@ -177,7 +177,7 @@ void CPcKizunagram::cursorPageDown() {
 
 void CPcKizunagram::finishOpening() {
     if (advanceAnimTransform(mAnimTransform, 1.0f) == 0) return;
-    mState = 2;
+    mState = STATE_OPEN;
     mIsOpen = 1;
     placeCursor();
     mKizunaCur.mpLayout->GetRootPane()
@@ -186,10 +186,10 @@ void CPcKizunagram::finishOpening() {
 
 void CPcKizunagram::tickPulse() {
     switch (mPulseState) {
-    case 0:
+    case PULSE_STATE_RISE:
         pulseRise();
         break;
-    case 1:
+    case PULSE_STATE_FALL:
         pulseFall();
         break;
     }
@@ -197,7 +197,7 @@ void CPcKizunagram::tickPulse() {
 
 void CPcKizunagram::finishClosing() {
     if (AnimRewindFrame(mAnimTransform, 1.0f) != 0) {
-        mState = 0;
+        mState = STATE_HIDDEN;
         mIsOpen = 1;
     }
 }
@@ -378,7 +378,7 @@ void CPcKizunagram::placeCursor() {
 void CPcKizunagram::pulseRise() {
     mPulseFrame += 1.0f;
     if (mPulseFrame >= 17.0f) {
-        mPulseState = 1;
+        mPulseState = PULSE_STATE_FALL;
         mPulseFrame = 0.0f;
         updateMoodIcons(1);
     }
@@ -387,7 +387,7 @@ void CPcKizunagram::pulseRise() {
 void CPcKizunagram::pulseFall() {
     mPulseFrame += 1.0f;
     if (mPulseFrame >= 9.0f) {
-        mPulseState = 0;
+        mPulseState = PULSE_STATE_RISE;
         mPulseFrame = 0.0f;
         updateMoodIcons(0);
     }

@@ -17,6 +17,7 @@
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
+#include "kyoshin/cf/CItem.hpp" // ItemKind
 
 CMenuShopBuy::CMenuShopBuy(CScn* scene, u32 arg)
     : mScene(scene), mPageId(arg), mBgTex(0), mTitleAHelp(0, 0),
@@ -42,13 +43,13 @@ void CMenuShopBuy::Init() {
     mItemBoxLine = CItemBoxLine((u16)mPageId, CItemBoxLine::ITEM_LINE_SHOP);
 
     mItemBoxLine.ResetTabBytes();
-    mItemBoxLine.PushTabByte(2);
-    mItemBoxLine.PushTabByte(4);
-    mItemBoxLine.PushTabByte(5);
-    mItemBoxLine.PushTabByte(6);
-    mItemBoxLine.PushTabByte(7);
-    mItemBoxLine.PushTabByte(8);
-    mItemBoxLine.PushTabByte(0xd);
+    mItemBoxLine.PushTabByte(ITEM_KIND_WEAPON);
+    mItemBoxLine.PushTabByte(ITEM_KIND_HEAD);
+    mItemBoxLine.PushTabByte(ITEM_KIND_BODY);
+    mItemBoxLine.PushTabByte(ITEM_KIND_ARM);
+    mItemBoxLine.PushTabByte(ITEM_KIND_WAIST);
+    mItemBoxLine.PushTabByte(ITEM_KIND_LEGG);
+    mItemBoxLine.PushTabByte(ITEM_KIND_ARTS);
     mItemBoxLine.LoadFiles();
 
     mScene->addRenderCB(this, 0xd, 0);

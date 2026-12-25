@@ -601,37 +601,37 @@ void CQuestWindow::refreshQuestContent() {
                     u16 type = BdatGetItemType(item);
                     u16 id = BdatGetItemId(item);
                     switch (type) {
-                    case 2:
+                    case ITEM_KIND_WEAPON:
                         cur = BdatGetPtrDirect(cf::CfBdat::spItmWpnListFileData, "name", id);
                         break;
-                    case 3:
+                    case ITEM_KIND_GEM:
                         cur = BdatGetPtrDirect(cf::CfBdat::spBtlSkillListFileData, "name", id);
                         break;
-                    case 4:
-                    case 5:
-                    case 6:
-                    case 7:
-                    case 8:
+                    case ITEM_KIND_HEAD:
+                    case ITEM_KIND_BODY:
+                    case ITEM_KIND_ARM:
+                    case ITEM_KIND_WAIST:
+                    case ITEM_KIND_LEGG:
                         cur = BdatGetPtrDirect(cf::CfBdat::spItmEquipListFileData, "name", id);
                         break;
-                    case 9:
+                    case ITEM_KIND_CRYSTAL:
                         cur = BdatGetPtrDirect(cf::CfBdat::spItmCrystalListFileData, "name", id);
                         break;
-                    case 10:
+                    case ITEM_KIND_COLLECT:
                         cur = BdatGetPtrDirect(cf::CfBdat::spItmCollectListFileData, "name", id);
                         break;
-                    case 11:
+                    case ITEM_KIND_MATERIAL:
                         cur = BdatGetPtrDirect(cf::CfBdat::spItmMaterialListFileData, "name", id);
                         break;
-                    case 12:
+                    case ITEM_KIND_VALUABLE:
                         cur = BdatGetPtrDirect(cf::CfBdat::spItmValuableListFileData, "name", id);
                         break;
-                    case 13:
+                    case ITEM_KIND_ARTS:
                         cur = BdatGetPtrDirect(cf::CfBdat::spItmArtsListFileData, "name", id);
                         break;
                     }
                     sprintf(buf, "txt_reward%02d", i + 1);
-                    if (type == 3) {
+                    if (type == ITEM_KIND_GEM) {
                         u8 rank = BdatGetU8Direct(cf::CfBdat::spItmItemListFileData, "rankType", item);
                         text.format("%s%s", cur, BdatTouchStringCell("MNU_item", "name", 0x1e - (rank - 1)));
                     } else {
@@ -672,37 +672,37 @@ void CQuestWindow::refreshQuestContent() {
                     u16 type = BdatGetItemType(item);
                     u16 id = BdatGetItemId(item);
                     switch (type) {
-                    case 2:
+                    case ITEM_KIND_WEAPON:
                         cur = BdatGetPtrDirect(cf::CfBdat::spItmWpnListFileData, "name", id);
                         break;
-                    case 3:
+                    case ITEM_KIND_GEM:
                         cur = BdatGetPtrDirect(cf::CfBdat::spBtlSkillListFileData, "name", id);
                         break;
-                    case 4:
-                    case 5:
-                    case 6:
-                    case 7:
-                    case 8:
+                    case ITEM_KIND_HEAD:
+                    case ITEM_KIND_BODY:
+                    case ITEM_KIND_ARM:
+                    case ITEM_KIND_WAIST:
+                    case ITEM_KIND_LEGG:
                         cur = BdatGetPtrDirect(cf::CfBdat::spItmEquipListFileData, "name", id);
                         break;
-                    case 9:
+                    case ITEM_KIND_CRYSTAL:
                         cur = BdatGetPtrDirect(cf::CfBdat::spItmCrystalListFileData, "name", id);
                         break;
-                    case 10:
+                    case ITEM_KIND_COLLECT:
                         cur = BdatGetPtrDirect(cf::CfBdat::spItmCollectListFileData, "name", id);
                         break;
-                    case 11:
+                    case ITEM_KIND_MATERIAL:
                         cur = BdatGetPtrDirect(cf::CfBdat::spItmMaterialListFileData, "name", id);
                         break;
-                    case 12:
+                    case ITEM_KIND_VALUABLE:
                         cur = BdatGetPtrDirect(cf::CfBdat::spItmValuableListFileData, "name", id);
                         break;
-                    case 13:
+                    case ITEM_KIND_ARTS:
                         cur = BdatGetPtrDirect(cf::CfBdat::spItmArtsListFileData, "name", id);
                         break;
                     }
                     sprintf(buf, "txt_reward%02d", i + 1);
-                    if (type == 3) {
+                    if (type == ITEM_KIND_GEM) {
                         u8 rank = BdatGetU8Direct(cf::CfBdat::spItmItemListFileData, "rankType", item);
                         text.format("%s%s", cur, BdatTouchStringCell("MNU_item", "name", 0x1e - (rank - 1)));
                     } else {

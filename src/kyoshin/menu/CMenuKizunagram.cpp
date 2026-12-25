@@ -36,7 +36,7 @@ CMenuKizunagram* CMenuKizunagram::sInstance;
 CMenuKizunagram::CMenuKizunagram(CScn* pScene, int b)
     : mScene(pScene), mTitleAHelp(0, 0), mKizunagram(0), mLoad(0) {
 
-    mState = 0;
+    mState = STATE_LOADING;
     mHelpVisible = 1;
     mShowAll = (u8)b;
     CTaskGame::deleteLoad();
@@ -98,8 +98,8 @@ void CMenuKizunagram::Move() {
         return;
     }
     // Confirm-press (classic bit 23 / wiimote bit 10) while the screen is
-    // active skips the intro: play the SE and jump straight to state 8.
-    if (mState != 0) {
+    // active skips the intro: play the SE and jump straight to STATE_OPENING_PAGE.
+    if (mState != STATE_LOADING) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int bit;
         if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -113,22 +113,22 @@ void CMenuKizunagram::Move() {
                 mainMenu->requestClose();
             }
             playUISound(6);
-            mState = 8;
+            mState = STATE_OPENING_PAGE;
             mRemoveRequest = 1;
         }
     }
     switch (mState) {
-    case 0: KizunagramBeginFadeIn(); break;
-    case 1: KizunagramBeginLoadFadeIn(); break;
-    case 2: KizunagramConfirmChartAdvance(); break;
-    case 3: KizunagramOpenCharWindow(); break;
-    case 4: KizunagramDriveChart(); break;
-    case 5: requestRemove(); break;
-    case 6: KizunagramAdvanceToPcWin(); break;
-    case 8: KizunagramAdvanceToState9(); break;
-    case 9: KizunagramHandleCharInput(); break;
-    case 10: KizunagramAdvanceToState7(); break;
-    case 7: KizunagramReopenCharWindow(); break;
+    case STATE_LOADING: KizunagramBeginFadeIn(); break;
+    case STATE_FADE_IN: KizunagramBeginLoadFadeIn(); break;
+    case STATE_LOADING_CHART: KizunagramConfirmChartAdvance(); break;
+    case STATE_OPENING_CHART: KizunagramOpenCharWindow(); break;
+    case STATE_CHART: KizunagramDriveChart(); break;
+    case STATE_CLOSING: requestRemove(); break;
+    case STATE_CLOSING_CHART: KizunagramAdvanceToPcWin(); break;
+    case STATE_OPENING_PAGE: KizunagramAdvanceToState9(); break;
+    case STATE_PAGE: KizunagramHandleCharInput(); break;
+    case STATE_CLOSING_PAGE: KizunagramAdvanceToState7(); break;
+    case STATE_REOPENING_CHART: KizunagramReopenCharWindow(); break;
     }
     mTitleAHelp.updateHelp();
     mKizunagram.tickKizMain();
@@ -148,7 +148,7 @@ void CMenuKizunagram::cbRenderBefore(CScn*) {
     SetWideLocAdjust(&drawInfo);
     mKizunagram.drawKizLayouts(&drawInfo);
     mPcKizunagram.draw(&drawInfo);
-    if (mHelpVisible != 0 || mState >= 8) {
+    if (mHelpVisible != 0 || mState >= STATE_OPENING_PAGE) {
         mTitleAHelp.drawHelp(&drawInfo);
     }
     mFade.Draw(&drawInfo);
@@ -171,7 +171,7 @@ u32 CMenuKizunagram::isCreated() { return sInstance != nullptr; }
 // The fade is there: cover the screen.
 void CMenuKizunagram::KizunagramBeginFadeIn() {
     if (mFade.IsReady() != 0) {
-        mState = 1;
+        mState = STATE_FADE_IN;
         mFade.In();
     }
 }
@@ -179,7 +179,7 @@ void CMenuKizunagram::KizunagramBeginFadeIn() {
 // name-guess: the loading picture comes in.
 void CMenuKizunagram::KizunagramBeginLoadFadeIn() {
     if (mLoad.isLoadReady() != 0 && mFade.IsVisible() != 0) {
-        mState = 2;
+        mState = STATE_LOADING_CHART;
         mLoad.startFadeInStep();
     }
 }
@@ -192,7 +192,7 @@ void CMenuKizunagram::KizunagramConfirmChartAdvance() {
         mKizunagram.kizStartChart();
         mLoad.startRetryStep();
         mFade.FadeOut();
-        mState = 3;
+        mState = STATE_OPENING_CHART;
         playUISound(0x6d);
     }
 }
@@ -201,7 +201,7 @@ void CMenuKizunagram::KizunagramConfirmChartAdvance() {
 void CMenuKizunagram::KizunagramOpenCharWindow() {
     if (mTitleAHelp.isIdle() != 0 &&
         mKizunagram.kizChartOpen() != 0) {
-        mState = 4;
+        mState = STATE_CHART;
     }
 }
 
@@ -237,18 +237,18 @@ void CMenuKizunagram::KizunagramDriveChart() {
     }
     if (openWin != 0) {
         // Open the per-character window: only when the chart is idle and the
-        // follow-up check passes, dismiss the chart and advance to state 6.
+        // follow-up check passes, dismiss the chart and advance to the page.
         mKizunagram.kizOpenWinNop();
         if (mKizunagram.kizChartBusy() == 0 && mKizunagram.kizHasSelFlag() != 0) {
             mTitleAHelp.markReplayClose();
             mKizunagram.kizCloseChart(0);
-            mState = 6;
+            mState = STATE_CLOSING_CHART;
         }
     } else if (dismiss != 0) {
-        // Back out of the chart: dismiss the help bar and go to state 5.
+        // Back out of the chart: dismiss the help bar and close.
         mTitleAHelp.beginClose();
         mKizunagram.kizCloseChart(1);
-        mState = 5;
+        mState = STATE_CLOSING;
     } else if (toggle != 0) {
         mHelpVisible = (mHelpVisible ^ 1) != 0;
         mKizunagram.kizToggleHelp();
@@ -306,7 +306,7 @@ void CMenuKizunagram::KizunagramAdvanceToPcWin() {
         mTitleAHelp.layoutHelpRow(0x59);
         mTitleAHelp.reopenFromClose();
         mPcKizunagram.open();
-        mState = 8;
+        mState = STATE_OPENING_PAGE;
     }
 }
 
@@ -314,7 +314,7 @@ void CMenuKizunagram::KizunagramAdvanceToPcWin() {
 void CMenuKizunagram::KizunagramAdvanceToState9() {
     if (mTitleAHelp.isIdle() != 0 &&
         mPcKizunagram.isOpen() != 0) {
-        mState = 9;
+        mState = STATE_PAGE;
     }
 }
 
@@ -350,7 +350,7 @@ void CMenuKizunagram::KizunagramHandleCharInput() {
     if (a) {
         mTitleAHelp.markReplayClose();
         mPcKizunagram.close();
-        mState = 0xa;
+        mState = STATE_CLOSING_PAGE;
     } else if (f1) {
         mPcKizunagram.cursorUp();
     } else if (f2) {
@@ -371,7 +371,7 @@ void CMenuKizunagram::KizunagramAdvanceToState7() {
         mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());
         mTitleAHelp.reopenFromClose();
         mKizunagram.kizStartChart();
-        mState = 7;
+        mState = STATE_REOPENING_CHART;
     }
 }
 
@@ -379,6 +379,6 @@ void CMenuKizunagram::KizunagramAdvanceToState7() {
 void CMenuKizunagram::KizunagramReopenCharWindow() {
     if (mTitleAHelp.isIdle() != 0 &&
         mKizunagram.kizChartOpen() != 0) {
-        mState = 4;
+        mState = STATE_CHART;
     }
 }

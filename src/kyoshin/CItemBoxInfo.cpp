@@ -174,10 +174,10 @@ void CItemBoxInfo::LoadFiles() {
 void CItemBoxInfo::UpdateAnims() {
     if (mActive != 0) {
         switch (mState) {
-            case 1: OpenPhase1(); break;
-            case 2: OpenPhase2(); break;
-            case 4: ClosePhase1(); break;
-            case 5: ClosePhase2(); break;
+            case STATE_OPENING: OpenPhase1(); break;
+            case STATE_OPENING_INFO: OpenPhase2(); break;
+            case STATE_CLOSING_INFO: ClosePhase1(); break;
+            case STATE_CLOSING: ClosePhase2(); break;
         }
         mpLayout->Animate(0);
     }
@@ -211,15 +211,15 @@ u32 CItemBoxInfo::GetState() {
 }
 
 void CItemBoxInfo::Open() {
-    if (mState != 0) return;
-    mState = 1;
+    if (mState != STATE_CLOSED) return;
+    mState = STATE_OPENING;
     mVisible = 0;
     StampSlotTex();
 }
 
 void CItemBoxInfo::Close() {
-    if (mState == 3) {
-        mState = 4;
+    if (mState == STATE_OPEN) {
+        mState = STATE_CLOSING_INFO;
         mVisible = 0;
     }
 }
@@ -242,28 +242,28 @@ void CItemBoxInfo::HidePanes(u16 category) {
         } else {
             mpLayout->GetRootPane()->FindPaneByName("nul_infbcln01", true)->SetVisible(true);
             switch (category) {
-            case 2:
+            case ITEM_KIND_WEAPON:
                 mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
                 mpLayout->GetRootPane()->FindPaneByName("nul_eth", true)->SetVisible(true);
                 break;
-            case 3:
+            case ITEM_KIND_GEM:
                 mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(true);
                 break;
-            case 4:
-            case 5:
-            case 6:
-            case 7:
-            case 8:
+            case ITEM_KIND_HEAD:
+            case ITEM_KIND_BODY:
+            case ITEM_KIND_ARM:
+            case ITEM_KIND_WAIST:
+            case ITEM_KIND_LEGG:
                 mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
                 mpLayout->GetRootPane()->FindPaneByName("nul_eth", true)->SetVisible(true);
                 break;
-            case 9:
+            case ITEM_KIND_CRYSTAL:
                 mpLayout->GetRootPane()->FindPaneByName("nul_para_30", true)->SetVisible(true);
                 break;
-            case 10:
+            case ITEM_KIND_COLLECT:
                 mpLayout->GetRootPane()->FindPaneByName("nul_para_60", true)->SetVisible(true);
                 break;
-            case 13:
+            case ITEM_KIND_ARTS:
                 mpLayout->GetRootPane()->FindPaneByName("nul_para_80", true)->SetVisible(true);
                 break;
             }
@@ -271,28 +271,28 @@ void CItemBoxInfo::HidePanes(u16 category) {
     } else {
         mpLayout->GetRootPane()->FindPaneByName("nul_infbcln01", true)->SetVisible(true);
         switch (category) {
-        case 2:
+        case ITEM_KIND_WEAPON:
             mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
             mpLayout->GetRootPane()->FindPaneByName("nul_eth", true)->SetVisible(true);
             break;
-        case 3:
+        case ITEM_KIND_GEM:
             mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(true);
             break;
-        case 4:
-        case 5:
-        case 6:
-        case 7:
-        case 8:
+        case ITEM_KIND_HEAD:
+        case ITEM_KIND_BODY:
+        case ITEM_KIND_ARM:
+        case ITEM_KIND_WAIST:
+        case ITEM_KIND_LEGG:
             mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
             mpLayout->GetRootPane()->FindPaneByName("nul_eth", true)->SetVisible(true);
             break;
-        case 9:
+        case ITEM_KIND_CRYSTAL:
             mpLayout->GetRootPane()->FindPaneByName("nul_para_30", true)->SetVisible(true);
             break;
-        case 10:
+        case ITEM_KIND_COLLECT:
             mpLayout->GetRootPane()->FindPaneByName("nul_para_60", true)->SetVisible(true);
             break;
-        case 13:
+        case ITEM_KIND_ARTS:
             mpLayout->GetRootPane()->FindPaneByName("nul_para_80", true)->SetVisible(true);
             break;
         }
@@ -323,26 +323,26 @@ void CItemBoxInfo::SetItem(u16 itemOrTarget, CItemData* data, u32 canEquip) {
         kind = 9;
     }
     switch (kind) {
-    case 2:
+    case ITEM_KIND_WEAPON:
         RenderKind2(slot, data, (u16)(mKind > 2 ? (s32)itemOrTarget : -1));
         break;
-    case 3:
+    case ITEM_KIND_GEM:
         RenderKind3(slot, data, (u16)(mKind > 2 ? (s32)itemOrTarget : -1));
         break;
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
+    case ITEM_KIND_HEAD:
+    case ITEM_KIND_BODY:
+    case ITEM_KIND_ARM:
+    case ITEM_KIND_WAIST:
+    case ITEM_KIND_LEGG:
         RenderDetail(slot, data, (u16)(mKind > 2 ? (s32)itemOrTarget : -1));
         break;
-    case 9:
+    case ITEM_KIND_CRYSTAL:
         RenderSlotList(slot, data);
         break;
-    case 10:
+    case ITEM_KIND_COLLECT:
         RenderLabels(slot);
         break;
-    case 13:
+    case ITEM_KIND_ARTS:
         RefreshSlotRows(slot);
         break;
     default:
@@ -397,13 +397,13 @@ void CItemBoxInfo::OpenPhase1() {
     if (advanceAnimTransform(mAnimIn, arg) != 0) {
         mpLayout->SetAnimationEnable(mAnimIn, false);
         mpLayout->SetAnimationEnable(mAnimInfoIn, true);
-        mState = 2;
+        mState = STATE_OPENING_INFO;
     }
 }
 
 void CItemBoxInfo::OpenPhase2() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
-        mState = 3;
+        mState = STATE_OPEN;
         mVisible = 1;
     }
 }
@@ -412,14 +412,14 @@ void CItemBoxInfo::ClosePhase1() {
     if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
         mpLayout->SetAnimationEnable(mAnimInfoIn, false);
         mpLayout->SetAnimationEnable(mAnimIn, true);
-        mState = 5;
+        mState = STATE_CLOSING;
     }
 }
 
 void CItemBoxInfo::ClosePhase2() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mVisible = 1;
-        mState = 0;
+        mState = STATE_CLOSED;
     }
 }
 
@@ -436,7 +436,7 @@ CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(u16 itemId) {
     rec.f38 = BdatGetU8Direct(global, "speed", v2) / 10.0f;
     rec.s3C = BdatGetU8Direct(global, "grd_rate", v2);
     if (BdatGetU8Direct(global, "flag", v2) & 4) {
-        cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(1);
+        cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK);
         u16 r = lookup->getTableLevel();
         rec.s2C = 1.4f * (f32)(rec.s2C * r);
         u32 artsWord2 = lookup->getTableLevel();
@@ -454,7 +454,7 @@ CItemBoxCompRecord CItemBoxInfo::BuildCmpRecord(u16 itemId) {
         if (rec.flags[0][(u8)i] == 0) continue;
         rec.f38 += getAttackInterval((u8)slot);
         cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry((u8)slot);
-        CItemData* item = CItemBlock::getKindItem(2, lookup->equip.items[5]);
+        CItemData* item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, lookup->equip.items[5]);
         if (item == NULL || item->mBits == 0) continue;
         u32 cat = BdatGetItemId(item->mWord.mId);
         u16 a = BdatGetU16Direct(global, "dmg_low", cat);
@@ -511,11 +511,11 @@ CItemBoxSlotFlags CItemBoxInfo::BuildSlotFlags(u16 item) {
         }
         s16 value = -1;
         switch ((u16)type) {
-            case 4: value = member->equip.items[0]; break;
-            case 5: value = member->equip.items[1]; break;
-            case 6: value = member->equip.items[2]; break;
-            case 7: value = member->equip.items[3]; break;
-            case 8: value = member->equip.items[4]; break;
+            case ITEM_KIND_HEAD: value = member->equip.items[0]; break;
+            case ITEM_KIND_BODY: value = member->equip.items[1]; break;
+            case ITEM_KIND_ARM: value = member->equip.items[2]; break;
+            case ITEM_KIND_WAIST: value = member->equip.items[3]; break;
+            case ITEM_KIND_LEGG: value = member->equip.items[4]; break;
         }
         if (value < 0) continue;
         CItemData* equipped = CItemBlock::getKindItem((u16)type, value);
@@ -758,7 +758,7 @@ void CItemBoxInfo::RenderKind2(u16 itemId, CItemData* data, u32 equipTarget) {
             u8 slot = (u8)getPartyPcId((u8)i);
             if (slot != 0) {
                 cf::CtrlObjectParamEntry* member = cf::CtrlObjectParamWork::getCharEntry(slot);
-                CItemData* item = CItemBlock::getKindItem(2, member->equip.items[5]);
+                CItemData* item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, member->equip.items[5]);
                 if (item != NULL && item->mBits != 0 && data == item) {
                     char label[0x20];
                     sprintf(label, "pic_eq%02d", (u8)i + 1);
@@ -856,11 +856,11 @@ void CItemBoxInfo::RenderDetail(u16 itemId, CItemData* record, u32 equipTarget) 
         u16 cat = BdatGetItemType(itemId);
         s16 value = -1;
         switch (cat) {
-            case 4: value = lookup->equip.items[0]; break;
-            case 5: value = lookup->equip.items[1]; break;
-            case 6: value = lookup->equip.items[2]; break;
-            case 7: value = lookup->equip.items[3]; break;
-            case 8: value = lookup->equip.items[4]; break;
+            case ITEM_KIND_HEAD: value = lookup->equip.items[0]; break;
+            case ITEM_KIND_BODY: value = lookup->equip.items[1]; break;
+            case ITEM_KIND_ARM: value = lookup->equip.items[2]; break;
+            case ITEM_KIND_WAIST: value = lookup->equip.items[3]; break;
+            case ITEM_KIND_LEGG: value = lookup->equip.items[4]; break;
         }
         CItemData* r = CItemBlock::getKindItem((u16)cat, value);
         if (r == NULL || r->mBits == 0 || record != r) continue;
@@ -906,7 +906,7 @@ void CItemBoxInfo::RenderTripleRows(u16 itemId, CItemData* record) {
                 tex = NULL;
                 s16 gemId = (s16)record->getImpl()->getSlotGemId(record, (u8)i);
                 if (gemId != -1) {
-                    CItemData* rec = CItemBlock::getKindItem(3, gemId);
+                    CItemData* rec = CItemBlock::getKindItem(ITEM_KIND_GEM, gemId);
                     CItemBoxNameRecord rec2 = BuildNameRec(rec->mWord.mId, rec);
                     switch (rec2.element) {
                     case cf::ELEMENT_NONE:
@@ -1252,7 +1252,7 @@ void CItemBoxInfo::RenderKind3(u16 itemId, CItemData* data, u32 equipTarget) {
             for (u32 k = 0; (u8)k < cnt; k++) {
                 int itemVal =
                     cand->getImpl()->getSlotGemId(cand, (u8)k);
-                CItemData* hit = CItemBlock::getKindItem(3, itemVal);
+                CItemData* hit = CItemBlock::getKindItem(ITEM_KIND_GEM, itemVal);
                 if (hit == NULL || hit->mBits == 0 || data != hit) continue;
                 caption.format("pic_eq%02d", (u8)i + 1);
                 TPLPalette* tex;
@@ -1677,7 +1677,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
     }
 
     // ---- current weapon block ----
-    CItemData* item2 = CItemBlock::getKindItem(2, charObj->equip.items[5]);
+    CItemData* item2 = CItemBlock::getKindItem(ITEM_KIND_WEAPON, charObj->equip.items[5]);
     if (item2 != NULL && item2->mBits != 0) {
         CItemBoxCompRecord e2 = BuildCmpRecord(item2->mWord.mId);
         s32 atk1 = bar2 + CalcBonus1(member, (u16)e2.s2C, NULL);
@@ -1812,15 +1812,15 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
         }
         s16 slotId = 0;
         switch (type) {
-        case 2: slotId = charObj->equip.items[5]; break;
-        case 4: slotId = charObj->equip.items[0]; break;
-        case 5: slotId = charObj->equip.items[1]; break;
-        case 6: slotId = charObj->equip.items[2]; break;
-        case 7: slotId = charObj->equip.items[3]; break;
-        case 8: slotId = charObj->equip.items[4]; break;
+        case ITEM_KIND_WEAPON: slotId = charObj->equip.items[5]; break;
+        case ITEM_KIND_HEAD: slotId = charObj->equip.items[0]; break;
+        case ITEM_KIND_BODY: slotId = charObj->equip.items[1]; break;
+        case ITEM_KIND_ARM: slotId = charObj->equip.items[2]; break;
+        case ITEM_KIND_WAIST: slotId = charObj->equip.items[3]; break;
+        case ITEM_KIND_LEGG: slotId = charObj->equip.items[4]; break;
         }
         CItemData* item = CItemBlock::getKindItem(type, slotId);
-        if (type == 2) {
+        if (type == ITEM_KIND_WEAPON) {
             u16 w0 = (item != NULL && item->mBits != 0) ? (u16)(item->mWord.mId) : 0;
             CItemBoxCompRecord c_cur = BuildCmpRecord(w0);
             CItemBoxCompRecord c_new = BuildCmpRecord(newItem->mWord.mId);
@@ -1963,7 +1963,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
             s16 percentDelta = 0;
             s16 agilityDelta;
             // embedded weapon block
-            CItemData* item2 = CItemBlock::getKindItem(2, charObj->equip.items[5]);
+            CItemData* item2 = CItemBlock::getKindItem(ITEM_KIND_WEAPON, charObj->equip.items[5]);
             if (item2 != NULL && item2->mBits != 0) {
                 BuildCmpRecord(item2->mWord.mId);
                 s16 newPercent = (0.01f * ((100.0f + (f32)stC->critRate) *
@@ -2090,7 +2090,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
         ITEMBOX_DELTA_COLOR(mSlotPane16, mSlotPane17, resistanceDelta);
 
         s32 attackDelta = 0;
-        CItemData* currentWeaponItem = CItemBlock::getKindItem(2, charObj->equip.items[5]);
+        CItemData* currentWeaponItem = CItemBlock::getKindItem(ITEM_KIND_WEAPON, charObj->equip.items[5]);
         if (currentWeaponItem != NULL && currentWeaponItem->mBits != 0) {
             CItemBoxCompRecord weaponStats = BuildCmpRecord(currentWeaponItem->mWord.mId);
             s16 oldAttackBase = (0.01f * ((100.0f + (f32)stC->str + (f32)currentEquipBonus) * (f32)(stA->str + GetEffect(member, 0x01, NULL))));
@@ -2116,15 +2116,15 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
 
     } else if (newItem != NULL && canEquip == 0) {
         // ---- equip-detail / simple path (canEquip == 0) ----
-        if (slot == 0 && type != 2 && TestBdatFlag(member, newItem)) {
+        if (slot == 0 && type != ITEM_KIND_WEAPON && TestBdatFlag(member, newItem)) {
             s16 slotId = 0;
             switch (type) {
-            case 2: slotId = charObj->equip.items[5]; break;
-            case 4: slotId = charObj->equip.items[0]; break;
-            case 5: slotId = charObj->equip.items[1]; break;
-            case 6: slotId = charObj->equip.items[2]; break;
-            case 7: slotId = charObj->equip.items[3]; break;
-            case 8: slotId = charObj->equip.items[4]; break;
+            case ITEM_KIND_WEAPON: slotId = charObj->equip.items[5]; break;
+            case ITEM_KIND_HEAD: slotId = charObj->equip.items[0]; break;
+            case ITEM_KIND_BODY: slotId = charObj->equip.items[1]; break;
+            case ITEM_KIND_ARM: slotId = charObj->equip.items[2]; break;
+            case ITEM_KIND_WAIST: slotId = charObj->equip.items[3]; break;
+            case ITEM_KIND_LEGG: slotId = charObj->equip.items[4]; break;
             }
             CItemData* item = CItemBlock::getKindItem(type, slotId);
             CItemBoxSlotFlags c_cur = BuildSlotFlags(((item != NULL && item->mBits != 0) ? item->mWord.mId : 0));
@@ -2241,7 +2241,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
             s16 newAgi = (0.01f * ((100.0f + (f32)eq2) * (f32)((stA->agi - c_new.v[2]) + GetEffect(member, 0x41, newItem))));
             if (newAgi <= 0) newAgi = 1;
             // embedded weapon block
-            CItemData* item2 = CItemBlock::getKindItem(2, charObj->equip.items[5]);
+            CItemData* item2 = CItemBlock::getKindItem(ITEM_KIND_WEAPON, charObj->equip.items[5]);
             if (item2 != NULL && item2->mBits != 0) {
                 CItemBoxCompRecord cw = BuildCmpRecord(item2->mWord.mId);
                 s16 wpb = (0.01f * ((100.0f + (f32)stC->str) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
@@ -2335,13 +2335,13 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
         s16 armId = charObj->equip.items[2];
         s16 legId = charObj->equip.items[3];
         s16 footId = charObj->equip.items[4];
-        CItemData* itemW = CItemBlock::getKindItem(2, weaponId);
+        CItemData* itemW = CItemBlock::getKindItem(ITEM_KIND_WEAPON, weaponId);
         CItemData* items[5];
-        items[0] = CItemBlock::getKindItem(4, headId);
-        items[1] = CItemBlock::getKindItem(5, torsoId);
-        items[2] = CItemBlock::getKindItem(6, armId);
-        items[3] = CItemBlock::getKindItem(7, legId);
-        items[4] = CItemBlock::getKindItem(8, footId);
+        items[0] = CItemBlock::getKindItem(ITEM_KIND_HEAD, headId);
+        items[1] = CItemBlock::getKindItem(ITEM_KIND_BODY, torsoId);
+        items[2] = CItemBlock::getKindItem(ITEM_KIND_ARM, armId);
+        items[3] = CItemBlock::getKindItem(ITEM_KIND_WAIST, legId);
+        items[4] = CItemBlock::getKindItem(ITEM_KIND_LEGG, footId);
         if (itemW != NULL) {
             CItemImpl* itemImpl = itemW->getImpl();
             u8 cnt = itemImpl->getSlotNum(itemW);
@@ -2356,16 +2356,16 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
                     }
                 }
                 listA[listIdxA++] = tmp;
-                if (type != 2 || newItem == NULL) {
+                if (type != ITEM_KIND_WEAPON || newItem == NULL) {
                     listB[listIdxB++] = tmp;
                 }
             }
         }
         // A weapon of kind 3 has one crystal of its own; others have up to three.
-        if (type == 2 && newItem != NULL) {
+        if (type == ITEM_KIND_WEAPON && newItem != NULL) {
             CItemData* candidateWeapon = newItem != NULL ? newItem : NULL;
             if (candidateWeapon != NULL && candidateWeapon->mBits != 0) {
-            bool synthesized = (candidateWeapon)->mWord.mKind == 3;
+            bool synthesized = (candidateWeapon)->mWord.mKind == ITEM_KIND_GEM;
             if (synthesized) {
                 if (canEquip != 0) {
                     for (u8 i = 0; i < 3; i++) {
@@ -2435,7 +2435,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
                     CItemBoxInfoEntry added;
                     CItemData* cand = newItem != NULL ? newItem : NULL;
                     if (cand != NULL && cand->mBits != 0) {
-                        if ((cand)->mWord.mKind == 3) {
+                        if ((cand)->mWord.mKind == ITEM_KIND_GEM) {
                             added = CItemBoxInfoEntry(
                                 (cand)->getSkillId(),
                                 (cand)->getSkillValue(),
@@ -2459,7 +2459,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
         }
 
         // A crystal takes the place of the one in the selected slot.
-        if (type == 3) {
+        if (type == ITEM_KIND_GEM) {
             CItemBoxInfoEntry candidate;
             CItemData* replacement = newItem != NULL ? newItem : NULL;
             if (replacement != NULL && canEquip != 0) {
@@ -2483,7 +2483,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
                             CItemImpl* indexImpl = equipped->getImpl();
                             s16 crystalId = (s16)indexImpl->getSlotGemId(equipped, itemIndex);
                             if (crystalId != -1) {
-                                CItemData* crystal = CItemBlock::getKindItem(3, crystalId);
+                                CItemData* crystal = CItemBlock::getKindItem(ITEM_KIND_GEM, crystalId);
                                 if (crystal != NULL && crystal->mBits != 0 &&
                                     crystal == replacement) {
                                     if (equipmentIndex == 0) {
@@ -2715,7 +2715,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
                 }
                 LayoutSetTextBoxFmtValue(mpLayout, buf2, textBuffer.mString, 0);
                 if (newItem != NULL && canEquip == 0 &&
-                    (slot != 0 || type == 2 || !TestBdatFlag(member, newItem))) {
+                    (slot != 0 || type == ITEM_KIND_WEAPON || !TestBdatFlag(member, newItem))) {
                     LayoutSetTextBoxFmtValue(mpLayout, buf2, "", 0);
                 }
             }
@@ -2797,7 +2797,7 @@ s32 CItemBoxInfo::GetEffect(u16 member, u32 category, CItemData* data) {
                     CItemImpl* inst2 = item->getImpl();
                     s16 v = inst2->getSlotGemId(item, j);
                     if (v != -1) {
-                        CItemData* r = CItemBlock::getKindItem(3, v);
+                        CItemData* r = CItemBlock::getKindItem(ITEM_KIND_GEM, v);
                         if (r != NULL && r->mBits != 0) {
                             CItemImpl* inst3 = r->getImpl();
                             u16 cat = inst3->getSkillId(r);
@@ -2830,7 +2830,7 @@ s32 CItemBoxInfo::GetEffect(u16 member, u32 category, CItemData* data) {
                         CItemImpl* inst2B = itemB->getImpl();
                         s16 v = inst2B->getSlotGemId(itemB, j);
                         if (v != -1) {
-                            CItemData* rB = CItemBlock::getKindItem(3, v);
+                            CItemData* rB = CItemBlock::getKindItem(ITEM_KIND_GEM, v);
                             if (rB != NULL && rB->mBits != 0) {
                                 CItemImpl* inst3B = rB->getImpl();
                                 u16 catB = inst3B->getSkillId(rB);
@@ -2869,13 +2869,13 @@ s32 CItemBoxInfo::SumGemBonus(u16 member, u32 category, CItemData* candidate, s3
         case 2:
         case 3:
             index = (u8)(slot - 1);
-            type = 2;
+            type = ITEM_KIND_WEAPON;
             break;
-        case 4: type = 4; index = 0; break;
-        case 5: type = 5; index = 0; break;
-        case 6: type = 6; index = 0; break;
-        case 7: type = 7; index = 0; break;
-        case 8: type = 8; index = 0; break;
+        case 4: type = ITEM_KIND_HEAD; index = 0; break;
+        case 5: type = ITEM_KIND_BODY; index = 0; break;
+        case 6: type = ITEM_KIND_ARM; index = 0; break;
+        case 7: type = ITEM_KIND_WAIST; index = 0; break;
+        case 8: type = ITEM_KIND_LEGG; index = 0; break;
         default: break;
     }
     cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(member);
@@ -2902,7 +2902,7 @@ s32 CItemBoxInfo::SumGemBonus(u16 member, u32 category, CItemData* candidate, s3
             CItemImpl* inst2 = item->getImpl();
             s16 v = inst2->getSlotGemId(item, (u8)j);
             if (v == -1) continue;
-            CItemData* r = CItemBlock::getKindItem(3, v);
+            CItemData* r = CItemBlock::getKindItem(ITEM_KIND_GEM, v);
             if (r == NULL || r->mBits == 0) continue;
             if (r == candidate) {
                 candidate = NULL;
@@ -2932,7 +2932,7 @@ s32 CItemBoxInfo::SumGemBonus(u16 member, u32 category, CItemData* candidate, s3
                 CItemImpl* instC = item->getImpl();
                 s16 v = instC->getSlotGemId(item, (u8)j);
                 if (v != -1) {
-                    CItemData* r = CItemBlock::getKindItem(3, v);
+                    CItemData* r = CItemBlock::getKindItem(ITEM_KIND_GEM, v);
                     if (r != NULL && r->mBits != 0) {
                         CItemImpl* instD = r->getImpl();
                         u16 cat2 = instD->getSkillId(r);
@@ -2985,11 +2985,11 @@ u32 CItemBoxInfo::SumTypeCounts(u16 member, u16 itemId) {
         if (ii == v1) continue;
         s16 val = -1;
         switch (ii) {
-            case 4: val = lookup->equip.items[0]; break;
-            case 5: val = lookup->equip.items[1]; break;
-            case 6: val = lookup->equip.items[2]; break;
-            case 7: val = lookup->equip.items[3]; break;
-            case 8: val = lookup->equip.items[4]; break;
+            case ITEM_KIND_HEAD: val = lookup->equip.items[0]; break;
+            case ITEM_KIND_BODY: val = lookup->equip.items[1]; break;
+            case ITEM_KIND_ARM: val = lookup->equip.items[2]; break;
+            case ITEM_KIND_WAIST: val = lookup->equip.items[3]; break;
+            case ITEM_KIND_LEGG: val = lookup->equip.items[4]; break;
         }
         if (val == -1) continue;
         CItemData* r = CItemBlock::getKindItem((u8)i, val);
@@ -3027,7 +3027,7 @@ u32 CItemBoxInfo::CheckGemChain(u16 member, CItemData* data) {
                     CItemImpl* inst2 = item->getImpl();
                     s16 v = inst2->getSlotGemId(item, j);
                     if (v != -1) {
-                        CItemData* r = CItemBlock::getKindItem(3, v);
+                        CItemData* r = CItemBlock::getKindItem(ITEM_KIND_GEM, v);
                         if (r != NULL && r->mBits != 0) return 0;
                     } else {
                         CItemImpl* inst3 = item->getImpl();
@@ -3047,7 +3047,7 @@ u32 CItemBoxInfo::CheckGemChain(u16 member, CItemData* data) {
                         CItemImpl* inst2 = item->getImpl();
                         s16 v = inst2->getSlotGemId(item, j);
                         if (v != -1) {
-                            CItemData* r = CItemBlock::getKindItem(3, v);
+                            CItemData* r = CItemBlock::getKindItem(ITEM_KIND_GEM, v);
                             if (r != NULL && r->mBits != 0) return 0;
                         } else {
                             CItemImpl* inst3 = item->getImpl();
@@ -3338,10 +3338,10 @@ void CItemBoxInfo2::LoadFiles() {
 void CItemBoxInfo2::UpdateAnims() {
     if (mActive != 0) {
         switch (mState) {
-            case 1: OpenPhase1(); break;
-            case 2: OpenPhase2(); break;
-            case 4: ClosePhase1(); break;
-            case 5: ClosePhase2(); break;
+            case CItemBoxInfo::STATE_OPENING: OpenPhase1(); break;
+            case CItemBoxInfo::STATE_OPENING_INFO: OpenPhase2(); break;
+            case CItemBoxInfo::STATE_CLOSING_INFO: ClosePhase1(); break;
+            case CItemBoxInfo::STATE_CLOSING: ClosePhase2(); break;
         }
         mpLayout->Animate(0);
     }
@@ -3374,15 +3374,15 @@ u32 CItemBoxInfo2::GetState() {
 }
 
 void CItemBoxInfo2::Open() {
-    if (mState != 0) return;
-    mState = 1;
+    if (mState != CItemBoxInfo::STATE_CLOSED) return;
+    mState = CItemBoxInfo::STATE_OPENING;
     mVisible = 0;
     StampSlotTex();
 }
 
 void CItemBoxInfo2::Close() {
-    if (mState == 3) {
-        mState = 4;
+    if (mState == CItemBoxInfo::STATE_OPEN) {
+        mState = CItemBoxInfo::STATE_CLOSING_INFO;
         mVisible = 0;
     }
 }
@@ -3396,26 +3396,26 @@ void CItemBoxInfo2::SetItem(u16 itemId, CItemData* data, u8 partyIndex, u32 canE
     int kind = (u8)BdatGetItemType(itemId);
     if (item != NULL && (item->IsKind9State2() != 0 || item->IsKind9State3())) kind = 9;
     switch (kind) {
-    case 2:
+    case ITEM_KIND_WEAPON:
         RenderKind2(itemId, data, partyIndex);
         break;
-    case 3:
+    case ITEM_KIND_GEM:
         RenderKind3(itemId, data, partyIndex);
         break;
-    case 4:
-    case 5:
-    case 6:
-    case 7:
-    case 8:
+    case ITEM_KIND_HEAD:
+    case ITEM_KIND_BODY:
+    case ITEM_KIND_ARM:
+    case ITEM_KIND_WAIST:
+    case ITEM_KIND_LEGG:
         RenderDetail(itemId, data, partyIndex);
         break;
-    case 9:
+    case ITEM_KIND_CRYSTAL:
         RenderSlotList(itemId, data);
         break;
-    case 10:
+    case ITEM_KIND_COLLECT:
         RenderLabels(itemId);
         break;
-    case 13:
+    case ITEM_KIND_ARTS:
         RefreshSlotRows(itemId);
         break;
     default:
@@ -3451,13 +3451,13 @@ void CItemBoxInfo2::OpenPhase1() {
     if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
         mpLayout->SetAnimationEnable(mAnimIn, false);
         mpLayout->SetAnimationEnable(mAnimInfoIn, true);
-        mState = 2;
+        mState = CItemBoxInfo::STATE_OPENING_INFO;
     }
 }
 
 void CItemBoxInfo2::OpenPhase2() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
-        mState = 3;
+        mState = CItemBoxInfo::STATE_OPEN;
         mVisible = 1;
     }
 }
@@ -3466,13 +3466,13 @@ void CItemBoxInfo2::ClosePhase1() {
     if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
         mpLayout->SetAnimationEnable(mAnimInfoIn, false);
         mpLayout->SetAnimationEnable(mAnimIn, true);
-        mState = 5;
+        mState = CItemBoxInfo::STATE_CLOSING;
     }
 }
 void CItemBoxInfo2::ClosePhase2() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mVisible = 1;
-        mState = 0;
+        mState = CItemBoxInfo::STATE_CLOSED;
     }
 }
 
@@ -3494,7 +3494,7 @@ CItemBoxCompRecord CItemBoxInfo2::BuildCmpRecord(u16 itemId) {
         rec.f38 = BdatGetU8Direct(global, "speed", v2) / 10.0f;
         rec.s3C = BdatGetU8Direct(global, "grd_rate", v2);
         if (BdatGetU8Direct(global, "flag", v2) & 4) {
-            cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(1);
+            cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK);
             u16 r = lookup->getTableLevel();
             rec.s2C = 1.4f * (f32)(rec.s2C * r);
             u32 artsWord2 = lookup->getTableLevel();
@@ -3511,7 +3511,7 @@ CItemBoxCompRecord CItemBoxInfo2::BuildCmpRecord(u16 itemId) {
             if (rec.flags[0][(u8)i] == 0) continue;
             rec.f38 += getAttackInterval((u8)slot);
             cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry((u8)slot);
-            CItemData* item = CItemBlock::getKindItem(2, lookup->equip.items[5]);
+            CItemData* item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, lookup->equip.items[5]);
             if (item == NULL || item->mBits == 0) continue;
             u32 cat = BdatGetItemId(item->mWord.mId);
             u16 n1 = BdatGetU16Direct(global, "dmg_low", cat);
@@ -3571,11 +3571,11 @@ CItemBoxSlotFlags CItemBoxInfo2::BuildSlotFlags(u16 item) {
         }
         s16 value = -1;
         switch ((u16)type) {
-            case 4: value = member->equip.items[0]; break;
-            case 5: value = member->equip.items[1]; break;
-            case 6: value = member->equip.items[2]; break;
-            case 7: value = member->equip.items[3]; break;
-            case 8: value = member->equip.items[4]; break;
+            case ITEM_KIND_HEAD: value = member->equip.items[0]; break;
+            case ITEM_KIND_BODY: value = member->equip.items[1]; break;
+            case ITEM_KIND_ARM: value = member->equip.items[2]; break;
+            case ITEM_KIND_WAIST: value = member->equip.items[3]; break;
+            case ITEM_KIND_LEGG: value = member->equip.items[4]; break;
         }
         if (value < 0) continue;
         CItemData* equipped = CItemBlock::getKindItem((u16)type, value);
@@ -3785,7 +3785,7 @@ void CItemBoxInfo2::RenderKind2(u16 itemId, CItemData* data, u8 partyIndex) {
             u8 slot = (u8)getPartyPcId((u8)i);
             if (slot != 0) {
                 cf::CtrlObjectParamEntry* member = cf::CtrlObjectParamWork::getCharEntry(slot);
-                CItemData* item = CItemBlock::getKindItem(2, member->equip.items[5]);
+                CItemData* item = CItemBlock::getKindItem(ITEM_KIND_WEAPON, member->equip.items[5]);
                 if (item != NULL && item->mBits != 0) {
                     if (data == item || itemId == (u32)(item->mWord.mId)) {
                         char label[0x20];
@@ -3848,11 +3848,11 @@ void CItemBoxInfo2::RenderDetail(u16 itemId, CItemData* data, u8 partyIndex) {
                 u16 category = BdatGetItemType(itemId);
                 s16 value = -1;
                 switch (category) {
-                    case 4: value = member->equip.items[0]; break;
-                    case 5: value = member->equip.items[1]; break;
-                    case 6: value = member->equip.items[2]; break;
-                    case 7: value = member->equip.items[3]; break;
-                    case 8: value = member->equip.items[4]; break;
+                    case ITEM_KIND_HEAD: value = member->equip.items[0]; break;
+                    case ITEM_KIND_BODY: value = member->equip.items[1]; break;
+                    case ITEM_KIND_ARM: value = member->equip.items[2]; break;
+                    case ITEM_KIND_WAIST: value = member->equip.items[3]; break;
+                    case ITEM_KIND_LEGG: value = member->equip.items[4]; break;
                 }
                 CItemData* item = CItemBlock::getKindItem((u16)category, value);
                 if (item != NULL && item->mBits != 0) {
@@ -3986,7 +3986,7 @@ void CItemBoxInfo2::RenderKind3(u16 itemId, CItemData* data, u8 partyIndex) {
             for (u32 k = 0; (u8)k < cnt; k++) {
                 int itemVal =
                     cand->getImpl()->getSlotGemId(cand, (u8)k);
-                CItemData* hit = CItemBlock::getKindItem(3, itemVal);
+                CItemData* hit = CItemBlock::getKindItem(ITEM_KIND_GEM, itemVal);
                 if (hit == NULL || hit->mBits == 0 || data != hit) continue;
                 char buf2[0x20];
                 sprintf(buf2, "pic_eq%02d", (u8)i + 1);
@@ -4350,7 +4350,7 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
 
     // ---- current weapon block ----
     {
-        CItemData* item2 = CItemBlock::getKindItem(2, charObj->equip.items[5]);
+        CItemData* item2 = CItemBlock::getKindItem(ITEM_KIND_WEAPON, charObj->equip.items[5]);
         if (item2 != NULL && item2->mBits != 0) {
             CItemBoxCompRecord e2 = BuildCmpRecord(item2->mWord.mId);
             s32 atk1 = (s16)bar2 + CalcBonus1(member, (u16)e2.s2C, NULL);
@@ -4401,7 +4401,7 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
     }
 
     // ---- stat panel (canEquip != 0, type in {2,4,5,6,7,8}) ----
-    if (canEquip != 0 && (type == 2 || (type >= 4 && type <= 8))) {
+    if (canEquip != 0 && (type == ITEM_KIND_WEAPON || (type >= ITEM_KIND_HEAD && type <= ITEM_KIND_LEGG))) {
         s32 e1 = 0;
         s32 e2 = 0;
         if (TestEquip(member, 0)) e1 = GetCondStatById(member, 0x30);
@@ -4477,15 +4477,15 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
         }
         s16 slotId = 0;
         switch (type) {
-        case 2: slotId = charObj->equip.items[5]; break;
-        case 4: slotId = charObj->equip.items[0]; break;
-        case 5: slotId = charObj->equip.items[1]; break;
-        case 6: slotId = charObj->equip.items[2]; break;
-        case 7: slotId = charObj->equip.items[3]; break;
-        case 8: slotId = charObj->equip.items[4]; break;
+        case ITEM_KIND_WEAPON: slotId = charObj->equip.items[5]; break;
+        case ITEM_KIND_HEAD: slotId = charObj->equip.items[0]; break;
+        case ITEM_KIND_BODY: slotId = charObj->equip.items[1]; break;
+        case ITEM_KIND_ARM: slotId = charObj->equip.items[2]; break;
+        case ITEM_KIND_WAIST: slotId = charObj->equip.items[3]; break;
+        case ITEM_KIND_LEGG: slotId = charObj->equip.items[4]; break;
         }
         CItemData* item = CItemBlock::getKindItem(type, slotId);
-        if (type == 2) {
+        if (type == ITEM_KIND_WEAPON) {
             u16 w0 = (item != NULL && item->mBits != 0) ? (u16)(item->mWord.mId) : 0;
             CItemBoxCompRecord c_cur = BuildCmpRecord(w0);
             CItemBoxCompRecord c_new = BuildCmpRecord(itemId);
@@ -4639,7 +4639,7 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
             dW = (s16)(newAgi - curAgi);
             s32 attackDelta = 0;
             // embedded weapon block
-            CItemData* item2 = CItemBlock::getKindItem(2, charObj->equip.items[5]);
+            CItemData* item2 = CItemBlock::getKindItem(ITEM_KIND_WEAPON, charObj->equip.items[5]);
             if (item2 != NULL && item2->mBits != 0) {
                 CItemBoxCompRecord cw = BuildCmpRecord(item2->mWord.mId);
                 s16 wpb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
@@ -4664,15 +4664,15 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
             ITEMBOX_DELTA_COLOR(mSlotPane6, mSlotPane7, dW);
         }
 
-    } else if (canEquip == 0 && (type == 2 || (type >= 4 && type <= 8))) {
-        if (type != 2 && TestBdatFlag(member, itemId)) {
+    } else if (canEquip == 0 && (type == ITEM_KIND_WEAPON || (type >= ITEM_KIND_HEAD && type <= ITEM_KIND_LEGG))) {
+        if (type != ITEM_KIND_WEAPON && TestBdatFlag(member, itemId)) {
             s16 slotId = 0;
             switch (type) {
-                case 4: slotId = charObj->equip.items[0]; break;
-                case 5: slotId = charObj->equip.items[1]; break;
-                case 6: slotId = charObj->equip.items[2]; break;
-                case 7: slotId = charObj->equip.items[3]; break;
-                case 8: slotId = charObj->equip.items[4]; break;
+                case ITEM_KIND_HEAD: slotId = charObj->equip.items[0]; break;
+                case ITEM_KIND_BODY: slotId = charObj->equip.items[1]; break;
+                case ITEM_KIND_ARM: slotId = charObj->equip.items[2]; break;
+                case ITEM_KIND_WAIST: slotId = charObj->equip.items[3]; break;
+                case ITEM_KIND_LEGG: slotId = charObj->equip.items[4]; break;
             }
             CItemData* item = CItemBlock::getKindItem(type, slotId);
             CItemBoxSlotFlags c_cur = BuildSlotFlags(((item != NULL && item->mBits != 0) ? item->mWord.mId : 0));
@@ -4786,7 +4786,7 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
             s16 newAgi = (0.01f * ((100.0f + (f32)eq2) * (f32)((stA->agi - c_new.v[2]) + GetEffect(member, 0x41, itemId))));
             if (newAgi <= 0) newAgi = 1;
             // embedded weapon block
-            CItemData* item2 = CItemBlock::getKindItem(2, charObj->equip.items[5]);
+            CItemData* item2 = CItemBlock::getKindItem(ITEM_KIND_WEAPON, charObj->equip.items[5]);
             if (item2 != NULL && item2->mBits != 0) {
                 CItemBoxCompRecord cw = BuildCmpRecord(item2->mWord.mId);
                 s16 wpb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
@@ -4880,13 +4880,13 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
         s16 armId = charObj->equip.items[2];
         s16 legId = charObj->equip.items[3];
         s16 footId = charObj->equip.items[4];
-        CItemData* itemW = CItemBlock::getKindItem(2, weaponId);
+        CItemData* itemW = CItemBlock::getKindItem(ITEM_KIND_WEAPON, weaponId);
         CItemData* items[5];
-        items[0] = CItemBlock::getKindItem(4, headId);
-        items[1] = CItemBlock::getKindItem(5, torsoId);
-        items[2] = CItemBlock::getKindItem(6, armId);
-        items[3] = CItemBlock::getKindItem(7, legId);
-        items[4] = CItemBlock::getKindItem(8, footId);
+        items[0] = CItemBlock::getKindItem(ITEM_KIND_HEAD, headId);
+        items[1] = CItemBlock::getKindItem(ITEM_KIND_BODY, torsoId);
+        items[2] = CItemBlock::getKindItem(ITEM_KIND_ARM, armId);
+        items[3] = CItemBlock::getKindItem(ITEM_KIND_WAIST, legId);
+        items[4] = CItemBlock::getKindItem(ITEM_KIND_LEGG, footId);
         if (itemW != NULL) {
             u8 cnt = itemW->getImpl()->getSlotNum(itemW);
             for (u8 i = 0; i < 3; i++) {
@@ -4898,13 +4898,13 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
                     }
                 }
                 listA[listIdxA++] = tmp;
-                if (type != 2) {
+                if (type != ITEM_KIND_WEAPON) {
                     listB[listIdxB++] = tmp;
                 }
             }
         }
-        // crystal list (type == 2): candidate sockets, or blanks without a candidate
-        if (type == 2) {
+        // weapon: its gem slots, or blanks without a candidate
+        if (type == ITEM_KIND_WEAPON) {
         if (canEquip != 0) {
             u8 cnt = BdatGetU8Direct(::cf::CfBdat::getItmWpnList(), "jwl_slot", BdatGetItemId(itemId));
             for (u8 i = 0; i < 3; i++) {
@@ -5252,7 +5252,7 @@ s32 CItemBoxInfo2::GetEffect(u16 pcId, u32 skillId, u16 itemId) {
                     CItemImpl* inst2 = item->getImpl();
                     s16 v = inst2->getSlotGemId(item, (u8)j);
                     if (v != -1) {
-                        CItemData* r = CItemBlock::getKindItem(3, v);
+                        CItemData* r = CItemBlock::getKindItem(ITEM_KIND_GEM, v);
                         if (r != NULL && r->mBits != 0) {
                             CItemImpl* inst3 = r->getImpl();
                             u16 cat = (u16)inst3->getSkillId(r);
@@ -5321,11 +5321,11 @@ u32 CItemBoxInfo2::SumTypeCounts(u16 member, u16 itemId) {
         if (ii == v1) continue;
         s16 val = -1;
         switch (ii) {
-            case 4: val = lookup->equip.items[0]; break;
-            case 5: val = lookup->equip.items[1]; break;
-            case 6: val = lookup->equip.items[2]; break;
-            case 7: val = lookup->equip.items[3]; break;
-            case 8: val = lookup->equip.items[4]; break;
+            case ITEM_KIND_HEAD: val = lookup->equip.items[0]; break;
+            case ITEM_KIND_BODY: val = lookup->equip.items[1]; break;
+            case ITEM_KIND_ARM: val = lookup->equip.items[2]; break;
+            case ITEM_KIND_WAIST: val = lookup->equip.items[3]; break;
+            case ITEM_KIND_LEGG: val = lookup->equip.items[4]; break;
         }
         if (val == -1) continue;
         CItemData* r = CItemBlock::getKindItem((u8)i, val);
@@ -5371,7 +5371,7 @@ bool CItemBoxInfo2::TestEquip(u16 pcId, u16 itemId) {
                     CItemImpl* inst2 = item->getImpl();
                     s16 v = inst2->getSlotGemId(item, j);
                     if (v != -1) {
-                        CItemData* r = CItemBlock::getKindItem(3, v);
+                        CItemData* r = CItemBlock::getKindItem(ITEM_KIND_GEM, v);
                         if (r != NULL && r->mBits != 0) return false;
                     } else {
                         CItemImpl* inst3 = item->getImpl();

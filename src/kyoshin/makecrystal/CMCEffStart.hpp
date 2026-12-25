@@ -23,7 +23,13 @@ public:
     virtual void play();
     void updateInAnim();
 
-    u8 mState; // 1 while the animation runs
+    // mState (name-guess)
+    enum State {
+        STATE_IDLE = 0,
+        STATE_PLAYING = 1
+    };
+
+    u8 mState; // a State
     u8 mIdle;
     nw4r::lyt::ArcResourceAccessor* mArcResourceAccessor; //0x8
     nw4r::lyt::Layout* mLayout;                           //0xc
@@ -59,6 +65,12 @@ public:
 struct CMCEffUpPrmSlot {
     nw4r::lyt::Layout* layout;           //0x0
     nw4r::lyt::AnimTransform* animTrans; //0x4
+    // mState (name-guess)
+    enum State {
+        STATE_IDLE = 0,
+        STATE_PLAYING = 1
+    };
+
     u8 mState;
 };
 

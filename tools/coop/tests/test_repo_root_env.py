@@ -25,6 +25,7 @@ ROOT_ATTRS = {
     "tools.coop.faithful": "ROOT",
     "tools.coop.smell_report": "ROOT",
     "tools.coop.smell_scan": "ROOT",
+    "tools.coop.style_scan": "ROOT",
     "tools.coop.clean_tier": "ROOT",
     "tools.coop.ptr_sites": "ROOT",
     "tools.coop.view_audit": "ROOT",

@@ -44,7 +44,15 @@ public:
     nw4r::lyt::AnimTransform* mAnimClose; // 0x80 -- close animation (PTGauge_02)
     nw4r::lyt::AnimTransform* mAnimIdle; // 0x84 -- idle animation (PTGauge_03)
     nw4r::lyt::AnimTransform* mAnimSpecial; // 0x88 -- special animation (PTGauge_04)
-    s32 mPhase; // 0x8C -- FSM phase (0=entry, 1=appearing, 2=active, 3=disappearing)
+    // mPhase (name-guess)
+    enum Phase {
+        PHASE_WAIT = 0,
+        PHASE_APPEARING = 1,
+        PHASE_ACTIVE = 2,
+        PHASE_DISAPPEARING = 3
+    };
+
+    s32 mPhase; // 0x8C -- a Phase
     s32 mActionIdx; // 0x90 index of the running action, 0 to 2
     s32 mGaugeBase; // 0x94 -- gauge starting value
     s32 mGaugePrev; // 0x98 -- gauge display / previous value

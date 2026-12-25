@@ -113,7 +113,7 @@ inline void CMenuVisionEntry::begin() {
     mLayout->SetAnimationEnable(mAnimIn, true);
     mAnimIn->SetFrame(0.0f);
     mExpired = 0;
-    mState = 1;
+    mState = STATE_IN;
     playUISound(0x1C3);
 }
 
@@ -128,7 +128,7 @@ inline void CMenuVisionEntry::beginSilent() {
     mLayout->SetAnimationEnable(mAnimIn, true);
     mAnimIn->SetFrame(0.0f);
     mExpired = 0;
-    mState = 1;
+    mState = STATE_IN;
 }
 
 static inline void menuVisionReplacePaneImage(nw4r::lyt::Pane* pane, TPLPalette* image) {
@@ -169,7 +169,7 @@ bool CMenuVision::isSlotAnimating(u32 flags) {
         return false;
     }
     if (CMenuVision::sInstance != 0 &&
-        CMenuVision::sInstance->mEntries[index].mState != 0) {
+        CMenuVision::sInstance->mEntries[index].mState != CMenuVisionEntry::STATE_IDLE) {
         return true;
     }
     return false;
@@ -180,7 +180,7 @@ bool CMenuVision::isAnimating() {
     CMenuVision* menu = CMenuVision::sInstance;
     if (menu != 0) {
         for (u8 i = 0; i < 6; i++) {
-            if (menu->mEntries[i].mState != 0) {
+            if (menu->mEntries[i].mState != CMenuVisionEntry::STATE_IDLE) {
                 return true;
             }
         }
@@ -298,7 +298,7 @@ void CMenuVision::Move() {
     // Nothing is shown.
     bool noActive = true;
     for (u8 i = 0; i < 6; i++) {
-        if (mEntries[i].mState != 0) {
+        if (mEntries[i].mState != CMenuVisionEntry::STATE_IDLE) {
             noActive = false;
             break;
         }
@@ -312,14 +312,14 @@ void CMenuVision::Move() {
         CMenuVisionEntry* e = &mEntries[i];
 
         switch (e->mState) {
-        case 1:
+        case CMenuVisionEntry::STATE_IN:
             // Intro anim (mAnimIn) finished -> switch to the sustain phase.
             if (advanceAnimTransform(e->mAnimIn, 1.0f)) {
-                e->mState = 2;
+                e->mState = CMenuVisionEntry::STATE_SHOWN;
             }
             break;
 
-        case 2: {
+        case CMenuVisionEntry::STATE_SHOWN: {
             bmObj = cf::CBattleManager::getInstance()->getActiveVision();
             if (bmObj != NULL) {
                 // The gauge follows the target.
@@ -342,26 +342,26 @@ void CMenuVision::Move() {
                 e->mLayout->SetAnimationEnable(e->mAnimIn, false);
                 e->mLayout->SetAnimationEnable(e->mAnimOut, true);
                 e->mAnimOut->SetFrame(0.0f);
-                e->mState = 3;
+                e->mState = CMenuVisionEntry::STATE_OUT;
             }
             break;
         }
 
-        case 3:
+        case CMenuVisionEntry::STATE_OUT:
             // mAnimOut finished -> idle.
             if (advanceAnimTransform(e->mAnimOut, 1.0f)) {
-                e->mState = 0;
+                e->mState = CMenuVisionEntry::STATE_IDLE;
             }
             break;
 
-        case 4:
+        case CMenuVisionEntry::STATE_BRIGHT_OUT:
             // mAnimBrightOut finished -> idle.
             if (advanceAnimTransform(e->mAnimBrightOut, 1.0f)) {
-                e->mState = 0;
+                e->mState = CMenuVisionEntry::STATE_IDLE;
             }
             break;
 
-        case 5:
+        case CMenuVisionEntry::STATE_BREAK:
             tickExpiry(e);
             break;
         }
@@ -383,7 +383,7 @@ void CMenuVision::cbRenderBefore(CScn*) {
 
     bool allIdle = true;
     for (u8 i = 0; i < 6; i++) {
-        if (mEntries[i].mState != 0) {
+        if (mEntries[i].mState != CMenuVisionEntry::STATE_IDLE) {
             allIdle = false;
             break;
         }
@@ -423,7 +423,7 @@ inline void CMenuVisionEntry::startBreak() {
     mLayout->SetAnimationEnable(mAnimChangeIn, false);
     mLayout->SetAnimationEnable(mAnimBreak, true);
     mAnimBreak->SetFrame(0.0f);
-    mState = 5;
+    mState = STATE_BREAK;
 }
 
 // Disable/enable pass only (no SetFrame/state latch).
@@ -446,10 +446,10 @@ void CMenuVision::restartSlots(int flags) {
 
     if (flags & 1) {
         CMenuVisionEntry& e = CMenuVision::sInstance->mEntries[0];
-        if (e.mState == 0) {
+        if (e.mState == CMenuVisionEntry::STATE_IDLE) {
             return;
         }
-        if (e.mState == 4) {
+        if (e.mState == CMenuVisionEntry::STATE_BRIGHT_OUT) {
             return;
         }
         e.startBreak();
@@ -458,15 +458,15 @@ void CMenuVision::restartSlots(int flags) {
 
     if (flags & 2) {
         CMenuVisionEntry& e = CMenuVision::sInstance->mEntries[1];
-        if (e.mState == 0) {
+        if (e.mState == CMenuVisionEntry::STATE_IDLE) {
             return;
         }
-        if (e.mState == 4) {
+        if (e.mState == CMenuVisionEntry::STATE_BRIGHT_OUT) {
             return;
         }
         e.startBreak();
         f32 t = 0.0f;
-        if (CMenuVision::sInstance->mEntries[0].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[0].mState == CMenuVisionEntry::STATE_BREAK) {
             t = 8.0f;
         }
         e.mTimer = t;
@@ -474,18 +474,18 @@ void CMenuVision::restartSlots(int flags) {
 
     if (flags & 4) {
         CMenuVisionEntry& e = CMenuVision::sInstance->mEntries[2];
-        if (e.mState == 0) {
+        if (e.mState == CMenuVisionEntry::STATE_IDLE) {
             return;
         }
-        if (e.mState == 4) {
+        if (e.mState == CMenuVisionEntry::STATE_BRIGHT_OUT) {
             return;
         }
         e.startBreak();
         f32 t = 0.0f;
-        if (CMenuVision::sInstance->mEntries[1].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[1].mState == CMenuVisionEntry::STATE_BREAK) {
             t += 1.0f;
         }
-        if (CMenuVision::sInstance->mEntries[0].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[0].mState == CMenuVisionEntry::STATE_BREAK) {
             t += 1.0f;
         }
         e.mTimer = 8.0f * t;
@@ -493,21 +493,21 @@ void CMenuVision::restartSlots(int flags) {
 
     if (flags & 8) {
         CMenuVisionEntry& e = CMenuVision::sInstance->mEntries[3];
-        if (e.mState == 0) {
+        if (e.mState == CMenuVisionEntry::STATE_IDLE) {
             return;
         }
-        if (e.mState == 4) {
+        if (e.mState == CMenuVisionEntry::STATE_BRIGHT_OUT) {
             return;
         }
         e.startBreak();
         f32 t = 0.0f;
-        if (CMenuVision::sInstance->mEntries[2].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[2].mState == CMenuVisionEntry::STATE_BREAK) {
             t += 1.0f;
         }
-        if (CMenuVision::sInstance->mEntries[1].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[1].mState == CMenuVisionEntry::STATE_BREAK) {
             t += 1.0f;
         }
-        if (CMenuVision::sInstance->mEntries[0].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[0].mState == CMenuVisionEntry::STATE_BREAK) {
             t += 1.0f;
         }
         e.mTimer = 8.0f * t;
@@ -516,28 +516,28 @@ void CMenuVision::restartSlots(int flags) {
     if (flags & 0x10) {
         // Picture 4 breaks together with picture 5.
         CMenuVisionEntry& e5 = CMenuVision::sInstance->mEntries[5];
-        if (e5.mState == 0) {
+        if (e5.mState == CMenuVisionEntry::STATE_IDLE) {
             return;
         }
-        if (e5.mState == 4) {
+        if (e5.mState == CMenuVisionEntry::STATE_BRIGHT_OUT) {
             return;
         }
         e5.startBreak();
         CMenuVisionEntry& e4 = CMenuVision::sInstance->mEntries[4];
         e4.enableBreak();
         CMenuVision::sInstance->mEntries[4].mAnimBreak->SetFrame(0.0f);
-        CMenuVision::sInstance->mEntries[4].mState = 5;
+        CMenuVision::sInstance->mEntries[4].mState = CMenuVisionEntry::STATE_BREAK;
         f32 t = 0.0f;
-        if (CMenuVision::sInstance->mEntries[3].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[3].mState == CMenuVisionEntry::STATE_BREAK) {
             t += 1.0f;
         }
-        if (CMenuVision::sInstance->mEntries[2].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[2].mState == CMenuVisionEntry::STATE_BREAK) {
             t += 1.0f;
         }
-        if (CMenuVision::sInstance->mEntries[1].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[1].mState == CMenuVisionEntry::STATE_BREAK) {
             t += 1.0f;
         }
-        if (CMenuVision::sInstance->mEntries[0].mState == 5) {
+        if (CMenuVision::sInstance->mEntries[0].mState == CMenuVisionEntry::STATE_BREAK) {
             t += 1.0f;
         }
         t = 8.0f * t;
@@ -559,7 +559,7 @@ void CMenuVision::driveUpdate(int flags) {
     if (flags & 1) {
         CMenuVision* menu = CMenuVision::sInstance;
         CMenuVisionEntry& entry = menu->mEntries[0];
-        if (entry.mState != 0) {
+        if (entry.mState != CMenuVisionEntry::STATE_IDLE) {
             return;
         }
         TPLPalette* image = 0;
@@ -1068,7 +1068,7 @@ void CMenuVision::resetSlots(int sel) {
 
     for (u8 i = 0; i < 6; i++) {
         CMenuVisionEntry& e = CMenuVision::sInstance->mEntries[i];
-        if (e.mState == 0) {
+        if (e.mState == CMenuVisionEntry::STATE_IDLE) {
             continue;
         }
         if ((signed char)sel != 0 && (signed char)sel != (int)i) {
@@ -1083,7 +1083,7 @@ void CMenuVision::resetSlots(int sel) {
         e.mLayout->SetAnimationEnable(e.mAnimRebirth, false);
         e.mLayout->SetAnimationEnable(e.mAnimBrightOut, true);
         e.mAnimBrightOut->SetFrame(0.0f);
-        e.mState = 4;
+        e.mState = CMenuVisionEntry::STATE_BRIGHT_OUT;
     }
 }
 
@@ -1099,7 +1099,7 @@ void CMenuVision::tickExpiry(CMenuVisionEntry* entry) {
         playUISound(0x1c4);
     }
     if (advanceAnimTransform(entry->mAnimBreak, 1.0f)) {
-        entry->mState = 0;
+        entry->mState = CMenuVisionEntry::STATE_IDLE;
     }
     if (!(entry->mAnimBreak->GetFrame() >= 3.0f)) {
         return;

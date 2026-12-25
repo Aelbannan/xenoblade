@@ -65,7 +65,17 @@ public:
     nw4r::lyt::AnimTransform* mAnimTrans0;      // 0x24
     // 0x28 - panel built/active gate (CPartyState::advancePanel/CPartyState::draw) // name-guess
     u8 mPanelActive;
-    s32 mPanelState;                            // 0x2C - 0 closed to 5 closing. Signed. // name-guess
+    // mPanelState (name-guess)
+    enum PanelState {
+        STATE_CLOSED = 0,
+        STATE_OPENING = 1,
+        STATE_OPENING_MEMBERS = 2,
+        STATE_OPEN = 3,
+        STATE_CLOSING_MEMBERS = 4,
+        STATE_CLOSING = 5
+    };
+
+    s32 mPanelState;                            // 0x2C - a PanelState // name-guess
     u8 mIsPartySettled;                         // 0x30 - isPartySettled() flag // name-guess
     u8 mIsPartyIdle;                            // 0x31 - isPartyIdle() flag // name-guess
     CCur22 mCur22;                              // 0x34 (0x18 bytes)

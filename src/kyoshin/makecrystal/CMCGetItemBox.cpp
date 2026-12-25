@@ -122,7 +122,7 @@ char* CMCGetItemList::getName(u16 index) {
         CItemData* p = mItems + mIndices[idx].value;
         if (p != 0) {
             mName.format("%s", p->getImpl()->getName(p));
-            if (mItemType == 3) {
+            if (mItemType == ITEM_KIND_GEM) {
                 // Gems get their rank's name appended.
                 u8 rank = p->getImpl()->getRank(p);
                 char* rankName = BdatTouchStringCell("MNU_item", "name", 0x1e - (rank - 1));
@@ -152,7 +152,7 @@ char* CMCGetItemList::getComment(u16 index) {
         mComment.format("%s", s);
     } else {
     u16 itemId = p->mBits >> 20;
-    if (mItemType == 3) {
+    if (mItemType == ITEM_KIND_GEM) {
         // The caption of a gem's skill: "$1" is the value, "$2" the percent of its rank.
         BdatHeader* skills = ::cf::CfBdat::spBtlSkillListFileData;
         u16 skill = p->getImpl()->getSkillId(p);
@@ -215,7 +215,7 @@ char* CMCGetItemList::getComment(u16 index) {
     } else {
         // Everything else has its own help text.
         BdatHeader* tbl2 = sCrystalMesTable;
-        if ((mItemType >= 4 && mItemType <= 9) || mItemType == 2) tbl2 = sCrystalItemTable;
+        if ((mItemType >= ITEM_KIND_HEAD && mItemType <= ITEM_KIND_CRYSTAL) || mItemType == ITEM_KIND_WEAPON) tbl2 = sCrystalItemTable;
         u16 n = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", itemId);
         mComment.format("%s", BdatGetPtrDirect(tbl2, "comment", n));
     }
@@ -664,7 +664,7 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
     TPLPalette* tex = 0;
     if (e != 0) {
         u32 type = (e->mBits >> 16) & 0xF;
-        if (type == 3) {
+        if (type == ITEM_KIND_GEM) {
             char* name = 0;
             CItemImpl* inst = e->getImpl();
             u16 k = inst->getSkillId(e);
@@ -681,7 +681,7 @@ void CMCGetItemBox::setIconBase(u32 idx, CItemData* entry, u8 n) {
                 tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
             else
                 tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
-        } else if (type == 9) {
+        } else if (type == ITEM_KIND_CRYSTAL) {
             CItemImpl* inst = e->getImpl();
             u32 cnt = inst->isCylinder(e);
             if ((u16)cnt == 0) {
@@ -744,7 +744,7 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
     TPLPalette* tex = 0;
     if (e != 0) {
         u32 type = (e->mBits >> 16) & 0xF;
-        if (type == 3) {
+        if (type == ITEM_KIND_GEM) {
             char* name = 0;
             CItemImpl* inst = e->getImpl();
             switch ((u16)inst->getRank(e)) {
@@ -759,7 +759,7 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
                 tex = (TPLPalette*)mIconArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
             else
                 tex = (TPLPalette*)mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
-        } else if (type == 9) {
+        } else if (type == ITEM_KIND_CRYSTAL) {
             CItemImpl* inst = e->getImpl();
             if ((u16)inst->isCylinder(e) == 0) {
                 do {
@@ -838,7 +838,7 @@ void CMCGetItemBox::setItems(u16 itemType, CItemData* entries, u8 count) {
         int count = sub->mPageCount == 0 ? 1 : sub->mPageCount;
         setLayoutTextBoxNumber(mLayout, "txt_pg01", (u8)count);
     }
-    if (itemType == 9) {
+    if (itemType == ITEM_KIND_CRYSTAL) {
         mLayout->GetRootPane()->FindPaneByName("nul_bxbc_c", true)->SetVisible(false);
         mLayout->GetRootPane()->FindPaneByName("nul_bxbc_s", true)->SetVisible(true);
     } else {

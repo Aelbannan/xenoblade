@@ -116,7 +116,17 @@ public:
     u8 mHoldMode; // 0x320 keeps talent mode 0 until battle state 31 ends (name-guess)
     u8 unk321[0x324 - 0x321];
     s32 mSlot; // 0x324 0 to 8; 4 is the talent slot
-    s32 mTalentMode; // 0x328 what the talent slot does: 3 chain attack, 4 the talent art (name-guess)
+    // mTalentMode (name-guess). 0 and 1 show rows 1 and 2 of MNU_battle; nothing stores 7.
+    enum TalentMode {
+        TALENT_MODE_0 = 0,
+        TALENT_MODE_1 = 1,
+        TALENT_MODE_START_BATTLE = 2,
+        TALENT_MODE_CHAIN = 3,
+        TALENT_MODE_ARTS = 4,
+        TALENT_MODE_7 = 7
+    };
+
+    s32 mTalentMode; // 0x328 what the talent slot does, a TalentMode
     u32 unk32C; // 0x32C
     s32 mTargetIndex; // 0x330 (name-guess)
     u8 mOpenMainMenu; // 0x334 the button for the main menu was pressed: the palette closes (name-guess)

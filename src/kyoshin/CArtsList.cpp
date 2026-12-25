@@ -419,27 +419,27 @@ void CArtsSlots::syncSlots(u8 charId) {
     switch (charId) {
     case 0:
         break;
-    case 1:
-        if (cf::CtrlObjectParamWork::getCharEntry(1)->getCurrentRowKey() == 0) {
+    case cf::CHARA_SHULK:
+        if (cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK)->getCurrentRowKey() == 0) {
             talent = 1;
         } else {
             talent = 2;
         }
         break;
-    case 2: talent = 0x13; break;
-    case 3: talent = 0x24; break;
-    case 4: talent = 0x29; break;
-    case 5: talent = 0x3D; break;
-    case 6: talent = 0x4F; break;
-    case 7: talent = 0x60; break;
-    case 8: {
+    case cf::CHARA_REYN: talent = 0x13; break;
+    case cf::CHARA_FIORA: talent = 0x24; break;
+    case cf::CHARA_DUNBAN: talent = 0x29; break;
+    case cf::CHARA_SHARLA: talent = 0x3D; break;
+    case cf::CHARA_RIKI: talent = 0x4F; break;
+    case cf::CHARA_MELIA: talent = 0x60; break;
+    case cf::CHARA_FIORA_MECHON: {
         // It depends on the type of the weapon in slot 4.
-        cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(8);
+        cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA_MECHON);
         if (entry->equip.items[4] == -1) {
             talent = 0x77;
             break;
         }
-        CItemData* item = CItemBlock::getKindItem(8, entry->equip.items[4]);
+        CItemData* item = CItemBlock::getKindItem(ITEM_KIND_LEGG, entry->equip.items[4]);
         if (item == NULL || item->mBits == 0) {
             talent = 0x77;
             break;
@@ -564,26 +564,26 @@ u8 CArtsSlots::getSelectedArts() {
     u8 result = 0;
     if (mSlot == 4) {
         switch (mPcId) {
-        case 1:
-            if (cf::CtrlObjectParamWork::getCharEntry(1)->getCurrentRowKey() == 0) {
+        case cf::CHARA_SHULK:
+            if (cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK)->getCurrentRowKey() == 0) {
                 result = 1;
             } else {
                 result = 2;
             }
             break;
-        case 2: result = 0x13; break;
-        case 3: result = 0x24; break;
-        case 4: result = 0x29; break;
-        case 5: result = 0x3d; break;
-        case 6: result = 0x4f; break;
-        case 7: result = 0x60; break;
-        case 8: {
-            cf::CtrlObjectParamEntry* rec = cf::CtrlObjectParamWork::getCharEntry(8);
+        case cf::CHARA_REYN: result = 0x13; break;
+        case cf::CHARA_FIORA: result = 0x24; break;
+        case cf::CHARA_DUNBAN: result = 0x29; break;
+        case cf::CHARA_SHARLA: result = 0x3d; break;
+        case cf::CHARA_RIKI: result = 0x4f; break;
+        case cf::CHARA_MELIA: result = 0x60; break;
+        case cf::CHARA_FIORA_MECHON: {
+            cf::CtrlObjectParamEntry* rec = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA_MECHON);
             if (rec->equip.items[4] == -1) {
                 result = 0x77;
                 break;
             }
-            CItemData* entry = CItemBlock::getKindItem(8, rec->equip.items[4]);
+            CItemData* entry = CItemBlock::getKindItem(ITEM_KIND_LEGG, rec->equip.items[4]);
             if (entry == 0 || entry->mBits == 0) {
                 result = 0x77;
                 break;
@@ -646,7 +646,7 @@ u32 CArtsSlots::isEmpty() {
     cf::CtrlObjectParamArtsTable* base = root->getArtsTable();
     u8 arts = root->getCurrentRowKey();
     u8 b = 0;
-    if (sArtsFirstPalette != 0 || mPcId != 1) {
+    if (sArtsFirstPalette != 0 || mPcId != cf::CHARA_SHULK) {
         b = 1;
     }
     b = (b == 0);
@@ -1843,7 +1843,7 @@ void CArtsList::switchPalette() {
     if (mSlots.mPicking != 0) return;
     u8 v = mPcSelect.getPcId(mPcSelect.mIndex);
     if (v != 1) return;
-    if (cf::CtrlObjectParamWork::getCharEntry(1)->getCurrentRowKey() != 0) return;
+    if (cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK)->getCurrentRowKey() != 0) return;
     if (mSlots.isEmpty() != 0) {
         openNoArtsMessage();
         return;

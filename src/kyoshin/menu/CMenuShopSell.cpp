@@ -21,6 +21,7 @@
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
+#include "kyoshin/cf/CItem.hpp" // ItemKind
 
 CMenuShopSell::CMenuShopSell(CScn* scene)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mItemBoxGrid(0, 0, 0, 1) {
@@ -40,17 +41,17 @@ void CMenuShopSell::Init() {
 
     mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_SELL, 0, 0, 1);
     mItemBoxGrid.ClearListSlots();
-    mItemBoxGrid.PushToList(2);
-    mItemBoxGrid.PushToList(4);
-    mItemBoxGrid.PushToList(5);
-    mItemBoxGrid.PushToList(6);
-    mItemBoxGrid.PushToList(7);
-    mItemBoxGrid.PushToList(8);
-    mItemBoxGrid.PushToList(11);
-    mItemBoxGrid.PushToList(13);
-    mItemBoxGrid.PushToList(3);
-    mItemBoxGrid.PushToList(9);
-    mItemBoxGrid.PushToList(10);
+    mItemBoxGrid.PushToList(ITEM_KIND_WEAPON);
+    mItemBoxGrid.PushToList(ITEM_KIND_HEAD);
+    mItemBoxGrid.PushToList(ITEM_KIND_BODY);
+    mItemBoxGrid.PushToList(ITEM_KIND_ARM);
+    mItemBoxGrid.PushToList(ITEM_KIND_WAIST);
+    mItemBoxGrid.PushToList(ITEM_KIND_LEGG);
+    mItemBoxGrid.PushToList(ITEM_KIND_MATERIAL);
+    mItemBoxGrid.PushToList(ITEM_KIND_ARTS);
+    mItemBoxGrid.PushToList(ITEM_KIND_GEM);
+    mItemBoxGrid.PushToList(ITEM_KIND_CRYSTAL);
+    mItemBoxGrid.PushToList(ITEM_KIND_COLLECT);
     mItemBoxGrid.LoadItemBoxFiles();
 
     mScene->addRenderCB(this, 13, 0);

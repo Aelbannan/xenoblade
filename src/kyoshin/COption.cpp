@@ -542,9 +542,9 @@ void COption::refreshRows() {
 
 u16 COption::readConfigCell(u8 row) {
     switch (row) {
-    case 0:
+    case OPTION_ROW_VOICE_LANGUAGE:
         return gOptionConfigEdit.mVoiceLanguage;
-    case 1:
+    case OPTION_ROW_BRIGHTNESS:
         switch (gOptionConfigEdit.mBrightness) {
         case 8:
             return 0;
@@ -558,43 +558,43 @@ u16 COption::readConfigCell(u8 row) {
             return 4;
         }
         break;
-    case 2:
+    case OPTION_ROW_SHOW_KEY_ASSIGN:
         return gOptionConfigEdit.mShowKeyAssign;
-    case 3:
+    case OPTION_ROW_SHOW_ARTS_HELP:
         return gOptionConfigEdit.mShowArtsHelp;
-    case 4:
+    case OPTION_ROW_SHOW_ENEMY_ICON:
         return gOptionConfigEdit.mShowEnemyIcon;
-    case 5:
+    case OPTION_ROW_BUFF_HELP_ONCE:
         return gOptionConfigEdit.mBuffHelpOnce;
-    case 6:
+    case OPTION_ROW_SHOW_BATTLE_TELOP:
         return gOptionConfigEdit.mShowBattleTelop;
-    case 7:
+    case OPTION_ROW_SHOW_SYMBOL_MARK:
         return gOptionConfigEdit.mShowSymbolMark;
-    case 8:
+    case OPTION_ROW_CAMERA_DIR_Y:
         return gOptionConfigEdit.mCameraDirY;
-    case 9:
+    case OPTION_ROW_CAMERA_DIR_X:
         return gOptionConfigEdit.mCameraDirX;
-    case 10:
+    case OPTION_ROW_CAMERA_SPEED_Y:
         return gOptionConfigEdit.mCameraSpeedY;
-    case 11:
+    case OPTION_ROW_CAMERA_SPEED_X:
         return gOptionConfigEdit.mCameraSpeedX;
-    case 12:
+    case OPTION_ROW_CAMERA_ZOOM_SPEED:
         return gOptionConfigEdit.mCameraZoomSpeed;
-    case 13:
+    case OPTION_ROW_CAMERA_HEIGHT:
         return gOptionConfigEdit.mCameraHeight;
-    case 14:
+    case OPTION_ROW_CAMERA_SLOPE:
         return gOptionConfigEdit.mCameraSlope;
-    case 15:
+    case OPTION_ROW_CAMERA_TARGET:
         return gOptionConfigEdit.mCameraTarget;
-    case 16:
+    case OPTION_ROW_SHOW_MINI_MAP:
         return gOptionConfigEdit.mShowMiniMap;
-    case 17:
+    case OPTION_ROW_ROTATE_MINI_MAP:
         return gOptionConfigEdit.mRotateMiniMap;
-    case 18:
+    case OPTION_ROW_TALK_VOICE_WAIT:
         return gOptionConfigEdit.mTalkVoiceWait;
-    case 19:
+    case OPTION_ROW_SHOW_SUBTITLE:
         return gOptionConfigEdit.mShowSubtitle;
-    case 20:
+    case OPTION_ROW_INSTANT_TALK_TEXT:
         return gOptionConfigEdit.mInstantTalkText;
     }
     return 0;
@@ -606,67 +606,67 @@ u16 COption::readCurrentConfigCell() {
 
 void COption::writeConfigCell(u8 value) {
     switch (mRowTop + mRow) {
-    case 0:
+    case OPTION_ROW_VOICE_LANGUAGE:
         gOptionConfigEdit.mVoiceLanguage = value;
         break;
-    case 1:
+    case OPTION_ROW_BRIGHTNESS:
         gOptionConfigEdit.mBrightness = value;
         break;
-    case 2:
+    case OPTION_ROW_SHOW_KEY_ASSIGN:
         gOptionConfigEdit.mShowKeyAssign = value;
         break;
-    case 3:
+    case OPTION_ROW_SHOW_ARTS_HELP:
         gOptionConfigEdit.mShowArtsHelp = value;
         break;
-    case 4:
+    case OPTION_ROW_SHOW_ENEMY_ICON:
         gOptionConfigEdit.mShowEnemyIcon = value;
         break;
-    case 5:
+    case OPTION_ROW_BUFF_HELP_ONCE:
         gOptionConfigEdit.mBuffHelpOnce = value;
         break;
-    case 6:
+    case OPTION_ROW_SHOW_BATTLE_TELOP:
         gOptionConfigEdit.mShowBattleTelop = value;
         break;
-    case 7:
+    case OPTION_ROW_SHOW_SYMBOL_MARK:
         gOptionConfigEdit.mShowSymbolMark = value;
         break;
-    case 8:
+    case OPTION_ROW_CAMERA_DIR_Y:
         gOptionConfigEdit.mCameraDirY = value;
         break;
-    case 9:
+    case OPTION_ROW_CAMERA_DIR_X:
         gOptionConfigEdit.mCameraDirX = value;
         break;
-    case 10:
+    case OPTION_ROW_CAMERA_SPEED_Y:
         gOptionConfigEdit.mCameraSpeedY = value;
         break;
-    case 11:
+    case OPTION_ROW_CAMERA_SPEED_X:
         gOptionConfigEdit.mCameraSpeedX = value;
         break;
-    case 12:
+    case OPTION_ROW_CAMERA_ZOOM_SPEED:
         gOptionConfigEdit.mCameraZoomSpeed = value;
         break;
-    case 13:
+    case OPTION_ROW_CAMERA_HEIGHT:
         gOptionConfigEdit.mCameraHeight = value;
         break;
-    case 14:
+    case OPTION_ROW_CAMERA_SLOPE:
         gOptionConfigEdit.mCameraSlope = value;
         break;
-    case 15:
+    case OPTION_ROW_CAMERA_TARGET:
         gOptionConfigEdit.mCameraTarget = value;
         break;
-    case 16:
+    case OPTION_ROW_SHOW_MINI_MAP:
         gOptionConfigEdit.mShowMiniMap = value;
         break;
-    case 17:
+    case OPTION_ROW_ROTATE_MINI_MAP:
         gOptionConfigEdit.mRotateMiniMap = value;
         break;
-    case 18:
+    case OPTION_ROW_TALK_VOICE_WAIT:
         gOptionConfigEdit.mTalkVoiceWait = value;
         break;
-    case 19:
+    case OPTION_ROW_SHOW_SUBTITLE:
         gOptionConfigEdit.mShowSubtitle = value;
         break;
-    case 20:
+    case OPTION_ROW_INSTANT_TALK_TEXT:
         gOptionConfigEdit.mInstantTalkText = value;
         break;
     }
@@ -677,115 +677,115 @@ int COption::getCellMax() { return sOptionCellMax[mRowTop + mRow]; }
 void COption::configIncrement() {
     u8 max = getCellMax();
     switch (mRowTop + mRow) {
-    case 0:
+    case OPTION_ROW_VOICE_LANGUAGE:
         if (++gOptionConfigEdit.mVoiceLanguage >= max) {
             gOptionConfigEdit.mVoiceLanguage = 0;
         }
         break;
-    case 1:
+    case OPTION_ROW_BRIGHTNESS:
         if ((gOptionConfigEdit.mBrightness += 2) > max) {
             gOptionConfigEdit.mBrightness = 8;
         }
         break;
-    case 2:
+    case OPTION_ROW_SHOW_KEY_ASSIGN:
         if (++gOptionConfigEdit.mShowKeyAssign >= max) {
             gOptionConfigEdit.mShowKeyAssign = 0;
         }
         break;
-    case 3:
+    case OPTION_ROW_SHOW_ARTS_HELP:
         if (++gOptionConfigEdit.mShowArtsHelp >= max) {
             gOptionConfigEdit.mShowArtsHelp = 0;
         }
         break;
-    case 4:
+    case OPTION_ROW_SHOW_ENEMY_ICON:
         if (++gOptionConfigEdit.mShowEnemyIcon >= max) {
             gOptionConfigEdit.mShowEnemyIcon = 0;
         }
         break;
-    case 5:
+    case OPTION_ROW_BUFF_HELP_ONCE:
         if (++gOptionConfigEdit.mBuffHelpOnce >= max) {
             gOptionConfigEdit.mBuffHelpOnce = 0;
         }
         break;
-    case 6:
+    case OPTION_ROW_SHOW_BATTLE_TELOP:
         if (++gOptionConfigEdit.mShowBattleTelop >= max) {
             gOptionConfigEdit.mShowBattleTelop = 0;
         }
         break;
-    case 7:
+    case OPTION_ROW_SHOW_SYMBOL_MARK:
         if (++gOptionConfigEdit.mShowSymbolMark >= max) {
             gOptionConfigEdit.mShowSymbolMark = 0;
         }
         break;
-    case 8:
+    case OPTION_ROW_CAMERA_DIR_Y:
         if (++gOptionConfigEdit.mCameraDirY >= max) {
             gOptionConfigEdit.mCameraDirY = 0;
         }
         break;
-    case 9:
+    case OPTION_ROW_CAMERA_DIR_X:
         if (++gOptionConfigEdit.mCameraDirX >= max) {
             gOptionConfigEdit.mCameraDirX = 0;
         }
         break;
-    case 10:
+    case OPTION_ROW_CAMERA_SPEED_Y:
         if (gOptionConfigEdit.mCameraSpeedY == 0) {
             gOptionConfigEdit.mCameraSpeedY = max - 1;
         } else {
             gOptionConfigEdit.mCameraSpeedY--;
         }
         break;
-    case 11:
+    case OPTION_ROW_CAMERA_SPEED_X:
         if (gOptionConfigEdit.mCameraSpeedX == 0) {
             gOptionConfigEdit.mCameraSpeedX = max - 1;
         } else {
             gOptionConfigEdit.mCameraSpeedX--;
         }
         break;
-    case 12:
+    case OPTION_ROW_CAMERA_ZOOM_SPEED:
         if (gOptionConfigEdit.mCameraZoomSpeed == 0) {
             gOptionConfigEdit.mCameraZoomSpeed = max - 1;
         } else {
             gOptionConfigEdit.mCameraZoomSpeed--;
         }
         break;
-    case 13:
+    case OPTION_ROW_CAMERA_HEIGHT:
         if (gOptionConfigEdit.mCameraHeight == 0) {
             gOptionConfigEdit.mCameraHeight = max - 1;
         } else {
             gOptionConfigEdit.mCameraHeight--;
         }
         break;
-    case 14:
+    case OPTION_ROW_CAMERA_SLOPE:
         if (++gOptionConfigEdit.mCameraSlope >= max) {
             gOptionConfigEdit.mCameraSlope = 0;
         }
         break;
-    case 15:
+    case OPTION_ROW_CAMERA_TARGET:
         if (++gOptionConfigEdit.mCameraTarget >= max) {
             gOptionConfigEdit.mCameraTarget = 0;
         }
         break;
-    case 16:
+    case OPTION_ROW_SHOW_MINI_MAP:
         if (++gOptionConfigEdit.mShowMiniMap >= max) {
             gOptionConfigEdit.mShowMiniMap = 0;
         }
         break;
-    case 17:
+    case OPTION_ROW_ROTATE_MINI_MAP:
         if (++gOptionConfigEdit.mRotateMiniMap >= max) {
             gOptionConfigEdit.mRotateMiniMap = 0;
         }
         break;
-    case 18:
+    case OPTION_ROW_TALK_VOICE_WAIT:
         if (++gOptionConfigEdit.mTalkVoiceWait >= max) {
             gOptionConfigEdit.mTalkVoiceWait = 0;
         }
         break;
-    case 19:
+    case OPTION_ROW_SHOW_SUBTITLE:
         if (++gOptionConfigEdit.mShowSubtitle >= max) {
             gOptionConfigEdit.mShowSubtitle = 0;
         }
         break;
-    case 20:
+    case OPTION_ROW_INSTANT_TALK_TEXT:
         if (++gOptionConfigEdit.mInstantTalkText >= max) {
             gOptionConfigEdit.mInstantTalkText = 0;
         }
@@ -798,139 +798,139 @@ void COption::configIncrement() {
 void COption::configDecrement() {
     u8 max = getCellMax();
     switch (mRowTop + mRow) {
-    case 0:
+    case OPTION_ROW_VOICE_LANGUAGE:
         if (gOptionConfigEdit.mVoiceLanguage == 0) {
             gOptionConfigEdit.mVoiceLanguage = max - 1;
         } else {
             gOptionConfigEdit.mVoiceLanguage--;
         }
         break;
-    case 1:
+    case OPTION_ROW_BRIGHTNESS:
         if (gOptionConfigEdit.mBrightness == 8) {
             gOptionConfigEdit.mBrightness = max;
         } else {
             gOptionConfigEdit.mBrightness -= 2;
         }
         break;
-    case 2:
+    case OPTION_ROW_SHOW_KEY_ASSIGN:
         if (gOptionConfigEdit.mShowKeyAssign == 0) {
             gOptionConfigEdit.mShowKeyAssign = max - 1;
         } else {
             gOptionConfigEdit.mShowKeyAssign--;
         }
         break;
-    case 3:
+    case OPTION_ROW_SHOW_ARTS_HELP:
         if (gOptionConfigEdit.mShowArtsHelp == 0) {
             gOptionConfigEdit.mShowArtsHelp = max - 1;
         } else {
             gOptionConfigEdit.mShowArtsHelp--;
         }
         break;
-    case 4:
+    case OPTION_ROW_SHOW_ENEMY_ICON:
         if (gOptionConfigEdit.mShowEnemyIcon == 0) {
             gOptionConfigEdit.mShowEnemyIcon = max - 1;
         } else {
             gOptionConfigEdit.mShowEnemyIcon--;
         }
         break;
-    case 5:
+    case OPTION_ROW_BUFF_HELP_ONCE:
         if (gOptionConfigEdit.mBuffHelpOnce == 0) {
             gOptionConfigEdit.mBuffHelpOnce = max - 1;
         } else {
             gOptionConfigEdit.mBuffHelpOnce--;
         }
         break;
-    case 6:
+    case OPTION_ROW_SHOW_BATTLE_TELOP:
         if (gOptionConfigEdit.mShowBattleTelop == 0) {
             gOptionConfigEdit.mShowBattleTelop = max - 1;
         } else {
             gOptionConfigEdit.mShowBattleTelop--;
         }
         break;
-    case 7:
+    case OPTION_ROW_SHOW_SYMBOL_MARK:
         if (gOptionConfigEdit.mShowSymbolMark == 0) {
             gOptionConfigEdit.mShowSymbolMark = max - 1;
         } else {
             gOptionConfigEdit.mShowSymbolMark--;
         }
         break;
-    case 8:
+    case OPTION_ROW_CAMERA_DIR_Y:
         if (gOptionConfigEdit.mCameraDirY == 0) {
             gOptionConfigEdit.mCameraDirY = max - 1;
         } else {
             gOptionConfigEdit.mCameraDirY--;
         }
         break;
-    case 9:
+    case OPTION_ROW_CAMERA_DIR_X:
         if (gOptionConfigEdit.mCameraDirX == 0) {
             gOptionConfigEdit.mCameraDirX = max - 1;
         } else {
             gOptionConfigEdit.mCameraDirX--;
         }
         break;
-    case 10:
+    case OPTION_ROW_CAMERA_SPEED_Y:
         if (++gOptionConfigEdit.mCameraSpeedY >= max) {
             gOptionConfigEdit.mCameraSpeedY = 0;
         }
         break;
-    case 11:
+    case OPTION_ROW_CAMERA_SPEED_X:
         if (++gOptionConfigEdit.mCameraSpeedX >= max) {
             gOptionConfigEdit.mCameraSpeedX = 0;
         }
         break;
-    case 12:
+    case OPTION_ROW_CAMERA_ZOOM_SPEED:
         if (++gOptionConfigEdit.mCameraZoomSpeed >= max) {
             gOptionConfigEdit.mCameraZoomSpeed = 0;
         }
         break;
-    case 13:
+    case OPTION_ROW_CAMERA_HEIGHT:
         if (++gOptionConfigEdit.mCameraHeight >= max) {
             gOptionConfigEdit.mCameraHeight = 0;
         }
         break;
-    case 14:
+    case OPTION_ROW_CAMERA_SLOPE:
         if (gOptionConfigEdit.mCameraSlope == 0) {
             gOptionConfigEdit.mCameraSlope = max - 1;
         } else {
             gOptionConfigEdit.mCameraSlope--;
         }
         break;
-    case 15:
+    case OPTION_ROW_CAMERA_TARGET:
         if (gOptionConfigEdit.mCameraTarget == 0) {
             gOptionConfigEdit.mCameraTarget = max - 1;
         } else {
             gOptionConfigEdit.mCameraTarget--;
         }
         break;
-    case 16:
+    case OPTION_ROW_SHOW_MINI_MAP:
         if (gOptionConfigEdit.mShowMiniMap == 0) {
             gOptionConfigEdit.mShowMiniMap = max - 1;
         } else {
             gOptionConfigEdit.mShowMiniMap--;
         }
         break;
-    case 17:
+    case OPTION_ROW_ROTATE_MINI_MAP:
         if (gOptionConfigEdit.mRotateMiniMap == 0) {
             gOptionConfigEdit.mRotateMiniMap = max - 1;
         } else {
             gOptionConfigEdit.mRotateMiniMap--;
         }
         break;
-    case 18:
+    case OPTION_ROW_TALK_VOICE_WAIT:
         if (gOptionConfigEdit.mTalkVoiceWait == 0) {
             gOptionConfigEdit.mTalkVoiceWait = max - 1;
         } else {
             gOptionConfigEdit.mTalkVoiceWait--;
         }
         break;
-    case 19:
+    case OPTION_ROW_SHOW_SUBTITLE:
         if (gOptionConfigEdit.mShowSubtitle == 0) {
             gOptionConfigEdit.mShowSubtitle = max - 1;
         } else {
             gOptionConfigEdit.mShowSubtitle--;
         }
         break;
-    case 20:
+    case OPTION_ROW_INSTANT_TALK_TEXT:
         if (gOptionConfigEdit.mInstantTalkText == 0) {
             gOptionConfigEdit.mInstantTalkText = max - 1;
         } else {

@@ -109,7 +109,7 @@ void sweepAwardSlotPressure() {
                 p++;
             }
         } else {
-            CPcKizunaSlot* links3 = cf::CtrlObjectParamWork::getCharEntry(3)->mStatusTable.linkSlots;
+            CPcKizunaSlot* links3 = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA)->mStatusTable.linkSlots;
             c3 = 0;
             for (int k = 0; k < 5; k++) {
                 if (links3->FindFreeEntry() == -1) {
@@ -117,7 +117,7 @@ void sweepAwardSlotPressure() {
                 }
                 links3++;
             }
-            CPcKizunaSlot* links8 = cf::CtrlObjectParamWork::getCharEntry(8)->mStatusTable.linkSlots;
+            CPcKizunaSlot* links8 = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA_MECHON)->mStatusTable.linkSlots;
             count = 0;
             for (int k = 0; k < 5; k++) {
                 if (links8->FindFreeEntry() == -1) {

@@ -189,7 +189,7 @@ int isVoiceEvent(VMThread* pThread) {
 }
 
 int unlockMonadoArts(VMThread* pThread) {
-    cf::CtrlObjectParamArtsTable* arts = cf::CtrlObjectParamWork::getCharEntry(1)->getArtsTable();
+    cf::CtrlObjectParamArtsTable* arts = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_SHULK)->getArtsTable();
     for (int i = 0; i < 8; i++) {
         arts->unlockLevel7(0, 1, i);
         arts->unlockLevel10(0, 1, i);

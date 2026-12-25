@@ -34,6 +34,11 @@ Usage:
      with smells must be registered with --ratchet; --ratchet only lowers
      existing ceilings and refuses to run while any TU regresses.
 
+The readability counters (STYLE_METRICS, tools/coop/style_scan.py) use the same two gates.
+A gated metric that the baseline file does not know yet (its "metrics" list) is skipped with
+a note by --check and seeded at today's counts by the next --ratchet; from then on it only
+shrinks. The strict comparison skips it until the base branch's report has it.
+
 The report also carries a derived "clean" tier (tools/coop/clean_tier.py):
 accepted functions whose body has zero gated smells.
 
@@ -68,6 +73,7 @@ from tools.coop.smell_scan import (  # noqa: E402
     scan_file,
 )
 from tools.coop.ptr_sites import scan_roots as scan_ptr_sites  # noqa: E402
+from tools.coop.style_scan import TREE, Style, scan_tree, work_list  # noqa: E402
 from tools.coop.view_audit import scan_roots as scan_views  # noqa: E402
 
 REPORT = ROOT / "docs" / "CODE_SMELLS.md"
@@ -149,6 +155,22 @@ VIEW_METRICS = (
     ("view_debt", "view-debt"),
     ("view_dup", "view-hack"),
 )
+
+# Readability counters of the project's own C++ (tools/coop/style_scan.py). Gated like METRICS,
+# but apart from them: the clean tier, the severity list and the RVL report are defined over
+# METRICS and keep their meaning. ``dup_tree`` has one ceiling for the whole tree (row TREE).
+STYLE_METRICS = (
+    ("dup_block", "dup-block"),
+    ("dup_tree", "dup-tree"),
+    ("bare_case", "bare-case"),
+    ("raw_mask", "raw-mask"),
+    ("temp_name", "temp-name"),
+    ("offset_name", "offset-name"),
+)
+# Reported, never gated: retail decides the return type of many of them.
+STYLE_INFO = (("bool_as_int", "bool-as-int"),)
+GATED = METRICS + STYLE_METRICS
+WORK_LIST_GROUPS = 40
 SEVERITY_WEIGHTS = {  # cleanable-smell weight for the top-offenders list
     "extern_c_nonlbl_decl": 1,
     "extern_c_nonlbl_def": 2,
@@ -221,6 +243,10 @@ def scan_all() -> dict[str, Stats]:
     return rows
 
 
+def scan_style() -> Style:
+    return scan_tree(ROOT)
+
+
 def severity(s: Stats) -> int:
     return sum(getattr(s, k) * w for k, w in SEVERITY_WEIGHTS.items())
 
@@ -254,7 +280,7 @@ NEW_METRIC_SEED = (
 )
 
 
-def baseline_json(rows: dict[str, Stats]) -> str:
+def baseline_json(rows: dict[str, Stats], style: Style | None = None) -> str:
     bl = {}
     for path, s in sorted(rows.items()):
         metrics = {k: getattr(s, k) for k, _ in METRICS + SITE_METRICS + VIEW_METRICS if getattr(s, k) > 0}
@@ -262,6 +288,14 @@ def baseline_json(rows: dict[str, Stats]) -> str:
             metrics.setdefault(k, 0)
         if metrics:
             bl[path] = metrics
+    if style is not None:
+        for path, counts in style.counts.items():
+            gated = {k: counts[k] for k, _ in STYLE_METRICS if k in counts}
+            if gated:
+                bl.setdefault(path, {}).update(gated)
+        # The TREE row names every counter, so one that falls to 0 everywhere stays established.
+        for k, _ in STYLE_METRICS:
+            bl.setdefault(TREE, {}).setdefault(k, 0)
     return json.dumps(bl, sort_keys=True, indent=1)
 
 
@@ -411,13 +445,86 @@ def _render_view_section(lines: list[str], rows: dict[str, Stats], tot: Stats) -
     lines.append("")
 
 
+_PLACE_LINES = re.compile(r"(`[^`]+`) \d+-\d+")
+
+
+def _without_place_lines(text: str) -> str:
+    """The report without the line numbers of the repeated blocks.
+
+    They are right at each --write. An edit that only moves a block must not make the
+    committed report stale: no count has changed.
+    """
+    return _PLACE_LINES.sub(r"\1", text)
+
+
+def _render_style_section(lines: list[str], style: Style) -> None:
+    """Readability counters: totals, ten worst files each, repeated blocks, per-file table."""
+    shown = STYLE_METRICS + STYLE_INFO
+    labels = {
+        "dup_block": "lines in blocks of 12+ equal lines that the same file repeats",
+        "dup_tree": "the same over all files together (one ceiling for the tree)",
+        "bare_case": "bare numbers as `case` labels, in switches with three or more",
+        "raw_mask": "hex literals of one or two bits used with `&` or `\\|`",
+        "temp_name": "locals and parameters named `v0`, `t1`, `tmp`, `arg`, `param`",
+        "offset_name": "members and variables named by an offset or address",
+        "bool_as_int": "`is/has/can/should` functions that do not return `bool` (not gated)",
+    }
+    lines.append("## Readability counters")
+    lines.append("")
+    lines.append(
+        "Counted by `tools/coop/style_scan.py` in `src/kyoshin`, `include/kyoshin` and "
+        "`libs/monolib` (sources and headers). List the hits of one file with "
+        "`python3 tools/coop/style_scan.py <counter> <path>`. Rules and exceptions: "
+        "`docs/land_gate.md`."
+    )
+    lines.append("")
+    lines.append("| counter | meaning | total | files |")
+    lines.append("|---|---|---|---|")
+    for k, disp in shown:
+        hit = [c[k] for c in style.counts.values() if k in c]
+        files = "-" if k == "dup_tree" else str(len(hit))
+        lines.append(f"| {disp} | {labels[k]} | {sum(hit)} | {files} |")
+    lines.append("")
+    for k, disp in shown:
+        worst = sorted(((p, c[k]) for p, c in style.counts.items() if k in c and p != TREE),
+                       key=lambda kv: (-kv[1], kv[0]))[:10]
+        if worst:
+            lines.append(f"- **{disp}**: " + ", ".join(f"`{p}` {n}" for p, n in worst))
+    lines.append("")
+    lines.append("### Largest repeated blocks")
+    lines.append("")
+    lines.append(
+        "Sorted by the lines a single copy would save. The size counts code lines (no blanks, "
+        "comments, lone braces, preprocessor lines or tables); line numbers are those of the last "
+        "`--write`. The complete list: `python3 tools/coop/style_scan.py dup_block`."
+    )
+    lines.append("")
+    lines.append("| lines | copies | places |")
+    lines.append("|---|---|---|")
+    for g in work_list(style.repeats.groups, WORK_LIST_GROUPS):
+        places = ", ".join(f"`{p}` {a}-{b}" for p, a, b in g.places)
+        lines.append(f"| {g.lines} | {len(g.places)} | {places} |")
+    lines.append("")
+    per_file = tuple(m for m in shown if m[0] != "dup_tree")
+    lines.append("### Readability counters per file")
+    lines.append("")
+    lines.append("| file | " + " | ".join(disp for _, disp in per_file) + " |")
+    lines.append("|" + "---|" * (len(per_file) + 1))
+    for path, counts in sorted(style.counts.items()):
+        if counts and path != TREE:
+            lines.append(f"| {path} | " + " | ".join(str(counts.get(k, 0)) for k, _ in per_file) + " |")
+    lines.append("")
+
+
 def compute_clean():
     from tools.coop.clean_tier import compute
 
     return compute(ROOTS)
 
 
-def render_report(rows: dict[str, Stats], clean=None) -> str:
+def render_report(rows: dict[str, Stats], clean=None, style: Style | None = None) -> str:
+    if style is None:
+        style = scan_style()
     if clean is None:
         clean = compute_clean()
     tot = totals(rows)
@@ -515,6 +622,7 @@ def render_report(rows: dict[str, Stats], clean=None) -> str:
             continue
         lines.append(f"| {path} | " + " | ".join(vals) + " |")
     lines.append("")
+    _render_style_section(lines, style)
     lines.append("## Fakematch candidates")
     lines.append("")
     lines.append(
@@ -590,7 +698,7 @@ def render_report(rows: dict[str, Stats], clean=None) -> str:
     )
     lines.append("")
     lines.append(BEGIN_BASELINE)
-    lines.append(baseline_json(rows))
+    lines.append(baseline_json(rows, style))
     lines.append(END_BASELINE)
     lines.append("")
     return "\n".join(lines)
@@ -622,12 +730,27 @@ def base_report_ref(args) -> str | None:
     return None
 
 
-def ratchet_snapshot(rows: dict[str, Stats]) -> dict[str, dict[str, int]]:
-    """Per-TU gated METRICS (zeros omitted; TUs with no smells map to {})."""
-    return {
+def ratchet_snapshot(rows: dict[str, Stats], style: Style | None = None) -> dict[str, dict[str, int]]:
+    """Per-file GATED metrics (zeros omitted; TUs with no smells map to {})."""
+    snap = {
         path: {k: getattr(s, k) for k, _ in METRICS if getattr(s, k) > 0}
         for path, s in sorted(rows.items())
     }
+    if style is not None:
+        for path, counts in style.counts.items():
+            snap.setdefault(path, {}).update({k: counts[k] for k, _ in STYLE_METRICS if k in counts})
+    return snap
+
+
+def ratchet_metrics() -> set[str]:
+    """Metrics the ratchet file has ceilings for (its "metrics" list)."""
+    if not RATCHET.exists():
+        return set()
+    return set(json.loads(RATCHET.read_text()).get("metrics", [k for k, _ in METRICS]))
+
+
+def _only(snap: dict[str, dict[str, int]], keys: set[str]) -> dict[str, dict[str, int]]:
+    return {path: {k: v for k, v in m.items() if k in keys} for path, m in snap.items()}
 
 
 def load_ratchet(path: Path | None = None) -> dict[str, dict[str, int]] | None:
@@ -647,7 +770,7 @@ def save_ratchet(tus: dict[str, dict[str, int]], path: Path | None = None) -> No
     doc = {
         "_comment": "Per-TU smell ceilings (shrink-only). Generated by "
         "`tools/coop/smell_report.py --ratchet`; never raise a value by hand.",
-        "metrics": [k for k, _ in METRICS],
+        "metrics": [k for k, _ in GATED],
         "tus": {p: dict(sorted(m.items())) for p, m in sorted(tus.items())},
     }
     if raises:
@@ -665,7 +788,7 @@ def ratchet_compare(base: dict[str, dict[str, int]], cur: dict[str, dict[str, in
     regressions: list[str] = []
     new_tus: list[str] = []
     loosened = 0
-    disp = dict(METRICS)
+    disp = dict(GATED)
     for path, metrics in sorted(cur.items()):
         if path not in base:
             if metrics:
@@ -682,19 +805,22 @@ def ratchet_compare(base: dict[str, dict[str, int]], cur: dict[str, dict[str, in
     return regressions, new_tus, loosened
 
 
-def cmd_ratchet(rows: dict[str, Stats], init: bool = False) -> int:
+def cmd_ratchet(rows: dict[str, Stats], init: bool = False, style: Style | None = None) -> int:
     """Lower per-TU ceilings to current counts; never raise an existing one.
 
     New TUs are registered at their current counts (visible in the diff).
-    Removed TUs are dropped. ``init`` creates the file from scratch.
+    Removed TUs are dropped. ``init`` creates the file from scratch. A metric the file does
+    not list yet is seeded: today's counts become its ceilings.
     """
-    cur = ratchet_snapshot(rows)
+    cur = ratchet_snapshot(rows, scan_style() if style is None else style)
     base = load_ratchet()
     if base is None or init:
         save_ratchet(cur)
         print(f"wrote {RATCHET.relative_to(ROOT)} ({len(cur)} TUs)")
         return 0
-    regressions, new_tus, _ = ratchet_compare(base, cur)
+    known = ratchet_metrics()
+    seeded = [k for k, _ in GATED if k not in known]
+    regressions, new_tus, _ = ratchet_compare(base, _only(cur, known))
     if regressions:
         print("ERROR: refusing to raise ceilings (fix the regressions first):\n  "
               + "\n  ".join(regressions[:20]), file=sys.stderr)
@@ -706,17 +832,26 @@ def cmd_ratchet(rows: dict[str, Stats], init: bool = False) -> int:
             lowered += sum(1 for k, v in base[path].items() if int(v) > metrics.get(k, 0))
         out[path] = metrics
     save_ratchet(out)
+    if seeded:
+        print("ratchet: seeded " + ", ".join(
+            f"{k} ({sum(m.get(k, 0) for m in cur.values())})" for k in seeded))
     print(f"ratchet: lowered {lowered} ceiling(s), registered {len(new_tus)} new TU(s)"
           + (": " + ", ".join(new_tus) if new_tus else ""))
     return 0
 
 
-def _check_ratchet(rows: dict[str, Stats]) -> list[str]:
+def _check_ratchet(rows: dict[str, Stats], style: Style | None = None) -> list[str]:
     base = load_ratchet()
     if base is None:
         return [f"{RATCHET.relative_to(ROOT)} is missing — run "
                 "`python3 tools/coop/smell_report.py --ratchet` and commit it"]
-    regressions, new_tus, loosened = ratchet_compare(base, ratchet_snapshot(rows))
+    known = ratchet_metrics()
+    unseeded = [k for k, _ in GATED if k not in known]
+    if unseeded:
+        print(f"note: no ceilings yet for {', '.join(unseeded)} — run "
+              "`python3 tools/coop/smell_report.py --ratchet` to seed them.")
+    regressions, new_tus, loosened = ratchet_compare(
+        base, _only(ratchet_snapshot(rows, scan_style() if style is None else style), known))
     problems: list[str] = []
     if regressions:
         problems.append(
@@ -744,6 +879,7 @@ def cmd_write(rows: dict[str, Stats]) -> int:
 
 def cmd_check(args, rows: dict[str, Stats]) -> int:
     problems: list[str] = []
+    style = scan_style()
 
     # 0. no backup/scratch junk under src/ (H1 hygiene)
     RE_JUNK_NAME = re.compile(
@@ -764,8 +900,8 @@ def cmd_check(args, rows: dict[str, Stats]) -> int:
     # 1. freshness
     if REPORT.exists():
         committed = REPORT.read_text()
-        current = render_report(rows)
-        if committed != current:
+        current = render_report(rows, style=style)
+        if _without_place_lines(committed) != _without_place_lines(current):
             problems.append(
                 f"docs/CODE_SMELLS.md is stale — run "
                 f"`python3 tools/coop/smell_report.py --write` and commit the update"
@@ -778,7 +914,7 @@ def cmd_check(args, rows: dict[str, Stats]) -> int:
 
     # 2. checked-in per-TU ratchet (shrink-only; works without git history)
     if not args.no_strict:
-        problems.extend(_check_ratchet(rows))
+        problems.extend(_check_ratchet(rows, style))
 
     # 3. strict regression vs base-branch baseline
     if not args.no_strict:
@@ -786,6 +922,7 @@ def cmd_check(args, rows: dict[str, Stats]) -> int:
         if base_text:
             base = extract_baseline(base_text)
             if base:
+                now = ratchet_snapshot(rows, style)
                 regressions: list[str] = []
                 # Metrics absent from the base baseline entirely (introduced
                 # after that snapshot) are skipped this round: the regenerated
@@ -795,14 +932,14 @@ def cmd_check(args, rows: dict[str, Stats]) -> int:
                 # zero-count metrics become established on the first commit).
                 established = {k for m in base.values() for k in m}
                 for path, metrics in sorted(base.items()):
-                    cur = rows.get(path)
+                    cur = now.get(path)
                     if cur is None:
                         continue  # TU removed
-                    for k, disp in METRICS:
+                    for k, disp in GATED:
                         if k not in established:
                             continue
                         before = int(metrics.get(k, 0))
-                        after = getattr(cur, k)
+                        after = cur.get(k, 0)
                         if after > before:
                             regressions.append(f"{path}: {disp} {before} → {after}")
                 if regressions:

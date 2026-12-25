@@ -41,7 +41,15 @@ public:
     u8    _98[0xA8 - 0x98];             // 0x98
     wchar_t* mMsgBuf;                     // 0xA8 message buffer
     u8    mDefaultAnimSetFlag;             // 0xAC default-animation-set flag (ctor arg; 0 = intro set)
-    u8    mWindowState;                    // 0xAD window state (1 intro / 2 advance / 3 close; init 1)
+    // mWindowState (name-guess)
+    enum WindowState {
+        WINDOW_STATE_CLOSED = 0,
+        WINDOW_STATE_OPENING = 1,
+        WINDOW_STATE_MESSAGE = 2,
+        WINDOW_STATE_CLOSING = 3
+    };
+
+    u8    mWindowState;                    // 0xAD a WindowState
     u8    mPageAnimState;                  // 0xAE page-animation state (4..7; init 4)
 
     enum PageAnimState {

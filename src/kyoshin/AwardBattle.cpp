@@ -469,7 +469,7 @@ static inline cf::CfObjectActor* findDeviceOwner() {
         if (id == 1) {
             result = (owner->mActorFlags & 0x4000) != 0 || (owner->mActorFlags & 0x8000) != 0;
         } else if (id == 4) {
-            result = cf::CtrlObjectParamWork::getCharEntry(4)->getCurrentRowKey() == 1;
+            result = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_DUNBAN)->getCurrentRowKey() == 1;
         } else {
             result = 0;
         }

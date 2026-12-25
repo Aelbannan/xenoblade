@@ -34,7 +34,14 @@ public:
     float mFadeIn;                              // 0x80 length of the fade in; Init turns it into the step per frame
     float mWait;                                // 0x84 frames between the fades; Init turns a negative number into 25
     float mFadeOut;                             // 0x88 length of the fade out; Init turns it into the step per frame
-    s32 mMoveState;                             // 0x8c - Move phase: 0 fade in, 1 hold, 2 fade out
+    // mMoveState (name-guess)
+    enum MoveState {
+        MOVE_STATE_FADE_IN = 0,
+        MOVE_STATE_HOLD = 1,
+        MOVE_STATE_FADE_OUT = 2
+    };
+
+    s32 mMoveState;                             // 0x8c a MoveState
     s32 mState;                                 // 0x90 0 and 1 start at the first frame, 2 at the last one; only 1 fades out by itself
     u8 mFadeActive;
     u8 pad95[3];                                // 0x95-0x97

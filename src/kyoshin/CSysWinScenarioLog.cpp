@@ -37,7 +37,7 @@ CSysWinScenarioLog* CSysWinScenarioLog::sInstance;
 BdatHeader* sSysWinScenarioLogBdat;
 
 CSysWinScenarioLog::CSysWinScenarioLog(CScn* scene)
-    : mArchiveHandle(NULL), mCommonBdatHandle(NULL), mMemRegion(), mScene(scene), mState(0),
+    : mArchiveHandle(NULL), mCommonBdatHandle(NULL), mMemRegion(), mScene(scene), mState(STATE_LOADING),
       mpTagProcessor(NULL), mpAccessor(NULL), mpLayout(NULL), mpAnim(NULL) {
     cf::CfGameManager::setPresentationFlag(true);
     pushMenuDepth();
@@ -99,15 +99,15 @@ void CSysWinScenarioLog::Move() {
     }
     {
         switch (mState) {
-        case 0:
+        case STATE_LOADING:
             openContent();
             break;
-        case 1:
+        case STATE_OPENING:
             if (advanceAnimTransform(mpAnim, 1.0f) != 0) {
-                mState = 2;
+                mState = STATE_OPEN;
             }
             break;
-        case 2: {
+        case STATE_OPEN: {
             CPad* pad = cf::CfGameManager::getCurrentPad();
             bool pressed;
             if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -118,13 +118,13 @@ void CSysWinScenarioLog::Move() {
                         PAD_INPUT_FLAG_FS_Z)) != 0;
             }
             if (pressed) {
-                mState = 3;
+                mState = STATE_CLOSING;
                 playUISound(6);
                 playUISound(0xE);
             }
             break;
         }
-        case 3:
+        case STATE_CLOSING:
             if (AnimRewindFrame(mpAnim, 1.0f) != 0) {
                 mIsBlocking = 0;
                 mRemoveRequest = 1;
@@ -180,7 +180,7 @@ void CSysWinScenarioLog::openContent() {
     if (sSysWinScenarioLogBdat == 0) {
         return;
     }
-    mState = 1;
+    mState = STATE_OPENING;
     playUISound(0xd);
     char* texName;
     u16 maxId = (u16)getGameFlag(FLAG_SCENARIO);

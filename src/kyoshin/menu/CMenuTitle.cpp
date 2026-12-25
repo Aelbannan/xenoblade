@@ -12,7 +12,7 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
 CMenuTitle::CMenuTitle(CScn* scene, ITitleMenu* action) : mScene(scene) {
-    mState = 0;
+    mState = STATE_INIT;
     mInputEnable = 1;
     mInputLock = 1;
     mProgress = 10.0f;
@@ -61,22 +61,22 @@ CMenuTitle* CMenuTitle::create(CProcess* parent, CScn* scene, ITitleMenu* action
     return sInstance;
 }
 
-void CMenuTitle::stateSetReady() { mState = 1; }
+void CMenuTitle::stateSetReady() { mState = STATE_LOADING; }
 
 void CMenuTitle::stateOnLoadDone() {
     if (mTitle.isLoadDone()) {
-        mState = 0x2;
+        mState = STATE_OPEN;
     }
 }
 
 void CMenuTitle::stateShowSub() {
-    mState = 3;
+    mState = STATE_OPENING;
     mTitle.beginOpen();
 }
 
 void CMenuTitle::stateOnAnimDone4() {
     if (mTitle.isIdle()) {
-        mState = 0x4;
+        mState = STATE_ANY_KEY;
     }
 }
 
@@ -87,7 +87,7 @@ void CMenuTitle::statePollPress() {
                    ? PAD_INPUT_FLAG_CLASSIC_ALL | PAD_INPUT_FLAG_DPAD | PAD_INPUT_FLAG_PLUS | PAD_INPUT_FLAG_MINUS
                    : PAD_INPUT_FLAG_CORE_ALL;
     if (pad->mPad.mPressedButtonFlags & mask) {
-        mState = 5;
+        mState = STATE_OPENING_MENU;
         mTitle.decideAnyKey();
         mProgress = 10.0f;
     }
@@ -111,7 +111,7 @@ void CMenuTitle::stateAdvanceProgress() {
             return;
         }
         mProgress = 10.0f;
-        mState = 6;
+        mState = STATE_SELECT;
     }
 }
 
@@ -149,10 +149,10 @@ void CMenuTitle::stateHandleInput() {
 
         if (trigger1 != 0) {
             if (mTitle.confirmSelection() != 0) {
-                mState = 8;
+                mState = STATE_DECIDING;
             }
         } else if (trigger2 != 0) {
-            mState = 7;
+            mState = STATE_CLOSING_MENU;
             mTitle.beginClose();
         } else if (dirButton != 0) {
             mTitle.moveCursorUp();
@@ -164,13 +164,13 @@ void CMenuTitle::stateHandleInput() {
 
 void CMenuTitle::stateOnAnimDone2() {
     if (mTitle.isIdle()) {
-        mState = 0x2;
+        mState = STATE_OPEN;
     }
 }
 
 void CMenuTitle::stateOnAnimDone9() {
     if (mTitle.isIdle()) {
-        mState = 0x9;
+        mState = STATE_DECIDED;
     }
 }
 

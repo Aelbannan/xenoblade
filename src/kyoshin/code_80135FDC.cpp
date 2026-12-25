@@ -936,19 +936,19 @@ BdatHeader* LookupItemTypeTable(u32 row) {
     BdatHeader* result = 0;
     u16 type = BdatGetU16Direct(list, "itemType", row);
     switch (type) {
-    case 1: result = cf::CfBdat::spItmNullListFileData; break;
-    case 2: result = cf::CfBdat::spItmWpnListFileData; break;
-    case 3: result = cf::CfBdat::spBtlSkillListFileData; break;
-    case 4: result = cf::CfBdat::spItmEquipListFileData; break;
-    case 5: result = cf::CfBdat::spItmEquipListFileData; break;
-    case 6: result = cf::CfBdat::spItmEquipListFileData; break;
-    case 7: result = cf::CfBdat::spItmEquipListFileData; break;
-    case 8: result = cf::CfBdat::spItmEquipListFileData; break;
-    case 9: result = cf::CfBdat::spItmCrystalListFileData; break;
-    case 10: result = cf::CfBdat::spItmCollectListFileData; break;
-    case 11: result = cf::CfBdat::spItmMaterialListFileData; break;
-    case 12: result = cf::CfBdat::spItmValuableListFileData; break;
-    case 13: result = cf::CfBdat::spItmArtsListFileData; break;
+    case ITEM_KIND_NULL: result = cf::CfBdat::spItmNullListFileData; break;
+    case ITEM_KIND_WEAPON: result = cf::CfBdat::spItmWpnListFileData; break;
+    case ITEM_KIND_GEM: result = cf::CfBdat::spBtlSkillListFileData; break;
+    case ITEM_KIND_HEAD: result = cf::CfBdat::spItmEquipListFileData; break;
+    case ITEM_KIND_BODY: result = cf::CfBdat::spItmEquipListFileData; break;
+    case ITEM_KIND_ARM: result = cf::CfBdat::spItmEquipListFileData; break;
+    case ITEM_KIND_WAIST: result = cf::CfBdat::spItmEquipListFileData; break;
+    case ITEM_KIND_LEGG: result = cf::CfBdat::spItmEquipListFileData; break;
+    case ITEM_KIND_CRYSTAL: result = cf::CfBdat::spItmCrystalListFileData; break;
+    case ITEM_KIND_COLLECT: result = cf::CfBdat::spItmCollectListFileData; break;
+    case ITEM_KIND_MATERIAL: result = cf::CfBdat::spItmMaterialListFileData; break;
+    case ITEM_KIND_VALUABLE: result = cf::CfBdat::spItmValuableListFileData; break;
+    case ITEM_KIND_ARTS: result = cf::CfBdat::spItmArtsListFileData; break;
     default: break;
     }
     return result;
@@ -1499,18 +1499,18 @@ void SetMapAllBits(u32 map) {
 }
 
 void ItemBlockSetDefaultFlags() {
-    CItemBlock::setSortType(2, 2);
-    CItemBlock::setSortType(4, 2);
-    CItemBlock::setSortType(5, 2);
-    CItemBlock::setSortType(6, 2);
-    CItemBlock::setSortType(7, 2);
-    CItemBlock::setSortType(8, 2);
-    CItemBlock::setSortType(9, 2);
-    CItemBlock::setSortType(3, 2);
-    CItemBlock::setSortType(0xD, 2);
-    CItemBlock::setSortType(0xA, 2);
-    CItemBlock::setSortType(0xB, 0);
-    CItemBlock::setSortType(0xC, 0);
+    CItemBlock::setSortType(ITEM_KIND_WEAPON, 2);
+    CItemBlock::setSortType(ITEM_KIND_HEAD, 2);
+    CItemBlock::setSortType(ITEM_KIND_BODY, 2);
+    CItemBlock::setSortType(ITEM_KIND_ARM, 2);
+    CItemBlock::setSortType(ITEM_KIND_WAIST, 2);
+    CItemBlock::setSortType(ITEM_KIND_LEGG, 2);
+    CItemBlock::setSortType(ITEM_KIND_CRYSTAL, 2);
+    CItemBlock::setSortType(ITEM_KIND_GEM, 2);
+    CItemBlock::setSortType(ITEM_KIND_ARTS, 2);
+    CItemBlock::setSortType(ITEM_KIND_COLLECT, 2);
+    CItemBlock::setSortType(ITEM_KIND_MATERIAL, 0);
+    CItemBlock::setSortType(ITEM_KIND_VALUABLE, 0);
 }
 
 f32 getAttackInterval(u32 pcId) {

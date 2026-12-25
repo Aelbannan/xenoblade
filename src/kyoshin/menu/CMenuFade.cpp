@@ -15,7 +15,7 @@ CMenuFade* spFadeMenu; // name-guess
 // (negative: 25). With state 1 it fades out by itself, else create has to ask for it. dir 0 is black, 1 white.
 CMenuFade::CMenuFade(CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait, f32 fadeOut)
     : mScn(scn), mAnimDefault(NULL), mCurrFrame(0.0f), mFadeIn(fadeIn), mWait(wait),
-      mFadeOut(fadeOut), mMoveState(0), mState(state), mFadeActive(1), mDir(dir) {}
+      mFadeOut(fadeOut), mMoveState(MOVE_STATE_FADE_IN), mState(state), mFadeActive(1), mDir(dir) {}
 
 CMenuFade::~CMenuFade() {}
 
@@ -88,27 +88,27 @@ void CMenuFade::Move() {
     if (CTaskGame::isExiting() || (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     switch (mMoveState) {
-    case 0:
+    case MOVE_STATE_FADE_IN:
         mCurrFrame += mFadeIn;
         if (mCurrFrame >= (f32)mAnimDefault->GetFrameSize()) {
             mCurrFrame = (f32)(mAnimDefault->GetFrameSize() - 1);
-            mMoveState = 1;
+            mMoveState = MOVE_STATE_HOLD;
         }
         mAnimDefault->SetFrame(mCurrFrame);
         mLayout->Animate(0);
         break;
-    case 1:
+    case MOVE_STATE_HOLD:
         if (mState == 1) {
             mCurrFrame += 1.0f;
             if (mCurrFrame >= mWait) {
                 mCurrFrame = (f32)(mAnimDefault->GetFrameSize() - 1);
-                mMoveState = 2;
+                mMoveState = MOVE_STATE_FADE_OUT;
             }
         } else {
             mFadeActive = 0;
         }
         break;
-    case 2:
+    case MOVE_STATE_FADE_OUT:
         mCurrFrame -= mFadeOut;
         if (mCurrFrame <= 0.0f) {
             mCurrFrame = 0.0f;
@@ -140,7 +140,7 @@ CMenuFade* CMenuFade::create(CProcess* parent, CScn* scn, s32 state, s32 dir, f3
     if (spFadeMenu != NULL) {
         f32 frameSize = (f32)spFadeMenu->mAnimDefault->GetFrameSize();
         spFadeMenu->mFadeOut = (fadeOut < 0.0f) ? 1.0f : frameSize / fadeOut;
-        spFadeMenu->mMoveState = 2;
+        spFadeMenu->mMoveState = MOVE_STATE_FADE_OUT;
         spFadeMenu->mFadeActive = 1;
         spFadeMenu->mDir = dir;
         switch (spFadeMenu->mDir) {

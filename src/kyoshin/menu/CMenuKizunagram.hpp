@@ -48,6 +48,21 @@ public:
     /* 0x178 */ CPcKizunagram mPcKizunagram;
     /* 0x1C4 */ CLoad mLoad;
     /* 0x1F4 */ CFade mFade;
+    // mState (name-guess): the chart, and the page of a character in its place
+    enum State {
+        STATE_LOADING = 0,
+        STATE_FADE_IN = 1,
+        STATE_LOADING_CHART = 2,
+        STATE_OPENING_CHART = 3,
+        STATE_CHART = 4,
+        STATE_CLOSING = 5,
+        STATE_CLOSING_CHART = 6,
+        STATE_REOPENING_CHART = 7,
+        STATE_OPENING_PAGE = 8,
+        STATE_PAGE = 9,
+        STATE_CLOSING_PAGE = 10
+    };
+
     /* 0x21C */ u8 mState;
     /* 0x21D */ u8 mHelpVisible;
     /* 0x21E */ u8 mShowAll; // name-guess

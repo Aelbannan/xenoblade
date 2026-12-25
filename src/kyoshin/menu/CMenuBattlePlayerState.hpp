@@ -21,6 +21,27 @@ namespace cf { class CfObjectActor; }
 
 // The gauges of one party member.
 struct CMenuBattlePlayerStateSlot {
+    // One numbering for mState, mTensionAnimState and mPartyGaugeState (name-guess), after the animations of
+    // "mf71_battle61_pcinfo_caution" and "mf71_battle64_pcinfo_max"
+    enum State {
+        STATE_CLOSED = 0,
+        STATE_OPENING = 1,
+        STATE_OPEN = 2,
+        STATE_CLOSING = 3,
+        STATE_CAUTION_OFF = 6,
+        STATE_CAUTION_IN = 7,
+        STATE_CAUTION_UNDER50 = 8,
+        STATE_CAUTION_OUT = 9,
+        STATE_CAUTION_UNDER20 = 10,
+        STATE_MAX_OFF = 11,
+        STATE_MAX_H_IN = 12,
+        STATE_MAX_H_LOOP = 13,
+        STATE_MAX_H_OUT = 14,
+        STATE_MAX_L_IN = 15,
+        STATE_MAX_L_LOOP = 16,
+        STATE_MAX_L_OUT = 17
+    };
+
     CMenuBattlePlayerStateSlot() {}
     CMenuBattlePlayerStateSlot(u8 index) {
         mActivateLayout = NULL;
@@ -57,11 +78,11 @@ struct CMenuBattlePlayerStateSlot {
         mPrevMode2 = 0;
         mDrawFlags = 0;
         mDirtyFlag = 0;
-        mState = 0;
+        mState = STATE_CLOSED;
         unk248 = 4;
         mQuantizedTensionWidth = 0;
-        mTensionAnimState = 6;
-        mPartyGaugeState = 0xb;
+        mTensionAnimState = STATE_CAUTION_OFF;
+        mPartyGaugeState = STATE_MAX_OFF;
         mSlotIndex = index;
         mJingleGate = 0;
         mArtsIconTimer = 0.0f;
@@ -118,11 +139,11 @@ struct CMenuBattlePlayerStateSlot {
     int mMode2; // +0x238
     int mPrevMode2; // +0x23C: previous mMode2
     u8 mDirtyFlag; // +0x240: dirty / in-combat gate
-    int mState; // +0x244: per-slot state (0 activate, 1 transition, 2 refresh, 3 rewind)
+    int mState; // +0x244: a State, CLOSED to CLOSING
     u32 unk248; // +0x248: starts at 4
     u32 mQuantizedTensionWidth; // +0x24C: quantized gauge width / anim scratch
-    int mTensionAnimState; // +0x250: starts at 6
-    int mPartyGaugeState; // +0x254: starts at 11
+    int mTensionAnimState; // +0x250: a State, CAUTION_*
+    int mPartyGaugeState; // +0x254: a State, MAX_*
     u32 mSlotIndex; // +0x258: slot index
     u32 mDrawFlags; // +0x25C: dirty/draw flag bits (per-layout draw bits + redraw bits)
     u8 mJingleGate; // +0x260: mode-change jingle gate (from GAME_FLAG_VISION_EVENT)

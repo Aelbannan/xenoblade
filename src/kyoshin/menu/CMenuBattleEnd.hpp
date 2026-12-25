@@ -54,7 +54,20 @@ public:
     nw4r::lyt::AnimTransform* mRenkeiAnim; // 0x8C
     nw4r::lyt::AnimTransform* mCurAnim;    // 0x90 currently playing
     BattleEndEntry mEntries[4];            // 0x94 (0x20 bytes)
+    // mState (name-guess)
+    enum State {
+        STATE_DONE = 0,
+        STATE_PLAYING = 1
+    };
+
     s8  mState;                            // 0xB4
+    // mMode and the flag of a queued request, after the animation it plays (name-guess)
+    enum Mode {
+        MODE_NONE = 0,
+        MODE_BATTLE = 1,
+        MODE_RENKEI = 2
+    };
+
     u8  mMode;                             // 0xB5
     u8  _padB6[2];
     u32 mParam;                            // 0xB8

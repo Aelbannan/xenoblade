@@ -7,6 +7,7 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp" // CharaId
 
 CModelDisp::CModelDisp(CScn* scene) : mScene(scene) {
 
@@ -231,7 +232,7 @@ void CModelDisp::updateSlots() {
                 subZ = -1.0f;
                 break;
             }
-            if (actor->mDataIndex == 6) {
+            if (actor->mDataIndex == cf::CHARA_RIKI) {
                 switch (i) {
                 case 0:
                     subY = 0.25f;
@@ -282,7 +283,7 @@ void CModelDisp::updateSlots() {
                     }
                 }
             }
-            if (actor->mDataIndex == 8 &&
+            if (actor->mDataIndex == cf::CHARA_FIORA_MECHON &&
                 cf::CfGameManager::getStoryProgress() >= 0x167) {
                 actor->mModel->setNodeVisible("core", 0);
             }

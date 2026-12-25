@@ -535,7 +535,7 @@ int CArtsInfo::GetGemSkillValue(int skillId) {
         for (u8 j = 0; j < count; j++) {
             s16 id = e->getImpl()->getSlotGemId(e, j);
             if (id != -1) {
-                CItemData* e3 = CItemBlock::getKindItem(3, id);
+                CItemData* e3 = CItemBlock::getKindItem(ITEM_KIND_GEM, id);
                 if (e3 != 0 && e3->mBits != 0) {
                     if ((u32)skillId == e3->getImpl()->getSkillId(e3)) {
                         result += e3->getImpl()->getSkillValue(e3);
@@ -592,7 +592,7 @@ int CArtsInfo::CalcWeaponDmgLow() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     s16 weapon = obj->equip.items[5];
     if (weapon != -1) {
-        CItemData* e = CItemBlock::getKindItem(2, weapon);
+        CItemData* e = CItemBlock::getKindItem(ITEM_KIND_WEAPON, weapon);
         if (e != 0) {
             if (e->mBits != 0) {
                 u16 id = BdatGetItemId(e->mBits >> 20);
@@ -614,7 +614,7 @@ int CArtsInfo::CalcWeaponDmgHi() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     s16 weapon = obj->equip.items[5];
     if (weapon != -1) {
-        CItemData* e = CItemBlock::getKindItem(2, weapon);
+        CItemData* e = CItemBlock::getKindItem(ITEM_KIND_WEAPON, weapon);
         if (e != 0) {
             if (e->mBits != 0) {
                 u16 id = BdatGetItemId(e->mBits >> 20);

@@ -94,19 +94,19 @@ void CMenuLvUp::Move() {
             placeEntry(entry);
 
             switch (entry->mState) {
-            case 1:
+            case CMenuLvUpEntry::STATE_GROW:
                 if (advanceAnimTransform(entry->mGrowAnim, 1.0f) != 0) {
-                    entry->mState = 3;
+                    entry->mState = CMenuLvUpEntry::STATE_NEXT_MARK;
                     entry->mGrowAnim->SetFrame(resetFrame);
                 }
                 break;
-            case 2:
+            case CMenuLvUpEntry::STATE_SHRINK:
                 if (advanceAnimTransform(entry->mShrinkAnim, 1.0f) != 0) {
-                    entry->mState = 3;
+                    entry->mState = CMenuLvUpEntry::STATE_NEXT_MARK;
                     entry->mShrinkAnim->SetFrame(resetFrame);
                 }
                 break;
-            case 3:
+            case CMenuLvUpEntry::STATE_NEXT_MARK:
                 driveEntryState(entry);
                 break;
             default:
@@ -163,23 +163,23 @@ CMenuLvUp* CMenuLvUp::create(CProcess* parent, CScn* scene) {
 // Level up: also a link point, and an art when one was learned.
 void CMenuLvUp::showLevelUp(u32 actorId, u32 artsLearned) {
     if (sInstance != 0) {
-        sInstance->registerAction(actorId, 1);
-        sInstance->registerAction(actorId, 2);
+        sInstance->registerAction(actorId, CMenuLvUpState::MARK_LEVEL_UP);
+        sInstance->registerAction(actorId, CMenuLvUpState::MARK_LINK_POINT);
         if (artsLearned != 0) {
-            sInstance->registerAction(actorId, 3);
+            sInstance->registerAction(actorId, CMenuLvUpState::MARK_ARTS);
         }
     }
 }
 
 void CMenuLvUp::showLinkPoint(u32 actorId) {
     if (sInstance != 0) {
-        sInstance->registerAction(actorId, 2);
+        sInstance->registerAction(actorId, CMenuLvUpState::MARK_LINK_POINT);
     }
 }
 
 void CMenuLvUp::showSkillLearned(u32 actorId) {
     if (sInstance != 0) {
-        sInstance->registerAction(actorId, 4);
+        sInstance->registerAction(actorId, CMenuLvUpState::MARK_SKILL);
     }
 }
 
@@ -192,7 +192,7 @@ void CMenuLvUp::registerAction(u32 actorId, int state) {
             u8 count = 0;
             for (u8 j = 0; j < 0x20; j++) {
                 CMenuLvUpState& queued = entry->mQueuedStates[j];
-                if (queued.mValue != 0) {
+                if (queued.mValue != CMenuLvUpState::MARK_NONE) {
                     list[count++] = queued;
                 }
             }
@@ -208,7 +208,7 @@ void CMenuLvUp::registerAction(u32 actorId, int state) {
     for (u8 i = 0; i < 3; i++) {
         if (mEntries[i].mActorId == 0) {
             mEntries[i].mActorId = actorId;
-            mEntries[i].mState = 3;
+            mEntries[i].mState = CMenuLvUpEntry::STATE_NEXT_MARK;
             mEntries[i].mQueuedStates[0].mValue = state;
             mMenuActive = 1;
             return;
@@ -221,15 +221,15 @@ void CMenuLvUp::driveEntryState(CMenuLvUpEntry* entry) {
     for (u8 i = 0; i < 0x20; i++) {
         CMenuLvUpState* slot = &entry->mQueuedStates[i];
         switch (slot->mValue) {
-        case 0:
+        case CMenuLvUpState::MARK_NONE:
             continue;
-        case 1:
-            entry->mState = 1;
+        case CMenuLvUpState::MARK_LEVEL_UP:
+            entry->mState = CMenuLvUpEntry::STATE_GROW;
             playUISound(0x4a);
             cf::CCharVoiceMan::playLevelUpVoice((int)entry->mActorId);
             break;
-        case 2:
-            entry->mState = 2;
+        case CMenuLvUpState::MARK_LINK_POINT:
+            entry->mState = CMenuLvUpEntry::STATE_SHRINK;
             entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_kiz00", true)
                 ->SetVisible(true);
@@ -250,8 +250,8 @@ void CMenuLvUp::driveEntryState(CMenuLvUpEntry* entry) {
                 ->SetVisible(false);
             playUISound(0x93);
             break;
-        case 3:
-            entry->mState = 2;
+        case CMenuLvUpState::MARK_ARTS:
+            entry->mState = CMenuLvUpEntry::STATE_SHRINK;
             entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_kiz00", true)
                 ->SetVisible(false);
@@ -272,8 +272,8 @@ void CMenuLvUp::driveEntryState(CMenuLvUpEntry* entry) {
                 ->SetVisible(true);
             playUISound(0x78);
             break;
-        case 4:
-            entry->mState = 2;
+        case CMenuLvUpState::MARK_SKILL:
+            entry->mState = CMenuLvUpEntry::STATE_SHRINK;
             entry->mShrinkLayout->GetRootPane()
                 ->FindPaneByName("pic_kiz00", true)
                 ->SetVisible(false);
@@ -296,11 +296,11 @@ void CMenuLvUp::driveEntryState(CMenuLvUpEntry* entry) {
             break;
         }
         entry->mLastProcessedQueueState = slot->mValue;
-        slot->mValue = 0;
+        slot->mValue = CMenuLvUpState::MARK_NONE;
         return;
     }
     entry->mActorId = 0;
-    entry->mState = 0;
+    entry->mState = CMenuLvUpEntry::STATE_FREE;
 }
 
 // Puts the marks over the actor's head, and hides them when it is behind the camera.
@@ -353,12 +353,12 @@ void CMenuLvUp::teardownEntry(CMenuLvUpEntry* entry) {
         entry->mGrowLayout->GetRootPane()->SetVisible(false);
         entry->mShrinkLayout->GetRootPane()->SetVisible(false);
         {
-            entry->mLastProcessedQueueState = 0;
-            entry->mQueuedStates[0].mValue = 0;
+            entry->mLastProcessedQueueState = CMenuLvUpState::MARK_NONE;
+            entry->mQueuedStates[0].mValue = CMenuLvUpState::MARK_NONE;
             for (int j = 1; j < 0x20; j++) {
-                entry->mQueuedStates[j].mValue = 0;
+                entry->mQueuedStates[j].mValue = CMenuLvUpState::MARK_NONE;
             }
         }
-        entry->mState = 0;
+        entry->mState = CMenuLvUpEntry::STATE_FREE;
     }
 }

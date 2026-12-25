@@ -30,6 +30,15 @@ public:
     CBgTex mBgTex;          // 0x60
     CTitleAHelp mTitleAHelp; // 0x80
     CArtsList mList;        // 0xB8
+    // mState (name-guess): CLOSED when the button for the main menu was pressed
+    enum State {
+        STATE_LOADING = 0,
+        STATE_OPENING = 1,
+        STATE_SELECT = 2,
+        STATE_CLOSING = 3,
+        STATE_CLOSED = 4
+    };
+
     u8 mState;              // 0x360
     float mTimer;           // 0x364
 };

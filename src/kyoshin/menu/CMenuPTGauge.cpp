@@ -35,7 +35,7 @@ CMenuPTGaugePtmf sPTGaugeValueDispatch[] = {
 
 CMenuPTGauge::CMenuPTGauge(CScn* scene)
     : mScn(scene), mLayout(NULL), mAnimDefault(NULL), mAnimOpen(NULL),
-      mAnimClose(NULL), mAnimIdle(NULL), mAnimSpecial(NULL), mPhase(0),
+      mAnimClose(NULL), mAnimIdle(NULL), mAnimSpecial(NULL), mPhase(PHASE_WAIT),
       mActionIdx(0), mGaugeBase(0), mGaugePrev(0), mSpecialGaugeTimer(0), mGaugeInit(-1) {}
 CMenuPTGauge::~CMenuPTGauge() {}
 
@@ -102,7 +102,7 @@ void CMenuPTGauge::Move() {
     }
 
     switch (mPhase) {
-    case 0: {
+    case PHASE_WAIT: {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
         if (bm->mActorList1.size() == 0) {
             break;
@@ -110,7 +110,7 @@ void CMenuPTGauge::Move() {
 
         mGaugeBase = 0;
         mActionIdx = 0;
-        mPhase = 1;
+        mPhase = PHASE_APPEARING;
 
         if (mLayout != NULL) {
             if (mGaugeInit != 0) {
@@ -131,13 +131,13 @@ void CMenuPTGauge::Move() {
         playUISound(0xa0);
         break;
     }
-    case 1: {
+    case PHASE_APPEARING: {
         if (advanceAnimTransform(mAnimDefault, 1.0f) != 0) {
-            mPhase = 2;
+            mPhase = PHASE_ACTIVE;
         }
         break;
     }
-    case 2: {
+    case PHASE_ACTIVE: {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
         s32 partyVal = bm->mPartyGauge.gaugeValue;
 
@@ -146,7 +146,7 @@ void CMenuPTGauge::Move() {
         if (partyVal <= 0) {
             bm = cf::CBattleManager::getInstance();
             if (bm->mActorList1.size() == 0) {
-                mPhase = 3;
+                mPhase = PHASE_DISAPPEARING;
                 mLayout->Animate(0);
                 mLayout->UnbindAllAnimation();
                 mLayout->BindAnimation(mAnimDefault);
@@ -175,9 +175,9 @@ void CMenuPTGauge::Move() {
         mGaugePrev = mGaugeBase;
         break;
     }
-    case 3: {
+    case PHASE_DISAPPEARING: {
         if (AnimRewindFrame(mAnimDefault, 1.0f) != 0) {
-            mPhase = 0;
+            mPhase = PHASE_WAIT;
         }
         break;
     }
@@ -197,7 +197,7 @@ void CMenuPTGauge::cbRenderBefore(CScn*) {
     if (!isMenuEnabled()) {
         return;
     }
-    if (mPhase == 0) { // gauge not initialised yet
+    if (mPhase == PHASE_WAIT) { // gauge not initialised yet
         return;
     }
     if (gmGameFlags & GAME_MASK_BUSY) { // UI suppress composite mask (event/talk/vision)
@@ -227,7 +227,7 @@ CMenuPTGauge* CMenuPTGauge::getInstance() {
 void CMenuPTGauge::tickSP() {
     // A full gauge starts the special animation for 300 frames.
     CMenuPTGauge* gauge = CMenuPTGauge::sInstance;
-    if (gauge->mPhase == 2) {
+    if (gauge->mPhase == PHASE_ACTIVE) {
         if (gauge->mActionIdx < 1) {
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
             if (bm->mPartyGauge.gaugeValue == 0x12c) {

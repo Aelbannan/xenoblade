@@ -29,7 +29,7 @@ void CMCEffStart::init() {
 
 void CMCEffStart::update() {
     if(mLoaded) {
-        if((s8)mState == 1) {
+        if((s8)mState == STATE_PLAYING) {
             updateInAnim();
         }
         mLayout->Animate(false);
@@ -54,14 +54,14 @@ int CMCEffStart::isFinished() {
 }
 
 void CMCEffStart::play() {
-    mState = 1;
+    mState = STATE_PLAYING;
     mAnimTrans->SetFrame(0.0f);
     mIdle = 0;
 }
 
 void CMCEffStart::updateInAnim() {
     if(advanceAnimTransform(mAnimTrans, 1.0f)) {
-        mState = 0;
+        mState = STATE_IDLE;
         mIdle = 1;
     }
 }
@@ -147,8 +147,8 @@ void CMCEffUpPrm::update() {
         return;
     }
     for(u8 i = 0; i < 8; ++i) {
-        if((s8)mSlots[i].mState == 1 && advanceAnimTransform(mSlots[i].animTrans, 1.0f) != 0) {
-            mSlots[i].mState = 0;
+        if((s8)mSlots[i].mState == CMCEffUpPrmSlot::STATE_PLAYING && advanceAnimTransform(mSlots[i].animTrans, 1.0f) != 0) {
+            mSlots[i].mState = CMCEffUpPrmSlot::STATE_IDLE;
         }
         mSlots[i].layout->Animate(0);
     }
@@ -176,11 +176,11 @@ void CMCEffUpPrm::destroy() {
 
 void CMCEffUpPrm::activateSlots(u32 arg) {
     for(u8 i = 0; i < 8; ++i) {
-        mSlots[i].mState = 0;
+        mSlots[i].mState = CMCEffUpPrmSlot::STATE_IDLE;
         mSlots[i].animTrans->SetFrame(0.0f);
         mSlots[i].layout->Animate(0);
         if(i < arg) {
-            mSlots[i].mState = 1;
+            mSlots[i].mState = CMCEffUpPrmSlot::STATE_PLAYING;
         }
     }
 }

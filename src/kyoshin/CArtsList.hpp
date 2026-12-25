@@ -93,7 +93,7 @@ public:
     void syncSlots(u8 charId);
     void showPrimary();
     void setArts(s32 val);
-    bool isFirstPalette() const { return sArtsFirstPalette != 0 || mPcId != 1; }
+    bool isFirstPalette() const { return sArtsFirstPalette != 0 || mPcId != cf::CHARA_SHULK; }
     u8 getSelectedArts();
     u8 getSelectedLevel();
     u32 isEmpty();
@@ -156,7 +156,7 @@ public:
     void stepPickOn();
     void refreshCursor();
     void renderRows();
-    u8 isFirstPalette() const { return (sArtsFirstPalette != 0 || mPcId != 1) ? 1 : 0; }
+    u8 isFirstPalette() const { return (sArtsFirstPalette != 0 || mPcId != cf::CHARA_SHULK) ? 1 : 0; }
     u8 getPalette() const { return isFirstPalette() ? 0 : 1; }
 
     nw4r::lyt::Layout* mpLayout; // 0x00 layout of the whole list

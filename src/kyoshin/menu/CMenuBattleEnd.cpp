@@ -14,7 +14,7 @@
 
 CMenuBattleEnd::CMenuBattleEnd(CScn* scene, u8 mode, u32 param)
     : mScene(scene), mMemRegion(), mBattleAnim(0), mRenkeiAnim(0), mCurAnim(0) {
-    mState = 1;
+    mState = STATE_PLAYING;
     mMode = mode;
     mParam = param;
 
@@ -50,12 +50,12 @@ void CMenuBattleEnd::Init() {
     mLayout->UnbindAllAnimation();
 
     switch (mMode) {
-    case 1:
+    case MODE_BATTLE:
         mCurAnim = mBattleAnim;
         setLayoutTextBoxNumber(mLayout, "txt_num_b00", mParam);
         setLayoutTextBoxNumber(mLayout, "txt_num_b01", mParam);
         break;
-    case 2:
+    case MODE_RENKEI:
         mCurAnim = mRenkeiAnim;
         setLayoutTextBoxNumber(mLayout, "txt_num_r00", mParam);
         setLayoutTextBoxNumber(mLayout, "txt_num_r01", mParam);
@@ -93,7 +93,7 @@ void CMenuBattleEnd::Move() {
         (gmPauseFlags & PAUSE_FLAG_EXITING))
         return;
     if (!isMenuEnabled()) return;
-    if (mState == 1) {
+    if (mState == STATE_PLAYING) {
         advanceQueue();
     }
     mLayout->Animate(0);
@@ -133,19 +133,19 @@ void CMenuBattleEnd::advanceQueue() {
     mLayout->UnbindAnimation(mCurAnim);
     mCurAnim->SetFrame(0.0f);
     mCurAnim = 0;
-    mState = 1;
+    mState = STATE_PLAYING;
 
     for (u8 i = 0; i < 4; i++) {
         BattleEndEntry* e = &mEntries[i];
-        if (e->flag == 0) continue;
+        if (e->flag == MODE_NONE) continue;
 
         switch (e->flag) {
-        case 1:
+        case MODE_BATTLE:
             mCurAnim = mBattleAnim;
             setLayoutTextBoxNumber(mLayout, "txt_num_b00", e->param);
             setLayoutTextBoxNumber(mLayout, "txt_num_b01", e->param);
             break;
-        case 2:
+        case MODE_RENKEI:
             mCurAnim = mRenkeiAnim;
             setLayoutTextBoxNumber(mLayout, "txt_num_r00", e->param);
             setLayoutTextBoxNumber(mLayout, "txt_num_r01", e->param);
@@ -158,7 +158,7 @@ void CMenuBattleEnd::advanceQueue() {
             mLayout->BindAnimation(mCurAnim);
             mLayout->SetAnimationEnable(mCurAnim, true);
             mLayout->Animate(0);
-            e->flag = 0;
+            e->flag = MODE_NONE;
             e->param = 0;
             playUISound(0x2c);
             return;
@@ -166,7 +166,7 @@ void CMenuBattleEnd::advanceQueue() {
     }
 
     mRemoveRequest = 1;
-    mState = 0;
+    mState = STATE_DONE;
 }
 
 // Queues a request; there is room for four.

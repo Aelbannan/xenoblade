@@ -12,6 +12,16 @@
 #include "monolib/scn/CScn.hpp"
 
 struct CMenuVisionEntry {
+    // mState, after the animation that runs (name-guess)
+    enum State {
+        STATE_IDLE = 0,
+        STATE_IN = 1,
+        STATE_SHOWN = 2,
+        STATE_OUT = 3,
+        STATE_BRIGHT_OUT = 4,
+        STATE_BREAK = 5
+    };
+
     CMenuVisionEntry() {
         mLayout = 0;
         mAnimIn = 0;
@@ -22,7 +32,7 @@ struct CMenuVisionEntry {
         mAnimChangeIn = 0;
         mAnimBreak = 0;
         mAnimTimeStop = 0;
-        mState = 0;
+        mState = STATE_IDLE;
         mExpired = 0;
         mTimer = 0.0f;
     }

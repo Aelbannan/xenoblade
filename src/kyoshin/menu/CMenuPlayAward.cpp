@@ -26,7 +26,7 @@
 CMenuPlayAward::CMenuPlayAward(CScn* scene)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mPlayAwardList(0) {
     mPhaseTimer = 0.0f;
-    mPhaseState = 0;
+    mPhaseState = STATE_LOADING;
 }
 
 CMenuPlayAward::~CMenuPlayAward() {}
@@ -77,21 +77,21 @@ void CMenuPlayAward::Move() {
             mainMenu->requestClose();
             playUISound(6);
         }
-        mPhaseState = 4;
+        mPhaseState = STATE_CLOSED;
         mRemoveRequest = 1;
     }
 
     switch (mPhaseState) {
-    case 0:
+    case STATE_LOADING:
         showHelp();
         break;
-    case 1:
+    case STATE_OPENING:
         advancePhase();
         break;
-    case 2:
+    case STATE_SELECT:
         handleInput();
         break;
-    case 3:
+    case STATE_CLOSING:
         markClosing();
         break;
     }
@@ -130,23 +130,23 @@ CMenuPlayAward* CMenuPlayAward::create(CProcess* parent, CScn* scene) {
 u32 CMenuPlayAward::isCreated() { return sInstance != nullptr; }
 
 // Help-bar show: when the background, title/help bar and award list are all
-// ready, display the help bar, play its sound, and flag the menu (mPhaseState = 1).
+// ready, display the help bar, play its sound, and flag the menu (STATE_OPENING).
 void CMenuPlayAward::showHelp() {
     if (mBgTex.isLoaded() != 0
         && mTitleAHelp.isInitialized() != 0
         && mPlayAwardList.IsListReady() != 0) {
         mTitleAHelp.beginOpen();
         mPlayAwardList.RequestOpen();
-        mPhaseState = 1;
+        mPhaseState = STATE_OPENING;
         playUISound(0x6d);
     }
 }
 
 // Help-bar show: when the title/help bar is idle and the award list is in its
-// "ready" state, display the help bar (mPhaseState = 2).
+// "ready" state, display the help bar (STATE_SELECT).
 void CMenuPlayAward::advancePhase() {
     if (mTitleAHelp.isIdle() != 0 && mPlayAwardList.IsIdle() != 0) {
-        mPhaseState = 2;
+        mPhaseState = STATE_SELECT;
     }
 }
 
@@ -188,7 +188,7 @@ void CMenuPlayAward::handleInput() {
     } else if (right) {
         mTitleAHelp.beginClose();
         mPlayAwardList.RequestClose();
-        mPhaseState = 3;
+        mPhaseState = STATE_CLOSING;
     } else if (up) {
         mPlayAwardList.MoveCursorUp();
     } else if (down) {

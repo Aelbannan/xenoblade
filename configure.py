@@ -508,7 +508,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CtrlRemoteData.cpp"),
             Object(Matching, "kyoshin/cf/CtrlObjectParam.cpp"),
             Object(Matching, "kyoshin/HeapBlockList.cpp"),
-            Object(NonMatching, "kyoshin/code_800A3B24.cpp"),
+            Object(Matching, "kyoshin/code_800A3B24.cpp"),
             Object(Matching, "kyoshin/KyoshinHeap.cpp"),
             Object(Matching, "kyoshin/ResToken.cpp"),
             Object(Matching, "kyoshin/cf/object/CfObjectColl.cpp"),

@@ -66,10 +66,10 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 14744 | 3758904 |
+| accepted | 14746 | 3760272 |
 | **clean** | 4112 | 1049216 |
 | accepted but dirty | 399 | 207388 |
-| accepted, body unlocated | 10233 | 2502300 |
+| accepted, body unlocated | 10235 | 2503668 |
 
 - Clean TUs (every target clean): **77** / 722
 

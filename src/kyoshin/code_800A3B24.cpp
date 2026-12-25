@@ -625,6 +625,20 @@ static inline int probeGround(const ml::CVec3* from, ml::CVec3* point, ml::CVec3
     return hit;
 }
 
+// name-guess, stripped: a removed third ground probe, whether there is ground above or below.
+// Evidence: retail's constants 100000 and -100000 stand before the 1.5 and the 0.2 of the two
+// probes below, but probeGroundDown, the first of them, has no 100000. So a function in front of it
+// used both, and it did not raise the point. Nothing in the game calls it and the linker dropped it;
+// the name, the parameters and the body are guesses, modelled on probeGroundDual.
+bool hasGroundNear(const ml::CVec3* pos, s32 flags, float length, float lift) {
+    ml::CVec3 normal;
+    ml::CVec3 above(0.0f, 1e+05f, 0.0f);
+    ml::CVec3 ground(0.0f, -1e+05f, 0.0f);
+    int hitUp = probeGround(pos, &above, &normal, flags, length, lift);
+    int hitDown = probeGround(pos, &ground, &normal, flags, -length, lift);
+    return hitDown != 0 || hitUp != 0;
+}
+
 int probeGroundDown(const ml::CVec3* a, ml::CVec3* b, int filter, float f, float g) {
     // Raise the point by 1.5 and drop it onto the ground, or onto the collision
     // object standing on it when that one is hit first.

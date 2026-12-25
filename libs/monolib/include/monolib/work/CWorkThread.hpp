@@ -129,7 +129,7 @@ public:
     void wkStandby();
 
     // Not a vtable slot: the exception-subscriber callback.
-    bool handleExceptionRetry(WORK_ID wid);
+    void handleExceptionRetry(WORK_ID wid);
 
     static CWorkThread* getWorkThread(WORK_ID wid);
     CWorkThread* getWorkThread(const char* name);

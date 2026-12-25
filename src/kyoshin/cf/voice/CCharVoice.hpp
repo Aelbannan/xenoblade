@@ -35,4 +35,7 @@ public:
 
 } // namespace cf
 
+// Writes the path of a voice file: character index, voice number. False when there is no such file.
+bool formatVoiceFilePath(ml::FixStr<32>& path, int index, int value);
+
 extern char* sVoicePathTemplates[2]; // voice path template pair (path, null)

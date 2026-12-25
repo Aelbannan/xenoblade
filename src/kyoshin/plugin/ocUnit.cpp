@@ -1263,7 +1263,7 @@ OCData sEffectData = { "effect", (OCCtorFunc)effect, sEffectProperties, sEffectS
 
 // Makes an area with a resource id.
 int attr(VMThread* pThread, int handle, int retType) {
-    const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
+    const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1)); // not used
     int param = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     cf::CfObjectColl* area = cf::CfGameManager::createCollisionArea();
     if (area) {

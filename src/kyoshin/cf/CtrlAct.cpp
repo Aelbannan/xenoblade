@@ -1073,7 +1073,6 @@ void cf::CtrlAct::approachTarget() {
 void cf::CtrlAct::pursueTarget() {
     ml::CVec3 vec1c;
     ml::CVec3 vec10;
-    f32 x8;
     cf::CfObjectActor* player = this->mPlayer;
     {
         if (player->hasActorStatus(0x807) == 0) {
@@ -1417,7 +1416,7 @@ void cf::CtrlAct::pickNearerDir() {
     ml::CVec3 d = *this->mPlayer->getPosVector() - this->mCentre;
     f32 heading = nw4r::math::Atan2Rad(d.x, d.z);
     u32 kind = this->mAct.mKind;
-    f32 a, b;
+    f32 a, b; // retail leaves them unset for any other kind
     if (kind == CtrlActFlags::CTRL_ACT_KIND_GO_BEHIND) {
         a = this->mCentreRotY + gCtrlActBehindAngles[0];
         b = this->mCentreRotY + gCtrlActBehindAngles[1];

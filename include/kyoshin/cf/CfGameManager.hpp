@@ -59,7 +59,7 @@ struct CtrlObjectParamSlots;
 or due to being in separate files, but compiled together in one file (unity compilation). For now,
 to make things simpler, everything exists in a single class. */
 namespace cf{
-    class CfPadData;
+    struct CfPadData;
     class CfObject;
     class CfCam;
     class CfObjectMove;

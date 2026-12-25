@@ -282,8 +282,6 @@ void CVision::managePlayerCallbacks() {
 
 
 void CVision::openForPairs() {
-    u32 dlt, obj, pfn;
-    u32* src;
     CActorParam* actor = 0;
     CActorParam* target = 0;
     CVisionSub* sub = getActiveSub();

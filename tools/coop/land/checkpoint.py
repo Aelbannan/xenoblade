@@ -61,6 +61,7 @@ STEPS = [
     ("text-order-gate", [PY, "tools/coop/run.py", "text-order-gate", "--ratchet"]),
     ("jump-table-gate", [PY, "tools/coop/run.py", "jump-table-gate", "--ratchet"]),
     ("vtable-slot-gate", [PY, "tools/coop/run.py", "vtable-slot-gate"]),
+    ("prototype-gate", [PY, "tools/coop/run.py", "prototype-gate"]),
     ("complete-unit-gate", [PY, "tools/coop/run.py", "complete-unit-gate", "--ratchet"]),
     ("registry", [PY, "tools/coop/registry_check.py"]),
     ("faithful", [PY, "tools/coop/run.py", "faithful", "--ratchet"]),

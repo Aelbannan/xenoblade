@@ -418,7 +418,6 @@ nw4r::ut::TagProcessorBase<wchar_t>::Operation ITagCode::CalcRect(nw4r::ut::Rect
 // Prepares a message: drops the line break at its start and replaces every <name=value> by the short form that its
 // class writes. Unknown tags are dropped. Returns the buffer.
 wchar_t* CTagProcessorBase::Proc(const wchar_t* src, u32 speakerId, f32 margin, f32 b) {
-    int count;
     wchar_t bigbuf[0x400];
     wchar_t scratchA[0x80];
     wchar_t* tokens[16];
@@ -543,11 +542,11 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
                 i += vals[row];
             }
             i--;
+        }
             /* fallthrough */
         case 8:
             i += 1;
             break;
-        }
         case 9:
             i += 1;
             break;

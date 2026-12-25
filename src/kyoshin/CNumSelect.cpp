@@ -220,8 +220,8 @@ bool CNumSelect::OnFileEvent(CEventFile* evt) {
         mpLayout->GetRootPane()->FindPaneByName("nul_shslct", true)->SetVisible(false);
 
         // The region flag selects the buy-caption row (11 vs 12).
-        char* tableName = "MNU_shop";
-        char* column = "name";
+        const char* tableName = "MNU_shop";
+        const char* column = "name";
         u32 row = 11;
         if (mRegion == 1) {
             row = 12;

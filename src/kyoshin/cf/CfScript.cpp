@@ -16,7 +16,7 @@
 namespace cf {
 
 // Directory of the event scripts.
-char* CfScriptManager::spDirPointer = "/script/jp/";
+const char* CfScriptManager::spDirPointer = "/script/jp/";
 
 // Per-frame handler of the loaded script, indexed by mWaitCount.
 CfScriptPMF CfScriptManager::sWaitHandlers[2] = { &CfScript::waitLoad, &CfScript::update };

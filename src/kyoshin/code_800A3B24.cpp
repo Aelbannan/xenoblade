@@ -213,7 +213,7 @@ bool isNearSegmentXZ(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c,
     fc.z = c.z;
     ml::CVec3 ab = fb - fa;
     ml::CVec3 ac = fc - fa;
-    ml::CVec3 bc = fc - fb;
+    ml::CVec3 bc = fc - fb; // not used, but retail works it out
     float dot = nw4r::math::VEC3Dot(ac, ab);
     if (dot < 0.0f) return false;
     float len2 = nw4r::math::VEC3Dot(ab, ab);

@@ -482,9 +482,6 @@ int CView::updatePointerShape(const CViewPointer* pointer) {
 }
 
 void CView::wkUpdate() {
-    u32 hasView1;
-    u32 hasView2;
-
     if (mSplitFrame != nullptr && !mSplitFrame->isActive()) {
         if (mSplitFrame != nullptr) {
             delete mSplitFrame;

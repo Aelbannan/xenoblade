@@ -981,7 +981,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
         }
 
         // Records the participants that are not battle-locked.
-        cf::CfObjEnumList* list = holder.get();
+        holder.get();
         std::memset(sub->mTargetIds, 0, sizeof(sub->mTargetIds));
         u32 i = 0;
         int n = 0;

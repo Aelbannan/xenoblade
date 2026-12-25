@@ -283,6 +283,8 @@ char* CIBLTab::formatDisplayName(u16 index) {
                     switch (*++p) {
                     case '1':
                         p++;
+                        // Retail passes the string object itself, not c_str(): MWCC hands over the address of a copy,
+                        // which starts with the text. Undefined elsewhere.
                         switch (valueType) {
                         case 1:
                             sprintf(part, "<col=red>%s<col=def2>", value);

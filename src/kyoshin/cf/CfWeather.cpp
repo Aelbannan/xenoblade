@@ -139,7 +139,7 @@ int isInWeatherArea(const ml::CVec3* pos, u32 area, int shrink) {
     BdatHeader* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)getCurFldMapRow();
     ml::CVec3 center;
-    f32 radius;
+    f32 radius; // retail leaves it unset for any other area
     if (area == WEATHER_AREA_B) {
         center.x = getBdatStringColumnValue(bdat, "wb_size_X", row).s;
         center.y = getBdatStringColumnValue(bdat, "wb_size_Y", row).s;

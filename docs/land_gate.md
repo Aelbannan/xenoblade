@@ -171,6 +171,16 @@ unit must have no difference and there is no baseline; other units are only repo
 - `nothing of ours pairs with lbl_…`: a retail table that our object lacks, or a record that `symbols.txt` splits in
   another place than the compiler.
 
+## Prototypes (`run.py prototype-gate`)
+
+A symbol does not hold the return type, and an `extern "C"` symbol holds no type at all, so a caller can use another
+prototype than the definition and still link and match. `tools/coop/prototype_gate.py` compiles every unit to LLVM IR for
+32-bit PowerPC and compares the two (about 40 seconds, no build). Any difference fails and there is no baseline.
+
+- Fix: declare the function once, in the header of the unit that defines it, and include that.
+- Units clang cannot parse are not covered; `--verbose` names them.
+- It needs a full LLVM clang (`brew install llvm`). Without one it prints `SKIPPED` and passes.
+
 ## Whole image (`run.py link-gate`)
 
 `main.dol` has been byte-identical to retail since 2026-12-24, with units still open: an open unit links retail's split

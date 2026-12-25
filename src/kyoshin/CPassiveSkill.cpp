@@ -881,7 +881,6 @@ UI::CPassiveSkillLine::~CPassiveSkillLine() {}
 // Creates the layouts of both pages, the 25 cells, the info window and the cursor, and lists the party members.
 
 void UI::CPassiveSkillLine::rebuildLayouts() {
-    nw4r::lyt::ArcResourceAccessor* arc;
     buildLayout(&mSelfLayout, mArcResAcc, "mf20_skl00_slf.brlyt");
     bindLayoutAnimTransform(mSelfLayout, &mSelfAnimIn,
                             mArcResAcc, "mf20_skl00_slf_in.brlan");

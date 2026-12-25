@@ -29,7 +29,7 @@
 CCol6CheckBat* CCol6CheckBat::sInstance;
 CCol6Hint* CCol6Hint::sInstance;
 CCol6System* CCol6System::sInstance;
-char* sCol6ArcPath = "menu/jp/Col6Sys.arc";
+const char* sCol6ArcPath = "menu/jp/Col6Sys.arc";
 int sCol6DueBattle = -1; // battle that CCol6CheckBat announces
 
 void CCol6System::clearInstances() {

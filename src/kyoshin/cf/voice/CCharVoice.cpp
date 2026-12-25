@@ -48,7 +48,6 @@ void cf::CCharVoice::attachOwner(cf::CfObjectModel* owner)
     }
 }
 
-// Writes the path of a voice file: character index, voice number.
 bool formatVoiceFilePath(ml::FixStr<32>& path, int index, int value)
 {
     if (index < 1 || index > 13) return false;

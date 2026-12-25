@@ -631,7 +631,6 @@ void CEffectObj::pickEmitVec(ml::CVec3* out, s32 mode, s32 fill, const ml::CVec3
 void CEffectObj::renderBase() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
-    u16 flags = this->flags1;
     if (this->mObjFlags.mBit10) return;
     if (this->mObjFlags.mTypeSet) return;
     if (this->mObjFlags.mEmitType) return;
@@ -644,7 +643,6 @@ void CEffectObj::renderBase() {
 void CEffectObj::renderInScene() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
-    u16 flags = this->flags1;
     if (this->mObjFlags.mBit10) return;
     if (this->mObjFlags.mTypeSet) return;
     if (!this->mObjFlags.mEmitType) return;
@@ -658,7 +656,6 @@ void CEffectObj::renderInScene() {
 void CEffectObj::renderFlag5() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
-    u16 flags = this->flags1;
     if (this->mObjFlags.mBit10) return;
     if (!this->mObjFlags.mTypeSet) return;
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
@@ -669,7 +666,6 @@ void CEffectObj::renderFlag5() {
 void CEffectObj::renderOnTop() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
-    u16 flags = this->flags1;
     if (this->mObjFlags.mBit10) return;
     if (this->mObjFlags.mTypeSet) return;
     if (!this->mObjFlags.mEmitType) return;

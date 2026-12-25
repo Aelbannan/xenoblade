@@ -6,7 +6,8 @@ Parses the game C/C++ with clang and reports:
   protos   functions whose definition and callers disagree about return or argument types,
            compared through the 32-bit PPC LLVM IR of every TU (so only ABI-visible
            differences count: pointer types are all ``ptr``)
-  layouts  class names whose field layout differs between TUs (candidates; includes templates)
+  layouts  class names whose field layout differs between TUs (instances of a class template, which
+           have one name in the IR, are left out)
   ub       clang warnings for missing returns, uninitialised reads, unsequenced arguments, ...
   ptr64    casts that truncate or widen pointers when parsed as 64-bit x86
   text     source patterns: raw offsets, fixed addresses, asm blocks without a fallback, ...
@@ -31,7 +32,7 @@ import subprocess
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 
-ROOT = Path(os.environ.get("XB_REPO_ROOT") or Path(__file__).resolve().parents[2])
+ROOT = Path(os.environ.get("XB_REPO_ROOT") or Path(__file__).resolve().parents[2]).resolve()
 UNIT_RE = re.compile(r"/(src/kyoshin|libs/monolib|libs/nw4r)/")
 TEXT_ROOTS = ("src/kyoshin", "libs/monolib", "libs/nw4r", "include")
 WARN = ["return-type", "uninitialized", "sometimes-uninitialized", "return-stack-address", "unsequenced",
@@ -96,7 +97,7 @@ def parse_repaired(base, rel, ir):
 
 
 def compile_unit(job):
-    entry, clang, out = job
+    entry, clang, out, wide = job
     rel = os.path.relpath(entry["file"], ROOT)
     key = rel.replace("/", "_")
     args = entry["arguments"][1:]
@@ -106,10 +107,46 @@ def compile_unit(job):
             *("-W" + w for w in WARN)]
     ir = out / "ir" / (key + ".ll")
     p32 = subprocess.run([*base, "-S", "-emit-llvm", "-O0", "-o", str(ir)], cwd=ROOT, capture_output=True, text=True)
-    p64 = subprocess.run([*(a.replace("--target=powerpc-eabi", "--target=x86_64-unknown-linux-gnu") for a in base),
-                          "-fsyntax-only"], cwd=ROOT, capture_output=True, text=True)
+    err64 = subprocess.run([*(a.replace("--target=powerpc-eabi", "--target=x86_64-unknown-linux-gnu") for a in base),
+                            "-fsyntax-only"], cwd=ROOT, capture_output=True, text=True).stderr if wide else ""
     ok = p32.returncode == 0 or parse_repaired([a for a in base if a not in (rel, entry["file"])], rel, ir)
-    return rel, ok, p32.stderr, p64.stderr, parse_ir(ir) if ok else None
+    return rel, ok, p32.stderr, err64, parse_ir(ir) if ok else None
+
+
+def find_clang():
+    """Homebrew's LLVM clang when it is installed, else the clang of PATH (Apple's cannot compile for PowerPC)."""
+    return shutil.which("/opt/homebrew/opt/llvm/bin/clang") or "clang"
+
+
+def compile_all(clang, out, wide=True):
+    """compile_unit() for every audited TU; *wide* adds the 64-bit pass (ptr64)."""
+    (out / "ir").mkdir(parents=True, exist_ok=True)
+    (out / "shim.h").write_text(SHIM)
+    # clang cannot read MWCC's precompiled "<name>.mch", so stand in a header that includes its source.
+    (out / "pch").mkdir(exist_ok=True)
+    for source in (ROOT / "include").rglob("*.pch*"):
+        (out / "pch" / (source.stem + ".mch")).write_text(f'#include "{source}"\n')
+    units = [e for e in json.load(open(ROOT / "compile_commands.json")) if UNIT_RE.search(e["file"])]
+    with ThreadPoolExecutor(os.cpu_count()) as pool:
+        return list(pool.map(compile_unit, [(e, clang, out, wide) for e in units]))
+
+
+def compare_protos(results):
+    """Functions that a TU uses with a type no definition has."""
+    defs, uses = (collections.defaultdict(lambda: collections.defaultdict(set)) for _ in range(2))
+    for rel, _, _, _, ir in results:
+        for kind, sym, sig in ir[0] if ir else []:
+            (defs if kind == "define" else uses)[sym][sig].add(rel)
+    return [{"symbol": s, "defined": sorted(defs[s]), "used": sig, "in": sorted(where)}
+            for s in sorted(uses) if s in defs for sig, where in uses[s].items() if sig not in defs[s]]
+
+
+TEMPLATE_RE = re.compile(r"\btemplate\s*<[^;{}]*?>\s*(?:class|struct)\s+(\w+)")
+
+
+def template_names(files):
+    """Names of the class templates defined in *files*."""
+    return {name for f in files for name in TEMPLATE_RE.findall((ROOT / f).read_text(errors="replace"))}
 
 
 def split_args(text):
@@ -138,7 +175,7 @@ def arg_type(arg):
 
 def parse_ir(path):
     sigs, types = [], []
-    for line in open(path):
+    for line in Path(path).read_text().splitlines():
         m = re.match(r'(define|declare)\s+(.*?)@("[^"]+"|[\w.$]+)\((.*)', line)
         if m:
             ret = [w for w in re.sub(r"\([^)]*\)", "", m[2]).split()
@@ -177,20 +214,11 @@ TEXT_RX = {k: re.compile(v) for k, v in TEXT.items()}
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, default=Path("/tmp/xb/port-audit"))
-    ap.add_argument("--clang", default=shutil.which("/opt/homebrew/opt/llvm/bin/clang") or "clang")
+    ap.add_argument("--clang", default=find_clang())
     ap.add_argument("--list", choices=["protos", "layouts", "ub", "ptr64", "text"], action="append", default=[])
     opts = ap.parse_args()
-    (opts.out / "ir").mkdir(parents=True, exist_ok=True)
-    (opts.out / "shim.h").write_text(SHIM)
-    # clang cannot read MWCC's precompiled "<name>.mch", so stand in a header that includes its source.
-    (opts.out / "pch").mkdir(exist_ok=True)
-    for source in (ROOT / "include").rglob("*.pch*"):
-        (opts.out / "pch" / (source.stem + ".mch")).write_text(f'#include "{source}"\n')
-    units = [e for e in json.load(open(ROOT / "compile_commands.json")) if UNIT_RE.search(e["file"])]
-    with ThreadPoolExecutor(os.cpu_count()) as pool:
-        results = list(pool.map(compile_unit, [(e, opts.clang, opts.out) for e in units]))
-
-    defs, uses, types = (collections.defaultdict(lambda: collections.defaultdict(set)) for _ in range(3))
+    results = compile_all(opts.clang, opts.out)
+    types = collections.defaultdict(lambda: collections.defaultdict(set))
     ub, ptr64 = set(), set()
     for rel, _, err32, err64, ir in results:
         for m in map(DIAG_RE.match, err32.splitlines()):
@@ -200,16 +228,15 @@ def main():
             if m and m[4] in PTR64 and "RVL_SDK" not in m[1]:
                 ptr64.add((m[4], os.path.relpath(ROOT / m[1], ROOT), int(m[2]), m[3]))
         if ir:
-            for kind, sym, sig in ir[0]:
-                (defs if kind == "define" else uses)[sym][sig].add(rel)
             for name, body in ir[1]:
                 types[name][body].add(rel)
-    protos = [{"symbol": s, "defined": sorted(defs[s]), "used": sig, "in": sorted(where)}
-              for s in sorted(uses) if s in defs for sig, where in uses[s].items() if sig not in defs[s]]
-    layouts = [{"type": n, "layouts": {b: sorted(w) for b, w in v.items()}} for n, v in sorted(types.items()) if len(v) > 1]
+    protos = compare_protos(results)
     files = [str(p.relative_to(ROOT)) for d in TEXT_ROOTS for p in (ROOT / d).rglob("*")
              if p.suffix in (".c", ".cpp", ".h", ".hpp", ".inl", ".inc") and ".ctx." not in p.name
              and p.name not in ("compat.h", "decomp.h")]
+    templates = template_names(files)
+    layouts = [{"type": n, "layouts": {b: sorted(w) for b, w in v.items()}} for n, v in sorted(types.items())
+               if len(v) > 1 and re.split(r"[.:]", n)[-1] not in templates]
     with ProcessPoolExecutor() as pool:
         text = sorted(row for rows in pool.map(text_scan, files, chunksize=8) for row in rows)
     report = {"protos": protos, "layouts": layouts, "ub": sorted(ub), "ptr64": sorted(ptr64), "text": text}

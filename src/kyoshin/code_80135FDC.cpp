@@ -266,7 +266,7 @@ void ApplyFontToTxtPanes(nw4r::lyt::Pane* node, const nw4r::ut::Font* font) {
 }
 
 void setLayoutTextBoxFont(
-    nw4r::lyt::Layout* layout, char* name, const nw4r::ut::Font* font) {
+    nw4r::lyt::Layout* layout, const char* name, const nw4r::ut::Font* font) {
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
     if (pane != NULL) {
         (static_cast<nw4r::lyt::TextBox*>(pane))->SetFont(font);
@@ -274,14 +274,14 @@ void setLayoutTextBoxFont(
 }
 
 void setLayoutTextBoxNumber(
-    nw4r::lyt::Layout* layout, char* name, int value) {
+    nw4r::lyt::Layout* layout, const char* name, int value) {
     char buf[512];
     sprintf(buf, "%d", value);
     LayoutSetTextBoxText(layout, name, buf, 0);
 }
 
 // Stripped from the game.
-void setLayoutTextBoxFloat(nw4r::lyt::Layout* layout, char* name, f32 value) {
+void setLayoutTextBoxFloat(nw4r::lyt::Layout* layout, const char* name, f32 value) {
     char buf[512];
     sprintf(buf, "%.1f", value);
     LayoutSetTextBoxText(layout, name, buf, 0);
@@ -372,7 +372,7 @@ void LayoutBindAnimResource(
     nw4r::lyt::Layout* layout,
     nw4r::lyt::AnimResource** ppAnimRes,
     nw4r::lyt::ArcResourceAccessor* accessor,
-    char* name) {
+    const char* name) {
     const nw4r::lyt::res::BinaryFileHeader* resource =
         static_cast<const nw4r::lyt::res::BinaryFileHeader*>(
             accessor->GetResource(0, name, 0));

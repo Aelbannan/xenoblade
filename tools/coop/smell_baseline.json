@@ -41,7 +41,7 @@
  ],
  "tus": {
   "(whole tree)": {
-   "dup_tree": 9833
+   "dup_tree": 9857
   },
   "include/build_settings.h": {},
   "include/compat.h": {
@@ -1809,7 +1809,7 @@
    "bare_case": 76,
    "dup_block": 28,
    "raw_mask": 2,
-   "temp_name": 129
+   "temp_name": 123
   },
   "src/kyoshin/CItemBoxGrid.hpp": {
    "offset_name": 2,
@@ -1827,7 +1827,7 @@
   "src/kyoshin/CItemBoxInfo.cpp": {
    "bare_case": 58,
    "dup_block": 2050,
-   "temp_name": 159
+   "temp_name": 157
   },
   "src/kyoshin/CItemBoxInfo.hpp": {
    "dup_block": 84,
@@ -3218,7 +3218,7 @@
   },
   "src/kyoshin/menu/CMenuGetItemMulti.cpp": {
    "bare_case": 25,
-   "dup_block": 398,
+   "dup_block": 422,
    "temp_name": 25,
    "void_ptr": 6
   },
@@ -8051,6 +8051,22 @@
    "to": 1,
    "date": "2026-12-26",
    "reason": "a file slot holds a model or a motion, five reinterpret_cast in CModelDispEquip.cpp go"
+  },
+  {
+   "tu": "src/kyoshin/menu/CMenuGetItemMulti.cpp",
+   "metric": "dup_block",
+   "from": 398,
+   "to": 422,
+   "date": "2026-12-26",
+   "reason": "two blocks that were always copies are equal text now, because the name of the texture is const char* in both"
+  },
+  {
+   "tu": "(whole tree)",
+   "metric": "dup_tree",
+   "from": 9833,
+   "to": 9857,
+   "date": "2026-12-26",
+   "reason": "two blocks of CMenuGetItemMulti.cpp that were always copies are equal text now, because the name of the texture is const char* in both"
   }
  ]
 }

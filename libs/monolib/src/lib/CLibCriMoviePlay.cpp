@@ -419,7 +419,7 @@ void CLibCriMoviePlay::wkUpdate() {
             continue;
         }
 
-        // Active playback - poll output volume
+        // Active playback - poll output volume (nothing reads it)
         int volume = mwPlyGetOutVol(entry->mPlyHandle);
 
         // Build status string for debug

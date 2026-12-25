@@ -8754,3 +8754,11 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - Effect files are `SchedResData*` and motion files (`.mca`) `ActParamStream*` from the loader on. Lookups in an archive return `void*`, because they return a file of any kind.
 - `CfMapObjList` holds `CfObjectObj*`; `ml::CSphere` (a guess after `CPlane` and `CAABB`) is what `testSphere` reads.
 - `onBattleChange` and `fireLeaveEvents` keep their `goto`: five and nine forms without it do not match.
+
+### Batch 163: findings of a clang audit
+
+- `run.py prototype-gate` compares every caller with the definition through clang's PowerPC IR and runs in the checkpoint. No difference is left. Four units are not covered, clang cannot parse them (`docs/PC_PORT_RISKS.md`).
+- The start conditions of `CActParamData` return what the members they call return, and take the three parameters of their table. The casts that stay in the table are for functions that return `bool`: retail does not widen the result.
+- `FxSoundSlot` used a private copy of `AxManager`; the real class has the inline member now. Its name `IsAuxFadeFinished` is a guess, its range check and file name are retail's.
+- Values that retail works out and never uses stay, each with a comment.
+- 60 literals stay writable: they are patched in place, or `const` changes the code (`CToken::matchKeyWords`).

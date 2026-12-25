@@ -247,7 +247,7 @@ bool CWorkThread::wkStandbyShutdown(){
     return true;
 }
 
-bool CWorkThread::handleExceptionRetry(unsigned long) {}
+void CWorkThread::handleExceptionRetry(unsigned long) {}
 
 void CWorkThread::wkStandby(){
     mFlags &= 0xFFFF;

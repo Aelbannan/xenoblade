@@ -80,8 +80,6 @@ bool CLibStaticData::wkStandbyLogin(){
 
             //If the static arc file list is valid, create an entry for each file
             if(sStaticArcFileListPtr != nullptr){
-                StaticArcFileData* staticArcFileData = sStaticArcFileListPtr;
-                
                 for(StaticArcFileData* it = sStaticArcFileListPtr; it->mName != nullptr; it++){
                     CItem* item = new (CWorkThreadSystem::getWorkMem()) CItem(it);
                     mItems.push_back(item);
@@ -172,7 +170,6 @@ CLibStaticData::CItem::~CItem(){
 
 bool CLibStaticData::CItem::OnFileEvent(CEventFile* pEventFile){
     if(pEventFile->mResult == CBM_DONE){
-        CFileHandle* fileHandle = pEventFile->mFileHandle;
         if(pEventFile->mFileHandle == mFileHandle){
             mData = mFileHandle->getData();
             mLength = mFileHandle->getLength();

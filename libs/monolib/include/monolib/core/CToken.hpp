@@ -38,6 +38,8 @@ public:
     void clear();
     void findTokenName(char* pOutBuffer, int bufferLen, const char* pName);
     char* extractWordAt(const char* pInput, int tokenIndex);
+    // pFormat is not const: the code of retail reads every character again after the test, and with const it does not.
+    // So the keys of the script commands are char*, too.
     bool matchKeyWords(char* pFormat, const char* pText);
     // Parsed value `index`, for a handler that knows the format of its command.
     f32 getFloatParam(int index);

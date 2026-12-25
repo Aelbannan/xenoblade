@@ -42,8 +42,6 @@ class CfObjectManager;
 // Picks the mode that movePrepFade starts.
 extern u8 gMoveHookFlag;
 
-int formatVoiceFilePath(ml::FixStr<32>& path, int index, int value);
-
 class CLoad;
 class CBattery;
 extern CLoad* gLoadScreen;

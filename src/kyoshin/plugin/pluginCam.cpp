@@ -20,10 +20,6 @@ static inline s32 floatToFixed(f32 val) {
     return (s32)(4096.0f * val);
 }
 
-static inline f32 degToRad(s32 fixedDeg) {
-    return fixedToFloat(fixedDeg) * ml::deg2rad;
-}
-
 static inline s32 radToDegFixed(f32 rad) {
     return (s32)(4096.0f * (rad * ml::rad2deg));
 }

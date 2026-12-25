@@ -391,7 +391,6 @@ void CMenuBattleCommu::cbRenderBefore(CScn*) {
         (gmPauseFlags & PAUSE_FLAG_EXITING) != 0) {
         return;
     }
-draw:
     if (isMenuEnabled() == 0) {
         return;
     }

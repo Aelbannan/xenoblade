@@ -1585,7 +1585,7 @@ void EffectScene::renderType7Walk(CResEntry* res) {
         RenderNode* drawn = SchedNode_FetchRenderNode(this->mPoolIndex);
         if (drawn != NULL) {
             s32 mode = (s32)this->mRandVec.mVec.x;
-            ml::CVec3 pos = drawn->mtx.getTranslation();
+            ml::CVec3 pos = drawn->mtx.getTranslation(); // not used, but retail reads it
             s32 halfRes = CSchedSlotsParams::isHalfRes(this->mOwner->mSlotsData);
             TexMtxSrc src;
             EffFxInitTexMtxSrc(this, &src, res);

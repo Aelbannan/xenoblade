@@ -1579,7 +1579,7 @@ bool cf::CfGameManager::transferMemberEquipment(u16 charId, u32 joining) {
 
 void cf::CfGameManager::checkCharItems(u16 dataId) {
     cf::CtrlObjectParamEntry* data = CtrlObjectParamWork::getCharEntry(dataId);
-    u32 total = 0;
+    u32 total = 0; // nothing reads the sum
     for (s32 i = 0; i < 5; ++i) {
         total += data->mStatusTable.getRowSp(i);
     }
@@ -3947,7 +3947,7 @@ BdatHeader* cf::CfGameManager::getCurRouteList() { return ::cf::CfBdat::spCurRou
 BdatHeader* cf::CfGameManager::getWeaponList() { return ::cf::CfBdat::spItmWpnListFileData; }
 
 
-int cf::CfGameManager::getCurRouteCount() { CfBdat::getTotalRows(); }
+int cf::CfGameManager::getCurRouteCount() { return CfBdat::getTotalRows(); }
 
 
 float cf::CfGameManager::getPlayRate() { return getPlayClockRate(); }

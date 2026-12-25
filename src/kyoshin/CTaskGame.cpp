@@ -6,6 +6,7 @@
 #include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/cf/CfNandManager.hpp"
 #include "kyoshin/CTaskGameImports.hpp"
+#include "kyoshin/cf/voice/CCharVoice.hpp"
 #include "monolib/mpfsys/MpfMapPart.hpp"
 #include "monolib/scn/CWalkerSet.hpp"
 #include "kyoshin/CUIErrMesWin.hpp"
@@ -1352,7 +1353,7 @@ int CTaskGame::playVoice(u32 voiceId, u32 value, float volume, u32 heap, u32 pri
         return 0;
     }
     ml::FixStr<32> filename;
-    if (formatVoiceFilePath(filename, voiceId, value) == 0) {
+    if (!formatVoiceFilePath(filename, voiceId, value)) {
         return 0;
     }
     if ((s32)gTaskGameInstance->mStreamVoiceId == (s32)voiceId || (s32)gTaskGameInstance->mVoiceId == (s32)voiceId) {

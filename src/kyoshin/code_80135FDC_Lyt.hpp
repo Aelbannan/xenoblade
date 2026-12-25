@@ -90,8 +90,8 @@ void SetWideLocAdjust(nw4r::lyt::DrawInfo* drawInfo);
 // Advances the frame by `delta`; returns 1 once the last frame is reached.
 u32 advanceAnimTransform(nw4r::lyt::AnimTransform* anim, f32 delta);
 void releaseArcResourceAccessor(nw4r::lyt::ArcResourceAccessor* accessor);
-void setLayoutTextBoxFont(nw4r::lyt::Layout* layout, char* name, const nw4r::ut::Font* font);
-void setLayoutTextBoxNumber(nw4r::lyt::Layout* layout, char* name, int value);
+void setLayoutTextBoxFont(nw4r::lyt::Layout* layout, const char* name, const nw4r::ut::Font* font);
+void setLayoutTextBoxNumber(nw4r::lyt::Layout* layout, const char* name, int value);
 
 void LayoutBindAnimResource(nw4r::lyt::Layout* layout, nw4r::lyt::AnimResource** ppAnimRes,
-                            nw4r::lyt::ArcResourceAccessor* accessor, char* name);
+                            nw4r::lyt::ArcResourceAccessor* accessor, const char* name);

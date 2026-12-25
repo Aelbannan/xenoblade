@@ -1,5 +1,3 @@
-#pragma once
-
 #include "kyoshin/cf/CTaskGameCf.hpp"
 #include "functions.hpp"
 #include "kyoshin/cf/CTaskEnvironment.hpp"

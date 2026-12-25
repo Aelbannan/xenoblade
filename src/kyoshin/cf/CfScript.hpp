@@ -197,7 +197,7 @@ public:
     static void makeName(ml::FixStr<64>* dest, int mapId, int areaId, const char* name);
 
     static ml::FixStr<64> sPathBuffer;
-    static char* spDirPointer;
+    static const char* spDirPointer;
     static CfScriptPMF sWaitHandlers[2];
 };
 

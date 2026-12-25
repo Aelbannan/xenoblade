@@ -238,8 +238,6 @@ void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
 
     void* lastTex = NULL;
     int lineHeight = info->getLineHeight();
-    // Not used, but its copy is in the original code.
-    ml::CCol4 colCopy = drawCol;
     ml::CCol4 lineCol[2];
     lineCol[0] = drawCol;
     if (flag != 0) {

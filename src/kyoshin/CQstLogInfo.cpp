@@ -20,7 +20,7 @@
 
 // The quests' texts are split into one file and one table for each map, as getQuestMapId
 // counts them.
-char* sQuestTextFiles[] = {
+const char* sQuestTextFiles[] = {
     "/common/jp/bdat_qs0000.bin",
     "/common/jp/bdat_qs0101.bin",
     "/common/jp/bdat_qs0201.bin",
@@ -53,7 +53,7 @@ char* sQuestTextFiles[] = {
     0,
 };
 
-char* sQuestTextTables[] = {
+const char* sQuestTextTables[] = {
     "MNU_qt0000",
     "MNU_qt0101",
     "MNU_qt0201",

@@ -19,7 +19,7 @@ template reslist<CWorkThread*>::reslist();
 namespace {
     class CWorkRootThread : public CWorkThread {
     public:
-        friend class CWorkRoot;
+        friend class ::CWorkRoot;
 
         CWorkRootThread(const char* pName, CWorkThread* pThread)
             : CWorkThread(pName, pThread, 32) {

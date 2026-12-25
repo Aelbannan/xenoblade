@@ -372,6 +372,7 @@ void cf::CfCamFollow::updateMotionPos() {
             setFollowFlag(0x800000, 1);
             this->setFlag(0x2000, 1);
             mClimbTimer = 15;
+            // Not used, but retail makes the copy.
             ml::CVec3 prev(mtx != 0 ? camGetMtxTrans(*mtx) : mNodePos);
             mNodePos = mtx != 0 ? camGetMtxTrans(*mtx) : pos;
             mNodeOffset.x = mNodePos.x - pos.x;
@@ -1956,7 +1957,7 @@ void cf::CfCamFollow::smoothEye(ml::CVec3* a, const ml::CVec3& b) {
             mFollowRate = 0.1f;
         }
         if (this->testFollowFlag(1) != 0) {
-            f32 frameRate = getPlayClockRate();
+            getPlayClockRate();
             if (mShakeDelay > 0.0f) {
                 mShakeDelay -= getPlayClockRate();
                 mFollowRate = 0.0f;

@@ -264,7 +264,7 @@ void CREvtModelPc::stepLoad() {
                     continue;
                 }
 
-                ml::FixStr<32> name = formatResToken(mResIds[i])->c_str();
+                ml::FixStr<32> name = formatResToken(mResIds[i])->c_str(); // not used, but retail makes the copy
                 CfRes::tryResolveToken(mResIds[i], &typeOut);
                 if (forceLoad != 0) {
                     typeOut = -1;
@@ -457,7 +457,7 @@ void CREvtModelPc::createModel() {
 
         for (u32 i = 1; i <= 5; i++) {
             if (mResIds[i] != 0) {
-                ml::FixStr<32> name = formatResToken(mResIds[i])->c_str();
+                ml::FixStr<32> name = formatResToken(mResIds[i])->c_str(); // not used, but retail makes the copy
                 nw4r::g3d::ResFileData* data = getPartFile(i, &type);
                 if (i != 5) {
                     mModel->attachModel(data);

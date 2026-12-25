@@ -20,6 +20,7 @@ using namespace ml;
 // Object selection masks of the three party slots, for the trust effects.
 const CfSlotTable pluginTrustEffectSlots = {{0x00000010u, 0x00100000u, 0x00200000u}};
 
+// Reads its two arguments and does nothing with them.
 void ui_mesGetArts(VMThread* pThread) {
     int num1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int num2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));

@@ -587,7 +587,6 @@ void CKizunaTalkList::renderTalkRows() {
 
 // Puts the cursor on the current row.
 void CKizunaTalkList::moveTalkCursor() {
-    u32 _pad;
     char name[0x28];
     sprintf(name, "txt_tit%02d", mCursorRow + 1);
     mCursor.SetVisible(1);

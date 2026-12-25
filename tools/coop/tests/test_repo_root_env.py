@@ -21,6 +21,7 @@ ROOT_ATTRS = {
     "tools.coop.extab_gate": "ROOT",
     "tools.coop.text_order_gate": "ROOT",
     "tools.coop.vtable_slot_gate": "ROOT",
+    "tools.coop.prototype_gate": "ROOT",
     "tools.coop.registry_check": "ROOT",
     "tools.coop.faithful": "ROOT",
     "tools.coop.smell_report": "ROOT",

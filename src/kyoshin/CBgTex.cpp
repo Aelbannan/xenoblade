@@ -71,7 +71,7 @@ bool CBgTex::load() {
         return true;
     }
 
-    char* file = nullptr;
+    const char* file = nullptr;
     u8 regionId = static_cast<u8>(gCurFldMapRow);
     if (regionId == 0x19) {
         file = "menu/jp/BgTex06.arc";

@@ -1502,9 +1502,6 @@ void CItemBoxGridFull::SortGridByValue() {
             float v1 = GetItemValueFloat(obj1);
             float v2 = GetItemValueFloat(obj2);
             if (v1 < v2) {
-                char t3[9];
-                char t2[9];
-                char t1[9];
                 CItemBoxGridEntry::Swap(*e1, *e2);
                 swapped = 1;
             }
@@ -1582,9 +1579,6 @@ void CItemBoxGridFull::SortGridBySlotStatus() {
             u8 v1 = FindKindPoolIdx(obj1);
             u8 v2 = FindKindPoolIdx(obj2);
             if (v1 > v2) {
-                char t3[9];
-                char t2[9];
-                char t1[9];
                 CItemBoxGridEntry::Swap(*e1, *e2);
                 swapped = 1;
             }
@@ -1608,9 +1602,6 @@ void CItemBoxGridFull::SortGridByAttLev() {
             wpn = ::cf::CfBdat::spItmWpnListFileData;
             u8 levB = BdatGetU8Direct(wpn, "att_lev", BdatGetItemId(objB->mBits >> 20));
             if (levA < levB) {
-                char tC[12];
-                char tB[12];
-                char tA[12];
                 CItemBoxGridEntry::Swap(*a, *b);
                 swapped = 1;
             }
@@ -1633,9 +1624,6 @@ void CItemBoxGridFull::SortGridByGrdRate() {
             wpn = ::cf::CfBdat::spItmWpnListFileData;
             u8 rateB = BdatGetU8Direct(wpn, "grd_rate", BdatGetItemId(objB->mBits >> 20));
             if (rateA < rateB) {
-                char tC[12];
-                char tB[12];
-                char tA[12];
                 CItemBoxGridEntry::Swap(*a, *b);
                 swapped = 1;
             }

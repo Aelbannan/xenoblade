@@ -259,7 +259,7 @@ struct CPadData {
 
 //Unofficial name
 class CPadManager {
-    friend class CPad;
+    friend struct CPad;
 public:
     static CWpadStatus* getWpadStatus(int index);
     static void* wpadAllocFunc(u32 size);

@@ -53,7 +53,7 @@ void cf::CVS_THREAD::runHandler() {
 }
 
 void cf::CVS_THREAD::PlayThreadVoice() {
-    mState = &voiceNoop;
+    mState = &CVS_THREAD::voiceNoop;
     if (isThreadVoiceActive()) {
         mTarget = 0;
         mTargetSub = -1;

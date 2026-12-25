@@ -209,7 +209,7 @@ void CMenuGetItemMulti::Init() {
     char* helpCellText = BdatTouchStringCell("MNU_kyeassign", "help", 43);
     LayoutSetTextBoxFmtValue(mLayout, "txt_help", helpCellText, 0);
 
-    char* fileName;
+    const char* fileName;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         fileName = "fileID_2";
     } else {
@@ -874,7 +874,7 @@ void CMenuGetItemMulti::RefreshList() {
                 pane->SetVisible(entry != 0);
             }
 
-            char* textureName = "mf00_com00_dmy.tpl";
+            const char* textureName = "mf00_com00_dmy.tpl";
             switch ((entry->mBits >> 16) & 0xF) {
             case ITEM_KIND_WEAPON: textureName = "mf00_reg20_cat00.tpl"; break;
             case ITEM_KIND_GEM: textureName = "mf00_reg20_cat07.tpl"; break;
@@ -998,7 +998,7 @@ void CMenuGetItemMulti::RefreshList() {
                 pane->SetVisible(visible != 0);
             }
 
-            char* textureName = "mf00_com00_dmy.tpl";
+            const char* textureName = "mf00_com00_dmy.tpl";
             switch (category) {
             case ITEM_KIND_WEAPON: textureName = "mf00_reg20_cat00.tpl"; break;
             case ITEM_KIND_GEM: textureName = "mf00_reg20_cat07.tpl"; break;

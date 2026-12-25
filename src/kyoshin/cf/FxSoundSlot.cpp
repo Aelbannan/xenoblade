@@ -3,49 +3,7 @@
 
 #include <new>
 
-#include <nw4r/db/db_assert.h>
-
-namespace nw4r {
-namespace snd {
-namespace detail {
-
-// Minimal view of the nw4r AxManager (the real class lives in the nw4r snd
-// unit; member names resolve through the symbol map).  The per-bus fade
-// volume array at 0x54 (16-byte MoveValue entries) is read directly by the
-// effect-apply code to refuse starting an effect while a bus fade is running.
-class AxManager {
-public:
-    struct FadeVolume {
-        f32 mOrigin;   // 0x00
-        f32 mTarget;   // 0x04
-        int mFrame;    // 0x08
-        int mCounter;  // 0x0C
-
-        bool IsFinished() const { return mCounter >= mFrame; }
-    };
-
-    static AxManager& GetInstance();
-    void ClearEffect(AuxBus bus, int frame);
-    bool AppendEffect(AuxBus bus, FxBase* pFx);
-
-private:
-    int mOutputMode;         // 0x00
-    u8* mZeroBufferAddress;  // 0x04
-    u8 mPad08[0x10];         // 0x08..0x17
-    u8 mPad18[0x38];         // 0x18..0x4F
-    s32 mResetReadyCounter;  // 0x50
-
-public:
-    FadeVolume mAuxFadeVolume[3]; // 0x54
-};
-
-} // namespace detail
-
-} // namespace snd
-} // namespace nw4r
-
-char sAxManagerBusBoundsFmt[] = "bus is out of bounds(%d)\n%d <= bus < %d not satisfied.";
-char sAxManagerFileName[] = "AxManager.h";
+#include <nw4r/snd/snd_AxManager.h>
 
 // Takes the effect of a slot off its bus, frees its work buffer and marks the slot as unused.
 inline void FxSoundSlot::clearEffect() {
@@ -120,15 +78,7 @@ bool FxSoundSlot::applyEffect(u32 fxType, void* buffer, u32 size) {
     }
 
     busId = mBusId;
-    nw4r::snd::detail::AxManager& mgr = nw4r::snd::detail::AxManager::GetInstance();
-    bool busOk = false;
-    if (busId <= 2) {
-        busOk = true;
-    }
-    if (!busOk) {
-        nw4r::db::Panic(sAxManagerFileName, 0x6e, sAxManagerBusBoundsFmt, busId, 0, 3);
-    }
-    if (!mgr.mAuxFadeVolume[busId].IsFinished()) {
+    if (!nw4r::snd::detail::AxManager::GetInstance().IsAuxFadeFinished(busId)) {
         return 0;
     }
 

@@ -2,6 +2,8 @@
 #define NW4R_SND_AX_MANAGER_H
 #include <nw4r/types_nw4r.h>
 
+#include <nw4r/db/db_assert.h>
+
 #include <nw4r/snd/snd_BiquadFilterCallback.h>
 #include <nw4r/snd/snd_BiquadFilterPreset.h>
 #include <nw4r/snd/snd_FxBase.h>
@@ -69,6 +71,18 @@ public:
     }
     void SetBiquadFilterCallback(int type,
                                  const BiquadFilterCallback* pCallback);
+
+    // The fade of a bus. Name guessed; the range check is retail's (line 0x6E of AxManager.h).
+    bool IsAuxFadeFinished(u32 bus) const {
+        bool inRange = false;
+        if (bus <= AUX_C) {
+            inRange = true;
+        }
+        if (!inRange) {
+            db::Panic("AxManager.h", 0x6E, "bus is out of bounds(%d)\n%d <= bus < %d not satisfied.", bus, 0, 3);
+        }
+        return mAuxFadeVolume[bus].IsFinished();
+    }
 
     FxBaseList& GetEffectList(AuxBus bus) {
         return mFxList[bus];

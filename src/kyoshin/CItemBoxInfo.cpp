@@ -649,7 +649,7 @@ CItemBoxLabelRec CItemBoxInfo::GetLabelRec(u16 item) {
 
 CItemBoxSelRec CItemBoxInfo::BuildSelRec(u16 item) {
     BdatHeader* global = ::cf::CfBdat::spItmArtsListFileData;
-    u16 v1 = BdatGetItemType(item);
+    BdatGetItemType(item);
     u16 v2 = BdatGetItemId(item);
     CItemBoxSelRec rec;
     rec.category = BdatGetU8Direct(global, "memory_type", v2);
@@ -1830,6 +1830,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
             if (CheckGemChain(member, newItem)) eq2 = GetCondStat(member, 0x30);
             s16 pb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
             s16 nb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, newItem))));
+            // atkA is not used, but retail works it out.
             s32 atkA = (s32)pb + CalcBonus1(member, (u16)c_cur.s2C, NULL);
             s32 atkC = (s32)pb + CalcBonus2(member, (u16)c_cur.s2E, NULL);
             s32 atkB = (s32)nb + CalcBonus1(member, (u16)c_new.s2C, newItem);
@@ -1996,7 +1997,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
                 CItemBoxCompRecord cw = BuildCmpRecord(item2->mWord.mId);
                 s16 wpb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
                 s16 wnb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, newItem))));
-                s32 wa = (s32)wpb + CalcBonus1(member, (u16)cw.s2C, NULL);
+                s32 wa = (s32)wpb + CalcBonus1(member, (u16)cw.s2C, NULL); // not used
                 s32 wb = (s32)wpb + CalcBonus2(member, (u16)cw.s2E, NULL);
                 s32 wc = (s32)wnb + CalcBonus1(member, (u16)cw.s2C, newItem);
                 s32 wd = (s32)wnb + CalcBonus2(member, (u16)cw.s2E, newItem);
@@ -2135,6 +2136,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
             s32 eq2 = 0;
             if (CheckGemChain(member, NULL)) eq1 = GetCondStat(member, 0x30);
             if (CheckGemChain(member, newItem)) eq2 = GetCondStat(member, 0x30);
+            // The three values without the new item (pA, pB, pb) are not used, but retail works them out.
             s16 pA = (0.01f * ((100.0f + (f32)stC->eth + (f32)eq1) * (f32)(stA->eth + GetEffect(member, 0x21, NULL))));
             s16 bA = (0.01f * ((100.0f + (f32)stC->eth + (f32)eq2) * (f32)(stA->eth + GetEffect(member, 0x21, newItem))));
             LayoutSetTextBoxInt(mSlotPane8, (s16)bA);
@@ -2237,6 +2239,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
             c_cur.v[1] = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)(stA->armEth + GetEffect(member, 0x31, NULL))));
             c_new.v[0] = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)((stA->armPhy - c_cur.v[0]) + c_new.v[0] + GetEffect(member, 0x51, newItem))));
             c_cur.v[0] = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)(stA->armPhy + GetEffect(member, 0x51, NULL))));
+            // curAgi is not used, but retail works it out.
             s16 curAgi = (0.01f * ((100.0f + (f32)stC->agi + (f32)eq1) * (f32)((stA->agi - c_cur.v[2]) + GetEffect(member, 0x41, NULL))));
             s16 newAgi = (0.01f * ((100.0f + (f32)eq2) * (f32)((stA->agi - c_new.v[2]) + GetEffect(member, 0x41, newItem))));
             if (newAgi <= 0) newAgi = 1;
@@ -2246,7 +2249,7 @@ void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip
                 CItemBoxCompRecord cw = BuildCmpRecord(item2->mWord.mId);
                 s16 wpb = (0.01f * ((100.0f + (f32)stC->str) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
                 s16 wnb = (0.01f * ((100.0f + (f32)stC->str) * (f32)(stA->str + GetEffect(member, 0x1, newItem))));
-                s32 wa = (s32)wpb + CalcBonus1(member, (u16)cw.s2C, NULL);
+                s32 wa = (s32)wpb + CalcBonus1(member, (u16)cw.s2C, NULL); // not used
                 s32 wb = (s32)wpb + CalcBonus2(member, (u16)cw.s2E, NULL);
                 s32 wc = (s32)wnb + CalcBonus1(member, (u16)cw.s2C, NULL);
                 s32 wd = (s32)wnb + CalcBonus2(member, (u16)cw.s2E, NULL);
@@ -3708,7 +3711,7 @@ CItemBoxLabelRec CItemBoxInfo2::GetLabelRec(u16 item) {
 
 CItemBoxSelRec CItemBoxInfo2::BuildSelRec(u16 item) {
     BdatHeader* global = ::cf::CfBdat::spItmArtsListFileData;
-    u16 v1 = BdatGetItemType(item);
+    BdatGetItemType(item);
     u16 v2 = BdatGetItemId(item);
     CItemBoxSelRec rec;
     rec.category = BdatGetU8Direct(global, "memory_type", v2);
@@ -4335,6 +4338,7 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
     s16 bar4 = (0.01f * ((100.0f + (f32)stC->agi) * (f32)(stA->agi + GetEffect(member, 0x41, NULL) - artsSum)));
     s32 bar5 = (s32)(0.01f * ((100.0f + (f32)stC->armPhy) * (f32)(stA->armPhy + GetEffect(member, 0x51, NULL))));
     s32 bar6 = (s32)(0.01f * ((100.0f + (f32)stC->critRate) * (f32)(stA->critRate + GetEffect(member, 0x54, NULL))));
+    // Nothing shows barHp, but retail works it out.
     s16 barHp = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + GetEffect(member, 0x11, NULL)))));
 
     // With skill 0x30 the bars are worked out again.
@@ -4495,6 +4499,7 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
             if (TestEquip(member, itemId)) eq2 = GetCondStatById(member, 0x30);
             s16 pb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
             s16 nb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, itemId))));
+            // atkA is not used, but retail works it out.
             s32 atkA = (s32)pb + CalcBonus1(member, (u16)c_cur.s2C, NULL);
             s32 atkC = (s32)pb + CalcBonus2(member, (u16)c_cur.s2E, NULL);
             s32 atkB = (s32)nb + CalcBonus1(member, (u16)c_new.s2C, itemId);
@@ -4644,7 +4649,7 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
                 CItemBoxCompRecord cw = BuildCmpRecord(item2->mWord.mId);
                 s16 wpb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
                 s16 wnb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, itemId))));
-                s32 wa = (s32)wpb + CalcBonus1(member, (u16)cw.s2C, NULL);
+                s32 wa = (s32)wpb + CalcBonus1(member, (u16)cw.s2C, NULL); // not used
                 s32 wb = (s32)wpb + CalcBonus2(member, (u16)cw.s2E, NULL);
                 s32 wc = (s32)wnb + CalcBonus1(member, (u16)cw.s2C, itemId);
                 s32 wd = (s32)wnb + CalcBonus2(member, (u16)cw.s2E, itemId);
@@ -4683,6 +4688,7 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
             s32 eq2 = 0;
             if (TestEquip(member, 0)) eq1 = GetCondStatById(member, 0x30);
             if (TestEquip(member, itemId)) eq2 = GetCondStatById(member, 0x30);
+            // The three values without the new item (pA, pB, pb) are not used, but retail works them out.
             s16 pA = (0.01f * ((100.0f + (f32)stC->eth + (f32)eq1) * (f32)(stA->eth + GetEffect(member, 0x21, NULL))));
             s16 bA = (0.01f * ((100.0f + (f32)stC->eth + (f32)eq2) * (f32)(stA->eth + GetEffect(member, 0x21, itemId))));
             LayoutSetTextBoxInt(mSlotPane8, (s16)bA);
@@ -4782,6 +4788,7 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
             c_cur.v[1] = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)(stA->armEth + GetEffect(member, 0x31, NULL))));
             c_new.v[0] = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)((stA->armPhy - c_cur.v[0]) + c_new.v[0] + GetEffect(member, 0x51, itemId))));
             c_cur.v[0] = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)(stA->armPhy + GetEffect(member, 0x51, NULL))));
+            // curAgi is not used, but retail works it out.
             s16 curAgi = (0.01f * ((100.0f + (f32)stC->agi + (f32)eq1) * (f32)((stA->agi - c_cur.v[2]) + GetEffect(member, 0x41, NULL))));
             s16 newAgi = (0.01f * ((100.0f + (f32)eq2) * (f32)((stA->agi - c_new.v[2]) + GetEffect(member, 0x41, itemId))));
             if (newAgi <= 0) newAgi = 1;
@@ -4791,7 +4798,7 @@ void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 
                 CItemBoxCompRecord cw = BuildCmpRecord(item2->mWord.mId);
                 s16 wpb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
                 s16 wnb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, itemId))));
-                s32 wa = (s32)wpb + CalcBonus1(member, (u16)cw.s2C, NULL);
+                s32 wa = (s32)wpb + CalcBonus1(member, (u16)cw.s2C, NULL); // not used
                 s32 wb = (s32)wpb + CalcBonus2(member, (u16)cw.s2E, NULL);
                 s32 wc = (s32)wnb + CalcBonus1(member, (u16)cw.s2C, itemId);
                 s32 wd = (s32)wnb + CalcBonus2(member, (u16)cw.s2E, itemId);

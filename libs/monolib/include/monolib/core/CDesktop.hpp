@@ -62,7 +62,7 @@ typedef CDesktop::DESKTOP_ICON_DEF DesktopIcon;
 namespace {
     class CDesktopBackGround : public CProc {
     public:
-        friend class CDesktop;
+        friend class ::CDesktop;
 
         CDesktopBackGround(const char* pName, CWorkThread* pParent) : CProc(pName, pParent, MAX_CHILD) {
             spInstance = this;
@@ -85,7 +85,7 @@ namespace {
 
     class CDesktopException : public CProc {
     public:
-        friend class CDesktop;
+        friend class ::CDesktop;
 
         CDesktopException(const char* pName, CWorkThread* pParent) : CProc(pName, pParent, MAX_CHILD) {
             spInstance = this;

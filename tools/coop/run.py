@@ -2947,6 +2947,13 @@ def main() -> int:
     p_complete_gate.add_argument("--ratchet", action="store_true", help="lower the baseline (shrink-only)")
     p_complete_gate.add_argument("--init", action="store_true", help="write the baseline from the current objects")
 
+    p_proto_gate = sub.add_parser(
+        "prototype-gate",
+        help="Callers against definitions: return and argument types through clang's PowerPC IR (no baseline)",
+    )
+    p_proto_gate.add_argument("--clang", help="clang to use (default: Homebrew's LLVM, then PATH)")
+    p_proto_gate.add_argument("--verbose", action="store_true", help="name the units that are not covered")
+
     args = parser.parse_args()
     config = load_config(args.config, ROOT)
     project = Project(config)
@@ -3215,6 +3222,11 @@ def main() -> int:
         from tools.coop import complete_unit_gate
 
         return complete_unit_gate.gate(config.region, args.ratchet, args.init)
+
+    if args.command == "prototype-gate":
+        from tools.coop import prototype_gate
+
+        return prototype_gate.gate(args.clang, args.verbose)
 
     parser.error(f"unknown command: {args.command}")
     return 2

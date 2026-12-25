@@ -1242,8 +1242,6 @@ void CMenuArtsSelect::updateOpen() {
 }
 
 void CMenuArtsSelect::updatePageMode() {
-    const char* help;
-    const char* name;
     // In battle the talent slot goes back to the talent art, unless mHoldMode keeps it.
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
@@ -2058,8 +2056,6 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
     return 0;
 }
 void CMenuArtsSelect::updateSlotStates() {
-    const char* name;
-    const char* help;
     // Character 1: arts 3 to 10 replace the palette by the Monado arts until one is used.
     // The loop also shows the icon of every slot that holds an art.
     mDrawFlags &= ~0x20;

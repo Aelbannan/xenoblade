@@ -66,7 +66,7 @@ private:
 namespace {
     class CGameRestart : public CProc {
     public:
-        friend class CGame;
+        friend class ::CGame;
 
         CGameRestart(const char* pName, CWorkThread* pParent, int capacity) :
         CProc(pName, pParent, capacity),

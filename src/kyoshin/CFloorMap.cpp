@@ -310,7 +310,6 @@ void CFloorMapCursor::CursorPageUp() {
 }
 
 void CFloorMapCursor::CursorPageDown() {
-    CFloorMapFloorEntry* entries = mEntries;
     u8 count = mEntries[mFloorIndex].mRowCount;
     if (count >= 5) {
         // Page down by one row; wrap to the next page once the row index

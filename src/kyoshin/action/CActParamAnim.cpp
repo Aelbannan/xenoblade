@@ -1487,7 +1487,7 @@ void CActParamAnim::steerAnimHead() {
     if (!getAnimChild()->isTurnBlocked()) {
         // Angle step limit for this frame.
         f32 step = getTurnStep() * getAnimPlayRate();
-        f32 angle = getTurnTarget();
+        f32 angle = getTurnTarget(); // set in all the branches, never read
         if (getAnimOwner() != NULL) {
             if (getAnimOwner()->isTurnAllowed() != 0 || mFlags.test(0x1000000)) {
                 // Turn toward the stored heading.

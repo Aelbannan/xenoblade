@@ -127,7 +127,7 @@ class CScn;
 #include "kyoshin/cf/CfSoundMan.hpp"
 
 // Beginning of the names of the save files.
-char* sNandSaveFileStem = "monado";
+const char* sNandSaveFileStem = "monado";
 
 // The order of the initializations is that of the members.
 cf::CfNandManager::CfNandManager(CScn* scene)

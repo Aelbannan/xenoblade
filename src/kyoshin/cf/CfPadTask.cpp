@@ -195,7 +195,7 @@ void CfPadTask::setButtonDisableTime(float time) {
         u32 systemType = PAD_SYSTEM_WII;
         u32 enabledInputFlags = CfGameManager::getEnabledInputFlags();
         u32 mainPadChannel = CfGameManager::getCurrentPadChannel();
-        CDeviceRemotePad* remotePad = CDeviceRemotePad::getInstance();
+        CDeviceRemotePad::getInstance();
         CPad* mainPad = CPadManager::getMainPad();
 
         if(mainPad->mPadType == PAD_TYPE_GC){

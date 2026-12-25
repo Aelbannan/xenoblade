@@ -624,8 +624,12 @@ void CREvtModelObj::stepSetup() {
     mCallback = static_cast<EvtStep>(&CREvtModelObj::stepUpdate);
 }
 
+} // namespace cf
+
 // This copy of the function is emitted here (see CScnItemModel.hpp).
 void CScnItemModel::bindResource(CScnItemModel* parent) {}
+
+namespace cf {
 
 void CREvtModelObj::stepUpdate() {
     if (mModel != nullptr) {

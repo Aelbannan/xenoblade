@@ -131,7 +131,7 @@ void CLibHbmControl::wkUpdate(){
                 break;
             }
 
-            if(CLibHbm::checkFlag6()){
+            if(CLibHbm::isLoadFailed()){
                 mHbmPhase = 0;
             }else if(CLibHbm::isHbmMemPointerValid()){
                 mHbmPhase++;
@@ -228,9 +228,9 @@ CLibHbmControl* CLibHbmControl::create() {
 
 bool CLibHbmControl::wkStandbyLogin() {
     CView* view = pssCreateView(mName.c_str(), CDesktop::getView(), 0);
-    view->mContextMsg.enqueue(4);
-    view->unk278 |= 8;
-    view->unk460 = 2;
+    view->mContextMsg.enqueue(CView::MSG_NO_COLOR_CLEAR);
+    view->mStateFlags |= CView::STATE_NO_LOGIN_FOCUS;
+    view->mPriority = 2;
 
     view->setName(mName.c_str());
 

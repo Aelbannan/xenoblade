@@ -192,8 +192,8 @@ void CNBanner::unload() {
 // event belonged to this banner.
 bool CNBanner::OnFileEvent(CEventFile* event) {
     const char* name = event->mName;
-    u32 type = (u32)event->unk0;
-    u8 notPrimary = (type != 1);
+    u32 type = (u32)event->mResult;
+    u8 notPrimary = (type != CBM_DONE);
 
     if (strcmp(name, this->mBannerPath.c_str()) == 0) {
         s32 c = this->mPendingReads - 1;

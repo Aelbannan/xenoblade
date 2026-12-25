@@ -376,7 +376,7 @@ bool CUIBattleManager::OnFileEvent(CEventFile* evt) {
     }
     for (int i = 0; i < 3; i++) {
         if (mFileArtsPc[i] == evt->mFileHandle) {
-            if (evt->unk0 == 1) {
+            if (evt->mResult == CBM_DONE) {
                 void* buf = mFileArtsPc[i]->getData();
                 mArtsPcArcResAcc[i] = CLibLayout::createArcResourceAccessor();
                 mArtsPcArcResAcc[i]->Attach(buf, "arc");

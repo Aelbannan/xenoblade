@@ -19,7 +19,13 @@ public:
     CfTFile();
     virtual ~CfTFile();
     virtual bool OnFileEvent(CEventFile* pEventFile);
-    bool isFlag82C() { return (mField82C >> 2) & 1; }
+    // mFlags
+    enum {
+        FLAG_LOADED = 0x2,
+        FLAG_LOAD_FAILED = 0x4
+    };
+
+    bool isLoadFailed() { return (mFlags >> 2) & 1; }
     // Nonzero while the stream has no active file handle (+0x828 == 0).
     u32 isFileIdle();
     CmTextTable* getTable() { return &mData; }  // name-guess
@@ -30,12 +36,12 @@ public:
     TextEntry* firstEntry3();
     TextEntry* findEntryByKey(int key);
 
-    // 0x000: vtable (retail lbl_eu_80526F98, stored by __ct__cf_CfTFile)
+    // 0x000: vtable
     u8 mPad004[0x824 - 0x004];  // 0x004
     char* mDataAligned;         // 0x824 (32-byte aligned sub-buffer)
     CFileHandle* mFile;         // 0x828 (active file handle, CDeviceFile::cancel target)
-    u32 mField82C;              // 0x82C
-    u32 mField830;              // 0x830
+    u32 mFlags;                 // 0x82C
+    u32 mToken;                 // 0x830 (packed name of the loaded file, 0 = none)
     CmTextTable mData;          // 0x834 (parsed file-event tables)
 };
 

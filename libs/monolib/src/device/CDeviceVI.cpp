@@ -54,10 +54,8 @@ const VIGamma CDeviceVI::gammaLevels[] = {
 };
 
 
-// renderModes moved to top .data block for retail order (0x0) - original location removed to avoid duplicate
-
-//Each entry is related to the above render modes somehow
-CPnt16 CDeviceVI::lbl_8065A6B8[] = {
+//Overscan of each of the above render modes
+CPnt16 CDeviceVI::overscans[] = {
     CPnt16(0,8),
     CPnt16(0,0),
     CPnt16(0,0),
@@ -76,10 +74,6 @@ CPnt16 CDeviceVI::lbl_8065A6B8[] = {
     CPnt16(0,16)
 };
 
-// Retail .sbss layout: spInstance__9CDeviceVI (0x4) @+0, the
-// sUseStaticHandle byte @+4 (lbl_eu_8066564C). Definition order fixes the
-// MWCC small-data emission order; without this definition the TU's .sbss is
-// 1 byte short and every spInstance access stays UNDEF.
 CDeviceVI* CDeviceVI::spInstance;
 bool CDeviceVI::sUseStaticHandle;
 
@@ -95,26 +89,26 @@ mViYOrigin(0),
 mViWidth(0),
 mViHeight(0),
 mXfbBuffersPtr(nullptr),
-unk284(2),
-unk294(0),
-unk298(0),
-unk29C(0),
-unk2A4(0),
+mXfbCount(2),
+mCurXfb(0),
+mPrevXfb(0),
+mXfbSize(0),
+mLastRetraceCount(0),
 mVisPerFrame(VI_PER_FRAME),
-unk2AC(0),
+mFrameRetraces(0),
 mNewVisPerFrame(0),
 unk2B5(1),
 mTargetFramerate(TARGET_FRAMERATE),
 mSecPerFrame(MS_PER_FRAME),
-unk2C0(0) {
+mRenderModeId(0) {
     spInstance = this;
-    unk2A0.set(0,0);
+    mOverscan.set(0,0);
     mtl::ALLOC_HANDLE handle = sUseStaticHandle ? mtl::MemManager::getHandleStatic() : CDevice::getDevSys1Handle();
     mXfbBuffersPtr = new (handle, 32) u8[getXfbBuffersSize()];
 
     std::memcpy(&mMainRenderMode, &GXNtsc480Int, sizeof(GXRenderModeObj));
-    setFlag0(true);
-    setFlag4(true);
+    setBlack(true);
+    setNoRetraceWait(true);
     mCallbackList.reserve(mAllocHandle, 16);
 
     CErrorWii::addCallback(this);
@@ -132,12 +126,12 @@ CDeviceVI* CDeviceVI::getInstance(){
     return spInstance;
 }
 
-void CDeviceVI::setFlag4(bool state){
-    spInstance->setFlag(VI_FLAG_4, state);
+void CDeviceVI::setNoRetraceWait(bool state){
+    spInstance->setFlag(VI_FLAG_NO_RETRACE_WAIT, state);
 }
 
-bool CDeviceVI::checkFlag4(){
-    return spInstance->checkFlag(VI_FLAG_4);
+bool CDeviceVI::isNoRetraceWait(){
+    return spInstance->checkFlag(VI_FLAG_NO_RETRACE_WAIT);
 }
 
 bool CDeviceVI::checkFlag2(){
@@ -148,12 +142,12 @@ bool CDeviceVI::isRunningNoFlag2(){
     return spInstance->isRunning() && !checkFlag2();
 }
 
-void CDeviceVI::setFlag0(bool state){
-    spInstance->setFlag(VI_FLAG_0, state);
+void CDeviceVI::setBlack(bool state){
+    spInstance->setFlag(VI_FLAG_BLACK, state);
 }
 
-bool CDeviceVI::checkFlag0(){
-    return spInstance->checkFlag(VI_FLAG_0);
+bool CDeviceVI::isBlack(){
+    return spInstance->checkFlag(VI_FLAG_BLACK);
 }
 
 void CDeviceVI::setGammaValue(u32 gamma){
@@ -177,7 +171,7 @@ float CDeviceVI::getSecPerFrame(){
 }
 
 u32 CDeviceVI::getRetraceCount(){
-    return spInstance->unk2AC;
+    return spInstance->mFrameRetraces;
 }
 
 u32 CDeviceVI::getVisPerFrame(){
@@ -207,9 +201,9 @@ u32 CDeviceVI::getXfbBuffersSize(){
     return XFB_WIDTH * XFB_HEIGHT * NUM_XFB_BUFFERS * 2;
 }
 
-bool CDeviceVI::unkInline1(){
+bool CDeviceVI::hasError(){
     if(spInstance == nullptr) return false;
-    return (spInstance->mViFlags >> VI_FLAG_31) & 1;
+    return (spInstance->mViFlags >> VI_FLAG_ERROR) & 1;
 }
 
 void CDeviceVI::copyEfb(u32 index){
@@ -217,7 +211,7 @@ void CDeviceVI::copyEfb(u32 index){
 }
 
 void CDeviceVI::setNextFrameBuffer(){
-    VISetNextFrameBuffer(mFrameBufferPtrArray[unk294]);
+    VISetNextFrameBuffer(mFrameBufferPtrArray[mCurXfb]);
 }
 
 /* Returns the scale factor for the screen width based on the current aspect ratio mode.
@@ -242,7 +236,7 @@ bool CDeviceVI::initBaseRenderModeStruct(u32 renderModeIndex, u32 viWidth){
         //See calculateRenderModeIndex
         u32 tvFormat = renderModeIndex & 0xF;
         u32 scanMode = renderModeIndex & 0xF0;
-        spInstance->unk2C0 = renderModeIndex;
+        spInstance->mRenderModeId = renderModeIndex;
 
         if(tvFormat > TV_FORMAT_MPAL){
             return false;
@@ -277,36 +271,37 @@ bool CDeviceVI::initBaseRenderModeStruct(u32 renderModeIndex, u32 viWidth){
         spInstance->mBaseRenderMode.viXOrigin = (VI_MAX_WIDTH - spInstance->mBaseRenderMode.viWidth)/2;
         spInstance->mBaseRenderMode.viYOrigin = (VI_MAX_HEIGHT - spInstance->mBaseRenderMode.xfbHeight)/2;
 
-        spInstance->unk2A0 = lbl_8065A6B8[newIndex];
+        spInstance->mOverscan = overscans[newIndex];
 
         //The table has no modes of its own for 60Hz PAL
         if(tvFormat == TV_FORMAT_EURGB60){
             spInstance->mBaseRenderMode.viTVmode = scanMode == SCAN_MODE_PROG << 4 ? VI_TVMODE_EURGB60_PROG : VI_TVMODE_EURGB60_INT;
         }
 
-        spInstance->setFlag(VI_FLAG_3, true);
+        spInstance->setFlag(VI_FLAG_MODE_CHANGED, true);
     }
 
     return true;
 }
 
-inline void CDeviceVI::unkInline3(u32 index, u32 val){
-    if((val & 0x1F) != 0){
-        val = val + 32 - (val & 0x1F);
+//Rounds the address up to 32 bytes
+inline void CDeviceVI::setFrameBuffer(u32 index, u32 address){
+    if((address & 0x1F) != 0){
+        address = address + 32 - (address & 0x1F);
     }
 
-    mFrameBufferPtrArray[index] = (void*)val;
+    mFrameBufferPtrArray[index] = (void*)address;
 }
 
 bool CDeviceVI::updateMainRenderModeStruct(){
-    if(checkFlag(VI_FLAG_3)){
-        u32 temp = unk2C0 & 0xF;
+    if(checkFlag(VI_FLAG_MODE_CHANGED)){
+        u32 tvFormat = mRenderModeId & 0xF;
 
         bool isPal = VIGetTvFormat() == VI_TVFORMAT_PAL;
-        if(isPal && temp != 2){
+        if(isPal && tvFormat != TV_FORMAT_EURGB60){
             memcpy(&mMainRenderMode, &sRenderModePalTable, sizeof(GXRenderModeObj));
         }else{
-            GXAdjustForOverscan(&mBaseRenderMode, &mMainRenderMode, unk2A0.x, unk2A0.y);
+            GXAdjustForOverscan(&mBaseRenderMode, &mMainRenderMode, mOverscan.x, mOverscan.y);
         }
 
         VIWaitForRetrace();
@@ -315,18 +310,18 @@ bool CDeviceVI::updateMainRenderModeStruct(){
         VIWaitForRetrace();
         VIWaitForRetrace();
 
-        setFlag(VI_FLAG_3, false);
+        setFlag(VI_FLAG_MODE_CHANGED, false);
         mViXOrigin = mMainRenderMode.viXOrigin;
         mViYOrigin = mMainRenderMode.viYOrigin;
         mViWidth = mMainRenderMode.viWidth;
         mViHeight = mMainRenderMode.viHeight;
-        unk29C = (((mMainRenderMode.fbWidth + 15) & 0xFFF0) * mMainRenderMode.xfbHeight) * 2;
-        unkInline3(0, (u32)mXfbBuffersPtr);
+        mXfbSize = (((mMainRenderMode.fbWidth + 15) & 0xFFF0) * mMainRenderMode.xfbHeight) * 2;
+        setFrameBuffer(0, (u32)mXfbBuffersPtr);
 
-        for(u32 i = 1; i < unk284; i++){
-            u32 temp1 = unk29C;
-            u32 temp = (u32)mFrameBufferPtrArray[i - 1];
-            unkInline3(i, temp + temp1);
+        for(u32 i = 1; i < mXfbCount; i++){
+            u32 size = mXfbSize;
+            u32 previous = (u32)mFrameBufferPtrArray[i - 1];
+            setFrameBuffer(i, previous + size);
         }
 
         setNextFrameBuffer();
@@ -345,10 +340,10 @@ bool CDeviceVI::updateMainRenderModeStruct(){
 void CDeviceVI::wkUpdate(){
     VISetGamma((VIGamma)gammaLevels[mGammaLevel]);
 
-    if(checkFlag(VI_FLAG_3)){
+    if(checkFlag(VI_FLAG_MODE_CHANGED)){
         VISetBlack(VI_TRUE);
     }else{
-        VISetBlack(checkFlag(VI_FLAG_0));
+        VISetBlack(checkFlag(VI_FLAG_BLACK));
     }
 
     VIFlush();
@@ -357,7 +352,7 @@ void CDeviceVI::wkUpdate(){
 
 //Calls the specified callback for all entries in the callback list.
 void CDeviceVI::cb(CDeviceVICb::VICallback callback){
-    if(!unkInline1()){
+    if(!hasError()){
         for(reslist<CDeviceVICb*>::iterator it = spInstance->mCallbackList.begin(); it != spInstance->mCallbackList.end(); it++){
             CDeviceVICb* viCb = *it;
             switch(callback){
@@ -425,38 +420,38 @@ void CDeviceVI::endFrame(){
 
     //Copy the EFB to the current nonactive framebuffer, and wait until drawing is done
     if(CDeviceGX::devicesInitialized()){
-        spInstance->copyEfb(spInstance->unk298);
+        spInstance->copyEfb(spInstance->mPrevXfb);
     }else{
-        spInstance->copyEfb(spInstance->unk294);
+        spInstance->copyEfb(spInstance->mCurXfb);
     }
 
     //Call the post-draw done callback
     cb(CDeviceVICb::VI_CALLBACK_AFTER_DRAW_DONE);
 
-    if(!checkFlag4()){
+    if(!isNoRetraceWait()){
         //Wait for remaining retraces
-        while(VIGetRetraceCount() - spInstance->unk2A4 < spInstance->mVisPerFrame - 1){
+        while(VIGetRetraceCount() - spInstance->mLastRetraceCount < spInstance->mVisPerFrame - 1){
         }
     }
 
     spInstance->setNextFrameBuffer();
 
     //TODO: this feel like it should be an inline, but the instance accesses don't let it work :p
-    spInstance->unk298 = spInstance->unk294;
+    spInstance->mPrevXfb = spInstance->mCurXfb;
 
-    if(++spInstance->unk294 >= spInstance->unk284){
-        spInstance->unk294 = 0;
+    if(++spInstance->mCurXfb >= spInstance->mXfbCount){
+        spInstance->mCurXfb = 0;
     }
 
     VIFlush();
 
-    if(!checkFlag4()){
+    if(!isNoRetraceWait()){
         VIWaitForRetrace();
     }
 
     //Also feels like an inline
-    spInstance->unk2AC = VIGetRetraceCount() - spInstance->unk2A4;
-    spInstance->unk2A4 = VIGetRetraceCount();
+    spInstance->mFrameRetraces = VIGetRetraceCount() - spInstance->mLastRetraceCount;
+    spInstance->mLastRetraceCount = VIGetRetraceCount();
 
 }
 
@@ -542,7 +537,7 @@ bool CDeviceVI::usingStaticHandle(){
 
 //Unused in release
 void CDeviceVI::errorWiiCB(){
-    setFlag(VI_FLAG_31, true);
+    setFlag(VI_FLAG_ERROR, true);
 }
 
 extern "C" {

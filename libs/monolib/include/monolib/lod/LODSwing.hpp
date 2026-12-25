@@ -45,17 +45,18 @@ public:
     LODSwingChain mElems[24]; // 0x120..0x11ff  three sets of eight, by record type
 
 private:
-    f32 field_0x1200;
-    f32 field_0x1204;
-    f32 field_0x1208;
+    // name-guess, like the others here: strength of the push, drawn again when mChangeTimer runs out.
+    f32 mPowerRange;                // 0x1200
+    f32 mPowerMin;                  // 0x1204
+    f32 mPower;                     // 0x1208 mPowerMin plus a random part of mPowerRange
 
 public:
     f32 mPlaySpeed;                 // 0x120C
 
 private:
-    f32 field_0x1210;
-    f32 field_0x1214;
-    f32 field_0x1218;
+    f32 mStep;                      // 0x1210 frames of the current update
+    f32 mChangeInterval;            // 0x1214 longest time between two changes
+    f32 mChangeTimer;               // 0x1218
     u32 mVariation;                 // 0x121C
 };
 

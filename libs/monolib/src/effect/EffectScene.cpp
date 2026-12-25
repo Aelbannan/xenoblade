@@ -41,7 +41,7 @@ void EffFxAccumNodeWeight(EffectScene* scene);
 // Signed, for the class switches.
 static inline s32 EffFxSubClass(const CEffectObj* sub) { return (u32)sub->mType; }
 
-// Sub-object flag word (field_0x1c) bit 11: draw in screen space.
+// Sub-object flag word (mObjFlags) bit 11: draw in screen space.
 static inline bool EffFxSubScreenSpace(const CEffectObj* sub) {
     return sub->mObjFlags.mEmitType;
 }
@@ -52,15 +52,16 @@ static inline bool EffFxSubHasTarget(const CEffectObj* sub) {
     return sub->mObjFlags.mBit10;
 }
 
+// Drift given by CEffectObj::mSampleData. (name-guess)
 struct ToneNode {
-    s16 field_0x00;
-    s16 field_0x02;
-    s16 field_0x04;
-    u8 field_0x06;
+    s16 mDirX;
+    s16 mDirY;
+    s16 mDirZ;
+    u8 mIsConstant; // 0: grows with the time
     u8 pad_0x07;
-    f32 field_0x08;
+    f32 mSpeed;     // per second
 };
-// Target 5: accumulate a scaled tone/dir vector into field_0xb8.
+// Target 5: accumulate a scaled tone/dir vector into mOffset.
 // name-guess: EffFxAccumToneVec accumulates the scaled ToneNode s16 triple.
 // Classes 9..11 aim between two anchor points (see EffFxUpdateSceneAim).
 static inline BOOL EffFxIsAimClass(const CEffectObj* sub) {
@@ -287,7 +288,7 @@ void EffectScene::clear() {
     mPoolIndex = -1;
     mNextIndex = -1;
     mParentIndex = -1;
-    field_0x06 = 0;
+    mStateFlags = 0;
     mTrail = 0;
     mAct = 0;
     mLight = 0;
@@ -315,16 +316,16 @@ void EffectScene::release() {
     mPoolIndex = -1;
     mNextIndex = -1;
     mParentIndex = -1;
-    field_0x06 = 0;
+    mStateFlags = 0;
 }
 
 void EffectScene::init(const EffSrc3* src) {
     s32 type = EffFxSubClass(src->sub);
-    mParentIndex = src->field_0x08;
-    field_0x06 = 0;
+    mParentIndex = src->mParentIndex;
+    mStateFlags = 0;
     flags.b15 = 1;
     flags.b14 = 1;
-    flags.b13 = src->field_0x0a;
+    flags.b13 = src->mIsSecond;
     // one random bit decides the draw parity
     flags.b7 = ml::math::mtRand();
     mSchedule = src->mSchedule;
@@ -441,7 +442,7 @@ void EffectScene::EffFxSetupSceneXforms(const SrcMtx* src) {
     s32 type = CSchedSplineParams::getBindType(pf);
     this->mBind.setup(this->mSchedule, type, name, false);
     this->mOffset = ml::CVec3::zero;
-    this->field_0x06 = (u16)(this->field_0x06 | 0x800);
+    this->mStateFlags = (u16)(this->mStateFlags | 0x800);
 }
 
 // Target 7: per-node per-frame update. Only the head (visible frame-advance) is
@@ -603,7 +604,7 @@ void EffectScene::EffFxSceneTickDispatch() {
 }
 
 void EffFxAccumNodeWeight(EffectScene* scene) {
-    u32 flags = scene->field_0x06;
+    u32 flags = scene->mStateFlags;
     if (!((flags >> 11) & 1)) return;
     if (!((flags >> 15) & 1)) return;
     scene->mTime += scene->mTimeStep;
@@ -630,8 +631,8 @@ static inline void EffFxPullAnchors(EffectScene* scene, ml::CVec3& vecA, ml::CVe
 }
 
 // Aim-class update: transform the two anchors through the scene matrices, then
-// either aim along the anchor delta (blend factor field_0x224) or ease toward
-// vecB, finally re-expressing field_0xac in the inverse local matrix.
+// either aim along the anchor delta (blend factor mSpline.mValue) or ease toward
+// vecB, finally re-expressing mPos in the inverse local matrix.
 static inline void EffFxAimScene(EffectScene* scene) {
     ml::CVec3 vecA = scene->mPosMtx * scene->mStartPos;
     ml::CVec3 vecB = scene->mTargetMtx * scene->mTargetPos;
@@ -675,7 +676,7 @@ static inline void EffFxAimScene(EffectScene* scene) {
     scene->mPos = inv * scene->mPos;
 }
 
-// Non-aim update: accumulate the scaled sub-object direction into field_0xac.
+// Non-aim update: accumulate the scaled sub-object direction into mPos.
 static inline void EffFxDriftScene(EffectScene* scene) {
     f32 scale = scene->mScalar.mValue * scene->mTimeStep;
     if (scale) {
@@ -703,13 +704,13 @@ inline void EffectScene::EffFxAccumToneVec() {
     CEffectObj* sub = this->mOwner;
     ToneNode* t = (ToneNode*)sub->mSampleData;
     if (t) {
-        f32 scale = this->mTimeStep * (t->field_0x08 / 30.0f);
+        f32 scale = this->mTimeStep * (t->mSpeed / 30.0f);
         if (scale) {
             ml::CVec3 v;
-            v.x = scale * t->field_0x00;
-            v.y = scale * t->field_0x02;
-            v.z = scale * t->field_0x04;
-            if (t->field_0x06 == 0) {
+            v.x = scale * t->mDirX;
+            v.y = scale * t->mDirY;
+            v.z = scale * t->mDirZ;
+            if (t->mIsConstant == 0) {
                 nw4r::math::VEC3Scale((nw4r::math::VEC3*)&v, (nw4r::math::VEC3*)&v, this->mTime);
             }
             CSchedule* m = this->mSchedule;
@@ -757,7 +758,7 @@ inline void EffectScene::EffFxTestSegmentRegionA(const ml::CVec3& from, const ml
     if (this->flags.b8) return;
     ml::CVec3 res = this->mTargetMtx * this->mTargetPos;
     if (!EffFxSegmentRegionTest(from, to, res)) return;
-    this->field_0x06 = (u16)(this->field_0x06 | 0x300);
+    this->mStateFlags = (u16)(this->mStateFlags | 0x300);
     u8* fo = this->mOwner->mAnimBData;
     if (fo == 0) return;
     s32 v = CSchedEmitterParams::getEndNode(fo);
@@ -816,7 +817,7 @@ inline void EffectScene::EffFxCondClearFlag15() {
 inline void EffectScene::EffFxNormalizeDirDelta(const ml::CVec3* a, const ml::CVec3* b) {
     // Direction b - a. If every component already lies inside [c1, c2] the
     // stored direction is left untouched; otherwise it is renormalized (or
-    // zeroed when it has no length) and written to field_0x190.
+    // zeroed when it has no length) and written to mMoveDir.
     ml::CVec3 out = *b - *a;
     if (out.x < -0.0001f || 0.0001f < out.x ||
         out.y < -0.0001f || 0.0001f < out.y ||
@@ -862,7 +863,7 @@ inline void EffectScene::EffFxDriveAttachedLight(ml::CVec3* p) {
 inline void EffectScene::EffFxArmNodeFlag40() {
     if (this->mTrail == 0) return;
     if (this->mTimeStep <= 0.0f) return;
-    this->field_0x06 |= 0x40;
+    this->mStateFlags |= 0x40;
 }
 inline void EffectScene::EffFxTransformStoredDir(ml::CVec3* out) {
     *out = this->mPos;
@@ -1063,7 +1064,7 @@ inline void EffectScene::EffFxSetupMatrixPair(ml::CMat34* a, ml::CMat34* b, s32 
         *a = tmp;
     }
     if (local) {
-        // Rotate into the this-local frame (inverse of field_0x130's basis).
+        // Rotate into the this-local frame (inverse of mPosMtx's basis).
         ml::CMat34 tmp;
         ml::CMat34 rot;
         rot = this->mPosMtx;

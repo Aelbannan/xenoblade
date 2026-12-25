@@ -52,7 +52,7 @@ void CPartyStateWin::OpenWindow() {
     mView->setRect(rect);
 
     mView->setClearColor(ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
-    mView->setMsgFlag4(false);
+    mView->setColorClear(false);
 
     CPartyMemBudget mem;
     ScnInitParam param(mMenuScene, 0.0f, 0x20, 0x20, 0x10);

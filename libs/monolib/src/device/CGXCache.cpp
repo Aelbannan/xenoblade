@@ -5,39 +5,39 @@
 #include <revolution/VI.h>
 
 CGXCache::CGXCache()
-: unk4(this),
-  rect4A0(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight),
-  rect4A8(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight),
-  rect4B0(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight),
-  rect4B8(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight),
-  unk500(0x7fff),
+: mCmdQueue(this),
+  mScissor(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight),
+  mViewport(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight),
+  mView(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight),
+  mViewArea(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight),
+  mDepthRange(0x7fff),
   unk502(0),
-  unk504(nullptr),
+  mTexture(nullptr),
   unk508(0),
-  unk50C(0),
+  mCopyGamma(0),
   mSubRect(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight),
   mAdjustProj(false) {
-    unk4.mMsg.set<u32>(CStateCacheMsg::CMD_BLEND_TYPE, 1);
+    mCmdQueue.mMsg.set<u32>(CStateCacheMsg::CMD_BLEND_TYPE, 1);
 
     CGXBlendParam blend;
     blend.type = GX_BM_BLEND;
     blend.srcFactor = GX_BL_SRCALPHA;
     blend.dstFactor = GX_BL_INVSRCALPHA;
     blend.op = GX_LO_CLEAR;
-    unk4.mMsg.set(CStateCacheMsg::CMD_BLEND, blend);
+    mCmdQueue.mMsg.set(CStateCacheMsg::CMD_BLEND, blend);
 
-    unk4.mMsg.set(CStateCacheMsg::CMD_CLEAR_COLOR, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
-    unk4.mMsg.set<u32>(CStateCacheMsg::CMD_CLEAR_Z, 0x00FFFFFF);
-    unk4.mMsg.set<u32>(CStateCacheMsg::CMD_Z_COMP_LOC, 1);
-    unk4.mMsg.set<u32>(CStateCacheMsg::CMD_Z_WRITE, 1);
-    unk4.mMsg.set<u32>(CStateCacheMsg::CMD_Z_COMPARE, 1);
-    unk4.mMsg.set<u32>(CStateCacheMsg::CMD_COLOR_UPDATE, 1);
-    unk4.mMsg.set<u32>(CStateCacheMsg::CMD_ALPHA_UPDATE, 1);
-    unk4.mMsg.set<u32>(CStateCacheMsg::CMD_TEV_MODE, 0);
-    unk4.mMsg.set(CStateCacheMsg::CMD_TEV_COLOR, GXColor(ml::CCol4::white));
-    unk4.mMsg.set(CStateCacheMsg::CMD_VIEWPORT, ml::CRect16(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight));
-    unk4.mMsg.set(CStateCacheMsg::CMD_SCISSOR, ml::CRect16(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight));
-    unk4.mMsg.set<u32>(CStateCacheMsg::CMD_CULL, 0);
+    mCmdQueue.mMsg.set(CStateCacheMsg::CMD_CLEAR_COLOR, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
+    mCmdQueue.mMsg.set<u32>(CStateCacheMsg::CMD_CLEAR_Z, 0x00FFFFFF);
+    mCmdQueue.mMsg.set<u32>(CStateCacheMsg::CMD_Z_COMP_LOC, 1);
+    mCmdQueue.mMsg.set<u32>(CStateCacheMsg::CMD_Z_WRITE, 1);
+    mCmdQueue.mMsg.set<u32>(CStateCacheMsg::CMD_Z_COMPARE, 1);
+    mCmdQueue.mMsg.set<u32>(CStateCacheMsg::CMD_COLOR_UPDATE, 1);
+    mCmdQueue.mMsg.set<u32>(CStateCacheMsg::CMD_ALPHA_UPDATE, 1);
+    mCmdQueue.mMsg.set<u32>(CStateCacheMsg::CMD_TEV_MODE, 0);
+    mCmdQueue.mMsg.set(CStateCacheMsg::CMD_TEV_COLOR, GXColor(ml::CCol4::white));
+    mCmdQueue.mMsg.set(CStateCacheMsg::CMD_VIEWPORT, ml::CRect16(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight));
+    mCmdQueue.mMsg.set(CStateCacheMsg::CMD_SCISSOR, ml::CRect16(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, CDeviceVI::getRenderModeObj()->efbHeight));
+    mCmdQueue.mMsg.set<u32>(CStateCacheMsg::CMD_CULL, 0);
 }
 
 CGXCache::~CGXCache() {}
@@ -55,12 +55,12 @@ void CGXCache::execGXCmd(u32 cmd, void* data) {
                        (GXLogicOp)vu[3]);
         break;
     case CStateCacheMsg::CMD_CLEAR_COLOR: {
-        u32 depth = *unk4.getCmdPayload(CStateCacheMsg::CMD_CLEAR_Z);
+        u32 depth = *mCmdQueue.getCmdPayload(CStateCacheMsg::CMD_CLEAR_Z);
         GXSetCopyClear(*(ml::CCol4*)data, depth);
         break;
     }
     case CStateCacheMsg::CMD_CLEAR_Z:
-        GXSetCopyClear(*(ml::CCol4*)unk4.getCmdPayload(CStateCacheMsg::CMD_CLEAR_COLOR), *(u32*)data);
+        GXSetCopyClear(*(ml::CCol4*)mCmdQueue.getCmdPayload(CStateCacheMsg::CMD_CLEAR_COLOR), *(u32*)data);
         break;
     case CStateCacheMsg::CMD_Z_COMP_LOC:
         GXSetZCompLoc((GXBool)(vu[0] & 0xff));
@@ -70,13 +70,13 @@ void CGXCache::execGXCmd(u32 cmd, void* data) {
         break;
     case CStateCacheMsg::CMD_Z_WRITE: {
         u8 test = *(u8*)data;
-        GXSetZMode(1, (GXCompare)(*(u8*)unk4.getCmdPayload(CStateCacheMsg::CMD_Z_COMPARE) ? GX_LEQUAL : GX_ALWAYS),
+        GXSetZMode(1, (GXCompare)(*(u8*)mCmdQueue.getCmdPayload(CStateCacheMsg::CMD_Z_COMPARE) ? GX_LEQUAL : GX_ALWAYS),
                        (GXBool)test);
         break;
     }
     case CStateCacheMsg::CMD_Z_COMPARE:
         GXSetZMode(1, (GXCompare)(*(u8*)data ? GX_LEQUAL : GX_ALWAYS),
-                   (GXBool)*(u8*)unk4.getCmdPayload(CStateCacheMsg::CMD_Z_WRITE));
+                   (GXBool)*(u8*)mCmdQueue.getCmdPayload(CStateCacheMsg::CMD_Z_WRITE));
         break;
     case CStateCacheMsg::CMD_COLOR_UPDATE:
         GXSetColorUpdate((GXBool)*(u8*)data);
@@ -148,61 +148,61 @@ void CGXCache::execGXCmd(u32 cmd, void* data) {
     case CStateCacheMsg::CMD_SCISSOR: {
         // The scissor area must stay inside the frame buffer.
         s16 height = CDeviceVI::getRenderModeObj()->efbHeight;
-        rect4A0.set(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, height);
-        rect4A0 = rect4A0.intersect(*(ml::CRect16*)data);
-        if (!rect4A0.isEmpty()) {
-            GXSetScissor(rect4A0.mPos.x, rect4A0.mPos.y, rect4A0.mSize.x, rect4A0.mSize.y);
+        mScissor.set(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, height);
+        mScissor = mScissor.intersect(*(ml::CRect16*)data);
+        if (!mScissor.isEmpty()) {
+            GXSetScissor(mScissor.mPos.x, mScissor.mPos.y, mScissor.mSize.x, mScissor.mSize.y);
         }
         break;
     }
     }
 }
 
-void CGXCache::updateCmd2Color(const ml::CCol4& color, int flag) {
-    unk4.setCmd<ml::CCol4>(CStateCacheMsg::CMD_CLEAR_COLOR, color, flag);
+void CGXCache::setClearColor(const ml::CCol4& color, int force) {
+    mCmdQueue.setCmd<ml::CCol4>(CStateCacheMsg::CMD_CLEAR_COLOR, color, force);
 }
 
 void CGXCache::setBlendState(int value, int force) {
-    unk4.setCmd<u32>(CStateCacheMsg::CMD_BLEND_TYPE, value, force);
+    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_BLEND_TYPE, value, force);
 }
 
-void CGXCache::updateCmd1Words(u32 w0, u32 w1, u32 w2, u32 w3, int flag) {
+void CGXCache::setBlend(u32 type, u32 srcFactor, u32 dstFactor, u32 op, int force) {
     CGXBlendParam blend;
-    blend.type = (GXBlendMode)w0;
-    blend.srcFactor = (GXBlendFactor)w1;
-    blend.dstFactor = (GXBlendFactor)w2;
-    blend.op = (GXLogicOp)w3;
-    unk4.setCmd<CGXBlendParam>(CStateCacheMsg::CMD_BLEND, blend, flag);
+    blend.type = (GXBlendMode)type;
+    blend.srcFactor = (GXBlendFactor)srcFactor;
+    blend.dstFactor = (GXBlendFactor)dstFactor;
+    blend.op = (GXLogicOp)op;
+    mCmdQueue.setCmd<CGXBlendParam>(CStateCacheMsg::CMD_BLEND, blend, force);
 }
 
 void CGXCache::setZCompareMD(int value, int force) {
-    unk4.setCmd<u8>(CStateCacheMsg::CMD_Z_COMPARE, value, force);
+    mCmdQueue.setCmd<u8>(CStateCacheMsg::CMD_Z_COMPARE, value, force);
 }
 
 void CGXCache::setZWriteMode(int value, int force) {
-    unk4.setCmd<u8>(CStateCacheMsg::CMD_Z_WRITE, value, force);
+    mCmdQueue.setCmd<u8>(CStateCacheMsg::CMD_Z_WRITE, value, force);
 }
 
-void CGXCache::setAlphaBlend(int value, int force) {
-    unk4.setCmd<u8>(CStateCacheMsg::CMD_ALPHA_UPDATE, value, force);
+void CGXCache::setAlphaUpdate(int value, int force) {
+    mCmdQueue.setCmd<u8>(CStateCacheMsg::CMD_ALPHA_UPDATE, value, force);
 }
 
 void CGXCache::setTevColorNo(const ml::CCol4& color, int flag) {
-    unk4.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, 0, flag);
+    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, 0, flag);
     GXSetTevColor(GX_TEVREG0, color);
 }
 
 void CGXCache::setTevColorTx(const ml::CCol4& color, int flag) {
-    unk4.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, 1, flag);
+    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, 1, flag);
     GXSetTevColor(GX_TEVREG0, color);
 }
 
 void CGXCache::setDirectColA(int param) {
-    unk4.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, 2, param);
+    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, 2, param);
 }
 
 void CGXCache::setDirectColB(int param) {
-    unk4.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, 3, param);
+    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_TEV_MODE, 3, param);
 }
 
 void CGXCache::clearStubFunc(u32 cmd) {}
@@ -211,19 +211,19 @@ void CGXCache::clearStubFunc(u32 cmd) {}
 // a scissor rect the drawing area is the scissor area.
 void CGXCache::cacheScissor(const ml::CRect16* viewport, const ml::CRect16* scissor, const ml::CRect16* view) {
     if (viewport) {
-        rect4A8 = *viewport;
+        mViewport = *viewport;
     }
     if (view) {
-        rect4B0 = *view;
+        mView = *view;
     }
     if (!scissor) {
-        scissor = &rect4A8;
+        scissor = &mViewport;
     }
-    rect4B8.mSize.x = rect4B0.mSize.x;
-    rect4B8.mSize.y = rect4B0.mSize.y;
-    ml::CRect16 area(rect4A8.mPos.x - rect4B0.mPos.x, rect4A8.mPos.y - rect4B0.mPos.y, rect4B8.mSize.x, rect4B8.mSize.y);
-    unk4.setCmd<ml::CRect16>(CStateCacheMsg::CMD_VIEWPORT, area, 1);
-    unk4.setCmd<ml::CRect16>(CStateCacheMsg::CMD_SCISSOR, *scissor, 1);
+    mViewArea.mSize.x = mView.mSize.x;
+    mViewArea.mSize.y = mView.mSize.y;
+    ml::CRect16 area(mViewport.mPos.x - mView.mPos.x, mViewport.mPos.y - mView.mPos.y, mViewArea.mSize.x, mViewArea.mSize.y);
+    mCmdQueue.setCmd<ml::CRect16>(CStateCacheMsg::CMD_VIEWPORT, area, 1);
+    mCmdQueue.setCmd<ml::CRect16>(CStateCacheMsg::CMD_SCISSOR, *scissor, 1);
 }
 
 // Binds a texture whose texture coordinates are given in pixels.
@@ -245,15 +245,15 @@ bool CGXCache::bindTextureGX(GXTexObj* texObj, u16 w, u16 h) {
     GXLoadTexMtxImm(mtx, GX_TEXMTX0, GX_MTX_2x4);
     GXSetNumTexGens(1);
     GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0, GX_DISABLE, GX_PTIDENTITY);
-    unk504 = texObj;
+    mTexture = texObj;
     return true;
 }
 
-ml::CCol4* CGXCache::getClearColor() { return (ml::CCol4*)unk4.findRingEntry(CStateCacheMsg::CMD_CLEAR_COLOR); }
+ml::CCol4* CGXCache::getClearColor() { return (ml::CCol4*)mCmdQueue.findRingEntry(CStateCacheMsg::CMD_CLEAR_COLOR); }
 
-// Pixel projection for the current view, with unk500 as the depth range.
+// Pixel projection for the current view, with mDepthRange as the depth range.
 void CGXCache::updateOrthoGX() {
-    f32 far = -unk500;
+    f32 far = -mDepthRange;
     f32 right = CDeviceGX::getCacheInstance()->getViewWidth();
     f32 bottom = CDeviceGX::getCacheInstance()->getViewHeight();
     C_MTXOrtho(mProjMtx.m, 0.0f, bottom, 0.0f, right, 0.0f, far);
@@ -263,14 +263,14 @@ void CGXCache::updateOrthoGX() {
 // Pixel projection; when mAdjustProj is set only the part in mSubRect is shown.
 void CGXCache::setOrthoProj() {
     if (mAdjustProj) {
-        f32 far = -unk500;
+        f32 far = -mDepthRange;
         f32 right = (f32)mSubRect.mSize.x / CDeviceVI::getRenderModeObj()->fbWidth * CDeviceGX::getCacheInstance()->getViewWidth();
         f32 left = (f32)mSubRect.mPos.x / CDeviceVI::getRenderModeObj()->fbWidth * CDeviceGX::getCacheInstance()->getViewWidth();
         f32 bottom = (f32)mSubRect.mSize.y / CDeviceVI::getRenderModeObj()->efbHeight * CDeviceGX::getCacheInstance()->getViewHeight();
         f32 top = (f32)mSubRect.mPos.y / CDeviceVI::getRenderModeObj()->efbHeight * CDeviceGX::getCacheInstance()->getViewHeight();
         C_MTXOrtho(mProjMtx.m, top, bottom, left, right, 0.0f, far);
     } else {
-        f32 far = -unk500;
+        f32 far = -mDepthRange;
         f32 right = CDeviceGX::getCacheInstance()->getViewWidth();
         f32 bottom = CDeviceGX::getCacheInstance()->getViewHeight();
         C_MTXOrtho(mProjMtx.m, 0.0f, bottom, 0.0f, right, 0.0f, far);
@@ -287,7 +287,7 @@ void CGXCache::setPerspProj(f32 fovy, f32 znear, f32 zfar) {
 // The aspect ratio comes from the view size and is widened for 16:9. When mAdjustProj is set
 // the matrix is refitted to the part of the screen in mSubRect.
 void CGXCache::makePerspProj(Mtx44 projOut, f32 fovy, f32 nearZ, f32 farZ) {
-    f32 aspect = 0.947f * ((f32)rect4B8.mSize.x / (f32)rect4B8.mSize.y);
+    f32 aspect = 0.947f * ((f32)mViewArea.mSize.x / (f32)mViewArea.mSize.y);
     C_MTXPerspective(projOut, fovy, aspect * CDeviceVI::getWidthScale(), nearZ, farZ);
     if (mAdjustProj) {
         f32 r = mSubRect.mSize.x - CDeviceVI::getRenderModeObj()->fbWidth / 2;
@@ -304,13 +304,13 @@ void CGXCache::makePerspProj(Mtx44 projOut, f32 fovy, f32 nearZ, f32 farZ) {
     }
 }
 
-// Scales a depth value to the projection's depth range (unk500), given the clear depth.
-int CGXCache::scaleRingWidth(int param) {
-    f32 clearDepth = (f32)*unk4.findRingEntry(CStateCacheMsg::CMD_CLEAR_Z);
-    return (s32)((f32)unk500 * (f32)(u32)param / clearDepth);
+// Scales a depth value to the projection's depth range (mDepthRange), given the clear depth.
+int CGXCache::scaleDepth(int depth) {
+    f32 clearDepth = (f32)*mCmdQueue.findRingEntry(CStateCacheMsg::CMD_CLEAR_Z);
+    return (s32)((f32)mDepthRange * (f32)(u32)depth / clearDepth);
 }
 
-CGXCacheViewportRect* CGXCache::getViewRectGX() { return (CGXCacheViewportRect*)unk4.findRingEntry(CStateCacheMsg::CMD_VIEWPORT); }
+CGXCacheViewportRect* CGXCache::getViewRectGX() { return (CGXCacheViewportRect*)mCmdQueue.findRingEntry(CStateCacheMsg::CMD_VIEWPORT); }
 
 s16* CGXCache::getSubRectPtr() { return &mSubRect.mPos.x; }
 
@@ -391,12 +391,12 @@ void CGXCache::resetTevState() {
 
 // Not in the retail binary on its own (stripped); inlined into resetGXFull.
 void CGXCache::setZCompLoc(int value, int force) {
-    unk4.setCmd<u32>(CStateCacheMsg::CMD_Z_COMP_LOC, value, force);
+    mCmdQueue.setCmd<u32>(CStateCacheMsg::CMD_Z_COMP_LOC, value, force);
 }
 
 // Not in the retail binary on its own (stripped); inlined into resetGXFull.
 void CGXCache::setColorUpdate(int value, int force) {
-    unk4.setCmd<u8>(CStateCacheMsg::CMD_COLOR_UPDATE, value, force);
+    mCmdQueue.setCmd<u8>(CStateCacheMsg::CMD_COLOR_UPDATE, value, force);
 }
 
 // Fog off, black ambient and white material on both colour channels. The three reset
@@ -422,10 +422,10 @@ inline void CGXCache::resetCopyState() {
     GXSetFieldMode(CDeviceVI::getRenderModeObj()->field_rendering, halfAspect);
     GXSetDispCopySrc(0, 0, (u16)CDeviceVI::getRenderModeObj()->fbWidth, (u16)CDeviceVI::getRenderModeObj()->efbHeight);
     GXSetDispCopyDst(CDeviceVI::getRenderModeObj()->fbWidth, xfbLines);
-    GXSetDispCopyGamma(unk50C);
+    GXSetDispCopyGamma(mCopyGamma);
 
-    u32 depth = *unk4.getCmdPayload(CStateCacheMsg::CMD_CLEAR_Z);
-    GXSetCopyClear(*(ml::CCol4*)unk4.getCmdPayload(CStateCacheMsg::CMD_CLEAR_COLOR), depth);
+    u32 depth = *mCmdQueue.getCmdPayload(CStateCacheMsg::CMD_CLEAR_Z);
+    GXSetCopyClear(*(ml::CCol4*)mCmdQueue.getCmdPayload(CStateCacheMsg::CMD_CLEAR_COLOR), depth);
 }
 
 // Viewport and scissor area cover the whole frame buffer.
@@ -469,7 +469,7 @@ void CGXCache::resetGXFull() {
     setZWriteMode(1, 1);
     setZCompareMD(1, 1);
     setColorUpdate(1, 1);
-    setAlphaBlend(1, 1);
+    setAlphaUpdate(1, 1);
     setBlendState(1, 1);
     setTevColorNo(ml::CCol4::white, 1);
 }

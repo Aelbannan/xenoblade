@@ -91,7 +91,7 @@ void CBattery::onLayoutReady() {
 bool CBattery::OnFileEvent(CEventFile* pEventFile) {
     // Only run the event if the file handle in the event struct matches the one in this class
     if (mFileHandle == pEventFile->mFileHandle) {
-        if (pEventFile->unk0 != 1) {
+        if (pEventFile->mResult != CBM_DONE) {
             releaseLayout();
             return true;
         }

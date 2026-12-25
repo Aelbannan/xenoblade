@@ -148,7 +148,7 @@ cf::CfNandManager::CfNandManager(void* arg)
       mImageBuf(0) {
 
     mCheckResult = 0;
-    field_184 = 0;
+    mUsedSlotCount = 0;
     field_186 = 0;
     typedef void (CfNandManager::*MoveHook)();
     mMoveHook = *reinterpret_cast<MoveHook*>(__ptmf_null);
@@ -270,9 +270,9 @@ u16 NandPackEntry(CfNandWorkBuf* dst) {
         cf::CActorStats* params = src->mParam.getCurrentStats();
 
         const CfNandEntryHead* head = reinterpret_cast<const CfNandEntryHead*>(src);
-        out->head.field_00 = head->field_00;
-        out->head.field_02 = head->field_02;
-        out->head.field_0E = head->field_0E;
+        out->head.mCharaId = head->mCharaId;
+        out->head.mItemIds = head->mItemIds;
+        out->head.mItemRows = head->mItemRows;
         out->head.items = head->items;
         out->head.stats = head->stats;
         out->head.arts = head->arts;
@@ -677,9 +677,9 @@ int NandApplySave(CfNandSaveImage* image) {
             cf::CtrlObjectParamEntry* entry = &live->entries[i];
             CfNandWorkEntry* saved = &work->entry[i];
             CfNandEntryHead* dst = reinterpret_cast<CfNandEntryHead*>(entry);
-            dst->field_00 = saved->head.field_00;
-            dst->field_02 = saved->head.field_02;
-            dst->field_0E = saved->head.field_0E;
+            dst->mCharaId = saved->head.mCharaId;
+            dst->mItemIds = saved->head.mItemIds;
+            dst->mItemRows = saved->head.mItemRows;
             dst->items = saved->head.items;
             dst->stats = saved->head.stats;
             dst->arts = saved->head.arts;
@@ -803,9 +803,9 @@ int NandApplySave(CfNandSaveImage* image) {
             cf::CtrlObjectParamEntry* entry = &live->entries[i];
             CfNandWorkEntry* saved = &work->entry[i];
             CfNandEntryHead* dst = reinterpret_cast<CfNandEntryHead*>(entry);
-            dst->field_00 = saved->head.field_00;
-            dst->field_02 = saved->head.field_02;
-            dst->field_0E = saved->head.field_0E;
+            dst->mCharaId = saved->head.mCharaId;
+            dst->mItemIds = saved->head.mItemIds;
+            dst->mItemRows = saved->head.mItemRows;
             dst->items = saved->head.items;
             dst->stats = saved->head.stats;
             dst->arts = saved->head.arts;
@@ -895,9 +895,9 @@ int NandApplyPendingImage() {
 // Handle the IWorkEvent file event delivered through the +0x54 vtable thunk.
 bool cf::CfNandManager::OnFileEvent(CEventFile* event) {
     gCfNandFileEventPending = 0;
-    if (event->unk0 == 1 && event->field_14 != 0) {
+    if (event->mResult == CBM_DONE && event->mLength != 0) {
         cf::CfGameManager::resetBattlePresentation();
-    } else if (event->unk0 == 4) {
+    } else if (event->mResult == 4) {
         if (gpCfNandManager->mImageBuf != 0) {
             operator delete(gpCfNandManager->mImageBuf);
             gpCfNandManager->mImageBuf = 0;
@@ -985,7 +985,7 @@ void NandDispatchPendingEvent(cf::CfNandManager* manager) {
         } else if (manager->mPending.mType == 18) {
             if (success) {
                 if (static_cast<CfNandSaveBlock*>(manager->mPending.mPayload)->magic != 'DMMY') {
-                    manager->field_184++;
+                    manager->mUsedSlotCount++;
                 }
             } else {
                 result = 5;
@@ -1025,7 +1025,7 @@ void NandDispatchPendingEvent(cf::CfNandManager* manager) {
             }
         } else if (type == 18) {
             if (manager->mPending.mSubtype == 3) {
-                ok = manager->field_184 != 0;
+                ok = manager->mUsedSlotCount != 0;
             } else {
                 manager->mPending.mCb = 0;
                 manager->mCheckResult = 0;
@@ -1399,7 +1399,7 @@ int NandResetMode(int mode) {
 int NandTitleFile(void (*cb)(void*, unsigned int, unsigned char)) {
     if (gpCfNandManager == 0) return 0;
     int result = 0;
-    gpCfNandManager->field_184 = 0;
+    gpCfNandManager->mUsedSlotCount = 0;
     gpCfNandManager->field_186 = 0;
     for (int slot = 1; slot <= 3; slot++) {
         result = gpCfNandManager->queueEvent(

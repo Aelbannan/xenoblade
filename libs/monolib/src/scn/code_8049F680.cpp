@@ -61,7 +61,7 @@ void CamMan_BuildPerspective(Mtx44 mtx, const CScnItemCamera* item) {
     // The starting value is never read, but retail's constant pool has the 0.0f here.
     f32 aspect = 0.0f;
     CGXCache* cache = CDeviceGX::getCacheInstance();
-    f32 ratio = ((f32)cache->rect4B8.mSize.x / (f32)cache->rect4B8.mSize.y) * 0.947f;
+    f32 ratio = ((f32)cache->mViewArea.mSize.x / (f32)cache->mViewArea.mSize.y) * 0.947f;
     aspect = ratio * CDeviceVI::getWidthScale();
     C_MTXPerspective(mtx, item->mFovY, aspect, nearZ, farZ);
 }

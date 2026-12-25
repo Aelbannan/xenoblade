@@ -40,8 +40,8 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
         s32 node;
         s32 found = 0;
         if (mFlags & 4) {
-            if (manager->resolveNodeAtPos(&region, &node, mField18, mField14, pos, 0.5f) &&
-                manager->resolveNodeAtPos(&goalRegion, &goalNode, mField1A, mField16, target, 0.5f)) {
+            if (manager->resolveNodeAtPos(&region, &node, mCurRegion, mCurNode, pos, 0.5f) &&
+                manager->resolveNodeAtPos(&goalRegion, &goalNode, mGoalRegion, mGoalNode, target, 0.5f)) {
                 found = 1;
             }
         }
@@ -54,10 +54,10 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
         OSSetGQR5(OS_GQR_TYPE_S16, 0);
 
         if (found) {
-            mField14 = node;
-            mField16 = goalNode;
-            mField18 = region;
-            mField1A = goalRegion;
+            mCurNode = node;
+            mGoalNode = goalNode;
+            mCurRegion = region;
+            mGoalRegion = goalRegion;
 
             if (node == goalNode) {
                 *outDir = *target - *pos;
@@ -80,7 +80,7 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
                             mFlags &= ~0xC;
                             mSegCount = 0;
                             mSegPos = 0;
-                            mField1C = goalNode;
+                            mPathGoalNode = goalNode;
                             if (manager->findPathBfs(&mSegCount, &mNodes[mNodeIdx],
                                                      sWalkerPool.mStride - mNodeIdx, region,
                                                      node, mNodes[mSegIdx])) {
@@ -97,7 +97,7 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
                         mSegIdx = 0;
                         mSegCount = 0;
                         mSegPos = 0;
-                        mField1C = goalNode;
+                        mPathGoalNode = goalNode;
                         if (manager->findPathBidirectional(&mSegCount, mNodes, sWalkerPool.mStride,
                                                            node, goalNode)) {
                             manager->computeWalkDirection(outDir, pos, node, mNodes[0]);
@@ -109,8 +109,8 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
                     }
                 }
 
-                if (goalNode != mField1C) {
-                    if (!manager->testPortalCrossing(target, goalNode, mField1C, 0.0f)) {
+                if (goalNode != mPathGoalNode) {
+                    if (!manager->testPortalCrossing(target, goalNode, mPathGoalNode, 0.0f)) {
                         valid = 0;
                     }
                 }
@@ -121,7 +121,7 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
                         // Look mStep nodes ahead and skip there when it is in reach.
                         if (node != mNodes[mNodeIdx + ahead]) {
                             if (manager->testPortalCrossing(pos, node, mNodes[mNodeIdx + ahead],
-                                                            0.01f * mField12)) {
+                                                            0.01f * mShortcutSlack)) {
                                 mSegPos += mStep;
                                 manager->computeWalkDirection(outDir, pos, node,
                                                               mNodes[mNodeIdx + mSegPos]);
@@ -188,7 +188,7 @@ s32 CWalker::runWalkerTick(ml::CVec3* outDir, const ml::CVec3* pos, f32 clearanc
             mStep = 1;
             mStuck = 0;
             mFlags &= ~0x7C;
-            mField1C = goalNode;
+            mPathGoalNode = goalNode;
             if (region == goalRegion) {
                 if (manager->findPathBidirectional(&mSegCount, mNodes, sWalkerPool.mStride, node,
                                                    goalNode)) {
@@ -264,7 +264,7 @@ s32 CWalker::dispatchScnCommand(const ml::CVec3* pos, f32 clearanceA, f32 cleara
     return solveWalkStep(&local, pos, clearanceA, clearanceB);
 }
 
-// solveWalkPair -- locate the node under `pos` and store it as the goal node (mField16/mField1A)
+// solveWalkPair -- locate the node under `pos` and store it as the goal node (mGoalNode/mGoalRegion)
 s32 CWalker::solveWalkPair(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
     if ((mFlags & 1) && (mFlags & 2)) {
         CWalkGraph* manager = &sWalkGraph;
@@ -275,17 +275,17 @@ s32 CWalker::solveWalkPair(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB)
         s32 region;
         s32 node;
         if (mFlags & 4) {
-            if (manager->resolveNodeAtPos(&region, &node, mField18, mField14, pos, 0.0f)) {
+            if (manager->resolveNodeAtPos(&region, &node, mCurRegion, mCurNode, pos, 0.0f)) {
                 result = 1;
-                mField1A = region;
-                mField16 = node;
+                mGoalRegion = region;
+                mGoalNode = node;
             }
         }
         if (!result) {
             if (manager->findNode(&region, &node, pos, 0.0f)) {
                 result = 1;
-                mField1A = region;
-                mField16 = node;
+                mGoalRegion = region;
+                mGoalNode = node;
             }
         }
         OSSetGQR5(OS_GQR_TYPE_S16, 0);
@@ -294,7 +294,7 @@ s32 CWalker::solveWalkPair(const ml::CVec3* pos, f32 clearanceA, f32 clearanceB)
     return 0;
 }
 
-// solveWalkStep -- locate the node under `pos` and store it as the current node (mField14/mField18)
+// solveWalkStep -- locate the node under `pos` and store it as the current node (mCurNode/mCurRegion)
 s32 CWalker::solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clearanceA, f32 clearanceB) {
     if ((mFlags & 1) && (mFlags & 2)) {
         CWalkGraph* manager = &sWalkGraph;
@@ -305,18 +305,18 @@ s32 CWalker::solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clearanceA, f3
         s32 localA;
         if (mFlags & 4) {
             if (manager->resolveNodeAtPos(&localA, outSeg,
-                                          mField18, mField14,
+                                          mCurRegion, mCurNode,
                                           pos, 0.5f)) {
                 result = 1;
-                mField18 = localA;
-                mField14 = *outSeg;
+                mCurRegion = localA;
+                mCurNode = *outSeg;
             }
         }
         if (!result) {
             if (manager->findNode(&localA, outSeg, pos, 1.0f)) {
                 result = 1;
-                mField18 = localA;
-                mField14 = *outSeg;
+                mCurRegion = localA;
+                mCurNode = *outSeg;
             }
         }
         OSSetGQR5(OS_GQR_TYPE_S16, 0);
@@ -333,7 +333,7 @@ s32 CWalker::solveWalkStep(s32* outSeg, const ml::CVec3* pos, f32 clearanceA, f3
 void CWalkerNode::attachScnNode(u32 index) {
     mNodes = sWalkerPool.getNodeBlock(index);
     mFlags |= 2;
-    mField1E = index;
+    mNodeBlock = index;
 }
 
 // initScnDefaults -- initialize defaults
@@ -344,7 +344,7 @@ void CWalkerNode::initScnDefaults() {
     mSegCount = 0;
     mSegPos = 0;
     mStep = 1;
-    mField12 = 0x50;
+    mShortcutSlack = 0x50;
     mSpeed = 0.0f;
     mLimit = 4;
     mStuck = 0;

@@ -125,8 +125,8 @@ void CException::wkRender() {
     height = mode->efbHeight;
     if (view == nullptr) {
         CDeviceFont::getFontLayer();
-        CDeviceVI::setFlag0(false);
-        CDeviceVI::setFlag4(false);
+        CDeviceVI::setBlack(false);
+        CDeviceVI::setNoRetraceWait(false);
     } else {
         CView* current = CView::getCurrentView();
         width = current->mRectData.mViewSize.x;
@@ -329,14 +329,14 @@ bool CException::wkStandbyLogin() {
         ml::CCol4 color(0.0f, 0.0f, 0.0f, 1.0f);
         view->mClearColor = color;
 
-        view->mContextMsg.enqueue(4);
+        view->mContextMsg.enqueue(CView::MSG_NO_COLOR_CLEAR);
 
         GXRenderModeObj* mode = CDeviceVI::getRenderModeObj();
         s16 height = mode->efbHeight;
         mode = CDeviceVI::getRenderModeObj();
         ml::CRect16 rect(0, 0, mode->fbWidth, height);
         view->setRect(rect);
-        view->unk460 = 2;
+        view->mPriority = 2;
     }
 
     mAlphaStep = 0.04f;
@@ -378,7 +378,7 @@ void CException::logExceptionMessage(const char* message) {
     if (message == nullptr || *message == 0 || CDeviceVI::getInstance() == nullptr) {
         for (;;) {}
     }
-    CDeviceGX::getCacheInstance()->updateCmd2Color(ml::CCol4::black, 1);
+    CDeviceGX::getCacheInstance()->setClearColor(ml::CCol4::black, 1);
     sExceptionState = 0;
     for (;;) {
         CDeviceVI::endFrame();

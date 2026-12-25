@@ -775,7 +775,7 @@ bool CModelDispEquip::OnFileEvent(CEventFile* event) {
     }
     h = modelFileHandle;
     if (h == event->mFileHandle) {
-        if (event->unk0 == 1) {
+        if (event->mResult == CBM_DONE) {
             d = h->mData;
             h->mData = 0;
             modelData = d;

@@ -118,7 +118,7 @@ void emitGradQuad(int texMap, CDrawCtx* drawCtx, const ml::CVec3* pos, const ml:
         // Half the view's height at that depth.
         f32 extent = depth * (f32)tan(3.14f * fovY / 180.0f);
         CGXCache* gx = CDeviceGX::getCacheInstance();
-        f32 aspect = 0.947f * ((f32)gx->rect4B8.mSize.x / (f32)gx->rect4B8.mSize.y);
+        f32 aspect = 0.947f * ((f32)gx->mViewArea.mSize.x / (f32)gx->mViewArea.mSize.y);
         aspect *= CDeviceVI::getWidthScale();
         f32 x = 2.0f * extent * pos->x / (f32)CDeviceVI::getRenderModeObj()->fbWidth;
         f32 y = 2.0f * -extent * pos->y / (f32)CDeviceVI::getRenderModeObj()->efbHeight;

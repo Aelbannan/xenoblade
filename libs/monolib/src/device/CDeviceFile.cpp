@@ -394,12 +394,12 @@ int CDeviceFile::isDriveCheck() {
 }
 
 CEventFile::CEventFile(CBM cbm, CFileHandle* handle) {
-    unk0 = cbm;
+    mResult = cbm;
     mFileHandle = handle;
-    field_08 = handle->mAllocHandle;
+    mAllocHandle = handle->mAllocHandle;
     mName = handle->mName.c_str();
-    field_10 = handle->mDest;
-    field_14 = handle->mLength;
+    mData = handle->mDest;
+    mLength = handle->mLength;
     field_18 = handle->unk2C;
     mRsrc = handle->getRsrc();
 }

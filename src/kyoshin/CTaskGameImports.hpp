@@ -66,7 +66,7 @@ void CTaskGame_nandCallback(u32 mode, u32 a, u32 b, u32 c);
 // Menu-state gates (flat retail names; defined in CMenuSave.cpp /
 // CMenuOption.cpp). CTaskGame::moveAfterSave / CTaskGame::moveAfterOpt branch on them.
 // Hbm state toggle (flat retail names; defined in CLibHbm.cpp). Retail
-// CTaskGame::moveNandReset disables via setHbmActiveFlag then re-enables via setHbmStopFlag.
+// CTaskGame::moveNandReset disables via setHomeIgnored then re-enables via setHbmStopFlag.
 // Per-mode dispatch helpers for the CTaskGame_nandCallback callback (flat retail
 // names; stub bodies in this TU). Retail CTaskGame_nandCallback tail-calls them.
 

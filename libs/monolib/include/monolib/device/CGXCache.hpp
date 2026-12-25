@@ -96,12 +96,12 @@ public:
     CGXCache();
     virtual ~CGXCache();
     virtual void execGXCmd(u32 cmd, void* data);
-    void updateCmd2Color(const ml::CCol4& color, int flag);
+    void setClearColor(const ml::CCol4& color, int force);
     void setBlendState(int value, int force);
-    void updateCmd1Words(u32 w0, u32 w1, u32 w2, u32 w3, int flag);
+    void setBlend(u32 type, u32 srcFactor, u32 dstFactor, u32 op, int force);
     void setZCompareMD(int value, int force);
     void setZWriteMode(int value, int force);
-    void setAlphaBlend(int value, int force);
+    void setAlphaUpdate(int value, int force);
     void setZCompLoc(int value, int force);
     void setColorUpdate(int value, int force);
     void setTevColorNo(const ml::CCol4& color, int flag);
@@ -109,8 +109,8 @@ public:
     void setDirectColA(int param);
     void setDirectColB(int param);
     // Size of the current view.
-    s16 getViewWidth() const { return rect4B8.mSize.x; }
-    s16 getViewHeight() const { return rect4B8.mSize.y; }
+    s16 getViewWidth() const { return mViewArea.mSize.x; }
+    s16 getViewHeight() const { return mViewArea.mSize.y; }
     void cacheScissor(const ml::CRect16* viewport, const ml::CRect16* scissor, const ml::CRect16* view);
     bool bindTextureGX(GXTexObj* texObj, u16 w, u16 h);
     ml::CCol4* getClearColor();
@@ -121,7 +121,7 @@ public:
     void setOrthoProj();
     void setPerspProj(f32 fovy, f32 znear, f32 zfar);
     void makePerspProj(Mtx44 projOut, f32 fovy, f32 nearZ, f32 farZ);
-    int scaleRingWidth(int param);
+    int scaleDepth(int depth);
     CGXCacheViewportRect* getViewRectGX();
     static u32 getWhiteColor();
     void disableTexGen();
@@ -135,17 +135,17 @@ public:
 
     //0x0: vtable
     //0x0-0x4: IStateCache
-    CStateCacheMsg unk4;      //0x4
-    ml::CRect16 rect4A0;      //0x4A0..0x4A7 (scissor rect: x, y, w, h)
-    ml::CRect16 rect4A8;      //0x4A8
-    ml::CRect16 rect4B0;      //0x4B0
-    ml::CRect16 rect4B8;      //0x4B8 (mSize = scissor deltas, read for the aspect ratio)
+    CStateCacheMsg mCmdQueue; //0x4
+    ml::CRect16 mScissor;     //0x4A0 the last scissor area, cut to the frame buffer
+    ml::CRect16 mViewport;    //0x4A8 drawing area
+    ml::CRect16 mView;        //0x4B0 view area (scroll position and size)
+    ml::CRect16 mViewArea;    //0x4B8 only the size is used, that of mView
     ml::CMat44 mProjMtx;      //0x4C0..0x4FF
-    s16 unk500;               //0x500
-    s16 unk502;               //0x502..0x503
-    GXTexObj* unk504;         //0x504 (last texture bound by bindTextureGX)
-    u32 unk508;               //0x508..0x50B
-    u32 unk50C;               //0x50C
+    s16 mDepthRange;          //0x500 far plane of the pixel projection
+    s16 unk502;               //0x502 only cleared
+    GXTexObj* mTexture;       //0x504 last texture bound by bindTextureGX
+    u32 unk508;               //0x508 only cleared
+    u32 mCopyGamma;           //0x50C GXGamma of the copy to the display
     ml::CRect16 mSubRect;     //0x510 (area the projection is refitted to; mSize is used as right/bottom edge)
     bool mAdjustProj;         //0x518 (refit projection to sub-rect when set)
     u8 unk519[3];             //0x519..0x51B

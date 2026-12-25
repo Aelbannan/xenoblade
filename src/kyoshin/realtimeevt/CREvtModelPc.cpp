@@ -510,7 +510,7 @@ bool CREvtModelPc::OnFileEvent(CEventFile* ev) {
     // handle, record the loaded data (or drop the token on error).
     for (int i = 0; i < 6; i++) {
         if (mFileReq[i] == ev->mFileHandle) {
-            if (ev->unk0 == 1) {
+            if (ev->mResult == CBM_DONE) {
                 mFileData[i] = ev->mFileHandle->getData();
             } else {
                 mResIds[i] = 0;

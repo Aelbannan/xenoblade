@@ -19,18 +19,18 @@
 CView* CView::sCurrentView;
 
 inline bool CView::isSplitView() const {
-    return unk45C != nullptr && unk45C->getView1() != nullptr && unk45C->getView2() != nullptr;
+    return mSplitFrame != nullptr && mSplitFrame->getView1() != nullptr && mSplitFrame->getView2() != nullptr;
 }
 
 inline CView* CView::getSplitView1() const {
-    return (unk45C != nullptr && unk45C->getView1() != nullptr && unk45C->getView2() != nullptr)
-               ? unk45C->getView1()
+    return (mSplitFrame != nullptr && mSplitFrame->getView1() != nullptr && mSplitFrame->getView2() != nullptr)
+               ? mSplitFrame->getView1()
                : nullptr;
 }
 
 inline CView* CView::getSplitView2() const {
-    return (unk45C != nullptr && unk45C->getView1() != nullptr && unk45C->getView2() != nullptr)
-               ? unk45C->getView2()
+    return (mSplitFrame != nullptr && mSplitFrame->getView1() != nullptr && mSplitFrame->getView2() != nullptr)
+               ? mSplitFrame->getView2()
                : nullptr;
 }
 
@@ -41,11 +41,11 @@ ml::CCol4 CView::sSplitBorderColor(0.4f, 0.5f, 0.6f, 1.0f);
 ml::CCol4 CView::sFrameColor = ml::CCol4::white;
 
 CView::CView(const char* pName, CWorkThread* pParent)
-    : CWorkThread(pName, pParent, 2), unk278(0), unk27C(0) {
+    : CWorkThread(pName, pParent, 2), mStateFlags(0), mStyleFlags(0) {
     mGXCacheId = CGXCache::getWhiteColor();
     mAlpha = 1.0f;
-    unk45C = nullptr;
-    unk460 = 0xb;
+    mSplitFrame = nullptr;
+    mPriority = 0xb;
     mType = THREAD_CVIEW;
     mFrame.setOwner(this);
 
@@ -62,7 +62,7 @@ CView::CView(const char* pName, CWorkThread* pParent)
     unk46A = 0;
 
     mFrame.mFrameColor = sFrameColor;
-    mFrame.mColor28 = sSplitBorderColor;
+    mFrame.mTitleBarColor = sSplitBorderColor;
 }
 
 CView::~CView() {
@@ -91,9 +91,9 @@ void CView::CView_UnkVirtualFunc7() {
     }
 }
 
-// Enqueue tag 6 onto this view's own context ring.
+// Carried out by updateMsg.
 void CView::setCurrent() {
-    mContextMsg.enqueue(6);
+    mContextMsg.enqueue(MSG_SET_CURRENT);
 }
 
 s32 CView::hasSplitViews() const {
@@ -101,7 +101,7 @@ s32 CView::hasSplitViews() const {
 }
 
 void CView::setRect(const ml::CRect16& rect) {
-    if (unk278 & STATE_FIT_PARENT) {
+    if (mStateFlags & STATE_FIT_PARENT) {
         mFrame.mContent = -mFrame.getFrame2ViewOffset();
         CView* parent = getParentView();
         if (parent != nullptr) {
@@ -118,7 +118,7 @@ void CView::setRect(const ml::CRect16& rect) {
         mRectData.updateScrollForSize(rect.mSize);
     }
 
-    if (!(unk278 & STATE_KEEP_BOUNDS)) {
+    if (!(mStateFlags & STATE_KEEP_BOUNDS)) {
         mRectData.setBoundsSize(rect.mSize);
     }
 }
@@ -128,7 +128,7 @@ void CView::setRect(const ml::CRect16& rect) {
 void CView::updateViewRect(const ml::CRect16& frame) {
     ml::CRect16 rect = mFrame.getFrame2ViewRect(frame);
 
-    if (unk278 & STATE_FIT_PARENT) {
+    if (mStateFlags & STATE_FIT_PARENT) {
         mFrame.mContent = -mFrame.getFrame2ViewOffset();
         CView* parent = getParentView();
         if (parent != nullptr) {
@@ -145,16 +145,16 @@ void CView::updateViewRect(const ml::CRect16& frame) {
         mRectData.updateScrollForSize(rect.mSize);
     }
 
-    if (!(unk278 & STATE_KEEP_BOUNDS)) {
+    if (!(mStateFlags & STATE_KEEP_BOUNDS)) {
         mRectData.setBoundsSize(rect.mSize);
     }
 }
 
 void CView::setDisp(bool show, bool dropCurrent) {
     if (!show) {
-        unk278 |= 0x40;
+        mStateFlags |= STATE_HIDDEN;
     } else {
-        unk278 &= ~0x40;
+        mStateFlags &= ~STATE_HIDDEN;
     }
 
     if (dropCurrent && !show) {
@@ -166,29 +166,29 @@ void CView::setDisp(bool show, bool dropCurrent) {
 }
 
 s32 CView::getSplitFrameFlag() {
-    if (unk45C != nullptr) {
-        return unk45C->mVertical;
+    if (mSplitFrame != nullptr) {
+        return mSplitFrame->mVertical;
     }
     return 0;
 }
 
 CView* CView::checkSplitActive() {
     if (isSplitView()) {
-        return this->unk45C->getView2();
+        return this->mSplitFrame->getView2();
     }
     return nullptr;
 }
 
 s16 CView::getSplitLine() const {
     if (isSplitView()) {
-        return unk45C->getSplitLine();
+        return mSplitFrame->getSplitLine();
     }
     return 0;
 }
 
 void CView::setSplitLine(s16 line) {
     if (isSplitView()) {
-        unk45C->setSplitLine(line);
+        mSplitFrame->setSplitLine(line);
     }
 }
 
@@ -196,7 +196,7 @@ void CView::setSplitLine(s16 line) {
 void CView::updateMsg() {
     while (!mContextMsg.empty()) {
         switch (mContextMsg.front().command) {
-            case 0: {
+            case MSG_ATTACH_WORK: {
                 // Attach a work id, and hand the work down to the child views.
                 WORK_ID id = mContextMsg.front().get<WORK_ID>();
                 if (mWorkIDList.find(id) == mWorkIDList.end()) {
@@ -213,7 +213,7 @@ void CView::updateMsg() {
                 }
                 break;
             }
-            case 1: {
+            case MSG_ATTACH_EVENT: {
                 // Attach an event, and hand it down to the child views.
                 IWorkEvent* event = mContextMsg.front().get<IWorkEvent*>();
                 if (mEventList.find(event) == mEventList.end()) {
@@ -230,27 +230,27 @@ void CView::updateMsg() {
                 }
                 break;
             }
-            case 2: {
+            case MSG_DETACH_WORK: {
                 removeWorkID(mContextMsg.front().get<WORK_ID>());
                 break;
             }
-            case 3:
-                unk278 |= STATE_FIT_PARENT | STATE_1;
+            case MSG_FIT_PARENT:
+                mStateFlags |= STATE_FIT_PARENT | STATE_NO_FRAME;
                 break;
-            case 4:
-                unk278 |= STATE_NO_COLOR_CLEAR;
+            case MSG_NO_COLOR_CLEAR:
+                mStateFlags |= STATE_NO_COLOR_CLEAR;
                 break;
-            case 5:
-                unk278 &= ~STATE_NO_COLOR_CLEAR;
+            case MSG_COLOR_CLEAR:
+                mStateFlags &= ~STATE_NO_COLOR_CLEAR;
                 break;
-            case 6:
+            case MSG_SET_CURRENT:
                 CViewRoot::setCurrent(this);
                 break;
-            case 7:
+            case MSG_SET_SPLIT_FREE:
                 if (!mContextMsg.front().get<bool>()) {
-                    unk278 |= STATE_SPLIT_FIXED;
+                    mStateFlags |= STATE_SPLIT_FIXED;
                 } else {
-                    unk278 &= ~STATE_SPLIT_FIXED;
+                    mStateFlags &= ~STATE_SPLIT_FIXED;
                 }
                 break;
         }
@@ -259,11 +259,11 @@ void CView::updateMsg() {
     }
 }
 
-// Queues the thread's work ID (message 0) and the thread itself (message 1).
+// Queues the thread's work ID and the thread itself as an event receiver.
 bool CView::attachRenderWork(CWorkThread* pThread) {
     CMsgParam<10>& queue = mContextMsg;
-    queue.enqueue(0, pThread->mWorkID);
-    queue.enqueue(1, reinterpret_cast<u32>(pThread));
+    queue.enqueue(MSG_ATTACH_WORK, pThread->mWorkID);
+    queue.enqueue(MSG_ATTACH_EVENT, reinterpret_cast<u32>(pThread));
     return true;
 }
 
@@ -296,29 +296,29 @@ bool CView::detachRenderWork(CWorkThread* pThread) {
         getSplitView2()->detachRenderWork(pThread);
     }
 
-    // Final hop: forward the event to this view's own virtual slot 0xB8.
-    CView_UnkVirtualFunc4(pThread);
+    // The thread is an event receiver as well.
+    detachEvent(pThread);
 
     return 1;
 }
 
-// Queues message 1 with param as its payload.
+// Queues param as an event receiver (IWorkEvent*).
 bool CView::enqueueContextMsg(u32 param) {
-    mContextMsg.enqueue(1, param);
+    mContextMsg.enqueue(MSG_ATTACH_EVENT, param);
     return true;
 }
 
 // The split views detach the event as well.
-bool CView::CView_UnkVirtualFunc4(IWorkEvent* event) {
+bool CView::detachEvent(IWorkEvent* event) {
     this->mEventList.remove(event);
 
     if (getSplitView1() != nullptr) {
-        getSplitView1()->CView_UnkVirtualFunc4(event);
+        getSplitView1()->detachEvent(event);
     }
 
     // Pane 2: same guard/ternary pair with getView2 as the dispatched pane.
     if (getSplitView2() != nullptr) {
-        getSplitView2()->CView_UnkVirtualFunc4(event);
+        getSplitView2()->detachEvent(event);
     }
 
     return 1;
@@ -414,7 +414,7 @@ void CView::sortChildViews() {
             }
             CView* view = convertToView(*it);
             CView* nextView = convertToView(*next);
-            if (view->unk460 < nextView->unk460) {
+            if (view->mPriority < nextView->mPriority) {
                 *next = view;
                 *it = nextView;
                 swapped = true;
@@ -472,15 +472,15 @@ ml::CRect16 CView::getClientRect() const {
     return ml::CRect16(0, 0, w, h);
 }
 
-int CView::CView_UnkVirtualFunc9(const CViewPointer* pointer) {
-    return mFrame.CView_UnkVirtualFunc9(pointer);
+int CView::onPointerPress(const CViewPointer* pointer) {
+    return mFrame.onPointerPress(pointer);
 }
 
-int CView::CView_UnkVirtualFunc8() {
-    return mFrame.CView_UnkVirtualFunc8();
+int CView::onPointerRelease() {
+    return mFrame.onPointerRelease();
 }
 
-int CView::CView_UnkVirtualFunc2(const CViewPointer* pointer) {
+int CView::updatePointerShape(const CViewPointer* pointer) {
     return mFrame.updatePointerShape(pointer);
 }
 
@@ -488,17 +488,17 @@ void CView::wkUpdate() {
     u32 hasView1;
     u32 hasView2;
 
-    if (unk45C != nullptr && !unk45C->isActive()) {
-        if (unk45C != nullptr) {
-            delete unk45C;
-            unk45C = nullptr;
+    if (mSplitFrame != nullptr && !mSplitFrame->isActive()) {
+        if (mSplitFrame != nullptr) {
+            delete mSplitFrame;
+            mSplitFrame = nullptr;
         }
     }
 
     updateMsg();
 
     if (isSplitView()) {
-        unk45C->apply();
+        mSplitFrame->apply();
     }
 
     if (mChildren.empty() && mWorkIDList.empty() && !isSplitView()) {
@@ -509,9 +509,9 @@ void CView::wkUpdate() {
 // The side of this split view that shows the given pane.
 inline ml::CRect16 CView::getSplitRect(const CView* view) const {
     if (getSplitView1() == view) {
-        return unk45C->getScissorRect1();
+        return mSplitFrame->getScissorRect1();
     }
-    return unk45C->getScissorRect2();
+    return mSplitFrame->getScissorRect2();
 }
 
 // The view rect, or its side of the split line for a pane of a split view.
@@ -552,7 +552,7 @@ inline void CView::drawBackground() {
 }
 
 void CView::renderView() {
-    if ((unk278 & STATE_HIDDEN) != 0) {
+    if ((mStateFlags & STATE_HIDDEN) != 0) {
         return;
     }
 
@@ -561,18 +561,18 @@ void CView::renderView() {
     // A view of another process root is skipped while a different view owns the full screen.
     bool skip = false;
     CView* fullScreenView = CViewRoot::getFullScreenView();
-    if ((fullScreenView->unk278 & STATE_1) == 0 && fullScreenView != this &&
+    if ((fullScreenView->mStateFlags & STATE_NO_FRAME) == 0 && fullScreenView != this &&
         getWorkIDList().size() != 0 && fullScreenView->getWorkIDList().size() != 0) {
         CProc* fullScreenRoot = CProc::pssGetRoot(
             CProc::convertToProc(CWorkUtil::getWorkThread(fullScreenView->getWorkIDList().front())));
         CProc* root = CProc::pssGetRoot(
             CProc::convertToProc(CWorkUtil::getWorkThread(getWorkIDList().front())));
-        skip = fullScreenRoot != root && root != nullptr && unk460 >= 7;
+        skip = fullScreenRoot != root && root != nullptr && mPriority >= 7;
     }
 
     if (fullScreenView == this) {
         ml::CCol4 color = mClearColor * getAlpha();
-        CDeviceGX::getCacheInstance()->updateCmd2Color(color, 0);
+        CDeviceGX::getCacheInstance()->setClearColor(color, 0);
     }
 
     ml::CRect16 screenRect = getScreenRect();
@@ -636,8 +636,8 @@ void CView::renderView() {
 
 bool CView::wkStandbyLogin() {
     if (CLib::isInitialized() && CViewRoot::isInitialized()) {
-        if ((this->unk278 & 8) == 0) {
-            mContextMsg.enqueue(6);
+        if ((this->mStateFlags & STATE_NO_LOGIN_FOCUS) == 0) {
+            mContextMsg.enqueue(MSG_SET_CURRENT);
         }
         return this->CWorkThread::wkStandbyLogin();
     }
@@ -653,19 +653,19 @@ bool CView::wkStandbyLogout() {
         30000,
         this->mChildren.empty() &&
             this->mWorkIDList.size() == 0 &&
-            !(this->unk45C != nullptr &&
-              this->unk45C->getView1() != nullptr &&
-              this->unk45C->getView2() != nullptr),
+            !(this->mSplitFrame != nullptr &&
+              this->mSplitFrame->getView1() != nullptr &&
+              this->mSplitFrame->getView2() != nullptr),
         "ログアウトに失敗しました");
 
-    if (this->unk45C != nullptr && !this->unk45C->isActive()) {
-        if (this->unk45C != nullptr) {
-            delete this->unk45C;
-            this->unk45C = nullptr;
+    if (this->mSplitFrame != nullptr && !this->mSplitFrame->isActive()) {
+        if (this->mSplitFrame != nullptr) {
+            delete this->mSplitFrame;
+            this->mSplitFrame = nullptr;
         }
     }
 
-    if (this->mChildren.empty() && this->unk45C == nullptr &&
+    if (this->mChildren.empty() && this->mSplitFrame == nullptr &&
         this->mWorkIDList.size() == 0) {
         CViewRoot::invalidCurrent(this);
         return this->CWorkThread::wkStandbyLogout();
@@ -681,6 +681,6 @@ bool CView::CView_UnkVirtualFunc6() { return 0; }
 
 bool CView::CView_UnkVirtualFunc5() { return 0; }
 
-int CView::CView_UnkVirtualFunc1(const CViewPointer* pointer) {
-    return mFrame.CView_UnkVirtualFunc1(pointer);
+int CView::onPointerDrag(const CViewPointer* pointer) {
+    return mFrame.onPointerDrag(pointer);
 }

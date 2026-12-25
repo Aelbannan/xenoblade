@@ -264,11 +264,11 @@ inline void CEffectObj::spawnNodes(s16 parentNode) {
         EffSrc3 src;
         src.mSchedule = this->mSchedule;
         src.sub = this;
-        src.field_0x08 = parentNode;
-        src.field_0x0a = 0;
+        src.mParentIndex = parentNode;
+        src.mIsSecond = 0;
         this->mNodeHead.EffFxAppendChainNode(&src);
         if (isPair) {
-            src.field_0x0a = 1;
+            src.mIsSecond = 1;
             this->mNodeHead.EffFxAppendChainNode(&src);
         }
     }

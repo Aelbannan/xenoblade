@@ -116,7 +116,7 @@ void CViewRoot::setCurrent(CView* view) {
     spInstance->addHistory(view->mWorkID);
 }
 
-// Takes the view out of the history; the view with the lowest unk460 in the rest becomes current.
+// Takes the view out of the history; the view with the lowest mPriority in the rest becomes current.
 void CViewRoot::invalidCurrent(CView* view) {
     if (spInstance == nullptr) {
         return;
@@ -132,7 +132,7 @@ void CViewRoot::invalidCurrent(CView* view) {
         reslist<WORK_ID>::iterator best = spInstance->mViewHistory.begin();
         for (reslist<WORK_ID>::iterator it = best; it != spInstance->mViewHistory.end(); ++it) {
             CView* cur = getView(*it);
-            if (cur->unk460 <= getView(*best)->unk460) {
+            if (cur->mPriority <= getView(*best)->mPriority) {
                 best = it;
             }
         }
@@ -193,12 +193,12 @@ CView* CViewRoot::getFullScreenView() {
         if (!view->isRunning() || view->isNoEvent()) {
             continue;
         }
-        if ((view->unk278 & CView::STATE_FIT_PARENT) != 0) {
+        if ((view->mStateFlags & CView::STATE_FIT_PARENT) != 0) {
             return view;
         }
 
         ml::CRect16 rect = view->getRect();
-        if ((view->unk278 & CView::STATE_NO_COLOR_CLEAR) == 0 && rect.mPos.x == 0 && rect.mPos.y == 0 &&
+        if ((view->mStateFlags & CView::STATE_NO_COLOR_CLEAR) == 0 && rect.mPos.x == 0 && rect.mPos.y == 0 &&
             rect.mSize.x == CDeviceVI::getRenderModeObj()->fbWidth && rect.mSize.y == CDeviceVI::getRenderModeObj()->efbHeight) {
             return view;
         }

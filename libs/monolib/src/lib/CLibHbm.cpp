@@ -20,23 +20,21 @@ extern GXTexObj sTplTexObjBuf; // storage defined in CException.cpp's .bss slice
 
 // [.sbss] 0x806656F8-0x80665708, declaration order = retail order.
 CLibHbm* CLibHbm::spInstance;
-bool CLibHbm::lbl_80667FD4;
+bool CLibHbm::sIsHomeIgnored;
 TPLPalette* CLibHbm::spHbmstopTplData;
 // name-guess: isHbmStopPending() reads this word; set by the HBM stop release path
 bool sHbmStopPending;
 // name-guess: setHbmStopFlag() writes this word; wkUpdate tests it before starting HBM control
 bool sHbmStopFlag;
 
-// Initialize the derived fields in declaration order; MWCC emits the real
-// derived vptr store followed by these stores.
 CLibHbm::CLibHbm(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, MAX_CHILD),
-      mHandle(mtl::INVALID_HANDLE), unk1C8(0),
+      mHandle(mtl::INVALID_HANDLE), mLoginWait(0),
       mpLayoutBuf(nullptr), mpSpkSeBuf(nullptr), mpHbmSeBuf(nullptr),
       mpMsgBuf(nullptr), mpConfigBuf(nullptr), mpHbmMem(nullptr),
-      mpHbmSndMem(nullptr), unk1E8(nullptr), mFlags(0),
-      mpHbmArcFileHandle(nullptr), mConfigBufSize(0), unk25C(0.0f),
-      mState(STATE_NEG1), unk264(0), unk265(0) {
+      mpHbmSndMem(nullptr), mpArcBuf(nullptr), mFlags(0),
+      mpHbmArcFileHandle(nullptr), mConfigBufSize(0), mIconTimer(0.0f),
+      mState(STATE_NONE), mHadDiscError(0), mIsHomeHeld(0) {
     spInstance = this;
     mType = THREAD_CLIBHBM;
 }
@@ -84,8 +82,8 @@ void CLibHbm::addCallback(IHBMCallback* callback){
     CLibHbm* instance = spInstance;
     if(instance == nullptr) return;
 
-    if(instance->unk238.mCount < 8){
-        instance->unk238.push_back(callback);
+    if(instance->mCallbacks.mCount < 8){
+        instance->mCallbacks.push_back(callback);
     }
 }
 
@@ -93,22 +91,22 @@ void CLibHbm::addCallback(IHBMCallback* callback){
 void CLibHbm::removeCallback(IHBMCallback* callback){
     if(spInstance == nullptr) return;
 
-    for(int i = 0; i < spInstance->unk238.size(); i++){
-        if(spInstance->unk238.mArray[i] == callback){
-            while(i < spInstance->unk238.mCount - 1){
-                spInstance->unk238.mArray[i] = spInstance->unk238.mArray[i + 1];
+    for(int i = 0; i < spInstance->mCallbacks.size(); i++){
+        if(spInstance->mCallbacks.mArray[i] == callback){
+            while(i < spInstance->mCallbacks.mCount - 1){
+                spInstance->mCallbacks.mArray[i] = spInstance->mCallbacks.mArray[i + 1];
                 i++;
             }
 
-            spInstance->unk238.mCount--;
+            spInstance->mCallbacks.mCount--;
             return;
         }
     }
 
 }
 
-void CLibHbm::setHbmActiveFlag(bool flag){
-    lbl_80667FD4 = flag;
+void CLibHbm::setHomeIgnored(bool flag){
+    sIsHomeIgnored = flag;
 }
 
 void CLibHbm::destroy(){
@@ -121,7 +119,7 @@ void CLibHbm::destroy(){
     }
 
     DELETE_OBJ(mpHbmSndMem);
-    DELETE_OBJ(unk1E8);
+    DELETE_OBJ(mpArcBuf);
     mpSpkSeBuf = 0;
     mpMsgBuf = 0;
     mpConfigBuf = 0;
@@ -131,28 +129,28 @@ void CLibHbm::destroy(){
 
     mHandle = mtl::INVALID_HANDLE;
 
-    if(mFlags & 0x20){
+    if(mFlags & FLAG_SCN_COUNTER){
         updateScnCounter(0);
-        mFlags &= ~0x20;
+        mFlags &= ~FLAG_SCN_COUNTER;
     }
 
-    mFlags &= ~0xC0;
+    mFlags &= ~(FLAG_LOAD_FAILED | FLAG_CREATED);
 }
 
 bool CLibHbm::isHbmMemPointerValid(){
     return spInstance->mpHbmMem != nullptr;
 }
 
-bool CLibHbm::checkFlag6(){
+bool CLibHbm::isLoadFailed(){
     return (spInstance->mFlags >> 6) & 1;
 }
 
 void CLibHbm::loadHbmArcFile(){
-    spInstance->mFlags &= ~0x40;
+    spInstance->mFlags &= ~FLAG_LOAD_FAILED;
 
     CDeviceVI::waitForDrawDone();
     updateScnCounter(1);
-    spInstance->mFlags |= 0x20;
+    spInstance->mFlags |= FLAG_SCN_COUNTER;
     spInstance->mHandle = getScnCounter();
 
     if(spInstance->mHandle == mtl::INVALID_HANDLE){
@@ -184,59 +182,56 @@ void CLibHbm::wkUpdate(){
         if(CLibHbmControl::getInstance() != nullptr){
             if(CLibHbmControl::isActive()) return;
 
-            // Retail inlines CWorkThread::isException()'s flag test + queued
-            // EVT scan straight into wkUpdate (CMsgParam::find lives
-            // out-of-line in another TU, so walk the queue via the mirror).
             CDeviceFileCri* fileCri = CDeviceFileCri::getInstance();
             bool criException = fileCri->isException();
 
             if(criException){
-                if(!CLibHbmControl::getInstance()->isNoEvent() && mState < STATE_0 && !unk264){
-                    if(mState == STATE_NEG1){
-                        setState(STATE_0);
+                if(!CLibHbmControl::getInstance()->isNoEvent() && mState < STATE_START && !mHadDiscError){
+                    if(mState == STATE_NONE){
+                        setState(STATE_START);
                     }
-                    unk264 = true;
+                    mHadDiscError = true;
                 }
 
-                if(channel >= 0 && !lbl_80667FD4 && HOME_BUTTON_PRESSED(channel) && !CDeviceVI::checkFlag0()
-                && mState == STATE_NEG1){
-                    mState = STATE_0;
+                if(channel >= 0 && !sIsHomeIgnored && HOME_BUTTON_PRESSED(channel) && !CDeviceVI::isBlack()
+                && mState == STATE_NONE){
+                    mState = STATE_START;
 
                     if(spHbmstopTplData == nullptr){
-                        mState = STATE_NEG1;
+                        mState = STATE_NONE;
                     }
                 }
             }else{
-                if(unk264){
+                if(mHadDiscError){
                     CLibHbmControl::getInstance()->wkSetEvent(EVT_NONE);
                 }
 
-                unk264 = false;
+                mHadDiscError = false;
 
                 if(!sHbmStopFlag){
-                    mState = STATE_3;
+                    mState = STATE_FADE_OUT;
                     if(spHbmstopTplData == nullptr){
-                        mState = STATE_NEG1;
+                        mState = STATE_NONE;
                     }
                 }
             }
         }else{
-            if(unk265 && channel >= 0 && !HOME_BUTTON_HELD(channel)){
-                unk265 = false;
+            if(mIsHomeHeld && channel >= 0 && !HOME_BUTTON_HELD(channel)){
+                mIsHomeHeld = false;
             }
 
-            if(!unk265 && channel >= 0 && !lbl_80667FD4){
-                if((HOME_BUTTON_PRESSED(channel) || HOME_BUTTON_HELD(channel)) && !CDeviceVI::checkFlag0()){
+            if(!mIsHomeHeld && channel >= 0 && !sIsHomeIgnored){
+                if((HOME_BUTTON_PRESSED(channel) || HOME_BUTTON_HELD(channel)) && !CDeviceVI::isBlack()){
                     if(HOME_BUTTON_HELD(channel)){
-                        unk265 = true;
+                        mIsHomeHeld = true;
                     }
 
                     CDeviceFileCri* fileCri2 = CDeviceFileCri::getInstance();
                     bool criException2 = fileCri2->isException();
 
                     if(criException2 || sHbmStopFlag){
-                        if(mState == STATE_NEG1){
-                            setState(STATE_0);
+                        if(mState == STATE_NONE){
+                            setState(STATE_START);
                         }
                     }else{
                         CLibHbmControl::create();
@@ -249,47 +244,47 @@ void CLibHbm::wkUpdate(){
 
 
 void CLibHbm::initHbmInfoStruct(){
-    std::memset(&spInstance->unk1EC, 0, sizeof(HBMDataInfo));
-    spInstance->unk1EC.region = CDeviceSC::getLanguage();
-    spInstance->unk1EC.layoutBuf = spInstance->mpLayoutBuf;
-    spInstance->unk1EC.spkSeBuf = spInstance->mpSpkSeBuf;
-    spInstance->unk1EC.msgBuf = spInstance->mpMsgBuf;
-    spInstance->unk1EC.configBuf = spInstance->mpConfigBuf;
-    spInstance->unk1EC.configBufSize = spInstance->mConfigBufSize;
+    std::memset(&spInstance->mHbmInfo, 0, sizeof(HBMDataInfo));
+    spInstance->mHbmInfo.region = CDeviceSC::getLanguage();
+    spInstance->mHbmInfo.layoutBuf = spInstance->mpLayoutBuf;
+    spInstance->mHbmInfo.spkSeBuf = spInstance->mpSpkSeBuf;
+    spInstance->mHbmInfo.msgBuf = spInstance->mpMsgBuf;
+    spInstance->mHbmInfo.configBuf = spInstance->mpConfigBuf;
+    spInstance->mHbmInfo.configBufSize = spInstance->mConfigBufSize;
 
-    spInstance->unk1EC.sound_callback = nullptr;
-    spInstance->unk1EC.backFlag = false;
-    spInstance->unk1EC.cursor = false;
+    spInstance->mHbmInfo.sound_callback = nullptr;
+    spInstance->mHbmInfo.backFlag = false;
+    spInstance->mHbmInfo.cursor = false;
 
-    spInstance->unk1EC.adjust.x = CDeviceVI::isWideAspectRatio() ? 1.3684211f : 1;
-    spInstance->unk1EC.adjust.y = 1;
-    spInstance->unk1EC.frameDelta = CDeviceVI::getVisPerFrame() * (CDeviceVI::isTvFormatPal() ? 60.0f/50.0f : 1);
+    spInstance->mHbmInfo.adjust.x = CDeviceVI::isWideAspectRatio() ? 1.3684211f : 1;
+    spInstance->mHbmInfo.adjust.y = 1;
+    spInstance->mHbmInfo.frameDelta = CDeviceVI::getVisPerFrame() * (CDeviceVI::isTvFormatPal() ? 60.0f/50.0f : 1);
 
-    spInstance->unk1EC.mem = spInstance->mpHbmMem;
-    spInstance->unk1EC.memSize = HBM_MEM_SIZE;
-    spInstance->unk1EC.pAllocator = nullptr;
-    spInstance->unk1EC.messageFlag = false;
+    spInstance->mHbmInfo.mem = spInstance->mpHbmMem;
+    spInstance->mHbmInfo.memSize = HBM_MEM_SIZE;
+    spInstance->mHbmInfo.pAllocator = nullptr;
+    spInstance->mHbmInfo.messageFlag = false;
 }
 
 void CLibHbm::initHbm(){
     //Initialize the HBM info struct
     initHbmInfoStruct();
 
-    HBMCreate(&spInstance->unk1EC);
+    HBMCreate(&spInstance->mHbmInfo);
     HBMCreateSound(spInstance->mpHbmSeBuf, spInstance->mpHbmSndMem, HBM_SND_MEM_SIZE);
     HBMInit();
     HBMSetAdjustFlag(true);
 
-    spInstance->mFlags |= 0x80;
+    spInstance->mFlags |= FLAG_CREATED;
 
     //TODO: probably fakematch
-    for(u32 i = 0; (int)i < spInstance->unk238.size(); i++){
-        spInstance->unk238[i]->onInitHbm();
+    for(u32 i = 0; (int)i < spInstance->mCallbacks.size(); i++){
+        spInstance->mCallbacks[i]->onInitHbm();
     }
 }
 
 void CLibHbm::deleteHbm(){
-    if(spInstance->mFlags & 0x80){
+    if(spInstance->mFlags & FLAG_CREATED){
         HBMDeleteSound();
         HBMDelete();
     }
@@ -297,8 +292,8 @@ void CLibHbm::deleteHbm(){
     spInstance->destroy();
 
     //TODO: probably fakematch
-    for(u32 i = 0; (int)i < spInstance->unk238.size(); i++){
-        spInstance->unk238[i]->onDeleteHbm();
+    for(u32 i = 0; (int)i < spInstance->mCallbacks.size(); i++){
+        spInstance->mCallbacks[i]->onDeleteHbm();
     }
 }
 
@@ -312,8 +307,8 @@ bool CLibHbm::isHbmActive(){
 
 bool CLibHbm::wkStandbyLogin(){
     if(CDeviceGX::isInitialized()){
-        unk1C8++;
-        if(unk1C8 <= 1) return false;
+        mLoginWait++;
+        if(mLoginWait <= 1) return false;
         return CWorkThread::wkStandbyLogin();
     }
 
@@ -332,12 +327,12 @@ bool CLibHbm::wkStandbyLogout(){
 bool CLibHbm::OnFileEvent(CEventFile* pFile){
 
     if(mpHbmArcFileHandle == pFile->mFileHandle){
-        if(pFile->unk0 == true){
-            unk1E8 = static_cast<UNKTYPE*>(pFile->getFileDataPtr());
+        if(pFile->mResult == CBM_DONE){
+            mpArcBuf = static_cast<UNKTYPE*>(pFile->getFileDataPtr());
             ARCHandle arcHandle;
             ARCFileInfo fileInfo;
 
-            if(ARCInitHandle(unk1E8, &arcHandle)){
+            if(ARCInitHandle(mpArcBuf, &arcHandle)){
                 if(ARCOpen(&arcHandle, "hbm/homeBtn.arc", &fileInfo)){
                     mpLayoutBuf = ARCGetStartAddrInMem(&fileInfo);
                 }
@@ -360,7 +355,7 @@ bool CLibHbm::OnFileEvent(CEventFile* pFile){
                 }
             }
         }else{
-            mFlags |= 0x40;
+            mFlags |= FLAG_LOAD_FAILED;
 
             if(CLibHbmControl::getInstance() != nullptr){
                 if(!CLibHbmControl::getInstance()->isNoEvent()){
@@ -391,32 +386,32 @@ draw.add((CDeviceVI::getRenderModeObj()->fbWidth + width + x*2)/2, (CDeviceVI::g
 void CLibHbm::renderHbmstopIcon(){
     if(spInstance == nullptr) return;
 
-    if(spInstance->mState < STATE_0) return;
+    if(spInstance->mState < STATE_START) return;
 
     switch(spInstance->mState){
-        case STATE_0:
-            spInstance->unk25C = 0;
+        case STATE_START:
+            spInstance->mIconTimer = 0;
             spInstance->mState++;
             //Fallthrough
-        case STATE_1:
-            spInstance->unk25C += CDeviceVI::getSecPerFrame();
-            if(spInstance->unk25C >= 0.25f){
-                spInstance->unk25C = 0.25f;
+        case STATE_FADE_IN:
+            spInstance->mIconTimer += CDeviceVI::getSecPerFrame();
+            if(spInstance->mIconTimer >= 0.25f){
+                spInstance->mIconTimer = 0.25f;
                 spInstance->mState++;
             }
             break;
-        case STATE_2:
-            spInstance->unk25C += CDeviceVI::getSecPerFrame();
-            if(spInstance->unk25C >= 1.25f){
-                spInstance->unk25C = 0.25f;
-                spInstance->setState(3);
+        case STATE_SHOW:
+            spInstance->mIconTimer += CDeviceVI::getSecPerFrame();
+            if(spInstance->mIconTimer >= 1.25f){
+                spInstance->mIconTimer = 0.25f;
+                spInstance->setState(STATE_FADE_OUT);
             }
             break;
-        case STATE_3:
-            spInstance->unk25C -= CDeviceVI::getSecPerFrame();
-            if(spInstance->unk25C <= 0){
-                spInstance->unk25C = 0;
-                spInstance->mState = -1;
+        case STATE_FADE_OUT:
+            spInstance->mIconTimer -= CDeviceVI::getSecPerFrame();
+            if(spInstance->mIconTimer <= 0){
+                spInstance->mIconTimer = 0;
+                spInstance->mState = STATE_NONE;
                 return;
             }
             break;
@@ -431,7 +426,7 @@ void CLibHbm::renderHbmstopIcon(){
     draw.setZCompare(0);
     draw.setZWriteEnable(0);
 
-    float smth = spInstance->unk25C * 4;
+    float smth = spInstance->mIconTimer * 4;
 
     if(smth > 1){
         smth = 1;

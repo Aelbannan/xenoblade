@@ -197,8 +197,8 @@ void CScnRootNw4r::ApplyCamera(CScnItemCamera* cam) {
     camera.SetViewport(viewport->x, viewport->y, viewport->width, viewport->height);
 
     CGXCache* scissor = CDeviceGX::getCacheInstance();
-    camera.SetScissor((u32)scissor->rect4A0.mPos.x, (u32)scissor->rect4A0.mPos.y,
-                      (u32)scissor->rect4A0.mSize.x, (u32)scissor->rect4A0.mSize.y);
+    camera.SetScissor((u32)scissor->mScissor.mPos.x, (u32)scissor->mScissor.mPos.y,
+                      (u32)scissor->mScissor.mSize.x, (u32)scissor->mScissor.mSize.y);
 
     mScnRoot->SetCurrentCamera(cam->mIndex);
 }
@@ -294,7 +294,7 @@ void CScnRootNw4r::DrawFrame() {
 
     s32 skip = 0;
     CGXCache* cache = (CGXCache*)CDeviceGX::getCacheInstance();
-    if (cache->rect4A0.mSize.x <= 0 || cache->rect4A0.mSize.y <= 0) {
+    if (cache->mScissor.mSize.x <= 0 || cache->mScissor.mSize.y <= 0) {
         skip = 1;
     }
     if (skip != 0) {

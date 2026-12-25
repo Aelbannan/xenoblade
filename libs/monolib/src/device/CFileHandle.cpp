@@ -151,10 +151,10 @@ int CFileHandle::advanceReadProgress(int size) {
 }
 
 bool CFileHandle::call(CBM cbm) {
-    if (cbm == CBM_3 || cbm == CBM_5) {
+    if (cbm == CBM_FAILED || cbm == CBM_5) {
         if (mOutData != nullptr) *mOutData = 0;
         if (mOutLength != nullptr) *mOutLength = -1;
-    } else if (cbm == CBM_1 || cbm == CBM_4) {
+    } else if (cbm == CBM_DONE || cbm == CBM_4) {
         if (mOutData != nullptr) *mOutData = (s32)mDest;
         if (mOutLength != nullptr) *mOutLength = mLength;
     }

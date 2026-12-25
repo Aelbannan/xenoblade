@@ -37,7 +37,7 @@ void CScnBloom::drawFilter(CScn* scene) {
             CDeviceGX::getCacheInstance()->updateOrthoGX();
             CDeviceGX::getCacheInstance()->setZCompareMD(0, 0);
             CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);
-            CDeviceGX::getCacheInstance()->setAlphaBlend(0, 0);
+            CDeviceGX::getCacheInstance()->setAlphaUpdate(0, 0);
             setupLightVtxFormat(GX_VTXFMT0, 1);
             GXSetNumTexGens(1);
             GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
@@ -70,10 +70,10 @@ void CScnBloom::drawFilter(CScn* scene) {
             rc.set(rect.mPos.x, rect.mPos.y, tileW, tileH);
             int count = extractBright(texWork, bufs, 10, &rc, 1);
 
-            CDeviceGX::getCacheInstance()->updateCmd1Words(0, 4, 5, 0, 0);
+            CDeviceGX::getCacheInstance()->setBlend(GX_BM_NONE, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR, 0);
             GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);
             drawTexturedQuad(&rect, &col2, &col3);
-            CDeviceGX::getCacheInstance()->updateCmd1Words(mBlendType, mBlendSrc, mBlendDst, mBlendOp, 0);
+            CDeviceGX::getCacheInstance()->setBlend(mBlendType, mBlendSrc, mBlendDst, mBlendOp, 0);
 
             // Blur step size: color alpha divided by the extracted-texture
             // count.
@@ -104,7 +104,7 @@ void CScnBloom::drawFilter(CScn* scene) {
             texWork->restoreCursor();
             CDeviceGX::getCacheInstance()->setZCompareMD(1, 0);
             CDeviceGX::getCacheInstance()->setZWriteMode(1, 0);
-            CDeviceGX::getCacheInstance()->setAlphaBlend(1, 0);
+            CDeviceGX::getCacheInstance()->setAlphaUpdate(1, 0);
         }
     }
 }

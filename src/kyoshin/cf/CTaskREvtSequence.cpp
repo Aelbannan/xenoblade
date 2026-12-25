@@ -1018,27 +1018,27 @@ void cf::CTaskREvtSequence::Draw() {}
 
 bool cf::CTaskREvtSequence::OnFileEvent(CEventFile* ev) {
     if (ev->mFileHandle == mHeaderFile) {
-        if (ev->unk0 == 1) {
+        if (ev->mResult == CBM_DONE) {
             mSeqFlags |= FLAG_HEADER_READ;
             mHeader = static_cast<EvtSeqData*>(mHeaderFile->getData());
             EvtSeqDecode(ev->mName,
-                static_cast<EvtSeqData*>(ev->field_10), 0x800);
+                static_cast<EvtSeqData*>(ev->mData), 0x800);
         }
         mHeaderFile = 0;
         return true;
     }
     if (ev->mFileHandle == mDataFile) {
-        if (ev->unk0 == 1) {
+        if (ev->mResult == CBM_DONE) {
             mSeqFlags |= FLAG_DATA_READ;
             EvtSeqDecode(ev->mName,
-                static_cast<EvtSeqData*>(ev->field_10), 0xFFFFFFFF);
+                static_cast<EvtSeqData*>(ev->mData), 0xFFFFFFFF);
             s32 lang = CDeviceSC::getLanguage();
             if ((u8)lang > 5) {
                 lang = 1;
             }
             EvtSeqData* buf = mData;
             u32 v = buf->mTexts[lang].mOffset;
-            if (lang <= 5 && v < ev->field_14) {
+            if (lang <= 5 && v < ev->mLength) {
                 mSeqFlags |= FLAG_HAS_TEXT;
                 gmScene->addRenderCB(this, 0x12, 0);
                 TextState_Init(gmScene->getView(-1));
@@ -1049,7 +1049,7 @@ bool cf::CTaskREvtSequence::OnFileEvent(CEventFile* ev) {
         return true;
     }
     if (ev->mFileHandle == mStepFile) {
-        if (ev->unk0 == 1) {
+        if (ev->mResult == CBM_DONE) {
             mSeqFlags |= FLAG_STEP_READ;
             mChunkIndex = mChunkIndex == 0;
             memset(&mCxBuffer, 0, sizeof(mCxBuffer));

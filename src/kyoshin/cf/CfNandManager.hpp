@@ -134,7 +134,7 @@ namespace cf{
         /* 0x17C-0x17F: no separate members - mPending.mType/mSubtype/mFlag
            live here (retail aliases). */
         /* 0x180 */ u32 mCheckResult;         // NANDCheckAsync answer word (CNand::check out-param; bit31 gates saves in NandFlushEvts)
-        /* 0x184 */ u16 field_184;
+        /* 0x184 */ u16 mUsedSlotCount;       // name-guess: save slots that are not empty
         /* 0x186 */ u16 field_186;
         /* 0x188 */ void (CfNandManager::*mMoveHook)(); // 12-byte ptmf hook (dispatched by Move)
 
@@ -313,9 +313,9 @@ struct CfNandSlotIds { u16 ids[6]; };
 struct CfNandEntryItems { s16 items[6]; };
 struct CfNandEntryStats { cf::CtrlObjectParamArtsBlock stats[6]; };
 struct CfNandEntryHead {
-    u16 field_00;             // 0x000: character id
-    CfNandSlotIds field_02;   // 0x002
-    CfNandSlotIds field_0E;   // 0x00E
+    u16 mCharaId;             // 0x000: character id
+    CfNandSlotIds mItemIds;   // 0x002
+    CfNandSlotIds mItemRows;   // 0x00E
     u16 gap1A;
     CfNandEntryItems items;   // 0x01C
     CfNandEntryStats stats;   // 0x028

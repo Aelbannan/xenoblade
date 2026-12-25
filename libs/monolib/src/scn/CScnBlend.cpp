@@ -82,12 +82,12 @@ void CScnBlend::drawFilter(CScn* scene) {
         CDeviceGX::getCacheInstance()->updateOrthoGX();
         CDeviceGX::getCacheInstance()->setZCompareMD(0, 0);
         CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);
-        CDeviceGX::getCacheInstance()->setAlphaBlend(0, 0);
+        CDeviceGX::getCacheInstance()->setAlphaUpdate(0, 0);
 
         if (!(ths->mBlendFlags & 1)) {
             // Direct path: no texture, no texture matrix.
             setupLightVtxFormat(GX_VTXFMT0, 0);
-            CDeviceGX::getCacheInstance()->updateCmd1Words(ths->mBlendType,
+            CDeviceGX::getCacheInstance()->setBlend(ths->mBlendType,
                                        ths->mBlendSrc, ths->mBlendDst,
                                        ths->mBlendOp, 0);
             GXSetNumTexGens(0);
@@ -124,7 +124,7 @@ void CScnBlend::drawFilter(CScn* scene) {
             }
             tex->blitViewRect((ths->mBlendFlags >> 1) & 1, 0);
             setupLightVtxFormat(GX_VTXFMT0, 1);
-            CDeviceGX::getCacheInstance()->updateCmd1Words(ths->mBlendType,
+            CDeviceGX::getCacheInstance()->setBlend(ths->mBlendType,
                                        ths->mBlendSrc,
                                        ths->mBlendDst,
                                        ths->mBlendOp, 0);
@@ -168,6 +168,6 @@ void CScnBlend::drawFilter(CScn* scene) {
 
         CDeviceGX::getCacheInstance()->setZCompareMD(1, 0);
         CDeviceGX::getCacheInstance()->setZWriteMode(1, 0);
-        CDeviceGX::getCacheInstance()->setAlphaBlend(1, 0);
+        CDeviceGX::getCacheInstance()->setAlphaUpdate(1, 0);
     }
 }

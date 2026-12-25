@@ -51,7 +51,7 @@ void CDeviceFileJobReadDvd::wkUpdate() {
                          mHandle->getData(), mHandle->getLength(), false);
         }
 
-        mHandle->call(CBM_1);
+        mHandle->call(CBM_DONE);
         CDeviceFile::removeFileJob(this);
     }
 }
@@ -60,7 +60,7 @@ bool CDeviceFileJobReadDvd::wkStandbyLogin() {
     if (isNoEvent()) {
         return CWorkThread::wkStandbyLogin();
     } else if (wkIsCurrent()) {
-        if (mHandle->checkExistRsrc(CBM_1)) {
+        if (mHandle->checkExistRsrc(CBM_DONE)) {
             CDeviceFile::removeFileJob(this);
         }
         return CWorkThread::wkStandbyLogin();
@@ -78,7 +78,7 @@ bool CDeviceFileJobReadDvd::wkStandbyLogout() {
 
 void CDeviceFileJobReadDvd::callCBM3() {
     if (mHandle != nullptr) {
-        mHandle->call(CBM_3);
+        mHandle->call(CBM_FAILED);
     }
     CDeviceFile::removeFileJob(this);
 }

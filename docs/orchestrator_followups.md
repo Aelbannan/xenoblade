@@ -8361,3 +8361,11 @@ Open:
 - CPartsChangeMan was two classes: the manager of the spawn points is CfPopManager with CfPopPoint (name-guess). The file is renamed later with the other files.
 - Four local declarations of the event sequence functions with a wrong return type replaced by EvtSeqApi.hpp. Further gotos replaced by real control flow, item records typed.
 - Held: the comment sweep of round 6. Some comments said a change of form changes the code without a measurement.
+
+## Batch 113 (2026-12-25, lane w9): last placeholder names in monolib core, device and lib
+
+- CView, CViewFrame, CLibHbm, CGXCache, CEventFile, CDeviceVI, LODSwing, CWalker, EffectScene, CfTFile and CfNandManager: members, flags and messages named from their use. Guesses are marked.
+- setHbmActiveFlag is now setHomeIgnored: true switches the HOME button off.
+- CBM_DONE and CBM_FAILED are guesses from CFileHandle::call.
+- Removed: two static members of CLibHbm and one CDeviceVI function that were declared but defined nowhere.
+- Members that are only cleared or never used stay unnamed.

@@ -1057,7 +1057,7 @@ bool cf::CfRes::onFileEventDone(CEventFile* evt, u32 field) {
         for (u32 idx = 3; n > 0; idx++, n--) {
             ResInfoEntry* entry = (idx < 0x82 && idx <= 0x81) ? table : 0;
             if ((u32)entry->mFile == field) {
-                if (evt->unk0 == 1) {
+                if (evt->mResult == CBM_DONE) {
                     entry->mFlags = (entry->mFlags & 0xFFFFFFAEu) | 2;
                     entry->mFile = 0;
                     if (entry->mInfo != 0) {

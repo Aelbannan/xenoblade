@@ -8,7 +8,7 @@
 #include <revolution/GX.h>
 #include <revolution/VI.h>
 
-//size: 0x2c4 (retail __ct stw 704 = 0x2C0 unk2C0, ends 0x2C4)
+//size: 0x2C8
 // IErrorWii is a private base, as in CLibCri: MWCC lists only public bases in the
 // RTTI base list, and retail's list for CDeviceVI has no IErrorWii entry.
 class CDeviceVI : public CDeviceBase, IErrorWii {
@@ -17,12 +17,12 @@ public:
     virtual ~CDeviceVI();
     static CDeviceVI* getInstance();
 
-    static void setFlag4(bool state);
-    static bool checkFlag4();
+    static void setNoRetraceWait(bool state);
+    static bool isNoRetraceWait();
     static bool checkFlag2();
     static bool isRunningNoFlag2();
-    static void setFlag0(bool state);
-    static bool checkFlag0();
+    static void setBlack(bool state);
+    static bool isBlack();
 
     static void setGammaValue(u32 gamma);
     static GXRenderModeObj* getRenderModeObj();
@@ -47,15 +47,14 @@ public:
     virtual bool wkStandbyLogout();
     static void setUseStaticHandle(bool state);
     static bool usingStaticHandle();
-    void func_80448E88();
     virtual void errorWiiCB();
 
-    static bool unkInline1();
+    static bool hasError();
     static void copyEfb(u32 index);
     void setNextFrameBuffer();
     static void cb(CDeviceVICb::VICallback callback);
     static void setupRenderMode2(GXRenderModeObj* pRenderMode, u32 viWidth);
-    void unkInline3(u32 index, u32 val);
+    void setFrameBuffer(u32 index, u32 address);
 
     static inline CDeviceVI* create(const char* pName, CWorkThread* pParent){
         CDeviceVI* device = new (CWorkThreadSystem::getWorkMem()) CDeviceVI(pName, pParent);
@@ -89,22 +88,22 @@ public:
     u16 mViWidth; //0x27C
     u16 mViHeight; //0x27E
     u8* mXfbBuffersPtr; //0x280
-    u32 unk284;
+    u32 mXfbCount; //0x284
     void* mFrameBufferPtrArray[3]; //0x288 (XFB frame buffer addresses; written via (void*) casts)
-    u32 unk294;
-    u32 unk298;
-    u32 unk29C;
-    ml::CPnt16 unk2A0;
-    u32 unk2A4;
+    u32 mCurXfb; //0x294 frame buffer shown next
+    u32 mPrevXfb; //0x298
+    u32 mXfbSize; //0x29C size of one frame buffer
+    ml::CPnt16 mOverscan; //0x2A0 of the base render mode
+    u32 mLastRetraceCount; //0x2A4 retrace count at the end of the last frame
     u32 mVisPerFrame; //0x2A8
-    u32 unk2AC;
+    u32 mFrameRetraces; //0x2AC retraces the last frame took
     u32 mNewVisPerFrame; //0x2B0
     u8 unk2B4; //padding?
     u8 unk2B5;
     u8 unk2B6[2]; //padding?
     u32 mTargetFramerate; //0x2B8
     float mSecPerFrame; //0x2BC
-    u32 unk2C0; //0x2C0
+    u32 mRenderModeId; //0x2C0
     u32 unk2C4; //0x2C4 (retail allocates sizeof 0x2C8)
 
     //General screen dimensions
@@ -127,12 +126,12 @@ public:
 
 private:
     enum Flags{
-        VI_FLAG_0 = 0,
+        VI_FLAG_BLACK = 0,
         VI_FLAG_1 = 1,
         VI_FLAG_2 = 2,
-        VI_FLAG_3 = 3,
-        VI_FLAG_4 = 4,
-        VI_FLAG_31 = 31
+        VI_FLAG_MODE_CHANGED = 3,
+        VI_FLAG_NO_RETRACE_WAIT = 4,
+        VI_FLAG_ERROR = 31
     };
 
     //Custom tv format/scan mode enums for the render mode table
@@ -183,7 +182,7 @@ private:
     static CDeviceVI* spInstance;
     static const VIGamma gammaLevels[];
     static GXRenderModeObj* renderModes[];
-    static ml::CPnt16 lbl_8065A6B8[];
+    static ml::CPnt16 overscans[]; // overscan of each entry of renderModes
     static bool sUseStaticHandle;
 };
 

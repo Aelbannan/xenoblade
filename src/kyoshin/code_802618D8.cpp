@@ -165,7 +165,7 @@ void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y) {
         f32 left;
         CGXCache* cache =
             CDeviceGX::getCacheInstance();
-        s16 cacheWidth = cache->rect4B8.mSize.x;
+        s16 cacheWidth = cache->mViewArea.mSize.x;
         renderWidth =
             static_cast<f32>(CDeviceVI::getRenderModeObj()->fbWidth);
         s16* rect = cache->getSubRectPtr();
@@ -173,7 +173,7 @@ void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y) {
         f32 right = static_cast<f32>(cacheWidth) * rectRatio;
 
         cache = CDeviceGX::getCacheInstance();
-        cacheWidth = cache->rect4B8.mSize.x;
+        cacheWidth = cache->mViewArea.mSize.x;
         renderWidth =
             static_cast<f32>(CDeviceVI::getRenderModeObj()->fbWidth);
         rect = cache->getSubRectPtr();
@@ -183,7 +183,7 @@ void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y) {
         // Reload cacheInstance like the right→left transition so MWCC emits
         // the interleaved lwz r30 + lha height into the left float convert.
         cache = CDeviceGX::getCacheInstance();
-        s16 cacheHeight = cache->rect4B8.mSize.y;
+        s16 cacheHeight = cache->mViewArea.mSize.y;
         renderWidth =
             static_cast<f32>(CDeviceVI::getRenderModeObj()->efbHeight);
         rect = cache->getSubRectPtr();
@@ -191,7 +191,7 @@ void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y) {
         bottom = static_cast<f32>(cacheHeight) * rectRatioBottom;
 
         cache = CDeviceGX::getCacheInstance();
-        cacheHeight = cache->rect4B8.mSize.y;
+        cacheHeight = cache->mViewArea.mSize.y;
         renderWidth =
             static_cast<f32>(CDeviceVI::getRenderModeObj()->efbHeight);
         rect = cache->getSubRectPtr();

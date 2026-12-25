@@ -45,7 +45,7 @@ CGame::CGame(const char* pName, CWorkThread* pParent) :
     mPrevBgmSpeed(1.0f),
     mPauseRefCount(0) {
     spInstance = this;
-    CLibHbm::setHbmActiveFlag(1);
+    CLibHbm::setHomeIgnored(1);
     CWorkSystem::setExitFunc(&onExit);
     wkSetEvent(EVT_4);
     CDeviceVI::isTvFormatPal();
@@ -58,7 +58,7 @@ inline bool CWorkThread::wkStandbyExceptionRetry(WORK_ID wid) { return true; }
 
 CGame::~CGame() {
     CWorkSystem::setExitFunc(0);
-    CLibHbm::setHbmActiveFlag(0);
+    CLibHbm::setHomeIgnored(0);
     spInstance = 0;
 }
 

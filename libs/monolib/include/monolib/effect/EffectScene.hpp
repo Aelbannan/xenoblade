@@ -58,7 +58,7 @@ struct EffectScene {
         struct {
             s16 mParentIndex;
             union {
-                u16 field_0x06;      // flags bitfield
+                u16 mStateFlags;      // flags bitfield
                 SceneFlagBits flags;
             };
         };

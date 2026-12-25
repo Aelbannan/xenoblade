@@ -493,7 +493,7 @@ void CPackItem::setupHashTable() {
    On failure, sets mFileReadFailed to move the state machine past the file-open phase. */
 bool CPackItem::OnFileEvent(CEventFile* pEventFile){
     if(pEventFile->mFileHandle == mFileHandle){
-        if(pEventFile->unk0 == 1){
+        if(pEventFile->mResult == CBM_DONE){
             void* data = mFileHandle->mData;
             mFileHandle->mData = nullptr;
             mPackHeader = static_cast<PackHeader*>(data);
@@ -600,7 +600,7 @@ bool CArcItem::findFileEntry(const char* pPath, void** pOutStartAddr, u32* pOutL
 
 bool CArcItem::OnFileEvent(CEventFile* pEventFile){
     if(pEventFile->mFileHandle == mFileHandle){
-        if(pEventFile->unk0 == true){
+        if(pEventFile->mResult == CBM_DONE){
             mFileBuffer = mFileHandle->getData();
             if(!ARCInitHandle(mFileBuffer, &mArcHandle)){
                 mFileReadFailed = 1;

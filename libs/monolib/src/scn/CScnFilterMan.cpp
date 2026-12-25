@@ -82,7 +82,7 @@ void CScnFilterMan::preRender() {
         return;
     }
     CDeviceGX::getCacheInstance()->resetGXStateA();
-    CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 5, 0, 1);
+    CDeviceGX::getCacheInstance()->setBlend(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR, 1);
     sortByState();
 
     for (reslist<CScnFilter*>::iterator it = mFilterList.begin(); it != mFilterList.end(); it++) {

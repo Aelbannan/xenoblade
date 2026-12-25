@@ -7,11 +7,11 @@
 CViewFrame::CViewFrame() {
     mOwner = nullptr;
     mGrabbed = HIT_NONE;
-    unk3C = 0.0f;
-    unk40 = 0.0f;
-    unk44 = 0.0f;
-    unk48 = 0.0f;
-    unk4C = 0.0f;
+    mGrabRight = 0.0f;
+    mGrabLeft = 0.0f;
+    mGrabTop = 0.0f;
+    mGrabBottom = 0.0f;
+    mGrabSplit = 0.0f;
     mBorder = 4;
     mFrameColor.r = 0.5f;
     mFrameColor.g = 0.5f;
@@ -21,10 +21,10 @@ CViewFrame::CViewFrame() {
     mTitleColor.g = 0.8f;
     mTitleColor.b = 0.8f;
     mTitleColor.a = 1.0f;
-    mColor28.r = 0.4f;
-    mColor28.g = 0.5f;
-    mColor28.b = 0.6f;
-    mColor28.a = 1.0f;
+    mTitleBarColor.r = 0.4f;
+    mTitleBarColor.g = 0.5f;
+    mTitleBarColor.b = 0.6f;
+    mTitleBarColor.a = 1.0f;
     mDragPos.x = 0;
     mDragPos.y = 0;
     mContent.x = 0;
@@ -86,7 +86,7 @@ inline ml::CPnt16 CViewFrame::getFrameSize() const {
 }
 
 // Moves or resizes the owner view after the pointer, depending on the part that was grabbed.
-int CViewFrame::CView_UnkVirtualFunc1(const CViewPointer* pointer) {
+int CViewFrame::onPointerDrag(const CViewPointer* pointer) {
     if (mGrabbed == HIT_NONE) {
         return 0;
     }
@@ -94,42 +94,42 @@ int CViewFrame::CView_UnkVirtualFunc1(const CViewPointer* pointer) {
     ml::CPnt16 pos = pointer->mPos - mOwner->getParentView()->getScreenFramePos();
     ml::CRect16 rect = mOwner->getFrameRect();
 
-    if (!(mOwner->unk27C & CView::STYLE_NO_MOVE) && mGrabbed == HIT_MOVE) {
+    if (!(mOwner->mStyleFlags & CView::STYLE_NO_MOVE) && mGrabbed == HIT_MOVE) {
         rect.mPos += pointer->mPos - mDragPos;
     }
 
-    if (!(mOwner->unk27C & CView::STYLE_NO_RESIZE) &&
+    if (!(mOwner->mStyleFlags & CView::STYLE_NO_RESIZE) &&
         (mGrabbed == HIT_LEFT || mGrabbed == HIT_TOP_LEFT || mGrabbed == HIT_BOTTOM_LEFT)) {
-        rect.mSize.x -= (pos.x - rect.mPos.x) - unk40;
-        rect.mPos.x = pos.x - unk40;
+        rect.mSize.x -= (pos.x - rect.mPos.x) - mGrabLeft;
+        rect.mPos.x = pos.x - mGrabLeft;
         if (rect.mSize.x < 8) {
             s16 diff = 8 - rect.mSize.x;
             rect.mSize.x += diff;
             rect.mPos.x -= diff;
         }
     }
-    if (!(mOwner->unk27C & CView::STYLE_NO_RESIZE) &&
+    if (!(mOwner->mStyleFlags & CView::STYLE_NO_RESIZE) &&
         (mGrabbed == HIT_TOP || mGrabbed == HIT_TOP_RIGHT || mGrabbed == HIT_TOP_LEFT)) {
-        s16 delta = (pos.y - rect.mPos.y) - (int)unk44;
+        s16 delta = (pos.y - rect.mPos.y) - (int)mGrabTop;
         rect.mSize.y -= delta;
-        rect.mPos.y = pos.y - unk44;
+        rect.mPos.y = pos.y - mGrabTop;
         if (rect.mSize.y < 8) {
             s16 diff = 8 - rect.mSize.y;
             rect.mSize.y += diff;
             rect.mPos.y -= diff;
         }
     }
-    if (!(mOwner->unk27C & CView::STYLE_NO_RESIZE) &&
+    if (!(mOwner->mStyleFlags & CView::STYLE_NO_RESIZE) &&
         (mGrabbed == HIT_RIGHT || mGrabbed == HIT_TOP_RIGHT || mGrabbed == HIT_BOTTOM_RIGHT)) {
-        rect.mSize.x += (pos.x - rect.getRight()) - unk3C;
+        rect.mSize.x += (pos.x - rect.getRight()) - mGrabRight;
         if (rect.mSize.x < 8) {
             s16 diff = 8 - rect.mSize.x;
             rect.mSize.x += diff;
         }
     }
-    if (!(mOwner->unk27C & CView::STYLE_NO_RESIZE) &&
+    if (!(mOwner->mStyleFlags & CView::STYLE_NO_RESIZE) &&
         (mGrabbed == HIT_BOTTOM || mGrabbed == HIT_BOTTOM_RIGHT || mGrabbed == HIT_BOTTOM_LEFT)) {
-        rect.mSize.y += (pos.y - rect.getBottom()) - unk48;
+        rect.mSize.y += (pos.y - rect.getBottom()) - mGrabBottom;
         if (rect.mSize.y < 8) {
             s16 diff = 8 - rect.mSize.y;
             rect.mSize.y += diff;
@@ -141,10 +141,10 @@ int CViewFrame::CView_UnkVirtualFunc1(const CViewPointer* pointer) {
     if (mOwner->hasSplitViews()) {
         pos = pointer->mPos - mOwner->getScreenPos();
         if (mGrabbed == HIT_SPLIT_VERTICAL) {
-            mOwner->setSplitLine(pos.y - unk4C);
+            mOwner->setSplitLine(pos.y - mGrabSplit);
         }
         if (mGrabbed == HIT_SPLIT_HORIZONTAL) {
-            mOwner->setSplitLine(pos.x - unk4C);
+            mOwner->setSplitLine(pos.x - mGrabSplit);
         }
     }
 
@@ -192,7 +192,7 @@ bool CViewFrame::render(CView* pParent) {
     return true;
 }
 
-// Draws the title bar (a gradient in mColor28, grey unless the view is current) with the view's
+// Draws the title bar (a gradient in mTitleBarColor, grey unless the view is current) with the view's
 // name, and the border around it.
 void CViewFrame::drawTitle(CDrawGX* draw) {
     s16 width = mOwner->getFrameWidth();
@@ -202,7 +202,7 @@ void CViewFrame::drawTitle(CDrawGX* draw) {
     s16 w = rect.mSize.x;
     s16 h = rect.mSize.y;
 
-    ml::CCol4 col = mColor28;
+    ml::CCol4 col = mTitleBarColor;
     if (mOwner->hasCurrent()) {
         float lum = col.r * 0.298912f + col.g * 0.586611f + col.b * 0.114477f;
         col.r = lum;
@@ -390,7 +390,7 @@ inline bool CViewFrame::isInsideSplitVertical(const ml::CPnt16& pos) const {
     if (!mOwner->getSplitFrameFlag()) {
         return false;
     }
-    if (mOwner->unk278 & CView::STATE_SPLIT_FIXED) {
+    if (mOwner->mStateFlags & CView::STATE_SPLIT_FIXED) {
         return false;
     }
     ml::CRect16 rect = mOwner->checkSplitActive()->getScreenRect();
@@ -406,7 +406,7 @@ inline bool CViewFrame::isInsideSplitHorizontal(const ml::CPnt16& pos) const {
     if (mOwner->getSplitFrameFlag()) {
         return false;
     }
-    if (mOwner->unk278 & CView::STATE_SPLIT_FIXED) {
+    if (mOwner->mStateFlags & CView::STATE_SPLIT_FIXED) {
         return false;
     }
     ml::CRect16 rect = mOwner->checkSplitActive()->getScreenRect();
@@ -424,23 +424,23 @@ int CViewFrame::hitTestFrame(const CViewPointer* pointer) const {
     if (mOwner->isFrameVisible()) {
         if (mOwner->isMoveAnywhere() && isInsideMoveArea(rect, pointer->mPos)) {
             hit = HIT_MOVE;
-        } else if (!(mOwner->unk27C & CView::STYLE_NO_RESIZE) && isInsideTopRight(rect, pointer->mPos)) {
+        } else if (!(mOwner->mStyleFlags & CView::STYLE_NO_RESIZE) && isInsideTopRight(rect, pointer->mPos)) {
             hit = HIT_TOP_RIGHT;
-        } else if (!(mOwner->unk27C & CView::STYLE_NO_RESIZE) && isInsideTopLeft(rect, pointer->mPos)) {
+        } else if (!(mOwner->mStyleFlags & CView::STYLE_NO_RESIZE) && isInsideTopLeft(rect, pointer->mPos)) {
             hit = HIT_TOP_LEFT;
-        } else if (!(mOwner->unk27C & CView::STYLE_NO_RESIZE) && isInsideBottomRight(rect, pointer->mPos)) {
+        } else if (!(mOwner->mStyleFlags & CView::STYLE_NO_RESIZE) && isInsideBottomRight(rect, pointer->mPos)) {
             hit = HIT_BOTTOM_RIGHT;
-        } else if (!(mOwner->unk27C & CView::STYLE_NO_RESIZE) && isInsideBottomLeft(rect, pointer->mPos)) {
+        } else if (!(mOwner->mStyleFlags & CView::STYLE_NO_RESIZE) && isInsideBottomLeft(rect, pointer->mPos)) {
             hit = HIT_BOTTOM_LEFT;
-        } else if (!(mOwner->unk27C & CView::STYLE_NO_RESIZE) && isInsideLeft(rect, pointer->mPos)) {
+        } else if (!(mOwner->mStyleFlags & CView::STYLE_NO_RESIZE) && isInsideLeft(rect, pointer->mPos)) {
             hit = HIT_LEFT;
-        } else if (!(mOwner->unk27C & CView::STYLE_NO_RESIZE) && isInsideRight(rect, pointer->mPos)) {
+        } else if (!(mOwner->mStyleFlags & CView::STYLE_NO_RESIZE) && isInsideRight(rect, pointer->mPos)) {
             hit = HIT_RIGHT;
-        } else if (!(mOwner->unk27C & CView::STYLE_NO_RESIZE) && isInsideTop(rect, pointer->mPos)) {
+        } else if (!(mOwner->mStyleFlags & CView::STYLE_NO_RESIZE) && isInsideTop(rect, pointer->mPos)) {
             hit = HIT_TOP;
-        } else if (!(mOwner->unk27C & CView::STYLE_NO_RESIZE) && isInsideBottom(rect, pointer->mPos)) {
+        } else if (!(mOwner->mStyleFlags & CView::STYLE_NO_RESIZE) && isInsideBottom(rect, pointer->mPos)) {
             hit = HIT_BOTTOM;
-        } else if (!(mOwner->unk27C & CView::STYLE_NO_RESIZE) && isInsideMoveArea(rect, pointer->mPos)) {
+        } else if (!(mOwner->mStyleFlags & CView::STYLE_NO_RESIZE) && isInsideMoveArea(rect, pointer->mPos)) {
             hit = HIT_MOVE;
         } else if (isInsideSplitVertical(pointer->mPos)) {
             hit = HIT_SPLIT_VERTICAL;
@@ -467,7 +467,7 @@ int CViewFrame::updatePointerShape(const CViewPointer* pointer) {
 }
 
 // Pointer press: remembers the grabbed part and the pointer's distance to each edge.
-int CViewFrame::CView_UnkVirtualFunc9(const CViewPointer* pointer) {
+int CViewFrame::onPointerPress(const CViewPointer* pointer) {
     if (pointer->mType != 1) {
         return 0;
     }
@@ -475,17 +475,17 @@ int CViewFrame::CView_UnkVirtualFunc9(const CViewPointer* pointer) {
     mGrabbed = hitTestFrame(pointer);
 
     ml::CPnt16 pos = pointer->mPos - mOwner->getScreenFrameRect().mPos;
-    unk40 = pos.x;
-    unk44 = pos.y;
-    unk3C = pos.x - mOwner->getFrameWidth();
-    unk48 = pos.y - mOwner->getFrameHeight();
+    mGrabLeft = pos.x;
+    mGrabTop = pos.y;
+    mGrabRight = pos.x - mOwner->getFrameWidth();
+    mGrabBottom = pos.y - mOwner->getFrameHeight();
 
     if (mOwner->hasSplitViews()) {
         pos = pointer->mPos - mOwner->getScreenPos();
         if (mOwner->getSplitFrameFlag()) {
-            unk4C = pos.y - mOwner->getSplitLine();
+            mGrabSplit = pos.y - mOwner->getSplitLine();
         } else {
-            unk4C = pos.x - mOwner->getSplitLine();
+            mGrabSplit = pos.x - mOwner->getSplitLine();
         }
     }
 
@@ -493,7 +493,7 @@ int CViewFrame::CView_UnkVirtualFunc9(const CViewPointer* pointer) {
     return mGrabbed < HIT_NONE;
 }
 
-int CViewFrame::CView_UnkVirtualFunc8() {
+int CViewFrame::onPointerRelease() {
     mGrabbed = HIT_NONE;
     return 0;
 }

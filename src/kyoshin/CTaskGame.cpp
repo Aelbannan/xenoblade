@@ -165,7 +165,7 @@ void CTaskGame::Init(){
         CTaskGame_setLoadScreen(1, 1);
         mMoveFunc = &CTaskGame::moveTeardown;
     } else {
-        CLibHbm::setHbmActiveFlag(true);
+        CLibHbm::setHomeIgnored(true);
 
         CTaskGamePic* pic1 = CTaskGamePic::create(this, mScene);
         mStrapPicA = pic1;
@@ -391,7 +391,7 @@ void CTaskGame::moveTeardown() {
 // Start the save data checks with the HOME menu locked.
 void CTaskGame::moveNandReset() {
     CWorkSystem::setSaveLoadInvalidReset(true);
-    CLibHbm::setHbmActiveFlag(false);
+    CLibHbm::setHomeIgnored(false);
     CLibHbm::setHbmStopFlag(true);
     CDeviceFile::setDriveCheck(0);
     mFlags.set(0x200000);
@@ -603,7 +603,7 @@ void CTaskGame::moveClrErrWin2() {
 void CTaskGame::moveShowTitle() {
     CWorkSystem::setSaveLoadInvalidReset(false);
     CLibHbm::setHbmStopFlag(false);
-    CLibHbm::setHbmActiveFlag(false);
+    CLibHbm::setHomeIgnored(false);
     CDeviceFile::setDriveCheck(1);
     mFlags.reset(0x200000);
     gMoveHookFlag = 1;
@@ -793,7 +793,7 @@ void CTaskGame::moveStartMission() {
         mReqScriptName = "";
         mReqScriptNameIndex = 0;
     }
-    CLibHbm::setHbmActiveFlag(false);
+    CLibHbm::setHomeIgnored(false);
     cf::CTaskGameCf::create(this, 0);
     gmPauseFlags |= 0x10000000;
     if ((int)mStartMode == 1) {

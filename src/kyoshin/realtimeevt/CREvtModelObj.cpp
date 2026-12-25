@@ -737,9 +737,9 @@ void CREvtModelObj::load() {
 
 bool CREvtModelObj::OnFileEvent(CEventFile* pEvent) {
     if (pEvent->mFileHandle == mFileHandle) {
-        if (pEvent->unk0 == 1) {
+        if (pEvent->mResult == CBM_DONE) {
             mAllocData = static_cast<u8*>(mFileHandle->getData());
-            mFileId = pEvent->field_14;
+            mFileId = pEvent->mLength;
         } else {
             setFlag(4);
         }
@@ -748,7 +748,7 @@ bool CREvtModelObj::OnFileEvent(CEventFile* pEvent) {
     }
 
     if (pEvent->mFileHandle == mFileHandle2) {
-        if (pEvent->unk0 == 1) {
+        if (pEvent->mResult == CBM_DONE) {
             mAllocData2 = static_cast<u8*>(mFileHandle2->getData());
         } else {
             setFlag(4);
@@ -758,7 +758,7 @@ bool CREvtModelObj::OnFileEvent(CEventFile* pEvent) {
     }
 
     if (pEvent->mFileHandle == sWeaponEffectFile) {
-        if (pEvent->unk0 == 1) {
+        if (pEvent->mResult == CBM_DONE) {
             sWeaponEffectData = sWeaponEffectFile->getData();
             gEffectSystem.EffSched_LoadRes(sWeaponEffectData);
         }

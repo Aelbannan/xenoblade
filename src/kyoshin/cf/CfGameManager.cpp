@@ -2276,7 +2276,7 @@ cf::CfObject* cf::CfGameManager::createObjByName(const char* name, u16 row) {
 cf::CfObject* cf::CfGameManager::createObjByKey(u32 modelKey, u32 motionKey) {
     CfTFile* file = cf::CfGameManager::getInstance()->getManagerObjectA8();
     cf::CfObject* result = nullptr;
-    if (!file->isFlag82C()) {
+    if (!file->isLoadFailed()) {
         TextEntry* model = file->findEntryByKey(modelKey);
         TextEntry* motion = file->findEntryByKey(motionKey);
         if (model != nullptr && model->hash != 0) {
@@ -2297,7 +2297,7 @@ cf::CfObject* cf::CfGameManager::createObjByKey(u32 modelKey, u32 motionKey) {
 cf::CfObject* cf::CfGameManager::createMapEffect(u32 effectId, u32 unused) {
     CfTFile* file = cf::CfGameManager::getInstance()->getManagerObjectA8();
     cf::CfObject* result = nullptr;
-    if (!file->isFlag82C() &&
+    if (!file->isLoadFailed() &&
         file->firstEntry3() != nullptr) {
         u32 packed = CfRes_packThreeFields(12, gmMapId,
                                            gmAreaId);
@@ -3465,14 +3465,14 @@ void cf::CfGameManager::requestEventFile(u32 mapId, u32 areaId, u32 eventId, boo
     CfTFile* file = isEvent ? mgr->mFiles[1] : mgr->mFiles[0];
 
     bool loaded = false;
-    if (file->isFileIdle() && file->mField830 == key) {
+    if (file->isFileIdle() && file->mToken == key) {
         loaded = true;
     }
     if (loaded && isEvent) {
         pushSceneCommand(10, isEvent, key, nullptr, 0);
     } else {
         bool loading = false;
-        if (file->mFile != nullptr && file->mField830 == key) {
+        if (file->mFile != nullptr && file->mToken == key) {
             loading = true;
         }
         if (!loading) {

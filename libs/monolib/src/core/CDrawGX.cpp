@@ -253,7 +253,7 @@ void CDrawGX::begin(u32 primType, u32 vertCount){
 
     GXBegin((GXPrimitive)mPrimitive, GX_VTXFMT0, mVerts);
 
-    mZPos = (s16)CDeviceGX::getCacheInstance()->scaleRingWidth(unk1C);
+    mZPos = (s16)CDeviceGX::getCacheInstance()->scaleDepth(unk1C);
     mVertCount = 0;
 
     setFlag(FLAG_INITIALIZED, true);

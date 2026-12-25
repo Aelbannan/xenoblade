@@ -908,7 +908,7 @@ void CMiniMap::createClockPanes() {
 // ============================================================================
 bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
-        if (pEventFile->unk0 == 1) {
+        if (pEventFile->mResult == CBM_DONE) {
         CLayoutRegionScope guard(&m824);
         // Take the loaded buffer, then clear the handle's data pointer before
         // building the accessor (retail order).

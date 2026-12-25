@@ -921,10 +921,10 @@ void cf::CTaskREvent::viBeginFrame() {
 bool cf::CTaskREvent::OnFileEvent(CEventFile* pEventFile) {
     if (pEventFile->mFileHandle == mCheckFile) {
         mCheckFile = 0;
-        if (pEventFile->unk0 == 1) {
+        if (pEventFile->mResult == CBM_DONE) {
             EvtSeqDecode(pEventFile->mName,
-                               static_cast<EvtSeqData*>(pEventFile->field_10), 0x8000);
-            EvtSeqData* buf = static_cast<EvtSeqData*>(pEventFile->field_10);
+                               static_cast<EvtSeqData*>(pEventFile->mData), 0x8000);
+            EvtSeqData* buf = static_cast<EvtSeqData*>(pEventFile->mData);
             CREvtModelParam* found = 0;
             buf->FindRecord(EvtSeqData::RECORD_MODEL, found);
             if (found != 0) {

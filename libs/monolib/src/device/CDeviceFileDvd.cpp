@@ -96,12 +96,12 @@ bool CDeviceFileDvd::transState0() {
 
     int entrynum = DVDConvertPathToEntrynum(job->getFilename());
     if (entrynum < 0) {
-        handle->call(CBM_3);
+        handle->call(CBM_FAILED);
         cancelCurrent();
         return false;
     }
     if (!DVDFastOpen(entrynum, &job->mDvdFileInfo)) {
-        handle->call(CBM_3);
+        handle->call(CBM_FAILED);
         cancelCurrent();
         return false;
     }
@@ -144,7 +144,7 @@ bool CDeviceFileDvd::transState3() {
         mFileOpen = false;
         if (status != DVD_STATE_IDLE) {
             handle->mReadSize = 0;
-            handle->call(CBM_3);
+            handle->call(CBM_FAILED);
             cancelCurrent();
             return false;
         }
@@ -177,10 +177,10 @@ bool CDeviceFileDvd::transState3() {
 
         job->mHandle->mReadSize = 0;
         if (status != DVD_STATE_FATAL) {
-            job->mHandle->call(CBM_3);
+            job->mHandle->call(CBM_FAILED);
             cancelCurrent();
         } else {
-            job->mHandle->call(CBM_3);
+            job->mHandle->call(CBM_FAILED);
             cancelCurrent();
         }
         return false;
@@ -202,7 +202,7 @@ inline bool CDeviceFileDvd::startRead() {
                           handle->mReadOffset, nullptr, 2)) {
         DVDClose(&job->mDvdFileInfo);
         mFileOpen = false;
-        handle->call(CBM_3);
+        handle->call(CBM_FAILED);
         cancelCurrent();
         return false;
     }

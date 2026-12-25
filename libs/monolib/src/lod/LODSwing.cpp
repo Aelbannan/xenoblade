@@ -64,13 +64,13 @@ void LOD::LODSwing::initLodState() {
     }
 
     // Tail fields: blend limits, frame step and the 10-frame reset counter.
-    field_0x1200 = 0.3f;
-    field_0x1204 = 0.1f;
-    field_0x1208 = 0.6f;
+    mPowerRange = 0.3f;
+    mPowerMin = 0.1f;
+    mPower = 0.6f;
     mPlaySpeed = 1.0f;
-    field_0x1210 = 1.0f;
-    field_0x1214 = 10.0f;
-    field_0x1218 = 10.0f;
+    mStep = 1.0f;
+    mChangeInterval = 10.0f;
+    mChangeTimer = 10.0f;
     mVariation = 0xa;
 }
 
@@ -79,26 +79,26 @@ void LOD::LODSwing::isLodActive(int flags, f32 scale) { advanceLodAnim(flags, sc
 void LOD::LODSwing::setVariation(int type) {
     mVariation = type;
     if (type == 0) {
-        field_0x1200 = 0.0f;
-        field_0x1204 = 0.0f;
-        field_0x1208 = 0.0f;
+        mPowerRange = 0.0f;
+        mPowerMin = 0.0f;
+        mPower = 0.0f;
         return;
     }
     if (type == 1) {
-        field_0x1200 = 0.3f;
-        field_0x1204 = 0.1f;
-        field_0x1208 = 0.3f;
+        mPowerRange = 0.3f;
+        mPowerMin = 0.1f;
+        mPower = 0.3f;
         return;
     }
     if (type == 2) {
-        field_0x1200 = 0.5f;
-        field_0x1204 = 0.1f;
-        field_0x1208 = 0.5f;
+        mPowerRange = 0.5f;
+        mPowerMin = 0.1f;
+        mPower = 0.5f;
         return;
     }
-    field_0x1200 = 1.5f;
-    field_0x1204 = 0.5f;
-    field_0x1208 = 1.5f;
+    mPowerRange = 1.5f;
+    mPowerMin = 0.5f;
+    mPower = 1.5f;
 }
 
 // Advance the animation by `scale`; when the countdown runs
@@ -107,14 +107,12 @@ void LOD::LODSwing::setVariation(int type) {
 
 void LOD::LODSwing::advanceLodAnim(int flags, f32 scale) {
     f32 step = mPlaySpeed * scale;
-    field_0x1210 = step;
-    f32 counter = field_0x1218 - step;
-    field_0x1218 = counter;
+    mStep = step;
+    f32 counter = mChangeTimer - step;
+    mChangeTimer = counter;
     if (counter <= 0.0f) {
-        // Randomize the countdown (0..999 / 1000 of the 0x1214 range) and the
-        // 0x1208 element (blend 0x1200 / 0x1204 by a 0..19 / 20 factor).
-        field_0x1218 = field_0x1214 * ((rand() % 1000) / 1000.0f);
-        field_0x1208 = field_0x1200 * ((rand() % 20) / 20.0f) + field_0x1204;
+        mChangeTimer = mChangeInterval * ((rand() % 1000) / 1000.0f);
+        mPower = mPowerRange * ((rand() % 20) / 20.0f) + mPowerMin;
     }
     if (flags & 0x8) {
         for (int i = 0; i < 8; i++) {
@@ -146,10 +144,10 @@ void LOD::LODSwing::updateLodWalk(LODWanderPoint* e) {
     ml::CVec3 tmp;
 
     f32 push, turnY, turnZ;
-    push = 0.11f * (field_0x1208 * (0.002f * (rand() % 500)));
-    turnZ = field_0x1210 * (0.002f * (rand() % 500) - 0.5f);
-    turnY = field_0x1210 * (0.002f * (rand() % 500) - 0.5f);
-    f32 f0 = field_0x1210 * (0.002f * (rand() % 500) - 0.5f);
+    push = 0.11f * (mPower * (0.002f * (rand() % 500)));
+    turnZ = mStep * (0.002f * (rand() % 500) - 0.5f);
+    turnY = mStep * (0.002f * (rand() % 500) - 0.5f);
+    f32 f0 = mStep * (0.002f * (rand() % 500) - 0.5f);
 
     tmp.x = f0;
     tmp.y = turnY;
@@ -162,7 +160,7 @@ void LOD::LODSwing::updateLodWalk(LODWanderPoint* e) {
     t.y = e->mDir.y * push;
     t.x = e->mDir.x * push;
     t.z = e->mDir.z * push;
-    nw4r::math::VEC3Scale(tmp3, t, 0.033333335f * field_0x1210);
+    nw4r::math::VEC3Scale(tmp3, t, 0.033333335f * mStep);
     nw4r::math::VEC3Add(e->mVel, e->mVel, tmp3);
 
     // Pull back when far from the origin.
@@ -170,14 +168,14 @@ void LOD::LODSwing::updateLodWalk(LODWanderPoint* e) {
     f32 mag = PSVECMag(t);
     if (mag >= 0.0001f) {
         f32 s = 0.02f * mag;
-        nw4r::math::VEC3Scale(tmp3, t, field_0x1210 * (1.0f / mag * s));
+        nw4r::math::VEC3Scale(tmp3, t, mStep * (1.0f / mag * s));
         nw4r::math::VEC3Add(e->mVel, e->mVel, tmp3);
     }
 
     // Move, then damp the velocity.
-    nw4r::math::VEC3Scale(tmp3, e->mVel, field_0x1210);
+    nw4r::math::VEC3Scale(tmp3, e->mVel, mStep);
     nw4r::math::VEC3Add(e->mPos, e->mPos, tmp3);
-    nw4r::math::VEC3Scale(e->mVel, e->mVel, 1.0f - 0.03f * field_0x1210);
+    nw4r::math::VEC3Scale(e->mVel, e->mVel, 1.0f - 0.03f * mStep);
 }
 
 // Moves one three-point chain (elements 0-7) that stands on
@@ -193,11 +191,11 @@ void LOD::LODSwing::updateLodBatch0(LODSwingChain* e, f32 rate) {
     ml::CQuat quat;
     ml::CVec3 axis;
 
-    f32 step = field_0x1210 * rate;
-    f32 push = field_0x1208 * (0.002f * (rand() % 500));
-    rnd.set(field_0x1210 * (0.4f * (0.002f * (rand() % 500) - 0.5f)),
+    f32 step = mStep * rate;
+    f32 push = mPower * (0.002f * (rand() % 500));
+    rnd.set(mStep * (0.4f * (0.002f * (rand() % 500) - 0.5f)),
             0.0f,
-            field_0x1210 * (0.4f * (0.002f * (rand() % 500) - 0.5f)));
+            mStep * (0.4f * (0.002f * (rand() % 500) - 0.5f)));
     nw4r::math::VEC3Add(e->mDir, e->mDir, rnd);
     e->mDir.normalizeSub();
     dir.y = e->mDir.y * push;
@@ -283,11 +281,11 @@ void LOD::LODSwing::updateLodBatch1(LODSwingChain* e, f32 rate) {
     ml::CQuat quat;
     ml::CVec3 axis;
 
-    f32 step = field_0x1210 * rate;
-    f32 push = field_0x1208 * (0.002f * (rand() % 500));
-    rnd.set(field_0x1210 * (0.4f * (0.002f * (rand() % 500) - 0.5f)),
-            field_0x1210 * (0.4f * (0.002f * (rand() % 500) - 0.5f)),
-            field_0x1210 * (0.4f * (0.002f * (rand() % 500) - 0.5f)));
+    f32 step = mStep * rate;
+    f32 push = mPower * (0.002f * (rand() % 500));
+    rnd.set(mStep * (0.4f * (0.002f * (rand() % 500) - 0.5f)),
+            mStep * (0.4f * (0.002f * (rand() % 500) - 0.5f)),
+            mStep * (0.4f * (0.002f * (rand() % 500) - 0.5f)));
     nw4r::math::VEC3Add(e->mDir, e->mDir, rnd);
     e->mDir.normalizeSub();
     dir.y = e->mDir.y * push;
@@ -372,11 +370,11 @@ void LOD::LODSwing::updateLodBatch2(LODSwingChain* e, f32 rate) {
     ml::CQuat quat;
     ml::CVec3 axis;
 
-    f32 step = field_0x1210 * rate;
-    f32 push = field_0x1208 * (0.002f * (rand() % 500));
+    f32 step = mStep * rate;
+    f32 push = mPower * (0.002f * (rand() % 500));
     rnd.set(0.0f,
-            field_0x1210 * (0.4f * (0.002f * (rand() % 500) - 0.5f)),
-            field_0x1210 * (0.4f * (0.002f * (rand() % 500) - 0.5f)));
+            mStep * (0.4f * (0.002f * (rand() % 500) - 0.5f)),
+            mStep * (0.4f * (0.002f * (rand() % 500) - 0.5f)));
     nw4r::math::VEC3Add(e->mDir, e->mDir, rnd);
     e->mDir.normalizeSub();
     dir.y = e->mDir.y * push;

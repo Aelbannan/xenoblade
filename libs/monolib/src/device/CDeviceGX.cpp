@@ -38,7 +38,7 @@ mFilter(VFILTER_NONE){
     cacheInstance = &unk27C;
     mGxHeap = new (CDevice::getDevSys1Handle(), 32) u8[gxHeapSize];
     mGxHeapEndAddr = mGxHeap + gxHeapSize;
-    cacheInstance->unk50C = 0;
+    cacheInstance->mCopyGamma = 0;
     updateVerticalFilter(VFILTER_NONE);
     cacheInstance->clearStubFunc(0);
     setUnk260(1);
@@ -213,7 +213,7 @@ bool CDeviceGX::wkStandbyLogin(){
             GXSetDrawSync(token2);
         }
 
-        cacheInstance->unk50C = 0;
+        cacheInstance->mCopyGamma = 0;
         updateVerticalFilter(VFILTER_NONE);
 
         GXRenderModeObj* renderMode = CDeviceVI::getRenderModeObj();

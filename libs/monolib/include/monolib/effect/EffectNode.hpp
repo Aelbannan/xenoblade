@@ -12,8 +12,8 @@ struct CEffectObj;
 struct EffSrc3 {
     CSchedule* mSchedule;
     CEffectObj* sub; // effect object the node belongs to
-    s16 field_0x08; // pool index of the node to spawn from (-1 = none)
-    u8 field_0x0a;  // 1: second node of a pair
+    s16 mParentIndex; // pool index of the node to spawn from (-1 = none)
+    u8 mIsSecond;  // 1: second node of a pair
 };
 
 // Effect node-chain head embedded in CEffectObj (+0x24): an index-linked list

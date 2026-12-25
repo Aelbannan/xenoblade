@@ -91,7 +91,7 @@ int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, in
                         GX_CC_ONE, GX_CC_ZERO);
     }
 
-    CDeviceGX::getCacheInstance()->updateCmd1Words(1, 0, 2, 0, 0);
+    CDeviceGX::getCacheInstance()->setBlend(GX_BM_BLEND, GX_BL_ZERO, GX_BL_SRCCLR, GX_LO_CLEAR, 0);
     GXInitTexObjFilter(&tex->mTexObj, GX_LINEAR, GX_LINEAR);
     GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);
 
@@ -119,8 +119,7 @@ int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, in
 
         if (count == 0) {
             (*pBuf)->blitRect(&rc, 0, 0);
-            CDeviceGX::getCacheInstance()->updateCmd1Words(0, 4, 5,
-                                       0, 0);
+            CDeviceGX::getCacheInstance()->setBlend(GX_BM_NONE, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR, 0);
             GXInitTexObjFilter(&(*pBuf)->mTexObj, (GXTexFilter)mBlurMinFilter,
                                (GXTexFilter)mBlurMagFilter);
             GXLoadTexObj(&(*pBuf)->mTexObj, GX_TEXMAP0);
@@ -128,8 +127,7 @@ int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, in
                              &ml::CCol4(0.0f, 0.0f, 1.0f, 1.0f));
             (*pBuf)->blitRect(&rc, 0, 0);
         } else {
-            CDeviceGX::getCacheInstance()->updateCmd1Words(0, 4, 5,
-                                       0, 0);
+            CDeviceGX::getCacheInstance()->setBlend(GX_BM_NONE, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR, 0);
             // Draw the previous capture back over the tile before sampling.
             GXInitTexObjFilter(&pBuf[-1]->mTexObj, (GXTexFilter)mBlurMinFilter,
                                (GXTexFilter)mBlurMagFilter);
@@ -140,7 +138,7 @@ int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, in
         }
 
         if (mFourTap == 0) {
-            CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 1, 0, 0);
+            CDeviceGX::getCacheInstance()->setBlend(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR, 0);
             GXInitTexObjFilter(&(*pBuf)->mTexObj, (GXTexFilter)mBlurMinFilter, (GXTexFilter)mBlurMagFilter);
             GXLoadTexObj(&(*pBuf)->mTexObj, GX_TEXMAP0);
             drawTexturedQuad(&rc, &ml::CCol4(1.0f, 1.0f, 1.0f, scale),
@@ -148,24 +146,24 @@ int CScnBloomBase::extractBright(CScnTexWorkMan* work, ExtendedTexObj** bufs, in
             (*pBuf)->blitRect(&rc, 0, 0);
         } else {
             // Four diagonal taps, each added over the previous result.
-            CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 1, 0, 0);
+            CDeviceGX::getCacheInstance()->setBlend(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR, 0);
             GXInitTexObjFilter(&(*pBuf)->mTexObj, (GXTexFilter)mBlurMinFilter, (GXTexFilter)mBlurMagFilter);
             GXLoadTexObj(&(*pBuf)->mTexObj, GX_TEXMAP0);
             drawTexturedQuad(&rc, &ml::CCol4(1.0f, 1.0f, 1.0f, scale),
                              &ml::CCol4(-sx, -sy, 1.0f - sx, 1.0f - sy));
             (*pBuf)->blitRect(&rc, 0, 0);
 
-            CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 1, 0, 0);
+            CDeviceGX::getCacheInstance()->setBlend(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR, 0);
             drawTexturedQuad(&rc, &ml::CCol4(1.0f, 1.0f, 1.0f, scale),
                              &ml::CCol4(sx, -sy, 1.0f + sx, 1.0f - sy));
             (*pBuf)->blitRect(&rc, 0, 0);
 
-            CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 1, 0, 0);
+            CDeviceGX::getCacheInstance()->setBlend(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR, 0);
             drawTexturedQuad(&rc, &ml::CCol4(1.0f, 1.0f, 1.0f, scale),
                              &ml::CCol4(-sx, sy, 1.0f - sx, 1.0f + sy));
             (*pBuf)->blitRect(&rc, 0, 0);
 
-            CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 1, 0, 0);
+            CDeviceGX::getCacheInstance()->setBlend(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR, 0);
             drawTexturedQuad(&rc, &ml::CCol4(1.0f, 1.0f, 1.0f, scale),
                              &ml::CCol4(sx, sy, 1.0f + sx, 1.0f + sy));
             (*pBuf)->blitRect(&rc, 0, 0);

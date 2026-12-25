@@ -13,24 +13,36 @@ class CSplitFrame;
 //size: 0x470
 class CView : public CWorkThread, public CFontLayer {
 public:
-    // unk278
+    // mStateFlags
     enum StateFlags {
         STATE_FIT_PARENT = 1 << 0,     // fills the parent view, no frame
-        STATE_1 = 1 << 1,              // no frame either
+        STATE_NO_FRAME = 1 << 1,       // no frame either
         STATE_NO_COLOR_CLEAR = 1 << 2, // clears depth only
-        STATE_3 = 1 << 3,              // does not become current at login
+        STATE_NO_LOGIN_FOCUS = 1 << 3, // does not become current at login
         STATE_KEEP_BOUNDS = 1 << 4,
         STATE_SPLIT_FIXED = 1 << 5,
         STATE_HIDDEN = 1 << 6
     };
 
-    // unk27C
+    // mStyleFlags
     enum StyleFlags {
         STYLE_FRAME = 1 << 0,
         STYLE_TITLE = 1 << 1,
         STYLE_MOVE_ANYWHERE = 1 << 7,
         STYLE_NO_RESIZE = 1 << 8,
         STYLE_NO_MOVE = 1 << 9
+    };
+
+    // Messages of mContextMsg, carried out by updateMsg.
+    enum Message {
+        MSG_ATTACH_WORK,     // WORK_ID
+        MSG_ATTACH_EVENT,    // IWorkEvent*
+        MSG_DETACH_WORK,     // WORK_ID
+        MSG_FIT_PARENT,      // sets STATE_FIT_PARENT and STATE_NO_FRAME
+        MSG_NO_COLOR_CLEAR,  // sets STATE_NO_COLOR_CLEAR
+        MSG_COLOR_CLEAR,     // clears it
+        MSG_SET_CURRENT,
+        MSG_SET_SPLIT_FREE   // bool: whether the split line can be moved
     };
 
     CView(const char* pName, CWorkThread* pParent);
@@ -45,15 +57,15 @@ public:
     // Virtuals appended after the CWorkThread/IWorkEvent slots land in the
     // CFontLayer secondary sub-vtable (retail: 0xAC..0xCC, see the retail
     // vtable at .data:0x8056B5E0+0xA0).
-    virtual int CView_UnkVirtualFunc1(const CViewPointer* pointer);
-    virtual int CView_UnkVirtualFunc2(const CViewPointer* pointer);
+    virtual int onPointerDrag(const CViewPointer* pointer);
+    virtual int updatePointerShape(const CViewPointer* pointer);
     virtual bool detachRenderWork(CWorkThread* pThread);
-    virtual bool CView_UnkVirtualFunc4(IWorkEvent* event);
+    virtual bool detachEvent(IWorkEvent* event);
     virtual bool CView_UnkVirtualFunc5();
     virtual bool CView_UnkVirtualFunc6();
     virtual void CView_UnkVirtualFunc7();
-    virtual int CView_UnkVirtualFunc8();
-    virtual int CView_UnkVirtualFunc9(const CViewPointer* pointer);
+    virtual int onPointerRelease();
+    virtual int onPointerPress(const CViewPointer* pointer);
 
     static void setDefaultFrameColor(const ml::CCol4& color);
     static CView* getCurrentView();
@@ -84,18 +96,18 @@ public:
     s16 getFrameHeight() const { return mFrame.getFrameRect().mSize.y; }
 
     bool checkState(u32 state) const {
-        return (unk278 & state) != 0;
+        return (mStateFlags & state) != 0;
     }
 
     // The frame is drawn only while the view is not fitted to its parent.
     bool isFrameVisible() const {
-        return (unk27C & STYLE_FRAME) != 0 && (unk278 & STATE_FIT_PARENT) == 0 && (unk278 & STATE_1) == 0;
+        return (mStyleFlags & STYLE_FRAME) != 0 && (mStateFlags & STATE_FIT_PARENT) == 0 && (mStateFlags & STATE_NO_FRAME) == 0;
     }
     bool isTitleVisible() const {
-        return (unk27C & STYLE_TITLE) != 0 && (unk278 & STATE_FIT_PARENT) == 0 && (unk278 & STATE_1) == 0;
+        return (mStyleFlags & STYLE_TITLE) != 0 && (mStateFlags & STATE_FIT_PARENT) == 0 && (mStateFlags & STATE_NO_FRAME) == 0;
     }
     bool isMoveAnywhere() const {
-        return (unk27C & STYLE_MOVE_ANYWHERE) != 0 && (unk278 & STATE_FIT_PARENT) == 0 && (unk278 & STATE_1) == 0;
+        return (mStyleFlags & STYLE_MOVE_ANYWHERE) != 0 && (mStateFlags & STATE_FIT_PARENT) == 0 && (mStateFlags & STATE_NO_FRAME) == 0;
     }
 
     static ml::CCol4 sSplitBorderColor;  // split-line colour (CViewFrame::drawSplitBorder)
@@ -163,11 +175,11 @@ public:
         mClearColor = color;
     }
 
-    // name-guess: queues message 5 (clears bit 2 of unk278) or 4 (sets it).
-    void setMsgFlag4(bool clear){
-        u32 msg = 4;
+    // name-guess: whether the view clears its colour before it is drawn.
+    void setColorClear(bool clear){
+        u32 msg = MSG_NO_COLOR_CLEAR;
         if(clear){
-            msg = 5;
+            msg = MSG_COLOR_CLEAR;
         }
         mContextMsg.enqueue(msg);
     }
@@ -183,15 +195,16 @@ public:
     CViewFrame mFrame; //0x1DC
     reslist<WORK_ID> mWorkIDList; //0x238 (work ids attached to this view)
     reslist<IWorkEvent*> mEventList; //0x258 (events attached to this view)
-    u32 unk278; //0x278
-    u32 unk27C; //0x27C
+    u32 mStateFlags; //0x278 StateFlags
+    u32 mStyleFlags; //0x27C StyleFlags
     CMsgParam<10> mContextMsg; //0x280
     ml::FixStr<64> mName; //0x400
     ml::CCol4 mClearColor; //0x444 clear colour
     u32 mGXCacheId; //0x454
     float mAlpha; //0x458
-    CSplitFrame* unk45C; //0x45C split-frame layout attached to this view
-    s32 unk460; //0x460
+    CSplitFrame* mSplitFrame; //0x45C split-frame layout attached to this view
+    s32 mPriority; //0x460 name-guess: lower values come first when the current view goes away
+    // Only cleared.
     s16 unk464;
     s16 unk466;
     s16 unk468;

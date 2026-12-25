@@ -26,13 +26,13 @@ struct CWalker {
     u16 mSegCount;  // 0x0C
     u16 mSegPos;    // 0x0E
     u16 mFlags;     // 0x10
-    u16 mField12;   // 0x12
-    u16 mField14;   // 0x14
-    u16 mField16;   // 0x16
-    u16 mField18;   // 0x18
-    u16 mField1A;   // 0x1A
-    u16 mField1C;   // 0x1C
-    u16 mField1E;   // 0x1E
+    u16 mShortcutSlack; // 0x12 - name-guess: slack in percent when nodes of the path are skipped
+    u16 mCurNode;   // 0x14 - node under the walker
+    u16 mGoalNode;  // 0x16 - node under the target
+    u16 mCurRegion; // 0x18
+    u16 mGoalRegion; // 0x1A
+    u16 mPathGoalNode; // 0x1C - goal node the path was searched for
+    u16 mNodeBlock; // 0x1E - block of the pool that mNodes is
     u16 mStep;      // 0x20
     u16 mLimit;     // 0x22
     u16 mStuck;     // 0x24

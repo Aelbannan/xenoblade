@@ -40,10 +40,10 @@ public:
     static void removeTplImage();
     static void addCallback(IHBMCallback* callback);
     static void removeCallback(IHBMCallback* callback);
-    static void setHbmActiveFlag(bool flag);
+    static void setHomeIgnored(bool flag);
     void destroy();
     static bool isHbmMemPointerValid();
-    static bool checkFlag6();
+    static bool isLoadFailed();
     static void loadHbmArcFile();
     static void initHbm();
     static void deleteHbm();
@@ -55,14 +55,14 @@ public:
     void setState(int state){
         mState = state;
         if(spHbmstopTplData == nullptr){
-            mState = STATE_NEG1;
+            mState = STATE_NONE;
         }
     }
 
     //0x0: vtable
     //0x0-1c4: CWorkThread
     mtl::ALLOC_HANDLE mHandle; //0x1C4
-    int unk1C8; //0x1C8
+    int mLoginWait; //0x1C8 login attempts so far
     void* mpLayoutBuf; //0x1CC (written from ARCGetStartAddrInMem void*)
     void* mpSpkSeBuf; //0x1D0
     void* mpHbmSeBuf; //0x1D4
@@ -70,24 +70,31 @@ public:
     void* mpConfigBuf; //0x1DC
     UNKTYPE* mpHbmMem; //0x1E0
     UNKTYPE* mpHbmSndMem; //0x1E4
-    UNKTYPE* unk1E8; //0x1E8
-    HBMDataInfo unk1EC; //0x1EC
+    UNKTYPE* mpArcBuf; //0x1E8 contents of hbm.arc
+    HBMDataInfo mHbmInfo; //0x1EC
     u16 mFlags; //0x22C
     CFileHandle* mpHbmArcFileHandle; //0x230
     u32 mConfigBufSize; //0x234
-    mtl::fixed_vector<IHBMCallback*, 8> unk238; //0x238
-    float unk25C; //0x25C
-    int mState; //0x260
-    bool unk264; //0x264
-    bool unk265; //0x265
+    mtl::fixed_vector<IHBMCallback*, 8> mCallbacks; //0x238
+    float mIconTimer; //0x25C seconds, drives the opacity of the icon
+    int mState; //0x260 State of the "HOME Menu not available" icon
+    bool mHadDiscError; //0x264 name-guess: the menu is closed when the error is gone
+    bool mIsHomeHeld; //0x265 the press was handled, wait for the release
 
 private:
+    // mFlags
+    enum Flags{
+        FLAG_SCN_COUNTER = 0x20,  // updateScnCounter(1) was called
+        FLAG_LOAD_FAILED = 0x40,
+        FLAG_CREATED = 0x80
+    };
+
     enum State{
-        STATE_NEG1 = -1,
-        STATE_0,
-        STATE_1,
-        STATE_2,
-        STATE_3
+        STATE_NONE = -1,
+        STATE_START,
+        STATE_FADE_IN,
+        STATE_SHOW,
+        STATE_FADE_OUT
     };
 
     static const int MAX_CHILD = 1;
@@ -96,10 +103,8 @@ private:
 
     static CLibHbm* spInstance;
 
-    static bool lbl_80667FD4;
+    static bool sIsHomeIgnored; // the HOME button does nothing, not even show the icon
     static TPLPalette* spHbmstopTplData;
-    static bool lbl_80667FDC;
-    static bool lbl_80667FDD;
     static int sCurWpadChannel;
     static GXTexObj sTplTexObj;
 };

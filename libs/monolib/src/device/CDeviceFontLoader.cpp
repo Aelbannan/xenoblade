@@ -56,7 +56,7 @@ bool CDeviceFontLoader::wkStandbyLogout() {
 
 bool CDeviceFontLoader::OnFileEvent(CEventFile* pEventFile) {
     if (pEventFile->mFileHandle == mFileHandle) {
-        if (pEventFile->unk0 == 1) {
+        if (pEventFile->mResult == CBM_DONE) {
             u8* pData = mFileHandle->mData;
             mFileHandle->mData = nullptr;
             CDeviceFont::createFontInfo(mFontArg, pData);

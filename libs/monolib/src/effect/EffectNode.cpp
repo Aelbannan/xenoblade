@@ -87,7 +87,7 @@ s32 EffFxFindLinkSlot(EffectNode* owner, const EffectScene* target) {
     while ((s32)(s16)i < (s32)SchedNode_CountTotal()) {
         EffectScene* node = SchedNode_FetchByIndex(i);
         if (node) {
-            u16 nf = node->field_0x06;
+            u16 nf = node->mStateFlags;
             if ((nf >> 15) & 1) {
                 if (node->mParentIndex == target->mPoolIndex) {
                     if ((nf >> 11) & 1) {

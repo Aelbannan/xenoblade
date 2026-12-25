@@ -10,11 +10,12 @@ class CException;
 class CFileHandle;
 
 // File call mode passed to CFileHandle::call and CEventFile.
+// Result of a file job, see CFileHandle::call. (The names of the members are guesses.)
 enum CBM {
     CBM_0,
-    CBM_1,
+    CBM_DONE,
     CBM_2,
-    CBM_3,
+    CBM_FAILED,
     CBM_4,
     CBM_5
 };

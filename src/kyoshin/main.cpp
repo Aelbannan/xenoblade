@@ -180,7 +180,7 @@ int main(){
     CWorkSystemPack::SaveStaticArcFilenameStringPtr(scStaticArcStr);
     CWorkSystemPack::SavePkhFilenamesArrayPtr(sPkhFilenames);
     CActParamData::initParamStatics();
-    CLibHbm::setHbmActiveFlag(true);
+    CLibHbm::setHomeIgnored(true);
     CDeviceFont::setSharedText(getErrMesText03());
     CWorkRoot::run();
     touchErrMesEntry();

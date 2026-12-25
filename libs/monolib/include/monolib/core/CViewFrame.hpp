@@ -47,7 +47,7 @@ public:
     ml::CPnt16 getFrameSize() const;
     ml::CPnt16 getFrame2ViewOffset() const;
     ml::CRect16 getFrameRect() const;
-    int CView_UnkVirtualFunc1(const CViewPointer* pointer);
+    int onPointerDrag(const CViewPointer* pointer);
     bool render(CView* pParent);
     void drawTitle(CDrawGX* draw);
     void drawBorder(CDrawGX* draw, const ml::CRect16& rect);
@@ -55,8 +55,8 @@ public:
     int getPointerShape(int hit);
     int hitTestFrame(const CViewPointer* pointer) const;
     int updatePointerShape(const CViewPointer* pointer);
-    int CView_UnkVirtualFunc9(const CViewPointer* pointer);
-    int CView_UnkVirtualFunc8();
+    int onPointerPress(const CViewPointer* pointer);
+    int onPointerRelease();
     ml::CRect16 getFrame2ViewRect(const ml::CRect16& frame) const;
 
     const ml::CPnt16& getContent() const {
@@ -77,13 +77,13 @@ public:
     CView* mOwner; // 0x4
     ml::CCol4 mFrameColor; // 0x8
     ml::CCol4 mTitleColor; // 0x18 title text
-    ml::CCol4 mColor28; // 0x28 title bar
+    ml::CCol4 mTitleBarColor; // 0x28 title bar
     int mGrabbed; // 0x38 HitPart being dragged
-    float unk3C; // 0x3C pointer distance to the right edge
-    float unk40; // 0x40 pointer distance to the left edge
-    float unk44; // 0x44 pointer distance to the top edge
-    float unk48; // 0x48 pointer distance to the bottom edge
-    float unk4C; // 0x4C pointer distance to the split line
+    float mGrabRight; // 0x3C distance of the press to the right edge
+    float mGrabLeft; // 0x40 distance of the press to the left edge
+    float mGrabTop; // 0x44 distance of the press to the top edge
+    float mGrabBottom; // 0x48 distance of the press to the bottom edge
+    float mGrabSplit; // 0x4C distance of the press to the split line
     ml::CPnt16 mDragPos; // 0x50 pointer position of the last press or drag
     ml::CPnt16 mContent; // 0x54 position inside the parent
     s16 mBorder; // 0x58 border thickness in pixels

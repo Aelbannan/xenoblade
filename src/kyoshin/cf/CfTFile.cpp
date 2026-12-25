@@ -5,8 +5,8 @@
 
 cf::CfTFile::CfTFile() {
     mFile = 0;
-    mField82C = 0;
-    mField830 = 0;
+    mFlags = 0;
+    mToken = 0;
     // 32-byte aligned sub-buffer pointer inside the object.
     mDataAligned = (char*)(((u32)this + 0x23) & ~0x1Fu);
     memset(&mData, 0, sizeof(CmTextTable));
@@ -20,10 +20,10 @@ void cf::CfTFile::cancelResetNibble() {
         mFile = 0;
         memset(&mData, 0, sizeof(CmTextTable));
     }
-    mField830 = 0;
+    mToken = 0;
     // Top-nibble mask keeps only bits 28-31 of the flag word (wrap-form
     // rlwinm encoding, matching the retail instruction).
-    mField82C = DECOMP_PPC_RLWINM(mField82C, 0, 31, 28);
+    mFlags = DECOMP_PPC_RLWINM(mFlags, 0, 31, 28);
 }
 
 // Cancel the active file (if any), wipe the payload and reset the counters.
@@ -33,15 +33,15 @@ void cf::CfTFile::cancelResetFull() {
         mFile = 0;
         memset(&mData, 0, sizeof(CmTextTable));
     }
-    mField830 = 0;
-    mField82C = 0;
+    mToken = 0;
+    mFlags = 0;
 }
 
 // Copy the payload block and the current-entry counter from src.
 void cf::CfTFile::copyPayload(CfTFile* src) {
     if (src != 0) {
         memcpy(&mData, &src->mData, sizeof(CmTextTable));
-        mField830 = src->mField830;
+        mToken = src->mToken;
     }
 }
 
@@ -49,10 +49,10 @@ void cf::CfTFile::copyPayload(CfTFile* src) {
 // any in-flight read, rebuilds the file name (either through the packed-token
 // formatter Tok_FormatStr when the token's low 10 bits are non-zero, or from
 // the static format string otherwise), then opens the common archive through
-// the device layer. Returns 1 on success (token recorded in mField830), 0 on
-// failure (flag word gets its bit 2 set).
+// the device layer. Returns 1 on success (token recorded in mToken), 0 on
+// failure (FLAG_LOAD_FAILED is set).
 int cf::CfTFile::loadEventArchive(u32 param) {
-    if (mField830 == param) {
+    if (mToken == param) {
         return 1;
     }
     if (mFile != 0) {
@@ -60,9 +60,9 @@ int cf::CfTFile::loadEventArchive(u32 param) {
         mFile = 0;
         memset(&mData, 0, sizeof(CmTextTable));
     }
-    mField830 = 0;
+    mToken = 0;
     // Clear the completed/error flags (bits 1-2) of the event flag word.
-    mField82C &= ~6;
+    mFlags &= ~(FLAG_LOADED | FLAG_LOAD_FAILED);
 
     // Decode the token's upper fields; the format path consumes them as
     // varargs, while the token formatter takes its own hard-coded flags.
@@ -77,7 +77,7 @@ int cf::CfTFile::loadEventArchive(u32 param) {
     }
 
     if (CDeviceFile::getFileSize(buf.mString, 1) < 0) {
-        mField82C |= 4;
+        mFlags |= FLAG_LOAD_FAILED;
         return 0;
     }
 
@@ -87,10 +87,10 @@ int cf::CfTFile::loadEventArchive(u32 param) {
         this, 0, 0);
     CDeviceFile::tryUpdateJobPriority(mFile, 3);
     if (mFile == 0) {
-        mField82C |= 4;
+        mFlags |= FLAG_LOAD_FAILED;
         return 0;
     }
-    mField830 = param;
+    mToken = param;
     return 1;
 }
 
@@ -144,15 +144,13 @@ TextEntry* CmText_FindEntryBySeq(CmTextTable* data, int key) {
     return 0;
 }
 
-// Dispatch a completed file-event to the shared handler: fires only when the
-// event's handle matches the active file and the payload byte is pending
-// (field_14 non-zero), then clears the handle and reports success.
+// Parses the file that has been read. Whether the event was for this file.
 bool cf::CfTFile::OnFileEvent(CEventFile* pEventFile) {
     bool result = false;
     if (this->mFile == pEventFile->mFileHandle) {
-        if (pEventFile->unk0 == 1 && pEventFile->field_14 != 0) {
-            this->mField82C |= 2;
-            this->mDataAligned[pEventFile->field_14] = 0;
+        if (pEventFile->mResult == CBM_DONE && pEventFile->mLength != 0) {
+            this->mFlags |= FLAG_LOADED;
+            this->mDataAligned[pEventFile->mLength] = 0;
             CmText_ParseWithStaticProc(this->mDataAligned, &this->mData);
         }
         this->mFile = 0;

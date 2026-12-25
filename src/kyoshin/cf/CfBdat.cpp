@@ -504,7 +504,7 @@ void cf::CfBdat::requestEventBdat() {
 bool cf::CfBdat::OnFileEvent(CEventFile* pEventFile) {
     bool handled = false;
     if (spEveBdatHandle == pEventFile->mFileHandle) {
-        if (pEventFile->unk0 == 1 && pEventFile->field_14 != 0) {
+        if (pEventFile->mResult == CBM_DONE && pEventFile->mLength != 0) {
             CBdat::setBdatEntry(3, gEveBdatData);
             spMnuEveStartFileData = CBdat::getFP("MNU_eve_start");
             spMnuEveTableFileData = CBdat::getFP("MNU_eve_table");

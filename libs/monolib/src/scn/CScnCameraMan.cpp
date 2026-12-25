@@ -29,18 +29,17 @@ CScnCameraMan::CScnCameraMan(CScn* scene) {
 }
 
 CScnCameraMan::~CScnCameraMan() {
-    // Release every view this camera manager had registered (vtable+0xB8 with
-    // the scene's IWorkEvent base), then free the object when the deleting flag is set.
+    // The views that were registered no longer pass their events to the scene.
     for (s16 i = 0; i < mCount; i++) {
         CView* view = CViewRoot::getView(mViews[i]);
         if (view != NULL) {
-            view->CView_UnkVirtualFunc4(mScene);
+            view->detachEvent(mScene);
         }
     }
 }
 
 // Registers `view` at mViews[idx]: first releases the previously registered
-// view (vtable+0xB8 with the scene's IWorkEvent base) when it is still valid and
+// view from the scene when it is still valid and
 // differs from the new one, then hands the new view the scene event and stores its id.
 void CScnCameraMan::swapViewParam(CView* view, u32 idx) {
     u32 vid = mViews[idx];
@@ -48,7 +47,7 @@ void CScnCameraMan::swapViewParam(CView* view, u32 idx) {
         CView* v = CViewRoot::getView(vid);
         if (v != NULL) {
             IWorkEvent* event = mScene;
-            v->CView_UnkVirtualFunc4(event);
+            v->detachEvent(event);
         }
     }
     IWorkEvent* event = mScene;

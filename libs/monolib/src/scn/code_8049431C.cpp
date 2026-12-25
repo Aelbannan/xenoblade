@@ -51,8 +51,8 @@ void ExtendedTexObj::copyRect(const ml::CRect16* rect, u16 w, u16 h, GXBool mipm
         return;
     CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);
     CDeviceGX::getCacheInstance()->setZCompareMD(0, 0);
-    CDeviceGX::getCacheInstance()->setAlphaBlend(0, 0);
-    CDeviceGX::getCacheInstance()->updateCmd1Words(1, 4, 5, 0, 0);
+    CDeviceGX::getCacheInstance()->setAlphaUpdate(0, 0);
+    CDeviceGX::getCacheInstance()->setBlend(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR, 0);
     GXSetTexCopySrc((u16)x, (u16)y, (u16)rw, (u16)rh);
     GXSetTexCopyDst(w, h, GXGetTexObjFmt(&mTexObj), mipmap);
     GXCopyTex((void*)mField20, clear);

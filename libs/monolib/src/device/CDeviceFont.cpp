@@ -263,7 +263,7 @@ void CDeviceFont::wkRender() {
         return;
     }
 
-    CDeviceVI::setFlag0(false);
+    CDeviceVI::setBlack(false);
 
     // Frame counter cycling at 2000 frames.
     sDeviceFontFrameCount++;

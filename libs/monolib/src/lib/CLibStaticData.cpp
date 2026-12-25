@@ -171,7 +171,7 @@ CLibStaticData::CItem::~CItem(){
 }
 
 bool CLibStaticData::CItem::OnFileEvent(CEventFile* pEventFile){
-    if(pEventFile->unk0 == true){
+    if(pEventFile->mResult == CBM_DONE){
         CFileHandle* fileHandle = pEventFile->mFileHandle;
         if(pEventFile->mFileHandle == mFileHandle){
             mData = mFileHandle->getData();

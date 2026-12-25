@@ -199,7 +199,7 @@ int CfResBuffer::handleMapChangeEvent(u16 arg2, u32, u32*, u32) {
 // own cond through the tail call). Returns 0.
 int CfResBuffer::cleanupMgrSlotTable2(u32 arg2, u32 arg3) {
     cf::CfTFile* file = mManager->mFiles[1];
-    if (!(file->mField82C & 0x4) && (gmGameFlags & 0x20) && arg3 == file->mField830) {
+    if (!(file->mFlags & 0x4) && (gmGameFlags & 0x20) && arg3 == file->mToken) {
         CmTextTable* tab = &file->mData;
         for (int i = 0; i < tab->cnt0; i++) {
             u32 handle = tab->set0[i].hash;
@@ -231,7 +231,7 @@ int CfResBuffer::cleanupMgrSlotTable2(u32 arg2, u32 arg3) {
 // manager's syncMapObjects and gmStartPop, and returns 0.
 int CfResBuffer::cleanupMgrSlots() {
     cf::CfTFile* file = mManager->mFiles[0];
-    if (!(file->mField82C & 0x4)) {
+    if (!(file->mFlags & 0x4)) {
         CmTextTable* tab = &file->mData;
         for (int i = 0; i < tab->cnt5; i++) {
             u32 obj = tab->set5[i].hash;

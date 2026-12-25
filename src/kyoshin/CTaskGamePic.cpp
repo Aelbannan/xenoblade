@@ -208,7 +208,7 @@ bool CTaskGamePic::OnFileEvent(CEventFile* pEvent) {
     // Retail loads pEvent->mFileHandle first and compares it against
     // this->mFileHandle (cmplw r0, r5), so the event side is the left operand.
     if (pEvent->mFileHandle == this->mFileHandle) {
-        if (pEvent->unk0 == 1) {
+        if (pEvent->mResult == CBM_DONE) {
             u8* data = static_cast<u8*>(this->mFileHandle->getData());
             this->field_64 = data;
             this->mTexData = data;

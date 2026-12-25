@@ -33,7 +33,7 @@ void CMakeCrystalWin::mkCrystalBuildWin() {
     mThread = static_cast<CProc*>(CTaskGame::getInstance()->getThread())->pssCreateView("CMakeCrystalWin", CTaskGame::getInstance()->getView(), 0);
     mThread->setRect(cf::CfGameManager::getMainView()->getRect());
     mThread->setClearColor(ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
-    mThread->setMsgFlag4(false);
+    mThread->setColorClear(false);
 
     ScnInitParam param(mMenuScene, 20.0f, 0x20, 0x20, 8);
     mScene = CScnNw4r::create(CTaskManager::GetRootProcScn(), "CMakeCrystalScn", 0xD0000, mtl::MemManager::getHandleMEM2(), &param);

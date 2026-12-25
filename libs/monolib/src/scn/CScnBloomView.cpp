@@ -87,7 +87,7 @@ void CScnBloomView::renderFullRes() {
     if (mTexture != 0) {
         ml::CCol4* cacheColor = CDeviceGX::getCacheInstance()->getClearColor();
         mClearColor = *cacheColor;
-        CDeviceGX::getCacheInstance()->updateCmd2Color(ml::CCol4::black, 0);
+        CDeviceGX::getCacheInstance()->setClearColor(ml::CCol4::black, 0);
         mTexture->blitRect(&rect, 0, 1);
     }
 }
@@ -173,8 +173,8 @@ void CScnBloomView::renderCached() {
     CDeviceGX::getCacheInstance()->updateOrthoGX();
     CDeviceGX::getCacheInstance()->setZCompareMD(0, 0);
     CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);
-    CDeviceGX::getCacheInstance()->setAlphaBlend(0, 0);
-    CDeviceGX::getCacheInstance()->updateCmd1Words(0, 4, 5, 0, 0);
+    CDeviceGX::getCacheInstance()->setAlphaUpdate(0, 0);
+    CDeviceGX::getCacheInstance()->setBlend(GX_BM_NONE, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR, 0);
     GXLoadPosMtxImm(ml::CMat34::identity.m, 0);
     GXSetCurrentMtx(0);
     GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);
@@ -195,11 +195,11 @@ void CScnBloomView::renderCached() {
     GXSetNumTevStages(1);
     setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVPREV);
     setupLightTevAlpha(GX_TEVSTAGE0, 0, GX_TEVPREV);
-    CDeviceGX::getCacheInstance()->updateCmd1Words(0, 4, 5, 0, 0);
+    CDeviceGX::getCacheInstance()->setBlend(GX_BM_NONE, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR, 0);
     GXInitTexObjFilter(&mTexture->mTexObj, GX_LINEAR, GX_LINEAR);
     GXLoadTexObj(&mTexture->mTexObj, GX_TEXMAP0);
     drawTexturedQuad(&rect, &col2, &col3);
-    CDeviceGX::getCacheInstance()->updateCmd1Words(mBlendType, mBlendSrc, mBlendDst, mBlendOp, 0);
+    CDeviceGX::getCacheInstance()->setBlend(mBlendType, mBlendSrc, mBlendDst, mBlendOp, 0);
 
     ml::CCol4 col(mColor.r, mColor.g, mColor.b, mColor.a / count);
 
@@ -217,7 +217,7 @@ void CScnBloomView::renderCached() {
     texWork->release(mTexture);
     texWork->restoreCursor();
     mTexture = NULL;
-    CDeviceGX::getCacheInstance()->updateCmd2Color(mClearColor, 0);
+    CDeviceGX::getCacheInstance()->setClearColor(mClearColor, 0);
 }
 
 // ============================================================================
@@ -228,7 +228,7 @@ void CScnBloomView::renderCached() {
 // ============================================================================
 void CScnBloomView::drawBlurPass(ExtendedTexObj* tex, ml::CRect16* rect) {
     CGXCache* cache = CDeviceGX::getCacheInstance();
-    cache->updateCmd1Words(mBlurBlendType, mBlurBlendSrc, mBlurBlendDst, mBlurBlendOp, 0);
+    cache->setBlend(mBlurBlendType, mBlurBlendSrc, mBlurBlendDst, mBlurBlendOp, 0);
     GXSetNumTexGens(1);
     GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
     if (mBlendType != GX_BM_SUBTRACT) {
@@ -310,7 +310,7 @@ void CScnBloomView::renderHalfRes() {
         CDeviceGX::getCacheInstance()->updateOrthoGX();
         CDeviceGX::getCacheInstance()->setZCompareMD(0, 0);
         CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);
-        CDeviceGX::getCacheInstance()->setAlphaBlend(0, 0);
+        CDeviceGX::getCacheInstance()->setAlphaUpdate(0, 0);
         GXLoadPosMtxImm(ml::CMat34::identity.m, 0);
         GXSetCurrentMtx(0);
         setupLightVtxFormat(GX_VTXFMT0, 1);

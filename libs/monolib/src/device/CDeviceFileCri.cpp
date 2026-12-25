@@ -198,7 +198,7 @@ bool CDeviceFileCri::beginRead() {
     CFileHandle* handle = job->mHandle;
     if (ADXF_IsOpened(mADXFHandle) == 0) {
         if (ADXF_GetNumReqSct(mADXFHandle) == ADXF_STAT_ERROR) {
-            handle->call(CBM_3);
+            handle->call(CBM_FAILED);
             abortRead();
         }
         return false;
@@ -208,7 +208,7 @@ bool CDeviceFileCri::beginRead() {
     u32 length = fileSize;
     ADXF_GetFsizeSct(mADXFHandle);
     if (fileSize <= 0) {
-        handle->call(CBM_3);
+        handle->call(CBM_FAILED);
         abortRead();
         return false;
     }
@@ -224,7 +224,7 @@ bool CDeviceFileCri::beginRead() {
     handle->prepareBuffer(length, 0x20, 0x800);
     if (handle->mFlags & CFileHandle::FLAG_ALLOC_FAILED) {
         // The buffer could not be allocated.
-        handle->call(CBM_3);
+        handle->call(CBM_FAILED);
         abortRead();
         return false;
     }
@@ -287,7 +287,7 @@ bool CDeviceFileCri::readChunk() {
             return true;
         }
     } else {
-        job->mHandle->call(CBM_3);
+        job->mHandle->call(CBM_FAILED);
         abortRead();
         return false;
     }
@@ -334,7 +334,7 @@ bool CDeviceFileCri::advanceSector() {
         }
     } else {
         job->mHandle->mReadSize = 0;
-        job->mHandle->call(CBM_3);
+        job->mHandle->call(CBM_FAILED);
         abortRead();
         return false;
     }
@@ -372,7 +372,7 @@ bool CDeviceFileCri::copyTail() {
         mADXFHandle = nullptr;
         mActiveWorkID = job->mWorkID;
     } else {
-        job->mHandle->call(CBM_3);
+        job->mHandle->call(CBM_FAILED);
         abortRead();
         return false;
     }

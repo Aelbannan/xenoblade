@@ -421,7 +421,7 @@ int CREvtModelMap::getLoadFileCount() { return mIsFieldMap != 0 ? 0 : 3; }
 bool CREvtModelMap::OnFileEvent(CEventFile* pEvent)
 {
     if (pEvent->mFileHandle == mFileHandle1) {
-        if (pEvent->unk0 == 1) {
+        if (pEvent->mResult == CBM_DONE) {
             mFileData1 = mFileHandle1->getData();
         } else {
             mFlags |= 4;
@@ -430,14 +430,14 @@ bool CREvtModelMap::OnFileEvent(CEventFile* pEvent)
         return 1;
     }
     if (pEvent->mFileHandle == mFileHandle2) {
-        if (pEvent->unk0 == 1) {
+        if (pEvent->mResult == CBM_DONE) {
             mFileData2 = mFileHandle2->getData();
         }
         mFileHandle2 = 0;
         return 1;
     }
     if (pEvent->mFileHandle == mFileHandle3) {
-        if (pEvent->unk0 == 1) {
+        if (pEvent->mResult == CBM_DONE) {
             mFileData3 = mFileHandle3->getData();
         }
         mFileHandle3 = 0;

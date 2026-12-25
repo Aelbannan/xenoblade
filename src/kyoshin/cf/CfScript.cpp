@@ -234,7 +234,7 @@ bool CfScript::OnFileEvent(::CEventFile* event) {
     bool ret = false;
 
     if (mFileHandle == event->mFileHandle) {
-        if (event->unk0 == 1 && event->field_14 != 0) {
+        if (event->mResult == CBM_DONE && event->mLength != 0) {
             // Loaded: remember the extension-less name.
             mFlags |= 0x2;
             ml::FixStr<64> tmp = ml::CPathUtil::getNoPathExtName(event->mName);

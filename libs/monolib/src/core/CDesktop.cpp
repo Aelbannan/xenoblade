@@ -88,13 +88,13 @@ void CDesktop::wkRenderAfter(){
 
 bool CDesktop::wkStandbyLogin(){
     if(CDeviceFile::getInstance() != nullptr && CDeviceFile::isInitialized()){
-        CDeviceGX::getCacheInstance()->updateCmd2Color(ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);
+        CDeviceGX::getCacheInstance()->setClearColor(ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);
         CDeviceFile::setParent(this);
 
         mView = pssCreateView(mName.c_str(), CViewRoot::getInstance(), 0x80);
         mView->mClearColor = ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f);
-        mView->mContextMsg.enqueue(3);
-        mView->unk460 = 0x13;
+        mView->mContextMsg.enqueue(CView::MSG_FIT_PARENT);
+        mView->mPriority = 0x13;
         mView->setName(scViewName);
 
         CDesktopBackGround* backGround = CREATE_WORKTHREAD(CDesktopBackGround, CProcRoot::getInstance());
@@ -108,8 +108,8 @@ bool CDesktop::wkStandbyLogin(){
             spIcon->startFunc();
         }
 
-        CDeviceVI::setFlag0(false);
-        CDeviceVI::setFlag4(false);
+        CDeviceVI::setBlack(false);
+        CDeviceVI::setNoRetraceWait(false);
         return CProc::wkStandbyLogin();
     }
 
@@ -121,7 +121,7 @@ bool CDesktop::wkStandbyLogin(){
 // base CProc logout.
 bool CDesktop::wkStandbyLogout(){
     if(hasChild(this) == false && CProcRoot::getInstance()->getWorkThread("CDesktopBackGround") == nullptr){
-        CDeviceVI::setFlag0(true);
+        CDeviceVI::setBlack(true);
         (reinterpret_cast<CDeviceFile*>(this))->clearParent();
         return CProc::wkStandbyLogout();
     }
@@ -164,7 +164,7 @@ CProc* CDesktop::getCurrentProc(){
 }
 
 bool CDesktop::OnFileEvent(CEventFile* pFile){
-    if(pFile->unk0 == 2){
+    if(pFile->mResult == CBM_2){
         CProc* proc = getCurrentProc();
         if(proc != nullptr){
             return proc->OnFileEvent(pFile);

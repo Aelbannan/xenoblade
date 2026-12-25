@@ -465,20 +465,20 @@ void cf::CfObjectEff::parkEffectAct(IEffectAct* arg) {
 // Reattaches a detached target: walks the effect chain and restores `arg1`
 // into either the child's partner slot or the owner's 0xAC slot wherever
 // `arg0` was parked in the 0xB8 detached-target slot, then clears 0xB8.
-void cf::CfObjectEff::restoreEffectAct(IEffectAct* arg0, IEffectAct* arg1) {
-    if (arg0 == 0) return;
+void cf::CfObjectEff::restoreEffectAct(IEffectAct* parkedAct, IEffectAct* newAct) {
+    if (parkedAct == 0) return;
     // Static member called through the instance: getInstance() is still evaluated.
     reslist<cf::CfObject*>* list = cf::CfGameManager::getInstance()->getEffectList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(*it);
         if (obj->mSchedule != nullptr) {
-            if (obj->mParkedAct == arg0) {
-                obj->mSchedule->mAct = arg1;
+            if (obj->mParkedAct == parkedAct) {
+                obj->mSchedule->mAct = newAct;
                 obj->mParkedAct = nullptr;
             }
         } else {
-            if (obj->mParkedAct == arg0) {
-                obj->mCasterAct = arg1;
+            if (obj->mParkedAct == parkedAct) {
+                obj->mCasterAct = newAct;
                 obj->mParkedAct = nullptr;
             }
         }

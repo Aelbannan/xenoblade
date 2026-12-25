@@ -210,7 +210,7 @@ namespace cf {
         const char* getBatMountName(u32 hand);
         void setColiEnabled(int enabled);
         void setResSuspended(int suspended);
-        void playSound(int soundId, int arg3, int priority, f32 volume, f32 maxVolume);
+        void playSound(int soundId, int relayId, int priority, f32 volume, f32 maxVolume);
         void stopSound(int soundId, int fade);
         int getSoundRecord();
         void releaseRes();

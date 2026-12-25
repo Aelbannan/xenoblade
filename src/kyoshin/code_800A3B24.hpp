@@ -11,11 +11,11 @@ float safeSqrtF(float x);
 void wrapAnglesPi(ml::CVec3* v);
 bool isTurnLeftXZ(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c);
 float lengthXZ(const ml::CVec3& v);
-bool isNearSegmentXZ(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c, float r2);
+bool isNearSegmentXZ(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c, float radiusSq);
 // Closest point on segment ab to c: writes the segment parameter to outT and the
 // point to out, returns the squared distance.
 float closestPointOnSegment(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c, float* outT, ml::CVec3* out);
-bool pushApartCircles(const ml::CVec3& a, const ml::CVec3& b, ml::CVec3* out, float r1, float r2);
+bool pushApartCircles(const ml::CVec3& a, const ml::CVec3& b, ml::CVec3* out, float radiusA, float radiusB);
 // The point at t on the line from a to b, and on the Catmull-Rom curve from p1 to p2.
 void lerpVec(ml::CVec3* out, const ml::CVec3& a, const ml::CVec3& b, float t);
 void catmullRom(ml::CVec3* out, const ml::CVec3& p0, const ml::CVec3& p1,
@@ -33,8 +33,8 @@ int pushOutCylinder(cf::CfObject* obj, const ml::CVec3& point, ml::CVec3* out, f
                                        float h);
 int pushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3& b, const ml::CMat34* mat,
                                      ml::CVec3* out);
-int isCircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, float r1, float r2);
+int isCircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, float radiusA, float radiusB);
 // Downward ground probe from a (raised 1.5): writes the snapped point to b, returns
 // nonzero when the probe stayed on ground.
 int probeGroundDown(const ml::CVec3* a, ml::CVec3* b, int filter, float f, float g);
-int probeGroundDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, f32 f1, f32 f2);
+int probeGroundDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, f32 length, f32 lift);

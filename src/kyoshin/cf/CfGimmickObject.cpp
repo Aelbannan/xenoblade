@@ -189,13 +189,13 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
             mStateFlags |= 0x01000000;
             stepInit = 0;
         }
-        u16 f66 = mRectype | 0x8000;
+        u16 rectype = mRectype | 0x8000;
         mCt = 3;
-        u32 f74 = mStateFlags | 0x8000;
-        mStateFlags = f74;
+        u32 stateFlags = mStateFlags | 0x8000;
+        mStateFlags = stateFlags;
         mCollider.kind = 0;
         mClCollider.kind = 0;
-        mRectype = f66 & 0xFFDE;
+        mRectype = rectype & 0xFFDE;
     }
     if ((mRectype & 0x8061) == 0 && mCollider.kind != 0 &&
         mClCollider.kind != 0)

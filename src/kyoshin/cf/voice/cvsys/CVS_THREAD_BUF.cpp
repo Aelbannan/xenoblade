@@ -74,9 +74,9 @@ CVS_THREAD_BUF* CVS_THREAD_BUF::create(cf::CfObjectActor* owner1, cf::CfObjectAc
         return NULL;
     }
 
-    CVS_THREAD_BUF* self = new (mem) CVS_THREAD_BUF(handles, ids, count);
-    self->mState = static_cast<State>(&CVS_THREAD_BUF::advanceSlot);
-    return self;
+    CVS_THREAD_BUF* thread = new (mem) CVS_THREAD_BUF(handles, ids, count);
+    thread->mState = static_cast<State>(&CVS_THREAD_BUF::advanceSlot);
+    return thread;
 }
 
 // Plays the line of the current slot. Goes on without it when the slot is empty,

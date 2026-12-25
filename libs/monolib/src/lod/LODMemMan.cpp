@@ -355,10 +355,10 @@ void LOD::LODManager::updateLodTick() {
     if (!(flags & 1)) return;
     mFlags = flags & ~0x80u;
     mDrawFlags = 0;
-    u32 f2 = flags & ~0x80u;
+    u32 newFlags = flags & ~0x80u;
     if (flags & 0x18000) {
-        if (f2 & 0x10000) {
-            mFlags = f2 & ~0x10000u;
+        if (newFlags & 0x10000) {
+            mFlags = newFlags & ~0x10000u;
             mG3dMgr.destroyAllG3dObjects();
         }
         u32 g = mFlags;
@@ -1569,15 +1569,15 @@ void LOD::LODManager::updateElementAnim(LODElem* elem) {
             step = stepFrame(elem, step, lo, hi);
             if (orig != elem->mFrame || (elem->mFlags & 0x20000)) {
                 int changed = 0;
-                u32 f0 = elem->mFlags;
-                u32 fn = f0 & ~0x20000;
-                elem->mFlags = fn;
-                if (f0 & 0x100) {
+                u32 oldFlags = elem->mFlags;
+                u32 newFlags = oldFlags & ~0x20000;
+                elem->mFlags = newFlags;
+                if (oldFlags & 0x100) {
                     // Stopped: stay at the last frame.
                     elem->mFrame = orig;
-                    fn &= ~0x100;
-                    fn |= 0x40;
-                    elem->mFlags = fn;
+                    newFlags &= ~0x100;
+                    newFlags |= 0x40;
+                    elem->mFlags = newFlags;
                     changed = 1;
                 }
                 f32 v0 = elem->mFrame;
@@ -1622,8 +1622,8 @@ void LOD::LODManager::updateAnimElements() {
     nw4r::math::VEC3 tmp;
     u8* ps = (u8*)desc + countA4 * 0x74;  // PS vector stream after descriptors
     for (int i = 0; i < mAnimDescCount; i++, desc++) {
-        f32 f2 = 1.0f / desc->mPeriod;
-        f32 f3 = desc->mDistance * f2;
+        f32 invPeriod = 1.0f / desc->mPeriod;
+        f32 speed = desc->mDistance * invPeriod;
         u16* group = mFile->getData<u16>(desc->mElemOffset);
         for (int j = 0; j < desc->mElemCount; j++, group++, out++) {
             LODElemDesc* d48 = &mElemDescs[*group];
@@ -1647,13 +1647,13 @@ void LOD::LODManager::updateAnimElements() {
                 elem->mAlpha = (s16)idx;
             }
             if (d48->mFlags & 0x40) {
-                nw4r::math::VEC3Scale(&tmp, (const nw4r::math::VEC3*)ps, f3 * out->getTime());
+                nw4r::math::VEC3Scale(&tmp, (const nw4r::math::VEC3*)ps, speed * out->getTime());
                 ps += 0xc;
             } else {
-                nw4r::math::VEC3Scale(&tmp, &desc->mMoveDir, f3 * out->getTime());
+                nw4r::math::VEC3Scale(&tmp, &desc->mMoveDir, speed * out->getTime());
             }
             out->mPos = ml::CVec3(d48->mPos.x + tmp.x, d48->mPos.y + tmp.y, d48->mPos.z + tmp.z);
-            out->mAngle = f2 * out->getTime() * 360.0f * out->getSpeed();
+            out->mAngle = invPeriod * out->getTime() * 360.0f * out->getSpeed();
         }
     }
 }
@@ -1689,10 +1689,10 @@ void LOD::LODManager::bindLodChildren(const nw4r::math::MTX34* viewMtx) {
 // Draw callback of the opaque pass.
 void LOD::LODManager::dispatchViewUpdate(nw4r::g3d::ScnProc* proc, bool opa) {
     CView* view = CView::getCurrentView();
-    CScnItemCamera* camera = Scn_GetCurrentScene()->findViewCamera(view);
+    CScnItemCamera* camera = CScn::getCurrentScene()->findViewCamera(view);
     LOD::LODManager* manager = (LOD::LODManager*)proc->GetUserData();
     if (opa) {
-        if (getScnRootPtr(Scn_GetCurrentScene())->mInBloomPass == 0) {
+        if (getScnRootPtr(CScn::getCurrentScene())->mInBloomPass == 0) {
             manager->updateLodLayersForView(camera->getLocalMtx(), camera->getFovY());
         }
         manager->updateSubViewFrame(camera->getLocalMtx(), opa);
@@ -1702,13 +1702,13 @@ void LOD::LODManager::dispatchViewUpdate(nw4r::g3d::ScnProc* proc, bool opa) {
 // Draw callback of the translucent pass.
 void LOD::LODMemMan::handleViewUpdate(nw4r::g3d::ScnProc* proc, bool opa) {
     if (!opa) {
-        CScn* scn = Scn_GetCurrentScene();
+        CScn* scn = CScn::getCurrentScene();
         CScnRootNw4r* root = getScnRootPtr(scn);
         if (root->mInBloomPass != 0) {
             return;
         }
         CView* view = CView::getCurrentView();
-        CScnItemCamera* camera = Scn_GetCurrentScene()->findViewCamera(view);
+        CScnItemCamera* camera = CScn::getCurrentScene()->findViewCamera(view);
         LOD::LODManager* manager = (LOD::LODManager*)proc->GetUserData();
         manager->updateSubViewFrame(camera->getLocalMtx(), opa);
     }

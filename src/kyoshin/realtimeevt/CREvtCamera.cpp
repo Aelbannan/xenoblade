@@ -72,11 +72,11 @@ cf::CREvtCamera::~CREvtCamera() {
     releasePrevAnim();
 
     if (mAnim) {
-        if (gmScene) Scn_ReleaseItem(mAnim);
+        if (gmScene) CScn::releaseItem(mAnim);
         mAnim = 0;
     }
     if (mModel) {
-        if (gmScene) Scn_ReleaseItem(mModel);
+        if (gmScene) CScn::releaseItem(mModel);
         mModel = 0;
     }
 }
@@ -170,7 +170,7 @@ void cf::CREvtCamera::updateFrame() {
 
 void cf::CREvtCamera::releasePrevAnim() {
     if (mPrevAnim) {
-        Scn_ReleaseItem(mPrevAnim);
+        CScn::releaseItem(mPrevAnim);
         mPrevAnim = 0;
     }
 }

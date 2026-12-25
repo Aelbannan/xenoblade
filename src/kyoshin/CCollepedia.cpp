@@ -222,9 +222,9 @@ void CLPPageInfo::setPageTex(TPLPalette* buttonTex, TPLPalette* iconTex) {
 }
 
 // Position of an answer.
-nw4r::math::VEC3 CLPPageInfo::calcCurPos(u8 arg3) {
+nw4r::math::VEC3 CLPPageInfo::calcCurPos(u8 index) {
     char buf[0x28];
-    sprintf(buf, "txt_slct%02d", arg3 + 1);
+    sprintf(buf, "txt_slct%02d", index + 1);
     nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
     nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
     return ScalePaneWorldPos(pane1, pane2, mpLayout->GetRootPane());
@@ -352,10 +352,10 @@ void CLPCatalog::buildPages() {
     updateProg();
 }
 
-bool CLPCatalog::isClaimable(u8 arg1, u8 arg2) {
-    if (arg1 >= 6) return false;
-    if (arg2 >= 5) return false;
-    return mPageTable.mPages[mCurrentPage].mRows[arg1].mCells[arg2].mState == CLPCell::CLP_CELL_STATE_HELD;
+bool CLPCatalog::isClaimable(u8 row, u8 col) {
+    if (row >= 6) return false;
+    if (col >= 5) return false;
+    return mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mState == CLPCell::CLP_CELL_STATE_HELD;
 }
 
 // Puts an item into the collection and takes one of it away.
@@ -436,23 +436,23 @@ u8 CLPCatalog::getRowSubc(u8 index) {
     return mPageTable.mPages[mCurrentPage].mRows[index].mSubCategory;
 }
 
-u8 CLPCatalog::getCelStat(u8 arg2, u8 arg3) {
-    if (arg2 >= 6) return 0;
-    if (arg3 >= 5) return 0;
-    return mPageTable.mPages[mCurrentPage].mRows[arg2].mCells[arg3].mState;
+u8 CLPCatalog::getCelStat(u8 row, u8 col) {
+    if (row >= 6) return 0;
+    if (col >= 5) return 0;
+    return mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mState;
 }
 
 // name-guess: cell sort key at (row, col) on the current page
-u16 CLPCatalog::getCelSortKey(u8 arg2, u8 arg3) {
-    if (arg2 >= 6) return 0;
-    if (arg3 >= 5) return 0;
-    return mPageTable.mPages[mCurrentPage].mRows[arg2].mCells[arg3].mSortKey;
+u16 CLPCatalog::getCelSortKey(u8 row, u8 col) {
+    if (row >= 6) return 0;
+    if (col >= 5) return 0;
+    return mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mSortKey;
 }
 
-u16 CLPCatalog::getCelIcon(u8 arg2, u8 arg3) {
-    if (arg2 >= 6) return 0;
-    if (arg3 >= 5) return 0;
-    u16 val = mPageTable.mPages[mCurrentPage].mRows[arg2].mCells[arg3].mItemId;
+u16 CLPCatalog::getCelIcon(u8 row, u8 col) {
+    if (row >= 6) return 0;
+    if (col >= 5) return 0;
+    u16 val = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mItemId;
     if (val == 0) return 0;
     return BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon_base", val);
 }
@@ -462,26 +462,26 @@ float CLPCatalog::getPagePrg() {
 }
 
 // Name of the item, unless it is missing.
-char* CLPCatalog::getEntryStr(u8 arg1, u8 arg2) {
-    if (arg1 >= 6) return nullptr;
-    if (arg2 >= 5) return nullptr;
-    u16 val = mPageTable.mPages[mCurrentPage].mRows[arg1].mCells[arg2].mKind;
+char* CLPCatalog::getEntryStr(u8 row, u8 col) {
+    if (row >= 6) return nullptr;
+    if (col >= 5) return nullptr;
+    u16 val = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mKind;
     if (val == 0) return nullptr;
-    u8 b = mPageTable.mPages[mCurrentPage].mRows[arg1].mCells[arg2].mState;
+    u8 b = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mState;
     if (b == CLPCell::CLP_CELL_STATE_MISSING) return nullptr;
     return BdatGetPtrDirect(::cf::CfBdat::spItmCollectListFileData, "name", val);
 }
 
 // Description of the item once it is collected.
-char* CLPCatalog::getItemName(u8 arg2, u8 arg3) {
+char* CLPCatalog::getItemName(u8 row, u8 col) {
     if (gpClpItemMsgTable == NULL) return NULL;
-    if (arg2 >= 6) return NULL;
-    if (arg3 >= 5) return NULL;
+    if (row >= 6) return NULL;
+    if (col >= 5) return NULL;
 
-    u16 val = mPageTable.mPages[mCurrentPage].mRows[arg2].mCells[arg3].mNameId;
+    u16 val = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mNameId;
     if (val == 0) return NULL;
 
-    u16 check = mPageTable.mPages[mCurrentPage].mRows[arg2].mCells[arg3].mKind;
+    u16 check = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mKind;
     if (cf::CtrlObjectParamWork::getCollepediaFlag(check) != 0) {
         return BdatGetPtrDirect(gpClpItemMsgTable, "comment", val);
     }
@@ -489,10 +489,10 @@ char* CLPCatalog::getItemName(u8 arg2, u8 arg3) {
 }
 
 // How many of the item are held.
-u8 CLPCatalog::getCellCnt(u8 arg2, u8 arg3) {
-    if (arg2 >= 6) return 0;
-    if (arg3 >= 5) return 0;
-    u16 val = mPageTable.mPages[mCurrentPage].mRows[arg2].mCells[arg3].mItemId;
+u8 CLPCatalog::getCellCnt(u8 row, u8 col) {
+    if (row >= 6) return 0;
+    if (col >= 5) return 0;
+    u16 val = mPageTable.mPages[mCurrentPage].mRows[row].mCells[col].mItemId;
     if (val != 0) {
         return CItemBlock::getFamilyCount(val);
     }

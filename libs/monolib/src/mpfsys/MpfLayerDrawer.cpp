@@ -10,10 +10,6 @@
 #include "monolib/mpfsys/MpfCullQuery.hpp"
 #include <nw4r/math.h>
 
-// Camera position and unit view direction of the current draw (code_804774D0.cpp).
-extern ml::CVec3 sMpfProbeRefVec3;
-extern ml::CVec3 sColiProbeCoefVec;
-
 // A marked element of a fading layer.
 struct MpfCullMark {
     u32 element;

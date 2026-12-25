@@ -7,11 +7,6 @@
 #include "monolib/math/Random.hpp"
 #include <cstring>
 
-extern u32 BattleEndVoiceIds[];
-extern u32 BattleEndAltVoiceIds[];
-extern u32 BattleEndForcedVoiceIdsA[2];
-extern u32 BattleEndForcedVoiceIdsB[2];
-
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -30,10 +25,10 @@ CVS_THREAD_BATTLE_END* CVS_THREAD_BATTLE_END::create(int forced) {
         return NULL;
     }
 
-    CVS_THREAD_BATTLE_END* self = new (mem) CVS_THREAD_BATTLE_END(forced);
-    self->mState = static_cast<State>(
+    CVS_THREAD_BATTLE_END* thread = new (mem) CVS_THREAD_BATTLE_END(forced);
+    thread->mState = static_cast<State>(
         &CVS_THREAD_BATTLE_END::initSlots);
-    return self;
+    return thread;
 }
 
 // name-guess
@@ -186,13 +181,13 @@ u32 BattleEndAltVoiceIds[4] = {
 };
 
 // name-guess: forced-direction battle-end voice ID pair
-extern u32 BattleEndForcedVoiceIdsA[2] = {
+u32 BattleEndForcedVoiceIdsA[2] = {
     0xB57,
     0xB58,
 };
 
 // name-guess: forced-direction battle-end voice ID pair
-extern u32 BattleEndForcedVoiceIdsB[2] = {
+u32 BattleEndForcedVoiceIdsB[2] = {
     0xB5D,
     0xB5E,
 };

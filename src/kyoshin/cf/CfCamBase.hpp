@@ -35,7 +35,7 @@ public:
     virtual void resetCamEntry(int arg) = 0;                     // 0x0C
     virtual ml::CVec3* getCamPos() = 0;                       // 0x10
     virtual void setPos(const ml::CVec3* pos) = 0;               // 0x14
-    virtual void updateFollowPos(const ml::CVec3* arg, float f) = 0;        // 0x18
+    virtual void updateFollowPos(const ml::CVec3* angles, float f) = 0;        // 0x18
     virtual ml::CVec3* getDir();                                 // 0x1C
     // No argument: the callers set none (CfCamEventManager::updateSlots).
     virtual void frameDriver() = 0;                              // 0x20
@@ -72,10 +72,10 @@ public:
     void setFlagBit9() { mFlags.mBits |= 0x200; }
     void clearFlagBits1200() { mFlags.mBits &= ~0x1200; }
 
-    static void reloadDefaults(int arg1, int arg2);
+    static void reloadDefaults(int heightType, int resetAngles);
     static void loadTuneTable();
     static void loadZoomSpeed();
-    static void initCamConsts(int arg1, int arg2);
+    static void initCamConsts(int heightType, int resetAngles);
     static void pullFollowDistance(ml::CVec3* pos, f32* out);
     static void storeFollowDistance(const ml::CVec3* v, f32 f);
     static void seedFollowDistance();
@@ -112,8 +112,8 @@ public:
     static void copySavedState(CfCamSaveState* dst);
     static void pushStateToActive(CfCamSaveState* src);
     bool isClassicPad();
-    void updateHead(const ml::CVec3* arg2, float* out1, float* out2, int flag, float dist);
-    void updateYaw(const ml::CVec3* arg2, float* out1, float* out2, int flag, float dist);
+    void updateHead(const ml::CVec3* target, float* out1, float* out2, int flag, float dist);
+    void updateYaw(const ml::CVec3* target, float* out1, float* out2, int flag, float dist);
 
     // name-guess: the members below are named by what the update functions of CfCam.cpp do with them.
     ml::CVec3 mCamPos; // 0x1C position given to the scene camera
@@ -179,7 +179,7 @@ public:
     virtual void resetCamEntry(int arg);                         // 0x0C
     virtual ml::CVec3* getCamPos() { return &mCamPos; }       // 0x10
     virtual void setPos(const ml::CVec3* pos) { mEye = *pos; }   // 0x14
-    virtual void updateFollowPos(const ml::CVec3* arg, float f);            // 0x18
+    virtual void updateFollowPos(const ml::CVec3* angles, float f);            // 0x18
     virtual void frameDriver();                                  // 0x20
     virtual void postUpdate();                                   // 0x24
     virtual void resetCamConsts();                               // 0x28
@@ -202,7 +202,7 @@ public:
     int clampHeading(float* angle);
     int updateTargetLock(float val);
     int readPadInput(ml::CVec3* arg, float* out1, float* out2);
-    void runTurn(ml::CVec3* arg2);
+    void runTurn(ml::CVec3* center);
     void clearFollowFlag(u32 mask) { mFollowFlags.mBits &= ~mask; }
     void blendCamHistory(float argF, ml::CVec3* outPos, ml::CVec3* target, int flag);
     void updateCamPitch(const ml::CVec3* dir, float input);
@@ -226,15 +226,15 @@ public:
     ml::CVec3 localToWorld(const ml::CVec3& pos);
     void startTransition(const ml::CVec3* argA, const ml::CVec3* argB, f32 dist, int argC, int modeA, int modeB);
     void syncCamFlags(CfObjectMove* arg);
-    int aimOnCollide(ml::CVec3* arg2, ml::CVec3* arg3);
+    int aimOnCollide(ml::CVec3* lastAim, ml::CVec3* aim);
     ml::CVec3 getFollowSrc();
     ml::CVec3 prepFollowVec(const ml::CVec3& dir, int sel);
     ml::CVec3 buildOffset(const ml::CVec3& dir, const ml::CVec3& angles, float f);
     ml::CVec3 offsetFromDir(const ml::CVec3& pos, const ml::CVec3& dir, float f);
     void smoothEye(ml::CVec3* a, const ml::CVec3& b);
-    void applyToCamera(const ml::CVec3& src, const ml::CVec3& arg, int c, float f1, float f2);
-    int groundReset(ml::CVec3* arg2, ml::CVec3* arg3, ml::CVec3* arg4);
-    int correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3* pos, int reset);
+    void applyToCamera(const ml::CVec3& pos, const ml::CVec3& lookat, int c, float fov, float roll);
+    int groundReset(ml::CVec3* eye, ml::CVec3* lastEye, ml::CVec3* out);
+    int correctCamGround(ml::CVec3* aim, ml::CVec3* out, ml::CVec3* pos, int reset);
 };
 
 // Saved state of a follow camera: the members of CfCamFollow without the scene camera and the target.

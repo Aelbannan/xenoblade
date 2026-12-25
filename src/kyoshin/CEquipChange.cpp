@@ -155,12 +155,12 @@ void CEquipChange::InitScreen() {
         mIdle = 0;
         mItemBoxInfo.Open();
         mItemBoxInfo.HidePanes((u8)MapCursorToCat());
-        u8 f99 = mPartyIndex;
+        u8 partyIndex = mPartyIndex;
         u32 cur38 = (u32)MapCursorToCat();
         u32 cur3a = (u32)MapCursorToSlot();
         CItemData* item = ResolveEquipItem();
         u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
-        packed = (u16)(packed | ((u32)f99 << 8));
+        packed = (u16)(packed | ((u32)partyIndex << 8));
         mItemBoxInfo.SetItem(packed, item, 1);
         playUISound(0x6d);
     }
@@ -208,12 +208,12 @@ void CEquipChange::CursorPrev() {
         }
     }
     RefreshCursorPos();
-    u8 f99 = mPartyIndex;
+    u8 partyIndex = mPartyIndex;
     u32 cur38 = (u32)MapCursorToCat();
     u32 cur3a = (u32)MapCursorToSlot();
     CItemData* a8 = ResolveEquipItem();
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
-    packed = (u16)(packed | ((u32)f99 << 8));
+    packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, a8, 1);
     int v38 = MapCursorToCat();
     mItemBoxInfo.HidePanes((u8)v38);
@@ -246,12 +246,12 @@ void CEquipChange::CursorNext() {
         }
     }
     RefreshCursorPos();
-    u8 f99 = mPartyIndex;
+    u8 partyIndex = mPartyIndex;
     u32 cur38 = (u32)MapCursorToCat();
     u32 cur3a = (u32)MapCursorToSlot();
     CItemData* a8 = ResolveEquipItem();
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
-    packed = (u16)(packed | ((u32)f99 << 8));
+    packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, a8, 1);
     int v38 = MapCursorToCat();
     mItemBoxInfo.HidePanes((u8)v38);
@@ -283,12 +283,12 @@ void CEquipChange::CursorUp() {
     case 13: mCursor = 12; break;
     }
     RefreshCursorPos();
-    u8 f99 = mPartyIndex;
+    u8 partyIndex = mPartyIndex;
     u32 cur38 = (u32)MapCursorToCat();
     u32 cur3a = (u32)MapCursorToSlot();
     CItemData* a8 = ResolveEquipItem();
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
-    packed = (u16)(packed | ((u32)f99 << 8));
+    packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, a8, 1);
     int v38 = MapCursorToCat();
     mItemBoxInfo.HidePanes((u8)v38);
@@ -319,12 +319,12 @@ void CEquipChange::CursorRight() {
     case 13: mCursor = 0; break;
     }
     RefreshCursorPos();
-    u8 f99 = mPartyIndex;
+    u8 partyIndex = mPartyIndex;
     u32 cur38 = (u32)MapCursorToCat();
     u32 cur3a = (u32)MapCursorToSlot();
     CItemData* a8 = ResolveEquipItem();
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
-    packed = (u16)(packed | ((u32)f99 << 8));
+    packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, a8, 1);
     int v38 = MapCursorToCat();
     mItemBoxInfo.HidePanes((u8)v38);
@@ -410,7 +410,7 @@ void CEquipChange::RefreshCategory(u8 cat) {
     mSubCur.SetActive();
     RebuildCursorList();
     mItemBoxInfo.HidePanes((u8)MapCursorToCat());
-    u8 f99 = mPartyIndex;
+    u8 partyIndex = mPartyIndex;
     int cur38 = MapCursorToCat();
     int cur3a = MapCursorToSlot();
     if ((u8)cur38 == 3) {
@@ -456,13 +456,13 @@ void CEquipChange::RefreshCategory(u8 cat) {
             RebuildCursorList();
             mItemBoxInfo.HidePanes((u8)MapCursorToCat());
             RefreshCursorPos();
-            f99 = mPartyIndex;
+            partyIndex = mPartyIndex;
             cur38 = MapCursorToCat();
             cur3a = MapCursorToSlot();
         }
     }
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
-    packed = (u16)(packed | ((u32)f99 << 8));
+    packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, ResolveEquipItem(), 1);
     if (mEquipItemBox.getEIBOpenFlag() != 0)
         mEquipItemBox.eibOpenPages(packed, 0, 1);
@@ -665,11 +665,11 @@ int CEquipChange::RunMainFlow() {
     }
     RebuildCursorList();
     mItemBoxInfo.HidePanes((u8)MapCursorToCat());
-    u8 f99 = mPartyIndex;
+    u8 partyIndex = mPartyIndex;
     int cur38 = MapCursorToCat();
     int cur3a = MapCursorToSlot();
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
-    packed = (u16)(packed | ((u32)f99 << 8));
+    packed = (u16)(packed | ((u32)partyIndex << 8));
     mItemBoxInfo.SetItem(packed, ResolveEquipItem(), 1);
     if (mEquipItemBox.getEIBOpenFlag() != 0)
         mEquipItemBox.eibOpenPages(packed, 0, 1);
@@ -810,13 +810,13 @@ void CEquipChange::TickCloseAnim() {
 void CEquipChange::TickBoxOpenAnim() {
     if (advanceAnimTransform(mAnimBoxIn, 1.0f) == 0)
         return;
-    u8 f99 = mPartyIndex;
+    u8 partyIndex = mPartyIndex;
     int cur38 = MapCursorToCat();
     int cur3a = MapCursorToSlot();
     mEquipItemBox.setEIBBoxInfo(&mItemBoxInfo);
     CItemData* a8 = ResolveEquipItem();
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
-    packed = (u16)(packed | ((u32)f99 << 8));
+    packed = (u16)(packed | ((u32)partyIndex << 8));
     mEquipItemBox.eibOpenPages(packed, a8, 0);
     mEquipItemBox.openEIBBox();
     mState = EQUIP_CHANGE_STATE_ITEM_BOX;
@@ -835,12 +835,12 @@ void CEquipChange::OnApplyToStA() {
     if (mEquipItemBox.isEIBIdle() == 0)
         return;
     mState = EQUIP_CHANGE_STATE_APPLY_ANIM;
-    u8 f99 = mPartyIndex;
+    u8 partyIndex = mPartyIndex;
     int lo = MapCursorToCat();
     int hi = MapCursorToSlot();
     int packed = ((lo & 0xF) << 4) | (hi & 0xF);
     CItemData* m = ResolveEquipItem();
-    mItemBoxInfo.SetItem((u16)(packed | ((u32)f99 << 8)), m, 1);}
+    mItemBoxInfo.SetItem((u16)(packed | ((u32)partyIndex << 8)), m, 1);}
 
 // When the 0x40 anim finishes, enter state 3 and refresh.
 void CEquipChange::TickBoxCloseAnim() {

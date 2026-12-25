@@ -30,7 +30,7 @@ public:
     void Term();
     void Move();
 
-    virtual void FlagEvent1(int id, int arg2, int arg3);
+    virtual void FlagEvent1(int id, int value, int oldValue);
 
     // Each returns the new window, or null when there is no manager or the
     // window cannot open. Those with force put a request in the list of the
@@ -52,7 +52,7 @@ public:
     static IUIWindow* createLandTelop(u32 landmark, u32 arg);
     static IUIWindow* createCol6System();
     static IUIWindow* createCol6Hint();
-    static IUIWindow* createCol6Invite(u32 mode, u32 arg1, u32 arg2);
+    static IUIWindow* createCol6Invite(u32 npcId, u32 points, u32 people);
     static IUIWindow* createCol6CheckBat();
     static IUIWindow* createSelectShop(u32 shopId);
     static IUIWindow* createItemExchange(u32 id);

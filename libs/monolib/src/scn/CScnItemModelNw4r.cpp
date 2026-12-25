@@ -431,7 +431,7 @@ void CScnItemModelNw4r::uncouple() {
     if (mCoupled != 0) {
         updateHiddenParts(1, (CScnItemModelNw4r*)mCoupled);
         mCoupledGroup->Remove(((CScnItemModelNw4r*)mCoupled)->mScnMdl);
-        Scn_ReleaseItem(mCoupled);
+        CScn::releaseItem(mCoupled);
         mCoupled = 0;
         if ((mPoolFlags & POOL_COUPLED_NODE_MTX) == 0) {
             if (mCoupledNodeMtx != 0) {
@@ -465,7 +465,7 @@ void CScnItemModelNw4r::releaseParts() {
         if (mAttached[i] != 0) {
             updateHiddenParts(1, static_cast<CScnItemModelNw4r*>(mAttached[i]));
             mAttachedGroup->Remove(static_cast<CScnItemModelNw4r*>(mAttached[i])->mScnMdl);
-            Scn_ReleaseItem(mAttached[i]);
+            CScn::releaseItem(mAttached[i]);
             mAttached[i] = 0;
         }
     }

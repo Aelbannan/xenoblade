@@ -66,61 +66,61 @@ public:
     void BindAllPanes();
     void RefreshLayout();
     void UpdateCursor();
-    int GetStatId1C();
-    int GetStatId20();
-    int GetStatF10();
-    int GetEquipValue(int arg2);
+    int GetStr(); // name-guess
+    int GetEther(); // name-guess
+    int GetMaxHp(); // name-guess
+    int GetGemSkillValue(int skillId); // name-guess
     int GetSkill5C();
     u32 GetSkill2D();
-    int GetGridA(u8 arg2, u8 arg3);
-    int GetGridB(u8 arg2, u8 arg3);
-    int CalcDmg52();
-    int CalcDmg53();
-    char* GetSkill20C(u32 arg2);
-    char* GetSkillStr(u32 arg2);
-    void UpdateArtsRow(u8 arg2, u8 arg3);
-    void FmtRowCast(u8 arg2, int arg3);
-    void FmtRowRecast(u8 arg2, int arg3);
-    void FmtRowTp(u8 arg2, int arg3);
-    void FmtRowStTime(u8 arg2, int arg3);
-    void FmtRowStrDamage(u8 arg2, int arg3, u8 arg4);
-    void FmtRowEthDamage(u8 arg2, int arg3);
-    void FmtRowStrDamageOverTime(u8 arg2, int arg3);
-    void FmtRowEthDamageOverTime(u8 arg2, int arg3);
-    void FmtRow09(u8 arg2, int arg3);
-    void FmtRowEthRates(u8 arg2, int arg3);
-    void FmtRowMaxHpStVal(u8 arg2, int arg3);
-    void FmtRowMaxHpRates(u8 arg2, int arg3);
-    void FmtRowRates(u8 arg2, int arg3);
-    void FmtRow0E(u8 arg2, int arg3);
-    void FmtRow0F(u8 arg2, int arg3);
-    void FmtRowStValTimes10(u8 arg2, int arg3);
-    void FmtRowStValTenths(u8 arg2, int arg3);
-    void FmtRowOnePlusStVal(u8 arg2, int arg3);
-    void FmtRow12(u8 arg2, int arg3);
-    void FmtRowStVal2PlusHalfLevel(u8 arg2, int arg3);
-    void FmtRow14(u8 arg2, int arg3);
-    void FmtRow15(u8 arg2, int arg3);
-    void FmtRowEthTimes2(u8 arg2, int arg3);
-    void FmtRow17(u8 arg2, int arg3);
-    void FmtRowSpVal1Tenths(u8 arg2, int arg3);
-    void FmtRow19(u8 arg2, int arg3);
-    void FmtRow1A(u8 arg2, int arg3);
-    void FmtRow1B(u8 arg2, int arg3);
-    void FmtRow1C(u8 arg2, int arg3);
-    void FmtRow1D(u8 arg2, int arg3);
-    void FmtRow1E(u8 arg2, int arg3);
-    void FmtRow1F(u8 arg2, int arg3);
-    void FmtRow20(u8 arg2, int arg3);
-    void FmtRow21(u8 arg2, int arg3);
-    void FmtRowStVal2(u8 arg2, int arg3);
-    void FmtRow24(u8 arg2, int arg3);
-    void FmtRowLevel(u8 arg2, int arg3);
-    void FmtRow26(u8 arg2, int arg3);
-    void FmtRowStValFrom5(u8 arg2, int arg3);
-    void FmtRowSpVal1Decimal(u8 arg2, int arg3);
-    void FmtRowSpVal2(u8 arg2, int arg3);
-    void DotToCommaDE(u32 arg2, char* str);
+    int GetRate1(u8 level, u8 artsId); // name-guess
+    int GetRate2(u8 level, u8 artsId); // name-guess
+    int CalcWeaponDmgLow(); // name-guess
+    int CalcWeaponDmgHi(); // name-guess
+    char* GetTagPrefix(u32 tag); // name-guess
+    char* GetTagSuffix(u32 tag); // name-guess
+    void UpdateArtsRow(u8 tag, u8 row);
+    void FmtRowCast(u8 tag, int row);
+    void FmtRowRecast(u8 tag, int row);
+    void FmtRowTp(u8 tag, int row);
+    void FmtRowStTime(u8 tag, int row);
+    void FmtRowStrDamage(u8 tag, int row, u8 artsId);
+    void FmtRowEthDamage(u8 tag, int row);
+    void FmtRowStrDamageOverTime(u8 tag, int row);
+    void FmtRowEthDamageOverTime(u8 tag, int row);
+    void FmtRow09(u8 tag, int row);
+    void FmtRowEthRates(u8 tag, int row);
+    void FmtRowMaxHpStVal(u8 tag, int row);
+    void FmtRowMaxHpRates(u8 tag, int row);
+    void FmtRowRates(u8 tag, int row);
+    void FmtRow0E(u8 tag, int row);
+    void FmtRow0F(u8 tag, int row);
+    void FmtRowStValTimes10(u8 tag, int row);
+    void FmtRowStValTenths(u8 tag, int row);
+    void FmtRowOnePlusStVal(u8 tag, int row);
+    void FmtRow12(u8 tag, int row);
+    void FmtRowStVal2PlusHalfLevel(u8 tag, int row);
+    void FmtRow14(u8 tag, int row);
+    void FmtRow15(u8 tag, int row);
+    void FmtRowEthTimes2(u8 tag, int row);
+    void FmtRow17(u8 tag, int row);
+    void FmtRowSpVal1Tenths(u8 tag, int row);
+    void FmtRow19(u8 tag, int row);
+    void FmtRow1A(u8 tag, int row);
+    void FmtRow1B(u8 tag, int row);
+    void FmtRow1C(u8 tag, int row);
+    void FmtRow1D(u8 tag, int row);
+    void FmtRow1E(u8 tag, int row);
+    void FmtRow1F(u8 tag, int row);
+    void FmtRow20(u8 tag, int row);
+    void FmtRow21(u8 tag, int row);
+    void FmtRowStVal2(u8 tag, int row);
+    void FmtRow24(u8 tag, int row);
+    void FmtRowLevel(u8 tag, int row);
+    void FmtRow26(u8 tag, int row);
+    void FmtRowStValFrom5(u8 tag, int row);
+    void FmtRowSpVal1Decimal(u8 tag, int row);
+    void FmtRowSpVal2(u8 tag, int row);
+    void DotToCommaDE(u32 tag, char* str);
     void Refresh();
 
     /* 0x04 */ CLayoutRegion mMemRegion;

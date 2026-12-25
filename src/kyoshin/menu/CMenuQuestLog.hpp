@@ -18,14 +18,14 @@
 // The quest log: the list of the quests and the page of one.
 class CMenuQuestLog : public IUICf, public IScnRender {
 public:
-    CMenuQuestLog(CScn* scene, u32 arg2);
+    CMenuQuestLog(CScn* scene, u32 questId);
     virtual ~CMenuQuestLog();
     virtual void Init();
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    static CMenuQuestLog* create(CProcess* owner, CScn* scene, u32 arg2);
+    static CMenuQuestLog* create(CProcess* owner, CScn* scene, u32 questId);
     static bool isCreated();
 
     void open();

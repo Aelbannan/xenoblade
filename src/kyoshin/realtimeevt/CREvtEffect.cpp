@@ -83,18 +83,18 @@ cf::CREvtEffect::~CREvtEffect() {
         gEffectSystem.releaseRes(mEffectRes);
     }
     if (mAnim != 0) {
-        Scn_ReleaseItem(mAnim);
+        CScn::releaseItem(mAnim);
         mAnim = 0;
     }
     if (mModel != 0) {
-        Scn_ReleaseItem(mModel);
+        CScn::releaseItem(mModel);
         mModel = 0;
     }
 }
 
 void cf::CREvtEffect::releasePrevAnim() {
     if (mPrevAnim != 0) {
-        Scn_ReleaseItem(mPrevAnim);
+        CScn::releaseItem(mPrevAnim);
         mPrevAnim = 0;
     }
 }
@@ -307,7 +307,7 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectB
 
         // Free the old model when no new source is provided.
         if (src == 0 && mModel != 0) {
-            Scn_ReleaseItem(mModel);
+            CScn::releaseItem(mModel);
             mModel = 0;
         }
     }

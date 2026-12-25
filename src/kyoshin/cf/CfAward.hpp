@@ -15,7 +15,7 @@ class CfAward : public CAwardBase, private IFlagEvent {
 public:
     CfAward();
     virtual ~CfAward();
-    virtual void FlagEvent1(int val, int arg2, int arg3);
+    virtual void FlagEvent1(int id, int value, int oldValue);
 };
 
 } // namespace cf

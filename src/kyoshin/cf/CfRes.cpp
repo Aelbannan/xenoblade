@@ -170,7 +170,6 @@ bool CfResBuffer::findKey(u32 mode) {
     return found;
 }
 
-extern CScn* gCfResScene;
 CScn* cf::CfRes::getScene() { return gCfResScene; }
 
 CScn* cf::CfRes::setScene(CScn* scene) { gCfResScene = scene; return scene; }
@@ -1350,8 +1349,6 @@ int cf::CfRes::dispatchLoad(u32 packed, int flag, int kind) {
     }
     return result;
 }
-
-extern u32 gmPreloadedEvent;
 
 u32 CfRes_getEventFile(CEventFile* file);
 bool cf::CfRes::OnFileEvent(CEventFile* ev) {

@@ -125,20 +125,20 @@ void CModelDisp::teardownSlot(CModelDispSub* h) {
             static_cast<CActParamAnim&>(h->actParams[i]).initAnimState();
         }
     }
-    Scn_ReleaseItem(h->mWeaponAnim);
+    CScn::releaseItem(h->mWeaponAnim);
     h->mWeaponAnim = NULL;
     for (u8 i = 0; i < 2; i++) {
         if (h->animModelPtrs[i] != NULL) {
-            Scn_ReleaseItem(h->animModelPtrs[i]);
+            CScn::releaseItem(h->animModelPtrs[i]);
             h->animModelPtrs[i] = NULL;
         }
     }
     h->actParam.releaseAnimObj(h->mMcaAnim);
     h->actParam.releaseAnimObj(h->mStateAnim);
     static_cast<CActParamAnim&>(h->actParam).initAnimState();
-    Scn_ReleaseItem(h->mMcaAnim);
-    Scn_ReleaseItem(h->mStateAnim);
-    Scn_ReleaseItem(h->mModel);
+    CScn::releaseItem(h->mMcaAnim);
+    CScn::releaseItem(h->mStateAnim);
+    CScn::releaseItem(h->mModel);
     h->mModel = NULL;
 }
 

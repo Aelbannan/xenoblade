@@ -201,21 +201,21 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
             holder->actParams[i].initAnimState();
         }
     }
-    Scn_ReleaseItem(holder->mWeaponAnim);
+    CScn::releaseItem(holder->mWeaponAnim);
     holder->mWeaponAnim = 0;
     for (u8 i = 0; i < 2; i++) {
         CScnItemModel* m = holder->animModelPtrs[i];
         if (m != 0) {
-            Scn_ReleaseItem(m);
+            CScn::releaseItem(m);
             holder->animModelPtrs[i] = 0;
         }
     }
     holder->actParam.releaseAnimObj(holder->mMcaAnim);
     holder->actParam.releaseAnimObj(holder->mStateAnim);
     holder->actParam.initAnimState();
-    Scn_ReleaseItem(holder->mMcaAnim);
-    Scn_ReleaseItem(holder->mStateAnim);
-    Scn_ReleaseItem(holder->mModel);
+    CScn::releaseItem(holder->mMcaAnim);
+    CScn::releaseItem(holder->mStateAnim);
+    CScn::releaseItem(holder->mModel);
     holder->mModel = 0;
     for (u8 i = 0; i < 9; i++) {
         if (fileSlots[i].flag != 0) {
@@ -474,20 +474,20 @@ void CModelDispEquip::BuildEquipModel() {
     holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(fileSlots[4].data));
 
     // Where the weapon sits: 2 off hand, 3 and 8 both hands, all others main hand.
-    nw4r::g3d::ResFileData* f5 = reinterpret_cast<nw4r::g3d::ResFileData*>(fileSlots[5].data);
+    nw4r::g3d::ResFileData* weaponFile = reinterpret_cast<nw4r::g3d::ResFileData*>(fileSlots[5].data);
     u8 wtype = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "def_mount", rec->mItemRows[5]);
     if (wtype == 8) {
-        holder->animModelPtrs[0] = mScene->loadModel(f5);
-        holder->animModelPtrs[1] = mScene->loadModel(f5);
+        holder->animModelPtrs[0] = mScene->loadModel(weaponFile);
+        holder->animModelPtrs[1] = mScene->loadModel(weaponFile);
     } else {
         wtype = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "bat_mount", rec->mItemRows[5]);
         if (wtype == 3) {
-            holder->animModelPtrs[0] = mScene->loadModel(f5);
-            holder->animModelPtrs[1] = mScene->loadModel(f5);
+            holder->animModelPtrs[0] = mScene->loadModel(weaponFile);
+            holder->animModelPtrs[1] = mScene->loadModel(weaponFile);
         } else if (wtype == 2) {
-            holder->animModelPtrs[0] = mScene->loadModel(f5);
+            holder->animModelPtrs[0] = mScene->loadModel(weaponFile);
         } else {
-            holder->animModelPtrs[1] = mScene->loadModel(f5);
+            holder->animModelPtrs[1] = mScene->loadModel(weaponFile);
         }
     }
 

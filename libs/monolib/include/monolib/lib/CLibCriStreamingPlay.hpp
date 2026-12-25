@@ -82,3 +82,8 @@ public:
     s32 mPauseCount;         //0x4B0
     u32 unk4B4;              //0x4B4
 };
+
+// name-guess: singleton set by the ctor, cleared by the dtor, read by every stream API
+extern CLibCriStreamingPlay* spStreamingPlay;
+// name-guess: MEM2 block allocated by the ctor and freed by the dtor
+extern u8* spStreamBuffer;

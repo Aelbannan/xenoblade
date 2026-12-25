@@ -55,7 +55,6 @@ static const CVisionClassTableEntry visionEffectClassTable[4] = {
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
 #include "kyoshin/cf/CfGameFlag.hpp"
-extern u8 visionSharedStateFlags;
 
 
 

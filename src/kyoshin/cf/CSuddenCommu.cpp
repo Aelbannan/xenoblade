@@ -253,9 +253,9 @@ void CSuddenCommu::dispatchAttacker(cf::CfObjectActor* attacker, cf::CfObjectAct
         if (target->getHp() <= 0.0f) {
             int count = cf::CBattleManager::getInstance()->mActorList3.size();
             if (count <= 1) return;
-            int arg5 = 0;
-            if (!(move->mFlags[1].flags & 0x200)) arg5 = 0x19;
-            tryStart(i, 3, player, arg5);
+            int bonus = 0;
+            if (!(move->mFlags[1].flags & 0x200)) bonus = 0x19;
+            tryStart(i, 3, player, bonus);
             return;
         } else {
             u32 flags = move->mFlags[0].flags;
@@ -390,7 +390,7 @@ static inline bool isPartyBusy() {
 
 // Start: roll the chance (by type and tension of the actor, type 2 adds a status bonus), remember who begins and
 // who answers, show the cue and wait for the first voice.
-void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, int arg5) {
+void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, int bonus) {
     // Chance of a start by kind, indexed by the number of statuses. A table of the function: one at file scope is read
     // before mVoiceType is stored.
     static u8 sType0Thresholds[8] = { 15, 10, 5, 10, 15 };
@@ -399,8 +399,8 @@ void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, 
     static u8 sType3Thresholds[8] = { 0, 10, 15, 50 };
 
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) return;
-    // Roll against the per-type threshold; arg5 lowers the chance.
-    int chance = ml::math::mtRand(100) - arg5;
+    // Roll against the per-type threshold; bonus is taken off the roll.
+    int chance = ml::math::mtRand(100) - bonus;
     if (chance < 0) chance = 0;
     mType = type;
     mVoiceType = type;

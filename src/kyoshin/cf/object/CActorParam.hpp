@@ -449,7 +449,7 @@ namespace cf {
         virtual u32 getExp();  //0x1E8
         virtual int getExpToNextLevel();  //0x1EC
         virtual s32 getLevelExp();  //0x1F0
-        virtual void gainExpApSp(u32 a, u32 b, u32 c);  //0x1F4
+        virtual void gainExpApSp(u32 exp, u32 ap, u32 sp);  //0x1F4
         virtual void setAp(u32 val) { mAp = val; }  //0x1F8
         virtual void addAp(u32 val);  //0x1FC
         virtual u32 getAp() { return mAp; }  //0x200
@@ -537,7 +537,7 @@ namespace cf {
         virtual void onStatsUpdate(); //0x348: empty in every class; called when the stats are updated
         virtual void addEquipStats(CtrlObjectParamEntry* arts); //0x34C
         virtual void updateHateEntries(float dt); //0x350
-        virtual void updateRecasts(float f1); //0x354: counts cast and recast times down
+        virtual void updateRecasts(float step); //0x354: counts cast and recast times down
         virtual void updateStatusEntries(float dt); //0x358
         virtual int levelUp(); //0x35C: CfObjectPc: one level if the experience is enough, returns 1 then
         virtual void notifyEntryUpdated(CBattleStateEntry* entry); //0x360
@@ -547,7 +547,7 @@ namespace cf {
 
     bool isCounterRoll(s32 roll) { return roll < (s32)getCounterRate(); } // the move's 0-99 roll against the byte at +0x183B
     // Per-frame tick: hit/arts timers advance by delta (frames, /30 for seconds).
-    void updateTick(int arg, float delta);
+    void updateTick(int saveState, float frames);
     bool isDoubleAttackRoll(s32 roll) { return roll < (s32)getDoubleAttackRate(); } // the move's 0-99 roll against the byte at +0x183A
 
         CObjectParam* mObjectParam;

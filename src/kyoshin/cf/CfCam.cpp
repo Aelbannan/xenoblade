@@ -112,9 +112,9 @@ const char* sCamBdatTableNameTable[3] = {"High", "Normal", "Low"};
 
 // Set the default look-at height and pitch from the opt_camlist columns at<name> and pitch<name>, where
 // the name is the camera height (High, Normal, Low) and the row is the one of the camera's target.
-// With arg2 set the camera also turns back to its default angles (flag 0x20000000).
-void cf::CfCam::reloadDefaults(int arg1, int arg2) {
-    cfCamHeightType = arg1;
+// With resetAngles set the camera also turns back to its default angles (flag 0x20000000).
+void cf::CfCam::reloadDefaults(int heightType, int resetAngles) {
+    cfCamHeightType = heightType;
     int col = 1;
     // The getter is called twice.
     if (cf::CfGameManager::getActiveCameraObject() != 0) {
@@ -128,7 +128,7 @@ void cf::CfCam::reloadDefaults(int arg1, int arg2) {
     BdatHeader* table = CBdat::getFP("opt_camlist");
     ml::FixStr<32> heightCol("at");
     ml::FixStr<32> pitchCol("pitch");
-    const char** suffix = &sCamBdatTableNameTable[arg1];
+    const char** suffix = &sCamBdatTableNameTable[heightType];
     heightCol += *suffix;
     pitchCol += *suffix;
 
@@ -137,7 +137,7 @@ void cf::CfCam::reloadDefaults(int arg1, int arg2) {
     cfCamLookatOffset.y = height;
     cfCamDefaultPitch = pitch;
 
-    if (arg2 != 0) {
+    if (resetAngles != 0) {
         cf::CfCam* state = cf::CfGameManager::getCamera();
         if (state != 0) {
             state->mFlags.mBits |= 0x20000000;
@@ -169,7 +169,7 @@ inline ml::CVec3 camGetMtxTrans(const ml::CMat34& mtx) {
 }
 
 // Set the camera constants and load everything that depends on the game options.
-void cf::CfCam::initCamConsts(int arg1, int arg2) {
+void cf::CfCam::initCamConsts(int heightType, int resetAngles) {
     cfCamDefaultDistance = 8.0f;
     cfCamSlopePitchUp = 2e+01f;
     cfCamSlopePitchDown = 3e+01f;
@@ -182,7 +182,7 @@ void cf::CfCam::initCamConsts(int arg1, int arg2) {
     cfCamMinPitch = ml::deg2rad * -40.0f;
     loadTuneTable();
     loadZoomSpeed();
-    reloadDefaults(arg1, arg2);
+    reloadDefaults(heightType, resetAngles);
 }
 // name-guess, stripped. Evidence: its callees isZero, abs, length and `*= float` stand here, between initCamConsts and
 // sineBlend, though nothing before updateLiftOffset calls them. What it did with them is a guess: shorten a vector that
@@ -237,12 +237,12 @@ void cf::CfCam::clearFlag(int mask) {
 }
 
 
-cf::CfCamFollow::CfCamFollow(cf::CfObject* arg1, CScnItemCamera* arg2)
-    : CfCam(arg2),
+cf::CfCamFollow::CfCamFollow(cf::CfObject* target, CScnItemCamera* scnCamera)
+    : CfCam(scnCamera),
       mEye(0.0f, 0.0f, 0.0f),
       mSmoothEye(0.0f, 0.0f, 0.0f),
       mLastAim(0.0f, 0.0f, 0.0f),
-      mTargetObj(arg1),
+      mTargetObj(target),
       mAngles(0.0f, 0.0f, 0.0f),
       mSourceMove(0.0f, 0.0f, 0.0f),
       mLiftOffset(0.0f, 0.0f, 0.0f) {
@@ -270,7 +270,7 @@ cf::CfCamFollow::CfCamFollow(cf::CfObject* arg1, CScnItemCamera* arg2)
     mCliffCount = 0;
 
     cfCamActiveInstance = this;
-    mScnCamera = arg2;
+    mScnCamera = scnCamera;
 
     mLookatSrc.setZero();
     mNodePos.setZero();
@@ -480,27 +480,27 @@ ml::CVec3 cf::CfCamFollow::getFollowSrc() {
     }
 }
 // Put the eye behind the followed position at the given angles and distance, without smoothing.
-void cf::CfCamFollow::updateFollowPos(const ml::CVec3* arg2, float f1) {
+void cf::CfCamFollow::updateFollowPos(const ml::CVec3* angles, float distance) {
     if (mTargetObj != 0) {
         if (mTargetObj->isReady() == 0) {
             this->setFlag(0x40, 1);
         }
     }
-    ml::CVec3 local2 = offsetFromDir(getFollowSrc(), *arg2, f1);
-    mCamPos = mSmoothEye = mEye = local2;
+    ml::CVec3 eye = offsetFromDir(getFollowSrc(), *angles, distance);
+    mCamPos = mSmoothEye = mEye = eye;
     mCamPos.y += mHeightOfs;
 }
-// Eye position for the default pitch (arg4 set) or the last pitch, behind the target.
-ml::CVec3 cf::CfCamFollow::prepFollowVec(const ml::CVec3& arg3, int arg4) {
-    f32 f = mTargetObj != 0 ? mTargetObj->getRotY() : 0.0f;
-    f32 s;
-    if (arg4 != 0) {
-        s = ml::math::degToRad(cfCamDefaultPitch);
+// Eye position for the default pitch (useDefaultPitch set) or the last pitch, behind the target.
+ml::CVec3 cf::CfCamFollow::prepFollowVec(const ml::CVec3& center, int useDefaultPitch) {
+    f32 yaw = mTargetObj != 0 ? mTargetObj->getRotY() : 0.0f;
+    f32 pitch;
+    if (useDefaultPitch != 0) {
+        pitch = ml::math::degToRad(cfCamDefaultPitch);
     } else {
-        s = cfCamFollowRelativePos.x;
+        pitch = cfCamFollowRelativePos.x;
     }
-    ml::CVec3 local(s, f, 0.0f);
-    return offsetFromDir(arg3, local, cfCamDefaultDistance);
+    ml::CVec3 angles(pitch, yaw, 0.0f);
+    return offsetFromDir(center, angles, cfCamDefaultDistance);
 }
 // Store the shared follow-distance float into *out, then re-init the global
 // camera-relative position vec3.
@@ -923,10 +923,10 @@ void cf::CfCamFollow::updateLiftOffset(ml::CVec3* arg) {
 }
 // Pitch and yaw that look at the target from behind: fixed pitch, yaw from the look-at source. flag == 0 gives
 // the yaw relative to the current one.
-void cf::CfCamFollow::updateHead(const ml::CVec3* arg2, float* out1,
+void cf::CfCamFollow::updateHead(const ml::CVec3* target, float* out1,
                    float* out2, int flag, float dist) {
-    ml::CVec3 tmp1 = *arg2 - mEye;
-    ml::CVec3 tmp2 = *arg2 - mLookatSrc;
+    ml::CVec3 tmp1 = *target - mEye;
+    ml::CVec3 tmp2 = *target - mLookatSrc;
     *out1 = ml::math::atan2Rad(8.0f * ml::math::sin(cfCamHeadPitch), dist);
     if (flag != 0) {
         *out2 = ml::pi + tmp2.getYaw();
@@ -938,10 +938,10 @@ void cf::CfCamFollow::updateHead(const ml::CVec3* arg2, float* out1,
     *out2 = wrapAnglePi(*out2);
 }
 // Same with the saved pitch. dist is unused; both callers pass one, as they do to updateHead.
-void cf::CfCamFollow::updateYaw(const ml::CVec3* arg2, float* out1,
+void cf::CfCamFollow::updateYaw(const ml::CVec3* target, float* out1,
                    float* out2, int flag, float dist) {
-    ml::CVec3 v2 = *arg2 - mEye;
-    ml::CVec3 v1 = *arg2 - mLookatSrc;
+    ml::CVec3 v2 = *target - mEye;
+    ml::CVec3 v1 = *target - mLookatSrc;
     *out1 = mSavedPitch;
     if (flag != 0) {
         *out2 = ml::pi + v1.getYaw();
@@ -1816,13 +1816,13 @@ void camAccumOffset(ml::CVec3* dst, const ml::CVec3* src, int flag, f32 scale) {
     }
 }
 // When the line from the eye to the aim hits something, stop the aim just before it. Returns whether it hit.
-int cf::CfCamFollow::aimOnCollide(ml::CVec3* arg2, ml::CVec3* arg3) {
-    ml::CVec3 tmp = *arg3 - *arg2;
+int cf::CfCamFollow::aimOnCollide(ml::CVec3* lastAim, ml::CVec3* aim) {
+    ml::CVec3 tmp = *aim - *lastAim;
     f32 lenSq = tmp.lenSq();
     if (lenSq > 9.0f || lenSq < 1e-5f) {
         return 0;
     }
-    int hit = ScnColi_QuerySegment(arg3, arg2, 0x4a03, 0, 0) != 0;
+    int hit = ScnColi_QuerySegment(aim, lastAim, 0x4a03, 0, 0) != 0;
     if (hit != 0) {
         ml::CVec3 v1;
         ml::CVec3 v2;
@@ -1830,7 +1830,7 @@ int cf::CfCamFollow::aimOnCollide(ml::CVec3* arg2, ml::CVec3* arg3) {
         tmp.normalizeSub();
         ml::CVec3 v3 = v2 * 0.1f;
         v1 += v3;
-        *arg3 = v1;
+        *aim = v1;
     }
     return hit;
 }
@@ -2096,7 +2096,7 @@ void cf::CfCamFollow::runTransition() {
     cfCamFollowRelativePos.y = mAngles.y;
 }
 // One step of a turn: blends rotation and distance from start to end and lets the pitch offset fade.
-void cf::CfCamFollow::runTurn(ml::CVec3* arg2) {
+void cf::CfCamFollow::runTurn(ml::CVec3* center) {
     if (this->getFlagBit9() != 0) {
         mProgress += mProgressStep;
         if (mProgress >= 1.0f) {
@@ -2144,54 +2144,54 @@ void cf::CfCamFollow::runTurn(ml::CVec3* arg2) {
         stack70.setRotQuat(stack40);
         ml::CVec3 stack30;
         stack30 = stack70 * ml::CVec3(0.0f, 0.0f, -relSpan);
-        mEye.x = arg2->x - stack30.x;
-        mEye.z = arg2->z - stack30.z;
-        mEye.y = arg2->y + stack30.y;
+        mEye.x = center->x - stack30.x;
+        mEye.z = center->z - stack30.z;
+        mEye.y = center->y + stack30.y;
         mAimYaw = 0.0f;
         mEyeDistance = relSpan;
         f32 stack8 = mStartRot.x - mEndRot.x;
         int flag = ml::math::abs(stack8) > 0.01f;
         // The last argument is not used.
-        camDirToAngles(arg2, &mEye,
+        camDirToAngles(center, &mEye,
                       &mAngles, flag, 0,
                       mEyeDistance);
-        mEye = buildOffset(*arg2, mAngles, mEyeDistance);
+        mEye = buildOffset(*center, mAngles, mEyeDistance);
         f32 v = mProgress * (40.0f - mStartFov) + mStartFov;
         setFov(v);
     }
 }
 // Write position, look-at position and field of view into the scene camera.
-void cf::CfCamFollow::applyToCamera(const ml::CVec3& src, const ml::CVec3& arg, int c, float f1, float f2) {
-    mCamPos = src;
+void cf::CfCamFollow::applyToCamera(const ml::CVec3& pos, const ml::CVec3& lookat, int c, float fov, float roll) {
+    mCamPos = pos;
     mCamPos.y += mHeightOfs;
     cfCamFollowRelativePos.x = mAngles.x;
     cfCamFollowRelativePos.y = mAngles.y;
     if (this->getFlagBit31() != 0) {
-        mScnCamera->pointAt(mCamPos, arg, f2);
-        mScnCamera->setFovY(f1);
+        mScnCamera->pointAt(mCamPos, lookat, roll);
+        mScnCamera->setFovY(fov);
     }
 }
 void cf::CfCamFollow::postUpdate() {}
 void cf::CfCam::nopVirtFloat(float f) { (void)f; }
 // Test the segment against the map and against the collision objects. The nearer hit goes into cfCamProbeVec
 // and cfCamProbeNormal. Returns whether anything was hit.
-int camProbePos(const ml::CVec3& arg1, const ml::CVec3& arg2, int arg3) {
-    int ret = ScnColi_QuerySegment(&arg1, &arg2, arg3, 0, 0);
+int camProbePos(const ml::CVec3& from, const ml::CVec3& to, int mask) {
+    int ret = ScnColi_QuerySegment(&from, &to, mask, 0, 0);
     int probe = ret != 0;
     if (probe != 0) {
         camSeedProbeVec(&cfCamProbeVec,
                       &cfCamProbeNormal);
     }
     CTaskColiManager* coli = CTaskColiManager::getInstance();
-    int r = coli->querySegment(&arg1, &arg2, 5, nullptr);
+    int r = coli->querySegment(&from, &to, 5, nullptr);
     if (r != 0) {
         ml::CVec3 v1;
         ml::CVec3 v2;
         v1 = CTaskColiManager::getInstance()->getHitPos();
         v2 = CTaskColiManager::getInstance()->getHitNormal();
         if (probe != 0) {
-            f32 f = ml::CVec3::distSq(arg1, cfCamProbeVec);
-            if (ml::CVec3::distSq(arg1, v1) < f) {
+            f32 f = ml::CVec3::distSq(from, cfCamProbeVec);
+            if (ml::CVec3::distSq(from, v1) < f) {
                 cfCamProbeVec = v1;
                 cfCamProbeNormal = v2;
             }
@@ -2756,31 +2756,31 @@ ml::CVec3 cf::CfCamFollow::buildOffset(const ml::CVec3& dir, const ml::CVec3& an
     return res;
 }
 // Keep the eye above the water surface. Returns whether it was lifted.
-int cf::CfCamFollow::groundReset(ml::CVec3* arg2, ml::CVec3* arg3, ml::CVec3* arg4) {
+int cf::CfCamFollow::groundReset(ml::CVec3* eye, ml::CVec3* lastEye, ml::CVec3* out) {
     int result = 0;
-    ml::CVec3 tmp(*arg2);
+    ml::CVec3 tmp(*eye);
     tmp.y = tmp.y - sCamGroundProbeOffsetY;
-    if (ScnColi_QuerySegment(arg3, &tmp, 0, 0x40000, 0) != 0) {
+    if (ScnColi_QuerySegment(lastEye, &tmp, 0, 0x40000, 0) != 0) {
         ml::CVec3 v1;
         ml::CVec3 v2;
         camSeedProbeVec(&v1, &v2);
-        *arg4 = v1;
-        arg4->y = arg4->y + sCamGroundProbeOffsetY;
-        cfCamDebugVecA = *arg4;
+        *out = v1;
+        out->y = out->y + sCamGroundProbeOffsetY;
+        cfCamDebugVecA = *out;
         cfCamDebugVecB = v2;
         result = 1;
         if (cf::CfGameManager::getNullPtrC(8) != 0) {
             textDebugPrint(0x90, 0x120, "water");
         }
     } else {
-        *arg4 = *arg2;
+        *out = *eye;
     }
     setFollowFlag(0x4000, result);
     return result;
 }
 // Keep the eye off the walls between it and the target, off collision objects and above the ground. Returns whether
 // it was moved.
-int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3* pos, int reset) {
+int cf::CfCamFollow::correctCamGround(ml::CVec3* aim, ml::CVec3* out, ml::CVec3* pos, int reset) {
 
     int row; // debug text line
     this->clearFlag(0x80000);
@@ -2790,13 +2790,13 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
     ml::CVec3 vC8;
     ml::CVec3 vBC(*out);
     int useBlend = 1;
-    bool above = out->y - arg2->y > 0.0f;
+    bool above = out->y - aim->y > 0.0f;
     int allowSnap = 0;
-    bool hit = ScnColi_QuerySegment(arg2, &copyE0, 0x4a03, 0, 0) != 0;
+    bool hit = ScnColi_QuerySegment(aim, &copyE0, 0x4a03, 0, 0) != 0;
 
     if (hit) {
         camSeedProbeVec(&vD4, &vC8);
-        ScnColi_QuerySegment(arg2, &copyE0, 0x4a03, 0, 1);
+        ScnColi_QuerySegment(aim, &copyE0, 0x4a03, 0, 1);
         ScnColi_GetHitCount();  // the result is not used
         int i;
         for (i = 0, row = 0x80; i < ScnColi_GetHitCount(); row += 0x10, i++) {
@@ -2806,7 +2806,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
                 useBlend = 0;
             }
             
-            f32 distA = (*pos - *arg2).length();
+            f32 distA = (*pos - *aim).length();
             
             f32 distB = (*pos - copyE0).length();
             if (cf::CfGameManager::getNullPtrC(8) != 0) {
@@ -2818,7 +2818,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
     }
 
     if (hit && this->testFollowFlag(0x4040) != 0) {
-        bool blocked = ScnColi_QuerySegment(arg2, &copyE0, 0x44a03, 0, 0) != 0;
+        bool blocked = ScnColi_QuerySegment(aim, &copyE0, 0x44a03, 0, 0) != 0;
         if (!blocked && mAngles.x >= 0.0f) {
             cf::CfObjectMove* actor = getMoveObject(mTargetObj);
             if (actor != 0 && actor->getAnimTarget() != 0) {
@@ -2835,7 +2835,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
     }
 
     CTaskColiManager* coli = CTaskColiManager::getInstance();
-    int enumRet = coli->querySegment(arg2, &vBC, 5, 0);
+    int enumRet = coli->querySegment(aim, &vBC, 5, 0);
     f32 scale = cfCamWallMargin;
     if (hit || enumRet != 0) {
         if (enumRet != 0) {
@@ -2847,7 +2847,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
             *out = vD4 + vC8 * cfCamWallMargin;
         } else {
             // The hit is a ceiling: step back toward the target instead of along its normal.
-            ml::CVec3 dirB0 = *arg2 - copyE0;
+            ml::CVec3 dirB0 = *aim - copyE0;
             normalizeInPlace(&dirB0);
             *out = vD4 + dirB0 * cfCamWallMargin;
         }
@@ -2937,17 +2937,17 @@ void cf::CfCamFollow::copyCamState(cf::CfCam* src) {
         mLookatSrc = state->mCamLookat;
     }
 }
-// Pitch and yaw from arg1 to arg2, undoing the height factors of buildOffset. The pitch is only written when flag2
+// Pitch and yaw from `from` to `to`, undoing the height factors of buildOffset. The pitch is only written when setPitch
 // is set.
-void camDirToAngles(const ml::CVec3* arg1, const ml::CVec3* arg2, ml::CVec3* out, int flag2, int flag3,
+void camDirToAngles(const ml::CVec3* from, const ml::CVec3* to, ml::CVec3* out, int setPitch, int flag3,
                    f32 heading) {
     // Not used, though the callers pass it.
     (void)heading;
-    ml::CVec3 tmp = *arg2 - *arg1;
+    ml::CVec3 tmp = *to - *from;
     f32 len = tmp.getLengthXZ();
     out->y = tmp.getYaw();
     if (cfCamTuneInitFlag != 0) {
-        if (flag2 != 0) {
+        if (setPitch != 0) {
             if (tmp.y >= 0.0f) {
                 tmp.y *= 0.8f;
                 out->x = ml::math::atan2Rad(tmp.y, len);
@@ -2956,7 +2956,7 @@ void camDirToAngles(const ml::CVec3* arg1, const ml::CVec3* arg2, ml::CVec3* out
                 out->x = ml::math::atan2Rad(tmp.y, 1.0f);
             }
         }
-    } else if (flag2 != 0) {
+    } else if (setPitch != 0) {
         if (flag3 != 0) {
             out->x = ml::math::atan2Rad(tmp.y, len);
         } else {

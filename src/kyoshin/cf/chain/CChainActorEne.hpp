@@ -24,7 +24,7 @@ namespace cf {
         virtual void clearStock() const;
         virtual int getSlotType();
         virtual int isAlwaysValid() { return 1; }
-        virtual void releaseEffect(int obj) { mEffect.unlinkOnOwnerMatch(obj); }
+        virtual void releaseEffect(cf::CfObjectActor* obj) { mEffect.unlinkOnOwnerMatch(obj); }
         virtual ~CChainActorEne() {}
 
         CChainEffect mEffect; // 0x74

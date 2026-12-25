@@ -26,3 +26,7 @@ public:
 };
 
 } // namespace cf
+
+// Voice-ID tables indexed by mtRand(4)/mtRand(3).
+extern s16 visionTellActiveVoiceIds[4];
+extern s16 visionTellInactiveVoiceIds[4];

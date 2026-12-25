@@ -35,4 +35,4 @@ public:
 
 } // namespace cf
 
-
+extern char* sVoicePathTemplates[2]; // voice path template pair (path, null)

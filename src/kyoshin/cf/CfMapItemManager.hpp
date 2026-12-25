@@ -97,3 +97,5 @@ public:
 };
 
 } // namespace cf
+
+extern u8 gFixedMapItemFlag;

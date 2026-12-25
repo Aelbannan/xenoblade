@@ -32,3 +32,7 @@ public:
 
 // Plays a line without creating a thread, so it always returns NULL.
 cf::CVS_THREAD* playVisionBreakVoice();
+
+// Voice-ID tables indexed by mtRand(3) (halfword entries).
+extern s16 visionBreakLateVoiceIds[4]; // Voice IDs for mPhase >= 3 phase
+extern s16 visionBreakEarlyVoiceIds[4]; // Voice IDs for mPhase < 3 phase

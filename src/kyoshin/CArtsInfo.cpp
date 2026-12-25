@@ -27,7 +27,7 @@ CColorS10 sArtsPaneTevColorB(0);
 CColorS10 sArtsChangeColorA(0xff, 0xff, 0xfa, 0);
 CColorS10 sArtsChangeColorB(0x25, 0x8a, 0xce, 0);
 
-// Table that GetEquipValue reads the limit of a skill from.
+// Table that GetGemSkillValue reads the limit of a skill from.
 
 CArtsInfo::CArtsInfo()
     : mArcFile(0),
@@ -496,29 +496,29 @@ void CArtsInfo::UpdateCursor() {
     mCursor.setRootPaneTranslate(&pos);
 }
 
-// The stat at 0x1C of the current stats.
-int CArtsInfo::GetStatId1C() {
+// The strength of the character.
+int CArtsInfo::GetStr() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     cf::CActorStats* st = obj->mParam.getCurrentStats();
     return st->str;
 }
 
-// The stat at 0x20 of the current stats.
-int CArtsInfo::GetStatId20() {
+// The ether of the character.
+int CArtsInfo::GetEther() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     cf::CActorStats* st = obj->mParam.getCurrentStats();
     return st->eth;
 }
 
-// The float at 0x10 of the current stats, as an int.
-int CArtsInfo::GetStatF10() {
+// The maximum HP of the character.
+int CArtsInfo::GetMaxHp() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     cf::CActorStats* st = obj->mParam.getCurrentStats();
     return st->maxHp;
 }
 
 // Sum of a gem skill over the weapon and the five pieces of armour, at most the limit of the skill.
-int CArtsInfo::GetEquipValue(int arg2) {
+int CArtsInfo::GetGemSkillValue(int skillId) {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     s16 ids[6] = {obj->equip.items[5], obj->equip.items[0], obj->equip.items[1],
                   obj->equip.items[2], obj->equip.items[3], obj->equip.items[4]};
@@ -537,21 +537,21 @@ int CArtsInfo::GetEquipValue(int arg2) {
             if (id != -1) {
                 CItemData* e3 = CItemBlock::getKindItem(3, id);
                 if (e3 != 0 && e3->mBits != 0) {
-                    if ((u32)arg2 == e3->getImpl()->getSkillId(e3)) {
+                    if ((u32)skillId == e3->getImpl()->getSkillId(e3)) {
                         result += e3->getImpl()->getSkillValue(e3);
                     }
                 }
             } else {
                 CItemRec* gem = e->getImpl()->getSlotGem(e, j);
                 if (gem != 0) {
-                    if ((u32)arg2 == gem->mSlot.mId) {
+                    if ((u32)skillId == gem->mSlot.mId) {
                         result += (s16)gem->mWord.mValue;
                     }
                 }
             }
         }
     }
-    u16 t = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "max", arg2);
+    u16 t = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "max", skillId);
     if (t < result) result = t;
     return result;
 }
@@ -572,23 +572,23 @@ u32 CArtsInfo::GetSkill2D() {
     return 0;
 }
 
-// rate1 of an art (this one when arg3 is 0) at the given level.
-int CArtsInfo::GetGridA(u8 arg2, u8 arg3) {
-    u16 a = BdatGetU16ByTableKey("pc_arts", "rate1", (arg3 != 0) ? arg3 : mArtsId);
-    u8 b = BdatGetU8ByTableKey("pc_arts", "grow_powl", (arg3 != 0) ? arg3 : mArtsId);
-    return a + b * (arg2 - 1);
+// rate1 of an art (this one when artsId is 0) at the given level.
+int CArtsInfo::GetRate1(u8 level, u8 artsId) {
+    u16 rate = BdatGetU16ByTableKey("pc_arts", "rate1", (artsId != 0) ? artsId : mArtsId);
+    u8 grow = BdatGetU8ByTableKey("pc_arts", "grow_powl", (artsId != 0) ? artsId : mArtsId);
+    return rate + grow * (level - 1);
 }
 
-// rate2 of an art (this one when arg3 is 0) at the given level.
-int CArtsInfo::GetGridB(u8 arg2, u8 arg3) {
-    u16 a = BdatGetU16ByTableKey("pc_arts", "rate2", (arg3 != 0) ? arg3 : mArtsId);
-    u8 b = BdatGetU8ByTableKey("pc_arts", "grow_powh", (arg3 != 0) ? arg3 : mArtsId);
-    return a + b * (arg2 - 1);
+// rate2 of an art (this one when artsId is 0) at the given level.
+int CArtsInfo::GetRate2(u8 level, u8 artsId) {
+    u16 rate = BdatGetU16ByTableKey("pc_arts", "rate2", (artsId != 0) ? artsId : mArtsId);
+    u8 grow = BdatGetU8ByTableKey("pc_arts", "grow_powh", (artsId != 0) ? artsId : mArtsId);
+    return rate + grow * (level - 1);
 }
 
 // Lowest weapon damage with the gem skill 0x52 and skill 0x2D. A weapon with flag 4 grows with the character's
 // level, up to 999.
-int CArtsInfo::CalcDmg52() {
+int CArtsInfo::CalcWeaponDmgLow() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     s16 weapon = obj->equip.items[5];
     if (weapon != -1) {
@@ -602,7 +602,7 @@ int CArtsInfo::CalcDmg52() {
                     hp = 1.4f * (hp * (u16)obj->getTableLevel());
                     if (hp >= 999) hp = 999;  // unsigned cmpli, clamp 999
                 }
-                return (int)(0.01f * (hp * (GetEquipValue(0x52) + (int)GetSkill2D() + 100))) & 0xffff;
+                return (int)(0.01f * (hp * (GetGemSkillValue(0x52) + (int)GetSkill2D() + 100))) & 0xffff;
             }
         }
     }
@@ -610,7 +610,7 @@ int CArtsInfo::CalcDmg52() {
 }
 
 // Highest weapon damage, with the gem skill 0x53 instead.
-int CArtsInfo::CalcDmg53() {
+int CArtsInfo::CalcWeaponDmgHi() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(mCharId);
     s16 weapon = obj->equip.items[5];
     if (weapon != -1) {
@@ -624,7 +624,7 @@ int CArtsInfo::CalcDmg53() {
                     hp = 1.5f * (hp * (u16)obj->getTableLevel());
                     if (hp >= 999) hp = 999;
                 }
-                return (int)(0.01f * (hp * (GetEquipValue(0x53) + (int)GetSkill2D() + 100))) & 0xffff;
+                return (int)(0.01f * (hp * (GetGemSkillValue(0x53) + (int)GetSkill2D() + 100))) & 0xffff;
             }
         }
     }
@@ -632,9 +632,9 @@ int CArtsInfo::CalcDmg53() {
 }
 
 // The text that stands before the value of a tag, if it has one.
-char* CArtsInfo::GetSkill20C(u32 arg2) {
+char* CArtsInfo::GetTagPrefix(u32 tag) {
     char* result = 0;
-    u8 r = BdatGetU8Direct(mTagBdat, "tagFS", arg2);
+    u8 r = BdatGetU8Direct(mTagBdat, "tagFS", tag);
     if (r != 0) {
         result = BdatTouchStringCell("MNU_battle", "name", r);
     }
@@ -642,9 +642,9 @@ char* CArtsInfo::GetSkill20C(u32 arg2) {
 }
 
 // The text that stands behind the value of a tag, if it has one.
-char* CArtsInfo::GetSkillStr(u32 arg2) {
+char* CArtsInfo::GetTagSuffix(u32 tag) {
     char* result = 0;
-    u8 r = BdatGetU8Direct(mTagBdat, "tagBS", arg2);
+    u8 r = BdatGetU8Direct(mTagBdat, "tagBS", tag);
     if (r != 0) {
         result = BdatTouchStringCell("MNU_battle", "name", r);
     }
@@ -655,80 +655,80 @@ char* CArtsInfo::GetSkillStr(u32 arg2) {
 // value is worked out; FmtRowStrDamage also serves 0x29-0x2B with the arts that follow. The rows are named after the
 // column or stat they show (guesses); a row with a number does the same as another one or shows a constant.
 
-void CArtsInfo::UpdateArtsRow(u8 arg2, u8 arg3) {
-    char* s = BdatGetPtrDirect(mTagBdat, "tagStr", arg2);
+void CArtsInfo::UpdateArtsRow(u8 tag, u8 row) {
+    char* s = BdatGetPtrDirect(mTagBdat, "tagStr", tag);
     char buf[32];
-    sprintf(buf, "txt_para%02d", arg3 + 2);
+    sprintf(buf, "txt_para%02d", row + 2);
     LayoutSetTextBoxFmtValue(mpLayout, buf, s, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxFmtValue(mpNextLayout, buf, s, 0);
     }
-    switch (BdatGetU8Direct(mTagBdat, "tagCALC", arg2)) {
-    case 0x01: FmtRowCast(arg2, arg3); break;
-    case 0x02: FmtRowRecast(arg2, arg3); break;
-    case 0x03: FmtRowTp(arg2, arg3); break;
-    case 0x04: FmtRowStTime(arg2, arg3); break;
-    case 0x05: FmtRowStrDamage(arg2, arg3, 0); break;
-    case 0x06: FmtRowEthDamage(arg2, arg3); break;
-    case 0x07: FmtRowStrDamageOverTime(arg2, arg3); break;
-    case 0x08: FmtRowEthDamageOverTime(arg2, arg3); break;
-    case 0x09: FmtRow09(arg2, arg3); break;
-    case 0x0A: FmtRowEthRates(arg2, arg3); break;
-    case 0x0B: FmtRowMaxHpStVal(arg2, arg3); break;
-    case 0x0C: FmtRowMaxHpRates(arg2, arg3); break;
-    case 0x0D: FmtRowRates(arg2, arg3); break;
-    case 0x0E: FmtRow0E(arg2, arg3); break;
-    case 0x0F: FmtRow0F(arg2, arg3); break;
-    case 0x10: FmtRowStValTimes10(arg2, arg3); break;
-    case 0x11: FmtRowStValTenths(arg2, arg3); break;
-    case 0x12: FmtRow12(arg2, arg3); break;
-    case 0x13: FmtRowStVal2PlusHalfLevel(arg2, arg3); break;
-    case 0x14: FmtRow14(arg2, arg3); break;
-    case 0x15: FmtRow15(arg2, arg3); break;
-    case 0x16: FmtRowEthTimes2(arg2, arg3); break;
-    case 0x17: FmtRow17(arg2, arg3); break;
-    case 0x18: FmtRowSpVal1Tenths(arg2, arg3); break;
-    case 0x19: FmtRow19(arg2, arg3); break;
-    case 0x1A: FmtRow1A(arg2, arg3); break;
-    case 0x1B: FmtRow1B(arg2, arg3); break;
-    case 0x1C: FmtRow1C(arg2, arg3); break;
-    case 0x1D: FmtRow1D(arg2, arg3); break;
-    case 0x1E: FmtRow1E(arg2, arg3); break;
-    case 0x1F: FmtRow1F(arg2, arg3); break;
-    case 0x20: FmtRow20(arg2, arg3); break;
-    case 0x21: FmtRow21(arg2, arg3); break;
-    case 0x22: FmtRowOnePlusStVal(arg2, arg3); break;
-    case 0x23: FmtRowStVal2(arg2, arg3); break;
-    case 0x24: FmtRow24(arg2, arg3); break;
-    case 0x25: FmtRowLevel(arg2, arg3); break;
-    case 0x26: FmtRow26(arg2, arg3); break;
-    case 0x27: FmtRowStValFrom5(arg2, arg3); break;
-    case 0x28: FmtRowSpVal1Decimal(arg2, arg3); break;
-    case 0x29: FmtRowStrDamage(arg2, arg3, mArtsId + 1); break;
-    case 0x2A: FmtRowStrDamage(arg2, arg3, mArtsId + 2); break;
-    case 0x2B: FmtRowStrDamage(arg2, arg3, mArtsId + 3); break;
-    case 0x2C: FmtRowSpVal2(arg2, arg3); break;
+    switch (BdatGetU8Direct(mTagBdat, "tagCALC", tag)) {
+    case 0x01: FmtRowCast(tag, row); break;
+    case 0x02: FmtRowRecast(tag, row); break;
+    case 0x03: FmtRowTp(tag, row); break;
+    case 0x04: FmtRowStTime(tag, row); break;
+    case 0x05: FmtRowStrDamage(tag, row, 0); break;
+    case 0x06: FmtRowEthDamage(tag, row); break;
+    case 0x07: FmtRowStrDamageOverTime(tag, row); break;
+    case 0x08: FmtRowEthDamageOverTime(tag, row); break;
+    case 0x09: FmtRow09(tag, row); break;
+    case 0x0A: FmtRowEthRates(tag, row); break;
+    case 0x0B: FmtRowMaxHpStVal(tag, row); break;
+    case 0x0C: FmtRowMaxHpRates(tag, row); break;
+    case 0x0D: FmtRowRates(tag, row); break;
+    case 0x0E: FmtRow0E(tag, row); break;
+    case 0x0F: FmtRow0F(tag, row); break;
+    case 0x10: FmtRowStValTimes10(tag, row); break;
+    case 0x11: FmtRowStValTenths(tag, row); break;
+    case 0x12: FmtRow12(tag, row); break;
+    case 0x13: FmtRowStVal2PlusHalfLevel(tag, row); break;
+    case 0x14: FmtRow14(tag, row); break;
+    case 0x15: FmtRow15(tag, row); break;
+    case 0x16: FmtRowEthTimes2(tag, row); break;
+    case 0x17: FmtRow17(tag, row); break;
+    case 0x18: FmtRowSpVal1Tenths(tag, row); break;
+    case 0x19: FmtRow19(tag, row); break;
+    case 0x1A: FmtRow1A(tag, row); break;
+    case 0x1B: FmtRow1B(tag, row); break;
+    case 0x1C: FmtRow1C(tag, row); break;
+    case 0x1D: FmtRow1D(tag, row); break;
+    case 0x1E: FmtRow1E(tag, row); break;
+    case 0x1F: FmtRow1F(tag, row); break;
+    case 0x20: FmtRow20(tag, row); break;
+    case 0x21: FmtRow21(tag, row); break;
+    case 0x22: FmtRowOnePlusStVal(tag, row); break;
+    case 0x23: FmtRowStVal2(tag, row); break;
+    case 0x24: FmtRow24(tag, row); break;
+    case 0x25: FmtRowLevel(tag, row); break;
+    case 0x26: FmtRow26(tag, row); break;
+    case 0x27: FmtRowStValFrom5(tag, row); break;
+    case 0x28: FmtRowSpVal1Decimal(tag, row); break;
+    case 0x29: FmtRowStrDamage(tag, row, mArtsId + 1); break;
+    case 0x2A: FmtRowStrDamage(tag, row, mArtsId + 2); break;
+    case 0x2B: FmtRowStrDamage(tag, row, mArtsId + 3); break;
+    case 0x2C: FmtRowSpVal2(tag, row); break;
     default: break;
     }
 }
 
 // Cast time, shortened by the gem skill 0x2D and skill 0x5C.
-void CArtsInfo::FmtRowCast(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRowCast(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     u8 r = BdatGetU8ByTableKey("pc_arts", "cast", mArtsId);
     float d = r;
     if (r != 0) {
         d *= 0.1f;
     }
-    float f = d - 0.01f * (d * GetEquipValue(0x2d));
+    float f = d - 0.01f * (d * GetGemSkillValue(0x2d));
     f -= 0.01f * (d * GetSkill5C());
     char buf1[32];
     sprintf(buf1, "%s%.1f%s", s1, f, s2);
     SjisDotToCommaEU(buf1);
-    DotToCommaDE(arg2, buf1);
+    DotToCommaDE(tag, buf1);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
@@ -736,9 +736,9 @@ void CArtsInfo::FmtRowCast(u8 arg2, int arg3) {
 }
 
 // Recast time, which falls with the level.
-void CArtsInfo::FmtRowRecast(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRowRecast(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     cf::CtrlObjectParamWork::getCharEntry(mCharId)->getCurrentRowKey();
     BdatGetU8ByTableKey("pc_arts", "idx", mArtsId);
     u8 v = BdatGetU8ByTableKey("pc_arts", "recast", mArtsId);
@@ -749,16 +749,16 @@ void CArtsInfo::FmtRowRecast(u8 arg2, int arg3) {
     char buf1[32];
     sprintf(buf1, "%s%.1f%s", s1, cur, s2);
     SjisDotToCommaEU(buf1);
-    DotToCommaDE(arg2, buf1);
+    DotToCommaDE(tag, buf1);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         float nxt = fv - 0.01f * ((float)(int)mLevel * (fv * fw));
         char buf3[32];
         sprintf(buf3, "%s%.1f%s", s1, nxt, s2);
         SjisDotToCommaEU(buf3);
-        DotToCommaDE(arg2, buf3);
+        DotToCommaDE(tag, buf3);
         LayoutSetTextBoxText(mpNextLayout, buf2, buf3, 0);
         if (fv != nxt) {
             PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
@@ -767,14 +767,14 @@ void CArtsInfo::FmtRowRecast(u8 arg2, int arg3) {
 }
 
 // Column tp, the change of the talent gauge, without its sign.
-void CArtsInfo::FmtRowTp(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRowTp(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     s8 r = BdatGetS8ByTableKey("pc_arts", "tp", mArtsId);
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, (s8)abs(r), s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
@@ -782,9 +782,9 @@ void CArtsInfo::FmtRowTp(u8 arg2, int arg3) {
 }
 
 // Column st_time, the duration of the effect; three arts have a fixed one.
-void CArtsInfo::FmtRowStTime(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRowStTime(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     float baseTime = BdatGetU16ByTableKey("pc_arts", "st_time", mArtsId);
     float growTime = BdatGetU8ByTableKey("pc_arts", "grow_st_time", mArtsId);
     if (baseTime) {
@@ -810,15 +810,15 @@ void CArtsInfo::FmtRowStTime(u8 arg2, int arg3) {
     char buf1[32];
     sprintf(buf1, "%s%.1f%s", s1, cur, s2);
     SjisDotToCommaEU(buf1);
-    DotToCommaDE(arg2, buf1);
+    DotToCommaDE(tag, buf1);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         float nxt = baseTime + growTime * (float)(int)mLevel;
         sprintf(buf1, "%s%.1f%s", s1, nxt, s2);
         SjisDotToCommaEU(buf1);
-        DotToCommaDE(arg2, buf1);
+        DotToCommaDE(tag, buf1);
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         if (cur != nxt) {
             PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
@@ -826,83 +826,83 @@ void CArtsInfo::FmtRowStTime(u8 arg2, int arg3) {
     }
 }
 
-// Damage range with the strength; arg4 is the art that gives the rates, 0 this one.
-void CArtsInfo::FmtRowStrDamage(u8 arg2, int arg3, u8 arg4) {
-    int level;
+// Damage range with the strength; artsId is the art that gives the rates, 0 this one.
+void CArtsInfo::FmtRowStrDamage(u8 tag, int row, u8 artsId) {
+    int line;
     int v1n;
     int v2n;
-    GetSkill20C(arg2);
-    GetSkillStr(arg2);
-    int stat = GetStatId1C();
-    int g1 = GetGridA(mLevel, arg4);
-    int g2 = GetGridB(mLevel, arg4);
-    int m1 = CalcDmg52();
-    int m2 = CalcDmg53();
+    GetTagPrefix(tag);
+    GetTagSuffix(tag);
+    int stat = GetStr();
+    int g1 = GetRate1(mLevel, artsId);
+    int g2 = GetRate2(mLevel, artsId);
+    int m1 = CalcWeaponDmgLow();
+    int m2 = CalcWeaponDmgHi();
     if (m1 > m2) m1 = m2;
     int v1 = RoundHalfAway0(0.01f * (g1 * (m1 + stat)));
     int v2 = RoundHalfAway0(0.01f * (g2 * (m2 + stat)));
     char* str = BdatTouchStringCell("MNU_battle", "name", 0x52);
     char buf1[32];
     sprintf(buf1, "%d%s%d", v1, str, v2);
-    level = arg3 + 2;
+    line = row + 2;
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", level);
+    sprintf(buf2, "txt_value%02d_02", line);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
-        int g1n = GetGridA(mLevel + 1, arg4);
-        int g2n = GetGridB(mLevel + 1, arg4);
+        int g1n = GetRate1(mLevel + 1, artsId);
+        int g2n = GetRate2(mLevel + 1, artsId);
         v1n = RoundHalfAway0(0.01f * (g1n * (m1 + stat)));
         v2n = RoundHalfAway0(0.01f * (g2n * (m2 + stat)));
         char* str2 = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(buf1, "%d%s%d", v1n, str2, v2n);
-        sprintf(buf2, "txt_value%02d_02", level);
+        sprintf(buf2, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
 
 // Damage range with the ether.
-void CArtsInfo::FmtRowEthDamage(u8 arg2, int arg3) {
-    int level;
-    GetSkill20C(arg2);
-    GetSkillStr(arg2);
-    int stat = GetStatId20();
-    int g1 = GetGridA(mLevel, 0);
-    int g2 = GetGridB(mLevel, 0);
-    int m1 = CalcDmg52();
-    int m2 = CalcDmg53();
+void CArtsInfo::FmtRowEthDamage(u8 tag, int row) {
+    int line;
+    GetTagPrefix(tag);
+    GetTagSuffix(tag);
+    int stat = GetEther();
+    int g1 = GetRate1(mLevel, 0);
+    int g2 = GetRate2(mLevel, 0);
+    int m1 = CalcWeaponDmgLow();
+    int m2 = CalcWeaponDmgHi();
     if (m1 > m2) m1 = m2;
     int v1 = RoundHalfAway0(0.01f * (g1 * (m1 + stat)));
     int v2 = RoundHalfAway0(0.01f * (g2 * (m2 + stat)));
     char* str = BdatTouchStringCell("MNU_battle", "name", 0x52);
     char buf1[32];
     sprintf(buf1, "%d%s%d", v1, str, v2);
-    level = arg3 + 2;
+    line = row + 2;
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", level);
+    sprintf(buf2, "txt_value%02d_02", line);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
-        int g1n = GetGridA(mLevel + 1, 0);
-        int g2n = GetGridB(mLevel + 1, 0);
+        int g1n = GetRate1(mLevel + 1, 0);
+        int g2n = GetRate2(mLevel + 1, 0);
         v1 = RoundHalfAway0(0.01f * (g1n * (m1 + stat)));
         v2 = RoundHalfAway0(0.01f * (g2n * (m2 + stat)));
         char* str2 = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(buf1, "%d%s%d", v1, str2, v2);
-        sprintf(buf2, "txt_value%02d_02", level);
+        sprintf(buf2, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
 
 // Damage range of a lasting effect with the strength, with the gem skill 0x49.
-void CArtsInfo::FmtRowStrDamageOverTime(u8 arg2, int arg3) {
-    GetSkill20C(arg2);
-    GetSkillStr(arg2);
-    int stat = GetStatId1C();
-    int g1 = GetGridA(mLevel, 0);
-    int g2 = GetGridB(mLevel, 0);
-    int m1 = CalcDmg52();
-    int m2 = CalcDmg53();
+void CArtsInfo::FmtRowStrDamageOverTime(u8 tag, int row) {
+    GetTagPrefix(tag);
+    GetTagSuffix(tag);
+    int stat = GetStr();
+    int g1 = GetRate1(mLevel, 0);
+    int g2 = GetRate2(mLevel, 0);
+    int m1 = CalcWeaponDmgLow();
+    int m2 = CalcWeaponDmgHi();
     if (m1 > m2) m1 = m2;
     int s = m1 + stat;
     int v1 = RoundHalfAway0(0.01f * (g1 * s));
@@ -912,48 +912,48 @@ void CArtsInfo::FmtRowStrDamageOverTime(u8 arg2, int arg3) {
     BdatGetU16ByTableKey("pc_arts", "st_time", mArtsId);
     BdatGetU16ByTableKey("pc_arts", "st_itv", mArtsId);
     v1 = RoundHalfAway0(0.01f * (v1 * v3));
-    int a = GetEquipValue(0x49);
+    int a = GetGemSkillValue(0x49);
     int value1 = v1 + RoundHalfAway0(0.01f * (v1 * a));
     v2 = RoundHalfAway0(0.01f * (v2 * v3));
-    a = GetEquipValue(0x49);
+    a = GetGemSkillValue(0x49);
     int value2 = v2 + RoundHalfAway0(0.01f * (v2 * a));
     char* str = BdatTouchStringCell("MNU_battle", "name", 0x52);
     char buf1[32];
     sprintf(buf1, "%d%s%d", value1, str, value2);
-    int level = arg3 + 2;
+    int line = row + 2;
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", level);
+    sprintf(buf2, "txt_value%02d_02", line);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
-        int g1n = GetGridA(mLevel + 1, 0);
-        int g2n = GetGridB(mLevel + 1, 0);
+        int g1n = GetRate1(mLevel + 1, 0);
+        int g2n = GetRate2(mLevel + 1, 0);
         int v1n = RoundHalfAway0(0.01f * (g1n * s));
         int v2n = RoundHalfAway0(0.01f * (g2n * t));
         v1n = RoundHalfAway0(0.01f * (v1n * v3));
-        a = GetEquipValue(0x49);
+        a = GetGemSkillValue(0x49);
         int value1n = v1n + RoundHalfAway0(0.01f * (v1n * a));
         v2n = RoundHalfAway0(0.01f * (v2n * v3));
-        a = GetEquipValue(0x49);
+        a = GetGemSkillValue(0x49);
         int value2n = v2n + RoundHalfAway0(0.01f * (v2n * a));
         char* str2 = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(buf1, "%d%s%d", value1n, str2, value2n);
-        sprintf(buf2, "txt_value%02d_02", level);
+        sprintf(buf2, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
 
 // Damage range of a lasting effect with the ether, with the gem skill of the effect.
-void CArtsInfo::FmtRowEthDamageOverTime(u8 arg2, int arg3) {
-    int level;
+void CArtsInfo::FmtRowEthDamageOverTime(u8 tag, int row) {
+    int line;
     int v2n;
-    GetSkill20C(arg2);
-    GetSkillStr(arg2);
-    int stat = GetStatId20();
-    int g1 = GetGridA(mLevel, 0);
-    int g2 = GetGridB(mLevel, 0);
-    int m1 = CalcDmg52();
-    int m2 = CalcDmg53();
+    GetTagPrefix(tag);
+    GetTagSuffix(tag);
+    int stat = GetEther();
+    int g1 = GetRate1(mLevel, 0);
+    int g2 = GetRate2(mLevel, 0);
+    int m1 = CalcWeaponDmgLow();
+    int m2 = CalcWeaponDmgHi();
     if (m1 > m2) m1 = m2;
     int v1 = RoundHalfAway0(0.01f * (g1 * (m1 + stat)));
     int v2_0 = RoundHalfAway0(0.01f * (g2 * (m2 + stat)));
@@ -973,65 +973,65 @@ void CArtsInfo::FmtRowEthDamageOverTime(u8 arg2, int arg3) {
     int v2 = RoundHalfAway0(0.01f * (v2_0 * base));
     u16 k = BdatGetU16ByTableKey("pc_arts", "st_type", mArtsId);
     if (k == 0x66) {
-        v1 += RoundHalfAway0(0.01f * (v1 * GetEquipValue(0x49)));
-        v2 += RoundHalfAway0(0.01f * (v2 * GetEquipValue(0x49)));
+        v1 += RoundHalfAway0(0.01f * (v1 * GetGemSkillValue(0x49)));
+        v2 += RoundHalfAway0(0.01f * (v2 * GetGemSkillValue(0x49)));
     } else if (k == 0x67) {
-        v1 += RoundHalfAway0(0.01f * (v1 * GetEquipValue(0x9)));
-        v2 += RoundHalfAway0(0.01f * (v2 * GetEquipValue(0x9)));
+        v1 += RoundHalfAway0(0.01f * (v1 * GetGemSkillValue(0x9)));
+        v2 += RoundHalfAway0(0.01f * (v2 * GetGemSkillValue(0x9)));
     } else if (k == 0x68) {
-        v1 += RoundHalfAway0(0.01f * (v1 * GetEquipValue(0x3a)));
-        v2 += RoundHalfAway0(0.01f * (v2 * GetEquipValue(0x3a)));
+        v1 += RoundHalfAway0(0.01f * (v1 * GetGemSkillValue(0x3a)));
+        v2 += RoundHalfAway0(0.01f * (v2 * GetGemSkillValue(0x3a)));
     } else if (k == 0x69) {
-        v1 += RoundHalfAway0(0.01f * (v1 * GetEquipValue(0x5c)));
-        v2 += RoundHalfAway0(0.01f * (v2 * GetEquipValue(0x5c)));
+        v1 += RoundHalfAway0(0.01f * (v1 * GetGemSkillValue(0x5c)));
+        v2 += RoundHalfAway0(0.01f * (v2 * GetGemSkillValue(0x5c)));
     }
     char* str = BdatTouchStringCell("MNU_battle", "name", 0x52);
     char buf1[32];
     sprintf(buf1, "%d%s%d", v1, str, v2);
-    level = arg3 + 2;
+    line = row + 2;
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", level);
+    sprintf(buf2, "txt_value%02d_02", line);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
-        int g1n = GetGridA(mLevel + 1, 0);
-        int g2n = GetGridB(mLevel + 1, 0);
+        int g1n = GetRate1(mLevel + 1, 0);
+        int g2n = GetRate2(mLevel + 1, 0);
         v1 = RoundHalfAway0(0.01f * (g1n * (m1 + stat)));
         int v2n_0 = RoundHalfAway0(0.01f * (g2n * (m2 + stat)));
         v1 = RoundHalfAway0(0.01f * (v1 * base));
         v2n = RoundHalfAway0(0.01f * (v2n_0 * base));
         k = BdatGetU16ByTableKey("pc_arts", "st_type", mArtsId);
         if (k == 0x66) {
-            v1 += RoundHalfAway0(0.01f * (v1 * GetEquipValue(0x49)));
-            v2n += RoundHalfAway0(0.01f * (v2n * GetEquipValue(0x49)));
+            v1 += RoundHalfAway0(0.01f * (v1 * GetGemSkillValue(0x49)));
+            v2n += RoundHalfAway0(0.01f * (v2n * GetGemSkillValue(0x49)));
         } else if (k == 0x67) {
-            v1 += RoundHalfAway0(0.01f * (v1 * GetEquipValue(0x9)));
-            v2n += RoundHalfAway0(0.01f * (v2n * GetEquipValue(0x9)));
+            v1 += RoundHalfAway0(0.01f * (v1 * GetGemSkillValue(0x9)));
+            v2n += RoundHalfAway0(0.01f * (v2n * GetGemSkillValue(0x9)));
         } else if (k == 0x68) {
-            v1 += RoundHalfAway0(0.01f * (v1 * GetEquipValue(0x3a)));
-            v2n += RoundHalfAway0(0.01f * (v2n * GetEquipValue(0x3a)));
+            v1 += RoundHalfAway0(0.01f * (v1 * GetGemSkillValue(0x3a)));
+            v2n += RoundHalfAway0(0.01f * (v2n * GetGemSkillValue(0x3a)));
         } else if (k == 0x69) {
-            v1 += RoundHalfAway0(0.01f * (v1 * GetEquipValue(0x5c)));
-            v2n += RoundHalfAway0(0.01f * (v2n * GetEquipValue(0x5c)));
+            v1 += RoundHalfAway0(0.01f * (v1 * GetGemSkillValue(0x5c)));
+            v2n += RoundHalfAway0(0.01f * (v2n * GetGemSkillValue(0x5c)));
         }
         char* str2 = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(buf1, "%d%s%d", v1, str2, v2n);
-        sprintf(buf2, "txt_value%02d_02", level);
+        sprintf(buf2, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
 
 // Effect value, which grows with the level.
-void CArtsInfo::FmtRow09(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRow09(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
     u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
     u32 cur = v1 + v2 * (mLevel - 1);
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, cur, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         u32 nxt = v1 + v2 * mLevel;
@@ -1044,40 +1044,40 @@ void CArtsInfo::FmtRow09(u8 arg2, int arg3) {
 }
 
 // The ether times the two rates.
-void CArtsInfo::FmtRowEthRates(u8 arg2, int arg3) {
-    int level;
-    GetSkill20C(arg2);
-    GetSkillStr(arg2);
-    int stat = GetStatId20();
-    int g1 = GetGridA(mLevel, 0);
-    int g2 = GetGridB(mLevel, 0);
+void CArtsInfo::FmtRowEthRates(u8 tag, int row) {
+    int line;
+    GetTagPrefix(tag);
+    GetTagSuffix(tag);
+    int stat = GetEther();
+    int g1 = GetRate1(mLevel, 0);
+    int g2 = GetRate2(mLevel, 0);
     int v1 = RoundHalfAway0(0.01f * (g1 * stat));
     int v2 = RoundHalfAway0(0.01f * (g2 * stat));
     char* str = BdatTouchStringCell("MNU_battle", "name", 0x52);
     char buf1[32];
     sprintf(buf1, "%d%s%d", v1, str, v2);
-    level = arg3 + 2;
+    line = row + 2;
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", level);
+    sprintf(buf2, "txt_value%02d_02", line);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
-        int g1n = GetGridA(mLevel + 1, 0);
-        int g2n = GetGridB(mLevel + 1, 0);
+        int g1n = GetRate1(mLevel + 1, 0);
+        int g2n = GetRate2(mLevel + 1, 0);
         int v1n = RoundHalfAway0(0.01f * (g1n * stat));
         int v2n = RoundHalfAway0(0.01f * (g2n * stat));
         char* str2 = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(buf1, "%d%s%d", v1n, str2, v2n);
-        sprintf(buf2, "txt_value%02d_02", level);
+        sprintf(buf2, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
 
 // Effect value as a share of the maximum HP.
-void CArtsInfo::FmtRowMaxHpStVal(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
-    int stat = GetStatF10();
+void CArtsInfo::FmtRowMaxHpStVal(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
+    int stat = GetMaxHp();
     u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
     u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
     int cur = 0.01f * (stat * 100);
@@ -1085,7 +1085,7 @@ void CArtsInfo::FmtRowMaxHpStVal(u8 arg2, int arg3) {
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, val1, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
@@ -1100,76 +1100,76 @@ void CArtsInfo::FmtRowMaxHpStVal(u8 arg2, int arg3) {
 }
 
 // The maximum HP times the two rates.
-void CArtsInfo::FmtRowMaxHpRates(u8 arg2, int arg3) {
-    int level;
+void CArtsInfo::FmtRowMaxHpRates(u8 tag, int row) {
+    int line;
 
     // The two texts are fetched and not used.
-    GetSkill20C(arg2);
-    GetSkillStr(arg2);
-    int stat = GetStatF10();
-    int g1 = GetGridA(mLevel, 0);
-    int g2 = GetGridB(mLevel, 0);
+    GetTagPrefix(tag);
+    GetTagSuffix(tag);
+    int stat = GetMaxHp();
+    int g1 = GetRate1(mLevel, 0);
+    int g2 = GetRate2(mLevel, 0);
     int x1 = RoundHalfAway0(0.01f * (stat * 100));
     int x2 = RoundHalfAway0(0.01f * (x1 * g1));
     int x3 = RoundHalfAway0(0.01f * (x1 * g2));
     char* str = BdatTouchStringCell("MNU_battle", "name", 0x52);
     char buf1[32];
     sprintf(buf1, "%d%s%d", x2, str, x3);
-    level = arg3 + 2;
+    line = row + 2;
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", level);
+    sprintf(buf2, "txt_value%02d_02", line);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
-        int g1n = GetGridA(mLevel + 1, 0);
-        int g2n = GetGridB(mLevel + 1, 0);
+        int g1n = GetRate1(mLevel + 1, 0);
+        int g2n = GetRate2(mLevel + 1, 0);
         int x2n = RoundHalfAway0(0.01f * (x1 * g1n));
         int x3n = RoundHalfAway0(0.01f * (x1 * g2n));
         char* str2 = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(buf1, "%d%s%d", x2n, str2, x3n);
-        sprintf(buf2, "txt_value%02d_02", level);
+        sprintf(buf2, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
 
 // The two rates themselves.
-void CArtsInfo::FmtRowRates(u8 arg2, int arg3) {
-    int level;
+void CArtsInfo::FmtRowRates(u8 tag, int row) {
+    int line;
     u32 g1n;
     u32 g2n;
-    GetSkill20C(arg2);
-    GetSkillStr(arg2);
-    u32 grid1 = GetGridA(mLevel, 0);
-    u32 grid2 = GetGridB(mLevel, 0);
+    GetTagPrefix(tag);
+    GetTagSuffix(tag);
+    u32 grid1 = GetRate1(mLevel, 0);
+    u32 grid2 = GetRate2(mLevel, 0);
     char* str = BdatTouchStringCell("MNU_battle", "name", 0x52);
     char buf1[32];
     sprintf(buf1, "%d%s%d", grid1, str, grid2);
-    level = arg3 + 2;
+    line = row + 2;
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", level);
+    sprintf(buf2, "txt_value%02d_02", line);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
-        g1n = GetGridA(mLevel + 1, 0);
-        g2n = GetGridB(mLevel + 1, 0);
+        g1n = GetRate1(mLevel + 1, 0);
+        g2n = GetRate2(mLevel + 1, 0);
         char* str2 = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(buf1, "%d%s%d", g1n, str2, g2n);
-        sprintf(buf2, "txt_value%02d_02", level);
+        sprintf(buf2, "txt_value%02d_02", line);
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
 
 // The same as FmtRow09.
-void CArtsInfo::FmtRow0E(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRow0E(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
     u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
     u32 cur = v1 + v2 * (mLevel - 1);
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, cur, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         u32 nxt = v1 + v2 * mLevel;
@@ -1182,16 +1182,16 @@ void CArtsInfo::FmtRow0E(u8 arg2, int arg3) {
 }
 
 // The same as FmtRow09.
-void CArtsInfo::FmtRow0F(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRow0F(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
     u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
     u32 cur = v1 + v2 * (mLevel - 1);
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, cur, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         u32 nxt = v1 + v2 * mLevel;
@@ -1204,16 +1204,16 @@ void CArtsInfo::FmtRow0F(u8 arg2, int arg3) {
 }
 
 // Effect value times ten.
-void CArtsInfo::FmtRowStValTimes10(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRowStValTimes10(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
     u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
     u32 cur = (v1 + v2 * (mLevel - 1)) * 10;
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, cur, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         u32 nxt = (v1 + v2 * mLevel) * 10;
@@ -1226,9 +1226,9 @@ void CArtsInfo::FmtRowStValTimes10(u8 arg2, int arg3) {
 }
 
 // Effect value in tenths. `fb` stands before `fa`: the other order swaps their registers.
-void CArtsInfo::FmtRowStValTenths(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRowStValTenths(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     float fb;
     float fa = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
     fb = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
@@ -1239,15 +1239,15 @@ void CArtsInfo::FmtRowStValTenths(u8 arg2, int arg3) {
     char buf1[32];
     sprintf(buf1, "%s%.1f%s", s1, cur, s2);
     SjisDotToCommaEU(buf1);
-    DotToCommaDE(arg2, buf1);
+    DotToCommaDE(tag, buf1);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         float nxt = fa + 0.1f * (fb * (float)(int)mLevel);
         sprintf(buf1, "%s%.1f%s", s1, nxt, s2);
         SjisDotToCommaEU(buf1);
-        DotToCommaDE(arg2, buf1);
+        DotToCommaDE(tag, buf1);
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         if (cur != nxt) {
             PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
@@ -1255,14 +1255,14 @@ void CArtsInfo::FmtRowStValTenths(u8 arg2, int arg3) {
     }
 }
 
-void CArtsInfo::FmtRow12(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRow12(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     u8 r = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, r, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
@@ -1270,15 +1270,15 @@ void CArtsInfo::FmtRow12(u8 arg2, int arg3) {
 }
 
 // Second effect value plus half the level.
-void CArtsInfo::FmtRowStVal2PlusHalfLevel(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRowStVal2PlusHalfLevel(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     u8 r = BdatGetU8ByTableKey("pc_arts", "st_val2", mArtsId);
     u32 cur = 0.5f * mLevel + r;
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, cur, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         u32 nxt = 0.5f * (mLevel + 1) + r;
@@ -1291,14 +1291,14 @@ void CArtsInfo::FmtRowStVal2PlusHalfLevel(u8 arg2, int arg3) {
 }
 
 // First special value.
-void CArtsInfo::FmtRow14(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRow14(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val1", mArtsId);
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, r, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
@@ -1306,14 +1306,14 @@ void CArtsInfo::FmtRow14(u8 arg2, int arg3) {
 }
 
 // The same as FmtRow14.
-void CArtsInfo::FmtRow15(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRow15(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val1", mArtsId);
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, r, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
@@ -1321,14 +1321,14 @@ void CArtsInfo::FmtRow15(u8 arg2, int arg3) {
 }
 
 // Twice the ether.
-void CArtsInfo::FmtRowEthTimes2(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
-    int id = GetStatId20();
+void CArtsInfo::FmtRowEthTimes2(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
+    int id = GetEther();
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, id * 2, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
@@ -1336,14 +1336,14 @@ void CArtsInfo::FmtRowEthTimes2(u8 arg2, int arg3) {
 }
 
 // The same as FmtRow12.
-void CArtsInfo::FmtRow17(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRow17(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     u8 r = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, r, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
@@ -1351,9 +1351,9 @@ void CArtsInfo::FmtRow17(u8 arg2, int arg3) {
 }
 
 // First special value in tenths.
-void CArtsInfo::FmtRowSpVal1Tenths(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRowSpVal1Tenths(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val1", mArtsId);
     float d = r;
     if (r != 0) {
@@ -1362,21 +1362,21 @@ void CArtsInfo::FmtRowSpVal1Tenths(u8 arg2, int arg3) {
     char buf1[32];
     sprintf(buf1, "%s%.1f%s", s1, d, s2);
     SjisDotToCommaEU(buf1);
-    DotToCommaDE(arg2, buf1);
+    DotToCommaDE(tag, buf1);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
-void CArtsInfo::FmtRow19(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
+void CArtsInfo::FmtRow19(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
     char buf1[32];
-    sprintf(buf1, "%s%d%s", s1, 5, GetSkillStr(arg2));
+    sprintf(buf1, "%s%d%s", s1, 5, GetTagSuffix(tag));
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
@@ -1384,108 +1384,108 @@ void CArtsInfo::FmtRow19(u8 arg2, int arg3) {
 }
 
 // The fixed value 5.0.
-void CArtsInfo::FmtRow1A(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRow1A(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     char buf1[32];
     sprintf(buf1, "%s%.1f%s", s1, 5.0, s2);
     SjisDotToCommaEU(buf1);
-    DotToCommaDE(arg2, buf1);
+    DotToCommaDE(tag, buf1);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
-void CArtsInfo::FmtRow1B(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRow1B(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, 25, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
-void CArtsInfo::FmtRow1C(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRow1C(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, 25, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
-void CArtsInfo::FmtRow1D(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRow1D(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, 50, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
-void CArtsInfo::FmtRow1E(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRow1E(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, 100, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
-void CArtsInfo::FmtRow1F(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRow1F(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     char buf1[32];
     sprintf(buf1, "%s%.2f%s", s1, 1.25, s2);
     SjisDotToCommaEU(buf1);
-    DotToCommaDE(arg2, buf1);
+    DotToCommaDE(tag, buf1);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
-void CArtsInfo::FmtRow20(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRow20(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, 50, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
-void CArtsInfo::FmtRow21(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRow21(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, 2, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
@@ -1493,24 +1493,24 @@ void CArtsInfo::FmtRow21(u8 arg2, int arg3) {
 }
 
 // One plus the effect value in tenths, which grows by one a level.
-void CArtsInfo::FmtRowOnePlusStVal(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRowOnePlusStVal(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     float fa = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
     float fb = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
     float cur = 1.0f + (0.1f * fa + fb * (mLevel - 1));
     char buf1[32];
     sprintf(buf1, "%s%.1f%s", s1, cur, s2);
     SjisDotToCommaEU(buf1);
-    DotToCommaDE(arg2, buf1);
+    DotToCommaDE(tag, buf1);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         float nxt = 1.0f + (0.1f * fa + fb * (float)(int)mLevel);
         sprintf(buf1, "%s%.1f%s", s1, nxt, s2);
         SjisDotToCommaEU(buf1);
-        DotToCommaDE(arg2, buf1);
+        DotToCommaDE(tag, buf1);
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         if (cur != nxt) {
             PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
@@ -1519,14 +1519,14 @@ void CArtsInfo::FmtRowOnePlusStVal(u8 arg2, int arg3) {
 }
 
 // Second effect value.
-void CArtsInfo::FmtRowStVal2(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRowStVal2(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     u8 r = BdatGetU8ByTableKey("pc_arts", "st_val2", mArtsId);
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, r, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
@@ -1534,16 +1534,16 @@ void CArtsInfo::FmtRowStVal2(u8 arg2, int arg3) {
 }
 
 // The same as FmtRow09.
-void CArtsInfo::FmtRow24(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRow24(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
     u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
     u32 cur = v1 + v2 * (mLevel - 1);
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, cur, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         u32 nxt = v1 + v2 * mLevel;
@@ -1556,16 +1556,16 @@ void CArtsInfo::FmtRow24(u8 arg2, int arg3) {
 }
 
 // The level of the art. Two effect values are fetched and not used.
-void CArtsInfo::FmtRowLevel(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRowLevel(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
     BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
     u32 level = mLevel;
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, level, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         u32 nxt = mLevel + 1;
@@ -1578,16 +1578,16 @@ void CArtsInfo::FmtRowLevel(u8 arg2, int arg3) {
 }
 
 // The fixed value 1.5; a float variable, not a constant in the call.
-void CArtsInfo::FmtRow26(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRow26(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     float rate = 1.5f;
     char buf1[32];
     sprintf(buf1, "%s%.1f%s", s1, rate, s2);
     SjisDotToCommaEU(buf1);
-    DotToCommaDE(arg2, buf1);
+    DotToCommaDE(tag, buf1);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
@@ -1595,9 +1595,9 @@ void CArtsInfo::FmtRow26(u8 arg2, int arg3) {
 }
 
 // The fixed value 5 and the effect value.
-void CArtsInfo::FmtRowStValFrom5(u8 arg2, int arg3) {
-    GetSkill20C(arg2);
-    GetSkillStr(arg2);
+void CArtsInfo::FmtRowStValFrom5(u8 tag, int row) {
+    GetTagPrefix(tag);
+    GetTagSuffix(tag);
     u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
     u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
     u32 cur = v1 + v2 * (mLevel - 1);
@@ -1605,7 +1605,7 @@ void CArtsInfo::FmtRowStValFrom5(u8 arg2, int arg3) {
     char buf1[32];
     sprintf(buf1, "%d%s%d", 5, str, cur);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         u32 nxt = v1 + v2 * mLevel;
@@ -1619,17 +1619,17 @@ void CArtsInfo::FmtRowStValFrom5(u8 arg2, int arg3) {
 }
 
 // First special value with one decimal.
-void CArtsInfo::FmtRowSpVal1Decimal(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRowSpVal1Decimal(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val1", mArtsId);
     float d = r;
     char buf1[32];
     sprintf(buf1, "%s%.1f%s", s1, d, s2);
     SjisDotToCommaEU(buf1);
-    DotToCommaDE(arg2, buf1);
+    DotToCommaDE(tag, buf1);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
@@ -1637,14 +1637,14 @@ void CArtsInfo::FmtRowSpVal1Decimal(u8 arg2, int arg3) {
 }
 
 // Second special value.
-void CArtsInfo::FmtRowSpVal2(u8 arg2, int arg3) {
-    char* s1 = GetSkill20C(arg2);
-    char* s2 = GetSkillStr(arg2);
+void CArtsInfo::FmtRowSpVal2(u8 tag, int row) {
+    char* s1 = GetTagPrefix(tag);
+    char* s2 = GetTagSuffix(tag);
     s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val2", mArtsId);
     char buf1[32];
     sprintf(buf1, "%s%d%s", s1, r, s2);
     char buf2[32];
-    sprintf(buf2, "txt_value%02d_02", arg3 + 2);
+    sprintf(buf2, "txt_value%02d_02", row + 2);
     LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
     if (mLevel < 0xA) {
         LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
@@ -1652,10 +1652,10 @@ void CArtsInfo::FmtRowSpVal2(u8 arg2, int arg3) {
 }
 
 // In German the value of a tag with text 0x4F gets a decimal comma. Skips the second byte of Shift-JIS characters.
-void CArtsInfo::DotToCommaDE(u32 arg2, char* str) {
+void CArtsInfo::DotToCommaDE(u32 tag, char* str) {
     if (CDeviceSC::getLanguage() != 5) return;
 
-    if (BdatGetU8Direct(mTagBdat, "tagFS", arg2) != 0x4f) return;
+    if (BdatGetU8Direct(mTagBdat, "tagFS", tag) != 0x4f) return;
 
     int len = strlen(str);
     for (int i = 0; i < len; i++, str++) {

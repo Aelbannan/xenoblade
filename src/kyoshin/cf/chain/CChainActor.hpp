@@ -43,7 +43,7 @@ namespace cf {
         virtual int getCharaId();                       // +0x58
         virtual int isEnabled() { return 0; }           // +0x5C
         virtual int isAlwaysValid() { return 0; }       // +0x60
-        virtual void releaseEffect(int obj) {}          // +0x64
+        virtual void releaseEffect(cf::CfObjectActor* obj) {}          // +0x64
         virtual int getTargetId();                        // +0x68
         virtual void setTargetId(int key);                // +0x6C
         virtual int isBusy();                           // +0x70

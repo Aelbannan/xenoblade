@@ -258,3 +258,6 @@ extern cf::CfPopManager* spPopManager;
 // The same, read by CfPopManager::getInstanceForMap.
 extern cf::CfPopManager* spPopManagerForMap;
 
+extern unsigned char sPopDropActive;
+extern s16 sPopForcedBox;
+extern s16 sPopLoadState;

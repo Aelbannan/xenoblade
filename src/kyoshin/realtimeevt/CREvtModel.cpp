@@ -34,11 +34,11 @@ int CREvtModel::reset() {
     }
     releasePrevAnim();
     if (mAnim != nullptr) {
-        Scn_ReleaseItem(mAnim);
+        CScn::releaseItem(mAnim);
         mAnim = nullptr;
     }
     if (mModel != nullptr) {
-        Scn_ReleaseItem(mModel);
+        CScn::releaseItem(mModel);
         mModel = nullptr;
     }
     mFlags |= 0x80;
@@ -48,11 +48,11 @@ int CREvtModel::reset() {
 void CREvtModel::unload() {
     releasePrevAnim();
     if (mAnim != nullptr) {
-        Scn_ReleaseItem(mAnim);
+        CScn::releaseItem(mAnim);
         mAnim = nullptr;
     }
     if (mModel != nullptr) {
-        Scn_ReleaseItem(mModel);
+        CScn::releaseItem(mModel);
         mModel = nullptr;
     }
 }
@@ -93,7 +93,7 @@ void CREvtModel::start() {
 
 void CREvtModel::releasePrevAnim() {
     if (mPrevAnim != nullptr) {
-        Scn_ReleaseItem(mPrevAnim);
+        CScn::releaseItem(mPrevAnim);
         mPrevAnim = nullptr;
     }
 }

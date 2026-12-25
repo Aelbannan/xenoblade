@@ -143,7 +143,6 @@ u32 getQuestWindow(void) {
 
 bool hasQuestWindow() { return gQuestWindowRefCount != 0; }
 
-extern u32 gQuestWindowRefCount;
 void resetQuestWindow(){ gQuestWindowRefCount = 0; }
 
 // Whether the quest window's state byte is non-zero.

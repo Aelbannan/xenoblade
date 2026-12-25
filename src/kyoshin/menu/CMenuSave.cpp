@@ -23,11 +23,11 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfNandManager.hpp"
 
-CMenuSave::CMenuSave(CScn* scene, bool arg208, bool arg209, bool arg20A)
+CMenuSave::CMenuSave(CScn* scene, bool isLoad, bool cantCancel, bool setsPresentation)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mSaveLoad(0, 0) {
-    mIsLoad = arg208;
-    mCantCancel = arg209;
-    mSetsPresentation = arg20A;
+    mIsLoad = isLoad;
+    mCantCancel = cantCancel;
+    mSetsPresentation = setsPresentation;
     mState = MENU_SAVE_STATE_OPEN;
     if (mSetsPresentation) {
         cf::CfGameManager::setPresentationFlag(1);
@@ -126,14 +126,14 @@ void CMenuSave::cbRenderBefore(CScn*) {
 
 CMenuSave* CMenuSave::sInstance;
 
-CMenuSave* CMenuSave::create(CProcess* parent, CScn* scene, bool arg208,
-                             bool arg209, bool arg20A) {
+CMenuSave* CMenuSave::create(CProcess* parent, CScn* scene, bool isLoad,
+                             bool cantCancel, bool setsPresentation) {
     if (sInstance != nullptr) {
         return nullptr;
     }
 
     CMenuSave* menu = new (CWorkThreadSystem::getWorkMem())
-        CMenuSave(scene, arg208, arg209, arg20A);
+        CMenuSave(scene, isLoad, cantCancel, setsPresentation);
     sInstance = menu;
     menu->Regist(parent, false);
     return sInstance;

@@ -117,13 +117,13 @@ void cf::CChain::StartArtsCombo(cf::CfObjectActor* target) {
     } else {
         actor = 0;
     }
-    u32 actorKey;
+    cf::CfObjectActor* current;
     if (actor != 0) {
-        actorKey = (u32)actor->mObj;
+        current = actor->mObj;
     } else {
-        actorKey = 0;
+        current = 0;
     }
-    if ((u32)target != actorKey) return;
+    if (target != current) return;
     if (mHead.mHasHit != 0) return;
     mChainCombo.update(target);
     if (mHead.mIsPcChain == 0) return;
@@ -620,18 +620,18 @@ void cf::CChain::addActor(cf::CfObjectActor* actor) {
     mChainActorList.FindOrCreateActor(actor);
 }
 
-// Object `param` is going away: takes it out of the effects and the lists.
-void cf::CChain::NotifyStateChange(u32 param) {
+// Object `obj` is going away: takes it out of the effects and the lists.
+void cf::CChain::NotifyStateChange(cf::CfObjectActor* obj) {
     reslist<cf::CChainActor*>& actors = mChainActorList.mChainActorList;
     for (reslist<cf::CChainActor*>::iterator it = actors.begin(); it != actors.end(); ++it) {
-        (*it)->releaseEffect(param);
+        (*it)->releaseEffect(obj);
     }
-    mChainMember.releaseEffects(param);
+    mChainMember.releaseEffects(obj);
     // Retail keeps the second helper's compare as a dead instruction: the
     // original source nested `if (CChainMember::removeObject(...) == 0) return;` inside
     // the outer gate (the trailing branch folds, the compare stays).
-    if (mChainActorList.RemoveActor(param) == 0) {
-        if (mChainMember.removeObject(param) == 0) {
+    if (mChainActorList.RemoveActor(obj) == 0) {
+        if (mChainMember.removeObject(obj) == 0) {
             return;
         }
     }

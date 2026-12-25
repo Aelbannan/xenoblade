@@ -188,3 +188,7 @@ extern f32 sBillboardProbeScaleB;                  // 2 * tan(fov / 2)
 
 // name-guess: retail reads the scale through an inline function in mpfCullMarkLayers.
 inline f32 getBillboardProbeScaleA() { return sBillboardProbeScaleA; }
+
+// Camera position and unit view direction of the current draw, defined in code_804774D0.cpp.
+extern ml::CVec3 sMpfProbeRefVec3;  // viewpoint
+extern ml::CVec3 sColiProbeCoefVec; // view axis

@@ -45,10 +45,6 @@ using cf::CfPartyInfoSortKey;
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/menu/CMenuLvUp.hpp"
 
-extern unsigned char sPopDropActive;
-extern s16 sPopForcedBox;
-extern s16 sPopLoadState;
-
 // The enemies of the point come back after the respawn time of the map, in minutes.
 void CfPopPoint::startRespawnTimer() {
     mFlags &= (u16)~FLAG_SPAWNED;
@@ -382,7 +378,6 @@ int cf::CfPopManager::pickSpawnPos(ml::CVec3* out, const ml::CVec3* base, bool o
 }
 
 // Spawns one enemy of a group, null when the player is too far away.
-extern f32 sCurEneReleaseH;
 cf::CfObjectEne* cf::CfPopManager::spawnEnemy(u16 id, u16 row, u16 group, CfPopPoint* point) {
     f32 dist;
     bool isScattered;
@@ -552,7 +547,6 @@ int cf::CfPopManager::removeInactiveEnemies() {
 
 // Marks the points the player is near enough to, and lists those inside range. A point has its own range or the general
 // one, which starts at the edge of its radius.
-extern f32 sCurEneReleaseH;
 void cf::CfPopManager::collectNearPoints(const ml::CVec3* pos, f32 scanRange) {
     int paused;
     u32 timeOfDay = getClockTimeOfDay();

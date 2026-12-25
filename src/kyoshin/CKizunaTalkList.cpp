@@ -651,8 +651,8 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
     }
 
     if (mBdatHandle == pEventFile->mFileHandle) {
-        u8* data2 = mBdatHandle->getData();
-        CBdat::setBdatEntry(2, data2);
+        u8* bdatData = mBdatHandle->getData();
+        CBdat::setBdatEntry(2, bdatData);
         sKizunaTalkBdatData = CBdat::getInstance()->getFP("JNL_kizunalist");
         rebuildTalkList();
         mBdatHandle = NULL;

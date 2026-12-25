@@ -25,7 +25,7 @@ public:
         }
     }
     virtual u32 getResId(int index);                                            // 0x34
-    virtual void playSound(int soundId, int arg3, int priority, f32 volume, f32 maxVolume); // 0x54
+    virtual void playSound(int soundId, int relayId, int priority, f32 volume, f32 maxVolume); // 0x54
     virtual int getSoundRecord() const;                                         // 0x60
 
     // State handlers run by update (name-guesses).

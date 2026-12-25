@@ -39,10 +39,10 @@ CMenuGetItem::CMenuGetItem(CScn* parent, const char* text)
       mTimer(0.0f), mWaitSideInfo(0), mItemId(0), mText(text), mRowId(0),
       mItemCount(0), mType(kGetItemItem), mExp(0) {}
 
-CMenuGetItem::CMenuGetItem(CScn* parent, u32 arg0, u32 arg1)
+CMenuGetItem::CMenuGetItem(CScn* parent, u32 rowId, u32 isAward)
     : mScn(parent), mLayout(nullptr), mAnimIn(nullptr), mState(GET_ITEM_WAIT),
-      mTimer(0.0f), mWaitSideInfo(0), mItemId(0), mText(nullptr), mRowId(arg0),
-      mIsAward(arg1), mItemCount(0), mType(kGetItemNone), mExp(0) {}
+      mTimer(0.0f), mWaitSideInfo(0), mItemId(0), mText(nullptr), mRowId(rowId),
+      mIsAward(isAward), mItemCount(0), mType(kGetItemNone), mExp(0) {}
 
 CMenuGetItem::~CMenuGetItem() {}
 
@@ -236,17 +236,17 @@ CMenuGetItem* CMenuGetItem::createText(CProcess* registParent, CScn* parent, con
 }
 
 // The same with an amount.
-CMenuGetItem* CMenuGetItem::createMulti(CProcess* registParent, CScn* parent, u32 arg0,
-                            u32 arg1) {
+CMenuGetItem* CMenuGetItem::createMulti(CProcess* registParent, CScn* parent, u32 rowId,
+                            u32 isAward) {
     if (sInstance != 0 && !sInstance->isRemove()) {
         if (sInstance->mRemoveRequest != 0) {
             sInstance->mRemoveRequest = 0;
         }
-        CMenuGetItem::sInstance->AppendEntry(arg0, arg1);
+        CMenuGetItem::sInstance->AppendEntry(rowId, isAward);
         return 0;
     }
 
-    CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, arg0, arg1);
+    CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, rowId, isAward);
     CMenuGetItem::sInstance = obj;
     obj->Regist(registParent, 0);
     return CMenuGetItem::sInstance;
@@ -330,7 +330,7 @@ void CMenuGetItem::RefreshVariant(const char* text) {
     }
 }
 
-void CMenuGetItem::AppendEntry(int arg0, int arg1) {
+void CMenuGetItem::AppendEntry(int rowId, int isAward) {
     // Closes the gaps, then adds the new item. With 8 items it is dropped.
     u8 count = 0;
     GetItemEntry buf[8];
@@ -354,15 +354,15 @@ void CMenuGetItem::AppendEntry(int arg0, int arg1) {
             item->bdatId = buf[i].bdatId;
         }
 
-        // Append the new entry: a play award when arg1 is set, else a battle message.
+        // Append the new entry: a play award when isAward is set, else a battle message.
         GetItemEntry* item = &mItems[mItemCount++];
-        item->bdatId = arg0;
-        item->type = arg1 != 0 ? kGetItemAward : kGetItemBattle;
+        item->bdatId = rowId;
+        item->type = isAward != 0 ? kGetItemAward : kGetItemBattle;
         const char* name;
-        if (arg1 != 0) {
-            name = BdatTouchStringCell("JNL_playaward", "title", arg0);
+        if (isAward != 0) {
+            name = BdatTouchStringCell("JNL_playaward", "title", rowId);
         } else {
-            name = BdatTouchStringCell("MNU_battle", "name", arg0 + 0x53);
+            name = BdatTouchStringCell("MNU_battle", "name", rowId + 0x53);
         }
         sprintf(item->name, "%s", name);
     }

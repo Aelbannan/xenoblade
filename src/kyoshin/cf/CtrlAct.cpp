@@ -525,8 +525,8 @@ void cf::CtrlAct::parseActEntry() {
         }
     } else {
         u32 id = entry.mTargetId;
-        u32 self = mPlayer->getTargetId();
-        if (self != id && (entry.entry.flags & 0x400)) {
+        u32 selfTarget = mPlayer->getTargetId();
+        if (selfTarget != id && (entry.entry.flags & 0x400)) {
             mPlayer->mImpl->rebindHandler(id);
         }
     }

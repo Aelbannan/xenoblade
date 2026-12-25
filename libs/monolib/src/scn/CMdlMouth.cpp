@@ -13,9 +13,6 @@
 #include "libs/monolib/src/scn/CMdlMouth.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
-// Offset of the mouth pictures in the texture, by how far the mouth is open.
-extern const f32 CMdlMouthSrtOffsets[3];
-
 const char* sMouthNodeName = "JUjaw";
 const char* sMouthMaterialName = "mtIris03";
 
@@ -178,4 +175,4 @@ void CMdlMouth::applyToMaterial() {
     }
 }
 
-extern const f32 CMdlMouthSrtOffsets[3] = { 0.0f, 0.25f, 0.5f };
+const f32 CMdlMouthSrtOffsets[3] = { 0.0f, 0.25f, 0.5f };

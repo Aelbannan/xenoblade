@@ -127,9 +127,9 @@ void CKizunaCur::setCurPanePhase(u32 a) {
     }
 }
 
-CKizunaLine::CKizunaLine(nw4r::lyt::ArcResourceAccessor* arg4, nw4r::lyt::ArcResourceAccessor* arg8, u8 arg3D) {
-    mArcResAcc = arg4;
-    mFaceArcResAcc = arg8;
+CKizunaLine::CKizunaLine(nw4r::lyt::ArcResourceAccessor* arcResAcc, nw4r::lyt::ArcResourceAccessor* faceArcResAcc, u8 showAll) {
+    mArcResAcc = arcResAcc;
+    mFaceArcResAcc = faceArcResAcc;
     mpLayout = 0;
     mAnimScale = 0;
     mState = KIZUNA_LINE_STATE_WAITING;
@@ -145,7 +145,7 @@ CKizunaLine::CKizunaLine(nw4r::lyt::ArcResourceAccessor* arg4, nw4r::lyt::ArcRes
     mSelectNpcId = 0;
     mSelectFrame = 0.0f;
     mSnapped = 0;
-    mShowAll = arg3D;
+    mShowAll = showAll;
     mFadeFrame = 0.0f;
 }
 
@@ -1515,7 +1515,7 @@ void CKizunagram::kizStartChart() {
 }
 
 // Close the chart from mode 3 (mode 4), optionally with a sound.
-void CKizunagram::kizCloseChart(int arg4) {
+void CKizunagram::kizCloseChart(int playSound) {
     if (mState == KIZUNAGRAM_STATE_OPEN) {
         // switch to mode 4, reset the sub-flag, re-publish all children.
         mState = KIZUNAGRAM_STATE_CLOSING_INFO;
@@ -1523,7 +1523,7 @@ void CKizunagram::kizCloseChart(int arg4) {
         mInfo.infoEnterMode4();
         mLine.lineEnterMode3();
         mCur.setCurPanePhase(0xff);
-        if (arg4 != 0) {
+        if (playSound != 0) {
             playUISound(6);
         }
     }

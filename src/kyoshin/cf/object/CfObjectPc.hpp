@@ -47,11 +47,11 @@ namespace cf {
         // Overrides that reuse an existing offset-0 slot (CActorParam tail).
         virtual void updateStats(CtrlObjectParamEntry* arts);            //0xA4
         virtual int getExpToNextLevel();                    //0x1EC
-        virtual void gainExpApSp(u32 a, u32 b, u32 c);  //0x1F4
+        virtual void gainExpApSp(u32 exp, u32 ap, u32 sp);  //0x1F4
         virtual void loadArtsSet();                    //0x32C
         virtual void loadAttackSet();                    //0x330
         virtual void onStatsUpdate();                    //0x348
-        virtual void updateRecasts(float f1);              //0x354
+        virtual void updateRecasts(float step);              //0x354
         virtual int levelUp();                     //0x35C
 
         // Non-virtual helpers.

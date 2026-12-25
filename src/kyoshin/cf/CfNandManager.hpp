@@ -299,16 +299,16 @@ struct CfNandSaveTagBlock {
 // Progress of the story.
 struct CfNandProgressArea {
     u32 frameTimer; // frame-timer word (getFrameTimer/Set)
-    f32 f04;
-    u16 f08;
+    f32 playClock;
+    u16 calendarDay;
     u16 f0A;
 };
 
 // Weather.
 struct CfNandSndArea {
-    f32 f00;
-    f32 f04;
-    f32 f08;
+    f32 masterVolume;
+    f32 seVolume;
+    f32 bgmVolume;
     u32 f0C;
 };
 

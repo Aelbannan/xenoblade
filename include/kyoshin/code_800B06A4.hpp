@@ -244,7 +244,6 @@ extern float sNpcReleaseR;
 extern float sEneReleaseH;
 
 cf::CfObject* gmFirstObject();
-extern s16 sPopLoadState; // defined in CfPopManager.cpp
 // Readers and writers of the global flags.
 inline s32 gflagHasMask(u32 mask) { return gEventSequenceFlags.test(mask); }
 inline u32 gflagTestBit6() { return gflagHasMask(0x40); }
@@ -279,10 +278,6 @@ extern float sCurEneDispRSq;
 extern float sCurNpcReleaseRSq;
 
 int cmpSortValue(const SortEntry& a, const SortEntry& b);
-
-
-
-extern float sCurEneReleaseH;
 
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "monolib/scn/ICulling.hpp"

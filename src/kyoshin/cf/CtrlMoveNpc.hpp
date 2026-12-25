@@ -32,3 +32,6 @@ public:
 
 void clearNpcRowBitmap();
 void refreshNpcRowFlags();
+
+// One bit per row of the map LOD list: set while the row is unusable.
+extern u32 sNpcRowUsableBitmap[4];

@@ -14,7 +14,7 @@
 #include "libs/monolib/src/lod/LODObjectDraw.hpp"
 #include "monolib/effect/code_804CC2B8.hpp"
 
-extern const u32 sLodMask = 0xFE;
+const u32 sLodMask = 0xFE;
 
 LODFileHeader* LodBufferBase;  // current file
 u8* LodCurrentObject;

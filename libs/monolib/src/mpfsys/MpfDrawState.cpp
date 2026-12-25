@@ -17,9 +17,9 @@
 #include <nw4r/g3d/res/g3d_resfile.h>
 
 // Shared billboard corner count, its index mask and its inverse.
-extern const s32 MpfBillboardCount = 32;
-extern const u32 MpfBillboardIndexMask = 0x1F;
-extern const f32 MpfBillboardInvCount = 0.03125f;
+const s32 MpfBillboardCount = 32;
+const u32 MpfBillboardIndexMask = 0x1F;
+const f32 MpfBillboardInvCount = 0.03125f;
 
 mpfsys::MpfDrawState* sMpfsysDrawState;
 

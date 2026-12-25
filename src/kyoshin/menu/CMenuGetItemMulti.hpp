@@ -49,7 +49,7 @@ class CMenuGetItemMulti : public IUIWindow,
                           public IScnRender {
 public:
     CMenuGetItemMulti(CScn* scn, u32 item0, u32 item1, u32 item2, u32 item3,
-                      bool argF6, bool arg201, bool argSpecial);
+                      bool hasItemData, bool pauseItemMenu, bool hasSpecialItem);
     CMenuGetItemMulti(CScn* scn, const CItemFour& items);
     virtual ~CMenuGetItemMulti();
     virtual void Init();
@@ -62,15 +62,15 @@ public:
     void SetCursorToWindowPane();
     void FitPanes();
     void RefreshList();
-    void ShowDetail(u16 arg2, CItemData* arg3);
+    void ShowDetail(u16 itemId, CItemData* data);
     void ClearRanks();
-    void ShowEquipped(u16 arg2, CItemData* arg3);
-    void ShowEntryDetailPanes(u16 arg2, CItemData* arg3);
-    void ShowItemRank(u16 arg2, CItemData* arg3);
-    void ShowIdCategoryPanes(u16 arg2);
-    void FillEntryRankPane(CItemData* arg3);
-    void ShowCat13(u16 arg2);
-    void FillRankSlots(u16 arg2, CItemData* arg3);
+    void ShowEquipped(u16 itemId, CItemData* data);
+    void ShowEntryDetailPanes(u16 itemId, CItemData* data);
+    void ShowItemRank(u16 itemId, CItemData* data);
+    void ShowIdCategoryPanes(u16 itemId);
+    void FillEntryRankPane(CItemData* data);
+    void ShowCat13(u16 itemId);
+    void FillRankSlots(u16 itemId, CItemData* data);
     void HandlePad();
     void PruneEntries();
     void HandleWindowPadAuto();

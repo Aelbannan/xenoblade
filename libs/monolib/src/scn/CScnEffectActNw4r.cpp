@@ -59,7 +59,7 @@ void CScnEffectActNw4r::collectEffectPoints(nw4r::g3d::ResNode* node) {
     collectEffectPoints(&next);
 }
 
-void CScnEffectActNw4r::release() { Scn_ReleaseItem(mModel); }
+void CScnEffectActNw4r::release() { CScn::releaseItem(mModel); }
 
 void CScnEffectActNw4r::setAnimSpeed(f32 speed) { mModel->setAnimSpeed(speed); }
 

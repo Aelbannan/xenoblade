@@ -31,8 +31,6 @@
 #include "kyoshin/CUIBattleManager.hpp"
 
 
-extern f32 sPopWaitTime;
-
 // Destination map and area, the ends and the radius of the trigger, the two ends of the line the
 // party arrives on; then optional: direction on arrival in degrees (360 keeps that of the leader),
 // a name that the area does not keep, enable flag, and the BGM of the destination for the day and the night.
@@ -761,8 +759,8 @@ int delItem(VMThread* pThread) {
     if (vmArgOmitChk(pThread, 2)) {
         count = 1;
     } else {
-        VMArg* arg2 = vmArgPtrGet(pThread, 2);
-        count = vmArgIntGet(3, arg2);
+        VMArg* countArg = vmArgPtrGet(pThread, 2);
+        count = vmArgIntGet(3, countArg);
     }
     
     CItemBlock::consumeFamily(itemId & 0xFFFF, count);

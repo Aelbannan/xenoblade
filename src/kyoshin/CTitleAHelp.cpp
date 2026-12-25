@@ -139,7 +139,7 @@ HelpRow sTitleAHelpRowTable[121] = {
     {{86, 0, 0, 0, 0, 0, 0}}, // 0x78
 };
 
-CTitleAHelp::CTitleAHelp(char* arg1, u8 arg2) {
+CTitleAHelp::CTitleAHelp(char* name, u8 helpId) {
     mFileHandle = nullptr;
     mArcResourceAccessor = nullptr;
     mLayout = nullptr;
@@ -147,8 +147,8 @@ CTitleAHelp::CTitleAHelp(char* arg1, u8 arg2) {
     mAnimChange = nullptr;
     mLoaded = 0;
     mState = TITLE_HELP_CLOSED;
-    mName = arg1;
-    mHelpId = arg2;
+    mName = name;
+    mHelpId = helpId;
     mReady = 0;
     mIdle = 1;
     mReplaying = 0;

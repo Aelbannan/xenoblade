@@ -101,16 +101,16 @@ static void updateThread(CWorkThread* pThread){
     }
 }
 
-void CWorkRoot::standbyWork(CWorkThread* pThread, bool arg1){
+void CWorkRoot::standbyWork(CWorkThread* pThread, bool event3){
     reslist<CWorkThread*>* children = &pThread->mChildren;
     
-    if(!(arg1 ^ pThread->isEvent3())){
+    if(!(event3 ^ pThread->isEvent3())){
         pThread->wkStandby();
 
         //Recursively call standbyWork on this thread's children
         for(reslist<CWorkThread*>::iterator it = children->begin(); it != children->end(); it++){
             CWorkThread* childThread = *it;
-            standbyWork(childThread, arg1);
+            standbyWork(childThread, event3);
         }
     }
 
@@ -136,8 +136,8 @@ void CWorkRoot::standbyWork(CWorkThread* pThread, bool arg1){
     } while (foundShutdownThread);
 }
 
-void CWorkRoot::updateWork(CWorkThread* pThread, bool arg1){
-    if(arg1 ^ pThread->isEvent3()){
+void CWorkRoot::updateWork(CWorkThread* pThread, bool event3){
+    if(event3 ^ pThread->isEvent3()){
         return;
     }
     updateThread(pThread);
@@ -145,7 +145,7 @@ void CWorkRoot::updateWork(CWorkThread* pThread, bool arg1){
     //Recursively call updateWork on this thread's children
     for(reslist<CWorkThread*>::iterator it = pThread->mChildren.begin(); it != pThread->mChildren.end(); it++){
         CWorkThread* childThread = *it;
-        updateWork(childThread, arg1);
+        updateWork(childThread, event3);
     }
 }
 

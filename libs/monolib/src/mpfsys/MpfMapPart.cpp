@@ -136,29 +136,29 @@ void MpfMapPart::initMpfDrawBuffer(
     nw4r::g3d::ScnProc* proc, bool opa) {
     CView* view;
     CScnItemCamera* cam;
-    MpfMapPart* self =
+    MpfMapPart* part =
         (MpfMapPart*)proc->GetUserData();
-    if ((self->mFlags & FLAG_LOADED) == 0) return;
-    if ((self->mFlags & FLAG_VISIBLE) == 0) return;
-    if (getScnRootPtr(self->mSub.mCamera)->mInBloomPass != 0) return;
+    if ((part->mFlags & FLAG_LOADED) == 0) return;
+    if ((part->mFlags & FLAG_VISIBLE) == 0) return;
+    if (getScnRootPtr(part->mSub.mCamera)->mInBloomPass != 0) return;
     view = CView::getCurrentView();
-    cam = Scn_GetCurrentScene()->findViewCamera(view);
-    sMpfsysDrawState = &self->mSub;
+    cam = CScn::getCurrentScene()->findViewCamera(view);
+    sMpfsysDrawState = &part->mSub;
     if (opa) {
-        self->mSub.submitDraw(
-            self->mDesc,
-            self->mSlots, self->mDrawCfg, (self->mFlags >> 4) & 1);
+        part->mSub.submitDraw(
+            part->mDesc,
+            part->mSlots, part->mDrawCfg, (part->mFlags >> 4) & 1);
         f32 f = cam->mFovY;
         MpfLayerDrawer::getInstance()->mpfDrawLayerOpa(
-            self->mDesc, self->mSlots,
-            self->mDrawCfg, self->mMarks, &self->mResFile,
-            cam->mTransform.mLocalMat, self->mFlags & FLAG_GREY, f);
+            part->mDesc, part->mSlots,
+            part->mDrawCfg, part->mMarks, &part->mResFile,
+            cam->mTransform.mLocalMat, part->mFlags & FLAG_GREY, f);
     } else {
         f32 f = cam->mFovY;
         MpfLayerDrawer::getInstance()->mpfDrawLayerXlu(
-            self->mDesc, self->mSlots,
-            self->mDrawCfg, self->mMarks, &self->mResFile,
-            cam->mTransform.mLocalMat, self->mFlags & FLAG_GREY, f);
+            part->mDesc, part->mSlots,
+            part->mDrawCfg, part->mMarks, &part->mResFile,
+            cam->mTransform.mLocalMat, part->mFlags & FLAG_GREY, f);
     }
 }
 

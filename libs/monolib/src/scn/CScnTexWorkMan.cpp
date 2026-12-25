@@ -75,7 +75,7 @@ ExtendedTexObj* CScnTexWorkMan::allocBuffer(u16 w, u16 h, u32 fmt) {
         return 0;
     }
     ExtendedTexObj* obj = new (CWorkThreadSystem::getWorkMem())
-        ExtendedTexObj((u8*)aligned, w, h, fmt, (u8*)cursor);
+        ExtendedTexObj((u8*)aligned, w, h, fmt, cursor);
     sTexWorkLastObject = obj;
     return obj;
 }

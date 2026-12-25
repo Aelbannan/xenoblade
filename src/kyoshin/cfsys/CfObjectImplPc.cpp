@@ -363,8 +363,8 @@ void cf::CfObjectImplPc::execCallback(CScnItemModelNw4r* model)
     CfObjectImplMove::execCallback(model);
 }
 
-// Moves a weapon to its place in (`arg3` 0) or out of a battle (1).
-void cf::CfObjectImplPc::onItemMount(CActParamAnim* parent, int arg3, int arg4)
+// Moves a weapon to its place in (`kind` 0) or out of a battle (1).
+void cf::CfObjectImplPc::onItemMount(CActParamAnim* parent, int kind, int index)
 {
     if (parent != 0 && parent != mActor->mTarget[0]) {
         return;
@@ -372,9 +372,9 @@ void cf::CfObjectImplPc::onItemMount(CActParamAnim* parent, int arg3, int arg4)
     const char* name = 0;
     int slot = 0;
     cf::CfObjectPc* pc = getCfObjectPc(mActor);
-    switch (arg3) {
+    switch (kind) {
     case 0:
-        switch (arg4) {
+        switch (index) {
         case 0:
             slot = 0;
             name = pc->getBatMountName(0);
@@ -393,7 +393,7 @@ void cf::CfObjectImplPc::onItemMount(CActParamAnim* parent, int arg3, int arg4)
         }
         break;
     case 1:
-        switch (arg4) {
+        switch (index) {
         case 0:
             slot = 0;
             name = pc->getDefMountName(0);

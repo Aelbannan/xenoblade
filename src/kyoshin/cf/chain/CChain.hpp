@@ -118,7 +118,7 @@ namespace cf {
         void reset();
         void addActor(CfObjectActor* actor);
         void RegisterCombo(CfObjectActor* target);
-        void NotifyStateChange(u32 param);
+        void NotifyStateChange(cf::CfObjectActor* obj);
         int ValidateTarget(CfObjectActor* target);
         bool HasMemberEntry(CfObjectActor* target);
         int queryLeaderFlag(CfObjectActor* target);  // name-guess

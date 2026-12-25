@@ -54,10 +54,10 @@ CVS_THREAD_HP* CVS_THREAD_HP::create(cf::CfObjectActor* handle, int arg) {
         return NULL;
     }
 
-    CVS_THREAD_HP* self = new (mem) CVS_THREAD_HP(handle, voiceId);
-    self->mState = static_cast<State>(
+    CVS_THREAD_HP* thread = new (mem) CVS_THREAD_HP(handle, voiceId);
+    thread->mState = static_cast<State>(
         &CVS_THREAD_HP::advancePlay);
-    return self;
+    return thread;
 }
 
 // Advance/play handler: install the playChange handler as a real member-function

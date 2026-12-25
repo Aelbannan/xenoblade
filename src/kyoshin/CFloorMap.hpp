@@ -180,7 +180,7 @@ class CFloorMapRowLayout {
 public:
     CFloorMapRowLayout() : mpLayout(NULL), mpArcResAcc(NULL) {}
     ~CFloorMapRowLayout();
-    void SetRowTexPalette(TPLPalette* texPalette, u32 arg3, u32 arg4, u32 arg5);
+    void SetRowTexPalette(TPLPalette* texPalette, u32 index, u32 count, u32 iconType);
     void SetTranslate(nw4r::math::VEC3 trans) {
         if (mpLayout) {
             mpLayout->GetRootPane()->SetTranslate(trans);

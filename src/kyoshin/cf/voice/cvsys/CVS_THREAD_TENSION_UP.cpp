@@ -23,10 +23,10 @@ CVS_THREAD_TENSION_UP* CVS_THREAD_TENSION_UP::create(cf::CfObjectActor* owner, i
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_TENSION_UP));
     if (mem == NULL) return NULL;
 
-    CVS_THREAD_TENSION_UP* self = new (mem) CVS_THREAD_TENSION_UP(owner, index);
-    self->mState = static_cast<State>(
+    CVS_THREAD_TENSION_UP* thread = new (mem) CVS_THREAD_TENSION_UP(owner, index);
+    thread->mState = static_cast<State>(
         &CVS_THREAD_TENSION_UP::update);
-    return self;
+    return thread;
 }
 
 // Plays the first line: 0x5DE, or 0x5DD (with the answers reversed) at step 3

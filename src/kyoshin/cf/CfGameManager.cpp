@@ -217,9 +217,6 @@ cf::CfObject* createObjectFromRecord(
 
 namespace cf { class CfObjectPc; }
 
-extern u8 gFixedMapItemFlag;
-
-
 // name-guess
 enum CfPadSyncState {
     CF_PAD_SYNC_READY = 1,    // name-guess
@@ -4127,12 +4124,12 @@ u32 CfGameManager::getCurrentPadChannel() {
 }
 } // namespace cf
 
-void cf::CfGameManager::setCurrentPadPtr(const CPad* pad, u32 channel) {
+void cf::CfGameManager::setCurrentPadPtr(CPad* pad, u32 channel) {
     if (pad != nullptr && gmActivePadChannel != 0xFFFFFFFF && gmActivePadChannel != channel) {
         return;
     }
 
-    gmCurrentPad = const_cast<CPad*>(pad);
+    gmCurrentPad = pad;
 }
 
 namespace cf {

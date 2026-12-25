@@ -29,7 +29,7 @@ public:
     virtual int getSlotType();
     virtual int getCharaId();
     virtual int isEnabled() { return true; }
-    virtual void releaseEffect(int obj) { mEffect.unlinkOnOwnerMatch(obj); }
+    virtual void releaseEffect(cf::CfObjectActor* obj) { mEffect.unlinkOnOwnerMatch(obj); }
     virtual void setTargetId(int key);
     virtual int isLocked();
     virtual ~CChainActorPc() {}

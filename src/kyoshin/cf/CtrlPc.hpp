@@ -33,7 +33,7 @@ public:
 
     int isPadIdle();
     // Queue the arts action picked in the arts menu (row arg1, target arg2).
-    void installArtsAction(char arg1, char arg2);
+    void installArtsAction(char index, char target);
     // Pad-driven action dispatch for the player's AI action ring.
     void dispatchPadAction(s8 arg);
     // First nearby battle object that is not battle-locked (0 if none).

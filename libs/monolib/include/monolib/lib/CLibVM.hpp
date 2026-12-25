@@ -23,3 +23,7 @@ public:
 
     static CLibVM* spInstance;
 };
+
+// CLibVM login/logout callbacks, set via CLibVM::setCallbacks().
+extern void (*sLibVmLoginCallback)();
+extern void (*sCLibVMLogoutCallback)();

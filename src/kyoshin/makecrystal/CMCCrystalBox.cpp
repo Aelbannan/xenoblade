@@ -2340,19 +2340,19 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
             mtl::MemManager::getHandleMEM2(), 0x100,
             "CMCCrystalBoxTex", 0);
         CLayoutRegionScope host2(&mMemRegion2);
-        u8* data2 = mFileHandle1->getData();
+        u8* arcData = mFileHandle1->getData();
         mtl::MemManager::setMemInitFlag(0);
         mArcAcc1 = CLibLayout::createArcResourceAccessor();
-        mArcAcc1->Attach(data2, "arc");
+        mArcAcc1->Attach(arcData, "arc");
         loadCrystalBoxArchive();
         mFileHandle1 = 0;
         mMemRegion2.validateHeap();
         return true;
     }
     if (mFileHandle2 == evt) {
-        u8* data3 = mFileHandle2->getData();
+        u8* bdatData = mFileHandle2->getData();
         if (CBdat::getInstance()->getFP("MNU_item_mes_a") == 0) {
-            CBdat::setBdatEntry(2, data3);
+            CBdat::setBdatEntry(2, bdatData);
         }
         gpCrystalBoxSkillBdat = CBdat::getInstance()->getFP("MNU_skill");
         loadCrystalBoxArchive();

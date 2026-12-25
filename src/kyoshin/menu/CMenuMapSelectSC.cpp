@@ -11,7 +11,6 @@
 #include "kyoshin/CScrollBar.hpp"
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
-extern u32 __ptmf_null[3];    // null pointer-to-member-function constant
 
 #include "kyoshin/CTaskGame.hpp"
 

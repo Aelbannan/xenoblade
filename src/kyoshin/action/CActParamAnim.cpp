@@ -279,11 +279,11 @@ float CActParamAnim::getAttachedAnimScale() {
     return 0.0f;
 }
 
-void CActParamAnim::setSnapFlags(u32 param1, u32 param2, f32 value) {
-    if (param1 != 0) {
-        mHoverY = value;
+void CActParamAnim::setSnapFlags(u32 hover, u32 snap, f32 height) {
+    if (hover != 0) {
+        mHoverY = height;
         mFlags.set(0x10000);
-        if (param2 != 0) {
+        if (snap != 0) {
             mFlags.set(0x20000);
         } else {
             mFlags.reset(0x20000);
@@ -777,11 +777,11 @@ int CActParamAnim::hasReachedEnd(u32 param) {
     return result;
 }
 
-int CActParamAnim::startNextAction(u32 param, u32 arg2) {
+int CActParamAnim::startNextAction(u32 param, u32 endParam) {
     int localSmall;
     int localBig;
     // Goes on when the anim has ended or the action data asks for it.
-    if (hasReachedEnd(arg2) != 0 ||
+    if (hasReachedEnd(endParam) != 0 ||
         mData.hasLooped(0) != 0) {
         if (mData.mEndMoveState >= 0) {
             mMoveState = mData.mEndMoveState;
@@ -1658,8 +1658,8 @@ void CActParamAnim::applyFriction() {
     }
 }
 
-void CActParamAnim::scaleVelocityY(f32 param) {
-    mVelocity.y *= param;
+void CActParamAnim::scaleVelocityY(f32 scale) {
+    mVelocity.y *= scale;
 }
 
 // Move of a frame: gravity and friction, then the step (velocity, input, drift, the movement of the anim), limited in

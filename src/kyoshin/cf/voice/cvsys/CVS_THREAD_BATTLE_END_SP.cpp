@@ -83,7 +83,7 @@ static const char sSet31_Cmd1[] = { 7, 13, 6, 18, 3, 20, 0 };
 static const char sSet32_Ids[] = { 3, 4, 5, 6 };
 static const char sSet32_Cmd1[] = { 6, 19, 4, 13, 5, 14, 6, 20, 0 };
 static const char sSet33_Ids[] = { 3, 4, 5, 7 };
-extern const char BattleEndSpVoiceShutdownCmd[8] = "\x05\x0F\x04\x0E\x07\x0E";
+const char BattleEndSpVoiceShutdownCmd[8] = "\x05\x0F\x04\x0E\x07\x0E";
 static const char sSet34_Ids[] = { 3, 4, 6, 7 };
 static const char sSet34_Cmd1[] = { 7, 15, 4, 15, 6, 21, 0 };
 static const char sSet35_Ids[] = { 3, 5, 6, 7 };
@@ -233,11 +233,11 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
         return NULL;
     }
 
-    CVS_THREAD_BATTLE_END_SP* self =
+    CVS_THREAD_BATTLE_END_SP* thread =
         new (mem) CVS_THREAD_BATTLE_END_SP(count, cmdString, active);
-    self->mState = static_cast<State>(
+    thread->mState = static_cast<State>(
         &CVS_THREAD_BATTLE_END_SP::resetAndSweep);
-    return self;
+    return thread;
 }
 
 // Plays the next line of the sequence. The command string holds pairs of a speaker

@@ -93,8 +93,8 @@ inline int cf::CfResReloadImpl::resolveReloadAttrId() const {
 }
 
 // Play a sound of the archive's record and give it the priority when one is
-// given. arg3 is never read.
-void cf::CfResReloadImpl::playSound(int soundId, int arg3, int priority, f32 volume, f32 maxVolume) {
+// given. relayId is never read.
+void cf::CfResReloadImpl::playSound(int soundId, int relayId, int priority, f32 volume, f32 maxVolume) {
     int id = resolveReloadAttrId();
     if (id != -1) {
         cf::CfSoundSlot* s =
@@ -296,8 +296,8 @@ void cf::CfResReloadImpl::advanceReload() {
             ok = 0;
         }
     }
-    u32 f64 = mObject->mKindFlags;
-    if (!(f64 & 0x10000)) {
+    u32 kindFlags = mObject->mKindFlags;
+    if (!(kindFlags & 0x10000)) {
         if (gmGameFlags & 0x09800000) {
             return;
         }
@@ -305,7 +305,7 @@ void cf::CfResReloadImpl::advanceReload() {
     if (ok == 0) {
         return;
     }
-    if (f64 & 0x4) {
+    if (kindFlags & 0x4) {
         ok = 0;
         if (gmPauseFlags & 0x10) {
             if (isNamedEneObject(mObject) == 0) {

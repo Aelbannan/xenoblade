@@ -88,16 +88,16 @@ struct CLPCatalog {
     u8 getRowSubc(u8 index);
     CLPCatalog* initEStore();
     void buildPages();
-    bool isClaimable(u8 arg1, u8 arg2);
+    bool isClaimable(u8 row, u8 col);
     void selectItem(u8 row, u8 col);
     void nextPageIx();
     char* getPageNam();
     char* getRowName(u8 index);
-    u8 getCelStat(u8 arg2, u8 arg3);
-    u16 getCelIcon(u8 arg2, u8 arg3);
+    u8 getCelStat(u8 row, u8 col);
+    u16 getCelIcon(u8 row, u8 col);
     float getPagePrg();
-    char* getEntryStr(u8 arg1, u8 arg2);
-    char* getItemName(u8 arg2, u8 arg3);
+    char* getEntryStr(u8 row, u8 col);
+    char* getItemName(u8 row, u8 col);
     bool isPageDone();
 }; // sizeof == 0x2804
 
@@ -160,7 +160,7 @@ struct CLPPageInfo {
     void setPageNum(unsigned char arg);
     void setSysMessage01Pane();
     void setPageTex(TPLPalette* buttonTex, TPLPalette* iconTex);
-    nw4r::math::VEC3 calcCurPos(u8 arg3);
+    nw4r::math::VEC3 calcCurPos(u8 index);
 };
 
 struct CCollepedia : public IWorkEvent {

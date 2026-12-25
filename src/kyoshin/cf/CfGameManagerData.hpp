@@ -1,5 +1,6 @@
 #pragma once
 
+#include "monolib/util/FixStr.hpp"
 #include "monolib/util/flagword.hpp"
 
 // The global variables of kyoshin/cf/CfGameManager.cpp, for files that can not include CfGameManager.hpp.
@@ -47,3 +48,6 @@ extern u32 gmFrameCounter;
 
 // Arts-point table applied when a party member joins (.data).
 extern u32 gmJoinArtsPointTable[14];
+
+extern u8 gmVoiceFlag5D;
+extern ml::FixStr<32> gmEventName;

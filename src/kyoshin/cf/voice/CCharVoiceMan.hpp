@@ -116,3 +116,5 @@ extern u16 gmMapId;
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
+
+extern cf::CCharVoiceMan* spCharVoiceMan;

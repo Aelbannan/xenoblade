@@ -32,7 +32,7 @@ struct CQstLogListEntry {
 // The list of the quest log menu with its sort menu.
 class CQstLogList : public IWorkEvent {
 public:
-    CQstLogList(u16 arg2);
+    CQstLogList(u16 questId);
     virtual ~CQstLogList();
     virtual bool OnFileEvent(CEventFile* event);
 

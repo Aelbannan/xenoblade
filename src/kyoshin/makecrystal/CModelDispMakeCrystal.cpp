@@ -427,9 +427,9 @@ void CModelDispMakeCrystal::StepDrawColor() {
 void CModelDispMakeCrystal::StepSecondTurn() {
     f32 v = (mTimer += 1.0f);
     if (v < 20.0f) return;
-    CScnItemModel* f44 = mSlots[0].mpModel;
+    CScnItemModel* model = mSlots[0].mpModel;
     mTimer = 0.0f;
-    if (f44) {
+    if (model) {
         mSlots[0].playAnim(0x24);
     }
     mStep = MC_STEP_ADD_POWER;
@@ -1478,8 +1478,8 @@ void CModelDispMakeCrystal::ReleaseAnimObj(CMCrystalDispSub* sub) {
     if (sub->mpModel == nullptr) return;
     sub->mAnim.releaseAnimObj(sub->mpAnimItem);
     sub->mAnim.initAnimState();
-    Scn_ReleaseItem(sub->mpAnimItem);
-    Scn_ReleaseItem(sub->mpModel);
+    CScn::releaseItem(sub->mpAnimItem);
+    CScn::releaseItem(sub->mpModel);
     sub->mpModel = nullptr;
     // Borrowed files belong to the loaded resources and are not freed.
     for (u8 i = 0; i < 6; i++) {
@@ -1494,11 +1494,11 @@ void CModelDispMakeCrystal::ReleaseAnimObj(CMCrystalDispSub* sub) {
     sub->mPartyIndex = -1;
 }
 
-void CModelDispMakeCrystal::ResetSlotList(u8 arg4) {
+void CModelDispMakeCrystal::ResetSlotList(u8 keepRows) {
     CMCCrystalParamTable* entries = mEntries;
     if (entries == nullptr) return;
     entries->sortSlots();
-    mCrystalList.crystalListClearSlots(arg4);
+    mCrystalList.crystalListClearSlots(keepRows);
     u8 count = entries->mCount;
     // The eight rows from mPage on.
     for (u8 i = 0; i < 8; i++) {
@@ -1508,7 +1508,7 @@ void CModelDispMakeCrystal::ResetSlotList(u8 arg4) {
         u8 v8 = entries->mSlots[(u16)idx].m6;
         u16 v2 = entries->mSlots[(u16)idx].m0;
         mCrystalList.crystalListSetSlot(i, v2, v4);
-        if (arg4 == 0) {
+        if (keepRows == 0) {
             mCrystalList.crystalListUpdateSlot(i, v4, v8);
         }
         switch (v8) {
@@ -1787,7 +1787,7 @@ void CModelDispMakeCrystal::TeardownUI() {
             mEffRes = nullptr;
         }
         if (mpFurnaceModel != nullptr) {
-            Scn_ReleaseItem(mpFurnaceModel);
+            CScn::releaseItem(mpFurnaceModel);
             mpFurnaceModel = nullptr;
         }
         if (mModelData != nullptr) {

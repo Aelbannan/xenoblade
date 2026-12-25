@@ -35,3 +35,6 @@ public:
     /* 0x28 */ s32 mDelay;     // updates until the mouth starts
     /* 0x2C */ f32 mScale;
 };
+
+// Offset of the mouth pictures in the texture, by how far the mouth is open.
+extern const f32 CMdlMouthSrtOffsets[3];

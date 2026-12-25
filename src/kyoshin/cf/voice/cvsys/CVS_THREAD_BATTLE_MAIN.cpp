@@ -81,10 +81,10 @@ CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int arg) {
     if (mem == NULL)
         return NULL;
 
-    CVS_THREAD_BATTLE_MAIN* self = new (mem) CVS_THREAD_BATTLE_MAIN(arg);
-    self->mState = static_cast<State>(
+    CVS_THREAD_BATTLE_MAIN* thread = new (mem) CVS_THREAD_BATTLE_MAIN(arg);
+    thread->mState = static_cast<State>(
         &CVS_THREAD_BATTLE_MAIN::refreshBase);
-    return self;
+    return thread;
 }
 
 // The player speaks first.

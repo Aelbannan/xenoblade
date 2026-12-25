@@ -61,7 +61,7 @@ public:
     // start. startIfXxx starts action `param` when Xxx holds and returns whether it did.
     // cf::CActParamAnimGame overrides the slots that are stubs here.
     virtual void aimAtActorPos();
-    virtual int startNextAction(u32 param, u32 arg2);
+    virtual int startNextAction(u32 param, u32 endParam);
     virtual int startIfMoveForward(u32 param);
     virtual int startIfMoveLeft(u32 param);
     virtual int startIfMoveRight(u32 param);
@@ -160,7 +160,7 @@ public:
     void startAnimSlot(u32 anim, u32 noBlend, s32 tag, int seed);
     bool setTurnAngle(f32 value);
     void setVelocityY(f32 val);
-    void setSnapFlags(u32 param1, u32 param2, f32 value);
+    void setSnapFlags(u32 hover, u32 snap, f32 height);
     void startAnimDual(u32 param);
     void setMoveState(u32 value);
     // The action that waits for its start (mLatchedActionNo).
@@ -273,7 +273,7 @@ public:
     void beginMove();
     void steerAnimHead();
     void applyFriction();
-    void scaleVelocityY(f32 param);
+    void scaleVelocityY(f32 scale);
     void endMove();
     void setOnGround(u32 param);
     f32 getAnimWalkKmh();

@@ -137,10 +137,10 @@ public:
     void Open();
     void Close();
     void HidePanes(u16 category);
-    void SetItem(u16 arg2, CItemData* arg3, u32 arg4);
+    void SetItem(u16 itemOrTarget, CItemData* data, u32 canEquip);
     void SetNamedText(int index, char* text);
     nw4r::math::VEC3 GetSlotPos(u8 index);
-    void SetCounts(u8 arg2, u8 arg3);
+    void SetCounts(u8 count, u8 total);
     void SetResultPane(bool visible);
     void OpenPhase1();
     void OpenPhase2();
@@ -152,13 +152,13 @@ public:
     struct CItemBoxLabelRec GetLabelRec(u16 item);
     struct CItemBoxSelRec BuildSelRec(u16 item);
     struct CItemBoxSlotRecord1 BuildSlotRec(u16 itemId, CItemData* item);
-    void RenderKind2(u16 arg2, CItemData* arg3, u32 arg4);
-    void RenderDetail(u16 itemId, CItemData* record, u32 arg4);
+    void RenderKind2(u16 itemId, CItemData* data, u32 equipTarget);
+    void RenderDetail(u16 itemId, CItemData* record, u32 equipTarget);
     void RenderTripleRows(u16 itemId, CItemData* record);
-    void RefreshSlotRows(u16 arg2);
-    void RenderKind3(u16 arg2, CItemData* arg3, u32 arg4);
-    void RenderLabels(u16 arg2);
-    void RenderSlotList(u16 arg2, CItemData* arg3);
+    void RefreshSlotRows(u16 itemId);
+    void RenderKind3(u16 itemId, CItemData* data, u32 equipTarget);
+    void RenderLabels(u16 itemId);
+    void RenderSlotList(u16 itemId, CItemData* data);
     void SetupSlotPanes();
     void ResetRowPanes();
     void ClearTripleRows();
@@ -168,15 +168,15 @@ public:
     void ClearSlotTexts();
     void StampSlotTex();
     void Activate();
-    void SetupDetail(u16 arg2, CItemData* arg3, u32 arg4);
-    s32 CalcBonus1(u16 b, s32 arg2, CItemData* d);
-    s32 CalcBonus2(u16 b, s32 arg2, CItemData* d);
-    s32 GetEffect(u16 lookup_key, u32 category, CItemData* arg3);
+    void SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip);
+    s32 CalcBonus1(u16 member, s32 damage, CItemData* data);
+    s32 CalcBonus2(u16 member, s32 damage, CItemData* data);
+    s32 GetEffect(u16 member, u32 category, CItemData* data);
     s32 SumGemBonus(u16 member, u32 category, CItemData* candidate, s32 slot);
     s32 GetCondStat(u16 member, u32 stat);
-    u32 TestBdatFlag(u32 arg1, CItemData* arg2);
-    u32 SumTypeCounts(u16 arg2, u16 itemId);
-    u32 CheckGemChain(u16 lookup_key, CItemData* arg3);
+    u32 TestBdatFlag(u32 member, CItemData* data);
+    u32 SumTypeCounts(u16 member, u16 itemId);
+    u32 CheckGemChain(u16 member, CItemData* data);
 
     CLayoutRegion mRegion1;                    // 0x04
     CLayoutRegion mRegion2;                    // 0x14
@@ -241,7 +241,7 @@ public:
     }
     void Open();
     void Close();
-    void SetItem(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5);
+    void SetItem(u16 itemId, CItemData* data, u8 partyIndex, u32 canEquip);
     void SetNamedText(int index, char* text);
     nw4r::math::VEC3 GetSlotPos(u8 index);
     void OpenPhase1();
@@ -254,11 +254,11 @@ public:
     struct CItemBoxLabelRec GetLabelRec(u16 item);
     struct CItemBoxSelRec BuildSelRec(u16 item);
     struct CItemBoxSlotRecord BuildSlotRec(u16 itemId, CItemData* item);
-    void RenderKind2(u16 arg1, CItemData* arg2, u8 arg3);
-    void RenderDetail(u16 arg2, CItemData* arg3, u8 arg4);
-    void RefreshSlotRows(u16 arg2);
-    void RenderKind3(u16 arg2, CItemData* arg3, u8 arg4);
-    void RenderLabels(u16 arg2);
+    void RenderKind2(u16 itemId, CItemData* data, u8 partyIndex);
+    void RenderDetail(u16 itemId, CItemData* data, u8 partyIndex);
+    void RefreshSlotRows(u16 itemId);
+    void RenderKind3(u16 itemId, CItemData* data, u8 partyIndex);
+    void RenderLabels(u16 itemId);
     void RenderSlotList(u16 itemId, CItemData* item);
     void SetupSlotPanes();
     void ResetRowPanes();
@@ -269,14 +269,14 @@ public:
     void ClearSlotTexts();
     void StampSlotTex();
     void Activate();
-    void SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5);
-    s32 CalcBonus1(u16 b, s32 arg2, u16 itemKey);
-    s32 CalcBonus2(u16 b, s32 arg2, u16 itemKey);
+    void SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 canEquip);
+    s32 CalcBonus1(u16 member, s32 damage, u16 itemKey);
+    s32 CalcBonus2(u16 member, s32 damage, u16 itemKey);
     u32 GetCondStat2D(u32 member);
     s32 GetEffect(u16 b, u32 c, u16 itemKey);
-    u32 GetCondStatById(u16 arg1, u32 arg2);
-    u32 TestBdatFlag(u32 arg1, u16 arg2);
-    u32 SumTypeCounts(u16 arg2, u16 itemId);
+    u32 GetCondStatById(u16 member, u32 skillId);
+    u32 TestBdatFlag(u32 member, u16 itemId);
+    u32 SumTypeCounts(u16 member, u16 itemId);
     bool TestEquip(u16 b, u16 itemKey);
 
     CLayoutRegion mRegion1;                    // 0x04

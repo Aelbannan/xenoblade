@@ -463,8 +463,8 @@ bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
         return true;
     }
     if (mFile2 == handle) {
-        u8* data2 = mFile2->getData();
-        CBdat::setBdatEntry(2, data2);
+        u8* bdatData = mFile2->getData();
+        CBdat::setBdatEntry(2, bdatData);
         sKizunaBdatTable = CBdat::getInstance()->getFP("JNL_kizunalist");
         mFile2 = 0;
         return true;

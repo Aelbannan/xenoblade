@@ -39,6 +39,7 @@ cf::CfObjectTbox* gmCreateTbox(u32 tag, u32 row, const ml::CVec3* pos, float ang
 // Timers of the display range and of the wait for the first enemies.
 extern float gmShortRangeTimer;
 extern float sPopWaitTime;
+extern float sCurEneReleaseH;
 extern const float gmShortRangeTime;
 
 // Forwarders to the manager.

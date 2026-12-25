@@ -30,7 +30,7 @@ namespace cf{
         static void requestEventBdat();
         static void resetMapBdatFileDataPointers();
         static void loadMapBdatFileDataPointers(int mapId, int areaId);
-        static u32 resolveWpnTok(u32 param1);
+        static u32 resolveWpnTok(u32 token);
         static const char* getBdatStringEntry(u16 index);
 
         //Pointers to file data for bdat files

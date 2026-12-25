@@ -48,3 +48,5 @@ public:
 };
 
 } // namespace cf
+
+extern const char BattleEndSpVoiceShutdownCmd[8];

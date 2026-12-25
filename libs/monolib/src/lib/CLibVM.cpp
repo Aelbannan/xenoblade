@@ -2,10 +2,6 @@
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/core/CProcRoot.hpp"
 
-// CLibVM login/logout callbacks, set via CLibVM::setCallbacks().
-extern void (*sLibVmLoginCallback)();
-extern void (*sCLibVMLogoutCallback)();
-
 CLibVM::CLibVM(const char* pName, CWorkThread* pParent) : CWorkThread(pName, pParent, 0) {
     spInstance = this;
     mType = THREAD_CLIBVM;

@@ -103,7 +103,7 @@ namespace cf{
         static u32 getEnabledInputFlags();
         // Retail callers pass -1 in r3 at every call site; the body ignores it.
         static bool isClassicController(s16 selector);
-        static void setCurrentPadPtr(const CPad* pad, u32 channel);
+        static void setCurrentPadPtr(CPad* pad, u32 channel);
         static CPad* getPad(int channel);
         static void setPad(u32 channel, CPad* pPad, u32 systemType);
         static CfPadData* getCfPadData();

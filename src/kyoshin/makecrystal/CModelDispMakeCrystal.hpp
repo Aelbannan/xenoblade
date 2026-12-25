@@ -120,7 +120,7 @@ public:
     void StepAgainInput();
     void StepAgainOut();
     void ReleaseAnimObj(CMCrystalDispSub* sub);
-    void ResetSlotList(u8 arg4);
+    void ResetSlotList(u8 keepRows);
     void RefreshSlotEntries();
     void DispatchStep();
     void PlaceCrystals();

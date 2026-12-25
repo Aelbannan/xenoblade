@@ -17,10 +17,10 @@ CVS_THREAD_SUDDEN* CVS_THREAD_SUDDEN::create() {
         return NULL;
     }
 
-    CVS_THREAD_SUDDEN* self = new (mem) CVS_THREAD_SUDDEN();
-    self->mState = static_cast<State>(
+    CVS_THREAD_SUDDEN* thread = new (mem) CVS_THREAD_SUDDEN();
+    thread->mState = static_cast<State>(
         &CVS_THREAD_SUDDEN::clearIdleSlot);
-    return self;
+    return thread;
 }
 
 // If no active voice, clear the handle slot.

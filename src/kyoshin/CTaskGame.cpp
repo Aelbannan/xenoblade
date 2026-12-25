@@ -837,7 +837,6 @@ void CTaskGame::offerLoadCap() {
     }
 }
 bool CTaskGame::isFlag01Set() {
-    extern CTaskGame* gTaskGameInstance;
     if (gTaskGameInstance == nullptr) return 1;
     return gTaskGameInstance->mFlags.bit(0);
 }
@@ -1391,9 +1390,9 @@ int CTaskGame::playVoice(u32 a, u32 b, float f, u32 c, u32 d, u32 e) {
     return 0;
 }
 
-void CTaskGame::setStreamVolume(float f1) {
+void CTaskGame::setStreamVolume(float volume) {
     if (gTaskGameInstance != nullptr && isStreamOpen() != 0) {
-        CLibCri::setStreamVolume(gTaskGameInstance->mStreamHandle, f1);
+        CLibCri::setStreamVolume(gTaskGameInstance->mStreamHandle, volume);
     }
 }
 // Seconds the stream has played, -1 when there is none.
@@ -1407,7 +1406,6 @@ s32 CTaskGame::getStreamPos() {
     return -1;
 }
 int CTaskGame::isStreamPaused() {
-    extern CTaskGame* gTaskGameInstance;
     if (gTaskGameInstance == nullptr) return 0;
     return CLibCri::isStreamPaused(static_cast<unsigned int>(gTaskGameInstance->mStreamHandle));
 }
@@ -1447,7 +1445,6 @@ void CTaskGame::fadeStream(int frames, float volume) {
     }
 }
 int CTaskGame::isStreamOpen() {
-    extern CTaskGame* gTaskGameInstance;
     if (gTaskGameInstance == nullptr) return 0;
     return (gTaskGameInstance->mStreamHandle + 1) != 0;
 }

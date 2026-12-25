@@ -32,10 +32,10 @@ namespace cf {
         }
         void Clear();
         // name-guess: releases the effects of every member.
-        void releaseEffects(int param) {
+        void releaseEffects(cf::CfObjectActor* obj) {
             for (int i = 0; i < (int)mCount; i++) {
                 CChainActor* actor = mActors[i];
-                actor->releaseEffect(param);
+                actor->releaseEffect(obj);
             }
         }
         // name-guess: points every member at the same target.
@@ -49,7 +49,7 @@ namespace cf {
         void UpdateAll();
         void PushBack(cf::CChainActor* p);
         // name-guess: the six below.
-        int removeObject(u32 key);
+        int removeObject(cf::CfObjectActor* obj);
         void setChainModes(int target);
         int hasChara(int key);
         cf::CChainActor* findActor(cf::CfObjectActor* key);

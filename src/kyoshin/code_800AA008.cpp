@@ -53,9 +53,6 @@ FormatEntry sTokFormatTable[0x1F] = {
 
 ml::FixStr<64> sTokFormatResBuf;
 
-static inline char* fixstr_buf(ml::FixStr<64>& buf) {
-    return const_cast<char*>(buf.c_str());
-}
 
 void appendTokenText(ml::FixStr<64>& buf, int type, u32 arg1, u32 arg2, u32 arg3) {
     char tmp[0x100] = "";

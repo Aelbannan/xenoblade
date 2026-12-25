@@ -15,7 +15,7 @@ public:
 
     virtual void reset();
     virtual int isTriggered();
-    virtual void FlagEvent1(int eventId, int arg2, int arg3);
+    virtual void FlagEvent1(int id, int value, int oldValue);
 
     s32 mLandmarkId; // +0x10 name-guess: offset of the landmark flag event id from 0x20C8
     s32 mTimer;      // +0x14

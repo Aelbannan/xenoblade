@@ -97,9 +97,9 @@ void cf::CfObjectPc::loadRow() {
     cf::CtrlObjectParamEntry* data = CtrlObjectParamWork::getCharEntry(
         mDataIndex);
     // The entry is looked up twice.
-    cf::CtrlObjectParamEntry* data2 = CtrlObjectParamWork::getCharEntry(
+    cf::CtrlObjectParamEntry* statusEntry = CtrlObjectParamWork::getCharEntry(
         mDataIndex);
-    mStatusTable = &data2->mStatusTable;
+    mStatusTable = &statusEntry->mStatusTable;
     data->refreshCharEntry(0);
     this->dispatchPlayerBranch();
     this->setRunSpeed(gCharacterGravity);
@@ -282,27 +282,27 @@ int cf::CfObjectPc::getExpToNextLevel() {
 }
 
 // Experience and arts points, each up to 99999999, and skill points.
-void cf::CfObjectPc::gainExpApSp(u32 arg1, u32 arg2, u32 arg3) {
+void cf::CfObjectPc::gainExpApSp(u32 exp, u32 ap, u32 sp) {
     cf::CtrlObjectParamEntry* arts =
         CtrlObjectParamWork::getCharEntry(mDataIndex);
-    mExp += arg1;
+    mExp += exp;
     if (mExp > 99999999) {
         mExp = 99999999;
     }
-    mAp += arg2;
+    mAp += ap;
     if (mAp > 99999999) {
         mAp = 99999999;
     }
     cf::CActorParamStatusTable* table = this->getStatusTable();
-    table->AddRowSp(table->mActiveSlot, arg3);
+    table->AddRowSp(table->mActiveSlot, sp);
     int acted = 0;
     // One level at a time, for as long as the experience is enough.
     while (this->levelUp() != 0) {
         acted = 1;
         arts->addLinkPoints(1);
     }
-    CMenuBattlePlayerState::queueDamage(mObjectId, arg1, arg2, arg3);
-    if (arg3 != 0 && arts->reapplyArtsSet() != 0) {
+    CMenuBattlePlayerState::queueDamage(mObjectId, exp, ap, sp);
+    if (sp != 0 && arts->reapplyArtsSet() != 0) {
         CMenuLvUp::showSkillLearned(mObjectId);
     }
     if (acted != 0) {

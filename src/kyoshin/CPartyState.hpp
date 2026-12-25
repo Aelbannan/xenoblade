@@ -55,7 +55,7 @@ public:
     void swapMembers();
     void refreshHeader();
     void scaleSlotPane(u16 memberIdx, const char* paneName);
-    void positionPane(float f1, float f2, u32 arg4, const char* name);
+    void positionPane(float value, float max, u32 member, const char* name);
 
     CLayoutRegion mMemRegion;               // 0x04 (0x10 bytes)
     CFileHandle* mFileHandle;                   // 0x14

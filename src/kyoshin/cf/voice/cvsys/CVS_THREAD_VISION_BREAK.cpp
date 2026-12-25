@@ -15,10 +15,6 @@
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
-// Voice-ID tables indexed by mtRand(3) (halfword entries).
-extern s16 visionBreakLateVoiceIds[4]; // Voice IDs for mPhase >= 3 phase
-extern s16 visionBreakEarlyVoiceIds[4]; // Voice IDs for mPhase < 3 phase
-
 namespace cf {
 
 // Factory for CVS_THREAD_VISION_BREAK. The phase must be positive, the

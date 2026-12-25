@@ -29,7 +29,7 @@ int cf::CfObjectMap::initialize(CfObjectImpl* impl) {
 void cf::CfObjectMap::release() {
     this->releaseModel();
     if (this->mIdItem != 0) {
-        Scn_ReleaseItem(this->mIdItem);
+        CScn::releaseItem(this->mIdItem);
         this->mIdItem = 0;
     }
     this->mNodePool.resetPoolState();
@@ -86,7 +86,7 @@ void cf::CfObjectMap::updateNone() {}
 int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
     this->releaseModel();
     if (this->mIdItem != 0) {
-        Scn_ReleaseItem(this->mIdItem);
+        CScn::releaseItem(this->mIdItem);
         this->mIdItem = 0;
     }
     int handle = CfRes::tryLoadMap(a, b, 3);

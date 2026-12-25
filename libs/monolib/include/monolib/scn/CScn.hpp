@@ -81,7 +81,6 @@ class CScnTexWorkMan;
 
 // Returns a scene item to its scene's item pool (null items count as released).
 class CScnItem;
-bool Scn_ReleaseItem(CScnItem* item);
 
 class CScn : public CTTask<CScn>, public IWorkEvent{
 public:
@@ -107,6 +106,10 @@ public:
     u32 getBaseHandle();
     u32 getAllocHandle();
     u32 getGroupHandle();
+    // name-guess: releaseItem, setCurrentScene, getCurrentScene. The item may be null, the scene is null between frames.
+    static bool releaseItem(CScnItem* item);
+    static void setCurrentScene(CScn* scene);
+    static CScn* getCurrentScene();
     void releaseItem(IEffectAct* act);
     CScnItemId* createItemId(void* data, const char* name);
     // Model / animation item factories (relays to the CScnItemModel and
@@ -179,10 +182,6 @@ public:
     u8 mPalFixed;         //0x3E9 no longer sped up on 50 Hz consoles
     u8 unk_3EA[0x3EC - 0x3EA]; //0x3EA
 }; // size = 0x3EC
-
-// Current-scene slot (CScn.cpp).
-void Scn_SetCurrentScene(CScn* scene);
-CScn* Scn_GetCurrentScene();
 
 // Registers / removes the script commands of the scenes (called by CWorkSystem).
 void execScriptCode();

@@ -10,10 +10,6 @@
 #include <revolution/VI.h>
 #include <cstring>
 
-// name-guess: singleton set by the ctor, cleared by the dtor, read by every stream API
-extern CLibCriStreamingPlay* spStreamingPlay;
-// name-guess: MEM2 block allocated by the ctor and freed by the dtor
-extern u8* spStreamBuffer;
 // name-guess: 48 kHz sample-rate constant used by the buffer-size calculation
 u32 sStreamSampleRate = 48000;
 // name-guess: ".ahx" extension pointer used by startStream

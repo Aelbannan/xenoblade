@@ -42,3 +42,8 @@ public:
 };
 
 } // namespace cf
+
+extern u32 BattleEndVoiceIds[8];
+extern u32 BattleEndAltVoiceIds[4];
+extern u32 BattleEndForcedVoiceIdsA[2];
+extern u32 BattleEndForcedVoiceIdsB[2];

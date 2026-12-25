@@ -16,7 +16,6 @@
 #include "kyoshin/cf/CfRes.hpp"
 
 class CView;
-extern CView* gmCurrentView;
 
 static cf::CfHikariItemManager* spCfHikariItemManagerInstance;
 

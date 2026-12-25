@@ -15,7 +15,6 @@
 
 class CScn;
 class CView;
-extern CView* gmCurrentView;
 
 ml::CVec3 randomAngleOffset(int seed) {
     // Quarter turns, taken in rotation so that successive points spread around the circle.
@@ -197,9 +196,9 @@ float closestPointOnSegment(const ml::CVec3& a, const ml::CVec3& b,
     return nw4r::math::VEC3Dot(ac, ac) - dot * *outT;
 }
 
-bool isNearSegmentXZ(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c, float r2) {
+bool isNearSegmentXZ(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c, float radiusSq) {
     // Whether c lies beside the segment ab (not past either end) and within the
-    // squared distance r2 of it, on the XZ plane.
+    // squared distance radiusSq of it, on the XZ plane.
     ml::CVec3 fa;
     fa.x = a.x;
     fa.y = 0.0f;
@@ -220,7 +219,7 @@ bool isNearSegmentXZ(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c,
     float len2 = nw4r::math::VEC3Dot(ab, ab);
     if (dot > len2) return false;
     float t = dot / len2;
-    return nw4r::math::VEC3Dot(ac, ac) - dot * t <= r2;
+    return nw4r::math::VEC3Dot(ac, ac) - dot * t <= radiusSq;
 }
 
 float getSegmentParam(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c) {
@@ -278,12 +277,12 @@ int probeSegmentSphere(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3& b
     return cond;
 }
 
-int isCircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, float r1, float r2) {
+int isCircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, float radiusA, float radiusB) {
     // Circle-vs-circle overlap test on the XZ plane: true when the squared
-    // distance between the two XZ-projected centers is within (r1+r2)^2.
+    // distance between the two XZ-projected centers is within (radiusA+radiusB)^2.
     ml::CVec3 d = *sub - *v;
     d.y = 0.0f;
-    float r = r1 + r2;
+    float r = radiusA + radiusB;
     return d.lenSq() <= r * r;
 }
 
@@ -294,9 +293,9 @@ static inline float distSq(const ml::CVec3& a, const ml::CVec3& b) {
 }
 
 // Whether two spheres overlap (isCircleOverlapXZ in three dimensions).
-static inline bool sphereOverlap(const ml::CVec3* a, const ml::CVec3* b, float r1, float r2) {
+static inline bool sphereOverlap(const ml::CVec3* a, const ml::CVec3* b, float radiusA, float radiusB) {
     ml::CVec3 d = *a - *b;
-    float r = r1 + r2;
+    float r = radiusA + radiusB;
     return nw4r::math::VEC3Dot(d, d) <= r * r;
 }
 
@@ -327,11 +326,11 @@ int pushOutCircleXZ(cf::CfObject* obj, const ml::CVec3& point, float radius, ml:
     return cond;
 }
 
-bool pushApartCircles(const ml::CVec3& a, const ml::CVec3& b, ml::CVec3* out, float r1, float r2) {
+bool pushApartCircles(const ml::CVec3& a, const ml::CVec3& b, ml::CVec3* out, float radiusA, float radiusB) {
     // Whether two circles overlap. When they do and out is given, out is a pushed
     // to the far side of b along the centre-to-centre direction.
     if (out != 0) *out = a;
-    bool overlap = sphereOverlap(&b, &a, r2, r1);
+    bool overlap = sphereOverlap(&b, &a, radiusB, radiusA);
     if (overlap) {
         if (out != 0) {
             ml::CVec3 dir = a - b;
@@ -344,8 +343,8 @@ bool pushApartCircles(const ml::CVec3& a, const ml::CVec3& b, ml::CVec3* out, fl
             if (!dir.isZero()) {
                 dir.normalizeSub();
             }
-            out->x = dir.x * (r1 + r2) + b.x;
-            out->z = dir.z * (r1 + r2) + b.z;
+            out->x = dir.x * (radiusA + radiusB) + b.x;
+            out->z = dir.z * (radiusA + radiusB) + b.z;
             out->y = a.y;
         }
     }
@@ -617,8 +616,8 @@ static inline void raisePoint(ml::CVec3* out, const ml::CVec3* pos) {
 // Probe the map straight up or down from a point. On a hit, returns nonzero and gives
 // the hit point and its normal.
 static inline int probeGround(const ml::CVec3* from, ml::CVec3* point, ml::CVec3* normal, int filter,
-                              float length, float f2) {
-    int hit = ScnColi_QueryVertical(from, length, f2, filter, 0, 0);
+                              float length, float lift) {
+    int hit = ScnColi_QueryVertical(from, length, lift, filter, 0, 0);
     if (hit != 0) {
         ScnColi_CopyHitPos(point, 0);
         ScnColi_CopyHitNormal(normal, 0);
@@ -655,15 +654,15 @@ int probeGroundDown(const ml::CVec3* a, ml::CVec3* b, int filter, float f, float
     return ret;
 }
 
-int probeGroundDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, float f1, float f2) {
+int probeGroundDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, float length, float lift) {
     // Two-way variant of probeGroundDown: probe upward and downward and
     // use the nearer ground height.
     raisePoint(out, pos);
     ml::CVec3 normal;
     ml::CVec3 above(0.0f, 1e+05f, 0.0f);
     ml::CVec3 ground(0.0f, -1e+05f, 0.0f);
-    int hitUp = probeGround(out, &above, &normal, flags, f1, f2);
-    int hitDown = probeGround(out, &ground, &normal, flags, -f1, f2);
+    int hitUp = probeGround(out, &above, &normal, flags, length, lift);
+    int hitDown = probeGround(out, &ground, &normal, flags, -length, lift);
     float distUp = ml::math::abs(above.y - pos->y);
     float distDown = ml::math::abs(ground.y - pos->y);
     if (distUp < distDown && hitUp != 0) {
@@ -672,7 +671,7 @@ int probeGroundDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, float f1, f
     int ret = 1;
     if (hitDown != 0 || hitUp != 0) {
         ml::CVec3 top;
-        ml::CVec3 end = *out + ml::CVec3(0.0f, -f1, 0.0f);
+        ml::CVec3 end = *out + ml::CVec3(0.0f, -length, 0.0f);
         if (sColiManager->querySegment(out, &end, 1, 0) != 0) {
             top.set(sColiManager->mHitPos);
             if (ml::CVec3::distSq(*out, top) < ml::CVec3::distSq(*out, ground)) {

@@ -108,7 +108,7 @@ int CREvtModelMap::reset()
     }
     CREvtModel::reset();
     if (mMapModel) {
-        Scn_ReleaseItem(mMapModel);
+        CScn::releaseItem(mMapModel);
         mMapModel = nullptr;
     }
     if (mLightCtrl) {

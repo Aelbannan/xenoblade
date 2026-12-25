@@ -16,9 +16,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-extern ml::CVec3 sMpfProbeRefVec3;  // viewpoint
-extern ml::CVec3 sColiProbeCoefVec; // view axis
-
 namespace mpfsys {
 
 MPFDrawDisplayList* MPFDrawDisplayList::getInstance() {

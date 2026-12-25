@@ -4,6 +4,7 @@
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/CSysWin.hpp"
+#include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
 #include "kyoshin/CNumSelect.hpp"
 #include "monolib/work/IWorkEvent.hpp"
@@ -115,9 +116,9 @@ public:
     void PushSyswinCursor();
     void CommitOverlayState();
     void CompactTabList();
-    void DrawTabRowText(u32 arg2, u32 arg3);
-    void DrawTabRowIcon(u32 arg2, u32 arg3);
-    void FormatName(u16 arg4, s8 arg5, u32 arg6);
+    void DrawTabRowText(u32 itemId, u32 row);
+    void DrawTabRowIcon(u32 itemId, u32 row);
+    void FormatName(u16 itemId, s8 count, u32 row);
     void SetPaneVisible(u32 index, bool visible);
     void RebuildTabList();
     void BindSlotTexture(u8 kind, u32 index);
@@ -205,3 +206,22 @@ public:
 };
 
 void sinit_801F32EC();
+
+// Text tables and the colours of the tab and page texts.
+extern BdatHeader* gItemBoxLineMnuItemMesATable;
+extern BdatHeader* gItemBoxLineMnuItemMesBTable;
+extern BdatHeader* gItemBoxLineMnuSkillTable;
+extern CColorS10 itemBoxLine_tabLabelNeutralTop;
+extern CColorS10 itemBoxLine_tabLabelNeutralBottom;
+extern CColorS10 itemBoxLine_tabLabelSelectedTop;
+extern CColorS10 itemBoxLine_tabLabelSelectedBottom;
+extern CColorS10 itemBoxLine_tabValueNeutralTop;
+extern CColorS10 itemBoxLine_tabValueNeutralBottom;
+extern CColorS10 itemBoxLine_tabValueSelectedTop;
+extern CColorS10 itemBoxLine_tabValueSelectedBottom;
+extern CColorS10 itemBoxLine_pageLabelNeutralTop;
+extern CColorS10 itemBoxLine_pageLabelNeutralBottom;
+extern CColorS10 itemBoxLine_pageLabelSelectedTop;
+extern CColorS10 itemBoxLine_pageLabelSelectedBottom;
+extern CColorS10 itemBoxLine_pageValueSelectedTop;
+extern CColorS10 itemBoxLine_pageValueSelectedBottom;

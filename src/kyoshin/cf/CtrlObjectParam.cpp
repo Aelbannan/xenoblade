@@ -527,14 +527,14 @@ void cf::CtrlObjectParamWork::clearItemBits() {
     memset(work->mMapCellBits, 0, 0x186A);
 }
 
-char* cf::CtrlObjectParamWork::setMap(u16 arg1, u16 arg2, const char* srcStr) {
+char* cf::CtrlObjectParamWork::setMap(u16 mapId, u16 areaId, const char* srcStr) {
     // Save the current block to mPrevMap, then write the two ids and the
     // caller's name.
     cf::CtrlObjectParamWork* work =
         spCtrlObjectParamWork;
     work->mPrevMap = work->mMap;
-    work->mMap.mId.mMapId = arg1;
-    work->mMap.mId.mAreaId = arg2;
+    work->mMap.mId.mMapId = mapId;
+    work->mMap.mId.mAreaId = areaId;
     return strncpy(work->mMap.mScriptName, srcStr, 0x1f);
 }
 
@@ -616,11 +616,11 @@ void cf::CtrlObjectParamWork::copyCharRow(u32 rowA, u32 rowB) {
 }
 
 // Rebuilds a character from the bdat tables: level, stats, gauges, equipment and arts. A
-// nonzero `arg2` skips the first part and only sets the arts up again.
-void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
+// nonzero `artsOnly` skips the first part and only sets the arts up again.
+void cf::CtrlObjectParamEntry::refreshCharEntry(u32 artsOnly) {
     cf::CfObjectActor* actor = findPcByDataId(mCharaId);
     mStatusTable.mCharaId = mCharaId;
-    if (arg2 == 0) {
+    if (artsOnly == 0) {
         BdatHeader* bdat = ::cf::CfBdat::spBtlPcListFileData;
         int result = mParam.getLevel();
         if (result > 0) {
@@ -1081,10 +1081,10 @@ cf::CActorParam* cf::CActorParam::getActorParam() { return this; }
 
 // Takes the parameters over from the live actor, or sets the stored ones up when there is
 // none.
-void cf::CtrlObjectParamEntry::syncParamFromActorEx(u32 arg2) {
+void cf::CtrlObjectParamEntry::syncParamFromActorEx(u32 saveState) {
     cf::CActorParam* actor = findPcByDataId(mCharaId);
     if (actor != 0) {
-        actor->updateTick(arg2, 0.0f);
+        actor->updateTick(saveState, 0.0f);
         cf::CActorParam* value = actor->getActorParam();
         mParam = *value;
     } else {
@@ -1171,9 +1171,9 @@ u32 cf::CActorParam::getBaseLevel() {
 void cf::CActorParam::loadArtsSet() {}
 
 // Learns one art and puts it into the first free palette slot.
-void cf::CtrlObjectParamEntry::claimArtsSlotRow(int arg2) {
+void cf::CtrlObjectParamEntry::claimArtsSlotRow(int artsId) {
     cf::CtrlObjectParamArtsRow* rows;
-    if (arg2 == 0) return;
+    if (artsId == 0) return;
     cf::CActorParam* actor = findPcByDataId(mCharaId);
     syncParamFromActorEx(0);
     u16 rowKey = mItemIds[5];
@@ -1182,8 +1182,8 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int arg2) {
     BdatValue v = getBdatStringColumnValue(
         ::cf::CfBdat::spItmWpnListFileData, "wpn_type", rowKey);
     int rowIdx = v.b;
-    getBdatStringColumnValue(fp, "pc", arg2);
-    BdatValue v3 = getBdatStringColumnValue(fp, "idx", arg2);
+    getBdatStringColumnValue(fp, "pc", artsId);
+    BdatValue v3 = getBdatStringColumnValue(fp, "idx", artsId);
     int col = v3.b;
     if (rows[rowIdx].arts[col].mLevel != 0) return;
 
@@ -1197,14 +1197,14 @@ void cf::CtrlObjectParamEntry::claimArtsSlotRow(int arg2) {
         int elem = order[i];
         u8* slot = &rows[rowIdx].palette[flag][elem];
         if (*slot == 0) {
-            rows[rowIdx].palette[flag][order[i]] = (u8)arg2;
+            rows[rowIdx].palette[flag][order[i]] = (u8)artsId;
             rows[rowIdx].dirty = 1;
             found = 1;
             break;
         }
     }
-    if (!found && arg2 == 0x76) {
-        rows[rowIdx].palette[0][7] = (u8)arg2;
+    if (!found && artsId == 0x76) {
+        rows[rowIdx].palette[0][7] = (u8)artsId;
         rows[rowIdx].dirty = 1;
     }
     rebuildArtsSet();
@@ -1477,16 +1477,16 @@ void cf::CtrlObjectParamEntry::addLinkPoints(int points) {
     mStatusTable.addLinkPoints(points);
 }
 
-void cf::CtrlObjectParamEntry::setLinkPoints(u32 arg2) {
+void cf::CtrlObjectParamEntry::setLinkPoints(u32 points) {
     u16 type = mCharaId;
-    if (type >= 9 || arg2 == 0) return;
+    if (type >= 9 || points == 0) return;
     if (!isPartyMember(type)) {
         if (cf::CfGameManager::isCharJoined(type) == 0) return;
     }
     if (mCharaId == 3) {
         if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
     }
-    mStatusTable.setLinkPoints(arg2);
+    mStatusTable.setLinkPoints(points);
 }
 
 u32 cf::CActorParam::getExp() {

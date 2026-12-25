@@ -22,10 +22,10 @@ CVS_THREAD_DOWN* CVS_THREAD_DOWN::create(cf::CfObjectActor* owner1, cf::CfObject
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_DOWN));
     if (mem == NULL) return NULL;
 
-    CVS_THREAD_DOWN* self = new (mem) CVS_THREAD_DOWN(owner1, owner2);
-    self->mState = static_cast<State>(
+    CVS_THREAD_DOWN* thread = new (mem) CVS_THREAD_DOWN(owner1, owner2);
+    thread->mState = static_cast<State>(
         &CVS_THREAD_DOWN::advanceSlot1);
-    return self;
+    return thread;
 }
 
 // Lets the first character speak.

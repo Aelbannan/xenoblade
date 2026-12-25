@@ -186,7 +186,7 @@ public:
     void StepMoveEntry();
     void RunToCallPoint();
     void UpdateFormation();
-    int pickPointAround(ml::CVec3* out, const ml::CVec3* center, f32 f1, f32 f2, int arg);
+    int pickPointAround(ml::CVec3* out, const ml::CVec3* center, f32 distRange, f32 distMin, int arg);
     void updateAnimFlags(CfObjectEne* obj, int active, u32 keep);
     void dispatchMoveHook();
     void UpdateBattleAI();
@@ -197,7 +197,7 @@ public:
     int takeCalledTarget();
     void TickMoveControl();
     int walkWithDetour(ml::CVec3* out, f32 dist);
-    void walkToGoalWithDetour(ml::CVec3* out, const ml::CVec3* src, f32 f1);
+    void walkToGoalWithDetour(ml::CVec3* out, const ml::CVec3* src, f32 dist);
     void startReturn(CfObjectEne* obj, int flag);
     int updateReturn();
 };
@@ -218,3 +218,5 @@ cf::CfPartyInfo* findPartyInfo(u32 id);
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/ObjListAccess.hpp"
+
+extern const f32 sMoveAlignCosThreshold;

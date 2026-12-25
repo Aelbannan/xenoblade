@@ -23,10 +23,10 @@
 
 CMenuTutorial* CMenuTutorial::sInstance;
 
-CMenuTutorial::CMenuTutorial(CScn* scene, u32 arg2)
+CMenuTutorial::CMenuTutorial(CScn* scene, u32 type)
     : mScene(scene), mTutorial(0, 0), mTitleAHelp(nullptr, 0) {
     mIsInitialised = MENU_TUTORIAL_STATE_PHASE0;
-    mType = arg2;
+    mType = type;
     mSomething = 0;
     mSavedInputFlags = 0;
     // Bit 1 of the Init flag word decides whether the open event is fired;
@@ -122,11 +122,11 @@ void CMenuTutorial::cbRenderBefore(CScn*) {
     return;
 }
 
-CMenuTutorial* CMenuTutorial::create(CProcess* owner, CScn* scene, u32 arg2) {
+CMenuTutorial* CMenuTutorial::create(CProcess* owner, CScn* scene, u32 type) {
     if (sInstance != nullptr) {
         return nullptr;
     }
-    CMenuTutorial* menu = new (CWorkThreadSystem::getWorkMem()) CMenuTutorial(scene, arg2);
+    CMenuTutorial* menu = new (CWorkThreadSystem::getWorkMem()) CMenuTutorial(scene, type);
     sInstance = menu;
     menu->Regist(owner, false);
     return sInstance;

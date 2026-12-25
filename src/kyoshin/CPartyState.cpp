@@ -464,14 +464,14 @@ void CPartyState::rebuildSelect() {
                 PaneSetTexPaletteByName(mLayout, buf78, tex);
             }
         } else {
-            cf::CtrlObjectParamEntry* data2 = cf::CtrlObjectParamWork::getCharEntry(member);
+            cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(member);
             sprintf(buf78, "nul_sklcat%02d", i + 1);
             nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf78, true);
-            if (data2->mParam.mNamed == 1 || isSkillLocked()) {
+            if (entry->mParam.mNamed == 1 || isSkillLocked()) {
                 pane->SetVisible(false);
             } else {
                 pane->SetVisible(true);
-                sprintf(buf78, "mf20_skl01_pc%02dcat%02d.tpl", member, data2->mStatusTable.mActiveSlot + 1);
+                sprintf(buf78, "mf20_skl01_pc%02dcat%02d.tpl", member, entry->mStatusTable.mActiveSlot + 1);
                 TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf78, 0));
                 if (tex != NULL) {
                     sprintf(buf78, "pic_sklcat%02d", i + 1);
@@ -566,20 +566,20 @@ void CPartyState::scaleSlotPane(u16 memberIdx, const char* paneName) {
     }
 }
 
-// Moves a pane along its bar: `f1` of `f2`.
-void CPartyState::positionPane(float f1, float f2, u32 arg4, const char* name) {
+// Moves a pane along its bar: `value` of `max`.
+void CPartyState::positionPane(float value, float max, u32 member, const char* name) {
     bool valid = false;
-    if (f1 && f2) {
+    if (value && max) {
         valid = true;
     }
-    float ratio = valid ? f1 / f2 : 0.0f;
+    float ratio = valid ? value / max : 0.0f;
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
     if (pane != NULL) {
         u8 idx = 10.0f * ratio * 0.5f;
         CPartyStateFiveFloats table = sPartyPanePositions;
-        float value = 14.0f * ratio + table.f[idx];
+        float width = 14.0f * ratio + table.f[idx];
         nw4r::lyt::Size tmp = pane->GetSize();
-        tmp.width = value;
+        tmp.width = width;
         pane->SetSize(tmp);
     }
 }

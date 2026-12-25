@@ -18,8 +18,8 @@ public:
     static void destroy();
 
     static void entryWork(CWorkThread* pChild, CWorkThread* pParent, bool prepend);
-    static void standbyWork(CWorkThread* pThread, bool arg1);
-    static void updateWork(CWorkThread* pThread, bool arg1);
+    static void standbyWork(CWorkThread* pThread, bool event3);
+    static void updateWork(CWorkThread* pThread, bool event3);
     static void standbyWork();
     static void renderWork();
 

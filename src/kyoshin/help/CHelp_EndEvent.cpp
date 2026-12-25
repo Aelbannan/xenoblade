@@ -2,8 +2,6 @@
 #include <cstring>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
-extern char gmEventName[0x24];
-
 namespace cf {
 
 int CHelp_EndEvent::isTriggered() {
@@ -12,7 +10,7 @@ int CHelp_EndEvent::isTriggered() {
     if (mEventName != NULL) {
         v = 0;
         if (gmGameFlags & 0x00400000) {
-            bool eq = strcmp(gmEventName, mEventName) == 0;
+            bool eq = strcmp(gmEventName.c_str(), mEventName) == 0;
             if (eq) {
                 v = 1;
             }

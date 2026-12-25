@@ -147,9 +147,9 @@ void LOD::LODSwing::updateLodWalk(LODWanderPoint* e) {
     push = 0.11f * (mPower * (0.002f * (rand() % 500)));
     turnZ = mStep * (0.002f * (rand() % 500) - 0.5f);
     turnY = mStep * (0.002f * (rand() % 500) - 0.5f);
-    f32 f0 = mStep * (0.002f * (rand() % 500) - 0.5f);
+    f32 offset = mStep * (0.002f * (rand() % 500) - 0.5f);
 
-    tmp.x = f0;
+    tmp.x = offset;
     tmp.y = turnY;
     tmp.z = turnZ;
     nw4r::math::VEC3Add(e->mDir, e->mDir, tmp);

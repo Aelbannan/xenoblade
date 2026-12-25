@@ -8,12 +8,12 @@
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/device/CGXCache.hpp"
 
-ExtendedTexObj::ExtendedTexObj(u8* image, u16 w, u16 h, u32 fmt, u8* cursor) {
+ExtendedTexObj::ExtendedTexObj(u8* image, u16 w, u16 h, u32 fmt, u32 cursor) {
     GXInitTexObj(&mTexObj, image, w, h, (GXTexFmt)fmt, GX_CLAMP, GX_CLAMP, 0);
     GXInitTexObjFilter(&mTexObj, GX_LINEAR, GX_NEAR);
     mImage = image;
     mImageSize = GXGetTexBufferSize(w, h, fmt, 0, 0);
-    mPrevCursor = (u32)cursor;
+    mPrevCursor = cursor;
 }
 
 ExtendedTexObj::~ExtendedTexObj() {}

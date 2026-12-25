@@ -225,7 +225,7 @@ void CItemBoxInfo::Close() {
 }
 
 // Shows the parameter block that belongs to the item type.
-void CItemBoxInfo::HidePanes(u16 arg2) {
+void CItemBoxInfo::HidePanes(u16 category) {
     mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(false);
     mpLayout->GetRootPane()->FindPaneByName("nul_para_30", true)->SetVisible(false);
     mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(false);
@@ -241,7 +241,7 @@ void CItemBoxInfo::HidePanes(u16 arg2) {
             mpLayout->GetRootPane()->FindPaneByName("nul_infbcln700", true)->SetVisible(true);
         } else {
             mpLayout->GetRootPane()->FindPaneByName("nul_infbcln01", true)->SetVisible(true);
-            switch (arg2) {
+            switch (category) {
             case 2:
                 mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
                 mpLayout->GetRootPane()->FindPaneByName("nul_eth", true)->SetVisible(true);
@@ -270,7 +270,7 @@ void CItemBoxInfo::HidePanes(u16 arg2) {
         }
     } else {
         mpLayout->GetRootPane()->FindPaneByName("nul_infbcln01", true)->SetVisible(true);
-        switch (arg2) {
+        switch (category) {
         case 2:
             mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
             mpLayout->GetRootPane()->FindPaneByName("nul_eth", true)->SetVisible(true);
@@ -310,34 +310,34 @@ inline void CItemBoxPage::Clear() {
 
 // Fills the box for an item: a candidate item counts before the plain id. Ends with
 // the money line.
-void CItemBoxInfo::SetItem(u16 arg2, CItemData* arg3, u32 arg4) {
+void CItemBoxInfo::SetItem(u16 itemOrTarget, CItemData* data, u32 canEquip) {
     mPage.Clear();
     if (mKind == 4) {
-        SetupDetail(arg2, arg3, arg4);
+        SetupDetail(itemOrTarget, data, canEquip);
     }
-    CItemData* item = arg3 != NULL ? arg3 : NULL;
+    CItemData* item = data != NULL ? data : NULL;
     u16 id = item != NULL ? item->mWord.mId : 0;
-    u16 slot = mKind == 4 ? id : arg2;
+    u16 slot = mKind == 4 ? id : itemOrTarget;
     int kind = (u8)BdatGetItemType(slot);
     if (item != NULL && (item->IsKind9State2() != 0 || item->IsKind9State3())) {
         kind = 9;
     }
     switch (kind) {
     case 2:
-        RenderKind2(slot, arg3, (u16)(mKind > 2 ? (s32)arg2 : -1));
+        RenderKind2(slot, data, (u16)(mKind > 2 ? (s32)itemOrTarget : -1));
         break;
     case 3:
-        RenderKind3(slot, arg3, (u16)(mKind > 2 ? (s32)arg2 : -1));
+        RenderKind3(slot, data, (u16)(mKind > 2 ? (s32)itemOrTarget : -1));
         break;
     case 4:
     case 5:
     case 6:
     case 7:
     case 8:
-        RenderDetail(slot, arg3, (u16)(mKind > 2 ? (s32)arg2 : -1));
+        RenderDetail(slot, data, (u16)(mKind > 2 ? (s32)itemOrTarget : -1));
         break;
     case 9:
-        RenderSlotList(slot, arg3);
+        RenderSlotList(slot, data);
         break;
     case 10:
         RenderLabels(slot);
@@ -369,19 +369,19 @@ void CItemBoxInfo::SetNamedText(int index, char* text) {
     LayoutSetTextBoxFmtValue(mpLayout, buf, text, 0);
 }
 
-nw4r::math::VEC3 CItemBoxInfo::GetSlotPos(u8 arg2) {
+nw4r::math::VEC3 CItemBoxInfo::GetSlotPos(u8 index) {
     char buf[0x20];
-    sprintf(buf, "pic_pcbs%02d", arg2 + 1);
+    sprintf(buf, "pic_pcbs%02d", index + 1);
     nw4r::lyt::Pane* root = mpLayout->GetRootPane();
     nw4r::math::VEC3 pos = ScalePaneWorldPos(root->FindPaneByName(buf, true),
                       root->FindPaneByName("nul_proportion", true), root);
     return pos;
 }
 
-void CItemBoxInfo::SetCounts(u8 arg2, u8 arg3) {
+void CItemBoxInfo::SetCounts(u8 count, u8 total) {
     if (mpLayout != 0) {
-        setLayoutTextBoxNumber(mpLayout, "txt_scnd01", arg2);
-        setLayoutTextBoxNumber(mpLayout, "txt_scnd03", arg3);
+        setLayoutTextBoxNumber(mpLayout, "txt_scnd01", count);
+        setLayoutTextBoxNumber(mpLayout, "txt_scnd03", total);
     }
 }
 
@@ -532,22 +532,22 @@ CItemBoxSlotFlags CItemBoxInfo::BuildSlotFlags(u16 item) {
     }
     return rec;
 }
-CItemBoxNameRecord CItemBoxInfo::BuildNameRec(u16 itemId, CItemData* arg3) {
+CItemBoxNameRecord CItemBoxInfo::BuildNameRec(u16 itemId, CItemData* data) {
     u16 cat;
     u32 wide;
-    CItemData* item = arg3 != NULL ? arg3 : NULL;
+    CItemData* item = data != NULL ? data : NULL;
     BdatHeader* gd8 = ::cf::CfBdat::spBtlSkillListFileData;
-    if (arg3 == NULL) {
+    if (data == NULL) {
         BdatGetItemType(itemId);
     }
-    if (arg3 != NULL) {
+    if (data != NULL) {
         CItemImpl* inst = item->getImpl();
         cat = inst->getSkillId(item);
     } else {
         cat = BdatGetItemId(itemId);
     }
     u32 count;
-    if (arg3 != NULL) {
+    if (data != NULL) {
         CItemImpl* inst = item->getImpl();
         count = (u16)inst->getRank(item);
     } else {
@@ -557,7 +557,7 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(u16 itemId, CItemData* arg3) {
     rec.rank = (u8)count;
     rec.rankName = BdatTouchStringCell("MNU_item", "name", 0x1e - ((u8)count - 1));
     char* s2 = BdatTouchStringCell("MNU_shop", "name", 0xf);
-    if (arg3 != NULL) {
+    if (data != NULL) {
         CItemImpl* inst = item->getImpl();
         sprintf(rec.value, "%d", inst->getSkillValue(item));
     } else {
@@ -671,10 +671,10 @@ CItemBoxSelRec CItemBoxInfo::BuildSelRec(u16 item) {
     }
     return rec;
 }
-CItemBoxSlotRecord1 CItemBoxInfo::BuildSlotRec(u16 item, CItemData* arg3) {
+CItemBoxSlotRecord1 CItemBoxInfo::BuildSlotRec(u16 item, CItemData* data) {
     CItemData* p;
-    if (arg3 != NULL)
-        p = arg3;
+    if (data != NULL)
+        p = data;
     else
         p = NULL;
     BdatGetItemType(item);
@@ -696,9 +696,9 @@ CItemBoxSlotRecord1 CItemBoxInfo::BuildSlotRec(u16 item, CItemData* arg3) {
     }
     return rec;
 }
-void CItemBoxInfo::RenderKind2(u16 arg2, CItemData* arg3, u32 arg4) {
+void CItemBoxInfo::RenderKind2(u16 itemId, CItemData* data, u32 equipTarget) {
     SetupSlotPanes();
-    CItemBoxCompRecord local = BuildCmpRecord(arg2);
+    CItemBoxCompRecord local = BuildCmpRecord(itemId);
     ml::FixStr<32> text;
     text.format("%d%s%d", local.s2C, BdatTouchStringCell("MNU_item", "name", 0xb), local.s2E);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value02", text.mString, 0);
@@ -754,15 +754,15 @@ void CItemBoxInfo::RenderKind2(u16 arg2, CItemData* arg3, u32 arg4) {
                 obj->SetTevColor((u8)j, colors[(u8)j]);
             }
         }
-        if (flag != 0 && arg3 != NULL) {
+        if (flag != 0 && data != NULL) {
             u8 slot = (u8)getPartyPcId((u8)i);
             if (slot != 0) {
                 cf::CtrlObjectParamEntry* member = cf::CtrlObjectParamWork::getCharEntry(slot);
                 CItemData* item = CItemBlock::getKindItem(2, member->equip.items[5]);
-                if (item != NULL && item->mBits != 0 && arg3 == item) {
+                if (item != NULL && item->mBits != 0 && data == item) {
                     char label[0x20];
                     sprintf(label, "pic_eq%02d", (u8)i + 1);
-                    u8 otherSlot = getPartyPcId((arg4 >> 8) & 0xFF);
+                    u8 otherSlot = getPartyPcId((equipTarget >> 8) & 0xFF);
                     TPLPalette* tex;
                     if ((s32)slot == (s32)otherSlot) {
                         tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq01.tpl", NULL));
@@ -779,10 +779,10 @@ void CItemBoxInfo::RenderKind2(u16 arg2, CItemData* arg3, u32 arg4) {
             }
         }
     }
-    RenderTripleRows(arg2, arg3);
+    RenderTripleRows(itemId, data);
 }
 
-void CItemBoxInfo::RenderDetail(u16 itemId, CItemData* record, u32 arg4) {
+void CItemBoxInfo::RenderDetail(u16 itemId, CItemData* record, u32 equipTarget) {
     ResetRowPanes();
     CItemBoxSlotFlags flags = BuildSlotFlags(itemId);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value02", "", 0);
@@ -866,7 +866,7 @@ void CItemBoxInfo::RenderDetail(u16 itemId, CItemData* record, u32 arg4) {
         if (r == NULL || r->mBits == 0 || record != r) continue;
         char buf2[0x20];
         sprintf(buf2, "pic_eq%02d", (u8)i + 1);
-        int curSlot = getPartyPcId((arg4 >> 8) & 0xFF);
+        int curSlot = getPartyPcId((equipTarget >> 8) & 0xFF);
         TPLPalette* tex;
         if (slot == (u8)curSlot) {
             tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq01.tpl", NULL));
@@ -1123,10 +1123,10 @@ __declspec(noinline) void CItemBoxPage::SetValue(unsigned char index, short valu
     mValues[index] = value;
 }
 
-void CItemBoxInfo::RefreshSlotRows(u16 arg2) {
+void CItemBoxInfo::RefreshSlotRows(u16 itemId) {
     ApplySelColors();
     ResetRowPanes();
-    CItemBoxSelRec local = BuildSelRec(arg2);
+    CItemBoxSelRec local = BuildSelRec(itemId);
     const char* tbl = "MNU_item";
     const char* col = "name";
     u32 row = 0x2c;
@@ -1162,10 +1162,10 @@ void CItemBoxInfo::RefreshSlotRows(u16 arg2) {
         }
     }
 }
-void CItemBoxInfo::RenderKind3(u16 arg2, CItemData* arg3, u32 arg4) {
+void CItemBoxInfo::RenderKind3(u16 itemId, CItemData* data, u32 equipTarget) {
     ClearQuadTexts();
     ResetRowPanes();
-    CItemBoxNameRecord rec = BuildNameRec(arg2, arg3);
+    CItemBoxNameRecord rec = BuildNameRec(itemId, data);
 
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value50", rec.rankName, 0);
     ml::FixStr<32> caption;
@@ -1185,12 +1185,12 @@ void CItemBoxInfo::RenderKind3(u16 arg2, CItemData* arg3, u32 arg4) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_value51", caption.mString, 0);
     }
 
-    CItemData* item = arg3 != NULL ? arg3 : NULL;
+    CItemData* item = data != NULL ? data : NULL;
     const char* txt;
-    if (arg3 != NULL) {
+    if (data != NULL) {
         txt = item->getImpl()->getName(item);
     } else {
-        txt = BuildItemNameStr(arg2);
+        txt = BuildItemNameStr(itemId);
     }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para51", txt, 0);
 
@@ -1199,27 +1199,27 @@ void CItemBoxInfo::RenderKind3(u16 arg2, CItemData* arg3, u32 arg4) {
         nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, pane2, mpLayout->GetRootPane());
         u16 id;
-        if (arg3 != NULL) {
+        if (data != NULL) {
             id = item->getImpl()->getSkillId(item);
         } else {
-            id = BdatGetItemId(arg2);
+            id = BdatGetItemId(itemId);
         }
         mPage.mItemIds[0] = id;
-        mPage.mKinds[0] = (arg3 != NULL) ? 3 : 9;
-        mPage.mRanks[0] = (arg3 != NULL)
+        mPage.mKinds[0] = (data != NULL) ? 3 : 9;
+        mPage.mRanks[0] = (data != NULL)
             ? item->getRank()
             : 0;
-        mPage.SetValue(0, (arg3 != NULL)
+        mPage.SetValue(0, (data != NULL)
             ? item->getImpl()->getSkillValue(item)
             : 0);
         mPage.SetPos(0, pos);
     }
 
     u16 cat;
-    if (arg3 != NULL) {
+    if (data != NULL) {
         cat = item->getImpl()->getSkillId(item);
     } else {
-        cat = BdatGetItemId(arg2);
+        cat = BdatGetItemId(itemId);
     }
     u8 st = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)cat);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para52",
@@ -1237,7 +1237,7 @@ void CItemBoxInfo::RenderKind3(u16 arg2, CItemData* arg3, u32 arg4) {
                 obj->SetTevColor((u8)j, colors[(u8)j]);
             }
         }
-        if (arg3 == NULL) continue;
+        if (data == NULL) continue;
         int slot = getPartyPcId(i);
         if (slot == 0) continue;
         cf::CtrlObjectParamEntry* member = cf::CtrlObjectParamWork::getCharEntry(slot);
@@ -1253,10 +1253,10 @@ void CItemBoxInfo::RenderKind3(u16 arg2, CItemData* arg3, u32 arg4) {
                 int itemVal =
                     cand->getImpl()->getSlotGemId(cand, (u8)k);
                 CItemData* hit = CItemBlock::getKindItem(3, itemVal);
-                if (hit == NULL || hit->mBits == 0 || arg3 != hit) continue;
+                if (hit == NULL || hit->mBits == 0 || data != hit) continue;
                 caption.format("pic_eq%02d", (u8)i + 1);
                 TPLPalette* tex;
-                if (slot == getPartyPcId((arg4 >> 8) & 0xFF)) {
+                if (slot == getPartyPcId((equipTarget >> 8) & 0xFF)) {
                     tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq01.tpl", NULL));
                 } else {
                     tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq00.tpl", NULL));
@@ -1272,19 +1272,19 @@ void CItemBoxInfo::RenderKind3(u16 arg2, CItemData* arg3, u32 arg4) {
     }
 }
 
-void CItemBoxInfo::RenderLabels(u16 arg2) {
+void CItemBoxInfo::RenderLabels(u16 itemId) {
     ClearPairTexts();
     ResetRowPanes();
-    CItemBoxLabelRec rec = GetLabelRec(arg2);
+    CItemBoxLabelRec rec = GetLabelRec(itemId);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value60", rec.typeName, 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value61", rec.mapName, 0);
 }
 
-void CItemBoxInfo::RenderSlotList(u16 arg2, CItemData* arg3) {
+void CItemBoxInfo::RenderSlotList(u16 itemId, CItemData* data) {
     u8 slotState = 9;
     ClearSlotTexts();
     ResetRowPanes();
-    CItemBoxSlotRecord1 cur = BuildSlotRec(arg2, arg3);
+    CItemBoxSlotRecord1 cur = BuildSlotRec(itemId, data);
     ml::FixStr<32> text(false);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value30", cur.rankName, 0);
     for (u8 i = 0; i < cur.count; i++) {
@@ -1592,12 +1592,12 @@ void CItemBoxInfo::Activate() {
     mActive = 1;
 }
 
-void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
-    u8 memberRaw = (u8)((arg2 >> 8) & 0xFF);
-    u8 type = (u8)((arg2 >> 4) & 0xF);
-    u8 slot = (u8)(arg2 & 0xF);
+void CItemBoxInfo::SetupDetail(u16 equipTarget, CItemData* newItem, u32 canEquip) {
+    u8 memberRaw = (u8)((equipTarget >> 8) & 0xFF);
+    u8 type = (u8)((equipTarget >> 4) & 0xF);
+    u8 slot = (u8)(equipTarget & 0xF);
     if (slot == 0) {
-        CItemData* selectedItem = arg3 != NULL ? arg3 : NULL;
+        CItemData* selectedItem = newItem != NULL ? newItem : NULL;
         if (selectedItem != NULL) {
             type = (u8)(selectedItem)->mWord.mKind;
         }
@@ -1731,19 +1731,19 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
     PaneMatSetTevColors(mSlotPane18, &q3, &q4);
     PaneMatSetTevColors(mSlotPane19, &q1, &q2);
 
-    // ---- stat panel (arg3 != NULL, arg4 != 0) ----
-    if (arg3 != NULL && arg4 != 0) {
+    // ---- stat panel (newItem != NULL, canEquip != 0) ----
+    if (newItem != NULL && canEquip != 0) {
         if (slot == 0) {
         s32 e1 = 0;
         s32 e2 = 0;
         if (CheckGemChain(member, NULL)) e1 = GetCondStat(member, 0x30);
-        if (CheckGemChain(member, arg3)) e2 = GetCondStat(member, 0x30);
+        if (CheckGemChain(member, newItem)) e2 = GetCondStat(member, 0x30);
 
         // row A: 0x21 -> panes 0x60/0x64
         s16 dB = 0;
         {
             s16 pb = (0.01f * ((100.0f + (f32)stC->eth + (f32)e1) * (f32)(stA->eth + GetEffect(member, 0x21, NULL))));
-            s16 nb = (0.01f * ((100.0f + (f32)stC->eth + (f32)e2) * (f32)(stA->eth + GetEffect(member, 0x21, arg3))));
+            s16 nb = (0.01f * ((100.0f + (f32)stC->eth + (f32)e2) * (f32)(stA->eth + GetEffect(member, 0x21, newItem))));
             s16 d = (s16)(nb - pb);
             LayoutSetTextBoxInt(mSlotPane8, nb);
             ITEMBOX_DELTA_COLOR(mSlotPane8, mSlotPane9, d);
@@ -1752,7 +1752,7 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
         // row B: 0x1 -> panes 0x50/0x54
         {
             s16 pb = (0.01f * ((100.0f + (f32)stC->str + (f32)e1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
-            s16 nb = (0.01f * ((100.0f + (f32)stC->str + (f32)e2) * (f32)(stA->str + GetEffect(member, 0x1, arg3))));
+            s16 nb = (0.01f * ((100.0f + (f32)stC->str + (f32)e2) * (f32)(stA->str + GetEffect(member, 0x1, newItem))));
             dB = (s16)(nb - pb);
             LayoutSetTextBoxInt(mSlotPane4, nb);
             ITEMBOX_DELTA_COLOR(mSlotPane4, mSlotPane5, dB);
@@ -1773,7 +1773,7 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
             s16 pb = (0.01f * ((100.0f + (f32)stC->agi + (f32)e1) *
                 (f32)(oldAgilityBase + GetEffect(member, 0x41, NULL))));
             s16 nb = (0.01f * ((100.0f + (f32)stC->agi + (f32)e2) *
-                (f32)(oldAgilityBase + GetEffect(member, 0x41, arg3))));
+                (f32)(oldAgilityBase + GetEffect(member, 0x41, newItem))));
             s16 dC = (s16)(nb - pb);
             LayoutSetTextBoxInt(mSlotPane6, nb);
             ITEMBOX_DELTA_COLOR(mSlotPane6, mSlotPane7, dC);
@@ -1782,7 +1782,7 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
         // row D: 0x11 + RoundHalfAway0 -> panes 0x40/0x48
         {
             s16 pb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (e1 + GetEffect(member, 0x11, NULL))))));
-            s16 nb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (e2 + GetEffect(member, 0x11, arg3))))));
+            s16 nb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (e2 + GetEffect(member, 0x11, newItem))))));
             if (pb > 9999) pb = 9999;
             if (nb > 9999) nb = 9999;
             s16 dD = (s16)(nb - pb);
@@ -1823,24 +1823,24 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
         if (type == 2) {
             u16 w0 = (item != NULL && item->mBits != 0) ? (u16)(item->mWord.mId) : 0;
             CItemBoxCompRecord c_cur = BuildCmpRecord(w0);
-            CItemBoxCompRecord c_new = BuildCmpRecord(arg3->mWord.mId);
+            CItemBoxCompRecord c_new = BuildCmpRecord(newItem->mWord.mId);
             s32 eq1 = 0;
             s32 eq2 = 0;
             if (CheckGemChain(member, NULL)) eq1 = GetCondStat(member, 0x30);
-            if (CheckGemChain(member, arg3)) eq2 = GetCondStat(member, 0x30);
+            if (CheckGemChain(member, newItem)) eq2 = GetCondStat(member, 0x30);
             s16 pb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
-            s16 nb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, arg3))));
+            s16 nb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, newItem))));
             s32 atkA = (s32)pb + CalcBonus1(member, (u16)c_cur.s2C, NULL);
             s32 atkC = (s32)pb + CalcBonus2(member, (u16)c_cur.s2E, NULL);
-            s32 atkB = (s32)nb + CalcBonus1(member, (u16)c_new.s2C, arg3);
-            s32 atkD = (s32)nb + CalcBonus2(member, (u16)c_new.s2E, arg3);
+            s32 atkB = (s32)nb + CalcBonus1(member, (u16)c_new.s2C, newItem);
+            s32 atkD = (s32)nb + CalcBonus2(member, (u16)c_new.s2E, newItem);
             if (atkB > atkD) atkB = atkD;
             s32 dW = atkD - atkC;
-            c_new.s32 = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)((stA->armEth - c_cur.s32) + c_new.s32 + GetEffect(member, 0x31, arg3))));
+            c_new.s32 = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)((stA->armEth - c_cur.s32) + c_new.s32 + GetEffect(member, 0x31, newItem))));
             c_cur.s32 = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)(stA->armEth + GetEffect(member, 0x31, NULL))));
-            c_new.s30 = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)((stA->armPhy - c_cur.s30) + c_new.s30 + GetEffect(member, 0x51, arg3))));
+            c_new.s30 = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)((stA->armPhy - c_cur.s30) + c_new.s30 + GetEffect(member, 0x51, newItem))));
             c_cur.s30 = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)(stA->armPhy + GetEffect(member, 0x51, NULL))));
-            c_new.s34 = (0.01f * ((100.0f + (f32)stC->critRate) * (f32)((stA->critRate - c_cur.s34) + c_new.s34 + GetEffect(member, 0x54, arg3))));
+            c_new.s34 = (0.01f * ((100.0f + (f32)stC->critRate) * (f32)((stA->critRate - c_cur.s34) + c_new.s34 + GetEffect(member, 0x54, newItem))));
             c_cur.s34 = (0.01f * ((100.0f + (f32)stC->critRate) * (f32)(stA->critRate + GetEffect(member, 0x54, NULL))));
             s16 d1 = (s16)(c_new.s30 - c_cur.s30);
             s16 d2 = (s16)(c_new.s32 - c_cur.s32);
@@ -1862,13 +1862,13 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
             ITEMBOX_DELTA_COLOR(mSlotPane18, mSlotPane19, d3);
         } else {
             CItemBoxSlotFlags c_cur = BuildSlotFlags(((item != NULL && item->mBits != 0) ? item->mWord.mId : 0));
-            CItemBoxSlotFlags c_new = BuildSlotFlags(arg3->mWord.mId);
+            CItemBoxSlotFlags c_new = BuildSlotFlags(newItem->mWord.mId);
             c_cur.v[2] = (s16)SumTypeCounts(member, ((item != NULL && item->mBits != 0) ? item->mWord.mId : 0));
-            c_new.v[2] = (s16)SumTypeCounts(member, arg3->mWord.mId);
+            c_new.v[2] = (s16)SumTypeCounts(member, newItem->mWord.mId);
             s32 eq1 = 0;
             s32 eq2 = 0;
             if (CheckGemChain(member, NULL)) eq1 = GetCondStat(member, 0x30);
-            if (CheckGemChain(member, arg3)) eq2 = GetCondStat(member, 0x30);
+            if (CheckGemChain(member, newItem)) eq2 = GetCondStat(member, 0x30);
             // arm-type scaling of the entry value pairs
             u8 arm1 = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(((item != NULL && item->mBits != 0) ? item->mWord.mId : 0)));
             {
@@ -1906,7 +1906,7 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
                         }
                     }
                 }
-            u8 arm2 = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(arg3->mWord.mId));
+            u8 arm2 = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(newItem->mWord.mId));
             {
                     switch (arm2) {
                         case 3: {
@@ -1954,9 +1954,9 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
             if (ssum <= -5) {
                 GetCondStat(member, 0x1A);
             }
-            c_new.v[1] = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)((stA->armEth - c_cur.v[1]) + c_new.v[1] + GetEffect(member, 0x31, arg3))));
+            c_new.v[1] = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)((stA->armEth - c_cur.v[1]) + c_new.v[1] + GetEffect(member, 0x31, newItem))));
             c_cur.v[1] = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)(stA->armEth + GetEffect(member, 0x31, NULL))));
-            c_new.v[0] = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)((stA->armPhy - c_cur.v[0]) + c_new.v[0] + GetEffect(member, 0x51, arg3))));
+            c_new.v[0] = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)((stA->armPhy - c_cur.v[0]) + c_new.v[0] + GetEffect(member, 0x51, newItem))));
             c_cur.v[0] = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)(stA->armPhy + GetEffect(member, 0x51, NULL))));
             s16 d2;
             s16 d1;
@@ -1967,7 +1967,7 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
             if (item2 != NULL && item2->mBits != 0) {
                 BuildCmpRecord(item2->mWord.mId);
                 s16 newPercent = (0.01f * ((100.0f + (f32)stC->critRate) *
-                    (f32)(stA->critRate + GetEffect(member, 0x54, arg3))));
+                    (f32)(stA->critRate + GetEffect(member, 0x54, newItem))));
                 s16 oldPercent = (0.01f * ((100.0f + (f32)stC->critRate) *
                     (f32)(stA->critRate + GetEffect(member, 0x54, NULL))));
                 percentDelta = (s16)(newPercent - oldPercent);
@@ -1987,7 +1987,7 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
                  (f32)((stA->agi - c_cur.v[2]) + GetEffect(member, 0x41, NULL))));
             s16 newAgility = (0.01f *
                 ((100.0f + (f32)eq2) *
-                 (f32)((stA->agi - c_new.v[2]) + GetEffect(member, 0x41, arg3))));
+                 (f32)((stA->agi - c_new.v[2]) + GetEffect(member, 0x41, newItem))));
             if (oldAgility <= 0) oldAgility = 1;
             if (newAgility <= 0) newAgility = 1;
             agilityDelta = (s16)(newAgility - oldAgility);
@@ -1995,11 +1995,11 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
             if (item2 != NULL && item2->mBits != 0) {
                 CItemBoxCompRecord cw = BuildCmpRecord(item2->mWord.mId);
                 s16 wpb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
-                s16 wnb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, arg3))));
+                s16 wnb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, newItem))));
                 s32 wa = (s32)wpb + CalcBonus1(member, (u16)cw.s2C, NULL);
                 s32 wb = (s32)wpb + CalcBonus2(member, (u16)cw.s2E, NULL);
-                s32 wc = (s32)wnb + CalcBonus1(member, (u16)cw.s2C, arg3);
-                s32 wd = (s32)wnb + CalcBonus2(member, (u16)cw.s2E, arg3);
+                s32 wc = (s32)wnb + CalcBonus1(member, (u16)cw.s2C, newItem);
+                s32 wd = (s32)wnb + CalcBonus2(member, (u16)cw.s2E, newItem);
                 if (wc > wd) wc = wd;
                 attackDelta = wd - wb;
                 textBuffer.format("%d%s%d", wc, BdatTouchStringCell("MNU_item", "name", 0xB), wd);
@@ -2024,13 +2024,13 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
             currentEquipBonus = GetCondStat(member, 0x30);
         }
         s16 oldStrength = (0.01f * ((100.0f + (f32)stC->eth + (f32)currentEquipBonus) * (f32)((stA->eth) + (GetEffect(member, 0x21, NULL)))));
-        s16 newStrength = (0.01f * ((100.0f + (f32)stC->eth) * (f32)((stA->eth) + (SumGemBonus(member, 0x21, arg3, slot)))));
+        s16 newStrength = (0.01f * ((100.0f + (f32)stC->eth) * (f32)((stA->eth) + (SumGemBonus(member, 0x21, newItem, slot)))));
         s16 strengthDelta = (s16)(newStrength - oldStrength);
         LayoutSetTextBoxInt(mSlotPane8, newStrength);
         ITEMBOX_DELTA_COLOR(mSlotPane8, mSlotPane9, strengthDelta);
 
         s16 oldPhysical = (0.01f * ((100.0f + (f32)stC->str + (f32)currentEquipBonus) * (f32)((stA->str) + (GetEffect(member, 0x01, NULL)))));
-        s16 newPhysical = (0.01f * ((100.0f + (f32)stC->str) * (f32)((stA->str) + (SumGemBonus(member, 0x01, arg3, slot)))));
+        s16 newPhysical = (0.01f * ((100.0f + (f32)stC->str) * (f32)((stA->str) + (SumGemBonus(member, 0x01, newItem, slot)))));
         s16 physicalDelta = (s16)(newPhysical - oldPhysical);
         LayoutSetTextBoxInt(mSlotPane4, newPhysical);
         ITEMBOX_DELTA_COLOR(mSlotPane4, mSlotPane5, physicalDelta);
@@ -2040,7 +2040,7 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
                 GetEffect(member, 0x11, NULL))))));
         s16 newHp = (stA->maxHp + (f32)RoundHalfAway0(
             0.01f * (stB->maxHp * (f32)(stC->maxHp +
-                SumGemBonus(member, 0x11, arg3, slot)))));
+                SumGemBonus(member, 0x11, newItem, slot)))));
         if (oldHp > 9999) oldHp = 9999;
         if (newHp > 9999) newHp = 9999;
         s16 hpDelta = (s16)(newHp - oldHp);
@@ -2053,7 +2053,7 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
         }
 
         s16 oldEther = (0.01f * ((100.0f + (f32)(stC->armEth)) * (f32)((stA->armEth) + (GetEffect(member, 0x31, NULL)))));
-        s16 newEther = (0.01f * ((100.0f + (f32)(stC->armEth)) * (f32)((stA->armEth) + (SumGemBonus(member, 0x31, arg3, slot)))));
+        s16 newEther = (0.01f * ((100.0f + (f32)(stC->armEth)) * (f32)((stA->armEth) + (SumGemBonus(member, 0x31, newItem, slot)))));
         s16 etherDelta = (s16)(newEther - oldEther);
         LayoutSetTextBoxInt(mSlotPane14, newEther);
         ITEMBOX_DELTA_COLOR(mSlotPane14, mSlotPane15, etherDelta);
@@ -2071,19 +2071,19 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
             ((100.0f + (f32)stC->agi + (f32)currentEquipBonus) *
              (f32)(oldAgilityBase + GetEffect(member, 0x41, NULL))));
 
-        s16 newAgility = (0.01f * ((100.0f + (f32)(stC->agi)) * (f32)((oldAgilityBase) + (SumGemBonus(member, 0x41, arg3, slot)))));
+        s16 newAgility = (0.01f * ((100.0f + (f32)(stC->agi)) * (f32)((oldAgilityBase) + (SumGemBonus(member, 0x41, newItem, slot)))));
         s16 agilityDelta = (s16)(newAgility - oldAgility);
         LayoutSetTextBoxInt(mSlotPane6, newAgility);
         ITEMBOX_DELTA_COLOR(mSlotPane6, mSlotPane7, agilityDelta);
 
         s16 oldDefense = (0.01f * ((100.0f + (f32)(stC->armPhy)) * (f32)((stA->armPhy) + (GetEffect(member, 0x51, NULL)))));
-        s16 newDefense = (0.01f * ((100.0f + (f32)(stC->armPhy)) * (f32)((stA->armPhy) + (SumGemBonus(member, 0x51, arg3, slot)))));
+        s16 newDefense = (0.01f * ((100.0f + (f32)(stC->armPhy)) * (f32)((stA->armPhy) + (SumGemBonus(member, 0x51, newItem, slot)))));
         s16 defenseDelta = (s16)(newDefense - oldDefense);
         LayoutSetTextBoxInt(mSlotPane12, newDefense);
         ITEMBOX_DELTA_COLOR(mSlotPane12, mSlotPane13, defenseDelta);
 
         s16 oldResistance = (0.01f * ((100.0f + (f32)(stC->critRate)) * (f32)((stA->critRate) + (GetEffect(member, 0x54, NULL)))));
-        s16 newResistance = (0.01f * ((100.0f + (f32)(stC->critRate)) * (f32)((stA->critRate) + (SumGemBonus(member, 0x54, arg3, slot)))));
+        s16 newResistance = (0.01f * ((100.0f + (f32)(stC->critRate)) * (f32)((stA->critRate) + (SumGemBonus(member, 0x54, newItem, slot)))));
         s16 resistanceDelta = (s16)(newResistance - oldResistance);
         textBuffer.format("%d%s", newResistance, BdatTouchStringCell("MNU_item", "name", 0x80));
         SetLayoutSelfText(mSlotPane16, textBuffer.mString, 0);
@@ -2094,15 +2094,15 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
         if (currentWeaponItem != NULL && currentWeaponItem->mBits != 0) {
             CItemBoxCompRecord weaponStats = BuildCmpRecord(currentWeaponItem->mWord.mId);
             s16 oldAttackBase = (0.01f * ((100.0f + (f32)stC->str + (f32)currentEquipBonus) * (f32)(stA->str + GetEffect(member, 0x01, NULL))));
-            s16 newAttackBase = (0.01f * ((100.0f + (f32)stC->str) * (f32)(stA->str + SumGemBonus(member, 0x01, arg3, slot))));
+            s16 newAttackBase = (0.01f * ((100.0f + (f32)stC->str) * (f32)(stA->str + SumGemBonus(member, 0x01, newItem, slot))));
 
             // The result is not used: the comparison starts from the upper bound.
             CalcBonus1(member, (u16)weaponStats.s2C, NULL);
             u16 oldAttackHigh = oldAttackBase + CalcBonus2(member, (u16)weaponStats.s2E, NULL);
             u16 newAttackLow = newAttackBase + (s32)(0.01f * (f32)((u16)weaponStats.s2C *
-                (SumGemBonus(member, 0x52, arg3, slot) + GetCondStat(member, 0x2D) + 100)));
+                (SumGemBonus(member, 0x52, newItem, slot) + GetCondStat(member, 0x2D) + 100)));
             u16 newAttackHigh = newAttackBase + (s32)(0.01f * (f32)((u16)weaponStats.s2E *
-                (SumGemBonus(member, 0x53, arg3, slot) + GetCondStat(member, 0x2D) + 100)));
+                (SumGemBonus(member, 0x53, newItem, slot) + GetCondStat(member, 0x2D) + 100)));
             if (newAttackLow > newAttackHigh) newAttackLow = newAttackHigh;
             attackDelta = newAttackHigh - oldAttackHigh;
 
@@ -2114,9 +2114,9 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
         }
         }
 
-    } else if (arg3 != NULL && arg4 == 0) {
-        // ---- equip-detail / simple path (arg4 == 0) ----
-        if (slot == 0 && type != 2 && TestBdatFlag(member, arg3)) {
+    } else if (newItem != NULL && canEquip == 0) {
+        // ---- equip-detail / simple path (canEquip == 0) ----
+        if (slot == 0 && type != 2 && TestBdatFlag(member, newItem)) {
             s16 slotId = 0;
             switch (type) {
             case 2: slotId = charObj->equip.items[5]; break;
@@ -2128,21 +2128,21 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
             }
             CItemData* item = CItemBlock::getKindItem(type, slotId);
             CItemBoxSlotFlags c_cur = BuildSlotFlags(((item != NULL && item->mBits != 0) ? item->mWord.mId : 0));
-            CItemBoxSlotFlags c_new = BuildSlotFlags(arg3->mWord.mId);
+            CItemBoxSlotFlags c_new = BuildSlotFlags(newItem->mWord.mId);
             c_cur.v[2] = (s16)SumTypeCounts(member, ((item != NULL && item->mBits != 0) ? item->mWord.mId : 0));
-            c_new.v[2] = (s16)SumTypeCounts(member, arg3->mWord.mId);
+            c_new.v[2] = (s16)SumTypeCounts(member, newItem->mWord.mId);
             s32 eq1 = 0;
             s32 eq2 = 0;
             if (CheckGemChain(member, NULL)) eq1 = GetCondStat(member, 0x30);
-            if (CheckGemChain(member, arg3)) eq2 = GetCondStat(member, 0x30);
+            if (CheckGemChain(member, newItem)) eq2 = GetCondStat(member, 0x30);
             s16 pA = (0.01f * ((100.0f + (f32)stC->eth + (f32)eq1) * (f32)(stA->eth + GetEffect(member, 0x21, NULL))));
-            s16 bA = (0.01f * ((100.0f + (f32)stC->eth + (f32)eq2) * (f32)(stA->eth + GetEffect(member, 0x21, arg3))));
+            s16 bA = (0.01f * ((100.0f + (f32)stC->eth + (f32)eq2) * (f32)(stA->eth + GetEffect(member, 0x21, newItem))));
             LayoutSetTextBoxInt(mSlotPane8, (s16)bA);
             s16 pB = (0.01f * ((100.0f + (f32)stC->str + (f32)eq1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
-            s16 bB = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, arg3))));
+            s16 bB = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, newItem))));
             LayoutSetTextBoxInt(mSlotPane4, (s16)bB);
             s16 pb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (eq1 + GetEffect(member, 0x11, NULL))))));
-            s16 nb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (eq2 + GetEffect(member, 0x11, arg3))))));
+            s16 nb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (eq2 + GetEffect(member, 0x11, newItem))))));
             if (nb > 9999) nb = 9999;
             if (stats->getHp() > (f32)nb) {
                 LayoutSetTextBoxInt(mSlotPane0, nb);
@@ -2185,7 +2185,7 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
                         }
                     }
                 }
-            u8 arm2 = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(arg3->mWord.mId));
+            u8 arm2 = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(newItem->mWord.mId));
             {
                     switch (arm2) {
                         case 3: {
@@ -2233,19 +2233,19 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
             if (ssum <= -5) {
                 GetCondStat(member, 0x1A);
             }
-            c_new.v[1] = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)((stA->armEth - c_cur.v[1]) + c_new.v[1] + GetEffect(member, 0x31, arg3))));
+            c_new.v[1] = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)((stA->armEth - c_cur.v[1]) + c_new.v[1] + GetEffect(member, 0x31, newItem))));
             c_cur.v[1] = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)(stA->armEth + GetEffect(member, 0x31, NULL))));
-            c_new.v[0] = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)((stA->armPhy - c_cur.v[0]) + c_new.v[0] + GetEffect(member, 0x51, arg3))));
+            c_new.v[0] = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)((stA->armPhy - c_cur.v[0]) + c_new.v[0] + GetEffect(member, 0x51, newItem))));
             c_cur.v[0] = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)(stA->armPhy + GetEffect(member, 0x51, NULL))));
             s16 b27 = (0.01f * ((100.0f + (f32)stC->agi + (f32)eq1) * (f32)((stA->agi - c_cur.v[2]) + GetEffect(member, 0x41, NULL))));
-            s16 b14 = (0.01f * ((100.0f + (f32)eq2) * (f32)((stA->agi - c_new.v[2]) + GetEffect(member, 0x41, arg3))));
+            s16 b14 = (0.01f * ((100.0f + (f32)eq2) * (f32)((stA->agi - c_new.v[2]) + GetEffect(member, 0x41, newItem))));
             if (b14 <= 0) b14 = 1;
             // embedded weapon block
             CItemData* item2 = CItemBlock::getKindItem(2, charObj->equip.items[5]);
             if (item2 != NULL && item2->mBits != 0) {
                 CItemBoxCompRecord cw = BuildCmpRecord(item2->mWord.mId);
                 s16 wpb = (0.01f * ((100.0f + (f32)stC->str) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
-                s16 wnb = (0.01f * ((100.0f + (f32)stC->str) * (f32)(stA->str + GetEffect(member, 0x1, arg3))));
+                s16 wnb = (0.01f * ((100.0f + (f32)stC->str) * (f32)(stA->str + GetEffect(member, 0x1, newItem))));
                 s32 wa = (s32)wpb + CalcBonus1(member, (u16)cw.s2C, NULL);
                 s32 wb = (s32)wpb + CalcBonus2(member, (u16)cw.s2E, NULL);
                 s32 wc = (s32)wnb + CalcBonus1(member, (u16)cw.s2C, NULL);
@@ -2356,18 +2356,18 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
                     }
                 }
                 listA[listIdxA++] = tmp;
-                if (type != 2 || arg3 == NULL) {
+                if (type != 2 || newItem == NULL) {
                     listB[listIdxB++] = tmp;
                 }
             }
         }
         // A weapon of kind 3 has one crystal of its own; others have up to three.
-        if (type == 2 && arg3 != NULL) {
-            CItemData* candidateWeapon = arg3 != NULL ? arg3 : NULL;
+        if (type == 2 && newItem != NULL) {
+            CItemData* candidateWeapon = newItem != NULL ? newItem : NULL;
             if (candidateWeapon != NULL && candidateWeapon->mBits != 0) {
             bool synthesized = (candidateWeapon)->mWord.mKind == 3;
             if (synthesized) {
-                if (arg4 != 0) {
+                if (canEquip != 0) {
                     for (u8 i = 0; i < 3; i++) {
                         CItemBoxInfoEntry tmp;
                         if (i == slot - 1) {
@@ -2383,7 +2383,7 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
                     listB[listIdxB++] = CItemBoxInfoEntry();
                     listB[listIdxB++] = CItemBoxInfoEntry();
                 }
-            } else if (arg4 != 0) {
+            } else if (canEquip != 0) {
                 CItemImpl* countImpl = candidateWeapon->getImpl();
                 u8 count = countImpl->getSlotNum(candidateWeapon);
                 for (u8 i = 0; i < 3; i++) {
@@ -2428,19 +2428,19 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
                     }
                 }
                 listA[listIdxA++] = tmp;
-                if (type != slotTypes[i] || arg3 == NULL) {
+                if (type != slotTypes[i] || newItem == NULL) {
                     listB[listIdxB++] = tmp;
                 }
-                if (type == slotTypes[i] && arg3 != NULL) {
+                if (type == slotTypes[i] && newItem != NULL) {
                     CItemBoxInfoEntry tmp3;
-                    CItemData* cand = arg3 != NULL ? arg3 : NULL;
+                    CItemData* cand = newItem != NULL ? newItem : NULL;
                     if (cand != NULL && cand->mBits != 0) {
                         if ((cand)->mWord.mKind == 3) {
                             tmp3 = CItemBoxInfoEntry(
                                 (cand)->getSkillId(),
                                 (cand)->getSkillValue(),
                                 (cand)->getRank());
-                        } else if (arg4 != 0 || arg3 != NULL) {
+                        } else if (canEquip != 0 || newItem != NULL) {
                             CItemImpl* countImpl = cand->getImpl();
                             u8 count = countImpl->getSlotNum(cand);
                             if (count != 0) {
@@ -2461,8 +2461,8 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
         // A crystal takes the place of the one in the selected slot.
         if (type == 3) {
             CItemBoxInfoEntry candidate;
-            CItemData* replacement = arg3 != NULL ? arg3 : NULL;
-            if (replacement != NULL && arg4 != 0) {
+            CItemData* replacement = newItem != NULL ? newItem : NULL;
+            if (replacement != NULL && canEquip != 0) {
                 u16 recordState;
                 s16 recordValue;
                 u8 destination = 0;
@@ -2714,8 +2714,8 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
                     textBuffer.format("%d ", (s32)val);
                 }
                 LayoutSetTextBoxFmtValue(mpLayout, buf2, textBuffer.mString, 0);
-                if (arg3 != NULL && arg4 == 0 &&
-                    (slot != 0 || type == 2 || !TestBdatFlag(member, arg3))) {
+                if (newItem != NULL && canEquip == 0 &&
+                    (slot != 0 || type == 2 || !TestBdatFlag(member, newItem))) {
                     LayoutSetTextBoxFmtValue(mpLayout, buf2, "", 0);
                 }
             }
@@ -2740,7 +2740,7 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
                 q3 = itemBoxInfo_valueDownTop;
                 q4 = itemBoxInfo_valueDownBottom;
             }
-            if (arg3 != NULL && arg4 == 0) {
+            if (newItem != NULL && canEquip == 0) {
                 q1 = itemBoxInfo_slotValueTop;
                 q2 = itemBoxInfo_slotValueBottom;
                 q3 = itemBoxInfo_nameValueTop;
@@ -2759,21 +2759,21 @@ CItemBoxInfoEntry::CItemBoxInfoEntry(u16 id, u32 v, u8 st) {
     state = st;
 }
 
-s32 CItemBoxInfo::CalcBonus1(u16 b, s32 arg2, CItemData* d) {
-    u32 t1 = GetCondStat(b, 0x2d);
-    u32 t2 = GetEffect(b, 0x52, d);
-    return 0.01f * (arg2 * (s32)(t2 + t1 + 0x64));
+s32 CItemBoxInfo::CalcBonus1(u16 member, s32 damage, CItemData* data) {
+    u32 t1 = GetCondStat(member, 0x2d);
+    u32 t2 = GetEffect(member, 0x52, data);
+    return 0.01f * (damage * (s32)(t2 + t1 + 0x64));
 }
 
-s32 CItemBoxInfo::CalcBonus2(u16 b, s32 arg2, CItemData* d) {
-    u32 t1 = GetCondStat(b, 0x2d);
-    u32 t2 = GetEffect(b, 0x53, d);
-    return 0.01f * (arg2 * (s32)(t2 + t1 + 0x64));
+s32 CItemBoxInfo::CalcBonus2(u16 member, s32 damage, CItemData* data) {
+    u32 t1 = GetCondStat(member, 0x2d);
+    u32 t2 = GetEffect(member, 0x53, data);
+    return 0.01f * (damage * (s32)(t2 + t1 + 0x64));
 }
 // Sum of one effect over the member's equipment, with the candidate in place of the item
 // it would replace. Limited by the skill's cap.
-s32 CItemBoxInfo::GetEffect(u16 lookup_key, u32 category, CItemData* arg3) {
-    cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(lookup_key);
+s32 CItemBoxInfo::GetEffect(u16 member, u32 category, CItemData* data) {
+    cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(member);
     s16 slotIds[6];
     slotIds[0] = lookup->equip.items[5];
     slotIds[1] = lookup->equip.items[0];
@@ -2787,9 +2787,9 @@ s32 CItemBoxInfo::GetEffect(u16 lookup_key, u32 category, CItemData* arg3) {
         s16 id = slotIds[(u8)slot];
         if (id != -1) {
             CItemData* item = CItemBlock::getKindItem(bytes[(u8)slot], id);
-            if (arg3 != NULL &&
-                (s32)bytes[(u8)slot] == (s32)(arg3)->mWord.mKind)
-                item = arg3;
+            if (data != NULL &&
+                (s32)bytes[(u8)slot] == (s32)(data)->mWord.mKind)
+                item = data;
             if (item != NULL && item->mBits != 0) {
                 CItemImpl* inst = item->getImpl();
                 u8 count = inst->getSlotNum(item);
@@ -2818,11 +2818,11 @@ s32 CItemBoxInfo::GetEffect(u16 lookup_key, u32 category, CItemData* arg3) {
                 }
             }
         } else {
-            if (arg3 != NULL) {
+            if (data != NULL) {
                 CItemData* itemB = NULL;
                 if ((s32)bytes[(u8)slot] ==
-                    (s32)(arg3)->mWord.mKind)
-                    itemB = arg3;
+                    (s32)(data)->mWord.mKind)
+                    itemB = data;
                 if (itemB != NULL && itemB->mBits != 0) {
                     CItemImpl* instB = itemB->getImpl();
                     u8 countB = instB->getSlotNum(itemB);
@@ -2955,30 +2955,30 @@ s32 CItemBoxInfo::SumGemBonus(u16 member, u32 category, CItemData* candidate, s3
     if (max < sum) sum = max;
     return (u32)sum;
 }
-s32 CItemBoxInfo::GetCondStat(u16 b, u32 arg2) {
+s32 CItemBoxInfo::GetCondStat(u16 member, u32 skillId) {
     cf::CActorParamStatusTable* obj;
     s32 result = 0;
-    obj = &cf::CtrlObjectParamWork::getCharEntry(b)->mStatusTable;
-    if (obj->TestBit(arg2) != 0) {
-        result = obj->SumValues(arg2);
+    obj = &cf::CtrlObjectParamWork::getCharEntry(member)->mStatusTable;
+    if (obj->TestBit(skillId) != 0) {
+        result = obj->SumValues(skillId);
     }
     return result;
 }
 
-u32 CItemBoxInfo::TestBdatFlag(u32 arg1, CItemData* arg2) {
-    if (arg1 == 0 || arg2 == 0) return 0;
+u32 CItemBoxInfo::TestBdatFlag(u32 member, CItemData* data) {
+    if (member == 0 || data == 0) return 0;
     char buf[0x20];
-    sprintf(buf, "pc%d", arg1);
+    sprintf(buf, "pc%d", member);
     BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
-    u8 result = BdatGetU8Direct(g, buf, BdatGetItemId(arg2->mWord.mId));
+    u8 result = BdatGetU8Direct(g, buf, BdatGetItemId(data->mWord.mId));
     return result != 0;
 }
-u32 CItemBoxInfo::SumTypeCounts(u16 arg2, u16 arg3) {
-    if (arg2 == 0) return 0;
+u32 CItemBoxInfo::SumTypeCounts(u16 member, u16 itemId) {
+    if (member == 0) return 0;
     BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
-    u16 v1 = arg3 ? BdatGetItemType(arg3) : 0;
-    u16 v2 = arg3 ? BdatGetItemId(arg3) : 0;
-    cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(arg2);
+    u16 v1 = itemId ? BdatGetItemType(itemId) : 0;
+    u16 v2 = itemId ? BdatGetItemId(itemId) : 0;
+    cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(member);
     u32 result = 0;
     for (u32 i = 4; i <= 8; i++) {
         u8 ii = (u8)i;
@@ -2997,14 +2997,14 @@ u32 CItemBoxInfo::SumTypeCounts(u16 arg2, u16 arg3) {
         if (r->mBits == 0) continue;
         result += BdatGetU8Direct(g, "eva_rate", BdatGetItemId(r->mWord.mId));
     }
-    if (arg3 != NULL) {
+    if (itemId != NULL) {
         result += BdatGetU8Direct(g, "eva_rate", v2);
     }
     return result;
 }
 // True if the member's equipment, with the candidate put on, holds no gem at all.
-u32 CItemBoxInfo::CheckGemChain(u16 lookup_key, CItemData* arg3) {
-    cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(lookup_key);
+u32 CItemBoxInfo::CheckGemChain(u16 member, CItemData* data) {
+    cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(member);
     s16 ids[6];
     ids[0] = lookup->equip.items[5];
     ids[1] = lookup->equip.items[0];
@@ -3019,7 +3019,7 @@ u32 CItemBoxInfo::CheckGemChain(u16 lookup_key, CItemData* arg3) {
         if (id != -1) {
             u8 slot = bytes[i];
             CItemData* item = CItemBlock::getKindItem(slot, id);
-            if (arg3 != NULL && slot == (s32)arg3->mWord.mKind) item = arg3;
+            if (data != NULL && slot == (s32)data->mWord.mKind) item = data;
             if (item != NULL && item->mBits != 0) {
                 CItemImpl* inst = item->getImpl();
                 u8 count = inst->getSlotNum(item);
@@ -3037,9 +3037,9 @@ u32 CItemBoxInfo::CheckGemChain(u16 lookup_key, CItemData* arg3) {
                 }
             }
         } else {
-            if (arg3 != NULL) {
+            if (data != NULL) {
                 CItemData* item = NULL;
-                if (bytes[i] == (s32)arg3->mWord.mKind) item = arg3;
+                if (bytes[i] == (s32)data->mWord.mKind) item = data;
                 if (item != NULL && item->mBits != 0) {
                     CItemImpl* inst = item->getImpl();
                     u8 count = inst->getSlotNum(item);
@@ -3387,36 +3387,36 @@ void CItemBoxInfo2::Close() {
     }
 }
 
-void CItemBoxInfo2::SetItem(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
+void CItemBoxInfo2::SetItem(u16 itemId, CItemData* data, u8 partyIndex, u32 canEquip) {
     mPage.Clear();
-    SetupDetail(arg2, arg3, arg4, arg5);
-    CItemData* item = arg3 != NULL ? arg3 : NULL;
+    SetupDetail(itemId, data, partyIndex, canEquip);
+    CItemData* item = data != NULL ? data : NULL;
     u16 id = item != NULL ? item->mWord.mId : 0;
-    if (mKind == 4) arg2 = id;
-    int kind = (u8)BdatGetItemType(arg2);
+    if (mKind == 4) itemId = id;
+    int kind = (u8)BdatGetItemType(itemId);
     if (item != NULL && (item->IsKind9State2() != 0 || item->IsKind9State3())) kind = 9;
     switch (kind) {
     case 2:
-        RenderKind2(arg2, arg3, arg4);
+        RenderKind2(itemId, data, partyIndex);
         break;
     case 3:
-        RenderKind3(arg2, arg3, arg4);
+        RenderKind3(itemId, data, partyIndex);
         break;
     case 4:
     case 5:
     case 6:
     case 7:
     case 8:
-        RenderDetail(arg2, arg3, arg4);
+        RenderDetail(itemId, data, partyIndex);
         break;
     case 9:
-        RenderSlotList(arg2, arg3);
+        RenderSlotList(itemId, data);
         break;
     case 10:
-        RenderLabels(arg2);
+        RenderLabels(itemId);
         break;
     case 13:
-        RefreshSlotRows(arg2);
+        RefreshSlotRows(itemId);
         break;
     default:
         SetupSlotPanes();
@@ -3439,9 +3439,9 @@ void CItemBoxInfo2::SetNamedText(int index, char* text) {
     LayoutSetTextBoxFmtValue(mpLayout, buf, text, 0);
 }
 
-nw4r::math::VEC3 CItemBoxInfo2::GetSlotPos(u8 arg2) {
+nw4r::math::VEC3 CItemBoxInfo2::GetSlotPos(u8 index) {
     char buf[0x20];
-    sprintf(buf, "pic_pcbs%02d", arg2 + 1);
+    sprintf(buf, "pic_pcbs%02d", index + 1);
     nw4r::lyt::Pane* root = mpLayout->GetRootPane();
     nw4r::math::VEC3 pos = ScalePaneWorldPos(root->FindPaneByName(buf, true),
                       root->FindPaneByName("nul_proportion", true), root);
@@ -3592,22 +3592,22 @@ CItemBoxSlotFlags CItemBoxInfo2::BuildSlotFlags(u16 item) {
     }
     return rec;
 }
-CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(u16 itemId, CItemData* arg3) {
+CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(u16 itemId, CItemData* data) {
     u16 cat;
     u32 wide;
-    CItemData* item = arg3 != NULL ? arg3 : NULL;
+    CItemData* item = data != NULL ? data : NULL;
     BdatHeader* gd8 = ::cf::CfBdat::spBtlSkillListFileData;
-    if (arg3 == NULL) {
+    if (data == NULL) {
         BdatGetItemType(itemId);
     }
-    if (arg3 != NULL) {
+    if (data != NULL) {
         CItemImpl* inst = item->getImpl();
         cat = inst->getSkillId(item);
     } else {
         cat = BdatGetItemId(itemId);
     }
     u32 count;
-    if (arg3 != NULL) {
+    if (data != NULL) {
         CItemImpl* inst = item->getImpl();
         count = (u16)inst->getRank(item);
     } else {
@@ -3617,7 +3617,7 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(u16 itemId, CItemData* arg3) {
     rec.rank = (u8)count;
     rec.rankName = BdatTouchStringCell("MNU_item", "name", 0x1e - ((u8)count - 1));
     char* s2 = BdatTouchStringCell("MNU_shop", "name", 0xf);
-    if (arg3 != NULL) {
+    if (data != NULL) {
         CItemImpl* inst = item->getImpl();
         sprintf(rec.value, "%d", inst->getSkillValue(item));
     } else {
@@ -3731,8 +3731,8 @@ CItemBoxSelRec CItemBoxInfo2::BuildSelRec(u16 item) {
     return rec;
 }
 // As CItemBoxInfo::BuildSlotRec without the skill ids.
-CItemBoxSlotRecord CItemBoxInfo2::BuildSlotRec(u16 item, CItemData* arg4) {
-    CItemData* p = arg4 != 0 ? arg4 : 0;
+CItemBoxSlotRecord CItemBoxInfo2::BuildSlotRec(u16 item, CItemData* data) {
+    CItemData* p = data != 0 ? data : 0;
     BdatGetItemType(item);
     BdatGetItemId(item);
     u32 v08 = p->getImpl()->getRank(p);
@@ -3752,9 +3752,9 @@ CItemBoxSlotRecord CItemBoxInfo2::BuildSlotRec(u16 item, CItemData* arg4) {
     return rec;
 }
 
-void CItemBoxInfo2::RenderKind2(u16 arg1, CItemData* arg2, u8 arg3) {
+void CItemBoxInfo2::RenderKind2(u16 itemId, CItemData* data, u8 partyIndex) {
     SetupSlotPanes();
-    CItemBoxCompRecord local = BuildCmpRecord(arg1);
+    CItemBoxCompRecord local = BuildCmpRecord(itemId);
     for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
         u8 flag = local.flags[0][(u8)i];
         u32 color = 0x777777FF;
@@ -3781,16 +3781,16 @@ void CItemBoxInfo2::RenderKind2(u16 arg1, CItemData* arg2, u8 arg3) {
                 obj->SetTevColor((u8)j, colors[(u8)j]);
             }
         }
-        if (flag != 0 && (arg2 != NULL || arg1 != 0)) {
+        if (flag != 0 && (data != NULL || itemId != 0)) {
             u8 slot = (u8)getPartyPcId((u8)i);
             if (slot != 0) {
                 cf::CtrlObjectParamEntry* member = cf::CtrlObjectParamWork::getCharEntry(slot);
                 CItemData* item = CItemBlock::getKindItem(2, member->equip.items[5]);
                 if (item != NULL && item->mBits != 0) {
-                    if (arg2 == item || arg1 == (u32)(item->mWord.mId)) {
+                    if (data == item || itemId == (u32)(item->mWord.mId)) {
                         char label[0x20];
                         sprintf(label, "pic_eq%02d", (u8)i + 1);
-                        u8 otherSlot = getPartyPcId(arg3);
+                        u8 otherSlot = getPartyPcId(partyIndex);
                         TPLPalette* tex;
                         if ((s32)slot == (s32)otherSlot) {
                             tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq01.tpl", NULL));
@@ -3810,9 +3810,9 @@ void CItemBoxInfo2::RenderKind2(u16 arg1, CItemData* arg2, u8 arg3) {
     }
 }
 
-void CItemBoxInfo2::RenderDetail(u16 arg2, CItemData* arg3, u8 arg4) {
+void CItemBoxInfo2::RenderDetail(u16 itemId, CItemData* data, u8 partyIndex) {
     ResetRowPanes();
-    CItemBoxSlotFlags record = BuildSlotFlags(arg2);
+    CItemBoxSlotFlags record = BuildSlotFlags(itemId);
     u32 darkBase = 0x77770000;
     u32 tagHi = 0x74690000;
     for (u32 i = 0; (u8)i < (u8)getPartyCount(); i++) {
@@ -3841,11 +3841,11 @@ void CItemBoxInfo2::RenderDetail(u16 arg2, CItemData* arg3, u8 arg4) {
                 obj->SetTevColor((u8)j, colors[(u8)j]);
             }
         }
-        if (flag != 0 && (arg3 != NULL || arg2 != 0)) {
+        if (flag != 0 && (data != NULL || itemId != 0)) {
             int slot = getPartyPcId(i);
             if (slot != 0) {
                 cf::CtrlObjectParamEntry* member = cf::CtrlObjectParamWork::getCharEntry(slot);
-                u16 category = BdatGetItemType(arg2);
+                u16 category = BdatGetItemType(itemId);
                 s16 value = -1;
                 switch (category) {
                     case 4: value = member->equip.items[0]; break;
@@ -3856,11 +3856,11 @@ void CItemBoxInfo2::RenderDetail(u16 arg2, CItemData* arg3, u8 arg4) {
                 }
                 CItemData* item = CItemBlock::getKindItem((u16)category, value);
                 if (item != NULL && item->mBits != 0) {
-                    if (arg3 == item || arg2 == (item->mWord.mId)) {
+                    if (data == item || itemId == (item->mWord.mId)) {
                         char bufName[0x20];
                         sprintf(bufName, "pic_eq%02d", (u8)i + 1);
                         TPLPalette* tex;
-                        if (slot == getPartyPcId(arg4)) {
+                        if (slot == getPartyPcId(partyIndex)) {
                             tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(tagHi + 0x6d67, "mf00_reg00_eq01.tpl", NULL));
                         } else {
                             tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(tagHi + 0x6d67, "mf00_reg00_eq00.tpl", NULL));
@@ -3877,10 +3877,10 @@ void CItemBoxInfo2::RenderDetail(u16 arg2, CItemData* arg3, u8 arg4) {
         }
     }
 }
-void CItemBoxInfo2::RefreshSlotRows(u16 arg2) {
+void CItemBoxInfo2::RefreshSlotRows(u16 itemId) {
     ApplySelColors();
     ResetRowPanes();
-    CItemBoxSelRec local = BuildSelRec(arg2);
+    CItemBoxSelRec local = BuildSelRec(itemId);
     const char* tbl = "MNU_item";
     const char* col = "name";
     u32 row = 0x2c;
@@ -3916,10 +3916,10 @@ void CItemBoxInfo2::RefreshSlotRows(u16 arg2) {
         }
     }
 }
-void CItemBoxInfo2::RenderKind3(u16 arg2, CItemData* arg3, u8 arg4) {
+void CItemBoxInfo2::RenderKind3(u16 itemId, CItemData* data, u8 partyIndex) {
     ClearQuadTexts();
     ResetRowPanes();
-    CItemBoxNameRecord vals = BuildNameRec(arg2, arg3);
+    CItemBoxNameRecord vals = BuildNameRec(itemId, data);
     char textBuf[0x20];
 
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value50", vals.rankName, 0);
@@ -3940,20 +3940,20 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, CItemData* arg3, u8 arg4) {
         LayoutSetTextBoxText(mpLayout, "txt_value51", textBuf, 0);
     }
 
-    CItemData* item = arg3 != NULL ? arg3 : NULL;
+    CItemData* item = data != NULL ? data : NULL;
     const char* txt;
-    if (arg3 != NULL) {
+    if (data != NULL) {
         txt = item->getImpl()->getName(item);
     } else {
-        txt = BuildItemNameStr(arg2);
+        txt = BuildItemNameStr(itemId);
     }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_para51", txt, 0);
 
     u16 cat;
-    if (arg3 != NULL) {
+    if (data != NULL) {
         cat = item->getImpl()->getSkillId(item);
     } else {
-        cat = BdatGetItemId(arg2);
+        cat = BdatGetItemId(itemId);
     }
     u8 st = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)cat);
     char* label = BdatTouchStringCell("MNU_item", "name", (u8)st + 0x15);
@@ -3971,7 +3971,7 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, CItemData* arg3, u8 arg4) {
                 obj->SetTevColor((u8)j, colors[(u8)j]);
             }
         }
-        if (arg3 == NULL) continue;
+        if (data == NULL) continue;
         int slot = getPartyPcId(i);
         if (slot == 0) continue;
         cf::CtrlObjectParamEntry* member = cf::CtrlObjectParamWork::getCharEntry(slot);
@@ -3987,11 +3987,11 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, CItemData* arg3, u8 arg4) {
                 int itemVal =
                     cand->getImpl()->getSlotGemId(cand, (u8)k);
                 CItemData* hit = CItemBlock::getKindItem(3, itemVal);
-                if (hit == NULL || hit->mBits == 0 || arg3 != hit) continue;
+                if (hit == NULL || hit->mBits == 0 || data != hit) continue;
                 char buf2[0x20];
                 sprintf(buf2, "pic_eq%02d", (u8)i + 1);
                 TPLPalette* tex;
-                if (slot == getPartyPcId(arg4)) {
+                if (slot == getPartyPcId(partyIndex)) {
                     tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq01.tpl", NULL));
                 } else {
                     tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq00.tpl", NULL));
@@ -4006,10 +4006,10 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, CItemData* arg3, u8 arg4) {
         }
     }
 }
-void CItemBoxInfo2::RenderLabels(u16 arg2) {
+void CItemBoxInfo2::RenderLabels(u16 itemId) {
     ClearPairTexts();
     ResetRowPanes();
-    CItemBoxLabelRec rec = GetLabelRec(arg2);
+    CItemBoxLabelRec rec = GetLabelRec(itemId);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value60", rec.typeName, 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value61", rec.mapName, 0);
 }
@@ -4017,10 +4017,10 @@ union CItemBoxSlotRecAny {
     CItemBoxSlotRecord rec;
     u32 w[9];
 };
-void CItemBoxInfo2::RenderSlotList(u16 arg1, CItemData* arg2) {
+void CItemBoxInfo2::RenderSlotList(u16 itemId, CItemData* data) {
     ClearSlotTexts();
     ResetRowPanes();
-    CItemBoxSlotRecord cur = BuildSlotRec(arg1, arg2);
+    CItemBoxSlotRecord cur = BuildSlotRec(itemId, data);
     ml::FixStr<32> text(false);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value30", cur.rankName, 0);
     for (u8 i = 0; i < cur.count; i++) {
@@ -4273,10 +4273,10 @@ struct ItemBoxInfoCopy {
     unsigned char state;
 };
 
-void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
+void CItemBoxInfo2::SetupDetail(u16 itemId, CItemData* data, u8 partyIndex, u32 canEquip) {
     ml::FixStr<32> str;
     // ---- type (main switch key) ----
-    u8 type = (u8)BdatGetItemType(arg2);
+    u8 type = (u8)BdatGetItemType(itemId);
 
     cf::CtrlObjectParamPartyIds partyData = cf::CtrlObjectParamWork::getSlots()->ids;
     for (u32 row = 0; row < 2; row++) {
@@ -4292,7 +4292,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
     }
 
     // ---- character setup ----
-    u8 memberId = getPartyPcId(arg4);
+    u8 memberId = getPartyPcId(partyIndex);
     int member = memberId;
     cf::CtrlObjectParamEntry* charObj = cf::CtrlObjectParamWork::getCharEntry(memberId);
     if (findPcByDataId(member) == NULL) {
@@ -4400,18 +4400,18 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
         PaneMatSetTevColors(mSlotPane19, &q1, &q2);
     }
 
-    // ---- stat panel (arg5 != 0, type in {2,4,5,6,7,8}) ----
-    if (arg5 != 0 && (type == 2 || (type >= 4 && type <= 8))) {
+    // ---- stat panel (canEquip != 0, type in {2,4,5,6,7,8}) ----
+    if (canEquip != 0 && (type == 2 || (type >= 4 && type <= 8))) {
         s32 e1 = 0;
         s32 e2 = 0;
         if (TestEquip(member, 0)) e1 = GetCondStatById(member, 0x30);
-        if (TestEquip(member, arg2)) e2 = GetCondStatById(member, 0x30);
+        if (TestEquip(member, itemId)) e2 = GetCondStatById(member, 0x30);
 
         // row A: 0x21 -> panes 0x60/0x64
         s16 dB = 0;
         {
             s16 pb = (0.01f * ((100.0f + (f32)stC->eth + (f32)e1) * (f32)(stA->eth + GetEffect(member, 0x21, NULL))));
-            s16 nb = (0.01f * ((100.0f + (f32)stC->eth + (f32)e2) * (f32)(stA->eth + GetEffect(member, 0x21, arg2))));
+            s16 nb = (0.01f * ((100.0f + (f32)stC->eth + (f32)e2) * (f32)(stA->eth + GetEffect(member, 0x21, itemId))));
             s16 d = (s16)(nb - pb);
             LayoutSetTextBoxInt(mSlotPane8, nb);
             ITEMBOX_DELTA_COLOR(mSlotPane8, mSlotPane9, d);
@@ -4420,7 +4420,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
         // row B: 0x1 -> panes 0x50/0x54
         {
             s16 pb = (0.01f * ((100.0f + (f32)stC->str + (f32)e1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
-            s16 nb = (0.01f * ((100.0f + (f32)stC->str + (f32)e2) * (f32)(stA->str + GetEffect(member, 0x1, arg2))));
+            s16 nb = (0.01f * ((100.0f + (f32)stC->str + (f32)e2) * (f32)(stA->str + GetEffect(member, 0x1, itemId))));
             dB = (s16)(nb - pb);
             LayoutSetTextBoxInt(mSlotPane4, nb);
             ITEMBOX_DELTA_COLOR(mSlotPane4, mSlotPane5, dB);
@@ -4438,7 +4438,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
             agi -= (s16)wt;
             if (agi <= 0) agi = 1;
             s16 pb = (0.01f * ((100.0f + (f32)stC->agi + (f32)e1) * (f32)(agi + GetEffect(member, 0x41, NULL))));
-            s16 nb = (0.01f * ((100.0f + (f32)stC->agi + (f32)e2) * (f32)(agi + GetEffect(member, 0x41, arg2))));
+            s16 nb = (0.01f * ((100.0f + (f32)stC->agi + (f32)e2) * (f32)(agi + GetEffect(member, 0x41, itemId))));
             s16 dC = (s16)(nb - pb);
             LayoutSetTextBoxInt(mSlotPane6, nb);
             ITEMBOX_DELTA_COLOR(mSlotPane6, mSlotPane7, dC);
@@ -4447,7 +4447,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
         // row D: 0x11 + RoundHalfAway0 -> panes 0x40/0x48
         {
             s16 pb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (e1 + GetEffect(member, 0x11, NULL))))));
-            s16 nb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (e2 + GetEffect(member, 0x11, arg2))))));
+            s16 nb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (e2 + GetEffect(member, 0x11, itemId))))));
             if (pb > 9999) pb = 9999;
             if (nb > 9999) nb = 9999;
             s16 dD = (s16)(nb - pb);
@@ -4488,30 +4488,30 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
         if (type == 2) {
             u16 w0 = (item != NULL && item->mBits != 0) ? (u16)(item->mWord.mId) : 0;
             CItemBoxCompRecord c_cur = BuildCmpRecord(w0);
-            CItemBoxCompRecord c_new = BuildCmpRecord(arg2);
+            CItemBoxCompRecord c_new = BuildCmpRecord(itemId);
             s32 eq1 = 0;
             s32 eq2 = 0;
             if (TestEquip(member, 0)) eq1 = GetCondStatById(member, 0x30);
-            if (TestEquip(member, arg2)) eq2 = GetCondStatById(member, 0x30);
+            if (TestEquip(member, itemId)) eq2 = GetCondStatById(member, 0x30);
             s16 pb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
-            s16 nb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, arg2))));
+            s16 nb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, itemId))));
             s32 atkA = (s32)pb + CalcBonus1(member, (u16)c_cur.s2C, NULL);
             s32 atkC = (s32)pb + CalcBonus2(member, (u16)c_cur.s2E, NULL);
-            s32 atkB = (s32)nb + CalcBonus1(member, (u16)c_new.s2C, arg2);
-            s32 atkD = (s32)nb + CalcBonus2(member, (u16)c_new.s2E, arg2);
+            s32 atkB = (s32)nb + CalcBonus1(member, (u16)c_new.s2C, itemId);
+            s32 atkD = (s32)nb + CalcBonus2(member, (u16)c_new.s2E, itemId);
             if (atkB > atkD) atkB = atkD;
             s16 dW = (s16)(atkD - atkC);
-            c_new.s32 = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)((stA->armEth - c_cur.s32) + c_new.s32 + GetEffect(member, 0x31, arg2))));
+            c_new.s32 = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)((stA->armEth - c_cur.s32) + c_new.s32 + GetEffect(member, 0x31, itemId))));
             c_cur.s32 = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)(stA->armEth + GetEffect(member, 0x31, NULL))));
-            c_new.s30 = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)((stA->armPhy - c_cur.s30) + c_new.s30 + GetEffect(member, 0x51, arg2))));
+            c_new.s30 = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)((stA->armPhy - c_cur.s30) + c_new.s30 + GetEffect(member, 0x51, itemId))));
             c_cur.s30 = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)(stA->armPhy + GetEffect(member, 0x51, NULL))));
-            c_new.s34 = (0.01f * ((100.0f + (f32)stC->critRate) * (f32)((stA->critRate - c_cur.s34) + c_new.s34 + GetEffect(member, 0x54, arg2))));
+            c_new.s34 = (0.01f * ((100.0f + (f32)stC->critRate) * (f32)((stA->critRate - c_cur.s34) + c_new.s34 + GetEffect(member, 0x54, itemId))));
             c_cur.s34 = (0.01f * ((100.0f + (f32)stC->critRate) * (f32)(stA->critRate + GetEffect(member, 0x54, NULL))));
             s16 d1 = (s16)(c_new.s30 - c_cur.s30);
             s16 d2 = (s16)(c_new.s32 - c_cur.s32);
             s16 d4 = (s16)(c_new.s34 - c_cur.s34);
             s16 d3 = (s16)(c_new.s3C - c_cur.s3C);
-            if (arg5 == 0) {
+            if (canEquip == 0) {
                 dW = 0;
                 d1 = 0;
                 d2 = 0;
@@ -4520,7 +4520,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
             }
             str.format("%d%s%d", atkB, BdatTouchStringCell("MNU_item", "name", 0xB), atkD);
             SetLayoutSelfText(mSlotPane10, str.c_str(), 0);
-            bool hide = arg5 == 0;
+            bool hide = canEquip == 0;
             LayoutSetTextBoxInt(mSlotPane12, hide ? c_cur.s30 : c_new.s30);
             LayoutSetTextBoxInt(mSlotPane14, hide ? c_cur.s32 : c_new.s32);
             const char* unit = BdatTouchStringCell("MNU_item", "name", 0x80);
@@ -4536,13 +4536,13 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
             ITEMBOX_DELTA_COLOR(mSlotPane18, mSlotPane19, d3);
         } else {
             CItemBoxSlotFlags c_cur = BuildSlotFlags(((item != NULL && item->mBits != 0) ? item->mWord.mId : 0));
-            CItemBoxSlotFlags c_new = BuildSlotFlags(arg2);
+            CItemBoxSlotFlags c_new = BuildSlotFlags(itemId);
             c_cur.v[2] = (s16)SumTypeCounts(member, ((item != NULL && item->mBits != 0) ? item->mWord.mId : 0));
-            c_new.v[2] = (s16)SumTypeCounts(member, arg2);
+            c_new.v[2] = (s16)SumTypeCounts(member, itemId);
             s32 eq1 = 0;
             s32 eq2 = 0;
             if (TestEquip(member, 0)) eq1 = GetCondStatById(member, 0x30);
-            if (TestEquip(member, arg2)) eq2 = GetCondStatById(member, 0x30);
+            if (TestEquip(member, itemId)) eq2 = GetCondStatById(member, 0x30);
             // arm-type scaling of the entry value pairs
             u8 arm1 = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(((item != NULL && item->mBits != 0) ? item->mWord.mId : 0)));
             switch (arm1) {
@@ -4578,7 +4578,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
                     break;
                 }
             }
-            u8 arm2 = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(arg2));
+            u8 arm2 = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(itemId));
             switch (arm2) {
                 case 3: {
                     s32 v = GetCondStatById(member, 0xD);
@@ -4625,15 +4625,15 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
                 GetCondStatById(member, 0x1A);
             }
             // bars (armor stat pair updates)
-            c_new.v[1] = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)((stA->armEth - c_cur.v[1]) + c_new.v[1] + GetEffect(member, 0x31, arg2))));
+            c_new.v[1] = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)((stA->armEth - c_cur.v[1]) + c_new.v[1] + GetEffect(member, 0x31, itemId))));
             c_cur.v[1] = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)(stA->armEth + GetEffect(member, 0x31, NULL))));
-            c_new.v[0] = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)((stA->armPhy - c_cur.v[0]) + c_new.v[0] + GetEffect(member, 0x51, arg2))));
+            c_new.v[0] = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)((stA->armPhy - c_cur.v[0]) + c_new.v[0] + GetEffect(member, 0x51, itemId))));
             c_cur.v[0] = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)(stA->armPhy + GetEffect(member, 0x51, NULL))));
             s16 d2 = (s16)(c_new.v[0] - c_cur.v[0]);
             s16 d1 = (s16)(c_new.v[1] - c_cur.v[1]);
             s16 dW;
             s16 b27 = (0.01f * ((100.0f + (f32)stC->agi + (f32)eq1) * (f32)((stA->agi - c_cur.v[2]) + GetEffect(member, 0x41, NULL))));
-            s16 b14 = (0.01f * ((100.0f + (f32)eq2) * (f32)((stA->agi - c_new.v[2]) + GetEffect(member, 0x41, arg2))));
+            s16 b14 = (0.01f * ((100.0f + (f32)eq2) * (f32)((stA->agi - c_new.v[2]) + GetEffect(member, 0x41, itemId))));
             if (b27 <= 0) b27 = 1;
             if (b14 <= 0) b14 = 1;
             dW = (s16)(b14 - b27);
@@ -4643,11 +4643,11 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
             if (item2 != NULL && item2->mBits != 0) {
                 CItemBoxCompRecord cw = BuildCmpRecord(item2->mWord.mId);
                 s16 wpb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
-                s16 wnb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, arg2))));
+                s16 wnb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, itemId))));
                 s32 wa = (s32)wpb + CalcBonus1(member, (u16)cw.s2C, NULL);
                 s32 wb = (s32)wpb + CalcBonus2(member, (u16)cw.s2E, NULL);
-                s32 wc = (s32)wnb + CalcBonus1(member, (u16)cw.s2C, arg2);
-                s32 wd = (s32)wnb + CalcBonus2(member, (u16)cw.s2E, arg2);
+                s32 wc = (s32)wnb + CalcBonus1(member, (u16)cw.s2C, itemId);
+                s32 wd = (s32)wnb + CalcBonus2(member, (u16)cw.s2E, itemId);
                 if (wc > wd) wc = wd;
                 attackDelta = wd - wb;
                 str.format("%d%s%d", wc, BdatTouchStringCell("MNU_item", "name", 0xB), wd);
@@ -4664,8 +4664,8 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
             ITEMBOX_DELTA_COLOR(mSlotPane6, mSlotPane7, dW);
         }
 
-    } else if (arg5 == 0 && (type == 2 || (type >= 4 && type <= 8))) {
-        if (type != 2 && TestBdatFlag(member, arg2)) {
+    } else if (canEquip == 0 && (type == 2 || (type >= 4 && type <= 8))) {
+        if (type != 2 && TestBdatFlag(member, itemId)) {
             s16 slotId = 0;
             switch (type) {
                 case 4: slotId = charObj->equip.items[0]; break;
@@ -4676,21 +4676,21 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
             }
             CItemData* item = CItemBlock::getKindItem(type, slotId);
             CItemBoxSlotFlags c_cur = BuildSlotFlags(((item != NULL && item->mBits != 0) ? item->mWord.mId : 0));
-            CItemBoxSlotFlags c_new = BuildSlotFlags(arg2);
+            CItemBoxSlotFlags c_new = BuildSlotFlags(itemId);
             c_cur.v[2] = (s16)SumTypeCounts(member, ((item != NULL && item->mBits != 0) ? item->mWord.mId : 0));
-            c_new.v[2] = (s16)SumTypeCounts(member, arg2);
+            c_new.v[2] = (s16)SumTypeCounts(member, itemId);
             s32 eq1 = 0;
             s32 eq2 = 0;
             if (TestEquip(member, 0)) eq1 = GetCondStatById(member, 0x30);
-            if (TestEquip(member, arg2)) eq2 = GetCondStatById(member, 0x30);
+            if (TestEquip(member, itemId)) eq2 = GetCondStatById(member, 0x30);
             s16 pA = (0.01f * ((100.0f + (f32)stC->eth + (f32)eq1) * (f32)(stA->eth + GetEffect(member, 0x21, NULL))));
-            s16 bA = (0.01f * ((100.0f + (f32)stC->eth + (f32)eq2) * (f32)(stA->eth + GetEffect(member, 0x21, arg2))));
+            s16 bA = (0.01f * ((100.0f + (f32)stC->eth + (f32)eq2) * (f32)(stA->eth + GetEffect(member, 0x21, itemId))));
             LayoutSetTextBoxInt(mSlotPane8, (s16)bA);
             s16 pB = (0.01f * ((100.0f + (f32)stC->str + (f32)eq1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
-            s16 bB = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, arg2))));
+            s16 bB = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, itemId))));
             LayoutSetTextBoxInt(mSlotPane4, (s16)bB);
             s16 pb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (eq1 + GetEffect(member, 0x11, NULL))))));
-            s16 nb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (eq2 + GetEffect(member, 0x11, arg2))))));
+            s16 nb = (stA->maxHp + (f32)RoundHalfAway0(0.01f * (stB->maxHp * (f32)(stC->maxHp + (eq2 + GetEffect(member, 0x11, itemId))))));
             if (nb > 9999) nb = 9999;
             if (stats->getHp() > (f32)nb) {
                 LayoutSetTextBoxInt(mSlotPane0, nb);
@@ -4731,7 +4731,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
                     break;
                 }
             }
-            u8 arm2 = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(arg2));
+            u8 arm2 = BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "arm_type", BdatGetItemId(itemId));
             switch (arm2) {
                 case 3: {
                     s32 v = GetCondStatById(member, 0xD);
@@ -4778,23 +4778,23 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
                 GetCondStatById(member, 0x1A);
             }
             // bars (armor stat pair updates)
-            c_new.v[1] = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)((stA->armEth - c_cur.v[1]) + c_new.v[1] + GetEffect(member, 0x31, arg2))));
+            c_new.v[1] = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)((stA->armEth - c_cur.v[1]) + c_new.v[1] + GetEffect(member, 0x31, itemId))));
             c_cur.v[1] = (0.01f * ((100.0f + (f32)stC->armEth) * (f32)(stA->armEth + GetEffect(member, 0x31, NULL))));
-            c_new.v[0] = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)((stA->armPhy - c_cur.v[0]) + c_new.v[0] + GetEffect(member, 0x51, arg2))));
+            c_new.v[0] = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)((stA->armPhy - c_cur.v[0]) + c_new.v[0] + GetEffect(member, 0x51, itemId))));
             c_cur.v[0] = (0.01f * ((100.0f + (f32)stC->armPhy) * (f32)(stA->armPhy + GetEffect(member, 0x51, NULL))));
             s16 b27 = (0.01f * ((100.0f + (f32)stC->agi + (f32)eq1) * (f32)((stA->agi - c_cur.v[2]) + GetEffect(member, 0x41, NULL))));
-            s16 b14 = (0.01f * ((100.0f + (f32)eq2) * (f32)((stA->agi - c_new.v[2]) + GetEffect(member, 0x41, arg2))));
+            s16 b14 = (0.01f * ((100.0f + (f32)eq2) * (f32)((stA->agi - c_new.v[2]) + GetEffect(member, 0x41, itemId))));
             if (b14 <= 0) b14 = 1;
             // embedded weapon block
             CItemData* item2 = CItemBlock::getKindItem(2, charObj->equip.items[5]);
             if (item2 != NULL && item2->mBits != 0) {
                 CItemBoxCompRecord cw = BuildCmpRecord(item2->mWord.mId);
                 s16 wpb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq1) * (f32)(stA->str + GetEffect(member, 0x1, NULL))));
-                s16 wnb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, arg2))));
+                s16 wnb = (0.01f * ((100.0f + (f32)stC->str + (f32)eq2) * (f32)(stA->str + GetEffect(member, 0x1, itemId))));
                 s32 wa = (s32)wpb + CalcBonus1(member, (u16)cw.s2C, NULL);
                 s32 wb = (s32)wpb + CalcBonus2(member, (u16)cw.s2E, NULL);
-                s32 wc = (s32)wnb + CalcBonus1(member, (u16)cw.s2C, arg2);
-                s32 wd = (s32)wnb + CalcBonus2(member, (u16)cw.s2E, arg2);
+                s32 wc = (s32)wnb + CalcBonus1(member, (u16)cw.s2C, itemId);
+                s32 wd = (s32)wnb + CalcBonus2(member, (u16)cw.s2E, itemId);
                 if (wc > wd) wc = wd;
                 str.format("%d%s%d", wc, BdatTouchStringCell("MNU_item", "name", 0xB), wd);
                 SetLayoutSelfText(mSlotPane10, str.c_str(), 0);
@@ -4905,14 +4905,14 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
         }
         // crystal list (type == 2): candidate sockets, or blanks without a candidate
         if (type == 2) {
-        if (arg5 != 0) {
-            u8 cnt = BdatGetU8Direct(::cf::CfBdat::getItmWpnList(), "jwl_slot", BdatGetItemId(arg2));
+        if (canEquip != 0) {
+            u8 cnt = BdatGetU8Direct(::cf::CfBdat::getItmWpnList(), "jwl_slot", BdatGetItemId(itemId));
             for (u8 i = 0; i < 3; i++) {
                 ItemBoxInfoCopy tmp;
                 if (i < cnt) {
                     char buf[0x20];
                     sprintf(buf, "jwl_skill%d", i + 1);
-                    u16 id = BdatGetU16Direct(::cf::CfBdat::getItmWpnList(), buf, BdatGetItemId(arg2));
+                    u16 id = BdatGetU16Direct(::cf::CfBdat::getItmWpnList(), buf, BdatGetItemId(itemId));
                     u16 nameId = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "itemID", id);
                     u8 icon = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "percent", id);
                     u8 val = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", id);
@@ -4948,9 +4948,9 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
                 }
                 if (type == slotTypes[i]) {
                     ItemBoxInfoCopy tmp3;
-                    if (arg5 != 0) {
-                        if (BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "jwl_slot", BdatGetItemId(arg2)) != 0) {
-                            u16 nameId = BdatGetU16Direct(::cf::CfBdat::getItmEquipList(), "jwl_skill1", BdatGetItemId(arg2));
+                    if (canEquip != 0) {
+                        if (BdatGetU8Direct(::cf::CfBdat::getItmEquipList(), "jwl_slot", BdatGetItemId(itemId)) != 0) {
+                            u16 nameId = BdatGetU16Direct(::cf::CfBdat::getItmEquipList(), "jwl_skill1", BdatGetItemId(itemId));
                             u16 capId = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "itemID", nameId);
                             u8 icon = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "percent", nameId);
                             u8 val = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", nameId);
@@ -5149,7 +5149,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
                     str.format("%d ", (s32)val);
                 }
                 LayoutSetTextBoxFmtValue(mpLayout, buf2, str.c_str(), 0);
-                if (arg5 == 0) {
+                if (canEquip == 0) {
                     LayoutSetTextBoxFmtValue(mpLayout, buf2, "", 0);
                 }
             }
@@ -5174,7 +5174,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
                 q3 = itemBoxInfo_valueDownTop;
                 q4 = itemBoxInfo_valueDownBottom;
             }
-            if (arg5 == 0) {
+            if (canEquip == 0) {
                 q1 = itemBoxInfo_slotValueTop;
                 q2 = itemBoxInfo_slotValueBottom;
                 q3 = itemBoxInfo_nameValueTop;
@@ -5193,18 +5193,18 @@ ItemBoxInfoCopy::ItemBoxInfoCopy(unsigned short id, unsigned int v, unsigned cha
     state = st;
 }
 
-s32 CItemBoxInfo2::CalcBonus1(u16 b, s32 arg2, u16 d) {
-    s32 prod = arg2 * (GetEffect(b, 0x52, d) + GetCondStat2D(b) + 0x64);
+s32 CItemBoxInfo2::CalcBonus1(u16 member, s32 damage, u16 itemId) {
+    s32 prod = damage * (GetEffect(member, 0x52, itemId) + GetCondStat2D(member) + 0x64);
     return 0.01f * prod;
 }
 
-s32 CItemBoxInfo2::CalcBonus2(u16 b, s32 arg2, u16 d) {
-    s32 prod = (GetEffect(b, 0x53, d) + GetCondStat2D(b) + 0x64) * arg2;
+s32 CItemBoxInfo2::CalcBonus2(u16 member, s32 damage, u16 itemId) {
+    s32 prod = (GetEffect(member, 0x53, itemId) + GetCondStat2D(member) + 0x64) * damage;
     return 0.01f * prod;
 }
 
-u32 CItemBoxInfo2::GetCondStat2D(u32 arg1) {
-    cf::CActorParamStatusTable* obj = &cf::CtrlObjectParamWork::getCharEntry((u8)arg1)->mStatusTable;
+u32 CItemBoxInfo2::GetCondStat2D(u32 member) {
+    cf::CActorParamStatusTable* obj = &cf::CtrlObjectParamWork::getCharEntry((u8)member)->mStatusTable;
     if (obj->TestBit(0x2d) != 0) {
         return obj->SumValues(0x2d);
     }
@@ -5293,28 +5293,28 @@ s32 CItemBoxInfo2::GetEffect(u16 b, u32 c, u16 d) {
     return result;
 }
 
-u32 CItemBoxInfo2::GetCondStatById(u16 arg1, u32 arg2) {
+u32 CItemBoxInfo2::GetCondStatById(u16 member, u32 skillId) {
     cf::CActorParamStatusTable* obj;
     u32 result = 0;
-    obj = &cf::CtrlObjectParamWork::getCharEntry(arg1)->mStatusTable;
-    if (obj->TestBit(arg2) != 0) {
-        result = obj->SumValues(arg2);
+    obj = &cf::CtrlObjectParamWork::getCharEntry(member)->mStatusTable;
+    if (obj->TestBit(skillId) != 0) {
+        result = obj->SumValues(skillId);
     }
     return result;
 }
-u32 CItemBoxInfo2::TestBdatFlag(u32 arg1, u16 arg2) {
-    if (arg1 == 0 || arg2 == 0) return 0;
+u32 CItemBoxInfo2::TestBdatFlag(u32 member, u16 itemId) {
+    if (member == 0 || itemId == 0) return 0;
     char buf[0x20];
-    sprintf(buf, "pc%d", arg1);
+    sprintf(buf, "pc%d", member);
     BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
-    return BdatGetU8Direct(g, buf, BdatGetItemId(arg2)) != 0;
+    return BdatGetU8Direct(g, buf, BdatGetItemId(itemId)) != 0;
 }
-u32 CItemBoxInfo2::SumTypeCounts(u16 arg2, u16 arg3) {
-    if (arg2 == 0) return 0;
+u32 CItemBoxInfo2::SumTypeCounts(u16 member, u16 itemId) {
+    if (member == 0) return 0;
     BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
-    u16 v1 = arg3 ? (u16)BdatGetItemType(arg3) : (u16)0;
-    u16 v2 = arg3 ? (u16)BdatGetItemId(arg3) : (u16)0;
-    cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(arg2);
+    u16 v1 = itemId ? (u16)BdatGetItemType(itemId) : (u16)0;
+    u16 v2 = itemId ? (u16)BdatGetItemId(itemId) : (u16)0;
+    cf::CtrlObjectParamEntry* lookup = cf::CtrlObjectParamWork::getCharEntry(member);
     u32 result = 0;
     for (u32 i = 4; i <= 8; i++) {
         u8 ii = (u8)i;
@@ -5333,7 +5333,7 @@ u32 CItemBoxInfo2::SumTypeCounts(u16 arg2, u16 arg3) {
         if (r->mBits == 0) continue;
         result += BdatGetU8Direct(g, "eva_rate", BdatGetItemId(r->mWord.mId));
     }
-    if (arg3 != NULL) {
+    if (itemId != NULL) {
         result += BdatGetU8Direct(g, "eva_rate", v2);
     }
     return result;

@@ -450,7 +450,7 @@ void CfGimmickEne::finish() {
 void CfGimmickEne::idle() {}
 
 void CfGimmickEne::drawProc(nw4r::g3d::ScnProc* proc, bool opa) {
-    if (getScnRootPtr(Scn_GetCurrentScene())->mInBloomPass == 0 && !opa) {
+    if (getScnRootPtr(CScn::getCurrentScene())->mInBloomPass == 0 && !opa) {
         static_cast<CfGimmickEne*>(proc->GetUserData())->draw(opa);
     }
 }

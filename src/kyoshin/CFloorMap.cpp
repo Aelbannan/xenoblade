@@ -1756,7 +1756,7 @@ nw4r::math::VEC3 CFloorMapMarkerLayout::GetPaneTranslate(nw4r::lyt::Pane* pane) 
 
 CFloorMapRowLayout::~CFloorMapRowLayout() {}
 
-void CFloorMapRowLayout::SetRowTexPalette(TPLPalette* texPalette, u32 arg3, u32 arg4, u32 arg5) {
+void CFloorMapRowLayout::SetRowTexPalette(TPLPalette* texPalette, u32 index, u32 count, u32 iconType) {
     if (texPalette == 0)
         return;
     if (mpLayout == 0)
@@ -1766,23 +1766,23 @@ void CFloorMapRowLayout::SetRowTexPalette(TPLPalette* texPalette, u32 arg3, u32 
 
     // Tag each row pane: panes within the 8 rows above the current row are
     // shown, the rest are hidden.
-    for (u8 i = 1; i <= arg4; i++) {
+    for (u8 i = 1; i <= count; i++) {
         char buf[0x20];
         sprintf(buf, "nul_f%02d", i);
         nw4r::lyt::Pane* pane =
             mpLayout->GetRootPane()->FindPaneByName(buf, 1);
         if (pane)
-            pane->SetVisible(i == arg3);
+            pane->SetVisible(i == index);
     }
 
     // Random visibility for the two special row kinds.
-    if (arg5 == 0xC) {
+    if (iconType == 0xC) {
         nw4r::lyt::Pane* pane =
             mpLayout->GetRootPane()->FindPaneByName("pic_obj00", 1);
         if (pane) {
             pane->SetVisible(getGameFlag(FLAG_SCENARIO) < 0x166);
         }
-    } else if (arg5 == 5) {
+    } else if (iconType == 5) {
         nw4r::lyt::Pane* pane =
             mpLayout->GetRootPane()->FindPaneByName("pic_obj00", 1);
         if (pane) {

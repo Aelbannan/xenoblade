@@ -22,10 +22,10 @@ CVS_THREAD_HAGE* CVS_THREAD_HAGE::create(cf::CfObjectActor* owner1, cf::CfObject
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_HAGE));
     if (mem == NULL) return NULL;
 
-    CVS_THREAD_HAGE* self = new (mem) CVS_THREAD_HAGE(owner1, owner2);
-    self->mState = static_cast<State>(
+    CVS_THREAD_HAGE* thread = new (mem) CVS_THREAD_HAGE(owner1, owner2);
+    thread->mState = static_cast<State>(
         &CVS_THREAD_HAGE::advanceSlot1);
-    return self;
+    return thread;
 }
 
 // Advance/play function for voice slot 1 (slot1). Uses a weighted

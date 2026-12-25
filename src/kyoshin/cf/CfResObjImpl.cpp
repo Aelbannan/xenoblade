@@ -33,8 +33,8 @@ int CfResObjImpl::isReady() const {
 int CfResObjImpl::getObjectTypeMask() { return cf::CfObject::KIND_OBJ; }
 
 // Play a sound of the object's record and give it the priority when one is
-// given. arg3 is never read.
-void CfResObjImpl::playSound(int soundId, int arg3, int priority, f32 volume, f32 maxVolume) {
+// given. relayId is never read.
+void CfResObjImpl::playSound(int soundId, int relayId, int priority, f32 volume, f32 maxVolume) {
     if (isReady() != 0) {
         int id = getSoundRecord();
         cf::CfSoundSlot* slot =

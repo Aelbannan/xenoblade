@@ -10,7 +10,7 @@
 // code_8049431C.cpp. The GX texture object is the first member, followed by
 // the work-pool bookkeeping.
 struct ExtendedTexObj {
-    ExtendedTexObj(u8* image, u16 w, u16 h, u32 fmt, u8* cursor);
+    ExtendedTexObj(u8* image, u16 w, u16 h, u32 fmt, u32 cursor);
     ~ExtendedTexObj();
 
     // Copy the EFB rect (rounded to even pixels) into the texture image.

@@ -19,7 +19,6 @@
 
 namespace cf { class CfObjectMove; class CfObjectPc; }
 
-extern cf::CCharVoiceMan* spCharVoiceMan;
 int PickVoiceTarget(cf::CfObjectActor* actor);
 int CheckEquipVoiceTarget(cf::CfObjectActor* actor);
 int SelectBattleVoice(cf::CfObjectActor* actor);
@@ -82,15 +81,15 @@ int PickVoiceTarget(cf::CfObjectActor* actor) {
     if (ml::math::mtRand(100) >= 25) {
         return -1;
     }
-    int self = getVoiceMemberId(actor);
+    int speaker = getVoiceMemberId(actor);
     int other = getVoiceMemberId((cf::CfObjectActor*)pc);
-    if (self == 1 && other == 3) {
+    if (speaker == 1 && other == 3) {
         return 0x8FD;
     }
-    if (self == 1 && other == 2) {
+    if (speaker == 1 && other == 2) {
         return 0x8FE;
     }
-    if (self == 1 && other == 4) {
+    if (speaker == 1 && other == 4) {
         return 0x8FF;
     }
     return -1;

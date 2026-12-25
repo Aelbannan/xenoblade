@@ -193,11 +193,11 @@ CQstLogListEntry::CQstLogListEntry(s8 filter, u8 sortKind, const char* text) {
     sprintf(mText, "%s", text);
 }
 
-CQstLogList::CQstLogList(u16 arg2)
+CQstLogList::CQstLogList(u16 questId)
     : mArcFile(0), mArcResAcc(0), mpLayout(0), mAnimIn(0), mAnimInfoIn(0),
       mCur18(0), mScrollBar(0), mLoaded(0), mState(QST_LOG_STATE_CLOSED), mReady(0),
       mIdle(1), mSortMenuOpen(0), mSortCursor(0), mSortTop(0),
-      mCursorRow(0), mTopRow(0), mQuestId(arg2) {
+      mCursorRow(0), mTopRow(0), mQuestId(questId) {
     for (u32 i = 0; i < 0x20; i++) {
         sQuestLogEntries[(u8)i] = CQstLogListEntry();
     }

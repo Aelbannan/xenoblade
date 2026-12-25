@@ -270,7 +270,7 @@ public:
     static void copySpawnPos(ml::CVec3* pos, ml::CVec3* corner, LodDrawRec* rec, s32 index);
     static void transformSpawnPos(ml::CVec3* pos, ml::CVec3* corner, LodDrawRec* rec, s32 index);
     static void transformSpawnPosAlt(ml::CVec3* pos, ml::CVec3* corner, LodDrawRec* rec, s32 index);
-    static void submitLodBillMtx(u32 idx, const LODElemDesc* elem, u8 arg2);
+    static void submitLodBillMtx(u32 idx, const LODElemDesc* elem, u8 moverIndex);
     static void dispatchLodRecord(LodDrawObject* obj, LODElemDesc* elem);
 };
 

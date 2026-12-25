@@ -9,7 +9,7 @@
 // The play clock, the calendar and the frame timer.
 
 // name-guess; CfResReloadImpl uses the constant, too.
-extern const float gCfTFrameRate = 30.0f;
+const float gCfTFrameRate = 30.0f;
 u32 gCfTEventFrameCounter;
 f32 gCfTPlayClockSeconds;
 f32 gCfTPlayClockPrevSeconds;

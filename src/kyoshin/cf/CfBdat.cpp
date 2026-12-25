@@ -426,12 +426,12 @@ const char* cf::CfBdat::getItemName(u16 index) {
 }
 // Weapon-id translator: ids with top-5-bit tag 5 pass through; other
 // nonzero ids index the ITM_wpnlist table via its name column.
-u32 cf::CfBdat::resolveWpnTok(u32 param1) {
-    if (param1 != 0) {
-        if ((param1 >> 27) == 5) {
-            return param1;
+u32 cf::CfBdat::resolveWpnTok(u32 token) {
+    if (token != 0) {
+        if ((token >> 27) == 5) {
+            return token;
         }
-        return getResByIndex((u16)param1);
+        return getResByIndex((u16)token);
     }
     return 0;
 }

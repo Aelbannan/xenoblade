@@ -97,14 +97,14 @@ namespace cf{
         s32 findActorByKind(s32 kind);
         void raiseBattleFlag10();
         void dropBattleFlag10();
-        void sendActorEvent(cf::CfObjectActor* arg1);
+        void sendActorEvent(cf::CfObjectActor* target);
         void refreshChainEnum();
         void onActorsEmpty();
         bool listHasValue(cf::CfObjectActor* actor);
         void clearEventNotify(cf::CfObjectActor* actor, u16 subId);
         int getDefeatCount(int key);
         void applyTimeScale(f32 value, int flags);
-        void processBattleMove(cf::CfObjectActor* actor, cf::CfObjectActor* arg5, cf::CActorMove* move);
+        void processBattleMove(cf::CfObjectActor* actor, cf::CfObjectActor* target, cf::CActorMove* move);
         // Applies an event of a move or status of pc to acc, 0 when it has no effect. name-guess
         s32 applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActor* acc, cf::CBattleStateEntry* evt, cf::CActorMove* tgt);
         s32 applyHitStop9(cf::CfObjectActor* accessor, cf::CBattleStateEntry* evt, cf::CActorMove* target);
@@ -121,7 +121,7 @@ namespace cf{
         void registerBattleActor(cf::CfObjectActor* actor);
         void unregisterBattleActor(cf::CfObjectActor* target);
         void initBattleActorState(cf::CfObjectActor* actor, u32 param);
-        void broadcastBattleDamage(cf::CfObjectActor* target, s32 arg2, s32 arg3, s32 arg4, s32 checkId, u32 id);
+        void broadcastBattleDamage(cf::CfObjectActor* target, s32 fixed, s32 timed1, s32 timed2, s32 checkId, u32 id);
         // Applies an event an actor causes itself and shows it. name-guess
         void applySelfEvent(cf::CfObjectActor* actor, cf::CBattleStateEntry* event, u32 id, u32 arg = 0);
         void clearActorStatus(cf::CfObjectActor* actor, u32 id);
@@ -130,7 +130,7 @@ namespace cf{
         void setupBattleMove(cf::CfObjectActor* obj, cf::CfObjectActor* enemy, cf::CActorMove* move);
         void handleBattleMoveEvent(cf::CfObjectActor* attacker, cf::CfObjectActor* enemy, cf::CActorMove* move);
         void handleMoveType45(cf::CfObjectActor* obj, cf::CfObjectActor* enemy, cf::CActorMove* move);
-        void prepareBattleMove(cf::CfObjectActor* arg1, cf::CfObjectActor* arg2, cf::CActorMove* move);
+        void prepareBattleMove(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move);
         void calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move); // name-guess
         void emitBattleEvents(cf::CfObjectActor* attacker_, cf::CfObjectActor* target_, cf::CActorMove* move_);
         void dispatchBattleMove(cf::CfObjectActor* actor, cf::CfObjectActor* target, cf::CActorMove* move);

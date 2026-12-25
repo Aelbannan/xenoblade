@@ -159,15 +159,15 @@ void CUIWindowManager::Move() {
 }
 
 // Opens the notice for a flag of the game that has changed.
-void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
-    if (arg2 == arg3) {
+void CUIWindowManager::FlagEvent1(int id, int value, int oldValue) {
+    if (value == oldValue) {
         return;
     }
 
     switch (id) {
     case FLAG_QUEST + 1 ... FLAG_QUEST + 999: {
         // A quest was accepted or went on. Quests of genre 2 get no notice.
-        if (arg2 != 0 && arg2 != 0xc8 && arg2 != 0xfe && arg2 != 0xff) {
+        if (value != 0 && value != 0xc8 && value != 0xfe && value != 0xff) {
             bool locked = getGameFlag(FLAG_TUTORIAL_MENU) == 0;
             if (locked) {
                 return;
@@ -237,10 +237,10 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
         break;
     }
     case FLAG_LANDMARK + 1 ... FLAG_LANDMARK + 999: {
-        if (arg2 == arg3) {
+        if (value == oldValue) {
             return;
         }
-        if (arg2 != 1) {
+        if (value != 1) {
             return;
         }
         // The map area is revealed even when the telop cannot be shown.
@@ -546,12 +546,12 @@ IUIWindow* CUIWindowManager::createCol6Hint() {
 }
 
 // Colony 6 invitation.
-IUIWindow* CUIWindowManager::createCol6Invite(u32 mode, u32 arg1, u32 arg2) {
+IUIWindow* CUIWindowManager::createCol6Invite(u32 npcId, u32 points, u32 people) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return NULL;
     }
-    CCol6Invite* win = CCol6Invite::Create(inst->mWindowParent, mode, arg1, arg2);
+    CCol6Invite* win = CCol6Invite::Create(inst->mWindowParent, npcId, points, people);
     if (win == NULL) {
         return NULL;
     }

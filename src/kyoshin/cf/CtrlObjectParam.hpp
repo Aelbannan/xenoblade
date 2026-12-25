@@ -238,18 +238,18 @@ namespace cf {
         u16 getSlotRow5() { return mItemIds[5]; }
         void scaleRewards(int* exp, int* ap, int* sp, int enemyLevel, int bonus, int noSp);
         // Character row refresh from the pc bdat (level, gauges, arts block).
-        void refreshCharEntry(u32 arg2);
+        void refreshCharEntry(u32 artsOnly);
         // Arts slot set from the character's pc bdat columns.
         void initArtsSlotSet();
         // Rebuild the arts set from the weapon type's arts row and pc_arts.
         void rebuildArtsSet(); // name-guess
         void raiseLevelBy(int amount);
         // Copy the live actor's param back into mParam (arg2: reset arts status).
-        void syncParamFromActorEx(u32 arg2);
+        void syncParamFromActorEx(u32 saveState);
         // Learn every arts slot whose level requirement is met; non-zero when any was learned.
         int learnArtsSlots();
         // Claim one arts slot row (pc_arts id `arg2`).
-        void claimArtsSlotRow(int arg2);
+        void claimArtsSlotRow(int artsId);
         // Adds to the points for skill links (0 to 999).
         void addLinkPoints(int points);
         // Re-apply the arts set after learning; non-zero when anything changed.
@@ -265,7 +265,7 @@ namespace cf {
         // Copy the live actor's param back into mParam.
         void syncParamFromActor();
         void gainExpApSp(u32 exp, u32 ap, u32 sp);
-        void setLinkPoints(u32 arg2);
+        void setLinkPoints(u32 points);
         // Row of artsTable for the current weapon.
         u32 getCurrentRowKey();
         // Equip-slot writes: item index `value` into slot `index` (-1 clears
@@ -313,7 +313,7 @@ namespace cf {
         static void create();
         static void destroy();
         static void clearItemBits();
-        static char* setMap(u16 arg1, u16 arg2, const char* srcStr);
+        static char* setMap(u16 mapId, u16 areaId, const char* srcStr);
         static void setMapCellFlag(unsigned int idx, int flag);
         static int getMapCellFlag(unsigned int idx);
         static void setCollepediaFlag(unsigned int idx, int flag);

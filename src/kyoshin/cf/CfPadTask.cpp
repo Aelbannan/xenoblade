@@ -80,9 +80,9 @@ void CfPadTask::copyInputFlag(CPad* pPad, u32 srcFlag, u32 dstFlag){
     }
 
 //Set the input disable timer (all inputs ignored until timer expires)
-void CfPadTask::setInputDisableTime(float f1){
-    if(f1 < ml::epsilon) sInputDisableTimer = 0;
-    else if(f1 > sInputDisableTimer) sInputDisableTimer = f1;
+void CfPadTask::setInputDisableTime(float time){
+    if(time < ml::epsilon) sInputDisableTimer = 0;
+    else if(time > sInputDisableTimer) sInputDisableTimer = time;
 }
 
 //Check if input is currently disabled
@@ -91,11 +91,11 @@ bool CfPadTask::isInputDisabled(){
     }
 
 //Set the button disable timer (A/B/+- buttons ignored until timer expires)
-void CfPadTask::setButtonDisableTime(float f1) {
-    if (f1 < ml::epsilon) {
+void CfPadTask::setButtonDisableTime(float time) {
+    if (time < ml::epsilon) {
         sButtonDisableTimer = 0.0f;
-    } else if (f1 > sButtonDisableTimer) {
-        sButtonDisableTimer = f1;
+    } else if (time > sButtonDisableTimer) {
+        sButtonDisableTimer = time;
     }
 }
 

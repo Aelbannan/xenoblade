@@ -351,7 +351,7 @@ cf::CActorParam& cf::CActorParam::operator=(cf::CActorParam& src) {
 const char* cf::CActorParam::getObjectName() {
     return mObjectParam->getObjectName();
 }
-void cf::CActorParam::updateTick(int arg, float frames) {
+void cf::CActorParam::updateTick(int saveState, float frames) {
     float seconds = frames / 30.0f;
     this->mAttackTimer += seconds;
     u32 targetId = this->mObjectParam->getTargetId();
@@ -363,7 +363,7 @@ void cf::CActorParam::updateTick(int arg, float frames) {
         this->mTension.advance(frames);
     }
     this->updateStatusEntries(seconds);
-    if (arg != 0) {
+    if (saveState != 0) {
         this->mObjectState->savePrevObjState();
     }
     this->updateStats(0);
@@ -1277,7 +1277,7 @@ void cf::CActorParam::updateHateEntries(float dt) {
 }
 // Lets the cast and recast times of all arts run down. Statuses 0x2A to 0x2D change the two speeds by up to 50 and 100
 // percent, the status table changes them further. The times stand still during a chain attack.
-void cf::CActorParam::updateRecasts(float f1) {
+void cf::CActorParam::updateRecasts(float step) {
     if (cf::CBattleManager::getInstance()->isChainActive()) return;
     int sum4 = 0;
     int sum5 = 0;
@@ -1294,8 +1294,8 @@ void cf::CActorParam::updateRecasts(float f1) {
     else if (sum4 > 0x32) sum4 = 0x32;
     if (sum5 < -0x64) sum5 = -0x64;
     else if (sum5 > 0x64) sum5 = 0x64;
-    float rateA = f1 / ((float)(sum4 + 100) / 100.0f);
-    float rateB = f1 / ((float)(sum5 + 100) / 100.0f);
+    float rateA = step / ((float)(sum4 + 100) / 100.0f);
+    float rateB = step / ((float)(sum5 + 100) / 100.0f);
     float rateA2 = rateA;
     float rateB2 = rateB;
     if (this->getStatusTable() != NULL) {
@@ -1313,12 +1313,12 @@ void cf::CActorParam::updateRecasts(float f1) {
         if (this->getStatusTable()->GetSum(0x5E, &sv) &&
             (int)cf::CfGameManager::getTimeOfDay() != 4) {
             rateB /= (float)(100 - sv) / 100.0f;
-            f1 /= (float)(100 - sv) / 100.0f;
+            step /= (float)(100 - sv) / 100.0f;
         }
         if (this->getStatusTable()->GetSum(0x5F, &sv) &&
             (int)cf::CfGameManager::getTimeOfDay() == 4) {
             rateB /= (float)(100 - sv) / 100.0f;
-            f1 /= (float)(100 - sv) / 100.0f;
+            step /= (float)(100 - sv) / 100.0f;
         }
     }
     float minVal = 0.0f;
@@ -1358,7 +1358,7 @@ void cf::CActorParam::updateRecasts(float f1) {
                     break;
                 case 0xEF:
                     if (p->mRecastLeft > minVal) {
-                        p->mRecastLeft -= f1;
+                        p->mRecastLeft -= step;
                         if (p->mRecastLeft < minVal) p->mRecastLeft = minVal;
                     }
                     break;
@@ -1798,7 +1798,7 @@ bool cf::CActorParam::isDead() {
 }
 // Adds to the hate for an actor: fixed part and the two timed parts, each clamped to [1, 30000]. An actor that is not
 // in the table gets a free entry, if there is one.
-void cf::CActorParam::addHate(cf::CfObjectActor* arg, float f1, float f2, float f3) {
+void cf::CActorParam::addHate(cf::CfObjectActor* arg, float fixed, float timed1, float timed2) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) return;
     if (arg == NULL) return;
     u32 actorId = arg->mObjectId;
@@ -1806,9 +1806,9 @@ void cf::CActorParam::addHate(cf::CfObjectActor* arg, float f1, float f2, float 
     if (this->isStatusActive(0xF)) return;
     if (arg->isStatusActive(0xC7)) return;
     if (arg->isStatusActive(0x101)) {
-        if (f1) f1 = 1.0f;
-        if (f2) f2 = 1.0f;
-        if (f3) f3 = 1.0f;
+        if (fixed) fixed = 1.0f;
+        if (timed1) timed1 = 1.0f;
+        if (timed2) timed2 = 1.0f;
     }
     for (int i = 0; i < 8; i++) {
         cf::CActorHate* e = &this->mHateTable.mEntries[i];
@@ -1816,14 +1816,14 @@ void cf::CActorParam::addHate(cf::CfObjectActor* arg, float f1, float f2, float 
             firstFree = i;
         }
         if (e->mActorId == actorId) {
-            e->mFixed = e->mFixed + f1;
+            e->mFixed = e->mFixed + fixed;
             if (e->mFixed < 1.0f) {
                 e->mFixed = 1.0f;
             } else if (e->mFixed > 30000.0f) {
                 e->mFixed = 30000.0f;
             }
-            if (f2) {
-                e->mTimed1 = e->mTimed1 + f2;
+            if (timed1) {
+                e->mTimed1 = e->mTimed1 + timed1;
                 e->mLoss1 = 2.0f;
                 if (e->mTimed1 < 1.0f) {
                     e->mTimed1 = 1.0f;
@@ -1836,9 +1836,9 @@ void cf::CActorParam::addHate(cf::CfObjectActor* arg, float f1, float f2, float 
                     e->mLoss1 = 30000.0f;
                 }
             }
-            if (f3) {
-                e->mTimed2 = e->mTimed2 + f3;
-                e->mLoss2 = (f3 / 30.0f) / 30.0f;
+            if (timed2) {
+                e->mTimed2 = e->mTimed2 + timed2;
+                e->mLoss2 = (timed2 / 30.0f) / 30.0f;
                 if (e->mTimed2 < 1.0f) {
                     e->mTimed2 = 1.0f;
                 } else if (e->mTimed2 > 30000.0f) {
@@ -1856,9 +1856,9 @@ void cf::CActorParam::addHate(cf::CfObjectActor* arg, float f1, float f2, float 
     if (firstFree == -1) return;
     cf::CActorHate* e = &this->mHateTable.mEntries[firstFree];
     e->mActorId = actorId;
-    e->mTimed1 = f2;
-    e->mTimed2 = f3;
-    e->mFixed = f1;
+    e->mTimed1 = timed1;
+    e->mTimed2 = timed2;
+    e->mFixed = fixed;
     e->mLoss1 = 3.0f;
     e->mLoss2 = 3.0f;
     if (e->mFixed < 1.0f) {

@@ -107,13 +107,13 @@ void CScnEnvLgtData::load() {
         nw4r::g3d::G3DState::SetLightObj(mLightObjs[i], i);
     }
     if (isFlag(FLAG_NO_FOG)) {
-        Scn_GetCurrentScene()->mLgtCtrl->useNoFog();
+        CScn::getCurrentScene()->mLgtCtrl->useNoFog();
     } else if (mIndoorRate != 0.0f && mIndoorRate != 1.0f) {
-        Scn_GetCurrentScene()->mLgtCtrl->blendFogs(mIndoorRate);
+        CScn::getCurrentScene()->mLgtCtrl->blendFogs(mIndoorRate);
     } else if (isFlag(FLAG_INDOOR)) {
-        Scn_GetCurrentScene()->mLgtCtrl->useIndoorFog();
+        CScn::getCurrentScene()->mLgtCtrl->useIndoorFog();
     } else {
-        Scn_GetCurrentScene()->mLgtCtrl->useOutdoorFog();
+        CScn::getCurrentScene()->mLgtCtrl->useOutdoorFog();
     }
 }
 
@@ -173,7 +173,7 @@ void CScnEnvLgtData::updateGround(const ml::CVec3* pos, int visible, f32 depth, 
                     mFlags.set(FLAG_GROUND_KNOWN);
                     mGroundPos = *pos;
                 } else {
-                    indoor = Scn_GetCurrentScene()->mLgtCtrl->isIndoor();
+                    indoor = CScn::getCurrentScene()->mLgtCtrl->isIndoor();
                     mGroundColor = mTint;
                     mFlags.reset(FLAG_GROUND_KNOWN);
                 }

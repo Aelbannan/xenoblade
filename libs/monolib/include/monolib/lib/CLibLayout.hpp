@@ -49,8 +49,8 @@ public:
     mtl::ALLOC_HANDLE mAllocHandle;   // 0x1DC: the nw4r layout allocation region
     // Regions made current by CLayoutRegionScope, the last one wins.
     mtl::fixed_ring<CLayoutRegion*, 16> mCurrentRegions;  // 0x1E0
-    u32 mRangeStart;               // 0x230: address range of the allocation region
-    u32 mRangeEnd;                 // 0x234
+    u8* mRangeStart;               // 0x230: address range of the allocation region
+    u8* mRangeEnd;                 // 0x234
     CLayoutRegion* mRegions[32]; // 0x238: tracked regions
     u32 mRegionCount;              // 0x2B8
     u8 pad_2BC[0x4];                   // 0x2BC-0x2BF

@@ -28,19 +28,19 @@ int cf::CfObjectObj::initialize(CfObjectImpl* impl) {
 
 void cf::CfObjectObj::loadRow() {}
 
-int cf::CfObjectObj::setup(u32 arg4, u32 arg5) {
+int cf::CfObjectObj::setup(u32 resId1, u32 resId0) {
     // 0x17c then 0x178 virtual init calls on the model.
     releaseMotion();
     releaseModel();
     // Clear the resource handle / object type pair.
     mModelData = 0;
     mMotionData = 0;
-    setResId(1, arg4);
-    setResId(0, arg5);
+    setResId(1, resId1);
+    setResId(0, resId0);
     static_cast<cf::CfResObjImpl*>(mRes)->mState = 1;
-    if (arg4 != 0)
+    if (resId1 != 0)
         mLoadFlags |= LOAD_MODEL;
-    if (arg5 != 0)
+    if (resId0 != 0)
         mLoadFlags |= LOAD_MOTION;
     return 1;
 }

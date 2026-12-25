@@ -88,9 +88,9 @@ void awardQuestFlags() {
 }
 
 // IFlagEvent handler: flag events 0x28..0x3d re-check the affinity awards.
-void cf::CfAward::FlagEvent1(int val, int, int) {
-    if (val < FLAG_PC_RELATE) return;
-    if (val >= FLAG_PC_RELATE + 22) return;
+void cf::CfAward::FlagEvent1(int id, int, int) {
+    if (id < FLAG_PC_RELATE) return;
+    if (id >= FLAG_PC_RELATE + 22) return;
     awardAffinity();
 }
 

@@ -1315,13 +1315,13 @@ static inline void sortModels() {
 void cf::CREvtModel::insertIntoModelList() {
     s32 count;
     CREvtModelParam* other;
-    CREvtModelParam* self;
+    CREvtModelParam* param;
     cf::CTaskREvtSequence& seq = *spEvtSeqState;
     count = seq.mSortedModelCount;
     for (s32 i = 0; i < count; i++) {
-        self = mParam;
+        param = mParam;
         other = seq.getModel(i)->mParam;
-        if (strcmp(other->mName, self->mName) == 0 && other->mLoadStep > self->mLoadStep) {
+        if (strcmp(other->mName, param->mName) == 0 && other->mLoadStep > param->mLoadStep) {
             seq.getModels()[i] = this;
             sortModels();
             return;

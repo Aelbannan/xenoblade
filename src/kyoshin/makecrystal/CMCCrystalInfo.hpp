@@ -40,7 +40,7 @@ public:
     void PlayOut();
     void PlayBox();
     void PlayBoxBack();
-    void ShowItem(u16 arg4, CItemData* item);
+    void ShowItem(u16 itemNo, CItemData* item);
     void FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed);
     void ClearSlots();
     nw4r::math::VEC3 GetListPanePos(u32 paneIdx);
@@ -52,7 +52,7 @@ public:
     void StepBox();
     void StepBoxBack();
     CrystalItemBuf BuildItemBuf(u16 data, CItemData* item);
-    void ShowSlots(u16 arg2, CItemData* item);
+    void ShowSlots(u16 itemId, CItemData* item);
     void ClearTexts();
     void BindInAnim();
     void BindInfoAnim();

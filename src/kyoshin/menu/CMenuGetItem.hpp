@@ -37,7 +37,7 @@ class CMenuGetItem : public IUICf, public IWorkEvent, public IScnRender {
 public:
     CMenuGetItem(CScn* parent, u32 arg);                    // single: arg -> mItemId, mType = 1
     CMenuGetItem(CScn* parent, const char* text);           // variant: text -> mText, mType = 1
-    CMenuGetItem(CScn* parent, u32 arg0, u32 arg1);         // multi: args -> mRowId/9D, mType = 0
+    CMenuGetItem(CScn* parent, u32 rowId, u32 isAward);         // multi: args -> mRowId/9D, mType = 0
     virtual ~CMenuGetItem();
 
     virtual void Init();
@@ -47,13 +47,13 @@ public:
 
     static CMenuGetItem* createSingle(CProcess* registParent, CScn* parent, u32 arg);
     static CMenuGetItem* createText(CProcess* registParent, CScn* parent, const char* text);
-    static CMenuGetItem* createMulti(CProcess* registParent, CScn* parent, u32 arg0, u32 arg1);
+    static CMenuGetItem* createMulti(CProcess* registParent, CScn* parent, u32 rowId, u32 isAward);
     static u32 isCreated();
     static CMenuGetItem* sInstance;
 
     void RefreshSingle(u32 arg);
     void RefreshVariant(const char* text);
-    void AppendEntry(int arg0, int arg1);
+    void AppendEntry(int rowId, int isAward);
     void TickDisplay();
 
     static int isWaiting();

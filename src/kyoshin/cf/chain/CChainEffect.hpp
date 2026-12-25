@@ -23,7 +23,7 @@ namespace cf {
         // Starts effect `effectId` on `from`, pointing at `to` (on != 0), or ends the running one.
         void bindLink(int on, int effectId, CChainActor* from, CChainActor* to, int soundId);
         // Ends the effect when it points at object `obj`.
-        void unlinkOnOwnerMatch(u32 obj);
+        void unlinkOnOwnerMatch(cf::CfObjectActor* obj);
 
         CfObjectEff* mEffect; // 0x4 running effect; its mListener points back here
         CChainActor* mNext;   // 0x8 actor the effect points at

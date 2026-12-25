@@ -509,9 +509,9 @@ void CSaveLoad::curDown() {
             }
         }
     } else {
-        u8 f124 = mCursorRow + 1;
-        mCursorRow = f124;
-        if ((s8)f124 >= gSaveSlotCount) {
+        u8 row = mCursorRow + 1;
+        mCursorRow = row;
+        if ((s8)row >= gSaveSlotCount) {
             mCursorRow = 0;
             mScrollTop = 0;
         }

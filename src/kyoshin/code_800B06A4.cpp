@@ -74,7 +74,7 @@ void setMapDispRange(float a) {
     sCurNpcReleaseRSq = sq;
 }
 
-extern const float gmShortRangeTime = 180.0f;
+const float gmShortRangeTime = 180.0f;
 
 void loadMapDispRange() {
     BdatHeader* tbl = ::cf::CfBdat::spFldMapListFileData;
@@ -2045,8 +2045,8 @@ void CfObjectManager::updateObjects(cf::CfObjectMove* arg, int other) {
         }
 
         if ((data->mKindFlags & cf::CfObject::KIND_MAP) != 0 || gmActive != 0) {
-            u32 f68 = data->mObjectFlags;
-            if ((f68 & cf::CfObject::OBJ_REMOVE) == 0) {
+            u32 objectFlags = data->mObjectFlags;
+            if ((objectFlags & cf::CfObject::OBJ_REMOVE) == 0) {
                 if ((data->mKindFlags & cf::CfObject::KIND_ENE) == 0 || other == 0) {
                     data->update();
                     // The next object no longer exists: goes back one entry.
@@ -2054,7 +2054,7 @@ void CfObjectManager::updateObjects(cf::CfObjectMove* arg, int other) {
                         it = ++prev;
                     }
                 }
-            } else if ((f68 & cf::CfObject::OBJ_FADE_REMOVE) != 0) {
+            } else if ((objectFlags & cf::CfObject::OBJ_FADE_REMOVE) != 0) {
                 if ((data->mKindFlags & cf::CfObject::KIND_TBOX) != 0 && static_cast<cf::CfObjectMove*>(data)->mTarget[0] != 0) {
                     static_cast<cf::CfObjectMove*>(data)->mTarget[0]->tickAnimFrame();
                 }

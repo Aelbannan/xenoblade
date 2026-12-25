@@ -10,11 +10,11 @@
 // The screen that shows one tutorial.
 class CMenuTutorial : public IUICf, public IScnRender {
 public:
-    CMenuTutorial(CScn* scene, u32 arg2);
+    CMenuTutorial(CScn* scene, u32 type);
     virtual ~CMenuTutorial();
 
     // Opens the screen; null when it is open already.
-    static CMenuTutorial* create(CProcess* owner, CScn* scene, u32 arg2);
+    static CMenuTutorial* create(CProcess* owner, CScn* scene, u32 type);
 
     // CProcess overrides (Draw is inherited from CTTask<IUICf>)
     virtual void Init();

@@ -631,15 +631,15 @@ bool CUICfManager::OnFileEvent(CEventFile* evt) {
 
 // Story, quest and award flags changed: open the matching notice and bump the
 // play-award counters.
-void CUICfManager::FlagEvent1(int id, int a1, int a2) {
-    if (a1 == a2) return;
+void CUICfManager::FlagEvent1(int id, int value, int oldValue) {
+    if (value == oldValue) return;
 
     switch (id) {
     // Quest state.
     case FLAG_QUEST + 1 ... FLAG_QUEST + 999: {
         int row = id - FLAG_QUEST;
         sQuestBdatRowOffset = row;
-        if (a1 < 0xfe || a1 > 0xff) return;
+        if (value < 0xfe || value > 0xff) return;
         BdatHeader* table = gQuestBdatTables[getQuestMapId(row)];
         if (BdatGetU8Direct(table, "qst_genre", sQuestBdatRowOffset) == 2) return;
         CUIWindowManager::createQuestWin(sQuestBdatRowOffset, 1, 0);
@@ -659,8 +659,8 @@ void CUICfManager::FlagEvent1(int id, int a1, int a2) {
     }
     // Play award earned.
     case FLAG_AWARD ... FLAG_AWARD + 199: {
-        if (a1 == 0) return;
-        if (a2 != 0) return;
+        if (value == 0) return;
+        if (oldValue != 0) return;
         u8 no = id - FLAG_AWARD;
         u8 award = no != 0 ? no : 200;
         setLastPlayAward(award);
@@ -682,42 +682,42 @@ void CUICfManager::FlagEvent1(int id, int a1, int a2) {
     case FLAG_COL6_POINTS ... FLAG_COL6_BATTLE:
         switch (id - 0x7fc) {
         case 0:
-            if (a1 == 100) {
+            if (value == 100) {
                 countPlayAward(0xc8);
-            } else if (a1 >= 50) {
+            } else if (value >= 50) {
                 countPlayAward(0xc7);
-            } else if (a1 >= 1) {
+            } else if (value >= 1) {
                 countPlayAward(0xc6);
             }
             break;
         case 1:
-            if (a1 == 150) {
+            if (value == 150) {
                 countPlayAward(0xc5);
-            } else if (a1 >= 100) {
+            } else if (value >= 100) {
                 countPlayAward(0xc4);
-            } else if (a1 >= 50) {
+            } else if (value >= 50) {
                 countPlayAward(0xc3);
             }
             break;
         }
         break;
     case 0x22 ... 0x27:
-        if (a1 >= 4000) {
+        if (value >= 4000) {
             countPlayAward((u8)(id + 0x81));
-            if (a1 >= 8000) {
+            if (value >= 8000) {
                 countPlayAward(0xa8);
                 countPlayAward(0xa9);
             }
         }
         break;
     case FLAG_RELATE + 1 ... FLAG_RELATE + 399:
-        if (a2 == 0 && a1 > 0) {
+        if (oldValue == 0 && value > 0) {
             countPlayAward(0x9f);
             countPlayAward(0xa0);
             countPlayAward(0xa1);
             countPlayAward(0xa2);
         }
-        if (a1 >= 5) {
+        if (value >= 5) {
             countPlayAward(0x9e);
         }
         break;
@@ -1066,11 +1066,11 @@ CMenuKizunaTalkList* CUICfManager::queueKizunaTalkListMenu() {
 }
 
 // Save menu.
-CMenuSave* CUICfManager::queueSaveMenu(bool arg0, bool arg1) {
+CMenuSave* CUICfManager::queueSaveMenu(bool cantCancel, bool setsPresentation) {
     if (spInstance == NULL) {
         return NULL;
     }
-    CMenuSave* menu = CMenuSave::create(spInstance->mMenuParent, spInstance->mScene, false, arg0, arg1);
+    CMenuSave* menu = CMenuSave::create(spInstance->mMenuParent, spInstance->mScene, false, cantCancel, setsPresentation);
     if (menu == NULL) {
         return NULL;
     }

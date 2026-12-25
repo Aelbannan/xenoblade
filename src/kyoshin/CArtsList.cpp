@@ -141,11 +141,11 @@ int CArtsPcSelect::getAp() {
     return obj->getAp();
 }
 
-void CArtsPcSelect::useAp(int arg2) {
+void CArtsPcSelect::useAp(int ap) {
     cf::CtrlObjectParamEntry* root =
         cf::CtrlObjectParamWork::getCharEntry(getPcId(mIndex));
     cf::CActorParam* obj = &root->mParam;
-    obj->setAp(obj->getAp() - arg2);
+    obj->setAp(obj->getAp() - ap);
     refreshDisplay();
 }
 

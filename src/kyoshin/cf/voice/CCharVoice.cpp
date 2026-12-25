@@ -8,8 +8,6 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 
-extern char*       sVoicePathTemplates[2]; // voice path template pair (path, null)
-
 cf::CCharVoice::CCharVoice()
     : mOwner(0), mVoiceId(-1), mPriorityCheck(-1), mSoundHandle(-1), mFileName(""), mVoiceNoPos(0),
       mBattleSndHandle(0xFFFF) {}

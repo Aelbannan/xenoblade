@@ -20,9 +20,6 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
 
 extern void (CtrlMoveNpc::*const __ptmf_null)();
 
-// One bit per row of the map LOD list: set while the row is unusable.
-extern u32 sNpcRowUsableBitmap[];
-
 namespace cf {
 
 CtrlMoveNpc::CtrlMoveNpc(CtrlNpc* owner) : CtrlMoveBase(owner) {

@@ -13,11 +13,11 @@ namespace cf{
         static CTaskGameCf* spInstance;
 
     public:
-        CTaskGameCf(CProcess* taskGame, BOOL arg2);
+        CTaskGameCf(CProcess* taskGame, BOOL setFlag8);
         virtual ~CTaskGameCf();
 
         static CTaskGameCf* getInstance();
-        static CTaskGameCf* create(CProcess* pParent, int arg2);
+        static CTaskGameCf* create(CProcess* pParent, int setFlag8);
 
         virtual void Init() override;
         virtual void Term() override;

@@ -11,8 +11,8 @@ class CLayoutRegion{
 public:
     mtl::ALLOC_HANDLE mHandle; // region
     MEMiHeapHead* mFrmHeap;    // frame heap in the region, may be null
-    u32 mRangeStart;           // addresses of the blocks that layoutFreeCallback gives back (name-guess: never set)
-    u32 mRangeEnd;
+    u8* mRangeStart;           // addresses of the blocks that layoutFreeCallback gives back (name-guess: never set)
+    u8* mRangeEnd;
 
     CLayoutRegion();
     ~CLayoutRegion();

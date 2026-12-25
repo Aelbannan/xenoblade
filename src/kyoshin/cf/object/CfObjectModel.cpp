@@ -74,7 +74,7 @@ void cf::CfObjectModel::release() {
 
 void cf::CfObjectModel::releaseModel() {
     if (mModel != 0) {
-        Scn_ReleaseItem(mModel);
+        CScn::releaseItem(mModel);
         mModel = 0;
     }
 }

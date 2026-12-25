@@ -56,10 +56,10 @@ int cf::CChainActorEne::isPrimary() const {
 }
 
 // Enemies of the same group chain, and so do enemies 0x96B and 0x96C.
-int cf::CChainActorEne::isChainableWith(CfObjectActor* arg2) {
-    if (arg2->mKindFlags & cf::CfObject::KIND_ENE) {
+int cf::CChainActorEne::isChainableWith(CfObjectActor* actor) {
+    if (actor->mKindFlags & cf::CfObject::KIND_ENE) {
         cf::CfObjectEne* e1 = getObjectEne(mObj);
-        cf::CfObjectEne* e2 = getObjectEne(arg2);
+        cf::CfObjectEne* e2 = getObjectEne(actor);
         if (e1->mPopSerial == e2->mPopSerial) return 1;
         int s1 = (e1->mDataIndex == 0x96b) || (e1->mDataIndex == 0x96c);
         if (s1) {

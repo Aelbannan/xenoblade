@@ -152,7 +152,7 @@ public:
     virtual void Term();
     virtual void Move();
     virtual bool OnFileEvent(CEventFile* pEventFile);
-    virtual void FlagEvent1(int id, int a1, int a2);
+    virtual void FlagEvent1(int id, int value, int oldValue);
 
     void addMenu(IUICf* const& menu) {
         reslist<IUICf*>& list = mMenuList;
@@ -194,7 +194,7 @@ public:
     static CMenuPassiveSkill* queuePassiveSkillMenu();
     static CMenuPlayAward* queuePlayAwardMenu();
     static CMenuKizunaTalkList* queueKizunaTalkListMenu();
-    static CMenuSave* queueSaveMenu(bool arg0, bool arg1);
+    static CMenuSave* queueSaveMenu(bool cantCancel, bool setsPresentation);
     static CMenuSave* openSaveMenu();
     static CMenuTutorial* queueTutorialMenu(u32 id, CScn* scene, u32 keepSlot);
     static CMenuOption* queueOptionMenu(u32 arg);

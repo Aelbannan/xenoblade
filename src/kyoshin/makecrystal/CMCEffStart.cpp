@@ -185,18 +185,18 @@ void CMCEffUpPrm::activateSlots(u32 arg) {
     }
 }
 
-void CMCEffUpPrm::setTranslate(u32 arg1, nw4r::math::VEC3 arg2) {
-    if(arg1 >= 8) {
+void CMCEffUpPrm::setTranslate(u32 index, nw4r::math::VEC3 trans) {
+    if(index >= 8) {
         return;
     }
-    mSlots[arg1].layout->GetRootPane()->SetTranslate(arg2);
+    mSlots[index].layout->GetRootPane()->SetTranslate(trans);
 }
 
-void CMCEffUpPrm::setNumber(u32 arg1, u16 arg2) {
-    if(arg1 >= 8) {
+void CMCEffUpPrm::setNumber(u32 index, u16 number) {
+    if(index >= 8) {
         return;
     }
-    setLayoutTextBoxNumber(mSlots[arg1].layout, "txt_bns", arg2);
+    setLayoutTextBoxNumber(mSlots[index].layout, "txt_bns", number);
 }
 CMCEffSuccess::CMCEffSuccess(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
     : mState(EFF_SUCCESS_CLOSED),
@@ -456,20 +456,20 @@ void CMCEffCrystal::startSpecial() {
     }
 }
 
-void CMCEffCrystal::setTraceVisible(bool arg1) {
-    mTraceLayout->GetRootPane()->FindPaneByName("nul_trc01", true)->SetVisible(arg1);
+void CMCEffCrystal::setTraceVisible(bool visible) {
+    mTraceLayout->GetRootPane()->FindPaneByName("nul_trc01", true)->SetVisible(visible);
 }
 
-void CMCEffCrystal::setCrystalInfo(u16 arg1, u8 arg2) {
-    mSkillId = arg1;
-    mRank = arg2;
-    char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", arg1);
-    char* itemName = BdatTouchStringCell("MNU_item", "name", 0x1e - (arg2 - 1));
+void CMCEffCrystal::setCrystalInfo(u16 skillId, u8 rank) {
+    mSkillId = skillId;
+    mRank = rank;
+    char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", skillId);
+    char* itemName = BdatTouchStringCell("MNU_item", "name", 0x1e - (rank - 1));
     char buffer[0x20];
     sprintf(buffer, "%s%s", name, itemName);
     LayoutSetTextBoxText(mCrystalLayout, "txt_listname01", buffer, 0);
     void* resource = nullptr;
-    u8 result = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", arg1);
+    u8 result = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", skillId);
     switch(result) {
         case 0:
             resource = mArcResourceAccessor->GetResource(mArcResourceAccessor->RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);

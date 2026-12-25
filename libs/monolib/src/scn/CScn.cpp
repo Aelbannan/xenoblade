@@ -45,7 +45,7 @@ CScn::~CScn() {
     }
 }
 
-bool Scn_ReleaseItem(CScnItem* item) {
+bool CScn::releaseItem(CScnItem* item) {
     if (item == 0) {
         return 1;
     }
@@ -375,11 +375,11 @@ bool CScn::WorkEvent4() {
     return mItemPool->WorkEvent4();
 }
 
-void Scn_SetCurrentScene(CScn* scene) {
+void CScn::setCurrentScene(CScn* scene) {
     sCurrentScene = scene;
 }
 
-CScn* Scn_GetCurrentScene() {
+CScn* CScn::getCurrentScene() {
     return sCurrentScene;
 }
 

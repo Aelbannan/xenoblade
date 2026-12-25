@@ -197,13 +197,13 @@ void setAutoSleep(u32 arg) {
     gEventMgr->setAutoSleepFlag(arg);
 }
 
-// Flag event 0x20: fills the character data of every event of the table above `lower`
-// and at most `upper`.
-void cf::CTaskREvent::FlagEvent1(int type, int upper, int lower) {
-    if (type != FLAG_SCENARIO) return;
+// Flag event 0x20: fills the character data of every event of the table above `oldValue`
+// and at most `value`.
+void cf::CTaskREvent::FlagEvent1(int id, int value, int oldValue) {
+    if (id != FLAG_SCENARIO) return;
     for (u32 i = 0; i < 0x20; i++) {
         s16 v = sEventIdTable[i];
-        if (v > lower && v <= upper) {
+        if (v > oldValue && v <= value) {
             evtFillCharEntry(i);
         }
     }
@@ -335,9 +335,9 @@ static inline void fillCharEntryFromPath(const char* path) {
 
 // Starts the event file `path` when the manager is free and the file exists, and
 // fills its character data. Always returns 0.
-int cf::CTaskREvent::startSeqFromPath(const char* path, int arg1, int arg2) {
+int cf::CTaskREvent::startSeqFromPath(const char* path, int force, int hold) {
     if (gEventMgr == 0) return 0;
-    if (arg1 == 0 && gEventMgr->mListIndex >= 0) return 0;
+    if (force == 0 && gEventMgr->mListIndex >= 0) return 0;
     gEventMgr->mInfoCf.refreshSettings();
     if ((gEventMgr->mInfoCf.mFlags & 1) == 0) {
         gEventMgr->mInfoCf.InfoCfNoopVirt();
@@ -351,7 +351,7 @@ int cf::CTaskREvent::startSeqFromPath(const char* path, int arg1, int arg2) {
     gEventMgr->mSequence =
         CTaskREvtSequence::create(gEventMgr, path);
     if (gEventMgr->mSequence != 0) {
-        if (arg2 != 0) {
+        if (hold != 0) {
             CTaskREvtSequence::holdStart();
         }
         gEventMgr->mEventFlags |= cf::CTaskREvent::FLAG_SEQUENCE;

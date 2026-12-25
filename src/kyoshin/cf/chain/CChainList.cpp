@@ -70,10 +70,10 @@ void cf::CChainMember::PushBack(cf::CChainActor* p) {
 
 
 
-// Removes the member of object `key`. Returns whether there was one.
-int cf::CChainMember::removeObject(u32 key) {
+// Removes the member of object `obj`. Returns whether there was one.
+int cf::CChainMember::removeObject(cf::CfObjectActor* obj) {
     for (int i = 0; i < (int)mCount; i++) {
-        if ((u32)mActors[i]->mObj == key) {
+        if (obj == mActors[i]->mObj) {
             cf::CChainActor** p = &mActors[i];
             cf::CChainActor* actor = mActors[i];
             actor->detach();

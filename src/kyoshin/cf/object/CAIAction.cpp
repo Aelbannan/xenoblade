@@ -1523,13 +1523,13 @@ u32 cf::CAIAction::targetQuery(cf::CAIActionSlot* in) {
                     return 0;
                 }
                 // An object of the other side stays the target. For any other the target of the owner is taken.
-                cf::CfObject& self = *mOwner;
-                u32 mf = self.mKindFlags;
+                cf::CfObject& owner = *mOwner;
+                u32 mf = owner.mKindFlags;
                 if ((mf & 2) && (obj->mKindFlags & cf::CfObject::KIND_ENE))
                     break;
                 if ((mf & 4) && (obj->mKindFlags & cf::CfObject::KIND_PC))
                     break;
-                result = self.getTargetId();
+                result = owner.getTargetId();
             }
             break;
         case 2: {
@@ -1643,13 +1643,13 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
                 cf::CfObjectActor* obj = getObjectActor(findObjectById((int)mOwner->getTargetId()));
                 if (obj != 0) {
                     if (!obj->isDead()) {
-                        cf::CfObject& self = *mOwner;
-                        if (self.mKindFlags & cf::CfObject::KIND_PC) {
+                        cf::CfObject& owner = *mOwner;
+                        if (owner.mKindFlags & cf::CfObject::KIND_PC) {
                             if (!(obj->mKindFlags & cf::CfObject::KIND_PC))
-                                it.get()->appendObjectById(self.getTargetId());
+                                it.get()->appendObjectById(owner.getTargetId());
                         } else {
                             if (!(obj->mKindFlags & cf::CfObject::KIND_ENE))
-                                it.get()->appendObjectById(self.getTargetId());
+                                it.get()->appendObjectById(owner.getTargetId());
                         }
                     } else {
                         u32 filter = 0x80000000;

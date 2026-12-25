@@ -33,24 +33,6 @@
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-extern BdatHeader* gItemBoxLineMnuItemMesATable;
-extern BdatHeader* gItemBoxLineMnuItemMesBTable;
-extern BdatHeader* gItemBoxLineMnuSkillTable;
-extern CColorS10 itemBoxLine_tabLabelNeutralTop;
-extern CColorS10 itemBoxLine_tabLabelNeutralBottom;
-extern CColorS10 itemBoxLine_tabLabelSelectedTop;
-extern CColorS10 itemBoxLine_tabLabelSelectedBottom;
-extern CColorS10 itemBoxLine_tabValueNeutralTop;
-extern CColorS10 itemBoxLine_tabValueNeutralBottom;
-extern CColorS10 itemBoxLine_tabValueSelectedTop;
-extern CColorS10 itemBoxLine_tabValueSelectedBottom;
-extern CColorS10 itemBoxLine_pageLabelNeutralTop;
-extern CColorS10 itemBoxLine_pageLabelNeutralBottom;
-extern CColorS10 itemBoxLine_pageLabelSelectedTop;
-extern CColorS10 itemBoxLine_pageLabelSelectedBottom;
-extern CColorS10 itemBoxLine_pageValueSelectedTop;
-extern CColorS10 itemBoxLine_pageValueSelectedBottom;
-
 int sprintf(char*, const char*, ...);
 
 CIBLTab::CIBLTab() : count(0), mCategory(CIBLTab::ITEM_TAB_KIND_NONE), mIsExchange(0) {
@@ -1377,10 +1359,10 @@ void CItemBoxLine::CompactTabList() {
 }
 
 // Shows the icon of an item in a row.
-void CItemBoxLine::DrawTabRowText(u32 arg2, u32 arg3) {
+void CItemBoxLine::DrawTabRowText(u32 itemId, u32 row) {
     TPLPalette* result;
-    if (arg2 != 0) {
-        u32 v = BdatGetU16Direct(::cf::CfBdat::getItmItemList(), "icon_base", arg2);
+    if (itemId != 0) {
+        u32 v = BdatGetU16Direct(::cf::CfBdat::getItmItemList(), "icon_base", itemId);
         result = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             MakeTplNameSysFile(v), 0));
         if (result == 0) {
@@ -1393,15 +1375,15 @@ void CItemBoxLine::DrawTabRowText(u32 arg2, u32 arg3) {
     }
     if (result != 0) {
         char buf[0x20];
-        sprintf(buf, "pic_btnbs%02d", arg3 + 1);
+        sprintf(buf, "pic_btnbs%02d", row + 1);
         PaneSetTexPaletteByName(mpLayout, buf, result);
     }
 }
 
-void CItemBoxLine::DrawTabRowIcon(u32 arg2, u32 arg3) {
+void CItemBoxLine::DrawTabRowIcon(u32 itemId, u32 row) {
     TPLPalette* result;
-    if (arg2 != 0) {
-        u32 v = BdatGetU16Direct(::cf::CfBdat::getItmItemList(), "icon", arg2);
+    if (itemId != 0) {
+        u32 v = BdatGetU16Direct(::cf::CfBdat::getItmItemList(), "icon", itemId);
         result = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
             MakeTplNameSysFile(v), 0));
         if (result == 0) {
@@ -1414,33 +1396,33 @@ void CItemBoxLine::DrawTabRowIcon(u32 arg2, u32 arg3) {
     }
     if (result != 0) {
         char buf[0x20];
-        sprintf(buf, "pic_icon%02d", arg3 + 1);
+        sprintf(buf, "pic_icon%02d", row + 1);
         PaneSetTexPaletteByName(mpLayout, buf, result);
     }
 }
 
 // Shows the rank of a crystal or a collectable, or for equipment whether it has slots and crystals.
-void CItemBoxLine::FormatName(u16 arg4, s8 arg5, u32 arg6) {
+void CItemBoxLine::FormatName(u16 itemId, s8 count, u32 row) {
     char buf[0x20];
-    sprintf(buf, "txt_num%02d", arg6 + 1);
+    sprintf(buf, "txt_num%02d", row + 1);
     ml::FixStr<32> str;
     str.clear();
-    u8 sel = (u8)BdatGetItemType(arg4);
+    u8 sel = (u8)BdatGetItemType(itemId);
     if (sel == 3 || sel == 9) {
-        u8 v = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", arg4);
+        u8 v = BdatGetU8Direct(::cf::CfBdat::getItmItemList(), "rankType", itemId);
         char* name = BdatTouchStringCell("MNU_item", "name", 0x1e - (v - 1));
         str.format("%s", name);
         PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelNeutralTop, &itemBoxLine_pageLabelNeutralBottom);
-    } else if (arg5 > 0) {
-        str.format("%d", arg5);
+    } else if (count > 0) {
+        str.format("%d", count);
         PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelNeutralTop, &itemBoxLine_pageLabelNeutralBottom);
-    } else if (arg5 == 0) {
+    } else if (count == 0) {
         const char* s = "";
         str = s;
-    } else if (arg5 == -2) {
+    } else if (count == -2) {
         str = getErrMesText16();
         PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageLabelSelectedTop, &itemBoxLine_pageLabelSelectedBottom);
-    } else if (arg5 == -3) {
+    } else if (count == -3) {
         str = getErrMesText15();
         PaneMatSetTevColorsByName(mpLayout, buf, &itemBoxLine_pageValueSelectedTop, &itemBoxLine_pageValueSelectedBottom);
     } else {

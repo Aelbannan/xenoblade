@@ -892,12 +892,12 @@ void ResInfoTable::updateFlaggedGrid() {
 
 // CfRes_tickIfFlagged (0xD4) - flag handling
 void ResInfoTable::tickIfFlagged() {
-    bool f40, f10;
+    bool flag40, flag10;
     bool flag2 = checkMask(2) != 0;
-    f10 = testResInfoFlag(0x10) != 0;
-    f40 = testResInfoFlag(0x40) != 0;
+    flag10 = testResInfoFlag(0x10) != 0;
+    flag40 = testResInfoFlag(0x40) != 0;
 
-    if (gflagGateMask8() || (f10 && f40)) {
+    if (gflagGateMask8() || (flag10 && flag40)) {
         flag2 = true;
         orFlags(1);
     }

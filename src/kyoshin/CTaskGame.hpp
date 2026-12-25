@@ -158,7 +158,7 @@ public:
     static void initCGame();
     static void openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4, u32 a5, u32 a6);
     static int playVoice(u32 a, u32 b, float f, u32 c, u32 d, u32 e);
-    static void setStreamVolume(float f1);
+    static void setStreamVolume(float volume);
     static s32 getStreamPos();
     static int isStreamPaused();
     static void closeStream();

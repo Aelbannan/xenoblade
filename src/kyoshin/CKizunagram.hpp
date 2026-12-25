@@ -54,7 +54,7 @@ public:
 
 class CKizunaLine {
 public:
-    CKizunaLine(nw4r::lyt::ArcResourceAccessor* arg4, nw4r::lyt::ArcResourceAccessor* arg8, u8 arg3D);
+    CKizunaLine(nw4r::lyt::ArcResourceAccessor* arcResAcc, nw4r::lyt::ArcResourceAccessor* faceArcResAcc, u8 showAll);
     virtual ~CKizunaLine();
     void buildKizLineLayout();
     void tickLineState();
@@ -166,7 +166,7 @@ public:
     void kizOpenWinNop();
     int kizChartBusy();
     int kizHasSelFlag();
-    void kizCloseChart(int arg4);
+    void kizCloseChart(int playSound);
     void kizToggleHelp();
     void kizCursorHoldA();
     void kizCursorHoldB();

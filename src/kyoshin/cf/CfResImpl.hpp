@@ -42,7 +42,7 @@ public:
     virtual int requestModel(u32 id) { return 0; }              // 0x48
     virtual int requestMotion(int id) { return 0; }             // 0x4C
     virtual int requestWeaponMotion(int id) { return 0; }       // 0x50
-    virtual void playSound(int soundId, int arg3, int priority, f32 volume, f32 maxVolume) = 0; // 0x54
+    virtual void playSound(int soundId, int relayId, int priority, f32 volume, f32 maxVolume) = 0; // 0x54
     virtual void stopSound(int soundId, int fade) {}            // 0x58
     virtual void pauseSound(int soundId, bool pause, int fade) {} // 0x5C
     virtual int getSoundRecord() const = 0;                     // 0x60: CfSoundMan record, -1 = none

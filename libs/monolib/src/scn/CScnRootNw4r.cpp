@@ -269,7 +269,7 @@ void CScnRootNw4r::UpdateFrame() {
     }
 
     mFrame = 0;
-    Scn_SetCurrentScene(mpScn);
+    CScn::setCurrentScene(mpScn);
 
     nw4r::g3d::AnmScn* anm = mScnRoot->mpAnmScn;
     if (anm != NULL) {
@@ -280,7 +280,7 @@ void CScnRootNw4r::UpdateFrame() {
     mScnRoot->UpdateFrame();
     mScnRoot->CalcWorld();
     mScnRoot->CalcMaterial();
-    Scn_SetCurrentScene(0);
+    CScn::setCurrentScene(0);
     mFrameDone = 1;
 }
 

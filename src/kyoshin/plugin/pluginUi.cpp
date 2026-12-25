@@ -172,48 +172,48 @@ int simpleEventEnd(VMThread* pThread) {
 // in
 // 0..5000, and shows the up or down effect on both characters.
 int setTrust(VMThread* pThread) {
-    int arg1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int arg2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    int arg3 = vmArgIntGet(4, vmArgPtrGet(pThread, 3));
-    int arg4 = vmArgIntGet(5, vmArgPtrGet(pThread, 4));
+    int slotA = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int slotB = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    int pair = vmArgIntGet(4, vmArgPtrGet(pThread, 3));
+    int change = vmArgIntGet(5, vmArgPtrGet(pThread, 4));
 
     // The full change is kept for the message, even when the value reached its limit.
     int saved = 0;
-    int cur = getGameFlag(arg3 + FLAG_PC_RELATE);
-    int val = cur + arg4;
+    int cur = getGameFlag(pair + FLAG_PC_RELATE);
+    int val = cur + change;
     if (val < 0) val = 0;
     if (val > 0x1388) {
-        saved = arg4;
-        arg4 = arg4 - (val - 0x1388);
-        if (arg4 < 0) arg4 = 0;
+        saved = change;
+        change = change - (val - 0x1388);
+        if (change < 0) change = 0;
         val = 0x1388;
     }
-    setGameFlag(arg3 + FLAG_PC_RELATE, val);
-    if (saved != 0) arg4 = saved;
+    setGameFlag(pair + FLAG_PC_RELATE, val);
+    if (saved != 0) change = saved;
 
-    if (arg4 != 0) {
+    if (change != 0) {
         int state = 0;
-        if (arg4 > 0) {
+        if (change > 0) {
             state = 0xac;
             playUISound(0x34);
-        } else if (arg4 < 0) {
+        } else if (change < 0) {
             state = 0xae;
             playUISound(0x36);
         }
 
         // The slots are given from 1.
-        arg1--;
-        arg2--;
-        if (arg1 < 0) arg1 = 0;
-        else if (arg1 > 2) arg1 = 2;
-        if (arg2 < 0) arg2 = 0;
-        else if (arg2 > 2) arg2 = 2;
+        slotA--;
+        slotB--;
+        if (slotA < 0) slotA = 0;
+        else if (slotA > 2) slotA = 2;
+        if (slotB < 0) slotB = 0;
+        else if (slotB > 2) slotB = 2;
 
         CfSlotTable tbl = pluginTrustEffectSlots;
         int done = 0;
         CfEnumListHolder holder;
 
-        holder.get()->startEnumObjects(tbl.values[arg1], 0);
+        holder.get()->startEnumObjects(tbl.values[slotA], 0);
         if (holder.get()->mObjList.mCount >= 1) {
             if (isKizunaTalk() == 0) {
                 CTaskGameEff::bindIndexedEffect(state, dynamic_cast<cf::CfObjectMove*>(holder.get()->getEntryAt(0)->object));
@@ -221,7 +221,7 @@ int setTrust(VMThread* pThread) {
             done++;
         }
 
-        holder.get()->startEnumObjects(tbl.values[arg2], 0);
+        holder.get()->startEnumObjects(tbl.values[slotB], 0);
         if (holder.get()->mObjList.mCount >= 1) {
             if (isKizunaTalk() == 0) {
                 CTaskGameEff::bindIndexedEffect(state, dynamic_cast<cf::CfObjectMove*>(holder.get()->getEntryAt(0)->object));
@@ -230,7 +230,7 @@ int setTrust(VMThread* pThread) {
         }
 
         if (done >= 2) {
-            CUIWindowManager::createMenuUpdate(5, 0, arg3, arg4);
+            CUIWindowManager::createMenuUpdate(5, 0, pair, change);
         }
     }
     return 0;

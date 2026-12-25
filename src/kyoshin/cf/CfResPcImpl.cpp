@@ -134,8 +134,8 @@ void cf::CfResPcImpl::loadPcState(int keepPartIds) {
 }
 
 // Play a sound of the character's record and give it the priority when one is
-// given. arg3 is never read.
-void cf::CfResPcImpl::playSound(int soundId, int arg3, int priority, f32 volume, f32 maxVolume) {
+// given. relayId is never read.
+void cf::CfResPcImpl::playSound(int soundId, int relayId, int priority, f32 volume, f32 maxVolume) {
     s16 state = mSharedSlot;
     if (state >= 0 && isParentLive()) {
         cf::CfSoundSlot* slot =
@@ -655,8 +655,8 @@ void cf::CfResPcImpl::advance() {
             ok = 0;
         }
     }
-    u32 f64 = mObject->mKindFlags;
-    if ((f64 & 0x80000000) && !(f64 & 0x10000) && gmGameFlags.test(0x09800000)) {
+    u32 kindFlags = mObject->mKindFlags;
+    if ((kindFlags & 0x80000000) && !(kindFlags & 0x10000) && gmGameFlags.test(0x09800000)) {
         return;
     }
     if (ok == 0) {

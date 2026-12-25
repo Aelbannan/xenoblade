@@ -128,7 +128,6 @@ class CScn;
 
 // Beginning of the names of the save files.
 char* sNandSaveFileStem = "monado";
-extern u8 gmVoiceFlag5D;
 
 // The order of the initializations is that of the members.
 cf::CfNandManager::CfNandManager(CScn* scene)
@@ -266,13 +265,13 @@ u16 CfNandWorkBuf::pack() {
         out->battleParams.field_08 = min(params->field_08, out->battleParams.field_14);
 
         CTensionGauge tension;
-        u32 f1600 = src->mParam.mUsedExp;
-        u32 f1604 = src->mParam.mExp;
-        u32 f1608 = src->mParam.mAp;
+        u32 usedExp = src->mParam.mUsedExp;
+        u32 exp = src->mParam.mExp;
+        u32 ap = src->mParam.mAp;
         tension = src->mParam.mTension;
-        out->f2A0 = f1600;
-        out->f2A4 = f1604;
-        out->f2A8 = f1608;
+        out->f2A0 = usedExp;
+        out->f2A4 = exp;
+        out->f2A8 = ap;
         out->mTension = tension;
         out->f2C0 = placeFlag;
         std::memset(out->tail, 0, sizeof(out->tail));
@@ -421,8 +420,8 @@ int NandImageMake(CfNandSaveImage* image, bool flag) {
 
     CfNandProgressArea* progress = &image->progress;
     progress->frameTimer = getFrameTimer();
-    progress->f04 = gCfTPlayClockSeconds;
-    progress->f08 = gCfTCalendarDay;
+    progress->playClock = gCfTPlayClockSeconds;
+    progress->calendarDay = gCfTCalendarDay;
     progress->f0A = gCfTCalendarYear;
     crc = OSCalcCRC16((const u8*)&image->progress, sizeof(CfNandProgressArea));
     NandSetTag(&image->timeTag, 'TIME', 0x20, crc);
@@ -442,9 +441,9 @@ int NandImageMake(CfNandSaveImage* image, bool flag) {
     NandSetTag(&image->wthrTag, 'WTHR', 0x20, crc);
 
     CfNandSndArea* snd = &image->sndArea;
-    snd->f00 = cf::CfSoundMan::getMasterVolume();
-    snd->f04 = MenuSndManager::getSeOptionVolume();
-    snd->f08 = MenuSndManager::getBgmOptionVolume();
+    snd->masterVolume = cf::CfSoundMan::getMasterVolume();
+    snd->seVolume = MenuSndManager::getSeOptionVolume();
+    snd->bgmVolume = MenuSndManager::getBgmOptionVolume();
     snd->f0C = 0;
     crc = OSCalcCRC16((const u8*)&image->sndArea, sizeof(CfNandSndArea));
     NandSetTag(&image->sndTag, 'SNDS', 0x20, crc);
@@ -681,8 +680,8 @@ int CfNandSaveImage::apply() {
         }
         CfNandProgressArea* progress = &this->progress;
         setFrameTimer(&progress->frameTimer);
-        resetPlayClock(progress->f04);
-        gCfTCalendarDay = progress->f08;
+        resetPlayClock(progress->playClock);
+        gCfTCalendarDay = progress->calendarDay;
         gCfTCalendarYear = progress->f0A;
         gCfNandPartySnapshot = snapshot;
         memcpy(spItemBlock, itemBlob, 0x12120);
@@ -798,8 +797,8 @@ int CfNandSaveImage::apply() {
         }
         CfNandProgressArea* progress = &v1->progress;
         setFrameTimer(&progress->frameTimer);
-        resetPlayClock(progress->f04);
-        gCfTCalendarDay = progress->f08;
+        resetPlayClock(progress->playClock);
+        gCfTCalendarDay = progress->calendarDay;
         gCfTCalendarYear = progress->f0A;
         gCfNandPartySnapshot = v1->snapshot;
 
@@ -833,9 +832,9 @@ int CfNandSaveImage::apply() {
         cf::CfCam::storeFollowDistance(&cam->mRelativePos, cam->f0C);
         loadWeather(&v1->wthrBlock);
         CfNandSndArea* snd = &v1->sndArea;
-        cf::CfSoundMan::setMasterVolume(snd->f00, 0.0f);
-        MenuSndManager::setSeOptionVolume(snd->f04);
-        MenuSndManager::setBgmOptionVolume(snd->f08);
+        cf::CfSoundMan::setMasterVolume(snd->masterVolume, 0.0f);
+        MenuSndManager::setSeOptionVolume(snd->seVolume);
+        MenuSndManager::setBgmOptionVolume(snd->bgmVolume);
         cf::CfMapMineManager::loadFromSave(v1->mineRegion);
         CfNandSaveNameTable* names = &v1->names;
         clearTboxInfoList();

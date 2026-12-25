@@ -87,7 +87,7 @@ namespace cf{
         virtual void Move();
         virtual void Draw();
         virtual bool OnFileEvent(CEventFile* pEventFile);
-        virtual void FlagEvent1(int type, int upper, int lower);
+        virtual void FlagEvent1(int id, int value, int oldValue);
         virtual void cbRenderBefore(CScn* scene);
         virtual void viBeginFrame();
 
@@ -103,7 +103,7 @@ namespace cf{
         // returns gEventMgr
         static CTaskREvent* getInstance();
         static int beginShuffledSeq();
-        static int startSeqFromPath(const char* path, int arg1, int arg2);
+        static int startSeqFromPath(const char* path, int force, int hold);
         static bool isSequenceRunning();
         static int isFullyIdle();
         static void endSequence();

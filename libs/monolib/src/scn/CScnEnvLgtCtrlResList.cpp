@@ -399,16 +399,16 @@ void CScnEnvLgtCtrlResList::updateBlend(int indoor) {
     }
     mBlendLevel += speed * (level - mBlendLevel);
     mBlendTint += speed * (tint - mBlendTint);
-    f32 f2;
+    f32 alpha;
     if (mBlendLevel < 0.0f) {
         mBlend->mBlendType = 3;
-        f2 = -mBlendLevel;
+        alpha = -mBlendLevel;
     } else {
         mBlend->mBlendType = 1;
-        f2 = mBlendLevel;
+        alpha = mBlendLevel;
     }
     ml::CCol3 tintColor(mBlendTint, mBlendTint, mBlendTint);
-    mBlend->mRect.color = ml::CCol4(1.0f, 1.0f, 1.0f, f2);
+    mBlend->mRect.color = ml::CCol4(1.0f, 1.0f, 1.0f, alpha);
     mBlend->mRect.tint = tintColor;
 }
 

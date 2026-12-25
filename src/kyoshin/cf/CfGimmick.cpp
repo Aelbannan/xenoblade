@@ -660,7 +660,7 @@ static inline void subVec(ml::CVec3& out, const ml::CVec3& lhs, const ml::CVec3&
 }
 
 void CfGimmickReg::UpdateProximity(const ml::CVec3* point, s32 index, f32 radius,
-                   s32 mod, s32 arg7) {
+                   s32 mod, s32 other) {
     ml::CVec3 diff;
     subVec(diff, gGimmickPlayerPos, *point);
     f32 radiusSq = radius * radius;
@@ -679,7 +679,7 @@ void CfGimmickReg::UpdateProximity(const ml::CVec3* point, s32 index, f32 radius
     if (diff.lenSq() <= radiusSq) {
         const char* name = cf::CfGimmick::lookupName(index, mod);
 
-mObject = cf::CfGimmick::spawnNamedObject(name, arg7, point);
+mObject = cf::CfGimmick::spawnNamedObject(name, other, point);
     }
 }
 

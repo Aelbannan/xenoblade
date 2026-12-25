@@ -579,8 +579,8 @@ void cf::CfObjectImplWalker::onTalkRequested() {
         if (!(bf->mMoveFlags & 0x8000) && !(bf->mMoveFlags & 0x2)) return;
     }
     // Talk-source gate: bit 3 of the actor flags selects the talk path.
-    u32 f64 = actor->mKindFlags;
-    bool isNpc = f64 & 8;
+    u32 kindFlags = actor->mKindFlags;
+    bool isNpc = kindFlags & 8;
     if (isNpc) {
         cf::CfObjectNpc* mgr = static_cast<cf::CfObjectNpc*>(static_cast<cf::CfObjectMove*>(actor)->getNpc());
         if (mgr->getIconType() == 9) return;
@@ -648,7 +648,7 @@ void cf::CfObjectImplWalker::onTalkRequested() {
             }
             awardCount8F();
         }
-    } else if ((f64 & cf::CfObject::KIND_POINT) || (f64 & cf::CfObject::KIND_ATTR)) {
+    } else if ((kindFlags & cf::CfObject::KIND_POINT) || (kindFlags & cf::CfObject::KIND_ATTR)) {
         cf::CfObjectPoint* point =
             dynamic_cast<cf::CfObjectPoint*>(actor);
         if (point->getKind() == 0xc) return;
@@ -675,7 +675,7 @@ void cf::CfObjectImplWalker::onTalkRequested() {
                 }
             }
         }
-    } else if (f64 & 0x100) {
+    } else if (kindFlags & 0x100) {
         return;
     }
     CUIWindowManager::clearSelectNum();

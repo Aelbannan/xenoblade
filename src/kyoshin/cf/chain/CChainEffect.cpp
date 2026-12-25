@@ -95,14 +95,14 @@ void cf::CChainEffect::bindLink(int on, int effectId, CChainActor* from, CChainA
     }
 }
 
-void cf::CChainEffect::unlinkOnOwnerMatch(u32 obj) {
+void cf::CChainEffect::unlinkOnOwnerMatch(cf::CfObjectActor* obj) {
     if (mEffect == 0) {
         return;
     }
     if (mNext == 0) {
         return;
     }
-    if ((u32)mNext->mObj != obj) {
+    if (mNext->mObj != obj) {
         return;
     }
     bindLink(0, 0, 0, 0, 0);

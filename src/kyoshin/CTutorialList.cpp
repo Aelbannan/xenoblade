@@ -555,8 +555,8 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         return true;
     }
     if (mBdatFile == event->mFileHandle) {
-        u8* data2 = mBdatFile->getData();
-        CBdat::setBdatEntry(4, data2);
+        u8* bdatData = mBdatFile->getData();
+        CBdat::setBdatEntry(4, bdatData);
         sTutorialListBdatData = CBdat::getInstance()->getFP("MNU_ttrl");
         mBdatFile = 0;
         setReady();

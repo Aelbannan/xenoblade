@@ -664,7 +664,7 @@ void LOD::LODObjectDraw::transformSpawnPosAlt(ml::CVec3* pos, ml::CVec3* corner,
 // Builds the node matrices of a draw object and hands those of the moving nodes to
 // the scene collision.
 void LOD::LODObjectDraw::submitLodBillMtx(u32 idx, const LODElemDesc* elem,
-                                                u8 arg2) {
+                                                u8 moverIndex) {
     LodDrawObject* obj = (LodDrawObject*)((u8*)LodBufferBase + LodTypeDescs[idx].mData);
     LodCurrentObject = (u8*)obj;
 
@@ -678,7 +678,7 @@ void LOD::LODObjectDraw::submitLodBillMtx(u32 idx, const LODElemDesc* elem,
     for (int i = 0; i < obj->mRecordCount; i++, rec++) {
         if (rec->mFlags & 4) {
             ml::CMat34::mul(work, LodMatrixWorkArea[i], work);
-            getScnHandle()->setMoverMatrix(arg2, (const CColiMtx*)&work);
+            getScnHandle()->setMoverMatrix(moverIndex, (const CColiMtx*)&work);
         }
     }
 }

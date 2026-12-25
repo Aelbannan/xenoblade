@@ -284,25 +284,25 @@ int cf::CtrlPc::isPadIdle() {
     return !player()->hasActorStatus(2);
 }
 
-// Queues an arts of the arts palette. `arg2` picks the target: 0 the member itself, 1 or 2 the
+// Queues an arts of the arts palette. `target` picks the target: 0 the member itself, 1 or 2 the
 // first object of a list, -1 the one the arts chooses.
-void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
+void cf::CtrlPc::installArtsAction(char index, char target) {
     cf::CAIActionSlot slot;
 
     u16 artsBase = this->player()->getArtsSet()->mActiveRow;
-    int artsIdx = artsFlatIndex(artsBase, arg1) + 0x11;
+    int artsIdx = artsFlatIndex(artsBase, index) + 0x11;
     u16 mask = cf::CBattleManager::getInstance()->mChainState.isRunning() ? 0x1800 : 0x804;
 
-    if (arg2 != -1) {
+    if (target != -1) {
         CfEnumListHolder holder;
         cf::CfObjEnumList* list = holder.get();
         list->mObjList.mCount = 0;
         list->mObjInfo.mCount = 0;
-        if (arg2 == 0) {
+        if (target == 0) {
             holder.get()->appendObjectById(this->player()->mObjectId);
-        } else if (arg2 == 1) {
+        } else if (target == 1) {
             holder.get()->startEnumObjects(0x100000, 0);
-        } else if (arg2 == 2) {
+        } else if (target == 2) {
             holder.get()->startEnumObjects(0x200000, 0);
         }
         slot.mTargetId = holder.get()->findFirstCleanObjectId();

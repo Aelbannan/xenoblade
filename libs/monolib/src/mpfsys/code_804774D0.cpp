@@ -277,7 +277,7 @@ void mpfsys::MpfDrawState::drawMapLayer(
     }
 
     // Refresh the scene env-light controller, then reload fog state 0x40.
-    Scn_GetCurrentScene()->mLgtCtrl->useOutdoorFog();
+    CScn::getCurrentScene()->mLgtCtrl->useOutdoorFog();
     MpfFogIndex = 0;
     nw4r::g3d::G3DState::LoadFog(0x40);
 }

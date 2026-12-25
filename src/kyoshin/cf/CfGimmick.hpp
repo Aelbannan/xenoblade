@@ -17,7 +17,7 @@ struct CfGimmickReg {
     cf::CfObjectPoint* mObject;
 
     void UnregisterSpawnedObject();
-    void UpdateProximity(const ml::CVec3* point, s32 index, f32 radius, s32 mod, s32 arg7);
+    void UpdateProximity(const ml::CVec3* point, s32 index, f32 radius, s32 mod, s32 other);
 };
 
 namespace cf {

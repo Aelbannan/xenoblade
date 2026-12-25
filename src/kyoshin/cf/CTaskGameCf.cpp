@@ -22,9 +22,8 @@
 
 
 // local const form conflicts (10563)
-extern u32 __ptmf_null[3];
 
-cf::CTaskGameCf::CTaskGameCf(CProcess* taskGame, BOOL arg2)
+cf::CTaskGameCf::CTaskGameCf(CProcess* taskGame, BOOL setFlag8)
     : mFlags(0),
       pTaskGame(static_cast<CTaskGame*>(taskGame)),
       mMapId(1),
@@ -33,7 +32,7 @@ cf::CTaskGameCf::CTaskGameCf(CProcess* taskGame, BOOL arg2)
       mClockMinute(0) {
     mScriptName.mString[0] = 0;
     mScriptName.mLength = 0;
-    if (arg2 != 0) {
+    if (setFlag8 != 0) {
         mFlags |= 8;
     } else {
         mFlags = 0;
@@ -255,9 +254,9 @@ void CTaskGameCf::finishExit() {
 
 } //namespace cf
 
-cf::CTaskGameCf* cf::CTaskGameCf::create(CProcess* pParent, int arg2) {
+cf::CTaskGameCf* cf::CTaskGameCf::create(CProcess* pParent, int setFlag8) {
     u32 handle = CWorkThreadSystem::getWorkMem();
-    cf::CTaskGameCf* task = new (handle) cf::CTaskGameCf(pParent, arg2);
+    cf::CTaskGameCf* task = new (handle) cf::CTaskGameCf(pParent, setFlag8);
 
     task->Regist(pParent, false);
     return task;

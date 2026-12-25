@@ -64,10 +64,10 @@ inline bool CtrlMoveBase::walkToward(const ml::CVec3* goal, int mode) {
 
 CtrlMoveBase::CtrlMoveBase(CtrlBase* dataPtr) {
     // The order of the loads follows the order of these statements.
-    f32 param2;
-    f32 param1 = 4.0f;
+    f32 turnRate;
+    f32 clearance = 4.0f;
     mWalker = 0;
-    param2 = 0.1f;
+    turnRate = 0.1f;
     mCtrl = dataPtr;
     mBaseFlags = 0;
     mPosition = ml::CVec3::zero;
@@ -75,8 +75,8 @@ CtrlMoveBase::CtrlMoveBase(CtrlBase* dataPtr) {
     mDetourFrames = 0;
     mRouteCacheFrames = 0;
     mSwayFrames = 0;
-    mClearance = param1;
-    mTurnRate = param2;
+    mClearance = clearance;
+    mTurnRate = turnRate;
 }
 
 // Finds the direction to walk in to reach `src`. `lerp` turns towards it gradually,

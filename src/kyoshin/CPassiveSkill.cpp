@@ -3224,9 +3224,9 @@ void UI::CPassiveSkill::learnAllSkills() {
             if ((rec1->mFlag & 1) == 0) {
                 rec1->mFlag |= 1;
             }
-            cf::CtrlObjectParamEntry* data2 = cf::CtrlObjectParamWork::getCharEntry(b0);
+            cf::CtrlObjectParamEntry* entry2 = cf::CtrlObjectParamWork::getCharEntry(b0);
             u8 row2 = sPassiveSkillCharRows[b0 - 1][b1 - 1];
-            CPcKizunaSlotEntry* rec2 = &data2->mStatusTable.charSlots[row2].entries[1];
+            CPcKizunaSlotEntry* rec2 = &entry2->mStatusTable.charSlots[row2].entries[1];
             if ((rec2->mFlag & 1) == 0) {
                 rec2->mFlag |= 1;
             }

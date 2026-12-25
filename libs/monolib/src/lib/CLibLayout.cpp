@@ -13,8 +13,8 @@ CLibLayout* CLibLayout::spInstance;
 #include <decomp.h>
 
 CLibLayout::CLibLayout(const char* pName, CWorkThread* pParent)
-    : CWorkThread(pName, pParent, 0), mAllocHandle(mtl::INVALID_HANDLE), mRangeStart(0),
-      mRangeEnd(0), mRegionCount(0) {
+    : CWorkThread(pName, pParent, 0), mAllocHandle(mtl::INVALID_HANDLE), mRangeStart(nullptr),
+      mRangeEnd(nullptr), mRegionCount(0) {
     spInstance = this;
     mType = THREAD_CLIBLAYOUT;
 }
@@ -79,7 +79,7 @@ bool CLibLayout::wkStandbyLogin() {
         mAllocator.heapParam2 = h;
 
         u8* pData = static_cast<u8*>(mtl::MemManager::getMaxAllocData(h));
-        mRangeStart = reinterpret_cast<u32>(pData);
+        mRangeStart = pData;
         mRangeEnd = mRangeStart + 0x3FFE0;
         nw4r::lyt::Layout::SetAllocator(&mAllocator);
         return CWorkThread::wkStandbyLogin();
@@ -112,7 +112,7 @@ void* CLibLayout::layoutAllocCallback(MEMAllocator* pAllocator, u32 size) {
 // Frees blocks of the layout heap and of the tracked regions; any other block is
 // left alone.
 void CLibLayout::layoutFreeCallback(MEMAllocator* pAllocator, void* pBlock) {
-    if (spInstance->mRangeStart <= (u32)pBlock && spInstance->mRangeEnd > (u32)pBlock) {
+    if (spInstance->mRangeStart <= pBlock && spInstance->mRangeEnd > pBlock) {
         if (pBlock != nullptr) {
             mtl::MemManager::deallocate(pBlock);
         }
@@ -120,8 +120,8 @@ void CLibLayout::layoutFreeCallback(MEMAllocator* pAllocator, void* pBlock) {
     }
 
     for (u32 i = 0; i < spInstance->mRegionCount; i++) {
-        if (spInstance->mRegions[i]->mRangeStart <= (u32)pBlock &&
-            spInstance->mRegions[i]->mRangeEnd > (u32)pBlock) {
+        if (spInstance->mRegions[i]->mRangeStart <= pBlock &&
+            spInstance->mRegions[i]->mRangeEnd > pBlock) {
             if (pBlock != nullptr) {
                 mtl::MemManager::deallocate(pBlock);
             }
@@ -131,7 +131,7 @@ void CLibLayout::layoutFreeCallback(MEMAllocator* pAllocator, void* pBlock) {
 }
 
 CLayoutRegion::CLayoutRegion()
-    : mHandle(mtl::INVALID_HANDLE), mFrmHeap(nullptr), mRangeStart(0), mRangeEnd(0) {}
+    : mHandle(mtl::INVALID_HANDLE), mFrmHeap(nullptr), mRangeStart(nullptr), mRangeEnd(nullptr) {}
 
 inline void CLibLayout::removeRegion(CLayoutRegion* pRegion) {
     for (u32 i = 0; i < spInstance->mRegionCount; i++) {

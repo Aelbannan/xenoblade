@@ -1111,30 +1111,30 @@ void CMenuEnemyState::scalePaneWidths(MenuEnemyPanel* panel, f32 v128, f32 v12c)
 
 // Shows one of the three bars. Characters and enemies have the target's bar in their own colours.
 void CMenuEnemyState::highlightPane(MenuEnemyPanel* panel, int which) {
-    nw4r::lyt::Pane* f1 = panel->gaugeLayout->GetRootPane()->FindPaneByName("nul_pc", true);
-    nw4r::lyt::Pane* f2 = panel->gaugeLayout->GetRootPane()->FindPaneByName("nul_enemmy", true);
-    nw4r::lyt::Pane* f3 = panel->targetPane;
+    nw4r::lyt::Pane* pcPane = panel->gaugeLayout->GetRootPane()->FindPaneByName("nul_pc", true);
+    nw4r::lyt::Pane* enemyPane = panel->gaugeLayout->GetRootPane()->FindPaneByName("nul_enemmy", true);
+    nw4r::lyt::Pane* targetPane = panel->targetPane;
 
     switch (which) {
     case HIGHLIGHT_NONE:
-        f1->SetVisible(false);
-        f2->SetVisible(false);
-        f3->SetVisible(false);
+        pcPane->SetVisible(false);
+        enemyPane->SetVisible(false);
+        targetPane->SetVisible(false);
         break;
     case HIGHLIGHT_PC:
-        f1->SetVisible(true);
-        f2->SetVisible(false);
-        f3->SetVisible(false);
+        pcPane->SetVisible(true);
+        enemyPane->SetVisible(false);
+        targetPane->SetVisible(false);
         break;
     case HIGHLIGHT_ENEMY:
-        f1->SetVisible(false);
-        f2->SetVisible(true);
-        f3->SetVisible(false);
+        pcPane->SetVisible(false);
+        enemyPane->SetVisible(true);
+        targetPane->SetVisible(false);
         break;
     case HIGHLIGHT_TARGET:
-        f1->SetVisible(false);
-        f2->SetVisible(false);
-        f3->SetVisible(true);
+        pcPane->SetVisible(false);
+        enemyPane->SetVisible(false);
+        targetPane->SetVisible(true);
         PaneSetVtxColorByName(panel->gaugeLayout, "pic_tgbar",
                       (panel->isPc != 0) ? 0x0CD8FDFF : 0xFAF01EFF);
         if (panel->isPc != 0) {
@@ -1330,8 +1330,8 @@ void CMenuEnemyState::scanStatusIcons(cf::CfObjectActor* actor2) {
             if (idx >= 0x20) {
                 idx = 0;
             }
-            nw4r::lyt::Pane* f94 = mDebuffPic;
-            f94->SetVisible(false);
+            nw4r::lyt::Pane* debuffPic = mDebuffPic;
+            debuffPic->SetVisible(false);
             cf::CBattleStateEntry* res = actor2->getDebuffEntry(idx);
             if (res->mFlags != 0x800 && res->mId != 0 && res->mId != 0xF &&
                 res->mId != 0x10 && res->mId != 0x12) {
@@ -1343,8 +1343,8 @@ void CMenuEnemyState::scanStatusIcons(cf::CfObjectActor* actor2) {
                         CUICfManager::getArcResourceAccessor();
                     TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
                     if (tex != 0) {
-                        f94->SetVisible(true);
-                        PaneSetTexPalette(f94, tex);
+                        debuffPic->SetVisible(true);
+                        PaneSetTexPalette(debuffPic, tex);
                         mDebuffIndex = idx;
                         break;
                     }
@@ -1369,8 +1369,8 @@ void CMenuEnemyState::scanStatusIcons(cf::CfObjectActor* actor2) {
                 if (idx2 >= 0x21) {
                     idx2 = 0;
                 }
-                nw4r::lyt::Pane* f98 = mBuffPic;
-                f98->SetVisible(false);
+                nw4r::lyt::Pane* buffPic = mBuffPic;
+                buffPic->SetVisible(false);
                 u16 v = arr16[idx2];
                 if (v != 0) {
                     if (idx2 == 0x20) {
@@ -1379,8 +1379,8 @@ void CMenuEnemyState::scanStatusIcons(cf::CfObjectActor* actor2) {
                             CUICfManager::getArcResourceAccessor();
                         TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
                         if (tex != 0) {
-                            f98->SetVisible(true);
-                            PaneSetTexPalette(f98, tex);
+                            buffPic->SetVisible(true);
+                            PaneSetTexPalette(buffPic, tex);
                             mBuffIndex = idx2;
                             break;
                         }
@@ -1393,8 +1393,8 @@ void CMenuEnemyState::scanStatusIcons(cf::CfObjectActor* actor2) {
                                 CUICfManager::getArcResourceAccessor();
                             TPLPalette* tex = static_cast<TPLPalette*>(accessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
                             if (tex != 0) {
-                                f98->SetVisible(true);
-                                PaneSetTexPalette(f98, tex);
+                                buffPic->SetVisible(true);
+                                PaneSetTexPalette(buffPic, tex);
                                 mBuffIndex = idx2;
                                 break;
                             }

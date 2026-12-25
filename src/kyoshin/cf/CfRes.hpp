@@ -304,3 +304,5 @@ inline u32 packFourFields(u32 a, u32 b, u32 c, u32 d) {
     return t3 | t4;
 }
 u32 CfRes_getAddrLow10_64B70(u32 packed);
+
+extern CScn* gCfResScene;

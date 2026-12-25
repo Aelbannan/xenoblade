@@ -129,8 +129,8 @@ int setPcBtlState(VMThread* pThread) {
     int state = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int time = getOptInt(pThread, idx, 0);
     int value = getOptInt(pThread, idx, 0);
-    int arg6 = getOptInt(pThread, idx, 0);
-    int arg7 = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
+    int value2 = getOptInt(pThread, idx, 0);
+    int interval = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
     cf::CfObjectActor* actor = findPcByDataId(id);
     if (actor != nullptr) {
@@ -140,9 +140,9 @@ int setPcBtlState(VMThread* pThread) {
         entry.mSourceKey = 0;
         entry.mId = state;
         entry.mValue = value;
-        entry.mValue2 = arg6;
+        entry.mValue2 = value2;
         entry.mTimeLeft = time;
-        entry.mInterval = arg7;
+        entry.mInterval = interval;
         if (state == 0xCE) {
             entry.mValue = 10;
         }
@@ -173,8 +173,8 @@ int setEneBtlState(VMThread* pThread) {
     int state = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int time = getOptInt(pThread, idx, 0);
     int value = getOptInt(pThread, idx, 0);
-    int arg6 = getOptInt(pThread, idx, 0);
-    int arg7 = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
+    int value2 = getOptInt(pThread, idx, 0);
+    int interval = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
     cf::CfObjectActor* actor = findEneByDataId(id);
     if (actor != nullptr) {
@@ -184,9 +184,9 @@ int setEneBtlState(VMThread* pThread) {
         entry.mSourceKey = 0;
         entry.mId = state;
         entry.mValue = value;
-        entry.mValue2 = arg6;
+        entry.mValue2 = value2;
         entry.mTimeLeft = time;
-        entry.mInterval = arg7;
+        entry.mInterval = interval;
         cf::CBattleManager::getInstance()->runBattleEvent(actor, &entry, nullptr);
     }
     return 0;

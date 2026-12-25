@@ -195,14 +195,14 @@ void cf::CfObjectMove::releaseMotion() {
         if (this->mTarget[0] != 0) {
             this->mTarget[0]->releaseAnimObj(this->mMotion);
         }
-        Scn_ReleaseItem(this->mMotion);
+        CScn::releaseItem(this->mMotion);
         this->mMotion = 0;
     }
     if (this->mBattleMotion != 0) {
         if (this->mTarget[0] != 0) {
             this->mTarget[0]->releaseAnimObj(this->mBattleMotion);
         }
-        Scn_ReleaseItem(this->mBattleMotion);
+        CScn::releaseItem(this->mBattleMotion);
         this->mBattleMotion = 0;
     }
     this->CfObjectModel::releaseMotion();
@@ -223,7 +223,7 @@ void cf::CfObjectMove::releaseWeaponMotion() {
                 t->releaseAnimObj(mWeaponMotion);
             }
         }
-        Scn_ReleaseItem(mWeaponMotion);
+        CScn::releaseItem(mWeaponMotion);
         mWeaponMotion = 0;
         mWeaponMotionData = 0;
     }
@@ -1244,7 +1244,7 @@ void cf::CfObjectMove::useBattleMotion(int flag) {
             if (mTarget[0] != 0) {
                 mTarget[0]->releaseAnimObj(mBattleMotion);
             }
-            Scn_ReleaseItem(mBattleMotion);
+            CScn::releaseItem(mBattleMotion);
             mBattleMotion = 0;
         }
         mLoadFlags &= ~LOAD_BATTLE_MOTION;
@@ -1502,7 +1502,7 @@ void cf::CfObjectMove::releaseWeapon(int index) {
                     q->detachBySubId(mWeaponModels[index]);
                 }
             }
-            Scn_ReleaseItem(mWeaponModels[index]);
+            CScn::releaseItem(mWeaponModels[index]);
             mWeaponModels[index] = 0;
         }
         if (index == 1) {
@@ -1617,14 +1617,14 @@ namespace cf {
 
 // Gives the character the weapon `arg1`; `arg2` names the place where it is fixed. Without a model for the weapon the
 // place is emptied.
-int cf::CfObjectMove::equipWeapon0(u32 arg1, const char* arg2) {
-    int r = (int)cf::CfBdat::resolveWpnTok(arg1);
-    this->mWeaponIds[0] = (u16)arg1;
-    this->mWeaponMounts[0] = (u16)bdatBitFromCol(arg1, "def_mount", 0);
+int cf::CfObjectMove::equipWeapon0(u32 weaponId, const char* mount) {
+    int r = (int)cf::CfBdat::resolveWpnTok(weaponId);
+    this->mWeaponIds[0] = (u16)weaponId;
+    this->mWeaponMounts[0] = (u16)bdatBitFromCol(weaponId, "def_mount", 0);
     if (r == 0) {
         this->releaseWeapon(0);
     } else {
-        this->mWeaponMounts[0] = (u16)lookupExwpTag(arg2);
+        this->mWeaponMounts[0] = (u16)lookupExwpTag(mount);
         this->setResId(6, (u32)r);
         if (this->mModel != 0) {
             this->requestWeapon((u32)r, 0);
@@ -1637,12 +1637,12 @@ int cf::CfObjectMove::equipWeapon0(u32 arg1, const char* arg2) {
 namespace cf {
 
 // The same with the number of the place instead of its name.
-int cf::CfObjectMove::equipWeapon0(u32 arg1, u32 arg2) {
+int cf::CfObjectMove::equipWeapon0(u32 weaponId, u32 mount) {
     int r;
-    const char* name = cf::CfBdat::getBdatStringEntry((u16)arg2);
-    r = (int)cf::CfBdat::resolveWpnTok(arg1);
-    this->mWeaponIds[0] = (u16)arg1;
-    this->mWeaponMounts[0] = (u16)bdatBitFromCol(arg1, "def_mount", 0);
+    const char* name = cf::CfBdat::getBdatStringEntry((u16)mount);
+    r = (int)cf::CfBdat::resolveWpnTok(weaponId);
+    this->mWeaponIds[0] = (u16)weaponId;
+    this->mWeaponMounts[0] = (u16)bdatBitFromCol(weaponId, "def_mount", 0);
     if (r == 0) {
         this->releaseWeapon(0);
     } else {
@@ -1658,14 +1658,14 @@ int cf::CfObjectMove::equipWeapon0(u32 arg1, u32 arg2) {
 
 namespace cf {
 
-int cf::CfObjectMove::equipWeapon1(u32 arg1, const char* arg2) {
-    int r = (int)cf::CfBdat::resolveWpnTok(arg1);
-    this->mWeaponIds[1] = (u16)arg1;
-    this->mWeaponMounts[1] = (u16)bdatBitFromCol(arg1, "def_mount", 1);
+int cf::CfObjectMove::equipWeapon1(u32 weaponId, const char* mount) {
+    int r = (int)cf::CfBdat::resolveWpnTok(weaponId);
+    this->mWeaponIds[1] = (u16)weaponId;
+    this->mWeaponMounts[1] = (u16)bdatBitFromCol(weaponId, "def_mount", 1);
     if (r == 0) {
         this->releaseWeapon(1);
     } else {
-        this->mWeaponMounts[1] = (u16)lookupExwpTag(arg2);
+        this->mWeaponMounts[1] = (u16)lookupExwpTag(mount);
         this->setResId(7, (u32)r);
         if (this->mModel != 0) {
             this->requestWeapon((u32)r, 1);
@@ -1678,12 +1678,12 @@ int cf::CfObjectMove::equipWeapon1(u32 arg1, const char* arg2) {
 namespace cf {
 
 // As equipWeapon0 for the other hand.
-int cf::CfObjectMove::equipWeapon1(u32 arg1, u32 arg2) {
+int cf::CfObjectMove::equipWeapon1(u32 weaponId, u32 mount) {
     int r;
-    const char* name = cf::CfBdat::getBdatStringEntry((u16)arg2);
-    r = (int)cf::CfBdat::resolveWpnTok(arg1);
-    this->mWeaponIds[1] = (u16)arg1;
-    this->mWeaponMounts[1] = (u16)bdatBitFromCol(arg1, "def_mount", 1);
+    const char* name = cf::CfBdat::getBdatStringEntry((u16)mount);
+    r = (int)cf::CfBdat::resolveWpnTok(weaponId);
+    this->mWeaponIds[1] = (u16)weaponId;
+    this->mWeaponMounts[1] = (u16)bdatBitFromCol(weaponId, "def_mount", 1);
     if (r == 0) {
         this->releaseWeapon(1);
     } else {
@@ -1716,8 +1716,8 @@ void cf::CfObjectMove::setWeaponMount(const char* value, u32 index) {
 
 // name-guess: resource and sound calls handed to the resource driver
 // (CfResImpl).
-void cf::CfObjectMove::playSound(int soundId, int arg3, int priority, f32 volume, f32 maxVolume) {
-    mRes->playSound(soundId, arg3, priority, volume, maxVolume);
+void cf::CfObjectMove::playSound(int soundId, int relayId, int priority, f32 volume, f32 maxVolume) {
+    mRes->playSound(soundId, relayId, priority, volume, maxVolume);
 }
 
 void cf::CfObjectMove::stopSound(int soundId, int fade) {

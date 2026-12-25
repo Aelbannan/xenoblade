@@ -6,8 +6,6 @@
 #include "kyoshin/menu/MenuSnd.hpp"
 
 
-extern u8 gSoundSystemInitFlag;   // camera-position registered flag (.sbss)
-
 // Plays a BGM file: its name, a fade time in fixed point and optionally a flag (default off).
 int playBgm(VMThread* pThread) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
@@ -358,7 +356,6 @@ int setCamPos(VMThread* pThread) {
 }
 
 int clearCamPos(VMThread* pThread) {
-    extern unsigned char gSoundSystemInitFlag;
     CtrlWork::clearPair();
     gSoundSystemInitFlag = 0;
     return 0;

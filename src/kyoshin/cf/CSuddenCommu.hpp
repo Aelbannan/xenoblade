@@ -46,7 +46,7 @@ namespace cf{
         void tallyParty();
         void resolvePhaseState();
         void rearmTimer();
-        void tryStart(int playerIdx, int type, CfObjectActor* player, int arg5);
+        void tryStart(int playerIdx, int type, CfObjectActor* player, int bonus);
         int tickActive();
         void markCommuVoices();
         void clearCommuVoices();

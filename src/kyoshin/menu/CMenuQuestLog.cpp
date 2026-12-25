@@ -18,9 +18,9 @@
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-CMenuQuestLog::CMenuQuestLog(CScn* scene, u32 arg2)
+CMenuQuestLog::CMenuQuestLog(CScn* scene, u32 questId)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mQstLogList(0),
-      mQuestId(arg2), mState(QUEST_LOG_STATE_INIT) {
+      mQuestId(questId), mState(QUEST_LOG_STATE_INIT) {
     cf::CfGameManager::setPresentationFlag(1);
     pushMenuDepth();
 }
@@ -137,11 +137,11 @@ void CMenuQuestLog::cbRenderBefore(CScn*) {
     }
 }
 
-CMenuQuestLog* CMenuQuestLog::create(CProcess* owner, CScn* scene, u32 arg2) {
+CMenuQuestLog* CMenuQuestLog::create(CProcess* owner, CScn* scene, u32 questId) {
     if (sInstance != nullptr) {
         return 0;
     }
-    CMenuQuestLog* obj = new (CWorkThreadSystem::getWorkMem()) CMenuQuestLog(scene, arg2);
+    CMenuQuestLog* obj = new (CWorkThreadSystem::getWorkMem()) CMenuQuestLog(scene, questId);
     CMenuQuestLog::sInstance = obj;
     obj->Regist(owner, false);
     return CMenuQuestLog::sInstance;

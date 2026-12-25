@@ -263,7 +263,7 @@ void CfObjectColl::vfunc6C(const ml::CVec3* vec) {
 
 // Whether obj is inside the area; *out gets the position pushed out of it. A new area with AREA_WAIT_LEAVE does
 // not count until the object has left it once. Warp points and landmarks count only after some time inside.
-int cf::CfObjectColl::hitTest(CfObject* obj, ml::CVec3* out, float f1) {
+int cf::CfObjectColl::hitTest(CfObject* obj, ml::CVec3* out, float radius) {
     if (obj == NULL)
         return 0;
     if (mObjectFlags & 0x00040000)
@@ -272,7 +272,7 @@ int cf::CfObjectColl::hitTest(CfObject* obj, ml::CVec3* out, float f1) {
         *out = *obj->getPosVector();
         out = NULL; // vector already captured; loader receives a null sink
     }
-    int ok = getCollImpl()->pushOut(this, obj, out, f1);
+    int ok = getCollImpl()->pushOut(this, obj, out, radius);
     // Read through a const reference, as the flags are read again for the change.
     const u16& areaFlags = mAreaFlags;
     if (areaFlags & AREA_WAIT_LEAVE) {
@@ -365,12 +365,12 @@ void cf::CfObjectColl::setupMapJump(const ml::CVec3* a, const ml::CVec3* b, floa
 }
 
 // Line and direction the player arrives at after a map jump.
-void cf::CfObjectColl::setJumpPos(const ml::CVec3* a, const ml::CVec3* b, float f1, float f2) {
+void cf::CfObjectColl::setJumpPos(const ml::CVec3* a, const ml::CVec3* b, float radius, float yaw) {
     this->setPos(a);
     this->mLerpStart = *a;
     this->mLerpEnd = *b;
-    this->mJumpRadius = f1;
-    this->mJumpYaw = f2;
+    this->mJumpRadius = radius;
+    this->mJumpYaw = yaw;
 }
 
 // Map jump with a turned box. Both ends of the segment are copied from `a`; the pointers are not const, as `a` is read

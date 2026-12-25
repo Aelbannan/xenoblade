@@ -149,9 +149,9 @@ void cf::CChainActorList::FindOrCreateActor(cf::CfObjectActor* obj) {
 
 
 // Removes the actor of object `key`. Returns whether there was one.
-int cf::CChainActorList::RemoveActor(u32 key) {
+int cf::CChainActorList::RemoveActor(cf::CfObjectActor* obj) {
     for (reslist<cf::CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
-        if (key == (u32)(*it)->mObj) {
+        if (obj == (*it)->mObj) {
             (*it)->detach();
             mChainActorList.remove(*it);
             return 1;

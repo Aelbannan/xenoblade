@@ -831,27 +831,27 @@ int setBtlState(VMThread* pThread, int handle) {
     int idx = 2;
     int eventId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
 
-    int arg2 = getOptInt(pThread, idx, 0);
+    int time = getOptInt(pThread, idx, 0);
 
-    int arg3;
+    int value;
     if (vmArgOmitChk(pThread, idx)) {
-        arg3 = 0;
+        value = 0;
         idx++;
     } else {
         VMArg* p = vmArgPtrGet(pThread, idx++);
-        arg3 = vmArgIntGet(idx, p);
+        value = vmArgIntGet(idx, p);
     }
 
-    int arg4;
+    int value2;
     if (vmArgOmitChk(pThread, idx)) {
-        arg4 = 0;
+        value2 = 0;
         idx++;
     } else {
         VMArg* p = vmArgPtrGet(pThread, idx++);
-        arg4 = vmArgIntGet(idx, p);
+        value2 = vmArgIntGet(idx, p);
     }
 
-    int arg5 = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
+    int interval = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
     CArtsSelectContainer* ctx = CArtsSelectContainer::getInstance();
     cf::CfObjectActor* actor =
@@ -862,10 +862,10 @@ int setBtlState(VMThread* pThread, int handle) {
         data.mGiverId = actor->getObjectId();
         data.mSourceKey = 0;
         data.mId = eventId;
-        data.mValue = arg3;
-        data.mValue2 = arg4;
-        data.mTimeLeft = arg2;
-        data.mInterval = arg5;
+        data.mValue = value;
+        data.mValue2 = value2;
+        data.mTimeLeft = time;
+        data.mInterval = interval;
         cf::CBattleManager::getInstance()->runBattleEvent(actor, &data, 0);
     }
     return 0;
@@ -1019,11 +1019,11 @@ OCData sUnitData = { "unit", (OCCtorFunc)unit, sUnitProperties, sUnitSelectors }
 int obj(VMThread* pThread, int handle, int retType) {
     int idx = 2;
     int partyId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    int arg2 = getOptInt(pThread, idx, 0);
-    int arg3 = getOptInt(pThread, idx, 0);
+    int index = getOptInt(pThread, idx, 0);
+    int spawnFlag = getOptInt(pThread, idx, 0);
     u32 savedFlag = gmTestGameFlags(0x40000);
-    setScriptSpawnFlag(arg3);
-    cf::CfObject* obj = cf::CfGameManager::createObjByKey((u16)partyId, (u16)arg2);
+    setScriptSpawnFlag(spawnFlag);
+    cf::CfObject* obj = cf::CfGameManager::createObjByKey((u16)partyId, (u16)index);
     setScriptSpawnFlag(savedFlag);
     if (!obj) {
         vmOCExceptionThrow(pThread);
@@ -1079,10 +1079,10 @@ OCData sObjData = { "obj", (OCCtorFunc)obj, sObjProperties, sObjSelectors };
 int point(VMThread* pThread, int handle, int retType) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     int param = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    int arg3 = getIntArg(pThread, 3, 0);
+    int spawnFlag = getIntArg(pThread, 3, 0);
     cf::CfObject* result = NULL;
     int hadFlag = gmTestGameFlags(0x00040000);
-    setScriptSpawnFlag(arg3);
+    setScriptSpawnFlag(spawnFlag);
     if (strcmp(name, "FLD_pointlist") == 0 || strcmp(name, "point") == 0) {
         result = cf::CfGameManager::createPointByName("FLD_pointlist", param);
     } else if (strcmp(name, "pointDirect") == 0) {
@@ -1144,9 +1144,9 @@ OCData sPointData = { "point", (OCCtorFunc)point, sPointProperties, sPointSelect
 int effect(VMThread* pThread, int handle, int retType) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     int index = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    int arg3 = getIntArg(pThread, 3, 0);
+    int spawnFlag = getIntArg(pThread, 3, 0);
     int hadFlag = gmTestGameFlags(0x00040000);
-    setScriptSpawnFlag(arg3);
+    setScriptSpawnFlag(spawnFlag);
     cf::CfObject* result = NULL;
     if (strcmp(name, "map") == 0 || strcmp(name, "em") == 0) {
         result = cf::CfGameManager::createMapEffect(index, 0);

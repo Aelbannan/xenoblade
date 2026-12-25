@@ -246,9 +246,9 @@ void CMCCrystalInfo::ClearSlots() {
 nw4r::math::VEC3 CMCCrystalInfo::GetListPanePos(u32 paneIdx) {
     char buf[0x20];
     sprintf(buf, "nul_list%02d", paneIdx + 1);
-    nw4r::lyt::Pane* r1 = mLayout->GetRootPane()->FindPaneByName(buf, true);
-    nw4r::lyt::Pane* r2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    nw4r::math::VEC3 pos = ScalePaneWorldPos(r1, r2, mLayout->GetRootPane());
+    nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
+    nw4r::lyt::Pane* root = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, root, mLayout->GetRootPane());
     return pos;
 }
 
@@ -333,9 +333,9 @@ CrystalItemBuf CMCCrystalInfo::BuildItemBuf(u16 data, CItemData* item)
 }
 
 // Shows the rank name and up to four skills of a crystal.
-void CMCCrystalInfo::ShowSlots(u16 arg2, CItemData* item) {
+void CMCCrystalInfo::ShowSlots(u16 itemId, CItemData* item) {
     ClearTexts();
-    CrystalItemBuf slots = BuildItemBuf(arg2, item);
+    CrystalItemBuf slots = BuildItemBuf(itemId, item);
     LayoutSetTextBoxFmtValue(mLayout, "txt_value30",
                   slots.str, 0);
     for (u8 i = 0; i < slots.storedEntryCount; i++) {

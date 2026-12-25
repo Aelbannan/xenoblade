@@ -10,9 +10,6 @@
 
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
-// Voice-ID tables indexed by mtRand(4)/mtRand(3).
-extern s16 visionTellActiveVoiceIds[4];
-extern s16 visionTellInactiveVoiceIds[4];
 
 namespace cf {
 
@@ -25,10 +22,10 @@ CVS_THREAD_VISION_TELL* CVS_THREAD_VISION_TELL::create(cf::CfObjectActor* h1, cf
     u8* mem = CCharVoiceMan::allocVoiceArena(sizeof(CVS_THREAD_VISION_TELL));
     if (mem == NULL) return NULL;
 
-    CVS_THREAD_VISION_TELL* self = new (mem) CVS_THREAD_VISION_TELL(h1, h2);
-    self->mState = static_cast<State>(
+    CVS_THREAD_VISION_TELL* thread = new (mem) CVS_THREAD_VISION_TELL(h1, h2);
+    thread->mState = static_cast<State>(
         &CVS_THREAD_VISION_TELL::playSlot1);
-    return self;
+    return thread;
 }
 
 // Advance/play function for voice slot 1 (slot1).

@@ -263,7 +263,7 @@ CMCGetItemBox::CMCGetItemBox()
       mInfoColumn(0) {
     mItemInfo = CItemBoxInfo(0, 0);
 
-    mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
+    mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
 
     sCrystalItemTable = 0;
     sCrystalMesTable = 0;
@@ -591,7 +591,7 @@ void CMCGetItemBox::inspect() {
                     res = BdatTouchStringCell("MNU_skill",
                                         "help", r);
                 }
-                mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
+                mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
                 mSysWin.setKindContent(static_cast<char*>(res), 0);
                 mSysWin.applyKind(1);
                 mSysWin.openPhase1();

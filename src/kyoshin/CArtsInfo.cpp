@@ -42,34 +42,34 @@ CColorS10 sArtsChangeColorB(0x25, 0x8a, 0xce, 0);
 // (Layout/Pane virtual dispatches go through the real SDK classes:
 // `delete` for the +0x08 deleting-dtor, GetResource for +0x0C.)
 
-u8 CArtsInfo::getField48() { return field_0x48; }
+u8 CArtsInfo::getField48() { return mReady; }
 
-u8 CArtsInfo::getField49() { return field_0x49; }
+u8 CArtsInfo::getField49() { return mIdle; }
 
 // __ct__CArtsInfo - constructor .text:0x0, size 0xAC
 CArtsInfo::CArtsInfo()
-    : field_0x14(0),
-      field_0x18(0),
-      field_0x1C(0),
-      mpLayout1(nullptr),
-      mpAnimTrans1(nullptr),
-      mpAnimTrans2(nullptr),
-      mpAnimTrans3(nullptr),
-      mpAnimTrans4(nullptr),
-      mpLayout2(nullptr),
-      mpAnimTrans5(nullptr),
-      mpAnimTrans6(nullptr),
-      field_0x40(0),
-      field_0x44(0),
-      field_0x48(0),
-      field_0x49(1),
-      field_0x4C(nullptr),
-      field_0x50(nullptr),
-      field_0x54(0),
-      field_0x55(0),
-      field_0x56(0),
-      field_0x58(0),
-      field_0x5A(0),
+    : mArcFile(0),
+      mBdatFile(0),
+      mArcResAcc(0),
+      mpLayout(nullptr),
+      mAnimIn(nullptr),
+      mAnimInfoIn(nullptr),
+      mAnimLvupOut(nullptr),
+      mAnimLvupIn(nullptr),
+      mpNextLayout(nullptr),
+      mNextAnimLvupIn(nullptr),
+      mNextAnimLvup(nullptr),
+      mLoaded(0),
+      mState(ARTS_INFO_STATE_CLOSED),
+      mReady(0),
+      mIdle(1),
+      mArtsBdat(nullptr),
+      mTagBdat(nullptr),
+      mCharId(0),
+      mArtsId(0),
+      mLevel(0),
+      mNeedAp(0),
+      mCursorIndex(0),
       mCursor(nullptr) {}
 
 // __dt__9CArtsInfoFv - destructor .text:0xAC, size 0x60. The member dtor
@@ -81,11 +81,11 @@ CArtsInfo::~CArtsInfo() {}
 // .text:0x10C, size 0x68
 void CArtsInfo::LoadFiles() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-    field_0x14 = (int)CDeviceFile::readFile(
+    mArcFile = CDeviceFile::readFile(
         (u32)handle, "menu/jp/ArtsInfo.arc", this, 0, 0);
 
-    field_0x18 =
-        (int)CDeviceFile::readCommonArchiveFile(
+    mBdatFile =
+        CDeviceFile::readCommonArchiveFile(
             KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_arts.bin",
             this, 0, 0);
 }
@@ -93,39 +93,39 @@ void CArtsInfo::LoadFiles() {
 // CArtsInfo::UpdateAnims - state machine dispatch
 // .text:0x174, size 0xDC
 void CArtsInfo::UpdateAnims() {
-    if (field_0x40 == 0) return;
+    if (mLoaded == 0) return;
 
     // Retail guards the dispatch with a single unsigned cmplwi against 0xC
     // (emitted by the switch itself; no outer if).
-    u32 state = field_0x44;
+    u32 state = mState;
     switch (state) {
-    case 1: AnimState1(); break;
-    case 2: AnimState2(); break;
-    case 4: AnimState4(); break;
-    case 5: AnimState5(); break;
-    case 6: AnimState6(); break;
-    case 7: AnimState7(); break;
-    case 8: AnimState8(); break;
-    case 10: AnimState10(); break;
-    case 11: AnimState11(); break;
-    case 12: AnimState12(); break;
+    case ARTS_INFO_STATE_OPENING: TickOpenAnim(); break;
+    case ARTS_INFO_STATE_OPENING_INFO: TickInfoOpenAnim(); break;
+    case ARTS_INFO_STATE_CLOSING_INFO: TickInfoCloseAnim(); break;
+    case ARTS_INFO_STATE_CLOSING: TickCloseAnim(); break;
+    case ARTS_INFO_STATE_LVUP_OUT: TickLvupOut(); break;
+    case ARTS_INFO_STATE_LVUP_IN: TickLvupIn(); break;
+    case ARTS_INFO_STATE_LVUP_NEXT_IN: TickNextLvupIn(); break;
+    case ARTS_INFO_STATE_LVUP_CANCEL: TickLvupCancel(); break;
+    case ARTS_INFO_STATE_LVUP_RETURN: TickLvupReturn(); break;
+    case ARTS_INFO_STATE_LVUP_APPLY: TickLvupApply(); break;
     default:
         break;
     }
 
     // Post-dispatch: animate both layouts and update cursor
-    mpLayout1->Animate(0);
-    mpLayout2->Animate(0);
+    mpLayout->Animate(0);
+    mpNextLayout->Animate(0);
     mCursor.Update();
 }
 
 void CArtsInfo::Draw(void* drawInfo) {
-    if (field_0x40 == 0) return;
+    if (mLoaded == 0) return;
 
-    drawLayout(mpLayout1, static_cast<nw4r::lyt::DrawInfo*>(drawInfo), 0, 1);
-    drawLayout(mpLayout2, static_cast<nw4r::lyt::DrawInfo*>(drawInfo), 0, 1);
+    drawLayout(mpLayout, static_cast<nw4r::lyt::DrawInfo*>(drawInfo), 0, 1);
+    drawLayout(mpNextLayout, static_cast<nw4r::lyt::DrawInfo*>(drawInfo), 0, 1);
 
-    s8 cursorActive = field_0x5A;
+    s8 cursorActive = mCursorIndex;
     if (cursorActive >= 0) {
         mCursor.DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
     }
@@ -136,27 +136,27 @@ void CArtsInfo::Draw(void* drawInfo) {
 void CArtsInfo::Cleanup() {
     CBdat::clearEntry(2);
 
-    closeFileHandle((CFileHandle**)&field_0x14);
-    closeFileHandle((CFileHandle**)&field_0x18);
+    closeFileHandle(&mArcFile);
+    closeFileHandle(&mBdatFile);
 
-    field_0x40 = 0;
+    mLoaded = 0;
 
     // Doubled-beq shape: outer guard, inner guard around the deleting-dtor
     // virtual (+0x08, flag=1), unconditional-clear inside the outer guard.
     // Single guard: `delete` emits its own null check, so one source-level
     // if plus the delete check reproduces retail's doubled beq.
-    if (mpLayout1 != nullptr) {
-        delete mpLayout1;
-        mpLayout1 = nullptr;
+    if (mpLayout != nullptr) {
+        delete mpLayout;
+        mpLayout = nullptr;
     }
 
-    if (mpLayout2 != nullptr) {
-        delete mpLayout2;
-        mpLayout2 = nullptr;
+    if (mpNextLayout != nullptr) {
+        delete mpNextLayout;
+        mpNextLayout = nullptr;
     }
 
     // Cleanup arc resource accessor (field holds the pointer by value)
-    releaseArcResourceAccessor((nw4r::lyt::ArcResourceAccessor*)field_0x1C);
+    releaseArcResourceAccessor(mArcResAcc);
 
     // Call virtual cleanup on cursor (+0x0C)
     mCursor.cleanup();
@@ -165,381 +165,381 @@ void CArtsInfo::Cleanup() {
     mMemRegion.deleteRegion();
 }
 
-// CArtsInfo::GetFlag48 - get field_0x48
+// CArtsInfo::IsReady - get mReady
 // .text:0x388, size 0x8
-u32 CArtsInfo::GetFlag48() { return field_0x48; }
+u32 CArtsInfo::IsReady() { return mReady; }
 
-// CArtsInfo::GetFlag49 - get field_0x49
+// CArtsInfo::IsIdle - get mIdle
 // .text:0x390, size 0x8
-u32 CArtsInfo::GetFlag49() { return field_0x49; }
+u32 CArtsInfo::IsIdle() { return mIdle; }
 
-// CArtsInfo::ReqState1 - state check (state==0 -> 1)
+// CArtsInfo::Open - state check (state==0 -> 1)
 // .text:0x398, size 0x20
-void CArtsInfo::ReqState1() {
-    if (field_0x44 != 0) return;
-    field_0x44 = 1;
-    field_0x49 = 0;
+void CArtsInfo::Open() {
+    if (mState != ARTS_INFO_STATE_CLOSED) return;
+    mState = ARTS_INFO_STATE_OPENING;
+    mIdle = 0;
 }
 
-// CArtsInfo::ReqState4 - state check (state==3 -> 4)
+// CArtsInfo::Close - state check (state==3 -> 4)
 // .text:0x3B8, size 0x20
-void CArtsInfo::ReqState4() {
-    if (field_0x44 != 3) return;
-    field_0x44 = 4;
-    field_0x49 = 0;
+void CArtsInfo::Close() {
+    if (mState != ARTS_INFO_STATE_OPEN) return;
+    mState = ARTS_INFO_STATE_CLOSING_INFO;
+    mIdle = 0;
 }
 
-void CArtsInfo::OpenDetail6() {
-    if (field_0x44 != 3) return;
+void CArtsInfo::OpenLevelUp() {
+    if (mState != ARTS_INFO_STATE_OPEN) return;
 
-    field_0x44 = 6;
-    field_0x49 = 0;
+    mState = ARTS_INFO_STATE_LVUP_OUT;
+    mIdle = 0;
 
     // Bind animations to layout 1
-    mpLayout1->SetAnimationEnable(mpAnimTrans2, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans4, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans3, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans1, true);
+    mpLayout->SetAnimationEnable(mAnimInfoIn, false);
+    mpLayout->SetAnimationEnable(mAnimLvupIn, false);
+    mpLayout->SetAnimationEnable(mAnimLvupOut, false);
+    mpLayout->SetAnimationEnable(mAnimIn, true);
 
     // Reset anim transform frame (retail stores 0.0f straight to +0x10)
-    mpAnimTrans4->SetFrame(0.0f);
+    mAnimLvupIn->SetFrame(0.0f);
 
-    mpLayout1->Animate(0);
+    mpLayout->Animate(0);
 
     // Bind animations to layout 1 again
-    mpLayout1->SetAnimationEnable(mpAnimTrans2, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans4, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans1, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans3, true);
+    mpLayout->SetAnimationEnable(mAnimInfoIn, false);
+    mpLayout->SetAnimationEnable(mAnimLvupIn, false);
+    mpLayout->SetAnimationEnable(mAnimIn, false);
+    mpLayout->SetAnimationEnable(mAnimLvupOut, true);
 
     // Reset anim transform frame
-    mpAnimTrans3->SetFrame(0.0f);
+    mAnimLvupOut->SetFrame(0.0f);
 
-    mpLayout1->Animate(0);
+    mpLayout->Animate(0);
 
     // Bind animations to layout 2
-    mpLayout2->SetAnimationEnable(mpAnimTrans6, false);
-    mpLayout2->SetAnimationEnable(mpAnimTrans5, true);
+    mpNextLayout->SetAnimationEnable(mNextAnimLvup, false);
+    mpNextLayout->SetAnimationEnable(mNextAnimLvupIn, true);
 
     // Reset anim transform frame
-    mpAnimTrans5->SetFrame(0.0f);
+    mNextAnimLvupIn->SetFrame(0.0f);
 
-    mpLayout2->Animate(0);
+    mpNextLayout->Animate(0);
 
     // Reset cursor state
-    field_0x5A = 0;
+    mCursorIndex = 0;
 
     // Update layout elements with arts data: fetch the character data, then
     // read the display value through the stats sub-object's vtable+0x200
     // virtual (user virtual #126).
-    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(mCharId);
     char* str1 = BdatTouchStringCell("MNU_battle", "name", 0x18);
     int dispVal = (int)obj->mParam.getAp();
 
     char buf[32];
     sprintf(buf, "%d%s", dispVal, str1);
 
-    LayoutSetTextBoxText(mpLayout1, "txt_ap00", buf, 0);
+    LayoutSetTextBoxText(mpLayout, "txt_ap00", buf, 0);
 
     playUISound(0x6D);
 }
 
-// CArtsInfo::ToStateA - state machine (state==9 -> 0xA)
+// CArtsInfo::CancelLevelUp - state machine (state==9 -> 0xA)
 // .text:0x61C, size 0xB4
-void CArtsInfo::ToStateA() {
-    if (field_0x44 != 9) return;
+void CArtsInfo::CancelLevelUp() {
+    if (mState != ARTS_INFO_STATE_LVUP) return;
 
-    field_0x44 = 0xA;
-    field_0x49 = 0;
+    mState = ARTS_INFO_STATE_LVUP_CANCEL;
+    mIdle = 0;
 
     // Set cursor visibility
     mCursor.SetVisible(0);
 
     // Real member calls so MWCC emits the retail r12 vtable dispatch
     // (vtable[0x2C] = SetAnimationEnable, vtable[0x38] = Animate).
-    mpLayout2->SetAnimationEnable(mpAnimTrans6, false);
-    mpLayout2->SetAnimationEnable(mpAnimTrans5, true);
+    mpNextLayout->SetAnimationEnable(mNextAnimLvup, false);
+    mpNextLayout->SetAnimationEnable(mNextAnimLvupIn, true);
 
     // Set anim transform frame
-    mpAnimTrans5->SetFrame(0.0f);
+    mNextAnimLvupIn->SetFrame(0.0f);
 
-    mpLayout2->Animate(0);
+    mpNextLayout->Animate(0);
 
     playUISound(6);
 }
 
-// CArtsInfo::ToStateC - state machine (state==9 -> 0xC)
+// CArtsInfo::ApplyLevelUp - state machine (state==9 -> 0xC)
 // .text:0x6D0, size 0xAC
-void CArtsInfo::ToStateC() {
-    if (field_0x44 != 9) return;
+void CArtsInfo::ApplyLevelUp() {
+    if (mState != ARTS_INFO_STATE_LVUP) return;
 
-    field_0x44 = 0xC;
-    field_0x49 = 0;
+    mState = ARTS_INFO_STATE_LVUP_APPLY;
+    mIdle = 0;
 
     // Set cursor visibility
     mCursor.SetVisible(0);
 
     // Bind animations to layout 2
-    mpLayout2->SetAnimationEnable(mpAnimTrans5, false);
-    mpLayout2->SetAnimationEnable(mpAnimTrans6, true);
+    mpNextLayout->SetAnimationEnable(mNextAnimLvupIn, false);
+    mpNextLayout->SetAnimationEnable(mNextAnimLvup, true);
 
     // Set anim transform frame
-    mpAnimTrans6->SetFrame(0.0f);
+    mNextAnimLvup->SetFrame(0.0f);
 
-    mpLayout2->Animate(0);
+    mpNextLayout->Animate(0);
 }
 
-// CArtsInfo::SetCharId - set field_0x54
+// CArtsInfo::SetCharId - set mCharId
 // .text:0x77C, size 0x8
-void CArtsInfo::SetCharId(u8 val) { field_0x54 = val; }
+void CArtsInfo::SetCharId(u8 val) { mCharId = val; }
 
-// CArtsInfo::SetField55 - set field_0x55
+// CArtsInfo::SetArtsId - set mArtsId
 // .text:0x784, size 0x8
-void CArtsInfo::SetField55(u8 val) { field_0x55 = val; }
+void CArtsInfo::SetArtsId(u8 val) { mArtsId = val; }
 
-// CArtsInfo::SetField56 - set field_0x56
+// CArtsInfo::SetLevel - set mLevel
 // .text:0x78C, size 0x8
-void CArtsInfo::SetField56(u8 val) { field_0x56 = val; }
+void CArtsInfo::SetLevel(u8 val) { mLevel = val; }
 
-// CArtsInfo::SetLevel58 - set field_0x58
+// CArtsInfo::SetNeedAp - set mNeedAp
 // .text:0x794, size 0x8
-void CArtsInfo::SetLevel58(u16 val) { field_0x58 = val; }
+void CArtsInfo::SetNeedAp(u16 val) { mNeedAp = val; }
 
 // CArtsInfo::RefreshIfReady - call CArtsInfo::BindAllPanes, check fields, call CArtsInfo::RefreshLayout
 // .text:0x79C, size 0x4C
 void CArtsInfo::RefreshIfReady() {
     BindAllPanes();
 
-    if (field_0x54 != 0 && field_0x55 != 0) {
+    if (mCharId != 0 && mArtsId != 0) {
         RefreshLayout();
     }
 }
 
-// CArtsInfo::CursorPrev - decrement field_0x5A, tail-call CArtsInfo::UpdateCursor
+// CArtsInfo::CursorPrev - decrement mCursorIndex, tail-call CArtsInfo::UpdateCursor
 // .text:0x7E8, size 0x24
 void CArtsInfo::CursorPrev() {
     // Retail keeps the byte arithmetic unsigned: lbz (no extsb), subi, stb,
     // then masks/sign-extends only for the clamp test.
-    u8 val = (u8)field_0x5A - 1;
-    field_0x5A = val;
-    if ((s8)val < 0) field_0x5A = 1;
+    u8 val = (u8)mCursorIndex - 1;
+    mCursorIndex = val;
+    if ((s8)val < 0) mCursorIndex = 1;
     UpdateCursor();
 }
 
-// CArtsInfo::CursorNext - increment field_0x5A, tail-call CArtsInfo::UpdateCursor
+// CArtsInfo::CursorNext - increment mCursorIndex, tail-call CArtsInfo::UpdateCursor
 // .text:0x80C, size 0x28
 void CArtsInfo::CursorNext() {
-    u8 val = (u8)field_0x5A + 1;
-    field_0x5A = val;
-    if ((s8)val > 1) field_0x5A = 0;
+    u8 val = (u8)mCursorIndex + 1;
+    mCursorIndex = val;
+    if ((s8)val > 1) mCursorIndex = 0;
     UpdateCursor();
 }
 
-// CArtsInfo::IsCursorZero - check if field_0x5A is zero
+// CArtsInfo::IsCursorZero - check if mCursorIndex is zero
 // .text:0x834, size 0x14
 u32 CArtsInfo::IsCursorZero() {
-    s8 val = field_0x5A;
+    s8 val = mCursorIndex;
     return (val == 0) ? 1 : 0;
 }
 
-// CArtsInfo::IsStateGE6 - signed (field_0x44 >= 6) via subfc/adde idiom
+// CArtsInfo::IsLevelUpOpen - signed (mState >= 6) via subfc/adde idiom
 // .text:0x848, size 0x1C
-u32 CArtsInfo::IsStateGE6() {
-    int state = field_0x44;
+u32 CArtsInfo::IsLevelUpOpen() {
+    int state = mState;
     return (state >= 6) ? 1 : 0;
 }
 
-// CArtsInfo::AnimState1
+// CArtsInfo::TickOpenAnim
 // .text:0x864, size 0xB4
-void CArtsInfo::AnimState1() {
+void CArtsInfo::TickOpenAnim() {
     float f = 1.0f;
-    if (advanceAnimTransform(mpAnimTrans1, f) == 0) return;
+    if (advanceAnimTransform(mAnimIn, f) == 0) return;
 
     // Real member calls so MWCC emits the retail r12 vtable dispatch.
-    mpLayout1->SetAnimationEnable(mpAnimTrans3, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans4, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans1, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans2, true);
+    mpLayout->SetAnimationEnable(mAnimLvupOut, false);
+    mpLayout->SetAnimationEnable(mAnimLvupIn, false);
+    mpLayout->SetAnimationEnable(mAnimIn, false);
+    mpLayout->SetAnimationEnable(mAnimInfoIn, true);
 
-    field_0x44 = 2;
+    mState = ARTS_INFO_STATE_OPENING_INFO;
 }
 
-// CArtsInfo::AnimState2
+// CArtsInfo::TickInfoOpenAnim
 // .text:0x918, size 0x4C
-void CArtsInfo::AnimState2() {
+void CArtsInfo::TickInfoOpenAnim() {
     float f = 1.0f;
-    if (advanceAnimTransform(mpAnimTrans2, f)) {
-        field_0x44 = 3;
-        field_0x49 = 1;
+    if (advanceAnimTransform(mAnimInfoIn, f)) {
+        mState = ARTS_INFO_STATE_OPEN;
+        mIdle = 1;
     }
 }
 
-// CArtsInfo::AnimState4
+// CArtsInfo::TickInfoCloseAnim
 // .text:0x964, size 0xB4
-void CArtsInfo::AnimState4() {
-    if (AnimRewindFrame(mpAnimTrans2, 1.0f) == 0) return;
+void CArtsInfo::TickInfoCloseAnim() {
+    if (AnimRewindFrame(mAnimInfoIn, 1.0f) == 0) return;
 
-    mpLayout1->SetAnimationEnable(mpAnimTrans2, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans3, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans4, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans1, true);
+    mpLayout->SetAnimationEnable(mAnimInfoIn, false);
+    mpLayout->SetAnimationEnable(mAnimLvupOut, false);
+    mpLayout->SetAnimationEnable(mAnimLvupIn, false);
+    mpLayout->SetAnimationEnable(mAnimIn, true);
 
-    field_0x44 = 5;
+    mState = ARTS_INFO_STATE_CLOSING;
 }
 
-// CArtsInfo::AnimState5
+// CArtsInfo::TickCloseAnim
 // .text:0xA18, size 0x4C
-void CArtsInfo::AnimState5() {
-    if (AnimRewindFrame(mpAnimTrans1, 1.0f) == 0) return;
+void CArtsInfo::TickCloseAnim() {
+    if (AnimRewindFrame(mAnimIn, 1.0f) == 0) return;
 
-    field_0x49 = 1;
-    field_0x44 = 0;
+    mIdle = 1;
+    mState = ARTS_INFO_STATE_CLOSED;
 }
 
-// CArtsInfo::AnimState6
+// CArtsInfo::TickLvupOut
 // .text:0xA64, size 0xB4
-void CArtsInfo::AnimState6() {
-    if (advanceAnimTransform(mpAnimTrans3, 1.0f) == 0) return;
+void CArtsInfo::TickLvupOut() {
+    if (advanceAnimTransform(mAnimLvupOut, 1.0f) == 0) return;
 
-    field_0x44 = 7;
+    mState = ARTS_INFO_STATE_LVUP_IN;
 
-    mpLayout1->SetAnimationEnable(mpAnimTrans2, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans3, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans1, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans4, true);
+    mpLayout->SetAnimationEnable(mAnimInfoIn, false);
+    mpLayout->SetAnimationEnable(mAnimLvupOut, false);
+    mpLayout->SetAnimationEnable(mAnimIn, false);
+    mpLayout->SetAnimationEnable(mAnimLvupIn, true);
 }
 
-// CArtsInfo::AnimState7
+// CArtsInfo::TickLvupIn
 // .text:0xB18, size 0xB4
-void CArtsInfo::AnimState7() {
-    if (advanceAnimTransform(mpAnimTrans4, 1.0f) == 0) return;
+void CArtsInfo::TickLvupIn() {
+    if (advanceAnimTransform(mAnimLvupIn, 1.0f) == 0) return;
 
-    field_0x44 = 8;
+    mState = ARTS_INFO_STATE_LVUP_NEXT_IN;
 
-    mpLayout1->SetAnimationEnable(mpAnimTrans2, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans3, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans1, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans4, true);
+    mpLayout->SetAnimationEnable(mAnimInfoIn, false);
+    mpLayout->SetAnimationEnable(mAnimLvupOut, false);
+    mpLayout->SetAnimationEnable(mAnimIn, false);
+    mpLayout->SetAnimationEnable(mAnimLvupIn, true);
 }
 
-// CArtsInfo::AnimState8
+// CArtsInfo::TickNextLvupIn
 // .text:0xBCC, size 0x60
-void CArtsInfo::AnimState8() {
-    if (advanceAnimTransform(mpAnimTrans5, 1.0f) == 0) return;
+void CArtsInfo::TickNextLvupIn() {
+    if (advanceAnimTransform(mNextAnimLvupIn, 1.0f) == 0) return;
 
-    field_0x44 = 9;
-    field_0x49 = 1;
+    mState = ARTS_INFO_STATE_LVUP;
+    mIdle = 1;
     mCursor.SetVisible(1);
     UpdateCursor();
 }
 
-// CArtsInfo::AnimState10
+// CArtsInfo::TickLvupCancel
 // .text:0xC2C, size 0xD4
-void CArtsInfo::AnimState10() {
-    u32 done1 = AnimRewindFrame(mpAnimTrans4, 1.0f);
-    u32 done2 = AnimRewindFrame(mpAnimTrans5, 1.0f);
+void CArtsInfo::TickLvupCancel() {
+    u32 done1 = AnimRewindFrame(mAnimLvupIn, 1.0f);
+    u32 done2 = AnimRewindFrame(mNextAnimLvupIn, 1.0f);
 
     if (done1 == 0) return;
     if (done2 == 0) return;
 
-    field_0x44 = 0xB;
+    mState = ARTS_INFO_STATE_LVUP_RETURN;
 
     // Real member calls so MWCC emits the retail r12 vtable dispatch
     // (vtable[0x2C] = Layout::SetAnimationEnable).
-    mpLayout1->SetAnimationEnable(mpAnimTrans2, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans1, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans4, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans3, true);
+    mpLayout->SetAnimationEnable(mAnimInfoIn, false);
+    mpLayout->SetAnimationEnable(mAnimIn, false);
+    mpLayout->SetAnimationEnable(mAnimLvupIn, false);
+    mpLayout->SetAnimationEnable(mAnimLvupOut, true);
 }
 
-// CArtsInfo::AnimState11
+// CArtsInfo::TickLvupReturn
 // .text:0xD00, size 0x4C
-void CArtsInfo::AnimState11() {
-    if (AnimRewindFrame(mpAnimTrans3, 1.0f) == 0) return;
+void CArtsInfo::TickLvupReturn() {
+    if (AnimRewindFrame(mAnimLvupOut, 1.0f) == 0) return;
 
-    field_0x44 = 3;
-    field_0x49 = 1;
+    mState = ARTS_INFO_STATE_OPEN;
+    mIdle = 1;
 }
 
-// CArtsInfo::AnimState12
+// CArtsInfo::TickLvupApply
 // .text:0xD4C, size 0xB4
-void CArtsInfo::AnimState12() {
-    if (advanceAnimTransform(mpAnimTrans6, 1.0f) == 0) return;
+void CArtsInfo::TickLvupApply() {
+    if (advanceAnimTransform(mNextAnimLvup, 1.0f) == 0) return;
 
-    field_0x44 = 0xB;
+    mState = ARTS_INFO_STATE_LVUP_RETURN;
 
-    mpLayout1->SetAnimationEnable(mpAnimTrans2, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans1, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans4, false);
-    mpLayout1->SetAnimationEnable(mpAnimTrans3, true);
+    mpLayout->SetAnimationEnable(mAnimInfoIn, false);
+    mpLayout->SetAnimationEnable(mAnimIn, false);
+    mpLayout->SetAnimationEnable(mAnimLvupIn, false);
+    mpLayout->SetAnimationEnable(mAnimLvupOut, true);
 }
 
 // CArtsInfo::BindAllPanes - large layout setup (bind all pane animations) retail
 // symbol; inlining would balloon their bodies.
 void CArtsInfo::BindAllPanes() {
     // Bind animations for all named panes on layout 1
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_tit", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_para00", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_para01_00", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_para01_01", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_para02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_para03", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_para04", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_para05", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_para06", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_para07", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_para08", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_para09", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_para10", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_para11", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_value02_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_value03_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_value04_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_value05_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_value06_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_value07_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_value08_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_value09_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_value10_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_value11_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_tit", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para00", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para01_00", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para01_01", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para02", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para03", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para04", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para05", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para06", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para07", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para08", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para09", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para10", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para11", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value02_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value03_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value04_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value05_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value06_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value07_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value08_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value09_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value10_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_value11_02", "", 0);
 
     // Bind animations for all named panes on layout 2
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_tit", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_para00", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_para01_00", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_para01_01", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_para02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_para03", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_para04", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_para05", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_para06", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_para07", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_para08", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_para09", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_para10", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_para11", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_value02_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_value03_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_value04_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_value05_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_value06_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_value07_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_value08_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_value09_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_value10_02", "", 0);
-    LayoutSetTextBoxFmtValue(mpLayout2, "txt_value11_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_tit", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para00", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para01_00", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para01_01", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para02", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para03", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para04", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para05", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para06", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para07", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para08", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para09", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para10", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para11", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value02_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value03_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value04_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value05_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value06_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value07_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value08_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value09_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value10_02", "", 0);
+    LayoutSetTextBoxFmtValue(mpNextLayout, "txt_value11_02", "", 0);
 
     // Set text rendering parameters for specific panes on layout 2
-    PaneMatSetTevColorsByName(mpLayout2, "txt_value02_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpLayout2, "txt_value03_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpLayout2, "txt_value04_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpLayout2, "txt_value05_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpLayout2, "txt_value06_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpLayout2, "txt_value07_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpLayout2, "txt_value08_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpLayout2, "txt_value09_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpLayout2, "txt_value10_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
-    PaneMatSetTevColorsByName(mpLayout2, "txt_value11_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value02_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value03_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value04_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value05_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value06_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value07_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value08_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value09_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value10_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
+    PaneMatSetTevColorsByName(mpNextLayout, "txt_value11_02", &sArtsPaneTevColorA, &sArtsPaneTevColorB);
 }
 
 // CArtsInfo::RefreshLayout - arts info full layout refresh. Formats the arts name/lv
@@ -550,52 +550,52 @@ void CArtsInfo::BindAllPanes() {
 void CArtsInfo::RefreshLayout() {
     char buf[32]; // sprintf at +0x8
     char* str1 = BdatTouchStringCell("MNU_battle", "name", 0x18);
-    sprintf(buf, "%d%s", field_0x58, str1);
-    LayoutSetTextBoxText(mpLayout1, "txt_ap", buf, 0);
+    sprintf(buf, "%d%s", mNeedAp, str1);
+    LayoutSetTextBoxText(mpLayout, "txt_ap", buf, 0);
 
-    char* str2 = BdatTouchStringCell("pc_arts", "name", field_0x55);
+    char* str2 = BdatTouchStringCell("pc_arts", "name", mArtsId);
     char* str3 = 0;
-    if (field_0x56 != 0) {
-        str3 = BdatTouchStringCell("MNU_battle", "name", field_0x56 + 0x1e);
+    if (mLevel != 0) {
+        str3 = BdatTouchStringCell("MNU_battle", "name", mLevel + 0x1e);
     }
     sprintf(buf, "%s%s", str2, str3);
-    LayoutSetTextBoxText(mpLayout1, "txt_tit", buf, 0);
+    LayoutSetTextBoxText(mpLayout, "txt_tit", buf, 0);
 
     char* str4 = 0;
-    if (field_0x56 < 0xA) {
-        if (field_0x56 != 0) {
-            str4 = BdatTouchStringCell("MNU_battle", "name", field_0x56 + 0x1f);
+    if (mLevel < 0xA) {
+        if (mLevel != 0) {
+            str4 = BdatTouchStringCell("MNU_battle", "name", mLevel + 0x1f);
         }
         sprintf(buf, "%s%s", str2, str4);
-        LayoutSetTextBoxText(mpLayout2, "txt_tit", buf, 0);
+        LayoutSetTextBoxText(mpNextLayout, "txt_tit", buf, 0);
     }
 
-    char* s = BdatGetPtrDirect(field_0x4C, "msg", field_0x55);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_para00", s, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxFmtValue(mpLayout2, "txt_para00", s, 0);
+    char* s = BdatGetPtrDirect(mArtsBdat, "msg", mArtsId);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para00", s, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para00", s, 0);
     }
 
-    u8 trgA = BdatGetU8Direct(field_0x4C, "trgA", field_0x55);
-    u8 trgB = BdatGetU8Direct(field_0x4C, "trgB", field_0x55);
-    u8 trgC = BdatGetU8Direct(field_0x4C, "trgC", field_0x55);
+    u8 trgA = BdatGetU8Direct(mArtsBdat, "trgA", mArtsId);
+    u8 trgB = BdatGetU8Direct(mArtsBdat, "trgB", mArtsId);
+    u8 trgC = BdatGetU8Direct(mArtsBdat, "trgC", mArtsId);
     char* p1 = 0;
     char* p2 = 0;
     char* p3 = 0;
-    if (trgA != 0) p1 = BdatGetPtrDirect(field_0x50, "tagStr", trgA);
-    if (trgB != 0) p2 = BdatGetPtrDirect(field_0x50, "tagStr", trgB);
-    if (trgC != 0) p3 = BdatGetPtrDirect(field_0x50, "tagStr", trgC);
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_para01_00", p1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxFmtValue(mpLayout2, "txt_para01_00", p1, 0);
+    if (trgA != 0) p1 = BdatGetPtrDirect(mTagBdat, "tagStr", trgA);
+    if (trgB != 0) p2 = BdatGetPtrDirect(mTagBdat, "tagStr", trgB);
+    if (trgC != 0) p3 = BdatGetPtrDirect(mTagBdat, "tagStr", trgC);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para01_00", p1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para01_00", p1, 0);
     }
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_para02", p2, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxFmtValue(mpLayout2, "txt_para02", p2, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para02", p2, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para02", p2, 0);
     }
-    LayoutSetTextBoxFmtValue(mpLayout1, "txt_para03", p3, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxFmtValue(mpLayout2, "txt_para03", p3, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_para03", p3, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxFmtValue(mpNextLayout, "txt_para03", p3, 0);
     }
 
     // Loop counters: full-width ints narrowed to u8 at the call sites
@@ -607,7 +607,7 @@ void CArtsInfo::RefreshLayout() {
     unsigned int i = 1;
     do {
         sprintf(buf, "tag%d", (u8)i);
-        u8 f = BdatGetU8Direct(field_0x4C, (const char*)buf, field_0x55);
+        u8 f = BdatGetU8Direct(mArtsBdat, (const char*)buf, mArtsId);
         if (f != 0) {
             UpdateArtsRow(f, (u8)n++);
         }
@@ -616,18 +616,18 @@ void CArtsInfo::RefreshLayout() {
 }
 
 // CArtsInfo::UpdateCursor - cursor name display. Formats the current cursor slot name
-// (field_0x5A + 1) and binds it to the pane found by name on layout 1, then sends the
+// (mCursorIndex + 1) and binds it to the pane found by name on layout 1, then sends the
 // string to the cursor's message virtual. Early-exits when the cursor slot is negative
 // (cursor hidden). retail symbol; inlining would balloon their bodies.
 void CArtsInfo::UpdateCursor() {
     char buf[0x20]; // sprintf at +0x18
-    s8 idx = field_0x5A;
+    s8 idx = mCursorIndex;
     if (idx < 0) return;
 
     sprintf(buf, "txt_slct%02d", idx + 1);
-    nw4r::lyt::Pane* pane1 = mpLayout1->GetRootPane()->FindPaneByName(buf, true);
-    nw4r::lyt::Pane* pane2 = mpLayout1->GetRootPane()->FindPaneByName("nul_proportion", true);
-    nw4r::math::VEC3 pos = ScalePaneWorldPos(pane1, pane2, mpLayout1->GetRootPane());
+    nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
+    nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(pane1, pane2, mpLayout->GetRootPane());
     mCursor.setRootPaneTranslate(&pos);
 }
 
@@ -636,7 +636,7 @@ void CArtsInfo::UpdateCursor() {
 // in r3, so callers (CArtsInfo::FmtRow05/802384F4) add it directly without an
 // explicit extsh (retail codegen).
 int CArtsInfo::GetStatId1C() {
-    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(mCharId);
     CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.getCurrentStats();
     return st->field_0x1C;
 }
@@ -647,7 +647,7 @@ int CArtsInfo::GetStatId1C() {
 // .text:0x16E8, size 0x38
 // a bl to the retail (unmangled) symbol, not an inlined vtable dispatch.
 int CArtsInfo::GetStatId20() {
-    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(mCharId);
     CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.getCurrentStats();
     return st->field_0x20;
 }
@@ -656,7 +656,7 @@ int CArtsInfo::GetStatId20() {
 // .text:0x1720, size 0x44
 // bl to the retail (unmangled) symbol, not an inlined vtable dispatch.
 int CArtsInfo::GetStatF10() {
-    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(mCharId);
     CArtsStatBlock* st = (CArtsStatBlock*)obj->mParam.getCurrentStats();
     return (int)st->field_0x10;
 }
@@ -668,7 +668,7 @@ int CArtsInfo::GetStatF10() {
 // result. Finally the result is capped at the row value from the 0x1d4 table (signed
 // compare).
 int CArtsInfo::GetEquipValue(int arg2) {
-    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(mCharId);
     s16 ids[6] = {obj->equip.items[5], obj->equip.items[0], obj->equip.items[1],
                   obj->equip.items[2], obj->equip.items[3], obj->equip.items[4]};
     u8 kinds[6] = {2, 4, 5, 6, 7, 8};
@@ -692,10 +692,10 @@ int CArtsInfo::GetEquipValue(int arg2) {
                     }
                 }
             } else {
-                CArtsItemInfo* p = (CArtsItemInfo*)CItem_initItemImplInstances(e)->getSlotGem(e, j);
-                if (p != 0) {
-                    if ((u32)arg2 == ((p->field_0x4 >> 4) & 0xfff)) {
-                        result += (s16)((p->field_0x0 >> 10) & 0x7ff);
+                CItemRec* gem = CItem_initItemImplInstances(e)->getSlotGem(e, j);
+                if (gem != 0) {
+                    if ((u32)arg2 == gem->mSlot.hi) {
+                        result += (s16)gem->mWord.mB;
                     }
                 }
             }
@@ -712,7 +712,7 @@ int CArtsInfo::GetEquipValue(int arg2) {
 // return: the caller's (float) conversion uses the signed xoris magic (retail
 // codegen).
 int CArtsInfo::GetSkill5C() {
-    cf::CActorParamStatusTable* obj = &CtrlObjectParam_GetCharEntry(field_0x54)->mStatusTable;
+    cf::CActorParamStatusTable* obj = &CtrlObjectParam_GetCharEntry(mCharId)->mStatusTable;
     if (obj->TestBit(0x5C) != 0) {
         return obj->SumValues(0x5C);
     }
@@ -721,7 +721,7 @@ int CArtsInfo::GetSkill5C() {
 
 // Skill id (0x2D) read from the character record.
 u32 CArtsInfo::GetSkill2D() {
-    cf::CActorParamStatusTable* obj = &CtrlObjectParam_GetCharEntry(field_0x54)->mStatusTable;
+    cf::CActorParamStatusTable* obj = &CtrlObjectParam_GetCharEntry(mCharId)->mStatusTable;
     if (obj->TestBit(0x2D) != 0) {
         return obj->SumValues(0x2D);
     }
@@ -729,14 +729,14 @@ u32 CArtsInfo::GetSkill2D() {
 }
 
 // CArtsInfo::GetGridA - arts list lookup: fetch two table entries keyed by arg3 (or
-// field_0x55 when arg3 is 0) and combine them into a grid offset: u16 first-entry + u8
+// mArtsId when arg3 is 0) and combine them into a grid offset: u16 first-entry + u8
 // second-entry * (arg2 - 1). The ternaries stay int so the u8 mask is emitted at the
 // call sites (retail: mr r0,r30 / clrlwi). u8 params: retail call sites mask the
 // level+1 argument (clrlwi 24) before the call.
 int CArtsInfo::GetGridA(u8 arg2, u8 arg3) {
-    int v1 = (arg3 != 0) ? arg3 : field_0x55;
+    int v1 = (arg3 != 0) ? arg3 : mArtsId;
     u16 a = BdatGetU16ByTableKey("pc_arts", "rate1", v1);
-    int v2 = (arg3 != 0) ? arg3 : field_0x55;
+    int v2 = (arg3 != 0) ? arg3 : mArtsId;
     u8 b = BdatGetU8ByTableKey("pc_arts", "grow_powl", v2);
     return a + b * (arg2 - 1);
 }
@@ -744,9 +744,9 @@ int CArtsInfo::GetGridA(u8 arg2, u8 arg3) {
 // CArtsInfo::GetGridB - arts list lookup: same shape as CArtsInfo::GetGridA but with
 // different string-table offsets (0x1e8/0x1ee).
 int CArtsInfo::GetGridB(u8 arg2, u8 arg3) {
-    int v1 = (arg3 != 0) ? arg3 : field_0x55;
+    int v1 = (arg3 != 0) ? arg3 : mArtsId;
     u16 a = BdatGetU16ByTableKey("pc_arts", "rate2", v1);
-    int v2 = (arg3 != 0) ? arg3 : field_0x55;
+    int v2 = (arg3 != 0) ? arg3 : mArtsId;
     u8 b = BdatGetU8ByTableKey("pc_arts", "grow_powh", v2);
     return a + b * (arg2 - 1);
 }
@@ -760,7 +760,7 @@ int CArtsInfo::GetGridB(u8 arg2, u8 arg3) {
 // scale2 * ((hp & 0xffff) * (skill + artLevel + 100)) masked to 16 bits.
 // Both int->float conversions use MWCC's s32 magic (xoris + pooled 2^52+2^31).
 int CArtsInfo::CalcDmg52() {
-    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(mCharId);
     s16 weapon = obj->equip.items[5];
     if (weapon != -1) {
         CItemData* e = CItem_kindPtr(2, weapon);
@@ -789,7 +789,7 @@ int CArtsInfo::CalcDmg52() {
 // CArtsInfo::CalcDmg52 but the name-row string offset is 0x205 and the HP
 // scale factor is 1.5f.
 int CArtsInfo::CalcDmg53() {
-    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(field_0x54);
+    cf::CtrlObjectParamEntry* obj = CtrlObjectParam_GetCharEntry(mCharId);
     s16 weapon = obj->equip.items[5];
     if (weapon != -1) {
         CItemData* e = CItem_kindPtr(2, weapon);
@@ -816,14 +816,14 @@ int CArtsInfo::CalcDmg53() {
 
 // CArtsInfo::GetSkill20C - arts skill string lookup
 // .text:0x1E00, size 0x5C
-// BdatGetU8Direct finds the row for field_0x50 in the "tagFS"
+// BdatGetU8Direct finds the row for mTagBdat in the "tagFS"
 // list; if present, BdatTouchStringCell formats the string (3rd arg = the row's
 // byte index, which retail keeps in r5 from the clrlwi mask). Result lives
 // in a local so MWCC hoists `li r30, 0` before the call and returns it via
 // r30 (same shape as CArtsInfo::GetSkillStr).
 char* CArtsInfo::GetSkill20C(u32 arg2) {
     char* result = 0;
-    u8 r = BdatGetU8Direct(field_0x50, "tagFS", arg2);
+    u8 r = BdatGetU8Direct(mTagBdat, "tagFS", arg2);
     if (r != 0) {
         result = BdatTouchStringCell("MNU_battle", "name", r);
     }
@@ -835,7 +835,7 @@ char* CArtsInfo::GetSkill20C(u32 arg2) {
 // hoists `li r30, 0` before the call and returns it via r30.
 char* CArtsInfo::GetSkillStr(u32 arg2) {
     char* result = 0;
-    u8 r = BdatGetU8Direct(field_0x50, "tagBS", arg2);
+    u8 r = BdatGetU8Direct(mTagBdat, "tagBS", arg2);
     if (r != 0) {
         result = BdatTouchStringCell("MNU_battle", "name", r);
     }
@@ -843,21 +843,21 @@ char* CArtsInfo::GetSkillStr(u32 arg2) {
 }
 
 // CArtsInfo::UpdateArtsRow - arts list entry update. Formats the current arts-row name
-// (BdatGetPtrDirect row lookup for field_0x50 at table 0x1ab) and the level string
+// (BdatGetPtrDirect row lookup for mTagBdat at table 0x1ab) and the level string
 // (arg3 + 2) into a buffer bound to the row pane on both layouts (layout 2 only when
-// field_0x56 < 0xA), then dispatches on the row id (BdatGetU8Direct lookup at 0x225,
+// mLevel < 0xA), then dispatches on the row id (BdatGetU8Direct lookup at 0x225,
 // masked to u8) to the per-arts text-update handlers. Row kinds start at 1 (kind 0 formats
 // nothing); handlers are named by kind, and FmtRow05 also serves 0x29-0x2B.
 
 void CArtsInfo::UpdateArtsRow(u8 arg2, u8 arg3) {
     char buf[32]; // sprintf at +0x8
-    char* s = BdatGetPtrDirect(field_0x50, "tagStr", arg2);
+    char* s = BdatGetPtrDirect(mTagBdat, "tagStr", arg2);
     sprintf(buf, "txt_para%02d", arg3 + 2);
-    LayoutSetTextBoxFmtValue(mpLayout1, buf, s, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxFmtValue(mpLayout2, buf, s, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, buf, s, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxFmtValue(mpNextLayout, buf, s, 0);
     }
-    u8 k = (u8)BdatGetU8Direct(field_0x50, "tagCALC", arg2);
+    u8 k = (u8)BdatGetU8Direct(mTagBdat, "tagCALC", arg2);
     switch (k) {
     case 0x01: FmtRow01(arg2, arg3); break;
     case 0x02: FmtRow02(arg2, arg3); break;
@@ -899,9 +899,9 @@ void CArtsInfo::UpdateArtsRow(u8 arg2, u8 arg3) {
     case 0x26: FmtRow26(arg2, arg3); break;
     case 0x27: FmtRow27(arg2, arg3); break;
     case 0x28: FmtRow28(arg2, arg3); break;
-    case 0x29: FmtRow05(arg2, arg3, (u8)(field_0x55 + 1)); break;
-    case 0x2A: FmtRow05(arg2, arg3, (u8)(field_0x55 + 2)); break;
-    case 0x2B: FmtRow05(arg2, arg3, (u8)(field_0x55 + 3)); break;
+    case 0x29: FmtRow05(arg2, arg3, (u8)(mArtsId + 1)); break;
+    case 0x2A: FmtRow05(arg2, arg3, (u8)(mArtsId + 2)); break;
+    case 0x2B: FmtRow05(arg2, arg3, (u8)(mArtsId + 3)); break;
     case 0x2C: FmtRow2C(arg2, arg3); break;
     default: break;
     }
@@ -911,7 +911,7 @@ void CArtsInfo::UpdateArtsRow(u8 arg2, u8 arg3) {
 // (base value scaled by the arts-skill lookups CArtsInfo::GetEquipValue(0x2d) and
 // CArtsInfo::GetSkill5C) into buf1, post-processes it (SjisDotToCommaEU +
 // CArtsInfo::DotToCommaDE), then pushes it onto both layouts (layout 2 only when
-// field_0x56 < 0xA). The base is a u8-keyed lookup scaled by
+// mLevel < 0xA). The base is a u8-keyed lookup scaled by
 // 0.1f when non-zero; the skill values are s32->float converted
 // with MWCC's xoris magic.
 void CArtsInfo::FmtRow01(u8 arg2, int arg3) {
@@ -919,7 +919,7 @@ void CArtsInfo::FmtRow01(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    u8 r = BdatGetU8ByTableKey("pc_arts", "cast", field_0x55);
+    u8 r = BdatGetU8ByTableKey("pc_arts", "cast", mArtsId);
     float d = (float)r;
     if (r != 0) {
         d *= 0.1f;
@@ -930,9 +930,9 @@ void CArtsInfo::FmtRow01(u8 arg2, int arg3) {
     SjisDotToCommaEU(buf1);
     DotToCommaDE(arg2, buf1);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
@@ -950,32 +950,32 @@ void CArtsInfo::FmtRow02(u8 arg2, int arg3) {
     char buf3[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    CtrlObjectParam_GetCharEntry(field_0x54)->getCurrentRowKey();
-    BdatGetU8ByTableKey("pc_arts", "idx", field_0x55);
-    u8 v = BdatGetU8ByTableKey("pc_arts", "recast", field_0x55);
-    u8 w = BdatGetU8ByTableKey("pc_arts", "glow_recast", field_0x55);
+    CtrlObjectParam_GetCharEntry(mCharId)->getCurrentRowKey();
+    BdatGetU8ByTableKey("pc_arts", "idx", mArtsId);
+    u8 v = BdatGetU8ByTableKey("pc_arts", "recast", mArtsId);
+    u8 w = BdatGetU8ByTableKey("pc_arts", "glow_recast", mArtsId);
     // Plain casts: MWCC pools the 2^52 / 2^52+2^31 correction constants in
     // this TU's .sdata2 in first-use order, as retail does.
     // fv/fw stay in saved FPRs across the calls (reused in the level-up
     // branch below); retail keeps them in f31/f30.
     float fv = (float)v;
     float fw = (float)w;
-    float cur = fv - 0.01f * ((float)(field_0x56 - 1) * (fv * fw));
+    float cur = fv - 0.01f * ((float)(mLevel - 1) * (fv * fw));
     sprintf(buf1, "%s%.1f%s", s1, cur, s2);
     SjisDotToCommaEU(buf1);
     DotToCommaDE(arg2, buf1);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
         // (int) cast: retail converts level with the s32 magic (xoris);
         // plain (float)u8 would use the shorter u32 magic.
-        float nxt = fv - 0.01f * ((float)(int)field_0x56 * (fv * fw));
+        float nxt = fv - 0.01f * ((float)(int)mLevel * (fv * fw));
         sprintf(buf3, "%s%.1f%s", s1, nxt, s2);
         SjisDotToCommaEU(buf3);
         DotToCommaDE(arg2, buf3);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf3, 0);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf3, 0);
         if (fv != nxt) {
-            PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
         }
     }
 }
@@ -995,18 +995,18 @@ void CArtsInfo::FmtRow03(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    s8 r = BdatGetS8ByTableKey("pc_arts", "tp", field_0x55);
+    s8 r = BdatGetS8ByTableKey("pc_arts", "tp", mArtsId);
     sprintf(buf1, "%s%d%s", s1, (s8)abs(r), s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
 // CArtsInfo::FmtRow04 - arts info text update. The first grid value (u16-keyed
 // lookup BdatGetU16ByTableKey at 0x26d) is converted to float and scaled by
-// 0.1f when non-zero, then overridden by the field_0x55
+// 0.1f when non-zero, then overridden by the mArtsId
 // arts-type switch (0x68/0x69/0x70 -> fixed constants); the second grid
 // value (u8-keyed lookup BdatGetU8ByTableKey at 0x275) is scaled the same way.
 // The displayed value is base + second*(level-1), post-processed and pushed
@@ -1018,14 +1018,14 @@ void CArtsInfo::FmtRow04(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    u16 v1 = BdatGetU16ByTableKey("pc_arts", "st_time", field_0x55);
+    u16 v1 = BdatGetU16ByTableKey("pc_arts", "st_time", mArtsId);
     float baseTime = (float)v1;
-    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_time", field_0x55);
+    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_time", mArtsId);
     float growTime = (float)v2;
     if (baseTime) {
         baseTime *= 0.1f;
     }
-    switch (field_0x55) {
+    switch (mArtsId) {
     case 0x68:
         baseTime = 20.0f;
         break;
@@ -1041,20 +1041,20 @@ void CArtsInfo::FmtRow04(u8 arg2, int arg3) {
     if (growTime) {
         growTime *= 0.1f;
     }
-    float cur = baseTime + growTime * (float)(field_0x56 - 1);
+    float cur = baseTime + growTime * (float)(mLevel - 1);
     sprintf(buf1, "%s%.1f%s", s1, cur, s2);
     SjisDotToCommaEU(buf1);
     DotToCommaDE(arg2, buf1);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        float nxt = baseTime + growTime * (float)(int)field_0x56;
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        float nxt = baseTime + growTime * (float)(int)mLevel;
         sprintf(buf1, "%s%.1f%s", s1, nxt, s2);
         SjisDotToCommaEU(buf1);
         DotToCommaDE(arg2, buf1);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
         }
     }
 }
@@ -1072,8 +1072,8 @@ void CArtsInfo::FmtRow05(u8 arg2, int arg3, u8 arg4) {
     GetSkill20C(arg2);
     GetSkillStr(arg2);
     int stat = GetStatId1C();
-    int g1 = GetGridA(field_0x56, arg4);
-    int g2 = GetGridB(field_0x56, arg4);
+    int g1 = GetGridA(mLevel, arg4);
+    int g2 = GetGridB(mLevel, arg4);
     int m1 = CalcDmg52();
     int m2 = CalcDmg53();
     if (m1 > m2) m1 = m2;
@@ -1083,17 +1083,17 @@ void CArtsInfo::FmtRow05(u8 arg2, int arg3, u8 arg4) {
     sprintf(buf1, "%d%s%d", v1, str, v2);
     level = arg3 + 2;
     sprintf(buf2, "txt_value%02d_02", level);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        int g1n = GetGridA(field_0x56 + 1, arg4);
-        int g2n = GetGridB(field_0x56 + 1, arg4);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        int g1n = GetGridA(mLevel + 1, arg4);
+        int g2n = GetGridB(mLevel + 1, arg4);
         v1n = RoundHalfAway0((float)(0.01f * (float)(g1n * (m1 + stat))));
         v2n = RoundHalfAway0((float)(0.01f * (float)(g2n * (m2 + stat))));
         char* str2 = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(buf1, "%d%s%d", v1n, str2, v2n);
         sprintf(buf2, "txt_value%02d_02", level);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
-        PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
+        PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
 
@@ -1112,8 +1112,8 @@ void CArtsInfo::FmtRow06(u8 arg2, int arg3) {
     GetSkill20C(arg2);
     GetSkillStr(arg2);
     int stat = GetStatId20();
-    int g1 = GetGridA(field_0x56, 0);
-    int g2 = GetGridB(field_0x56, 0);
+    int g1 = GetGridA(mLevel, 0);
+    int g2 = GetGridB(mLevel, 0);
     int m1 = CalcDmg52();
     int m2 = CalcDmg53();
     if (m1 > m2) m1 = m2;
@@ -1123,17 +1123,17 @@ void CArtsInfo::FmtRow06(u8 arg2, int arg3) {
     sprintf(buf1, "%d%s%d", v1, str, v2);
     level = arg3 + 2;
     sprintf(buf2, "txt_value%02d_02", level);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        int g1n = GetGridA(field_0x56 + 1, 0);
-        int g2n = GetGridB(field_0x56 + 1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        int g1n = GetGridA(mLevel + 1, 0);
+        int g2n = GetGridB(mLevel + 1, 0);
         v1 = RoundHalfAway0(0.01f * (float)(g1n * (m1 + stat)));
         v2 = RoundHalfAway0(0.01f * (float)(g2n * (m2 + stat)));
         char* str2 = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(buf1, "%d%s%d", v1, str2, v2);
         sprintf(buf2, "txt_value%02d_02", level);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
-        PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
+        PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
 
@@ -1153,8 +1153,8 @@ void CArtsInfo::FmtRow07(u8 arg2, int arg3) {
     GetSkill20C(arg2);
     GetSkillStr(arg2);
     int stat = GetStatId1C();
-    int g1 = GetGridA(field_0x56, 0);
-    int g2 = GetGridB(field_0x56, 0);
+    int g1 = GetGridA(mLevel, 0);
+    int g2 = GetGridB(mLevel, 0);
     int m1 = CalcDmg52();
     int m2 = CalcDmg53();
     if (m1 > m2) m1 = m2;
@@ -1162,9 +1162,9 @@ void CArtsInfo::FmtRow07(u8 arg2, int arg3) {
     int v1 = RoundHalfAway0(0.01f * (float)(g1 * s));
     int t = m2 + stat;
     int v2 = RoundHalfAway0(0.01f * (float)(g2 * t));
-    u8 v3 = BdatGetU8ByTableKey("pc_arts", "st_val", field_0x55);
-    BdatGetU16ByTableKey("pc_arts", "st_time", field_0x55);
-    BdatGetU16ByTableKey("pc_arts", "st_itv", field_0x55);
+    u8 v3 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
+    BdatGetU16ByTableKey("pc_arts", "st_time", mArtsId);
+    BdatGetU16ByTableKey("pc_arts", "st_itv", mArtsId);
     v1 = RoundHalfAway0(0.01f * (float)(v1 * v3));
     int a = GetEquipValue(0x49);
     int value1 = v1 + RoundHalfAway0(0.01f * (float)(v1 * a));
@@ -1175,10 +1175,10 @@ void CArtsInfo::FmtRow07(u8 arg2, int arg3) {
     sprintf(buf1, "%d%s%d", value1, str, value2);
     int level = arg3 + 2;
     sprintf(buf2, "txt_value%02d_02", level);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        int g1n = GetGridA(field_0x56 + 1, 0);
-        int g2n = GetGridB(field_0x56 + 1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        int g1n = GetGridA(mLevel + 1, 0);
+        int g2n = GetGridB(mLevel + 1, 0);
         int v1n = RoundHalfAway0(0.01f * (float)(g1n * s));
         int v2n = RoundHalfAway0(0.01f * (float)(g2n * t));
         v1n = RoundHalfAway0(0.01f * (float)(v1n * v3));
@@ -1190,14 +1190,14 @@ void CArtsInfo::FmtRow07(u8 arg2, int arg3) {
         char* str2 = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(buf1, "%d%s%d", value1n, str2, value2n);
         sprintf(buf2, "txt_value%02d_02", level);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
-        PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
+        PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
 
 // CArtsInfo::FmtRow08 - arts info text update. Same stat+min(damage1,damage2)
 // grid shape as CArtsInfo::FmtRow06 (CArtsInfo::GetStatId20 stat, CArtsInfo::GetGridA/8023719C
-// offsets), then the grids are scaled by a field_0x55 arts-type base
+// offsets), then the grids are scaled by a mArtsId arts-type base
 // (BdatGetU8ByTableKey at 0x289, overridden by the 0x68/0x69/0x70 switch to fixed
 // 0x28/0x3c/0x64). A BdatGetU16ByTableKey lookup at 0x297 picks the arts lookup
 // key (CArtsInfo::GetEquipValue) used to add 0.5*v*lookup to each grid: 0x66 -> 0x49,
@@ -1216,15 +1216,15 @@ void CArtsInfo::FmtRow08(u8 arg2, int arg3) {
     GetSkill20C(arg2);
     GetSkillStr(arg2);
     int stat = GetStatId20();
-    int g1 = GetGridA(field_0x56, 0);
-    int g2 = GetGridB(field_0x56, 0);
+    int g1 = GetGridA(mLevel, 0);
+    int g2 = GetGridB(mLevel, 0);
     int m1 = CalcDmg52();
     int m2 = CalcDmg53();
     if (m1 > m2) m1 = m2;
     int v1 = RoundHalfAway0(0.01f * (float)(g1 * (m1 + stat)));
     int v2_0 = RoundHalfAway0(0.01f * (float)(g2 * (m2 + stat)));
-    u8 base = BdatGetU8ByTableKey("pc_arts", "st_val", field_0x55);
-    switch (field_0x55) {
+    u8 base = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
+    switch (mArtsId) {
     case 0x68:
         base = 0x28;
         break;
@@ -1237,7 +1237,7 @@ void CArtsInfo::FmtRow08(u8 arg2, int arg3) {
     }
     v1 = RoundHalfAway0(0.01f * (float)(v1 * base));
     int v2 = RoundHalfAway0(0.01f * (float)(v2_0 * base));
-    u32 k = BdatGetU16ByTableKey("pc_arts", "st_type", field_0x55);
+    u32 k = BdatGetU16ByTableKey("pc_arts", "st_type", mArtsId);
     if ((u16)k == 0x66) {
         v1 += RoundHalfAway0(0.01f * (float)(v1 * GetEquipValue(0x49)));
         v2 += RoundHalfAway0(0.01f * (float)(v2 * GetEquipValue(0x49)));
@@ -1255,15 +1255,15 @@ void CArtsInfo::FmtRow08(u8 arg2, int arg3) {
     sprintf(buf1, "%d%s%d", v1, str, v2);
     level = arg3 + 2;
     sprintf(buf2, "txt_value%02d_02", level);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        int g1n = GetGridA(field_0x56 + 1, 0);
-        int g2n = GetGridB(field_0x56 + 1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        int g1n = GetGridA(mLevel + 1, 0);
+        int g2n = GetGridB(mLevel + 1, 0);
         v1 = RoundHalfAway0(0.01f * (float)(g1n * (m1 + stat)));
         int v2n_0 = RoundHalfAway0(0.01f * (float)(g2n * (m2 + stat)));
         v1 = RoundHalfAway0(0.01f * (float)(v1 * base));
         v2n = RoundHalfAway0(0.01f * (float)(v2n_0 * base));
-        u32 k2 = BdatGetU16ByTableKey("pc_arts", "st_type", field_0x55);
+        u32 k2 = BdatGetU16ByTableKey("pc_arts", "st_type", mArtsId);
         if ((u16)k2 == 0x66) {
             v1 += RoundHalfAway0(0.01f * (float)(v1 * GetEquipValue(0x49)));
             v2n += RoundHalfAway0(0.01f * (float)(v2n * GetEquipValue(0x49)));
@@ -1280,8 +1280,8 @@ void CArtsInfo::FmtRow08(u8 arg2, int arg3) {
         char* str2 = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(buf1, "%d%s%d", v1, str2, v2n);
         sprintf(buf2, "txt_value%02d_02", level);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
-        PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
+        PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
 
@@ -1295,18 +1295,18 @@ void CArtsInfo::FmtRow09(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", field_0x55);
-    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", field_0x55);
-    u32 cur = v1 + v2 * (field_0x56 - 1);
+    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
+    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
+    u32 cur = v1 + v2 * (mLevel - 1);
     sprintf(buf1, "%s%d%s", s1, cur, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        u32 nxt = v1 + v2 * field_0x56;
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        u32 nxt = v1 + v2 * mLevel;
         sprintf(buf1, "%s%d%s", s1, nxt, s2);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
         }
     }
 }
@@ -1338,25 +1338,25 @@ void CArtsInfo::FmtRow0A(u8 arg2, int arg3) {
     GetSkill20C(arg2);
     GetSkillStr(arg2);
     int stat = GetStatId20();
-    int g1 = GetGridA(field_0x56, 0);
-    int g2 = GetGridB(field_0x56, 0);
+    int g1 = GetGridA(mLevel, 0);
+    int g2 = GetGridB(mLevel, 0);
     int v1 = RoundHalfAway0(0.01f * (float)(g1 * stat));
     int v2 = RoundHalfAway0(0.01f * (float)(g2 * stat));
     char* str = BdatTouchStringCell("MNU_battle", "name", 0x52);
     sprintf(buf1, "%d%s%d", v1, str, v2);
     level = arg3 + 2;
     sprintf(buf2, "txt_value%02d_02", level);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        int g1n = GetGridA(field_0x56 + 1, 0);
-        int g2n = GetGridB(field_0x56 + 1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        int g1n = GetGridA(mLevel + 1, 0);
+        int g2n = GetGridB(mLevel + 1, 0);
         int v1n = RoundHalfAway0(0.01f * (float)(g1n * stat));
         int v2n = RoundHalfAway0(0.01f * (float)(g2n * stat));
         char* str2 = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(buf1, "%d%s%d", v1n, str2, v2n);
         sprintf(buf2, "txt_value%02d_02", level);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
-        PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
+        PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
 
@@ -1371,21 +1371,21 @@ void CArtsInfo::FmtRow0B(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
     int stat = GetStatF10();
-    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", field_0x55);
-    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", field_0x55);
+    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
+    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
     int cur = (int)(0.01f * (float)(stat * 100));
-    int val1 = (int)(0.01f * (float)(cur * (v1 + v2 * (field_0x56 - 1))));
+    int val1 = (int)(0.01f * (float)(cur * (v1 + v2 * (mLevel - 1))));
     sprintf(buf1, "%s%d%s", s1, val1, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        v1 = BdatGetU8ByTableKey("pc_arts", "st_val", field_0x55);
-        v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", field_0x55);
-        int val2 = (int)(0.01f * (float)(cur * (v1 + v2 * field_0x56)));
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
+        v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
+        int val2 = (int)(0.01f * (float)(cur * (v1 + v2 * mLevel)));
         sprintf(buf1, "%s%d%s", s1, val2, s2);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         if (val1 != val2) {
-            PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
         }
     }
 }
@@ -1410,8 +1410,8 @@ void CArtsInfo::FmtRow0C(u8 arg2, int arg3) {
     GetSkill20C(arg2);
     GetSkillStr(arg2);
     int stat = GetStatF10();
-    int g1 = GetGridA(field_0x56, 0);
-    int g2 = GetGridB(field_0x56, 0);
+    int g1 = GetGridA(mLevel, 0);
+    int g2 = GetGridB(mLevel, 0);
     // (float)(int) casts emit MWCC's 0x4330-magic stack-slot conversion
     // (lis 0x4330 hoisted into the prologue, xoris'd low word per site).
     int x1 = RoundHalfAway0(0.01f * (float)(stat * 100));
@@ -1421,17 +1421,17 @@ void CArtsInfo::FmtRow0C(u8 arg2, int arg3) {
     sprintf(buf1, "%d%s%d", x2, str, x3);
     level = arg3 + 2;
     sprintf(buf2, "txt_value%02d_02", level);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        int g1n = GetGridA(field_0x56 + 1, 0);
-        int g2n = GetGridB(field_0x56 + 1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        int g1n = GetGridA(mLevel + 1, 0);
+        int g2n = GetGridB(mLevel + 1, 0);
         int x2n = RoundHalfAway0(0.01f * (float)(x1 * g1n));
         int x3n = RoundHalfAway0(0.01f * (float)(x1 * g2n));
         char* str2 = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(buf1, "%d%s%d", x2n, str2, x3n);
         sprintf(buf2, "txt_value%02d_02", level);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
-        PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
+        PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
 
@@ -1451,23 +1451,23 @@ void CArtsInfo::FmtRow0D(u8 arg2, int arg3) {
     u32 grid2;
     GetSkill20C(arg2);
     GetSkillStr(arg2);
-    grid1 = GetGridA(field_0x56, 0);
-    grid2 = GetGridB(field_0x56, 0);
+    grid1 = GetGridA(mLevel, 0);
+    grid2 = GetGridB(mLevel, 0);
     char* str = BdatTouchStringCell("MNU_battle", "name", 0x52);
     sprintf(buf1, "%d%s%d", grid1, str, grid2);
     // Eager intermediate forces the addi next to sprintf1 like retail
     // (addi r30, r30, 2).
     level = arg3 + 2;
     sprintf(buf2, "txt_value%02d_02", level);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        g1n = GetGridA(field_0x56 + 1, 0);
-        g2n = GetGridB(field_0x56 + 1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        g1n = GetGridA(mLevel + 1, 0);
+        g2n = GetGridB(mLevel + 1, 0);
         char* str2 = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(buf1, "%d%s%d", g1n, str2, g2n);
         sprintf(buf2, "txt_value%02d_02", level);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
-        PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
+        PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
     }
 }
 
@@ -1479,18 +1479,18 @@ void CArtsInfo::FmtRow0E(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", field_0x55);
-    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", field_0x55);
-    u32 cur = v1 + v2 * (field_0x56 - 1);
+    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
+    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
+    u32 cur = v1 + v2 * (mLevel - 1);
     sprintf(buf1, "%s%d%s", s1, cur, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        u32 nxt = v1 + v2 * field_0x56;
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        u32 nxt = v1 + v2 * mLevel;
         sprintf(buf1, "%s%d%s", s1, nxt, s2);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
         }
     }
 }
@@ -1503,18 +1503,18 @@ void CArtsInfo::FmtRow0F(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", field_0x55);
-    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", field_0x55);
-    u32 cur = v1 + v2 * (field_0x56 - 1);
+    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
+    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
+    u32 cur = v1 + v2 * (mLevel - 1);
     sprintf(buf1, "%s%d%s", s1, cur, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        u32 nxt = v1 + v2 * field_0x56;
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        u32 nxt = v1 + v2 * mLevel;
         sprintf(buf1, "%s%d%s", s1, nxt, s2);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
         }
     }
 }
@@ -1527,18 +1527,18 @@ void CArtsInfo::FmtRow10(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", field_0x55);
-    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", field_0x55);
-    u32 cur = (v1 + v2 * (field_0x56 - 1)) * 10;
+    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
+    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
+    u32 cur = (v1 + v2 * (mLevel - 1)) * 10;
     sprintf(buf1, "%s%d%s", s1, cur, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        u32 nxt = (v1 + v2 * field_0x56) * 10;
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        u32 nxt = (v1 + v2 * mLevel) * 10;
         sprintf(buf1, "%s%d%s", s1, nxt, s2);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
         }
     }
 }
@@ -1562,27 +1562,27 @@ void CArtsInfo::FmtRow11(u8 arg2, int arg3) {
     // The plain casts reproduce retail's conversion schedule
     // ([0x43300000, v] lfd/fsubs via the pooled correction constants).
     float fb;
-    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", field_0x55);
+    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
     float fa = (float)v1;
-    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", field_0x55);
+    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
     fb = (float)v2;
     if (fa) {
         fa *= 0.1f;
     }
-    float cur = fa + 0.1f * (fb * (float)(field_0x56 - 1));
+    float cur = fa + 0.1f * (fb * (float)(mLevel - 1));
     sprintf(buf1, "%s%.1f%s", s1, cur, s2);
     SjisDotToCommaEU(buf1);
     DotToCommaDE(arg2, buf1);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        float nxt = fa + 0.1f * (fb * (float)(int)field_0x56);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        float nxt = fa + 0.1f * (fb * (float)(int)mLevel);
         sprintf(buf1, "%s%.1f%s", s1, nxt, s2);
         SjisDotToCommaEU(buf1);
         DotToCommaDE(arg2, buf1);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
         }
     }
 }
@@ -1590,19 +1590,19 @@ void CArtsInfo::FmtRow11(u8 arg2, int arg3) {
 
 // CArtsInfo::FmtRow12 - arts info text update. Formats the arts skill name and a
 // byte-keyed table value (BdatGetU8ByTableKey) into buf1, the level string into
-// buf2, then pushes both onto the layouts (layout 2 only when field_0x56
+// buf2, then pushes both onto the layouts (layout 2 only when mLevel
 // < 0xA). Same shape as CArtsInfo::FmtRow19 but the 3rd sprintf arg is a lookup.
 void CArtsInfo::FmtRow12(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    u8 r = BdatGetU8ByTableKey("pc_arts", "st_val", field_0x55);
+    u8 r = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
     sprintf(buf1, "%s%d%s", s1, r, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
@@ -1616,17 +1616,17 @@ void CArtsInfo::FmtRow13(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    u8 r = BdatGetU8ByTableKey("pc_arts", "st_val2", field_0x55);
-    u32 cur = (u32)(0.5f * (float)field_0x56 + (float)r);
+    u8 r = BdatGetU8ByTableKey("pc_arts", "st_val2", mArtsId);
+    u32 cur = (u32)(0.5f * (float)mLevel + (float)r);
     sprintf(buf1, "%s%d%s", s1, cur, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        u32 nxt = (u32)(0.5f * (float)(field_0x56 + 1) + (float)r);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        u32 nxt = (u32)(0.5f * (float)(mLevel + 1) + (float)r);
         sprintf(buf1, "%s%d%s", s1, nxt, s2);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
         }
     }
 }
@@ -1639,12 +1639,12 @@ void CArtsInfo::FmtRow14(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val1", field_0x55);
+    s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val1", mArtsId);
     sprintf(buf1, "%s%d%s", s1, r, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
@@ -1656,18 +1656,18 @@ void CArtsInfo::FmtRow15(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val1", field_0x55);
+    s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val1", mArtsId);
     sprintf(buf1, "%s%d%s", s1, r, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
 // CArtsInfo::FmtRow16 - arts info text update. Formats the arts skill name and the
 // doubled stat id (CArtsInfo::GetStatId20) into buf1, the level string into buf2,
-// then pushes both onto the layouts (layout 2 only when field_0x56 < 0xA).
+// then pushes both onto the layouts (layout 2 only when mLevel < 0xA).
 void CArtsInfo::FmtRow16(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
@@ -1676,9 +1676,9 @@ void CArtsInfo::FmtRow16(u8 arg2, int arg3) {
     int id = GetStatId20();
     sprintf(buf1, "%s%d%s", s1, id << 1, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
@@ -1690,12 +1690,12 @@ void CArtsInfo::FmtRow17(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    u8 r = BdatGetU8ByTableKey("pc_arts", "st_val", field_0x55);
+    u8 r = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
     sprintf(buf1, "%s%d%s", s1, r, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
@@ -1707,7 +1707,7 @@ void CArtsInfo::FmtRow18(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val1", field_0x55);
+    s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val1", mArtsId);
     // MWCC s32->f32 magic (retail: extsh + 0x4330/xoris/lfd/fsubs, no frsp).
     float d = (float)r;
     if (r != 0) {
@@ -1717,15 +1717,15 @@ void CArtsInfo::FmtRow18(u8 arg2, int arg3) {
     SjisDotToCommaEU(buf1);
     DotToCommaDE(arg2, buf1);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
 // CArtsInfo::FmtRow19 - arts info text update. Formats two strings (arts skill
 // names + level) and pushes them onto both layouts (layout 2 only when
-// field_0x56 < 0xA).
+// mLevel < 0xA).
 // Shadowed locals keep the retail register mapping (arg2->r31, artsInfo->r28);
 // the residual 2-instruction reg swap is the entry param-save order
 // (retail copies r4->r31 before r3->r28; see CArtsInfo::FmtRow0A). Witness-blocked
@@ -1736,20 +1736,20 @@ void CArtsInfo::FmtRow19(u8 arg2, int arg3) {
     char* s1 = GetSkill20C(arg2);
     sprintf(buf1, "%s%d%s", s1, 5, GetSkillStr(arg2));
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
 // CArtsInfo::FmtRow1A - arts info text update. Formats the skill name, a double
 // constant and the second skill string into buf1, post-processes it
 // (SjisDotToCommaEU) and hands it to CArtsInfo::DotToCommaDE before the usual
-// level-string + dual-layout push (layout 2 only when field_0x56 < 0xA).
+// level-string + dual-layout push (layout 2 only when mLevel < 0xA).
 // CArtsInfo::FmtRow1A - arts info text update. Formats the skill name, a double
 // constant and the second skill string into buf1, post-processes it
 // (SjisDotToCommaEU) and hands it to CArtsInfo::DotToCommaDE before the usual
-// level-string + dual-layout push (layout 2 only when field_0x56 < 0xA).
+// level-string + dual-layout push (layout 2 only when mLevel < 0xA).
 // Residual 2-instruction reg swap is the retail entry param-save order:
 // retail copies r4 before r3; MWCC invariantly emits the param-1 (r3) copy
 // first (same ABI-boundary artifact as CMenuShopSell MenuShopSellCopyData).
@@ -1762,9 +1762,9 @@ void CArtsInfo::FmtRow1A(u8 arg2, int arg3) {
     SjisDotToCommaEU(buf1);
     DotToCommaDE(arg2, buf1);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
@@ -1776,15 +1776,15 @@ void CArtsInfo::FmtRow1B(u8 arg2, int arg3) {
     char* s2 = GetSkillStr(arg2);
     sprintf(buf1, "%s%d%s", s1, 25, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
 // CArtsInfo::FmtRow1C - arts info text update with fixed level 25 (same shape as
 // CArtsInfo::FmtRow1B). Formats the arts skill name/level strings and pushes them
-// onto both layouts (layout 2 only when field_0x56 < 0xA).
+// onto both layouts (layout 2 only when mLevel < 0xA).
 void CArtsInfo::FmtRow1C(u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
@@ -1792,9 +1792,9 @@ void CArtsInfo::FmtRow1C(u8 arg2, int arg3) {
     char* s2 = GetSkillStr(arg2);
     sprintf(buf1, "%s%d%s", s1, 25, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
@@ -1806,9 +1806,9 @@ void CArtsInfo::FmtRow1D(u8 arg2, int arg3) {
     char* s2 = GetSkillStr(arg2);
     sprintf(buf1, "%s%d%s", s1, 50, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
@@ -1820,9 +1820,9 @@ void CArtsInfo::FmtRow1E(u8 arg2, int arg3) {
     char* s2 = GetSkillStr(arg2);
     sprintf(buf1, "%s%d%s", s1, 100, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
@@ -1837,9 +1837,9 @@ void CArtsInfo::FmtRow1F(u8 arg2, int arg3) {
     SjisDotToCommaEU(buf1);
     DotToCommaDE(arg2, buf1);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
@@ -1853,9 +1853,9 @@ void CArtsInfo::FmtRow20(u8 arg2, int arg3) {
     char* s2 = GetSkillStr(arg2);
     sprintf(buf1, "%s%d%s", s1, 50, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
@@ -1871,9 +1871,9 @@ void CArtsInfo::FmtRow21(u8 arg2, int arg3) {
     char* s2 = GetSkillStr(arg2);
     sprintf(buf1, "%s%d%s", s1, 2, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
@@ -1890,24 +1890,24 @@ void CArtsInfo::FmtRow22(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", field_0x55);
+    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
     float fa = (float)v1;
-    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", field_0x55);
+    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
     float fb = (float)v2;
-    float cur = 1.0f + (0.1f * fa + fb * (float)(field_0x56 - 1));
+    float cur = 1.0f + (0.1f * fa + fb * (float)(mLevel - 1));
     sprintf(buf1, "%s%.1f%s", s1, cur, s2);
     SjisDotToCommaEU(buf1);
     DotToCommaDE(arg2, buf1);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        float nxt = 1.0f + (0.1f * fa + fb * (float)(int)field_0x56);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        float nxt = 1.0f + (0.1f * fa + fb * (float)(int)mLevel);
         sprintf(buf1, "%s%.1f%s", s1, nxt, s2);
         SjisDotToCommaEU(buf1);
         DotToCommaDE(arg2, buf1);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
         }
     }
 }
@@ -1919,12 +1919,12 @@ void CArtsInfo::FmtRow23(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    u8 r = BdatGetU8ByTableKey("pc_arts", "st_val2", field_0x55);
+    u8 r = BdatGetU8ByTableKey("pc_arts", "st_val2", mArtsId);
     sprintf(buf1, "%s%d%s", s1, r, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
@@ -1939,18 +1939,18 @@ void CArtsInfo::FmtRow24(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", field_0x55);
-    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", field_0x55);
-    u32 cur = v1 + v2 * (field_0x56 - 1);
+    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
+    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
+    u32 cur = v1 + v2 * (mLevel - 1);
     sprintf(buf1, "%s%d%s", s1, cur, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        u32 nxt = v1 + v2 * field_0x56;
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        u32 nxt = v1 + v2 * mLevel;
         sprintf(buf1, "%s%d%s", s1, nxt, s2);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
         }
     }
 }
@@ -1958,7 +1958,7 @@ void CArtsInfo::FmtRow24(u8 arg2, int arg3) {
 // CArtsInfo::FmtRow25 - arts info text update. Two byte-keyed lookups
 // (BdatGetU8ByTableKey at 0x289/0x29f) are called and their results discarded
 // (retail keeps the bl's but never materializes the return values), then the
-// arts level (field_0x56) is formatted. On level-up (< 0xA) the level+1
+// arts level (mLevel) is formatted. On level-up (< 0xA) the level+1
 // string replaces buf1 on layout 2 and the colour-pair helper runs when the
 // two level values differ.
 void CArtsInfo::FmtRow25(u8 arg2, int arg3) {
@@ -1966,18 +1966,18 @@ void CArtsInfo::FmtRow25(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    BdatGetU8ByTableKey("pc_arts", "st_val", field_0x55);
-    BdatGetU8ByTableKey("pc_arts", "grow_st_val", field_0x55);
-    u32 level = field_0x56;
+    BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
+    BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
+    u32 level = mLevel;
     sprintf(buf1, "%s%d%s", s1, level, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        u32 nxt = field_0x56 + 1;
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        u32 nxt = mLevel + 1;
         sprintf(buf1, "%s%d%s", s1, nxt, s2);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         if (level != nxt) {
-            PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
         }
     }
 }
@@ -1995,9 +1995,9 @@ void CArtsInfo::FmtRow26(u8 arg2, int arg3) {
     SjisDotToCommaEU(buf1);
     DotToCommaDE(arg2, buf1);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
@@ -2011,20 +2011,20 @@ void CArtsInfo::FmtRow27(u8 arg2, int arg3) {
     GetSkillStr(arg2);
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
-    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", field_0x55);
-    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", field_0x55);
-    u32 cur = v1 + v2 * (field_0x56 - 1);
+    u8 v1 = BdatGetU8ByTableKey("pc_arts", "st_val", mArtsId);
+    u8 v2 = BdatGetU8ByTableKey("pc_arts", "grow_st_val", mArtsId);
+    u32 cur = v1 + v2 * (mLevel - 1);
     char* str = BdatTouchStringCell("MNU_battle", "name", 0x52);
     sprintf(buf1, "%d%s%d", 5, str, cur);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        u32 nxt = v1 + v2 * field_0x56;
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        u32 nxt = v1 + v2 * mLevel;
         char* str2 = BdatTouchStringCell("MNU_battle", "name", 0x52);
         sprintf(buf1, "%d%s%d", 5, str2, nxt);
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
         if (cur != nxt) {
-            PaneMatSetTevColorsByName(mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
+            PaneMatSetTevColorsByName(mpNextLayout, buf2, &sArtsChangeColorA, &sArtsChangeColorB);
         }
     }
 }
@@ -2038,16 +2038,16 @@ void CArtsInfo::FmtRow28(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val1", field_0x55);
+    s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val1", mArtsId);
     // MWCC s32->f32 magic (retail: extsh + 0x4330/xoris/lfd/fsubs, no frsp).
     float d = (float)r;
     sprintf(buf1, "%s%.1f%s", s1, d, s2);
     SjisDotToCommaEU(buf1);
     DotToCommaDE(arg2, buf1);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
@@ -2058,24 +2058,24 @@ void CArtsInfo::FmtRow2C(u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = GetSkill20C(arg2);
     char* s2 = GetSkillStr(arg2);
-    s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val2", field_0x55);
+    s16 r = BdatGetS16ByTableKey("pc_arts", "sp_val2", mArtsId);
     sprintf(buf1, "%s%d%s", s1, r, s2);
     sprintf(buf2, "txt_value%02d_02", arg3 + 2);
-    LayoutSetTextBoxText(mpLayout1, buf2, buf1, 0);
-    if (field_0x56 < 0xA) {
-        LayoutSetTextBoxText(mpLayout2, buf2, buf1, 0);
+    LayoutSetTextBoxText(mpLayout, buf2, buf1, 0);
+    if (mLevel < 0xA) {
+        LayoutSetTextBoxText(mpNextLayout, buf2, buf1, 0);
     }
 }
 
 // CArtsInfo::DotToCommaDE - German-language arts text post-processing. Only runs when
-// the system language is 5 (German) and the row id for field_0x50 in the 0x20c table
+// the system language is 5 (German) and the row id for mTagBdat in the 0x20c table
 // is 0x4f. Replaces '.' with ',' and skips the second byte of double-byte (Shift-JIS)
 // characters so byte counts stay aligned.
 void CArtsInfo::DotToCommaDE(u32 arg2, char* str) {
     u8 lang = CDeviceSC::getLanguage();
     if (lang != 5) return;
 
-    u8 r = BdatGetU8Direct(field_0x50, "tagFS", arg2);
+    u8 r = BdatGetU8Direct(mTagBdat, "tagFS", arg2);
     if (r != 0x4f) return;
 
     int len = strlen(str);
@@ -2092,20 +2092,20 @@ void CArtsInfo::DotToCommaDE(u32 arg2, char* str) {
     }
 }
 
-void CArtsInfo::setField54(u8 val) { field_0x54 = val; }
+void CArtsInfo::setField54(u8 val) { mCharId = val; }
 
-void CArtsInfo::setField55(u8 val) { field_0x55 = val; }
+void CArtsInfo::setField55(u8 val) { mArtsId = val; }
 
-void CArtsInfo::setField56(u8 val) { field_0x56 = val; }
+void CArtsInfo::setField56(u8 val) { mLevel = val; }
 
-void CArtsInfo::setField58(u16 val) { field_0x58 = val; }
+void CArtsInfo::setField58(u16 val) { mNeedAp = val; }
 
 u32 CArtsInfo::getField5A() {
-    return field_0x5A == 0;
+    return mCursorIndex == 0;
 }
 
 int CArtsInfo::isField44GE6() {
-    int field = field_0x44;
+    int field = mState;
     return field >= 6 ? 1 : 0;
 }
 
@@ -2113,15 +2113,15 @@ int CArtsInfo::isField44GE6() {
 // layout have been loaded. The two request flags are the low bytes at +0x40
 // and +0x48; retail stores the same literal 1 to both.
 void CArtsInfo::Refresh() {
-    if (mpLayout1 == nullptr || field_0x4C == 0 || field_0x50 == 0) {
+    if (mpLayout == nullptr || mArtsBdat == 0 || mTagBdat == 0) {
         return;
     }
-    field_0x48 = 1;
-    field_0x40 = 1;
+    mReady = 1;
+    mLoaded = 1;
 }
 
 // Retail OnFileEvent: layout-archive loader + state-2 message handler.
-// Branch 1 (event handle == field_0x14, i.e. the arts arc finished loading):
+// Branch 1 (event handle == mArcFile, i.e. the arts arc finished loading):
 // creates the MEM2 region, attaches the arc to a fresh resource accessor,
 // builds layout1 (+4 anims) and layout2 (+2 anims), binds the device font
 // into both root panes, seeds panes from the language string, sets message
@@ -2129,64 +2129,64 @@ void CArtsInfo::Refresh() {
 // snapshots the two colour pairs into the sbss globals, builds the embedded
 // cursor from a temp CCur18, runs the layout setup pass, then frees the
 // region and returns 1.
-// Branch 2 (event handle == field_0x18, the message bdat file): routes the
+// Branch 2 (event handle == mBdatFile, the message bdat file): routes the
 // loaded data into CBdat, resolves the two FP table entries named by the
-// string table, calls the split1 reset stub, clears field_0x18, returns 1.
+// string table, calls the split1 reset stub, clears mBdatFile, returns 1.
 bool CArtsInfo::OnFileEvent(CEventFile* event) {
-    if ((u32)field_0x14 == (u32)event->mFileHandle) {
+    if (mArcFile == event->mFileHandle) {
         mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(),
                                 0x18000, "CArtsInfo", 0);
         CLayoutRegionScope host(&mMemRegion);
-        // NOTE: accessor is re-read from field_0x1C at every use (retail
+        // NOTE: accessor is re-read from mArcResAcc at every use (retail
         // never caches it in a saved register).
-        CFileHandle* fh = (CFileHandle*)field_0x14;
+        CFileHandle* fh = mArcFile;
         u8* arcData = static_cast<u8*>(fh->getData());
         mtl::MemManager::setMemInitFlag(false);
-        field_0x1C = (int)CLibLayout::createArcResourceAccessor();
-        ((nw4r::lyt::ArcResourceAccessor*)field_0x1C)->Attach(arcData, "arc");
+        mArcResAcc = CLibLayout::createArcResourceAccessor();
+        mArcResAcc->Attach(arcData, "arc");
 
-        buildLayout(&mpLayout1, (nw4r::lyt::ArcResourceAccessor*)field_0x1C, "mf15_arts30_set_inf.brlyt");
-        bindLayoutAnimTransform(mpLayout1, &mpAnimTrans1, (nw4r::lyt::ArcResourceAccessor*)field_0x1C, "mf15_arts30_set_inf_in.brlan");
-        bindLayoutAnimTransform(mpLayout1, &mpAnimTrans2, (nw4r::lyt::ArcResourceAccessor*)field_0x1C, "mf15_arts30_set_inf_info_in.brlan");
-        bindLayoutAnimTransform(mpLayout1, &mpAnimTrans3, (nw4r::lyt::ArcResourceAccessor*)field_0x1C, "mf15_arts30_set_inf_lvup_out.brlan");
-        bindLayoutAnimTransform(mpLayout1, &mpAnimTrans4, (nw4r::lyt::ArcResourceAccessor*)field_0x1C, "mf15_arts30_set_inf_lvup_in.brlan");
+        buildLayout(&mpLayout, mArcResAcc, "mf15_arts30_set_inf.brlyt");
+        bindLayoutAnimTransform(mpLayout, &mAnimIn, mArcResAcc, "mf15_arts30_set_inf_in.brlan");
+        bindLayoutAnimTransform(mpLayout, &mAnimInfoIn, mArcResAcc, "mf15_arts30_set_inf_info_in.brlan");
+        bindLayoutAnimTransform(mpLayout, &mAnimLvupOut, mArcResAcc, "mf15_arts30_set_inf_lvup_out.brlan");
+        bindLayoutAnimTransform(mpLayout, &mAnimLvupIn, mArcResAcc, "mf15_arts30_set_inf_lvup_in.brlan");
 
-        nw4r::lyt::Pane* root1 = mpLayout1->GetRootPane();
+        nw4r::lyt::Pane* root1 = mpLayout->GetRootPane();
         IDeviceFontInfo* fontObj1 = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(root1, (const nw4r::ut::Font*)((u32)fontObj1->getFont()));
 
         nw4r::ut::PackedFont* font9C = getBattleFont02();
         if (font9C != 0) {
-            setLayoutTextBoxFont(mpLayout1, "txt_ap00", font9C);
-            setLayoutTextBoxFont(mpLayout1, "txt_ap", font9C);
-            setLayoutTextBoxFont(mpLayout1, "txt_value02_02", font9C);
-            setLayoutTextBoxFont(mpLayout1, "txt_value03_02", font9C);
-            setLayoutTextBoxFont(mpLayout1, "txt_value04_02", font9C);
-            setLayoutTextBoxFont(mpLayout1, "txt_value05_02", font9C);
-            setLayoutTextBoxFont(mpLayout1, "txt_value06_02", font9C);
-            setLayoutTextBoxFont(mpLayout1, "txt_value07_02", font9C);
-            setLayoutTextBoxFont(mpLayout1, "txt_value08_02", font9C);
-            setLayoutTextBoxFont(mpLayout1, "txt_value09_02", font9C);
-            setLayoutTextBoxFont(mpLayout1, "txt_value10_02", font9C);
-            setLayoutTextBoxFont(mpLayout1, "txt_value11_02", font9C);
+            setLayoutTextBoxFont(mpLayout, "txt_ap00", font9C);
+            setLayoutTextBoxFont(mpLayout, "txt_ap", font9C);
+            setLayoutTextBoxFont(mpLayout, "txt_value02_02", font9C);
+            setLayoutTextBoxFont(mpLayout, "txt_value03_02", font9C);
+            setLayoutTextBoxFont(mpLayout, "txt_value04_02", font9C);
+            setLayoutTextBoxFont(mpLayout, "txt_value05_02", font9C);
+            setLayoutTextBoxFont(mpLayout, "txt_value06_02", font9C);
+            setLayoutTextBoxFont(mpLayout, "txt_value07_02", font9C);
+            setLayoutTextBoxFont(mpLayout, "txt_value08_02", font9C);
+            setLayoutTextBoxFont(mpLayout, "txt_value09_02", font9C);
+            setLayoutTextBoxFont(mpLayout, "txt_value10_02", font9C);
+            setLayoutTextBoxFont(mpLayout, "txt_value11_02", font9C);
         }
-        mpLayout1->SetAnimationEnable(mpAnimTrans2, false);
-        mpLayout1->SetAnimationEnable(mpAnimTrans3, false);
-        mpLayout1->SetAnimationEnable(mpAnimTrans4, false);
-        mpLayout1->SetAnimationEnable(mpAnimTrans1, true);
-        mpLayout1->Animate(0);
+        mpLayout->SetAnimationEnable(mAnimInfoIn, false);
+        mpLayout->SetAnimationEnable(mAnimLvupOut, false);
+        mpLayout->SetAnimationEnable(mAnimLvupIn, false);
+        mpLayout->SetAnimationEnable(mAnimIn, true);
+        mpLayout->Animate(0);
 
         // Fixed caption textboxes (message panes keyed by arts type).
-        LayoutSetTextBoxFmtValue(mpLayout1, "txt_aptit",
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_aptit",
                       BdatTouchStringCell("MNU_battle", "name", 47), 0);
-        LayoutSetTextBoxFmtValue(mpLayout1, "txt_rd_ap",
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_rd_ap",
                       BdatTouchStringCell("MNU_battle", "name", 23), 0);
-        LayoutSetTextBoxFmtValue(mpLayout1, "txt_slct01",
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_slct01",
                       BdatTouchStringCell("MNU_battle", "name", 49), 0);
-        LayoutSetTextBoxFmtValue(mpLayout1, "txt_slct02",
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_slct02",
                       BdatTouchStringCell("MNU_battle", "name", 50), 0);
         char* closeText = BdatTouchStringCell("MNU_kyeassign", "help", 43);
-        LayoutSetTextBoxFmtValue(mpLayout1, "txt_close00", closeText, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", closeText, 0);
 
         // Message-detail textbox: pane name depends on the CFGameManager
         // query result.
@@ -2199,53 +2199,53 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
             BdatGetU16ByTableKey("MNU_kyeassign", detailPane, 43));
         TPLPalette* tpl = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource(0x74696d67, resName, 0);
         if (tpl != 0) {
-            PaneSetTexPaletteByName(mpLayout1, "pic_btn00", tpl);
+            PaneSetTexPaletteByName(mpLayout, "pic_btn00", tpl);
             u16 width = tpl->descriptorArray->textureHeader->width;
             u16 height = tpl->descriptorArray->textureHeader->height;
-            nw4r::lyt::Pane* btnPane = mpLayout1->GetRootPane()->FindPaneByName("pic_btn00", true);
+            nw4r::lyt::Pane* btnPane = mpLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
             if (btnPane != 0) {
                 nw4r::lyt::Size size((f32)width, (f32)height);
                 btnPane->SetSize(size);
             }
         }
 
-        buildLayout(&mpLayout2, (nw4r::lyt::ArcResourceAccessor*)field_0x1C, "mf15_arts30_set_inf.brlyt");
-        bindLayoutAnimTransform(mpLayout2, &mpAnimTrans5, (nw4r::lyt::ArcResourceAccessor*)field_0x1C, "mf15_arts30_set_inf_lvup_in.brlan");
-        bindLayoutAnimTransform(mpLayout2, &mpAnimTrans6, (nw4r::lyt::ArcResourceAccessor*)field_0x1C, "mf15_arts30_set_inf_lvup.brlan");
+        buildLayout(&mpNextLayout, mArcResAcc, "mf15_arts30_set_inf.brlyt");
+        bindLayoutAnimTransform(mpNextLayout, &mNextAnimLvupIn, mArcResAcc, "mf15_arts30_set_inf_lvup_in.brlan");
+        bindLayoutAnimTransform(mpNextLayout, &mNextAnimLvup, mArcResAcc, "mf15_arts30_set_inf_lvup.brlan");
 
-        nw4r::lyt::Pane* root2 = mpLayout2->GetRootPane();
+        nw4r::lyt::Pane* root2 = mpNextLayout->GetRootPane();
         IDeviceFontInfo* fontObj2 = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(root2,
                       (const nw4r::ut::Font*)((u32)fontObj2->getFont()));
 
         if (font9C != 0) {
-            setLayoutTextBoxFont(mpLayout2, "txt_value02_02", font9C);
-            setLayoutTextBoxFont(mpLayout2, "txt_value03_02", font9C);
-            setLayoutTextBoxFont(mpLayout2, "txt_value04_02", font9C);
-            setLayoutTextBoxFont(mpLayout2, "txt_value05_02", font9C);
-            setLayoutTextBoxFont(mpLayout2, "txt_value06_02", font9C);
-            setLayoutTextBoxFont(mpLayout2, "txt_value07_02", font9C);
-            setLayoutTextBoxFont(mpLayout2, "txt_value08_02", font9C);
-            setLayoutTextBoxFont(mpLayout2, "txt_value09_02", font9C);
-            setLayoutTextBoxFont(mpLayout2, "txt_value10_02", font9C);
-            setLayoutTextBoxFont(mpLayout2, "txt_value11_02", font9C);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value02_02", font9C);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value03_02", font9C);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value04_02", font9C);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value05_02", font9C);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value06_02", font9C);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value07_02", font9C);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value08_02", font9C);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value09_02", font9C);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value10_02", font9C);
+            setLayoutTextBoxFont(mpNextLayout, "txt_value11_02", font9C);
         }
-        mpLayout2->SetAnimationEnable(mpAnimTrans6, false);
-        mpLayout2->SetAnimationEnable(mpAnimTrans5, true);
-        mpLayout2->Animate(0);
+        mpNextLayout->SetAnimationEnable(mNextAnimLvup, false);
+        mpNextLayout->SetAnimationEnable(mNextAnimLvupIn, true);
+        mpNextLayout->Animate(0);
 
         // Detail panes on layout2: shift the info group to its fixed x
         // position, then hide each extra pane.
-        nw4r::lyt::Pane* pane = mpLayout2->GetRootPane()->FindPaneByName("nul_inf", true);
+        nw4r::lyt::Pane* pane = mpNextLayout->GetRootPane()->FindPaneByName("nul_inf", true);
         nw4r::math::VEC3 trans = pane->GetTranslate();
         trans.x = 476.0f;
         pane->SetTranslate(trans);
-        mpLayout2->GetRootPane()->FindPaneByName("pic_bl", true)->SetVisible(false);
-        mpLayout2->GetRootPane()->FindPaneByName("nul_arw", true)->SetVisible(false);
-        mpLayout2->GetRootPane()->FindPaneByName("txt_aptit", true)->SetVisible(false);
-        mpLayout2->GetRootPane()->FindPaneByName("txt_ap", true)->SetVisible(false);
-        mpLayout2->GetRootPane()->FindPaneByName("nul_meswin", true)->SetVisible(false);
-        pane = mpLayout2->GetRootPane()->FindPaneByName("txt_value02_02", true);
+        mpNextLayout->GetRootPane()->FindPaneByName("pic_bl", true)->SetVisible(false);
+        mpNextLayout->GetRootPane()->FindPaneByName("nul_arw", true)->SetVisible(false);
+        mpNextLayout->GetRootPane()->FindPaneByName("txt_aptit", true)->SetVisible(false);
+        mpNextLayout->GetRootPane()->FindPaneByName("txt_ap", true)->SetVisible(false);
+        mpNextLayout->GetRootPane()->FindPaneByName("nul_meswin", true)->SetVisible(false);
+        pane = mpNextLayout->GetRootPane()->FindPaneByName("txt_value02_02", true);
 
         // Snapshot the message pane's two vertex-colour pairs into the sbss
         // colour globals.
@@ -2262,20 +2262,20 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         mCursor.initLayout();
         this->BindAllPanes();
         this->Refresh();
-        field_0x14 = 0;
+        mArcFile = 0;
         mMemRegion.validateHeap();
         return 1;
     }
 
-    if ((u32)field_0x18 == (u32)event->mFileHandle) {
-        CFileHandle* fh2 = (CFileHandle*)field_0x18;
+    if (mBdatFile == event->mFileHandle) {
+        CFileHandle* fh2 = mBdatFile;
         u8* data = static_cast<u8*>(fh2->getData());
         CBdat::setBdatEntry(2, data);
-        field_0x4C = CBdat::getInstance()->getFP("MNU_arts");
-        field_0x50 = CBdat::getInstance()->getFP("MNU_arts_tag");
+        mArtsBdat = CBdat::getInstance()->getFP("MNU_arts");
+        mTagBdat = CBdat::getInstance()->getFP("MNU_arts_tag");
         // split1 refresh notification (retail bl at +0x678c)
         this->Refresh();
-        field_0x18 = 0;
+        mBdatFile = 0;
         return 1;
     }
     return 0;

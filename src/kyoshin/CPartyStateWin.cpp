@@ -350,7 +350,7 @@ void CPartyStateWin::StateRefresh() {
     if (mTitleHelp.func_801C4124() &&
         mPartyState.isPartyIdle() &&
         mModelDisp.getDoneFlag() &&
-        mEquipChange.GetSelWhenReady() &&
+        mEquipChange.IsReady() &&
         mSysWin.isReady()) {
         mModelDisp.teardownAll();
         char* name =
@@ -370,7 +370,7 @@ void CPartyStateWin::StateRefresh() {
 // Gate: when the help sub-object is idle and the +0x4150 window accepts
 // input, raise the +0x6BE4 state byte to 7.
 void CPartyStateWin::StateGateEquip() {
-    if (mTitleHelp.func_801C4124() && mEquipChange.IsActiveFlag())
+    if (mTitleHelp.func_801C4124() && mEquipChange.IsIdle())
         field_6BE4 = PARTY_STATE_EQUIP_INPUT;
 }
 
@@ -389,7 +389,7 @@ void CPartyStateWin::StateEquipInput() {
     if (field_6BE8 > 10.0f) {
         field_6BE8 = 10.0f;
     }
-    if (mEquipChange.IsActiveFlag() == 0) {
+    if (mEquipChange.IsIdle() == 0) {
         return;
     }
     cf::CfPadData* cfPad = cf::CfGameManager::getCfPadData();
@@ -437,7 +437,7 @@ void CPartyStateWin::StateEquipInput() {
                 mSysWin.applyKind(1);
                 mSysWin.openPhase1();
                 field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
-            } else if (mEquipChange.GetBoxTailByte() != 0) {
+            } else if (mEquipChange.IsEquipKept() != 0) {
                 u16 v = mEquipChange.GetEquippedResId(1);
                 if (v == 0x296 || v == 0x2A0) {
                     mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), 0);
@@ -447,7 +447,7 @@ void CPartyStateWin::StateEquipInput() {
                 }
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
-            if (mEquipChange.IsActiveFlag() == 0) {
+            if (mEquipChange.IsIdle() == 0) {
                 return;
             }
             if (mEquipChange.CheckBoxOpen() != 0) {
@@ -556,7 +556,7 @@ void CPartyStateWin::StateEquipInput() {
                 mSysWin.applyKind(1);
                 mSysWin.openPhase1();
                 field_6BE4 = PARTY_STATE_WAIT_SYSWIN;
-            } else if (mEquipChange.GetBoxTailByte() != 0) {
+            } else if (mEquipChange.IsEquipKept() != 0) {
                 u16 v = mEquipChange.GetEquippedResId(1);
                 if (v == 0x296 || v == 0x2A0) {
                     mSysWin.setKindContent(BdatTouchStringCell("MNU_item", "name", 0x8A), 0);
@@ -566,7 +566,7 @@ void CPartyStateWin::StateEquipInput() {
                 }
             }
         } else if ((cfPad->mPad.mPressedButtonFlags & 0x20) != 0) {
-            if (mEquipChange.IsActiveFlag() == 0) {
+            if (mEquipChange.IsIdle() == 0) {
                 return;
             }
             if (mEquipChange.CheckBoxOpen() != 0) {
@@ -646,7 +646,7 @@ void CPartyStateWin::StateEquipInput() {
 void CPartyStateWin::StateRebuild() {
     if (mTitleHelp.func_801C4124() &&
         mModelDispEquip.GetState20() &&
-        mEquipChange.IsActiveFlag()) {
+        mEquipChange.IsIdle()) {
         mModelDispEquip.ResetDisplay();
         char* name = BdatTouchStringCell("MNU_party", "name", 1);
         mTitleHelp.setNameText(name);

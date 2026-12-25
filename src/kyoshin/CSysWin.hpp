@@ -48,24 +48,24 @@ public:
     nw4r::lyt::ArcResourceAccessor* mArcAccessor;  // +0x1C - System.arc resource accessor
     nw4r::lyt::Layout* mLayout;       // +0x20
     nw4r::lyt::AnimTransform* mAnimTrans;  // +0x24
-    u8 field_28;                      // +0x28 - ready flag (1 in ctor, 0 after load)
-    nw4r::lyt::Pane* field_2C;        // +0x2C - "nul_close00" label pane
-    nw4r::lyt::Pane* field_30;        // +0x30 - "nul_slct" label pane
-    u8 field_34;                      // +0x34 - open flag
-    u8 field_35;                      // +0x35 - anim phase (0 idle, 1 open, 2 advance, 3 rewind)
-    u8 field_36;                      // +0x36 - drawn/active flag
-    u8 field_37;                      // +0x37 - ctor arg / selected window kind
-    u8 field_38;                      // +0x38 - window kind applied by applyKind (ctor init 5)
-    u8 field_39;                      // +0x39 - classic-controller flag
+    u8 mReady;                                          // +0x28 0 while the archive is loading
+    nw4r::lyt::Pane* mClosePane;                        // +0x2C "nul_close00"
+    nw4r::lyt::Pane* mSelectPane;                       // +0x30 "nul_slct"
+    u8 mOpened;                                         // +0x34
+    u8 mPhase;                                          // +0x35 a Phase
+    u8 mActive;                                         // +0x36 0 while the window opens or closes
+    u8 mKind;                                           // +0x37 a WindowKind
+    u8 mAppliedKind;                                    // +0x38 kind of the button help on show, 5 none
+    u8 mClassicController;                              // +0x39 the button help on show is for the classic controller
 
     enum WindowKind {
-        SYS_WIN_KIND_PANE_2C_SINGLE = 0,
-        SYS_WIN_KIND_PANE_2C_DOUBLE = 1,
-        SYS_WIN_KIND_PANE_30_SINGLE = 2,
-        SYS_WIN_KIND_PANE_30_DOUBLE = 3
+        SYS_WIN_KIND_CLOSE_SINGLE = 0,
+        SYS_WIN_KIND_CLOSE_DOUBLE = 1,
+        SYS_WIN_KIND_SELECT_SINGLE = 2,
+        SYS_WIN_KIND_SELECT_DOUBLE = 3
     };
 
-    // The states of field_35.
+    // The states of mPhase.
     enum Phase {
         SYS_WIN_PHASE_CLOSED = 0,
         SYS_WIN_PHASE_OPENING = 1,

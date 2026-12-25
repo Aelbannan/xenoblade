@@ -301,7 +301,7 @@ void CMCCrystalBox::initCrystalBoxResources() {
 
     crystalInfo = CMCCrystalInfo();
     mScrollBar = CScrollBar(0);
-    sysWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
+    sysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
 
     // Read the sub-object layout archives and drive the syswin through its
     // slot-0x88 virtual, then reset the shared BDAT cursor and notify.
@@ -1271,7 +1271,7 @@ void CMCCrystalBox::showSkillHelp() {
         if (cursorCrystalId != 0) {
             char* msg = BdatGetPtrDirect(gpCrystalBoxSkillBdat,
                                       "help", cursorCrystalId);
-            sysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
+            sysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
             sysWin.setKindContent(msg, 0);
             sysWin.applyKind(1);
             sysWin.openPhase1();

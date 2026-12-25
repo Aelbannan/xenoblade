@@ -63,7 +63,7 @@ void CMenuItemExchange::Init() {
 
     // Item-box line: register the tab entries (retail call order
     // 2,4,5,6,7,8,0xb,3,0xa) and finish the line setup.
-    mItemBoxLine = CItemBoxLine((u16)mPageId, 2);
+    mItemBoxLine = CItemBoxLine((u16)mPageId, CItemBoxLine::ITEM_LINE_EXCHANGE);
     mItemBoxLine.ResetTabBytes();
     mItemBoxLine.PushTabByte(2);
     mItemBoxLine.PushTabByte(4);
@@ -77,7 +77,7 @@ void CMenuItemExchange::Init() {
     mItemBoxLine.LoadFiles();
 
     // Item-box grid: register the two tab lists.
-    mItemBoxGrid = CItemBoxGrid(2, (u16)mPageId, 0, 0);
+    mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_EXCHANGE, (u16)mPageId, 0, 0);
     mItemBoxGrid.ClearListSlots();
     mItemBoxGrid.PushToList(0xb);
     mItemBoxGrid.PushToList(0xa);
@@ -175,7 +175,7 @@ int ItemEx_GetFlagByte() { return sItemExTabMode; }
 void CMenuItemExchange::Phase0Load() {
     if (mBgTex.BgTex_IsLoaded_3E34() != 0 &&
         mTitleAHelp.isInitialized() != 0 &&
-        mItemBoxLine.GetSelectReady() != 0) {
+        mItemBoxLine.IsReady() != 0) {
         mTitleAHelp.func_801C412C();
         mItemBoxLine.OpenLine();
         mItemBoxGrid.LoadItemBoxFiles();
@@ -188,7 +188,7 @@ void CMenuItemExchange::Phase0Load() {
  * line is ready, advance the menu to phase 2 (mPhase). */
 void CMenuItemExchange::GateFrom1() {
     if (mTitleAHelp.func_801C4124() != 0 &&
-        mItemBoxLine.IsReadyFlag() != 0) {
+        mItemBoxLine.IsIdle() != 0) {
         mPhase = ITEM_EXCHANGE_PHASE_IDLE;
     }
 }
@@ -209,7 +209,7 @@ void CMenuItemExchange::Phase2Idle() {
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        mItemBoxLine.ResetCursorB8(false);
+        mItemBoxLine.ShowPartyCursor(false);
         if ((pad->mTurboPressButtonFlags & 0x02000000) != 0 && mItemBoxLine.IsBusy() == 0 &&
             getPartyCount() > 1) {
             mItemBoxLine.Info2SelectPrev();
@@ -218,7 +218,7 @@ void CMenuItemExchange::Phase2Idle() {
             mItemBoxLine.Info2SelectNext();
         } else if ((pad->mPad.mPressedButtonFlags & 0x00200000) != 0) {
             mItemBoxLine.ResolveEntry();
-            if (mItemBoxLine.GetArmedFlag() != 0) {
+            if (mItemBoxLine.IsItemChosen() != 0) {
                 mTitleAHelp.markReplayClose();
                 mItemBoxLine.LeaveState3();
                 mFloat5120 = 0.0f;
@@ -246,14 +246,14 @@ void CMenuItemExchange::Phase2Idle() {
             mItemBoxLine.RefreshTabSelect();
         }
     } else {
-        mItemBoxLine.ResetCursorB8(false);
+        mItemBoxLine.ShowPartyCursor(false);
         if ((pad->mPad.mHeldButtonFlags & 0x1000) != 0 && mItemBoxLine.IsBusy() == 0 &&
             getPartyCount() > 1) {
             if (mFloat511C > 1.0f) {
                 playUISound(2);
             }
             mFloat511C = 0.0f;
-            mItemBoxLine.ResetCursorB8(true);
+            mItemBoxLine.ShowPartyCursor(true);
             if ((pad->mTurboPressButtonFlags & 0x2001) != 0) {
                 mItemBoxLine.Info2SelectPrev();
             } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
@@ -261,7 +261,7 @@ void CMenuItemExchange::Phase2Idle() {
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x10) != 0) {
             mItemBoxLine.ResolveEntry();
-            if (mItemBoxLine.GetArmedFlag() != 0) {
+            if (mItemBoxLine.IsItemChosen() != 0) {
                 mTitleAHelp.markReplayClose();
                 mItemBoxLine.LeaveState3();
                 mFloat5120 = 0.0f;
@@ -298,8 +298,8 @@ void CMenuItemExchange::Phase2Idle() {
  * advances the menu to phase 1 (mPhase). */
 void CMenuItemExchange::GateFrom3() {
     if (mTitleAHelp.func_801C4124() != 0 &&
-        mItemBoxLine.IsReadyFlag() != 0 &&
-        mItemBoxGrid.GetField61() != 0) {
+        mItemBoxLine.IsIdle() != 0 &&
+        mItemBoxGrid.IsIdle() != 0) {
         mRemoveRequest = 1;
     }
 }
@@ -309,14 +309,14 @@ void CMenuItemExchange::GateFrom3() {
  * advance to phase 5, kicking menu-op 0x6d. */
 void CMenuItemExchange::Phase4Fade() {
     if (mTitleAHelp.func_801C4124() != 0 &&
-        mItemBoxLine.IsReadyFlag() != 0 &&
+        mItemBoxLine.IsIdle() != 0 &&
         mItemBoxGrid.IsItemBoxReady() != 0) {
         mFloat5120 += 1.0f;
         // Written as a negated <= in the original (retail cror eq,lt,eq).
         if (!(mFloat5120 <= 1.0f)) {
             mFloat5120 = 0.0f;
             mTitleAHelp.layoutHelpRow(mItemBoxGrid.GetPromptState());
-            mItemBoxGrid.SetInfoMsgId(mItemBoxLine.TouchTabEntryItem());
+            mItemBoxGrid.SetExchangeItem(mItemBoxLine.TouchTabEntryItem());
             mTitleAHelp.reopenFromClose();
             mItemBoxGrid.InitItemDisplay();
             mPhase = ITEM_EXCHANGE_PHASE_GATE_FROM_5;
@@ -329,7 +329,7 @@ void CMenuItemExchange::Phase4Fade() {
  * advances the menu to phase 6 (mPhase). */
 void CMenuItemExchange::GateFrom5() {
     if (mTitleAHelp.func_801C4124() != 0 &&
-        mItemBoxGrid.GetField61() != 0) {
+        mItemBoxGrid.IsIdle() != 0) {
         mPhase = ITEM_EXCHANGE_PHASE_INPUT;
     }
 }
@@ -370,11 +370,11 @@ void CMenuItemExchange::Phase6Input() {
     }
 
     if (select != 0) {
-        mItemBoxGrid.func_801CCAF0();
+        mItemBoxGrid.HandleConfirmBtn();
     } else if (cancel != 0) {
         if (mItemBoxGrid.IsItemBoxActive() != 0) {
             mItemBoxGrid.HandleCancelBtn(0);
-        } else if (mItemBoxGrid.GetExchFlag52C() == 0 &&
+        } else if (mItemBoxGrid.IsExchanged() == 0 &&
                    mItemBoxGrid.IsSubWinActive() == 0) {
             mTitleAHelp.markReplayClose();
             mItemBoxGrid.AdvanceBoxState();
@@ -396,13 +396,13 @@ void CMenuItemExchange::Phase6Input() {
 
     // Help bar follows the grid's current mode.
     mTitleAHelp.layoutHelpRow(mItemBoxGrid.GetPromptState());
-    if (mItemBoxGrid.GetExchFlag52C() != 0) {
-        sItemExTabMode = mItemBoxGrid.GetField52D();
+    if (mItemBoxGrid.IsExchanged() != 0) {
+        sItemExTabMode = mItemBoxGrid.GetsPresent();
         mTitleAHelp.beginClose();
         mItemBoxGrid.AdvanceBoxState();
         mPhase = ITEM_EXCHANGE_PHASE_GATE_FROM_3;
     }
-    if (mItemBoxGrid.GetIdleFlag542() != 0) {
+    if (mItemBoxGrid.HasNothingToExchange() != 0) {
         mTitleAHelp.markReplayClose();
         mItemBoxGrid.AdvanceBoxState();
         mPhase = ITEM_EXCHANGE_PHASE_ENTRY;
@@ -414,7 +414,7 @@ void CMenuItemExchange::Phase6Input() {
  * load and advance the menu to phase 8 (mPhase). */
 void CMenuItemExchange::Phase7Entry() {
     if (mTitleAHelp.func_801C4124() != 0 &&
-        mItemBoxGrid.GetField61() != 0) {
+        mItemBoxGrid.IsIdle() != 0) {
         mTitleAHelp.layoutHelpRow(0);
         mTitleAHelp.reopenFromClose();
         mItemBoxLine.OpenLine();
@@ -426,7 +426,7 @@ void CMenuItemExchange::Phase7Entry() {
  * item-box line) advancing the menu to phase 2. */
 void CMenuItemExchange::GateFrom8() {
     if (mTitleAHelp.func_801C4124() != 0 &&
-        mItemBoxLine.IsReadyFlag() != 0) {
+        mItemBoxLine.IsIdle() != 0) {
         mPhase = ITEM_EXCHANGE_PHASE_IDLE;
     }
 }

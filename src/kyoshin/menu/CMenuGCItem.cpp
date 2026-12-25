@@ -61,7 +61,7 @@ void CMenuGCItem::Init() {
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_item", "name", 1), 118);
     mTitleAHelp.CTitleAHelp_load();
 
-    mItemBoxGrid = CItemBoxGrid(4, 0, mScene, 1);
+    mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_GAME_CLEAR, 0, mScene, 1);
     mItemBoxGrid.ClearListSlots();
     if (mArg == 0) {
         mItemBoxGrid.PushToList(2);
@@ -120,7 +120,7 @@ void CMenuGCItem::Move() {
         break;
     case MENU_GC_ITEM_STATE_OPENING:
         // Advance to phase 2 once the title bar is idle and the grid is ready.
-        if (mTitleAHelp.func_801C4124() != 0 && mItemBoxGrid.GetField61() != 0) {
+        if (mTitleAHelp.func_801C4124() != 0 && mItemBoxGrid.IsIdle() != 0) {
             mState = MENU_GC_ITEM_STATE_INPUT;
         }
         break;
@@ -129,7 +129,7 @@ void CMenuGCItem::Move() {
         break;
     case MENU_GC_ITEM_STATE_CLOSING:
         // Same idle+ready check, but sets the phase flag at 0x54 instead.
-        if (mTitleAHelp.func_801C4124() != 0 && mItemBoxGrid.GetField61() != 0) {
+        if (mTitleAHelp.func_801C4124() != 0 && mItemBoxGrid.IsIdle() != 0) {
             mRemoveRequest = 1;
         }
         break;
@@ -205,8 +205,8 @@ void CMenuGCItem::HandlePhase2() {
     }
 
     if (confirm != 0) {
-        mItemBoxGrid.func_801CCAF0();
-        if (mItemBoxGrid.GetField549() != 0) {
+        mItemBoxGrid.HandleConfirmBtn();
+        if (mItemBoxGrid.IsConfirmed() != 0) {
             mTitleAHelp.beginClose();
             mItemBoxGrid.AdvanceBoxState();
             mState = MENU_GC_ITEM_STATE_CLOSING;

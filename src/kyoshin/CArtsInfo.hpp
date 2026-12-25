@@ -46,32 +46,32 @@ public:
     void UpdateAnims();
     void Draw(void* drawInfo);
     void Cleanup();
-    u32 GetFlag48();
-    u32 GetFlag49();
-    void ReqState1();
-    void ReqState4();
-    void OpenDetail6();
-    void ToStateA();
-    void ToStateC();
+    u32 IsReady();
+    u32 IsIdle();
+    void Open();
+    void Close();
+    void OpenLevelUp(); // name-guess
+    void CancelLevelUp(); // name-guess
+    void ApplyLevelUp(); // name-guess
     void SetCharId(u8 val);
-    void SetField55(u8 val);
-    void SetField56(u8 val);
-    void SetLevel58(u16 val);
+    void SetArtsId(u8 val);
+    void SetLevel(u8 val);
+    void SetNeedAp(u16 val); // name-guess
     void RefreshIfReady();
     void CursorPrev();
     void CursorNext();
     u32 IsCursorZero();
-    u32 IsStateGE6();
-    void AnimState1();
-    void AnimState2();
-    void AnimState4();
-    void AnimState5();
-    void AnimState6();
-    void AnimState7();
-    void AnimState8();
-    void AnimState10();
-    void AnimState11();
-    void AnimState12();
+    u32 IsLevelUpOpen();
+    void TickOpenAnim();
+    void TickInfoOpenAnim();
+    void TickInfoCloseAnim();
+    void TickCloseAnim();
+    void TickLvupOut();
+    void TickLvupIn();
+    void TickNextLvupIn();
+    void TickLvupCancel();
+    void TickLvupReturn();
+    void TickLvupApply();
     void BindAllPanes();
     void RefreshLayout();
     void UpdateCursor();
@@ -134,29 +134,46 @@ public:
 
     // vtable pointer at 0x00 (implicit)
     /* 0x04 */ CLayoutRegion mMemRegion;
-    /* 0x14 */ int field_0x14;  // file handle 1
-    /* 0x18 */ int field_0x18;  // file handle 2
-    /* 0x1C */ int field_0x1C;  // arc resource accessor
-    /* 0x20 */ nw4r::lyt::Layout* mpLayout1;
-    /* 0x24 */ nw4r::lyt::AnimTransform* mpAnimTrans1;
-    /* 0x28 */ nw4r::lyt::AnimTransform* mpAnimTrans2;
-    /* 0x2C */ nw4r::lyt::AnimTransform* mpAnimTrans3;
-    /* 0x30 */ nw4r::lyt::AnimTransform* mpAnimTrans4;
-    /* 0x34 */ nw4r::lyt::Layout* mpLayout2;
-    /* 0x38 */ nw4r::lyt::AnimTransform* mpAnimTrans5;
-    /* 0x3C */ nw4r::lyt::AnimTransform* mpAnimTrans6;
-    /* 0x40 */ u8 field_0x40;
-    /* 0x44 */ int field_0x44;  // state machine
-    /* 0x48 */ u8 field_0x48;
-    /* 0x49 */ u8 field_0x49;
-    /* 0x4C */ BdatHeader* field_0x4C; // MNU_arts
-    /* 0x50 */ BdatHeader* field_0x50; // MNU_arts_tag
-    /* 0x54 */ u8 field_0x54;
-    /* 0x55 */ u8 field_0x55;
-    /* 0x56 */ u8 field_0x56;
-    /* 0x58 */ u16 field_0x58;
-    /* 0x5A */ s8 field_0x5A;
+    /* 0x14 */ CFileHandle* mArcFile;                       // menu/jp/ArtsInfo.arc
+    /* 0x18 */ CFileHandle* mBdatFile;                      // common/jp/bdat_menu_arts.bin
+    /* 0x1C */ nw4r::lyt::ArcResourceAccessor* mArcResAcc;
+    /* 0x20 */ nw4r::lyt::Layout* mpLayout;                 // "mf15_arts30_set_inf"
+    /* 0x24 */ nw4r::lyt::AnimTransform* mAnimIn;           // "_in"
+    /* 0x28 */ nw4r::lyt::AnimTransform* mAnimInfoIn;       // "_info_in"
+    /* 0x2C */ nw4r::lyt::AnimTransform* mAnimLvupOut;      // "_lvup_out"
+    /* 0x30 */ nw4r::lyt::AnimTransform* mAnimLvupIn;       // "_lvup_in"
+    /* 0x34 */ nw4r::lyt::Layout* mpNextLayout;             // the same layout beside it, for the next level
+    /* 0x38 */ nw4r::lyt::AnimTransform* mNextAnimLvupIn;   // "_lvup_in"
+    /* 0x3C */ nw4r::lyt::AnimTransform* mNextAnimLvup;     // "_lvup"
+    /* 0x40 */ u8 mLoaded;
+    /* 0x44 */ int mState;                                  // a State
+    /* 0x48 */ u8 mReady;
+    /* 0x49 */ u8 mIdle;                                    // no animation runs
+    /* 0x4C */ BdatHeader* mArtsBdat;                       // MNU_arts
+    /* 0x50 */ BdatHeader* mTagBdat;                        // MNU_arts_tag
+    /* 0x54 */ u8 mCharId;
+    /* 0x55 */ u8 mArtsId;                                  // row of pc_arts and MNU_arts
+    /* 0x56 */ u8 mLevel;
+    /* 0x58 */ u16 mNeedAp;                                 // name-guess: points the next level costs ("txt_ap")
+    /* 0x5A */ s8 mCursorIndex;                             // 0 "txt_slct01", 1 "txt_slct02"
     /* 0x5C */ CCur18 mCursor;
+
+    // The states of mState; 6 and up belong to the level-up question. The names are name-guess.
+    enum State {
+        ARTS_INFO_STATE_CLOSED = 0,
+        ARTS_INFO_STATE_OPENING = 1,
+        ARTS_INFO_STATE_OPENING_INFO = 2,
+        ARTS_INFO_STATE_OPEN = 3,
+        ARTS_INFO_STATE_CLOSING_INFO = 4,
+        ARTS_INFO_STATE_CLOSING = 5,
+        ARTS_INFO_STATE_LVUP_OUT = 6,
+        ARTS_INFO_STATE_LVUP_IN = 7,
+        ARTS_INFO_STATE_LVUP_NEXT_IN = 8,
+        ARTS_INFO_STATE_LVUP = 9,
+        ARTS_INFO_STATE_LVUP_CANCEL = 10,
+        ARTS_INFO_STATE_LVUP_RETURN = 11,
+        ARTS_INFO_STATE_LVUP_APPLY = 12
+    };
 };
 
 
@@ -173,15 +190,6 @@ struct CArtsStatBlock {
 
 
 // (List entries come from CItem_kindPtr as CItemData*; see kyoshin/cf/CItem.hpp.)
-
-// Sub-entry returned by the slot-info virtual (vtable +0x2C). The arts list
-// loop reads an id field at +0x4 (bits 4..15 of the u16) and a value at
-// +0x0 (bits 10..20 of the u32).
-struct CArtsItemInfo {
-    u32 field_0x0;                      // +0x00
-    u16 field_0x4;                      // +0x04
-};
-
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // SjisDotToCommaEU is defined in code_80135FDC.cpp (C linkage).

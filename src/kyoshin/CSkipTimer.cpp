@@ -194,7 +194,7 @@ CSkipTimer::~CSkipTimer() {}
 void CSkipTimer::load() {
     mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), "menu/jp/SkipTimer.arc",
                                         this, 0, 0);
-    mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
+    mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
     mSysWin.loadSystemArc();
     mReady = 0;
 }

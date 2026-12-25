@@ -565,9 +565,9 @@ CCol6System::~CCol6System() {}
 void CCol6System::Init() {
     mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), sCol6ArcPath, this, 0, 0);
 
-    mConfirmWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_30_SINGLE);
+    mConfirmWin = CSysWin(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
     mConfirmWin.loadSystemArc();
-    mMessageWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
+    mMessageWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
     mMessageWin.loadSystemArc();
 }
 

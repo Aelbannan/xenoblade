@@ -8254,3 +8254,9 @@ Open:
 - CSysWin2 is a class the linker stripped. Retail keeps its name, its archive and layout names, in this order. Base class and bodies are guessed after CSysWin.
 - HpVoice.cpp: playChange calls the small PickIdleVoice out of line. File name and exact cut are guesses, as for the borders of batch 97.
 - What stays and why (volatile in CSuddenCommu, DONT_INLINE of COccCulling::clear, the do/while in CBdat::getFlagValue, memset(this)): retail needs it, forms tried are in the lane notes.
+
+## Batch 99 (2026-12-25, lanes w8 and w2, item getters and window members)
+
+- The slot getters of CItemData and CItemImpl take a const record. getSlotGem does not: with const, CtrlObjectParam_WriteArtsSlotIn no longer reloads the record as retail does.
+- 376 members and methods of the item box, equipment, passive skill, kizunagram and arts windows have names. Evidence per class: layout, pane and animation names in the loaders, bdat columns. About 45 are inferred from use and marked name-guess.
+- mIdle is 1 when no animation runs. The old comments called it active.

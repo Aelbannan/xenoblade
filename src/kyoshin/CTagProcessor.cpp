@@ -1196,10 +1196,11 @@ void TagProcRenderPage(CTagProcessor* msg, nw4r::lyt::TextBox* a, nw4r::lyt::Tex
                 u32 counts[0x10];
                 buf[out++] = code;
                 pos++;
-                u16 hdr = msg->mBuf[pos++];
+                u16 hdr = msg->mBuf[pos];
                 buf[out++] = hdr;
                 int n = hdr & 0xff;
                 int m = n;
+                pos++;
                 if (hdr & 1) {
                     m = n + 1;
                 }

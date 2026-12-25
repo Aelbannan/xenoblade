@@ -210,7 +210,7 @@ static inline bool CItem_isKindState(u32 kind, const CItemData* item, u32 k, u32
     return r;
 }
 
-CItemImpl* CItem_initItemImplInstances(CItemData* rec) {
+CItemImpl* CItem_initItemImplInstances(const CItemData* rec) {
     static cf::ItemDummyImpl sDummy;
     static cf::ItemConsImpl sCons;
     static cf::ItemEquipImpl sEquip;
@@ -2580,8 +2580,8 @@ void cf::ItemEquipImpl::setSlotGemId(CItemData* data, int index, s16 value) {
     }
 }
 
-u32 cf::ItemEquipImpl::getSlotGemId(CItemData* item, int idx) {
-    CItemData* obj = item;
+u32 cf::ItemEquipImpl::getSlotGemId(const CItemData* item, int idx) {
+    const CItemData* obj = item;
     s16 result = 0;
     if (idx < obj->mCount) result = obj->mEntries[idx];
     return result;
@@ -2597,7 +2597,7 @@ u8 cf::ItemEquipImpl::getEquipPart(CItemData* item) { return (item)->field_31; }
 
 void cf::ItemEquipImpl::setSlotNum(CItemData* item, u32 num) { (item)->mCount = num; }
 
-u16 cf::ItemEquipImpl::getSlotNum(CItemData* item) { return (item)->mCount; }
+u16 cf::ItemEquipImpl::getSlotNum(const CItemData* item) { return (item)->mCount; }
 
 CItemRec* cf::ItemEquipImpl::getSlotGem(CItemData* item, u32 idx) { return &(item)->mGems[idx]; }
 

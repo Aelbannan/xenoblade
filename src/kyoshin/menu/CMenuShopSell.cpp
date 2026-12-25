@@ -27,7 +27,7 @@
 // declared int so the (u8) cast at the tail emits the retail clrlwi.
 
 // Retail-unmangled callee names (US strips the member manglings for these
-// func_ helpers; GetField61 keeps its bare name too). int returns keep the
+// func_ helpers; IsIdle keeps its bare name too). int returns keep the
 // caller's `!= 0` as a plain cmpwi (no u8 mask), like retail.
 
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
@@ -63,7 +63,7 @@ void CMenuShopSell::Init() {
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_shop", "name", 3), 7);
     mTitleAHelp.CTitleAHelp_load();
 
-    mItemBoxGrid = CItemBoxGrid(1, 0, 0, 1);
+    mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_SELL, 0, 0, 1);
     mItemBoxGrid.ClearListSlots();
     mItemBoxGrid.PushToList(2);
     mItemBoxGrid.PushToList(4);
@@ -184,7 +184,7 @@ void CMenuShopSell::HandlePhase1() {
     // isIdle called via the int-returning extern declaration (CMenuCollepedia
     // pattern) so the caller compares with cmpi (retail), not a byte mask.
     if (mTitleAHelp.func_801C4124() != 0 &&
-        mItemBoxGrid.GetField61() != 0) {
+        mItemBoxGrid.IsIdle() != 0) {
         mState = SHOP_SELL_STATE_HANDLE_PHASE2;
     }
 }
@@ -234,7 +234,7 @@ void CMenuShopSell::HandlePhase2() {
     }
 
     if (select) {
-        mItemBoxGrid.func_801CCAF0();
+        mItemBoxGrid.HandleConfirmBtn();
     } else if (cancel) {
         if (mItemBoxGrid.IsItemBoxActive() != 0) {
             mItemBoxGrid.HandleCancelBtn(0);
@@ -270,7 +270,7 @@ void CMenuShopSell::HandlePhase3() {
     // isIdle called via the int-returning extern declaration (CMenuCollepedia
     // pattern) so the caller compares with cmpi (retail), not a byte mask.
     if (mTitleAHelp.func_801C4124() != 0 &&
-        mItemBoxGrid.GetField61() != 0) {
+        mItemBoxGrid.IsIdle() != 0) {
         mRemoveRequest = 1;
     }
 }

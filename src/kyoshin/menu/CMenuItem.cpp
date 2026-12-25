@@ -53,13 +53,6 @@ extern void playUISound(u32);
 // Members and bases are destroyed by the compiler.
 CMenuItem::~CMenuItem() {}
 
-// CItemBoxGrid modes this menu opens with: the single-player item list, or
-// the variant used when mItemCategory is set.
-enum {
-    ITEM_GRID_SINGLE = 0,
-    ITEM_GRID_MULTI = 3,
-};
-
 void CMenuItem::Init() {
     // Gate the game-manager handoff until the menu flag is clear (retail
     // reads mItemCategory before any widget setup).
@@ -80,7 +73,7 @@ void CMenuItem::Init() {
     mTitleAHelp.CTitleAHelp_load();
 
     // --- Re-initialise the embedded CItemBoxGrid via a temporary ---
-    mItemBoxGrid = CItemBoxGrid(mItemCategory == 0 ? ITEM_GRID_SINGLE : ITEM_GRID_MULTI, 0, mScene, mLoadBdatFiles);
+    mItemBoxGrid = CItemBoxGrid(mItemCategory == 0 ? CItemBoxGrid::ITEM_GRID_SINGLE : CItemBoxGrid::ITEM_GRID_MULTI, 0, mScene, mLoadBdatFiles);
 
     mItemBoxGrid.ClearListSlots();
 
@@ -166,7 +159,7 @@ void CMenuItem::Move() {
         break;
     case MENU_ITEM_STATE_OPENING:
         // Advance to phase 2 once the title bar is idle and the grid ready.
-        if (mTitleAHelp.func_801C4124() != 0 && mItemBoxGrid.GetField61() != 0) {
+        if (mTitleAHelp.func_801C4124() != 0 && mItemBoxGrid.IsIdle() != 0) {
             mState = MENU_ITEM_STATE_INPUT;
         }
         break;
@@ -175,7 +168,7 @@ void CMenuItem::Move() {
         break;
     case MENU_ITEM_STATE_CLOSING:
         // Same idle+ready check, but sets the phase flag at 0x54 instead.
-        if (mTitleAHelp.func_801C4124() != 0 && mItemBoxGrid.GetField61() != 0) {
+        if (mTitleAHelp.func_801C4124() != 0 && mItemBoxGrid.IsIdle() != 0) {
             mRemoveRequest = 1;
         }
         break;
@@ -258,7 +251,7 @@ void CMenuItem::HandleInput() {
     }
 
     if (up != 0) {
-        mItemBoxGrid.func_801CCAF0();
+        mItemBoxGrid.HandleConfirmBtn();
     } else if (down != 0) {
         if (mItemBoxGrid.IsItemBoxActive() != 0) {
             mItemBoxGrid.HandleCancelBtn(0);

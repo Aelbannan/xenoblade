@@ -30,15 +30,15 @@ CSysWin::CSysWin(u8 kind)
       mArcAccessor(nullptr),
       mLayout(nullptr),
       mAnimTrans(nullptr),
-      field_28(1),
-      field_2C(nullptr),
-      field_30(nullptr),
-      field_34(0),
-      field_35(0),
-      field_36(1),
-      field_37(kind),
-      field_38(5),
-      field_39(0) {}
+      mReady(1),
+      mClosePane(nullptr),
+      mSelectPane(nullptr),
+      mOpened(0),
+      mPhase(0),
+      mActive(1),
+      mKind(kind),
+      mAppliedKind(5),
+      mClassicController(0) {}
 
 CSysWin::~CSysWin() {}
 
@@ -49,13 +49,13 @@ void CSysWin::loadSystemArc() {
     u32 allocHandle = mtl::MemManager::getHandleMEM2();
     mFileHandle = CDeviceFile::readFile(allocHandle, "menu/jp/SysWin.arc", this, 0, 0);
     CDeviceFile::setHandleTailAlloc(mFileHandle);
-    field_28 = 0;
+    mReady = 0;
 }
 
 // Runs the handler of the current phase and advances the layout animation.
 void CSysWin::dispatchPhase() {
-    if (field_34 != 0) {
-        switch (field_35) {
+    if (mOpened != 0) {
+        switch (mPhase) {
         case SYS_WIN_PHASE_OPENING:
             phase1To2Advance();
             break;
@@ -71,10 +71,10 @@ void CSysWin::dispatchPhase() {
 }
 
 // Draw the system-window layout when it is open and
-// animated (field_34/field_35 guards), passing through the caller's DrawInfo.
+// animated (mOpened/mPhase guards), passing through the caller's DrawInfo.
 void CSysWin::drawLayout(nw4r::lyt::DrawInfo* drawInfo) {
-    if (field_34 == 0) return;
-    if (field_35 == 0) return;
+    if (mOpened == 0) return;
+    if (mPhase == 0) return;
     return ::drawLayout(mLayout, drawInfo, 0, 1);
 }
 
@@ -82,7 +82,7 @@ void CSysWin::drawLayout(nw4r::lyt::DrawInfo* drawInfo) {
 void CSysWin::termLayout() {
     closeFileHandle(&mFileHandle);
     nw4r::lyt::Layout* layout = mLayout;
-    field_34 = 0;
+    mOpened = 0;
     mAnimTrans = 0;
     if (layout != 0) {
         delete layout;
@@ -97,48 +97,48 @@ void CSysWin::termLayout() {
     mMemRegion.deleteRegion();
 }
 
-int CSysWin::isReady() { return field_28; }
+int CSysWin::isReady() { return mReady; }
 
-int CSysWin::isOpened() { return field_34; }
+int CSysWin::isOpened() { return mOpened; }
 
-int CSysWin::isActive() { return field_36; }
+int CSysWin::isActive() { return mActive; }
 
 // Open the window (only when idle): mark phase 1 and
 // play the opening UI sound.
 void CSysWin::openPhase1() {
-    if (field_35 != 0) return;
-    field_35 = 1;
-    field_36 = 0;
-    field_34 = 1;
+    if (mPhase != 0) return;
+    mPhase = 1;
+    mActive = 0;
+    mOpened = 1;
     return playUISound(0xd);
 }
 
 // Starts the closing animation.
 void CSysWin::advancePhase3() {
-    if (field_35 == 2) {
-        field_35 = 3;
-        field_36 = 0;
+    if (mPhase == 2) {
+        mPhase = 3;
+        mActive = 0;
         playUISound(0xE);
     }
 }
 
 // Shows the pane that belongs to a window kind.
 void CSysWin::switchKindPane(int kind) {
-    field_2C->SetVisible(false);
-    field_30->SetVisible(false);
-    field_37 = (u8)kind;
+    mClosePane->SetVisible(false);
+    mSelectPane->SetVisible(false);
+    mKind = (u8)kind;
     switch (kind) {
-    case CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE:
-        field_2C->SetVisible(true);
+    case CSysWin::SYS_WIN_KIND_CLOSE_SINGLE:
+        mClosePane->SetVisible(true);
         break;
-    case CSysWin::SYS_WIN_KIND_PANE_2C_DOUBLE:
-        field_2C->SetVisible(true);
+    case CSysWin::SYS_WIN_KIND_CLOSE_DOUBLE:
+        mClosePane->SetVisible(true);
         break;
-    case CSysWin::SYS_WIN_KIND_PANE_30_SINGLE:
-        field_30->SetVisible(true);
+    case CSysWin::SYS_WIN_KIND_SELECT_SINGLE:
+        mSelectPane->SetVisible(true);
         break;
-    case CSysWin::SYS_WIN_KIND_PANE_30_DOUBLE:
-        field_30->SetVisible(true);
+    case CSysWin::SYS_WIN_KIND_SELECT_DOUBLE:
+        mSelectPane->SetVisible(true);
         break;
     }
 }
@@ -151,8 +151,8 @@ void CSysWin::switchKindPane(int kind) {
 void CSysWin::setKindContent(char* textA, char* textB) {
     nw4r::lyt::Pane* pane0 =
         mLayout->GetRootPane()->FindPaneByName("win_main", true);
-    switch (field_37) {
-    case SYS_WIN_KIND_PANE_2C_SINGLE: {
+    switch (mKind) {
+    case SYS_WIN_KIND_CLOSE_SINGLE: {
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", textA,
                                  mTagProcessor);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", 0);
@@ -167,21 +167,21 @@ void CSysWin::setKindContent(char* textA, char* textB) {
         nw4r::lyt::Size size = pane0->GetSize();
         f32 h = size.height;
         if (h >= 170.0f) {
-            field_2C->SetTranslate(nw4r::math::VEC3(0.0f, -23.0f, 0.0f));
+            mClosePane->SetTranslate(nw4r::math::VEC3(0.0f, -23.0f, 0.0f));
         } else if (h >= 150.0f) {
-            field_2C->SetTranslate(nw4r::math::VEC3(0.0f, -14.0f, 0.0f));
+            mClosePane->SetTranslate(nw4r::math::VEC3(0.0f, -14.0f, 0.0f));
         } else if (h >= 130.0f) {
-            field_2C->SetTranslate(nw4r::math::VEC3(0.0f, -5.0f, 0.0f));
+            mClosePane->SetTranslate(nw4r::math::VEC3(0.0f, -5.0f, 0.0f));
         } else if (h >= 110.0f) {
-            field_2C->SetTranslate(nw4r::math::VEC3(0.0f, 4.0f, 0.0f));
+            mClosePane->SetTranslate(nw4r::math::VEC3(0.0f, 4.0f, 0.0f));
         } else if (h >= 90.0f) {
-            field_2C->SetTranslate(nw4r::math::VEC3(0.0f, 13.0f, 0.0f));
+            mClosePane->SetTranslate(nw4r::math::VEC3(0.0f, 13.0f, 0.0f));
         } else {
-            field_2C->SetTranslate(nw4r::math::VEC3(0.0f, 22.0f, 0.0f));
+            mClosePane->SetTranslate(nw4r::math::VEC3(0.0f, 22.0f, 0.0f));
         }
         break;
     }
-    case SYS_WIN_KIND_PANE_2C_DOUBLE: {
+    case SYS_WIN_KIND_CLOSE_DOUBLE: {
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", textA,
                                  mTagProcessor);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", textB,
@@ -203,10 +203,10 @@ void CSysWin::setKindContent(char* textA, char* textB) {
         nw4r::lyt::Size pick = posA.width > posB.width ? posA : posB;
         pick.height = 90.0f;
         pane0->SetSize(pick);
-        field_2C->SetTranslate(nw4r::math::VEC3(0.0f, 13.0f, 0.0f));
+        mClosePane->SetTranslate(nw4r::math::VEC3(0.0f, 13.0f, 0.0f));
         break;
     }
-    case SYS_WIN_KIND_PANE_30_SINGLE: {
+    case SYS_WIN_KIND_SELECT_SINGLE: {
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes03", textA,
                                  mTagProcessor);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", 0);
@@ -221,17 +221,17 @@ void CSysWin::setKindContent(char* textA, char* textB) {
         nw4r::lyt::Size size = pane0->GetSize();
         f32 h = size.height;
         if (h >= 130.0f) {
-            field_30->SetTranslate(nw4r::math::VEC3(0.0f, -82.0f, 0.0f));
+            mSelectPane->SetTranslate(nw4r::math::VEC3(0.0f, -82.0f, 0.0f));
         } else if (h >= 110.0f) {
-            field_30->SetTranslate(nw4r::math::VEC3(0.0f, -70.0f, 0.0f));
+            mSelectPane->SetTranslate(nw4r::math::VEC3(0.0f, -70.0f, 0.0f));
         } else if (h >= 90.0f) {
-            field_30->SetTranslate(nw4r::math::VEC3(0.0f, -58.0f, 0.0f));
+            mSelectPane->SetTranslate(nw4r::math::VEC3(0.0f, -58.0f, 0.0f));
         } else {
-            field_30->SetTranslate(nw4r::math::VEC3(0.0f, -46.0f, 0.0f));
+            mSelectPane->SetTranslate(nw4r::math::VEC3(0.0f, -46.0f, 0.0f));
         }
         break;
     }
-    case SYS_WIN_KIND_PANE_30_DOUBLE: {
+    case SYS_WIN_KIND_SELECT_DOUBLE: {
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_00", textA,
                                  mTagProcessor);
         LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes04_01", textB,
@@ -253,7 +253,7 @@ void CSysWin::setKindContent(char* textA, char* textB) {
         nw4r::lyt::Size pick = posA.width > posB.width ? posA : posB;
         pick.height = 70.0f;
         pane0->SetSize(pick);
-        field_30->SetTranslate(nw4r::math::VEC3(0.0f, -46.0f, 0.0f));
+        mSelectPane->SetTranslate(nw4r::math::VEC3(0.0f, -46.0f, 0.0f));
         break;
     }
     }
@@ -272,12 +272,12 @@ void CSysWin::applyKind(u8 kind) {
     static const SysWinLabelKeys sLabelKeys = {{0x2b, 0x2c, 0x2d, 0x30, 0x31}};
     SysWinLabelKeys table = sLabelKeys;
     u8 idx = table.key[kind];
-    field_38 = kind;
+    mAppliedKind = kind;
     char* str = BdatTouchStringCell("MNU_kyeassign", "help", idx);
     LayoutSetTextBoxFmtValue(mLayout, "txt_close00", str, 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_close01", str, 0);
     u32 gm = cf::CfGameManager::isClassicController(-1);
-    field_39 = (u8)gm;
+    mClassicController = (u8)gm;
     u16 keyVal = BdatGetU16ByTableKey(
         "MNU_kyeassign",
         ((u8)gm != 0) ? "fileID_2" : "fileID_1", idx);
@@ -319,26 +319,26 @@ nw4r::math::VEC3 CSysWin::getPaneScreenPos(CSysWin* window, u8 idx) {
 // when the anim transform consumed the step.
 void CSysWin::phase1To2Advance() {
     if (advanceAnimTransform(mAnimTrans, 1.0f) != 0) {
-        field_35 = 2;
-        field_36 = 1;
+        mPhase = 2;
+        mActive = 1;
     }
 }
 
 // Advance the window when the game-manager's active
 // kind differs from the window's current kind (window kind must be < 5).
 void CSysWin::syncKindAdvance() {
-    if (field_38 >= 5) return;
-    if (field_39 == (u32)cf::CfGameManager::isClassicController(-1)) return;
-    applyKind(field_38);
+    if (mAppliedKind >= 5) return;
+    if (mClassicController == (u32)cf::CfGameManager::isClassicController(-1)) return;
+    applyKind(mAppliedKind);
 }
 
 // Rewind the window animation; clear the open flag
 // (phase 0) once the reverse anim finishes.
 void CSysWin::rewindToPhase0() {
     if (AnimRewindFrame(mAnimTrans, 1.0f) != 0) {
-        field_35 = 0;
-        field_36 = 1;
-        field_34 = 0;
+        mPhase = 0;
+        mActive = 1;
+        mOpened = 0;
     }
 }
 
@@ -348,9 +348,9 @@ void CSysWin::rewindToPhase0() {
 // pane, then re-apply the current kind's pane visibility via switchKindPane.
 void CSysWin::setupAfterLoad() {
     if (mLayout == 0) return;
-    field_28 = 1;
-    field_2C = mLayout->GetRootPane()->FindPaneByName("nul_close00", true);
-    field_30 = mLayout->GetRootPane()->FindPaneByName("nul_slct", true);
+    mReady = 1;
+    mClosePane = mLayout->GetRootPane()->FindPaneByName("nul_close00", true);
+    mSelectPane = mLayout->GetRootPane()->FindPaneByName("nul_slct", true);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes01", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_00", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes02_01", "", 0);
@@ -387,7 +387,7 @@ void CSysWin::setupAfterLoad() {
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes04_01", true));
         t->SetTagProcessor(mTagProcessor);
     }
-    switchKindPane(field_37);
+    switchKindPane(mKind);
 }
 
 // Build the System window layout from the loaded arc
@@ -431,7 +431,7 @@ void CSysWin2::loadSystemArc() {
     u32 allocHandle = mtl::MemManager::getHandleMEM2();
     mFileHandle = CDeviceFile::readFile(allocHandle, "menu/jp/SysWin2.arc", this, 0, 0);
     CDeviceFile::setHandleTailAlloc(mFileHandle);
-    field_28 = 0;
+    mReady = 0;
 }
 
 bool CSysWin2::OnFileEvent(CEventFile* pEventFile) {

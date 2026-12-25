@@ -222,7 +222,7 @@ void CSysWinSelect::Move() {
         // then start the open animation.
         if (mSysWin.isReady()) {
             mState = SYS_WIN_SELECT_STATE_WAIT_ACTIVE;
-            mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_30_SINGLE);
+            mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
             mSysWin.setKindContent(mStrA, NULL);
             mSysWin.setTwoTextValues(mStrB, mStrC);
             mSysWin.applyKind(0);

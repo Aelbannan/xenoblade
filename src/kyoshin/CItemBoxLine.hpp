@@ -34,7 +34,7 @@ struct CIBLTabEntry {
 };
 
 /* Tab list embedded in CItemBoxLine (+0x3A4): 12 entries, a halfword count,
- * two selector bytes (field93 written by CompactTabList) and the two name
+ * two selector bytes (mIsExchange written by CompactTabList) and the two name
  * buffers FormatTabEntryName / FormatDisplayName fill. */
 struct CIBLTab {
     CIBLTab();
@@ -54,10 +54,10 @@ struct CIBLTab {
 
     CIBLTabEntry entries[12]; // +0x00..0x8F
     u16 count;                // +0x90
-    u8 field92;               // +0x92
-    u8 field93;               // +0x93 (armed by CompactTabList when field390 == 2)
-    ml::FixStr<32> str94;     // +0x94: entry name (mLength at +0xB4)
-    ml::FixStr<128> strB8;    // +0xB8: display name (mLength at +0x138)
+    u8 mCategory;                                       // +0x92 a TabKind
+    u8 mIsExchange;                                     // +0x93 entries come from the exchange columns, not from "shoplist"
+    ml::FixStr<32> mEntryName;                          // +0x94 result of formatTabEntryName
+    ml::FixStr<128> mEntryComment;                      // +0xB8 result of formatDisplayName
 
     enum TabKind {
         ITEM_TAB_KIND_NONE = 0,
@@ -91,10 +91,10 @@ public:
     virtual ~CItemBoxLine();
     virtual bool OnFileEvent(CEventFile* evt);
 
-    int GetSelectReady();
+    int IsReady();
     void LeaveState3();
     void RefreshTabSelect();
-    int IsReadyFlag();
+    int IsIdle();
     void ResetTabBytes();
     void LoadFiles();
     void UpdateStates();
@@ -111,8 +111,8 @@ public:
     void ConfirmOverlayOrHint();
     void ResolveEntry();
     void RefreshTabPanes();
-    int GetArmedFlag();
-    void ResetCursorB8(bool show);
+    int IsItemChosen(); // name-guess
+    void ShowPartyCursor(bool show);
     void Info2SelectPrev();
     void Info2SelectNext();
     void ShowDetailWin();
@@ -146,49 +146,71 @@ public:
     u16 TouchTabEntryItem();
     int ProbeAvailability(u16 key);
 
-    CLayoutRegion mRegion04;        // +0x04: layout scratch region
-    CLayoutRegion mRegion14;        // +0x14: second scratch region
-    CFileHandle* field24;                                // +0x24: loaded file handle (item-box line arc)
-    CFileHandle* field28;                                // +0x28: loaded file handle
-    CFileHandle* field2C;                                // +0x2C: common-archive file handle
-    CFileHandle* field30;                                // +0x30: loaded file handle
-    u8* field34;                                // +0x34: owned scratch buffer (MemManager::deallocate)
-    nw4r::lyt::ArcResourceAccessor* field38; // +0x38: common-archive resource accessor
-    nw4r::lyt::ArcResourceAccessor* field3C; // +0x3C: item-line archive resource accessor
-    nw4r::lyt::Layout* field40;         // +0x40: active layout
-    nw4r::lyt::AnimTransform* field44;  // +0x44: animation transform 1
-    nw4r::lyt::AnimTransform* field48;  // +0x48: animation transform 2
-    u8 field4C;                         // +0x4C
-    int field50;                        // +0x50: navigation state machine
-    CTagProcessor* field54;              // +0x54: owned tag processor
-    u8 field58;                 // +0x58
-    u8 unk59;               // +0x59: read by ItemBoxLine_IsReadyFlag
-    u8 tabEntries[9];           // 0x5A..0x62: entry bytes, cleared by ItemBoxLine_ResetTabBytes
-    u8 tabCount;                // +0x63: count
-    u8 unk64[9];                // 0x64..0x6C: per-slot occupancy bytes (ItemBoxLine_TabNext/DB80 scan)
-    s8 field6D;                 // +0x6D
-    CCur18 mCur70;                      // +0x70
-    CCur18 mCur88;                      // +0x88
-    CIBLTabCur mCurA0;                      // +0xA0: embedded cursor (retail ctor __ct__CIBLTabCur; see CIBLTabCur note)
-    CSubCur mCurB8;                     // +0xB8: embedded cursor (__ct__CSubCur, vtable[2] tab-name dispatcher)
+    CLayoutRegion mMemRegion;                           // +0x04 layout objects
+    CLayoutRegion mIconMemRegion;                       // +0x14 objects of the icon archive
+    CFileHandle* mArcFile;                              // +0x24 menu/jp/ItemBoxLine.arc
+    CFileHandle* mIconFile;                             // +0x28 menu/jp/tpl/ItemIcon.arc
+    CFileHandle* mItemBdatFile;                         // +0x2C common/jp/bdat_menu_item.bin
+    CFileHandle* mMesBdatFile;                          // +0x30 common/jp/bdat_menu_mes.bin
+    u8* mMesBdat;                                       // +0x34 contents of mMesBdatFile, owned
+    nw4r::lyt::ArcResourceAccessor* mArcResAcc;         // +0x38
+    nw4r::lyt::ArcResourceAccessor* mIconArcResAcc;     // +0x3C
+    nw4r::lyt::Layout* mpLayout;                        // +0x40
+    nw4r::lyt::AnimTransform* mAnimIn;                  // +0x44 "_in"
+    nw4r::lyt::AnimTransform* mAnimInfoIn;              // +0x48 "_info_in"
+    u8 mOpen;                                           // +0x4C
+    int mState;                                         // +0x50 a State
+    CTagProcessor* mTagProcessor;                       // +0x54
+    u8 mReady;                                          // +0x58
+    u8 mIdle;                                           // +0x59 no opening or closing animation runs
+    u8 mTabCategories[9];                               // 0x5A..0x62 TabKind of each tab
+    u8 mTabCount;                                       // +0x63
+    u8 mTabFilled[9];                                   // 0x64..0x6C whether the tab has entries
+    s8 mTabIndex;                                       // +0x6D
+    CCur18 mSelectCur;                                  // +0x70 in the count and yes/no windows
+    CCur18 mRowCur;                                     // +0x88 on the list
+    CIBLTabCur mTabCur;                                 // +0xA0 on the tabs
+    CSubCur mPartyCur;                                  // +0xB8 on the party member the item is compared with
     CItemBoxInfo2 mInfo2;               // +0xD0
     CNumSelect mNumSel;                 // +0x2DC
     CScrollBar mScrollBar;              // +0x310
     CSysWin mSysWin;                    // +0x350
-    s16 unk38C;                 // +0x38C: read by ItemBoxLine_TouchTabEntryItem
-    s16 unk38E;                 // +0x38E: read by ItemBoxLine_TouchTabEntryItem
-    u8 field390;                // +0x390: read by ItemBoxLine_CompactTabList (== 2 arms unk3A4.field93)
-    s16 field392;               // +0x392: tab page counter (written by ItemBoxLine_CommitOverlayState)
-    u16 field394;               // +0x394: page id read by ItemBoxLine_RefreshLineState
-    GXColorS10 field396;        // +0x396..0x39D: nameplate colour (set by OnFileEvent)
-    u8 unk39E;                  // +0x39E: read by ItemBoxLine_GetArmedFlag
-    s8 field39F;                // +0x39F: current cursor position (ItemBoxLine_Info2SelectNext)
-    u8 field3A0;                // +0x3A0: returned by ItemBoxLine_IsBusy
-    s8 field3A1;                // +0x3A1: tab-cursor scan index (ItemBoxLine_CursorPageUp)
-    s8 field3A2;                // +0x3A2: tab-cursor scan base (ItemBoxLine_CursorPageUp)
-    s8 field3A3;                // +0x3A3: wrote by ItemBoxLine_ConfirmOverlayOrHint
-    CIBLTab unk3A4;             // +0x3A4: tab list and its name buffers (0x13C bytes)
+    s16 mCursorRow;                                     // +0x38C visible row
+    s16 mTopRow;                                        // +0x38E first visible entry
+    u8 mMode;                                           // +0x390 a Mode
+    s16 mBuyCount;                                      // +0x392
+    u16 mPageId;                                        // +0x394 row of "shoplist", or of FLD_NpcList for an exchange
+    GXColorS10 mTabColor;                               // +0x396..0x39D
+    u8 mItemChosen;                                     // +0x39E name-guess
+    s8 mPartyIndex;                                     // +0x39F member mPartyCur is on
+    u8 mInSlotSelect;                                   // +0x3A0 the cursor is on the crystal slots of mInfo2
+    s8 mSlotRow;                                        // +0x3A1
+    s8 mSlotCol;                                        // +0x3A2
+    s8 mSysWinChoice;                                   // +0x3A3 0 yes, 1 no
+    CIBLTab mTab;                                       // +0x3A4 entries of the tab shown
     CItemBoxPage mPage;         // +0x4E0: per-page item table (ends +0x63C)
+
+    // What the list is opened for. The names are name-guess.
+    enum Mode {
+        ITEM_LINE_SHOP = 1,
+        ITEM_LINE_EXCHANGE = 2
+    };
+
+    // The states of mState; the info panel opens after the list and closes before it. The names are name-guess.
+    enum State {
+        ITEM_LINE_STATE_CLOSED = 0,
+        ITEM_LINE_STATE_OPENING = 1,
+        ITEM_LINE_STATE_OPENING_INFO = 2,
+        ITEM_LINE_STATE_OPEN = 3,
+        ITEM_LINE_STATE_CLOSING_INFO = 4,
+        ITEM_LINE_STATE_CLOSING = 5,
+        ITEM_LINE_STATE_NUM_SELECT_OPENING = 6,
+        ITEM_LINE_STATE_NUM_SELECT = 7,
+        ITEM_LINE_STATE_NUM_SELECT_CLOSING = 8,
+        ITEM_LINE_STATE_CONFIRM_OPENING = 9,
+        ITEM_LINE_STATE_CONFIRM = 10,
+        ITEM_LINE_STATE_CONFIRM_CLOSING = 11
+    };
 };
 
 void sinit_801F32EC();

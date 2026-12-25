@@ -192,7 +192,7 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
     mScrollBar = CScrollBar(0);
 
     // --- re-init the embedded system window from a kind-2 temporary ---
-    mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_PANE_30_SINGLE);
+    mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
 
     // --- re-init the embedded item box from a default temporary ---
     mItemBox = CMCGetItemBox();
@@ -1049,7 +1049,7 @@ void CModelDispMakeCrystal::DispatchTuneInput() {
             s32 idx = mRow + mPage;
             u16 ev = mEntries->mSlots[(u16)idx].m0;
             char* s = BdatTouchStringCell("MNU_skill", "help", ev);
-            mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_2C_SINGLE);
+            mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
             mSysWin.setKindContent(s, 0);
             mSysWin.applyKind(1);
             mSysWin.openPhase1();
@@ -1260,7 +1260,7 @@ void CModelDispMakeCrystal::MoveCursorPane()
                 char* a = BdatTouchStringCell("MNU_sysmes", "name", 2);
                 char* b = BdatTouchStringCell("MNU_sysmes", "name", 4);
                 char* c = BdatTouchStringCell("MNU_sysmes", "name", 5);
-                mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_30_SINGLE);
+                mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
                 mSysWin.setKindContent(a, 0);
                 mSysWin.setTwoTextValues(b, c);
                 mSysWin.applyKind(0);
@@ -1444,7 +1444,7 @@ void CModelDispMakeCrystal::handleItemBoxPadInput()
                 char* a = BdatTouchStringCell("MNU_sysmes", "name", 2);
                 char* b = BdatTouchStringCell("MNU_sysmes", "name", 4);
                 char* c = BdatTouchStringCell("MNU_sysmes", "name", 5);
-                mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_30_SINGLE);
+                mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
                 mSysWin.setKindContent(a, 0);
                 mSysWin.setTwoTextValues(b, c);
                 mSysWin.applyKind(0);
@@ -1560,7 +1560,7 @@ void CModelDispMakeCrystal::OpenResultDialog() {
     char* a = (char*)BdatTouchStringCell("MNU_crystal", "info", 0x3d);
     char* b = (char*)BdatTouchStringCell("MNU_crystal", "info", 0x3e);
     char* c = (char*)BdatTouchStringCell("MNU_crystal", "info", 0x3f);
-    mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_PANE_30_SINGLE);
+    mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
     mSysWin.setKindContent(a, 0);
     mSysWin.setTwoTextValues(b, c);
     mSysWin.applyKind(0);

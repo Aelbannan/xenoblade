@@ -1439,7 +1439,7 @@
   },
   "src/kyoshin/CArtsInfo.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 7,
+   "c_style_ptr_cast": 4,
    "void_ptr": 1
   },
   "src/kyoshin/CArtsInfo.hpp": {
@@ -2681,7 +2681,6 @@
   "src/kyoshin/menu/CMenuGetItem.hpp": {},
   "src/kyoshin/menu/CMenuGetItemMulti.cpp": {
    "c_style_prim_ptr_cast": 9,
-   "reinterpret_cast": 2,
    "void_ptr": 6
   },
   "src/kyoshin/menu/CMenuGetItemMulti.hpp": {},

@@ -426,9 +426,8 @@ void CMenuGetItemMulti::Init() {
                                          &gItemMultiPaneColor0B);
                             for (u8 slot = 0; slot < slotCount; ++slot) {
                                 if ((s16)CItem_initItemImplInstances(entry)->getSlotGemId(entry, slot) == -1) {
-                                    u16* slotData = reinterpret_cast<u16*>(
-                                        CItem_initItemImplInstances(entry)->getSlotGem(entry, slot));
-                                    if (slotData != NULL && (slotData[2] & 1) != 0) {
+                                    CItemRec* gem = CItem_initItemImplInstances(entry)->getSlotGem(entry, slot);
+                                    if (gem != NULL && gem->mSlot.lo) {
                                         LayoutSetTextBoxFmtValue(mLayout, itemPaneName, getErrMesText15(), 0);
                                         PaneMatSetTevColorsByName(mLayout, itemPaneName, &gItemMultiPaneColor0C,
                                                      &gItemMultiPaneColor0D);
@@ -613,7 +612,7 @@ void CMenuGetItemMulti::Init() {
     mCursor = CCur18(CUICfManager_getArcResourceAccessor());
     mCursor.initLayout();
 
-    mSystemWindow = CSysWin(CSysWin::SYS_WIN_KIND_PANE_30_SINGLE);
+    mSystemWindow = CSysWin(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
     mSystemWindow.loadSystemArc();
 
     if ((cf::CfGameManager::getCurrentPad()->mHeldButtonFlags & 0x0001e000) != 0) {
@@ -995,9 +994,8 @@ void CMenuGetItemMulti::RefreshList() {
                                  &gItemMultiPaneColor0B);
                     for (u8 slot = 0; slot < slotCount; ++slot) {
                         if ((s16)CItem_initItemImplInstances(entry)->getSlotGemId(entry, slot) == -1) {
-                            u16* slotData = reinterpret_cast<u16*>(
-                                CItem_initItemImplInstances(entry)->getSlotGem(entry, slot));
-                            if (slotData != NULL && (slotData[2] & 1) != 0) {
+                            CItemRec* gem = CItem_initItemImplInstances(entry)->getSlotGem(entry, slot);
+                            if (gem != NULL && gem->mSlot.lo) {
                                 LayoutSetTextBoxFmtValue(mLayout, paneName, getErrMesText15(), 0);
                                 PaneMatSetTevColorsByName(mLayout, paneName, &gItemMultiPaneColor0C,
                                              &gItemMultiPaneColor0D);

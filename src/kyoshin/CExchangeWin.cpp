@@ -22,10 +22,10 @@ CExchangeWin::CExchangeWin() {
     mAccessor = nullptr;
     mLayout = nullptr;
     mAnimTransform = nullptr;
-    field_24 = 0;
-    field_25 = 1;
-    _26 = EXCHANGE_WIN_STATE_CLOSED;
-    field_27 = 1;
+    mOpen = 0;
+    mLoaded = 1;
+    mState = EXCHANGE_WIN_STATE_CLOSED;
+    mIdle = 1;
 }
 
 // Destructor - compiler handles member destructors automatically.
@@ -43,17 +43,17 @@ void CExchangeWin::ExWin_LoadFile() {
         0,
         0
     );
-    field_25 = 0;
+    mLoaded = 0;
 }
 
 // Update loop: drives animation state machine and calls
-// mLayout->Animate(0) when field_24 is set. Dispatches to ExWin_AdvanceEnter
-// for _26==1 (entering) and ExWin_AdvanceExit for _26==3 (exiting).
+// mLayout->Animate(0) when mOpen is set. Dispatches to ExWin_AdvanceEnter
+// for mState==1 (entering) and ExWin_AdvanceExit for mState==3 (exiting).
 void CExchangeWin::ExWin_TickUpdate() {
-    if (field_24 == 0) {
+    if (mOpen == 0) {
         return;
     }
-    switch (_26) {
+    switch (mState) {
     case EXCHANGE_WIN_STATE_ENTERING:
         ExWin_AdvanceEnter();
         break;
@@ -65,10 +65,10 @@ void CExchangeWin::ExWin_TickUpdate() {
 }
 
 void CExchangeWin::ExWin_DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
-    if (field_24 == 0) {
+    if (mOpen == 0) {
         return;
     }
-    if (_26 == EXCHANGE_WIN_STATE_CLOSED) {
+    if (mState == EXCHANGE_WIN_STATE_CLOSED) {
         return;
     }
     drawLayout(mLayout, drawInfo, 0, 1);
@@ -78,7 +78,7 @@ void CExchangeWin::ExWin_DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
 // releases the arc resource accessor, and cleans up the memory region.
 void CExchangeWin::ExWin_Teardown() {
     closeFileHandle(&mFileHandle);
-    field_24 = 0;
+    mOpen = 0;
     if (mLayout != NULL) {
         delete mLayout;
         mLayout = NULL;
@@ -87,29 +87,29 @@ void CExchangeWin::ExWin_Teardown() {
     mMemRegion.deleteRegion();
 }
 
-int CExchangeWin::getField25() { return field_25; }
+int CExchangeWin::isLoaded() { return mLoaded; }
 
-int CExchangeWin::getField24() { return field_24; }
+int CExchangeWin::isOpen() { return mOpen; }
 
-int CExchangeWin::getField27() { return field_27; }
+int CExchangeWin::isIdle() { return mIdle; }
 
-// If _26 is already non-zero, do nothing; otherwise initialize state and fire event 0xd
+// If mState is already non-zero, do nothing; otherwise initialize state and fire event 0xd
 void CExchangeWin::ExWin_RequestOpen() {
-    if (_26 != EXCHANGE_WIN_STATE_CLOSED) {
+    if (mState != EXCHANGE_WIN_STATE_CLOSED) {
         return;
     }
-    _26 = EXCHANGE_WIN_STATE_ENTERING;
-    field_27 = 0;
-    field_24 = 1;
+    mState = EXCHANGE_WIN_STATE_ENTERING;
+    mIdle = 0;
+    mOpen = 1;
     playUISound(0xd);
 }
 
 void CExchangeWin::ExWin_RequestClose() {
-    if (_26 != EXCHANGE_WIN_STATE_OPEN) {
+    if (mState != EXCHANGE_WIN_STATE_OPEN) {
         return;
     }
-    _26 = EXCHANGE_WIN_STATE_EXITING;
-    field_27 = 0;
+    mState = EXCHANGE_WIN_STATE_EXITING;
+    mIdle = 0;
     playUISound(0xe);
 }
 
@@ -137,17 +137,17 @@ void CExchangeWin::ExWin_SetTwoTexts(char* text1, char* text2) {
 void CExchangeWin::ExWin_AdvanceEnter() {
     float f = 1.0f;
     if (advanceAnimTransform(mAnimTransform, f)) {
-        _26 = EXCHANGE_WIN_STATE_OPEN;
-        field_27 = 1;
+        mState = EXCHANGE_WIN_STATE_OPEN;
+        mIdle = 1;
     }
 }
 
 void CExchangeWin::ExWin_AdvanceExit() {
     float f = 1.0f;
     if (AnimRewindFrame(mAnimTransform, f)) {
-        _26 = EXCHANGE_WIN_STATE_CLOSED;
-        field_27 = 1;
-        field_24 = 0;
+        mState = EXCHANGE_WIN_STATE_CLOSED;
+        mIdle = 1;
+        mOpen = 0;
     }
 }
 
@@ -231,7 +231,7 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
     }
 
     if (mLayout != nullptr) {
-        field_25 = 1;
+        mLoaded = 1;
     }
 
     mFileHandle = nullptr;

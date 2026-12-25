@@ -78,23 +78,23 @@ public:
    constructor out of line, each behind its first user. */
 struct CEquipItemData {
     CEquipItemData(s16 a0 = -1, u8 a2 = 0, u8 a3 = 0, u8 a4 = 0, u8 a5 = 0, u8 a6 = 0, u8 a7 = 0)
-        : unk0(a0), unk2(a2), unk3(a3), unk4(a4), unk5(a5), unk6(a6), unk7(a7) {}
+        : id(a0), mOwnerPc(a2), mEquipped(a3), mGemSlot(a4), mKeep(a5), mEquipable(a6), mOverLimit(a7) {}
     CEquipItemData(const CEquipItemData& other)
-        : unk0(other.unk0), unk2(other.unk2), unk3(other.unk3), unk4(other.unk4), unk5(other.unk5),
-          unk6(other.unk6), unk7(other.unk7) {}
+        : id(other.id), mOwnerPc(other.mOwnerPc), mEquipped(other.mEquipped), mGemSlot(other.mGemSlot), mKeep(other.mKeep),
+          mEquipable(other.mEquipable), mOverLimit(other.mOverLimit) {}
 
-    s16 unk0;   // 0x0
-    u8 unk2;    // 0x2
-    u8 unk3;    // 0x3
-    u8 unk4;    // 0x4
-    u8 unk5;    // 0x5
-    u8 unk6;    // 0x6
-    u8 unk7;    // 0x7
+    s16 id;   // 0x0
+    u8 mOwnerPc;                                        // 0x2 character wearing it
+    u8 mEquipped;                                       // 0x3 0 no, 1 worn, 2 a crystal set in equipment
+    u8 mGemSlot;                                        // 0x4 where a worn crystal sits: 1..3 weapon slots, 4..8 armour pieces
+    u8 mKeep;                                           // 0x5 column "item_keep"
+    u8 mEquipable;                                      // 0x6 the character can wear it
+    u8 mOverLimit;                                      // 0x7 one of the last CItem_slotCnt slots of its kind
 };
 
 
 /* CEquipItemGrid - 8-byte item list used by the equip-box helpers. Header
-   fields (count / category / cursor row) sit right after the element array.
+   fields (count, category, pages) sit right after the element array.
    Out-of-line ctor and (empty) dtor: retail places the global
    __dt__14CEquipItemGridFv right after the cell copy, ahead of
    rebuildEIBGridPage, so it is defined in the unit's source order. */
@@ -112,12 +112,12 @@ public:
     void eibGridNext();
     void eibGridPrev();
     s8 chkEIBEquip(u16 param);
-    u8 getEIBByte3(u16 idx);
-    u8 getEIBByte4(u16 idx);
-    u32 getEIBByte6(u16 idx);
-    u32 getEIBByte7(u32 param);
-    u8 getEIBColCount();
-    u8 getEIBByte2(u16 idx);
+    u8 getEIBEquipped(u16 idx);
+    u8 getEIBGemSlot(u16 idx);
+    u32 getEIBEquipable(u16 idx);
+    u32 getEIBOverLimit(u32 param);
+    u8 getEIBPageRows();
+    u8 getEIBOwner(u16 idx);
     char* fmtEIBItemName(u32 param);
     void sortEIBGridByPage();
     u32 calcEIBCountKey(CItemData* item);
@@ -144,13 +144,13 @@ public:
     u8 countEIBPages();
 
     CEquipItemData mItems[0x400];  // 0x0000..0x2000 (8-byte elements)
-    u16 count;                   // 0x2000 (index limit)
-    u8 cat;                      // 0x2002 (category passed to item lookup)
-    u8 _pad2003;                 // 0x2003 (count/range)
-    s8 idx;                      // 0x2004 (current cursor row)
-    u8 _pad2005;                 // 0x2005
-    char field_2006[0x20];       // 0x2006 name buffer (sprintf dst)
-    u8 field_2026[0x400];        // 0x2026..0x2425 per-cell state bytes
+    u16 count;                                          // 0x2000 entries in use
+    u8 cat;                                             // 0x2002 category passed to the item lookups
+    u8 mPageCount;                                      // 0x2003 pages of 30 entries
+    s8 idx;                                             // 0x2004 page shown
+    u8 mPcId;                                           // 0x2005 character the list is for
+    char mCellName[0x20];                               // 0x2006 result of fmtEIBItemName
+    u8 mPageRows[0x400];                                // 0x2026..0x2425 rows with entries, by page
 };
 
 /* CEquipItemBox - equip item box UI widget (retail RTTI "CEquipItemBox",
@@ -171,10 +171,10 @@ public:
     void drawEIBBox(nw4r::lyt::DrawInfo* drawInfo);
     void closeEIBBox();
     int eibWindowsReady();
-    int getEIBActiveMark();
+    int isEIBIdle();
     int eibInputBlocked();
     int eibMenuBusy();
-    int getEIBNamePane();
+    int isEIBInSlotSelect();
     int eibSysWinBusy();
     void openEIBBox();
     void finishEIBEntry();
@@ -228,49 +228,49 @@ public:
     int useEIBSelectedItem();
     char* getEIBPageHint();
 
-    CLayoutRegion mRegion04;              // 0x04
-    CLayoutRegion mRegion14;              // 0x14
-    CFileHandle* field_24;                    // 0x24 file handle 1
-    CFileHandle* field_28;                    // 0x28 file handle 2
-    CFileHandle* field_2C;                    // 0x2C file handle 3
-    nw4r::lyt::ArcResourceAccessor* field_30; // 0x30 arc resource accessor
-    nw4r::lyt::ArcResourceAccessor* field_34; // 0x34 arc resource accessor
-    nw4r::lyt::Layout* field_38;              // 0x38 layout object
-    nw4r::lyt::AnimTransform* field_3C;       // 0x3C entry animation transform
-    u8 unk_40;                                // 0x40
-    u8 unk_41;                                // 0x41
-    u8 unk_42;                                // 0x42
-    u8 unk_43;                                // 0x43
-    CEIBCur mCur44;                           // 0x44
+    CLayoutRegion mMemRegion;                           // 0x04 layout objects
+    CLayoutRegion mIconMemRegion;                       // 0x14 objects of the icon archive
+    CFileHandle* mArcFile;                              // 0x24 menu/jp/EquipItemBox.arc
+    CFileHandle* mIconFile;                             // 0x28 menu/jp/tpl/ItemIcon.arc
+    CFileHandle* mMesBdatFile;                          // 0x2C common/jp/bdat_menu_mes.bin
+    nw4r::lyt::ArcResourceAccessor* mArcResAcc;         // 0x30
+    nw4r::lyt::ArcResourceAccessor* mIconArcResAcc;     // 0x34
+    nw4r::lyt::Layout* mpLayout;                        // 0x38
+    nw4r::lyt::AnimTransform* mAnimIn;                  // 0x3C "_box_in"
+    u8 mOpen;                                           // 0x40
+    u8 mState;                                          // 0x41 a State
+    u8 mReady;                                          // 0x42
+    u8 mIdle;                                           // 0x43 no opening or closing animation runs
+    CEIBCur mCellCur;                                   // 0x44 on the grid
     CEIBPageCur mPageCur;                     // 0x5C
-    CCur18 ccur18;                            // 0x74
+    CCur18 mSelectCur;                                  // 0x74 in the sort menu, the crystal slots and the yes/no window
     CSortMenu mSortMenu;                      // 0x8C
     CSysWin mSysWin1;                         // 0x17C
     CSysWin mSysWin2;                         // 0x1B8
-    s8 unk_1f4;                               // 0x1F4
-    s8 unk_1f5;                               // 0x1F5
+    s8 mCursorCol;                                      // 0x1F4
+    s8 mCursorRow;                                      // 0x1F5 -1 the tabs
     u8 unk_1f6;                               // 0x1F6
     u16 unk_1f8;                              // 0x1F8
     u16 unk_1fa;                              // 0x1FA
-    u16 unk_1fc;                              // 0x1FC
-    u8 unk_1fe;                               // 0x1FE
+    u16 mEquipTarget;                                   // 0x1FC name-guess: what is being equipped; party index << 8 | category << 4 | slot
+    u8 mEquipChanged;                                   // 0x1FE name-guess: read and cleared by takeEIBAction
     nw4r::math::VEC3 mPgHolePos;              // 0x200 (pic_pghole10 base translate)
     CItemBoxInfo* mpItemBoxInfo;              // 0x20C
     CItemBoxPage mPage;                       // 0x210
-    u8 unk_36c[6];                            // 0x36C
-    u8 unk_372;                               // 0x372
-    s8 unk_373;                               // 0x373
-    s8 unk_374;                               // 0x374
-    u8 unk_375;                               // 0x375
-    s8 unk_376;                               // 0x376
-    s8 unk_377;                               // 0x377
+    u8 mTabCategories[6];                               // 0x36C
+    u8 mTabCount;                                       // 0x372
+    s8 mTabIndex;                                       // 0x373
+    s8 mSysWinChoice;                                   // 0x374 cursor of mSysWin1: 0 yes, 1 no
+    u8 mInSlotSelect;                                   // 0x375 the cursor is on the crystal slots of the item panel
+    s8 mSlotRow;                                        // 0x376
+    s8 mSlotCol;                                        // 0x377
     u8 unk_378;                               // 0x378
-    u8 unk_379;                               // 0x379
-    u8 unk_37a;                               // 0x37A
-    u8 unk_37b;                               // 0x37B
-    u8 unk_37c;                               // 0x37C
+    u8 mSortCursor;                                     // 0x379
+    u8 mSortTop;                                        // 0x37A
+    u8 mDrawCursor;                                     // 0x37B name-guess: off while CEquipChange selects a party member
+    u8 mIsEquipKept;                                    // 0x37C the worn item cannot be taken off (column "item_keep")
     CEquipItemGrid mGrid;                     // 0x37E
-    void* field_27A4;                         // 0x27A4
+    void* mFocusItem;                                   // 0x27A4 name-guess: item to put the cursor on when the page is rebuilt
 
     enum State {
         EIB_STATE_IDLE = 0,

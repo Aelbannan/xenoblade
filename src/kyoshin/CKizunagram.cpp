@@ -21,43 +21,43 @@
 
 
 CKizunaRadar::CKizunaRadar(nw4r::lyt::ArcResourceAccessor* arg)
-    : mArg(arg), mField08(0), mField0C(0), mField10(0) {}
+    : mArcResAcc(arg), mpLayout(0), mScrollPane(0), mAllPane(0) {}
 
 CKizunaRadar::~CKizunaRadar() {}
 
 
 // Build the radar layout and remember the base size of its window pane.
 void CKizunaRadar::buildRadarLayout() {
-    buildLayout(&mField08, mArg, "mf40_kiz_rdr.brlyt");
+    buildLayout(&mpLayout, mArcResAcc, "mf40_kiz_rdr.brlyt");
     nw4r::lyt::Pane* res =
-        mField08->GetRootPane()->FindPaneByName("win_rdr01", true);
-    mField14 = res->GetSize();
+        mpLayout->GetRootPane()->FindPaneByName("win_rdr01", true);
+    mWindowSize = res->GetSize();
 }
 
 // Size the radar window by (2 - line scale), then place it at the negated line
 // scroll position scaled into the radar frame, and step the layout.
 void CKizunaRadar::layoutKizLinePanes() {
-    if (mField08 != 0) {
-        if (mField10 != 0) {
-            nw4r::math::VEC2 sc = mField10->GetScale();
+    if (mpLayout != 0) {
+        if (mAllPane != 0) {
+            nw4r::math::VEC2 sc = mAllPane->GetScale();
             f32 sx = 2.0f - sc.x;
             f32 sy = 2.0f - sc.y;
-            nw4r::lyt::Size tmp = mField14;
+            nw4r::lyt::Size tmp = mWindowSize;
             tmp.width *= sx;
             tmp.height *= sy;
-            nw4r::lyt::Pane* pane = mField08->GetRootPane()->FindPaneByName(
+            nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(
                 "win_rdr01", 1);
             pane->SetSize(tmp);
         }
-        if (mField0C != 0) {
-            nw4r::lyt::Pane* c = mField0C;
+        if (mScrollPane != 0) {
+            nw4r::lyt::Pane* c = mScrollPane;
             nw4r::math::VEC3 tr = c->GetTranslate();
             tr.x *= -1.0f;
             tr.y *= -1.0f;
-            nw4r::lyt::Pane* paneA = mField08->GetRootPane()->FindPaneByName(
+            nw4r::lyt::Pane* paneA = mpLayout->GetRootPane()->FindPaneByName(
                 "win_rdr01", 1);
             nw4r::lyt::Size sa = paneA->GetSize();
-            nw4r::lyt::Pane* paneB = mField08->GetRootPane()->FindPaneByName(
+            nw4r::lyt::Pane* paneB = mpLayout->GetRootPane()->FindPaneByName(
                 "win_rdr00", 1);
             nw4r::lyt::Size sb = paneB->GetSize();
             nw4r::lyt::Size sc2 = c->GetSize();
@@ -67,28 +67,28 @@ void CKizunaRadar::layoutKizLinePanes() {
             f32 ry = sb.height / sc2.height;
             tr.x *= rx;
             tr.y *= ry;
-            nw4r::lyt::Pane* paneC = mField08->GetRootPane()->FindPaneByName(
+            nw4r::lyt::Pane* paneC = mpLayout->GetRootPane()->FindPaneByName(
                 "win_rdr01", 1);
             paneC->SetTranslate(tr);
         }
-        mField08->Animate(0);
+        mpLayout->Animate(0);
     }
 }
 
 void CKizunaRadar::releaseRadarChild() {
-    if (mField08 != 0) {
-        delete mField08;
-        mField08 = 0;
+    if (mpLayout != 0) {
+        delete mpLayout;
+        mpLayout = 0;
     }
 }
 
 
 CKizunaCur::CKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor) {
     mArcResAcc = accessor;
-    mField08 = 0;
-    mField0C = 0;
+    mpLayout = 0;
+    mAnimLoop = 0;
     mField10 = 0;
-    mField11 = 1;
+    mIdle = 1;
     mField12 = 0;
 }
 
@@ -97,26 +97,26 @@ CKizunaCur::~CKizunaCur() {}
 
 // Build the cursor layout and start its looping animation.
 void CKizunaCur::buildCurLayout() {
-    buildLayout(&mField08, mArcResAcc, "mf00_reg00_curs04.brlyt");
-    bindLayoutAnimTransform(mField08, &mField0C, mArcResAcc, "mf00_reg00_curs04_roop.brlan");
-    mField08->SetAnimationEnable(mField0C, true);
-    mField08->Animate(0);
+    buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs04.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mAnimLoop, mArcResAcc, "mf00_reg00_curs04_roop.brlan");
+    mpLayout->SetAnimationEnable(mAnimLoop, true);
+    mpLayout->Animate(0);
 }
 
 // Advance the loop animation (unless paused) and step the layout.
 void CKizunaCur::tickCurAnim() {
-    if (mField08) {
+    if (mpLayout) {
         if (mField10 == 0) {
-            advanceAnimTransform(mField0C, 1.0f);
+            advanceAnimTransform(mAnimLoop, 1.0f);
         }
-        mField08->Animate(0);
+        mpLayout->Animate(0);
     }
 }
 
 void CKizunaCur::releaseCurChild() {
-    if (mField08 != 0) {
-        delete mField08;
-        mField08 = 0;
+    if (mpLayout != 0) {
+        delete mpLayout;
+        mpLayout = 0;
     }
 }
 
@@ -125,31 +125,31 @@ void CKizunaCur::setCurPanePhase(u32 a) {
     const char* paneNames[2] = { "nul_curs02", "nul_curs03" };
     for (u8 i = 0; i < 2; i++) {
         nw4r::lyt::Pane* res =
-            mField08->GetRootPane()->FindPaneByName(paneNames[i], true);
+            mpLayout->GetRootPane()->FindPaneByName(paneNames[i], true);
         res->SetVisible((u32)(i == a));
     }
 }
 
 CKizunaLine::CKizunaLine(nw4r::lyt::ArcResourceAccessor* arg4, nw4r::lyt::ArcResourceAccessor* arg8, u8 arg3D) {
-    field4 = arg4;
-    field8 = arg8;
-    field0C = 0;
-    field10 = 0;
-    field14 = 0;
-    field15 = 1;
-    field16 = 0;
+    mArcResAcc = arg4;
+    mFaceArcResAcc = arg8;
+    mpLayout = 0;
+    mAnimScale = 0;
+    mState = KIZUNA_LINE_STATE_WAITING;
+    mIdle = 1;
+    mReady = 0;
     field17 = 0;
-    field24 = 0;
-    field26 = 0;
+    mOnPcBase = 0;
+    mNpcId = 0;
     field28 = 0.0f;
     field2C = 0.0f;
     field30 = 0.0f;
-    field34 = 0;
-    field36 = 0;
-    field38 = 0.0f;
-    field3C = 0;
-    field3D = arg3D;
-    field40 = 0.0f;
+    mSelectState = KIZUNA_SELECT_NONE;
+    mSelectNpcId = 0;
+    mSelectFrame = 0.0f;
+    mSnapped = 0;
+    mShowAll = arg3D;
+    mFadeFrame = 0.0f;
 }
 
 CKizunaLine::~CKizunaLine() {}
@@ -158,56 +158,56 @@ CKizunaLine::~CKizunaLine() {}
 // either show the current kizuna (id != 0) or publish the idle marker position, and
 // finally refresh every label/texture pane from the BDAT tables.
 void CKizunaLine::buildKizLineLayout() {
-    buildLayout(&field0C, field4, "mf40_kiz_line.brlyt");
-    bindLayoutAnimTransform(field0C, &field10, field4, "mf40_kiz_line_scale1.brlan");
+    buildLayout(&mpLayout, mArcResAcc, "mf40_kiz_line.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mAnimScale, mArcResAcc, "mf40_kiz_line_scale1.brlan");
 
     // Bind the device font to the layout's root pane.
     nw4r::lyt::Pane* rootPane =
-        (field0C)->GetRootPane();
+        (mpLayout)->GetRootPane();
     const nw4r::ut::Font* font = CDeviceFont::getFontInfo(1)->getFont();
     ApplyFontToTxtPanes(rootPane, font);
 
-    field0C->SetAnimationEnable(field10, true);
-    field0C->Animate(0);
+    mpLayout->SetAnimationEnable(mAnimScale, true);
+    mpLayout->Animate(0);
 
     // Reset then hide the shared line pane.
-    (field0C)->GetRootPane()->FindPaneByName("nul_all", true)
+    (mpLayout)->GetRootPane()->FindPaneByName("nul_all", true)
         ->SetAlpha(0);
-    field0C->GetRootPane()->FindPaneByName("nul_all", true)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_all", true)->SetVisible(false);
 
     // Region-dependent line color overrides.
     u8 lang = (u8)gCurFldMapRow;
     if (lang == 0x19) {
-        PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRegion19First, &kizLineTevColorRegion19Second);
-        PaneSetVtxColorPairsByName(field0C, "pic_bg", (int)0xF9FFF2FF, 0x94AA8CFF);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRegion19First, &kizLineTevColorRegion19Second);
+        PaneSetVtxColorPairsByName(mpLayout, "pic_bg", (int)0xF9FFF2FF, 0x94AA8CFF);
     } else if (lang == 0x1A) {
-        PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRegion1AFirst, &kizLineTevColorRegion1ASecond);
-        PaneSetVtxColorPairsByName(field0C, "pic_bg", -1, 0x8CA0EBFF);
+        PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRegion1AFirst, &kizLineTevColorRegion1ASecond);
+        PaneSetVtxColorPairsByName(mpLayout, "pic_bg", -1, 0x8CA0EBFF);
     } else {
         switch (getMapTown(lang)) {
         case 1:
-            PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRank01First, &kizLineTevColorRank01Second);
-            PaneSetVtxColorPairsByName(field0C, "pic_bg", 0xFFFFFFFF, 0xEEB88AFF);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank01First, &kizLineTevColorRank01Second);
+            PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xEEB88AFF);
             break;
         case 2:
-            PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRank2First, &kizLineTevColorRank2Second);
-            PaneSetVtxColorPairsByName(field0C, "pic_bg", 0xFFFFFFFF, 0xE0C072FF);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank2First, &kizLineTevColorRank2Second);
+            PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xE0C072FF);
             break;
         case 3:
-            PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRank3First, &kizLineTevColorRank3Second);
-            PaneSetVtxColorPairsByName(field0C, "pic_bg", 0xFFFFFFFF, 0xE1F8A8FF);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank3First, &kizLineTevColorRank3Second);
+            PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xE1F8A8FF);
             break;
         case 4:
-            PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRank4First, &kizLineTevColorRank4Second);
-            PaneSetVtxColorPairsByName(field0C, "pic_bg", 0xFFFFFFFF, 0xB4DEFFFF);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank4First, &kizLineTevColorRank4Second);
+            PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xB4DEFFFF);
             break;
         case 5:
-            PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRank5First, &kizLineTevColorRank5Second);
-            PaneSetVtxColorPairsByName(field0C, "pic_bg", 0xFFFFFFFF, 0xBCBBE6FF);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank5First, &kizLineTevColorRank5Second);
+            PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xBCBBE6FF);
             break;
         case 0:
-            PaneMatSetTevColorsByName(field0C, "pic_bg", &kizLineTevColorRank01First, &kizLineTevColorRank01Second);
-            PaneSetVtxColorPairsByName(field0C, "pic_bg", 0xFFFFFFFF, 0xEEB88AFF);
+            PaneMatSetTevColorsByName(mpLayout, "pic_bg", &kizLineTevColorRank01First, &kizLineTevColorRank01Second);
+            PaneSetVtxColorPairsByName(mpLayout, "pic_bg", 0xFFFFFFFF, 0xEEB88AFF);
             break;
         }
     }
@@ -217,14 +217,14 @@ void CKizunaLine::buildKizLineLayout() {
     newPane->SetName("face_icon");
     newPane->SetVisible(true);
     nw4r::lyt::Pane* parent =
-        (field0C)->GetRootPane()->FindPaneByName("nul_scroll", true);
+        (mpLayout)->GetRootPane()->FindPaneByName("nul_scroll", true);
     parent->AppendChild(newPane);
 
-    u16 id = field3D ? 0 : CtrlObjectParam_GetWorkTailValue();
+    u16 id = mShowAll ? 0 : CtrlObjectParam_GetWorkTailValue();
     if (id != 0) {
-        this->field26 = id;
+        this->mNpcId = id;
         BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
-        nw4r::lyt::Pane* rootP = field0C->GetRootPane();
+        nw4r::lyt::Pane* rootP = mpLayout->GetRootPane();
 
         // Move the scroll pane so that this face ends up where the icons' origin is.
         nw4r::math::VEC3 scrollPos = rootP->FindPaneByName("nul_scroll", true)->GetTranslate();
@@ -240,7 +240,7 @@ void CKizunaLine::buildKizLineLayout() {
             char* face = BdatGetPtrDirect(mgr, "rlt_face", id);
             if (strcmp(face, "") != 0) {
                 char* texName = MakeTplNameSysFile(BdatGetU16Direct(mgr, "rlt_texture", id));
-                void* res = field8->GetResource('timg', texName, 0);
+                void* res = mFaceArcResAcc->GetResource('timg', texName, 0);
                 if (res != NULL) {
                     TPLPalette* pal = static_cast<TPLPalette*>(res);
                     nw4r::lyt::Picture* pic = new (CLibLayout::getAllocHandle())
@@ -260,9 +260,9 @@ void CKizunaLine::buildKizLineLayout() {
     } else {
         // No current kizuna: reset state, sum the two anchor positions and
         // publish the constant-scaled result as the idle cursor position.
-        field24 = 0;
-        field26 = 0;
-        nw4r::lyt::Pane* scroll = field0C->GetRootPane()->FindPaneByName("nul_scroll", true);
+        mOnPcBase = 0;
+        mNpcId = 0;
+        nw4r::lyt::Pane* scroll = mpLayout->GetRootPane()->FindPaneByName("nul_scroll", true);
         nw4r::math::VEC3 scrollPos = scroll->GetTranslate();
         nw4r::math::VEC3 pos = scrollPos;
         nw4r::math::VEC3 pcPos = scroll->FindPaneByName("pic_pcbs", true)->GetTranslate();
@@ -270,9 +270,9 @@ void CKizunaLine::buildKizLineLayout() {
         nw4r::lyt::Size pcSize = scroll->FindPaneByName("pic_pcbs", true)->GetSize();
         nw4r::math::VEC3 scaled;
         nw4r::math::VEC3Scale(&scaled, &pos, -1.0f);
-        field18 = scaled;
-        field24 = 1;
-        placeKizMarker(field18);
+        mSnapOffset = scaled;
+        mOnPcBase = 1;
+        placeKizMarker(mSnapOffset);
     }
 
     sKizRowCursor = 0;
@@ -300,48 +300,48 @@ void CKizunaLine::buildKizLineLayout() {
         msg = "mf40_kiz_pc00.tpl";
     }
 
-    TPLPalette* msgTex = static_cast<TPLPalette*>(field4->GetResource(0x74696D67, msg, 0));
+    TPLPalette* msgTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, msg, 0));
     if (msgTex != 0) {
-        PaneSetTexPaletteByName(field0C, "pic_pc", msgTex);
+        PaneSetTexPaletteByName(mpLayout, "pic_pc", msgTex);
     }
 
     // Hide the five fixed number/name pane pairs.
     char nameBuf[32];
     for (u32 i = 1; i <= 5; i++) {
         sprintf(nameBuf, "pc_map%02d", (u8)i);
-        field0C->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(false);
+        mpLayout->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(false);
         sprintf(nameBuf, "mapicon_%02d", (u8)i);
-        field0C->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(false);
+        mpLayout->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(false);
     }
 
     // Fixed per-layout color/tag overrides, then per-row entries.
     BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
     int rowCount = Bdat_GetMaxRow_B1EC(mgr);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area01_00", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area02_00", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area03_00", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area04_00", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area05_00", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area01_00u", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area02_00u", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area03_00u", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area04_00u", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area05_00u", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area01_00o", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area02_00o", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area03_00o", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area04_00o", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area05_00o", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area01_00r", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area02_00r", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area03_00r", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area04_00r", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area05_00r", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area01_00l", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area02_00l", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area03_00l", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area04_00l", "", 0);
-    LayoutSetTextBoxFmtValue(field0C, "txt_area05_00l", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area01_00", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area02_00", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area03_00", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area04_00", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area05_00", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area01_00u", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area02_00u", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area03_00u", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area04_00u", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area05_00u", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area01_00o", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area02_00o", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area03_00o", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area04_00o", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area05_00o", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area01_00r", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area02_00r", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area03_00r", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area04_00r", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area05_00r", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area01_00l", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area02_00l", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area03_00l", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area04_00l", "", 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_area05_00l", "", 0);
 
     for (u16 row = 1; row <= rowCount; row++) {
         if (getGameFlag(BdatGetU16Direct(mgr, "rlt_meet", row) + FLAG_NPC_MEET) == 0) {
@@ -353,20 +353,20 @@ void CKizunaLine::buildKizLineLayout() {
         u16 landmark = BdatGetU16Direct(mgr, "rlt_lnd", row);
         u8 area = getMapTown(BdatGetU8ByTableKey("landmarklist", "mapID", landmark));
         sprintf(nameBuf, "pc_map%02d", area);
-        field0C->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(true);
+        mpLayout->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(true);
         sprintf(nameBuf, "mapicon_%02d", area);
-        field0C->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(true);
+        mpLayout->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(true);
         char* label = BdatTouchStringCell("MNU_relate", "name", area + 36);
         sprintf(nameBuf, "txt_area%02d_00", area);
-        LayoutSetTextBoxFmtValue(field0C, nameBuf, label, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, nameBuf, label, 0);
         sprintf(nameBuf, "txt_area%02d_00u", area);
-        LayoutSetTextBoxFmtValue(field0C, nameBuf, label, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, nameBuf, label, 0);
         sprintf(nameBuf, "txt_area%02d_00o", area);
-        LayoutSetTextBoxFmtValue(field0C, nameBuf, label, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, nameBuf, label, 0);
         sprintf(nameBuf, "txt_area%02d_00r", area);
-        LayoutSetTextBoxFmtValue(field0C, nameBuf, label, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, nameBuf, label, 0);
         sprintf(nameBuf, "txt_area%02d_00l", area);
-        LayoutSetTextBoxFmtValue(field0C, nameBuf, label, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, nameBuf, label, 0);
     }
 
     // Texture panes for each affinity rank, plus its five progress digits.
@@ -374,7 +374,7 @@ void CKizunaLine::buildKizLineLayout() {
     for (u32 k = 1; k <= 5; k++) {
         sprintf(nameBuf, "mapicon_%02d", (u8)k);
         nw4r::lyt::Pane* visPane =
-            (field0C)->GetRootPane()->FindPaneByName(nameBuf, true);
+            (mpLayout)->GetRootPane()->FindPaneByName(nameBuf, true);
         if (visPane->IsVisible()) {
             const char* texTag = NULL;
             u16 prog = getGameFlag((u8)k + FLAG_POPULAR);
@@ -389,63 +389,63 @@ void CKizunaLine::buildKizLineLayout() {
             } else if (prog < 10001) {
                 texTag = "mf40_kiz_pclin_a.tpl";
             }
-            TPLPalette* tpl = static_cast<TPLPalette*>(field4->GetResource('timg', texTag, 0));
+            TPLPalette* tpl = static_cast<TPLPalette*>(mArcResAcc->GetResource('timg', texTag, 0));
             if (tpl != NULL) {
                 sprintf(nameBuf, "pc_map%02d", (u8)k);
-                PaneSetTexPaletteByName(field0C, nameBuf, tpl);
+                PaneSetTexPaletteByName(mpLayout, nameBuf, tpl);
             }
             for (d = 0; d < 5; d++) {
                 sprintf(nameBuf, "pic_est%02d_m%02d", (u8)d + 1, (u8)k);
-                field0C->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(prog >= (u8)d * 2000);
+                mpLayout->GetRootPane()->FindPaneByName(nameBuf, true)->SetVisible(prog >= (u8)d * 2000);
             }
         }
     }
 }
 
 void CKizunaLine::tickLineState() {
-    if (this->field0C != 0) {
+    if (this->mpLayout != 0) {
         if (buildKizEntryPanes()) {
             if (revealKizEntries()) {
                 // mode-specific line-state handler
-                switch (this->field34) {
-                case 0:
+                switch (this->mSelectState) {
+                case KIZUNA_SELECT_NONE:
                     lineStartSelect();
                     break;
-                case 1:
+                case KIZUNA_SELECT_DIM:
                     lineTickSelIn();
                     break;
-                case 2:
+                case KIZUNA_SELECT_LIT:
                     lineTickSelOut();
                     break;
-                case 3:
+                case KIZUNA_SELECT_END:
                     lineClearSelect();
                     break;
                 }
-                if (this->field14 == 0) {
-                    this->field16 = 1;
+                if (this->mState == KIZUNA_LINE_STATE_WAITING) {
+                    this->mReady = 1;
                 }
             }
         }
         // countdown / finish pass, then notify the child (slot 14)
-        switch (this->field14) {
-        case 1:
+        switch (this->mState) {
+        case KIZUNA_LINE_STATE_OPENING:
             lineCountUp();
             break;
-        case 3:
+        case KIZUNA_LINE_STATE_CLOSING:
             lineCountDown();
             break;
         }
-        this->field0C->Animate(0);
+        this->mpLayout->Animate(0);
     }
 }
 
 // Delete the face-icon pictures, the face-icon pane and the layout.
 void CKizunaLine::freeLinePanes() {
-    if (this->field0C == 0) return;
+    if (this->mpLayout == 0) return;
     // list is declared before res: MWCC gives it r31 (retail), res r30
     nw4r::lyt::Pane::PaneList* list;
     nw4r::lyt::Pane* res =
-        this->field0C->GetRootPane()->FindPaneByName("face_icon", true);
+        this->mpLayout->GetRootPane()->FindPaneByName("face_icon", true);
     list = &res->GetChildList();
     nw4r::lyt::Pane::PaneList::Iterator it = list->GetBeginIter();
     while (it != list->GetEndIter()) {
@@ -459,41 +459,41 @@ void CKizunaLine::freeLinePanes() {
         it = next;
     }
     nw4r::lyt::Pane* root =
-        this->field0C->GetRootPane()->FindPaneByName("nul_scroll", true);
+        this->mpLayout->GetRootPane()->FindPaneByName("nul_scroll", true);
     root->RemoveChild(res);
     if (res != 0) {
         delete res;
     }
-    if (this->field0C != 0) {
-        delete this->field0C;
-        this->field0C = 0;
+    if (this->mpLayout != 0) {
+        delete this->mpLayout;
+        this->mpLayout = 0;
     }
 }
 
 // Start the fade-in count-up (mode 1).
 void CKizunaLine::lineEnterMode1() {
-    this->field14 = 1;
-    this->field15 = 0;
-    field0C->UnbindAnimation(field10);
-    this->field40 = 0.0f;
+    this->mState = KIZUNA_LINE_STATE_OPENING;
+    this->mIdle = 0;
+    mpLayout->UnbindAnimation(mAnimScale);
+    this->mFadeFrame = 0.0f;
 }
 
 // Start the fade-out count-down (mode 3).
 void CKizunaLine::lineEnterMode3() {
-    this->field14 = 3;
-    this->field15 = 0;
-    field0C->UnbindAnimation(field10);
-    this->field40 = 5.0f;
+    this->mState = KIZUNA_LINE_STATE_CLOSING;
+    this->mIdle = 0;
+    mpLayout->UnbindAnimation(mAnimScale);
+    this->mFadeFrame = 5.0f;
 }
 
 // True when the scale animation has reached its last frame.
 bool CKizunaLine::kizAnimAtEnd() {
-    return field10->GetFrame() >= (f32)(field10->GetFrameSize() - 1);
+    return mAnimScale->GetFrame() >= (f32)(mAnimScale->GetFrameSize() - 1);
 }
 
 // Current scale of the whole line layout.
 nw4r::math::_VEC2 CKizunaLine::getLinePanePair() {
-    nw4r::lyt::Pane* res = this->field0C->GetRootPane()->FindPaneByName("nul_all", true);
+    nw4r::lyt::Pane* res = this->mpLayout->GetRootPane()->FindPaneByName("nul_all", true);
     return res->GetScale();
 }
 
@@ -502,7 +502,7 @@ void copyKizName3(char* dest, const char* src);
 // Move the scroll pane by the offset, clamped to half the pane size.
 void CKizunaLine::placeKizMarker(nw4r::math::VEC3 arg) {
     nw4r::lyt::Pane* res =
-        this->field0C->GetRootPane()->FindPaneByName("nul_scroll", true);
+        this->mpLayout->GetRootPane()->FindPaneByName("nul_scroll", true);
     nw4r::math::VEC3 pos = res->GetTranslate();      // word-copy of the animated position
     nw4r::lyt::Size size = res->GetSize();  // copy the pane's current size pair
     pos.x += arg.x;
@@ -521,10 +521,10 @@ void CKizunaLine::placeKizMarker(nw4r::math::VEC3 arg) {
 // Walk the face icons: snap to the first one within range (selecting it when
 // well inside), else snap to the player base. Plays the confirm sound once.
 int CKizunaLine::tickKizMarker() {
-    field24 = 0;
-    field26 = 0;
-    nw4r::lyt::Pane* scroll = field0C->GetRootPane()->FindPaneByName("nul_scroll", true);
-    nw4r::lyt::Pane* icons = field0C->GetRootPane()->FindPaneByName("face_icon", true);
+    mOnPcBase = 0;
+    mNpcId = 0;
+    nw4r::lyt::Pane* scroll = mpLayout->GetRootPane()->FindPaneByName("nul_scroll", true);
+    nw4r::lyt::Pane* icons = mpLayout->GetRootPane()->FindPaneByName("face_icon", true);
     nw4r::lyt::Pane::PaneList& list = icons->GetChildList();
     nw4r::math::VEC3 scrollPos = scroll->GetTranslate();
     nw4r::math::VEC3 iconPos = icons->GetTranslate();
@@ -543,13 +543,13 @@ int CKizunaLine::tickKizMarker() {
         f32 distSq = x * x + y * y;
         if (distSq <= limit) {
             cur->SetScale(nw4r::math::VEC2(1.0f, 1.0f));
-            field18 = work * -1.0f;
+            mSnapOffset = work * -1.0f;
             f32 snap = 4.0f;
             if (distSq <= (snap + snap) * (snap + snap)) {
-                field26 = findKizByName(cur->GetName());
+                mNpcId = findKizByName(cur->GetName());
             }
-            if (field3C == 0) {
-                field3C = 1;
+            if (mSnapped == 0) {
+                mSnapped = 1;
                 playUISound(0x7b);
             }
             return 1;
@@ -566,15 +566,15 @@ int CKizunaLine::tickKizMarker() {
     f32 distSq2 = -pos.x * -pos.x + -pos.y * -pos.y;
     f32 r = 0.5f * (size.width - 96.0f);
     if (distSq2 <= (r + r) * (r + r)) {
-        field18 = pos * -1.0f;
-        field24 = 1;
-        if (field3C == 0) {
-            field3C = 1;
+        mSnapOffset = pos * -1.0f;
+        mOnPcBase = 1;
+        if (mSnapped == 0) {
+            mSnapped = 1;
             playUISound(0x7b);
         }
         return 1;
     }
-    field3C = 0;
+    mSnapped = 0;
     return 0;
 }
 
@@ -582,14 +582,14 @@ int CKizunaLine::tickKizMarker() {
 // selected kizuna.
 void CKizunaLine::refreshKizEntryPanes() {
     resetKizPaneTags();
-    if (this->field26 == 0) {
+    if (this->mNpcId == 0) {
         return;
     }
 
-    this->field0C->GetRootPane()->FindPaneByName("txt_relate01", true)->SetVisible(true);
+    this->mpLayout->GetRootPane()->FindPaneByName("txt_relate01", true)->SetVisible(true);
 
     BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
-    char* curName = BdatGetPtrDirect(mgr, "rlt_face", this->field26);
+    char* curName = BdatGetPtrDirect(mgr, "rlt_face", this->mNpcId);
 
     // 4-byte (3 chars + NUL) name copies compared as words
     char nameCur[4];
@@ -613,8 +613,8 @@ void CKizunaLine::refreshKizEntryPanes() {
             continue;
         }
 
-        nw4r::lyt::Pane* resA = this->field0C->GetRootPane()->FindPaneByName(curName, true);
-        nw4r::lyt::Pane* resB = this->field0C->GetRootPane()->FindPaneByName(rowName, true);
+        nw4r::lyt::Pane* resA = this->mpLayout->GetRootPane()->FindPaneByName(curName, true);
+        nw4r::lyt::Pane* resB = this->mpLayout->GetRootPane()->FindPaneByName(rowName, true);
         if (resA == NULL || resB == NULL) {
             continue;
         }
@@ -630,15 +630,15 @@ void CKizunaLine::refreshKizEntryPanes() {
         char* tagName = BdatGetPtrDirect(fp, samePos ? "pain_txt1" : "pain_txt2", i);
         sprintf(fmtBuf, "caption%d", state);
         char* newName = BdatGetPtrDirect(fp, fmtBuf, i);
-        LayoutSetTextBoxFmtValue(this->field0C, tagName, newName, 0);
+        LayoutSetTextBoxFmtValue(this->mpLayout, tagName, newName, 0);
         sprintf(fmtBuf, "%su", tagName);
-        LayoutSetTextBoxFmtValue(this->field0C, fmtBuf, newName, 0);
+        LayoutSetTextBoxFmtValue(this->mpLayout, fmtBuf, newName, 0);
         sprintf(fmtBuf, "%so", tagName);
-        LayoutSetTextBoxFmtValue(this->field0C, fmtBuf, newName, 0);
+        LayoutSetTextBoxFmtValue(this->mpLayout, fmtBuf, newName, 0);
         sprintf(fmtBuf, "%sr", tagName);
-        LayoutSetTextBoxFmtValue(this->field0C, fmtBuf, newName, 0);
+        LayoutSetTextBoxFmtValue(this->mpLayout, fmtBuf, newName, 0);
         sprintf(fmtBuf, "%sl", tagName);
-        LayoutSetTextBoxFmtValue(this->field0C, fmtBuf, newName, 0);
+        LayoutSetTextBoxFmtValue(this->mpLayout, fmtBuf, newName, 0);
     }
 }
 
@@ -649,20 +649,20 @@ void copyKizName3(char* dest, const char* src) { dest[0] = src[0]; dest[1] = src
 void CKizunaLine::resetKizPaneTags() {
     // retail buffer is 0x1c bytes; size drives MWCC frame allocation
     char buf[0x1C];
-    nw4r::lyt::Pane* pane = this->field0C->GetRootPane()->FindPaneByName("txt_relate01", true);
+    nw4r::lyt::Pane* pane = this->mpLayout->GetRootPane()->FindPaneByName("txt_relate01", true);
     if (pane->IsVisible() != 0) {
         pane->SetVisible(false);
         for (u8 i = 1; i <= 0x12; i++) {
             sprintf(buf, "txt_relate%02d", i);
-            LayoutSetTextBoxFmtValue(this->field0C, buf, "", 0);
+            LayoutSetTextBoxFmtValue(this->mpLayout, buf, "", 0);
             sprintf(buf, "txt_relate%02du", i);
-            LayoutSetTextBoxFmtValue(this->field0C, buf, "", 0);
+            LayoutSetTextBoxFmtValue(this->mpLayout, buf, "", 0);
             sprintf(buf, "txt_relate%02do", i);
-            LayoutSetTextBoxFmtValue(this->field0C, buf, "", 0);
+            LayoutSetTextBoxFmtValue(this->mpLayout, buf, "", 0);
             sprintf(buf, "txt_relate%02dr", i);
-            LayoutSetTextBoxFmtValue(this->field0C, buf, "", 0);
+            LayoutSetTextBoxFmtValue(this->mpLayout, buf, "", 0);
             sprintf(buf, "txt_relate%02dl", i);
-            LayoutSetTextBoxFmtValue(this->field0C, buf, "", 0);
+            LayoutSetTextBoxFmtValue(this->mpLayout, buf, "", 0);
         }
     }
 }
@@ -670,32 +670,32 @@ void CKizunaLine::resetKizPaneTags() {
 
 // Fade the line in; at the end switch to mode 2 and play the scale animation.
 void CKizunaLine::lineCountUp() {
-    this->field40 += 1.0f;
-    if (this->field40 >= 5.0f) {
-        this->field14 = 2;
-        this->field15 = 1;
-        this->field0C->BindAnimation(this->field10);
-        this->field0C->SetAnimationEnable(this->field10, true);
-        this->field40 = 5.0f;
+    this->mFadeFrame += 1.0f;
+    if (this->mFadeFrame >= 5.0f) {
+        this->mState = KIZUNA_LINE_STATE_OPEN;
+        this->mIdle = 1;
+        this->mpLayout->BindAnimation(this->mAnimScale);
+        this->mpLayout->SetAnimationEnable(this->mAnimScale, true);
+        this->mFadeFrame = 5.0f;
     }
-    int cnt = (int)(255.0f * (this->field40 / 5.0f));
+    int cnt = (int)(255.0f * (this->mFadeFrame / 5.0f));
     nw4r::lyt::Pane* res =
-        this->field0C->GetRootPane()->FindPaneByName("nul_all", true);
+        this->mpLayout->GetRootPane()->FindPaneByName("nul_all", true);
     res->SetAlpha((u8)cnt);
     res->SetVisible(true);
 }
 
 // Fade the line out; at the end switch to mode 4.
 void CKizunaLine::lineCountDown() {
-    this->field40 -= 1.0f;
-    if (this->field40 <= 0.0f) {
-        this->field14 = 4;
-        this->field15 = 1;
-        this->field40 = 0.0f;
+    this->mFadeFrame -= 1.0f;
+    if (this->mFadeFrame <= 0.0f) {
+        this->mState = KIZUNA_LINE_STATE_CLOSED;
+        this->mIdle = 1;
+        this->mFadeFrame = 0.0f;
     }
-    int cnt = (int)(255.0f * (this->field40 / 5.0f));
+    int cnt = (int)(255.0f * (this->mFadeFrame / 5.0f));
     nw4r::lyt::Pane* res =
-        (this->field0C)->GetRootPane()->FindPaneByName("nul_all", true);
+        (this->mpLayout)->GetRootPane()->FindPaneByName("nul_all", true);
     res->SetAlpha((u8)cnt);
 }
 
@@ -712,7 +712,7 @@ bool CKizunaLine::buildKizEntryPanes() {
             return true;
         }
         u16 id = row + 101;
-        u16 skipId = field3D ? 0 : CtrlObjectParam_GetWorkTailValue();
+        u16 skipId = mShowAll ? 0 : CtrlObjectParam_GetWorkTailValue();
         if (skipId == id) {
             continue;
         }
@@ -729,7 +729,7 @@ bool CKizunaLine::buildKizEntryPanes() {
             continue;
         }
         char* texName = MakeTplNameSysFile(BdatGetU16Direct(table, "rlt_texture", id));
-        void* res = field8->GetResource('timg', texName, 0);
+        void* res = mFaceArcResAcc->GetResource('timg', texName, 0);
         if (res == NULL) {
             continue;
         }
@@ -745,7 +745,7 @@ bool CKizunaLine::buildKizEntryPanes() {
         s16 y = BdatGetS16Direct(table, "rlt_posY", id);
         pic->SetTranslate(nw4r::math::VEC3(x, y, 0.0f));
         pic->SetVisible(true);
-        field0C->GetRootPane()->FindPaneByName("face_icon", true)->AppendChild(pic);
+        mpLayout->GetRootPane()->FindPaneByName("face_icon", true)->AppendChild(pic);
         if (darken) {
             PaneSetVtxColorAll(pic, 0x777777ff);
         } else if (getGameFlag(FLAG_SCENARIO) >= 0x167) {
@@ -773,7 +773,7 @@ bool CKizunaLine::revealKizEntries() {
         }
         u16 id = row + 1;
         char* rowName = BdatGetPtrDirect(table, "pain1", id);
-        nw4r::lyt::Pane* linePane = field0C->GetRootPane()->FindPaneByName(rowName, true);
+        nw4r::lyt::Pane* linePane = mpLayout->GetRootPane()->FindPaneByName(rowName, true);
         u8 state = getGameFlag(id + FLAG_RELATE);
         if (linePane != NULL) {
             linePane->SetVisible(state != 0);
@@ -907,7 +907,7 @@ bool CKizunaLine::revealKizEntries() {
         }
 
         if (linePane != NULL) {
-            TPLPalette* pal = static_cast<TPLPalette*>(field4->GetResource('timg', texName, 0));
+            TPLPalette* pal = static_cast<TPLPalette*>(mArcResAcc->GetResource('timg', texName, 0));
             if (pal != NULL) {
                 PaneSetTexPalette(linePane, pal);
             }
@@ -937,44 +937,44 @@ u16 CKizunaLine::findKizByName(const char* name) {
 
 // Begin highlighting the relation lines of the selected kizuna.
 void CKizunaLine::lineStartSelect() {
-    u16 v = this->field26;
+    u16 v = this->mNpcId;
     if (v != 0) {
-        this->field34 = 1;
-        this->field36 = v;
-        this->field38 = 0.0f;
+        this->mSelectState = KIZUNA_SELECT_DIM;
+        this->mSelectNpcId = v;
+        this->mSelectFrame = 0.0f;
     }
 }
 
 void CKizunaLine::lineTickSelIn() {
-    this->field38 += 1.0f;
-    if (this->field38 >= 17.0f) {
-        this->field34 = 2;
-        this->field38 = 0.0f;
+    this->mSelectFrame += 1.0f;
+    if (this->mSelectFrame >= 17.0f) {
+        this->mSelectState = KIZUNA_SELECT_LIT;
+        this->mSelectFrame = 0.0f;
         rewriteKizEntryText(1);
     }
-    if (this->field26 == 0) {
-        this->field34 = 3;
+    if (this->mNpcId == 0) {
+        this->mSelectState = KIZUNA_SELECT_END;
         rewriteKizEntryText(0);
     }
 }
 
 void CKizunaLine::lineTickSelOut() {
-    this->field38 += 1.0f;
-    if (this->field38 >= 9.0f) {
-        this->field34 = 1;
-        this->field38 = 0.0f;
+    this->mSelectFrame += 1.0f;
+    if (this->mSelectFrame >= 9.0f) {
+        this->mSelectState = KIZUNA_SELECT_DIM;
+        this->mSelectFrame = 0.0f;
         rewriteKizEntryText(0);
     }
-    if (this->field26 == 0) {
-        this->field34 = 3;
+    if (this->mNpcId == 0) {
+        this->mSelectState = KIZUNA_SELECT_END;
         rewriteKizEntryText(0);
     }
 }
 
 void CKizunaLine::lineClearSelect() {
-    this->field34 = 0;
-    this->field36 = 0;
-    this->field38 = 0.0f;
+    this->mSelectState = KIZUNA_SELECT_NONE;
+    this->mSelectNpcId = 0;
+    this->mSelectFrame = 0.0f;
 }
 
 // us-8025ce58 (0x8025AC1C): rewrite the kizuna entry pane text for every BDAT
@@ -982,14 +982,14 @@ void CKizunaLine::lineClearSelect() {
 // region-shifted +3 variant), formatting the per-state string for the row's
 // progress state and binding the 'timg' texture onto the resulting pane.
 void CKizunaLine::rewriteKizEntryText(u32 frame) {
-    if (field36 == 0) {
+    if (mSelectNpcId == 0) {
         return;
     }
     if (frame > 1) {
         return;
     }
 
-    char* curName = BdatGetPtrDirect(::cf::CfBdat::getFldNpcList(), "rlt_face", field36);
+    char* curName = BdatGetPtrDirect(::cf::CfBdat::getFldNpcList(), "rlt_face", mSelectNpcId);
     char nameCur[4];
     copyKizTag3(nameCur, curName);
 
@@ -1005,8 +1005,8 @@ void CKizunaLine::rewriteKizEntryText(u32 frame) {
             continue;
         }
 
-        nw4r::lyt::Pane* curPane = field0C->GetRootPane()->FindPaneByName(curName, true);
-        nw4r::lyt::Pane* linePane = field0C->GetRootPane()->FindPaneByName(rowName, true);
+        nw4r::lyt::Pane* curPane = mpLayout->GetRootPane()->FindPaneByName(curName, true);
+        nw4r::lyt::Pane* linePane = mpLayout->GetRootPane()->FindPaneByName(rowName, true);
         if (curPane == NULL || linePane == NULL) {
             continue;
         }
@@ -1131,7 +1131,7 @@ void CKizunaLine::rewriteKizEntryText(u32 frame) {
         }
 
         if (linePane != NULL) {
-            TPLPalette* pal = static_cast<TPLPalette*>(field4->GetResource('timg', texName, 0));
+            TPLPalette* pal = static_cast<TPLPalette*>(mArcResAcc->GetResource('timg', texName, 0));
             if (pal != NULL) {
                 PaneSetTexPalette(linePane, pal);
             }
@@ -1148,13 +1148,13 @@ void copyKizTag3(char* dst, const char* src) {
 
 CKizunaInfo::CKizunaInfo(nw4r::lyt::ArcResourceAccessor* accessor) {
     mArcResAcc = accessor;
-    mField08 = 0;
-    mField0C = 0;
-    mField10 = 0;
-    mField14 = 0;
-    mField15 = 1;
-    mField16 = 1;
-    mField18 = 0;
+    mpLayout = 0;
+    mAnimIn = 0;
+    mAnimInfoIn = 0;
+    mState = KIZUNA_INFO_STATE_CLOSED;
+    mIdle = 1;
+    mHalfDone = 1;
+    mNpcId = 0;
 }
 
 CKizunaInfo::~CKizunaInfo() {}
@@ -1163,79 +1163,79 @@ CKizunaInfo::~CKizunaInfo() {}
 // Build the info window layout and its two animations, bind the fonts, set the six
 // title labels, then show the blank (id 0) state.
 void CKizunaInfo::buildInfoLayout() {
-    buildLayout(&mField08, mArcResAcc, "mf40_kiz_win.brlyt");
-    bindLayoutAnimTransform(mField08, &mField0C, mArcResAcc, "mf40_kiz_win_in.brlan");
-    bindLayoutAnimTransform(mField08, &mField10, mArcResAcc, "mf40_kiz_win_info_in.brlan");
-    nw4r::lyt::Pane* rootPane = mField08->GetRootPane();
+    buildLayout(&mpLayout, mArcResAcc, "mf40_kiz_win.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mAnimIn, mArcResAcc, "mf40_kiz_win_in.brlan");
+    bindLayoutAnimTransform(mpLayout, &mAnimInfoIn, mArcResAcc, "mf40_kiz_win_info_in.brlan");
+    nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
     const nw4r::ut::Font* font =
         CDeviceFont::getFontInfo(1)->getFont();
     ApplyFontToTxtPanes(rootPane, font);
     nw4r::ut::PackedFont* font9C = getBattleFont02();
-    setLayoutTextBoxFont(mField08, "txt_info03_00", font9C);
-    setLayoutTextBoxFont(mField08, "txt_info03_02", font9C);
-    setLayoutTextBoxFont(mField08, "txt_info03_03", font9C);
-    setLayoutTextBoxFont(mField08, "txt_info06_00", font9C);
-    mField08->UnbindAllAnimation();
-    LayoutSetTextBoxFmtValue(mField08, "txt_tit01",
+    setLayoutTextBoxFont(mpLayout, "txt_info03_00", font9C);
+    setLayoutTextBoxFont(mpLayout, "txt_info03_02", font9C);
+    setLayoutTextBoxFont(mpLayout, "txt_info03_03", font9C);
+    setLayoutTextBoxFont(mpLayout, "txt_info06_00", font9C);
+    mpLayout->UnbindAllAnimation();
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_tit01",
                   BdatTouchStringCell("MNU_relate", "name", 0xb), 0);
-    LayoutSetTextBoxFmtValue(mField08, "txt_tit02",
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_tit02",
                   BdatTouchStringCell("MNU_relate", "name", 0xc), 0);
-    LayoutSetTextBoxFmtValue(mField08, "txt_tit03",
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_tit03",
                   BdatTouchStringCell("MNU_relate", "name", 0xd), 0);
-    LayoutSetTextBoxFmtValue(mField08, "txt_tit04",
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_tit04",
                   BdatTouchStringCell("MNU_relate", "name", 0xe), 0);
-    LayoutSetTextBoxFmtValue(mField08, "txt_tit05",
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_tit05",
                   BdatTouchStringCell("MNU_relate", "name", 0xf), 0);
-    LayoutSetTextBoxFmtValue(mField08, "txt_tit06",
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_tit06",
                   BdatTouchStringCell("MNU_relate", "name", 0x10), 0);
-    mField18 = 0xFFFF;
+    mNpcId = 0xFFFF;
     refreshKizLineDisplay(0);
 }
 
 // Per-frame update: run the handler for the current mode, then step the layout.
 void CKizunaInfo::tickInfoMode() {
-    if (mField08) {
-        switch (mField14) {
-        case 1:
+    if (mpLayout) {
+        switch (mState) {
+        case KIZUNA_INFO_STATE_OPENING:
             infoAnimToMode2();
             break;
-        case 2:
+        case KIZUNA_INFO_STATE_OPENING_INFO:
             infoAnimToMode3();
             break;
-        case 4:
+        case KIZUNA_INFO_STATE_CLOSING_INFO:
             infoAnimToMode5();
             break;
-        case 5:
+        case KIZUNA_INFO_STATE_CLOSING:
             infoAnimToMode0();
             break;
         }
-        mField08->Animate(0);
+        mpLayout->Animate(0);
     }
 }
 
 void CKizunaInfo::releaseInfoChild() {
-    if (mField08 != 0) {
-        delete mField08;
-        mField08 = 0;
+    if (mpLayout != 0) {
+        delete mpLayout;
+        mpLayout = 0;
     }
 }
 
 // Play the window-in animation (mode 1).
 void CKizunaInfo::infoEnterMode1() {
-    mField14 = 1;
-    mField15 = 0;
-    mField16 = 0;
-    mField08->BindAnimation(mField0C);
-    mField08->SetAnimationEnable(mField0C, true);
+    mState = KIZUNA_INFO_STATE_OPENING;
+    mIdle = 0;
+    mHalfDone = 0;
+    mpLayout->BindAnimation(mAnimIn);
+    mpLayout->SetAnimationEnable(mAnimIn, true);
 }
 
 // Play the info-in animation backwards (mode 4).
 void CKizunaInfo::infoEnterMode4() {
-    mField14 = 4;
-    mField15 = 0;
-    mField16 = 0;
-    mField08->BindAnimation(mField10);
-    mField08->SetAnimationEnable(mField10, true);
+    mState = KIZUNA_INFO_STATE_CLOSING_INFO;
+    mIdle = 0;
+    mHalfDone = 0;
+    mpLayout->BindAnimation(mAnimInfoIn);
+    mpLayout->SetAnimationEnable(mAnimInfoIn, true);
 }
 
 // Kizuna-line display refresh for a selected kizuna id. Guards on the cached
@@ -1243,24 +1243,24 @@ void CKizunaInfo::infoEnterMode4() {
 // rebinds every pane from the BDAT progress tables (name/color/heart counts).
 void CKizunaInfo::refreshKizLineDisplay(u16 v) {
     char* label;
-    if (mField18 == v) {
+    if (mNpcId == v) {
         return;
     }
-    mField18 = v;
+    mNpcId = v;
     if (v == 0) {
         // Reset path: blank all ten text panes with the shared empty string.
-        LayoutSetTextBoxFmtValue(mField08, "txt_info07", "", 0);
-        LayoutSetTextBoxFmtValue(mField08, "txt_info01", "", 0);
-        LayoutSetTextBoxFmtValue(mField08, "txt_info04", "", 0);
-        LayoutSetTextBoxFmtValue(mField08, "txt_info05", "", 0);
-        LayoutSetTextBoxFmtValue(mField08, "txt_info06_00", "", 0);
-        LayoutSetTextBoxFmtValue(mField08, "txt_info06_01", "", 0);
-        LayoutSetTextBoxFmtValue(mField08, "txt_info02", "", 0);
-        LayoutSetTextBoxFmtValue(mField08, "txt_info03_00", "", 0);
-        LayoutSetTextBoxFmtValue(mField08, "txt_info03_03", "", 0);
-        LayoutSetTextBoxFmtValue(mField08, "txt_info03_02", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info07", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info01", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info04", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info05", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info06_00", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info06_01", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info02", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info03_00", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info03_03", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_info03_02", "", 0);
         // Hide the root pane fetched through slot 15 of the layout child.
-        mField08->GetRootPane()->FindPaneByName("pic_npcicon", true)->SetVisible(false);
+        mpLayout->GetRootPane()->FindPaneByName("pic_npcicon", true)->SetVisible(false);
         return;
     }
 
@@ -1291,14 +1291,14 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
     }
     if (texName != NULL) {
         // Bind the color texture and show the tinted root pane.
-        PaneSetTexPaletteByName(mField08, "pic_npcicon", texName);
-        mField08->GetRootPane()->FindPaneByName("pic_npcicon", true)->SetVisible(true);
+        PaneSetTexPaletteByName(mpLayout, "pic_npcicon", texName);
+        mpLayout->GetRootPane()->FindPaneByName("pic_npcicon", true)->SetVisible(true);
     }
 
     // Progress color name for this save column and the kizuna's own color.
-    LayoutSetTextBoxFmtValue(mField08, "txt_info07",
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_info07",
                   BdatGetPtrDirect(::cf::CfBdat::getFldMapList(), "name", colIdx), 0);
-    LayoutSetTextBoxFmtValue(mField08, "txt_info01",
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_info01",
                   BdatGetPtrDirect(mgr, "name", v), 0);
 
     // Bond-stage label: stage indexes a per-language label table; stages above
@@ -1341,7 +1341,7 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
         label = BdatTouchStringCell("MNU_relate", "name", 0x16);
         break;
     }
-    LayoutSetTextBoxFmtValue(mField08, "txt_info04", label, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_info04", label, 0);
 
     // Heart-level icon name from the heart-state table (0 hides the icon).
     switch ((u8)getNpcRace(v)) {
@@ -1364,82 +1364,82 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
         label = BdatTouchStringCell("MNU_relate", "name", 0x24);
         break;
     }
-    LayoutSetTextBoxFmtValue(mField08, "txt_info05", label, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_info05", label, 0);
 
     // Encounter counter, both names, formatted "current/max" heart counts.
     u16 age = BdatGetU16Direct(mgr, "rlt_age", v);
-    setLayoutTextBoxNumber(mField08, "txt_info06_00", age);
-    LayoutSetTextBoxFmtValue(mField08, "txt_info06_01",
+    setLayoutTextBoxNumber(mpLayout, "txt_info06_00", age);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_info06_01",
                   BdatTouchStringCell("MNU_relate", "name", 0x15), 0);
-    LayoutSetTextBoxFmtValue(mField08, "txt_info02",
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_info02",
                   BdatGetPtrDirect(mgr, "rlt_job", v), 0);
     u8 heartsCur = BdatGetU8Direct(mgr, "range_s", v);
     u8 heartsMax = BdatGetU8Direct(mgr, "range_e", v);
     char buf[8];
     sprintf(buf, "%02d:00", heartsCur);
-    LayoutSetTextBoxText(mField08, "txt_info03_00", buf, 0);
+    LayoutSetTextBoxText(mpLayout, "txt_info03_00", buf, 0);
     sprintf(buf, "%02d:00", heartsMax);
-    LayoutSetTextBoxText(mField08, "txt_info03_03", buf, 0);
-    LayoutSetTextBoxFmtValue(mField08, "txt_info03_02",
+    LayoutSetTextBoxText(mpLayout, "txt_info03_03", buf, 0);
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_info03_02",
                   BdatTouchStringCell("MNU_relate", "name", 0x14), 0);
 }
 
 // Mode 1: when the window-in animation ends, switch to the info-in animation (mode 2).
 void CKizunaInfo::infoAnimToMode2() {
-    if (advanceAnimTransform(mField0C, 1.0f) != 0) {
-        mField14 = 2;
-        mField16 = 1;
-        mField08->Animate(0);
-        mField08->UnbindAnimation(mField0C);
-        mField08->BindAnimation(mField10);
-        mField08->SetAnimationEnable(mField10, true);
+    if (advanceAnimTransform(mAnimIn, 1.0f) != 0) {
+        mState = KIZUNA_INFO_STATE_OPENING_INFO;
+        mHalfDone = 1;
+        mpLayout->Animate(0);
+        mpLayout->UnbindAnimation(mAnimIn);
+        mpLayout->BindAnimation(mAnimInfoIn);
+        mpLayout->SetAnimationEnable(mAnimInfoIn, true);
     }
 }
 
 void CKizunaInfo::infoAnimToMode3() {
-    if (advanceAnimTransform(mField10, 1.0f) != 0) {
+    if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
         // anim reached its last frame: switch to mode 3, publish via the child.
-        mField14 = 3;
-        mField15 = 1;
-        mField08->Animate(0);
-        mField08->UnbindAnimation(mField10);
+        mState = KIZUNA_INFO_STATE_OPEN;
+        mIdle = 1;
+        mpLayout->Animate(0);
+        mpLayout->UnbindAnimation(mAnimInfoIn);
     }
 }
 
 // Mode 4: when the info-in rewind ends, rewind the window-in animation (mode 5).
 void CKizunaInfo::infoAnimToMode5() {
-    if (AnimRewindFrame(mField10, 1.0f) != 0) {
+    if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
         // anim reached its last frame: switch to mode 5, publish via the child.
-        mField14 = 5;
-        mField16 = 1;
-        mField08->Animate(0);
-        mField08->UnbindAnimation(mField10);
-        mField08->BindAnimation(mField0C);
-        mField08->SetAnimationEnable(mField0C, true);
+        mState = KIZUNA_INFO_STATE_CLOSING;
+        mHalfDone = 1;
+        mpLayout->Animate(0);
+        mpLayout->UnbindAnimation(mAnimInfoIn);
+        mpLayout->BindAnimation(mAnimIn);
+        mpLayout->SetAnimationEnable(mAnimIn, true);
     }
 }
 
 // Mode 5: when the window-in rewind ends, the window is closed (mode 0).
 void CKizunaInfo::infoAnimToMode0() {
-    if (AnimRewindFrame(mField0C, 1.0f) != 0) {
-        mField14 = 0;
-        mField15 = 1;
-        mField08->Animate(0);
-        mField08->Animate(0);
-        mField08->UnbindAnimation(mField0C);
+    if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
+        mState = KIZUNA_INFO_STATE_CLOSED;
+        mIdle = 1;
+        mpLayout->Animate(0);
+        mpLayout->Animate(0);
+        mpLayout->UnbindAnimation(mAnimIn);
     }
 }
 
 // The chart: the two scratch memory regions, the scalar state block, then
 // the four display sub-objects; the ctor argument lands at +0xDE.
 CKizunagram::CKizunagram(int arg)
-    : field28(0), field2C(0), field30(0), field34(0),
-      field38(0), field39(0), field3A(0), field3B(0), field3C(1),
-      field40(0.0f), field44(0.0f), field48(0.0f),
+    : mArcFile(0), mFaceFile(0), mArcResAcc(0), mFaceArcResAcc(0),
+      mLoaded(0), mState(KIZUNAGRAM_STATE_CLOSED), mMoveState(KIZUNAGRAM_MOVE_FREE), mReady(0), mIdle(1),
+      mMoveStepX(0.0f), mMoveStepY(0.0f), mMoveFrames(0.0f),
       mInfo(0), mLine(0, 0, 0), mCur(0), mRadar(0) {
     fieldDC = 0;
-    fieldDD = 1;
-    fieldDE = arg;
+    mShowInfo = 1;
+    mShowAll = arg;
 }
 
 CKizunagram::~CKizunagram() {}
@@ -1449,32 +1449,32 @@ void CKizunagram::loadKizBindFiles() {
     CFileHandle* h2 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                             "menu/jp/tpl/KizunaFaceData.arc",
                                             this, 0, 0);
-    field2C = h2;
+    mFaceFile = h2;
     CDeviceFile::setHandleOptimalAlloc(h2);
     CFileHandle* h1 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                             "menu/jp/Kizunagram.arc",
                                             this, 0, 0);
-    field28 = h1;
+    mArcFile = h1;
     CDeviceFile::setHandleOptimalAlloc(h1);
 }
 
 
 // Per-frame update: dispatch on the chart mode, then step every child.
 void CKizunagram::tickKizMain() {
-    switch (field39) {
-    case 1:
+    switch (mState) {
+    case KIZUNAGRAM_STATE_OPENING_INFO:
         tryKizMode2();
         break;
-    case 2:
+    case KIZUNAGRAM_STATE_OPENING_LINE:
         tryKizMode3();
         break;
-    case 4:
+    case KIZUNAGRAM_STATE_CLOSING_INFO:
         tryKizMode5();
         break;
-    case 5:
+    case KIZUNAGRAM_STATE_CLOSING_LINE:
         tryKizIdle();
         break;
-    case 6:
+    case KIZUNAGRAM_STATE_MOVING:
         tickKizLine();
         break;
     }
@@ -1486,19 +1486,19 @@ void CKizunagram::tickKizMain() {
 
 // Draw the line layout, then (while open in modes 3/6) the info window, cursor and radar.
 void CKizunagram::drawKizLayouts(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mLine.field0C != 0) {
-        drawLayout(mLine.field0C, drawInfo, 0, 1);
+    if (mLine.mpLayout != 0) {
+        drawLayout(mLine.mpLayout, drawInfo, 0, 1);
     }
-    if (field38 != 0) {
-        if (field39 == 3 || field39 == 6) {
-            if (fieldDD != 0 && mLine.field26 != 0 && mInfo.mField08 != 0) {
-                drawLayout(mInfo.mField08, drawInfo, 0, 1);
+    if (mLoaded != 0) {
+        if (mState == KIZUNAGRAM_STATE_OPEN || mState == KIZUNAGRAM_STATE_MOVING) {
+            if (mShowInfo != 0 && mLine.mNpcId != 0 && mInfo.mpLayout != 0) {
+                drawLayout(mInfo.mpLayout, drawInfo, 0, 1);
             }
-            if (mCur.mField08 != 0) {
-                drawLayout(mCur.mField08, drawInfo, 0, 1);
+            if (mCur.mpLayout != 0) {
+                drawLayout(mCur.mpLayout, drawInfo, 0, 1);
             }
-            if (mRadar.mField08 != 0) {
-                drawLayout(mRadar.mField08, drawInfo, 0, 1);
+            if (mRadar.mpLayout != 0) {
+                drawLayout(mRadar.mpLayout, drawInfo, 0, 1);
             }
         }
     }
@@ -1506,51 +1506,51 @@ void CKizunagram::drawKizLayouts(nw4r::lyt::DrawInfo* drawInfo) {
 
 // Release both file handles, every child layout, both accessors and both heaps.
 void CKizunagram::teardownKizuna() {
-    closeFileHandle(&field28);
-    closeFileHandle(&field2C);
-    field38 = 0;
+    closeFileHandle(&mArcFile);
+    closeFileHandle(&mFaceFile);
+    mLoaded = 0;
     mInfo.releaseInfoChild();
     mLine.freeLinePanes();
     mCur.releaseCurChild();
     mRadar.releaseRadarChild();
-    releaseArcResourceAccessor(field30);
-    releaseArcResourceAccessor(field34);
-    mMemRegionA.deleteRegion();
-    mMemRegionB.deleteRegion();
+    releaseArcResourceAccessor(mArcResAcc);
+    releaseArcResourceAccessor(mFaceArcResAcc);
+    mMemRegion.deleteRegion();
+    mFaceMemRegion.deleteRegion();
 }
 
 int CKizunagram::kizChartReady() {
-    if (mLine.field16 != 0) {
-        return field3B;
+    if (mLine.mReady != 0) {
+        return mReady;
     } else {
         return 0;
     }
 }
 
 int CKizunagram::kizChartOpen() {
-    if (mInfo.mField15 == 0)
+    if (mInfo.mIdle == 0)
         return 0;
-    if (mLine.field15 == 0)
+    if (mLine.mIdle == 0)
         return 0;
-    if (mCur.mField11 != 0)
-        return field3C;
+    if (mCur.mIdle != 0)
+        return mIdle;
     return 0;
 }
 void CKizunagram::kizStartChart() {
-    if (field39 != 0) return;
-    field39 = 1;
-    field3C = 0;
-    field38 = 1;
+    if (mState != KIZUNAGRAM_STATE_CLOSED) return;
+    mState = KIZUNAGRAM_STATE_OPENING_INFO;
+    mIdle = 0;
+    mLoaded = 1;
     mInfo.infoEnterMode1();
 }
 
 
 // Close the chart from mode 3 (mode 4), optionally with a sound.
 void CKizunagram::kizCloseChart(int arg4) {
-    if (field39 == 3) {
+    if (mState == KIZUNAGRAM_STATE_OPEN) {
         // switch to mode 4, reset the sub-flag, re-publish all children.
-        field39 = 4;
-        field3C = 0;
+        mState = KIZUNAGRAM_STATE_CLOSING_INFO;
+        mIdle = 0;
         mInfo.infoEnterMode4();
         mLine.lineEnterMode3();
         mCur.setCurPanePhase(0xff);
@@ -1566,85 +1566,85 @@ void CKizunagram::kizOpenWinNop() {}
 void CKizunagram::kizCursorDir1() {
     mLine.placeKizMarker(nw4r::math::VEC3(0.0f, -20.0f, 0.0f));
     mLine.tickKizMarker();
-    field3A = 0;
+    mMoveState = KIZUNAGRAM_MOVE_FREE;
     mCur.setCurPanePhase(0);
-    mInfo.refreshKizLineDisplay(mLine.field26);
+    mInfo.refreshKizLineDisplay(mLine.mNpcId);
     mLine.refreshKizEntryPanes();
 }
 
 void CKizunagram::kizCursorDir2() {
     mLine.placeKizMarker(nw4r::math::VEC3(0.0f, 20.0f, 0.0f));
     mLine.tickKizMarker();
-    field3A = 0;
+    mMoveState = KIZUNAGRAM_MOVE_FREE;
     mCur.setCurPanePhase(0);
-    mInfo.refreshKizLineDisplay(mLine.field26);
+    mInfo.refreshKizLineDisplay(mLine.mNpcId);
     mLine.refreshKizEntryPanes();
 }
 void CKizunagram::kizCursorDir3() {
     mLine.placeKizMarker(nw4r::math::VEC3(20.0f, 0.0f, 0.0f));
     mLine.tickKizMarker();
-    field3A = 0;
+    mMoveState = KIZUNAGRAM_MOVE_FREE;
     mCur.setCurPanePhase(0);
-    mInfo.refreshKizLineDisplay(mLine.field26);
+    mInfo.refreshKizLineDisplay(mLine.mNpcId);
     mLine.refreshKizEntryPanes();
 }
 
 void CKizunagram::kizCursorDir4() {
     mLine.placeKizMarker(nw4r::math::VEC3(-20.0f, 0.0f, 0.0f));
     mLine.tickKizMarker();
-    field3A = 0;
+    mMoveState = KIZUNAGRAM_MOVE_FREE;
     mCur.setCurPanePhase(0);
-    mInfo.refreshKizLineDisplay(mLine.field26);
+    mInfo.refreshKizLineDisplay(mLine.mNpcId);
     mLine.refreshKizEntryPanes();
 }
 
 // Dispatch on the move state at +0x3A.
 void CKizunagram::tickKizMove() {
-    switch (field3A) {
-    case 0:
+    switch (mMoveState) {
+    case KIZUNAGRAM_MOVE_FREE:
         return publishKizScaledVals();
-    case 1:
+    case KIZUNAGRAM_MOVE_SNAPPING:
         return slideKizDown();
-    case 2:
+    case KIZUNAGRAM_MOVE_SNAPPED:
         return tickCurByFlag();
     }
 }
 // Step the line scale animation forward (HoldB: backward) and copy the line
 // scale into the cursor layout.
 void CKizunagram::kizCursorHoldA() {
-    advanceAnimTransform(mLine.field10, 1.0f);
-    mLine.field0C->Animate(0);
+    advanceAnimTransform(mLine.mAnimScale, 1.0f);
+    mLine.mpLayout->Animate(0);
     nw4r::math::_VEC2 p = mLine.getLinePanePair();
-    mCur.mField08->GetRootPane()->SetScale(static_cast<const nw4r::math::VEC2&>(p));
+    mCur.mpLayout->GetRootPane()->SetScale(static_cast<const nw4r::math::VEC2&>(p));
 }
 
 void CKizunagram::kizCursorHoldB() {
-    AnimRewindFrame(mLine.field10, 1.0f);
-    mLine.field0C->Animate(0);
+    AnimRewindFrame(mLine.mAnimScale, 1.0f);
+    mLine.mpLayout->Animate(0);
     nw4r::math::_VEC2 p = mLine.getLinePanePair();
-    mCur.mField08->GetRootPane()->SetScale(static_cast<const nw4r::math::VEC2&>(p));
+    mCur.mpLayout->GetRootPane()->SetScale(static_cast<const nw4r::math::VEC2&>(p));
 }
 
 
 int CKizunagram::kizChartBusy() { return 0; }
 
 int CKizunagram::kizHasSelFlag() {
-    return mLine.field24;
+    return mLine.mOnPcBase;
 }
 
 // Status code for the marker snap state and the line scale animation.
 u8 CKizunagram::kizChartStatus() {
     // Sense: constant status when the anim sits AT frame 0; sub-anim query
     // runs while it is still moving.
-    if (mLine.field24 != 0) {
-        bool atZero = (0.0f == (mLine.field10)->GetFrame());
+    if (mLine.mOnPcBase != 0) {
+        bool atZero = (0.0f == (mLine.mAnimScale)->GetFrame());
         if (atZero) {
             return 0x54;
         }
         bool finished = mLine.kizAnimAtEnd();
         return finished ? 0x55 : 0x53;
     } else {
-        bool atZero = (0.0f == (mLine.field10)->GetFrame());
+        bool atZero = (0.0f == (mLine.mAnimScale)->GetFrame());
         if (atZero) {
             return 0x57;
         }
@@ -1654,56 +1654,56 @@ u8 CKizunagram::kizChartStatus() {
 }
 
 void CKizunagram::kizToggleHelp() {
-    fieldDD = (u8)((fieldDD ^ 1) != 0);
+    mShowInfo = (u8)((mShowInfo ^ 1) != 0);
 }
 // Mode 1: once the window is in, fade the line in (mode 2).
 void CKizunagram::tryKizMode2() {
-    if (mInfo.mField16 != 0) {
-        field39 = 2;
+    if (mInfo.mHalfDone != 0) {
+        mState = KIZUNAGRAM_STATE_OPENING_LINE;
         mLine.lineEnterMode1();
     }
 }
 // Mode 2: once both are shown, the chart is open (mode 3).
 void CKizunagram::tryKizMode3() {
-    if (mInfo.mField15 == 0)
+    if (mInfo.mIdle == 0)
         return;
-    if (mLine.field15 == 0)
+    if (mLine.mIdle == 0)
         return;
-    field39 = 3;
-    field3C = 1;
-    if (mLine.field24 != 0)
+    mState = KIZUNAGRAM_STATE_OPEN;
+    mIdle = 1;
+    if (mLine.mOnPcBase != 0)
         mCur.setCurPanePhase(1);
     else
         mCur.setCurPanePhase(0);
 }
 
 void CKizunagram::tryKizMode5() {
-    if (mInfo.mField16 != 0) {
-        field39 = 5;
+    if (mInfo.mHalfDone != 0) {
+        mState = KIZUNAGRAM_STATE_CLOSING_LINE;
     }
 }
 
 // Mode 5: once both are hidden, the chart is closed (mode 0).
 void CKizunagram::tryKizIdle() {
-    if (!mInfo.mField15) return;
-    if (!mLine.field15) return;
-    field39 = 0;
-    field3C = 1;
-    field38 = 0;
+    if (!mInfo.mIdle) return;
+    if (!mLine.mIdle) return;
+    mState = KIZUNAGRAM_STATE_CLOSED;
+    mIdle = 1;
+    mLoaded = 0;
 }
 
 
 // Mode 6: slide the marker by the step until the countdown ends, then return to mode 3.
 void CKizunagram::tickKizLine() {
-    mLine.placeKizMarker(nw4r::math::VEC3(field40, field44, 0.0f));
-    field48 -= 1.0f;
-    if (field48 <= 0.0f) {
-        field39 = 3;
-        field3C = 1;
+    mLine.placeKizMarker(nw4r::math::VEC3(mMoveStepX, mMoveStepY, 0.0f));
+    mMoveFrames -= 1.0f;
+    if (mMoveFrames <= 0.0f) {
+        mState = KIZUNAGRAM_STATE_OPEN;
+        mIdle = 1;
         mLine.tickKizMarker();
-        field3A = 0;
+        mMoveState = KIZUNAGRAM_MOVE_FREE;
         mCur.setCurPanePhase(0);
-        mInfo.refreshKizLineDisplay(mLine.field26);
+        mInfo.refreshKizLineDisplay(mLine.mNpcId);
         mLine.refreshKizEntryPanes();
     }
 }
@@ -1711,23 +1711,23 @@ void CKizunagram::tickKizLine() {
 // Move state 0: when the marker snapped, slide the rest of the way in three steps.
 void CKizunagram::publishKizScaledVals() {
     if (mLine.tickKizMarker() != 0) {
-        nw4r::math::VEC3 v = mLine.field18;
-        field48 = 3.0f;
-        field3A = 1;
-        field40 = v.x / 3.0f;
-        field44 = v.y / 3.0f;
+        nw4r::math::VEC3 v = mLine.mSnapOffset;
+        mMoveFrames = 3.0f;
+        mMoveState = KIZUNAGRAM_MOVE_SNAPPING;
+        mMoveStepX = v.x / 3.0f;
+        mMoveStepY = v.y / 3.0f;
     }
 }
 
 // Move state 1: slide the marker one step; at the end refresh the selection.
 void CKizunagram::slideKizDown() {
-    mLine.placeKizMarker(nw4r::math::VEC3(field40, field44, 0.0f));
-    f32 f = field48 - 1.0f;
-    field48 = f;
+    mLine.placeKizMarker(nw4r::math::VEC3(mMoveStepX, mMoveStepY, 0.0f));
+    f32 f = mMoveFrames - 1.0f;
+    mMoveFrames = f;
     if (f <= 0.0f) {
-        field3A = 2;
+        mMoveState = KIZUNAGRAM_MOVE_SNAPPED;
         mLine.tickKizMarker();
-        mInfo.refreshKizLineDisplay(mLine.field26);
+        mInfo.refreshKizLineDisplay(mLine.mNpcId);
         mLine.refreshKizEntryPanes();
     }
 }
@@ -1752,7 +1752,7 @@ u16 sKizRevealCursor;
 
 // Move state 2: show the cursor phase for the snap state.
 void CKizunagram::tickCurByFlag() {
-    if (mLine.field24 != 0) {
+    if (mLine.mOnPcBase != 0) {
         mCur.setCurPanePhase(1);
     } else {
         mCur.setCurPanePhase(0);
@@ -1762,62 +1762,62 @@ void CKizunagram::tickCurByFlag() {
 // Once both archives are attached, build a fresh line and hand its panes to the radar.
 void CKizunagram::rebuildKizLine() {
 // explicit == 0 early-return reproduces retail's beq / bne-b branch pair
-    if (field30 == 0 || field34 == 0)
+    if (mArcResAcc == 0 || mFaceArcResAcc == 0)
         return;
-    field3B = 1;
-    mLine = CKizunaLine(field30, field34, fieldDE);
+    mReady = 1;
+    mLine = CKizunaLine(mArcResAcc, mFaceArcResAcc, mShowAll);
     mLine.buildKizLineLayout();
-    mRadar.mField0C =
-        mLine.field0C->GetRootPane()->FindPaneByName("nul_scroll", true);
-    mRadar.mField10 =
-        mLine.field0C->GetRootPane()->FindPaneByName("nul_all", true);
+    mRadar.mScrollPane =
+        mLine.mpLayout->GetRootPane()->FindPaneByName("nul_scroll", true);
+    mRadar.mAllPane =
+        mLine.mpLayout->GetRootPane()->FindPaneByName("nul_all", true);
 }
 
 // File-load completion: attach the finished archive to a new accessor inside its
 // own heap, then build the displays that depend on it.
 bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
-    if (field28 == pEventFile->mFileHandle) {
-        mMemRegionA.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x40000,
+    if (mArcFile == pEventFile->mFileHandle) {
+        mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x40000,
                                  "CKizunagram", 0);
-        CLayoutRegionScope host(&mMemRegionA);
-        void* fileData = field28->getData();
+        CLayoutRegionScope host(&mMemRegion);
+        void* fileData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         // Store the accessor straight into the field and re-load it from there
         // at each use - retail never keeps it live in a register across calls.
-        field30 = CLibLayout::createArcResourceAccessor();
-        field30->Attach(fileData,
+        mArcResAcc = CLibLayout::createArcResourceAccessor();
+        mArcResAcc->Attach(fileData,
                                                            "arc");
 
-        mInfo = CKizunaInfo(field30);
+        mInfo = CKizunaInfo(mArcResAcc);
         mInfo.buildInfoLayout();
-        mCur = CKizunaCur(field30);
+        mCur = CKizunaCur(mArcResAcc);
         mCur.buildCurLayout();
         mCur.setCurPanePhase(0xFF);
-        mRadar = CKizunaRadar(field30);
+        mRadar = CKizunaRadar(mArcResAcc);
         mRadar.buildRadarLayout();
 
-        if (CtrlObjectParam_GetWorkTailValue() == 0 || fieldDE != 0) {
+        if (CtrlObjectParam_GetWorkTailValue() == 0 || mShowAll != 0) {
             fieldDC = 4;
         }
         rebuildKizLine();
-        field28 = 0;
-        mMemRegionA.validateHeap();
+        mArcFile = 0;
+        mMemRegion.validateHeap();
         return true;
     }
-    if (field2C == pEventFile->mFileHandle) {
-        mMemRegionB.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x100,
+    if (mFaceFile == pEventFile->mFileHandle) {
+        mFaceMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x100,
                                  "CKizunagram_tex", 0);
         // Retail quirk: the branch-2 guard is still constructed against
-        // mMemRegionA (r31+8), not the region just created.
-        CLayoutRegionScope host(&mMemRegionA);
-        void* fileData = field2C->getData();
+        // mMemRegion (r31+8), not the region just created.
+        CLayoutRegionScope host(&mMemRegion);
+        void* fileData = mFaceFile->getData();
         mtl::MemManager::setMemInitFlag(false);
-        field34 = CLibLayout::createArcResourceAccessor();
-        field34->Attach(fileData,
+        mFaceArcResAcc = CLibLayout::createArcResourceAccessor();
+        mFaceArcResAcc->Attach(fileData,
                                                            "arc");
         rebuildKizLine();
-        field2C = 0;
-        mMemRegionB.validateHeap();
+        mFaceFile = 0;
+        mFaceMemRegion.validateHeap();
         return true;
     }
     return false;

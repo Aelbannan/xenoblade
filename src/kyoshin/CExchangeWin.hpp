@@ -21,12 +21,10 @@ public:
     virtual ~CExchangeWin();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
-    // field accessors - retail func_8022D094/08C/09C (recovered as members)
-    int getField24();  // retail caller (CItemBoxGrid IsSubWinActive) compares the FULL word, no rlwinm mask
-    int getField25();  // retail caller (CItemBoxGrid IsItemBoxReady) compares the FULL word, no rlwinm mask
-    // Retail callers compare the FULL word (cmpi r3,0, no rlwinm mask), so the
-    // recovered return type is int even though the body returns a byte.
-    int getField27();
+    // Retail's callers compare the full word: int, though the bodies return bytes.
+    int isOpen();
+    int isLoaded();
+    int isIdle();
 
     void ExWin_LoadFile();
     void ExWin_TickUpdate();
@@ -43,10 +41,10 @@ public:
     nw4r::lyt::ArcResourceAccessor* mAccessor;     // 0x18
     nw4r::lyt::Layout* mLayout;                    // 0x1C
     nw4r::lyt::AnimTransform* mAnimTransform;      // 0x20
-    u8 field_24;                                    // 0x24
-    u8 field_25;                                    // 0x25
-    u8 _26;                                         // 0x26
-    u8 field_27;                                    // 0x27
+    u8 mOpen;                                           // 0x24
+    u8 mLoaded;                                         // 0x25
+    u8 mState;                                          // 0x26 a WinState
+    u8 mIdle;                                           // 0x27 no opening or closing animation runs
 
     enum WinState {
         EXCHANGE_WIN_STATE_CLOSED = 0,

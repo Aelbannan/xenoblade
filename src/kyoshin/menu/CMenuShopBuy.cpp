@@ -56,7 +56,7 @@ void CMenuShopBuy::Init() {
 
     mTitleAHelp.CTitleAHelp_load();
 
-    mItemBoxLine = CItemBoxLine((u16)mPageId, 1);
+    mItemBoxLine = CItemBoxLine((u16)mPageId, CItemBoxLine::ITEM_LINE_SHOP);
 
     // Reset the real member and register the render callback (same
     // `if (this)` IScnRender idiom as Term).
@@ -156,7 +156,7 @@ bool CMenuShopBuy::isCreated() { return sInstance != nullptr; }
 void CMenuShopBuy::ShopBuy_OpenPhase() {
     if (mBgTex.BgTex_IsLoaded_3E34() != 0) {
         if (mTitleAHelp.isInitialized() != 0) {
-            if (mItemBoxLine.GetSelectReady() != 0) {
+            if (mItemBoxLine.IsReady() != 0) {
                 mTitleAHelp.func_801C412C();
                 mItemBoxLine.OpenLine();
                 mState = SHOP_BUY_STATE_ADVANCE_PHASE;
@@ -170,7 +170,7 @@ void CMenuShopBuy::ShopBuy_OpenPhase() {
 // is ready, move to the next phase.
 void CMenuShopBuy::ShopBuy_AdvancePhase() {
     if (mTitleAHelp.func_801C4124() != 0) {
-        if (mItemBoxLine.IsReadyFlag() != 0) {
+        if (mItemBoxLine.IsIdle() != 0) {
             mState = SHOP_BUY_STATE_HANDLE_INPUT;
         }
     }
@@ -191,7 +191,7 @@ void CMenuShopBuy::ShopBuy_HandleInput() {
         // Pointer input enabled: turbo flags move the cursor, pressed flags
         // run the confirm/cancel flow. The item-box pointer is recomputed per
         // call (addi r3,r31,0xbc) exactly like retail - no cached local.
-        mItemBoxLine.ResetCursorB8(0);
+        mItemBoxLine.ShowPartyCursor(0);
         if ((pad->mTurboPressButtonFlags & 0x02000000) &&
             mItemBoxLine.IsBusy() == 0 &&
             getPartyCount() > 1) {
@@ -226,13 +226,13 @@ void CMenuShopBuy::ShopBuy_HandleInput() {
     } else {
         // Pointer input disabled: pad-held/pressed bits drive the flow, and
         // the inner A/B chain exits straight to the shared refresh.
-        mItemBoxLine.ResetCursorB8(0);
+        mItemBoxLine.ShowPartyCursor(0);
         if ((pad->mPad.mHeldButtonFlags & 0x1000) &&
             mItemBoxLine.IsBusy() == 0 &&
             getPartyCount() > 1) {
             if (mFloat6FC > 1.0f) playUISound(2);
             mFloat6FC = 0.0f;
-            mItemBoxLine.ResetCursorB8(1);
+            mItemBoxLine.ShowPartyCursor(1);
             if (pad->mTurboPressButtonFlags & 0x2001) {
                 mItemBoxLine.Info2SelectPrev();
             } else if (pad->mTurboPressButtonFlags & 0x4002) {
@@ -269,7 +269,7 @@ void CMenuShopBuy::ShopBuy_HandleInput() {
 // byte at 0x54 instead of advancing the phase byte.
 void CMenuShopBuy::ShopBuy_MarkClosing() {
     if (mTitleAHelp.func_801C4124() != 0) {
-        if (mItemBoxLine.IsReadyFlag() != 0) {
+        if (mItemBoxLine.IsIdle() != 0) {
             mRemoveRequest = 1;
         }
     }

@@ -178,7 +178,7 @@ struct CItemData {
     // Rank/sub-category bits of the item word. Const read: retail reloads the
     // word before a following rank store (const and non-const loads do not CSE).
     u32 getItemCat() const { return mWord.mCat; }
-    s16 getSlotGemId(s32 idx) { s16 v = 0; if (idx < getSlotNum()) v = mEntries[idx]; return v; }
+    s16 getSlotGemId(s32 idx) const { s16 v = 0; if (idx < getSlotNum()) v = mEntries[idx]; return v; }
     void clearSlotGems();
     CItemData* slotRec(s32 idx);
     // Recount the gem slots from the family's "jwl_slot" column.
@@ -193,9 +193,9 @@ struct CItemData {
     int getSkillValue();
     // Gem slots through the item's impl. Retail's copies stand in the CfGameManager TU after
     // the first functions that use them, transferMemberEquipment and checkCharItems.
-    u16 getGemSlotNum();
+    u16 getGemSlotNum() const;
     CItemRec* getGemSlot(u32 idx);
-    u32 getGemSlotId(int idx);
+    u32 getGemSlotId(int idx) const;
 
     // Kind-9 items in state 2 (CMCCrystalInfo::ShowItem tests it next to state 3).
     bool IsKind9State1() const {
@@ -383,13 +383,13 @@ void CItem_buildSortName(ml::FixStr<64>& out, u32 kind, u32 rank, u32 enemyId, u
 #include "kyoshin/cf/CItemImpl.hpp"
 
 // Lazy item-impl accessor: returns the per-category impl instance for rec.
-CItemImpl* CItem_initItemImplInstances(CItemData* rec);
+CItemImpl* CItem_initItemImplInstances(const CItemData* rec);
 
 inline u16 CItemData::getRank() {
     return CItem_initItemImplInstances(this)->getRank(this);
 }
 
-inline u16 CItemData::getGemSlotNum() {
+inline u16 CItemData::getGemSlotNum() const {
     return CItem_initItemImplInstances(this)->getSlotNum(this);
 }
 
@@ -397,7 +397,7 @@ inline CItemRec* CItemData::getGemSlot(u32 idx) {
     return CItem_initItemImplInstances(this)->getSlotGem(this, idx);
 }
 
-inline u32 CItemData::getGemSlotId(int idx) {
+inline u32 CItemData::getGemSlotId(int idx) const {
     return CItem_initItemImplInstances(this)->getSlotGemId(this, idx);
 }
 

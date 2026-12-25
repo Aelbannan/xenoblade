@@ -21,21 +21,21 @@ struct UI_PassiveSkillInit {
     void releaseLayout();
     void initLayout();
     void step();
-    void stepMode0();
-    void stepMode1();
-    void triggerPane10();
-    void triggerPane14();
+    void stepLoop();
+    void stepOn();
+    void startPrev(); // name-guess
+    void startNext(); // name-guess
 
-    nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x00 - resource accessor
-    nw4r::lyt::Layout* field_4;      // +0x04 - layout animated via vtbl 0x38 by CPassiveSkillInit_step
-    nw4r::lyt::AnimTransform* field_8; // +0x08 - anim transform enabled/frame-set by CPassiveSkillInit_stepMode1
-    nw4r::lyt::AnimTransform* field_C; // +0x0C - anim transform whose frame is set
-    nw4r::lyt::Pane* field_10;       // +0x10 - pane toggled by CPassiveSkillInit_triggerPane10
-    nw4r::lyt::Pane* field_14;       // +0x14 - pane toggled by CPassiveSkillInit_triggerPane14
-    u8 field_18;                     // +0x18
-    u8 field_19;                     // +0x19 - active flag (init 1)
-    u8 field_1A;                     // +0x1A
-    u8 field_1B;                     // +0x1B - mode byte
+    nw4r::lyt::ArcResourceAccessor* mArcResAcc;         // +0x00
+    nw4r::lyt::Layout* mpLayout;                        // +0x04 "mf00_reg00_curs01"
+    nw4r::lyt::AnimTransform* mAnimLoop;                // +0x08 "_roop"
+    nw4r::lyt::AnimTransform* mAnimOn;                  // +0x0C "_on"
+    nw4r::lyt::Pane* mArrowLeft;                        // +0x10 "pic_arrow01_l01", lit for the previous character
+    nw4r::lyt::Pane* mArrowRight;                       // +0x14 "pic_arrow01_r01", lit for the next character
+    u8 mVisible;                                        // +0x18
+    u8 mIdle;                                           // +0x19
+    u8 mIsNext;                                         // +0x1A name-guess: which arrow is lit
+    u8 mPhase;                                          // +0x1B 0 mAnimLoop, 1 mAnimOn
 };
 
 namespace UI {
@@ -79,7 +79,6 @@ struct CPSkillGridCell {
 };
 
 
-
 class CPassiveSkillInfo {
 public:
     /* 0x3C-byte skill-info panel (mf20_skl02_inf layout). Embedded in
@@ -115,16 +114,16 @@ public:
     void setSlotNamePanes(u8 index);
 
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // +0x04
-    nw4r::lyt::Layout* mpLayout;                // +0x08 - main layout
-    nw4r::lyt::AnimTransform* mpAnimTrans0;     // +0x0C - "_in"
-    nw4r::lyt::AnimTransform* mpAnimTrans1;     // +0x10 - "_info_in"
-    nw4r::lyt::AnimTransform* mpAnimTrans2;     // +0x14 - "_change"
-    u8 mState;                                  // +0x18 - open/close step state
-    u8 field_19;                                // +0x19 - active flag
-    u8 field_1A;                                // +0x1A
-    u8 field_1B;                                // +0x1B - draw gate flag
-    f32 field_1C;                               // +0x1C - frame float
-    UI_PassiveSkillInit mInit;                  // +0x20 - second layout block
+    nw4r::lyt::Layout* mpLayout;                        // +0x08 "mf20_skl02_inf"
+    nw4r::lyt::AnimTransform* mAnimIn;                  // +0x0C "_in"
+    nw4r::lyt::AnimTransform* mAnimInfoIn;              // +0x10 "_info_in"
+    nw4r::lyt::AnimTransform* mAnimChange;              // +0x14 "_change"
+    u8 mState;                                          // +0x18 a State
+    u8 mIdle;                                           // +0x19 no animation runs
+    u8 mInDone;                                         // +0x1A name-guess: mAnimIn is over, the skill tree can open
+    u8 mShowArrows;                                     // +0x1B name-guess: off while a skill to link is chosen
+    f32 mChangeFrame;                                   // +0x1C frame of mAnimChange, read by CPassiveSkillLine
+    UI_PassiveSkillInit mArrows;                        // +0x20
 
     enum State {
         PASSIVE_INFO_STATE_IDLE = 0,
@@ -150,7 +149,7 @@ public:
     void update();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void teardown();
-    u32 isBusy();
+    u32 isIdle();
     void startClose();
     void decCharIdx();
     void cursorUp();
@@ -192,60 +191,61 @@ public:
     void refreshGridPositions();
     void refreshGridAlpha();
     u8 countSkillId(int id);
-    int getCellFlag();
+    int canLinkCell(); // name-guess
 
-    nw4r::lyt::ArcResourceAccessor* mArg; // +0x004 - resource accessor (set by the ctor)
-    nw4r::lyt::Layout* field_8;          // +0x008 - layout driven by CPassiveSkillLine::enterState4
-    nw4r::lyt::AnimTransform* field_C;   // +0x00C - anim transform checked by CPassiveSkillLine::stepToState7, bound by CPassiveSkillLine::startClose
-    nw4r::lyt::AnimTransform* field_10;  // +0x010 - anim transform bound/enabled by CPassiveSkillLine::enterState4
-    nw4r::lyt::AnimTransform* field_14;  // +0x014 - anim transform unbound by CPassiveSkillLine::startClose
-    nw4r::lyt::Layout* field_18;         // +0x018 - secondary layout (CPassiveSkillLine::enterState9)
-    nw4r::lyt::AnimTransform* field_1C;  // +0x01C - secondary anim transform (CPassiveSkillLine::enterState9)
+    nw4r::lyt::ArcResourceAccessor* mArcResAcc;         // +0x004
+    nw4r::lyt::Layout* mSelfLayout;                     // +0x008 "mf20_skl00_slf", the character's own tree
+    nw4r::lyt::AnimTransform* mSelfAnimIn;              // +0x00C "_in"
+    nw4r::lyt::AnimTransform* mSelfAnimFadeOut;         // +0x010 "_fade_out"
+    nw4r::lyt::AnimTransform* mSelfAnimLoop;            // +0x014 "_roop"
+    nw4r::lyt::Layout* mFriendLayout;                   // +0x018 "mf20_skl01_frnd", the skills of the others
+    nw4r::lyt::AnimTransform* mFriendAnimFadeIn;        // +0x01C "_fade_in"
     CPSkillGridCell cells[5][5];         // +0x020..0x0E7 - 5x5 skill grid (zeroed by ctor memset 0xC8)
-    u8 field_E8;                         // +0x0E8 - menu state byte (set to 4 by CPassiveSkillLine::enterState4)
-    u8 field_E9;                         // +0x0E9 - menu state byte
-    u8 field_EA[0x8];                    // +0x0EA..0x0F1 - grid column skill ids (CPassiveSkillLine::isLearned/CPassiveSkillLine::isOccupied)
-    u8 field_F2;                         // +0x0F2 - zeroed by the ctor
-    s8 field_F3;                         // +0x0F3 - countdown byte (CPassiveSkillLine::decCharIdx)
-    s8 field_F4;                         // +0x0F4 - zeroed by the ctor
-    s8 field_F5;                         // +0x0F5 - cleared by CPassiveSkillLine::decCharIdx
-    s8 field_F6;                         // +0x0F6 - cleared by CPassiveSkillLine::decCharIdx
-    s8 field_F7;                         // +0x0F7 - skill grid row byte (cleared by CPassiveSkillLine::stepState14)
-    s8 field_F8;                         // +0x0F8 - skill grid col byte (cleared by CPassiveSkillLine::stepState14)
-    u8 field_F9;                         // +0x0F9 - zeroed by the ctor
-    u8 field_FA;                         // +0x0FA - zeroed by the ctor
-    u8 field_FB;                         // +0x0FB - tab-availability flag (read by CPassiveSkillLine_cursorRight/CPassiveSkillLine::cursorLeft)
-    u8 field_FC;                         // +0x0FC - tab-availability flag (read by CPassiveSkillLine_cursorRight/CPassiveSkillLine::cursorLeft)
-    s8 field_FD;                         // +0x0FD - cleared by CPassiveSkillLine::decCharIdx
-    s8 field_FE;                         // +0x0FE - cleared by CPassiveSkillLine::decCharIdx
-    f32 field_100;                       // +0x100 - frame float (0.0f, set by the ctor)
-    u8 field_104[5][5];                  // +0x104..0x11C - per-cell affordable/learned flag, [row][col]
-    s8 field_11D;                        // +0x11D - set to 1 by CPassiveSkillLine::closeMoveCur
-    u8 field_11E;                        // +0x11E - close-mode selector (1 -> state 0xC, else 0xF)
-    u8 field_11F;                        // +0x11F - zeroed by the ctor
+    u8 mState;                                          // +0x0E8 a State
+    u8 mIdle;                                           // +0x0E9 no animation runs
+    u8 mFriendIds[0x8];                                 // +0x0EA name-guess: ..0x0F1 characters on the friend page
+    u8 mFriendCount;                                    // +0x0F2
+    s8 mPartyIndex;                                     // +0x0F3 character shown
+    s8 mFriendId;                                       // +0x0F4 name-guess: character whose skill is being linked
+    s8 mSelfRow;                                        // +0x0F5
+    s8 mSelfSlot;                                       // +0x0F6
+    s8 mFriendRow;                                      // +0x0F7
+    s8 mFriendSlot;                                     // +0x0F8
+    u8 mHasSelfCat04;                                   // +0x0F9 "nul_cat04" is shown
+    u8 mHasSelfCat05;                                   // +0x0FA "nul_cat05" is shown
+    u8 mHasFriendCat04;                                 // +0x0FB
+    u8 mHasFriendCat05;                                 // +0x0FC
+    s8 mLinkRow;                                        // +0x0FD name-guess: row on the friend page: which character
+    s8 mLinkSlot;                                       // +0x0FE name-guess
+    f32 mLineHeight;                                    // +0x100 height of "pic_line_pt01"
+    u8 mCanLink[5][5];                                  // +0x104 name-guess: ..0x11C the skill can be linked, by row and slot
+    s8 mSysWinChoice;                                   // +0x11D 0 yes, 1 no
+    u8 mIsUnlink;                                       // +0x11E name-guess: what the open question is about: 0 link, 1 take off
+    u8 mLostArmorSkill;                                 // +0x11F name-guess: armour skill (0x84, 0x85) that goes away with the link
     CPassiveSkillInfo mInfo;             // +0x120 - embedded info panel
     CPassiveSkillCur mSlotCur;           // +0x15C - slot cursor
     CSysWin* mpSysWin;                   // +0x174 - lazily-set pointer to the owner's CSysWin
     CCur18 mCur;                         // +0x178 - embedded CCur18 cursor
 
+    // The states of mState; the friend page starts at SELF_FADE_OUT. The names are name-guess.
     enum State {
         PASSIVE_SKILL_STATE_IDLE = 0,
         PASSIVE_SKILL_STATE_OPEN = 1,
         PASSIVE_SKILL_STATE_OPEN_PENDING = 2,
-        PASSIVE_SKILL_STATE_ENTER_3 = 3,
-        PASSIVE_SKILL_STATE_ENTER_4 = 4,
+        PASSIVE_SKILL_STATE_FRIEND_FADE_OUT = 3,
+        PASSIVE_SKILL_STATE_SELF_FADE_IN = 4,
         PASSIVE_SKILL_STATE_OPENED = 5,
         PASSIVE_SKILL_STATE_CLOSING = 6,
         PASSIVE_SKILL_STATE_CLOSE_PENDING = 7,
-        PASSIVE_SKILL_STATE_ENTER_8 = 8,
-        PASSIVE_SKILL_STATE_ENTER_9 = 9,
-        PASSIVE_SKILL_STATE_ENTER_A = 10,
-        PASSIVE_SKILL_STATE_ENTER_B = 11,
-        PASSIVE_SKILL_STATE_ENTER_C = 12,
-        PASSIVE_SKILL_STATE_ENTER_D = 13,
-        PASSIVE_SKILL_STATE_ENTER_E = 14,
-        PASSIVE_SKILL_STATE_LEARNED = 15,
-        PASSIVE_SKILL_STATE_CLOSE_REQUEST = 16
+        PASSIVE_SKILL_STATE_SELF_FADE_OUT = 8,
+        PASSIVE_SKILL_STATE_FRIEND_FADE_IN = 9,
+        PASSIVE_SKILL_STATE_CHOICE_FADE_OUT = 10,
+        PASSIVE_SKILL_STATE_FRIEND_RETURN = 11,
+        PASSIVE_SKILL_STATE_FRIEND_PAGE = 12,
+        PASSIVE_SKILL_STATE_CHOICE_FRIEND_FADE_OUT = 13,
+        PASSIVE_SKILL_STATE_CHOICE_FADE_IN = 14,
+        PASSIVE_SKILL_STATE_CHOICE = 15,
+        PASSIVE_SKILL_STATE_CONFIRM = 16
     };
 };
 
@@ -255,43 +255,51 @@ public:
     virtual ~CPassiveSkill();
     virtual bool OnFileEvent(CEventFile* pEventFile);
     void loadSkillData();
-    void setByte180(u8 value);
-    void markClosing();
-    void markClosed();
+    void setArrowsVisible(u8 value);
+    void finishOpen();
+    void finishClose();
     void learnAllSkills();
     void teardown();
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void update();
-    int getVisibleIfReady();
-    int getActiveIfBusy();
-    u32 cellAtLeast8();
+    int isReady();
+    int isIdle();
+    u32 isFriendPage(); // name-guess
     void open();
     void close();
     void confirm();
     u8 pickOpenState();
-    s32 isSyswinOrLearned();
-    void thunk28_68594();
-    void thunk28_67E2C();
-    void thunk28_68250();
-    void thunk28_67C44();
-    void thunk28_68518();
-    void thunk28_67BA0();
-    void thunk28_67CE0();
-    void thunk28_67F88();
-    void thunk28_68C38();
-    int thunk1b8_CSysWin_getUnk34();
+    s32 isSysWinOrChoice(); // name-guess
+    void handleInput();
+    void cursorUp();
+    void cursorLeft();
+    void decCharIdx();
+    void closeDispatch();
+    void incCharIdx();
+    void cursorDown();
+    void cursorRight();
+    void confirmAcquire();
+    int isSysWinOpened();
 
     u8 _pad4[0x4];               // +0x004..0x007
-    CLayoutRegion mUnk8;     // +0x008 - embedded mem-region class (0x10 bytes)
-    CFileHandle* field_18;                // +0x018
-    CFileHandle* field_1C;                // +0x01C
-    nw4r::lyt::ArcResourceAccessor* field_20;                // +0x020
-    u8 field_24;                 // +0x024
-    u8 field_25;                 // +0x025
-    u8 field_26;                 // +0x026
-    u8 field_27;                 // +0x027
+    CLayoutRegion mMemRegion;                           // +0x008 layout objects
+    CFileHandle* mArcFile;                              // +0x018 menu/jp/PassiveSkill.arc
+    CFileHandle* mBdatFile;                             // +0x01C common/jp/bdat_menu_psv.bin
+    nw4r::lyt::ArcResourceAccessor* mArcResAcc;         // +0x020
+    u8 mLoaded;                                         // +0x024
+    u8 mState;                                          // +0x025 a State
+    u8 mReady;                                          // +0x026
+    u8 mIdle;                                           // +0x027 no opening or closing animation runs
     CPassiveSkillLine mLine;     // +0x028 - embedded line sub-object (0x190 bytes)
     CSysWin mSysWin;             // +0x1B8 - embedded system window
+
+    // The states of mState. The names are name-guess.
+    enum State {
+        PASSIVE_MENU_STATE_CLOSED = 0,
+        PASSIVE_MENU_STATE_OPENING = 1,
+        PASSIVE_MENU_STATE_OPEN = 2,
+        PASSIVE_MENU_STATE_CLOSING = 3
+    };
 };
 
 } // namespace UI
@@ -303,36 +311,6 @@ public:
 
 struct UI_PassiveSkillInit;
 // Skill-info animation helpers are now UI_PassiveSkillInit / UI::CPassiveSkillInfo members.
-
-
-
-
-
-
-
-// CPassiveSkill_* and UI_CPassiveSkill_thunk28_* are now UI::CPassiveSkill members above.
-
-
-
-// C-ABI CSysWin helper (defined in CSysWin.cpp; CSysWinSelect.hpp's copy can't
-// be included here because its CScn clashes with harness_catalog.hpp's). The
-// retail symbol is unmangled, so the declaration needs C linkage to make the
-// call reloc plain `CSysWin_isReady` (same pattern as CItemBoxLine.hpp).
-
-
-// CSysWin window-state helper (CSysWin.cpp). Retail symbol unmangled.
-
-// CSysWin window-active helper (CSysWin.cpp). Retail symbol unmangled.
-
-// Cursor-position builder for the syswin (CSysWin.cpp, retail symbol
-// unmangled); writes a VEC3 that the CCur18 "Move" virtual consumes.
-
-// Cursor quiet helper (CCur.cpp, takes the embedded CCur18 cursor). Retail
-// symbol unmangled.
-
-// Cursor per-frame update (CCur.cpp; retail symbol unmangled).
-
-// CSysWin window advance/close helper (CSysWin.cpp). Retail symbol unmangled.
 
 
 // Rows of the "MNU_passive" message table that name the type of a skill (names are guesses).
@@ -389,11 +367,6 @@ extern BdatHeader* gpPassiveSkillValueBdat;
 extern BdatHeader* gpPassiveSkillCharBdat;
 extern BdatHeader* gpPassiveSkillEffectBdat;
 
-// +0x28 sub-object update (retail func_80269B68, 0x410 bytes). C linkage so the
-// call reloc from CPassiveSkill_open matches retail's plain `CPassiveSkillLine_openRefresh` name
-// (MWCC would otherwise mangle the C++ reference to CPassiveSkillLine_openRefresh__FPUc).
-// CPassiveSkillLine_openRefresh is now UI::CPassiveSkillLine::openRefresh.
-
 // Equipment lookup helpers for CPassiveSkillLine::syncEquipState (retail symbols unmangled;
 // same flat declarations as CItemBoxInfo.hpp / CEquipChange.hpp).
 
@@ -401,6 +374,5 @@ namespace cf {
 class CfObjectMove;
 class CfObjEnumList;
 }
-
 
 

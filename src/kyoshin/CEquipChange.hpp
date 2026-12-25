@@ -40,8 +40,8 @@ public:
     void AdvanceScreen();
     void DrawLayouts(nw4r::lyt::DrawInfo* drawInfo);
     void CleanupFiles();
-    int GetSelWhenReady();
-    u32 IsActiveFlag();
+    int IsReady();
+    u32 IsIdle();
     int CheckBoxOpen();
     int IsSortOrSubPage();
     int IsWeaponRow();
@@ -67,39 +67,39 @@ public:
     int GetLockedState();
     int GetMenuId();
     int GetEquippedResId(u32 param);
-    u32 GetBoxTailByte();
-    void OnAnim38ToSt2();
-    void OnAnim3CToSt3();
-    void OnAnim3CToSt5();
-    void OnAnim38ToIdle();
-    void OnAnim40ToSt7();
+    u32 IsEquipKept();
+    void TickOpenAnim();
+    void TickInfoOpenAnim();
+    void TickInfoCloseAnim();
+    void TickCloseAnim();
+    void TickBoxOpenAnim();
     void OnSubPageClose();
     void OnApplyToStA();
-    void OnAnim40ToSt3();
+    void TickBoxCloseAnim();
     void MaybeRebuild();
     void RefreshCursorPos();
     void RebuildCursorList();
     CItemData* ResolveEquipItem();
 
-    CLayoutRegion mRegion04;              // 0x04
-    CLayoutRegion mRegion14;              // 0x14
-    CFileHandle* field_24;                             // 0x24 - file handle 1
-    CFileHandle* field_28;                             // 0x28 - file handle 2
-    nw4r::lyt::ArcResourceAccessor* field_2C; // 0x2C - arc resource accessor
-    nw4r::lyt::ArcResourceAccessor* field_30;                             // 0x30 - second arc resource accessor
-    nw4r::lyt::Layout* field_34;                             // 0x34 - layout
-    nw4r::lyt::AnimTransform* field_38;       // 0x38
-    nw4r::lyt::AnimTransform* field_3C;       // 0x3C
-    nw4r::lyt::AnimTransform* field_40;       // 0x40
-    u8 field_44;                              // 0x44 - visible
-    u32 field_48;                             // 0x48 - state
-    u8 field_4C;                              // 0x4C
-    u8 field_4D;                              // 0x4D - active
+    CLayoutRegion mMemRegion;                           // 0x04 layout objects
+    CLayoutRegion mIconMemRegion;                       // 0x14 objects of the icon archive
+    CFileHandle* mArcFile;                              // 0x24 menu/jp/EquipChange.arc
+    CFileHandle* mIconFile;                             // 0x28 menu/jp/tpl/CrystalIcon.arc
+    nw4r::lyt::ArcResourceAccessor* mArcResAcc;         // 0x2C
+    nw4r::lyt::ArcResourceAccessor* mIconArcResAcc;     // 0x30
+    nw4r::lyt::Layout* mpLayout;                        // 0x34
+    nw4r::lyt::AnimTransform* mAnimIn;                  // 0x38 "_in"
+    nw4r::lyt::AnimTransform* mAnimInfoIn;              // 0x3C "_info_in"
+    nw4r::lyt::AnimTransform* mAnimBoxIn;               // 0x40 "_box_in"
+    u8 mLoaded;                                         // 0x44
+    u32 mState;                                         // 0x48 a State
+    u8 mReady;                                          // 0x4C
+    u8 mIdle;                                           // 0x4D no opening or closing animation runs
     CCur14 mCur14;                            // 0x50
     CCur15 mCur15;                            // 0x68
     CSubCur mSubCur;                          // 0x80
-    s8 field_98;                              // 0x98 - cursor position
-    u8 field_99;                              // 0x99 - party slot
+    s8 mCursor;                                         // 0x98 place in the panel: 0..3 weapon and its slots, then armour piece and slot in turn
+    u8 mPartyIndex;                                     // 0x99
     u8 mSlotMarks[8];                         // 0x9A
     CItemBoxInfo mItemBoxInfo;                // 0xA4
     CEquipItemBox mEquipItemBox;              // 0x2B0

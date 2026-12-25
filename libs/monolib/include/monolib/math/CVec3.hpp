@@ -104,6 +104,13 @@ namespace ml {
             scale(out, *this, x);
             return out;
         }
+        // name-guess: the scalar on the left, as in the weighted sums of catmullRom. Retail's registers
+        // there show another body than the one of operator*(float).
+        friend CVec3 operator*(float x, const CVec3& vec) {
+            CVec3 out;
+            scale(out, x, vec);
+            return out;
+        }
         CVec3 operator/(float x) const {
             CVec3 out;
             scale(out, *this, 1/x);
@@ -263,6 +270,15 @@ namespace ml {
             Vec* out = (Vec*)&outVec;
             CVec3 temp;
             nw4r::math::VEC3Scale(temp, (const nw4r::math::VEC3*)&vec, scale);
+            out->x = temp.x;
+            out->y = temp.y;
+            out->z = temp.z;
+        }
+
+        static void scale(CVec3& outVec, float scale, const CVec3& vec){
+            Vec* out = outVec;
+            CVec3 temp;
+            nw4r::math::VEC3Scale(temp, vec, scale);
             out->x = temp.x;
             out->y = temp.y;
             out->z = temp.z;

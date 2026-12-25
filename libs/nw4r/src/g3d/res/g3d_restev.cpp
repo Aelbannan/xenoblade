@@ -9,6 +9,8 @@ namespace g3d {
 bool ResTev::GXGetTevSwapModeTable(GXTevSwapSel swap, GXTevColorChan* pR,
                                    GXTevColorChan* pG, GXTevColorChan* pB,
                                    GXTevColorChan* pA) const {
+    NW4R_ASSERT(IsValid());
+    NW4R_ASSERT(swap < GX_MAX_TEVSWAP);
     const u8* pCmd = ref().dl.dl.common.dl.swapModeTable[swap];
     u32 cmd;
 
@@ -44,6 +46,8 @@ bool ResTev::GXGetTevSwapModeTable(GXTevSwapSel swap, GXTevColorChan* pR,
 void ResTev::GXSetTevSwapModeTable(GXTevSwapSel swap, GXTevColorChan r,
                                    GXTevColorChan g, GXTevColorChan b,
                                    GXTevColorChan a) {
+    NW4R_ASSERT(IsValid());
+    NW4R_ASSERT(swap < GX_MAX_TEVSWAP);
     u8* pCmd = ref().dl.dl.common.dl.swapModeTable[swap];
     u32 cmd;
 
@@ -77,6 +81,8 @@ void ResTev::GXSetTevSwapModeTable(GXTevSwapSel swap, GXTevColorChan r,
 void ResTev::GXSetTevAlphaIn(GXTevStageID stage, GXTevAlphaArg a,
                              GXTevAlphaArg b, GXTevAlphaArg c,
                              GXTevAlphaArg d) {
+    NW4R_ASSERT(IsValid());
+    NW4R_ASSERT(stage < GX_MAX_TEVSTAGE);
     u8* pCmd = ref()
                    .dl.dl.var[stage / TEV_STAGES_PER_DL]
                    .dl.alphaCalcAndSwap[stage % TEV_STAGES_PER_DL];
@@ -98,6 +104,8 @@ void ResTev::GXSetTevAlphaIn(GXTevStageID stage, GXTevAlphaArg a,
 
 void ResTev::GXSetTevAlphaOp(GXTevStageID stage, GXTevOp op, GXTevBias bias,
                              GXTevScale scale, GXBool clamp, GXTevRegID reg) {
+    NW4R_ASSERT(IsValid());
+    NW4R_ASSERT(stage < GX_MAX_TEVSTAGE);
     u8* pCmd = ref()
                    .dl.dl.var[stage / TEV_STAGES_PER_DL]
                    .dl.alphaCalcAndSwap[stage % TEV_STAGES_PER_DL];
@@ -128,6 +136,8 @@ void ResTev::GXSetTevAlphaOp(GXTevStageID stage, GXTevOp op, GXTevBias bias,
 }
 
 void ResTev::GXSetTevKColorSel(GXTevStageID stage, GXTevKColorSel sel) {
+    NW4R_ASSERT(IsValid());
+    NW4R_ASSERT(stage < GX_MAX_TEVSTAGE);
     u32 n = stage / 2;
     u8* pCmd = ref().dl.dl.var[n].dl.tevKonstantSel;
     u32 shift = (stage & 1) ? 0xE : 4;
@@ -140,6 +150,8 @@ void ResTev::GXSetTevKColorSel(GXTevStageID stage, GXTevKColorSel sel) {
 }
 
 void ResTev::GXSetTevKAlphaSel(GXTevStageID stage, GXTevKAlphaSel sel) {
+    NW4R_ASSERT(IsValid());
+    NW4R_ASSERT(stage < GX_MAX_TEVSTAGE);
     u32 n = stage / 2;
     u8* pCmd = ref().dl.dl.var[n].dl.tevKonstantSel;
     u32 shift = (stage & 1) ? 0x13 : 9;
@@ -153,6 +165,8 @@ void ResTev::GXSetTevKAlphaSel(GXTevStageID stage, GXTevKAlphaSel sel) {
 
 bool ResTev::GXGetTevOrder(GXTevStageID stage, GXTexCoordID* pCoord,
                            GXTexMapID* pMap, GXChannelID* pChannel) const {
+    NW4R_ASSERT(IsValid());
+    NW4R_ASSERT(stage < GX_MAX_TEVSTAGE);
     // Convert RAS channel ID to GX channel ID
     static const GXChannelID r2c[GX_RAS_MAX_CHANNEL] = {
         GX_COLOR0A0,   GX_COLOR1A1,   GX_COLOR_NULL,  GX_COLOR_NULL,
@@ -219,9 +233,12 @@ bool ResTev::GXGetTevOrder(GXTevStageID stage, GXTexCoordID* pCoord,
     return true;
 }
 
-#pragma dont_inline on  // noinline-ok: retail keeps bl GXSetTevOrder in SetNumTevStages (single-call-site fold); -ipa off and -inline noauto both lose other fns
 void ResTev::GXSetTevOrder(GXTevStageID stage, GXTexCoordID coord,
                            GXTexMapID map, GXChannelID channel) {
+    NW4R_ASSERT(IsValid());
+    NW4R_ASSERT(stage < GX_MAX_TEVSTAGE);
+    NW4R_ASSERT(coord <= GX_TEXCOORD_NULL);
+    NW4R_ASSERT(map <= GX_TEXMAP_NULL);
     static u8 channelToRas[32] = {
         0, 1, 0, 1, 0, 1, 7, 5, 6, 0, 0, 0, 0, 0, 0, 7,
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -266,11 +283,12 @@ void ResTev::GXSetTevOrder(GXTevStageID stage, GXTexCoordID coord,
                 << GX_BP_OPCODE_SHIFT),
         mask);
 }
-#pragma dont_inline reset  // noinline-ok: closes the block above
 
 void ResTev::GXSetTevColorIn(GXTevStageID stage, GXTevColorArg a,
                              GXTevColorArg b, GXTevColorArg c,
                              GXTevColorArg d) {
+    NW4R_ASSERT(IsValid());
+    NW4R_ASSERT(stage < GX_MAX_TEVSTAGE);
     u8* pCmd = ref()
                    .dl.dl.var[stage / TEV_STAGES_PER_DL]
                    .dl.tevColorCalc[stage % TEV_STAGES_PER_DL];
@@ -336,6 +354,8 @@ namespace g3d {
 
 void ResTev::GXSetTevColorOp(GXTevStageID stage, GXTevOp op, GXTevBias bias,
                              GXTevScale scale, u8 clamp, GXTevRegID reg) {
+    NW4R_ASSERT(IsValid());
+    NW4R_ASSERT(stage < GX_MAX_TEVSTAGE);
     u8* pCmd = ref()
                    .dl.dl.var[stage / TEV_STAGES_PER_DL]
                    .dl.tevColorCalc[stage % TEV_STAGES_PER_DL];
@@ -373,6 +393,7 @@ namespace nw4r {
 namespace g3d {
 
 void ResTev::SetNumTevStages(u8 num) {
+    NW4R_ASSERT(IsValid());
     if (num < 1) {
         return;
     }
@@ -407,6 +428,7 @@ void ResTev::SetNumTevStages(u8 num) {
 }
 
 void ResTev::CallDisplayList(bool sync) const {
+    NW4R_ASSERT(IsValid());
     // Variable DL holds data for two GX tev stages
     static const u32 dlsize[GX_MAX_TEVSTAGE] = {
         ROUND_UP(sizeof(ResTevCommonDL) + 1 * sizeof(ResTevVariableDL), 32),
@@ -435,6 +457,8 @@ void ResTev::CallDisplayList(bool sync) const {
 }
 
 ResTev ResTev::CopyTo(void* pDst) {
+    NW4R_ASSERT(IsValid());
+    NW4R_ASSERT_PTR(pDst);
     const ResTevData* pSrc = &ref();
     detail::Copy32ByteBlocks(pDst, pSrc, sizeof(ResTevData));
 
@@ -447,6 +471,7 @@ ResTev ResTev::CopyTo(void* pDst) {
 }
 
 void ResTev::DCStore(bool sync) {
+    NW4R_ASSERT(IsValid());
     ResTevData* pBase = &ref();
     u32 size = ref().size;
 

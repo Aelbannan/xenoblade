@@ -38,6 +38,11 @@ namespace ml{
         return a < b ? a : b;
     }
 
+    // name-guess: the point at t between a and b.
+    inline float lerp(float a, float b, float t) {
+        return t * (b - a) + a;
+    }
+
     inline float clamp(float x, float min, float max) {
         if (x < min) x = min;
         else if(x > max) x = max;

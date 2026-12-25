@@ -29,33 +29,7 @@ namespace ml {
         }
 
         float getPointDistance(const CVec3& pos) const {
-            return CVec3::dot(pos, mNormal) + mDist;
-        }
-        
-        bool isWithinDistance(const CVec3& vec, float distance) const {
-            if(getPointDistance(vec) < distance) return true;
-            else return false;
-        }
-
-        bool isOnNegativeSide(const CVec3& vec) const {
-            if(getPointDistance(vec) < 0) return true;
-            else return false;
-        }
-
-        bool isOnPositiveSide(const CVec3& vec) const {
-            if(getPointDistance(vec) >= 0) return true;
-            else return false;
-        }
-
-        //Determines if the points are on different sides of the plane.
-        bool isDifferentSide(const CVec3& vec1, const CVec3& vec2) const {
-            float f0 = getPointDistance(vec2);
-            float f1 = getPointDistance(vec1);
-            
-            bool r3 = f1 >= 0;
-            bool r0 = f0 >= 0;
-            //TODO: is this some weird inline for calculating if only one of two conditions are true?
-            return r3 ^ r0;
+            return nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&pos, (const nw4r::math::VEC3*)&mNormal) + mDist;
         }
 
         CVec3 mNormal; //0x0

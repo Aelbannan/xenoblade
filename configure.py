@@ -617,7 +617,7 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CtrlMovePC.cpp"),
             Object(Matching, "kyoshin/cf/CtrlMoveNpc.cpp"),
             Object(Matching, "kyoshin/menu/CMenuBattleMode.cpp"),
-            Object(NonMatching, "kyoshin/COccCulling.cpp"),
+            Object(Matching, "kyoshin/COccCulling.cpp"),
             Object(Matching, "kyoshin/CSimpleEveTalkWin.cpp"),
             Object(Matching, "kyoshin/cf/CTaskCulling.cpp"),
             Object(Matching, "kyoshin/cf/CVision.cpp"),  # RTTI on: weak RTTI dedups into the retail records

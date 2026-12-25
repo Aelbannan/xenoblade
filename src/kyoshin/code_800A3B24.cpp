@@ -111,9 +111,9 @@ void catmullRom(ml::CVec3* out, const ml::CVec3& p0, const ml::CVec3& p1,
     float b11 = t3 - t2;
     ml::CVec3 m1;
     ml::CVec3 m2;
-    m1 = (p2 - p0) * 0.5f;
-    m2 = (p3 - p1) * 0.5f;
-    *out = p1 * b00 + m1 * b10 + m2 * b11 + p2 * b01;
+    m1 = 0.5f * (p2 - p0);
+    m2 = 0.5f * (p3 - p1);
+    *out = b00 * p1 + b10 * m1 + b11 * m2 + b01 * p2;
 }
 
 void buildFacingMatrix(ml::CMat34* out, const ml::CVec3* src, const ml::CVec3* trans) {

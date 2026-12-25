@@ -19,10 +19,6 @@
 #include "monolib/util/MemManager.hpp"
 #include <revolution/GX.h>
 
-static inline f32 lerp(f32 a, f32 b, f32 t) {
-    return t * (b - a) + a;
-}
-
 // Picks one of the consecutive elements that share the frame limit of element `start`.
 // `*outIndex` is the element picked and `*outCount` the number of elements left from it to the
 // next frame limit; both stay as they are at the terminator.
@@ -256,9 +252,9 @@ void CSchedAnimSpawn::advance(u8* entries, f32 step,
     if (ret != NULL) {
         f32 rate = FrameRate(entries, sizeof(CSchedEntrySpawn));
         if (!(rate < 0.0f)) {
-            f32 a = lerp(ret->mCount, ret[mNextElem - mElem].mCount, rate);
+            f32 a = ml::math::lerp(ret->mCount, ret[mNextElem - mElem].mCount, rate);
             mCount = __OSf32tou16(a * mCountRate);
-            f32 v = lerp(ret->mInterval, ret[mNextElem - mElem].mInterval, rate);
+            f32 v = ml::math::lerp(ret->mInterval, ret[mNextElem - mElem].mInterval, rate);
             v *= mIntervalRate;
             f32 scaled = 10.0f * (0.001f + v);
             u16 q;
@@ -337,7 +333,7 @@ void CSchedAnimSpline::advance(u8* entries, f32 step,
             CEVec3LerpPS(&mPos, &ret->mPos, &next->mPos, rate);
             nw4r::math::VEC3Add((nw4r::math::VEC3*)&mPos, (nw4r::math::VEC3*)&mPos, (nw4r::math::VEC3*)&mDev);
             if (mFlags.mMode == 0) {
-                mValue = lerp(ret->mValue, ret[mNextElem - mElem].mValue, rate);
+                mValue = ml::math::lerp(ret->mValue, ret[mNextElem - mElem].mValue, rate);
             }
         }
         if (mFlags.mMode != 0) {
@@ -351,7 +347,7 @@ void CSchedAnimSpline::advance(u8* entries, f32 step,
                     return;
                 }
                 CSchedEntrySpline* end = &p[mNextElem - mElem];
-                mValue += lerp(p->mValue, end->mValue, rate);
+                mValue += ml::math::lerp(p->mValue, end->mValue, rate);
                 if (mValue > end->mValue) {
                     mValue = end->mValue;
                 }
@@ -436,7 +432,7 @@ void CSchedAnimScalar::advance(u8* entries, f32 step, CSchedule* sched) {
     if (r < 0.0f) {
         return;
     }
-    f32 value = lerp(arr->mValue, arr[(u8)(mNextElem - mElem)].mValue, r);
+    f32 value = ml::math::lerp(arr->mValue, arr[(u8)(mNextElem - mElem)].mValue, r);
     mValue = value * mScale;
 }
 

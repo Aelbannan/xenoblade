@@ -244,9 +244,7 @@
    "reinterpret_cast": 3
   },
   "libs/monolib/include/monolib/math/CMat44.hpp": {},
-  "libs/monolib/include/monolib/math/CPlane.hpp": {
-   "reg_local": 4
-  },
+  "libs/monolib/include/monolib/math/CPlane.hpp": {},
   "libs/monolib/include/monolib/math/CPnt16.hpp": {},
   "libs/monolib/include/monolib/math/CQuat.hpp": {
    "reinterpret_cast": 2

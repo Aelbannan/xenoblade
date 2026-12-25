@@ -144,13 +144,13 @@ bool COccCulling::update(CScnItemCamera* camera){
 
                 for(int j = i - 1; j >= 0; j--){
                     CCullFrustum* frustum2 = mOccluders[j];
-                    // Probably an inline function in the original.
-                    if(!frustum2->mPlane1.isWithinDistance(frustum->mPos, frustum->mRadius) && !frustum2->mPlane2.isWithinDistance(frustum->mPos, frustum->mRadius)
-                    && !frustum2->mPlane3.isWithinDistance(frustum->mPos, frustum->mRadius) && !frustum2->mPlane4.isWithinDistance(frustum->mPos, frustum->mRadius)
-                    && !frustum2->mPlane0.isWithinDistance(frustum->mPos, frustum->mRadius)){
-                        frustum->mIsCulled = true;
-                        break;
+                    if(frustum2->mPlane1.getPointDistance(frustum->mPos) < frustum->mRadius || frustum2->mPlane2.getPointDistance(frustum->mPos) < frustum->mRadius
+                    || frustum2->mPlane3.getPointDistance(frustum->mPos) < frustum->mRadius || frustum2->mPlane4.getPointDistance(frustum->mPos) < frustum->mRadius
+                    || frustum2->mPlane0.getPointDistance(frustum->mPos) < frustum->mRadius){
+                        continue;
                     }
+                    frustum->mIsCulled = true;
+                    break;
                 }
             }
         }
@@ -181,7 +181,7 @@ void COccCulling::updateFrustum(CCullFrustum* pFrustum){
             bool b = true;
 
             for(int j = 0; j < 4; j++){
-                if(plane->isOnPositiveSide(pFrustum->mCorners[j])){
+                if(plane->getPointDistance(pFrustum->mCorners[j]) >= 0.0f){
                     b = false;
                     break;
                 }
@@ -224,11 +224,12 @@ bool COccCulling::isOccluded(const ml::CVec3& intersectPoint, float distance){
 
         if(frustum->mIsCulled) continue;
 
-        if(!frustum->mPlane1.isWithinDistance(intersectPoint, distance) && !frustum->mPlane2.isWithinDistance(intersectPoint, distance)
-        && !frustum->mPlane3.isWithinDistance(intersectPoint, distance) && !frustum->mPlane4.isWithinDistance(intersectPoint, distance)
-        && !frustum->mPlane0.isWithinDistance(intersectPoint, distance)){
-            return true;
+        if(frustum->mPlane1.getPointDistance(intersectPoint) < distance || frustum->mPlane2.getPointDistance(intersectPoint) < distance
+        || frustum->mPlane3.getPointDistance(intersectPoint) < distance || frustum->mPlane4.getPointDistance(intersectPoint) < distance
+        || frustum->mPlane0.getPointDistance(intersectPoint) < distance){
+            continue;
         }
+        return true;
     }
 
     return false;
@@ -244,15 +245,16 @@ bool COccCulling::isRayOccluded(const CVec3& rayStartPos, const CVec3& rayEndPos
     for(CCullFrustum** it = mRayBlockers.begin(); it != mRayBlockers.end(); it++){
         CCullFrustum* frustum = *it;
         if(frustum->mFlags & flagBits){
-            //Check if the ray intersects the plane (start/end point are on opposide sides)
-            if(frustum->mPlane0.isDifferentSide(rayStartPos, rayEndPos)){
+            CPlane* plane = &frustum->mPlane0;
+            //Check if the ray intersects the plane (start/end point are on opposite sides)
+            if((plane->getPointDistance(rayStartPos) >= 0.0f) ^ (plane->getPointDistance(rayEndPos) >= 0.0f)){
                 //Find the intersection point of the first plane
                 CVec3 intersectPoint;
-                intersectPoint = frustum->mPlane0.getCross(rayStartPos, rayDir);
+                intersectPoint = plane->getCross(rayStartPos, rayDir);
 
-                //If the point is in front of all four other planes of the current entry, return true?
-                if(frustum->mPlane1.isOnNegativeSide(intersectPoint) || frustum->mPlane2.isOnNegativeSide(intersectPoint)
-                || frustum->mPlane3.isOnNegativeSide(intersectPoint) || frustum->mPlane4.isOnNegativeSide(intersectPoint)){
+                //If the point is behind one of the four other planes, the ray misses this occluder
+                if(frustum->mPlane1.getPointDistance(intersectPoint) < 0.0f || frustum->mPlane2.getPointDistance(intersectPoint) < 0.0f
+                || frustum->mPlane3.getPointDistance(intersectPoint) < 0.0f || frustum->mPlane4.getPointDistance(intersectPoint) < 0.0f){
                     continue;
                 }
 

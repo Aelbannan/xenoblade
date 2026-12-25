@@ -8581,3 +8581,12 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - CtrlMoveEne::StepMoveList matches and the unit is finished. The first flag test after the arrival reads `entry[mCurrMoveEntryIndex].mFlags` directly, the pointer to the entry is made after it. The backend makes the pointer a copy of the first address, so it is numbered like a temporary and not like a named local. Worth trying wherever a pointer local has a number that no declaration order gives.
 - src/kyoshin: casts that repeat the implicit conversion, locals that only held a member for one use and comments about registers and offsets are gone (about 110 files, code unchanged).
 - Names (guesses): CFloorMapMarkerLayout::PlaceCameraMarker and PlacePlayerMarker (the old names were exchanged), CGimmickGlobal::setActorSpeed, CfObjectImplWalker::hideOtherNpcs.
+
+## Batch 134 (2026-12-25, lanes w3, w8 and w11, the last two Neon)
+
+- COccCulling::isRayOccluded matches, the unit is finished. The CPlane helpers isDifferentSide, isWithinDistance, isOnPositiveSide and isOnNegativeSide were ours and are gone: the distances are compared directly. getPointDistance calls nw4r VEC3Dot as CPlane::set does, which is one inline level less.
+- catmullRom matches with the scalar on the left (`0.5f * (p2 - p0)`), through a friend operator*(float, const CVec3&) with a scale body of its own. Both are guesses, no other function shows them. The extab of the unit matches since then. The unit stays open: retail's constant pool shows a function that the linker removed.
+- CETrail::STRIP::build: 54 to 16 rows, the age is a call of a shared ml::math::lerp, which CSchedAnimItem had as a static function. A getter for m_posA in evalA only gives 10 and was refused, since the same getter in evalB makes it worse.
+- g3d_restev: argument asserts in all functions of the file in place of a dont_inline pragma. They compile to nothing, but count for the inline budget. Their exact text is a guess.
+- targimpl: __TRK_set_MSR is an asm function like __TRK_get_MSR, the pragma is gone.
+- Finding for CErrMesSub::playVoice (6 rows): `T* const& obj = static_cast<T*>(*it);` gives 0 rows, but nobody writes that. The natural source of such a temporary is not found.

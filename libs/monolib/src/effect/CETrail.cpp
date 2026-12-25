@@ -137,7 +137,7 @@ void CETrail::STRIP::build(TrailPoints& points, u8* color, bool fade, bool textu
                 setCurves(near);
                 for (s16 i = 0; i < m_segCount; i++) {
                     evalCurves(m_verts[m_numVerts], m_verts[m_numVerts + 1], i);
-                    f32 age = near[1]->m_age + (i * invSeg) * (near[2]->m_age - near[1]->m_age);
+                    f32 age = ml::math::lerp(near[1]->m_age, near[2]->m_age, i * invSeg);
                     u8 shade = color[3] * (1.0f - age * fadeRate);
                     m_verts[m_numVerts].m_shade = shade;
                     m_verts[m_numVerts + 1].m_shade = shade;

@@ -65,8 +65,7 @@ int isTalkBlocked(cf::CfObject* obj) {
     int talkable;
     cf::CfObjectMove* cur = getMoveObject(obj);
     if (cur != NULL && !(gmPauseFlags & 0x04000000)) {
-        int bit = cur->mActFlags & 1;
-        talkable = (u32)(-bit | bit) >> 31;
+        talkable = cur->mActBits.mModeChange != 0;
         cur->setModeChange(0);
         if (!(gmGameFlags & 0x00400000) && (cur->mKindFlags & cf::CfObject::KIND_NPC)) {
             s32 v1 = cur->getMoveMode();

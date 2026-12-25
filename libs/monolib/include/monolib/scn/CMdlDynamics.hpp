@@ -42,7 +42,7 @@ public:
     void solveBall(CMdlDynElem* elem, CMdlDynElem* other, CMdlDynShape* shape, ml::CMat34* matrices);
     void solvePlane(CMdlDynElem* elem, CMdlDynElem* other, CMdlDynShape* shape, ml::CMat34* matrices);
     void solveCylinder(CMdlDynElem* elem, CMdlDynElem* other, CMdlDynShape* shape, ml::CMat34* matrices);
-    void Dyn_SolveContacts(ml::CMat34* matrices);
+    void solveContacts(ml::CMat34* matrices);
 
     // 0x0: vtable
     CScnItemModelNw4r* mModel;        // 0x4 owning model

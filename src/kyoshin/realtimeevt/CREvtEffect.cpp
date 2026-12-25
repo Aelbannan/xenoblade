@@ -69,7 +69,7 @@ cf::CREvtEffect::CREvtEffect(CREvtParam* param)
     void* bdatData = CTaskREvtSequence::getResource(param->mBdatId);
     mEffectRes = bdatData;
     if (bdatData != 0) {
-        gEffectSystem.EffSched_LoadRes(bdatData);
+        gEffectSystem.loadRes(bdatData);
     }
 }
 
@@ -85,7 +85,7 @@ cf::CREvtEffect::~CREvtEffect() {
 
     // Release the effect resource, animation and model
     if (mEffectRes != 0) {
-        gEffectSystem.EffSched_ReleaseRes(mEffectRes);
+        gEffectSystem.releaseRes(mEffectRes);
     }
     if (mAnim != 0) {
         Scn_ReleaseItem(mAnim);
@@ -187,7 +187,7 @@ bool cf::CREvtEffect::spawnEffect() {
     }
 
     // Create the effect instance and register it in the slot array
-    CSchedule* effect = gEffectSystem.EffRoot_AddSchedReq(mEffectRes, gmScene, 0, 1, 0);
+    CSchedule* effect = gEffectSystem.addSchedReq(mEffectRes, gmScene, 0, 1, 0);
     if (effect == 0) {
         return 0;
     }

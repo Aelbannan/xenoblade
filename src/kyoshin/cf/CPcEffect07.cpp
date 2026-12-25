@@ -201,8 +201,7 @@ s32 cf::CPcEffect07::start(u32 handle, s32 index, s32 signal, s32 amount) {
     e->mSignal = signal;
     gpPcEffectData->mStartCooldown = lim;
     if (amount <= 0) {
-        // Signal 2 for any value but 0, else 1.
-        e->mObj->setSignal((s8)((((u32)(-signal | signal)) >> 31) + 1));
+        e->mObj->setSignal(signal != 0 ? 2 : 1);
     }
     return e->mId;
 }
@@ -294,8 +293,7 @@ void CPcEffect07::tick() {
                 --e->mFramesLeft;
                 if (e->mFramesLeft == 0) {
                     u8 flag = e->mSignal;
-                    // Signal 2 for any value but 0, else 1.
-                    e->mObj->setSignal((s8)(((((u32)(-(s32)(int)flag) | (u32)flag) >> 31) + 1)));
+                    e->mObj->setSignal(flag != 0 ? 2 : 1);
                 }
             }
         }

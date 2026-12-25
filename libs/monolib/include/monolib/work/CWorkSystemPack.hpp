@@ -9,11 +9,9 @@ class CArcItem;
 
 // The work system owns the two resource lists; use the real template types so
 // MWCC emits their vtables, RTTI locators and RTTI name strings.
-typedef _reslist_node<CPackItem*> PackItemListNode;
 typedef _reslist_base<CPackItem*> PackItemListBase;
 typedef reslist<CPackItem*> PackItemList;
 
-typedef _reslist_node<CArcItem*> ArcItemListNode;
 typedef _reslist_base<CArcItem*> ArcItemListBase;
 typedef reslist<CArcItem*> ArcItemList;
 

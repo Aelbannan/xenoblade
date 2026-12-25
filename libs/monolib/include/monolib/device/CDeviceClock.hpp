@@ -8,7 +8,7 @@
 //Interface that classes can inherit to run code at the start/end of each frame.
 class IDeviceClockFrame {
 public:
-    virtual void IDeviceClockFrame_UnkVirtualFunc1() = 0;
+    virtual void UnkVirtualFunc1() = 0;
     virtual void onStartFrame() = 0;
     virtual void onEndFrame() = 0;
 };

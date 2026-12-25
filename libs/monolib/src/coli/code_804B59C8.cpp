@@ -918,6 +918,32 @@ void CColiMoverState::collideSphere(const ml::CVec3& center, u32 exclude, int in
     OSSetGQR5(OS_GQR_TYPE_S16, 0);
 }
 
+// The box around the segment, for the tests against the volumes.
+static inline void setSegmentBounds(const ml::CVec3& start, const ml::CVec3& end) { // name-guess
+    CColiQueryState* state = &sColiQueryState;
+    if (start.x > end.x) {
+        state->aabbMax.x = start.x;
+        state->aabbMin.x = end.x;
+    } else {
+        state->aabbMax.x = end.x;
+        state->aabbMin.x = start.x;
+    }
+    if (start.y > end.y) {
+        state->aabbMax.y = start.y;
+        state->aabbMin.y = end.y;
+    } else {
+        state->aabbMax.y = end.y;
+        state->aabbMin.y = start.y;
+    }
+    if (start.z > end.z) {
+        state->aabbMax.z = start.z;
+        state->aabbMin.z = end.z;
+    } else {
+        state->aabbMax.z = end.z;
+        state->aabbMin.z = start.z;
+    }
+}
+
 // Segment: the nearest hit, or every one with allHits.
 void CColiMoverState::collideSegment(const ml::CVec3& start, const ml::CVec3& end,
                    u32 exclude, u32 include, u32 allHits) {
@@ -962,28 +988,7 @@ void CColiMoverState::collideSegment(const ml::CVec3& start, const ml::CVec3& en
             }
             if (mMoverCount != 0) {
                 mHitCb = &CColiMoverState::hitToWorld;
-                CColiQueryState* state = &sColiQueryState;
-                if (start.x > end.x) {
-                    state->aabbMax.x = start.x;
-                    state->aabbMin.x = end.x;
-                } else {
-                    state->aabbMax.x = end.x;
-                    state->aabbMin.x = start.x;
-                }
-                if (start.y > end.y) {
-                    state->aabbMax.y = start.y;
-                    state->aabbMin.y = end.y;
-                } else {
-                    state->aabbMax.y = end.y;
-                    state->aabbMin.y = start.y;
-                }
-                if (start.z > end.z) {
-                    state->aabbMax.z = start.z;
-                    state->aabbMin.z = end.z;
-                } else {
-                    state->aabbMax.z = end.z;
-                    state->aabbMin.z = start.z;
-                }
+                setSegmentBounds(start, end);
                 CColiMover* mover = mMovers;
                 CColiMoverDef* def = mMoverDefs;
                 for (int i = 0; i < (int)mMoverCount; i++, mover++, def++) {
@@ -1048,28 +1053,7 @@ void CColiMoverState::collideRay(const ml::CVec3& start, const ml::CVec3& end,
             }
             if (mMoverCount != 0) {
                 mHitCb = &CColiMoverState::hitToWorld;
-                CColiQueryState* state = &sColiQueryState;
-                if (start.x > end.x) {
-                    state->aabbMax.x = start.x;
-                    state->aabbMin.x = end.x;
-                } else {
-                    state->aabbMax.x = end.x;
-                    state->aabbMin.x = start.x;
-                }
-                if (start.y > end.y) {
-                    state->aabbMax.y = start.y;
-                    state->aabbMin.y = end.y;
-                } else {
-                    state->aabbMax.y = end.y;
-                    state->aabbMin.y = start.y;
-                }
-                if (start.z > end.z) {
-                    state->aabbMax.z = start.z;
-                    state->aabbMin.z = end.z;
-                } else {
-                    state->aabbMax.z = end.z;
-                    state->aabbMin.z = start.z;
-                }
+                setSegmentBounds(start, end);
                 CColiMover* mover = mMovers;
                 CColiMoverDef* def = mMoverDefs;
                 for (int i = 0; i < (int)mMoverCount; i++, mover++, def++) {

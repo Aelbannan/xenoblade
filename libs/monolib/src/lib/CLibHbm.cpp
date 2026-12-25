@@ -433,7 +433,7 @@ void CLibHbm::renderHbmstopIcon(){
     }
 
     draw.setCol(ml::CCol4(1, 1, 1, smth));
-    draw.setFlag4();
+    draw.setBlend(true);
     draw.setTex(&sTplTexObj, tplData->imageHeader.width, tplData->imageHeader.height);
 
     draw.begin(PRIM_TRIANGLESTRIP, 4);

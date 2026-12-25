@@ -425,7 +425,7 @@ void CMenuGetItemMulti::Init() {
                         u32 hit = BdatGetU8Direct(
                             ::cf::CfBdat::spItmItemListFileData, "item_keep",
                             (u16)(entry->mBits >> 20));
-                        special = (u32)(-(s32)hit | hit) >> 31;
+                        special = hit != 0;
                     }
                     if (catN == 12 || special != 0) {
                         mHasSpecialItem = 1;
@@ -458,7 +458,7 @@ void CMenuGetItemMulti::Init() {
                     u32 hit = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData,
                                                 "item_keep",
                                                 itemId);
-                    special = (u32)(-(s32)hit | hit) >> 31;
+                    special = hit != 0;
                 }
                 if (category == 12 || special != 0) {
                     mHasSpecialItem = 1;

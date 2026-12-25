@@ -92,7 +92,7 @@ CREvtModelObj::~CREvtModelObj() {
         if (sWeaponEffectUsers > 0) {
             if (--sWeaponEffectUsers == 0) {
                 if (sWeaponEffectData != nullptr) {
-                    gEffectSystem.EffSched_ReleaseRes(sWeaponEffectData);
+                    gEffectSystem.releaseRes(sWeaponEffectData);
                     if (sWeaponEffectData != nullptr) {
                         mtl::MemManager::deallocate(sWeaponEffectData);
                         sWeaponEffectData = nullptr;
@@ -116,7 +116,7 @@ void CREvtModelObj::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqMode
         if (sWeaponEffectData != nullptr && mModel != nullptr && pData != nullptr && mSchedule == nullptr &&
             mWeaponEffectNo != 0) {
             mSchedule = static_cast<CSchedule*>(
-            gEffectSystem.EffRoot_AddSchedReq(sWeaponEffectData, gmScene, mWeaponEffectNo - 1, 1, 0));
+            gEffectSystem.addSchedReq(sWeaponEffectData, gmScene, mWeaponEffectNo - 1, 1, 0));
             if (mSchedule != nullptr) {
                 mSchedule->AttachChild(this);
                 mSchedule->mAct = mModel->getEffectAct();
@@ -683,7 +683,7 @@ void CREvtModelObj::updateWeaponEffect() {
         }
 
         mSchedule = static_cast<CSchedule*>(
-            gEffectSystem.EffRoot_AddSchedReq(sWeaponEffectData, gmScene, mWeaponEffectNo - 1, 1, 0));
+            gEffectSystem.addSchedReq(sWeaponEffectData, gmScene, mWeaponEffectNo - 1, 1, 0));
         if (mSchedule == nullptr) return;
 
         mSchedule->AttachChild(this);
@@ -760,7 +760,7 @@ bool CREvtModelObj::OnFileEvent(CEventFile* pEvent) {
     if (pEvent->mFileHandle == sWeaponEffectFile) {
         if (pEvent->mResult == CBM_DONE) {
             sWeaponEffectData = sWeaponEffectFile->getData();
-            gEffectSystem.EffSched_LoadRes(sWeaponEffectData);
+            gEffectSystem.loadRes(sWeaponEffectData);
         }
         sWeaponEffectFile = nullptr;
     }

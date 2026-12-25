@@ -73,11 +73,10 @@ void CScnEnvLgtFilter::init(const CScnEnvLgtFilterDesc* src, const u8* resource)
     }
 }
 
-// Gives the values to the blend filter, easing towards the values of curve `row`. Returns 0 when the
-// filter has nothing to draw.
-int CScnEnvLgtFilter::applyBlend(CScnBlend* out, int row) {
-    if (mFlags & FLAG_OFF) return 0;
-    switch (mBlendMode) {
+// How the filter is blended with the picture.
+template <typename T>
+static inline void setLgtFilterBlend(T* out, int mode) { // name-guess
+    switch (mode) {
     case 0:
         out->mBlendType = GX_BM_BLEND;
         out->mBlendSrc = GX_BL_SRCALPHA;
@@ -103,6 +102,13 @@ int CScnEnvLgtFilter::applyBlend(CScnBlend* out, int row) {
         out->mBlendOp = GX_LO_CLEAR;
         break;
     }
+}
+
+// Gives the values to the blend filter, easing towards the values of curve `row`. Returns 0 when the
+// filter has nothing to draw.
+int CScnEnvLgtFilter::applyBlend(CScnBlend* out, int row) {
+    if (mFlags & FLAG_OFF) return 0;
+    setLgtFilterBlend(out, mBlendMode);
     out->mTexFormat = sLgtFilterFormats[mBlendFormat];
     out->setHalfSize(mHalfSize != 0);
     f32* dst = mValues[ROW_OUT];
@@ -122,32 +128,7 @@ int CScnEnvLgtFilter::applyBlend(CScnBlend* out, int row) {
 // Gives the values to a bloom filter, as applyBlend does.
 int CScnEnvLgtFilter::applyBloom(CScnBloomBase* out, int row) {
     if (mFlags & FLAG_OFF) return 0;
-    switch (mBlendMode) {
-    case 0:
-        out->mBlendType = GX_BM_BLEND;
-        out->mBlendSrc = GX_BL_SRCALPHA;
-        out->mBlendDst = GX_BL_INVSRCALPHA;
-        out->mBlendOp = GX_LO_CLEAR;
-        break;
-    case 1:
-        out->mBlendType = GX_BM_BLEND;
-        out->mBlendSrc = GX_BL_SRCALPHA;
-        out->mBlendDst = GX_BL_ONE;
-        out->mBlendOp = GX_LO_CLEAR;
-        break;
-    case 2:
-        out->mBlendType = GX_BM_SUBTRACT;
-        out->mBlendSrc = GX_BL_SRCALPHA;
-        out->mBlendDst = GX_BL_INVSRCALPHA;
-        out->mBlendOp = GX_LO_CLEAR;
-        break;
-    case 3:
-        out->mBlendType = GX_BM_BLEND;
-        out->mBlendSrc = GX_BL_INVDSTCLR;
-        out->mBlendDst = GX_BL_ZERO;
-        out->mBlendOp = GX_LO_CLEAR;
-        break;
-    }
+    setLgtFilterBlend(out, mBlendMode);
     f32* dst = mValues[ROW_OUT];
     out->mTexFormat = sLgtFilterFormats[mBloomFormat];
     out->mBlurTexFormat = sLgtFilterFormats[mBlurFormat];

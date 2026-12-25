@@ -46,108 +46,55 @@ ScheduleList::ScheduleList() {
 }
 
 ScheduleList::~ScheduleList() {
-    SLNode* iNode;
-    CSchedule* item;
-
-    iNode = mRes.mStartNodePtr->mNext;
-    while (iNode != mRes.mStartNodePtr) {
-        item = iNode->mItem;
-        if (item != 0) {
-            delete item;
-            iNode->mItem = 0;
+    for (reslist<CSchedule*>::iterator it = mRes.begin(); it != mRes.end(); ++it) {
+        if (*it != 0) {
+            delete *it;
+            *it = 0;
         }
-        iNode = iNode->mNext;
     }
     mRes.clear();
 }
 
 // Updates the schedules, then deletes those that have ended and want it.
 void ScheduleList::step(f32 dt) {
-    SLNode* node;
-    u32 count = 0;
-    CSchedule* item;
-    SLNode* sentinel;
-    u16 flags;
-    SLNode* rnode;
-    int removed;
-
-    sentinel = mRes.mStartNodePtr;
-    node = sentinel->mNext;
-    while (node != sentinel) {
-        node = node->mNext;
-        count++;
-    }
-    if (count != 0) {
-        node = (*(SLNode**)&mRes.mStartNodePtr)->mNext;
-        while (node != mRes.mStartNodePtr && node != 0) {
-            (node->mItem)->Update(dt);
-            node = node->mNext;
+    if (mRes.size() != 0) {
+        for (reslist<CSchedule*>::iterator it = mRes.begin(); it != mRes.end() && it != reslist<CSchedule*>::iterator(NULL); ++it) {
+            (*it)->Update(dt);
         }
+        bool removed;
         do {
-            removed = 0;
-            sentinel = mRes.mStartNodePtr;
-            rnode = sentinel->mNext;
-            while (rnode != sentinel && rnode != 0) {
-                item = rnode->mItem;
+            removed = false;
+            for (reslist<CSchedule*>::iterator it = mRes.begin(); it != mRes.end() && it != reslist<CSchedule*>::iterator(NULL); ++it) {
+                CSchedule* item = *it;
                 if (item->mFlags.mAutoDelete && !item->mFlags.mRunning) {
                     if (item != 0) {
                         delete item;
-                        rnode->mItem = 0;
+                        *it = 0;
                     }
-                    {
-                        SLNode* prev = rnode->mPrev;
-                        SLNode* next = rnode->mNext;
-                        prev->mNext = next;
-                        next->mPrev = prev;
-                        rnode->mNext = 0;
-                    }
-                    removed = 1;
+                    mRes.erase(it);
+                    removed = true;
                     break;
                 }
-                rnode = rnode->mNext;
             }
-        } while (removed != 0);
+        } while (removed);
     }
 }
 
 void ScheduleList::sweepAll() {
-    SLNode* node;
-    u32 count = 0;
-    SLNode* sentinel;
-    sentinel = mRes.mStartNodePtr;
-    node = sentinel->mNext;
-    while (node != sentinel) {
-        node = node->mNext;
-        count++;
-    }
-    if (count != 0) {
-        node = (*(SLNode**)&mRes.mStartNodePtr)->mNext;
-        while (node != mRes.mStartNodePtr && node != 0) {
-            node->mItem->ReleaseAllItems();
-            node = node->mNext;
+    if (mRes.size() != 0) {
+        for (reslist<CSchedule*>::iterator it = mRes.begin(); it != mRes.end() && it != reslist<CSchedule*>::iterator(NULL); ++it) {
+            (*it)->ReleaseAllItems();
         }
     }
 }
 
 // Adds the schedules of `scene` to the draw list.
 void ScheduleList::sweepMatched(CScn* scene) {
-    SLNode* node;
-    u32 count = 0;
-    SLNode* sentinel;
-    sentinel = mRes.mStartNodePtr;
-    node = sentinel->mNext;
-    while (node != sentinel) {
-        node = node->mNext;
-        count++;
-    }
-    if (count != 0) {
-        node = (*(SLNode**)&mRes.mStartNodePtr)->mNext;
-        while (node != mRes.mStartNodePtr) {
-            CSchedule* item = node->mItem;
-            if (scene == item->mScene) {
-                item->FeedTargetDist();
+    if (mRes.size() != 0) {
+        for (reslist<CSchedule*>::iterator it = mRes.begin(); it != mRes.end(); ++it) {
+            if (scene == (*it)->mScene) {
+                (*it)->FeedTargetDist();
             }
-            node = node->mNext;
         }
     }
 }
@@ -178,50 +125,28 @@ CSchedule* ScheduleList::add(ScheduleEntry* entries, u8* p8, CResEntry* pc,
 
 // Deletes the schedule if it is in the list.
 void ScheduleList::drop(CSchedule* x) {
-    SLNode* node;
-    SLNode* sentinel;
     if (x == 0) return;
-    sentinel = mRes.mStartNodePtr;
-    node = sentinel->mNext;
-    while (node != sentinel && node->mItem != x) {
-        node = node->mNext;
-    }
-    if (node == sentinel) return;
+    reslist<CSchedule*>::iterator it = mRes.find(x);
+    if (it == mRes.end()) return;
     if (x != 0) {
         delete x;
     }
-    {
-        SLNode* prev = node->mPrev;
-        SLNode* next = node->mNext;
-        prev->mNext = next;
-        next->mPrev = prev;
-        node->mNext = 0;
-    }
+    mRes.erase(it);
 }
 
 // Deletes the schedules attached to `act`; those that only aim at it forget it.
 void ScheduleList::dropByAct(IEffectAct* act) {
-    SLNode* node;
-    SLNode* cur;
-    CSchedule* item;
     if (act == NULL) return;
-    node = (*(SLNode**)&mRes.mStartNodePtr)->mNext;
-    while (node != mRes.mStartNodePtr) {
-        cur = node;
-        node = node->mNext;
-        item = cur->mItem;
+    reslist<CSchedule*>::iterator it = mRes.begin();
+    while (it != mRes.end()) {
+        reslist<CSchedule*>::iterator cur = it++;
+        CSchedule* item = *cur;
         if (item->mAct == act) {
             if (item != 0) {
                 delete item;
-                cur->mItem = 0;
+                *cur = 0;
             }
-            {
-                SLNode* prev = cur->mPrev;
-                SLNode* next = cur->mNext;
-                prev->mNext = next;
-                next->mPrev = prev;
-                cur->mNext = 0;
-            }
+            mRes.erase(cur);
         } else if (item->mTargetAct == act) {
             item->mTargetAct = NULL;
         }
@@ -230,35 +155,19 @@ void ScheduleList::dropByAct(IEffectAct* act) {
 
 // The schedules forget `act`.
 void ScheduleList::forgetAct(IEffectAct* act) {
-    SLNode* cur;
-    SLNode* node;
-    SLNode* sentinel;
-    CSchedule* item;
-    sentinel = mRes.mStartNodePtr;
-    node = sentinel->mNext;
-    while (node != mRes.mStartNodePtr) {
-        cur = node;
-        node = node->mNext;
-        item = cur->mItem;
-        if (item->mAct == act) {
-            item->mAct = NULL;
-        } else if (item->mTargetAct == act) {
-            item->mTargetAct = NULL;
+    reslist<CSchedule*>::iterator it = mRes.begin();
+    while (it != mRes.end()) {
+        reslist<CSchedule*>::iterator cur = it++;
+        if ((*cur)->mAct == act) {
+            (*cur)->mAct = NULL;
+        } else if ((*cur)->mTargetAct == act) {
+            (*cur)->mTargetAct = NULL;
         }
     }
 }
 
 u32 ScheduleList::tally() {
-    SLNode* node;
-    SLNode* sentinel;
-    u32 count = 0;
-    sentinel = mRes.mStartNodePtr;
-    node = sentinel->mNext;
-    while (node != sentinel) {
-        node = node->mNext;
-        count++;
-    }
-    return count;
+    return mRes.size();
 }
 
 // Walks the whole ring, although the result is its start.

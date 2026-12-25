@@ -344,6 +344,7 @@ bool ScnMdlSimple::SetAnmObj(AnmObj *pObj, AnmObjType type) {
     AnmObjTexPat *pPat = NULL;
     AnmObjTexSrt *pSrt = NULL;
 
+    // A given type and one found by trying share the code that attaches the object.
     switch (type) {
         case ANMOBJTYPE_CHR: {
             if ((pChr = DynamicCast<AnmObjChr>(pObj)) != NULL) {

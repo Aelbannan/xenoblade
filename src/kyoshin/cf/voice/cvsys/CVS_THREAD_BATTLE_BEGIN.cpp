@@ -265,9 +265,7 @@ cf::CVS_THREAD* playBattleBeginVoice(cf::CfObjectActor* handle) {
     return NULL;
 }
 
-// Bit test on the shared voice-ID helper: report whether its second-lowest
-// bit is set.
+// Whether the actor has a voice for the start of a battle.
 int isBattleBeginVoiceBit(cf::CfObjectActor* handle) {
-    int x = findBattleVoiceA(handle);
-    return (int)((((u32)(-x) & (u32)(~x)) >> 31) & 1);
+    return findBattleVoiceA(handle) > 0;
 }

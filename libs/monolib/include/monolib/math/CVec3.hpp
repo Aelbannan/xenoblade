@@ -247,7 +247,7 @@ namespace ml {
         (addi rX,r1,N; mr r3,rX into the next call taking the result, e.g. PSVECMag in
         ~20 functions and PSVECCrossProduct in CPlane::set), which only a cast-initialised
         pointer local with several uses reproduces (IRO won't propagate it). A plain cast, not
-        the conversion operator: IRO-off callers (EffFxUpdateLightColor) match only without
+        the conversion operator: IRO-off callers (updateLightColor) match only without
         the extra inline call. */
         static void sub(CVec3& outVec, const CVec3& lhs, const CVec3& rhs){
             Vec* out = (Vec*)&outVec;

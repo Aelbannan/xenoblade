@@ -39,7 +39,6 @@
    "asm_code": 4
   },
   "include/decomp.h": {
-   "asm_insn_shim": 2,
    "extern_c_nonlbl_decl": 1
   },
   "include/functions.hpp": {},
@@ -1599,7 +1598,7 @@
   "src/kyoshin/CTaskGameImports.hpp": {},
   "src/kyoshin/CTaskGamePic.cpp": {
    "c_style_ptr_cast": 2,
-   "reinterpret_cast": 2
+   "reinterpret_cast": 1
   },
   "src/kyoshin/CTaskGamePic.hpp": {},
   "src/kyoshin/CTimeLightGrp.cpp": {},

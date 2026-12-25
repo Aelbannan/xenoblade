@@ -1040,7 +1040,7 @@ void cf::CfGameManager::leaveScene() {
     gmRemoveAllObjects();
     EffectRoot* fx = &gEffectSystem;
     if (fx != nullptr) {
-        fx->EffSys_Init4F9C();
+        fx->resetSchedules();
     }
     CfRes::tryGetMapObjEntry()->update(false, false, false);
     CfObjectSelectorData::getInstance()->resetState();

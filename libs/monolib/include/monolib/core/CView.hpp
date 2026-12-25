@@ -61,9 +61,9 @@ public:
     virtual int updatePointerShape(const CViewPointer* pointer);
     virtual bool detachRenderWork(CWorkThread* pThread);
     virtual bool detachEvent(IWorkEvent* event);
-    virtual bool CView_UnkVirtualFunc5();
-    virtual bool CView_UnkVirtualFunc6();
-    virtual void CView_UnkVirtualFunc7();
+    virtual bool UnkVirtualFunc5();
+    virtual bool UnkVirtualFunc6();
+    virtual void UnkVirtualFunc7();
     virtual int onPointerRelease();
     virtual int onPointerPress(const CViewPointer* pointer);
 

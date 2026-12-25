@@ -82,7 +82,7 @@ using cf::CREvtEffect;
 
 
 // Effect system
-#include "monolib/effect/EffectRoot.hpp" // gEffectSystem, EffSched_Lookup*, EffRoot_AddSchedReq
+#include "monolib/effect/EffectRoot.hpp" // gEffectSystem
 
 // Memory
 

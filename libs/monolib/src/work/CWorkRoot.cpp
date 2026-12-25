@@ -115,16 +115,14 @@ void CWorkRoot::standbyWork(CWorkThread* pThread, bool arg1){
     }
 
     // Removes the threads that have shut down.
-    _reslist_node<CWorkThread*>* sentinel;
-    _reslist_node<CWorkThread*>* node;
     bool foundShutdownThread;
     do {
-        sentinel = pThread->mChildren.mStartNodePtr;
-        node = sentinel->mNext;
+        reslist<CWorkThread*>::iterator it = pThread->mChildren.begin();
+        reslist<CWorkThread*>::iterator end = pThread->mChildren.end();
         foundShutdownThread = false;
         
-        while (node != sentinel) {
-            CWorkThread* childThread = node->mItem;
+        while (it != end) {
+            CWorkThread* childThread = *it;
             if (childThread->mState == CWorkThread::THREAD_STATE_SHUTDOWN) {
                 pThread->wkRemoveChild(childThread);
                 if (childThread != nullptr) {
@@ -133,7 +131,7 @@ void CWorkRoot::standbyWork(CWorkThread* pThread, bool arg1){
                 foundShutdownThread = true;
                 break;
             }
-            node = node->mNext;
+            ++it;
         }
     } while (foundShutdownThread);
 }
@@ -155,7 +153,7 @@ void CWorkRoot::standbyWork(){
     CWorkRootThread* thread = CWorkRootThread::getInstance();
 
     while (thread->mThreadList1.size() != 0) {
-        CWorkThread* list2Front = thread->mThreadList2.mStartNodePtr->mNext->mItem;
+        CWorkThread* list2Front = *thread->mThreadList2.begin();
         CWorkThread* list1Front = thread->mThreadList1.front();
 
         thread->mThreadList1.pop_front();

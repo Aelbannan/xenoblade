@@ -369,7 +369,7 @@ void CfObjectEff::createEffect() {
         if (scene == 0) scene = CfRes::getScene();
         if (this->mDataIndex != 0) {
             this->mSchedule =
-                gEffectSystem.EffRoot_AddSchedReq(bdat, scene, this->mDataIndex - 1, work, 0);
+                gEffectSystem.addSchedReq(bdat, scene, this->mDataIndex - 1, work, 0);
         }
         this->mResData = bdat;
         if (this->mSchedule != 0) {

@@ -31,7 +31,7 @@ enum {
 struct CSchedEmitterParams {
     u8 mBindType;   // blob - 0x10: what CLytBind follows; 0x10 to 0x14 are the screen-space types
     u8 _01;         // blob - 0x0F
-    u8 mShape;      // blob - 0x0E: how the emit point is drawn (CEffectObj::PickEmitVec)
+    u8 mShape;      // blob - 0x0E: how the emit point is drawn (CEffectObj::pickEmitVec)
     u8 mRefresh;    // blob - 0x0D: SCHED_REFRESH_ flags
     u16 mFill;      // blob - 0x0C: percent of the extent that is filled, from the outside
     union {

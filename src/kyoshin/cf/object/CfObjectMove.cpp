@@ -1394,7 +1394,7 @@ int cf::CfObjectMove::isVoicePlaying(int value) {
         if (value >= 0) {
             return (sub->mVoice.mVoiceId - value) == 0;
         }
-        return ((u32)sub->mVoice.mVoiceId >> 31) ^ 1;
+        return sub->mVoice.mVoiceId >= 0;
     }
     return 0;
 }

@@ -40,7 +40,7 @@ CDeviceFontLayer::CDeviceFontLayer(const char* pName, CWorkThread* pParent)
     mTextColor.set(-1.0f, -1.0f, -1.0f, -1.0f);
     mQueList.clearList();
     mDrawGX.clear();
-    mDrawGX.setFlag4();
+    mDrawGX.setBlend(true);
     mDirty = 0;
 }
 
@@ -356,7 +356,7 @@ void CDeviceFontLayer::replayQueue(int flag) {
         mTextColor.set(-1.0f, -1.0f, -1.0f, -1.0f);
         mQueList.clearList();
         mDrawGX.clear();
-        mDrawGX.setFlag4();
+        mDrawGX.setBlend(true);
         mDirty = 0;
     }
 

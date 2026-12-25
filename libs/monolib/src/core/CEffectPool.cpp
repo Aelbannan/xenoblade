@@ -370,7 +370,7 @@ s32 SchedFx_ClaimConstruct(ScheduleEntry* entries, CItemEntry* entry, CSchedule*
     if (node == NULL) {
         return -1;
     }
-    if (node->Obj_Construct(entries, entry, sched, slot, index) == 0) {
+    if (node->init(entries, entry, sched, slot, index) == 0) {
         sEffectPool.release(node->mPoolIndex);
         return -1;
     }

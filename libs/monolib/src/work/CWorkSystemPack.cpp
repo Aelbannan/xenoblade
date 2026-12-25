@@ -71,20 +71,15 @@ s32 CWorkSystemPack::getPackFileSize(const char* pName, const char* pPath) {
 
 bool CWorkSystemPack::findPackFile(const char* pName, const char* pPath, const char** outPkbPath,
                                    u32* outEntryId, u32* outIndex, u32* outFileId) {
-    PackItemListNode* sentinel;
-    CPackItem* item;
-    PackItemListNode* node;
     const char* pFile = ml::CPathUtil::getFilePtrFromPath(pPath);
-    sentinel = sWorkSystemPackInstance->mPackList.mStartNodePtr;
-    node = sentinel->mNext;
-    while (node != sentinel) {
-        item = node->mItem;
-        bool diff = strcmp(item->mBaseName.c_str(), pName) != 0;
+    PackItemList::iterator it = sWorkSystemPackInstance->mPackList.begin();
+    PackItemList::iterator end = sWorkSystemPackInstance->mPackList.end();
+    for (; it != end; ++it) {
+        bool diff = strcmp((*it)->mBaseName.c_str(), pName) != 0;
         if (!diff) {
-            return item->lookupFile(pFile, outPkbPath, outEntryId,
-                                    outIndex, outFileId);
+            return (*it)->lookupFile(pFile, outPkbPath, outEntryId,
+                                     outIndex, outFileId);
         }
-        node = node->mNext;
     }
     return false;
 }
@@ -111,16 +106,14 @@ void CWorkSystemPack::SaveStaticArcFilenameStringPtr(const char* const* pFilenam
 // The item gets the lowest partition index not in use.
 void CWorkSystemPack::registerPackFile(const char* pName, int langOverride) {
     int i = 0;
-    PackItemListNode* sentinel = sWorkSystemPackInstance->mPackList.mStartNodePtr;
+    PackItemList::iterator end = sWorkSystemPackInstance->mPackList.end();
     while (true) {
-        PackItemListNode* node = sentinel->mNext;
         bool found = false;
-        while (node != sentinel) {
-            if (i == node->mItem->mAdxPartitionId) {
+        for (PackItemList::iterator it = sWorkSystemPackInstance->mPackList.begin(); it != end; ++it) {
+            if (i == (*it)->mAdxPartitionId) {
                 found = true;
                 break;
             }
-            node = node->mNext;
         }
         if (!found) break;
         i++;
@@ -159,16 +152,11 @@ void CWorkSystemPack::removePackFile(const char* pName) {
 // Returns false if any pack item other than pExcept is currently mid-load
 // (LOAD_STATE_LOADING_AHX_ADX_FILE == 2).
 bool CWorkSystemPack::isPackLoadIdle(CPackItem* pExcept) {
-    CPackItem* item;
-    PackItemListNode* sentinel;
-    PackItemListNode* node;
     if (sWorkSystemPackInstance == 0) return false;
-    sentinel = sWorkSystemPackInstance->mPackList.mStartNodePtr;
-    node = sentinel->mNext;
-    while (node != sentinel) {
-        item = node->mItem;
-        if (item != pExcept && item->mLoadState == 2) return false;
-        node = node->mNext;
+    PackItemList::iterator it = sWorkSystemPackInstance->mPackList.begin();
+    PackItemList::iterator end = sWorkSystemPackInstance->mPackList.end();
+    for (; it != end; ++it) {
+        if (*it != pExcept && (*it)->mLoadState == 2) return false;
     }
     return true;
 }
@@ -176,17 +164,14 @@ bool CWorkSystemPack::isPackLoadIdle(CPackItem* pExcept) {
 // Search the pack list for an item whose base name matches pName.
 int CWorkSystemPack::hasPackFile(const char* pName) {
     CWorkSystemPack* sys = sWorkSystemPackInstance;
-    PackItemListNode* sentinel;
-    PackItemListNode* node;
     if (sys == 0) return 0;
-    sentinel = sys->mPackList.mStartNodePtr;
-    node = sentinel->mNext;
-    while (node != sentinel) {
-        bool match = strcmp(node->mItem->mBaseName.c_str(), pName) == 0;
+    PackItemList::iterator it = sys->mPackList.begin();
+    PackItemList::iterator end = sys->mPackList.end();
+    for (; it != end; ++it) {
+        bool match = strcmp((*it)->mBaseName.c_str(), pName) == 0;
         if (match) {
             return 1;
         }
-        node = node->mNext;
     }
     return 0;
 }
@@ -195,10 +180,8 @@ int CWorkSystemPack::hasPackFile(const char* pName) {
 bool CWorkSystemPack::arePacksLoaded() {
     CWorkSystemPack* sys = sWorkSystemPackInstance;
     if (sys == 0) return false;
-    PackItemListNode* node = sys->mPackList.mStartNodePtr->mNext;
-    while (node != sWorkSystemPackInstance->mPackList.mStartNodePtr) {
-        if (node->mItem->isNotLoaded()) return false;
-        node = node->mNext;
+    for (PackItemList::iterator it = sys->mPackList.begin(); it != sWorkSystemPackInstance->mPackList.end(); ++it) {
+        if ((*it)->isNotLoaded()) return false;
     }
     return true;
 }
@@ -215,15 +198,11 @@ bool CWorkSystemPack::areArcsReady() {
 
 // Update the arc-item list, then the pack-item list.
 void CWorkSystemPack::wkUpdate() {
-    ArcItemListNode* node = sWorkSystemPackInstance->mArcList.mStartNodePtr->mNext;
-    while (node != sWorkSystemPackInstance->mArcList.mStartNodePtr) {
-        node->mItem->updateLoadState();
-        node = node->mNext;
+    for (ArcItemList::iterator it = sWorkSystemPackInstance->mArcList.begin(); it != sWorkSystemPackInstance->mArcList.end(); ++it) {
+        (*it)->updateLoadState();
     }
-    PackItemListNode* pnode = sWorkSystemPackInstance->mPackList.mStartNodePtr->mNext;
-    while (pnode != sWorkSystemPackInstance->mPackList.mStartNodePtr) {
-        pnode->mItem->update();
-        pnode = pnode->mNext;
+    for (PackItemList::iterator it = sWorkSystemPackInstance->mPackList.begin(); it != sWorkSystemPackInstance->mPackList.end(); ++it) {
+        (*it)->update();
     }
 }
 
@@ -232,52 +211,43 @@ void CWorkSystemPack::wkUpdate() {
 // work-memory region exists, and make sure every pack item is loaded
 // (advancing with update() if not).
 bool CWorkSystemPack::wkStandbyLogin() {
-    ArcItemListNode* sentinel = mArcList.mStartNodePtr;
-    ArcItemListNode* node = sentinel->mNext;
-    while (node != sentinel) {
-        CArcItem* item = node->mItem;
+    for (ArcItemList::iterator it = mArcList.begin(), end = mArcList.end(); it != end; ++it) {
+        CArcItem* item = *it;
         if (item->mLoadState != 2) {
             item->updateLoadState();
             return false;
         }
-        node = node->mNext;
     }
 
     if (sWorkPackMemHandle == 0xFFFFFFFF) {
         sWorkPackMemHandle = mtl::MemManager::create(mtl::MemManager::getHandleMEM2(), 0x12000, "AHX_PKH");
     }
 
-    PackItemListNode* pnode = mPackList.mStartNodePtr->mNext;
-    while (pnode != mPackList.mStartNodePtr) {
-        if (pnode->mItem->isNotLoaded()) {
-            pnode->mItem->update();
+    for (PackItemList::iterator it = mPackList.begin(); it != mPackList.end(); ++it) {
+        if ((*it)->isNotLoaded()) {
+            (*it)->update();
             return false;
         }
-        pnode = pnode->mNext;
     }
 
     return ((CWorkThread*)this)->CWorkThread::wkStandbyLogin();
 }
 
 bool CWorkSystemPack::wkStandbyLogout() {
-    PackItemListNode* node = mPackList.mStartNodePtr->mNext;
-    while (node != mPackList.mStartNodePtr) {
-        CPackItem* item = node->mItem;
+    for (PackItemList::iterator it = mPackList.begin(); it != mPackList.end(); ++it) {
+        CPackItem* item = *it;
         if (item != 0) {
             delete item;
-            node->mItem = 0;
+            *it = 0;
         }
-        node = node->mNext;
     }
 
-    ArcItemListNode* anode = mArcList.mStartNodePtr->mNext;
-    while (anode != mArcList.mStartNodePtr) {
-        CArcItem* aitem = anode->mItem;
+    for (ArcItemList::iterator it = mArcList.begin(); it != mArcList.end(); ++it) {
+        CArcItem* aitem = *it;
         if (aitem != 0) {
             delete aitem;
-            anode->mItem = 0;
+            *it = 0;
         }
-        anode = anode->mNext;
     }
 
     mArcList.destroy();

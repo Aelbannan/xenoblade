@@ -107,22 +107,19 @@ BOOL __OSInitSTM(void) {
     StmImDesc = IOS_Open("/dev/stm/immediate", IPC_OPEN_NONE);
     if (StmImDesc < 0) {
         StmReady = FALSE;
-        success = FALSE;
-        goto exit;
+        return FALSE;
     }
 
     StmEhDesc = IOS_Open("/dev/stm/eventhook", IPC_OPEN_NONE);
     if (StmEhDesc < 0) {
         StmReady = FALSE;
-        success = FALSE;
-        goto exit;
+        return FALSE;
     }
 
     __OSRegisterStateEvent();
     StmReady = TRUE;
     success = TRUE;
 
-exit:
     return success;
 }
 

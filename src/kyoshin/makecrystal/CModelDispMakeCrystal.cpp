@@ -466,7 +466,7 @@ void CModelDispMakeCrystal::StepAddPower() {
             if (mFeverSchedule != nullptr) {
                 mFeverSchedule->Retire();
             }
-            CSchedule* e = arc->EffRoot_AddSchedReq(mEffRes, mScene, 1, 1, 1);
+            CSchedule* e = arc->addSchedReq(mEffRes, mScene, 1, 1, 1);
             mFeverSchedule = e;
             if (e != nullptr) {
                 e->AttachChild(this);
@@ -1777,7 +1777,7 @@ void CModelDispMakeCrystal::TeardownUI() {
                 mFeverSchedule->Retire();
             }
             if (mEffRes != nullptr) {
-                arc->EffSched_ReleaseRes(mEffRes);
+                arc->releaseRes(mEffRes);
             }
         }
         mFireSchedule = nullptr;
@@ -1887,7 +1887,7 @@ void CModelDispMakeCrystal::SetupDispBuffers() {
         mpFurnaceModel->getTransform()->mRot = sCrystalLeafVecB;
         EffectRoot* arc = &gEffectSystem;
         if (arc != nullptr) {
-            CSchedule* e = arc->EffRoot_AddSchedReq(mEffRes, mScene, 0, 1, 1);
+            CSchedule* e = arc->addSchedReq(mEffRes, mScene, 0, 1, 1);
             mFireSchedule = e;
             if (e != nullptr) {
                 e->AttachChild(this);
@@ -2064,7 +2064,7 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
     }
     if (mEffFile == ev->mFileHandle) {
         mEffRes = mEffFile->getData();
-        if (&gEffectSystem != nullptr) (&gEffectSystem)->EffSched_LoadRes(mEffRes);
+        if (&gEffectSystem != nullptr) (&gEffectSystem)->loadRes(mEffRes);
         mEffFile = 0;
         return 1;
     }

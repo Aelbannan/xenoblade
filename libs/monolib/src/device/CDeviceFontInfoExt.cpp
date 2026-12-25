@@ -146,8 +146,7 @@ void CDeviceFontInfoExt::initState() {
     if (v == 0) mState = v + 1;
 }
 u32 CDeviceFontInfoExt::isStateNonZero() {
-    u32 v = mState;
-    return ((u32)(-(s32)v | (s32)v)) >> 31;
+    return mState != 0;
 }
 u32 CDeviceFontInfoExt::isStateReady() {
     s32 v = (s32)mState;

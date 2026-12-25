@@ -98,7 +98,7 @@ void CModelDispEquip::ResetDisplay() {
     }
     closeFileHandle(&modelFileHandle);
     if (modelData != NULL) {
-        gEffectSystem.EffSched_ReleaseRes(modelData);
+        gEffectSystem.releaseRes(modelData);
         if (modelData != NULL) {
             mtl::MemManager::deallocate(modelData);
             modelData = NULL;
@@ -228,7 +228,7 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
     }
     closeFileHandle(&modelFileHandle);
     if (modelData != 0) {
-        gEffectSystem.EffSched_ReleaseRes(modelData);
+        gEffectSystem.releaseRes(modelData);
         if (modelData != 0) {
             mtl::MemManager::deallocate(modelData);
             modelData = 0;
@@ -582,9 +582,8 @@ void CModelDispEquip::TickAnim() {
     if (actParamHolder.mModel == 0)
         return;
     if (holder->timer <= 0) {
-        u32 r = ml::MTRand::getInstance()->rand31();
-        s32 sign = (s32)(((r & 1) ^ (r >> 31)) - (r >> 31));
-        s32 anim = equipSignAnimTable[sign];
+        int r = ml::MTRand::getInstance()->rand31();
+        s32 anim = equipSignAnimTable[r % 2];
         if ((anim == 0x12 && holder->actParam.mMoveState == 0) ||
             (anim == 0x7 && holder->actParam.mMoveState == 0xb)) {
             holder->actParam.startAnimSlot((int)anim, 0, -1, 0);
@@ -617,7 +616,7 @@ bool CModelDispEquip::OnFileEvent(CEventFile* event) {
             d = modelFileHandle->mData;
             modelFileHandle->mData = 0;
             modelData = d;
-            gEffectSystem.EffSched_LoadRes(d);
+            gEffectSystem.loadRes(d);
         }
         modelFileHandle = 0;
     }
@@ -767,7 +766,7 @@ void CModelDispEquip::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* 
             if (holder->animModelPtrs[i] != 0 &&
                 holder->animPtrs[i] == 0) {
                 CSchedule* effect =
-                    gEffectSystem.EffRoot_AddSchedReq(modelData, mScene, val - 1, 1, 0);
+                    gEffectSystem.addSchedReq(modelData, mScene, val - 1, 1, 0);
                 holder->animPtrs[i] = effect;
                 if (effect != 0) {
                     effect->AttachChild(this);

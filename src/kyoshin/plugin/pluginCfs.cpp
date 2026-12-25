@@ -746,11 +746,10 @@ int delParty(VMThread* pThread) {
 int addItem(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
     int itemId = vmArgIntGet(2, arg);
-    // The record pointer is tested as an int, a pointer test changes the code.
-    int result = (int)CItemBlock::addItem(itemId, 1);
-    
+    int added = CItemBlock::addItem(itemId, 1) != NULL;
+
     VMArg ret;
-    ret.type = !((u32)(-result | result) >> 31) + VM_TYPE_TRUE;
+    ret.type = (added == 0) + VM_TYPE_TRUE;
     vmRetValSet(pThread, &ret);
     return 1;
 }

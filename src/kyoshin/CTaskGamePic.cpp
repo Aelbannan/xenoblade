@@ -108,7 +108,7 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
         col.g = 1.0f;
         col.b = 1.0f;
         dgx0.setCol(col);
-        reinterpret_cast<CDrawGXFlagWord*>(&dgx0)->mFlags &= ~0x10u;
+        dgx0.setBlend(false);
         ml::CRect16 rectB = view->getClientRect();
         dgx0.renderRect(rectB);
         dgx0.setTex(&mTexObj, tex->mTextureHeader.width, tex->mTextureHeader.height);

@@ -335,9 +335,8 @@ void CScnRootNw4r::DrawDispatch(int flag) {
         CViewRoot::updateViewRoot();
 
         if (MaruShadowSetupTexturePipe(mpScn) != 0) {
-            for (CScnItemNode* node = list->mStartNodePtr->mNext;
-                 node != list->mStartNodePtr; node = node->mNext) {
-                CScnItemModel* item = static_cast<CScnItemModel*>(node->mItem);
+            for (CScnItemList::iterator it = list->begin(); it != list->end(); ++it) {
+                CScnItemModel* item = static_cast<CScnItemModel*>(*it);
                 if (item->mPolyShadow != NULL) {
                     item->mPolyShadow->draw(static_cast<CScnItemModelNw4r*>(item));
                 }
@@ -351,12 +350,10 @@ void CScnRootNw4r::DrawDispatch(int flag) {
 
         CScnItemList* list = mpScn->mItemPool->lookupSubPool(1);
         // Only the nodes with bloom are shown while the scene is drawn again.
-        CScnItemNode* node;
-        CScnItemNode* nodeClear;
         int pending = mRedrawReq;
         mRedrawReq = 0;
-        for (node = list->mStartNodePtr->mNext; node != list->mStartNodePtr; node = node->mNext) {
-            pending = (static_cast<CScnItemModel*>(node->mItem)->setBloomNodesOnly(1) | pending) != 0;
+        for (CScnItemList::iterator it = list->begin(); it != list->end(); ++it) {
+            pending = (static_cast<CScnItemModel*>(*it)->setBloomNodesOnly(1) | pending) != 0;
         }
 
         if (pending != 0) {
@@ -369,9 +366,8 @@ void CScnRootNw4r::DrawDispatch(int flag) {
             mBloom->renderHalfRes();
         }
 
-        for (nodeClear = list->mStartNodePtr->mNext;
-             nodeClear != list->mStartNodePtr; nodeClear = nodeClear->mNext) {
-            static_cast<CScnItemModel*>(nodeClear->mItem)->setBloomNodesOnly(0);
+        for (CScnItemList::iterator it = list->begin(); it != list->end(); ++it) {
+            static_cast<CScnItemModel*>(*it)->setBloomNodesOnly(0);
         }
         mInBloomPass = 0;
     }

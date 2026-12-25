@@ -29,20 +29,20 @@ struct EffectNode {
     CSchedule* mSchedule;  // 0x10: owning schedule (render scene + TEV swap index)
     CEffectObj* mOwner;    // 0x14: effect object that embeds this head
     s32 mSwapCache;        // 0x18: TEV swap index last loaded by the render dispatch
-    void EffFxInitNodeHead();
-    void EffFxStoreNodeParams(CSchedule* sched, CEffectObj* owner);
-    void EffFxReleaseNodeChain();
-    EffectScene* EffFxStepNextNode();
-    EffectScene* EffFxFetchHeadNode();
+    void initNodeHead();
+    void storeNodeParams(CSchedule* sched, CEffectObj* owner);
+    void releaseNodeChain();
+    EffectScene* stepNextNode();
+    EffectScene* fetchHeadNode();
     void setSwapMode(s32 mode);
-    void EffFxProcessNodeChain();
-    s32 EffFxFindLinkSlot(const EffectScene* target);
-    void EffFxUpdateNodeChain(f32 f);
-    void EffFxAppendChainNode(const EffSrc3* src);
-    void EffFxUnlinkChainNode();
+    void processNodeChain();
+    s32 findLinkSlot(const EffectScene* target);
+    void updateNodeChain(f32 f);
+    void appendChainNode(const EffSrc3* src);
+    void unlinkChainNode();
 
     // GX material passes run by the render dispatch before a chain is drawn.
-    void EffFxPushPolyPass();
-    void EffFxPushPalettePass();
+    void pushPolyPass();
+    void pushPalettePass();
     void renderDispatch(CResEntry* res);
 };

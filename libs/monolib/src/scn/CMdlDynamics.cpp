@@ -568,7 +568,7 @@ void CMdlDynamics::update(ml::CMat34* matrices) {
             }
         }
         if (!mModel->isTimeStopped()) {
-            Dyn_SolveContacts(matrices);
+            solveContacts(matrices);
         }
     }
     mModel->setDynamicsSteps(1);
@@ -778,7 +778,7 @@ inline void CMdlDynamics::solvePair(CMdlDynElem* elem, CMdlDynElem* other, ml::C
 
 // Pulls linked elements to their distance, then pushes the middle of each link
 // out of the collision shapes.
-void CMdlDynamics::Dyn_SolveContacts(ml::CMat34* matrices) {
+void CMdlDynamics::solveContacts(ml::CMat34* matrices) {
     for (CMdlDynList** it = mChains.begin(); it != mChains.end(); it++) {
         for (u32 i = 0; i != (*it)->size(); i++) {
             CMdlDynElem* elem = &(**it)[i];

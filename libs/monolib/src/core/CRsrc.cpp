@@ -22,10 +22,8 @@ CRsrcData* CRsrc::convertToRsrcData(CWorkThread* pThread) {
 }
 
 bool CRsrc::releaseCacheLocal(const void* data) {
-    _reslist_node<CWorkThread*>* node;
-
-    for (node = mChildren.mStartNodePtr->mNext; node != mChildren.mStartNodePtr; node = node->mNext) {
-        if (convertToRsrcData(node->mItem)->releaseCache(data)) {
+    for (reslist<CWorkThread*>::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
+        if (convertToRsrcData(*it)->releaseCache(data)) {
             return true;
         }
     }
@@ -47,13 +45,8 @@ bool CRsrc::entry(void* parent, const char* name, void* path, void* data, u32 le
 }
 
 bool CRsrc::isExistFile(const char* name, void** outData, unsigned int* outLength) {
-    _reslist_node<CWorkThread*>* node;
-    CRsrcData* rsrcData;
-
-    node = mChildren.mStartNodePtr->mNext;
-
-    while (node != mChildren.mStartNodePtr) {
-        rsrcData = convertToRsrcData(node->mItem);
+    for (reslist<CWorkThread*>::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
+        CRsrcData* rsrcData = convertToRsrcData(*it);
 
         if ((rsrcData->mFlags & CWorkThread::THREAD_FLAG_NO_EVENT) == 0) {
             if (rsrcData->isSameName(name)) {
@@ -68,8 +61,6 @@ bool CRsrc::isExistFile(const char* name, void** outData, unsigned int* outLengt
                 return true;
             }
         }
-
-        node = node->mNext;
     }
 
     return false;
@@ -128,12 +119,11 @@ bool CRsrc::isExistData(const void* data) {
 }
 
 bool CRsrc::isExistDataLocal(const void* data) {
-    _reslist_node<CWorkThread*>* node;
     CRsrcData* rsrcData;
     int flag;
 
-    for (node = CWorkUtil::getFirstNode(&mChildren); node != mChildren.mStartNodePtr; node = node->mNext) {
-        rsrcData = convertToRsrcData(node->mItem);
+    for (reslist<CWorkThread*>::const_iterator it = CWorkUtil::getFirstNode(&mChildren); it != mChildren.end(); ++it) {
+        rsrcData = convertToRsrcData(*it);
         if (rsrcData->mCacheData == data) {
             // Match when cache==data and NOT (non-null && refCount==0).
             flag = 0;

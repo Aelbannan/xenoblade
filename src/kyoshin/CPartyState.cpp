@@ -258,7 +258,7 @@ void CPartyState::cancelSelect() {
 
 int CPartyState::isPartyHighlightSet() {
     // Whether a member is picked up.
-    return ((u32)(mHighlightIndex >> 31) & 1) ^ 1;
+    return mHighlightIndex >= 0;
 }
 
 void CPartyState::clearHighlight() {

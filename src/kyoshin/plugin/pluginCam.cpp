@@ -54,10 +54,9 @@ int restore(VMThread* pThread) {
         transitionTime = vmArgIntGet(nextArg, arg);
     }
 
-    // Retinal bool args: neg/or/srwi booleanize of each value (nonzero -> 1).
     cf::CfGameManager::createFollowCamera(
-        (u32)(-cameraId | cameraId) >> 31,
-        (u32)(-transitionTime | transitionTime) >> 31,
+        cameraId != 0,
+        transitionTime != 0,
         0);
     return 0;
 }

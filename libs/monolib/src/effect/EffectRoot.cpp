@@ -36,14 +36,14 @@ void EffCtl_EmptyStub8C(void);
 void Trail_SnapFog(CScn* scene);
 
 // name-guess: the shared effect-system work object (0x88 B), driven by
-// CTaskGameEff (EffSys_*) and read by the schedule/trail/resource code.
+// CTaskGameEff and read by the schedule/trail/resource code.
 EffectRoot gEffectSystem;
 
 u32 EffSys_GetConstBase() { return 0x2FDA00; }
 
 // Starts the effect system: the pools at `memAlloc`, the fast casts, the sine table, the random
 // numbers and the effect heap.
-void EffectRoot::EffSys_Startup(u32 memAlloc, u32 size) {
+void EffectRoot::startup(u32 memAlloc, u32 size) {
     u32 p = memAlloc;
     p = SchedRes_AllocEntries(p, 0x80);
     p = SchedItem_AllocPool(p, 0x200);
@@ -57,9 +57,9 @@ void EffectRoot::EffSys_Startup(u32 memAlloc, u32 size) {
     this->allocHandle = mtl::MemManager::create(mtl::MemManager::getHandleMEM1(), 0x60000, "CEffectHeap");
 }
 
-// EffSys_InitScene: when the 0x8000 flag is set, fold clz(noScene) into flag bit 10,
+// initScene: when the 0x8000 flag is set, fold clz(noScene) into flag bit 10,
 // set bit 13, then (re)initialize the schedule lists and scene snapshot.
-void EffectRoot::EffSys_InitScene(CScn* scene, u32 noScene) {
+void EffectRoot::initScene(CScn* scene, u32 noScene) {
     if (this->mFlags.mEnabled) {
         this->mFlags.mDirty = 1;
         this->mFlags.mNoScene = (noScene == 0);
@@ -73,7 +73,7 @@ void EffectRoot::EffSys_InitScene(CScn* scene, u32 noScene) {
 
 // When a scene or resource bank is bound (0x2000 / 0x1000), run the shared
 // randomizer execute (CERand::execute) and the anim driver with the frame time.
-void EffectRoot::EffSys_DriveRandom(f32 time) {
+void EffectRoot::driveRandom(f32 time) {
     if (this->mFlags.mDirty || this->mFlags.mResBank) {
         CERand::execute(time);
         SchedList_StepBoth(time);
@@ -82,17 +82,17 @@ void EffectRoot::EffSys_DriveRandom(f32 time) {
 
 // Advances all schedules, then restores the fog.
 void Trail_RestoreFog(void);
-void EffectRoot::EffSys_StepSchedules() {
+void EffectRoot::stepSchedules() {
     SchedList_AdvanceBoth();
     Trail_RestoreFog();
 }
 
-// EffSys_PrepareFrame: on the 0x800 flag (with 0x2000 or 0x1000 also set), rebind
+// prepareFrame: on the 0x800 flag (with 0x2000 or 0x1000 also set), rebind
 // the active scene: hand it to both schedule lists, refresh the fog-enable
 // byte from the current scene pointer, refresh the ortho projection (0x48)
 // from the render mode, and set the 0x4000 flag. Always ends with the
 // fog-state refresh.
-void EffectRoot::EffSys_PrepareFrame(CScn* scene) {
+void EffectRoot::prepareFrame(CScn* scene) {
     if (this->mFlags.mActive) {
         if (this->mFlags.mDirty || this->mFlags.mResBank) {
             u32 a = SchedList_TallyBoth();
@@ -113,7 +113,7 @@ void EffectRoot::EffSys_PrepareFrame(CScn* scene) {
 }
 
 // Draws every registered effect in the perspective view.
-void EffectRoot::EffRender_PassFirst() {
+void EffectRoot::renderFirst() {
     if (!this->mFlags.mReady) return;
     if (sEffectDrawList == 0) return;
     EffRender_SetupGX();
@@ -122,14 +122,14 @@ void EffectRoot::EffRender_PassFirst() {
     CEffectDrawGroup* n;
     for (n = sEffectDrawList; n != 0; n = n->mNext) {
         for (c = n->mNodes; c != 0; c = c->mNext) {
-            c->mObj->EffRender_PassBase();
+            c->mObj->renderBase();
         }
     }
 }
 
 // Draws the groups that hold screen effects in the orthographic view, then goes back to the
 // perspective one.
-void EffectRoot::EffRender_PassFilteredA() {
+void EffectRoot::renderFilteredA() {
     if (!this->mFlags.mReady) return;
     if (sEffectDrawList == 0) return;
     EffRender_SetupGX();
@@ -139,14 +139,14 @@ void EffectRoot::EffRender_PassFilteredA() {
     for (n = sEffectDrawList; n != 0; n = n->mNext) {
         if (n->mScreenCount == 0) continue;
         for (c = n->mNodes; c != 0; c = c->mNext) {
-            c->mObj->EffRender_PassInScene();
+            c->mObj->renderInScene();
         }
     }
     DbgPushPerspective(this->mProjMtx.mtx);
 }
 
 // Draws every registered effect in the orthographic view, then goes back to the perspective one.
-void EffectRoot::EffRender_PassSecond() {
+void EffectRoot::renderSecond() {
     if (!this->mFlags.mReady) return;
     if (sEffectDrawList == 0) return;
     EffRender_SetupGX();
@@ -155,14 +155,14 @@ void EffectRoot::EffRender_PassSecond() {
     CEffectDrawGroup* n;
     for (n = sEffectDrawList; n != 0; n = n->mNext) {
         for (c = n->mNodes; c != 0; c = c->mNext) {
-            c->mObj->EffRender_PassFlag5();
+            c->mObj->renderFlag5();
         }
     }
     DbgPushPerspective(this->mProjMtx.mtx);
 }
 
-// Like EffRender_PassFilteredA, but calls EffRender_PassOnTop.
-void EffectRoot::EffRender_PassFilteredB() {
+// Like renderFilteredA, but calls renderOnTop.
+void EffectRoot::renderFilteredB() {
     if (!this->mFlags.mReady) return;
     if (sEffectDrawList == 0) return;
     EffRender_SetupGX();
@@ -172,14 +172,14 @@ void EffectRoot::EffRender_PassFilteredB() {
     for (n = sEffectDrawList; n != 0; n = n->mNext) {
         if (n->mScreenCount == 0) continue;
         for (c = n->mNodes; c != 0; c = c->mNext) {
-            c->mObj->EffRender_PassOnTop();
+            c->mObj->renderOnTop();
         }
     }
     DbgPushPerspective(this->mProjMtx.mtx);
 }
 
 void EffCtl_EmptyStub88();
-void EffectRoot::EffSys_Thunk8688() { EffCtl_EmptyStub88(); }
+void EffectRoot::callEmptyStub88() { EffCtl_EmptyStub88(); }
 
 // name-guess
 const GXColor sEffectAmbientColor = { 0x60, 0x60, 0x60, 0xff };
@@ -215,17 +215,17 @@ void EffRender_SetupGX() {
     SchedTex_ClearCache();
 }
 
-// EffSys_ResetAlpha: reset the global alpha-compare state (GREATER/AND) and clear
+// resetAlpha: reset the global alpha-compare state (GREATER/AND) and clear
 // the 0x4000 flag on the effect singleton.
-void EffectRoot::EffSys_ResetAlpha() {
+void EffectRoot::resetAlpha() {
     EffDrawList_Reset();
     this->mFlags.mReady = 0;
     GXSetAlphaCompare(GX_GREATER, 0, GX_AOP_AND, GX_GREATER, 0);
 }
 
-// EffSys_Teardown: tear down the schedule lists and mem region when the 0x2000
+// teardown: tear down the schedule lists and mem region when the 0x2000
 // flag is set, then mark the alloc handle invalid.
-void EffectRoot::EffSys_Teardown() {
+void EffectRoot::teardown() {
     if (this->mFlags.mDirty) {
         EffDrawList_Free();
         SchedList_TeardownAll(0);
@@ -238,24 +238,24 @@ void EffectRoot::EffSys_Teardown() {
 }
 
 // Loads a resource file; 0 while the effect system is off.
-s32 EffectRoot::EffSched_LoadRes(void* key) {
+s32 EffectRoot::loadRes(void* key) {
     if (this->mFlags.mEnabled) {
         return SchedRes_FindOrClaim(static_cast<SchedResData*>(key));
     }
     return 0;
 }
 
-s32 EffectRoot::EffSched_ReleaseRes(void* key) {
+s32 EffectRoot::releaseRes(void* key) {
     if (this->mFlags.mEnabled) {
         return SchedRes_ReleaseEntries(static_cast<SchedResData*>(key));
     }
     return 0;
 }
 
-// EffRoot_AddSchedReq: add a schedule request. When either the 0x2000 or 0x1000
+// addSchedReq: add a schedule request. When either the 0x2000 or 0x1000
 // flag is set, resolve an entry range via SchedRes_FindEntryValue and forward it to the
 // schedule lists; returns 0 when no flag is set or the entry carries no data.
-CSchedule* EffectRoot::EffRoot_AddSchedReq(void* key, CScn* scene, u32 index, u32 d, u32 e) {
+CSchedule* EffectRoot::addSchedReq(void* key, CScn* scene, u32 index, u32 d, u32 e) {
     if (!this->mFlags.mDirty && !this->mFlags.mResBank) return 0;
     CResEntry* res;
     ScheduleEntry* entries;
@@ -264,4 +264,4 @@ CSchedule* EffectRoot::EffRoot_AddSchedReq(void* key, CScn* scene, u32 index, u3
     return SchedList_RouteAddReq(entries, entries->mOffset ? (u8*)entries + entries->mOffset : NULL, res, d, e, scene);
 }
 
-void EffectRoot::EffSys_Init4F9C() { SchedList_ResetBoth(); }
+void EffectRoot::resetSchedules() { SchedList_ResetBoth(); }

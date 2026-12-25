@@ -111,23 +111,20 @@ s32 DVDConvertPathToEntrynum(const char* path) {
                 if (path[2] == '\0') {
                     return FstStart[it].folder.parent;
                 }
-                // Malformed: fall through, causing infinite loop
-                goto check_format;
-            }
+            } else {
+                // "." directory does nothing
+                if (path[1] == '/') {
+                    path += 2;
+                    continue;
+                }
 
-            // "." directory does nothing
-            if (path[1] == '/') {
-                path += 2;
-                continue;
-            }
-
-            // Ignore trailing dot
-            if (path[1] == '\0') {
-                return it;
+                // Ignore trailing dot
+                if (path[1] == '\0') {
+                    return it;
+                }
             }
         }
 
-    check_format:
         if (!__DVDLongFileNameFlag) {
             has_extension = FALSE;
             illegal_format = FALSE;
@@ -138,7 +135,7 @@ s32 DVDConvertPathToEntrynum(const char* path) {
                     // 8.3 format limits file name to 8 characters.
                     if (name_end - path > 8 || has_extension == TRUE) {
                         illegal_format = TRUE;
-                        goto validate_format;
+                        break;
                     } else {
                         has_extension = TRUE;
                         extension_start = name_end + 1;
@@ -152,7 +149,6 @@ s32 DVDConvertPathToEntrynum(const char* path) {
                 name_end++;
             }
 
-        validate_format:
             if (has_extension == TRUE && name_end - extension_start > 3) {
                 illegal_format = TRUE;
             }

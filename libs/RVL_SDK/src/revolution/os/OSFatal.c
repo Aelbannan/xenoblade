@@ -56,6 +56,7 @@ static void ScreenReport(void* fb, u16 width, u16 height, GXColor msgYUV, s32 x,
     u32 i;
     u32 j;
 
+    // A jump and not a loop: a new line starts without testing for the end of the text.
 new_line:
     if (height - 24 < y) {
         return;

@@ -64,13 +64,11 @@ s32 ESP_GetTicketViews(ESTitleId titleId, ESTicketView* ticketViewList, u32* tic
     u32* p2 = (u32*)(__esBuf + 32);
 
     if (__esFd < 0 || ticketViewCnt == (u32*)NULL) {
-        rv = -1017;
-        goto out;
+        return -1017;
     }
 
     if (((u32)ticketViewList & 31)) {
-        rv = -1017;
-        goto out;
+        return -1017;
     }
 
     *p1 = titleId;
@@ -86,8 +84,7 @@ s32 ESP_GetTicketViews(ESTitleId titleId, ESTicketView* ticketViewList, u32* tic
         }
     } else {
         if (*ticketViewCnt == 0) {
-            rv = -1017;
-            goto out;
+            return -1017;
         }
 
         *p2 = *ticketViewCnt;
@@ -100,7 +97,6 @@ s32 ESP_GetTicketViews(ESTitleId titleId, ESTicketView* ticketViewList, u32* tic
         rv = IOS_Ioctlv(__esFd, 19, 2, 1, v);
     }
 
-out:
     return rv;
 }
 
@@ -110,13 +106,11 @@ s32 ESP_DiGetTicketView(const void* ticket, ESTicketView* ticketView) {
     IPCIOVector* v = (IPCIOVector *)(__esBuf + 256 - 6 * sizeof(IPCIOVector));
 
     if (__esFd < 0 || ticketView == (ESTicketView*)NULL) {
-        rv = -1017;
-        goto out;
+        return -1017;
     }
 
     if (((u32)ticket & 31) || ((u32)ticketView & 31)) {
-        rv = -1017;
-        goto out;
+        return -1017;
     }
 
     v[0].base = (u8*)ticket;
@@ -131,7 +125,6 @@ s32 ESP_DiGetTicketView(const void* ticket, ESTicketView* ticketView) {
     v[1].length = sizeof(ESTicketView);
     rv = IOS_Ioctlv(__esFd, 27, 1, 1, v);
 
-out:
     return rv;
 }
 
@@ -142,13 +135,11 @@ s32 ESP_DiGetTmd(ESTitleMeta* tmd, u32* tmdSize) {
     u32* p1 = (u32*)__esBuf;
 
     if (__esFd < 0 || tmdSize == (u32*)NULL) {
-        rv = -1017;
-        goto out;
+        return -1017;
     }
 
     if (((u32)tmd & 31)) {
-        rv = -1017;
-        goto out;
+        return -1017;
     }
 
     if (tmd == (ESTitleMeta*)NULL) {
@@ -161,8 +152,7 @@ s32 ESP_DiGetTmd(ESTitleMeta* tmd, u32* tmdSize) {
         }
     } else {
         if (*tmdSize == 0) {
-            rv = -1017;
-            goto out;
+            return -1017;
         }
 
         *p1 = *tmdSize;
@@ -173,7 +163,6 @@ s32 ESP_DiGetTmd(ESTitleMeta* tmd, u32* tmdSize) {
         rv = IOS_Ioctlv(__esFd, 58, 1, 1, v);
     }
 
-out:
     return rv;
 }
 
@@ -184,13 +173,11 @@ s32 ESP_GetDataDir(ESTitleId titleId, char* dataDir) {
     ESTitleId* p1 = (ESTitleId*)__esBuf;
 
     if (__esFd < 0 || dataDir == (char*)NULL) {
-        rv = -1017;
-        goto out;
+        return -1017;
     }
 
     if (((u32)dataDir & 31)) {
-        rv = -1017;
-        goto out;
+        return -1017;
     }
 
     *p1 = titleId;
@@ -200,7 +187,6 @@ s32 ESP_GetDataDir(ESTitleId titleId, char* dataDir) {
     v[1].length = 0x1E;
     rv = IOS_Ioctlv(__esFd, 29, 1, 1, v);
 
-out:
     return rv;
 }
 
@@ -210,8 +196,7 @@ s32 ESP_GetTitleId(ESTitleId* titleId) {
     IPCIOVector* v = (IPCIOVector *)(__esBuf + 256 - 6 * sizeof(IPCIOVector));
 
     if (__esFd < 0 || titleId == (ESTitleId*)NULL) {
-        rv = -1017;
-        goto out;
+        return -1017;
     }
 
     v[0].base = __esBuf;
@@ -223,7 +208,6 @@ s32 ESP_GetTitleId(ESTitleId* titleId) {
         *titleId = *(ESTitleId*)__esBuf;
     }
 
-out:
     return rv;
 }
 
@@ -235,13 +219,11 @@ s32 ESP_GetConsumption(ESTicketId ticketId, ESLpEntry* entries, u32* nEntries) {
     u32* p2 = (u32*)(__esBuf + 32);
 
     if (__esFd < 0) {
-        rv = -1017;
-        goto out;
+        return -1017;
     }
 
     if (((u32)entries & 31)) {
-        rv = -1017;
-        goto out;
+        return -1017;
     }
 
     *p1 = ticketId;
@@ -261,7 +243,6 @@ s32 ESP_GetConsumption(ESTicketId ticketId, ESLpEntry* entries, u32* nEntries) {
     v[2].length = 4;
     rv = IOS_Ioctlv(__esFd, 22, 1, 2, v);
     *nEntries = *p2;
-out:
     return rv;
 }
 

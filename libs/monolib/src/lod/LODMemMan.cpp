@@ -662,6 +662,31 @@ void LOD::LODManager::setTime(u32 a, u32 b, u32 c) {
     mSecond = c;
 }
 
+// Moves the frame of an element on in its direction, within lo and hi. Returns the step made.
+static inline f32 stepFrame(LODElem* elem, f32 step, f32 lo, f32 hi) { // name-guess
+    if (elem->mFlags & 0x80) {
+        step = -step;
+        elem->mFrame += step;
+        if (lo > elem->mFrame) {
+            if (elem->mFlags & 0x20) {
+                elem->mFrame = lo;
+            } else {
+                elem->mFrame = hi - (lo - elem->mFrame);
+            }
+        }
+    } else {
+        elem->mFrame += step;
+        if (hi <= elem->mFrame) {
+            if (elem->mFlags & 0x20) {
+                elem->mFrame = hi;
+            } else {
+                elem->mFrame = lo + (elem->mFrame - hi);
+            }
+        }
+    }
+    return step;
+}
+
 void LOD::LODManager::showElements(int id) {
     if (!(mFlags & 1)) return;
     LODElemDesc* p48 = mElemDescs;
@@ -1318,15 +1343,15 @@ void LOD::LODManager::refreshPaletteBinding() {
     if (!(flags & 0x2000)) return;
     bool notFound = true;
     CScnItemList* items = mScene->mItemPool->lookupSubPool(1);
-    _reslist_node<CScnItem*>* anchor = items->mStartNodePtr;
-    for (_reslist_node<CScnItem*>* node = anchor->mNext; node != anchor; node = node->mNext) {
-        if (node->mItem != mPaletteModel) continue;
+    CScnItemList::iterator end = items->end();
+    for (CScnItemList::iterator it = items->begin(); it != end; ++it) {
+        if (*it != mPaletteModel) continue;
         notFound = false;
         if (mFlags & 0x1000) break;
         mFlags |= 0x1000;
         LODTexNameGroup* group = (LODTexNameGroup*)((u8*)mFile + mFile->mTexNameOffset);
         u32* names = group->mNameOffsets;
-        CScnItemModelNw4r* model = dynamic_cast<CScnItemModelNw4r*>(node->mItem);
+        CScnItemModelNw4r* model = dynamic_cast<CScnItemModelNw4r*>(*it);
         if (model == NULL) break;
         nw4r::g3d::ResMdl mdl(model->mResMdl);
         int numEntries = mdl.GetResTexPlttInfoOffsetFromTexNameNumEntries();
@@ -1541,26 +1566,7 @@ void LOD::LODManager::updateElementAnim(LODElem* elem) {
                     }
                 }
             }
-            if (elem->mFlags & 0x80) {
-                step = -step;
-                elem->mFrame += step;
-                if (lo > elem->mFrame) {
-                    if (elem->mFlags & 0x20) {
-                        elem->mFrame = lo;
-                    } else {
-                        elem->mFrame = hi - (lo - elem->mFrame);
-                    }
-                }
-            } else {
-                elem->mFrame += step;
-                if (hi <= elem->mFrame) {
-                    if (elem->mFlags & 0x20) {
-                        elem->mFrame = hi;
-                    } else {
-                        elem->mFrame = lo + (elem->mFrame - hi);
-                    }
-                }
-            }
+            step = stepFrame(elem, step, lo, hi);
             if (orig != elem->mFrame || (elem->mFlags & 0x20000)) {
                 int changed = 0;
                 u32 f0 = elem->mFlags;
@@ -1601,26 +1607,7 @@ void LOD::LODManager::updateElementAnim(LODElem* elem) {
                 }
             }
         } else {
-            if (elem->mFlags & 0x80) {
-                step = -step;
-                elem->mFrame += step;
-                if (lo > elem->mFrame) {
-                    if (elem->mFlags & 0x20) {
-                        elem->mFrame = lo;
-                    } else {
-                        elem->mFrame = hi - (lo - elem->mFrame);
-                    }
-                }
-            } else {
-                elem->mFrame += step;
-                if (hi <= elem->mFrame) {
-                    if (elem->mFlags & 0x20) {
-                        elem->mFrame = hi;
-                    } else {
-                        elem->mFrame = lo + (elem->mFrame - hi);
-                    }
-                }
-            }
+            step = stepFrame(elem, step, lo, hi);
         }
     }
 }

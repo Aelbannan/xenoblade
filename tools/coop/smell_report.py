@@ -1009,7 +1009,7 @@ def render_report_rvl(rows: dict[str, Stats], ctx: dict[str, dict[str, int]]) ->
         "asm_code": "inline asm / `register` (incl. asm kernels)",
         "rn_params": "rN-named params",
         "goto_count": "goto",
-        "asm_insn_shim": "DECOMP_ASM_INSN asm shims (ipcclt opword blocks — sanctioned)",
+        "asm_insn_shim": "DECOMP_ASM_INSN asm shims (fakematch candidate)",
         "schedule_pragma": "#pragma schedule once/twice",
         "init_side_effect": "assignment inside cast / init-list",
         "pragma": "#pragma",

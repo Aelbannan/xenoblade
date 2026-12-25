@@ -78,11 +78,11 @@ void CEffectObj::clear() {
     this->mParentHandle = neg;
     this->mPriority = zero;
     this->mRotOrder = four;
-    this->mNodeHead.EffFxInitNodeHead();
+    this->mNodeHead.initNodeHead();
 }
 
 void CEffectObj::release() {
-    this->mNodeHead.EffFxReleaseNodeChain();
+    this->mNodeHead.releaseNodeChain();
     this->mFadeTable = NULL;
     this->mRangeTable = NULL;
     this->mAnimAData = NULL;
@@ -110,7 +110,7 @@ void CEffectObj::release() {
 }
 
 // Returns 0 when the entry has no data.
-s32 CEffectObj::Obj_Construct(ScheduleEntry* entries, const CItemEntry* data, CSchedule* sched, s32 parent, u8 timerSlot) {
+s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* sched, s32 parent, u8 timerSlot) {
     if (data->mEmitterOffset == 0) return 0;
     if (data->mNodeOffset == 0) return 0;
     u8* base = (u8*)entries;
@@ -215,7 +215,7 @@ s32 CEffectObj::Obj_Construct(ScheduleEntry* entries, const CItemEntry* data, CS
         this->mTexWrap0 = CSchedQuadParams::getWrapA(this->mQuadData);
         this->mTexWrap1 = CSchedQuadParams::getWrapB(this->mQuadData);
     }
-    this->mNodeHead.EffFxStoreNodeParams(sched, this);
+    this->mNodeHead.storeNodeParams(sched, this);
     return 1;
 }
 
@@ -263,21 +263,21 @@ inline void CEffectObj::spawnNodes(s16 parentNode) {
         src.sub = this;
         src.mParentIndex = parentNode;
         src.mIsSecond = 0;
-        this->mNodeHead.EffFxAppendChainNode(&src);
+        this->mNodeHead.appendChainNode(&src);
         if (isPair) {
             src.mIsSecond = 1;
-            this->mNodeHead.EffFxAppendChainNode(&src);
+            this->mNodeHead.appendChainNode(&src);
         }
     }
     this->mSpawn.reroll(this->mSpawnData);
 }
 
-// EffObj_Update: per-frame effect-object update. Steps the anim records, clears
+// update: per-frame effect-object update. Steps the anim records, clears
 // the active / alive bits once the effect has run out, and spawns nodes: from
 // the object itself, or (mSigned) from every node of the parent effect.
-void CEffectObj::EffObj_Update(f32 delta) {
+void CEffectObj::update(f32 delta) {
     if (this->mTime <= 1.0f) {
-        this->EffSys_RebindSceneLinks(1, 0);
+        this->rebindSceneLinks(1, 0);
     }
     this->mFrameDelta = delta;
     if (this->mFrameDelta <= 0.0f) {
@@ -336,7 +336,7 @@ void CEffectObj::EffObj_Update(f32 delta) {
         if (!this->stepSpawnTimer(this->mSpawnTimer)) {
             return;
         }
-        if (this->EffSys_RebindSceneLinks(0, 0) == 0) {
+        if (this->rebindSceneLinks(0, 0) == 0) {
             return;
         }
         this->spawnNodes(-1);
@@ -348,7 +348,7 @@ void CEffectObj::EffObj_Update(f32 delta) {
         }
         EffectScene* node;
         EffectNode* chain = &SchedFx_FetchByHandle(this->mParentHandle)->mNodeHead;
-        for (node = chain->EffFxFetchHeadNode(); node != 0; node = chain->EffFxStepNextNode()) {
+        for (node = chain->fetchHeadNode(); node != 0; node = chain->stepNextNode()) {
             f32 time = node->mTime;
             s16 start = this->mStartFrame;
             if (start != -1) {
@@ -377,7 +377,7 @@ void CEffectObj::EffObj_Update(f32 delta) {
                 this->mColor.mFrame = time - 1.0f;
                 this->mColor.advance(this->mColorData, 1.0f, this->mSchedule);
             }
-            if (this->EffSys_RebindSceneLinks(1, node) == 0) continue;
+            if (this->rebindSceneLinks(1, node) == 0) continue;
             s16 index = node->mPoolIndex;
             this->spawnNodes(index);
             node->mSpawnTimers[this->mTimerSlot] = this->mSpawn.mInterval;
@@ -385,10 +385,10 @@ void CEffectObj::EffObj_Update(f32 delta) {
     }
 }
 
-// EffSys_AdvanceChain: advance the per-effect node chain head (0x24) using the
+// advanceChain: advance the per-effect node chain head (0x24) using the
 // accumulated frame fraction at 0x14.
-void CEffectObj::EffSys_AdvanceChain() {
-    this->mNodeHead.EffFxUpdateNodeChain(this->mFrameDelta);
+void CEffectObj::advanceChain() {
+    this->mNodeHead.updateNodeChain(this->mFrameDelta);
 }
 
 // Builds one emit matrix from its anchor link: `rot` is turned back, moved to
@@ -424,12 +424,12 @@ inline void CEffectObj::buildEmitMtx(ml::CMat34& mtx, ml::CMat34& scaled, const 
 inline bool CEffectObj::updateEmitMtx(s32 parentNode, ml::CMat34& pos, ml::CMat34& posScaled, ml::CMat34& target,
                                       ml::CMat34& targetScaled) {
     if (parentNode < 0) {
-        if (!this->EffSys_RebindSceneLinks(this->mTime <= 1.0f, 0)) return false;
+        if (!this->rebindSceneLinks(this->mTime <= 1.0f, 0)) return false;
     } else {
         EffectScene* parent = SchedNode_FetchByIndex(parentNode);
         if (parent == 0) return false;
         if (parent->mPoolIndex < 0) return false;
-        if (!this->EffSys_RebindSceneLinks(1, parent)) return false;
+        if (!this->rebindSceneLinks(1, parent)) return false;
     }
     this->buildEmitMtx(pos, posScaled, this->mLink0.getMtx(), this->mAnimA.mRot, this->mAnimA.mPos);
     this->buildEmitMtx(target, targetScaled, this->mLink1.getMtx(), this->mAnimB.mRot, this->mAnimB.mPos);
@@ -449,14 +449,14 @@ inline void CEffectObj::updateNodes() {
         valid = this->updateEmitMtx(-1, pos, posScaled, target, targetScaled);
     }
 
-    for (EffectScene* node = this->mNodeHead.EffFxFetchHeadNode(); node != 0;
-         node = this->mNodeHead.EffFxStepNextNode()) {
+    for (EffectScene* node = this->mNodeHead.fetchHeadNode(); node != 0;
+         node = this->mNodeHead.stepNextNode()) {
         if (this->mObjFlags.mSigned) {
             valid = this->updateEmitMtx(node->mParentIndex, pos, posScaled, target, targetScaled);
         }
         if (valid) {
             if (!node->flags.b11) {
-                EffObj_EmitUpdate(node, posScaled, targetScaled, pos, target);
+                emitUpdate(node, posScaled, targetScaled, pos, target);
             }
             u32 select = this->mObjFlags.mSelect;
             if (select != 0) {
@@ -484,17 +484,17 @@ inline void CEffectObj::updateNodes() {
                 }
             }
         }
-        node->EffFxSceneTickDispatch();
+        node->sceneTickDispatch();
     }
 }
 
-void CEffectObj::EffFrame_Update() {
+void CEffectObj::updateFrame() {
     if (this->mNodeHead.mCount <= 0) return;
     updateNodes();
 }
 
-void CEffectObj::EffObj_StepNode() {
-    this->mNodeHead.EffFxProcessNodeChain();
+void CEffectObj::stepNode() {
+    this->mNodeHead.processNodeChain();
     this->mTime += this->mFrameDelta;
 }
 
@@ -502,7 +502,7 @@ void CEffectObj::EffObj_StepNode() {
 // parameters of each say what is refreshed, `force` refreshes all of it, and a stopped effect
 // leaves the target alone. `node` is the node a child effect spawns from. Returns 1 when both
 // binds have something to follow.
-s32 CEffectObj::EffSys_RebindSceneLinks(u32 force, EffectScene* node) {
+s32 CEffectObj::rebindSceneLinks(u32 force, EffectScene* node) {
     s32 state = CSchedEmitterParams::getRefresh(this->mAnimAData);
     if (force != 0) state = SCHED_REFRESH_ALL;
     this->mLink0.refreshPlayer();
@@ -539,7 +539,7 @@ static inline void calcEmitPos(ml::CVec3& pos, CEffectObj* obj, const u8* anim, 
     s32 mode = CSchedEmitterParams::getShape(anim);
     s32 fill = CSchedEmitterParams::getFill(anim);
     ml::CVec3 ofs;
-    obj->PickEmitVec(&ofs, mode, fill, &item.mExtent, obj->mSchedule->getScale());
+    obj->pickEmitVec(&ofs, mode, fill, &item.mExtent, obj->mSchedule->getScale());
     pos = mtx * ofs;
     if (isGround) {
         f32 height;
@@ -556,13 +556,13 @@ static inline void calcEmitPos(ml::CVec3& pos, CEffectObj* obj, const u8* anim, 
     }
 }
 
-// EffObj_EmitUpdate: effect-object emission update. When the scene node index is
+// emitUpdate: effect-object emission update. When the scene node index is
 // valid, refreshes the six anim records with (nodeTime - 1.0), then
 // emits two emission vectors (mode/scale from the anim A/B entry headers), builds a
 // direction vector (either the difference of the two matrix translations or
 // of the emission vectors), normalizes it, and hands the packet to
-// EffFxSetupSceneXforms.
-void CEffectObj::EffObj_EmitUpdate(EffectScene* node, const ml::CMat34& m1,
+// setupSceneXforms.
+void CEffectObj::emitUpdate(EffectScene* node, const ml::CMat34& m1,
                                    const ml::CMat34& m2, const ml::CMat34& m3, const ml::CMat34& m4) {
     if (node->mParentIndex >= 0) {
         EffectScene* ref = SchedNode_FetchByIndex(node->mParentIndex);
@@ -598,12 +598,12 @@ void CEffectObj::EffObj_EmitUpdate(EffectScene* node, const ml::CMat34& m1,
     }
     data.mPosMtx = m3;
     data.mTargetMtx = m4;
-    node->EffFxSetupSceneXforms(&data);
+    node->setupSceneXforms(&data);
 }
 
 // Fills `out` with a random vector: none (modes 1 and 7), along the direction (0), in a box (2),
 // on an arc (4) or on a cylinder (3).
-void CEffectObj::PickEmitVec(ml::CVec3* out, s32 mode, s32 fill, const ml::CVec3* in, const ml::CVec3* refPos) {
+void CEffectObj::pickEmitVec(ml::CVec3* out, s32 mode, s32 fill, const ml::CVec3* in, const ml::CVec3* refPos) {
     f32 radius = 1.0f - fill / 100.0f;
     switch (mode) {
     case 7:
@@ -628,9 +628,9 @@ void CEffectObj::PickEmitVec(ml::CVec3* out, s32 mode, s32 fill, const ml::CVec3
     }
 }
 
-// EffRender_PassBase: bind-linked render pass. Runs only when both CLytBind links
+// renderBase: bind-linked render pass. Runs only when both CLytBind links
 // resolve and flags1 has bits 5, 10 and 11 all clear.
-void CEffectObj::EffRender_PassBase() {
+void CEffectObj::renderBase() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
     u16 flags = this->flags1;
@@ -640,10 +640,10 @@ void CEffectObj::EffRender_PassBase() {
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
 
-// EffRender_PassInScene: bind-linked render pass. Requires both links, bits 5 and 10
+// renderInScene: bind-linked render pass. Requires both links, bits 5 and 10
 // of flags1 clear and bit 11 set; skips the render when bit 7 is set on
 // either the effect or its owning schedule.
-void CEffectObj::EffRender_PassInScene() {
+void CEffectObj::renderInScene() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
     u16 flags = this->flags1;
@@ -655,9 +655,9 @@ void CEffectObj::EffRender_PassInScene() {
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
 
-// EffRender_PassFlag5: bind-linked render pass. Runs when both links resolve and
+// renderFlag5: bind-linked render pass. Runs when both links resolve and
 // flags1 has bit 5 set and bit 10 clear.
-void CEffectObj::EffRender_PassFlag5() {
+void CEffectObj::renderFlag5() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
     u16 flags = this->flags1;
@@ -666,9 +666,9 @@ void CEffectObj::EffRender_PassFlag5() {
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
 
-// EffRender_PassOnTop: mirror of EffRender_PassInScene - render only when the bit-7 hide
+// renderOnTop: mirror of renderInScene - render only when the bit-7 hide
 // flag is clear on both the effect and its owning schedule.
-void CEffectObj::EffRender_PassOnTop() {
+void CEffectObj::renderOnTop() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
     u16 flags = this->flags1;
@@ -680,7 +680,7 @@ void CEffectObj::EffRender_PassOnTop() {
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
 
-s32 CEffectObj::EffObj_GetPriority() {
+s32 CEffectObj::getPriority() {
     // Direct-priority path: return the signed priority byte unchanged.
     if (this->mObjFlags.mEmitType) {
         return this->mPriority;

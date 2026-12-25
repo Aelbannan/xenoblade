@@ -20,16 +20,6 @@ public:
     u32 mInUse; // 0x4c name-guess: with mData, keeps the item
 };
 
-// POD mirror of _reslist_base<CCacheItem*>::iterator.
-struct CacheListIter {
-    CacheListIter(_reslist_node<CCacheItem*>* pNode) : mNode(pNode) {}
-    CacheListIter(const CacheListIter& other) : mNode(other.mNode) {}
-
-    _reslist_node<CCacheItem*>* mNode;
-};
-
-typedef _reslist_node<CCacheItem*> CacheListNode;
-
 typedef reslist<CCacheItem*> CacheList;
 
 // size: 0x1E8
@@ -55,7 +45,6 @@ public:
 void SysCacheDecLoginRef(CCacheItem* item);
 u32 SysCacheCountListNodes(void);
 bool SysCacheFetchIndexedEntry(int index, u32* outData, u8** outName, u32* outSize);
-// _reslist_base<CCacheItem*>::erase(iterator): unlink it, return the next node.
-CacheListIter SysCacheUnlinkFront(CacheList* list, CacheListIter it);
+void SysCacheRemoveItem(CCacheItem* item);
 bool SysCacheItemWaitReady(CCacheItem* item);
 

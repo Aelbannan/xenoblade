@@ -118,9 +118,10 @@ struct CEffectObj {
         return true;
     }
 
-    u8* GetAnimAData() const { return mAnimAData; }
-    u8* GetAnimAExt() const { return mAnimAExt; }
+    u8* getAnimAData() const { return mAnimAData; }
+    u8* getAnimAExt() const { return mAnimAExt; }
     bool isAlive() const { return mObjFlags.mAlive; }
+    bool isOnTop() const { return mObjFlags.mOnTop; }
     bool isEmitType() const { return mObjFlags.mEmitType; }
     bool isBlob0F() const { return mObjFlags.mBlob0F; }
     // CSchedColorParams::mBlendMode of the nodes.
@@ -137,24 +138,24 @@ struct CEffectObj {
                        ml::CMat34& targetScaled);
 
     // Out-of-line accessors (EffectScene).
-    s32 GetType() const;
-    s32 GetBlendMode() const;
+    s32 getType() const;
+    s32 getBlendMode() const;
 
-    s32 Obj_Construct(ScheduleEntry* entries, const CItemEntry* data, CSchedule* sched, s32 parent, u8 timerSlot);
-    void EffRender_PassInScene();
-    void EffRender_PassOnTop();
-    s32 EffSys_RebindSceneLinks(u32 force, EffectScene* node);
+    s32 init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* sched, s32 parent, u8 timerSlot);
+    void renderInScene();
+    void renderOnTop();
+    s32 rebindSceneLinks(u32 force, EffectScene* node);
     // Lifecycle / render passes (CEffectObj).
     void clear();
     void release();
-    void EffSys_AdvanceChain();
-    void EffRender_PassBase();
-    void EffRender_PassFlag5();
-    s32 EffObj_GetPriority();
-    void EffObj_Update(f32 delta);
-    void EffFrame_Update();
-    void EffObj_StepNode();
-    void PickEmitVec(ml::CVec3* out, s32 mode, s32 fill, const ml::CVec3* in, const ml::CVec3* refPos);
-    void EffObj_EmitUpdate(EffectScene* node, const ml::CMat34& m1,
+    void advanceChain();
+    void renderBase();
+    void renderFlag5();
+    s32 getPriority();
+    void update(f32 delta);
+    void updateFrame();
+    void stepNode();
+    void pickEmitVec(ml::CVec3* out, s32 mode, s32 fill, const ml::CVec3* in, const ml::CVec3* refPos);
+    void emitUpdate(EffectScene* node, const ml::CMat34& m1,
                            const ml::CMat34& m2, const ml::CMat34& m3, const ml::CMat34& m4);
 };                           // size 0x22C

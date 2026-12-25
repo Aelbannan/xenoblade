@@ -11,9 +11,8 @@ CWorkThread* CWorkThread::getWorkThread(const char* name){
         return this;
     }
 
-    for(_reslist_node<CWorkThread*>* node = mChildren.mStartNodePtr->mNext;
-        node != mChildren.mStartNodePtr; node = node->mNext){
-        CWorkThread* result = node->mItem->getWorkThread(name);
+    for(reslist<CWorkThread*>::iterator it = mChildren.begin(); it != mChildren.end(); ++it){
+        CWorkThread* result = (*it)->getWorkThread(name);
 
         if(result != NULL && result->mState != THREAD_STATE_SHUTDOWN){
             return result;
@@ -23,8 +22,9 @@ CWorkThread* CWorkThread::getWorkThread(const char* name){
     return NULL;
 }
 
-_reslist_node<CWorkThread*>* CWorkUtil::getFirstNode(reslist<CWorkThread*>* pList){
-    return pList->mStartNodePtr->mNext;
+reslist<CWorkThread*>::const_iterator CWorkUtil::getFirstNode(reslist<CWorkThread*>* pList){
+    const reslist<CWorkThread*>* list = pList;
+    return list->begin();
 }
 
 CWorkThread* CWorkUtil::getWorkThread(WORK_ID wid){

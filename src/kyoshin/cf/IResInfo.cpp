@@ -94,7 +94,7 @@ void IResInfoEffect::onLoaded(ResInfoEntry* entry) {
             EffectRoot* fc18 = &gEffectSystem;
             if (fc18 != 0) {
                 entry->mEffectData = r;
-                fc18->EffSched_LoadRes(r);
+                fc18->loadRes(r);
             }
         }
     }
@@ -164,7 +164,7 @@ void IResInfoObj::onLoaded(ResInfoEntry* entry) {
             EffectRoot* fc18 = &gEffectSystem;
             if (fc18 != 0) {
                 entry->mEffectData = result;
-                fc18->EffSched_LoadRes(result);
+                fc18->loadRes(result);
             }
         }
     }
@@ -271,7 +271,7 @@ void IResInfoPc::onLoaded(ResInfoEntry* entry) {
             void* r = entry->mInfo->getResourceBase(entry, 0);
             if (r != 0 && &gEffectSystem != nullptr) {
                 entry->mEffectData = r;
-                gEffectSystem.EffSched_LoadRes(r);
+                gEffectSystem.loadRes(r);
             }
         }
     } else if (type == 9 && idx >= 0) {
@@ -372,7 +372,7 @@ void IResInfoEneNpc::onLoaded(ResInfoEntry* entry) {
     u8* r = entry->findArchiveEffect();
     if (entry->mEffectData == 0 && r != 0 && &gEffectSystem != nullptr) {
         entry->mEffectData = r;
-        gEffectSystem.EffSched_LoadRes(r);
+        gEffectSystem.loadRes(r);
     }
     u32 out;
     u8* data = entry->findArchiveSound(&out);
@@ -396,7 +396,7 @@ void ResInfoEntry::releaseCachedBase(bool cleanup) {
         if (mEffectData != 0) {
             detachEffectResource(mEffectData);
             if (cleanup) {
-                fc18->EffSched_ReleaseRes(mEffectData);
+                fc18->releaseRes(mEffectData);
                 mEffectData = 0;
             }
         }
@@ -542,7 +542,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
             gmPauseFlags &= ~0x40;
             if (&gEffectSystem != nullptr && this->mEffectData != 0) {
                 detachEffectResource(this->mEffectData);
-                gEffectSystem.EffSched_ReleaseRes(this->mEffectData);
+                gEffectSystem.releaseRes(this->mEffectData);
                 this->mEffectData = 0;
             }
             u32 id = this->mEntryNo;
@@ -562,7 +562,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
     } else if (this->mEffectData != 0) {
         if (&gEffectSystem != nullptr && this->mEffectData != 0) {
             detachEffectResource(this->mEffectData);
-            gEffectSystem.EffSched_ReleaseRes(this->mEffectData);
+            gEffectSystem.releaseRes(this->mEffectData);
             this->mEffectData = 0;
         }
     }

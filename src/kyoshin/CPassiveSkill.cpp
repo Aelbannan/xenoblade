@@ -3200,7 +3200,7 @@ u8 UI::CPassiveSkill::pickOpenState() {
         return 0x5f;
     }
     u8 b = getPartyCount();
-    int flag = (int)((u32)(1 - b) >> 31);
+    int flag = b > 1;
     {
         bool off = getGameFlag(FLAG_TUTORIAL + 0x33) == 0;
         if (off ||

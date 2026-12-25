@@ -37,7 +37,7 @@ struct CActParamHolder {
     CScnItemModel* animModelPtrs[2]; // +0xFC8 attached weapon models (CScn::loadModel results)
     u32 equipPtrs[8];       // +0xFD0
     cf::CfObjectPc* currentActor; // +0xFF0 actor the model was built from (name ours)
-    CSchedule* animPtrs[2];      // +0xFF4 attached effect schedules (EffRoot_AddSchedReq results)
+    CSchedule* animPtrs[2];      // +0xFF4 attached effect schedules (addSchedReq results)
 };
 
 // Shows a party member with its equipment and weapons, in the party and the equipment menu.

@@ -2177,7 +2177,7 @@ void cf::CfCam::nopVirtFloat(float f) { (void)f; }
 // and cfCamProbeNormal. Returns whether anything was hit.
 int camProbePos(const ml::CVec3& arg1, const ml::CVec3& arg2, int arg3) {
     int ret = ScnColi_QuerySegment(&arg1, &arg2, arg3, 0, 0);
-    int probe = (int)(((unsigned int)(-ret) | (unsigned int)ret) >> 31);
+    int probe = ret != 0;
     if (probe != 0) {
         camSeedProbeVec(&cfCamProbeVec,
                       &cfCamProbeNormal);

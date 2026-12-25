@@ -412,7 +412,7 @@ bool CLibCriStreamingPlay::wkStandbyLogin() {
 // wkStandbyLogout - Cleanup all streams on logout
 bool CLibCriStreamingPlay::wkStandbyLogout() {
     // Work queue must be empty (self-referencing list head) before logout.
-    if (mChildren.mStartNodePtr->mNext == mChildren.mStartNodePtr) {
+    if (mChildren.empty()) {
         stopAllStreams();
         return CWorkThread::wkStandbyLogout();
     }

@@ -708,7 +708,7 @@ int CEquipChange::GetMenuId() {
     if (mSubCur.BothSubPanesOn() != 0)
         return 0x2E;
     u8 b = getPartyCount();
-    int flag = (int)((u32)(1 - b) >> 31);
+    int flag = b > 1;
     if (mEquipItemBox.getEIBOpenFlag() != 0)
         return mEquipItemBox.eibHudPrompt();
     if ((u8)MapCursorToCat() == 2) {

@@ -9,8 +9,6 @@ class CScnEnvLgtData;
 
 class IScnEnvCtl;
 
-typedef _reslist_node<IScnEnvCtl*> CScnEnvLgtCtrlListNode;
-
 class CScn;
 
 struct CScnBlend;

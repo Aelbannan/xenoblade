@@ -385,6 +385,7 @@ void MPVMC08_OneRefH2_TuneC(MpvMcPrm* prm) {
     pitch = prm->pitch;
     msb = 0xFEFEFEFE;
     lsb = 0x01010101;
+    // One copy for each alignment of the source; tested in turn, not by a switch.
     n = (u32)src & 3;
     if (n == 0) goto case0;
     if (n == 1) goto case1;

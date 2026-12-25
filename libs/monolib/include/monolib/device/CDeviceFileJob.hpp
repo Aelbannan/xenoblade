@@ -26,7 +26,7 @@ public:
     }
 
     virtual ~CDeviceFileJob(){}
-    virtual bool CDeviceFileJob_UnkVirtualFunc1(){ return false; }
+    virtual bool UnkVirtualFunc1(){ return false; }
     virtual bool cancel(const char* pFilename);
     virtual bool cancel(CFileHandle* pHandle);
 

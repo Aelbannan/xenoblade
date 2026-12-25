@@ -17,19 +17,8 @@ CScnIdMan::~CScnIdMan() {
 }
 
 int CScnIdMan::isEmpty() const {
-    CScnItemNode* node;
-    u32 count;
-    CScnItemNode* anchor;
     CScnItemList* list = mScn->mItemPool->lookupSubPool(5);
-
-    anchor = list->mStartNodePtr;
-    count = 0;
-    node = anchor->mNext;
-    while (node != anchor) {
-        node = node->mNext;
-        count++;
-    }
-    return count == 0;
+    return list->size() == 0;
 }
 
 void CScnIdMan::cbRenderBefore(CScn*) {

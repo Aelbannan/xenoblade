@@ -47,8 +47,8 @@ public:
     void setGXCacheId(u32 id) { mGXCacheId = id; }
     const ml::CCol4& getCol() const { return mCol; }
 
-    void setFlag4(){
-        setFlag(FLAG_4, true);
+    void setBlend(bool enable){
+        setFlag(FLAG_BLEND, enable);
     }
 
     void setFlag(u32 flag, bool state){
@@ -66,7 +66,7 @@ private:
         FLAG_USE_TEX = (1 << 1),
         FLAG_INITIALIZED = (1 << 2),
         FLAG_PERSPECTIVE = (1 << 3),
-        FLAG_4 = (1 << 4),
+        FLAG_BLEND = (1 << 4),
         FLAG_5 = (1 << 5),
         FLAG_6 = (1 << 6),
         FLAG_7 = (1 << 7),

@@ -148,25 +148,21 @@ void CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv* env) {
         env->blendSlotAmbient(&color);
         env->resetSlotIndex();
     }
-    CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
-    while (node != mCtrls.mStartNodePtr) {
-        if (node->mItem->isRunning()) {
-            node->mItem->exportAmbient(env);
-            if (node->mItem->getMapAmbient(&ambient)) {
+    for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+        if ((*it)->isRunning()) {
+            (*it)->exportAmbient(env);
+            if ((*it)->getMapAmbient(&ambient)) {
                 mOwner->mVirtualLight->setMapAmbient(&ambient, 1.0f);
             }
-            if (node->mItem->getIndoorAmbient(&ambient)) {
+            if ((*it)->getIndoorAmbient(&ambient)) {
                 mOwner->mVirtualLight->setIndoorAmbient(&ambient, 1.0f);
             }
         }
-        node = node->mNext;
     }
-    node = mCtrls.mStartNodePtr->mPrev;
-    while (node != mCtrls.mStartNodePtr) {
-        if (node->mItem->isRunning()) {
-            node->mItem->exportLights(env, &camView->mTransform.mPrevPos);
+    for (reslist<IScnEnvCtl*>::iterator it = --mCtrls.end(); it != mCtrls.end(); --it) {
+        if ((*it)->isRunning()) {
+            (*it)->exportLights(env, &camView->mTransform.mPrevPos);
         }
-        node = node->mPrev;
     }
 }
 
@@ -175,15 +171,14 @@ void CScnEnvLgtCtrlResList::exportToModel(CScnEnvLgtData* data, const ml::CVec3*
                    float radius) {
     u32 count = 0;
     data->clearLights();
-    CScnEnvLgtCtrlListNode* node;
-    for (node = mCtrls.mStartNodePtr->mNext; node != mCtrls.mStartNodePtr; node = node->mNext) {
-        if (node->mItem->isRunning()) {
-            node->mItem->exportModelAmbient(data);
+    for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+        if ((*it)->isRunning()) {
+            (*it)->exportModelAmbient(data);
         }
     }
-    for (node = mCtrls.mStartNodePtr->mPrev; node != mCtrls.mStartNodePtr; node = node->mPrev) {
-        if (node->mItem->isRunning()) {
-            count = node->mItem->exportModelLights(data, pos, count, radius);
+    for (reslist<IScnEnvCtl*>::iterator it = --mCtrls.end(); it != mCtrls.end(); --it) {
+        if ((*it)->isRunning()) {
+            count = (*it)->exportModelLights(data, pos, count, radius);
         }
     }
     data->onUpdate();
@@ -192,10 +187,8 @@ void CScnEnvLgtCtrlResList::exportToModel(CScnEnvLgtData* data, const ml::CVec3*
 
 // Sets the time of day, in frames.
 void CScnEnvLgtCtrlResList::setTime(u32 time) {
-    CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
-    while (node != mCtrls.mStartNodePtr) {
-        node->mItem->setTime(time);
-        node = node->mNext;
+    for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+        (*it)->setTime(time);
     }
     mTime = time;
 }
@@ -204,14 +197,10 @@ void CScnEnvLgtCtrlResList::setTime(u32 time) {
 void CScnEnvLgtCtrlResList::importFogs() {
     mFlags.reset(FLAG_INDOOR_FOG);
     mFlags.set(FLAG_OUTDOOR_FOG);
-    CScn* owner;
-    CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
-    while (node != mCtrls.mStartNodePtr) {
-        if (node->mItem->isRunning()) {
-            owner = mOwner;
-            node->mItem->importFogs(getScnG3dRoot(owner), owner->mFogMan->mMonochrome);
+    for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+        if ((*it)->isRunning()) {
+            (*it)->importFogs(getScnG3dRoot(mOwner), mOwner->mFogMan->mMonochrome);
         }
-        node = node->mNext;
     }
 }
 
@@ -224,12 +213,10 @@ void CScnEnvLgtCtrlResList::loadSceneLights() {
     mOwner->mLightMan->loadSceneLights();
     mFlags.reset(FLAG_NO_FOG);
     if (!mFlags.test(FLAG_OUTDOOR_FOG)) {
-        CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
-        while (node != mCtrls.mStartNodePtr) {
-            if (node->mItem->isRunning()) {
-                node->mItem->loadOutdoorFog(getScnG3dRoot(mOwner));
+        for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+            if ((*it)->isRunning()) {
+                (*it)->loadOutdoorFog(getScnG3dRoot(mOwner));
             }
-            node = node->mNext;
         }
         mFlags.set(FLAG_OUTDOOR_FOG);
         mFlags.reset(FLAG_INDOOR_FOG);
@@ -249,12 +236,10 @@ void CScnEnvLgtCtrlResList::loadSceneLights() {
 void CScnEnvLgtCtrlResList::useIndoorFog() {
     mFlags.reset(FLAG_NO_FOG);
     if (!mFlags.test(FLAG_INDOOR_FOG)) {
-        CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
-        while (node != mCtrls.mStartNodePtr) {
-            if (node->mItem->isRunning()) {
-                node->mItem->loadIndoorFog(getScnG3dRoot(mOwner));
+        for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+            if ((*it)->isRunning()) {
+                (*it)->loadIndoorFog(getScnG3dRoot(mOwner));
             }
-            node = node->mNext;
         }
         mFlags.set(FLAG_INDOOR_FOG);
         mFlags.reset(FLAG_OUTDOOR_FOG);
@@ -264,12 +249,10 @@ void CScnEnvLgtCtrlResList::useIndoorFog() {
 void CScnEnvLgtCtrlResList::useOutdoorFog() {
     mFlags.reset(FLAG_NO_FOG);
     if (!mFlags.test(FLAG_OUTDOOR_FOG)) {
-        CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
-        while (node != mCtrls.mStartNodePtr) {
-            if (node->mItem->isRunning()) {
-                node->mItem->loadOutdoorFog(getScnG3dRoot(mOwner));
+        for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+            if ((*it)->isRunning()) {
+                (*it)->loadOutdoorFog(getScnG3dRoot(mOwner));
             }
-            node = node->mNext;
         }
         mFlags.set(FLAG_OUTDOOR_FOG);
         mFlags.reset(FLAG_INDOOR_FOG);
@@ -289,12 +272,10 @@ void CScnEnvLgtCtrlResList::useNoFog() {
 
 void CScnEnvLgtCtrlResList::blendFogs(float indoorRate) {
     mFlags.reset(FLAG_INDOOR_FOG | FLAG_OUTDOOR_FOG | FLAG_NO_FOG);
-    CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
-    while (node != mCtrls.mStartNodePtr) {
-        if (node->mItem->isRunning()) {
-            node->mItem->loadBlendedFog(getScnG3dRoot(mOwner), indoorRate);
+    for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+        if ((*it)->isRunning()) {
+            (*it)->loadBlendedFog(getScnG3dRoot(mOwner), indoorRate);
         }
-        node = node->mNext;
     }
 }
 
@@ -308,18 +289,17 @@ IScnEnvCtl* CScnEnvLgtCtrlResList::createController(void* data, s32 lightCap) {
         list->push_back(obj);
         mFlags.set(FLAG_HAS_CONTROLLERS);
         if (obj->isExclusive()) {
-            for (CScnEnvLgtCtrlListNode* n = mCtrls.mStartNodePtr->mNext;
-                 n != mCtrls.mStartNodePtr; n = n->mNext) {
-                if (n->mItem->isKept() == 0) {
-                    n->mItem->setSuspended(1);
+            for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+                if ((*it)->isKept() == 0) {
+                    (*it)->setSuspended(1);
                 }
             }
         }
     }
     resetFilters();
     if (list->size() == 1) {
-        for (CScnEnvLgtCtrlListNode* n = mCtrls.mStartNodePtr->mNext; n != mCtrls.mStartNodePtr; n = n->mNext) {
-            n->mItem->pickFlashLight(1);
+        for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+            (*it)->pickFlashLight(1);
         }
     }
     return obj;
@@ -327,57 +307,34 @@ IScnEnvCtl* CScnEnvLgtCtrlResList::createController(void* data, s32 lightCap) {
 
 // Deletes a controller. The others resume when no exclusive controller is left.
 void CScnEnvLgtCtrlResList::removeController(IScnEnvCtl* target) {
-    CScnEnvLgtCtrlListNode* node;
     bool freed = false;
     if (target != NULL) {
-        CScnEnvLgtCtrlListNode* sentinel = mCtrls.mStartNodePtr;
-        node = sentinel->mNext;
-        while (node != sentinel && node->mItem != target) {
-            node = node->mNext;
-        }
-        if (node != sentinel) {
-            if (node->mItem->isExclusive() != 0) {
+        reslist<IScnEnvCtl*>::iterator it = mCtrls.find(target);
+        if (it != mCtrls.end()) {
+            if ((*it)->isExclusive() != 0) {
                 freed = true;
             }
-            IScnEnvCtl* item = node->mItem;
-            if (item != 0) {
-                delete item;
-                node->mItem = 0;
+            if (*it != 0) {
+                delete *it;
+                *it = 0;
             }
-            CScnEnvLgtCtrlListNode* prev = node->mPrev;
-            CScnEnvLgtCtrlListNode* next = node->mNext;
-            prev->mNext = next;
-            next->mPrev = prev;
-            node->mNext = 0;
+            mCtrls.erase(it);
         }
     }
     if (freed) {
-        node = mCtrls.mStartNodePtr->mNext;
-        while (node != mCtrls.mStartNodePtr) {
-            if (node->mItem->isExclusive() != 0) {
+        for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+            if ((*it)->isExclusive() != 0) {
                 freed = false;
                 break;
             }
-            node = node->mNext;
         }
         if (freed) {
-            node = mCtrls.mStartNodePtr->mNext;
-            while (node != mCtrls.mStartNodePtr) {
-                node->mItem->setSuspended(0);
-                node = node->mNext;
+            for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+                (*it)->setSuspended(0);
             }
         }
     }
-    CScnEnvLgtCtrlListNode* n;
-    int count;
-    CScnEnvLgtCtrlListNode* sentinel = mCtrls.mStartNodePtr;
-    n = sentinel->mNext;
-    count = 0;
-    while (n != sentinel) {
-        n = n->mNext;
-        count++;
-    }
-    if (count == 0) {
+    if (mCtrls.size() == 0) {
         mFlags.reset(FLAG_HAS_CONTROLLERS);
     }
     resetFilters();
@@ -386,39 +343,31 @@ void CScnEnvLgtCtrlResList::removeController(IScnEnvCtl* target) {
 // Blends to flash slot `slot` - 1, or back when it is 0, over `duration` frames.
 void CScnEnvLgtCtrlResList::setFlash(s32 slot, float duration) {
     if (slot != 0) {
-        CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
-        while (node != mCtrls.mStartNodePtr) {
-            if (node->mItem->isRunning()) {
-                node->mItem->setFlash(1, slot - 1, duration);
+        for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+            if ((*it)->isRunning()) {
+                (*it)->setFlash(1, slot - 1, duration);
             }
-            node = node->mNext;
         }
     } else {
-        CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
-        while (node != mCtrls.mStartNodePtr) {
-            if (node->mItem->isRunning()) {
-                node->mItem->setFlash(0, 0, duration);
+        for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+            if ((*it)->isRunning()) {
+                (*it)->setFlash(0, 0, duration);
             }
-            node = node->mNext;
         }
     }
 }
 
 // Switches a light on (`clear`) or off.
 void CScnEnvLgtCtrlResList::setLightBit(int bit, int clear) {
-    CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
-    while (node != mCtrls.mStartNodePtr) {
-        node->mItem->enableLight(bit, clear);
-        node = node->mNext;
+    for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+        (*it)->enableLight(bit, clear);
     }
 }
 
 // Fades a light in (`dir`) or out over `duration` frames.
 void CScnEnvLgtCtrlResList::startLightFade(int slot, int dir, float duration) {
-    CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
-    while (node != mCtrls.mStartNodePtr) {
-        node->mItem->fadeLight(slot, dir, duration);
-        node = node->mNext;
+    for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+        (*it)->fadeLight(slot, dir, duration);
     }
 }
 
@@ -515,20 +464,17 @@ void CScnEnvLgtCtrlResList::updateFilters() {
     }
 
     indoor = isIndoor();
-    CScnEnvLgtCtrlListNode* node;
     bool hitA = false;
     bool hitB = false;
     mOwner->mVirtualLight->blendIndoor(indoor);
     u32 fog = 0;
-    node = mCtrls.mStartNodePtr->mNext;
-    while (node != mCtrls.mStartNodePtr) {
-        if (node->mItem->isRunning()) {
-            hitA = hitA | node->mItem->applyBlend(mBlend, indoor);
-            node->mItem->applySceneBloom(mSceneBloom, indoor);
-            hitB = hitB | node->mItem->applyBloom(mBloom, indoor);
-            node->mItem->getActiveFog(&fog);
+    for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+        if ((*it)->isRunning()) {
+            hitA = hitA | (*it)->applyBlend(mBlend, indoor);
+            (*it)->applySceneBloom(mSceneBloom, indoor);
+            hitB = hitB | (*it)->applyBloom(mBloom, indoor);
+            (*it)->getActiveFog(&fog);
         }
-        node = node->mNext;
     }
     if (indoor == 0) {
         fog = 0;
@@ -555,12 +501,10 @@ void CScnEnvLgtCtrlResList::updateFilters() {
 void CScnEnvLgtCtrlResList::updateSlots() {
     CScnCameraMan* cam = mOwner->mCamWork;
     CScnItemCamera* camView = cam->findItem(cam->mCamId);
-    CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
-    while (node != mCtrls.mStartNodePtr) {
-        if (node->mItem->isRunning()) {
-            node->mItem->updateSlots(&camView->mTransform.mPrevPos);
+    for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
+        if ((*it)->isRunning()) {
+            (*it)->updateSlots(&camView->mTransform.mPrevPos);
         }
-        node = node->mNext;
     }
 }
 

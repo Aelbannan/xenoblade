@@ -12,12 +12,7 @@ CWorkSystemCache::CWorkSystemCache(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0) {
     sCacheInstance = this;
     mType = THREAD_CWORKSYSTEMCACHE;
-    mCache.mList = (CacheListNode*)::operator new[](
-        0x180, CWorkThreadSystem::getWorkMem());
-    for (int i = 0; i < 32; i++) {
-        mCache.mList[i].mNext = 0;
-    }
-    mCache.mCapacity = 32;
+    mCache.reserve(CWorkThreadSystem::getWorkMem(), 32);
 }
 
 CWorkSystemCache::~CWorkSystemCache() {
@@ -26,64 +21,43 @@ CWorkSystemCache::~CWorkSystemCache() {
 
 // Count the nodes currently in the singleton cache list.
 u32 SysCacheCountListNodes(void) {
-    CacheListNode* curNode;
-    CacheListNode* endNode;
-    u32 length = 0;
-    endNode = sCacheInstance->mCache.mStartNodePtr;
-    curNode = endNode->mNext;
-    while (curNode != endNode) {
-        length++;
-        curNode = curNode->mNext;
-    }
-    return length;
+    return sCacheInstance->mCache.size();
 }
 
 // Look up the index-th node's item in the singleton cache list and write out
 // its fields; returns true on a hit.
 bool SysCacheFetchIndexedEntry(int index, u32* outData, u8** outName, u32* outSize) {
-    CacheListNode* end = sCacheInstance->mCache.mStartNodePtr;
-    CacheListNode* node = end->mNext;
     int i = 0;
-    while (node != end) {
+    for (CacheList::iterator it = sCacheInstance->mCache.begin(), end = sCacheInstance->mCache.end(); it != end; ++it, i++) {
         if (i == index) {
-            *outData = node->mItem->mData;
-            *outName = &node->mItem->mName;
-            *outSize = node->mItem->mSize;
+            *outData = (*it)->mData;
+            *outName = &(*it)->mName;
+            *outSize = (*it)->mSize;
             return true;
         }
-        node = node->mNext;
-        i++;
     }
     return false;
 }
 
-// _reslist_base<CCacheItem*>::erase(iterator): unlink the node and return an
-// iterator to its successor.
-CacheListIter SysCacheUnlinkFront(CacheList* list, CacheListIter it) {
-    CacheListNode* next = it.mNode->mNext;
-    CacheListNode* prev = it.mNode->mPrev;
-    prev->mNext = next;
-    next->mPrev = prev;
-    it.mNode->mNext = 0;
-    return CacheListIter(next);
+// Takes an item out of the list. The game never calls it, so the linker left it out; the
+// out-of-line reslist::erase that it leaves behind is still in retail. (name-guess)
+void SysCacheRemoveItem(CCacheItem* item) {
+    sCacheInstance->mCache.remove(item);
 }
 
 void CWorkSystemCache::wkUpdate() {
-    // Walk the singleton's resource list; logged-in items get released and
-    // unlinked. The unlink helper takes &node and advances past the removed
-    // entry, so the caller just resumes from the saved 'next' pointer.
-    CacheListNode* node = sCacheInstance->mCache.mStartNodePtr->mNext;
-    while (node != sCacheInstance->mCache.mStartNodePtr) {
-        CacheListNode* next = node->mNext;
-        SysCacheDecLoginRef(node->mItem);
-        if (SysCacheItemWaitReady(node->mItem)) {
-            if (node->mItem != NULL) {
-                delete node->mItem;
-                node->mItem = NULL;
+    for (CacheList::iterator it = sCacheInstance->mCache.begin(); it != sCacheInstance->mCache.end();) {
+        CacheList::iterator next = it;
+        next++;
+        SysCacheDecLoginRef(*it);
+        if (SysCacheItemWaitReady(*it)) {
+            if (*it != NULL) {
+                delete *it;
+                *it = NULL;
             }
-            SysCacheUnlinkFront(&sCacheInstance->mCache, CacheListIter(node));
+            sCacheInstance->mCache.erase(it);
         }
-        node = next;
+        it = next;
     }
 }
 
@@ -92,13 +66,11 @@ bool CWorkSystemCache::wkStandbyLogin() {
 }
 
 bool CWorkSystemCache::wkStandbyLogout() {
-    CacheListNode* node = mCache.mStartNodePtr->mNext;
-    while (node != mCache.mStartNodePtr) {
-        if (node->mItem != NULL) {
-            delete node->mItem;
-            node->mItem = NULL;
+    for (CacheList::iterator it = mCache.begin(); it != mCache.end(); ++it) {
+        if (*it != NULL) {
+            delete *it;
+            *it = NULL;
         }
-        node = node->mNext;
     }
     mCache.destroy();
     return CWorkThread::wkStandbyLogout();

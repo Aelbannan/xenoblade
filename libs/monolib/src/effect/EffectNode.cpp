@@ -17,7 +17,7 @@
 void EffFxResetPlacerColors();
 
 
-void EffectNode::EffFxInitNodeHead() {
+void EffectNode::initNodeHead() {
     this->mFirst = -1;
     this->mLast = -1;
     this->mCount = 0;
@@ -30,7 +30,7 @@ void EffectNode::EffFxInitNodeHead() {
     this->mSwapCache = 0;
 }
 
-void EffectNode::EffFxReleaseNodeChain() {
+void EffectNode::releaseNodeChain() {
     s32 old = 0;
     s32 idx = this->mFirst;
     while (idx >= 0) {
@@ -47,37 +47,37 @@ void EffectNode::EffFxReleaseNodeChain() {
 }
 
 
-void EffectNode::EffFxStoreNodeParams(CSchedule* sched, CEffectObj* owner) {
+void EffectNode::storeNodeParams(CSchedule* sched, CEffectObj* owner) {
     this->mSchedule = sched;
     this->mOwner = owner;
 }
 
 
 // Target 4: walk the node chain updating each; advance via the step.
-void EffectNode::EffFxUpdateNodeChain(f32 f) {
+void EffectNode::updateNodeChain(f32 f) {
     if (mCount <= 0) return;
-    for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
-        node->EffFxUpdateNodeToneLight(f);
+    for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
+        node->updateNodeToneLight(f);
         if (!(f <= 0.0f)) {
             if (!node->flags.b15) {
-                if (EffFxFindLinkSlot(node)) {
-                    EffFxUnlinkChainNode();
+                if (findLinkSlot(node)) {
+                    unlinkChainNode();
                 }
             }
         }
     }
 }
 
-void EffectNode::EffFxProcessNodeChain() {
+void EffectNode::processNodeChain() {
     if (this->mCount <= 0) return;
-    for (EffectScene* node = this->EffFxFetchHeadNode(); node != 0; node = this->EffFxStepNextNode()) {
-        node->EffFxAccumNodeWeight();
+    for (EffectScene* node = this->fetchHeadNode(); node != 0; node = this->stepNextNode()) {
+        node->accumNodeWeight();
     }
 }
 
 // 0 while a node in use still has `target` as its parent; nodes with flag 0x800 are detached
 // from it instead.
-s32 EffectNode::EffFxFindLinkSlot(const EffectScene* target) {
+s32 EffectNode::findLinkSlot(const EffectScene* target) {
     if (!((mOwner->flags1 >> 13) & 1)) return 1;
     s32 result = 1;
     s16 i = 0;
@@ -141,9 +141,9 @@ void EffectNode::renderDispatch(CResEntry* res) {
     CEffectObj* t = mOwner;
     switch (t->mType) {
     case 8: {
-        EffFxPushPolyPass();
-        for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
-            node->EffFxRenderType8Trail(res);
+        pushPolyPass();
+        for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
+            node->renderType8Trail(res);
         }
         break;
     }
@@ -151,8 +151,8 @@ void EffectNode::renderDispatch(CResEntry* res) {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
-        for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
-            node->EffFxRenderTypeCWalk(res);
+        for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
+            node->renderTypeCWalk(res);
         }
         break;
     }
@@ -160,8 +160,8 @@ void EffectNode::renderDispatch(CResEntry* res) {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
-        for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
-            node->EffFxRenderType5Walk(res);
+        for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
+            node->renderType5Walk(res);
         }
         break;
     }
@@ -169,8 +169,8 @@ void EffectNode::renderDispatch(CResEntry* res) {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
-        for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
-            node->EffFxRenderType6Walk(res);
+        for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
+            node->renderType6Walk(res);
         }
         break;
     }
@@ -178,8 +178,8 @@ void EffectNode::renderDispatch(CResEntry* res) {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
-        for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
-            node->EffFxRenderType4Walk(res);
+        for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
+            node->renderType4Walk(res);
         }
         break;
     }
@@ -187,21 +187,21 @@ void EffectNode::renderDispatch(CResEntry* res) {
         setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
-        for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
-            node->EffFxRenderType7Walk(res);
+        for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
+            node->renderType7Walk(res);
         }
         break;
     }
     default: {
         if (t->mBlendMode == 5) {
-            EffFxPushPolyPass();
-            if (EffFxFetchHeadNode() != 0) {
-                EffFxFetchHeadNode()->EffFxRenderChainStrip(res);
+            pushPolyPass();
+            if (fetchHeadNode() != 0) {
+                fetchHeadNode()->renderChainStrip(res);
             }
         } else {
-            EffFxPushPalettePass();
-            for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
-                node->EffFxRenderSceneQuad(res);
+            pushPalettePass();
+            for (EffectScene* node = fetchHeadNode(); node != 0; node = stepNextNode()) {
+                node->renderSceneQuad(res);
             }
         }
         break;
@@ -213,7 +213,7 @@ void EffectNode::renderDispatch(CResEntry* res) {
 
 
 // Vertex setup for nodes drawn from the shared position palette.
-void EffectNode::EffFxPushPalettePass() {
+void EffectNode::pushPalettePass() {
     GXSetVtxDesc(GX_VA_POS, GX_INDEX8);
     GXSetVtxDesc(GX_VA_CLR0, GX_NONE);
     const s8* arr;
@@ -255,7 +255,7 @@ void EffectNode::EffFxPushPalettePass() {
 }
 
 // Vertex setup for nodes with their own vertices.
-void EffectNode::EffFxPushPolyPass() {
+void EffectNode::pushPolyPass() {
     GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
     GXSetVtxDesc(GX_VA_CLR0, GX_DIRECT);
     if (!CSchedColorParams::isLit(this->mOwner->mColorData)) {
@@ -289,7 +289,7 @@ void EffectNode::EffFxPushPolyPass() {
     EffFxResetPlacerColors();
 }
 
-EffectScene* EffectNode::EffFxFetchHeadNode() {
+EffectScene* EffectNode::fetchHeadNode() {
     s32 idx = this->mFirst;
     if (idx >= 0) {
         EffectScene* node = SchedNode_FetchByIndex(idx);
@@ -302,7 +302,7 @@ EffectScene* EffectNode::EffFxFetchHeadNode() {
     return 0;
 }
 
-EffectScene* EffectNode::EffFxStepNextNode() {
+EffectScene* EffectNode::stepNextNode() {
     s32 cur = this->mNext;
     if (cur >= 0) {
         this->mPrev = this->mCur;
@@ -315,7 +315,7 @@ EffectScene* EffectNode::EffFxStepNextNode() {
     return 0;
 }
 
-void EffectNode::EffFxAppendChainNode(const EffSrc3* src) {
+void EffectNode::appendChainNode(const EffSrc3* src) {
     s32 v = SchedNode_ClaimActivate(src);
     if ((s16)v < 0) return;
     SchedNode_FetchByIndex((s16)v);
@@ -329,7 +329,7 @@ void EffectNode::EffFxAppendChainNode(const EffSrc3* src) {
     }
     this->mCount += 1;
 }
-void EffectNode::EffFxUnlinkChainNode() {
+void EffectNode::unlinkChainNode() {
     if (this->mCur == this->mLast) {
         this->mLast = this->mPrev;
     }

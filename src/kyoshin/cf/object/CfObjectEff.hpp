@@ -23,7 +23,7 @@ namespace cf {
 // calls OnScheduleDelete.
 class CfObjectEff : public CfObject, CScheduleChild {
 public:
-    CSchedule* mSchedule;    // 0x94 effect schedule (EffRoot_AddSchedReq)
+    CSchedule* mSchedule;    // 0x94 effect schedule (addSchedReq)
     u8* mResData;            // 0x98 - object (cleared with mCaster in detachResource)
     CfObjectModel* mCaster; // 0x9C - object (setCaster)
     CfObjectModel* mTargetObject; // 0xA0 - target (setTargetObject)

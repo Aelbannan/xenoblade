@@ -198,20 +198,17 @@ s32 ARCConvertPathToEntrynum(ARCHandle* handle, const char* path) {
                 if (path[2] == '\0') {
                     return nodes[it].folder.parent;
                 }
-                goto compare;
-            }
-
-            if (path[1] == '/') {
-                path += 2;
-                continue;
-            }
-
-            if (path[1] == '\0') {
-                return it;
+            } else {
+                if (path[1] == '/') {
+                    path += 2;
+                    continue;
+                }
+                if (path[1] == '\0') {
+                    return it;
+                }
             }
         }
 
-compare:
         name_end = path;
         while (name_end[0] != '\0' && name_end[0] != '/') {
             ++name_end;

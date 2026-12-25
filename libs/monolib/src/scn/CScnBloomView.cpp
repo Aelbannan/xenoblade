@@ -36,14 +36,8 @@ CScnBloomView::CScnBloomView(CScn* scene) {
 
 CScnBloomView::~CScnBloomView() {}
 
-// ============================================================================
-// renderFullRes (0x8049E20C) - bloom render at full screen-res texture.
-// Clamps the current view rect, creates the screen texture (format from
-// mTexFormat), copies the cache clear color and pushes the texture.
-// ============================================================================
-void CScnBloomView::renderFullRes() {
-    ml::CRect16 rect = CView::getCurrentView()->getScreenClientRect();
-
+// Cuts a rectangle to the frame buffer and to even positions and sizes.
+static inline void clampRectToFrameBuffer(ml::CRect16& rect) { // name-guess
     GXRenderModeObj* rm = CDeviceVI::getRenderModeObj();
     s16 x = rect.mPos.x;
     s16 maxX = (s16)(rm->fbWidth - 1);
@@ -80,6 +74,17 @@ void CScnBloomView::renderFullRes() {
     if (rect.mSize.y & 1) {
         rect.mSize.y -= 1;
     }
+}
+
+// ============================================================================
+// renderFullRes (0x8049E20C) - bloom render at full screen-res texture.
+// Clamps the current view rect, creates the screen texture (format from
+// mTexFormat), copies the cache clear color and pushes the texture.
+// ============================================================================
+void CScnBloomView::renderFullRes() {
+    ml::CRect16 rect = CView::getCurrentView()->getScreenClientRect();
+
+    clampRectToFrameBuffer(rect);
 
     CScnTexWorkMan* texWork = mScene->mTexWorkMan;
     texWork->snapCursor();
@@ -106,42 +111,7 @@ void CScnBloomView::renderCached() {
 
     ml::CRect16 rect = view->getScreenClientRect();
 
-    GXRenderModeObj* rm = CDeviceVI::getRenderModeObj();
-    s16 x = rect.mPos.x;
-    s16 maxX = (s16)(rm->fbWidth - 1);
-    if (x < 0) {
-        rect.mPos.x = 0;
-    } else if (x > maxX) {
-        rect.mPos.x = maxX;
-    }
-    rm = CDeviceVI::getRenderModeObj();
-    s16 y = rect.mPos.y;
-    s16 maxY = (s16)(rm->efbHeight - 1);
-    if (y < 0) {
-        rect.mPos.y = 0;
-    } else if (y > maxY) {
-        rect.mPos.y = maxY;
-    }
-    if (rect.mPos.x + rect.mSize.x > CDeviceVI::getRenderModeObj()->fbWidth) {
-        rect.mSize.x = CDeviceVI::getRenderModeObj()->fbWidth - rect.mPos.x;
-    }
-    if (rect.mPos.y + rect.mSize.y > CDeviceVI::getRenderModeObj()->efbHeight) {
-        rect.mSize.y = CDeviceVI::getRenderModeObj()->efbHeight - rect.mPos.y;
-    }
-    if (rect.mPos.x & 1) {
-        rect.mPos.x += 1;
-        rect.mSize.x -= 1;
-    }
-    if (rect.mPos.y & 1) {
-        rect.mPos.y += 1;
-        rect.mSize.y -= 1;
-    }
-    if (rect.mSize.x & 1) {
-        rect.mSize.x -= 1;
-    }
-    if (rect.mSize.y & 1) {
-        rect.mSize.y -= 1;
-    }
+    clampRectToFrameBuffer(rect);
 
     CScnTexWorkMan* texWork = mScene->mTexWorkMan;
     ml::CCol4 col3(0.0f, 0.0f, 1.0f, 1.0f);
@@ -265,42 +235,7 @@ void CScnBloomView::drawBlurPass(ExtendedTexObj* tex, ml::CRect16* rect) {
 void CScnBloomView::renderHalfRes() {
     ml::CRect16 rect = CView::getCurrentView()->getScreenClientRect();
 
-    GXRenderModeObj* rm = CDeviceVI::getRenderModeObj();
-    s16 x = rect.mPos.x;
-    s16 maxX = (s16)(rm->fbWidth - 1);
-    if (x < 0) {
-        rect.mPos.x = 0;
-    } else if (x > maxX) {
-        rect.mPos.x = maxX;
-    }
-    rm = CDeviceVI::getRenderModeObj();
-    s16 y = rect.mPos.y;
-    s16 maxY = (s16)(rm->efbHeight - 1);
-    if (y < 0) {
-        rect.mPos.y = 0;
-    } else if (y > maxY) {
-        rect.mPos.y = maxY;
-    }
-    if (rect.mPos.x + rect.mSize.x > CDeviceVI::getRenderModeObj()->fbWidth) {
-        rect.mSize.x = CDeviceVI::getRenderModeObj()->fbWidth - rect.mPos.x;
-    }
-    if (rect.mPos.y + rect.mSize.y > CDeviceVI::getRenderModeObj()->efbHeight) {
-        rect.mSize.y = CDeviceVI::getRenderModeObj()->efbHeight - rect.mPos.y;
-    }
-    if (rect.mPos.x & 1) {
-        rect.mPos.x += 1;
-        rect.mSize.x -= 1;
-    }
-    if (rect.mPos.y & 1) {
-        rect.mPos.y += 1;
-        rect.mSize.y -= 1;
-    }
-    if (rect.mSize.x & 1) {
-        rect.mSize.x -= 1;
-    }
-    if (rect.mSize.y & 1) {
-        rect.mSize.y -= 1;
-    }
+    clampRectToFrameBuffer(rect);
 
     CScnTexWorkMan* texWork = mScene->mTexWorkMan;
     ExtendedTexObj* tex = texWork->allocBuffer((u16)(rect.mSize.x / 2), (u16)(rect.mSize.y / 2), mTexFormat);

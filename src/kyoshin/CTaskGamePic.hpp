@@ -23,11 +23,6 @@ struct CTaskGamePicTexData {
     TPLHeader mTextureHeader;   // 0x14
 };
 
-// For the bits of CDrawGX that no function sets.
-struct CDrawGXFlagWord {
-    u32 mFlags; // 0x0
-};
-
 #include "monolib/work/CTTask.hpp"
 
 // The interfaces are private bases: the type information names only the CTTask chain.

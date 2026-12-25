@@ -384,7 +384,7 @@ CTalkWindow* CTalkWindow::create(CProcess* parent, CScn* scene, u32 sourceId,
 }
 
 bool CTalkWindow::isActive() {
-    return ((-gTalkWinLiveCount) & ~gTalkWinLiveCount) >> 31;
+    return (s32)gTalkWinLiveCount > 0;
 }
 
 void CTalkWindow::update() {

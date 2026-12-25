@@ -8567,3 +8567,11 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - snd_StrmPlayer: the optimizer pragmas around LoadHeader are gone, all functions still match.
 - New class names are guesses by use: CfObjectManager (UnkClass_805764CC), CArtsComboTimer, CPartyGauge, CmTextCallbackTable, CPadListener. CScnFilter is a timer: frames are added up to a limit, then the callback runs.
 - About 220 offset names in monolib and cf stay: padding, members that are only cleared, or no evidence for a meaning.
+
+## Batch 132 (2026-12-25, lane w4)
+
+- Hand-written walks over reslist nodes in monolib go through the container (iterator, size, empty, erase, remove). Exceptions: CProc::wkStandbyLogout, CView::detachRenderWork, the CScnLightMan constructor.
+- Sign-bit arithmetic such as `(u32)(-x | x) >> 31` is a plain comparison in 15 units, the code is the same.
+- EffectRoot, EffectScene, EffectNode and CEffectObj: the members lose the prefixes of the time when they were free functions (EffFx, EffSys, EffObj, EffRender). The names are guesses.
+- CWorkSystemCache: 172 bytes of unwind data less, they belong to a function that the linker drops.
+- docs/MWCC_PATTERNS.md: three goto rules are marked as outdated, two new rules.

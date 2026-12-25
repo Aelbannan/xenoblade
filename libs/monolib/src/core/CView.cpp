@@ -82,12 +82,9 @@ void CView::setDefaultFrameColor(const ml::CCol4& color) {
 }
 
 // Passes the call on to every child that is a view.
-void CView::CView_UnkVirtualFunc7() {
-    _reslist_node<CWorkThread*>* head = mChildren.mStartNodePtr;
-    _reslist_node<CWorkThread*>* node = head->mNext;
-    while (node != mChildren.mStartNodePtr) {
-        convertToView(node->mItem)->CView_UnkVirtualFunc7();
-        node = node->mNext;
+void CView::UnkVirtualFunc7() {
+    for (reslist<CWorkThread*>::iterator it = mChildren.begin(); it != mChildren.end(); ++it) {
+        convertToView(*it)->UnkVirtualFunc7();
     }
 }
 
@@ -677,9 +674,9 @@ CView* CView::getCurrentView() {
     return sCurrentView;
 }
 
-bool CView::CView_UnkVirtualFunc6() { return 0; }
+bool CView::UnkVirtualFunc6() { return 0; }
 
-bool CView::CView_UnkVirtualFunc5() { return 0; }
+bool CView::UnkVirtualFunc5() { return 0; }
 
 int CView::onPointerDrag(const CViewPointer* pointer) {
     return mFrame.onPointerDrag(pointer);

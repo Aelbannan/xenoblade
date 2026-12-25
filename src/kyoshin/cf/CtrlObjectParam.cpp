@@ -17,7 +17,7 @@
 // Real item-impl vtable interface (CItem_initItemImplInstances itself is
 // declared by kyoshin/cf/CfGameManager.hpp).
 #include "kyoshin/cf/CItemImpl.hpp"
-#include "kyoshin/cf/object/CfObjectActor.hpp"  // findObjB28ById result (CActorParam base)
+#include "kyoshin/cf/object/CfObjectActor.hpp"  // findPcByDataId result (CActorParam base)
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 
 #include "monolib/util/MemManager.hpp"       // mtl::MemManager (work-buffer alloc)
@@ -307,7 +307,7 @@ void cf::CtrlObjectParamEntry::setEquipSlot4(s32 arg) {
     // object's type tag is 8 and no actor exists for it.
     writeEquipSlot(4, arg);
     if (field_00 == 8) {
-        if (findObjB28ById(field_00) == 0) {
+        if (findPcByDataId(field_00) == 0) {
             learnArtsSlots();
         }
     }
@@ -702,7 +702,7 @@ void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB) {
 // 0x176C flag. The shared tail re-arms the arts list (rebuildArtsSet,
 // CtrlObjectParam_InitArtsSlotSet, CtrlObjectParam_ReapplyArtsSet) and refreshes the actor param.
 void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
-    cf::CfObjectActor* actor = findObjB28ById(field_00);
+    cf::CfObjectActor* actor = findPcByDataId(field_00);
     mStatusTable.field_0x86C = field_00;
     if (arg2 == 0) {
         BdatHeader* bdat = ::cf::CfBdat::spBtlPcListFileData;
@@ -737,7 +737,7 @@ void cf::CtrlObjectParamEntry::refreshCharEntry(u32 arg2) {
             mObjParam.CObjectParam_setObjectName(getBdatStringColumnValue(bdat, "name", field_00).str);
             mParam.setChestHeight(
                 (f32)(u32)getBdatStringColumnValue(bdat, "chest_height", field_00).b / 100.0f);
-            mParam.setSearchRange(sReslistGaugeA);
+            mParam.setSearchRange(sCurEneDispR);
             mParam.setDownGaugeMax(1);
             mParam.setFaintGaugeMax(1);
             mParam.setDownTime(4.0f);
@@ -828,7 +828,7 @@ void cf::CtrlObjectParamEntry::activateCharRow() {
     // param via the 0x28C label hook, then pass the halved (level * byte)
     // value into vtable slot 0x2FC. Note the first CActorParam_copyAll call passes
     // (&mParam, value) while the tail passes (value, &mParam) - retail order.
-    cf::CActorParam* actor = findObjB28ById(field_00);
+    cf::CActorParam* actor = findPcByDataId(field_00);
     if (actor != 0) {
         actor->revive(0);
         actor->clearRecasts();
@@ -862,7 +862,7 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
     if (weaponRow == 0) {
         return;
     }
-    cf::CfObjectActor* actor = findObjB28ById(field_00);
+    cf::CfObjectActor* actor = findPcByDataId(field_00);
     // The live arts, kept for the cooldowns restored at the end.
     cf::CArtsSet old;
     if (actor != 0) {
@@ -1054,7 +1054,7 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
                 if (equip.stats[5].field_1E & 7) atk->mFlags |= 0x1000000;
             }
         }
-        cf::CfObjectActor* actor = findObjB28ById(field_00);
+        cf::CfObjectActor* actor = findPcByDataId(field_00);
         if (actor != 0) {
             syncParamFromActor();
         }
@@ -1102,7 +1102,7 @@ void cf::CtrlObjectParamEntry::rampArtsLevel(u16 val) {
     stats->agi = rawB.s;
     BdatValue rawC = getBdatStringColumnValue(statBdat, "eth", field_00);
     stats->eth = rawC.s;
-    cf::CfObjectActor* actor = findObjB28ById(field_00);
+    cf::CfObjectActor* actor = findPcByDataId(field_00);
     if (actor != 0) {
         syncParamFromActorEx(0);
     }
@@ -1205,7 +1205,7 @@ void cf::CtrlObjectParamEntry::syncParamFromActor() {
     // Resolve the actor
     // result (a pointer) plus the arts-data write target at +0x17C to
     // CActorParam_copyAll(reinterpret_cast<cf::CActorParam*>(retail arg order: value in r3), reinterpret_cast<cf::CActorParam*>(obj in r4)).
-    cf::CActorParam* obj = findObjB28ById(field_00);
+    cf::CActorParam* obj = findPcByDataId(field_00);
     if (obj != 0) {
         cf::CActorParam* value = obj->getActorParam();
         CActorParam_copyAll(value, &mParam);
@@ -1219,7 +1219,7 @@ cf::CActorParam* cf::CActorParam::getActorParam() { return this; }
 // (retail arg order: value in r3, obj in r4). When no actor exists, activate
 // the embedded CActorParam at +0x17C through its vtable-0xA4 slot instead.
 void cf::CtrlObjectParamEntry::syncParamFromActorEx(u32 arg2) {
-    cf::CActorParam* actor = findObjB28ById(field_00);
+    cf::CActorParam* actor = findPcByDataId(field_00);
     if (actor != 0) {
         actor->updateTick(arg2, 0.0f);
         cf::CActorParam* value = actor->getActorParam();
@@ -1245,7 +1245,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
             return 0;
         }
     }
-    cf::CfObjectActor* actor1 = findObjB28ById(field_00);
+    cf::CfObjectActor* actor1 = findPcByDataId(field_00);
     syncParamFromActorEx(0);
     BdatHeader* fp = CBdat::getInstance()->getFP("pc_arts");
     BdatHeader* itemBdat = ::cf::CfBdat::spItmWpnListFileData;
@@ -1323,7 +1323,7 @@ void cf::CActorParam::loadArtsSet() {}
 void cf::CtrlObjectParamEntry::claimArtsSlotRow(int arg2) {
     cf::CtrlObjectParamArtsRow* rows;
     if (arg2 == 0) return;
-    cf::CActorParam* actor = findObjB28ById(field_00);
+    cf::CActorParam* actor = findPcByDataId(field_00);
     syncParamFromActorEx(0);
     u16 rowKey = field_02[5];
     rows = artsTable.rows;
@@ -1489,7 +1489,7 @@ void cf::CtrlObjectParamEntry::adjustPartyArtsLevel(int* v1, int* v2, int* v3,
     int tmpType;
     cf::CActorParamStatusTable* lookup;
     u32 result = mParam.getLevel();
-    cf::CfObjectActor* actor = findObjB28ById(field_00);
+    cf::CfObjectActor* actor = findPcByDataId(field_00);
     if (actor != 0) {
         actor->getLevel();
     }
@@ -1581,7 +1581,7 @@ void cf::CtrlObjectParamEntry::applyArtsRankUp(u32 value, u32 a, u32 b) {
     }
     // Party members are CfObjectPc, which overrides the exp gain. (A call through CActorParam would
     // leave a copy of its inline body in this object; retail has none.)
-    cf::CfObjectPc* actor = static_cast<cf::CfObjectPc*>(findObjB28ById(field_00));
+    cf::CfObjectPc* actor = static_cast<cf::CfObjectPc*>(findPcByDataId(field_00));
     if (actor != 0) {
         actor->gainExpApSp(value, a, b);
         return;
@@ -1638,7 +1638,7 @@ void cf::CtrlObjectParamEntry::runPartyArtsFlow(int arg4, int arg5, int arg6, in
             // Unsigned compare (retail cmpli cr0,0,r3,0x1D).
             if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
         }
-        findObjB28ById(field_00);
+        findPcByDataId(field_00);
         adjustPartyArtsLevel(&v[0], &v[1], &v[2], arg6, arg7, arg8);
         if (arg9 != 0) {
             v[1] = 0;
@@ -1836,7 +1836,7 @@ void cf::CtrlObjectParamEntry::recollectArtsRows() {
         }
     }
     static_cast<cf::CBattleState*>(&mParam)->setGemTable(table.entries);
-    cf::CfObjectActor* actor = findObjB28ById(field_00);
+    cf::CfObjectActor* actor = findPcByDataId(field_00);
     if (actor != 0) {
         actor->setGemTable(table.entries);
     }

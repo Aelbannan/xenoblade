@@ -76,7 +76,7 @@ namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CfGameFlag.hpp"
 int isFinished(void* effect); // CMCEffStart.cpp (C++ linkage)
 
-void CTaskGame_stopVision(void);
+void CTaskGame_stopVoice(void);
 void CCharVoiceMan_FlushAll(void);
 
 static CMCCrystalProb sCrystalProbState;
@@ -1383,7 +1383,7 @@ void CModelDispMakeCrystal::StateConfirmStep() {
             field_BDD = 0x1d;
             CCharVoiceMan_FlushAll();
             MenuSnd_StopAll();
-            CTaskGame_stopVision();
+            CTaskGame_stopVoice();
             CUICfManager::queueItemMenu(0x9, mScene, 0x0);
         } else {
             field_BDD = 0x19;
@@ -1537,7 +1537,7 @@ void CModelDispMakeCrystal::StateSuccessMenu() {
             field_BDD = 0x24;
             CCharVoiceMan_FlushAll();
             MenuSnd_StopAll();
-            CTaskGame_stopVision();
+            CTaskGame_stopVoice();
             CUICfManager::queueItemMenu(0x3, mScene, 0x0);
         } else {
             field_BDD = 0x20;
@@ -2028,7 +2028,7 @@ void CModelDispMakeCrystal::TeardownUI() {
 // Retail 0x802227AC: crystal-item spawn dispatcher - picks a crystal object
 // by the selection code (jumptable on sel), computes a position offset
 // (random sign for the random cases, char-dependent slot for others), and
-// spawns it through the vision helper CTaskGame_openVision.
+// spawns it through the vision helper CTaskGame_playVoice.
 void CModelDispMakeCrystal::SpawnCrystalItem(int sel, u8 chIn)
 {
     if (field_2DD5 != 0) {
@@ -2071,7 +2071,7 @@ void CModelDispMakeCrystal::SpawnCrystalItem(int sel, u8 chIn)
         off = (s8)ml::MTRand::getInstance()->rand(2) != 0 ? 0xe15 : 0xe16;
         break;
     }
-    CTaskGame_openVision(ch, off, 1.0f, (u32)mtl::MemManager::getHandleMEM2(), 2, 1);
+    CTaskGame_playVoice(ch, off, 1.0f, (u32)mtl::MemManager::getHandleMEM2(), 2, 1);
 }
 
 // Virtual dispatch at vtable offset +0xA8 (index 0x2a), returns a pointer.

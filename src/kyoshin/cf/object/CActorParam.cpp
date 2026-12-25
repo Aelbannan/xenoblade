@@ -493,7 +493,7 @@ void cf::CActorParam::updateStatusEntries(float dt) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000)) return;
 
     bool flag = true;
-    if (cf::CBattleManager::getInstance()->unk20C8.field_0 == 0 && !cf::CBattleManager::getInstance()->isChainActive()) {
+    if (cf::CBattleManager::getInstance()->mChainState.field_0 == 0 && !cf::CBattleManager::getInstance()->isChainActive()) {
         flag = false;
     }
     SysWinLog_LatchOneShot(this);
@@ -869,7 +869,7 @@ int roundToInt(float x) {
 
 void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     bool hasOwner = false;
-    if (arts != NULL && findObjB28ById(arts->field_00)) hasOwner = true;
+    if (arts != NULL && findPcByDataId(arts->field_00)) hasOwner = true;
     if (getOwner()) hasOwner = true;
     if (getStatusTable() != NULL) {
         CfEnumListHolder holder;
@@ -1994,7 +1994,7 @@ void cf::CActorParam::addHate(cf::CfObjectActor* arg, float f1, float f2, float 
     e->mLoss1 = 3.0f;
     e->mLoss2 = 3.0f;
     // float->double->float round-trip pins retail's frsp on the param compare
-    // (MWCC_CASES storeScaleSquare pattern).
+    // (MWCC_CASES setMapDispRange pattern).
     if ((float)(double)f1 < 1.0f) {
         e->mFixed = 1.0f;
     } else if (e->mFixed > 30000.0f) {

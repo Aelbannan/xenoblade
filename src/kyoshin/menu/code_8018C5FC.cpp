@@ -51,7 +51,7 @@ UnkClass_8018C5FC::UnkClass_8018C5FC() : gaugeValue(0) {
 }
 
 static bool hasPartyGaugeHold() {
-    reslist<CfObject*>* list = getListB28();
+    reslist<CfObject*>* list = getPcObjList();
     for (reslist<CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         CfObjectActor* actor = static_cast<CfObjectActor*>(*it);
         if ((actor->getStatusTable() != 0

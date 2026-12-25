@@ -370,7 +370,7 @@ void cf::CfGimmickLock::Activate() {
                 mEffectObj->setPos(&mPos);
                 mEffectObj->setObjScale(mCollider.extents[0] / 30.0f);
             }
-            reslist<cf::CfObject*>* list = getReslistB48();
+            reslist<cf::CfObject*>* list = getEneObjList();
             for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                 cf::CfObjectMove* entry = static_cast<cf::CfObjectMove*>(*it);
                 void* target = entry->getController();
@@ -414,7 +414,7 @@ void cf::CfGimmickLock::MarkSlots(int flag) {
         }
     }
 
-    list = getReslistB48();
+    list = getEneObjList();
     for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr; node = node->mNext) {
         base = static_cast<cf::CfObjectActor*>(node->mItem);
         id = (u32)((s32)base->mGroupId >> 4);

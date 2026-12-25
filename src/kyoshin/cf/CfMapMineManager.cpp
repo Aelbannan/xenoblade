@@ -136,7 +136,7 @@ int CfMapMineManager::RespawnPoint(MinePoint* pt) {
     }
 
     cf::CfObjectPoint* point =
-        static_cast<cf::CfObjectPoint*>(getInstance()->spawnMaskedObject(0x4000, 0, 0));
+        static_cast<cf::CfObjectPoint*>(getInstance()->createObject(0x4000, 0, 0));
     if (point != NULL) {
         pt->mObj4 = point;
 
@@ -440,8 +440,8 @@ static inline void minePoint(MinePoint* pt) {
         return;
     }
     if (pt->mObj4 != NULL) {
-        if (lookupWorkAtAddr(pt->mObj4) != 0) {
-            gmFileObject(pt->mObj4);
+        if (isLiveObject(pt->mObj4) != 0) {
+            gmRemoveObject(pt->mObj4);
             pt->mObj4 = NULL;
         }
         pt->mObj4 = NULL;

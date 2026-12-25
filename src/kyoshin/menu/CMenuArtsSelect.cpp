@@ -944,7 +944,7 @@ void CMenuArtsSelect_ResetSlotAnims() {
 
 // The menu falls back to the talent art while a chain attack runs or the player is down.
 static inline bool isPlayerDown() {
-    if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) return true;
+    if (cf::CBattleManager::getInstance()->mChainState.field_0 != 0) return true;
     if (cf::CBattleManager::getInstance()->mChain.isBattleType()) return true;
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL && actor->getHp() <= 0.0f) return true;
@@ -1239,7 +1239,7 @@ void CMenuArtsSelect::func_80104454() {
                     for (s32 i = 0; i < 3; i++) {
                         s32 id = slots->ids.arr1[i];
                         if (id != actor->mDataIndex &&
-                            static_cast<cf::CfObjectActor*>(findObjB28ById(id))->getHp() > 0.0f) {
+                            static_cast<cf::CfObjectActor*>(findPcByDataId(id))->getHp() > 0.0f) {
                             unk330 = i;
                             break;
                         }
@@ -1428,7 +1428,7 @@ void CMenuArtsSelect::handleConfirm() {
         f32 screenX[3];
         for (s32 i = 0; i < 3; i++) {
             s32 id = slots->ids.arr1[i];
-            cf::CfObjectMove* member = findObjB28ById(id);
+            cf::CfObjectMove* member = findPcByDataId(id);
             if (member != NULL && static_cast<cf::CfObjectActor*>(member)->getHp() > 0.0f) {
                 if (!excludeSelf || id != player->mDataIndex) {
                     ml::CVec3 screen;
@@ -1490,7 +1490,7 @@ void CMenuArtsSelect::handleConfirm() {
         } else {
             mScn->findCamera(-1);
             u8 target = 0;
-            cf::CfObjectMove* member = findObjB28ById(CtrlObjectParam_GetSlotTableBase()->ids.arr1[unk330]);
+            cf::CfObjectMove* member = findPcByDataId(CtrlObjectParam_GetSlotTableBase()->ids.arr1[unk330]);
             if (member != NULL) {
                 // Which party enumeration does the chosen member come first in?
                 CfEnumListHolder holder;
@@ -2079,7 +2079,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
             }
             if (unk31C == 1 && hasArtsGauge(param)) return 1;
             if (cf::CBattleManager::getInstance()->mChain.isValidChain(actor, 0)) return 1;
-            if (cf::CBattleManager::getInstance()->unk20C8.Tmr_GateArts(actor, 0, index)) return 1;
+            if (cf::CBattleManager::getInstance()->mChainState.Tmr_GateArts(actor, 0, index)) return 1;
 
             int targetId = actor->CObjectParam_getTargetId();
             if (targetId != 0) {
@@ -2104,7 +2104,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
                 if ((flags & 0x2) || (flags & 0x100000)) return 1;
             }
             if (cf::CBattleManager::getInstance()->mChain.isValidChain(actor, 1)) return 1;
-            cf::CChainState& chainState = cf::CBattleManager::getInstance()->unk20C8;
+            cf::CChainState& chainState = cf::CBattleManager::getInstance()->mChainState;
             if (chainState.Tmr_GateArts(actor, 1, 0)) return 1;
 
             if (unk328 != 1) {
@@ -2141,7 +2141,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
 
         if (unk328 == 3) {
             cf::CChain& chain = cf::CBattleManager::getInstance()->mChain;
-            if (cf::CBattleManager::getInstance()->unk194.gaugeValue != 300 || !chain.CheckActivateReady(0)) {
+            if (cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue != 300 || !chain.CheckActivateReady(0)) {
                 return 1;
             }
         }
@@ -2267,7 +2267,7 @@ int CMenuArtsSelect::checkArtUsable() {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
         if (p->mStType != 0 && actor->mHeldStatusId != 0) {
             s32 battle;
-            if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) {
+            if (cf::CBattleManager::getInstance()->mChainState.field_0 != 0) {
                 battle = 1;
             } else {
                 u8 mode = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
@@ -2289,7 +2289,7 @@ int CMenuArtsSelect::checkArtUsable() {
                     }
                 }
             }
-            if (!battle && bm->unk20C8.field_0 == 0 && p->mArtsId != 0x53 &&
+            if (!battle && bm->mChainState.field_0 == 0 && p->mArtsId != 0x53 &&
                 p->mStType == actor->mHeldStatusId) {
                 return 0;
             }

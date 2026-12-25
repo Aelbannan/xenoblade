@@ -121,7 +121,7 @@ void CMenuKeyAssign::Move() {
 
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         // ---- classic controller ----
-        cf::CChainState* chainState = &cf::CBattleManager::getInstance()->unk20C8;
+        cf::CChainState* chainState = &cf::CBattleManager::getInstance()->mChainState;
         bool battleMode = chainState != 0 && chainState->field_0 != 0;
         cf::CChain* chain = &cf::CBattleManager::getInstance()->mChain;
         if (chain != 0 && chain->isBattleType()) {
@@ -275,7 +275,7 @@ void CMenuKeyAssign::Move() {
         }
     } else {
         // ---- Wii remote ----
-        cf::CChainState* chainState = &cf::CBattleManager::getInstance()->unk20C8;
+        cf::CChainState* chainState = &cf::CBattleManager::getInstance()->mChainState;
         bool battleMode = chainState != 0 && chainState->field_0 != 0;
         cf::CChain* chain = &cf::CBattleManager::getInstance()->mChain;
         if (chain != 0 && chain->isBattleType()) {

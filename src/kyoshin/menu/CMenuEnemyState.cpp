@@ -241,7 +241,7 @@ void CPcSelectCursor::reset() {
 // highlight bit on all six indicator panes, re-lights the four "target" panes
 // when the battle actor list is non-empty, then positions the arrow pane
 // (field28, or field34 when the battle target matches) over the current enemy
-// (findObjB28ById table entry by byte41, subobject at +0x3E9C): the cursor is
+// (findPcByDataId table entry by byte41, subobject at +0x3E9C): the cursor is
 // projected with the scene pose and its Y only moves downward toward the
 // enemy's live position.
 void CPcSelectCursor::EneSt_CursorUpdate() {
@@ -276,7 +276,7 @@ void CPcSelectCursor::EneSt_CursorUpdate() {
     // The upcast to the CfObjectMove base is the null-checked +0x3E9C
     // adjustment (mr/beq/addi shape).
     cf::CfObjectMove* target =
-        findObjB28ById(CtrlObjectParam_GetSlotTableBase()->ids.arr1[this->byte41]);
+        findPcByDataId(CtrlObjectParam_GetSlotTableBase()->ids.arr1[this->byte41]);
     if (target != NULL) {
         // Retail re-calls getInstance here (second reloc) instead of reusing bm.
         cf::CVisionSub* bt = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
@@ -1497,7 +1497,7 @@ void CMenuEnemyState::EneSt_RefreshNameColor(MenuEnemyPanel* panel) {
     if (lastObj != NULL) {
         cf::CfObjectEne* sub = getEffOwner__(lastObj);
         if (sub != NULL) {
-            cf::CfPartyInfo* list = lookupCA0By45C0(sub);
+            cf::CfPartyInfo* list = findPartyInfoOf(sub);
             if (list != NULL) {
                 for (u32 i = 0; i < 0x10; i++) {
                     cf::CfObjectEne* e = static_cast<cf::CfObjectEne*>(

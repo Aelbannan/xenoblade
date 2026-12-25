@@ -144,7 +144,7 @@ int BmVoice_FindGated(cf::CfObjectActor* thread,
     } else if (HpVoice_MapSubState(handle) != 1) {
         gated = 0;
     } else {
-        int st = handle->mTarget[0]->owner08->mField18;
+        int st = handle->mTarget[0]->owner08->mActionNo;
         if (st < 0x10 || 0x17 < st)
             gated = 0;
         else
@@ -183,7 +183,7 @@ int BmVoice_FindEquip(cf::CfObjectActor* owner) {
     if (target == NULL)
         return -1;
     CActInput* inner = target->owner08;
-    int state = inner->mField18;
+    int state = inner->mActionNo;
     if (!(0x10 <= state && state <= 0x18))
         return -1;
 

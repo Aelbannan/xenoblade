@@ -17,7 +17,7 @@ public:
     virtual ~CfGimmickItem();
     virtual void CfGimmick_Update();   // runs the current state, then spawns or cleans up
 
-    // One per state.
+    // One per state; name-guess.
     void waitUse();
     void showFailMessage();
     void runEffect();

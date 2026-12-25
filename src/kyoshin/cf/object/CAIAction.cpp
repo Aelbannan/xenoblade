@@ -556,11 +556,11 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             // Battle-time window.
             switch (k) {
             case 0x40:
-                if (cf::CBattleManager::getInstance()->unk194.gaugeValue < b[i] * 10)
+                if (cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue < b[i] * 10)
                     return 0;
                 break;
             case 0x41:
-                if (cf::CBattleManager::getInstance()->unk194.gaugeValue > b[i] * 10)
+                if (cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue > b[i] * 10)
                     return 0;
                 break;
             }
@@ -583,7 +583,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
                 return 0;
             cf::CfObjectEne* obj = getEffOwner__(mOwner);
             cf::CfPartyInfo* work =
-                CPartsChange_GetActorTable()->FindActorById(obj->field_0x45c0);
+                CPartsChange_GetActorTable()->FindActorById(obj->mPopSerial);
             if (work == 0)
                 return 0;
             s16 ev = work->mFieldA2;
@@ -654,7 +654,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             return 0;
         if (!(mOwner->mKindFlags & cf::CfObject::KIND_PC))
             return 0;
-        if (cf::CBattleManager::getInstance()->unk194.gaugeValue < 100)
+        if (cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue < 100)
             return 0;
         return !aiGameFlagClear(FLAG_TUTORIAL_SUDDEN_COMMU);
     } else if (out->entry.b9 == cf::CAIActionEntry::AI_ACTION_TYPE_54 ||
@@ -1627,14 +1627,14 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
                b6 <= cf::CAIActionEntry::AI_ACTION_TARGET_NODE_TAG_LAST) {
         // Scan the singleton node list (reslist at +0xB28) for tag b6-13.
         getInstance();
-        cf::CfObject* node = firstReslistB28();
+        cf::CfObject* node = firstPcObject();
         while (node != 0) {
             if (b6 - 13 == node->mDataIndex) {
                 it.get()->appendObjectById(node->getObjectId());
                 break;
             }
             getInstance();
-            node = nextReslistB28(node);
+            node = nextPcObject(node);
         }
     } else if (b6 == cf::CAIActionEntry::AI_ACTION_TARGET_VISION_B) {
         cf::CVisionSub* vision = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
@@ -2042,8 +2042,8 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
         case cf::CAIActionEntry::AI_ACTION_QUERY_164: case cf::CAIActionEntry::AI_ACTION_QUERY_165: case cf::CAIActionEntry::AI_ACTION_QUERY_166: case cf::CAIActionEntry::AI_ACTION_QUERY_167:
         case cf::CAIActionEntry::AI_ACTION_QUERY_168: case cf::CAIActionEntry::AI_ACTION_QUERY_169: case cf::CAIActionEntry::AI_ACTION_QUERY_170: case cf::CAIActionEntry::AI_ACTION_QUERY_171:
             // Not targeting reserve-list member b5-163.
-            if (findObjB28ById(b5 - 163) != 0) {
-                it.get()->filterNotTargeting(findObjB28ById(b5 - 163)->mObjectId, 0);
+            if (findPcByDataId(b5 - 163) != 0) {
+                it.get()->filterNotTargeting(findPcByDataId(b5 - 163)->mObjectId, 0);
             } else {
                 aiListClear(it.get());
             }
@@ -2325,14 +2325,14 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     case cf::CAIActionEntry::AI_ACTION_CANDIDATE_20:
     case cf::CAIActionEntry::AI_ACTION_CANDIDATE_21: {
         getInstance();
-        cf::CfObject* node = firstReslistB28();
+        cf::CfObject* node = firstPcObject();
         while (node != 0) {
             if (sel - 13 == node->mDataIndex) {
                 holder.get()->appendObjectById(node->getObjectId());
                 break;
             }
             getInstance();
-            node = nextReslistB28(node);
+            node = nextPcObject(node);
         }
         break;
     }
@@ -2827,8 +2827,8 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     case cf::CAIActionEntry::AI_ACTION_FILTER_169:
     case cf::CAIActionEntry::AI_ACTION_FILTER_170:
     case cf::CAIActionEntry::AI_ACTION_FILTER_171: {
-        if (findObjB28ById(op - 163) != 0) {
-            cf::CfObjectActor* actor = findObjB28ById(op - 163);
+        if (findPcByDataId(op - 163) != 0) {
+            cf::CfObjectActor* actor = findPcByDataId(op - 163);
             holder.get()->filterNotTargeting(actor->getObjectId(), 0);
         } else {
             aiListClear(holder.get());

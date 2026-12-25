@@ -120,7 +120,7 @@ void SysWinLog_PollBattleStart() {
 // Whether all actors of the list can act: none is locked in battle or has arts
 // state 0x1d. name-guess
 static inline bool areAllActorsFree() {
-    reslist<cf::CfObject*>* list = getListB28();
+    reslist<cf::CfObject*>* list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         if (static_cast<cf::CfObjectActor*>(*it)->isDead() == 0) {
             return false;
@@ -171,7 +171,7 @@ void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
             if (p == 0) {
                 result = 0;
             } else {
-                result = (p->owner08->mField18 == 7);
+                result = (p->owner08->mActionNo == 7);
             }
         }
         if (result != 0) {
@@ -191,7 +191,7 @@ void SysWinLog_AdvanceOwnerLadder(cf::CfObjectActor* owner) {
             if (p == 0) {
                 result = 0;
             } else {
-                s32 val = (s32)p->owner08->mField18;
+                s32 val = (s32)p->owner08->mActionNo;
                 switch (val) {
                 default:
                     result = 0;
@@ -532,7 +532,7 @@ void SysWinLog_GateDevice(cf::CActorParam* device) {
 // The first actor of the list that is character 1 with bit 0x4000 or 0x8000 set or
 // character 4 on row 1. Null when there is none. name-guess
 static inline cf::CfObjectActor* findDeviceOwner() {
-    reslist<cf::CfObject*>* list = getListB28();
+    reslist<cf::CfObject*>* list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectActor* owner = static_cast<cf::CfObjectActor*>(*it);
         u16 id = owner->mDataIndex;

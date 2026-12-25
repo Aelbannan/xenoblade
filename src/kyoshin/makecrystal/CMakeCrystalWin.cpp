@@ -81,7 +81,7 @@ void CMakeCrystalWin::mkCrystalTeardown() {
         CTaskGame* game = CTaskGame::getInstance();
         // CTaskGame+0x6C holds the parent process passed to the ctor (typed
         // CWorkThread* by __ct__9CTaskGameFP5CViewP11CWorkThreadi).
-        static_cast<CProc*>(game->unk6C)->pssDetachView(workID);
+        static_cast<CProc*>(game->mThread)->pssDetachView(workID);
         mThread->wkSetEvent(CWorkThread::EVT_NONE);
         mThread = 0;
     }

@@ -24,7 +24,7 @@ namespace cf {
     };
 
 
-    // Battle-chain state: CBattleManager::unk20C8 (CBattleManager+0x20C8).
+    // Battle-chain state: CBattleManager::mChainState (CBattleManager+0x20C8).
     // Size 0xA4.
     class CChainState {
     public:

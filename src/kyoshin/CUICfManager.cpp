@@ -542,7 +542,7 @@ void CUICfManager::Move() {
         ml::CVec3 camTarget = camera->mTarget;
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
             cf::CfObject* obj = holder.get()->getEntryAt(i)->object;
-            if (obj == NULL || obj->isVisible() == 0 || lookupWorkAtAddr(obj) == 0) continue;
+            if (obj == NULL || obj->isVisible() == 0 || isLiveObject(obj) == 0) continue;
             ml::CVec3 pos = *holder.get()->getEntryAt(i)->object->getPosVector();
             if (CheckViewAngle60(camPos, camTarget, pos) != 0) {
                 CMenuEnemyState::create(mMenuParent, mScene, holder.get()->getObjectIdAt(i));

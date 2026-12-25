@@ -136,7 +136,7 @@ void CPartsChange_ClearElemTimerForObj(cf::CfObjectEne* ene) {
     cf::CPartsChangeMan* mgr = spPartsActorTable;
     if (mgr == 0) return;
     if ((ene->mKindFlags & cf::CfObject::KIND_ENE) == 0) return;
-    if (ene->field_0x45c0 == 0) return;
+    if (ene->mPopSerial == 0) return;
     int key = ene->mGroupId >> 4;
     ene->fillHpAndValue08(1);
     CfPartsElem4C* found = mgr->findElem(key);
@@ -155,7 +155,7 @@ void cf::CPartsChangeMan::DispatchChangeList() { FlushChangeList(); }
 
 // Walk the party-change list at this+0xA80C: for each node whose slot
 // table has bit0 set, resolve up to 16 object ids through findObjectById,
-// keep those that pass lookupWorkAtAddr, then notify each via gmFileObject
+// keep those that pass isLiveObject, then notify each via gmRemoveObject
 // and reset the list / 0xA40-byte work buffer.
 void cf::CPartsChangeMan::FlushChangeList() {
     fixvector<cf::CfObjectMove*, 96> found;
@@ -164,14 +164,14 @@ void cf::CPartsChangeMan::FlushChangeList() {
         if ((work->mFieldA0 & 1) != 0) {
             for (int i = 0; i < 16; i++) {
                 cf::CfObjectActor* actor = PcActorOf(work->mSlots[i][0]);
-                if (actor != 0 && lookupWorkAtAddr(actor) != 0) {
+                if (actor != 0 && isLiveObject(actor) != 0) {
                     found.push_back(actor);
                 }
             }
         }
     }
     for (cf::CfObjectMove** obj = found.begin(); obj != found.end(); obj++) {
-        gmFileObject(*obj);
+        gmRemoveObject(*obj);
     }
     mElems.clear();
     mNear.clear();
@@ -259,7 +259,7 @@ cf::CfObjectActor* cf::CPartsChangeMan::FindActorByObj(CfObjectEne* obj) {
     CfPartyInfo* e;
     _reslist_node<CfPartyInfo*>* node;
     cf::CfObjectActor* result = 0;
-    u32 id = obj->field_0x45c0;
+    u32 id = obj->mPopSerial;
     if (id != 0) {
         sentinel = mPartyList.mStartNodePtr;
         node = sentinel->mNext;
@@ -378,14 +378,14 @@ void cf::CPartsChangeMan::LoadBdatTables() {
 // Each item contributes through two virtual slots: 0xE0 (a float) and 0xAC (a
 // pointer) which, with the incoming float and the caller's vector, feed
 // VecMath_PushApartCircles into a scratch vector that is accumulated on success.
-// The gimmick list returned by getReslistB48 is a real reslist of
+// The gimmick list returned by getEneObjList is a real reslist of
 // cf::CfObject pointers (the CfObjectMove sub-object base).
 
 int CPartsChange_AverageGimmickOffsets(ml::CVec3* out, const ml::CVec3* pos, f32 f1) {
     *out = ml::CVec3::zero;
     ml::CVec3 tmp;
     s32 count = 0;
-    reslist<cf::CfObject*>* list = getReslistB48();
+    reslist<cf::CfObject*>* list = getEneObjList();
     reslist<cf::CfObject*>::iterator it = list->begin();
     while (it != list->end()) {
         cf::CfObject* item = *it;
@@ -445,8 +445,8 @@ int CPartsChange_ComputeSpawnPoseBlend(ml::CVec3* out, const ml::CVec3* base, bo
 // around the record (or at the row's fixed angle when the record is hidden),
 // give up when the player is out of reach, then apply the record's spawn
 // animation and flags and stamp the enemy with its row/group.
-extern f32 sReslistGaugeB;
-u32 call47A8flag0(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
+extern f32 sCurEneReleaseH;
+u32 isInRangeFullY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
 cf::CfObjectEne* cf::CPartsChangeMan::SpawnEnemy(u16 id, u16 row, u16 group, CfPartsElem4C* elem) {
     f32 dist;
     bool shown;
@@ -475,13 +475,13 @@ cf::CfObjectEne* cf::CPartsChangeMan::SpawnEnemy(u16 id, u16 row, u16 group, CfP
     }
     CfObjectMove* player = CfGameManager::getPlayer(0);
     u8 blocked;
-    u32 inRange = call47A8flag0(10.0f + mFieldB268, player->getPosVector(), &pos, 1,
+    u32 inRange = isInRangeFullY(10.0f + mFieldB268, player->getPosVector(), &pos, 1,
                                 (elem->field_1E >> 6) & 1, &dist, &blocked);
     u16 flags = elem->field_20;
     if (flags & 0x10) {
         inRange = true;
     } else if (flags & 0x40) {
-        f32 limit = 0.75f * sReslistGaugeB;
+        f32 limit = 0.75f * sCurEneReleaseH;
         inRange = ml::math::abs(player->getPosVector()->y - pos.y) < limit;
     }
     if (!inRange) {
@@ -590,7 +590,7 @@ static inline bool isRowActive(BdatHeader* bdat, int row) {
 // in its window but whose quest gate closed is flagged 0x60, unless it is
 // already flagged or still busy. Returns whether any enemy was flagged 0x60.
 int cf::CPartsChangeMan::FindActorForFileEvent() {
-    reslist<cf::CfObject*>* list = getReslistB48();
+    reslist<cf::CfObject*>* list = getEneObjList();
     if (list->empty()) {
         return 0;
     }
@@ -625,8 +625,8 @@ int cf::CPartsChangeMan::FindActorForFileEvent() {
 // near list. A record is in range when the distance test passes against
 // its own reload radius (fixed, or measured from the player's radius), or
 // when it only needs the player to be level with it.
-extern f32 sReslistGaugeB;
-u32 call47A8flag1(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
+extern f32 sCurEneReleaseH;
+u32 isInRangeLowY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int modeNear, int modeScale, f32* outDist, u8* outHit);
 void cf::CPartsChangeMan::CheckPlayerReload(const ml::CVec3* pos, f32 radius) {
     int paused;
     u32 frame = CfT_GetTimeOfDay();
@@ -664,14 +664,14 @@ void cf::CPartsChangeMan::CheckPlayerReload(const ml::CVec3* pos, f32 radius) {
         rec->field_18 = range;
         f32 dist;
         u8 blocked;
-        u32 hit = call47A8flag1(range, pos, &rec->mPos, 1, near, &dist, &blocked);
+        u32 hit = isInRangeLowY(range, pos, &rec->mPos, 1, near, &dist, &blocked);
         bool inRange = hit & (blocked == 0);
         if (flags & 0x10) {
             dist = 1.0f;
             inRange = true;
         } else if (flags & 0x40) {
             dist = 1.0f;
-            f32 limit = 0.75f * sReslistGaugeB;
+            f32 limit = 0.75f * sCurEneReleaseH;
             inRange = ml::math::abs(pos->y - rec->mPos.y) < limit;
         }
         if (inRange && isRowActive(bdat, rec->field_1C)) {
@@ -1110,7 +1110,7 @@ void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
     bool scaledA = gmPauseFlags.test(0x10);
     bool scaledB = gmPauseFlags.test(0x40);
     int gimmickSlow = getGimmickGlobal() ? (getGimmickGlobal()->mFlags >> 15) & 1 : 0;
-    bool countdown = gmFieldCountdown > ml::epsilon;
+    bool countdown = gmShortRangeTimer > ml::epsilon;
     bool scaledC = gmPauseFlags.test(0x20);
     if (scaledA && scaledB) {
         radius = 10.0f;
@@ -1139,7 +1139,7 @@ void cf::CPartsChangeMan::UpdatePartyState(f32 radius) {
     if (frame != mFieldB272 && !forced) {
         return;
     }
-    if (getReslistB48()->size() >= 0x20) {
+    if (getEneObjList()->size() >= 0x20) {
         return;
     }
     std::sort(mNear.begin(), mNear.end(), CompareSortKey);
@@ -1373,7 +1373,7 @@ void cf::CPartsChangeMan::RemoveBattleEntry(cf::CfObjectActor* obj) {
     if ((obj->mKindFlags & 0x04000000) != 0) {
         CBattleManager* battle = CBattleManager::getInstance();
         if (!engaged) {
-            CfPartyInfo* slot = FindActorById(static_cast<CfObjectEne*>(obj)->field_0x45c0);
+            CfPartyInfo* slot = FindActorById(static_cast<CfObjectEne*>(obj)->mPopSerial);
             if (slot != 0) {
                 for (int i = 0; i < 16; i++) {
                     cf::CfObjectActor* member = PcActorOf(slot->mSlots[i][0]);
@@ -1480,14 +1480,14 @@ void CPartsChange_ResetBattleEntry(cf::CfObjectEne* ene, u32 a, u32 b) {
 // 0x9C slot, the angle through 0xC4, the 0x80667B24 constant through 0xDC,
 // the id at +0x73C, the Tbox copy, and a per-row sound.
 s32 CItem_rollBoxContents(u32 row, u32 flag);
-void evictTboxOverflow();
+void removeOldestTbox();
 // Sound played for each box roll result (name-guess).
 u16 sPartsChangeDropSoundIds[4] = {0, 0x1CC, 0x1CD, 0x1CE};
 
 // name-guess: isDropBoxSpawned. Retail leaves the search with a bool (set to 1
 // or 0 and then tested), so it was an inlined helper; in place it differs.
 static inline bool isDropBoxSpawned(u32 id) {
-    reslist<cf::CfObject*>* list = getReslistC08();
+    reslist<cf::CfObject*>* list = getTboxObjList();
     _reslist_node<cf::CfObject*>* node;
     _reslist_node<cf::CfObject*>* sentinel = list->mStartNodePtr;
     node = sentinel->mNext;
@@ -1513,15 +1513,15 @@ void CPartsChange_SpawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 fromSlot, f
     }
     sPartsChangeEntryActive = 0;
     if (n == 0) return;
-    evictTboxOverflow();
-    cf::CfObjectTbox* actor = spawnVoiceActor(n, row, pos, ang);
+    removeOldestTbox();
+    cf::CfObjectTbox* actor = gmCreateTbox(n, row, pos, ang);
     ml::CVec3 vec = *pos;
     vec.y += 0.1f;
     actor->setPos(&vec);
     actor->setRotY(ang);
     actor->setObjScale(1.5f);
     actor->field_73C = id;
-    copyTboxFromObj(actor);
+    addTboxInfo(actor);
     cf::CfSoundMan::playActorSound(0, sPartsChangeDropSoundIds[n], 0, 0, 1.0f);
 }
 
@@ -1532,7 +1532,7 @@ void CPartsChange_SpawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 fromSlot, f
 // own row when it never belonged to a slot.
 void cf::CPartsChangeMan::ReleaseEntryWithDrop(cf::CfObjectActor* obj, int silent, int dropEnabled) {
     bool engaged = isActorEngaged(obj);
-    u16 slotId = static_cast<CfObjectEne*>(obj)->field_0x45c0;
+    u16 slotId = static_cast<CfObjectEne*>(obj)->mPopSerial;
     CfPartyInfo* slot = FindActorById(slotId);
     if (slot != 0) {
         if (slot->UnregisterEntry(obj) == 0) {
@@ -1603,7 +1603,7 @@ int cf::CfPartyInfo::RegisterEntry(CfObjectEne* obj, u32 arg3, u32 flags) {
     u32 idx2 = (u32)slot;
     mSlots[idx2][0] = obj->mObjectId;
     mSlots[idx2][1] = 0;
-    obj->field_0x45c0 = (u16)mField94;
+    obj->mPopSerial = (u16)mField94;
     obj->field_0x45c6 = (u16)slot;
     mFieldA2 = (s16)(mFieldA2 + 1);
     return 1;

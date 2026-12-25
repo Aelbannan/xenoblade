@@ -22,14 +22,14 @@ void* chainResolveMemberFromSrc(u32 cls, cf::CChainActor* src) {
 // Removes one effect with data index `id` that belongs to `actor` (any actor when 0).
 // False when there is none. name-guess
 static inline bool unbindMatchingObject(s32 id, u32 actor) {
-    CChainManager* mgr = (CChainManager*)getReslistBE8();
+    CChainManager* mgr = (CChainManager*)getEffectObjList();
     for (CChainNode* node = mgr->field_04->field_00; node != mgr->field_04;
          node = node->field_00) {
         cf::CfObjectEff* item =
             static_cast<cf::CfObjectEff*>(CollObjHasFlag64Bit5(node->field_08));
         if (item != 0 && id == item->mDataIndex &&
             (actor == 0 || actor == (u32)static_cast<cf::CfObjectActor*>(item->mCaster))) {
-            getInstance()->removeManagedObject(item);
+            getInstance()->removeObject(item);
             return true;
         }
     }
@@ -98,7 +98,7 @@ void cf::CChainEffect::bindLink(int a, int b, CChainActor* c, CChainActor* d, in
             unk4->setTargetObject(NULL);
             unk4->setSignal(1);
         } else {
-            getInstance()->removeManagedObject(unk4);
+            getInstance()->removeObject(unk4);
         }
         unk4 = 0;
         unk8 = 0;

@@ -10,7 +10,7 @@ void CHelp_EnemyCount::reset() {
 int CHelp_EnemyCount::isTriggered() {
     if (mTimer <= 0) {
         // Count the live enemies (reslist::size walks the ring).
-        int count = getReslistC08()->size();
+        int count = getTboxObjList()->size();
 
         if (count == 0) {
             return false;

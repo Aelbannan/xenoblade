@@ -164,7 +164,7 @@ void cf::CfObjectImplPc::onBattleChange()
         if (mActor->hasActorStatus(0x1c)) {
             mActor->getAttackTimer();
             if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) == 0 &&
-                findObjB48ById(0x9c5)) {
+                findEneByDataId(0x9c5)) {
                 CfEnumListHolder h58;
                 h58.get()->startEnumObjects(0x20, 0x800);
                 if (h58.get()->mObjList.mCount == 0) {
@@ -296,7 +296,7 @@ void cf::CfObjectImplPc::onBattleChange()
                     }
                     if (other->getStatusTable()->GetSum(0x62, &value)) {
                         if (party.get()->mObjList.mCount == 1) {
-                            cf::CBattleManager::getInstance()->unk194.addClamped(value);
+                            cf::CBattleManager::getInstance()->mPartyGauge.addClamped(value);
                         }
                     }
                 }
@@ -724,7 +724,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                         dmg = 100 - o18;
                     }
                 }
-                cf::CBattleManager::getInstance()->unk194.addClamped(-dmg);
+                cf::CBattleManager::getInstance()->mPartyGauge.addClamped(-dmg);
                 cf::CfGameManager::addAffinity(mActor->mDataIndex,
                                                        res->mDataIndex, 0x14);
                 CCharVoiceMan_EnqueueGaugeResultVoice(mActor, res);
@@ -1361,7 +1361,7 @@ void cf::CfObjectImplPc::dispatchStart(const cf::CBattleStateEntry* param)
     s32 gauge;
     if (mActor->getStatusTable() != 0 && mActor->getStatusTable()->GetSum(0x63, &gauge) != 0 &&
         isBattleEventKind3(param->mId)) {
-        cf::CBattleManager::getInstance()->unk194.addClamped(gauge);
+        cf::CBattleManager::getInstance()->mPartyGauge.addClamped(gauge);
     }
     CfObjectImplMove::dispatchStart(param);
 }

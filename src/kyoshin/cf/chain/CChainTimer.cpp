@@ -1,6 +1,6 @@
 // CChainTimer - chain timer / battle-chain state management.
 //
-// cf::CChainState is the battle manager's chain state (CBattleManager::unk20C8):
+// cf::CChainState is the battle manager's chain state (CBattleManager::mChainState):
 // start/gate/usability checks, the per-frame update (dead-object cleanup and
 // the chain wave) and the chain state machine.
 
@@ -61,11 +61,11 @@ void cf::CChainState::Tmr_Update() {
 
     int changed = 0;
     // Null-preserving base conversion: the retail conditional-addi form.
-    if (lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(field_4)) == 0) {
+    if (isLiveObject(static_cast<cf::CfObjectMove*>(field_4)) == 0) {
         field_4 = 0;
         changed = 1;
     }
-    if (lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(field_8)) == 0) {
+    if (isLiveObject(static_cast<cf::CfObjectMove*>(field_8)) == 0) {
         field_8 = 0;
         changed = 1;
         mWave.clear();

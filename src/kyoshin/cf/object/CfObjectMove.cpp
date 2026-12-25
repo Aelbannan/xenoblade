@@ -375,7 +375,7 @@ int cf::CfObjectMove::isNearCamera() {
                 result = distSq < 3.2399998f;
             } else {
                 f32 dist = 0.4f;
-                if (CamEvtBusyChk() != 0) {
+                if (CamEvtIsBattleType() != 0) {
                     // Retail calls getCamera (0x80082B7C; camera
                     // block at CfGameManager+0xB0). The old func_800821F8
                     // placeholder name was a misattribution: 0x800821F8 is
@@ -534,12 +534,12 @@ void cf::CfObjectMove::moveByController() {
     // Snapshot the position, then let the controller produce this frame's input.
     ml::CVec3 origPos = *getPosVector();
     CActInput* input = mController;
-    input->mField14 = 0.0f;
+    input->mMoveRate = 0.0f;
     input->updateInput();
     f32 angle;
     f32 rate;
-    rate = input->mField14;
-    angle = input->mFieldC;
+    rate = input->mMoveRate;
+    angle = input->mMoveAngle;
     if (cf::CfGameManager::getPlayer(0) == this && isReady() == 0) {
         rate = 0.0f;
         mColi.SetPos(&mPos);
@@ -607,7 +607,7 @@ void cf::CfObjectMove::updatePosition() {
         ml::CVec3 oldPos = mPos;
         moveByController();
         mMoveDelta = mPos - oldPos;
-        mRot.y = mController->mFieldC;
+        mRot.y = mController->mMoveAngle;
     } else {
         mMoveDelta = ml::CVec3::zero;
         mColi.SetPos(&mPos);
@@ -876,7 +876,7 @@ void cf::CfObjectMove::createController(int arg) {
             obj = new (heap) cf::CtrlPad(this, arg);
         }
         if (this->mController != 0) {
-            this->mController->mFieldC = f;
+            this->mController->mMoveAngle = f;
         }
     }
     this->setController(obj);
@@ -1097,7 +1097,7 @@ void cf::CfObjectMove::setRotY(float value) {
     }
     cf::CtrlNpc* moveTarget = static_cast<cf::CtrlNpc*>(moveObj->mController);
     if (moveTarget != 0) {
-        moveTarget->mFieldC = value;
+        moveTarget->mMoveAngle = value;
     }
 }
 } // namespace cf
@@ -1117,7 +1117,7 @@ void cf::CfObjectMove::snapRotY(float value) {
     }
     cf::CtrlNpc* moveTarget = static_cast<cf::CtrlNpc*>(moveObj->mController);
     if (moveTarget != 0) {
-        moveTarget->mFieldC = value;
+        moveTarget->mMoveAngle = value;
     }
 }
 } // namespace cf

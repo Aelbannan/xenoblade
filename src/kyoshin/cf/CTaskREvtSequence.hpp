@@ -27,7 +27,7 @@ void EvtSeqSetBgmGateFlag(int a);
 // (C-linkage, retail unmangled names), CfGameManager helpers, the id getter
 // and the sound-system flag arm.
 int UIBattleHasPendingLoads();
-void gmWalkByMask(u32 mask);
+void gmRemoveByKind(u32 mask);
 // Event-manager readiness check (defined at global scope in CTaskREvent.cpp,
 // so C++ linkage mangles it back to the retail isEventPending__Fv).
 u32 isEventPending();
@@ -364,7 +364,7 @@ const char* evtGetBaseNameAddr();
 
 // ---- Imports for EvtSeqStopSequence (event-sequence teardown / Term body) ----
 class CFileHandle;
-void CTaskGame_resetStream();
+void CTaskGame_closeStream();
 CUIBattleChild* UIBattleCreateVisionMenu();
 
 

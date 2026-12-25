@@ -336,7 +336,7 @@ int CActParamAnim::callAttachFn(u32 sel) {
 u32 CActParamAnim::getAnimChain() {
     CActInput* ptr = owner08;
     if (ptr != NULL) {
-        return ptr->mField18;
+        return ptr->mActionNo;
     }
     return field4B4;
 }
@@ -617,7 +617,7 @@ static inline BOOL isAnimStopped(const CActParamAnim* anim) {
     if (anim->owner08 == NULL) return TRUE;
     f32 speed = anim->field394;
     if (0.0f == speed) return TRUE;
-    return anim->owner08->mField14 * anim->field430 < 0.1f;
+    return anim->owner08->mMoveRate * anim->field430 < 0.1f;
 }
 
 // Per-frame movement-direction update. Zeroes the anim offset triple
@@ -634,7 +634,7 @@ void CActParamAnim::blendAnimHeading() {
     bool suppressed = this->mData.mSubA.mField04.test(0x100000) && !this->mData.mSubA.mField00.test(0x200000);
     if (suppressed) return;
 
-    f32 saved = this->owner08->mFieldC;
+    f32 saved = this->owner08->mMoveAngle;
     if (this->owner08->vfunc10() != 0) {
         // While running, adopt the owner's heading; once stopped fall back
         // to field444 under the hold flag.
@@ -674,8 +674,8 @@ void CActParamAnim::blendAnimHeading() {
         this->field4D4 = 3;
     }
     f32 speed = 0.0f;
-    if (this->owner08->mField14 * this->field430 >= 0.1f) {
-        speed = this->owner08->mField14 * this->field394;
+    if (this->owner08->mMoveRate * this->field430 >= 0.1f) {
+        speed = this->owner08->mMoveRate * this->field394;
     }
     res.x = speed * ml::math::sin(this->field440) * (1000.0f * this->getAnimWalkKmh() / 3600.0f) *
             (this->getAnimPlayRate() * CDeviceVI::getSecPerFrame());
@@ -853,7 +853,7 @@ int CActParamAnim::dispatchAnimSlot(u32 param, u32 arg2) {
 // Start `param` while the anim is running (0x100 data flag set, owner not busy).
 int CActParamAnim::startUnfinishedAnim(u32 param) {
     if (!mData.mSubA.mField00.test(0x100)) return 0;
-    if (!isAnimStopped(this) && (owner08->mField4 & 2) == 0) {
+    if (!isAnimStopped(this) && (owner08->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
@@ -862,7 +862,7 @@ int CActParamAnim::startUnfinishedAnim(u32 param) {
 
 // Start `param` once the anim has stopped, unless the owner is busy.
 int CActParamAnim::startFinishedAnim(u32 param) {
-    if (isAnimStopped(this) && (owner08->mField4 & 2) == 0) {
+    if (isAnimStopped(this) && (owner08->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
@@ -873,7 +873,7 @@ int CActParamAnim::fireAnimParam(u32 param) {
     CActInput* owner = owner08;
     int ok;
     if (owner != 0) {
-        ok = owner->mField4 & 1;
+        ok = owner->mInputFlags & 1;
     } else {
         ok = 0;
     }
@@ -893,7 +893,7 @@ int CActParamAnim::fireAnimParam(u32 param) {
 int CActParamAnim::startOwnerFlag8Anim(u32 param) {
     CActInput* owner = owner08;
     if (owner == 0) return 0;
-    if ((owner->mField4 & 8) != 0) {
+    if ((owner->mInputFlags & 8) != 0) {
         startAnimDual(param);
         return 1;
     }
@@ -912,7 +912,7 @@ int CActParamAnim::startOwnerFlag8Anim(u32 param) {
 int CActParamAnim::startOwnerFlag2Anim(u32 param) {
     CActInput* owner = owner08;
     if (owner == 0) return 0;
-    if ((owner->mField4 & 2) != 0) {
+    if ((owner->mInputFlags & 2) != 0) {
         field4C8 = owner->mField24;
         startAnimDual(param);
         field4C8 = -1;
@@ -932,7 +932,7 @@ void CActParamAnim::clrAnimEff() {
 }
 
 static inline s32 effTimer(const CActParamAnim* anim) {
-    return anim->owner08 != NULL ? anim->owner08->mField18 : anim->field4B4;
+    return anim->owner08 != NULL ? anim->owner08->mActionNo : anim->field4B4;
 }
 
 int CActParamAnim::checkDelayedAnim() {
@@ -943,7 +943,7 @@ int CActParamAnim::checkDelayedAnim() {
         return 1;
     }
     if (mData.getParamRefS16A() < 0) return 0;
-    if (owner08 != NULL && (owner08->mField4 & 2) == 0) return 0;
+    if (owner08 != NULL && (owner08->mInputFlags & 2) == 0) return 0;
     if (effTimer(this) < 7 || effTimer(this) > 0x2F) return 0;
     if (mData.getParamRefS16B() >= 0) {
         f32 time = getAttachedAnimTime();
@@ -962,13 +962,13 @@ int CActParamAnim::checkDelayedAnim() {
 static inline BOOL testOwnerFlag(const CActParamAnim* anim, u32 mask) {
     CActInput* owner = anim->owner08;
     if (owner == NULL) return FALSE;
-    return !isAnimStopped(anim) && (owner->mField4 & mask) != 0;
+    return !isAnimStopped(anim) && (owner->mInputFlags & mask) != 0;
 }
 
 // The startFlag*Anim gates: start `param` when the anim is running and the
 // owner has the given flag set, unless the owner is busy (flag 0x2).
 int CActParamAnim::startFlag2000Anim(u32 param) {
-    if (testOwnerFlag(this, 0x2000) && (owner08->mField4 & 2) == 0) {
+    if (testOwnerFlag(this, 0x2000) && (owner08->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
@@ -976,7 +976,7 @@ int CActParamAnim::startFlag2000Anim(u32 param) {
 }
 
 int CActParamAnim::startFlag0800Anim(u32 param) {
-    if (testOwnerFlag(this, 0x800) && (owner08->mField4 & 2) == 0) {
+    if (testOwnerFlag(this, 0x800) && (owner08->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
@@ -984,7 +984,7 @@ int CActParamAnim::startFlag0800Anim(u32 param) {
 }
 
 int CActParamAnim::startFlag0400Anim(u32 param) {
-    if (testOwnerFlag(this, 0x400) && (owner08->mField4 & 2) == 0) {
+    if (testOwnerFlag(this, 0x400) && (owner08->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
@@ -992,7 +992,7 @@ int CActParamAnim::startFlag0400Anim(u32 param) {
 }
 
 int CActParamAnim::startFlag1000Anim(u32 param) {
-    if (testOwnerFlag(this, 0x1000) && (owner08->mField4 & 2) == 0) {
+    if (testOwnerFlag(this, 0x1000) && (owner08->mInputFlags & 2) == 0) {
         startAnimDual(param);
         return 1;
     }
@@ -1365,7 +1365,7 @@ int CActParamAnim::fireTimerGate(u32 param, s32 val) {
         }
         return 0;
     }
-    if (val == (s32)owner08->mField18) {
+    if (val == (s32)owner08->mActionNo) {
         startAnimDual(param);
         return 1;
     }
@@ -1490,7 +1490,7 @@ int CActParamAnim::isSpeedInRange() {
     if (owner == NULL) return 0;
     f32 animSpeed = anim->field394;
     if (0.0f == animSpeed) return 0;
-    f32 val = owner->mField14 * anim->field430;
+    f32 val = owner->mMoveRate * anim->field430;
     int result = 0;
     if (val <= anim->field434 && val >= 0.1f) {
         result = 1;
@@ -1503,7 +1503,7 @@ int CActParamAnim::isSpeedAbove() {
     if (owner == NULL) return 0;
     f32 animSpeed = field394;
     if (0.0f == animSpeed) return 0;
-    f32 val = owner->mField14 * field430;
+    f32 val = owner->mMoveRate * field430;
     // 1 while val exceeds the upper bound (mirror of isSpeedInRange's first condition).
     return val > field434 ? 1 : 0;
 }
@@ -1535,7 +1535,7 @@ int CActParamAnim::isSpeedBelow() {
     if (owner == NULL) return 1;
     f32 animSpeed = anim->field394;
     if (0.0f == animSpeed) return 1;
-    f32 val = owner->mField14 * anim->field430;
+    f32 val = owner->mMoveRate * anim->field430;
     // 1 while val is below the lower bound (mirror of isSpeedInRange's second condition).
     return val < 0.1f ? 1 : 0;
 }
@@ -1596,13 +1596,13 @@ void CActParamAnim::steerAnimHead() {
                 angle = getTurnTarget();
             } else if (!isSpeedBelow()) {
                 // Turn toward the owner's heading.
-                f32 diff = wrapAnglePi(getAnimOwner()->getField10() - getTurnTarget());
+                f32 diff = wrapAnglePi(getAnimOwner()->getFaceAngle() - getTurnTarget());
                 if (diff > step) {
                     field444 = wrapAnglePi(getTurnTarget() + step);
                 } else if (diff < -step) {
                     field444 = wrapAnglePi(getTurnTarget() - step);
                 } else {
-                    field444 = wrapAnglePi(getAnimOwner()->getField10());
+                    field444 = wrapAnglePi(getAnimOwner()->getFaceAngle());
                     field0C.reset(0x1000000);
                 }
                 field440 = getTurnTarget();
@@ -1991,7 +1991,7 @@ u32 CActParamAnim::getAnimTick() const {
         return field4C4;
     CActInput* ptr = owner08;
     if (ptr != 0)
-        return ptr->mField18;
+        return ptr->mActionNo;
     return field4B4;
 }
 

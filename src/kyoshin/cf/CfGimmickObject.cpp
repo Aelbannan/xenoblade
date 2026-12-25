@@ -967,7 +967,7 @@ void cf::CfGimmickObject::applyClearType(u8 clearType) {
 
 // Counts the enemies of a group.
 static int countGroupEnemies(u32 id) {
-    reslist<cf::CfObject*>* list = getReslistB48();
+    reslist<cf::CfObject*>* list = getEneObjList();
     int count = 0;
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(*it);
@@ -1000,7 +1000,7 @@ int cf::CfGimmickObject::fightEneGroups(u16* ids) {
                 this->mDeadEneBits = 0;
                 return 0;
             }
-            reslist<cf::CfObject*>* list = getReslistB48();
+            reslist<cf::CfObject*>* list = getEneObjList();
             reslist<cf::CfObject*>::iterator it = list->begin();
             int remaining = this->mEneLeft;
             for (; it != list->end(); ++it) {
@@ -1306,7 +1306,7 @@ int cf::CfGimmickObject::waitStep4() {
                                                      &mPos) != 0)
                 result = 0;
         } else if (mode & 0xC0) {
-            reslist<cf::CfObject*>* list = getReslistB48();
+            reslist<cf::CfObject*>* list = getEneObjList();
             for (_reslist_node<cf::CfObject*>* n = list->mStartNodePtr->mNext; n != list->mStartNodePtr; n = n->mNext) {
                 if (gGimmickCheckers[mClCollider.kind](&mClCollider, n->mItem->getPosVector(),
                                                          &mPos) != 0) {
@@ -1334,7 +1334,7 @@ int cf::CfGimmickObject::waitStep4() {
                 }
             }
         } else if (gGimmickPartyFlags & 0x4) {
-            reslist<cf::CfObject*>* list = getReslistB68();
+            reslist<cf::CfObject*>* list = getNpcObjList();
             for (_reslist_node<cf::CfObject*>* n = list->mStartNodePtr->mNext; n != list->mStartNodePtr; n = n->mNext) {
                 if (gGimmickCheckers[mClCollider.kind](&mClCollider, n->mItem->getPosVector(),
                                                          &mPos) != 0) {
@@ -1414,7 +1414,7 @@ int cf::CfGimmickObject::waitStep4() {
                 if ((id = mStep3EneIds[i]) != 0) {
                     int count = 0;
                     cf::CfObjectActor* base;
-                    _reslist_node<cf::CfObject*>* head = getReslistB48()->mStartNodePtr;
+                    _reslist_node<cf::CfObject*>* head = getEneObjList()->mStartNodePtr;
                     for (_reslist_node<cf::CfObject*>* n = head->mNext; n != head; n = n->mNext) {
                         base = static_cast<cf::CfObjectActor*>(n->mItem);
                         if (base->mGroupId >> 4 == id) {

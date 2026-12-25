@@ -39,14 +39,14 @@ void cf::CChainMember::Clear() {
 
 
 // Removes from @p chainList every actor whose referenced object is dead
-// (lookupWorkAtAddr), calling vtable[5] and shifting the array down.
+// (isLiveObject), calling vtable[5] and shifting the array down.
 void cf::CChainMember::SweepDead() {
     cf::CChainActor** p;
     int i = 0;
     while (i < (int)mCount) {
         p = &mActors[i];
         cf::CfObjectActor* obj0 = (*p)->unk0;
-        if (lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(obj0)) == 0) {
+        if (isLiveObject(static_cast<cf::CfObjectMove*>(obj0)) == 0) {
             cf::CChainActor* actor = *p;
             actor->detach();
             if ((int)mCount - i - 1 > 0) {

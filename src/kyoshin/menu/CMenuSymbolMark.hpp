@@ -113,10 +113,10 @@ private:
     u32 mMarkerRows[0x80]; // 0x298 rows of mMarkerFP whose conditions hold
     u32 mMarkerRowCount; // 0x498
     float mMarkerTimer; // 0x49C frames since the last rebuild
-    u32 mArray4A0[0x80]; // 0x4A0 handles of the getReslistB68 objects
+    u32 mArray4A0[0x80]; // 0x4A0 handles of the getNpcObjList objects
     u32 mIdsACount; // 0x6A0 (entries used in mArray4A0)
     float mIdsATimer; // 0x6A4 frames since the last rebuild
-    u32 mArray6A8[0x80]; // 0x6A8 handles of the getReslistBC8 points in view
+    u32 mArray6A8[0x80]; // 0x6A8 handles of the getAreaObjList points in view
     u32 mIdsBCount; // 0x8A8 (entries used in mArray6A8)
     float mIdsBTimer; // 0x8AC frames since the last rebuild
     CArrow3D* mRenderItem; // 0x8B0

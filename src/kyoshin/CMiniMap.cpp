@@ -392,7 +392,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
         bool found = false;
         switch (mRowTypes[i]) {
         case 1: {
-            reslist<cf::CfObject*>* list = getReslistB68();
+            reslist<cf::CfObject*>* list = getNpcObjList();
             for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                 cf::CfObject* obj = *it;
                 if (id != obj->mDataIndex) continue;
@@ -415,7 +415,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             break;
         }
         case 2: {
-            reslist<cf::CfObject*>* list = getReslistBC8();
+            reslist<cf::CfObject*>* list = getAreaObjList();
             for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                 cf::CfObject* obj = *it;
                 if (!(obj->mKindFlags & cf::CfObject::KIND_POINT) && !(obj->mKindFlags & cf::CfObject::KIND_ATTR)) continue;
@@ -993,7 +993,7 @@ void CMiniMap::UpdateMapIcons() {
                 ml::CVec3 diff(0.0f, 0.0f, 0.0f);
                 switch (type) {
                 case 1: {
-                    reslist<cf::CfObject*>* list = prepareReslistArg(1);
+                    reslist<cf::CfObject*>* list = findAttrAreas(1);
                     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         cf::CfObject* o = *it;
                         if (MiniMapIsOnPlayerFloor(o->getPosVector()->y)) {
@@ -1042,7 +1042,7 @@ void CMiniMap::UpdateMapIcons() {
                     break;
                 }
                 case 3: {
-                    reslist<cf::CfObject*>* list = getReslistBC8();
+                    reslist<cf::CfObject*>* list = getAreaObjList();
                     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         cf::CfObject* o = *it;
                         if (!(o->mKindFlags & cf::CfObject::KIND_POINT) && !(o->mKindFlags & cf::CfObject::KIND_ATTR)) continue;
@@ -1056,7 +1056,7 @@ void CMiniMap::UpdateMapIcons() {
                     break;
                 }
                 case 4: {
-                    reslist<cf::CfObject*>* list = getReslistB68();
+                    reslist<cf::CfObject*>* list = getNpcObjList();
                     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         cf::CfObject* o = *it;
                         if (id != o->mDataIndex) continue;
@@ -1069,7 +1069,7 @@ void CMiniMap::UpdateMapIcons() {
                     break;
                 }
                 case 5: {
-                    reslist<cf::CfObject*>* list = getReslistB68();
+                    reslist<cf::CfObject*>* list = getNpcObjList();
                     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         cf::CfObject* o = *it;
                         if (id != o->mDataIndex) continue;
@@ -1276,7 +1276,7 @@ void CMiniMap::UpdateMapIcons() {
     }
 
     // Map jumps.
-    reslist<cf::CfObject*>* jumps = prepareReslistC28();
+    reslist<cf::CfObject*>* jumps = findJumpAreas();
     for (reslist<cf::CfObject*>::iterator it = jumps->begin(); it != jumps->end(); ++it) {
         cf::CfObject* o = *it;
         if (!MiniMapIsOnPlayerFloor(o->getPosVector()->y)) continue;

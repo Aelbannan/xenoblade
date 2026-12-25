@@ -94,25 +94,25 @@ public:
     virtual void menuComboSweep();                                         // 0xB4
     virtual void artsWindowDispatch();                                     // 0xB8
 
-    // Pad-flag bit queries over mField2C.
-    virtual int vfunc18() { return (mField2C >> 8) & 1; }
-    virtual int vfunc1C() { return (mField2C >> 9) & 1; }
-    virtual int vfunc20() { return (mField2C >> 10) & 1; }
-    virtual int vfunc24() { return (mField2C >> 11) & 1; }
-    virtual int vfunc28() { return (mField2C >> 12) & 1; }
-    virtual int vfunc2C() { return (mField2C >> 13) & 1; }
-    virtual int vfunc30() { return (mField2C >> 14) & 1; }
-    virtual int vfunc34() { return (mField2C >> 15) & 1; }
-    virtual int vfunc38() { return (mField2C >> 16) & 1; }
+    // Pad-flag bit queries over mCtrlFlags.
+    virtual int vfunc18() { return (mCtrlFlags >> 8) & 1; }
+    virtual int vfunc1C() { return (mCtrlFlags >> 9) & 1; }
+    virtual int vfunc20() { return (mCtrlFlags >> 10) & 1; }
+    virtual int vfunc24() { return (mCtrlFlags >> 11) & 1; }
+    virtual int vfunc28() { return (mCtrlFlags >> 12) & 1; }
+    virtual int vfunc2C() { return (mCtrlFlags >> 13) & 1; }
+    virtual int vfunc30() { return (mCtrlFlags >> 14) & 1; }
+    virtual int vfunc34() { return (mCtrlFlags >> 15) & 1; }
+    virtual int vfunc38() { return (mCtrlFlags >> 16) & 1; }
     // Takes a new slot (0xBC) instead of overriding CActInput's 0x3C query, which
     // CtrlRemote leaves at its default.
-    virtual int vfuncBC() { return (mField2C >> 17) & 1; }
-    virtual int vfunc40() { return (mField2C >> 18) & 1; }
-    virtual int vfunc44() { return (mField2C >> 19) & 1; }
-    virtual int vfunc48() { return (mField2C >> 20) & 1; }
-    virtual int vfunc4C() { return (mField2C >> 21) & 1; }
-    virtual int vfunc50() { return (mField2C >> 22) & 1; }
-    virtual int vfunc54() { return (mField2C >> 23) & 1; }
+    virtual int vfuncBC() { return (mCtrlFlags >> 17) & 1; }
+    virtual int vfunc40() { return (mCtrlFlags >> 18) & 1; }
+    virtual int vfunc44() { return (mCtrlFlags >> 19) & 1; }
+    virtual int vfunc48() { return (mCtrlFlags >> 20) & 1; }
+    virtual int vfunc4C() { return (mCtrlFlags >> 21) & 1; }
+    virtual int vfunc50() { return (mCtrlFlags >> 22) & 1; }
+    virtual int vfunc54() { return (mCtrlFlags >> 23) & 1; }
 
     // name-guess: no copy survives in retail. Their constants come before
     // updateInput's in .sdata2, so they were defined ahead of it.

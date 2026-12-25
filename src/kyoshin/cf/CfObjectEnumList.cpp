@@ -161,7 +161,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
 
     if (flags & 1) {
         getInstance();
-        object = resetMgrReslist();
+        object = gmFirstObject();
         while (object != 0) {
             bool rejected = false;
             if (!(options & 1) && !object->isReady()) {
@@ -180,12 +180,12 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             }
             if (rejected) {
                 getInstance();
-                object = gmInsertObject(object);
+                object = gmNextObject(object);
                 continue;
             }
             addObject(object);
             getInstance();
-            object = gmInsertObject(object);
+            object = gmNextObject(object);
         }
         return;
     } else if (flags & 4) {
@@ -209,7 +209,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         flags &= ~0x40000u;
     } else if (flags & 0x20) {
         getInstance();
-        object = firstReslistB28();
+        object = firstPcObject();
         while (object != 0) {
             bool rejected = false;
             cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
@@ -243,12 +243,12 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             }
             if (rejected) {
                 getInstance();
-                object = nextReslistB28(object);
+                object = nextPcObject(object);
                 continue;
             }
             addObject(object);
             getInstance();
-            object = nextReslistB28(object);
+            object = nextPcObject(object);
         }
         flags &= ~0x20u;
     } else if (flags & 0x100000) {
@@ -265,7 +265,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         flags &= ~0x200000u;
     } else if (flags & 8) {
         getInstance();
-        object = firstReslistBA8();
+        object = firstMapObject();
         while (object != 0) {
             bool rejected = false;
             if (!(object->mKindFlags & cf::CfObject::KIND_MAP)) {
@@ -274,7 +274,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             ENUM_BASIC_FILTERS(rejected, object, options, 0.0f);
             if (rejected) {
                 getInstance();
-                object = insertReslistBA8(object);
+                object = nextMapObject(object);
                 continue;
             }
             addObject(object);
@@ -283,7 +283,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
         flags &= ~8u;
     } else if (flags & 0x100) {
         getInstance();
-        object = firstReslistB48();
+        object = firstEneObject();
         while (object != 0) {
             bool rejected = false;
             cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
@@ -334,17 +334,17 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             }
             if (rejected) {
                 getInstance();
-                object = nextReslistB48(object);
+                object = nextEneObject(object);
                 continue;
             }
             addObject(object);
             getInstance();
-            object = nextReslistB48(object);
+            object = nextEneObject(object);
         }
         flags &= ~0x100u;
     } else if (flags & 0x400000) {
         getInstance();
-        object = firstReslistB48();
+        object = firstEneObject();
         while (object != 0) {
             bool rejected = false;
             cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
@@ -371,17 +371,17 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             }
             if (rejected) {
                 getInstance();
-                object = nextReslistB48(object);
+                object = nextEneObject(object);
                 continue;
             }
             addObject(object);
             getInstance();
-            object = nextReslistB48(object);
+            object = nextEneObject(object);
         }
         flags &= ~0x400000u;
     } else if (flags & 0x200) {
         getInstance();
-        object = firstReslistB68();
+        object = firstNpcObject();
         while (object != 0) {
             bool rejected = false;
             cf::CfObjectMove* move =
@@ -399,17 +399,17 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             }
             if (rejected) {
                 getInstance();
-                object = insertReslistB68(object);
+                object = nextNpcObject(object);
                 continue;
             }
             addObject(object);
             getInstance();
-            object = insertReslistB68(object);
+            object = nextNpcObject(object);
         }
         flags &= ~0x200u;
     } else if (flags & 0x400) {
         getInstance();
-        object = firstReslistB88();
+        object = firstObjKindObject();
         while (object != 0) {
             bool rejected = false;
             if (!(object->mKindFlags & cf::CfObject::KIND_OBJ)) {
@@ -418,16 +418,16 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             ENUM_BASIC_FILTERS(rejected, object, options, 0.0f);
             if (rejected) {
                 getInstance();
-                object = insertReslistB88(object);
+                object = nextObjKindObject(object);
                 continue;
             }
             addObject(object);
             getInstance();
-            object = insertReslistB88(object);
+            object = nextObjKindObject(object);
         }
 
         getInstance();
-        object = firstReslistB48();
+        object = firstEneObject();
         while (object != 0) {
             bool rejected = false;
             cf::CfObjectActor* actor = MapFx_ResolveOwner(object);
@@ -447,17 +447,17 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             }
             if (rejected) {
                 getInstance();
-                object = nextReslistB48(object);
+                object = nextEneObject(object);
                 continue;
             }
             addObject(object);
             getInstance();
-            object = nextReslistB48(object);
+            object = nextEneObject(object);
         }
         flags &= ~0x400u;
     } else if (flags & 0x80000) {
         getInstance();
-        object = firstReslistBE8();
+        object = firstEffectObject();
         while (object != 0) {
             bool rejected = false;
             if (!(object->mKindFlags & cf::CfObject::KIND_EFFECT)) {
@@ -466,17 +466,17 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             ENUM_BASIC_FILTERS(rejected, object, options, 0.0f);
             if (rejected) {
                 getInstance();
-                object = nextReslistBE8(object);
+                object = nextEffectObject(object);
                 continue;
             }
             addObject(object);
             getInstance();
-            object = nextReslistBE8(object);
+            object = nextEffectObject(object);
         }
         flags &= ~0x80000u;
     } else if (flags & 0x800) {
         getInstance();
-        object = firstReslistBC8();
+        object = firstAreaObject();
         while (object != 0) {
             bool rejected = false;
             if (!(object->mKindFlags & cf::CfObject::KIND_POINT) &&
@@ -491,7 +491,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             if (!rejected) {
                 bool unavailable = getGameFlag(FLAG_TUTORIAL_MAP) == 0;
                 if (unavailable) {
-                    cf::CfObjectColl* coll = CollObjHasFlag64Bit15(object);
+                    cf::CfObjectColl* coll = toCollObject(object);
                     if (coll != 0 && coll->getKind() == 6) {
                         rejected = true;
                     }
@@ -499,17 +499,17 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             }
             if (rejected) {
                 getInstance();
-                object = insertReslistBC8(object);
+                object = nextAreaObject(object);
                 continue;
             }
             addObject(object);
             getInstance();
-            object = insertReslistBC8(object);
+            object = nextAreaObject(object);
         }
         flags &= ~0x800u;
     } else if (flags & 0x1000) {
         getInstance();
-        object = firstReslistC08();
+        object = firstTboxObject();
         while (object != 0) {
             bool rejected = false;
             if (!(object->mKindFlags & cf::CfObject::KIND_TBOX)) {
@@ -518,12 +518,12 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             ENUM_BASIC_FILTERS(rejected, object, options, 0.0f);
             if (rejected) {
                 getInstance();
-                object = insertReslistC08(object);
+                object = nextTboxObject(object);
                 continue;
             }
             addObject(object);
             getInstance();
-            object = insertReslistC08(object);
+            object = nextTboxObject(object);
         }
         flags &= ~0x1000u;
     } else if (flags & 0x4000) {

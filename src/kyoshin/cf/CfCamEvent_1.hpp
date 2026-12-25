@@ -15,17 +15,17 @@ namespace cf { class CfObjectMove; }
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 
 
-// Cam data table stored at the global cfCamEventDataTable / 0x80570C90.
+// One row of the camera table, with the columns named at the members.
 struct CfCamDataTable {
-    u16 h00;   // 0x00
-    u16 h02;
-    u16 h04;
-    u16 h06;
-    u16 h08;
-    u16 h0A;
-    u16 h0C;
-    u16 h0E;
-    u16 h10;
+    u16 mCamMove; // 0x00 cammove
+    u16 mCamAttr; // 0x02 camATR
+    u16 mColType; // 0x04 coltype
+    u16 mTime; // 0x06 time
+    u16 mPath; // 0x08 path
+    u16 mStartPosType; // 0x0A s_ofspostype
+    u16 mStartLookType; // 0x0C s_ofslooktype
+    u16 mEndPosType; // 0x0E e_ofspostype
+    u16 mEndLookType; // 0x10 e_ofslooktype
     f32 mStartFov; // 0x14 - s_fov
     f32 mEndFov;   // 0x18 - e_fov
     ml::CVec3 sPos;    // 0x1C - s_posx/y/z columns (x0.01)

@@ -384,7 +384,7 @@ void CGimmickGlobal::updateGlobal() {
     } else {
         clearFlag(0x10);
         updateGimmicks();
-        if (CamEvtGetFl46()) {
+        if (CamEvtIsResetPending()) {
             setFlag(0x000C0042);
             setFlag(0x001E0000);
             if (isFlag(0x00400000)) {
@@ -441,7 +441,7 @@ void CGimmickGlobal::setVisionResumeDist(f32 value) {
             return;
         clearFlag(0x20);
     }
-    reslist<cf::CfObject*>* list = getReslistB48();
+    reslist<cf::CfObject*>* list = getEneObjList();
     cf::CfObjectActor* obj;
     reslist<cf::CfObject*>::iterator it = list->begin();
     while (it != list->end()) {

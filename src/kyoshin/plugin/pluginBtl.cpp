@@ -286,7 +286,7 @@ int setPTG(VMThread* pThread) {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if (bm != 0) {
         bm = cf::CBattleManager::getInstance();
-        bm->unk194.setClamped(ptg);
+        bm->mPartyGauge.setClamped(ptg);
     }
     return 0;
 }
@@ -296,7 +296,7 @@ int getPTG(VMThread* pThread) {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if (bm != 0) {
         bm = cf::CBattleManager::getInstance();
-        ptg = bm->unk194.gaugeValue;
+        ptg = bm->mPartyGauge.gaugeValue;
     }
     VMArg arg;
     arg.type = 3;

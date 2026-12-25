@@ -341,7 +341,7 @@ void CVision::openVisionForPairs() {
     bool atBase = (0.0f == this->field_2619C);
     if (atBase) {
         mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
-        CTaskGame_openVision(1, 0x12f, 0.9f, (u32)mem, 2, 1);
+        CTaskGame_playVoice(1, 0x12f, 0.9f, (u32)mem, 2, 1);
     }
     if (isStateTimeReached(0.0f)) {
         CBattleManager::getInstance()->refreshBattleActors(0.5f, 3);
@@ -396,7 +396,7 @@ void CVision::runVisionIdleWindows() {
     if (atBase) {
         this->createVisionEffect(3);
         mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
-        CTaskGame_openVision(1, 0x130, 0.9f, (u32)mem, 2, 1);
+        CTaskGame_playVoice(1, 0x130, 0.9f, (u32)mem, 2, 1);
     }
     if (isStateTimeReached(0.5f)) {
         cf::CfGameManager::createFollowCamera(0, 0, 0);
@@ -897,7 +897,7 @@ int CVision::tryEngageVisionCutscene(cf::CfObjectActor* obj, cf::CActorMove* mov
     if (CBattleManager::getInstance()->isChainActive()) {
         return 0;
     }
-    if (CBattleManager::getInstance()->unk20C8.field_0 != 0) {
+    if (CBattleManager::getInstance()->mChainState.field_0 != 0) {
         return 0;
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000) ||
@@ -1403,14 +1403,14 @@ void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf
         slot->mFlags |= 0x1;
         restartVisionSlots(1);
         slot->reset();
-        CBattleManager::getInstance()->unk194.addClamped(0);
+        CBattleManager::getInstance()->mPartyGauge.addClamped(0);
         CBattleManager::getInstance()->func_800F3970(fu, 0, 0x17, 0);
         engaged = 1;
     case 4:
         slot->mFlags = (slot->mFlags | 0x2) & ~0x40;
         restartVisionSlots(2);
         if (engaged == 0) {
-            CBattleManager::getInstance()->unk194.addClamped(0);
+            CBattleManager::getInstance()->mPartyGauge.addClamped(0);
             CBattleManager::getInstance()->func_800F3970(fu, 0, 0x18, 0);
             engaged = 1;
         }
@@ -1418,7 +1418,7 @@ void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf
         slot->mFlags = (slot->mFlags | 0x4) & ~0x80;
         restartVisionSlots(4);
         if (engaged == 0) {
-            CBattleManager::getInstance()->unk194.addClamped(0);
+            CBattleManager::getInstance()->mPartyGauge.addClamped(0);
             CBattleManager::getInstance()->func_800F3970(fu, 0, 0x19, 0);
             engaged = 1;
         }
@@ -1436,7 +1436,7 @@ void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf
             slot->mFlags &= ~0x400;
         }
         if (engaged == 0) {
-            CBattleManager::getInstance()->unk194.addClamped(0);
+            CBattleManager::getInstance()->mPartyGauge.addClamped(0);
             CBattleManager::getInstance()->func_800F3970(fu, 0, 0x1a, 0);
             engaged = 1;
         }
@@ -1447,7 +1447,7 @@ void CVision::routeVisionSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf
         slot->mFlags = ((slot->mFlags | 0x10) & ~0x200) | 0x4000;
         restartVisionSlots(0x10);
         if (engaged == 0) {
-            CBattleManager::getInstance()->unk194.addClamped(0);
+            CBattleManager::getInstance()->mPartyGauge.addClamped(0);
             CBattleManager::getInstance()->func_800F3970(fu, 0, 0x1b, 0);
         }
         {

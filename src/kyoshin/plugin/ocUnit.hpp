@@ -16,7 +16,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-#include "kyoshin/cf/object/CfObjectColl.hpp"  // CfObjectColl::loadResourceTimed
+#include "kyoshin/cf/object/CfObjectColl.hpp"  // CfObjectColl::hitTest
 
 // Moves an object to pos with the given angle, relative to its move object.
 // Also defined in CfObjectColl.cpp.

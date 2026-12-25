@@ -1709,8 +1709,8 @@ int attr(VMThread* pThread, int handle, int retType) {
     int param = vmArgIntGet(3, ptr2);
     cf::CfObject* battleMgr = cf::CfGameManager::createCollisionArea();
     if (battleMgr) {
-        static_cast<cf::CfObjectColl*>(battleMgr)->field_0x94 = 5;
-        static_cast<cf::CfObjectColl*>(battleMgr)->storeResIdRaw((u16)param);
+        static_cast<cf::CfObjectColl*>(battleMgr)->mAreaType = 5;
+        static_cast<cf::CfObjectColl*>(battleMgr)->setAttrId((u16)param);
         battleMgr->setVisible(0);
     }
     if (!battleMgr) {
@@ -1771,7 +1771,7 @@ int setSize(VMThread* pThread, int handle) {
         ml::CVec3 target;
         target = *pos;
         target.y += fDistY;
-        static_cast<cf::CfObjectColl*>(obj)->setupVecsState5(pos, &target, fDistX);
+        static_cast<cf::CfObjectColl*>(obj)->setupAttr(pos, &target, fDistX);
     }
     return 0;
 }
@@ -1803,7 +1803,7 @@ int setBox(VMThread* pThread, int handle) {
         pos.x = fx;
         pos.y = fy;
         pos.z = fz;
-        static_cast<cf::CfObjectColl*>(obj)->setupRotBoxState5(moveObj, &pos, fAngle * ml::deg2rad);
+        static_cast<cf::CfObjectColl*>(obj)->setupAttrBox(moveObj, &pos, fAngle * ml::deg2rad);
     }
     return 0;
 }
@@ -1829,7 +1829,7 @@ int inside(VMThread* pThread, int handle) {
     cf::CfObjectColl* coll = static_cast<cf::CfObjectColl*>(ArtsSelect_Lookup(ctx, handle));
     int ok = 0;
     if (target != 0) {
-        ok = coll->loadResourceTimed(target, (ml::CVec3*)0,
+        ok = coll->hitTest(target, (ml::CVec3*)0,
                            0.0f);
         // When the target is an embedded move object, gate on the game state.
         if (ok != 0 && (target->mKindFlags & cf::CfObject::KIND_PC)) {
@@ -1869,7 +1869,7 @@ int insideNormal(VMThread* pThread, int handle) {
     cf::CfObjectColl* coll = static_cast<cf::CfObjectColl*>(ArtsSelect_Lookup(ctx, handle));
     int ok = 0;
     if (target != 0) {
-        ok = coll->loadResourceTimed(target, (ml::CVec3*)0,
+        ok = coll->hitTest(target, (ml::CVec3*)0,
                            0.0f);
         if (!(target->mKindFlags & cf::CfObject::KIND_PC)) {
             ok = 0;

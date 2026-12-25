@@ -404,13 +404,13 @@ void CfObjectEff::createEffect() {
     if (bdat == 0) bdat = CfRes_findKypEntryA(source);
     if (bdat != 0 && &gEffectSystem != nullptr) {
         // Drop dead partner objects before creating the effect.
-        if (this->mCaster != 0 && lookupWorkAtAddr(this->mCaster) == 0) {
+        if (this->mCaster != 0 && isLiveObject(this->mCaster) == 0) {
             this->mCaster = 0;
             this->mObjectFlags |= OBJ_REMOVE;
             this->field_0x8E++;
             return;
         }
-        if (this->mTargetObject != 0 && lookupWorkAtAddr(this->mTargetObject) == 0) {
+        if (this->mTargetObject != 0 && isLiveObject(this->mTargetObject) == 0) {
             this->mTargetObject = 0;
             this->mObjectFlags |= OBJ_REMOVE;
             this->field_0x8E++;
@@ -473,7 +473,7 @@ void CfObjectEff::update() {
             mSchedule->field_0x00.b14 = status;
         }
     }
-    if (mTargetObject != nullptr && lookupWorkAtAddr(mTargetObject) == 0) {
+    if (mTargetObject != nullptr && isLiveObject(mTargetObject) == 0) {
         mTargetObject = nullptr;
         if (mSchedule != nullptr) {
             mSchedule->field_0x18 = nullptr;
@@ -563,10 +563,10 @@ void cf::CfObjectEff::OnScheduleDelete(CSchedule* arg) {
     }
     if (this->mCaster != nullptr &&
         arg->field_0x14 != 0 &&
-        lookupWorkAtAddr(this->mCaster) != 0) {
+        isLiveObject(this->mCaster) != 0) {
         this->mCaster->removeEffect(this);
     }
-    if (this->mTargetObject != nullptr && lookupWorkAtAddr(this->mTargetObject) != 0) {
+    if (this->mTargetObject != nullptr && isLiveObject(this->mTargetObject) != 0) {
         this->mTargetObject->removeEffect(this);
     }
     this->mSchedule = nullptr;

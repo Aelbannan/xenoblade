@@ -22,16 +22,16 @@
 class CScn;
 
 // Tuning tables and shared camera state, defined in CfCam.cpp. The names are descriptive guesses.
-extern float cfCamTuneRatesA[5];
-extern float cfCamTuneRatesB[5];
-extern float cfCamTuneRatesC[5];
+extern float cfCamYawSpeeds[5];
+extern float cfCamPitchSpeeds[5];
+extern float cfCamZoomSpeeds[5];
 extern float cfCamFollowDistance;
 extern float cfCamFollowDistanceMirror;
 extern ml::CVec3 cfCamFollowRelativePos;       // x: pitch, y: yaw
 extern ml::CVec3 cfCamFollowRelativePosMirror; // only x is used
 extern ml::CVec3 cfCamProbeVec;                // hit position of the last probe
 extern ml::CVec3 cfCamProbeNormal;             // hit normal of the last probe
-extern ml::CVec3 cfCamTuneScaledVec;
+extern ml::CVec3 cfCamLookatOffset;
 extern ml::CVec3 sCameraDefaults;              // default look-at offset
 extern ml::CVec3 cfCamDebugVecA;
 extern ml::CVec3 cfCamDebugVecB;

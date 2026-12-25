@@ -270,7 +270,7 @@ struct CMCCrystalProb {
 };
 
 
-// CTaskGame_openVision is owned by kyoshin/CTaskGame.hpp (single unified decl).
+// CTaskGame_playVoice is owned by kyoshin/CTaskGame.hpp (single unified decl).
 
 // C-linkage helpers for the cylinder-count finalize (CModelDispMakeCrystal::FinalizeCylCount):
 // item-step-list setup and scrollbar refresh.

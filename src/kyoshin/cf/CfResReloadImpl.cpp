@@ -279,7 +279,7 @@ void cf::CfResReloadImpl::runReloadDrive() {
             }
         }
     }
-    if (evtTypeSlot7E(mObject) != 0) {
+    if (isNamedEneObject(mObject) != 0) {
         if (found == 0) {
             maybeNullThenFlag(1);
         }
@@ -325,7 +325,7 @@ void cf::CfResReloadImpl::advanceReload() {
     if (f64 & 0x4) {
         ok = 0;
         if (gmPauseFlags & 0x10) {
-            if (evtTypeSlot7E(mObject) == 0) {
+            if (isNamedEneObject(mObject) == 0) {
                 ok = 1;
             }
         }

@@ -22,7 +22,7 @@ public:
     virtual void CfGimmick_Update();                // +0x10
     virtual void CfGimmick_UpdateColliderMatrix();  // +0x20
 
-    void setLiftAtB(int atB);
+    void setLiftAtB(int atB); // name-guess: script setElvGim
     void updateMarkers();
 
     // Motion states (dispatched through sStateFuncs by mState).

@@ -13,7 +13,7 @@ int voice_play(VMThread* pThread) {
     int charId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int voiceId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
 
-    reslist<cf::CfObject*>* list = getListB28();
+    reslist<cf::CfObject*>* list = getPcObjList();
 
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectPc* pc = static_cast<cf::CfObjectPc*>(*it);

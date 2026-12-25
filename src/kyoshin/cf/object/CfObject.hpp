@@ -20,7 +20,7 @@ namespace cf {
     //size: 0x90
     class CfObject : public CObjectParam {
     public:
-        // Kinds of objects, the low half of mKindFlags. UnkClass_805764CC::spawnMaskedObject
+        // Kinds of objects, the low half of mKindFlags. UnkClass_805764CC::createObject
         // makes one class for each; the names are what the scripts call them
         // (plugin/ocUnit.cpp isPC, isENE, isNPC, getTargetOC).
         enum ObjectKind {

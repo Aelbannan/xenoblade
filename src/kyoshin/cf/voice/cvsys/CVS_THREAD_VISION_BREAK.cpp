@@ -62,7 +62,7 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
     }
 
     // Iterate through the global object list, processing voice handles.
-    list = getListB28();
+    list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObject* obj = *it;
         // MapFx_ResolveOwner returns a cf::CfObjectActor*, and the CCharVoice is embedded at +0x3E9C.

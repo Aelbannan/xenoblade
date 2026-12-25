@@ -132,7 +132,7 @@ void CPartyStateWin::TeardownWindow() {
         WORK_ID wid = thread->mWorkID;
         CTaskGame* game = CTaskGame::getInstance();
         // +0x6C is the parent process passed to the CTaskGame ctor.
-        static_cast<CProc*>(game->unk6C)->pssDetachView(wid);
+        static_cast<CProc*>(game->mThread)->pssDetachView(wid);
         mWork14->wkSetEvent(CWorkThread::EVT_NONE);
         mWork14 = 0;
     }

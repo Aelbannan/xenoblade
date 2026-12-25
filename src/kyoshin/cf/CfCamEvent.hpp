@@ -51,9 +51,7 @@ public:
     virtual void setLookat(CfCamEvent* cam, const ml::CVec3* lookat);
 };
 
-// Event camera pose (0x34 bytes at CfCamEvent+0x25C). Retail addresses all
-// of it relative to the block's own base, so it is a sub-object rather than
-// loose CfCamEvent fields.
+// Pose of an event camera. Retail addresses all of it relative to its own base, so it is a struct of its own.
 struct CfCamEventState {
     ml::CVec3 dir;      // 0x00 - direction (pitch, yaw, roll)
     ml::CVec3 lookat;   // 0x0C - current lookat target
@@ -64,10 +62,8 @@ struct CfCamEventState {
     u8 unk30[4];        // 0x30
 };
 
-// Scripted event camera (0x298). Retail vtable __vt__Q22cf10CfCamEvent is
-// emitted in CfCamEvent.o; the dtor and isEventCam are inline (weak tail of
-// CfCamEvent.o). Position/direction/lookat edits go through the
-// CfCamIntf selected by mType (8 lookat, 9 direction, 10 target).
+// Scripted event camera. Changes of position, direction and look-at point go through the CfCamIntf selected by
+// mType (8 look-at, 9 direction, 10 target).
 class CfCamEvent : public CfCamFollow {
 public:
     inline CfCamEvent(CfObject* target, CScnItemCamera* camera);
@@ -93,7 +89,7 @@ public:
 
     CfCamEventState mState;   // 0x25C
     s32 mAngleTriggerCountdown; // 0x290 - angle trigger countdown (name-guess)
-    u8 field_0x294;           // 0x294
+    u8 mCollision;           // 0x294 column collision of the camera table: keep out of walls
 };
 
 } // namespace cf
@@ -104,7 +100,7 @@ u32 CfRes_getHeapHandle();
 // Per-frame update imports.
 // cfCam_syncCamFlags -> cf::CfCamFollow::syncCamFlags
 #include "kyoshin/code_800B06A4Api.hpp"
-// cfCam_nop07C0/correctCamGround/applyRelPos -> cf::CfCamFollow methods
+// cfCam_nop07C0/correctCamGround/applyToCamera -> cf::CfCamFollow methods
 class CScn;
 CScn* CfRes_getScene();
 extern f32 sCamGroundProbeOffsetY;

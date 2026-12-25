@@ -823,7 +823,7 @@ void CMenuSymbolMark::SymMark_RebuildIdsA() {
     if (cf::CfGameManager::getPlayer(0) == nullptr) {
         return;
     }
-    reslist<cf::CfObject*>* list = getReslistB68();
+    reslist<cf::CfObject*>* list = getNpcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObject* object = *it;
         if (object == nullptr) {
@@ -850,7 +850,7 @@ void CMenuSymbolMark::SymMark_RebuildIdsB() {
     if (cf::CfGameManager::getPlayer(0) == nullptr) {
         return;
     }
-    reslist<cf::CfObject*>* list = getReslistBC8();
+    reslist<cf::CfObject*>* list = getAreaObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObject* object = *it;
         if (object == nullptr) {
@@ -886,7 +886,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
     u16 marker = BdatGetU16Direct(mScMarkerFP, "marker", row);
     switch (type) {
     case 1: {
-        reslist<cf::CfObject*>* list = prepareReslistArg(1);
+        reslist<cf::CfObject*>* list = findAttrAreas(1);
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
             cf::CfObject* object = *it;
             if (!isNewMark(object->mObjectId)) {
@@ -922,7 +922,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
         if (marker == 0) {
             return;
         }
-        reslist<cf::CfObject*>* list = getReslistBC8();
+        reslist<cf::CfObject*>* list = getAreaObjList();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
             cf::CfObject* object = *it;
             if ((!(object->mKindFlags & cf::CfObject::KIND_POINT) && !(object->mKindFlags & cf::CfObject::KIND_ATTR)) || marker != object->mDataIndex) {
@@ -942,7 +942,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
         if (marker == 0) {
             return;
         }
-        reslist<cf::CfObject*>* list = getReslistB68();
+        reslist<cf::CfObject*>* list = getNpcObjList();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
             cf::CfObject* object = *it;
             if (marker != object->mDataIndex) {
@@ -962,7 +962,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
         if (marker == 0) {
             return;
         }
-        reslist<cf::CfObject*>* list = getReslistB68();
+        reslist<cf::CfObject*>* list = getNpcObjList();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
             cf::CfObject* object = *it;
             if (marker != object->mDataIndex) {

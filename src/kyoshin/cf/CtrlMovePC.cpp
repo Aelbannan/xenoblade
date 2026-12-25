@@ -70,9 +70,9 @@ inline void cf::CtrlMovePC::releaseTask() {
 inline void cf::CtrlMovePC::probeGroundAhead(const ml::CVec3& dir) {
     if (!(mFlags50 & 0x400u)) {
         mFlags50 |= 0x400u;
-        ml::CVec3 probe(mpDataPtr->mField28->getPosVector()->x + 0.5f * dir.x,
-                        2.0f + mpDataPtr->mField28->getPosVector()->y,
-                        mpDataPtr->mField28->getPosVector()->z + 0.5f * dir.z);
+        ml::CVec3 probe(mpDataPtr->mMoveObj->getPosVector()->x + 0.5f * dir.x,
+                        2.0f + mpDataPtr->mMoveObj->getPosVector()->y,
+                        mpDataPtr->mMoveObj->getPosVector()->z + 0.5f * dir.z);
         if (ScnColi_QueryVertical(&probe, -4.0f, 0.0f, 0x4a05, 0, 0) != 0) {
             if (ScnColi_HitHasFlag(0x20000, 0) != 0) {
                 mFlags50 |= 0x1000u;
@@ -366,7 +366,7 @@ int cf::CtrlMovePC::updateTop() {
 
         cf::CtrlPc* leadCtrl = (cf::CtrlPc*)mPlayer->getController();
         if (leadCtrl != 0) {
-            f32 speed = leadCtrl->mField14;
+            f32 speed = leadCtrl->mMoveRate;
             if (speed >= 0.6f) {
                 mFlags4C |= 0x80000u;
             }
@@ -502,7 +502,7 @@ int cf::CtrlMovePC::updateTop() {
         }
 
         if (!(gmPauseFlags & 0x04000000u)
-            && cf::CBattleManager::getInstance()->unk20C8.field_0 == 0
+            && cf::CBattleManager::getInstance()->mChainState.field_0 == 0
             && cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) == 0
             && !mObject->hasActorStatus(8)
             && mObject->getHp() > 0.0f) {
@@ -665,7 +665,7 @@ void cf::CtrlMovePC::func_8019A9C4() {
     ml::CVec3 diff;
     diff.sub(mVecA8, *mObject->getPosVector());
     cf::CtrlPc* ctrl = (cf::CtrlPc*)mObject->getController();
-    if (diff.lenSq() <= 1.0f && ctrl->mField14 >= 0.1f && condC == 0) {
+    if (diff.lenSq() <= 1.0f && ctrl->mMoveRate >= 0.1f && condC == 0) {
         diff.sub(mPos, *mObject->getPosVector());
         if (diff.lenSq() >= 2500.0f) {
             mArr124[8]++;
@@ -856,11 +856,11 @@ int cf::CtrlMovePC::updateWalk() {
 
     // ---- common tail: follow the route node while one is held ----
     if (mpSomePtr != 0) {
-        if (mpSomePtr->updateWalker(mpDataPtr->mField28->getPosVector(), goal,
+        if (mpSomePtr->updateWalker(mpDataPtr->mMoveObj->getPosVector(), goal,
                 0.0f, 0.0f, 1) != 0) {
             mFlags4C &= ~0x01000000u;
             ml::CVec3 dir;
-            dir = *goal - *mpDataPtr->mField28->getPosVector();
+            dir = *goal - *mpDataPtr->mMoveObj->getPosVector();
             if (dir.x || dir.y || dir.z) {
                 dir.normalizeSub();
             }
@@ -1767,7 +1767,7 @@ int cf::CtrlMovePC::tickCounterWrap() {
     mArr124[1] = (s16)(v + 1);
     if (v >= 8) {
         mArr124[1] = 0;
-        mpDataPtr->mField4 |= 1u;
+        mpDataPtr->mInputFlags |= 1u;
         mStateFunc = &cf::CtrlMovePC::facingSinCosUpdate;
     }
     mpDataPtr->setMoveRate(0.0f);

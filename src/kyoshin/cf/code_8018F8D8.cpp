@@ -8,7 +8,7 @@
 // Auto-scaffolded catalog TU for kyoshin/cf/code_8018F8D8
 // Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"  // setMonoFlag (owner)
+#include "kyoshin/code_800B06A4Api.hpp"  // gmSetMono (owner)
 #include <types.h>
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfRes.hpp"  // real CfResBuffer (popRecord ring pump)
@@ -41,7 +41,7 @@
 #include "kyoshin/code_800AA008_Tok.hpp"
 
 int CfRes_tryLoadTbox(int a, int b);
-s32 scanBattleObjects();
+s32 isNearPopReady();
 int  CCharVoiceMan_IsNodeActive(u32 value);
 void UIBattleMarkFlags82();
 int  UIBattleGetFlagE8();
@@ -150,7 +150,7 @@ int CfResBuffer::requestResourceLoad(u16 arg2, u32 arg3, u32*, u32) {
 // returns 1.
 int CfResBuffer::reloadMapSection(u16 arg2, u32 arg3, u32*, u32) {
     cf::CfGameManager::stubEmptyC(0);
-    setMgrFixStrName(0);
+    gmSetPopSheet(0);
     mManager->leaveScene();
     u32 v = gmGameFlags;
     gmMapId = arg2;
@@ -228,7 +228,7 @@ int CfResBuffer::cleanupMgrSlotTable2(u32 arg2, u32 arg3) {
 // each live handle, ensures the manager global is initialized
 // (KyoshinHeap::allocObjBuffer(0x200000) when KyoshinHeap::getObjBuffer() reports empty) and resets
 // the slot via CfRes_tryLoadMapObj(handle, 4); then runs CfResPcImpl_refreshMapAreaEvents, the
-// manager's syncMapObjects and runMgrTeardownSeq, and returns 0.
+// manager's syncMapObjects and gmStartPop, and returns 0.
 int CfResBuffer::cleanupMgrSlots() {
     cf::CfTFile* file = mManager->mFiles[0];
     if (!(file->mField82C & 0x4)) {
@@ -245,7 +245,7 @@ int CfResBuffer::cleanupMgrSlots() {
     }
     refreshMapAreaEvents();
     mManager->syncMapObjects();
-    runMgrTeardownSeq();
+    gmStartPop();
     return 0;
 }
 
@@ -294,7 +294,7 @@ int CfResBuffer::loadPlayerOrEvent2(u16 arg2, u32 arg3, u32* arg4, u32 arg5) {
 // area ids.
 void CfResBuffer::refreshMapAreaEvents() {
     CamEvtSearchStateVal(0);
-    loadLayoutScales();
+    loadMapDispRange();
     if (gmGameFlags & 0x80000) {
 CfRes_tryLoadSe(((u32)gmAreaId << 10) | (((u32)gmMapId << 20) | 0x98000000), 4);
         pushRec(0x1b, 0,
@@ -340,7 +340,7 @@ CfRes_tryLoadSe(((u32)gmAreaId << 10) | (((u32)gmMapId << 20) | 0x98000000), 5);
         CfWeather_setMap(gmMapId, gmAreaId);
     }
     if (!(gmPauseFlags & 0x2000000)) {
-        scanTboxByXY();
+        createAreaTboxes();
     }
 }
 
@@ -352,7 +352,7 @@ int CfResBuffer::gate8000Fwd(u16 p1, u32 p2, u32* p3, u32 p4) {
 }
 
 int CfResBuffer::recoverFwd24(u16 p1, u32 p2, u32* p3, u32 p4) {
-    if (scanBattleObjects() != 0) {
+    if (isNearPopReady() != 0) {
         gmPauseFlags &= ~0x20;
         cf::CfGameManager::requestPartyResources(true);
     } else {
@@ -579,7 +579,7 @@ int CfResBuffer::openMenu12(u16 p1, u32 p2, u32* p3, u32 p4) {
     gmGameFlags &= ~0x100;
     cf::CfGameManager::endEvent(0);
     cf::CfScript_ClearReq2();
-    setMonoFlag(0);
+    gmSetMono(0);
     return 0;
 }
 

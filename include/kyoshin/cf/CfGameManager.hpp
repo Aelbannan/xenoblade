@@ -228,7 +228,7 @@ public:
     static u8 getVoiceFlag6D();
     static CfObject* createObjectByName(const char* name, u32 row);
     static CfObject* createObjectFromRes(u32 modelRes, u32 motionRes, CfObjectImpl* impl);
-    // Release a spawned object (tail call into gmFileObject).
+    // Release a spawned object (tail call into gmRemoveObject).
     static void releaseObject(CfObject* obj);
     // Fill a pc spawn record for character `charId` (mode: equip slots vs
     // base part rows; flag: weapon id column).
@@ -359,7 +359,7 @@ public:
     static void endEventSequence();
     void spawnLandmarkColliders();
     // Tail-call thunks onto the object-manager list getters (getListB28__Fv /
-    // getReslistB48 / B88 / BE8): static, returning the list pointer in r3.
+    // getEneObjList / B88 / BE8): static, returning the list pointer in r3.
     static reslist<CfObject*>* getPcList();
     static reslist<CfObject*>* getEnemyList();
     static reslist<CfObject*>* getNpcList();
@@ -393,8 +393,8 @@ public:
 
 // Object-list walkers over the manager's B48 / B68 lists (defined in
 // CfGameManager.cpp; the list heads live in kyoshin/code_800B06A4).
-cf::CfObject* firstObjB48();
-cf::CfObject* firstObjB68();
-cf::CfObject* nextObjB48(cf::CfObject* obj);
-cf::CfObject* nextObjB68(cf::CfObject* obj);
+cf::CfObject* getFirstEne();
+cf::CfObject* getFirstNpc();
+cf::CfObject* getNextEne(cf::CfObject* obj);
+cf::CfObject* getNextNpc(cf::CfObject* obj);
 

@@ -29,7 +29,7 @@ ml::CVec3 cfCam_posFromLookat(const ml::CVec3& lookat, const ml::CVec3& dir, f32
 ml::CVec3 cfCam_posMinusOff(const ml::CVec3& pos, const ml::CVec3& dir, f32 speed);
 int cfCam_probeKeepClosest(ml::CVec3* out, u32 probeArg, f32 lift, f32 rayArg);
 void cfCam_pullFollowD(ml::CVec3* pos, f32* out);
-void cfCam_refreshBA8();
+void cfCam_loadZoomSpeed();
 void cfCam_reloadDefaults(int arg1, int arg2);
 void cfCam_seedFollowD();
 void cfCam_seedProbeVec(ml::CVec3* pos, ml::CVec3* normal);

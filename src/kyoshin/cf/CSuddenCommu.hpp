@@ -8,33 +8,28 @@ namespace cf{
     class CfObjectEff;
     struct CActorMove;
 
-    //size: 0x30?
-    // Real polymorphic class: MWCC emits __vt__ + RTTI in this TU (key function
-    // is the out-of-line virtual releaseEffect).
+    // Encouragement between party members in battle: the player has to press the button in time.
+    // name-guess: members named by use.
     class CSuddenCommu : public IObjectInfo {
     public:
         CSuddenCommu();
         virtual void releaseEffect(CfObjectEff* eff);
 
-        //0x0: vtable
-        //0x0-4: IObjectInfo?
-        /* 0x04 */ s16 field_4;
-        /* 0x06 */ union { struct { s16 field_6; s16 field_8; }; s16 pair_6[2]; };
-        /* 0x0A */ s16 field_A;
-        /* 0x0C */ s16 field_C;
-        /* 0x0E */ s16 field_E;
-        /* 0x10 */ u32 field_10; // voice id probed via CCharVoiceMan_IsNodeActive
-        /* 0x14 */ u32 field_14;
-        /* 0x18 */ float field_18;
-        /* 0x1C */ float field_1C;
+        /* 0x04 */ s16 mInitiator;    // party slot of the member that begins
+        /* 0x06 */ union { struct { s16 mPartner1; s16 mPartner2; }; s16 mPartners[2]; }; // party slots of those that answer
+        /* 0x0A */ s16 mPartnerCount;
+        /* 0x0C */ s16 mType;         // 0 and 1 hit with move flag 0x40 or 0x100, 2 member hit, 3 enemy defeated, 4 others down
+        /* 0x0E */ s16 mVoiceType;    // table of the first voice
+        /* 0x10 */ u32 mVoiceId;      // running voice
+        /* 0x14 */ u32 mState;        // index into sStateFuncs
+        /* 0x18 */ float mTimer;      // frames until the next one may start
+        /* 0x1C */ float mCueTimer;   // frames since the cue appeared
         /* 0x20 */ union {
-            u32 field_20;
-            // Voice-cue effect (bindIndexedEffect 0xC0). Accessing it through
-            // the typed pointer lets MWCC's alias analysis prove the mListener
-            // store cannot touch the sdata2 float pool (retail issue order).
-            CfObjectEff* field_20p;
+            u32 mCueRaw;
+            // Effect that announces the button. The typed access gives retail's order of the stores.
+            CfObjectEff* mCue;
         };
-        /* 0x24 */ volatile u32 field_24; // volatile: retail reloads the flag word after every test (open, see followups)
+        /* 0x24 */ volatile u32 mFlags; // volatile: retail reloads the flag word after every test (open, see followups)
         /* 0x28 */ u32 unk28;
         /* 0x2C */ float unk2C;
 
@@ -57,7 +52,7 @@ namespace cf{
         void clearCommuVoices();
         void playCue(int playerIdx, int num);
 
-        // State handlers, dispatched through sStateFuncs[field_14].
+        // State handlers, dispatched through sStateFuncs[mState].
         typedef void (CSuddenCommu::*StateFunc)();
         static StateFunc sStateFuncs[14];
         void idleNop();

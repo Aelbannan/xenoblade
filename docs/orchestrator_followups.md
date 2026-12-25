@@ -8271,3 +8271,8 @@ Open:
 - rebuildEIBKind2Cells matches and CEquipItemBox is finished. It reads the item through a const pointer. CItemData::getGemSlot is const and casts once, because getSlotGem cannot take a const record (see batch 99). The const_cast follows from these two types.
 - MSID_JRevDctDense is the public j_rev_dct (Berkeley and IJG frame) with the fast AAN arithmetic, and dct_isr is finished. The variable names are guesses. The order of the declarations and the reuse of variables come from retail's registers.
 - tools/coop/wii_iro_dump.py works for Wii/1.3: the listing code is complete in that compiler and only switched off. Objects of the patched copy equal the stock compiler's for 27 units of Wii/1.3 and 8 of Wii/1.1.
+
+## Batch 102 (2026-12-25, lane w9)
+
+- Members of the cameras, CTaskGame, CSuddenCommu, CtrlNpc, CActInput and the object manager have names. CfObjectColl has the enums AreaType, Shape and AreaFlag. Evidence: the setup functions, the script commands and the CfColl*Impl classes. Names taken only from use are marked name-guess at the declaration.
+- Left without a name for lack of evidence: CTaskGame unkE0 and unkFC, CfCam unk1D8 and unk252, CfCamEventState unk2C, CSuddenCommu unk28 and unk2C, class UnkClass_805764CC (the object manager, retail has no RTTI name for it).

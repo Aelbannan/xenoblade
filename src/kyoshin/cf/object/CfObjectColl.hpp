@@ -8,27 +8,16 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
 
-// Retail data symbols referenced from this unit.
-
 #include "monolib/math/CVec3.hpp"
 
-// Presentation/event bitfield owned by CUICfManager (.sbss).
-
-// Shared distance helper (defined in code_800A3B24.cpp); retail symbol is flat.
+// How far along the segment a-b the point c is, 0 to 1 (code_800A3B24.cpp).
 float VecMath_SegmentParam(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c);
 
 namespace cf {
 
-// CfObject / CObjectParam / CObjectState virtuals and fields are declared once
-// on the real classes in kyoshin/cf/object/CfObject.hpp, in retail vtable order
-// (__vt__Q22cf12CfObjectColl). This header only adds the Coll family on top
-// of CfObjectPoint (kyoshin/cf/object/CfObjectPoint.hpp).
-
 class CfObjectColl;
 
-// Stateless collision-shape strategy: CfObjectColl::field_0x98 selects one
-// of the five function-local singletons in getCollImpl. Each reads the
-// shape's geometry off the CfObjectColl it is handed.
+// One per CfObjectColl::Shape, without data of its own: reads the geometry from the area it is given.
 class CfCollImpl {
 public:
     virtual void drawDebug(CfObjectColl* coll) = 0;                                    //0x08
@@ -65,12 +54,40 @@ public:
     virtual int pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, float offset);
 };
 
+// An area of the map: something happens when the player is inside it.
 class CfObjectColl : public CfObjectPoint {
 public:
+    // What the area does; the setup functions below set it. name-guess
+    enum AreaType {
+        AREA_MAP_PRELOAD = 0,
+        AREA_MAP_JUMP = 1,
+        AREA_EVENT = 2,
+        AREA_TOWN = 3,
+        AREA_LANDMARK = 4,
+        AREA_ATTR = 5,
+        AREA_WARP = 6,
+    };
+
+    // name-guess, after the CfColl*Impl classes
+    enum Shape {
+        SHAPE_CIRCLE = 1,
+        SHAPE_SPHERE = 2,
+        SHAPE_BOX = 3,
+        SHAPE_CYLINDER = 4,
+        SHAPE_CAPSULE = 5,
+    };
+
+    // Bits of mAreaFlags. name-guess
+    enum AreaFlag {
+        AREA_WAIT_LEAVE = 0x1, // does not count until the object has been outside
+        AREA_FOUND_LANDMARK = 0x100,
+        AREA_FOUND_LOCATION = 0x200,
+    };
+
     // Inline: the factory (code_800B06A4, kind 0x18000) inlines it after
     // the CfObject / CfObjectPoint parts.
     CfObjectColl()
-        : field_0x94(0), field_0x98(1), field_0x9C(0), field_0x148(360.0f), field_0x158(0) {}
+        : mAreaType(AREA_MAP_PRELOAD), mShape(SHAPE_CIRCLE), mAreaParam(0), mJumpYaw(360.0f), mAreaFlags(0) {}
 
     virtual ~CfObjectColl();
     virtual int initialize(CfObjectImpl* impl);                       //0x58
@@ -79,60 +96,60 @@ public:
     virtual void warp(const ml::CVec3* vec);                //0xA8
     virtual void warpToGround(const ml::CVec3* vec, float amount); //0xB8
 
-    s32 field_0x94;                    // state (signed: retail cmpwi)
-    u32 field_0x98;                    // shape kind (selects the CfCollImpl)
-    u32 field_0x9C;                    // packed resource id
+    // name-guess: the members below, except the segment and the box.
+    s32 mAreaType;                     // AreaType
+    u32 mShape;                        // Shape
+    u32 mAreaParam;                    // map, event file, landmark or attribute id, by type
     ml::CVec3 mSegStart;               // 0xA0 segment / box corner A
     ml::CVec3 mSegEnd;                 // 0xAC segment / box corner B
-    float field_0xB8;                  // radius
-    ml::CVec3 mLerpStart;              // 0xBC
+    float mRadius;                     // 0xB8
+    ml::CVec3 mLerpStart;              // 0xBC line the player arrives on after a map jump
     ml::CVec3 mLerpEnd;                // 0xC8
-    float field_0xD4;
+    float mJumpRadius;                 // 0xD4
     ml::CVec3 mBoxMin;                 // 0xD8 AABB minimum (box space)
     ml::CVec3 mBoxMax;                 // 0xE4 AABB maximum (box space)
     ml::CMat34 mBoxMtx;                // 0xF0 box placement matrix
-    ml::FixStr<16> mNames[2];          // 0x120 display names (slot 0 formatted from the res id)
-    float field_0x148;
-    float field_0x14C;                 // AABB yaw
-    float field_0x150;
-    float field_0x154;                 // hit timer
-    u16 field_0x158;
-    u16 field_0x15A;
-    u16 field_0x15C;
-    u16 field_0x15E;
-    u16 field_0x160;
+    ml::FixStr<16> mNames[2];          // 0x120 map or event name
+    float mJumpYaw;                    // 0x148 direction after the map jump in degrees, 360 for none
+    float mBoxYaw;                     // 0x14C
+    float mHitRate;                    // 0x150 where the player crossed the segment, 0 to 1
+    float mHitTimer;                   // 0x154 time spent inside (warp points and landmarks)
+    u16 mAreaFlags;                    // 0x158 AreaFlag
+    // Warp points: sounds and effects of leaving and arriving.
+    u16 mSoundOut;                     // 0x15A
+    u16 mEffectOut;                    // 0x15C
+    u16 mSoundIn;                      // 0x15E
+    u16 mEffectIn;                     // 0x160
 
-    // Shape setup (field_0x98 = shape kind, field_0x94 = state).
-    void setupVecsState0(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
-    void setupVecsState1(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
-    void setupVecsState2(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
-    void setupVecsState3(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
-    void setupVecsState5(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
-    void setupVecsState6(const ml::CVec3* a, const ml::CVec3* b,
+    // Setup, one function per AreaType and shape.
+    void setupMapPreload(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+    void setupMapJump(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+    void setupEvent(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+    void setupTown(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+    void setupAttr(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+    void setupWarp(const ml::CVec3* a, const ml::CVec3* b,
                          u32 p4, u32 p5, u32 p6, u32 p7, f32 radius);
-    void setupVecPair(const ml::CVec3* a, const ml::CVec3* b, f32 f1, f32 f2);
-    void setupRotBoxFromAVec(ml::CVec3* a, const ml::CVec3* ext, f32 angle);
-    void setupRotBoxState5(ml::CVec3* pos, const ml::CVec3* ext, f32 angle);
+    void setJumpPos(const ml::CVec3* a, const ml::CVec3* b, f32 f1, f32 f2);
+    void setupMapJumpBox(ml::CVec3* a, const ml::CVec3* ext, f32 angle);
+    void setupAttrBox(ml::CVec3* pos, const ml::CVec3* ext, f32 angle);
     // Centre of the shape (position of a rotated box, midpoint of a segment). Name-guess.
     ml::CVec3 getCenterPos();
-    // Point between mLerpStart and mLerpEnd at the factor field_0x150. Name-guess.
+    // Point between mLerpStart and mLerpEnd at the factor mHitRate. Name-guess.
     ml::CVec3 getLerpPos();
-    // Resource id / display names. The trailing name/tag arguments are passed
-    // by every retail caller (pluginCfs r6/r5) but unused by the body.
-    void setResIdPairName(u32 a, u32 b, const char* name);
-    void setNameSlot(const char* name, int index);
-    void setResIdPathName(const char* name, const char* tag);
-    void storeResIdRaw(u32 val);
+    // Map, event or attribute the area belongs to. The last arguments of the first and third are not used.
+    void setMapArea(u32 a, u32 b, const char* name);
+    void setEventName(const char* name, int index);
+    void setEventFile(const char* name, const char* tag);
+    void setAttrId(u32 val);
 
-    // Two-point shape 4 / rotated box shape 3, both in state 4 (CfGameManager
-    // bdat collision spawns).
-    void setupVecsState4(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
-    void setupRotBoxState4Timed(ml::CVec3* pos, const ml::CVec3* ext, f32 angle);
-    void packResIdWords(u32 a, u32 b);
-    void setResIdReady(u32 value);
-    bool testResIdReady();
-    // Proximity probe against obj (state-dependent shape test, +0x154 timer).
-    int loadResourceTimed(CfObject* obj, ml::CVec3* out, float f1);
+    // Landmarks and locations (created by CfGameManager from the bdat tables).
+    void setupLandmark(const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+    void setupLandmarkBox(ml::CVec3* pos, const ml::CVec3* ext, f32 angle);
+    void setLandmark(u32 a, u32 b);
+    void setLandmarkFound(u32 value);
+    bool isLandmarkFound();
+    // Whether obj is inside; *out gets the position pushed out of the shape.
+    int hitTest(CfObject* obj, ml::CVec3* out, float f1);
 };
 
 } // namespace cf
@@ -142,4 +159,4 @@ public:
 
 // Null-guarded coll-object test: the object when its +0x64 bit 0x8000 (coll
 // object) is set, else 0. Defined in CfObjectColl.cpp (flat retail name).
-cf::CfObjectColl* CollObjHasFlag64Bit15(cf::CfObject* obj);
+cf::CfObjectColl* toCollObject(cf::CfObject* obj);

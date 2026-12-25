@@ -119,7 +119,7 @@ int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
                 cand->isActEnd() != 0 &&
                 cand->mTarget[0]->getAnimModelId() == 5 &&
                 !cand->hasActorStatus(0x1d) &&
-                cf::CBattleManager::getInstance()->unk194.gaugeValue >= 100 &&
+                cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue >= 100 &&
                 !(dists[k] > CfCmd_GetThreshold()) &&
                 (filter == NULL || filter == cand)) {
                 result->mTarget = cand;
@@ -167,7 +167,7 @@ int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
         cf::CVision* vision = cf::CBattleManager::getInstance()->getVision();
         cf::CVisionSub* sub = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
         bool ready = isVisionFree(sub, vision) &&
-                     cf::CBattleManager::getInstance()->unk194.gaugeValue >= 100 &&
+                     cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue >= 100 &&
                      cf::CBattleManager::isVisionState(&cf::CVision::pollVisionSlots);
         if (ready) {
             if (count == 0) {
@@ -180,7 +180,7 @@ int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
                 if (cand->isDead() == 0 &&
                     !(dists[k] > CfCmd_GetThreshold()) &&
                     !cand->ring.testFlag(0x8) &&
-                    cf::CBattleManager::getInstance()->unk20C8.Tmr_StartUsable(cand) != 0) {
+                    cf::CBattleManager::getInstance()->mChainState.Tmr_StartUsable(cand) != 0) {
                     result->mTarget = cand;
                     result->mVisionPick = 1;
                     result->mResult = 4;

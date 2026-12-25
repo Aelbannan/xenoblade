@@ -16,7 +16,8 @@ namespace ml {
 struct CVec3;
 }
 
-// Singleton gimmick container (accessor getGimmickGlobal).
+// All gimmicks of the map. name-guess: members and methods named by use, except startGimmick, stopGimmick, finishGimmick
+// (script setGimmick) and setElvGim (script command of that name).
 struct CGimmickGlobal {
     CGimmickGlobal();
     ~CGimmickGlobal();

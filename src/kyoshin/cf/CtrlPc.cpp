@@ -48,7 +48,7 @@ cf::CtrlPc::~CtrlPc() {
 // hasActorStatus probe keeps its own stack word (retail offsets 0x24 down to
 // 0x08).
 void cf::CtrlPc::updateInput() {
-    mField4 = 0;
+    mInputFlags = 0;
     cf::CfObjectPc* obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
     // Global gate: either cutscene-ish bit set -> skip everything.
     if (((gmGameFlags & 0x02000000) | (gmGameFlags & 0x400)) != 0) {
@@ -67,7 +67,7 @@ void cf::CtrlPc::updateInput() {
 
     if (player()->checkStateFlags(0x100) != 0 && obj->hasActorStatus(0x803) &&
         !obj->hasActorStatus(0x1F) && player()->isDead() == 0) {
-        mField4 |= 4;
+        mInputFlags |= 4;
     }
 
     if (player()->mTarget[0] != 0) {
@@ -96,10 +96,10 @@ void cf::CtrlPc::updateInput() {
         dispatched = 1;
     } else {
         mMovePc.topTickDispatch();
-        mField10 = mFieldC;
+        mFaceAngle = mMoveAngle;
         if (player()->isStatusActive(6) != 0 ||
             cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
-            mField14 = 0.0f;
+            mMoveRate = 0.0f;
         }
     }
     updateBattleState();
@@ -119,16 +119,16 @@ void cf::CtrlPc::decideAction() {
         player()->hasActorStatus(0x4000) || player()->hasActorStatus(0x1D) ||
         player()->isStatusActive(0xF) != 0 ||
         player()->isStatusActive(9) != 0) {
-        mField14 = 0.0f;
+        mMoveRate = 0.0f;
         return;
     }
 
     cf::CfObjectPc* obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
     if (player()->checkStateFlags(0x200) != 0) {
-        mField4 |= 8;
+        mInputFlags |= 8;
     } else if (player()->checkStateFlags(0x100) != 0 &&
                player()->isDead() == 0) {
-        mField4 |= 4;
+        mInputFlags |= 4;
     }
     if (player()->CObjectParam_getTargetId() == 0) {
         u32 src = findSyncSource();
@@ -140,7 +140,7 @@ void cf::CtrlPc::decideAction() {
         return;
     }
     if (player()->hasActorStatus(5)) {
-        mField14 = 0.0f;
+        mMoveRate = 0.0f;
     } else if (!player()->hasActorStatus(0x800)) {
         if (obj->hasActorStatus(0x802)) {
             player()->setStateBitMask(0x200);
@@ -151,14 +151,14 @@ void cf::CtrlPc::decideAction() {
     if (player()->hasActorStatus(0x4000) ||
         player()->isStatusActive(6) != 0 ||
         player()->isStatusActive(0xCD) != 0) {
-        mField14 = 0.0f;
+        mMoveRate = 0.0f;
     }
     // Any of the three status probes set routes into the voice sync.
     if ((player()->hasActorStatus(3) || player()->hasActorStatus(6) ||
          player()->hasActorStatus(0x806)) &&
         player()->checkStateFlags(4) != 0) {
-        mField14 = 0.0f;
-        player()->setRotY(mFieldC);
+        mMoveRate = 0.0f;
+        player()->setRotY(mMoveAngle);
         player()->startAct(3, 0, -1, 1);
         player()->setStateBitFlag(4);
     }
@@ -234,11 +234,11 @@ void cf::CtrlPc::handleMenuSelect() {
 // Retail CtrlPc_UpdateBattleState (0x8009864C): with a battle target, keep
 // its state word (mField4EC) in sync: bit 2 while a battle or chain attack is
 // running, bit 3 while the player is in action state 0x803 against a
-// lockable target (mFieldC bit 1) and in neither state 0x19 nor 0x1A.
+// lockable target (mMoveAngle bit 1) and in neither state 0x19 nor 0x1A.
 void cf::CtrlPc::updateBattleState() {
     if (player()->mTarget[0] != 0) {
         if (cf::CBattleManager::getInstance()->mChain.isBattleType() ||
-            cf::CBattleManager::getInstance()->unk20C8.isRunning()) {
+            cf::CBattleManager::getInstance()->mChainState.isRunning()) {
             player()->mTarget[0]->field4EC |= 4;
         } else {
             player()->mTarget[0]->field4EC &= ~4;
@@ -265,7 +265,7 @@ int cf::CtrlPc::isPadIdle() {
     if (battleState >= 1 && 0x18 >= battleState) {
         inBattle = 1;
     }
-    chainActive = cf::CBattleManager::getInstance()->unk20C8.isRunning();
+    chainActive = cf::CBattleManager::getInstance()->mChainState.isRunning();
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return 0;
     }
@@ -318,7 +318,7 @@ void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
 
     u16 artsBase = this->player()->getArtsSet()->unk0;
     int artsIdx = artsFlatIndex(artsBase, arg1) + 0x11;
-    u16 mask = cf::CBattleManager::getInstance()->unk20C8.isRunning() ? 0x1800 : 0x804;
+    u16 mask = cf::CBattleManager::getInstance()->mChainState.isRunning() ? 0x1800 : 0x804;
 
     if (arg2 != -1) {
         CfEnumListHolder holder;
@@ -363,7 +363,7 @@ void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
 void cf::CtrlPc::dispatchPadAction(s8 arg) {
     if (arg == 5) {
         cf::CAIActionSlot slot;
-        u16 mask = cf::CBattleManager::getInstance()->unk20C8.isRunning() ? 0x1000 : 4;
+        u16 mask = cf::CBattleManager::getInstance()->mChainState.isRunning() ? 0x1000 : 4;
         if (this->player()->mDataIndex == 4) {
             if (this->player()->getActionNo() >= 7 &&
                 this->player()->getActionNo() <= 9) {
@@ -497,8 +497,8 @@ int cf::CtrlPc::vfunc80() {
             for (int i = 1; i < 8; i++) {
                 if (chain == player()->getArtsSet()->getArtsParamRC2(2, i)->mElem) {
                     rec->mArts = player()->getArtsSet()->getArtsParamRC2(2, i);
-                    mField18 = rec->mArts->mActIdx + 7;
-                    rec->mActionNo = mField18;
+                    mActionNo = rec->mArts->mActIdx + 7;
+                    rec->mActionNo = mActionNo;
                     int found = 0;
                     cf::CAttackParam* cur;
                     for (int row = 0; row <= 1; row++) {

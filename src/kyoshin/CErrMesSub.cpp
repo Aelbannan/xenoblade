@@ -97,7 +97,7 @@ void CErrMesSub::playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candida
     ml::CVec3 eye = camera->mTransform.mPrevPos;
     ml::CVec3 target = *candidate->getPosVector();
 
-    reslist<cf::CfObject*>* list = getListB28();
+    reslist<cf::CfObject*>* list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
         if (actor == player) {
@@ -106,7 +106,7 @@ void CErrMesSub::playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candida
             actor->mBlocksView = isBlockingView(eye, target, *actor->getPosVector(), 1.75f, 0.75f);
         }
     }
-    reslist<cf::CfObject*>* glist = getReslistB48();
+    reslist<cf::CfObject*>* glist = getEneObjList();
     for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
         if (actor == candidate) {
@@ -115,7 +115,7 @@ void CErrMesSub::playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candida
             actor->mBlocksView = isBlockingView(eye, target, actor);
         }
     }
-    reslist<cf::CfObject*>* elist = getReslistC08();
+    reslist<cf::CfObject*>* elist = getTboxObjList();
     for (reslist<cf::CfObject*>::iterator it = elist->begin(); it != elist->end(); ++it) {
         cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(*it);
         obj->mBlocksView = isBlockingView(eye, target, *obj->getPosVector(), 0.1f, 1.0f);
@@ -128,16 +128,16 @@ void CErrMesSub::playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candida
 // sub-object's own active flag. The actor-list items point at the embedded
 // +0x3E9C sub-object, so the record base is recovered by subtracting 0x3E9C.
 void CErrMesSub::Win_ClearAllLists() {
-    reslist<cf::CfObject*>* list = getListB28();
+    reslist<cf::CfObject*>* list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         static_cast<cf::CfObjectActor*>(*it)->mBlocksView = 0;
     }
-    reslist<cf::CfObject*>* glist = getReslistB48();
+    reslist<cf::CfObject*>* glist = getEneObjList();
     for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
         static_cast<cf::CfObjectActor*>(*it)->mBlocksView = 0;
     }
 
-    reslist<cf::CfObject*>* elist = getReslistC08();
+    reslist<cf::CfObject*>* elist = getTboxObjList();
     for (reslist<cf::CfObject*>::iterator it = elist->begin(); it != elist->end(); ++it) {
         static_cast<cf::CfObjectMove*>(*it)->mBlocksView = 0;
     }

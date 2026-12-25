@@ -19,7 +19,7 @@
 // plain (unmangled) C-ABI functions and are declared with C linkage.
 
 
-// Node in the circular gimmick object list returned by getReslistB48.
+// Node in the circular gimmick object list returned by getEneObjList.
 struct GlistNode {
     struct GlistNode* next;   //0x00
     u32  field_04;            //0x04
@@ -97,7 +97,7 @@ int cf::CChainActorEne::isChainableWith(CfObjectActor* arg2) {
         cf::CfObject* a1 = unk0;
         cf::CfObjectEne* e1 = getEffOwner__(a1);
         cf::CfObjectEne* e2 = getEffOwner__(arg2);
-        if (e1->field_0x45c0 == e2->field_0x45c0) return 1;
+        if (e1->mPopSerial == e2->mPopSerial) return 1;
         int s1 = (e1->mDataIndex == 0x96b) || (e1->mDataIndex == 0x96c);
         if (s1) {
             int s2 = (e2->mDataIndex == 0x96b) || (e2->mDataIndex == 0x96c);
@@ -122,7 +122,7 @@ inline bool cf::CChainActorEne::isChainEneSpecial(cf::CfObjectEne* obj) {
 
 // Scan the gimmick-object circular list for the 0x96b timeline owner.
 inline cf::CfObjectEne* cf::CChainActorEne::findChainEneTimeline() {
-    GlistList* list = (GlistList*)getReslistB48();
+    GlistList* list = (GlistList*)getEneObjList();
     for (GlistNode* node = list->field_04->next; node != list->field_04; node = node->next) {
         cf::CfObjectEne* o = getEffOwner__(node->obj);
         if (o != 0 && (int)o->mDataIndex == 0x96b) {
@@ -134,7 +134,7 @@ inline cf::CfObjectEne* cf::CChainActorEne::findChainEneTimeline() {
 
 inline cf::CfPartyInfo* cf::CChainActorEne::findChainEneActor(cf::CfObjectEne* obj) {
     if (obj != 0) {
-        return CPartsChange_GetActorTable()->FindActorById(obj->field_0x45c0);
+        return CPartsChange_GetActorTable()->FindActorById(obj->mPopSerial);
     }
     return 0;
 }
@@ -148,7 +148,7 @@ int cf::CChainActorEne::hasStock() const {
     cf::CfObject* a2 = unk0;
     cf::CfObjectEne* o2 = getEffOwner__(a2);
     if (o2 != 0) {
-        cf::CfPartyInfo* act = CPartsChange_GetActorTable()->FindActorById(o2->field_0x45c0);
+        cf::CfPartyInfo* act = CPartsChange_GetActorTable()->FindActorById(o2->mPopSerial);
         if (act != 0) return (act->mFieldA0 >> 1) & 1;
     }
     return 0;
@@ -166,7 +166,7 @@ void cf::CChainActorEne::clearStock() const {
     cf::CfObject* a2 = unk0;
     cf::CfObjectEne* obj2 = getEffOwner__(a2);
     if (obj2 != 0) {
-        cf::CfPartyInfo* act2 = CPartsChange_GetActorTable()->FindActorById(obj2->field_0x45c0);
+        cf::CfPartyInfo* act2 = CPartsChange_GetActorTable()->FindActorById(obj2->mPopSerial);
         if (act2 != 0) act2->mFieldA0 &= ~2;
     }
 }

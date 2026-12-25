@@ -8,6 +8,3 @@ namespace cf {
 class CfObject;
 class CfCamFollow;
 }
-// isGlobalCamFlagSet: static member cf::CfGameManager::isGlobalCamFlagSet(int) (CfGameManager.hpp).
-// Canonical C++ declarations for the free helpers defined in CfCam.cpp.
-// cfCam_xformAimPairInv -> cf::CfObject::xformAimPairInv

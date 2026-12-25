@@ -75,8 +75,8 @@ public:
     /* 0x6E */ u16 mStoryMax;    // S_FLG_MAX: and up to which it does
     /* 0x70 */ u8 mLod[4];       // LOD model ids (meaning per gimmick type)
     /* 0x74 */ u32 mStateFlags;  // meaning per gimmick type
-    /* 0x78 */ CfObjectEff* mEffectObj;  // running effect; its mListener points back here
-    /* 0x7C */ CfGimmickReg mMarker;
+    /* 0x78 */ CfObjectEff* mEffectObj;  // name-guess: running effect; its mListener points back here
+    /* 0x7C */ CfGimmickReg mMarker;     // name-guess
     /* 0x80 */ u16 mSoundHandle;
     /* 0x82 */ u16 mGimmickType;  // GimmickType
 
@@ -95,7 +95,7 @@ public:
     void LoadBdatAreaPosIndexed(f32* out, CBdat* bdat, BdatHeader** holder, int index);
     void LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, CBdat* bdat, BdatHeader** holder, int index);
     void LoadBdatAreaRotationIndexed(f32* out, CBdat* bdat, BdatHeader** holder, int index);
-    void releaseEffectObj();
+    void releaseEffectObj(); // name-guess
     void PushRefreshValue(float value);
 
     // Make the map use the weather of `area` instead of its own while `enable` is set. name-guess
@@ -186,11 +186,11 @@ int CfGimmick_CheckerCylinderLocal(cf::CfGimmickCollider* collider, const ml::CV
 int CfGimmick_CheckerBoxExtent(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
 int CfGimmick_CheckerBoxLocal(cf::CfGimmickCollider* collider, const ml::CVec3* point, const ml::CVec3* center);
 int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point, const f32* ang, const cf::CfObjectPoint* obj);
-// Fade the three players out or in over `frames`; 0 at once.
+// Fade the three players out or in over `frames`; 0 at once. name-guess
 void CfGimmick_FadeOutParty(float frames);
 void CfGimmick_FadeInParty(float frames);
 void CfGimmick_UpdatePartyState(const cf::CfObjectPoint* touched, s32 skipPc1, s32 skipPc2);
-// Whether every enemy of the group is dead (or absent).
+// Whether every enemy of the group is dead (or absent). name-guess, as is CfGimmick_UpdatePartyState.
 int CfGimmick_IsEneGroupDead(u32 groupId);
 cf::CfObjectPoint* CfGimmick_SpawnNamedObject(const char* name, int other, const ml::CVec3* point);
 const char* CfGimmick_LookupBdatGimmickName(int index, int mod);

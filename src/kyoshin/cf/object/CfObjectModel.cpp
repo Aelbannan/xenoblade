@@ -691,7 +691,7 @@ u32 cf::CfObjectModel::isMono() {
     return 0;
 }
 
-// Slot 0x190: forward the red-mono flag (script setMono -> setMonoFlag) to
+// Slot 0x190: forward the red-mono flag (script setMono -> gmSetMono) to
 // the sub model's vfuncB4, which swaps its colour mapping.
 void cf::CfObjectModel::setMono(u32 enable) {
     if (this->mModel != 0) {

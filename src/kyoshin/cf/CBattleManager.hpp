@@ -171,7 +171,7 @@ namespace cf{
 
         // name-guess: whether a chain is running. Retail tests the negated idle state.
         static bool isChainRunning() {
-            bool idle = getInstance()->unk20C8.field_0 == 0;
+            bool idle = getInstance()->mChainState.field_0 == 0;
             return !idle;
         }
 
@@ -186,10 +186,10 @@ namespace cf{
         u32 unk8C;
         float unk90;
         CBattleManager_Struct2 unk94;
-        UnkClass_8018C5FC unk194; //0x194
+        UnkClass_8018C5FC mPartyGauge; //0x194 party gauge (script clearPartyGauge)
         UnkClass_80192BF4 unk19C; //0x19C
         CChain mChain; //0x1A8
-        CChainState unk20C8; //0x20C8
+        CChainState mChainState; //0x20C8 display of the chain attack; name-guess
         CSuddenCommu mSuddenCommu; //0x216C
         CVision mVision; //0x219C
 

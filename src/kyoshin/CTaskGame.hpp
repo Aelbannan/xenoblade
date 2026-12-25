@@ -8,9 +8,8 @@
 #include "monolib/core/CException.hpp" // IGameException
 #include "monolib/util/FixStr.hpp"
 
-// Canonical CTaskGame class definition (header-consolidation pilot 2026-10-23).
-// Kept lean so every kyoshin TU can include it; the CTaskGame TU's private
-// retail-name imports live in kyoshin/CTaskGameImports.hpp.
+// Root task of the game: wrist strap pictures, save data checks, title screen, then one mission task (cf::CTaskGameCf)
+// after the other. Also plays the music stream and the voices.
 
 class CView;
 class CWorkThread;
@@ -35,24 +34,25 @@ public:
     virtual void onErrMesWinSelect(int sel) = 0;
 };
 
-struct UnkClass_8004041C{
-    void setVisionParam(u8 a1, float a2, int a3, u32 a4, u32 a5, u32 a6, u32 a7) {
+// Voice that waits until the one before it has ended. name-guess
+struct CTaskGameVoiceReq{
+    void set(u8 a1, float a2, int a3, u32 a4, u32 a5, u32 a6, u32 a7) {
         unk0 = a1;
-        unk4 = a2;
-        unk8 = a3;
-        unkC = a4;
-        unk10 = a5;
-        unk14 = a6;
-        unk18 = a7;
+        mVolume = a2;
+        mHeap = a3;
+        mPriority = a4;
+        mKeepOnPause = a5;
+        mVoiceIndex = a6;
+        mVoiceNo = a7;
     }
 
     u8 unk0;
-    float unk4; /* 0x04 */
-    int unk8; /* 0x08 */
-    u32 unkC; /* 0x0C */
-    u8 unk10; /* 0x10 */
-    u32 unk14; /* 0x14 */
-    u32 unk18; /* 0x18 */
+    float mVolume; /* 0x04 */
+    int mHeap; /* 0x08 */
+    u32 mPriority; /* 0x0C */
+    u8 mKeepOnPause; /* 0x10 */
+    u32 mVoiceIndex; /* 0x14 */
+    u32 mVoiceNo; /* 0x18 */
 };
 
 
@@ -68,20 +68,19 @@ public:
     virtual ~CTaskGame();
 
     static CTaskGame* getInstance();
-    static u32 isFlag2000Set(); // isUnk68Bit13Set: (spInstance->unk68 >> 13) & 1
+    static u32 isFlag2000Set();
     virtual void Init();
 
-    // Compares the inherited CTTask move-hook ptmf. Passed by value so MWCC
-    // materializes the &CTaskGame::moveX constant on the stack before __ptmf_cmpr.
+    // Whether f is the current step. Passed by value, as in retail.
     bool isMoveFunc(CTTask<CTaskGame>::MoveFunc f) const {
         return mMoveFunc == f;
     }
 
-    void setLoadingCaption(u16 titleId, u16 textId, const char* caption, s16 capMode);
+    void reqMission(u16 titleId, u16 textId, const char* caption, s16 capMode);
     static bool isFlag01Set();
     void setInitFlag();
 
-    // Move hooks (mMoveFunc targets) and NAND/flag helpers.
+    // Steps of the task (values of mMoveFunc) and results of the NAND jobs.
     void moveWaitReady();
     void movePrepDual();
     void moveHook8M();
@@ -142,15 +141,15 @@ public:
     void stub_80040A3C();
 
     CScnNw4r* getScene() const {
-        return unk74;
+        return mScene;
     }
 
     CWorkThread* getThread() const {
-        return unk6C;
+        return mThread;
     }
 
     CView* getView() const {
-        return unk70;
+        return mView;
     }
 
     //0x0: vtable (CTTask)
@@ -161,47 +160,48 @@ public:
     //0x5C: vtable 4 (IGameException)
     //0x60: vtable 5 (ITitleMenu)
     //0x64: vtable 6 (IErrMesWinSel)
-    CFlag32 unk68; /* 0x68 */
-    CWorkThread* unk6C; /* 0x6C */
-    CView* unk70; /* 0x70 */
-    CScnNw4r* unk74; /* 0x74 */
-    u32 unk78; /* 0x78 */
-    u32 unk7C; /* 0x7C */
-    u16 unk80; /* 0x80 */
-    u16 unk82; /* 0x82 */
-    s16 unk84;   // mission/save id; retail CTaskGame_moveStartMission sign-extends it (lha) /* 0x84 */
-    u16 unk86; /* 0x86 */
-    u16 unk88; /* 0x88 */
-    s16 unk8A;   // retail CTaskGame_moveStartMission sign-extends it (lha) into the format vararg /* 0x8A */
-    s16 unk8C;   // retail lha/sth/extsh (cbRenderBefore frame counter) /* 0x8C */
-    s16 unk8E; /* 0x8E */
-    ml::FixStr<16> unk90;  // mission script name /* 0x90 */
-    ml::FixStr<32> unkA4; /* 0xA4 */
-    u8 unkC8; /* 0xC8 */
+    // name-guess: the members below, except the two scripts and what the constructor stores.
+    CFlag32 mFlags; /* 0x68 */
+    CWorkThread* mThread; /* 0x6C */
+    CView* mView; /* 0x70 */
+    CScnNw4r* mScene; /* 0x74 */
+    u32 mWaitFrames; /* 0x78 frames left in the current step */
+    u32 mStrapLoops; /* 0x7C how often both strap pictures were shown */
+    u16 mMapId; /* 0x80 number of the running mission */
+    u16 mMapSub; /* 0x82 */
+    s16 mScriptNameIndex; // signed; second part of the name of a scripted mission
+    u16 mReqMapId; /* 0x86 the requested mission, taken over by moveStartMission */
+    u16 mReqMapSub; /* 0x88 */
+    s16 mReqScriptNameIndex; /* 0x8A signed */
+    s16 mBlackFrames; // signed; frames the screen has been black without a load screen
+    s16 mDuckFrames; /* 0x8E frames until the music gets its volume back */
+    ml::FixStr<16> mScriptName;  // mission script name /* 0x90 */
+    ml::FixStr<32> mReqScriptName; /* 0xA4 */
+    u8 mInitFlag; /* 0xC8 */
     u8 unkC9[0xCC - 0xC9]; /* 0xC9 */
-    CTaskGamePic* unkCC; /* 0xCC */
-    CTaskGamePic* unkD0; /* 0xD0 */
-    CTaskGameEvt* unkD4; /* 0xD4 */
-    int unkD8; /* 0xD8 */
-    u32 unkDC; /* 0xDC */
+    CTaskGamePic* mStrapPicA; /* 0xCC wrist strap pictures */
+    CTaskGamePic* mStrapPicB; /* 0xD0 */
+    CTaskGameEvt* mEvt; /* 0xD4 */
+    int mStreamHandle; /* 0xD8 music stream, -1 for none */
+    u32 mStreamPriority; /* 0xDC a stream with a higher number does not replace it */
     float unkE0; /* 0xE0 */
-    u32 unkE4; /* 0xE4 */
-    int unkE8; /* 0xE8 */
-    u32 unkEC; /* 0xEC */
-    CMenuTitle* unkF0; /* 0xF0 */
-    s32 unkF4; /* 0xF4 */
-    int unkF8; /* 0xF8 */
-    u32 unkFC; /* 0xFC */
-    u32 unk100; /* 0x100 */
-    ml::FixStr<32> unk104; // mission caption /* 0x104 */
-    u32 unk128; /* 0x128 */
+    u32 mStreamVoiceId; /* 0xE4 voice played as the music stream */
+    int mVoiceHandle; /* 0xE8 voice stream beside the music, -1 for none */
+    u32 mVoiceId; /* 0xEC */
+    CMenuTitle* mMenuTitle; /* 0xF0 */
+    s32 mTitleSelect; /* 0xF4 0 start, 1 load, 2 options */
+    int mErrWinSelect; /* 0xF8 answer of the last error window, not read */
+    u32 unkFC; /* 0xFC file number of the NAND job; selects the error text */
+    u32 mBootFrames; /* 0x100 frames since the start of the game */
+    ml::FixStr<32> mMissionName; /* 0x104 name of the running mission */
+    u32 mStartMode; /* 0x128 1 new game, 2 continue, 3 mission */
     u8 unk12C[0x130 - 0x12C]; /* 0x12C */
-    ml::FixStr<64> unk130; // path of the open stream /* 0x130 */
-    cf::CfObjEnumList* mEnumLists[4]; /* 0x174 pooled enum lists */
+    ml::FixStr<64> mStreamPath; /* 0x130 path of the open stream */
+    cf::CfObjEnumList* mEnumLists[4]; /* 0x174 object lists handed out by allocEnumList */
     u8 mEnumListBusy[4]; /* 0x184 */
-    u8 unk188; /* 0x188 */
+    u8 mWasFadeSettled; /* 0x188 the fade was over when the menu opened */
     u8 unk189[0x18C - 0x189]; //padding? /* 0x189 */
-    UnkClass_8004041C unk18C; /* 0x18C */
+    CTaskGameVoiceReq mVoiceReq; /* 0x18C */
 
 protected:
     CTaskGame();

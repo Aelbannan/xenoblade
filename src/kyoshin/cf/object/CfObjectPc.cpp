@@ -44,7 +44,7 @@ cf::CfObjectPc::~CfObjectPc() {
 // also resets the screen. For arts row 4, copies four bdat string bytes into
 // +0x1629..+0x162C using the row from CtrlObjectParam_GetCurrentRowKey (the column getter
 // returns a string pointer; only its first byte is consumed).
-// Every retail caller loads r4 (0, or walkListByItemId's second argument)
+// Every retail caller loads r4 (0, or setupPcFrame's second argument)
 // before the call; it is forwarded untouched as loadPcState's argument.
 void cf::CfObjectPc::setupFrame(u32 arg) {
     static_cast<cf::CfResPcImpl*>(this->mRes)->loadPcState(arg);
@@ -385,7 +385,7 @@ void cf::CfObjectPc::gainExpApSp(u32 arg1, u32 arg2, u32 arg3) {
     if (acted != 0) {
         fireLvUpCombo(mObjectId, this->resetArtsState());
         if (!cf::CBattleManager::getInstance()->isChainActive() &&
-            cf::CBattleManager::getInstance()->unk20C8.field_0 == 0) {
+            cf::CBattleManager::getInstance()->mChainState.field_0 == 0) {
             if (hasActorStatus(6) ||
                 hasActorStatus(9)) {
                 startAct(0x1B, 0, 6, 1);
@@ -447,7 +447,7 @@ int cf::CfObjectPc::refreshGauge(int flag) {
             if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive()) {
                 return 0;
             }
-            if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) {
+            if (cf::CBattleManager::getInstance()->mChainState.field_0 != 0) {
                 return 0;
             }
             s32 key = this->mTarget[0]->field4B0;

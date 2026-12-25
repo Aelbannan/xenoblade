@@ -155,7 +155,7 @@ namespace cf {
 // (discarded) and a 0x34-byte object, initialises it, and returns it.
 CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
     // Collect the members that can speak.
-    reslist<cf::CfObject*>* list = getListB28();
+    reslist<cf::CfObject*>* list = getPcObjList();
     cf::CfObjectActor* active[4];
     cf::CfObjectActor* handle;
     int count = 0;

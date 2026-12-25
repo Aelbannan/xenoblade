@@ -149,7 +149,7 @@ void cf::CfObjectImplWalker::onBattleChange() {
     }
 L2DBC:
     if (cf::CBattleManager::getInstance() != 0) {
-        cf::CBattleManager::getInstance()->unk194.setClamped(0);
+        cf::CBattleManager::getInstance()->mPartyGauge.setClamped(0);
     }
     cf::CfGameManager::beginGameOver(1);
 L2DE0:
@@ -219,7 +219,7 @@ L3030:
     if (!(dist > 5.0f)) goto L30F0;
     {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        if (bm->unk194.gaugeValue < 0x64) goto L30C4;
+        if (bm->mPartyGauge.gaugeValue < 0x64) goto L30C4;
         if (holder.get()->mObjList.mCount == 0) goto L30C4;
         // Count live battles on the second list; an empty chain or the
         // multi-battle flag disarms.
@@ -315,7 +315,7 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
         if (ok) {
             if (mActor->getMove()->mTargetId != 0) goto L35D8;
         }
-        if (cf::CBattleManager::getInstance()->unk20C8.field_0 == 0) goto end;
+        if (cf::CBattleManager::getInstance()->mChainState.field_0 == 0) goto end;
         if (mActor->getMove()->mTargetId == 0) goto end;
     }
 L35D8:
@@ -1213,12 +1213,12 @@ void cf::CfObjectImplWalker::finishLeave() {
         cf::CActParamAnimGame* sub = obj->mTarget[0];
         if (sub != nullptr) {
             if (sub->getAttachedAnimTime() == sub->getAttachedAnimRate() - 1.0f) {
-                CItem_openAreaEventBox(obj->mTbox.field_14, obj->mTbox.field_18);
+                CItem_openAreaEventBox(obj->mTbox.mTag, obj->mTbox.mRow);
                 CUIWindowManager::createGetItemMulti(&sItemFourBlock, 0);
                 gmGameFlags &= ~0x200000;
                 mField39C = 0;
                 // Bump the area step counters for the leaving area.
-                if (obj->mTbox.field_14 == 2) {
+                if (obj->mTbox.mTag == 2) {
                     u32 c = cf::CfGameManager::getAwardCount(0x6B) + 1;
                     cf::CfGameManager::setAwardCount(0x6B, c);
                     if (c == 10) {
@@ -1227,7 +1227,7 @@ void cf::CfObjectImplWalker::finishLeave() {
                         cf::CfGameManager::queueAward(0x6C);
                     }
                 }
-                if (obj->mTbox.field_14 == 3) {
+                if (obj->mTbox.mTag == 3) {
                     u32 c = cf::CfGameManager::getAwardCount(0x6D) + 1;
                     cf::CfGameManager::setAwardCount(0x6D, c);
                     if (c == 1) {
@@ -1238,7 +1238,7 @@ void cf::CfObjectImplWalker::finishLeave() {
                         cf::CfGameManager::queueAward(0x6F);
                     }
                 }
-                if (obj->mTbox.field_14 >= 2) {
+                if (obj->mTbox.mTag >= 2) {
                     u32 c = cf::CfGameManager::getAwardCount(0xBA) + 1;
                     cf::CfGameManager::setAwardCount(0xBA, c);
                     if (c == 0x3E8) {

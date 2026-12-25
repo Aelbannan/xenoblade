@@ -3,7 +3,7 @@
 #include <string.h>
 #include <types.h>
 
-// Spawn record consumed by spawnMaskedObject (func_800B20B4): packed id,
+// Spawn record consumed by createObject (func_800B20B4): packed id,
 // part resources, model handle and weapon ids.
 struct CfSpawnRecord {
     u32 w00;   // +0x00

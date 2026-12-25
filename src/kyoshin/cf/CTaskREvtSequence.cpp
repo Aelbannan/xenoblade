@@ -242,7 +242,7 @@ void cf::CTaskREvtSequence::BootSequence() {
         return;
     }
     gEventSequenceFlags.set(2);
-    gmWalkByMask(4);
+    gmRemoveByKind(4);
     gEventSequenceFlags.set(0x40);
 }
 
@@ -760,7 +760,7 @@ void cf::CTaskREvtSequence::StartSequence() {
         }
     }
     if (isEventPending() != 0) {
-        bindPadSubobjects(0);
+        gmSetMapItemEnable(0);
     }
     // Start every realtime-event entry, run the event dispatch advance, then
     // tick them once.
@@ -1347,7 +1347,7 @@ void cf::CTaskREvtSequence::StopSequence() {
         cf::CfMapEffectManager::setVisible(1);
     }
     if (isEventPending() != 0) {
-        bindPadSubobjects(1);
+        gmSetMapItemEnable(1);
     }
     // Cancel the three async file loads (direct read / common archive /
     // sequence chunk); cancelling the archive also drops its buffer.
@@ -1441,13 +1441,13 @@ void cf::CTaskREvtSequence::StopSequence() {
     // dimmer once the event manager is up.
     if (isFlag(0x100)) {
         if ((gmPauseFlags & 0x01000000) == 0) {
-            CTaskGame_resetStream();
+            CTaskGame_closeStream();
         }
         MenuSnd_StopBgm(0, 0.0f);
         MenuSnd_StopSubBgm(0.0f);
     } else {
         if (isEventPending() != 0 && (gmPauseFlags & 0x01000000) == 0) {
-            CTaskGame_resetStream();
+            CTaskGame_closeStream();
         }
     }
     // Push a flat black fade into the scene when no sequence data remains.

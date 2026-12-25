@@ -48,7 +48,7 @@ char cfCamEventSdaFloat[] = "rate1";
 CfCamDataTable cfCamEventDataTable;
 
 // Back to an empty track interpolated with `method`.
-void CfCamEventShake::reset(u16 method) {
+void CfCamEventTrack::reset(u16 method) {
     splineMethod = method;
     count = 0;
     index = 0;
@@ -60,13 +60,13 @@ void CfCamEventShake::reset(u16 method) {
 }
 
 // Append a key; the first one also seeds the anchor.
-void CfCamEventShake::addKey(const ml::CVec3& pos, u16 time, u16 kind, u16 mark) {
+void CfCamEventTrack::addKey(const ml::CVec3& pos, u16 time, u16 kind, u16 mark) {
     if (count < 16) {
         CfCamEventElem& key = getElem(count);
         key.pos = pos;
-        key.id = time;
-        key.c = kind;
-        key.d = mark;
+        key.time = time;
+        key.kind = kind;
+        key.mark = mark;
         if (count == 0) {
             base = pos;
         }
@@ -76,7 +76,7 @@ void CfCamEventShake::addKey(const ml::CVec3& pos, u16 time, u16 kind, u16 mark)
 }
 
 // Keep neighbouring yaw keys less than half a turn apart.
-void CfCamEventShake::unwrapYaw() {
+void CfCamEventTrack::unwrapYaw() {
     for (int i = 1; i < count; i++) {
         CfCamEventElem* key = &elems[i];
         float diff = key->pos.y - key[-1].pos.y;
@@ -91,10 +91,10 @@ void CfCamEventShake::unwrapYaw() {
 }
 
 // Start the track; angle tracks get their yaw keys unwrapped first.
-void CfCamEventShake::start(bool isAngle) {
+void CfCamEventTrack::start(bool isAngle) {
     flag_active = 1;
-    flag_demo = isAngle;
-    if (flag_demo) {
+    flag_angle = isAngle;
+    if (flag_angle) {
         unwrapYaw();
     }
 }
@@ -102,7 +102,7 @@ void CfCamEventShake::start(bool isAngle) {
 // Advance the track by one frame and interpolate `base` between the current key and its neighbours,
 // shaped by the key's waveform (1 bell, 2 bump, 3 clamped sine, 4 sine). An idle track only runs when
 // `mode` is set. Returns whether the track was active.
-int CfCamEventShake::advance(int mode) {
+int CfCamEventTrack::advance(int mode) {
     u8 active = flag_active;
     flag_finish = 0;
     int result = (active != 0) ? 1 : 0;
@@ -131,7 +131,7 @@ int CfCamEventShake::advance(int mode) {
 
         // Hand off to the next element once its id point is reached.
         int nxt = index + 1;
-        if (nxt < count && val >= (f32)getElem(nxt).id) {
+        if (nxt < count && val >= (f32)getElem(nxt).time) {
             flag_finish = 1;
             index = (s16)nxt;
         }
@@ -166,9 +166,9 @@ int CfCamEventShake::advance(int mode) {
         to = &elems[next];
 
         f32 t = 0.0f;
-        f32 span = to->id - from->id;
+        f32 span = to->time - from->time;
         if (span > 0.0f)
-            t = (val - from->id) / span;
+            t = (val - from->time) / span;
 
         // Shape the interpolation parameter with the selected waveform.
         switch (getKind(cur)) {
@@ -200,17 +200,17 @@ int CfCamEventShake::advance(int mode) {
     return result;
 }
 CfCamEventManager::CfCamEventManager()
-    : mFxList(0), field_0x3C(0), field_0x3E(0), field_0x40(0), field_0x47(0), field_0x48(0), field_0x4C(0),
-      field_0x50(0) {
+    : mFxList(0), mSlotIndex(0), mCamType(0), mKeyTimeOffset(0), mKeyLookatPos(0), mCamAttr(0), mColType(0),
+      mFlags(0) {
     cfCamEventManagerPtr = this;
     memset(slots, 0, sizeof(slots));
     mPose.pos = ml::CVec3::zero;
     mPose.lookat = ml::CVec3::zero;
     mPose.dir = ml::CVec3::zero;
     mPose.fov = 40.0f;
-    field_0x42 = 0;
-    field_0x44 = 0;
-    field_0x46 = 0;
+    mEndCutChange = 0;
+    mResetFrame = 0;
+    mResetPending = 0;
     mFxList = new (CfRes_getAllocHandle()) MenuFxList;
 }
 
@@ -303,10 +303,10 @@ int CfCamEventManager::classId(int idx) {
 #pragma dont_inline reset  // noinline-ok: closes the block above
 
 // True when the global cam state exists and is in a "busy" frame range.
-int CamEvtBusyChk() {
+int CamEvtIsBattleType() {
     CfCamEventManager* g = cfCamEventManagerPtr;
     if (g == nullptr) return 0;
-    s16 v = g->field_0x3E;
+    s16 v = g->mCamType;
     int result = 0;
     if ((0x10 <= v) && (v <= 0x2b)) {
         result = 1;
@@ -315,10 +315,10 @@ int CamEvtBusyChk() {
 }
 
 // True when the global cam state exists and is in the "intro" frame range.
-int CamEvtIsIntro() {
+int CamEvtIsFollowType() {
     CfCamEventManager* g = cfCamEventManagerPtr;
     if (g == nullptr) return 0;
-    s16 v = g->field_0x3E;
+    s16 v = g->mCamType;
     int result = 0;
     if ((0 <= v) && (v <= 1)) {
         result = 1;
@@ -384,7 +384,7 @@ ml::CVec3 CamEvtCalcAimPoint(cf::CfObject* src) {
 ml::CVec3 CfCamEventManager::adjustOffset(const ml::CVec3& offset, const ml::CVec3& extent) {
     ml::CVec3 result(offset);
     result = offset;
-    if (field_0x4C & 3) {
+    if (mColType & 3) {
         if (ml::math::abs(offset.x) < extent.x) {
             if (offset.x >= 0.0f) {
                 result.x += extent.x;
@@ -393,7 +393,7 @@ ml::CVec3 CfCamEventManager::adjustOffset(const ml::CVec3& offset, const ml::CVe
             }
         }
     }
-    u32 flags = field_0x4C;
+    u32 flags = mColType;
     if (flags & 5) result.y = 0.0f;
     if (flags & 8) result.y -= 0.3f * extent.y;
     return result;
@@ -498,8 +498,8 @@ void CamEvtSolveAimPair(ml::CVec3& out1, ml::CVec3& out2, cf::CfObjectActor* a, 
 }
 
 
-// Key pair of an eye/lookat pose: the pose itself, or for orbit tracks the
-// lookat point and the angle/distance around it.
+// Key pair of an eye and look-at pose: the pose itself, or for orbit tracks the look-at point and the angles and
+// distance around it.
 static inline void CamEvtCalcKeys(ml::CVec3* key0, ml::CVec3* key1, const ml::CVec3* eye,
                                   const ml::CVec3* at, bool isOrbit) {
     if (isOrbit) {
@@ -520,21 +520,21 @@ static inline void CamEvtCalcKeys(ml::CVec3* key0, ml::CVec3* key1, const ml::CV
 // event again (the actors may have moved) and refresh the keys built from
 // them. Returns 0 while one of the two actors is missing.
 int CfCamEventManager::advanceEvent() {
-    if ((field_0x48 & 0x9) == 0) return 1;
+    if ((mCamAttr & 0x9) == 0) return 1;
 
     ml::CVec3 sPos(cfCamEventDataTable.sPos);
     ml::CVec3 sLook(cfCamEventDataTable.sLook);
     ml::CVec3 ePos(cfCamEventDataTable.ePos);
     ml::CVec3 eLook(cfCamEventDataTable.eLook);
-    u16 sPosType = cfCamEventDataTable.h0A;
-    u16 sLookType = cfCamEventDataTable.h0C;
-    u16 ePosType = cfCamEventDataTable.h0E;
-    u16 eLookType = cfCamEventDataTable.h10;
+    u16 sPosType = cfCamEventDataTable.mStartPosType;
+    u16 sLookType = cfCamEventDataTable.mStartLookType;
+    u16 ePosType = cfCamEventDataTable.mEndPosType;
+    u16 eLookType = cfCamEventDataTable.mEndLookType;
 
     // Find the first marked key.
     int idx;
     for (idx = 0; idx < getTrack(TRACK_POS)->getCount(); idx++) {
-        if (getTrack(TRACK_POS)->getElem(idx).d != 0) break;
+        if (getTrack(TRACK_POS)->getElem(idx).mark != 0) break;
     }
 
     cf::CfObject* voiceObj = findObjectById(mVoice.mId);
@@ -554,7 +554,7 @@ int CfCamEventManager::advanceEvent() {
             CamEvtSolveAimPair(eye, at, voice, follow, ePos, eLook, ePosType, eLookType,
                                testEvent(0x2), testEvent(0x10000));
             CamEvtCalcKeys(key0, key1, &eye, &at,
-                           cfCamEventDataTable.h00);
+                           cfCamEventDataTable.mCamMove);
         }
         return 1;
     }
@@ -565,7 +565,7 @@ int CfCamEventManager::advanceEvent() {
         CamEvtSolveAimPair(eye, at, voice, follow, sPos, sLook, sPosType, sLookType,
                            testEvent(0x2), testEvent(0x10000));
         CamEvtCalcKeys(key0, key1, &eye, &at,
-                       cfCamEventDataTable.h00);
+                       cfCamEventDataTable.mCamMove);
         idx++;
     }
     ml::CVec3* key0 = getTrack(TRACK_POS)->getPos(idx);
@@ -573,18 +573,18 @@ int CfCamEventManager::advanceEvent() {
     CamEvtSolveAimPair(eye, at, voice, follow, ePos, eLook, ePosType, eLookType,
                        testEvent(0x2), testEvent(0x10000));
     CamEvtCalcKeys(key0, key1, &eye, &at,
-                   cfCamEventDataTable.h00);
+                   cfCamEventDataTable.mCamMove);
     idx++;
     if (testEvent(0x40)) {
         // The event ends on the follow camera's pose.
         cf::CfCam* cam = getSlot(0);
         ml::CVec3* key0 = getTrack(TRACK_POS)->getPos(idx);
         ml::CVec3* key1 = getTrack(TRACK_ROT)->getPos(idx);
-        CamEvtCalcKeys(key0, key1, cam->getTargetPos(),
-                       cam->getFollowPos(), cfCamEventDataTable.h00);
+        CamEvtCalcKeys(key0, key1, cam->getCamPos(),
+                       cam->getCamLookat(), cfCamEventDataTable.mCamMove);
     }
 
-    if (cfCamEventDataTable.h00 != 0 && tracks[TRACK_ROT].flag_demo != 0) {
+    if (cfCamEventDataTable.mCamMove != 0 && tracks[TRACK_ROT].flag_angle != 0) {
         getTrack(TRACK_ROT)->unwrapYaw();
     }
     return 1;
@@ -626,13 +626,8 @@ int CamEvtMatchTypeFlag(int type_, int flags) {
     return 0;
 }
 
-// Weighted-random row picker over the current bdat table (type_ 0x2b forces
-// an early 0). Reads the cam source's body state (or defaults when the source
-// equals `other`), scans table rows whose type column matches type_, checks
-// two capability masks, then walks the runtime-named columns 1..4 subtracting
-// each column's byte weight from a rand(100) draw until one is hit. Stores the
-// winning row and column byte into *outRow / *outCol and returns 1.
-// The manager (r3) is unused.
+// Pick a random row of the camera table for a type: the row must fit the body and the state of the actor, and its
+// rate columns 1 to 4 are weighed against each other. Returns 1 when one was found. The manager is unused.
 int CfCamEventManager::pickWeightedRow(int type_, cf::CfObjectActor* src, cf::CfObjectActor* other,
                   u32* outRow, u32* outCol) {
     BdatHeader* g;
@@ -692,10 +687,10 @@ cf::CActorMove* cf::CActorParam::getMove() {
     return &this->mMoves[this->mMoveIndex];
 }
 
-static inline void CamEvtReadPose(CamEventVecSrc* pose, cf::CfCam* cam) {
+static inline void CamEvtReadPose(CamEventPose* pose, cf::CfCam* cam) {
     if (cam != 0) {
-        pose->pos = *cam->getTargetPos();
-        pose->lookat = *cam->getFollowPos();
+        pose->pos = *cam->getCamPos();
+        pose->lookat = *cam->getCamLookat();
         pose->dir = *cam->getDir();
         pose->fov = cam->getFov();
     }
@@ -713,9 +708,9 @@ static inline cf::CfObject* CamEvtFindTarget(cf::CfObject* obj) {
 
 // Append the pose of the follow camera as a key.
 inline void CfCamEventManager::pushCamPose(u16 frame, int kind) {
-    CamEventVecSrc pose;
+    CamEventPose pose;
     CamEvtReadPose(&pose, getActiveCam());
-    dispatchState(frame, kind, &pose, 0);
+    pushPose(frame, kind, &pose, 0);
 }
 
 inline void CamEventActor::set(cf::CfObject* object) {
@@ -736,18 +731,18 @@ inline void CfCamEventManager::setActors(cf::CfObject* voice, cf::CfObject* foll
 
 // Empty the three tracks for a camera of `type`.
 inline void CfCamEventManager::resetTracks(int type, u16 method) {
-    field_0x40 = 0;
-    field_0x50 &= ~0x10000;
+    mKeyTimeOffset = 0;
+    mFlags &= ~0x10000;
     getTrack(TRACK_POS)->reset(method);
     getTrack(TRACK_ROT)->reset(method);
     getTrack(TRACK_FOV)->reset(method);
-    field_0x3E = type;
+    mCamType = type;
 }
 
-// Set up a battle camera event of type `unk34` on `srcArg` from `cam`: find the second actor, store the
+// Set up a battle camera event of type `camType` on `srcArg` from `cam`: find the second actor, store the
 // two actors, and push the start and end poses as keys. Returns 0 when the event needs a second actor
 // and there is none.
-int CfCamEventManager::setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamDataTable* cam) {
+int CfCamEventManager::setupFollowCam(int camType, cf::CfObject* srcArg, CfCamDataTable* cam) {
     cf::CfObject* voice;
     cf::CfObjectActor* src = MapFx_ResolveOwner(srcArg);
     u32 id = src->getObjectId();
@@ -759,12 +754,12 @@ int CfCamEventManager::setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamData
     cf::CfObjectActor* srcVoice = MapFx_ResolveOwner(static_cast<cf::CfObject*>(src));
     cf::CfObjectActor* otherVoice = MapFx_ResolveOwner(followObj);
 
-    if (cam->h0A == 2 || cam->h0A == 3 || cam->h0C == 2 || cam->h0C == 3 || cam->h0E == 2 || cam->h0E == 3 ||
-        cam->h10 == 2 || cam->h10 == 3) {
+    if (cam->mStartPosType == 2 || cam->mStartPosType == 3 || cam->mStartLookType == 2 || cam->mStartLookType == 3 || cam->mEndPosType == 2 || cam->mEndPosType == 3 ||
+        cam->mEndLookType == 2 || cam->mEndLookType == 3) {
         // One of the points hangs on the second actor.
         if (mainTarget == 0) {
             followObj = getMoveObject(findObjectById(src->CObjectParam_getTargetId()));
-            if (unk34 == 0x2B) {
+            if (camType == 0x2B) {
                 followObj = CamEvtFindTarget(cf::CfGameManager::getPlayer(0));
                 mFollowTarget = followObj;
             }
@@ -777,31 +772,30 @@ int CfCamEventManager::setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamData
 
     voice = src;
 
-    resetTracks(unk34, 1);
+    resetTracks(camType, 1);
 
     setActors(voice, followObj);
 
     // Push the follow state into the manager's follow-cam object.
     cf::CfCam* eventCam = getSlot(1);
     mFollowTarget = followObj;
-    eventCam->setType(unk34);
+    eventCam->setType(camType);
     eventCam->setTarget(voice);
 
-    field_0x48 = cam->h02;
-    field_0x4C = cam->h04;
+    mCamAttr = cam->mCamAttr;
+    mColType = cam->mColType;
     CScnItemCamera* blk = getSlot(0)->mCamera;
     ml::CVec3* va = followObj->getPosVector();
     ml::CVec3* vb = src->getPosVector();
     if (VecMath_IsTurnLeftXZ(blk->mTransform.mPrevPos, *vb, *va) != 0 &&
         !testEvent(0x10)) {
-        field_0x48 |= 0x10000;
+        mCamAttr |= 0x10000;
     }
 
-    // Dispatch on the state word bits: 0x4 selects the manager's own aim
-    // vectors, 0x20 copies the slot's four vectors into a local block.
+    // The state picks what starts the pose: 0x4 the manager's own vectors, 0x20 those of the current camera.
     u16 stateArg = 0;
     if (testEvent(0x4)) {
-        dispatchState(0, 1, &mPose, 0);
+        pushPose(0, 1, &mPose, 0);
         stateArg = 0x1E;
     } else if (testEvent(0x20)) {
         pushCamPose(0, 1);
@@ -813,16 +807,16 @@ int CfCamEventManager::setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamData
         CamEvtSolveAimPair(o1, o2, srcVoice,
                       otherVoice,
                       cam->sPos, cam->sLook,
-                      cam->h0A, cam->h0C,
+                      cam->mStartPosType, cam->mStartLookType,
                       testEvent(0x2),
                       testEvent(0x10000));
-        pushCamEntry(stateArg, o1, o2, cam->mStartFov, cam->h08, 0);
-        stateArg += cam->h06;
+        pushCamEntry(stateArg, o1, o2, cam->mStartFov, cam->mPath, 0);
+        stateArg += cam->mTime;
     }
     CamEvtSolveAimPair(o1, o2, srcVoice,
                   otherVoice,
                   cam->ePos, cam->eLook,
-                  cam->h0E, cam->h10,
+                  cam->mEndPosType, cam->mEndLookType,
                   testEvent(0x2),
                   testEvent(0x10000));
     pushCamEntry(stateArg, o1, o2, cam->mEndFov, 0, 0);
@@ -831,7 +825,7 @@ int CfCamEventManager::setupFollowCam(int unk34, cf::CfObject* srcArg, CfCamData
         pushCamPose(stateArg + 0x1E, 0);
     }
 
-    stepShake();
+    startTracks();
     return 1;
 }
 
@@ -849,7 +843,7 @@ static inline void CamEvtStartFx(u16 type, u16 start, u16 time) {
 
 // Set up a battle camera event from a row of the camera data table: `rowOverride`, or one picked at
 // random for the camera type. Also starts the row's camera shake. Returns whether an event was set up.
-int CfCamEventManager::buildFollowState(int unk34, cf::CfObject* srcArg, u32 rowOverride) {
+int CfCamEventManager::buildFollowState(int camType, cf::CfObject* srcArg, u32 rowOverride) {
     u32 listRow;  // row of the camera list the pick came from (unused)
     u32 row;      // row of the camera data table
     CfCamDataTable tbl;
@@ -867,7 +861,7 @@ int CfCamEventManager::buildFollowState(int unk34, cf::CfObject* srcArg, u32 row
     cf::CfObjectActor* otherArg = MapFx_ResolveOwner(other);
 
     BdatHeader* bdat = cf::CfBdat::spBtlCamDataListFileData;
-    int hit = pickWeightedRow(unk34, voiceSrc, otherArg, &listRow, &row);
+    int hit = pickWeightedRow(camType, voiceSrc, otherArg, &listRow, &row);
     if (rowOverride != 0) {
         row = rowOverride;
     } else if (hit == 0 || row == 0) {
@@ -877,15 +871,15 @@ int CfCamEventManager::buildFollowState(int unk34, cf::CfObject* srcArg, u32 row
     // Fill the local cam table from the bdat row. Byte columns go into the
     // halfword flags; angle columns are converted to floats (unsigned for
     // f14/f18, signed for the four aim triplets).
-    tbl.h00 = getBdatStringColumnValue(bdat, "cammove", row).b;
-    tbl.h02 = getBdatStringColumnValue(bdat, "camATR", row).b;
-    tbl.h04 = getBdatStringColumnValue(bdat, "coltype", row).b;
-    tbl.h06 = getBdatStringColumnValue(bdat, "time", row).h;
-    tbl.h08 = getBdatStringColumnValue(bdat, "path", row).b;
-    tbl.h0A = getBdatStringColumnValue(bdat, "s_ofspostype", row).b;
-    tbl.h0C = getBdatStringColumnValue(bdat, "s_ofslooktype", row).b;
-    tbl.h0E = getBdatStringColumnValue(bdat, "e_ofspostype", row).b;
-    tbl.h10 = getBdatStringColumnValue(bdat, "e_ofslooktype", row).b;
+    tbl.mCamMove = getBdatStringColumnValue(bdat, "cammove", row).b;
+    tbl.mCamAttr = getBdatStringColumnValue(bdat, "camATR", row).b;
+    tbl.mColType = getBdatStringColumnValue(bdat, "coltype", row).b;
+    tbl.mTime = getBdatStringColumnValue(bdat, "time", row).h;
+    tbl.mPath = getBdatStringColumnValue(bdat, "path", row).b;
+    tbl.mStartPosType = getBdatStringColumnValue(bdat, "s_ofspostype", row).b;
+    tbl.mStartLookType = getBdatStringColumnValue(bdat, "s_ofslooktype", row).b;
+    tbl.mEndPosType = getBdatStringColumnValue(bdat, "e_ofspostype", row).b;
+    tbl.mEndLookType = getBdatStringColumnValue(bdat, "e_ofslooktype", row).b;
     tbl.mStartFov = getBdatStringColumnValue(bdat, "s_fov", row).b;
     tbl.mEndFov = getBdatStringColumnValue(bdat, "e_fov", row).b;
 
@@ -894,7 +888,7 @@ int CfCamEventManager::buildFollowState(int unk34, cf::CfObject* srcArg, u32 row
     tbl.ePos = CamEvtReadVec(row, "e_posx", "e_posy", "e_posz");
     tbl.eLook = CamEvtReadVec(row, "e_lookx", "e_looky", "e_lookz");
 
-    if (setupFollowCam(unk34, srcArg, &tbl) == 0)
+    if (setupFollowCam(camType, srcArg, &tbl) == 0)
         return 0;
 
     // Patch the cam-table entry picked by this row's speed columns.
@@ -973,27 +967,25 @@ cf::CfCam* CamEvtCreateSlotObj(u32 first, cf::CfObject* second, int third, int f
     CfCamEventManager* mgr = cfCamEventManagerPtr;
     if (mgr == 0) return 0;
 
-    cf::CfCam* cur = mgr->slots[mgr->field_0x3C];
+    cf::CfCam* cur = mgr->slots[mgr->mSlotIndex];
     int idx = mgr->classId(first);
     s16 oldState = cfCamEventManagerPtr->getSlotIndex();
 
-    // Snapshot the outgoing slot's four camera vectors into the manager
-    // before it gets replaced.
+    // Keep the pose of the camera that ends.
     if (first == 0) {
         if (oldState != 0) CamEvtReadPose(&cfCamEventManagerPtr->mPose, cur);
     } else {
         CamEvtReadPose(&cfCamEventManagerPtr->mPose, cur);
     }
 
-    // Rebuild the target slot unless the current cam state already sits in
-    // it with a live object.
+    // Make the slot's camera again unless the current one is already of this kind.
     CfCamEventManager* g = cfCamEventManagerPtr;
-    if (!(g->field_0x3C == idx && g->slots[idx] != 0)) {
+    if (!(g->mSlotIndex == idx && g->slots[idx] != 0)) {
         if (g->slots[idx] == 0) {
-            g->stopShake();
+            g->stopTracks();
             CfCamEventManager* g2 = cfCamEventManagerPtr;
             if (g2->slots[idx] != 0) g2->releaseSlot(idx);
-            g2->field_0x47 = 0;
+            g2->mKeyLookatPos = 0;
             CScnItemCamera* pose = CfRes_getScene()->findCamera(0);
             switch (idx) {
             case 0:
@@ -1007,32 +999,30 @@ cf::CfCam* CamEvtCreateSlotObj(u32 first, cf::CfObject* second, int third, int f
                 break;
             }
         }
-        cfCamEventManagerPtr->field_0x3C = (s16)idx;
+        cfCamEventManagerPtr->mSlotIndex = (s16)idx;
     }
 
-    // Hand every slot off to the shared cam-event cleanup, then wake the
-    // freshly-seated slot.
+    // Deselect every slot, then select the new one.
     {
         cfCamEventManagerPtr->deselectSlots();
         cfCamEventManagerPtr->slots[idx]->setFlag(0x80000000, 1);
     }
 
     if (cur != 0) {
-        cfCamEventManagerPtr->field_0x46 = 0;
+        cfCamEventManagerPtr->mResetPending = 0;
         if (idx == 0) {
             cf::CfCam* s0 =
                 cfCamEventManagerPtr->slots[idx];
             if (s0 != 0) {
                 s0->setTarget(second);
             }
-            // Feed the outgoing slot's vectors into the new slot; the
-            // trailing three arguments select blend-vs-hold mode.
+            // Start the new camera from the pose of the old one, either blended or held.
             if (third != 0) {
-                static_cast<cf::CfCamFollow*>(cfCamEventManagerPtr->slots[idx])->recomputeEyeTarget(
-                    cur->getTargetPos(), cur->getFollowPos(), cur->getFov(), 0, third, seventh);
+                static_cast<cf::CfCamFollow*>(cfCamEventManagerPtr->slots[idx])->startTransition(
+                    cur->getCamPos(), cur->getCamLookat(), cur->getFov(), 0, third, seventh);
             } else {
-                static_cast<cf::CfCamFollow*>(cfCamEventManagerPtr->slots[idx])->recomputeEyeTarget(
-                    cur->getTargetPos(), cur->getFollowPos(), cur->getFov(), fourth, third, 0);
+                static_cast<cf::CfCamFollow*>(cfCamEventManagerPtr->slots[idx])->startTransition(
+                    cur->getCamPos(), cur->getCamLookat(), cur->getFov(), fourth, third, 0);
             }
         } else if (idx == 1) {
             int result;
@@ -1043,12 +1033,12 @@ cf::CfCam* CamEvtCreateSlotObj(u32 first, cf::CfObject* second, int third, int f
 
                 cf::CfObject* player = CamEvtFindTarget(second);
 
-                int c1 = CamEvtMapActionToCampaign(sixth->h0A, sixth->h0C);
-                int c2 = CamEvtMapActionToCampaign(sixth->h0E, sixth->h10);
-                tbl.sPos = CamEvtBlendSlotVecs(second, player, c1, sixth->h0A, sixth->sPos);
-                tbl.sLook = CamEvtBlendSlotVecs(second, player, c1, sixth->h0C, sixth->sLook);
-                tbl.ePos = CamEvtBlendSlotVecs(second, player, c2, sixth->h0E, sixth->ePos);
-                tbl.eLook = CamEvtBlendSlotVecs(second, player, c2, sixth->h10, sixth->eLook);
+                int c1 = CamEvtMapActionToCampaign(sixth->mStartPosType, sixth->mStartLookType);
+                int c2 = CamEvtMapActionToCampaign(sixth->mEndPosType, sixth->mEndLookType);
+                tbl.sPos = CamEvtBlendSlotVecs(second, player, c1, sixth->mStartPosType, sixth->sPos);
+                tbl.sLook = CamEvtBlendSlotVecs(second, player, c1, sixth->mStartLookType, sixth->sLook);
+                tbl.ePos = CamEvtBlendSlotVecs(second, player, c2, sixth->mEndPosType, sixth->ePos);
+                tbl.eLook = CamEvtBlendSlotVecs(second, player, c2, sixth->mEndLookType, sixth->eLook);
                 result = cfCamEventManagerPtr->setupFollowCam(first, second, &tbl);
             } else {
                 result = cfCamEventManagerPtr->buildFollowState(first, second, fifth);
@@ -1056,14 +1046,14 @@ cf::CfCam* CamEvtCreateSlotObj(u32 first, cf::CfObject* second, int third, int f
             if (result == 0 && oldState != idx) {
                 cfCamEventManagerPtr->slots[idx]->clearFlag(0x80000000);
                 cfCamEventManagerPtr->slots[0]->setFlag(0x80000000, 1);
-                cfCamEventManagerPtr->field_0x3C = 0;
+                cfCamEventManagerPtr->mSlotIndex = 0;
                 idx = 0;
                 first = 0;
             }
         }
     }
 
-    cfCamEventManagerPtr->field_0x3E = (s16)first;
+    cfCamEventManagerPtr->mCamType = (s16)first;
     return cfCamEventManagerPtr->slots[idx];
 }
 
@@ -1080,8 +1070,8 @@ void CfCamEventManager::start(u32 first, u32 second, u32 third, u32 fourth, cf::
     mFollowTarget = target;
     cf::CfCam* gm = cf::CfGameManager::getCamera();
     if (third != 0 && gm != 0) {
-        dispatchState(0, fourth, &mPose, 0);
-        field_0x40 = (u16)third;
+        pushPose(0, fourth, &mPose, 0);
+        mKeyTimeOffset = (u16)third;
     }
 }
 
@@ -1090,11 +1080,11 @@ void CfCamEventManager::start(u32 first, u32 second, u32 third, u32 fourth, cf::
 // relative to a target (8, 10); either form for battle events, by the event's move type.
 void CfCamEventManager::pushCamEntry(u16 frame, const ml::CVec3& pos, const ml::CVec3& target, f32 fov, int kind,
                                      int mark) {
-    u16 time = frame + field_0x40;
+    u16 time = frame + mKeyTimeOffset;
     if (fov <= ml::epsilon)
-        field_0x50 |= 0x10000;
+        mFlags |= 0x10000;
 
-    if (field_0x3E == 9) {
+    if (mCamType == 9) {
         // Direction camera: the second vector holds angles in degrees.
         ml::CVec3 angle;
         angle.x = ml::math::degToRad(target.x);
@@ -1104,8 +1094,8 @@ void CfCamEventManager::pushCamEntry(u16 frame, const ml::CVec3& pos, const ml::
         addKey(TRACK_POS, pos, time, kind, mark);
         addKey(TRACK_ROT, angle, time, kind, mark);
         addKey(TRACK_FOV, ml::CVec3(fov, 0.0f, 0.0f), time, kind, 0);
-    } else if (field_0x3E == 8) {
-        if (field_0x47 != 0) {
+    } else if (mCamType == 8) {
+        if (mKeyLookatPos != 0) {
             addKey(TRACK_POS, target, time, kind, 0);
             addKey(TRACK_ROT, pos, time, kind, 0);
             addKey(TRACK_FOV, ml::CVec3(fov, 0.0f, 0.0f), time, kind, 0);
@@ -1121,7 +1111,7 @@ void CfCamEventManager::pushCamEntry(u16 frame, const ml::CVec3& pos, const ml::
             addKey(TRACK_ROT, angle, time, kind, 0);
             addKey(TRACK_FOV, ml::CVec3(fov, 0.0f, 0.0f), time, kind, 0);
         }
-    } else if (field_0x3E == 10) {
+    } else if (mCamType == 10) {
         ml::CVec3 angle;
         ml::CVec3 dir = pos - target;
         angle.x = dir.getPitch();
@@ -1132,10 +1122,10 @@ void CfCamEventManager::pushCamEntry(u16 frame, const ml::CVec3& pos, const ml::
         addKey(TRACK_POS, target, time, kind, 0);
         addKey(TRACK_ROT, angle, time, kind, 0);
         addKey(TRACK_FOV, ml::CVec3(fov, 0.0f, 0.0f), time, kind, 0);
-    } else if (CamEvtBusyChk()) {
+    } else if (CamEvtIsBattleType()) {
         ml::CVec3 key0;
         ml::CVec3 key1;
-        CamEvtCalcKeys(&key0, &key1, &pos, &target, cfCamEventDataTable.h00);
+        CamEvtCalcKeys(&key0, &key1, &pos, &target, cfCamEventDataTable.mCamMove);
         addKey(TRACK_POS, key0, time, kind, mark);
         addKey(TRACK_ROT, key1, time, kind, mark);
         addKey(TRACK_FOV, ml::CVec3(fov, 0.0f, 0.0f), time, kind, mark);
@@ -1144,14 +1134,14 @@ void CfCamEventManager::pushCamEntry(u16 frame, const ml::CVec3& pos, const ml::
 
 // Append `pose` as a key, in the form the camera type stores: the direction in degrees (9), relative to
 // the target's position (8) or frame (10), or the pose itself for battle events.
-void CfCamEventManager::dispatchState(u16 frame, int kind, CamEventVecSrc* pose, int mark) {
-    if (field_0x3E == 9) {
+void CfCamEventManager::pushPose(u16 frame, int kind, CamEventPose* pose, int mark) {
+    if (mCamType == 9) {
         ml::CVec3 angle;
         angle.x = ml::math::radToDeg(pose->dir.x);
         angle.y = ml::math::radToDeg(pose->dir.y);
         angle.z = ml::math::radToDeg(pose->dir.z);
         pushCamEntry(frame, pose->pos, angle, pose->fov, kind, 0);
-    } else if (field_0x3E == 8) {
+    } else if (mCamType == 8) {
         ml::CVec3 pos(pose->pos);
         ml::CVec3 lookat(pose->lookat);
         if (mFollowTarget != 0) {
@@ -1160,39 +1150,39 @@ void CfCamEventManager::dispatchState(u16 frame, int kind, CamEventVecSrc* pose,
             nw4r::math::VEC3Sub(lookat, lookat, *origin);
         }
         pushCamEntry(frame, pos, lookat, pose->fov, kind, 0);
-    } else if (field_0x3E == 10) {
+    } else if (mCamType == 10) {
         ml::CVec3 pos(pose->pos);
         ml::CVec3 lookat(pose->lookat);
         if (mFollowTarget != 0) {
             mFollowTarget->xformAimPairInv(&pos, &lookat);
         }
         pushCamEntry(frame, pos, lookat, pose->fov, kind, 0);
-    } else if (CamEvtBusyChk()) {
+    } else if (CamEvtIsBattleType()) {
         pushCamEntry(frame, pose->pos, pose->lookat, pose->fov, kind, mark);
     }
 }
 
 // Start the three tracks. Only an orbit track's second key vector holds
 // angles, so only that one has its yaw unwrapped.
-void CfCamEventManager::stepShake() {
+void CfCamEventManager::startTracks() {
     getTrack(TRACK_POS)->start(false);
-    if (CamEvtBusyChk()) {
-        getTrack(TRACK_ROT)->start(cfCamEventDataTable.h00 != 0);
-    } else if (field_0x47 != 0) {
+    if (CamEvtIsBattleType()) {
+        getTrack(TRACK_ROT)->start(cfCamEventDataTable.mCamMove != 0);
+    } else if (mKeyLookatPos != 0) {
         getTrack(TRACK_ROT)->start(false);
     } else {
         getTrack(TRACK_ROT)->start(true);
     }
 
-    if (field_0x50 & 0x10000) {
+    if (mFlags & 0x10000) {
         tracks[TRACK_FOV].flag_active = 0;
     } else {
         getTrack(TRACK_FOV)->start(false);
     }
 }
 
-bool CfCamEventManager::isShakeActive() {
-    CfCamEventShake* p = &tracks[TRACK_POS];
+bool CfCamEventManager::isTrackActive() {
+    CfCamEventTrack* p = &tracks[TRACK_POS];
     for (int i = 0; i < 3; i++) {
         if (p->flag_active != 0) return true;
         p++;
@@ -1203,7 +1193,7 @@ bool CfCamEventManager::isShakeActive() {
 // Per-frame cam-event update: advance the three tracks and hand the current
 // keys to the event camera. Type 8 is the lookat camera, 9 the direction
 // camera and 10 the target camera. Returns whether a track reached a key.
-int CfCamEventManager::updateFrame() {
+int CfCamEventManager::updateTracks() {
     bool hasFov;
     cf::CfCamEvent* cam = dynamic_cast<cf::CfCamEvent*>(cf::CfGameManager::getCamera());
     if (cam == nullptr) return 0;
@@ -1212,26 +1202,26 @@ int CfCamEventManager::updateFrame() {
 
     int result = 0;
     if (tracks[TRACK_POS].isActive()) {
-        CfCamEventShake& fov = tracks[TRACK_FOV];
+        CfCamEventTrack& fov = tracks[TRACK_FOV];
         hasFov = fov.flag_active != 0;
-        if (CamEvtBusyChk()) {
+        if (CamEvtIsBattleType()) {
             result = advanceBusy();
         } else {
             tracks[TRACK_POS].advance(0);
-            CfCamEventShake* rot = getTrack(TRACK_ROT);
+            CfCamEventTrack* rot = getTrack(TRACK_ROT);
             rot->advance(0);
             fov.advance(0);
             bool rotDone = rot->isFinished();
             bool posDone = tracks[TRACK_POS].isFinished();
             result = (posDone | rotDone) != 0;
 
-            if (field_0x3E == 9) {
+            if (mCamType == 9) {
                 ml::CVec3 angle(rot->base);
                 VecMath_WrapAnglesPi(&angle);
                 cam->setPos(&tracks[TRACK_POS].base);
                 cam->setDir(&angle);
-            } else if (field_0x3E == 8) {
-                if (field_0x47 != 0) {
+            } else if (mCamType == 8) {
+                if (mKeyLookatPos != 0) {
                     ml::CVec3 at(tracks[TRACK_POS].base);
                     ml::CVec3 eye(rot->base);
                     cam->setPos(&eye);
@@ -1257,7 +1247,7 @@ int CfCamEventManager::updateFrame() {
                     cam->setPos(&eye);
                     cam->setLookat(&at);
                 }
-            } else if (field_0x3E == 10) {
+            } else if (mCamType == 10) {
                 ml::CVec3 at(tracks[TRACK_POS].base);
                 ml::CVec3 angle(rot->base);
                 ml::CVec3 eye;
@@ -1283,13 +1273,13 @@ int CfCamEventManager::updateFrame() {
                 cam->setFov(tracks[TRACK_FOV].base.x);
             }
         }
-    } else if (CamEvtBusyChk()) {
-        if (field_0x48 & 1) {
+    } else if (CamEvtIsBattleType()) {
+        if (mCamAttr & 1) {
             advanceBusy();
         }
-    } else if (field_0x46) {
-        cf::CfGameManager::createFollowCamera(0, 0, field_0x44);
-        field_0x46 = false;
+    } else if (mResetPending) {
+        cf::CfGameManager::createFollowCamera(0, 0, mResetFrame);
+        mResetPending = false;
     }
     return result;
 }
@@ -1298,21 +1288,21 @@ int CfCamEventManager::updateFrame() {
 // Battle camera events: refresh the keys from the actors, advance the tracks
 // and hand the pose to the event camera.
 int CfCamEventManager::advanceBusy() {
-    int follow = field_0x48 & 1;
+    int follow = mCamAttr & 1;
     int ready = advanceEvent();
     if (follow != 0 && ready == 0) return 0;
 
     tracks[TRACK_POS].advance(follow);
-    CfCamEventShake& rot = tracks[TRACK_ROT];
+    CfCamEventTrack& rot = tracks[TRACK_ROT];
     rot.advance(follow);
-    CfCamEventShake& fov = tracks[TRACK_FOV];
+    CfCamEventTrack& fov = tracks[TRACK_FOV];
     fov.advance(follow);
 
     ml::CVec3 eye;
     ml::CVec3 ofs;
     ml::CVec3 at(tracks[TRACK_POS].base);
     ml::CVec3 angle(rot.base);
-    if (cfCamEventDataTable.h00 != 0) {
+    if (cfCamEventDataTable.mCamMove != 0) {
         // Orbit: the look-at point plus angles, with the distance in angle.z.
         float dist = ml::math::abs(angle.z);
         angle.z = 0.0f;
@@ -1335,7 +1325,7 @@ int CfCamEventManager::advanceBusy() {
 }
 
 // Stop all three shake tables (clear their active flags).
-void CfCamEventManager::stopShake() {
+void CfCamEventManager::stopTracks() {
     tracks[TRACK_POS].flag_active = 0;
     tracks[TRACK_ROT].flag_active = 0;
     tracks[TRACK_FOV].flag_active = 0;
@@ -1392,16 +1382,15 @@ void CamEvtProgramEventCam(int idx) {
     u32 angle = 0;
     cf::CfGameManager::setCameraMode(8);
     u32 mode = getBdatStringColumnValue(mgr, "cammove", idx).b;
-    cfCamEventManagerPtr->field_0x47 = 0;
-    if (mode == 2) cfCamEventManagerPtr->field_0x47 = 1;
+    cfCamEventManagerPtr->mKeyLookatPos = 0;
+    if (mode == 2) cfCamEventManagerPtr->mKeyLookatPos = 1;
     cf::CfGameManager::beginCameraKeys(8, mode, 0, 0, 0);
 
-    // Mirror the dynamic-cast target's "busy" flag byte.
     u8 dynFlag = (getBdatStringColumnValue(mgr, "collision", idx).b != 0);
     cf::CfCam* gm = cf::CfGameManager::getCamera();
     cf::CfCamEvent* casted = dynamic_cast<cf::CfCamEvent*>(gm);
     if (casted != 0)
-        casted->field_0x294 = dynFlag;
+        casted->mCollision = dynFlag;
 
     if (getBdatStringColumnValue(mgr, "startCutChange", idx).b == 1) {
         cfCamEventManagerPtr->pushCamPose(0, 1);
@@ -1480,12 +1469,12 @@ void CamEvtProgramEventCam(int idx) {
 
     // Tail: program the final blend from the last row's values.
     u8 col1c5 = getBdatStringColumnValue(mgr, "endCutChange", idx).b;
-    cfCamEventManagerPtr->field_0x42 = (col1c5 != 0);
-    cfCamEventManagerPtr->field_0x44 = getBdatStringColumnValue(mgr, "resetFrame", idx).h;
-    cfCamEventManagerPtr->field_0x46 = 1;
-    if (cfCamEventManagerPtr->field_0x42 != 0 && cfCamEventManagerPtr->field_0x44 != 0) {
+    cfCamEventManagerPtr->mEndCutChange = (col1c5 != 0);
+    cfCamEventManagerPtr->mResetFrame = getBdatStringColumnValue(mgr, "resetFrame", idx).h;
+    cfCamEventManagerPtr->mResetPending = 1;
+    if (cfCamEventManagerPtr->mEndCutChange != 0 && cfCamEventManagerPtr->mResetFrame != 0) {
         cf::CfGameManager::addCameraKey(angle, &pos, &lookat, lift, 4);
-        angle += cfCamEventManagerPtr->field_0x44;
+        angle += cfCamEventManagerPtr->mResetFrame;
         cfCamEventManagerPtr->pushCamPose(angle, 4);
     } else {
         cf::CfGameManager::addCameraKey(angle, &pos, &lookat, lift, 0);
@@ -1494,29 +1483,29 @@ void CamEvtProgramEventCam(int idx) {
 }
 
 
-bool CamEvtGetFl46() {
+bool CamEvtIsResetPending() {
     bool result = false;
     if (cfCamEventManagerPtr) {
-        result = cfCamEventManagerPtr->field_0x46;
+        result = cfCamEventManagerPtr->mResetPending;
     }
     return result;
 }
 
 // Per-frame update. When a key of a non-battle camera turns the view by more than 5 degrees at once
 // it counts as a cut, which clears the map effects.
-void CfCamEventManager::checkAimAngles() {
-    if (field_0x3C == 1 && slots[0] != 0) {
+void CfCamEventManager::updateSlots() {
+    if (mSlotIndex == 1 && slots[0] != 0) {
         slots[0]->frameDriver();
     }
 
-    if (slots[field_0x3C] == 0) return;
+    if (slots[mSlotIndex] == 0) return;
 
-    bool ending = CamEvtGetFl46();
-    int isCut = updateFrame();
-    if (isCut != 0 && field_0x3C == 2 && !ending) {
-        const ml::CMat34& mat = slots[field_0x3C]->mCamera->mTransform.mLocalMat;
+    bool ending = CamEvtIsResetPending();
+    int isCut = updateTracks();
+    if (isCut != 0 && mSlotIndex == 2 && !ending) {
+        const ml::CMat34& mat = slots[mSlotIndex]->mCamera->mTransform.mLocalMat;
         ml::CMat34 before = mat;
-        slots[field_0x3C]->frameDriver();
+        slots[mSlotIndex]->frameDriver();
         ml::CMat34 after = mat;
         f32 cosX = ml::CVec3::dot(before.getRow(0), after.getRow(0));
         f32 cosY = ml::CVec3::dot(before.getRow(1), after.getRow(1));
@@ -1525,7 +1514,7 @@ void CfCamEventManager::checkAimAngles() {
             isCut = 0;
         }
     } else {
-        slots[field_0x3C]->frameDriver();
+        slots[mSlotIndex]->frameDriver();
     }
 
     if (isCut != 0) {
@@ -1535,7 +1524,7 @@ void CfCamEventManager::checkAimAngles() {
 
     if (mFxList != 0) {
         mFxList->update();
-        mFxList->apply(slots[field_0x3C]->mCamera);
+        mFxList->apply(slots[mSlotIndex]->mCamera);
     }
 }
 

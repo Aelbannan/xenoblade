@@ -11,7 +11,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
-void walkReslistBE8vt(void*);
+void detachEffectResource(void*);
 u8* CfRes_findKypEntryB(ResInfoEntry* entry, u32* outSize);
 s32 gflagGateMask8();
 u8* CfRes_findKypEntryB(ResInfoEntry*, u32*);
@@ -419,7 +419,7 @@ void CfRes_releaseCachedBase(ResInfoEntry* entry, bool cleanup) {
     EffectRoot* fc18 = &gEffectSystem;
     if (fc18 != 0) {
         if (entry->field_0x10 != 0) {
-            walkReslistBE8vt(entry->field_0x10);
+            detachEffectResource(entry->field_0x10);
             if (cleanup) {
                 fc18->EffSched_ReleaseRes(entry->field_0x10);
                 entry->field_0x10 = 0;
@@ -507,7 +507,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
                     this->field_0x0C = this->data;
                     if (mode != 0) {
                         if (&gEffectSystem != nullptr && this->field_0x10 != 0) {
-                            walkReslistBE8vt(this->field_0x10);
+                            detachEffectResource(this->field_0x10);
                         }
                         this->field_0x36 = 2;
                     } else if (this->field_0x00 & 0x200) {
@@ -539,14 +539,14 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
                         // Fade threshold reached: unregister from the shared
                         // list and notify the audio grid for ids 0x59..0x60.
                         if (&gEffectSystem != nullptr && this->field_0x10 != 0) {
-                            walkReslistBE8vt(this->field_0x10);
+                            detachEffectResource(this->field_0x10);
                         }
                         // Keep the raw id live in r3: retail computes
                         // id+0x10000 into a second register.
                         u32 id = this->field_0x30;
                         u32 n = id + 0x10000;
                         if ((u16)(n - 0x59) <= 7) {
-                            triggerObjsByType(id);
+                            releaseResBySerial(id);
                         }
                         if (this->field_0x00 & 0x800) {
                             CfSoundMan_StopSlotByMode(this->field_0x32 + 5, -1, 0);
@@ -577,14 +577,14 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
             // reset the record back to its empty state.
             gmPauseFlags &= ~0x40;
             if (&gEffectSystem != nullptr && this->field_0x10 != 0) {
-                walkReslistBE8vt(this->field_0x10);
+                detachEffectResource(this->field_0x10);
                 gEffectSystem.EffSched_ReleaseRes(this->field_0x10);
                 this->field_0x10 = 0;
             }
             u32 id = this->field_0x30;
             u32 n = id + 0x10000;
             if ((u16)(n - 0x59) <= 7) {
-                triggerObjsByType(id);
+                releaseResBySerial(id);
             }
             this->data = 0;
             this->field_0x1C = 0;
@@ -597,7 +597,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
         }
     } else if (this->field_0x10 != 0) {
         if (&gEffectSystem != nullptr && this->field_0x10 != 0) {
-            walkReslistBE8vt(this->field_0x10);
+            detachEffectResource(this->field_0x10);
             gEffectSystem.EffSched_ReleaseRes(this->field_0x10);
             this->field_0x10 = 0;
         }

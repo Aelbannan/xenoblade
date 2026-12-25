@@ -10,7 +10,7 @@
 #include "kyoshin/cf/object/CfObjectEff.hpp"  // cf::CfObjectEff definition
 #include "kyoshin/cf/CfResReloadImpl.hpp"  // CfWeather_get (owner)
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/cf/CfMapMineManager.hpp" // extern "C" lookupWorkAtAddr/800B9404/8003B1EC/8003B41C
+#include "kyoshin/cf/CfMapMineManager.hpp" // extern "C" isLiveObject/800B9404/8003B1EC/8003B41C
 #include "monolib/device/CDeviceSC.hpp"   // CDeviceSC::getLanguage
 #include <string.h>
 
@@ -48,9 +48,9 @@ CfMapEffectManager::~CfMapEffectManager() {
     field_0x12E = -1;
     field_0x130 = -1;
     if (obj != 0) {
-        if (lookupWorkAtAddr(obj) != 0) {
+        if (isLiveObject(obj) != 0) {
             field_0x134->mListener = 0;
-            gmFileObject(field_0x134);
+            gmRemoveObject(field_0x134);
             field_0x134 = 0;
         }
         field_0x134 = 0;
@@ -66,9 +66,9 @@ void CfMapEffectManager::releaseHandle() {
     pSelf->field_0x12E = -1;
     pSelf->field_0x130 = -1;
     if (obj != 0) {
-        if (lookupWorkAtAddr(obj) != 0) {
+        if (isLiveObject(obj) != 0) {
             pSelf->field_0x134->mListener = 0;
-            gmFileObject(pSelf->field_0x134);
+            gmRemoveObject(pSelf->field_0x134);
             pSelf->field_0x134 = 0;
         }
         pSelf->field_0x134 = 0;
@@ -82,9 +82,9 @@ void CfMapEffectManager::resetSlots() {
     field_0xA = 0xF;
     for (int i = 0; i < 0x24; i++) {
         if (field_0x0C[i] != 0) {
-            if (lookupWorkAtAddr(field_0x0C[i]) != 0) {
+            if (isLiveObject(field_0x0C[i]) != 0) {
                 field_0x0C[i]->mListener = 0;
-                gmFileObject(field_0x0C[i]);
+                gmRemoveObject(field_0x0C[i]);
                 field_0x0C[i] = 0;
             }
             field_0x0C[i] = 0;
@@ -163,9 +163,9 @@ void CfMapEffectManager::updateSceneFx() {
             field_0x12E = -1;
             field_0x130 = -1;
             if (obj != 0) {
-                if (lookupWorkAtAddr(obj) != 0) {
+                if (isLiveObject(obj) != 0) {
                     field_0x134->mListener = 0;
-                    gmFileObject(field_0x134);
+                    gmRemoveObject(field_0x134);
                     field_0x134 = 0;
                 }
                 field_0x134 = 0;
@@ -211,7 +211,7 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
     u32 loop = loopCell.b;
 
     CfObjectEff** slot = &field_0x0C[index];
-    if (*slot != 0 && lookupWorkAtAddr(*slot) == 0) {
+    if (*slot != 0 && isLiveObject(*slot) == 0) {
         // Stale handle: drop the object and clear both counter banks.
         *slot = 0;
         field_0xE4[index] = 0;

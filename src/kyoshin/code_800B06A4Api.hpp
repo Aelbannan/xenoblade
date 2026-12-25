@@ -23,89 +23,82 @@ struct CVec3;
 class UnkClass_805764CC;
 struct CfSpawnRecord;
 cf::CfObject* findObjectById(int id);
-// Nonzero when obj is a plausible heap pointer whose work id is still live.
-int lookupWorkAtAddr(cf::CfObject* obj);
-// Copy a treasure box's TboxInfo into the manager's tbox list.
-void copyTboxFromObj(cf::CfObjectTbox* obj);
-// Parts-change actor registered for enemy `obj` (0 when none).
-cf::CfObjectActor* lookupCA0BySelf(cf::CfObjectEne* obj);
-// Spawn a treasure-box actor (mask 0x100) for box `tag` / row `row` at `pos`
-// facing `angle`.
-cf::CfObjectTbox* spawnVoiceActor(u32 tag, u32 row, const ml::CVec3* pos, float angle);
-// Party (B28) / enemy (B48) actor with spawn id `id` (0 when absent).
+// Whether the pointer still belongs to a listed object.
+int isLiveObject(cf::CfObject* obj);
+// Store the data of a treasure box so that it comes back when the player returns.
+void addTboxInfo(cf::CfObjectTbox* obj);
+// Leader of the enemy group of `obj` (0 when none).
+cf::CfObjectActor* findPartyLeaderOf(cf::CfObjectEne* obj);
+// Create a treasure box of rank `tag` with the contents of `row`.
+cf::CfObjectTbox* gmCreateTbox(u32 tag, u32 row, const ml::CVec3* pos, float angle);
 
-// Field countdown / reset timers (.sbss / .sdata2 of this unit).
-extern float gmFieldCountdown;
-extern float sFieldResetFloat;
-extern const float gmFieldCountdownStart;
+// Timers of the display range and of the wait for the first enemies.
+extern float gmShortRangeTimer;
+extern float sPopWaitTime;
+extern const float gmShortRangeTime;
 
-// Sub-manager teardown / reset helpers.
-void gmTeardown();
-void gmResetSubMgrs();
-void gmCallInit1120();
+// Forwarders to the manager.
+void gmTermManager();
+void gmResetManagers();
+void gmInitManager();
 void gmCallNopA();
 void gmCallNopB();
-bool probeReadyLists();
-void setMgrFixStrName(const char* name);
-void bindPadSubobjects(u32 enable);
-// Manager teardown / release-and-refresh sequence (singleton driven).
-void runMgrTeardownSeq();
-// Run the per-object item hook over the lists for `itemId`.
-void walkListByItemId(u32 itemId, u32 frame);
-// Set (on != 0) or clear `mask` in the event-sequence flag word.
+bool areObjectsReady();
+void gmSetPopSheet(const char* name);
+void gmSetMapItemEnable(u32 enable);
+// Load the enemy groups and create items, mines and gimmicks.
+void gmStartPop();
+// Call CfObjectPc::setupFrame on the party members with this row number.
+void setupPcFrame(u32 itemId, u32 frame);
 // Event-sequence flags (.sbss of code_800B06A4).
 extern CFlag32 gEventSequenceFlags;
-// Set (on != 0) or clear flag 8, forced off while flag bit 6 is set.
+// Set or clear event sequence flag 8, never while flag 0x40 is set.
 void maybeNullThenFlag(int on);
-// Destroy and reallocate the tbox pool (reslist at +0xC48).
-void rebuildTboxPool();
-// Drop the tbox pool entry whose id matches obj (no-op for null).
-void removeTboxById(cf::CfObject* obj);
-// The parts-change work slot of an enemy's spawn id (field_0x45c0).
-cf::CfPartyInfo* lookupCA0By45C0(cf::CfObjectEne* ene);
-// Relay sub-B0 slot 0x28 on every party/enemy object of `type` (type >= 0).
-void triggerObjsByType(s32 type);
-// Walk the manager's reslists for objects of `type`.
-void gmWalkByType(u32 type);
-// Per-frame object-list tick for the player (flag gates the unk18 rewind path).
-void gmDispatchPair(cf::CfObjectMove* player, int flag);
+// Forget all stored treasure boxes.
+void clearTboxInfoList();
+// Forget the stored data of a treasure box.
+void removeTboxInfo(cf::CfObject* obj);
+// Data of the group an enemy belongs to.
+cf::CfPartyInfo* findPartyInfoOf(cf::CfObjectEne* ene);
+// Release the resource with this number from every enemy and NPC.
+void releaseResBySerial(s32 type);
+// Remove the attribute areas with this id (script delAttr).
+void gmRemoveAttrAreas(u32 type);
+// Update all objects; `flag` leaves the enemies out.
+void gmUpdateObjects(cf::CfObjectMove* player, int flag);
 
-// Object-list heads of the manager's reslists.
-cf::CfObject* firstReslistB28();
-cf::CfObject* firstReslistB48();
-cf::CfObject* firstReslistB68();
-cf::CfObject* firstReslistB88();
-cf::CfObject* firstReslistBA8();
-cf::CfObject* firstReslistBC8();
-cf::CfObject* firstReslistBE8();
-cf::CfObject* firstReslistC08();
-// Object-list successors: each returns the entry after obj in its list
-// (the gm list walk is gmInsertObject).
-cf::CfObject* gmInsertObject(cf::CfObject* obj);
-// Reset the parts-change record of spawn id `id`.
-void gmNotifyCA0(u32 id);
-// Release a managed object (camera targets, resource refs, list membership).
-// Callers hand in CfObject-derived objects through several untyped views.
-void gmFileObject(cf::CfObject* obj);
-// Event-type gates: nonzero when obj is an actor (CfObjectMove slot 0x200)
-// with flag 0x4 set whose CActorParam state word is 4..8.
-s32 evtTypeSlot7E(cf::CfObjectMove* obj);
-// Retail passes the anchor position and the current range; the gate ignores both.
-s32 evtTypeSlot80(cf::CfObjectMove* obj, const ml::CVec3* pos, float range);
-// Spawn the object a record's resource token (+0x4) selects; `kind` is
-// forwarded to spawnMaskedObject.
-cf::CfObject* mapKindToSpawn(const CfSpawnRecord* record, cf::CfObjectImpl* impl);
-// Build a scratch record from two resource tokens, then mapKindToSpawn it.
-cf::CfObject* spawnFromRecord(u32 resA, u32 resB, cf::CfObjectImpl* impl);
-// Script setMono: set or clear the red-mono flag on every enumerated model.
-void setMonoFlag(u32 enable);
-cf::CfObject* nextReslistB28(cf::CfObject* obj);
-cf::CfObject* nextReslistB48(cf::CfObject* obj);
-cf::CfObject* nextReslistBE8(cf::CfObject* obj);
-cf::CfObject* insertReslistB68(cf::CfObject* obj);
-cf::CfObject* insertReslistB88(cf::CfObject* obj);
-cf::CfObject* insertReslistBA8(cf::CfObject* obj);
-cf::CfObject* insertReslistBC8(cf::CfObject* obj);
-cf::CfObject* insertReslistC08(cf::CfObject* obj);
-cf::CfObjectActor* findObjB28ById(s32 id);
-cf::CfObjectActor* findObjB48ById(s32 id);
+// First object of the list of each kind.
+cf::CfObject* firstPcObject();
+cf::CfObject* firstEneObject();
+cf::CfObject* firstNpcObject();
+cf::CfObject* firstObjKindObject();
+cf::CfObject* firstMapObject();
+cf::CfObject* firstAreaObject();
+cf::CfObject* firstEffectObject();
+cf::CfObject* firstTboxObject();
+// Object after obj in the list of all objects; the functions for one kind are below.
+cf::CfObject* gmNextObject(cf::CfObject* obj);
+// Let an enemy group appear (script addPopID).
+void gmAddPopId(u32 id);
+// Remove an object and every reference to it.
+void gmRemoveObject(cf::CfObject* obj);
+// Whether obj is an enemy of the named kinds 4 to 8.
+s32 isNamedEneObject(cf::CfObjectMove* obj);
+// Whether obj is hidden because only named enemies are shown. Position and range are not used.
+s32 isShownOnlyIfNamed(cf::CfObjectMove* obj, const ml::CVec3* pos, float range);
+// Create the object a spawn record describes.
+cf::CfObject* gmCreateObject(const CfSpawnRecord* record, cf::CfObjectImpl* impl);
+// Same from two resource tokens.
+cf::CfObject* gmCreateObjectFromTokens(u32 resA, u32 resB, cf::CfObjectImpl* impl);
+// Script setMono: red monochrome display of every model.
+void gmSetMono(u32 enable);
+cf::CfObject* nextPcObject(cf::CfObject* obj);
+cf::CfObject* nextEneObject(cf::CfObject* obj);
+cf::CfObject* nextEffectObject(cf::CfObject* obj);
+cf::CfObject* nextNpcObject(cf::CfObject* obj);
+cf::CfObject* nextObjKindObject(cf::CfObject* obj);
+cf::CfObject* nextMapObject(cf::CfObject* obj);
+cf::CfObject* nextAreaObject(cf::CfObject* obj);
+cf::CfObject* nextTboxObject(cf::CfObject* obj);
+cf::CfObjectActor* findPcByDataId(s32 id);
+cf::CfObjectActor* findEneByDataId(s32 id);

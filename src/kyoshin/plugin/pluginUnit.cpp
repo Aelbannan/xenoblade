@@ -52,12 +52,12 @@ static inline bool hasEnteredState(cf::CfObjectActor* actor, u32 state) {
 
 /// Script command: return the current HP of a player character (PC) actor,
 /// ceiled and converted to int. The actor is resolved by id (arg 2) via
-/// findObjB28ById (pc list lookup); the HP value comes from the CActorParam
+/// findPcByDataId (pc list lookup); the HP value comes from the CActorParam
 /// virtual at vtable+0x128 (getHp, float in f1). On
 /// miss, returns -1.
 int getPcHp(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    cf::CfObjectActor* actor = findObjB28ById(id);
+    cf::CfObjectActor* actor = findPcByDataId(id);
     VMArg result;
     if (actor != nullptr) {
         result.type = VM_TYPE_INT;
@@ -73,14 +73,14 @@ int getPcHp(VMThread* pThread) {
 }
 
 /// Script command: return the current HP rate (%) of a player character (PC)
-/// actor. Resolves the actor by id (arg 2) via findObjB28ById (pc list
+/// actor. Resolves the actor by id (arg 2) via findPcByDataId (pc list
 /// lookup), then reads the max-HP value (vtable+0x12C,
 /// getMaxHp) and current-HP value (vtable+0x128,
 /// getHp) from the CActorParam vtable, computing
 /// `ceil(100.0f * (cur / max))`. On miss, returns -1.
 int getPcHpRate(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    CActorParam* actor = findObjB28ById(id);
+    CActorParam* actor = findPcByDataId(id);
     VMArg result;
     if (actor != nullptr) {
         result.type = VM_TYPE_INT;
@@ -102,10 +102,10 @@ int getPcHpRate(VMThread* pThread) {
 
 /// Script command: return the current HP of an enemy (ENE) actor, ceiled
 /// and converted to int. Mirrors getPcHp but resolves the actor via
-/// findObjB48ById (ene list lookup).
+/// findEneByDataId (ene list lookup).
 int getEneHp(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    cf::CfObjectActor* actor = findObjB48ById(id);
+    cf::CfObjectActor* actor = findEneByDataId(id);
     VMArg result;
     if (actor != nullptr) {
         result.type = VM_TYPE_INT;
@@ -121,11 +121,11 @@ int getEneHp(VMThread* pThread) {
 }
 
 /// Script command: return the current HP rate (%) of an enemy (ENE) actor.
-/// Mirrors getPcHpRate but resolves the actor via findObjB48ById (ene list
+/// Mirrors getPcHpRate but resolves the actor via findEneByDataId (ene list
 /// lookup). On miss, returns -1.
 int getEneHpRate(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    CActorParam* actor = findObjB48ById(id);
+    CActorParam* actor = findEneByDataId(id);
     VMArg result;
     if (actor != nullptr) {
         result.type = VM_TYPE_INT;
@@ -141,7 +141,7 @@ int getEneHpRate(VMThread* pThread) {
 }
 
 /// Script command: set a battle-state entry on a player character actor.
-/// Resolves the actor by id (arg 2) via findObjB28ById (PC list lookup),
+/// Resolves the actor by id (arg 2) via findPcByDataId (PC list lookup),
 /// then populates a CBattleStateEntry struct and dispatches it to
 /// CBattleManager::runBattleEvent. When state == 0xce, the unk18 field is
 /// forced to 0xa.
@@ -154,7 +154,7 @@ int setPcBtlState(VMThread* pThread) {
     int arg6 = getOptInt(pThread, idx, 0);
     int arg7 = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
-    cf::CfObjectActor* actor = findObjB28ById(id);
+    cf::CfObjectActor* actor = findPcByDataId(id);
     if (actor != nullptr) {
         CBattleStateEntry entry;
         memset(&entry, 0, sizeof(entry));
@@ -179,7 +179,7 @@ int setPcBtlState(VMThread* pThread) {
 int clearPcBtlState(VMThread* pThread) {
     int id1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int id2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    cf::CfObjectActor* actor = findObjB28ById(id1);
+    cf::CfObjectActor* actor = findPcByDataId(id1);
     if (actor != nullptr) {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
         bm->clearActorStatus(actor, (u32)id2);
@@ -188,7 +188,7 @@ int clearPcBtlState(VMThread* pThread) {
 }
 
 /// Script command: set a battle-state entry on an enemy actor. Resolves the
-/// actor by id (arg 2) via findObjB48ById (ENE list lookup), then populates a
+/// actor by id (arg 2) via findEneByDataId (ENE list lookup), then populates a
 /// CBattleStateEntry struct from the remaining optional arguments and
 /// dispatches it to CBattleManager::runBattleEvent.
 int setEneBtlState(VMThread* pThread) {
@@ -200,7 +200,7 @@ int setEneBtlState(VMThread* pThread) {
     int arg6 = getOptInt(pThread, idx, 0);
     int arg7 = vmArgOmitChk(pThread, idx) ? 0 : vmArgIntGet(idx, vmArgPtrGet(pThread, idx++));
 
-    cf::CfObjectActor* actor = findObjB48ById(id);
+    cf::CfObjectActor* actor = findEneByDataId(id);
     if (actor != nullptr) {
         CBattleStateEntry entry;
         memset(&entry, 0, sizeof(entry));
@@ -219,12 +219,12 @@ int setEneBtlState(VMThread* pThread) {
 // Script command: clear a battle-state flag on an enemy actor. Resolves the
 // actor by id (arg 2) and, if the actor exists, dispatches the clear to the
 // battle manager's virtual at +0x20 via CBattleMan_ClearActorStatus with a second id (arg 3).
-// Mirror of clearPcBtlState but uses findObjB48ById (ene list lookup) instead
-// of findObjB28ById (pc list lookup).
+// Mirror of clearPcBtlState but uses findEneByDataId (ene list lookup) instead
+// of findPcByDataId (pc list lookup).
 int clearEneBtlState(VMThread* pThread) {
     int id1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int id2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    cf::CfObjectActor* actor = findObjB48ById(id1);
+    cf::CfObjectActor* actor = findEneByDataId(id1);
     if (actor != nullptr) {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
         bm->clearActorStatus(actor, (u32)id2);
@@ -241,7 +241,7 @@ int clearEneBtlState(VMThread* pThread) {
 int onPcArtsAttack(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int artsType = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    cf::CfObjectActor* actor = findObjB28ById(id);
+    cf::CfObjectActor* actor = findPcByDataId(id);
 
     VMArg result;
     result.type = VM_TYPE_FALSE;
@@ -259,7 +259,7 @@ int onPcArtsAttack(VMThread* pThread) {
 
 /// Script command: check whether the enemy actor with the given id is
 /// performing an arts attack matching the given arts type. Mirrors
-/// onPcArtsAttack but resolves the actor via findObjB48ById (ENE list lookup)
+/// onPcArtsAttack but resolves the actor via findEneByDataId (ENE list lookup)
 /// and includes extra mode-based logic that checks the battle manager's
 /// current target.
 int onEneArtsAttack(VMThread* pThread) {
@@ -268,7 +268,7 @@ int onEneArtsAttack(VMThread* pThread) {
     // 0: any attack, 1: only the one shown in a vision, 2: only once that vision has bit 0x4000 set.
     int mode = vmArgOmitChk(pThread, 3) ? 0 : vmArgIntGet(4, vmArgPtrGet(pThread, 3));
     cf::CAttackParam* attack;
-    cf::CfObjectActor* actor = findObjB48ById(id);
+    cf::CfObjectActor* actor = findEneByDataId(id);
 
     VMArg result;
     result.type = VM_TYPE_FALSE;
@@ -301,8 +301,8 @@ int onEneArtsAttack(VMThread* pThread) {
 int synchro(VMThread* pThread) {
     int id1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int id2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    cf::CfObjectActor* dest = findObjB48ById(id1);
-    cf::CfObjectActor* src = findObjB48ById(id2);
+    cf::CfObjectActor* dest = findEneByDataId(id1);
+    cf::CfObjectActor* src = findEneByDataId(id2);
     if (dest != nullptr && src != nullptr) {
         dest->mPartnerId = src->mObjectId;
     }

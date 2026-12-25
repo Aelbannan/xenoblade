@@ -45,13 +45,13 @@ class CTaskGameCf; // task created by CTaskGame::moveStartMission (create__Q22cf
 
 
 
-// Retail no-arg reset helper CTaskGame_resetStream (DISCOVERY target us-80044160 in
-// this unit); CTaskGame_stopVision calls it with the C-ABI flat name.
-void CTaskGame_resetStream();
+// Retail no-arg reset helper CTaskGame_closeStream (DISCOVERY target us-80044160 in
+// this unit); CTaskGame_stopVoice calls it with the C-ABI flat name.
+void CTaskGame_closeStream();
 // cf::CTaskGameCf::startMode1New is a real member (declared in
 // kyoshin/cf/CTaskGameCf.hpp).
 // Sound-state reset helper (flat retail name; defined in code_80187F14.cpp).
-// Retail CTaskGame_resetStream calls it behind the unk68 bit 0x80 gate.
+// Retail CTaskGame_closeStream calls it behind the mFlags bit 0x80 gate.
 
 // NAND state-check helpers (NandQueueChk*, NandQueueReset, NandResetMode) are
 // declared in kyoshin/cf/CfNandManager.hpp.
@@ -114,12 +114,12 @@ extern "C" void EffCtl_StoreFlagAndParams(int a, int b);
 // isSceneLoading and forwards the boolean to the CRI active-setter.
 // Vision resource-copy helper (flat retail name; defined in this TU). Retail
 // CTaskGame::updateStream passes the unk18C struct fields and branches on the result.
-int CTaskGame_openVision(u32 a, u32 b, f32 f, u32 c, u32 d, u32 e);
+int CTaskGame_playVoice(u32 a, u32 b, f32 f, u32 c, u32 d, u32 e);
 // Vision streaming-open helper (flat retail name; defined in this TU). Retail
-// CTaskGame::moveTitleTick / CTaskGame_openVision call it out of line with the path/handle set.
+// CTaskGame::moveTitleTick / CTaskGame_playVoice call it out of line with the path/handle set.
 void CTaskGame_openStream(u32 a1, const char* path, float volume, u32 a3, u32 a4, u32 a5, u32 a6);
 // Play-time gate (flat retail name; defined in this TU).
-int CTaskGame_playTimeGate();
+int CTaskGame_isStreamOpen();
 // CRI volume/seek helper (flat retail name; defined in this TU).
 void CTaskGame_setStreamVol(float volume);
 // Window/error-message reset (flat retail name; declared in
@@ -130,7 +130,7 @@ void CTaskGame_deleteLoad();
 // (framerate/2, volume constant) before the vec4 scene push.
 void CTaskGame_fadeStream(int frames, float volume);
 // Caller-shape imports for the CTaskGame::moveTitleTick / CTaskGame_openStream /
-// CTaskGame_openVision / CTaskGame::moveStartMission call sites (same scheme as the CLibCri
+// CTaskGame_playVoice / CTaskGame::moveStartMission call sites (same scheme as the CLibCri
 // caller-shape imports above). Flat retail names; the defining TUs emit
 // C-linkage symbols.
 int formatVoiceFilePath(char* buffer, int index, int value);

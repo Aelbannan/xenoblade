@@ -81,7 +81,7 @@ void Vision_CopyEngageActor(cf::CfObjectActor* obj, cf::CVisionSlot* dst) {
     dst->block4720 = *obj->getMoveSnapshot();
     memcpy(dst->items, obj->mMoves, sizeof(dst->items));
     dst->w_47DC = obj->mMoveIndex;
-    dst->w_47E0 = obj->getController()->mField18;
+    dst->w_47E0 = obj->getController()->mActionNo;
     dst->w_47E4 = obj->getController()->mField1C;
     dst->mTension = *obj->getTensionGauge();
 }
@@ -111,7 +111,7 @@ void Vision_CopyFxActor(cf::CfObjectActor* obj, cf::CVisionSlot* src) {
     *obj->getMoveSnapshot() = src->block4720;
     memcpy(obj->mMoves, src->items, sizeof(src->items));
     obj->mMoveIndex = src->w_47DC;
-    obj->getController()->mField18 = src->w_47E0;
+    obj->getController()->mActionNo = src->w_47E0;
     obj->getController()->mField1C = src->w_47E4;
     obj->mTension = src->mTension;
     obj->mTarget[0]->setAnimCount(src->w_3FC4);
@@ -391,7 +391,7 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
                     f *= cf::CBattleManager::getInstance()->calcBattleDamage(0, this, 0);
                     this->addHp(f);
                     clearStatusId(0xFC);
-                    cf::CBattleManager::getInstance()->unk194.addClamped(0x32);
+                    cf::CBattleManager::getInstance()->mPartyGauge.addClamped(0x32);
                 }
             }
         }

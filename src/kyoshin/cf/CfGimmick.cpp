@@ -19,20 +19,20 @@
 // typed retail data (replaces old byte blobs): declared up top so MWCC emits
 // them before its own code-literal pool (else the int->double magics land at
 // the sdata2 head and shift the pool). Order within each section matches retail.
-f32 gGimmickFadeRate = 1.0f;
+f32 gGimmickFadeRate = 1.0f; // name-guess
 float gGimmickMoveRateScale = 1.0f;
 // Retail emits its numeric .sdata2 pool from plain source literals, in
 // first-use order; no named duplicates are defined here.
 // typed .bss/.sbss zero-fill (replaces old nobits blobs): sizes must total
 // retail .bss 0xB8 / .sbss 0xC; nobits compare sizes only.
-ml::CVec3 gGimmickPlayerPos;
-int gGimmickLodSeenBits[10];
+ml::CVec3 gGimmickPlayerPos; // name-guess
+int gGimmickLodSeenBits[10]; // name-guess
 char gGimmickMessageBuffer[128];
-f32 gGimmickPlayerRotY;
-const cf::CfObjectPoint* gGimmickTouchedObject;
-u32 gGimmickRowOffset;
-u32 gGimmickPartyFlags;
-u16 gGimmickEnvSound;
+f32 gGimmickPlayerRotY; // name-guess
+const cf::CfObjectPoint* gGimmickTouchedObject; // name-guess
+u32 gGimmickRowOffset; // name-guess
+u32 gGimmickPartyFlags; // name-guess
+u16 gGimmickEnvSound; // name-guess
 
 // Shared bdat column names. The area letter and digit are patched in place, so writers cast away const.
 const char* gGimmickBdatColumns[18] = {
@@ -449,7 +449,7 @@ int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3
             return 1;
     } else if (mask & 0xC0) {
         // Fight-list scan, then optionally the player scan.
-        reslist<cf::CfObject*>* list = getReslistB48();
+        reslist<cf::CfObject*>* list = getEneObjList();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
             if (gGimmickCheckers[gimmick->kind](gimmick, (*it)->getPosVector(), point))
                 return 1;
@@ -475,7 +475,7 @@ int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3
         }
     } else if (gGimmickPartyFlags & 4) {
         // Enemy list.
-        reslist<cf::CfObject*>* list = getReslistB68();
+        reslist<cf::CfObject*>* list = getNpcObjList();
         for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
             if (gGimmickCheckers[gimmick->kind](gimmick, (*it)->getPosVector(), point))
                 return 1;
@@ -578,7 +578,7 @@ void CfGimmick_FadeInParty(float frames) {
 }
 
 int CfGimmick_IsEneGroupDead(u32 groupId) {
-    reslist<cf::CfObject*>* list = getReslistB48();
+    reslist<cf::CfObject*>* list = getEneObjList();
     reslist<cf::CfObject*>::iterator it = list->begin();
     int result = 1;
     float zero = 0.0f;
@@ -601,7 +601,7 @@ int CfGimmick_IsEneGroupDead(u32 groupId) {
 // it.  Returns 0 if allocation fails.
 cf::CfObjectPoint* CfGimmick_SpawnNamedObject(const char* name, int other, const ml::CVec3* point) {
     char buf[0x40];
-    cf::CfObjectPoint* obj = static_cast<cf::CfObjectPoint*>(getInstance()->spawnMaskedObject(0x4000, 0, 0));
+    cf::CfObjectPoint* obj = static_cast<cf::CfObjectPoint*>(getInstance()->createObject(0x4000, 0, 0));
     if (obj != 0) {
         if (strlen(name) >= 0x20) {
             strcpy(buf, name);
@@ -623,7 +623,7 @@ cf::CfObjectPoint* CfGimmick_SpawnNamedObject(const char* name, int other, const
 
 void CfGimmickReg::UnregisterSpawnedObject() {
     if (mObject) {
-        getInstance()->removeManagedObject(mObject);
+        getInstance()->removeObject(mObject);
         mObject = 0;
     }
 }
@@ -704,7 +704,7 @@ void CfGimmickReg::UpdateProximity(const ml::CVec3* point, s32 index, f32 radius
         // check, keeping one shared return path for both guard fails.
         f32 lenSq = diff.lenSq();
         if (lenSq > radiusSq && mObject != 0) {
-            getInstance()->removeManagedObject(mObject);
+            getInstance()->removeObject(mObject);
             mObject = 0;
         }
         return;

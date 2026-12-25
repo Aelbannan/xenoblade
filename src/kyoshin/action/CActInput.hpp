@@ -17,8 +17,8 @@
 class CActInput {
 public:
     CActInput()
-        : mField4(0), mField8(0.0f), mFieldC(0.0f), mField10(0.0f), mField14(0.0f),
-          mField18(0), mField1C(2), mField24(-1) {}
+        : mInputFlags(0), mStickAngle(0.0f), mMoveAngle(0.0f), mFaceAngle(0.0f), mMoveRate(0.0f),
+          mActionNo(0), mField1C(2), mField24(-1) {}
 
     virtual ~CActInput() {}            // 0x08
     virtual void updateInput() = 0;    // 0x0C
@@ -41,17 +41,18 @@ public:
     virtual int vfunc50() { return 0; } // 0x50
     virtual int vfunc54() { return 0; } // 0x54
 
-    void setMoveRate(f32 rate) { mField14 = rate; } // name-guess
-    f32 getField10() { return mField10; }
-    f32 getField14() { return mField14; }
-    f32 getMoveAngle() const { return mFieldC; } // name-guess
+    void setMoveRate(f32 rate) { mMoveRate = rate; } // name-guess
+    f32 getFaceAngle() { return mFaceAngle; }
+    f32 getInputRate() { return mMoveRate; }
+    f32 getMoveAngle() const { return mMoveAngle; } // name-guess
 
-    ml::CFlags<u32> mField4;  // 0x04 input flag word (reset every updateInput)
-    f32 mField8;  // 0x08
-    f32 mFieldC;  // 0x0C
-    f32 mField10; // 0x10
-    f32 mField14; // 0x14
-    u32 mField18; // 0x18
+    ml::CFlags<u32> mInputFlags;  // 0x04 input flag word (reset every updateInput)
+    // name-guess: these five are named by use.
+    f32 mStickAngle;  // 0x08 direction of the stick, relative to the camera
+    f32 mMoveAngle;   // 0x0C direction to move in
+    f32 mFaceAngle;   // 0x10 direction to face
+    f32 mMoveRate;    // 0x14 speed, 0 to 1
+    u32 mActionNo;    // 0x18 action to start
     u32 mField1C; // 0x1C
     u32 mField20; // 0x20
     u32 mField24; // 0x24

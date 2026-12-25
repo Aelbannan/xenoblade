@@ -665,7 +665,7 @@ int cf::CChain::CheckActivateReady(cf::CfObjectActor* param) {
         param = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     }
     if (param == 0) return 0;
-    if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) return 0;
+    if (cf::CBattleManager::getInstance()->mChainState.field_0 != 0) return 0;
     if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) return 0;
     if (mHead.field_2 != cf::CHAIN_STATE_IDLE) return 0;
     return mChainActorList.CheckActivatable(param);
@@ -777,7 +777,7 @@ bool cf::CChain::HasMemberEntry(cf::CfObjectActor* target) {
 // Retail passes the chain object in r3 at every call site (e.g.
 // CChain::ProbeActorReady's `mr r3, r28; bl CChain::ScanGimmickArts`); the body ignores it.
 int cf::CChain::ScanGimmickArts() {
-    reslist<cf::CfObject*>* list = getReslistB48();
+    reslist<cf::CfObject*>* list = getEneObjList();
     _reslist_node<cf::CfObject*>* head = list->mStartNodePtr;
     _reslist_node<cf::CfObject*>* node;
     u32 local;

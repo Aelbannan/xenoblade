@@ -575,7 +575,7 @@ namespace cf {
         mVision.reset();
         unk19C.reset();
         mChain.CChain_ResetChainState();
-        unk20C8.Tmr_Reset();
+        mChainState.Tmr_Reset();
         mSuddenCommu.resetPairingState();
         mSuddenCommu.resetPairTimer();
         unk88 = 0.0f;
@@ -599,10 +599,10 @@ void cf::CBattleManager::updateBattleManager() {
     }
 
     mVision.driveVisionRingFx();
-    unk194.tickDecay();
+    mPartyGauge.tickDecay();
     unk19C.updateTimer();
     mChain.UpdatePerFrame();
-    unk20C8.Tmr_Update();
+    mChainState.Tmr_Update();
     mSuddenCommu.driveFrame();
     SysWinBuff_EmptyStubB20(&mSuddenCommu.unk28);
     SysWinLog_PollBattleEnd();
@@ -1125,7 +1125,7 @@ void cf::CBattleManager::dispatchBattleAI(cf::CfObjectActor* obj, cf::CfObjectAc
         while(angle < -ml::pi) angle += ml::tau;
     }else{
         CActInput* input = static_cast<CActInput*>(enemy->getController());
-        angle = relativeBearing(diff.x, diff.z, input->mFieldC);
+        angle = relativeBearing(diff.x, diff.z, input->mMoveAngle);
         while(ml::pi <= angle) angle -= ml::tau;
         while(angle < -ml::pi) angle += ml::tau;
     }
@@ -2777,7 +2777,7 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
             }
             if (ok) {
                 mChain.RegisterCombo(actor);
-                unk20C8.Tmr_CheckArts(actor);
+                mChainState.Tmr_CheckArts(actor);
             }
             SysWinBuff_EmptyStubB24(&mSuddenCommu.unk28, actor);
             CCharVoiceMan_HookBattleSlotVoice(actor, action);
@@ -3276,7 +3276,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                 if (target->isDead() != 0) {
                     if (!(move->mFlags[1].flags & 0x1)) attacker->dispatchItemLoad(0x400000);
                     if (mChain.isBattleType()) {
-                        unk194.addClamped(0x64);
+                        mPartyGauge.addClamped(0x64);
                     }
                     SysWinLog_DrivePair(target, attacker);
                     isSelfTarget = false;
@@ -3304,12 +3304,12 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                         s32 v = 0;
                         if (attacker->getStatusTable()) attacker->getStatusTable()->GetSum(0x3A, &v);
                         cf::CBattleManager::spInstance->func_800F3970(attacker, target, 3, v);
-                        unk194.addClamped(0xA);
+                        mPartyGauge.addClamped(0xA);
                     }
                 }
                 if (attacker->isKind(cf::CfObject::KIND_PC)) {
                     if ((localMove.mFlags[0].flags & 0x2) || (localMove.mFlags[0].flags & 0x40)) {
-                        if (attacker->getTensionLevel() == 4) unk194.addClamped(0xA);
+                        if (attacker->getTensionLevel() == 4) mPartyGauge.addClamped(0xA);
                     }
                 }
                 if (localMove.mFlags[1].flags & 0xC00) {
@@ -3908,7 +3908,7 @@ void cf::CBattleManager::processBattleMove(cf::CfObjectActor* actor, cf::CfObjec
         }
         if (hit) {
             if (actor->isKind(cf::CfObject::KIND_PC) && sub->mSpCond != cf::CAttackParam::ARTS_COND_NONE) {
-                unk194.addClamped(0x14);
+                mPartyGauge.addClamped(0x14);
             }
             if ((int)sub->mSpProc == cf::CAttackParam::ARTS_PROC_SPECIAL) {
                 rateBonus += (f32)sub->mSpVal1 / 10.0f;
@@ -6886,7 +6886,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
     }
 
     case 281: {
-        unk194.addClamped(evt->mValue);
+        mPartyGauge.addClamped(evt->mValue);
         break;
     }
 

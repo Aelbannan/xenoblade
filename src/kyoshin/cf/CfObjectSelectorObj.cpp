@@ -215,7 +215,7 @@ void cf::CfObjectSelectorData::frameUpdate() {
             mList1.sortEntriesByDistance(mOwner->getPosVector());
 
             if (mList1.mObjList.mCount != 0) {
-                if (!mOwner->mImpl->hasAnyFlags(0x20000) || mOwner->getController()->mField14 > 0.01f ||
+                if (!mOwner->mImpl->hasAnyFlags(0x20000) || mOwner->getController()->mMoveRate > 0.01f ||
                     mPrevCount != mList2.mObjList.mCount) {
                     u32 flags = findObjectById(mList1.getObjectIdAt(0))->mKindFlags;
                     if ((flags & 8) || (flags & 0x100) || (flags & 0x4000) || (flags & 0x8000)) {

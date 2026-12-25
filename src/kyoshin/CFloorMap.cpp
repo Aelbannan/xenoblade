@@ -1483,7 +1483,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         case 1: {
             // Gimmick-object list: first object whose map-row id matches.
             bool found = false;
-            reslist<cf::CfObject*>* glist = getReslistB68();
+            reslist<cf::CfObject*>* glist = getNpcObjList();
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* obj = *it;
                 if (rowId != obj->mDataIndex) continue;
@@ -1512,7 +1512,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         }
         case 2: {
             // Second gimmick list: only objects flagged 0x4000/0x8000.
-            reslist<cf::CfObject*>* glist = getReslistBC8();
+            reslist<cf::CfObject*>* glist = getAreaObjList();
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* obj = *it;
                 if (!((obj->mKindFlags & cf::CfObject::KIND_POINT) || (obj->mKindFlags & cf::CfObject::KIND_ATTR))) continue;
@@ -1623,7 +1623,7 @@ void CFloorMapMarkerLayout::PlaceLandmarks() {
     if (off) return;
     if ((u8)gCurFldMapRow != sCurrentMapId) return;
 
-    reslist<cf::CfObject*>* glist = getReslistBC8();
+    reslist<cf::CfObject*>* glist = getAreaObjList();
 
     for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
         u8 j;
@@ -1699,7 +1699,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
         case 1: {
             // Player-related landmark: walk the enemy list and use the first
             // entry's position.
-            reslist<cf::CfObject*>* glist = prepareReslistArg(1);
+            reslist<cf::CfObject*>* glist = findAttrAreas(1);
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* g = *it;
                 vec = *static_cast<const nw4r::math::VEC3*>(*g->getPosVector());
@@ -1728,7 +1728,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
         }
         case 3: {
             // Special-object list: keep entries with either flag bit set.
-            reslist<cf::CfObject*>* glist = getReslistBC8();
+            reslist<cf::CfObject*>* glist = getAreaObjList();
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* g = *it;
                 if ((g->mKindFlags & cf::CfObject::KIND_POINT) != 0 || (g->mKindFlags & cf::CfObject::KIND_ATTR) != 0) {
@@ -1743,7 +1743,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
         }
         case 4: {
             u32 found = 0;
-            reslist<cf::CfObject*>* glist = getReslistB68();
+            reslist<cf::CfObject*>* glist = getNpcObjList();
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* g = *it;
                 if (type == g->mDataIndex) {
@@ -1771,7 +1771,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
         }
         case 5: {
             u32 found = 0;
-            reslist<cf::CfObject*>* glist = getReslistB68();
+            reslist<cf::CfObject*>* glist = getNpcObjList();
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* g = *it;
                 if (type == g->mDataIndex) {

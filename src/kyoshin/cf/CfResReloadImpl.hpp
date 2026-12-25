@@ -15,7 +15,7 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/CfResImpl.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"  // evtTypeSlot7E (owner)
+#include "kyoshin/code_800B06A4Api.hpp"  // isNamedEneObject (owner)
 
 #include <nw4r/snd/snd_BasicSound.h>
 

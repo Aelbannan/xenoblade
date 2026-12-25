@@ -2,7 +2,7 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CfMapMineManager.hpp" // lookupWorkAtAddr / gmFileObject
+#include "kyoshin/cf/CfMapMineManager.hpp" // isLiveObject / gmRemoveObject
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -32,8 +32,8 @@ void cf::CfMapObjList::freeSlots() {
     // skips both stores).
     for (s32 i = 0; i < 64; i++) {
         if (mObjects[i] != 0) {
-            if (lookupWorkAtAddr(mObjects[i]) != 0) {
-                gmFileObject(mObjects[i]);
+            if (isLiveObject(mObjects[i]) != 0) {
+                gmRemoveObject(mObjects[i]);
                 mObjects[i] = NULL;
             }
             mObjects[i] = NULL;

@@ -22,9 +22,9 @@ cf::CfObjectTbox::CfObjectTbox() {
         delete mRes;
         mRes = 0;
     }
-    mTbox.field_14 = 1;
-    mTbox.field_18 = 0;
-    mTbox.field_00 = 0;
+    mTbox.mTag = 1;
+    mTbox.mRow = 0;
+    mTbox.mObjectId = 0;
     mRes = new (CfRes_getAllocHandle()) CfResTboxImpl(this);
 }
 

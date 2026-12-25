@@ -148,4 +148,4 @@ u16 CItem_getNameIdFromFam(u16 value);   // CItem.cpp
 bool isBattleStatusKind1(int value);
 
 namespace cf { class CfObject; }
-cf::CfObject* firstReslistB28();
+cf::CfObject* firstPcObject();

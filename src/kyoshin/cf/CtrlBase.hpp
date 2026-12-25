@@ -18,22 +18,23 @@ class CfObjectMove;
 class CtrlBase : public CActInput {
 public:
     CtrlBase(void* owner) {
-        mField28 = getMoveObject(static_cast<CfObject*>(owner));
-        mField2C = 0;
+        mMoveObj = getMoveObject(static_cast<CfObject*>(owner));
+        mCtrlFlags = 0;
     }
     virtual ~CtrlBase() {}
     virtual int vfunc10(); // 0x10
     virtual u32 vfunc14(); // 0x14
 
-    // Stores a heading value and forwards it to the move object (CtrlNpc.cpp).
+    // Set the direction to move in and hand it to the object (CtrlNpc.cpp).
     void commitHeadAngle(f32 f);
 
     // name-guess: the owner's move object. Retail numbers it like a call result (UpdateFleeWander, where getMoveRate
     // reads it the same way).
-    CfObjectMove* getMove() { return mField28; }
+    CfObjectMove* getMove() { return mMoveObj; }
 
-    CfObjectMove* mField28;     // 0x28 owner's move object
-    u32 mField2C;               // 0x2C
+    // Both name-guess.
+    CfObjectMove* mMoveObj;       // 0x28 object that is controlled
+    u32 mCtrlFlags;               // 0x2C meaning per derived class
 };
 
 } // namespace cf

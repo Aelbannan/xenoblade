@@ -327,7 +327,7 @@ void CCharVoiceMan_CheckAutoTalk(cf::CfObjectActor* actor) {
         return;
     if (actor->mDataIndex != 1)
         return;
-    int v = actor->mTarget[0]->owner08->mField18;
+    int v = actor->mTarget[0]->owner08->mActionNo;
     if (v < 0x10)
         return;
     if (v > 0x17)
@@ -467,7 +467,7 @@ void CCharVoiceMan_TriggerBattleOrPlainVoice(cf::CfObjectActor* actor) {
         if (gmGameFlags & 0x00400000)
             return;
         int useBattle = 0;
-        if (cf::CBattleManager::getInstance()->unk194.gaugeValue < 0x64 &&
+        if (cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue < 0x64 &&
             (actor->mLoadFlags & cf::CfObject::LOAD_BATTLE_MOTION))
             useBattle = 1;
         cf::CVS_THREAD* node = chainVoiceActorTrigger(actor, useBattle);

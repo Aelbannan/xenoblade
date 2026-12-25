@@ -1623,7 +1623,7 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
         for (u8 col = 0; col < 3; col++) {
             u8 id = (u8)partyData.arr1[col];
             if (id != 0) {
-                cf::CfObjectActor* actor = findObjB28ById(id);
+                cf::CfObjectActor* actor = findPcByDataId(id);
                 if (actor != NULL) {
                     actor->updateStats(NULL);
                 }
@@ -1635,7 +1635,7 @@ void CItemBoxInfo::SetupDetail(u16 arg2, CItemData* arg3, u32 arg4) {
     u8 memberId = getPartyPcId(memberRaw);
     int member = memberId;
     cf::CtrlObjectParamEntry* charObj = CtrlObjectParam_GetCharEntry(memberId);
-    if (findObjB28ById(member) == NULL) {
+    if (findPcByDataId(member) == NULL) {
         charObj->syncParamFromActorEx(1);
     }
     cf::CActorParam* stats = &charObj->mParam;
@@ -4339,7 +4339,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
         for (u32 col = 0; col < 3; col++) {
             u8 id = (u8)partyData.arr1[(u8)col];
             if (id != 0) {
-                cf::CfObjectActor* actor = findObjB28ById(id);
+                cf::CfObjectActor* actor = findPcByDataId(id);
                 if (actor != NULL) {
                     actor->updateStats(NULL);
                 }
@@ -4351,7 +4351,7 @@ void CItemBoxInfo2::SetupDetail(u16 arg2, CItemData* arg3, u8 arg4, u32 arg5) {
     u8 memberId = getPartyPcId(arg4);
     int member = memberId;
     cf::CtrlObjectParamEntry* charObj = CtrlObjectParam_GetCharEntry(memberId);
-    if (findObjB28ById(member) == NULL) {
+    if (findPcByDataId(member) == NULL) {
         charObj->syncParamFromActorEx(1);
     }
     cf::CActorParam* stats = &charObj->mParam;

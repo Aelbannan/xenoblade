@@ -64,6 +64,6 @@ extern u16 gmGlobalFlag46;
 extern u16 gmMapId;  // current area id (reloadMapSection)
 extern u16 gmAreaId;  // current area sub-id (reloadMapSection)
 void CfRes_runUpdatePipeline();
-void loadLayoutScales();
+void loadMapDispRange();
 int CfRes_tryLoadSe(int a, int b);
-void scanTboxByXY();  // code_800B06A4.cpp (C++ linkage)
+void createAreaTboxes();  // code_800B06A4.cpp (C++ linkage)

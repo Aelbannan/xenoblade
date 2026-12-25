@@ -129,7 +129,7 @@ class CScn;
 
 CScn* CfRes_getScene();
 
-reslist<cf::TboxInfo>* getReslistC48();
+reslist<cf::TboxInfo>* getTboxInfoList();
 #include "kyoshin/code_80296898.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
@@ -228,7 +228,7 @@ int NandQueueBusy() {
 u16 NandCopyParty(CfNandPartySnapshot* snapshot) {
     snapshot->mCrcSeed = 0;
     if (cf::CBattleManager::getInstance() != 0) {
-        snapshot->mCrcSeed = cf::CBattleManager::getInstance()->unk194.gaugeValue;
+        snapshot->mCrcSeed = cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue;
     }
     CfNandPartyEntry* entry = snapshot->mEntry;
     for (int i = 0; i < 3; i++) {
@@ -477,12 +477,12 @@ int NandImageMake(void* buf, bool flag) {
 
     // Treasure-box names: copy every live node of the directory chain.
     CfNandSaveNameTable* names = &image->names;
-    reslist<cf::TboxInfo>* list = getReslistC48();
+    reslist<cf::TboxInfo>* list = getTboxInfoList();
     memset(names, 0, sizeof(CfNandSaveNameTable));
     names->count = 0;
     for (reslist<cf::TboxInfo>::iterator it = list->begin(); it != list->end(); it++) {
         names->entries[names->count] = *it;
-        names->entries[names->count].field_00 = 0;
+        names->entries[names->count].mObjectId = 0;
         names->count++;
     }
     crc = OSCalcCRC16((const u8*)&image->names, sizeof(CfNandSaveNameTable));
@@ -712,8 +712,8 @@ int NandApplySave(CfNandSaveImage* image) {
         cf::CfGameManager::fadeOutGameEffects();
         mineLoadFromSave(image->mineRegion);
         CfNandSaveNameTable* names = &image->names;
-        rebuildTboxPool();
-        reslist<cf::TboxInfo>* list = getReslistC48();
+        clearTboxInfoList();
+        reslist<cf::TboxInfo>* list = getTboxInfoList();
         for (u32 i = 0; i < names->count; i++) {
             list->push_back(names->entries[i]);
         }
@@ -858,8 +858,8 @@ int NandApplySave(CfNandSaveImage* image) {
         MenuSnd_SetBgmOptionVolume(snd->f08);
         mineLoadFromSave(v1->mineRegion);
         CfNandSaveNameTable* names = &v1->names;
-        rebuildTboxPool();
-        reslist<cf::TboxInfo>* list = getReslistC48();
+        clearTboxInfoList();
+        reslist<cf::TboxInfo>* list = getTboxInfoList();
         for (u32 i = 0; i < names->count; i++) {
             list->push_back(names->entries[i]);
         }

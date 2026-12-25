@@ -47,7 +47,7 @@ public:
     s16 field_0x12C;                  // 0x12C
     s16 field_0x12E;                  // 0x12E
     s16 field_0x130;                  // 0x130
-    CfObjectEff* field_0x134;         // 0x134 scene effect (released via gmFileObject)
+    CfObjectEff* field_0x134;         // 0x134 scene effect (released via gmRemoveObject)
     u8 field_0x138;                   // 0x138 active flag
 };
 

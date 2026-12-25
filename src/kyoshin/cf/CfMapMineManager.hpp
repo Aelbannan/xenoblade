@@ -93,12 +93,12 @@ public:
 
         // Drop the scene objects that are still alive.
         void release() {
-            if (mObj0 != NULL && lookupWorkAtAddr(mObj0) != 0) {
-                gmFileObject(mObj0);
+            if (mObj0 != NULL && isLiveObject(mObj0) != 0) {
+                gmRemoveObject(mObj0);
                 mObj0 = NULL;
             }
-            if (mObj4 != NULL && lookupWorkAtAddr(mObj4) != 0) {
-                gmFileObject(mObj4);
+            if (mObj4 != NULL && isLiveObject(mObj4) != 0) {
+                gmRemoveObject(mObj4);
                 mObj4 = NULL;
             }
             mObj0 = NULL;
@@ -106,7 +106,7 @@ public:
         }
 
         cf::CfObjectEff* mObj0; // 0x00  point effect
-        cf::CfObjectPoint* mObj4; // 0x04  point object (spawnMaskedObject 0x4000)
+        cf::CfObjectPoint* mObj4; // 0x04  point object (createObject 0x4000)
         ml::CVec3 mPos;   // 0x08
         f32 mTimer14;     // 0x14
         u16 mId18;        // 0x18

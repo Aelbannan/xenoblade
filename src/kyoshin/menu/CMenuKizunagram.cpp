@@ -73,12 +73,12 @@ CMenuKizunagram::CMenuKizunagram(CScn* pScene, int b)
 CMenuKizunagram::~CMenuKizunagram() {}
 
 void CCharVoiceMan_FlushAll();
-void CTaskGame_stopVision();
+void CTaskGame_stopVoice();
 
 void CMenuKizunagram::Init() {
     CCharVoiceMan_FlushAll();
     MenuSnd_StopAll();
-    CTaskGame_stopVision();
+    CTaskGame_stopVoice();
     cf::CfGameManager::setPresentationFlag(1);
     pushMenuDepth();
 

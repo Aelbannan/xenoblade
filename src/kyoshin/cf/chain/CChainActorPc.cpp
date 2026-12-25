@@ -29,7 +29,7 @@ int findChainBattleActor(cf::CChainActorPc*);
 // Fills the party gauge to its 300 cap (the stock hasStock tests and
 // clearStock empties).
 void fillChainStock() {
-    cf::CBattleManager::getInstance()->unk194.setClamped(0x12c);
+    cf::CBattleManager::getInstance()->mPartyGauge.setClamped(0x12c);
 }
 
 namespace cf {
@@ -128,7 +128,7 @@ void CChainActorPc::setChainMode(u32 arg) {
             float healRate = getActorStatusRate(unk0, 0x44);
             if (0.0f < healRate) {
                 if (unk0->isDead() == 0) {
-                    reslist<CfObject*>* list = getListB28();
+                    reslist<CfObject*>* list = getPcObjList();
                     for (reslist<CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
                         CfObjectActor* actor = static_cast<CfObjectActor*>(*it);
                         if (actor->isDead() == 0) {
@@ -178,11 +178,11 @@ int CChainActorPc::isPrimary() const {
 
 // True once the party gauge (CBattleManager+0x194) reaches 300.
 int CChainActorPc::hasStock() const {
-    return cf::CBattleManager::getInstance()->unk194.gaugeValue >= 0x12c;
+    return cf::CBattleManager::getInstance()->mPartyGauge.gaugeValue >= 0x12c;
 }
 
 void CChainActorPc::clearStock() const {
-    cf::CBattleManager::getInstance()->unk194.setClamped(0);
+    cf::CBattleManager::getInstance()->mPartyGauge.setClamped(0);
 }
 
 // Battle-member slot (0..2) of this actor's character id in the party

@@ -90,7 +90,7 @@ public:
 
 // Value-item manager (RTTI "cf::CfValueItemManager", base cf::CfMapItemManager):
 // overrides all four virtuals. Its ctor is out of line in code_800B06A4.cpp,
-// right after buildSingleton, the only place that constructs one.
+// right after initManager, the only place that constructs one.
 class CfValueItemManager : public CfMapItemManager {
 public:
     CfValueItemManager() {}

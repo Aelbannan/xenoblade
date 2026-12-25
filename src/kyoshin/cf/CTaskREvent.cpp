@@ -342,7 +342,7 @@ int evtStartSeqFromPath(const char* path, int arg1, int arg2) {
     }
     if (CDeviceFile::getFileSize(path, 1) < 0) return 0;
     if ((gmPauseFlags & 0x01000000) == 0) {
-        CTaskGame_resetStream();
+        CTaskGame_closeStream();
     }
     gEventMgr->field_0x1BC = 0;
     gEventMgr->field_0xB0 =
@@ -430,7 +430,7 @@ void evtUpdateSequenceKick() {
     if (mgr->field_0xB0 == 0) return;
     EvtSeqSetBgmGateFlag(1);
     if ((gmPauseFlags & 0x01000000) == 0) {
-        CTaskGame_resetStream();
+        CTaskGame_closeStream();
     }
     gEventMgr->field_0x1D0 = cf::CTaskREvent::EVENT_FILE_STATE_IDLE;
     gEventMgr->field_0x6C &= ~0x10;
@@ -540,7 +540,7 @@ void cf::CTaskREvent::Term() {
         this->field_0x1C4 = 0;
     }
     if ((gmPauseFlags & 0x01000000) == 0) {
-        CTaskGame_resetStream();
+        CTaskGame_closeStream();
     }
     // The calls above may have replaced the manager.
     if (gEventMgr != 0 && (u32)gEventMgr->mCri != 0xFFFFFFFF) {
@@ -966,7 +966,7 @@ void cf::CTaskREvent::cbRenderBefore(CScn*) {
 void cf::CTaskREvent::viBeginFrame() {
     if (CGame::getInstance() == 0) return;
     CGame::setTaskManagerUpdateCount(1);
-    if (CTaskGame_playTimeGate() == 0) return;
+    if (CTaskGame_isStreamOpen() == 0) return;
     if (this->field_0xB0 == 0) return;
     if (cf::CfGameManager::isSceneLoading() == 0 && (gmPauseFlags & 0x01000000) == 0) {
     } else {

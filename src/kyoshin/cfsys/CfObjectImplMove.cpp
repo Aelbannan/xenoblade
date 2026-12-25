@@ -637,7 +637,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                             cf::CfGameManager::queueAward(0x82);
                         }
                         if (cf::CBattleManager::getInstance() != nullptr) {
-                            cf::CBattleManager::getInstance()->unk194.setClamped(0);
+                            cf::CBattleManager::getInstance()->mPartyGauge.setClamped(0);
                         }
                     }
                 }
@@ -658,7 +658,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                        cf::CfGameManager::getLeader()) {
             mActor->mActorFlags |= 0x2000000;
             if (cf::CBattleManager::getInstance() != nullptr) {
-                cf::CBattleManager::getInstance()->unk194.setClamped(0);
+                cf::CBattleManager::getInstance()->mPartyGauge.setClamped(0);
             }
         }
     }
@@ -971,7 +971,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_27: {
         // Skipped while the battle chain timer runs.
         if (cf::CBattleManager::getInstance() != nullptr &&
-            cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) {
+            cf::CBattleManager::getInstance()->mChainState.field_0 != 0) {
             break;
         }
         int digit = -1;
@@ -1342,9 +1342,9 @@ void cf::CfObjectImplMove::driveTransition(CActParamAnim* src, u32 kind, u32, u3
     if (mActor->mPartnerId != 0) {
         other = MapFx_ResolveOwner(findObjectById((int)mActor->mPartnerId));
         if (other != nullptr && other->mTarget[0] != nullptr) {
-            u32 count = mActor->getController()->mField18;
+            u32 count = mActor->getController()->mActionNo;
             CActInput* input = other->getController();
-            input->mField18 = count;
+            input->mActionNo = count;
             other->setActBranch(mActor->getActBranch());
             other->mTarget[0]->setAnimCount(mActor->getMoveState());
             other->startAct(kind, 0, -1, 1);

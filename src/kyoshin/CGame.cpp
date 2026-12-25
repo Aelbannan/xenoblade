@@ -95,9 +95,9 @@ void CGame::setTaskManagerUpdateCount(u32 count) {
 void CGame::wkUpdate() {
     if (mSceneReqId >= 0 && CTaskGame::getInstance() != nullptr) {
         if (unk1FC.size() == 0) {
-            CTaskGame::getInstance()->setLoadingCaption(mSceneReqId, mSceneReqId2, nullptr, mSceneReqFlag);
+            CTaskGame::getInstance()->reqMission(mSceneReqId, mSceneReqId2, nullptr, mSceneReqFlag);
         } else {
-            CTaskGame::getInstance()->setLoadingCaption(mSceneReqId, mSceneReqId2, unk1FC.c_str(), mSceneReqFlag);
+            CTaskGame::getInstance()->reqMission(mSceneReqId, mSceneReqId2, unk1FC.c_str(), mSceneReqFlag);
         }
 
         mSceneReqId = -1;
@@ -242,7 +242,7 @@ bool CGame::wkStandbyLogout() {
     }
 
     if (mShutdownState == SHUTDOWN_STATE_1) {
-        if (!CTaskGame::getInstance()->unk68.test(0x10)) {
+        if (!CTaskGame::getInstance()->mFlags.test(0x10)) {
             return false;
         }
         mShutdownState = SHUTDOWN_STATE_2;

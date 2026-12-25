@@ -5,18 +5,16 @@
 
 namespace cf {
 
-// One treasure-box record (0x1C): embedded in every CfObjectTbox at +0x720
-// and copied into the object manager's tbox list. The CVec3 member's user
-// ctor makes the pool array a cookie'd __construct_new_array (retail
-// allocTboxPool).
+// Data of a treasure box; the object manager keeps a copy so that the box comes back when the player returns.
+// name-guess: members named by use.
 struct TboxInfo {
-    u32 field_00;       // box id (the object's +0x74 id)
-    ml::CVec3 field_04; // position
-    float field_10;
-    s32 field_14;       // box tag (signed: the walker tests == 2/3 and >= 2 with cmpwi)
-    u16 field_18;       // bdat row
-    u8 field_1A;
-    u8 field_1B;
+    u32 mObjectId;  // 0x00 id of the object, 0 while there is none
+    ml::CVec3 mPos; // 0x04
+    float mRotY;    // 0x10
+    s32 mTag;       // 0x14 rank of the box, selects its model
+    u16 mRow;       // 0x18 row of the contents
+    u8 mMapId;      // 0x1A
+    u8 mAreaId;     // 0x1B
 };
 
 } // namespace cf

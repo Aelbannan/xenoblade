@@ -21,14 +21,14 @@ namespace cf {
     // name-guess: forwards to the Tbox impl's syncChildState.
     void syncChildState(s16 flag);
     TboxInfo* getTboxInfo() { return &mTbox; }
-    // Box record setters (inline: spawnVoiceActor calls them out of line and
+    // Box record setters (inline: gmCreateTbox calls them out of line and
     // retail emits the copies right after it, in call order).
-    void setTboxId(u32 id) { mTbox.field_00 = id; }
-    void setTboxTag(u32 tag) { mTbox.field_14 = tag; }
-    void setTboxRow(u32 row) { mTbox.field_18 = row; }
-    void setTboxPos(const ml::CVec3* pos) { mTbox.field_04 = *pos; }
-    void set_float_730(float val) { mTbox.field_10 = val; }
-    void set_u8_73A(u16 a, u16 b) { mTbox.field_1A = a; mTbox.field_1B = b; }
+    void setTboxId(u32 id) { mTbox.mObjectId = id; }
+    void setTboxTag(u32 tag) { mTbox.mTag = tag; }
+    void setTboxRow(u32 row) { mTbox.mRow = row; }
+    void setTboxPos(const ml::CVec3* pos) { mTbox.mPos = *pos; }
+    void setTboxRotY(float val) { mTbox.mRotY = val; }
+    void setTboxArea(u16 a, u16 b) { mTbox.mMapId = a; mTbox.mAreaId = b; }
     };
 }
 

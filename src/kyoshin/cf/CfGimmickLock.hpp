@@ -29,8 +29,8 @@ public:
     /* 0x84 */ u16 mPopIds[4];  // popID1..4: enemy groups
     /* 0x8C */ CColiNode subA;
     /* 0x140 */ CColiNode subB;
-    /* 0x1F4 */ f32 mOuterScale;   // size of subB relative to the area, 2 to 1
-    /* 0x1F8 */ s16 mMsgTimer;   // frames until mMsgId may be posted again
+    /* 0x1F4 */ f32 mOuterScale; // name-guess: size of subB relative to the area, 2 to 1
+    /* 0x1F8 */ s16 mMsgTimer;   // name-guess: frames until mMsgId may be posted again
     void clearBinding();
     int dispatchState(void* target);
 };

@@ -36,14 +36,14 @@
 
 
 // code_800B06A4.cpp .sbss wait-pop timer (no owner header declares it).
-extern f32 sFieldResetFloat;
+extern f32 sPopWaitTime;
 
 // Imports whose definitions are C-linkage functions in other units (no owner
 // header declares them yet).
 void CTaskGame_setLoadScreen(int, int);
-void gmWalkByName(const char*);
+void gmRemoveEventAreas(const char*);
 void CTaskGame_callCGameInit();
-int scanBattleReady();
+int isPopReady();
 void CtrlObjectParam_RefreshAllEquipImpls();
 void CItemBlock_clearSlotCnt();
 void UIBattleReleaseAll();
@@ -97,14 +97,14 @@ int setMapJumpArea(VMThread* pThread) {
 
     cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
     if (mgr != NULL) {
-        mgr->setupVecPair(&posA, &posB, r, 360.0f);
-        mgr->setupVecsState1(&min, &max, r);
+        mgr->setJumpPos(&posA, &posB, r, 360.0f);
+        mgr->setupMapJump(&min, &max, r);
 
         ml::CVec3 center = (min + max) * 0.5f;
         mgr->setPos(&center);
-        mgr->setResIdPairName(mapId, areaId, name);
+        mgr->setMapArea(mapId, areaId, name);
         mgr->setVisible(flag != 0);
-        mgr->field_0x148 = yaw;
+        mgr->mJumpYaw = yaw;
     }
 
     cf::CfGameManager::setNextFieldBgm(bgmDay, bgmNight, 4.0f);
@@ -153,11 +153,11 @@ int setMapJumpAreaBox(VMThread* pThread) {
 
     cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
     if (mgr != NULL) {
-        mgr->setupVecPair(&pos, &pos, 0.1f, 360.0f);
-        mgr->setupRotBoxFromAVec(&box, &size, 0.0f);
-        mgr->setResIdPairName(mapId, areaId, name);
+        mgr->setJumpPos(&pos, &pos, 0.1f, 360.0f);
+        mgr->setupMapJumpBox(&box, &size, 0.0f);
+        mgr->setMapArea(mapId, areaId, name);
         mgr->setVisible(flag != 0);
-        mgr->field_0x148 = yaw;
+        mgr->mJumpYaw = yaw;
     }
 
     cf::CfGameManager::setNextFieldBgm(bgmDay, bgmNight, 4.0f);
@@ -212,14 +212,14 @@ int setWarpArea(VMThread* pThread) {
 
     cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
     if (mgr != NULL) {
-        mgr->setupVecsState6(&min, &max, effectOut, soundOut, effectIn, soundIn, r);
-        mgr->setupVecPair(&posA, &posB, r, 360.0f);
+        mgr->setupWarp(&min, &max, effectOut, soundOut, effectIn, soundIn, r);
+        mgr->setJumpPos(&posA, &posB, r, 360.0f);
 
         ml::CVec3 center = (min + max) * 0.5f;
         mgr->setPos(&center);
-        mgr->setResIdPairName(mapId, areaId, name);
+        mgr->setMapArea(mapId, areaId, name);
         mgr->setVisible(flag != 0);
-        mgr->field_0x148 = yaw;
+        mgr->mJumpYaw = yaw;
     }
 
     cf::CfGameManager::setNextFieldBgm(bgmDay, bgmNight, 4.0f);
@@ -259,8 +259,8 @@ int setMapPreloadArea(VMThread* pThread) {
     cf::CfObjectColl* mgr =
         static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
     if (mgr != NULL) {
-        mgr->setupVecsState0(&start, &end, r);
-        mgr->setResIdPairName(mapId, areaId, 0);
+        mgr->setupMapPreload(&start, &end, r);
+        mgr->setMapArea(mapId, areaId, 0);
 
         mgr->setVisible(flag != 0);
     }
@@ -344,8 +344,8 @@ int setMapPreloadArea2(VMThread* pThread) {
         ml::CVec3 top;
         top = bottom;
         top.y += h;
-        area->setupVecsState0(&bottom, &top, r);
-        area->setResIdPairName(mapId, areaId, NULL);
+        area->setupMapPreload(&bottom, &top, r);
+        area->setMapArea(mapId, areaId, NULL);
         area->setVisible(flag != 0);
     }
 
@@ -391,8 +391,8 @@ int setEventArea(VMThread* pThread) {
         top.x = bottom.x;
         top.z = bottom.z;
         top.y = bottom.y + height;
-        mgr->setupVecsState2(&bottom, &top, radius);
-        mgr->setResIdPathName(eventName, tag);
+        mgr->setupEvent(&bottom, &top, radius);
+        mgr->setEventFile(eventName, tag);
 
         mgr->setVisible(flag != 0);
     }
@@ -410,7 +410,7 @@ int delEventArea(VMThread* pThread) {
         VMArg* arg = vmArgPtrGet(pThread, 1);
         name = vmArgStringGet(2, arg);
     }
-    gmWalkByName(name);
+    gmRemoveEventAreas(name);
     return 0;
 }
 
@@ -462,7 +462,7 @@ int setTownArea(VMThread* pThread) {
         ml::CVec3 top;
         top = bottom;
         top.y += h;
-        mgr->setupVecsState3(&bottom, &top, r);
+        mgr->setupTown(&bottom, &top, r);
 
         if (name != NULL) {
             // The town has one resource name for the day and one for the night.
@@ -470,13 +470,13 @@ int setTownArea(VMThread* pThread) {
             ml::FixStr<32> townName(name);
 
             resName = townName + "am";
-            mgr->setNameSlot(resName.c_str(), 0);
+            mgr->setEventName(resName.c_str(), 0);
 
             resName = townName + "pm";
-            mgr->setNameSlot(resName.c_str(), 1);
+            mgr->setEventName(resName.c_str(), 1);
         } else {
-            mgr->setNameSlot(name, 0);
-            mgr->setNameSlot(name, 1);
+            mgr->setEventName(name, 0);
+            mgr->setEventName(name, 1);
         }
 
         mgr->setVisible(flag != 0);
@@ -557,7 +557,7 @@ int eventEnd(VMThread* pThread) {
 // --- delAttr (us-8004975c) ---
 int delAttr(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
-    gmWalkByType(vmArgIntGet(2, arg));
+    gmRemoveAttrAreas(vmArgIntGet(2, arg));
     return 0;
 }
 
@@ -565,7 +565,7 @@ int delAttr(VMThread* pThread) {
 int setMono(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
     int val = vmArgBoolGet(2, arg);
-    setMonoFlag(val != 0);
+    gmSetMono(val != 0);
     return 0;
 }
 
@@ -937,7 +937,7 @@ int equipItem(VMThread* vmThread) {
     }
 
     if (changed) {
-        walkListByItemId(charId, 0);
+        setupPcFrame(charId, 0);
     }
 
     return 0;
@@ -963,7 +963,7 @@ int equipWeapon(VMThread* pThread) {
             s16 slotVal;
             CItem_findOrCreateRec(weaponId, &slotVal, 1, &created);
             charData->setEquipSlot5(slotVal);
-            walkListByItemId(charId, 0);
+            setupPcFrame(charId, 0);
             gmPauseFlags |= 0x08000000;
         }
     } else {
@@ -1153,7 +1153,7 @@ int setDispOffArea(VMThread* vmThread) {
 
     if (obj != NULL) {
         UnkClass_805764CC* manager = getInstance();
-        manager->setTrackedTarget(obj, 1, distance);
+        manager->setDispOffArea(obj, 1, distance);
     }
 
     return 0;
@@ -1336,16 +1336,16 @@ int clearPartyGauge(VMThread* vmThread) {
     cf::CBattleManager* battleMgr = cf::CBattleManager::getInstance();
     if (battleMgr != NULL) {
         cf::CBattleManager* gauge = cf::CBattleManager::getInstance();
-        gauge->unk194.setClamped(0);
+        gauge->mPartyGauge.setClamped(0);
     }
     return 0;
 }
 
 // --- waitPop (us-8004b0e4) ---
 int waitPop(VMThread* vmThread) {
-    if (!scanBattleReady()) {
+    if (!isPopReady()) {
         if (!(gmPauseFlags & 0x10)) {
-            sFieldResetFloat = 0.0f;
+            sPopWaitTime = 0.0f;
         }
         gmPauseFlags |= 0x10;
         vmWaitModeSet(vmThread);
@@ -1454,7 +1454,7 @@ int getWeaponID(VMThread* vmThread) {
 
 int clearTbox(VMThread* pThread) {
     UnkClass_805764CC* ptr = getInstance();
-    if (ptr) ptr->resetTboxThenMask();
+    if (ptr) ptr->clearTbox();
     return 0;
 }
 

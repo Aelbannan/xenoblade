@@ -140,7 +140,7 @@ void CTaskGameCf::setPooledMove(){
             hasLeader = false;
         }
 
-        cf::CfGameManager::init(pTaskGame->getScene(), pTaskGame->unk70, hasLeader);
+        cf::CfGameManager::init(pTaskGame->getScene(), pTaskGame->mView, hasLeader);
         cf::CfGameManager::setPauseMode((mFlags >> 3) & 1);
 
         if((gmPauseFlags & 0x01000000) == 0){
@@ -159,7 +159,7 @@ void CTaskGameCf::setPooledMove(){
         }
 
         CUICfManager::create(CTaskManager::GetRootProcGame(), pTaskGame->getScene(), -1);
-        cf::CTaskREvent::create(CTaskManager::GetRootProcRealTime(), pTaskGame->getScene(), pTaskGame->unk70);
+        cf::CTaskREvent::create(CTaskManager::GetRootProcRealTime(), pTaskGame->getScene(), pTaskGame->mView);
 
         if(newCampaign){
             CtrlObjectParam_GetSlotTableBase();

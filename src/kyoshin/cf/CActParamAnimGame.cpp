@@ -537,9 +537,9 @@ void cf::CActParamAnimGame::runBattleMove() {
             f32 speed = 0.0f;
             ml::CVec3 move(0.0f, 0.0f, 0.0f);
             if (!this->field530.test(0x200)) {
-                f32 tilt = this->owner08->mField14;
+                f32 tilt = this->owner08->mMoveRate;
                 if (tilt * this->field430 >= getAnimMinSpeed()) {
-                    speed = this->owner08->mField14 * getMoveSpeedScale();
+                    speed = this->owner08->mMoveRate * getMoveSpeedScale();
                 }
                 f32 dist = speed * (1000.0f * this->getAnimWalkKmh() / 3600.0f) * framesToSeconds(this->field390);
                 if (this->field530.test(0x400)) {
@@ -816,7 +816,7 @@ void cf::CActParamAnimGame::stepAnimFrame() {
 bool cf::CActParamAnimGame::isActionReady(u32 type) {
     CActInput* owner = this->owner08;
     if (owner == 0) return false;
-    if (!(this->field4A8 == 0x44a05 && isOverStepHeight()) && (owner->mField4 & 4) != 0) {
+    if (!(this->field4A8 == 0x44a05 && isOverStepHeight()) && (owner->mInputFlags & 4) != 0) {
         startAnimDual(type);
         return true;
     }

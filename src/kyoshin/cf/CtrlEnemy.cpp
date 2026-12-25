@@ -33,7 +33,7 @@ cf::CtrlEnemy::~CtrlEnemy() {
 // then, while the battle actor's embedded move sub-object reports a positive
 // +0x8C gauge, run the self vtable slots 0x8C then 0x58.
 void cf::CtrlEnemy::updateInput() {
-    this->mField4 = 0;
+    this->mInputFlags = 0;
     if (this->field_0x80->getActSpeed() > 0.0f) {
         this->decideAction();
         this->parseActEntry();
@@ -57,14 +57,14 @@ void cf::CtrlEnemy::decideAction() {
             || this->field_0x80->isStatusActive(0x9) != 0
             || (this->field_0x80->mActorFlags & 0x2000)) {
         this->mMove.updateBattleMove();
-        this->mField14 = 0.0f;
+        this->mMoveRate = 0.0f;
         return;
     }
 
     // Attack-gauge reset when the actor's flag word shows it; then drive the
     // embedded move sub-object by battle-cmd state.
     if (static_cast<cf::CfObjectEne*>(this->field_0x80)->field_0x45ca & 0x6) {
-        this->mField14 = 0.0f;
+        this->mMoveRate = 0.0f;
     }
     if (this->field_0x80->checkStateFlags(0x200) != 0) {
         if (this->field_0x80->mTarget[0] == 0) {
@@ -78,13 +78,13 @@ void cf::CtrlEnemy::decideAction() {
                 this->field_0x80->dispatchItemLoad(0x3);
             }
         } else {
-            this->mField4 |= 0x8;
+            this->mInputFlags |= 0x8;
         }
     } else if (this->field_0x80->checkStateFlags(0x100) != 0) {
         if (this->field_0x80->mActorFlags & 0x08000000) {
             this->field_0x80->setStateBitFlag(0x100);
         } else if (this->field_0x80->isDead() == 0) {
-            this->mField4 |= 0x4;
+            this->mInputFlags |= 0x4;
         }
     }
 
@@ -134,9 +134,9 @@ void cf::CtrlEnemy::decideAction() {
         }
     } else {
         if (this->field_0x80->hasActorStatus(0x5)) {
-            this->mField14 = 0.0f;
+            this->mMoveRate = 0.0f;
         } else if (this->field_0x80->hasActorStatus(0x19)) {
-            this->mField14 = 4.0f;
+            this->mMoveRate = 4.0f;
         } else if (!this->field_0x80->hasActorStatus(0x800)) {
             this->updateActMain();
         }
@@ -146,7 +146,7 @@ void cf::CtrlEnemy::decideAction() {
     if (this->field_0x80->hasActorStatus(0x4000)
             || this->field_0x80->isStatusActive(0x6) != 0
             || this->field_0x80->isStatusActive(0xcd) != 0) {
-        this->mField14 = 0.0f;
+        this->mMoveRate = 0.0f;
     }
 
     if (this->field_0x80->hasActorStatus(0x3)
@@ -156,8 +156,8 @@ void cf::CtrlEnemy::decideAction() {
             if (!this->field_0x80->getMoveSpeedRate()) {
                 this->field_0x80->setStateBitFlag(0x4);
             } else {
-                this->mField14 = 0.0f;
-                this->field_0x80->setRotY(this->mFieldC);
+                this->mMoveRate = 0.0f;
+                this->field_0x80->setRotY(this->mMoveAngle);
                 this->field_0x80->startAct(0x3, 0, -0x1, 0x1);
                 this->field_0x80->setStateBitFlag(0x4);
             }

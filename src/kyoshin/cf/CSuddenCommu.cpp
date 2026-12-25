@@ -14,7 +14,6 @@
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp" // cf::CfSoundMan::playActorSound
 #include "kyoshin/cf/CfGameManager.hpp"
-// ml::math::mtRand(int) - mangles to the retail mtRand__Q22ml4mathFi.
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/CCharEffect.hpp" // setSignal (cue release)
 #include "kyoshin/cf/CfObjectEnumList.hpp"
@@ -27,7 +26,7 @@
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp" // CfObjectImplPc::mChainPick (player mImpl)
-#include "kyoshin/cf/object/CfObjectEff.hpp" // voice-cue effect (field_20p)
+#include "kyoshin/cf/object/CfObjectEff.hpp" // voice-cue effect (mCue)
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
@@ -36,12 +35,8 @@ int CCharVoiceMan_IsNodeActive(u32 arg);
 void CCharVoiceMan_PlayNodeById(u32 arg);
 int CCharVoiceMan_AllocCommuVoiceId();
 
-// Constants owned by this TU (retail .sdata 0x806625E0..0x80662610; the retail
-// section is writable, so none of these are const). The tables that follow them
-// there belong to tryStart and playCue.
-// name-guess: behavioural names from their only readers; values and order
-// are taken from the retail split object.
-// tallyParty: party-gauge gain before the 0x61 stat bonuses are added.
+// Constants and tables of this unit; the names come from their only readers.
+// sSuddenCommuGaugeBase: party gauge gain before the bonuses.
 u32 sSuddenCommuGaugeBase = 50;
 // canStart/rearmTimer: lead PC id whose arts window (7..9) blocks the commu.
 int sSuddenCommuSpecialPcId = 4;
@@ -61,62 +56,57 @@ static inline bool isActorBusy(cf::CfObjectActor* actor) {
     return static_cast<CfObjectImplPc*>(actor->mImpl)->mChainPick.mResult != 0;
 }
 
-// Constructor: clears the flag word, the voice id and the cue, then runs the
-// common reset (resetPairingState, inlined here; the PlayNodeById call sees
-// the just-parked -1 voice id).
+// Constructor: the reset below, before any voice was played.
 cf::CSuddenCommu::CSuddenCommu() {
-    field_24 = 0;
-    field_10 = -1;
-    field_20 = 0;
+    mFlags = 0;
+    mVoiceId = -1;
+    mCueRaw = 0;
     resetPairingState();
 }
 
-// Commu state reset: clears the pairing/state fields and retires the current
-// voice id, then parks the timer at 450 and zeroes the flag word.
+// Forget the actors and the voice and start the waiting time again.
 void CSuddenCommu::resetPairingState() {
-    field_14 = 0;
-    field_4 = -1;
-    field_6 = -1;
-    field_8 = -1;
-    field_A = 0;
-    field_C = 0;
-    field_E = 0;
-    CCharVoiceMan_PlayNodeById(field_10);
-    field_10 = -1;
-    field_18 = 450.0f;
+    mState = 0;
+    mInitiator = -1;
+    mPartner1 = -1;
+    mPartner2 = -1;
+    mPartnerCount = 0;
+    mType = 0;
+    mVoiceType = 0;
+    CCharVoiceMan_PlayNodeById(mVoiceId);
+    mVoiceId = -1;
+    mTimer = 450.0f;
     // Non-volatile final store: a volatile one makes MWCC hoist the LR
     // restore above the callee-saved loads; retail restores them first.
-    *(u32*)&field_24 = 0;
+    *(u32*)&mFlags = 0;
 }
 
-void CSuddenCommu::releaseEffect(CfObjectEff* eff) { field_20 = 0; }
+void CSuddenCommu::releaseEffect(CfObjectEff* eff) { mCueRaw = 0; }
 
 // Sudden-commu per-frame driver: only runs while the CfGameManager singleton
 // is absent (getInstance() == 0); otherwise just re-arms (rearmTimer) and
-// ticks (tickActive), then dispatches the handler selected by field_14
+// ticks (tickActive), then dispatches the handler selected by mState
 // through sStateFuncs.
 void CSuddenCommu::driveFrame() {
     if (cf::CfGameManager::isSceneLoading() != 0) return;
     rearmTimer();
     if (tickActive() != 0) return;
-    (this->*sStateFuncs[field_14])();
+    (this->*sStateFuncs[mState])();
 }
 
 unsigned long CSuddenCommu::isStateActive() {
-    unsigned long v = field_14;
+    unsigned long v = mState;
     return !!v;
 }
 
-// Sudden-commu availability gate. Returns 0 while the commu state machine is
-// live (field_14 non-zero) or the battle/voice system is busy, 1 when the
-// commu may start. Read-only - no side effects on self.
+// Whether an encouragement may start: none is running and neither the battle nor the voices are busy.
 int CSuddenCommu::canStart() {
-    if (field_14 != 0) return 0;
+    if (mState != 0) return 0;
     bool voiceRes = (getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0);
     if (voiceRes) return 0;
     if (cf::CBattleManager::getInstance()->mChain.mHead.field_2 != cf::CHAIN_STATE_IDLE) return 0;
-    if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) return 0;
-    if ((field_24 & 1) == 0) return 0;
+    if (cf::CBattleManager::getInstance()->mChainState.field_0 != 0) return 0;
+    if ((mFlags & 1) == 0) return 0;
     CGimmickGlobal* global = getGimmickGlobal();
     if (global->mFlags & 2) return 0;
     if (GetZealObjPtr() != 0) return 0;
@@ -137,14 +127,8 @@ int CSuddenCommu::canStart() {
     return 1;
 }
 
-// Sudden-commu voice-count sweep: for each of the three player slots, probe
-// the battle object at +0x15E0 via CActorParamStatusTable::QuerySumFloat (0x34) and broadcast the
-// command payload to every idle actor (vtable 0x2BC == 0); accumulate the
-// 0x61 stat into the global voice count and, when the 0x47 stat is present,
-// scale it (0.01f) and feed each idle actor's 0x11C slot with the
-// truncated result. Then commit the count to the party gauge and either reset
-// the commu state (field_C == 4) or re-arm the partner pairing.
-//
+// Reward of a successful encouragement: party gauge, tension, affinity and the status effects of the three members.
+// Afterwards the state is reset (type 4) or the partners are asked.
 void CSuddenCommu::tallyParty() {
     u32 total = sSuddenCommuGaugeBase;
 
@@ -193,14 +177,14 @@ void CSuddenCommu::tallyParty() {
         }
     }
 
-    cf::CfObjectActor* player0 = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(field_4));
+    cf::CfObjectActor* player0 = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(mInitiator));
 
     if (total != 0) {
-        if (field_24 & 0x4) total += 0x19;
-        cf::CBattleManager::getInstance()->unk194.addClamped(total);
+        if (mFlags & 0x4) total += 0x19;
+        cf::CBattleManager::getInstance()->mPartyGauge.addClamped(total);
     }
 
-    if (field_C == 4) {
+    if (mType == 4) {
         initResetState();
         if (player0 != 0) {
             if (player0->hasActorStatus(0x803)) {
@@ -208,10 +192,10 @@ void CSuddenCommu::tallyParty() {
             }
         }
     } else {
-        field_14 = 5;
+        mState = 5;
         if (player0 != 0) {
             if (player0->hasActorStatus(0x803)) {
-                if (field_C == 0) {
+                if (mType == 0) {
                     if (player0->getTensionLevel() == 0) {
                         player0->initTension();
                     }
@@ -224,11 +208,11 @@ void CSuddenCommu::tallyParty() {
                 }
             }
         }
-        int limit = field_24 & 0x4 ? 0x1E : 0xA;
-        cf::CfObjectActor* partner = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(field_4));
+        int limit = mFlags & 0x4 ? 0x1E : 0xA;
+        cf::CfObjectActor* partner = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(mInitiator));
         if (partner != 0) {
             for (int j = 0; j < 3; j++) {
-                if (field_4 == j) continue;
+                if (mInitiator == j) continue;
                 cf::CfObjectActor* other = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(j));
                 if (other == 0) continue;
                 cf::CfGameManager::addAffinity(partner->mDataIndex, other->mDataIndex, limit);
@@ -238,15 +222,11 @@ void CSuddenCommu::tallyParty() {
     SysWinLog_TickCounter5A();
 }
 
-// Sudden-commu state dispatch (called from dispatchFlags when no 0x20/0x40
-// flag is set). Player slot field_4 selects the actor; then on the actor:
-// state 4 -> full reset + voice-action probe (0x803) and vf314 kick;
-// state 0 -> record state 0xB, probe 0x803 and chain vf308/vf304;
-// otherwise just reset. A missing player also resets.
+// End of an encouragement without success: the initiator says something or loses tension, then reset.
 void CSuddenCommu::resolvePhaseState() {
-    cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(field_4));
+    cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(mInitiator));
     if (player != 0) {
-        s16 state = field_C;
+        s16 state = mType;
         if (state == 4) {
             initResetState();
             // Probe the actor's current voice action; a hit kicks vf314.
@@ -254,7 +234,7 @@ void CSuddenCommu::resolvePhaseState() {
                 player->initTension();
             }
         } else if (state == 0) {
-            field_14 = 0xB;
+            mState = 0xB;
             if (player->hasActorStatus(0x803)) {
                 if (player->getTensionLevel() == 1) {
                     player->setTensionLevel(0);
@@ -268,21 +248,8 @@ void CSuddenCommu::resolvePhaseState() {
     }
 }
 
-// Sudden-commu attack trigger: gate on the attacker being player-controlled
-// (+0x3F00 bit 0x2) and the partner-state helper, then scan the three player
-// slots for the actor matching the attacker. Depending on the target's HP
-// (vtable slot 0x128) against 0.0f and the move flag words,
-// dispatch the commu (tryStart) with mode 3 / 1 / 0.
-//
-// OPEN RESIDUAL (us-801bc48c): retail ends the mode-0 arm with a DUPLICATED
-// exit branch (`bl tryStart; b <epi>; b <epi>`) right before the loop
-// latch; every dispatch path here exits the FUNCTION (retail `ble <epi>` on
-// count<=1, not the latch). All high-level spellings tried (plain return,
-// break, goto-shared-exit with multi-pred block, do{}while(0), else-return,
-// negated-guard early return, materialized type, for(;;) wrapper) compile to
-// byte-identical output with a single merged exit - MWCC threads them all.
-// The missing 4B accounts for the whole remaining diff (10 shifted tail
-// slots, 10 branch-displacement words, both restgpr reloc sites).
+// Encouragement after an attack by a party member: for a defeated enemy while others are left (3), or for a hit whose
+// move has flag 0x100 (1) or, against families 1 and 2, flag 0x40 (0).
 void CSuddenCommu::dispatchAttacker(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move) {
     if (!(attacker->mKindFlags & cf::CfObject::KIND_PC)) return;
     if (canStart() == 0) return;
@@ -321,9 +288,7 @@ void CSuddenCommu::dispatchAttacker(cf::CfObjectActor* attacker, cf::CfObjectAct
     }
 }
 
-// Sudden-commu partner dispatch: gate on the partner-state helper, then pick
-// the match target (the given target when its +0x3F00 bit 0x2 is set, else the
-// attacker) and scan the three player slots for the matching player actor.
+// Encouragement after an attack on a party member.
 void CSuddenCommu::dispatchPartner(cf::CfObjectActor* attacker, cf::CfObjectActor* target) {
     if (canStart() == 0) return;
     int mode;
@@ -344,34 +309,26 @@ void CSuddenCommu::dispatchPartner(cf::CfObjectActor* attacker, cf::CfObjectActo
     }
 }
 
-// Sudden-commu re-arm: clear the armed flag, then while the battle manager is
-// active, decay field_18 and check the party state. If player 0 exists, probe
-// its sub-object list with six voice/action flags (0x1C/0x16/0x17/0x18/0x1A/
-// 0x19) plus the body-36C non-zero test; a hit clamps field_18 to E4C and
-// exits, otherwise field_18 decays to E48. Then scan players 1..2 for the
-// same flags: if every one is idle (all probes fail) and at least two slots
-// were checked, arm the commu again (field_24 |= 1); otherwise run the
-// pre-start gate (voice, battle flags, camera mode, player voice ids) and
-// either re-enter the commu (state 4) or restart the timer.
+// Count the time until the party members encourage each other again. Only while nobody has a bad status and at least
+// two members are free.
 void CSuddenCommu::rearmTimer() {
-    // Single "current player" slot reused across the probe blocks (retail r30).
+    // One variable for all probes, as in retail.
     cf::CfObjectActor* player;
-    field_24 &= ~1;
+    mFlags &= ~1;
     if (cf::CfGameManager::isInBattle() != 0) {
-        field_18 -= 1.0f;
+        mTimer -= 1.0f;
         if (cf::CfGameManager::getPlayer(0) != 0) {
             player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
             if (isActorBusy(player)) {
-                if (field_18 < 60.0f) field_18 = 60.0f;
+                if (mTimer < 60.0f) mTimer = 60.0f;
                 return;
             }
         } else {
-            field_18 = 300.0f;
+            mTimer = 300.0f;
         }
-        // The whole re-arm scan only runs while the timer is still at/below
-        // the E48 threshold; retail skips straight to the epilogue otherwise.
-        if (field_18 <= 0.0f) {
-            field_18 = 0.0f;
+        // Nothing to do before the time is over.
+        if (mTimer <= 0.0f) {
+            mTimer = 0.0f;
 
             int flag29 = 1;
             int count28 = 1;
@@ -383,12 +340,12 @@ void CSuddenCommu::rearmTimer() {
                 count28++;
             }
             if (flag29 != 0 && count28 >= 2) {
-                field_24 |= 1;
-            } else if (field_14 == 0) {
+                mFlags |= 1;
+            } else if (mState == 0) {
                 bool voiceRes = (getGameFlag(FLAG_TUTORIAL_SUDDEN_COMMU) == 0);
                 if (voiceRes) return;
                 if (cf::CBattleManager::getInstance()->mChain.mHead.field_2 != cf::CHAIN_STATE_IDLE) return;
-                if (cf::CBattleManager::getInstance()->unk20C8.field_0 != 0) return;
+                if (cf::CBattleManager::getInstance()->mChainState.field_0 != 0) return;
                 if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) return;
                 if (getGimmickGlobal()->mFlags & 2) return;
                 cf::CfObjectActor* pG = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
@@ -413,19 +370,19 @@ void CSuddenCommu::rearmTimer() {
                 if (allFound != 0) {
                     player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
                     if (player->hasActorStatus(0x803) != 0) {
-                        field_4 = 0;
-                        field_A = 0;
-                        field_C = 4;
-                        field_E = 0;
-                        field_14 = 1;
+                        mInitiator = 0;
+                        mPartnerCount = 0;
+                        mType = 4;
+                        mVoiceType = 0;
+                        mState = 1;
                     } else {
-                        field_18 = 300.0f;
+                        mTimer = 300.0f;
                     }
                 }
             }
         }
     } else {
-        field_18 = 300.0f;
+        mTimer = 300.0f;
     }
     return;
 }
@@ -445,22 +402,11 @@ static inline bool isPartyBusy() {
     return false;
 }
 
-// Sudden-commu start: roll a chance check against a per-type threshold table
-// indexed by the partner actor's vf308 state (type 2 adds a 0x6a battle-stat
-// bonus), then scan the three player slots: record the initiating slot in
-// field_4, queue the others in pair_6/field_A, optionally shuffle the queue,
-// probe the partner's voice action (0x803) and either arm (field_14 = 1) or
-// park the timer at E50.
-//
-// OPEN RESIDUAL (us-801bcd5c, 42 mism / size -4B): retail ends the found
-// check with a DUPLICATED exit (`bne body; b <epi>` before the arm block);
-// every high-level spelling (plain if-return, &&, nested if, goto gate,
-// else-return, switch(found) case-0/default, cached s16 local) compiles to
-// a single merged exit - MWCC threads them all. Same class as the
-// documented us-801bc48c duplicated-exit wall in dispatchAttacker.
+// Start: roll the chance (by type and tension of the actor, type 2 adds a status bonus), remember who begins and
+// who answers, show the cue and wait for the first voice.
 void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, int arg5) {
     // Start-roll thresholds per commu type, indexed by status count. Local to the function: retail reads
-    // them past the field_E store, which it does not do for a table at file scope.
+    // them past the mVoiceType store, which it does not do for a table at file scope.
     static u8 sType0Thresholds[8] = { 15, 10, 5, 10, 15 };
     static u8 sType1Thresholds[8] = { 0, 3, 5, 10 };
     static u8 sType2Thresholds[8] = { 20, 15, 5, 10 };
@@ -470,8 +416,8 @@ void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, 
     // Roll against the per-type threshold; arg5 lowers the chance.
     int chance = ml::math::mtRand(100) - arg5;
     if (chance < 0) chance = 0;
-    field_C = type;
-    field_E = type;
+    mType = type;
+    mVoiceType = type;
     int thresh; // int: retail keeps the table byte in a full register
     // (no rlwinm re-mask after the += below).
     if (type == 0) {
@@ -490,10 +436,10 @@ void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, 
     }
     if (type == 3) {
         thresh = sType3Thresholds[player->getTensionLevel()];
-        field_E = 1;
+        mVoiceType = 1;
     }
     if (chance >= thresh) return;
-    field_A = 0;
+    mPartnerCount = 0;
     int found = 0;
     for (int i = 0; i < 3; i++) {
         cf::CfObjectActor* p = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i));
@@ -503,27 +449,25 @@ void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, 
             return;
         }
         if (playerIdx == i) {
-            field_4 = i;
+            mInitiator = i;
             found = 1;
         } else {
-            pair_6[field_A] = i;
-            field_A = field_A + 1;
+            mPartners[mPartnerCount] = i;
+            mPartnerCount = mPartnerCount + 1;
         }
     }
-    // Cached once in a scratch register by MWCC (retail reuses r0 for both
-    // the zero-test and the swap test; no call intervenes).
-    s16 queued = field_A;
+    s16 queued = mPartnerCount;
     if (queued == 0 || found == 0) return;
-    // With exactly two queued partners the retail randomly swaps the pair.
+    // Two partners answer in random order.
     if (queued == 2 && ml::math::mtRand(2) != 0) {
-        s16 t = field_6;
-        field_6 = field_8;
-        field_8 = t;
+        s16 t = mPartner1;
+        mPartner1 = mPartner2;
+        mPartner2 = t;
     }
     if (player->hasActorStatus(0x803)) {
-        field_14 = 1;
+        mState = 1;
     } else {
-        field_18 = 300.0f;
+        mTimer = 300.0f;
     }
 }
 
@@ -536,66 +480,56 @@ void CSuddenCommu::enterBattle() {
     cf::CfObjectEff* cue;
     markCommuVoices();
     cf::CBattleManager::getInstance()->refreshBattleActors(0.2f, 0x13);
-    CCharVoiceMan_PlayNodeById(field_10);
-    field_10 = CCharVoiceMan_AllocCommuVoiceId();
+    CCharVoiceMan_PlayNodeById(mVoiceId);
+    mVoiceId = CCharVoiceMan_AllocCommuVoiceId();
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player != 0) {
         cue = (cf::CfObjectEff*)bindIndexedEffect(0xC0, static_cast<cf::CfObjectMove*>(player));
-        field_20p = cue;
+        mCue = cue;
         if (cue != 0) {
             cue->setActSpeed(5.0f);
-            // Typed re-read through field_20p (see header note): the typed
-            // access path lets MWCC order the float-arg load before this
-            // store, matching retail.
-            field_20p->mListener = this;
+            mCue->mListener = this;
             cf::CfSoundMan::playActorSound(0, 0x8e, 0, 0, 1.0f);
         }
     }
-    // Retail interleaves the field_1C store inside the field_24 read-modify-
-    // write, so the flag update is spelled out as load/modify/store with the
-    // timer store textually between the modify and the store.
-    u32 flags = field_24 | 0x10;
-    field_1C = 0.0f;
-    field_24 = flags;
-    playCue(field_4, 0);
-    if (field_C != 4)
-        field_14 = 2;
+    // Written in three steps: retail stores mCueTimer between the change and the store of the flags.
+    u32 flags = mFlags | 0x10;
+    mCueTimer = 0.0f;
+    mFlags = flags;
+    playCue(mInitiator, 0);
+    if (mType != 4)
+        mState = 2;
     else
-        field_14 = 3;
+        mState = 3;
 }
 
-// Voice-node gate (state 1 handler): once the voice id at +0x10 is retired,
-// re-arm via playCue using the initiator slot constant 0 when +0x04 is
-// set, otherwise the queued partner at +0x06; then advance state (+0x14) to 3
-// (committed even when neither partner id is set).
+// State 1: when the voice is over, let the initiator or the first partner answer and go to state 3.
 void CSuddenCommu::gatePhaseTo3() {
-    bool missing = !CCharVoiceMan_IsNodeActive(field_10);
+    bool missing = !CCharVoiceMan_IsNodeActive(mVoiceId);
     if (missing) {
-        if (field_4 != 0)
+        if (mInitiator != 0)
             playCue(0, 4);
-        else if (field_6 != 0)
-            playCue(field_6, 4);
-        field_14 = 3;
+        else if (mPartner1 != 0)
+            playCue(mPartner1, 4);
+        mState = 3;
     }
 }
 
-// Voice-node gate: if no voice node is registered for the id at +0x10,
-// record state 4 at +0x14 (flag dispatch in dispatchFlags picks it up).
+// When the voice is over, go to state 4.
 void CSuddenCommu::gatePhaseTo4() {
-    bool missing = !CCharVoiceMan_IsNodeActive(field_10);
+    bool missing = !CCharVoiceMan_IsNodeActive(mVoiceId);
     if (missing) {
-        field_14 = 4;
+        mState = 4;
     }
 }
 
-// Flag dispatch: reads the flag word at +0x24. If any of bits 5/6/7
-// (0xE0) are set, dispatch on bit 5 (0x20) -> set flag 0x4 and call
-// tallyParty, else bit 6 (0x40) -> tallyParty, else resolvePhaseState.
+// Pick the result by the flags the player's input set: 0x20 success with the follow-up move, 0x40 success, otherwise
+// failure.
 void CSuddenCommu::dispatchFlags() {
-    u32 flags = field_24;
+    u32 flags = mFlags;
     if ((flags & 0xE0) == 0) return;
     if (flags & 0x20) {
-        field_24 |= 0x4;
+        mFlags |= 0x4;
         tallyParty();
     } else if (flags & 0x40) {
         tallyParty();
@@ -605,56 +539,55 @@ void CSuddenCommu::dispatchFlags() {
 }
 
 void CSuddenCommu::playPartnerCue6() {
-    playCue(field_6, 1);
-    field_14 = 6;
+    playCue(mPartner1, 1);
+    mState = 6;
 }
 
-// Same voice-node gate as gatePhaseTo4, but the recorded state depends on
-// +0x0A and bit 2 of the +0x24 flag word (0x4).
+// When the voice is over, go to state 7 or 9, depending on the result and the type.
 void CSuddenCommu::branchGate7or9() {
-    bool missing = !CCharVoiceMan_IsNodeActive(field_10);
+    bool missing = !CCharVoiceMan_IsNodeActive(mVoiceId);
     if (missing) {
-        if (field_A == 1 || (field_24 & 0x4) == 0) {
-            field_14 = 9;
+        if (mPartnerCount == 1 || (mFlags & 0x4) == 0) {
+            mState = 9;
         } else {
-            field_14 = 7;
+            mState = 7;
         }
     }
 }
 
 void CSuddenCommu::playPartnerCue8() {
-    playCue(field_8, 3);
-    field_14 = 8;
+    playCue(mPartner2, 3);
+    mState = 8;
 }
 
 void CSuddenCommu::gatePhase9Plain() {
-    bool missing = !CCharVoiceMan_IsNodeActive(field_10);
+    bool missing = !CCharVoiceMan_IsNodeActive(mVoiceId);
     if (missing) {
-        field_14 = 9;
+        mState = 9;
     }
 }
 
 void CSuddenCommu::playInitiatorCue10() {
-    playCue(field_4, 5);
-    field_14 = 10;
+    playCue(mInitiator, 5);
+    mState = 10;
 }
 
 void CSuddenCommu::voiceEndGateA() {
-    bool missing = !CCharVoiceMan_IsNodeActive(field_10);
+    bool missing = !CCharVoiceMan_IsNodeActive(mVoiceId);
     if (missing) {
-        field_14 = 0xD;
+        mState = 0xD;
     }
 }
 
 void CSuddenCommu::playInitiatorCue12() {
-    playCue(field_4, 2);
-    field_14 = 12;
+    playCue(mInitiator, 2);
+    mState = 12;
 }
 
 void CSuddenCommu::voiceEndGateB() {
-    bool missing = !CCharVoiceMan_IsNodeActive(field_10);
+    bool missing = !CCharVoiceMan_IsNodeActive(mVoiceId);
     if (missing) {
-        field_14 = 0xD;
+        mState = 0xD;
     }
 }
 
@@ -665,27 +598,19 @@ void CSuddenCommu::initResetState() {
     resetPairingState();
 }
 
-// Sudden-commu per-frame tick, run by driveFrame before the state handler.
-// While field_14 is non-zero the lead player (field_C == 4) or the party is
-// probed for the six action-status busy bits: a hit resets the commu. The
-// camera gate (global flag mask / fade alpha) runs the end-of-commu reset.
-// If the commu is still running, bit 0x10 counts the cue down and opens the
-// zeal window (-> 0x8), and bit 0x8 polls the commu button and raises the
-// follow-up move flags. Returns 1 (skipping the state handler) when the commu
-// was reset this frame, after releasing the live cue (CfGameManager::
-// releaseObject when it ended, else setSignal); 0 otherwise.
+// Update of one frame before the state is run: resets when an actor gets a bad status or the scene changes, counts the
+// cue down, opens the window for the button and reads it. Returns 1 when the state must not run any more.
 int CSuddenCommu::tickActive() {
-    // camRun mirrors retail r31 (camera/pad path taken), ended retail r30.
     int camRun;
     int ended;
     cf::CfObjectActor* player;
-    if (field_14 != 0) {
+    if (mState != 0) {
         player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
         camRun = 0;
         ended = 0;
         if (player != 0) {
             camRun = 1;
-            if (field_C == 4) {
+            if (mType == 4) {
                 if (isActorBusy(player)) {
                     // Busy actor: retire the voice, reset the commu state, and
                     // drop out of the camera path for this frame.
@@ -718,28 +643,27 @@ int CSuddenCommu::tickActive() {
             }
         }
         if (camRun != 0) {
-            u32 flags = field_24;
+            u32 flags = mFlags;
             if (flags & 0x10) {
                 // Cue countdown: tick the cue; on timeout open the zeal window
                 // and move to the input phase (0x8).
-                if (field_20p != 0) {
-                    field_20p->setActSpeed(5.0f);
+                if (mCue != 0) {
+                    mCue->setActSpeed(5.0f);
                 }
-                field_1C += gmScene->getFrameDelta();
-                if (field_1C >= 30.0f) {
-                    field_24 &= ~0x10;
+                mCueTimer += gmScene->getFrameDelta();
+                if (mCueTimer >= 30.0f) {
+                    mFlags &= ~0x10;
                     CUICfManager::queueZealMenu(2, 1.2f);
-                    field_1C = 0.0f;
-                    field_24 |= 0x8;
+                    mCueTimer = 0.0f;
+                    mFlags |= 0x8;
                 }
             } else if (flags & 0x8) {
                 // Input phase: keep the cue ticking while the pad is polled.
-                if (field_20p != 0) {
-                    field_20p->setActSpeed(5.0f);
+                if (mCue != 0) {
+                    mCue->setActSpeed(5.0f);
                 }
-                field_1C += gmScene->getFrameDelta();
-                // Pad dispatch: read the commu button, release the current cue,
-                // and raise the flag word for the chosen follow-up move.
+                mCueTimer += gmScene->getFrameDelta();
+                // Read the button, end the cue and note which move follows.
                 int padBit = 0;
                 int moveSel = 0;
                 CMenuZeal* winState = GetZealObjPtr();
@@ -753,41 +677,41 @@ int CSuddenCommu::tickActive() {
                     if (padBit == 0) return 0;
                     moveSel = winState->getZealResult();
                 }
-                if (field_20p != 0) {
-                    field_20p->mListener = 0;
-                    field_20p->setSignal(1);
-                    field_20p->setActSpeed(1.0f);
-                    field_20p = 0;
+                if (mCue != 0) {
+                    mCue->mListener = 0;
+                    mCue->setSignal(1);
+                    mCue->setActSpeed(1.0f);
+                    mCue = 0;
                 }
                 if (padBit != 0) {
                     if (moveSel == 2) {
-                        field_24 |= 0x24;
+                        mFlags |= 0x24;
                         AddZealEffect(winState, 1);
                     } else if (moveSel == 1) {
-                        field_24 |= 0x40;
+                        mFlags |= 0x40;
                         AddZealEffect(winState, 0);
                     } else {
-                        field_24 |= 0x80;
+                        mFlags |= 0x80;
                     }
                 } else {
-                    field_24 |= 0x80;
+                    mFlags |= 0x80;
                 }
                 clearCommuVoices();
                 cf::CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
-                field_24 &= ~0x8;
+                mFlags &= ~0x8;
             }
         } else {
             // No dispatch ran this frame: release the live cue. When the commu
             // just ended (ended set by the camera reset), stop it through
             // CfGameManager; otherwise release it through the char-effect API.
-            if (field_20p != 0) {
-                field_20p->mListener = 0;
+            if (mCue != 0) {
+                mCue->mListener = 0;
                 if (ended != 0) {
-                    cf::CfGameManager::releaseObject(field_20p);
+                    cf::CfGameManager::releaseObject(mCue);
                 } else {
-                    field_20p->setSignal(1);
+                    mCue->setSignal(1);
                 }
-                field_20p = 0;
+                mCue = 0;
             }
             return 1;
         }
@@ -795,19 +719,18 @@ int CSuddenCommu::tickActive() {
         // Idle commu: clamp the timer while the window system is open, then
         // retire any attached cue.
         if (GetZealObjPtr() != 0) {
-            if (field_18 < 90.0f) field_18 = 90.0f;
+            if (mTimer < 90.0f) mTimer = 90.0f;
         }
-        if (field_20p != 0) {
-            field_20p->mListener = 0;
-            field_20p->setSignal(1);
-            field_20p = 0;
+        if (mCue != 0) {
+            mCue->mListener = 0;
+            mCue->setSignal(1);
+            mCue = 0;
         }
     }
     return 0;
 }
 
-// Two holders keep the retail stack slots (sp+0x10, sp+0x08); sibling scopes
-// end each holder's lifetime at its dtor call like retail.
+// Tell every enemy and NPC that an encouragement runs. Two scopes, because retail ends each list at its own.
 void CSuddenCommu::markCommuVoices() {
     {
         CfEnumListHolder holder;
@@ -829,19 +752,16 @@ void CSuddenCommu::markCommuVoices() {
             actor->ring.unk4 |= 0x2;
         }
     }
-    // Split RMW so the last store is a plain stw (ctor epilogue shape):
-    // retail restores r31/r30 then LR; `|=` hoists LR first.
-    u32 flags = field_24;
+    // Written in three steps so that the last store is a plain one, as in retail.
+    u32 flags = mFlags;
     flags |= 0x2;
-    *(u32*)&field_24 = flags;
+    *(u32*)&mFlags = flags;
 }
 
-// Sudden-commu flag-clear sweep: when field_24 bit 0x2 is set, clear it and
-// clear ring bits 0x6 on every battle actor's CAIAction (+0x3380)
-// across both enum lists.
+// Take the mark away again.
 void CSuddenCommu::clearCommuVoices() {
-    if (!(field_24 & 0x2)) return;
-    field_24 &= ~0x2;
+    if (!(mFlags & 0x2)) return;
+    mFlags &= ~0x2;
     {
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(0x100, 0);
@@ -864,8 +784,7 @@ void CSuddenCommu::clearCommuVoices() {
     }
 }
 
-// playCue voice tables (retail .rodata 0x805050B0, one anchored block).
-// name-guess: indexed by PC id - 1; values from the retail split object.
+// Voices of playCue, by the number of the party member - 1. name-guess.
 static const u8 sPcSlot[11] = { 1, 2, 3, 4, 5, 6, 7, 3, 8, 1, 9 };
 static const u16 sPartyVoice[9] = { 0x70E, 0x579, 0x579, 0x579, 0x579, 0x57A, 0x579, 0x579, 0x70E };
 static const u16 sPartyVoiceAlt[9] = { 0x25B, 0x25E, 0x25E, 0x89F, 0x89D, 0xDB9, 0x89D, 0x195, 0xDAF };
@@ -873,11 +792,11 @@ static const u16 sPartyVoiceAlt[9] = { 0x25B, 0x25E, 0x25E, 0x89F, 0x89D, 0xDB9,
 // Pick the battle-voice id for the commu's current phase and hand it to the
 // voice manager (CCharVoiceMan_ForwardNodeCall). `playerIdx` selects the actor whose spot the
 // voice is attached to; `num` selects the phase table: 0 = random companion
-// line, 1 = random entry from the field_E table, 2/3 = fixed ids, 4 =
+// line, 1 = random entry from the mVoiceType table, 2/3 = fixed ids, 4 =
 // character-specific (matches partner voice ids), 5 = party table.
 // Written as an if/else chain (retail emits a compare chain, not a jumptable).
 void CSuddenCommu::playCue(int playerIdx, int num) {
-    // Companion line ids of case 1 (+ field_E * 100).
+    // Companion line ids of case 1 (+ mVoiceType * 100).
     static u16 sCompanionVoiceIds[3] = { 0x3EB, 0x3EC, 0x3EE };
 
     cf::CfObjectActor* player1 = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(playerIdx));
@@ -885,29 +804,29 @@ void CSuddenCommu::playCue(int playerIdx, int num) {
     switch (num) {
     case 0: {
         int r = ml::math::mtRand(2);
-        int scaled = r + field_E * 100;
+        int scaled = r + mVoiceType * 100;
         result = scaled + 0x3E9;
         break;
     }
     case 1:
         int rand;
-        if (field_C != 0)
+        if (mType != 0)
             rand = ml::math::mtRand(3);
         else
             rand = ml::math::mtRand(2);
-        result = sCompanionVoiceIds[rand] + field_E * 100;
+        result = sCompanionVoiceIds[rand] + mVoiceType * 100;
         break;
     case 2:
-        result = field_E * 100 + 0x3EE;
+        result = mVoiceType * 100 + 0x3EE;
         break;
     case 3:
-        result = field_E * 100 + 0x3ED;
+        result = mVoiceType * 100 + 0x3ED;
         break;
     case 4: {
-        cf::CfObjectActor* player2 = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(field_4));
+        cf::CfObjectActor* player2 = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(mInitiator));
         u16 v2 = player2->mDataIndex;
         if (v2 > 0xB) return;
-        int base = (field_E == 0) ? 0x214 : 0x20B;
+        int base = (mVoiceType == 0) ? 0x214 : 0x20B;
         result = base + sPcSlot[v2 - 1];
         if (player1->mDataIndex == 2 && v2 == 6 &&
             cf::CfGameManager::getStoryProgress() < 0x91) {
@@ -919,17 +838,17 @@ void CSuddenCommu::playCue(int playerIdx, int num) {
         u16 v1 = player1->mDataIndex;
         if (v1 > 0xB) return;
         int idx = sPcSlot[v1 - 1] - 1;
-        if (field_E == 0)
+        if (mVoiceType == 0)
             result = sPartyVoice[idx];
         else
             result = sPartyVoiceAlt[idx];
         break;
     }
     }
-    CCharVoiceMan_ForwardNodeCall(field_10, static_cast<cf::CfObjectMove*>(player1), result);
+    CCharVoiceMan_ForwardNodeCall(mVoiceId, static_cast<cf::CfObjectMove*>(player1), result);
 }
 
-// State handlers, indexed by field_14.
+// State handlers, indexed by mState.
 CSuddenCommu::StateFunc CSuddenCommu::sStateFuncs[14] = {
     (StateFunc)&CSuddenCommu::idleNop,
     (StateFunc)&CSuddenCommu::enterBattle,

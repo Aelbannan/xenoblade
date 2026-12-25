@@ -19,12 +19,12 @@
 
 using cf::CtrlMoveBase;
 
-// Position source: data->mField28 is a CfObject (vtable slot 0xAC is
+// Position source: data->mMoveObj is a CfObject (vtable slot 0xAC is
 // getPosVector). Real owning class is CfObject, not a TU-local
 // pad with _vNNN dummies. Call the real virtual directly.
 static inline ml::CVec3* getPos(CtrlMoveBase* move) {
     cf::CtrlBase* data = move->mpDataPtr;
-    return data->mField28->getPosVector();
+    return data->mMoveObj->getPosVector();
 }
 
 // Normalize a vector; a zero-length vector is replaced by ml::CVec3::zero.
@@ -156,7 +156,7 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int
                     ml::CVec3 dir(mVelocity);
                     if (dir.x || dir.y || dir.z) {
                         dir.normalizeSub();
-                        ml::CVec3 goal(dir.x + mpDataPtr->mField28->getPosX(), 1.0f + mpDataPtr->mField28->getPosY(), dir.z + mpDataPtr->mField28->getPosZ());
+                        ml::CVec3 goal(dir.x + mpDataPtr->mMoveObj->getPosX(), 1.0f + mpDataPtr->mMoveObj->getPosY(), dir.z + mpDataPtr->mMoveObj->getPosZ());
                         if (ScnColi_QueryVertical(&goal, -2.0f, 0.0f, 0x44a05, 0, 0) == 0) {
                             mFlagsU16_1 |= 0x2;
                             mVelocity = *out;
@@ -167,7 +167,7 @@ int CtrlMoveBase::updateMove(ml::CVec3* out, const ml::CVec3* src, int lerp, int
                         if (normal.y <= ScnColi_slopeCos45) {
                             ml::CVec3 ground;
                             ScnColi_CopyHitPos(&ground, 0);
-                            if (ground.y < mpDataPtr->mField28->getPosY()) {
+                            if (ground.y < mpDataPtr->mMoveObj->getPosY()) {
                                 mVelocity = *out;
                                 mFlagsU16_1 |= 0x2;
                                 return 1;
@@ -258,7 +258,7 @@ int CtrlMoveBase::seekTo(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int 
 
 // aimMoveTarget - horizontal direction toward a source point (0x210)
 void CtrlMoveBase::aimMove(ml::CVec3* dst, const ml::CVec3* src, int flag) {
-    ml::CVec3* pos = this->mpDataPtr->mField28->getPosVector();
+    ml::CVec3* pos = this->mpDataPtr->mMoveObj->getPosVector();
     ml::CVec3 diff = *src - *pos;
     *dst = diff;
     normalizeOrZero(dst);
@@ -323,9 +323,9 @@ void CtrlMoveBase::clearMoveFlags() {
 // move data block. mpDataPtr is re-read per store, matching the two retail
 // loads at +0x34.
 void CtrlMoveBase::setFacing(const ml::CVec3* vec, f32 speed) {
-    this->mpDataPtr->mFieldC =
+    this->mpDataPtr->mMoveAngle =
         nw4r::math::Atan2FIdx(vec->x, vec->z) * 0.024543693f;
-    this->mpDataPtr->mField14 = speed;
+    this->mpDataPtr->mMoveRate = speed;
 }
 
 // Move toward src: direction = normalized(src - entityPos), then lerp the

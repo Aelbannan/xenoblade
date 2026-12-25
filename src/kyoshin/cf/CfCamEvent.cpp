@@ -20,10 +20,10 @@ using namespace cf;
 void CfCamEvent::resetCamConsts() {
     CfCamEventState* state = &mState;
     memset(state, 0, sizeof(*state));
-    state->pos = field_0x34;
+    state->pos = mSmoothEye;
     state->lookat = mLookatSrc;
-    state->fov = unk1E0;
-    state->distance = cfCam_vecToAngles(&field_0x34, &mLookatSrc, &state->dir);
+    state->fov = mFov;
+    state->distance = cfCam_vecToAngles(&mSmoothEye, &mLookatSrc, &state->dir);
     state->dir.z = 0.0f;
 }
 
@@ -31,8 +31,8 @@ void CfCamEvent::resetCamConsts() {
 // default factor and clear the flag word.
 void CfCamEvent::resetCamEntry(int arg) {
     resetCamConsts();
-    unk238 = 0.0f;
-    zero1D4Word();
+    mMoveTimer = 0.0f;
+    clearFollowFlags();
 }
 
 // Select a cam type id, then refresh the direction vector.
@@ -151,17 +151,17 @@ void CfCamEvent::frameDriver() {
     mEye = mState.pos;
     ml::CVec3 aim(mEye);
     ml::CVec3 pos(mState.lookat);
-    field_0x18C = pos - field_0x58;
-    if (field_0x18C.isErr()) {
-        field_0x18C = ml::CVec3::zero;
+    mSourceMove = pos - mLastSource;
+    if (mSourceMove.isErr()) {
+        mSourceMove = ml::CVec3::zero;
     }
 
-    CfObject* o164 = unk164;
-    if (lookupWorkAtAddr(o164) == 0) {
+    CfObject* o164 = mTargetObj;
+    if (isLiveObject(o164) == 0) {
         o164 = 0;
     }
     bool follow = false;
-    u8 flagByte = field_0x294;
+    u8 flagByte = mCollision;
     if (0x10 <= mType && mType <= 0x2B) {
         follow = true;
     }
@@ -194,13 +194,13 @@ void CfCamEvent::frameDriver() {
                     aim.y = minY;
                 }
             }
-            nop07C0(&aim, pos);
+            smoothEye(&aim, pos);
         } else {
             // Non-follow path: pull the aim point part-way toward the
             // camera position.
-            if (correctCamGround(&mState.lookat, &aim, &field_0x34, 0) != 0) {
-                aim = (aim - field_0x34) * 0.5f + field_0x34;
-                unk1DC = 0.0f;
+            if (correctCamGround(&mState.lookat, &aim, &mSmoothEye, 0) != 0) {
+                aim = (aim - mSmoothEye) * 0.5f + mSmoothEye;
+                mHeightOfs = 0.0f;
             }
         }
     }
@@ -209,13 +209,13 @@ void CfCamEvent::frameDriver() {
     // the angle between the old and new view axes (third matrix row). A turn
     // of 5 degrees or more arms the countdown for the node flush.
     ml::CMat34 srcBlock = mScnCamera->mTransform.mLocalMat;
-    applyRelPos(aim, pos, 0, mState.fov, mState.dir.z);
-    field_0x34 = aim;
-    unk130 = mScnCamera->mTransform.mLocalMat;
-    field_0x58 = pos;
-    field_0x40 = pos;
+    applyToCamera(aim, pos, 0, mState.fov, mState.dir.z);
+    mSmoothEye = aim;
+    mCameraMtx = mScnCamera->mTransform.mLocalMat;
+    mLastSource = pos;
+    mCamLookat = pos;
     if (!follow) {
-        field_0x64 = pos;
+        mLastAim = pos;
     }
     f32 cosAng = ml::CVec3::dot(*(const ml::CVec3*)srcBlock.m[2],
                                 *(const ml::CVec3*)mScnCamera->mTransform.mLocalMat.m[2]);
@@ -242,7 +242,7 @@ void CfCamEvent::frameDriver() {
 inline CfCamEvent::CfCamEvent(CfObject* target, CScnItemCamera* camera)
     : CfCamFollow(target, camera) {
     mAngleTriggerCountdown = 0;
-    field_0x294 = 0;
+    mCollision = 0;
     mType = 8;
     mState.dir = ml::CVec3::zero;
     copyCamState(CfGameManager::getActiveCameraObject());

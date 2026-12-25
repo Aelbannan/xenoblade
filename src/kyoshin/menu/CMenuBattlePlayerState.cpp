@@ -385,7 +385,7 @@ void CMenuBattlePlayerState::Init() {
         cf::CfObjectActor* actors[3] = {NULL, NULL, NULL};
         cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
         for (u8 i = 0; i < 3; i++) {
-            actors[i] = findObjB28ById(party->ids.arr1[i]);
+            actors[i] = findPcByDataId(party->ids.arr1[i]);
         }
 
         {
@@ -491,7 +491,7 @@ void CMenuBattlePlayerState::Move() {
 
         cf::CtrlObjectParamSlots* party = CtrlObjectParam_GetSlotTableBase();
         for (u8 i = 0; i < 3; i++) {
-            actors[i] = findObjB28ById(party->ids.arr1[i]);
+            actors[i] = findPcByDataId(party->ids.arr1[i]);
             if (actors[i] != NULL) {
                 aliveCount += 1;
             }

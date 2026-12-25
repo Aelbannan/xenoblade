@@ -118,7 +118,7 @@ void cf::CtrlPad::updateAim() {
             ml::CVec3* p1 = player()->getPosVector();
             ml::CVec3* p2 = target->getPosVector();
             ml::CVec3 d = *p2 - *p1;
-            mField10 = 0.0245436926f * nw4r::math::Atan2FIdx(d.x, d.z);
+            mFaceAngle = 0.0245436926f * nw4r::math::Atan2FIdx(d.x, d.z);
         } else {
             aimOff = 1;
         }

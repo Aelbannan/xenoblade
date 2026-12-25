@@ -203,7 +203,7 @@ void CMenuPTGauge::Move() {
     }
     case 2: {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        s32 partyVal = bm->unk194.gaugeValue;
+        s32 partyVal = bm->mPartyGauge.gaugeValue;
 
         (this->*sPTGaugeActionDispatch[mActionIdx])(partyVal);
 
@@ -349,7 +349,7 @@ void PTGaugeTickSP() {
     if (self->mPhase == 2) {
         if (self->mActionIdx < 1) {
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-            if (bm->unk194.gaugeValue == 0x12c) {
+            if (bm->mPartyGauge.gaugeValue == 0x12c) {
                 self->mActionIdx = 1;
                 self->mSpecialGaugeTimer = 0x12c;
             }

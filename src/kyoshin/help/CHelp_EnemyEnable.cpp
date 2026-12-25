@@ -10,7 +10,7 @@ namespace cf {
 // currently-spawned object reports its "enable" flag (the sub-object's vtable
 // slot 0x74) as set. Walks the enemy reslist.
 int CHelp_EnemyEnable::isTriggered() {
-    reslist<cf::CfObject*>* list = getReslistB48();
+    reslist<cf::CfObject*>* list = getEneObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         CfObjectEne* obj = getEffOwner__(*it);
         if (!obj->isReady()) {

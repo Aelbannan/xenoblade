@@ -74,7 +74,7 @@ void cf::CChainActor::detach() {
     if (p != NULL) {
         // The static_cast de-bias (+0x3E9C) re-tests p, giving retail's
         // duplicated null branch.
-        if (lookupWorkAtAddr(static_cast<CfObjectMove*>(p)) != 0) {
+        if (isLiveObject(static_cast<CfObjectMove*>(p)) != 0) {
             setChainMode(0);
             setMoveLock(0);
         }
@@ -240,7 +240,7 @@ int cf::CChainActor::checkFacing() {
 
 // Whether the actor stands still and is free to act.
 int cf::CChainActor::checkVoice() const {
-    if (0.0f < unk0->getController()->mField14) return 0;
+    if (0.0f < unk0->getController()->mMoveRate) return 0;
     if (unk0->hasActorStatus(0x1000)) return 0;
     CfObjectActor* actor = unk0;
     if (actor->mTarget[0] != 0 && actor->mTarget[0]->getAnimModelId() == 0x31) return 0;

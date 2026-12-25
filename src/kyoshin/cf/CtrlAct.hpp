@@ -124,8 +124,8 @@ public:
     bool isStuck();
     CfObjectActor* getActionSource();
     void turnTowards(const ml::CVec3& dir);
-    // name-guess (the base declares getField14 for the same member)
-    f32 getMoveRate() const { return mField14; }
+    // name-guess (the base declares getInputRate for the same member)
+    f32 getMoveRate() const { return mMoveRate; }
     bool isStepUnsafe(const ml::CVec3& dir);
     bool isSpotUnsafe(ml::CVec3& pos);
     void rotateActPose();

@@ -87,7 +87,7 @@ void cf::CChainActorList::SweepDeadActors() {
     _reslist_node<cf::CChainActor*>* node = mChainActorList.mStartNodePtr->mNext;
     while (node != mChainActorList.mStartNodePtr) {
         cf::CfObjectActor* obj0 = node->mItem->unk0;
-        if (lookupWorkAtAddr(static_cast<cf::CfObjectMove*>(obj0)) == 0) {
+        if (isLiveObject(static_cast<cf::CfObjectMove*>(obj0)) == 0) {
             cf::CChainActor* actor = node->mItem;
             actor->detach();
             // Pass the node's own item slot so the inlined remove compares

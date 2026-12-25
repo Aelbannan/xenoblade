@@ -39,7 +39,7 @@ int chainUnbindMatchingObjects(s32 id, u32 p2);
 
 // Effect linkage / registry shapes (global scope members of this TU).
 
-// Singleton chain manager returned by getReslistBE8.
+// Singleton chain manager returned by getEffectObjList.
 struct CChainManager {
     u32 field_00;                        //0x0
     struct CChainNode* field_04;         //0x4: head of circular node list

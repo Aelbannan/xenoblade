@@ -40,7 +40,7 @@ namespace cf {
 // The CfResReloadImpl child is handed the CfObjectMove
 // subobject (the upcast carries the retail null guard).
 CfObjectEne::CfObjectEne()
-    : field_0x45c0(0), field_0x45c6(0), field_0x45c8(0), field_0x45ca(0), field_0x45cc(0.0f) {
+    : mPopSerial(0), field_0x45c6(0), field_0x45c8(0), field_0x45ca(0), field_0x45cc(0.0f) {
     mRes = new (CfRes_getAllocHandle()) cf::CfResReloadImpl(static_cast<CfObjectMove*>(this));
 }
 
@@ -535,7 +535,7 @@ void cf::CfObjectEne::applyEnemyReward() {
     if (cf::CBattleManager::getInstance()->mChain.isBattleType() != 0) return;
     if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) return;
     cf::CBattleManager* bm3 = cf::CBattleManager::getInstance();
-    s16 idx = bm3->unk20C8.field_0;
+    s16 idx = bm3->mChainState.field_0;
     if (idx != 0) return;
     s32 key = mTarget[0]->field4B0;
     int channel = gmMapId * 100 + gmAreaId;

@@ -45,7 +45,7 @@ int HpVoice_ValidIter(int iter) {
 // Collects the members that can speak, except `exclude`, and returns their number.
 // `capacity` is not used.
 int HpVoice_CollectIdle(cf::CfObjectActor** out, int capacity, cf::CfObjectActor* exclude) {
-    reslist<cf::CfObject*>* list = getListB28();
+    reslist<cf::CfObject*>* list = getPcObjList();
     int count = 0;
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
@@ -59,7 +59,7 @@ int HpVoice_CollectIdle(cf::CfObjectActor** out, int capacity, cf::CfObjectActor
 // The number of members that can speak, except `exclude`. name-guess: retail numbers the
 // loop's values as those of an inlined call, so HpVoice_CountActiveVoices only forwards.
 static inline int countIdle(cf::CfObjectActor* exclude) {
-    reslist<cf::CfObject*>* list = getListB28();
+    reslist<cf::CfObject*>* list = getPcObjList();
     int count = 0;
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);

@@ -21,7 +21,7 @@
 // Retail-unmangled callees bound literally (US relocs carry stripped names;
 // see CTaskGameEvt.cpp / CSysWinScenarioLog.cpp precedent).
 // ---------------------------------------------------------------------------
-void CTaskGame_stopVision();
+void CTaskGame_stopVoice();
 void CCharVoiceMan_FlushAll();
 
 // Real C++ declarations from the owning CMakeCrystalWin.hpp.
@@ -70,7 +70,7 @@ CMenuMakeCrystal::~CMenuMakeCrystal() {}
 void CMenuMakeCrystal::Init() {
     CCharVoiceMan_FlushAll();
     MenuSnd_StopAll();
-    CTaskGame_stopVision();
+    CTaskGame_stopVoice();
     cf::CfGameManager::setPresentationFlag(1);
 
     mBgTex = CBgTex(0);

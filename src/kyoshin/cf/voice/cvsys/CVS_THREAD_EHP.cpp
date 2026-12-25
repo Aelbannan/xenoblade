@@ -355,7 +355,7 @@ cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
     }
 
     // Walk the enemy list; items are the actors' CfObjectMove bases.
-    list = getReslistB48();
+    list = getEneObjList();
     for (it = list->begin(); it != list->end(); ++it) {
         handle = static_cast<cf::CfObjectActor*>(*it);
         if (handle->isDead() == 0) {

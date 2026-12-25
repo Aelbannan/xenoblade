@@ -203,7 +203,7 @@ inline f32 cf::CtrlMoveEne::getMoveRate() {
 // Global coli probe object (typed C-linkage declaration in the monolib coli owner header).
 #include "monolib/coli/code_804B2FF0.hpp"
 // Battle-object probe (code_800B06A4.cpp) and parts-element lookup (CPartsChange.cpp).
-cf::CfPartyInfo* lookupCA0ById(u32 id);
+cf::CfPartyInfo* findPartyInfo(u32 id);
 // C runtime rand() for the StepMoveList turn jitter.
 #include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
 #include "kyoshin/code_801F3BE0.hpp"

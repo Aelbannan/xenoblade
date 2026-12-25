@@ -37,7 +37,7 @@ CVS_THREAD_BATTLE_END* CVS_THREAD_BATTLE_END::create(int forced) {
 
 // name-guess
 static inline bool isAnyActorLocked() {
-    reslist<cf::CfObject*>* list = getListB28();
+    reslist<cf::CfObject*>* list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         if (static_cast<cf::CfObjectActor*>(*it)->isDead() != 0) {
             return true;

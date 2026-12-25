@@ -48,7 +48,7 @@ void BattleWork_ComputeAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
     bool useOverride = false;
     ml::CVec3 aim;
     bool eventScene = gmGameFlags & 0x40000;
-    if (eventScene || CamEvtGetFl46()) {
+    if (eventScene || CamEvtIsResetPending()) {
         CtrlWork* work = CtrlWork::spInstance;
         if (work != NULL && work->mPairValid != 0) {
             useOverride = true;
@@ -120,7 +120,7 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
     // Presentation bit 13 or the camera gate enables the shared-singleton
     // aim override.
     bool eventScene = gmGameFlags & 0x40000;
-    if (eventScene || CamEvtGetFl46()) {
+    if (eventScene || CamEvtIsResetPending()) {
         CtrlWork* tgt = CtrlWork::spInstance;
         if (tgt != NULL && tgt->mPairValid != 0) {
             aim = tgt->mPos;

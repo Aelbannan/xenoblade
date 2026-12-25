@@ -27,7 +27,7 @@ extern cf::CtrlObjectParamWork* spCtrlObjectParamWork;    // work-buffer pointer
 // Work-buffer (re)initializer (retail flat name).
 void CtrlObjectParam_CreateWork();
 
-extern f32 sReslistGaugeA;    // (.sdata2, CtrlObjectParam_RefreshCharEntry arts-set float)
+extern f32 sCurEneDispR;    // (.sdata2, CtrlObjectParam_RefreshCharEntry arts-set float)
 extern const char* sCtrlObjParamStatNames[4];  // arts stat column-name pointer table (.data, CtrlObjectParamEntry::rampArtsStatStep)
 
 u32 bdatResolveItem(u32 arg1, u16 arg2, u32 arg3);                     // CfBdat.cpp
@@ -381,7 +381,7 @@ namespace cf {
     };  // total 0x3A38C
 
     // -- CtrlObjectParam_ClaimArtsSlotRow view: arts-slot owner --------------------------------
-    // u16 type id at +0 (fed to findObjB28ById), u16 bdat row key at +0xC, a
+    // u16 type id at +0 (fed to findPcByDataId), u16 bdat row key at +0xC, a
     // 0x49-stride byte-row table at +0xE8 (indexed by the +0x58 column
     // value), and the embedded CActorParam at +0x17C (vtable slots 0xA4 /
     // 0x28C / 0x32C).

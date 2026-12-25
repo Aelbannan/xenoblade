@@ -50,7 +50,7 @@ static OrderConfigEntry* resolveFromGimmickList() {
     if ((s32)bm->mActorList3.size() <= 0) {
         return NULL;
     }
-    reslist<cf::CfObject*>* glist = getReslistB48();
+    reslist<cf::CfObject*>* glist = getEneObjList();
     for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
         cf::CfObjectActor* gh = static_cast<cf::CfObjectActor*>(*it);
         if (gh->hasActorStatus(0x803) != 0) {

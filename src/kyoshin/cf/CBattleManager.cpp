@@ -115,7 +115,7 @@ int classifyBattleCommand(int);
 
 #include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"
-#include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
@@ -5569,7 +5569,7 @@ s32 cf::CBattleManager::func_800EC918(cf::CfObjectActor* pc, cf::CfObjectActor* 
     case 280: {
         u32 fmt = acc->mGroupId >> 4;
         u16 artsId = evt->mValue;
-        CPartsChange_SpawnChildren(fmt, artsId);
+        CfPop_SpawnChildren(fmt, artsId);
         break;
     }
 
@@ -7667,7 +7667,7 @@ void cf::CBattleManager::refreshChainEnum() {
                 cf::CfObjectEne* result = getEffOwner__(actor);
                 if (result != nullptr) {
                     result->mLoadFlags |= 0x8000000;
-                    CPartsChange_DefeatEnemy(result, 0, 0);
+                    CfPop_DefeatEnemy(result, 0, 0);
                 }
             }
         }

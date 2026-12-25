@@ -19,9 +19,7 @@
 static const u32 sCoopVariant[12] = {0, 2, 3, 2, 2, 2, 3, 2, 4};
 
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
-
-extern int EvtSeqUsesOptimalAlloc();
-extern int EvtSeqUsesFixedOutfits();
+#include "kyoshin/cf/EvtSeqApi.hpp"
 
 // Packed resource token: kind:5 | chara:7 | variant:10 | slot:10.
 static inline u32 packToken(u32 kind, u32 chara, u32 variant, u32 slot) {

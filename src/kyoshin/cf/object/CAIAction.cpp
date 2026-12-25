@@ -34,7 +34,7 @@
 #include "monolib/scn/ScnColi.hpp"
 #include "monolib/coli/CTaskColiManager.hpp"
 #include "kyoshin/cf/CtrlRemote.hpp"
-#include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/cf/CfPopManager.hpp"
 
 // Loads the AI config table pointer into gAIActionTable and walks the
 // variable-length entries once (copying each art name to a scratch buffer),
@@ -583,7 +583,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
                 return 0;
             cf::CfObjectEne* obj = getEffOwner__(mOwner);
             cf::CfPartyInfo* work =
-                CPartsChange_GetManager()->findParty(obj->mPopSerial);
+                CfPop_GetManager()->findParty(obj->mPopSerial);
             if (work == 0)
                 return 0;
             s16 ev = work->mMemberCount;

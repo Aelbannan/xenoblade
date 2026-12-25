@@ -154,6 +154,8 @@ public:
     void setAnimOwner(CActInput* val);
     // name-guess: adds one frame of movement along `dir` to mVelocity.
     void addMove(const ml::CVec3& dir);
+    ml::CVec3 getVelocity();
+    f32 getDownhillDot(const ml::CVec3& dir);
     u32 getCurrentActionId();
     void setPcCollision();
     void setPcCollisionRaised();

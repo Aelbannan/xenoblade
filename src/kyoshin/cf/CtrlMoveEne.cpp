@@ -12,7 +12,7 @@
 
 #include "kyoshin/cf/CtrlMoveEne.hpp"
 #include "kyoshin/cf/CtrlEnemy.hpp"
-#include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/cf/CfSpawnPose.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -1227,7 +1227,7 @@ int cf::CtrlMoveEne::updateReturn() {
                 clearNodeFlags();
                 mStationaryFrames = 0.0f;
                 mStuckFrames = 0;
-                CPartsChange_ResetPointOf(obj);
+                CfPop_ResetPointOf(obj);
                 mCtrl->setMoveRate(0.0f);
             }
         } else {
@@ -1522,7 +1522,7 @@ void cf::CtrlMoveEne::initMove() {
         this->mMoveFlags |= 0x8;
         s16 m = (s16)this->mMoveMode;
         if (m != 1 && m != 2) {
-            CfPopPoint* p = CPartsChange_GetManager()->findPointOf(obj);
+            CfPopPoint* p = CfPop_GetManager()->findPointOf(obj);
             if (p != 0 && (p->mPopType & 0xB0) != 0) {
                 this->mStateFlags |= 0x10000;
                 u8 b24 = p->mPopType;

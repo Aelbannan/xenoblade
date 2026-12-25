@@ -1,5 +1,5 @@
 #include "kyoshin/cf/CBattleManagerApi.hpp"
-#include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -49,7 +49,7 @@ void cf::CChainActorEne::makeEffect() {
 int cf::CChainActorEne::isPrimary() const {
     cf::CfObjectEne* obj = getEffOwner__(mObj);
     if (obj != 0) {
-        if (obj == CPartsChange_GetManager()->findPartyLeader(obj)) return 1;
+        if (obj == CfPop_GetManager()->findPartyLeader(obj)) return 1;
         if (obj->mDataIndex == 0x96b) return 1;
     }
     return 0;
@@ -93,7 +93,7 @@ inline cf::CfObjectEne* cf::CChainActorEne::findChainEneTimeline() {
 
 inline cf::CfPartyInfo* cf::CChainActorEne::findChainEneActor(cf::CfObjectEne* obj) {
     if (obj != 0) {
-        return CPartsChange_GetManager()->findParty(obj->mPopSerial);
+        return CfPop_GetManager()->findParty(obj->mPopSerial);
     }
     return 0;
 }
@@ -107,7 +107,7 @@ int cf::CChainActorEne::hasStock() const {
     cf::CfObject* a2 = mObj;
     cf::CfObjectEne* o2 = getEffOwner__(a2);
     if (o2 != 0) {
-        cf::CfPartyInfo* act = CPartsChange_GetManager()->findParty(o2->mPopSerial);
+        cf::CfPartyInfo* act = CfPop_GetManager()->findParty(o2->mPopSerial);
         if (act != 0) return (act->mFlags >> 1) & 1;
     }
     return 0;
@@ -122,7 +122,7 @@ void cf::CChainActorEne::clearStock() const {
     cf::CfObject* a2 = mObj;
     cf::CfObjectEne* obj2 = getEffOwner__(a2);
     if (obj2 != 0) {
-        cf::CfPartyInfo* act2 = CPartsChange_GetManager()->findParty(obj2->mPopSerial);
+        cf::CfPartyInfo* act2 = CfPop_GetManager()->findParty(obj2->mPopSerial);
         if (act2 != 0) act2->mFlags &= ~cf::CfPartyInfo::FLAG_STOCK;
     }
 }

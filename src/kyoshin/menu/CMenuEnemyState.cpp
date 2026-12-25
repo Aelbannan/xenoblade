@@ -1,5 +1,5 @@
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/menu/CMenuEnemyState.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // CfObjectModel::mModel

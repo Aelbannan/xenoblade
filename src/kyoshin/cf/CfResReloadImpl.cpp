@@ -460,17 +460,11 @@ void cf::CfResReloadImpl::tickReloadState() {
                     if (mObject->mTarget[0] != 0 && (mObject->mTarget[0]->mMoveFlags & 0x2)) {
                         obj->mSpawnFlags &= 0xFFFE;
                     }
-                    if (!(obj->mSpawnFlags & 0x1)) {
-                        u8 v = mHoldTime;
-                        mHoldTime = (u8)(v - 1);
-                        if ((s8)v <= 0) {
-                            goto efe8;
-                        }
+                    if ((obj->mSpawnFlags & 0x1) || (s8)mHoldTime-- > 0) {
+                        mObject->stopFade();
+                        mObject->setTransparency(0.999f);
+                        return;
                     }
-                    mObject->stopFade();
-                    mObject->setTransparency(0.999f);
-                    return;
-                efe8:
                     mHoldTime = 0;
                     obj->mSpawnFlags &= 0xFFFE;
                 }

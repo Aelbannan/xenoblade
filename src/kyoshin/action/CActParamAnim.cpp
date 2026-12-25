@@ -242,6 +242,15 @@ void CActParamAnim::addMove(const ml::CVec3& dir) {
     mVelocity += dir * framesToSeconds(getAnimPlayRate());
 }
 
+// Dead-stripped from retail. Evidence: retail emits CVec3's copy constructor
+// between addMove's operators and getAnimPlayRate, and the first function left
+// that uses it (blendAnimHeading) comes much later. That it is the getter
+// beside setAnimPosVec is a guess.
+// name-guess
+ml::CVec3 CActParamAnim::getVelocity() {
+    return mVelocity;
+}
+
 f32 CActParamAnim::getAnimPlayRate() {
     CActParamAnim* anim = this;
     return anim->mFrameStep;
@@ -1225,6 +1234,14 @@ void CActParamAnim::setJumpVelocity() {
     }
     mAirStepMax = len * framesToSeconds(getAnimPlayRate());
     mLimitAirStep = !(len > 1.1f * kmhToMps(mMoveKmh));
+}
+
+// Dead-stripped from retail. Evidence: retail emits CVec3's static dot right
+// after setJumpVelocity, which itself matches only with nw4r's dot, so another
+// function here used it. What it measured is a guess.
+// name-guess
+f32 CActParamAnim::getDownhillDot(const ml::CVec3& dir) {
+    return ml::CVec3::dot(mDownhillDir, dir);
 }
 
 // Vertical speed of a hovering actor: random steps towards mHoverY. Flag 0x20000 is the gentle version, limited to

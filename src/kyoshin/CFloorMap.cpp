@@ -1500,7 +1500,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         }
         case 3: {
             // Landmark table: scan the 0x4C-byte rows for the row id.
-            cf::CPartsChangeMan* table = CPartsChange_GetManagerForMap();
+            cf::CfPopManager* table = CfPop_GetManagerForMap();
             s32 cnt = table->mPoints.size();
             CfPopPoint* end = table->mPoints.begin() + cnt;
             for (CfPopPoint* e = table->mPoints.begin(); e != end; e++) {
@@ -1687,7 +1687,7 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
         switch (id) {
         case 2: {
             // Landmark-table entry: scan the 0x4C-byte rows for the id.
-            cf::CPartsChangeMan* table = CPartsChange_GetManagerForMap();
+            cf::CfPopManager* table = CfPop_GetManagerForMap();
             s32 count = table->mPoints.size();
             CfPopPoint* end = table->mPoints.begin() + count;
             for (CfPopPoint* el = table->mPoints.begin(); el != end; el++) {

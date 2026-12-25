@@ -3,7 +3,7 @@
 
 
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/CMiniMap.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC.hpp"
@@ -439,7 +439,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             break;
         }
         case 3: {
-            cf::CPartsChangeMan* parts = CPartsChange_GetManagerForMap();
+            cf::CfPopManager* parts = CfPop_GetManagerForMap();
             CfPopPoint* end = parts->mPoints.end();
             for (CfPopPoint* pop = parts->mPoints.begin(); pop != end; pop++) {
                 if (pop->mRow != id) continue;
@@ -1030,7 +1030,7 @@ void CMiniMap::UpdateMapIcons() {
                 ml::CVec3 diff(0.0f, 0.0f, 0.0f);
                 switch (type) {
                 case 2: {
-                    cf::CPartsChangeMan* parts = CPartsChange_GetManagerForMap();
+                    cf::CfPopManager* parts = CfPop_GetManagerForMap();
                     for (CfPopPoint* pop = parts->mPoints.mItems; pop != parts->mPoints.mItems + parts->mPoints.mCount; pop++) {
                         if (pop->mRow != id) continue;
                         if (MiniMapIsOnPlayerFloor(pop->mPos.y)) {

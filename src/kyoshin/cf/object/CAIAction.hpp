@@ -2,7 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/cf/CArtsParam.hpp"
-#include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include <string.h>
 #include "monolib/util/FixStr.hpp"

@@ -8,7 +8,7 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/code_800B06A4.hpp"  // findPartyInfoOf
-#include "kyoshin/cf/CPartsChange.hpp"  // cf::CfPartyInfo (real owner)
+#include "kyoshin/cf/CfPopManager.hpp"  // cf::CfPartyInfo (real owner)
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -192,7 +192,7 @@ void cf::CfObjectImplEne::onBattleChange() {
                 cf::CBattleManager::getInstance()->bumpUnk94Key(mActor->mDataIndex);
                 cf::CBattleManager::getInstance()->spreadChainArtsHits(mActor, 0, 0);
                 cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
-                CPartsChange_DefeatEnemy(static_cast<cf::CfObjectEne*>(mActor), killed,
+                CfPop_DefeatEnemy(static_cast<cf::CfObjectEne*>(mActor), killed,
                                               ((mActor->mActorFlags >> 26) & 1) ^ 1);
             }
 

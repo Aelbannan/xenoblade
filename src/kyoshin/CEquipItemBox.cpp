@@ -2539,18 +2539,7 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
                     "mf00_com00_dmy.tpl", 0);
             }
         } else {
-            int check = obj->IsKind9State2();
-            if (check == 0) {
-                int flag = 0;
-                if ((((obj)->mBits >> 16) & 0xF) == 9 &&
-                    (((u32)(obj)->mAttrBits) & 3) == 1) {
-                    flag = 1;
-                }
-                if (flag == 0) {
-                    goto after_switch;
-                }
-            }
-            {
+            if (obj->IsKind9State2() || obj->IsKind9State1()) {
                 char* name = 0;
                 u16 id =
                     obj->getRank();
@@ -2570,7 +2559,6 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
                         "mf00_com00_dmy.tpl", 0);
                 }
             }
-        after_switch:;
         }
     }
     if (res == 0) {

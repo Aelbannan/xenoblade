@@ -41,7 +41,7 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include <kyoshin/cf/CfGameManager.hpp>
 #include "kyoshin/cf/object/CBattleState.hpp"
-#include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 
 int CfRes_acquireSlot(int id, int incRef, int incCount);
@@ -118,7 +118,7 @@ void allocFactoryPool(reslist<cf::CfObject*>* list, unsigned long count) {
 
 // Members are constructed in declaration order.
 UnkClass_805764CC::UnkClass_805764CC()
-    : mPartsChangeMan(0), mMapItemManager(nullptr), mValueItemManager(nullptr), mMapMineManager(0) {
+    : mPopManager(0), mMapItemManager(nullptr), mValueItemManager(nullptr), mMapMineManager(0) {
     mGimmickGlobal = 0;
     mHikariItemManager = 0;
     mLowMemoryFrames = 0;
@@ -152,7 +152,7 @@ void UnkClass_805764CC::initManager() {
     mTboxInfoList.reserve(CfRes_getAllocHandle(), 0x14);
     mObjectsById.clear();
 
-    mPartsChangeMan = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CPartsChangeMan;
+    mPopManager = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfPopManager;
     mMapItemManager = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfMapItemManager;
     mValueItemManager = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) cf::CfValueItemManager;
     mGimmickGlobal = new ((mtl::ALLOC_HANDLE)CfRes_getAllocHandle()) CGimmickGlobal;
@@ -198,9 +198,9 @@ void UnkClass_805764CC::termManager() {
         delete mMapItemManager;
         mMapItemManager = nullptr;
     }
-    if (mPartsChangeMan != 0) {
-        delete mPartsChangeMan;
-        mPartsChangeMan = 0;
+    if (mPopManager != 0) {
+        delete mPopManager;
+        mPopManager = 0;
     }
     if (mGimmickGlobal != 0) {
         delete mGimmickGlobal;
@@ -280,8 +280,8 @@ void UnkClass_805764CC::clearTbox() {
 void UnkClass_805764CC::resetManagers() {
     // const decl lets MWCC hoist the sdata2 load above the frame stores.
     sPopWaitTime = 0.0f;
-    if (mPartsChangeMan != 0) {
-        mPartsChangeMan->release();
+    if (mPopManager != 0) {
+        mPopManager->release();
     }
     if (mMapItemManager != nullptr) {
         mMapItemManager->clearMapItems();
@@ -326,14 +326,14 @@ void gmSetMapItemEnable(u32 enable) {
     }
 }
 
-void CPartsChange_RequestScan(int arg);
+void CfPop_RequestScan(int arg);
 // Once per frame: load the enemy groups again when resources or the scene ask for it, otherwise update the
 // managers for gimmicks, items, mines and enemy groups.
 void UnkClass_805764CC::updateManagers() {
     cf::CfObjectMap* mgrObj = cf::CfGameManager::getMap();
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (CfRes_checkFlags_2000400()) {
-        CPartsChange_RequestScan(1);
+        CfPop_RequestScan(1);
         cf::CfGameManager::disableGameFlag(0x80000000);
         mPopReadyWait = 0;
         return;
@@ -350,7 +350,7 @@ void UnkClass_805764CC::updateManagers() {
     }
     updateGimmickGlobal();
     if (cf::CfGameManager::getE24Bit18()) {
-        CPartsChange_RequestScan(1);
+        CfPop_RequestScan(1);
         cf::CfGameManager::disableGameFlag(0x80000000);
         mPopReadyWait = 0;
         return;
@@ -363,7 +363,7 @@ void UnkClass_805764CC::updateManagers() {
 }
 
 // Add an enemy group to the list of groups to appear.
-void UnkClass_805764CC::addPopId(u32 id){if (mPartsChangeMan){mPartsChangeMan->addPoint(id);}}
+void UnkClass_805764CC::addPopId(u32 id){if (mPopManager){mPopManager->addPoint(id);}}
 
 // Choose the sheet with the enemy groups; a null name clears it.
 void gmSetPopSheet(const char* name) {
@@ -393,14 +393,14 @@ void gmStartPop() {
     obj->createGimmicks();
 }
 
-void UnkClass_805764CC::loadPopTable(){if (mPartsChangeMan){mPartsChangeMan->loadPoints();}}
+void UnkClass_805764CC::loadPopTable(){if (mPopManager){mPopManager->loadPoints();}}
 
-void UnkClass_805764CC::removePopEnemies(){if (mPartsChangeMan){mPartsChangeMan->removeAll();}}
+void UnkClass_805764CC::removePopEnemies(){if (mPopManager){mPopManager->removeAll();}}
 
 // Let the enemy groups that wait appear.
 void UnkClass_805764CC::updatePopEnemies() {
-    if (mPartsChangeMan == 0) return;
-    mPartsChangeMan->update(sCurEneDispR);
+    if (mPopManager == 0) return;
+    mPopManager->update(sCurEneDispR);
 }
 
 // Create the items lying on the map.
@@ -811,14 +811,14 @@ void UnkClass_805764CC::removeObject(cf::CfObject* obj) {
         cf::CfObjectEne* container = static_cast<cf::CfObjectEne*>(static_cast<cf::CfObjectMove*>(obj));
         bool busy = container->isDead() != 0 || container->testLoadBit27() != 0;
         if (!busy) {
-            CPartsChange_RemoveEnemy(container, 1);
+            CfPop_RemoveEnemy(container, 1);
         } else {
             if (container->getSoundRecord() >= 0) {
                 CfSoundMan_StopSoundSlots(container->getSoundRecord(), container->getObjectId(), 0xa);
             }
             cf::CfPartyInfo* voice = findPartyInfoOf(container);
             if (voice != 0 && voice->findMemberId(container->getObjectId()) >= 0) {
-                CPartsChange_DefeatEnemy(container, 0, 0);
+                CfPop_DefeatEnemy(container, 0, 0);
             }
         }
     }
@@ -1090,7 +1090,7 @@ void UnkClass_805764CC::loadNearestObjects(ShownObjectList* buf) {
     }
     testResInfoFlag(0x20);
     bool hasVal = mPurgeTimer != 0;
-    bool lateFlag = gflagGateMask8() != 0 && getGlobalU16_4314() >= 4;
+    bool lateFlag = gflagGateMask8() != 0 && getPopLoadState() >= 4;
     u32 v;
     u32 count = 0;
     fixvector<u32, 0xE0> itBuf;
@@ -1385,7 +1385,7 @@ void UnkClass_805764CC::removeByPopTime(reslist<cf::CfObject*>* list) {
             it++;
             if (p->isRemoveRequested() == 0) {
                 u8 matched = p->getEneBdatColumn("POP_TIME").b;
-                if (matched != 0 && CPartsChange_IsPopTime(ctx, matched) == 0 &&
+                if (matched != 0 && CfPop_IsPopTime(ctx, matched) == 0 &&
                     p->hasActorStatus(0x802) != 0) {
                     p->setColiEnabled(0);
                     if (big != 0) {
@@ -2236,7 +2236,7 @@ int isLiveObject(cf::CfObject* obj) {
 cf::CfPartyInfo* findPartyInfo(u32 id) {
     cf::CfPartyInfo* result = NULL;
 
-    cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->mPartsChangeMan;
+    cf::CfPopManager* ca0 = UnkClass_805764CC::getInstance()->mPopManager;
     if (ca0 != NULL) {
         result = ca0->findParty(id);
     }
@@ -2249,7 +2249,7 @@ cf::CfPartyInfo* findPartyInfoOf(cf::CfObjectEne* obj) {
     u16 id = obj->mPopSerial;
     cf::CfPartyInfo* result = NULL;
 
-    cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->mPartsChangeMan;
+    cf::CfPopManager* ca0 = UnkClass_805764CC::getInstance()->mPopManager;
     if (ca0 != NULL) {
         result = ca0->findParty(id);
     }
@@ -2261,7 +2261,7 @@ cf::CfPartyInfo* findPartyInfoOf(cf::CfObjectEne* obj) {
 cf::CfObjectActor* findPartyLeaderOf(cf::CfObjectEne* obj) {
     cf::CfObjectActor* result = NULL;
 
-    cf::CPartsChangeMan* ca0 = UnkClass_805764CC::getInstance()->mPartsChangeMan;
+    cf::CfPopManager* ca0 = UnkClass_805764CC::getInstance()->mPopManager;
     if (ca0 != NULL) {
         result = ca0->findPartyLeader(obj);
     }
@@ -2311,8 +2311,8 @@ int isPopReady() {
         return 0;
     }
     UnkClass_805764CC* inst = UnkClass_805764CC::getInstance();
-    if (inst->mPartsChangeMan != 0) {
-        inst->mPartsChangeMan->update(sCurEneDispR);
+    if (inst->mPopManager != 0) {
+        inst->mPopManager->update(sCurEneDispR);
     }
     reslist<cf::CfObject*>* list = getEneObjList();
     float threshold = 0.0f;
@@ -2370,8 +2370,8 @@ s32 isNearPopReady() {
     if (accum > 180.0f) {
         return 1;
     }
-    if (inst->mPartsChangeMan != 0) {
-        inst->mPartsChangeMan->update(sCurEneDispR);
+    if (inst->mPopManager != 0) {
+        inst->mPopManager->update(sCurEneDispR);
     }
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     reslist<cf::CfObject*>* list = getEneObjList();

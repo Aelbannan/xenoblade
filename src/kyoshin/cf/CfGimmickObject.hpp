@@ -7,7 +7,7 @@
 
 #include "kyoshin/cf/CfGimmick.hpp"
 #include "kyoshin/cf/CItem.hpp"
-#include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 

@@ -493,7 +493,7 @@ void cf::CtrlAct::parseActEntry() {
         case cf::CAIActionEntry::AI_ACTION_TYPE_81:
             if (mPlayer->mKindFlags & cf::CfObject::KIND_ENE) {
                 cf::CfObjectEne* enemy = getEffOwner__(mPlayer);
-                cf::CfPartyInfo* info = CPartsChange_GetManager()->findParty(enemy->mPopSerial);
+                cf::CfPartyInfo* info = CfPop_GetManager()->findParty(enemy->mPopSerial);
                 if (info != nullptr) {
                     info->mFlags |= cf::CfPartyInfo::FLAG_STOCK;
                 }

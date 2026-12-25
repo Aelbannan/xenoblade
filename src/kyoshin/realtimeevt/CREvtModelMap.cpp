@@ -23,13 +23,12 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
+#include "kyoshin/cf/EvtSeqApi.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"  // env-controller list owner (CScn::mLgtCtrl)
 
 #include "monolib/scn/CScnTexWorkMan.hpp"
-
-u32 EvtSeqUsesSceneHeap();
 
 namespace cf {
 

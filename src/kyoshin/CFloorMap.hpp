@@ -2,7 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/cf/CfPopManager.hpp"
 #include <nw4r/lyt.h>
 #include <revolution/TPL.h>
 #include "kyoshin/CTagProcessorApi.hpp"

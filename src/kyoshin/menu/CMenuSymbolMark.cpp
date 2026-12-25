@@ -26,7 +26,7 @@
 #include "kyoshin/code_801862C0.hpp" // CBdat::getInstance / Bdat_GetMaxRow_B1EC
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/CPartsChange.hpp" // landmark table (CPartsChangeMan)
+#include "kyoshin/cf/CfPopManager.hpp" // landmark table (CfPopManager)
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
@@ -903,7 +903,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
         if (marker == 0) {
             return;
         }
-        cf::CPartsChangeMan* table = CPartsChange_GetManagerForMap();
+        cf::CfPopManager* table = CfPop_GetManagerForMap();
         for (CfPopPoint* elem = table->mPoints.begin(); elem != table->mPoints.end(); elem++) {
             if (elem->mRow != marker) {
                 continue;
@@ -1085,7 +1085,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
             }
             break;
         case 3: {
-            cf::CPartsChangeMan* table = CPartsChange_GetManagerForMap();
+            cf::CfPopManager* table = CfPop_GetManagerForMap();
             for (CfPopPoint* elem = table->mPoints.begin(); elem != table->mPoints.end(); elem++) {
                 if (elem->mRow != marker) {
                     continue;

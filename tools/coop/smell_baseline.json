@@ -1431,7 +1431,6 @@
   "src/kyoshin/CEquipChange.hpp": {},
   "src/kyoshin/CEquipItemBox.cpp": {
    "c_style_prim_ptr_cast": 13,
-   "goto_count": 1,
    "void_ptr": 11
   },
   "src/kyoshin/CEquipItemBox.hpp": {
@@ -1768,9 +1767,8 @@
    "void_ptr": 2
   },
   "src/kyoshin/cf/CItem.cpp": {
-   "c_style_prim_ptr_cast": 17,
-   "c_style_ptr_cast": 17,
-   "goto_count": 1,
+   "c_style_prim_ptr_cast": 16,
+   "c_style_ptr_cast": 16,
    "pseudo_member": 3,
    "raw_hex_escape_str": 1,
    "reinterpret_cast": 1,
@@ -1929,6 +1927,7 @@
   "src/kyoshin/cf/CfPadData.hpp": {},
   "src/kyoshin/cf/CfPadTask.cpp": {},
   "src/kyoshin/cf/CfPadTask.hpp": {},
+  "src/kyoshin/cf/CfPopManager.hpp": {},
   "src/kyoshin/cf/CfRes.cpp": {
    "c_style_prim_ptr_cast": 1,
    "extern_cpp_decl": 2,
@@ -1953,8 +1952,7 @@
   },
   "src/kyoshin/cf/CfResPcImpl.hpp": {},
   "src/kyoshin/cf/CfResReloadImpl.cpp": {
-   "c_style_ptr_cast": 1,
-   "goto_count": 1
+   "c_style_ptr_cast": 1
   },
   "src/kyoshin/cf/CfResReloadImpl.hpp": {},
   "src/kyoshin/cf/CfResReloadViews.hpp": {},
@@ -2600,8 +2598,7 @@
   "src/kyoshin/menu/CMenuLandTelop.cpp": {},
   "src/kyoshin/menu/CMenuLandTelop.hpp": {},
   "src/kyoshin/menu/CMenuLvUp.cpp": {
-   "c_style_ptr_cast": 2,
-   "goto_count": 1
+   "c_style_ptr_cast": 2
   },
   "src/kyoshin/menu/CMenuLvUp.hpp": {},
   "src/kyoshin/menu/CMenuMapSelect.cpp": {},
@@ -2798,7 +2795,6 @@
    "void_ptr": 3
   },
   "src/kyoshin/realtimeevt/CREvtModelObj.cpp": {
-   "extern_cpp_decl": 2,
    "ptr_to_int_cast": 2,
    "reinterpret_cast": 10,
    "void_ptr": 2
@@ -2807,7 +2803,6 @@
    "void_ptr": 1
   },
   "src/kyoshin/realtimeevt/CREvtModelPc.cpp": {
-   "extern_cpp_decl": 2,
    "void_ptr": 8
   },
   "src/kyoshin/realtimeevt/CREvtModelPc.hpp": {

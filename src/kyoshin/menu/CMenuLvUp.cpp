@@ -448,12 +448,10 @@ void CMenuLvUp::driveEntryState(CMenuLvUpEntry* entry) {
         }
         entry->mLastProcessedQueueState = slot->mValue;
         slot->mValue = 0;
-        goto done;
+        return;
     }
     entry->mActorId = 0;
     entry->mState = 0;
-done:
-    return;
 }
 
 // ---------------------------------------------------------------------------

@@ -8354,3 +8354,10 @@ Open:
 - The zlib unit is split into adler32.cpp and inffast.cpp, the two files of zlib 1.2.3. They meet where inflate_fast starts. Seven empty headers are deleted.
 - Kept: core/code_804F0258 (free functions, nothing gives a name) and effect/code_804CC2B8.hpp (no type of its own).
 - Pending patches are mapped with map-patch.py of lane w4.
+
+## Batch 112 (2026-12-25, lanes w3 and w7): CActParamAnim finished
+
+- CActParamAnim is finished. Two dead-stripped functions are written back, getVelocity and getDownhillDot. Evidence: retail emits CVec3's copy constructor and its static dot at those places, with no user left there. Their names and what they return are guesses.
+- CPartsChangeMan was two classes: the manager of the spawn points is CfPopManager with CfPopPoint (name-guess). The file is renamed later with the other files.
+- Four local declarations of the event sequence functions with a wrong return type replaced by EvtSeqApi.hpp. Further gotos replaced by real control flow, item records typed.
+- Held: the comment sweep of round 6. Some comments said a change of form changes the code without a measurement.

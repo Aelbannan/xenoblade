@@ -471,7 +471,7 @@ config.libs = [
             Object(Matching, "kyoshin/plugin/pluginEve.cpp"),
             Object(Matching, "kyoshin/plugin/pluginCfs.cpp"),
             Object(Matching, "kyoshin/plugin/pluginMath.cpp"),
-            Object(NonMatching, "kyoshin/action/CActParamAnim.cpp"),
+            Object(Matching, "kyoshin/action/CActParamAnim.cpp"),
             Object(Matching, "kyoshin/action/CActParamData.cpp"),
             Object(Matching, "kyoshin/cf/CMcaFile.cpp"),
             Object(NonMatching, "kyoshin/cf/CTaskEnvironment.cpp"),

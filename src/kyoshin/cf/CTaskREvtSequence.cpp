@@ -115,11 +115,11 @@ cf::CTaskREvtSequence::~CTaskREvtSequence() {
     spEvtSeqState = 0;
 }
 
-unsigned long EvtSeqUsesOptimalAlloc() {
+u32 EvtSeqUsesOptimalAlloc() {
     return (spEvtSeqState->mSeqFlags >> 14) & 1;
 }
 
-unsigned long EvtSeqUsesFixedOutfits() {
+u32 EvtSeqUsesFixedOutfits() {
     return (spEvtSeqState->mSeqFlags >> 12) & 1;
 }
 
@@ -129,7 +129,7 @@ void EvtSeqRestoreClock() {
     Env_GetInstance()->SetClock(spEvtSeqState->mOldHour, spEvtSeqState->mOldMinute, 0);
 }
 
-u32 EvtSeqUsesSceneHeap(void) {
+u32 EvtSeqUsesSceneHeap() {
     cf::CTaskREvtSequence* g = spEvtSeqState;
     return (g->mSeqFlags >> 5) & 1;
 }

@@ -1,7 +1,7 @@
 #ifndef KYOSHIN_CODE_800B06A4_HPP
 #define KYOSHIN_CODE_800B06A4_HPP
 #include "kyoshin/cf/CfSpawnRecord.hpp"
-#include "kyoshin/cf/CPartsChange.hpp"
+#include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfCamUtil.hpp"
 #include <types.h>
@@ -15,7 +15,7 @@
 // Unmangled retail symbols called by code_800B06A4.cpp.
 namespace cf { class CfObjectPc; }
 namespace cf { class CfObjectMove; }
-namespace cf { class CPartsChangeMan; }
+namespace cf { class CfPopManager; }
 namespace cf { class CfHikariItemManager; }
 namespace cf { class CfObjectMap; }
 #include "kyoshin/cf/object/CfObject.hpp"
@@ -129,7 +129,7 @@ public:
     reslist<cf::CfObject*> mFoundAreas; // 0xC28 result of collectJumpAreas and collectAttrAreas
     reslist<cf::TboxInfo> mTboxInfoList; // 0xC48 treasure boxes that come back
     reslist<cf::IFactoryEvent*> mFactoryEvents; // 0xC80 listeners
-    cf::CPartsChangeMan* mPartsChangeMan; // 0xCA0 enemy groups
+    cf::CfPopManager* mPopManager; // 0xCA0 enemy groups
     cf::CfMapItemManager* mMapItemManager; // 0xCA4
     cf::CfMapItemManager* mValueItemManager;  // 0xCA8 (a cf::CfValueItemManager)
     cf::CfMapMineManager* mMapMineManager; // 0xCAC
@@ -259,7 +259,7 @@ extern float sNpcReleaseR;
 extern float sEneReleaseH;
 
 cf::CfObject* gmFirstObject();
-extern s16 sPartsChangeLoadState; // defined in CPartsChangeMan.cpp
+extern s16 sPopLoadState; // defined in CfPopManager.cpp
 // Inline readers and writers of the globals; retail emits each copy after its first caller
 // (gflagHasMask right after gflagTestBit6, which therefore goes through it).
 inline s32 gflagHasMask(u32 mask) { return gEventSequenceFlags.test(mask); }
@@ -275,7 +275,7 @@ inline void gflagClearMask(int mask) { gEventSequenceFlags.reset(mask); }
 inline void gflag_setBits(unsigned long flags) { gEventSequenceFlags.set(flags); }
 inline void gflagClearAll() { gEventSequenceFlags.clear(); }
 inline u32 getGlobalU32_40F4() { return (u32)::cf::CfBdat::spItmWpnListFileData; }
-inline u16 getGlobalU16_4314() { return sPartsChangeLoadState; }
+inline u16 getPopLoadState() { return sPopLoadState; }
 inline u16 getGlobalU16_3E42() { return gmMapId; }
 inline u16 getGlobalU16_3E44() { return gmAreaId; }
 inline void gflagNandMask(int mask) { gEventSequenceFlags.reset(mask); }

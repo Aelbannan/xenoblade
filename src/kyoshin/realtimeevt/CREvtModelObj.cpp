@@ -15,6 +15,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
+#include "kyoshin/cf/EvtSeqApi.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CFileHandle.hpp"
@@ -27,9 +28,6 @@
 #include <nw4r/db/db_assert.h>
 
 #include "monolib/scn/CScnTexWorkMan.hpp"
-
-extern int EvtSeqUsesOptimalAlloc(void);
-extern int EvtSeqUsesSceneHeap(void);
 
 // "KYP" archive: a header followed by the entry table. Offsets count from the start of the file.
 struct KypEntry {

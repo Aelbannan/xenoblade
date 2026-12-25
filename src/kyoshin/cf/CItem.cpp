@@ -1363,6 +1363,13 @@ void CItemData::enableFamFlag(u32 a) {
     mAttr.mState = 1;
 }
 
+// Whether one record holds a number of the items (CItemData::field_06): kinds 10-13.
+static inline bool isStackedKind(u32 kind) {
+    bool isStacked = false;
+    if (kind - 10 <= 3) isStacked = true;
+    return isStacked;
+}
+
 // Create/locate an item record for the family id: when the +0xBD name column
 // is in [0x0A, 0x0D] the record is located by family scan (falling back to a
 // free record), otherwise a free record is found via CItem_freeRec. The
@@ -1758,8 +1765,7 @@ CItemData* CItemData::lookupOrAlloc(s16* pOut) {
     s32 stride2;// 0x0C
     s16 out1;   // 0x08
     t = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", mBits >> 20);
-    u32 flag = 0;
-    if ((u32)(t.h - 10) <= 3) flag = 1;
+    bool flag = isStackedKind(t.h);
     // Saved-register order matters: declared first -> highest (i->r31,
     // n->r30, kind->r29, r->r28).
     s32 i;       // inner loop counter
@@ -1822,32 +1828,10 @@ s32 CItem_consumeFamilyCnt(u32 family, s32 count) {
         return count;
     }
     BdatValue t;     // 0x14
-    BdatValue t2;    // 0x10
-    s32 stride; // 0x0C
-    s32 n;   // 0x08
     t = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", family);
-    u32 flag = 0;
-    if ((u32)(t.h - 10) <= 3) flag = 1;
+    bool flag = isStackedKind(t.h);
     while (count > 0) {
-        t2 = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", family);
-        CItemData* rec;
-        if (t2.h == 0) {
-            rec = 0;
-        } else {
-            u8* list = (u8*)CItemBlock_getKindList(t2.h, &n, &stride);
-            if (list != 0) {
-                u8* base = list;
-                for (s32 i = 0; i < n; i++) {
-                    CItemData* r = (CItemData*)(base + i * stride);
-                    if (family == (r->mBits >> 20)) {
-                        rec = r;
-                        goto found;
-                    }
-                }
-            }
-            rec = 0;
-        }
-found:
+        CItemData* rec = CItem_findRecByFamily(family);
         if (rec == 0) break;
         if (flag) {
             u8 v6 = rec->mNum;

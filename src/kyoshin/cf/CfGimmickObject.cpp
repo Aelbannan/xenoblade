@@ -1039,7 +1039,7 @@ int cf::CfGimmickObject::fightEneGroups(u16* ids) {
                 }
             } else {
                 if (this->mEneCount != this->mEneLeft && remaining == this->mEneLeft) {
-                    CPartsChange_ResetPoint(id);
+                    CfPop_ResetPoint(id);
                     this->mEneLeft = this->mEneCount;
                     this->mDeadEneBits = 0;
                     return 0;
@@ -1048,7 +1048,7 @@ int cf::CfGimmickObject::fightEneGroups(u16* ids) {
             }
         }
         this->setFlag(0x2000);
-        if (CPartsChange_SpawnById(id) != 0) {
+        if (CfPop_SpawnById(id) != 0) {
             int count = countGroupEnemies(id);
             this->mEneLeft = count;
             this->mEneCount = count;
@@ -1386,7 +1386,7 @@ int cf::CfGimmickObject::waitStep4() {
                 mEneIdIndex = 0;
                 for (int i = 0; i < 3; i++) {
                     if (mStep3EneIds[i] != 0)
-                        CPartsChange_SpawnById(mStep3EneIds[i]);
+                        CfPop_SpawnById(mStep3EneIds[i]);
                 }
                 setFlag(0x2000000);
                 return 0;
@@ -1435,7 +1435,7 @@ int cf::CfGimmickObject::waitStep4() {
             mEneIdIndex = 0;
             for (int i = 0; i < 3; i++) {
                 if (mStep3EneIds[i] != 0)
-                    CPartsChange_SpawnById(mStep3EneIds[i]);
+                    CfPop_SpawnById(mStep3EneIds[i]);
             }
             setFlag(0x2000000);
         }
@@ -1452,7 +1452,7 @@ static inline void respawnStep3Enemies(cf::CfGimmickObject* o) {
     for (int i = 0; i < 3; i++) {
         u16 id = o->mStep3EneIds[i];
         if (id != 0)
-            CPartsChange_ResetPoint(id);
+            CfPop_ResetPoint(id);
     }
 }
 
@@ -1635,7 +1635,7 @@ int cf::CfGimmickObject::runNext() {
             for (int i = 0; i < 3; i++) {
                 u16 id = mStep5EneIds[i];
                 if (id != 0)
-                    CPartsChange_ResetPoint(id);
+                    CfPop_ResetPoint(id);
             }
         }
         if ((mStateFlags & 0x800) && mStep3EneSkip == 1)

@@ -81,8 +81,8 @@ inline int cf::CBattleState::hasStatusEntry(u32 id) {
 }
 
 // Element column ("elem") of a status row.
-int classifyBattleCommand(int index) {
-    return getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData, "elem", index).b;
+cf::Element classifyBattleCommand(int index) {
+    return (cf::Element)getBdatStringColumnValue(::cf::CfBdat::spBtlBuffListFileData, "elem", index).b;
 }
 
 bool isBattleEventKind3(int value) {
@@ -600,8 +600,8 @@ int cf::CBattleState::isStatusActive(u32 id) {
         case 0x137:
         case 0x138:
             for (i = 1; i < 0x12f; i++) {
-                if (id - 0x139 == classifyBattleCommand(i) - 4u &&
-                    ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
+                cf::Element elem = classifyBattleCommand(i);
+                if (id - 0x139 == elem - cf::ELEMENT_FIRE && ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
                     return 1;
                 }
             }
@@ -613,10 +613,11 @@ int cf::CBattleState::isStatusActive(u32 id) {
         case 0x13d:
         case 0x13e:
             for (i = 1; i < 0x12f; i++) {
-                if (isBattleStatusKind0(i) &&
-                    id - 0x139 == classifyBattleCommand(i) - 4u &&
-                    ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
-                    return 1;
+                if (isBattleStatusKind0(i)) {
+                    cf::Element elem = classifyBattleCommand(i);
+                    if (id - 0x139 == elem - cf::ELEMENT_FIRE && ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
+                        return 1;
+                    }
                 }
             }
             break;
@@ -627,10 +628,11 @@ int cf::CBattleState::isStatusActive(u32 id) {
         case 0x143:
         case 0x144:
             for (i = 1; i < 0x12f; i++) {
-                if (isBattleStatusKind1(i) &&
-                    id - 0x13f == classifyBattleCommand(i) - 4u &&
-                    ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
-                    return 1;
+                if (isBattleStatusKind1(i)) {
+                    cf::Element elem = classifyBattleCommand(i);
+                    if (id - 0x13f == elem - cf::ELEMENT_FIRE && ((1u << (i & 0x1F)) & this->mStatusBits[(u32)i >> 5])) {
+                        return 1;
+                    }
                 }
             }
             break;

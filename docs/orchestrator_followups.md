@@ -8590,3 +8590,11 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - g3d_restev: argument asserts in all functions of the file in place of a dont_inline pragma. They compile to nothing, but count for the inline budget. Their exact text is a guess.
 - targimpl: __TRK_set_MSR is an asm function like __TRK_get_MSR, the pragma is gone.
 - Finding for CErrMesSub::playVoice (6 rows): `T* const& obj = static_cast<T*>(*it);` gives 0 rows, but nobody writes that. The natural source of such a temporary is not found.
+
+## Batch 135 (2026-12-25, lanes w3 (Neon) and w6)
+
+- CWalkGraph::findPathBfs matches: two fixed buffer pointers and two that are exchanged, the same set of locals as testPortalCrossing in this file.
+- CBattleState::isStatusActive matches: the element is a local of an enum type, and classifyBattleCommand returns that enum (a guess). `Element` stands in CBattleState.hpp now, CItemBoxInfo uses the same one.
+- CBattleManager::updateBattleAction matches: the whole getter chain stands at each use, no cached pointer. CActParamAnim::getActParam is a guessed name.
+- CAttackParam::checkUse matches: type and side are locals, as the range type behind them; the radius and the angle go through getRadius and degToRad as in the sibling function.
+- The three units are finished.

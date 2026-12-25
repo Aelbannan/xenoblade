@@ -3226,13 +3226,13 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
 
             // Hit effect: the one of the attack's animation, or else the one for the
             // element.
-            if (attacker->mTarget[0]->mData.getHitEffect() != nullptr) {
-                u32 kind = attacker->mTarget[0]->mData.getHitEffect()->mTargetFlags & 0x7F;
-                CActParamData* data;
+            if (attacker->getMainAnimTarget()->getActParam()->getHitEffect() != nullptr) {
+                u32 kind = attacker->getMainAnimTarget()->getActParam()->getHitEffect()->mTargetFlags & 0x7F;
                 cf::CfObjectActor* who = target;
                 if (!kind) who = attacker;
-                data = &attacker->mTarget[0]->mData;
-                CTaskGameEff::attachEffect(who, attacker, data->getHitEffect()->mEffectId, data->getHitEffect()->mMode);
+                CTaskGameEff::attachEffect(who, attacker,
+                                           attacker->getMainAnimTarget()->getActParam()->getHitEffect()->mEffectId,
+                                           attacker->getMainAnimTarget()->getActParam()->getHitEffect()->mMode);
             } else {
                 if (sub->mFlags & 0x100) {
                     CTaskGameEff::attachEffect(target, attacker, sElementEffectTable[sub->mElem][1], 0);

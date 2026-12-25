@@ -8,6 +8,18 @@
 
 namespace cf {
     class CfObjectActor;
+
+    // Element of a status, an art or a crystal, as the "elem" columns give it.
+    enum Element {
+        ELEMENT_NONE = 0,
+        ELEMENT_FIRE = 4,
+        ELEMENT_WATER = 5,
+        ELEMENT_ELECTRIC = 6,
+        ELEMENT_ICE = 7,
+        ELEMENT_WIND = 8,
+        ELEMENT_EARTH = 9
+    };
+
     // One status given by equipped gems (writeArtsSlotIn).
     struct CBattleStateGem {
         CBattleStateGem() { memset(this, 0, sizeof(*this)); }
@@ -163,5 +175,5 @@ inline cf::CBattleStateEntry* cf::CBattleState::getEntryByIndex(int index) {
 
 bool isBattleStatusKind1(int value);
 bool isBattleEventKind1(int id);
-int classifyBattleCommand(int id);
+cf::Element classifyBattleCommand(int id);
 bool isBattleStatusValid(unsigned int id);

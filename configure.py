@@ -530,7 +530,7 @@ config.libs = [
             Object(Matching, "kyoshin/cfsys/CfObjectImplMove.cpp"),
             Object(Matching, "kyoshin/cfsys/CfObjectImplEne.cpp"),
             Object(Matching, "kyoshin/cf/CtrlAct.cpp"),
-            Object(NonMatching, "kyoshin/cf/CBattleManager.cpp", extra_cflags=["-inline noauto"]),  # inlining would swallow handleMoveType45, which retail calls
+            Object(Matching, "kyoshin/cf/CBattleManager.cpp", extra_cflags=["-inline noauto"]),  # inlining would swallow handleMoveType45, which retail calls
             Object(Matching, "kyoshin/cf/code_800F42AC.cpp"),
             Object(NonMatching, "kyoshin/cf/CfObjectEnumList.cpp"),
             Object(Matching, "kyoshin/cf/CfObjectSelectorObj.cpp"),
@@ -562,10 +562,10 @@ config.libs = [
             Object(Matching, "kyoshin/cf/CfBdat.cpp"),
             Object(Matching, "kyoshin/menu/CMenuUpdate.cpp", extra_cflags=["-inline off"]),
             Object(Matching, "kyoshin/menu/CMenuLandTelop.cpp"),
-            Object(NonMatching, "kyoshin/cf/object/CBattleState.cpp"),
+            Object(Matching, "kyoshin/cf/object/CBattleState.cpp"),
             Object(Matching, "kyoshin/menu/CMenuGetItem.cpp"),
             Object(Matching, "kyoshin/cf/object/CAIAction.cpp"),
-            Object(NonMatching, "kyoshin/cf/CArtsParam.cpp"),
+            Object(Matching, "kyoshin/cf/CArtsParam.cpp"),
             Object(Matching, "kyoshin/cf/CItem.cpp"),
             Object(Matching, "kyoshin/cf/CCharEffect.cpp"),
             Object(Matching, "kyoshin/cf/CCharEffectEne.cpp"),

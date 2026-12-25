@@ -567,12 +567,12 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(u16 itemId, CItemData* arg3) {
     rec.element = BdatGetU8Direct(gd8, "atr_type", (u16)cat);
     rec.color = 0xFFFFFFFF;
     switch (rec.element) {
-        case CItemBoxNameRecord::ELEMENT_FIRE: rec.color = 0xFF0000FF; break;
-        case CItemBoxNameRecord::ELEMENT_WATER: rec.color = 0x0000FFFF; break;
-        case CItemBoxNameRecord::ELEMENT_ELECTRIC: rec.color = 0xFFFF00FF; break;
-        case CItemBoxNameRecord::ELEMENT_ICE: rec.color = 0x00FFFFFF; break;
-        case CItemBoxNameRecord::ELEMENT_WIND: rec.color = 0x00FF00FF; break;
-        case CItemBoxNameRecord::ELEMENT_EARTH: rec.color = 0x775544FF; break;
+        case cf::ELEMENT_FIRE: rec.color = 0xFF0000FF; break;
+        case cf::ELEMENT_WATER: rec.color = 0x0000FFFF; break;
+        case cf::ELEMENT_ELECTRIC: rec.color = 0xFFFF00FF; break;
+        case cf::ELEMENT_ICE: rec.color = 0x00FFFFFF; break;
+        case cf::ELEMENT_WIND: rec.color = 0x00FF00FF; break;
+        case cf::ELEMENT_EARTH: rec.color = 0x775544FF; break;
     }
     sprintf(rec.text, "%s",
             BdatGetPtrDirect(gd8, "rvs_caption", (u16)cat));
@@ -909,25 +909,25 @@ void CItemBoxInfo::RenderTripleRows(u16 itemId, CItemData* record) {
                     CItemData* rec = CItemBlock::getKindItem(3, v40);
                     CItemBoxNameRecord rec2 = BuildNameRec(rec->mWord.mId, rec);
                     switch (rec2.element) {
-                    case CItemBoxNameRecord::ELEMENT_NONE:
+                    case cf::ELEMENT_NONE:
                         tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys00.tpl", NULL));
                         break;
-                    case CItemBoxNameRecord::ELEMENT_FIRE:
+                    case cf::ELEMENT_FIRE:
                         tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys01.tpl", NULL));
                         break;
-                    case CItemBoxNameRecord::ELEMENT_WATER:
+                    case cf::ELEMENT_WATER:
                         tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys02.tpl", NULL));
                         break;
-                    case CItemBoxNameRecord::ELEMENT_ELECTRIC:
+                    case cf::ELEMENT_ELECTRIC:
                         tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys03.tpl", NULL));
                         break;
-                    case CItemBoxNameRecord::ELEMENT_ICE:
+                    case cf::ELEMENT_ICE:
                         tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys04.tpl", NULL));
                         break;
-                    case CItemBoxNameRecord::ELEMENT_WIND:
+                    case cf::ELEMENT_WIND:
                         tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys05.tpl", NULL));
                         break;
-                    case CItemBoxNameRecord::ELEMENT_EARTH:
+                    case cf::ELEMENT_EARTH:
                         tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys06.tpl", NULL));
                         break;
                     }
@@ -1051,25 +1051,25 @@ void CItemBoxInfo::RenderTripleRows(u16 itemId, CItemData* record) {
                 if (nameId != 0) {
                     CItemBoxNameRecord rec3 = BuildNameRec(nameId, NULL);
                     switch (rec3.element) {
-                    case CItemBoxNameRecord::ELEMENT_NONE:
+                    case cf::ELEMENT_NONE:
                         tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys00.tpl", NULL));
                         break;
-                    case CItemBoxNameRecord::ELEMENT_FIRE:
+                    case cf::ELEMENT_FIRE:
                         tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys01.tpl", NULL));
                         break;
-                    case CItemBoxNameRecord::ELEMENT_WATER:
+                    case cf::ELEMENT_WATER:
                         tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys02.tpl", NULL));
                         break;
-                    case CItemBoxNameRecord::ELEMENT_ELECTRIC:
+                    case cf::ELEMENT_ELECTRIC:
                         tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys03.tpl", NULL));
                         break;
-                    case CItemBoxNameRecord::ELEMENT_ICE:
+                    case cf::ELEMENT_ICE:
                         tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys04.tpl", NULL));
                         break;
-                    case CItemBoxNameRecord::ELEMENT_WIND:
+                    case cf::ELEMENT_WIND:
                         tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys05.tpl", NULL));
                         break;
-                    case CItemBoxNameRecord::ELEMENT_EARTH:
+                    case cf::ELEMENT_EARTH:
                         tex = static_cast<TPLPalette*>(mTexArcResAcc->GetResource(tag, "mf00_reg30_crys06.tpl", NULL));
                         break;
                     }
@@ -3627,12 +3627,12 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(u16 itemId, CItemData* arg3) {
     rec.element = BdatGetU8Direct(gd8, "atr_type", (u16)cat);
     rec.color = 0xFFFFFFFF;
     switch (rec.element) {
-        case CItemBoxNameRecord::ELEMENT_FIRE: rec.color = 0xFF0000FF; break;
-        case CItemBoxNameRecord::ELEMENT_WATER: rec.color = 0x0000FFFF; break;
-        case CItemBoxNameRecord::ELEMENT_ELECTRIC: rec.color = 0xFFFF00FF; break;
-        case CItemBoxNameRecord::ELEMENT_ICE: rec.color = 0x00FFFFFF; break;
-        case CItemBoxNameRecord::ELEMENT_WIND: rec.color = 0x00FF00FF; break;
-        case CItemBoxNameRecord::ELEMENT_EARTH: rec.color = 0x775544FF; break;
+        case cf::ELEMENT_FIRE: rec.color = 0xFF0000FF; break;
+        case cf::ELEMENT_WATER: rec.color = 0x0000FFFF; break;
+        case cf::ELEMENT_ELECTRIC: rec.color = 0xFFFF00FF; break;
+        case cf::ELEMENT_ICE: rec.color = 0x00FFFFFF; break;
+        case cf::ELEMENT_WIND: rec.color = 0x00FF00FF; break;
+        case cf::ELEMENT_EARTH: rec.color = 0x775544FF; break;
     }
     sprintf(rec.text, "%s", BdatGetPtrDirect(gd8, "rvs_caption", (u16)cat));
     wide = 1;

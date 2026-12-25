@@ -814,11 +814,13 @@ s32 CWalkGraph::findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 key, s32 
     const ScnNodeRef& region = nodeRefs[key];
     u16* dist = sWalkerPool.mWorkTable;
     s32 span = region.nodeCount;
-    u16* frontier = dist + span;
+    u16* frontierA = dist + span;
     u32* bits = Coli_GetWorkArea();
     memset(bits, 0, ((region.nodeCount >> 5) + 1) * 4);
+    u16* frontierB = frontierA + span;
+    u16* frontier = frontierA;
+    u16* other = frontierB;
     frontier[0] = start;
-    u16* other = frontier + span;
     dist[start - region.nodeBase] = 0;
     bits[(start - region.nodeBase) >> 5] |= 1 << ((start - region.nodeBase) & 31);
     s32 frontierCount = 1;

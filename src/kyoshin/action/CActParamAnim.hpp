@@ -47,6 +47,8 @@ public:
     virtual ~CActParamAnim();
     static void clrAnimGate();
     ml::CVec3* getFloorNormal() { return &mFloorNormal; }
+    // name-guess: inline twin of getAnimChild. Evidence: updateBattleAction takes the address for two calls at once.
+    CActParamData* getActParam() { return &mData; }
     int hasFallenOff() { return (mFlags.mFlags >> 19) & 1; }
     int checkAnimDist(int param) const;
     u32 getAnimTick() const;

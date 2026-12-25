@@ -309,10 +309,12 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                 if ((int)mTargetType != 2) {
                     CfEnumListHolder holder;
                     bool isPartyOwner = owner->mKindFlags & cf::CfObject::KIND_PC;
-                    u32 kinds = targetKinds[(int)mTargetType][!isPartyOwner];
-                    f32 radius = mRange;
+                    int side = isPartyOwner ? 0 : 1;
+                    int type = mTargetType;
+                    u32 kinds = targetKinds[type][side];
+                    f32 radius = getRadius();
                     int rangeType = mRangeType;
-                    f32 coneAngle = mRangeVal * ml::deg2rad;
+                    f32 coneAngle = ml::math::degToRad(mRangeVal);
 
                     if (owner->getStatusTable2() != 0) {
                         s32 bonus;

@@ -359,7 +359,7 @@ struct CItemBoxNameRecord {
     char* rankName;  // 0x04
     char value[0x10]; // 0x08
     u8 valueType;    // 0x18 ValueType
-    u8 element;      // 0x19 Element
+    u8 element;      // 0x19 cf::Element
     u32 color;       // 0x1C
     char text[0x80]; // 0x20 caption with the value filled in
 
@@ -369,16 +369,6 @@ struct CItemBoxNameRecord {
         VALUE_NUMBER_2 = 2,
         VALUE_PERCENT = 3,
         VALUE_PERCENT_2 = 4
-    };
-
-    enum Element {
-        ELEMENT_NONE = 0,
-        ELEMENT_FIRE = 4,
-        ELEMENT_WATER = 5,
-        ELEMENT_ELECTRIC = 6,
-        ELEMENT_ICE = 7,
-        ELEMENT_WIND = 8,
-        ELEMENT_EARTH = 9
     };
 };
 

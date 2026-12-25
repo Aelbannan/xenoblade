@@ -4,7 +4,7 @@
 #include <nw4r/lyt.h>
 #include "monolib/math/CMat34.hpp"
 #include "monolib/math/CVec3.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"

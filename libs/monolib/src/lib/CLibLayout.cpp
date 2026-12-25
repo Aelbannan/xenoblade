@@ -2,7 +2,7 @@
 #include "monolib/lib/CLibLayout.hpp"
 #include "monolib/core/CProcRoot.hpp"
 #include "monolib/device/CDeviceGX.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/util/MemManager.hpp"
 #include <revolution/mem/mem_allocator.h>
 #include <revolution/mem.h>

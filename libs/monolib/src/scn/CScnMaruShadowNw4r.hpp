@@ -1,6 +1,6 @@
 #pragma once
 
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "monolib/scn/code_804BC9EC.hpp"
 #include <types.h>
 #include <revolution/GX.h>

@@ -1,4 +1,4 @@
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnIdMan.hpp"

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "kyoshin/IUICf.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 

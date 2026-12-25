@@ -266,7 +266,7 @@ Generated from target registry.
 
 - libs/monolib/src/core/code_804E36DC.cpp
 
-- libs/monolib/src/core/code_804EE558.cpp
+- libs/monolib/src/core/CLytBind.cpp
 
 - libs/monolib/src/core/monolib_eu_804F9E98.cpp
 
@@ -278,17 +278,18 @@ Generated from target registry.
 
 - libs/monolib/src/effect/code_804DB938.cpp
 
-- libs/monolib/src/lib/Class_8045F858.cpp
+- libs/monolib/src/lib/CLayoutRegionScope.cpp
 
-- libs/monolib/src/lib/UnkClass_8045F564.cpp
+- libs/monolib/src/lib/CLayoutRegion.cpp
 
-- libs/monolib/src/lib/UnkClass_80460308.cpp
+- libs/monolib/src/lib/adler32.cpp
+- libs/monolib/src/lib/inffast.cpp
 
-- libs/monolib/src/lib/UnkClass_80460C34.cpp
+- libs/monolib/src/lib/inflate.cpp
 
-- libs/monolib/src/lod/UnkClass_8046368C.cpp
+- libs/monolib/src/lod/LODElemDraw.cpp
 
-- libs/monolib/src/lod/code_804645CC.cpp
+- libs/monolib/src/lod/LODGXState.cpp
 
 - libs/monolib/src/math/CCamUtil.cpp
 
@@ -316,7 +317,7 @@ Generated from target registry.
 
 - libs/monolib/src/mpfsys/MPFDrawMdlNoColor.cpp
 
-- libs/monolib/src/mpfsys/code_8047CA88.cpp
+- libs/monolib/src/mpfsys/MpfCullQuery.cpp
 
 - libs/monolib/src/nand/CNReqtaskCheck.cpp
 
@@ -340,7 +341,7 @@ Generated from target registry.
 
 - libs/monolib/src/scn/CVirtualLightAmb.cpp
 
-- libs/monolib/src/scn/code_8047D2AC.cpp
+- libs/monolib/src/scn/CWalker.cpp
 
 - libs/monolib/src/scn/code_8049431C.cpp
 

@@ -15,7 +15,7 @@ class CProcess;
 class CEventFile;
 
 #include "monolib/work/CProcess.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/IUIWindow.hpp"

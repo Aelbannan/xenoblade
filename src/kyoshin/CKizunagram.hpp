@@ -5,7 +5,7 @@
 #include <types.h>
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include <nw4r/lyt.h>
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include <revolution/gx/GXTypes.h>
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"

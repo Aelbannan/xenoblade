@@ -4,7 +4,7 @@
 #include <nw4r/lyt.h>
 
 #include "kyoshin/CScrollBar.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 
 class CFileHandle;

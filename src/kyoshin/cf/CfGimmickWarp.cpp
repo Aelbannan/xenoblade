@@ -1,7 +1,7 @@
 #include "kyoshin/cf/CfCamBase.hpp"
 #include "kyoshin/cf/CfGimmick.hpp"
 #include "kyoshin/cf/CfCamUtil.hpp"
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/cf/CfGimmickWarp.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <types.h>
-#include "monolib/core/code_804DEDA8.hpp"
+#include "monolib/core/CEffectPool.hpp"
 #include <revolution/MTX.h>
 #include <nw4r/math/math_types.h>
 #include "monolib/effect/EffectNode.hpp"

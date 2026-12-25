@@ -6,13 +6,13 @@
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CMat34.hpp"
 #include "monolib/core/CResEntry.hpp"
-#include "monolib/core/code_804DEDA8.hpp"
+#include "monolib/core/CEffectPool.hpp"
 
 // Texture-matrix source for the effect draw entry points (drawGradBands,
 // drawGradQuad, blitTexQuad, drawMarkerEntry): the bound texture, its texgen
 // index (negative: none) and wrap mode, plus the texture scroll/repeat the
 // draw workers turn into the 2x4 texture matrix built in place at 0x24.
-// The node-walk renderers in code_804CC2B8 build one on the stack.
+// The node-walk renderers in EffectScene build one on the stack.
 struct TexMtxSrc {
     // Default source: no wrap, zero scroll, unit repeat.
     void init(CResEntry* res, s8 index) {
@@ -63,7 +63,7 @@ void blitTexQuad(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, f3
                  TexMtxSrc* mtxSrc);
 void drawGradQuad(CScn* desktop, const ml::CCol4* color, s32 mode, s32 halfRes, TexMtxSrc* mtxSrc);
 
-// Draws the view, tinted by color, over a fan of size around pos (code_804EE558.cpp).
+// Draws the view, tinted by color, over a fan of size around pos (CLytBind.cpp).
 void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, const ml::CVec3* size,
                       s32 clamp, s32 halfRes, TexMtxSrc* mtxSrc, f32 angleDeg, f32 alpha, f32 vertRot);
 

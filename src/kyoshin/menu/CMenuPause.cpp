@@ -1,5 +1,5 @@
 #include "kyoshin/menu/CMenuPause.hpp"
-#include "kyoshin/menu/MenuSndApi.hpp"
+#include "kyoshin/menu/MenuSnd.hpp"
 
 
 #include "monolib/device/CDeviceVI.hpp"

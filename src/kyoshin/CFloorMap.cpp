@@ -9,7 +9,7 @@
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/lib/CLibLayout.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/CFade.hpp"

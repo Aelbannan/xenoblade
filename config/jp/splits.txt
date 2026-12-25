@@ -1075,7 +1075,7 @@ kyoshin/cf/CfResReloadImpl.cpp:
 	.sdata      start:0x80664CD8 end:0x80664CE0
 	.sdata2     start:0x80669F58 end:0x80669F70
 
-kyoshin/cf/code_8016F2E0.cpp:
+kyoshin/cf/CfWeather.cpp:
 	extab       start:0x8000E108 end:0x8000E150
 	extabindex  start:0x80029114 end:0x80029180
 	.text       start:0x8016DF2C end:0x8016ED50
@@ -1234,7 +1234,7 @@ kyoshin/menu/CMenuPTGauge.cpp:
 	.sbss       start:0x80666BC8 end:0x80666BD0
 	.sdata2     start:0x8066A2A0 end:0x8066A2C8
 
-kyoshin/menu/code_80187F14.cpp:
+kyoshin/menu/MenuSnd.cpp:
 	extab       start:0x8000EB9C end:0x8000EC4C
 	extabindex  start:0x80029AD4 end:0x80029BDC
 	.text       start:0x80187F14 end:0x80189DE8
@@ -2336,7 +2336,7 @@ kyoshin/code_80283188.cpp:
 	extabindex  start:0x80031238 end:0x8003125C
 	.text       start:0x80280D04 end:0x802811FC
 
-kyoshin/cf/chain/UnkClass_8027AD70.cpp:
+kyoshin/cf/chain/CChainActorPool.cpp:
 	extab       start:0x80018C48 end:0x80018C50
 	extabindex  start:0x8003125C end:0x80031268
 	.text       start:0x802811FC end:0x80281308
@@ -6622,7 +6622,7 @@ monolib/src/lib/CLibLayout.cpp:
 	.sdata      start:0x806660F8 end:0x80666100
 	.sbss       start:0x80667FE8 end:0x80667FF0
 
-monolib/src/lib/Class_8045F858.cpp:
+monolib/src/lib/CLayoutRegionScope.cpp:
 	extab       start:0x8001D88C end:0x8001D89C
 	extabindex  start:0x80035480 end:0x80035498
 	.text       start:0x8045F858 end:0x8045F930
@@ -6646,13 +6646,18 @@ monolib/src/lib/CLibVM.cpp:
 	.sbss       start:0x80667FF8 end:0x80668008
 	.sdata2     start:0x8066CD70 end:0x8066CD78
 
-monolib/src/lib/UnkClass_80460308.cpp:
-	extab       start:0x8001D960 end:0x8001D970
-	extabindex  start:0x80035534 end:0x8003554C
-	.text       start:0x80460308 end:0x80460C34
+monolib/src/lib/adler32.cpp:
+	extab       start:0x8001D960 end:0x8001D968
+	extabindex  start:0x80035534 end:0x80035540
+	.text       start:0x80460308 end:0x80460728
+
+monolib/src/lib/inffast.cpp:
+	extab       start:0x8001D968 end:0x8001D970
+	extabindex  start:0x80035540 end:0x8003554C
+	.text       start:0x80460728 end:0x80460C34
 	.rodata     start:0x80526B20 end:0x80526B70
 
-monolib/src/lib/UnkClass_80460C34.cpp:
+monolib/src/lib/inflate.cpp:
 	extab       start:0x8001D970 end:0x8001D990
 	extabindex  start:0x8003554C end:0x8003557C
 	.text       start:0x80460C34 end:0x80462068
@@ -6683,7 +6688,7 @@ monolib/src/lod/CLODCacheManagerS.cpp:
 	.sbss       start:0x80668010 end:0x80668038
 	.sdata2     start:0x8066CD80 end:0x8066CDA8
 
-monolib/src/lod/UnkClass_8046368C.cpp:
+monolib/src/lod/LODElemDraw.cpp:
 	extab       start:0x8001DA64 end:0x8001DABC
 	extabindex  start:0x80035660 end:0x800356E4
 	.text       start:0x8046368C end:0x804645CC
@@ -6705,7 +6710,7 @@ monolib/src/lod/code_80468B54.cpp:
 	.text       start:0x80464B84 end:0x8046513C
 	.sdata2     start:0x8066CDD0 end:0x8066CDD8
 
-monolib/src/lod/code_804645CC.cpp:
+monolib/src/lod/LODGXState.cpp:
 	extab       start:0x8001DACC end:0x8001DC74
 	extabindex  start:0x800356FC end:0x80035978
 	.text       start:0x8046513C end:0x80468434
@@ -6717,7 +6722,7 @@ monolib/src/lod/code_804645CC.cpp:
 	.ctors      start:0x804F5A80 end:0x804F5A84
 
 
-monolib/src/lod/code_80468434.cpp:
+monolib/src/lod/LODObjectDraw.cpp:
 	extab       start:0x8001DC74 end:0x8001DCEC
 	extabindex  start:0x80035978 end:0x80035A2C
 	.text       start:0x80468434 end:0x8046A530
@@ -6726,7 +6731,7 @@ monolib/src/lod/code_80468434.cpp:
 	.bss        start:0x8065AC98 end:0x8065ACC8
 	.sdata2     start:0x8066CE08 end:0x8066CE18
 
-monolib/src/lod/code_8046A530.cpp:
+monolib/src/lod/LODSwing.cpp:
 	extab       start:0x8001DCEC end:0x8001DD2C
 	extabindex  start:0x80035A2C end:0x80035A8C
 	.text       start:0x8046A530 end:0x8046CFE0
@@ -6743,7 +6748,7 @@ monolib/src/lod/LODMemMan.cpp:
 	.sbss       start:0x80668100 end:0x80668110
 	.sdata2     start:0x8066CE80 end:0x8066CEE8
 
-monolib/src/mpfsys/UnkClass_80471EC8.cpp:
+monolib/src/mpfsys/MpfDrawState.cpp:
 	extab       start:0x8001DED0 end:0x8001DF08
 	extabindex  start:0x80035CB4 end:0x80035D08
 	.text       start:0x80471EC8 end:0x80473500
@@ -6799,14 +6804,14 @@ monolib/src/mpfsys/MPFDrawBillLayTex.cpp:
 	.sbss       start:0x80668188 end:0x80668190
 	.sdata2     start:0x8066D008 end:0x8066D018
 
-monolib/src/mpfsys/code_8047BB54.cpp:
+monolib/src/mpfsys/MpfMapPart.cpp:
 	extab       start:0x8001E090 end:0x8001E0C0
 	extabindex  start:0x80035F54 end:0x80035F9C
 	.text       start:0x8047BB54 end:0x8047C034
 	.sbss       start:0x80668190 end:0x80668198
 	.sdata2     start:0x8066D018 end:0x8066D020
 
-monolib/src/mpfsys/code_8047C034.cpp:
+monolib/src/mpfsys/MpfLayerDrawer.cpp:
 	extab       start:0x8001E0C0 end:0x8001E0E0
 	extabindex  start:0x80035F9C end:0x80035FCC
 	.text       start:0x8047C034 end:0x8047CA88
@@ -6814,13 +6819,13 @@ monolib/src/mpfsys/code_8047C034.cpp:
 	.bss        start:0x8065ADA0 end:0x8065ADD0
 	.sdata2     start:0x8066D020 end:0x8066D030
 
-monolib/src/mpfsys/code_8047CA88.cpp:
+monolib/src/mpfsys/MpfCullQuery.cpp:
 	extab       start:0x8001E0E0 end:0x8001E0F0
 	extabindex  start:0x80035FCC end:0x80035FE4
 	.text       start:0x8047CA88 end:0x8047CD0C
 	.bss        start:0x8065ADD0 end:0x8065AE18
 
-monolib/src/scn/UnkClass_8047CD0C.cpp:
+monolib/src/scn/CWalkerSet.cpp:
 	extab       start:0x8001E0F0 end:0x8001E110
 	extabindex  start:0x80035FE4 end:0x80036014
 	.text       start:0x8047CD0C end:0x8047D02C
@@ -6833,13 +6838,13 @@ monolib/src/scn/CWalkerPool.cpp:
 	.ctors      start:0x804F5A90 end:0x804F5A94
 	.sbss       start:0x80668198 end:0x806681A8
 
-monolib/src/scn/code_8047D2AC.cpp:
+monolib/src/scn/CWalker.cpp:
 	extab       start:0x8001E130 end:0x8001E168
 	extabindex  start:0x80036044 end:0x80036098
 	.text       start:0x8047D2AC end:0x8047E110
 	.sdata2     start:0x8066D038 end:0x8066D050
 
-monolib/src/scn/UnkClass_8047E110.cpp:
+monolib/src/scn/CWalkGraph.cpp:
 	extab       start:0x8001E168 end:0x8001E210
 	extabindex  start:0x80036098 end:0x80036194
 	.text       start:0x8047E110 end:0x80481E6C
@@ -7032,7 +7037,7 @@ monolib/src/scn/CScn.cpp:
 	.sbss       start:0x806681E0 end:0x806681E8
 	.sdata2     start:0x8066D270 end:0x8066D280
 
-monolib/src/scn/CScn_80496B0C.cpp:
+monolib/src/scn/CScnChrAnm.cpp:
 	extab       start:0x8001F214 end:0x8001F2CC
 	extabindex  start:0x80036C68 end:0x80036D40
 	.text       start:0x80496B0C end:0x80498C6C
@@ -7261,13 +7266,13 @@ monolib/src/scn/code_804BC9EC.cpp:
 	.sbss       start:0x80668240 end:0x80668248
 	.sdata2     start:0x8066D6C0 end:0x8066D6D0
 
-monolib/src/scn/code_804BD8E8.cpp:
+monolib/src/scn/ScnColi.cpp:
 	extab       start:0x8001FF4C end:0x8001FF74
 	extabindex  start:0x80037CA0 end:0x80037CDC
 	.text       start:0x804BD94C end:0x804BE62C
 	.sdata2     start:0x8066D6D0 end:0x8066D6E8
 
-monolib/src/scn/code_804BE62C.cpp:
+monolib/src/scn/ScnColiHits.cpp:
 	extab       start:0x8001FF74 end:0x8001FF94
 	extabindex  start:0x80037CDC end:0x80037D0C
 	.text       start:0x804BE62C end:0x804BF5A0
@@ -7277,7 +7282,7 @@ monolib/src/scn/code_804BE62C.cpp:
 	.sbss       start:0x80668248 end:0x80668270
 	.sdata2     start:0x8066D6E8 end:0x8066D730
 
-monolib/src/scn/code_804BF59C.cpp:
+monolib/src/scn/CScnEnvLgtData.cpp:
 	extab       start:0x8001FF94 end:0x80020020
 	extabindex  start:0x80037D0C end:0x80037D60
 	.text       start:0x804BF5A0 end:0x804C0280
@@ -7314,7 +7319,7 @@ monolib/src/effect/code_804C8684.cpp:
 	.sbss       start:0x80668278 end:0x80668280
 	.sdata2     start:0x8066D838 end:0x8066D850
 
-monolib/src/effect/code_804C8718.cpp:
+monolib/src/effect/CEffectObj.cpp:
 	extab       start:0x800202E8 end:0x80020350
 	extabindex  start:0x80038114 end:0x800381B0
 	.text       start:0x804C8718 end:0x804CB9F4
@@ -7329,7 +7334,7 @@ monolib/src/effect/EffectRoot.cpp:
 	.bss        start:0x806624D8 end:0x80662560
 	.sdata2     start:0x8066D878 end:0x8066D888
 
-monolib/src/effect/code_804CC2B8.cpp:
+monolib/src/effect/EffectScene.cpp:
 	extab       start:0x800203B8 end:0x80020518
 	extabindex  start:0x8003824C end:0x8003845C
 	.text       start:0x804CC2B8 end:0x804D6C60
@@ -7485,7 +7490,7 @@ monolib/src/core/CResEntry.cpp:
 	extab       start:0x80020980 end:0x80020990
 	extabindex  start:0x800389C0 end:0x800389D8
 	.text       start:0x804DEDA8 end:0x804DF150
-monolib/src/core/code_804DEDA8.cpp:
+monolib/src/core/CEffectPool.cpp:
 	extab       start:0x80020990 end:0x80020A18
 	extabindex  start:0x800389D8 end:0x80038AA4
 	.text       start:0x804DF150 end:0x804E0188
@@ -7585,7 +7590,7 @@ monolib/src/util/CErrorWii.cpp:
 	.rodata     start:0x80528168 end:0x80528190
 	.sbss       start:0x80668338 end:0x80668340
 
-monolib/src/core/code_804EE558.cpp:
+monolib/src/core/CLytBind.cpp:
 	extab       start:0x80020EEC end:0x80020F2C
 	extabindex  start:0x8003905C end:0x800390BC
 	.text       start:0x804EE558 end:0x804F0258

@@ -2,7 +2,7 @@
 // around the viewpoint, a few grid squares a frame, and writes them out as display lists.
 
 #include "monolib/mpfsys/MPFDrawDisplayList.hpp"
-#include "monolib/mpfsys/UnkClass_80471EC8.hpp"
+#include "monolib/mpfsys/MpfDrawState.hpp"
 #include "monolib/coli/code_804B59C8.hpp"  // the passes and corner tables borrow its work area
 #include "monolib/math/Utility.hpp"
 

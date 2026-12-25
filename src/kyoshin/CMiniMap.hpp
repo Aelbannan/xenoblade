@@ -3,7 +3,7 @@
 #include <types.h>
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/device/CFileHandle.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/work/CProcess.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)

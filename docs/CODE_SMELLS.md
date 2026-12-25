@@ -7,7 +7,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 ## Summary
 
-- Files scanned: 739 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src` + 659 headers across `src/kyoshin`, `include`, `libs/monolib/include`
+- Files scanned: 740 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src` + 659 headers across `src/kyoshin`, `include`, `libs/monolib/include`
 
 | metric | count |
 |---|---|
@@ -71,7 +71,7 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | accepted but dirty | 580 | 279608 |
 | accepted, body unlocated | 9331 | 2102968 |
 
-- Clean TUs (every target clean): **81** / 721
+- Clean TUs (every target clean): **81** / 722
 
 Dirty accepted functions by smell family (a function can hit several):
 
@@ -112,7 +112,7 @@ Top TUs by accepted-but-dirty bytes:
 | libs/nw4r/src/snd/snd_SoundArchivePlayer.cpp | 11 | 5904 | 6 | 2068 |
 | src/kyoshin/menu/CMenuGetItemMulti.cpp | 1 | 5516 | 7 | 2224 |
 | libs/nw4r/src/g3d/g3d_scnmdlsmpl.cpp | 4 | 5172 | 13 | 1624 |
-| libs/monolib/src/lib/UnkClass_80460C34.cpp | 1 | 4232 | 2 | 152 |
+| libs/monolib/src/lib/inflate.cpp | 1 | 4232 | 2 | 152 |
 | src/kyoshin/CFloorMap.cpp | 1 | 3956 | 2 | 980 |
 | src/kyoshin/cfsys/CfObjectImplPc.cpp | 1 | 3928 | 17 | 14832 |
 | libs/monolib/src/util/MemManager.cpp | 14 | 3924 | 13 | 1088 |
@@ -175,6 +175,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/include/monolib/coli/code_804B59C8.hpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/core/CArcItem.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/core/CDesktop.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/include/monolib/core/CEffectPool.hpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/core/CPackItem.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/core/CPadManager.hpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/core/CProc.hpp | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -182,7 +183,6 @@ No view debt detected in the scanned roots.
 | libs/monolib/include/monolib/core/CRsrc.hpp | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/core/CRsrcData.hpp | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/core/CSchedAnimItem.hpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 49 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/include/monolib/core/code_804DEDA8.hpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/device/CDeviceFile.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/device/CDeviceFileDvd.hpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/device/CDeviceFont.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -195,14 +195,14 @@ No view debt detected in the scanned roots.
 | libs/monolib/include/monolib/device/CGXCache.hpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/effect/CEffectObj.hpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/effect/EffectRoot.hpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/include/monolib/lib/CLayoutRegion.hpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/lib/CLibHbm.hpp | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/lib/CLibLayout.hpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/lib/CLibStaticData.hpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/include/monolib/lib/UnkClass_8045F564.hpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/include/monolib/lib/UnkClass_80460C34.hpp | 5 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/include/monolib/lib/zlib.hpp | 5 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/lod/CTaskLOD.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/include/monolib/lod/LODManager.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/lod/LODMemMan.hpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/include/monolib/lod/UnkClass_8046D144.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/math/CCapsule.hpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/math/CMat34.hpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/math/CPlane.hpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -216,7 +216,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/mpfsys/MPFDrawMdlColor.hpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/mpfsys/MPFDrawMdlNoColor.hpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/include/monolib/mpfsys/MpfDrawState.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/nand/CNReqtask.hpp | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/nand/CNReqtaskCheck.hpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/include/monolib/nand/CNReqtaskCreatedir.hpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -254,6 +254,7 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/coli/code_804B59C8.cpp | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CAnimPlayerRef.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CDesktop.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/core/CEffectPool.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 7 | 6 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
 | libs/monolib/src/core/CException.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CPadManager.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CResEntry.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -265,7 +266,6 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/core/CToken.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CView.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/ScheduleList.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/core/code_804DEDA8.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 7 | 6 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
 | libs/monolib/src/core/code_804F0258.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDevice.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceFile.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -277,32 +277,33 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/device/CFileHandle.cpp | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CGXCache.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/CETrail.cpp | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/effect/CEffectObj.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/EffectRoot.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/src/effect/code_804C8718.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/effect/code_804CC2B8.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/effect/EffectScene.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lib/CLibCri.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lib/CLibCriMoviePlay.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lib/CLibCriStreamingPlay.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lib/CLibHbm.cpp | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lib/CLibLayout.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lib/CLibVM.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lib/UnkClass_80460308.cpp | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lib/UnkClass_80460C34.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lib/adler32.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lib/inffast.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lib/inflate.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lod/CLODCacheManagerS.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lod/CTaskLOD.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lod/LODElemDraw.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lod/LODGXState.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lod/LODMemMan.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 6 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/src/lod/UnkClass_8046368C.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lod/code_804645CC.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lod/code_80468434.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 |
-| libs/monolib/src/lod/code_8046A530.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lod/LODObjectDraw.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 12 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 9 | 0 |
+| libs/monolib/src/lod/LODSwing.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lod/code_80471450.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
+| libs/monolib/src/mpfsys/MpfDrawState.cpp | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
+| libs/monolib/src/mpfsys/MpfLayerDrawer.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
+| libs/monolib/src/mpfsys/MpfMapPart.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/src/mpfsys/code_804774D0.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/mpfsys/code_8047BB54.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
-| libs/monolib/src/mpfsys/code_8047C034.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/nand/CNBanner.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/nand/CNReqtask.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/nand/CNReqtaskCheck.cpp | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -338,12 +339,12 @@ No view debt detected in the scanned roots.
 | libs/monolib/src/scn/CScnRootNw4r.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnTexWorkMan.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnVirtualLight.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CWalkGraph.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 6 | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 |
 | libs/monolib/src/scn/CWalkerPool.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/src/scn/UnkClass_8047CD0C.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/UnkClass_8047E110.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 6 | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 |
+| libs/monolib/src/scn/CWalkerSet.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/ScnColiHits.cpp | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/scn/code_8049431C.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/code_804BC9EC.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/src/scn/code_804BE62C.cpp | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/util/CErrorWii.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/util/MemManager.cpp | 0 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 0 | 8 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 8 | 0 |
 | libs/monolib/src/work/CEvent1.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -554,6 +555,7 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/CfSoundMan.hpp | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfTFile.cpp | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfTime.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfWeather.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlBase.hpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlMoveEne.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlMoveNpc.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -572,7 +574,6 @@ No view debt detected in the scanned roots.
 | src/kyoshin/cf/chain/CChainEffect.hpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_8009D2CC.cpp | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_800F42AC.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/code_8016F2E0.cpp | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_8018F8D8.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_80194310.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_801C1064.cpp | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -1564,6 +1565,30 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
+ "libs/monolib/include/monolib/core/CEffectPool.hpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 1,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
  "libs/monolib/include/monolib/core/CException.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
@@ -2102,30 +2127,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/include/monolib/core/code_804DEDA8.hpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 1,
   "char_literal_cast": 0,
   "const_cast": 0,
   "cpp_undef": 0,
@@ -3045,6 +3046,31 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
+ "libs/monolib/include/monolib/lib/CLayoutRegion.hpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0,
+  "void_ptr": 2
+ },
  "libs/monolib/include/monolib/lib/CLib.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
@@ -3288,32 +3314,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
- "libs/monolib/include/monolib/lib/UnkClass_8045F564.hpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0,
-  "void_ptr": 2
- },
- "libs/monolib/include/monolib/lib/UnkClass_80460C34.hpp": {
+ "libs/monolib/include/monolib/lib/zlib.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
@@ -3388,31 +3389,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_assign": 0,
   "void_ptr": 1
  },
- "libs/monolib/include/monolib/lod/LODMemMan.hpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 2,
-  "c_style_ptr_cast": 3,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/include/monolib/lod/UnkClass_8046A530.hpp": {
+ "libs/monolib/include/monolib/lod/LODGXState.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
@@ -3436,7 +3413,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
- "libs/monolib/include/monolib/lod/UnkClass_8046D144.hpp": {
+ "libs/monolib/include/monolib/lod/LODManager.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
@@ -3461,7 +3438,31 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_assign": 0,
   "void_ptr": 1
  },
- "libs/monolib/include/monolib/lod/code_804645CC.hpp": {
+ "libs/monolib/include/monolib/lod/LODMemMan.hpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 2,
+  "c_style_ptr_cast": 3,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
+ "libs/monolib/include/monolib/lod/LODSwing.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
@@ -4236,7 +4237,31 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_assign": 0,
   "void_ptr": 2
  },
- "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp": {
+ "libs/monolib/include/monolib/mpfsys/MpfCullQuery.hpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
+ "libs/monolib/include/monolib/mpfsys/MpfDrawState.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
@@ -4261,7 +4286,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_assign": 0,
   "void_ptr": 1
  },
- "libs/monolib/include/monolib/mpfsys/code_8047BB54.hpp": {
+ "libs/monolib/include/monolib/mpfsys/MpfLayerDrawer.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
@@ -4285,31 +4310,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
- "libs/monolib/include/monolib/mpfsys/code_8047C034.hpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/include/monolib/mpfsys/code_8047CA88.hpp": {
+ "libs/monolib/include/monolib/mpfsys/MpfMapPart.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
@@ -4800,6 +4801,30 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
+ "libs/monolib/include/monolib/scn/CScnEnvLgtData.hpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
  "libs/monolib/include/monolib/scn/CScnEnvLgtWork.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
@@ -5213,6 +5238,78 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
+ "libs/monolib/include/monolib/scn/CWalkGraph.hpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
+ "libs/monolib/include/monolib/scn/CWalker.hpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
+ "libs/monolib/include/monolib/scn/CWalkerSet.hpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
  "libs/monolib/include/monolib/scn/ExtendedTexObj.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
@@ -5309,106 +5406,58 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
+ "libs/monolib/include/monolib/scn/ScnColi.hpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
+ "libs/monolib/include/monolib/scn/ScnColiHits.hpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
  "libs/monolib/include/monolib/scn/ScnIdFile.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 1,
   "c_style_ptr_cast": 1,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/include/monolib/scn/ScnResWork.hpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/include/monolib/scn/UnkClass_8047CD0C.hpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/include/monolib/scn/UnkClass_8047D2AC.hpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/include/monolib/scn/UnkClass_8047E110.hpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
   "const_cast": 0,
   "cpp_undef": 0,
@@ -5477,54 +5526,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0,
   "void_ptr": 1
- },
- "libs/monolib/include/monolib/scn/code_804BD8E8.hpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/include/monolib/scn/code_804BF59C.hpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
  },
  "libs/monolib/include/monolib/util.hpp": {
   "asm_insn_shim": 0,
@@ -6981,6 +6982,32 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
+ "libs/monolib/src/core/CEffectPool.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 6,
+  "c_style_ptr_cast": 7,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 2,
+  "ptr_pun_deref": 0,
+  "ptr_sites": 6,
+  "ptr_to_int_cast": 1,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0,
+  "void_ptr": 1
+ },
  "libs/monolib/src/core/CException.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
@@ -7006,6 +7033,30 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_assign": 0
  },
  "libs/monolib/src/core/CFontLayer.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
+ "libs/monolib/src/core/CLytBind.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
@@ -7468,56 +7519,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0,
   "void_ptr": 2
- },
- "libs/monolib/src/core/code_804DEDA8.cpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 6,
-  "c_style_ptr_cast": 7,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 2,
-  "ptr_pun_deref": 0,
-  "ptr_sites": 6,
-  "ptr_to_int_cast": 1,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0,
-  "void_ptr": 1
- },
- "libs/monolib/src/core/code_804EE558.cpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
  },
  "libs/monolib/src/core/code_804F0258.cpp": {
   "asm_insn_shim": 0,
@@ -8202,6 +8203,54 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
+ "libs/monolib/src/effect/CEffectObj.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 1,
+  "c_style_ptr_cast": 7,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
+ "libs/monolib/src/effect/EffectNode.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
  "libs/monolib/src/effect/EffectRoot.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 1,
@@ -8228,6 +8277,30 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_assign": 0,
   "void_ptr": 3
  },
+ "libs/monolib/src/effect/EffectScene.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 2,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 2,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
  "libs/monolib/src/effect/Unknown1.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
@@ -8253,78 +8326,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_assign": 0
  },
  "libs/monolib/src/effect/code_804C8684.cpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/src/effect/code_804C8718.cpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 1,
-  "c_style_ptr_cast": 7,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/src/effect/code_804CC2B8.cpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 2,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 2,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/src/effect/code_804D3F60.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
@@ -8469,6 +8470,30 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_assign": 0
  },
  "libs/monolib/src/effect/code_804DD754.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
+ "libs/monolib/src/lib/CLayoutRegionScope.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
@@ -8735,7 +8760,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
- "libs/monolib/src/lib/Class_8045F858.cpp": {
+ "libs/monolib/src/lib/adler32.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
@@ -8743,6 +8768,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "const_cast": 0,
   "cpp_undef": 0,
   "delete_void_ptr": 0,
+  "extern_c_nonlbl_decl": 1,
   "extern_cpp_decl": 0,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
@@ -8759,7 +8785,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
- "libs/monolib/src/lib/UnkClass_80460308.cpp": {
+ "libs/monolib/src/lib/inffast.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
@@ -8767,7 +8793,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "const_cast": 0,
   "cpp_undef": 0,
   "delete_void_ptr": 0,
-  "extern_c_nonlbl_decl": 2,
+  "extern_c_nonlbl_decl": 1,
   "extern_cpp_decl": 0,
   "goto_count": 2,
   "hand_libc_extern": 0,
@@ -8785,7 +8811,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
- "libs/monolib/src/lib/UnkClass_80460C34.cpp": {
+ "libs/monolib/src/lib/inflate.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 1,
@@ -8883,6 +8909,55 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_assign": 0,
   "void_ptr": 1
  },
+ "libs/monolib/src/lod/LODElemDraw.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 1,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
+ "libs/monolib/src/lod/LODGXState.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0,
+  "void_ptr": 2
+ },
  "libs/monolib/src/lod/LODMemMan.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 5,
@@ -8909,15 +8984,15 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_assign": 0,
   "void_ptr": 1
  },
- "libs/monolib/src/lod/UnkClass_8046368C.cpp": {
+ "libs/monolib/src/lod/LODObjectDraw.cpp": {
   "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
+  "c_style_prim_ptr_cast": 12,
+  "c_style_ptr_cast": 12,
   "char_literal_cast": 0,
   "const_cast": 0,
   "cpp_undef": 0,
   "delete_void_ptr": 0,
-  "extern_cpp_decl": 1,
+  "extern_cpp_decl": 0,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
   "init_side_effect": 0,
@@ -8926,6 +9001,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
+  "ptr_sites": 9,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
   "reg_local": 0,
@@ -8933,7 +9009,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
- "libs/monolib/src/lod/code_804645CC.cpp": {
+ "libs/monolib/src/lod/LODSwing.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
@@ -8952,11 +9028,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "reg_local": 0,
+  "reg_local": 1,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "void_ptr": 2
+  "self_assign": 0
  },
  "libs/monolib/src/lod/code_8046765C.cpp": {
   "asm_insn_shim": 0,
@@ -8975,31 +9050,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/src/lod/code_80468434.cpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 12,
-  "c_style_ptr_cast": 12,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_sites": 9,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
   "reg_local": 0,
@@ -9051,30 +9101,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
   "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/src/lod/code_8046A530.cpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 1,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0
@@ -9637,7 +9663,31 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
- "libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp": {
+ "libs/monolib/src/mpfsys/MpfCullQuery.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
+ "libs/monolib/src/mpfsys/MpfDrawState.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 5,
   "c_style_ptr_cast": 4,
@@ -9646,6 +9696,56 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "cpp_undef": 0,
   "delete_void_ptr": 0,
   "extern_cpp_decl": 3,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_sites": 3,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
+ "libs/monolib/src/mpfsys/MpfLayerDrawer.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 1,
+  "c_style_ptr_cast": 1,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 2,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_sites": 1,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
+ "libs/monolib/src/mpfsys/MpfMapPart.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 4,
+  "c_style_ptr_cast": 2,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
   "hand_libc_extern": 0,
   "hand_vptr_call": 0,
   "init_side_effect": 0,
@@ -9686,80 +9786,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0,
   "void_ptr": 3
- },
- "libs/monolib/src/mpfsys/code_8047BB54.cpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 4,
-  "c_style_ptr_cast": 2,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_sites": 3,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/src/mpfsys/code_8047C034.cpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 1,
-  "c_style_ptr_cast": 1,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 2,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_sites": 1,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/src/mpfsys/code_8047CA88.cpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
  },
  "libs/monolib/src/nand/CNBanner.cpp": {
   "asm_insn_shim": 0,
@@ -10376,6 +10402,30 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
+ "libs/monolib/src/scn/CScnChrAnm.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
  "libs/monolib/src/scn/CScnEffectActNw4r.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
@@ -10449,6 +10499,30 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0,
   "void_ptr": 1
+ },
+ "libs/monolib/src/scn/CScnEnvLgtData.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
  },
  "libs/monolib/src/scn/CScnEnvLgtWork.cpp": {
   "asm_insn_shim": 0,
@@ -11061,30 +11135,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
- "libs/monolib/src/scn/CScn_80496B0C.cpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
  "libs/monolib/src/scn/CVirtualLightAmb.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
@@ -11157,6 +11207,55 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
+ "libs/monolib/src/scn/CWalkGraph.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 1,
+  "c_style_ptr_cast": 6,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_sites": 4,
+  "ptr_to_int_cast": 8,
+  "raw_hex_escape_str": 0,
+  "reg_local": 1,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
+ "libs/monolib/src/scn/CWalker.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
  "libs/monolib/src/scn/CWalkerPool.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 3,
@@ -11182,7 +11281,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
- "libs/monolib/src/scn/UnkClass_8047CD0C.cpp": {
+ "libs/monolib/src/scn/CWalkerSet.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 1,
@@ -11206,32 +11305,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
- "libs/monolib/src/scn/UnkClass_8047E110.cpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 1,
-  "c_style_ptr_cast": 6,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_sites": 4,
-  "ptr_to_int_cast": 8,
-  "raw_hex_escape_str": 0,
-  "reg_local": 1,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/src/scn/code_8047D2AC.cpp": {
+ "libs/monolib/src/scn/ScnColi.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
@@ -11248,6 +11322,32 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
+ "libs/monolib/src/scn/ScnColiHits.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_arith": 1,
+  "ptr_pun_deref": 0,
+  "ptr_sites": 1,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
   "reg_local": 0,
@@ -11328,80 +11428,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0,
   "void_ptr": 1
- },
- "libs/monolib/src/scn/code_804BD8E8.cpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/src/scn/code_804BE62C.cpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_arith": 1,
-  "ptr_pun_deref": 0,
-  "ptr_sites": 1,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "libs/monolib/src/scn/code_804BF59C.cpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
  },
  "libs/monolib/src/util/CChildListNode.cpp": {
   "asm_insn_shim": 0,
@@ -23280,6 +23306,31 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
+ "src/kyoshin/cf/CfWeather.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0,
+  "void_ptr": 1
+ },
  "src/kyoshin/cf/CfWeather.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
@@ -24443,6 +24494,54 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
+ "src/kyoshin/cf/chain/CChainActorPool.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
+ "src/kyoshin/cf/chain/CChainActorPool.hpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
  "src/kyoshin/cf/chain/CChainApi.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
@@ -24853,54 +24952,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
- "src/kyoshin/cf/chain/UnkClass_8027AD70.cpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "src/kyoshin/cf/chain/UnkClass_8027AD70.hpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
  "src/kyoshin/cf/code_8009D2CC.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
@@ -24998,31 +25049,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0
- },
- "src/kyoshin/cf/code_8016F2E0.cpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0,
-  "void_ptr": 1
  },
  "src/kyoshin/cf/code_8018F8D8.cpp": {
   "asm_insn_shim": 0,
@@ -32898,7 +32924,31 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
- "src/kyoshin/menu/MenuSndApi.hpp": {
+ "src/kyoshin/menu/MenuSnd.cpp": {
+  "asm_insn_shim": 0,
+  "c_style_prim_ptr_cast": 0,
+  "c_style_ptr_cast": 0,
+  "char_literal_cast": 0,
+  "const_cast": 0,
+  "cpp_undef": 0,
+  "delete_void_ptr": 0,
+  "extern_cpp_decl": 0,
+  "hand_libc_extern": 0,
+  "hand_vptr_call": 0,
+  "init_side_effect": 0,
+  "manual_dtor_call": 0,
+  "memset_this": 0,
+  "pre_include_define": 0,
+  "pseudo_member": 0,
+  "ptr_pun_deref": 0,
+  "ptr_to_int_cast": 0,
+  "raw_hex_escape_str": 0,
+  "reg_local": 0,
+  "reinterpret_cast": 0,
+  "schedule_pragma": 0,
+  "self_assign": 0
+ },
+ "src/kyoshin/menu/MenuSnd.hpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
@@ -32923,30 +32973,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_assign": 0
  },
  "src/kyoshin/menu/PcCursorState.hpp": {
-  "asm_insn_shim": 0,
-  "c_style_prim_ptr_cast": 0,
-  "c_style_ptr_cast": 0,
-  "char_literal_cast": 0,
-  "const_cast": 0,
-  "cpp_undef": 0,
-  "delete_void_ptr": 0,
-  "extern_cpp_decl": 0,
-  "hand_libc_extern": 0,
-  "hand_vptr_call": 0,
-  "init_side_effect": 0,
-  "manual_dtor_call": 0,
-  "memset_this": 0,
-  "pre_include_define": 0,
-  "pseudo_member": 0,
-  "ptr_pun_deref": 0,
-  "ptr_to_int_cast": 0,
-  "raw_hex_escape_str": 0,
-  "reg_local": 0,
-  "reinterpret_cast": 0,
-  "schedule_pragma": 0,
-  "self_assign": 0
- },
- "src/kyoshin/menu/code_80187F14.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,

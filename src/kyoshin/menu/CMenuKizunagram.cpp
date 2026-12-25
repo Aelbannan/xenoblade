@@ -10,7 +10,7 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuKizunagram.hpp"
 #include "kyoshin/CKizunagram.hpp"
-#include "kyoshin/menu/MenuSndApi.hpp"
+#include "kyoshin/menu/MenuSnd.hpp"
 
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/core/CPadManager.hpp"   // CPad flag words (getCurrentPad)

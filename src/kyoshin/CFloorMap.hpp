@@ -11,7 +11,7 @@
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/CSysWin.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
 // Forward declarations for types used in CFloorMap

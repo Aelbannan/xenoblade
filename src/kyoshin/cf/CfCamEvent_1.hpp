@@ -2,7 +2,7 @@
 
 namespace cf { class CfObjectMove; }
 
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfCamUtil.hpp"
 #include <types.h>

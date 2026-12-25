@@ -107,7 +107,7 @@ struct EffectScene {
     void EffFxSetupSceneXforms(const SrcMtx* src);
     void EffFxApplySceneMatrix(IEffectAct* act, const ml::CMat34* mtx, const ml::CVec3* scale, const ml::CCol4* color, bool flag);
 
-    // Per-frame scene helpers (code_804CC2B8).
+    // Per-frame scene helpers (EffectScene).
     void EffFxUpdateSceneAim();
     void EffFxAccumToneVec();
     void EffFxAccumSubObjDir(const ml::CVec3& prev);
@@ -127,10 +127,10 @@ struct EffectScene {
     void EffFxUpdateLightColor(ml::CCol4* out, const ml::CVec3* pos);
     void EffFxBuildScaleMatrix(f32* out, s32 i5, s32 i6, s32 i7);
 
-    // Render-dispatch targets (called from renderDispatch, code_804D3F60).
+    // Render-dispatch targets (called from renderDispatch, EffectNode).
     void EffFxRenderSceneQuad(CResEntry* res);
     void EffFxRenderChainStrip(CResEntry* res);
-    // Per-render-type node draws (code_804CC2B8), called per chain element.
+    // Per-render-type node draws (EffectScene), called per chain element.
     void EffFxRenderType8Trail(CResEntry* res);
     void EffFxRenderTypeCWalk(CResEntry* res);
     void EffFxRenderType5Walk(CResEntry* res);

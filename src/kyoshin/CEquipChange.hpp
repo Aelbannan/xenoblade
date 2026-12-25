@@ -8,7 +8,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CBaseCur.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // cf::CtrlObjectParamEntry (owner)

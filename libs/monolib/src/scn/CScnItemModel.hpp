@@ -7,12 +7,12 @@ class CScnItemAnim;
 #include "libs/monolib/src/scn/IScnPolyShadow.hpp"
 #include "libs/monolib/src/scn/IEffectAct.hpp"
 #include "monolib/scn/IScnItemModelCallback.hpp"
-#include "libs/monolib/src/scn/CScn_80496B0C.hpp"
+#include "libs/monolib/src/scn/CScnChrAnm.hpp"
 #include "monolib/math/CAABB.hpp"
 #include "monolib/math/CAttrTransform.hpp"
 #include "monolib/util/CFlag.hpp"
 #include "monolib/util/resvector.hpp"
-#include "monolib/scn/code_804BF59C.hpp"
+#include "monolib/scn/CScnEnvLgtData.hpp"
 #include <nw4r/g3d/res/g3d_resfile.h>
 
 

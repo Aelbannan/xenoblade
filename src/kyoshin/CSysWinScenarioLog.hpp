@@ -4,7 +4,7 @@
 #include "nw4r/ut/ut_WideTagProcessor.h"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "monolib/work/CProcess.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/IUIWindow.hpp"

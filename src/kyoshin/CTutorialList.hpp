@@ -3,7 +3,7 @@
 #include <types.h>
 #include <nw4r/lyt.h>
 
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/device/CFileHandle.hpp"

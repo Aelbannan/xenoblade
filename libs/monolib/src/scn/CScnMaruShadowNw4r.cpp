@@ -4,7 +4,7 @@
 #include <harness_catalog.h>
 #include "monolib/scn/CScn.hpp"
 #include "monolib/lib/CLibStaticData.hpp"
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "libs/monolib/src/scn/CScnMaruShadowNw4r.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "monolib/math/CAttrTransform.hpp"

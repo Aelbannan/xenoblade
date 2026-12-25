@@ -6,7 +6,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/EvtSeqApi.hpp"
 #include "kyoshin/cf/CTaskEnvironment.hpp"
-#include "kyoshin/menu/MenuSndApi.hpp"
+#include "kyoshin/menu/MenuSnd.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"

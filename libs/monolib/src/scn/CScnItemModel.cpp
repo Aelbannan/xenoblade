@@ -2,7 +2,7 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemAnim.hpp"
 #include "monolib/device/CDeviceVI.hpp"
-#include "monolib/scn/code_804BF59C.hpp"
+#include "monolib/scn/CScnEnvLgtData.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/util/MemManager.hpp"
 #include <monolib/scn/CScnItemCameraNw4r.hpp>

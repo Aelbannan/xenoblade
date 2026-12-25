@@ -1,5 +1,5 @@
 #pragma once
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
 #include <revolution/MTX.h>

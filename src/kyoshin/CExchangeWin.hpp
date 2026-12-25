@@ -2,7 +2,7 @@
 
 #include <types.h>
 #include <nw4r/lyt.h>
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 
 class CFileHandle;
 class CExchangeWin;

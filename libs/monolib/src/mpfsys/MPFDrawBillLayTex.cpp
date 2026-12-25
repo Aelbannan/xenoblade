@@ -1,7 +1,7 @@
 #include "monolib/mpfsys/MPFDrawBillboard.hpp"
 #include "monolib/mpfsys/MPFDrawCross.hpp"
 #include "monolib/mpfsys/MPFDrawBillLayTex.hpp"
-#include "monolib/mpfsys/UnkClass_80471EC8.hpp"
+#include "monolib/mpfsys/MpfDrawState.hpp"
 #include "monolib/coli/code_804B59C8.hpp"
 
 #include <revolution/GX.h>

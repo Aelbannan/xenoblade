@@ -3,7 +3,7 @@
 #include <types.h>
 #include <revolution/SC.h>
 #include "monolib/device/CDeviceSC.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include <nw4r/math/math_types.h>

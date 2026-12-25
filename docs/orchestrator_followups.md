@@ -277,7 +277,7 @@ same time. If /tmp has been wiped, the recipe is: declare the data members (0x00
   `__dt__reslist_CVirtualLightObj` in config, fix the caller in CScnVirtualLight.cpp, and use
   the shared reslist.hpp instead of a per-TU `_reslist_base` specialization.
 - **Typed records:** type `UnkClass_8047CA88::field_08..0x10` as a vec3 (removes the
-  `*(ml::CVec3*)&` casts), and type `LodObjectRecords` (UnkClass_8046368C.cpp) as a 12-byte
+  `*(ml::CVec3*)&` casts), and type `LodObjectRecords` (LODElemDraw.cpp) as a 12-byte
   record array.
 - **Target mapping:** `EffFxAllocCubicTable` (in CETrail.cpp) and `__dt__804D80F0` (in
   CETrailLight.cpp) were assigned to the wrong TU's task (WREG10-02 and -19).
@@ -486,9 +486,9 @@ same time. If /tmp has been wiped, the recipe is: declare the data members (0x00
 - **func_80086B5C → Fiii (JP evidence: `func_80086B5C__Q22cf13CfGameManagerFiii`):** needs one coordinated
   callee-signature task: the definition in CfGameManager.cpp plus callers in CSkipTimer, CTaskREvtSequence(.hpp), CTaskGameCf,
   CTaskREvent(.hpp, which passes only 2 args), CREvtCamera, then the rename.
-- **UnkClass_8047E110 memberization (WCLEAN3-05 held):** the patch is good except that the callers in code_8047D2AC.cpp
+- **UnkClass_8047E110 memberization (WCLEAN3-05 held):** the patch is good except that the callers in CWalker.cpp
   (lines 83–91 decls; they call through `lbl_eu_80658560`, which should be typed as the UnkClass_8047E110 instance) and
-  UnkClass_8047CD0C.cpp:111/124 must be converted in the same plan. The renamed signatures are synthetic (JP is also Fv), so
+  CWalkerSet.cpp:111/124 must be converted in the same plan. The renamed signatures are synthetic (JP is also Fv), so
   callers' param types decide; code_8047D2AC's decls disagree (u16 vs s32, f32 position in rebuildWalkBox).
 - **CfScriptManager instance:** JP names 0x80574110 `instance__Q22cf15CfScriptManager`, so make it a real static data
   member `cf::CfScriptManager::instance` (not a global spelled with the mangled name), then rename lbl_eu_80570918.
@@ -509,7 +509,7 @@ same time. If /tmp has been wiped, the recipe is: declare the data members (0x00
 - **New shape `hand-adjustor-thunk` (WCLEANP-03):** evtFlagEventDtorThunk / evtRenderBeforeThunk / evtRenderDtorThunk5C (0x80167898..A8, invented names in US and JP) are compiler MI adjustor thunks. Sibling classes have retail `@92@cbRenderBefore__9CMainMenuFP4CScn` and `@92@__dt__...`. The real fix is to give cf::CTaskREvent its IScnRender (+0x5C) and flag-event (+0x58) secondary bases so MWCC emits `@88@`/`@92@` thunks, then rename them in symbols.txt. This needs a header-design task (rtti-real style).
 - **WCLEANP-00:** CfGameManager::getInstance singleton: the worker says the true shape is a guarded function-local static in CfGameManagerUnityHelpers.hpp (20 extern "C" sites). This is a hub-header task.
 - **WCLEANP-02:** getObjectNodePtr/linkItemNode look like C-linkage free functions (retail bodies use r3/r4 only, and callers set no `this`). Verify and fix the decl. The CfObjectPc.hpp:78 CActorParam_updateTick overload conflict (MWCC 10197) blocks the CfObjectPc ctor.
-- **WCLEANP-04:** forwardMpfCallB/C in monolib mpfsys/code_8047BB54.hpp should take `int` (r4 forwarded to UnkClass_80471EC8::clearFlag/setFlag(int)), and CLibLayout::createLayout should be `static` in CLibLayout.hpp. These are cheap callee-signature tasks.
+- **WCLEANP-04:** forwardMpfCallB/C in monolib mpfsys/MpfMapPart.hpp should take `int` (r4 forwarded to UnkClass_80471EC8::clearFlag/setFlag(int)), and CLibLayout::createLayout should be `static` in CLibLayout.hpp. These are cheap callee-signature tasks.
 - Several WCLEANP-03 blockers can be fixed in headers: CLibCri isMovieGlobalPaused/isMoviePlaying return values (void in CLibCri.hpp), CfGameManager getGimmickListHead/getGimmickList, and the field_0xF0 type for flushMpfBuffer. Check whether HUB3 already covers the CfGameManager ones.
 - WCLEANPr-01 landed partially: 3 `rand31__Q22ml6MTRandFv` sites are left, two `count != 0 ? rand31() % count : 0` and one more. They should become `getInstance()->rand(count)`, but the worker kept them premangled to stay byte-identical. Also, the `(s32)getInstance()->rand31() % N` constant sites across CModelDispMakeCrystal.cpp are probably `rand(N)` originally. That is a cheap follow-up cleanup.
 
@@ -533,8 +533,8 @@ same time. If /tmp has been wiped, the recipe is: declare the data members (0x00
 - **WCLEAN8-01 trimmed:** the placement-new hunk for `cf::CfObjectPc` in spawnMaskedObject was stripped as [shape:manual-placement-new]. spawnMaskedObject is currently the same size as retail (0xC74), and `new (mem)` grew it by 0x1C, plus 0x24 of extab. The faithful form is probably the monolib heap operator `new (heap) cf::CfObjectPc` (MemManager.hpp). Its sibling sites (`__ct__Q22cf13CfObjectModelFv` and others) have the same shape, so try them together and verify the extab.
 - **8 of 12 tasks were blocked on hub headers, so the cleanup wave is starved until a HUB6 batch lands these.** Each item needs retail arity and static-ness taken from the relocs:
   - `include/kyoshin/cf/CfGameManager.hpp` (single owner): make these static with their real arguments: queueBdatTextB(r3,r4,f1), func_80080888(r3,r4), setResourceFlag(r3,r4), func_8007C374(r3,r4,r5,f1), func_8008566C(r3,r4,r5), func_80085FB8(r3), func_8007F1FC(r3,r4), isFieldTransitionReady/isVisionPackLoaded (r3 passthrough), initParticleSystem (takes `li r3,8`, returns bool). Fix the return types of getGimmickListHead/getGimmickList (pointer) and getObjectNodePtr/linkItemNode (they take args). Type `field_0xF0` as the real UnkClass_8047BB54 rather than the 1-byte placeholder UnkClass_80083298SubF0. The singleton getInstance should be an inline guarded static (WCLEAN8-00).
-  - `monolib/mpfsys/code_8047BB54.hpp`: forwardMpfCallB/C take an LOD index in r4. This needs a rename fanout to CCol6System, pluginCfs, CfObjectMap and the monolib definition (WCLEAN8-03/08/09).
-  - `monolib/mpfsys/UnkClass_80471EC8.hpp`: applyAmbient/resetAmbient/enableAlphaBlend/loadLayerMatrix/setFogIndex and the 8 Fv helpers used by MPFDrawDisplayList should be static (WCLEAN8-04/06).
+  - `monolib/mpfsys/MpfMapPart.hpp`: forwardMpfCallB/C take an LOD index in r4. This needs a rename fanout to CCol6System, pluginCfs, CfObjectMap and the monolib definition (WCLEAN8-03/08/09).
+  - `monolib/mpfsys/MpfDrawState.hpp`: applyAmbient/resetAmbient/enableAlphaBlend/loadLayerMatrix/setFogIndex and the 8 Fv helpers used by MPFDrawDisplayList should be static (WCLEAN8-04/06).
   - `CLibCriStreamingPlay.hpp` / `CLibCriMoviePlay.hpp`: the 4-byte Fv thunks should be static members, and `CLibCri::isMovieGlobalPaused` should return a value (WCLEAN8-05/07, WCLEAN1-13).
   - `CHelpManager.hpp`: the CHelp_*TIPS classes need real vtables, not novtable (WCLEAN8-10). CfRes/CfResTask need real vtables and ctors (WCLEAN8-11). cf::CTaskREvent needs a real ctor (WCLEAN8-05).
 - MPFDrawDisplayList: setPlainDrawNode/setColorDrawNode/paintDrawNode still use placeholder Fv names with hidden args. They are called from other TUs, so memberizing them is a multi-TU rename task. scanBillboard keeps a foreign-this cast.
@@ -1372,7 +1372,7 @@ What stage 3 leaves, and why:
 ## CfResReloadImpl split (2026-12-09)
 
 - Retail `kyoshin/cf/CfResReloadImpl.cpp` covered two TUs. The second starts at `getReloadParam0` (US
-  text 0x8016F2E0) and now lives in `kyoshin/cf/code_8016F2E0.cpp` (real name unknown). Evidence: the
+  text 0x8016F2E0) and now lives in `kyoshin/cf/CfWeather.cpp` (real name unknown). Evidence: the
   class functions never touch the `sReload*` .sbss globals and every later function does. The .sdata2
   pool repeats 0.0f/1.0f/2.0f across an 8-aligned boundary at 0x806676B0 (MWCC dedups within a TU). JP
   has a TU-local `@stringBase0` at .rodata 0x804FE970, the second half's string block. The trailing
@@ -2328,7 +2328,7 @@ virtual calls. They are not hand-placed free functions.
 
 ## cp149 (2026-12-13): UnkClass_8047CD0C split into owner + global pool
 
-- `monolib/scn/UnkClass_8047CD0C.hpp` now defines both classes (previously a .cpp-local struct plus
+- `monolib/scn/CWalkerSet.hpp` now defines both classes (previously a .cpp-local struct plus
   per-TU views): **UnkClass_8047CD0C** (0xC owner embedded at CfObjectMap+0x2F2C: initFromConfig(u8*),
   initNodePool(handle,size,count), allocFreeNode, releaseNode(UnkClass_8047E064*), clearPoolData,
   resetPoolState, static refresh/releasePoolMemory) and **UnkClass_8047D02C** (0x20 global pool
@@ -2343,7 +2343,7 @@ virtual calls. They are not hand-placed free functions.
   passes its index explicitly to `sWalkTableLocator.getNodeBlock(val)` instead of the r4 pass-through).
 - Open: `gm + 0x2F2C` casts in CtrlMove* (UnkClass_80083298 = game sub-manager is probably the
   CfObjectMap itself); `sinit_8047D290` hand-writes what is likely an inline ctor of UnkClass_8047D02C;
-  UnkClass_8047E110.cpp still views `sWalkTableLocator` as `Fe48Table`.
+  CWalkGraph.cpp still views `sWalkTableLocator` as `Fe48Table`.
 
 ## cp150 (2026-12-13): hand sinit stubs → compiler __sinit (sweep 1)
 
@@ -2795,7 +2795,7 @@ Remaining:
   simRefreshFadeDist/2. The per-TU `void*`/`u8*` re-declarations in CActParamAnim, CtrlNpc, CREvtCamera
   and CREvtModelPc/Map/Obj are gone. simRefreshFadeDist2 is one-argument (the definition never reads r4).
   `scn80496HasChild2Node(CScn80496B0C*)` and `scn80496IsComplete(CScn80496B0C*)` are declared in
-  CScn_80496B0C.hpp.
+  CScnChrAnm.hpp.
 - `IScnPolyShadow::pickScale(int, float)`: every caller loads f1 before the slot-0x08 bctrl, and the maru
   shadow ignores it (renamed `pickScale__18CScnMaruShadowNw4rFif`). CActParam7ECTarget (a duplicate
   IScnPolyShadow view) and CActParamAnimGameObj3A0 are deleted; the +0x2A byte writes are
@@ -2990,7 +2990,7 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 
 ## DONE cp185 — ScnRes canonical API; getAnimChain/pushYawToLink members
 - `CActParamAnim::getAnimChain()` and `cf::CActParamAnimGame::pushYawToLink()` are members (renamed in all regions). The free declarations in CModelDispEquip/CfObjectImplPc/CMenuArtsSelect are gone.
-- `monolib/scn/code_804BD8E8.hpp` is the one ScnRes API, typed with `ml::CVec3` and s32 query returns (retail callers use cmpwi). About 30 local copies were purged. code_804BD8E8.cpp uses the real `ml::CVec3`: the fake local struct, the ML_ZERO alias and ScnResHead are gone. The entry head/mid are CVec3, so CopyEntryHead/Mid match through `*dst = entry.head`, and the thunks are real forwarding calls.
+- `monolib/scn/ScnColi.hpp` is the one ScnRes API, typed with `ml::CVec3` and s32 query returns (retail callers use cmpwi). About 30 local copies were purged. ScnColi.cpp uses the real `ml::CVec3`: the fake local struct, the ML_ZERO alias and ScnResHead are gone. The entry head/mid are CVec3, so CopyEntryHead/Mid match through `*dst = entry.head`, and the thunks are real forwarding calls.
 - Call sites now pass the args retail passes: CfResPcImpl Notify5Ptr (-8, 0), CfCamEvent_1 SegQuery mask 0x44a03, CScnMaruShadowNw4r and CScnEnvLgtCtrlResList VertRay floats, LODMemMan Notify2Word pointers.
 - CActParamAnimGame +0x514/+0x520 are `ml::CVec3` (vec514/vec520). The CfPartyInfoOut, mlCVec3 and CActParamAnimGameBeObj views are gone.
 - CfResPcImpl `.sdata2` is literal floats in source order, with no aggregate. Retail's trailing 0.0 word is alignment padding from the next TU's `.balign 8`, so the split end is now 0x80667a6c and lbl_eu_80667A68 has size 4 (data allowance 4).
@@ -3415,7 +3415,7 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
   - reset() uses a named mem_fun_ref local, which makes the standalone reset 100. The inlined copy in the ctor then has the two PTMF stack temps swapped.
 
 ## DONE cp219
-- menusnd: gmSubManager60 (was u32 / extern "C" s32*) is `MenuSndManager*`. It is the 0x39C menu/BGM sound manager, `SoundSlot mSlots[5]` plus a trailing u32, and SoundSlot now lives in kyoshin/menu/MenuSndApi.hpp.
+- menusnd: gmSubManager60 (was u32 / extern "C" s32*) is `MenuSndManager*`. It is the 0x39C menu/BGM sound manager, `SoundSlot mSlots[5]` plus a trailing u32, and SoundSlot now lives in kyoshin/menu/MenuSnd.hpp.
   - SoundSlot's two names are ml::FixStr<64> (+0x04/+0x60). Retail's ctor opens with the peeled array-construct loop that clears name/backupName in each slot.
   - The ctor/dtor shims are now MenuSndManager()/~MenuSndManager(): MenuSnd_ClearSlot_88584 17 -> 97, __dt__801886EC 0 -> 100. The dtor is `stopAllSlots()` inlined.
   - The ctor's per-slot reset is a 5-iteration loop (fully unrolled by MWCC), not the old longhand.
@@ -3519,7 +3519,7 @@ Remaining: CScnFilterMan reslist fold, the older skipped items, the raw mangled 
 
 - CtrlMovePC::mPlayer/mObject are `CfObjectActor*` (were void*). The 58 `(char*)mX + 0x3e9c` casts were CfObjectMove-base upcasts and are now plain member calls; `+0x44a8` is `&mColi`, CfObjWrap::mField04/mSub/mField3F28/mField455A are CActorState::unk4 / mTarget[0] / unk8C_3 / mColi.field_0xb2, and CfMoveSub is the real CActParamAnimGame. The CfObjWrap/CfMoveSub/CfObjState/CfWrapMoveAnchor views are gone. `getPlayer(i) - 0x3e9c` is `static_cast<CfObjectActor*>` (retail null-check shape). Gotcha: `CfObject* emb = mObject;` adds an upcast null check; retail calls through the actor pointer directly.
 - All 19 CtrlMovePC state/helper functions are members (cp225's offset_cast blocker is resolved). condFullReset/resetAndSetPos callers were mistyped: `CTaskGame::unk8C` (pluginCfs, CfGimmickObject) and `WarpMoveTarget::record` (CfGimmickWarp) are `CtrlPc::mMovePc`. getCurrentTarget() on a party actor returns its CtrlPc, so the pluginCfs `unkPartyPlayerDispatch` hand-vtable view was deleted and replaced with real CfObjectMove virtuals (setPos/getPosPtr/setScale/getScale = setMoveTargetVec/getPosVector/setMoveHeadAngle/getMoveHeadAngle).
-- Open: CfBase30Obj (mpSomePtr +0x22). mpSomePtr is UnkClass_8047E064, which is defined identically in two monolib TUs (UnkClass_8047CD0C.cpp, code_8047D2AC.cpp), and code_8047D2AC.cpp also has a better-named view of the same node, UnkClass_8047D2AC (+0x22 = mLimit). Consolidate those into monolib/scn/UnkClass_8047CD0C.hpp, then drop CfBase30Obj.
+- Open: CfBase30Obj (mpSomePtr +0x22). mpSomePtr is UnkClass_8047E064, which is defined identically in two monolib TUs (CWalkerSet.cpp, CWalker.cpp), and CWalker.cpp also has a better-named view of the same node, UnkClass_8047D2AC (+0x22 = mLimit). Consolidate those into monolib/scn/CWalkerSet.hpp, then drop CfBase30Obj.
 - Open: CtrlMoveBase free helpers (setMoveFacing, maskMoveChildFlags, maskMoveBaseFlags, moveBaseUnlink/Chase/Lerp/Update) take `void*`/view types, so CtrlMovePC/CtrlMoveEne call them with `(cf::CtrlMoveBase*)this` casts. That is the CtrlMoveBase TU's memberization.
 
 ## cp228 (2026-12-14) — CAIAction TU
@@ -4726,7 +4726,7 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   The walker callback is a real pointer-to-member (`ScnWalkFn`); its `@5487/@5514/@5520` PTMF
   literals are TU-local (`scope:local`, @5520 size 0xC). Region records are `ScnNodeRef` and
   link records `ScnRec10`, so `nodeRefs`/`links` are typed and the old byte-offset reads are gone.
-  `sWalkTableLocator` now uses its real type (`UnkClass_8047D02C`, from UnkClass_8047CD0C.hpp:
+  `sWalkTableLocator` now uses its real type (`UnkClass_8047D02C`, from CWalkerSet.hpp:
   `mField08` table base, `mStride` path limit); the `Fe48Table` overlay structs were removed.
   findPathBidirectional is exact. The rest of the TU is at 0 structural for the rebuilt functions;
   what is left is register order (floodFill, seedPathTable, expandWalkPath, stepToBestNeighbor,
@@ -4927,7 +4927,7 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
 
 - CSchedAnimItem::TintColor is the colour-tint kernel (was SchedAnim_NoOp). Its
   paired-single body is the one PLAN §17.6 PS-backend use in this unit
-  (`code_804DEDA8_ps.inl`, logged in attempts.jsonl as a policy exception). SplitHue and
+  (`CSchedAnimColor_ps.inl`, logged in attempts.jsonl as a policy exception). SplitHue and
   HsvToRgb became CSchedAnimItem members (pseudo_member fix) and are now exact; they sit
   after SchedAnim_RefreshScaleVec, as in retail .text. Their ◇ is sdata2 pool order:
   retail's pool has a second unsigned-int magic double (ResolveElem) and the
@@ -5052,7 +5052,7 @@ were tried; none moves it. The likely fix is in the nw4r math inline definitions
   PushPalette/PushPoly passes use the repeats, the `.rodata` palettes belong to them, and
   TU-wide dedup means a repeat in a later text-ordered group is a second TU. The 13
   functions from EffFxInitNodeHead (0x804D80D4) to the end moved to the new
-  code_804D3F60.cpp (`split:` allowance, us splits only). eu/jp splits are coarser here
+  EffectNode.cpp (`split:` allowance, us splits only). eu/jp splits are coarser here
   (eu has no data sections for this unit) and were not mirrored.
 - No TU-local views (owner, 2026-12-18): EffectInit, EffectStruct, EffectSceneFlags and
   Vend now live in EffectNode.hpp, and code_804C8718 uses them. ListOwner/EffectInfo and
@@ -5982,7 +5982,7 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   smell baseline `pseudo_member` raised 2 -> 3 for the required unmangled free function
   `CtrlPc_DispatchPadAction(CtrlPc*, s8)`.
 - `setupLodTev` restored (`us-80469b90`, 67.8% static / 97.38% objdiff partial, `0x788/0x788`):
-  faithful baseline for `main/monolib/src/lod/code_804645CC` raised 108 -> 137 for the accepted
+  faithful baseline for `main/monolib/src/lod/LODGXState` raised 108 -> 137 for the accepted
   `hard:label +29` allowance. The restored body references existing renderer state and sdata2
   labels (`lbl_eu_806657F8`, `lbl_eu_80665820`, `lbl_eu_80665824`, `lbl_eu_8066A620`) for retail
   relocations; no labels were declared. Regain by giving those shared LOD state/pool variables
@@ -5993,7 +5993,7 @@ Follow-up pass (CIB-CL7/CL8, 2026-12-18):
   the symbols in all three regions to their real two-argument static-member manglings, and moved
   shared `LodDrawObj`/view members to `CLODCacheManagerS.hpp`. Faithful baselines entered for
   the new TUs (9 and 6) for their accepted `hard:label` allowances referencing existing
-  `lbl_eu_8066A5F0` / `lbl_eu_80657FB0|FBC|FC8` LOD constants; `code_804645CC.cpp` remains 137.
+  `lbl_eu_8066A5F0` / `lbl_eu_80657FB0|FBC|FC8` LOD constants; `LODGXState.cpp` remains 137.
   New-TU smell baselines registered with the single required static-member `self_params` count.
   Regain by naming the existing LOD data pools canonically across owning TUs.
 - RESUSER (2026-12-20): real nw4r `ResUserData`/`ResUserDataItem`/`ResDic` API
@@ -6253,7 +6253,7 @@ compiles byte-exact. Land it together with the unified shake-state type
   `clrlwi`, so the parameter is already bool-normalised. pluginCam's open-coded
   `(u32)(-b|b)>>31` is the compiler's own lowering of `boolParam != 0`.
 - `lbl_eu_8066AF20` (0.7071f, monolibdata2 .sdata2) is named `ScnRes_slopeCos45`. It is
-  declared once in `monolib/scn/code_804BD8E8.hpp`.
+  declared once in `monolib/scn/ScnColi.hpp`.
 - DEBT, CfGameManager string pool `lbl_eu_804FB824`: the pool cannot be converted to
   literals as things stand. "mapID"/"rlt_lnd" (0xB3/0xB9) are first used by a function
   retail dead-stripped, which sits between `syncGameTime` and `warpToLandmark`.
@@ -7907,7 +7907,7 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 - Doubted, names guessed: `scaleValue(value, scale)` in CModelDispMakeCrystal, three uses (retail multiplies the value first, a literal in the expression always goes left), `CtrlWork::clear`, `isOnFloor`.
 ## Batch 55 (2026-12-24, lane w6 round 5)
 
-- lod/code_8046A530 finished (updateLodBatch0/1/2), plus UnkClass_80471EC8::simulateLayer, LODMemMan updateLodFrame and MPFDrawDisplayList::testDrawEntry.
+- lod/LODSwing finished (updateLodBatch0/1/2), plus UnkClass_80471EC8::simulateLayer, LODMemMan updateLodFrame and MPFDrawDisplayList::testDrawEntry.
 - The random scales are statics inside the function that reads them, one per function: three equal 0.005f words next to each other are not one shared constant.
 - Doubted, names guessed: `LODOut48::getSpeed/getTime`, `velocityScale`, `wobbleScale`, `jitterScale`.
 - Doubted: 11 written-out casts from `ml::CVec3*` to `nw4r::math::VEC3*`, the same way CVec3's own members do it. Retail passes these operands without the inline call of our conversion operators. If CVec3 derives from nw4r::math::VEC3, all of them go away. This is tested as its own shared-header job.
@@ -7922,7 +7922,7 @@ object is removed as well, as mwld does. Needed for code_800B06A4's string pool 
 ## Batch 57 (2026-12-24, lane w9, first fresh reading)
 
 - MPFDrawCross::draw and drawPaired: `draw(void*, void*)` copies its raw parameter to a typed local first and goes on using the raw one for the comparison with the last draw data. One form fits all six draw functions of the unit.
-- `sLastBillDrawData` had three declarations (u32 and two record types). It takes billboard and model data, so it is one `void*` in UnkClass_80471EC8.hpp. The smell ceiling for void* goes up by one in two files for that.
+- `sLastBillDrawData` had three declarations (u32 and two record types). It takes billboard and model data, so it is one `void*` in MpfDrawState.hpp. The smell ceiling for void* goes up by one in two files for that.
 - LOD::UnkClass_8046D144::refreshGroupFromList takes a const list. LODMemMan is finished with it.
 - Not applied: `dot(normal, pos)` in CPlane::set takes CScnItemCamera::rebuild from 9 rows to 7. There is no evidence for that order besides the count.
 - Doubt: comparing and storing the raw parameter instead of the typed local was chosen by the match.
@@ -8345,3 +8345,12 @@ Open:
 - Three views are gone: CTaskEnvGlobal (the task itself), CREvtCamObj (CScnItemCamera), CLibLayoutModel (unused).
 - Corrected meanings: "region code" of the environment is the part of the day, the "guest" and "emote model" of CREvtModelMap are the field map.
 - Left without a name for lack of evidence: CTaskEnvironment 0xE9 and 0xEA, CItemData 0x04, 0x05, 0x1A, 0x32, 0x33, CfResExtRec 0x00, 0x04, 0x14, CVision 0x15E4, 0x26234, 0x26238, CVisionSub 0x08, CTaskREvent field_0x1B8, CItemBlock mCount08 and mCount10.
+
+## Batch 111 (2026-12-25, lane w4): files get names
+
+- 46 files named after an address or UnkClass get the name of the class whose functions they hold. Those class names are partly guesses, marked in the code.
+- No class, named after the prefix of their functions: ScnColi, ScnColiHits, CfWeather, MenuSnd.
+- Doubtful: core/CEffectPool holds the template CEffectPool and its three pools, but the functions are SchedRes, EffDrawList, SchedItem, SchedFx and SchedNode.
+- The zlib unit is split into adler32.cpp and inffast.cpp, the two files of zlib 1.2.3. They meet where inflate_fast starts. Seven empty headers are deleted.
+- Kept: core/code_804F0258 (free functions, nothing gives a name) and effect/code_804CC2B8.hpp (no type of its own).
+- Pending patches are mapped with map-patch.py of lane w4.

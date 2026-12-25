@@ -31,7 +31,7 @@ u32 CfRes_getAllocHandle();
 #include "monolib/coli/code_804B59C8.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "monolib/scn/CScn.hpp"
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 // Bdat table pointers for the object / jump / item / enemy tables (sda21
 // globals). u8* opaque buffers (no void* in this TU's imports).
 

@@ -8,7 +8,7 @@
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "monolib/lib/CLibLayout.hpp"
-#include "kyoshin/menu/MenuSndApi.hpp"
+#include "kyoshin/menu/MenuSnd.hpp"
 
 #include "kyoshin/CTaskGameApi.hpp"
 #include "kyoshin/makecrystal/CModelDispMakeCrystal.hpp"

@@ -33,7 +33,7 @@ struct CAnimPlayerRef {
 // Layout/effect bind object (0x48 bytes). Binds a transform source - its
 // schedule's world matrix, the scene camera, an explicit EffectScene matrix or
 // an effect-act joint - according to a type code and caches the resolved
-// matrix. Driven by the helpers in core/code_804EE558.cpp; embedded twice in
+// matrix. Driven by the helpers in core/CLytBind.cpp; embedded twice in
 // every effect object (CEffectObj::mLink0 / mLink1) and trail (CETrail), once
 // in EffectScene.
 struct CLytBind {

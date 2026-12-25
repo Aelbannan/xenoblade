@@ -1,10 +1,10 @@
 #pragma once
 #include "kyoshin/code_800AA008.hpp"
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
-#include "kyoshin/menu/MenuSndApi.hpp"
+#include "kyoshin/menu/MenuSnd.hpp"
 
 #include <types.h>
 #include "kyoshin/cf/IResInfo.hpp"

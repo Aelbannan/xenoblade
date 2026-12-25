@@ -4,7 +4,7 @@
 #include "kyoshin/cf/CfWeather.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/menu/MenuSndApi.hpp"
+#include "kyoshin/menu/MenuSnd.hpp"
 
 #include <types.h>
 #include "monolib/math/CVec3.hpp"

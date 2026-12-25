@@ -5,7 +5,7 @@
 #include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/code_80135FDC.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"

@@ -1,7 +1,7 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/action/CActParamAnimForeign.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
 #include <nw4r/math/math_arithmetic.h>

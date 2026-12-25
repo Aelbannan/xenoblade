@@ -125,5 +125,5 @@ typedef void (*LodDrawFn)(void*, void*);
 
 } // namespace LOD
 
-// By LODTypeDesc::mKind - 2 (UnkClass_8046368C.cpp).
+// By LODTypeDesc::mKind - 2 (LODElemDraw.cpp).
 extern LOD::LodDrawFn LodDrawDispatchTable[3];

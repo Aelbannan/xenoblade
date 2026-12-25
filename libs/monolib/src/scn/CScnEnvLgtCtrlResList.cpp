@@ -20,7 +20,7 @@
 #include "monolib/math/CCol3.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"
 #include <new>
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
@@ -29,7 +29,7 @@
 #include "monolib/scn/CScnBloomView.hpp"
 #include "libs/monolib/src/scn/CScnFilterMan.hpp"
 #include "monolib/math/CVec4.hpp"
-#include "monolib/scn/code_804BF59C.hpp"
+#include "monolib/scn/CScnEnvLgtData.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/util/reslist.hpp"
 

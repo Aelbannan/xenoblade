@@ -3,7 +3,7 @@
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <types.h>
 
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 
 #include "monolib/work/IWorkEvent.hpp"
 

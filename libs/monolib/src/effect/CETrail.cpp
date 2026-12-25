@@ -16,11 +16,11 @@
 extern "C" void* __construct_new_array(void* block, void (*ctor)(void*), void (*dtor)(void*), u32 size, u32 count);
 
 // ---------------------------------------------------------------------------
-// TU head (retail 0x804DA0C8..0x804DADD4, formerly the code_804CC2B8 tail):
+// TU head (retail 0x804DA0C8..0x804DADD4, formerly the EffectScene tail):
 // the cubic table allocator / trail segment builder / node-link shuffle open
 // this TU. Retail evidence: their .sdata2 pool 0x8066B158.. (1, 0, 2, 3, -2,
 // magic, 0.5, magic) is shared with the CETrail functions below and
-// duplicates values of the code_804CC2B8 pool (TU-wide dedup), and the
+// duplicates values of the EffectScene pool (TU-wide dedup), and the
 // extabindex run of this TU starts at EffFxAllocCubicTable.
 // ---------------------------------------------------------------------------
 // Allocates a table of count*4 floats and fills it with a 4-term

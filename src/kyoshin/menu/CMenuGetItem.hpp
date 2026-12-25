@@ -5,7 +5,7 @@
 #include "kyoshin/IUICf.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 
 namespace nw4r {
 namespace lyt {

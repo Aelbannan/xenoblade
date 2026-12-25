@@ -1,5 +1,5 @@
 // zlib 1.2.3 inftrees.c: Huffman decoding tables
-#include "monolib/lib/UnkClass_80460C34.hpp"
+#include "monolib/lib/zlib.hpp"
 
 #define MAXBITS 15
 

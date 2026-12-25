@@ -12,7 +12,7 @@ class CScnItemModel;
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/core/CSchedule.hpp"
 
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/CSysWin.hpp"

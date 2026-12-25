@@ -5,7 +5,7 @@
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CBaseCur.hpp"
 #include "monolib/device/CFileHandle.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/scn/CScn.hpp"

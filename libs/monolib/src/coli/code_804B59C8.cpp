@@ -13,7 +13,7 @@
 #include "monolib/util/MemManager.hpp"
 #include "monolib/coli/code_804B59C8.hpp"
 #include "monolib/coli/CColiMoverState.hpp"
-#include "monolib/scn/ScnResWork.hpp"
+#include "monolib/scn/ScnColiHits.hpp"
 
 __declspec(align(8)) u8 sColiWorkArea[0x2000];
 u32 sColiDisabledVolumes[10];

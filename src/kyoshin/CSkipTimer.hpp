@@ -3,7 +3,7 @@
 #include <types.h>
 #include "kyoshin/CSysWin.hpp"
 #include "monolib/device/CFileHandle.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 

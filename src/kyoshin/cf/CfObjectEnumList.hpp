@@ -1,7 +1,7 @@
 #pragma once
 
 #include "monolib/math/CVec3.hpp"
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include <types.h>
 #include "monolib/util/reslist.hpp"
 #include "kyoshin/util/QSort.hpp"

@@ -1,6 +1,6 @@
 // Gradient bands (drawGradBands and its quad emitter).
 #include <harness_catalog.h>
-#include "monolib/core/code_804DEDA8.hpp"
+#include "monolib/core/CEffectPool.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/ExtendedTexObj.hpp"
 #include <revolution/GX.h>

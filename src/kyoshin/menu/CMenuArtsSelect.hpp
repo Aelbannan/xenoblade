@@ -3,7 +3,7 @@
 #include <types.h>
 
 struct CTagProcessor;
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/scn.hpp"
 #include <nw4r/lyt/lyt_layout.h>
 #include "kyoshin/CUIBattleManager.hpp"

@@ -828,7 +828,7 @@ Metrowerks often passes **extra arguments in registers** even on `…Fv` symbol 
 
 When a vtable / data table already references the shortened `…Fv` name (common for help/switch helpers), keep the retail symbol via `extern "C"` and take the extra args on that entry point, e.g. `trySetHelpFlag__Q22cf11CHelpSwitchFv(self, u32 flag)`.
 
-**LOD Fv entry-point verification:** `libs/monolib/src/lod/code_804645CC.cpp` confirms that a high-level `extern "C"` definition with explicit ABI parameters can retain a shortened Fv linker name; `func_80465704__Q23LOD17UnkClass_804645CCFv(s32)` reaches 100% static match (0x14 bytes). Do not use `asm("...")` symbol-label syntax with MWCC Wii/1.1 build 151: it fails at compile time with error 33106 (`<string not found>`), including on free functions. Use the explicit `extern "C"` Fv entry-point form instead.
+**LOD Fv entry-point verification:** `libs/monolib/src/lod/LODGXState.cpp` confirms that a high-level `extern "C"` definition with explicit ABI parameters can retain a shortened Fv linker name; `func_80465704__Q23LOD17UnkClass_804645CCFv(s32)` reaches 100% static match (0x14 bytes). Do not use `asm("...")` symbol-label syntax with MWCC Wii/1.1 build 151: it fails at compile time with error 33106 (`<string not found>`), including on free functions. Use the explicit `extern "C"` Fv entry-point form instead.
 
 ### Fake vtables -> real classes (subagent flow; CHelp is the worked example)
 
@@ -2812,7 +2812,7 @@ single-register copy byte-for-byte under -O4,s (verified Wii/1.1).
   `if (handle<0) goto end; if (handle<0) goto end; if (count<=handle) goto
   end;` — Wii/1.1 merges the duplicates into `cmpwi r3,-1; ble` and inverts
   the count branch to `bgt body; b end`. The whole unit was mis-configured:
-  flipping `Object(NonMatching, "monolib/src/core/code_804DEDA8.cpp",
+  flipping `Object(NonMatching, "monolib/src/core/CEffectPool.cpp",
   mw_version="GC/3.0a5.2")` (was default Wii/1.1) kept all previously
   matched functions at 100% and lifted two stubs to FULL_MATCH. Reusable:
   when a duplicated-condition dead branch won't reproduce at Wii/1.1, check
@@ -2895,7 +2895,7 @@ to 100%:
 
 ### u16 flag clear — wrap mask rlwinm 17,15 via bitfield clear (func_804CE140, FULL_MATCH)
 
-`monolib/src/effect/code_804CC2B8.cpp` func_804CE140 (us-804d22b4): retail `lhz r0,6(r3); rlwinm r0,r0,0,17,15; sth r0,6(r3)` — clears u16 bit 0x8000 with the WRAP mask 0xFFFF7FFF. The prior SOFT-CAP comment claimed MWCC "optimizes the wrapping mask to non-wrapping 0x7FFF (rlwinm 17,31)" and called it semantically equivalent — true, but the mask is **not** provably-from-`& ~0x8000`: a 17-compiler sweep (GC/1.3..Wii/1.7) × `u16 &= ~0x8000`, `& 0xFFFF7FFF`, `DECOMP_PPC_RLWINM`/`__rlwinm`, volatile reads, tmp-vs-direct, and cast variants ALL normalize to `rlwinm 17,31` (MWCC knows the lhz value's upper bits are zero and canonicalizes the mask).
+`monolib/src/effect/EffectScene.cpp` func_804CE140 (us-804d22b4): retail `lhz r0,6(r3); rlwinm r0,r0,0,17,15; sth r0,6(r3)` — clears u16 bit 0x8000 with the WRAP mask 0xFFFF7FFF. The prior SOFT-CAP comment claimed MWCC "optimizes the wrapping mask to non-wrapping 0x7FFF (rlwinm 17,31)" and called it semantically equivalent — true, but the mask is **not** provably-from-`& ~0x8000`: a 17-compiler sweep (GC/1.3..Wii/1.7) × `u16 &= ~0x8000`, `& 0xFFFF7FFF`, `DECOMP_PPC_RLWINM`/`__rlwinm`, volatile reads, tmp-vs-direct, and cast variants ALL normalize to `rlwinm 17,31` (MWCC knows the lhz value's upper bits are zero and canonicalizes the mask).
 
 **The working shape is a u16 bitfield clear** (same as `CScheduleFlags::b15` in code_804E36DC.cpp): `struct EffectSceneFlags { u16 b15 : 1; u16 : 15; };` then `((EffectSceneFlags*)&self->field_0x06)->b15 = 0;` → byte-exact `rlwinm r0,r0,0,17,15`. Bitfield clears bypass the mask canonicalization. 100.0% FULL_MATCH, no policy exception needed (no DECOMP_PPC_RLWINM).
 
@@ -2909,7 +2909,7 @@ Batch session matching pure-reg-swap CODE_MATCH targets with
 
 1. **3-float struct copy: FPR coloring follows the float LOCAL declaration
    order; load order follows the assignment order.** Retail pattern
-   (`monolib/src/lod/code_80468434.cpp` func_8046A280/A318, us-8046e250/
+   (`monolib/src/lod/LODObjectDraw.cpp` func_8046A280/A318, us-8046e250/
    us-8046e2e8):
    ```
    lfs f2, 8(rX); lfs f1, 4(rX); lfs f0, 0(rX);   ; loads DESCENDING
@@ -3313,7 +3313,7 @@ be the intended fix rather than externing the data.
 ## Float `>` compare: write the negated le form to get retail's cror merge (func_804D401C fix, Wii/1.1 -O4,p)
 - Symptom:   `if (f > lim)` on floats emitted a direct `fcmpu; bc 4,1` (ble skip) while retail emits `fcmpu; cror cr0[eq], cr0[lt], cr0[eq]; bc 12,2` (materialized le then beq)
 - Cause:     retail wrote the negation explicitly; MWCC only builds the cror merge when the expression is the negated form
-- Fix:       write the condition as NOT(f le lim) instead of f > lim — 35.1% to 74.3% in one change on func_804D401C (monolib/src/effect/code_804CC2B8), size went exact
+- Fix:       write the condition as NOT(f le lim) instead of f > lim — 35.1% to 74.3% in one change on func_804D401C (monolib/src/effect/EffectScene), size went exact
 - Result:    74.3% HIGH_MATCH (remaining residual is unrelated phi-copy placement)
 - Confidence: repo_proven
 - Applies to/a.k.a.: any float compare used as a branch condition; same family as the != 0 -O4,p/-O4,s lowering note. Try the De-Morgan/negated form first whenever a float branch shows cror on the compare result. SCOPE NOTE (CScnItemCamera/EFF8 negative result): the merge only appears when the compare runs on the plain value - if retail's branch follows a fneg of the compared value, the cror comes from elsewhere and negated-lt/ge rewrites are codegen-neutral
@@ -3361,7 +3361,7 @@ be the intended fix rather than externing the data.
 ## Magic-constant conversion helper: union store order sets the scratch colors (s16ToF_b0f0, Wii/1.1 -O4,p)
 - Symptom:   inline `(union){double,u32[2]}` helpers (0x43300000/exponent-trick s16-to-f32) emitted the magic-constant temp and the sign-xor temp with swapped scratch colors vs retail (lis r7/xoris r6 instead of lis r6/xoris r7)
 - Cause:     the helper wrote `c.w[0] = magic; c.w[1] = value;` — birth order of the two temps inside the inline expansion drives volatile coloring; the retail statement order is reversed
-- Fix:       write `c.w[1] = (u32)(s32)v ^ 0x80000000u;` FIRST, then `c.w[0] = 0x43300000u;` — cleared the swap and improved func_804CD9EC 24.1% to 28.9% (monolib/src/effect/code_804CC2B8)
+- Fix:       write `c.w[1] = (u32)(s32)v ^ 0x80000000u;` FIRST, then `c.w[0] = 0x43300000u;` — cleared the swap and improved func_804CD9EC 24.1% to 28.9% (monolib/src/effect/EffectScene)
 - Result:    28.9% and counting; residual is local stack-slot layout (union temps vs destination struct mirrored)
 - Confidence: repo_proven
 - Applies to/a.k.a.: all 0x43300000/2^52 conversion helpers (s16ToF/u16ToF/u8ToF/s32ToF families); check each helper's store order against retail's stw sequence before blaming declaration order at the call site
@@ -3393,7 +3393,7 @@ be the intended fix rather than externing the data.
 ## Absolute value: use the float-width builtin (__fabsf), never double __fabs, on f32 expressions (Wii/1.1 -O4,p)
 - Symptom:   `__fabs(f32expr)` emitted width-conversion sequences and wrong shapes; function was 12 bytes over with 121 structural mismatches
 - Cause:     `__fabs` is the double builtin — MWCC widens the f32 operand, applies the 64-bit fabs pattern, and narrows back; retail used single-precision absolute value
-- Fix:       use `__fabsf(expr)` for every f32 operand — func_804CDF20 went 2.2% to 22.8% in one change (monolib/src/effect/code_804CC2B8)
+- Fix:       use `__fabsf(expr)` for every f32 operand — func_804CDF20 went 2.2% to 22.8% in one change (monolib/src/effect/EffectScene)
 - Result:    22.8% STRUCTURAL (size delta shrank from exact to -12 pending PS-vector reconstruction of the distance block)
 - Confidence: repo_proven
 - Applies to/a.k.a.: any abs/fabs/negative-absolute on float math; audit all `__fabs(` uses when a function shows width-conversion noise around dominance/compare chains
@@ -4066,7 +4066,7 @@ diverge from what matched codegen naturally pools.
              at CPackItem and CDeviceClock that shrank strictly (A/B measured:
              −0x30 and −0x60 of stub waste respectively). No drop_text_symbols
              rules existed for any of these units. NOTE: a concurrent agent's
-             write restored UnkClass_8047E110.cpp mid-campaign — re-deleted
+             write restored CWalkGraph.cpp mid-campaign — re-deleted
              file-end FA lines only and re-verified (split spare grew
              0x36C→0x3D8) per the conflict protocol.
 

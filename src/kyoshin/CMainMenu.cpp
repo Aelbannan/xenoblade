@@ -40,7 +40,7 @@ CSysWinScenarioLog* SysWinLog_GetInstance();
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/work/CEventFile.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include <nw4r/lyt/lyt_layout.h>
 #include <nw4r/lyt/lyt_pane.h>
 #include <nw4r/math/math_types.h>

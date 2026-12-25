@@ -10,8 +10,8 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "monolib/util/FixStr.hpp"  // ml::FixStr<64> for Tok_FormatStr (matches IResInfo.hpp)
-#include "monolib/mpfsys/code_8047BB54.hpp"
-#include "monolib/scn/UnkClass_8047CD0C.hpp"
+#include "monolib/mpfsys/MpfMapPart.hpp"
+#include "monolib/scn/CWalkerSet.hpp"
 #include "kyoshin/cf/CfResInstPtr.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 namespace cf { class IResInfo; }

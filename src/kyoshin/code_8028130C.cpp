@@ -12,7 +12,7 @@
 
 #include "kyoshin/CSysWinScenarioLog.hpp"
 #include "kyoshin/code_8028130C.hpp"
-#include "kyoshin/cf/chain/UnkClass_8027AD70.hpp"
+#include "kyoshin/cf/chain/CChainActorPool.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/device/CFileHandle.hpp"

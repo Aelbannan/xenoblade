@@ -267,7 +267,7 @@ non-byte-identical body, owning-TU scope, demote-and-re-earn.)
 ### 5.2 Zero-score FULL_MATCH census: 159 rows (includes bucket-N's nine 0.0% nw4r rows)
 
 Top units: monolib/src/lod/LODMemMan 27 · nw4r/src/lyt/lyt_material 10 ·
-kyoshin/cf/CfHikariItemManager 8 · monolib/src/mpfsys/UnkClass_80471EC8 8 ·
+kyoshin/cf/CfHikariItemManager 8 · monolib/src/mpfsys/MpfDrawState 8 ·
 kyoshin/menu/CMenuTutorialList 7 · nw4r/src/snd/snd_SoundArchivePlayer 6 (5 in §3.5 + 1) ·
 nw4r/src/snd/snd_StrmPlayer 5 (4 in §3.5 + 1) · CVS_THREAD_VISION_TELL 4 · CGXCache 4 ·
 CMdlDynamics 4 · (remainder ≤3 per unit across nw4r g3d/lyt/monomlib scn — see

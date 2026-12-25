@@ -1,5 +1,5 @@
 
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/cf/CfSpawnPose.hpp"
@@ -21,7 +21,7 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/code_800B06A4.hpp"
-#include "monolib/scn/UnkClass_8047D2AC.hpp"
+#include "monolib/scn/CWalker.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 using cf::CtrlMovePC;

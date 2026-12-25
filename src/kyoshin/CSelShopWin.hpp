@@ -6,7 +6,7 @@
 #include "monolib/work.hpp"
 #include "monolib/lib.hpp"
 #include "monolib/device/CFileHandle.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include <nw4r/lyt/lyt_arcResourceAccessor.h>
 #include <nw4r/lyt/lyt_layout.h>
 #include <nw4r/lyt/lyt_pane.h>

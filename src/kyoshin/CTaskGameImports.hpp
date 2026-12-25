@@ -50,7 +50,7 @@ class CTaskGameCf; // task created by CTaskGame::moveStartMission (create__Q22cf
 void CTaskGame_closeStream();
 // cf::CTaskGameCf::startMode1New is a real member (declared in
 // kyoshin/cf/CTaskGameCf.hpp).
-// Sound-state reset helper (flat retail name; defined in code_80187F14.cpp).
+// Sound-state reset helper (flat retail name; defined in MenuSnd.cpp).
 // Retail CTaskGame_closeStream calls it behind the mFlags bit 0x80 gate.
 
 // NAND state-check helpers (NandQueueChk*, NandQueueReset, NandResetMode) are

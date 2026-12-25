@@ -97,6 +97,9 @@
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/core/CDrawGX.hpp": {},
+  "libs/monolib/include/monolib/core/CEffectPool.hpp": {
+   "c_style_ptr_cast": 1
+  },
   "libs/monolib/include/monolib/core/CException.hpp": {},
   "libs/monolib/include/monolib/core/CFontLayer.hpp": {},
   "libs/monolib/include/monolib/core/CLytBind.hpp": {},
@@ -136,9 +139,6 @@
   "libs/monolib/include/monolib/core/CViewRectDataCore.hpp": {},
   "libs/monolib/include/monolib/core/CViewRoot.hpp": {},
   "libs/monolib/include/monolib/core/ScheduleList.hpp": {},
-  "libs/monolib/include/monolib/core/code_804DEDA8.hpp": {
-   "c_style_ptr_cast": 1
-  },
   "libs/monolib/include/monolib/core/code_804F0258.hpp": {},
   "libs/monolib/include/monolib/device.hpp": {},
   "libs/monolib/include/monolib/device/CDevice.hpp": {},
@@ -201,6 +201,9 @@
   "libs/monolib/include/monolib/effect/code_804DB938.hpp": {},
   "libs/monolib/include/monolib/effect/code_804DD754.hpp": {},
   "libs/monolib/include/monolib/lib.hpp": {},
+  "libs/monolib/include/monolib/lib/CLayoutRegion.hpp": {
+   "void_ptr": 2
+  },
   "libs/monolib/include/monolib/lib/CLib.hpp": {},
   "libs/monolib/include/monolib/lib/CLibCri.hpp": {},
   "libs/monolib/include/monolib/lib/CLibCriMoviePlay.hpp": {},
@@ -217,10 +220,7 @@
    "void_ptr": 3
   },
   "libs/monolib/include/monolib/lib/CLibVM.hpp": {},
-  "libs/monolib/include/monolib/lib/UnkClass_8045F564.hpp": {
-   "void_ptr": 2
-  },
-  "libs/monolib/include/monolib/lib/UnkClass_80460C34.hpp": {
+  "libs/monolib/include/monolib/lib/zlib.hpp": {
    "extern_c_nonlbl_decl": 5,
    "void_ptr": 4
   },
@@ -228,15 +228,15 @@
   "libs/monolib/include/monolib/lod/CTaskLOD.hpp": {
    "void_ptr": 1
   },
+  "libs/monolib/include/monolib/lod/LODGXState.hpp": {},
+  "libs/monolib/include/monolib/lod/LODManager.hpp": {
+   "void_ptr": 1
+  },
   "libs/monolib/include/monolib/lod/LODMemMan.hpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 3
   },
-  "libs/monolib/include/monolib/lod/UnkClass_8046A530.hpp": {},
-  "libs/monolib/include/monolib/lod/UnkClass_8046D144.hpp": {
-   "void_ptr": 1
-  },
-  "libs/monolib/include/monolib/lod/code_804645CC.hpp": {},
+  "libs/monolib/include/monolib/lod/LODSwing.hpp": {},
   "libs/monolib/include/monolib/math.hpp": {},
   "libs/monolib/include/monolib/math/CAABB.hpp": {},
   "libs/monolib/include/monolib/math/CAttrTransform.hpp": {},
@@ -294,13 +294,13 @@
   "libs/monolib/include/monolib/mpfsys/MPFDrawMdlNoColor.hpp": {
    "void_ptr": 2
   },
-  "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp": {
+  "libs/monolib/include/monolib/mpfsys/MpfCullQuery.hpp": {},
+  "libs/monolib/include/monolib/mpfsys/MpfDrawState.hpp": {
    "reinterpret_cast": 2,
    "void_ptr": 1
   },
-  "libs/monolib/include/monolib/mpfsys/code_8047BB54.hpp": {},
-  "libs/monolib/include/monolib/mpfsys/code_8047C034.hpp": {},
-  "libs/monolib/include/monolib/mpfsys/code_8047CA88.hpp": {},
+  "libs/monolib/include/monolib/mpfsys/MpfLayerDrawer.hpp": {},
+  "libs/monolib/include/monolib/mpfsys/MpfMapPart.hpp": {},
   "libs/monolib/include/monolib/nand/CNBanner.hpp": {},
   "libs/monolib/include/monolib/nand/CNReqtask.hpp": {
    "void_ptr": 4
@@ -342,6 +342,7 @@
   "libs/monolib/include/monolib/scn/CScnBloom.hpp": {},
   "libs/monolib/include/monolib/scn/CScnBloomBase.hpp": {},
   "libs/monolib/include/monolib/scn/CScnBloomView.hpp": {},
+  "libs/monolib/include/monolib/scn/CScnEnvLgtData.hpp": {},
   "libs/monolib/include/monolib/scn/CScnEnvLgtWork.hpp": {},
   "libs/monolib/include/monolib/scn/CScnFadeMan.hpp": {},
   "libs/monolib/include/monolib/scn/CScnFilter.hpp": {},
@@ -369,24 +370,23 @@
   "libs/monolib/include/monolib/scn/CVirtualLightObj.hpp": {},
   "libs/monolib/include/monolib/scn/CVirtualLightPoint.hpp": {},
   "libs/monolib/include/monolib/scn/CVirtualLightSpot.hpp": {},
+  "libs/monolib/include/monolib/scn/CWalkGraph.hpp": {},
+  "libs/monolib/include/monolib/scn/CWalker.hpp": {},
+  "libs/monolib/include/monolib/scn/CWalkerSet.hpp": {},
   "libs/monolib/include/monolib/scn/ExtendedTexObj.hpp": {},
   "libs/monolib/include/monolib/scn/ICulling.hpp": {},
   "libs/monolib/include/monolib/scn/IScnItemModelCallback.hpp": {},
   "libs/monolib/include/monolib/scn/IScnRender.hpp": {},
+  "libs/monolib/include/monolib/scn/ScnColi.hpp": {},
+  "libs/monolib/include/monolib/scn/ScnColiHits.hpp": {},
   "libs/monolib/include/monolib/scn/ScnIdFile.hpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 1
   },
-  "libs/monolib/include/monolib/scn/ScnResWork.hpp": {},
-  "libs/monolib/include/monolib/scn/UnkClass_8047CD0C.hpp": {},
-  "libs/monolib/include/monolib/scn/UnkClass_8047D2AC.hpp": {},
-  "libs/monolib/include/monolib/scn/UnkClass_8047E110.hpp": {},
   "libs/monolib/include/monolib/scn/code_8049F680.hpp": {},
   "libs/monolib/include/monolib/scn/code_804BC9EC.hpp": {
    "void_ptr": 1
   },
-  "libs/monolib/include/monolib/scn/code_804BD8E8.hpp": {},
-  "libs/monolib/include/monolib/scn/code_804BF59C.hpp": {},
   "libs/monolib/include/monolib/util.hpp": {},
   "libs/monolib/include/monolib/util/BoolUtils.hpp": {},
   "libs/monolib/include/monolib/util/CChildListNode.hpp": {},
@@ -503,11 +503,19 @@
    "void_ptr": 1
   },
   "libs/monolib/src/core/CDrawGX.cpp": {},
+  "libs/monolib/src/core/CEffectPool.cpp": {
+   "c_style_prim_ptr_cast": 6,
+   "c_style_ptr_cast": 7,
+   "pseudo_member": 2,
+   "ptr_to_int_cast": 1,
+   "void_ptr": 1
+  },
   "libs/monolib/src/core/CException.cpp": {
    "ptr_to_int_cast": 4,
    "reinterpret_cast": 2
   },
   "libs/monolib/src/core/CFontLayer.cpp": {},
+  "libs/monolib/src/core/CLytBind.cpp": {},
   "libs/monolib/src/core/CPadManager.cpp": {
    "void_ptr": 2
   },
@@ -550,14 +558,6 @@
   "libs/monolib/src/core/ScheduleList.cpp": {
    "void_ptr": 2
   },
-  "libs/monolib/src/core/code_804DEDA8.cpp": {
-   "c_style_prim_ptr_cast": 6,
-   "c_style_ptr_cast": 7,
-   "pseudo_member": 2,
-   "ptr_to_int_cast": 1,
-   "void_ptr": 1
-  },
-  "libs/monolib/src/core/code_804EE558.cpp": {},
   "libs/monolib/src/core/code_804F0258.cpp": {
    "reinterpret_cast": 1
   },
@@ -620,27 +620,28 @@
    "void_ptr": 1
   },
   "libs/monolib/src/effect/CETrailLight.cpp": {},
+  "libs/monolib/src/effect/CEffectObj.cpp": {
+   "c_style_prim_ptr_cast": 1,
+   "c_style_ptr_cast": 7
+  },
+  "libs/monolib/src/effect/EffectNode.cpp": {},
   "libs/monolib/src/effect/EffectRoot.cpp": {
    "c_style_prim_ptr_cast": 1,
    "void_ptr": 3
   },
-  "libs/monolib/src/effect/Unknown1.cpp": {},
-  "libs/monolib/src/effect/code_804C8684.cpp": {},
-  "libs/monolib/src/effect/code_804C8718.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 7
-  },
-  "libs/monolib/src/effect/code_804CC2B8.cpp": {
+  "libs/monolib/src/effect/EffectScene.cpp": {
    "c_style_ptr_cast": 2,
    "ptr_pun_deref": 2
   },
-  "libs/monolib/src/effect/code_804D3F60.cpp": {},
+  "libs/monolib/src/effect/Unknown1.cpp": {},
+  "libs/monolib/src/effect/code_804C8684.cpp": {},
   "libs/monolib/src/effect/code_804D854C.cpp": {},
   "libs/monolib/src/effect/code_804D8B28.cpp": {},
   "libs/monolib/src/effect/code_804D9274.cpp": {},
   "libs/monolib/src/effect/code_804D9364.cpp": {},
   "libs/monolib/src/effect/code_804DB938.cpp": {},
   "libs/monolib/src/effect/code_804DD754.cpp": {},
+  "libs/monolib/src/lib/CLayoutRegionScope.cpp": {},
   "libs/monolib/src/lib/CLib.cpp": {},
   "libs/monolib/src/lib/CLibCri.cpp": {
    "void_ptr": 2
@@ -669,12 +670,14 @@
   "libs/monolib/src/lib/CLibVM.cpp": {
    "extern_cpp_decl": 2
   },
-  "libs/monolib/src/lib/Class_8045F858.cpp": {},
-  "libs/monolib/src/lib/UnkClass_80460308.cpp": {
-   "extern_c_nonlbl_decl": 2,
+  "libs/monolib/src/lib/adler32.cpp": {
+   "extern_c_nonlbl_decl": 1
+  },
+  "libs/monolib/src/lib/inffast.cpp": {
+   "extern_c_nonlbl_decl": 1,
    "goto_count": 2
   },
-  "libs/monolib/src/lib/UnkClass_80460C34.cpp": {
+  "libs/monolib/src/lib/inflate.cpp": {
    "c_style_ptr_cast": 1,
    "goto_count": 7
   },
@@ -685,28 +688,28 @@
   "libs/monolib/src/lod/CTaskLOD.cpp": {
    "void_ptr": 1
   },
+  "libs/monolib/src/lod/LODElemDraw.cpp": {
+   "extern_cpp_decl": 1
+  },
+  "libs/monolib/src/lod/LODGXState.cpp": {
+   "void_ptr": 2
+  },
   "libs/monolib/src/lod/LODMemMan.cpp": {
    "c_style_prim_ptr_cast": 5,
    "c_style_ptr_cast": 6,
    "reg_local": 4,
    "void_ptr": 1
   },
-  "libs/monolib/src/lod/UnkClass_8046368C.cpp": {
-   "extern_cpp_decl": 1
-  },
-  "libs/monolib/src/lod/code_804645CC.cpp": {
-   "void_ptr": 2
-  },
-  "libs/monolib/src/lod/code_8046765C.cpp": {},
-  "libs/monolib/src/lod/code_80468434.cpp": {
+  "libs/monolib/src/lod/LODObjectDraw.cpp": {
    "c_style_prim_ptr_cast": 12,
    "c_style_ptr_cast": 12
   },
-  "libs/monolib/src/lod/code_8046859C.cpp": {},
-  "libs/monolib/src/lod/code_80468B54.cpp": {},
-  "libs/monolib/src/lod/code_8046A530.cpp": {
+  "libs/monolib/src/lod/LODSwing.cpp": {
    "reg_local": 1
   },
+  "libs/monolib/src/lod/code_8046765C.cpp": {},
+  "libs/monolib/src/lod/code_8046859C.cpp": {},
+  "libs/monolib/src/lod/code_80468B54.cpp": {},
   "libs/monolib/src/lod/code_80471450.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 6
@@ -743,26 +746,26 @@
    "void_ptr": 4
   },
   "libs/monolib/src/mpfsys/MPFDrawMdlNoColor.cpp": {},
-  "libs/monolib/src/mpfsys/UnkClass_80471EC8.cpp": {
+  "libs/monolib/src/mpfsys/MpfCullQuery.cpp": {},
+  "libs/monolib/src/mpfsys/MpfDrawState.cpp": {
    "c_style_prim_ptr_cast": 5,
    "c_style_ptr_cast": 4,
    "extern_cpp_decl": 3
+  },
+  "libs/monolib/src/mpfsys/MpfLayerDrawer.cpp": {
+   "c_style_prim_ptr_cast": 1,
+   "c_style_ptr_cast": 1,
+   "extern_cpp_decl": 2
+  },
+  "libs/monolib/src/mpfsys/MpfMapPart.cpp": {
+   "c_style_prim_ptr_cast": 4,
+   "c_style_ptr_cast": 2
   },
   "libs/monolib/src/mpfsys/code_804774D0.cpp": {
    "c_style_prim_ptr_cast": 2,
    "c_style_ptr_cast": 1,
    "void_ptr": 3
   },
-  "libs/monolib/src/mpfsys/code_8047BB54.cpp": {
-   "c_style_prim_ptr_cast": 4,
-   "c_style_ptr_cast": 2
-  },
-  "libs/monolib/src/mpfsys/code_8047C034.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 1,
-   "extern_cpp_decl": 2
-  },
-  "libs/monolib/src/mpfsys/code_8047CA88.cpp": {},
   "libs/monolib/src/nand/CNBanner.cpp": {
    "reinterpret_cast": 4
   },
@@ -825,6 +828,7 @@
    "c_style_ptr_cast": 2,
    "ptr_to_int_cast": 1
   },
+  "libs/monolib/src/scn/CScnChrAnm.cpp": {},
   "libs/monolib/src/scn/CScnEffectActNw4r.cpp": {
    "reinterpret_cast": 1
   },
@@ -837,6 +841,7 @@
    "reg_local": 1,
    "void_ptr": 1
   },
+  "libs/monolib/src/scn/CScnEnvLgtData.cpp": {},
   "libs/monolib/src/scn/CScnEnvLgtWork.cpp": {
    "reinterpret_cast": 2
   },
@@ -902,23 +907,26 @@
   "libs/monolib/src/scn/CScnVirtualLight.cpp": {
    "c_style_ptr_cast": 1
   },
-  "libs/monolib/src/scn/CScn_80496B0C.cpp": {},
   "libs/monolib/src/scn/CVirtualLightAmb.cpp": {},
   "libs/monolib/src/scn/CVirtualLightDir.cpp": {},
   "libs/monolib/src/scn/CVirtualLightObj.cpp": {},
-  "libs/monolib/src/scn/CWalkerPool.cpp": {
-   "c_style_prim_ptr_cast": 3
-  },
-  "libs/monolib/src/scn/UnkClass_8047CD0C.cpp": {
-   "c_style_ptr_cast": 1
-  },
-  "libs/monolib/src/scn/UnkClass_8047E110.cpp": {
+  "libs/monolib/src/scn/CWalkGraph.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 6,
    "ptr_to_int_cast": 8,
    "reg_local": 1
   },
-  "libs/monolib/src/scn/code_8047D2AC.cpp": {},
+  "libs/monolib/src/scn/CWalker.cpp": {},
+  "libs/monolib/src/scn/CWalkerPool.cpp": {
+   "c_style_prim_ptr_cast": 3
+  },
+  "libs/monolib/src/scn/CWalkerSet.cpp": {
+   "c_style_ptr_cast": 1
+  },
+  "libs/monolib/src/scn/ScnColi.cpp": {},
+  "libs/monolib/src/scn/ScnColiHits.cpp": {
+   "ptr_arith": 1
+  },
   "libs/monolib/src/scn/code_8049431C.cpp": {
    "ptr_to_int_cast": 2
   },
@@ -928,11 +936,6 @@
    "c_style_ptr_cast": 5,
    "void_ptr": 1
   },
-  "libs/monolib/src/scn/code_804BD8E8.cpp": {},
-  "libs/monolib/src/scn/code_804BE62C.cpp": {
-   "ptr_arith": 1
-  },
-  "libs/monolib/src/scn/code_804BF59C.cpp": {},
   "libs/monolib/src/util/CChildListNode.cpp": {},
   "libs/monolib/src/util/CDoubleListNode.cpp": {},
   "libs/monolib/src/util/CErrorWii.cpp": {
@@ -1980,6 +1983,9 @@
    "extern_cpp_decl": 1
   },
   "src/kyoshin/cf/CfTime.hpp": {},
+  "src/kyoshin/cf/CfWeather.cpp": {
+   "void_ptr": 1
+  },
   "src/kyoshin/cf/CfWeather.hpp": {},
   "src/kyoshin/cf/CtrlAct.cpp": {},
   "src/kyoshin/cf/CtrlAct.hpp": {},
@@ -2059,6 +2065,8 @@
   "src/kyoshin/cf/chain/CChainActorListImports.hpp": {},
   "src/kyoshin/cf/chain/CChainActorPc.cpp": {},
   "src/kyoshin/cf/chain/CChainActorPc.hpp": {},
+  "src/kyoshin/cf/chain/CChainActorPool.cpp": {},
+  "src/kyoshin/cf/chain/CChainActorPool.hpp": {},
   "src/kyoshin/cf/chain/CChainApi.hpp": {},
   "src/kyoshin/cf/chain/CChainBattleObj.hpp": {},
   "src/kyoshin/cf/chain/CChainChance.cpp": {},
@@ -2080,8 +2088,6 @@
   "src/kyoshin/cf/chain/CChainTimer.cpp": {},
   "src/kyoshin/cf/chain/CChainTimer.hpp": {},
   "src/kyoshin/cf/chain/CChainVoice.cpp": {},
-  "src/kyoshin/cf/chain/UnkClass_8027AD70.cpp": {},
-  "src/kyoshin/cf/chain/UnkClass_8027AD70.hpp": {},
   "src/kyoshin/cf/code_8009D2CC.cpp": {
    "pseudo_member": 6,
    "void_ptr": 6
@@ -2091,9 +2097,6 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/code_800F42AC.hpp": {},
-  "src/kyoshin/cf/code_8016F2E0.cpp": {
-   "void_ptr": 1
-  },
   "src/kyoshin/cf/code_8018F8D8.cpp": {
    "reinterpret_cast": 1
   },
@@ -2670,9 +2673,9 @@
    "void_ptr": 1
   },
   "src/kyoshin/menu/CMenuZeal.hpp": {},
-  "src/kyoshin/menu/MenuSndApi.hpp": {},
+  "src/kyoshin/menu/MenuSnd.cpp": {},
+  "src/kyoshin/menu/MenuSnd.hpp": {},
   "src/kyoshin/menu/PcCursorState.hpp": {},
-  "src/kyoshin/menu/code_80187F14.cpp": {},
   "src/kyoshin/menu/code_8018C5FC.cpp": {},
   "src/kyoshin/menu/code_8018C5FC.hpp": {},
   "src/kyoshin/menu/code_802ADB08.cpp": {},
@@ -2907,7 +2910,7 @@
    "reason": "raised by: 367eb3e19 2026-11-19 +7 (Checkpoint 4: identity sweeps, nw4r snd layout, CriWare .bss objects, ) (see the 2026-12-13 re-baseline entry)"
   },
   {
-   "tu": "libs/monolib/src/core/code_804DEDA8.cpp",
+   "tu": "libs/monolib/src/core/CEffectPool.cpp",
    "metric": "extern_c_nonlbl_decl",
    "from": 13,
    "to": 16,
@@ -2915,7 +2918,7 @@
    "reason": "raised by: 367eb3e19 2026-11-19 +9 (Checkpoint 4: identity sweeps, nw4r snd layout, CriWare .bss objects, ) (see the 2026-12-13 re-baseline entry)"
   },
   {
-   "tu": "libs/monolib/src/core/code_804DEDA8.cpp",
+   "tu": "libs/monolib/src/core/CEffectPool.cpp",
    "metric": "extern_c_nonlbl_def",
    "from": 13,
    "to": 28,
@@ -2947,7 +2950,7 @@
    "reason": "CDeviceFont::createFontInfo real retail signature takes (u32 id, void* pData) matching the hidden caller args; the void* payload is opaque font file data consumed by CDeviceFontInfoExt::create."
   },
   {
-   "tu": "libs/monolib/src/effect/code_804C8718.cpp",
+   "tu": "libs/monolib/src/effect/CEffectObj.cpp",
    "metric": "extern_c_nonlbl_def",
    "from": 5,
    "to": 19,
@@ -2963,7 +2966,7 @@
    "reason": "raised by: 2c2c653df 2026-11-23 +1 (Checkpoint 21: land gate in repo + batches 52-127 (wave-1 cheap-agent ) (see the 2026-12-13 re-baseline entry)"
   },
   {
-   "tu": "libs/monolib/src/lod/UnkClass_8046368C.cpp",
+   "tu": "libs/monolib/src/lod/LODElemDraw.cpp",
    "metric": "extern_c_nonlbl_def",
    "from": 7,
    "to": 8,
@@ -2971,7 +2974,7 @@
    "reason": "raised by: d398665d6 2026-11-20 +1 (Checkpoint 10: hy4 wave j + pilot \u2014 +410 functions at 100% (15,110/19,) (see the 2026-12-13 re-baseline entry)"
   },
   {
-   "tu": "libs/monolib/src/lod/code_804645CC.cpp",
+   "tu": "libs/monolib/src/lod/LODGXState.cpp",
    "metric": "extern_c_nonlbl_def",
    "from": 1,
    "to": 3,
@@ -2979,7 +2982,7 @@
    "reason": "raised by: dbdb4ae5f 2026-12-11 +2 (LOD: merge UnkClass_80466348 into code_804645CC (one retail TU: shared) (see the 2026-12-13 re-baseline entry)"
   },
   {
-   "tu": "libs/monolib/src/lod/code_80468434.cpp",
+   "tu": "libs/monolib/src/lod/LODObjectDraw.cpp",
    "metric": "extern_c_nonlbl_def",
    "from": 1,
    "to": 2,
@@ -3115,7 +3118,7 @@
    "reason": "raised by: 7a394c2fa 2026-11-29 +2 (Checkpoint 27: P0 unpaired-function sweep (tools/coop/fix_unpaired.py)) (see the 2026-12-13 re-baseline entry)"
   },
   {
-   "tu": "libs/monolib/src/scn/code_804BF59C.cpp",
+   "tu": "libs/monolib/src/scn/CScnEnvLgtData.cpp",
    "metric": "extern_c_nonlbl_decl",
    "from": 0,
    "to": 2,
@@ -4227,7 +4230,7 @@
    "reason": "premangled pushScissorRects__9CViewRootFPvPv definition replaced by the real CViewRoot member; retail callers pass the first scissor rect as this (r3), so the body views this through one void* until the rect type and callers are typed"
   },
   {
-   "tu": "libs/monolib/include/monolib/core/code_804DEDA8.hpp",
+   "tu": "libs/monolib/include/monolib/core/CEffectPool.hpp",
    "metric": "void_ptr",
    "from": 0,
    "to": 1,
@@ -4251,7 +4254,7 @@
    "reason": "SchedRes_FindValueByKey now takes typed CResEntry*; field_0x0c is still a void* member, so the call site casts"
   },
   {
-   "tu": "libs/monolib/src/core/code_804DEDA8.cpp",
+   "tu": "libs/monolib/src/core/CEffectPool.cpp",
    "metric": "c_style_prim_ptr_cast",
    "from": 84,
    "to": 85,
@@ -4259,7 +4262,7 @@
    "reason": "extern C sched pool definitions moved to typed C++ (extC 42->29); one byte-pointer cast at a typed boundary"
   },
   {
-   "tu": "libs/monolib/src/effect/code_804CC2B8.cpp",
+   "tu": "libs/monolib/src/effect/EffectScene.cpp",
    "metric": "c_style_ptr_cast",
    "from": 89,
    "to": 92,
@@ -4368,7 +4371,7 @@
    "from": 4,
    "to": 10,
    "date": "2026-12-20",
-   "reason": "EffectNode pseudo-members memberized: their declarations (and still-untyped anim/source params) moved from code_804CC2B8/code_804D3F60 into the class; the .cpp files lost 23 void* lines and gained 13"
+   "reason": "EffectNode pseudo-members memberized: their declarations (and still-untyped anim/source params) moved from code_804CC2B8/EffectNode into the class; the .cpp files lost 23 void* lines and gained 13"
   },
   {
    "tu": "libs/monolib/include/monolib/effect/EffectScene.hpp",
@@ -4411,7 +4414,7 @@
    "reason": "w2 helper hub cleanup moved existing extern \"C\" declarations out of CfGameManager.hpp into their owner header (hub count fell by more); converting their definitions to C++ linkage is queued"
   },
   {
-   "tu": "libs/monolib/src/effect/code_804CC2B8.cpp",
+   "tu": "libs/monolib/src/effect/EffectScene.cpp",
    "metric": "c_style_ptr_cast",
    "from": 92,
    "to": 93,
@@ -4523,7 +4526,7 @@
    "reason": "extern \"C\" {} import block dissolved: data externs reclassified as plain C++ externs (extern \"C\" total fell by more in the same file)"
   },
   {
-   "tu": "src/kyoshin/menu/MenuSndApi.hpp",
+   "tu": "src/kyoshin/menu/MenuSnd.hpp",
    "metric": "extern_c_nonlbl_decl",
    "from": 0,
    "to": 2,
@@ -4563,7 +4566,7 @@
    "reason": "CUM7: coli/sched/mpf helpers memberized with typed params; untyped caller views pass (u8*)/(f32*) data blocks explicitly; view typing queued"
   },
   {
-   "tu": "libs/monolib/src/effect/code_804C8718.cpp",
+   "tu": "libs/monolib/src/effect/CEffectObj.cpp",
    "metric": "c_style_prim_ptr_cast",
    "from": 38,
    "to": 46,
@@ -4571,7 +4574,7 @@
    "reason": "CUM7: coli/sched/mpf helpers memberized with typed params; untyped caller views pass (u8*)/(f32*) data blocks explicitly; view typing queued"
   },
   {
-   "tu": "libs/monolib/src/effect/code_804C8718.cpp",
+   "tu": "libs/monolib/src/effect/CEffectObj.cpp",
    "metric": "c_style_ptr_cast",
    "from": 35,
    "to": 97,
@@ -4579,7 +4582,7 @@
    "reason": "CUM7: SchedAnim_*/coli helpers memberized (pseudo_member gone); callers on the untyped EffObject/node views now cast to the owner class at the call; typing EffObject anim-item sub-regions queued for the monolib batch"
   },
   {
-   "tu": "libs/monolib/src/effect/code_804CC2B8.cpp",
+   "tu": "libs/monolib/src/effect/EffectScene.cpp",
    "metric": "c_style_ptr_cast",
    "from": 93,
    "to": 101,
@@ -4731,7 +4734,7 @@
    "reason": "W4R2: loaded file buffer member, retail-faithful floor"
   },
   {
-   "tu": "libs/monolib/include/monolib/core/code_804DEDA8.hpp",
+   "tu": "libs/monolib/include/monolib/core/CEffectPool.hpp",
    "metric": "void_ptr",
    "from": 0,
    "to": 3,
@@ -4747,7 +4750,7 @@
    "reason": "W4MONO2: EffSched_LookupA/B / EffRoot_AddSchedReq take the opaque schedule-resource key retyped u32 to void* (callers pass 0 or a resource address, not an instance), removes int<->ptr casts"
   },
   {
-   "tu": "libs/monolib/src/core/code_804DEDA8.cpp",
+   "tu": "libs/monolib/src/core/CEffectPool.cpp",
    "metric": "c_style_ptr_cast",
    "from": 51,
    "to": 53,
@@ -4755,7 +4758,7 @@
    "reason": "W4MONO2: key casts at the two SchedRes callers inside the TU after the u32->void* key retype"
   },
   {
-   "tu": "libs/monolib/src/core/code_804DEDA8.cpp",
+   "tu": "libs/monolib/src/core/CEffectPool.cpp",
    "metric": "pseudo_member",
    "from": 0,
    "to": 2,
@@ -4763,7 +4766,7 @@
    "reason": "W4MONO2: SchedRes_FindOrClaim/ReleaseEntries take an opaque resource key, not an instance (land-gate allowance)"
   },
   {
-   "tu": "libs/monolib/src/core/code_804DEDA8.cpp",
+   "tu": "libs/monolib/src/core/CEffectPool.cpp",
    "metric": "void_ptr",
    "from": 8,
    "to": 10,
@@ -4771,7 +4774,7 @@
    "reason": "W4MONO2: opaque schedule-resource key retyped u32 to void* (callers pass 0 or a resource address, not an instance), removes int<->ptr casts"
   },
   {
-   "tu": "libs/monolib/src/effect/code_804CC2B8.cpp",
+   "tu": "libs/monolib/src/effect/EffectScene.cpp",
    "metric": "c_style_ptr_cast",
    "from": 64,
    "to": 65,
@@ -4915,7 +4918,7 @@
    "reason": "W4CFEVT+CORE2C: canonical CItemBlockApi/CfMapMineManager declarations now take real types, so callers holding CItemExt/u32 views cast at the call (moved from callee); the CItemData/CItemExt fold into CItem.hpp is queued for cfevt round 2"
   },
   {
-   "tu": "src/kyoshin/menu/MenuSndApi.hpp",
+   "tu": "src/kyoshin/menu/MenuSnd.hpp",
    "metric": "extern_c_nonlbl_decl",
    "from": 2,
    "to": 5,
@@ -4987,7 +4990,7 @@
    "reason": "W4MONO4: CLytBind is one real type; CETrail byte-flag reads moved here from the deleted anonymous CLytBind copy (net drop in code_804EE558)"
   },
   {
-   "tu": "libs/monolib/src/effect/code_804C8718.cpp",
+   "tu": "libs/monolib/src/effect/CEffectObj.cpp",
    "metric": "c_style_prim_ptr_cast",
    "from": 6,
    "to": 8,
@@ -4995,7 +4998,7 @@
    "reason": "W4MONO4: casts moved to callers after code_804F0258 helpers got C++ linkage and typed params (code_804F0258 void* 13->5, extC 47->4)"
   },
   {
-   "tu": "libs/monolib/src/effect/code_804CC2B8.cpp",
+   "tu": "libs/monolib/src/effect/EffectScene.cpp",
    "metric": "c_style_prim_ptr_cast",
    "from": 6,
    "to": 7,
@@ -5051,7 +5054,7 @@
    "reason": "W4CFEVT2: two VecMath_* C declarations moved into their owner header (net -37 in CfCamEvent)"
   },
   {
-   "tu": "src/kyoshin/menu/MenuSndApi.hpp",
+   "tu": "src/kyoshin/menu/MenuSnd.hpp",
    "metric": "extern_c_nonlbl_decl",
    "from": 5,
    "to": 7,
@@ -5083,7 +5086,7 @@
    "reason": "class2 .sdata2 pool restore (commit 1bc52e935): one extern const float names a retail pool constant that another TU defines, to keep the .sdata2 order; reviewed at the hub-typing checkpoint"
   },
   {
-   "tu": "libs/monolib/src/lod/UnkClass_8046368C.cpp",
+   "tu": "libs/monolib/src/lod/LODElemDraw.cpp",
    "metric": "extern_cpp_decl",
    "from": 0,
    "to": 4,
@@ -5203,7 +5206,7 @@
    "reason": "MONO-04: LODMemManLayout view removed; the pair-table out-param (u8**)&mPairs now matches its sibling (u8**)&field_0x4 argument of the same allocator call (net cast count down)"
   },
   {
-   "tu": "libs/monolib/src/core/code_804DEDA8.cpp",
+   "tu": "libs/monolib/src/core/CEffectPool.cpp",
    "metric": "c_style_ptr_cast",
    "from": 16,
    "to": 17,
@@ -5491,7 +5494,7 @@
    "reason": "MONO-65: LOD cache file image resolves its tables from header offsets (retail offset-table parse); named casts replace C casts"
   },
   {
-   "tu": "libs/monolib/src/lod/code_80468434.cpp",
+   "tu": "libs/monolib/src/lod/LODObjectDraw.cpp",
    "metric": "reinterpret_cast",
    "from": 0,
    "to": 12,
@@ -5499,7 +5502,7 @@
    "reason": "MONO-65: variable-length LOD stream command records (stride 0x2c + header) advanced by byte offset as retail; named casts replace C casts"
   },
   {
-   "tu": "libs/monolib/src/lod/code_80468434.cpp",
+   "tu": "libs/monolib/src/lod/LODObjectDraw.cpp",
    "metric": "ptr_arith",
    "from": 15,
    "to": 18,
@@ -5707,7 +5710,7 @@
    "reason": "getFldMapList() must return void* (the type the Bdat calls take): retail's load order in bdatLookupRes and bdatSetResRow needs that conversion, and an accessor returning BdatHeader* does not match"
   },
   {
-   "tu": "libs/monolib/include/monolib/core/code_804DEDA8.hpp",
+   "tu": "libs/monolib/include/monolib/core/CEffectPool.hpp",
    "metric": "void_ptr",
    "from": 3,
    "to": 4,
@@ -6115,7 +6118,7 @@
    "reason": "the CMat34 constructor declaration moved here from code_804CC2B8.hpp, it goes away when code_804CC2B8 and UnkClass_8046368C use real CMat34 objects"
   },
   {
-   "tu": "libs/monolib/src/lod/code_80468434.cpp",
+   "tu": "libs/monolib/src/lod/LODObjectDraw.cpp",
    "metric": "c_style_ptr_cast",
    "from": 13,
    "to": 14,
@@ -6227,7 +6230,7 @@
    "reason": "the map descriptor stores the offset of the word that locates the texcoord array, so one read goes through a descriptor-relative address"
   },
   {
-   "tu": "libs/monolib/src/mpfsys/code_8047CA88.cpp",
+   "tu": "libs/monolib/src/mpfsys/MpfCullQuery.cpp",
    "metric": "c_style_ptr_cast",
    "from": 2,
    "to": 3,
@@ -6379,7 +6382,7 @@
    "reason": "clear moved from CfGameManager.cpp into the class, body unchanged, retail has its copy where an inline member stands"
   },
   {
-   "tu": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
+   "tu": "libs/monolib/include/monolib/mpfsys/MpfDrawState.hpp",
    "metric": "void_ptr",
    "from": 0,
    "to": 1,
@@ -6531,7 +6534,7 @@
    "reason": "handleCriError has the signature of the CRI error callback, the cast at ADXM_SetCbErr is gone"
   },
   {
-   "tu": "libs/monolib/include/monolib/core/code_804DEDA8.hpp",
+   "tu": "libs/monolib/include/monolib/core/CEffectPool.hpp",
    "metric": "c_style_ptr_cast",
    "from": 0,
    "to": 1,
@@ -6539,7 +6542,7 @@
    "reason": "init() of the schedule pool moved from the source file into the class"
   },
   {
-   "tu": "libs/monolib/src/core/code_804DEDA8.cpp",
+   "tu": "libs/monolib/src/core/CEffectPool.cpp",
    "metric": "ptr_to_int_cast",
    "from": 0,
    "to": 1,
@@ -6547,7 +6550,7 @@
    "reason": "the cast moved here from its caller in EffectRoot.cpp, the pool functions return the integer arena cursor"
   },
   {
-   "tu": "libs/monolib/src/scn/UnkClass_8047CD0C.cpp",
+   "tu": "libs/monolib/src/scn/CWalkerSet.cpp",
    "metric": "c_style_prim_ptr_cast",
    "from": 2,
    "to": 3,
@@ -6555,7 +6558,7 @@
    "reason": "the block behind the walk nodes is typed u16*, was u32"
   },
   {
-   "tu": "libs/monolib/include/monolib/lib/UnkClass_8045F564.hpp",
+   "tu": "libs/monolib/include/monolib/lib/CLayoutRegion.hpp",
    "metric": "void_ptr",
    "from": 0,
    "to": 2,
@@ -6635,7 +6638,7 @@
    "reason": "same two getData<T>"
   },
   {
-   "tu": "libs/monolib/include/monolib/lod/UnkClass_8046D144.hpp",
+   "tu": "libs/monolib/include/monolib/lod/LODManager.hpp",
    "metric": "void_ptr",
    "from": 0,
    "to": 1,
@@ -6643,7 +6646,7 @@
    "reason": "initSceneGroup takes the raw model file and passes it to nw4r's ResFile, which takes void*"
   },
   {
-   "tu": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
+   "tu": "libs/monolib/include/monolib/mpfsys/MpfDrawState.hpp",
    "metric": "reinterpret_cast",
    "from": 0,
    "to": 2,
@@ -6651,7 +6654,7 @@
    "reason": "UnkDesc8047BB54::getData<T>(offset); replaces the casts at every caller"
   },
   {
-   "tu": "libs/monolib/src/lod/code_80468434.cpp",
+   "tu": "libs/monolib/src/lod/LODObjectDraw.cpp",
    "metric": "c_style_ptr_cast",
    "from": 10,
    "to": 12,
@@ -6659,7 +6662,7 @@
    "reason": "the next command of a file stream, its size is written out in each of the six draw functions; the ten reinterpret_cast of this file are gone"
   },
   {
-   "tu": "libs/monolib/src/lod/code_80468434.cpp",
+   "tu": "libs/monolib/src/lod/LODObjectDraw.cpp",
    "metric": "c_style_prim_ptr_cast",
    "from": 11,
    "to": 12,
@@ -6667,7 +6670,7 @@
    "reason": "same lines"
   },
   {
-   "tu": "libs/monolib/src/mpfsys/code_8047BB54.cpp",
+   "tu": "libs/monolib/src/mpfsys/MpfMapPart.cpp",
    "metric": "c_style_prim_ptr_cast",
    "from": 3,
    "to": 4,
@@ -6787,7 +6790,7 @@
    "reason": "allocCommand has a local `void* cmd`, so that it can use push_back of the list instead of a copy of it"
   },
   {
-   "tu": "libs/monolib/src/effect/code_804C8718.cpp",
+   "tu": "libs/monolib/src/effect/CEffectObj.cpp",
    "metric": "c_style_prim_ptr_cast",
    "from": 5,
    "to": 6,
@@ -6795,7 +6798,7 @@
    "reason": "one byte base for the file-relative offsets of an effect entry (EffEmitterOffsets, EffNodeOffsets)"
   },
   {
-   "tu": "libs/monolib/src/lib/UnkClass_80460C34.cpp",
+   "tu": "libs/monolib/src/lib/inflate.cpp",
    "metric": "c_style_ptr_cast",
    "from": 0,
    "to": 1,
@@ -6843,7 +6846,7 @@
    "reason": "getColorBlendMode, the same cast as a member of the owner (one inline level: EffFxPushPolyPass)"
   },
   {
-   "tu": "libs/monolib/src/effect/code_804C8718.cpp",
+   "tu": "libs/monolib/src/effect/CEffectObj.cpp",
    "metric": "c_style_ptr_cast",
    "from": 5,
    "to": 7,
@@ -6851,7 +6854,7 @@
    "reason": "mExtOffset and mQuadOffset are read where the block is known to exist"
   },
   {
-   "tu": "libs/monolib/src/effect/code_804CC2B8.cpp",
+   "tu": "libs/monolib/src/effect/EffectScene.cpp",
    "metric": "c_style_ptr_cast",
    "from": 1,
    "to": 2,
@@ -6880,7 +6883,7 @@
    "from": 0,
    "to": 3,
    "date": "2026-12-25",
-   "reason": "moved from UnkClass_8047CD0C.cpp by the file border: ceiling there 3, now 0 + 3"
+   "reason": "moved from CWalkerSet.cpp by the file border: ceiling there 3, now 0 + 3"
   },
   {
    "tu": "include/kyoshin/cf/CItem.hpp",

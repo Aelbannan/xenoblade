@@ -35,7 +35,7 @@
 #include "kyoshin/code_800AA008.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 using cf::CfSpawnPose;

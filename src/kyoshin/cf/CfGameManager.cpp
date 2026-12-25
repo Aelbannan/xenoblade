@@ -30,7 +30,7 @@
 #include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/cf/CfScript.hpp"
 #include "kyoshin/cf/CfCamEventApi.hpp"
-#include "kyoshin/menu/MenuSndApi.hpp"
+#include "kyoshin/menu/MenuSnd.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
 #include "monolib/scn/CScn.hpp"
@@ -182,7 +182,7 @@ void mineResetAll();
 #include <monolib/util/FixStr.hpp>
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/IActParamEvent.hpp"
-#include "kyoshin/menu/MenuSndApi.hpp"
+#include "kyoshin/menu/MenuSnd.hpp"
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/CUICfManager.hpp"

@@ -84,7 +84,7 @@ The blocks that do have a guard were not tested for correct fallback results.
 
 - **Casts.** The most pointer-to-integer casts are in `code_800A75FC.cpp` (34), `CItemBoxLine.cpp` (29) and
   `CBattleManager.cpp` (28).
-- **Raw offsets.** 88 lines match the pattern; some are harmless arithmetic. Start with `CScn_80496B0C.cpp` (16),
+- **Raw offsets.** 88 lines match the pattern; some are harmless arithmetic. Start with `CScnChrAnm.cpp` (16),
   `CFloorMap.cpp` (14) and `CArtsParam.cpp` (4), which step through objects by fixed byte offsets.
 - **Classes with a different layout in different TUs.** 19 names were flagged. About 8 are templates or nested types
   that differ legitimately. The ones to unify: `CFileHandle`, `CEventFile`, `CDeviceFileJob`, `CLibLayout`,

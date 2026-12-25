@@ -2,7 +2,7 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
-#include "kyoshin/menu/MenuSndApi.hpp"
+#include "kyoshin/menu/MenuSnd.hpp"
 #include <string.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"

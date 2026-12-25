@@ -2,7 +2,7 @@
 #include "kyoshin/code_800A3B24.hpp"
 #include "monolib/math/FloatUtils.hpp"
 #include "monolib/math/MathConstants.hpp"
-#include "monolib/scn/code_804BD8E8.hpp"  // ScnColi_* ground-ray queries
+#include "monolib/scn/ScnColi.hpp"  // ScnColi_* ground-ray queries
 #include <nw4r/math/math_triangular.h>
 
 using cf::CfSpawnPose;

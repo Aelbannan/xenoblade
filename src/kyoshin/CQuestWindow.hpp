@@ -12,7 +12,7 @@
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/device/CFileHandle.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"

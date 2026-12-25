@@ -35,7 +35,7 @@ struct CVec3;
 // in CfObjectMove.cpp (retail loads it twice there - see the double-lwz note).
 extern u16 gmMapId;   // mode words checked by CfObjectMove::setPos (== 4 / == 1)
 extern u16 gmAreaId;
-#include "monolib/scn/code_804BD8E8.hpp" // ScnColi_slopeCos45
+#include "monolib/scn/ScnColi.hpp" // ScnColi_slopeCos45
 
 // Second heap handle query, same family as CfRes_getHeapHandle: used by
 // createController for the CtrlEnemy/CtrlNpc allocations.

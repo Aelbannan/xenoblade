@@ -76,7 +76,7 @@ struct CSchedule {
     int Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsigned int autoDelete, unsigned int flag,
              CScn* scene);
     int RebuildHandles();
-    u32 getColorChannel() const; // in code_804CC2B8.cpp
+    u32 getColorChannel() const; // in EffectScene.cpp
     bool HasScale() const { return mFlags.mHasScale; }
     const ml::CVec3* getScale() const { return &mScale; }
     bool isRestarting() const { return mFlags.mRestart; }

@@ -4,7 +4,7 @@
 #include <nw4r/math/math_types.h>
 #include "kyoshin/CBaseCur.hpp"
 
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/IUIWindow.hpp"

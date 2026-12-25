@@ -7,7 +7,7 @@
 #include "monolib/effect/CEffectObj.hpp"
 #include "monolib/effect/EffectScene.hpp"
 #include "monolib/effect/EffectRoot.hpp"
-#include "monolib/core/code_804DEDA8.hpp"
+#include "monolib/core/CEffectPool.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/effect/CERand.hpp"
 #include "monolib/effect/code_804DB938.hpp"
@@ -739,7 +739,7 @@ void CSchedAnimColor::init(u8* base) {
     }
 }
 
-#include "monolib/core/code_804DEDA8_ps.inl"
+#include "monolib/core/CSchedAnimColor_ps.inl"
 
 void CSchedAnimColor::advance(u8* entries, f32 step,
                    CSchedule* sched) {

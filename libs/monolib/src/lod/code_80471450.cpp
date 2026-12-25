@@ -1,7 +1,7 @@
 // Lights of the map LOD models, and the memory and loading of the LOD file.
 
 #include <harness_catalog.h>
-#include "monolib/lod/UnkClass_8046D144.hpp"
+#include "monolib/lod/LODManager.hpp"
 #include "monolib/lod/LODMemMan.hpp"
 #include "monolib/util/MemManager.hpp"      // mtl::MemManager
 #include "monolib/device/CDeviceFile.hpp"   // CDeviceFile

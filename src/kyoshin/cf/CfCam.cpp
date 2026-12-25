@@ -3,7 +3,7 @@
 #include "kyoshin/cf/IResInfo.hpp"  // testResInfoFlag
 #include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/cf/CfCamEventApi.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
 #include "kyoshin/cf/ICamControl.hpp" // cam-control dispatch helpers (owning header)

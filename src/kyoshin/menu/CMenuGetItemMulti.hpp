@@ -9,7 +9,7 @@
 #include "kyoshin/IUIWindow.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include <revolution/gx/GXTypes.h>
 
 #include "kyoshin/CBaseCur.hpp"
@@ -166,7 +166,7 @@ extern CMenuGetItemColor gItemMultiPaneColor0D;
 
 // C-ABI imports (retail emits these unmangled). The .sbss/.rodata labels each
 // interacts with are noted on the decl.
-// CLayoutRegion's ctor is declared in monolib/lib/UnkClass_8045F564.hpp.
+// CLayoutRegion's ctor is declared in monolib/lib/CLayoutRegion.hpp.
 
 // GetItemMulti_HandlePad); sysWinSwitchKindPane/BFC8 take CSysWin* (declared in CSysWin.hpp).
 // Item removal helpers (item sweeps in GetItemMulti_PruneEntries): release an entry

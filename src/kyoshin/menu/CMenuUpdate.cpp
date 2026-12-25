@@ -11,7 +11,7 @@
 #include "kyoshin/menu/CMenuUpdate.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/CTaskGame.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 // isKizunaTalk: owner decl (u8 return) lives in

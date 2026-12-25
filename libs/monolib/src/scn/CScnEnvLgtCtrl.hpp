@@ -7,7 +7,7 @@
 #include "monolib/math/CCol4.hpp"
 #include "monolib/scn/CLight.hpp"
 #include "monolib/util/CFlag.hpp"
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "libs/monolib/src/scn/CVirtualLightObj.hpp"
 #include "libs/monolib/src/scn/CScnLightMan.hpp"
 #include "libs/monolib/src/scn/CScnBlend.hpp"

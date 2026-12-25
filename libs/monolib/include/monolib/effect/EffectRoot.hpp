@@ -36,7 +36,7 @@ struct EffectRoot {
     ml::CMat44 mProjMtx;     // 0x08: camera perspective (DbgCopyCamProj)
     ml::CMat44 mOrthoMtx;       // 0x48: screen orthographic (getProjMatrix)
 
-    // Effect-system lifecycle on the singleton (code_804C8718.cpp), driven by
+    // Effect-system lifecycle on the singleton (CEffectObj.cpp), driven by
     // CTaskGameEff: startup/scene bind/teardown, the per-frame update and the
     // render passes.
     void EffSys_Startup(u32 memAlloc, u32 size);
@@ -65,5 +65,5 @@ extern EffectRoot gEffectSystem;
 // Nothing reads what it stores (code_804C8684.cpp).
 void EffCtl_StoreFlagAndParams(u8 flag, const ml::CVec3* src);
 
-// Effect constant-table base (code_804C8718.cpp).
+// Effect constant-table base (CEffectObj.cpp).
 u32 EffSys_GetConstBase();

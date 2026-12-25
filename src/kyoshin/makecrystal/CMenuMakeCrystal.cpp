@@ -12,7 +12,7 @@
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "monolib/scn/CScn.hpp"
-#include "kyoshin/menu/MenuSndApi.hpp"
+#include "kyoshin/menu/MenuSnd.hpp"
 
 // Render-gate mode bitfield (.sbss); bit 21 set means rendering is blocked.
 #include "kyoshin/cf/CfGameManagerData.hpp"

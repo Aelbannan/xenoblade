@@ -7,7 +7,7 @@ forced off. Each function is then compared with retail. How to read the
 result: docs/iro_forced_compilers.md.
 
   # every open function of one unit (-s PREFIX: one function, matched or not)
-  .venv/bin/python3 tools/coop/iro_forced.py unit monolib/src/effect/code_804CC2B8
+  .venv/bin/python3 tools/coop/iro_forced.py unit monolib/src/effect/EffectScene
 
   # all open functions of the units below these paths; only disagreements are listed
   nice -n 15 .venv/bin/python3 tools/coop/iro_forced.py scan kyoshin monolib -j 3

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/code_802405F4.hpp" // FxParams
 #include "kyoshin/menu/CMenuZeal.hpp"

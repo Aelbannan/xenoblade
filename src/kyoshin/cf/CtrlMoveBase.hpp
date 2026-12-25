@@ -1,12 +1,12 @@
 #pragma once
 
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include <types.h>
 #include <revolution/MTX.h>
 #include "monolib/math/CVec3.hpp"
 #include "monolib/coli/CColiProc.hpp"
-#include "monolib/scn/UnkClass_8047CD0C.hpp"
-#include "monolib/scn/UnkClass_8047D2AC.hpp"
+#include "monolib/scn/CWalkerSet.hpp"
+#include "monolib/scn/CWalker.hpp"
 #include "kyoshin/cf/CtrlBase.hpp"
 
 

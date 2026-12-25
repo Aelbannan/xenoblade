@@ -136,7 +136,7 @@ struct CEffectObj {
     bool updateEmitMtx(s32 parentNode, ml::CMat34& pos, ml::CMat34& posScaled, ml::CMat34& target,
                        ml::CMat34& targetScaled);
 
-    // Out-of-line accessors (code_804CC2B8).
+    // Out-of-line accessors (EffectScene).
     s32 GetType() const;
     s32 GetBlendMode() const;
 
@@ -144,7 +144,7 @@ struct CEffectObj {
     void EffRender_PassInScene();
     void EffRender_PassOnTop();
     s32 EffSys_RebindSceneLinks(u32 force, EffectScene* node);
-    // Lifecycle / render passes (code_804C8718).
+    // Lifecycle / render passes (CEffectObj).
     void clear();
     void release();
     void EffSys_AdvanceChain();

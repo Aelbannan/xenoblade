@@ -631,7 +631,7 @@ kyoshin/cf/CfResReloadImpl.cpp:
 	extabindex  start:0x80029290 end:0x80029368
 	.text       start:0x8016E11C end:0x8016F2E0
 
-kyoshin/cf/code_8016F2E0.cpp:
+kyoshin/cf/CfWeather.cpp:
 	extab       start:0x8000E180 end:0x8000E1D0
 	extabindex  start:0x80029368 end:0x800293E0
 	.text       start:0x8016F2E0 end:0x80170104
@@ -722,7 +722,7 @@ kyoshin/menu/CMenuPTGauge.cpp:
 	extabindex  start:0x80029C80 end:0x80029D34
 	.text       start:0x80188388 end:0x801894C8
 
-kyoshin/menu/code_80187F14.cpp:
+kyoshin/menu/MenuSnd.cpp:
 	extab       start:0x8000EC1C end:0x8000ECCC
 	extabindex  start:0x80029D34 end:0x80029E3C
 	.text       start:0x801894C8 end:0x8018B39C
@@ -1333,7 +1333,7 @@ kyoshin/code_80283188.cpp:
 	extab       start:0x80018CD8 end:0x80018CF0
 	extabindex  start:0x800314D4 end:0x800314F8
 	.text       start:0x80283188 end:0x80283680
-kyoshin/cf/chain/UnkClass_8027AD70.cpp:
+kyoshin/cf/chain/CChainActorPool.cpp:
 	extab       start:0x80018CF0 end:0x80018CF8
 	extabindex  start:0x800314F8 end:0x80031504
 	.text       start:0x80283680 end:0x8028378C
@@ -4794,7 +4794,7 @@ monolib/src/lib/CLibLayout.cpp:
 	extabindex  start:0x800356D4 end:0x8003577C
 	.text       start:0x80462F54 end:0x80463828
 
-monolib/src/lib/Class_8045F858.cpp:
+monolib/src/lib/CLayoutRegionScope.cpp:
 	extab       start:0x8001D9D8 end:0x8001D9E8
 	extabindex  start:0x8003577C end:0x80035794
 	.text       start:0x80463828 end:0x80463900
@@ -4809,12 +4809,17 @@ monolib/src/lib/CLibVM.cpp:
 	extabindex  start:0x80035800 end:0x80035830
 	.text       start:0x804640B0 end:0x804642D8
 
-monolib/src/lib/UnkClass_80460308.cpp:
-	extab       start:0x8001DAAC end:0x8001DABC
-	extabindex  start:0x80035830 end:0x80035848
-	.text       start:0x804642D8 end:0x80464C04
+monolib/src/lib/adler32.cpp:
+	extab       start:0x8001DAAC end:0x8001DAB4
+	extabindex  start:0x80035830 end:0x8003583C
+	.text       start:0x804642D8 end:0x804646F8
 
-monolib/src/lib/UnkClass_80460C34.cpp:
+monolib/src/lib/inffast.cpp:
+	extab       start:0x8001DAB4 end:0x8001DABC
+	extabindex  start:0x8003583C end:0x80035848
+	.text       start:0x804646F8 end:0x80464C04
+
+monolib/src/lib/inflate.cpp:
 	extab       start:0x8001DABC end:0x8001DADC
 	extabindex  start:0x80035848 end:0x80035878
 	.text       start:0x80464C04 end:0x80466038
@@ -4834,7 +4839,7 @@ monolib/src/lod/CLODCacheManagerS.cpp:
 	extabindex  start:0x8003592C end:0x80035968
 	.text       start:0x80467090 end:0x8046773C
 
-monolib/src/lod/UnkClass_8046368C.cpp:
+monolib/src/lod/LODElemDraw.cpp:
 	extab       start:0x8001DBB8 end:0x8001DC08
 	extabindex  start:0x80035968 end:0x800359E0
 	.text       start:0x8046773C end:0x8046859C
@@ -4850,20 +4855,20 @@ monolib/src/lod/code_80468B54.cpp:
 	extabindex  start:0x800359EC end:0x800359F8
 	.text       start:0x80468B54 end:0x8046910C
 
-monolib/src/lod/code_804645CC.cpp:
+monolib/src/lod/LODGXState.cpp:
 	extab       start:0x8001DC18 end:0x8001DDC0
 	extabindex  start:0x800359F8 end:0x80035C74
 	.text       start:0x8046910C end:0x8046C404
 	.ctors      start:0x804FA144 end:0x804FA148
 
 
-monolib/src/lod/code_80468434.cpp:
+monolib/src/lod/LODObjectDraw.cpp:
 	extab       start:0x8001DDC0 end:0x8001DE38
 	extabindex  start:0x80035C74 end:0x80035D28
 	.text       start:0x8046C404 end:0x8046E500
 	.ctors      start:0x804FA148 end:0x804FA14C
 
-monolib/src/lod/code_8046A530.cpp:
+monolib/src/lod/LODSwing.cpp:
 	extab       start:0x8001DE38 end:0x8001DE78
 	extabindex  start:0x80035D28 end:0x80035D88
 	.text       start:0x8046E500 end:0x80470FB0
@@ -4873,7 +4878,7 @@ monolib/src/lod/LODMemMan.cpp:
 	extabindex  start:0x80035D88 end:0x80035FB0
 	.text       start:0x80470FB0 end:0x80475E98
 
-monolib/src/mpfsys/UnkClass_80471EC8.cpp:
+monolib/src/mpfsys/MpfDrawState.cpp:
 	extab       start:0x8001E01C end:0x8001E054
 	extabindex  start:0x80035FB0 end:0x80036004
 	.text       start:0x80475E98 end:0x804774D0
@@ -4908,23 +4913,23 @@ monolib/src/mpfsys/MPFDrawBillLayTex.cpp:
 	extabindex  start:0x800361D8 end:0x80036250
 	.text       start:0x8047DEFC end:0x8047FB24
 
-monolib/src/mpfsys/code_8047BB54.cpp:
+monolib/src/mpfsys/MpfMapPart.cpp:
 	extab       start:0x8001E1DC end:0x8001E20C
 	extabindex  start:0x80036250 end:0x80036298
 	.text       start:0x8047FB24 end:0x80480004
 
-monolib/src/mpfsys/code_8047C034.cpp:
+monolib/src/mpfsys/MpfLayerDrawer.cpp:
 	extab       start:0x8001E20C end:0x8001E22C
 	extabindex  start:0x80036298 end:0x800362C8
 	.text       start:0x80480004 end:0x80480A58
 	.ctors      start:0x804FA150 end:0x804FA154
 
-monolib/src/mpfsys/code_8047CA88.cpp:
+monolib/src/mpfsys/MpfCullQuery.cpp:
 	extab       start:0x8001E22C end:0x8001E23C
 	extabindex  start:0x800362C8 end:0x800362E0
 	.text       start:0x80480A58 end:0x80480CDC
 
-monolib/src/scn/UnkClass_8047CD0C.cpp:
+monolib/src/scn/CWalkerSet.cpp:
 	extab       start:0x8001E23C end:0x8001E25C
 	extabindex  start:0x800362E0 end:0x80036310
 	.text       start:0x80480CDC end:0x80480FFC
@@ -4935,12 +4940,12 @@ monolib/src/scn/CWalkerPool.cpp:
 	.text       start:0x80480FFC end:0x8048127C
 	.ctors      start:0x804FA154 end:0x804FA158
 
-monolib/src/scn/code_8047D2AC.cpp:
+monolib/src/scn/CWalker.cpp:
 	extab       start:0x8001E27C end:0x8001E2B4
 	extabindex  start:0x80036340 end:0x80036394
 	.text       start:0x8048127C end:0x804820E0
 
-monolib/src/scn/UnkClass_8047E110.cpp:
+monolib/src/scn/CWalkGraph.cpp:
 	extab       start:0x8001E2B4 end:0x8001E35C
 	extabindex  start:0x80036394 end:0x80036490
 	.text       start:0x804820E0 end:0x80485E3C
@@ -5058,7 +5063,7 @@ monolib/src/scn/CScn.cpp:
 	extabindex  start:0x80036EBC end:0x80036F7C
 	.text       start:0x80499CA0 end:0x8049ABF0
 
-monolib/src/scn/CScn_80496B0C.cpp:
+monolib/src/scn/CScnChrAnm.cpp:
 	extab       start:0x8001F370 end:0x8001F428
 	extabindex  start:0x80036F7C end:0x80037054
 	.text       start:0x8049ABF0 end:0x8049CD50
@@ -5199,18 +5204,18 @@ monolib/src/scn/code_804BC9EC.cpp:
 	.text       start:0x804C0B48 end:0x804C1AA8
 	.ctors      start:0x804FA17C end:0x804FA180
 
-monolib/src/scn/code_804BD8E8.cpp:
+monolib/src/scn/ScnColi.cpp:
 	extab       start:0x800200B0 end:0x800200D8
 	extabindex  start:0x80037FC0 end:0x80037FFC
 	.text       start:0x804C1AA8 end:0x804C2788
 
-monolib/src/scn/code_804BE62C.cpp:
+monolib/src/scn/ScnColiHits.cpp:
 	extab       start:0x800200D8 end:0x800200F8
 	extabindex  start:0x80037FFC end:0x8003802C
 	.text       start:0x804C2788 end:0x804C36FC
 	.ctors      start:0x804FA180 end:0x804FA184
 
-monolib/src/scn/code_804BF59C.cpp:
+monolib/src/scn/CScnEnvLgtData.cpp:
 	extab       start:0x800200F8 end:0x80020184
 	extabindex  start:0x8003802C end:0x80038080
 	.text       start:0x804C36FC end:0x804C43DC
@@ -5230,7 +5235,7 @@ monolib/src/effect/code_804C8684.cpp:
 	.text       start:0x804CC7E0 end:0x804CC874
 	.ctors      start:0x804FA188 end:0x804FA18C
 
-monolib/src/effect/code_804C8718.cpp:
+monolib/src/effect/CEffectObj.cpp:
 	extab       start:0x8002044C end:0x800204B4
 	extabindex  start:0x80038434 end:0x800384D0
 	.text       start:0x804CC874 end:0x804CFB50
@@ -5241,7 +5246,7 @@ monolib/src/effect/EffectRoot.cpp:
 	.text       start:0x804CFB50 end:0x804D0414
 	.ctors      start:0x804FA18C end:0x804FA190
 
-monolib/src/effect/code_804CC2B8.cpp:
+monolib/src/effect/EffectScene.cpp:
 	extab       start:0x8002051C end:0x8002067C
 	extabindex  start:0x8003856C end:0x8003877C
 	.text       start:0x804D0414 end:0x804DADD4
@@ -5337,7 +5342,7 @@ monolib/src/core/CResEntry.cpp:
 	extab       start:0x80020AFC end:0x80020B0C
 	extabindex  start:0x80038D04 end:0x80038D1C
 	.text       start:0x804E3244 end:0x804E35EC
-monolib/src/core/code_804DEDA8.cpp:
+monolib/src/core/CEffectPool.cpp:
 	extab       start:0x80020B0C end:0x80020B94
 	extabindex  start:0x80038D1C end:0x80038DE8
 	.text       start:0x804E35EC end:0x804E4624
@@ -5397,7 +5402,7 @@ monolib/src/util/CErrorWii.cpp:
 	extabindex  start:0x8003934C end:0x800393AC
 	.text       start:0x804F25B0 end:0x804F2AB4
 
-monolib/src/core/code_804EE558.cpp:
+monolib/src/core/CLytBind.cpp:
 	extab       start:0x80021070 end:0x800210B0
 	extabindex  start:0x800393AC end:0x8003940C
 	.text       start:0x804F2AB4 end:0x804F47B4

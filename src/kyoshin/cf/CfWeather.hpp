@@ -6,7 +6,7 @@ namespace ml { struct CVec3; }
 
 // The weather of the field: a map has a normal weather and up to two areas (A and B) with a weather
 // of their own, described by the wa_* and wb_* columns of the field map list. Defined in
-// code_8016F2E0.cpp. All function names are guesses, after the CfT_* functions of the clock.
+// CfWeather.cpp. All function names are guesses, after the CfT_* functions of the clock.
 
 namespace cf {
 

@@ -2,14 +2,14 @@
 
 #include "monolib/scn/CScn.hpp"
 #include <harness_catalog.h>
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 
 #include <revolution/GX.h>
 #include <revolution/os/OSFastCast.h>
 #include "monolib/util/MemManager.hpp"
 #include "monolib/core/CResEntry.hpp"
 #include "monolib/core/ScheduleList.hpp"
-#include "monolib/core/code_804DEDA8.hpp"
+#include "monolib/core/CEffectPool.hpp"
 #include "monolib/effect/CERand.hpp"
 
 #include "monolib/effect/code_804CC2B8.hpp"

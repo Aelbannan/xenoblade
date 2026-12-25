@@ -8,7 +8,7 @@
 
 #include "kyoshin/makecrystal/CMCCrystalBox.hpp"
 
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CEventFile.hpp"

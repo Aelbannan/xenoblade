@@ -1,7 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/code_800A3B24
 // Replace stubs with high-level C/C++ during decomp.
 
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/cf/CfDebugDrawManager.hpp"

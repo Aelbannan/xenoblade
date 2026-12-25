@@ -3,12 +3,12 @@
 
 #include "nw4r_g3d.mch"
 #include <harness_catalog.h>
-#include "monolib/lod/UnkClass_8046D144.hpp"
+#include "monolib/lod/LODManager.hpp"
 #include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
-#include "libs/monolib/src/lod/code_80468434.hpp"
-#include "monolib/lod/code_804645CC.hpp"
+#include "libs/monolib/src/lod/LODObjectDraw.hpp"
+#include "monolib/lod/LODGXState.hpp"
 #include "monolib/coli/code_804B59C8.hpp"   // OSSetGQR5, Coli_GetWorkArea
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "monolib/core/CView.hpp"           // CView::getCurrentView
 #include "nw4r/g3d/g3d_obj.h"               // nw4r::g3d::G3dObj::Destroy
 #include <string.h>                         // strlen / strcpy

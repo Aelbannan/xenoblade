@@ -1,7 +1,7 @@
 #include "nw4r_g3d.mch"
 // monolib/src/mpfsys/code_804774D0: second half of the MpfDrawState
 
-#include "monolib/mpfsys/UnkClass_80471EC8.hpp"
+#include "monolib/mpfsys/MpfDrawState.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/mpfsys/MPFDrawDisplayList.hpp"
 #include "monolib/math/CMat34.hpp"

@@ -4,9 +4,9 @@
 #include <harness_catalog.h>
 #include <types.h>
 #include <monolib/util/MemManager.hpp>
-#include <monolib/scn/UnkClass_8047E110.hpp>
-#include <monolib/scn/UnkClass_8047CD0C.hpp>
-#include <monolib/scn/UnkClass_8047D2AC.hpp>
+#include <monolib/scn/CWalkGraph.hpp>
+#include <monolib/scn/CWalkerSet.hpp>
+#include <monolib/scn/CWalker.hpp>
 
 CWalkerNode* sWalkNodeStorage; // name-guess: storage kept from createGlobalHeap() to freeGlobalHeap()
 

@@ -31,7 +31,7 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/CVision.hpp"
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "monolib/coli/CTaskColiManager.hpp"
 #include "kyoshin/cf/CtrlRemote.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"

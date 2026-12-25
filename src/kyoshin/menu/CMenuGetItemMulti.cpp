@@ -23,7 +23,7 @@
 #include "kyoshin/cf/CfPadData.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CDeviceVI.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -175,7 +175,7 @@ void CMenuGetItemMulti::Init() {
     // The region guard is a real C++ local: its ctor installs the layout
     // hash entry and its automatic dtor releases it after validateHeap().
     // No raw byte storage or flat C-ABI spelling is needed.
-    // The real header declares both members (monolib/lib/UnkClass_8045F564.hpp).
+    // The real header declares both members (monolib/lib/CLayoutRegion.hpp).
     CLayoutRegionScope regionHost(&mRegion);
 
     char setupPaneName[32];

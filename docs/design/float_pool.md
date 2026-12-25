@@ -234,7 +234,7 @@ reached by literals. The held patch's `lbl_eu_8066AEB0/B4/C0` references are exa
 `Coli_WalkQuery` even reads `*(const volatile f32*)&lbl_eu_8066AEC8`, a hack that the split fix
 also removes.
 
-### 4.4 `libs/monolib/src/effect/code_804CC2B8.cpp` (WREG4-07) and `CETrail.cpp`
+### 4.4 `libs/monolib/src/effect/EffectScene.cpp` (WREG4-07) and `CETrail.cpp`
 
 Retail pool `0x8066B0D8..0x8066B188` splits into three clean groups (`poolusers.py`):
 
@@ -286,7 +286,7 @@ values in the table already are.
 |---|---|---|---|
 | S1 | `monolib/src/coli/CColiProc.cpp` | add `.sdata2 start:0x8066AEA8 end:0x8066AEB0` | only CColiProc references AEA8 |
 | S2 | `monolib/src/coli/code_804B2FF0.cpp` | `.sdata2 start:0x8066AEB0 end:0x8066AEC0`; `.text` end `0x804B8C7C`; move `.bss` (all), `.data` from `0x8056F468`, `.sbss` from `0x80665954` (or `…58`, check the TU1 sbss tail), and `.ctors` if its sinit is in TU2 → **new unit** `monolib/src/coli/CTaskColiManager.cpp` (`.text 0x804B8C7C..0x804B9B24`, `.sdata2 0x8066AEC0..0x8066AED0`) | dedup groups; sbss/bss/data partition |
-| S3 | `monolib/src/effect/code_804CC2B8.cpp` | `.text` end **0x804DA0C8**, `.sdata2` end `0x8066B158`; recommended second cut: new unit for B at text `0x804D80D4` (+0x7cc0) … `0x804DA0C8`, `.sdata2 0x8066B140..0x8066B158`, `.rodata 0x80524500..0x80524520` | 3 dedup groups |
+| S3 | `monolib/src/effect/EffectScene.cpp` | `.text` end **0x804DA0C8**, `.sdata2` end `0x8066B158`; recommended second cut: new unit for B at text `0x804D80D4` (+0x7cc0) … `0x804DA0C8`, `.sdata2 0x8066B140..0x8066B158`, `.rodata 0x80524500..0x80524520` | 3 dedup groups |
 | S4 | `monolib/src/effect/CETrail.cpp` | `.text` start **0x804DA0C8**, `.sdata2` start **0x8066B158**, end `0x8066B190`/`0x8066B198`; new unit `CETrailLight.cpp` from text `0x804DC1F0` with `.sdata2` from the remainder, `.bss 0x8065FCA0..0x8065FD00`, `.sdata` from `0x80663B38` | retail CETrail refs to B158..B180; duplicate 0/1/3/magic |
 | S5 | `monolib/src/lod/LODMemMan.cpp` | `.sdata2` end `0x8066A718`; `.text` end at the cut (`0x80475420` or `0x8047543C`); new unit for the tail (`.sdata2 0x8066A718..0x8066A728`, `.rodata` from `0x80523D90`, `.sbss` from `0x80665830`) | duplicate 1.0/255; MPF cross-refs |
 | S6 | pairs from `splitcheck.txt` "cross-split" with a single neighbour: CMenuBattleDamage↔CMenuBattlePlayerState(+_ct), code_804E36DC→CSchedule, code_804645CC↔UnkClass_80466348, UnkClass_8046368C→code_804645CC/80468434, CActorParam→CfMapItemManager, code_800B06A4→CfGameManager, CfObjectPc→CfResPcImpl, `auto_11_80667700`→CfGameManager | move the referenced slots to the referrer's split, after the same check | one Opus/DeepSeek split-audit task per pair; the evidence is in the scripts |

@@ -2,7 +2,7 @@
 
 namespace cf { class CfObjectMove; class CtrlBase; }
 #include "kyoshin/cf/CfAward.hpp"
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"

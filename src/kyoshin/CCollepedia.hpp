@@ -6,7 +6,7 @@
 #include "monolib/work/IWorkEvent.hpp"
 
 #include <types.h>
-#include "kyoshin/menu/MenuSndApi.hpp"
+#include "kyoshin/menu/MenuSnd.hpp"
 
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
@@ -14,7 +14,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/CSysWin.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
 struct CTagProcessor;

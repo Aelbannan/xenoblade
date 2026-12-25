@@ -3,7 +3,7 @@
 #include <types.h>
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include <nw4r/lyt.h>
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/IUICf.hpp"
 #include "kyoshin/menu/PcCursorState.hpp"
 #include "monolib/work/IWorkEvent.hpp"

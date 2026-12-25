@@ -2,7 +2,7 @@
 
 #include <types.h>
 #include "monolib/work/CTTask.hpp"
-#include "monolib/lod/UnkClass_8046D144.hpp"
+#include "monolib/lod/LODManager.hpp"
 
 class CScn;
 class CView;

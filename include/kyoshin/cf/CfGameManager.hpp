@@ -7,7 +7,7 @@
 #include "monolib/util/fixed_array.hpp"
 #include "kyoshin/cf/CBattleManagerApi.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene / gmGameFlags (defined in this module)
-#include "monolib/mpfsys/code_8047BB54.hpp"
+#include "monolib/mpfsys/MpfMapPart.hpp"
 
 template <typename T> class reslist;
 struct CPad;

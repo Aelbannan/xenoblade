@@ -4,7 +4,7 @@
 #include "monolib/core/CSchedule.hpp"
 #include "monolib/core/CScheduleItem.hpp"
 #include "monolib/core/ScheduleList.hpp"
-#include "monolib/core/code_804DEDA8.hpp"
+#include "monolib/core/CEffectPool.hpp"
 #include "monolib/effect/CEffectObj.hpp"
 #include "monolib/effect/code_804DB938.hpp"
 

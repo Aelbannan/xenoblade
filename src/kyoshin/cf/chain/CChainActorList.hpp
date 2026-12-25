@@ -4,7 +4,7 @@
 #include "monolib/util.hpp"
 
 
-#include "kyoshin/cf/chain/UnkClass_8027AD70.hpp"
+#include "kyoshin/cf/chain/CChainActorPool.hpp"
 
 namespace cf {
     class CChainActor;

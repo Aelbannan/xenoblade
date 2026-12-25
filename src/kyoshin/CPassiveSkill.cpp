@@ -26,7 +26,7 @@
 #include "kyoshin/CKizunagram.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
-// CLayoutRegion is declared in monolib/lib/UnkClass_8045F564.hpp;
+// CLayoutRegion is declared in monolib/lib/CLayoutRegion.hpp;
 // its real constructor is used below instead of a premangled C-linkage import.
 #include "kyoshin/code_80135FDC_State.hpp"
 

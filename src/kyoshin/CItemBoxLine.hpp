@@ -7,7 +7,7 @@
 #include "kyoshin/CItemBoxInfo.hpp"
 #include "kyoshin/CNumSelect.hpp"
 #include "monolib/work/IWorkEvent.hpp"
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include <monolib/util.hpp>
 #include <nw4r/lyt.h>

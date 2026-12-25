@@ -3,7 +3,7 @@
 #include "libs/monolib/src/scn/CScnItemLight.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"
 #include "libs/monolib/src/scn/CVirtualLightObj.hpp"
-#include "monolib/scn/code_804BF59C.hpp"
+#include "monolib/scn/CScnEnvLgtData.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
 
 // Creates the scene's default light (the scene makes only one of them), then takes

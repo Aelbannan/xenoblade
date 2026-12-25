@@ -7,7 +7,7 @@
 #include "monolib/scn/CVirtualLightDir.hpp"
 #include "monolib/scn/CVirtualLightPoint.hpp"
 #include "monolib/scn/CVirtualLightSpot.hpp"
-#include "monolib/scn/code_804BF59C.hpp"
+#include "monolib/scn/CScnEnvLgtData.hpp"
 #include "monolib/math/CAttrTransform.hpp"
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CVec3.hpp"

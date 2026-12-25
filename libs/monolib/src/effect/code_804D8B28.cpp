@@ -1,5 +1,5 @@
 // Effect draw context (CDrawCtx): renders into a texture-work buffer sized to the
-// view rect (used by code_804EE558.cpp and code_804F0258.cpp). Retail's second copy
+// view rect (used by CLytBind.cpp and code_804F0258.cpp). Retail's second copy
 // of the int-to-float constant after code_804D854C's shows that it is a separate TU.
 
 #include <harness_catalog.h>

@@ -1,12 +1,12 @@
 #pragma once
 
 #include "monolib/device/CDeviceVI.hpp"
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "monolib/scn/code_804BC9EC.hpp"
 #include <types.h>
 #include "monolib/util/CFlag.hpp"
 
-#include "libs/monolib/src/scn/CScn_80496B0C.hpp"
+#include "libs/monolib/src/scn/CScnChrAnm.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/action/CActParamData.hpp"
 

@@ -25,7 +25,7 @@ extern nw4r::g3d::FogData sTrailFogCur;    // fog pushed to GX
 extern s32 sTrailFogIndex;                 // scene fog index being tracked (-1: none)
 extern CScn* sActiveSceneRoot;             // scene whose fog is being tracked
 extern s32 sFogFadeFrames;                 // frames left in the fade
-extern GXColor sFogOverrideColor ALIGN(4); // color used when one side's fog is off; word-aligned like the GXColors in code_804CC2B8.cpp
+extern GXColor sFogOverrideColor ALIGN(4); // color used when one side's fog is off; word-aligned like the GXColors in EffectScene.cpp
 extern bool sSceneIsActiveRoot;            // fog follows the active scene root
 
 // Copy a scene fog's type, ranges and color (the adjustment table is left alone).

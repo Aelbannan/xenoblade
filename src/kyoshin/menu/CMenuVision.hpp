@@ -9,7 +9,7 @@
 #include "monolib/scn/IScnRender.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 #include <nw4r/lyt.h>
-#include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 

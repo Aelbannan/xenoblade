@@ -4,7 +4,7 @@
 // public CfObjectMove.hpp, which keeps the class, so includers that only need
 // the class do not inherit these C-linkage call forms).
 
-#include "monolib/scn/code_804BD8E8.hpp"
+#include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 

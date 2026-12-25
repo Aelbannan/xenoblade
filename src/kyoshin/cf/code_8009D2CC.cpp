@@ -7,7 +7,7 @@
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/IFlagEvent.hpp"
 #include "monolib/util/MemManager.hpp"
-#include "monolib/lib/UnkClass_80460C34.hpp" // zlib
+#include "monolib/lib/zlib.hpp" // zlib
 
 // The control data (class and member names are guesses). Indices address values
 // of four sizes: 32 words, 512 halfwords, 2048 bytes and 11440 bits.

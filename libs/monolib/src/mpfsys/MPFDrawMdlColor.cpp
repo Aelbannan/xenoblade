@@ -3,7 +3,7 @@
 
 #include "monolib/mpfsys/MPFDrawMdlNoColor.hpp"
 #include "monolib/mpfsys/MPFDrawMdlColor.hpp"
-#include "monolib/mpfsys/UnkClass_80471EC8.hpp"
+#include "monolib/mpfsys/MpfDrawState.hpp"
 
 #include <revolution/GX.h>
 

@@ -1058,7 +1058,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             return 0;
         }
         if (mOwner->isStatusActive(7)) {
-            int rate = mOwner->getValue58();
+            int rate = mOwner->getActFailRate();
             if (rand() % 100 < rate) {
                 in->mReason = 0xA;
                 in->entry.flags &= ~2;
@@ -1144,7 +1144,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             return 0;
         }
         if (mOwner->isStatusActive(7)) {
-            int rate = mOwner->getValue58();
+            int rate = mOwner->getActFailRate();
             if (rand() % 100 < rate) {
                 in->mReason = 0xA;
                 in->entry.flags &= ~2;
@@ -1201,7 +1201,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                     }
                     if (n != 0) {
                         idx = buf[aiPick(n)];
-                        int row = mOwner->getArtsSet()->unk0;
+                        int row = mOwner->getArtsSet()->mActiveRow;
                         idx = artsFlatIndex(row, idx);
                         in->mArtsSlot = idx;
                     }
@@ -1241,7 +1241,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                     }
                     if (n != 0) {
                         idx = buf[aiPick(n)];
-                        int row = mOwner->getArtsSet()->unk0;
+                        int row = mOwner->getArtsSet()->mActiveRow;
                         idx = artsFlatIndex(row, idx);
                         in->entry.mType = cf::CAIActionEntry::AI_ACTION_RANDOM_ARTS;
                         in->mArtsSlot = idx;
@@ -1275,7 +1275,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                     }
                     if (n != 0) {
                         idx = buf[aiPick(n)];
-                        int row = mOwner->getArtsSet()->unk0;
+                        int row = mOwner->getArtsSet()->mActiveRow;
                         idx = artsFlatIndex(row, idx);
                         in->mArtsSlot = idx;
                     }

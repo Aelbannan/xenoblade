@@ -18,6 +18,7 @@
 #include "kyoshin/CUIWindowManager.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/menu/CMenuBattlePlayerState.hpp"
+#include "kyoshin/menu/CMenuLvUp.hpp"
 
 // Gravity (32.2 ft/s^2). CfResPcImpl reads it by name, the uses below as a literal.
 const float gCharacterGravity = 32.2f;
@@ -212,7 +213,7 @@ void cf::CfObjectPc::triggerActionRefreshB() { this->dispatchPlayerBranch(); }
 void cf::CfObjectPc::update() {
     // Status 0x35 is on while the player is idle outside of battle.
     bool busy = hasActorStatus(0x803) | hasActorStatus(0xE);
-    busy |= refreshGauge(busy);
+    busy |= applyDamageFloor(busy);
     if (!busy) {
         if (cf::CBattleManager::getInstance()->mActorList3.size() == 0 &&
             !this->isStatusActive(0x65) &&
@@ -333,10 +334,10 @@ void cf::CfObjectPc::gainExpApSp(u32 arg1, u32 arg2, u32 arg3) {
     }
     CMenuBattlePlayerState::queueDamage(mObjectId, arg1, arg2, arg3);
     if (arg3 != 0 && arts->reapplyArtsSet() != 0) {
-        fireLvUpMode4(mObjectId);
+        CMenuLvUp::showSkillLearned(mObjectId);
     }
     if (acted != 0) {
-        fireLvUpCombo(mObjectId, this->resetArtsState());
+        CMenuLvUp::showLevelUp(mObjectId, this->resetArtsState());
         if (!cf::CBattleManager::getInstance()->isChainActive() &&
             cf::CBattleManager::getInstance()->mChainState.mState == 0) {
             if (hasActorStatus(6) ||
@@ -371,7 +372,7 @@ int cf::CfObjectPc::levelUp() {
 // Damage floor: while the character stands on such ground it starts effect 0x25 and loses a share of its HP at
 // intervals (table spFldDmObjListFileData, by map and ground material). Only the leader can die of it. Returns whether
 // there was a row for the ground.
-int cf::CfObjectPc::refreshGauge(int flag) {
+int cf::CfObjectPc::applyDamageFloor(int flag) {
     if ((gmGameFlags & 0xAFA40000u) != 0) {
         return 0;
     }

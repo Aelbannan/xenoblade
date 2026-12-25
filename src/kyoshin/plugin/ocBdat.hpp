@@ -116,7 +116,7 @@ public:
 BdatValue getBdatStringColumnValue(const BdatHeader* bdat, const char* col, s32 index);
 u32 readBdatArrayCell(const BdatHeader* bdat, const BdatColEntry* col, s32 row, s32 index);
 void writeBdatVmArg(VMArg* out, BdatValue* value, u32 type);
-int getVal(VMThread* pThread, void* bdat);
-int getArrayVal(VMThread* pThread, void* bdat);
+int getVal(VMThread* pThread, BdatHeader* bdat);
+int getArrayVal(VMThread* pThread, BdatHeader* bdat);
 
 void ocBdatRegist();

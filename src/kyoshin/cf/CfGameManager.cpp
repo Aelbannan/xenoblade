@@ -217,7 +217,7 @@ cf::CfObject* createObjectFromRecord(
 #include "kyoshin/cf/ResourceIndexTable.hpp"
 
 
-cf::CfObject* gmCreateAttrArea();
+cf::CfObjectColl* gmCreateAttrArea();
 
 
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -1011,7 +1011,7 @@ void cf::CfGameManager::restartFieldBgm() {
 
 // CfObjectMap slot 0x74 (map ready); retail emits it here, after its first virtual caller.
 int cf::CfObjectMap::isReady() {
-    return field_0x8E >= 2;
+    return mUpdateStep >= 2;
 }
 
 
@@ -2369,7 +2369,7 @@ cf::CfObject* cf::CfGameManager::createEnemyByName(const char* name, u32 index, 
 }
 
 
-cf::CfObject* cf::CfGameManager::createCollisionArea() { return gmCreateAttrArea(); }
+cf::CfObjectColl* cf::CfGameManager::createCollisionArea() { return gmCreateAttrArea(); }
 
 cf::CfObject* cf::CfGameManager::createPointByName(const char* name, u16 index) {
     cf::CfObject* obj = gmCreateAttrArea();
@@ -3323,7 +3323,7 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
     }
 
     if (restart && cf::CBattleManager::getInstance() != nullptr) {
-        cf::CBattleManager::getInstance()->setPartyFlagReset(0);
+        cf::CBattleManager::getInstance()->setObserving(0);
     }
 }
 
@@ -3485,8 +3485,8 @@ void cf::CfGameManager::resetBattlePresentation() {
     if (cf::CBattleManager::getInstance() != nullptr) {
         cf::CBattleManager::getInstance()->mPartyGauge.setClamped(0);
         cf::CBattleManager* battle = cf::CBattleManager::getInstance();
-        memset(&battle->unk94, 0, 0x100);
-        battle->setPartyMaskFlag(2, 0);
+        memset(&battle->mDefeats, 0, 0x100);
+        battle->setFlag(2, 0);
     }
     initMenuState();
     manager->leaveScene();
@@ -3916,7 +3916,7 @@ void cf::CfGameManager::spawnLandmarkColliders() {
         f32 radius = getBdatStringColumnValue(bdat, "areaR", row).h;
         f32 height = getBdatStringColumnValue(bdat, "areaY", row).h;
 
-        cf::CfObjectColl* obj = static_cast<cf::CfObjectColl*>(createCollisionArea());
+        cf::CfObjectColl* obj = createCollisionArea();
         if (obj == nullptr) {
             continue;
         }

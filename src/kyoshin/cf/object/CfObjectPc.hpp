@@ -17,8 +17,6 @@ namespace cf { class CfResPcImpl; }
 
 
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-void fireLvUpMode4(u32 actorId);              // CMenuLvUp.cpp
-void fireLvUpCombo(u32 actorId, u32 learned); // CMenuLvUp.cpp
 // .rodata literal copied onto the stack by UnkVirtualFunc4 (struct defined
 // below); bdat file ptr.
 
@@ -66,10 +64,10 @@ namespace cf {
         // Non-virtual helpers.
         void setupFrame(u32 arg);
         void applyArtsEntry(u32 destRow, s32 itemId);
-        int refreshGauge(int flag);
+        int applyDamageFloor(int flag);
 
         //0x0-45C0: CfObjectActor
-        float mDamageTimer; // 0x45C0 field-damage interval accumulator (refreshGauge)
+        float mDamageTimer; // 0x45C0 time on a damage floor since the last damage
     };
 }
 

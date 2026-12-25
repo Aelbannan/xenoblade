@@ -43,13 +43,11 @@ using cf::CfPartyInfo;
 using cf::CfPartyInfoSortKey;
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/menu/CMenuLvUp.hpp"
 
 extern unsigned char sPopDropActive;
 extern s16 sPopForcedBox;
 extern s16 sPopLoadState;
-
-void fireLvUpMode2(u32 actorId);
-
 
 // The enemies of the point come back after the respawn time of the map, in minutes.
 void CfPopPoint::startRespawnTimer() {
@@ -684,7 +682,7 @@ void cf::CfPopManager::setNamedDefeated(u32 id) {
     for (s32 j = 0; j < 3; j++) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(j);
         if (player != 0) {
-            fireLvUpMode2(player->mObjectId);
+            CMenuLvUp::showLinkPoint(player->mObjectId);
         }
     }
 }
@@ -1376,7 +1374,7 @@ static inline bool isDropBoxSpawned(u32 id) {
     _reslist_node<cf::CfObject*>* sentinel = list->mStartNodePtr;
     node = sentinel->mNext;
     while (node != sentinel) {
-        if (static_cast<cf::CfObjectTbox*>(node->mItem)->field_73C == id) {
+        if (static_cast<cf::CfObjectTbox*>(node->mItem)->mDropperId == id) {
             return true;
         }
         node = node->mNext;
@@ -1405,7 +1403,7 @@ void cf::CfPopManager::spawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 isPart
     box->setPos(&boxPos);
     box->setRotY(ang);
     box->setObjScale(1.5f);
-    box->field_73C = id;
+    box->mDropperId = id;
     addTboxInfo(box);
     cf::CfSoundMan::playActorSound(0, sPopDropSoundIds[kind], 0, 0, 1.0f);
 }

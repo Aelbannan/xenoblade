@@ -2465,8 +2465,8 @@ cf::CfObjectMap* gmCreateMap(u32 first, u32 second) {
     return gmCreateMapFromToken(packToken08(first, second));
 }
 
-cf::CfObject* gmCreateAttrArea() {
-    return getInstance()->createObject(cf::CfObject::KIND_ATTR, 0, 0);
+cf::CfObjectColl* gmCreateAttrArea() {
+    return static_cast<cf::CfObjectColl*>(getInstance()->createObject(cf::CfObject::KIND_ATTR, 0, 0));
 }
 
 // Create a treasure box. The tag is its rank, the row selects its contents.

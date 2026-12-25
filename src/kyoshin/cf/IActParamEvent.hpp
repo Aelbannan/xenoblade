@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <types.h>
 #include <revolution/mtx/mtxtypes.h>
+#include "kyoshin/action/CActParamData.hpp"
 
 class CActParamAnim;
 struct CActParamRec;
@@ -12,9 +13,10 @@ struct CfMoveSndParam;
 
 // Request record passed to IActParamEvent::dispatchRequest.
 struct CfMoveReqParam {
-    u8 _00_09[0xa];
+    ActParamRecHead mHead;
+    u16 mFrame;                   // 0x08 frame it fires at, 0 = the end of the animation
     u8 mMode;
-    u8 field_B;
+    u8 mEffectFlags; // 0x0B flags of the effect (CCharEffect::registerSlot)
     f32 field_C_f;                // 0x0c (float-loaded)
     Vec mPos;                     // 0x10 contact point of a ground probe, local to the node below
     char mName[8];                // 0x1c node name (empty = the model's own matrix), number or command word

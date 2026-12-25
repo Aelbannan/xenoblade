@@ -49,7 +49,7 @@ void cf::CfObjectImplPc::initFields()
     }
     if (mActor->mDataIndex == 1) {
         cf::CArtsSet* p = mActor->getArtsSet();
-        p->unk0 = 0;
+        p->mActiveRow = 0;
         mActor->stopEffect(0x27);
     }
 }
@@ -1340,7 +1340,7 @@ void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* param)
         // Battle start: clear the idle flag word via vtable 0x27C.
         if (mActor->mDataIndex == 1) {
             cf::CArtsSet* set = mActor->getArtsSet();
-            set->unk0 = 0;
+            set->mActiveRow = 0;
         }
         break;
     case 0xeb: {

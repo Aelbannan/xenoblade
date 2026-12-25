@@ -242,9 +242,9 @@ void CSLSub::bindPane() {
 CSaveLoad::CSaveLoad(u8 load, u8 arg)
     : mFileHandle(nullptr), mArcAccessor(nullptr), mLayout(nullptr), mAnimTransA(nullptr),
       mAnimTransB(nullptr), mCur(nullptr), mCur40(nullptr), mScrollBar(0), mSysWin98(0),
-      mSysWinD4(0), mSub(nullptr), mField120(0), mState(SAVE_LOAD_STATE_0), mReady(0), mIdle(1),
-      mCursorRow(0), mScrollTop(0), mConfirmCursor(1), mLoadMode(load), mDone(0), mField12B(arg),
-      mDeleteMode(0), mField12D(0), mErrorPending(0), mMsgKind(0) {
+      mSysWinD4(0), mSub(nullptr), mIsOpen(0), mState(SAVE_LOAD_STATE_0), mReady(0), mIdle(1),
+      mCursorRow(0), mScrollTop(0), mConfirmCursor(1), mLoadMode(load), mDone(0), mCantCancel(arg),
+      mDeleteMode(0), mLoadConfirmed(0), mErrorPending(0), mMsgKind(0) {
     mSlotTex[0] = nullptr;
     mSlotTex[1] = nullptr;
     mSlotTex[2] = nullptr;
@@ -282,7 +282,7 @@ void CSaveLoad::loadSaveData() {
 // Per-frame update: dispatch on mState state, then refresh layout,
 // cursor, scrollbar, both syswins and the sub-cursor.
 void CSaveLoad::update() {
-    if (mField120 == 0) return;
+    if (mIsOpen == 0) return;
 
     switch (mState) {
     case SAVE_LOAD_STATE_1:
@@ -334,7 +334,7 @@ void CSaveLoad::update() {
 
 // Draw the save/load screen layout and all sub-windows.
 void CSaveLoad::draw(nw4r::lyt::DrawInfo* drawInfo) {
-    if (mField120 == 0) return;
+    if (mIsOpen == 0) return;
 
     drawLayout(mLayout, drawInfo, 0, 1);
     mScrollBar.draw(drawInfo);
@@ -360,7 +360,7 @@ void CSaveLoad::reset() {
     CDeviceFile::setDriveCheck(1);
     CLibHbm::setHbmStopFlag(false);
     closeFileHandle(&mFileHandle);
-    mField120 = 0;
+    mIsOpen = 0;
     mData.freeBufs();
     
     if (mLayout != nullptr) {
@@ -819,7 +819,7 @@ void CSaveLoad::execOp() {
         }
     } else {
         // Save path
-        if (mField12B != 0) {
+        if (mCantCancel != 0) {
             setGameFlag(0x3213, 1);
         }
 
@@ -832,7 +832,7 @@ void CSaveLoad::execOp() {
 
         mSub.setBusy();
 
-        cf::CfNandManager::queueSaveCheck((s8)mCursorRow + 1, onFile, mField12B);
+        cf::CfNandManager::queueSaveCheck((s8)mCursorRow + 1, onFile, mCantCancel);
 
         gSaveLoadOperation = 3;
     }
@@ -843,7 +843,7 @@ void CSaveLoad::execOp() {
 void CSaveLoad::finish() {
     if (!mSysWinD4.isIdle()) return;
 
-    if (mLoadMode != 0 && mField12D != 0) {
+    if (mLoadMode != 0 && mLoadConfirmed != 0) {
         mDone = 1;
         CMenuLandTelop::request();
         CMenuUpdate::signalField64();
@@ -870,7 +870,7 @@ void CSaveLoad::tickWait() {
 }
 
 // Handle save/load window state machine.
-// Checks mSub.mIdle, mErrorPending, mDeleteMode, mLoadMode, mField12B
+// Checks mSub.mIdle, mErrorPending, mDeleteMode, mLoadMode, mCantCancel
 // and sets up the appropriate syswin with strings.
 void CSaveLoad::tickWindow() {
     char* s1;
@@ -933,12 +933,12 @@ void CSaveLoad::tickWindow() {
         mSysWinD4.applyKind(1);
         mSysWinD4.openPhase1();
         gSelectedSaveSlot = (u32)(s8)mCursorRow;
-        mField12D = 1;
+        mLoadConfirmed = 1;
         playUISound(0x28);
         return;
     }
 
-    if (mField12B != 0) {
+    if (mCantCancel != 0) {
         setGameFlag(0x3213, 0);
     }
 
@@ -1384,7 +1384,7 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
     mData.bindSlots();
 
     mReady = 1;
-    mField120 = 1;
+    mIsOpen = 1;
     mFileHandle = nullptr;
     mMemRegion.validateHeap();
 

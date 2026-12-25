@@ -19,7 +19,6 @@ namespace cf { class CfObjectMove; class CtrlBase; }
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
-#include "kyoshin/cfsys/CfWalkerCore.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

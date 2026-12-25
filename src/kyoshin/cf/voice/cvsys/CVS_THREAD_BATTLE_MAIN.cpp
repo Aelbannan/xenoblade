@@ -96,7 +96,7 @@ void CVS_THREAD_BATTLE_MAIN::refreshBase() {
     cf::CfObjectMove* voice = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
     if (handle != NULL && handle->isDead() == 0) {
-        if (field_0x20 != 0) {
+        if (mIsGaugeReady != 0) {
             cf::CfObjectMove* v = handle;
             if (tryRequestVoice(v, ml::math::mtRand(2) + 0x51B) == 0)
                 PlayThreadVoice();
@@ -120,7 +120,7 @@ void CVS_THREAD_BATTLE_MAIN::refreshRemap() {
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
     cf::CfObjectActor* mapped = pickIdleVoice(handle);
     if (handle != NULL && mapped != NULL && mapped->isDead() == 0) {
-        if (field_0x20 != 0) {
+        if (mIsGaugeReady != 0) {
             cf::CfObjectMove* v = mapped;
             if (tryRequestVoice(v, ml::math::mtRand(2) + 0x523) == 0)
                 PlayThreadVoice();

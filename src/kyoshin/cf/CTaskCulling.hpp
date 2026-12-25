@@ -42,10 +42,10 @@ namespace cf{
         //0x5C: vtable 4 (ICulling)
         COccCulling mOccCulling; //0x60
         CScn* mpScene; //0x90
-        UNKTYPE* unk94;
-        ml::FixStr<64> unk98;
-        ml::FixStr<64> unkDC;
-        u32 unk120;
+        UNKTYPE* mOccBuffer;
+        ml::FixStr<64> mMapName;
+        ml::FixStr<64> mMapDir; // folder of the map resource
+        u32 mFlags; // 8 = switched off (setOccDisabled)
 
     private:
         static ml::CVec3 lbl_80579018_0;

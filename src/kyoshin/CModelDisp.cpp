@@ -20,7 +20,7 @@ CModelDisp::CModelDisp(CScn* scene) : mScene(scene) {
         sub->mModel = NULL;
         sub->mMcaAnim = NULL;
         sub->mStateAnim = NULL;
-        sub->unk_55C = NULL;
+        sub->mWeaponAnim = NULL;
         sub->timer = 0;
         for (u8 j = 0; j < 2; j++) {
             sub->animModelPtrs[j] = NULL;
@@ -126,8 +126,8 @@ void CModelDisp::teardownSlot(CModelDispSub* h) {
             static_cast<CActParamAnim&>(h->actParams[i]).initAnimState();
         }
     }
-    Scn_ReleaseItem(h->unk_55C);
-    h->unk_55C = NULL;
+    Scn_ReleaseItem(h->mWeaponAnim);
+    h->mWeaponAnim = NULL;
     for (u8 i = 0; i < 2; i++) {
         if (h->animModelPtrs[i] != NULL) {
             Scn_ReleaseItem(h->animModelPtrs[i]);
@@ -275,14 +275,14 @@ void CModelDisp::updateSlots() {
             if (actor->mLoadFlags & cf::CfObject::LOAD_WEAPON_MOTION &&
                 actor->getWeaponMotionData() != 0) {
                 CMcaFile mca(actor->getWeaponMotionData());
-                h->unk_55C = mScene->createItemAnim(mca.mResFile, "AAA");
+                h->mWeaponAnim = mScene->createItemAnim(mca.mResFile, "AAA");
                 for (u8 j = 0; j < 2; j++) {
                     CScnItemModel* mp = h->animModelPtrs[j];
-                    if (mp != NULL && h->unk_55C != NULL) {
+                    if (mp != NULL && h->mWeaponAnim != NULL) {
                         h->actParams[j].mSubIndex = j;
                         ap = &h->actParams[j];
                         ap->setStateFlags();
-                        ap->attachAnimObj(mp, h->unk_55C, actor->getWeaponMotionData());
+                        ap->attachAnimObj(mp, h->mWeaponAnim, actor->getWeaponMotionData());
                         startAnimSlot(ap, 1, 0, -1, 0);
                     }
                 }

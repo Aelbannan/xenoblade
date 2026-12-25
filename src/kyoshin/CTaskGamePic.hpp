@@ -52,7 +52,7 @@ public:
     // 0x54: IWorkEvent vptr, 0x58: IScnRender vptr
     CScn* mScene;                     // 0x5C
     CFileHandle* mFileHandle;         // 0x60 async file handle
-    u8* field_64;                     // 0x64 palette / loaded data
+    u8* mFileData;                     // 0x64 palette / loaded data
     CTaskGamePicTexData* mTexData;    // 0x68 loaded texture palette (same address as 0x64)
     GXTexObj mTexObj;                 // 0x6C loaded GX texture object (0x20: 0x6C..0x8B)
     u8 mRenderActive;                 // 0x8C render-enabled flag (ctor zeroes it; cbRenderBefore gates on it)

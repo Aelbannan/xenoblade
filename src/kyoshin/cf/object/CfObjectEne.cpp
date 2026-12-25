@@ -36,7 +36,7 @@ cf::CfObjectEne* getObjectEne(cf::CfObject* obj) {
 namespace cf {
 
 CfObjectEne::CfObjectEne()
-    : mPopSerial(0), mGroupSlot(0), mNamedFlag(0), mSpawnFlags(0), field_0x45cc(0.0f) {
+    : mPopSerial(0), mGroupSlot(0), mNamedFlag(0), mSpawnFlags(0), mDamageTimer(0.0f) {
     mRes = new (CfRes::getAllocHandle()) cf::CfResReloadImpl(static_cast<CfObjectMove*>(this));
 }
 
@@ -75,7 +75,7 @@ int cf::CfObjectEne::initialize(CfObjectImpl* impl) {
 // the +0x4 sub-object's actor id (vtable +0x30 first word) against
 // testActorStatus masks 0x803/0xE; on the clean path runs the +0x8 CBattleState
 // subobject slot +0x14 when isBattleStatusActive(&+0x8, 0x35) is clear, else runs
-// applyEnemyReward and slot +0x20. Then accumulates `scene time * sub8C` into
+// applyDamageFloor and slot +0x20. Then accumulates `scene time * sub8C` into
 // updateTick, and when the game-manager bit 0x100 is set applies the
 // +0x3F34 target's bit-0x80000000 flag + subobject slots +0x80/+0x64, else
 // runs the CfObjectMove subobject's update (+0x60).
@@ -87,7 +87,7 @@ void cf::CfObjectEne::update() {
             enterStatusId(0x35);
         }
     } else {
-        applyEnemyReward();
+        applyDamageFloor();
         if (isStatusActive(0x35) != 0) {
             clearStatusId(0x35);
         }
@@ -240,33 +240,31 @@ void cf::CfObjectEne::loadRow() {
         if (kind == 2) this->mSpikeElem = this->mSpikeElem + 5;
         if (kind == 3) this->mSpikeElem = this->mSpikeElem + 10;
         if (!(this->mActorFlags & 0x40000)) {
-            cf::CfEneSetupBuf bufa;
-            std::memset(&bufa, 0, 0x34);
-            bufa.field_0x0 = this->mObjectId;
-            bufa.field_0x4 = 0;
-            bufa.field_0xC = (u16)this->mSpikeElem;
-            bufa.field_0x10 = this->mSpikeDmg;
-            bufa.field_0x14 = (u16)this->mSpikeRange;
-            bufa.field_0x16 = (u16)this->mSpikeState;
-            bufa.field_0x18 = (u16)this->mSpikeStateVal;
-            bufa.field_0x20 = 0.0f;
-            bufa.field_0x8 = 0x2000;
-            bufa.field_0x30 = 1;
-            enterStatusEntry(
-                (cf::CBattleStateEntry*)&bufa);
+            cf::CBattleStateEntry spike;
+            std::memset(&spike, 0, 0x34);
+            spike.mGiverId = this->mObjectId;
+            spike.mSourceKey = 0;
+            spike.mId = (u16)this->mSpikeElem;
+            spike.mValue = this->mSpikeDmg;
+            spike.mValue2 = (u16)this->mSpikeRange;
+            spike.mValue3 = (u16)this->mSpikeState;
+            spike.mMaxValue = (u16)this->mSpikeStateVal;
+            spike.mTimeLeft = 0.0f;
+            spike.mSource = 0x2000;
+            spike.mFlags = 1;
+            enterStatusEntry(&spike);
         }
     }
     int limit = getBdatStringColumnValue(bdat, "limit", this->mDataIndex).b;
     if (limit != 0) {
-        cf::CfEneSetupBuf bufb;
-        std::memset(&bufb, 0, 0x34);
-        bufb.field_0x0 = this->mObjectId;
-        bufb.field_0x4 = 0;
-        bufb.field_0xC = 0xC3;
-        bufb.field_0x10 = limit;
-        bufb.field_0x20 = 0.0f;
-        enterStatusEntry(
-            (cf::CBattleStateEntry*)&bufb);
+        cf::CBattleStateEntry entry;
+        std::memset(&entry, 0, 0x34);
+        entry.mGiverId = this->mObjectId;
+        entry.mSourceKey = 0;
+        entry.mId = 0xC3;
+        entry.mValue = limit;
+        entry.mTimeLeft = 0.0f;
+        enterStatusEntry(&entry);
     }
     this->mDropVlb = getBdatStringColumnValue(bdat, "drop_vlb", this->mDataIndex).h;
     this->setCurrentStats(this->getTableStats());
@@ -488,15 +486,9 @@ BdatValue cf::CfObjectEne::getEneBdatByIndex(const char* col, u32 index) {
 
 
 
-// Enemy drop/reward application. Guard chain (flag bit
-// 0x100000, shared gmGameFlags bits 0xAFA40000, +0x3F60 target bit 8,
-// primary vtable +0x2BC, CBattleManager party-count range and mode words)
-// then scans the enemy bdat rows [CBdat::getRowBase, +CBdat::getMaxRow) for the
-// model id and channel, accumulates `scene time * sub8C + field_0x45CC`
-// against the reward threshold (`reward * 30`) and applies the scaled count
-// through the primary vtable +0x11C slot before clearing field_0x45CC and
-// returning on the first hit.
-void cf::CfObjectEne::applyEnemyReward() {
+// Damage floor: at intervals the enemy loses a share of its HP on such ground (table spFldDmObjListFileData, by map
+// and ground material). See CfObjectPc::applyDamageFloor.
+void cf::CfObjectEne::applyDamageFloor() {
     CScn* scene;
     BdatHeader* bdat;
     if ((mActorFlags & 0x100000) != 0) return;
@@ -521,8 +513,8 @@ void cf::CfObjectEne::applyEnemyReward() {
         if (channel != getBdatStringColumnValue(bdat, "map", row).h) continue;
         u8 interval = getBdatStringColumnValue(bdat, "interval", row).b;
         scene = gmScene;
-        field_0x45cc += scene->getFrameDelta() * getActSpeed();
-        if (field_0x45cc >= (f32)(interval * 30)) {
+        mDamageTimer += scene->getFrameDelta() * getActSpeed();
+        if (mDamageTimer >= (f32)(interval * 30)) {
             f32 damage = getBdatStringColumnValue(bdat, "dmg", row).b;
             f32 amount = 0.01f * (damage * getMaxHp());
             if (amount) {
@@ -530,7 +522,7 @@ void cf::CfObjectEne::applyEnemyReward() {
                 if (amount == 0.0f) amount = 1.0f;
                 addHp(-amount);
             }
-            field_0x45cc = 0.0f;
+            mDamageTimer = 0.0f;
         }
         return;
     }

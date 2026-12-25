@@ -307,10 +307,10 @@ static inline u32 NandTexSize(int w, int h) {
 void NandTileDescr(CfNandTexBlock* block, bool useCapture) {
     u32 size = NandTexSize(164, 116);
     block->tag = 0x20AF30;
-    block->field04 = 1;
-    block->field08 = 0xC;
-    block->subOffset = (u32)((u8*)&block->sub - (u8*)block);
-    block->field10 = 0;
+    block->numDescriptors = 1;
+    block->descriptorOffset = 0xC;
+    block->headerOffset = (u32)((u8*)&block->sub - (u8*)block);
+    block->clutOffset = 0;
     CfNandTexSub* sub = &block->sub;
     u32 payloadOffset = (u8*)(sub + 1) - (u8*)block;
     sub->width = 0xA4;
@@ -321,13 +321,13 @@ void NandTileDescr(CfNandTexBlock* block, bool useCapture) {
     }
     sub->offset = payloadOffset;
     u8* payload = (u8*)block + payloadOffset;
-    sub->field20 = 0;
-    sub->field24 = 0;
-    sub->field28 = 1;
-    sub->field2C = 1;
-    sub->field30 = 0.0f;
-    for (u16 i = 0; i < ARRAY_SIZE(sub->field34); i++) {
-        sub->field34[i] = 0;
+    sub->wrapS = 0;
+    sub->wrapT = 0;
+    sub->minFilter = 1;
+    sub->magFilter = 1;
+    sub->LODBias = 0.0f;
+    for (u16 i = 0; i < ARRAY_SIZE(sub->lodBytes); i++) {
+        sub->lodBytes[i] = 0;
     }
     if (useCapture || gpCfNandCaptureBuf == 0) {
         std::memset(payload, 0, size);

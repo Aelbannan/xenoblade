@@ -11,7 +11,7 @@ namespace cf {
 cf::CfObjectPc* getCfObjectPc(cf::CfObject* obj);
 
 namespace cf {
-    // 0x71C CfObjectMove base (mShownTransparency at 0x718-0x71B) + u16 field_71C
+    // 0x71C CfObjectMove base (mShownTransparency at 0x718-0x71B) + u16 mPendingMoveId
     // This TU owns __vt__Q22cf11CfObjectObj and its RTTI (key function:
     // the out-of-line virtual destructor).
     class CfObjectObj : public CfObjectMove {
@@ -33,7 +33,7 @@ namespace cf {
         void setMoveId(u16 id);
 
         //0x71C helper field (first field past the 0x71C base)
-        u16 field_71C;
+        u16 mPendingMoveId; // motion that setMoveId keeps until the object is ready
     };
 }
 

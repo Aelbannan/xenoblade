@@ -376,13 +376,13 @@ void CfObjectEff::createEffect() {
         if (this->mCaster != 0 && isLiveObject(this->mCaster) == 0) {
             this->mCaster = 0;
             this->mObjectFlags |= OBJ_REMOVE;
-            this->field_0x8E++;
+            this->mUpdateStep++;
             return;
         }
         if (this->mTargetObject != 0 && isLiveObject(this->mTargetObject) == 0) {
             this->mTargetObject = 0;
             this->mObjectFlags |= OBJ_REMOVE;
-            this->field_0x8E++;
+            this->mUpdateStep++;
             return;
         }
         CScn* scene = this->mSceneOverride;
@@ -408,7 +408,7 @@ void CfObjectEff::createEffect() {
             this->mObjectFlags |= OBJ_REMOVE;
         }
     }
-    this->field_0x8E++;
+    this->mUpdateStep++;
 }
 
 void CfObjectEff::countDown() {
@@ -422,8 +422,8 @@ void CfObjectEff::countDown() {
 void CfObjectEff::update() {
     // Dispatch through the ptmf table (0x18 bytes before the CfObjectEff
     // vtable) while the u16 counter at 0x8E stays below 2.
-    if (field_0x8E < 2) {
-        (this->*sUpdateFuncs[field_0x8E])();
+    if (mUpdateStep < 2) {
+        (this->*sUpdateFuncs[mUpdateStep])();
     }
     if (mImpl != nullptr) {
         mImpl->updateState();

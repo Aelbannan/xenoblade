@@ -15,7 +15,7 @@ using namespace cf;
 // CfResObjImpl at +0xB0), then the Tbox vtable is stored and the base
 // resource is replaced by a CfResTboxImpl.
 cf::CfObjectTbox::CfObjectTbox() {
-    field_73C = 0;
+    mDropperId = 0;
     if (mRes != 0) {
         delete mRes;
         mRes = 0;

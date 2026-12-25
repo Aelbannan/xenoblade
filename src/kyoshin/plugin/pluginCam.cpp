@@ -138,7 +138,7 @@ int setFov(VMThread* pThread) {
 }
 
 int setTarget(VMThread* pThread) {
-    VMArg* oc = (VMArg*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
+    VMArg* oc = vmArgOCGet(2, vmArgPtrGet(pThread, 1));
 
     cf::CfCam* cam = cf::CfGameManager::getCamera();
     // The handle word is passed through as the follow target.
@@ -148,7 +148,7 @@ int setTarget(VMThread* pThread) {
 }
 
 int setPosOfs(VMThread* pThread) {
-    VMArg* oc = (VMArg*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
+    VMArg* oc = vmArgOCGet(2, vmArgPtrGet(pThread, 1));
     s32 fixedX = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     s32 fixedY = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
     s32 fixedZ = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
@@ -173,7 +173,7 @@ int setPosOfs(VMThread* pThread) {
 }
 
 int setLookatOfs(VMThread* pThread) {
-    VMArg* oc = (VMArg*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
+    VMArg* oc = vmArgOCGet(2, vmArgPtrGet(pThread, 1));
     s32 fixedX = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     s32 fixedY = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
     s32 fixedZ = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
@@ -273,7 +273,7 @@ int keyBegin(VMThread* pThread) {
         oc = nullptr;
     } else {
         arg = vmArgPtrGet(pThread, nextArg++);
-        oc = (VMArg*)vmArgOCGet(nextArg, arg);
+        oc = vmArgOCGet(nextArg, arg);
     }
 
     // Resolve the OC instance to its field object (null when omitted/invalid).

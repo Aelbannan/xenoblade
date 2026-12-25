@@ -8,20 +8,20 @@
 // family). One copy lives in each CtrlObjectParamEntry at +0x3534; the
 // CActorParam built over that entry keeps a pointer to it at +0x15E0.
 
-// Entry of an affinity slot. Only the low byte of `word` and byte14 are used, the rest is 0. `word` is read and written
+// Entry of an affinity slot. Only the low byte of `word` and mFlag are used, the rest is 0. `word` is read and written
 // as u32.
 struct CPcKizunaSlotEntry {           // 0x20 bytes
     u32 word;                         // 0x00 (low byte = value)
-    u16 field04;                      // 0x04 - per-entry runtime id (BDAT key)
+    u16 mSkill; // 0x04 column skill of the table btl_pskill
     u8  field06[2];                   // 0x06 .. 0x07
-    s32 field08;                      // 0x08 - skill value (summed by CActorParamStatusTable::SumValues / CActorParamStatusTable::GetSum)
-    s16 field0C;                      // 0x0C - skill halfword (maxed by CActorParamStatusTable::MaxValueC)
+    s32 mVal1; // 0x08 column val1
+    s16 mVal2; // 0x0C column val2
     u8  field0E[2];                   // 0x0E .. 0x0F
-    f32 field10;                      // 0x10 - runtime float (KizunagramStoreChartEntry)
-    u8  byte14;                       // 0x14
+    f32 mTime; // 0x10 column time
+    u8  mFlag; // 0x14 column flag; 1 = learned
     u8  field15[3];                   // 0x15 .. 0x17
-    CPcKizunaSlotEntry* pField18;     // 0x18 - runtime linked-list next
-    CPcKizunaSlotEntry* pField1C;     // 0x1C - runtime linked-list prev
+    CPcKizunaSlotEntry* mNext; // 0x18 next entry with the same mSkill
+    CPcKizunaSlotEntry* mPrev; // 0x1C the one in front
 
     // Deepest node of the +0x18 chain (recursive; code_8025FB10).
     CPcKizunaSlotEntry* WalkToLast();
@@ -73,22 +73,22 @@ public:
         if (id >= 0x9e) return false;
         for (int i = 0; i < 0xb; i++) {
             for (int j = 0; j < 6; j++) {
-                if (id == slots[i].entries[j].field04) return true;
+                if (id == slots[i].entries[j].mSkill) return true;
             }
         }
         return false;
     }
-    // Unlink the entry from its id list and zero it (keeping byte14 bit 0);
+    // Unlink the entry from its id list and zero it (keeping mFlag bit 0);
     // drop the id's bitmap bit once no other entry holds it.
     void ClearEntry(CPcKizunaSlot* table, int slot, int idx) {
-        CPcKizunaSlotEntry* next = table[slot].entries[idx].pField18;
-        u32 id = table[slot].entries[idx].field04;
-        CPcKizunaSlotEntry* prev = table[slot].entries[idx].pField1C;
-        if (next != 0) next->pField1C = prev;
-        if (prev != 0) prev->pField18 = next;
-        u8 keep = table[slot].entries[idx].byte14 & 1;
+        CPcKizunaSlotEntry* next = table[slot].entries[idx].mNext;
+        u32 id = table[slot].entries[idx].mSkill;
+        CPcKizunaSlotEntry* prev = table[slot].entries[idx].mPrev;
+        if (next != 0) next->mPrev = prev;
+        if (prev != 0) prev->mNext = next;
+        u8 keep = table[slot].entries[idx].mFlag & 1;
         memset(&table[slot].entries[idx], 0, sizeof(CPcKizunaSlotEntry));
-        table[slot].entries[idx].byte14 = keep;
+        table[slot].entries[idx].mFlag = keep;
         if (!HasSkillId(id)) idBits[id >> 5] &= ~(1 << (id & 0x1f));
     }
 

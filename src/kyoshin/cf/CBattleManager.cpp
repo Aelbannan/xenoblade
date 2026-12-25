@@ -156,7 +156,7 @@ static inline void clearDamage(cf::CActorMove* move) {
     move->mDamageRate = 0.0f;
     move->mDamage = 0.0f;
     move->mAddedDamage = 0.0f;
-    move->unk64 = 0.0f;
+    move->mFullDamage = 0.0f;
 }
 
 // Category and type of an art.
@@ -539,14 +539,14 @@ float cf::CBattleManager::calcBattleDamage(cf::CfObjectActor* obj, cf::CfObjectA
 }
 
 namespace cf {
-    CBattleManager::CBattleManager() : unk84(0) {
+    CBattleManager::CBattleManager() : mFlags(0) {
         mtl::ALLOC_HANDLE heapIndex = CWorkThreadSystem::getWorkMem();
         mActorList1.reserve(heapIndex, 64);
         mActorList2.reserve(heapIndex, 8);
         mActorList3.reserve(heapIndex, 56);
         mBattleEventList.reserve(heapIndex, 4);
         ::getInstance()->registerFactoryEvent(this);
-        mVision.unk26238 = 0.0f;
+        mVision.mCleanUpTimer = 0.0f;
     }
 
     CBattleManager::~CBattleManager(){
@@ -578,12 +578,12 @@ namespace cf {
         mChainState.reset();
         mSuddenCommu.resetPairingState();
         mSuddenCommu.resetPairTimer();
-        unk88 = 0.0f;
-        unk8C = 0;
-        unk90 = 0.0f;
-        mVision.unk26234 = 0;
-        unk94.clear();
-        setPartyMaskFlag(2, 0);
+        mTimeScaleLeft = 0.0f;
+        mTimeScaleTargets = 0;
+        mTimeScale = 0.0f;
+        mVision.mNextMoveSerial = 0;
+        mDefeats.clear();
+        setFlag(2, 0);
     }
 }
 
@@ -593,8 +593,8 @@ void cf::CBattleManager::update() {
     // The frame time in seconds.
     f32 delta = gmScene->getFrameDelta() * (1.0f / 30.0f);
 
-    if (CheckUnk84Flag(0x10)) {
-        clearStateMask(0x10);
+    if (checkFlag(0x10)) {
+        clearFlags(0x10);
         gmGameFlags |= 0x10000000;
     }
 
@@ -607,20 +607,20 @@ void cf::CBattleManager::update() {
     emptyStubB20(&mSuddenCommu.unk28);
     pollAwardBattleEnd();
 
-    if (unk88 > 0.0f) {
-        unk88 -= delta;
-        if (unk88 < 0.0f) {
-            resetTimer();
+    if (mTimeScaleLeft > 0.0f) {
+        mTimeScaleLeft -= delta;
+        if (mTimeScaleLeft < 0.0f) {
+            resetTimeScale();
         } else {
-            refreshBattleActors(unk90, unk8C);
+            applyTimeScale(mTimeScale, mTimeScaleTargets);
         }
     }
 
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
         // Once per second, drops actors that left the field and unregisters a dead one.
         // One per pass: unregistering changes the list.
-        mVision.unk26238 += delta;
-        if (mVision.unk26238 >= 1.0f) {
+        mVision.mCleanUpTimer += delta;
+        if (mVision.mCleanUpTimer >= 1.0f) {
             for (reslist<cf::CfObjectActor*>::iterator it = mActorList1.begin(); it != mActorList1.end(); ++it) {
                 cf::CfObjectActor* obj = *it;
                 if (cf::CfGameManager::isObjectAlive(obj) == 0) {
@@ -650,7 +650,7 @@ void cf::CBattleManager::update() {
                     }
                 }
             }
-            mVision.unk26238 = 0.0f;
+            mVision.mCleanUpTimer = 0.0f;
         }
     }
 }
@@ -694,7 +694,7 @@ namespace cf {
                 }
             }
 
-            setPartyMaskFlag(1, 1);
+            setFlag(1, 1);
             gmPauseFlags &= ~0x8;
             mChain.discardVoice();
 
@@ -799,7 +799,7 @@ void cf::CBattleManager::unregisterBattleActor(cf::CfObjectActor* target) {
         }
     }
 
-    setPartyMaskFlag(1, 1);
+    setFlag(1, 1);
 
     gmPauseFlags &= ~0x8;
     mChain.discardVoice();
@@ -840,7 +840,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
         if (targetId == 0) return;
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
         if (static_cast<cf::CfObjectMove*>(pc) == player) {
-            CheckUnk84Flag(1);
+            checkFlag(1);
         }
     } else {
         targetId = actor->getTargetId();
@@ -1038,7 +1038,7 @@ void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 para
     if (actor->mDataIndex == 1 && (actor->mKindFlags & cf::CfObject::KIND_PC) &&
         (subObj->mFlags & 0x4000)) {
         cf::CArtsSet* artsSet = actor->getArtsSet();
-        artsSet->unk0 = 0;
+        artsSet->mActiveRow = 0;
         actor->clearStatusId(0xEA);
     }
 
@@ -1100,9 +1100,9 @@ void cf::CBattleManager::dispatchBattleAI(cf::CfObjectActor* obj, cf::CfObjectAc
     for(int i = 0; i < 13; i++){
         if(move->mFlags[1].flags & 0x40) continue;
         move->mRolls[i] = ml::math::mtRand(100);
-        if(CheckUnk84Flag(0x2000) != 0){
+        if(checkFlag(0x2000) != 0){
             if(i == 4 || i == 0) move->mRolls[i] = 0x63;
-        }else if(CheckUnk84Flag(0x4000) != 0){
+        }else if(checkFlag(0x4000) != 0){
             if(i == 4 || i == 0) move->mRolls[i] = 0;
         }
     }
@@ -1158,8 +1158,8 @@ void cf::CBattleManager::dispatchBattleAI(cf::CfObjectActor* obj, cf::CfObjectAc
     }
 
     move->mFlags[1].flags |= 0x40000010;
-    move->mSerial = mVision.unk26234;
-    mVision.unk26234++;
+    move->mSerial = mVision.mNextMoveSerial;
+    mVision.mNextMoveSerial++;
 }
 
 // Sets up a move: resets its results, decides hit, evade and block, then runs the checks
@@ -1172,7 +1172,7 @@ void cf::CBattleManager::setupBattleMove(cf::CfObjectActor* obj, cf::CfObjectAct
     move->mBaseDamage = 1.0f;
     move->mDamage = 0.0f;
     move->mAddedDamage = 0.0f;
-    move->unk64 = 0.0f;
+    move->mFullDamage = 0.0f;
 
     if (obj->mKindFlags & cf::CfObject::KIND_PC) {
         if (move->mFlags[1].flags & 0x400) {
@@ -1540,8 +1540,8 @@ guarded:
     move->mDamage = move->mBaseDamage * move->mDamageRate;
     if (arg2->isStatusActive(0x1)) move->mDamage = 0.0f;
     move->mFlags[1].flags |= 0x40000020;
-    move->mSerial = mVision.unk26234;
-    mVision.unk26234++;
+    move->mSerial = mVision.mNextMoveSerial;
+    mVision.mNextMoveSerial++;
 }
 
 void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjectActor* target, cf::CActorMove* move) {
@@ -1558,7 +1558,7 @@ void cf::CBattleManager::calcMoveDamage(cf::CfObjectActor* attacker, cf::CfObjec
         move->mBaseDamage = one;
         move->mDamage = zero;
         move->mAddedDamage = zero;
-        move->unk64 = zero;
+        move->mFullDamage = zero;
         if (!(tag & 0x1)) return;
     }
 
@@ -2406,7 +2406,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
 
     move->mAddedDamage = 0.0f;
     cf::CAttackParam* subObj = move->mArts;
-    move->unk64 = 0.0f;
+    move->mFullDamage = 0.0f;
     attacker->getCurrentStats();
     target->getCurrentStats();
 
@@ -2624,7 +2624,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
                             if (move->mAbsorbLeft == 0) {
                                 move->mAbsorbLeft = cap;
                             }
-                            move->unk64 = move->getRoundedDamage();
+                            move->mFullDamage = move->getRoundedDamage();
                             move->mDamage -= move->mAbsorbLeft;
                             move->mFlags[0].flags |= 0x80008000;
                             if (move->getRoundedDamage() > 0) {
@@ -2635,7 +2635,7 @@ void cf::CBattleManager::emitBattleEvents(cf::CfObjectActor* attacker, cf::CfObj
                             }
                         }
                     } else if (entry->mValue2 > 0) {
-                        move->unk64 = move->getRoundedDamage();
+                        move->mFullDamage = move->getRoundedDamage();
                         move->mDamage -= entry->mValue2;
                         move->mFlags[0].flags |= 0x80008000;
                     }
@@ -2852,8 +2852,8 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
     }
 
     if (actor->mKindFlags & cf::CfObject::KIND_PC) {
-        if (CheckUnk84Flag(1)) {
-            clearStateMask(1);
+        if (checkFlag(1)) {
+            clearFlags(1);
         }
     }
 
@@ -2883,8 +2883,8 @@ void cf::CBattleManager::evalBattleTarget(cf::CfObjectActor* actor) {
     }
 }
 
-void cf::CBattleManager::clearStateMask(u32 mask) {
-    unk84 &= ~mask;
+void cf::CBattleManager::clearFlags(u32 mask) {
+    mFlags &= ~mask;
 }
 
 // Carries a finished move out: passes it on by its type and then applies the statuses
@@ -2904,7 +2904,7 @@ void cf::CBattleManager::dispatchBattleMove(cf::CfObjectActor* actor, cf::CfObje
     if (sub == nullptr) return;
     if (sub->mFlags & 0x8000) return;
 
-    if (CheckUnk84Flag(0x10)) return;
+    if (checkFlag(0x10)) return;
     giver->addTpForAttack(moveArg);
 
     cf::CActorMove local = *moveArg;
@@ -3074,7 +3074,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
                 int dmgFlags = damageFlags(move);
                 s32 power = move->getRoundedDamage();
                 if (move->getRoundedDamage() <= 0) {
-                    f32 v = move->unk64;
+                    f32 v = move->mFullDamage;
                     power = (s32)(v + (v > 0.0f ? 0.5 : -0.5));
                 }
                 attacker->applyDamage((f32)-(s32)(power * rate + (power * rate > 0.0f ? 0.5 : -0.5)), cf::DAMAGE_TYPE_SPIKE, 0, dmgFlags);
@@ -3293,7 +3293,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
 
                 if (hasStatus(attacker, 0x8000000)) {
                     if (localMove.mFlags[0].flags & 0x02000000) {
-                        if (CheckUnk84Flag(1) != 0) {
+                        if (checkFlag(1) != 0) {
                             cf::CBattleManager::spInstance->applyTensionEvent(attacker, target, 2, 0);
                         }
                     }
@@ -3661,8 +3661,8 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
 
     s32 hateBase = (s32)localMove.mDamage;
     if (localMove.mFlags[0].flags & 0x8000) {
-        if (localMove.mDamage < 0.0f) hateBase = (s32)localMove.unk64;
-        else hateBase = (s32)(localMove.unk64 - localMove.mDamage);
+        if (localMove.mDamage < 0.0f) hateBase = (s32)localMove.mFullDamage;
+        else hateBase = (s32)(localMove.mFullDamage - localMove.mDamage);
     }
 
     target->addHate(attacker, statusRate * (0.5f * hateBase), 0.0f, 0.0f);
@@ -4576,19 +4576,19 @@ cf::CVisionSub* cf::CBattleManager::getActiveVision() {
     return cf::CBattleManager::spInstance ? mVision.getActiveSub() : 0;
 }
 
-void cf::CBattleManager::setTimers(float a, float b, unsigned long c) {
-    unk88 = b;
-    unk8C = c;
-    unk90 = a;
-    refreshBattleActors(a, c);
+void cf::CBattleManager::setTimeScale(float scale, float time, unsigned long targets) {
+    mTimeScaleLeft = time;
+    mTimeScaleTargets = targets;
+    mTimeScale = scale;
+    applyTimeScale(scale, targets);
 }
 
-void cf::CBattleManager::resetTimer() {
-    unk88 = 0.0f;
-    refreshBattleActors(1.0f, unk8C);
+void cf::CBattleManager::resetTimeScale() {
+    mTimeScaleLeft = 0.0f;
+    applyTimeScale(1.0f, mTimeScaleTargets);
 }
 
-void cf::CBattleManager::refreshBattleActors(f32 value, int flags) {
+void cf::CBattleManager::applyTimeScale(f32 value, int flags) {
     if (flags & 0x8) {
         gmScene->setTimeScale(value);
     }
@@ -4632,7 +4632,7 @@ void cf::CBattleManager::refreshBattleActors(f32 value, int flags) {
         }
 
         if (flags & 0x10) {
-            CTaskGameEff::getInstance()->field_0x6C = value;
+            CTaskGameEff::getInstance()->mSpeed = value;
         }
 
         if (flags & 0x20) {
@@ -5141,7 +5141,7 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA, cf::CfOb
         s32 base = evt->mValue + ((s32)stat->mRolls[11] % span);
         stat->mAddedDamage = (f32)base;
         base *= stat->mDamageRate + calcBattleDamage(actorA, actorA, stat);
-        stat->unk64 = (f32)base;
+        stat->mFullDamage = (f32)base;
         break;
     }
 
@@ -5152,7 +5152,7 @@ s32 cf::CBattleManager::emitBattleMoveEvents(cf::CfObjectActor* actorA, cf::CfOb
         base = (s32)(0.01f * ((f32)base * actorB->getMaxHp()));
         stat->mAddedDamage = (f32)base;
         base *= stat->mDamageRate + calcBattleDamage(actorA, actorA, stat);
-        stat->unk64 = (f32)base;
+        stat->mFullDamage = (f32)base;
         break;
     }
 
@@ -6328,7 +6328,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
                 eventHp *= calcBattleDamage(pc, pc, tgt);
                 pc->addHp((f32)eventHp);
             } else {
-                pc->addHp(tgt->unk64);
+                pc->addHp(tgt->mFullDamage);
                 acc->addHp(-tgt->mAddedDamage);
             }
         } else {
@@ -6342,7 +6342,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
 
     case 224: {
         if (pc != nullptr && tgt != nullptr) {
-            pc->addHp(tgt->unk64);
+            pc->addHp(tgt->mFullDamage);
             acc->addHp(-tgt->mAddedDamage);
         } else {
             s32 eventHp = evt->mValue;
@@ -6384,7 +6384,7 @@ s32 cf::CBattleManager::applyBattleEvent(cf::CfObjectActor* pc, cf::CfObjectActo
         evt->mGroup = evt->mId;
         evt->mFlags |= 2;
         cf::CArtsSet* artsSet = acc->getArtsSet();
-        artsSet->unk0 = 1;
+        artsSet->mActiveRow = 1;
         break;
     }
 
@@ -7565,18 +7565,18 @@ void cf::CBattleManager::applyTensionEvent(cf::CfObjectActor* obj1, cf::CfObject
     }
 }
 
-void cf::CBattleManager::setPartyFlagReset(u32 arg) {
-    setPartyMaskFlag(2, arg);
+void cf::CBattleManager::setObserving(u32 arg) {
+    setFlag(2, arg);
     if (arg != 0) {
-        std::memset(&unk94, 0, sizeof(cf::CBattleManager_Struct2));
+        std::memset(&mDefeats, 0, sizeof(cf::DefeatCounts));
     }
 }
 
 // Counts one more for the key. A new key takes the first empty slot.
-void cf::CBattleManager::bumpUnk94Key(s32 key) {
-    if (!CheckUnk84Flag(2)) return;
+void cf::CBattleManager::countDefeat(s32 key) {
+    if (!checkFlag(2)) return;
 
-    cf::CBattleManager_Struct1* slot = unk94.unk0;
+    cf::DefeatCount* slot = mDefeats.mCounts;
     s32 best = -1;
 
     for (s32 i = 0; i < 32; i++) {
@@ -7591,14 +7591,14 @@ void cf::CBattleManager::bumpUnk94Key(s32 key) {
     }
 
     if (best == -1) return;
-    cf::CBattleManager_Struct1* chosen = &unk94.unk0[best];
+    cf::DefeatCount* chosen = &mDefeats.mCounts[best];
     chosen->key = key;
     chosen->count++;
 }
 
 // How often the key was counted.
-int cf::CBattleManager::getUnk94Count(int key) {
-    const CBattleManager_Struct1* item = unk94.unk0;
+int cf::CBattleManager::getDefeatCount(int key) {
+    const DefeatCount* item = mDefeats.mCounts;
     for (int i = 0; i < 32; ++i) {
         if (item->key == key) return item->count;
         item++;
@@ -7638,12 +7638,12 @@ s32 cf::CBattleManager::findActorByKind(s32 arg1) {
 }
 
 void cf::CBattleManager::raiseBattleFlag10() {
-    clearStateMask(0x10);
+    clearFlags(0x10);
     gmGameFlags |= 0x10000000;
 }
 
 void cf::CBattleManager::dropBattleFlag10() {
-    clearStateMask(0x10);
+    clearFlags(0x10);
     gmGameFlags &= ~0x10000000;
 }
 
@@ -7725,5 +7725,5 @@ void cf::CBattleManager::onActorsEmpty() {
 }
 
 void cf::CBattleManager::resetStateMask() {
-    unk84 = 0;
+    mFlags = 0;
 }

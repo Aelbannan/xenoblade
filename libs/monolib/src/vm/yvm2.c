@@ -601,7 +601,7 @@ u32 vmArgFunctionGet(u32 index, VMArg* pArg){
     return (pArg->unk2 << 16) | (pArg->value.uintVal & 0xFFFF);
 }
 
-void* vmArgArrayGet(u32 index, VMArg* pArg){
+VMArg* vmArgArrayGet(u32 index, VMArg* pArg){
     int type = pArg->type;
 
     if(type != VM_TYPE_ARRAY){
@@ -624,7 +624,7 @@ void vmArraySet(VMThread* pThread, VMArg* pArg, int index, VMArg* value){
     if(!setArray(pThread, pArg, index, value)) vmHalt();
 }
 
-void* vmArgOCGet(u32 index, VMArg* pArg){
+VMArg* vmArgOCGet(u32 index, VMArg* pArg){
     int type = pArg->type;
 
     if(type != VM_TYPE_OC){
@@ -710,7 +710,7 @@ void vmOCExceptionThrow(VMThread* pThread){
     vmExceptionThrow(pThread, VM_EXCEPTION_OC);
 }
 
-void* vmOCPropertyGet(VMThread* pThread){
+VMArg* vmOCPropertyGet(VMThread* pThread){
     return &pThread->stack[pThread->reg.sp - 1];
 }
 

@@ -115,7 +115,7 @@ int CREvtModelMap::reset()
         gmScene->mLgtCtrl->removeController(mLightCtrl);
         mLightCtrl = nullptr;
     }
-    void* p1 = mFileData1;
+    nw4r::g3d::ResFileData* p1 = mFileData1;
     if (p1) {
         if (p1) {
             mtl::MemManager::deallocate(p1);
@@ -279,7 +279,7 @@ void CREvtModelMap::stepSetup()
 {
     if (mFlags & 2) {
         if (!mFileHandle1 && mFileData1 && !mMapModel) {
-            mMapModel = gmScene->loadModel((nw4r::g3d::ResFileData*)mFileData1, 7, 1);
+            mMapModel = gmScene->loadModel(mFileData1, 7, 1);
             mMapModel->setVisible(0);
             mMapModel->setAnimSpeed(0.0f);
             mMapModel->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
@@ -422,7 +422,7 @@ bool CREvtModelMap::OnFileEvent(CEventFile* pEvent)
 {
     if (pEvent->mFileHandle == mFileHandle1) {
         if (pEvent->mResult == CBM_DONE) {
-            mFileData1 = mFileHandle1->getData();
+            mFileData1 = static_cast<nw4r::g3d::ResFileData*>(mFileHandle1->getData());
         } else {
             mFlags |= 4;
         }

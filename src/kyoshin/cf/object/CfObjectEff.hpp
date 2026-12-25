@@ -33,7 +33,7 @@ public:
     // 0x70-0x8F live in CfObject: mResToken (packed type/id, top 5 bits =
     // type), mObjectId, mObjectName/
     // mObjectNameLen (effect name), mDataIndex (effect count; createEffect_
-    // passes count-1), field_0x8E (ptmf-table dispatch counter).
+    // passes count-1), mUpdateStep (ptmf-table dispatch counter).
     // 0x90: CScheduleChild sub-object (vptr only).
     CSchedule* mSchedule;    // 0x94 effect schedule (EffRoot_AddSchedReq)
     u8* mResData;            // 0x98 - object (cleared with mCaster in detachResource)
@@ -51,7 +51,7 @@ public:
 
     void setResEntry(ResInfoEntry* source) { mResEntry = source; } // name-guess
 
-    // Steps of the update, indexed by field_0x8E while that is below 2 (sUpdateFuncs).
+    // Steps of the update, indexed by mUpdateStep while that is below 2 (sUpdateFuncs).
     void createEffect();
     void countDown();
     static void (CfObjectEff::*sUpdateFuncs[2])();

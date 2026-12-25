@@ -51,7 +51,7 @@ public:
     /* 0x64 */ u8 mIsArchive;        // name-guess: the model is in a "KYP" archive
     /* 0x68 */ u8* mExtractData;
     /* 0x6C */ CFileHandle* mFileHandle2;
-    /* 0x70 */ u8* mAllocData2;
+    /* 0x70 */ nw4r::g3d::ResFileData* mAllocData2;
     /* 0x74 */ s32 mLoadStep;        // step isLoadDue reported
     /* 0x78 */ void* mAllocData3;
     /* 0x7C */ CSchedule* mSchedule;  // cleared by OnScheduleDelete

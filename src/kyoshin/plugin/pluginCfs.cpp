@@ -85,7 +85,7 @@ int setMapJumpArea(VMThread* pThread) {
     posB.z = (float)posBZ / 4096.0f;
     float r = (float)radius / 4096.0f;
 
-    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
+    cf::CfObjectColl* mgr = cf::CfGameManager::createCollisionArea();
     if (mgr != NULL) {
         mgr->setJumpPos(&posA, &posB, r, 360.0f);
         mgr->setupMapJump(&min, &max, r);
@@ -140,7 +140,7 @@ int setMapJumpAreaBox(VMThread* pThread) {
     size.y = (float)sizeY / 4096.0f;
     size.z = (float)sizeZ / 4096.0f;
 
-    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
+    cf::CfObjectColl* mgr = cf::CfGameManager::createCollisionArea();
     if (mgr != NULL) {
         mgr->setJumpPos(&pos, &pos, 0.1f, 360.0f);
         mgr->setupMapJumpBox(&box, &size, 0.0f);
@@ -198,7 +198,7 @@ int setWarpArea(VMThread* pThread) {
     ml::CVec3 posB;
     posB = posA;
 
-    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
+    cf::CfObjectColl* mgr = cf::CfGameManager::createCollisionArea();
     if (mgr != NULL) {
         mgr->setupWarp(&min, &max, effectOut, soundOut, effectIn, soundIn, r);
         mgr->setJumpPos(&posA, &posB, r, 360.0f);
@@ -244,7 +244,7 @@ int setMapPreloadArea(VMThread* pThread) {
     float r = (float)radius / 4096.0f;
 
     cf::CfObjectColl* mgr =
-        static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
+        cf::CfGameManager::createCollisionArea();
     if (mgr != NULL) {
         mgr->setupMapPreload(&start, &end, r);
         mgr->setMapArea(mapId, areaId, 0);
@@ -319,7 +319,7 @@ int setMapPreloadArea2(VMThread* pThread) {
     float r = (float)radius / 4096.0f;
     float h = (float)height / 4096.0f;
 
-    cf::CfObjectColl* area = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
+    cf::CfObjectColl* area = cf::CfGameManager::createCollisionArea();
     if (area != NULL) {
         ml::CVec3 top;
         top = bottom;
@@ -364,7 +364,7 @@ int setEventArea(VMThread* pThread) {
     float radius = (float)radiusFixed / 4096.0f;
     float height = (float)heightFixed / 4096.0f;
 
-    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
+    cf::CfObjectColl* mgr = cf::CfGameManager::createCollisionArea();
     if (mgr != NULL) {
         ml::CVec3 top;
         top.x = bottom.x;
@@ -434,7 +434,7 @@ int setTownArea(VMThread* pThread) {
     float r = (float)radius / 4096.0f;
     float h = (float)height / 4096.0f;
 
-    cf::CfObjectColl* mgr = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
+    cf::CfObjectColl* mgr = cf::CfGameManager::createCollisionArea();
     if (mgr != NULL) {
         ml::CVec3 top;
         top = bottom;
@@ -1082,7 +1082,7 @@ int applyPcPrm(VMThread* vmThread) {
 // fixed-point argument that is used without the division by 4096.
 int setDispOffArea(VMThread* vmThread) {
     VMArg* arg = vmArgPtrGet(vmThread, 1);
-    VMArg* ocObj = static_cast<VMArg*>(vmArgOCGet(2, arg));
+    VMArg* ocObj = vmArgOCGet(2, arg);
     arg = vmArgPtrGet(vmThread, 2);
     int distance = vmArgFixedGet(3, arg);
 
@@ -1102,7 +1102,7 @@ int setScheduleType(VMThread* vmThread) {
 
     {
         VMArg* arg = vmArgPtrGet(vmThread, 1);
-        ocObj = static_cast<VMArg*>(vmArgOCGet(2, arg));
+        ocObj = vmArgOCGet(2, arg);
     }
 
     {
@@ -1286,7 +1286,7 @@ int partyWarp(VMThread* vmThread) {
     for (int i = 1; i < 3; i++) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
         if (player != NULL) {
-            cf::CtrlPc* ctrl = (cf::CtrlPc*)player->getController();
+            cf::CtrlPc* ctrl = static_cast<cf::CtrlPc*>(player->getController());
             if (ctrl != NULL) {
                 ctrl->mMovePc.condFullReset(1);
             }

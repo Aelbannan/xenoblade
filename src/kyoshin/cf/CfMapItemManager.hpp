@@ -24,12 +24,12 @@ bool testActorStatus(cf::CActorState* obj, u32* flags, u32 id);
 struct CfMapItem {
     CfHikariItemRecord* handle;    // 0x00: hikari item record (NULL = none)
     ml::CVec3 pos;                 // 0x04 world position
-    f32 field_10_f;                // 0x10 scale / respawn timer
-    u16 field_14;                  // 0x14 kind (0 = timer-only slot)
-    s16 field_16;                  // 0x16 respawn countdown
+    f32 mRespawnTime; // 0x10 frames until the empty place gets an item again
+    u16 mItemId; // 0x14 item, 0 for an empty place
+    s16 mSettleFrames; // 0x16 name-guess: frames until a new item counts as ready
     u32 mRow : 12;                 // 0x18 bdat row the item came from
     u32 mPick : 3;                 //      drawn lottery column
-    u32 mRespawn : 1;              //      waits for field_10_f, then is placed again
+    u32 mRespawn : 1;              //      waits for mRespawnTime, then is placed again
     u32 mInRange : 1;              //      passed every row condition this frame
     u32 mReady : 1;                //      shown long enough to be picked up
     u32 mFloating : 1;             //      placed without a ground hit
@@ -38,17 +38,17 @@ struct CfMapItem {
     u32 mTimeHidden : 1;           //      wrong time slot or weather
     u32 mFlagsLow : 10;
 
-    CfMapItem() : field_10_f(0.0f), field_14(0) {}
+    CfMapItem() : mRespawnTime(0.0f), mItemId(0) {}
 
     // Empty the slot.
     void clear() {
-        field_14 = 0;
+        mItemId = 0;
         mRow = 0;
         mPick = 0;
         mRespawn = 0;
         handle = 0;
-        field_10_f = 0.0f;
-        field_16 = 0;
+        mRespawnTime = 0.0f;
+        mSettleFrames = 0;
         mFloating = 0;
     }
 };
@@ -80,7 +80,7 @@ public:
 
     /* 0x0004 */ mtl::fixed_array<CfMapItem, 512> mItems;
     /* 0x3804 */ u16 mCount;        // 1-based
-    /* 0x3806 */ u16 field_3806;    // active-item count
+    /* 0x3806 */ u16 mShownCount; // items with a glow record
 };
 
 // Value-item manager (RTTI "cf::CfValueItemManager", base cf::CfMapItemManager):

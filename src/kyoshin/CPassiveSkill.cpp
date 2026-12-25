@@ -1585,7 +1585,7 @@ void UI::CPassiveSkillLine::handleInput() {
                     u8 row = sPassiveSkillCharRows[ch - 1][tab - 1];
                     charSkills->KizunagramStoreWorkEntry(row, mLinkSlot + 1,
                                                          (u8)(1 + mFriendSlot + mFriendRow * 5 + (tab - 1) * 0x19));
-                    charSkills->charSlots[row].entries[mLinkSlot + 1].byte14 |= 1;
+                    charSkills->charSlots[row].entries[mLinkSlot + 1].mFlag |= 1;
                     scanAwardSegmentSlots(charSkills);
                     enterStateA();
                     playUISound(0x93);
@@ -1604,15 +1604,15 @@ void UI::CPassiveSkillLine::handleInput() {
                             u8 row = sPassiveSkillCharRows[ch - 1][slotCh - 1];
                             CPcKizunaSlotEntry* entry = &charSkills->charSlots[row].entries[mLinkSlot + 1];
                             cost = entry->word;
-                            notLearned = !(entry->byte14 & 1);
+                            notLearned = !(entry->mFlag & 1);
                             if (!notLearned && cost != 0) {
                                 mLostArmorSkill = 0;
                                 charSkills->KizunagramClearChartEntry(row, mLinkSlot + 1);
-                                entry->byte14 |= 1;
+                                entry->mFlag |= 1;
                                 updateSkillTabs();
                                 refreshLearnGrid();
                                 cost = 0;
-                                notLearned = !(entry->byte14 & 1);
+                                notLearned = !(entry->mFlag & 1);
                                 playUISound(0x77);
                             }
                             break;
@@ -1689,7 +1689,7 @@ void UI::CPassiveSkillLine::handleInput() {
                     mLostArmorSkill = 0;
                     charSkills->KizunagramStoreWorkEntry(sPassiveSkillCharRows[ch - 1][linked], mLinkSlot + 1,
                                                          (u8)(1 + mFriendSlot + mFriendRow * 5 + linked * 0x19));
-                    slot->entries[mLinkSlot + 1].byte14 |= 1;
+                    slot->entries[mLinkSlot + 1].mFlag |= 1;
                     scanAwardSegmentSlots(charSkills);
                     enterStateA();
                     playUISound(0x93);
@@ -1698,7 +1698,7 @@ void UI::CPassiveSkillLine::handleInput() {
                 mLostArmorSkill = 0;
                 charSkills->KizunagramStoreWorkEntry(sPassiveSkillCharRows[ch - 1][linked], mLinkSlot + 1,
                                                          (u8)(1 + mFriendSlot + mFriendRow * 5 + linked * 0x19));
-                slot->entries[mLinkSlot + 1].byte14 |= 1;
+                slot->entries[mLinkSlot + 1].mFlag |= 1;
                 scanAwardSegmentSlots(charSkills);
                 enterStateA();
                 playUISound(0x93);
@@ -1751,7 +1751,7 @@ void UI::CPassiveSkillLine::confirmAcquire() {
             u8 row = rowTab[slotCh - 1];
             CPcKizunaSlotEntry* entry = charSkills->charSlots[row].GetEntry(mLinkSlot + 1);
             cost = entry->word;
-            notLearned = !(entry->byte14 & 1);
+            notLearned = !(entry->mFlag & 1);
             if (!notLearned) {
                 if (cost != 0) {
                 u8 skill = BdatGetU8Direct(gpPassiveSkillBdat, "skill", cost);
@@ -1782,11 +1782,11 @@ void UI::CPassiveSkillLine::confirmAcquire() {
                 } else {
                     mLostArmorSkill = 0;
                     charSkills->KizunagramClearChartEntry(row, mLinkSlot + 1);
-                    entry->byte14 |= 1;
+                    entry->mFlag |= 1;
                     updateSkillTabs();
                     refreshLearnGrid();
                     cost = 0;
-                    notLearned = !(entry->byte14 & 1);
+                    notLearned = !(entry->mFlag & 1);
                     playUISound(0x77);
                 }
                 } else {
@@ -2552,7 +2552,7 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
             CPcKizunaSlotEntry* learnCell = charSkills->charSlots[row].GetEntry(s);
             TPLPalette* res2 = 0;
             TPLPalette* res3;
-            if ((learnCell->byte14 & 1) == 0) {
+            if ((learnCell->mFlag & 1) == 0) {
                 switch (v) {
                 case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_e00.tpl", 0)); break;
                 case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_e01.tpl", 0)); break;
@@ -2602,7 +2602,7 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
                 PaneSetTexPaletteByName(mFriendLayout, buf, res3);
                 CColorS10 black = PaneMatGetS16QuadByName(mFriendLayout, buf, 0);
                 CColorS10 white = PaneMatGetS16QuadByName(mFriendLayout, buf, 1);
-                if ((learnCell->byte14 & 1) == 0) {
+                if ((learnCell->mFlag & 1) == 0) {
                     CColorS10* whiteColor = &CColorS10(0xf0, 0xf0, 0xeb, white.a);
                     CColorS10* blackColor = &CColorS10(0xf0, 0xf0, 0xeb, black.a);
                     PaneMatSetTevColorsByName(mFriendLayout, buf, blackColor, whiteColor);
@@ -2612,7 +2612,7 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
                     PaneMatSetTevColorsByName(mFriendLayout, buf, blackColor, whiteColor);
                 }
             }
-            if (s > 1 && (learnCell->byte14 & 1) != 0) {
+            if (s > 1 && (learnCell->mFlag & 1) != 0) {
                 learnedCount++;
             }
         }
@@ -2734,7 +2734,7 @@ void UI::CPassiveSkillLine::updateStatePanes() {
                 u8 row = sPassiveSkillCharRows[id - 1][entry - 1];
                 CPcKizunaSlotEntry* rec = &charSkills->charSlots[row].entries[mLinkSlot + 1];
                 skill = rec->word;
-                notLearned = !(rec->byte14 & 1);
+                notLearned = !(rec->mFlag & 1);
             }
             cnt++;
             if (cnt >= 6) {
@@ -2774,7 +2774,7 @@ int UI::CPassiveSkillLine::isLearned() {
         if (i == mLinkRow) {
             u8 row = table[entry - 1];
             CPcKizunaSlotEntry* slot = charSkills->charSlots[row].GetEntry(mLinkSlot + 1);
-            if ((slot->byte14 & 1) != 0) {
+            if ((slot->mFlag & 1) != 0) {
                 return 1;
             }
         }
@@ -2963,7 +2963,7 @@ u8 UI::CPassiveSkillLine::countSkillId(int id) {
         rec = &charSkills->linkSlots[row];
         for (u8 slot = 1; slot <= 5; slot++) {
             if (rec->entries[slot].word != 0) {
-                u16 cell = rec->entries[slot].field04;
+                u16 cell = rec->entries[slot].mSkill;
                 if (cell == id) {
                     count++;
                 }
@@ -2974,7 +2974,7 @@ u8 UI::CPassiveSkillLine::countSkillId(int id) {
         rec = &charSkills->charSlots[row];
         for (u8 slot = 1; slot <= 5; slot++) {
             if (rec->entries[slot].word != 0) {
-                u16 cell = rec->entries[slot].field04;
+                u16 cell = rec->entries[slot].mSkill;
                 if (cell == id) {
                     count++;
                 }
@@ -3035,8 +3035,8 @@ void UI::CPassiveSkill::loadSkillData() {
         }
         for (u8 s = 1; s <= cat1; s++) {
             CPcKizunaSlotEntry* entry = charSkills1->charSlots[row1].GetEntry(s);
-            if ((entry->byte14 & 1) == 0) {
-                entry->byte14 |= 1;
+            if ((entry->mFlag & 1) == 0) {
+                entry->mFlag |= 1;
             }
         }
 
@@ -3062,8 +3062,8 @@ void UI::CPassiveSkill::loadSkillData() {
         }
         for (u8 s = 1; s <= cat2; s++) {
             CPcKizunaSlotEntry* entry = charSkills2->charSlots[row2].GetEntry(s);
-            if ((entry->byte14 & 1) == 0) {
-                entry->byte14 |= 1;
+            if ((entry->mFlag & 1) == 0) {
+                entry->mFlag |= 1;
             }
         }
     }
@@ -3272,14 +3272,14 @@ void UI::CPassiveSkill::learnAllSkills() {
             cf::CtrlObjectParamEntry* data1 = cf::CtrlObjectParamWork::getCharEntry(b1);
             u8 row1 = sPassiveSkillCharRows[b1 - 1][b0 - 1];
             CPcKizunaSlotEntry* rec1 = &data1->mStatusTable.charSlots[row1].entries[1];
-            if ((rec1->byte14 & 1) == 0) {
-                rec1->byte14 |= 1;
+            if ((rec1->mFlag & 1) == 0) {
+                rec1->mFlag |= 1;
             }
             cf::CtrlObjectParamEntry* data2 = cf::CtrlObjectParamWork::getCharEntry(b0);
             u8 row2 = sPassiveSkillCharRows[b0 - 1][b1 - 1];
             CPcKizunaSlotEntry* rec2 = &data2->mStatusTable.charSlots[row2].entries[1];
-            if ((rec2->byte14 & 1) == 0) {
-                rec2->byte14 |= 1;
+            if ((rec2->mFlag & 1) == 0) {
+                rec2->mFlag |= 1;
             }
     }
 }

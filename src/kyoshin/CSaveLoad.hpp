@@ -165,7 +165,7 @@ public:
     CSysWin mSysWin98;                             // 0x98 - confirm window
     CSysWin mSysWinD4;                             // 0xD4 - result window
     CSLSub mSub;                                   // 0x110
-    u8 mField120;                                  // 0x120
+    u8 mIsOpen;                                  // 0x120
     u8 mState;                                     // 0x121 - state
     u8 mReady;                                     // 0x122 - layout/slots bound (isReady)
     u8 mIdle;                                      // 0x123 - getIdle()
@@ -174,9 +174,9 @@ public:
     u8 mConfirmCursor;                             // 0x128 - confirm-window cursor (0/1)
     u8 mLoadMode;                                  // 0x129 - load mode (0 save, nonzero load)
     u8 mDone;                                      // 0x12A - getDone()
-    u8 mField12B;                                  // 0x12B
+    u8 mCantCancel;                                  // 0x12B
     u8 mDeleteMode;                                // 0x12C - erase/delete pending (openDel)
-    u8 mField12D;                                  // 0x12D
+    u8 mLoadConfirmed;                                  // 0x12D
     u8 mErrorPending;                              // 0x12E - error message pending
     u8 mMsgKind;                                   // 0x12F - result handed to onFile
     TPLPalette* mSlotTex[3];                       // 0x130 - per-slot thumbnail TPLs (0x9C00)

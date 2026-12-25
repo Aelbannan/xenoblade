@@ -93,9 +93,9 @@ void CActParamAnim::initAnimState() {
     mHeading = 0.0f;
     mRotY = 0.0f;
     mMoveLength = 0.0f;
-    field44C = 0.0f;
-    field450 = 0.0f;
-    field454 = 0.0f;
+    mFramesNotMoveA = 0.0f;
+    mFramesMoveA = 0.0f;
+    mLastFramesMoveA = 0.0f;
     mIdleFrames = 0.0f;
     mFramesBeforeJump = 0.0f;
     mJumpHeight = 1.0f;
@@ -584,7 +584,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
 
     bool entered = !this->mData.mMain.mPrevFlags.test(ACT_FLAG_AIR) && this->mData.mMain.mFlags.test(ACT_FLAG_AIR);
     if (entered && !this->mFlags.test(0x4000000)) {
-        this->mFramesBeforeJump = this->field44C;
+        this->mFramesBeforeJump = this->mFramesNotMoveA;
         this->mFlags.reset(0x1000);
         this->mJumpStartY = this->mPos.y;
     }
@@ -699,17 +699,17 @@ void CActParamAnim::updateInputMove() {
 
 void CActParamAnim::updatePlaySpeed() {
     if (this->mData.mMain.mFlags.test(ACT_FLAG_MOVE_A)) {
-        f32 v = this->field450 + this->getAnimPlayRate();
-        this->field44C = 0.0f;
-        this->field450 = v;
-        this->field454 = v;
+        f32 v = this->mFramesMoveA + this->getAnimPlayRate();
+        this->mFramesNotMoveA = 0.0f;
+        this->mFramesMoveA = v;
+        this->mLastFramesMoveA = v;
     } else {
-        f32 v = this->field44C + this->getAnimPlayRate();
-        this->field450 = 0.0f;
-        this->field44C = v;
+        f32 v = this->mFramesNotMoveA + this->getAnimPlayRate();
+        this->mFramesMoveA = 0.0f;
+        this->mFramesNotMoveA = v;
         BOOL moving = v < 5.0f;
         if (!moving) {
-            this->field454 = 0.0f;
+            this->mLastFramesMoveA = 0.0f;
         }
     }
     if (isAnimStopped(this)) {
@@ -1004,9 +1004,9 @@ int CActParamAnim::startIfRunning(u32 param) {
 
 // Runs, left the data flag 8 less than 5 frames ago and had it for more than 10 frames.
 int CActParamAnim::fireBlendGate(u32 param) {
-    int blendLow = field44C < 5.0f;
+    int blendLow = mFramesNotMoveA < 5.0f;
     if (blendLow) {
-        int blendHigh = field454 > 10.0f;
+        int blendHigh = mLastFramesMoveA > 10.0f;
         if (blendHigh) {
             if (isSpeedAbove()) {
                 startAnimDual(param);

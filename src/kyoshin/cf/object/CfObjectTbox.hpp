@@ -10,9 +10,9 @@ namespace cf {
     class CfObjectTbox : public CfObjectObj {
     public:
         //0x0: vtable
-        //0x0-71F: CfObjectObj (0x71C base + u16 field_71C, padded to 0x720)
+        //0x0-71F: CfObjectObj (0x71C base + u16 mPendingMoveId, padded to 0x720)
         TboxInfo mTbox;     // 0x720-0x73B
-        u32 field_73C;      // 0x73C
+        u32 mDropperId; // 0x73C object id of the beaten enemy that left the box
     CfObjectTbox();
     virtual ~CfObjectTbox();
     // name-guess (slot 0x60): update. Sets the point enabled from the

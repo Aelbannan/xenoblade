@@ -51,7 +51,7 @@ u8 gFixedMapItemFlag;
 using cf::CfMapItemManager;
 using cf::CfValueItemManager;
 
-CfMapItemManager::CfMapItemManager() : mCount(0), field_3806(0) {
+CfMapItemManager::CfMapItemManager() : mCount(0), mShownCount(0) {
     memset(&mItems, 0, sizeof(mItems));
 }
 
@@ -67,7 +67,7 @@ void CfMapItemManager::clearMapItems() {
         }
     }
     mCount = 0;
-    field_3806 = 0;
+    mShownCount = 0;
     memset(&mItems, 0, sizeof(mItems));
 }
 
@@ -75,7 +75,7 @@ inline void CfMapItemManager::removeItem(CfMapItem* item) {
     if (item->handle != 0) {
         cf::CfHikariItemManager::getInstance()->removeRecord(item->handle);
         item->handle = 0;
-        if (field_3806 != 0) field_3806--;
+        if (mShownCount != 0) mShownCount--;
     }
 }
 
@@ -83,7 +83,7 @@ inline void CfMapItemManager::expireItem(CfMapItem* item) {
     if (item->handle != 0) {
         item->handle->startFade();
         item->handle = 0;
-        if (field_3806 != 0) field_3806--;
+        if (mShownCount != 0) mShownCount--;
     }
 }
 
@@ -92,10 +92,10 @@ inline void CfMapItemManager::showItem(u32 index) {
     if (mItems[index].handle == 0) {
         bool visible = !isEventActive();
         mItems[index].handle = cf::CfHikariItemManager::getInstance()->addRecord(&mItems[index].pos, visible);
-        mItems[index].field_16 = 3;
-        field_3806++;
-    } else if (mItems[index].field_16 > 0) {
-        mItems[index].field_16--;
+        mItems[index].mSettleFrames = 3;
+        mShownCount++;
+    } else if (mItems[index].mSettleFrames > 0) {
+        mItems[index].mSettleFrames--;
     }
 }
 
@@ -182,14 +182,14 @@ int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* buf, int pick) {
             // Lift the item off the ground.
             cur.y += 0.5f;
             buf->pos = cur;
-            buf->field_14 = sel;
+            buf->mItemId = sel;
             buf->handle = 0;
             buf->mRow = row;
             buf->mRespawn = 0;
             buf->mInRange = 0;
             buf->mReady = 0;
-            buf->field_10_f = 0.0f;
-            buf->field_16 = 0;
+            buf->mRespawnTime = 0.0f;
+            buf->mSettleFrames = 0;
         } else {
             this->isEventActive();
             sel = 0;
@@ -246,10 +246,10 @@ void CfMapItemManager::collectItems() {
     s32 end;
     s32 row = (s32)CBdat::getRowBase(table);
     end = row + (s32)CBdat::getMaxRow(table);
-    f32 scale = 0.0f;
+    f32 respawnTime = 0.0f;
     if (gFixedMapItemFlag) {
         u8 minutes = 1;
-        scale = 60.0f * (30.0f * minutes);
+        respawnTime = 60.0f * (30.0f * minutes);
     }
     this->mCount = 1;
 
@@ -261,8 +261,8 @@ void CfMapItemManager::collectItems() {
             if (gFixedMapItemFlag) {
                 // Every row gets one waiting slot; updateMapItems places it.
                 buf.pos = ml::CVec3::zero;
-                buf.field_16 = 0;
-                buf.field_14 = 0;
+                buf.mSettleFrames = 0;
+                buf.mItemId = 0;
                 buf.handle = 0;
                 buf.mRow = 0;
                 buf.mPick = 0;
@@ -270,7 +270,7 @@ void CfMapItemManager::collectItems() {
                 buf.mFloating = 0;
                 buf.mRow = row;
                 buf.mRespawn = 1;
-                buf.field_10_f = scale;
+                buf.mRespawnTime = respawnTime;
                 mItems[mCount++] = buf;
             } else if (placeItem(row, &buf)) {
                 mItems[mCount++] = buf;
@@ -316,12 +316,12 @@ void CfMapItemManager::setItemEnable(u32 enable) {
 // constants of updateMapItems, which an inline member does not give.
 void CfMapItemManager::tickRespawn(CfMapItem* item) {
     f32 delta = cf::CfRes::getScene()->getFrameDelta();
-    if (item->field_10_f > 0.0f) {
-        item->field_10_f -= delta;
+    if (item->mRespawnTime > 0.0f) {
+        item->mRespawnTime -= delta;
     } else {
-        item->field_10_f = 0.0f;
+        item->mRespawnTime = 0.0f;
         if (CfMapItemManager::placeItem(item->mRow, item) == 0) {
-            item->field_10_f = 3600.0f;
+            item->mRespawnTime = 3600.0f;
         }
     }
 }
@@ -343,7 +343,7 @@ int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
         CfMapItem* item = &mItems[i];
         item->mInRange = 0;
         item->mReady = 0;
-        if (item->field_14 == 0) {
+        if (item->mItemId == 0) {
             if (item->mRespawn) {
                 tickRespawn(item);
             }
@@ -409,7 +409,7 @@ int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
 
             showItem(i);
 
-            if (mItems[i].field_16 <= 0) {
+            if (mItems[i].mSettleFrames <= 0) {
                 mItems[i].mReady = 1;
                 if (height < 1.5f && distSq < 2.25f) {
                     found = i;
@@ -425,7 +425,7 @@ int CfMapItemManager::updateMapItems(const ml::CVec3* pos) {
     }
 
     // Too many visible items: drop the farthest one.
-    if (field_3806 > 50 && farthestIndex != 0) {
+    if (mShownCount > 50 && farthestIndex != 0) {
         removeItem(&mItems[farthestIndex]);
     }
     return found;
@@ -460,7 +460,7 @@ void CfMapItemManager::tryPickupMapItem() {
     if (!canPickup) return;
 
     CfMapItem* item = &mItems[index];
-    u16 itemId = item->field_14;
+    u16 itemId = item->mItemId;
     CItemData* record = CItemBlock::addItem(itemId, 1);
     if (record == 0) return;
     if (record->mWord.mKind == 10) {
@@ -477,10 +477,10 @@ void CfMapItemManager::tryPickupMapItem() {
         CUICfManager::queueGetItemMenu(itemId);
         BdatValue minutes = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "e_repoptime", gCurFldMapRow);
         if (minutes.b != 0) {
-            item->field_14 = 0;
+            item->mItemId = 0;
             item->handle = 0;
             item->mRespawn = 1;
-            item->field_10_f = 60.0f * (30.0f * minutes.b);
+            item->mRespawnTime = 60.0f * (30.0f * minutes.b);
         } else {
             item->clear();
         }

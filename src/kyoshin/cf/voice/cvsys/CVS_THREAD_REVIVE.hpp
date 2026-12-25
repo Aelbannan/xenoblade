@@ -11,7 +11,7 @@ namespace cf {
 class CVS_THREAD_REVIVE : public CVS_THREAD {
 public:
     CVS_THREAD_REVIVE(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2)
-        : field_0x20(owner1), field_0x24(owner2) {}
+        : mActor(owner1), mTarget(owner2) {}
 
     static CVS_THREAD_REVIVE* create(cf::CfObjectActor* owner1, cf::CfObjectActor* owner2);
 
@@ -23,8 +23,8 @@ public:
     void playSlot2();
     void onComplete();
 
-    cf::CfObjectActor* field_0x20;  // 0x20: voice handle pointer (slot 1)
-    cf::CfObjectActor* field_0x24;  // 0x24: voice handle pointer (slot 2)
+    cf::CfObjectActor* mActor; // 0x20 speaks first
+    cf::CfObjectActor* mTarget; // 0x24 speaks second
 };
 
 } // namespace cf

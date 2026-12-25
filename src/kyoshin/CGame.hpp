@@ -49,8 +49,8 @@ public:
     s16 mSceneReqId;
     s16 mSceneReqId2;
     s16 mSceneReqFlag;
-    u8 mPad1FA[2]; //0x1FA - alignment padding between s16 mSceneReqFlag and FixStr<32> unk1FC at 0x1FC
-    ml::FixStr<32> unk1FC; //0x1FC - scene transition parameter string (used as pool ref, not content)
+    u8 mPad1FA[2]; //0x1FA - alignment padding between s16 mSceneReqFlag and FixStr<32> mSceneReqCaption at 0x1FC
+    ml::FixStr<32> mSceneReqCaption; // 0x1FC caption for CTaskGame::reqMission, empty for none
     u32 mTaskManUpdateCount; //0x220 - number of CTaskManager::Move() calls per frame (default 1)
     float mPrevBgmSpeed; //0x224 - BGM speed before pause, restored on resume
     int mPauseRefCount; //0x228 - nested pause refcount; 0 = unpaused

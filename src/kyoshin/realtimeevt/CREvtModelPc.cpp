@@ -388,15 +388,21 @@ void CREvtModelPc::stepLoad() {
     mCallback = static_cast<CREvtObjCallback>(&CREvtModelPc::stepSetup);
 }
 
+// name-guess: the model of a part, read for the event or loaded already.
+inline nw4r::g3d::ResFileData* CREvtModelPc::getPartFile(u32 part, int* type) {
+    return mFileData[part] != 0 ? mFileData[part]
+                                : static_cast<nw4r::g3d::ResFileData*>(CfRes::tryResolveToken(mResIds[part], type));
+}
+
 void CREvtModelPc::stepSetup() {
     int type;
 
-    void* data0 = mFileData[0] != 0 ? mFileData[0] : CfRes::tryResolveToken(mResIds[0], &type);
+    nw4r::g3d::ResFileData* data0 = getPartFile(0, &type);
 
     bool allLoaded = true;
     for (u32 i = 1; i <= 5; i++) {
         if (mResIds[i] != 0) {
-            void* data = mFileData[i] != 0 ? mFileData[i] : CfRes::tryResolveToken(mResIds[i], &type);
+            nw4r::g3d::ResFileData* data = getPartFile(i, &type);
             if (data == 0) {
                 allLoaded = false;
             }
@@ -432,12 +438,12 @@ void CREvtModelPc::createModel() {
         return;
     }
 
-    void* data0 = mFileData[0] != 0 ? mFileData[0] : CfRes::tryResolveToken(mResIds[0], &type);
+    nw4r::g3d::ResFileData* data0 = getPartFile(0, &type);
 
     int allLoaded = 1;
     for (u32 i = 1; i <= 5; i++) {
         if (mResIds[i] != 0) {
-            void* data = mFileData[i] != 0 ? mFileData[i] : CfRes::tryResolveToken(mResIds[i], &type);
+            nw4r::g3d::ResFileData* data = getPartFile(i, &type);
             if (data == 0) {
                 allLoaded = 0;
             }
@@ -445,7 +451,7 @@ void CREvtModelPc::createModel() {
     }
 
     if (data0 != 0 && allLoaded) {
-        mModel = gmScene->loadModel((nw4r::g3d::ResFileData*)data0, -1, 1);
+        mModel = gmScene->loadModel(data0, -1, 1);
         mModel->setAnimSpeed(0.0f);
         mModel->setWholeFrames(1);
         mModel->setLeafFlag4000(1);
@@ -454,11 +460,11 @@ void CREvtModelPc::createModel() {
         for (u32 i = 1; i <= 5; i++) {
             if (mResIds[i] != 0) {
                 ml::FixStr<32> name = formatResToken(mResIds[i])->c_str();
-                void* data = mFileData[i] != 0 ? mFileData[i] : CfRes::tryResolveToken(mResIds[i], &type);
+                nw4r::g3d::ResFileData* data = getPartFile(i, &type);
                 if (i != 5) {
-                    mModel->attachModel((nw4r::g3d::ResFileData*)data);
+                    mModel->attachModel(data);
                 } else {
-                    mModel->coupleModel((nw4r::g3d::ResFileData*)data);
+                    mModel->coupleModel(data);
                 }
             }
         }
@@ -512,7 +518,7 @@ bool CREvtModelPc::OnFileEvent(CEventFile* ev) {
     for (int i = 0; i < 6; i++) {
         if (mFileReq[i] == ev->mFileHandle) {
             if (ev->mResult == CBM_DONE) {
-                mFileData[i] = ev->mFileHandle->getData();
+                mFileData[i] = static_cast<nw4r::g3d::ResFileData*>(ev->mFileHandle->getData());
             } else {
                 mResIds[i] = 0;
             }

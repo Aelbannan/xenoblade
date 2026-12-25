@@ -17,7 +17,7 @@ cf::CChainTime::CChainTime() {
 
 void cf::CChainTime::reset() {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    bm->refreshBattleActors(1.0f, 0x13);
+    bm->applyTimeScale(1.0f, 0x13);
 
     int effId = (mIsPcChain != 0) ? 0xB4 : 0xBB;
     mChainEffect.bindLink(0, effId, 0, 0, 0);
@@ -30,7 +30,7 @@ void cf::CChainTime::reset() {
 
 void cf::CChainTime::start(u8 val) {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    bm->refreshBattleActors(1.0f, 0x13);
+    bm->applyTimeScale(1.0f, 0x13);
 
     int effId = (mIsPcChain != 0) ? 0xB4 : 0xBB;
     mChainEffect.bindLink(0, effId, 0, 0, 0);
@@ -57,7 +57,7 @@ void cf::CChainTime::tick() {
                     chainUnbindMatchingObjects(0xCA, 0);
                 }
                 cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-                bm->refreshBattleActors(timer, 0x13);
+                bm->applyTimeScale(timer, 0x13);
             }
         } else {
             if (timer <= 0.0f) {
@@ -68,7 +68,7 @@ void cf::CChainTime::tick() {
                 chainUnbindMatchingObjects(0xCA, 0);
             }
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-            bm->refreshBattleActors(timer, 0x13);
+            bm->applyTimeScale(timer, 0x13);
         }
 
         int effId = (mIsPcChain != 0) ? 0xB4 : 0xBB;
@@ -76,7 +76,7 @@ void cf::CChainTime::tick() {
     } else {
         if (mIsChanged != 0) {
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-            bm->refreshBattleActors(1.0f, 0x13);
+            bm->applyTimeScale(1.0f, 0x13);
         }
 
         int effId = (mIsPcChain != 0) ? 0xB4 : 0xBB;

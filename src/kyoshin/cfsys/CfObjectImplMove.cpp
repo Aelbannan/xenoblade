@@ -767,28 +767,28 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_15: {
         u32 aid = (u32)findObjectById(mActor->getMove()->mTargetId);
         int digit = param->getNumber(-1);
-        mDriver->startEffect(0x15, aid, digit, 0, param->field_B);
+        mDriver->startEffect(0x15, aid, digit, 0, param->mEffectFlags);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_16: {
         int digit = param->getNumber(-1);
-        mDriver->startEffect(0x16, 0, digit, 0, param->field_B);
+        mDriver->startEffect(0x16, 0, digit, 0, param->mEffectFlags);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_17: {
         int digit = param->getNumber(-1);
-        mDriver->startEffect(0x17, 0, digit, 0, param->field_B);
+        mDriver->startEffect(0x17, 0, digit, 0, param->mEffectFlags);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_18: {
         u32 aid = (u32)findObjectById(mActor->getMove()->mTargetId);
         int digit = param->getNumber(-1);
-        mDriver->startEffect(0x18, aid, digit, 0, param->field_B);
+        mDriver->startEffect(0x18, aid, digit, 0, param->mEffectFlags);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_19: {
         int digit = param->getNumber(-1);
-        mDriver->startEffect(0x19, 0, digit, 0, param->field_B);
+        mDriver->startEffect(0x19, 0, digit, 0, param->mEffectFlags);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_SET_EFFECT_BIT:
@@ -796,17 +796,17 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         break;
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_1A: {
         int digit = param->getNumber(-1);
-        mDriver->startEffect(0x1a, 0, digit, 0, param->field_B);
+        mDriver->startEffect(0x1a, 0, digit, 0, param->mEffectFlags);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_1B: {
         int digit = param->getNumber(-1);
-        mDriver->startEffect(0x1b, 0, digit, 0, param->field_B);
+        mDriver->startEffect(0x1b, 0, digit, 0, param->mEffectFlags);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_26: {
         int digit = param->getNumber(-1);
-        mDriver->startEffect(0x26, 0, digit, 0, param->field_B);
+        mDriver->startEffect(0x26, 0, digit, 0, param->mEffectFlags);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_27: {
@@ -816,12 +816,12 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
             break;
         }
         int digit = param->getNumber(-1);
-        mDriver->startEffect(0x27, 0, digit, 0, param->field_B);
+        mDriver->startEffect(0x27, 0, digit, 0, param->mEffectFlags);
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_2B: {
         int digit = param->getNumber(-1);
-        mDriver->startEffect(0x2b, 0, digit, 0, param->field_B);
+        mDriver->startEffect(0x2b, 0, digit, 0, param->mEffectFlags);
         break;
     }
     }

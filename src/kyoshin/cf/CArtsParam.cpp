@@ -34,7 +34,7 @@ namespace cf {
     }
 
     void _sArtsSet::reset() {
-        unk0 = 0;
+        mActiveRow = 0;
         std::memset(mArtsSlots, 0, 0x30);
     }
 
@@ -57,14 +57,14 @@ int cf::CArtsSet::getSlotByFlatIdx(int index) const {
 }
 
 namespace cf {
-    // Row 0 to 2 as set in unk0; the index is not checked.
+    // Row 0 to 2 as set in mActiveRow; the index is not checked.
     int CArtsSet::getArtsSlotAtCnt(unsigned int index) {
-        return mArtsSlots[unk0][index];
+        return mArtsSlots[mActiveRow][index];
     }
 
     void CArtsSet::reset() {
         // Public _sArtsSet base: same typed clears as _sArtsSet_UnkVirtualFunc1.
-        unk0 = 0;
+        mActiveRow = 0;
         std::memset(mArtsSlots, 0, 0x30);
 
         for (int row = 0; row < 3; row++) {
@@ -79,9 +79,9 @@ namespace cf {
     }
 }
 
-// The art with the index in the row set in unk0.
+// The art with the index in the row set in mActiveRow.
 cf::CArtsParam* cf::CArtsSet::getParamAt(unsigned int index) {
-    return &mArtsParams[unk0][index];
+    return &mArtsParams[mActiveRow][index];
 }
 
 // name-guess: what CArtsSet::findParamById returns when no art has the id.

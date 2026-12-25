@@ -49,6 +49,10 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     static CMenuLvUp* create(CProcess* parent, CScn* scene);
+    // name-guess: marks over an actor, named after the panes they show (pic_kiz, pic_at, pic_ps).
+    static void showLevelUp(u32 actorId, u32 artsLearned);
+    static void showLinkPoint(u32 actorId);
+    static void showSkillLearned(u32 actorId);
     void registerAction(u32 actorId, int state);
     void driveEntryState(CMenuLvUpEntry* entry);
     void placeEntry(CMenuLvUpEntry* entry);

@@ -55,7 +55,7 @@ u32 getTalkSoundPriority() {
 // the owning actor joins a battle, runs the PC-side init, then clears the
 // walker's own status fields (six u32s, a byte and a float).
 void cf::CfObjectImplWalker::initFields() {
-    cf::CBattleManager::getInstance()->setPartyMaskFlag(1, 1);
+    cf::CBattleManager::getInstance()->setFlag(1, 1);
     CfObjectImplPc::initFields();
     mField384 = 0;
     mField388 = BATTLE_ARTS_STEP_0;
@@ -265,7 +265,7 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
         }
     } else if (mActor->getTargetId() != 0 && !(gmGameFlags & 0x1000000)) {
         if (CfObjectSelectorData::getInstance()->issueRequest(0x80000003, 0, mActor->getTargetId()) != 0) {
-            if (cf::CBattleManager::getInstance()->CheckUnk84Flag(1) != 0) {
+            if (cf::CBattleManager::getInstance()->checkFlag(1) != 0) {
                 resolveActorRef();
             }
         } else {

@@ -85,7 +85,7 @@ void CPcKizunaCur::advanceSwapAnim() {
 // cursor (no accessor yet), then the pulse state.
 CPcKizunagram::CPcKizunagram()
     : mFileHandle(0), mArcRes(0), mLayout(0), mAnimTransform(0),
-      mStateByte1(0), mStateByte2(0), mIsHidden(0), mIsOpen(1), mField28(0),
+      mStateByte1(0), mStateByte2(0), mIsHidden(0), mIsOpen(1), mCursorRow(0),
       mKizunaCur(0) {
     mByte44 = 0;
     mFloat48 = 0.0f;
@@ -313,7 +313,7 @@ void CPcKizunagram::buildRowLookup() {
     for (k = 1; k <= 6; k++) {
         char buf[0x20];
         sprintf(buf, "on_pain%d", (u8)k);
-        u8 e8 = BdatGetU8Direct(table, buf, mField28 + 1);
+        u8 e8 = BdatGetU8Direct(table, buf, mCursorRow + 1);
         int id;
         u16 val = (u16)getGameFlag(e8 + (FLAG_PC_RELATE + 1));
         id = e8 + 1;
@@ -381,7 +381,7 @@ void CPcKizunagram::stepRow(u32 arg) {
     // while keeping the row index in a register like retail (r6).
     int idx = 0;
     for (u8 k = 0; k < 8; k++) {
-        if (order[k] == mField28) {
+        if (order[k] == mCursorRow) {
             idx = k;
             break;
         }
@@ -399,7 +399,7 @@ void CPcKizunagram::stepRow(u32 arg) {
             if (idx > 7) idx = 0;
         }
         if (checkRowAvailable(table, (u8)(order[idx] + 1)) != 0) {
-            mField28 = order[idx];
+            mCursorRow = order[idx];
             break;
         }
         tries++;
@@ -408,7 +408,7 @@ void CPcKizunagram::stepRow(u32 arg) {
 
 // Target a text pane by name, then move the cursor so it sits over the row
 void CPcKizunagram::placeCursor() {
-    char* path = BdatTouchStringCell("JNL_PCrelatelist", "pain1", mField28 + 1);
+    char* path = BdatTouchStringCell("JNL_PCrelatelist", "pain1", mCursorRow + 1);
     nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName(path, true);
     nw4r::lyt::Pane* pane2 =
         mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
@@ -448,7 +448,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
     for (k = 1; k <= 6; k++) {
         char buf1[0x20];
         sprintf(buf1, "on_pain%d", (u8)k);
-        u8 e8 = BdatGetU8Direct(table, buf1, mField28 + 1);
+        u8 e8 = BdatGetU8Direct(table, buf1, mCursorRow + 1);
         // Declare both before the call; the rand column is evaluated first
         // (keeping raw e8 live across it), then the row id is derived.
         int id;

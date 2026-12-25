@@ -54,7 +54,7 @@ public:
     u8 mStateByte2;                           // 0x25 - sub-state (0=hidden, 1=opening, 2=open, 3=closing)
     u8 mIsHidden;                             // 0x26 - set externally to hide/show
     u8 mIsOpen;                               // 0x27 - 1 when in stable visible state (state 2)
-    s8 mField28;                              // 0x28
+    s8 mCursorRow; // 0x28 row of JNL_PCrelatelist under the cursor, from 0
     CPcKizunaCur mKizunaCur;                  // 0x2C
     u8 mByte44;                               // 0x44
     f32 mFloat48;                             // 0x48

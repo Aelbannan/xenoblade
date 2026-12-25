@@ -61,8 +61,8 @@ public:
     /* 0x5C */ CScn* mScene;
     /* 0x60 */ u32 mMemAlloc;
     /* 0x64 */ u8 mActive;
-    /* 0x68 */ u32 field_0x68;
-    /* 0x6C */ f32 field_0x6C;
+    /* 0x68 */ u32 mFlags; // 2 = effects stand still (setEnabled)
+    /* 0x6C */ f32 mSpeed; // 1 = normal
     /* 0x70 */ CEffRenderHighPrio mHighPrio;
     /* 0x74 */ reslist<CScn*> mSceneList;
 }; // size 0x94

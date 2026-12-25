@@ -187,7 +187,7 @@ void cf::CfObjectImplEne::onBattleChange() {
                   (vision->mTargetId == mActor->mObjectId || vision->mActorId == mActor->mObjectId))) {
                 mActor->setColiEnabled(0);
                 scanTimelineCount();
-                cf::CBattleManager::getInstance()->bumpUnk94Key(mActor->mDataIndex);
+                cf::CBattleManager::getInstance()->countDefeat(mActor->mDataIndex);
                 cf::CBattleManager::getInstance()->spreadChainArtsHits(mActor, 0, 0);
                 cf::CBattleManager::getInstance()->unregisterBattleActor(mActor);
                 CfPopManager::defeatEnemy(static_cast<cf::CfObjectEne*>(mActor), killed,

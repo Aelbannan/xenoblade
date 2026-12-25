@@ -35,12 +35,13 @@ public:
     void stepUpdate();
 
     void createModel();
+    nw4r::g3d::ResFileData* getPartFile(u32 part, int* type);
     // Run gate over the sequence's pc models (CTaskREvtSequence.cpp).
     int checkRunGate();
 
     /* 0x3C */ u32 mResIds[6];       // packed resource tokens
     /* 0x54 */ CFileHandle* mFileReq[6];
-    /* 0x6C */ void* mFileData[6];
+    /* 0x6C */ nw4r::g3d::ResFileData* mFileData[6];  // models of the parts
     /* 0x84 */ s32 mStatus[6];
     /* 0x9C */ u8 _pad9C[0xA8 - 0x9C];  // never accessed by this TU
     /* 0xA8 */ f32 mSpeed;

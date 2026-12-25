@@ -474,7 +474,7 @@ void CSuddenCommu::idleNop() {}
 void CSuddenCommu::enterBattle() {
     cf::CfObjectEff* cue;
     markCommuVoices();
-    cf::CBattleManager::getInstance()->refreshBattleActors(0.2f, 0x13);
+    cf::CBattleManager::getInstance()->applyTimeScale(0.2f, 0x13);
     cf::CCharVoiceMan::playNodeById(mVoiceId);
     mVoiceId = cf::CCharVoiceMan::allocCommuVoiceId();
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
@@ -589,7 +589,7 @@ void CSuddenCommu::voiceEndGateB() {
 // Commu-state initializer (same reset shape as resetPairingState) preceded by a
 // battle-manager voice-volume call that retires cue id 0x13.
 void CSuddenCommu::initResetState() {
-    cf::CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
+    cf::CBattleManager::getInstance()->applyTimeScale(1.0f, 0x13);
     resetPairingState();
 }
 
@@ -610,14 +610,14 @@ int CSuddenCommu::tickActive() {
                     // Busy actor: retire the voice, reset the commu state, and
                     // drop out of the camera path for this frame.
                     clearCommuVoices();
-                    cf::CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
+                    cf::CBattleManager::getInstance()->applyTimeScale(1.0f, 0x13);
                     initResetState();
                     camRun = 0;
                 }
             } else {
                 if (isPartyBusy()) {
                     clearCommuVoices();
-                    cf::CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
+                    cf::CBattleManager::getInstance()->applyTimeScale(1.0f, 0x13);
                     initResetState();
                     camRun = 0;
                 }
@@ -631,7 +631,7 @@ int CSuddenCommu::tickActive() {
             if ((gmGameFlags & 0xAFA40000) != 0 || getFadeRate() < 1.0f) {
                 // Camera reached the commu target: full reset and mark ended.
                 clearCommuVoices();
-                cf::CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
+                cf::CBattleManager::getInstance()->applyTimeScale(1.0f, 0x13);
                 initResetState();
                 camRun = 0;
                 ended = 1;
@@ -692,7 +692,7 @@ int CSuddenCommu::tickActive() {
                     mFlags |= 0x80;
                 }
                 clearCommuVoices();
-                cf::CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
+                cf::CBattleManager::getInstance()->applyTimeScale(1.0f, 0x13);
                 mFlags &= ~0x8;
             }
         } else {

@@ -18,7 +18,7 @@
 CTaskGameEff* spGameEffTask;
 
 CTaskGameEff::CTaskGameEff(CScn* scene)
-    : mScene(scene), mMemAlloc(0), mActive(1), field_0x68(0), field_0x6C(1.0f) {}
+    : mScene(scene), mMemAlloc(0), mActive(1), mFlags(0), mSpeed(1.0f) {}
 
 
 // The scene list, the high-prio callback and the CProcess base are destroyed
@@ -59,29 +59,29 @@ void CTaskGameEff::Term() {
 
 
 
-// Per-frame effect drive: bit 0x2 of field_0x68 (set by CTaskGameEff::setEnabled)
-// freezes the effect clock at 0; otherwise it advances by field_0x6C.
+// Per-frame effect drive: bit 0x2 of mFlags (set by CTaskGameEff::setEnabled)
+// freezes the effect clock at 0; otherwise it advances by mSpeed.
 void CTaskGameEff::Move() {
-    if (field_0x68 & 0x2) {
+    if (mFlags & 0x2) {
         gEffectSystem.EffSys_DriveRandom(0.0f);
     } else {
-        gEffectSystem.EffSys_DriveRandom(field_0x6C);
+        gEffectSystem.EffSys_DriveRandom(mSpeed);
     }
 }
 
 // Toggle the effect singleton's visibility. Non-zero `enable`
 // uses the default effect time constant (lbl_eu_80665D94) and sets bit 0x2 of
-// field_0x68; zero uses the per-instance field_0x6C time and clears the bit.
+// mFlags; zero uses the per-instance mSpeed time and clears the bit.
 void CTaskGameEff::setEnabled(u32 enable) {
     CTaskGameEff* gTask = spGameEffTask;
     if (gTask == nullptr) return;
-    f32 time = (enable != 0) ? 0.0f : gTask->field_0x6C;
+    f32 time = (enable != 0) ? 0.0f : gTask->mSpeed;
     gEffectSystem.EffSys_DriveRandom(time);
     gTask = spGameEffTask;
     if (enable != 0) {
-        gTask->field_0x68 |= 0x2;
+        gTask->mFlags |= 0x2;
     } else {
-        gTask->field_0x68 &= ~0x2;
+        gTask->mFlags &= ~0x2;
     }
 }
 

@@ -291,7 +291,7 @@ int cf::CtrlPc::isPadIdle() {
 void cf::CtrlPc::installArtsAction(char arg1, char arg2) {
     cf::CAIActionSlot slot;
 
-    u16 artsBase = this->player()->getArtsSet()->unk0;
+    u16 artsBase = this->player()->getArtsSet()->mActiveRow;
     int artsIdx = artsFlatIndex(artsBase, arg1) + 0x11;
     u16 mask = cf::CBattleManager::getInstance()->mChainState.isRunning() ? 0x1800 : 0x804;
 

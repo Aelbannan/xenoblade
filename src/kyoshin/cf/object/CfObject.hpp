@@ -124,7 +124,7 @@ namespace cf {
             mObjectName[0] = 0;
             mObjectNameLen = 0;
             mDataIndex = 0;
-            field_0x8E = 0;
+            mUpdateStep = 0;
             resetState();
             mObjectFlags |= OBJ_VISIBLE;
         }
@@ -320,7 +320,7 @@ namespace cf {
         char mObjectName[0x10];     // 0x78-0x87 bdat/object name
         u32 mObjectNameLen;         // 0x88 name length
         u16 mDataIndex;             // 0x8C number of the character, or row in the npc or enemy table
-        u16 field_0x8E;             // 0x8E
+        u16 mUpdateStep; // 0x8E row of sUpdateFuncs that update calls (maps and effects)
     };
 
     class CfObjectModel;

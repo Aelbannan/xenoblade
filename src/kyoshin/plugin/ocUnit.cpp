@@ -33,7 +33,7 @@ static inline VMArg* getOCArg(VMThread* pThread, int n) {
     if (vmArgOmitChk(pThread, n)) {
         value = NULL;
     } else {
-        value = static_cast<VMArg*>(vmArgOCGet(n + 1, vmArgPtrGet(pThread, n)));
+        value = vmArgOCGet(n + 1, vmArgPtrGet(pThread, n));
     }
     return value;
 }
@@ -230,7 +230,7 @@ float cf::CActorParam::getHp() { return mCurrentStats.hp; }
 
 int setPosX(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
-    VMArg* prop = static_cast<VMArg*>(vmOCPropertyGet(pThread));
+    VMArg* prop = vmOCPropertyGet(pThread);
     ml::CVec3 vec = *obj->getPosVector();
     vec.x = prop->value.intVal / 4096.0f;
     obj->warp(&vec);
@@ -239,7 +239,7 @@ int setPosX(VMThread* pThread, int handle) {
 
 int setPosY(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
-    VMArg* prop = static_cast<VMArg*>(vmOCPropertyGet(pThread));
+    VMArg* prop = vmOCPropertyGet(pThread);
     ml::CVec3 vec = *obj->getPosVector();
     vec.y = prop->value.intVal / 4096.0f;
     obj->warp(&vec);
@@ -248,7 +248,7 @@ int setPosY(VMThread* pThread, int handle) {
 
 int setPosZ(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
-    VMArg* prop = static_cast<VMArg*>(vmOCPropertyGet(pThread));
+    VMArg* prop = vmOCPropertyGet(pThread);
     ml::CVec3 vec = *obj->getPosVector();
     vec.z = prop->value.intVal / 4096.0f;
     obj->warp(&vec);
@@ -257,7 +257,7 @@ int setPosZ(VMThread* pThread, int handle) {
 
 int setObjYaw(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
-    VMArg* prop = static_cast<VMArg*>(vmOCPropertyGet(pThread));
+    VMArg* prop = vmOCPropertyGet(pThread);
     float f = prop->value.intVal * ml::deg2rad;
     obj->snapRotY(f);
     return 0;
@@ -265,7 +265,7 @@ int setObjYaw(VMThread* pThread, int handle) {
 
 int setObjName(VMThread* pThread, int handle) {
     cf::CfObject* obj = getOCObject(handle);
-    VMArg* prop = static_cast<VMArg*>(vmOCPropertyGet(pThread));
+    VMArg* prop = vmOCPropertyGet(pThread);
     obj->setObjectName((const char*)prop->value.pointerVal);
     return 0;
 }
@@ -413,7 +413,7 @@ int movePoint(VMThread* pThread, int handle) {
 
     modeA = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     modeB = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    arr = static_cast<VMArg*>(vmArgArrayGet(4, vmArgPtrGet(pThread, 3)));
+    arr = vmArgArrayGet(4, vmArgPtrGet(pThread, 3));
     angle = getIntArg(pThread, 4, 360);
     obj = getOCObject(handle);
     u16 count = arr->unk2;
@@ -659,7 +659,7 @@ int lookAt(VMThread* pThread, int handle) {
         idx = 2;
     } else {
         VMArg* ptr = vmArgPtrGet(pThread, idx++);
-        targetOC = static_cast<VMArg*>(vmArgOCGet(idx, ptr));
+        targetOC = vmArgOCGet(idx, ptr);
     }
     if (vmArgOmitChk(pThread, idx)) {
         snap = 0;
@@ -1277,7 +1277,7 @@ OCData sEffectData = { "effect", (OCCtorFunc)effect, sEffectProperties, sEffectS
 int attr(VMThread* pThread, int handle, int retType) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     int param = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    cf::CfObjectColl* area = static_cast<cf::CfObjectColl*>(cf::CfGameManager::createCollisionArea());
+    cf::CfObjectColl* area = cf::CfGameManager::createCollisionArea();
     if (area) {
         area->mAreaType = cf::CfObjectColl::AREA_ATTR;
         area->setAttrId((u16)param);

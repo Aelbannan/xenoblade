@@ -661,7 +661,7 @@ int cf::CtrlAct::runArtsAttack(cf::CAIActionSlot* entry) {
     }
     if (isBattleEventKind3(atk->mStType) != 0) {
         if (this->mPlayer->mHeldStatusId != 0) {
-            u8 v = (((cf::CBattleManager*)cf::CBattleManager::getInstance())->mChain.mHead.mState);
+            u8 v = cf::CBattleManager::getInstance()->mChain.mHead.mState;
             bool chaining = cf::CHAIN_STATE_START <= v && v <= cf::CHAIN_STATE_END_VOICES;
             if (!chaining &&
                 (this->mPlayer->trailer.entry.flags & 0x1000) == 0) {
@@ -1076,7 +1076,7 @@ void cf::CtrlAct::pursueTarget() {
     ml::CVec3 vec1c;
     ml::CVec3 vec10;
     f32 x8;
-    cf::CfObjectActor* player = ((cf::CfObjectActor*)this->mPlayer);
+    cf::CfObjectActor* player = this->mPlayer;
     {
         if (player->hasActorStatus(0x807) == 0) {
             memset(&this->mCentre, 0, 0x2c);
@@ -1084,7 +1084,7 @@ void cf::CtrlAct::pursueTarget() {
             return;
         }
     }
-    cf::CfObjectActor* t = getObjectActor(findObjectById(((cf::CfObjectActor*)this->mPlayer)->getTargetId()));
+    cf::CfObjectActor* t = getObjectActor(findObjectById(this->mPlayer->getTargetId()));
     cf::CfObjectActor* other;
     if (t != 0) {
         other = t;
@@ -1268,7 +1268,7 @@ void cf::CtrlAct::warpBehind() {
 
 // Sways to and fro for two seconds while status 0xB is active.
 void cf::CtrlAct::swayAround() {
-    cf::CfObjectActor* player = ((cf::CfObjectActor*)this->mPlayer);
+    cf::CfObjectActor* player = this->mPlayer;
     if (player->hasActorStatus(0x807) == 0) {
         memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
@@ -1304,8 +1304,7 @@ void cf::CtrlAct::stopAct() {
 }
 
 u32 cf::CtrlAct::isTurnAllowed() {
-    unsigned long v = *(unsigned long*)&mAct;
-    return !((v >> 15) & 1);
+    return !mAct.mIsActive;
 }
 
 // Starts a movement action. `param2` is the distance for CTRL_ACT_KIND_APPROACH and the AI action

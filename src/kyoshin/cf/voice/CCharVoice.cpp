@@ -11,7 +11,7 @@
 extern char*       sVoicePathTemplates[2]; // voice path template pair (path, null)
 
 cf::CCharVoice::CCharVoice()
-    : mOwner(0), mVoiceId(-1), mPriorityCheck(-1), mSoundHandle(-1), mFileName(""), mField34(0),
+    : mOwner(0), mVoiceId(-1), mPriorityCheck(-1), mSoundHandle(-1), mFileName(""), mVoiceNoPos(0),
       mBattleSndHandle(0xFFFF) {}
 
 void cf::CCharVoice::attachOwner(cf::CfObjectModel* owner)
@@ -41,7 +41,7 @@ void cf::CCharVoice::attachOwner(cf::CfObjectModel* owner)
         mFileName.mString[0x0F] = '0' + (posType / 10);
         mFileName.mString[0x10] = '0' + (posType % 10);
 
-        mField34     = 0x12;
+        mVoiceNoPos     = 0x12;
         mSoundHandle = -1;
 
     } else if (flags & 4) {
@@ -220,10 +220,10 @@ bool cf::CCharVoice::playGated(float volume,
         int b    = (u32)v100 % 10;                       // hundreds
         int c    = (u32)rem / 10;                        // tens
         int d    = (u32)rem % 10;                        // ones
-        digitAt(mFileName, mField34 + 0) = '0' + a;
-        digitAt(mFileName, mField34 + 1) = '0' + b;
-        digitAt(mFileName, mField34 + 3) = '0' + c;
-        digitAt(mFileName, mField34 + 4) = '0' + d;
+        digitAt(mFileName, mVoiceNoPos + 0) = '0' + a;
+        digitAt(mFileName, mVoiceNoPos + 1) = '0' + b;
+        digitAt(mFileName, mVoiceNoPos + 3) = '0' + c;
+        digitAt(mFileName, mVoiceNoPos + 4) = '0' + d;
 
         s32 h = MenuSndManager::playSe(mFileName.c_str(), 1, fadeTime);
         mSoundHandle = h;

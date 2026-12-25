@@ -72,7 +72,7 @@ namespace cf {
         float mDamageRate; // sum of the bonuses, 1 = none
         float mDamage; // mBaseDamage * mDamageRate
         float mAddedDamage; // fixed part added to mDamage (statuses 223 and 224)
-        float unk64;
+        float mFullDamage; // name-guess: damage before a status took its part, or the hp statuses 223 and 224 give the attacker
         float mTargetHp; // hp the target will have
         float mAttackerHp; // hp the attacker will have
         s16 mHitsLeft; // hits until a status with a hit count ends
@@ -110,7 +110,7 @@ namespace cf {
             mDamageRate = 0.0f;
             mDamage = 0.0f;
             mAddedDamage = 0.0f;
-            unk64 = 0.0f;
+            mFullDamage = 0.0f;
             unk7C = 0;
             mSerial = 0;
             mParent = 0;
@@ -277,7 +277,7 @@ namespace cf {
         u8 guardRate; // column grd_rate
         u8 doubleAttack; // percent, column dbl_atk
         u8 counter; // percent, column cnt_atk
-        u8 field_58; // set by status 7
+        u8 actFailRate; // name-guess: percent chance that status 7 stops an action
         // 0x59..0x5B padding
         float speedRate; // factor on the walking speed
         // Eight s16 values that some copies move as four words, hence both views.
@@ -483,7 +483,7 @@ namespace cf {
         virtual void setCounterRate(u8 val); //0x244
         virtual u32 getDoubleAttackRate(); //0x248
         virtual u32 getCounterRate(); //0x24C
-        virtual int getValue58(); //0x250
+        virtual int getActFailRate(); //0x250
         virtual void setDetects(u32 val); //0x254
         virtual s32* getDetects(); //0x258
         virtual void setAssist(u8 val); //0x25C
@@ -747,8 +747,8 @@ inline cf::CArtsSet* cf::CActorParam::getArtsSet2() { return &this->mArtsSet; }
 inline void cf::CActorParam::setArtsSet(const cf::CArtsSet* src) {
     this->mArtsSet = *src;
 }
-inline int cf::CActorParam::getValue58() {
-    return this->mCurrentStats.field_58;
+inline int cf::CActorParam::getActFailRate() {
+    return this->mCurrentStats.actFailRate;
 }
 inline u32 cf::CActorParam::getCounterRate() {
     return this->mCurrentStats.counter;

@@ -37,14 +37,14 @@ int timeIdx(VMThread* ths){
 }
 
 int setHour(VMThread* ths){
-    VMArg* prop = (VMArg*)vmOCPropertyGet(ths);
+    VMArg* prop = vmOCPropertyGet(ths);
     u32 hour = prop->value.uintVal;
     cf::CfGameManager::setClockHour(hour);
     return 0;
 }
 
 int setMin(VMThread* ths){
-    VMArg* prop = (VMArg*)vmOCPropertyGet(ths);
+    VMArg* prop = vmOCPropertyGet(ths);
     u32 minute = prop->value.uintVal;
     cf::CfGameManager::setClockMinute(minute);
     return 0;

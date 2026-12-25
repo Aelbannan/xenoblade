@@ -55,9 +55,9 @@ public:
     /* 0x2C */ const EvtSeqEffectBind* mBind;
     /* 0x30 */ CSchedule* mEffects[32];   // the running effects
     /* 0xB0 */ s32 mEffectCount;
-    /* 0xB4 */ void* mAtrNode;
-    /* 0xB8 */ void* mEffNode;
-    /* 0xBC */ void* mTgtNode;
+    /* 0xB4 */ nw4r::math::MTX34* mAtrNode;
+    /* 0xB8 */ nw4r::math::MTX34* mEffNode;
+    /* 0xBC */ nw4r::math::MTX34* mTgtNode;
     /* 0xC0 */ s32 mEffNodeId;
     /* 0xC4 */ s32 mAtrNodeId;
     /* 0xC8 */ s32 mTgtNodeId;

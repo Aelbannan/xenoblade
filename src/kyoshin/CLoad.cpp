@@ -20,8 +20,8 @@
 
 CLoad::CLoad(u8 arg)
     : mFileHandle(nullptr), mAccessor(nullptr), mLayout(nullptr), mAnimTrans0(nullptr),
-      mAnimTrans1(nullptr), mIsLoaded(0), field_29(1), mAnimStep(ANIM_STEP_IDLE), field_2B(0), field_2C(1),
-      field_2D(arg) {}
+      mAnimTrans1(nullptr), mIsLoaded(0), mDrawEnabled(1), mAnimStep(ANIM_STEP_IDLE), mIsReady(0), mAnimSettled(1),
+      mLayoutNo(arg) {}
 
 
 
@@ -68,7 +68,7 @@ void CLoad::updateLayout() {
 // Draw the loading layout when loaded and visible.
 void CLoad::drawIfVisible(nw4r::lyt::DrawInfo* drawInfo) {
     // short-circuit || lowers as test-return + branch-over-return (retail shape)
-    if (mIsLoaded == 0 || field_29 == 0)
+    if (mIsLoaded == 0 || mDrawEnabled == 0)
         return;
     if (mAnimStep != ANIM_STEP_IDLE)
         drawLayout(mLayout, drawInfo, 0, 1);
@@ -94,14 +94,14 @@ void CLoad::teardownLayout() {
 }
 
 
-int CLoad::isLoadReady() { return field_2B; }
+int CLoad::isLoadReady() { return mIsReady; }
 
 
 int CLoad::isLoaded() { return mIsLoaded; }
 
 
 
-int CLoad::isAnimSettled() { return field_2C; }
+int CLoad::isAnimSettled() { return mAnimSettled; }
 
 
 
@@ -112,7 +112,7 @@ void CLoad::startFadeInStep() {
         mLayout->SetAnimationEnable(mAnimTrans1, 0);
         mLayout->SetAnimationEnable(mAnimTrans0, 1);
         mLayout->Animate(0);
-        field_2C = 0;
+        mAnimSettled = 0;
     }
 }
 
@@ -125,7 +125,7 @@ void CLoad::startRetryStep() {
         mLayout->SetAnimationEnable(mAnimTrans1, 0);
         mLayout->SetAnimationEnable(mAnimTrans0, 1);
         mLayout->Animate(0);
-        field_2C = 0;
+        mAnimSettled = 0;
     }
 }
 
@@ -141,7 +141,7 @@ void CLoad::advanceFadeHold() {
     mLayout->SetAnimationEnable(mAnimTrans1, 1);
     mAnimTrans1->SetFrame(0.0f);
     mLayout->Animate(0);
-    field_2C = 1;
+    mAnimSettled = 1;
 }
 
 
@@ -150,7 +150,7 @@ void CLoad::advanceFadeHold() {
 void CLoad::finishRetryIdle() {
     if (AnimRewindFrame(mAnimTrans0, 1.0f) != 0) {
         mAnimStep = ANIM_STEP_IDLE;
-        field_2C = 1;
+        mAnimSettled = 1;
     }
 }
 
@@ -158,7 +158,7 @@ void CLoad::finishRetryIdle() {
 
 void CLoad::markFileArrived() {
     if (mLayout != 0) {
-        field_2B = 1;
+        mIsReady = 1;
         mIsLoaded = 1;
     }
 }
@@ -182,13 +182,12 @@ bool CLoad::OnFileEvent(CEventFile* pEventFile) {
         mAccessor = CLibLayout::createArcResourceAccessor();
         mAccessor->Attach(data, "arc");
 
-        // field_2D selects the language-specific resource names.
         buildLayout(&mLayout, mAccessor,
-                      (field_2D != 0) ? "mf00_load01.brlyt" : "mf00_load00.brlyt");
+                      (mLayoutNo != 0) ? "mf00_load01.brlyt" : "mf00_load00.brlyt");
         bindLayoutAnimTransform(mLayout, &mAnimTrans0, mAccessor,
-                      (field_2D != 0) ? "mf00_load01_in.brlan" : "mf00_load00_in.brlan");
+                      (mLayoutNo != 0) ? "mf00_load01_in.brlan" : "mf00_load00_in.brlan");
         bindLayoutAnimTransform(mLayout, &mAnimTrans1, mAccessor,
-                      (field_2D != 0) ? "mf00_load01_roop.brlan" : "mf00_load00_roop.brlan");
+                      (mLayoutNo != 0) ? "mf00_load01_roop.brlan" : "mf00_load00_roop.brlan");
 
         // Fade-in on mAnimTrans0 first; mAnimTrans1 stays bound but disabled.
         mLayout->SetAnimationEnable(mAnimTrans1, false);

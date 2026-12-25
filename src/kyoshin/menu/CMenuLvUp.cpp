@@ -160,25 +160,26 @@ CMenuLvUp* CMenuLvUp::create(CProcess* parent, CScn* scene) {
     return sInstance;
 }
 
-void fireLvUpCombo(u32 actorId, u32 flag) {
-    if (CMenuLvUp::sInstance != 0) {
-        CMenuLvUp::sInstance->registerAction(actorId, 1);
-        CMenuLvUp::sInstance->registerAction(actorId, 2);
-        if (flag != 0) {
-            CMenuLvUp::sInstance->registerAction(actorId, 3);
+// Level up: also a link point, and an art when one was learned.
+void CMenuLvUp::showLevelUp(u32 actorId, u32 artsLearned) {
+    if (sInstance != 0) {
+        sInstance->registerAction(actorId, 1);
+        sInstance->registerAction(actorId, 2);
+        if (artsLearned != 0) {
+            sInstance->registerAction(actorId, 3);
         }
     }
 }
 
-void fireLvUpMode2(u32 actorId) {
-    if (CMenuLvUp::sInstance != 0) {
-        CMenuLvUp::sInstance->registerAction(actorId, 2);
+void CMenuLvUp::showLinkPoint(u32 actorId) {
+    if (sInstance != 0) {
+        sInstance->registerAction(actorId, 2);
     }
 }
 
-void fireLvUpMode4(u32 actorId) {
-    if (CMenuLvUp::sInstance != 0) {
-        CMenuLvUp::sInstance->registerAction(actorId, 4);
+void CMenuLvUp::showSkillLearned(u32 actorId) {
+    if (sInstance != 0) {
+        sInstance->registerAction(actorId, 4);
     }
 }
 

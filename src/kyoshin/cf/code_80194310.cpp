@@ -19,32 +19,32 @@
 // FUNC_80192BF4 constructor.
 // Initializes the counter/timer/wealth block. Byte-identical (implicit float pool).
 cf::UnkClass_80192BF4::UnkClass_80192BF4() {
-    field_0x00 = 0;
-    field_0x04 = 0.0f;
-    field_0x08 = 1.0f;
+    mCount = 0;
+    mTimeLeft = 0.0f;
+    mTime = 1.0f;
 }
 
 // Re-initialises the counter/timer/value block (same body as the ctor;
 // CBattleManager::resetBattleState calls it on unk19C).
 void cf::UnkClass_80192BF4::reset() {
-    field_0x00 = 0;
-    field_0x04 = 0.0f;
-    field_0x08 = 1.0f;
+    mCount = 0;
+    mTimeLeft = 0.0f;
+    mTime = 1.0f;
 }
 
 // If the accumulator is still positive, bump the counter, then query the
 // passed actor (vtable slot 0x308) for a count and store (count*2+6) into both
 // the value and the timer fields.
 void cf::UnkClass_80192BF4::refreshAccum(cf::CActorParam* obj) {
-    if (field_0x04 > 0.0f) {
-        field_0x00++;
+    if (mTimeLeft > 0.0f) {
+        mCount++;
     }
 
     int count = obj->getTensionLevel();
 
     f32 val = (f32)(count * 2 + 6);
-    field_0x08 = val;
-    field_0x04 = val;
+    mTime = val;
+    mTimeLeft = val;
 }
 
 // updateTimer: continuous PT-state timer update
@@ -80,17 +80,17 @@ static inline bool hasPtStateActor() {
 // invoked on a fixed header offset within the battle-actor record.
 void cf::UnkClass_80192BF4::updateTimer() {
     // Written with `>`, the test with `<` changes the code.
-    if (field_0x04 > 0.0f) {
+    if (mTimeLeft > 0.0f) {
         bool found = hasPtStateActor();
         if (!found) {
             // No such actor: the time runs down, at the end the block is reset. The product is a statement of its own,
             // in one expression it changes the code.
             f32 decay = 0.033333335f * gmScene->getFrameDelta();
-            field_0x04 -= decay;
-            if (field_0x04 <= 0.0f) {
-                field_0x00 = 0;
-                field_0x04 = 0.0f;
-                field_0x08 = 1.0f;
+            mTimeLeft -= decay;
+            if (mTimeLeft <= 0.0f) {
+                mCount = 0;
+                mTimeLeft = 0.0f;
+                mTime = 1.0f;
             }
         }
     }

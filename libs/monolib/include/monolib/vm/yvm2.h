@@ -34,12 +34,12 @@ int vmArgIntGet(u32 index, VMArg* pArg);
 int vmArgFixedGet(u32 index, VMArg* pArg);
 const char* vmArgStringGet(u32 index, VMArg* pArg);
 u32 vmArgFunctionGet(u32 index, VMArg* pArg);
-void* vmArgArrayGet(u32 index, VMArg* pArg);
-void* vmArgOCGet(u32 index, VMArg* pArg);
+VMArg* vmArgArrayGet(u32 index, VMArg* pArg);
+VMArg* vmArgOCGet(u32 index, VMArg* pArg);
 u32 vmDataGet(VMThread* pThread, int startIndex, int length);
 
 void vmRetValSet(VMThread* pThread, VMArg* pArg);
-void* vmOCPropertyGet(VMThread* pThread);
+VMArg* vmOCPropertyGet(VMThread* pThread);
 void vmWaitModeSet(VMThread* pThread);
 u32 vmWkIdxGet(VMThread* pThread);
 void vmWkIdxSet(VMThread* pThread, u32 mode);

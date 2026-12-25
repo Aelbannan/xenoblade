@@ -33,7 +33,7 @@ CModelDispEquip::CModelDispEquip(CScn* scene, s32 equipSlot)
     holder->mModel = NULL;
     holder->mMcaAnim = NULL;
     holder->mStateAnim = NULL;
-    holder->unk_55C = NULL;
+    holder->mWeaponAnim = NULL;
     holder->timer = 0;
     holder->currentActor = 0;
     for (u8 i = 0; i < 2; i++) {
@@ -199,13 +199,13 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
         if (m != 0) {
             if (equipSlot >= 3) {
                 holder->mModel->unlinkFromNode(m);
-                holder->actParams[i].releaseAnimObj(holder->unk_55C);
+                holder->actParams[i].releaseAnimObj(holder->mWeaponAnim);
             }
             holder->actParams[i].initAnimState();
         }
     }
-    Scn_ReleaseItem(holder->unk_55C);
-    holder->unk_55C = 0;
+    Scn_ReleaseItem(holder->mWeaponAnim);
+    holder->mWeaponAnim = 0;
     for (u8 i = 0; i < 2; i++) {
         CScnItemModel* m = holder->animModelPtrs[i];
         if (m != 0) {
@@ -315,15 +315,15 @@ if (actor->getResId(idx) != 0) {
                 if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON_MOTION) != 0) {
                     if (actor->getWeaponMotionData() != 0) {
                         CMcaFile mca(actor->getWeaponMotionData());
-                        holder->unk_55C = mScene->createItemAnim(mca.mResFile, "AAA");
+                        holder->mWeaponAnim = mScene->createItemAnim(mca.mResFile, "AAA");
                         for (u8 i = 0; i < 2; i++) {
                             CScnItemModel* am =
                                 holder->animModelPtrs[i];
-                            if (am == 0 || holder->unk_55C == 0)
+                            if (am == 0 || holder->mWeaponAnim == 0)
                                 continue;
                             holder->actParams[i].mSubIndex = i;
                             holder->actParams[i].setStateFlags();
-                            holder->actParams[i].attachAnimObj(am, holder->unk_55C, actor->getWeaponMotionData());
+                            holder->actParams[i].attachAnimObj(am, holder->mWeaponAnim, actor->getWeaponMotionData());
                             startAnimSlot(&holder->actParams[i],
                                           (int)(u32)holder->actParam.getCurrentActionId(), 0, -1, 0);
                         }
@@ -531,15 +531,15 @@ void CModelDispEquip::BuildEquipModel() {
 
     itemAnimData = fileSlots[8].data;
     CMcaFile mca(itemAnimData);
-    holder->unk_55C = mScene->createItemAnim(mca.mResFile, "AAA");
+    holder->mWeaponAnim = mScene->createItemAnim(mca.mResFile, "AAA");
 
     // Start the weapon animations.
     for (u8 i = 0; i < 2; i++) {
         CScnItemModel* am = holder->animModelPtrs[i];
-        if (am != 0 && holder->unk_55C != 0) {
+        if (am != 0 && holder->mWeaponAnim != 0) {
             holder->actParams[i].mSubIndex = i;
             holder->actParams[i].setStateFlags();
-            holder->actParams[i].attachAnimObj(am, holder->unk_55C, itemAnimData);
+            holder->actParams[i].attachAnimObj(am, holder->mWeaponAnim, itemAnimData);
             startAnimSlot(&holder->actParams[i], (int)(u32)holder->actParam.getCurrentActionId(), 0, -1, 0);
         }
     }

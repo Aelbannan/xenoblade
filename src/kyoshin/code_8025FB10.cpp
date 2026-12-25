@@ -19,13 +19,13 @@
 
 // Inline helper: MWCC's inliner lowers the in-loop `return rec` to an
 // unconditional `b` after the `bne` (branch-over-branch `bne next; b found`),
-// which an inline `if (index == rec->field04) break;` loop folds into a single
+// which an inline `if (index == rec->mSkill) break;` loop folds into a single
 // `beq found` (see MWCC_CASES btm_acl "bne next; b found").
 static inline CPcKizunaSlotEntry* findRecByIndex(cf::CActorParamStatusTable* obj,
                                                int index) {
     for (int i = 0; i < 66; i++) {
         CPcKizunaSlotEntry* rec = &obj->slots[i / 6].entries[i % 6];
-        if (index == rec->field04) {
+        if (index == rec->mSkill) {
             return rec;
         }
     }
@@ -37,7 +37,7 @@ static inline CPcKizunaSlotEntry* findRecByIndex(cf::CActorParamStatusTable* obj
 // here (plus the walker's own pre-expansion) it gives retail's 16-level
 // unroll in the single accessors below.
 static inline CPcKizunaSlotEntry* lastOf(CPcKizunaSlotEntry* p) {
-    CPcKizunaSlotEntry* n = p->pField18;
+    CPcKizunaSlotEntry* n = p->mNext;
     return n != 0 ? n->WalkToLast() : p;
 }
 
@@ -64,17 +64,17 @@ s32 cf::CActorParamStatusTable::SumValues(int index) {
     CPcKizunaSlotEntry* result = lastOf(rec);
     s32 total = 0;
     do {
-        total += result->field08;
-        result = result->pField1C;
+        total += result->mVal1;
+        result = result->mPrev;
     } while (result != NULL);
     return total;
 }
 
 // Walk the +0x18 linked list to its last node.  Retail
 // self-expands the recursion five levels, then tail-calls itself; the
-// ternary re-reads p->pField18, which gives retail's register rotation.
+// ternary re-reads p->mNext, which gives retail's register rotation.
 CPcKizunaSlotEntry* CPcKizunaSlotEntry::WalkToLast() {
-    return pField18 != 0 ? pField18->WalkToLast() : this;
+    return mNext != 0 ? mNext->WalkToLast() : this;
 }
 
 // Like SumValues but returns the maximum s16
@@ -102,10 +102,10 @@ s32 cf::CActorParamStatusTable::MaxValueC(int index) {
     s32 best = 0;
     CPcKizunaSlotEntry* node = result;
     do {
-        if (best < node->field0C) {
-            best = node->field0C;
+        if (best < node->mVal2) {
+            best = node->mVal2;
         }
-        node = node->pField1C;
+        node = node->mPrev;
     } while (node != NULL);
     return best;
 }
@@ -134,10 +134,10 @@ f32 cf::CActorParamStatusTable::MaxValue10(int index) {
     f32 best = 0.0f;
     CPcKizunaSlotEntry* node = result;
     do {
-        if (best < node->field10) {
-            best = node->field10;
+        if (best < node->mTime) {
+            best = node->mTime;
         }
-        node = node->pField1C;
+        node = node->mPrev;
     } while (node != NULL);
     return best;
 }
@@ -177,8 +177,8 @@ bool cf::CActorParamStatusTable::QuerySumFloat(int index, s32* outSum, f32* outF
             CPcKizunaSlotEntry* node = deepestOf(rec);
             sum = 0;
             do {
-                sum += node->field08;
-                node = node->pField1C;
+                sum += node->mVal1;
+                node = node->mPrev;
             } while (node != NULL);
         }
     }
@@ -203,10 +203,10 @@ bool cf::CActorParamStatusTable::QuerySumFloat(int index, s32* outSum, f32* outF
             CPcKizunaSlotEntry* node = deepestOf(rec);
             best = 0.0f;
             do {
-                if (best < node->field10) {
-                    best = node->field10;
+                if (best < node->mTime) {
+                    best = node->mTime;
                 }
-                node = node->pField1C;
+                node = node->mPrev;
             } while (node != NULL);
         }
     }
@@ -234,8 +234,8 @@ bool cf::CActorParamStatusTable::GetSumMax(int index, s32* outSum, s32* outMax) 
             CPcKizunaSlotEntry* node = deepestOf(rec);
             sum = 0;
             do {
-                sum += node->field08;
-                node = node->pField1C;
+                sum += node->mVal1;
+                node = node->mPrev;
             } while (node != NULL);
         }
     }
@@ -260,11 +260,11 @@ bool cf::CActorParamStatusTable::GetSumMax(int index, s32* outSum, s32* outMax) 
             CPcKizunaSlotEntry* node = deepestOf(rec);
             max = 0;
             do {
-                int v = node->field0C;
+                int v = node->mVal2;
                 if (max < v) {
                     max = v;
                 }
-                node = node->pField1C;
+                node = node->mPrev;
             } while (node != NULL);
         }
     }
@@ -294,8 +294,8 @@ bool cf::CActorParamStatusTable::QuerySumMaxFloat(int index, s32* outSum, s32* o
             CPcKizunaSlotEntry* node = deepestOf(rec);
             sum = 0;
             do {
-                sum += node->field08;
-                node = node->pField1C;
+                sum += node->mVal1;
+                node = node->mPrev;
             } while (node != NULL);
         }
     }
@@ -320,11 +320,11 @@ bool cf::CActorParamStatusTable::QuerySumMaxFloat(int index, s32* outSum, s32* o
             CPcKizunaSlotEntry* node = deepestOf(rec);
             max = 0;
             do {
-                int v = node->field0C;
+                int v = node->mVal2;
                 if (max < v) {
                     max = v;
                 }
-                node = node->pField1C;
+                node = node->mPrev;
             } while (node != NULL);
         }
     }
@@ -349,10 +349,10 @@ bool cf::CActorParamStatusTable::QuerySumMaxFloat(int index, s32* outSum, s32* o
             CPcKizunaSlotEntry* node = deepestOf(rec);
             best = 0.0f;
             do {
-                if (best < node->field10) {
-                    best = node->field10;
+                if (best < node->mTime) {
+                    best = node->mTime;
                 }
-                node = node->pField1C;
+                node = node->mPrev;
             } while (node != NULL);
         }
     }
@@ -424,11 +424,11 @@ void cf::CActorParamStatusTable::DeepCopy(const CActorParamStatusTable* src) {
     for (int i = 0; i < 11; i++) {
         for (int j = 0; j < 6; j++) {
             CPcKizunaSlotEntry* e = &slots[i].entries[j];
-            if (e->pField18 != 0) {
-                e->pField18 = (CPcKizunaSlotEntry*)(delta + (s32)e->pField18);
+            if (e->mNext != 0) {
+                e->mNext = (CPcKizunaSlotEntry*)(delta + (s32)e->mNext);
             }
-            if (e->pField1C != 0) {
-                e->pField1C = (CPcKizunaSlotEntry*)(delta + (s32)e->pField1C);
+            if (e->mPrev != 0) {
+                e->mPrev = (CPcKizunaSlotEntry*)(delta + (s32)e->mPrev);
             }
         }
     }

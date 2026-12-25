@@ -223,11 +223,11 @@ public:
     f32 mHeading;                 // +0x440: direction to turn to
     f32 mRotY;                    // +0x444
     f32 mMoveLength;              // +0x448: horizontal length of the step of this update
-    f32 field44C;                 // +0x44C: frames without data flag 8
-    f32 field450;                 // +0x450: frames with data flag 8
-    f32 field454;                 // +0x454: frames with data flag 8, kept for 5 frames without it
+    f32 mFramesNotMoveA; // +0x44C: frames without ACT_FLAG_MOVE_A
+    f32 mFramesMoveA; // +0x450: frames with ACT_FLAG_MOVE_A
+    f32 mLastFramesMoveA; // +0x454: the same, kept for 5 frames after the flag goes
     f32 mIdleFrames;              // +0x458: frames standing still
-    f32 mFramesBeforeJump;        // +0x45C: field44C when the jump started
+    f32 mFramesBeforeJump;        // +0x45C: mFramesNotMoveA when the jump started
     f32 mJumpHeight;              // +0x460
     f32 mJumpStartY;              // +0x464
     f32 mKnockBackSpeed;          // +0x468

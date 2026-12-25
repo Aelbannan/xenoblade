@@ -426,7 +426,7 @@ inline void CMenuArtsSelect::updateSlotRecast(s32 i) {
     // The recast effect is cut short once the player's arts are
     // silenced or the art starts to recharge.
     bool stop = false;
-    if (player != NULL && player->getArtsSet()->unk0 != 0) stop = true;
+    if (player != NULL && player->getArtsSet()->mActiveRow != 0) stop = true;
     cf::CArtsParam* param = player->getArtsSet2()->getParamAt(i);
     if (!stop && param->mIconBase != 0) {
         f32 ratio;

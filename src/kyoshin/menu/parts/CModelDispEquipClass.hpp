@@ -32,7 +32,7 @@ struct CActParamHolder {
     CScnItemAnim* mStateAnim; // +0x08 state MCA anim (initMcaFile result; attachAnimObj target)
     cf::CActParamAnimGame actParam; // +0x0C (0x53C bytes)
     s32 timer;        // +0x548
-    CScnItemAnim* unk_55C; // +0x54C anim item (CScn::createItemAnim result)
+    CScnItemAnim* mWeaponAnim; // 0x54C motion of the weapon model (the .mca of the held weapon)
     cf::CActParamAnimGame actParams[2]; // +0x550 (0xA78 bytes)
     CScnItemModel* animModelPtrs[2]; // +0xFC8 attached weapon models (CScn::loadModel results)
     u32 equipPtrs[8];       // +0xFD0

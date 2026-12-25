@@ -81,7 +81,7 @@ CTaskGame::CTaskGame(CView* pView, CProc* pThread, int initFlag) :
     mMenuTitle(0),
     mTitleSelect(0),
     mErrWinSelect(-1),
-    unkFC(0),
+    mNandFileNo(0),
     mBootFrames(0),
     mMissionName(true),
     mStartMode(0),
@@ -251,7 +251,7 @@ void CTaskGame::reqMission(u16 titleId, u16 textId, const char* caption, s16 cap
 void CTaskGame::moveWaitReady() {
     mBootFrames++;
     CTaskGamePic* pic = mStrapPicA;
-    if (pic->field_64 != 0) {
+    if (pic->mFileData != 0) {
         mWaitFrames = 1;
         mMoveFunc = &CTaskGame::moveFadeOut;
     }
@@ -405,14 +405,14 @@ void CTaskGame::moveNandReset() {
         mMoveFunc = &CTaskGame::moveShowTitle;
     }
 }
-// Result of the reset: go on, or show the error window that fits unkFC.
+// Result of the reset: go on, or show the error window that fits mNandFileNo.
 void CTaskGame::moveSelectErrWin() {
     if (!mFlags.test(0x100)) {
         if (!mFlags.test(0x400)) {
             if (mFlags.test(0x8000)) {
                 mFlags.set(0x12000);
                 int code = 0x5F;
-                u32 fc = unkFC;
+                u32 fc = mNandFileNo;
                 if ((s32)fc == 2) {
                     code = 0x60;
                 } else if ((s32)fc == 3) {
@@ -438,10 +438,10 @@ void CTaskGame::moveClrErrWin() {
         mErrWinSelect = -1;
     }
 }
-// Queue the first repair step for the file unkFC (after error 0x5F to 0x61).
+// Queue the first repair step for the file mNandFileNo (after error 0x5F to 0x61).
 void CTaskGame::moveNandChkFc() {
     mFlags.reset(0x80100);
-    if (cf::CfNandManager::queueCheckFc(unkFC, &CTaskGame::nandCallback) != 0) {
+    if (cf::CfNandManager::queueCheckFc(mNandFileNo, &CTaskGame::nandCallback) != 0) {
         mFlags.set(0x100);
         mMoveFunc = &CTaskGame::moveErrWin56;
     } else {
@@ -467,7 +467,7 @@ void CTaskGame::moveErrWin56() {
 // Queue the second repair step.
 void CTaskGame::moveNandChk860() {
     mFlags.reset(0x100100);
-    if (cf::CfNandManager::queueCheck860(unkFC, &CTaskGame::nandCallback) != 0) {
+    if (cf::CfNandManager::queueCheck860(mNandFileNo, &CTaskGame::nandCallback) != 0) {
         mFlags.set(0x100);
         mMoveFunc = &CTaskGame::moveErrWin56b;
     } else {
@@ -921,7 +921,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
 
     if (CLibHbm::isHbmActive() == 0) {
         if (gLoadScreen != 0) {
-            gLoadScreen->field_29 = (gCSaveLoadInstance == nullptr);
+            gLoadScreen->mDrawEnabled = (gCSaveLoadInstance == nullptr);
             if (gLoadStep == 0 && gLoadScreen->isLoaded() != 0) {
                 gLoadStep++;
                 gLoadScreen->startFadeInStep();
@@ -1208,7 +1208,7 @@ void CTaskGame::setFlag400(u32 a, u32 b, u32 c) {
         if (b == 0) {
             mFlags.set(0x4000);
         } else if (b == 5 || b == 3) {
-            unkFC = c;
+            mNandFileNo = c;
             mFlags.set(0x8000);
         }
     }
@@ -1217,17 +1217,17 @@ void CTaskGame::setFlag400(u32 a, u32 b, u32 c) {
 void CTaskGame::setNandFlag80000(u32 a, u32 b, u32 c) {
     mFlags.reset(0x100);
     mFlags.set(0x80000, a);
-    unkFC = c;
+    mNandFileNo = c;
 }
 void CTaskGame::setNandFlag800(u32 a, u32 b, u32 c) {
     mFlags.reset(0x100);
     mFlags.set(0x800, a);
-    unkFC = c;
+    mNandFileNo = c;
 }
 void CTaskGame::setFlag100000(u32 a, u32 b, u32 c) {
     mFlags.reset(0x100);
     mFlags.set(0x100000, a);
-    unkFC = c;
+    mNandFileNo = c;
 }
 void CTaskGame::setFlag800000(int enabled) {
     mFlags.reset(0x100);

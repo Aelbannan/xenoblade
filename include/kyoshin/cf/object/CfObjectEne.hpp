@@ -37,7 +37,7 @@ public:
     virtual void loadArtsSet(); //0x32C (arts-set loader)
     virtual void loadAttackSet(); //0x330 (attack-set loader)
 
-    void applyEnemyReward();
+    void applyDamageFloor();
     BdatValue getEneBdatColumn(const char* column);
     BdatValue getEneBdatByIndex(const char* col, u32 index);
     u16 getPopSerial() { return mPopSerial; }
@@ -52,31 +52,12 @@ public:
     u16 mGroupSlot;
     u16 mNamedFlag;
     u16 mSpawnFlags;
-    f32 field_0x45cc;
+    f32 mDamageTimer; // time on a damage floor since the last damage
 
     // Const flag test on +0x45CA: a const-path load is not CSE-merged with a
     // later non-const read-modify-write (retail reloads the halfword).
     u16 testSpawnFlags(u16 mask) const { return mSpawnFlags & mask; }
 };
-
-
-    // 0x34-byte stack buffer built by loadEnemyParams and passed to the +0x8
-    // CBattleState subobject vtable slot +0x18 (same shape as CfActor179Buf;
-    // the retail writes the +0x08 word with a full 32-bit store).
-    struct CfEneSetupBuf {
-        u32 field_0x0;   // 0x00 (this->3F10)
-        u32 field_0x4;   // 0x04 (= 0)
-        u32 field_0x8;   // 0x08 (0x2000 first build / 0 second build)
-        u16 field_0xC;   // 0x0C (this->1634 / 0xC3)
-        u32 field_0x10;  // 0x10 (this->163C / kind count)
-        u16 field_0x14;  // 0x14 (this->1638)
-        u16 field_0x16;  // 0x16 (this->1640)
-        u16 field_0x18;  // 0x18 (this->1644)
-        u8 _pad1A[0x20 - 0x1A];
-        f32 field_0x20;  // 0x20 (= 0.0f)
-        u8 _pad24[0x30 - 0x24];
-        u32 field_0x30;  // 0x30 (= 1)
-    };
 
 } // namespace cf
 

@@ -4,7 +4,7 @@
 #include "monolib/scn.hpp"
 #include <cstring>
 
-// Buffer header for spInstance->unk94 (occ culling data)
+// Buffer header for spInstance->mOccBuffer (occ culling data)
 struct OccBufferHead {
     char magic[4];   // "occ\0"
     u8 _04[2];       // padding
@@ -14,10 +14,10 @@ struct OccBufferHead {
 };
 
 struct OccFrustumEntry {
-    ml::CVec3 vec0;   // 0x00
-    ml::CVec3 vec1;   // 0x0C
-    ml::CVec3 vec2;   // 0x18
-    u32 field_24;      // 0x24
+    ml::CVec3 mPos;   // 0x00
+    ml::CVec3 mRot;   // 0x0C
+    ml::CVec3 mScale;   // 0x18
+    u32 mFlags;      // 0x24
     u8 _28[0x0C];      // 0x28-0x33 padding
 };
 
@@ -36,13 +36,13 @@ namespace cf{
 
     CTaskCulling::CTaskCulling(CScn* pScene):
     mpScene(pScene),
-    unk94(nullptr),
-    unk98(),
-    unkDC(),
-    unk120(0){
+    mOccBuffer(nullptr),
+    mMapName(),
+    mMapDir(),
+    mFlags(0){
         spInstance = this;
         pScene->mCulling = this;
-        unk94 = mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x1000, 4);
+        mOccBuffer = mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x1000, 4);
     }
 
 } //namespace cf
@@ -57,16 +57,16 @@ void CTaskCulling::setOccDisabled(unsigned long disable){
     
     if(instance != nullptr){
         if(disable != 0){
-            instance->unk120 |= 8;
+            instance->mFlags |= 8;
         }else{
-            instance->unk120 &= ~8;
+            instance->mFlags &= ~8;
         }
     }
 }
 
     UNKTYPE* CTaskCulling::getOccBuffer(){
         if(spInstance == nullptr) return nullptr;
-        return spInstance->unk94;
+        return spInstance->mOccBuffer;
     }
 
     bool CTaskCulling::update(CScnItemCamera* camera){
@@ -76,7 +76,7 @@ void CTaskCulling::setOccDisabled(unsigned long disable){
 
 bool CTaskCulling::isOccluded(const ml::CVec3& intersectPoint, float distance){
         if(spInstance == nullptr) return false;
-        if(unk120 & 8) return false;
+        if(mFlags & 8) return false;
         return mOccCulling.isOccluded(intersectPoint, distance);
     }
 
@@ -100,24 +100,24 @@ void CTaskCulling::clearOccFrustums(){
         u32 outA, outB, outC, outD;
 
         unpackToken(gm->mResToken, &outA, &outB, &outC, &outD);
-        formatToken(spInstance->unk98, gm->mResToken, 0, 0);
-        formatToken(spInstance->unkDC, gm->mResToken, 1, 0);
+        formatToken(spInstance->mMapName, gm->mResToken, 0, 0);
+        formatToken(spInstance->mMapDir, gm->mResToken, 1, 0);
 
         // Keep only the directory part, including the trailing separator.
-        int index = spInstance->unkDC.rfind("/");
+        int index = spInstance->mMapDir.rfind("/");
         if(index != ml::FixStr<64>::npos){
-            spInstance->unkDC.slice(index + 1);
+            spInstance->mMapDir.slice(index + 1);
         }
 
-        OccBufferHead* head = static_cast<OccBufferHead*>(spInstance->unk94);
+        OccBufferHead* head = static_cast<OccBufferHead*>(spInstance->mOccBuffer);
 
         if(std::strcmp(head->magic, "occ") == 0){
             OccFrustumEntry* entry = (OccFrustumEntry*)(head + 1); // entries at offset 0x10
 
             for (int i = 0; i < head->count; i++, entry++) {
-                u32 flags = entry->field_24;
+                u32 flags = entry->mFlags;
                 if(spInstance != nullptr){
-                    spInstance->mOccCulling.addFrustum(entry->vec0, entry->vec1, entry->vec2, flags);
+                    spInstance->mOccCulling.addFrustum(entry->mPos, entry->mRot, entry->mScale, flags);
                 }
             }
         }
@@ -142,7 +142,7 @@ CTaskCulling* CTaskCulling::getInstance() {
             spInstance->mOccCulling.clear();
         }
 
-        DELETE_OBJ(unk94);
+        DELETE_OBJ(mOccBuffer);
     }
 void CTaskCulling::Move(){}
 void CTaskCulling::Draw(){}

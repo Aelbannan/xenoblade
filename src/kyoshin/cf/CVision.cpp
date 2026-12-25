@@ -84,7 +84,7 @@ cf::CVision::CVision() {
     this->mPrevTime = zeroFields;
     this->mStateTime = zeroFields;
     this->mStateStart = zeroFields;
-    this->field_261A4 = 0;
+    this->mChainStarted = 0;
     memset(mEffects, 0, sizeof(mEffects));
 
     setState(NULL);
@@ -103,7 +103,7 @@ void cf::CVision::reset() {
     this->mPrevTime = zero;
     this->mStateTime = zero;
     this->mStateStart = zero;
-    this->field_261A4 = 0;
+    this->mChainStarted = 0;
 
     this->setState(NULL);
 
@@ -135,7 +135,7 @@ void CVision::driveRingFx() {
         if (mState) {
             checkCallbackState();
         }
-        field_261A4 = 0;
+        mChainStarted = 0;
         return;
     }
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000) != 0 ||
@@ -205,13 +205,13 @@ void CVision::openPairEngage() {
     bool atBase = mStateTime == 0.0f;
     if (atBase) {
         cf::CfCamFollow::copySavedState(0);
-        CBattleManager::getInstance()->resetTimer();
+        CBattleManager::getInstance()->resetTimeScale();
     }
     if (isStateTimeReached(0.0f)) {
-        CBattleManager::getInstance()->refreshBattleActors(0.5f, 3);
+        CBattleManager::getInstance()->applyTimeScale(0.5f, 3);
     }
     if (isStateTimeReached(0.5f)) {
-        CBattleManager::getInstance()->refreshBattleActors(0.0f, 3);
+        CBattleManager::getInstance()->applyTimeScale(0.0f, 3);
     }
     if (isStateTimeReached(0.5f)) {
         this->createEffect(0);
@@ -264,7 +264,7 @@ void CVision::managePlayerCallbacks() {
         }
         bool atBase = mStateTime == 0.0f;
         if (atBase) {
-            CBattleManager::getInstance()->refreshBattleActors(0.01f, 3);
+            CBattleManager::getInstance()->applyTimeScale(0.01f, 3);
         }
         if (isStateTimeReached(1.0f)) {
             CUICfManager::queueZealMenu(5, 1.0f);
@@ -302,10 +302,10 @@ void CVision::openForPairs() {
         CTaskGame::playVoice(1, 0x12f, 0.9f, (u32)mem, 2, 1);
     }
     if (isStateTimeReached(0.0f)) {
-        CBattleManager::getInstance()->refreshBattleActors(0.5f, 3);
+        CBattleManager::getInstance()->applyTimeScale(0.5f, 3);
     }
     if (isStateTimeReached(0.5f)) {
-        CBattleManager::getInstance()->refreshBattleActors(0.0f, 3);
+        CBattleManager::getInstance()->applyTimeScale(0.0f, 3);
     }
     if (isStateTimeReached(0.5f)) {
         this->createEffect(0);
@@ -432,7 +432,7 @@ void CVision::checkSecondFusion() {
         }
     }
     if (isStateTimeReached(0.16666667f)) {
-        CBattleManager::getInstance()->refreshBattleActors(0.0f, 0x24);
+        CBattleManager::getInstance()->applyTimeScale(0.0f, 0x24);
     }
     if (isStateTimeReached(0.16666667f)) {
         CMenuVision::driveUpdate(2);
@@ -457,8 +457,8 @@ void CVision::showSecondFusion() {
 
 void CVision::runTierWindows() {
     if (isStateTimeReached(0.0f)) {
-        cf::CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x10);
-        cf::CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x24);
+        cf::CBattleManager::getInstance()->applyTimeScale(1.0f, 0x10);
+        cf::CBattleManager::getInstance()->applyTimeScale(1.0f, 0x24);
     }
     if (isStateTimeReached(10.0f)) {
         this->checkCallbackState();
@@ -543,7 +543,7 @@ void CVision::gateByFusionParam() {
 
     if (isStateTimeReached(0.0f)) {
         if (changed) {
-            CBattleManager::getInstance()->setTimers(0.25f, 0.415f, 8);
+            CBattleManager::getInstance()->setTimeScale(0.25f, 0.415f, 8);
         }
     }
     if (isStateTimeReached(0.0f)) {
@@ -551,7 +551,7 @@ void CVision::gateByFusionParam() {
     }
     if (isStateTimeReached(0.415f)) {
         if (changed) {
-            CBattleManager::getInstance()->refreshBattleActors(0.0f, 3);
+            CBattleManager::getInstance()->applyTimeScale(0.0f, 3);
         }
     }
     if (isStateTimeReached(0.415f)) {
@@ -592,10 +592,10 @@ void CVision::forwardShowRequests() {
         if (sub->mFlags & 0x20000) {
             scl = sub->mArts->mCast;
         }
-        if (CBattleManager::getInstance()->CheckUnk84Flag(0x400) != 0) {
+        if (CBattleManager::getInstance()->checkFlag(0x400) != 0) {
             scl = 4.0f;
         }
-        if (CBattleManager::getInstance()->CheckUnk84Flag(0x800) != 0) {
+        if (CBattleManager::getInstance()->checkFlag(0x800) != 0) {
             scl = 300.0f;
         }
         sub->mTimeMax = scl;
@@ -657,10 +657,10 @@ void CVision::evalTrigger() {
         fr->clearHoldFlags();
     }
     if (isStateTimeReached(0.0f)) {
-        CBattleManager::getInstance()->refreshBattleActors(0.0f, 0x3);
+        CBattleManager::getInstance()->applyTimeScale(0.0f, 0x3);
     }
     if (isStateTimeReached(0.0f)) {
-        CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
+        CBattleManager::getInstance()->applyTimeScale(1.0f, 0x13);
         fr->ring.mFlags &= 0xFFFD;
         fr->mObjectState->clearStateFlags8(0x4000);
         if (fr != fr2) {
@@ -702,7 +702,7 @@ void CVision::driveSubVisionFx() {
     bool atBase = mStateTime == 0.0f;
     if (atBase) {
         // Setup path: begin driving the FX on the fusion parameter block.
-        CBattleManager::getInstance()->refreshBattleActors(0.0f, 0x13);
+        CBattleManager::getInstance()->applyTimeScale(0.0f, 0x13);
         sub->mFlags |= 0x100000;
         fu->rebootAction();
         cf::CAIActionSlot p;
@@ -725,7 +725,7 @@ void CVision::driveSubVisionFx() {
         fu->startAct(1, 0, -1, 1);
         if (fu->fetchAction(&p) == 0) {
             fu->clearHoldFlags();
-            CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
+            CBattleManager::getInstance()->applyTimeScale(1.0f, 0x13);
             setState(&CVision::pollSlots);
             return;
         }
@@ -766,7 +766,7 @@ void CVision::driveSubVisionFx() {
 
     // Release window check shared by the baseline path and post-setup.
     if (isStateTimeReached(2.5f)) {
-        CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
+        CBattleManager::getInstance()->applyTimeScale(1.0f, 0x13);
         setState(&CVision::pollSlots);
     }
 }
@@ -827,7 +827,7 @@ int CVision::tryEngageCutscene(cf::CfObjectActor* obj, cf::CActorMove* move) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x200) != 0) {
         return 0;
     }
-    if (CBattleManager::getInstance()->CheckUnk84Flag(0x200) != 0) {
+    if (CBattleManager::getInstance()->checkFlag(0x200) != 0) {
         return 0;
     }
     if (CMenuGetItemMulti::isActive() != 0) {
@@ -858,7 +858,7 @@ int CVision::tryEngageCutscene(cf::CfObjectActor* obj, cf::CActorMove* move) {
     }
 
     int engage = 0;
-    if (CBattleManager::getInstance()->CheckUnk84Flag(0x100) == 0) {
+    if (CBattleManager::getInstance()->checkFlag(0x100) == 0) {
         // Movie/dialogue mode gates: the vision tutorial was shown and the
         // current event must be an accepted type (or the damage preview failed).
         bool bitClear = getGameFlag(FLAG_TUTORIAL_VISION) == 0;
@@ -896,7 +896,7 @@ int CVision::tryEngageCutscene(cf::CfObjectActor* obj, cf::CActorMove* move) {
 
     // Forced arts, a forced battle mode, or the active vision slot already
     // holding this model id.
-    if ((arts->mFlags & 0x1000) || CBattleManager::getInstance()->CheckUnk84Flag(0x100) ||
+    if ((arts->mFlags & 0x1000) || CBattleManager::getInstance()->checkFlag(0x100) ||
         (getActiveSub() && getActiveSub()->isOwner(obj->mObjectId))) {
         engage = 1;
     }
@@ -1089,7 +1089,7 @@ void CVision::driveFxUpdates() {
             obj->requestItemLoad(0x40);
         }
     }
-    CBattleManager::getInstance()->refreshBattleActors(0.0f, 3);
+    CBattleManager::getInstance()->applyTimeScale(0.0f, 3);
 
     // Push the five sub-item blocks onto the fusion, then copy the first
     // block back into the fusion's own second block.
@@ -1152,7 +1152,7 @@ void CVision::teardownFx(int releaseFx) {
         cf::CfGameManager::createFollowCamera(1, 0, 0);
         cf::CfCamFollow::pushStateToActive(0);
     }
-    CBattleManager::getInstance()->refreshBattleActors(1.0f, 0x13);
+    CBattleManager::getInstance()->applyTimeScale(1.0f, 0x13);
     CMenuVision::resetSlots(0);
     if (sub != 0) {
         cf::CfObjectActor* visionActor = getObjectActor(findObjectById(sub->mActorId));
@@ -1351,7 +1351,7 @@ void CVision::routeSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
             CBattleManager::getInstance()->applyTensionEvent(fu, 0, 0x1b, 0);
         }
         {
-            CBattleManager::getInstance()->setTimers(0.1f, 0.5f * mode, 0x13);
+            CBattleManager::getInstance()->setTimeScale(0.1f, 0.5f * mode, 0x13);
         }
         if (mode < 4) {
             mTileTimers.push_back(CVisionTileTimer(5, 0.5f * stage + 1.0f, 0));

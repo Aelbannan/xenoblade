@@ -1126,7 +1126,7 @@ void cf::CtrlRemote::artsWindowDispatch()
             if (cf::CBattleManager::getInstance()->mChainState.start(
                     player(), obj374, chainId) != 0) {
                 CCharVoiceMan::pushChainVoiceNode(player(), obj374);
-                vision->field_261A4 = 1;
+                vision->mChainStarted = 1;
                 cf::CBattleManager::getInstance()->mPartyGauge.addClamped(-100);
             }
         }

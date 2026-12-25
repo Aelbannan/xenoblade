@@ -72,7 +72,7 @@ public:
     u8 mPartySelectIndex;                       // 0x4C - current selected party member index (getPartySelectIndex) // name-guess
     s8 mHighlightIndex;                         // 0x4D - highlighted slot, -1 = none (isPartyHighlightSet) // name-guess
     u8 mCloseRequested;                         // 0x4E - isPartyCloseRequested() flag // name-guess
-    u8 field_0x4F[0x56 - 0x4F];                 // 0x4F - 7 per-member slot bytes (pane-name index)
+    u8 mSlotPanes[0x56 - 0x4F];                 // 0x4F - 7 per-member slot bytes (pane-name index)
     u8 mSlotWriteCount;                         // 0x56 - slot-write counter (CPartyState::rebuildSelect) // name-guess
     u8 mIsPartyReady;                           // 0x57 - isPartyReady() flag // name-guess
 };

@@ -37,7 +37,7 @@ public:
     /* 0x3C */ u8 mVisible;
     /* 0x3D */ u8 mIsFieldMap;             // name-guess: the model is the map the player is on
     /* 0x40 */ CFileHandle* mFileHandle1;   // .map
-    /* 0x44 */ void* mFileData1;
+    /* 0x44 */ nw4r::g3d::ResFileData* mFileData1;
     /* 0x48 */ CFileHandle* mFileHandle2;   // .lod
     /* 0x4C */ void* mFileData2;
     /* 0x50 */ ml::FixStr<64> mBasePath;    

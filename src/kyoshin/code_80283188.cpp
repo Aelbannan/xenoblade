@@ -101,14 +101,14 @@ void scanAwardSegmentSlots(cf::CActorParamStatusTable* table) {
     int k;
     int i;
     // Six per-character slots of five skill entries after the head; any slot
-    // with no taken entry (field04 id) aborts. MWCC unrolls the slot loop by three.
+    // with no taken entry (mSkill id) aborts. MWCC unrolls the slot loop by three.
     p = table->charSlots;
     for (k = 0; k < 6; k++) {
         s = p->entries;
         for (i = 0;; i++) {
             if (i >= 5)
                 return;
-            if (s[1].field04 != 0)
+            if (s[1].mSkill != 0)
                 break;
             s++;
         }

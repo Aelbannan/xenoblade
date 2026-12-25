@@ -170,7 +170,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
     if (*this->mEnemy->getDetects() == 0 || getGimmickGlobal()->mFlags & 0x20000) {
         return 0;
     }
-    if (cf::CBattleManager::getInstance()->CheckUnk84Flag(0x1000) != 0) {
+    if (cf::CBattleManager::getInstance()->checkFlag(0x1000) != 0) {
         return 0;
     }
 
@@ -269,7 +269,7 @@ int cf::CtrlEnemy::pickNearestEnemy() {
 // For an enemy that assists its kind: the most hated target of another enemy of the same family in reach, 0 for none.
 int cf::CtrlEnemy::pickSameTypeEnemy() {
     if (this->mEnemy->isAssist() == 0) return 0;
-    if (cf::CBattleManager::getInstance()->CheckUnk84Flag(0x1000) !=
+    if (cf::CBattleManager::getInstance()->checkFlag(0x1000) !=
         0) {
         return 0;
     }

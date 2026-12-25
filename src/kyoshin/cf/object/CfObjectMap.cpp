@@ -77,7 +77,7 @@ void cf::CfObjectMap::refreshRegion() {
 }
 
 void cf::CfObjectMap::resetState() {
-    field_0x8E = 0;
+    mUpdateStep = 0;
 }
 
 // Update state 0 (no map bound): nothing to do.
@@ -93,7 +93,7 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
     if (handle != 0) {
         this->mMapId = packToken08(a, b);
         this->mObjectFlags &= OBJ_IN_SCRIPT;
-        this->field_0x8E = 1;
+        this->mUpdateStep = 1;
         this->mResToken = handle;
     }
     u32 packed = this->mMapId;
@@ -214,7 +214,7 @@ void cf::CfObjectMap::updateEvents() {
         return;
     }
     {
-        this->field_0x8E++;
+        this->mUpdateStep++;
         ml::FixStr<64> buf;
         formatToken(buf, resB->mResId, 1, 0);
         this->mModelData = (u8*)resB->mInfo->getMapBuffer(resB);
@@ -323,7 +323,7 @@ void cf::CfObjectMap::updateFrame() {
     }
 }
 
-// Update-state table indexed by field_0x8E: 0 = no map, 1 = loading
+// Update-state table indexed by mUpdateStep: 0 = no map, 1 = loading
 // (resolveResource sets it), 2 = running (updateEvents advances to it).
 static void (cf::CfObjectMap::*sUpdateFuncs[])() = {
     &cf::CfObjectMap::updateNone,
@@ -332,7 +332,7 @@ static void (cf::CfObjectMap::*sUpdateFuncs[])() = {
 };
 
 void cf::CfObjectMap::update() {
-    u16 idx = this->field_0x8E;
+    u16 idx = this->mUpdateStep;
     if (idx < 3) {
         (this->*sUpdateFuncs[idx])();
     }

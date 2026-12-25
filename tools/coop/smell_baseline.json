@@ -415,7 +415,7 @@
   "libs/monolib/include/monolib/vm/sb_types.h": {},
   "libs/monolib/include/monolib/vm/yvm2.h": {
    "extern_c_nonlbl_decl": 55,
-   "void_ptr": 6
+   "void_ptr": 3
   },
   "libs/monolib/include/monolib/vm/yvm_debug.h": {
    "extern_c_nonlbl_decl": 4
@@ -1666,7 +1666,7 @@
   "src/kyoshin/action/CActParamData.cpp": {
    "c_style_prim_ptr_cast": 8,
    "goto_count": 10,
-   "reinterpret_cast": 6
+   "reinterpret_cast": 3
   },
   "src/kyoshin/action/CActParamData.hpp": {},
   "src/kyoshin/cf/CActParamAnimGame.cpp": {},
@@ -2150,9 +2150,6 @@
   "src/kyoshin/cfsys/CfObjectImplTbox.hpp": {},
   "src/kyoshin/cfsys/CfObjectImplWalker.cpp": {},
   "src/kyoshin/cfsys/CfObjectImplWalker.hpp": {},
-  "src/kyoshin/cfsys/CfWalkerCore.hpp": {
-   "void_ptr": 3
-  },
   "src/kyoshin/code_800A34C8.cpp": {
    "void_ptr": 5
   },
@@ -2470,19 +2467,15 @@
    "reinterpret_cast": 13,
    "void_ptr": 3
   },
-  "src/kyoshin/plugin/ocBdat.cpp": {
-   "void_ptr": 7
-  },
+  "src/kyoshin/plugin/ocBdat.cpp": {},
   "src/kyoshin/plugin/ocBdat.hpp": {
-   "void_ptr": 4
+   "void_ptr": 2
   },
   "src/kyoshin/plugin/ocBuiltin.cpp": {
    "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/plugin/ocBuiltin.hpp": {},
-  "src/kyoshin/plugin/ocCfp.cpp": {
-   "c_style_ptr_cast": 2
-  },
+  "src/kyoshin/plugin/ocCfp.cpp": {},
   "src/kyoshin/plugin/ocCfp.hpp": {},
   "src/kyoshin/plugin/ocMsg.cpp": {},
   "src/kyoshin/plugin/ocMsg.hpp": {},
@@ -2495,12 +2488,8 @@
    "extern_c_nonlbl_decl": 1
   },
   "src/kyoshin/plugin/pluginArgs.hpp": {},
-  "src/kyoshin/plugin/pluginBtl.cpp": {
-   "c_style_ptr_cast": 1
-  },
-  "src/kyoshin/plugin/pluginCam.cpp": {
-   "c_style_ptr_cast": 4
-  },
+  "src/kyoshin/plugin/pluginBtl.cpp": {},
+  "src/kyoshin/plugin/pluginCam.cpp": {},
   "src/kyoshin/plugin/pluginCam.hpp": {},
   "src/kyoshin/plugin/pluginCfs.cpp": {
    "extern_cpp_decl": 1
@@ -2540,7 +2529,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/realtimeevt/CREvtEffect.hpp": {
-   "void_ptr": 5
+   "void_ptr": 2
   },
   "src/kyoshin/realtimeevt/CREvtLight.cpp": {
    "void_ptr": 1
@@ -2562,10 +2551,10 @@
   "src/kyoshin/realtimeevt/CREvtModel.hpp": {},
   "src/kyoshin/realtimeevt/CREvtModelMap.cpp": {
    "c_style_ptr_cast": 8,
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/realtimeevt/CREvtModelMap.hpp": {
-   "void_ptr": 3
+   "void_ptr": 2
   },
   "src/kyoshin/realtimeevt/CREvtModelObj.cpp": {
    "ptr_to_int_cast": 2,
@@ -2576,11 +2565,9 @@
    "void_ptr": 1
   },
   "src/kyoshin/realtimeevt/CREvtModelPc.cpp": {
-   "void_ptr": 8
+   "void_ptr": 3
   },
-  "src/kyoshin/realtimeevt/CREvtModelPc.hpp": {
-   "void_ptr": 1
-  },
+  "src/kyoshin/realtimeevt/CREvtModelPc.hpp": {},
   "src/kyoshin/realtimeevt/CREvtMovie.cpp": {},
   "src/kyoshin/realtimeevt/CREvtMovie.hpp": {},
   "src/kyoshin/realtimeevt/CREvtObj.cpp": {

@@ -8453,3 +8453,44 @@ Open:
 - OSPlayTime.c has two empty switches: retail has the compares, what stood in them is not known.
 - Helper names are guesses where marked.
 - Gotos that stay: one in mpvabdec and the error exits of two scsystem functions (plain forms tried), and those nobody tried yet (MyNandCallback, dvdDeviceError, OSFatal, SetAnmObj, WUD).
+
+## Batch 124 (2026-12-25, lane w9): fields and types
+
+- applyEnemyReward and refreshGauge were the damage floors (table FldDmObjList): both are applyDamageFloor.
+- CfEneSetupBuf was a copy of CBattleStateEntry and is gone. CfWalkerCore.hpp was used nowhere.
+- Least certain names: mFullDamage, mMargin, actFailRate.
+Stays, and why:
+- createCommonEffect, createMapEffect return CfObject*: CTaskGameEff::bindIndexedEffect dynamic_casts the result, so
+  the declared type was the base.
+- CfObjectModel::mModelData u8*: CfResTboxImpl puts an archive in it first, then the model found in it.
+- CfResObjImpl: buf64 is addressed directly at each use; setSpec gets the collision data from an archive.
+- CtrlAct::aimVoiceOwner and pluginBtl::selectTgt: the cast gives retail's pointer adjustment.
+- CActParamAnim::mEventReceiver u32: as IActParamEvent* setActParamParent gets inlined into two functions of
+  CModelDispEquip; retail calls it.
+- CBdat: file offsets; setBdatEntry and clearEntries take any buffer; decodeValue any cell.
+- CREvtMem, CREvtObj operator new/delete, CREvtRecord (EvtSeqOffsetPtr): raw memory and file offsets.
+- CREvtLight::setResource, CREvtModelMap::mFileData2/3, CREvtEffect::mEffectRes, sWeaponEffectData: the receivers
+  take void*. CREvtEffect::mPtr18: only cleared.
+- CREvtModelObj: offsets into a KYP archive. CREvtModelPc: `void* mem` buffers.
+- CActParamAnim: the .mca is a byte stream; the last word of a record is a number or a pointer.
+- CActParamData::recordBehind: records of different size. fireLeaveEvents: one cast, the list there holds requests only.
+- ocUnit: a handle gives a CfObject*, the command needs the derived class.
+- CfObjectImplMove: CMat34 against nw4r's MTX34. `(OCSelectorFunc)`: the type of the table takes an int handle.
+
+Wrapper groups:
+Made static members: fireLvUpCombo/Mode2/Mode4 -> CMenuLvUp::showLevelUp/showLinkPoint/showSkillLearned (they stand
+among the members of CMenuLvUp; names from the panes pic_kiz, pic_at, pic_ps).
+Complete groups left as they are:
+- code_800B06A4 (gm*, first*Object, next*Object, get*ObjList, about 60 functions, one object manager). Ten forwarders
+  have the name and the parameters of the member they call (removeObject, addPopId, initManager ...), so they cannot be
+  static members beside it, and the class has no known name. A class of its own around the manager would be a guess.
+- code_8009D2CC (getGameFlag, setGameFlag, addFlagEvent, removeFlagEvent, initSharedBuf, getSharedBuf, fetchSharedBuf):
+  all serve CtrlRemoteData, but that class is private to its file and its name is ours. 475 lines call getGameFlag.
+- code_80135FDC (isMiniMapShown ... isSymbolMarkShown, 10): they read CGameOption, whose own members are in another
+  file (code_80296898) far away in the text. Free helpers of the menu file.
+- CChainVoice (reset/retire/discard/queryChainVoice): they work on the file's own sChainVoiceId.
+- playUISound, stopSoundSlots: two helpers of code_80135FDC, no group.
+Xxx_Yyy names left are single helpers, no group: FloorMap_*, CItem_*, CfRes_*, CfWeather_debugName,
+CtrlRemote_GetFixedSize1214, CmText_FindFirstEntry3, PlugTime_GetControllerWord, GetItemMulti_*, Tok_*, and the pool
+anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
+

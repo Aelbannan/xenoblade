@@ -10,7 +10,7 @@
 
 // A CfObjectTbox creates its resource itself.
 cf::CfObjectObj::CfObjectObj() {
-    field_71C = 0;
+    mPendingMoveId = 0;
     if (dynamic_cast<CfObjectTbox*>(this) == 0) {
         mRes = new (CfRes::getAllocHandle()) CfResObjImpl(this);
     }
@@ -49,9 +49,9 @@ int cf::CfObjectObj::setup(u32 arg4, u32 arg5) {
 // Starts the motion that setMoveId kept, once that is possible.
 void cf::CfObjectObj::update() {
     this->CfObjectMove::update();
-    if (this->isReady() != 0 && this->field_71C != 0) {
-        static_cast<CfObjectImplObj*>(this->mImpl)->syncSlotState(this->field_71C);
-        this->field_71C = 0;
+    if (this->isReady() != 0 && this->mPendingMoveId != 0) {
+        static_cast<CfObjectImplObj*>(this->mImpl)->syncSlotState(this->mPendingMoveId);
+        this->mPendingMoveId = 0;
     }
 }
 
@@ -60,9 +60,9 @@ void cf::CfObjectObj::setMoveId(u16 id) {
     if (mImpl != 0) {
         if (isReady() != 0) {
             static_cast<CfObjectImplObj*>(mImpl)->syncSlotState(id);
-            field_71C = 0;
+            mPendingMoveId = 0;
         } else {
-            field_71C = id;
+            mPendingMoveId = id;
         }
     }
 }

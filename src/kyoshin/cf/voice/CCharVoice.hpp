@@ -20,7 +20,7 @@ public:
     s32   mPriorityCheck;    // 0x08
     s32   mSoundHandle;      // 0x0C
     ml::FixStr<32> mFileName;  // 0x10
-    s32   mField34;          // 0x34
+    s32   mVoiceNoPos; // 0x34 place of the digits of the voice number in mFileName
     u16   mBattleSndHandle;  // 0x38
     // 2 bytes padding to 0x3C
 

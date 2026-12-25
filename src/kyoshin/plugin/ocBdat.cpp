@@ -56,11 +56,11 @@ int bdat(VMThread* pThread, void* /*unused*/, u16 unk) {
     return 1;
 }
 
-int getVal(VMThread* pThread, void* bdat) {
+int getVal(VMThread* pThread, BdatHeader* bdat) {
     const char* col = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     int row = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    u32 word = getBdatStringColumnValue(static_cast<BdatHeader*>(bdat), col, row).w;
-    u32 type = CBdat::getElemType(static_cast<BdatHeader*>(bdat), col);
+    u32 word = getBdatStringColumnValue(bdat, col, row).w;
+    u32 type = CBdat::getElemType(bdat, col);
     VMArg result;
     BdatValue value;
     value.w = word;
@@ -69,12 +69,12 @@ int getVal(VMThread* pThread, void* bdat) {
     return 1;
 }
 
-int getArrayVal(VMThread* pThread, void* bdat) {
+int getArrayVal(VMThread* pThread, BdatHeader* bdat) {
     const char* col = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     int row = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int index = vmArgIntGet(4, vmArgPtrGet(pThread, 3));
-    u32 word = CBdat::queryCell(static_cast<BdatHeader*>(bdat), col, row, index);
-    u32 type = CBdat::getElemType(static_cast<BdatHeader*>(bdat), col);
+    u32 word = CBdat::queryCell(bdat, col, row, index);
+    u32 type = CBdat::getElemType(bdat, col);
     VMArg result;
     BdatValue value;
     value.w = word;
@@ -83,49 +83,49 @@ int getArrayVal(VMThread* pThread, void* bdat) {
     return 1;
 }
 
-int getArrayCount(VMThread* pThread, void* bdat) {
+int getArrayCount(VMThread* pThread, BdatHeader* bdat) {
     const char* col = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     VMArg result;
     result.type = VM_TYPE_INT;
-    result.value.uintVal = CBdat::getArrayCount(static_cast<BdatHeader*>(bdat), col);
+    result.value.uintVal = CBdat::getArrayCount(bdat, col);
     vmRetValSet(pThread, &result);
     return 1;
 }
 
-int getVarType(VMThread* pThread, void* bdat) {
+int getVarType(VMThread* pThread, BdatHeader* bdat) {
     const char* col = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     VMArg result;
     result.type = VM_TYPE_INT;
-    result.value.uintVal = CBdat::getElemType(static_cast<BdatHeader*>(bdat), col);
+    result.value.uintVal = CBdat::getElemType(bdat, col);
     vmRetValSet(pThread, &result);
     return 1;
 }
 
-int getIdCount(VMThread* pThread, void* bdat) {
+int getIdCount(VMThread* pThread, BdatHeader* bdat) {
     VMArg result;
 
     result.type = VM_TYPE_INT;
-    result.value.uintVal = CBdat::getMaxRow(static_cast<BdatHeader*>(bdat));
+    result.value.uintVal = CBdat::getMaxRow(bdat);
     vmRetValSet(pThread, &result);
     return 1;
 }
 
-int getIdTop(VMThread* pThread, void* bdat) {
+int getIdTop(VMThread* pThread, BdatHeader* bdat) {
     VMArg result;
 
     result.type = VM_TYPE_INT;
-    result.value.uintVal = CBdat::getRowBase(static_cast<BdatHeader*>(bdat));
+    result.value.uintVal = CBdat::getRowBase(bdat);
     vmRetValSet(pThread, &result);
     return 1;
 }
 
-int getFlagVal(VMThread* pThread, void* bdat) {
+int getFlagVal(VMThread* pThread, BdatHeader* bdat) {
     const char* col1 = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     int row = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     const char* col2 = vmArgStringGet(4, vmArgPtrGet(pThread, 3));
     VMArg result;
     result.type = VM_TYPE_INT;
-    result.value.uintVal = CBdat::getFlagValue(static_cast<BdatHeader*>(bdat), col1, row, col2);
+    result.value.uintVal = CBdat::getFlagValue(bdat, col1, row, col2);
     vmRetValSet(pThread, &result);
     return 1;
 }

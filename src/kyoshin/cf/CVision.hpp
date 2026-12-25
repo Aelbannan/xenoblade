@@ -229,14 +229,14 @@ namespace cf{
         f32 mPrevTime; //0x26198 the clock one frame earlier
         f32 mStateTime; //0x2619C
         f32 mStateStart; //0x261A0 the clock when setState installed the state
-        u8 field_261A4; //0x261A4
+        u8 mChainStarted; // 0x261A4 a chain attack was started during this vision
         u8 unk261A5[3]; //0x261A5
         CfObjectEff* mEffects[4]; //0x261A8 (four vision effects; their mListener points back here)
         StateFunc mState; //0x261B8
         mtl::fixed_ring<CVisionTileTimer, 8> mTileTimers; //0x261C4 (size 0x70)
-        u16 unk26234; //0x26234 (battle-move serial)
+        u16 mNextMoveSerial; // 0x26234 CActorMove::mSerial of the next move
         u8 unk26236[2]; //0x26236
-        f32 unk26238; //0x26238 (ends 0x2623C)
+        f32 mCleanUpTimer; // 0x26238 seconds since CBattleManager::update last removed actors that left
     };
 
 }

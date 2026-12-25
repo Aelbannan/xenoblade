@@ -39,30 +39,30 @@ void CVS_THREAD_REVIVE::playSlot1() {
     CVS_THREAD_REVIVE* thread = this;
     mState = static_cast<State>(
         &CVS_THREAD_REVIVE::playSlot2);
-    cf::CfObjectActor* handle20 = thread->field_0x20;
+    cf::CfObjectActor* handle20 = thread->mActor;
 
     // Both voice slots must be populated
     if (handle20 == NULL) return;
-    if (thread->field_0x24 == NULL) return;
+    if (thread->mTarget == NULL) return;
 
     // Slot-1 owner must be voice-idle (CActorParam +0x2BC)
     if (handle20->isDead() != 0) return;
 
     // Get voice iterator from slot 2 handle
-    int iter = getVoiceMemberId(thread->field_0x24);
+    int iter = getVoiceMemberId(thread->mTarget);
 
     if (isVoiceMemberId(iter) != 0 &&
-        isVoicePair26(thread->field_0x20, thread->field_0x24) == 0 &&
+        isVoicePair26(thread->mActor, thread->mTarget) == 0 &&
         ml::math::mtRand(2) != 0) {
         // Valid state -- play the state-specific voice (iter + 0x204)
-        cf::CfObjectActor* tmpHandle = thread->field_0x20;
+        cf::CfObjectActor* tmpHandle = thread->mActor;
         cf::CfObjectMove* voicePtr = tmpHandle;
         if (thread->tryRequestVoice(voicePtr, iter + 0x204) == 0) {
             thread->PlayThreadVoice();
         }
     } else {
         // Fallback voice 0x21E
-        cf::CfObjectActor* tmpHandle = thread->field_0x20;
+        cf::CfObjectActor* tmpHandle = thread->mActor;
         cf::CfObjectMove* voicePtr = tmpHandle;
         if (thread->tryRequestVoice(voicePtr, 0x21E) == 0) {
             thread->PlayThreadVoice();
@@ -70,7 +70,7 @@ void CVS_THREAD_REVIVE::playSlot1() {
     }
 }
 
-// Advance/play function for voice slot 2 (field_0x24). Copies init data from
+// Advance/play function for voice slot 2 (mTarget). Copies init data from
 // lbl_eu_80539CB0, checks the slot-2 status count (CActorParam +0x308);
 // if >= 3 plays 0x711, otherwise a random voice (0x714 when mtRand==0, else
 // 0x710).
@@ -82,13 +82,13 @@ void CVS_THREAD_REVIVE::playSlot2() {
 
     mState = static_cast<State>(
         &CVS_THREAD_REVIVE::onComplete);
-    cf::CfObjectActor* handle24 = thread->field_0x24;
+    cf::CfObjectActor* handle24 = thread->mTarget;
 
     if (handle24 != NULL) {
         // Status-count check (CActorParam +0x308).
         if (handle24->getTensionLevel() >= 3) {
             // High state -- play 0x711
-            cf::CfObjectActor* tmpHandle = thread->field_0x24;
+            cf::CfObjectActor* tmpHandle = thread->mTarget;
             cf::CfObjectMove* voicePtr = tmpHandle;
             if (thread->tryRequestVoice(voicePtr, 0x711) == 0) {
                 thread->PlayThreadVoice();
@@ -96,7 +96,7 @@ void CVS_THREAD_REVIVE::playSlot2() {
         } else {
             // Low state -- play weighted random voice
             int voiceId = ml::math::mtRand(2) != 0 ? 0x710 : 0x714;
-            cf::CfObjectActor* tmpHandle = thread->field_0x24;
+            cf::CfObjectActor* tmpHandle = thread->mTarget;
             cf::CfObjectMove* voicePtr = tmpHandle;
             if (thread->tryRequestVoice(voicePtr, voiceId) == 0) {
                 thread->PlayThreadVoice();
@@ -117,16 +117,16 @@ void CVS_THREAD_REVIVE::onComplete() {
 void CVS_THREAD_REVIVE::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
-    cf::CfObjectActor* handle = field_0x20;
+    cf::CfObjectActor* handle = mActor;
     cf::CfObjectMove* embedded = handle;
     if (embedded == voice) {
-        field_0x20 = NULL;
+        mActor = NULL;
     }
 
-    handle = field_0x24;
+    handle = mTarget;
     embedded = handle;
     if (embedded == voice) {
-        field_0x24 = NULL;
+        mTarget = NULL;
     }
 }
 

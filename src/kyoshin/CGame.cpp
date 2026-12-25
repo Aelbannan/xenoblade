@@ -40,7 +40,7 @@ CGame::CGame(const char* pName, CWorkThread* pParent) :
     mSceneReqId(-1),
     mSceneReqId2(-1),
     mSceneReqFlag(0),
-    unk1FC(),
+    mSceneReqCaption(),
     mTaskManUpdateCount(1),
     mPrevBgmSpeed(1.0f),
     mPauseRefCount(0) {
@@ -94,15 +94,15 @@ void CGame::setTaskManagerUpdateCount(u32 count) {
 // Scene requests arrive via external setters (mSceneReqId/mSceneReqId2).
 void CGame::wkUpdate() {
     if (mSceneReqId >= 0 && CTaskGame::getInstance() != nullptr) {
-        if (unk1FC.size() == 0) {
+        if (mSceneReqCaption.size() == 0) {
             CTaskGame::getInstance()->reqMission(mSceneReqId, mSceneReqId2, nullptr, mSceneReqFlag);
         } else {
-            CTaskGame::getInstance()->reqMission(mSceneReqId, mSceneReqId2, unk1FC.c_str(), mSceneReqFlag);
+            CTaskGame::getInstance()->reqMission(mSceneReqId, mSceneReqId2, mSceneReqCaption.c_str(), mSceneReqFlag);
         }
 
         mSceneReqId = -1;
         mSceneReqId2 = -1;
-        unk1FC = "";
+        mSceneReqCaption = "";
         mSceneReqFlag = 0;
     }
 

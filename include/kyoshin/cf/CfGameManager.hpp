@@ -34,6 +34,7 @@ class CfMapEffectManager;
 class CfTFile;
 class CfMapObjList;
 class CfObject;
+class CfObjectColl;
 class CfObjectEff;
 class CfObjectImpl;
 class CfObjectMap;
@@ -84,7 +85,7 @@ namespace cf{
         static int getE24Bit6() { return (gmGameFlags >> 6) & 1; }
         static bool testGlobalE24() { return (gmGameFlags & 0xAFA40000) != 0; }
         static int getE28Bit24() { return (gmPauseFlags >> 24) & 1; }
-        // name-guess. Retail numbers it like a call result (CfObjectPc::refreshGauge).
+        // name-guess. Retail numbers it like a call result (CfObjectPc::applyDamageFloor).
         static CScn* getScene() { return gmScene; }
 
         static void setClock(int hour, int minute, int settle);
@@ -250,7 +251,7 @@ public:
     static CfObject* createNpcByName(const char* name, u16 row);
     static CfObjectMove* createPartyMember(u16 charId);
     static CfObject* createEnemyByName(const char* name, u32 index, u16 group, u32 slot);
-    static CfObject* createCollisionArea();
+    static CfObjectColl* createCollisionArea();
     static CfObject* createPointByName(const char* name, u16 index);
     static CfObject* createObjectFromTokens(const char* modelName, const char* motionName, CfObjectImpl* impl);
     static void assignCameraTarget(CfObject* target);

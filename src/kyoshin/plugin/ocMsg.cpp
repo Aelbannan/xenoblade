@@ -30,13 +30,13 @@ int no(VMThread* pThread, OcMsgYuka* msg) {
 }
 
 int setAtr(VMThread* pThread, OcMsgYuka* msg) {
-    VMArg* prop = static_cast<VMArg*>(vmOCPropertyGet(pThread));
+    VMArg* prop = vmOCPropertyGet(pThread);
     msg->entry.atr = prop->value.uintVal;
     return 0;
 }
 
 int setNo(VMThread* pThread, OcMsgYuka* msg) {
-    VMArg* prop = static_cast<VMArg*>(vmOCPropertyGet(pThread));
+    VMArg* prop = vmOCPropertyGet(pThread);
     msg->entry.no = prop->value.uintVal;
     return 0;
 }
@@ -118,19 +118,19 @@ int dir(VMThread* pThread, OcMsgNpc* msg) {
 }
 
 int setId(VMThread* pThread, OcMsgNpc* msg) {
-    VMArg* prop = static_cast<VMArg*>(vmOCPropertyGet(pThread));
+    VMArg* prop = vmOCPropertyGet(pThread);
     msg->entry.id = prop->value.uintVal;
     return 0;
 }
 
 int setTalk(VMThread* pThread, OcMsgNpc* msg) {
-    VMArg* prop = static_cast<VMArg*>(vmOCPropertyGet(pThread));
+    VMArg* prop = vmOCPropertyGet(pThread);
     msg->entry.talk = prop->value.uintVal;
     return 0;
 }
 
 int setDir(VMThread* pThread, OcMsgNpc* msg) {
-    VMArg* prop = static_cast<VMArg*>(vmOCPropertyGet(pThread));
+    VMArg* prop = vmOCPropertyGet(pThread);
     msg->entry.dir = prop->value.uintVal;
     return 0;
 }

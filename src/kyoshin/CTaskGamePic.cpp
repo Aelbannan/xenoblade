@@ -18,7 +18,7 @@
 
 
 CTaskGamePic::CTaskGamePic(CScn* scene)
-    : mScene(scene), mFileHandle(nullptr), field_64(nullptr), mTexData(nullptr), mRenderActive(0),
+    : mScene(scene), mFileHandle(nullptr), mFileData(nullptr), mTexData(nullptr), mRenderActive(0),
       mColCur(0.0f, 0.0f, 0.0f, 0.0f),
       mColFrom(0.0f, 0.0f, 0.0f, 0.0f),
       mColTo(0.0f, 0.0f, 0.0f, 0.0f),
@@ -68,9 +68,9 @@ void CTaskGamePic::Term() {
         mFileHandle = nullptr;
     }
     CDeviceVI::waitForDrawDone();
-    if (field_64) {
-        mtl::MemManager::deallocate(field_64);
-        field_64 = nullptr;
+    if (mFileData) {
+        mtl::MemManager::deallocate(mFileData);
+        mFileData = nullptr;
     }
 }
 
@@ -210,7 +210,7 @@ bool CTaskGamePic::OnFileEvent(CEventFile* pEvent) {
     if (pEvent->mFileHandle == mFileHandle) {
         if (pEvent->mResult == CBM_DONE) {
             u8* data = static_cast<u8*>(mFileHandle->getData());
-            field_64 = data;
+            mFileData = data;
             mTexData = reinterpret_cast<CTaskGamePicTexData*>(data);
             TPLBind((TPLPalette*)data);
             TPLGetGXTexObjFromPalette((TPLPalette*)mTexData, &mTexObj, 0);

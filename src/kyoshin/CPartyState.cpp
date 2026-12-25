@@ -373,7 +373,7 @@ void CPartyState::refreshPanel() {
 // Puts the cursor on the selected member, and its second frame on the one picked up.
 void CPartyState::refreshCursor() {
     char buf[0x28];
-    sprintf(buf, "nul_pc%02d", field_0x4F[(s8)mPartySelectIndex]);
+    sprintf(buf, "nul_pc%02d", mSlotPanes[(s8)mPartySelectIndex]);
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
     nw4r::math::VEC3 tmp = AccumPaneWorldPos(pane);
     if ((s8)mPartySelectIndex < 3) {
@@ -384,7 +384,7 @@ void CPartyState::refreshCursor() {
         mCur22.HighlightPane(3);
     }
     if ((s8)mHighlightIndex >= 0) {
-        sprintf(buf, "nul_pc%02d", field_0x4F[(s8)mHighlightIndex]);
+        sprintf(buf, "nul_pc%02d", mSlotPanes[(s8)mHighlightIndex]);
         nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName(buf, true);
         nw4r::math::VEC3 tmp2 = AccumPaneWorldPos(pane2);
         tmp = tmp2;
@@ -406,7 +406,7 @@ void CPartyState::rebuildSelect() {
     char buf18[0x20];
     u8 frontPanes[3] = {1, 2, 3};
     u8 reservePanes[4] = {4, 5, 6, 7};
-    memset(field_0x4F, 0, 7);
+    memset(mSlotPanes, 0, 7);
     mSlotWriteCount = 0;
     u8 emptyPanes[7] = {0};
     u8 emptyCount = 0;
@@ -416,7 +416,7 @@ void CPartyState::rebuildSelect() {
         if (i >= count) {
             emptyPanes[emptyCount++] = frontPanes[i];
         } else {
-            field_0x4F[mSlotWriteCount++] = frontPanes[i];
+            mSlotPanes[mSlotWriteCount++] = frontPanes[i];
         }
     }
     s8 emptyReserve = 4 - (count - 3);
@@ -425,15 +425,15 @@ void CPartyState::rebuildSelect() {
         if (i < emptyReserve) {
             emptyPanes[emptyCount++] = reservePanes[i];
         } else {
-            field_0x4F[mSlotWriteCount++] = reservePanes[i];
+            mSlotPanes[mSlotWriteCount++] = reservePanes[i];
         }
     }
     for (u8 i = 0; i < emptyCount; i++) {
-        field_0x4F[mSlotWriteCount++] = emptyPanes[i];
+        mSlotPanes[mSlotWriteCount++] = emptyPanes[i];
     }
 
     for (u8 i = 0; i < 7; i++) {
-        sprintf(buf78, "nul_pc%02d", field_0x4F[i]);
+        sprintf(buf78, "nul_pc%02d", mSlotPanes[i]);
         if (i >= count) {
             nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf78, true);
             pane->SetVisible(false);
@@ -456,17 +456,17 @@ void CPartyState::rebuildSelect() {
         }
         if (v1 > 0x270f) v1 = 0x270f;
         if (v2 > 0x270f) v2 = 0x270f;
-        sprintf(buf78, "txt_pc%02dvalue700", field_0x4F[i]);
+        sprintf(buf78, "txt_pc%02dvalue700", mSlotPanes[i]);
         LayoutSetTextBoxText(mLayout, buf78, buf58, 0);
-        sprintf(buf78, "txt_pc%02dvalue703", field_0x4F[i]);
+        sprintf(buf78, "txt_pc%02dvalue703", mSlotPanes[i]);
         setLayoutTextBoxNumber(mLayout, buf78, v1);
-        sprintf(buf78, "txt_pc%02dvalue704", field_0x4F[i]);
+        sprintf(buf78, "txt_pc%02dvalue704", mSlotPanes[i]);
         setLayoutTextBoxNumber(mLayout, buf78, v2);
-        sprintf(buf78, "txt_pc%02dpara705", field_0x4F[i]);
+        sprintf(buf78, "txt_pc%02dpara705", mSlotPanes[i]);
         LayoutSetTextBoxFmtValue(mLayout, buf78, v5, 0);
-        sprintf(buf78, "pic_gage_skl%02d", field_0x4F[i]);
+        sprintf(buf78, "pic_gage_skl%02d", mSlotPanes[i]);
         scaleSlotPane(member, buf78);
-        sprintf(buf78, "pic_gage_exp%02d", field_0x4F[i]);
+        sprintf(buf78, "pic_gage_exp%02d", mSlotPanes[i]);
         positionPane((float)v3, (float)v4, member, buf78);
 
         if (i >= 3) {
@@ -474,7 +474,7 @@ void CPartyState::rebuildSelect() {
             char* name = MakeTplNameSysFile(id);
             TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
             if (tex != NULL) {
-                sprintf(buf78, "pic_face%02d", field_0x4F[i]);
+                sprintf(buf78, "pic_face%02d", mSlotPanes[i]);
                 PaneSetTexPaletteByName(mLayout, buf78, tex);
             }
         } else {

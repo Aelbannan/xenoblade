@@ -438,7 +438,7 @@ cf::CfObjectActor* cf::CActorParam::getOwner() { return 0; }
 
 void cf::CActorParam::updateStatusEntries(float dt) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) return;
-    if (cf::CBattleManager::getInstance()->CheckUnk84Flag(0x10)) return;
+    if (cf::CBattleManager::getInstance()->checkFlag(0x10)) return;
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000)) return;
 
     bool flag = true;
@@ -997,7 +997,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     for (int i = 0; i < 104; i++, entry++) {
         switch (entry->mId) {
         case 7:
-            this->mCurrentStats.field_58 = entry->mValue;
+            this->mCurrentStats.actFailRate = entry->mValue;
             break;
         case 96:
             this->mCurrentStats.doubleAttack += (u8)entry->mValue;
@@ -1259,7 +1259,7 @@ void cf::CActorParam::updateHateEntries(float dt) {
         if (e->mActorId == 0) continue;
         cf::CfObjectActor* actor = getObjectActor(findObjectById((int)e->mActorId));
         if (actor == NULL || actor->isDead() != 0 ||
-            ((cf::CActorParam*)actor)->isStatusActive(0xF8) != 0) {
+            actor->isStatusActive(0xF8) != 0) {
             e->mActorId = 0;
             float def = 0.0f;
             e->mTimed2 = def;
@@ -1649,7 +1649,7 @@ void cf::CActorParam::notifyEntryRemoved(CBattleStateEntry* entry) {
     case 0x11:
         if (entry->mValue != 0) {
             if (entry->mValue2 == 0) {
-                cf::CActorParam* actor = static_cast<cf::CActorParam*>(getObjectActor(findObjectById((int)entry->mValue)));
+                cf::CActorParam* actor = getObjectActor(findObjectById((int)entry->mValue));
                 if (actor != NULL) {
                     actor->clearStatusId(0x11);
                 }
@@ -1977,9 +1977,9 @@ u32 cf::CActorParam::findLeastHated() {
 }
 void cf::CActorParam::addTension(int arg) {
     if (arg < 0) {
-        cf::CActorParam* obj = static_cast<cf::CActorParam*>(this->getOwner());
+        cf::CActorParam* obj = this->getOwner();
         if (obj != NULL) {
-            cf::CActorParam* obj2 = (cf::CActorParam*)this->getOwner();
+            cf::CActorParam* obj2 = this->getOwner();
             if (obj2->isStatusActive(0xBF) != 0) {
                 return;
             }
@@ -2016,9 +2016,9 @@ void cf::CActorParam::addTension(int arg) {
 // Status 0xBF keeps the value from falling.
 void cf::CActorParam::setTensionValue(int val) {
     if (val < (s16)this->mTension.mValue) {
-        cf::CActorParam* obj = static_cast<cf::CActorParam*>(this->getOwner());
+        cf::CActorParam* obj = this->getOwner();
         if (obj != NULL) {
-            cf::CActorParam* obj2 = (cf::CActorParam*)this->getOwner();
+            cf::CActorParam* obj2 = this->getOwner();
             if (obj2->isStatusActive(0xBF) != 0) {
                 return;
             }
@@ -2030,9 +2030,9 @@ s16 cf::CActorParam::getTensionValue() { return (s16)this->mTension.mValue; }
 void cf::CActorParam::setTensionLevel(int arg) {
     s16 orig = this->mTension.mLevel;
     if (arg < orig) {
-        cf::CActorParam* obj = static_cast<cf::CActorParam*>(this->getOwner());
+        cf::CActorParam* obj = this->getOwner();
         if (obj != NULL) {
-            cf::CActorParam* obj2 = (cf::CActorParam*)this->getOwner();
+            cf::CActorParam* obj2 = this->getOwner();
             if (obj2->isStatusActive(0xBF) != 0) {
                 return;
             }
@@ -2094,9 +2094,9 @@ void cf::CActorParam::addTensionLevel(int delta) {
 // character stays at stage 1 while character 1 is there.
 void cf::CActorParam::subTensionLevel(int arg) {
     s16 clamped;
-    cf::CActorParam* obj = static_cast<cf::CActorParam*>(this->getOwner());
+    cf::CActorParam* obj = this->getOwner();
     if (obj != NULL) {
-        cf::CActorParam* obj2 = (cf::CActorParam*)this->getOwner();
+        cf::CActorParam* obj2 = this->getOwner();
         if (obj2->isStatusActive(0xBF) != 0) {
             return;
         }
@@ -2170,7 +2170,7 @@ void cf::CActorParam::clearAllMoves() {
     s->mDamageRate = 0.0f;
     s->mDamage = 0.0f;
     s->mAddedDamage = 0.0f;
-    s->unk64 = 0.0f;
+    s->mFullDamage = 0.0f;
     s->unk7C = 0;
     s->mSerial = 0;
     s->mParent = 0;
@@ -2198,7 +2198,7 @@ void cf::CActorParam::clearMoves() {
         this->mMoves[i].mDamageRate = 0.0f;
         this->mMoves[i].mDamage = 0.0f;
         this->mMoves[i].mAddedDamage = 0.0f;
-        this->mMoves[i].unk64 = 0.0f;
+        this->mMoves[i].mFullDamage = 0.0f;
         this->mMoves[i].unk7C = 0;
         this->mMoves[i].mSerial = 0;
         this->mMoves[i].mParent = 0;

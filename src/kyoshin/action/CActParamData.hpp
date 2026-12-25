@@ -168,6 +168,10 @@ struct CActParamTrack {
 struct ActParamEventRec;
 struct ActParamStream;
 struct ActParamNameRec;
+struct CfMoveParam;
+struct CfMoveReqParam;
+struct CfMoveSndParam;
+struct CfMoveCd460Arg;
 class CActParamData {
 public:
     enum {
@@ -411,14 +415,14 @@ int actParamBattleEntryEvent(u32 when, CActParamData* data, CActParamTrack* trac
 int actParamSetEndFrame(u32 when, CActParamData* data, CActParamTrack* track, const ActParamByteRec* rec);
 int actParamSetBlendOut(u32 when, CActParamData* data, CActParamTrack* track, const ActParamBlendOutRec* rec);
 int actParamSetWater(u32 when, CActParamData* data, CActParamTrack* track, ActParamWaterRec* rec);
-int actParamRequestEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec);
+int actParamRequestEvent(u32 when, CActParamData* data, CActParamTrack* track, CfMoveReqParam* rec);
 int actParamChangeFlags(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec);
 int actParamSetEndMoveState(u32 when, CActParamData* data, CActParamTrack* track, const ActParamWordRec* rec);
 int actParamSetActionWindow(u32 when, CActParamData* data, CActParamTrack* track, ActParamActionWindowRec* rec);
-int actParamMoveSoundEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec);
+int actParamMoveSoundEvent(u32 when, CActParamData* data, CActParamTrack* track, CfMoveSndParam* rec);
 int actParamSetShort7C(u32 when, CActParamData* data, CActParamTrack* track, const ActParamShortRec* rec);
 int actParamSetHitEffect(u32 when, CActParamData* data, CActParamTrack* track, ActParamHitEffectRec* rec);
-int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec);
+int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, CfMoveCd460Arg* rec);
 int actParamFixEffectScale(u32 when, CActParamData* data, CActParamTrack* track, const ActParamByteRec* rec);
 int actParamSetFaceOffset(u32 when, CActParamData* data, CActParamTrack* track, const ActParamFaceOffsetRec* rec);
 int actParamSetItemVisibility(u32 when, CActParamData* data, CActParamTrack* track, u8* rec);

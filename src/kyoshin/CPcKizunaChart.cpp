@@ -29,19 +29,19 @@ void CPcKizunaCompact::pack(cf::CActorParamStatusTable* src) {
     for (int i = 0; i < 0xb; i++) {
         d->bytes[0xC] = s->byteC0;
         d->bytes[0] = (u8)e->entries[0].word;
-        d->bytes[1] = e->entries[0].byte14;
+        d->bytes[1] = e->entries[0].mFlag;
         // Advance the entry cursor right after its last use.
         e++;
         d->bytes[2] = (u8)s->entries[1].word;
-        d->bytes[3] = s->entries[1].byte14;
+        d->bytes[3] = s->entries[1].mFlag;
         d->bytes[4] = (u8)s->entries[2].word;
-        d->bytes[5] = s->entries[2].byte14;
+        d->bytes[5] = s->entries[2].mFlag;
         d->bytes[6] = (u8)s->entries[3].word;
-        d->bytes[7] = s->entries[3].byte14;
+        d->bytes[7] = s->entries[3].mFlag;
         d->bytes[8] = (u8)s->entries[4].word;
-        d->bytes[9] = s->entries[4].byte14;
+        d->bytes[9] = s->entries[4].mFlag;
         d->bytes[10] = (u8)s->entries[5].word;
-        d->bytes[11] = s->entries[5].byte14;
+        d->bytes[11] = s->entries[5].mFlag;
         s++;
         d++;
     }
@@ -71,12 +71,12 @@ void CPcKizunaCompact::unpack(cf::CActorParamStatusTable* dst) {
         // store base (+0x20/+0x34 displacements), sub feeds memset.
         cur = &s->entries[0];
         sub = cur + 1;
-        s->entries[0].byte14 = cs->bytes[1];
+        s->entries[0].mFlag = cs->bytes[1];
         k = 0;
         while (k < 5) {
             memset(sub, 0, 0x20);
             cur[1].word = b[2];
-            cur[1].byte14 = b[3];
+            cur[1].mFlag = b[3];
             k++;
             cur++;
             sub++;
@@ -154,25 +154,25 @@ void cf::CActorParamStatusTable::KizunagramRebuildSlotList() {
         column[3] = idx + '1';
     }
 
-    entry->field04 = getBdatStringColumnValue(bdat, "skill", row).b;
-    entry->field08 = getBdatStringColumnValue(bdat, column, row).b;
-    entry->byte14 |= 2;
+    entry->mSkill = getBdatStringColumnValue(bdat, "skill", row).b;
+    entry->mVal1 = getBdatStringColumnValue(bdat, column, row).b;
+    entry->mFlag |= 2;
 
-    u32 id = entry->field04;
+    u32 id = entry->mSkill;
     idBits[id >> 5] |= 1 << (id & 0x1f);
     PersistSlotEntry(entry);
 }
 
 // Persist an affinity entry (KizunagramPersistSlotEntry). If the entry's id is not yet in
 // the id bitmap, set its bit and stop. Otherwise, when the entry is flagged
-// for list insertion (byte14 bit 1), link it into the doubly-linked list that
+// for list insertion (mFlag bit 1), link it into the doubly-linked list that
 // shares its id, inserting before the list head.
 void cf::CActorParamStatusTable::PersistSlotEntry(CPcKizunaSlotEntry* entry) {
-    u32 id = entry->field04;
+    u32 id = entry->mSkill;
     u32 bit = 1u << (id & 0x1f);
     u32 word = idBits[id >> 5];
     if ((bit & word) != 0) {
-        if ((entry->byte14 & 2) == 0) return;
+        if ((entry->mFlag & 2) == 0) return;
 
     // Search the whole chart for another entry with the same id, then
     // insert this entry before the head of that entry's prev chain.
@@ -180,32 +180,32 @@ void cf::CActorParamStatusTable::PersistSlotEntry(CPcKizunaSlotEntry* entry) {
     // deep before the call (MWCC_PATTERNS "Hand-unrolled list walks").
     for (int e = 0; e < 66; e++) {
         CPcKizunaSlotEntry* pos = &slots[e / 6].entries[0] + (e % 6);
-        if (id != pos->field04) continue;
+        if (id != pos->mSkill) continue;
         if (pos == entry) continue;
         CPcKizunaSlotEntry* head = pos->findListHead();
-        head->pField1C = entry;
-        entry->pField18 = head;
+        head->mPrev = entry;
+        entry->mNext = head;
         break;
     }
     } else {
-        idBits[entry->field04 >> 5] |= bit;
+        idBits[entry->mSkill >> 5] |= bit;
     }
 }
 
 // Walk the prev-pointer (0x1C) chain to the list head.
 CPcKizunaSlotEntry* CPcKizunaSlotEntry::findListHead() {
-    return pField1C != 0 ? pField1C->findListHead() : this;
+    return mPrev != 0 ? mPrev->findListHead() : this;
 }
 
 void cf::CActorParamStatusTable::StoreEntry(CPcKizunaSlot* table, int slot, int idx, int value) {
     ClearEntry(table, slot, idx);
     BdatHeader* bdat = cf::CfBdat::spBtlPsvSkillFileData;
     table[slot].entries[idx].word = value;
-    table[slot].entries[idx].field04 = getBdatStringColumnValue(bdat, "skill", value).b;
-    table[slot].entries[idx].field08 = getBdatStringColumnValue(bdat, "val1", value).b;
-    table[slot].entries[idx].field0C = getBdatStringColumnValue(bdat, "val2", value).b;
-    table[slot].entries[idx].field10 = getBdatStringColumnValue(bdat, "time", value).b;
-    table[slot].entries[idx].byte14 |= getBdatStringColumnValue(bdat, "flag", value).b;
+    table[slot].entries[idx].mSkill = getBdatStringColumnValue(bdat, "skill", value).b;
+    table[slot].entries[idx].mVal1 = getBdatStringColumnValue(bdat, "val1", value).b;
+    table[slot].entries[idx].mVal2 = getBdatStringColumnValue(bdat, "val2", value).b;
+    table[slot].entries[idx].mTime = getBdatStringColumnValue(bdat, "time", value).b;
+    table[slot].entries[idx].mFlag |= getBdatStringColumnValue(bdat, "flag", value).b;
     PersistSlotEntry(&table[slot].entries[idx]);
 }
 

@@ -212,21 +212,21 @@ struct CfNandTexSub {
     u16 width;       // +0x02: 0xa4
     u32 format;      // +0x04: 4
     u32 offset;      // +0x08: 32-aligned payload offset
-    u32 field20;
-    u32 field24;
-    u32 field28;
-    u32 field2C;
-    f32 field30;
-    u8 field34[4];
+    u32 wrapS;
+    u32 wrapT;
+    u32 minFilter;
+    u32 magFilter;
+    f32 LODBias;
+    u8 lodBytes[4];  // edgeLODEnable, minLOD, maxLOD, unpacked
 };
 
 // Descriptor block filled by NandTileDescr (0x38-byte header + payload).
 struct CfNandTexBlock {
     u32 tag;         // 0x20AF30 resource tag
-    u32 field04;     // 1
-    u32 field08;     // 0xC
-    u32 subOffset;   // offset of the sub-descriptor (runtime-computed)
-    u32 field10;     // 0
+    u32 numDescriptors;     // 1
+    u32 descriptorOffset;     // 0xC
+    u32 headerOffset;   // offset of the sub-descriptor (runtime-computed)
+    u32 clutOffset;     // 0
     CfNandTexSub sub; // +0x14
 };
 

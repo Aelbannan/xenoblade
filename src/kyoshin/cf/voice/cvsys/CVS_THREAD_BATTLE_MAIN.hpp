@@ -7,7 +7,7 @@ namespace cf {
 // Voice thread for the lines during a battle.
 class CVS_THREAD_BATTLE_MAIN : public CVS_THREAD {
 public:
-    CVS_THREAD_BATTLE_MAIN(int arg) : field_0x20(arg) {}
+    CVS_THREAD_BATTLE_MAIN(int arg) : mIsGaugeReady(arg) {}
 
     static CVS_THREAD_BATTLE_MAIN* create(int arg);
 
@@ -18,7 +18,7 @@ public:
     void refreshRemap();
     void dispatchUpdate();
 
-    u8 field_0x20;           // 0x20: flag selecting the voice-id range
+    u8 mIsGaugeReady; // 0x20 1 = the party gauge became ready, 0 = the idle members are low on hp
 };
 
 } // namespace cf

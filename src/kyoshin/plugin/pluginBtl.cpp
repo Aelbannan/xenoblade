@@ -6,7 +6,6 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
 #include "kyoshin/cf/IFactoryEvent.hpp"
-#include "kyoshin/cfsys/CfWalkerCore.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -28,25 +27,19 @@
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
 
 
-// (Actor slots now fold onto their owners: tension 0x304 ->
-// cf::CActorParam::setTensionLevel, TP 0x150 ->
-// setTp, attack flags +0x08/+0x10 ->
-// cf::CfWalkMoveSub::m08/m10, target getter +0xAC ->
-// cf::CfObject::getPosVector.)
-
 // CArtsSelectContainer::getInstance/CArtsSelectContainer::lookup: canonical decls in kyoshin/code_801862C0.hpp.
 
 // --- pluginBtl function implementations ---
 
 int startObserve(VMThread* pThread) {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    bm->setPartyFlagReset(1);
+    bm->setObserving(1);
     return 0;
 }
 
 int endObserve(VMThread* pThread) {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    bm->setPartyFlagReset(0);
+    bm->setObserving(0);
     return 0;
 }
 
@@ -56,7 +49,7 @@ int defeatingCount(VMThread* pThread) {
     VMArg arg;
     arg.type = 3;
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    arg.value.uintVal = bm->getUnk94Count(key);
+    arg.value.uintVal = bm->getDefeatCount(key);
     vmRetValSet(pThread, &arg);
     return 1;
 }
@@ -133,7 +126,7 @@ int selectTgt(VMThread* pThread) {
     if (vmArgOmitChk(pThread, 1) != 0) {
         ocObj = 0;
     } else {
-        ocObj = (VMArg*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
+        ocObj = vmArgOCGet(2, vmArgPtrGet(pThread, 1));
     }
     if (ocObj != 0) {
         CArtsSelectContainer* mgr = CArtsSelectContainer::getInstance();
@@ -164,10 +157,10 @@ int vision(VMThread* pThread) {
     }
     if (enable) {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->clearStateMask(0x200);
+        bm->clearFlags(0x200);
     } else {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->setPartyMaskFlag(0x200, 1);
+        bm->setFlag(0x200, 1);
     }
     return 0;
 }

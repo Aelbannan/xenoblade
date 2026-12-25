@@ -364,7 +364,7 @@ TagParam::~TagParam() {}
 
 // The members have to be set here: placement new would add a null test.
 CTagProcessorBase::CTagProcessorBase()
-    : mSpeakerId(0), field_808(0.0f), field_80c(0.0f), mReadPos(0) {
+    : mSpeakerId(0), mMargin(0.0f), field_80c(0.0f), mReadPos(0) {
     memset(mBuf, 0, sizeof(mBuf));
     mParam = TagParam();
 }
@@ -414,7 +414,7 @@ wchar_t* CTagProcessorBase::Proc(const wchar_t* src, u32 c, f32 a, f32 b) {
     memcpy(mBuf, src, 0x800);
     mSpeakerId = c;
     wchar_t* p = (wchar_t*)mBuf;
-    field_808 = a;
+    mMargin = a;
     field_80c = b;
     mReadPos = 0;
     while (*p != 0) {
@@ -1186,7 +1186,7 @@ void CTagProcessor::renderPage(nw4r::lyt::TextBox* a, nw4r::lyt::TextBox* b,
             box.width = 44.0f + name.width;
         }
     }
-    box.width += 2.0f * field_808;
+    box.width += 2.0f * mMargin;
     if (box.width <= 160.0f) {
         box.width = 160.0f;
     } else if (box.width >= 432.0f) {

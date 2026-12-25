@@ -16,7 +16,7 @@ struct CModelDispSub {
     CScnItemAnim* mStateAnim;            // 0x08 - state MCA anim (attachAnimObj target)
     cf::CActParamAnimGame actParam;      // 0x0C-0x547
     s32 timer;                           // 0x548 - signed countdown; reset to 150
-    CScnItemAnim* unk_55C;               // 0x54C - anim item
+    CScnItemAnim* mWeaponAnim; // 0x54C motion of the weapon model (the .mca of the held weapon)
     cf::CActParamAnimGame actParams[2];  // 0x550 - two act-param objects (ends 0xFC8)
     CScnItemModel* animModelPtrs[2];     // 0xFC8/0xFCC - attached weapon models
     u32 equipPtrs[8];                    // 0xFD0 - per-slot equip words

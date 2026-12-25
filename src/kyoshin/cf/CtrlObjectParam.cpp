@@ -1550,12 +1550,12 @@ int cf::CtrlObjectParamEntry::reapplyArtsSet() {
                     learned = 1;
                 }
                 break;
-            } else if (group->entries[s + 1].word != 0 && group->entries[s + 1].field04 == 0) {
+            } else if (group->entries[s + 1].word != 0 && group->entries[s + 1].mSkill == 0) {
                 mStatusTable.KizunagramStoreChartEntry(g, s + 1, group->entries[s + 1].word);
             }
         }
     }
-    if (mStatusTable.slots[mStatusTable.mActiveSlot].entries[0].field04 == 0 || learned != 0) {
+    if (mStatusTable.slots[mStatusTable.mActiveSlot].entries[0].mSkill == 0 || learned != 0) {
         mStatusTable.KizunagramRebuildSlotList();
     }
     // Characters 3 and 8 share one chart.

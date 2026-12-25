@@ -36,7 +36,7 @@ cf::CfResPcImpl::CfResPcImpl(CfObjectMove* parent)
     : mWeaponMotionEntry(0), mReloadDelay(3), mKeepPartIds(0) {
     mObject = parent;
     if (parent != 0) {
-        parent->field_0x8E = 0;
+        parent->mUpdateStep = 0;
     }
     memset(mResIds, 0, sizeof(mResIds));
     mMotionEntryIndex = -1;

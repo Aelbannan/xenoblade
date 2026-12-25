@@ -208,7 +208,7 @@ public:
     CMenuTitle* mMenuTitle; /* 0xF0 */
     s32 mTitleSelect; /* 0xF4 0 start, 1 load, 2 options */
     int mErrWinSelect; /* 0xF8 answer of the last error window, not read */
-    u32 unkFC; /* 0xFC file number of the NAND job; selects the error text */
+    u32 mNandFileNo; /* 0xFC file number of the NAND job; selects the error text */
     u32 mBootFrames; /* 0x100 frames since the start of the game */
     ml::FixStr<32> mMissionName; /* 0x104 name of the running mission */
     u32 mStartMode; /* 0x128 1 new game, 2 continue, 3 mission */

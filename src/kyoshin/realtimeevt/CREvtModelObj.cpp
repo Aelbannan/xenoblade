@@ -532,7 +532,7 @@ void CREvtModelObj::stepSetup() {
                     }
                 }
                 if (mAllocData2 != nullptr) {
-                    mModel->coupleModel((nw4r::g3d::ResFileData*)mAllocData2);
+                    mModel->coupleModel(mAllocData2);
                     mModel->setEyeState(4);
                 }
                 if (mWeaponEffectNo == 0 && !(mParam->mFlags & 8)) {
@@ -608,7 +608,7 @@ void CREvtModelObj::stepSetup() {
                     }
                 }
                 if (mAllocData2 != nullptr) {
-                    mModel->coupleModel((nw4r::g3d::ResFileData*)mAllocData2);
+                    mModel->coupleModel(mAllocData2);
                     mModel->setEyeState(4);
                 }
                 if (mWeaponEffectNo == 0 && !(mParam->mFlags & 8)) {
@@ -750,7 +750,7 @@ bool CREvtModelObj::OnFileEvent(CEventFile* pEvent) {
 
     if (pEvent->mFileHandle == mFileHandle2) {
         if (pEvent->mResult == CBM_DONE) {
-            mAllocData2 = static_cast<u8*>(mFileHandle2->getData());
+            mAllocData2 = static_cast<nw4r::g3d::ResFileData*>(mFileHandle2->getData());
         } else {
             setFlag(4);
         }

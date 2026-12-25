@@ -75,7 +75,7 @@ struct CTagProcessorBase
 
     u16 mBuf[0x400];    // +0x04 message buffer (0x800 bytes)
     u32 mSpeakerId; // +0x804 object id of the speaker. name-guess
-    f32 field_808; // +0x808 Proc's third argument
+    f32 mMargin; // +0x808 name-guess: room on the left and right of the text
     f32 field_80c; // +0x80c Proc's last argument
     u16 mReadPos; // +0x810 next character of mBuf. name-guess
     u8  pad_812[2];     // +0x812

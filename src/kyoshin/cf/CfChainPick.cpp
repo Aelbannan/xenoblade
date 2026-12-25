@@ -17,7 +17,7 @@ float getChainThreshold() { return 2.5f; }
 
 // Whether a vision can be picked now: one is up and none is in use.
 static inline bool isVisionFree(cf::CVisionSub* sub, cf::CVision* vision) {
-    return sub != NULL && vision->field_261A4 == 0 ? true : false;
+    return sub != NULL && vision->mChainStarted == 0 ? true : false;
 }
 
 // Battle-target search used by the party menu: validates the queried actor

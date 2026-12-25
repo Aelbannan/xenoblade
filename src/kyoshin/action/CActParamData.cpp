@@ -554,7 +554,7 @@ static inline bool actParamShouldFire(CActParamData* data, CActParamTrack* track
 
 // Sends a request event that is due. `isLeaving`: the action is being left, so
 // a request still ahead, or without a frame, goes out too.
-static inline void fireRequest(CActParamData* data, CActParamTrack* track, const ActParamEventRec* rec, int isLeaving) {
+static inline void fireRequest(CActParamData* data, CActParamTrack* track, const CfMoveReqParam* rec, int isLeaving) {
     float t = rec->mFrame;
     if (0.0f == t) {
         t = data->mOwner->getAttachedAnimRate();
@@ -562,7 +562,7 @@ static inline void fireRequest(CActParamData* data, CActParamTrack* track, const
     if (actParamShouldFire(data, track, t) ||
         ((rec->mFrame == 0 || track->mLeavingFrame < rec->mFrame) && isLeaving != 0)) {
         if (data->mEvent != NULL) {
-            data->mEvent->dispatchRequest(data->mOwner, reinterpret_cast<const CfMoveReqParam*>(rec));
+            data->mEvent->dispatchRequest(data->mOwner, rec);
         }
     }
 }
@@ -599,7 +599,7 @@ fireMount:
     }
     goto next;
 fireRequestRec:
-    fireRequest(this, track, rec, 1);
+    fireRequest(this, track, reinterpret_cast<const CfMoveReqParam*>(rec), 1);
     goto next;
 fireRegion:
     fireRegionEvent(track, rec, 1);
@@ -1454,7 +1454,7 @@ int actParamSetItemVisibility(u32 when, CActParamData* data, CActParamTrack* tra
     return 0;
 }
 
-int actParamDriveEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec) {
+int actParamDriveEvent(u32 when, CActParamData* data, CActParamTrack* track, CfMoveParam* rec) {
     if ((when & 8) == 0) {
         return 0;
     }
@@ -1464,7 +1464,7 @@ int actParamDriveEvent(u32 when, CActParamData* data, CActParamTrack* track, Act
     }
     if (actParamShouldFire(data, track, t)) {
         if (data->mEvent != 0) {
-            data->mEvent->driveRequest(data->mOwner, reinterpret_cast<const CfMoveParam*>(rec));
+            data->mEvent->driveRequest(data->mOwner, rec);
         }
     }
     return 0;
@@ -1476,7 +1476,7 @@ int actParamSetWater(u32 when, CActParamData* data, CActParamTrack* track, ActPa
     return 0;
 }
 
-int actParamRequestEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec) {
+int actParamRequestEvent(u32 when, CActParamData* data, CActParamTrack* track, CfMoveReqParam* rec) {
     if ((when & 8) == 0) {
         return 0;
     }
@@ -1518,7 +1518,7 @@ int actParamSetActionWindow(u32 when, CActParamData* data, CActParamTrack* track
     return 0;
 }
 
-int actParamMoveSoundEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec) {
+int actParamMoveSoundEvent(u32 when, CActParamData* data, CActParamTrack* track, CfMoveSndParam* rec) {
     if ((when & 8) == 0) {
         return 0;
     }
@@ -1528,7 +1528,7 @@ int actParamMoveSoundEvent(u32 when, CActParamData* data, CActParamTrack* track,
     }
     if (actParamShouldFire(data, track, t)) {
         if (data->mEvent != 0) {
-            data->mEvent->driveMoveSounds(data->mOwner, reinterpret_cast<const CfMoveSndParam*>(rec));
+            data->mEvent->driveMoveSounds(data->mOwner, rec);
         }
     }
     return 0;
@@ -1571,7 +1571,7 @@ int actParamSetHitEffect(u32 when, CActParamData* data, CActParamTrack* track, A
     return 0;
 }
 
-int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, ActParamEventRec* rec) {
+int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, CfMoveCd460Arg* rec) {
     if ((when & 8) == 0) {
         return 0;
     }
@@ -1582,7 +1582,7 @@ int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, 
         }
         if (actParamShouldFire(data, track, t)) {
             if (data->mEvent != 0) {
-                data->mEvent->triggerCamShake(data->mOwner, reinterpret_cast<CfMoveCd460Arg*>(rec));
+                data->mEvent->triggerCamShake(data->mOwner, rec);
             }
         }
     }

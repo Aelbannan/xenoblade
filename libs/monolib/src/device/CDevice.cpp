@@ -201,7 +201,7 @@ void CDevice::createRegions(){
     deviceRegion1Size += CDeviceVI::usingStaticHandle() ? 0 : CDeviceVI::getXfbBuffersSize();
     // Region2 is 0x40000, bumped to 0x110000 on a JP (language 0) console.
     int deviceRegion2Size = 0x40000;
-    if (func_eu_8044A600()) {
+    if (isLanguageJapanese()) {
         deviceRegion2Size = 0x110000;
     }
     int mem1 = mtl::MemManager::getHandleMEM1();

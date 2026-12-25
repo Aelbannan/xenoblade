@@ -334,10 +334,6 @@ void StrmPlayer::InitParam() {
     }
 }
 
-#pragma opt_strength_reduction off
-#pragma opt_propagation off
-#pragma opt_common_subs off
-#pragma opt_loop_invariants off
 bool StrmPlayer::LoadHeader(ut::FileStream* pFileStream,
                             StartOffsetType offsetType, int offset) {
     ut::AutoMutexLock lock(sLoadBufferMutex);
@@ -487,10 +483,6 @@ bool StrmPlayer::LoadStreamData(ut::FileStream* pFileStream, int offset,
 
     return true;
 }
-#pragma opt_loop_invariants reset
-#pragma opt_common_subs reset
-#pragma opt_propagation reset
-#pragma opt_strength_reduction reset
 
 // Reads the already-populated mStrmInfo and allocates the channel buffers
 // from the pool.

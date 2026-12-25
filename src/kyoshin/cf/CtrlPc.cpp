@@ -29,7 +29,7 @@
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
 
 cf::CtrlPc::CtrlPc(CfObjectMove* owner, int arg)
-    : CtrlAct(owner), mMovePc(this, owner), mPad(0), mField1D8(arg) {
+    : CtrlAct(owner), mMovePc(this, owner), mPad(0), mControllerKind(arg) {
     mPad = CfGameManager::getCurrentPad();
     if (owner != 0) {
         mStartPos = *owner->getPosVector();

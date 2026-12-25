@@ -3,7 +3,7 @@
 #include <types.h>
 #include "monolib/util/CFlag.hpp"
 
-// For files that do not need the class UnkClass_805764CC.
+// For files that do not need the class CfObjectManager.
 
 namespace cf {
 class CfObject;
@@ -21,11 +21,11 @@ template <typename T> class reslist;
 namespace ml {
 struct CVec3;
 }
-class UnkClass_805764CC;
+class CfObjectManager;
 struct CfSpawnRecord;
-UnkClass_805764CC* getInstance();
+CfObjectManager* getInstance();
 // The same.
-UnkClass_805764CC* getGameMgr();
+CfObjectManager* getGameMgr();
 cf::CfObject* findObjectById(int id);
 // Whether the pointer still belongs to a listed object.
 int isLiveObject(cf::CfObject* obj);

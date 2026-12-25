@@ -105,9 +105,7 @@
   "libs/monolib/include/monolib/core/CPadManager.hpp": {
    "void_ptr": 2
   },
-  "libs/monolib/include/monolib/core/CProc.hpp": {
-   "void_ptr": 4
-  },
+  "libs/monolib/include/monolib/core/CProc.hpp": {},
   "libs/monolib/include/monolib/core/CProcRoot.hpp": {},
   "libs/monolib/include/monolib/core/CResEntry.hpp": {
    "c_style_prim_ptr_cast": 1,
@@ -535,8 +533,7 @@
    "c_style_ptr_cast": 1
   },
   "libs/monolib/src/core/CScriptCode.cpp": {
-   "c_style_prim_ptr_cast": 5,
-   "ptr_to_int_cast": 1
+   "c_style_prim_ptr_cast": 5
   },
   "libs/monolib/src/core/CSplitFrame.cpp": {},
   "libs/monolib/src/core/CTaskManager.cpp": {},
@@ -921,7 +918,7 @@
    "ptr_arith": 1
   },
   "libs/monolib/src/scn/code_8049431C.cpp": {
-   "ptr_to_int_cast": 2
+   "ptr_to_int_cast": 1
   },
   "libs/monolib/src/scn/code_8049F680.cpp": {},
   "libs/monolib/src/scn/code_804BC9EC.cpp": {
@@ -1645,7 +1642,6 @@
    "void_ptr": 49
   },
   "src/kyoshin/QstData.hpp": {},
-  "src/kyoshin/UnkClass_805764CC.hpp": {},
   "src/kyoshin/action/CActInput.hpp": {},
   "src/kyoshin/action/CActParamAnim.cpp": {
    "reinterpret_cast": 4,

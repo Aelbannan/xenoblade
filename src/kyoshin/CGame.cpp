@@ -23,7 +23,7 @@ using namespace ml;
 
 CGame* CGame::spInstance;
 static FixStr<64> lbl_80573C80;
-nw4r::lyt::Layout* CGame::lbl_80666604;
+nw4r::lyt::Layout* CGame::sLayout43Mode;
 nw4r::lyt::ArcResourceAccessor* CGame::sArcResourceAccessor;
 const char* CGame::scViewName = "XENOBLADE";
 CGameRestart* CGameRestart::spInstance;
@@ -114,17 +114,17 @@ void CGame::wkUpdate() {
 
 // Draws the borders of a 4:3 picture, then the tasks.
 void CGame::wkRender() {
-    if (lbl_80666604 != nullptr) {
-        lbl_80666604->Animate(0);
+    if (sLayout43Mode != nullptr) {
+        sLayout43Mode->Animate(0);
     }
 
-    if (lbl_80666604 != nullptr) {
+    if (sLayout43Mode != nullptr) {
         if (!CDeviceSC::isWideAspectRatio()) {
             CDeviceGX::getCacheInstance()->resetGXStateA();
             GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
             nw4r::lyt::DrawInfo drawInfo;
             SetWideLocAdjust(&drawInfo);
-            drawLayout(lbl_80666604, &drawInfo, 0, 1);
+            drawLayout(sLayout43Mode, &drawInfo, 0, 1);
             CViewRoot::updateViewRoot();
         }
     }
@@ -202,7 +202,7 @@ bool CGame::wkStandbyLogin() {
     if (CLibStaticData::getStaticFileData("43", &handle, nullptr)) {
         sArcResourceAccessor = CLibLayout::createArcResourceAccessor();
         sArcResourceAccessor->Attach(handle.data, "arc");
-        buildLayout(&lbl_80666604, sArcResourceAccessor, "4_3mode.brlyt");
+        buildLayout(&sLayout43Mode, sArcResourceAccessor, "4_3mode.brlyt");
     }
 
     return CProc::wkStandbyLogin();
@@ -231,9 +231,9 @@ bool CGame::wkStandbyLogout() {
             sArcResourceAccessor = nullptr;
         }
 
-        if (lbl_80666604 != nullptr) {
-            delete lbl_80666604;
-            lbl_80666604 = nullptr;
+        if (sLayout43Mode != nullptr) {
+            delete sLayout43Mode;
+            sLayout43Mode = nullptr;
         }
 
         return CProc::wkStandbyLogout();
@@ -256,7 +256,7 @@ void CGame::registerControllerErrorEntry(const char* message, IGameException* ha
         CException* exception = CException::createException(spInstance, message, 5);
         if (exception != nullptr) {
             exception->mException = handler;
-            exception->unk204 = param;
+            exception->mCallbackParam = param;
         }
     }
 }
@@ -283,7 +283,7 @@ bool CGame::wkStandbyExceptionRetry(u32 wid) {
         return true;
     }
 
-    return exception->mException->gameExceptionCB(exception->unk204);
+    return exception->mException->gameExceptionCB(exception->mCallbackParam);
 }
 
 // Pauses or resumes the sound and the battle vision. Pauses are counted, so only the first and the last one act.

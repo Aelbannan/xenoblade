@@ -3,9 +3,9 @@
 #include <cstring>
 
 #include "kyoshin/cf/CfGimmick.hpp"
-#include "kyoshin/UnkClass_805764CC.hpp"
+#include "kyoshin/code_800B06A4.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/CTaskGameImports.hpp"   // getInstance (UnkClass_805764CC)
+#include "kyoshin/CTaskGameImports.hpp"   // getInstance (CfObjectManager)
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"

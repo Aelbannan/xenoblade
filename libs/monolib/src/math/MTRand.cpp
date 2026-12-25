@@ -62,13 +62,10 @@ namespace ml{
         return rand32() >> 1;
     }
 
-    //func_80435B5C -- retail is MWCC's builtin u32->f32 cast idiom
-    //(lis 0x4330/stw, lfd, fsubs vs the pooled 2^52 magic) -- KB ref:bc80cd6fac.
     float MTRand::randFloat() {
         return (f32)rand32() * 2.3283064e-10f;
     }
 
-    //func_80435BF8
     float MTRand::randFloat1() {
         return (0.5f + (f32)rand32()) * 2.3283064e-10f;
     }

@@ -1,6 +1,6 @@
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
-#include "kyoshin/UnkClass_805764CC.hpp"
+#include "kyoshin/code_800B06A4.hpp"
 #include "kyoshin/cf/CfCamUtil.hpp"
 #include "kyoshin/CMiniMap.hpp"
 #include "kyoshin/cf/CfRes.hpp"
@@ -84,7 +84,7 @@
 
 #include "kyoshin/cf/object/CfObjectColl.hpp"
 
-class UnkClass_805764CC;
+class CfObjectManager;
 
 
 // One background music setting: the file names of the day and night tracks, the fade time, and
@@ -489,7 +489,7 @@ void cf::CfGameManager::createSubsystems(CScn* scene) {
     if (probe != nullptr) {
         probe->mHeap = CfRes::getAllocHandle();
     }
-    func_80069EA8(isTvPal());
+    setPlayClockPal(isTvPal());
     clearWeather();
     CfCam::seedFollowDistance();
 }
@@ -3254,7 +3254,7 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
         CfCamEventManager::searchState(0);
         CtrlWork::setDisabled(1);
         CfSoundMan::stopAllModes(0xF);
-        UnkClass_805764CC* world = ::getInstance();
+        CfObjectManager* world = ::getInstance();
         if (world != nullptr) {
             world->removeByKind(4);
             world->removePopEnemies();
@@ -3725,7 +3725,7 @@ void cf::CfGameManager::startEvent(u32 eventId, u32 second) {
     CfRes::tryUpdateLowGrid(false);
     cf::CfGameManager* gm = cf::CfGameManager::getInstance();
     gm->mEventId = eventId;
-    gm->field_0x8A = second;
+    gm->mEventArg = second;
     setPartyPointsEnabled(0);
     cf::CfMapObjList::notifyAll(0);
 }

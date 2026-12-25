@@ -63,7 +63,7 @@ public:
     u32 mField88;              // 0x88
     CtrlMovePC mMovePc;       // 0x8C
     CPad* mPad;                // 0x1D4 pad cached by the ctor
-    int mField1D8;             // 0x1D8 ctor argument
+    int mControllerKind; // 0x1D8 kind from CfObjectMove::createController, 0 for CtrlPc itself; never read
 };
 
 // The controller of the player (kinds 0 to 3).
@@ -97,10 +97,10 @@ public:
     // CtrlRemote leaves at its default.
     virtual int vfuncBC() { return (mCtrlFlags >> 17) & 1; }
     virtual int vfunc40() { return (mCtrlFlags >> 18) & 1; }
-    virtual int vfunc44() { return (mCtrlFlags >> 19) & 1; }
-    virtual int vfunc48() { return (mCtrlFlags >> 20) & 1; }
+    virtual int isNextTargetRequested() { return (mCtrlFlags >> 19) & 1; }
+    virtual int isPrevTargetRequested() { return (mCtrlFlags >> 20) & 1; }
     virtual int isTalkRequested() { return (mCtrlFlags >> 21) & 1; }
-    virtual int vfunc50() { return (mCtrlFlags >> 22) & 1; }
+    virtual int isBattleRequested() { return (mCtrlFlags >> 22) & 1; }
     virtual int isTboxRequested() { return (mCtrlFlags >> 23) & 1; }
 
     // name-guess. Evidence: their constants stand in the pool in front of those of updateInput.

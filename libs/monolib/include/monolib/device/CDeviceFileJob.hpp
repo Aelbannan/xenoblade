@@ -42,6 +42,6 @@ public:
     //0x0-1C4: CWorkThread (parent class)
     CFileHandle* mHandle; //0x1C4 -- file handle for the current job
     ml::FixStr<64> mErrorText; //0x1C8 -- drive error message set by CDeviceFileDvd
-    u32 unk20C; //0x20C -- unknown status field
-    u8 unk210; //0x210 -- unknown byte flag
+    u32 unk20C; // 0x20C only cleared
+    u8 mIsStarted; // 0x210 the drive or CRI device opens the file; never read
 };

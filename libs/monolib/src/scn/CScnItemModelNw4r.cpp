@@ -1103,8 +1103,8 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing
         mBoundRadius = mBaseRadius * PSVECMag((const Vec*)src);
         if (mNodeOwner != 0) {
             ml::CAttrTransform* t = getTransform();
-            t->mMtx1 = *src;
-            t->mFlags |= ml::CAttrTransform::FLAG_0;
+            t->mMtx = *src;
+            t->mFlags |= ml::CAttrTransform::FLAG_USE_MTX;
             getTransform()->update();
         }
     } else {
@@ -1266,8 +1266,8 @@ int CScnItemModelNw4r::linkToNode(CScnItemModel* model, u32 nodeId, const ml::CM
     if (pushed) {
         if (mtx != 0) {
             ml::CAttrTransform* act = &other->mTransform;
-            act->mMtx1 = *mtx;
-            act->mFlags |= ml::CAttrTransform::FLAG_0;
+            act->mMtx = *mtx;
+            act->mFlags |= ml::CAttrTransform::FLAG_USE_MTX;
         } else {
             other->mTransform.clear();
         }

@@ -9,7 +9,7 @@
 #include "kyoshin/cf/object/IObjectInfo.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 
-class UnkClass_805764CC;
+class CfObjectManager;
 namespace cf { class CfObjectMove; class CActParamAnimGame; }
 
 // Named marker object of a gimmick; it exists while the player is near.
@@ -141,7 +141,7 @@ public:
 #include "kyoshin/cf/CfSoundMan.hpp"
 
 
-class UnkClass_805764CC;
+class CfObjectManager;
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 

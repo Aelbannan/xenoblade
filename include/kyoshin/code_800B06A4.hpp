@@ -30,7 +30,7 @@ class CfObjectActor;
 
 
 // NOTE: the reslist member destructors are invoked through proper member
-// syntax in ~UnkClass_805764CC so MWCC emits the exact retail flat symbols:
+// syntax in ~CfObjectManager so MWCC emits the exact retail flat symbols:
 //   reslist<cf::IFactoryEvent*> -> __dt__30reslist<PQ22cf13IFactoryEvent>Fv (local)
 //   reslist<cf::TboxInfo>       -> __dt__23reslist<Q22cf8TboxInfo>Fv (local)
 //   reslist<cf::CfObject*>      -> real template (weak copies kept in CTaskGame.cpp)
@@ -64,15 +64,15 @@ struct SortEntry {
 // Objects in range, collected by updateDispRange.
 typedef fixvector<SortEntry, 0xE0> ShownObjectList;
 
-// The object manager: creates, lists and removes every cf::CfObject. The class name is unknown.
-// name-guess: members and methods named by use, except those the script commands setPopSheet, addPopID, setDispOffArea,
+// The object manager: creates, lists and removes every cf::CfObject.
+// name-guess: class, members and methods named by use, except those the script commands setPopSheet, addPopID, setDispOffArea,
 // clearTbox, delAttr and delEventArea call.
-class UnkClass_805764CC {
+class CfObjectManager {
 public:
     reslist<cf::CfObject*> mObjList; // 0x00 all objects
-    UnkClass_805764CC();
-    ~UnkClass_805764CC();
-    static UnkClass_805764CC* getInstance();
+    CfObjectManager();
+    ~CfObjectManager();
+    static CfObjectManager* getInstance();
     // Listeners that are told about created and removed objects.
     void registerFactoryEvent(cf::IFactoryEvent* event);
     void unlinkFactoryById(cf::IFactoryEvent* event);

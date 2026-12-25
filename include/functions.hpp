@@ -5,5 +5,3 @@
 #include "kyoshin/cf/CfGameFlag.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-
-void func_8009E574(int*, int, int, int);

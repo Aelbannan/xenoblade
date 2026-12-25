@@ -63,11 +63,4 @@ public:
     };
 };
 
-class UnkClass_8011C974 {
-public:
-    UnkClass_8011C974();
-
-    // TODO: add fields
-};
-
 #include "kyoshin/cf/CfGameManagerData.hpp"

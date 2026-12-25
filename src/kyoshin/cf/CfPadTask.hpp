@@ -35,7 +35,7 @@ namespace cf {
         static void setButtonDisableTime(float f1);
         void updateCfPadData(CfPadData* padData, const CPad* pad);
         static u32 getWiimoteBattery();
-        static u32 getDetectedPadType() { return lbl_80666D3C; }
+        static u32 getDetectedPadType() { return sDetectedPadType; }
         static void wpadGetInfoCallback(s32 chan, s32 result);
 
         bool isWpadChannel(u32 channel) const {
@@ -70,7 +70,7 @@ namespace cf {
         static u8 sWpadDisconnectTimer;
 
         static u32 sWiimoteBattery;
-        static u32 lbl_80666D3C;
+        static u32 sDetectedPadType;
         static u32 sMainPadType;
         static float sInputDisableTimer;
         static float sButtonDisableTimer;

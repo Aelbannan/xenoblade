@@ -1107,7 +1107,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
 
     this->mCurrentStats.atkPhy = this->mCurrentStats.str;
     this->mCurrentStats.atkEth = this->mCurrentStats.eth;
-    UnkVirtualFunc173();
+    onStatsUpdate();
     this->mCurrentStats.critRate += (s16)this->mCurrentStats.getAttLev();
 
     if (getOwner() != NULL && (getOwner()->mKindFlags & cf::CfObject::KIND_PC)) {

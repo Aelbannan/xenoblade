@@ -18,7 +18,7 @@
 #include <nw4r/db/db_assert.h>
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
-#include "kyoshin/UnkClass_805764CC.hpp"
+#include "kyoshin/code_800B06A4.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
@@ -570,7 +570,7 @@ namespace cf {
         mActorList2.clear();
         mActorList3.clear();
         mVision.reset();
-        unk19C.reset();
+        mArtsCombo.reset();
         mChain.reset();
         mChainState.reset();
         mSuddenCommu.resetPairingState();
@@ -597,7 +597,7 @@ void cf::CBattleManager::update() {
 
     mVision.driveRingFx();
     mPartyGauge.tickDecay();
-    unk19C.updateTimer();
+    mArtsCombo.updateTimer();
     mChain.UpdatePerFrame();
     mChainState.update();
     mSuddenCommu.driveFrame();
@@ -1173,7 +1173,7 @@ void cf::CBattleManager::setupBattleMove(cf::CfObjectActor* obj, cf::CfObjectAct
 
     if (obj->mKindFlags & cf::CfObject::KIND_PC) {
         if (move->mFlags[1].flags & 0x400) {
-            unk19C.refreshAccum(obj);
+            mArtsCombo.countArts(obj);
         }
     }
 

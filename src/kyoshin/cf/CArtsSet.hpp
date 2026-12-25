@@ -180,7 +180,7 @@ namespace cf {
     // Size 0x38. The two u16 are copied one by one, the slots as one block.
     struct _sArtsSet {
         u16 mActiveRow;               // 0x0: active slot row
-        u16 unk2;               // 0x2
+        u16 mWeaponRow; // 0x2 row of the equipped weapon
         u16 mArtsSlots[3][8];   // 0x4: arts id per row/column
 
         _sArtsSet();

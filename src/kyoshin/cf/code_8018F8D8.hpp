@@ -9,14 +9,6 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfResBuffer.hpp"
 
-// 4-float value type used by startFade.
-struct UnkFloat4 {
-    float field_0x0;
-    float field_0x4;
-    float field_0x8;
-    float field_0xC;
-};
-
 // (Fake vtable proxies removed: player slots now dispatch through real
 // cf::CfObject virtuals - UVF22/30/31/33/9; flag word is CfObject::mObjectFlags.
 // See code_8018F8D8.cpp.)

@@ -68,7 +68,7 @@ struct CEffectObj {
         EffObjFlags mObjFlags;
     };
     s16 mPoolIndex;          // 0x1e: index in the pool (negative = free)
-    s16 mField20;            // 0x20: parent slot handle
+    s16 mParentHandle;            // 0x20: parent slot handle
     u8 mTimerSlot;           // 0x22: per-node spawn-timer slot (f32 index into the node)
     s8 mPriority;            // 0x23: signed draw priority
     EffectNode mNodeHead;    // 0x24: embedded node-chain head; field_0x0a is at 0x2E

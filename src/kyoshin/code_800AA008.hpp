@@ -16,7 +16,7 @@ u32 getTokenPrefix(const char* str);
 u32 parseTokenFile(const char* path);
 
 // Parameters of a packed token (layout: unpackToken). Name-guess; inline in retail:
-// UnkClass_805764CC::updateAreas numbers their results as inline call results.
+// CfObjectManager::updateAreas numbers their results as inline call results.
 inline u32 Tok_GetParam1(u32 packed) { return (packed >> 20) & 0x7F; }
 inline u32 Tok_GetParam2(u32 packed) { return (packed >> 10) & 0x3FF; }
 inline u32 Tok_GetParam3(u32 packed) { return packed & 0x3FF; }

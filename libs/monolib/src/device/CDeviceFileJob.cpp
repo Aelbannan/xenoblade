@@ -5,7 +5,7 @@ CWorkThread(pName, pParent, 0),
 mHandle(nullptr),
 mErrorText(true),
 unk20C(0),
-unk210(0){
+mIsStarted(0){
     mType = THREAD_CDEVICEFILEJOB;
 }
 

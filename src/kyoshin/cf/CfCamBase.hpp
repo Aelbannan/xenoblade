@@ -169,7 +169,7 @@ public:
     f32 mCollideTimer; // 0x248 frames after a collision in which the eye follows slowly
     u32 mShakeId; // 0x24C running shake
     s16 mHistoryIndex; // 0x250 newest entry of mHistory
-    u16 unk252;
+    u16 mClimbTimer; // 0x252 name-guess: 15 when climbing on or off starts; never read
     u16 mZoomWait; // 0x254 frames until the zoom buttons work again
     s16 mPitchReturnCount; // 0x256 steps back to mSavedPitch
     s16 mCliffCount; // 0x258 frames with a cliff edge ahead

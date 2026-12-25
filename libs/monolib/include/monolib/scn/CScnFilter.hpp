@@ -5,15 +5,15 @@
 
 // Scene filter base class (size: 0x18)
 // Manages a visual filter effect with configurable parameters.
-struct CScnFilterCallback; // fwd; overflow callback at +0x14
+struct CScnFilterCallback; // fwd; told when the time of a filter is over
 class CScn;               // owning scene, passed to the filter virtuals by CScnFilterMan
 
 struct CScnFilter {
     CScnFilter();
     virtual ~CScnFilter();
 
-    // Retail vtable: [RTTI, 0, dtor, updateIntensity, drawFilter].
-    virtual void updateIntensity(CScn* scene);
+    // Retail vtable: [RTTI, 0, dtor, updateTime, drawFilter].
+    virtual void updateTime(CScn* scene);
     virtual void drawFilter(CScn* scene) = 0;
 
     u8 getState() { return mEnabled; }
@@ -24,8 +24,7 @@ struct CScnFilter {
     u8 mEnabled;      // 0x04
     u8 pad_05[3];
     CFlag32 mFlags;   // 0x08
-    volatile u32 mUnk0C; // 0x0C (unsigned; retail uses unsigned int-to-float trick)
-                         // written from the scene callback thread; retail re-reads it
-    f32 mIntensity;   // 0x10
-    CScnFilterCallback* mUnk14; // 0x14
+    volatile u32 mDuration; // 0x0C name-guess: frames the filter lasts, 0 without end (volatile: retail reads it again)
+    f32 mElapsed;     // 0x10 name-guess: frames since the start
+    CScnFilterCallback* mEndCallback; // 0x14
 }; // size = 0x18

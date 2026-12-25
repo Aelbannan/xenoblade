@@ -75,7 +75,7 @@ void CEffectObj::clear() {
     this->mEndFrame = zero;
     this->mSpawnTimer = f;
     this->mPoolIndex = neg;
-    this->mField20 = neg;
+    this->mParentHandle = neg;
     this->mPriority = zero;
     this->mRotOrder = four;
     this->mNodeHead.EffFxInitNodeHead();
@@ -105,7 +105,7 @@ void CEffectObj::release() {
     this->mEndFrame = 0;
     this->mSpawnTimer = 0.0f;
     this->mPoolIndex = -1;
-    this->mField20 = -1;
+    this->mParentHandle = -1;
     this->mPriority = 0;
 }
 
@@ -124,7 +124,7 @@ s32 CEffectObj::Obj_Construct(ScheduleEntry* entries, const CItemEntry* data, CS
     this->mStartFrame = data->mStartFrame;
     this->mEndFrame = data->mEndFrame;
     this->mSpawnTimer = 0.0f;
-    this->mField20 = parent;
+    this->mParentHandle = parent;
     this->mPriority = data->mPriority;
     this->mTimerSlot = timerSlot;
     this->mSchedule = sched;
@@ -296,7 +296,7 @@ void CEffectObj::EffObj_Update(f32 delta) {
                 this->mObjFlags.mActive = 0;
             }
         } else {
-            CEffectObj* parent = SchedFx_FetchByHandle(this->mField20);
+            CEffectObj* parent = SchedFx_FetchByHandle(this->mParentHandle);
             if (parent != 0 && !parent->isAlive()) {
                 this->mObjFlags.mActive = 0;
             }
@@ -347,7 +347,7 @@ void CEffectObj::EffObj_Update(f32 delta) {
             return;
         }
         EffectScene* node;
-        EffectNode* chain = &SchedFx_FetchByHandle(this->mField20)->mNodeHead;
+        EffectNode* chain = &SchedFx_FetchByHandle(this->mParentHandle)->mNodeHead;
         for (node = chain->EffFxFetchHeadNode(); node != 0; node = chain->EffFxStepNextNode()) {
             f32 time = node->mTime;
             s16 start = this->mStartFrame;

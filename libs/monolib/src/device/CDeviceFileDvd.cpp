@@ -91,7 +91,7 @@ bool CDeviceFileDvd::transState0() {
     }
 
     CDeviceFileJobReadDvd* job = getFirstJob();
-    job->unk210 = 1;
+    job->mIsStarted = 1;
     CFileHandle* handle = job->mHandle;
 
     int entrynum = DVDConvertPathToEntrynum(job->getFilename());

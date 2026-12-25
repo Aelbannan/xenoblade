@@ -94,7 +94,7 @@ void CScheduleItem::LoadSlots(ScheduleEntry* entries, CSchedule* sched) {
 inline bool CScheduleItem::IsReferenced(const s16& handle) const {
     for (int j = 0; j < mCount; j++) {
         CEffectObj* other = SchedFx_FetchByHandle(mSlots[j]);
-        if (other != NULL && handle == other->mField20) {
+        if (other != NULL && handle == other->mParentHandle) {
             return true;
         }
     }

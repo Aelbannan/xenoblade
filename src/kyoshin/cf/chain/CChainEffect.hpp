@@ -36,4 +36,4 @@ int chainUnbindMatchingObjects(s32 id, u32 p2);
 
 
 cf::CfObjectEff* getObjectEff(cf::CfObject* object);
-class UnkClass_805764CC;
+class CfObjectManager;

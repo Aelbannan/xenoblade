@@ -18,7 +18,7 @@ struct CScriptCodeEntry {
 class CScriptCode : public CWorkThread {
 public:
     CScriptCode(const char* pName, CWorkThread* pParent)
-        : CWorkThread(pName, pParent, 1), m_cnt0(0), m_cnt1(0), field_0x1738(0) {
+        : CWorkThread(pName, pParent, 1), m_cnt0(0), m_cnt1(0), mLastEntry(0) {
         sInstance = this;
         m_token.clear();
         mType = THREAD_CSCRIPTCODE;
@@ -48,6 +48,6 @@ public:
     s16 pad_0x5CA;                    //0x5CA
     CToken m_token;                   //0x5CC
     u32 field_0x1734;                 //0x1734
-    u32 field_0x1738;                 //0x1738: last matched primary entry
+    CScriptCodeEntry* mLastEntry;     //0x1738 entry of m_slot0 found last; never read
     u32 field_0x173C;                 //0x173C
 };

@@ -5,12 +5,6 @@
 #include "monolib/work/CWorkThread.hpp"
 #include "monolib/util.hpp"
 
-struct CProc_UnkStruct1 {
-    void* unk0;
-    void* unk4;
-    void* unk8;
-    void* unkC;
-};
 //size: 0x1ec
 class CProc : public CWorkThread {
 public:

@@ -22,8 +22,8 @@ static ml::CVec3 sCamDefaultUp(0.0f, 0.0f, 1.0f);
 CScnItemCamera::CScnItemCamera(CScn* pParent, const char* name)
     : CScnItem(pParent, 4), mIndex(-1), mName(name),
       mTarget(sCamDefaultTarget), mLeft(0.0f), mRight(0.0f),
-      mBottom(0.0f), mTop(0.0f), mUnk1DC(0), mFovY(30.0f),
-      mNearZ(0.1f), mFarZ(85000.0f), mUnk1F4(4.0f) {
+      mBottom(0.0f), mTop(0.0f), mIsBuilt(0), mFovY(30.0f),
+      mNearZ(0.1f), mFarZ(85000.0f), mDist(4.0f) {
     f32 width = CDeviceVI::getRenderModeObj()->fbWidth;
     f32 height = CDeviceVI::getRenderModeObj()->efbHeight;
     mAspectRatio = 0.947f * (height / width);
@@ -54,8 +54,8 @@ void CScnItemCamera::depthUp() {
     f32 scaled = rad * ml::deg2rad;
     f32 t = (f32)tan(0.024543693f * (40.743664f * scaled));
 
-    mUnk1E4 = 1.0f / t;
-    mLeft = -mNearZ / mUnk1E4;
+    mCotHalfFov = 1.0f / t;
+    mLeft = -mNearZ / mCotHalfFov;
     mRight = -mLeft;
     mBottom = mLeft * mAspectRatio;
     mTop = mRight * mAspectRatio;
@@ -88,7 +88,7 @@ void CScnItemCamera::rebuild() {
     mTransform.update();
 
     setFrustum(mProjMtx.mtx, mTop, mBottom, mLeft, mRight, mNearZ, mFarZ);
-    mUnk1DC = 1;
+    mIsBuilt = 1;
 
     f32 fovY = mFovY;
     f32 cot = 1.0f / nw4r::math::TanRad(0.5f * (fovY * ml::deg2rad));
@@ -117,7 +117,7 @@ void CScnItemCamera::pointAt(const ml::CVec3& eye, const ml::CVec3& target, f32 
 
     ml::CVec3 arg;
     arg = mTarget - eye;
-    mUnk1F4 = arg.length();
+    mDist = arg.length();
 
     // Yaw around Y from the x/z components (atan2(y=dx, x=-dz)).
     mTransform.mRot.y =
@@ -161,22 +161,22 @@ void CScnItemCamera::placeAt(const ml::CVec3* v) {
     this->mTransform.mPos = *v;
 
     ml::CVec3 dir = this->mTarget - *v;
-    this->mUnk1F4 = PSVECMag((const Vec*)&dir);
+    this->mDist = PSVECMag((const Vec*)&dir);
 
     this->rebuild();
 }
 
 // Takes the position and rotation from a matrix.
 void CScnItemCamera::loadMtx(const ml::CMat34* mtx) {
-    mTransform.mMtx1 = *mtx;
-    mTransform.mFlags |= ml::CAttrTransform::FLAG_0;
+    mTransform.mMtx = *mtx;
+    mTransform.mFlags |= ml::CAttrTransform::FLAG_USE_MTX;
 
     rebuild();
 }
 
 // Moves the target to `dist` along the view direction.
 void CScnItemCamera::setDist(f32 dist) {
-    mUnk1F4 = dist;
+    mDist = dist;
 
     ml::CVec3 dir(0.0f, 0.0f, -dist);
     mTarget = getLocalMtxInv().rotate(dir) + mTransform.mPos;

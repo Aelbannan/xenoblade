@@ -23,8 +23,8 @@ class CEventFile;
 #include "kyoshin/code_80135FDC_State.hpp"
 
 // One entry of the internal message/queue array (stride 8).
-struct UnkBattleEntry {
-    UnkBattleEntry() : flag(0), param(0) {}
+struct BattleEndEntry {
+    BattleEndEntry() : flag(0), param(0) {}
 
     u8 flag;   // +0x00
     u8 _pad[3];
@@ -53,7 +53,7 @@ public:
     nw4r::lyt::AnimTransform* mAnim88;     // 0x88
     nw4r::lyt::AnimTransform* mAnim8C;     // 0x8C
     nw4r::lyt::AnimTransform* mAnim90;     // 0x90 currently playing
-    UnkBattleEntry mEntries[4];            // 0x94 (0x20 bytes)
+    BattleEndEntry mEntries[4];            // 0x94 (0x20 bytes)
     s8  mState;                            // 0xB4
     u8  mMode;                             // 0xB5
     u8  _padB6[2];

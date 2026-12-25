@@ -50,7 +50,7 @@ public:
         CFileHandle* mFileHandle; //0x8
         void* mData; //0xC (written from CFileHandle::getData() void*)
         u32 mLength; //0x10
-        bool unk14;
+        bool mIsPackData; // 0x14 mData belongs to a pack file
     };
 
     CLibStaticData(const char* pName, CWorkThread* pParent);

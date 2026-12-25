@@ -62,7 +62,7 @@ namespace cf {
     }
 
     void CArtsSet::reset() {
-        // Public _sArtsSet base: same typed clears as _sArtsSet_UnkVirtualFunc1.
+        // As _sArtsSet::reset.
         mActiveRow = 0;
         std::memset(mArtsSlots, 0, 0x30);
 

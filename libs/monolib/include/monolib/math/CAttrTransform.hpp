@@ -8,9 +8,9 @@
 namespace ml{
     struct CAttrTransform{
         enum Flags{
-            FLAG_0 = 1 << 0,
-            FLAG_1 = 1 << 1,
-            FLAG_2 = 1 << 2,
+            FLAG_USE_MTX = 1 << 0, // takes position and rotation from mMtx
+            FLAG_ADD_QUAT = 1 << 1, // turns by mQuat at every update
+            FLAG_USE_QUAT = 1 << 2, // mQuat is the rotation
             FLAG_USE_ZXY = 1 << 3
         };
 
@@ -18,8 +18,8 @@ namespace ml{
 
         void setRot(const CVec3& rot) { mRot = rot; }
         void setRotQuat(const CQuat& quat) {
-            unkA8 = quat;
-            mFlags |= FLAG_2;
+            mQuat = quat;
+            mFlags |= FLAG_USE_QUAT;
         }
 
         // Position of the last update.
@@ -30,10 +30,10 @@ namespace ml{
 
         CVec3 mPos; //0x0
         CVec3 mRot; //0xC
-        CMat34 mMtx1; //0x18
+        CMat34 mMtx; //0x18
         CMat34 mLocalMat; //0x48
         CMat34 mLocalMatInv; //0x78
-        CQuat unkA8;
+        CQuat mQuat; //0xA8
         CVec3 mPrevPos; //0xB8
         CVec3 mPrevRot; //0xC4
         CQuat mLocalQuat; //0xD0

@@ -110,7 +110,7 @@ extern u32 sVoiceEventIdCounter;
 namespace cf { class CfObjectActor; }
 cf::CVS_THREAD* playErrMesBattleVoice(cf::CfObjectActor* owner, u32 actorA, u32 actorB);
 cf::CVS_THREAD* requestOrderConfigVoice();
-class UnkClass_805764CC;
+class CfObjectManager;
 extern u8  visionSharedStateFlags;
 extern u16 gmMapId;
 #include "kyoshin/cf/CBattleManager.hpp"

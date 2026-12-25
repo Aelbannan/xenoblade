@@ -27,7 +27,7 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/code_8028130C.hpp"   // gateAwardOwner
-#include "kyoshin/menu/code_8018C5FC.hpp" // UnkClass_8018C5FC::setClamped
+#include "kyoshin/menu/code_8018C5FC.hpp" // CPartyGauge::setClamped
 #include "kyoshin/cf/object/CfObjectModelInline.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
 
@@ -416,7 +416,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
         (mActor->hasActorStatus(0x400000) != 0 || mActor->hasActorStatus(0x800000) != 0)) {
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(0x20, 0x800);
-        ml::CVec3* pos = dispatchObjectFunc23();
+        ml::CVec3* pos = getPosVector();
         holder.get()->sortEntriesByDistance(pos);
         if (holder.get()->mObjList.mCount != 0) {
             rebindHandler(holder.get()->findFirstCleanObjectId());
@@ -487,7 +487,7 @@ void cf::CfObjectImplMove::repositionEffect() {
             ((gmGameFlags & 0x2000000) | (gmGameFlags & 0x400)) == 0 && t > 0.6f) {
             t = evt->mWaterY;
             if (t - sub.getPosVector()->y < 2.0f) {
-                ml::CVec3 pos = *dispatchObjectFunc23();
+                ml::CVec3 pos = *getPosVector();
                 ml::CMat34* mtx = getJointMtx(sMoveNeckJoint);
                 if (mtx == nullptr) {
                     CScnItemModelNw4r* model = mDriver->mModel;
@@ -586,7 +586,7 @@ void cf::CfObjectImplMove::repositionEffect() {
 // The action of the actor has reached its entry point: tell the battle manager.
 void cf::CfObjectImplMove::onBattleEntry(CActParamAnim* src) {
     if (mActor != 0 && src == mActor->mTarget[0]) {
-        dispatchObjectFunc48();
+        getController();
         cf::CBattleManager::getInstance()->evalBattleTarget(mActor);
     }
 }
@@ -722,7 +722,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_C: {
         int digit = param->getNumber(-1);
-        f32 val = param->field_C_f;
+        f32 val = param->mValue;
         if (getAttachModel(0) != 0) {
             if (val != 0.0f) {
                 mDriver->startEffect(0xe, 0, digit, 0, 0);
@@ -742,7 +742,7 @@ void cf::CfObjectImplMove::dispatchRequest(CActParamAnim* src, const CfMoveReqPa
         break;
     }
     case CfMoveReqParam::CF_MOVE_REQUEST_MODE_TRANSFER_AND_ATTACH: {
-        f32 val = param->field_C_f;
+        f32 val = param->mValue;
         if (getAttachModel(0) != 0) {
             mDriver->stopEffect(0xe);
             if (val == 2.0f) {
@@ -1164,7 +1164,7 @@ void cf::CfObjectImplMove::sweepReposition() {
     mActor->mObjectState->clearObjState(0x800000);
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x20, 0);
-    ml::CVec3* pos = dispatchObjectFunc23();
+    ml::CVec3* pos = getPosVector();
     holder.get()->sortEntriesByDistance(pos);
     if (holder.get()->mObjList.mCount != 0) {
         for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {

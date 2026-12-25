@@ -264,7 +264,7 @@ cf::CfCamFollow::CfCamFollow(cf::CfObject* arg1, CScnItemCamera* arg2)
     mPitchReturnStep = 0.0f;
     mMoveTimer = 0.0f;
     mShakeId = 0;
-    unk252 = 0;
+    mClimbTimer = 0;
     mZoomWait = 0;
     mPitchReturnCount = 0;
     mCliffCount = 0;
@@ -371,7 +371,7 @@ void cf::CfCamFollow::updateMotionPos() {
             child->isClimbing() != 0) {
             setFollowFlag(0x800000, 1);
             this->setFlag(0x2000, 1);
-            unk252 = 15;
+            mClimbTimer = 15;
             ml::CVec3 prev(mtx != 0 ? camGetMtxTrans(*mtx) : mNodePos);
             mNodePos = mtx != 0 ? camGetMtxTrans(*mtx) : pos;
             mNodeOffset.x = mNodePos.x - pos.x;
@@ -395,7 +395,7 @@ void cf::CfCamFollow::updateMotionPos() {
             child->isClimbingOn() != 0) {
             this->setFlag(0x2000, 1);
             setFollowFlag(0x400000, 1);
-            unk252 = 15;
+            mClimbTimer = 15;
         } else if (this->testFollowFlag(0x1000) == 0 &&
                    child->isClimbingOff() != 0) {
             this->setFlag(0x1000, 1);
@@ -562,7 +562,7 @@ void cf::CfCamFollow::resetCamEntry(int flag) {
     mDistanceLag = 0.0f;
     mDistanceDiff = 0.0f;
     mTrackCount = 0;
-    unk252 = 0;
+    mClimbTimer = 0;
     clearFollowFlags();
     this->clearFlag(0x30F88020);
 }
@@ -1528,7 +1528,7 @@ void cf::CfCamFollow::syncFollowSnapshot(ml::CVec3* arg, const ml::CVec3* srcPos
     if (this->testFlag(0x2000) != 0) {
         this->setFlag(0x20, 1);
         this->clearFlag(0x2000);
-        unk252 = 0;
+        mClimbTimer = 0;
     }
     if (this->testFlag(0x20) != 0 &&
         this->testFlag(0x404000) == 0 &&

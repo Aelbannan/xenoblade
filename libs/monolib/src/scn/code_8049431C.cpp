@@ -11,9 +11,9 @@
 ExtendedTexObj::ExtendedTexObj(u8* image, u16 w, u16 h, u32 fmt, u8* cursor) {
     GXInitTexObj(&mTexObj, image, w, h, (GXTexFmt)fmt, GX_CLAMP, GX_CLAMP, 0);
     GXInitTexObjFilter(&mTexObj, GX_LINEAR, GX_NEAR);
-    mField20 = (u32)image;
-    mField24 = GXGetTexBufferSize(w, h, fmt, 0, 0);
-    mField28 = (u32)cursor;
+    mImage = image;
+    mImageSize = GXGetTexBufferSize(w, h, fmt, 0, 0);
+    mPrevCursor = (u32)cursor;
 }
 
 ExtendedTexObj::~ExtendedTexObj() {}
@@ -55,8 +55,8 @@ void ExtendedTexObj::copyRect(const ml::CRect16* rect, u16 w, u16 h, GXBool mipm
     CDeviceGX::getCacheInstance()->setBlend(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR, 0);
     GXSetTexCopySrc((u16)x, (u16)y, (u16)rw, (u16)rh);
     GXSetTexCopyDst(w, h, GXGetTexObjFmt(&mTexObj), mipmap);
-    GXCopyTex((void*)mField20, clear);
+    GXCopyTex(mImage, clear);
     GXPixModeSync();
     GXInvalidateTexAll();
-    DCFlushRange((void*)mField20, mField24);
+    DCFlushRange(mImage, mImageSize);
 }

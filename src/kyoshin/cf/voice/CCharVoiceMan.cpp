@@ -30,7 +30,7 @@
 #include "kyoshin/cfsys/CfObjectImplPc.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-#include "kyoshin/UnkClass_805764CC.hpp"
+#include "kyoshin/code_800B06A4.hpp"
 #include "monolib/math/Random.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
@@ -58,12 +58,12 @@ namespace cf{
         mBattleActive = 0;
         mPendingActorId = 0;
         mPendingActionId = 0;
-        UnkClass_805764CC* classPtr = getInstance();
+        CfObjectManager* classPtr = getInstance();
         classPtr->registerFactoryEvent(this);
     }
 
     CCharVoiceMan::~CCharVoiceMan(){
-        UnkClass_805764CC* classPtr = getInstance();
+        CfObjectManager* classPtr = getInstance();
         classPtr->unlinkFactoryById(this);
     }
 }

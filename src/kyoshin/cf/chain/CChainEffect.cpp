@@ -1,5 +1,5 @@
 #include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/UnkClass_805764CC.hpp"
+#include "kyoshin/code_800B06A4.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"

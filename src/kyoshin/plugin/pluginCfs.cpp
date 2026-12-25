@@ -27,7 +27,7 @@
 #include "monolib/scn/code_804BC9EC.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/UnkClass_805764CC.hpp"
+#include "kyoshin/code_800B06A4.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
 
 
@@ -1074,7 +1074,7 @@ int setDispOffArea(VMThread* vmThread) {
     cf::CfObject* obj = CArtsSelectContainer::getInstance()->lookup(ocObj->value.uintVal);
 
     if (obj != NULL) {
-        UnkClass_805764CC* manager = getInstance();
+        CfObjectManager* manager = getInstance();
         manager->setDispOffArea(obj, 1, distance);
     }
 
@@ -1355,7 +1355,7 @@ int getWeaponID(VMThread* vmThread) {
 }
 
 int clearTbox(VMThread* pThread) {
-    UnkClass_805764CC* ptr = getInstance();
+    CfObjectManager* ptr = getInstance();
     if (ptr) ptr->clearTbox();
     return 0;
 }

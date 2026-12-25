@@ -8558,3 +8558,12 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
   error it has just cleared.
 - cf, cfsys, action, plugin, realtimeevt: declarations at first use, no self pointers, getTranslation and set in place of
   hand-ordered copies. Comments about registers and declaration order were mostly false on Wii/1.3 and are gone.
+
+## Batch 131 (2026-12-25, lanes w8, w9, w11)
+
+- CItemBoxGrid::HandleConfirmBtn matches without the cached local for the category of the tab; the test is a switch over the Category enum. The unit is finished: the extra weak vtable and its name string are dropped by the linker.
+- CtrlPc is finished: all functions matched already, the gates pass and the linked image is identical.
+- CDeviceFont stays open: retail's constant pool begins with the integer conversions and 1.0f, so a function that the linker removed came first. Its body is unknown.
+- snd_StrmPlayer: the optimizer pragmas around LoadHeader are gone, all functions still match.
+- New class names are guesses by use: CfObjectManager (UnkClass_805764CC), CArtsComboTimer, CPartyGauge, CmTextCallbackTable, CPadListener. CScnFilter is a timer: frames are added up to a limit, then the callback runs.
+- About 220 offset names in monolib and cf stay: padding, members that are only cleared, or no evidence for a meaning.

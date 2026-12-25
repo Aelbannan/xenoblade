@@ -37,7 +37,7 @@ extern CUIErrMesWin* spErrMesWin;
 
 class CTaskGameEff;
 void noopGameEffTask();
-class UnkClass_805764CC;
+class CfObjectManager;
 
 // Picks the mode that movePrepFade starts.
 extern u8 gMoveHookFlag;

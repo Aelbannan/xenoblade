@@ -263,7 +263,7 @@ void cf::CfObjectPc::updateStats(cf::CtrlObjectParamEntry* arts) {
     }
 }
 
-void cf::CfObjectPc::UnkVirtualFunc173() {}
+void cf::CfObjectPc::onStatsUpdate() {}
 
 // The battle manager is fetched and not used.
 void cf::CfObjectPc::updateRecasts(float value) {

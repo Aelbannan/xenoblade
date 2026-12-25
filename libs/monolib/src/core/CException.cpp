@@ -42,8 +42,8 @@ CException::CException(const char* pName, CWorkThread* pParent)
     mAlpha = 0.0f;
     mAnimState = 0;
     mException = nullptr;
-    unk204 = 0;
-    unk208 = 0;
+    mCallbackParam = 0;
+    mStartState = 0;
     mFrameCounter = 0;
     mFlag210 = 0;
     mMaxExceptions = 5;
@@ -342,7 +342,7 @@ bool CException::wkStandbyLogin() {
     mAlphaStep = 0.04f;
     mAlpha = 0.04f;
     mAnimState = 0;
-    sExceptionState = unk208;
+    sExceptionState = mStartState;
     CDesktop::setAppException(1);
     if (CLibCri::getInstance() != nullptr) {
         CLibCri::getInstance()->wkSetEvent(CWorkThread::EVT_APPEXCEPTION_ON);

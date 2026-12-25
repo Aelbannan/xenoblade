@@ -49,7 +49,7 @@ bool CDeviceSC::isSoundModeMono(){
 
 
 
-bool func_eu_8044A600(){
+bool isLanguageJapanese(){
     return SCGetLanguage() == 0;
 }
 

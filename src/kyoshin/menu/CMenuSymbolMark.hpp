@@ -96,7 +96,7 @@ private:
     }
 
     /* 0x60 */ CScn* mScn; // owning scene
-    CLayoutRegion mUnkClass; // 0x64 (size 0x10)
+    CLayoutRegion mMemRegion; // 0x64 (size 0x10)
 
     SymbolMarkEntry mEntries[16]; // 0x74-0x273
 

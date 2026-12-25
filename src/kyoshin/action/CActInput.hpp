@@ -35,10 +35,10 @@ public:
     virtual int vfunc38() { return 0; } // 0x38
     virtual int vfunc3C() { return 0; } // 0x3C
     virtual int vfunc40() { return 0; } // 0x40
-    virtual int vfunc44() { return 0; } // 0x44
-    virtual int vfunc48() { return 0; } // 0x48
+    virtual int isNextTargetRequested() { return 0; } // 0x44
+    virtual int isPrevTargetRequested() { return 0; } // 0x48
     virtual int isTalkRequested() { return 0; } // 0x4C
-    virtual int vfunc50() { return 0; } // 0x50
+    virtual int isBattleRequested() { return 0; } // 0x50
     virtual int isTboxRequested() { return 0; } // 0x54
 
     void setMoveRate(f32 rate) { mMoveRate = rate; } // name-guess

@@ -76,5 +76,5 @@ public:
     //0x0-1c8: CDeviceBase
     reslist<IDeviceFontInfo*> mInfoList; //0x1C8
     CFontLayer* mFontLayer;              //0x1E8 device-owned (exception) layer
-    s32 field_0x1EC;                     //0x1EC
+    s32 mFontState; // 0x1EC 0 waits for the file device, 1 loads, 2 fonts to set up, 3 done
 };

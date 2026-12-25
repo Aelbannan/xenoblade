@@ -71,7 +71,6 @@ void cf::CfObjectImplWalker::initFields() {
 // through the battle hooks, then walks the presentation/event flags to arm
 // the battle-start/stop notifications, syncs the walker state hooks and
 // dispatches the battle/talk notifications before the per-frame area update.
-// (self fields: field_04, field_14, field_18, field_28)
 void cf::CfObjectImplWalker::updateState() {
     if (mActor != 0 &&
         *mActor->getRunSpeed() != 0.0f) {
@@ -103,8 +102,8 @@ void cf::CfObjectImplWalker::updateState() {
             sweepMoveEffects();
             cf::CtrlBase* cast = dynamic_cast<cf::CtrlBase*>(mActor->getController());
             if (cast != 0) {
-                if (cast->isTalkRequested() != 0) dispatchObjectFunc52();
-                if (cast->vfunc50() != 0) tryStartBattle();
+                if (cast->isTalkRequested() != 0) onTalkRequested();
+                if (cast->isBattleRequested() != 0) tryStartBattle();
                 if (cast->isTboxRequested() != 0) startTboxOpening();
                 if (gmGameFlags & 0x200000) updateTboxOpening();
             }
@@ -235,7 +234,7 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
         // selector, then route the first hit to the battle-entry hook.
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(0x80000002, 0);
-        holder.get()->sortEntriesByDistance(dispatchObjectFunc23());
+        holder.get()->sortEntriesByDistance(getPosVector());
         if (holder.get()->mObjList.mCount != 0) {
             if (CfObjectSelectorData::getInstance()->issueRequest(0x80000003, 0, holder.get()->getObjectIdAt(0)) != 0) {
                 rebindHandler(CfObjectSelectorData::getInstance()->getTargetId());
@@ -281,11 +280,11 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
 void cf::CfObjectImplWalker::dispatchBattleSub() {
     cf::CtrlBase* cast = dynamic_cast<cf::CtrlBase*>(mActor->getController());
     if (gmScene->getFrameDelta() != 0.0f && cast != 0) {
-        if (cast->vfunc44() != 0) {
-            CfObjectSelectorData::getInstance()->setTargetFlag04();
+        if (cast->isNextTargetRequested() != 0) {
+            CfObjectSelectorData::getInstance()->requestNextTarget();
         }
-        if (cast->vfunc48() != 0) {
-            CfObjectSelectorData::getInstance()->setTargetFlag08();
+        if (cast->isPrevTargetRequested() != 0) {
+            CfObjectSelectorData::getInstance()->requestPrevTarget();
         }
         if (cast->isTargetCancelled() != 0) {
             CfObjectSelectorData::getInstance()->fetchResult();
@@ -452,7 +451,7 @@ void cf::CfObjectImplWalker::noopDC() {
 // battle-entry hook and hands the battle object to the manager helper.
 void cf::CfObjectImplWalker::onBattleEntry(CActParamAnim* src) {
     if (src == mActor->mTarget[0]) {
-        dispatchObjectFunc48();
+        getController();
         cf::CBattleManager::getInstance()->evalBattleTarget(mActor);
     }
 }
@@ -572,11 +571,9 @@ static inline void faceMoveTarget(cf::CfObjectMove& move) {
     move.setPos(&move.mTarget[0]->mPrevPos);
 }
 
-// Battle-start gate for the walker: with no battle registered and the time
-// outside the flagged cutscene windows, validates the actor/talk state and
-// starts a battle (camera/art setup, party sight-line clamps) or runs the
-// non-talk fallback for other actor kinds.
-void cf::CfObjectImplWalker::dispatchObjectFunc52() {
+// The player asks to talk: outside of a battle and of the minutes around 6:00 and 18:00, starts the talk with the
+// selected NPC, or touches the selected point. During a talk it goes on to the next line.
+void cf::CfObjectImplWalker::onTalkRequested() {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if (bm->mActorList1.size() != 0) return;
     if (gmGameFlags & 0x1000000) {

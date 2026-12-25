@@ -157,7 +157,7 @@ int CScriptCode::dispatchCommand(IWorkEvent* pEvent, const char* pData, int doSe
                     if (entry->handler != NULL) {
                         r = entry->handler->WorkEvent1(&CScriptCode::sInstance->m_token, entry->key);
                     }
-                    CScriptCode::sInstance->field_0x1738 = (u32)entry;
+                    CScriptCode::sInstance->mLastEntry = entry;
                     return r;
                 }
             }

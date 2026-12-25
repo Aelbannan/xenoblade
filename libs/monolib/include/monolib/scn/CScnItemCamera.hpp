@@ -55,7 +55,7 @@ public:
         mFarZ = farZ;
         depthUp();
     }
-    f32 getDist() const { return mUnk1F4; }
+    f32 getDist() const { return mDist; }
     // Position of the last update.
     ml::CVec3* getPrevPos() { return mTransform.getPrevPos(); }
     ml::CMat34& getLocalMtx() { return mTransform.mLocalMat; }
@@ -87,16 +87,16 @@ public:
     u16 mViewportY;                              // 0x1D6 = 0
     u16 mViewportWidth;                          // 0x1D8 - from getRenderModeObj
     u16 mViewportHeight;                         // 0x1DA - from getRenderModeObj
-    u8 mUnk1DC;                                  // 0x1DC = 0
+    u8 mIsBuilt; // 0x1DC rebuild has run; never read
 
     u8 pad_1DD[3];                               // alignment
 
     f32 mFovY;                                   // 0x1E0 - vertical FOV
-    f32 mUnk1E4;                                 // 0x1E4 - E / tan(half FOV)
+    f32 mCotHalfFov; // 0x1E4 1 / tan(half the FOV)
     f32 mAspectRatio;                            // 0x1E8 - computed aspect ratio
     f32 mNearZ;                                  // 0x1EC
     f32 mFarZ;                                   // 0x1F0
-    f32 mUnk1F4;                                 // 0x1F4
+    f32 mDist; // 0x1F4 distance to the target
 
     CScnItemCameraSubObj mLocalPlanes[6];        // 0x1F8 - view volume, camera space
     CScnItemCameraSubObj mPlanes[6];             // 0x258 - view volume, world space

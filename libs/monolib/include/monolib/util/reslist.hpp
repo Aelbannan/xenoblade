@@ -44,7 +44,7 @@ public:
     _reslist_base() {
         mList = nullptr;
         mCapacity = 0;
-        unk1C = false;
+        mIsForeignList = false;
         mStartNodePtr = &mStartNode;
         mStartNodePtr->mNext = &mStartNode;
         mStartNodePtr->mPrev = mStartNodePtr;
@@ -53,7 +53,7 @@ public:
     virtual ~_reslist_base() {
         clearList();
 
-        if (unk1C == false) DELETE_ARRAY(mList);
+        if (mIsForeignList == false) DELETE_ARRAY(mList);
     }
 
     // Mark a node free again.
@@ -103,7 +103,7 @@ public:
 
     void destroyList() {
         clearList();
-        if (unk1C == false && mList != nullptr) {
+        if (mIsForeignList == false && mList != nullptr) {
             delete[] mList;
             mList = nullptr;
         }
@@ -115,7 +115,7 @@ public:
     _reslist_node<T> mStartNode; //0x8
     _reslist_node<T>* mList; //0x14
     int mCapacity; //0x18
-    bool unk1C; //0x1C
+    bool mIsForeignList; // 0x1C name-guess: mList is not deleted; never set
 };
 
 template <typename T>

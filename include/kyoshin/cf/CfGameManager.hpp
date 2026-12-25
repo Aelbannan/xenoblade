@@ -19,7 +19,6 @@ struct EffectRoot;
 class CScnNw4r;
 class CView;
 struct VoiceSource;
-class UnkClass_80186D20;
 class CfCamEventManager;
 struct CfResBuffer;
 class CtrlWork;
@@ -136,7 +135,7 @@ namespace cf{
         // Signed halfwords: quitScene reads them with lha (reset-to -1
         // sentinel), startEvent writes them through u16 casts.
         s16 mEventId;
-        s16 field_0x8A;
+        s16 mEventArg; // name-guess: second argument of startEvent; never read
         s32 mBattleUiFrames; // frames the battle screen has been idle (restoreBattleUi)
         cf::CfObjectMap* mMap;
         //between CObjectParam - CfObjectMove
@@ -144,8 +143,6 @@ namespace cf{
         //to CfObjectPc objects except pointing at the 4th vtable
         mtl::fixed_array<CfObjectMove*, 3> mPlayers;
         CfMapEffectManager* mMapEffects; // map-effect manager (releaseHandle on map change)
-        // opaque widget-list block torn down by func_80186664 (u8* ABI; the
-        // func_80186D20 helper also takes void*), so keep the member as u8*.
         CfMapObjList* mMapObjList;
         CtrlWork* mCtrlWork;
         CfResBuffer* mResBuffer;

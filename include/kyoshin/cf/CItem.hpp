@@ -66,8 +66,7 @@ extern CItemSlotSizeRange sItemSlotSizeRange[4];
 // sym@sda21). Retail bytes C2 B6 00 (UTF-8 pilcrow).
 extern char sItemSortNamePrefix[3];
 
-// Column-name string pointer mutated by func_80156350: the last character
-// of the pointed-to string is replaced with '1'.. per loop iteration.
+// Column name; the last character of the string is replaced with '1'.. per loop iteration.
 extern char* sItemSingleColumn;
 
 // ---------------------------------------------------------------------------

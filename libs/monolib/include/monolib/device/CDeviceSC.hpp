@@ -40,4 +40,4 @@ private:
 };
 
 // Whether the console language is Japanese.
-bool func_eu_8044A600();
+bool isLanguageJapanese();

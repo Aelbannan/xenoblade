@@ -83,8 +83,8 @@ namespace cf{
 
         void setFloatPair(float val);
         unsigned long testFlagBit10();
-        void setTargetFlag04();
-        void setTargetFlag08();
+        void requestNextTarget();
+        void requestPrevTarget();
         void setRequestParams(unsigned int a, unsigned int b, unsigned int c);
         bool issueRequest(unsigned int a, unsigned int b, unsigned int c);
         u32 fetchResult();

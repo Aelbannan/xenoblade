@@ -55,7 +55,7 @@ PadUpdateFunc CPadManager::initialize(mtl::ALLOC_HANDLE handle){
     sPadDataSlots[0]->mConfig.shortPressMaxFrames = SHORT_PRESS_MAX_FRAMES;
     sPadDataSlots[0]->mConfig.mLStickDeadzone = 0.15f;
     sPadDataSlots[0]->mConfig.mRStickDeadzone = 0.15f;
-    sPadDataSlots[0]->mConfig.unk0 = nullptr;
+    sPadDataSlots[0]->mConfig.mListeners = nullptr;
 
     sPadDataSlots[0]->mConnectCallback = nullptr;
 
@@ -384,10 +384,10 @@ void CPad::updateFlagValues(u32 buttonFlags){
         bit <<= 1;
     }
 
-    CPadData_UnkStruct2* node = sPadDataSlots[0]->mConfig.unk0;
+    CPadListener* node = sPadDataSlots[0]->mConfig.mListeners;
 
     while(node != nullptr){
-        node->UnkVirtualFunc1(this);
+        node->onPadUpdate(this);
         node = node->mNext;
     }
 }

@@ -117,9 +117,9 @@ void CErrorWii::errorHandler(u8 error, OSContext* ctx, u32 dsisr, u32 dar){
     spInstance->mContext.srr1 = ctx->srr1;
     spInstance->mContext.fpscr = ctx->fpscr;
 
-    spInstance->unk2F0 = error;
-    spInstance->unk2F4 = dsisr;
-    spInstance->unk2F8 = dar;
+    spInstance->mError = error;
+    spInstance->mDsisr = dsisr;
+    spInstance->mDar = dar;
 
     //Set the function to return to after handling exceptions
     ctx->srr0 = (u32)postExceptionCallback;

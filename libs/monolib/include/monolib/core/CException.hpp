@@ -73,8 +73,8 @@ public:
     float mAlpha;                //0x1F8
     s32 mAnimState;              //0x1FC
     IGameException* mException; //0x200
-    u32 unk204;                  //0x204
-    u32 unk208;                  //0x208
+    u32 mCallbackParam; // 0x204 passed to gameExceptionCB
+    u32 mStartState; // 0x208 name-guess: sExceptionState on login, always 0
     u32 mFrameCounter;           //0x20C
     u8 mFlag210;                 //0x210
     u8 pad211[3];                //0x211

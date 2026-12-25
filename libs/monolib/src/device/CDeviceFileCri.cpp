@@ -184,7 +184,7 @@ inline bool CDeviceFileCri::openFile() {
     }
 
     CDeviceFileJobReadDvd* job = getFirstJob();
-    job->unk210 = 1;
+    job->mIsStarted = 1;
     mADXFHandle = ADXF_OpenNw(job->mHandle->getReadPath(), 0);
     mState = 1;
     return true;

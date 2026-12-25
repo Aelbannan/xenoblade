@@ -266,7 +266,7 @@ void defaultTextCallback(void) {}
 // name-guess: the parser of parseTextTable.
 CmTextProc sCmTextParseState;
 // name-guess
-Unk805739F8 sCmTextCallbackTable;
+CmTextCallbackTable sCmTextCallbackTable;
 
 // name-guess: keywords of the script and their functions (ParseTextBuffer).
 TextKeyword sCmTextKeywords[6] = {

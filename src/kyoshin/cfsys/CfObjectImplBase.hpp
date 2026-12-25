@@ -29,15 +29,15 @@ public:
     virtual u32 getObjectFlags() { return mFlags; } // +0x3C
     // The weak copy that survives sits after its first caller, in pluginUi.
     virtual bool hasAnyFlags(u32 mask) { return (mFlags & mask) != 0; } // +0x40
-    virtual void dispatchObjectFunc19(const ml::CVec3* vec) { mObject->setPos(vec); } // +0x44
-    virtual ml::CVec3* dispatchObjectFunc23() { return mObject->getPosVector(); } // +0x48
-    virtual void dispatchObjectFuncC4(float value) { mObject->setRotY(value); } // +0x4C
-    virtual void dispatchObjectFunc31() { mObject->getRotY(); } // +0x50
+    virtual void setPos(const ml::CVec3* vec) { mObject->setPos(vec); } // +0x44
+    virtual ml::CVec3* getPosVector() { return mObject->getPosVector(); } // +0x48
+    virtual void setRotY(float value) { mObject->setRotY(value); } // +0x4C
+    virtual void getRotY() { mObject->getRotY(); } // +0x50
     virtual ml::CVec3* getMoveDelta() { return &mObject->mMoveDelta; } // +0x54
-    virtual void dispatchObjectFunc58() { mObject->getRunSpeed(); } // +0x58
-    virtual void dispatchObjectFunc56() { mObject->getHeight(); } // +0x5C
-    virtual void dispatchObjectFunc46(CActInput* arg) { mObject->setController(arg); } // +0x60
-    virtual void dispatchObjectFunc48() { mObject->getController(); } // +0x64
+    virtual void getRunSpeed() { mObject->getRunSpeed(); } // +0x58
+    virtual void getHeight() { mObject->getHeight(); } // +0x5C
+    virtual void setController(CActInput* arg) { mObject->setController(arg); } // +0x60
+    virtual void getController() { mObject->getController(); } // +0x64
     // name-guess: two sets of overloads, this one and clearObjectFlags. Their members are emitted in the order of
     // declaration, all other virtuals of the class in reverse.
     virtual ml::CMat34* getNodeMatrix(const char* name) { return mObject->findNodeMatrix(name); } // +0x68
@@ -53,7 +53,7 @@ public:
     virtual void dispatch204(u32 id) = 0; // +0x90
     virtual void gateEventCmd(u32 id) = 0; // +0x94
     virtual void gatePresent(u32 id) = 0; // +0x98
-    virtual void dispatchObjectFunc52() {} // +0x9C
+    virtual void onTalkRequested() {} // +0x9C
     virtual void initFields() = 0; // +0xA0
     virtual void updateState() = 0; // +0xA4
     virtual void noopA8(const ml::CVec3* vec) = 0; // +0xA8

@@ -36,14 +36,14 @@ namespace cf{
     u8 CfPadTask::sWpadDisconnectTimer;
     u32 CfPadTask::sWiimoteBattery;
     CfPadTask* CfPadTask::spInstance;
-    u32 CfPadTask::lbl_80666D3C;
+    u32 CfPadTask::sDetectedPadType;
     u32 CfPadTask::sMainPadType;
     float CfPadTask::sInputDisableTimer;
     float CfPadTask::sButtonDisableTimer;
     WPADInfo CfPadTask::sWpadInfo;
 
     CfPadTask::~CfPadTask(){
-        lbl_80666D3C = PAD_TYPE_NONE;
+        sDetectedPadType = PAD_TYPE_NONE;
         sMainPadType = PAD_TYPE_NONE;
         CLibHbm::removeCallback(this);
     }
@@ -276,12 +276,12 @@ void CfPadTask::setButtonDisableTime(float f1) {
                 }
 
             if(mainPad->mPadType >= PAD_TYPE_FS && mainPad->mPadType <= PAD_TYPE_CLASSIC){
-                lbl_80666D3C = mainPad->mPadType;
+                sDetectedPadType = mainPad->mPadType;
             }else{
-                lbl_80666D3C = PAD_TYPE_NONE;
+                sDetectedPadType = PAD_TYPE_NONE;
             }
-        }else if(!flag24 && (sMainPadType >= PAD_TYPE_FS && sMainPadType <= PAD_TYPE_CLASSIC) && lbl_80666D3C == PAD_TYPE_NONE){
-            lbl_80666D3C = sMainPadType;
+        }else if(!flag24 && (sMainPadType >= PAD_TYPE_FS && sMainPadType <= PAD_TYPE_CLASSIC) && sDetectedPadType == PAD_TYPE_NONE){
+            sDetectedPadType = sMainPadType;
         }
 
         bool anyPadActive = false;

@@ -2949,11 +2949,20 @@ void CItemBoxGrid::HandleConfirmBtn() {
                     mCur07.SetVisible(0);
                     mSysWinChoice = 1;
                 } else {
-                    u32 kind = mTabCategories[mTabIndex];
-                    if (kind >= 2 && kind <= 9) {
+                    switch (mTabCategories[mTabIndex]) {
+                    case CItemBoxGridFull::ITEM_BOX_CATEGORY_WEAPON:
+                    case CItemBoxGridFull::ITEM_BOX_CATEGORY_CRYSTAL:
+                    case CItemBoxGridFull::ITEM_BOX_CATEGORY_HEAD:
+                    case CItemBoxGridFull::ITEM_BOX_CATEGORY_BODY:
+                    case CItemBoxGridFull::ITEM_BOX_CATEGORY_ARM:
+                    case CItemBoxGridFull::ITEM_BOX_CATEGORY_WAIST:
+                    case CItemBoxGridFull::ITEM_BOX_CATEGORY_LEGG:
+                    case CItemBoxGridFull::ITEM_BOX_CATEGORY_9:
                         mNumSelect.SetArrowVisible(0);
-                    } else {
+                        break;
+                    default:
                         mNumSelect.SetArrowVisible(1);
+                        break;
                     }
                     mNumSelect.Open();
                     mState = ITEM_GRID_STATE_SELL_OPENING;

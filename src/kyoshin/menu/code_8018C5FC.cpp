@@ -18,7 +18,7 @@ static inline bool PartyGaugeLocked() {
 
 namespace cf {
 
-inline s32 UnkClass_8018C5FC::setGauge(s32 newVal) {
+inline s32 CPartyGauge::setGauge(s32 newVal) {
     if (PartyGaugeLocked()) return gaugeValue;
 
     s32 oldVal = gaugeValue;
@@ -42,7 +42,7 @@ inline s32 UnkClass_8018C5FC::setGauge(s32 newVal) {
     return gaugeValue;
 }
 
-UnkClass_8018C5FC::UnkClass_8018C5FC() : gaugeValue(0) {
+CPartyGauge::CPartyGauge() : gaugeValue(0) {
     tickAccum = 0.0f;
 }
 
@@ -62,7 +62,7 @@ static bool hasPartyGaugeHold() {
 // Timer-based counter decrement: decreases the party gauge over time.
 // When the timer elapses and there are no active battles, the counter
 // decrements by 1 (if a qualifying party member is present) or by 2.
-void UnkClass_8018C5FC::tickDecay() {
+void CPartyGauge::tickDecay() {
     if (PartyGaugeLocked()) return;
     if (cf::CfGameManager::isSceneLoading()) return;
     if (gmGameFlags & 0xafa40000) return;
@@ -88,12 +88,12 @@ void UnkClass_8018C5FC::tickDecay() {
 }
 
 // Adds to the party gauge, which stays between 0 and 300; returns the new value.
-s32 UnkClass_8018C5FC::addClamped(s32 delta) {
+s32 CPartyGauge::addClamped(s32 delta) {
     return setGauge(gaugeValue + delta);
 }
 
 // Sets the party gauge.
-s32 UnkClass_8018C5FC::setClamped(s32 val) {
+s32 CPartyGauge::setClamped(s32 val) {
     return setGauge(val);
 }
 

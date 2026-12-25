@@ -32,8 +32,8 @@ public:
     void* mCacheData;      // 0x4D0 (opaque file/resource cache blob; written from void* data param)
     u32 mCacheLength;      // 0x4D4
     u32 mRefCount;         // 0x4D8
-    u32 mFlags4DC;         // 0x4DC
-    u8 unk4E0;             // 0x4E0
-    s16 unk4E2;            // 0x4E2
-    s16 unk4E4;            // 0x4E4
+    u32 mRsrcFlags; // 0x4DC 1 no data, 2 file set, 8 ends with the last reference
+    u8 mHasFullPath; // 0x4E0 isSameName compares the whole path, else the file name
+    s16 mReleaseTimer; // 0x4E2 name-guess: frames until destruct; never started
+    s16 unk4E4; // 0x4E4 only cleared
 };

@@ -26,8 +26,8 @@ u16 gCfTFallbackMinuteTable[6] = {30, 30, 30, 30, 0, 0};
 
 float getPlayClockRate() { return gCfTPlayRate; }
 
-void func_80069EA8(int param) {
-    if (param != 0) {
+void setPlayClockPal(int isPal) {
+    if (isPal != 0) {
         unsigned char val = visionSharedStateFlags;
         float rate = 1.2f;
         val |= 0x02;

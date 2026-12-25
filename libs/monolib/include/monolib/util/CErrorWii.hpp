@@ -39,9 +39,9 @@ private:
     mtl::fixed_vector<IErrorWii*, 8> mCallbackList; //0x0
     u8 unk24[4]; //part of previous class?
     OSContext mContext; //0x28
-    u16 unk2F0;
-    u32 unk2F4;
-    u32 unk2F8;
+    u16 mError; // 0x2F0 parameters of the exception handler
+    u32 mDsisr; // 0x2F4
+    u32 mDar; // 0x2F8
 
     static CErrorWii* spInstance;
     static bool sPowerCallbackCalled;

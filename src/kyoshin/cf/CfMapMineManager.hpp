@@ -30,7 +30,7 @@ class CScn;
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
-class UnkClass_805764CC;
+class CfObjectManager;
 struct CfSpawnRecord;
 
 extern u16 gmMapId;                 // sbss: current area id

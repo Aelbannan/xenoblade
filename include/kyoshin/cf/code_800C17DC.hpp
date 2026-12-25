@@ -4,14 +4,14 @@
 #include "kyoshin/code_800AA008.hpp"
 
 // name-guess: the functions that dispatchTextCallbacks calls. One of them can set continueFlag to be called again.
-struct Unk805739F8 {
-    Unk805739F8() : activeIndex(0), continueFlag(0) {}
+struct CmTextCallbackTable {
+    CmTextCallbackTable() : activeIndex(0), continueFlag(0) {}
 
     void (*fns[8])(void);   // 0x00 - 0x1F  callback pointers
     u32 activeIndex;        // 0x20  active slot index
     u8 continueFlag;        // 0x24  continue flag
 };
-extern Unk805739F8 sCmTextCallbackTable;
+extern CmTextCallbackTable sCmTextCallbackTable;
 
 // A file of the table: the hash of its path, the number given with it and its place in the order of reading.
 struct TextEntry {

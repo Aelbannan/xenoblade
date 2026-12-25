@@ -19,7 +19,7 @@ struct ExtendedTexObj {
     void blitViewRect(GXBool mipmap, GXBool clear);
 
     GXTexObj mTexObj; // +0x00 (GXInitTexObj target)
-    u32 mField20;   // +0x20 (image pointer)
-    u32 mField24;   // +0x24 (buffer size)
-    u32 mField28;   // +0x28 (allocation cursor snapshot)
+    u8* mImage;     // +0x20
+    u32 mImageSize; // +0x24
+    u32 mPrevCursor; // +0x28 allocation cursor before this buffer
 };

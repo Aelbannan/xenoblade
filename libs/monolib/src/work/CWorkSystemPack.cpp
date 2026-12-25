@@ -203,13 +203,12 @@ bool CWorkSystemPack::arePacksLoaded() {
     return true;
 }
 
-// Login gate: walk the circular pack-item list (head at +0x1E8, nodes link
-// via +0, data pointer at +8) and require every item's field_0x2C == 2.
+// Whether every arc file has been read.
 bool CWorkSystemPack::areArcsReady() {
     CWorkSystemPack* sys = sWorkSystemPackInstance;
     if (sys == 0) return false;
     for (ArcItemList::iterator it = sys->mArcList.begin(); it != sys->mArcList.end(); it++) {
-        if ((*it)->unk2C != 2) return false;
+        if ((*it)->mLoadState != 2) return false;
     }
     return true;
 }
@@ -237,7 +236,7 @@ bool CWorkSystemPack::wkStandbyLogin() {
     ArcItemListNode* node = sentinel->mNext;
     while (node != sentinel) {
         CArcItem* item = node->mItem;
-        if (item->unk2C != 2) {
+        if (item->mLoadState != 2) {
             item->updateLoadState();
             return false;
         }
@@ -552,7 +551,7 @@ bool CPackItem::calculatePackFileHash(const char* filename){
 CArcItem::CArcItem(const char* pFilename) :
 mBaseName(),
 mFileHandle(nullptr),
-unk2C(0),
+mLoadState(0),
 mFileReadFailed(0),
 mFilePath(pFilename),
 mFileBuffer(nullptr){
@@ -574,10 +573,10 @@ CArcItem::~CArcItem() {
 }
 
 void CArcItem::updateLoadState(){
-    if(unk2C == 0){
+    if(mLoadState == 0){
         //Won't match with ||. Why do it like this?
-        if(mFileReadFailed != 0) unk2C = 2;
-        else if(mFileBuffer != nullptr) unk2C = 2;
+        if(mFileReadFailed != 0) mLoadState = 2;
+        else if(mFileBuffer != nullptr) mLoadState = 2;
     }
 }
 

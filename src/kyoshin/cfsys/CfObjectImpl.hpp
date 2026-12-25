@@ -169,7 +169,7 @@ public:
     virtual void driveTransition(CActParamAnim* src, u32 kind, const CActParamRec* rec, u32 chainId, u32 extra); // +0x28
     virtual void sweepReposition();                  // +0x78
     virtual void resetStateDriver();                 // +0x7C
-    virtual void dispatchObjectFunc52();             // +0x9C
+    virtual void onTalkRequested();             // +0x9C
     // New slots (name-guess), in declaration order.
     virtual void tryStartBattle();                   // +0x100
     virtual void rebindHandler(u32 id);       // +0x70

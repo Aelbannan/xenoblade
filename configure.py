@@ -505,7 +505,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CtrlMoveEne.cpp"),
             Object(Matching, "kyoshin/cf/CtrlNpc.cpp"),
             Object(Matching, "kyoshin/cf/CtrlPad.cpp"),
-            Object(NonMatching, "kyoshin/cf/CtrlPc.cpp"),
+            Object(Matching, "kyoshin/cf/CtrlPc.cpp"),
             Object(Matching, "kyoshin/cf/CtrlRemote.cpp"),
             Object(Matching, "kyoshin/cf/code_8009D2CC.cpp"),
             Object(Matching, "kyoshin/cf/CtrlObjectParam.cpp"),
@@ -646,7 +646,7 @@ config.libs = [
             # and the link copy needs no renames.
             Object(Matching, "kyoshin/CBgTex.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CTitleAHelp.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/CItemBoxGrid.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
+            Object(Matching, "kyoshin/CItemBoxGrid.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CCur.cpp",
                    extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CSortMenu.cpp",

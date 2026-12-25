@@ -99,15 +99,15 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
     u32 packed = this->mMapId;
     if (packed != 0) {
         ml::FixStr<64> buf;
-        int field1 = Tok_GetParam1(packed);
-        int field2 = Tok_GetParam2(packed);
+        int mapId = Tok_GetParam1(packed);
+        int areaId = Tok_GetParam2(packed);
         formatToken(buf, packed, 1, 0);
         buf += ".lod";
         int size = CDeviceFile::getFileSize(buf.c_str(), 1);
         if (size > 0) {
             u32 rounded = (size + 0x7FF) & ~0x7FF;
             ResInfoEntry* res = CfRes::tryGetMapLodEntry();
-            if (res->mInfo->isResource(res, packToken08(field1, field2)) != 0 && KyoshinHeap::getLodBuffer() != 0) {
+            if (res->mInfo->isResource(res, packToken08(mapId, areaId)) != 0 && KyoshinHeap::getLodBuffer() != 0) {
                 this->mLodData = KyoshinHeap::getLodBuffer();
                 this->mHasLod = 1;
             } else {
@@ -119,7 +119,7 @@ int cf::CfObjectMap::resolveResource(u32 a, u32 b) {
                 res->mEventId = 0;
                 res->field_0x20 = 0;
                 this->mLodData = KyoshinHeap::allocLodBuffer(rounded);
-                if (CfRes::tryLoadMapLod((u32)this->mLodData, field1, field2, 4) != 0) {
+                if (CfRes::tryLoadMapLod((u32)this->mLodData, mapId, areaId, 4) != 0) {
                     this->mHasLod = 1;
                 }
             }
@@ -140,8 +140,8 @@ void cf::CfObjectMap::updateEvents() {
     ResInfoEntry* resB = CfRes::tryGetMapEntry();
     ResInfoEntry* resC = CfRes::tryGetMapIdEntry();
     u32 packed = this->mMapId;
-    u32 field1 = Tok_GetParam1(packed);
-    u32 field2 = Tok_GetParam2(packed);
+    u32 mapId = Tok_GetParam1(packed);
+    u32 areaId = Tok_GetParam2(packed);
 
     if ((resB->mFlags & 0x10) != 0) {
         // Unpack the files of the map archive, once it has been read.
@@ -185,7 +185,7 @@ void cf::CfObjectMap::updateEvents() {
             }
             resB->mFlags &= ~0x10;
             if (this->mIdData == 0) {
-                CfRes::tryLoadMapId(field1, field2, 3);
+                CfRes::tryLoadMapId(mapId, areaId, 3);
             }
         }
         return;

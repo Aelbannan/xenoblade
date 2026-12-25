@@ -136,7 +136,7 @@ void CMenuBattleEnd::advanceQueue() {
     mState = 1;
 
     for (u8 i = 0; i < 4; i++) {
-        UnkBattleEntry* e = &mEntries[i];
+        BattleEndEntry* e = &mEntries[i];
         if (e->flag == 0) continue;
 
         switch (e->flag) {
@@ -171,7 +171,7 @@ void CMenuBattleEnd::advanceQueue() {
 
 // Queues a request; there is room for four.
 void CMenuBattleEnd::queueEntry(u8 flag, u32 param) {
-    UnkBattleEntry packed[4];
+    BattleEndEntry packed[4];
     u8 count = 0;
 
     for (int i = 0; i < 4; i++) {
@@ -193,7 +193,7 @@ void CMenuBattleEnd::queueEntry(u8 flag, u32 param) {
                 mEntries[i].param = packed[i].param;
             }
         }
-        UnkBattleEntry& ap = mEntries[count];
+        BattleEndEntry& ap = mEntries[count];
         ap.flag = flag;
         ap.param = param;
     }

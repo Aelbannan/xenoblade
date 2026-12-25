@@ -17,7 +17,7 @@ struct CfMoveReqParam {
     u16 mFrame;                   // 0x08 frame it fires at, 0 = the end of the animation
     u8 mMode;
     u8 mEffectFlags; // 0x0B flags of the effect (CCharEffect::registerSlot)
-    f32 field_C_f;                // 0x0c (float-loaded)
+    f32 mValue;                   // 0x0C name-guess: weapon effects (modes 6, 7): 0 none, 2 also ends or restarts effects 0xA, 0xB
     Vec mPos;                     // 0x10 contact point of a ground probe, local to the node below
     char mName[8];                // 0x1c node name (empty = the model's own matrix), number or command word
 

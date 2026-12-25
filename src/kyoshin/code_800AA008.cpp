@@ -154,9 +154,9 @@ int formatToken(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag)
     if (packed == 0) return 0;
 
     u32 id = packed >> 27;
-    u32 field1 = Tok_GetParam1(packed);
-    u32 field2 = Tok_GetParam2(packed);
-    u32 field3 = Tok_GetParam3(packed);
+    u32 param1 = Tok_GetParam1(packed);
+    u32 param2 = Tok_GetParam2(packed);
+    u32 param3 = Tok_GetParam3(packed);
 
     const FormatEntry* entry = &sTokFormatTable[id];
     u32 idx = id;
@@ -169,7 +169,7 @@ int formatToken(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag)
 
             buf += entry->name;
 
-            appendTokenText(buf, entry->formatType, field1, field2, field3);
+            appendTokenText(buf, entry->formatType, param1, param2, param3);
 
             if (suffixFlag != 0) {
                 if (id == 1 || id == 0x1D) {

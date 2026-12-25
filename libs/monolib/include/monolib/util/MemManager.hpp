@@ -174,7 +174,7 @@ namespace mtl {
 
         static bool lbl_80667E54;
         static bool lbl_80665E38;
-        static bool lbl_80665E39;        
+        static bool sMemInitFlag;        
         static bool sIsOptimalAlloc;
     };
 

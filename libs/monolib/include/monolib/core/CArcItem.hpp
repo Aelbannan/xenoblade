@@ -16,7 +16,7 @@ public:
 
     ml::FixStr<32> mBaseName;
     CFileHandle* mFileHandle;
-    int unk2C;
+    int mLoadState; // 0 loading, 2 loaded or failed
     u8 mFileReadFailed;
     const char* mFilePath;
     void* mFileBuffer; //loaded file buffer (written from CFileHandle::getData() void*)

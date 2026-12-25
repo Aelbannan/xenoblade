@@ -12,7 +12,7 @@
 
 //Forward declarations
 struct CPad;
-struct CPadData_UnkStruct2;
+struct CPadListener;
 
 typedef void (*PadUpdateFunc)();
 typedef void (*PadConnectFunc)(s32 chan, s32 result);
@@ -121,16 +121,16 @@ struct PadButtonMapping {
     u32 customValue;
 };
 
-//unused?
-struct CPadData_UnkStruct2{
-    CPadData_UnkStruct2* mNext;
+// name-guess: told after every update of a pad; none exists in the game.
+struct CPadListener{
+    CPadListener* mNext;
     u8 unk4[0x20];
 
-    virtual void UnkVirtualFunc1(CPad* pPad);
+    virtual void onPadUpdate(CPad* pPad);
 };
 
 struct CPadConfig{
-    CPadData_UnkStruct2* unk0;
+    CPadListener* mListeners; //0x0
     //Minimum number of frames before allowing turbo inputs (10 by default)
     int turboHoldTimerThreshold; //0x4
     //Number of frames between turbo inputs (3 by default)

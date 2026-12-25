@@ -17,9 +17,9 @@ CRsrcData::CRsrcData(const char* pName, CWorkThread* pParent) : CWorkThread(pNam
     mCacheData = nullptr;
     mCacheLength = 0;
     mRefCount = 0;
-    mFlags4DC = 0;
-    unk4E0 = 0;
-    unk4E2 = 0;
+    mRsrcFlags = 0;
+    mHasFullPath = 0;
+    mReleaseTimer = 0;
     unk4E4 = 0;
     mType = CWorkThread::THREAD_CRSRCDATA;
 }
@@ -72,16 +72,16 @@ void CRsrcData::setRsrcFile(const char* name, void* path, void* data, u32 length
         strcpy(mAltPath, filePtr);
     }
 
-    unk4E0 = flag;
+    mHasFullPath = flag;
     mPathLength = strlen(static_cast<const char*>(path));
     strcpy(mPath, static_cast<const char*>(path));
 
     mCacheData = data;
     mCacheLength = length;
     mRefCount = 0;
-    mFlags4DC |= 2;
+    mRsrcFlags |= 2;
     if (data == nullptr) {
-        mFlags4DC |= 1;
+        mRsrcFlags |= 1;
     }
 }
 
@@ -94,7 +94,7 @@ void CRsrcData::build(void* pParent, const char* name, void* path, void* data, u
 int CRsrcData::isSameName(const char* name) const {
     int cmp;
 
-    if (unk4E0 != 0) {
+    if (mHasFullPath != 0) {
         cmp = strcmp(mAltPath, name);
         return cmp == 0;
     }
@@ -104,23 +104,23 @@ int CRsrcData::isSameName(const char* name) const {
 }
 
 void CRsrcData::wkUpdate() {
-    s16 t = unk4E2;
+    s16 t = mReleaseTimer;
 
     if (t == 0) {
         return;
     }
 
     t = t - 1;
-    unk4E2 = t;
+    mReleaseTimer = t;
     if (t > 0) {
         return;
     }
 
-    destruct((mFlags4DC >> 3) & 1);
+    destruct((mRsrcFlags >> 3) & 1);
 }
 
 bool CRsrcData::wkStandbyLogin() {
-    if (!hasChild(this) && (mFlags4DC & 2) != 0) {
+    if (!hasChild(this) && (mRsrcFlags & 2) != 0) {
         return CWorkThread::wkStandbyLogin();
     }
 
@@ -128,7 +128,7 @@ bool CRsrcData::wkStandbyLogin() {
 }
 
 bool CRsrcData::wkStandbyLogout() {
-    if (!hasChild(this) && (((mFlags4DC & 2) != 0 && mRefCount == 0) || (mFlags4DC & 1) != 0)) {
+    if (!hasChild(this) && (((mRsrcFlags & 2) != 0 && mRefCount == 0) || (mRsrcFlags & 1) != 0)) {
         return CWorkThread::wkStandbyLogout();
     }
 

@@ -81,13 +81,13 @@ ExtendedTexObj* CScnTexWorkMan::allocBuffer(u16 w, u16 h, u32 fmt) {
 }
 
 // Release path: while the busy counter is clear, if the object matches the
-// last allocated work object, publish its +0x28 word into the allocation
-// cursor; then delete the object when non-null (retail tail-calls
+// last allocated work object, the allocation cursor goes back to where it was before
+// it; then delete the object when non-null (retail tail-calls
 // ~ExtendedTexObj). The pool state is static: this is unused.
 void CScnTexWorkMan::release(ExtendedTexObj* obj) {
     if (sScnTexWorkBusyCount != 0) return;
     if (sTexWorkLastObject == obj) {
-        sTexWorkAllocCursor = obj->mField28;
+        sTexWorkAllocCursor = obj->mPrevCursor;
     }
     if (obj != 0) {
         delete obj;

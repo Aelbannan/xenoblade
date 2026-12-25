@@ -10,7 +10,7 @@ mtl::ALLOC_HANDLE mtl::MemManager::sHandleMEM1 = INVALID_HANDLE;
 mtl::ALLOC_HANDLE mtl::MemManager::sHandleMEM2 = INVALID_HANDLE;
 bool mtl::MemManager::lbl_80665E38 = true;
 
-bool mtl::MemManager::lbl_80665E39 = true;
+bool mtl::MemManager::sMemInitFlag = true;
 u32 mtl::MemManager::MemRegion::sMaxSizeMEM1 = OS_MEM_MB_TO_B(6);
 
 mtl::RawArray<mtl::MemManager::MemRegion, mtl::MAX_ALLOC_REGION> mtl::MemManager::sRegionArray;
@@ -451,7 +451,7 @@ and creates the main program regions in MEM1 and MEM2.
 */
 void MemManager::initialize() {
     sRegionUniqueId = 0;
-    lbl_80665E39 = true;
+    sMemInitFlag = true;
     //Initialize the memory region array entries
     sRegionArray.initialize();
 
@@ -966,7 +966,7 @@ u16 MemManager::calculateCrc(const void* data, u32 len) {
 }
 
 void MemManager::setMemInitFlag(bool value) {
-    lbl_80665E39 = value;
+    sMemInitFlag = value;
 }
 
 /*

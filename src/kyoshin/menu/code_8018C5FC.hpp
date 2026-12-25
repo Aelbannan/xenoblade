@@ -6,9 +6,9 @@
 namespace cf {
 
 // The points of the party gauge, 0 to 300, and the time until they fall again.
-class UnkClass_8018C5FC {
+class CPartyGauge {
 public:
-    UnkClass_8018C5FC();
+    CPartyGauge();
 
     void tickDecay();
     s32 addClamped(s32 delta);

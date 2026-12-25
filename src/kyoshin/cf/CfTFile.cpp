@@ -65,14 +65,14 @@ int cf::CfTFile::loadEventArchive(u32 param) {
 
     // Decode the token's upper fields; the format path consumes them as
     // varargs, while the token formatter takes its own hard-coded flags.
-    u32 field1 = Tok_GetParam1(param);
-    u32 field2 = Tok_GetParam2(param);
+    u32 mapId = Tok_GetParam1(param);
+    u32 areaId = Tok_GetParam2(param);
 
     ml::FixStr<64> buf(true);
     if (Tok_GetParam3(param) != 0) {
         formatToken(buf, param, 1, 1);
     } else {
-        buf.format("script/%02d%02d.t", field1, field2);
+        buf.format("script/%02d%02d.t", mapId, areaId);
     }
 
     if (CDeviceFile::getFileSize(buf.mString, 1) < 0) {

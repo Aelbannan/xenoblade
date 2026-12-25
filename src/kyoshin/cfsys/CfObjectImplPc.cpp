@@ -333,7 +333,7 @@ void cf::CfObjectImplPc::sweepMoveEffects()
 
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x80000002, 0);
-    ml::CVec3* startPos = dispatchObjectFunc23();
+    ml::CVec3* startPos = getPosVector();
     holder.get()->sortEntriesByDistance(startPos);
     if (holder.get()->mObjList.mCount != 0) {
         // Non-empty list: reset iteration (holder passed directly), publish
@@ -933,7 +933,7 @@ void cf::CfObjectImplPc::sweepReposition()
     {
         CfEnumListHolder holder;
         holder.get()->startEnumObjects(0x80000002, 0);
-        ml::CVec3* startPos = dispatchObjectFunc23();
+        ml::CVec3* startPos = getPosVector();
         holder.get()->sortEntriesByDistance(startPos);
         u32 i = 0;
         while (i < holder.get()->mObjList.mCount) {

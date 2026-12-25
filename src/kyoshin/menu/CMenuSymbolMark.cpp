@@ -489,8 +489,8 @@ void CMenuSymbolMark::Init() {
     if (mMarkerFP == nullptr) {
         return;
     }
-    mUnkClass.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x5400, "CMenuSymbolMark", 0);
-    CLayoutRegionScope regionGuard(&mUnkClass);
+    mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x5400, "CMenuSymbolMark", 0);
+    CLayoutRegionScope regionGuard(&mMemRegion);
     for (u8 i = 0; i < 16; i++) {
         SymbolMarkEntry& entry = mEntries[i];
         buildLayout(&entry.layout, CUICfManager::getArcResourceAccessor(), "mf70_cf10_tagicon.brlyt");
@@ -499,7 +499,7 @@ void CMenuSymbolMark::Init() {
     }
     mInitialized = true;
     mScn->addRenderCB(this, 7, 0);
-    mUnkClass.validateHeap();
+    mMemRegion.validateHeap();
     mRenderItem = new (CWorkThreadSystem::getWorkMem()) CArrow3D;
     mRenderItem->Regist(static_cast<CProcess*>(GetParent()), false);
 }
@@ -518,7 +518,7 @@ void CMenuSymbolMark::Term() {
             entry.layout = nullptr;
         }
     }
-    mUnkClass.deleteRegion();
+    mMemRegion.deleteRegion();
     sInstance = nullptr;
 }
 

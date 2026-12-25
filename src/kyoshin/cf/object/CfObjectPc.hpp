@@ -50,7 +50,7 @@ namespace cf {
         virtual void gainExpApSp(u32 a, u32 b, u32 c);  //0x1F4
         virtual void loadArtsSet();                    //0x32C
         virtual void loadAttackSet();                    //0x330
-        virtual void UnkVirtualFunc173();                    //0x348
+        virtual void onStatsUpdate();                    //0x348
         virtual void updateRecasts(float f1);              //0x354
         virtual int levelUp();                     //0x35C
 

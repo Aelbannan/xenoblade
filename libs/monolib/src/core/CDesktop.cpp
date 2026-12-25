@@ -18,7 +18,7 @@ bool CDesktop::sIconInitialized;
 
 // WorkEvent3 payload (event id at +0x00; 0x15 = camera select).
 struct CWorkEvent3Param {
-    s32 field_0;   // +0x00 event id
+    s32 mEvent;   // +0x00 event id
 };
 
 CDesktop::CDesktop(const char* pName, CWorkThread* pParent) :
@@ -175,7 +175,7 @@ bool CDesktop::OnFileEvent(CEventFile* pFile){
 
 bool CDesktop::WorkEvent3(void* pThing){
     CWorkEvent3Param* pParam = (CWorkEvent3Param*)pThing;
-    if(pParam->field_0 == 0x15){
+    if(pParam->mEvent == 0x15){
         CProc* proc = getCurrentProc();
         if(proc != nullptr){
             return proc->WorkEvent3(pThing);

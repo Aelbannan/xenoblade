@@ -51,7 +51,7 @@ inline CDeviceFontLayer* CDeviceFont::findLayer(CFontLayer* owner) {
 CDeviceFont::CDeviceFont(const char* pName, CWorkThread* pParent)
     : CDeviceBase(pName, pParent, 0x200) {
     mFontLayer = 0;
-    field_0x1EC = 0;
+    mFontState = 0;
     spDeviceFont = this;
     mInfoList.reserve(mAllocHandle, 8);
     sDeviceFontInitCount = 0;
@@ -195,13 +195,13 @@ void CDeviceFont::replayQueue(CFontLayer* owner, int flush) {
     layer->replayQueue(flush);
 }
 
-// Adds a font from font file data; wkUpdate then sets it up (field_0x1EC = 2).
+// Adds a font from font file data; wkUpdate then sets it up (mFontState = 2).
 u32 CDeviceFont::createFontInfo(u32 id, void* pData) {
     if (spDeviceFont == 0) return 0;
 
     IDeviceFontInfo* info = CDeviceFontInfoExt::create(id, pData);
     spDeviceFont->mInfoList.push_back(info);
-    spDeviceFont->field_0x1EC = 2;
+    spDeviceFont->mFontState = 2;
     return 1;
 }
 
@@ -220,16 +220,16 @@ void CDeviceFont::wkUpdate() {
         }
     }
 
-    switch (field_0x1EC) {
+    switch (mFontState) {
     case 0:
         if (CDeviceFile::getInstance() != nullptr && CDeviceFile::isInitialized()) {
             CDeviceFontLoader* loader = CDeviceFontLoader::create("CDeviceFontLoader", this);
-            if (func_eu_8044A600()) {
+            if (isLanguageJapanese()) {
                 loader->setFontPath(1, sMenuFontPath);
             } else {
                 loader->setFontPath(1, sEuFontPath);
             }
-            field_0x1EC = 1;
+            mFontState = 1;
         }
         break;
     case 2:
@@ -240,7 +240,7 @@ void CDeviceFont::wkUpdate() {
                     break;
                 }
             }
-            field_0x1EC = 3;
+            mFontState = 3;
         }
         break;
     }

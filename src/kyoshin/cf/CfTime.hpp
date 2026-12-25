@@ -49,7 +49,8 @@ extern const float gCfTFrameRate;
 
 // The play clock and the timer of the file event (CfTime.cpp).
 float getPlayClockRate();
-void func_80069EA8(int param);
+// name-guess: PAL runs at 50 frames, so the clock goes 1.2 times as fast.
+void setPlayClockPal(int isPal);
 bool isTvPal();
 u16 getPlayClock(u16* hour, u16* minute);
 bool isDayTime();

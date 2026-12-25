@@ -90,14 +90,14 @@ void loadMapDispRange() {
     sCurNpcReleaseRSq = sNpcReleaseR * sNpcReleaseR;
 }
 
-inline UnkClass_805764CC* UnkClass_805764CC::getInstance() {
-    static UnkClass_805764CC instance;
+inline CfObjectManager* CfObjectManager::getInstance() {
+    static CfObjectManager instance;
     return &instance;
 }
 
 // The only object manager.
-UnkClass_805764CC* getInstance() {
-    return UnkClass_805764CC::getInstance();
+CfObjectManager* getInstance() {
+    return CfObjectManager::getInstance();
 }
 
 // Inlining is off in four parts of this file: in them the original calls every inline and template function, and
@@ -108,7 +108,7 @@ void allocFactoryPool(reslist<cf::CfObject*>* list, unsigned long count) {
     list->reserve(cf::CfRes::getAllocHandle(), count);
 }
 
-UnkClass_805764CC::UnkClass_805764CC()
+CfObjectManager::CfObjectManager()
     : mPopManager(0), mMapItemManager(nullptr), mValueItemManager(nullptr), mMapMineManager(0) {
     mGimmickGlobal = 0;
     mHikariItemManager = 0;
@@ -118,10 +118,10 @@ UnkClass_805764CC::UnkClass_805764CC()
     gEventSequenceFlags.clear();
 }
 
-UnkClass_805764CC::~UnkClass_805764CC() {
+CfObjectManager::~CfObjectManager() {
 }
 
-void UnkClass_805764CC::ensureFactoryPool() {
+void CfObjectManager::ensureFactoryPool() {
     if (mFactoryEvents.capacity() == 0) {
         mFactoryEvents.reserve(cf::CfRes::getAllocHandle(), 4);
     }
@@ -129,7 +129,7 @@ void UnkClass_805764CC::ensureFactoryPool() {
 
 // Allocate the lists and create the managers for items, mines and enemy groups, then tell every registered
 // listener.
-void UnkClass_805764CC::initManager() {
+void CfObjectManager::initManager() {
     allocFactoryPool(&mObjList, 0x2be);
     allocFactoryPool(&mMapList, 2);
     allocFactoryPool(&mPcList, 9);
@@ -174,7 +174,7 @@ void UnkClass_805764CC::initManager() {
 void factoryListDtor(reslist<cf::CfObject*>* list) { list->destroy(); }
 
 // Undo initManager: delete the managers, remove all objects, free the lists and tell every listener.
-void UnkClass_805764CC::termManager() {
+void CfObjectManager::termManager() {
     if (mMapMineManager != 0) {
         delete mMapMineManager;
         mMapMineManager = 0;
@@ -234,7 +234,7 @@ void UnkClass_805764CC::termManager() {
 }
 
 // Remove all objects and clear every list.
-void UnkClass_805764CC::removeAllObjects() {
+void CfObjectManager::removeAllObjects() {
     removeByKind(0x10000 - 0x201);
     removeByKind(-1);
     clearReslistLinks(&mFoundAreas);
@@ -258,13 +258,13 @@ void UnkClass_805764CC::removeAllObjects() {
     }
 }
 
-void UnkClass_805764CC::clearTbox() {
+void CfObjectManager::clearTbox() {
     clearTboxInfoList();
     removeByKind(0x100);
 }
 
 // Reset the display range and the managers.
-void UnkClass_805764CC::resetManagers() {
+void CfObjectManager::resetManagers() {
     sPopWaitTime = 0.0f;
     if (mPopManager != 0) {
         mPopManager->release();
@@ -303,7 +303,7 @@ s32 gflagGateMask8() {
 
 // Turns the map and value item managers' hikari items on or off.
 void gmSetMapItemEnable(u32 enable) {
-    UnkClass_805764CC* obj = getInstance();
+    CfObjectManager* obj = getInstance();
     if (obj->mMapItemManager != nullptr) {
         obj->mMapItemManager->setItemEnable(enable);
     }
@@ -314,7 +314,7 @@ void gmSetMapItemEnable(u32 enable) {
 
 // Once per frame: load the enemy groups again when resources or the scene ask for it, otherwise update the
 // managers for gimmicks, items, mines and enemy groups.
-void UnkClass_805764CC::updateManagers() {
+void CfObjectManager::updateManagers() {
     cf::CfObjectMap* mgrObj = cf::CfGameManager::getMap();
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (CfRes_checkFlags_2000400()) {
@@ -348,11 +348,11 @@ void UnkClass_805764CC::updateManagers() {
 }
 
 // Add an enemy group to the list of groups to appear.
-void UnkClass_805764CC::addPopId(u32 id){if (mPopManager){mPopManager->addPoint(id);}}
+void CfObjectManager::addPopId(u32 id){if (mPopManager){mPopManager->addPoint(id);}}
 
 // Choose the sheet with the enemy groups; a null name clears it.
 void gmSetPopSheet(const char* name) {
-    UnkClass_805764CC* obj = getInstance();
+    CfObjectManager* obj = getInstance();
     obj->resetManagers();
     if (name != 0) {
         obj->mPopSheet = name;
@@ -368,7 +368,7 @@ void gmSetPopSheet(const char* name) {
 
 // Load the enemy groups of the sheet and create the items, mines and gimmicks of the map.
 void gmStartPop() {
-    UnkClass_805764CC* obj = getInstance();
+    CfObjectManager* obj = getInstance();
     if (gflagHasMask(2) == 0) {
         obj->resetManagers();
         obj->loadPopTable();
@@ -378,18 +378,18 @@ void gmStartPop() {
     obj->createGimmicks();
 }
 
-void UnkClass_805764CC::loadPopTable(){if (mPopManager){mPopManager->loadPoints();}}
+void CfObjectManager::loadPopTable(){if (mPopManager){mPopManager->loadPoints();}}
 
-void UnkClass_805764CC::removePopEnemies(){if (mPopManager){mPopManager->removeAll();}}
+void CfObjectManager::removePopEnemies(){if (mPopManager){mPopManager->removeAll();}}
 
 // Let the enemy groups that wait appear.
-void UnkClass_805764CC::updatePopEnemies() {
+void CfObjectManager::updatePopEnemies() {
     if (mPopManager == 0) return;
     mPopManager->update(sCurEneDispR);
 }
 
 // Create the items lying on the map.
-void UnkClass_805764CC::createMapItems() {
+void CfObjectManager::createMapItems() {
     if (cf::CfGameManager::isMapReady() == 0) {
         return;
     }
@@ -402,7 +402,7 @@ void UnkClass_805764CC::createMapItems() {
 }
 
 // Pick up the items lying on the map.
-void UnkClass_805764CC::pickUpMapItems() {
+void CfObjectManager::pickUpMapItems() {
     if (mMapItemManager != nullptr) {
         mMapItemManager->tryPickupMapItem();
     }
@@ -414,23 +414,23 @@ void UnkClass_805764CC::pickUpMapItems() {
     }
 }
 
-void UnkClass_805764CC::createGimmicks(){if (mGimmickGlobal){mGimmickGlobal->spawnAll();}}
+void CfObjectManager::createGimmicks(){if (mGimmickGlobal){mGimmickGlobal->spawnAll();}}
 
-void UnkClass_805764CC::updateGimmickGlobal(){if (mGimmickGlobal){mGimmickGlobal->updateGlobal();}}
+void CfObjectManager::updateGimmickGlobal(){if (mGimmickGlobal){mGimmickGlobal->updateGlobal();}}
 
 // Look for mines near the player.
-void UnkClass_805764CC::scanMapMines() {
+void CfObjectManager::scanMapMines() {
     if (cf::CfGameManager::isMapReady() && mMapMineManager) {
         mMapMineManager->ScanPoints();
     }
 }
 
-void UnkClass_805764CC::updateMapMines(){if (mMapMineManager){mMapMineManager->UpdateAll();}}
+void CfObjectManager::updateMapMines(){if (mMapMineManager){mMapMineManager->UpdateAll();}}
 
 #pragma dont_inline reset  // noinline-ok: closes the block above
 
 // Next serial number for a new object; never zero.
-inline void UnkClass_805764CC::advanceObjectSerial() {
+inline void CfObjectManager::advanceObjectSerial() {
     u32 serial = mObjectSerial + 1;
     if ((serial & 0x80000000) || serial == 0) {
         serial = 1;
@@ -452,7 +452,7 @@ static inline void setSpawnParts(cf::CfObject* obj, const CfSpawnRecord* record)
     }
 }
 
-cf::CfObject* UnkClass_805764CC::createObject(u32 mask, const CfSpawnRecord* record,
+cf::CfObject* CfObjectManager::createObject(u32 mask, const CfSpawnRecord* record,
                                                    cf::CfObjectImpl* impl) {
     const char* name;
     cf::CfObject* obj = NULL;
@@ -698,7 +698,7 @@ void addToList(reslist<cf::CfObject*>* list, cf::CfObject* obj) {
 }
 
 // File a new object into the list of its kind and into the ring sorted by object id.
-u32 UnkClass_805764CC::addToLists(cf::CfObject* obj) {
+u32 CfObjectManager::addToLists(cf::CfObject* obj) {
     if (obj->isMapKind()) {
         mObjList.push_front(obj);
     } else if (obj->isPcKind()) {
@@ -758,7 +758,7 @@ void removeFromList(reslist<cf::CfObject*>* list, cf::CfObject* obj) {
 }
 
 // Remove an object: clear every reference the managers hold, tell the listeners and take it out of its lists.
-void UnkClass_805764CC::removeObject(cf::CfObject* obj) {
+void CfObjectManager::removeObject(cf::CfObject* obj) {
     if (obj == 0) {
         return;
     }
@@ -812,7 +812,7 @@ void UnkClass_805764CC::removeObject(cf::CfObject* obj) {
 }
 
 // Take an object out of the list of its kind.
-void UnkClass_805764CC::removeFromLists(cf::CfObject* obj) {
+void CfObjectManager::removeFromLists(cf::CfObject* obj) {
     if (obj == 0) {
         return;
     }
@@ -838,7 +838,7 @@ void UnkClass_805764CC::removeFromLists(cf::CfObject* obj) {
 #pragma dont_inline reset  // noinline-ok: closes the block above
 
 // Remove every object whose kind flags match the mask.
-void UnkClass_805764CC::removeByKind(u32 mask) {
+void CfObjectManager::removeByKind(u32 mask) {
     for (reslist<cf::CfObject*>::iterator it = mObjList.begin(); it != mObjList.end();) {
         cf::CfObject* data = *it;
         ++it;
@@ -849,7 +849,7 @@ void UnkClass_805764CC::removeByKind(u32 mask) {
 }
 
 // Remove the attribute areas with this parameter.
-void UnkClass_805764CC::removeAttrAreas(u32 value) {
+void CfObjectManager::removeAttrAreas(u32 value) {
     for (reslist<cf::CfObject*>::iterator it = mAreaList.begin(); it != mAreaList.end();) {
         cf::CfObjectColl* data = static_cast<cf::CfObjectColl*>(*it);
         ++it;
@@ -860,7 +860,7 @@ void UnkClass_805764CC::removeAttrAreas(u32 value) {
 }
 
 // Remove the event areas with this name, or all of them for a null name.
-void UnkClass_805764CC::removeEventAreas(const char* name) {
+void CfObjectManager::removeEventAreas(const char* name) {
     for (reslist<cf::CfObject*>::iterator it = mAreaList.begin(); it != mAreaList.end();) {
         cf::CfObjectColl* data = static_cast<cf::CfObjectColl*>(*it);
         ++it;
@@ -874,7 +874,7 @@ void UnkClass_805764CC::removeEventAreas(const char* name) {
 }
 
 // Collect the map jumps and warp points in mFoundAreas.
-void UnkClass_805764CC::collectJumpAreas() {
+void CfObjectManager::collectJumpAreas() {
     mFoundAreas.clear();
 
     for (reslist<cf::CfObject*>::iterator it = mAreaList.begin(); it != mAreaList.end(); ++it) {
@@ -887,7 +887,7 @@ void UnkClass_805764CC::collectJumpAreas() {
 }
 
 // Fill the C28 reslist
-void UnkClass_805764CC::collectAttrAreas(int id) {
+void CfObjectManager::collectAttrAreas(int id) {
     mFoundAreas.clear();
 
     for (reslist<cf::CfObject*>::iterator it = mAreaList.begin(); it != mAreaList.end(); ++it) {
@@ -899,7 +899,7 @@ void UnkClass_805764CC::collectAttrAreas(int id) {
     }
 }
 
-void UnkClass_805764CC::resetObjectSerial() {
+void CfObjectManager::resetObjectSerial() {
     mObjectSerial = 0x10000;
 }
 
@@ -917,7 +917,7 @@ static bool listReady45A0(reslist<cf::CfObject*>* list) {
 
 // Whether every shown object of the four lists has finished loading.
 bool areObjectsReady() {
-    UnkClass_805764CC::getInstance();
+    CfObjectManager::getInstance();
     if (!listReady45A0(getPcObjList())) {
         return false;
     }
@@ -1055,7 +1055,7 @@ s32 hudCtrlSlot46(cf::CfObjectEne* obj) {
 
 // Sort the collected objects by weight and load the nearest ones until the size budget is used; the others are
 // unloaded. Nothing is loaded while mPurgeTimer runs.
-void UnkClass_805764CC::loadNearestObjects(ShownObjectList* buf) {
+void CfObjectManager::loadNearestObjects(ShownObjectList* buf) {
     std::sort(buf->begin(), buf->end(), cmpSortValue);
     testResInfoFlag(0x10);
     testResInfoFlag(0x40);
@@ -1106,7 +1106,7 @@ void UnkClass_805764CC::loadNearestObjects(ShownObjectList* buf) {
 // Picks the range at which objects of the list are shown from the global flags, then appends every object inside
 // its range to the sort buffer with its weight (distance, height difference, party boosts). Models fade over the
 // last two units of the range; enemies out of range are removed or marked for reload.
-void UnkClass_805764CC::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::CfObject*>* list,
+void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::CfObject*>* list,
                    ShownObjectList* listSrc, float speed) {
     if (list->empty()) {
         return;
@@ -1345,7 +1345,7 @@ int cmpSortValue(const SortEntry& a, const SortEntry& b) {
 }
 
 // Remove the enemies that do not belong to the current time of day.
-void UnkClass_805764CC::removeByPopTime(reslist<cf::CfObject*>* list) {
+void CfObjectManager::removeByPopTime(reslist<cf::CfObject*>* list) {
     int big = testResInfoFlag(0x04000000) != 0;
     int small = testResInfoFlag(0x100) != 0;
     if (cf::CfGameManager::isSceneLoading() == 0 || big != 0) {
@@ -1374,7 +1374,7 @@ void UnkClass_805764CC::removeByPopTime(reslist<cf::CfObject*>* list) {
 }
 
 // Work out the range objects are shown in for the position of the player.
-void UnkClass_805764CC::updateDispRange(cf::CfObjectMove* arg) {
+void CfObjectManager::updateDispRange(cf::CfObjectMove* arg) {
     if (arg == 0) return;
     if (cf::CfGameManager::isSceneLoading() != 0) return;
     if (gflagHasMask(2) == 0) {
@@ -1403,7 +1403,7 @@ void UnkClass_805764CC::updateDispRange(cf::CfObjectMove* arg) {
 }
 
 // Hide the objects of one kind around a target (script command setDispOffArea).
-void UnkClass_805764CC::setDispOffArea(cf::CfObject* target, int flag, float value) {
+void CfObjectManager::setDispOffArea(cf::CfObject* target, int flag, float value) {
     if (flag) {
         mDispOffId = target->getObjectId();
         mDispOffDistance = value;
@@ -1417,7 +1417,7 @@ void UnkClass_805764CC::setDispOffArea(cf::CfObject* target, int flag, float val
 }
 
 // Fades the objects of a list out while the target is near them, and in again afterwards.
-void UnkClass_805764CC::hideInArea(cf::CfObject* partner,
+void CfObjectManager::hideInArea(cf::CfObject* partner,
                               reslist<cf::CfObject*>* list, int flag, float limit) {
     reslist<cf::CfObject*>::iterator it = list->begin();
     while (it != list->end()) {
@@ -1458,7 +1458,7 @@ void UnkClass_805764CC::hideInArea(cf::CfObject* partner,
 }
 
 // Apply the hidden area to its list, or end it when the target is gone.
-void UnkClass_805764CC::updateDispOffArea() {
+void CfObjectManager::updateDispOffArea() {
     if (gflagHasMask(4) == 0) return;
     if (cf::CfGameManager::isSceneLoading() != 0) return;
     cf::CfGameManager::setPartyPointsEnabled(0);
@@ -1470,7 +1470,7 @@ void UnkClass_805764CC::updateDispOffArea() {
     }
 }
 
-UnkClass_805764CC* getGameMgr() { return getInstance(); }
+CfObjectManager* getGameMgr() { return getInstance(); }
 
 reslist<cf::CfObject*>* getPcObjList() { return &getInstance()->mPcList; }
 
@@ -1490,13 +1490,13 @@ reslist<cf::CfObject*>* getTboxObjList() { return &getInstance()->mTboxList; }
 reslist<cf::TboxInfo>* getTboxInfoList() { return &getInstance()->mTboxInfoList; }
 
 reslist<cf::CfObject*>* findJumpAreas() {
-    UnkClass_805764CC* obj = getInstance();
+    CfObjectManager* obj = getInstance();
     obj->collectJumpAreas();
     return &obj->mFoundAreas;
 }
 
 reslist<cf::CfObject*>* findAttrAreas(int id) {
-    UnkClass_805764CC* obj = getInstance();
+    CfObjectManager* obj = getInstance();
     obj->collectAttrAreas(id);
     return &obj->mFoundAreas;
 }
@@ -1530,11 +1530,11 @@ cf::CfObject* nextLiveObject(reslist<cf::CfObject*>* list, cf::CfObject* obj) {
 }
 
 // Find an object by its id in the sorted ring.
-cf::CfObject* UnkClass_805764CC::findObject(int id) {
+cf::CfObject* CfObjectManager::findObject(int id) {
     if (id == 0) {
         return 0;
     }
-    UnkClass_805764CC* inst = ::getInstance();
+    CfObjectManager* inst = ::getInstance();
     ObjectRing* ctx = &inst->mObjectsById;
     int lo = 0;
     unsigned long count = ctx->size();
@@ -1584,7 +1584,7 @@ cf::CfObject* gmNextObject(cf::CfObject* obj) {
 
 // Find an object by its id.
 cf::CfObject* findObjectById(int id) {
-    UnkClass_805764CC* obj = getInstance();
+    CfObjectManager* obj = getInstance();
     cf::CfObject* result = obj->findObject(id);
     bool valid = false;
     if (result != 0 && result->isRemoveRequested() == 0) {
@@ -1662,7 +1662,7 @@ void removeTboxInfo(cf::CfObject* obj) {
     if (obj == 0) {
         return;
     }
-    UnkClass_805764CC* singleton = getInstance();
+    CfObjectManager* singleton = getInstance();
     for (reslist<cf::TboxInfo>::iterator it = singleton->mTboxInfoList.begin(); it != singleton->mTboxInfoList.end();) {
         if ((*it).mObjectId == obj->getObjectId()) {
             singleton->mTboxInfoList.erase(it);
@@ -1675,7 +1675,7 @@ void removeTboxInfo(cf::CfObject* obj) {
 
 // Create the stored treasure boxes of the current area again.
 void createAreaTboxes() {
-    UnkClass_805764CC* ctx = getInstance();
+    CfObjectManager* ctx = getInstance();
     u16 langA = getGlobalU16_3E42();
     u16 langB = getGlobalU16_3E44();
     for (reslist<cf::TboxInfo>::iterator it = ctx->mTboxInfoList.begin(); it != ctx->mTboxInfoList.end(); it++) {
@@ -1706,7 +1706,7 @@ void createAreaTboxes() {
 
 // With 20 or more stored treasure boxes, remove the oldest one.
 void removeOldestTbox() {
-    UnkClass_805764CC* ctx = getInstance();
+    CfObjectManager* ctx = getInstance();
     if (ctx->mTboxInfoList.size() < 0x14) {
         return;
     }
@@ -1738,44 +1738,44 @@ cf::CfObject* firstMapObject() { return firstLiveObject(&getInstance()->mMapList
 
 // Next object of the list of each kind.
 cf::CfObject* nextPcObject(cf::CfObject* obj) {
-    UnkClass_805764CC* ctx = getInstance();
+    CfObjectManager* ctx = getInstance();
     cf::CfObject* next = nextLiveObject(&ctx->mPcList, obj);
     return next;
 }
 
 cf::CfObject* nextEneObject(cf::CfObject* obj) {
-    UnkClass_805764CC* ctx = getInstance();
+    CfObjectManager* ctx = getInstance();
     cf::CfObject* next = nextLiveObject(&ctx->mEneList, obj);
     return next;
 }
 
 cf::CfObject* nextNpcObject(cf::CfObject* obj) {
-    UnkClass_805764CC* ctx = getInstance();
+    CfObjectManager* ctx = getInstance();
     return nextLiveObject(&ctx->mNpcList, obj);
 }
 
 cf::CfObject* nextObjKindObject(cf::CfObject* obj) {
-    UnkClass_805764CC* mgr = getInstance();
+    CfObjectManager* mgr = getInstance();
     return nextLiveObject(&mgr->mObjKindList, obj);
 }
 
 cf::CfObject* nextEffectObject(cf::CfObject* obj) {
-    UnkClass_805764CC* ctx = getInstance();
+    CfObjectManager* ctx = getInstance();
     return nextLiveObject(&ctx->mEffectList, obj);
 }
 
 cf::CfObject* nextAreaObject(cf::CfObject* obj) {
-    UnkClass_805764CC* ctx = getInstance();
+    CfObjectManager* ctx = getInstance();
     return nextLiveObject(&ctx->mAreaList, obj);
 }
 
 cf::CfObject* nextMapObject(cf::CfObject* obj) {
-    UnkClass_805764CC* ctx = getInstance();
+    CfObjectManager* ctx = getInstance();
     return nextLiveObject(&ctx->mMapList, obj);
 }
 
 cf::CfObject* nextTboxObject(cf::CfObject* obj) {
-    UnkClass_805764CC* ctx = getInstance();
+    CfObjectManager* ctx = getInstance();
     return nextLiveObject(&ctx->mTboxList, obj);
 }
 
@@ -1826,7 +1826,7 @@ static float lenXZSq(const ml::CVec3& v) {
 }
 
 // Finds the nearest object of the area that fits the request and sets the event flags and award counters.
-s32 UnkClass_805764CC::updateAreas(cf::CfObjectMove* arg) {
+s32 CfObjectManager::updateAreas(cf::CfObjectMove* arg) {
     cf::CfGameManager* gm = cf::CfGameManager::getInstance();
     bool b64 = false;
     bool b63 = false;
@@ -2058,7 +2058,7 @@ void refreshPartyStatus() {
 }
 
 // Updates all objects, then removes those that asked for it.
-void UnkClass_805764CC::updateObjects(cf::CfObjectMove* arg, int other) {
+void CfObjectManager::updateObjects(cf::CfObjectMove* arg, int other) {
     updateDispRange(arg);
     updateDispOffArea();
     cf::CfRes::getScene()->findCamera(-1);
@@ -2146,12 +2146,12 @@ void UnkClass_805764CC::updateObjects(cf::CfObjectMove* arg, int other) {
 }
 
 // Empty in the original.
-void UnkClass_805764CC::factoryEventNopA() {}
+void CfObjectManager::factoryEventNopA() {}
 
-void UnkClass_805764CC::factoryEventNopB() {}
+void CfObjectManager::factoryEventNopB() {}
 
 // Register a listener that is told about created and removed objects.
-void UnkClass_805764CC::registerFactoryEvent(cf::IFactoryEvent* event) {
+void CfObjectManager::registerFactoryEvent(cf::IFactoryEvent* event) {
     if (event == 0) {
         return;
     }
@@ -2164,13 +2164,13 @@ void UnkClass_805764CC::registerFactoryEvent(cf::IFactoryEvent* event) {
     mFactoryEvents.push_back(event);
 }
 
-void UnkClass_805764CC::unlinkFactoryById(cf::IFactoryEvent* event) {
+void CfObjectManager::unlinkFactoryById(cf::IFactoryEvent* event) {
     mFactoryEvents.remove(event);
 }
 
 // Whether the pointer is a valid address and still belongs to a listed object.
 int isLiveObject(cf::CfObject* obj) {
-    UnkClass_805764CC* inst = UnkClass_805764CC::getInstance();
+    CfObjectManager* inst = CfObjectManager::getInstance();
 
     // Aligned, and inside MEM1 or MEM2.
     u32 a = (u32)obj;
@@ -2185,7 +2185,7 @@ int isLiveObject(cf::CfObject* obj) {
 cf::CfPartyInfo* findPartyInfo(u32 id) {
     cf::CfPartyInfo* result = NULL;
 
-    cf::CfPopManager* ca0 = UnkClass_805764CC::getInstance()->mPopManager;
+    cf::CfPopManager* ca0 = CfObjectManager::getInstance()->mPopManager;
     if (ca0 != NULL) {
         result = ca0->findParty(id);
     }
@@ -2198,7 +2198,7 @@ cf::CfPartyInfo* findPartyInfoOf(cf::CfObjectEne* obj) {
     u16 id = obj->mPopSerial;
     cf::CfPartyInfo* result = NULL;
 
-    cf::CfPopManager* ca0 = UnkClass_805764CC::getInstance()->mPopManager;
+    cf::CfPopManager* ca0 = CfObjectManager::getInstance()->mPopManager;
     if (ca0 != NULL) {
         result = ca0->findParty(id);
     }
@@ -2210,7 +2210,7 @@ cf::CfPartyInfo* findPartyInfoOf(cf::CfObjectEne* obj) {
 cf::CfObjectActor* findPartyLeaderOf(cf::CfObjectEne* obj) {
     cf::CfObjectActor* result = NULL;
 
-    cf::CfPopManager* ca0 = UnkClass_805764CC::getInstance()->mPopManager;
+    cf::CfPopManager* ca0 = CfObjectManager::getInstance()->mPopManager;
     if (ca0 != NULL) {
         result = ca0->findPartyLeader(obj);
     }
@@ -2223,13 +2223,13 @@ cf::CfObjectActor* findPcByDataId(s32 id) {
     if (id == 0) {
         return 0;
     }
-    UnkClass_805764CC::getInstance();
+    CfObjectManager::getInstance();
     cf::CfObject* obj = firstPcObject();
     while (obj != 0) {
         if (id == obj->mDataIndex) {
             return getObjectActor(obj);
         }
-        UnkClass_805764CC::getInstance();
+        CfObjectManager::getInstance();
         obj = nextPcObject(obj);
     }
     return 0;
@@ -2239,13 +2239,13 @@ cf::CfObjectActor* findEneByDataId(s32 id) {
     if (id == 0) {
         return 0;
     }
-    UnkClass_805764CC::getInstance();
+    CfObjectManager::getInstance();
     cf::CfObject* obj = firstEneObject();
     while (obj != 0) {
         if (id == obj->mDataIndex) {
             return getObjectActor(obj);
         }
-        UnkClass_805764CC::getInstance();
+        CfObjectManager::getInstance();
         obj = nextEneObject(obj);
     }
     return 0;
@@ -2259,7 +2259,7 @@ int isPopReady() {
     if ((gmPauseFlags & 0x10) != 0 && gflagGateMask8() != 0) {
         return 0;
     }
-    UnkClass_805764CC* inst = UnkClass_805764CC::getInstance();
+    CfObjectManager* inst = CfObjectManager::getInstance();
     if (inst->mPopManager != 0) {
         inst->mPopManager->update(sCurEneDispR);
     }
@@ -2306,7 +2306,7 @@ int isPopReady() {
 
 s32 isNearPopReady() {
     s32 mgr = gflagGateMask8();
-    UnkClass_805764CC* inst = UnkClass_805764CC::getInstance();
+    CfObjectManager* inst = CfObjectManager::getInstance();
     // Loading may be skipped while gmPauseFlags has 0x40.
     if ((gmPauseFlags & 0x40) != 0 && mgr == 0 && inst->mPurgeTimer == 0) {
         return 1;
@@ -2369,7 +2369,7 @@ void gmTermManager() {
 }
 
 void gmUpdateObjects(cf::CfObjectMove* player, int flag) {
-    UnkClass_805764CC* obj = getInstance();
+    CfObjectManager* obj = getInstance();
     obj->updateObjects(player, flag);
 }
 
@@ -2426,7 +2426,7 @@ cf::CfObjectTbox* gmCreateTbox(u32 tag, u32 row, const ml::CVec3* pos, float ang
     rec.clear();
     rec.setW04(resA);
     rec.setW00(resB);
-    UnkClass_805764CC* inst = getInstance();
+    CfObjectManager* inst = getInstance();
     cf::CfObjectTbox* obj = static_cast<cf::CfObjectTbox*>(inst->createObject(cf::CfObject::KIND_TBOX, &rec, 0));
     if (obj != 0) {
         obj->setTboxTag(tag);

@@ -128,21 +128,21 @@ mFileData(arcFileData),
 mFileHandle(nullptr),
 mData(nullptr),
 mLength(0),
-unk14(false) {
+mIsPackData(false) {
     //Determine the handle to use for opening the file
     //TODO: This is likely an inline
     ALLOC_HANDLE handle = MemManager::getHandleMEM2();
-    MemHandleType unk8 = arcFileData->mHandleType;
-    if(unk8 == HANDLE_MEM1){
+    MemHandleType type = arcFileData->mHandleType;
+    if(type == HANDLE_MEM1){
         handle = MemManager::getHandleMEM1();
-    }else if(unk8 == HANDLE_STATIC){
+    }else if(type == HANDLE_STATIC){
         handle = MemManager::getHandleStatic();
     }
 
     //Try loading the file through CWorkSystemPack
     if(CWorkSystemPack::findPackResource(arcFileData->mPath, &mData, &mLength)){
         //If successful, call the loaded callback
-        unk14 = true;
+        mIsPackData = true;
         if(mFileData->mFileLoadedCallback != nullptr){
             mFileData->mFileLoadedCallback(mData, mLength);
         }
@@ -163,7 +163,7 @@ CLibStaticData::CItem::~CItem(){
         mFileData->mFileUnloadedCallback(mData, mLength);
     }
 
-    if(unk14){
+    if(mIsPackData){
         mData = nullptr;
     }
 

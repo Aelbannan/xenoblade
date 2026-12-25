@@ -61,7 +61,7 @@ public:
 
     //0x0: vtable
     //0x0-1c8: CDeviceBase
-    CWorkThread* field_0x1C8;             //0x1C8
+    CWorkThread* mParentThread; // 0x1C8 set by setParent; never read
     reslist<CFileHandle*> mFileList;      //0x1CC
     u8 field_0x1EC[0x1F0 - 0x1EC];       //0x1EC
 

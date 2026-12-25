@@ -779,7 +779,7 @@ void cf::CtrlObjectParamEntry::rebuildArtsSet() {
         old = *actor->getArtsSet();
     }
     mParam.getArtsSet()->reset();
-    mParam.getArtsSet()->unk2 = weaponRow;
+    mParam.getArtsSet()->mWeaponRow = weaponRow;
 
     // Slot the learned arts of the weapon type's row.
     BdatHeader* artsList = CBdat::getInstance()->getFP("pc_arts");

@@ -304,11 +304,11 @@ unsigned long cf::CfObjectSelectorData::testFlagBit10() {
     return (mFlags >> 10) & 1;
 }
 
-void cf::CfObjectSelectorData::setTargetFlag04() {
+void cf::CfObjectSelectorData::requestNextTarget() {
     mActive->mFlags |= 4;
 }
 
-void cf::CfObjectSelectorData::setTargetFlag08() {
+void cf::CfObjectSelectorData::requestPrevTarget() {
     mActive->mFlags |= 8;
 }
 

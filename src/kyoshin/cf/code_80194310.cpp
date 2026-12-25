@@ -1,4 +1,4 @@
-// cf::UnkClass_80192BF4, a gauge with a timer that CBattleManager has at 0x19C. A file of its own.
+// cf::CArtsComboTimer, which CBattleManager has at 0x19C. A file of its own.
 
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -13,28 +13,21 @@
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 
-
-// UnkClass_80192BF4: PT-state FX/timer accumulator
-
-
-// FUNC_80192BF4 constructor.
-// Initializes the counter/timer/wealth block. Byte-identical (implicit float pool).
-cf::UnkClass_80192BF4::UnkClass_80192BF4() {
+cf::CArtsComboTimer::CArtsComboTimer() {
     mCount = 0;
     mTimeLeft = 0.0f;
     mTime = 1.0f;
 }
 
-// Re-initialises the counter/timer/value block (same body as the ctor;
-// CBattleManager::resetBattleState calls it on unk19C).
-void cf::UnkClass_80192BF4::reset() {
+// Same as the constructor.
+void cf::CArtsComboTimer::reset() {
     mCount = 0;
     mTimeLeft = 0.0f;
     mTime = 1.0f;
 }
 
 // Counts an attack in time and starts the time for the next one, which grows with the tension.
-void cf::UnkClass_80192BF4::refreshAccum(cf::CActorParam* obj) {
+void cf::CArtsComboTimer::countArts(cf::CActorParam* obj) {
     if (mTimeLeft > 0.0f) {
         mCount++;
     }
@@ -46,10 +39,8 @@ void cf::UnkClass_80192BF4::refreshAccum(cf::CActorParam* obj) {
     mTimeLeft = val;
 }
 
-// updateTimer: continuous PT-state timer update
 
-
-// Scan the battle object list for any actor carrying status 0x10 or 0xf.
+// Whether an actor of the battle has status 0x10 or 0xF. name-guess
 static inline bool hasPtStateActor() {
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x80000000, 0);
@@ -66,12 +57,8 @@ static inline bool hasPtStateActor() {
     return false;
 }
 
-// If the timer is still running (>threshold), scan the battle object list for any
-// actor carrying status 0x10 or 0xf. If none is found, decay the timer by the
-// per-frame delta; when it crosses zero reset the whole block.
-// NOTE: the element address is (elem - 0x3e9c) + 8, i.e. the status getter is
-// invoked on a fixed header offset within the battle-actor record.
-void cf::UnkClass_80192BF4::updateTimer() {
+// The time stands still while an actor has status 0x10 or 0xF.
+void cf::CArtsComboTimer::updateTimer() {
     // Written with `>`, the test with `<` changes the code.
     if (mTimeLeft > 0.0f) {
         if (!hasPtStateActor()) {

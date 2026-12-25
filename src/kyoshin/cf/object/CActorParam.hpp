@@ -534,7 +534,7 @@ namespace cf {
         virtual float getFrontAngleRest(); //0x33C: pi minus the front angle
         virtual float getFrontAngle(); //0x340
         virtual u32 getDropVlb(); //0x344
-        virtual void UnkVirtualFunc173(); //0x348: empty in every class; called when the stats are updated
+        virtual void onStatsUpdate(); //0x348: empty in every class; called when the stats are updated
         virtual void addEquipStats(CtrlObjectParamEntry* arts); //0x34C
         virtual void updateHateEntries(float dt); //0x350
         virtual void updateRecasts(float f1); //0x354: counts cast and recast times down
@@ -686,7 +686,7 @@ inline cf::CArtsSet* cf::CActorParam::getArtsSet() { return &mArtsSet; }
 
 inline void cf::CActorParam::setLastTargetId(u32 val) { this->mLastTargetId = val; }
 inline int cf::CActorParam::levelUp() { return 0; }
-inline void cf::CActorParam::UnkVirtualFunc173() {}
+inline void cf::CActorParam::onStatsUpdate() {}
 inline u32 cf::CActorParam::getDropVlb() { return this->mDropVlb; }
 inline float cf::CActorParam::getFrontAngle() { return this->mFrontAngle; }
 inline float cf::CActorParam::getFrontAngleRest() {

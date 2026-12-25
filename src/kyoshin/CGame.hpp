@@ -61,7 +61,7 @@ private:
     static const int MAX_CHILD = 8;
 
     static CGame* spInstance;
-    static nw4r::lyt::Layout* lbl_80666604;
+    static nw4r::lyt::Layout* sLayout43Mode;
     static nw4r::lyt::ArcResourceAccessor* sArcResourceAccessor;
     static const char* scViewName;
 };

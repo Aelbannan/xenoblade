@@ -73,7 +73,7 @@ public:
 
     //0x0: vtable
     //0x0-1C8: CDeviceBase
-    //0x1C8-1CC: UnkClass_80447FDC
+    //0x1C8-1CC: IErrorWii
     u32 mViFlags; //0x1CC
     reslist<CDeviceVICb*> mCallbackList; //0x1D0
     u32 mTvFormat; //0x1F0

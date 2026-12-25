@@ -145,7 +145,7 @@ CLibCriStreamingPlay::~CLibCriStreamingPlay() {
     spStreamingPlay = nullptr;
 }
 
-// func_8045B5AC - Start streaming playback.
+// Start streaming playback.
 // Retail has no `this`: r3 = filename, r4 = alloc handle, r5 = loop flag,
 // r6 = AFS file id, r7 = AFS subfile id, r8 = force-AHX flag.
 // Returns the stream id, or -1 on failure.
@@ -303,7 +303,7 @@ void CLibCriStreamingPlay::setStreamPause(int id, int pause) {
 }
 
 // getStreamPosition - Get playback position.
-// Retail entry takes the stream id directly in r3 (see func_8045B5AC).
+// Retail entry takes the stream id directly in r3.
 int CLibCriStreamingPlay::getStreamPosition(int id) {
     StreamEntry* entry = findStream(id);
 
@@ -536,7 +536,7 @@ void CLibCriStreamingPlay::onException() {
 }
 
 // calcStreamBufferSize - Calculate buffer size for stream.
-// Retail entry takes the channel flag directly in r3 (see also func_8045B5AC).
+// Retail entry takes the channel flag directly in r3.
 int CLibCriStreamingPlay::calcStreamBufferSize(int ch) {
     return (((ch ? 1 : 2) * 25000 * (sStreamSampleRate / 1000) / 44 * 6 + 0x800) & ~0x7FF) + 100 +
            (ch ? 1 : 2) * 24768;

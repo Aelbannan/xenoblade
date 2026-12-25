@@ -22,14 +22,16 @@ namespace cf {
 }
 
 namespace cf{
-    class UnkClass_80192BF4 {
+    // name-guess: the time in which the next art of a party member has to follow, and the arts that did. The longer
+    // the higher the tension of the member. Nothing reads the result.
+    class CArtsComboTimer {
     public:
-        UnkClass_80192BF4();
+        CArtsComboTimer();
         void reset();
-        void refreshAccum(CActorParam* obj);
+        void countArts(CActorParam* obj);
         void updateTimer();
 
-        /* 0x00 */ u32 mCount; // 0x00 restarts while the time ran
+        /* 0x00 */ u32 mCount; // 0x00 arts used before the time was over
         /* 0x04 */ f32 mTimeLeft; // 0x04 seconds; stands still while an actor has status 0x10 or 0xF
         /* 0x08 */ f32 mTime; // 0x08 what mTimeLeft started from
     };
@@ -177,8 +179,8 @@ namespace cf{
         u32 mTimeScaleTargets; // 0x8C what mTimeScale applies to, bits of applyTimeScale
         float mTimeScale; // 0x90 speed set by setTimeScale, 1 = normal
         DefeatCounts mDefeats; // 0x94
-        UnkClass_8018C5FC mPartyGauge; //0x194 party gauge (script clearPartyGauge)
-        UnkClass_80192BF4 unk19C; //0x19C
+        CPartyGauge mPartyGauge; //0x194 party gauge (script clearPartyGauge)
+        CArtsComboTimer mArtsCombo; //0x19C
         CChain mChain; //0x1A8
         CChainState mChainState; //0x20C8 display of the chain attack; name-guess
         CSuddenCommu mSuddenCommu; //0x216C

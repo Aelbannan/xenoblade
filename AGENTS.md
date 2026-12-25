@@ -31,9 +31,9 @@ The goal is to match the original source shape! No cheating, temporary hacks, or
   the build itself and holds the repo-wide lock. Only use
   `ninja`/`configure.py` when hexdiff can't express the operation.
 - **Check the unit's compiler version first.** Game code (`kyoshin`, `monolib`) builds with Wii/1.3 since
-  2026-12-22 (`44daec33d`); per-object pins are in `configure.py`. The oracle and IRO tools below do not
-  support Wii/1.3 and reject those units. Findings and ruled-out lists measured on Wii/1.1 are only
-  hypotheses for 1.3 units: retry the plain source with hexdiff first.
+  2026-12-22 (`44daec33d`); per-object pins are in `configure.py`. The oracle below does not
+  support Wii/1.3 and rejects those units; `wii13_capture.py` and the IR dump do. Findings and ruled-out
+  lists measured on Wii/1.1 are only hypotheses for 1.3 units: retry the plain source with hexdiff first.
 - **Use the compiler oracle before guessing** on regalloc / scheduling / stack-frame / inlining residuals:
   `/Users/ahmed/projects/mwcc-tools` (start with its `README.md` and `docs/oracle.md` — explain a source,
   views, check many inputs, find the first divergence). For Wii/1.1 units use
@@ -46,11 +46,12 @@ The goal is to match the original source shape! No cheating, temporary hacks, or
   throwaway script: it compiles every combination outside the tree (headers too) and ranks them by distance to retail. Format: `--help`.
 - **In a worktree, run `.venv/bin/python3 tools/coop/precheck.py` before handing over a patch** (`precheck.py baseline` before the first
   edit). It measures every unit your edits changed with the land gate's own comparison, so a shared-header regression shows up early.
-- **For frontend-optimizer residuals on Wii/1.1** (a reload retail has and we don't, or the reverse; an
+- **For frontend-optimizer residuals, Wii/1.3 and Wii/1.1** (a reload retail has and we don't, or the reverse; an
   expression that is or isn't reused; a local that propagation removes; loop transforms), use the
   compiler's own IR dump: `.venv/bin/python3 tools/coop/wii_iro_dump.py <unit> -f <function> --cse`
   (also `--list`, `--phases`, `--phase <pass>`). It shows the IR after every IRO pass and each
-  "Replacing common sub". How to read it: `docs/MWCC_PATTERNS.md` "Wii/1.1 IR optimizer dump".
+  "Replacing common sub". `--diff <variants.py spec>` compares our source with a variant and names the first
+  pass where they differ. How to read it: `docs/MWCC_PATTERNS.md` "IR optimizer dump (Wii/1.1 and Wii/1.3)".
 
 ## Never (full policy: `SKILL.md` / `PLAN.md` §17)
 

@@ -1627,7 +1627,7 @@ void cf::CfGameManager::checkCharItems(u16 dataId) {
             continue;
         }
         for (s32 j = 0; j < group->getGemSlotNum(); ++j) {
-            CItemRec* gem = group->getGemSlot(j);
+            const CItemRec* gem = group->getGemSlot(j);
             if (gem != nullptr && !gem->isEnabled()) {
                 group->getGemSlotId(j);
             }

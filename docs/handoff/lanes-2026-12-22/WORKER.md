@@ -43,7 +43,7 @@ checkpoint steps of `CLAUDE.md` don't apply to you: you deliver patches and the 
    97% is often a wrong type, or a helper that should be a real member or template.
 2. Use the MWCC tools early instead of guessing: `/Users/ahmed/projects/mwcc-tools` (start with `README.md` and `docs/oracle.md`),
    its `wii_detour/capture.py` for Wii/1.1 units, plus `regalloc_capture.py --backend auto`, `regalloc_explain.py` and `wii_iro_dump.py`
-   (commands in `AGENTS.md`). None of these support Wii/1.3 units, which is most game code; use `variants.py` and hexdiff there. Write traces to `/tmp/xb/traces/<batch>/`. Use that repo read-only. Its output is diagnostic; `hexdiff` decides.
+   (commands in `AGENTS.md`). For Wii/1.3 units, which is most game code, only `wii_iro_dump.py` works (`--diff` compares with a variant); use `wii13_capture.py`, `variants.py` and hexdiff there. Write traces to `/tmp/xb/traces/<batch>/`. Use that repo read-only. Its output is diagnostic; `hexdiff` decides.
    Two causes that were repeatedly mistaken for compiler limits: **constness of a pointer or reference parameter** (on Wii/1.1 a load
    through a pointer-to-const parameter survives stores through other pointers, so it changes load/store order and reloads), and
    **declaration order** of block locals. Try both before permuting anything else.

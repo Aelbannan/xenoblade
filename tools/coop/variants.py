@@ -233,6 +233,15 @@ def precompiled_headers(deps: list[str], repo: Path) -> dict[str, list[str]]:
     return out
 
 
+def refuse_precompiled(files, base_path: str) -> None:
+    """Stop if one of *files* reaches the unit through a precompiled header: its variant would be ignored."""
+    for mch, inside in precompiled_headers(ninja_deps(base_path), REPO).items():
+        hit = sorted(set(files) & set(inside))
+        if hit:
+            raise SystemExit(f"variants: {', '.join(hit)} is compiled into {Path(mch).name}, so a variant of it would "
+                             "be ignored. Edit it in a worktree and use precheck.py instead.")
+
+
 def ninja_deps(target: str, repo: Path = REPO) -> list[str]:
     exe = repo / "ninja"
     p = subprocess.run([str(exe) if exe.is_file() else "ninja", "-t", "deps", target], cwd=repo,
@@ -296,11 +305,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if len(todo) > a.max:
         raise SystemExit(f"variants: {len(todo)} combinations (limit {a.max}); drop an axis or pass --max")
-    for mch, inside in precompiled_headers(ninja_deps(unit["base_path"]), REPO).items():
-        hit = sorted(set(texts) & set(inside))
-        if hit:
-            raise SystemExit(f"variants: {', '.join(hit)} is compiled into {Path(mch).name}, so a variant of it would "
-                             "be ignored. Edit it in a worktree and use precheck.py instead.")
+    refuse_precompiled(texts, unit["base_path"])
 
     retail = {f.name: f for f in list_code_functions(REPO / unit["target_path"])}
     missing = [s for s in a.symbol if s not in retail]

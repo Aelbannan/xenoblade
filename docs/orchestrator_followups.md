@@ -8265,3 +8265,9 @@ Open:
 
 - 2260 uses of placeholder names in the gimmick classes and CTaskLOD have names, with a GimmickType enum. Evidence: bdat columns read into the members and the script commands. Names of the step functions and of the gGimmick globals are inferred from use.
 - CfGimmickLodFrame was a second view of the step struct and is folded into it.
+
+## Batch 101 (2026-12-25, lanes w8, w5, w11)
+
+- rebuildEIBKind2Cells matches and CEquipItemBox is finished. It reads the item through a const pointer. CItemData::getGemSlot is const and casts once, because getSlotGem cannot take a const record (see batch 99). The const_cast follows from these two types.
+- MSID_JRevDctDense is the public j_rev_dct (Berkeley and IJG frame) with the fast AAN arithmetic, and dct_isr is finished. The variable names are guesses. The order of the declarations and the reuse of variables come from retail's registers.
+- tools/coop/wii_iro_dump.py works for Wii/1.3: the listing code is complete in that compiler and only switched off. Objects of the patched copy equal the stock compiler's for 27 units of Wii/1.3 and 8 of Wii/1.1.

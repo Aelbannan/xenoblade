@@ -3368,9 +3368,10 @@ void CEquipItemBox::rebuildEIBKind3Page(u16 kind, CItemData* item) {
 // and name for a set crystal, for a fixed skill, or for an empty slot. The row's
 // skill, rank, value and pane position go to page slots 8..10.
 void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
-    if (equip == NULL) return;
-    if (equip->field_00 == 0) return;
-    int count = equip->getGemSlotNum();
+    const CItemData* piece = equip;
+    if (piece == NULL) return;
+    if (piece->field_00 == 0) return;
+    int count = piece->getGemSlotNum();
     for (u8 i = 0; i < 3; i++) {
         char text[0x20];
         char name[0x20];
@@ -3382,7 +3383,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
         if (i < count) {
             pane->SetVisible(true);
             void* icon = NULL;
-            s16 gemId = equip->getGemSlotId(i);
+            s16 gemId = piece->getGemSlotId(i);
             if (gemId != -1) {
                 // A crystal item is set in the slot.
                 CItemData* item = CItem_kindPtr(3, gemId);
@@ -3421,7 +3422,7 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
                 rank = item->getRank();
                 value = item->getSkillValue();
             } else {
-                CItemRec* gem = equip->getGemSlot(i);
+                const CItemRec* gem = piece->getGemSlot(i);
                 if (gem != NULL && gem->mSlot.lo) {
                     // The slot carries a fixed skill.
                     BdatHeader* skills = ::cf::CfBdat::getBtlSkillList();

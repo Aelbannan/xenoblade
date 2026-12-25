@@ -194,7 +194,7 @@ struct CItemData {
     // Gem slots through the item's impl. Retail's copies stand in the CfGameManager TU after
     // the first functions that use them, transferMemberEquipment and checkCharItems.
     u16 getGemSlotNum() const;
-    CItemRec* getGemSlot(u32 idx);
+    const CItemRec* getGemSlot(u32 idx) const;
     u32 getGemSlotId(int idx) const;
 
     // Kind-9 items in state 2 (CMCCrystalInfo::ShowItem tests it next to state 3).
@@ -393,8 +393,9 @@ inline u16 CItemData::getGemSlotNum() const {
     return CItem_initItemImplInstances(this)->getSlotNum(this);
 }
 
-inline CItemRec* CItemData::getGemSlot(u32 idx) {
-    return CItem_initItemImplInstances(this)->getSlotGem(this, idx);
+inline const CItemRec* CItemData::getGemSlot(u32 idx) const {
+    // The cast stays: getSlotGem hands out a record to write to, so it cannot take a const one.
+    return CItem_initItemImplInstances(this)->getSlotGem(const_cast<CItemData*>(this), idx);
 }
 
 inline u32 CItemData::getGemSlotId(int idx) const {

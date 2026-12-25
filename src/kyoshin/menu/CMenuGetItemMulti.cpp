@@ -1869,7 +1869,7 @@ void CMenuGetItemMulti::FillRankSlots(u16 arg2, CItemData* arg3) {
             if ((u8)i < count) {
                 void* texture = 0;
                 pane->SetVisible(true);
-                CItemRec* slot = arg3->getGemSlot(i);
+                const CItemRec* slot = arg3->getGemSlot(i);
                 if (slot != 0 && slot->mSlot.lo) {
                     u16 skillId = slot->mSlot.hi;
                     BdatHeader* fontTbl = ::cf::CfBdat::getBtlSkillList();

@@ -47,7 +47,9 @@
   "include/kyoshin/CCur.hpp": {},
   "include/kyoshin/CTimeLightGrp.hpp": {},
   "include/kyoshin/ObjListAccess.hpp": {},
-  "include/kyoshin/cf/CItem.hpp": {},
+  "include/kyoshin/cf/CItem.hpp": {
+   "const_cast": 1
+  },
   "include/kyoshin/cf/CItemBlockApi.hpp": {},
   "include/kyoshin/cf/CItemImpl.hpp": {},
   "include/kyoshin/cf/CfDebugDrawManager.hpp": {},
@@ -7003,6 +7005,14 @@
    "to": 3,
    "date": "2026-12-25",
    "reason": "moved from UnkClass_8047CD0C.cpp by the file border: ceiling there 3, now 0 + 3"
+  },
+  {
+   "tu": "include/kyoshin/cf/CItem.hpp",
+   "metric": "const_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-25",
+   "reason": "getGemSlot is const, but the item functions return the gem record for writing (retail WriteArtsSlotIn reloads it, so it is not const there), so getSlotGem cannot take a const item. One cast inside the getter"
   }
  ]
 }

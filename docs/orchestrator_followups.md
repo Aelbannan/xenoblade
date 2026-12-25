@@ -8409,3 +8409,8 @@ Open:
 - CMenuLvUp::placeEntry is written with the real calls.
 - Tool: sweep.py also starts when nice is already set.
 - Refused: a class CQuestTable that makes CFlagBuffer::updateRecord match. Only one of the four functions with the same lookups would use it, the other three match only without it, and it works because it stores the address of a file constant.
+
+## Batch 119 (2026-12-25, lane w1): probePartnerSegment
+
+- probePartnerSegment matches with the subtraction inside a small helper (getDifference, name-guess). Its registers show one more inline level than a direct CVec3::sub, about 18,000 direct forms do not give it, and CfGimmick.cpp has a helper of the same kind. Which function it was is not known.
+- Rule for helpers that are used once: accepted when retail shows something the direct forms cannot give and nothing speaks against it, refused when code that does the same matches only without it.

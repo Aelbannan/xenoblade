@@ -66,8 +66,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 
 | tier | functions | bytes |
 |---|---|---|
-| accepted | 14713 | 3672072 |
-| **clean** | 4166 | 1100044 |
+| accepted | 14714 | 3672728 |
+| **clean** | 4167 | 1100700 |
 | accepted but dirty | 474 | 239344 |
 | accepted, body unlocated | 10073 | 2332684 |
 
@@ -103,7 +103,7 @@ Top TUs by accepted-but-dirty bytes:
 | TU | dirty fns | dirty bytes | clean fns | clean bytes |
 |---|---|---|---|---|
 | src/kyoshin/cf/CBattleManager.cpp | 7 | 29000 | 14 | 60660 |
-| src/kyoshin/cf/CfObjectEnumList.cpp | 1 | 8692 | 13 | 10608 |
+| src/kyoshin/cf/CfObjectEnumList.cpp | 1 | 8692 | 14 | 11264 |
 | src/kyoshin/CKizunagram.cpp | 5 | 8364 | 68 | 13468 |
 | src/kyoshin/CItemBoxInfo.cpp | 2 | 8044 | 2 | 192 |
 | src/kyoshin/CEquipItemBox.cpp | 6 | 7368 | 79 | 33352 |

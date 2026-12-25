@@ -1653,6 +1653,12 @@ u32 cf::CfObjEnumList::findPrevCleanObjectId(int index) {
     return mObjList.mItems[index]->objectId;
 }
 
+// name-guess. The registers of probePartnerSegment show the subtraction there inside one more inline function than a
+// direct CVec3::sub. Which function that was is not known; CfGimmick.cpp has a helper of the same kind.
+static inline void getDifference(ml::CVec3& out, const ml::CVec3& lhs, const ml::CVec3& rhs) {
+    ml::CVec3::sub(out, lhs, rhs);
+}
+
 // Whether the line between `spot` and the object is free: in the direct line or in one of four that are shifted by one
 // unit in x and z. `list` is not used.
 int probePartnerSegment(cf::CfObjEnumList* list, cf::CfObjectMove* aux,
@@ -1684,7 +1690,7 @@ int probePartnerSegment(cf::CfObjEnumList* list, cf::CfObjectMove* aux,
     if (ScnColi_QuerySegment(high, low, 0x44A45, 0, 0) == 0) {
         return 1;
     }
-    ml::CVec3::sub(zero, *high, *high);
+    getDifference(zero, *high, *high);
     static const ml::CVec3 offsets[4] = {
         ml::CVec3(1.0f, 0.0f, 1.0f),
         ml::CVec3(-1.0f, 0.0f, 1.0f),

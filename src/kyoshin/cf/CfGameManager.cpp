@@ -520,7 +520,7 @@ void cf::CfGameManager::createSubsystems(CScn* scene) {
 
     mCtrlWork = new (CfRes_getAllocHandle()) CtrlWork();
 
-    CTaskColiManager* probe = sEneColiProbe;
+    CTaskColiManager* probe = sColiManager;
     if (probe != nullptr) {
         probe->mHeap = CfRes_getAllocHandle();
     }
@@ -3589,7 +3589,7 @@ void cf::CfGameManager::quitScene() {
         }
         cf::CfGameManager::pushSceneCommand(6, 2, 0, 0, 0);
         cf::CfGameManager::pushSceneCommand(0x12, 0, 0, 0, 0);
-        gmScene->setPalFixFlag(0);
+        gmScene->setPalFixed(0);
     } else if (gmTestGameFlags(0x2000400)) {
         evtUpdateSequenceKick();
     }

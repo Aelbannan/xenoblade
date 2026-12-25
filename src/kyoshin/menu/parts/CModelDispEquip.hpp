@@ -48,11 +48,11 @@ namespace cf { class CActParamAnimGame; class CfObjectMove; }
 
 
 // (was a +0x48 float-setter pad here: virtual dispatch at vtable offset +0x48 taking one
-// float arg. Retail table lbl_eu_8056DD70 word 18 is CScnItemModel::vfunc48;
+// float arg. Retail table lbl_eu_8056DD70 word 18 is CScnItemModel::setTransparency;
 // call sites now use the owning class directly.)
 
 // (was a +0xA8 chain-getter pad here: virtual dispatch at vtable offset +0xA8 returning a
-// pointer. Retail table lbl_eu_8056DD70 word 42 is CScnItemModel::vfuncA8;
+// pointer. Retail table lbl_eu_8056DD70 word 42 is CScnItemModel::getEffectAct;
 // call sites now use the owning class directly.)
 
 
@@ -74,7 +74,7 @@ struct CModelDispCharRecord {
 // (was a display-model dispatch pad here: virtual dispatch on the built display model
 // (holder->field_0x00) at +0x48 (float), +0x64 (int), +0x9C (2 ints),
 // +0xC4 (3 args), +0xC8 (1 arg). Retail table lbl_eu_8056DD70 words 18/25/39
-// /48/49 are CScnItemModel::vfunc48/64/9C/C4/C8; call sites now use the
+// /48/49 are CScnItemModel::setTransparency/64/9C/C4/C8; call sites now use the
 // owning class directly.)
 
 // (was a move-dispatch pad here: virtual dispatch on the actor's embedded CfObjectMove
@@ -94,7 +94,7 @@ struct CModelDispCharRecord {
 // (was a +0x28 notify pad here: virtual dispatch at vtable offset +0x28 taking a
 // string and a flag. The itemModel target carries the +0x7A4 word of
 // CScnItemModel, and retail table lbl_eu_8056DD70 word 10 is
-// CScnItemModel::vfunc28; call sites now use the owning class directly.)
+// CScnItemModel::setNodeVisible; call sites now use the owning class directly.)
 
 
 

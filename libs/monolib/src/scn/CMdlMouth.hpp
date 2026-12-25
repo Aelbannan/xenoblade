@@ -8,31 +8,30 @@ struct ChrAnmResult;
 }
 }
 
-// Forward declarations keep this header dependency-free.
 class CScnItemModelNw4r;
-class CMdlMouth;
 
-
+// Moves the mouth of a model that talks: turns the jaw node, or picks a mouth picture on the
+// material, in random swings.
 class CMdlMouth {
 public:
     CMdlMouth();
     virtual ~CMdlMouth();
 
     void bindModel(CScnItemModelNw4r* model);
-    void setMode(int mode, int reset);
-    void setValue(float val);
-    int pollAnim(u32 nodeId, nw4r::g3d::ChrAnmResult* result);
-    void teardown();
+    void setTalking(int talking, int close);
+    void setScale(f32 scale);
+    int applyToNode(u32 nodeId, nw4r::g3d::ChrAnmResult* result);
+    void applyToMaterial();
 
-    /* 0x04 */ CScnItemModelNw4r* field_0x04;  // owner model
-    /* 0x08 */ s32   field_0x08;
-    /* 0x0C */ s32   field_0x0C;    // node id
-    /* 0x10 */ f32   field_0x10;    // mouth-open angle
-    /* 0x14 */ f32   field_0x14;    // open speed X
-    /* 0x18 */ f32   field_0x18;    // open speed Y
-    /* 0x1C */ f32   field_0x1C;    // last computed open amount
-    /* 0x20 */ f32   field_0x20;
-    /* 0x24 */ s32   field_0x24;    // material index (-1 = none)
-    /* 0x28 */ s32   field_0x28;    // close timer
-    /* 0x2C */ f32   value2C;
+    /* 0x04 */ CScnItemModelNw4r* mModel;
+    /* 0x08 */ s32 mTalking;
+    /* 0x0C */ s32 mNodeId;     // jaw, -1 = none
+    /* 0x10 */ f32 mPhase;     // of the swing, up to pi
+    /* 0x14 */ f32 mPhaseSpeed;
+    /* 0x18 */ f32 mAmplitude; // of the swing
+    /* 0x1C */ f32 mOpen;
+    /* 0x20 */ f32 mRestRotZ;
+    /* 0x24 */ s32 mMatId;     // -1 = none
+    /* 0x28 */ s32 mDelay;     // updates until the mouth starts
+    /* 0x2C */ f32 mScale;
 };

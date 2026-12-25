@@ -12,10 +12,10 @@ public:
     CScnIdMan(CScn* pScn);
     virtual ~CScnIdMan();
     virtual void cbRenderBefore(CScn* scene);
+    // The scene has no CScnItemId.
+    int isEmpty() const;
 
     // +0x00: vtable pointer (IScnRender)
     CScn* mScn;             // +0x04
     u8 mFlag;               // +0x08
 };
-
-extern "C" int func_8049E51C(const CScnIdMan* idMan);

@@ -106,7 +106,7 @@ inline void cf::CtrlNpc::settleSearchModel() {
           this->mMoveObj->getAppearAlpha() < 1.0f) ||
          (0.0f < this->mMoveObj->getTransparency() &&
           this->mMoveObj->getTransparency() < 1.0f)))
-        scnImN4DynStart(this->mMoveObj->mModel);
+        resetModelDynamics(this->mMoveObj->mModel);
 }
 
 void cf::CtrlNpc::updateAction() {
@@ -125,7 +125,7 @@ void cf::CtrlNpc::updateAction() {
     if ((this->mCtrlFlags & 0x08) != 0) {
         this->mMoveRate = 0.0f;
         CScnItemModel* search = this->mMoveObj->mModel;
-        if (search == 0 || search->getLeafAnimDist() < 1.0f ||
+        if (search == 0 || search->getAnimFrame() < 1.0f ||
             this->mMoveObj->mTarget[0] == 0) {
             this->mCtrlFlags &= ~0x08;
             if (search != 0 && this->mAnimAlt2 >= 1) {
@@ -138,7 +138,7 @@ void cf::CtrlNpc::updateAction() {
         int ready = this->mMoveObj->isActIdle();
         if (ready == 0) {
             CScnItemModel* s = this->mMoveObj->mModel;
-            if (s != 0 && s->flags7A4.test(0x00010000))
+            if (s != 0 && s->mFlags.test(SCN_MODEL_CULLED))
                 ready = 1;
         }
         if (ready != 0) {
@@ -232,7 +232,7 @@ void cf::CtrlNpc::updateTalk() {
                 if (turnHead) {
                     CScnItemModel* search = mMoveObj->mModel;
                     if (search != 0) {
-                        if ((u32)search->vfunc44("JUhead") != 0xFFFFFFFF) {
+                        if ((u32)search->getNodeId("JUhead") != 0xFFFFFFFF) {
                             mMoveObj->lookAtNode(
                                 static_cast<cf::CfObjectActor*>(target), "JUhead");
                         }
@@ -785,7 +785,7 @@ void cf::CtrlNpc::restartMoveTimer() {
         heading = nw4r::math::Atan2Rad(leg.x, leg.z);
         mMoveObj->warpToGround(&pos, 50.0f);
         CColiNode& coli = mMoveObj->mColi;
-        coli.SetPos(mMoveObj->getPosVector());
+        coli.setPos(mMoveObj->getPosVector());
         if ((int)mEndHeading != 360) {
             mMoveObj->snapRotY(mEndHeading * ml::deg2rad);
         }

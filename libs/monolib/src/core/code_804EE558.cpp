@@ -74,10 +74,10 @@ void CLytBind::setup(CSchedule* sched, s32 type, const char* name, bool flag) {
     mMtx = ml::CMat34::identity;
     switch (type) {
     case 0x1A:
-        mPlayer.bind(sched->field_0x14, name);
+        mPlayer.bind(sched->mAct, name);
         break;
     case 0x1B:
-        mPlayer.bind(sched->field_0x18, name);
+        mPlayer.bind(sched->mTargetAct, name);
         break;
     default:
         mPlayer.bind(NULL, NULL);
@@ -89,16 +89,16 @@ void CLytBind::setup(CSchedule* sched, s32 type, const char* name, bool flag) {
 void CLytBind::refreshPlayer() {
     switch (mType) {
     case 0x1A:
-        if (mSchedule->field_0x14 == NULL) {
+        if (mSchedule->mAct == NULL) {
             return;
         }
-        mPlayer.attach(mSchedule->field_0x14);
+        mPlayer.attach(mSchedule->mAct);
         return;
     case 0x1B:
-        if (mSchedule->field_0x18 == NULL) {
+        if (mSchedule->mTargetAct == NULL) {
             return;
         }
-        mPlayer.attach(mSchedule->field_0x18);
+        mPlayer.attach(mSchedule->mTargetAct);
         return;
     default:
         return;
@@ -134,28 +134,28 @@ void CLytBind::refreshMatrix(EffectScene* src) {
         break;
     }
     case 21: {
-        IEffectAct* obj = mSchedule->field_0x14;
+        IEffectAct* obj = mSchedule->mAct;
         if (obj == NULL) {
             break;
         }
-        CERotEulerXYZ(&mMtx, *obj->EffectActNw4rGetPrevRot());
+        CERotEulerXYZ(&mMtx, *obj->getRot());
         break;
     }
     case 22: {
-        IEffectAct* obj = mSchedule->field_0x18;
+        IEffectAct* obj = mSchedule->mTargetAct;
         if (obj == NULL) {
             break;
         }
-        CERotEulerXYZ(&mMtx, *obj->EffectActNw4rGetPrevRot());
+        CERotEulerXYZ(&mMtx, *obj->getRot());
         break;
     }
     case 26:
-        if (mSchedule->field_0x14 != NULL) {
+        if (mSchedule->mAct != NULL) {
             mPlayer.getRotMtx(mMtx);
         }
         break;
     case 27:
-        if (mSchedule->field_0x18 != NULL) {
+        if (mSchedule->mTargetAct != NULL) {
             mPlayer.getRotMtx(mMtx);
         }
         break;
@@ -189,26 +189,26 @@ void CLytBind::refreshTrans(EffectScene* src) {
         break;
     }
     case 21: {
-        IEffectAct* obj = mSchedule->field_0x14;
+        IEffectAct* obj = mSchedule->mAct;
         if (obj != NULL) {
-            pos = *obj->EffectActNw4rGetPrevPos();
+            pos = *obj->getPos();
         }
         break;
     }
     case 22: {
-        IEffectAct* obj = mSchedule->field_0x18;
+        IEffectAct* obj = mSchedule->mTargetAct;
         if (obj != NULL) {
-            pos = *obj->EffectActNw4rGetPrevPos();
+            pos = *obj->getPos();
         }
         break;
     }
     case 26:
-        if (mSchedule->field_0x14 != NULL) {
+        if (mSchedule->mAct != NULL) {
             mPlayer.getPos(&pos);
         }
         break;
     case 27:
-        if (mSchedule->field_0x18 != NULL) {
+        if (mSchedule->mTargetAct != NULL) {
             mPlayer.getPos(&pos);
         }
         break;
@@ -225,12 +225,12 @@ void CLytBind::refreshTrans(EffectScene* src) {
 bool CLytBind::canResolveTarget() {
     switch (mType) {
     case 0x1A:
-        if (mSchedule->field_0x14 != NULL && mPlayer.mMtx == NULL) {
+        if (mSchedule->mAct != NULL && mPlayer.mMtx == NULL) {
             return false;
         }
         break;
     case 0x1B:
-        if (mSchedule->field_0x18 != NULL && mPlayer.mMtx == NULL) {
+        if (mSchedule->mTargetAct != NULL && mPlayer.mMtx == NULL) {
             return false;
         }
         break;
@@ -240,9 +240,8 @@ bool CLytBind::canResolveTarget() {
     return mSchedule != NULL;
 }
 
-extern "C" void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color,
-                                 const ml::CVec3* size, s32 clamp, s32 halfRes, TexMtxSrc* mtxSrc,
-                                 float angleDeg, float alpha, float vertRot) {
+void drawScreenMarker(CScn* desktop, const ml::CVec3* pos, const ml::CCol4* color, const ml::CVec3* size,
+                      s32 clamp, s32 halfRes, TexMtxSrc* mtxSrc, float angleDeg, float alpha, float vertRot) {
     if (CDeviceGX::getCacheInstance()->getAdjustFlag() != 0) {
         return;
     }

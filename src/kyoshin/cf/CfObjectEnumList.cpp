@@ -833,7 +833,7 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
                     visible = false;
                 }
                 if (visible) {
-                    visible = ColiQuerySegment(sEneColiProbe, &camera->mTransform.mPrevPos,
+                    visible = sColiManager->querySegment(&camera->mTransform.mPrevPos,
                                                &points[k], 1, 0) == 0;
                 }
             }
@@ -858,7 +858,7 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
 
 // filterLineOfSight: rebuild the object list keeping only entries whose position
 // is NOT accepted by the collision probe: ScnColi_QuerySegment(arg1, pos, 0x44A45,
-// 0, 0), falling back to ColiQuerySegment(globalProbe, pos, arg1, 1, 0).  The
+// 0, 0), falling back to globalProbe->querySegment(pos, arg1, 1, 0).  The
 // position comes from vtable 0x12C(0x64)/0x128 (floats at +0xC/+0x1C/+0x2C)
 // or, if those return null, vtable 0xAC (plain vec3).  Mark bit 0x10.
 void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* arg1, u32 options) {
@@ -883,7 +883,7 @@ void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* arg1, u32 options) {
             flag = true;
         }
         if (!flag) {
-            flag |= ColiQuerySegment(sEneColiProbe, &pos, arg1, 1, 0);
+            flag |= sColiManager->querySegment(&pos, arg1, 1, 0);
         }
         if (options & 2) {
             flag = !flag;
@@ -930,12 +930,12 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
         diff.set(*obj->getPosVector() - *spot);
         p->field_14 = PSVECMag(diff);
         if (aux != 0) {
-            float radius = aux->mColi.mExtent.x;
+            float radius = aux->mColi.mBodySize.x;
             p->field_14 -= radius;
         }
         bool rejected = p->field_14 > threshold;
         if ((obj->mObjectFlags & 0x20000000) && rejected && aux != 0) {
-            rejected = aux->mColi.CheckMoveGate(*spot, threshold) == 0;
+            rejected = aux->mColi.touchesSphere(*spot, threshold) == 0;
         }
         if (!rejected && (options & 8)) {
             rejected = probePartnerSegment(this, aux, spot) == 0;
@@ -974,7 +974,7 @@ void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
         float targetDist = range;
         cf::CfObjectMove* aux = getMoveObject(obj);
         if (aux != 0) {
-            targetDist += aux->mColi.mExtent.x;
+            targetDist += aux->mColi.mBodySize.x;
         }
         // Entries outside the cone are marked 0x40.
         bool rejected = !isInCone(*obj->getPosVector(), targetDist,
@@ -983,7 +983,7 @@ void cf::CfObjEnumList::rebuildByDistanceCone(ml::CVec3* spot, u32 flags,
         // nonzero); the FD3FC fallback double-checks coarse acceptances
         // (reject on zero).
         if ((obj->mObjectFlags & 0x20000000) && rejected && aux != 0) {
-            rejected = aux->mColi.CheckMoveScaled(*spot, range, cone, angleOffset) == 0;
+            rejected = aux->mColi.touchesCone(*spot, range, cone, angleOffset) == 0;
         }
         if (!rejected && (flags & 8)) {
             rejected = probePartnerSegment(this, aux, spot) == 0;
@@ -1021,7 +1021,7 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
         float targetDist = range;
         cf::CfObjectMove* aux = getMoveObject(obj);
         if (aux != 0) {
-            targetDist += aux->mColi.mExtent.x;
+            targetDist += aux->mColi.mBodySize.x;
         }
         // Entries outside both cones are marked 0x40.
         bool rejected = !isInCone(*obj->getPosVector(), targetDist,
@@ -1032,8 +1032,8 @@ void cf::CfObjEnumList::rebuildByDualCone(ml::CVec3* spot, u32 flags,
         }
         if ((obj->mObjectFlags & 0x20000000) && rejected && aux != 0) {
             // Both cone pairs must miss for the entry to stay rejected.
-            rejected = aux->mColi.CheckMoveScaled(*spot, range, cone, angleOffset) == 0 &&
-                       aux->mColi.CheckMoveScaled(*spot, range, cone2, angleMax) == 0;
+            rejected = aux->mColi.touchesCone(*spot, range, cone, angleOffset) == 0 &&
+                       aux->mColi.touchesCone(*spot, range, cone2, angleMax) == 0;
         }
         if (!rejected && (flags & 8)) {
             rejected = probePartnerSegment(this, aux, spot) == 0;
@@ -1102,14 +1102,14 @@ void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
         cf::CfObjectMove* aux = getMoveObject(obj);
         float dist = distToSegmentXZ(*obj->getPosVector(), pa, pb);
         if (aux != NULL) {
-            dist -= aux->mColi.mExtent.x;
+            dist -= aux->mColi.mBodySize.x;
         }
         bool hit = dist <= threshold;
         bool rejected = !hit;
         if ((obj->mObjectFlags & 0x20000000) && rejected) {
             cf::CfObjectMove* aux2 = getMoveObject(obj);
             if (aux2 != NULL) {
-                rejected = aux2->mColi.CheckStateGate(pa, pb, threshold) == 0;
+                rejected = aux2->mColi.touchesPath(pa, pb, threshold) == 0;
             }
         }
         if (!rejected && (options & 8)) {

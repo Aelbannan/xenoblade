@@ -16,7 +16,7 @@ CESinCosEntry sCosTable[360];
 // integer degree and delta = value[i+1] - value[i] (wrapping 359 -> 0).
 // ---------------------------------------------------------------------------
 
-extern "C" void CEBuildSinCos(void) {
+void CEBuildSinCos(void) {
     f32 prevSin;
     f32 prevCos;
     int i;

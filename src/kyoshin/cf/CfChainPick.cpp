@@ -96,7 +96,7 @@ int CfCmd_PickChain(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
             static_cast<cf::CfObjectMove*>(holder.get()->getObjectAt(i)));
         dists[count] = ml::CVec3::difference(*cands[count]->getPosVector(),
                                              *actor->getPosVector()).length() -
-                       cands[count]->mColi.mExtent.x;
+                       cands[count]->mColi.mBodySize.x;
         count++;
     }
     // Move the nearer of the first two candidates into slot 0.

@@ -35,8 +35,8 @@ CScn* sCurrentScene;
 CScn::CScn()
     : mParentScene(NULL), mVirtualLight(NULL), mItemPool(NULL), mLightMan(NULL), mCamWork(NULL),
       mTexWorkMan(NULL), mFilterMan(NULL), mIdMan(NULL), mFogMan(NULL), mLgtCtrl(NULL), mFadeMan(NULL),
-      mFrame(NULL), mMem(NULL), mRoot(NULL), unkB4(NULL), unkB8(0), mRenderCBCount(0), mName(true),
-      unk_3E4(0), unk_3E5(1), unk_3E6(1), unk_3E7(0), unk_3E8(1), unk_3E9(0) {}
+      mFrame(NULL), mMem(NULL), mRoot(NULL), mCulling(NULL), unkB8(0), mRenderCBCount(0), mName(true),
+      mStopped(0), mDrawEnabled(1), mModelDrawEnabled(1), mMoveStopped(0), mCanAddModels(1), mPalFixed(0) {}
 
 CScn::~CScn() {
     if (mMem != NULL) {
@@ -221,7 +221,7 @@ CView* CScn::getView(s32 id) {
 f32 CScn::getFrameDelta() {
     int pal = 0;
     if (CDeviceVI::isTvFormatPal()) {
-        if (unk_3E9 == 0)
+        if (mPalFixed == 0)
             pal = 1;
     }
     float mul;
@@ -237,11 +237,11 @@ void CScn::setTimeScale(f32 scale) {
     mFrame->mStep = scale;
 }
 
-void CScn::setPauseFlag(u8 flag) {
-    unk_3E5 = flag;
+void CScn::setDrawEnabled(u8 flag) {
+    mDrawEnabled = flag;
 }
 
-void CScn::setStopFlag(bool flag) { unk_3E6 = flag; }
+void CScn::setModelDrawEnabled(bool flag) { mModelDrawEnabled = flag; }
 
 void CScn::initSubsystems(u32 handle, u32 size, const char* name, const ScnInitParam* param) {
     if (param != NULL) {
@@ -326,44 +326,44 @@ void CScn::Term() {
 // Runs every scene subsystem's per-frame
 // update, gated by the pause/stop flags.
 void CScn::Move() {
-    if (unk_3E4 == 0 && unk_3E7 == 0) {
+    if (mStopped == 0 && mMoveStopped == 0) {
         mFrame->update();
-        mLgtCtrl->scnLgtStepLightItems();
+        mLgtCtrl->advanceControllers();
         mItemPool->update();
         mFilterMan->update();
         mFadeMan->update();
         mRoot->UpdateFrame();
-        mItemPool->updateItemD0();
+        mItemPool->lateUpdateModels();
     }
-    unk_3E8 = 0;
+    mCanAddModels = 0;
 }
 
 void CScn::Draw() {
     if (mCamWork->syncCameraToView() != 0) {
         CView* view = getView(mCamWork->mCamId);
         if (view == CView::getCurrentView()) {
-            if (unk_3E4 == 0) {
+            if (mStopped == 0) {
                 sCurrentScene = this;
 
-                if (unk_3E5 != 0) {
-                    if (unk_3E6 != 0) {
+                if (mDrawEnabled != 0) {
+                    if (mModelDrawEnabled != 0) {
                         mRoot->DrawFrame();
                     }
                 }
 
                 for (int i = 0; i < mRenderCBCount; i++) {
-                    if (unk_3E5 != 0 || mRenderCBs[i].flag != 0) {
+                    if (mDrawEnabled != 0 || mRenderCBs[i].flag != 0) {
                         mRenderCBs[i].cb->cbRenderBefore(this);
                     }
                 }
 
                 sCurrentScene = NULL;
-                unk_3E8 = 1;
+                mCanAddModels = 1;
                 mRoot->AttachQueued();
             }
         }
     }
-    unk_3E8 = 1;
+    mCanAddModels = 1;
 }
 
 // IWorkEvent overrides: the camera manager and the item pool take the events.
@@ -408,6 +408,6 @@ CScnNw4r* CScnNw4r::create(CProcess* parent, const char* name, u32 size, u32 han
     return scn;
 }
 
-void CScn::setPalFixFlag(u8 flag) {
-    unk_3E9 = flag;
+void CScn::setPalFixed(u8 flag) {
+    mPalFixed = flag;
 }

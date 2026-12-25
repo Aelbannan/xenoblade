@@ -83,7 +83,7 @@ void CREvtModel::vfunc_1C() {
         }
     }
     if (mModel != nullptr) {
-        mModel->mEnvLight.enableFlag100((mFlags >> 10) & 1);
+        mModel->mEnvLight.forceIndoor((mFlags >> 10) & 1);
         if (REvtCam_IsField98Set() == 0) {
             setVisible(mField2C == 1);
         } else {
@@ -98,12 +98,12 @@ void CREvtModel::vfunc_04() {
         pos.a[0] = 0.0f;
         pos.a[1] = 0.0f;
         pos.a[2] = 0.0f;
-        ((CREvtModelPose*)mModel->getLeafActData())->translate = pos;
+        ((CREvtModelPose*)mModel->getTransform())->translate = pos;
         Vec3 rot;
         rot.a[0] = 0.0f;
         rot.a[1] = 0.0f;
         rot.a[2] = 0.0f;
-        ((CREvtModelPose*)mModel->getLeafActData())->rotate = rot;
+        ((CREvtModelPose*)mModel->getTransform())->rotate = rot;
     }
 }
 
@@ -125,7 +125,7 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBi
     if (mModel == nullptr) {
         return;
     }
-    mModel->setFlag2OnTree(pBind->mFlags & 1);
+    mModel->setVisible(pBind->mFlags & 1);
 
     if (mData != nullptr) {
         vfunc_08();
@@ -138,12 +138,12 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBi
 
     if (pData != nullptr) {
         mData = gmScene->createItemAnim(pData, 0);
-        mModel->markTree100000(!REvtCam_GetFieldA5Flag());
-        mModel->bindChrAnim(mData, 0, 0, 0, 1, -1);
+        mModel->setDynamicsRestart(!REvtCam_GetFieldA5Flag());
+        mModel->playChrAnim(mData, 0, 0, 0, 1, -1);
         setupShadow(mModel);
-        mModel->vfunc84(0);
-        mModel->setValue7E8(1);
-        mModel->flags7A4.set(0x20000000);
+        mModel->setHidden(0);
+        mModel->setDynamicsSteps(1);
+        mModel->mFlags.set(SCN_MODEL_ALWAYS_SCALED);
 
         mField2C = 0;
         mField30 = 0;
@@ -158,26 +158,26 @@ void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBi
         s32 noDynamics = 0;
         EvtSeqResolveAnmChr(mData, "noDynamics", &noDynamics);
         if (noDynamics >= 1) {
-            mModel->markTree80000(1);
+            mModel->setDynamicsOff(1);
         }
 
         s32 lightId = 1;
         EvtSeqResolveAnmChr(mData, "LgtID", &lightId);
-        mModel->mEnvLight.setFlag(8, lightId != 0);
+        mModel->mEnvLight.setFlag(CScnEnvLgtData::FLAG_GROUND, lightId != 0);
 
         if (!REvtCam_GetFieldA5Flag()) {
             applyHideParts(mData, mModel, 0);
         }
-        mModel->vfunc84(EvtSeqCheckRegionStatus(mData));
+        mModel->setHidden(EvtSeqCheckRegionStatus(mData));
     } else if (!(mPtr1C->mFlags & 8)) {
-        mModel->vfunc84(1);
+        mModel->setHidden(1);
     }
 }
 
 void CREvtModel::onEvent(u32 visible) {}
 
 void CREvtModel::setVisible(int visible) {
-    if (mModel != nullptr) { mModel->vfuncB4(visible); }
+    if (mModel != nullptr) { mModel->setMonochrome(visible); }
 }
 
 void CREvtModel::setupShadow(CScnItemModel* pModel) {
@@ -194,17 +194,17 @@ void CREvtModel::setupShadow(CScnItemModel* pModel) {
     }
 
     if (type == 0) {
-        pModel->vfunc50(0);
+        pModel->setShadowType(0);
     } else {
-        pModel->vfunc50(1);
+        pModel->setShadowType(1);
     }
 
     CScnMaruShadowNw4r* shadow = dynamic_cast<CScnMaruShadowNw4r*>(pModel->mPolyShadow);
     if (shadow != nullptr) {
         if (type == 1) {
-            shadow->mMono = 1;
+            shadow->mJointMode = 1;
         } else if (type == 2) {
-            shadow->mMono = 0;
+            shadow->mJointMode = 0;
         }
         shadow->setColor(ml::CCol4(0.0f, 0.0f, 0.0f, pow));
         shadow->mRadiusScale = radius;
@@ -226,12 +226,12 @@ void CREvtModel::applyHideParts(CScnItemAnim* anim, CScnItemModel* pModel, int f
         nw4r::g3d::ResUserDataItemData::ValueType type = item.GetValueType();
         const char* parts = item.GetValueString();
         if (parts != NULL) {
-            pModel->vfunc28(parts, flag);
+            pModel->setNodeVisible(parts, flag);
         }
     }
     if (flag == 0) {
         if (mPtr1C->mFlags & 0x100) {
-            pModel->vfunc28("core", 0);
+            pModel->setNodeVisible("core", 0);
         }
     }
 }

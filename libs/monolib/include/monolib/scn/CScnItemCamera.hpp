@@ -55,6 +55,8 @@ public:
         depthUp();
     }
     f32 getDist() const { return mUnk1F4; }
+    // Position of the last update.
+    ml::CVec3* getPrevPos() { return mTransform.getPrevPos(); }
     ml::CMat34& getLocalMtx() { return mTransform.mLocalMat; }
     const ml::CMat34& getLocalMtxInv() const { return mTransform.mLocalMatInv; }
 

@@ -49,7 +49,7 @@ void CMenuMakeCrystal::Init() {
     // Register the render callback (the IScnRender sub-object at +0x58) with
     // the owning scene.
     mScene->addRenderCB(this, 0xD, 1);
-    mScene->setPauseFlag(0);
+    mScene->setDrawEnabled(0);
 
     mEtherMakeTutorial = (getGameFlag(FLAG_TUTORIAL_ETHER_MAKE) != 0);
     MiniMapSetActiveFlag();
@@ -60,7 +60,7 @@ void CMenuMakeCrystal::Init() {
 void CMenuMakeCrystal::Term() {
     CDeviceVI::waitForDrawDone();
     CUICfManager::queueMiniMap();
-    mScene->setPauseFlag(1);
+    mScene->setDrawEnabled(1);
     IScnRender* render = this;
     mScene->removeRenderCB(render);
     mBgTex.release();

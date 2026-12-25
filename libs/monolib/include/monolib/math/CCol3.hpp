@@ -15,7 +15,7 @@ namespace ml {
             this->b = b;
         }
 
-        //Unofficial: from three packed floats (scnLgtRefreshEntryFade reads its table this way).
+        //Unofficial: from three packed floats (the colours of a light file).
         void set(const float* p){
             set(p[0], p[1], p[2]);
         }

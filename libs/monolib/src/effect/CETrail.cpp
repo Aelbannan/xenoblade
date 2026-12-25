@@ -25,13 +25,12 @@ extern "C" void* __construct_new_array(void* block, void (*ctor)(void*), void (*
 // ---------------------------------------------------------------------------
 // Allocates a table of count*4 floats and fills it with a 4-term
 // cubic basis across t in [start,end) stepping by end/count.
-extern "C" f32* EffFxAllocCubicTable(f32** unused, s16 count) {
+f32* EffFxAllocCubicTable(f32** unused, s16 count) {
     u32 max = mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle);
     u32 req = (u32)count << 4;
     f32* buf;
     if (req <= max) {
-        buf = (f32*)::operator new[](
-            req, gEffectSystem.allocHandle);
+        buf = (f32*)::operator new[](req, gEffectSystem.allocHandle);
     } else {
         buf = 0;
     }

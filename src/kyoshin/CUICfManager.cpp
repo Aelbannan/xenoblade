@@ -2,6 +2,7 @@
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "monolib/device/CDeviceFontInfoExt.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "monolib/scn/CScnNw4r.hpp"
@@ -606,17 +607,17 @@ bool CUICfManager::OnFileEvent(CEventFile* evt) {
         mArcResourceAccessor->Attach(fileData, "arc");
         u32 size1, size2, size3;
         u8* fd1 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font01.brfna", NULL));
-        size1 = nw4r::ut::PackedFont::GetRequireBufferSize(fd1, lbl_8066DCF8, 1.0f);
+        size1 = nw4r::ut::PackedFont::GetRequireBufferSize(fd1, sNoGlyphGroups, 1.0f);
         mBattleFont01.Construct(
-            mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size1, 0x20), size1, fd1, lbl_8066DCF8);
+            mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size1, 0x20), size1, fd1, sNoGlyphGroups);
         u8* fd2 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font02.brfna", NULL));
-        size2 = nw4r::ut::PackedFont::GetRequireBufferSize(fd2, lbl_8066DCF8, 1.0f);
+        size2 = nw4r::ut::PackedFont::GetRequireBufferSize(fd2, sNoGlyphGroups, 1.0f);
         mBattleFont02.Construct(
-            mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size2, 0x20), size2, fd2, lbl_8066DCF8);
+            mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size2, 0x20), size2, fd2, sNoGlyphGroups);
         u8* fd3 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font03.brfna", NULL));
-        size3 = nw4r::ut::PackedFont::GetRequireBufferSize(fd3, lbl_8066DCF8, 1.0f);
+        size3 = nw4r::ut::PackedFont::GetRequireBufferSize(fd3, sNoGlyphGroups, 1.0f);
         mBattleFont03.Construct(
-            mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size3, 0x20), size3, fd3, lbl_8066DCF8);
+            mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size3, 0x20), size3, fd3, sNoGlyphGroups);
 
         mFileHandle = NULL;
         cf::IFlagEvent* ev = this;

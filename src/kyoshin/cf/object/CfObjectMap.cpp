@@ -45,7 +45,7 @@ void cf::CfObjectMap::release() {
     }
     IScnEnvCtl* resource = this->mEnvLgtCtrl;
     if (resource != 0) {
-        gmScene->mLgtCtrl->scnLgtRemoveLgtItem(resource);
+        gmScene->mLgtCtrl->removeController(resource);
         this->mEnvLgtCtrl = nullptr;
     }
     cf::CTaskCulling::clearOccFrustums();
@@ -54,7 +54,7 @@ void cf::CfObjectMap::release() {
 // Shows or hides the map model, its map parts and its lights.
 void cf::CfObjectMap::setVisible(int flag) {
     if (mModel) {
-        mModel->setFlag2OnTree(flag);
+        mModel->setVisible(flag);
         if (mLoadFlags & 0x8000) {
             if (flag) {
                 mMpf.mFlags |= MpfMapPart::FLAG_VISIBLE;
@@ -63,7 +63,7 @@ void cf::CfObjectMap::setVisible(int flag) {
             }
         }
         if (mEnvLgtCtrl) {
-            mEnvLgtCtrl->scnLgtSetFlag30(flag == 0);
+            mEnvLgtCtrl->setSuspended(flag == 0);
         }
     }
 }
@@ -219,7 +219,7 @@ void cf::CfObjectMap::updateEvents() {
         Tok_FormatStr(buf, resB->mResId, 1, 0);
         this->mModelData = (u8*)resB->mInfo->getLazyField10(resB);
         this->mIdData = resC->mInfo->getLazyField20(resC);
-        CScnItemModelNw4r* sub = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)this->mModelData, 5, 1, 0, 0x30);
+        CScnItemModelNw4r* sub = createScnItemModelNw4r(gmScene, (nw4r::g3d::ResFileData*)this->mModelData, 5, 1, 0, 0x30);
         this->setModel(sub);
         this->mNodePool.clearPoolData();
         if (this->mIdData != 0) {
@@ -239,28 +239,28 @@ void cf::CfObjectMap::updateEvents() {
             CTaskLOD::notifyLODTick(0.0f);
         }
         if (this->mLgtEnvData != 0) {
-            this->mEnvLgtCtrl = gmScene->mLgtCtrl->scnLgtCreateEnvController(this->mLgtEnvData, 7);
+            this->mEnvLgtCtrl = gmScene->mLgtCtrl->createController(this->mLgtEnvData, 7);
             if (this->mEnvLgtCtrl != 0) {
-                this->mEnvLgtCtrl->scnLgtSetSlotBits(1, 1);
+                this->mEnvLgtCtrl->enableSlots(1, 1);
 
                 ml::CVec3 dir1(0.0f, 1.0f, 1.0f);
                 pDir1 = &dir1;
                 pDir1->normalizeSub();
                 ml::CCol3 scale1(0.5f, 0.5f, 0.5f);
-                this->mEnvLgtCtrl->scnLgtWriteSlotVecs(1, 0, pDir1, &scale1);
+                this->mEnvLgtCtrl->setDirectionalSlot(1, 0, pDir1, &scale1);
 
                 ml::CVec3 dir2(0.0f, 1.0f, -1.0f);
                 pDir2 = &dir2;
                 pDir2->normalizeSub();
                 ml::CCol3 scale2(0.5f, 0.5f, 0.5f);
-                this->mEnvLgtCtrl->scnLgtWriteSlotVecs(1, 1, pDir2, &scale2);
+                this->mEnvLgtCtrl->setDirectionalSlot(1, 1, pDir2, &scale2);
 
                 BdatValue attr = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "mapATR", gCurFldMapRow);
                 if ((attr.b & 1) == 0) {
-                    this->mEnvLgtCtrl->scnLgtSetSlotBits(1, 0);
+                    this->mEnvLgtCtrl->enableSlots(1, 0);
                     ml::CCol3 col3(0.15f, 0.15f, 0.15f);
-                    this->mEnvLgtCtrl->scnLgtWriteSlotScale(0, 0, &col3, 46.0f);
-                    this->mEnvLgtCtrl->scnLgtSetSlotCurve(0, 0, 0x12, 0x1E, 5, 0x1E, 0x1E);
+                    this->mEnvLgtCtrl->setPointSlot(0, 0, &col3, 46.0f);
+                    this->mEnvLgtCtrl->setSlotWindow(0, 0, 0x12, 0x1E, 5, 0x1E, 0x1E);
                 }
                 this->mDimLight = 0;
             }
@@ -297,7 +297,7 @@ void cf::CfObjectMap::updateFrame() {
         value = 0.0f;
     }
     CTaskLOD::updateLODRange(v, value);
-    gmScene->mLgtCtrl->scnLgtPushLgtValue((u16)v, value);
+    gmScene->mLgtCtrl->setFlash((u16)v, value);
     if (gmPauseFlags & 0x01000000) {
         v = 2;
     } else {
@@ -312,12 +312,12 @@ void cf::CfObjectMap::updateFrame() {
         if (gmGameFlags & 0x02000000) {
             if (this->mDimLight == 0) {
                 ml::CCol3 vec(0.085f, 0.111f, 0.19f);
-                fx->scnLgtWriteSlotScale(0, 0, &vec, 10000.0f);
+                fx->setPointSlot(0, 0, &vec, 10000.0f);
                 this->mDimLight = !this->mDimLight;
             }
         } else if (this->mDimLight != 0) {
             ml::CCol3 vec(0.15f, 0.15f, 0.15f);
-            fx->scnLgtWriteSlotScale(0, 0, &vec, 46.0f);
+            fx->setPointSlot(0, 0, &vec, 46.0f);
             this->mDimLight = !this->mDimLight;
         }
     }
@@ -342,7 +342,7 @@ void cf::CfObjectMap::setActSpeed(float f) {
     CScnItemModel* model = this->mModel;
     this->mPlaySpeed = f;
     if (model != 0) {
-        model->setLeafDist7B0(f);
+        model->setAnimSpeed(f);
     }
 }
 
@@ -350,7 +350,7 @@ void cf::CfObjectMap::setActSpeed(float f) {
 // the map effects.
 void cf::CfObjectMap::setMono(u32 enable) {
     if (mModel != 0) {
-        mModel->vfuncB4(enable);
+        mModel->setMonochrome(enable);
     }
     MpfMapPart* sub = &mMpf;
     if (sub != 0) {

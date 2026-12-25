@@ -406,15 +406,15 @@ void CGimmickGlobal::updateGlobal() {
             if (player != NULL) {
                 // Query with the gimmicks' own seen-bit table swapped in.
                 u32 savedBits[10];
-                u32* seenBits = Coli_GetWorkBase_5A70();
+                u32* seenBits = Coli_GetDisabledVolumes();
                 memcpy(savedBits, seenBits, sizeof(savedBits));
                 memcpy(seenBits, gGimmickLodSeenBits, sizeof(savedBits));
-                sColiQueryState.linkedMatrixFlag = 0;
+                sColiQueryState.useStaticFaces = 0;
                 if (ScnColi_QuerySphere(player->getPosVector(), 0x44A05, 0, 0, 3.5f) &&
                     ScnColi_AnyHitOnVolume()) {
                     setFlag(0x8);
                 }
-                sColiQueryState.linkedMatrixFlag = 1;
+                sColiQueryState.useStaticFaces = 1;
                 memcpy(seenBits, savedBits, sizeof(savedBits));
             }
         }

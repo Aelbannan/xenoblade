@@ -10,7 +10,6 @@
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
 
-
 class CScn;
 
 #include "monolib/work/CEvent1.hpp"
@@ -22,7 +21,6 @@ struct CScnCameraEvent {
     u32 dataSize;   // +0x08
 };
 
-
 // Scene camera manager: keeps a camera-id -> view-id table and resolves the
 // current camera through the scene pool's camera item list.
 class CScnCameraMan : public IWorkEvent {
@@ -32,14 +30,13 @@ public:
     virtual bool WorkEvent1(UNKTYPE* payload, const char* cmd);
     virtual bool WorkEvent3(UNKTYPE* event);
 
-    // View registration / lookup helpers (out of line; retail keeps one copy
-    // of each in this TU).
     void swapViewParam(CView* view, u32 idx);
     bool syncCameraToView();
     void refreshCurrentCamera();
     CWorkThread* getViewThread(s32 id);
     CScnItemCamera* findItem(s32 id);
     CScnItemCamera* findItem(s32 id) const;
+    CScnItemCamera* getCurrentCamera() { return findItem(mCamId); }
     CScnItemCamera* findViewItem(CView* view);
     CScnItemCamera* findViewItem(CView* view) const;
 

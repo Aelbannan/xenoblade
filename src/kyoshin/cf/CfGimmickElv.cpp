@@ -118,7 +118,7 @@ CfGimmickElv::CfGimmickElv(int row) {
         int open = 0;
         if (mRectypeC & 0x10) {
             open = 1;
-            getScnHandle()->clrSeenBit(shutterA);
+            getScnHandle()->enableVolume(shutterA);
             CTaskLOD::setLODAlpha(mLod[1], 1.0f);
             CTaskLOD::showLOD(mLod[1]);
         }
@@ -130,7 +130,7 @@ CfGimmickElv::CfGimmickElv(int row) {
         int open = 0;
         if (mRectypeD & 0x10) {
             open = 1;
-            getScnHandle()->clrSeenBit(shutterB);
+            getScnHandle()->enableVolume(shutterB);
             CTaskLOD::setLODAlpha(mLod[2], 1.0f);
             CTaskLOD::showLOD(mLod[2]);
         }
@@ -359,7 +359,7 @@ void CfGimmickElv::openShutter() {
                 if (rectype & 0x10) {
                     if (mTimer >= 30.0f) {
                         CTaskLOD::hideLOD(lod);
-                        getScnHandle()->setSeenBit(lod);
+                        getScnHandle()->disableVolume(lod);
                         mStateFlags &= ~(8 << mDest);
                         mStateFlags |= 2 << mDest;
                     } else {
@@ -414,7 +414,7 @@ void CfGimmickElv::closeShutters() {
                 if (testFlag(fading)) {
                     if (rectype & 0x10) {
                         if (mTimer >= 30.0f) {
-                            getScnHandle()->clrSeenBit(lod);
+                            getScnHandle()->enableVolume(lod);
                             CTaskLOD::setLODAlpha(lod, 1.0f);
                             mStateFlags &= ~fading;
                             mStateFlags &= ~closed;
@@ -525,7 +525,7 @@ void CfGimmickElv::moveLift() {
                 } else {
                     if ((mStateFlags & 0x100000) && CfSoundMan_IsRecordActive(1) != 0) {
                         mStateFlags &= ~0x100000;
-                        const CColiMtx* mtx = getScnHandle()->getOutMatrix(mSoundSource);
+                        const CColiMtx* mtx = getScnHandle()->getMoverMatrix(mSoundSource);
                         if (mtx != 0) {
                             ml::CVec3 pos(mtx->m[0][3], mtx->m[1][3], mtx->m[2][3]);
                             mSoundHandle = CfGimmick_PlaySoundAtPosScaled(mLiftLoopSe, &pos, 200.0f);
@@ -538,7 +538,7 @@ void CfGimmickElv::moveLift() {
                         }
                     }
                     if (mSoundHandle != 0 && mSoundSource != -1) {
-                        const CColiMtx* mtx = getScnHandle()->getOutMatrix(mSoundSource);
+                        const CColiMtx* mtx = getScnHandle()->getMoverMatrix(mSoundSource);
                         if (mtx != 0) {
                             ml::CVec3 pos(mtx->m[0][3], mtx->m[1][3], mtx->m[2][3]);
                             CfSoundMan_WriteSlotParam(mSoundHandle, &pos);
@@ -586,7 +586,7 @@ void CfGimmickElv::moveLift() {
                         CfSoundMan_ApplySlotStop(1, mSoundHandle, 10);
                         mSoundHandle = 0;
                     }
-                    mSoundSource = getScnHandle()->getMoverEntry(lod);
+                    mSoundSource = getScnHandle()->findMover(lod);
                     mStateFlags |= 0x100000;
                 }
                 if (mStateFlags & 0x1000) {

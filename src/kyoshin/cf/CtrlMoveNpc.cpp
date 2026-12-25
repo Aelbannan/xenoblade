@@ -206,13 +206,13 @@ void refreshNpcRowFlags() {
             if (sNpcRowUsableBitmap[idx >> 5] & (1 << (idx & 31))) {
                 sNpcRowUsableBitmap[idx >> 5] &= ~(1 << (idx & 31));
                 CTaskLOD::showLOD(v);
-                getScnHandle()->clrSeenBit(v);
+                getScnHandle()->enableVolume(v);
             }
         } else {
             if (!(sNpcRowUsableBitmap[idx >> 5] & (1 << (idx & 31)))) {
                 sNpcRowUsableBitmap[idx >> 5] |= 1 << (idx & 31);
                 CTaskLOD::hideLOD(v);
-                getScnHandle()->setSeenBit(v);
+                getScnHandle()->disableVolume(v);
             }
         }
     }

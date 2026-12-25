@@ -134,6 +134,7 @@ public:
     ml::CMat34* getCameraMtx(s32 id) const;
     ml::CMat34* getCameraMtxInv(s32 id) const;
     f32 getFrameDelta();
+    CScnLightMan* getLightMan() { return mLightMan; }
     CScnVirtualLight* getVirtualLight() { return mVirtualLight; }
     CScnFogMan* getFogMan() { return mFogMan; }
     CScnEnvLgtCtrlResList* getLgtCtrl() { return mLgtCtrl; }
@@ -143,9 +144,9 @@ public:
     CView* getView(s32 id);
 
     void setTimeScale(f32 scale);
-    void setPauseFlag(u8 flag);
-    void setStopFlag(bool flag);
-    void setPalFixFlag(u8 flag);
+    void setDrawEnabled(u8 flag);
+    void setModelDrawEnabled(bool flag);
+    void setPalFixed(u8 flag);
 
     //0x000: vtable 1 (CTTask)
     //0x000-054: CTTask
@@ -165,17 +166,17 @@ public:
     CScnMem* mMem; //0x088 memory region of the scene
     CScnRoot* mRoot; //0x08C scene root (CScnRootNw4r)
     ScnInitParam mInitParam; //0x090
-    ICulling* unkB4; //0x0B4
+    ICulling* mCulling; //0x0B4 occlusion test of the models, or NULL
     u8 unkB8; //0x0B8 (ctor stores a byte)
     ScnRenderCB mRenderCBs[64]; //0x0BC
     s32 mRenderCBCount; //0x3BC
     ml::FixStr<32> mName; //0x3C0
-    u8 unk_3E4; //0x3E4
-    u8 unk_3E5; //0x3E5
-    u8 unk_3E6; //0x3E6
-    u8 unk_3E7; //0x3E7
-    u8 unk_3E8; //0x3E8
-    u8 unk_3E9; //0x3E9 PAL-fix flag (getFrameDelta/setPalFixFlag)
+    u8 mStopped;          //0x3E4 nothing moves, is drawn or gets a new model
+    u8 mDrawEnabled;      //0x3E5
+    u8 mModelDrawEnabled; //0x3E6 off: only the render callbacks draw
+    u8 mMoveStopped;      //0x3E7 never set
+    u8 mCanAddModels;     //0x3E8 off between Move and the end of Draw: new models wait (CScnRootNw4r)
+    u8 mPalFixed;         //0x3E9 no longer sped up on 50 Hz consoles
     u8 unk_3EA[0x3EC - 0x3EA]; //0x3EA
 }; // size = 0x3EC
 

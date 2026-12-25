@@ -163,7 +163,7 @@ void cf::CfObjectEff::setDestroyFlag(int flag) {
         // Bit 10 (0x400) of the child's u16 at +0x0 doubles as an enabled flag;
         // the != comparison makes MWCC form the neg/or truth-mask and insert
         // its sign bit via rlwimi, matching retail.
-        mSchedule->field_0x00.b10 = flag != 0;
+        mSchedule->mFlags.mAutoDelete = flag != 0;
     }
     if (flag)
         mEffectFlags |= 0x1;
@@ -179,19 +179,19 @@ void cf::CfObjectEff::setSignal(s8 val) {
 
 void cf::CfObjectEff::setStepIntervals(float first, float second) {
     if (mSchedule != nullptr)
-        return mSchedule->SetStepIntervals(first, second);
+        return mSchedule->setSkip(first, second);
 }
 
 namespace cf {
 void CfObjectEff::setActSpeed(float v) {
     CSchedule* child = mSchedule;
-    if (child != nullptr) child->field_0x50 = v;
+    if (child != nullptr) child->mSpeed = v;
 }
 } // namespace cf
 
 void cf::CfObjectEff::setPlaySpeed(float v) {
     CSchedule* child = mSchedule;
-    if (child != nullptr) child->field_0x50 = v;
+    if (child != nullptr) child->mSpeed = v;
 }
 
 void cf::CfObjectEff::setColor(const ml::CCol4* src) {
@@ -346,22 +346,22 @@ void cf::CfObjectEff::setCaster(CfObjectModel* object, IEffectAct* partner) {
         if (object != nullptr && partner == nullptr) {
             partner = object->getEffectAct();
         }
-        mSchedule->field_0x14 = partner;
+        mSchedule->mAct = partner;
     }
 }
 void cf::CfObjectEff::setTargetObject(CfObjectModel* target) {
     if (mSchedule != nullptr) {
         if (target != nullptr)
-            mSchedule->field_0x18 = target->getEffectAct();
+            mSchedule->mTargetAct = target->getEffectAct();
         else
-            mSchedule->field_0x18 = nullptr;
+            mSchedule->mTargetAct = nullptr;
     }
     mTargetObject = target;
 }
 
 void cf::CfObjectEff::setMono(int flag) {
     if (mSchedule == nullptr) return;
-    mSchedule->field_0x5c = (flag != 0);
+    mSchedule->mColorChannel = (flag != 0);
 }
 
 namespace cf {
@@ -466,17 +466,17 @@ void CfObjectEff::update() {
         // MWCC keeps the neg/or/srwi booleanize idiom and compares with xor.
         // Bitfield read converted to bool: MWCC emits the extrwi +
         // neg/or/srwi booleanize for this shape.
-        bool flagSet = mSchedule->field_0x00.b14;
+        bool flagSet = mSchedule->mFlags.mVisible;
         int status = this->isVisible();
         if (flagSet ^ status) {
             status = this->isVisible();
-            mSchedule->field_0x00.b14 = status;
+            mSchedule->mFlags.mVisible = status;
         }
     }
     if (mTargetObject != nullptr && isLiveObject(mTargetObject) == 0) {
         mTargetObject = nullptr;
         if (mSchedule != nullptr) {
-            mSchedule->field_0x18 = nullptr;
+            mSchedule->mTargetAct = nullptr;
         }
     }
 }
@@ -512,8 +512,8 @@ void cf::CfObjectEff::parkEffectAct(IEffectAct* arg) {
     while (node != list->mStartNodePtr) {
         cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(node->mItem);
         if (obj->mSchedule != nullptr) {
-            if (obj->mSchedule->field_0x14 == arg) {
-                obj->mSchedule->field_0x14 = nullptr;
+            if (obj->mSchedule->mAct == arg) {
+                obj->mSchedule->mAct = nullptr;
                 obj->mParkedAct = arg;
             }
         } else {
@@ -537,7 +537,7 @@ void cf::CfObjectEff::restoreEffectAct(IEffectAct* arg0, IEffectAct* arg1) {
         cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(node->mItem);
         if (obj->mSchedule != nullptr) {
             if (obj->mParkedAct == arg0) {
-                obj->mSchedule->field_0x14 = arg1;
+                obj->mSchedule->mAct = arg1;
                 obj->mParkedAct = nullptr;
             }
         } else {
@@ -562,7 +562,7 @@ void cf::CfObjectEff::OnScheduleDelete(CSchedule* arg) {
         this->mListener = nullptr;
     }
     if (this->mCaster != nullptr &&
-        arg->field_0x14 != 0 &&
+        arg->mAct != 0 &&
         isLiveObject(this->mCaster) != 0) {
         this->mCaster->removeEffect(this);
     }

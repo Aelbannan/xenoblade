@@ -21,9 +21,7 @@ class CLightEnv;
 class CScnEnvLgtData;
 namespace nw4r { namespace g3d { class ScnRoot; } }
 
-// ---------------------------------------------------------------------------
 // 'STGL' resource. Offsets count from its first byte. The names of its records are ours (name-guess).
-// ---------------------------------------------------------------------------
 
 // The records are plain structs without constructors, so that `const` data counts as read-only.
 
@@ -64,7 +62,7 @@ struct CScnEnvLgtLight {
         FLAG_FLASH = 0x3C0000      // has colours for flash slots 0-3 (0x40000 << slot)
     };
 
-    u16 mId;               // +0x00 light number, see scnLgtSetLightBit
+    u16 mId;               // +0x00 light number, see enableLight
     u16 _02;
     u32 mFlags;            // +0x04
     CScnEnvLgtCol mColor;  // +0x08 default colour
@@ -256,11 +254,9 @@ struct CScnEnvLgtFilterCtl {
     CScnEnvLgtFilterDesc mFilters[1];  // +0x10
 };
 
-// ---------------------------------------------------------------------------
 // Runtime data
-// ---------------------------------------------------------------------------
 
-// Light slot set from outside through the scnLgt*Slot* members (0x30 bytes).
+// Light set from outside (CScnEnvLgtCtrlResList).
 struct CScnEnvLgtSlot {
     enum Flag {
         FLAG_USED = 0x1,
@@ -303,7 +299,7 @@ struct CScnEnvLgtFogState {
     u16 mFlags;          // +0x18 flags (bit 0: fog type saved)
 };
 
-// Animated light (0x40 bytes), rebuilt every frame by scnLgtAnimateLights.
+// Animated light (0x40 bytes), rebuilt every frame by animateLights.
 struct CScnEnvLgtAnimLight {
     f32 getAttnRef() const { return mAttnRef; }
     f32 getAttnRefBright() const { return mAttnRefBright; }
@@ -338,43 +334,43 @@ public:
     CScnEnvLgtCtrl(CScnEnvLgtCtrlHeader* data, s32 lightCap);
     virtual ~CScnEnvLgtCtrl();
 
-    virtual void scnLgtFrameStep(float step);
-    virtual void scnLgtBlendCurveSlots(const ml::CVec3* src);
-    virtual void scnLgtSetDelta(float val);
-    virtual float scnLgtGetDelta();
-    virtual float scnLgtGetTime();
-    virtual void scnLgtSetTime(float val);
-    virtual float scnLgtGetLimit();
-    virtual void scnLgtSetBound(u32 val);
-    virtual void scnLgtRebuildSlots(CLightEnv* env);
-    virtual void scnLgtApplyAmbColor(CLightEnv* env, const ml::CVec3* pos);
-    virtual void scnLgtRefreshFogList(nw4r::g3d::ScnRoot* root, u32 flag);
-    virtual bool scnLgtReadLightDataWords(ml::CCol4* out) const;
-    virtual bool scnLgtReadLightDataRaw(ml::CCol4* out) const;
-    virtual void scnLgtCopyAmbBase(CScnEnvLgtData* data);
-    virtual u32 scnLgtRefreshSlot(CScnEnvLgtData* data, const ml::CVec3* pos, u32 index, float radiusBias);
-    virtual void scnLgtPushFogView0(nw4r::g3d::ScnRoot* root);
-    virtual void scnLgtPushFogView1(nw4r::g3d::ScnRoot* root);
-    virtual void scnLgtPushFogSlot0(nw4r::g3d::ScnRoot* root, float f);
-    virtual int scnLgtBindType1Entry(CScnBlend* blend, int row);
-    virtual int scnLgtBindType2Entry(CScnBloomView* view, int row);
-    virtual int scnLgtBindType3Entry(CScnBloom* bloom, int row);
-    virtual void scnLgtSetFlashSlot(int enable, int slot, float duration);
-    virtual u32 scnLgtIsStepping();
-    virtual void scnLgtSetFlag31(int flag);
-    virtual void scnLgtSetFlag30(int flag);
-    virtual void scnLgtSetLightBit(int bit, int clear);
-    virtual void scnLgtStartFlash(int slot, int dir, float duration);
-    virtual void scnLgtGetFogCount(u32* out);
-    virtual int scnLgtGetFlag28();
-    virtual u32 scnLgtGetFlag29();
-    virtual void scnLgtSetSlotBits(int set, int bit);
-    virtual void scnLgtWriteSlotVecs(int unit, int sub, const ml::CVec3* pos, const ml::CCol3* color);
-    virtual void scnLgtWriteSlotScale(int unit, int sub, const ml::CCol3* color, float radius);
-    virtual void scnLgtClearSlotEn(int unit, int sub);
-    virtual void scnLgtSetSlotCurve(int unit, int sub, int base0, int idx0, int base1, int idx1, int raw);
-    virtual void scnLgtClrSlotCurve(int unit, int sub);
-    virtual void scnLgtToggleItemBit(int set);
+    virtual void advance(float step);
+    virtual void updateSlots(const ml::CVec3* src);
+    virtual void setAnimSpeed(float val);
+    virtual float getAnimSpeed();
+    virtual float getAnimTime();
+    virtual void setAnimTime(float val);
+    virtual float getAnimLength();
+    virtual void setTime(u32 val);
+    virtual void exportAmbient(CLightEnv* env);
+    virtual void exportLights(CLightEnv* env, const ml::CVec3* pos);
+    virtual void importFogs(nw4r::g3d::ScnRoot* root, u32 flag);
+    virtual bool getMapAmbient(ml::CCol4* out) const;
+    virtual bool getIndoorAmbient(ml::CCol4* out) const;
+    virtual void exportModelAmbient(CScnEnvLgtData* data);
+    virtual u32 exportModelLights(CScnEnvLgtData* data, const ml::CVec3* pos, u32 index, float radiusBias);
+    virtual void loadIndoorFog(nw4r::g3d::ScnRoot* root);
+    virtual void loadOutdoorFog(nw4r::g3d::ScnRoot* root);
+    virtual void loadBlendedFog(nw4r::g3d::ScnRoot* root, float f);
+    virtual int applyBlend(CScnBlend* blend, int row);
+    virtual int applySceneBloom(CScnBloomView* view, int row);
+    virtual int applyBloom(CScnBloom* bloom, int row);
+    virtual void setFlash(int enable, int slot, float duration);
+    virtual u32 isRunning();
+    virtual void setActive(int flag);
+    virtual void setSuspended(int flag);
+    virtual void enableLight(int bit, int clear);
+    virtual void fadeLight(int slot, int dir, float duration);
+    virtual void getActiveFog(u32* out);
+    virtual int isKept();
+    virtual u32 isExclusive();
+    virtual void enableSlots(int set, int bit);
+    virtual void setDirectionalSlot(int unit, int sub, const ml::CVec3* pos, const ml::CCol3* color);
+    virtual void setPointSlot(int unit, int sub, const ml::CCol3* color, float radius);
+    virtual void clearSlot(int unit, int sub);
+    virtual void setSlotWindow(int unit, int sub, int base0, int idx0, int base1, int idx1, int raw);
+    virtual void clearSlotWindow(int unit, int sub);
+    virtual void pickFlashLight(int set);
 
     enum Flag {
         FLAG_BLEND = 0x1,              // has a blend filter
@@ -502,6 +498,11 @@ struct CScnEnvLgtAnim {
     const T* getData(u32 offset) const { return reinterpret_cast<const T*>(mResource + offset); }
     void setRot(const ml::CVec3& rot) { mRot.set(rot.x, rot.y, rot.z); }
 
+    void init(const u8* resource, const CScnEnvLgtAnimCtl* animCtl, f32 time, const CScnEnvLgtLightState* lightStates);
+    void animateLights(const CScnEnvLgtLightCtl* data, CScnEnvLgtAnimLight* dst);
+    void animateLight(CScnEnvLgtAnimLight* dst, const CScnEnvLgtLight* item, f32 f);
+    void animateFilter(CScnEnvLgtFilter* filter);
+
     // Setters of the tracks.
     void setColorR(CScnEnvLgtAnimLight* dst, float v);
     void setColorG(CScnEnvLgtAnimLight* dst, float v);
@@ -540,13 +541,6 @@ struct CScnEnvLgtAnim {
     float sampleStep(const CScnEnvLgtTrack* track);
 };
 
-void scnLgtAnimateLights(CScnEnvLgtAnim* anim, const CScnEnvLgtLightCtl* data,
-                         CScnEnvLgtAnimLight* dst);
-void scnLgtAnimateLight(CScnEnvLgtAnim* anim, CScnEnvLgtAnimLight* dst,
-                             const CScnEnvLgtLight* item, float f);
-void scnLgtInitAnim(CScnEnvLgtAnim* anim, const u8* resource, const CScnEnvLgtAnimCtl* animCtl,
-                        float time, const CScnEnvLgtLightState* items);
-void scnLgtAnimateFilter(CScnEnvLgtAnim* anim, CScnEnvLgtFilter* entry);
 
 // Values of a filter from one time of day on; times are in minutes.
 struct CScnEnvLgtFilterKey {
@@ -634,7 +628,7 @@ struct CScnEnvLgtHermiteKey {
 };
 
 // Returns NULL when `data` is not an 'STGL' resource.
-CScnEnvLgtCtrl* scnLgtFactoryCreate(u32 handle, CScnEnvLgtCtrlHeader* data, s32 lightCap);
+CScnEnvLgtCtrl* createEnvLgtCtrl(u32 handle, CScnEnvLgtCtrlHeader* data, s32 lightCap);
 
 
 // Texture formats and tile divisors of the filters.

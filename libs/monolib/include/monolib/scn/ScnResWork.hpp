@@ -43,4 +43,5 @@ extern u8 sScnColiEdgeBlocking;
 extern f32 sScnColiWalkableY;
 extern f32 sScnColiRadius;
 extern s32 sColiHitCount;
-extern u32 sColiHitMask;      // per-entry enable bitmask
+extern u32 sColiEdgeHitMask;  // one bit per hit: a sphere touching an edge, not the inside, of its face
+extern u32 sColiUnusedCount;  // every query clears it, nothing reads it

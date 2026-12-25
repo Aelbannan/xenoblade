@@ -6,10 +6,8 @@
 #include "monolib/math/CMat34.hpp"
 #include "monolib/math/CMat44.hpp"
 
-// Scene id/collision handle (sScnHandleObj): an 8-byte global whose members
-// forward to the shared CColiMoverState. Its ctor and dtor both clear the
-// header word and reset the mover state; the dtor is emitted right after the
-// TU's static initializer (first use: the destructor registration).
+// Access to the collision data of the map for the rest of the game: loads it and passes
+// calls on to sColiMoverState.
 class CScnColiHandle {
 public:
     CScnColiHandle() {
@@ -21,15 +19,19 @@ public:
         sColiMoverState.initColiMover();
     }
 
+    // Load an 'IDDE' file, bare or inside a 'WPOI' file. Returns 1 when it was one.
     int parseChunks(void* data);
     u32 hasTriTree();
     void reset();
-    void clrSeenBit(int idx);
-    void setSeenBit(int idx);
-    void updateMover(int idx, const CColiMtx* data);
-    CColiMtx* getOutMatrix(int idx);
-    void clearOutFlag(int idx);
-    int getMoverEntry(int idx);
+    // Turn the collision with a volume or mover on and off, by its id.
+    void enableVolume(int id);
+    void disableVolume(int id);
+    // Movers, by their index; findMover gives the index for an id.
+    void setMoverMatrix(int index, const CColiMtx* mtx);
+    CColiMtx* getMoverMatrix(int index);
+    void clearMoverMoved(int index);
+    int findMover(int id);
+    // Debug view: draws what is near the camera.
     void render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx);
 
     u32 field_0x00;
@@ -38,6 +40,5 @@ public:
 
 extern CScnColiHandle sScnHandleObj;
 
-// Scene-handle accessor (getScnHandle__Fv), defined in code_804BC9EC.cpp.
 CScnColiHandle* getScnHandle();
 

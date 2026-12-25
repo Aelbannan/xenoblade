@@ -15,13 +15,13 @@ public:
     CMdlLook();
     virtual ~CMdlLook();
 
-    void buildMatrices(CScnItemModelNw4r* model);
+    void bindModel(CScnItemModelNw4r* model);
     void setTarget(const ml::CVec3* vec);
-    void setAngles(f32 pitch, f32 yaw);
+    void setLimits(f32 pitch, f32 yaw);
     // World-matrix callback feed: when nodeId matches a slot, refresh it.
-    void syncSlots(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip);
-    void markFrame(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip);
-    void aim(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip);
+    void applyNode(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip);
+    void turnSpine(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip);
+    void turnHead(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip);
 
     // 0x00: vtable
     ml::CVec3 mSpineFacing;  // 0x04 spine-local facing direction (X axis through the node's animation matrix)

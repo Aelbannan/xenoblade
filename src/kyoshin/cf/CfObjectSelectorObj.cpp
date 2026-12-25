@@ -51,7 +51,7 @@ void cf::CfObjectSelectorObj::runRequest() {
             f32 range = mConeRange;
             cf::CfObjectMove* aux = getMoveObject(info->object);
             if (aux != NULL) {
-                range += aux->mColi.mExtent.x;
+                range += aux->mColi.mBodySize.x;
             }
             if (!isInCone(*info->object->getPosVector(), range, mConeAngle, mOwner->getRotY(),
                           *mOwner->getPosVector())) {

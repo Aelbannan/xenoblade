@@ -102,7 +102,7 @@ public:
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 
-// sEneColiProbe / ColiQuerySegment come from the monolib coli headers.
+// sColiManager / ColiQuerySegment come from the monolib coli headers.
 #include "monolib/coli/code_804B2FF0.hpp"
 
 // Whether `pos` lies within `range` of `origin` and inside the sector of width

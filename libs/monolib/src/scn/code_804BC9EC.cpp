@@ -1,5 +1,4 @@
-// Auto-scaffolded catalog TU for monolib/src/scn/code_804BC9EC
-// Replace stubs with high-level C/C++ during decomp.
+// Loads the collision data of the map and draws it for debugging.
 
 #include <harness_catalog.h>
 #include <monolib/scn/code_804BC9EC.hpp>
@@ -11,9 +10,6 @@
 
 CScnColiHandle* getScnHandle() { return &sScnHandleObj; }
 
-// Compiled without the IR optimizer (per-case entry address, lhzx switch,
-// i + byte-offset induction pair): the aligned CColiMoverState::field_0x20
-// written below is what turns it off.
 int CScnColiHandle::parseChunks(void* data) {
     this->field_0x00 = 0;
     sColiMoverState.initColiMover();
@@ -33,53 +29,53 @@ int CScnColiHandle::parseChunks(void* data) {
             ScnResEntry* entries = file->entries;
             for (int i = 0; i < entryCount; i++) {
                 switch (entries[i].type) {
-                case 1: {
-                    ColiTriChunk* chunk = file->getData<ColiTriChunk>(entries[i].offset);
-                    sColiMoverState.field_0x2C = chunk->tris;
-                    sColiMoverState.field_0x30 = chunk->tris;
-                    sColiMoverState.field_0x6C = entries[i].count;
-                    sColiMoverState.mTriChunk = chunk;
+                case COLI_CHUNK_FACES: {
+                    ColiFaceChunk* chunk = file->getData<ColiFaceChunk>(entries[i].offset);
+                    sColiMoverState.mStaticFaces = chunk->faces;
+                    sColiMoverState.mFaces = chunk->faces;
+                    sColiMoverState.mFaceCount = entries[i].count;
+                    sColiMoverState.mFaceChunk = chunk;
                     break;
                 }
-                case 5:
-                    sColiMoverState.field_0x18 = file->getData<ml::CVec3>(entries[i].offset);
+                case COLI_CHUNK_VERTS:
+                    sColiMoverState.mVerts = file->getData<ml::CVec3>(entries[i].offset);
                     break;
-                case 6:
-                    sColiMoverState.field_0x20 = file->getData<s16[3][3]>(entries[i].offset);
+                case COLI_CHUNK_EDGE_NORMALS:
+                    sColiMoverState.mEdgeNormals = file->getData<s16[3][3]>(entries[i].offset);
                     break;
-                case 7:
-                    sColiMoverState.field_0x1C = file->getData<s16[3]>(entries[i].offset);
+                case COLI_CHUNK_NORMALS:
+                    sColiMoverState.mNormals = file->getData<s16[3]>(entries[i].offset);
                     break;
-                case 8:
-                    sColiMoverState.field_0x28 = file->getData<u32>(entries[i].offset);
+                case COLI_CHUNK_CATEGORIES:
+                    sColiMoverState.mCategoryFlags = file->getData<u32>(entries[i].offset);
                     break;
-                case 0x10:
-                    sColiMoverState.field_0x24 = file->getData<ml::CVec3>(entries[i].offset);
+                case COLI_CHUNK_PALETTE:
+                    sColiMoverState.mPalette = file->getData<ml::CVec3>(entries[i].offset);
                     break;
-                case 2:
-                    sColiMoverState.field_0x38 = file->getData<CColiEntry12>(entries[i].offset);
+                case COLI_CHUNK_MESHES:
+                    sColiMoverState.mMeshes = file->getData<CColiMesh>(entries[i].offset);
                     break;
-                case 0xB:
-                    sColiMoverState.field_0x3C = file->getData<CColiQuery>(entries[i].offset);
-                    sColiMoverState.field_0x70 = entries[i].count;
+                case COLI_CHUNK_VOLUME_REFS:
+                    sColiMoverState.mVolumeRefs = file->getData<CColiVolumeRef>(entries[i].offset);
+                    sColiMoverState.mVolumeRefCount = entries[i].count;
                     break;
-                case 0xC:
-                    sColiMoverState.field_0x40 = file->getData<CColiVolEntry>(entries[i].offset);
+                case COLI_CHUNK_VOLUMES:
+                    sColiMoverState.mVolumes = file->getData<CColiVolume>(entries[i].offset);
                     break;
-                case 0xD:
+                case COLI_CHUNK_UNUSED:
                     sColiMoverState.field_0x48 = file->getData<void>(entries[i].offset);
                     break;
-                case 0xA:
+                case COLI_CHUNK_TREE:
                     sColiMoverState.setTriTree(file, file->getData<ColiTreeChunk>(entries[i].offset));
                     break;
-                case 0x11:
-                    sColiMoverState.installRayTables(file->getData<ColiRayChunk>(entries[i].offset));
+                case COLI_CHUNK_SIGHT:
+                    sColiMoverState.setRayTables(file->getData<ColiRayChunk>(entries[i].offset));
                     break;
-                case 0x12:
-                    sColiMoverState.field_0x4C = file->getData<f32>(entries[i].offset);
+                case COLI_CHUNK_SCROLLS:
+                    sColiMoverState.mScrolls = file->getData<f32>(entries[i].offset);
                     break;
-                case 0x13:
-                    sColiMoverState.allocMoverTbl(file->getData<CColiInEntry>(entries[i].offset), entries[i].count);
+                case COLI_CHUNK_MOVERS:
+                    sColiMoverState.setMovers(file->getData<CColiMoverDef>(entries[i].offset), entries[i].count);
                     break;
                 }
             }
@@ -91,7 +87,6 @@ int CScnColiHandle::parseChunks(void* data) {
     return 0;
 }
 
-// tail calls with &sColiMoverState (retail: lis;addi;b callee)
 u32 CScnColiHandle::hasTriTree() { return sColiMoverState.hasTriTree(); }
 
 void CScnColiHandle::reset() {
@@ -99,25 +94,25 @@ void CScnColiHandle::reset() {
     sColiMoverState.initColiMover();
 }
 
-void CScnColiHandle::clrSeenBit(int idx) { sColiMoverState.clrSeenBitTbl(idx); }
+void CScnColiHandle::enableVolume(int id) { sColiMoverState.enableVolume(id); }
 
-void CScnColiHandle::setSeenBit(int idx) { sColiMoverState.setSeenBitTbl(idx); }
+void CScnColiHandle::disableVolume(int id) { sColiMoverState.disableVolume(id); }
 
-void CScnColiHandle::updateMover(int idx, const CColiMtx* data) {
-    sColiMoverState.updateMoverSt(idx, data);
+void CScnColiHandle::setMoverMatrix(int index, const CColiMtx* mtx) {
+    sColiMoverState.setMoverMatrix(index, mtx);
 }
 
-CColiMtx* CScnColiHandle::getOutMatrix(int idx) { return sColiMoverState.getOutMatrix(idx); }
+CColiMtx* CScnColiHandle::getMoverMatrix(int index) { return sColiMoverState.getMoverMatrix(index); }
 
-void CScnColiHandle::clearOutFlag(int idx) { sColiMoverState.clearOutFlag(idx); }
+void CScnColiHandle::clearMoverMoved(int index) { sColiMoverState.clearMoverMoved(index); }
 
-int CScnColiHandle::getMoverEntry(int idx) {
-    return sColiMoverState.getMoverEntry(idx);
+int CScnColiHandle::findMover(int id) {
+    return sColiMoverState.findMover(id);
 }
 
 void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx) {
     // Debug view of the collision data: every chunk-1 triangle near the camera,
-    // then the chunk-0xB/0xC volumes and the chunk-0x13 movers whose seen bit is
+    // then the chunk-0xB/0xC volumes and the chunk-0x13 movers that are not
     // clear, coloured by category flag or the chunk-0x10 palette.
     ml::CVec3* verts;
     ScnResEntry* entry;
@@ -130,7 +125,7 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
     ScnResEntry* entries = file->entries;
     ml::CMat34 view = viewMtx;
     ml::CMat44 proj = projMtx;
-    verts = sColiMoverState.field_0x18;
+    verts = sColiMoverState.mVerts;
 
     PSMTXInverse(view.m, view.m);
     GXSetProjection(proj.mtx, GX_PERSPECTIVE);
@@ -159,13 +154,13 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
     ml::CVec3 delta;
     ml::CVec3 pos;
 
-    // Palette (chunk 0x10) and category flag table (chunk 8).
+    // Vertex colours and category flags.
     ml::CVec3* palette;
     u32* flagTable;
     for (int i = 0; i < entryCount; i++) {
-        if (entries[i].type == 0x10) {
+        if (entries[i].type == COLI_CHUNK_PALETTE) {
             palette = file->getData<ml::CVec3>(entries[i].offset);
-        } else if (entries[i].type == 8) {
+        } else if (entries[i].type == COLI_CHUNK_CATEGORIES) {
             flagTable = file->getData<u32>(entries[i].offset);
         }
     }
@@ -174,11 +169,11 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
     // triangle flagged 0x4000.
     for (int i = 0; i < entryCount; i++) {
         entry = &entries[i];
-        if (entry->type != 1) {
+        if (entry->type != COLI_CHUNK_FACES) {
             continue;
         }
 
-        CColiFace* tris = ((ColiTriChunk*)((u8*)file + entry->offset))->tris;
+        CColiFace* tris = ((ColiFaceChunk*)((u8*)file + entry->offset))->faces;
         for (int j = 0; j < entry->count; j++) {
             nw4r::math::VEC3Add(center, verts[tris[j].vertIdx[1]], verts[tris[j].vertIdx[0]]);
             nw4r::math::VEC3Add(center, center, verts[tris[j].vertIdx[2]]);
@@ -215,50 +210,50 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
         }
     }
 
-    // Entry runs (chunk 2), active-volume list (chunk 0xB) and volumes (chunk 0xC).
-    CColiEntry12* runs = NULL;
-    u16 queryCount = 0;
-    CColiQuery* queries = NULL;
-    CColiVolEntry* volumes = NULL;
+    // Meshes, volume list and volumes.
+    CColiMesh* meshes = NULL;
+    u16 refCount = 0;
+    CColiVolumeRef* refs = NULL;
+    CColiVolume* volumes = NULL;
     for (int i = 0; i < entryCount; i++) {
         u16 type = entries[i].type;
-        if (type == 2) {
-            runs = file->getData<CColiEntry12>(entries[i].offset);
+        if (type == COLI_CHUNK_MESHES) {
+            meshes = file->getData<CColiMesh>(entries[i].offset);
         }
-        if (type == 0xB) {
-            queryCount = entries[i].count;
-            queries = file->getData<CColiQuery>(entries[i].offset);
+        if (type == COLI_CHUNK_VOLUME_REFS) {
+            refCount = entries[i].count;
+            refs = file->getData<CColiVolumeRef>(entries[i].offset);
         }
-        if (type == 0xC) {
-            volumes = file->getData<CColiVolEntry>(entries[i].offset);
+        if (type == COLI_CHUNK_VOLUMES) {
+            volumes = file->getData<CColiVolume>(entries[i].offset);
         }
     }
 
-    // Volumes: unseen ones within (20 + segment length) of the camera.
-    for (int i = 0; i < queryCount; i++) {
-        if (queries[i].field_0x00 != 0) {
+    // Volumes: enabled ones within (20 + segment length) of the camera.
+    for (int i = 0; i < refCount; i++) {
+        if (refs[i].type != 0) {
             continue;
         }
-        CColiVolEntry* vol = &volumes[queries[i].field_0x02];
-        if (Coli_GetWorkBase_5A70()[vol->field_0x02 >> 5] & (1 << (vol->field_0x02 & 0x1F))) {
+        CColiVolume* vol = &volumes[refs[i].index];
+        if (Coli_GetDisabledVolumes()[vol->idFlags >> 5] & (1 << (vol->idFlags & 0x1F))) {
             continue;
         }
 
-        pos.x = vol->m[0][3];
-        pos.y = vol->m[1][3];
-        pos.z = vol->m[2][3];
+        pos.x = vol->mtx[0][3];
+        pos.y = vol->mtx[1][3];
+        pos.z = vol->mtx[2][3];
         nw4r::math::VEC3Sub(pos, camPos, pos);
-        ml::CVec3 seg = ml::CVec3(vol->field_0x64.x, vol->field_0x64.y, vol->field_0x64.z) - ml::CVec3(vol->field_0x70.x, vol->field_0x70.y, vol->field_0x70.z);
+        ml::CVec3 seg = ml::CVec3(vol->aabbMax.x, vol->aabbMax.y, vol->aabbMax.z) - ml::CVec3(vol->aabbMin.x, vol->aabbMin.y, vol->aabbMin.z);
         f32 length = seg.length();
         f32 cullDist = sScnCullMarginB + length;
         if (pos.dot(pos) <= cullDist * cullDist) {
             Mtx world;
-            PSMTXConcat(view.m, vol->m, world);
+            PSMTXConcat(view.m, vol->mtx, world);
             GXLoadPosMtxImm(world, GX_PNMTX0);
-            CColiEntry12* run = &runs[vol->field_0x00];
-            CColiFace* tris = file->getData<CColiFace>(run->field_0x08);
-            GXBegin(GX_TRIANGLES, GX_VTXFMT0, run->field_0x02 * 3);
-            for (int j = 0; j < run->field_0x02; j++, tris++) {
+            CColiMesh* mesh = &meshes[vol->meshIndex];
+            CColiFace* tris = file->getData<CColiFace>(mesh->facesOffset);
+            GXBegin(GX_TRIANGLES, GX_VTXFMT0, mesh->faceCount * 3);
+            for (int j = 0; j < mesh->faceCount; j++, tris++) {
                 for (int k = 0; k < 3; k++) {
                     GXPosition3f32(verts[tris->vertIdx[k]].x, verts[tris->vertIdx[k]].y, verts[tris->vertIdx[k]].z);
                     if (flagTable[tris->category] & 0x4000) {
@@ -275,35 +270,35 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
         }
     }
 
-    // Movers (first chunk 0x13): unseen ones within (20 + AABB diagonal) of the
+    // Movers: enabled ones within (20 + AABB diagonal) of the
     // camera, drawn at their current matrix in palette colours.
     for (int i = 0; i < entryCount; i++) {
-        if (entries[i].type != 0x13) {
+        if (entries[i].type != COLI_CHUNK_MOVERS) {
             continue;
         }
 
-        CColiInEntry* in = file->getData<CColiInEntry>(entries[i].offset);
-        CColiOutEntry* out = sColiMoverState.field_0x60;
+        CColiMoverDef* def = file->getData<CColiMoverDef>(entries[i].offset);
+        CColiMover* mover = sColiMoverState.mMovers;
         u16 moverCount = entries[i].count;
-        for (int j = 0; j < moverCount; j++, in++, out++) {
-            u16 seenIdx = in->field_0x02;
-            if (Coli_GetWorkBase_5A70()[seenIdx >> 5] & (1 << (seenIdx & 0x1F))) {
+        for (int j = 0; j < moverCount; j++, def++, mover++) {
+            u16 id = def->id;
+            if (Coli_GetDisabledVolumes()[id >> 5] & (1 << (id & 0x1F))) {
                 continue;
             }
 
-            pos.x = out->mtx.m[0][3];
-            pos.y = out->mtx.m[1][3];
-            pos.z = out->mtx.m[2][3];
+            pos.x = mover->mtx.m[0][3];
+            pos.y = mover->mtx.m[1][3];
+            pos.z = mover->mtx.m[2][3];
             nw4r::math::VEC3Sub(pos, camPos, pos);
-            f32 cullDist = sScnCullMarginB + ml::CVec3::difference(out->aabbMax, out->aabbMin).length();
+            f32 cullDist = sScnCullMarginB + ml::CVec3::difference(mover->aabbMax, mover->aabbMin).length();
             if (pos.dot(pos) <= cullDist * cullDist) {
                 Mtx world;
-                PSMTXConcat(view.m, out->mtx.m, world);
+                PSMTXConcat(view.m, mover->mtx.m, world);
                 GXLoadPosMtxImm(world, GX_PNMTX0);
-                CColiEntry12* run = &runs[in->field_0x00];
-                CColiFace* tris = file->getData<CColiFace>(run->field_0x08);
-                GXBegin(GX_TRIANGLES, GX_VTXFMT0, run->field_0x02 * 3);
-                for (int k = 0; k < run->field_0x02; k++, tris++) {
+                CColiMesh* mesh = &meshes[def->meshIndex];
+                CColiFace* tris = file->getData<CColiFace>(mesh->facesOffset);
+                GXBegin(GX_TRIANGLES, GX_VTXFMT0, mesh->faceCount * 3);
+                for (int k = 0; k < mesh->faceCount; k++, tris++) {
                     for (int n = 0; n < 3; n++) {
                         GXPosition3f32(verts[tris->vertIdx[n]].x, verts[tris->vertIdx[n]].y, verts[tris->vertIdx[n]].z);
                         GXColor3u8(255.0f * palette[tris->colorIdx[n]].x, 255.0f * palette[tris->colorIdx[n]].y, 255.0f * palette[tris->colorIdx[n]].z);
@@ -315,10 +310,4 @@ void CScnColiHandle::render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx
     }
 }
 
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.sbss] 0x80665968-0x80665970.
 CScnColiHandle sScnHandleObj;
-
-// (.data 0x8056F940 onward: the falloff curve is code_804BF59C.cpp's, the
-//  CLight vtable CLight.cpp's, the reslist<IScnEnvCtl*> tables CScnEnvLgtCtrl.cpp's.)
-// data: retail sections verified via run.py data diff (no bypass)

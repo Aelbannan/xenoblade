@@ -147,8 +147,7 @@ s32 SchedRes_ReleaseEntries(SchedResData* key) {
     if (key != 0) {
         CResEntry* p = spSchedResTable;
         for (s32 j = 0; j < sSchedResCount; j++, p++) {
-            if (p->mKey != 0 && key == p->mKey &&
-                (p->mHeapFlag ? 1 : 0) == flagBit) {
+            if (p->mKey != 0 && key == p->mKey && (p->mHeapFlag ? 1 : 0) == flagBit) {
                 p->release();
                 if (sSchedResLiveCount[0] > 0) {
                     sSchedResLiveCount[0]--;
@@ -159,8 +158,7 @@ s32 SchedRes_ReleaseEntries(SchedResData* key) {
     } else {
         for (s32 i = 0; i < sSchedResCount; i++) {
             CResEntry* e = &spSchedResTable[i];
-            if (e->mKey != 0 &&
-                (e->mHeapFlag ? 1 : 0) == flagBit) {
+            if (e->mKey != 0 && (e->mHeapFlag ? 1 : 0) == flagBit) {
                 e->release();
                 if (sSchedResLiveCount[0] > 0) {
                     sSchedResLiveCount[0]--;
@@ -199,15 +197,13 @@ void EffDrawList_Alloc(u32 count) {
     sEffectDrawList = 0;
     u32 s1 = count * sizeof(CEffectDrawGroup);
     if (s1 <= mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle)) {
-        sEffectDrawGroups =
-            (CEffectDrawGroup*)::operator new[](s1, gEffectSystem.allocHandle);
+        sEffectDrawGroups = (CEffectDrawGroup*)::operator new[](s1, gEffectSystem.allocHandle);
     } else {
         sEffectDrawGroups = NULL;
     }
     u32 s2 = count * sizeof(CEffectDrawNode);
     if (s2 <= mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle)) {
-        sEffectDrawNodes =
-            (CEffectDrawNode*)::operator new[](s2, gEffectSystem.allocHandle);
+        sEffectDrawNodes = (CEffectDrawNode*)::operator new[](s2, gEffectSystem.allocHandle);
     } else {
         sEffectDrawNodes = NULL;
     }
@@ -278,8 +274,9 @@ static void EffDrawList_AddGroup(s32 i, CSchedule* sched, s32 priority, CEffectO
         CEffectDrawGroup* cur = head;
         CEffectDrawGroup* prev = NULL;
         while (cur != NULL) {
-            if ((s8)sched->field_0x58 != 0x40 || (s8)cur->mSchedule->field_0x58 != 0x40) {
-                if ((s8)sched->field_0x58 < (s8)cur->mSchedule->field_0x58) {
+            if ((s8)sched->mPriority != CSchedule::PRIORITY_BY_DISTANCE ||
+                (s8)cur->mSchedule->mPriority != CSchedule::PRIORITY_BY_DISTANCE) {
+                if ((s8)sched->mPriority < (s8)cur->mSchedule->mPriority) {
                     break;
                 }
             } else if (distance > cur->mDistance) {

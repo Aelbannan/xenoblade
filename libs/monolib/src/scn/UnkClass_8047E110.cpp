@@ -8,11 +8,9 @@
 #include <string.h>
 #include <monolib/scn/CScnItemCameraNw4r.hpp>
 #include <monolib/scn/UnkClass_8047CD0C.hpp>
+#include <monolib/coli/code_804B59C8.hpp>
 
 using ml::CVec3;
-
-// scratch bitmap allocator (coli unit); retail symbol is C-linkage
-extern "C" void* Coli_GetBitTable_5A68();
 
 static inline void setWalkRect(CVec3& min, CVec3& max, const ScnWalkNode& node) {
     min.x = 0.5f * (f32)(node.x);
@@ -304,7 +302,7 @@ s32 CWalkGraph::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
     }
     // breadth-first from b, inside the region, to the first linked node
     other = out + region.nodeCount;
-    u32* bits = (u32*)::Coli_GetBitTable_5A68();
+    u32* bits = Coli_GetWorkArea();
     memset(bits, 0, ((region.nodeCount >> 5) + 1) * 4);
     frontier = out;
     frontier[0] = b;
@@ -420,7 +418,7 @@ bool CWalkGraph::scanNeighbors(const ScnWalkNode* info,
 s32 CWalkGraph::expandWalkPath(u16* out, s32 seed, s32 depth)
 {
     u16* dist = waypointTable;
-    u32* bits = (u32*)::Coli_GetBitTable_5A68();
+    u32* bits = Coli_GetWorkArea();
     s32 len[2];
     u16 limit[2];
     s32 mid;
@@ -595,8 +593,7 @@ s32 CWalkGraph::fetchWalkTarget(ml::CVec3* out, s32 idx, s32 idx2)
 {
     const ScnWalkNode& node = nodes[idx];
 
-    if ((flags & 1) && (node.reserved8 & 2) &&
-        node.xPos - nodes[idx2].xPos >= 2.0f) {
+    if ((flags & 1) && (node.reserved8 & 2) && node.xPos - nodes[idx2].xPos >= 2.0f) {
         s32 sel = (node.reserved8 >> 12) & 0xF;
         // name-guess: the four horizontal directions a closed node can face
         static const CVec3 sWalkDirs[4] = {
@@ -624,7 +621,7 @@ s32 CWalkGraph::fetchWalkTarget(ml::CVec3* out, s32 idx, s32 idx2)
 s32 CWalkGraph::floodFillWalkTable(u16* out, s32 count1, s32 count2)
 {
     u16* dist = waypointTable;
-    u32* bits = (u32*)::Coli_GetBitTable_5A68();
+    u32* bits = Coli_GetWorkArea();
     u32 entries = spawnDesc->walkTableEntryCount;
     u16* cur = tableCursor;
     u16* next = cur + ((entries >> 1) + 10);
@@ -783,8 +780,7 @@ void CWalkGraph::stepToBestNeighbor(u16* out, const u16* weights,
         const u16* p = &edges[nodes[start].edgeOffset + 1];
         for (s32 k = 0; k < cnt; k++, p++) {
             s32 d = *p - base;
-            if (d >= 0 && d < info.nodeCount && (bits[d >> 5] & (1 << (d & 31)))
-                && weights[d] < w) {
+            if (d >= 0 && d < info.nodeCount && (bits[d >> 5] & (1 << (d & 31))) && weights[d] < w) {
                 *out = *p;
                 start = *p;
                 break;
@@ -819,7 +815,7 @@ s32 CWalkGraph::findPathBfs(u16* outFound, u16* outBuf, s32 limit, s32 key, s32 
     u16* dist = sWalkerPool.mWorkTable;
     s32 span = region.nodeCount;
     u16* frontier = dist + span;
-    u32* bits = (u32*)::Coli_GetBitTable_5A68();
+    u32* bits = Coli_GetWorkArea();
     memset(bits, 0, ((region.nodeCount >> 5) + 1) * 4);
     frontier[0] = start;
     u16* other = frontier + span;
@@ -889,7 +885,7 @@ s32 CWalkGraph::findPathBidirectional(u16* outPath, u16* outAux, s32 limit, s32 
     cur = sWalkerPool.mWorkTable;
     next = cur + cap;
     dist = next + cap;
-    bits = (u32*)::Coli_GetBitTable_5A68();
+    bits = Coli_GetWorkArea();
     memset(bits, 0, ((spawnDesc->nodeCount >> 5) + 1) * 4);
     bits[seedB >> 5] |= 1 << (seedB & 31);
     bits[seedA >> 5] |= 1 << (seedA & 31);
@@ -1322,7 +1318,7 @@ s32 CWalkGraph::searchWalkGraph(s32 startNode) {
     s32 pass;
     u16* frontier;
     frontier = sWalkerPool.mWorkTable;
-    bits = (u32*)::Coli_GetBitTable_5A68();
+    bits = Coli_GetWorkArea();
     memset(bits, 0, ((spawnDesc->nodeCount >> 5) + 1) * 4);
     frontier[0] = startNode;
     bits[startNode >> 5] |= 1 << (startNode & 31);

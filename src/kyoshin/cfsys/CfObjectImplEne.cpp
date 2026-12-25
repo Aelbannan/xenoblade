@@ -106,7 +106,7 @@ void cf::CfObjectImplEne::updateState() {
     mVoice.updatePosition();
     if (mDriver->mModelData != 0) {
         if (hasAnyFlags(0x400)) {
-            mDriver->mModel->vfunc5C(0.02f);
+            mDriver->mModel->setMouthScale(0.02f);
         }
     }
     syncTargetArrow(1);
@@ -307,10 +307,10 @@ int cf::CfObjectImplEne::syncTargetArrow(int flag) {
 
     // While engaged, keep the arrow's position, rotation and mode in sync.
     if (mArrowEffect != 0 && flag == 0) {
-        mArrowEffect->field_0x5c = mActor->mModel->flags7A4.bit(4);
+        mArrowEffect->mColorChannel = mActor->mModel->mFlags.bit(4);
         mArrowEffect->mPos = pos;
         mArrowEffect->mRot = ml::CVec3(0.0f, angle, 0.0f);
-        mArrowEffect->Update(mActor->mModel->getLeafDist7B0());
+        mArrowEffect->Update(mActor->mModel->getAnimSpeed());
         mArrowEffect->ReleaseAllItems();
     }
     return 1;

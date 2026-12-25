@@ -414,7 +414,7 @@ void CREvtModelPc::checkLoaded() {
 
 void CREvtModelPc::updatePos() {
     if (mModel != 0) {
-        mModel->refreshFlag8(EvtSeqGetCounter100());
+        mModel->setAnimFrame(EvtSeqGetCounter100());
     }
 
     if (mFlags & 0x800) {
@@ -447,10 +447,10 @@ void CREvtModelPc::createModel() {
 
     if (data0 != 0 && allLoaded) {
         mModel = gmScene->loadModel((nw4r::g3d::ResFileData*)data0, -1, 1);
-        mModel->setLeafDist7B0(0.0f);
-        mModel->setFlag2000Chain(1);
+        mModel->setAnimSpeed(0.0f);
+        mModel->setWholeFrames(1);
         mModel->setLeafFlag4000(1);
-        mModel->flags7A8.set(4);
+        mModel->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
 
         for (u32 i = 1; i <= 5; i++) {
             if (mFileHandle[i] != 0) {
@@ -464,8 +464,8 @@ void CREvtModelPc::createModel() {
             }
         }
 
-        mModel->vfunc64(1);
-        mModel->vfunc9C(0, 0);
+        mModel->setEyeState(1);
+        mModel->setFixedLight(0, 0);
         mLoaded = 1;
         mFlags |= 0x800;
     }

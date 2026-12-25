@@ -160,8 +160,7 @@ LodCommand* LOD::LODObjectDraw::renderLodBatch(LodCommand* cmd) {
             return next;
         }
         if ((batch->mFlags & 0x80) != 0) {
-            if (getLodFadeRatio(batch->mGroup,
-                              batch->mGroupFadeFrames) != 0) {
+            if (getLodFadeRatio(batch->mGroup, batch->mGroupFadeFrames) != 0) {
                 return next;
             }
         }
@@ -171,8 +170,7 @@ LodCommand* LOD::LODObjectDraw::renderLodBatch(LodCommand* cmd) {
     selectLodTexCoord(batch->mTexCoordSel);
     LOD::LODBillboard::applyLodRecState(batch->mStateIndex);
     LODGXState::setCurrentMtxCached(batch->mNodeMtx + 3);
-    GXCallDisplayList(LodCurrentObject + batch->mDisplayListOffset,
-                      batch->mDisplayListSize);
+    GXCallDisplayList(LodCurrentObject + batch->mDisplayListOffset, batch->mDisplayListSize);
     return next;
 }
 
@@ -195,21 +193,17 @@ LodCommand* LOD::LODObjectDraw::renderLodBatchAlt(LodCommand* cmd) {
             return next;
         }
         if ((batch->mFlags & 0x80) != 0) {
-            if (getLodFadeRatio(batch->mGroup,
-                              batch->mGroupFadeFrames) != 0) {
+            if (getLodFadeRatio(batch->mGroup, batch->mGroupFadeFrames) != 0) {
                 return next;
             }
         }
     } else {
         LOD::LODBillboard::resetLodFlags();
     }
-    uploadLodMatrix(batch->mMtxSet >> 1,
-                  batch->mMtxElem,
-                  &batch->mMtx);
+    uploadLodMatrix(batch->mMtxSet >> 1, batch->mMtxElem, &batch->mMtx);
     selectLodTexCoord(batch->mTexCoordSel);
     LOD::LODBillboard::applyLodRecState(batch->mStateIndex);
-    GXCallDisplayList(LodCurrentObject + batch->mDisplayListOffset,
-                      batch->mDisplayListSize);
+    GXCallDisplayList(LodCurrentObject + batch->mDisplayListOffset, batch->mDisplayListSize);
     sCachedCurrentMtx = -1;
     return next;
 }
@@ -321,8 +315,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillDual(LodCommand* cmd) {
         }
 
         for (s32 k = 0; k < 4; k++) {
-            GXPosition3f32(pos.x + corner[k].x, pos.y + corner[k].y,
-                           pos.z + corner[k].z);
+            GXPosition3f32(pos.x + corner[k].x, pos.y + corner[k].y, pos.z + corner[k].z);
             GXColor1u16(r->mColorIndices[k]);
             for (s32 t = 0; t < texCount; t++) {
                 GXTexCoord1x8(r->mTexCoordIndices[k]);
@@ -407,8 +400,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillView1C(LodCommand* cmd) {
         }
 
         for (s32 k = 0; k < 4; k++) {
-            GXPosition3f32(pos.x + corner[k].x, pos.y + corner[k].y,
-                           pos.z + corner[k].z);
+            GXPosition3f32(pos.x + corner[k].x, pos.y + corner[k].y, pos.z + corner[k].z);
             GXColor1u16(r->mColorIndices[k]);
             for (s32 t = 0; t < texCount; t++) {
                 GXTexCoord1x8(r->mTexCoordIndices[k]);
@@ -444,8 +436,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillNorm(LodCommand* cmd) {
         LOD::LODBillboard::resetLodFlags();
     }
 
-    uploadLodMatrix(bill->mMtxSet >> 1, bill->mMtxElem,
-                  &bill->mMtx);
+    uploadLodMatrix(bill->mMtxSet >> 1, bill->mMtxElem, &bill->mMtx);
     selectLodTexCoord(bill->mTexCoordSel);
     LOD::LODBillboard::applyLodRecState(bill->mStateIndex);
     s32 texCount = bill->mTexCoordSel >> 8;
@@ -497,8 +488,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillNorm(LodCommand* cmd) {
         }
 
         for (s32 k = 0; k < 4; k++) {
-            GXPosition3f32(pos.x + corner[k].x, pos.y + corner[k].y,
-                           pos.z + corner[k].z);
+            GXPosition3f32(pos.x + corner[k].x, pos.y + corner[k].y, pos.z + corner[k].z);
             GXColor1u16(r->mColorIndices[k]);
             for (s32 t = 0; t < texCount; t++) {
                 GXTexCoord1x8(r->mTexCoordIndices[k]);
@@ -534,8 +524,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillView48(LodCommand* cmd) {
         LOD::LODBillboard::resetLodFlags();
     }
 
-    uploadLodMatrix(bill->mMtxSet >> 1, bill->mMtxElem,
-                  &bill->mMtx);
+    uploadLodMatrix(bill->mMtxSet >> 1, bill->mMtxElem, &bill->mMtx);
     selectLodTexCoord(bill->mTexCoordSel);
     LOD::LODBillboard::applyLodRecState(bill->mStateIndex);
     s32 texCount = bill->mTexCoordSel >> 8;
@@ -582,8 +571,7 @@ LodCommand* LOD::LODObjectDraw::drawLodBillView48(LodCommand* cmd) {
         }
 
         for (s32 k = 0; k < 4; k++) {
-            GXPosition3f32(pos.x + corner[k].x, pos.y + corner[k].y,
-                           pos.z + corner[k].z);
+            GXPosition3f32(pos.x + corner[k].x, pos.y + corner[k].y, pos.z + corner[k].z);
             GXColor1u16(r->mColorIndices[k]);
             for (s32 t = 0; t < texCount; t++) {
                 GXTexCoord1x8(r->mTexCoordIndices[k]);
@@ -597,8 +585,7 @@ LodCommand* LOD::LODObjectDraw::cullLodRecordA(LodCommand* cmd, u8* visible) {
     LodNodeBatchCommand* batch = static_cast<LodNodeBatchCommand*>(cmd);
     LodCommand* next = batch + 1;
     if ((batch->mFlags & 0x2) != 0) {
-        if (isLodTimeInRange(batch->mStartMinute * 60,
-                          batch->mEndMinute * 60) != 0) {
+        if (isLodTimeInRange(batch->mStartMinute * 60, batch->mEndMinute * 60) != 0) {
             *visible = 1;
         }
         return next;
@@ -611,8 +598,7 @@ LodCommand* LOD::LODObjectDraw::cullLodRecordB(LodCommand* cmd, u8* visible) {
     LodMtxBatchCommand* batch = static_cast<LodMtxBatchCommand*>(cmd);
     LodCommand* next = batch + 1;
     if ((batch->mFlags & 0x2) != 0) {
-        if (isLodTimeInRange(batch->mStartMinute * 60,
-                          batch->mEndMinute * 60) != 0) {
+        if (isLodTimeInRange(batch->mStartMinute * 60, batch->mEndMinute * 60) != 0) {
             *visible = 1;
         }
         return next;
@@ -625,8 +611,7 @@ LodCommand* LOD::LODObjectDraw::cullLodEntry(LodCommand* cmd, u8* visible) {
     LodNodeBillboardCommand* bill = static_cast<LodNodeBillboardCommand*>(cmd);
     LodCommand* next = (LodCommand*)((u8*)bill + (bill->mCount * sizeof(LodDrawRec) + sizeof(LodNodeBillboardCommand)));
     if ((bill->mFlags & 0x2) != 0) {
-        if (isLodTimeInRange(bill->mStartMinute * 60,
-                          bill->mEndMinute * 60) != 0) {
+        if (isLodTimeInRange(bill->mStartMinute * 60, bill->mEndMinute * 60) != 0) {
             *visible = 1;
         }
         return next;
@@ -639,8 +624,7 @@ LodCommand* LOD::LODObjectDraw::cullLodEntryAlt(LodCommand* cmd, u8* visible) {
     LodMtxBillboardCommand* bill = static_cast<LodMtxBillboardCommand*>(cmd);
     LodCommand* next = (LodCommand*)((u8*)bill + (bill->mCount * sizeof(LodDrawRec) + sizeof(LodMtxBillboardCommand)));
     if ((bill->mFlags & 0x2) != 0) {
-        if (isLodTimeInRange(bill->mStartMinute * 60,
-                          bill->mEndMinute * 60) != 0) {
+        if (isLodTimeInRange(bill->mStartMinute * 60, bill->mEndMinute * 60) != 0) {
             *visible = 1;
         }
         return next;
@@ -694,7 +678,7 @@ void LOD::LODObjectDraw::submitLodBillMtx(u32 idx, const LODElemDesc* elem,
     for (int i = 0; i < obj->mRecordCount; i++, rec++) {
         if (rec->mFlags & 4) {
             ml::CMat34::mul(work, LodMatrixWorkArea[i], work);
-            getScnHandle()->updateMover(arg2, (const CColiMtx*)&work);
+            getScnHandle()->setMoverMatrix(arg2, (const CColiMtx*)&work);
         }
     }
 }

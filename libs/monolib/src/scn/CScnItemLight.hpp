@@ -13,10 +13,7 @@ class ScnRoot;
 }
 } // namespace nw4r
 
-/**
- * CScnItemLight - scene light item (kind 3, 0x1220 bytes): a named light
- * environment the scene pushes into its virtual-light frame on update.
- */
+// Item of the scene that holds its lights.
 class CScnItemLight : public CScnItem {
 public:
     CScnItemLight(CScn* pParent, const char* name, int index, void* pUserData);
@@ -25,17 +22,16 @@ public:
     virtual void update();          // 0x0C
     virtual const char* getName(); // 0x18
 
+    CLightEnv* getEnv() { return &mEnv; }
+
     void* mUserData;       // 0x0C
     s16 mIndex;            // 0x10
     CLightEnv mEnv;        // 0x14
     ml::FixStr<64> mName;  // 0x11D8
-    u8 mDirty;             // 0x121C
+    u8 mDirty;             // 0x121C the lights of a model are loaded
 }; // 0x1220
 
-/**
- * CScnItemLightNw4r - light item that imports its light setting into the
- * nw4r scene root on apply (0x1224 bytes).
- */
+// Gives the lights to the nw4r scene on apply.
 class CScnItemLightNw4r : public CScnItemLight {
 public:
     CScnItemLightNw4r(CScn* pScn, const char* name, int index, void* pUserData)
@@ -49,5 +45,4 @@ public:
     nw4r::g3d::ScnRoot* mpScnRoot; // 0x1220
 }; // 0x1224
 
-// Light factory wrapper (retail-catalog name).
-CScnItemLight* constructItemLightNw4r(CScn* scene, int val, void* pUserData);
+CScnItemLight* createItemLight(CScn* scene, int val, void* pUserData);

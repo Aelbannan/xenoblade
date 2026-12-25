@@ -21,11 +21,6 @@ using namespace ml;
 CLibCriMoviePlay* spCLibCriMoviePlayInstance = nullptr;
 
 
-// External globals from sdata2
-extern "C" {
-    extern f32 identity__Q22ml6CMat34[12]; // ml::CMat34::identity matrix
-}
-
 CLibCriMoviePlay::CLibCriMoviePlay(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0), mStreamIdCounter(0), mPlaybackState(false), mPauseCounter(0) {
     sInstance = this;
@@ -276,8 +271,7 @@ bool CLibCriMoviePlay::isMoviePlaying(u32 id) {
 
     MovieEntry* cur = &sInstance->mEntries[0];
     for (int i = 0; i < 4; i++) {
-        if (cur->mPlyHandle != nullptr &&
-            (cur->mPlayerId == id || id + 0x10000 == 0xFFFF)) {
+        if (cur->mPlyHandle != nullptr && (cur->mPlayerId == id || id + 0x10000 == 0xFFFF)) {
             return true;
         }
         cur++;
@@ -297,8 +291,7 @@ void CLibCriMoviePlay::clearMovieGlobalPause(int id) {
 
     entry = &sInstance->mEntries[0];
     for (int i = 0; i < 4; i++, entry++) {
-        if (entry->mPlyHandle != nullptr && entry->mPlayerId == (u32)id &&
-            entry->mGlobalPause) {
+        if (entry->mPlyHandle != nullptr && entry->mPlayerId == (u32)id && entry->mGlobalPause) {
             entry->mGlobalPause = false;
             setMoviePause(entry->mPauseOverride, -1);
             return;
@@ -312,8 +305,7 @@ bool CLibCriMoviePlay::isMovieGlobalPaused(int id) {
 
     for (int i = 0; i < 4; i++) {
         const MovieEntry& entry = sInstance->mEntries[i];
-        if (entry.mPlyHandle != nullptr && entry.mPlayerId == (u32)id &&
-            entry.mGlobalPause) {
+        if (entry.mPlyHandle != nullptr && entry.mPlayerId == (u32)id && entry.mGlobalPause) {
             return true;
         }
     }
@@ -346,12 +338,12 @@ bool CLibCriMoviePlay::renderMovie(int id, const ml::CRect16& rect) {
         GXSetZMode(GX_FALSE, GX_LEQUAL, GX_FALSE);
 
         // Identity matrices for texture and position transforms
-        GXLoadTexMtxImm((const f32(*)[4])identity__Q22ml6CMat34, GX_TEXMTX0, GX_MTX_2x4);
+        GXLoadTexMtxImm(ml::CMat34::identity.mtx, GX_TEXMTX0, GX_MTX_2x4);
 
         GXClearVtxDesc();
         GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
         GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-        GXLoadPosMtxImm((const f32(*)[4])identity__Q22ml6CMat34, GX_PNMTX0);
+        GXLoadPosMtxImm(ml::CMat34::identity.mtx, GX_PNMTX0);
         GXSetCurrentMtx(GX_PNMTX0);
 
         GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_S16, 0);
@@ -581,8 +573,7 @@ void CLibCriMoviePlay::viBeforeDrawDone() {
                         }
 
                         if (entry->mTexBufCbCr == nullptr) {
-                            entry->mTexBufCbCrSize = GXGetTexBufferSize(
-                                cw, ch, (u32)3, GX_FALSE, (u8)0);
+                            entry->mTexBufCbCrSize = GXGetTexBufferSize(cw, ch, (u32)3, GX_FALSE, (u8)0);
 
                             if (entry->mAction == 0) {
                                 entry->mTexBufCbCr = static_cast<u8*>(MemManager::allocate_tail(                                    entry->mAllocHandle, entry->mTexBufCbCrSize, 0x20));
@@ -617,10 +608,8 @@ void CLibCriMoviePlay::viBeforeDrawDone() {
                     // Convert and upload the frame into both planes
                     if (entry->mTexBufCbCr != nullptr) {
                         if (entry->mTexBufY != nullptr) {
-                            mwPlyFxSetOutBufPitchHeight(entry->mPlyHandle,
-                                                        entry->mTexWidth, entry->mTexHeight);
-                            mwPlyFxCnvFrmY84C44(entry->mPlyHandle, &frame,
-                                                entry->mTexBufY, entry->mTexBufCbCr);
+                            mwPlyFxSetOutBufPitchHeight(entry->mPlyHandle, entry->mTexWidth, entry->mTexHeight);
+                            mwPlyFxCnvFrmY84C44(entry->mPlyHandle, &frame, entry->mTexBufY, entry->mTexBufCbCr);
                             DCFlushRangeNoSync(entry->mTexBufY, entry->mTexBufYSize);
                             DCFlushRangeNoSync(entry->mTexBufCbCr, entry->mTexBufCbCrSize);
                             mwPlyRelCurFrm(entry->mPlyHandle);
@@ -696,8 +685,7 @@ void CLibCriMoviePlay::setMoviePause(bool pause, u32 id) {
     u32 i;
     entry = &sInstance->mEntries[0];
     for (i = 0; i < 4; i++) {
-        if (entry->mPlyHandle != nullptr &&
-            (entry->mPlayerId == id || id == 0xFFFFFFFFu)) {
+        if (entry->mPlyHandle != nullptr && (entry->mPlayerId == id || id == 0xFFFFFFFFu)) {
             entry->mPauseOverride = pause;
             updatePause(entry);
         }

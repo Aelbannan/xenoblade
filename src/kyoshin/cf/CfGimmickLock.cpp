@@ -20,8 +20,8 @@ const void* sGimmickLockIdColumns[2] = { "popID1", nullptr };
 // Unregister the inner region (subA) from the collision manager.
 inline void cf::CfGimmickLock::releaseInnerRegion() {
     if (testFlag(0x1)) {
-        if (sEneColiProbe != 0) {
-            sEneColiProbe->RemoveNode(&subA);
+        if (sColiManager != 0) {
+            sColiManager->removeNode(&subA);
             mStateFlags &= ~0x801;
         }
     }
@@ -30,8 +30,8 @@ inline void cf::CfGimmickLock::releaseInnerRegion() {
 // Unregister the outer region (subB) and reset its radius scale.
 inline void cf::CfGimmickLock::releaseOuterRegion() {
     if (testFlag(0x1000)) {
-        if (sEneColiProbe != 0) {
-            sEneColiProbe->RemoveNode(&subB);
+        if (sColiManager != 0) {
+            sColiManager->removeNode(&subB);
         }
         mStateFlags &= ~0x1000;
         mOuterScale = 2.0f;
@@ -184,9 +184,9 @@ void cf::CfGimmickLock::CfGimmick_Update() {
                     } else if (mMsgTimer <= 0) {
                         mMsgTimer = 0;
                         player = cf::CfGameManager::getPlayer(0);
-                        f32 radius = player->mColi.mExtent.x;
+                        f32 radius = player->mColi.mBodySize.x;
                         ml::CVec3* target = player->getPosVector();
-                        if (subA.CheckMoveRadius(*target, 0.01f + radius, 1, 0) != 0) {
+                        if (subA.hitSphere(*target, 0.01f + radius, 1, 0) != 0) {
                             if ((mStateFlags & 0x8) == 0) {
                                 CfGimmick_PostGimmickName(mMsgId);
                                 mStateFlags |= 0xc;
@@ -225,10 +225,10 @@ inline void cf::CfGimmickLock::placeRegion(CColiNode* node) {
         ml::CVec3 vec(mPos.x,
                       0.5f * ((mPos.y + mCollider.extents[1]) + (mPos.y + mCollider.extents[2])),
                       mPos.z);
-        node->SetPosRot(&vec, &mRot);
+        node->setPosRot(&vec, &mRot);
     } else if (mCollider.kind - 1 <= 1) {
         ml::CVec3 vec(mPos.x, mPos.y + mCollider.extents[2], mPos.z);
-        node->SetPos(&vec);
+        node->setPos(&vec);
     }
 }
 
@@ -247,9 +247,9 @@ void cf::CfGimmickLock::CfGimmick_UpdateColliderMatrix() {
     if (mCollider.kind - 3 <= 1) {
         ml::CVec3 vec(mCollider.extents[0], 0.5f * (mCollider.extents[1] - mCollider.extents[2]),
                       mCollider.extents[3]);
-        subA.SetMoveVecFlagged(&vec, flag);
+        subA.setBodyBox(&vec, flag);
     } else if (mCollider.kind - 1 <= 1) {
-        subA.SetMoveVec2(flag, mCollider.extents[0], mCollider.extents[1] - mCollider.extents[2]);
+        subA.setBodyColumn(flag, mCollider.extents[0], mCollider.extents[1] - mCollider.extents[2]);
     }
 
     placeRegion(&subA);
@@ -265,8 +265,8 @@ void cf::CfGimmickLock::CfGimmick_UpdateColliderMatrix() {
 // The area is closed: registers the inner region and, with rectype 1, runs the outer one.
 void cf::CfGimmickLock::Refresh() {
     if ((mStateFlags & 1) == 0) {
-        if (sEneColiProbe != 0) {
-            sEneColiProbe->AppendNode(&subA);
+        if (sColiManager != 0) {
+            sColiManager->addNode(&subA);
             mStateFlags |= 1;
             placeRegion(&subA);
         }
@@ -291,8 +291,8 @@ void cf::CfGimmickLock::Refresh() {
                                                      &mPos) != 0) {
                 mStateFlags |= 0x800;
                 if ((mStateFlags & 0x1000) != 0) {
-                    if (sEneColiProbe != 0) {
-                        sEneColiProbe->RemoveNode(&subB);
+                    if (sColiManager != 0) {
+                        sColiManager->removeNode(&subB);
                     }
                     mStateFlags &= ~0x1000;
                     mOuterScale = 2.0f;
@@ -313,27 +313,27 @@ void cf::CfGimmickLock::Refresh() {
                                   0.5f * (mCollider.extents[1] - mCollider.extents[2]),
                                   mCollider.extents[3]);
                     nw4r::math::VEC3Scale(vec, vec, mOuterScale);
-                    subB.SetMoveVecFlagged(&vec, flag);
+                    subB.setBodyBox(&vec, flag);
 
                     ml::CVec3 pos(mPos.x,
                                   0.5f * ((mPos.y + mCollider.extents[1]) +
                                           (mPos.y + mCollider.extents[2])),
                                   mPos.z);
-                    subB.SetPosRot(&pos, &mRot);
+                    subB.setPosRot(&pos, &mRot);
                 } else if (mCollider.kind - 1 <= 1) {
-                    subB.SetMoveVec2(flag, mCollider.extents[0] * mOuterScale,
+                    subB.setBodyColumn(flag, mCollider.extents[0] * mOuterScale,
                                      mOuterScale * (mCollider.extents[1] - mCollider.extents[2]));
 
                     ml::CVec3 pos(mPos.x, mPos.y + mCollider.extents[2], mPos.z);
-                    subB.SetPos(&pos);
+                    subB.setPos(&pos);
                 }
 
                 subB.mLevel = 1;
                 subB.mFilter = 2;
                 if (!testFlag(0x1000)) {
                     mStateFlags |= 0x1000;
-                    if (sEneColiProbe != 0) {
-                        sEneColiProbe->AppendNode(&subB);
+                    if (sColiManager != 0) {
+                        sColiManager->addNode(&subB);
                     }
                 }
             }

@@ -208,11 +208,10 @@ void LOD::LODBillboard::setupLodTexFog(CScn* item, LODG3dMgr* lights) {
     sLodLightMask2 = lights->mChildLights[2].mDoneMask;
     GXLoadTexMtxImm(sLodFogRamp.m, 0x40, GX_MTX_3x4);
 
-    nw4r::g3d::Camera cam =
-        getScnG3dRoot(item)->GetCurrentCamera();
+    nw4r::g3d::Camera cam = getScnG3dRoot(item)->GetCurrentCamera();
     cam.GetProjectionTexMtx(sLodFixedTexMtx);
 
-    item->mLgtCtrl->scnLgtEnterMode20();
+    item->mLgtCtrl->useOutdoorFog();
     sLastFogIndex = 1;
     nw4r::g3d::G3DState::LoadFog(0);
     sLodG3dMgr = lights;
@@ -272,8 +271,7 @@ void LOD::LODBillboard::applyLodRecState(s32 value) {
             if (rec->mBlendMode != 0) {
                 sLodBlendModeTable[rec->mBlendMode]();
             } else {
-                GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA,
-                               GX_LO_CLEAR);
+                GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);
             }
             sLastBlendRec = value + 3000;
             if (sLastStateRec == value) {
@@ -296,8 +294,7 @@ void LOD::LODBillboard::applyLodRecState(s32 value) {
         } else {
             if (sLastAlphaChanMode != 3) {
                 sLastAlphaChanMode = 3;
-                GXSetChanCtrl(GX_ALPHA0, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX,
-                              GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
+                GXSetChanCtrl(GX_ALPHA0, GX_DISABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
             }
             sLodAlphaCompareTable[rec->mAlphaCompare]();
             sLodBlendModeTable[rec->mBlendMode]();
@@ -442,16 +439,14 @@ void LOD::LODBillboard::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
         u16 width;
         u16 height;
         GXCITexFmt ciFmt;
-        tex.GetTexObjCIParam(&image, &width, &height, &ciFmt, &minLod,
-                             &maxLod, &mipMap);
+        tex.GetTexObjCIParam(&image, &width, &height, &ciFmt, &minLod, &maxLod, &mipMap);
         u32 tlutName = GX_TLUT0;
         if (ciFmt == GX_TF_C14X2) {
             tlutName = GX_BIGTLUT0;
         }
 
         GXTlutObj tlutObj;
-        GXInitTlutObj(&tlutObj, pltt.GetPlttData(), pltt.GetFmt(),
-                      pltt.GetNumEntries());
+        GXInitTlutObj(&tlutObj, pltt.GetPlttData(), pltt.GetFmt(), pltt.GetNumEntries());
         GXLoadTlut(&tlutObj, tlutName);
 
         GXInitTexObjCI(&texObj, image, width, height, (GXTexFmt)ciFmt,
@@ -463,8 +458,7 @@ void LOD::LODBillboard::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
         u16 width;
         u16 height;
         GXTexFmt fmt;
-        tex.GetTexObjParam(&image, &width, &height, &fmt, &minLod, &maxLod,
-                           &mipMap);
+        tex.GetTexObjParam(&image, &width, &height, &fmt, &minLod, &maxLod, &mipMap);
         GXInitTexObj(&texObj, image, width, height, fmt,
                      (GXTexWrapMode)((sel->mFlags >> 0) & 3),
                      (GXTexWrapMode)((sel->mFlags >> 2) & 3), mipMap);
@@ -474,9 +468,7 @@ void LOD::LODBillboard::buildLodTexObj(LodTexSel* sel, GXTexMapID map,
         GXInitTexObjLOD(&texObj, GX_LIN_MIP_LIN, GX_LINEAR, minLod, maxLod,
                         lodBias, GX_FALSE, GX_FALSE, GX_ANISO_1);
     } else {
-        GXInitTexObjLOD(&texObj, GX_LINEAR, GX_LINEAR, 0.0f,
-                        0.0f, 0.0f, GX_FALSE, GX_FALSE,
-                        GX_ANISO_1);
+        GXInitTexObjLOD(&texObj, GX_LINEAR, GX_LINEAR, 0.0f, 0.0f, 0.0f, GX_FALSE, GX_FALSE, GX_ANISO_1);
     }
     GXLoadTexObj(&texObj, map);
 }
@@ -505,8 +497,7 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
             s32 last = count - 2;
             for (i = 0; i <= last; i++) {
                 if ((tex[i].mFlags & 0x40) != 0) {
-                    GXSetIndTexOrder((GXIndTexStageID)numIndStages,
-                                     (GXTexCoordID)i, (GXTexMapID)i);
+                    GXSetIndTexOrder((GXIndTexStageID)numIndStages, (GXTexCoordID)i, (GXTexMapID)i);
                     sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
                     buildLodTexObj(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
                     sLodTevStageMask |= 1u << (numTevStages - 1);
@@ -521,18 +512,15 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
                     offset[1][0] = 0.0f;
                     offset[1][1] = ind->mScaleT;
                     offset[1][2] = 0.0f;
-                    GXSetIndTexMtx((GXIndTexMtxID)(numIndStages + 1), offset,
-                                   1);
+                    GXSetIndTexMtx((GXIndTexMtxID)(numIndStages + 1), offset, 1);
                     numIndStages++;
                     ind++;
                 } else {
                     sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
-                    GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i,
-                                  (GXTexMapID)i, GX_COLOR0A0);
+                    GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i, (GXTexMapID)i, GX_COLOR0A0);
                     buildLodTexObj(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
                     if ((tex[i + 1].mFlags & 0x40) != 0) {
-                        if (i == last &&
-                            (rec->mFlags & 0x8) == 0) {
+                        if (i == last && (rec->mFlags & 0x8) == 0) {
                             LodTevStageFn fn = sLodTevStageSetupTable[tex[i].mTevSetup];
                             numTevStages +=
                                 fn((GXTevStageID)numTevStages, GX_TEVPREV,
@@ -561,11 +549,9 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
         }
 
         if ((tex[i].mFlags & 0x40) != 0) {
-            GXSetIndTexOrder((GXIndTexStageID)numIndStages, (GXTexCoordID)i,
-                             (GXTexMapID)i);
+            GXSetIndTexOrder((GXIndTexStageID)numIndStages, (GXTexCoordID)i, (GXTexMapID)i);
             sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
-            GXSetIndTexCoordScale((GXIndTexStageID)numIndStages, GX_ITS_1,
-                                  GX_ITS_1);
+            GXSetIndTexCoordScale((GXIndTexStageID)numIndStages, GX_ITS_1, GX_ITS_1);
             buildLodTexObj(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
             sLodTevStageMask |= 1u << (numTevStages - 1);
             GXSetTevIndWarp((GXTevStageID)(numTevStages - 1),
@@ -593,20 +579,16 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
                 sLodTevStageMask &= ~(1u << numTevStages);
                 GXSetTevDirect((GXTevStageID)numTevStages);
             }
-            GXSetTevOrder((GXTevStageID)numTevStages, GX_TEXCOORD_NULL,
-                          GX_TEXMAP_NULL, GX_COLOR0A0);
-            GXSetTevColorIn((GXTevStageID)numTevStages, GX_CC_ZERO,
-                            GX_CC_RASC, GX_CC_C0, GX_CC_ZERO);
+            GXSetTevOrder((GXTevStageID)numTevStages, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+            GXSetTevColorIn((GXTevStageID)numTevStages, GX_CC_ZERO, GX_CC_RASC, GX_CC_C0, GX_CC_ZERO);
             GXSetTevColorOp((GXTevStageID)numTevStages, GX_TEV_ADD, GX_TB_ZERO,
                             GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
-            GXSetTevAlphaIn((GXTevStageID)numTevStages, GX_CA_ZERO, GX_CA_RASA,
-                            GX_CA_A0, GX_CA_ZERO);
+            GXSetTevAlphaIn((GXTevStageID)numTevStages, GX_CA_ZERO, GX_CA_RASA, GX_CA_A0, GX_CA_ZERO);
             GXSetTevAlphaOp((GXTevStageID)numTevStages, GX_TEV_ADD, GX_TB_ZERO,
                             GX_CS_SCALE_1, GX_TRUE, GX_TEVREG0);
             numTevStages++;
             sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
-            GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i,
-                          (GXTexMapID)i, GX_COLOR0A0);
+            GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i, (GXTexMapID)i, GX_COLOR0A0);
             buildLodTexObj(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
             if ((sLodTevStageMask & (1u << numTevStages)) != 0) {
                 sLodTevStageMask &= ~(1u << numTevStages);
@@ -619,8 +601,7 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
                    (GXTevKColorSel)tex[i].mKonstColor);
         } else {
             sLodTexGenTable[tex[i].mTexGen]((GXTexCoordID)i, &tex[i]);
-            GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i,
-                          (GXTexMapID)i, GX_COLOR0A0);
+            GXSetTevOrder((GXTevStageID)numTevStages, (GXTexCoordID)i, (GXTexMapID)i, GX_COLOR0A0);
             buildLodTexObj(&tex[i], (GXTexMapID)i, rec->mTexLodBias);
             if ((sLodTevStageMask & (1u << numTevStages)) != 0) {
                 sLodTevStageMask &= ~(1u << numTevStages);
@@ -651,16 +632,11 @@ void LOD::LODBillboard::setupLodTev(LodStateRec* rec) {
             sLodTevStageMask &= ~1u;
             GXSetTevDirect(GX_TEVSTAGE0);
         }
-        GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL,
-                      GX_COLOR0A0);
-        GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_RASC, GX_CC_ONE,
-                        GX_CC_ZERO);
-        GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO,
-                        (GXTevScale)rec->mTevScale, GX_TRUE, GX_TEVPREV);
-        GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_RASA, GX_CA_KONST,
-                        GX_CA_ZERO);
-        GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1,
-                        GX_TRUE, GX_TEVPREV);
+        GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD_NULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+        GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_RASC, GX_CC_ONE, GX_CC_ZERO);
+        GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, (GXTevScale)rec->mTevScale, GX_TRUE, GX_TEVPREV);
+        GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_RASA, GX_CA_KONST, GX_CA_ZERO);
+        GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
     }
 
     GXSetNumTevStages((u8)numTevStages);

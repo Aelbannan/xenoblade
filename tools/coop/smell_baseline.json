@@ -78,10 +78,11 @@
    "void_ptr": 1
   },
   "libs/monolib/include/monolib/coli/CColiNode.hpp": {},
-  "libs/monolib/include/monolib/coli/CColiProc.hpp": {},
-  "libs/monolib/include/monolib/coli/CTaskColiManager.hpp": {
-   "extern_c_nonlbl_decl": 1
+  "libs/monolib/include/monolib/coli/CColiProc.hpp": {
+   "c_style_prim_ptr_cast": 1,
+   "c_style_ptr_cast": 1
   },
+  "libs/monolib/include/monolib/coli/CTaskColiManager.hpp": {},
   "libs/monolib/include/monolib/coli/code_804A6C60.hpp": {},
   "libs/monolib/include/monolib/coli/code_804B2FF0.hpp": {},
   "libs/monolib/include/monolib/coli/code_804B59C8.hpp": {
@@ -138,9 +139,7 @@
   "libs/monolib/include/monolib/core/code_804DEDA8.hpp": {
    "c_style_ptr_cast": 1
   },
-  "libs/monolib/include/monolib/core/code_804F0258.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "libs/monolib/include/monolib/core/code_804F0258.hpp": {},
   "libs/monolib/include/monolib/device.hpp": {},
   "libs/monolib/include/monolib/device/CDevice.hpp": {},
   "libs/monolib/include/monolib/device/CDeviceBase.hpp": {},
@@ -184,9 +183,7 @@
   "libs/monolib/include/monolib/device/CGXCache.hpp": {
    "void_ptr": 2
   },
-  "libs/monolib/include/monolib/effect/CERand.hpp": {
-   "extern_c_nonlbl_decl": 3
-  },
+  "libs/monolib/include/monolib/effect/CERand.hpp": {},
   "libs/monolib/include/monolib/effect/CETrail.hpp": {},
   "libs/monolib/include/monolib/effect/CEffectObj.hpp": {
    "c_style_ptr_cast": 1
@@ -202,9 +199,7 @@
   "libs/monolib/include/monolib/effect/code_804D854C.hpp": {},
   "libs/monolib/include/monolib/effect/code_804D9274.hpp": {},
   "libs/monolib/include/monolib/effect/code_804DB938.hpp": {},
-  "libs/monolib/include/monolib/effect/code_804DD754.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "libs/monolib/include/monolib/effect/code_804DD754.hpp": {},
   "libs/monolib/include/monolib/lib.hpp": {},
   "libs/monolib/include/monolib/lib/CLib.hpp": {},
   "libs/monolib/include/monolib/lib/CLibCri.hpp": {},
@@ -368,12 +363,8 @@
   "libs/monolib/include/monolib/scn/CScnRootNw4r.hpp": {
    "void_ptr": 3
   },
-  "libs/monolib/include/monolib/scn/CScnTexWorkMan.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
-  "libs/monolib/include/monolib/scn/CScnVirtualLight.hpp": {
-   "extern_c_nonlbl_decl": 2
-  },
+  "libs/monolib/include/monolib/scn/CScnTexWorkMan.hpp": {},
+  "libs/monolib/include/monolib/scn/CScnVirtualLight.hpp": {},
   "libs/monolib/include/monolib/scn/CVirtualLightDir.hpp": {},
   "libs/monolib/include/monolib/scn/CVirtualLightObj.hpp": {},
   "libs/monolib/include/monolib/scn/CVirtualLightPoint.hpp": {},
@@ -479,34 +470,26 @@
    "ptr_to_int_cast": 1
   },
   "libs/monolib/src/coli/CColiProcBase.cpp": {},
-  "libs/monolib/src/coli/CTaskColiManager.cpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "libs/monolib/src/coli/CTaskColiManager.cpp": {},
   "libs/monolib/src/coli/code_804A6C60.cpp": {
    "c_style_ptr_cast": 1
   },
   "libs/monolib/src/coli/code_804A7878.cpp": {
-   "c_style_prim_ptr_cast": 10,
-   "c_style_ptr_cast": 23,
-   "ptr_to_int_cast": 1
+   "c_style_prim_ptr_cast": 4,
+   "c_style_ptr_cast": 3
   },
   "libs/monolib/src/coli/code_804B06FC.cpp": {
-   "c_style_prim_ptr_cast": 5
+   "c_style_prim_ptr_cast": 3
   },
   "libs/monolib/src/coli/code_804B0924.cpp": {
-   "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 1,
-   "goto_count": 12
+   "c_style_prim_ptr_cast": 1
   },
   "libs/monolib/src/coli/code_804B2FF0.cpp": {
-   "c_style_ptr_cast": 11,
-   "pseudo_member": 4
+   "c_style_ptr_cast": 10
   },
   "libs/monolib/src/coli/code_804B59C8.cpp": {
    "c_style_prim_ptr_cast": 4,
    "c_style_ptr_cast": 4,
-   "extern_c_nonlbl_def": 1,
-   "extern_cpp_decl": 1,
    "ptr_arith": 1
   },
   "libs/monolib/src/coli/code_804BAE10.cpp": {},
@@ -534,7 +517,6 @@
    "c_style_ptr_cast": 1
   },
   "libs/monolib/src/core/CRsrc.cpp": {
-   "extern_c_nonlbl_decl": 2,
    "void_ptr": 5
   },
   "libs/monolib/src/core/CRsrcData.cpp": {
@@ -575,9 +557,7 @@
    "ptr_to_int_cast": 1,
    "void_ptr": 1
   },
-  "libs/monolib/src/core/code_804EE558.cpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "libs/monolib/src/core/code_804EE558.cpp": {},
   "libs/monolib/src/core/code_804F0258.cpp": {
    "reinterpret_cast": 1
   },
@@ -590,7 +570,6 @@
   },
   "libs/monolib/src/device/CDeviceClock.cpp": {},
   "libs/monolib/src/device/CDeviceFile.cpp": {
-   "extern_c_nonlbl_def": 1,
    "void_ptr": 1
   },
   "libs/monolib/src/device/CDeviceFileCri.cpp": {},
@@ -637,25 +616,19 @@
   "libs/monolib/src/effect/CETrail.cpp": {
    "c_style_prim_ptr_cast": 2,
    "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 1,
    "reg_local": 1,
    "void_ptr": 1
   },
   "libs/monolib/src/effect/CETrailLight.cpp": {},
   "libs/monolib/src/effect/EffectRoot.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 2,
    "void_ptr": 3
   },
   "libs/monolib/src/effect/Unknown1.cpp": {},
-  "libs/monolib/src/effect/code_804C8684.cpp": {
-   "extern_c_nonlbl_def": 2,
-   "extern_cpp_decl": 1
-  },
+  "libs/monolib/src/effect/code_804C8684.cpp": {},
   "libs/monolib/src/effect/code_804C8718.cpp": {
    "c_style_prim_ptr_cast": 1,
-   "c_style_ptr_cast": 7,
-   "extern_c_nonlbl_decl": 2
+   "c_style_ptr_cast": 7
   },
   "libs/monolib/src/effect/code_804CC2B8.cpp": {
    "c_style_ptr_cast": 2,
@@ -665,14 +638,9 @@
   "libs/monolib/src/effect/code_804D854C.cpp": {},
   "libs/monolib/src/effect/code_804D8B28.cpp": {},
   "libs/monolib/src/effect/code_804D9274.cpp": {},
-  "libs/monolib/src/effect/code_804D9364.cpp": {
-   "extern_c_nonlbl_decl": 3,
-   "extern_c_nonlbl_def": 3
-  },
+  "libs/monolib/src/effect/code_804D9364.cpp": {},
   "libs/monolib/src/effect/code_804DB938.cpp": {},
-  "libs/monolib/src/effect/code_804DD754.cpp": {
-   "extern_c_nonlbl_def": 1
-  },
+  "libs/monolib/src/effect/code_804DD754.cpp": {},
   "libs/monolib/src/lib/CLib.cpp": {},
   "libs/monolib/src/lib/CLibCri.cpp": {
    "void_ptr": 2
@@ -720,7 +688,6 @@
   "libs/monolib/src/lod/LODMemMan.cpp": {
    "c_style_prim_ptr_cast": 5,
    "c_style_ptr_cast": 6,
-   "extern_c_nonlbl_decl": 1,
    "reg_local": 4,
    "void_ptr": 1
   },
@@ -762,7 +729,6 @@
   "libs/monolib/src/math/Random.cpp": {},
   "libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp": {
    "c_style_ptr_cast": 4,
-   "extern_c_nonlbl_decl": 1,
    "void_ptr": 6
   },
   "libs/monolib/src/mpfsys/MPFDrawBillboard.cpp": {},
@@ -770,7 +736,6 @@
   "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp": {
    "c_style_prim_ptr_cast": 5,
    "c_style_ptr_cast": 17,
-   "extern_c_nonlbl_decl": 1,
    "extern_cpp_decl": 2
   },
   "libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp": {
@@ -861,8 +826,6 @@
    "ptr_to_int_cast": 1
   },
   "libs/monolib/src/scn/CScnEffectActNw4r.cpp": {
-   "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 1,
    "reinterpret_cast": 1
   },
   "libs/monolib/src/scn/CScnEnvLgtCtrl.cpp": {
@@ -883,9 +846,7 @@
   "libs/monolib/src/scn/CScnFilter.cpp": {},
   "libs/monolib/src/scn/CScnFilterMan.cpp": {},
   "libs/monolib/src/scn/CScnFogMan.cpp": {
-   "c_style_ptr_cast": 1,
-   "extern_c_nonlbl_decl": 1,
-   "void_ptr": 1
+   "c_style_ptr_cast": 1
   },
   "libs/monolib/src/scn/CScnFrame.cpp": {},
   "libs/monolib/src/scn/CScnIdMan.cpp": {},
@@ -902,11 +863,9 @@
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnItemLight.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "void_ptr": 3
   },
   "libs/monolib/src/scn/CScnItemLightNw4r.cpp": {
-   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnItemModel.cpp": {},
@@ -926,28 +885,22 @@
    "c_style_ptr_cast": 1
   },
   "libs/monolib/src/scn/CScnMaruShadowNw4r.cpp": {
-   "extern_c_nonlbl_def": 2,
    "goto_count": 1,
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "libs/monolib/src/scn/CScnMem.cpp": {},
   "libs/monolib/src/scn/CScnNw4r.cpp": {},
   "libs/monolib/src/scn/CScnRoot.cpp": {},
   "libs/monolib/src/scn/CScnRootNw4r.cpp": {
-   "c_style_ptr_cast": 4,
+   "c_style_ptr_cast": 2,
    "void_ptr": 3
   },
   "libs/monolib/src/scn/CScnTexWorkMan.cpp": {
-   "c_style_prim_ptr_cast": 2,
-   "extern_c_nonlbl_def": 1
+   "c_style_prim_ptr_cast": 2
   },
-  "libs/monolib/src/scn/CScnUtilNw4r.cpp": {
-   "extern_c_nonlbl_decl": 1,
-   "extern_c_nonlbl_def": 2
-  },
+  "libs/monolib/src/scn/CScnUtilNw4r.cpp": {},
   "libs/monolib/src/scn/CScnVirtualLight.cpp": {
-   "c_style_ptr_cast": 2,
-   "extern_c_nonlbl_decl": 2
+   "c_style_ptr_cast": 1
   },
   "libs/monolib/src/scn/CScn_80496B0C.cpp": {},
   "libs/monolib/src/scn/CVirtualLightAmb.cpp": {},
@@ -962,10 +915,8 @@
   "libs/monolib/src/scn/UnkClass_8047E110.cpp": {
    "c_style_prim_ptr_cast": 1,
    "c_style_ptr_cast": 6,
-   "extern_c_nonlbl_decl": 1,
    "ptr_to_int_cast": 8,
-   "reg_local": 1,
-   "void_ptr": 1
+   "reg_local": 1
   },
   "libs/monolib/src/scn/code_8047D2AC.cpp": {},
   "libs/monolib/src/scn/code_8049431C.cpp": {
@@ -981,11 +932,7 @@
   "libs/monolib/src/scn/code_804BE62C.cpp": {
    "ptr_arith": 1
   },
-  "libs/monolib/src/scn/code_804BF59C.cpp": {
-   "c_style_prim_ptr_cast": 2,
-   "ptr_arith": 1,
-   "reinterpret_cast": 3
-  },
+  "libs/monolib/src/scn/code_804BF59C.cpp": {},
   "libs/monolib/src/util/CChildListNode.cpp": {},
   "libs/monolib/src/util/CDoubleListNode.cpp": {},
   "libs/monolib/src/util/CErrorWii.cpp": {
@@ -1715,9 +1662,7 @@
   },
   "src/kyoshin/CTaskGameEvt.cpp": {},
   "src/kyoshin/CTaskGameEvt.hpp": {},
-  "src/kyoshin/CTaskGameImports.hpp": {
-   "extern_c_nonlbl_decl": 1
-  },
+  "src/kyoshin/CTaskGameImports.hpp": {},
   "src/kyoshin/CTaskGamePic.cpp": {
    "c_style_ptr_cast": 2,
    "reinterpret_cast": 2
@@ -1868,10 +1813,7 @@
    "reinterpret_cast": 1,
    "void_ptr": 1
   },
-  "src/kyoshin/cf/CTaskEnvironment.hpp": {
-   "self_params": 2,
-   "void_ptr": 1
-  },
+  "src/kyoshin/cf/CTaskEnvironment.hpp": {},
   "src/kyoshin/cf/CTaskGameCf.cpp": {
    "c_style_ptr_cast": 1,
    "extern_cpp_decl": 1
@@ -2250,7 +2192,6 @@
    "reinterpret_cast": 2
   },
   "src/kyoshin/cf/object/CfObjectModel.hpp": {
-   "extern_c_nonlbl_decl": 1,
    "void_ptr": 1
   },
   "src/kyoshin/cf/object/CfObjectModelInline.hpp": {},
@@ -6989,6 +6930,22 @@
    "to": 3,
    "date": "2026-12-25",
    "reason": "CfRes_extType returns the typed file data (CtrlRemoteBuf) at a byte offset in the archive. The old version returned char and left the cast to the callers"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/coli/CColiProc.hpp",
+   "metric": "c_style_prim_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-25",
+   "reason": "CColiProcTarget::getData<T>(offset), the same accessor as ScnIdFile's; it replaces seven casts in code_804A7878.cpp (ceiling there 10, now 4)"
+  },
+  {
+   "tu": "libs/monolib/include/monolib/coli/CColiProc.hpp",
+   "metric": "c_style_ptr_cast",
+   "from": 0,
+   "to": 1,
+   "date": "2026-12-25",
+   "reason": "same accessor"
   }
  ]
 }

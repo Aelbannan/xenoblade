@@ -6,80 +6,85 @@
 #include "monolib/coli/code_804B59C8.hpp"
 #include "monolib/scn/ScnIdFile.hpp"
 
-// Collision mover state.  The single instance is the 0xC4-byte .bss global
-// sColiMoverState, defined in coli/code_804B59C8.cpp (whose static
-// initializer constructs it and registers its destructor).  CScnColiHandle::parseChunks
-// in scn/code_804BC9EC.cpp fills its table pointers from the map's 'IDDE'
-// chunk file.
+// Collision data of the current map (the 'IDDE' file loaded by CScnColiHandle::parseChunks)
+// and the queries against it. The names of the members and types are guesses (name-guess).
 //
-// The registration passes install per-stage callbacks into the five
-// member-function-pointer slots at 0x7C..0xB8 and the query walkers dispatch
-// through them: a triangle sampler (0x7C), a volume-index collector (0x88),
-// two hit sinks (0x94 / 0xA0), a triangle-list registrar (0xAC) and a height
-// gate (0xB8).
+// The data has three parts:
+//  - the static faces, found through the triangle tree of CColiTriTree;
+//  - the volumes: placed meshes, which the same tree lists next to the faces;
+//  - the movers: meshes whose matrix changes while the game runs (elevators, doors).
 //
-// Retail evidence for the base class: the derived destructor's extab entry
-// is a DESTROYBASE action at offset 0 naming the separate out-of-line base
-// destructor, whose body is reset(); the sinit runs reset() before the
-// derived constructor body, and the derived dtor re-tests `this` for the
-// inlined base dtor.  The base's real name is unknown.
+// A query (collideSphere, collideSegment, ...) picks its callbacks, walks the tree, then
+// repeats the walk inside every volume and mover the query touches, in their own space.
+// Its hits are left in sColiHitList (scn/ScnColiHits.hpp).
 
-// Record types the tables point at (forward-declared ones are defined by the
-// coli unit that walks them).
-struct ColiTri;
-struct ColiNode;
-struct CColiMtx4;
-struct CColiEntry16;
-// 48-byte 3x4 collision matrix.  A struct (not a bare Mtx array) so that a
-// whole-matrix copy assignment compiles to the retail 8-byte lwz/stw pair
-// schedule.
+struct ColiTreeNode;
+struct ColiBvhNode;
+struct CColiQuadEdges;
+struct CColiQuad;
+
+// Chunks of the IDDE file.
+enum {
+    COLI_CHUNK_FACES = 1,
+    COLI_CHUNK_MESHES = 2,
+    COLI_CHUNK_VERTS = 5,
+    COLI_CHUNK_EDGE_NORMALS = 6,
+    COLI_CHUNK_NORMALS = 7,
+    COLI_CHUNK_CATEGORIES = 8,
+    COLI_CHUNK_TREE = 0xA,
+    COLI_CHUNK_VOLUME_REFS = 0xB,
+    COLI_CHUNK_VOLUMES = 0xC,
+    COLI_CHUNK_UNUSED = 0xD,
+    COLI_CHUNK_PALETTE = 0x10,
+    COLI_CHUNK_SIGHT = 0x11,
+    COLI_CHUNK_SCROLLS = 0x12,
+    COLI_CHUNK_MOVERS = 0x13
+};
+
+// 3x4 matrix that can be assigned.
 struct CColiMtx {
-    f32 m[3][4];   // 0x00 - row-major 3x4
-};
-struct Vec;
-
-// 12-byte collision entry (indexed from CColiMoverState::field_0x38).
-struct CColiEntry12 {
-    u8 field_0x00;    // 0x00
-    u8 field_0x01;    // 0x01 - flags (bit 0: the vertical flag pass takes the volume)
-    u16 field_0x02;   // 0x02 - bit flags (word = >>5, bit = & 0x1F); triangle count for the debug render
-    u32 field_0x04;   // 0x04 - element index (ColiQuerySphere)
-    u32 field_0x08;   // 0x08 - byte offset of its CColiFace run in the IDDE file
+    f32 m[3][4];
 };
 
-
-// 0x3C-byte input record: 12 matrix floats plus an extrusion scalar.
-struct CColiInEntry {
-    u16 field_0x00;   // 0x00 - index into the CColiEntry12 table
-    u16 field_0x02;   // 0x02 - seen-bit index
-    f32 m[12];        // 0x04 - 12 matrix floats (3x4)
-    f32 field_0x34;   // 0x34
-    f32 field_0x38;   // 0x38 - half-extent (radius)
+// Run of faces with its own tree (chunk 2).
+struct CColiMesh {
+    u8 field_0x00;
+    u8 flags;         // 0x01 - bit 0: floor for collideVerticalFloor
+    u16 faceCount;    // 0x02
+    u32 rootIndex;    // 0x04 - tree node the queries start from
+    u32 facesOffset;  // 0x08 - offset of its faces from the start of the IDDE file
 };
 
-// 0x80-byte volume entry (indexed from CColiMoverState::field_0x40): 3x3
-// rotation with 0x10 row stride at +0x04, full 3x4 matrix at +0x34 and an
-// extrusion scale at +0x7C.
-struct CColiVolEntry {
-    u16 field_0x00;        // 0x00 - index into the CColiEntry12 table
-    u16 field_0x02;        // 0x02 - flags (bit 0x8000 selects the triangle-ray callback)
-    f32 m[3][4];           // 0x04 - 3x3 rotation (row stride 0x10)
-    Mtx field_0x34;        // 0x34 - 3x4 matrix
-    ml::CVec3 field_0x64;  // 0x64 - segment start (ColiTestSegSlab family)
-    ml::CVec3 field_0x70;  // 0x70 - segment end
-    f32 field_0x7C;        // 0x7C - scale
+// Mover as the file describes it (chunk 0x13).
+struct CColiMoverDef {
+    u16 meshIndex;  // 0x00
+    u16 id;         // 0x02 - bit in sColiDisabledVolumes; findMover searches for it
+    f32 m[12];      // 0x04 - start matrix
+    f32 invScale;   // 0x34 - scales a length to the space of the mesh
+    f32 radius;     // 0x38 - bounding sphere
 };
 
-// 0xE0-byte mover-state entry (indexed from CColiMoverState::field_0x60).
-struct CColiOutEntry {
-    u32 field_0x00;        // 0x00 - flags (0 / 2)
-    f32 field_0x04;        // 0x04 - 0.0
-    CColiMtx mtx;          // 0x08 - current matrix
-    CColiMtx inv;          // 0x38 - current inverse
-    CColiMtx savedMtx;     // 0x68 - previous matrix
-    CColiMtx savedInv;     // 0x98 - previous inverse
-    ml::CVec3 aabbMax;     // 0xC8 - translation + radius
-    ml::CVec3 aabbMin;     // 0xD4 - translation - radius
+// Placed mesh (chunk 0xC).
+struct CColiVolume {
+    u16 meshIndex;      // 0x00
+    u16 idFlags;        // 0x02 - bit in sColiDisabledVolumes, and flag 0x8000: scaled unevenly
+    Mtx mtx;            // 0x04 - volume to world
+    Mtx inv;            // 0x34 - world to volume
+    ml::CVec3 aabbMax;  // 0x64
+    ml::CVec3 aabbMin;  // 0x70
+    f32 invScale;       // 0x7C - scales a length to the space of the mesh
+};
+
+// Current state of a mover.
+struct CColiMover {
+    u32 flags;          // 0x00 - 2: moved this frame
+    f32 field_0x04;     // 0x04 - only ever cleared
+    CColiMtx mtx;       // 0x08 - mover to world
+    CColiMtx inv;       // 0x38 - world to mover
+    CColiMtx savedMtx;  // 0x68 - the matrices before the last move
+    CColiMtx savedInv;  // 0x98
+    ml::CVec3 aabbMax;  // 0xC8 - bounds of the last move
+    ml::CVec3 aabbMin;  // 0xD4
 };
 
 // One collision triangle (chunk 1, and the runs of the volumes). The names are guesses.
@@ -88,48 +93,48 @@ struct CColiFace {
     u16 vertIdx[3];  // 0x04 - corners (vertex table)
     u16 edgeIdx;     // 0x0A - record of its three edge normals
     u8 colorIdx[3];  // 0x0C - palette index of each corner
-    u8 field_0x0F;   // 0x0F
+    u8 scrollIdx;    // 0x0F - 1 + index of its scroll pair (0: does not scroll)
     u16 normalIdx;   // 0x10 - normal (packed normal table)
     u16 category;    // 0x12 - index into the category flag table
 };
 
 // Chunk 1 of the IDDE file: a 0x20-byte header, then the static triangles
 // (ScnResEntry::count of them).
-struct ColiTriChunk {
+struct ColiFaceChunk {
     u32 field_0x00;
-    u32 rootIndex;       // 0x04 - triangle-tree element the queries start from
+    u32 rootIndex;       // 0x04 - tree node the queries start from
     u8 field_0x08[0x18];
-    CColiFace tris[1];  // 0x20
+    CColiFace faces[1];  // 0x20
 };
 
 // Chunk 0xA: offsets, from the start of the IDDE file, of the triangle tree's
 // three tables.
 struct ColiTreeChunk {
     u32 field_0x00;
-    s32 trisOffset;      // 0x04
-    s32 vertsOffset;     // 0x08
-    s32 indicesOffset;   // 0x0C
+    s32 nodesOffset;    // 0x04
+    s32 vertsOffset;    // 0x08
+    s32 indicesOffset;  // 0x0C
 };
 
-// Chunk 0x11: offsets, from the start of the chunk, of the ray-cast tables.
+// Chunk 0x11: offsets, from the start of the chunk, of the sight-quad tables.
 struct ColiRayChunk {
-    u32 segVertsOffset;    // 0x00
-    u32 rayVertsOffset;    // 0x04
-    u32 matricesOffset;    // 0x08
-    u32 entriesOffset;     // 0x0C
-    u32 seenBitBase;       // 0x10
+    u32 vertsOffset;       // 0x00
+    u32 normalsOffset;     // 0x04
+    u32 edgesOffset;       // 0x08
+    u32 quadsOffset;       // 0x0C
+    u32 quadCount;         // 0x10
     u32 bvhNodesOffset;    // 0x14
     u32 bvhIndicesOffset;  // 0x18
 };
 
-// Registration query: guard flag at +0x00, entry-table index at +0x02.
-struct CColiQuery {
-    u16 field_0x00;  // 0x00
-    u16 field_0x02;  // 0x02
+// Entry of the list the tree leaves point at (chunk 0xB).
+struct CColiVolumeRef {
+    u16 type;   // 0x00 - 0: volume (nothing else is handled)
+    u16 index;  // 0x02
 };
 
-// Triangle tree (chunk 0xA via setTriTree) and BVH node tree
-// (installRayTables via setBvh): the leading 0x14 bytes of the mover state.
+// Tree over the faces and volumes (chunk 0xA) and the one over the sight quads (chunk
+// 0x11). The real name of the class is unknown.
 class CColiTriTree {
 public:
     CColiTriTree() { reset(); }
@@ -138,154 +143,165 @@ public:
     void reset();
     u32 hasTriTree();
     void setTriTree(ScnIdFile* file, ColiTreeChunk* chunk);
-    void setBvh(ColiNode* nodes, u16* nodeIndices);
+    void setBvh(ColiBvhNode* nodes, u16* nodeIndices);
 
-    ColiTri* tris;                 // 0x00 - 12-byte triangle tree elements
-    ml::CVec3* verts;              // 0x04 - vertex array (12-byte stride)
-    u16* indices;                  // 0x08 - tree index lists
-    ColiNode* tris2;               // 0x0C - BVH nodes (12-byte stride)
-    u16* indices2;                 // 0x10 - BVH index lists
+    ColiTreeNode* treeNodes;  // 0x00
+    ml::CVec3* treeVerts;     // 0x04 - corners of the node boxes
+    u16* treeIndices;         // 0x08 - child and leaf lists
+    ColiBvhNode* bvhNodes;    // 0x0C
+    u16* bvhIndices;          // 0x10
 };
 
 class CColiMoverState : public CColiTriTree {
 public:
-    typedef void (CColiMoverState::*TriCb)(CColiFace* tri);
-    typedef void (CColiMoverState::*QueryCb)(CColiQuery* query);
-    typedef void (CColiMoverState::*HitCb)(ml::CVec3* pos, ml::CVec3* nrm);
-    typedef void (CColiMoverState::*ListCb)(u16* list, int count);
-    typedef u32 (CColiMoverState::*GateCb)(f32 y);
+    typedef void (CColiMoverState::*FaceCb)(CColiFace* face);
+    typedef void (CColiMoverState::*VolumeRefCb)(CColiVolumeRef* ref);
+    typedef void (CColiMoverState::*HitCb)(ml::CVec3* pos, ml::CVec3* normal);
+    typedef void (CColiMoverState::*FaceListCb)(u16* list, int count);
+    typedef u32 (CColiMoverState::*RejectCb)(f32 normalY);
 
     CColiMoverState() {
-        field_0x60 = NULL;
+        mMovers = NULL;
         initColiMover();
     }
     ~CColiMoverState();
 
-    // 0x00-0x10: CColiTriTree.
-    ScnIdFile* mFile;              // 0x14 - the 'IDDE' chunk file itself
-    ml::CVec3* field_0x18;         // 0x18 - float vertex table (chunk 5)
-    s16 (*field_0x1C)[3];          // 0x1C - quantized s16 triples, 1/16384 scale (chunk 7)
-    // 0x20 - quantized s16 edge normals, three per triangle (chunk 6). Aligned:
-    // retail compiles CScnColiHandle::parseChunks, which fills this member in,
-    // without the IR optimizer, and the aligned qualifier is what turns it off.
-    s16 (*field_0x20 ALIGN(4))[3][3];
-    ml::CVec3* field_0x24;         // 0x24 - second float vertex table (chunk 0x10)
-    u32* field_0x28;               // 0x28 - category flag table (chunk 8)
-    CColiFace* field_0x2C;        // 0x2C - default triangle table (chunk 1)
-    CColiFace* field_0x30;        // 0x30 - current triangle table (chunk 1)
-    ColiTriChunk* mTriChunk;       // 0x34 - chunk 1 itself
-    CColiEntry12* field_0x38;      // 0x38 - 12-byte entry table (chunk 2)
-    CColiQuery* field_0x3C;        // 0x3C - query record table (chunk 0xB)
-    CColiVolEntry* field_0x40;     // 0x40 - 0x80-byte volume entry table (chunk 0xC)
-    CColiInEntry* field_0x44;      // 0x44 - input entry array, 0x3C-byte stride (chunk 0x13)
-    void* field_0x48;              // 0x48 - chunk 0xD, never read
-    f32* field_0x4C;               // 0x4C - per-entry scale pair table (chunk 0x12)
-    nw4r::math::VEC3* field_0x50;  // 0x50 - segment vertex table (chunk 0x11)
-    ml::CVec3* field_0x54;         // 0x54 - ray vertex table (chunk 0x11)
-    CColiMtx4* field_0x58;         // 0x58 - 0x30-byte matrix table (chunk 0x11)
-    CColiEntry16* field_0x5C;      // 0x5C - 16-byte raycast entry table (chunk 0x11)
-    CColiOutEntry* field_0x60;     // 0x60 - 0xE0-byte entry table
-    f32 field_0x64;                // 0x64 - upper Y bound (height gate)
-    f32 field_0x68;                // 0x68 - lower Y bound
-    u32 field_0x6C;                // 0x6C - triangle count (chunk 1)
-    u32 field_0x70;                // 0x70 - query record count (chunk 0xB)
-    s32 field_0x74;                // 0x74 - seen-bit index base (chunk 0x11)
-    u32 field_0x78;                // 0x78 - input entry count (chunk 0x13)
-    TriCb field_0x7C;              // 0x7C - triangle sampler
-    QueryCb field_0x88;            // 0x88 - volume-index collector
-    HitCb field_0x94;              // 0x94 - hit sink
-    HitCb field_0xA0;              // 0xA0 - transformed hit sink
-    ListCb field_0xAC;             // 0xAC - triangle-list registrar
-    GateCb field_0xB8;             // 0xB8 - height gate
+    ScnIdFile* mFile;             // 0x14
+    ml::CVec3* mVerts;            // 0x18
+    s16 (*mNormals)[3];           // 0x1C - face normals, 1/16384 scale
+    // Three normals per face: in its plane, pointing in from each edge (same scale). The alignment
+    // attribute decides how CScnColiHandle::parseChunks, which fills this member in, is compiled.
+    s16 (*mEdgeNormals ALIGN(4))[3][3];
+    ml::CVec3* mPalette;          // 0x24 - vertex colours
+    u32* mCategoryFlags;          // 0x28 - flags of each face category
+    CColiFace* mStaticFaces;      // 0x2C - faces of mFaceChunk
+    CColiFace* mFaces;            // 0x30 - faces being tested: the static ones or a mesh's
+    ColiFaceChunk* mFaceChunk;    // 0x34
+    CColiMesh* mMeshes;           // 0x38
+    CColiVolumeRef* mVolumeRefs;  // 0x3C
+    CColiVolume* mVolumes;        // 0x40
+    CColiMoverDef* mMoverDefs;    // 0x44
+    void* field_0x48;             // 0x48 - never read
+    f32* mScrolls;                // 0x4C - x and z speed of each moving floor
+    nw4r::math::VEC3* mQuadVerts; // 0x50 - tables of the sight quads
+    ml::CVec3* mQuadNormals;      // 0x54
+    CColiQuadEdges* mQuadEdges;   // 0x58
+    CColiQuad* mQuads;            // 0x5C
+    CColiMover* mMovers;          // 0x60 - one per mover definition
+    f32 mRejectMaxY;              // 0x64 - range of normal.y isWallNormal rejects
+    f32 mRejectMinY;              // 0x68
+    u32 mFaceCount;               // 0x6C - static faces
+    u32 mVolumeRefCount;          // 0x70
+    s32 mQuadCount;               // 0x74
+    u32 mMoverCount;              // 0x78
 
-    // Triangles of a volume. (name-guess) Retail loads mFile before the offset, which
-    // ScnIdFile::getData does not give.
-    CColiFace* getFaces(const CColiEntry12* run) const {
-        return (CColiFace*)((u8*)mFile + run->field_0x08);
+    // Callbacks of the current query.
+    FaceCb mFaceCb;            // 0x7C - tests a face
+    VolumeRefCb mVolumeRefCb;  // 0x88 - collects the volumes the query touches
+    HitCb mHitCb;              // 0x94 - takes a hit in the space of the tested faces
+    HitCb mWorldHitCb;         // 0xA0 - takes a hit of a volume or mover, back in the world
+    FaceListCb mFaceListCb;    // 0xAC - visits the faces of a tree leaf
+    RejectCb mRejectCb;        // 0xB8 - nonzero: the normal is not wanted
+
+    // Faces of a mesh. (name-guess)
+    CColiFace* getFaces(const CColiMesh* mesh) const {
+        return (CColiFace*)((u8*)mFile + mesh->facesOffset);
     }
 
     void initColiMover();
-    void DispatchRegCb(u16* entry, u16 value);
-    void setSeenBitLst(u16* list, int count);
-    bool rayBoxHitTest(u16* list, int count);
-    void installRayTables(ColiRayChunk* chunk);
+    void setRayTables(ColiRayChunk* chunk);
     u32 hasRayTable();
 
-    void Coli_Noop_5B34(CColiFace* tri);
-    void samplePlaneAbs(CColiFace* tri);
-    void sampleCastRay(CColiFace* tri);
-    void sampleInFront(CColiFace* tri);
-    void sampleGateRay(CColiFace* tri);
-    void samplePlaneOk(CColiFace* tri);
-    void clipTri6Plane(CColiFace* tri);
-    void resolveHitFwd();
-    void resolveHitBwd();
+    // Leaves of the trees.
+    void dispatchFaces(u16* list, u16 count);
+    void visitVolumeRefs(u16* list, int count);
+    bool testQuads(u16* list, int count);
 
-    void Coli_Noop_61F8(CColiQuery* query);
-    void appendQryIdx1(CColiQuery* query);
-    void appendQryIdx2(CColiQuery* query);
-    void appendQryIdx3(CColiQuery* query);
-    void appendQryIdx4(CColiQuery* query);
-    void appendSlabIdx(CColiQuery* query);
-    void appendBoxIdx(CColiQuery* query);
+    // Face callbacks.
+    void ignoreFace(CColiFace* face);
+    void testFaceSphere(CColiFace* face);
+    void testFaceSegment(CColiFace* face);
+    void testFaceRay(CColiFace* face);
+    void testFaceSegmentGated(CColiFace* face);
+    void testFaceSphereFront(CColiFace* face);
+    void clipTri6Plane(CColiFace* face);
+    void finishSegmentHit();
+    void finishSphereHit();
 
-    void Coli_Noop_6634(ml::CVec3* pos, ml::CVec3* nrm);
-    void appendScnEntA(ml::CVec3* head, ml::CVec3* info);
-    void appendScnEntB(ml::CVec3* head, ml::CVec3* info);
-    void regScnHitDist(ml::CVec3* head, ml::CVec3* info);
-    void regScnHitVert(ml::CVec3* head, ml::CVec3* info);
-    void Coli_InvokeMgrCb_6954(ml::CVec3* pos, ml::CVec3* nrm);
-    void xformNrmVecCb(ml::CVec3* in1, ml::CVec3* in2);
-    void buildRayTriCb(ml::CVec3* in1, ml::CVec3* in2);
-    void Coli_XformNotifyA_6C48(ml::CVec3* a, ml::CVec3* in);
-    void buildRayTriC2(ml::CVec3* in1, ml::CVec3* in2);
-    void Coli_XformNotifyB_6F58(ml::CVec3* vecs, ml::CVec3* in);
+    // Volume callbacks.
+    void ignoreVolumeRef(CColiVolumeRef* ref);
+    void collectVolumeSphere(CColiVolumeRef* ref);
+    void collectVolumeSphereFront(CColiVolumeRef* ref);
+    void collectVolumeSegment(CColiVolumeRef* ref);
+    void collectVolumeRay(CColiVolumeRef* ref);
+    void collectVolumeVertical(CColiVolumeRef* ref);
+    void collectVolumeBox(CColiVolumeRef* ref);
 
-    void regSeenListCb(u16* list, int count);
-    void regSeenListC2(u16* list, int count);
-    void Coli_Noop_7AC8(u16* list, int count);
+    // Hit callbacks.
+    void ignoreHit(ml::CVec3* pos, ml::CVec3* normal);
+    void addHit(ml::CVec3* pos, ml::CVec3* normal);
+    void addHitFront(ml::CVec3* pos, ml::CVec3* normal);
+    void keepNearestHit(ml::CVec3* pos, ml::CVec3* normal);
+    void keepNearestHitY(ml::CVec3* pos, ml::CVec3* normal);
+    void streamPolygon(ml::CVec3* verts, ml::CVec3* normal);
+    void hitToWorld(ml::CVec3* pos, ml::CVec3* normal);
+    void hitToWorldScaled(ml::CVec3* pos, ml::CVec3* normal);
+    void hitToWorldGated(ml::CVec3* pos, ml::CVec3* normal);
+    void hitToWorldScaledGated(ml::CVec3* pos, ml::CVec3* normal);
+    void polygonToWorld(ml::CVec3* verts, ml::CVec3* normal);
 
-    u32 Coli_IsHeightInRange_7044(f32 y);
-    u32 Coli_IsUnderCeiling_7074(f32 y);
+    // Face list callbacks.
+    void visitFaces(u16* list, int count);
+    void visitFacesIncluded(u16* list, int count);
+    void ignoreFaces(u16* list, int count);
 
-    void makeObbPlanes(ml::CVec3 center, const ml::CMat34& mtx, f32 scaleY, f32 scaleX, f32 scaleZ);
-    u32 regColiVolume(CColiOutEntry* vol, CColiInEntry* in, u32 idx);
+    // Normal callbacks.
+    u32 isWallNormal(f32 normalY);
+    u32 isNotFloorNormal(f32 normalY);
 
-    // Mover table (code_804B59C8): input records from chunk 0x13 and the
-    // per-entry output matrices.
-    void allocMoverTbl(CColiInEntry* input, int count);
-    void setSeenBitTbl(int idx);
-    void clrSeenBitTbl(int idx);
-    void updateMoverSt(int idx, const CColiMtx* data);
-    void clearOutFlag(int idx);
-    CColiMtx* getOutMatrix(int idx);
-    int getMoverEntry(int idx);
+    void makeObbPlanes(ml::CVec3 center, const ml::CMat34& mtx, f32 sizeY, f32 sizeX, f32 sizeZ);
 
-    // Registration passes (code_804B59C8).
-    void beginLinkPass(const ml::CVec3& offset, u32 flags, int mode, f32 radius);
-    void beginColiPass(const ml::CVec3& offset, u32 flags, int mode, f32 radius);
-    void obbVolumePass(ColiStreamCb ctx, const ml::CMat34& mtx, u32 flagsA, u32 flagsB, f32 sx, f32 sy, f32 sz);
-    void segVolumePass(const ml::CVec3& data, const ml::CVec3& pos2, u32 flagsA, u32 flagsB, u32 flag);
-    void segVolumeFrontPass(const ml::CVec3& data, const ml::CVec3& pos2, u32 flagsA, u32 flagsB, u32 flag);
-    void updownRayPass(const ml::CVec3& pos, u32 filterA, u32 mode, u32 flag, f32 rayLen, f32 yBound);
-    void updownRayFlag(const ml::CVec3& pos, u32 filterA, u32 mode, f32 rayLen, f32 yBound);
-    bool launchRayScan(const ml::CVec3& a, const ml::CVec3& b);
-    u32 scanVertQuery(ml::CVec3& src, ml::CVec3& dst, f32* angle, u32 flagsA, u32 flagsB, f32 yOff,
-                      f32 yRange);
+    // Volumes and movers.
+    u32 beginMover(CColiMover* mover, CColiMoverDef* def, u32 index);
+    void setMovers(CColiMoverDef* defs, int count);
+    void disableVolume(int id);
+    void enableVolume(int id);
+    void setMoverMatrix(int index, const CColiMtx* mtx);
+    void clearMoverMoved(int index);
+    CColiMtx* getMoverMatrix(int index);
+    int findMover(int id);
 
-    // Tree walkers and query entry points (code_804BAE10).  They call the
-    // mover-state hooks (DispatchRegCb, setSeenBitLst, rayBoxHitTest), so
-    // they are members of the derived class, not of CColiTriTree.
-    void walkSphereTree(ColiTri* tri);
-    void walkSegTree(ColiTri* tri);
-    void walkBoxTreeA(ColiTri* tri);
-    void walkBoxTreeB(ColiTri* tri);
-    bool walkBvhSplit(ColiNode* node);
-    void querySphere(const ml::CVec3& src, int idx, f32 radius);
-    void querySegmentSweep(const ml::CVec3& a, const ml::CVec3& b, int idx);
-    void queryBoxPt(const ml::CVec3& src, int idx, f32 radius);
-    void queryOrientBox(const ml::CVec3* pts, const ml::CVec3& base, f32 s0, f32 s1, f32 s2, int idx);
-    bool queryBoxBvh(const ml::CVec3& minSrc, const ml::CVec3& maxSrc);
+    // Steps the queries share.
+    inline void setFilter(u32 exclude, u32 include);
+    inline void beginQuery();
+    inline void enterVolume(CColiVolume* volume, CColiMesh* mesh);
+
+    // Queries. `exclude` and `include` select the face categories by their flags.
+    void collideSphere(const ml::CVec3& center, u32 exclude, int include, f32 radius);
+    void collideSphereFront(const ml::CVec3& center, u32 exclude, int include, f32 radius);
+    void collideBox(ColiStreamCb callback, const ml::CMat34& mtx, u32 exclude, u32 include, f32 sizeY,
+                    f32 sizeX, f32 sizeZ);
+    void collideSegment(const ml::CVec3& start, const ml::CVec3& end, u32 exclude, u32 include, u32 allHits);
+    void collideRay(const ml::CVec3& start, const ml::CVec3& end, u32 exclude, u32 include, u32 allHits);
+    void collideVertical(const ml::CVec3& pos, u32 exclude, u32 include, u32 allHits, f32 rayLen,
+                         f32 minNormalY);
+    void collideVerticalFloor(const ml::CVec3& pos, u32 exclude, u32 include, f32 rayLen, f32 minNormalY);
+    bool isSightBlocked(const ml::CVec3& from, const ml::CVec3& to);
+    u32 getGroundMotion(ml::CVec3& pos, ml::CVec3& motion, f32* angle, u32 exclude, u32 include,
+                        f32 rayLen, f32 minNormalY);
+
+    // Tree walks and what starts them (code_804BAE10).
+    inline void visitLeaf(ColiTreeNode* node);
+    void walkSphereTree(ColiTreeNode* node);
+    void walkSegTree(ColiTreeNode* node);
+    void walkVerticalTree(ColiTreeNode* node);
+    void walkBoxTree(ColiTreeNode* node);
+    bool walkBvh(ColiBvhNode* node);
+    void querySphere(const ml::CVec3& center, int root, f32 radius);
+    void querySegment(const ml::CVec3& start, const ml::CVec3& end, int root);
+    void queryVertical(const ml::CVec3& bottom, int root, f32 topY);
+    void queryBox(const ml::CVec3* axes, const ml::CVec3& center, f32 sizeY, f32 sizeX, f32 sizeZ, int root);
+    bool queryBvh(const ml::CVec3& from, const ml::CVec3& to);
 };
 
 extern CColiMoverState sColiMoverState;

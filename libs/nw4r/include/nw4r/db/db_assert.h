@@ -31,7 +31,7 @@ namespace nw4r
             nw4r::db::Warning(__FILE__, __LINE__, __VA_ARGS__)
 
         // The same warning as an expression. FSqrt uses this form: without the IR
-        // optimizer retail still compares its unused 0 (CColiObject::ResolveContacts).
+        // optimizer retail still compares its unused 0 (CColiObject::sphereHitsMesh).
         // AsinRad/AcosRad use the if form above (CMdlLook::aim).
         #define NW4R_DB_CHECK_WARN(exp, ...) \
             (void)((exp) || (nw4r::db::Warning(__FILE__, __LINE__, __VA_ARGS__), 0))

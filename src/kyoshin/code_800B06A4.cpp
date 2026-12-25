@@ -994,8 +994,8 @@ u32 isInDispRange(int modeY, float scale, const ml::CVec3& posA,
     // The line runs one unit above both points.
     u32 hit = 0;
     CScn* scene = gmScene;
-    if (scene->unkB4 != 0) {
-        hit = isLineBlocked(scene->unkB4, posB + ml::CVec3(0.0f, 1.0f, 0.0f),
+    if (scene->mCulling != 0) {
+        hit = isLineBlocked(scene->mCulling, posB + ml::CVec3(0.0f, 1.0f, 0.0f),
                             posA + ml::CVec3(0.0f, 1.0f, 0.0f), modeNear);
     }
     if (outHit != 0) {
@@ -1308,7 +1308,7 @@ void UnkClass_805764CC::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf
                         obj->fadeIn(20.0f);
                     }
                     if (obj->getSubModel() != 0) {
-                        obj->getSubModel()->vfunc88(0);
+                        obj->getSubModel()->setHideWhenCulled(0);
                     }
                 } else if (remaining <= 2.0f) {
                     float blend = 0.5f * (2.0f - remaining);

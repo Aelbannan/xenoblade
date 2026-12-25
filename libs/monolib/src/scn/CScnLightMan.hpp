@@ -5,15 +5,15 @@ class CScn;
 class CScnItemLight;
 class CScnEnvLgtData;
 
-// Scene light manager: selects an active light item from the scene pool.
+// Holds the light item of the scene.
 class CScnLightMan {
 public:
     CScnLightMan(CScn* scene);
     virtual ~CScnLightMan();
-    void armSelectedLight(CScnEnvLgtData* env);
-    void deactivateArmedLight();
+    void loadModelLights(CScnEnvLgtData* lights);
+    void loadSceneLights();
+    CScnItemLight* getLight() const { return mLight; }
 
-    // +0x04
     CScn* mScene;              // +0x04
     CScnItemLight* mLight;     // +0x08
 };

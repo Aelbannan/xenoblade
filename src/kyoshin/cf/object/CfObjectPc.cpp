@@ -100,7 +100,7 @@ int cf::CfObjectPc::initialize(CfObjectImpl* impl) {
     dispatchItemLoad(0x10000000);
     setColiEnabled(1);
     CColiNode* coli = &mColi;
-    coli->SetMoveVec2(0, 0.6f, 1.8f);
+    coli->setBodyColumn(0, 0.6f, 1.8f);
     coli->mLevel = 100;
     return 1;
 }
@@ -290,7 +290,7 @@ void cf::CfObjectPc::update() {
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000)) {
             if (active == 0 && this->checkStateFlags(1) == 0) {
                 if (mModel != NULL) {
-                    mModel->flags7A4.set(0x80000000);
+                    mModel->mFlags.set(SCN_MODEL_STOP_ONE_FRAME);
                 }
                 this->updateResource();
                 this->updateFade();

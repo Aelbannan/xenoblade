@@ -20,7 +20,7 @@
 // mTargetC4 is the +0xD0 CActParamAnimGame). The former three declaration
 // shields have been removed: CActParamAnim.hpp now declares startAnimSlot with
 // the canonical (void*, int, int, int, int) shape used by this TU and its other
-// callers, and the ScnColi_QueryVertical / getLeafActData forms visible
+// callers, and the ScnColi_QueryVertical / getTransform forms visible
 // here already agree; no declaration is renamed around this include any more.
 // Canonical declarations live with their owning headers only.
 #include "kyoshin/action/CActParamAnim.hpp"
@@ -98,8 +98,8 @@ cf::CfObjectMove::~CfObjectMove() {
     // Virtual teardown (slot +0x68) and region detach; the mColi / mAnimGame
     // member dtors and the base dtor follow implicitly.
     release();
-    if (sEneColiProbe != 0) {
-        sEneColiProbe->RemoveNode(&this->mColi);
+    if (sColiManager != 0) {
+        sColiManager->removeNode(&this->mColi);
     }
 }
 } // namespace cf
@@ -141,11 +141,11 @@ void cf::CfObjectMove::update() {
         if ((mKindFlags & KIND_PC) || (mKindFlags & KIND_ENE)) {
             bool effReady = 0;
             if (mModel != 0) {
-                effReady = !mModel->flags7A4.test(0x04000000);
+                effReady = !mModel->mFlags.test(SCN_MODEL_TAKEN_OUT);
             }
             if (static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect() != 0) {
                 bool scaleHi = 0;
-                if (mModel != 0 && mModel->vfunc4C() > 0.9f) {
+                if (mModel != 0 && mModel->getTransparency() > 0.9f) {
                     scaleHi = 1;
                 }
                 bool pointEnable = !frozen && isVisible() != 0 && effReady && !scaleHi;
@@ -215,7 +215,7 @@ void cf::CfObjectMove::releaseModel() {
     }
     this->CfObjectModel::releaseModel();
     this->mObjectFlags &= ~OBJ_ANIM_READY;
-    this->mColi.ReleaseBuffer();
+    this->mColi.releaseShapes();
     if (this->mTarget[0] != 0) {
         // Same owning-class slot as above (CActParamAnim +0xE0).
         this->mTarget[0]->initAnimState();
@@ -309,10 +309,10 @@ void cf::CfObjectMove::appear() {
     u32 flags = mObjectFlags;
     mObjectFlags = (flags & ~OBJ_DISAPPEAR) | (OBJ_VISIBLE | OBJ_APPEAR);
     if (mModel != 0) {
-        mModel->setFlag2OnTree(1);
+        mModel->setVisible(1);
     }
-    if (sEneColiProbe != 0) {
-        sEneColiProbe->AppendNode(&mColi);
+    if (sColiManager != 0) {
+        sColiManager->addNode(&mColi);
     }
 }
 
@@ -328,8 +328,8 @@ void cf::CfObjectMove::disappear() {
         mObjectFlags = flags & ~OBJ_DISAPPEAR;
         mAppearAlpha = v;
     }
-    if (sEneColiProbe != 0) {
-        sEneColiProbe->RemoveNode(&mColi);
+    if (sColiManager != 0) {
+        sColiManager->removeNode(&mColi);
     }
 }
 
@@ -366,7 +366,7 @@ int cf::CfObjectMove::isNearCamera() {
         if (isKind(KIND_ENE)) {
             u32 w = this->mColi.mFlags;
             this->mColi.mFlags = w | 0x1000;
-            result = this->mColi.CheckMoveRadius(scene->mTransform.mPrevPos, 1.0f, 0, 0);
+            result = this->mColi.hitSphere(scene->mTransform.mPrevPos, 1.0f, 0, 0);
             this->mColi.mFlags &= ~0x1000;
         } else {
             if (isKind(KIND_TBOX)) {
@@ -387,7 +387,7 @@ int cf::CfObjectMove::isNearCamera() {
                 } else if (this != cf::CfGameManager::getPlayer(0)) {
                     dist += 1.4f;
                 }
-                result = this->mColi.CheckMoveRadius(scene->mTransform.mPrevPos, dist, 1, 0);
+                result = this->mColi.hitSphere(scene->mTransform.mPrevPos, dist, 1, 0);
             }
         }
     }
@@ -449,8 +449,8 @@ void cf::CfObjectMove::updateFade() {
         if (f <= 0.0f) {
             this->mAppearAlpha = 0.0f;
             this->mObjectFlags &= ~OBJ_DISAPPEAR;
-            if (sEneColiProbe != 0) {
-                sEneColiProbe->RemoveNode(&this->mColi);
+            if (sColiManager != 0) {
+                sColiManager->removeNode(&this->mColi);
             }
         }
     } else if (isFlagSet(OBJ_APPEAR)) {
@@ -460,8 +460,8 @@ void cf::CfObjectMove::updateFade() {
         if (f >= 1.0f) {
             this->mAppearAlpha = 1.0f;
             this->mObjectFlags &= ~OBJ_APPEAR;
-            if (sEneColiProbe != 0) {
-                sEneColiProbe->AppendNode(&this->mColi);
+            if (sColiManager != 0) {
+                sColiManager->addNode(&this->mColi);
             }
         }
     }
@@ -516,7 +516,7 @@ void cf::CfObjectMove::updateTransparency() {
         }
     }
     this->mShownTransparency = v;
-    this->mModel->vfunc48(v);
+    this->mModel->setTransparency(v);
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(this->mImpl);
     if (sub != 0) {
         if (sub->getCharEffect() != 0) {
@@ -542,7 +542,7 @@ void cf::CfObjectMove::moveByController() {
     angle = input->mMoveAngle;
     if (cf::CfGameManager::getPlayer(0) == this && isReady() == 0) {
         rate = 0.0f;
-        mColi.SetPos(&mPos);
+        mColi.setPos(&mPos);
     }
     int force = 0;
     cf::CfObjectEne* enemy = getEffOwner__(this);
@@ -560,7 +560,7 @@ void cf::CfObjectMove::moveByController() {
         step.z = speed * nw4r::math::CosRad(angle);
         step.y = 0.0f;
         ml::CVec3 pushBack;
-        mColi.ResolveMove(&pushBack, getPosVector(), &step);
+        mColi.resolveMove(&pushBack, getPosVector(), &step);
         nw4r::math::VEC3Add(step, step, pushBack);
         if (!isKind(0x08000000)) {
             step.y -= 0.1f;
@@ -584,7 +584,7 @@ void cf::CfObjectMove::updatePosition() {
         // controller to do it.
         cf::CActParamAnimGame* anim = mTarget[0];
         ml::CVec3 oldPos = anim->mPos;
-        if (isKind(KIND_NPC) && mModel->flags7A4.test(0x10000) && (gmGameFlags & 0x01040000) == 0 &&
+        if (isKind(KIND_NPC) && mModel->mFlags.test(SCN_MODEL_CULLED) && (gmGameFlags & 0x01040000) == 0 &&
             checkStateFlags8(0x1000) == 0) {
             moveByController();
             mTarget[0]->setAnimLastPos(mPos);
@@ -610,7 +610,7 @@ void cf::CfObjectMove::updatePosition() {
         mRot.y = mController->mMoveAngle;
     } else {
         mMoveDelta = ml::CVec3::zero;
-        mColi.SetPos(&mPos);
+        mColi.setPos(&mPos);
     }
 }
 
@@ -620,7 +620,7 @@ void cf::CfObjectMove::setupModel() {
         return;
     }
     int wasC4Null = mTarget[0] == 0;
-    mColi.SetKind(mModel);
+    mColi.setModel(mModel);
     if (mMotion != 0 && mTarget[0] == 0) {
         // Construct the +0xD0 CActParamAnimGame sub-object as the C4 target.
         mTarget[0] = &mAnimGame;
@@ -701,7 +701,7 @@ void cf::CfObjectMove::setupModel() {
     if ((mObjectFlags & OBJ_POS_LOCKED) != 0) {
         setPosLocked(1);
     }
-    mModel->setLeafDist7B0(1.0f);
+    mModel->setAnimSpeed(1.0f);
     // Real spelling for slot 0x168 (inline alias in CfObject.hpp;
     // identical virtual dispatch to setTransparency).
     setTransparency(mTransparency);
@@ -709,33 +709,33 @@ void cf::CfObjectMove::setupModel() {
     if (isFlagSet(OBJ_VISIBLE)) {
         setShadowVisible(isFlagSet(OBJ_SHADOW));
     }
-    if (!isFlagSet(OBJ_SHADOW) && mModel->vfunc54() != 0) {
+    if (!isFlagSet(OBJ_SHADOW) && mModel->hasShadowTable() != 0) {
         setShadowVisible(1);
     }
     if ((mKindFlags & KIND_ENE) != 0) {
         CScnItemModelNw4r* sub = mModel;
         IScnPolyShadow* p = sub->mPolyShadow;
         if (p != 0) {
-            p->setFlag80(1, ScnColi_slopeCos45);
+            p->setSlopeLimit(1, ScnColi_slopeCos45);
         }
     }
     u32 moveMode = mActBits.mEye;
     if (moveMode != 5) {
-        mModel->vfunc64(moveMode);
+        mModel->setEyeState(moveMode);
     }
     setVisible((mObjectFlags & OBJ_VISIBLE) != 0);
     if (hasPcKind() != 0 || hasNpcKind() != 0) {
-        mModel->vfunc9C(0, 0);
+        mModel->setFixedLight(0, 0);
     } else if (hasEneKind() != 0) {
-        mModel->vfunc9C(1, 0);
+        mModel->setFixedLight(1, 0);
     } else if (hasObjKind() != 0) {
-        mModel->vfunc9C(2, 0);
+        mModel->setFixedLight(2, 0);
         u32 lightFlags = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "mapATR", gCurFldMapRow).b;
         if ((lightFlags & 0x2) != 0) {
-            mModel->mEnvLight.mFlags.reset(8);
+            mModel->mEnvLight.mFlags.reset(CScnEnvLgtData::FLAG_GROUND);
         }
         if ((lightFlags & 0x8) != 0) {
-            mModel->mEnvLight.enableFlag100(1);
+            mModel->mEnvLight.forceIndoor(1);
         }
     }
     if (mImpl != 0) {
@@ -743,10 +743,10 @@ void cf::CfObjectMove::setupModel() {
     }
 }
 
-// CScnItemModelNw4r::vfunc54 (vtable slot 0x54): the maru shadow's flag bit 3
+// CScnItemModelNw4r::hasShadowTable (vtable slot 0x54): the maru shadow's flag bit 3
 // (u16 at +0x1678 = mMaruShadow + 0x28). Retail keeps this member's copy here
 // (link order), like CScnItemModel's 0x78/0xC4/0xC8 in kyoshin TUs.
-int CScnItemModelNw4r::vfunc54() {
+int CScnItemModelNw4r::hasShadowTable() {
     return mMaruShadow.mFlags.bit(3);
 }
 
@@ -796,7 +796,7 @@ void cf::CfObjectMove::setupWeaponActs() {
         }
     }
     if (mModel != 0) {
-        mModel->setFlag1Tree(1);
+        mModel->setOwnLight(1);
     }
 }
 
@@ -952,7 +952,7 @@ namespace cf {
 // moved verbatim onto the retail unmangled name.)
 void cf::CfObjectMove::syncNpcColi() {
     if ((mKindFlags & KIND_NPC) != 0) {
-        mColi.SetPos(&mPos);
+        mColi.setPos(&mPos);
     }
 }
 } // namespace cf
@@ -978,7 +978,7 @@ void cf::CfObjectMove::warp(const ml::CVec3* vec) {
     if (target != 0) {
         target->setAnimLastPos(*vec);
         if (this->mModel != 0) {
-            scnImN4DynStart(this->mModel);
+            resetModelDynamics(this->mModel);
         }
     }
     CfObjectModel::warp(vec);
@@ -1011,7 +1011,7 @@ void cf::CfObjectMove::setPosOnGround(const ml::CVec3* vec, float amount) {
         // Two-arg call form: retail sets r4 = this+0x3C explicitly.
         this->mTarget[0]->setAnimSubPos(this->mPos);
         if (this->mModel != 0) {
-            scnImN4DynStart(this->mModel);
+            resetModelDynamics(this->mModel);
         }
     }
 }
@@ -1042,7 +1042,7 @@ void cf::CfObjectMove::warpToGround(const ml::CVec3* vec, float amount) {
         // cast (the header declares the one-arg form used by Func22).
         this->mTarget[0]->setAnimLastPos(this->mPos);
         if (this->mModel != 0) {
-            scnImN4DynStart(this->mModel);
+            resetModelDynamics(this->mModel);
         }
     }
 }
@@ -1194,7 +1194,7 @@ void cf::CfObjectMove::setEye(u32 value) {
     CScnItemModelNw4r* target = mModel;
     mActBits.mEye = value;
     if (target != 0) {
-        target->vfunc64(mActBits.mEye);
+        target->setEyeState(mActBits.mEye);
     }
 }
 
@@ -1382,16 +1382,16 @@ void cf::CfObjectMove::setShadowVisible(int flag) {
     }
     if (mModel != 0) {
         if (flag != 0) {
-            mModel->vfunc50(1);
+            mModel->setShadowType(1);
             CScnItemModelNw4r* sub = mModel;
             if (sub != 0) {
                 IScnPolyShadow* p = sub->mPolyShadow;
                 if (p != 0) {
-                    static_cast<CScnMaruShadowNw4r*>(p)->mMono = (u8)mShadowMono;
+                    static_cast<CScnMaruShadowNw4r*>(p)->mJointMode = (u8)mShadowMono;
                 }
             }
         } else {
-            mModel->vfunc50(0);
+            mModel->setShadowType(0);
         }
     }
 }
@@ -1534,11 +1534,11 @@ void cf::CfObjectMove::removeEffect(void* arg) {
 
 // Put the collision volume into the collision task, or take it out (script setColi).
 void cf::CfObjectMove::setColiEnabled(int enabled) {
-    if (sEneColiProbe != 0) {
+    if (sColiManager != 0) {
         if (enabled != 0) {
-            sEneColiProbe->AppendNode(&mColi);
+            sColiManager->addNode(&mColi);
         } else {
-            sEneColiProbe->RemoveNode(&mColi);
+            sColiManager->removeNode(&mColi);
         }
     }
 }
@@ -1697,7 +1697,7 @@ void cf::CfObjectMove::releaseWeapon(int index) {
     if (index < 2) {
         if (moveObj->mWeaponModels[index] != 0) {
             if (moveObj->mModel != 0) {
-                moveObj->mModel->vfuncC8(moveObj->mWeaponModels[index]);
+                moveObj->mModel->unlinkFromNode(moveObj->mWeaponModels[index]);
             }
             cf::CfObjectImplMove* sub38 = static_cast<cf::CfObjectImplMove*>(moveObj->mImpl);
             if (sub38 != 0) {
@@ -1723,15 +1723,15 @@ namespace cf {
 // Slot 0x158: forwards to the CfObjectModel implementation.
 void cf::CfObjectMove::setVisible(int flag) {
     CfObjectModel::setVisible(flag);
-    if ((this->mKindFlags & KIND_NPC) != 0 && flag == 0 && sEneColiProbe != 0) {
+    if ((this->mKindFlags & KIND_NPC) != 0 && flag == 0 && sColiManager != 0) {
         // flag is provably 0 here, so the attach path never runs; it is
         // retained because retail emits both sides of the inner flag test
         // (one cmpwi in cr1 serves both tests, with attach as the
         // fall-through).
         if (flag != 0) {
-            sEneColiProbe->AppendNode(&this->mColi);
+            sColiManager->addNode(&this->mColi);
         } else {
-            sEneColiProbe->RemoveNode(&this->mColi);
+            sColiManager->removeNode(&this->mColi);
         }
     }
 }
@@ -1751,9 +1751,9 @@ void cf::CfObjectMove::setWeaponVisible(int flag) {
     for (int i = 0; i < 2; i++) {
         CScnItemModelNw4r* s = static_cast<CScnItemModelNw4r*>(this->mWeaponModels[i]);
         if (s != 0) {
-            u32 shown = s->getFlag2();
+            u32 shown = s->isVisible();
             if (shown != flag) {
-                s->setFlag2OnTree(flag);
+                s->setVisible(flag);
             }
         }
     }
@@ -1939,9 +1939,9 @@ void cf::CfObjectMove::setWeaponMount(const char* value, u32 index) {
     if (result > 0) {
         if (this->mModel != 0 && this->mWeaponModels[index] != 0) {
             if (this->mModel != 0 && this->mWeaponModels[index] != 0) {
-                this->mModel->vfuncC8(this->mWeaponModels[index]);
+                this->mModel->unlinkFromNode(this->mWeaponModels[index]);
             }
-            this->mModel->vfuncC4(this->mWeaponModels[index], value, 0);
+            this->mModel->linkToNamedNode(this->mWeaponModels[index], value, 0);
         }
     }
     this->mWeaponMounts[index] = (u16)result;

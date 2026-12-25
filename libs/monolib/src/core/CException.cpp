@@ -23,62 +23,14 @@
 #include <revolution/GX.h>
 #include <new>
 
-extern "C" {
-    // C++ delete helper for the extern "C" deleting dtor.
+IException* sRegisteredExceptions[16];
+wchar_t sExceptionMessageBuffer[0x200]; // the message drawn by drawExceptionText, as UTF-16
+u32 sTplTexObjBuf[8];
 
-    // CProc constructor declared by CProc.hpp.
-    // Initializer-list calls use that real constructor.
-    // No C-linkage constructor import remains.
-    extern u32 sExceptionDrawCount;
-    extern wchar_t sExceptionMessageBuffer[0x200];
-    
-    // Shared exception strings/data and external helpers.
-
-    // Imports whose retail prototype still needs an out-of-scope fix.
-
-    // CDrawGX's ctor/dtor are declared by CDrawGX.hpp.
-    // The stack object uses the real declarations.
-    //
-
-
-
-    // SetupGX is a CharWriter member (nw4r/ut/ut_CharWriter.h).
-    // TextWriterBase::Print is declared by nw4r/ut/ut_TextWriterBase.h.
-
-    // CDevice::getException() is declared in CDevice.hpp.
-
-    // C-style allocation helpers used by the retail factory.
-
-
-
-
-
-
-
-
-    // CDesktop::getException() is declared by CDesktop.hpp.
-
-    // CView::getCurrentView() is declared by CView.hpp.
-
-
-
-
-
-
-
-
-
-    // ~CProc is declared by CProc.hpp.
-
-    // Output rectangle/ring data helpers.
-    // CView::setRect is declared by CView.hpp.
-    // Call sites use the typed member call.
-
-
-    // CLibHbm::isHbmStopPending is declared by CLibHbm.hpp.
-
-
-}
+CException* spExceptionInstance;
+u32 sExceptionCount;
+s32 sExceptionState;
+u32 sExceptionDrawCount; // name-guess: counts the messages drawn, for the blinking line
 
 // Shared .sdata2 float constants (retail pool; owned by another TU's range).
 
@@ -215,8 +167,7 @@ void CException::drawExceptionText(const char* message) {
 
     bool smallFont = CDeviceFont::findFontByDevice(0) != nullptr;
     bool largeFont = false;
-    if (CDeviceFont::findFontByDevice(1) != nullptr &&
-        CDeviceFont::findFontByDevice(1)->getFont() != nullptr) {
+    if (CDeviceFont::findFontByDevice(1) != nullptr && CDeviceFont::findFontByDevice(1)->getFont() != nullptr) {
         largeFont = true;
     }
     if (largeFont && smallFont) {
@@ -374,8 +325,7 @@ void CException::drawExceptionText(const char* message) {
 // Login setup
 bool CException::wkStandbyLogin() {
     if (CDesktop::getView() != nullptr) {
-        CView* view = this->pssCreateView(mName.c_str(),
-                                                               CDesktop::getView(), 0);
+        CView* view = this->pssCreateView(mName.c_str(), CDesktop::getView(), 0);
         ml::CCol4 color(0.0f, 0.0f, 0.0f, 1.0f);
         view->mClearColor = color;
 
@@ -404,8 +354,7 @@ bool CException::wkStandbyLogin() {
 bool CException::wkStandbyLogout() {
     // Proceed only when fully faded out or one of the override conditions holds.
     if (mChildren.empty() &&
-        (0.0f == mAlpha || CWorkSystem::isOff() ||
-         CLibHbm::isHbmStopPending() || mFlag210 != 0)) {
+        (0.0f == mAlpha || CWorkSystem::isOff() || CLibHbm::isHbmStopPending() || mFlag210 != 0)) {
         CDesktop::setAppException(0);
         if (CLibCri::getInstance() != nullptr) {
             CLibCri::getInstance()->wkSetEvent(CWorkThread::EVT_APPEXCEPTION_OFF);
@@ -426,8 +375,7 @@ void CException::logExceptionMessage(const char* message) {
         exception->onException();
         index++;
     }
-    if (message == nullptr || *message == 0 ||
-        CDeviceVI::getInstance() == nullptr) {
+    if (message == nullptr || *message == 0 || CDeviceVI::getInstance() == nullptr) {
         for (;;) {}
     }
     CDeviceGX::getCacheInstance()->updateCmd2Color(ml::CCol4::black, 1);
@@ -464,28 +412,4 @@ void CException::setGlobalMessage(const char* message) {
     if (spExceptionInstance != nullptr) {
         spExceptionInstance->mMessage = message;
     }
-}
-
-// ===== Dissolved monolibdata2 data owned by this TU =====
-// The primary vtable, RTTI locator and RTTI base list are emitted by MWCC
-// from the real CException class hierarchy (CProc -> CWorkThread -> IWorkEvent).
-// Retail ranges: .data 0x8056CCE0-0x8056CDA0, .rodata 0x80522F70-0x80522FD8,
-// .sdata 0x80663780-0x80663788, .bss 0x80657B50-0x80657FB0,
-// .sbss 0x806656C0-0x806656E0.
-
-// [.rodata] 0x80522F88-0x80522FD8 (0x50): class-name / SJIS message pool
-// + "CLib".  (0x80522F70 is the compiler-emitted RTTI class name.)
-// [.bss] 0x80657B50-0x80657FB0 (0x460, align 8): exception array + work buffer.
-extern "C" {
-IException* sRegisteredExceptions[16];   // 0x40
-wchar_t sExceptionMessageBuffer[0x200];  // UTF-16 conversion of the message drawn by drawExceptionText
-u32  sTplTexObjBuf[8];           // 0x20
-}
-
-// [.sbss] 0x806656C0-0x806656D0 (0x10, align 8): small global state.
-extern "C" {
-CException* spExceptionInstance;       // 0x0
-u32  sExceptionCount;              // 0x4
-s32  sExceptionState;              // 0x8
-u32  sExceptionDrawCount;          // name-guess: incremented after message conversion (0x8045C218), bit 7 read at 0x8045C7A0
 }

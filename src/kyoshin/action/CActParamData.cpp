@@ -1773,7 +1773,7 @@ int evalParamTimed(u32 flags, CActParamData* host, CActParamDataSub* vals, ActPa
         if (actParamShouldFire(host, vals, t)) {
             CScnItemModel* model = host->mOwner->mModel;
             if (model != NULL) {
-                model->vfunc28(src->mName0C, src->mByte0A != 0);
+                model->setNodeVisible(src->mName0C, src->mByte0A != 0);
             }
         }
     }

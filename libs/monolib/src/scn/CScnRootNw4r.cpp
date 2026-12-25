@@ -1,23 +1,16 @@
-// Translation unit: monolib/src/scn/CScnRootNw4r
-// CScnRootNw4r virtuals (compiler-emitted __vt__12CScnRootNw4r with the
-// IScnObjCallback secondary table and its weak @12@ thunks) and the nw4r
-// MEMAllocator callbacks.
-
 #include <harness_catalog.h>
 #include "monolib/scn/CScnItemPool.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnMem.hpp"
 #include "monolib/scn/CScnRootNw4r.hpp"
-#include "libs/monolib/src/scn/CScnCameraMan.hpp"  // refreshCurrentCamera
-#include "monolib/util/MemManager.hpp"            // mtl::MemManager
+#include "libs/monolib/src/scn/CScnCameraMan.hpp"
+#include "monolib/util/MemManager.hpp"
 #include "monolib/scn/CScnTexWorkMan.hpp"
 #include "monolib/scn/CScnBloomView.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
-#include <stdlib.h>                                // labs
+#include <stdlib.h>
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
-
-// --- CScnRootNw4r class ---
 
 CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn) {
     mScnRoot = NULL;
@@ -26,7 +19,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     mRedrawReq = 0;
     mFrame = 0;
     mPairCount = 0;
-    mIdCount = 0;
+    mQueuedCount = 0;
     mAllocTail = 0;
     mGroup[0].mHandle = 0xFFFFFFFF;
     mGroup[1].mHandle = 0xFFFFFFFF;
@@ -66,8 +59,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
         rem -= rem2;
     }
 
-    // Per-slot alloc regions: create from the region handle when the viewport
-    // scale is positive, otherwise fall back to the MEM2 handle.
+    // Four regions of the scene's memory, or MEM2 when it gets none.
     if (smallPercent > 0.0f) {
         mGroup[0].mHandle = mtl::MemManager::create(mem->mAllocId, rem - 0x100, "NW4R Mem");
     } else {
@@ -116,7 +108,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     mAlloc[3].heapParam1 = (u32)this;
     mAlloc[3].heapParam2 = mGroup[3].mHandle;
 
-    // MEM1 / MEM2 allocators (no per-slot handle).
+    // MEM1 and MEM2.
     mFuncs[0].allocFunc = (MEMAllocatorAllocFunc)RootNw4r_AllocBuf;
     mFuncs[0].freeFunc = (MEMAllocatorFreeFunc)RootNw4r_FreeBuf;
     mAlloc[4].funcs = &mFuncs[0];
@@ -126,15 +118,13 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
 
     mFuncs[1].allocFunc = (MEMAllocatorAllocFunc)RootNw4r_AllocBuf;
     mFuncs[1].freeFunc = (MEMAllocatorFreeFunc)RootNw4r_FreeBuf;
-    mAlloc[5].funcs = &mFuncs[0];  // retail: both MEM allocators share mFuncs[0]
+    mAlloc[5].funcs = &mFuncs[0];
     mAlloc[5].heap = NULL;
     mAlloc[5].heapParam1 = (u32)this;
     mAlloc[5].heapParam2 = mtl::MemManager::getHandleMEM2();
 
-    // Build the nw4r scene root from the second allocator slot.
     mScnRoot = nw4r::g3d::ScnRoot::Construct(&mAlloc[1], NULL, 10, maxScnObj, 0x20, 4);
 
-    // Bloom object (handled by the scene-root allocator).
     mBloom = new (getGroupHandle()) CScnBloomView(scn);
 
     // The draw groups. The object itself gets their callbacks.
@@ -150,8 +140,6 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, const ScnInitParam* param) : CScnRoot(scn)
     }
 
 }
-
-// --- CScnRootNw4r helpers ---
 
 u32 CScnRootNw4r::getGroupHandle() {
     u32 handle = mGroup[2].mHandle;
@@ -208,7 +196,6 @@ void CScnRootNw4r::ApplyCamera(CScnItemCamera* cam) {
     CGXCacheViewportRect* viewport = CDeviceGX::getCacheInstance()->getViewRectGX();
     camera.SetViewport(viewport->x, viewport->y, viewport->width, viewport->height);
 
-
     CGXCache* scissor = CDeviceGX::getCacheInstance();
     camera.SetScissor((u32)scissor->rect4A0.mPos.x, (u32)scissor->rect4A0.mPos.y,
                       (u32)scissor->rect4A0.mSize.x, (u32)scissor->rect4A0.mSize.y);
@@ -216,14 +203,14 @@ void CScnRootNw4r::ApplyCamera(CScnItemCamera* cam) {
     mScnRoot->SetCurrentCamera(cam->mIndex);
 }
 
-void CScnRootNw4r::RemoveId(CScnItemModel* model) {
-    u32 count = mIdCount;
+void CScnRootNw4r::unqueueModel(CScnItemModel* model) {
+    u32 count = mQueuedCount;
     for (u32 i = 0; i < count; i++) {
-        if (mIds[i] == model) {
-            for (u32 j = i; j < mIdCount - 1; j++) {
-                mIds[j] = mIds[j + 1];
+        if (mQueuedModels[i] == model) {
+            for (u32 j = i; j < mQueuedCount - 1; j++) {
+                mQueuedModels[j] = mQueuedModels[j + 1];
             }
-            mIdCount = mIdCount - 1;
+            mQueuedCount = mQueuedCount - 1;
             return;
         }
     }
@@ -231,24 +218,23 @@ void CScnRootNw4r::RemoveId(CScnItemModel* model) {
 
 // Puts the model into its draw group, or back into the queue while it is not ready. Returns 1
 // unless the group refused it.
-s32 CScnRootNw4r::AttachCamOne(CScnItemModelNw4r* model) {
-    u8 ready = mpScn->unk_3E8;
+s32 CScnRootNw4r::addModel(CScnItemModelNw4r* model) {
+    u8 ready = mpScn->mCanAddModels;
     if (ready == 0) {
-        // Not ready yet: push back onto the queue and retry next frame.
-        mIds[mIdCount++] = model;
+        mQueuedModels[mQueuedCount++] = model;
         return 1;
     }
 
-    s16 idx = model->field_0x16C0;
+    s16 idx = model->mDrawGroup;
     nw4r::g3d::ScnGroup* group = nw4r::g3d::G3dObj::DynamicCast<nw4r::g3d::ScnGroup>((*getScnRoot())[idx]);
 
-    if (model->field_0x1470 != NULL) {
-        if (group->Insert(group->Size(), model->field_0x1470)) {
+    if (model->mGroup != NULL) {
+        if (group->Insert(group->Size(), model->mGroup)) {
             mAttachCount++;
             return 1;
         }
     } else {
-        if (group->Insert(group->Size(), model->field_0x147C)) {
+        if (group->Insert(group->Size(), model->mScnMdl)) {
             mAttachCount++;
             return 1;
         }
@@ -257,17 +243,17 @@ s32 CScnRootNw4r::AttachCamOne(CScnItemModelNw4r* model) {
 }
 
 // Takes the model out of its draw group. Returns 1 when it was in there.
-s32 CScnRootNw4r::DetachCamChild(CScnItemModelNw4r* model) {
-    s16 idx = model->field_0x16C0;
+s32 CScnRootNw4r::removeModel(CScnItemModelNw4r* model) {
+    s16 idx = model->mDrawGroup;
     nw4r::g3d::ScnGroup* group = nw4r::g3d::G3dObj::DynamicCast<nw4r::g3d::ScnGroup>((*getScnRoot())[idx]);
 
-    if (model->field_0x1470 != NULL) {
-        if (group->Remove(model->field_0x1470)) {
+    if (model->mGroup != NULL) {
+        if (group->Remove(model->mGroup)) {
             mAttachCount--;
             return 1;
         }
     } else {
-        if (group->Remove(model->field_0x147C)) {
+        if (group->Remove(model->mScnMdl)) {
             mAttachCount--;
             return 1;
         }
@@ -288,7 +274,7 @@ void CScnRootNw4r::UpdateFrame() {
         anm->SetUpdateRate(mpScn->getFrameDelta());
     }
 
-    mpScn->mLgtCtrl->scnLgtBindCamera();
+    mpScn->mLgtCtrl->updateSlots();
     mScnRoot->UpdateFrame();
     mScnRoot->CalcWorld();
     mScnRoot->CalcMaterial();
@@ -315,14 +301,14 @@ void CScnRootNw4r::DrawFrame() {
         return;
     }
 
-    ICulling* culling = mpScn->unkB4;
+    ICulling* culling = mpScn->mCulling;
     if (culling != NULL) {
         culling->update(mpScn->findCamera(-1));
     }
 
-    mpScn->mLgtCtrl->scnLgtUpdateSceneLights();
-    LightManInvokeLightV3(mpScn->mLightMan);
-    FogManIsFogEnabled(mpScn->mFogMan);
+    mpScn->mLgtCtrl->updateFilters();
+    applyLightMan(mpScn->mLightMan);
+    applyFog(mpScn->mFogMan);
     mpScn->mItemPool->applyAll();
 
     mScnRoot->CalcView();
@@ -331,7 +317,7 @@ void CScnRootNw4r::DrawFrame() {
     DrawDispatch(0);
     DrawDispatch(1);
 
-    mpScn->mLgtCtrl->scnLgtEnterMode20();
+    mpScn->mLgtCtrl->useOutdoorFog();
 }
 
 // Phase 0 draws the scene, phase 1 redraws it when an item asks for it and applies the bloom.
@@ -342,16 +328,16 @@ void CScnRootNw4r::DrawDispatch(int flag) {
         mScnRoot->DrawOpa();
         mScnRoot->DrawXlu();
 
-        CScnDrawList* list = (CScnDrawList*)mpScn->mItemPool->lookupSubPool(1);
+        CScnItemList* list = mpScn->mItemPool->lookupSubPool(1);
         CDeviceGX::getCacheInstance()->resetGXStateA();
         CViewRoot::updateViewRoot();
 
         if (MaruShadowSetupTexturePipe(mpScn) != 0) {
-            for (CScnDrawNode* node = list->mStartNodePtr->mNext;
+            for (CScnItemNode* node = list->mStartNodePtr->mNext;
                  node != list->mStartNodePtr; node = node->mNext) {
-                CScnItemModel* item = node->mItem;
+                CScnItemModel* item = static_cast<CScnItemModel*>(node->mItem);
                 if (item->mPolyShadow != NULL) {
-                    item->mPolyShadow->update(static_cast<CScnItemModelNw4r*>(item));
+                    item->mPolyShadow->draw(static_cast<CScnItemModelNw4r*>(item));
                 }
             }
         }
@@ -361,18 +347,17 @@ void CScnRootNw4r::DrawDispatch(int flag) {
         }
         mInBloomPass = 1;
 
-        CScnDrawList* list = (CScnDrawList*)mpScn->mItemPool->lookupSubPool(1);
-        // Collect redraw requests from every item in the draw list.
-        CScnDrawNode* node;
-        CScnDrawNode* nodeClear;
+        CScnItemList* list = mpScn->mItemPool->lookupSubPool(1);
+        // Only the nodes with bloom are shown while the scene is drawn again.
+        CScnItemNode* node;
+        CScnItemNode* nodeClear;
         int pending = mRedrawReq;
         mRedrawReq = 0;
         for (node = list->mStartNodePtr->mNext; node != list->mStartNodePtr; node = node->mNext) {
-            pending = (node->mItem->SyncBuf824Flags(1) | pending) != 0;
+            pending = (static_cast<CScnItemModel*>(node->mItem)->setBloomNodesOnly(1) | pending) != 0;
         }
 
         if (pending != 0) {
-            // Full redraw: re-render the bloom source and both passes.
             mBloom->renderFullRes();
             nw4r::g3d::G3dReset();
             mScnRoot->DrawOpa();
@@ -382,10 +367,9 @@ void CScnRootNw4r::DrawDispatch(int flag) {
             mBloom->renderHalfRes();
         }
 
-        // Clear the per-item request flags.
         for (nodeClear = list->mStartNodePtr->mNext;
              nodeClear != list->mStartNodePtr; nodeClear = nodeClear->mNext) {
-            nodeClear->mItem->SyncBuf824Flags(0);
+            static_cast<CScnItemModel*>(nodeClear->mItem)->setBloomNodesOnly(0);
         }
         mInBloomPass = 0;
     }
@@ -393,10 +377,10 @@ void CScnRootNw4r::DrawDispatch(int flag) {
 
 // Puts the queued models into their draw groups; those not ready yet stay in the queue.
 void CScnRootNw4r::AttachQueued() {
-    for (int i = 0; i < mIdCount; i++) {
-        AttachCamOne(mIds[i]);
+    for (int i = 0; i < mQueuedCount; i++) {
+        addModel(mQueuedModels[i]);
     }
-    mIdCount = 0;
+    mQueuedCount = 0;
 }
 
 MEMAllocator* CScnRootNw4r::getAlloc0() { return &mAlloc[0]; }
@@ -446,26 +430,26 @@ void CScnRootNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
     }
 
     for (u32 i = 0; i < mPairCount; i++) {
-        if (mArrB[i] == mFrame) {
-            mArrA[i]->cbRenderPair(mpScn, mFrame);
+        if (mRenderPairFrames[i] == mFrame) {
+            mRenderPairs[i]->cbRenderPair(mpScn, mFrame);
         }
     }
     mFrame = mFrame + 1;
 }
 
 void CScnRootNw4r::AddPair(IScnRenderPair* cb, u32 frame) {
-    mArrA[mPairCount] = cb;
-    mArrB[mPairCount++] = frame;
+    mRenderPairs[mPairCount] = cb;
+    mRenderPairFrames[mPairCount++] = frame;
 }
 
 void CScnRootNw4r::RemovePair(IScnRenderPair* cb, s32 frame) {
     u32 count = mPairCount;
     for (u32 i = 0; i < count; i++) {
-        IScnRenderPair* cur = mArrA[i];
-        if (cur == cb && frame == mArrB[i]) {
+        IScnRenderPair* cur = mRenderPairs[i];
+        if (cur == cb && frame == mRenderPairFrames[i]) {
             for (u32 j = i; j < mPairCount - 1; j++) {
-                mArrA[j] = mArrA[j + 1];
-                mArrB[j] = mArrB[j + 1];
+                mRenderPairs[j] = mRenderPairs[j + 1];
+                mRenderPairFrames[j] = mRenderPairFrames[j + 1];
             }
             mPairCount = mPairCount - 1;
             return;

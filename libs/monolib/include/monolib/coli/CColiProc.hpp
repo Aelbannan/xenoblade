@@ -5,66 +5,55 @@
 #include <monolib/math/CVec3.hpp>
 #include <monolib/coli/coli_types.hpp>
 
-// Collision-procedure class hierarchy (monolib/src/coli CColiProc unit).
-//
-// Retail shape, read off the DOL tables:
-//   .data 0x8056F380 __vt__12CColiObjCall  {__RTTI__12CColiObjCall, 0, Update__12CColiObjCallFUl}
-//   .data 0x8056F398 __vt__9CColiProc      {__RTTI__9CColiProc, 0, Update__9CColiProcFUl}
-//   .data 0x8056F3A8 __vt__12CColiResCall  {__RTTI__12CColiResCall, 0, Update__12CColiResCallFUl}
-//   both base lists are {__RTTI__9CColiProc, 0, 0} => single inheritance, one
-//   virtual slot each, so the hierarchy is
-//
-//       class CColiProc      0x38, vtable + slot0 (empty default)
-//       class CColiObjCall   0x48, overrides slot0
-//       class CColiResCall   0x50, overrides slot0
-//
-// Sizes come from the two static instances in .bss (0x8065D0A0 = 0x48,
-// 0x8065D0E8 = 0x50) and from the base sub-object at +0x38 that the +0x44
-// matrix-source/target slots of the res object follow.
-//
-// The /proc* helpers in CColiProc.cpp do NOT operate on this class: they fill
-// a <=0x10-byte stack work object {target, a, b, flags} (their first store is
-// at +0x00, i.e. it would overwrite a CColiProc vptr), so they are members of
-// CColiWork below.
-
-// Collision spec file (CColiNode::mpTarget): each section is an (offset, count)
-// pair relative to the header base. The entries describe the shapes; the later
-// sections are the arrays CColiObject::RegisterSubObjects publishes.
+// Collision spec file (CColiNode::mpTarget): the shapes that follow the bones of
+// a model. Each section is an (offset, count) pair, the offset from the start of
+// the file. The later sections are the tables of the mesh shapes.
 struct CColiProcTarget {
+    template <typename T>
+    T* getData(u32 offset) const { return (T*)((u8*)this + offset); }
+
     u32 magic;                // +0x00
     u16 version;              // +0x04
-    u16 flags;                // +0x06 bit 0: read by CColiWork::IsTargetFlagged
-    u32 entriesOff;           // +0x08 byte offset to first CColiEntry
-    u32 entryCount;           // +0x0C entry count
-    u32 verticesOff;          // +0x10 byte offset to vertex array
+    u16 flags;                // +0x06 bit 0: see CColiWork::receivesShadow
+    u32 entriesOff;           // +0x08 first CColiEntry
+    u32 entryCount;           // +0x0C
+    u32 verticesOff;          // +0x10
     u32 verticesCount;        // +0x14
-    u32 quadsOff;             // +0x18 byte offset to quad array
-    u32 quadsCount;           // +0x1C
-    u32 directionsOff;        // +0x20 byte offset to direction array
-    u32 directionsCount;      // +0x24
-    u32 trianglesOff;         // +0x28 byte offset to triangle array
+    u32 edgeNormalsOff;       // +0x18 three for each triangle, pointing inwards
+    u32 edgeNormalsCount;     // +0x1C
+    u32 normalsOff;           // +0x20 of the triangles' planes
+    u32 normalsCount;         // +0x24
+    u32 trianglesOff;         // +0x28
     u32 trianglesCount;       // +0x2C
-    u32 extraVerticesOff;     // +0x30 byte offset to extra vertex array
+    u32 extraVerticesOff;     // +0x30
     u32 extraVerticesCount;   // +0x34
-    u32 partnerVerticesOff;   // +0x38 byte offset to partner vertex array
+    u32 partnerVerticesOff;   // +0x38
     u32 partnerVerticesCount; // +0x3C
-    u32 recordsOff;           // +0x40 byte offset to record array
+    u32 treeOff;              // +0x40 nodes of the meshes' triangle trees
 };
 
-// One spec entry: a 0x10-byte header, then ColiSpecEntryStep[type] bytes of
+// name-guess: CColiEntry::flags.
+enum ColiEntryFlag {
+    COLI_ENTRY_SOLID = 0x1,         // name-guess: counted by CColiWork::createShapes
+    COLI_ENTRY_MOVING = 0x2,        // a second record holds the previous state (platforms)
+    COLI_ENTRY_NO_MOVE = 0x4,       // skipped for COLI_WORK_SKIP_NO_MOVE
+    COLI_ENTRY_NO_QUERY = 0x8,      // skipped for COLI_WORK_SKIP_NO_QUERY
+    COLI_ENTRY_AREA = 0x10          // only for CColiWork::testAreas
+};
+
+enum { COLI_ENTRY_TYPE_BODY = 8 }; // sets the node's own body
+
+// One shape of a spec file: this header, ColiSpecPayloadSize[type] bytes of
 // payload, then the next entry.
 struct CColiEntry {
     u16 type;     // +0x00 index into the ColiSpec* tables
-    u16 flags;    // +0x02 bit0 / bit1 (dual-buffer record) / bits 2-4 (selection)
-    u32 dataOff;  // +0x04 byte offset of the entry's data (node name) in the spec file
+    u16 flags;    // +0x02 ColiEntryFlag
+    u32 dataOff;  // +0x04 name of the model's bone, from the start of the file
     u8 field_0x8[0x8];
     u8 payload[1]; // +0x10
 };
 
-// Matrix source a res object tracks: ColiMoverUpdate reads cur.m0 (the world
-// matrix) and old.m1 (the previous inverse), while the matrix-history helpers
-// in code_804B2FF0 shift cur into old. Defined here once so both units see the same real type.
-
+// Matrices of the bone a moving shape follows: now and one step ago.
 struct CColiMtxPair {
     nw4r::math::MTX34 m0; //0x0 world
     nw4r::math::MTX34 m1; //0x30 inverse
@@ -75,60 +64,69 @@ struct CColiMtxOut {
     CColiMtxPair old; //0x60
 };
 
+// Receives the contacts of a query object; the base class ignores them.
 class CColiProc {
 public:
     CColiProc();
-    // Contact notification: the collision tests call it through the vtable
-    // with the hit object's +0x314 id once pos/normal/off are written.
-    virtual void Update(u32 id) {} // slot 0
+    // A contact has been written to the members; `id` is the object's mUserId.
+    virtual void Update(u32 id) {}
 
-    // name-guess: the hit shape's name ("base" for the plain tests).
-    void SetName(u32 name) { field_0x8 = name; }
+    // name-guess: the bone the hit shape follows, or "base" for a node's own body.
+    void setName(const char* name) { mName = name; }
 
-    u32 field_0x4;                 // +0x04 zeroed by the ctor
-    u32 field_0x8;                 // +0x08
-    ml::CVec3 pos;                 // +0x0C contact / mover position
-    ml::CVec3 field_0x18;          // +0x18 contact normal
-    ml::CVec3 off;                 // +0x24 mover offset (normal * penetration)
+    u32 field_0x4;                 // +0x04 zeroed by the constructor
+    const char* mName;             // +0x08
+    ml::CVec3 pos;                 // +0x0C contact position
+    ml::CVec3 normal;              // +0x18 of the shape's surface
+    ml::CVec3 off;                 // +0x24 the move that ends the overlap
     u8 field_0x30[0x38 - 0x30];    // +0x30
 };
 
+// Adds up the scaled push of every contact.
 class CColiObjCall : public CColiProc {
 public:
-    // Retail static instance (lbl_eu_8065D0A0) is built by this inline ctor:
-    // base ctor, own vptr, then +0x38/+0x3C/+0x40 cleared and the +0x3C
-    // scalar set to 0.0f.
-    CColiObjCall() : field_0x38(0), field_0x3c(0.0f), field_0x40(0) {}
-    virtual void Update(u32 id); // +0x38 accumulator, +0x3C scale, +0x40 flag
+    CColiObjCall() : mOut(0), mScale(0.0f), mFlat(0) {}
+    virtual void Update(u32 id);
 
-    nw4r::math::VEC3* field_0x38;  // +0x38 accumulator vector
-    f32 field_0x3c;                // +0x3C scale
-    u8 field_0x40;                 // +0x40 flag (overwrite acc.y with the pool constant)
-    u8 field_0x41[0x48 - 0x41];    // +0x41
+    nw4r::math::VEC3* mOut;        // +0x38
+    f32 mScale;                    // +0x3C
+    u8 mFlat;                      // +0x40 drop the vertical part
+    u32 field_0x44;                // +0x44 never used
 };
 
 struct CColiAabb;
 class CScnItemModelNw4r;
 
-// 0x10-byte stack work object the /proc entry walkers fill in and classify.
+// name-guess: CColiWork::mFlags.
+enum ColiWorkFlag {
+    COLI_WORK_SKIP_NO_MOVE = 0x1,
+    COLI_WORK_CARRY = 0x2,          // test moving shapes at their previous state first
+    COLI_WORK_SKIP_NO_QUERY = 0x4,
+    COLI_WORK_HAS_AREAS = 0x40000
+};
+
+// The shapes of one node: a spec file, the model whose bones they follow and
+// their packed records (code_804B2FF0.hpp).
 class CColiWork {
 public:
-    void InitTriple(CColiProcTarget* target, CScnItemModelNw4r* model);
-    void InitQuad(CColiProcTarget* target, CScnItemModelNw4r* model, u8* records);
-    bool IsTargetFlagged();
-    bool TestBit18State();
+    void setup(CColiProcTarget* spec, CScnItemModelNw4r* model);
+    void setup(CColiProcTarget* spec, CScnItemModelNw4r* model, u8* records);
+    bool receivesShadow(); // name-guess: CTaskColiManager::findShadowGround looks for the ground under a shadow
+    bool hasAreas();  // name-guess: valid after createShapes
 
-    // Spec-table walkers (CColiProc unit): classify/pack the target's spec
-    // entries, rebuild their axes, and run them against a collision object.
-    int ClassifyEntries(u16* outIndex, u8** outBuf, ml::CVec3* halfExtent);
-    void RefreshAxes(CColiAabb* bounds, ml::CVec3* pos, ml::CVec3* extent, u16 index);
-    u32 RunCollideScan(nw4r::math::VEC3* pVec, ml::coli::CColiObject* obj, s32 flag);
-    int ProcessSegments(ml::coli::CColiObject* obj);
-    int CheckEntries(ml::coli::CColiObject* obj);
-    int DispatchSpec(ml::coli::CColiObject* obj);
+    // Allocate the records and look up their bones. Returns 0 when no shape sets
+    // the node's own body, 1 when one does and there are solid shapes, else 2.
+    int createShapes(u16* outBodyNode, u8** outRecords, ml::CVec3* bodySize);
+    // Move the records along with the model and collect their bounds.
+    void updateShapes(CColiAabb* bounds, ml::CVec3* bodyPos, ml::CVec3* bodySize, u16 bodyNode);
+    // Push the object out of the shapes; adds the way to *pos.
+    u32 pushOut(nw4r::math::VEC3* pos, ml::coli::CColiObject* obj, s32 skipNoMove);
+    int hitShapes(ml::coli::CColiObject* obj);
+    int testShapes(ml::coli::CColiObject* obj);
+    int testAreas(ml::coli::CColiObject* obj);
 
-    CColiProcTarget* field_0x0; // +0x00 target data
-    CScnItemModelNw4r* field_0x4; // +0x04 model the records follow
-    u8* field_0x8;              // +0x08 packed shape records (CColiHead + payload each)
-    u32 field_0xC;              // +0x0C flags (bit 18 set by ColiProc_ClassifyEntries)
+    CColiProcTarget* mSpec;    // +0x00
+    CScnItemModelNw4r* mModel; // +0x04
+    u8* mRecords;              // +0x08
+    u32 mFlags;                // +0x0C ColiWorkFlag
 };

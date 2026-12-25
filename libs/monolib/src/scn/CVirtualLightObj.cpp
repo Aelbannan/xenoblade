@@ -1,61 +1,39 @@
-// Auto-scaffolded catalog TU for monolib/src/scn/CVirtualLightObj
-// Replace stubs with high-level C/C++ during decomp.
-
 #include <harness_catalog.h>
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
 #include "libs/monolib/src/scn/CVirtualLightObj.hpp"
 #include "monolib/math/CVec2.hpp"
 
-// ---------------------------------------------------------------------------
-// CVirtualLightObj constructor: default light state - white color, unit
-// intensity, disabled slot index (-1).
-// ---------------------------------------------------------------------------
 CVirtualLightObj::CVirtualLightObj() {
     mColor.r = 1.0f;
     mColor.g = 1.0f;
     mColor.b = 1.0f;
     mColor.a = 1.0f;
     mIntensity = 1.0f;
-    mByte18 = 1;
-    mByte19 = 0;
+    mEnabled = 1;
+    mTintLocked = 0;
     mTint.r = 1.0f;
     mTint.g = 1.0f;
     mTint.b = 1.0f;
     mTint.a = 1.0f;
-    mField2C = 0;
+    mType = TYPE_NONE;
     mField30 = -1;
 }
 
-// ---------------------------------------------------------------------------
-// Resolve the virtual light's current color (returned by value). Lights whose type byte
-// is 0 use the static black color; otherwise the two color triples (ambient
-// at +0x04, diffuse at +0x1C) are scaled by the intensity at +0x14 and the
-// alpha is the product of +0x10 and +0x28.
-// ---------------------------------------------------------------------------
 ml::CCol4 CVirtualLightObj::getColor() const {
-    if (mByte18 == 0) {
+    if (mEnabled == 0) {
         return ml::CCol4::black;
     }
     return mColor * mTint * mIntensity;
 }
 
-// ---------------------------------------------------------------------------
-// Query whether this virtual light still carries its default (white) state.
-// Returns the "default" sentinel while the color fields are untouched, and
-// the "white" sentinel once any field has been customized.
-// ---------------------------------------------------------------------------
-f32 CVirtualLightObj::getSentinel() {
+f32 CVirtualLightObj::isLit() {
     if (mIntensity <= 0.0f) {
         return 0.0f;
     }
-    if (0.0f == mTint.r &&
-        0.0f == mTint.g &&
-        0.0f == mTint.b) {
+    if (0.0f == mTint.r && 0.0f == mTint.g && 0.0f == mTint.b) {
         return 0.0f;
     }
-    if (0.0f == mColor.r &&
-        0.0f == mColor.g &&
-        0.0f == mColor.b) {
+    if (0.0f == mColor.r && 0.0f == mColor.g && 0.0f == mColor.b) {
         return 0.0f;
     }
     return 1.0f;

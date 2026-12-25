@@ -17,8 +17,8 @@ void EffFxEmptyStub();
 
 extern const s8 sEffectPosPalette0[];
 extern const s8 sEffectPosPalette1[];
-extern "C" s32 sCachedZMode;
-extern "C" s32 sCachedTevMode;
-extern "C" s32 sCachedMatColor;
-extern "C" s32 sCachedTexGenCount;
+extern s32 sCachedZMode;
+extern s32 sCachedTevMode;
+extern s32 sCachedMatColor;
+extern s32 sCachedTexGenCount;
 

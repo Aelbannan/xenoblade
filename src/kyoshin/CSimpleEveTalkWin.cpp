@@ -174,7 +174,7 @@ void CSimpleEveTalkWin::Move() {
             cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
                 findObjectById(mObjectId));
             if (src != 0) {
-                src->mModel->vfunc58(1, 0);
+                src->mModel->setTalking(1, 0);
             }
             mLayout->SetAnimationEnable(mCursorDefAnim, 0);
             mLayout->SetAnimationEnable(mIntroAnim, 0);
@@ -329,7 +329,7 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
         cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
                 findObjectById(owner->mObjectId));
         if (src != 0) {
-            src->mModel->vfunc58(1, 0);
+            src->mModel->setTalking(1, 0);
         }
     } else {
         // No talk source: leave the name fields empty.
@@ -395,7 +395,7 @@ void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner) {
         cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
                 findObjectById(owner->mObjectId));
         if (src != 0) {
-            src->mModel->vfunc58(1, 0);
+            src->mModel->setTalking(1, 0);
         }
     } else if (state == 2) {
         // Page transition animations (4 -> 5 -> 6 -> 7 -> 4 loop).
@@ -435,7 +435,7 @@ void eveTalkWinAdvancePage(CSimpleEveTalkWin* owner) {
         cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
                 findObjectById(owner->mObjectId));
         if (src != 0) {
-            src->mModel->vfunc58(0, 0);
+            src->mModel->setTalking(0, 0);
         }
         owner->mLayout->SetAnimationEnable(owner->mCursorDefAnim, 0);
         owner->mLayout->SetAnimationEnable(owner->mCursorInAnim, 0);

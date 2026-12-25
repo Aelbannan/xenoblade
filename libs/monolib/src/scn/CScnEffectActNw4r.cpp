@@ -1,10 +1,3 @@
-// CScnEffectActNw4r: nw4r-model-backed effect-act table for scenes.
-//
-// The class keeps a fixed table of 64 effect acts (plus a parallel u16 id
-// table) harvested from named nodes of the scene model, and forwards most
-// lookups to the shared CScnEffectActMgr (its own local table first, then the
-// manager's act chain). The .data vtable below binds these functions to the
-// retail slots.
 
 #include "nw4r_g3d.mch"
 #include "monolib/scn/CScn.hpp"
@@ -15,53 +8,33 @@
 #include "libs/monolib/src/scn/CScnEffectActNw4r.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
-// This TU's .data vtable (defined at the bottom of this file); the constructor
-// installs it. Global-scope data names are not mangled by MWCC.
+const char* sEffectPointPrefix = "ep";
 
-const char* sEffectActNodeTagPrefix = "ep";
+CScnEffectActNw4r::CScnEffectActNw4r() { mPointCount = 0; }
 
-// Constructor: installs the vtable and clears the act-table count.
-// Retail order: vtable store first, then mCount = 0 (body, not init list).
-CScnEffectActNw4r::CScnEffectActNw4r() { mCount = 0; }
-
-// Dtor leaves the vtable untouched; as a virtual dtor MWCC generates the
-// deleting form (null-this guard + operator delete on flag bit 0).
 CScnEffectActNw4r::~CScnEffectActNw4r() {}
 
-// ===== Vtable slot implementations =====
-//
-// Retail names are unrecovered plain func_* symbols, so these definitions keep
-// C linkage to emit the exact linker names referenced by other TUs and by the
-// vtable relocs below.
+void collectEffectPoints(CScnEffectActNw4r* act, nw4r::g3d::ResNode* node);
 
-extern "C" void EffectActNw4rRegisterNodes(CScnEffectActNw4r* actNw4r, nw4r::g3d::ResNode* node);
-
-// Scene-model init: binds the owning model, clears the act table, then walks
-// the model's root node (EffectActNw4rRegisterNodes).
-extern "C" void EffectActNw4rInitModel(CScnEffectActNw4r* actNw4r, CScnItemModelNw4r* model) {
-    actNw4r->mpMgr = model;
-    actNw4r->mCount = 0;
-    nw4r::g3d::ResMdl resMdl(model->field_0x146C);
+void initEffectAct(CScnEffectActNw4r* act, CScnItemModelNw4r* model) {
+    act->mModel = model;
+    act->mPointCount = 0;
+    nw4r::g3d::ResMdl resMdl(model->mResMdl);
     nw4r::g3d::ResNode node = resMdl.GetResNode(0);
-    EffectActNw4rRegisterNodes(actNw4r, &node);
+    collectEffectPoints(act, &node);
 }
 
-const char* CScnEffectActNw4r::EffectActNw4rGetName() { return this->mpMgr->getName(); }
+const char* CScnEffectActNw4r::getName() { return mModel->getName(); }
 
-// Recursively register every node whose name is "<tag><NNN>" (three digits at
-// offsets 2..4) into the effect-act table: the node's world matrix becomes the
-// act, and the digits parse into the u16 id stored next to it. Then descend
-// into the next sibling and the child.
-// C linkage: the retail symbol (and the recursive calls) carry the plain
-// unmangled name EffectActNw4rRegisterNodes.
-void EffectActNw4rRegisterNodes(CScnEffectActNw4r* actNw4r, nw4r::g3d::ResNode* node) {
+// Adds the node if it is an effect point, then its siblings and children.
+void collectEffectPoints(CScnEffectActNw4r* act, nw4r::g3d::ResNode* node) {
     if (node->ptr() == NULL) {
         return;
     }
     const char* n1 = node->GetName();
     if (strlen(n1) >= 5) {
         const char* n2 = node->GetName();
-        if (memcmp(n2, sEffectActNodeTagPrefix, strlen(sEffectActNodeTagPrefix)) == 0) {
+        if (memcmp(n2, sEffectPointPrefix, strlen(sEffectPointPrefix)) == 0) {
             u32 flag = 1;
             for (u32 i = 2; i < 5; i++) {
                 if (node->GetName()[i] < '0' || node->GetName()[i] > '9') {
@@ -71,103 +44,96 @@ void EffectActNw4rRegisterNodes(CScnEffectActNw4r* actNw4r, nw4r::g3d::ResNode* 
             }
             if (flag != 0) {
                 u32 mtxId = node->GetMtxID();
-                actNw4r->mActs[actNw4r->mCount] =
-                    reinterpret_cast<ml::CMat34*>(actNw4r->mpMgr->field_0x147C->GetWldMtxArray() + mtxId);
+                act->mPointMtx[act->mPointCount] =
+                    reinterpret_cast<ml::CMat34*>(act->mModel->mScnMdl->GetWldMtxArray() + mtxId);
                 const char* p = node->GetName();
                 const char* q = node->GetName();
                 u16 v = (q[2] - '0') * 100 + (node->GetName()[3] - '0') * 10 + (p[4] - '0');
-                actNw4r->mIds[actNw4r->mCount] = v;
-                actNw4r->mCount++;
+                act->mPointIds[act->mPointCount] = v;
+                act->mPointCount++;
             }
         }
     }
-    // Retail walks the next sibling first, then the child.
     nw4r::g3d::ResNode sibling = node->GetNextSibling();
-    EffectActNw4rRegisterNodes(actNw4r, &sibling);
+    collectEffectPoints(act, &sibling);
     nw4r::g3d::ResNode next = node->GetChildNode();
-    EffectActNw4rRegisterNodes(actNw4r, &next);
+    collectEffectPoints(act, &next);
 }
 
-// Most slots are one-line forwarders: load mpMgr and tail-call into the
-// owning model.
-void CScnEffectActNw4r::EffectActNw4rProbeAnimActive() { Scn_ReleaseItem(this->mpMgr); }
+void CScnEffectActNw4r::release() { Scn_ReleaseItem(mModel); }
 
-void CScnEffectActNw4r::EffectActNw4rSetLeafDist(f32 dist) { this->mpMgr->setLeafDist7B0(dist); }
+void CScnEffectActNw4r::setAnimSpeed(f32 speed) { mModel->setAnimSpeed(speed); }
 
-void CScnEffectActNw4r::EffectActNw4rSetTreeFlag2(u32 enable) { this->mpMgr->setFlag2OnTree(enable); }
+void CScnEffectActNw4r::setVisible(u32 enable) { mModel->setVisible(enable); }
 
-void CScnEffectActNw4r::EffectActNw4rSetB4(u32 enable) { this->mpMgr->vfuncB4(enable); }
+void CScnEffectActNw4r::setMonochrome(u32 enable) { mModel->setMonochrome(enable); }
 
-void CScnEffectActNw4r::EffectActNw4rSet48(f32 value) { this->mpMgr->vfunc48(value); }
+void CScnEffectActNw4r::setTransparency(f32 value) { mModel->setTransparency(value); }
 
-ml::CAttrTransform* CScnEffectActNw4r::EffectActNw4rGetLeafActData() {
-    return this->mpMgr->getLeafActData();
+ml::CAttrTransform* CScnEffectActNw4r::getTransform() {
+    return mModel->getTransform();
 }
 
-void CScnEffectActNw4r::EffectActNw4rStoreMgrScale(const ml::CVec3* scale) {
-    this->mpMgr->mScale = *scale;
+void CScnEffectActNw4r::setScale(const ml::CVec3* scale) {
+    mModel->mScale = *scale;
 }
 
-// const this: MWCC hoists the mpMgr load above the LR-save store (retail
-// prologue order lwz r3,4(r3) BEFORE stw r0,20(sp)); non-const emits stw-first.
-const ml::CMat34* CScnEffectActNw4r::EffectActNw4rGetLocalMat() const {
-    return &this->mpMgr->getLeafActData()->mLocalMat;
+const ml::CMat34* CScnEffectActNw4r::getMtx() const {
+    return &mModel->getTransform()->mLocalMat;
 }
 
-const ml::CMat34* CScnEffectActNw4r::EffectActNw4rGetLocalMatInv() const {
-    return &this->mpMgr->getLeafActData()->mLocalMatInv;
+const ml::CMat34* CScnEffectActNw4r::getMtxInv() const {
+    return &mModel->getTransform()->mLocalMatInv;
 }
 
-const ml::CVec3* CScnEffectActNw4r::EffectActNw4rGetPrevPos() const {
-    return &this->mpMgr->getLeafActData()->mPrevPos;
+const ml::CVec3* CScnEffectActNw4r::getPos() const {
+    return &mModel->getTransform()->mPrevPos;
 }
 
-ml::CVec3* CScnEffectActNw4r::EffectActNw4rGetPrevRot() const {
-    return &this->mpMgr->getLeafActData()->mPrevRot;
+ml::CVec3* CScnEffectActNw4r::getRot() const {
+    return &mModel->getTransform()->mPrevRot;
 }
 
-// Name lookup, gated on the model's act flag: the model's own node first,
-// then the linked model.
-nw4r::math::MTX34* CScnEffectActNw4r::EffectActNw4rFindActGated(const char* name) const {
-    if (!this->mpMgr->flags7A4.test(0x40000000)) {
+// The model's own node, or else the one of the model coupled to it.
+nw4r::math::MTX34* CScnEffectActNw4r::getNodeMtx(const char* name) const {
+    if (!mModel->mFlags.test(SCN_MODEL_MTX_READY)) {
         return 0;
     }
-    if (TexMan_FindNode_0AF4(this->mpMgr, name).IsValid()) {
-        return this->mpMgr->vfunc3C(name);
+    if (findModelNode(mModel, name).IsValid()) {
+        return mModel->getNodeMtx(name);
     }
-    CScnItemModel* link = this->mpMgr->field_0x7C4;
-    if (link != 0) {
-        return link->vfuncA8()->EffectActNw4rFindActGated(name);
+    CScnItemModel* coupled = mModel->mCoupled;
+    if (coupled != 0) {
+        return coupled->getEffectAct()->getNodeMtx(name);
     }
     return 0;
 }
 
-// Translation of the named act; zero when the effect acts are disabled or the
-// name is found nowhere.
-ml::CVec3 CScnEffectActNw4r::EffectActNw4rGetActPos(const char* name) const {
+// Zero when there is no such node.
+ml::CVec3 CScnEffectActNw4r::getNodePos(const char* name) const {
     ml::CVec3 out;
-    if (!this->mpMgr->flags7A4.test(0x40000000)) {
+    if (!mModel->mFlags.test(SCN_MODEL_MTX_READY)) {
         out.x = ml::CVec3::zero.x;
         out.y = ml::CVec3::zero.y;
         out.z = ml::CVec3::zero.z;
         return out;
     }
-    if (TexMan_FindNode_0AF4(this->mpMgr, name).IsValid()) {
-        nw4r::math::MTX34* act = this->mpMgr->vfunc3C(name);
-        float z = act->_23;
-        float y = act->_13;
-        float x = act->_03;
+    if (findModelNode(mModel, name).IsValid()) {
+        nw4r::math::MTX34* mtx = mModel->getNodeMtx(name);
+        float z = mtx->_23;
+        float y = mtx->_13;
+        float x = mtx->_03;
         out.x = x;
         out.y = y;
         out.z = z;
         return out;
     }
-    CScnItemModel* link = this->mpMgr->field_0x7C4;
-    if (link != 0) {
-        nw4r::math::MTX34* act = link->vfuncA8()->EffectActNw4rFindActGated(name);
-        float z = act->_23;
-        float y = act->_13;
-        float x = act->_03;
+    CScnItemModel* coupled = mModel->mCoupled;
+    if (coupled != 0) {
+        nw4r::math::MTX34* mtx = coupled->getEffectAct()->getNodeMtx(name);
+        float z = mtx->_23;
+        float y = mtx->_13;
+        float x = mtx->_03;
         out.x = x;
         out.y = y;
         out.z = z;
@@ -179,79 +145,71 @@ ml::CVec3 CScnEffectActNw4r::EffectActNw4rGetActPos(const char* name) const {
     return out;
 }
 
-// Id lookup: scan the u16 id table before falling back to the linked model.
-ml::CMat34* CScnEffectActNw4r::EffectActNw4rFindActById(u32 id) const {
-    if (!this->mpMgr->flags7A4.test(0x40000000)) {
+ml::CMat34* CScnEffectActNw4r::getEffectPointMtx(u32 id) const {
+    if (!mModel->mFlags.test(SCN_MODEL_MTX_READY)) {
         return 0;
     }
-    for (u32 i = 0; i < this->mCount; i++) {
-        if (this->mIds[i] == id) {
-            return this->mActs[i];
+    for (u32 i = 0; i < mPointCount; i++) {
+        if (mPointIds[i] == id) {
+            return mPointMtx[i];
         }
     }
-    CScnItemModel* link = this->mpMgr->field_0x7C4;
-    if (link != 0) {
-        return link->vfuncA8()->EffectActNw4rFindActById(id);
+    CScnItemModel* coupled = mModel->mCoupled;
+    if (coupled != 0) {
+        return coupled->getEffectAct()->getEffectPointMtx(id);
     }
     return 0;
 }
 
-// Id lookup that copies the act's translation into out; 1 on success.
-u32 CScnEffectActNw4r::EffectActNw4rGetActPosById(u32 id, ml::CVec3* out) const {
-    u32 count = this->mCount;
+u32 CScnEffectActNw4r::getEffectPointPos(u32 id, ml::CVec3* out) const {
+    u32 count = mPointCount;
     for (u32 i = 0; i < count; i++) {
-        if (this->mIds[i] == id) {
-            // Named in z,y,x order so MWCC's load scheduler matches retail.
-            ml::CMat34* act = this->mActs[i];
-            float z = act->m[2][3];
-            float y = act->m[1][3];
-            float x = act->m[0][3];
+        if (mPointIds[i] == id) {
+            ml::CMat34* mtx = mPointMtx[i];
+            float z = mtx->m[2][3];
+            float y = mtx->m[1][3];
+            float x = mtx->m[0][3];
             out->x = x;
             out->y = y;
             out->z = z;
             return 1;
         }
     }
-    CScnItemModel* link = this->mpMgr->field_0x7C4;
-    if (link != 0) {
-        return link->vfuncA8()->EffectActNw4rGetActPosById(id, out);
+    CScnItemModel* coupled = mModel->mCoupled;
+    if (coupled != 0) {
+        return coupled->getEffectAct()->getEffectPointPos(id, out);
     }
     return 0;
 }
 
-// Index lookup: the local table first, then the linked model's table.
-ml::CMat34* CScnEffectActNw4r::EffectActNw4rFindActIndexed(u32 idx) const {
-    if (this->mCount > idx) {
-        return this->mActs[idx];
+ml::CMat34* CScnEffectActNw4r::getEffectPointMtxAt(u32 idx) const {
+    if (mPointCount > idx) {
+        return mPointMtx[idx];
     }
-    CScnItemModel* link = this->mpMgr->field_0x7C4;
-    if (link != 0) {
-        return link->vfuncA8()->EffectActNw4rFindActIndexed(idx);
+    CScnItemModel* coupled = mModel->mCoupled;
+    if (coupled != 0) {
+        return coupled->getEffectAct()->getEffectPointMtxAt(idx);
     }
     return 0;
 }
 
-void CScnEffectActNw4r::EffectActNw4rAddCallback(IScnItemModelCallback* callback) {
-    this->mpMgr->addCallback(callback);
+void CScnEffectActNw4r::addCallback(IScnItemModelCallback* callback) {
+    mModel->addCallback(callback);
 }
 
-void CScnEffectActNw4r::EffectActNw4rRemoveCallback(IScnItemModelCallback* callback) {
-    this->mpMgr->removeCallback(callback);
+void CScnEffectActNw4r::removeCallback(IScnItemModelCallback* callback) {
+    mModel->removeCallback(callback);
 }
 
-void CScnEffectActNw4r::EffectActNw4rPushXform() {
-    this->mpMgr->pushXform();
+void CScnEffectActNw4r::applyTransform() {
+    mModel->applyTransform();
 }
 
-// Effect-range gate on the model's scale: usable while mScale.x sits outside
-// the (1 - eps, 1 + eps) band, or always when the 0x20000000 flag disables
-// the check. Returns 1 usable / 0 otherwise.
-u32 CScnEffectActNw4r::EffectActNw4rCheckRange() {
-    return mpMgr->flags7A4.test(0x20000000) || mpMgr->mScale.x >= 1.0f + ml::epsilon ||
-           mpMgr->mScale.x <= 1.0f - ml::epsilon;
+u32 CScnEffectActNw4r::isScaled() {
+    return mModel->mFlags.test(SCN_MODEL_ALWAYS_SCALED) || mModel->mScale.x >= 1.0f + ml::epsilon ||
+           mModel->mScale.x <= 1.0f - ml::epsilon;
 }
 
-// Bit 30 of the model's flag word: the effect acts are enabled.
-u32 CScnEffectActNw4r::EffectActNw4rHasDirectAct() { return this->mpMgr->flags7A4.bit(30); }
+u32 CScnEffectActNw4r::isMtxReady() { return mModel->mFlags.bit(30); }
 
-u32 CScnEffectActNw4r::EffectActNw4rGetActCount() { return this->mCount; }
+u32 CScnEffectActNw4r::getEffectPointCount() { return mPointCount; }

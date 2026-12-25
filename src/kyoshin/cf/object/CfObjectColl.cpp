@@ -31,7 +31,7 @@ namespace cf {
 // (truncated to an integer).
 void CfCollCircleImpl::drawDebug(CfObjectColl* coll) {
     CDrawGX gx;
-    TexMan_ApplyCamPersp_034C(gmScene, &gx, NULL);
+    setScenePerspective(gmScene, &gx, NULL);
 
     ml::CCol4 col;
     col.r = 0.0f;
@@ -98,7 +98,7 @@ void CfCollAABBImpl::drawDebug(CfObjectColl* coll) {
     }
 
     CDrawGX gx;
-    TexMan_ApplyCamPersp_034C(gmScene, &gx, NULL);
+    setScenePerspective(gmScene, &gx, NULL);
 
     ml::CCol4 col(0.0f, 1.0f, 1.0f, 0.3f);
     gx.setCol(col);

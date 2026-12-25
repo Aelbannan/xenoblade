@@ -60,12 +60,12 @@ void CCharEffectPc::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
         model = actor->mWeaponModels[1];
     }
     if (model != nullptr) {
-        act = model->vfuncA8();
+        act = model->getEffectAct();
     }
     eff->setCaster(mManager, act);
     eff->setScaleLocked(lock);
     eff->setScale(&mManager->mModel->mScale);
-    eff->setPlaySpeed(mManager->mModel->getLeafDist7B0());
+    eff->setPlaySpeed(mManager->mModel->getAnimSpeed());
 }
 
 } // namespace cf

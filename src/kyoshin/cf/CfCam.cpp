@@ -2219,7 +2219,7 @@ int cfCam_probeCamPos(const ml::CVec3& arg1, const ml::CVec3& arg2, int arg3) {
                       &cfCamProbeNormal);
     }
     CTaskColiManager* coli = CTaskColiManager::getInstance();
-    int r = ColiQuerySegment(coli, &arg1, &arg2, 5, nullptr);
+    int r = coli->querySegment(&arg1, &arg2, 5, nullptr);
     if (r != 0) {
         ml::CVec3 v1;
         ml::CVec3 v2;
@@ -2251,7 +2251,7 @@ int cfCam_probeKeepClosest(ml::CVec3* out, u32 probeArg, f32 lift, f32 rayArg) {
     ml::CVec3 tmp(*out);
     tmp.y += lift;
     CTaskColiManager* coli = CTaskColiManager::getInstance();
-    int hit = ColiQuerySegment(coli, out, &tmp, 5, 0);
+    int hit = coli->querySegment(out, &tmp, 5, 0);
     if (hit != 0) {
         ml::CVec3 posA;
         ml::CVec3 posB;
@@ -2881,7 +2881,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* arg2, ml::CVec3* out, ml::CVec3
     }
 
     CTaskColiManager* coli = CTaskColiManager::getInstance();
-    int enumRet = ColiQuerySegment(coli, arg2, &vBC, 5, 0);
+    int enumRet = coli->querySegment(arg2, &vBC, 5, 0);
     f32 scale = cfCamWallMargin;
     if (hit || enumRet != 0) {
         if (enumRet != 0) {

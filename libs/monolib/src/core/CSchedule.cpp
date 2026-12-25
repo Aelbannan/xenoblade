@@ -15,7 +15,7 @@
 
 CSchedule::CSchedule() {
     mEntries = nullptr;
-    field_0x08 = nullptr;
+    mData = nullptr;
     mResource = nullptr;
     mScene = nullptr;
     mEntryCount = 0;
@@ -47,33 +47,34 @@ CSchedule::~CSchedule() {
         }
         ReleaseHandles();
         mEntries = nullptr;
-        field_0x08 = nullptr;
+        mData = nullptr;
         mResource = nullptr;
         mScene = nullptr;
         mEntryCount = 0;
     }
 }
 
-int CSchedule::Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsigned int flags_a, unsigned int flags_b, CScn* scene) {
+int CSchedule::Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsigned int autoDelete, unsigned int flag,
+                    CScn* scene) {
     if (entries == nullptr) return 0;
     if (data == nullptr) return 0;
 
     mEntries = entries;
-    field_0x08 = data;
+    mData = data;
 
     CScheduleFlags flags = {0};
-    flags.b15 = 1;
-    flags.b14 = 1;
-    flags.b10 = flags_a;
-    flags.b9 = flags_b;
-    field_0x00 = flags;
+    flags.mRunning = 1;
+    flags.mVisible = 1;
+    flags.mAutoDelete = autoDelete;
+    flags.b9 = flag;
+    mFlags = flags;
     mResource = resource;
     mScene = scene;
-    field_0x14 = NULL;
-    field_0x18 = NULL;
+    mAct = NULL;
+    mTargetAct = NULL;
 
-    field_0x50 = 1.0f;
-    field_0x54 = 0.0f;
+    mSpeed = 1.0f;
+    mTime = 0.0f;
     mPos.set(0.0f, 0.0f, 0.0f);
     mRot.set(0.0f, 0.0f, 0.0f);
     mScale.set(1.0f, 1.0f, 1.0f);
@@ -84,12 +85,12 @@ int CSchedule::Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsig
 
     mMatrix = ml::CMat34::identity;
 
-    field_0x90 = 0.0f;
-    field_0x94 = 1.0f;
+    mSkipTime = 0.0f;
+    mSkipStep = 1.0f;
 
-    field_0x58 = 0x40;
+    mPriority = PRIORITY_BY_DISTANCE;
     mChannel = 0;
-    field_0x5c = 0;
+    mColorChannel = 0;
 
     for (int i = 0; i < 32; i++) {
         mHandles[i] = -1;
@@ -97,7 +98,7 @@ int CSchedule::Init(ScheduleEntry* entries, u8* data, CResEntry* resource, unsig
     memset(mChildren, 0, sizeof(mChildren));
 
     mEntryCount = 0;
-    field_0xd9 = 0;
+    mActiveCount = 0;
 
     return RebuildHandles();
 }
@@ -124,25 +125,22 @@ int CSchedule::RebuildHandles() {
 }
 
 void CSchedule::Update(f32 dt) {
-    if (field_0x00.b8) {
+    if (mFlags.mPaused) {
         return;
     }
 
-    f32 step = dt * field_0x50 * mScene->getFrameDelta();
+    f32 step = dt * mSpeed * mScene->getFrameDelta();
 
-    u32 hasTranslation =
-        (0.0f != mPos.x) || (0.0f != mPos.y) || (0.0f != mPos.z);
-    field_0x00.b13 = hasTranslation;
+    u32 hasTranslation = (0.0f != mPos.x) || (0.0f != mPos.y) || (0.0f != mPos.z);
+    mFlags.mHasTrans = hasTranslation;
 
-    u32 hasRotation =
-        (0.0f != mRot.x) || (0.0f != mRot.y) || (0.0f != mRot.z);
-    field_0x00.b12 = hasRotation;
+    u32 hasRotation = (0.0f != mRot.x) || (0.0f != mRot.y) || (0.0f != mRot.z);
+    mFlags.mHasRot = hasRotation;
 
-    u32 hasScale =
-        (mScale.x != 1.0f) || (mScale.y != 1.0f) || (mScale.z != 1.0f);
-    field_0x00.b11 = hasScale;
+    u32 hasScale = (mScale.x != 1.0f) || (mScale.y != 1.0f) || (mScale.z != 1.0f);
+    mFlags.mHasScale = hasScale;
 
-    if (field_0x00.b13 || field_0x00.b12 || field_0x00.b11) {
+    if (mFlags.mHasTrans || mFlags.mHasRot || mFlags.mHasScale) {
         CERotEulerXYZ(&mMatrix, mRot);
         mMatrix.m[0][3] += mPos.x;
         mMatrix.m[1][3] += mPos.y;
@@ -152,17 +150,17 @@ void CSchedule::Update(f32 dt) {
     }
 
     if (mEntryCount == 0) {
-        field_0x90 = 0.0f;
-        field_0x94 = 1.0f;
+        mSkipTime = 0.0f;
+        mSkipStep = 1.0f;
         return;
     }
 
-    if (field_0x90) {
+    if (mSkipTime) {
         int j;
         s32 i;
         s32 numer;
-        s32 denom = (s32)field_0x94;
-        numer = (s32)(step + field_0x90);
+        s32 denom = (s32)mSkipStep;
+        numer = (s32)(step + mSkipTime);
         s32 count = numer / denom;
         step = (f32)(numer % denom);
         if (step <= 0) {
@@ -181,8 +179,8 @@ void CSchedule::Update(f32 dt) {
                 }
             }
         }
-        field_0x90 = 0.0f;
-        field_0x94 = 1.0f;
+        mSkipTime = 0.0f;
+        mSkipStep = 1.0f;
     }
 
     StepEntries(step);
@@ -193,20 +191,20 @@ void CSchedule::StepEntries(f32 delta) {
     if (mEntryCount == 0) {
         return;
     }
-    field_0xd9 = 0;
+    mActiveCount = 0;
     for (int i = 0; i < 32; i++) {
         CScheduleItem* item = SchedItem_FetchByHandle(mHandles[i]);
         if (item != NULL) {
-            if (item->TickLifetime(field_0x54, delta, mEntries, this) != 0) {
-                field_0xd9++;
+            if (item->TickLifetime(mTime, delta, mEntries, this) != 0) {
+                mActiveCount++;
             }
         }
     }
-    if (field_0xd9 <= 0) {
-        field_0x00.b15 = 0;
+    if (mActiveCount <= 0) {
+        mFlags.mRunning = 0;
         ReleaseHandles();
     }
-    field_0x54 += delta;
+    mTime += delta;
 }
 
 void CSchedule::ReleaseAllItems() {
@@ -226,8 +224,8 @@ void CSchedule::FeedTargetDist() {
         return;
     }
     f32 dist;
-    if (field_0x14 != 0) {
-        const ml::CVec3* pos = field_0x14->EffectActNw4rGetPrevPos();
+    if (mAct != 0) {
+        const ml::CVec3* pos = mAct->getPos();
         const CScnItemCamera* camera = mScene->findCamera(-1);
         ml::CVec3 diff = camera->mTransform.mPrevPos - *pos;
         dist = diff.length();
@@ -245,19 +243,19 @@ void CSchedule::FeedTargetDist() {
 }
 
 void CSchedule::Retire() {
-    field_0x00.b15 = 0;
+    mFlags.mRunning = 0;
     SchedList_DropBoth(this);
 }
 
-void CSchedule::SetStepIntervals(f32 accumulator, f32 interval) {
-    if (!accumulator) {
+void CSchedule::setSkip(f32 time, f32 step) {
+    if (!time) {
         return;
     }
-    if (!interval) {
+    if (!step) {
         return;
     }
-    field_0x90 = accumulator;
-    field_0x94 = interval;
+    mSkipTime = time;
+    mSkipStep = step;
 }
 
 const char* CSchedule::FindName() {

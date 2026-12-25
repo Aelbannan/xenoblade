@@ -16,37 +16,87 @@ class CScnItemAnim;
 #include <nw4r/g3d/res/g3d_resfile.h>
 
 
-// Scene item pool (defined in CScnItemPool.cpp; only used opaquely here).
 class CScnItemPool;
-
 class CScnItemModel;
-
 class CScnItemModelNw4r;
 
-// Node entry of a scene model: a model resource node that has a bounding volume,
-// with its visibility flags.
+// Bits of CScnItemModel::mFlags; the names are guesses.
+enum ScnModelFlag {
+    SCN_MODEL_OWN_LIGHT = 0x1, // lit by mEnvLight, not by the scene's lights
+    SCN_MODEL_VISIBLE = 0x2,
+    SCN_MODEL_HAS_BLOOM_NODES = 0x4,
+    SCN_MODEL_HAS_DYNAMICS = 0x8,
+    SCN_MODEL_MONOCHROME = 0x10,
+    SCN_MODEL_ATTACHED = 0x20,     // in mAttached of its owner
+    SCN_MODEL_ANIM_STARTED = 0x80, // since the last draw
+    SCN_MODEL_COUPLED = 0x100,
+    SCN_MODEL_FIRST_ANIM = 0x200, // the animation started since the last draw is the first one
+    SCN_MODEL_FADE_MATERIALS = 0x400, // the materials are set up for a transparency
+    SCN_MODEL_DEPTH_FIRST = 0x800,    // drawn into the depth buffer before the colour
+    SCN_MODEL_IN_DRAW_GROUP = 0x1000,
+    SCN_MODEL_WHOLE_FRAMES = 0x2000, // animations advance by whole frames
+    SCN_MODEL_FADED_OUT = 0x8000,
+    SCN_MODEL_CULLED = 0x10000,
+    SCN_MODEL_TIME_STOPPED = 0x20000,
+    SCN_MODEL_DYNAMICS_OFF = 0x80000,
+    SCN_MODEL_DYNAMICS_RESTART = 0x100000, // the dynamics restart with every new animation
+    SCN_MODEL_HIDDEN = 0x200000,
+    SCN_MODEL_NO_OCCLUSION = 0x400000, // too large or too important for the occluder test
+    SCN_MODEL_BIND_FAILED = 0x800000,
+    SCN_MODEL_LIGHT_UPDATE = 0x1000000, // mEnvLight follows the position
+    SCN_MODEL_HIDDEN_BY_CULLING = 0x2000000,
+    SCN_MODEL_TAKEN_OUT = 0x4000000, // not in a draw group because it is hidden
+    SCN_MODEL_HIDE_WHEN_CULLED = 0x8000000,
+    SCN_MODEL_SWING_NODES = 0x10000000,
+    SCN_MODEL_ALWAYS_SCALED = 0x20000000, // see CScnEffectActNw4r::isScaled()
+    SCN_MODEL_MTX_READY = 0x40000000,     // the world matrices have been calculated
+    SCN_MODEL_STOP_ONE_FRAME = 0x80000000 // no animation in the next update
+};
+
+// Bits of CScnItemModel::mFlags2; the names are guesses.
+enum ScnModelFlag2 {
+    SCN_MODEL2_LOOK_HEAD = 0x1,
+    SCN_MODEL2_LOOK_SPINE = 0x2,
+    SCN_MODEL2_PARTS_FULL_SPEED = 0x4, // blinking, dynamics and swinging nodes ignore mAnimSpeed
+    SCN_MODEL2_FRAME_SET = 0x8,        // setAnimFrame() moved the animation
+    SCN_MODEL2_LIGHT_MODE_0 = 0x10,    // setFixedLight() uses this mode
+    SCN_MODEL2_LIGHT_MODE_1 = 0x20,
+    SCN_MODEL2_LIGHT_MODE_2 = 0x40,
+    SCN_MODEL2_NO_CULLING = 0x80,
+    SCN_MODEL2_SUPPRESSED = 0x100,    // hidden like SCN_MODEL_HIDDEN, by a second owner
+    SCN_MODEL2_TEX_OWN_SPEED = 0x200, // the texture animations follow mAnimSpeed
+    SCN_MODEL2_CULL_TESTED = 0x400,
+    SCN_MODEL2_COUPLED_TO_OWNER = 0x800, // is mCoupled of another model
+    SCN_MODEL2_KEEP_DYNAMICS = 0x1000    // the dynamics are not reset while nothing is drawn
+};
+
+// A bone of a scene model that has a bounding volume, with its visibility. The bone is drawn while
+// all of NODE_ON, NODE_BLOOM_PASS and NODE_VISIBLE are set.
 struct CScnItemModelNode {
+    // The names are guesses.
+    enum {
+        NODE_ON = 0x1,
+        NODE_BLOOM = 0x2,      // "bloom" is in its user data
+        NODE_BLOOM_PASS = 0x4, // drawn in the pass that is running
+        NODE_VISIBLE = 0x8     // see CScnItemModel::setNodeVisible()
+    };
+
     CScnItemModelNode(u16 nodeId, u16 nodeFlags) : id(nodeId), flags(nodeFlags) {}
 
     u16 id;        // 0x00 node id
-    CFlag16 flags; // 0x02 0x1/0x4/0x8 visibility gates, 0x2 set from the node's user data
+    CFlag16 flags; // 0x02
 };
 
 /**
- * CScnItemModel - scene model item (kind 1): the common base of the nw4r
- * model items. Vtable __vt__13CScnItemModel (0xDC bytes, emitted in
- * CScnItemModel.cpp: ~CScnItemModel is the key function).
+ * CScnItemModel - scene model item (kind 1): the common base of the nw4r model items.
  *
- * Slot map (retail order; names are still slot placeholders where no
- * behaviour name is known):
- *  - 0x08 dtor, 0x0C update (act-distance refresh), 0x10/0x14 CScnItem
- *    defaults, 0x18 getName (pure), 0x1C getResData (mResFileData).
- *  - Pure: 0x20, 0x24, 0x38-0x44, 0x58-0x74, 0xA0-0xA8, 0xB8.
- *  - Inline (weak copies emitted at the end of this TU, in reverse slot
- *    order): 0x1C, 0x54, 0x7C, 0xBC, 0xC0.
- *  - 0x78, 0xC4 and 0xC8 are trivial bodies whose retail copies live in
- *    kyoshin TUs (CREvtModelObj.cpp / CModelDisp.cpp, mid-text). They are
- *    declared out-of-line here and defined at those retail positions.
+ * A model can carry others: up to four attached ones (mAttached) and up to four linked to one of
+ * its nodes (mNodeLinked). A coupled model (mCoupled) takes over the animation: its bones drive
+ * those of the same name here, and what sets or reads the animation goes to the last model of the
+ * mCoupled chain. Most setters are passed on to all of them.
+ *
+ * bindResource, linkToNamedNode and unlinkFromNode have empty bodies in CREvtModelObj.cpp and
+ * CModelDisp.cpp. The virtual names are guesses.
  */
 class CScnItemModel : public CScnItem {
 public:
@@ -55,179 +105,171 @@ public:
     static CScnItemModel* create(CScn* scene, nw4r::g3d::ResFileData* data, s32 param, u32 enable, int index);
     // Creates the model item of the first model and returns its effect table (name-guess).
     static IEffectAct* createEffectAct(CScn* scene, nw4r::g3d::ResFileData* data, u32 param);
-    virtual ~CScnItemModel();                                    // 0x08
+    virtual ~CScnItemModel(); // 0x08
 
-    virtual void update();                                       // 0x0C
-    virtual void* getResData() { return mResFileData; }          // 0x1C
-    virtual u32 vfunc20() = 0;                 // 0x20 Nw4r: node-table count
-    virtual const char* vfunc24(u32 index) const = 0; // 0x24 Nw4r: node name by index
-    virtual void vfunc28(const char* name, u32 flag);  // 0x28 set node hidden by name, propagated down the chain
-    virtual int vfunc2C(const char* name); // 0x2C hidden-by-name probe, propagated (Nw4r: scnImN4GetHidByNm)
-    virtual void vfunc30(u32 a, u32 b);  // 0x30 (2-arg notify, propagated down the chain)
-    virtual int vfunc34(u32 param);      // 0x34 (1-arg probe, non-zero = handled)
-    virtual int vfunc38(const char* name) const = 0;    // 0x38 Nw4r: node id by name
-    virtual nw4r::math::MTX34* vfunc3C(const char* name) = 0;  // 0x3C Nw4r: scnImN4MtxByName (named node mtx)
-    virtual nw4r::math::MTX34* vfunc40(u32 index) = 0;  // 0x40 Nw4r: node mtx by index
-    virtual int vfunc44(const char* name) const = 0;    // 0x44 Nw4r: node id by name (const)
-    virtual void vfunc48(float f);       // 0x48 store rate 0x858 and propagate
-    virtual float vfunc4C();             // 0x4C rate 0x858
-    virtual void vfunc50(u32 a);         // 0x50 no-op default
-    virtual int vfunc54() { return 0; }  // 0x54
-    virtual void vfunc58(int mode, int reset) = 0;
-    virtual void vfunc5C(f32 val) = 0;
-    virtual u32 vfunc60() = 0;           // 0x60 Nw4r: mouth state word
-    virtual void vfunc64(u32 a) = 0;     // 0x64 (1-arg notify, see attachModel)
-    virtual int vfunc68() = 0;           // 0x68 Nw4r: eye-anim state (CMdlAnmEye value2C)
-    virtual void vfunc6C(const ml::CVec3* target) = 0; // 0x6C Nw4r: CMdlLook target
-    virtual void vfunc70(f32 a, f32 b) = 0;            // 0x70 Nw4r: CMdlLook angles
-    virtual u32 vfunc74() = 0;           // 0x74 Nw4r: has attached model
-    virtual void vfunc78(CScnItemModel* parent);  // 0x78 bind parent model; no-op default (CfRes model sync)
-    virtual void vfunc7C() {}            // 0x7C
-    virtual void vfunc80(u32 enable);    // 0x80 flag 0x100 at 0x7A8
-    virtual void vfunc84(u32 enable);    // 0x84 flag 0x200000 at 0x7A4
-    virtual void vfunc88(int enable);    // 0x88 flag 0x8000000 at 0x7A4
-    virtual void vfunc8C(const f32* rgb); // 0x8C ambient colour, propagated down the chain
-    virtual int vfunc90(const f32* rgb, s32 lightSet); // 0x90 per-light-set ambient colour, propagated
-    virtual void vfunc94(const ml::CVec3* color);  // 0x94 set the ambient colour of the light environment, propagated down the chain
-    virtual void vfunc98();              // 0x98 ready notify, propagated (Nw4r: scnImN4OnMatAct)
-    virtual void vfunc9C(u32 defaultMode, u32 keepState);  // 0x9C (2-arg notify, propagated down the chain)
-    virtual void vfuncA0() = 0;          // 0xA0 Nw4r: scnImN4ResetAnims (post-attach notify)
-    virtual void vfuncA4(u32 a) = 0;     // 0xA4 (1-arg notify, see setFlag2OnTree)
-    virtual IEffectAct* vfuncA8() = 0;   // 0xA8 effect-act table (Nw4r: &mEffectAct)
-    virtual int vfuncAC(CScnItemModel* node);  // 0xAC link node into the 0x7B4 slot list
-    virtual int vfuncB0(CScnItemModel* node);  // 0xB0 link node at 0x7C4
-    virtual void vfuncB4(u32 a);         // 0xB4 (1-arg notify, propagated down the chain)
-    virtual void vfuncB8() = 0;
-    virtual int vfuncBC() { return 1; }  // 0xBC
-    // 0xC0 link a model into the second slot list at a priority (Nw4r: scnImN4LinkList2)
-    virtual int vfuncC0(CScnItemModel* other, u32 priority, const ml::CMat34* mtx) { return 0; }
-    // 0xC4 link a model at a named node (Nw4r: scnImN4FwdByName); returns 0
-    virtual int vfuncC4(CScnItemModel* other, const char* name, const ml::CMat34* mtx);
-    virtual int vfuncC8(CScnItemModel* other);  // 0xC8 unlink a model (returns 0)
-    virtual void vfuncCC();              // 0xCC remove self from the parent pool's references
-    virtual void vfuncD0();              // 0xD0 fade-chain refresh
-    virtual void vfuncD4(CScnItemModel* parent);  // 0xD4 slot-list link notify (called on the node)
-    virtual void vfuncD8(CScnItemModel* node);    // 0xD8 model-link notify
+    virtual void update();                                                             // 0x0C
+    virtual void* getResData() { return mResFileData; }                                // 0x1C
+    // The nodes that have a bounding volume, by index in mNodes or by name.
+    virtual u32 getNodeCount() = 0;                                                    // 0x20
+    virtual const char* getNodeName(u32 index) const = 0;                              // 0x24
+    virtual void setNodeVisible(const char* name, u32 visible);                        // 0x28
+    virtual int isNodeVisible(const char* name);                                       // 0x2C
+    virtual void setNodeVisibleAt(u32 index, u32 visible);                             // 0x30
+    virtual int isNodeVisibleAt(u32 index);                                            // 0x34
+    virtual int hasNode(const char* name) const = 0;                                   // 0x38
+    // All nodes of the resource. getNodeId returns -1 when there is no such node.
+    virtual nw4r::math::MTX34* getNodeMtx(const char* name) = 0;                       // 0x3C
+    virtual nw4r::math::MTX34* getNodeMtxAt(u32 nodeId) = 0;                           // 0x40
+    virtual int getNodeId(const char* name) const = 0;                                 // 0x44
+    // 0 opaque to 1 invisible.
+    virtual void setTransparency(float transparency);                                  // 0x48
+    virtual float getTransparency();                                                   // 0x4C
+    virtual void setShadowType(u32 type);                                              // 0x50 1: round shadow
+    // Whether the resource gives the shadow sizes of the bones.
+    virtual int hasShadowTable() { return 0; }                                                // 0x54
+    virtual void setTalking(int talking, int reset) = 0;                               // 0x58
+    virtual void setMouthScale(f32 scale) = 0;                                         // 0x5C
+    virtual u32 isTalking() = 0;                                                       // 0x60
+    virtual void setEyeState(u32 state) = 0;                                           // 0x64 CMdlAnmEye::EyeState
+    virtual int getEyeState() = 0;                                                     // 0x68
+    virtual void setLookTarget(const ml::CVec3* target) = 0;                           // 0x6C
+    virtual void setLookLimits(f32 pitch, f32 yaw) = 0;                                // 0x70 radians
+    // Whether the model hangs on another one or is coupled.
+    virtual u32 isLinked() = 0;                                                        // 0x74
+    // Resolves the resource's references (textures) from the file of another model.
+    virtual void bindResource(CScnItemModel* source);                                  // 0x78
+    virtual void rebindResource() {}                                                   // 0x7C
+    virtual void setSuppressed(u32 enable);                                            // 0x80
+    virtual void setHidden(u32 enable);                                                // 0x84
+    virtual void setHideWhenCulled(int enable);                                        // 0x88
+    // Ambient colour of the materials, of all or of one light set.
+    virtual void setAmbient(const f32* rgb);                                           // 0x8C
+    virtual int setLightSetAmbient(const f32* rgb, s32 lightSet);                      // 0x90
+    virtual void setEnvAmbient(const ml::CVec3* color);                                // 0x94
+    virtual void restoreAmbient();                                                     // 0x98
+    virtual void setFixedLight(u32 defaultMode, u32 keepState);                        // 0x9C
+    virtual void clearFixedLight() = 0;                                                // 0xA0
+    // Hands the visibility of the nodes to the scene object.
+    virtual void updateNodeVisibility(u32 enable) = 0;                                 // 0xA4
+    virtual IEffectAct* getEffectAct() = 0;                                            // 0xA8
+    virtual int attach(CScnItemModel* model);                                          // 0xAC
+    virtual int couple(CScnItemModel* model);                                          // 0xB0
+    virtual void setMonochrome(u32 enable);                                            // 0xB4
+    virtual void uncouple() = 0;                                                       // 0xB8
+    virtual int vfuncBC() { return 1; }                                                // 0xBC
+    // Links a model to a node of this one, at an offset from it when mtx is not null.
+    virtual int linkToNode(CScnItemModel* other, u32 nodeId, const ml::CMat34* mtx) { return 0; }       // 0xC0
+    virtual int linkToNamedNode(CScnItemModel* other, const char* name, const ml::CMat34* mtx); // 0xC4
+    virtual int unlinkFromNode(CScnItemModel* other);                                  // 0xC8
+    // Releases what the model holds; it is out of the scene afterwards.
+    virtual void releaseParts();                                                       // 0xCC
+    // After the scene root has calculated the frame.
+    virtual void lateUpdate();                                                         // 0xD0
+    virtual void onAttached(CScnItemModel* owner);                                     // 0xD4
+    virtual void onCoupled(CScnItemModel* model);                                      // 0xD8
 
-    // Same-arity caller aliases (non-virtual inline): MWCC inlines into the
-    // identical virtual dispatch. Used by CfObjectModel.cpp so call sites
-    // spell behavior / retail func ids, not vfunc pads.
-    const char* getModelNameStr() { return getName(); }          // +0x18
-    int attachModelParent(u32 param) { return vfunc2C((const char*)param); } // +0x2C
-    void* getNamedNodeMtx(const char* name) { return vfunc3C(name); } // +0x3C
-    void setModelFloatRate(float f) { vfunc48(f); }             // +0x48
-    void setLookTarget(const ml::CVec3* target) { vfunc6C(target); } // +0x6C
-    int probeModelVec(const f32* rgb, s32 lightSet) { return vfunc90(rgb, lightSet); } // +0x90
-    void notifyModelReady() { vfunc98(); }                      // +0x98
-    void notifyModelAttached() { vfuncA0(); }                   // +0xA0
-    IEffectAct* getEffectActOwner() { return vfuncA8(); }       // +0xA8
+    // Animation of the last model of the mCoupled chain.
+    u32 playChrAnim(CScnItemAnim* anim, int index, u16 blendFrames, s32 movesModel, bool withSub, u32 startFrame);
+    u32 crossfadeChrAnim(CScnItemAnim* anim, int index, u16 frames, s32 startFrame);
+    void releaseChrAnim(CScnItemAnim* anim);
+    bool isAnimPlaying() const;
+    u32 isFirstAnimSet();
+    u32 isAnimLooping();
+    void setAnimSpeed(f32 speed);
+    f32 getAnimSpeed();
+    void setAnimFrame(float frame);
+    float getAnimFrame();
+    float getAnimFrameNum();
+    f32 getSubAnimFrame();
+    float getSubAnimFrameNum();
+    bool isAnimAtEnd();
+    bool isSubAnimAtEnd();
+    // The layer of crossfadeChrAnim() drives the nodes below this one.
+    void setSubAnimNode(const char* name);
+    void setLeafFlag4000(u32 enable);
+    ml::CAttrTransform* getTransform();
 
-    // Leaf / chain walkers (CScnItemModel.cpp): descend the 0x7C4 / 0x7C8
-    // link chain to the leaf model and query or update it.
-    bool QueryLeafAnim() const;
-    u32 GetLeafFlagBit9();
-    int SyncBuf824Flags(u32 param);
-    float GetLeafAnimDist3();
-    u32 GetLeafAnimStatus();
-    void PropagateEnvLgt(CScnEnvLgtData* param);
-    void ClearNodeRefs(CScnItemModel* node);
-    void SetFlag2000000(u32 enable);
-    void SetFlag1MTree(u32 enable);
+    // Settings of the whole model tree.
+    void setVisible(u32 enable);
+    void setOwnLight(u32 enable);
+    void setLightUpdate(u32 enable);
+    void setDynamicsOff(u32 enable);
+    void setDynamicsRestart(u32 enable);
+    void setWholeFrames(u32 enable);
+    void setEnvLight(CScnEnvLgtData* light);
 
-    CScn80496B0C mChrAnim;         // 0x0C..0x1F8 chr-anim binding root (scn80496* helpers)
-    ml::CAttrTransform mTransform; // 0x1F8..0x2DC (act-data base returned by getLeafActData)
-    ml::CVec3 mBoundCenter;        // 0x2DC bounding-sphere centre (world space)
-    f32 mBoundRadius;              // 0x2E8 bounding-sphere radius (value7AC * mScale.x, see update)
-    ml::CAABB mBox;                // 0x2EC bounding box of the resource (ResMdlInfo volume)
-    ml::CVec3 mScale;              // 0x304
-    ml::CVec3 mPos;                // 0x310 (translation; vfuncD0 refreshes it)
-    CScnEnvLgtData mEnvLight;      // 0x31C..0x7A4 light environment
-    CFlag32 flags7A4;                // 0x7A4
-    CFlag32 flags7A8;                // 0x7A8
-    f32 value7AC;                  // 0x7AC
-    f32 value7B0;                  // 0x7B0
-    CScnItemModel* slots7B4[4];    // 0x7B4..0x7C4 (reference list, iterated by simNotifyVfunc28/98/84C84)
-    CScnItemModel* field_0x7C4;    // 0x7C4
-    CScnItemModel* field_0x7C8;    // 0x7C8
-    ml::CVec3 mDeltaTrans;         // 0x7CC per-frame root translation (scn80496RefreshTRS)
-    ml::CVec3 mDeltaRot;           // 0x7D8 per-frame root rotation (scn80496RefreshTRS)
-    nw4r::g3d::ResFileData* mResFileData; // 0x7E4 - the .brres this model was built from
-    u32 value7E8;                  // 0x7E8
-    IScnPolyShadow* mPolyShadow;   // 0x7EC shadow (CScnItemModelNw4r::vfunc50 points it at mMaruShadow)
-    IScnItemModelCallback* mCallbacks[0xC]; // 0x7F0..0x820
-    int mCallbackCount;            // 0x820 (signed: retail cmpw/cmpwi compares)
-    resvector<CScnItemModelNode> mNodes; // 0x824..0x834
-    CScnItemModel* slots834[4];    // 0x834..0x844 (second reference list, iterated by simNotifyReadyTree)
-    ml::CMat34* field_844[4]; // 0x844..0x854 per-slot parent node matrices (parallel to slots834)
-    CScnItemModel* mListParent;    // 0x854 the model whose slots834 this one is in (name-guess)
-    f32 value858;                  // 0x858
-    u32 field_85C;                 // 0x85C
-    u32 field_860;                 // 0x860 bytes carved from pool
-    u8 pool[0xC00];                // 0x864..0x1464 node-table pool (Nw4r carves node tables from it)
-    // flags7A4 bits, named by mask.
-    // Drawn this frame: enabled, not faded out (0x8000) and not culled (0x10000).
+    // Leaves only the nodes marked for the bloom pass, or all of them. Returns whether there is
+    // something to draw.
+    int setBloomNodesOnly(u32 enable);
+    void clearModelRefs(CScnItemModel* model);
+    void setHiddenByCulling(u32 enable);
+    void setLookParts(u32 head, u32 spine);
+    void addCallback(IScnItemModelCallback* callback);
+    void removeCallback(IScnItemModelCallback* callback);
+    // Load a model and attach or couple it.
+    u32 attachModel(nw4r::g3d::ResFileData* data);
+    u32 coupleModel(nw4r::g3d::ResFileData* data);
+
+    void setDynamicsSteps(u32 steps);
+    u32 getDynamicsSteps() const { return mDynamicsSteps; }
+
+    // Drawn this frame.
     bool isDrawn() const {
         bool drawn = false;
-        if (flags7A4.test(2) && !flags7A4.test(0x8000) && !flags7A4.test(0x10000)) {
+        if (mFlags.test(SCN_MODEL_VISIBLE) && !mFlags.test(SCN_MODEL_FADED_OUT) && !mFlags.test(SCN_MODEL_CULLED)) {
             drawn = true;
         }
         return drawn;
     }
-    // Enabled and not faded out (0x8000).
-    bool isShown() const { return flags7A4.test(2) && !flags7A4.test(0x8000); }
-    u32 getFlag2() const { return flags7A4.bit(1); }
-    u32 getFlag8() const { return flags7A4.bit(3); }        // has dynamics chains
-    u32 getFlag80() const { return flags7A4.bit(7); }
-    u32 getFlag20000() const { return flags7A4.bit(17); }   // no time passes this frame
-    u32 getFlag80000() const { return flags7A4.bit(19); }
-    u32 getFlag100000() const { return flags7A4.bit(20); }
-    u32 getValue7E8() const { return value7E8; }
-    void setFlag1Tree(u32 enable);
-    // Set/clear flags7A8 bits 0 (a) and 1 (b).
-    void setFlags7A8_12(u32 a, u32 b);
-    void addCallback(IScnItemModelCallback* callback);
-    void removeCallback(IScnItemModelCallback* callback);
-    void setFlag2OnTree(u32 enable);
-    void setLeafDist7B0(f32 value);
-    f32 getLeafDist7B0();
-    float getLeafAnimDist();
-    float getLeafAnimDist2();
-    void refreshFlag8(float value);
-    f32 getLeafAnimDist4();
-    bool refreshFadeDist();
-    bool refreshFadeDist2();
-    void setValue7E8(u32 val);
-    u32 attachModel(nw4r::g3d::ResFileData* data);
-    u32 bindChrAnim(CScnItemAnim* anim, int index, u16 c, s32 f, bool g, u32 h);
-    u32 bindChrAnimChain(CScnItemAnim* anim, int index, u16 c, s32 f);
-    u32 coupleModel(nw4r::g3d::ResFileData* data);
-    ml::CAttrTransform* getLeafActData();
-    void setLeafAnimTag(CScnItemAnim* tag);
-    void setLeafFlag4000(u32 param);
-    void markTree80000(u32 param);
-    void resetAnimAtC(const char* name);
-    void markTree100000(u32 param);
-    void setFlag2000Chain(u32 param);
+    bool isShown() const { return mFlags.test(SCN_MODEL_VISIBLE) && !mFlags.test(SCN_MODEL_FADED_OUT); }
+    u32 isVisible() const { return mFlags.bit(1); }
+    u32 hasDynamics() const { return mFlags.bit(3); }
+    u32 isAnimStarted() const { return mFlags.bit(7); }
+    u32 isTimeStopped() const { return mFlags.bit(17); }
+    u32 isDynamicsOff() const { return mFlags.bit(19); }
+    u32 isDynamicsRestart() const { return mFlags.bit(20); }
+
+    CScnChrAnm mChrAnim;                    // 0x00C
+    ml::CAttrTransform mTransform;          // 0x1F8
+    ml::CVec3 mBoundCenter;                 // 0x2DC bounding sphere in world space
+    f32 mBoundRadius;                       // 0x2E8
+    ml::CAABB mBox;                         // 0x2EC bounding box of the resource
+    ml::CVec3 mScale;                       // 0x304
+    ml::CVec3 mPos;                         // 0x310 world position, see lateUpdate()
+    CScnEnvLgtData mEnvLight;               // 0x31C
+    CFlag32 mFlags;                         // 0x7A4 ScnModelFlag
+    CFlag32 mFlags2;                        // 0x7A8 ScnModelFlag2
+    f32 mBaseRadius;                        // 0x7AC mBoundRadius at scale 1
+    f32 mAnimSpeed;                         // 0x7B0
+    CScnItemModel* mAttached[4];            // 0x7B4
+    CScnItemModel* mCoupled;                // 0x7C4
+    CScnItemModel* mOwner;                  // 0x7C8 model this one is attached to; mCoupled after onCoupled()
+    ml::CVec3 mDeltaTrans;                  // 0x7CC movement of the root node in the frame
+    ml::CVec3 mDeltaRot;                    // 0x7D8
+    nw4r::g3d::ResFileData* mResFileData;   // 0x7E4
+    u32 mDynamicsSteps;                     // 0x7E8 steps of the dynamics in the next frame
+    IScnPolyShadow* mPolyShadow;            // 0x7EC
+    IScnItemModelCallback* mCallbacks[0xC]; // 0x7F0
+    int mCallbackCount;                     // 0x820
+    resvector<CScnItemModelNode> mNodes;    // 0x824
+    CScnItemModel* mNodeLinked[4];          // 0x834
+    ml::CMat34* mNodeLinkMtx[4];            // 0x844 matrices of the nodes mNodeLinked are linked to
+    CScnItemModel* mNodeOwner;              // 0x854 model whose node this one is linked to
+    f32 mTransparency;                      // 0x858
+    u32 mPoolFlags;                         // 0x85C POOL_ bits
+    u32 mPoolUsed;                          // 0x860
+    u8 mPool[0xC00];                        // 0x864 for the small buffers of the model
 };
 
-// Cross-TU imports (retail C-ABI free functions defined in
-// CScn_80496B0C.cpp). extern "C" keeps the call reloc names verbatim
-// (reloc-site gate; MWCC would otherwise mangle C++ linkage names).
+// Defined in CScnItemModelNw4r.cpp. Both creators return null when the scene is busy, has no room for
+// the model, or the file is invalid.
 
-// Model factories. The CScnItemModel TU forwards to the Nw4r creators
-// (defined in CScnItemModelNw4r.cpp): BuildByIdx builds model `index` of the
-// ResFile with draw `param` and model `flags` (bit 0 = enable); CreateModel
-// builds model 0 with fixed flags 0x11.
-CScnItemModelNw4r* scnImN4BuildByIdx(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 param,
-                                     u32 enable, int index, u32 flags);
-IEffectAct* scnImN4CreateModel(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 param);
-// Result of the named animation at `frame`, null when the model has no such animation.
-nw4r::g3d::ChrAnmResult* scnImN4AnimFn(CScnItemModel* model, const char* name, f32 frame);
-// Shadow-node helpers (CScnItemModelNw4r.cpp): set / stamp the shadow node named `name`.
-void scnImN4SetShadowNd(CScnItemModelNw4r* model, const char* name, u32 enable);
-void scnImN4StampShadNd(CScnItemModelNw4r* model, const char* name, f32 scaleA, f32 scaleB);
-
-// EU TV-format float constants (.sdata2). const: MWCC hoists/schedules the
-// sdata2 loads like retail (MWCC_CASES §174-184); a plain extern float
-// forces reloads per use and can swap the assigned FPRs.
-
+// drawGroup: draw group of the scene root (-1: the default one). flags: CScnItemModelNw4r::BuildFlag.
+CScnItemModelNw4r* createScnItemModelNw4r(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 drawGroup,
+                                          u32 enable, int index, u32 flags);
+IEffectAct* createEffectActNw4r(CScn* scene, nw4r::g3d::ResFileData* resFileData, u32 drawGroup);
+// Transform of node `name` in the model's animation at `frame`.
+nw4r::g3d::ChrAnmResult* evalModelNodeAnim(CScnItemModel* model, const char* name, f32 frame);
+// Lets the node `name` swing after the movement of the model, or stops that.
+void setModelSwingNode(CScnItemModelNw4r* model, const char* name, u32 enable);
+void setModelSwingRates(CScnItemModelNw4r* model, const char* name, f32 spring, f32 damping);

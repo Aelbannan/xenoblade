@@ -113,7 +113,7 @@ int CREvtModelMap::reset()
         mEmoteModel = nullptr;
     }
     if (mLoadedModelData) {
-        gmScene->mLgtCtrl->scnLgtRemoveLgtItem(mLoadedModelData);
+        gmScene->mLgtCtrl->removeController(mLoadedModelData);
         mLoadedModelData = nullptr;
     }
     void* p1 = mFileData1;
@@ -281,9 +281,9 @@ void CREvtModelMap::finishLoad()
     if (mFlags & 2) {
         if (!mFileHandle1 && mFileData1 && !mEmoteModel) {
             mEmoteModel = gmScene->loadModel((nw4r::g3d::ResFileData*)mFileData1, 7, 1);
-            mEmoteModel->setFlag2OnTree(0);
-            mEmoteModel->setLeafDist7B0(0.0f);
-            mEmoteModel->flags7A8.set(4);
+            mEmoteModel->setVisible(0);
+            mEmoteModel->setAnimSpeed(0.0f);
+            mEmoteModel->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
             mVisible = 0;
             if (sVisibleModel == this) {
                 sVisibleModel = 0;
@@ -305,7 +305,7 @@ void CREvtModelMap::update()
 {
     if (mEmoteModel) {
         f32 fTime = (f32)(s32)EvtSeqGetCounter100();
-        mEmoteModel->refreshFlag8(fTime);
+        mEmoteModel->setAnimFrame(fTime);
     }
     setVisible(REvtCam_IsField98Set());
     checkRunGuard();
@@ -363,11 +363,11 @@ void CREvtModelMap::onEvent(u32 visible)
                     CTaskLOD::acquireLODResource(mFileData2, 1);
                 }
                 if (mFileData3) {
-                    mLoadedModelData = gmScene->mLgtCtrl->scnLgtCreateEnvController(mFileData3, 7);
+                    mLoadedModelData = gmScene->mLgtCtrl->createController(mFileData3, 7);
                     if (cf::CfGameManager::getMap() &&
                         cf::CfGameManager::getMap()->mEnvLgtCtrl) {
                         IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
-                        fx->scnLgtSetFlag31(0);
+                        fx->setActive(0);
                     }
                 }
                 sVisibleModel = this;
@@ -377,16 +377,16 @@ void CREvtModelMap::onEvent(u32 visible)
                     sVisibleModel = 0;
                 }
                 if (mLoadedModelData) {
-                    gmScene->mLgtCtrl->scnLgtRemoveLgtItem(mLoadedModelData);
+                    gmScene->mLgtCtrl->removeController(mLoadedModelData);
                     mLoadedModelData = 0;
                     if (cf::CfGameManager::getMap() &&
                         cf::CfGameManager::getMap()->mEnvLgtCtrl) {
                         IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
-                        fx->scnLgtSetFlag31(1);
+                        fx->setActive(1);
                     }
                 }
             }
-            mEmoteModel->setFlag2OnTree(visible);
+            mEmoteModel->setVisible(visible);
         }
         mVisible = (u8)visible;
     }
@@ -411,9 +411,9 @@ void CREvtModelMap::setVisible(int visible)
             u8* sda = getGlobalSda();
             sda[0xA8] = visible;
         }
-        gmScene->mFogMan->field_0x28 = visible;
+        gmScene->mFogMan->mMonochrome = visible;
     } else if (mEmoteModel) {
-        mEmoteModel->vfuncB4(REvtCam_IsField98Set());
+        mEmoteModel->setMonochrome(REvtCam_IsField98Set());
     }
 }
 

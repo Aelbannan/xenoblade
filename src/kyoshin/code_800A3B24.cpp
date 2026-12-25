@@ -501,7 +501,7 @@ int VecMath_PushOutBoxMtx(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3
 
 void cf::CfDebugDrawManager::renderSphere(const ml::CVec3* center, float radius) {
     CDrawGX draw;
-    TexMan_ApplyCamPersp_034C(gmScene, &draw, gmCurrentView);
+    setScenePerspective(gmScene, &draw, gmCurrentView);
 
     // Inline temporary: the setCol argument setup interleaves between the
     // constant loads exactly like retail.
@@ -570,7 +570,7 @@ void cf::CfDebugDrawManager::renderCylinder(const ml::CVec3* start, const ml::CV
     }
 
     CDrawGX draw;
-    TexMan_ApplyCamPersp_034C(gmScene, &draw, gmCurrentView);
+    setScenePerspective(gmScene, &draw, gmCurrentView);
     draw.setCol(*col);
 
     // Cylinder wall drawn as two 18-vertex triangle strips. Every angle is
@@ -666,8 +666,8 @@ int VecMath_GroundProbeDown(const ml::CVec3* a, ml::CVec3* b, int filter, float 
     if (hit != 0) {
         ml::CVec3 top;
         ml::CVec3 end = *b + ml::CVec3(0.0f, -f, 0.0f);
-        if (ColiQuerySegment(sEneColiProbe, b, &end, 1, 0) != 0) {
-            top.set(sEneColiProbe->mHitPos);
+        if (sColiManager->querySegment(b, &end, 1, 0) != 0) {
+            top.set(sColiManager->mHitPos);
             if (ml::CVec3::distSq(*b, top) < ml::CVec3::distSq(*b, ground)) {
                 b->y = 0.2f + top.y;
             } else {
@@ -702,8 +702,8 @@ int VecMath_GroundProbeDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, flo
     if (hitDown != 0 || hitUp != 0) {
         ml::CVec3 top;
         ml::CVec3 end = *out + ml::CVec3(0.0f, -f1, 0.0f);
-        if (ColiQuerySegment(sEneColiProbe, out, &end, 1, 0) != 0) {
-            top.set(sEneColiProbe->mHitPos);
+        if (sColiManager->querySegment(out, &end, 1, 0) != 0) {
+            top.set(sColiManager->mHitPos);
             if (ml::CVec3::distSq(*out, top) < ml::CVec3::distSq(*out, ground)) {
                 out->y = 0.2f + top.y;
             } else {

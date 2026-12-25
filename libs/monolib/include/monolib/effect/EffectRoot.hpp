@@ -4,10 +4,14 @@
 #include <revolution/MTX.h>
 #include "monolib/math/CMat44.hpp"
 
-// Effect-system state word at +0x00 (PPC bitfields allocate from the MSB).
 class CScn;
 struct CSchedule;
 
+namespace ml {
+struct CVec3;
+}
+
+// EffectRoot::mFlags.
 struct EffRootFlags {
     u16 mEnabled : 1;  // 0x8000 EffSys_Startup ran
     u16 mReady : 1;    // 0x4000 projections built (render passes may push them)
@@ -57,6 +61,9 @@ struct EffectRoot {
 };                           // size 0x88
 
 extern EffectRoot gEffectSystem;
+
+// Nothing reads what it stores (code_804C8684.cpp).
+void EffCtl_StoreFlagAndParams(u8 flag, const ml::CVec3* src);
 
 // Effect constant-table base (code_804C8718.cpp).
 u32 EffSys_GetConstBase();

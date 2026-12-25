@@ -119,15 +119,15 @@ void CREvtModelObj::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqMode
             gEffectSystem.EffRoot_AddSchedReq(sWeaponData, gmScene, mCount80 - 1, 1, 0));
             if (mSchedule != nullptr) {
                 mSchedule->AttachChild(static_cast<CScheduleChild*>(this));
-                mSchedule->field_0x14 = mModel->vfuncA8();
-                mSchedule->SetStepIntervals(40.0f, 1.0f);
+                mSchedule->mAct = mModel->getEffectAct();
+                mSchedule->setSkip(40.0f, 1.0f);
             }
         }
     }
 
     if ((mPtr1C->mFlags & 0x80) && mModel != nullptr) {
         if (cf::CfGameManager::isNewGamePlus()) {
-            mModel->setFlag2OnTree(0);
+            mModel->setVisible(0);
         }
     }
 }
@@ -509,36 +509,36 @@ void CREvtModelObj::stepSetup() {
             }
             mModel = scn->loadModel((nw4r::g3d::ResFileData*)modelData, priority, 1);
             if (mModel != nullptr) {
-                mModel->flags7A4.set(0x20000000);
-                mModel->setLeafDist7B0(0.0f);
-                mModel->flags7A8.set(4);
+                mModel->mFlags.set(SCN_MODEL_ALWAYS_SCALED);
+                mModel->setAnimSpeed(0.0f);
+                mModel->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
                 CScnItemModel* model = mModel;
                 if (mPtr1C->mFlags & 8) {
-                    model->flags7A8.set(0x80);
+                    model->mFlags2.set(SCN_MODEL2_NO_CULLING);
                 } else {
-                    model->flags7A8.reset(0x80);
+                    model->mFlags2.reset(SCN_MODEL2_NO_CULLING);
                 }
                 if (mPtr1C->mKind - 2 <= 1) {
                     if (mPtr1C->mFlags & 0x400) {
-                        mModel->vfunc64(4);
+                        mModel->setEyeState(4);
                     } else {
-                        mModel->vfunc64(0);
+                        mModel->setEyeState(0);
                     }
                 }
-                if (mModel->flags7A4.test(0x800000)) {
+                if (mModel->mFlags.test(SCN_MODEL_BIND_FAILED)) {
                     if (CfGameManager::getMap() != nullptr &&
                         reinterpret_cast<void**>(CfGameManager::getMap())[0x98 / 4] != nullptr) {
-                        mModel->vfunc78(reinterpret_cast<CScnItemModel**>(CfGameManager::getMap())[0x98 / 4]);
+                        mModel->bindResource(reinterpret_cast<CScnItemModel**>(CfGameManager::getMap())[0x98 / 4]);
                     }
                 }
                 if (mAllocData2 != nullptr) {
                     mModel->coupleModel((nw4r::g3d::ResFileData*)mAllocData2);
-                    mModel->vfunc64(4);
+                    mModel->setEyeState(4);
                 }
                 if (mCount80 == 0 && !(mPtr1C->mFlags & 8)) {
-                    mModel->vfunc84(1);
+                    mModel->setHidden(1);
                 }
-                mModel->setFlag2OnTree(0);
+                mModel->setVisible(0);
             }
 
             u32 kind, chara, sub, ext;
@@ -591,30 +591,30 @@ void CREvtModelObj::stepSetup() {
 
             mModel = gmScene->loadModel((nw4r::g3d::ResFileData*)mExtractData, -1, 1);
             if (mModel != nullptr) {
-                mModel->setLeafDist7B0(0.0f);
-                mModel->flags7A4.set(0x20000000);
-                mModel->flags7A8.set(4);
+                mModel->setAnimSpeed(0.0f);
+                mModel->mFlags.set(SCN_MODEL_ALWAYS_SCALED);
+                mModel->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
                 if (mPtr1C->mKind - 2 <= 1) {
                     if (mPtr1C->mFlags & 0x400) {
-                        mModel->vfunc64(4);
+                        mModel->setEyeState(4);
                     } else {
-                        mModel->vfunc64(0);
+                        mModel->setEyeState(0);
                     }
                 }
-                if (mModel->flags7A4.test(0x800000)) {
+                if (mModel->mFlags.test(SCN_MODEL_BIND_FAILED)) {
                     if (CfGameManager::getMap() != nullptr &&
                         reinterpret_cast<void**>(CfGameManager::getMap())[0x98 / 4] != nullptr) {
-                        mModel->vfunc78(reinterpret_cast<CScnItemModel**>(CfGameManager::getMap())[0x98 / 4]);
+                        mModel->bindResource(reinterpret_cast<CScnItemModel**>(CfGameManager::getMap())[0x98 / 4]);
                     }
                 }
                 if (mAllocData2 != nullptr) {
                     mModel->coupleModel((nw4r::g3d::ResFileData*)mAllocData2);
-                    mModel->vfunc64(4);
+                    mModel->setEyeState(4);
                 }
                 if (mCount80 == 0 && !(mPtr1C->mFlags & 8)) {
-                    mModel->vfunc84(1);
+                    mModel->setHidden(1);
                 }
-                mModel->setFlag2OnTree(0);
+                mModel->setVisible(0);
             }
 
             u32 kind, chara, sub, ext;
@@ -631,11 +631,11 @@ void CREvtModelObj::stepSetup() {
 
     if (mModel != nullptr) {
         if (mModelType == 0 || mModelType == 1) {
-            mModel->vfunc9C(0, 0);
+            mModel->setFixedLight(0, 0);
         } else if (mModelType == 2) {
-            mModel->vfunc9C(1, 0);
+            mModel->setFixedLight(1, 0);
         } else if (mModelType == 3) {
-            mModel->vfunc9C(2, 0);
+            mModel->setFixedLight(2, 0);
         }
     }
     mCallback = static_cast<EvtStep>(&CREvtModelObj::stepUpdate);
@@ -643,11 +643,11 @@ void CREvtModelObj::stepSetup() {
 
 // CScnItemModel slot 0x78 default: retail keeps this TU's copy (see
 // CScnItemModel.hpp).
-void CScnItemModel::vfunc78(CScnItemModel* parent) {}
+void CScnItemModel::bindResource(CScnItemModel* parent) {}
 
 void CREvtModelObj::stepUpdate() {
     if (mModel != nullptr) {
-        mModel->refreshFlag8(EvtSeqGetCounter100());
+        mModel->setAnimFrame(EvtSeqGetCounter100());
     }
     checkRunGuard();
     scanPlayers();
@@ -690,9 +690,9 @@ void CREvtModelObj::scanPlayers() {
 
         mSchedule->AttachChild(static_cast<CScheduleChild*>(this));
         if ((float)peer > 1.0f) {
-            mSchedule->SetStepIntervals((float)peer, 1.0f);
+            mSchedule->setSkip((float)peer, 1.0f);
         }
-        mSchedule->field_0x14 = mModel->vfuncA8();
+        mSchedule->mAct = mModel->getEffectAct();
         return;
     }
 

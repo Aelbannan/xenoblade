@@ -29,9 +29,6 @@ class IScnEnvCtl;
 
 #include "kyoshin/cf/CfGimmick.hpp"
 
-// Emote model is a CScnItemModel (real owner of 0xB4 vfuncB4 and +0x7A8
-// flags7A8).
-
 namespace cf {
 
 // realtime-event map model (kind 1, 0x1F0 bytes).

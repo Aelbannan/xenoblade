@@ -473,7 +473,7 @@ void cf::CfObjectImplPc::driveRequest(CActParamAnim* src, const CfMoveParam* mov
         model = actor->mWeaponModels[1];
     }
     if (model != 0) {
-        partner = model->vfuncA8();
+        partner = model->getEffectAct();
     }
 
     if (moveParam->mMode == 0) {
@@ -1592,7 +1592,7 @@ void cf::CfObjectImplPc::startDispatch()
     mActor->mTarget[0]->mFlags.set(0x400000);
     if (mDriver->mDataIndex == 8) {
         if (cf::CfGameManager::getStoryProgress() >= 0x167) {
-            mDriver->mModel->vfunc28("core", 0);
+            mDriver->mModel->setNodeVisible("core", 0);
         }
     }
 }

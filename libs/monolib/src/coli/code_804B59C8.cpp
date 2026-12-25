@@ -1,11 +1,9 @@
-// Auto-scaffolded catalog TU for monolib/src/coli/code_804B59C8
-// Replace stubs with high-level C/C++ during decomp.
+// Queries against the collision data of the map: see CColiMoverState.hpp.
 
 #include <harness_catalog.h>
 #include <math.h>
 #include <cstring>
 #include <revolution/os/OSFastCast.h>
-#include <decomp.h>
 #include <revolution/mtx/mtxvec.h>
 #include <revolution/mtx/mtx.h>
 #include <revolution/mtx/vec.h>
@@ -17,174 +15,120 @@
 #include "monolib/coli/CColiMoverState.hpp"
 #include "monolib/scn/ScnResWork.hpp"
 
-// ---------------------------------------------------------------------------
-// Data globals
-// ---------------------------------------------------------------------------
-
-extern u32 sSceneResRegMaskCounts;
-
-
-// The query manager and the aliased workspace views live in
-// monolib/coli/code_804B59C8.hpp, next to the owning TU's data definition.
-
-
-// The 0.0/-1.0 normal flip used by the constant-vector setup near the end of
-// the TU is written as plain literals; MWCC pools them with its other .sdata2 values.
-
-
-
 __declspec(align(8)) u8 sColiWorkArea[0x2000];
-u32 sColiSeenBitTable[10];
-CColiMgr sColiQueryState;
-u16 sScnResourceCategoryList[0x10];
+u32 sColiDisabledVolumes[10];
+CColiQueryState sColiQueryState;
+u16 sColiVolumeList[0x10];
 
+u32* Coli_GetWorkArea() { return spColiVisitedFaces; }
 
+u32* Coli_GetDisabledVolumes(){ return sColiDisabledVolumes; }
 
-// Sibling-unit helpers (global scope: MWCC emits C names).
-
-
-extern "C" u32* Coli_GetBitTable_5A68(void) {
-    return spColiSeenBits;
-}
-
-u32* Coli_GetWorkBase_5A70(){ return sColiSeenBitTable; }
-
-// Base dtor: emitted out of line here and auto-inlined into the derived
-// dtor below (hence its second `this` test).
 CColiTriTree::~CColiTriTree() { reset(); }
 
 CColiMoverState::~CColiMoverState() { initColiMover(); }
 
-void CColiMoverState::Coli_Noop_5B34(CColiFace* tri) {}
+void CColiMoverState::ignoreFace(CColiFace* face) {}
 
-// samplePlaneAbs - like samplePlaneOk but symmetric: accept only when the
-// plane offset magnitude is under the acceptance radius at +0x120.
-// name-guess: samplePlaneAbs (family of samplePlaneOk/sampleCastRay)
-void CColiMoverState::samplePlaneAbs(CColiFace* tri) {
-    u16 idx = tri->normalIdx;
-    s16* nrm = this->field_0x1C[idx];
-    sColiQueryState.sampledNormal.x = __OSs16tof32(&nrm[0]);
-    sColiQueryState.sampledNormal.y = __OSs16tof32(&nrm[1]);
-    sColiQueryState.sampledNormal.z = __OSs16tof32(&nrm[2]);
-    // dot(normal, offset); MWCC lowers this to the paired-single
-    // mul/madd/sum0 chain seen in retail.
-    f32 diff = ml::CVec3::dot(sColiQueryState.sampledNormal, sColiQueryState.rayOrigin)
-             - tri->planeDist;
-    sColiQueryState.rayT = diff;
-    // Negated strict-less form (with fabs narrowing through an f32 local)
-    // is what makes MWCC emit the direct bgelr without a cror merge.
+// Sphere against a face, from both sides.
+void CColiMoverState::testFaceSphere(CColiFace* face) {
+    u16 idx = face->normalIdx;
+    s16* normal = mNormals[idx];
+    sColiQueryState.faceNormal.x = __OSs16tof32(&normal[0]);
+    sColiQueryState.faceNormal.y = __OSs16tof32(&normal[1]);
+    sColiQueryState.faceNormal.z = __OSs16tof32(&normal[2]);
+    f32 diff = ml::CVec3::dot(sColiQueryState.faceNormal, sColiQueryState.rayOrigin)
+             - face->planeDist;
+    sColiQueryState.hitT = diff;
     f32 absDiff = ml::math::abs(diff);
-    if (!(absDiff < sColiQueryState.acceptanceRadius)) return;
-    sColiQueryState.curFace = tri;
-    resolveHitBwd();
+    if (!(absDiff < sColiQueryState.radius)) return;
+    sColiQueryState.curFace = face;
+    finishSphereHit();
 }
 
-// sampleCastRay - sample the half-float normal triple, then ray-cast against
-// the manager's reference vectors; register the mover only when t lands in
-// [0, 1.0f].  Same shape as sampleGateRay without the height gate.
-void CColiMoverState::sampleCastRay(CColiFace* tri) {
-    u16 idx = tri->normalIdx;
-    s16* nrm = this->field_0x1C[idx];
-    sColiQueryState.sampledNormal.x = __OSs16tof32(&nrm[0]);
-    sColiQueryState.sampledNormal.y = __OSs16tof32(&nrm[1]);
-    sColiQueryState.sampledNormal.z = __OSs16tof32(&nrm[2]);
-    // dot(normal, ray direction)
-    f32 dot2 = ml::CVec3::dot(sColiQueryState.sampledNormal, sColiQueryState.rayDir);
+// Segment against a face.
+void CColiMoverState::testFaceSegment(CColiFace* face) {
+    u16 idx = face->normalIdx;
+    s16* normal = mNormals[idx];
+    sColiQueryState.faceNormal.x = __OSs16tof32(&normal[0]);
+    sColiQueryState.faceNormal.y = __OSs16tof32(&normal[1]);
+    sColiQueryState.faceNormal.z = __OSs16tof32(&normal[2]);
+    f32 dot2 = ml::CVec3::dot(sColiQueryState.faceNormal, sColiQueryState.rayDir);
     if (!dot2) return;
-    // dot(normal, offset)
-    f32 dot = ml::CVec3::dot(sColiQueryState.sampledNormal, sColiQueryState.rayOrigin);
-    sColiQueryState.rayT = (tri->planeDist - dot) / dot2;
-    if (!(sColiQueryState.rayT >= 0.0f)) return;
-    if (!(sColiQueryState.rayT <= 1.0f)) return;
-    sColiQueryState.curFace = tri;
-    resolveHitFwd();
+    f32 dot = ml::CVec3::dot(sColiQueryState.faceNormal, sColiQueryState.rayOrigin);
+    sColiQueryState.hitT = (face->planeDist - dot) / dot2;
+    if (!(sColiQueryState.hitT >= 0.0f)) return;
+    if (!(sColiQueryState.hitT <= 1.0f)) return;
+    sColiQueryState.curFace = face;
+    finishSegmentHit();
 }
 
-// sampleInFront - sample the half-float triple for the mover's table index,
-// then ray-cast against the manager's reference vectors: t is the distance
-// along the direction vector (0x0C) from the offset plane (0x00) to the
-// mover. Register the mover when the hit is in front.
-void CColiMoverState::sampleInFront(CColiFace* tri) {
-    u16 idx = tri->normalIdx;
-    s16* nrm = this->field_0x1C[idx];
-    sColiQueryState.sampledNormal.x = __OSs16tof32(&nrm[0]);
-    sColiQueryState.sampledNormal.y = __OSs16tof32(&nrm[1]);
-    sColiQueryState.sampledNormal.z = __OSs16tof32(&nrm[2]);
-    f32 dot2 = ml::CVec3::dot(sColiQueryState.sampledNormal, sColiQueryState.rayDir);
+// Endless ray against a face.
+void CColiMoverState::testFaceRay(CColiFace* face) {
+    u16 idx = face->normalIdx;
+    s16* normal = mNormals[idx];
+    sColiQueryState.faceNormal.x = __OSs16tof32(&normal[0]);
+    sColiQueryState.faceNormal.y = __OSs16tof32(&normal[1]);
+    sColiQueryState.faceNormal.z = __OSs16tof32(&normal[2]);
+    f32 dot2 = ml::CVec3::dot(sColiQueryState.faceNormal, sColiQueryState.rayDir);
     if (!dot2) return;
-    f32 dot = ml::CVec3::dot(sColiQueryState.sampledNormal, sColiQueryState.rayOrigin);
-    f32 t = (tri->planeDist - dot) / dot2;
-    sColiQueryState.rayT = t;
+    f32 dot = ml::CVec3::dot(sColiQueryState.faceNormal, sColiQueryState.rayOrigin);
+    f32 t = (face->planeDist - dot) / dot2;
+    sColiQueryState.hitT = t;
     if (!(t > 0.0f)) return;
-    sColiQueryState.curFace = tri;
-    resolveHitFwd();
+    sColiQueryState.curFace = face;
+    finishSegmentHit();
 }
 
-// sampleGateRay - sample the half-float triple for the mover's table index,
-// then ask the object's height gate (ptmf +0xB8) whether the Y component is
-// acceptable. When it is, ray-cast against the manager's reference vectors:
-// t is the distance along the direction vector (0x0C) from the offset plane
-// (0x00) to the mover. Register the mover when t lands in [0, 0x8066AED4].
-void CColiMoverState::sampleGateRay(CColiFace* tri) {
-    u16 idx = tri->normalIdx;
-    s16* nrm = this->field_0x1C[idx];
-    sColiQueryState.sampledNormal.x = __OSs16tof32(&nrm[0]);
-    sColiQueryState.sampledNormal.y = __OSs16tof32(&nrm[1]);
-    sColiQueryState.sampledNormal.z = __OSs16tof32(&nrm[2]);
-    if ((this->*field_0xB8)(sColiQueryState.sampledNormal.y) != 0) return;
-    f32 dot2 = ml::CVec3::dot(sColiQueryState.sampledNormal, sColiQueryState.rayDir);
+// Segment against a face whose normal mRejectCb lets through.
+void CColiMoverState::testFaceSegmentGated(CColiFace* face) {
+    u16 idx = face->normalIdx;
+    s16* normal = mNormals[idx];
+    sColiQueryState.faceNormal.x = __OSs16tof32(&normal[0]);
+    sColiQueryState.faceNormal.y = __OSs16tof32(&normal[1]);
+    sColiQueryState.faceNormal.z = __OSs16tof32(&normal[2]);
+    if ((this->*mRejectCb)(sColiQueryState.faceNormal.y) != 0) return;
+    f32 dot2 = ml::CVec3::dot(sColiQueryState.faceNormal, sColiQueryState.rayDir);
     if (!dot2) return;
-    f32 dot = ml::CVec3::dot(sColiQueryState.sampledNormal, sColiQueryState.rayOrigin);
-    sColiQueryState.rayT = (tri->planeDist - dot) / dot2;
-    if (!(sColiQueryState.rayT >= 0.0f)) return;
-    if (!(sColiQueryState.rayT <= 1.0f)) return;
-    sColiQueryState.curFace = tri;
-    resolveHitFwd();
+    f32 dot = ml::CVec3::dot(sColiQueryState.faceNormal, sColiQueryState.rayOrigin);
+    sColiQueryState.hitT = (face->planeDist - dot) / dot2;
+    if (!(sColiQueryState.hitT >= 0.0f)) return;
+    if (!(sColiQueryState.hitT <= 1.0f)) return;
+    sColiQueryState.curFace = face;
+    finishSegmentHit();
 }
 
-// samplePlaneOk - sample the half-float triple for the mover's table index,
-// then check the offset of the mover from the plane defined by the sampled
-// normal (0xC8) and the offset vector (0x00). Register the mover when the
-// offset lands in the acceptance window [const, 0x120).
-void CColiMoverState::samplePlaneOk(CColiFace* tri) {
-    u16 idx = tri->normalIdx;
-    s16* nrm = this->field_0x1C[idx];
-    sColiQueryState.sampledNormal.x = __OSs16tof32(&nrm[0]);
-    sColiQueryState.sampledNormal.y = __OSs16tof32(&nrm[1]);
-    sColiQueryState.sampledNormal.z = __OSs16tof32(&nrm[2]);
-    // The sampled normal is the first dot operand, the plane offset the
-    // second; ml::CVec3::dot is the monolib wrapper over VEC3Dot.
-    f32 dot = ml::CVec3::dot(sColiQueryState.sampledNormal, sColiQueryState.rayOrigin);
-    f32 diff = dot - tri->planeDist;
-    sColiQueryState.rayT = diff;
+// Sphere against a face, its centre in front of it.
+void CColiMoverState::testFaceSphereFront(CColiFace* face) {
+    u16 idx = face->normalIdx;
+    s16* normal = mNormals[idx];
+    sColiQueryState.faceNormal.x = __OSs16tof32(&normal[0]);
+    sColiQueryState.faceNormal.y = __OSs16tof32(&normal[1]);
+    sColiQueryState.faceNormal.z = __OSs16tof32(&normal[2]);
+    f32 dot = ml::CVec3::dot(sColiQueryState.faceNormal, sColiQueryState.rayOrigin);
+    f32 diff = dot - face->planeDist;
+    sColiQueryState.hitT = diff;
     if (!(0.0f <= diff)) return;
-    if (!(diff < sColiQueryState.acceptanceRadius)) return;
-    sColiQueryState.curFace = tri;
-    resolveHitBwd();
+    if (!(diff < sColiQueryState.radius)) return;
+    sColiQueryState.curFace = face;
+    finishSphereHit();
 }
 
-// clipTri6Plane - sample the mover's half-float normal triple into the
-// manager, then clip the mover's three-vertex polygon against the six OBB
-// planes (normals at 0x3C, offsets at 0x84).  Each clip pass computes the
-// signed distance of every polygon vertex from the plane, returns early when
-// the whole polygon is on the far side, and otherwise Sutherland-Hodgman
-// clips the polygon: vertices inside are kept, and edges crossing the plane
-// contribute an intersection point (vertex + edge * (-dist / (n.edge))).  The
-// surviving polygon and the sampled normal go to the mover callback (ptmf
-// +0x94) and the scene-resource count is incremented.
+// Box against a face: cuts the triangle off at the six planes of the box
+// (Sutherland-Hodgman) and passes on the polygon that is left.
 void CColiMoverState::clipTri6Plane(CColiFace* tri) {
     u16 idx = tri->normalIdx;
-    s16* nrm = this->field_0x1C[idx];
-    sColiQueryState.sampledNormal.x = __OSs16tof32(&nrm[0]);
-    sColiQueryState.sampledNormal.y = __OSs16tof32(&nrm[1]);
-    sColiQueryState.sampledNormal.z = __OSs16tof32(&nrm[2]);
+    s16* nrm = this->mNormals[idx];
+    sColiQueryState.faceNormal.x = __OSs16tof32(&nrm[0]);
+    sColiQueryState.faceNormal.y = __OSs16tof32(&nrm[1]);
+    sColiQueryState.faceNormal.z = __OSs16tof32(&nrm[2]);
     ml::CVec3 poly[9];
     ml::CVec3 out[9];
     f32 dist[9];
     ml::CVec3 edge;
-    const ml::CVec3* v0 = &this->field_0x18[tri->vertIdx[0]];
-    const ml::CVec3* v1 = &this->field_0x18[tri->vertIdx[1]];
-    const ml::CVec3* v2 = &this->field_0x18[tri->vertIdx[2]];
+    const ml::CVec3* v0 = &this->mVerts[tri->vertIdx[0]];
+    const ml::CVec3* v1 = &this->mVerts[tri->vertIdx[1]];
+    const ml::CVec3* v2 = &this->mVerts[tri->vertIdx[2]];
     poly[0] = *v0;
     poly[1] = *v1;
     poly[2] = *v2;
@@ -237,586 +181,489 @@ void CColiMoverState::clipTri6Plane(CColiFace* tri) {
             count = k;
         }
     }
-    sColiQueryState.vecCount = count;
-    (this->*field_0x94)(cur, &sColiQueryState.sampledNormal);
+    sColiQueryState.vertCount = count;
+    (this->*mHitCb)(cur, &sColiQueryState.faceNormal);
     sColiHitCount++;
 }
 
-void CColiMoverState::Coli_Noop_61F8(CColiQuery* query) {}
+void CColiMoverState::ignoreVolumeRef(CColiVolumeRef* ref) {}
 
-// appendQryIdx1 / appendQryIdx2 / appendQryIdx3 / appendQryIdx4 - register
-// the query's collision index when its entry's segment test passes and the
-// index is not already registered: the entry's flag bits address the shared
-// bit-table (sColiWorkArea+0x2000) and the accepted indices are appended to
-// the 16-slot list at +0x2160.  The four wrappers differ only in the
-// segment-test callee.
-void CColiMoverState::appendQryIdx1(CColiQuery* query) {
-    if (query->field_0x00 != 0) return;
-    CColiVolEntry* entry = &this->field_0x40[query->field_0x02];
-    u32 flags = entry->field_0x02;
-    if (sColiSeenBitTable[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
-    if (!ColiTestQueryRadius(entry->field_0x64, entry->field_0x70)) return;
-    CColiMgr* mgr = &sColiQueryState;
-    u16 idx = query->field_0x02;
-    if (mgr->registeredIdxCount < 0x10) {
-        sScnResourceCategoryList[mgr->registeredIdxCount] = idx;
-        mgr->registeredIdxCount++;
+// The collectVolume functions put a volume the query bounds touch, and that is not
+// disabled, in sColiVolumeList. They differ only in the test of the bounds.
+void CColiMoverState::collectVolumeSphere(CColiVolumeRef* ref) {
+    if (ref->type != 0) return;
+    CColiVolume* volume = &mVolumes[ref->index];
+    u32 flags = volume->idFlags;
+    if (sColiDisabledVolumes[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
+    if (!ColiTestSphereBox(volume->aabbMax, volume->aabbMin)) return;
+    CColiQueryState* state = &sColiQueryState;
+    u16 idx = ref->index;
+    if (state->volumeCount < 0x10) {
+        sColiVolumeList[state->volumeCount] = idx;
+        state->volumeCount++;
     }
 }
 
-void CColiMoverState::appendQryIdx2(CColiQuery* query) {
-    if (query->field_0x00 != 0) return;
-    CColiVolEntry* entry = &this->field_0x40[query->field_0x02];
-    u32 flags = entry->field_0x02;
-    u32* bits = sColiSeenBitTable;
-    if (bits[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
-    if (!ColiTestQueryRadius(entry->field_0x64, entry->field_0x70)) return;
-    CColiMgr* mgr = &sColiQueryState;
-    u16 idx = query->field_0x02;
-    if (mgr->registeredIdxCount < 0x10) {
-        sScnResourceCategoryList[mgr->registeredIdxCount] = idx;
-        mgr->registeredIdxCount++;
+void CColiMoverState::collectVolumeSphereFront(CColiVolumeRef* ref) {
+    if (ref->type != 0) return;
+    CColiVolume* volume = &mVolumes[ref->index];
+    u32 flags = volume->idFlags;
+    if (sColiDisabledVolumes[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
+    if (!ColiTestSphereBox(volume->aabbMax, volume->aabbMin)) return;
+    CColiQueryState* state = &sColiQueryState;
+    u16 idx = ref->index;
+    if (state->volumeCount < 0x10) {
+        sColiVolumeList[state->volumeCount] = idx;
+        state->volumeCount++;
     }
 }
 
-void CColiMoverState::appendQryIdx3(CColiQuery* query) {
-    if (query->field_0x00 != 0) return;
-    CColiVolEntry* entry = &this->field_0x40[query->field_0x02];
-    u32 flags = entry->field_0x02;
-    u32* bits = sColiSeenBitTable;
-    if (bits[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
-    if (!ColiTestSegBoxEdge(entry->field_0x64, entry->field_0x70)) return;
-    CColiMgr* mgr = &sColiQueryState;
-    u16 idx = query->field_0x02;
-    if (mgr->registeredIdxCount < 0x10) {
-        sScnResourceCategoryList[mgr->registeredIdxCount] = idx;
-        mgr->registeredIdxCount++;
+void CColiMoverState::collectVolumeSegment(CColiVolumeRef* ref) {
+    if (ref->type != 0) return;
+    CColiVolume* volume = &mVolumes[ref->index];
+    u32 flags = volume->idFlags;
+    if (sColiDisabledVolumes[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
+    if (!ColiTestSegmentBox(volume->aabbMax, volume->aabbMin)) return;
+    CColiQueryState* state = &sColiQueryState;
+    u16 idx = ref->index;
+    if (state->volumeCount < 0x10) {
+        sColiVolumeList[state->volumeCount] = idx;
+        state->volumeCount++;
     }
 }
 
-
-// appendQryIdx4 - register the query's collision index when its entry's
-// segment test passes and the index is not already registered.  See the
-// wrapper family comment above for the shared shape.
-void CColiMoverState::appendQryIdx4(CColiQuery* query) {
-    if (query->field_0x00 != 0) return;
-    CColiVolEntry* entry = &this->field_0x40[query->field_0x02];
-    u32 flags = entry->field_0x02;
-    u32* bits = sColiSeenBitTable;
-    if (bits[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
-    if (!ColiTestSegSlab(entry->field_0x64, entry->field_0x70)) return;
-    CColiMgr* mgr = &sColiQueryState;
-    u16 idx = query->field_0x02;
-    if (mgr->registeredIdxCount < 0x10) {
-        sScnResourceCategoryList[mgr->registeredIdxCount] = idx;
-        mgr->registeredIdxCount++;
+void CColiMoverState::collectVolumeRay(CColiVolumeRef* ref) {
+    if (ref->type != 0) return;
+    CColiVolume* volume = &mVolumes[ref->index];
+    u32 flags = volume->idFlags;
+    if (sColiDisabledVolumes[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
+    if (!ColiTestRayBox(volume->aabbMax, volume->aabbMin)) return;
+    CColiQueryState* state = &sColiQueryState;
+    u16 idx = ref->index;
+    if (state->volumeCount < 0x10) {
+        sColiVolumeList[state->volumeCount] = idx;
+        state->volumeCount++;
     }
 }
 
-void CColiMoverState::appendSlabIdx(CColiQuery* query) {
-    if (query->field_0x00 != 0) return;
-    u16 idx = query->field_0x02;
-    u32* bits = sColiSeenBitTable;
-    CColiVolEntry* entry = &this->field_0x40[idx];
-    u16 flags = entry->field_0x02;
+void CColiMoverState::collectVolumeVertical(CColiVolumeRef* ref) {
+    if (ref->type != 0) return;
+    u16 volumeIdx = ref->index;
+    CColiVolume* volume = &mVolumes[volumeIdx];
+    u16 flags = volume->idFlags;
     u32 mask = 1u << (flags & 0x1F);
-    if (bits[(flags >> 5) & 0x7F] & mask) return;
-    if (!Coli_PointInSlab(entry->field_0x64, entry->field_0x70)) return;
-    CColiMgr* mgr = &sColiQueryState;
-    u16 v = query->field_0x02;
-    if (mgr->registeredIdxCount < 0x10) {
-        sScnResourceCategoryList[mgr->registeredIdxCount] = v;
-        mgr->registeredIdxCount++;
+    if (sColiDisabledVolumes[(flags >> 5) & 0x7F] & mask) return;
+    if (!ColiTestVerticalBox(volume->aabbMax, volume->aabbMin)) return;
+    CColiQueryState* state = &sColiQueryState;
+    u16 idx = ref->index;
+    if (state->volumeCount < 0x10) {
+        sColiVolumeList[state->volumeCount] = idx;
+        state->volumeCount++;
     }
 }
 
-// appendBoxIdx - like appendSlabIdx but gated by Coli_PointInBox.
-// name-guess: appendBoxIdx (appendQryIdx/appendSlabIdx family)
-void CColiMoverState::appendBoxIdx(CColiQuery* query) {
-    if (query->field_0x00 != 0) return;
-    u16 idx = query->field_0x02;
-    u32* bits = sColiSeenBitTable;
-    CColiVolEntry* entry = &this->field_0x40[idx];
-    u16 flags = entry->field_0x02;
-    if (bits[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
-    if (!Coli_PointInBox(entry->field_0x64, entry->field_0x70)) return;
-    CColiMgr* mgr = &sColiQueryState;
-    u16 v = query->field_0x02;
-    if (mgr->registeredIdxCount < 0x10) {
-        sScnResourceCategoryList[mgr->registeredIdxCount] = v;
-        mgr->registeredIdxCount++;
+void CColiMoverState::collectVolumeBox(CColiVolumeRef* ref) {
+    if (ref->type != 0) return;
+    u16 volumeIdx = ref->index;
+    CColiVolume* volume = &mVolumes[volumeIdx];
+    u16 flags = volume->idFlags;
+    if (sColiDisabledVolumes[(flags >> 5) & 0x7F] & (1u << (flags & 0x1F))) return;
+    if (!ColiTestBoxBox(volume->aabbMax, volume->aabbMin)) return;
+    CColiQueryState* state = &sColiQueryState;
+    u16 idx = ref->index;
+    if (state->volumeCount < 0x10) {
+        sColiVolumeList[state->volumeCount] = idx;
+        state->volumeCount++;
     }
 }
 
-void CColiMoverState::Coli_Noop_6634(ml::CVec3* pos, ml::CVec3* nrm) {}
+// (name-guess)
+static inline void setHit(ScnColiHit& hit, const ml::CVec3* pos, const ml::CVec3* normal) {
+    hit.pos = *pos;
+    hit.normal = *normal;
+    hit.tri = sColiQueryState.curFace;
+    hit.mtx = sColiQueryState.volumeInv;
+    hit.volumeId = sColiQueryState.volumeId;
+}
 
-// appendScnEntA / appendScnEntB - append a new scene-resource entry to the
-// 32-slot table (sColiHitList): copy the 12-byte header and info block
-// from the arguments and fill the manager-owned fields from sColiQueryState.
-// The leading parameter is unused in the retail body (r3 is immediately
-// reused as scratch for the manager address).
-void CColiMoverState::appendScnEntA(ml::CVec3* head, ml::CVec3* info) {
+void CColiMoverState::ignoreHit(ml::CVec3* pos, ml::CVec3* normal) {}
+
+// Append a hit to the list.
+void CColiMoverState::addHit(ml::CVec3* pos, ml::CVec3* normal) {
     s32 count = sColiHitCount;
     if (count >= 0x20) return;
-    sColiHitList[count].pos = *head;
-    sColiHitList[count].normal = *info;
-    sColiHitList[count].tri = sColiQueryState.curFace;
-    sColiHitList[count].mtx = sColiQueryState.secondMtxPtr;
-    sColiHitList[count].volumeId = sColiQueryState.volumeIndexPlus1;
+    setHit(sColiHitList[count], pos, normal);
     sColiHitCount = count + 1;
 }
 
-// The leading parameter is unused in the retail body (r3 is immediately
-// reused as scratch for the manager address).
-void CColiMoverState::appendScnEntB(ml::CVec3* head, ml::CVec3* info) {
+void CColiMoverState::addHitFront(ml::CVec3* pos, ml::CVec3* normal) {
     s32 count = sColiHitCount;
     if (count >= 0x20) return;
-    sColiHitList[count].pos = *head;
-    sColiHitList[count].normal = *info;
-    sColiHitList[count].tri = sColiQueryState.curFace;
-    sColiHitList[count].mtx = sColiQueryState.secondMtxPtr;
-    sColiHitList[count].volumeId = sColiQueryState.volumeIndexPlus1;
+    setHit(sColiHitList[count], pos, normal);
     sColiHitCount = count + 1;
 }
 
-// regScnHitDist - register a scene-resource hit by distance: when the
-// squared distance from head to the manager's reference position is within
-// the threshold (0xD8) and, when an entry already exists, only if the new
-// distance is smaller than the last registered one, overwrite slot 0 with
-// the head/info blocks and the manager's mover hook + counters.
-void CColiMoverState::regScnHitDist(ml::CVec3* head, ml::CVec3* info) {
-    ml::CVec3 d;
-    nw4r::math::VEC3Sub(d, sColiQueryState.refPos, *head);
-    f32 dist2 = ml::CVec3::dot(d, d);
-    if (sColiQueryState.distThreshold < dist2) {
+// Keep only the hit nearest to refPos.
+void CColiMoverState::keepNearestHit(ml::CVec3* pos, ml::CVec3* normal) {
+    ml::CVec3 diff;
+    nw4r::math::VEC3Sub(diff, sColiQueryState.refPos, *pos);
+    f32 distSq = ml::CVec3::dot(diff, diff);
+    if (sColiQueryState.maxDistSq < distSq) {
         return;
     }
     if (sColiHitCount != 0) {
-        if (sColiQueryState.lastRegisteredDist > dist2) {
-            sColiHitList[0].pos = *head;
-            sColiHitList[0].normal = *info;
-            sColiHitList[0].tri = sColiQueryState.curFace;
-            sColiHitList[0].mtx = sColiQueryState.secondMtxPtr;
-            sColiHitList[0].volumeId = sColiQueryState.volumeIndexPlus1;
-            sColiQueryState.lastRegisteredDist = dist2;
+        if (sColiQueryState.nearestDist > distSq) {
+            setHit(sColiHitList[0], pos, normal);
+            sColiQueryState.nearestDist = distSq;
         }
     } else {
-        sColiHitList[0].pos = *head;
-        sColiHitList[0].normal = *info;
-        sColiHitList[0].tri = sColiQueryState.curFace;
-        sColiHitList[0].mtx = sColiQueryState.secondMtxPtr;
-        sColiHitList[0].volumeId = sColiQueryState.volumeIndexPlus1;
-        sColiQueryState.lastRegisteredDist = dist2;
+        setHit(sColiHitList[0], pos, normal);
+        sColiQueryState.nearestDist = distSq;
     }
     sColiHitCount = 1;
 }
 
-void CColiMoverState::regScnHitVert(ml::CVec3* head, ml::CVec3* info) {
+// Keep only the hit nearest to refPos in height.
+void CColiMoverState::keepNearestHitY(ml::CVec3* pos, ml::CVec3* normal) {
     if (sColiHitCount != 0) {
-        f32 dy = ml::math::abs(sColiQueryState.refPos.y - head->y);
-        if (sColiQueryState.lastRegisteredDist > dy) {
-            sColiHitList[0].pos = *head;
-            sColiHitList[0].normal = *info;
-            sColiHitList[0].tri = sColiQueryState.curFace;
-            sColiHitList[0].mtx = sColiQueryState.secondMtxPtr;
-            sColiHitList[0].volumeId = sColiQueryState.volumeIndexPlus1;
-            sColiQueryState.lastRegisteredDist = dy;
+        f32 dist = ml::math::abs(sColiQueryState.refPos.y - pos->y);
+        if (sColiQueryState.nearestDist > dist) {
+            setHit(sColiHitList[0], pos, normal);
+            sColiQueryState.nearestDist = dist;
         }
     } else {
-        sColiHitList[0].pos = *head;
-        sColiHitList[0].normal = *info;
-        sColiHitList[0].tri = sColiQueryState.curFace;
-        sColiHitList[0].mtx = sColiQueryState.secondMtxPtr;
-        sColiHitList[0].volumeId = sColiQueryState.volumeIndexPlus1;
-        sColiQueryState.lastRegisteredDist = ml::math::abs(sColiQueryState.refPos.y - head->y);
+        setHit(sColiHitList[0], pos, normal);
+        sColiQueryState.nearestDist = ml::math::abs(sColiQueryState.refPos.y - pos->y);
     }
     sColiHitCount = 1;
 }
 
-// Invoke the manager's callback slot with the stored context pointer.
-void CColiMoverState::Coli_InvokeMgrCb_6954(ml::CVec3* pos, ml::CVec3* nrm) {
-    sColiQueryState.callbackFn(pos, nrm, sColiQueryState.vecCount);
+// Pass a polygon to the caller's callback.
+void CColiMoverState::streamPolygon(ml::CVec3* verts, ml::CVec3* normal) {
+    sColiQueryState.streamCb(verts, normal, sColiQueryState.vertCount);
 }
 
-// xformNrmVecCb - transform the two input vectors by the manager's matrix
-// source (0xE8) and embedded matrix (0xF0), then normalise the second result
-// (falling back to ml::CVec3::zero for a null vector) and hand both to the
-// mover callback (member-function pointer at +0xA0).
-void CColiMoverState::xformNrmVecCb(ml::CVec3* in1, ml::CVec3* in2) {
-    ml::CVec3 out1;
-    ml::CVec3 out2;
-    PSMTXMultVec(*sColiQueryState.srcMtxPtr, *in1, out1);
-    PSMTXMultVec(sColiQueryState.embeddedMtx, *in2, out2);
+// Take a hit of a volume or mover back to the world.
+void CColiMoverState::hitToWorld(ml::CVec3* pos, ml::CVec3* normal) {
+    ml::CVec3 worldPos;
+    ml::CVec3 worldNormal;
+    PSMTXMultVec(*sColiQueryState.volumeMtx, *pos, worldPos);
+    PSMTXMultVec(sColiQueryState.volumeRot, *normal, worldNormal);
     f32 zero = 0.0f;
-    f32 len2 = out2.x * out2.x + out2.y * out2.y;
-    len2 = out2.z * out2.z + len2;
+    f32 len2 = worldNormal.x * worldNormal.x + worldNormal.y * worldNormal.y;
+    len2 = worldNormal.z * worldNormal.z + len2;
     if (zero == len2) {
-        out2 = ml::CVec3::zero;
+        worldNormal = ml::CVec3::zero;
     } else {
-        PSVECNormalize(out2, out2);
+        PSVECNormalize(worldNormal, worldNormal);
     }
-    (this->*field_0xA0)(&out1, &out2);
+    (this->*mWorldHitCb)(&worldPos, &worldNormal);
 }
 
-// buildRayTriCb - build the ray-triangle surface: out1 is the anchor
-// transformed by the matrix source (0xE8); p0/p1 are the anchor plus the
-// manager's per-vertex sampled points (0xA4), transformed, and used as the
-// triangle edges.  The cross-product normal is oriented toward the query
-// point transformed by the embedded matrix (0xF0), normalised (falling back
-// to ml::CVec3::zero), and both vectors go to the mover callback (ptmf
-// +0xA0).
-void CColiMoverState::buildRayTriCb(ml::CVec3* in1, ml::CVec3* in2) {
-    ml::CVec3 out1;
-    ml::CVec3 out2;
+// The same for a volume that is scaled unevenly: the normal is computed anew from two
+// vectors in the plane of the face, on the side of the old normal.
+void CColiMoverState::hitToWorldScaled(ml::CVec3* pos, ml::CVec3* normal) {
+    ml::CVec3 worldPos;
+    ml::CVec3 worldNormal;
     ml::CVec3 p0;
     ml::CVec3 p1;
-    PSMTXMultVec(*sColiQueryState.srcMtxPtr, *in1, out1);
-    nw4r::math::VEC3Add(p0, *in1, sColiQueryState.samplePoints[0]);
-    nw4r::math::VEC3Add(p1, *in1, sColiQueryState.samplePoints[1]);
-    PSMTXMultVec(*sColiQueryState.srcMtxPtr, p0, p0);
-    PSMTXMultVec(*sColiQueryState.srcMtxPtr, p1, p1);
-    PSMTXMultVec(sColiQueryState.embeddedMtx, *in2, out2);
-    nw4r::math::VEC3Sub(p0, p0, out1);
-    nw4r::math::VEC3Sub(p1, p1, out1);
+    PSMTXMultVec(*sColiQueryState.volumeMtx, *pos, worldPos);
+    nw4r::math::VEC3Add(p0, *pos, sColiQueryState.edgeNormals[0]);
+    nw4r::math::VEC3Add(p1, *pos, sColiQueryState.edgeNormals[1]);
+    PSMTXMultVec(*sColiQueryState.volumeMtx, p0, p0);
+    PSMTXMultVec(*sColiQueryState.volumeMtx, p1, p1);
+    PSMTXMultVec(sColiQueryState.volumeRot, *normal, worldNormal);
+    nw4r::math::VEC3Sub(p0, p0, worldPos);
+    nw4r::math::VEC3Sub(p1, p1, worldPos);
     PSVECCrossProduct(p0, p1, p0);
-    if (ml::CVec3::dot(p0, out2) < 0.0f) {
+    if (ml::CVec3::dot(p0, worldNormal) < 0.0f) {
         f32 sign = -1.0f;
-        out2 = p0 * sign;
+        worldNormal = p0 * sign;
     } else {
-        out2 = p0;
+        worldNormal = p0;
     }
-    out2.normalizeSub();
-    (this->*field_0xA0)(&out1, &out2);
+    worldNormal.normalizeSub();
+    (this->*mWorldHitCb)(&worldPos, &worldNormal);
 }
 
-// Coli_XformNotifyA_6C48 - normalise `in` against the manager's embedded matrix
-// (falling back to ml::CVec3::zero for a null vector), then ask the object's
-// height gate (ptmf +0xB8) whether the Y component is acceptable. When it is,
-// transform `a` by the matrix source and hand both vectors to the mover
-// callback (ptmf +0xA0).
-void CColiMoverState::Coli_XformNotifyA_6C48(ml::CVec3* a, ml::CVec3* in) {
-    ml::CVec3 out;
-    PSMTXMultVec(sColiQueryState.embeddedMtx, *in, out);
-    out.normalizeSub();
-    if ((this->*field_0xB8)(out.y) == 0) {
-        ml::CVec3 transformed;
-        PSMTXMultVec(*sColiQueryState.srcMtxPtr, *a, transformed);
-        (this->*field_0xA0)(&transformed, &out);
+// hitToWorld, when mRejectCb lets the normal through.
+void CColiMoverState::hitToWorldGated(ml::CVec3* pos, ml::CVec3* normal) {
+    ml::CVec3 worldNormal;
+    PSMTXMultVec(sColiQueryState.volumeRot, *normal, worldNormal);
+    worldNormal.normalizeSub();
+    if ((this->*mRejectCb)(worldNormal.y) == 0) {
+        ml::CVec3 worldPos;
+        PSMTXMultVec(*sColiQueryState.volumeMtx, *pos, worldPos);
+        (this->*mWorldHitCb)(&worldPos, &worldNormal);
     }
 }
 
-// buildRayTriC2 - like buildRayTriCb, but the oriented normal is first
-// passed to the object's height gate (ptmf +0xB8); the mover callback
-// (ptmf +0xA0) only fires when the gate accepts out2.y.
-void CColiMoverState::buildRayTriC2(ml::CVec3* in1, ml::CVec3* in2) {
-    ml::CVec3 out1;
-    ml::CVec3 out2;
+// hitToWorldScaled, when mRejectCb lets the normal through.
+void CColiMoverState::hitToWorldScaledGated(ml::CVec3* pos, ml::CVec3* normal) {
+    ml::CVec3 worldPos;
+    ml::CVec3 worldNormal;
     ml::CVec3 p0;
     ml::CVec3 p1;
-    PSMTXMultVec(*sColiQueryState.srcMtxPtr, *in1, out1);
-    nw4r::math::VEC3Add(p0, *in1, sColiQueryState.samplePoints[0]);
-    nw4r::math::VEC3Add(p1, *in1, sColiQueryState.samplePoints[1]);
-    PSMTXMultVec(*sColiQueryState.srcMtxPtr, p0, p0);
-    PSMTXMultVec(*sColiQueryState.srcMtxPtr, p1, p1);
-    PSMTXMultVec(sColiQueryState.embeddedMtx, *in2, out2);
-    nw4r::math::VEC3Sub(p0, p0, out1);
-    nw4r::math::VEC3Sub(p1, p1, out1);
+    PSMTXMultVec(*sColiQueryState.volumeMtx, *pos, worldPos);
+    nw4r::math::VEC3Add(p0, *pos, sColiQueryState.edgeNormals[0]);
+    nw4r::math::VEC3Add(p1, *pos, sColiQueryState.edgeNormals[1]);
+    PSMTXMultVec(*sColiQueryState.volumeMtx, p0, p0);
+    PSMTXMultVec(*sColiQueryState.volumeMtx, p1, p1);
+    PSMTXMultVec(sColiQueryState.volumeRot, *normal, worldNormal);
+    nw4r::math::VEC3Sub(p0, p0, worldPos);
+    nw4r::math::VEC3Sub(p1, p1, worldPos);
     PSVECCrossProduct(p0, p1, p0);
-    if (ml::CVec3::dot(p0, out2) < 0.0f) {
+    if (ml::CVec3::dot(p0, worldNormal) < 0.0f) {
         f32 sign = -1.0f;
-        out2 = p0 * sign;
+        worldNormal = p0 * sign;
     } else {
-        out2 = p0;
+        worldNormal = p0;
     }
-    out2.normalizeSub();
-    if ((this->*field_0xB8)(out2.y) == 0) {
-        (this->*field_0xA0)(&out1, &out2);
+    worldNormal.normalizeSub();
+    if ((this->*mRejectCb)(worldNormal.y) == 0) {
+        (this->*mWorldHitCb)(&worldPos, &worldNormal);
     }
 }
 
-// Coli_XformNotifyB_6F58 - normalise `in` against the manager's embedded matrix,
-// transform every vector of the `vecs` array by the matrix source in place,
-// then hand the array and the normalised vector to the mover callback
-// (ptmf +0xA0).
-void CColiMoverState::Coli_XformNotifyB_6F58(ml::CVec3* vecs, ml::CVec3* in) {
-    ml::CVec3 out;
-    PSMTXMultVec(sColiQueryState.embeddedMtx, *in, out);
-    out.normalizeSub();
-    for (int i = 0; i < sColiQueryState.vecCount; i++) {
-        PSMTXMultVec(*sColiQueryState.srcMtxPtr, (const Vec*)&vecs[i], (Vec*)&vecs[i]);
+// Take a polygon of a volume or mover back to the world.
+void CColiMoverState::polygonToWorld(ml::CVec3* verts, ml::CVec3* normal) {
+    ml::CVec3 worldNormal;
+    PSMTXMultVec(sColiQueryState.volumeRot, *normal, worldNormal);
+    worldNormal.normalizeSub();
+    for (int i = 0; i < sColiQueryState.vertCount; i++) {
+        PSMTXMultVec(*sColiQueryState.volumeMtx, (const Vec*)&verts[i], (Vec*)&verts[i]);
     }
-    (this->*field_0xA0)(vecs, &out);
+    (this->*mWorldHitCb)(verts, &worldNormal);
 }
 
-u32 CColiMoverState::Coli_IsHeightInRange_7044(f32 y) {
-    u32 r = 0;
-    if (y <= this->field_0x64 && y >= this->field_0x68) r = 1;
-    return r;
+u32 CColiMoverState::isWallNormal(f32 normalY) {
+    u32 reject = 0;
+    if (normalY <= mRejectMaxY && normalY >= mRejectMinY) reject = 1;
+    return reject;
 }
 
-u32 CColiMoverState::Coli_IsUnderCeiling_7074(f32 y) { return y <= this->field_0x64; }
+u32 CColiMoverState::isNotFloorNormal(f32 normalY) { return normalY <= mRejectMaxY; }
 
-// resolveHitFwd - resolve the raycast hit point (offset + dir * t) and test
-// it against the mover's three vertices: store the mover's half-float vertex
-// triple into the manager's point slot and bail out as soon as any vertex
-// is within the acceptance radius; otherwise hand the hit point and sampled
-// normal to the object's mover callback (ptmf +0x94).
-void CColiMoverState::resolveHitFwd() {
+// The segment crosses the plane of the face: a hit when the point is inside the three
+// edges.
+void CColiMoverState::finishSegmentHit() {
     ml::CVec3 pos;
     ml::CVec3 d;
-    pos.set(sColiQueryState.rayOrigin.x + sColiQueryState.rayDir.x * sColiQueryState.rayT,
-            sColiQueryState.rayOrigin.y + sColiQueryState.rayDir.y * sColiQueryState.rayT,
-            sColiQueryState.rayOrigin.z + sColiQueryState.rayDir.z * sColiQueryState.rayT);
-    s16 (*table)[3][3] = this->field_0x20;
-    s16 (*tri)[3] = table[sColiQueryState.curFace->edgeIdx];
+    pos.set(sColiQueryState.rayOrigin.x + sColiQueryState.rayDir.x * sColiQueryState.hitT,
+            sColiQueryState.rayOrigin.y + sColiQueryState.rayDir.y * sColiQueryState.hitT,
+            sColiQueryState.rayOrigin.z + sColiQueryState.rayDir.z * sColiQueryState.hitT);
+    s16 (*table)[3][3] = mEdgeNormals;
+    s16 (*normals)[3] = table[sColiQueryState.curFace->edgeIdx];
     for (int i = 0; i < 3; i++) {
-        // Mover pointer re-read inside the loop: the global may change.
-        const ml::CVec3* e =
-            &this->field_0x18[sColiQueryState.curFace->vertIdx[i]];
-        nw4r::math::VEC3Sub(d, pos, *e);
-        OSs16tof32(&tri[i][0], &sColiQueryState.samplePoints[i].x);
-        OSs16tof32(&tri[i][1], &sColiQueryState.samplePoints[i].y);
-        OSs16tof32(&tri[i][2], &sColiQueryState.samplePoints[i].z);
-        if (ml::CVec3::dot(d, sColiQueryState.samplePoints[i]) <= -0.0001f) return;
+        const ml::CVec3* vert = &mVerts[sColiQueryState.curFace->vertIdx[i]];
+        nw4r::math::VEC3Sub(d, pos, *vert);
+        OSs16tof32(&normals[i][0], &sColiQueryState.edgeNormals[i].x);
+        OSs16tof32(&normals[i][1], &sColiQueryState.edgeNormals[i].y);
+        OSs16tof32(&normals[i][2], &sColiQueryState.edgeNormals[i].z);
+        if (ml::CVec3::dot(d, sColiQueryState.edgeNormals[i]) <= -0.0001f) return;
     }
-    (this->*field_0x94)(&pos, &sColiQueryState.sampledNormal);
+    (this->*mHitCb)(&pos, &sColiQueryState.faceNormal);
 }
 
-// resolveHitBwd - resolve the hit point (offset - normal * t) and test it
-// against the mover's three vertices: the vertex sample triples are stored
-// into the manager's point slot and the loop breaks as soon as any vertex is
-// within the acceptance radius.  When a vertex is too close, the closest
-// point on the polygon edge (j, j+1) is found by projection and, when the
-// offset is within the squared acceptance radius, the scene-resource bit is
-// set and the mover callback (ptmf +0x94) is invoked with the closest point
-// and the sampled normal.  When all three vertices pass, the callback gets
-// the raw hit point.
-void CColiMoverState::resolveHitBwd() {
+// The sphere reaches the plane of the face: the hit is the foot of its centre when that is
+// inside the three edges, else the nearest point of an edge within the radius.
+void CColiMoverState::finishSphereHit() {
     ml::CVec3 d[3];
     ml::CVec3 pos;
-    const nw4r::math::VEC3* v[4];
-    pos.set(sColiQueryState.rayOrigin.x - sColiQueryState.sampledNormal.x * sColiQueryState.rayT,
-            sColiQueryState.rayOrigin.y - sColiQueryState.sampledNormal.y * sColiQueryState.rayT,
-            sColiQueryState.rayOrigin.z - sColiQueryState.sampledNormal.z * sColiQueryState.rayT);
+    const nw4r::math::VEC3* verts[4];
+    pos.set(sColiQueryState.rayOrigin.x - sColiQueryState.faceNormal.x * sColiQueryState.hitT,
+            sColiQueryState.rayOrigin.y - sColiQueryState.faceNormal.y * sColiQueryState.hitT,
+            sColiQueryState.rayOrigin.z - sColiQueryState.faceNormal.z * sColiQueryState.hitT);
     int i;
     for (i = 0; i < 3; i++) {
-        v[i] = field_0x18[sColiQueryState.curFace->vertIdx[i]];
-        nw4r::math::VEC3Sub((nw4r::math::VEC3*)&d[i], pos, v[i]);
+        verts[i] = mVerts[sColiQueryState.curFace->vertIdx[i]];
+        nw4r::math::VEC3Sub((nw4r::math::VEC3*)&d[i], pos, verts[i]);
     }
-    s16 (*table)[3][3] = this->field_0x20;
-    s16 (*tri)[3] = table[sColiQueryState.curFace->edgeIdx];
+    s16 (*table)[3][3] = mEdgeNormals;
+    s16 (*normals)[3] = table[sColiQueryState.curFace->edgeIdx];
     for (i = 0; i < 3; i++) {
-        OSs16tof32(&tri[i][0], &sColiQueryState.samplePoints[i].x);
-        OSs16tof32(&tri[i][1], &sColiQueryState.samplePoints[i].y);
-        OSs16tof32(&tri[i][2], &sColiQueryState.samplePoints[i].z);
-        if (ml::CVec3::dot(d[i], sColiQueryState.samplePoints[i]) <= -1e-05f) break;
+        OSs16tof32(&normals[i][0], &sColiQueryState.edgeNormals[i].x);
+        OSs16tof32(&normals[i][1], &sColiQueryState.edgeNormals[i].y);
+        OSs16tof32(&normals[i][2], &sColiQueryState.edgeNormals[i].z);
+        if (ml::CVec3::dot(d[i], sColiQueryState.edgeNormals[i]) <= -1e-05f) break;
     }
     if (i != 3) {
-        // Outside an edge: clamp the hit onto the nearest edge and accept it
-        // when it lies within the acceptance radius of the ray origin.
-        v[3] = v[0];
+        verts[3] = verts[0];
         for (int j = 0; j < 3; j++) {
-            const nw4r::math::VEC3** edge = &v[j];
+            const nw4r::math::VEC3** edge = &verts[j];
             nw4r::math::VEC3Sub(pos, edge[1], edge[0]);
             f32 len = ml::CVec3::dot(pos, pos);
             f32 t = ml::CVec3::dot(pos, d[j]) / len;
             if (0.0f > t) t = 0.0f;
             if (1.0f < t) t = 1.0f;
             nw4r::math::VEC3Scale(pos, pos, t);
-            nw4r::math::VEC3Add(pos, v[j], pos);
+            nw4r::math::VEC3Add(pos, verts[j], pos);
             ml::CVec3 diff;
             nw4r::math::VEC3Sub(diff, sColiQueryState.rayOrigin, pos);
-            if (ml::CVec3::dot(diff, diff) < sColiQueryState.acceptanceRadiusSq) {
-                sColiHitMask |= 1u << sColiHitCount;
-                (this->*field_0x94)(&pos, &sColiQueryState.sampledNormal);
+            if (ml::CVec3::dot(diff, diff) < sColiQueryState.radiusSq) {
+                sColiEdgeHitMask |= 1u << sColiHitCount;
+                (this->*mHitCb)(&pos, &sColiQueryState.faceNormal);
                 return;
             }
         }
     } else {
-        (this->*field_0x94)(&pos, &sColiQueryState.sampledNormal);
+        (this->*mHitCb)(&pos, &sColiQueryState.faceNormal);
     }
 }
 
-// 16-byte raycast entry
-struct CColiEntry16 {
-    f32 field_0x00;  // 0x00 - plane offset
-    u16 field_0x04;  // 0x04
-    u16 field_0x06;  // 0x06 - second segment vertex index (field_0x50)
-    u16 field_0x08;  // 0x08
-    u16 field_0x0A;  // 0x0A - third segment vertex index (field_0x50)
-    u16 field_0x0C;  // 0x0C - matrix record index (field_0x58)
-    u16 field_0x0E;  // 0x0E - ray origin vertex index (field_0x54)
+// Quad that blocks the sight (chunk 0x11).
+struct CColiQuad {
+    f32 planeDist;   // 0x00
+    u16 vertIdx[4];  // 0x04
+    u16 edgeIdx;     // 0x0C
+    u16 normalIdx;   // 0x0E
 };
 
-// 48-byte matrix record: four direction vectors (0x30-byte stride table).
-struct CColiMtx4 {
+// Normals of the four edges of a quad: the first two edges meet at its second corner, the
+// others at its last one.
+struct CColiQuadEdges {
     nw4r::math::VEC3 v[4];
 };
 
-// installRayTables - relocate the raycast object's table pointers from a base
-// record whose first words are byte-offsets into the record itself.
-
-void CColiMoverState::installRayTables(ColiRayChunk* chunk) {
+void CColiMoverState::setRayTables(ColiRayChunk* chunk) {
     u8* data = (u8*)chunk;
-    this->field_0x50 = (nw4r::math::VEC3*)(data + chunk->segVertsOffset);
-    this->field_0x54 = (ml::CVec3*)(data + chunk->rayVertsOffset);
-    this->field_0x58 = (CColiMtx4*)(data + chunk->matricesOffset);
-    this->field_0x5C = (CColiEntry16*)(data + chunk->entriesOffset);
-    this->field_0x74 = chunk->seenBitBase;
-    setBvh((ColiNode*)(data + chunk->bvhNodesOffset), (u16*)(data + chunk->bvhIndicesOffset));
+    mQuadVerts = (nw4r::math::VEC3*)(data + chunk->vertsOffset);
+    mQuadNormals = (ml::CVec3*)(data + chunk->normalsOffset);
+    mQuadEdges = (CColiQuadEdges*)(data + chunk->edgesOffset);
+    mQuads = (CColiQuad*)(data + chunk->quadsOffset);
+    mQuadCount = chunk->quadCount;
+    setBvh((ColiBvhNode*)(data + chunk->bvhNodesOffset), (u16*)(data + chunk->bvhIndicesOffset));
 }
 
-// allocMoverTbl - (re)allocate the mover-state entry table: free the old
-// allocation, allocate count * 0xE0 bytes, then fill each entry from the
-// 0x3C-byte input records (matrix copy, inverse, previous-matrix copies,
-// AABB = translation +/- half-extent).
-void CColiMoverState::allocMoverTbl(CColiInEntry* input, int count) {
-    this->field_0x44 = input;
-    this->field_0x78 = count;
+// Create the movers at their start matrices.
+void CColiMoverState::setMovers(CColiMoverDef* defs, int count) {
+    mMoverDefs = defs;
+    mMoverCount = count;
     if (count == 0) return;
-    if (this->field_0x60 != 0) {
-        mtl::MemManager::deallocate(this->field_0x60);
-        this->field_0x60 = 0;
+    if (mMovers != 0) {
+        mtl::MemManager::deallocate(mMovers);
+        mMovers = 0;
     }
-    this->field_0x60 = (CColiOutEntry*)mtl::MemManager::allocate_head(
-        mtl::MemManager::getHandleMEM1(), count * sizeof(CColiOutEntry), 0x20);
-    for (int i = 0; i < count; i++, input++) {
-        this->field_0x60[i].mtx.m[0][0] = input->m[0];
-        this->field_0x60[i].mtx.m[0][1] = input->m[1];
-        this->field_0x60[i].mtx.m[0][2] = input->m[2];
-        this->field_0x60[i].mtx.m[0][3] = input->m[3];
-        this->field_0x60[i].mtx.m[1][0] = input->m[4];
-        this->field_0x60[i].mtx.m[1][1] = input->m[5];
-        this->field_0x60[i].mtx.m[1][2] = input->m[6];
-        this->field_0x60[i].mtx.m[1][3] = input->m[7];
-        this->field_0x60[i].mtx.m[2][0] = input->m[8];
-        this->field_0x60[i].mtx.m[2][1] = input->m[9];
-        this->field_0x60[i].mtx.m[2][2] = input->m[10];
-        this->field_0x60[i].mtx.m[2][3] = input->m[11];
-        PSMTXInverse(this->field_0x60[i].mtx.m, this->field_0x60[i].inv.m);
-        this->field_0x60[i].savedMtx = this->field_0x60[i].mtx;
-        this->field_0x60[i].savedInv = this->field_0x60[i].inv;
-        this->field_0x60[i].field_0x04 = 0.0f;
-        this->field_0x60[i].aabbMax.set(input->m[3] + input->field_0x38, input->m[7] + input->field_0x38,
-                                        input->m[11] + input->field_0x38);
-        this->field_0x60[i].aabbMin.set(input->m[3] - input->field_0x38, input->m[7] - input->field_0x38,
-                                        input->m[11] - input->field_0x38);
-        this->field_0x60[i].field_0x00 = 0;
+    mMovers = (CColiMover*)mtl::MemManager::allocate_head(
+        mtl::MemManager::getHandleMEM1(), count * sizeof(CColiMover), 0x20);
+    for (int i = 0; i < count; i++, defs++) {
+        mMovers[i].mtx.m[0][0] = defs->m[0];
+        mMovers[i].mtx.m[0][1] = defs->m[1];
+        mMovers[i].mtx.m[0][2] = defs->m[2];
+        mMovers[i].mtx.m[0][3] = defs->m[3];
+        mMovers[i].mtx.m[1][0] = defs->m[4];
+        mMovers[i].mtx.m[1][1] = defs->m[5];
+        mMovers[i].mtx.m[1][2] = defs->m[6];
+        mMovers[i].mtx.m[1][3] = defs->m[7];
+        mMovers[i].mtx.m[2][0] = defs->m[8];
+        mMovers[i].mtx.m[2][1] = defs->m[9];
+        mMovers[i].mtx.m[2][2] = defs->m[10];
+        mMovers[i].mtx.m[2][3] = defs->m[11];
+        PSMTXInverse(mMovers[i].mtx.m, mMovers[i].inv.m);
+        mMovers[i].savedMtx = mMovers[i].mtx;
+        mMovers[i].savedInv = mMovers[i].inv;
+        mMovers[i].field_0x04 = 0.0f;
+        mMovers[i].aabbMax.set(defs->m[3] + defs->radius, defs->m[7] + defs->radius,
+                                        defs->m[11] + defs->radius);
+        mMovers[i].aabbMin.set(defs->m[3] - defs->radius, defs->m[7] - defs->radius,
+                                        defs->m[11] - defs->radius);
+        mMovers[i].flags = 0;
     }
 }
 
-// initColiMover - initialise the mover-state object: zero the counters, copy
-// the 9-word default configuration table, reset the shared manager
-// (identity matrix, active flag, seen-bit window) and free the previous
-// allocation.
 void CColiMoverState::initColiMover() {
-    this->mFile = 0;
-    this->field_0x18 = 0;
-    this->field_0x1C = 0;
-    this->field_0x20 = 0;
-    this->field_0x28 = 0;
-    this->field_0x2C = 0;
-    this->field_0x30 = 0;
-    this->field_0x38 = 0;
-    this->field_0x3C = 0;
-    this->field_0x40 = 0;
-    this->field_0x44 = 0;
-    this->field_0x6C = 0;
-    this->field_0x70 = 0;
-    this->field_0x78 = 0;
-    this->field_0x7C = &CColiMoverState::Coli_Noop_5B34;
-    this->field_0x88 = &CColiMoverState::Coli_Noop_61F8;
-    this->field_0x94 = &CColiMoverState::Coli_Noop_6634;
-    this->field_0x5C = 0;
-    this->reset();
-    PSMTXIdentity(sColiQueryState.embeddedMtx);
-    sColiQueryState.linkedMatrixFlag = 1;
-    memset(sColiSeenBitTable, 0, 0x28);
-    if (this->field_0x60 != 0) {
-        mtl::MemManager::deallocate(this->field_0x60);
-        this->field_0x60 = 0;
+    mFile = 0;
+    mVerts = 0;
+    mNormals = 0;
+    mEdgeNormals = 0;
+    mCategoryFlags = 0;
+    mStaticFaces = 0;
+    mFaces = 0;
+    mMeshes = 0;
+    mVolumeRefs = 0;
+    mVolumes = 0;
+    mMoverDefs = 0;
+    mFaceCount = 0;
+    mVolumeRefCount = 0;
+    mMoverCount = 0;
+    mFaceCb = &CColiMoverState::ignoreFace;
+    mVolumeRefCb = &CColiMoverState::ignoreVolumeRef;
+    mHitCb = &CColiMoverState::ignoreHit;
+    mQuads = 0;
+    reset();
+    PSMTXIdentity(sColiQueryState.volumeRot);
+    sColiQueryState.useStaticFaces = 1;
+    memset(sColiDisabledVolumes, 0, sizeof(sColiDisabledVolumes));
+    if (mMovers != 0) {
+        mtl::MemManager::deallocate(mMovers);
+        mMovers = 0;
     }
 }
 
-// Coli_DispatchRegCb_791C: forward the entry pointer + value to the +0xAC register
-// callback member pointer (MWCC lowers the call to `addi r12,self,0xAC; bl
-// __ptmf_scall` with the args passed through untouched).
-void CColiMoverState::DispatchRegCb(u16* entry, u16 value) {
-    (this->*this->field_0xAC)(entry, value);
+void CColiMoverState::dispatchFaces(u16* list, u16 count) {
+    (this->*mFaceListCb)(list, count);
 }
 
-// regSeenListCb - register every index of the u16 list: set the index's bit
-// in the shared bit-table (base held in spColiSeenBits) and, when the
-// entry's category passes the manager's filter flags, invoke the register
-// callback (member-function pointer at +0x7C).
-void CColiMoverState::regSeenListCb(u16* list, int count) {
+// Test the faces of a leaf that were not visited yet and have no excluded flag.
+void CColiMoverState::visitFaces(u16* list, int count) {
     for (int i = 0; i < count; i++, list++) {
-        if (spColiSeenBits[*list >> 5] & (1u << (*list & 0x1F))) continue;
-        spColiSeenBits[*list >> 5] |= 1u << (*list & 0x1F);
-        CColiFace* tri = &this->field_0x30[*list];
-        if (sColiQueryState.excludeFilterFlags & this->field_0x28[tri->category]) continue;
-        (this->*field_0x7C)(tri);
+        if (spColiVisitedFaces[*list >> 5] & (1u << (*list & 0x1F))) continue;
+        spColiVisitedFaces[*list >> 5] |= 1u << (*list & 0x1F);
+        CColiFace* face = &mFaces[*list];
+        if (sColiQueryState.excludeFilterFlags & mCategoryFlags[face->category]) continue;
+        (this->*mFaceCb)(face);
     }
 }
 
-// regSeenListC2 - like regSeenListCb, but the entry's category value must
-// also pass the manager's second acceptance flag (0x12C) before the register
-// callback fires.
-void CColiMoverState::regSeenListC2(u16* list, int count) {
+// The same, for faces that also have one of the included flags.
+void CColiMoverState::visitFacesIncluded(u16* list, int count) {
     for (int i = 0; i < count; i++, list++) {
         u16 idx = *list;
-        if (spColiSeenBits[idx >> 5] & (1u << (idx & 0x1F))) continue;
-        spColiSeenBits[idx >> 5] |= 1u << (idx & 0x1F);
-        CColiFace* tri = &this->field_0x30[*list];
-        u32 v = this->field_0x28[tri->category];
-        if (sColiQueryState.excludeFilterFlags & v) continue;
-        if ((sColiQueryState.includeFilterFlags & v) == 0) continue;
-        (this->*field_0x7C)(tri);
+        if (spColiVisitedFaces[idx >> 5] & (1u << (idx & 0x1F))) continue;
+        spColiVisitedFaces[idx >> 5] |= 1u << (idx & 0x1F);
+        CColiFace* face = &mFaces[*list];
+        u32 flags = mCategoryFlags[face->category];
+        if (sColiQueryState.excludeFilterFlags & flags) continue;
+        if ((sColiQueryState.includeFilterFlags & flags) == 0) continue;
+        (this->*mFaceCb)(face);
     }
 }
 
-void CColiMoverState::Coli_Noop_7AC8(u16* list, int count) {}
+void CColiMoverState::ignoreFaces(u16* list, int count) {}
 
-
-// setSeenBitLst - reserve the seen-bit for every index in `list` (bit index
-// is the entry index plus the object's bit-array offset; spColiSeenBits
-// holds the base pointer of the shared bit array) and invoke the dispatch
-// callback for each newly reserved entry.
-void CColiMoverState::setSeenBitLst(u16* list, int count) {
+// Collect the volumes of a leaf. Their visited bits follow those of the faces.
+void CColiMoverState::visitVolumeRefs(u16* list, int count) {
     for (int i = 0; i < count; i++, list++) {
-        int n = *list + this->field_0x6C;
-        if ((spColiSeenBits[n >> 5] & (1u << (n & 0x1F))) == 0) {
-            spColiSeenBits[n >> 5] |= (1u << (n & 0x1F));
-            (this->*(this->field_0x88))(&this->field_0x3C[*list]);
+        int n = *list + mFaceCount;
+        if ((spColiVisitedFaces[n >> 5] & (1u << (n & 0x1F))) == 0) {
+            spColiVisitedFaces[n >> 5] |= (1u << (n & 0x1F));
+            (this->*mVolumeRefCb)(&mVolumeRefs[*list]);
         }
     }
 }
 
-// rayBoxHitTest - raycast against a box: reserve the entry's seen-bit,
-// intersect the ray (manager offset 0x00 / direction 0x0C) with the entry's
-// plane and vertex, and accept when the hit point passes the four
-// plane-distance tests of the two segments (t in [0, 0x8066AED4]).
-bool CColiMoverState::rayBoxHitTest(u16* list, int count) {
+// Segment against the sight quads of a leaf.
+bool CColiMoverState::testQuads(u16* list, int count) {
     for (int i = 0; i < count; i++, list++) {
-        if (spColiZeroWindow[*list >> 5] & (1u << (*list & 0x1F))) continue;
-        spColiZeroWindow[*list >> 5] |= 1u << (*list & 0x1F);
-        CColiEntry16* entry = &this->field_0x5C[*list];
-        const ml::CVec3& normal = this->field_0x54[entry->field_0x0E];
+        if (spColiVisitedQuads[*list >> 5] & (1u << (*list & 0x1F))) continue;
+        spColiVisitedQuads[*list >> 5] |= 1u << (*list & 0x1F);
+        CColiQuad* quad = &mQuads[*list];
+        const ml::CVec3& normal = mQuadNormals[quad->normalIdx];
         f32 denom = ml::CVec3::dot(normal, sColiQueryState.rayDir);
         if (!denom) continue;
-        f32 t = (entry->field_0x00 - ml::CVec3::dot(normal, sColiQueryState.rayOrigin)) / denom;
+        f32 t = (quad->planeDist - ml::CVec3::dot(normal, sColiQueryState.rayOrigin)) / denom;
         if (!(t >= 0.0f)) continue;
         if (!(t <= 1.0f)) continue;
         ml::CVec3 hit;
         hit.set(sColiQueryState.rayOrigin.x + sColiQueryState.rayDir.x * t,
                 sColiQueryState.rayOrigin.y + sColiQueryState.rayDir.y * t,
                 sColiQueryState.rayOrigin.z + sColiQueryState.rayDir.z * t);
-        CColiMtx4* edges = &this->field_0x58[entry->field_0x0C];
+        CColiQuadEdges* edges = &mQuadEdges[quad->edgeIdx];
         ml::CVec3 d;
-        nw4r::math::VEC3Sub(d, hit, &this->field_0x50[entry->field_0x06]);
+        nw4r::math::VEC3Sub(d, hit, &mQuadVerts[quad->vertIdx[1]]);
         if (nw4r::math::VEC3Dot(d, &edges->v[0]) <= -1e-05f) continue;
         if (nw4r::math::VEC3Dot(d, &edges->v[1]) <= -1e-05f) continue;
-        nw4r::math::VEC3Sub(d, hit, &this->field_0x50[entry->field_0x0A]);
+        nw4r::math::VEC3Sub(d, hit, &mQuadVerts[quad->vertIdx[3]]);
         if (nw4r::math::VEC3Dot(d, &edges->v[2]) <= -1e-05f) continue;
         if (nw4r::math::VEC3Dot(d, &edges->v[3]) <= -1e-05f) continue;
         return true;
@@ -824,101 +671,85 @@ bool CColiMoverState::rayBoxHitTest(u16* list, int count) {
     return false;
 }
 
-void CColiMoverState::clrSeenBitTbl(int bit_index) {
-    if (bit_index > 0x140) bit_index = 0x140;
-    int word_idx = bit_index >> 5;
-    int bit_off = bit_index & 0x1F;
-    int mask = 1 << bit_off;
-    int* bits = (int*)&sColiSeenBitTable;
-    bits[word_idx] &= ~mask;
+void CColiMoverState::enableVolume(int id) {
+    if (id > 0x140) id = 0x140;
+    int word = id >> 5;
+    int bit = id & 0x1F;
+    int mask = 1 << bit;
+    int* bits = (int*)&sColiDisabledVolumes;
+    bits[word] &= ~mask;
 }
 
-// setSeenBitTbl - reserve a bit in the shared seen-bit table for the given
-// absolute index, clamping the index up to the first word boundary (320).
-// Setter twin of clrSeenBitTbl.
-void CColiMoverState::setSeenBitTbl(int idx) {
-    if (idx > 320) {
-        idx = 320;
+void CColiMoverState::disableVolume(int id) {
+    if (id > 320) {
+        id = 320;
     }
-    u32* bits = sColiSeenBitTable;
-    bits[idx >> 5] |= 1u << (idx & 0x1F);
+    u32* bits = sColiDisabledVolumes;
+    bits[id >> 5] |= 1u << (id & 0x1F);
 }
 
-// updateMoverSt - update one mover-state entry: save the current matrix and
-// inverse into the previous slots, install the new 48-byte matrix block,
-// recompute the inverse, then expand the AABB to cover the movement between
-// the previous and new translations plus/minus the entry half-extent.
-void CColiMoverState::updateMoverSt(int idx, const CColiMtx* data) {
-    if (this->field_0x78 == 0) return;
-    CColiOutEntry* out = &this->field_0x60[idx];
-    CColiInEntry* in = &this->field_0x44[idx];
-    out->field_0x00 |= 2;
-    out->savedMtx = out->mtx;
-    out->savedInv = out->inv;
-    out->mtx = *data;
-    PSMTXInverse(out->mtx.m, out->inv.m);
-    if (out->savedMtx.m[0][3] > out->mtx.m[0][3]) {
-        out->aabbMax.x = out->savedMtx.m[0][3] + in->field_0x38;
-        out->aabbMin.x = out->mtx.m[0][3] - in->field_0x38;
+// Move a mover. Its bounds cover the way from the old place to the new one.
+void CColiMoverState::setMoverMatrix(int index, const CColiMtx* mtx) {
+    if (mMoverCount == 0) return;
+    CColiMover* mover = &mMovers[index];
+    CColiMoverDef* def = &mMoverDefs[index];
+    mover->flags |= 2;
+    mover->savedMtx = mover->mtx;
+    mover->savedInv = mover->inv;
+    mover->mtx = *mtx;
+    PSMTXInverse(mover->mtx.m, mover->inv.m);
+    if (mover->savedMtx.m[0][3] > mover->mtx.m[0][3]) {
+        mover->aabbMax.x = mover->savedMtx.m[0][3] + def->radius;
+        mover->aabbMin.x = mover->mtx.m[0][3] - def->radius;
     } else {
-        out->aabbMax.x = out->mtx.m[0][3] + in->field_0x38;
-        out->aabbMin.x = out->savedMtx.m[0][3] - in->field_0x38;
+        mover->aabbMax.x = mover->mtx.m[0][3] + def->radius;
+        mover->aabbMin.x = mover->savedMtx.m[0][3] - def->radius;
     }
-    if (out->savedMtx.m[1][3] > out->mtx.m[1][3]) {
-        out->aabbMax.y = out->savedMtx.m[1][3] + in->field_0x38;
-        out->aabbMin.y = out->mtx.m[1][3] - in->field_0x38;
+    if (mover->savedMtx.m[1][3] > mover->mtx.m[1][3]) {
+        mover->aabbMax.y = mover->savedMtx.m[1][3] + def->radius;
+        mover->aabbMin.y = mover->mtx.m[1][3] - def->radius;
     } else {
-        out->aabbMax.y = out->mtx.m[1][3] + in->field_0x38;
-        out->aabbMin.y = out->savedMtx.m[1][3] - in->field_0x38;
+        mover->aabbMax.y = mover->mtx.m[1][3] + def->radius;
+        mover->aabbMin.y = mover->savedMtx.m[1][3] - def->radius;
     }
-    if (out->savedMtx.m[2][3] > out->mtx.m[2][3]) {
-        out->aabbMax.z = out->savedMtx.m[2][3] + in->field_0x38;
-        out->aabbMin.z = out->mtx.m[2][3] - in->field_0x38;
+    if (mover->savedMtx.m[2][3] > mover->mtx.m[2][3]) {
+        mover->aabbMax.z = mover->savedMtx.m[2][3] + def->radius;
+        mover->aabbMin.z = mover->mtx.m[2][3] - def->radius;
     } else {
-        out->aabbMax.z = out->mtx.m[2][3] + in->field_0x38;
-        out->aabbMin.z = out->savedMtx.m[2][3] - in->field_0x38;
+        mover->aabbMax.z = mover->mtx.m[2][3] + def->radius;
+        mover->aabbMin.z = mover->savedMtx.m[2][3] - def->radius;
     }
 }
 
-// Coli_ClearOutFlag_8078: when the mover state is active, align the entry's flag word
-// to 4 and store the pooled float constant at +4.
-void CColiMoverState::clearOutFlag(int idx) {
-    if (this->field_0x78 == 0) {
+void CColiMoverState::clearMoverMoved(int index) {
+    if (mMoverCount == 0) {
         return;
     }
-    CColiOutEntry* e = &this->field_0x60[idx];
-    e->field_0x00 = DECOMP_PPC_RLWINM(e->field_0x00, 0, 31, 29);
-    e->field_0x04 = 0.0f;
+    CColiMover* mover = &mMovers[index];
+    mover->flags &= ~2;
+    mover->field_0x04 = 0.0f;
 }
 
-// Coli_GetOutMatrix_80A4: when the mover state is active (field_0x78), return a
-// pointer to the mover-state entry's matrix at +8 (0xE0 stride); else null.
-CColiMtx* CColiMoverState::getOutMatrix(int idx) {
-    if (this->field_0x78 != 0) {
-        return &this->field_0x60[idx].mtx;
+CColiMtx* CColiMoverState::getMoverMatrix(int index) {
+    if (mMoverCount != 0) {
+        return &mMovers[index].mtx;
     }
     return 0;
 }
 
-// getMoverEntry - find the mover-state input entry whose id word (+0x02)
-// equals idx; returns its index or 0 when none/count is zero.
-int CColiMoverState::getMoverEntry(int idx) {
-    if (this->field_0x78 != 0) {
-        int n = this->field_0x78;
-        const CColiInEntry* e = this->field_0x44;
-        for (int i = 0; i < n; i++, e++) {
-            if (e->field_0x02 == idx) return i;
+// Index of the mover with this id, 0 when there is none.
+int CColiMoverState::findMover(int id) {
+    if (mMoverCount != 0) {
+        int count = mMoverCount;
+        const CColiMoverDef* def = mMoverDefs;
+        for (int i = 0; i < count; i++, def++) {
+            if (def->id == id) return i;
         }
     }
     return 0;
 }
 
-// makeObbPlanes - build the six OBB plane definitions from a rotation
-// matrix and the manager's reference point: the three unit axes are
-// transformed by the matrix (normal transform), normalised (falling back to
-// ml::CVec3::zero for null axes), then stored as the plane normals at
-// 0x3C/0x48/0x54/0x60/0x6C/0x78 (+/- each axis, flipped by 0x8066AED8) with
-// the plane offsets at 0x84..0x98 computed as (center +/- axis*scale).axis.
+// Planes of a box: the axes of the matrix, facing in. A null axis stays null.
 void CColiMoverState::makeObbPlanes(const ml::CVec3 center, const ml::CMat34& mtx, f32 scaleY, f32 scaleX, f32 scaleZ) {
     ml::CVec3 axisY(0.0f, -1.0f, 0.0f);
     ml::CVec3 axisX(-1.0f, 0.0f, 0.0f);
@@ -958,451 +789,361 @@ void CColiMoverState::makeObbPlanes(const ml::CVec3 center, const ml::CMat34& mt
     sColiQueryState.obbPlaneOffsets[4] = p.dot(sColiQueryState.obbPlaneNormals[4]);
 }
 
-// regColiVolume - register a collision volume: reject when its bit is
-// already set in the seen table or when its AABB overlaps the manager's
-// AABB; otherwise invalidate the seen-bit window, copy the volume's 3x3
-// rotation into the manager's embedded matrix and update the hook pointers.
-u32 CColiMoverState::regColiVolume(CColiOutEntry* vol, CColiInEntry* in, u32 idx) {
-    u16 flags = in->field_0x02;
-    u32* bits = (u32*)&sColiSeenBitTable;
+u32 CColiMoverState::beginMover(CColiMover* mover, CColiMoverDef* def, u32 index) {
+    u16 flags = def->id;
+    u32* bits = (u32*)&sColiDisabledVolumes;
     if (bits[flags >> 5] & (1u << (flags & 0x1F))) return 0;
-    if (vol->aabbMin.x > sColiQueryState.aabbMax.x) return 0;
-    if (vol->aabbMax.x < sColiQueryState.aabbMin.x) return 0;
-    if (vol->aabbMin.z > sColiQueryState.aabbMax.z) return 0;
-    if (vol->aabbMax.z < sColiQueryState.aabbMin.z) return 0;
-    if (vol->aabbMin.y > sColiQueryState.aabbMax.y) return 0;
-    if (vol->aabbMax.y < sColiQueryState.aabbMin.y) return 0;
-    CColiEntry12* entry = &this->field_0x38[in->field_0x00];
-    DCZeroRange(spColiSeenBits, ((entry->field_0x02 >> 5) + 1) * 4);
-    sColiQueryState.embeddedMtx[0][0] = vol->mtx.m[0][0];
-    sColiQueryState.embeddedMtx[0][1] = vol->mtx.m[0][1];
-    sColiQueryState.embeddedMtx[0][2] = vol->mtx.m[0][2];
-    sColiQueryState.embeddedMtx[1][0] = vol->mtx.m[1][0];
-    sColiQueryState.embeddedMtx[1][1] = vol->mtx.m[1][1];
-    sColiQueryState.embeddedMtx[1][2] = vol->mtx.m[1][2];
-    sColiQueryState.embeddedMtx[2][0] = vol->mtx.m[2][0];
-    sColiQueryState.embeddedMtx[2][1] = vol->mtx.m[2][1];
-    sColiQueryState.embeddedMtx[2][2] = vol->mtx.m[2][2];
-    this->field_0x30 = this->getFaces(&this->field_0x38[in->field_0x00]);
-    sColiQueryState.srcMtxPtr = &vol->mtx.m;
-    sColiQueryState.secondMtxPtr = vol->inv.m;
-    sColiQueryState.volumeIndexPlus1 = idx + 1;
+    if (mover->aabbMin.x > sColiQueryState.aabbMax.x) return 0;
+    if (mover->aabbMax.x < sColiQueryState.aabbMin.x) return 0;
+    if (mover->aabbMin.z > sColiQueryState.aabbMax.z) return 0;
+    if (mover->aabbMax.z < sColiQueryState.aabbMin.z) return 0;
+    if (mover->aabbMin.y > sColiQueryState.aabbMax.y) return 0;
+    if (mover->aabbMax.y < sColiQueryState.aabbMin.y) return 0;
+    CColiMesh* mesh = &mMeshes[def->meshIndex];
+    DCZeroRange(spColiVisitedFaces, ((mesh->faceCount >> 5) + 1) * 4);
+    sColiQueryState.volumeRot[0][0] = mover->mtx.m[0][0];
+    sColiQueryState.volumeRot[0][1] = mover->mtx.m[0][1];
+    sColiQueryState.volumeRot[0][2] = mover->mtx.m[0][2];
+    sColiQueryState.volumeRot[1][0] = mover->mtx.m[1][0];
+    sColiQueryState.volumeRot[1][1] = mover->mtx.m[1][1];
+    sColiQueryState.volumeRot[1][2] = mover->mtx.m[1][2];
+    sColiQueryState.volumeRot[2][0] = mover->mtx.m[2][0];
+    sColiQueryState.volumeRot[2][1] = mover->mtx.m[2][1];
+    sColiQueryState.volumeRot[2][2] = mover->mtx.m[2][2];
+    mFaces = getFaces(&mMeshes[def->meshIndex]);
+    sColiQueryState.volumeMtx = &mover->mtx.m;
+    sColiQueryState.volumeInv = mover->inv.m;
+    sColiQueryState.volumeId = index + 1;
     return 1;
 }
 
-// beginLinkPass - like beginColiPass but the initial sphere query runs with
-// the seen-list callback either kept (when manager linkedMatrixFlag is set) or
-// swapped for the no-op and restored after.
-void CColiMoverState::beginLinkPass(const ml::CVec3& offset, u32 flags, int mode, f32 scale) {
-    sColiQueryState.rayOrigin = offset;
-    sColiQueryState.acceptanceRadius = scale;
-    sColiQueryState.acceptanceRadiusSq = scale * scale;
-    sColiQueryState.refPos = offset;
-    this->field_0x7C = &CColiMoverState::samplePlaneAbs;
-    this->field_0x94 = &CColiMoverState::appendScnEntA;
-    this->field_0x88 = &CColiMoverState::appendQryIdx1;
-    sColiQueryState.excludeFilterFlags = flags;
-    sColiQueryState.includeFilterFlags = mode;
-    if (mode != 0) {
-        this->field_0xAC = &CColiMoverState::regSeenListC2;
+// Choose the face categories of the query. (name-guess)
+inline void CColiMoverState::setFilter(u32 exclude, u32 include) {
+    sColiQueryState.excludeFilterFlags = exclude;
+    sColiQueryState.includeFilterFlags = include;
+    if (include != 0) {
+        mFaceListCb = &CColiMoverState::visitFacesIncluded;
     } else {
-        this->field_0xAC = &CColiMoverState::regSeenListCb;
+        mFaceListCb = &CColiMoverState::visitFaces;
     }
-    DCZeroRange(spColiSeenBits,
-                (((s32)(this->field_0x6C + this->field_0x70) >> 5) + 1) * 4);
+}
+
+// Forget the hits, the visited faces and the collected volumes. (name-guess)
+inline void CColiMoverState::beginQuery() {
+    DCZeroRange(spColiVisitedFaces, (((s32)(mFaceCount + mVolumeRefCount) >> 5) + 1) * 4);
     sColiHitCount = 0;
-    sColiHitMask = 0;
-    sSceneResRegMaskCounts = 0;
+    sColiEdgeHitMask = 0;
+    sColiUnusedCount = 0;
     OSSetGQR5(OS_GQR_TYPE_S16, 14);
-    sColiQueryState.registeredIdxCount = 0;
-    sColiQueryState.secondMtxPtr = 0;
-    sColiQueryState.volumeIndexPlus1 = 0;
-    if (this->hasTriTree() != 0) {
-        if (sColiQueryState.linkedMatrixFlag != 0) {
-            this->querySphere(offset, this->mTriChunk->rootIndex, scale);
+    sColiQueryState.volumeCount = 0;
+    sColiQueryState.volumeInv = 0;
+    sColiQueryState.volumeId = 0;
+}
+
+// Test the faces of a volume from here on. (name-guess)
+inline void CColiMoverState::enterVolume(CColiVolume* volume, CColiMesh* mesh) {
+    DCZeroRange(spColiVisitedFaces, ((mesh->faceCount >> 5) + 1) * 4);
+    sColiQueryState.volumeRot[0][0] = volume->mtx[0][0];
+    sColiQueryState.volumeRot[0][1] = volume->mtx[0][1];
+    sColiQueryState.volumeRot[0][2] = volume->mtx[0][2];
+    sColiQueryState.volumeRot[1][0] = volume->mtx[1][0];
+    sColiQueryState.volumeRot[1][1] = volume->mtx[1][1];
+    sColiQueryState.volumeRot[1][2] = volume->mtx[1][2];
+    sColiQueryState.volumeRot[2][0] = volume->mtx[2][0];
+    sColiQueryState.volumeRot[2][1] = volume->mtx[2][1];
+    sColiQueryState.volumeRot[2][2] = volume->mtx[2][2];
+    mFaces = getFaces(mesh);
+    sColiQueryState.volumeMtx = &volume->mtx;
+    sColiQueryState.volumeInv = volume->inv;
+}
+
+// Sphere, both sides of the faces.
+void CColiMoverState::collideSphere(const ml::CVec3& center, u32 exclude, int include, f32 radius) {
+    sColiQueryState.rayOrigin = center;
+    sColiQueryState.radius = radius;
+    sColiQueryState.radiusSq = radius * radius;
+    sColiQueryState.refPos = center;
+    mFaceCb = &CColiMoverState::testFaceSphere;
+    mHitCb = &CColiMoverState::addHit;
+    mVolumeRefCb = &CColiMoverState::collectVolumeSphere;
+    setFilter(exclude, include);
+    beginQuery();
+    if (hasTriTree() != 0) {
+        if (sColiQueryState.useStaticFaces != 0) {
+            querySphere(center, mFaceChunk->rootIndex, radius);
         } else {
-            CColiMoverState::ListCb saved = this->field_0xAC;
-            this->field_0xAC = &CColiMoverState::Coli_Noop_7AC8;
-            this->querySphere(offset, this->mTriChunk->rootIndex, scale);
-            this->field_0xAC = saved;
+            CColiMoverState::FaceListCb saved = mFaceListCb;
+            mFaceListCb = &CColiMoverState::ignoreFaces;
+            querySphere(center, mFaceChunk->rootIndex, radius);
+            mFaceListCb = saved;
         }
-        if (sColiQueryState.registeredIdxCount != 0 || this->field_0x78 != 0) {
-            this->field_0xA0 = &CColiMoverState::appendScnEntA;
-            u16 count = sColiQueryState.registeredIdxCount;
+        if (sColiQueryState.volumeCount != 0 || mMoverCount != 0) {
+            mWorldHitCb = &CColiMoverState::addHit;
+            u16 count = sColiQueryState.volumeCount;
             if (count != 0) {
                 for (int i = 0; i < count; i++) {
-                    CColiVolEntry* entry = &this->field_0x40[sScnResourceCategoryList[i]];
-                    if ((entry->field_0x02 & 0x8000) != 0) {
-                        this->field_0x94 = &CColiMoverState::buildRayTriCb;
+                    CColiVolume* volume = &mVolumes[sColiVolumeList[i]];
+                    if ((volume->idFlags & 0x8000) != 0) {
+                        mHitCb = &CColiMoverState::hitToWorldScaled;
                     } else {
-                        this->field_0x94 = &CColiMoverState::xformNrmVecCb;
+                        mHitCb = &CColiMoverState::hitToWorld;
                     }
-                    sColiQueryState.acceptanceRadius = scale * entry->field_0x7C;
-                    sColiQueryState.acceptanceRadiusSq = sColiQueryState.acceptanceRadius * sColiQueryState.acceptanceRadius;
-                    PSMTXMultVec(entry->field_0x34, offset, sColiQueryState.rayOrigin);
-                    CColiEntry12* e12 = &this->field_0x38[entry->field_0x00];
-                    DCZeroRange(spColiSeenBits, ((e12->field_0x02 >> 5) + 1) * 4);
-                    sColiQueryState.embeddedMtx[0][0] = entry->m[0][0];
-                    sColiQueryState.embeddedMtx[0][1] = entry->m[0][1];
-                    sColiQueryState.embeddedMtx[0][2] = entry->m[0][2];
-                    sColiQueryState.embeddedMtx[1][0] = entry->m[1][0];
-                    sColiQueryState.embeddedMtx[1][1] = entry->m[1][1];
-                    sColiQueryState.embeddedMtx[1][2] = entry->m[1][2];
-                    sColiQueryState.embeddedMtx[2][0] = entry->m[2][0];
-                    sColiQueryState.embeddedMtx[2][1] = entry->m[2][1];
-                    sColiQueryState.embeddedMtx[2][2] = entry->m[2][2];
-                    this->field_0x30 = this->getFaces(e12);
-                    sColiQueryState.srcMtxPtr = &entry->m;
-                    sColiQueryState.secondMtxPtr = entry->field_0x34;
-                    this->querySphere(sColiQueryState.rayOrigin, e12->field_0x04, sColiQueryState.acceptanceRadius);
+                    sColiQueryState.radius = radius * volume->invScale;
+                    sColiQueryState.radiusSq = sColiQueryState.radius * sColiQueryState.radius;
+                    PSMTXMultVec(volume->inv, center, sColiQueryState.rayOrigin);
+                    CColiMesh* mesh = &mMeshes[volume->meshIndex];
+                    enterVolume(volume, mesh);
+                    querySphere(sColiQueryState.rayOrigin, mesh->rootIndex, sColiQueryState.radius);
                 }
             }
-            if (this->field_0x78 != 0) {
-                this->field_0x94 = &CColiMoverState::xformNrmVecCb;
-                sColiQueryState.aabbMax.set(offset.x + scale, offset.y + scale, offset.z + scale);
-                sColiQueryState.aabbMin.set(offset.x - scale, offset.y - scale, offset.z - scale);
-                CColiOutEntry* out = this->field_0x60;
-                CColiInEntry* in = this->field_0x44;
-                for (int i = 0; i < (s32)this->field_0x78; i++, out++, in++) {
-                    if (this->regColiVolume(out, in, i) != 0) {
-                        sColiQueryState.acceptanceRadius = scale * in->field_0x34;
-                        sColiQueryState.acceptanceRadiusSq = sColiQueryState.acceptanceRadius * sColiQueryState.acceptanceRadius;
-                        PSMTXMultVec(out->inv.m, offset, sColiQueryState.rayOrigin);
-                        CColiEntry12* e12 = &this->field_0x38[in->field_0x00];
-                        this->querySphere(sColiQueryState.rayOrigin, e12->field_0x04, sColiQueryState.acceptanceRadius);
+            if (mMoverCount != 0) {
+                mHitCb = &CColiMoverState::hitToWorld;
+                sColiQueryState.aabbMax.set(center.x + radius, center.y + radius, center.z + radius);
+                sColiQueryState.aabbMin.set(center.x - radius, center.y - radius, center.z - radius);
+                CColiMover* mover = mMovers;
+                CColiMoverDef* def = mMoverDefs;
+                for (int i = 0; i < (s32)mMoverCount; i++, mover++, def++) {
+                    if (beginMover(mover, def, i) != 0) {
+                        sColiQueryState.radius = radius * def->invScale;
+                        sColiQueryState.radiusSq = sColiQueryState.radius * sColiQueryState.radius;
+                        PSMTXMultVec(mover->inv.m, center, sColiQueryState.rayOrigin);
+                        CColiMesh* mesh = &mMeshes[def->meshIndex];
+                        querySphere(sColiQueryState.rayOrigin, mesh->rootIndex, sColiQueryState.radius);
                     }
                 }
             }
-            this->field_0x30 = this->field_0x2C;
+            mFaces = mStaticFaces;
         }
     }
     OSSetGQR5(OS_GQR_TYPE_S16, 0);
 }
 
-// segVolumePass - segment query pass: seed the manager's ray offset (+0x00)
-// and direction (+0x0C) from the two endpoint vectors, install the default
-// distance threshold (100000000.0f) and per-stage config blocks, then
-// walk every registered scene-resource volume (expanding the manager AABB
-// to both transformed endpoints) and every mover-state volume, handing each
-// accepted pair to the segment registration helper ColiQuerySegmentSweep.
-// Cross-TU entry point (called from monolib/src/scn code_804BD8E8 with a
-// plain retail symbol name).
-void CColiMoverState::segVolumePass(const ml::CVec3& data, const ml::CVec3& pos2,
-                   u32 flagsA, u32 flagsB, u32 flag) {
-    sColiQueryState.rayOrigin = data;
-    sColiQueryState.rayDir = pos2 - data;
-    sColiQueryState.distThreshold = 1e+08f;
-    sColiQueryState.refPos = data;
-    this->field_0x7C = &CColiMoverState::sampleCastRay;
-    this->field_0x88 = &CColiMoverState::appendQryIdx3;
-    if (flag != 0) {
-        this->field_0x94 = &CColiMoverState::appendScnEntA;
+// Segment: the nearest hit, or every one with allHits.
+void CColiMoverState::collideSegment(const ml::CVec3& start, const ml::CVec3& end,
+                   u32 exclude, u32 include, u32 allHits) {
+    sColiQueryState.rayOrigin = start;
+    sColiQueryState.rayDir = end - start;
+    sColiQueryState.maxDistSq = 1e+08f;
+    sColiQueryState.refPos = start;
+    mFaceCb = &CColiMoverState::testFaceSegment;
+    mVolumeRefCb = &CColiMoverState::collectVolumeSegment;
+    if (allHits != 0) {
+        mHitCb = &CColiMoverState::addHit;
     } else {
-        this->field_0x94 = &CColiMoverState::regScnHitDist;
+        mHitCb = &CColiMoverState::keepNearestHit;
     }
-    sColiQueryState.excludeFilterFlags = flagsA;
-    sColiQueryState.includeFilterFlags = flagsB;
-    if (flagsB != 0) {
-        this->field_0xAC = &CColiMoverState::regSeenListC2;
-    } else {
-        this->field_0xAC = &CColiMoverState::regSeenListCb;
-    }
-    DCZeroRange(spColiSeenBits,
-                (((s32)(this->field_0x6C + this->field_0x70) >> 5) + 1) * 4);
-    sColiHitCount = 0;
-    sColiHitMask = 0;
-    sSceneResRegMaskCounts = 0;
-    OSSetGQR5(OS_GQR_TYPE_S16, 14);
-    sColiQueryState.registeredIdxCount = 0;
-    sColiQueryState.secondMtxPtr = 0;
-    sColiQueryState.volumeIndexPlus1 = 0;
-    if (this->hasTriTree() != 0) {
-        this->querySegmentSweep(data, pos2, this->mTriChunk->rootIndex);
-        if (sColiQueryState.registeredIdxCount != 0 || this->field_0x78 != 0) {
-            if (flag != 0) {
-                this->field_0xA0 = &CColiMoverState::appendScnEntA;
+    setFilter(exclude, include);
+    beginQuery();
+    if (hasTriTree() != 0) {
+        querySegment(start, end, mFaceChunk->rootIndex);
+        if (sColiQueryState.volumeCount != 0 || mMoverCount != 0) {
+            if (allHits != 0) {
+                mWorldHitCb = &CColiMoverState::addHit;
             } else {
-                this->field_0xA0 = &CColiMoverState::regScnHitDist;
+                mWorldHitCb = &CColiMoverState::keepNearestHit;
             }
-            u16 count = sColiQueryState.registeredIdxCount;
+            u16 count = sColiQueryState.volumeCount;
             if (count != 0) {
                 for (int i = 0; i < count; i++) {
-                    CColiVolEntry* entry = &this->field_0x40[sScnResourceCategoryList[i]];
-                    if ((entry->field_0x02 & 0x8000) != 0) {
-                        this->field_0x94 = &CColiMoverState::buildRayTriCb;
+                    CColiVolume* volume = &mVolumes[sColiVolumeList[i]];
+                    if ((volume->idFlags & 0x8000) != 0) {
+                        mHitCb = &CColiMoverState::hitToWorldScaled;
                     } else {
-                        this->field_0x94 = &CColiMoverState::xformNrmVecCb;
+                        mHitCb = &CColiMoverState::hitToWorld;
                     }
-                    // Carry both segment endpoints into volume space.
-                    ml::CVec3 end;
-                    PSMTXMultVec(entry->field_0x34, data, sColiQueryState.rayOrigin);
-                    PSMTXMultVec(entry->field_0x34, pos2, end);
-                    sColiQueryState.rayDir = end - sColiQueryState.rayOrigin;
-                    CColiEntry12* e12 = &this->field_0x38[entry->field_0x00];
-                    DCZeroRange(spColiSeenBits, ((e12->field_0x02 >> 5) + 1) * 4);
-                    sColiQueryState.embeddedMtx[0][0] = entry->m[0][0];
-                    sColiQueryState.embeddedMtx[0][1] = entry->m[0][1];
-                    sColiQueryState.embeddedMtx[0][2] = entry->m[0][2];
-                    sColiQueryState.embeddedMtx[1][0] = entry->m[1][0];
-                    sColiQueryState.embeddedMtx[1][1] = entry->m[1][1];
-                    sColiQueryState.embeddedMtx[1][2] = entry->m[1][2];
-                    sColiQueryState.embeddedMtx[2][0] = entry->m[2][0];
-                    sColiQueryState.embeddedMtx[2][1] = entry->m[2][1];
-                    sColiQueryState.embeddedMtx[2][2] = entry->m[2][2];
-                    this->field_0x30 = this->getFaces(e12);
-                    sColiQueryState.srcMtxPtr = &entry->m;
-                    sColiQueryState.secondMtxPtr = entry->field_0x34;
-                    this->querySegmentSweep(sColiQueryState.rayOrigin, end, e12->field_0x04);
+                    ml::CVec3 localEnd;
+                    PSMTXMultVec(volume->inv, start, sColiQueryState.rayOrigin);
+                    PSMTXMultVec(volume->inv, end, localEnd);
+                    sColiQueryState.rayDir = localEnd - sColiQueryState.rayOrigin;
+                    CColiMesh* mesh = &mMeshes[volume->meshIndex];
+                    enterVolume(volume, mesh);
+                    querySegment(sColiQueryState.rayOrigin, localEnd, mesh->rootIndex);
                 }
             }
-            if (this->field_0x78 != 0) {
-                this->field_0x94 = &CColiMoverState::xformNrmVecCb;
-                // Query AABB spans the untransformed segment.
-                CColiMgr* mgr = &sColiQueryState;
-                if (data.x > pos2.x) {
-                    mgr->aabbMax.x = data.x;
-                    mgr->aabbMin.x = pos2.x;
+            if (mMoverCount != 0) {
+                mHitCb = &CColiMoverState::hitToWorld;
+                CColiQueryState* state = &sColiQueryState;
+                if (start.x > end.x) {
+                    state->aabbMax.x = start.x;
+                    state->aabbMin.x = end.x;
                 } else {
-                    mgr->aabbMax.x = pos2.x;
-                    mgr->aabbMin.x = data.x;
+                    state->aabbMax.x = end.x;
+                    state->aabbMin.x = start.x;
                 }
-                if (data.y > pos2.y) {
-                    mgr->aabbMax.y = data.y;
-                    mgr->aabbMin.y = pos2.y;
+                if (start.y > end.y) {
+                    state->aabbMax.y = start.y;
+                    state->aabbMin.y = end.y;
                 } else {
-                    mgr->aabbMax.y = pos2.y;
-                    mgr->aabbMin.y = data.y;
+                    state->aabbMax.y = end.y;
+                    state->aabbMin.y = start.y;
                 }
-                if (data.z > pos2.z) {
-                    mgr->aabbMax.z = data.z;
-                    mgr->aabbMin.z = pos2.z;
+                if (start.z > end.z) {
+                    state->aabbMax.z = start.z;
+                    state->aabbMin.z = end.z;
                 } else {
-                    mgr->aabbMax.z = pos2.z;
-                    mgr->aabbMin.z = data.z;
+                    state->aabbMax.z = end.z;
+                    state->aabbMin.z = start.z;
                 }
-                CColiOutEntry* out = this->field_0x60;
-                CColiInEntry* in = this->field_0x44;
-                for (int i = 0; i < (int)this->field_0x78; i++, out++, in++) {
-                    if (this->regColiVolume(out, in, i) != 0) {
-                        ml::CVec3 end;
-                        PSMTXMultVec(out->inv.m, data, sColiQueryState.rayOrigin);
-                        PSMTXMultVec(out->inv.m, pos2, end);
-                        sColiQueryState.rayDir = end - sColiQueryState.rayOrigin;
-                        this->querySegmentSweep(sColiQueryState.rayOrigin, end, this->field_0x38[in->field_0x00].field_0x04);
+                CColiMover* mover = mMovers;
+                CColiMoverDef* def = mMoverDefs;
+                for (int i = 0; i < (int)mMoverCount; i++, mover++, def++) {
+                    if (beginMover(mover, def, i) != 0) {
+                        ml::CVec3 localEnd;
+                        PSMTXMultVec(mover->inv.m, start, sColiQueryState.rayOrigin);
+                        PSMTXMultVec(mover->inv.m, end, localEnd);
+                        sColiQueryState.rayDir = localEnd - sColiQueryState.rayOrigin;
+                        querySegment(sColiQueryState.rayOrigin, localEnd, mMeshes[def->meshIndex].rootIndex);
                     }
                 }
             }
-            this->field_0x30 = this->field_0x2C;
+            mFaces = mStaticFaces;
         }
     }
     OSSetGQR5(OS_GQR_TYPE_S16, 0);
 }
 
-// segVolumeFrontPass - segVolumePass with the front-facing sampler and the
-// fourth query-index appender.  Nothing in the shipped game calls it, so the
-// linker dead-stripped its code; its eleven member-function-pointer
-// constants still sit between segVolumePass's and updownRayPass's in .data.
-void CColiMoverState::segVolumeFrontPass(const ml::CVec3& data, const ml::CVec3& pos2,
-                   u32 flagsA, u32 flagsB, u32 flag) {
-    sColiQueryState.rayOrigin = data;
-    sColiQueryState.rayDir = pos2 - data;
-    sColiQueryState.distThreshold = 1e+08f;
-    sColiQueryState.refPos = data;
-    this->field_0x7C = &CColiMoverState::sampleInFront;
-    this->field_0x88 = &CColiMoverState::appendQryIdx4;
-    if (flag != 0) {
-        this->field_0x94 = &CColiMoverState::appendScnEntA;
+// The same for a ray that goes on behind `end`. The game never calls it, so the linker
+// left it out; its callback constants are still in retail, between those of its
+// neighbours.
+void CColiMoverState::collideRay(const ml::CVec3& start, const ml::CVec3& end,
+                   u32 exclude, u32 include, u32 allHits) {
+    sColiQueryState.rayOrigin = start;
+    sColiQueryState.rayDir = end - start;
+    sColiQueryState.maxDistSq = 1e+08f;
+    sColiQueryState.refPos = start;
+    mFaceCb = &CColiMoverState::testFaceRay;
+    mVolumeRefCb = &CColiMoverState::collectVolumeRay;
+    if (allHits != 0) {
+        mHitCb = &CColiMoverState::addHit;
     } else {
-        this->field_0x94 = &CColiMoverState::regScnHitDist;
+        mHitCb = &CColiMoverState::keepNearestHit;
     }
-    sColiQueryState.excludeFilterFlags = flagsA;
-    sColiQueryState.includeFilterFlags = flagsB;
-    if (flagsB != 0) {
-        this->field_0xAC = &CColiMoverState::regSeenListC2;
-    } else {
-        this->field_0xAC = &CColiMoverState::regSeenListCb;
-    }
-    DCZeroRange(spColiSeenBits,
-                (((s32)(this->field_0x6C + this->field_0x70) >> 5) + 1) * 4);
-    sColiHitCount = 0;
-    sColiHitMask = 0;
-    sSceneResRegMaskCounts = 0;
-    OSSetGQR5(OS_GQR_TYPE_S16, 14);
-    sColiQueryState.registeredIdxCount = 0;
-    sColiQueryState.secondMtxPtr = 0;
-    sColiQueryState.volumeIndexPlus1 = 0;
-    if (this->hasTriTree() != 0) {
-        this->querySegmentSweep(data, pos2, this->mTriChunk->rootIndex);
-        if (sColiQueryState.registeredIdxCount != 0 || this->field_0x78 != 0) {
-            if (flag != 0) {
-                this->field_0xA0 = &CColiMoverState::appendScnEntA;
+    setFilter(exclude, include);
+    beginQuery();
+    if (hasTriTree() != 0) {
+        querySegment(start, end, mFaceChunk->rootIndex);
+        if (sColiQueryState.volumeCount != 0 || mMoverCount != 0) {
+            if (allHits != 0) {
+                mWorldHitCb = &CColiMoverState::addHit;
             } else {
-                this->field_0xA0 = &CColiMoverState::regScnHitDist;
+                mWorldHitCb = &CColiMoverState::keepNearestHit;
             }
-            u16 count = sColiQueryState.registeredIdxCount;
+            u16 count = sColiQueryState.volumeCount;
             if (count != 0) {
                 for (int i = 0; i < count; i++) {
-                    CColiVolEntry* entry = &this->field_0x40[sScnResourceCategoryList[i]];
-                    if ((entry->field_0x02 & 0x8000) != 0) {
-                        this->field_0x94 = &CColiMoverState::buildRayTriCb;
+                    CColiVolume* volume = &mVolumes[sColiVolumeList[i]];
+                    if ((volume->idFlags & 0x8000) != 0) {
+                        mHitCb = &CColiMoverState::hitToWorldScaled;
                     } else {
-                        this->field_0x94 = &CColiMoverState::xformNrmVecCb;
+                        mHitCb = &CColiMoverState::hitToWorld;
                     }
-                    // Carry both segment endpoints into volume space.
-                    ml::CVec3 end;
-                    PSMTXMultVec(entry->field_0x34, data, sColiQueryState.rayOrigin);
-                    PSMTXMultVec(entry->field_0x34, pos2, end);
-                    sColiQueryState.rayDir = end - sColiQueryState.rayOrigin;
-                    CColiEntry12* e12 = &this->field_0x38[entry->field_0x00];
-                    DCZeroRange(spColiSeenBits, ((e12->field_0x02 >> 5) + 1) * 4);
-                    sColiQueryState.embeddedMtx[0][0] = entry->m[0][0];
-                    sColiQueryState.embeddedMtx[0][1] = entry->m[0][1];
-                    sColiQueryState.embeddedMtx[0][2] = entry->m[0][2];
-                    sColiQueryState.embeddedMtx[1][0] = entry->m[1][0];
-                    sColiQueryState.embeddedMtx[1][1] = entry->m[1][1];
-                    sColiQueryState.embeddedMtx[1][2] = entry->m[1][2];
-                    sColiQueryState.embeddedMtx[2][0] = entry->m[2][0];
-                    sColiQueryState.embeddedMtx[2][1] = entry->m[2][1];
-                    sColiQueryState.embeddedMtx[2][2] = entry->m[2][2];
-                    this->field_0x30 = this->getFaces(e12);
-                    sColiQueryState.srcMtxPtr = &entry->m;
-                    sColiQueryState.secondMtxPtr = entry->field_0x34;
-                    this->querySegmentSweep(sColiQueryState.rayOrigin, end, e12->field_0x04);
+                    ml::CVec3 localEnd;
+                    PSMTXMultVec(volume->inv, start, sColiQueryState.rayOrigin);
+                    PSMTXMultVec(volume->inv, end, localEnd);
+                    sColiQueryState.rayDir = localEnd - sColiQueryState.rayOrigin;
+                    CColiMesh* mesh = &mMeshes[volume->meshIndex];
+                    enterVolume(volume, mesh);
+                    querySegment(sColiQueryState.rayOrigin, localEnd, mesh->rootIndex);
                 }
             }
-            if (this->field_0x78 != 0) {
-                this->field_0x94 = &CColiMoverState::xformNrmVecCb;
-                // Query AABB spans the untransformed segment.
-                CColiMgr* mgr = &sColiQueryState;
-                if (data.x > pos2.x) {
-                    mgr->aabbMax.x = data.x;
-                    mgr->aabbMin.x = pos2.x;
+            if (mMoverCount != 0) {
+                mHitCb = &CColiMoverState::hitToWorld;
+                CColiQueryState* state = &sColiQueryState;
+                if (start.x > end.x) {
+                    state->aabbMax.x = start.x;
+                    state->aabbMin.x = end.x;
                 } else {
-                    mgr->aabbMax.x = pos2.x;
-                    mgr->aabbMin.x = data.x;
+                    state->aabbMax.x = end.x;
+                    state->aabbMin.x = start.x;
                 }
-                if (data.y > pos2.y) {
-                    mgr->aabbMax.y = data.y;
-                    mgr->aabbMin.y = pos2.y;
+                if (start.y > end.y) {
+                    state->aabbMax.y = start.y;
+                    state->aabbMin.y = end.y;
                 } else {
-                    mgr->aabbMax.y = pos2.y;
-                    mgr->aabbMin.y = data.y;
+                    state->aabbMax.y = end.y;
+                    state->aabbMin.y = start.y;
                 }
-                if (data.z > pos2.z) {
-                    mgr->aabbMax.z = data.z;
-                    mgr->aabbMin.z = pos2.z;
+                if (start.z > end.z) {
+                    state->aabbMax.z = start.z;
+                    state->aabbMin.z = end.z;
                 } else {
-                    mgr->aabbMax.z = pos2.z;
-                    mgr->aabbMin.z = data.z;
+                    state->aabbMax.z = end.z;
+                    state->aabbMin.z = start.z;
                 }
-                CColiOutEntry* out = this->field_0x60;
-                CColiInEntry* in = this->field_0x44;
-                for (int i = 0; i < (int)this->field_0x78; i++, out++, in++) {
-                    if (this->regColiVolume(out, in, i) != 0) {
-                        ml::CVec3 end;
-                        PSMTXMultVec(out->inv.m, data, sColiQueryState.rayOrigin);
-                        PSMTXMultVec(out->inv.m, pos2, end);
-                        sColiQueryState.rayDir = end - sColiQueryState.rayOrigin;
-                        this->querySegmentSweep(sColiQueryState.rayOrigin, end, this->field_0x38[in->field_0x00].field_0x04);
+                CColiMover* mover = mMovers;
+                CColiMoverDef* def = mMoverDefs;
+                for (int i = 0; i < (int)mMoverCount; i++, mover++, def++) {
+                    if (beginMover(mover, def, i) != 0) {
+                        ml::CVec3 localEnd;
+                        PSMTXMultVec(mover->inv.m, start, sColiQueryState.rayOrigin);
+                        PSMTXMultVec(mover->inv.m, end, localEnd);
+                        sColiQueryState.rayDir = localEnd - sColiQueryState.rayOrigin;
+                        querySegment(sColiQueryState.rayOrigin, localEnd, mMeshes[def->meshIndex].rootIndex);
                     }
                 }
             }
-            this->field_0x30 = this->field_0x2C;
+            mFaces = mStaticFaces;
         }
     }
     OSSetGQR5(OS_GQR_TYPE_S16, 0);
 }
 
-// updownRayPass - vertical ray registration pass. Seeds the manager's ray
-// offset (+0x00) with the anchor position and the direction (+0x0C) with a
-// pure-Y vector, records the symmetric Y bounds (+0x64 / -+0x68), installs
-// the per-stage configuration blocks selected by mode/flag, then walks every
-// registered scene-resource volume and every mover-state volume, handing
-// each accepted pair to the segment registration helper ColiQuerySegmentSweep.
-// GQR5 converts the s16 normals (scale 14) for the duration of the walk.
-void CColiMoverState::updownRayPass(const ml::CVec3& pos, u32 filterA, u32 mode,
-                   u32 flag, f32 rayLen, f32 yBound) {
+// Vertical segment; walls (|normal y| up to minNormalY) do not count.
+void CColiMoverState::collideVertical(const ml::CVec3& pos, u32 exclude, u32 include,
+                   u32 allHits, f32 rayLen, f32 minNormalY) {
     sColiQueryState.rayOrigin = pos;
-    sColiQueryState.rayDir.x = sColiQueryState.rayDir.z = 0.0f; // vertical ray
+    sColiQueryState.rayDir.x = sColiQueryState.rayDir.z = 0.0f;
     sColiQueryState.rayDir.y = rayLen;
     sColiQueryState.refPos = pos;
-    this->field_0x64 = yBound;
-    this->field_0x68 = -yBound;
-    this->field_0x7C = &CColiMoverState::sampleGateRay;
-    this->field_0x88 = &CColiMoverState::appendSlabIdx;
-    this->field_0xB8 = &CColiMoverState::Coli_IsHeightInRange_7044;
-    if (flag != 0) {
-        this->field_0x94 = &CColiMoverState::appendScnEntA;
+    mRejectMaxY = minNormalY;
+    mRejectMinY = -minNormalY;
+    mFaceCb = &CColiMoverState::testFaceSegmentGated;
+    mVolumeRefCb = &CColiMoverState::collectVolumeVertical;
+    mRejectCb = &CColiMoverState::isWallNormal;
+    if (allHits != 0) {
+        mHitCb = &CColiMoverState::addHit;
     } else {
-        this->field_0x94 = &CColiMoverState::regScnHitVert;
+        mHitCb = &CColiMoverState::keepNearestHitY;
     }
-    sColiQueryState.excludeFilterFlags = filterA;
-    sColiQueryState.includeFilterFlags = mode;
-    if (mode != 0) {
-        this->field_0xAC = &CColiMoverState::regSeenListC2;
-    } else {
-        this->field_0xAC = &CColiMoverState::regSeenListCb;
-    }
-    DCZeroRange(spColiSeenBits,
-                (((s32)(this->field_0x6C + this->field_0x70) >> 5) + 1) * 4);
-    sColiHitCount = 0;
-    sColiHitMask = 0;
-    sSceneResRegMaskCounts = 0;
-    OSSetGQR5(OS_GQR_TYPE_S16, 14);
-    sColiQueryState.registeredIdxCount = 0;
-    sColiQueryState.secondMtxPtr = 0;
-    sColiQueryState.volumeIndexPlus1 = 0;
-    if (this->hasTriTree() != 0) {
+    setFilter(exclude, include);
+    beginQuery();
+    if (hasTriTree() != 0) {
         if (rayLen < 0.0f) {
-            ml::CVec3 shifted(pos.x, pos.y + rayLen, pos.z);
-            this->queryBoxPt(shifted, this->mTriChunk->rootIndex, pos.y);
+            ml::CVec3 bottom(pos.x, pos.y + rayLen, pos.z);
+            queryVertical(bottom, mFaceChunk->rootIndex, pos.y);
         } else {
-            this->queryBoxPt(pos, this->mTriChunk->rootIndex, rayLen + pos.y);
+            queryVertical(pos, mFaceChunk->rootIndex, rayLen + pos.y);
         }
-        if (sColiQueryState.registeredIdxCount != 0 || this->field_0x78 != 0) {
-            this->field_0x7C = &CColiMoverState::sampleCastRay;
-            if (flag != 0) {
-                this->field_0xA0 = &CColiMoverState::appendScnEntA;
+        if (sColiQueryState.volumeCount != 0 || mMoverCount != 0) {
+            mFaceCb = &CColiMoverState::testFaceSegment;
+            if (allHits != 0) {
+                mWorldHitCb = &CColiMoverState::addHit;
             } else {
-                this->field_0xA0 = &CColiMoverState::regScnHitVert;
+                mWorldHitCb = &CColiMoverState::keepNearestHitY;
             }
-            // Anchor and anchor shifted along the ray, both carried into volume space.
-            ml::CVec3 base(sColiQueryState.rayOrigin);
-            ml::CVec3 lifted(sColiQueryState.rayOrigin.x, sColiQueryState.rayOrigin.y + rayLen,
+            ml::CVec3 start(sColiQueryState.rayOrigin);
+            ml::CVec3 end(sColiQueryState.rayOrigin.x, sColiQueryState.rayOrigin.y + rayLen,
                              sColiQueryState.rayOrigin.z);
-            u16 count = sColiQueryState.registeredIdxCount;
+            u16 count = sColiQueryState.volumeCount;
         if (count != 0) {
                 for (int i = 0; i < count; i++) {
-                    CColiVolEntry* entry = &this->field_0x40[sScnResourceCategoryList[i]];
-                    if ((entry->field_0x02 & 0x8000) != 0) {
-                        this->field_0x94 = &CColiMoverState::buildRayTriC2;
+                    CColiVolume* volume = &mVolumes[sColiVolumeList[i]];
+                    if ((volume->idFlags & 0x8000) != 0) {
+                        mHitCb = &CColiMoverState::hitToWorldScaledGated;
                     } else {
-                        this->field_0x94 = &CColiMoverState::Coli_XformNotifyA_6C48;
+                        mHitCb = &CColiMoverState::hitToWorldGated;
                     }
-                    PSMTXMultVec(entry->field_0x34, base, sColiQueryState.rayOrigin);
-                    ml::CVec3 t;
-                    PSMTXMultVec(entry->field_0x34, lifted, t);
-                    sColiQueryState.rayDir = t - sColiQueryState.rayOrigin;
-                    CColiEntry12* e12 = &this->field_0x38[entry->field_0x00];
-                    DCZeroRange(spColiSeenBits, ((e12->field_0x02 >> 5) + 1) * 4);
-                    sColiQueryState.embeddedMtx[0][0] = entry->m[0][0];
-                    sColiQueryState.embeddedMtx[0][1] = entry->m[0][1];
-                    sColiQueryState.embeddedMtx[0][2] = entry->m[0][2];
-                    sColiQueryState.embeddedMtx[1][0] = entry->m[1][0];
-                    sColiQueryState.embeddedMtx[1][1] = entry->m[1][1];
-                    sColiQueryState.embeddedMtx[1][2] = entry->m[1][2];
-                    sColiQueryState.embeddedMtx[2][0] = entry->m[2][0];
-                    sColiQueryState.embeddedMtx[2][1] = entry->m[2][1];
-                    sColiQueryState.embeddedMtx[2][2] = entry->m[2][2];
-                    this->field_0x30 = this->getFaces(e12);
-                    sColiQueryState.srcMtxPtr = &entry->m;
-                    sColiQueryState.secondMtxPtr = entry->field_0x34;
-                    this->querySegmentSweep(sColiQueryState.rayOrigin, t, e12->field_0x04);
+                    PSMTXMultVec(volume->inv, start, sColiQueryState.rayOrigin);
+                    ml::CVec3 localEnd;
+                    PSMTXMultVec(volume->inv, end, localEnd);
+                    sColiQueryState.rayDir = localEnd - sColiQueryState.rayOrigin;
+                    CColiMesh* mesh = &mMeshes[volume->meshIndex];
+                    enterVolume(volume, mesh);
+                    querySegment(sColiQueryState.rayOrigin, localEnd, mesh->rootIndex);
                 }
             }
-            if (this->field_0x78 != 0) {
-                this->field_0x94 = &CColiMoverState::Coli_XformNotifyA_6C48;
-                // Expand the query AABB over the anchor and the ray-shifted anchor.
+            if (mMoverCount != 0) {
+                mHitCb = &CColiMoverState::hitToWorldGated;
                 if (rayLen < 0.0f) {
                     sColiQueryState.aabbMax.set(pos.x, pos.y, pos.z);
                     sColiQueryState.aabbMin.set(pos.x, pos.y + rayLen, pos.z);
@@ -1410,104 +1151,74 @@ void CColiMoverState::updownRayPass(const ml::CVec3& pos, u32 filterA, u32 mode,
                     sColiQueryState.aabbMax.set(pos.x, pos.y + rayLen, pos.z);
                     sColiQueryState.aabbMin.set(pos.x, pos.y, pos.z);
                 }
-                CColiOutEntry* out = this->field_0x60;
-                CColiInEntry* in = this->field_0x44;
-                for (int i = 0; i < (s32)this->field_0x78; i++, out++, in++) {
-                    if (this->regColiVolume(out, in, i) != 0) {
-                        ml::CVec3 a;
-                        PSMTXMultVec(out->inv.m, base, sColiQueryState.rayOrigin);
-                        PSMTXMultVec(out->inv.m, lifted, a);
-                        sColiQueryState.rayDir = a - sColiQueryState.rayOrigin;
-                        this->querySegmentSweep(sColiQueryState.rayOrigin, a, this->field_0x38[in->field_0x00].field_0x04);
+                CColiMover* mover = mMovers;
+                CColiMoverDef* def = mMoverDefs;
+                for (int i = 0; i < (s32)mMoverCount; i++, mover++, def++) {
+                    if (beginMover(mover, def, i) != 0) {
+                        ml::CVec3 localEnd;
+                        PSMTXMultVec(mover->inv.m, start, sColiQueryState.rayOrigin);
+                        PSMTXMultVec(mover->inv.m, end, localEnd);
+                        sColiQueryState.rayDir = localEnd - sColiQueryState.rayOrigin;
+                        querySegment(sColiQueryState.rayOrigin, localEnd, mMeshes[def->meshIndex].rootIndex);
                     }
                 }
             }
-            this->field_0x30 = this->field_0x2C;
+            mFaces = mStaticFaces;
         }
     }
     OSSetGQR5(OS_GQR_TYPE_S16, 0);
 }
 
-// updownRayFlag - vertical ray registration pass, variant of updownRayPass:
-// the scene-resource loop additionally skips entries whose 12-byte record
-// clears the 0x8000 enable flag, and the mover-state AABB expansion feeds
-// from the manager ray offset rather than the raw anchor.
-void CColiMoverState::updownRayFlag(const ml::CVec3& pos, u32 filterA, u32 mode,
-                   f32 rayLen, f32 yBound) {
+// The same for floors: ceilings do not count either, and of the volumes only the meshes
+// flagged as floor. Keeps the hit nearest in height.
+void CColiMoverState::collideVerticalFloor(const ml::CVec3& pos, u32 exclude, u32 include,
+                   f32 rayLen, f32 minNormalY) {
     sColiQueryState.rayOrigin = pos;
-    sColiQueryState.rayDir.x = sColiQueryState.rayDir.z = 0.0f; // vertical ray
+    sColiQueryState.rayDir.x = sColiQueryState.rayDir.z = 0.0f;
     sColiQueryState.rayDir.y = rayLen;
     sColiQueryState.refPos = pos;
-    this->field_0x64 = yBound;
-    this->field_0x68 = -yBound;
-    this->field_0x7C = &CColiMoverState::sampleGateRay;
-    this->field_0x88 = &CColiMoverState::appendSlabIdx;
-    this->field_0xB8 = &CColiMoverState::Coli_IsUnderCeiling_7074;
-    this->field_0x94 = &CColiMoverState::regScnHitVert;
-    sColiQueryState.excludeFilterFlags = filterA;
-    sColiQueryState.includeFilterFlags = mode;
-    if (mode != 0) {
-        this->field_0xAC = &CColiMoverState::regSeenListC2;
-    } else {
-        this->field_0xAC = &CColiMoverState::regSeenListCb;
-    }
-    DCZeroRange(spColiSeenBits,
-                (((s32)(this->field_0x6C + this->field_0x70) >> 5) + 1) * 4);
-    sColiHitCount = 0;
-    sColiHitMask = 0;
-    sSceneResRegMaskCounts = 0;
-    OSSetGQR5(OS_GQR_TYPE_S16, 14);
-    sColiQueryState.registeredIdxCount = 0;
-    sColiQueryState.secondMtxPtr = 0;
-    sColiQueryState.volumeIndexPlus1 = 0;
-    if (this->hasTriTree() != 0) {
+    mRejectMaxY = minNormalY;
+    mRejectMinY = -minNormalY;
+    mFaceCb = &CColiMoverState::testFaceSegmentGated;
+    mVolumeRefCb = &CColiMoverState::collectVolumeVertical;
+    mRejectCb = &CColiMoverState::isNotFloorNormal;
+    mHitCb = &CColiMoverState::keepNearestHitY;
+    setFilter(exclude, include);
+    beginQuery();
+    if (hasTriTree() != 0) {
         if (rayLen < 0.0f) {
-            ml::CVec3 shifted(pos.x, pos.y + rayLen, pos.z);
-            this->queryBoxPt(shifted, this->mTriChunk->rootIndex, pos.y);
+            ml::CVec3 bottom(pos.x, pos.y + rayLen, pos.z);
+            queryVertical(bottom, mFaceChunk->rootIndex, pos.y);
         } else {
-            this->queryBoxPt(pos, this->mTriChunk->rootIndex, rayLen + pos.y);
+            queryVertical(pos, mFaceChunk->rootIndex, rayLen + pos.y);
         }
-        if (sColiQueryState.registeredIdxCount != 0 || this->field_0x78 != 0) {
-            this->field_0x7C = &CColiMoverState::sampleCastRay;
-            this->field_0xA0 = &CColiMoverState::regScnHitVert;
-            // Anchor and anchor shifted along the ray, both carried into volume space.
-            ml::CVec3 base(sColiQueryState.rayOrigin);
-            ml::CVec3 lifted(sColiQueryState.rayOrigin.x, sColiQueryState.rayOrigin.y + rayLen,
+        if (sColiQueryState.volumeCount != 0 || mMoverCount != 0) {
+            mFaceCb = &CColiMoverState::testFaceSegment;
+            mWorldHitCb = &CColiMoverState::keepNearestHitY;
+            ml::CVec3 start(sColiQueryState.rayOrigin);
+            ml::CVec3 end(sColiQueryState.rayOrigin.x, sColiQueryState.rayOrigin.y + rayLen,
                              sColiQueryState.rayOrigin.z);
-            u16 count = sColiQueryState.registeredIdxCount;
-            if (count != 0 || this->field_0x78 != 0) {
+            u16 count = sColiQueryState.volumeCount;
+            if (count != 0 || mMoverCount != 0) {
                 for (int i = 0; i < count; i++) {
-                    CColiVolEntry* entry = &this->field_0x40[sScnResourceCategoryList[i]];
-                    CColiEntry12* e12 = &this->field_0x38[entry->field_0x00];
-                    if (!(e12->field_0x01 & 1)) continue;
-                    if ((entry->field_0x02 & 0x8000) != 0) {
-                        this->field_0x94 = &CColiMoverState::buildRayTriC2;
+                    CColiVolume* volume = &mVolumes[sColiVolumeList[i]];
+                    CColiMesh* mesh = &mMeshes[volume->meshIndex];
+                    if (!(mesh->flags & 1)) continue;
+                    if ((volume->idFlags & 0x8000) != 0) {
+                        mHitCb = &CColiMoverState::hitToWorldScaledGated;
                     } else {
-                        this->field_0x94 = &CColiMoverState::Coli_XformNotifyA_6C48;
+                        mHitCb = &CColiMoverState::hitToWorldGated;
                     }
-                    PSMTXMultVec(entry->field_0x34, base, sColiQueryState.rayOrigin);
-                    ml::CVec3 t;
-                    PSMTXMultVec(entry->field_0x34, lifted, t);
-                    sColiQueryState.rayDir = t - sColiQueryState.rayOrigin;
-                    DCZeroRange(spColiSeenBits, ((e12->field_0x02 >> 5) + 1) * 4);
-                    sColiQueryState.embeddedMtx[0][0] = entry->m[0][0];
-                    sColiQueryState.embeddedMtx[0][1] = entry->m[0][1];
-                    sColiQueryState.embeddedMtx[0][2] = entry->m[0][2];
-                    sColiQueryState.embeddedMtx[1][0] = entry->m[1][0];
-                    sColiQueryState.embeddedMtx[1][1] = entry->m[1][1];
-                    sColiQueryState.embeddedMtx[1][2] = entry->m[1][2];
-                    sColiQueryState.embeddedMtx[2][0] = entry->m[2][0];
-                    sColiQueryState.embeddedMtx[2][1] = entry->m[2][1];
-                    sColiQueryState.embeddedMtx[2][2] = entry->m[2][2];
-                    this->field_0x30 = this->getFaces(e12);
-                    sColiQueryState.srcMtxPtr = &entry->m;
-                    sColiQueryState.secondMtxPtr = entry->field_0x34;
-                    this->querySegmentSweep(sColiQueryState.rayOrigin, t, e12->field_0x04);
+                    PSMTXMultVec(volume->inv, start, sColiQueryState.rayOrigin);
+                    ml::CVec3 localEnd;
+                    PSMTXMultVec(volume->inv, end, localEnd);
+                    sColiQueryState.rayDir = localEnd - sColiQueryState.rayOrigin;
+                    enterVolume(volume, mesh);
+                    querySegment(sColiQueryState.rayOrigin, localEnd, mesh->rootIndex);
                 }
             }
-            if (this->field_0x78 != 0) {
-                this->field_0x94 = &CColiMoverState::Coli_XformNotifyA_6C48;
-                // Expand the query AABB over the anchor and the ray-shifted anchor.
+            if (mMoverCount != 0) {
+                mHitCb = &CColiMoverState::hitToWorldGated;
                 if (rayLen < 0.0f) {
                     sColiQueryState.aabbMax.set(pos.x, pos.y, pos.z);
                     sColiQueryState.aabbMin.set(pos.x, pos.y + rayLen, pos.z);
@@ -1515,289 +1226,211 @@ void CColiMoverState::updownRayFlag(const ml::CVec3& pos, u32 filterA, u32 mode,
                     sColiQueryState.aabbMax.set(pos.x, pos.y + rayLen, pos.z);
                     sColiQueryState.aabbMin.set(pos.x, pos.y, pos.z);
                 }
-                CColiOutEntry* out = this->field_0x60;
-                CColiInEntry* in = this->field_0x44;
-                for (int i = 0; i < (s32)this->field_0x78; i++, out++, in++) {
-                    if (this->regColiVolume(out, in, i) != 0) {
-                        ml::CVec3 a;
-                        PSMTXMultVec(out->inv.m, base, sColiQueryState.rayOrigin);
-                        PSMTXMultVec(out->inv.m, lifted, a);
-                        sColiQueryState.rayDir = a - sColiQueryState.rayOrigin;
-                        this->querySegmentSweep(sColiQueryState.rayOrigin, a, this->field_0x38[in->field_0x00].field_0x04);
+                CColiMover* mover = mMovers;
+                CColiMoverDef* def = mMoverDefs;
+                for (int i = 0; i < (s32)mMoverCount; i++, mover++, def++) {
+                    if (beginMover(mover, def, i) != 0) {
+                        ml::CVec3 localEnd;
+                        PSMTXMultVec(mover->inv.m, start, sColiQueryState.rayOrigin);
+                        PSMTXMultVec(mover->inv.m, end, localEnd);
+                        sColiQueryState.rayDir = localEnd - sColiQueryState.rayOrigin;
+                        querySegment(sColiQueryState.rayOrigin, localEnd, mMeshes[def->meshIndex].rootIndex);
                     }
                 }
             }
-            this->field_0x30 = this->field_0x2C;
+            mFaces = mStaticFaces;
         }
     }
     OSSetGQR5(OS_GQR_TYPE_S16, 0);
 }
 
-// beginColiPass - begin a registration pass: record the offset/scale into
-// the manager, install the per-stage matrix configuration from the default
-// table, zero the scene-resource state and then process every registered
-// volume entry (0x80-byte stride) plus every mover-state entry, handing each
-// accepted volume to the query helper.
-void CColiMoverState::beginColiPass(const ml::CVec3& offset, u32 flags, int mode, f32 scale) {
-    sColiQueryState.rayOrigin = offset;
-    sColiQueryState.acceptanceRadius = scale;
-    sColiQueryState.acceptanceRadiusSq = scale * scale;
-    sColiQueryState.refPos = offset;
-    sColiQueryState.distThreshold = -10000.0f;
-    this->field_0x7C = &CColiMoverState::samplePlaneOk;
-    this->field_0x94 = &CColiMoverState::appendScnEntB;
-    this->field_0x88 = &CColiMoverState::appendQryIdx2;
-    sColiQueryState.excludeFilterFlags = flags;
-    sColiQueryState.includeFilterFlags = mode;
-    if (mode != 0) {
-        this->field_0xAC = &CColiMoverState::regSeenListC2;
-    } else {
-        this->field_0xAC = &CColiMoverState::regSeenListCb;
-    }
-    DCZeroRange(spColiSeenBits,
-                (((s32)(this->field_0x6C + this->field_0x70) >> 5) + 1) * 4);
-    sColiHitCount = 0;
-    sColiHitMask = 0;
-    sSceneResRegMaskCounts = 0;
-    OSSetGQR5(OS_GQR_TYPE_S16, 14);
-    sColiQueryState.registeredIdxCount = 0;
-    sColiQueryState.secondMtxPtr = 0;
-    sColiQueryState.volumeIndexPlus1 = 0;
-    if (this->hasTriTree() != 0) {
-        this->querySphere(offset, this->mTriChunk->rootIndex, scale);
-        if (sColiQueryState.registeredIdxCount != 0 || this->field_0x78 != 0) {
-            this->field_0x7C = &CColiMoverState::samplePlaneOk;
-            this->field_0xA0 = &CColiMoverState::appendScnEntB;
-            u16 count = sColiQueryState.registeredIdxCount;
+// Sphere, faces with its centre in front of them.
+void CColiMoverState::collideSphereFront(const ml::CVec3& center, u32 exclude, int include, f32 radius) {
+    sColiQueryState.rayOrigin = center;
+    sColiQueryState.radius = radius;
+    sColiQueryState.radiusSq = radius * radius;
+    sColiQueryState.refPos = center;
+    sColiQueryState.maxDistSq = -10000.0f;
+    mFaceCb = &CColiMoverState::testFaceSphereFront;
+    mHitCb = &CColiMoverState::addHitFront;
+    mVolumeRefCb = &CColiMoverState::collectVolumeSphereFront;
+    setFilter(exclude, include);
+    beginQuery();
+    if (hasTriTree() != 0) {
+        querySphere(center, mFaceChunk->rootIndex, radius);
+        if (sColiQueryState.volumeCount != 0 || mMoverCount != 0) {
+            mFaceCb = &CColiMoverState::testFaceSphereFront;
+            mWorldHitCb = &CColiMoverState::addHitFront;
+            u16 count = sColiQueryState.volumeCount;
             if (count != 0) {
                 for (int i = 0; i < count; i++) {
-                    CColiVolEntry* entry = &this->field_0x40[sScnResourceCategoryList[i]];
-                    if ((entry->field_0x02 & 0x8000) != 0) {
-                        this->field_0x94 = &CColiMoverState::buildRayTriCb;
+                    CColiVolume* volume = &mVolumes[sColiVolumeList[i]];
+                    if ((volume->idFlags & 0x8000) != 0) {
+                        mHitCb = &CColiMoverState::hitToWorldScaled;
                     } else {
-                        this->field_0x94 = &CColiMoverState::xformNrmVecCb;
+                        mHitCb = &CColiMoverState::hitToWorld;
                     }
-                    sColiQueryState.acceptanceRadius = scale * entry->field_0x7C;
-                    sColiQueryState.acceptanceRadiusSq = sColiQueryState.acceptanceRadius * sColiQueryState.acceptanceRadius;
-                    PSMTXMultVec(entry->field_0x34, offset, sColiQueryState.rayOrigin);
-                    CColiEntry12* e12 = &this->field_0x38[entry->field_0x00];
-                    DCZeroRange(spColiSeenBits, ((e12->field_0x02 >> 5) + 1) * 4);
-                    sColiQueryState.embeddedMtx[0][0] = entry->m[0][0];
-                    sColiQueryState.embeddedMtx[0][1] = entry->m[0][1];
-                    sColiQueryState.embeddedMtx[0][2] = entry->m[0][2];
-                    sColiQueryState.embeddedMtx[1][0] = entry->m[1][0];
-                    sColiQueryState.embeddedMtx[1][1] = entry->m[1][1];
-                    sColiQueryState.embeddedMtx[1][2] = entry->m[1][2];
-                    sColiQueryState.embeddedMtx[2][0] = entry->m[2][0];
-                    sColiQueryState.embeddedMtx[2][1] = entry->m[2][1];
-                    sColiQueryState.embeddedMtx[2][2] = entry->m[2][2];
-                    this->field_0x30 = this->getFaces(e12);
-                    sColiQueryState.srcMtxPtr = &entry->m;
-                    sColiQueryState.secondMtxPtr = entry->field_0x34;
-                    this->querySphere(sColiQueryState.rayOrigin, e12->field_0x04, sColiQueryState.acceptanceRadius);
+                    sColiQueryState.radius = radius * volume->invScale;
+                    sColiQueryState.radiusSq = sColiQueryState.radius * sColiQueryState.radius;
+                    PSMTXMultVec(volume->inv, center, sColiQueryState.rayOrigin);
+                    CColiMesh* mesh = &mMeshes[volume->meshIndex];
+                    enterVolume(volume, mesh);
+                    querySphere(sColiQueryState.rayOrigin, mesh->rootIndex, sColiQueryState.radius);
                 }
             }
-            if (this->field_0x78 != 0) {
-                this->field_0x94 = &CColiMoverState::xformNrmVecCb;
-                sColiQueryState.aabbMax.set(offset.x + scale, offset.y + scale, offset.z + scale);
-                sColiQueryState.aabbMin.set(offset.x - scale, offset.y - scale, offset.z - scale);
-                CColiOutEntry* out = this->field_0x60;
-                CColiInEntry* in = this->field_0x44;
-                for (int i = 0; i < (s32)this->field_0x78; i++, out++, in++) {
-                    if (this->regColiVolume(out, in, i) != 0) {
-                        sColiQueryState.acceptanceRadius = scale * in->field_0x34;
-                        sColiQueryState.acceptanceRadiusSq = sColiQueryState.acceptanceRadius * sColiQueryState.acceptanceRadius;
-                        PSMTXMultVec(out->inv.m, offset, sColiQueryState.rayOrigin);
-                        CColiEntry12* e12 = &this->field_0x38[in->field_0x00];
-                        this->querySphere(sColiQueryState.rayOrigin, e12->field_0x04, sColiQueryState.acceptanceRadius);
+            if (mMoverCount != 0) {
+                mHitCb = &CColiMoverState::hitToWorld;
+                sColiQueryState.aabbMax.set(center.x + radius, center.y + radius, center.z + radius);
+                sColiQueryState.aabbMin.set(center.x - radius, center.y - radius, center.z - radius);
+                CColiMover* mover = mMovers;
+                CColiMoverDef* def = mMoverDefs;
+                for (int i = 0; i < (s32)mMoverCount; i++, mover++, def++) {
+                    if (beginMover(mover, def, i) != 0) {
+                        sColiQueryState.radius = radius * def->invScale;
+                        sColiQueryState.radiusSq = sColiQueryState.radius * sColiQueryState.radius;
+                        PSMTXMultVec(mover->inv.m, center, sColiQueryState.rayOrigin);
+                        CColiMesh* mesh = &mMeshes[def->meshIndex];
+                        querySphere(sColiQueryState.rayOrigin, mesh->rootIndex, sColiQueryState.radius);
                     }
                 }
             }
-            this->field_0x30 = this->field_0x2C;
+            mFaces = mStaticFaces;
         }
     }
     OSSetGQR5(OS_GQR_TYPE_S16, 0);
 }
 
-// obbVolumePass - oriented-box query pass: rebuild the six OBB planes from
-// the object matrix (its translation column is the box centre), install the
-// per-stage config blocks, then walk both the mover-state volumes and every
-// registered scene-resource volume; for each accepted volume the query
-// centre is carried into volume space and the BVH descent (ColiQueryOrientBox)
-// runs with per-axis extrusion scales.  ctx is parked in the manager context
-// slot (+0xA0) and gates the early-out checks.
-void CColiMoverState::obbVolumePass(ColiStreamCb ctx, const ml::CMat34& mtx, u32 flagsA, u32 flagsB,
-                                    f32 sx, f32 sy, f32 sz) {
-    DCZeroRange(spColiSeenBits,
-                (((s32)(this->field_0x6C + this->field_0x70) >> 5) + 1) * 4);
-    sColiHitCount = 0;
-    sColiHitMask = 0;
-    sSceneResRegMaskCounts = 0;
-    OSSetGQR5(OS_GQR_TYPE_S16, 14);
-    sColiQueryState.registeredIdxCount = 0;
-    sColiQueryState.secondMtxPtr = 0;
-    sColiQueryState.volumeIndexPlus1 = 0;
+// Box: passes the part of every face inside it to `callback`. Without a callback it stops
+// after the static faces or the first volume with a hit.
+void CColiMoverState::collideBox(ColiStreamCb callback, const ml::CMat34& mtx, u32 exclude, u32 include,
+                                    f32 sizeY, f32 sizeX, f32 sizeZ) {
+    beginQuery();
     ml::CVec3 center(mtx.m[0][3], mtx.m[1][3], mtx.m[2][3]);
-    this->makeObbPlanes(center, mtx, sx, sy, sz);
-    this->field_0x7C = &CColiMoverState::clipTri6Plane;
-    this->field_0x88 = &CColiMoverState::appendBoxIdx;
-    sColiQueryState.excludeFilterFlags = flagsA;
-    sColiQueryState.includeFilterFlags = flagsB;
-    if (flagsB != 0) {
-        this->field_0xAC = &CColiMoverState::regSeenListC2;
+    makeObbPlanes(center, mtx, sizeY, sizeX, sizeZ);
+    mFaceCb = &CColiMoverState::clipTri6Plane;
+    mVolumeRefCb = &CColiMoverState::collectVolumeBox;
+    setFilter(exclude, include);
+    sColiQueryState.volumeMtx = NULL;
+    sColiQueryState.streamCb = callback;
+    if (callback != 0) {
+        mHitCb = &CColiMoverState::streamPolygon;
     } else {
-        this->field_0xAC = &CColiMoverState::regSeenListCb;
+        mHitCb = &CColiMoverState::ignoreHit;
     }
-    sColiQueryState.srcMtxPtr = NULL;
-    sColiQueryState.callbackFn = ctx;
-    if (ctx != 0) {
-        this->field_0x94 = &CColiMoverState::Coli_InvokeMgrCb_6954;
-    } else {
-        this->field_0x94 = &CColiMoverState::Coli_Noop_6634;
+    if (hasTriTree() == 0) return;
+    queryBox(sColiQueryState.obbPlaneNormals, center, sizeY, sizeX, sizeZ, mFaceChunk->rootIndex);
+    if (callback == 0 && sColiHitCount != 0) return;
+    if (sColiQueryState.volumeCount == 0 && mMoverCount == 0) return;
+    if (callback != 0) {
+        mHitCb = &CColiMoverState::polygonToWorld;
+        mWorldHitCb = &CColiMoverState::streamPolygon;
     }
-    if (this->hasTriTree() == 0) return;
-    this->queryOrientBox(sColiQueryState.obbPlaneNormals, center, sx, sy, sz,
-                         this->mTriChunk->rootIndex);
-    if (ctx == 0 && sColiHitCount != 0) return;
-    if (sColiQueryState.registeredIdxCount == 0 && this->field_0x78 == 0) return;
-    if (ctx != 0) {
-        this->field_0x94 = &CColiMoverState::Coli_XformNotifyB_6F58;
-        this->field_0xA0 = &CColiMoverState::Coli_InvokeMgrCb_6954;
-    }
-    if (this->field_0x78 != 0) {
-        // Seed the query AABB from the shared collision query box.
+    if (mMoverCount != 0) {
         sColiQueryState.aabbMax = sColiQueryVec;
         sColiQueryState.aabbMin = sColiQueryVec2;
-        CColiOutEntry* out = this->field_0x60;
-        CColiInEntry* in = this->field_0x44;
-        for (int i = 0; i < (s32)this->field_0x78; i++, out++, in++) {
-            if (this->regColiVolume(out, in, i) != 0) {
-                ml::CVec3 pos;
-                ml::CMat34 volMtx;
-                PSMTXMultVec(out->inv.m, center, pos);
-                PSMTXConcat(sColiQueryState.secondMtxPtr, mtx.mtx, volMtx.mtx);
-                this->makeObbPlanes(pos, volMtx, sx * in->field_0x34, sy * in->field_0x34,
-                                    sz * in->field_0x34);
-                this->queryOrientBox(sColiQueryState.obbPlaneNormals, pos, sx * in->field_0x34,
-                                     sy * in->field_0x34, sz * in->field_0x34,
-                                     this->field_0x38[in->field_0x00].field_0x04);
-                if (ctx == 0 && sColiHitCount != 0) {
-                    this->field_0x30 = this->field_0x2C;
+        CColiMover* mover = mMovers;
+        CColiMoverDef* def = mMoverDefs;
+        for (int i = 0; i < (s32)mMoverCount; i++, mover++, def++) {
+            if (beginMover(mover, def, i) != 0) {
+                ml::CVec3 localCenter;
+                ml::CMat34 localMtx;
+                PSMTXMultVec(mover->inv.m, center, localCenter);
+                PSMTXConcat(sColiQueryState.volumeInv, mtx.mtx, localMtx.mtx);
+                makeObbPlanes(localCenter, localMtx, sizeY * def->invScale, sizeX * def->invScale,
+                                    sizeZ * def->invScale);
+                queryBox(sColiQueryState.obbPlaneNormals, localCenter, sizeY * def->invScale,
+                                     sizeX * def->invScale, sizeZ * def->invScale,
+                                     mMeshes[def->meshIndex].rootIndex);
+                if (callback == 0 && sColiHitCount != 0) {
+                    mFaces = mStaticFaces;
                     return;
                 }
             }
         }
     }
-    if (sColiQueryState.registeredIdxCount != 0) {
-        u16 count = sColiQueryState.registeredIdxCount;
+    if (sColiQueryState.volumeCount != 0) {
+        u16 count = sColiQueryState.volumeCount;
         for (int i = 0; i < count; i++) {
-            CColiVolEntry* entry = &this->field_0x40[sScnResourceCategoryList[i]];
-            CColiEntry12* e12 = &this->field_0x38[entry->field_0x00];
-            DCZeroRange(spColiSeenBits, ((e12->field_0x02 >> 5) + 1) * 4);
-            sColiQueryState.embeddedMtx[0][0] = entry->m[0][0];
-            sColiQueryState.embeddedMtx[0][1] = entry->m[0][1];
-            sColiQueryState.embeddedMtx[0][2] = entry->m[0][2];
-            sColiQueryState.embeddedMtx[1][0] = entry->m[1][0];
-            sColiQueryState.embeddedMtx[1][1] = entry->m[1][1];
-            sColiQueryState.embeddedMtx[1][2] = entry->m[1][2];
-            sColiQueryState.embeddedMtx[2][0] = entry->m[2][0];
-            sColiQueryState.embeddedMtx[2][1] = entry->m[2][1];
-            sColiQueryState.embeddedMtx[2][2] = entry->m[2][2];
-            this->field_0x30 = this->getFaces(e12);
-            sColiQueryState.srcMtxPtr = &entry->m;
-            sColiQueryState.secondMtxPtr = entry->field_0x34;
-            ml::CVec3 pos;
-            ml::CMat34 volMtx;
-            PSMTXMultVec(entry->field_0x34, center, pos);
-            PSMTXConcat(sColiQueryState.secondMtxPtr, mtx.mtx, volMtx.mtx);
-            this->makeObbPlanes(pos, volMtx, sx * entry->field_0x7C, sy * entry->field_0x7C,
-                                sz * entry->field_0x7C);
-            this->queryOrientBox(sColiQueryState.obbPlaneNormals, pos, sx * entry->field_0x7C,
-                                 sy * entry->field_0x7C, sz * entry->field_0x7C,
-                                 e12->field_0x04);
-            if (ctx == 0 && sColiHitCount != 0) {
-                this->field_0x30 = this->field_0x2C;
+            CColiVolume* volume = &mVolumes[sColiVolumeList[i]];
+            CColiMesh* mesh = &mMeshes[volume->meshIndex];
+            enterVolume(volume, mesh);
+            ml::CVec3 localCenter;
+            ml::CMat34 localMtx;
+            PSMTXMultVec(volume->inv, center, localCenter);
+            PSMTXConcat(sColiQueryState.volumeInv, mtx.mtx, localMtx.mtx);
+            makeObbPlanes(localCenter, localMtx, sizeY * volume->invScale, sizeX * volume->invScale,
+                                sizeZ * volume->invScale);
+            queryBox(sColiQueryState.obbPlaneNormals, localCenter, sizeY * volume->invScale,
+                                 sizeX * volume->invScale, sizeZ * volume->invScale,
+                                 mesh->rootIndex);
+            if (callback == 0 && sColiHitCount != 0) {
+                mFaces = mStaticFaces;
                 return;
             }
         }
     }
-    this->field_0x30 = this->field_0x2C;
+    mFaces = mStaticFaces;
 }
 
-// launchRayScan - refresh the manager's reference vector (0x00) from `a` and
-// direction vector (0x0C) from the delta `b - a`, 0.0f the word window just
-// below the shared bit-table (its base is stored in spColiZeroWindow), then
-// delegate to ColiQueryBoxBvh.
-bool CColiMoverState::launchRayScan(const ml::CVec3& a, const ml::CVec3& b) {
-    sColiQueryState.rayOrigin = a;
-    sColiQueryState.rayDir = b - a;
-    s32 v = this->field_0x74;
-    spColiZeroWindow = (u32*)&sColiWorkArea[0x2000 - ((v >> 5) + 1) * 4];
-    DCZeroRange(spColiZeroWindow, ((v >> 5) + 1) * 4);
-    return this->queryBoxBvh(a, b);
+// Whether a sight quad lies between the two points.
+bool CColiMoverState::isSightBlocked(const ml::CVec3& from, const ml::CVec3& to) {
+    sColiQueryState.rayOrigin = from;
+    sColiQueryState.rayDir = to - from;
+    s32 count = mQuadCount;
+    spColiVisitedQuads = (u32*)&sColiWorkArea[0x2000 - ((count >> 5) + 1) * 4];
+    DCZeroRange(spColiVisitedQuads, ((count >> 5) + 1) * 4);
+    return queryBvh(from, to);
 }
 
-// scanVertQuery - move a collision query along a vertical ray: copy `src` into
-// the manager's reference position, record the Y bounds and
-// registration filters, install the per-stage matrix config from the default
-// table, then walk every mover-state entry whose flag bit 1 is set: register
-// the volume and cast the saved inverse matrix along the ray.  When the pass
-// registered anything, the last entry's displacement (src - scene-resource
-// header, in its own matrix space) is written to `dst` and, when `angle` is
-// non-null, the heading computed from the saved/current matrix Z columns.
-u32 CColiMoverState::scanVertQuery(ml::CVec3& src, ml::CVec3& dst, f32* angle,
-                  u32 flagsA, u32 flagsB, f32 yOff, f32 yRange) {
-    if (this->hasTriTree() != 0 && this->field_0x78 != 0) {
-        sColiQueryState.refPos = src;
-        this->field_0x64 = yRange;
-        this->field_0x68 = -yRange;
-        sColiQueryState.excludeFilterFlags = flagsA;
-        sColiQueryState.includeFilterFlags = flagsB;
-        if (flagsB != 0) {
-            this->field_0xAC = &CColiMoverState::regSeenListC2;
-        } else {
-            this->field_0xAC = &CColiMoverState::regSeenListCb;
-        }
+// Carry a position along with the mover below it: probes the movers where they were before
+// their last move, and moves `pos` with the one it hits. `motion` gets the way, `angle`
+// the turn.
+u32 CColiMoverState::getGroundMotion(ml::CVec3& pos, ml::CVec3& motion, f32* angle,
+                  u32 exclude, u32 include, f32 rayLen, f32 minNormalY) {
+    if (hasTriTree() != 0 && mMoverCount != 0) {
+        sColiQueryState.refPos = pos;
+        mRejectMaxY = minNormalY;
+        mRejectMinY = -minNormalY;
+        setFilter(exclude, include);
         sColiHitCount = 0;
-        sColiHitMask = 0;
-        sSceneResRegMaskCounts = 0;
+        sColiEdgeHitMask = 0;
+        sColiUnusedCount = 0;
         OSSetGQR5(OS_GQR_TYPE_S16, 14);
-        this->field_0x7C = &CColiMoverState::sampleCastRay;
-        this->field_0x94 = &CColiMoverState::Coli_XformNotifyA_6C48;
-        this->field_0xA0 = &CColiMoverState::regScnHitVert;
-        this->field_0xB8 = &CColiMoverState::Coli_IsHeightInRange_7044;
-        ml::CVec3 start(src);
-        ml::CVec3 end(src.x, src.y + yOff, src.z);
-        if (yOff < 0.0f) {
-            sColiQueryState.aabbMax.set(src.x, src.y, src.z);
-            sColiQueryState.aabbMin.set(src.x, src.y + yOff, src.z);
+        mFaceCb = &CColiMoverState::testFaceSegment;
+        mHitCb = &CColiMoverState::hitToWorldGated;
+        mWorldHitCb = &CColiMoverState::keepNearestHitY;
+        mRejectCb = &CColiMoverState::isWallNormal;
+        ml::CVec3 start(pos);
+        ml::CVec3 end(pos.x, pos.y + rayLen, pos.z);
+        if (rayLen < 0.0f) {
+            sColiQueryState.aabbMax.set(pos.x, pos.y, pos.z);
+            sColiQueryState.aabbMin.set(pos.x, pos.y + rayLen, pos.z);
         } else {
-            sColiQueryState.aabbMax.set(src.x, src.y + yOff, src.z);
-            sColiQueryState.aabbMin.set(src.x, src.y, src.z);
+            sColiQueryState.aabbMax.set(pos.x, pos.y + rayLen, pos.z);
+            sColiQueryState.aabbMin.set(pos.x, pos.y, pos.z);
         }
-        CColiOutEntry* out = this->field_0x60;
-        CColiInEntry* in = this->field_0x44;
-        for (int i = 0; i < (s32)this->field_0x78; i++, out++, in++) {
-            if ((out->field_0x00 & 2) != 0 && this->regColiVolume(out, in, i) != 0) {
+        CColiMover* mover = mMovers;
+        CColiMoverDef* def = mMoverDefs;
+        for (int i = 0; i < (s32)mMoverCount; i++, mover++, def++) {
+            if ((mover->flags & 2) != 0 && beginMover(mover, def, i) != 0) {
                 ml::CVec3 localEnd;
-                PSMTXMultVec(out->savedInv.m, start, sColiQueryState.rayOrigin);
-                PSMTXMultVec(out->savedInv.m, end, localEnd);
+                PSMTXMultVec(mover->savedInv.m, start, sColiQueryState.rayOrigin);
+                PSMTXMultVec(mover->savedInv.m, end, localEnd);
                 sColiQueryState.rayDir = localEnd - sColiQueryState.rayOrigin;
-                sColiQueryState.srcMtxPtr = &out->savedMtx.m;
-                sColiQueryState.secondMtxPtr = out->savedInv.m;
-                this->querySegmentSweep(sColiQueryState.rayOrigin, localEnd,
-                                        this->field_0x38[in->field_0x00].field_0x04);
+                sColiQueryState.volumeMtx = &mover->savedMtx.m;
+                sColiQueryState.volumeInv = mover->savedInv.m;
+                querySegment(sColiQueryState.rayOrigin, localEnd, mMeshes[def->meshIndex].rootIndex);
             }
         }
-        this->field_0x30 = this->field_0x2C;
+        mFaces = mStaticFaces;
         OSSetGQR5(OS_GQR_TYPE_S16, 0);
         if (sColiHitCount != 0) {
             int volume = sColiHitList[0].volumeId - 1;
-            CColiOutEntry* last = &this->field_0x60[volume];
+            CColiMover* last = &mMovers[volume];
             ml::CVec3 local;
             PSMTXMultVec(last->savedInv.m, sColiHitList[0].pos, local);
-            PSMTXMultVec(last->mtx.m, local, src);
-            dst = src - sColiHitList[0].pos;
+            PSMTXMultVec(last->mtx.m, local, pos);
+            motion = pos - sColiHitList[0].pos;
             if (angle != 0) {
                 ml::CVec3 oldDir(0.0f, 0.0f, -1.0f);
                 ml::CVec3 newDir(0.0f, 0.0f, -1.0f);
@@ -1820,23 +1453,11 @@ u32 CColiMoverState::scanVertQuery(ml::CVec3& src, ml::CVec3& dst, f32* angle,
     return 0;
 }
 
-u32 CColiMoverState::hasRayTable() { return this->field_0x5C != 0; }
+u32 CColiMoverState::hasRayTable() { return mQuads != 0; }
 
-// ===== Dissolved monolibdata2 (blob surgery): retail data owned by this TU =====
-
-// [.sdata] 0x80663AC8-0x80663AD8: the seen-bit base and zeroing-window
-// base (both the start of sColiWorkArea), then the scene-collision cull
-// margins read by CScnColiHandle::render.
-u32* spColiSeenBits = (u32*)sColiWorkArea;
-u32* spColiZeroWindow = (u32*)sColiWorkArea;
+u32* spColiVisitedFaces = (u32*)sColiWorkArea;
+u32* spColiVisitedQuads = (u32*)sColiWorkArea;
 f32 sScnCullMarginA = 50.0f;
 f32 sScnCullMarginB = 20.0f;
 
-// [.bss] 0x8065D1A0-0x8065F32C (0x218C = 8588B): zero-fill collision
-// registration workspace (the 0x2000-byte table region + bit-table + manager
-// + index list live at the sub-symbol offsets above).  The typed object has
-// the retail 0x2180 size/alignment; the trailing dtor-registration block is a
-// compiler's destructor-chain block for sColiMoverState at +0x2180.
-
-// [.bss] 0x8065F32C-0x8065F3F0 (0xC4): the collision mover state.
 CColiMoverState sColiMoverState;

@@ -29,8 +29,6 @@ struct CTaskEnvGlobal {
 
 // Imports used only by CTaskEnvironment::Move (retail unmangled symbols).
 class CVirtualLightObj2;
-void FogManSetNearFar(CScnFogMan* self, float a, float b);
-void FogManCopyFogWords(CScnFogMan* self, const void* src);
 
 
 // Global null pointer-to-member-function constant (3 words).

@@ -7,10 +7,7 @@
 #include "monolib/device/CDeviceFontInfoExt.hpp"
 #include "monolib/util/MemManager.hpp"
 
-extern "C" {
-// Empty glyph group names for nw4r::ut::PackedFont.
-extern const char lbl_8066DCF8[4] = {0, 0, 0, 0};
-}
+const char sNoGlyphGroups[4] = {0, 0, 0, 0};
 
 CDeviceFontInfoExt::CDeviceFontInfoExt(u32 flags, void* pData)
     : mFlags(flags),
@@ -19,9 +16,9 @@ CDeviceFontInfoExt::CDeviceFontInfoExt(u32 flags, void* pData)
       mFontBuffer(pData),
       mPackedFont(),
       mState(0) {
-    u32 bufSize = nw4r::ut::PackedFont::GetRequireBufferSize(mFontBuffer, lbl_8066DCF8, 1.0f);
+    u32 bufSize = nw4r::ut::PackedFont::GetRequireBufferSize(mFontBuffer, sNoGlyphGroups, 1.0f);
     void* buf = mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), bufSize, 0x20);
-    mPackedFont.Construct(buf, bufSize, mFontBuffer, lbl_8066DCF8);
+    mPackedFont.Construct(buf, bufSize, mFontBuffer, sNoGlyphGroups);
     if (mFontBuffer != NULL) {
         mtl::MemManager::deallocate(mFontBuffer);
         mFontBuffer = NULL;

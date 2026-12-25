@@ -153,7 +153,7 @@ bool CActParamAnim::setAnimSubPos(const ml::CVec3& value) {
     if (mModel != nullptr && !mFlags.test(0x100)) {
         // Commit the new position to the cached state and the attached sub-object.
         mPos = value;
-        mModel->getLeafActData()->mPos = value;
+        mModel->getTransform()->mPos = value;
         return true;
     }
     return false;
@@ -166,7 +166,7 @@ bool CActParamAnim::setAnimLastPos(const ml::CVec3& value) {
     if (mModel != nullptr && !mFlags.test(0x100)) {
         // Commit the new position to the cached state and the attached sub-object.
         mPos = value;
-        mModel->getLeafActData()->mPos = value;
+        mModel->getTransform()->mPos = value;
         result = true;
     } else {
         result = false;
@@ -199,7 +199,7 @@ bool setTurnScale(CActParamAnim* anim, f32 value) {
     if (!anim->mFlags.test(0x20)) {
         anim->mRotY = value;
         if (anim->mModel != NULL) {
-            anim->mModel->getLeafActData()->setRot(ml::CVec3(0.0f, anim->getTurnTarget(), 0.0f));
+            anim->mModel->getTransform()->setRot(ml::CVec3(0.0f, anim->getTurnTarget(), 0.0f));
         }
     }
     return true;
@@ -269,13 +269,13 @@ u32 testAnimMoveBit(const CActParamAnim* anim) {
 
 float CActParamAnim::getAttachedAnimTime() {
     CScnItemModel* obj = this->mModel;
-    if (obj) return obj->getLeafAnimDist();
+    if (obj) return obj->getAnimFrame();
     return 0.0f;
 }
 
 float CActParamAnim::getAttachedAnimRate() {
     CScnItemModel* obj = this->mModel;
-    if (obj != 0) return obj->getLeafAnimDist2();
+    if (obj != 0) return obj->getAnimFrameNum();
     return 0.0f;
 }
 
@@ -284,12 +284,12 @@ void CActParamAnim::setAttachRate(f32 value) {
     CScnItemModel* ptr = anim->mModel;
     if (ptr == 0)
         return;
-    ptr->refreshFlag8(value);
+    ptr->setAnimFrame(value);
 }
 
 float CActParamAnim::getAttachedAnimScale() {
     CScnItemModel* obj = this->mModel;
-    if (obj != 0) return obj->getLeafDist7B0();
+    if (obj != 0) return obj->getAnimSpeed();
     return 0.0f;
 }
 
@@ -316,11 +316,11 @@ int CActParamAnim::checkAnimDist(int param) const {
     CScnItemModel* obj = mModel;
     if (!obj) return 0;
     if (param == 0) {
-        return obj->getLeafAnimDist() <= 1.0f;
+        return obj->getAnimFrame() <= 1.0f;
     }
-    if (obj->mChrAnim.HasChild2Node() != 0) {
+    if (obj->mChrAnim.isSubPlaying() != 0) {
         CScnItemModel* obj2 = mModel;
-        return obj2->getLeafAnimDist4() <= 1.0f;
+        return obj2->getSubAnimFrame() <= 1.0f;
     }
     return 0;
 }
@@ -329,8 +329,8 @@ int CActParamAnim::callAttachFn(u32 sel) {
     if (this->mModel == 0)
         return 0;
     if (sel != 0)
-        return this->mModel->refreshFadeDist2();
-    return this->mModel->refreshFadeDist();
+        return this->mModel->isSubAnimAtEnd();
+    return this->mModel->isAnimAtEnd();
 }
 
 u32 CActParamAnim::getActionNo() {
@@ -468,9 +468,9 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
     if (this->mFlags.test(1)) {
         // Rewind the previous anim's playback offset before switching.
         if (this->mData.mSubA.mField00.test(0x1000))
-            this->mModel->setLeafDist7B0(-this->mHeldPlaySpeed);
+            this->mModel->setAnimSpeed(-this->mHeldPlaySpeed);
         else
-            this->mModel->setLeafDist7B0(this->mHeldPlaySpeed);
+            this->mModel->setAnimSpeed(this->mHeldPlaySpeed);
         this->mFlags.reset(1);
     }
 
@@ -498,7 +498,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
     }
 
     if (sel != 0) {
-        this->mModel->bindChrAnimChain(anim, param, static_cast<u16>(blendFrames), this->mData.mSubB.mShort7C);
+        this->mModel->crossfadeChrAnim(anim, param, static_cast<u16>(blendFrames), this->mData.mSubB.mShort7C);
     } else {
         if (this->mData.getSubObjPlus14() == NULL) this->field4BD = 1;
         if (this->field4BD | !this->mData.mSubA.mField00.test(0x800)) {
@@ -508,7 +508,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
                 this->mData.resetParamSubB();
             }
         }
-        this->mModel->bindChrAnim(anim, param, static_cast<u16>(blendFrames),
+        this->mModel->playChrAnim(anim, param, static_cast<u16>(blendFrames),
                                   this->mData.mSubA.mField00.bit(6), this->field4BD | !this->mData.mSubA.mField00.test(0x800),
                                   (sel != 0) ? this->mData.mSubB.mShort7C : this->mData.mSubA.mShort7C);
     }
@@ -523,13 +523,13 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
     }
     f32 rateScaled = leafRate * this->getPlaySpeed() * this->getPlaySpeedScale();
     if (this->mData.mSubA.mField00.test(0x1000)) rateScaled = -rateScaled;
-    this->mModel->setLeafDist7B0(rateScaled);
+    this->mModel->setAnimSpeed(rateScaled);
 
     if ((this->mData.mSubA.mField04.test(0x10) || this->mData.mSubA.mField04.test(0x8)) &&
         (this->mData.mSubA.mField00.test(0x10) || this->mData.mSubA.mField00.test(0x8)) &&
         blendTime > 0.0f) {
         f32 t = getAttachedAnimRate();
-        this->mModel->refreshFlag8(prevBlend * t / blendTime);
+        this->mModel->setAnimFrame(prevBlend * t / blendTime);
     }
 
     if (this->mAnimIndex == (s32)param) {
@@ -541,7 +541,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
             leafRate2 = this->mMoveLength / (kmhToMps(kmh) * framesToSeconds(rate)) / modelScale;
         }
         if (this->mData.mSubA.mField00.test(0x1000)) leafRate2 = -leafRate2;
-        this->mModel->setLeafDist7B0(leafRate2 * this->getPlaySpeed() * this->getPlaySpeedScale());
+        this->mModel->setAnimSpeed(leafRate2 * this->getPlaySpeed() * this->getPlaySpeedScale());
     }
 
     if (this->mData.mSubA.mField00.test(0x80)) {
@@ -560,14 +560,14 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
 
     if (this->mFlags.test(0x2000000)) {
         if (this->mData.mField25C == NULL) {
-            if (this->mModel != NULL) this->mModel->vfunc64(this->mSavedItemVisibility);
+            if (this->mModel != NULL) this->mModel->setEyeState(this->mSavedItemVisibility);
             this->mFlags.reset(0x2000000);
         }
     } else if (this->mData.mField25C != NULL) {
         this->mFlags.set(0x2000000);
         if (this->mModel != NULL) {
-            this->mSavedItemVisibility = this->mModel->vfunc68();
-            this->mModel->vfunc64(this->mData.mField25C[8]);
+            this->mSavedItemVisibility = this->mModel->getEyeState();
+            this->mModel->setEyeState(this->mData.mField25C[8]);
         }
     }
 
@@ -586,8 +586,8 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
     this->mIsActionLatched = 0;
     this->field4BF = 0;
     this->mLatchedActionNo = 0;
-    if ((sel != 0 || this->mModel->mChrAnim.ChildIdsDiffer() == 0) &&
-        (sel == 0 || this->mModel->mChrAnim.IsComplete() == 0)) {
+    if ((sel != 0 || this->mModel->mChrAnim.isSubAnimDifferent() == 0) &&
+        (sel == 0 || this->mModel->mChrAnim.isSameAnimPlaying() == 0)) {
         u32 pair = 1;
         if (sel == 0) pair = 0;
         this->mData.flushParamPair(pair);
@@ -726,21 +726,21 @@ void CActParamAnim::updatePlaySpeed() {
                 dist *= step;
                 f32 value = scale2 * (scale * (this->mMoveLength / dist)) / divisor;
                 if (this->mData.mSubA.mField00.test(0x1000)) {
-                    this->mModel->setLeafDist7B0(-value);
+                    this->mModel->setAnimSpeed(-value);
                 } else {
-                    this->mModel->setLeafDist7B0(value);
+                    this->mModel->setAnimSpeed(value);
                 }
             } else {
-                this->mModel->setLeafDist7B0(0.0f);
+                this->mModel->setAnimSpeed(0.0f);
             }
         } else if (this->mData.mSubA.mField00.test(0x1000)) {
             f32 scale = this->mPlaySpeed;
             f32 scale2 = this->mPlaySpeedScale;
-            this->mModel->setLeafDist7B0(-scale * scale2);
+            this->mModel->setAnimSpeed(-scale * scale2);
         } else {
             f32 scale2 = this->mPlaySpeedScale;
             f32 scale = this->mPlaySpeed;
-            this->mModel->setLeafDist7B0(scale * scale2);
+            this->mModel->setAnimSpeed(scale * scale2);
         }
     }
 }
@@ -754,8 +754,8 @@ void CActParamAnim::tickAnimFrame() {
     if (this->mModel != 0) {
         // The sub-object's current position is read as ints and re-floated
         // (retail: fctiwz + int-to-float conversion) before the state sync call.
-        f32 v1 = (f32)(s32)this->mModel->getLeafAnimDist4();
-        f32 v2 = (f32)(s32)this->mModel->getLeafAnimDist();
+        f32 v1 = (f32)(s32)this->mModel->getSubAnimFrame();
+        f32 v2 = (f32)(s32)this->mModel->getAnimFrame();
         this->mData.updateParamFloats(v2, v1);
         f32 rate = this->mPlaySpeed;
         f32 t = this->mModel->mParent->getFrameDelta();
@@ -781,25 +781,25 @@ void CActParamAnim::tickAnimFrame() {
 int CActParamAnim::calcAnimBlendWeight(u32 param) {
     if (param != 0) {
         int result = 1;
-        if (mModel->refreshFadeDist2() == 0) {
+        if (mModel->isSubAnimAtEnd() == 0) {
             s32 v;
             if (param != 0)
                 v = mData.mSubB.mField4C;
             else
                 v = mData.mSubA.mField4C;
-            float progress = mModel->getLeafAnimDist4();
+            float progress = mModel->getSubAnimFrame();
             if (!(progress >= (f32)v)) result = 0;
         }
         return result;
     }
     int result = 1;
-    if (mModel->refreshFadeDist() == 0) {
+    if (mModel->isAnimAtEnd() == 0) {
         s32 v;
         if (param != 0)
             v = mData.mSubB.mField4C;
         else
             v = mData.mSubA.mField4C;
-        float progress = mModel->getLeafAnimDist();
+        float progress = mModel->getAnimFrame();
         if (!(progress >= (f32)v)) result = 0;
     }
     return result;
@@ -1009,12 +1009,12 @@ int CActParamAnim::fireBlendGate(u32 param) {
 }
 
 int CActParamAnim::restartMoveAnim(f32 from, f32 to) {
-    if (from > mModel->getLeafAnimDist()) return 0;
+    if (from > mModel->getAnimFrame()) return 0;
     if ((f32)((mFlags.test(2)) ? 0 : 0x7FFFFFFF) < to - from && mFlags.test(1)) {
         if (mData.mSubA.mField00.test(0x1000))
-            mModel->setLeafDist7B0(-mHeldPlaySpeed);
+            mModel->setAnimSpeed(-mHeldPlaySpeed);
         else
-            mModel->setLeafDist7B0(mHeldPlaySpeed);
+            mModel->setAnimSpeed(mHeldPlaySpeed);
         mFlags.reset(1);
     }
     if (mFlags.test(2)) {
@@ -1596,7 +1596,7 @@ void CActParamAnim::steerAnimHead() {
         turn.setAxisAngle(ml::CVec3::unitY, angle);
         rot *= turn;
         if (mModel != NULL) {
-            mModel->getLeafActData()->setRotQuat(rot);
+            mModel->getTransform()->setRotQuat(rot);
         }
         mStraightenFrames = 15;
     } else if (mFlags.test(0x4000)) {
@@ -1637,7 +1637,7 @@ void CActParamAnim::steerAnimHead() {
         turn.setAxisAngle(ml::CVec3::unitY, angle);
         rot *= turn;
         if (mModel != NULL) {
-            mModel->getLeafActData()->setRotQuat(rot);
+            mModel->getTransform()->setRotQuat(rot);
         }
     } else if (mStraightenFrames > 0) {
         // Straighten up again for a few frames.
@@ -1654,15 +1654,15 @@ void CActParamAnim::steerAnimHead() {
         turn.setAxisAngle(ml::CVec3::unitY, angle);
         rot *= turn;
         if (mModel != NULL) {
-            mModel->getLeafActData()->setRotQuat(rot);
+            mModel->getTransform()->setRotQuat(rot);
         }
         mStraightenFrames--;
     } else if (mModel != NULL && !getAnimChild()->testAnimBit13()) {
-        mModel->getLeafActData()->setRot(ml::CVec3(0.0f, angle, 0.0f));
+        mModel->getTransform()->setRot(ml::CVec3(0.0f, angle, 0.0f));
     }
 
     if (!getAnimChild()->testAnimBit13() && mTurnFrames > 0.0f) {
-        mTurnFrames -= mModel->getLeafDist7B0();
+        mTurnFrames -= mModel->getAnimSpeed();
         if (mTurnFrames <= 0.0f) {
             mTurnStep = mDefaultTurnStep;
             mTurnFrames = 0.0f;
@@ -1802,7 +1802,7 @@ void CActParamAnim::stepAnimFrame() {
 
         if (mModel != NULL && !mFlags.test(0x100)) {
             mPos = pos;
-            mModel->getLeafActData()->mPos = pos;
+            mModel->getTransform()->mPos = pos;
         }
     }
 

@@ -6,83 +6,80 @@
 #include <nw4r/math/math_types.h>
 #include "monolib/math/CVec3.hpp"
 
-// Data owned by libs/monolib/src/coli/code_804B59C8.cpp.  The TU defines five
-// adjacent .bss globals: the 0x2000-byte mover workspace sColiWorkArea, the
-// 320-bit seen table sColiSeenBitTable, the query manager sColiQueryState,
-// the 16-entry registered-index list sScnResourceCategoryList and the
-// dtor-registration block.  MWCC addresses the later ones off the
-// sColiWorkArea anchor because they are defined in the same TU.
+// Work data of the collision queries (coli/code_804B59C8.cpp).
+
 struct CColiFace;
 
-// Volume-stream callback parked in CColiMgr::callbackFn by the OBB query pass
-// (CColiMoverState::obbVolumePass); MaruShadowStreamVerts is the retail client.
+// Receives every polygon a box query cuts out (ScnColi_QueryBox).
 typedef void (*ColiStreamCb)(const ml::CVec3* verts, const ml::CVec3* normal, int count);
 
-// Shared query vectors (code_804BAE10.cpp; the box queries leave the box's max
-// corner in sColiQueryVec and its min corner in sColiQueryVec2).
+// Bounds of the current tree query (code_804BAE10.cpp). A box query leaves its max corner
+// in sColiQueryVec and its min corner in sColiQueryVec2.
 extern ml::CVec3 sColiQueryVec;
 extern ml::CVec3 sColiQueryVec2;
 extern ml::CVec3 sColiQueryExt;
 
-// Fast-cast format of the packed s16 normals (GQR5), set around the volume passes.
-// Same form as the SDK's OSSetGQR6/7; the SDK header itself stops at those two.
+// Fast-cast format of the packed s16 normals, set around the queries. Same form as the
+// SDK's OSSetGQR6/7, which its header stops at.
 static inline void OSSetGQR5(register u32 type, register u32 scale) {
     register u32 val = ((scale << 8 | type) << 16) | ((scale << 8) | type);
 
-    ASM (
-        mtspr 0x395, val
-    )
+    ASM (mtspr 0x395, val )
 }
 
-struct CColiMgr {
-    ml::CVec3 rayOrigin;                  // 0x00 - ray offset / plane offset
-    ml::CVec3 rayDir;                     // 0x0C - ray direction
-    ml::CVec3 refPos;                     // 0x18 - reference position
-    ml::CVec3 aabbMax;                    // 0x24 - AABB max corner
-    ml::CVec3 aabbMin;                    // 0x30 - AABB min corner
-    ml::CVec3 obbPlaneNormals[6];         // 0x3C - six OBB plane normals
-    f32 obbPlaneOffsets[6];               // 0x84 - six OBB plane offsets
-    int vecCount;                         // 0x9C - vector count for the array walk
-    ColiStreamCb callbackFn;              // 0xA0 - manager callback slot (invoked via Coli_InvokeMgrCb_6954)
-    ml::CVec3 samplePoints[3];            // 0xA4 - per-vertex sampled points
-    ml::CVec3 sampledNormal;              // 0xC8 - sampled normal
-    f32 rayT;                             // 0xD4 - ray t (signed plane diff in the plane variants)
-    f32 distThreshold;                    // 0xD8 - distance threshold
-    f32 lastRegisteredDist;               // 0xDC - last registered distance
-    CColiFace* curFace;                 // 0xE0 - current mover hook
-    u8 field_0xE4[0xE8 - 0xE4];            // 0xE4 - padding
-    Mtx* srcMtxPtr;                       // 0xE8 - matrix source pointer
-    f32 (*secondMtxPtr)[4];               // 0xEC - inverse matrix of the current volume (PSMTXConcat operand)
-    Mtx embeddedMtx;                      // 0xF0 - embedded matrix
-    f32 acceptanceRadius;                 // 0x120 - acceptance radius
-    f32 acceptanceRadiusSq;               // 0x124 - squared acceptance radius
-    u32 excludeFilterFlags;               // 0x128 - registration filter flags (category bit set -> skip)
-    u32 includeFilterFlags;               // 0x12C - second registration filter flags (category bit clear -> skip)
-    u32 volumeIndexPlus1;                 // 0x130 - 1-based volume index (arg6 + 1 in regColiVolume)
-    u8 linkedMatrixFlag;                  // 0x134 - linked-object matrix flag (set in initColiMover)
-    u16 registeredIdxCount;               // 0x136 - registered-index count
+// State of the running query. While a volume or mover is tested, the ray and the radius
+// are in its space.
+struct CColiQueryState {
+    ml::CVec3 rayOrigin;           // 0x00 - start of the segment, centre of the sphere
+    ml::CVec3 rayDir;              // 0x0C - start to end
+    ml::CVec3 refPos;              // 0x18 - the nearest hit is the one nearest to this
+    ml::CVec3 aabbMax;             // 0x24 - bounds of the query, for the movers
+    ml::CVec3 aabbMin;             // 0x30
+    ml::CVec3 obbPlaneNormals[6];  // 0x3C - planes of the query box, facing in
+    f32 obbPlaneOffsets[6];        // 0x84
+    int vertCount;                 // 0x9C - corners of the cut-out polygon
+    ColiStreamCb streamCb;         // 0xA0 - receives the polygons
+    ml::CVec3 edgeNormals[3];      // 0xA4 - of the face being tested
+    ml::CVec3 faceNormal;          // 0xC8
+    f32 hitT;                      // 0xD4 - hit along the ray, or distance from the plane
+    f32 maxDistSq;                 // 0xD8 - hits farther than this are ignored
+    f32 nearestDist;               // 0xDC - of the hit that is kept
+    CColiFace* curFace;            // 0xE0
+    u32 field_0xE4;
+    Mtx* volumeMtx;                // 0xE8 - volume to world
+    f32 (*volumeInv)[4];           // 0xEC - world to volume
+    Mtx volumeRot;                 // 0xF0 - rotation part of volumeMtx
+    f32 radius;                    // 0x120
+    f32 radiusSq;                  // 0x124
+    u32 excludeFilterFlags;        // 0x128 - a face whose category has one of these is skipped
+    u32 includeFilterFlags;        // 0x12C - if set, a face needs one of these
+    u32 volumeId;                  // 0x130 - 1 + index of the mover (0: none)
+    u8 useStaticFaces;             // 0x134 - 0: only volumes and movers
+    u16 volumeCount;               // 0x136 - entries of sColiVolumeList
 };
 
-extern "C" u8 sColiWorkArea[0x2000];
-extern "C" u32 sColiSeenBitTable[10];
-extern "C" CColiMgr sColiQueryState;
-// The seen-bit table (sColiSeenBitTable).
-u32* Coli_GetWorkBase_5A70();
-extern "C" u16 sScnResourceCategoryList[0x10];
+extern u8 sColiWorkArea[0x2000];       // scratch memory, also used by the map and LOD code
+extern u32 sColiDisabledVolumes[10];   // one bit per volume id: set, the volume is ignored
+extern CColiQueryState sColiQueryState;
+extern u16 sColiVolumeList[0x10];      // volumes the tree walk collected
 
-// .sdata: seen-bit / zeroing-window bases (start of sColiWorkArea) and the
-// scene-collision cull margins (50.0f / 20.0f) read by CScnColiHandle::render.
-extern u32* spColiSeenBits;
-extern u32* spColiZeroWindow;
+u32* Coli_GetWorkArea();
+u32* Coli_GetDisabledVolumes();
+
+// One bit per face and per sight quad the running query has visited (in sColiWorkArea).
+extern u32* spColiVisitedFaces;
+extern u32* spColiVisitedQuads;
+
+// CScnColiHandle::render leaves out what is farther from the camera than its radius plus this.
 extern f32 sScnCullMarginA;
 extern f32 sScnCullMarginB;
 
-// Segment, slab and box tests of the query volume (defined in code_804BAE10).
-bool ColiTestQueryRadius(const ml::CVec3& a, const ml::CVec3& b);
-bool ColiTestSegBoxEdge(ml::CVec3& a, ml::CVec3& b);
-bool ColiTestSegSlab(const ml::CVec3& a, const ml::CVec3& b);
-bool Coli_PointInSlab(const ml::CVec3& a, const ml::CVec3& b);
-bool Coli_PointInBox(const ml::CVec3& a, const ml::CVec3& b);
+// Tests of the query bounds against a box, given by its max and min corner.
+bool ColiTestSphereBox(const ml::CVec3& boxMax, const ml::CVec3& boxMin);
+bool ColiTestSegmentBox(ml::CVec3& boxMax, ml::CVec3& boxMin);
+bool ColiTestRayBox(const ml::CVec3& boxMax, const ml::CVec3& boxMin);
+bool ColiTestVerticalBox(const ml::CVec3& boxMax, const ml::CVec3& boxMin);
+bool ColiTestBoxBox(const ml::CVec3& boxMax, const ml::CVec3& boxMin);
 
 // Heading of a horizontal offset (0 along +z), in radians.
 inline f32 ColiYaw(const ml::CVec3& v) {

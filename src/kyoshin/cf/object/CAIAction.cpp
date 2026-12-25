@@ -1186,11 +1186,11 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
             in->mReason = 0xD;
             return 0;
         }
-        f32 radius = obj->mColi.mExtent.x;
+        f32 radius = obj->mColi.mBodySize.x;
         if (dist > radius + *mOwner->getHitRangeNear()) {
             int far = 1;
             if ((obj->mObjectFlags & 0x20000000)
-                && obj->mColi.CheckMoveGate((const nw4r::math::VEC3*)mOwner->getPosVector(),
+                && obj->mColi.touchesSphere((const nw4r::math::VEC3*)mOwner->getPosVector(),
                                      *mOwner->getHitRangeNear()))
                 far = 0;
             if (far) {
@@ -1408,7 +1408,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
                         return 0;
                     }
                 }
-                if (ColiQuerySegment(sEneColiProbe, &to, &from, 1, 0)) {
+                if (sColiManager->querySegment(&to, &from, 1, 0)) {
                     in->mReason = 5;
                     return 0;
                 }

@@ -1,7 +1,4 @@
-// Decompiled for monolib/src/scn/CScnUtilNw4r
-//
-// NW4R g3d ResNode/ResMdl tree-walking helpers: world-space bounding-box
-// accumulation, node lookup, subtree counting, and node-id collection.
+// Walks over the node tree of a model.
 
 #include "nw4r_g3d.mch"
 #include <nw4r/db/db_assert.h>
@@ -10,25 +7,22 @@
 #include "monolib/math/CVec3.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
-// Retail TU-local .sdata2 pool starts with 0.0f: an earlier TU helper
-// (dead-stripped at link) registered it before the clamp literals.
+// name-guess: nothing calls it, only its constant is left in the game.
 float TexManZeroFloat() { return 0.0f; }
 
-void TexMan_ClampBoxes(nw4r::g3d::ScnMdl* mdl,
+void growNodeBounds(nw4r::g3d::ScnMdl* mdl,
                        nw4r::g3d::ResNode* pNode,
                        ml::CVec3* pMin, ml::CVec3* pMax);
-nw4r::g3d::ResNode TexMan_NodeFromNode_090C(nw4r::g3d::ResNode* node);
-nw4r::g3d::ResNode TexMan_NodeFromMdl_09A8(nw4r::g3d::ResNode* node);
+nw4r::g3d::ResNode getNodeSibling(nw4r::g3d::ResNode* node);
+nw4r::g3d::ResNode getNodeChild(nw4r::g3d::ResNode* node);
 
-// name-guess: the node's world matrix (the model's world-matrix array indexed
-// by the node's mtxID), read through monolib's matrix type.
+// name-guess
 static inline ml::CMat34& NodeWorldMtx(nw4r::g3d::ScnMdl* mdl, const nw4r::g3d::ResNode& node) {
     return ((ml::CMat34*)mdl->GetWldMtxArray())[node.GetMtxID()];
 }
 
-// Walk the node tree from pNode, growing the [pMin, pMax] box by the world
-// translation of every node that has a parent (and of that parent).
-void TexMan_ClampBoxes(nw4r::g3d::ScnMdl* mdl, nw4r::g3d::ResNode* pNode,
+// Grows the box to hold the node, its siblings and all their children. The root alone does not count.
+void growNodeBounds(nw4r::g3d::ScnMdl* mdl, nw4r::g3d::ResNode* pNode,
                        ml::CVec3* pMin, ml::CVec3* pMax) {
     if (pNode->IsValid() && pNode->GetParentNode().IsValid()) {
         nw4r::g3d::ResNode parent = pNode->GetParentNode();
@@ -48,52 +42,44 @@ void TexMan_ClampBoxes(nw4r::g3d::ScnMdl* mdl, nw4r::g3d::ResNode* pNode,
         if (pMax->z < nodeMtx.getTranslation().z) pMax->z = nodeMtx.getTranslation().z;
     }
     if (pNode->IsValid()) {
-        nw4r::g3d::ResNode sib = TexMan_NodeFromNode_090C(pNode);
-        TexMan_ClampBoxes(mdl, &sib, pMin, pMax);
-        nw4r::g3d::ResNode child = TexMan_NodeFromMdl_09A8(pNode);
-        TexMan_ClampBoxes(mdl, &child, pMin, pMax);
+        nw4r::g3d::ResNode sib = getNodeSibling(pNode);
+        growNodeBounds(mdl, &sib, pMin, pMax);
+        nw4r::g3d::ResNode child = getNodeChild(pNode);
+        growNodeBounds(mdl, &child, pMin, pMax);
     }
 }
 
-// Resolve a ResNode's next sibling (offset field at 0x64) with the nw4r
-// null/alignment asserts.
-nw4r::g3d::ResNode TexMan_NodeFromNode_090C(nw4r::g3d::ResNode* node) {
+nw4r::g3d::ResNode getNodeSibling(nw4r::g3d::ResNode* node) {
     return node->GetNextSibling();
 }
 
-// Resolve a ResMdl's node dictionary (offset field at 0x60) to a ResNode,
-// with the nw4r null/alignment asserts.
-nw4r::g3d::ResNode TexMan_NodeFromMdl_09A8(nw4r::g3d::ResNode* node) {
+nw4r::g3d::ResNode getNodeChild(nw4r::g3d::ResNode* node) {
     return node->GetChildNode();
 }
 
-// Initialize the position/scale defaults and clamp them against the model's
-// node boxes.
-extern "C" int TexMan_GetDefaultXf_0A44(CScnItemModelNw4r* model, ml::CVec3* pos,
-                                        ml::CVec3* scale) {
-    nw4r::g3d::ResMdl mdl = nw4r::g3d::ResMdl(model->field_0x146C);
+int getModelNodeBounds(CScnItemModelNw4r* model, ml::CVec3* pMin, ml::CVec3* pMax) {
+    nw4r::g3d::ResMdl mdl = nw4r::g3d::ResMdl(model->mResMdl);
     if (mdl.GetResNode(0).IsValid() == false) {
         return 0;
     }
-    pos->x = 1000000.0f;
-    pos->y = 1000000.0f;
-    pos->z = 1000000.0f;
-    scale->x = (-1000000.0f);
-    scale->y = (-1000000.0f);
-    scale->z = (-1000000.0f);
-    nw4r::g3d::ScnMdl* scnMdl = model->field_0x147C;
+    pMin->x = 1000000.0f;
+    pMin->y = 1000000.0f;
+    pMin->z = 1000000.0f;
+    pMax->x = -1000000.0f;
+    pMax->y = -1000000.0f;
+    pMax->z = -1000000.0f;
+    nw4r::g3d::ScnMdl* scnMdl = model->mScnMdl;
     nw4r::g3d::ResNode node = mdl.GetResNode(0);
-    TexMan_ClampBoxes(scnMdl, &node, pos, scale);
+    growNodeBounds(scnMdl, &node, pMin, pMax);
     return 1;
 }
 
-extern "C" nw4r::g3d::ResNode TexMan_FindNode_0AF4(CScnItemModelNw4r* model, const char* name) {
-    nw4r::g3d::ResMdl mdl = nw4r::g3d::ResMdl(model->field_0x146C);
+nw4r::g3d::ResNode findModelNode(CScnItemModelNw4r* model, const char* name) {
+    nw4r::g3d::ResMdl mdl = nw4r::g3d::ResMdl(model->mResMdl);
     return mdl.GetResNode(name);
 }
 
-// Count every node with a non-degenerate bounding volume in the subtree.
-void TexMan_CountSubtreeNodes(nw4r::g3d::ResNode node, int* pCounter) {
+void countBoundedNodes(nw4r::g3d::ResNode node, int* pCounter) {
     if (node.IsValid()) {
         const nw4r::g3d::ResNode& c = node;
         if (0.0f != c.ref().volume_min.x || 0.0f != c.ref().volume_min.y ||
@@ -101,18 +87,18 @@ void TexMan_CountSubtreeNodes(nw4r::g3d::ResNode node, int* pCounter) {
             0.0f != c.ref().volume_max.y || 0.0f != c.ref().volume_max.z) {
             (*pCounter)++;
         }
-        TexMan_CountSubtreeNodes(TexMan_NodeFromNode_090C(&node), pCounter);
-        TexMan_CountSubtreeNodes(TexMan_NodeFromMdl_09A8(&node), pCounter);
+        countBoundedNodes(getNodeSibling(&node), pCounter);
+        countBoundedNodes(getNodeChild(&node), pCounter);
     }
 }
 
-int TexMan_CountRootNodes(nw4r::g3d::ResNode node) {
+int countModelNodes(nw4r::g3d::ResNode node) {
     int counter = 0;
-    TexMan_CountSubtreeNodes(node, &counter);
+    countBoundedNodes(node, &counter);
     return counter;
 }
 
-extern "C" void TexMan_CollectNodeIds(nw4r::g3d::ResNode node, resvector<u32>* pList) {
+void collectModelNodes(nw4r::g3d::ResNode node, resvector<u32>* pList) {
     if (node.IsValid()) {
         const nw4r::g3d::ResNode& c = node;
         if (0.0f != c.ref().volume_min.x || 0.0f != c.ref().volume_min.y ||
@@ -120,7 +106,7 @@ extern "C" void TexMan_CollectNodeIds(nw4r::g3d::ResNode node, resvector<u32>* p
             0.0f != c.ref().volume_max.y || 0.0f != c.ref().volume_max.z) {
             pList->push_back(c.GetID());
         }
-        TexMan_CollectNodeIds(TexMan_NodeFromNode_090C(&node), pList);
-        TexMan_CollectNodeIds(TexMan_NodeFromMdl_09A8(&node), pList);
+        collectModelNodes(getNodeSibling(&node), pList);
+        collectModelNodes(getNodeChild(&node), pList);
     }
 }

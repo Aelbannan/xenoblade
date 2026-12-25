@@ -312,7 +312,7 @@ void CCharEffect::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
         eff->setObjScale(0.25f * mManager->mModel->mBoundRadius);
     }
 
-    eff->setPlaySpeed(mManager->mModel->getLeafDist7B0());
+    eff->setPlaySpeed(mManager->mModel->getAnimSpeed());
 }
 
 // Runs one slot's state machine: predicate -> request/release bits; a request
@@ -393,7 +393,7 @@ void CCharEffect::updateSlot(u32 idx) {
                 eff->setActSpeed(mManager->getActSpeed());
                 eff->mListener = this;
                 if (mIntervals[idx] != 0 && eff->mSchedule != NULL) {
-                    eff->mSchedule->SetStepIntervals((f32)mIntervals[idx], 1.0f);
+                    eff->mSchedule->setSkip((f32)mIntervals[idx], 1.0f);
                 }
                 if (idx == 3) {
                     u32 a, b, c, d;
@@ -460,10 +460,10 @@ void CCharEffect::detachBySubId(CScnItemModel* model) {
         if (eff != NULL) {
             CSchedule* sched = eff->mSchedule;
             if (sched != NULL) {
-                act = sched->field_0x14;
-                if (act == model->getEffectActOwner()) {
+                act = sched->mAct;
+                if (act == model->getEffectAct()) {
                     slot[1]->mListener = NULL;
-                    slot[1]->mSchedule->field_0x14 = NULL;
+                    slot[1]->mSchedule->mAct = NULL;
                     slot[1]->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
                     slot[1] = NULL;
                 }

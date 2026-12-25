@@ -23,7 +23,7 @@ struct CVec3;
 
 #include "monolib/scn/CScn.hpp"  // canonical scene type
 
-// Collision node (CColiNode) and CTaskColiManager::AppendNode / RemoveNode.
+// Collision node (CColiNode) and CTaskColiManager::addNode / removeNode.
 #include "monolib/coli/code_804B2FF0.hpp"
 #include "monolib/coli/CColiNode.hpp"
 
@@ -188,7 +188,7 @@ namespace cf {
             return clear;
         }
         // name-guess: radius of the collision volume.
-        f32 getColiRadius() const { return mColi.mExtent.x; }
+        f32 getColiRadius() const { return mColi.mBodySize.x; }
         // Movement rate over the rate scale (callers check the scale first).
         f32 getRateRatio() {
             f32 scale = *getRunSpeed();

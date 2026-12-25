@@ -1332,13 +1332,13 @@ void CCol6System::inputConfirm() {
 // Shows or hides a part of the colony: the model, its collision and its map areas.
 static inline void showColonyPart(cf::CfObjectMap* map, int id) {
     CTaskLOD::showLOD(id);
-    getScnHandle()->clrSeenBit(id);
+    getScnHandle()->enableVolume(id);
     map->mMpf.forwardMpfCallB(id);
 }
 
 static inline void hideColonyPart(cf::CfObjectMap* map, int id) {
     CTaskLOD::hideLOD(id);
-    getScnHandle()->setSeenBit(id);
+    getScnHandle()->disableVolume(id);
     map->mMpf.forwardMpfCallC(id);
 }
 

@@ -4,6 +4,9 @@
 #include "monolib/device/CDeviceFont.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
+// Empty glyph group names for nw4r::ut::PackedFont.
+extern const char sNoGlyphGroups[4];
+
 class CDeviceFontInfoExt : public IDeviceFontInfo {
 public:
     CDeviceFontInfoExt(u32 flags, void* pData);

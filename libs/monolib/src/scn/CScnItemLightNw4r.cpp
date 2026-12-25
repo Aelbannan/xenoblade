@@ -18,15 +18,14 @@ void CScnItemLightNw4r::apply() {
     mDirty = 0;
 }
 
-extern "C" CScnItemLightNw4r* __ct__CScnItemLightNw4r(CScn* ths, int index,
-                                                      void* pUserData) {
-    if (ths->mItemPool->hasFreeSlot(3) == 0) {
+CScnItemLightNw4r* createItemLightNw4r(CScn* scene, int index, void* pUserData) {
+    if (scene->mItemPool->hasFreeSlot(3) == 0) {
         return 0;
     }
     ml::FixStr<32> str(true);
     str.format("Global(%d)", index);
-    CScnItemLightNw4r* light = new (ths->getGroupHandle())
-        CScnItemLightNw4r(ths, str.c_str(), index, pUserData);
-    ths->mItemPool->registerOtherList(light, 0);
+    CScnItemLightNw4r* light = new (scene->getGroupHandle())
+        CScnItemLightNw4r(scene, str.c_str(), index, pUserData);
+    scene->mItemPool->registerOtherList(light, 0);
     return light;
 }

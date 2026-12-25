@@ -48,7 +48,7 @@ void TimeLightApplyScaledColor(CTimeLightGrp* grp) {
     _reslist_node<CVirtualLightObj*>* cur = grp->mList.mStartNodePtr->mNext;
     while (cur != grp->mList.mStartNodePtr) {
         obj = cur->mItem;
-        if (obj->mByte19 == 0) {
+        if (obj->mTintLocked == 0) {
             obj->mTint = col;
         }
         cur = cur->mNext;

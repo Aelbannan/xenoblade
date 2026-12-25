@@ -101,7 +101,7 @@ public:
 
 using cf::CREvtModel;
 
-// Pose block returned by getLeafActData and filled by vfunc_04:
+// Pose block returned by getTransform and filled by vfunc_04:
 // translation at 0x00, rotation at 0x0C.
 struct Vec3 {
     float a[3];

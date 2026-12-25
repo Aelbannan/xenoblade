@@ -2,6 +2,7 @@
 #include "monolib/mpfsys/MPFDrawCross.hpp"
 #include "monolib/mpfsys/MPFDrawBillLayTex.hpp"
 #include "monolib/mpfsys/UnkClass_80471EC8.hpp"
+#include "monolib/coli/code_804B59C8.hpp"
 
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
@@ -40,12 +41,8 @@ struct MPFDrawBillPairList {
     MPFDrawBillPair pairs[1];
 };
 
-extern "C" {
-    extern const u32 sBillBlendOrderAsc[4];
-    extern const u32 sBillBlendOrderDesc[4];
-
-    ml::CVec3* Coli_GetBitTable_5A68(void);
-}
+const u32 sBillBlendOrderAsc[4] = {0, 1, 2, 3};
+const u32 sBillBlendOrderDesc[4] = {3, 2, 1, 0};
 
 namespace mpfsys {
 
@@ -230,7 +227,7 @@ void drawBillPaired(MPFDrawBillData* billboard, ml::CVec3* positions, MPFDrawBil
 
 void mpfsys::MPFDrawBillboard::draw(void* billboardRaw, void* listRaw) {
     MPFDrawBillData* billboard = static_cast<MPFDrawBillData*>(billboardRaw);
-    ml::CVec3* positions = Coli_GetBitTable_5A68();
+    ml::CVec3* positions = (ml::CVec3*)Coli_GetWorkArea();
     MPFDrawBillIndexList* list = static_cast<MPFDrawBillIndexList*>(listRaw);
     if (sLastBillDrawData != billboardRaw) {
         mpfsys::MpfDrawState::setupGfxMode0();
@@ -255,7 +252,7 @@ void mpfsys::MPFDrawBillboard::draw(void* billboardRaw, void* listRaw) {
 
 void mpfsys::MPFDrawBillboard::drawPaired(void* billboardRaw, void* listRaw) {
     MPFDrawBillData* billboard = static_cast<MPFDrawBillData*>(billboardRaw);
-    ml::CVec3* positions = Coli_GetBitTable_5A68();
+    ml::CVec3* positions = (ml::CVec3*)Coli_GetWorkArea();
     MPFDrawBillPairList* list = static_cast<MPFDrawBillPairList*>(listRaw);
     if (sLastBillDrawData != billboardRaw) {
         mpfsys::MpfDrawState::setupGfxMode0();
@@ -363,7 +360,7 @@ void setupBillDraw(mpfsys::MPFDrawCross*, MPFDrawBillData* billboard, ml::CVec3*
 
 void mpfsys::MPFDrawCross::draw(void* billboardRaw, void* listRaw) {
     MPFDrawBillData* billboard = static_cast<MPFDrawBillData*>(billboardRaw);
-    ml::CVec3* positions = Coli_GetBitTable_5A68();
+    ml::CVec3* positions = (ml::CVec3*)Coli_GetWorkArea();
     MPFDrawBillIndexList* list = static_cast<MPFDrawBillIndexList*>(listRaw);
     if (sLastBillDrawData != billboardRaw) {
         setupBillDraw(this, billboard, positions);
@@ -434,7 +431,7 @@ void mpfsys::MPFDrawCross::draw(void* billboardRaw, void* listRaw) {
 
 void mpfsys::MPFDrawCross::drawPaired(void* billboardRaw, void* listRaw) {
     MPFDrawBillData* billboard = static_cast<MPFDrawBillData*>(billboardRaw);
-    ml::CVec3* positions = Coli_GetBitTable_5A68();
+    ml::CVec3* positions = (ml::CVec3*)Coli_GetWorkArea();
     MPFDrawBillPairList* list = static_cast<MPFDrawBillPairList*>(listRaw);
     if (sLastBillDrawData != billboardRaw) {
         setupBillDraw(this, billboard, positions);
@@ -505,7 +502,7 @@ void mpfsys::MPFDrawCross::drawPaired(void* billboardRaw, void* listRaw) {
 
 void mpfsys::MPFDrawBillLayTex::draw(void* billboardRaw, void* listRaw) {
     MPFDrawBillData* billboard = static_cast<MPFDrawBillData*>(billboardRaw);
-    ml::CVec3* positions = Coli_GetBitTable_5A68();
+    ml::CVec3* positions = (ml::CVec3*)Coli_GetWorkArea();
     MPFDrawBillIndexList* list = static_cast<MPFDrawBillIndexList*>(listRaw);
     if (sLastBillDrawData != billboardRaw) {
         mpfsys::MpfDrawState::setupLayerDraw(billboard->texIndex, billboard->texScale);
@@ -541,7 +538,7 @@ void mpfsys::MPFDrawBillLayTex::draw(void* billboardRaw, void* listRaw) {
 
 void mpfsys::MPFDrawBillLayTex::drawPaired(void* billboardRaw, void* listRaw) {
     MPFDrawBillData* billboard = static_cast<MPFDrawBillData*>(billboardRaw);
-    ml::CVec3* positions = Coli_GetBitTable_5A68();
+    ml::CVec3* positions = (ml::CVec3*)Coli_GetWorkArea();
     MPFDrawBillPairList* list = static_cast<MPFDrawBillPairList*>(listRaw);
     if (sLastBillDrawData != billboardRaw) {
         mpfsys::MpfDrawState::setupLayerDraw(billboard->texIndex, billboard->texScale);
@@ -569,9 +566,3 @@ void mpfsys::MPFDrawBillLayTex::drawPaired(void* billboardRaw, void* listRaw) {
     GXSetTevOrder((GXTevStageID)0, (GXTexCoordID)0, (GXTexMapID)0, (GXChannelID)4);
     mpfsys::MpfDrawState::loadTevKColor();
 }
-
-// [.rodata] 0x80523E00-0x80523E20: blend-order tables.  The RTTI name strings
-// that follow in retail are emitted by MWCC from the real dispatcher classes.
-extern "C" const u32 sBillBlendOrderAsc[4] = { 0x00000000, 0x00000001, 0x00000002, 0x00000003 };
-extern "C" const u32 sBillBlendOrderDesc[4] = { 0x00000003, 0x00000002, 0x00000001, 0x00000000 };
-

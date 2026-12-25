@@ -124,13 +124,13 @@ void cf::CREvtEffect::refreshChrAnim() {
     // Distinct result locals per anim group: each dies after its Get*
     // trio so model (live across all three) can claim r31 (retail).
     nw4r::g3d::ChrAnmResult* resultEff =
-        scnImN4AnimFn(model, eff, (f32)EvtSeqGetCounter100());
+        evalModelNodeAnim(model, eff, (f32)EvtSeqGetCounter100());
     resultEff->GetTranslate(mAnm2Translate);
     resultEff->GetRotateDeg(mAnm2Rotate);
     resultEff->GetScale(mAnm2Scale);
 
     nw4r::g3d::ChrAnmResult* resultAtr =
-        scnImN4AnimFn(model, effAtr, (f32)EvtSeqGetCounter100());
+        evalModelNodeAnim(model, effAtr, (f32)EvtSeqGetCounter100());
     resultAtr->GetTranslate(&mAnm1Translate);
     resultAtr->GetRotateDeg(&mAnm1Rotate);
     resultAtr->GetScale(&mAnm1Scale);
@@ -155,7 +155,7 @@ void cf::CREvtEffect::refreshChrAnim() {
 
     // "effTgt" animation -> mAnm3Translate
     nw4r::g3d::ChrAnmResult* resultTgt =
-        scnImN4AnimFn(model, effTgt, (f32)EvtSeqGetCounter100());
+        evalModelNodeAnim(model, effTgt, (f32)EvtSeqGetCounter100());
     resultTgt->GetTranslate(&mAnm3Translate);
 
     // Refresh the spawned effects when the translate.y threshold is crossed
@@ -216,18 +216,18 @@ bool cf::CREvtEffect::spawnEffect() {
         effect->mChannel = 7;
     }
 
-    effect->SetStepIntervals(mAnm1Scale.x, scale);
+    effect->setSkip(mAnm1Scale.x, scale);
 
     // Priority from the bdat entry
     if (mBind->mPriority >= 0) {
-        effect->field_0x58 = (u8)mBind->mPriority;
+        effect->mPriority = (u8)mBind->mPriority;
     }
 
     // Copy the entry's name into a local buffer
     IEffectAct* nameObj = EvtSeqFindEventByNameData(mBind->mNameId);
     ml::FixStr<32> nameBuf;
     if (nameObj != 0) {
-        nameBuf = nameObj->EffectActNw4rGetName();
+        nameBuf = nameObj->getName();
     }
 
     // Mark the effect as spawned this frame
@@ -238,17 +238,17 @@ bool cf::CREvtEffect::spawnEffect() {
     if (mTime == 1) {
         switch (mType) {
         case 0:
-            effect->field_0x5c = 1;
+            effect->mColorChannel = 1;
             break;
         case 1:
-            effect->field_0x5c = 2;
+            effect->mColorChannel = 2;
             break;
         case 2:
-            effect->field_0x5c = 3;
+            effect->mColorChannel = 3;
             break;
         }
     } else {
-        effect->field_0x5c = 0;
+        effect->mColorChannel = 0;
     }
 
     return 1;
@@ -269,7 +269,7 @@ void cf::CREvtEffect::updateEffects() {
         for (int i = 0; i < mEffectCount; i++) {
             CSchedule* effect = (CSchedule*)mEffects[i];
 
-            effect->field_0x50 = mAnm1Translate.x;
+            effect->mSpeed = mAnm1Translate.x;
             effect->mPos = mAnm2Translate;
             effect->mRot = mAnm2Rotate * (ml::pi / 180.0f);
             effect->mScale = mAnm2Scale;
@@ -281,12 +281,12 @@ void cf::CREvtEffect::updateEffects() {
             }
 
             // Bind the effect to the name object's model when it accepts it.
-            if (effect->field_0x14 == 0 && nameObj != 0) {
-                if (nameObj->EffectActNw4rHasDirectAct()) {
-                    effect->field_0x00.b14 = 1;
-                    effect->field_0x14 = nameObj;
+            if (effect->mAct == 0 && nameObj != 0) {
+                if (nameObj->isMtxReady()) {
+                    effect->mFlags.mVisible = 1;
+                    effect->mAct = nameObj;
                 } else {
-                    effect->field_0x00.b14 = 0;
+                    effect->mFlags.mVisible = 0;
                 }
             }
         }
@@ -338,30 +338,30 @@ void cf::CREvtEffect::initModel(nw4r::g3d::ResFileData* src, const EvtSeqEffectB
             StaticDataHandle handle;
             CLibStaticData::getStaticFileData("EFF", &handle, 0);
 
-            mModel = scnImN4BuildByIdx(gmScene, static_cast<nw4r::g3d::ResFileData*>(handle.data), 1, 1, 0, 0x50);
-            mModel->setLeafDist7B0(0.0f);
-            mModel->flags7A8.set(4);
+            mModel = createScnItemModelNw4r(gmScene, static_cast<nw4r::g3d::ResFileData*>(handle.data), 1, 1, 0, 0x50);
+            mModel->setAnimSpeed(0.0f);
+            mModel->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
 
             // Bind the three anim nodes by name.
-            mNodeB4 = mModel->vfunc3C(effAtr);
-            mNodeB8 = mModel->vfunc3C(eff);
-            mNodeBC = mModel->vfunc3C(effTgt);
+            mNodeB4 = mModel->getNodeMtx(effAtr);
+            mNodeB8 = mModel->getNodeMtx(eff);
+            mNodeBC = mModel->getNodeMtx(effTgt);
 
             // Cache the anim node ids; retail keeps the model in a register
             // across all three calls.
             CScnItemModel* animModel = mModel;
-            mNodeIdC0 = animModel->vfunc44(eff);
-            mNodeIdC4 = animModel->vfunc44(effAtr);
-            mNodeIdC8 = animModel->vfunc44(effTgt);
+            mNodeIdC0 = animModel->getNodeId(eff);
+            mNodeIdC4 = animModel->getNodeId(effAtr);
+            mNodeIdC8 = animModel->getNodeId(effTgt);
 
-            mModel->setFlag2000Chain(1);
+            mModel->setWholeFrames(1);
         }
 
         // Load the material entry for the source.
         void* material = gmScene->createItemAnim(src, 0);
         mMaterial = material;
         if (material != 0) {
-            mModel->bindChrAnim((CScnItemAnim*)material, 0, 0, 0, 1, -1);
+            mModel->playChrAnim((CScnItemAnim*)material, 0, 0, 0, 1, -1);
 
             // Read the duration/type properties from the entry (retail reloads
             // mMaterial for each call rather than keeping a local alive).

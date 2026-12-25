@@ -3,12 +3,15 @@
 #include "monolib/scn/CVirtualLightObj.hpp"
 #include "monolib/math/CVec3.hpp"
 
-// Spot virtual light (light kind 4). Its ctor/vtable were dead-stripped from
-// retail; the layout comes from the surviving CScnVirtualLight accessors and
-// bindSpotLight(angleX, angleY, color, pos, dist, cutoff), which receives
-// +0x40, +0x44, the color, +0x34, +0x4C and +0x48 in that order.
+// Nothing in the game creates one; CScnVirtualLight can show it.
 class CVirtualLightSpot : public CVirtualLightObj {
 public:
+    f32 getAngleX() const { return mAngleX; }
+    f32 getAngleY() const { return mAngleY; }
+    ml::CVec3* getPos() { return &mPos; }
+    f32 getDist() const { return mDist; }
+    f32 getCutoff() const { return mCutoff; }
+
     ml::CVec3 mPos;   // +0x34
     f32 mAngleX;      // +0x40
     f32 mAngleY;      // +0x44

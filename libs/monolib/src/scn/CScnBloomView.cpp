@@ -14,10 +14,6 @@
 #include <new>
 #include <string.h>
 
-extern "C" {
-}
-
-
 // ============================================================================
 // Constructor (0x8049E0B4): base params, owning view, default blur color,
 // scale and viewport, then the color is overridden with CCol4::white.
@@ -169,8 +165,7 @@ void CScnBloomView::renderCached() {
     tex->blitRect(&rect, 1, 0);
     setupLightVtxFormat(GX_VTXFMT0, 1);
     GXSetNumTexGens(1);
-    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE,
-                      GX_PTIDENTITY);
+    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
     GXSetNumTevStages(1);
     GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
     setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVPREV);
@@ -204,8 +199,7 @@ void CScnBloomView::renderCached() {
     GXInitTexObjFilter(&mTexture->mTexObj, GX_LINEAR, GX_LINEAR);
     GXLoadTexObj(&mTexture->mTexObj, GX_TEXMAP0);
     drawTexturedQuad(&rect, &col2, &col3);
-    CDeviceGX::getCacheInstance()->updateCmd1Words(mBlendType, mBlendSrc, mBlendDst,
-                               mBlendOp, 0);
+    CDeviceGX::getCacheInstance()->updateCmd1Words(mBlendType, mBlendSrc, mBlendDst, mBlendOp, 0);
 
     ml::CCol4 col(mColor.r, mColor.g, mColor.b, mColor.a / count);
 

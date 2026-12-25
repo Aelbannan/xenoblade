@@ -7,16 +7,27 @@
 #include "monolib/math/CCol4.hpp"
 #include "monolib/util/CFlag.hpp"
 
+// One light source, passed on to a light object of nw4r.
 class CLight {
 public:
-    CLight();
-    // Empty virtual dtor: retail __dt__6CLightFv has no vptr store. The vtable
-    // (no key function) is emitted by CLight.cpp, which defines the ctor.
-    virtual ~CLight(){}                 // only virtual: retail vtable is 0xC (+ TU-end pad)
+    enum Type {
+        TYPE_NONE = 0,
+        TYPE_DIRECTIONAL = 1,
+        TYPE_SPECULAR = 2,
+        TYPE_POINT = 3,
+        TYPE_SPOT = 4
+    };
+    enum Flag {
+        FLAG_SLOTS = 0xF, // slots of CLightEnv that take the light, one bit each
+        FLAG_ENABLED = 0x10000
+    };
 
-    CLight* copy(const CLight* src);
+    CLight();
+    virtual ~CLight() {}
+
+    CLight* copyFrom(const CLight* src);
     void setObj(nw4r::g3d::LightObj* obj);
-    void setAttnMode(int mode);
+    void setType(int type);
     void setPos(const ml::CVec3* pos);
     // Passes mDir on to the LightObj, depending on the light type.
     void updateDir();
@@ -33,13 +44,17 @@ public:
     void initDistAttn(f32 refDist, f32 refBright, GXDistAttnFn fn);
     void initGXLight(GXLightObj* pOut, const Mtx mtx);
 
-    // 0x00: vptr
-    ml::CVec3 mPos;                     // 0x04 - position
-    ml::CCol4 mColor;                   // 0x10 - color RGBA
-    ml::CVec3 mDir;                     // 0x20 - direction
+    bool isEnabled() const { return mFlags.test(FLAG_ENABLED); }
+    bool isInSlot(u32 slots) const { return mFlags.test(slots); }
+    ml::CVec3* getPos() { return &mPos; }
+    f32 getRange() const { return mRange; }
+
+    ml::CVec3 mPos;                     // 0x04
+    ml::CCol4 mColor;                   // 0x10
+    ml::CVec3 mDir;                     // 0x20
     nw4r::g3d::LightObj* mpLightObj;    // 0x2C
-    CFlag32 unk30;                      // 0x30
-    s32 unk34;                          // 0x34 - light type
-    f32 mIntensity;                     // 0x38 - color scale
-    f32 unk3C;                          // 0x3C - attenuation end
+    CFlag32 mFlags;                      // 0x30
+    s32 mType;                          // 0x34 - TYPE_
+    f32 mIntensity;                     // 0x38 - of the color
+    f32 mRange;                          // 0x3C
 };

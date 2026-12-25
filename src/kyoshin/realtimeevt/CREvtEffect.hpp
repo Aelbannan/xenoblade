@@ -14,7 +14,7 @@ class IEffectAct;
 // Opaque helper objects touched by this TU (only the fields used here are
 // declared; the rest of each object is unknown).
 
-// Minimal view of the layout model object created by scnImN4BuildByIdx
+// Minimal view of the layout model object created by createScnItemModelNw4r
 // (only the fields touched by this TU are declared).
 struct CLibLayoutModel {
     /* 0x00 */ void* vtable;
@@ -61,7 +61,7 @@ public:
     // CScheduleChild subobject at 0x14
     /* 0x18 */ void* mPtr18;
     /* 0x1C */ CREvtParam* mParam1C;
-    /* 0x20 */ CScnItemModel* mModel;  // built by scnImN4BuildByIdx
+    /* 0x20 */ CScnItemModel* mModel;  // built by createScnItemModelNw4r
     /* 0x24 */ void* mMaterial;
     /* 0x28 */ void* mAnim28;
     /* 0x2C */ const EvtSeqEffectBind* mBind;

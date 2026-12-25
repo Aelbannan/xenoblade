@@ -39,7 +39,7 @@ CScn* CfRes_getScene();
 // CfCamEvent.hpp, which is not included here).
 u32 CfRes_getHeapHandle();
 // Model sub-object helper used by CfObjectMove::setupWeaponActs's tail (defined in the
-// monolib scene library, same family as setFlag2OnTree in
+// monolib scene library, same family as setVisible in
 // CfObjectModel.hpp).
 // CModelDisp release helper (defined in kyoshin/makecrystal/
 // CModelDispMakeCrystal.cpp, retail unmangled name). Called by

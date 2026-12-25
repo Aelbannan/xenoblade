@@ -4,10 +4,7 @@
 #include "monolib/work/CWorkUtil.hpp"
 #include "monolib/util/reslist.hpp"
 
-extern "C" {
-size_t strlen(const char* str);
-char* strcpy(char* dst, const char* src);
-}
+#include <string.h>
 
 s16 CRsrc::sRsrcCount;  // name-guess: loop bound for sRsrcPointerList
 CRsrc* CRsrc::sRsrcPointerList[16];
@@ -135,8 +132,7 @@ bool CRsrc::isExistDataLocal(const void* data) {
     CRsrcData* rsrcData;
     int flag;
 
-    for (node = CWorkUtil::getFirstNode(&mChildren);
-         node != mChildren.mStartNodePtr; node = node->mNext) {
+    for (node = CWorkUtil::getFirstNode(&mChildren); node != mChildren.mStartNodePtr; node = node->mNext) {
         rsrcData = convertToRsrcData(node->mItem);
         if (rsrcData->mCacheData == data) {
             // Match when cache==data and NOT (non-null && refCount==0).

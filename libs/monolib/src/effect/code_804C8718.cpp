@@ -46,20 +46,8 @@ struct EffNodeOffsets {
     EffResU16 mScale;   // 0x12
     EffResU16 mType;    // 0x14
 };
-// Cross-TU imports.
-extern "C" {
-
-void cerandRandArc(ml::CVec3* out, const ml::CVec3* a, const ml::CVec3* b);
-}
-
-// ScheduleList.cpp (C++ linkage).
-
-extern "C" {
-
 void EffObj_EmitUpdate(CEffectObj* obj, EffectScene* node, const ml::CMat34& m1,
                        const ml::CMat34& m2, const ml::CMat34& m3, const ml::CMat34& m4);
-
-}
 void func_804D401C(EffectNode* a, f32 f);
 
 // Defined in CETrailLight.cpp with C++ linkage.
@@ -184,7 +172,7 @@ s32 CEffectObj::Obj_Construct(ScheduleEntry* entries, const CItemEntry* data, CS
     this->mObjFlags.mActive = 1;
     this->mObjFlags.mSigned = (parent >= 0);
     this->mObjFlags.mSelect = data->mSelect;
-    this->mObjFlags.mBlob0E = data->mBlob0E;
+    this->mObjFlags.mOnTop = data->mOnTop;
     this->mObjFlags.mBlob0F = data->mBlob0F;
     if (this->mType == 0xc || this->mType == 4 || this->mType == 5 || this->mType == 6 || this->mType == 7) {
         this->mObjFlags.mTypeSet = 1;
@@ -655,17 +643,17 @@ void CEffectObj::EffRender_PassBase() {
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
 
-// EffRender_PassNoHide: bind-linked render pass. Requires both links, bits 5 and 10
+// EffRender_PassInScene: bind-linked render pass. Requires both links, bits 5 and 10
 // of flags1 clear and bit 11 set; skips the render when bit 7 is set on
 // either the effect or its owning schedule.
-void CEffectObj::EffRender_PassNoHide() {
+void CEffectObj::EffRender_PassInScene() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
     u16 flags = this->flags1;
     if (this->mObjFlags.mBit10) return;
     if (this->mObjFlags.mTypeSet) return;
     if (!this->mObjFlags.mEmitType) return;
-    u32 hide = this->mObjFlags.mBlob0E || this->mSchedule->field_0x00.b7;
+    u32 hide = this->mObjFlags.mOnTop || this->mSchedule->mFlags.mOnTop;
     if (hide != 0) return;
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
@@ -681,16 +669,16 @@ void CEffectObj::EffRender_PassFlag5() {
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }
 
-// EffRender_PassHideSet: mirror of EffRender_PassNoHide - render only when the bit-7 hide
+// EffRender_PassOnTop: mirror of EffRender_PassInScene - render only when the bit-7 hide
 // flag is clear on both the effect and its owning schedule.
-void CEffectObj::EffRender_PassHideSet() {
+void CEffectObj::EffRender_PassOnTop() {
     if (!this->mLink0.canResolveTarget()) return;
     if (!this->mLink1.canResolveTarget()) return;
     u16 flags = this->flags1;
     if (this->mObjFlags.mBit10) return;
     if (this->mObjFlags.mTypeSet) return;
     if (!this->mObjFlags.mEmitType) return;
-    u32 hide = this->mObjFlags.mBlob0E || this->mSchedule->field_0x00.b7;
+    u32 hide = this->mObjFlags.mOnTop || this->mSchedule->mFlags.mOnTop;
     if (hide == 0) return;
     this->mNodeHead.renderDispatch(this->mSchedule->mResource);
 }

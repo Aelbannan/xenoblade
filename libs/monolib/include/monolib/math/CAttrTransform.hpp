@@ -14,9 +14,6 @@ namespace ml{
             FLAG_USE_ZXY = 1 << 3
         };
 
-        // Retail owners (CScnItemCamera, CScnItemModel) store only mFlags = 0
-        // at the member's place in their ctors and call clear() later in
-        // the ctor body, so the inline ctor sets just the flags.
         CAttrTransform() : mFlags(0) {}
 
         void setRot(const CVec3& rot) { mRot = rot; }
@@ -24,6 +21,9 @@ namespace ml{
             unkA8 = quat;
             mFlags |= FLAG_2;
         }
+
+        // Position of the last update.
+        CVec3* getPrevPos() { return &mPrevPos; }
 
         void clear();
         void update();

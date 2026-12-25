@@ -2,7 +2,7 @@
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/menu/CMenuEnemyState.hpp"
-#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // CfObjectModel::mModel flags7A4
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // CfObjectModel::mModel
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
@@ -643,7 +643,7 @@ void CMenuEnemyState::Move() {
         cf::CfObjectActor* actor2 = MapFx_ResolveOwner(handle);
         int skipDist = 0;
         bool hasModel = actor2 != NULL && actor2->getSubModel() != NULL;
-        if (hasModel && actor2->getSubModel()->flags7A4.bit(26)) {
+        if (hasModel && actor2->getSubModel()->mFlags.bit(26)) {
             skipDist = 1;
         }
 

@@ -99,12 +99,12 @@ void CMenuKizunagram::Init() {
     mPcKizunagram.beginFileRead();
 
     mScene->addRenderCB(this, 0xd, 1);
-    mScene->setPauseFlag(0);
+    mScene->setDrawEnabled(0);
 }
 
 void CMenuKizunagram::Term() {
     CDeviceVI::waitForDrawDone();
-    mScene->setPauseFlag(1);
+    mScene->setDrawEnabled(1);
 
     mScene->removeRenderCB(this);
 

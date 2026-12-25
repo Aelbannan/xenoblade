@@ -80,8 +80,8 @@ CTaskEnvironment::CTaskEnvironment(CProcess* pArg) {
 
     spTaskEnvironmentManager = reinterpret_cast<CTaskEnvGlobal*>(this);
     mFogColor = scene->getFogMan()->getBaseColor();
-    field_0xA0 = scene->getFogMan()->getNear();
-    field_0xA4 = scene->getFogMan()->getFar();
+    field_0xA0 = scene->getFogMan()->getBaseStart();
+    field_0xA4 = scene->getFogMan()->getBaseEnd();
 }
 
 CTaskEnvironment::~CTaskEnvironment() {
@@ -106,39 +106,29 @@ void CTaskEnvironment::BuildLights() {
     // Each colour/direction vector is an unnamed temporary at the call site:
     // MWCC materialises temporaries into caller-stack slots (best of the
     // shapes tried; ctor-arg load order still differs from retail by a swap).
-    mLgtDC = scnVlCreateAmb(
-        mScene->getVirtualLight(), &mScene->getVirtualLight()->res_6C,
+    mLgtDC = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mIndoorLights,
         ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), 1.0f);
-    // Retail sets the +0x19 flag through the pointer scnVlCreateAmb returned.
-    mLgtDC->mByte19 = 1;
-    mLgtAC = scnVlCreateAmb(
-        mScene->getVirtualLight(), &mScene->getVirtualLight()->res_0C,
+    mLgtDC->mTintLocked = 1;
+    mLgtAC = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mModelLights,
         ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f), 1.0f);
-    mLgtB0 = scnVlDirFromVec(
-        mScene->getVirtualLight(), &mScene->getVirtualLight()->res_0C,
+    mLgtB0 = mScene->getVirtualLight()->createDir(&mScene->getVirtualLight()->mModelLights,
         ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), &ml::CVec3(-3.0f, 5.0f, -3.0f), 1.0f);
     mLgtB8 =
-        scnVlCreateAmb(mScene->getVirtualLight(), &mScene->getVirtualLight()->res_4C,
+        mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mMapAmbientLights,
                       sAmbientColor, 1.0f);
-    mLgtBC = scnVlCreateAmb(
-        mScene->getVirtualLight(), &mScene->getVirtualLight()->res_2C,
+    mLgtBC = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mMapLights,
         ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f), 1.0f);
 
     // Sun colour/direction pair built from the sdata table scaled by 0.5.
-    mLgtC0 = scnVlDirFromVec(
-        mScene->getVirtualLight(), &mScene->getVirtualLight()->res_2C,
+    mLgtC0 = mScene->getVirtualLight()->createDir(&mScene->getVirtualLight()->mMapLights,
         sSunColor * 0.5f, &ml::CVec3(-3.0f, 5.0f, -3.0f), 1.0f);
-    mLgtC4 = scnVlCreateAmb(
-        mScene->getVirtualLight(), &mScene->getVirtualLight()->res_0C,
+    mLgtC4 = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mModelLights,
         ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f), 1.0f);
-    mLgtC8 = scnVlDirFromVec(
-        mScene->getVirtualLight(), &mScene->getVirtualLight()->res_0C,
+    mLgtC8 = mScene->getVirtualLight()->createDir(&mScene->getVirtualLight()->mModelLights,
         ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), &ml::CVec3(-3.0f, 5.0f, -3.0f), 1.0f);
-    mLgtD4 = scnVlCreateAmb(
-        mScene->getVirtualLight(), &mScene->getVirtualLight()->res_2C,
+    mLgtD4 = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mMapLights,
         ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f), 1.0f);
-    mLgtD8 = scnVlDirFromVec(
-        mScene->getVirtualLight(), &mScene->getVirtualLight()->res_2C,
+    mLgtD8 = mScene->getVirtualLight()->createDir(&mScene->getVirtualLight()->mMapLights,
         sSunColor * 0.5f, &ml::CVec3(-3.0f, 5.0f, -3.0f), 1.0f);
 
     TimeLightPushBack(mLightGrp0, mLgtAC);
@@ -156,12 +146,12 @@ void CTaskEnvironment::BuildLights() {
 
 void CTaskEnvironment::Init() {
     BuildLights();
-    mScene->getLgtCtrl()->scnLgtSetBlendBloom(1);
+    mScene->getLgtCtrl()->enableFilters(1);
     mScene->getLgtCtrl()->mFlags.set(0x80);
 }
 
 void CTaskEnvironment::Term() {
-    mScene->getLgtCtrl()->scnLgtSetBlendBloom(0);
+    mScene->getLgtCtrl()->enableFilters(0);
     if (mLightGrp1 != 0) {
         delete mLightGrp1;
         mLightGrp1 = 0;
@@ -185,8 +175,8 @@ void CTaskEnvironment::Move() {
         AdvanceClock(2.0f * mScene->getFrameDelta());
     }
 
-    mScene->getLgtCtrl()->scnLgtSetSinkBit1(1);
-    mScene->getLgtCtrl()->scnLgtSetParamIdle(1);
+    mScene->getLgtCtrl()->showBlend(1);
+    mScene->getLgtCtrl()->showSceneBloom(1);
 
     // Sun elevation: progress through the year.
     float yearAngle = ml::tau * (field_0x60 / 12.0f + field_0x64 / 30.0f / 12.0f +
@@ -200,16 +190,16 @@ void CTaskEnvironment::Move() {
     mtx.addRotX(ml::math::degToRad(field_0x8C));
     mSunDir = mtx * ml::CVec3(0.0f, 0.0f, -1.0f);
 
-    mScene->getLgtCtrl()->scnLgtBindLightArg((int)((field_0x6C + field_0x68 * 60) * 60 + field_0x70));
+    mScene->getLgtCtrl()->setTime((int)((field_0x6C + field_0x68 * 60) * 60 + field_0x70));
 
-    if (field_0xE8 == 0 && !mScene->getLgtCtrl()->isSinkBit1()) {
+    if (field_0xE8 == 0 && !mScene->getLgtCtrl()->hasControllers()) {
         if (getHour() >= 6 && getHour() <= 16) {
             mLightGrp0->setColor(sDayColor);
             mLightGrp1->setColor(sBlackColor);
             mFogColor = mScene->getFogMan()->getBaseColor();
-            field_0xA0 = mScene->getFogMan()->getNear();
-            field_0xA4 = mScene->getFogMan()->getFar();
-            mScene->getVirtualLight()->applyDir4C(&sAmbientColor, 1.0f);
+            field_0xA0 = mScene->getFogMan()->getBaseStart();
+            field_0xA4 = mScene->getFogMan()->getBaseEnd();
+            mScene->getVirtualLight()->setMapAmbient(&sAmbientColor, 1.0f);
             mLgtB8->setTint(sDayColor);
         } else if (getHour() >= 17 && getHour() <= 18) {
             if (getHour() == 17 && getHourFraction() < 0.5f) {
@@ -217,8 +207,8 @@ void CTaskEnvironment::Move() {
                 mLightGrp0->setColor(sDayColor * (1.0f - k) + sDuskColor * k);
                 mLightGrp1->setColor(sBlackColor);
                 mFogColor = mScene->getFogMan()->getBaseColor() * (1.0f - k) + sDuskFogColor * k;
-                field_0xA0 = 0.1f * k + (1.0f - k) * mScene->getFogMan()->getNear();
-                field_0xA4 = 20000.0f * k + (1.0f - k) * mScene->getFogMan()->getFar();
+                field_0xA0 = 0.1f * k + (1.0f - k) * mScene->getFogMan()->getBaseStart();
+                field_0xA4 = 20000.0f * k + (1.0f - k) * mScene->getFogMan()->getBaseEnd();
                 mLgtB8->setColor(sAmbientColor * (1.0f - k) + sDuskColor * k);
                 mLgtB8->setTint(sDayColor);
             } else if ((getHour() == 17 && getHourFraction() >= 0.5f) ||
@@ -253,22 +243,22 @@ void CTaskEnvironment::Move() {
             mLightGrp0->setColor(sBlackColor * (1.0f - k) + sDayColor * k);
             mLightGrp1->setColor(sNightColor * (1.0f - k) + sBlackColor * k);
             mFogColor = sNightFogColor * (1.0f - k) + mScene->getFogMan()->getBaseColor() * k;
-            field_0xA0 = 0.1f * (1.0f - k) + k * mScene->getFogMan()->getNear();
-            field_0xA4 = 10000.0f * (1.0f - k) + k * mScene->getFogMan()->getFar();
+            field_0xA0 = 0.1f * (1.0f - k) + k * mScene->getFogMan()->getBaseStart();
+            field_0xA4 = 10000.0f * (1.0f - k) + k * mScene->getFogMan()->getBaseEnd();
             mLgtB8->setColor(sNightColor * (1.0f - k) + sAmbientColor * k);
             mLgtB8->setTint(sDayColor);
         }
 
         TimeLightApplyScaledColor(mLightGrp0);
         TimeLightApplyScaledColor(mLightGrp1);
-        FogManSetNearFar(mScene->getFogMan(), field_0xA0, field_0xA4);
+        mScene->getFogMan()->setRange(field_0xA0, field_0xA4);
     }
 
-    if (!mScene->getLgtCtrl()->isSinkBit1()) {
+    if (!mScene->getLgtCtrl()->hasControllers()) {
         if (field_0xA8 != 0) {
-            FogManCopyFogWords(mScene->getFogMan(), &ml::CCol4(mFogColor.r, mFogColor.r, mFogColor.r, mFogColor.a));
+            mScene->getFogMan()->setColor(&ml::CCol4(mFogColor.r, mFogColor.r, mFogColor.r, mFogColor.a));
         } else {
-            FogManCopyFogWords(mScene->getFogMan(), &mFogColor);
+            mScene->getFogMan()->setColor(&mFogColor);
         }
     }
 }

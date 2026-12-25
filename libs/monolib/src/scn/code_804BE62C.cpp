@@ -20,13 +20,13 @@ s32 ScnColi_CalcHitColor(ml::CVec3* out) {
     if (sColiHitCount != 0) {
         const ScnColiHit& hit = getColiHit(0);
         const CColiFace* tri = hit.tri;
-        const s16* packed = sColiMoverState.field_0x1C[tri->normalIdx];
-        const ml::CVec3* vert0 = &sColiMoverState.field_0x18[tri->vertIdx[0]];
-        const ml::CVec3* vert1 = &sColiMoverState.field_0x18[tri->vertIdx[1]];
-        const ml::CVec3* vert2 = &sColiMoverState.field_0x18[tri->vertIdx[2]];
-        const ml::CVec3* value0 = &sColiMoverState.field_0x24[tri->colorIdx[0]];
-        const ml::CVec3* value1 = &sColiMoverState.field_0x24[tri->colorIdx[1]];
-        const ml::CVec3* value2 = &sColiMoverState.field_0x24[tri->colorIdx[2]];
+        const s16* packed = sColiMoverState.mNormals[tri->normalIdx];
+        const ml::CVec3* vert0 = &sColiMoverState.mVerts[tri->vertIdx[0]];
+        const ml::CVec3* vert1 = &sColiMoverState.mVerts[tri->vertIdx[1]];
+        const ml::CVec3* vert2 = &sColiMoverState.mVerts[tri->vertIdx[2]];
+        const ml::CVec3* value0 = &sColiMoverState.mPalette[tri->colorIdx[0]];
+        const ml::CVec3* value1 = &sColiMoverState.mPalette[tri->colorIdx[1]];
+        const ml::CVec3* value2 = &sColiMoverState.mPalette[tri->colorIdx[2]];
         ml::CVec3 crossValue[2];
         ml::CVec3 normal;
         normal.x = packed[0] * (1.0f / 16384.0f);
@@ -174,7 +174,7 @@ s32 ScnColi_CalcHitColor(ml::CVec3* out) {
 // Report whether resource entry [index]'s info selects a mask bit enabled by
 // 'mask', and store the following table record's byte at 'offset' into *dst.
 s32 ScnColi_ReadAttribute(u32* dst, u32 mask, u32 index, u32 offset) {
-    u32* table = sColiMoverState.field_0x28;
+    u32* table = sColiMoverState.mCategoryFlags;
     u32 sel = getColiHit(index).tri->category;
     if (table[sel] & mask) {
         *dst = ((u8*)&table[sel + 1])[offset];
@@ -189,7 +189,7 @@ int ScnColi_FindFlag(u32 flags) {
     s32 count = sColiHitCount;
     if (count != 0) {
         ScnColiHit* p = sColiHitList;
-        u32* table = sColiMoverState.field_0x28;
+        u32* table = sColiMoverState.mCategoryFlags;
         for (; count > 0; --count) {
             u32 sel = p->tri->category;
             if (flags & table[sel]) {
@@ -204,7 +204,7 @@ int ScnColi_FindFlag(u32 flags) {
 // Report whether resource entry [index]'s info selects a mask bit enabled by
 // 'flags' (result shifted left by one like retail).
 int ScnColi_TestFlag(u32 flags, u32 index) {
-    u32* table = sColiMoverState.field_0x28;
+    u32* table = sColiMoverState.mCategoryFlags;
     u32 sel = getColiHit(index).tri->category;
     return (flags & table[sel]) != 0 ? 1 : 0;
 }
@@ -227,19 +227,19 @@ u8 sScnColiEdgeBlocking;
 f32 sScnColiWalkableY;
 f32 sScnColiRadius;
 s32 sColiHitCount;
-u32 sColiHitMask;
-u32 sSceneResRegMaskCounts;
+u32 sColiEdgeHitMask;
+u32 sColiUnusedCount;
 
 s32 ScnColi_TestBlocked(s32 index) {
     return sScnColiBlockTest(index);
 }
 
-// Crossing test for spheres pushed out of the ground: a hit whose sColiHitMask bit is
+// Crossing test for spheres pushed out of the ground: a hit whose sColiEdgeHitMask bit is
 // set counts with the direction from its position to the reference position, the others
 // with their normal. Returns 1 when the way is blocked: a second hit straight below or
 // above, or two hits facing each other.
 s32 ScnColi_TestBlockedByEdges(s32 idx) {
-    u32 mask = (1 << idx) & sColiHitMask;
+    u32 mask = (1 << idx) & sColiEdgeHitMask;
     const ScnColiHit& hit = sColiHitList[idx];
     const ml::CVec3* dir = &hit.normal;
     ml::CVec3 normal;

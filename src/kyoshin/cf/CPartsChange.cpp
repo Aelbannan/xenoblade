@@ -23,13 +23,13 @@ const char* sSlotNamePrefix = "_ppp";
 // name-guess: findSlotNode
 static int findSlotNode(cf::CPartsChange* parts, int slot) {
     if (parts->mField08 == 0) return -1;
-    u32 count = parts->mField08->vfunc20();
+    u32 count = parts->mField08->getNodeCount();
     ml::FixStr<16> name;
     ml::FixStr<16> num;
     ml::CPathUtil::itoa(num, slot, 2);
     name.format("%s%s", sSlotNamePrefix, num.c_str());
     for (u32 i = 0; i < count; i++) {
-        if (strstr(parts->mField08->vfunc24(i), name.c_str()) != 0) return i;
+        if (strstr(parts->mField08->getNodeName(i), name.c_str()) != 0) return i;
     }
     return -1;
 }
@@ -63,8 +63,8 @@ void cf::CPartsChange::notifySlotStates() {
         u8 slot = mData[i];
         if (slot != 0xFF) {
             if (found != 0) {
-                mField08->vfunc30(slot, 0);
-            } else if (mField08->vfunc34(slot) != 0) {
+                mField08->setNodeVisibleAt(slot, 0);
+            } else if (mField08->isNodeVisibleAt(slot) != 0) {
                 found = 1;
             }
         }
@@ -73,7 +73,7 @@ void cf::CPartsChange::notifySlotStates() {
     for (u32 j = 0; j < 0x20; j++) {
         u8 slot = mData[j];
         if (slot != 0xFF) {
-            mField08->vfunc30(slot, 1);
+            mField08->setNodeVisibleAt(slot, 1);
             return;
         }
     }
@@ -90,21 +90,21 @@ void cf::CPartsChange::SyncSlotState(u32 idx, int flag) {
                 for (u32 i = 0; i < 0x20; i++) {
                     u8 slot = mData[i];
                     if (slot != 0xFF) {
-                        mField08->vfunc30(slot, 0);
+                        mField08->setNodeVisibleAt(slot, 0);
                     }
                 }
             }
         }
         u8 slot = mData[idx];
         if (slot != 0xFF) {
-            mField08->vfunc30(slot, flag);
+            mField08->setNodeVisibleAt(slot, flag);
             if (mField04 != 0) return;
             if (flag != 0) return;
             for (u32 j = 0; j < 0x20; j++) {
                 u8 other = mData[j];
                 if (other == 0xFF) continue;
                 if (j == idx) continue;
-                mField08->vfunc30(other, 1);
+                mField08->setNodeVisibleAt(other, 1);
                 break;
             }
         }

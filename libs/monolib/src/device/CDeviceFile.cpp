@@ -210,7 +210,7 @@ CFileHandle* CDeviceFile::readCommonArchiveFile(void* pBuffer, const char* pPath
 // Job-type name validation.  The shipped link has no caller, but the real
 // function keeps these literals in this TU's compiled string pool (MWLD
 // dead-strips the body from the linked view).
-extern "C" bool isDeviceFileJobName(const char* name) {
+bool isDeviceFileJobName(const char* name) {
     return name == "CDeviceFileJobValidPathDvd" ||
            name == "CDeviceFileJobValidPathCri" ||
            name == "CDeviceFileJobValidFileDvd" ||
@@ -333,8 +333,7 @@ bool CDeviceFile::wkStandbyLogin() {
 bool CDeviceFile::wkStandbyLogout() {
     // Log out only when the child list is empty and the work-system/lib
     // singletons have been released.
-    if (mChildren.empty() && CWorkSystem::getInstance() == nullptr &&
-        CLib::getInstance() == nullptr) {
+    if (mChildren.empty() && CWorkSystem::getInstance() == nullptr && CLib::getInstance() == nullptr) {
         return CWorkThread::wkStandbyLogout();
     }
     return false;

@@ -1,12 +1,11 @@
 // Translation unit: monolib/src/coli/code_804A6C60
 
-
 #include <harness_catalog.h>
 #include <PowerPC_EABI_Support/MSL_C/MSL_Common/rand.h>
 #include <cstring>
 #include <new>
 #include <monolib/coli/code_804A6C60.hpp>
-#include <monolib/coli/CColiProc.hpp> // CColiProc/CColiObjCall/CColiWork hierarchy
+#include <monolib/coli/CColiProc.hpp>
 #include <monolib/lod/CLODCacheManagerS.hpp>
 #include <monolib/lod/LODMemMan.hpp>
 #include <monolib/math/CMat34.hpp>
@@ -16,7 +15,6 @@
 #include <revolution/mtx/mtx.h>
 #include <revolution/mtx/mtxvec.h>
 #include <revolution/mtx/vec.h>
-
 
 // Matrix builders referenced by sColiXformDispatch (defined below).
 void ColiBuildXformTranslate(ml::CMat34* mtx, LodTransform* src, LodNode* node);
@@ -56,8 +54,7 @@ void ColiLodBuildRecordMatrix(ml::CMat34* mtx, LodNode* node) {
     buf[7] = node->mScale.y;
     buf[8] = node->mScale.z;
     while (i < count) {
-        LOD::LODCurve* rec =
-            &sLodCurves[(u32)pair[1]];
+        LOD::LODCurve* rec = &sLodCurves[(u32)pair[1]];
         buf[rec->mKind] = LOD::LODCurve::evalHermite(rec);
         pair++;
         i++;
@@ -73,8 +70,7 @@ s32 ColiLodLookupRecordBin(const LODColiRecord* record) {
     u32 idx = record->mCurveList;
     u32 n = sLodCurveListOffsets[idx];
     u16 h = sLodCurveLists[n + 1];
-    LOD::LODCurve* rec =
-        &sLodCurves[h];
+    LOD::LODCurve* rec = &sLodCurves[h];
     return rec->isVisible();
 }
 

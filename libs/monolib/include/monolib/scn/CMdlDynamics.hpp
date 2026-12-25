@@ -18,14 +18,14 @@ public:
     virtual ~CMdlDynamics();
 
     // Setup: collect the model's shapes, then build the chains.
-    void buildLists(CScnItemModelNw4r* model);
+    void bindModel(CScnItemModelNw4r* model);
     void scanShapes();
     void buildElem(CMdlDynList* chain, u32 nodeId);
     CMdlDynElem* findElem(u32 nodeId);
-    void freeAll();
+    void releaseChains();
 
-    void markAllDynamic();
-    void addVecAll(const ml::CVec3& offset);
+    void reset();
+    void move(const ml::CVec3& offset);
     void updateAnimSpeed();
 
     // Per-frame simulation over the model's world matrices.

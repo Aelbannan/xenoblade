@@ -451,16 +451,16 @@ inline ml::CMat34* cf::CfObjectImplMove::getJointMtx(const char* name) {
     if (model == nullptr) {
         return nullptr;
     }
-    if (!model->flags7A4.test(0x40000000)) {
+    if (!model->mFlags.test(SCN_MODEL_MTX_READY)) {
         return nullptr;
     }
     if (mNeckJoint == 0xFFFFFFFF) {
-        mNeckJoint = model->vfunc44(name);
+        mNeckJoint = model->getNodeId(name);
     }
     if (mNeckJoint == 0xFFFFFFFF) {
         return nullptr;
     }
-    return (ml::CMat34*)mActor->mModel->vfunc40(mNeckJoint);
+    return (ml::CMat34*)mActor->mModel->getNodeMtxAt(mNeckJoint);
 }
 
 // Never called; its constant is still in the pool.
@@ -491,8 +491,8 @@ void cf::CfObjectImplMove::repositionEffect() {
                 ml::CMat34* mtx = getJointMtx(sMoveNeckJoint);
                 if (mtx == nullptr) {
                     CScnItemModelNw4r* model = mDriver->mModel;
-                    if (model != nullptr && model->flags7A4.test(0x40000000)) {
-                        mtx = model->field_0x14AC;
+                    if (model != nullptr && model->mFlags.test(SCN_MODEL_MTX_READY)) {
+                        mtx = model->mMoveNodeMtx;
                     }
                 }
                 if (mtx != nullptr) {
@@ -602,7 +602,7 @@ void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, const CfMoveParam* p
         return;
     }
     CScnItemModelNw4r* evt = mDriver->mModel;
-    if (evt != nullptr && evt->vfunc4C() > 0.9f) {
+    if (evt != nullptr && evt->getTransparency() > 0.9f) {
         return;
     }
     u8 mode = param->mMode;
@@ -640,15 +640,15 @@ void cf::CfObjectImplMove::driveRequest(CActParamAnim* src, const CfMoveParam* p
     }
     if (type7 == 2 || type7 == 5 || type7 == 0x85) {
         if (getAttachModel(0) != 0) {
-            obj->setCaster(NULL, getAttachModel(0)->vfuncA8());
+            obj->setCaster(NULL, getAttachModel(0)->getEffectAct());
         }
     } else if (type7 == 3 || type7 == 6 || type7 == 0x86) {
         if (getAttachModel(1) != 0) {
-            obj->setCaster(NULL, getAttachModel(1)->vfuncA8());
+            obj->setCaster(NULL, getAttachModel(1)->getEffectAct());
         }
     }
     if (param->mCount != 0 && obj != 0 && obj->mSchedule != 0) {
-        obj->mSchedule->SetStepIntervals((f32)param->mCount, 1.0f);
+        obj->mSchedule->setSkip((f32)param->mCount, 1.0f);
     }
 }
 
@@ -843,7 +843,7 @@ void cf::CfObjectImplMove::driveMoveSounds(CActParamAnim* src, const CfMoveSndPa
     }
     ml::CMat34* bone = nullptr;
     if (param->boneName[0] != '\0' && drv->mModel != 0) {
-        bone = (ml::CMat34*)drv->mModel->vfunc3C(param->boneName);
+        bone = (ml::CMat34*)drv->mModel->getNodeMtx(param->boneName);
     }
     if (param->mode == 2) {
         mDriver->playSound(param->soundId, param->relayId, 0,
@@ -1288,10 +1288,10 @@ inline void cf::CfObjectImplMove::setObjectFlag100(bool param) {
         return;
     }
     if (hasAnyFlags(0x200) != 0) {
-        mDriver->mModel->vfunc88(1);
+        mDriver->mModel->setHideWhenCulled(1);
     } else {
         u32 state = hasAnyFlags(0x100);
-        mDriver->mModel->vfunc88(state);
+        mDriver->mModel->setHideWhenCulled(state);
     }
 }
 
@@ -1325,8 +1325,8 @@ void cf::CfObjectImplMove::presentEffect() {
     ml::CMat34* mtx = getJointMtx(sMoveNeckJoint);
     if (mtx == nullptr) {
         CScnItemModelNw4r* fb = mDriver->mModel;
-        if (fb->flags7A4.test(0x40000000)) {
-            mtx = fb->field_0x14AC;
+        if (fb->mFlags.test(SCN_MODEL_MTX_READY)) {
+            mtx = fb->mMoveNodeMtx;
         }
     }
     if (mtx == nullptr) {
@@ -1390,7 +1390,7 @@ void cf::CfObjectImplMove::groundProbeA(const CfMoveReqParam* param) {
     // The contact point is local to the named node, or to the model itself.
     ml::CMat34* mtx;
     if (param->mName[0] == '\0') {
-        mtx = &driver->mModel->getLeafActData()->mLocalMat;
+        mtx = &driver->mModel->getTransform()->mLocalMat;
     } else {
         mtx = driver->findNodeMatrix(param->mName);
     }
@@ -1515,7 +1515,7 @@ void cf::CfObjectImplMove::groundProbeB(const CfMoveReqParam* param) {
 
     ml::CMat34* mtx;
     if (param->mName[0] == '\0') {
-        mtx = &driver->mModel->getLeafActData()->mLocalMat;
+        mtx = &driver->mModel->getTransform()->mLocalMat;
     } else {
         mtx = driver->findNodeMatrix(param->mName);
     }

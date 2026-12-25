@@ -34,7 +34,7 @@ s32 ScnColi_MoveOnGround(ml::CVec3* pos, const ml::CVec3* move, u32 exclude, u32
         pos->add(step);
         ml::CVec3 center(*pos);
         center.y += radius + lift;
-        sColiMoverState.beginColiPass(center, exclude, include, radius);
+        sColiMoverState.collideSphereFront(center, exclude, include, radius);
         if (sColiHitCount == 0) continue;
 
         s32 pushed = 0;
@@ -47,7 +47,7 @@ s32 ScnColi_MoveOnGround(ml::CVec3* pos, const ml::CVec3* move, u32 exclude, u32
 
         // Faces: along their normal.
         for (s32 i = 0; i < sColiHitCount; i++) {
-            if ((1 << i) & sColiHitMask) continue;
+            if ((1 << i) & sColiEdgeHitMask) continue;
             nw4r::math::VEC3Sub(diff, center, sColiHitList[i].pos);
             f32 distSq = ml::CVec3::dot(diff, diff);
             if (distSq <= radiusSq) {
@@ -69,9 +69,9 @@ s32 ScnColi_MoveOnGround(ml::CVec3* pos, const ml::CVec3* move, u32 exclude, u32
         }
 
         // Edges: away from the hit position, level when it lies above the centre.
-        if (sColiHitMask != 0) {
+        if (sColiEdgeHitMask != 0) {
             for (s32 i = 0; i < sColiHitCount; i++) {
-                if (!((1 << i) & sColiHitMask)) continue;
+                if (!((1 << i) & sColiEdgeHitMask)) continue;
                 if (center.y > sColiHitList[i].pos.y) {
                     nw4r::math::VEC3Sub(diff, center, sColiHitList[i].pos);
                     f32 distSq = ml::CVec3::dot(diff, diff);
@@ -131,7 +131,7 @@ s32 ScnColi_MoveOnGround(ml::CVec3* pos, const ml::CVec3* move, u32 exclude, u32
         f32 raised = step.y - startTop;
         if (raised > 2.0f * move->y) rayLen -= raised;
     }
-    sColiMoverState.updownRayPass(step, exclude, include, 1, rayLen, 0.0f);
+    sColiMoverState.collideVertical(step, exclude, include, 1, rayLen, 0.0f);
     if (sColiHitCount != 0) {
         // The lowest ceiling above the feet, then the highest ground below it.
         f32 y = pos->y;
@@ -178,32 +178,32 @@ s32 ScnColi_MoveOnGround(ml::CVec3* pos, const ml::CVec3* move, u32 exclude, u32
 
 s32 ScnColi_QuerySphere(const ml::CVec3* center, u32 exclude, int include, int frontOnly, f32 radius) {
     if (frontOnly != 0) {
-        sColiMoverState.beginColiPass(*center, exclude, include, radius);
+        sColiMoverState.collideSphereFront(*center, exclude, include, radius);
     } else {
-        sColiMoverState.beginLinkPass(*center, exclude, include, radius);
+        sColiMoverState.collideSphere(*center, exclude, include, radius);
     }
     return sColiHitCount;
 }
 
 s32 ScnColi_QuerySegment(const ml::CVec3* start, const ml::CVec3* end, u32 exclude, u32 include,
                                 u32 allHits) {
-    sColiMoverState.segVolumePass(*start, *end, exclude, include, allHits);
+    sColiMoverState.collideSegment(*start, *end, exclude, include, allHits);
     return sColiHitCount;
 }
 
 s32 ScnColi_QueryVertical(const ml::CVec3* pos, f32 rayLen, f32 minNormalY, u32 exclude, u32 include, u32 allHits) {
-    sColiMoverState.updownRayPass(*pos, exclude, include, allHits, rayLen, minNormalY);
+    sColiMoverState.collideVertical(*pos, exclude, include, allHits, rayLen, minNormalY);
     return sColiHitCount;
 }
 
 void ScnColi_QueryBox(ColiStreamCb callback, const ml::CMat34& mtx, u32 exclude, u32 include, f32 sx, f32 sy,
                                  f32 sz) {
-    sColiMoverState.obbVolumePass(callback, mtx, exclude, include, sx, sy, sz);
+    sColiMoverState.collideBox(callback, mtx, exclude, include, sx, sy, sz);
 }
 
 s32 ScnColi_QueryGroundColor(ml::CVec3* color, const ml::CVec3* pos, u32 exclude, u32 include, f32 rayLen,
                            f32 minNormalY) {
-    sColiMoverState.updownRayFlag(*pos, exclude, include, rayLen, minNormalY);
+    sColiMoverState.collideVerticalFloor(*pos, exclude, include, rayLen, minNormalY);
     if (sColiHitCount != 0) {
         return ScnColi_CalcHitColor(color);
     }
@@ -211,12 +211,12 @@ s32 ScnColi_QueryGroundColor(ml::CVec3* color, const ml::CVec3* pos, u32 exclude
 }
 
 s32 ScnColi_IsHidden(const ml::CVec3* from, const ml::CVec3* to) {
-    return sColiMoverState.launchRayScan(*from, *to);
+    return sColiMoverState.isSightBlocked(*from, *to);
 }
 
 s32 ScnColi_GetGroundMotion(ml::CVec3* pos, ml::CVec3* motion, f32* angle, u32 exclude, u32 include, f32 rayLen,
                            f32 minNormalY) {
-    return sColiMoverState.scanVertQuery(*pos, *motion, angle, exclude, include, rayLen, minNormalY);
+    return sColiMoverState.getGroundMotion(*pos, *motion, angle, exclude, include, rayLen, minNormalY);
 }
 
 u32 ScnColi_HasRayTables() {
@@ -244,12 +244,12 @@ ml::CVec3* ScnColi_GetHitNormal(int index) {
 s32 ScnColi_GetHitColor(ml::CVec3* color) { return ScnColi_CalcHitColor(color); }
 
 s32 ScnColi_GetHitScroll(f32* dst, s32 index) {
-    u8 code = sColiHitList[index].tri->field_0x0F;
+    u8 code = sColiHitList[index].tri->scrollIdx;
     if (code != 0) {
         s32 sel = code - 1;
-        dst[0] = sColiMoverState.field_0x4C[sel * 2];
+        dst[0] = sColiMoverState.mScrolls[sel * 2];
         dst[1] = 0.0f;
-        dst[2] = sColiMoverState.field_0x4C[sel * 2 + 1];
+        dst[2] = sColiMoverState.mScrolls[sel * 2 + 1];
         return 1;
     }
     return 0;
@@ -263,7 +263,7 @@ s32 ScnColi_GetHitAttribute(u32* dst, u32 mask, u32 index, u32 offset) {
     return ScnColi_ReadAttribute(dst, mask, index, offset);
 }
 
-int ScnColi_IsOutdoor() {
+int ScnColi_IsIndoor() {
     return ScnColi_FindFlag(0x8000);
 }
 

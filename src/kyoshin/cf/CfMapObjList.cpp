@@ -192,7 +192,7 @@ void cf::CfMapObjList::notifyAll(int enable) {
             if ((flag6C & 0x10000000) != 0 && enable != 0) {
                 armed = 1;
             }
-            model->vfunc88(armed);
+            model->setHideWhenCulled(armed);
         }
     }
 }

@@ -100,7 +100,7 @@ void cf::CtrlAct::updateActMain() {
         f32 radius;
         f32 height;
         height = 999.0f;
-        radius = src->mColi.mExtent.x;
+        radius = src->mColi.mBodySize.x;
         if (srcFlag != 0) {
             if (this->mPlayer->ring.queue.mSize != 0) {
                 for (int i = 0; i < (int)this->mPlayer->ring.queue.mSize; i++) {
@@ -186,7 +186,7 @@ void cf::CtrlAct::updateActMain() {
         if (margin > 0.0f) {
             if (!this->mPlayer->hasActorStatus(0x1000)) {
                 CColiNode* coli = src->getColi();
-                if (coli->QuerySpecDispatch(*this->mPlayer->getPosVector(), 0, 1) != 0) {
+                if (coli->isPointInside(*this->mPlayer->getPosVector(), 0, 1) != 0) {
                     this->mMoveRate = 0.0f;
                 } else {
                     if (margin < 0.1f) {
@@ -896,7 +896,7 @@ inline bool cf::CtrlAct::isStepUnsafe(const ml::CVec3& dir) {
         ml::CVec3 probe = pos + ml::CVec3(0.0f, 1.0f, 0.0f);
         bool missing = true;
         if (ScnColi_QueryVertical(&probe, -3.0f, ScnColi_slopeCos45, 0x4a05, 0, 0) != 0) {
-            if (((ml::CVec3*)ScnColi_GetHitNormal(0))->y > 0.0f) {
+            if (ScnColi_GetHitNormal(0)->y > 0.0f) {
                 missing = false;
             }
         }
@@ -912,7 +912,7 @@ inline bool cf::CtrlAct::isSpotUnsafe(ml::CVec3& pos) {
         ml::CVec3 probe = pos + ml::CVec3(0.0f, 1.0f, 0.0f);
         bool missing = true;
         if (ScnColi_QueryVertical(&probe, -3.0f, ScnColi_slopeCos45, 0x44a05, 0, 0) != 0) {
-            if (((ml::CVec3*)ScnColi_GetHitNormal(0))->y > 0.0f) {
+            if (ScnColi_GetHitNormal(0)->y > 0.0f) {
                 missing = false;
             }
         }
@@ -1092,7 +1092,7 @@ void cf::CtrlAct::rotateActPose() {
             ml::CVec3 moved = *src->getPosVector() - this->mPos3C;
             if (distance < PSVECMag(moved)) {
                 f32* extent = this->mPlayer->getHitRangeNear();
-                f32 reach = extent[0] + src->mColi.mExtent.x;
+                f32 reach = extent[0] + src->mColi.mBodySize.x;
                 if (distance < 0.9f * reach) {
                     this->mMoveRate = 0.0f;
                     memset(&this->mPos30, 0, 0x2c);
@@ -1316,7 +1316,7 @@ void cf::CtrlAct::loadActionSrc() {
     rot.setRotY(angle);
     offset = rot * offset;
     f32* extent = this->mPlayer->getHitRangeNear();
-    f32 reach = 0.9f * (extent[0] + src->mColi.mExtent.x);
+    f32 reach = 0.9f * (extent[0] + src->mColi.mBodySize.x);
     nw4r::math::VEC3Scale(offset, offset, reach);
     ml::CVec3 pos = *src->getPosVector() + offset;
     if (isSpotUnsafe(pos)) {
@@ -1626,9 +1626,9 @@ int cf::CtrlAct::isMoveBlocked() {
                 int best = -1;
                 f32 bestY = -1e+06f;
                 for (u32 i = 0; i < (u32)ScnColi_GetHitCount(); i++) {
-                    if (((ml::CVec3*)ScnColi_GetHitNormal(i))->y >= 0.0f &&
-                        bestY < ((ml::CVec3*)ScnColi_GetHitPos(i))->y) {
-                        bestY = ((ml::CVec3*)ScnColi_GetHitPos(i))->y;
+                    if (ScnColi_GetHitNormal(i)->y >= 0.0f &&
+                        bestY < ScnColi_GetHitPos(i)->y) {
+                        bestY = ScnColi_GetHitPos(i)->y;
                         best = i;
                     }
                 }
@@ -1636,9 +1636,9 @@ int cf::CtrlAct::isMoveBlocked() {
                     // Next entry below it: a drop of more than 0.1 doesn't block.
                     f32 low = bestY - 100.0f;
                     for (int i = 0; i < ScnColi_GetHitCount(); i++) {
-                        if (best != i && bestY > ((ml::CVec3*)ScnColi_GetHitPos(i))->y &&
-                            low < ((ml::CVec3*)ScnColi_GetHitPos(i))->y) {
-                            low = ((ml::CVec3*)ScnColi_GetHitPos(i))->y;
+                        if (best != i && bestY > ScnColi_GetHitPos(i)->y &&
+                            low < ScnColi_GetHitPos(i)->y) {
+                            low = ScnColi_GetHitPos(i)->y;
                         }
                     }
                     if (bestY - low > 0.1f) {
@@ -1674,13 +1674,13 @@ int cf::CtrlAct::testHeightGap(int flag) {
             int best = -1;
             // Retail scans with an unsigned counter here.
             for (u32 i = 0; i < (u32)ScnColi_GetHitCount(); i++) {
-                if (bestY < ((ml::CVec3*)ScnColi_GetHitPos(i))->y) {
-                    bestY = ((ml::CVec3*)ScnColi_GetHitPos(i))->y;
+                if (bestY < ScnColi_GetHitPos(i)->y) {
+                    bestY = ScnColi_GetHitPos(i)->y;
                     best = i;
                 }
             }
             if (best >= 0) {
-                if (((ml::CVec3*)ScnColi_GetHitNormal(best))->y < 0.0f) {
+                if (ScnColi_GetHitNormal(best)->y < 0.0f) {
                     f32 py = this->mPlayer->getPosVector()->y;
                     if (bestY <= py) {
                         return 1;
@@ -1690,9 +1690,9 @@ int cf::CtrlAct::testHeightGap(int flag) {
                 if (ScnColi_HitHasFlag(0x40000, best) != 0) {
                     f32 low = bestY - 100.0f;
                     for (int i = 0; i < ScnColi_GetHitCount(); i++) {
-                        if (best != i && bestY > ((ml::CVec3*)ScnColi_GetHitPos(i))->y
-                            && low < ((ml::CVec3*)ScnColi_GetHitPos(i))->y) {
-                            low = ((ml::CVec3*)ScnColi_GetHitPos(i))->y;
+                        if (best != i && bestY > ScnColi_GetHitPos(i)->y
+                            && low < ScnColi_GetHitPos(i)->y) {
+                            low = ScnColi_GetHitPos(i)->y;
                         }
                     }
                     if (bestY - low > target->mSwimDepth) {
@@ -1736,7 +1736,7 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
         if (this->mField74 & 0x180) {
             this->mField7B++;
             if (this->mField7B >= 30 && (this->mField7B & 0xf) == 15) {
-                if (sEneColiProbe->sweepSegNodes(this->mPlayer->getColi(), this->mPos60 + ml::CVec3(0.0f, 0.5f, 0.0f), 0, 0) != 0) {
+                if (sColiManager->isPointInside(this->mPlayer->getColi(), this->mPos60 + ml::CVec3(0.0f, 0.5f, 0.0f), 0, 0) != 0) {
                     this->mField7B = 120;
                 }
             }
@@ -1772,7 +1772,7 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
                 ml::CVec3 from(this->mPlayer->getPosVector()->x, 1.0f + this->mPlayer->getPosVector()->y,
                                this->mPlayer->getPosVector()->z);
                 ml::CVec3 to = from + dir * 5.0f;
-                if (sEneColiProbe->walkSegment(&this->mPlayer->mColi, from, to, 0, 0, 0) == 0 &&
+                if (sColiManager->hitSegment(&this->mPlayer->mColi, from, to, 0, 0, 0) == 0 &&
                     this->probeTargetReset(&to, 1) != 0) {
                     this->mField74 &= ~0x200;
                     this->mField74 |= 0x100;
@@ -1805,12 +1805,12 @@ void cf::CtrlAct::tickTargetAct(ml::CVec3* pos, cf::CfObjectActor* src, int flag
         ml::CVec3 from(this->mPlayer->getPosVector()->x, 1.0f + this->mPlayer->getPosVector()->y,
                        this->mPlayer->getPosVector()->z);
         bool blocked = false;
-        if (sEneColiProbe->walkSegment(&this->mPlayer->mColi, from, from + dir * 2.0f, 0, 0, 0) != 0) {
+        if (sColiManager->hitSegment(&this->mPlayer->mColi, from, from + dir * 2.0f, 0, 0, 0) != 0) {
             blocked = true;
         } else {
             f32 length = (this->mField74 & 0x400) ? 1.2f : 1.6f;
             from.y += 0.5f;
-            if (sEneColiProbe->walkQuery(&this->mPlayer->mColi, from + dir * length, 0, 0, 0, 0.5f) != 0) {
+            if (sColiManager->hitSphere(&this->mPlayer->mColi, from + dir * length, 0, 0, 0, 0.5f) != 0) {
                 blocked = true;
             } else if (this->mField74 & 0x400) {
                 this->mField74 &= ~0x400;
@@ -1957,7 +1957,7 @@ void cf::CtrlAct::scanPlayerTgt(ml::CVec3* pos) {
         }
         f32 dx = pos->x - this->mPlayer->getPosVector()->x;
         f32 dz = pos->z - this->mPlayer->getPosVector()->z;
-        if (dx * dx + dz * dz <= this->mPlayer->mColi.mExtent.x * this->mPlayer->mColi.mExtent.x) {
+        if (dx * dx + dz * dz <= this->mPlayer->mColi.mBodySize.x * this->mPlayer->mColi.mBodySize.x) {
             this->mMoveRate = 0.0f;
         }
     } else {

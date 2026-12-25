@@ -55,7 +55,7 @@ CScnEnvLgtCtrlResList::~CScnEnvLgtCtrlResList() {
     }
     mCtrls.clear();
     mCtrls.destroy();
-    if (mFlags.test(0x8)) {
+    if (mFlags.test(FLAG_FILTERS)) {
         if (mBlend != 0) {
             delete mBlend;
             mBlend = 0;
@@ -68,23 +68,23 @@ CScnEnvLgtCtrlResList::~CScnEnvLgtCtrlResList() {
 }
 
 // Creates or deletes the blend and bloom filters.
-void CScnEnvLgtCtrlResList::scnLgtSetBlendBloom(int init) {
-    if (init != 0) {
-        if (!mFlags.test(0x8)) {
+void CScnEnvLgtCtrlResList::enableFilters(int enable) {
+    if (enable != 0) {
+        if (!mFlags.test(FLAG_FILTERS)) {
             mBlend = new (mOwner->getGroupHandle()) CScnBlend;
             mBloom = new (mOwner->getGroupHandle()) CScnBloom;
             mSceneBloom = mOwner->getBloom();
             mOwner->mFilterMan->appendFilter(mBlend);
             CScnFilter* filter = mBloom;
             mOwner->mFilterMan->appendFilter(filter);
-            mFlags.set(0x8);
-            scnLgtResetLightState();
+            mFlags.set(FLAG_FILTERS);
+            resetFilters();
             mSceneBloom->mFlags &= ~1;
             mBlend->mFlags.reset(2);
             mBloom->mFlags.reset(2);
         }
     } else {
-        if (mFlags.test(0x8)) {
+        if (mFlags.test(FLAG_FILTERS)) {
             mOwner->mFilterMan->toggleFilter(mBlend);
             CScnFilter* filter = mBloom;
             mOwner->mFilterMan->toggleFilter(filter);
@@ -97,49 +97,46 @@ void CScnEnvLgtCtrlResList::scnLgtSetBlendBloom(int init) {
                 mBloom = 0;
             }
             mSceneBloom = 0;
-            mFlags.reset(8);
+            mFlags.reset(FLAG_FILTERS);
         }
     }
 }
-void CScnEnvLgtCtrlResList::scnLgtSetSinkBit1(int flag) {
-    CScnBlend* obj = mBlend;
-    if (obj == 0) return;
-    if (flag != 0)
-        obj->mFlags.set(2);
+void CScnEnvLgtCtrlResList::showBlend(int show) {
+    CScnBlend* blend = mBlend;
+    if (blend == 0) return;
+    if (show != 0)
+        blend->mFlags.set(2);
     else
-        obj->mFlags.reset(2);
+        blend->mFlags.reset(2);
 }
-void CScnEnvLgtCtrlResList::scnLgtSetParamIdle(int flag) {
-    CScnBloomView* obj = mSceneBloom;
-    if (obj == 0) return;
-    if (flag != 0)
-        obj->mFlags |= 1;
+void CScnEnvLgtCtrlResList::showSceneBloom(int show) {
+    CScnBloomView* bloom = mSceneBloom;
+    if (bloom == 0) return;
+    if (show != 0)
+        bloom->mFlags |= 1;
     else
-        obj->mFlags &= ~1;
+        bloom->mFlags &= ~1;
 }
 
 // Steps every controller. Returns whether there is one.
-u32 CScnEnvLgtCtrlResList::scnLgtStepLightItems() {
+u32 CScnEnvLgtCtrlResList::advanceControllers() {
     u32 ret = 0;
-    for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin();
-         it != mCtrls.end(); ++it) {
+    for (reslist<IScnEnvCtl*>::iterator it = mCtrls.begin(); it != mCtrls.end(); ++it) {
         f32 delta = mOwner->getFrameDelta();
-        (*it)->scnLgtFrameStep(delta);
+        (*it)->advance(delta);
         ret = 1;
     }
     if (ret != 0) {
-        mFlags.set(0x100);
+        mFlags.set(FLAG_ADVANCED);
     } else {
-        mFlags.reset(0x100);
+        mFlags.reset(FLAG_ADVANCED);
     }
     return ret;
 }
 
 // Resets the slots of `env` and lets every controller fill them, seen from the current camera.
 void CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv* env) {
-    CScnItemCamera* camView =
-        mOwner->mCamWork->findItem(
-        mOwner->mCamWork->mCamId);
+    CScnItemCamera* camView = mOwner->mCamWork->findItem(mOwner->mCamWork->mCamId);
     ml::CCol4 ambient;
     ml::CCol4 color;
     for (u32 i = 0; i < 4; i++) {
@@ -153,98 +150,93 @@ void CScnEnvLgtCtrlResList::dispatchEnv(CLightEnv* env) {
     }
     CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
     while (node != mCtrls.mStartNodePtr) {
-        if (node->mItem->scnLgtIsStepping()) {
-            node->mItem->scnLgtRebuildSlots(env);
-            if (node->mItem->scnLgtReadLightDataWords(&ambient)) {
-                mOwner->mVirtualLight->applyDir4C(&ambient, 1.0f);
+        if (node->mItem->isRunning()) {
+            node->mItem->exportAmbient(env);
+            if (node->mItem->getMapAmbient(&ambient)) {
+                mOwner->mVirtualLight->setMapAmbient(&ambient, 1.0f);
             }
-            if (node->mItem->scnLgtReadLightDataRaw(&ambient)) {
-                mOwner->mVirtualLight->applyDir6C(&ambient, 1.0f);
+            if (node->mItem->getIndoorAmbient(&ambient)) {
+                mOwner->mVirtualLight->setIndoorAmbient(&ambient, 1.0f);
             }
         }
         node = node->mNext;
     }
     node = mCtrls.mStartNodePtr->mPrev;
     while (node != mCtrls.mStartNodePtr) {
-        if (node->mItem->scnLgtIsStepping()) {
-            node->mItem->scnLgtApplyAmbColor(env,
-                                             &camView->mTransform.mPrevPos);
+        if (node->mItem->isRunning()) {
+            node->mItem->exportLights(env, &camView->mTransform.mPrevPos);
         }
         node = node->mPrev;
     }
 }
 
 // Collects the ambient colour and the lights around `pos` from every controller.
-void CScnEnvLgtCtrlResList::scnLgtGatherLights(CScnEnvLgtData* data, const ml::CVec3* pos,
-                   float f) {
+void CScnEnvLgtCtrlResList::exportToModel(CScnEnvLgtData* data, const ml::CVec3* pos,
+                   float radius) {
     u32 count = 0;
-    data->ClearLights();
+    data->clearLights();
     CScnEnvLgtCtrlListNode* node;
-    for (node = mCtrls.mStartNodePtr->mNext; node != mCtrls.mStartNodePtr;
-         node = node->mNext) {
-        if (node->mItem->scnLgtIsStepping()) {
-            node->mItem->scnLgtCopyAmbBase(data);
+    for (node = mCtrls.mStartNodePtr->mNext; node != mCtrls.mStartNodePtr; node = node->mNext) {
+        if (node->mItem->isRunning()) {
+            node->mItem->exportModelAmbient(data);
         }
     }
-    for (node = mCtrls.mStartNodePtr->mPrev; node != mCtrls.mStartNodePtr;
-         node = node->mPrev) {
-        if (node->mItem->scnLgtIsStepping()) {
-            count = node->mItem->scnLgtRefreshSlot(data, pos, count, f);
+    for (node = mCtrls.mStartNodePtr->mPrev; node != mCtrls.mStartNodePtr; node = node->mPrev) {
+        if (node->mItem->isRunning()) {
+            count = node->mItem->exportModelLights(data, pos, count, radius);
         }
     }
     data->onUpdate();
-    data->mActiveLightCount = count;
+    data->mLightCount = count;
 }
 
 // Sets the time of day, in frames.
-void CScnEnvLgtCtrlResList::scnLgtBindLightArg(u32 arg) {
+void CScnEnvLgtCtrlResList::setTime(u32 time) {
     CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
     while (node != mCtrls.mStartNodePtr) {
-        node->mItem->scnLgtSetBound(arg);
+        node->mItem->setTime(time);
         node = node->mNext;
     }
-    mTime = arg;
+    mTime = time;
 }
 
-// Gives the fog states to the scene and starts with the fogs of view 1.
-void CScnEnvLgtCtrlResList::scnLgtApplyFogByte() {
-    mFlags.reset(0x10);
-    mFlags.set(0x20);
+// Gives the fog states to the scene and starts with the outdoor fog.
+void CScnEnvLgtCtrlResList::importFogs() {
+    mFlags.reset(FLAG_INDOOR_FOG);
+    mFlags.set(FLAG_OUTDOOR_FOG);
     CScn* owner;
     CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
     while (node != mCtrls.mStartNodePtr) {
-        if (node->mItem->scnLgtIsStepping()) {
+        if (node->mItem->isRunning()) {
             owner = mOwner;
-            node->mItem->scnLgtRefreshFogList(getScnG3dRoot(owner),
-                                              owner->mFogMan->field_0x28);
+            node->mItem->importFogs(getScnG3dRoot(owner), owner->mFogMan->mMonochrome);
         }
         node = node->mNext;
     }
 }
 
-void CScnEnvLgtCtrlResList::scnLgtDeactLightMan(CScnEnvLgtData* lgt) {
-    mOwner->mLightMan->armSelectedLight(lgt);
+void CScnEnvLgtCtrlResList::loadModelLights(CScnEnvLgtData* lights) {
+    mOwner->mLightMan->loadModelLights(lights);
 }
 
-// Back to the lights and the fog of view 1; with flag 0x400 fog 30 is pushed out of sight.
-void CScnEnvLgtCtrlResList::scnLgtRefreshLightMan() {
-    mOwner->mLightMan->deactivateArmedLight();
-    mFlags.reset(0x40);
-    if (!mFlags.test(0x20)) {
+// Back to the lights of the scene and the outdoor fog. Fog 30 is pushed out of sight.
+void CScnEnvLgtCtrlResList::loadSceneLights() {
+    mOwner->mLightMan->loadSceneLights();
+    mFlags.reset(FLAG_NO_FOG);
+    if (!mFlags.test(FLAG_OUTDOOR_FOG)) {
         CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
         while (node != mCtrls.mStartNodePtr) {
-            if (node->mItem->scnLgtIsStepping()) {
-                node->mItem->scnLgtPushFogView1(getScnG3dRoot(mOwner));
+            if (node->mItem->isRunning()) {
+                node->mItem->loadOutdoorFog(getScnG3dRoot(mOwner));
             }
             node = node->mNext;
         }
-        mFlags.set(0x20);
-        mFlags.reset(0x10);
+        mFlags.set(FLAG_OUTDOOR_FOG);
+        mFlags.reset(FLAG_INDOOR_FOG);
     }
-    if (mFlags.test(0x400)) {
+    if (mFlags.test(FLAG_FOG_30)) {
         GXColor col = {0xFF, 0xFF, 0xFF, 0xFF};
-        nw4r::g3d::Fog fog =
-            getScnG3dRoot(mOwner)
+        nw4r::g3d::Fog fog = getScnG3dRoot(mOwner)
                 ->GetFog(0x1e);
         fog.SetFogType(GX_FOG_NONE);
         GXColor colParam = col;
@@ -254,93 +246,87 @@ void CScnEnvLgtCtrlResList::scnLgtRefreshLightMan() {
     }
 }
 
-// Switches to the fogs of view 0.
-void CScnEnvLgtCtrlResList::scnLgtEnterMode10() {
-    mFlags.reset(0x40);
-    if (!mFlags.test(0x10)) {
+void CScnEnvLgtCtrlResList::useIndoorFog() {
+    mFlags.reset(FLAG_NO_FOG);
+    if (!mFlags.test(FLAG_INDOOR_FOG)) {
         CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
         while (node != mCtrls.mStartNodePtr) {
-            if (node->mItem->scnLgtIsStepping()) {
-                node->mItem->scnLgtPushFogView0(getScnG3dRoot(mOwner));
+            if (node->mItem->isRunning()) {
+                node->mItem->loadIndoorFog(getScnG3dRoot(mOwner));
             }
             node = node->mNext;
         }
-        mFlags.set(0x10);
-        mFlags.reset(0x20);
+        mFlags.set(FLAG_INDOOR_FOG);
+        mFlags.reset(FLAG_OUTDOOR_FOG);
     }
 }
 
-// Switches to the fogs of view 1.
-void CScnEnvLgtCtrlResList::scnLgtEnterMode20() {
-    mFlags.reset(0x40);
-    if (!mFlags.test(0x20)) {
+void CScnEnvLgtCtrlResList::useOutdoorFog() {
+    mFlags.reset(FLAG_NO_FOG);
+    if (!mFlags.test(FLAG_OUTDOOR_FOG)) {
         CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
         while (node != mCtrls.mStartNodePtr) {
-            if (node->mItem->scnLgtIsStepping()) {
-                node->mItem->scnLgtPushFogView1(getScnG3dRoot(mOwner));
+            if (node->mItem->isRunning()) {
+                node->mItem->loadOutdoorFog(getScnG3dRoot(mOwner));
             }
             node = node->mNext;
         }
-        mFlags.set(0x20);
-        mFlags.reset(0x10);
+        mFlags.set(FLAG_OUTDOOR_FOG);
+        mFlags.reset(FLAG_INDOOR_FOG);
     }
 }
 
-// Switches the fog off.
-void CScnEnvLgtCtrlResList::scnLgtPushFogNone() {
-    mFlags.reset(0x30);
-    if (!mFlags.test(0x40)) {
-        mFlags.set(0x40);
-        nw4r::g3d::ScnRoot* root =
-            getScnG3dRoot(mOwner);
+void CScnEnvLgtCtrlResList::useNoFog() {
+    mFlags.reset(FLAG_INDOOR_FOG | FLAG_OUTDOOR_FOG);
+    if (!mFlags.test(FLAG_NO_FOG)) {
+        mFlags.set(FLAG_NO_FOG);
+        nw4r::g3d::ScnRoot* root = getScnG3dRoot(mOwner);
         nw4r::g3d::Fog fog = root->GetFog(0);
         fog.SetFogType(GX_FOG_NONE);
         nw4r::g3d::G3DState::SetFog(fog, 0);
     }
 }
 
-// Blends the fogs of the two views.
-void CScnEnvLgtCtrlResList::scnLgtScaleLgtRing(float f) {
-    mFlags.reset(0x70);
+void CScnEnvLgtCtrlResList::blendFogs(float indoorRate) {
+    mFlags.reset(FLAG_INDOOR_FOG | FLAG_OUTDOOR_FOG | FLAG_NO_FOG);
     CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
     while (node != mCtrls.mStartNodePtr) {
-        if (node->mItem->scnLgtIsStepping()) {
-            node->mItem->scnLgtPushFogSlot0(getScnG3dRoot(mOwner), f);
+        if (node->mItem->isRunning()) {
+            node->mItem->loadBlendedFog(getScnG3dRoot(mOwner), indoorRate);
         }
         node = node->mNext;
     }
 }
 
-// Creates the controller of an 'STGL' resource. One with flag 29 suspends the controllers that do not
-// have flag 28; the only controller gets the light that the flash follows.
-IScnEnvCtl* CScnEnvLgtCtrlResList::scnLgtCreateEnvController(void* data, s32 lightCap) {
+// Creates the controller of an 'STGL' resource. An exclusive one suspends the controllers that do not
+// have FLAG_KEEP; the only controller gets the light that the flash follows.
+IScnEnvCtl* CScnEnvLgtCtrlResList::createController(void* data, s32 lightCap) {
     reslist<IScnEnvCtl*>* list = &mCtrls;
-    IScnEnvCtl* obj = scnLgtFactoryCreate(
+    IScnEnvCtl* obj = createEnvLgtCtrl(
         mOwner->getGroupHandle(), static_cast<CScnEnvLgtCtrlHeader*>(data), lightCap);
     if (obj != NULL) {
         list->push_back(obj);
-        mFlags.set(2);
-        if (obj->scnLgtGetFlag29()) {
+        mFlags.set(FLAG_HAS_CONTROLLERS);
+        if (obj->isExclusive()) {
             for (CScnEnvLgtCtrlListNode* n = mCtrls.mStartNodePtr->mNext;
                  n != mCtrls.mStartNodePtr; n = n->mNext) {
-                if (n->mItem->scnLgtGetFlag28() == 0) {
-                    n->mItem->scnLgtSetFlag30(1);
+                if (n->mItem->isKept() == 0) {
+                    n->mItem->setSuspended(1);
                 }
             }
         }
     }
-    scnLgtResetLightState();
+    resetFilters();
     if (list->size() == 1) {
-        for (CScnEnvLgtCtrlListNode* n = mCtrls.mStartNodePtr->mNext;
-             n != mCtrls.mStartNodePtr; n = n->mNext) {
-            n->mItem->scnLgtToggleItemBit(1);
+        for (CScnEnvLgtCtrlListNode* n = mCtrls.mStartNodePtr->mNext; n != mCtrls.mStartNodePtr; n = n->mNext) {
+            n->mItem->pickFlashLight(1);
         }
     }
     return obj;
 }
 
-// Deletes a controller. The others resume when no controller with flag 29 is left.
-void CScnEnvLgtCtrlResList::scnLgtRemoveLgtItem(IScnEnvCtl* target) {
+// Deletes a controller. The others resume when no exclusive controller is left.
+void CScnEnvLgtCtrlResList::removeController(IScnEnvCtl* target) {
     CScnEnvLgtCtrlListNode* node;
     bool freed = false;
     if (target != NULL) {
@@ -350,7 +336,7 @@ void CScnEnvLgtCtrlResList::scnLgtRemoveLgtItem(IScnEnvCtl* target) {
             node = node->mNext;
         }
         if (node != sentinel) {
-            if (node->mItem->scnLgtGetFlag29() != 0) {
+            if (node->mItem->isExclusive() != 0) {
                 freed = true;
             }
             IScnEnvCtl* item = node->mItem;
@@ -366,10 +352,9 @@ void CScnEnvLgtCtrlResList::scnLgtRemoveLgtItem(IScnEnvCtl* target) {
         }
     }
     if (freed) {
-        // Re-scan: if any item is still "in use", abort the teardown pass.
         node = mCtrls.mStartNodePtr->mNext;
         while (node != mCtrls.mStartNodePtr) {
-            if (node->mItem->scnLgtGetFlag29() != 0) {
+            if (node->mItem->isExclusive() != 0) {
                 freed = false;
                 break;
             }
@@ -378,7 +363,7 @@ void CScnEnvLgtCtrlResList::scnLgtRemoveLgtItem(IScnEnvCtl* target) {
         if (freed) {
             node = mCtrls.mStartNodePtr->mNext;
             while (node != mCtrls.mStartNodePtr) {
-                node->mItem->scnLgtSetFlag30(0);
+                node->mItem->setSuspended(0);
                 node = node->mNext;
             }
         }
@@ -393,26 +378,26 @@ void CScnEnvLgtCtrlResList::scnLgtRemoveLgtItem(IScnEnvCtl* target) {
         count++;
     }
     if (count == 0) {
-        mFlags.reset(2);
+        mFlags.reset(FLAG_HAS_CONTROLLERS);
     }
-    scnLgtResetLightState();
+    resetFilters();
 }
 
-// Blends to flash slot `flag` - 1, or back when it is 0, over `f` frames.
-void CScnEnvLgtCtrlResList::scnLgtPushLgtValue(s32 flag, float f) {
-    if (flag != 0) {
+// Blends to flash slot `slot` - 1, or back when it is 0, over `duration` frames.
+void CScnEnvLgtCtrlResList::setFlash(s32 slot, float duration) {
+    if (slot != 0) {
         CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
         while (node != mCtrls.mStartNodePtr) {
-            if (node->mItem->scnLgtIsStepping()) {
-                node->mItem->scnLgtSetFlashSlot(1, flag - 1, f);
+            if (node->mItem->isRunning()) {
+                node->mItem->setFlash(1, slot - 1, duration);
             }
             node = node->mNext;
         }
     } else {
         CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
         while (node != mCtrls.mStartNodePtr) {
-            if (node->mItem->scnLgtIsStepping()) {
-                node->mItem->scnLgtSetFlashSlot(0, 0, f);
+            if (node->mItem->isRunning()) {
+                node->mItem->setFlash(0, 0, duration);
             }
             node = node->mNext;
         }
@@ -423,7 +408,7 @@ void CScnEnvLgtCtrlResList::scnLgtPushLgtValue(s32 flag, float f) {
 void CScnEnvLgtCtrlResList::setLightBit(int bit, int clear) {
     CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
     while (node != mCtrls.mStartNodePtr) {
-        node->mItem->scnLgtSetLightBit(bit, clear);
+        node->mItem->enableLight(bit, clear);
         node = node->mNext;
     }
 }
@@ -432,7 +417,7 @@ void CScnEnvLgtCtrlResList::setLightBit(int bit, int clear) {
 void CScnEnvLgtCtrlResList::startLightFade(int slot, int dir, float duration) {
     CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
     while (node != mCtrls.mStartNodePtr) {
-        node->mItem->scnLgtStartFlash(slot, dir, duration);
+        node->mItem->fadeLight(slot, dir, duration);
         node = node->mNext;
     }
 }
@@ -440,7 +425,7 @@ void CScnEnvLgtCtrlResList::startLightFade(int slot, int dir, float duration) {
 // Raises and lowers the blend with the time of day, eases both
 // levels towards their targets and gives them to the blend filter: the sign of the
 // second one picks the blend mode.
-void CScnEnvLgtCtrlResList::scnLgtPushSlotBlend(int flag) {
+void CScnEnvLgtCtrlResList::updateBlend(int indoor) {
     // The blend rises between the first two times and falls between the last two.
     static int riseStart = 0x4650;
     static int riseEnd = 0x5460;
@@ -452,7 +437,7 @@ void CScnEnvLgtCtrlResList::scnLgtPushSlotBlend(int flag) {
     f32 tint;
     if (riseStart >= mTime || fallEnd <= mTime) {
         tint = 0.15f;
-    } else if (flag != 0) {
+    } else if (indoor != 0) {
         tint = 0.15f;
     } else if (riseStart < mTime && mTime < riseEnd) {
         f32 t = (f32)(mTime - riseStart) / (f32)(riseEnd - riseStart);
@@ -478,77 +463,77 @@ void CScnEnvLgtCtrlResList::scnLgtPushSlotBlend(int flag) {
     mBlend->mRect.tint = tintColor;
 }
 
-// Per-frame light update. A ray down from the camera tells whether it is over a marked
-// surface; the state (flag 4) follows after more than five frames of the other answer. Then
+// A ray down from the camera tells whether it is indoors; the state follows after more than five
+// frames of the other answer. Then
 // every light resource in use sets up the filters and the fog, and filters nobody uses are
 // turned off.
-void CScnEnvLgtCtrlResList::scnLgtUpdateSceneLights() {
-    if (mFlags.test(0x100)) {
-        mOwner->mFogMan->setValue08(2);
+void CScnEnvLgtCtrlResList::updateFilters() {
+    if (mFlags.test(FLAG_ADVANCED)) {
+        mOwner->mFogMan->setMode(CScnFogMan::MODE_LIGHT);
     }
-    if (!mFlags.test(0x8)) {
+    if (!mFlags.test(FLAG_FILTERS)) {
         return;
     }
     CScnCameraMan* cam = mOwner->mCamWork;
     CScnItemCamera* camera = cam->findItem(cam->mCamId);
-    int flag = 0;
-    if (mFlags.test(0x80)) {
-        if (mOwner->mVirtualLight->enabled) {
+    int indoor = 0;
+    if (mFlags.test(FLAG_TEST_INDOOR)) {
+        if (mOwner->mVirtualLight->mEnabled) {
             ml::CVec3 pos = camera->mTransform.mPrevPos + ml::CVec3(0.0f, 1.0f, 0.0f);
             if (ScnColi_QueryVertical(&pos, -20.0f, 0.0f, 0x6a01, 0, 0)) {
-                if (ScnColi_IsOutdoor()) {
-                    flag = 1;
-                    if (!mFlags.test(4)) {
-                        if (mSurfaceCount++ <= 5) flag = 0;
+                if (ScnColi_IsIndoor()) {
+                    indoor = 1;
+                    if (!mFlags.test(FLAG_INDOOR)) {
+                        if (mSurfaceCount++ <= 5) indoor = 0;
                     } else {
                         mSurfaceCount = 0;
                     }
                 } else {
-                    flag = 0;
-                    if (mFlags.test(4)) {
-                        if (mSurfaceCount++ <= 5) flag = 1;
+                    indoor = 0;
+                    if (mFlags.test(FLAG_INDOOR)) {
+                        if (mSurfaceCount++ <= 5) indoor = 1;
                     } else {
                         mSurfaceCount = 0;
                     }
                 }
                 if (ScnColi_AnyHitHasFlag(0x20)) {
-                    mFlags.set(0x200);
+                    mFlags.set(FLAG_GROUND_NO_FOG);
                 } else {
-                    mFlags.reset(0x200);
+                    mFlags.reset(FLAG_GROUND_NO_FOG);
                 }
-            } else if (mFlags.test(4)) {
-                flag = 1;
+            } else if (mFlags.test(FLAG_INDOOR)) {
+                indoor = 1;
             }
-            if (flag != 0) {
-                mFlags.set(4);
+            if (indoor != 0) {
+                mFlags.set(FLAG_INDOOR);
             } else {
-                mFlags.reset(4);
+                mFlags.reset(FLAG_INDOOR);
             }
         } else {
-            mFlags.reset(4);
+            mFlags.reset(FLAG_INDOOR);
         }
     }
 
-    flag = mFlags.bit(2);
+    indoor = isIndoor();
     CScnEnvLgtCtrlListNode* node;
     bool hitA = false;
     bool hitB = false;
-    mOwner->mVirtualLight->blendStep(flag);
+    mOwner->mVirtualLight->blendIndoor(indoor);
     u32 fog = 0;
     node = mCtrls.mStartNodePtr->mNext;
     while (node != mCtrls.mStartNodePtr) {
-        if (node->mItem->scnLgtIsStepping()) {
-            hitA = hitA | node->mItem->scnLgtBindType1Entry(mBlend, flag);
-            node->mItem->scnLgtBindType2Entry(mSceneBloom, flag);
-            hitB = hitB | node->mItem->scnLgtBindType3Entry(mBloom, flag);
-            node->mItem->scnLgtGetFogCount(&fog);
+        if (node->mItem->isRunning()) {
+            hitA = hitA | node->mItem->applyBlend(mBlend, indoor);
+            node->mItem->applySceneBloom(mSceneBloom, indoor);
+            hitB = hitB | node->mItem->applyBloom(mBloom, indoor);
+            node->mItem->getActiveFog(&fog);
         }
         node = node->mNext;
     }
-    if (flag == 0) {
+    if (indoor == 0) {
         fog = 0;
     }
-    if (mFlags.test(0x400)) {
+    if (mFlags.test(FLAG_FOG_30)) {
         fog = 30;
     }
     mOwner->mFogMan->mActiveFog = fog;
@@ -556,8 +541,8 @@ void CScnEnvLgtCtrlResList::scnLgtUpdateSceneLights() {
         mBloom->mFlags.reset(2);
     }
     if (hitA == 0) {
-        if (mFlags.test(0x80)) {
-            scnLgtPushSlotBlend(flag);
+        if (mFlags.test(FLAG_TEST_INDOOR)) {
+            updateBlend(indoor);
             hitA = 1;
         }
         if (hitA == 0) {
@@ -567,21 +552,21 @@ void CScnEnvLgtCtrlResList::scnLgtUpdateSceneLights() {
 }
 
 // Moves the point light slots to the camera.
-void CScnEnvLgtCtrlResList::scnLgtBindCamera() {
+void CScnEnvLgtCtrlResList::updateSlots() {
     CScnCameraMan* cam = mOwner->mCamWork;
     CScnItemCamera* camView = cam->findItem(cam->mCamId);
     CScnEnvLgtCtrlListNode* node = mCtrls.mStartNodePtr->mNext;
     while (node != mCtrls.mStartNodePtr) {
-        if (node->mItem->scnLgtIsStepping()) {
-            node->mItem->scnLgtBlendCurveSlots(&camView->mTransform.mPrevPos);
+        if (node->mItem->isRunning()) {
+            node->mItem->updateSlots(&camView->mTransform.mPrevPos);
         }
         node = node->mNext;
     }
 }
 
 // Default parameters of the filters.
-void CScnEnvLgtCtrlResList::scnLgtResetLightState() {
-    if (!mFlags.test(0x8)) {
+void CScnEnvLgtCtrlResList::resetFilters() {
+    if (!mFlags.test(FLAG_FILTERS)) {
         return;
     }
     u32 one = 1;

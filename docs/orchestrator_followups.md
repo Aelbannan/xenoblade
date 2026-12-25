@@ -8304,3 +8304,12 @@ Open:
 - CSysWin::isActive returned 1 when no window animation runs: now isIdle. CMenuArtsSelect::shouldStayOpen returned 1 to close: now shouldClose.
 - Eight accessors of CArtsInfo are deleted: no symbol in any region and no caller.
 - Placeholders left for lack of evidence: CMenuArtsSelect unk288 and unk32C, CArtsList 0x2A4 and 0x2A5, MenuEnemyPanel unk08 and unk10, CMCEffUpPrm unk4, CMCCrystalBox unk2CF and unk2D2, CMCCrystalInfo mUnk52 and mUnk5A.
+
+## Batch 106 (2026-12-25, lanes w4, w11)
+
+- monolib collision, scene models, lights, fog and schedules: members, functions and flags have names, flag words have enums. field_0x words in libs/monolib fall from about 3000 to about 265. Guesses are marked name-guess. Least certain: CScn::mMoveStopped, CSchedule::mTargetAct, CScheduleFlags::mRestart, the slot names of CLightEnv, CScnFogMan::Mode, the entry flags of the collision.
+- Hit category 0x8000 means indoors, not outdoors: lights of slot 3 do not follow the time of day there and the directional light is weaker.
+- The accessors of CVirtualLight are members now, 75 lines lose their C linkage. C stays for the script interpreter (C units), the runtime, SDK and zlib.
+- Kept as retail has it: disableVolume clamps one word past the table (id above 320), ColiExpandCylinder uses the top offset for the lower bound, CScnChrAnm::crossfadeAnim never resets mFadeTime.
+- Unknown and left alone: model flag 0x4000, vfuncBC, CVirtualLightObj::mField30, CScheduleFlags::b9, CColiObjCall::field_0x44.
+- TagProcMeasureText matches: the widths are an int array that is read directly, the count is an int.

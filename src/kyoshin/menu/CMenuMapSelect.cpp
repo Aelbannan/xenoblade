@@ -63,7 +63,7 @@ void CMenuMapSelect::Init() {
 
 void CMenuMapSelect::Term() {
     CDeviceVI::waitForDrawDone();
-    mScene->setPauseFlag(1);
+    mScene->setDrawEnabled(1);
 
     mScene->removeRenderCB(this);
 
@@ -98,7 +98,7 @@ void CMenuMapSelect::Move() {
         mState = MAP_SELECT_STATE_WAIT_MAP;
         playUISound(0x6d);
         CUIWindowManager::closeAll(1, 0);
-        mScene->setPauseFlag(0);
+        mScene->setDrawEnabled(0);
         break;
 
     case MAP_SELECT_STATE_WAIT_MAP:

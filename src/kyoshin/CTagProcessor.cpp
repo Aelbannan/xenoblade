@@ -500,8 +500,7 @@ u16* CTagProcessorBase::Proc(const void* src, u32 c, f32 a, f32 b) {
 // are skipped with their operands; <1 skip,count> counts its base characters
 // and <6/7 count,...> each of its lines.
 nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
-    u32 vals[16];
-    int n;
+    int vals[16];
     const nw4r::ut::Font* font = msg->GetFont();
     f32 width;
     f32 max;
@@ -562,7 +561,7 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
             // of that many chars and step the line between rows.
             u32 next = i + 1;
             u16 v = buf[next];
-            u8 cnt = v;
+            int cnt = v & 0xFF;
             int pairs = cnt;
             if (v & 1)
                 pairs = cnt + 1;
@@ -574,8 +573,7 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
             }
             i += pairs;
             for (int row = 0; row < cnt; row++) {
-                n = vals[row];
-                for (int k = 0; k < n; k++) {
+                for (int k = 0; k < vals[row]; k++) {
                     width += font->GetCharWidth(buf[i + k]) + msg->GetCharSpace();
                 }
                 if (row < cnt - 1) {
@@ -584,7 +582,7 @@ nw4r::lyt::Size TagProcMeasureText(nw4r::lyt::TextBox* msg, wchar_t* buf) {
                         max = width;
                     width = 0.0f;
                 }
-                i += n;
+                i += vals[row];
             }
             i--;
             /* fallthrough */
@@ -700,12 +698,12 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                     }
                 } else if (tag->field_824 < frames) {
                     if (tag->field_824 < 1.0f && model != NULL) {
-                        model->vfunc58(0, 0);
+                        model->setTalking(0, 0);
                     }
                     tag->field_824 += 1.0f;
                 } else {
                     if (model != NULL) {
-                        model->vfunc58(1, 0);
+                        model->setTalking(1, 0);
                     }
                     tag->field_824 = 0.0f;
                     tag->field_810 += 2;
@@ -874,9 +872,9 @@ int TagProcStepMessage(CTagProcessor* tag, nw4r::lyt::TextBox* textBox,
                 s16 v = tag->GetText()[1];
                 if (model != NULL) {
                     if (v == 0) {
-                        model->vfunc58(1, 0);
+                        model->setTalking(1, 0);
                     } else if (v == -1) {
-                        model->vfunc58(0, 0);
+                        model->setTalking(0, 0);
                     }
                 }
                 tag->field_810 += 2;
@@ -1451,7 +1449,7 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
                 if (tag->field_824 < 10.0f && isTalkVoiceWait() == 0 &&
                     MenuSnd_IsSeStopped(NULL) != 0) {
                     if (tag->field_804 != 0 && model != NULL) {
-                        model->vfunc58(0, 0);
+                        model->setTalking(0, 0);
                     }
                     tag->field_824 = 20.0f;
                 }
@@ -1481,12 +1479,12 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
             }
         } else if (tag->field_824 < frames) {
             if (tag->field_824 < 1.0f && tag->field_804 != 0 && model != NULL) {
-                model->vfunc58(0, 0);
+                model->setTalking(0, 0);
             }
             tag->field_824 += 1.0f;
         } else {
             if (tag->field_804 != 0 && model != NULL) {
-                model->vfunc58(1, 0);
+                model->setTalking(1, 0);
             }
             tag->field_824 = 0.0f;
             tag->field_810 += 2;
@@ -1549,9 +1547,9 @@ int TagProcStepSEMessage(CTagProcessorSE* tag, nw4r::lyt::TextBox* textBox) {
         s16 v = tag->GetText()[1];
         if (tag->field_804 != 0 && model != NULL) {
             if (v == 0) {
-                model->vfunc58(1, 0);
+                model->setTalking(1, 0);
             } else if (v == -1) {
-                model->vfunc58(0, 0);
+                model->setTalking(0, 0);
             }
         }
         tag->field_810 += 2;

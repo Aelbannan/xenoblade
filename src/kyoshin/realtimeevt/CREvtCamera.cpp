@@ -155,11 +155,11 @@ void cf::CREvtCamera::vfunc_04() {
     if (handle.data) {
         CScnItemModel* obj = gmScene->loadModel((nw4r::g3d::ResFileData*)handle.data, -1, 1);
         mField1C = obj;
-        obj->setFlag2000Chain(1);
-        mField1C->setLeafDist7B0(0.0f);
-        mField1C->flags7A8.set(4);
-        mField90 = (u32)mField1C->vfunc3C(sCamAtrAnimName);
-        mField94 = (u32)mField1C->vfunc3C(sCamAnimName);
+        obj->setWholeFrames(1);
+        mField1C->setAnimSpeed(0.0f);
+        mField1C->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED);
+        mField90 = (u32)mField1C->getNodeMtx(sCamAtrAnimName);
+        mField94 = (u32)mField1C->getNodeMtx(sCamAnimName);
     }
 }
 
@@ -176,10 +176,10 @@ void cf::CREvtCamera::vfunc_1C() {
 
     CScnItemModel* sceneObj = mField1C;
     nw4r::g3d::ChrAnmResult* result =
-        scnImN4AnimFn(sceneObj, sCamAnimName, (f32)(s32)EvtSeqGetCounter100());
+        evalModelNodeAnim(sceneObj, sCamAnimName, (f32)(s32)EvtSeqGetCounter100());
     result->GetRotTrans((nw4r::math::MTX34*)mMatrix58);
     mFieldA4 = 1;
-    result = scnImN4AnimFn(sceneObj, sCamAtrAnimName, (f32)(s32)EvtSeqGetCounter100());
+    result = evalModelNodeAnim(sceneObj, sCamAtrAnimName, (f32)(s32)EvtSeqGetCounter100());
     result->GetRotTrans((nw4r::math::MTX34*)mMatrix28);
 
     CREvtCamObj* camObj = (CREvtCamObj*)gmScene->findCamera(-1);
@@ -230,8 +230,8 @@ void cf::CREvtCamera::setupEvent(nw4r::g3d::ResFileData* eventData, const EvtSeq
         if (eventData) {
             CScnItemAnim* taskObj = gmScene->createItemAnim(eventData, 0);
             mField20 = taskObj;
-            mField1C->bindChrAnim(taskObj, 0, 0, 0, 1, -1);
-            mField43C = (s32)(u32)mField1C->getLeafAnimDist2();
+            mField1C->playChrAnim(taskObj, 0, 0, 0, 1, -1);
+            mField43C = (s32)(u32)mField1C->getAnimFrameNum();
             EvtSeqResolveAnmChr(mField20, "Monochrome", &mField98);
             EvtSeqResolveAnmChr(mField20, "MonoRGB", &mField9C);
             EvtSeqResolveAnmChr(mField20, "envLGT", &mFieldA0);

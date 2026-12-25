@@ -1,12 +1,6 @@
 #pragma once
 
 #include <types.h>
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
-
-// .sdata pointer constants referenced by CMdlAnmUV::RegisterPairs (node/material name
-// prefixes for the UV-animation registration scan).
-extern const char* sJuViewName;
-extern const char* sMtIrisMatName;
 
 class CScnItemModelNw4r;
 namespace nw4r {
@@ -15,25 +9,22 @@ struct ChrAnmResult;
 }
 }
 
-// UV-animation helper object. Binds a set of nodes/materials of the owner
-// model into parallel id arrays so an animated texture SRT can be applied to
-// them every frame.
+// Moves the irises of a model: the translation of each view node becomes the texture offset of
+// the iris material with the same number.
 class CMdlAnmUV {
 public:
     CMdlAnmUV();
     virtual ~CMdlAnmUV();
 
-    // Model init hook: bind the owner model's UV-animated node/material pairs.
-    void RegisterPairs(CScnItemModelNw4r* model);
-    // Per-frame UV SRT push for one animated node; nonzero when any pair ran.
-    int PushPairSRT(u32 nodeId, const nw4r::g3d::ChrAnmResult* result);
+    void bindModel(CScnItemModelNw4r* model);
+    // Returns whether the node is one of the pairs.
+    int applyNode(u32 nodeId, const nw4r::g3d::ChrAnmResult* result);
 
-    /* 0x04 */ CScnItemModelNw4r* field_04;  // owner model object
-    /* 0x08 */ u16 field_08[8];  // bound node ids
-    /* 0x18 */ u16 field_18[8];  // bound material ids
-    /* 0x28 */ s16 field_28[8];  // stage values (-1 = unset)
-    /* 0x38 */ u32 field_38;     // number of registered node/material pairs
-    /* 0x3C */ u8 field_3c;      // registered-flag
-    /* 0x3D */ u8 field_3d;      // name-based mode flag ("pc06"/"np705011")
+    /* 0x04 */ CScnItemModelNw4r* mModel;
+    /* 0x08 */ u16 mNodeIds[8];
+    /* 0x18 */ u16 mMatIds[8];
+    /* 0x28 */ s16 mPairNo[8];  // number in the names, -1 = none
+    /* 0x38 */ u32 mPairCount;
+    /* 0x3C */ u8 mHasBasePair;    // the first pair has no number
+    /* 0x3D */ u8 mTurnedAxes;     // models whose view nodes point along another axis
 };
-

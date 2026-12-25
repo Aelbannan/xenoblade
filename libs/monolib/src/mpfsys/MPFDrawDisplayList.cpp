@@ -3,7 +3,7 @@
 
 #include "monolib/mpfsys/MPFDrawDisplayList.hpp"
 #include "monolib/mpfsys/UnkClass_80471EC8.hpp"
-#include "monolib/coli/code_804B59C8.hpp"
+#include "monolib/coli/code_804B59C8.hpp"  // the passes and corner tables borrow its work area
 #include "monolib/math/Utility.hpp"
 
 #include <nw4r/math/math_types.h>
@@ -18,9 +18,6 @@
 
 extern ml::CVec3 sMpfProbeRefVec3;  // viewpoint
 extern ml::CVec3 sColiProbeCoefVec; // view axis
-
-// The placement passes and the corner tables borrow the collision work area.
-extern "C" u32* Coli_GetBitTable_5A68(void);
 
 namespace mpfsys {
 
@@ -566,7 +563,7 @@ bool MPFDrawDisplayList::trackGridStep(s32 index, s32 density, f32 range) {
     gridZ -= (squares * step) >> 1;
 
     // Mark the squares that are placed already.
-    u32* placed = Coli_GetBitTable_5A68();
+    u32* placed = Coli_GetWorkArea();
     DCZeroRange(placed, (((squares * squares) >> 5) + 1) * 4);
     for (MPFDrawSlot* slot = MpfSlotChainHead; slot != nullptr; slot = slot->next) {
         if ((slot->flags & MPFDrawSlot::FLAG_USED) && slot->item == index) {
@@ -737,7 +734,7 @@ bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
     }
 
     // Mark the levels that are placed already.
-    u32* placed = Coli_GetBitTable_5A68();
+    u32* placed = Coli_GetWorkArea();
     DCZeroRange(placed, (((squares * squares * levels) >> 5) + 1) * 4);
     for (MPFDrawSlot* slot = MpfSlotChainHead; slot != nullptr; slot = slot->next) {
         if ((slot->flags & MPFDrawSlot::FLAG_USED) && slot->item == index) {
@@ -1136,7 +1133,7 @@ static inline void startEntry(MPFDispEntry* entry, const MPFDrawSlot* slot) {
 void MPFDrawDisplayList::writeDispList(MPFDispEntry* entries, s32* counter, s32 limit) {
     MPFDrawItem* items = (MPFDrawItem*)(sMpfDrawDataBase + mNode->itemOffset);
     s32 currentItem = -1;
-    ml::CVec3* corners = (ml::CVec3*)Coli_GetBitTable_5A68();
+    ml::CVec3* corners = (ml::CVec3*)Coli_GetWorkArea();
     s32 variantMask = 0;
     s32 variantCount = 8;
     MPFDispEntry* opaque = nullptr;

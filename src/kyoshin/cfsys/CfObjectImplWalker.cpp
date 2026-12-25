@@ -1169,7 +1169,7 @@ void cf::CfObjectImplWalker::bindBattleObj() {
     cf::CfObjectTbox* actor = static_cast<cf::CfObjectTbox*>(found);
     CScnItemModel* sub = actor->mModel;
     if (sub != 0) {
-        sub->vfunc88(0);
+        sub->setHideWhenCulled(0);
     }
     actor->startAct(0x21, 0, -1, 1);
     actor->syncChildState(1);
@@ -1206,7 +1206,7 @@ void cf::CfObjectImplWalker::finishLeave() {
         // Abort the leave: detach the battle sub-object and clear the binding.
         mField39C = 0;
         if (obj != nullptr && obj->mModel != nullptr)
-            obj->mModel->setLeafAnimTag(nullptr);
+            obj->mModel->releaseChrAnim(nullptr);
         gmGameFlags &= ~0x200000;
         cf::CfGameManager::getInstance()->mOpenTboxId = 0;
     } else {

@@ -1109,13 +1109,13 @@ f32 calcDamageRate(u32 low, u32 high, u32 bonus, f32 interval) {
 // name-guess: shows or hides a part of the map, with its collision and its map parts.
 static inline void showCol6Part(cf::CfObjectMap* map, int id) {
     CTaskLOD::showLOD(id);
-    getScnHandle()->clrSeenBit(id);
+    getScnHandle()->enableVolume(id);
     map->mMpf.forwardMpfCallB(id);
 }
 
 static inline void hideCol6Part(cf::CfObjectMap* map, int id) {
     CTaskLOD::hideLOD(id);
-    getScnHandle()->setSeenBit(id);
+    getScnHandle()->disableVolume(id);
     map->mMpf.forwardMpfCallC(id);
 }
 

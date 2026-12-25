@@ -65,7 +65,7 @@ int CfObjectNpc::initialize(CfObjectImpl* impl) {
     mObjectFlags |= OBJ_VISIBLE;
     ((cf::CfObjectMove*)this)->setShadowVisible(1);
     setColiEnabled(1);
-    mColi.SetMoveVec2(0, 0.6f, 1.8f);
+    mColi.setBodyColumn(0, 0.6f, 1.8f);
     mColi.mLevel = 0x15E;
     return 1;
 }
@@ -91,7 +91,7 @@ void CfObjectNpc::update() {
             // Fast path: flag the model and reset the trigger timer.
             CScnItemModelNw4r* model = this->mModel;
             if (model != nullptr) {
-                model->flags7A4.set(0x80000000);
+                model->mFlags.set(SCN_MODEL_STOP_ONE_FRAME);
             }
             this->updateResource();
             this->updateFade();

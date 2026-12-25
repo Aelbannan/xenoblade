@@ -37,11 +37,11 @@ cf::CREvtLight::~CREvtLight() {
     // actions to the retail exception table.)
     if (field_20 != nullptr) {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
-        mgr->scnLgtRemoveLgtItem(field_20);
+        mgr->removeController(field_20);
         field_20 = nullptr;
         if (cf::CfGameManager::getMap() != nullptr) {
             if (cf::CfGameManager::getMap()->mEnvLgtCtrl != nullptr) {
-                cf::CfGameManager::getMap()->mEnvLgtCtrl->scnLgtSetFlag31(1);
+                cf::CfGameManager::getMap()->mEnvLgtCtrl->setActive(1);
             }
         }
     }
@@ -55,13 +55,13 @@ void cf::CREvtLight::setResource(void* resource, const EvtSeqLightBind* bind) {
     // Release old resource
     if (field_20 != nullptr) {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
-        mgr->scnLgtRemoveLgtItem(field_20);
+        mgr->removeController(field_20);
         field_20 = nullptr;
 
         if (cf::CfGameManager::getMap() != nullptr) {
                 if (cf::CfGameManager::getMap()->mEnvLgtCtrl != nullptr) {
                     IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
-                    fx->scnLgtSetFlag31(1);
+                    fx->setActive(1);
                 }
             }
     }
@@ -69,12 +69,12 @@ void cf::CREvtLight::setResource(void* resource, const EvtSeqLightBind* bind) {
     // Load new resource
     if (resource != nullptr) {
         CScnEnvLgtCtrlResList* mgr = gmScene->mLgtCtrl;
-        field_20 = mgr->scnLgtCreateEnvController(resource, 7);
+        field_20 = mgr->createController(resource, 7);
 
         if (cf::CfGameManager::getMap() != nullptr) {
             if (cf::CfGameManager::getMap()->mEnvLgtCtrl != nullptr) {
                 IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
-                fx->scnLgtSetFlag31(REvtCam_IsTaskListEmpty());
+                fx->setActive(REvtCam_IsTaskListEmpty());
             }
         }
     }

@@ -43,12 +43,12 @@ void CMenuPTState::Init() {
     mPartyStateWin = CPartyStateWin(this, mScene);
 
     mScene->addRenderCB(this, 0xd, 1);
-    mScene->setPauseFlag(0);
+    mScene->setDrawEnabled(0);
 }
 
 void CMenuPTState::Term() {
     CDeviceVI::waitForDrawDone();
-    mScene->setPauseFlag(1);
+    mScene->setDrawEnabled(1);
     mScene->removeRenderCB(this);
     mBgTex.release();
     mPartyStateWin.TeardownWindow();

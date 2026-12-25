@@ -26,14 +26,13 @@ typedef _reslist_node<CScnItem*> CScnItemNode;
 // CScn::initSubsystems constructs it by placement new.
 class CScnItemPool : public IWorkEvent, public CDeviceVICb {
 public:
-    CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C, u32 cnt6C,
-                 u32 cnt8C);
+    CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C, u32 cnt6C, u32 cnt8C);
     virtual ~CScnItemPool();
 
     // CDeviceVICb override (vtable tail entry + @4@ thunk in the sub-group).
     virtual void viAfterDrawDone();
 
-    void updateItemD0();
+    void lateUpdateModels();
     void update();
     void cleanupACList();
 
@@ -43,8 +42,8 @@ public:
     bool unlinkAndReleaseItem(CScnItem* item);
     void drainSubPool(int kind);
     void releaseItemByKey(IEffectAct* act);
-    void forEachSetLeafAnimTag(CScnItemAnim* anim);
-    void forEachClearNodeRefs(CScnItemModel* node);
+    void releaseChrAnims(CScnItemAnim* anim);
+    void clearModelRefs(CScnItemModel* node);
     void drainAllSubPools();
     void applyAll();
     u32 hasFreeSlot(s32 kind);

@@ -41,7 +41,7 @@ void CfGimmick_SetLockActive();
 
 
 // Small-data constants / globals.
-#include "kyoshin/cf/CfObjectEnumList.hpp"  // owning header for sEneColiProbe
+#include "kyoshin/cf/CfObjectEnumList.hpp"  // owning header for sColiManager
 #include "kyoshin/cf/CfBdat.hpp"  // cf::CfBdat::spCurFieldLockFileData
 extern const void* sGimmickLockIdColumns[2];      // sda21 pointer table (first word is lock-id column name buffer)
 extern CView* gmCurrentView;    // current scene view

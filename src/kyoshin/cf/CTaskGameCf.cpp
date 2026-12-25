@@ -234,7 +234,7 @@ void CTaskGameCf::beginExit() {
     }
 
     setFlagBit(2, false);
-    pTaskGame->getScene()->unk_3E4 = 1;
+    pTaskGame->getScene()->mStopped = 1;
     mExitWaitCount = 2;
     mMoveFunc = &CTaskGameCf::waitExit;
 }
@@ -252,7 +252,7 @@ void CTaskGameCf::beginExit() {
 
 void CTaskGameCf::finishExit() {
     CScnNw4r* sceneData = pTaskGame->getScene();
-    sceneData->unk_3E4 = 0;
+    sceneData->mStopped = 0;
     mFlags |= 2;
 }
 

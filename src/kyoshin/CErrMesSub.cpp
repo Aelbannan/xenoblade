@@ -85,8 +85,8 @@ static inline bool isBlockingView(const ml::CVec3& eye, const ml::CVec3& target,
 
 // Same test with the object's own collision extent.
 static inline bool isBlockingView(const ml::CVec3& eye, const ml::CVec3& target, cf::CfObjectMove* obj) {
-    return isBlockingView(eye, target, *obj->getPosVector(), obj->mColi.mExtent.y,
-                          obj->mColi.mExtent.x);
+    return isBlockingView(eye, target, *obj->getPosVector(), obj->mColi.mBodySize.y,
+                          obj->mColi.mBodySize.x);
 }
 
 // ErrWin_PlayVoice_5254 (us-802b7cc4) - mark (+0x6F4) every party member, enemy

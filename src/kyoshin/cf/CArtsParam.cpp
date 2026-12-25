@@ -462,7 +462,7 @@ int checkArtsFull(cf::CAttackParam* param, cf::CfObjectActor* actor, int flags) 
                             angle -= owner->getRotY();
                             while (ml::pi <= angle) angle -= ml::tau;
                             while (angle < -ml::pi) angle += ml::tau;
-                            if (!target->mColi.QuerySpecDispatch(*owner->getPosVector(), 0, 1)) {
+                            if (!target->mColi.isPointInside(*owner->getPosVector(), 0, 1)) {
                                 if (-(*owner->getAttackAngle() / 2.0f) > angle) continue;
                                 if (angle >= *owner->getAttackAngle() / 2.0f) continue;
                             }

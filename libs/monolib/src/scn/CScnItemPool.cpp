@@ -152,17 +152,17 @@ CScnItemList* CScnItemPool::getSubPoolForKind(s32 kind) {
 }
 
 // CScnItemPool::releaseItemByKind: releases `item` from the pool per its kind.
-//  kind 1 (model): the scene root drops the model from its attach queue (RemoveId);
-//          vfuncCC(); model->setFlag2OnTree(0); recycle onto sub-pool 0xAC
+//  kind 1 (model): the scene root drops the model from its attach queue (unqueueModel);
+//          vfuncCC(); model->setVisible(0); recycle onto sub-pool 0xAC
 //          (deleted by cleanupACList after the frame).
 //  kind 2 (anim): destroy in place; clear small-slot flag at (item-mSlotsD0)/0x58.
 //  kind 4 (camera): destroy in place; clear big-slot flag at (item-mSlotsD8)/0x3A8.
 //  other:  delete item.
 void CScnItemPool::releaseItemByKind(CScnItem* item) {
     if (CScnItemPool_getItemKind(item) == 1) {
-        mScene->getRoot()->RemoveId(static_cast<CScnItemModel*>(item));
-        static_cast<CScnItemModel*>(item)->vfuncCC();
-        static_cast<CScnItemModel*>(item)->setFlag2OnTree(0);
+        mScene->getRoot()->unqueueModel(static_cast<CScnItemModel*>(item));
+        static_cast<CScnItemModel*>(item)->releaseParts();
+        static_cast<CScnItemModel*>(item)->setVisible(0);
         mListAC.push_back(item);
     } else if (CScnItemPool_getItemKind(item) == 2) {
         item->~CScnItem();
@@ -210,28 +210,28 @@ void CScnItemPool::drainSubPool(int kind) {
 void CScnItemPool::releaseItemByKey(IEffectAct* act) {
     for (CScnItemList::iterator it = mList0C.begin(); it != mList0C.end(); ++it) {
         CScnItemModel* model = static_cast<CScnItemModel*>(*it);
-        if (model->vfuncA8() == act) {
+        if (model->getEffectAct() == act) {
             unlinkAndReleaseItem(*it);
             break;
         }
     }
 }
 
-// CScnItemPool::forEachSetLeafAnimTag: tells every model about the anim item
+// CScnItemPool::releaseChrAnims: tells every model about the anim item
 // being destroyed.
-void CScnItemPool::forEachSetLeafAnimTag(CScnItemAnim* anim) {
+void CScnItemPool::releaseChrAnims(CScnItemAnim* anim) {
     for (CScnItemList::iterator it = mList0C.begin(); it != mList0C.end(); ++it) {
         CScnItemModel* model = static_cast<CScnItemModel*>(*it);
-        model->setLeafAnimTag(anim);
+        model->releaseChrAnim(anim);
     }
 }
 
-// CScnItemPool::forEachClearNodeRefs: tells every model about the model being
+// CScnItemPool::clearModelRefs: tells every model about the model being
 // destroyed.
-void CScnItemPool::forEachClearNodeRefs(CScnItemModel* node) {
+void CScnItemPool::clearModelRefs(CScnItemModel* node) {
     for (CScnItemList::iterator it = mList0C.begin(); it != mList0C.end(); ++it) {
         CScnItemModel* model = static_cast<CScnItemModel*>(*it);
-        model->ClearNodeRefs(node);
+        model->clearModelRefs(node);
     }
 }
 
@@ -270,11 +270,10 @@ void CScnItemPool::update() {
     }
 }
 
-// CScnItemPool::updateItemD0: calls each model's vfuncD0.
-void CScnItemPool::updateItemD0() {
+void CScnItemPool::lateUpdateModels() {
     for (CScnItemList::iterator it = mList0C.begin(); it != mList0C.end(); ++it) {
         CScnItemModel* model = static_cast<CScnItemModel*>(*it);
-        model->vfuncD0();
+        model->lateUpdate();
     }
 }
 

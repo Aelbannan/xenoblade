@@ -41,7 +41,7 @@ void CfResTboxImpl::load() {
         u32 kind;
         mObject->mModelData = CfRes_lookupStrTable(mObject->mModelData, 0, &kind);
         float scale = mObject->getObjScale();
-        CScnItemModelNw4r* model = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)mObject->mModelData, 6, 1, 0, 0x70);
+        CScnItemModelNw4r* model = createScnItemModelNw4r(gmScene, (nw4r::g3d::ResFileData*)mObject->mModelData, 6, 1, 0, 0x70);
         mObject->setModel(model);
         mObject->setObjScale(scale);
     }
@@ -67,7 +67,7 @@ void CfResTboxImpl::load() {
         mObject->mImpl->pushEventId();
     }
     if (mObject->mModel != 0) {
-        mObject->mModel->vfunc88(1);
+        mObject->mModel->setHideWhenCulled(1);
     }
 }
 

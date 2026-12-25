@@ -16,9 +16,7 @@
 #include <revolution/cx/CXStreamingUncompression.h>
 #include "monolib/util/resvector.hpp"
 
-float MaruShadowLoadGlobalFloat();
 u8* getGlobalSda(void);
-void MaruShadowStoreGlobalFloat(float v);
 // UI-state flag toggle used by EvtSeqBeginFileRead (defined in CInfoCf.cpp).
 // EvtSeqSetBgmGateFlag (this unit) toggles a flag and fades BGM (menu sound system).
 void EvtSeqSetBgmGateFlag(int a);
@@ -307,7 +305,7 @@ public:
     UnkSeq120* field_0x120;    // 0x120 (walk cursor advanced by EvtSeqAdvanceSequence)
     const u8* field_0x124;  // 0x124 (CX source position: read buffer of field_0xFC)
     u32 field_0x128;  // 0x128 (arena chunk size from CREvtMem::initArena)
-    f32 field_0x12C;  // 0x12C (Init stores MaruShadowLoadGlobalFloat() here)
+    f32 field_0x12C;  // 0x12C (Init stores getMaruShadowLift() here)
     u32 field_0x130;  // 0x130 (zero-check by EvtSeqAdvanceSequence)
     u16 field_0x134;  // 0x134 weather area before the event, put back after it
     u8 gap136[0x02];  // 0x136-0x137

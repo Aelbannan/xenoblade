@@ -13,7 +13,7 @@ extern CESinCosEntry sGradSinTable[360];
 extern CESinCosEntry sCosTable[360];
 
 // Fills both tables.
-extern "C" void CEBuildSinCos(void);
+void CEBuildSinCos(void);
 
 // Sine and cosine from the one-degree tables, interpolated.
 static inline f32 sinTbl(f32 rad) {

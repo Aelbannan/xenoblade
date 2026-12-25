@@ -1,4 +1,3 @@
-// monolib/src/scn/CMdlMouth - mouth-animation helper object.
 #include "nw4r_g3d.mch"
 #include <harness_catalog.h>
 #include "monolib/scn/CScn.hpp"
@@ -14,171 +13,151 @@
 #include "libs/monolib/src/scn/CMdlMouth.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
+// Offset of the mouth pictures in the texture, by how far the mouth is open.
 extern const f32 CMdlMouthSrtOffsets[3];
-// name-guess: node name passed to ResMdl::GetResNode
-const char* sMouthNodeName = "JUjaw";
-// name-guess: eye material-name needle for strstr
-const char* sMouthEyeMaterialName = "mtIris03";
 
-// field_0x20 is left uninitialized, as in retail.
+const char* sMouthNodeName = "JUjaw";
+const char* sMouthMaterialName = "mtIris03";
+
 CMdlMouth::CMdlMouth() {
-    field_0x04 = 0;
-    field_0x08 = 0;
-    field_0x0C = -1;
+    mModel = 0;
+    mTalking = 0;
+    mNodeId = -1;
     f32 z = 0.0f;
-    field_0x10 = z;
-    field_0x14 = z;
-    field_0x18 = z;
-    field_0x1C = z;
-    field_0x24 = -1;
-    field_0x28 = 0;
-    value2C = 1.0f;
+    mPhase = z;
+    mPhaseSpeed = z;
+    mAmplitude = z;
+    mOpen = z;
+    mMatId = -1;
+    mDelay = 0;
+    mScale = 1.0f;
 }
 
 CMdlMouth::~CMdlMouth() {}
 
 void CMdlMouth::bindModel(CScnItemModelNw4r* model) {
-    // Member field init (mirrors the retail ctor stores).
-    field_0x04 = model;
-    field_0x08 = 0;
-    field_0x0C = -1;
+    mModel = model;
+    mTalking = 0;
+    mNodeId = -1;
     f32 z = 0.0f;
-    field_0x1C = z;
-    field_0x10 = z;
-    field_0x14 = z;
-    field_0x18 = z;
-    field_0x24 = -1;
-    field_0x28 = 0;
-    value2C = 1.0f;
+    mOpen = z;
+    mPhase = z;
+    mPhaseSpeed = z;
+    mAmplitude = z;
+    mMatId = -1;
+    mDelay = 0;
+    mScale = 1.0f;
 
-    // Bind the named node if present; the inner panics are DB_ASSERTs on the
-    // same validity check, so MWCC reuses the outer compare (dead code).
-    nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(sMouthNodeName);
+    nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(model->mResMdl).GetResNode(sMouthNodeName);
     if (node.IsValid()) {
-        field_0x0C = node.GetID();
-        field_0x20 = node.GetRotate().z;
-        scnImN4AddFrameId(model, field_0x0C);
+        mNodeId = node.GetID();
+        mRestRotZ = node.GetRotate().z;
+        addModelCallbackNode(model, mNodeId);
     }
 
-    // Scan materials for the eye-material name and stash its id. Each call
-    // builds a fresh temporary ResMdl from the model resource (retail shape).
-    u32 num = nw4r::g3d::ResMdl(model->field_0x146C).GetResMatNumEntries();
+    u32 num = nw4r::g3d::ResMdl(model->mResMdl).GetResMatNumEntries();
     for (u32 i = 0; i < num; i++) {
-        const nw4r::g3d::ResMat resMat = nw4r::g3d::ResMdl(model->field_0x146C).GetResMat(i);
+        const nw4r::g3d::ResMat resMat = nw4r::g3d::ResMdl(model->mResMdl).GetResMat(i);
         const char* nm = resMat.ofs_to_ptr<char>(resMat.ref().name);
-        if (strstr(nm, sMouthEyeMaterialName) != NULL) {
-            field_0x24 = resMat.GetID();
+        if (strstr(nm, sMouthMaterialName) != NULL) {
+            mMatId = resMat.GetID();
             break;
         }
     }
 }
 
-void CMdlMouth::setMode(int mode, int reset) {
-    // All follow-up blocks are guarded by the mode-change condition: retail skips
-    // the whole body with a single branch when field_0x08 already equals mode.
-    if (field_0x08 != mode) {
-        field_0x08 = mode;
-        if (mode != 0) {
-            field_0x14 = 0.002f * (f32)ml::math::mtRand(100) + 0.2f;
-            field_0x18 = 0.006f * (f32)ml::math::mtRand(100) + 0.2f;
+void CMdlMouth::setTalking(int talking, int close) {
+    if (mTalking != talking) {
+        mTalking = talking;
+        if (talking != 0) {
+            mPhaseSpeed = 0.002f * (f32)ml::math::mtRand(100) + 0.2f;
+            mAmplitude = 0.006f * (f32)ml::math::mtRand(100) + 0.2f;
         }
-        if (mode != 0) {
-            field_0x28 = 2;
+        if (talking != 0) {
+            mDelay = 2;
         }
-        if (reset != 0) {
-            if (field_0x08 == 0) {
+        if (close != 0) {
+            if (mTalking == 0) {
                 f32 z = 0.0f;
-                field_0x1C = z;
-                field_0x10 = z;
-                field_0x14 = z;
-                field_0x18 = z;
+                mOpen = z;
+                mPhase = z;
+                mPhaseSpeed = z;
+                mAmplitude = z;
             }
         }
     }
 }
 
-void CMdlMouth::setValue(float val) {
-    value2C = val;
+void CMdlMouth::setScale(f32 scale) {
+    mScale = scale;
 }
 
-int CMdlMouth::pollAnim(u32 nodeId, nw4r::g3d::ChrAnmResult* res) {
-    // Mismatched own-node id: callers may only animate the bound node.
-    if ((u32)field_0x0C != nodeId) {
+int CMdlMouth::applyToNode(u32 nodeId, nw4r::g3d::ChrAnmResult* res) {
+    if ((u32)mNodeId != nodeId) {
         return 0;
     }
-    // Closing-timer decrement: while it counts down the rest is skipped.
-    if (field_0x08 != 0 && field_0x28 > 0) {
-        field_0x28 -= 1;
-        if (field_0x28 > 0) {
+    if (mTalking != 0 && mDelay > 0) {
+        mDelay -= 1;
+        if (mDelay > 0) {
             return 0;
         }
     }
-    if (field_0x08 == 0) {
+    if (mTalking == 0) {
         return 1;
     }
-    // Integrate mouth-open angle from the owner view's delta.
-    f32 dt = field_0x04->mParent->getFrameDelta();
-    field_0x10 = field_0x14 * dt + field_0x10;
-    if (field_0x10 > ml::pi) {
-        // Reset to fully closed, then re-randomize open/close speeds.
-        field_0x10 = 0.0f;
-        field_0x14 = 0.0f;
-        if (field_0x08 != 0) {
-            field_0x14 = 0.002f * (f32)ml::math::mtRand(100) + 0.2f;
-            field_0x18 = 0.006f * (f32)ml::math::mtRand(100) + 0.2f;
+    f32 dt = mModel->mParent->getFrameDelta();
+    mPhase = mPhaseSpeed * dt + mPhase;
+    if (mPhase > ml::pi) {
+        // The swing is over: start the next one.
+        mPhase = 0.0f;
+        mPhaseSpeed = 0.0f;
+        if (mTalking != 0) {
+            mPhaseSpeed = 0.002f * (f32)ml::math::mtRand(100) + 0.2f;
+            mAmplitude = 0.006f * (f32)ml::math::mtRand(100) + 0.2f;
         }
     }
     nw4r::math::VEC3 v;
-    f32 o = field_0x10;
+    f32 o = mPhase;
     f32 s = nw4r::math::SinFIdx(40.743664f * o);
-    field_0x1C = field_0x18 * s * value2C;
+    mOpen = mAmplitude * s * mScale;
     res->GetRotateDeg(&v);
-    v.z = 33.0f * field_0x1C + v.z;
+    v.z = 33.0f * mOpen + v.z;
     res->SetRotateDeg(&v);
     return 1;
 }
 
-void CMdlMouth::teardown() {
-    // Per-frame mouth update: bail when no material is bound (id < 0) or the
-    // closing timer still counts down; otherwise integrate the open angle and
-    // push the SRT offset-table row into the copied material's texture SRT.
-    if (field_0x24 < 0) {
+void CMdlMouth::applyToMaterial() {
+    if (mMatId < 0) {
         return;
     }
-    if (field_0x08 != 0 && field_0x28 > 0) {
-        field_0x28 -= 1;
-        if (field_0x28 > 0) {
+    if (mTalking != 0 && mDelay > 0) {
+        mDelay -= 1;
+        if (mDelay > 0) {
             return;
         }
     }
-    f32 dt = field_0x04->mParent->getFrameDelta();
-    field_0x10 = field_0x14 * dt + field_0x10;
-    if (field_0x10 > ml::pi) {
-        // Reset to fully closed, then re-randomize open/close speeds.
-        field_0x10 = 0.0f;
-        field_0x14 = 0.0f;
-        if (field_0x08 != 0) {
-            field_0x14 = 0.002f * (f32)ml::math::mtRand(100) + 0.2f;
-            field_0x18 = 0.006f * (f32)ml::math::mtRand(100) + 0.2f;
+    f32 dt = mModel->mParent->getFrameDelta();
+    mPhase = mPhaseSpeed * dt + mPhase;
+    if (mPhase > ml::pi) {
+        // The swing is over: start the next one.
+        mPhase = 0.0f;
+        mPhaseSpeed = 0.0f;
+        if (mTalking != 0) {
+            mPhaseSpeed = 0.002f * (f32)ml::math::mtRand(100) + 0.2f;
+            mAmplitude = 0.006f * (f32)ml::math::mtRand(100) + 0.2f;
         }
     }
-    f32 o = field_0x10;
+    f32 o = mPhase;
     f32 s = nw4r::math::SinFIdx(40.743664f * o);
-    field_0x1C = field_0x18 * s * value2C;
-    // Pick the SRT offset-table row from the open amount, clamped to [0,2].
-    s32 idx = (s32)(4.0f * field_0x1C);
+    mOpen = mAmplitude * s * mScale;
+    s32 idx = (s32)(4.0f * mOpen);
     if ((u32)idx >= 3) {
         idx = 2;
     }
-    nw4r::g3d::ScnMdl* scnMdl = field_0x04->field_0x147C;
-    nw4r::g3d::ScnMdl::CopiedMatAccess cma(scnMdl, (u32)field_0x24);
+    nw4r::g3d::ScnMdl* scnMdl = mModel->mScnMdl;
+    nw4r::g3d::ScnMdl::CopiedMatAccess cma(scnMdl, (u32)mMatId);
     nw4r::g3d::ResTexSrt srt = cma.GetResTexSrt(false);
     if (srt.IsValid()) {
-        // Reflection-scale SRT matrix; column 3 carries the per-index offset.
-        // Load the per-index offset into a local first: its web must be born
-        // before the two shared constants so the scratch colors come out
-        // f0=one, f1=neg, f2=offset (retail order), while the _03 store stays
-        // in offset order.
         f32 t = CMdlMouthSrtOffsets[idx];
         nw4r::math::MTX34 m;
         m._00 = 1.0f;
@@ -199,8 +178,4 @@ void CMdlMouth::teardown() {
     }
 }
 
-// ===== Dissolved data owned by this TU =====
-// [.rodata] 0x805247B4-0x805247D0 (28B): SRT offset table {0, 0.25f, 0.5f}
-// indexed by the mouth-open stage (the RTTI class-name string follows).
-// name-guess: 3-entry SRT offset table indexed by mouth-open stage
 extern const f32 CMdlMouthSrtOffsets[3] = { 0.0f, 0.25f, 0.5f };

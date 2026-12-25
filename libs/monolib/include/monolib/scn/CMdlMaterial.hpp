@@ -3,44 +3,36 @@
 #include <types.h>
 #include <nw4r/g3d/res/g3d_resmat.h>
 
-// Node user-data key defined by CMdlMaterial.cpp.
-extern const char* sMatCullModeKey;
-
-/**
- * CMdlMaterial - model material descriptor.
- *
- * One virtual (the destructor); compiler vtable and RTTI, key function
- * ~CMdlMaterial in CMdlMaterial.cpp. Size 0x38: embedded in
- * CScnItemModelNw4r at 0x16C8, ahead of the CMdlMouth at 0x1700.
- */
 class CScnItemModelNw4r;
 namespace nw4r {
 namespace g3d { class ResNode; }
 namespace math { struct MTX34; }
 }
 
+// The materials of a model: their own ambient colours, and those that are hidden while a part
+// (hair, body, ...) is attached that covers them. Both come from user data of the model.
 class CMdlMaterial {
 public:
     CMdlMaterial();
     virtual ~CMdlMaterial();
 
-    void setupFromModel(CScnItemModelNw4r* model);
+    void bindModel(CScnItemModelNw4r* model);
     void releaseBuffer();
-    void scanNodeUserData(nw4r::g3d::ResNode node, nw4r::math::MTX34* mtx);
-    void applyCullByGroup(int show, u32 subIdx);
-    int applyAmbientAll(const f32* rgb);
-    int applyAmbientByLight(const f32* rgb, s32 lightSet);
-    int applyAmbientArray();
-    void notifyGroupChain(u32 param, CScnItemModelNw4r* owner);
+    void readNodeUserData(nw4r::g3d::ResNode node, nw4r::math::MTX34* mtx);
+    void showGroup(int show, u32 group);
+    int setAmbient(const f32* rgb);
+    int setLightSetAmbient(const f32* rgb, s32 lightSet);
+    int restoreAmbient();
+    void showCoveredGroups(u32 show, CScnItemModelNw4r* part);
 
-    /* 0x04 */ CScnItemModelNw4r* field_0x04; // owning model
-    /* 0x08 */ GXColor* buffer;     // ambient colours, 4 per material
-    /* 0x0C */ u32 field_0x0C;      // Write index for GXColor buffer
-    /* 0x10 */ u8 flag_0x10;        // Controls buffer ownership: 0 = owned (delete[]), non-0 = unowned
+    /* 0x04 */ CScnItemModelNw4r* mModel;
+    /* 0x08 */ GXColor* mAmbColors;      // of the resource, 4 per material
+    /* 0x0C */ u32 mAmbColorCount;
+    /* 0x10 */ u8 mInModelPool;         // mAmbColors is part of the model's pool
     /* 0x11 */ u8 pad_0x11[3];
-    /* 0x14 */ u32 field_0x14;      // Initialized to -1
-    /* 0x18 */ u16 field_0x18[8];   // Accumulated material values
-    /* 0x28 */ u8 field_0x28[8];    // Per-material flag bytes
-    /* 0x30 */ u32 field_0x30;
-    /* 0x34 */ s32 field_0x34;      // Write index for field_0x18 array
+    /* 0x14 */ u32 mPartId;              // last digit of the model's name, -1 = none
+    /* 0x18 */ u16 mHideMats[8];         // material * 10 + group
+    /* 0x28 */ u8 mHideParts[8];         // part * 10 + group to hide in it
+    /* 0x30 */ u32 mHidePartCount;
+    /* 0x34 */ s32 mHideMatCount;
 };

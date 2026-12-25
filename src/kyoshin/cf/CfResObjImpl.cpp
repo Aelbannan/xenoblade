@@ -78,13 +78,13 @@ void cf::CfResObjImpl::load() {
         u32 handle1 = this->getResId(1);
         this->mObject->mModelData = CfRes_findEntryById(entry, handle1);
         f32 anim = this->mObject->getObjScale();
-        CScnItemModelNw4r* obj = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)this->mObject->mModelData, 6, 1, 0, 0x70);
+        CScnItemModelNw4r* obj = createScnItemModelNw4r(gmScene, (nw4r::g3d::ResFileData*)this->mObject->mModelData, 6, 1, 0, 0x70);
         this->mObject->setModel(obj);
         if (this->mObject->mModel != 0 &&
-            this->mObject->mModel->flags7A4.test(0x800000) &&
+            this->mObject->mModel->mFlags.test(SCN_MODEL_BIND_FAILED) &&
             cf::CfGameManager::getMap() != 0 &&
             cf::CfGameManager::getMap()->mModel != 0) {
-            ((CScnItemModel*)this->mObject->mModel)->vfunc78(cf::CfGameManager::getMap()->mModel);
+            ((CScnItemModel*)this->mObject->mModel)->bindResource(cf::CfGameManager::getMap()->mModel);
         }
         this->mObject->setObjScale(anim);
     }
@@ -108,7 +108,7 @@ void cf::CfResObjImpl::load() {
     u32 handle = this->getResId(1);
     u8* obj = CfRes_findEntryById(entry, (handle & 0x07FFFFFF) | 0xF0000000);
     if (obj != 0) {
-        this->mObject->mColi.SetTarget((CColiProcTarget*)obj);
+        this->mObject->mColi.setSpec((CColiProcTarget*)obj);
         this->mObject->setColiEnabled(1);
         this->mObject->mColi.mFilter = 2;
         this->mObject->mColi.mFlags |= 0x800;
@@ -117,7 +117,7 @@ void cf::CfResObjImpl::load() {
         this->mObject->mImpl->pushEventId();
     }
     if (this->mObject->mModel != 0) {
-        ((CScnItemModel*)this->mObject->mModel)->vfunc88((this->mObject->mLoadFlags >> 28) & 1);
+        ((CScnItemModel*)this->mObject->mModel)->setHideWhenCulled((this->mObject->mLoadFlags >> 28) & 1);
     }
 }
 

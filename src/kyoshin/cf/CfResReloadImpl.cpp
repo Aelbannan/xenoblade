@@ -10,7 +10,7 @@
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
-#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // parent+0x98 model (vfunc64/vfunc88)
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"  // parent+0xC4 anim target flags
 #include "kyoshin/cfsys/CfObjectImpl.hpp"  // parent+0x38 driver impl  // parent+0xC4 anim target flags
 #include "kyoshin/cf/IResInfo.hpp"
@@ -346,7 +346,7 @@ void cf::CfResReloadImpl::advanceReload() {
         if (mObject->mModel == 0) {
             u8* slot18 = entry->mInfo->lookupNameSlot0(entry);
             mObject->mModelData = slot18;
-            CScnItemModelNw4r* h = scnImN4BuildByIdx(gmScene, (nw4r::g3d::ResFileData*)mObject->mModelData, -1, 1, 0, 0x76);
+            CScnItemModelNw4r* h = createScnItemModelNw4r(gmScene, (nw4r::g3d::ResFileData*)mObject->mModelData, -1, 1, 0, 0x76);
             mObject->setModel(h);
         }
     }
@@ -390,7 +390,7 @@ mObject->setTransparency(1.0f);
     } else if (mObject->mTarget[0] != 0) {
         u8* slot30 = entry->mInfo->lookupNameSlot3(entry);
         if (slot30 != 0) {
-            mObject->mColi.SetTarget((CColiProcTarget*)slot30);
+            mObject->mColi.setSpec((CColiProcTarget*)slot30);
         }
     }
     if (ok2 != 0) {
@@ -402,14 +402,14 @@ mObject->setTransparency(1.0f);
     // x & -3 lowers to the retail wrap-mask rlwinm(0,31,29)
     mObject->mLoadFlags &= -3;
     if (mObject->mModel != 0) {
-        mObject->mModel->vfunc64(0);
+        mObject->mModel->setEyeState(0);
     }
     if (mObject->mKindFlags & cf::CfObject::KIND_ENE) {
         cf::CfObjectMove* p = mObject;
         cf::CfObjectEne* ene = static_cast<cf::CfObjectEne*>(p);
         if (ene->field_0x45ca & 0x6) {
             // retail performs no null check on field_98 here
-            p->mModel->vfunc88(0);
+            p->mModel->setHideWhenCulled(0);
             // fresh parent load: retail does not keep the pointer live
             // across the virtual call above
             mObject->fadeIn(2.0f);

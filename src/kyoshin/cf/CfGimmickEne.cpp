@@ -333,7 +333,7 @@ void CfGimmickEne::runPhases() {
                     for (int j = 0; j < 4; j++) {
                         if (lods[j] != 0) {
                             CTaskLOD::setLODVisible(lods[j], 1);
-                            getScnHandle()->clrSeenBit(lods[j]);
+                            getScnHandle()->enableVolume(lods[j]);
                         }
                     }
                 }
@@ -344,7 +344,7 @@ void CfGimmickEne::runPhases() {
                 for (int j = 0; j < 4; j++) {
                     if (lods[j] != 0) {
                         CTaskLOD::setLODAlpha(lods[j], t);
-                        getScnHandle()->clrSeenBit(lods[j]);
+                        getScnHandle()->enableVolume(lods[j]);
                     }
                 }
             }
@@ -354,7 +354,7 @@ void CfGimmickEne::runPhases() {
                         if (lods[j] != 0) {
                             CTaskLOD::setLODVisible(lods[j], 1);
                             CTaskLOD::setLODAlpha(lods[j], 1.0f);
-                            getScnHandle()->clrSeenBit(lods[j]);
+                            getScnHandle()->enableVolume(lods[j]);
                         }
                     }
                 } else if (fade & 4) {
@@ -362,7 +362,7 @@ void CfGimmickEne::runPhases() {
                         if (lods[j] != 0) {
                             CTaskLOD::setLODVisible(lods[j], 0);
                             CTaskLOD::setLODAlpha(lods[j], 1.0f);
-                            getScnHandle()->setSeenBit(lods[j]);
+                            getScnHandle()->disableVolume(lods[j]);
                         }
                     }
                 }

@@ -384,13 +384,13 @@ void CScnEnvLgtAnim::setMaxLevel(CScnEnvLgtFilter* entry, float v) { entry->mVal
 
 void CScnEnvLgtAnim::setMinLevel(CScnEnvLgtFilter* entry, float v) { entry->mValues[CScnEnvLgtFilter::ROW_OUT][7] = v; }
 
-void scnLgtInitAnim(CScnEnvLgtAnim* anim, const u8* resource, const CScnEnvLgtAnimCtl* animCtl,
-                        float time, const CScnEnvLgtLightState* items) {
-    anim->mResource = resource;
-    anim->mAnimCtl = animCtl;
-    anim->mTrackLists = animCtl->mTrackLists;
-    anim->mTime = time;
-    anim->mLightStates = items;
+void CScnEnvLgtAnim::init(const u8* resource, const CScnEnvLgtAnimCtl* animCtl, f32 time,
+                          const CScnEnvLgtLightState* lightStates) {
+    mResource = resource;
+    mAnimCtl = animCtl;
+    mTrackLists = animCtl->mTrackLists;
+    mTime = time;
+    mLightStates = lightStates;
 }
 
 // Hermite interpolation of the keys at mTime; the first or last value outside the track.
@@ -440,24 +440,23 @@ float CScnEnvLgtAnim::sampleStep(const CScnEnvLgtTrack* track) {
 }
 
 // Rebuilds the animated lights from their defaults and the tracks.
-void scnLgtAnimateLights(CScnEnvLgtAnim* anim, const CScnEnvLgtLightCtl* data,
-                         CScnEnvLgtAnimLight* dst) {
-    const CScnEnvLgtAmbient* ambient = anim->getData<CScnEnvLgtAmbient>(data->mAmbientOffset);
+void CScnEnvLgtAnim::animateLights(const CScnEnvLgtLightCtl* data, CScnEnvLgtAnimLight* dst) {
+    const CScnEnvLgtAmbient* ambient = getData<CScnEnvLgtAmbient>(data->mAmbientOffset);
     for (u32 i = 0; i < data->mAmbientNum; i++, ambient++) {
         if (ambient->mLight.mFlags & CScnEnvLgtLight::FLAG_ANIM) {
-            scnLgtAnimateLight(anim, &dst[ambient->mLight.mAnimIndex], &ambient->mLight, 1.0f);
+            animateLight(&dst[ambient->mLight.mAnimIndex], &ambient->mLight, 1.0f);
         }
     }
-    const CScnEnvLgtDirLight* dirLight = anim->getData<CScnEnvLgtDirLight>(data->mDirOffset);
+    const CScnEnvLgtDirLight* dirLight = getData<CScnEnvLgtDirLight>(data->mDirOffset);
     for (u32 i = 0; i < data->mDirNum; i++, dirLight++) {
         if (dirLight->mLight.mFlags & CScnEnvLgtLight::FLAG_ANIM) {
             CScnEnvLgtAnimLight* d = &dst[dirLight->mLight.mAnimIndex];
-            anim->setRot(dirLight->mDir);
-            d->mDir = anim->mRot;
-            scnLgtAnimateLight(anim, d, &dirLight->mLight, 1.0f);
+            setRot(dirLight->mDir);
+            d->mDir = mRot;
+            animateLight(d, &dirLight->mLight, 1.0f);
         }
     }
-    const CScnEnvLgtPointLight* point = anim->getData<CScnEnvLgtPointLight>(data->mPointOffset);
+    const CScnEnvLgtPointLight* point = getData<CScnEnvLgtPointLight>(data->mPointOffset);
     for (u32 i = 0; i < data->mPointNum; i++, point++) {
         if (point->mPoint.mLight.mFlags & CScnEnvLgtLight::FLAG_ANIM) {
             CScnEnvLgtAnimLight* d = &dst[point->mPoint.mLight.mAnimIndex];
@@ -465,60 +464,59 @@ void scnLgtAnimateLights(CScnEnvLgtAnim* anim, const CScnEnvLgtLightCtl* data,
             d->mAttnRef = point->mAttnRef;
             d->mAttnRefBright = point->mAttnRefBright;
             d->mAttnFn = point->mAttnFn;
-            scnLgtAnimateLight(anim, d, &point->mPoint.mLight, 1.0f);
+            animateLight(d, &point->mPoint.mLight, 1.0f);
         }
     }
-    const CScnEnvLgtSpotLight* spot = anim->getData<CScnEnvLgtSpotLight>(data->mSpotOffset);
+    const CScnEnvLgtSpotLight* spot = getData<CScnEnvLgtSpotLight>(data->mSpotOffset);
     for (u32 i = 0; i < data->mSpotNum; i++, spot++) {
         if (spot->mPoint.mLight.mFlags & CScnEnvLgtLight::FLAG_ANIM) {
             CScnEnvLgtAnimLight* d = &dst[spot->mPoint.mLight.mAnimIndex];
-            anim->setRot(spot->mDir);
+            setRot(spot->mDir);
             d->mPos = spot->mPoint.mPos;
-            d->mDir = anim->mRot;
+            d->mDir = mRot;
             d->mAttnRef = spot->mAttnRef;
             d->mAttnRefBright = spot->mAttnRefBright;
             d->mCutoff = spot->mCutoff;
             d->mAttnFn = spot->mAttnFn;
             d->mSpotFn = spot->mSpotFn;
-            scnLgtAnimateLight(anim, d, &spot->mPoint.mLight, -1.0f);
+            animateLight(d, &spot->mPoint.mLight, -1.0f);
         }
     }
 }
 
 // Animates one light. `f` is the length of the unrotated Z axis: 1, or -1 for spot lights.
-void scnLgtAnimateLight(CScnEnvLgtAnim* anim, CScnEnvLgtAnimLight* dst,
-                             const CScnEnvLgtLight* item, float f) {
+void CScnEnvLgtAnim::animateLight(CScnEnvLgtAnimLight* dst, const CScnEnvLgtLight* item, f32 f) {
     dst->mColor = item->mColor;
     dst->mIntensity = item->mIntensity;
 
-    const CScnEnvLgtTrackList* tbl = &anim->mTrackLists[item->mTrackList];
-    const CScnEnvLgtTrack* cur = anim->getData<CScnEnvLgtTrack>(tbl->mTrackOffset);
+    const CScnEnvLgtTrackList* tbl = &mTrackLists[item->mTrackList];
+    const CScnEnvLgtTrack* cur = getData<CScnEnvLgtTrack>(tbl->mTrackOffset);
     int count = tbl->mTrackNum;
-    anim->mStatus = 0;
+    mStatus = 0;
     for (int i = 0; i < count; i++, cur++) {
-        (anim->*sLgtLightSetters[cur->mSetter])(dst, (anim->*sLgtTrackSamplers[cur->mSampler])(cur));
+        (this->*sLgtLightSetters[cur->mSetter])(dst, (this->*sLgtTrackSamplers[cur->mSampler])(cur));
     }
 
-    if (anim->mStatus & CScnEnvLgtAnim::STATUS_ROT) {
+    if (mStatus & CScnEnvLgtAnim::STATUS_ROT) {
         ml::CMat34 mtx;
         int rotCount = 0;
-        if (anim->mRot.x) {
-            mtx.setRotX(anim->mRot.x);
+        if (mRot.x) {
+            mtx.setRotX(mRot.x);
             rotCount++;
         }
-        if (anim->mRot.y) {
+        if (mRot.y) {
             if (rotCount) {
-                mtx.addRotY(anim->mRot.y);
+                mtx.addRotY(mRot.y);
             } else {
-                mtx.setRotY(anim->mRot.y);
+                mtx.setRotY(mRot.y);
                 rotCount++;
             }
         }
-        if (anim->mRot.z) {
+        if (mRot.z) {
             if (rotCount) {
-                mtx.addRotZ(anim->mRot.z);
+                mtx.addRotZ(mRot.z);
             } else {
-                mtx.setRotZ(anim->mRot.z);
+                mtx.setRotZ(mRot.z);
                 rotCount++;
             }
         }
@@ -533,7 +531,7 @@ void scnLgtAnimateLight(CScnEnvLgtAnim* anim, CScnEnvLgtAnimLight* dst,
 
     dst->mFlags &= ~1;
     if (item->mFlags & CScnEnvLgtLight::FLAG_KEYS) {
-        const CScnEnvLgtLightState* row = &anim->mLightStates[item->mStateIndex];
+        const CScnEnvLgtLightState* row = &mLightStates[item->mStateIndex];
         if (row->mFlags.test(CScnEnvLgtLightState::FLAG_OFF)) {
             dst->mFlags |= 1;
             return;
@@ -542,12 +540,11 @@ void scnLgtAnimateLight(CScnEnvLgtAnim* anim, CScnEnvLgtAnimLight* dst,
     }
 
     f32 weight = dst->mIntensity;
-    if (weight == 0.0f ||
-        (dst->mColor.r == 0.0f && dst->mColor.g == 0.0f && dst->mColor.b == 0.0f)) {
+    if (weight == 0.0f || (dst->mColor.r == 0.0f && dst->mColor.g == 0.0f && dst->mColor.b == 0.0f)) {
         dst->mFlags |= 1;
     } else {
         ml::CCol3 col = dst->mColor * dst->mIntensity;
-        if (anim->mStatus & CScnEnvLgtAnim::STATUS_COLOR) {
+        if (mStatus & CScnEnvLgtAnim::STATUS_COLOR) {
             if (col.r > 1.0f) col.r = 1.0f;
             if (col.g > 1.0f) col.g = 1.0f;
             if (col.b > 1.0f) col.b = 1.0f;
@@ -557,18 +554,18 @@ void scnLgtAnimateLight(CScnEnvLgtAnim* anim, CScnEnvLgtAnimLight* dst,
 }
 
 // Animates the values of a filter; without colour or alpha the filter is off.
-void scnLgtAnimateFilter(CScnEnvLgtAnim* anim, CScnEnvLgtFilter* e) {
-    if (e->checkFlag(CScnEnvLgtFilter::FLAG_ANIMATED)) {
-        e->mFlags &= ~CScnEnvLgtFilter::FLAG_OFF;
-        const CScnEnvLgtTrackList* tbl = &anim->mTrackLists[e->mTrackList];
-        const CScnEnvLgtTrack* item = anim->getData<CScnEnvLgtTrack>(tbl->mTrackOffset);
+void CScnEnvLgtAnim::animateFilter(CScnEnvLgtFilter* filter) {
+    if (filter->checkFlag(CScnEnvLgtFilter::FLAG_ANIMATED)) {
+        filter->mFlags &= ~CScnEnvLgtFilter::FLAG_OFF;
+        const CScnEnvLgtTrackList* tbl = &mTrackLists[filter->mTrackList];
+        const CScnEnvLgtTrack* item = getData<CScnEnvLgtTrack>(tbl->mTrackOffset);
         int count = tbl->mTrackNum;
         for (int i = 0; i < count; i++, item++) {
-            (anim->*sLgtFilterSetters[item->mSetter])(e, (anim->*sLgtTrackSamplers[item->mSampler])(item));
+            (this->*sLgtFilterSetters[item->mSetter])(filter, (this->*sLgtTrackSamplers[item->mSampler])(item));
         }
-        if ((e->mValues[CScnEnvLgtFilter::ROW_OUT][0] <= 0.0f && e->mValues[CScnEnvLgtFilter::ROW_OUT][1] <= 0.0f && e->mValues[CScnEnvLgtFilter::ROW_OUT][2] <= 0.0f) ||
-            e->mValues[CScnEnvLgtFilter::ROW_OUT][3] <= 0.0f) {
-            e->mFlags |= CScnEnvLgtFilter::FLAG_OFF;
+        if ((filter->mValues[CScnEnvLgtFilter::ROW_OUT][0] <= 0.0f && filter->mValues[CScnEnvLgtFilter::ROW_OUT][1] <= 0.0f && filter->mValues[CScnEnvLgtFilter::ROW_OUT][2] <= 0.0f) ||
+            filter->mValues[CScnEnvLgtFilter::ROW_OUT][3] <= 0.0f) {
+            filter->mFlags |= CScnEnvLgtFilter::FLAG_OFF;
         }
     }
 }

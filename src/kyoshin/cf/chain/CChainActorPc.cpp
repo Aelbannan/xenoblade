@@ -83,9 +83,9 @@ void CChainActorPc::update() {
     }
     if ((mFlags & 1) || (mFlags & 2)) {
         if (0.0f < mObj->getActSpeed()) {
-            mObj->mColi.SetMoveEnable(1);
+            mObj->mColi.setEnabled(1);
         } else {
-            mObj->mColi.SetMoveEnable(0);
+            mObj->mColi.setEnabled(0);
         }
     }
 }
@@ -117,7 +117,7 @@ void CChainActorPc::setChainMode(u32 arg) {
             }
         } else {
             mObj->mColi.mLevel = 100;
-            mObj->mColi.SetMoveEnable(1);
+            mObj->mColi.setEnabled(1);
             float healRate = getActorStatusRate(mObj, 0x44);
             if (0.0f < healRate) {
                 if (mObj->isDead() == 0) {
@@ -139,7 +139,7 @@ void CChainActorPc::setChainMode(u32 arg) {
 void CChainActorPc::setMoveLock(u32 arg) {
     u32 bit = (mFlags >> 1) & 1;
     if (arg != bit && arg == 0) {
-        mObj->mColi.SetMoveEnable(1);
+        mObj->mColi.setEnabled(1);
     }
     CChainActor::setMoveLock(arg);
 }

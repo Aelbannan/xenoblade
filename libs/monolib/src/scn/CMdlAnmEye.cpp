@@ -1,7 +1,3 @@
-// monolib/src/scn/CMdlAnmEye - eye-blink animation state machine for a
-// material pair (two eyes). EyeAnm_RegisterMats registers the eye materials by
-// name prefix; EyeAnm_TickBlink advances the blink state machine and pushes a
-// texture-SRT effect matrix per registered eye every frame.
 #include "nw4r_g3d.mch"
 #include <harness_catalog.h>
 #include "monolib/scn/CScn.hpp"
@@ -14,114 +10,108 @@
 #include "libs/monolib/src/scn/CMdlAnmEye.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
-static const f32 sLeftEyeBlinkAngles[3] = { 0.0f, 0.335999995470047f, 0.671999990940094f }; // name-guess: CMdlAnmEye.hpp calls the first table the left-eye angles
-static const f32 sRightEyeBlinkAngles[3] = { 0.0f, -0.125f, -0.25f }; // name-guess: CMdlAnmEye.hpp calls the second table the negated right-eye angles
+// Texture offsets of the three pictures: down for the eye, sideways for the iris.
+static const f32 sEyeBlinkOffsets[3] = { 0.0f, 0.336f, 0.672f };
+static const f32 sIrisBlinkOffsets[3] = { 0.0f, -0.125f, -0.25f };
 
-// name-guess: material-name prefix used as the left-eye strstr needle.
-const char* sLeftEyeMaterialPrefix = "mtEye";
+const char* sEyeMatName = "mtEye";
 
 CMdlAnmEye::CMdlAnmEye() {
-    field_04 = 0;
-    field_1C = 0;
-    field_20 = 0;
-    field_24 = 0;
-    field_28 = 0.0f;
-    value2C = 1;
+    mModel = 0;
+    mMatCount = 0;
+    mBlinkStep = 0;
+    mBlinkWait = 0;
+    mTime = 0.0f;
+    mState = EYE_OPEN;
 }
 
 CMdlAnmEye::~CMdlAnmEye() {}
 
-// Register the left- and right-eye materials. Each scan stops at the first
-// material whose name starts with the eye prefix (strstr == name).
-void CMdlAnmEye::RegisterMats(CScnItemModelNw4r* model) {
-    this->field_04 = model;
-    u32 num = nw4r::g3d::ResMdl(model->field_0x146C)
+// One material of each kind, by the start of its name.
+void CMdlAnmEye::bindModel(CScnItemModelNw4r* model) {
+    mModel = model;
+    u32 num = nw4r::g3d::ResMdl(model->mResMdl)
                   .GetResMatNumEntries();
     for (u32 i = 0; i < num; i++) {
-        const nw4r::g3d::ResMat mat = nw4r::g3d::ResMdl(model->field_0x146C)
+        const nw4r::g3d::ResMat mat = nw4r::g3d::ResMdl(model->mResMdl)
                 .GetResMat(i);
         const char* nm = mat.ofs_to_ptr<char>(mat.ref().name);
-        if (nm == strstr(nm, sLeftEyeMaterialPrefix)) {
-            this->field_08[this->field_1C] = mat.GetID();
-            this->field_18[this->field_1C++] = 0;
+        if (nm == strstr(nm, sEyeMatName)) {
+            mMatIds[mMatCount] = mat.GetID();
+            mMatIsIris[mMatCount++] = 0;
             break;
         }
     }
     for (u32 j = 0; j < num; j++) {
-        const nw4r::g3d::ResMat mat = nw4r::g3d::ResMdl(model->field_0x146C)
+        const nw4r::g3d::ResMat mat = nw4r::g3d::ResMdl(model->mResMdl)
                 .GetResMat(j);
         const char* nm = mat.ofs_to_ptr<char>(mat.ref().name);
-        if (nm == strstr(nm, mdlAnmUVGetGlobal74())) {
-            this->field_08[this->field_1C] = mat.GetID();
-            this->field_18[this->field_1C++] = 1;
-            if (this->field_1C == 2) break;
+        if (nm == strstr(nm, getIrisMatName())) {
+            mMatIds[mMatCount] = mat.GetID();
+            mMatIsIris[mMatCount++] = 1;
+            if (mMatCount == 2) break;
         }
     }
 }
 
-// Eye-anim state setter (called from CScnItemModelNw4r.cpp).
-void CMdlAnmEye::SetState(u32 val) {
-    this->value2C = val;
+void CMdlAnmEye::setState(u32 state) {
+    mState = state;
 }
 
-// Per-frame blink update: integrate the owner model's scale*delta into the
-// anim offset, run the blink state machine, then push the resulting eye
-// offset (per-eye angle table indexed by field_20) into each registered
-// eye's texture SRT effect matrix.
-void CMdlAnmEye::TickBlink() {
-    if (this->value2C == 4) return;
-    if (this->field_1C == 0) return;
-    f32 scale = this->field_04->getLeafDist7B0();
-    if (this->field_04->flags7A8.test(4)) {
+void CMdlAnmEye::update() {
+    if (mState == EYE_OFF) return;
+    if (mMatCount == 0) return;
+    f32 scale = mModel->getAnimSpeed();
+    if (mModel->mFlags2.test(SCN_MODEL2_PARTS_FULL_SPEED)) {
         scale = 1.0f;
     }
-    f32 dt = this->field_04->mParent->getFrameDelta();
-    f32 v = this->field_28 + scale * dt;
-    this->field_28 = v;
-    switch (this->field_20) {
+    f32 dt = mModel->mParent->getFrameDelta();
+    f32 v = mTime + scale * dt;
+    mTime = v;
+    switch (mBlinkStep) {
     case 0:
-        if (this->value2C == 1) return;
-        if (v >= 10.0f || this->value2C == 2 || this->value2C == 3) {
-            this->field_28 = 0.0f;
-            if (ml::math::mtRand(10) != 4 && this->value2C == 0) {
+        if (mState == EYE_OPEN) return;
+        if (v >= 10.0f || mState == EYE_CLOSED || mState == EYE_HALF_CLOSED) {
+            mTime = 0.0f;
+            if (ml::math::mtRand(10) != 4 && mState == EYE_BLINK) {
                 s32 r = ml::math::mtRand(7) + 12;
-                this->field_24 = this->field_24 + 1;
-                if (this->field_24 < r) return;
+                mBlinkWait++;
+                if (mBlinkWait < r) return;
             }
-            this->field_24 = 0;
-            this->field_20 = this->field_20 + 1;
+            mBlinkWait = 0;
+            mBlinkStep++;
         }
         break;
     case 1:
-        if (this->value2C != 3 && v >= 0.2f) {
-            this->field_28 = 0.0f;
-            this->field_20 = this->field_20 + 1;
+        if (mState != EYE_HALF_CLOSED && v >= 0.2f) {
+            mTime = 0.0f;
+            mBlinkStep++;
         }
         break;
     case 2:
-        if (v > 0.2f && this->value2C != 2) {
-            this->field_28 = 0.0f;
-            this->field_20 = 0;
+        if (v > 0.2f && mState != EYE_CLOSED) {
+            mTime = 0.0f;
+            mBlinkStep = 0;
         }
         break;
     }
-    for (s32 i = 0; i < this->field_1C; i++) {
-        nw4r::g3d::ScnMdl::CopiedMatAccess cma(this->field_04->field_0x147C, this->field_08[i]);
+    for (s32 i = 0; i < mMatCount; i++) {
+        nw4r::g3d::ScnMdl::CopiedMatAccess cma(mModel->mScnMdl, mMatIds[i]);
         nw4r::g3d::ResTexSrt texSrt = cma.GetResTexSrt(false);
         if (!texSrt.IsValid()) continue;
         nw4r::math::MTX34 mtx;
-        if (this->field_18[i] == 0) {
-            f32 ang = sLeftEyeBlinkAngles[this->field_20];
+        if (mMatIsIris[i] == 0) {
+            f32 offset = sEyeBlinkOffsets[mBlinkStep];
             mtx._00 = 1.0f; mtx._01 = 0.0f; mtx._02 = 0.0f;
             mtx._03 = 0.0f;
             mtx._10 = 0.0f; mtx._11 = 1.0f; mtx._12 = 0.0f;
-            mtx._13 = ang;
+            mtx._13 = offset;
             mtx._20 = 0.0f; mtx._21 = 0.0f; mtx._22 = 1.0f;
             mtx._23 = 0.0f;
         } else {
-            f32 ang = sRightEyeBlinkAngles[this->field_20];
+            f32 offset = sIrisBlinkOffsets[mBlinkStep];
             mtx._00 = 1.0f; mtx._01 = 0.0f; mtx._02 = 0.0f;
-            mtx._03 = -ang;
+            mtx._03 = -offset;
             mtx._10 = 0.0f; mtx._11 = 1.0f; mtx._12 = 0.0f;
             mtx._13 = 0.0f;
             mtx._20 = 0.0f; mtx._21 = 0.0f; mtx._22 = 1.0f;

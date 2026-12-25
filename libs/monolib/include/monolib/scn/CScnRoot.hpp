@@ -21,7 +21,7 @@ class CScnRoot {
 public:
     CScnRoot(CScn* scn);
     virtual ~CScnRoot();
-    virtual void RemoveId(CScnItemModel* model) = 0;     // +0x0C
+    virtual void unqueueModel(CScnItemModel* model) = 0;     // +0x0C
     virtual void ApplyCamera(CScnItemCamera* cam) = 0;  // +0x10
     virtual void UpdateFrame() = 0;                     // +0x14
     virtual void DrawFrame() = 0;                       // +0x18

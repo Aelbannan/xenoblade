@@ -1,99 +1,67 @@
-// Auto-scaffolded catalog TU for monolib/src/scn/CScnFogMan
+// CScnFogMan, the fog of a scene.
+
 #include <harness_catalog.h>
 #include "monolib/scn/CScnNw4r.hpp"
 #include "revolution/GX.h"
-#include "nw4r/db/db_assert.h"  // nw4r::db::Panic
-#include "nw4r/g3d/g3d_anmclr.h"
-#include "nw4r/g3d/g3d_anmobj.h"
-#include "nw4r/g3d/g3d_anmscn.h"
-#include "nw4r/g3d/g3d_anmtexpat.h"
-#include "nw4r/g3d/g3d_anmtexsrt.h"
 #include "nw4r/g3d/g3d_fog.h"
-#include "nw4r/g3d/g3d_scnmdl.h"
-#include "nw4r/g3d/g3d_scnobj.h"
 #include "nw4r/g3d/g3d_scnroot.h"
-#include "nw4r/g3d/res/g3d_resfile.h"
-#include "nw4r/g3d/res/g3d_resmdl.h"
-#include "nw4r/g3d/res/g3d_resanmchr.h"
-#include "nw4r/math/math_arithmetic.h"
-#include "nw4r/math/math_triangular.h"
-#include "revolution/MTX.h"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // getScnG3dRoot
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 
 CScnFogMan::CScnFogMan(CScn* scene) {
-    this->mScene = scene;
-    this->value08 = 0;
-    this->mColor.r = 0.0f;
-    this->mColor.g = 0.0f;
-    this->mColor.b = 0.0f;
-    this->mColor.a = 1.0f;
-    this->field_0x1c = 1000.0f;
-    this->field_0x20 = 0.1f;
-    this->mActiveFog = 0;
-    this->field_0x28 = 0;
-    this->field_0x2c = 2;
-    this->field_0x30 = 1.0f;
-    this->field_0x34 = 100.0f;
-    this->field_0x38 = 1.0f;
-    this->field_0x3c = 100.0f;
-    this->mMode1Color.r = 1.0f;
-    this->mMode1Color.g = 1.0f;
-    this->mMode1Color.b = 1.0f;
-    this->mMode1Color.a = 1.0f;
-    this->field_0x50 = 2;
-    this->field_0x54 = 1.0f;
-    this->field_0x58 = 100.0f;
-    this->field_0x5c = 1.0f;
-    this->field_0x60 = 100.0f;
-    this->mBaseColor.r = 1.0f;
-    this->mBaseColor.g = 1.0f;
-    this->mBaseColor.b = 1.0f;
-    this->mBaseColor.a = 1.0f;
+    mScene = scene;
+    mMode = MODE_SCENE;
+    mColor.r = 0.0f;
+    mColor.g = 0.0f;
+    mColor.b = 0.0f;
+    mColor.a = 1.0f;
+    mEnd = 1000.0f;
+    mStart = 0.1f;
+    mActiveFog = 0;
+    mMonochrome = 0;
+    mFixedType = GX_FOG_PERSP_LIN;
+    mFixedStart = 1.0f;
+    mFixedEnd = 100.0f;
+    mFixedNear = 1.0f;
+    mFixedFar = 100.0f;
+    mFixedColor.r = 1.0f;
+    mFixedColor.g = 1.0f;
+    mFixedColor.b = 1.0f;
+    mFixedColor.a = 1.0f;
+    mBaseType = GX_FOG_PERSP_LIN;
+    mBaseStart = 1.0f;
+    mBaseEnd = 100.0f;
+    mBaseNear = 1.0f;
+    mBaseFar = 100.0f;
+    mBaseColor.r = 1.0f;
+    mBaseColor.g = 1.0f;
+    mBaseColor.b = 1.0f;
+    mBaseColor.a = 1.0f;
 }
 
-
-
-// The virtual destructor supplies the retail deleting-dtor epilogue.
 CScnFogMan::~CScnFogMan() {}
 
-
-void CScnFogMan::setValue08(u32 val) {
-    value08 = val;
+void CScnFogMan::setMode(u32 mode) {
+    mMode = mode;
 }
 
-
-
-// Tail-call trampoline over FogManApplyFog (retail is a single `b`).
-// Retail symbol is unmangled (C linkage); other TUs' relocs target
-// `FogManApplyFog` directly.
-// (memberized: FogManApplyFog -> CScnFogMan::ApplyFog; declaration moved into class CScnFogMan)
-bool FogManIsFogEnabled(CScnFogMan* fogMan) {
-    return fogMan->ApplyFog();
+bool applyFog(CScnFogMan* fogMan) {
+    return fogMan->apply();
 }
 
-
-
-// Copy a fog parameter block into the near/far fog fields. mValue lands in
-// field_0x50, the four floats into 0x54-0x60, and the source word-vector is
-// mirrored into both 0x64-0x70 and 0xc-0x18. The word copies are bit-reinterpreted
-// integer stores so they compile to lwz/stw (retail has no float conversion).
-extern "C" void FogManCopyFogParams(CScnFogMan* fogMan, GXFogType type, const ml::CCol4& color,
-                              f32 p0, f32 p1, f32 p2, f32 p3) {
-    fogMan->field_0x50 = type;
-    fogMan->field_0x54 = p0;
-    fogMan->field_0x58 = p1;
-    fogMan->field_0x5c = p2;
-    fogMan->field_0x60 = p3;
-    fogMan->mBaseColor = color;
-    fogMan->mColor = color;
-    fogMan->field_0x1c = p1;
-    fogMan->field_0x20 = p0;
+void CScnFogMan::setBaseFog(GXFogType type, const ml::CCol4& color, f32 start, f32 end, f32 nearZ, f32 farZ) {
+    mBaseType = type;
+    mBaseStart = start;
+    mBaseEnd = end;
+    mBaseNear = nearZ;
+    mBaseFar = farZ;
+    mBaseColor = color;
+    mColor = color;
+    mEnd = end;
+    mStart = start;
 }
-
-
 
 static inline GXColor packFogColor(const ml::CCol4& col) {
     u8 tmp[4];
@@ -104,42 +72,36 @@ static inline GXColor packFogColor(const ml::CCol4& col) {
     return *(GXColor*)tmp;
 }
 
-// Apply the fog-manager state to the scene root's slot-0 fog according to
-// value08, then optionally propagate a grayscaled fog colour to all 32 slots
-// (when field_0x28 is set). Fog mode 4 means "fog disabled".
-bool CScnFogMan::ApplyFog() {
-    if (this->value08 == 4) {
+bool CScnFogMan::apply() {
+    if (mMode == MODE_KEEP) {
         return false;
     }
 
-    nw4r::g3d::ScnRoot* root =
-        getScnG3dRoot(this->mScene);
+    nw4r::g3d::ScnRoot* root = getScnG3dRoot(mScene);
     nw4r::g3d::Fog fog = root->GetFog(0);
 
-    // Comparison order matches the retail branch chain (1, 2, 0, 3).
-    if (this->value08 == 1) {
-        fog.SetFogType((GXFogType)this->field_0x2c);
-        fog.SetZ(this->field_0x30, this->field_0x34);
-        fog.SetFogColor(packFogColor(this->mMode1Color));
+    if (mMode == MODE_FIXED) {
+        fog.SetFogType((GXFogType)mFixedType);
+        fog.SetZ(mFixedStart, mFixedEnd);
+        fog.SetFogColor(packFogColor(mFixedColor));
         return true;
-    } else if (this->value08 == 2) {
-        this->mScene->mLgtCtrl->scnLgtApplyFogByte();
-    } else if (this->value08 == 0) {
-        fog.SetFogType((GXFogType)this->field_0x50);
-        fog.SetFogColor(packFogColor(this->mColor));
-        fog.SetZ(this->field_0x20, this->field_0x1c);
-    } else if (this->value08 == 3) {
+    } else if (mMode == MODE_LIGHT) {
+        mScene->mLgtCtrl->importFogs();
+    } else if (mMode == MODE_SCENE) {
+        fog.SetFogType((GXFogType)mBaseType);
+        fog.SetFogColor(packFogColor(mColor));
+        fog.SetZ(mStart, mEnd);
+    } else if (mMode == MODE_NONE) {
         fog.SetFogType(GX_FOG_NONE);
     }
 
-    if (this->field_0x28 != 0) {
+    if (mMonochrome != 0) {
         for (int i = 0; i < 0x20; i++) {
             nw4r::g3d::Fog fogSlot = root->GetFog(i);
             GXColor color;
             fogSlot.GetFog(NULL, NULL, NULL, NULL, NULL, &color);
 
-            // Luminance-weighted grayscale of the current fog colour,
-            // clamped above only (retail has no lower clamp).
+            // Only the upper bound is needed.
             f32 lum = 0.298912f * color.r + 0.586611f * color.g +
                       0.114477f * color.b;
             s32 gray = (s32)lum;
@@ -156,15 +118,11 @@ bool CScnFogMan::ApplyFog() {
     return true;
 }
 
-
-
-void FogManCopyFogWords(CScnFogMan* fog, const void* src) {
-    fog->mColor = *static_cast<const ml::CCol4*>(src);
+void CScnFogMan::setColor(const ml::CCol4* color) {
+    mColor = *color;
 }
 
-
-
-void FogManSetNearFar(CScnFogMan* fog, float a, float b) {
-    fog->field_0x20 = a;
-    fog->field_0x1c = b;
+void CScnFogMan::setRange(f32 start, f32 end) {
+    mStart = start;
+    mEnd = end;
 }

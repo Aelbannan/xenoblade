@@ -697,7 +697,7 @@ void cf::CTaskREvent::Move() {
     CScn* scene = cf::CfGameManager::getScene();
     bool playing = mCri != -1;
     if (playing) playing = !evtIsMoviePaused();
-    scene->setStopFlag(!playing);
+    scene->setModelDrawEnabled(!playing);
 
     // Frame-time tracking: watch for stalls while the game manager idles.
     s32 cur = CTaskGame_getStreamPos();
@@ -734,7 +734,7 @@ void cf::CTaskREvent::Move() {
                 cf::CfObjectPc* pc = getCfObjectPc(static_cast<cf::CfObjectMove*>(*it));
                 if (pc != 0) {
                     CScnItemModelNw4r* model = pc->mModel;
-                    if (model != 0 && model->flags7A4.test(0x10)) {
+                    if (model != 0 && model->mFlags.test(SCN_MODEL_MONOCHROME)) {
                         battleFade = 1;
                     }
                 }

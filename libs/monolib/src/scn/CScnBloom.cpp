@@ -11,10 +11,6 @@
 #include "libs/monolib/src/scn/CVirtualLightObj.hpp"
 #include <string.h>
 
-extern "C" {
-}
-
-
 CScnBloom::CScnBloom() {}
 
 CScnBloom::~CScnBloom() {}
@@ -32,8 +28,7 @@ void CScnBloom::drawFilter(CScn* scene) {
     if (mColor.a) {
         CScnTexWorkMan* texWork = scene->mTexWorkMan;
         texWork->snapCursor();
-        ExtendedTexObj* tex = texWork->allocBuffer((u16)rect.mSize.x, (u16)rect.mSize.y,
-                                      mTexFormat);
+        ExtendedTexObj* tex = texWork->allocBuffer((u16)rect.mSize.x, (u16)rect.mSize.y, mTexFormat);
         if (tex != NULL) {
             ml::CCol4 col3(0.0f, 0.0f, 1.0f, 1.0f);
             ml::CCol4 col2(1.0f, 1.0f, 1.0f, 1.0f);
@@ -45,8 +40,7 @@ void CScnBloom::drawFilter(CScn* scene) {
             CDeviceGX::getCacheInstance()->setAlphaBlend(0, 0);
             setupLightVtxFormat(GX_VTXFMT0, 1);
             GXSetNumTexGens(1);
-            GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY,
-                              GX_FALSE, GX_PTIDENTITY);
+            GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
             GXSetNumTevStages(1);
             GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
             setupLightTevColor(GX_TEVSTAGE0, 2, GX_TEVPREV);
@@ -79,8 +73,7 @@ void CScnBloom::drawFilter(CScn* scene) {
             CDeviceGX::getCacheInstance()->updateCmd1Words(0, 4, 5, 0, 0);
             GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);
             drawTexturedQuad(&rect, &col2, &col3);
-            CDeviceGX::getCacheInstance()->updateCmd1Words(mBlendType, mBlendSrc,
-                                       mBlendDst, mBlendOp, 0);
+            CDeviceGX::getCacheInstance()->updateCmd1Words(mBlendType, mBlendSrc, mBlendDst, mBlendOp, 0);
 
             // Blur step size: color alpha divided by the extracted-texture
             // count.
@@ -88,10 +81,8 @@ void CScnBloom::drawFilter(CScn* scene) {
 
             if (mFlags.test(4)) {
                 GXSetNumTexGens(2);
-                GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY,
-                                  GX_FALSE, GX_PTIDENTITY);
-                GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY,
-                                  GX_FALSE, GX_PTIDENTITY);
+                GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
+                GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
                 GXSetNumTevStages(2);
                 GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
                 GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD1, GX_TEXMAP1, GX_COLOR0A0);
@@ -102,8 +93,7 @@ void CScnBloom::drawFilter(CScn* scene) {
                 GXLoadTexObj(&mTexObj, GX_TEXMAP1);
             }
             for (int i = 0; i < count; i++) {
-                GXInitTexObjFilter(&bufs[i]->mTexObj, (GXTexFilter)mBlurMinFilter,
-                                   (GXTexFilter)mBlurMagFilter);
+                GXInitTexObjFilter(&bufs[i]->mTexObj, (GXTexFilter)mBlurMinFilter, (GXTexFilter)mBlurMagFilter);
                 GXLoadTexObj(&bufs[i]->mTexObj, GX_TEXMAP0);
                 drawTexturedQuad(&rect, &col, &col3);
             }

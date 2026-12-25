@@ -14,7 +14,7 @@ struct MTX34;
 } // namespace nw4r
 
 // Effect-act joint reference (0x0C): an effect act, the joint name it is
-// looked up by (IEffectAct::EffectActNw4rFindActGated) and the resolved joint
+// looked up by (IEffectAct::getNodeMtx) and the resolved joint
 // matrix. The out-of-line ctor and the four helpers are core/code_804F0258.cpp
 // (retail keeps them together right after DbgZeroTriple's address).
 struct CAnimPlayerRef {

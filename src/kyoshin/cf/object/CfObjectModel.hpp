@@ -15,7 +15,6 @@ class ScnMdlSimple; // owner of the world-matrix array at +0xEC
 }
 }
 
-
 // Effect-act owner for the +0xA8/+0x44 chain (getEffectPointMatrix): +0xA8 on
 // the Nw4r scene model returns its embedded CScnEffectActNw4r, whose +0x44 slot is
 // the id-table lookup.
@@ -127,9 +126,6 @@ namespace cf {
     CScnItemModelNw4r* getSubModel() { return mModel; }
     };
 }
-
-// Position and scale of the model.
-extern "C" int TexMan_GetDefaultXf_0A44(CScnItemModelNw4r* model, ml::CVec3* pos, ml::CVec3* scale);
 
 // Nodes a weapon can hang on (CfBdat string table): number of a node name,
 // 0 or less when there is none, and the name for a number.

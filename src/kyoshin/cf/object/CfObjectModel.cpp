@@ -221,7 +221,7 @@ u32 cf::CfObject::hasObjKind() {
 // symbol is Fv even though the body reads r4).
 void cf::CfObjectModel::setPos(const ml::CVec3* vec) {
     if (this->mModel != 0) {
-        ml::CAttrTransform* transform = this->mModel->getLeafActData();
+        ml::CAttrTransform* transform = this->mModel->getTransform();
         transform->mPos = *vec;
         transform->update();
     }
@@ -235,7 +235,7 @@ void cf::CfObjectModel::setPos(const ml::CVec3* vec) {
 // symbol is Fv even though the body reads r4; same body as the +0x9C slot).
 void cf::CfObjectModel::warp(const ml::CVec3* vec) {
     if (this->mModel != 0) {
-        ml::CAttrTransform* transform = this->mModel->getLeafActData();
+        ml::CAttrTransform* transform = this->mModel->getTransform();
         transform->mPos = *vec;
         transform->update();
     }
@@ -303,7 +303,7 @@ void cf::CfObjectModel::setPosXZ(float a, float b) {
 // this +0x3C when there is no sub-object.
 ml::CVec3* cf::CfObjectModel::getPosVector() {
     if (mModel != 0) {
-        return &mModel->getLeafActData()->mPrevPos;
+        return &mModel->getTransform()->mPrevPos;
     }
     return &mPos;
 }
@@ -315,7 +315,7 @@ ml::CVec3* cf::CfObjectModel::getModelPos() { CScnItemModelNw4r* p = this->mMode
 // symbol is Fv even though the body reads r4).
 void cf::CfObjectModel::setRot(const ml::CVec3* vec) {
     if (this->mModel != 0) {
-        ml::CAttrTransform* transform = this->mModel->getLeafActData();
+        ml::CAttrTransform* transform = this->mModel->getTransform();
         transform->mRot = *vec;
         transform->update();
     }
@@ -324,7 +324,7 @@ void cf::CfObjectModel::setRot(const ml::CVec3* vec) {
 
 ml::CVec3* cf::CfObjectModel::getRot() {
     if (mModel) {
-        return &mModel->getLeafActData()->mPrevRot;
+        return &mModel->getTransform()->mPrevRot;
     } else {
         return &mRot;
     }
@@ -335,7 +335,7 @@ ml::CVec3* cf::CfObjectModel::getRot() {
 // reads f1).
 void cf::CfObjectModel::setRotY(float value) {
     if (this->mModel != 0) {
-        ml::CAttrTransform* transform = this->mModel->getLeafActData();
+        ml::CAttrTransform* transform = this->mModel->getTransform();
         transform->mRot.y = value;
         transform->update();
     }
@@ -345,7 +345,7 @@ void cf::CfObjectModel::setRotY(float value) {
 float cf::CfObjectModel::getRotY() {
     CScnItemModelNw4r* sub = this->mModel;
     if (sub != 0) {
-        ml::CAttrTransform* transform = sub->getLeafActData();
+        ml::CAttrTransform* transform = sub->getTransform();
         return transform->mPrevRot.y;
     } else {
         return this->mRot.y;
@@ -380,7 +380,7 @@ float cf::CfObjectModel::getObjScale() { return this->mObjScale; }
 IEffectAct* cf::CfObjectModel::getEffectAct() {
     CScnItemModelNw4r* sub = mModel;
     if (sub != 0) {
-        return sub->getEffectActOwner();
+        return sub->getEffectAct();
     }
     return 0;
 }
@@ -396,7 +396,7 @@ float cf::CfObjectModel::getHeight() const {
         return 0.0f;
     }
     ml::CVec3 outA, outB;
-    TexMan_GetDefaultXf_0A44(this->mModel, &outA, &outB);
+    getModelNodeBounds(this->mModel, &outA, &outB);
     return outB.y - outA.y;
 }
 
@@ -409,8 +409,8 @@ ml::CMat34* cf::CfObjectModel::findNodeMatrix(const char* name) const {
     if (sub == 0) {
         return 0;
     }
-    nw4r::g3d::ResMdl resMdl(sub->field_0x146C);
-    nw4r::g3d::ScnMdlSimple* table = sub->field_0x147C;
+    nw4r::g3d::ResMdl resMdl(sub->mResMdl);
+    nw4r::g3d::ScnMdlSimple* table = sub->mScnMdl;
     nw4r::g3d::ResNode node = resMdl.GetResNode(name);
     if (node.ptr() == 0) {
         return 0;
@@ -427,8 +427,8 @@ ml::CMat34* cf::CfObjectModel::getNodeMatrix(u32 idx) const {
     if (sub == 0) {
         return 0;
     }
-    nw4r::g3d::ResMdl resMdl(sub->field_0x146C);
-    nw4r::g3d::ScnMdlSimple* table = sub->field_0x147C;
+    nw4r::g3d::ResMdl resMdl(sub->mResMdl);
+    nw4r::g3d::ScnMdlSimple* table = sub->mScnMdl;
     nw4r::g3d::ResNode node = resMdl.GetResNode(idx);
     if (node.ptr() == 0) {
         return 0;
@@ -440,28 +440,21 @@ ml::CMat34* cf::CfObjectModel::getNodeMatrix(u32 idx) const {
 // exists and its +0x7A4 0x40000000 flag is set, else 0.
 ml::CMat34* cf::CfObjectModel::getMoveNodeMatrix() {
     CScnItemModelNw4r* sub = this->mModel;
-    u32 flag = (sub != 0) && sub->flags7A4.test(0x40000000);
+    u32 flag = (sub != 0) && sub->mFlags.test(SCN_MODEL_MTX_READY);
     if (flag != 0) {
-        return sub->field_0x14AC;
+        return sub->mMoveNodeMtx;
     }
     return 0;
 }
 
-// Forwards the arg through the sub-object's vtable+0xA8 result to the
-// effect-act id-table lookup at +0x44 (retail symbol is Fv even though the
-// body reads r4). The +0xA8 call takes no args: on the Nw4r scene model it
-// dispatches scnImN4GetEffAct, which ignores r4 and returns the embedded
-// CScnEffectActNw4r (+0x14C4); retail keeps r4 live across that bctrl and
-// restores it into the +0x44 bctrl, whose callee is EffectActNw4rFindActById
-// (CScnEffectAct* (u32 idx)). Both dispatches go through the real owning
-// classes - no proxy.
+// Matrix of an effect point of the model.
 ml::CMat34* cf::CfObjectModel::getEffectPointMatrix(int arg) const {
     CScnItemModelNw4r* sub = this->mModel;
     if (sub == 0) {
         return 0;
     }
-    IEffectAct* acts = sub->getEffectActOwner();
-    return acts->EffectActNw4rFindActById((u32)arg);
+    IEffectAct* acts = sub->getEffectAct();
+    return acts->getEffectPointMtx((u32)arg);
 }
 
 // The object's own name when it has one, else the name of its model.
@@ -476,7 +469,7 @@ const char* cf::CfObjectModel::CObjectParam_getObjectName() {
 // when there is no sub-object (retail tail-calls the sub-object's slot).
 const char* cf::CfObjectModel::getModelName() {
     if (this->mModel != 0) {
-        return this->mModel->getModelNameStr();
+        return this->mModel->getName();
     }
     return "";
 }
@@ -487,9 +480,9 @@ void cf::CfObjectModel::showModel(u32 flag) {
     cf::CfObjectModel* model = this;
     CScnItemModelNw4r* sub = model->mModel;
     if (sub != 0) {
-        u32 shown = sub->getFlag2();
+        u32 shown = sub->isVisible();
         if (shown != flag) {
-            sub->setFlag2OnTree(flag);
+            sub->setVisible(flag);
         }
     }
 }
@@ -505,9 +498,9 @@ void cf::CfObjectModel::setVisible(int flag) {
     }
     CScnItemModelNw4r* sub = this->mModel;
     if (sub != 0) {
-        u32 shown = sub->getFlag2();
+        u32 shown = sub->isVisible();
         if (shown != flag) {
-            sub->setFlag2OnTree(flag);
+            sub->setVisible(flag);
         }
     }
 }
@@ -527,9 +520,9 @@ void cf::CfObjectModel::setDrawEnabled(int flag) {
     int bit20 = (this->mObjectFlags >> 20) & 1;
     CScnItemModelNw4r* sub = this->mModel;
     if (sub != 0) {
-        u32 shown = sub->getFlag2();
+        u32 shown = sub->isVisible();
         if (shown != ((flag != 0) && (bit20 != 0))) {
-            sub->setFlag2OnTree((flag != 0) && (bit20 != 0));
+            sub->setVisible((flag != 0) && (bit20 != 0));
         }
     }
 }
@@ -544,7 +537,7 @@ void cf::CfObjectModel::setTransparency(float value) {
     if (sub == 0) {
         return;
     }
-    static_cast<CScnItemModel*>(sub)->setModelFloatRate(value);
+    static_cast<CScnItemModel*>(sub)->setTransparency(value);
 }
 
 void cf::CfObjectModel::setAppearAlpha(float val) { mAppearAlpha = val; }
@@ -556,10 +549,10 @@ void cf::CfObjectModel::setRangeAlpha(float val) { mRangeAlpha = val; }
 // Retail symbol is Fv (no params) but the body reads r4 and forwards it to
 // the sub-object's vtable slot +0x6C; written with the verbatim mangled
 // name. The sub-object is read fresh from +0x98 for each call (retail
-// reloads it after the setFlags7A8_12 call).
+// reloads it after the setLookParts call).
 void cf::CfObjectModel::lookAt(const ml::CVec3* pos) {
     if (this->mModel != 0) {
-        this->mModel->setFlags7A8_12(1, this->mLookAtTurn);
+        this->mModel->setLookParts(1, this->mLookAtTurn);
         this->mModel->setLookTarget(pos);
     }
 }
@@ -595,7 +588,7 @@ void cf::CfObjectModel::lookAtNode(cf::CfObject* other, const char* name) {
         ml::CVec3 pos;
         CScnItemModelNw4r* srcSub = ((cf::CfObjectModel*)other)->mModel;
         if (srcSub != 0) {
-            float* mtx = (float*)static_cast<CScnItemModel*>(srcSub)->getNamedNodeMtx(name);
+            float* mtx = (float*)static_cast<CScnItemModel*>(srcSub)->getNodeMtx(name);
             pos = ml::CVec3(mtx[3], mtx[7], mtx[11]);
         } else {
             pos = ml::CVec3::zero;
@@ -607,7 +600,7 @@ void cf::CfObjectModel::lookAtNode(cf::CfObject* other, const char* name) {
     }
     // Release the current binding when inactive.
     if (this->mKeepLookAt == 0) {
-        this->mModel->setFlags7A8_12(0, 1);
+        this->mModel->setLookParts(0, 1);
     }
 }
 
@@ -624,7 +617,7 @@ u32 cf::CfObjectModel::isLookingAt() {
     // Return bit 0 of the sub-object's +0x7A8 flag word (0 when no sub-object).
     CScnItemModelNw4r* sub = model->mModel;
     if (sub != 0) {
-        return sub->flags7A8.bit(0);
+        return sub->mFlags2.bit(0);
     }
     return 0;
 }
@@ -633,7 +626,7 @@ u32 cf::CfObjectModel::isModelShown() {
     // Return bit 1 of the sub-object's +0x7A4 flag word (0 when no sub-object).
     CScnItemModelNw4r* sub = this->mModel;
     if (sub != 0) {
-        return sub->flags7A4.bit(1);
+        return sub->mFlags.bit(1);
     }
     return 0;
 }
@@ -649,7 +642,7 @@ int cf::CfObjectModel::isVisible() {
     CScnItemModelNw4r* sub = this->mModel;
     if (sub != 0) {
         result = 0;
-        if (sub->flags7A4.test(0x2)) {
+        if (sub->mFlags.test(SCN_MODEL_VISIBLE)) {
             if (this->getTransparency() < 1.0f &&
                 this->getAppearAlpha() > 0.0f) {
                 result = 1;
@@ -665,19 +658,19 @@ int cf::CfObjectModel::isVisible() {
 // (retail reloads +0x98 after the first bctrl).
 void cf::CfObjectModel::resetAmbientColor() {
     if (mModel != 0) {
-        mModel->notifyModelReady();
+        mModel->restoreAmbient();
         float vec[3];
         vec[0] = 1.0f;
         vec[1] = 1.0f;
         vec[2] = 1.0f;
-        mModel->probeModelVec(vec, 0);
+        mModel->setLightSetAmbient(vec, 0);
     }
 }
 
 // Ambient light colour of the model, three floats (red to white in Flusher.hpp).
 void cf::CfObjectModel::setAmbientColor(const f32* rgb) {
     if (mModel != 0) {
-        mModel->vfunc8C(rgb);
+        mModel->setAmbient(rgb);
     }
 }
 
@@ -686,7 +679,7 @@ void cf::CfObjectModel::setAmbientColor(const f32* rgb) {
 // reference; the header virtual is isMono.
 u32 cf::CfObjectModel::isMono() {
     if (this->mModel != 0) {
-        return this->mModel->flags7A4.bit(4);
+        return this->mModel->mFlags.bit(4);
     }
     return 0;
 }
@@ -695,7 +688,7 @@ u32 cf::CfObjectModel::isMono() {
 // the sub model's vfuncB4, which swaps its colour mapping.
 void cf::CfObjectModel::setMono(u32 enable) {
     if (this->mModel != 0) {
-        this->mModel->vfuncB4(enable);
+        this->mModel->setMonochrome(enable);
     }
 }
 
@@ -709,7 +702,7 @@ void cf::CfObjectModel::setModel(CScnItemModelNw4r* arg) {
     cf::CfObjectModel* model = this;
     model->mModel = arg;
     if (arg != 0 && model->mSavedEffectActs != 0) {
-        IEffectAct* v = (arg != 0) ? arg->getEffectActOwner() : 0;
+        IEffectAct* v = (arg != 0) ? arg->getEffectAct() : 0;
         cf::CfObjectEff::restoreEffectAct(model->mSavedEffectActs, v);
     }
     model->mSavedEffectActs = 0;
@@ -720,12 +713,12 @@ void cf::CfObjectModel::setModel(CScnItemModelNw4r* arg) {
 // present in retail.
 void cf::CfObjectModel::detachEffects() {
     CScnItemModelNw4r* sub = mModel;
-    IEffectAct* v = (sub != 0) ? sub->getEffectActOwner() : 0;
+    IEffectAct* v = (sub != 0) ? sub->getEffectAct() : 0;
     if (v != 0) {
         IEffectAct* c0 = mSavedEffectActs;
         if (c0 == 0 && c0 != v) {
             CScnItemModelNw4r* sub2 = mModel;
-            IEffectAct* v2 = (sub2 != 0) ? sub2->getEffectActOwner() : 0;
+            IEffectAct* v2 = (sub2 != 0) ? sub2->getEffectAct() : 0;
             mSavedEffectActs = v2;
             cf::CfObjectEff::parkEffectAct(v2);
         }

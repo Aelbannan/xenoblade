@@ -17,7 +17,6 @@
 int CMainMenu_IsOpen();
 u32 GetItemMulti_IsActiveFlag();
 bool hasQuestWindow();
-extern const char lbl_8066DCF8[4]; // empty string (CDeviceFontInfoExt.cpp)
 class CSysWinBuff;
 #include <stdio.h>
 class CScn;

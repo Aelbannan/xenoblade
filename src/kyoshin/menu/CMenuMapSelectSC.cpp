@@ -85,7 +85,7 @@ void CMenuMapSelectSC::Init() {
 
 void CMenuMapSelectSC::Term() {
     CDeviceVI::waitForDrawDone();
-    mScene->setPauseFlag(1);
+    mScene->setDrawEnabled(1);
 
     mScene->removeRenderCB(this);
 
@@ -179,7 +179,7 @@ void MapSelectSCBeginFadeIn(CMenuMapSelectSC* menu) {
 // the confirm sound.
 void MapSelectSCPrepFloorMap(CMenuMapSelectSC* menu) {
     if (menu->mFade.IsVisible() != 0) {
-        menu->mScene->setPauseFlag(0);
+        menu->mScene->setDrawEnabled(0);
         (&menu->mFloorMap)->SetMapTable((u8)gCurFldMapRow);
         menu->mFloorMap.LoadMapFiles();
         menu->mState = CMenuMapSelectSC::MAP_SELECT_SC_STATE_SHOW_MAP_TEXT;

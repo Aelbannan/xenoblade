@@ -23,11 +23,6 @@ class CfObjectImpl;  // kyoshin/cfsys/CfObjectImpl.hpp
 class CfObjectModel;
 
 
-// Model objects at parent+0x6F8/+0x6FC are CScnItemModel (created by
-// scnImN4BuildByIdx in monolib/src/scn/CScnItemModel.cpp). Use CScnItemModel
-// virtuals directly: vfunc48(float) at +0x48, vfunc9C(u32,u32) at +0x9C.
-// ResModel pads deleted (both variants).
-
 // Object stored at parent+0x700: the first word is a handle pointer
 // (null-checked after the entry-build dispatch by CfResPcImpl_open).
 struct CfResPc700Obj {
@@ -126,7 +121,7 @@ class CScn;
 CScn* CfRes_getScene();
 class CMcaFile;
 
-// Model-layer global passed as the first scnImN4BuildByIdx argument (.sbss).
+// Model-layer global passed as the first createScnItemModelNw4r argument (.sbss).
 
 namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
 #include "kyoshin/cf/CMcaFile.hpp"

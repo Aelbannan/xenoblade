@@ -68,7 +68,7 @@ int cf::CfObjectEne::initialize(CfObjectImpl* impl) {
     dispatchItemLoad(0x10000000);
     setColiEnabled(1);
     CColiNode* coli = &mColi;
-    coli->SetMoveVec2(0, 0.6f, 1.8f);
+    coli->setBodyColumn(0, 0.6f, 1.8f);
     coli->mLevel = 0xC8;
     return 1;
 }
@@ -108,7 +108,7 @@ void cf::CfObjectEne::update() {
         hasActorStatus(0x1) == 0) {
         CScnItemModelNw4r* p = this->mModel;
         if (p != 0)
-            p->flags7A4.set(0x80000000);
+            p->mFlags.set(SCN_MODEL_STOP_ONE_FRAME);
         this->updateResource();
         this->updateFade();
     } else {

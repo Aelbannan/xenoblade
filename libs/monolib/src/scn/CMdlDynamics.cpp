@@ -130,7 +130,7 @@ CMdlDynamics::CMdlDynamics() : mModel(NULL), mChains(), mShapes() {}
 CMdlDynamics::~CMdlDynamics() {}
 
 // Builds one chain per run of dynamics nodes, then resolves the links.
-void CMdlDynamics::buildLists(CScnItemModelNw4r* model) {
+void CMdlDynamics::bindModel(CScnItemModelNw4r* model) {
     mModel = model;
     scanShapes();
 
@@ -181,7 +181,7 @@ void CMdlDynamics::buildLists(CScnItemModelNw4r* model) {
     }
 
     if (mChains.size() != 0) {
-        mModel->flags7A4.set(0x8);
+        mModel->mFlags.set(SCN_MODEL_HAS_DYNAMICS);
         for (CMdlDynList** it = mChains.begin(); it != mChains.end(); it++) {
             for (CMdlDynElem* elem = (*it)->begin(); elem != (*it)->end(); elem++) {
                 for (CMdlDynLink* link = elem->mLinks.begin(); link != elem->mLinks.end(); link++) {
@@ -191,8 +191,8 @@ void CMdlDynamics::buildLists(CScnItemModelNw4r* model) {
         }
     }
 
-    mModel->markTree100000(0);
-    markAllDynamic();
+    mModel->setDynamicsRestart(0);
+    reset();
 }
 
 inline CMdlDynElem* CMdlDynamics::findElem(u32 nodeId) {
@@ -387,7 +387,7 @@ void CMdlDynamics::buildElem(CMdlDynList* chain, u32 nodeId) {
 }
 
 // Makes every element restart from the animated pose.
-void CMdlDynamics::markAllDynamic() {
+void CMdlDynamics::reset() {
     for (CMdlDynList** it = mChains.begin(); it != mChains.end(); it++) {
         for (u32 i = 0; i != (*it)->size(); i++) {
             (**it)[i].mFlags.set(DYN_RESET);
@@ -396,7 +396,7 @@ void CMdlDynamics::markAllDynamic() {
 }
 
 // Moves every element along with a teleported model.
-void CMdlDynamics::addVecAll(const ml::CVec3& offset) {
+void CMdlDynamics::move(const ml::CVec3& offset) {
     for (CMdlDynList** it = mChains.begin(); it != mChains.end(); it++) {
         for (u32 i = 0; i != (*it)->size(); i++) {
             CMdlDynElem* elem = &(**it)[i];
@@ -407,7 +407,7 @@ void CMdlDynamics::addVecAll(const ml::CVec3& offset) {
     }
 }
 
-void CMdlDynamics::freeAll() {
+void CMdlDynamics::releaseChains() {
     if (mChains.size() != 0) {
         for (CMdlDynList** it = mChains.begin(); it != mChains.end(); it++) {
             for (CMdlDynElem* elem = (*it)->begin(); elem != (*it)->end(); elem++) {
@@ -426,17 +426,17 @@ void CMdlDynamics::updateAnimSpeed() {
     if (mModel == NULL) {
         return;
     }
-    f32 rate = mModel->getLeafDist7B0();
-    if (mModel->flags7A8.test(0x4) || mModel->flags7A8.test(0x8)) {
+    f32 rate = mModel->getAnimSpeed();
+    if (mModel->mFlags2.test(SCN_MODEL2_PARTS_FULL_SPEED) || mModel->mFlags2.test(SCN_MODEL2_FRAME_SET)) {
         rate = 1.0f;
     }
     s32 frozen = 0;
     f32 delta = rate * mModel->mParent->getFrameDelta();
-    if (!delta && (s32)mModel->getValue7E8() == 1) {
+    if (!delta && (s32)mModel->getDynamicsSteps() == 1) {
         frozen = 1;
     }
-    mModel->flags7A4.set(0x20000, frozen);
-    mModel->flags7A8.reset(0x8);
+    mModel->mFlags.set(SCN_MODEL_TIME_STOPPED, frozen);
+    mModel->mFlags2.reset(SCN_MODEL2_FRAME_SET);
 }
 
 // Advances every element and writes the resulting node matrices.
@@ -444,7 +444,7 @@ void CMdlDynamics::update(ml::CMat34* matrices) {
     if (mModel == NULL) {
         return;
     }
-    if (!mModel->getFlag8() || mModel->getFlag80000()) {
+    if (!mModel->hasDynamics() || mModel->isDynamicsOff()) {
         return;
     }
 
@@ -458,11 +458,11 @@ void CMdlDynamics::update(ml::CMat34* matrices) {
     }
 
     reset = 0;
-    if (mModel->getFlag100000() && mModel->getFlag80() && mModel->QueryLeafAnim()) {
+    if (mModel->isDynamicsRestart() && mModel->isAnimStarted() && mModel->isAnimPlaying()) {
         reset = 1;
     }
 
-    for (u32 frame = 0; frame < mModel->getValue7E8(); frame++) {
+    for (u32 frame = 0; frame < mModel->getDynamicsSteps(); frame++) {
         for (CMdlDynList** it = mChains.begin(); it != mChains.end(); it++) {
             for (u32 i = 0; i != (*it)->size(); i++) {
                 CMdlDynElem* elem = &(**it)[i];
@@ -476,7 +476,7 @@ void CMdlDynamics::update(ml::CMat34* matrices) {
                     restart = 0;
                 }
 
-                if (!mModel->getFlag20000()) {
+                if (!mModel->isTimeStopped()) {
                     if (restart != 0 && frame == 0) {
                         parentMtx->getTranslation(elem->mPos);
                         elem->mTargetPos = elem->mPrevPos = elem->mPos;
@@ -530,7 +530,7 @@ void CMdlDynamics::update(ml::CMat34* matrices) {
                 ml::CQuat quat;
                 ml::CMat34 rot;
                 ml::CVec3 angles;
-                if (!mModel->getFlag20000()) {
+                if (!mModel->isTimeStopped()) {
                     quat.setFromTo(rest, dir);
                     rot.setRotQuat(quat);
                     rot = *parentMtx * rot * elem->mNodeMtx;
@@ -555,23 +555,23 @@ void CMdlDynamics::update(ml::CMat34* matrices) {
                 }
                 *nodeMtx = *parentMtx * elem->mNodeMtx;
 
-                if (!mModel->getFlag20000()) {
+                if (!mModel->isTimeStopped()) {
                     elem->mTargetPos = elem->mPos = nodeMtx->getTranslation();
                     elem->mFlags.reset(DYN_RESET);
                 }
                 if (restart != 0) {
-                    if (frame - 1 == mModel->getValue7E8()) {
+                    if (frame - 1 == mModel->getDynamicsSteps()) {
                         elem->mVelocity.setZero();
                         elem->mPrevPos = elem->mPos;
                     }
                 }
             }
         }
-        if (!mModel->getFlag20000()) {
+        if (!mModel->isTimeStopped()) {
             Dyn_SolveContacts(matrices);
         }
     }
-    mModel->setValue7E8(1);
+    mModel->setDynamicsSteps(1);
 }
 
 void CMdlDynamics::clampToBounds(ml::CVec3& angles, CMdlDynElem* elem) {

@@ -178,10 +178,10 @@ cf::CfGimmickObject::CfGimmickObject(s32 row, CfGimmickObject** tail, int count,
             continue;
         if ((mVisible & 0x2) != 0) {
             CTaskLOD::setLODVisible(lod, 0);
-            getScnHandle()->setSeenBit(lod);
+            getScnHandle()->disableVolume(lod);
         } else if (mStep3ClearType != 0 || mStep4ClearType != 0) {
             CTaskLOD::setLODVisible(lod, 1);
-            getScnHandle()->clrSeenBit(lod);
+            getScnHandle()->enableVolume(lod);
         }
         CTaskLOD::setLODPlaying(lod, 0);
         CTaskLOD::setLODFrame(lod, 0.0f);
@@ -519,9 +519,9 @@ void cf::CfGimmickObject::setMapVisible(int mode) {
         if (this->mLod[i] != 0) {
             CTaskLOD::setLODVisible(this->mLod[i], mode);
             if (mode != 0) {
-                getScnHandle()->clrSeenBit(this->mLod[i]);
+                getScnHandle()->enableVolume(this->mLod[i]);
             } else {
-                getScnHandle()->setSeenBit(this->mLod[i]);
+                getScnHandle()->disableVolume(this->mLod[i]);
             }
         }
     }
@@ -530,7 +530,7 @@ void cf::CfGimmickObject::setMapVisible(int mode) {
         cf::CfObjectMove* mapObj = (cf::CfObjectMove*)cf::CfMapObjList::getEntry(this->mMapObjId);
         if (mapObj != 0) {
             mapObj->setVisible(mode);
-            mapObj->mColi.SetMoveEnable(mode);
+            mapObj->mColi.setEnabled(mode);
         }
     }
 }

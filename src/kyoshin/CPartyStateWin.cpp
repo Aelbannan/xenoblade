@@ -118,7 +118,7 @@ void CPartyStateWin::TeardownWindow() {
     if (scene2 != 0) {
         // Retail re-reads mScene for the second store (no CSE across the
         // pointer writes - same scheme as CMakeCrystalWin).
-        mScene->unk_3E4 = 1;
+        mScene->mStopped = 1;
         mScene->SetRemove();
         mScene = 0;
     }

@@ -670,7 +670,7 @@ void CTalkWindow::driveTalkIntro() {
                 if (src->mTarget[0] != 0) {
                     // Talk-stop flag: leave the intro playing.
                     if (src->mTarget[0]->mData.mSubA.mField00.test(0x80)) return;
-                    src->mModel->vfunc58(1, 0);
+                    src->mModel->setTalking(1, 0);
                     int page = src->mTarget[0]->getAnimModelId();
                     if (page < 0x21 || 0x26 < page) {
                         startAnimSlot(src->mTarget[0], 0x1f, 0, -1, 0);
@@ -681,7 +681,7 @@ void CTalkWindow::driveTalkIntro() {
             cf::CfObject* obj = findObjectById(mObjectId);
             if (obj != 0) {
                 cf::CfObjectMove* src = getMoveObject(obj);
-                src->mModel->vfunc58(1, 0);
+                src->mModel->setTalking(1, 0);
             }
         }
     }
@@ -745,7 +745,7 @@ void CTalkWindow::driveTalkMessage() {
                 if (obj != 0) {
                     cf::CfObjectMove* src = getMoveObject(obj);
                     if (src->mTarget[0] != 0) {
-                        src->mModel->vfunc58(0, 0);
+                        src->mModel->setTalking(0, 0);
                         int page = src->mTarget[0]->getAnimModelId();
                         if (page < 0x21 || 0x26 < page) {
                             startAnimSlot(src->mTarget[0], 1, 0, -1, 0);
@@ -756,7 +756,7 @@ void CTalkWindow::driveTalkMessage() {
                 cf::CfObject* obj = findObjectById(mObjectId);
                 if (obj != 0) {
                     cf::CfObjectMove* src = getMoveObject(obj);
-                    src->mModel->vfunc58(0, 0);
+                    src->mModel->setTalking(0, 0);
                 }
             }
         }

@@ -682,10 +682,10 @@ void cf::CfResPcImpl::advance() {
         CScnItemModel* hnd = CfRes_getScene()->loadModel((nw4r::g3d::ResFileData*)mObject->mModelData, -1, 1);
         CScnItemModelNw4r* d = dynamic_cast<CScnItemModelNw4r*>(hnd);
         mObject->setModel(d);
-        mObject->mModel->resetAnimAtC("JUspA");
-        mObject->mModel->flags7A4.set(0x400000);
+        mObject->mModel->setSubAnimNode("JUspA");
+        mObject->mModel->mFlags.set(SCN_MODEL_NO_OCCLUSION);
         if (mObject->mModel != 0) {
-            mObject->mModel->vfunc64(0);
+            mObject->mModel->setEyeState(0);
         }
         for (int i = 2; i <= 5; i++) {
             int v2 = getResId(i);
@@ -838,23 +838,23 @@ void cf::CfResPcImpl::open() {
         if ((mObject->mLoadFlags & cf::CfObject::LOAD_WEAPON0) && mObject->mWeaponModels[0] == 0) {
             mObject->mWeaponResFile = (nw4r::g3d::ResFileData*)(entry_d->mInfo)->getResourceBase(entry_d, slot);
             if (((cf::CfResPc700Obj*)mObject->mWeaponResFile)->field_00 != 0) {
-                mObject->mWeaponModels[0] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, mObject->mWeaponResFile, -1, 0, 0, 0x70);
+                mObject->mWeaponModels[0] = (CScnItemModel*)createScnItemModelNw4r(gmScene, mObject->mWeaponResFile, -1, 0, 0, 0x70);
                 if (mObject->mWeaponModels[0] != 0) {
-                    mObject->mWeaponModels[0]->flags7A4.set(0x400000);
+                    mObject->mWeaponModels[0]->mFlags.set(SCN_MODEL_NO_OCCLUSION);
                 }
                 if (obj98 != 0 && mObject->mWeaponModels[0] != 0) {
                     if (!(mObject->mKindFlags & cf::CfObject::KIND_PC) || !(gmGameFlags & 0x2040400)) {
                         f32 rate = mObject->getTransparency();
-                        mObject->mWeaponModels[0]->vfunc48(rate);
+                        mObject->mWeaponModels[0]->setTransparency(rate);
                     }
-                    if (obj98->vfuncC4((CScnItemModel*)mObject->mWeaponModels[0], cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), 0) == 0) {
+                    if (obj98->linkToNamedNode((CScnItemModel*)mObject->mWeaponModels[0], cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), 0) == 0) {
                         mObject->releaseWeapon(0);
                     } else {
-                        scnImN4SetShadowNd(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), 1);
+                        setModelSwingNode(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), 1);
                         if (slot <= 10) {
-                            scnImN4StampShadNd(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
+                            setModelSwingRates(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[0]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
                         }
-                        mObject->mWeaponModels[0]->vfunc9C(2, 0);
+                        mObject->mWeaponModels[0]->setFixedLight(2, 0);
                     }
                 }
             }
@@ -862,25 +862,25 @@ void cf::CfResPcImpl::open() {
         if ((mObject->mLoadFlags & cf::CfObject::LOAD_WEAPON1) && mObject->mWeaponModels[1] == 0) {
             mObject->mWeaponResFile = (nw4r::g3d::ResFileData*)(entry_d->mInfo)->getResourceBase(entry_d, slot);
             if (((cf::CfResPc700Obj*)mObject->mWeaponResFile)->field_00 != 0) {
-                mObject->mWeaponModels[1] = (CScnItemModel*)scnImN4BuildByIdx(gmScene, mObject->mWeaponResFile, -1, 0, 0, 0x70);
+                mObject->mWeaponModels[1] = (CScnItemModel*)createScnItemModelNw4r(gmScene, mObject->mWeaponResFile, -1, 0, 0, 0x70);
                 if (mObject->mWeaponModels[1] != 0) {
-                    mObject->mWeaponModels[1]->flags7A4.set(0x400000);
+                    mObject->mWeaponModels[1]->mFlags.set(SCN_MODEL_NO_OCCLUSION);
                 }
                 if (obj98 != 0 && mObject->mWeaponModels[1] != 0) {
                     if ((mObject->mKindFlags & cf::CfObject::KIND_PC) && (gmGameFlags & 0x2040400)) {
-                        mObject->mWeaponModels[1]->vfunc48(1.0f);
+                        mObject->mWeaponModels[1]->setTransparency(1.0f);
                     } else {
                         f32 rate = mObject->getTransparency();
-                        mObject->mWeaponModels[1]->vfunc48(rate);
+                        mObject->mWeaponModels[1]->setTransparency(rate);
                     }
-                    if (obj98->vfuncC4((CScnItemModel*)mObject->mWeaponModels[1], cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), 0) == 0) {
+                    if (obj98->linkToNamedNode((CScnItemModel*)mObject->mWeaponModels[1], cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), 0) == 0) {
                         mObject->releaseWeapon(1);
                     } else {
-                        scnImN4SetShadowNd(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), 1);
+                        setModelSwingNode(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), 1);
                         if (slot <= 10) {
-                            scnImN4StampShadNd(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
+                            setModelSwingRates(obj98, cf::CfBdat::getBdatStringEntry(mObject->mWeaponMounts[1]), shadowSize[slot - 1][0], shadowSize[slot - 1][1]);
                         }
-                        mObject->mWeaponModels[1]->vfunc9C(2, 0);
+                        mObject->mWeaponModels[1]->setFixedLight(2, 0);
                     }
                 }
             }
@@ -896,7 +896,7 @@ void cf::CfResPcImpl::open() {
         if (!(mObject->mObjectFlags & cf::CfObject::OBJ_VISIBLE)) {
             for (int i = 0; i < 2; i++) {
                 if (mObject->mWeaponModels[i] != 0) {
-                    ((CScnItemModel*)mObject->mWeaponModels[i])->setFlag2OnTree(0);
+                    ((CScnItemModel*)mObject->mWeaponModels[i])->setVisible(0);
                 }
             }
         }

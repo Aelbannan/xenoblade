@@ -20,7 +20,7 @@ struct CItemEntry {
     s16 mParentIndex;          // 0x0A: entry whose nodes this effect spawns from (negative = none)
     u8 _0C;                    // 0x0C
     u8 mPriority;              // 0x0D
-    u8 mBlob0E;                // 0x0E
+    u8 mOnTop;                // 0x0E
     u8 mBlob0F;                // 0x0F
     EffResU16 mRangeOffset;    // 0x10: EffRangeTable
     EffResU16 mFadeOffset;     // 0x12: EffFadeTable

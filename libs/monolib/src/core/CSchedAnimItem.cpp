@@ -68,8 +68,7 @@ CSchedEntry* CSchedAnimItem::ResolveElem(u8* entries,
     }
     for (;;) {
         u8 count = 1;
-        CSchedEntry* ret = SchedEntry_PickRandom(entries, stride, (u8)(mElem + mElemCount),
-                                        &mNextElem, &count);
+        CSchedEntry* ret = SchedEntry_PickRandom(entries, stride, (u8)(mElem + mElemCount), &mNextElem, &count);
         s8 channel;
         bool jump;
         bool open;
@@ -103,8 +102,7 @@ CSchedEntry* CSchedAnimItem::ResolveElem(u8* entries,
             }
             if (jump) {
                 mElem = target;
-                CSchedEntry* dst = SchedEntry_PickRandom(entries, stride, ret->mJump,
-                                                         &mElem, &mElemCount);
+                CSchedEntry* dst = SchedEntry_PickRandom(entries, stride, ret->mJump, &mElem, &mElemCount);
                 mFrame = (f32)(dst->mFrame + (s32)mFrame % ret->mFrame);
                 continue;
             }
@@ -112,11 +110,10 @@ CSchedEntry* CSchedAnimItem::ResolveElem(u8* entries,
         if (lim <= mFrame && 0.0f < rate) {
             mElem = mNextElem;
             mElemCount = count;
-            SchedEntry_PickRandom(entries, stride, (u8)(mElem + mElemCount),
-                                  &mNextElem, &count);
+            SchedEntry_PickRandom(entries, stride, (u8)(mElem + mElemCount), &mNextElem, &count);
             u8 chan = ret->mChannel;
             if (chan == 0xFF) {
-                obj->field_0x00.b6 = 1;
+                obj->mFlags.mRestart = 1;
             } else if ((chan & 0x80) != 0) {
                 u32 i;
                 for (i = 0; !((chan >> i) & 1); i++) {
@@ -308,8 +305,7 @@ void CSchedAnimSpline::init(u8* base, u32 mode) {
         f32 scale = CSchedSplineParams::getDevScale(base);
         if (scale > 0.0f) {
             CERand::randVec((ml::CVec3*)&mDev);
-            if (mDev.x * mDev.x + mDev.y * mDev.y +
-                    mDev.z * mDev.z == 0.0f) {
+            if (mDev.x * mDev.x + mDev.y * mDev.y + mDev.z * mDev.z == 0.0f) {
                 mDev = ml::CVec3::zero;
             } else {
                 PSVECNormalize((const Vec*)&mDev, (Vec*)&mDev);
@@ -339,9 +335,7 @@ void CSchedAnimSpline::advance(u8* entries, f32 step,
             }
             CSchedEntrySpline* next = &ret[(mNextElem - mElem) & 0xFF];
             CEVec3LerpPS(&mPos, &ret->mPos, &next->mPos, rate);
-            nw4r::math::VEC3Add((nw4r::math::VEC3*)&mPos,
-                                (nw4r::math::VEC3*)&mPos,
-                                (nw4r::math::VEC3*)&mDev);
+            nw4r::math::VEC3Add((nw4r::math::VEC3*)&mPos, (nw4r::math::VEC3*)&mPos, (nw4r::math::VEC3*)&mDev);
             if (mFlags.mMode == 0) {
                 mValue = lerp(ret->mValue, ret[mNextElem - mElem].mValue, rate);
             }
@@ -382,8 +376,7 @@ void CSchedAnimSpline::advance(u8* entries, f32 step,
     if (pts[3]->mFrame == SCHED_ENTRY_END) {
         pts[3]--;
     }
-    evalSpline((ml::CVec3*)&mPos,
-                  &mValue, (s32)mSplineMode, pts, rate);
+    evalSpline((ml::CVec3*)&mPos, &mValue, (s32)mSplineMode, pts, rate);
 }
 
 // Point of a path at `t` between pts[1] and pts[2]. Mode 9 is a Catmull-Rom spline, mode 10 a
@@ -506,9 +499,7 @@ void CSchedAnimQuad::advance(u8* entries, f32 step, CSchedule* sched) {
     if (rate < 0.0f) {
         return;
     }
-    CEVec4LerpPS(&mQuad, &wide->mVec,
-                  &wide[mNextElem - mElem].mVec,
-                  rate);
+    CEVec4LerpPS(&mQuad, &wide->mVec, &wide[mNextElem - mElem].mVec, rate);
     u8 devXY = 0;
     if (mQuad.x || mQuad.y) {
         devXY = 1;
@@ -592,9 +583,7 @@ void CSchedAnimRandVec::advance(u8* entries, f32 step, CSchedule* sched) {
         if (rate < 0.0f) {
             return;
         }
-        CEVec3LerpPS(&mVec, &ret->mVec,
-                      &ret[(mNextElem - mElem) & 0xFF].mVec,
-                      rate);
+        CEVec3LerpPS(&mVec, &ret->mVec, &ret[(mNextElem - mElem) & 0xFF].mVec, rate);
         mVec.x = mVec.x * mScale.x;
         mVec.y = mVec.y * mScale.y;
         mVec.z = mVec.z * mScale.z;
@@ -700,8 +689,7 @@ void CSchedAnimColor::init(u8* base) {
         CSchedColorParams::getRangeG(base) > 0.0f ||
         CSchedColorParams::getRangeB(base) > 0.0f ||
         CSchedColorParams::getRangeA(base)) {
-        if (CSchedColorParams::getRangeG(base) < 0.0f &&
-            CSchedColorParams::getRangeB(base) < 0.0f) {
+        if (CSchedColorParams::getRangeG(base) < 0.0f && CSchedColorParams::getRangeB(base) < 0.0f) {
             mKey.mRate.b = 1.0f;
             mKey.mRate.g = 1.0f;
             mKey.mRate.r = 1.0f;
@@ -824,9 +812,7 @@ void CSchedAnimScale::advance(u8* entries, f32 step, CSchedule* sched) {
     if (rate < 0.0f) {
         return;
     }
-    CEVec3LerpPS(&mOffset, &ret->mVec,
-                  &ret[(mNextElem - mElem) & 0xFF].mVec,
-                  rate);
+    CEVec3LerpPS(&mOffset, &ret->mVec, &ret[(mNextElem - mElem) & 0xFF].mVec, rate);
     u8 flag = false;
     if (mOffset.x || mOffset.y || mOffset.z) {
         flag = true;

@@ -44,7 +44,7 @@ namespace cf{
     unkDC(),
     unk120(0){
         spInstance = this;
-        pScene->unkB4 = this;
+        pScene->mCulling = this;
         unk94 = mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0x1000, 4);
     }
 
@@ -140,7 +140,7 @@ CTaskCulling* CTaskCulling::getInstance() {
             scene->removeRenderCB(this);
         }
 
-        mpScene->unkB4 = nullptr;
+        mpScene->mCulling = nullptr;
         if(spInstance != nullptr){
             spInstance->mOccCulling.clear();
         }

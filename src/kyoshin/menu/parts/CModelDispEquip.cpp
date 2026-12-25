@@ -190,7 +190,7 @@ void CModelDispEquip::StepFadeOut() {
         CActParamHolder* holder = &actParamHolder;
         CScnItemModel* obj = holder->mModel;
         if (obj != 0) {
-            obj->vfunc48(alpha);
+            obj->setTransparency(alpha);
         }
         struct V4 {
             u32 w[4];
@@ -246,7 +246,7 @@ void CModelDispEquip::StepFadeIn() {
     CActParamHolder* holder = &actParamHolder;
     CScnItemModel* obj = holder->mModel;
     if (obj != 0) {
-        obj->vfunc48(alpha);
+        obj->setTransparency(alpha);
     }
     u32 tmp[4];
     ModelDispEquip_StoreFloat4((float*)tmp, 1.0f, 1.0f, 1.0f,
@@ -285,7 +285,7 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
         CScnItemModel* m = holder->animModelPtrs[i];
         if (m != 0) {
             if (equipSlot >= 3) {
-                holder->mModel->vfuncC8(m);
+                holder->mModel->unlinkFromNode(m);
                 holder->actParams[i].releaseAnimObj(holder->unk_55C);
             }
             holder->actParams[i].initAnimState();
@@ -372,7 +372,7 @@ void CModelDispEquip::BuildPartyModel() {
                 // ---- build the display model (retail statement order) ----
                 holder->currentActor = actor;
                 holder->mModel = mScene->loadModel(m, -1, 1);
-                holder->mModel->vfunc64(0);
+                holder->mModel->setEyeState(0);
                 holder->equipPtrs[1] =
 ((u32)actor->getResId(1) >> 10) & 0x3FF;
                 s16 be = actor->getResEntryIndex();
@@ -402,7 +402,7 @@ if (actor->getResId(idx) != 0) {
                 if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON0) != 0) {
                     holder->animModelPtrs[0] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->mInfo->getResourceBase(mainSlot, 0));
                     if (holder->animModelPtrs[0] != 0) {
-                        holder->mModel->vfuncC4(
+                        holder->mModel->linkToNamedNode(
                             holder->animModelPtrs[0],
                             actor->getDefMountName(0), 0);
                     }
@@ -410,7 +410,7 @@ if (actor->getResId(idx) != 0) {
                 if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON1) != 0) {
                     holder->animModelPtrs[1] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->mInfo->getResourceBase(mainSlot, 0));
                     if (holder->animModelPtrs[1] != 0) {
-                        holder->mModel->vfuncC4(
+                        holder->mModel->linkToNamedNode(
                             holder->animModelPtrs[1],
                             actor->getDefMountName(1), 0);
                     }
@@ -436,12 +436,12 @@ if (actor->getResId(idx) != 0) {
                 }
                 if (actor->mDataIndex == 8) {
                     if ((u32)cf::CfGameManager::getStoryProgress() >= 0x167) {
-                        actor->mModel->vfunc28("core", 0);
+                        actor->mModel->setNodeVisible("core", 0);
                     }
                 }
                 holder->timer = 0x96;
-                holder->mModel->vfunc48(this->alpha);
-                holder->mModel->vfunc9C(3, 0);
+                holder->mModel->setTransparency(this->alpha);
+                holder->mModel->setFixedLight(3, 0);
                 this->state21 = 1;
                 this->StartFadeOut();
             } else if (holder->mModel != 0 && ready == 0) {
@@ -596,9 +596,9 @@ void CModelDispEquip::BuildEquipModel() {
     // No cached model local: retail reloads holder->mModel (r30-based
     // lwz) before every use; an extra live value shifts the saved-reg pool.
     holder->mModel = mScene->loadModel(reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[0].data), -1, 1);
-    holder->mModel->vfunc64(0);
+    holder->mModel->setEyeState(0);
     holder->mModel->setLeafFlag4000(1);
-    holder->mModel->markTree100000(1);
+    holder->mModel->setDynamicsRestart(1);
     if (holder->mModel == 0) return;
     holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[1].data));
     holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[2].data));
@@ -630,7 +630,7 @@ void CModelDispEquip::BuildEquipModel() {
     if (holder->animModelPtrs[0] != 0) {
         u8 sub = (u8)bdatBitFromCol(rec->weaponId, "def_mount", 0);
         if (sub != 0) {
-            holder->mModel->vfuncC4(
+            holder->mModel->linkToNamedNode(
                 holder->animModelPtrs[0],
                 getWeaponMountName(sub), 0);
         }
@@ -638,7 +638,7 @@ void CModelDispEquip::BuildEquipModel() {
     if (holder->animModelPtrs[1] != 0) {
         u8 sub = (u8)bdatBitFromCol(rec->weaponId, "def_mount", 1);
         if (sub != 0) {
-            holder->mModel->vfuncC4(
+            holder->mModel->linkToNamedNode(
                 holder->animModelPtrs[1],
                 getWeaponMountName(sub), 0);
         }
@@ -676,13 +676,13 @@ void CModelDispEquip::BuildEquipModel() {
     // Character 8 gets a special greeting at high progress.
     if (charId == 8) {
         if ((u32)cf::CfGameManager::getStoryProgress() >= 0x167) {
-            holder->mModel->vfunc28("core", 0);
+            holder->mModel->setNodeVisible("core", 0);
         }
     }
 
     holder->timer = 0x96;
-    holder->mModel->vfunc48(this->alpha);
-    holder->mModel->vfunc9C(3, 0);
+    holder->mModel->setTransparency(this->alpha);
+    holder->mModel->setFixedLight(3, 0);
     this->state21 = 1;
     this->StartFadeOut();
 }
@@ -796,9 +796,9 @@ bool CModelDispEquip::OnFileEvent(CEventFile* event) {
 void CModelDispEquip::RearmAnimSlot(const char* name, int index) {
     CActParamHolder* holder = &actParamHolder;
     if (holder->animModelPtrs[index] != 0) {
-        holder->mModel->vfuncC8(
+        holder->mModel->unlinkFromNode(
             holder->animModelPtrs[index]);
-        holder->mModel->vfuncC4(
+        holder->mModel->linkToNamedNode(
             holder->animModelPtrs[index],
             name, 0);
     }
@@ -811,9 +811,9 @@ void CModelDispEquip::RearmAnimSlotChecked(cf::CfObjectPc* actor, const char* na
     if (holder->animModelPtrs[index] == 0) return;
     // Stop + re-arm the animation-model slot (same shape as CModelDispEquip::RearmAnimSlot),
     // guarded on the move pointer and the name lookup.
-    holder->mModel->vfuncC8(
+    holder->mModel->unlinkFromNode(
         holder->animModelPtrs[index]);
-    holder->mModel->vfuncC4(
+    holder->mModel->linkToNamedNode(
         holder->animModelPtrs[index],
         name, 0);
 }
@@ -980,8 +980,8 @@ void CModelDispEquip::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* 
                     // Register as a schedule child: the base conversion
                     // emits retail's null-checked this+8.
                     effect->AttachChild(this);
-                    holder->animPtrs[i]->field_0x14 =
-                        holder->animModelPtrs[i]->vfuncA8();
+                    holder->animPtrs[i]->mAct =
+                        holder->animModelPtrs[i]->getEffectAct();
                 }
             }
         }

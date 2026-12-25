@@ -108,12 +108,11 @@ void CScnTexWorkMan::restoreCursor() {
     sTexWorkSavedCursor = 0;
 }
 
-extern "C" int TexMan_ApplyCamPersp_034C(CScn* scene, CDrawGX* gx, CView* view) {
+int setScenePerspective(CScn* scene, CDrawGX* gx, CView* view) {
     if (view == NULL) {
         view = CView::getCurrentView();
     }
     const CScnItemCamera* cam = static_cast<const CScn*>(scene)->findViewCamera(view);
-    // Sequenced to match retail's load order (zfar, mat addr, znear, fovy).
     const f32 zfar = cam->mFarZ;
     const ml::CMat34& mat = cam->mTransform.mLocalMat;
     const f32 znear = cam->mNearZ;

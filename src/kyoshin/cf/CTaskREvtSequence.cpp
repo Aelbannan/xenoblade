@@ -534,7 +534,7 @@ void cf::CTaskREvtSequence::SetupObjLists() {
     // Restore the BGM fade volume unless the sequence already uses it.
     EvtSeqCC* cc = this->field_0xCC;
     if (0.0f != cc->field_0x10) {
-        MaruShadowStoreGlobalFloat(cc->field_0x10);
+        setMaruShadowLift(cc->field_0x10);
     }
 }
 
@@ -701,7 +701,7 @@ void cf::CTaskREvtSequence::StartSequence() {
     }
     // Publish the scene fade value, then the id halfword pair (only when
     // both are non-negative; the second consumer re-reads the buffer).
-    gmScene->mVirtualLight->valueD4 = 20.0f;
+    gmScene->mVirtualLight->mGroundRange = 20.0f;
     if (this->field_0xC4->field_0x40 >= 0 && this->field_0xC4->field_0x42 >= 0) {
         cf::CfGameManager::setClock(
             (u16)this->field_0xC4->field_0x40, (u16)this->field_0xC4->field_0x42, 0);
@@ -719,7 +719,7 @@ void cf::CTaskREvtSequence::StartSequence() {
             actor->setVisible(0);
             actor->setWeaponVisible(0);
             if (actor->mModel != 0) {
-                actor->mModel->vfunc84(1);
+                actor->mModel->setHidden(1);
             }
         }
     }
@@ -753,7 +753,7 @@ void cf::CTaskREvtSequence::StartSequence() {
                  it != cf::CfGameManager::getObjList()->end(); it++) {
                 cf::CfObjectModel* model = static_cast<cf::CfObjectModel*>(*it);
                 if (model->mModel != 0) {
-                    model->mModel->vfunc80(1);
+                    model->mModel->setSuppressed(1);
                 }
             }
             cf::CfMapEffectManager::setVisible(0);
@@ -793,7 +793,7 @@ void cf::CTaskREvtSequence::StartSequence() {
     {
         gmScene->startFade(0xF, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
-    gmScene->setPalFixFlag(1);
+    gmScene->setPalFixed(1);
     this->field_0x104 = 0;
     this->field_0x5C |= 0x400;
 }
@@ -1040,7 +1040,7 @@ void cf::CTaskREvtSequence::FinishSequence() {
                                      this->field_0x118, 0);
     ((CTaskEnvironment*)getGlobalSda())->SetClock(this->field_0x116, this->field_0x118, 0);
     CfWeather_setArea(this->field_0x134);
-    gmScene->mVirtualLight->valueD4 = 5.0f;
+    gmScene->mVirtualLight->mGroundRange = 5.0f;
     if (isEventPending() != 0 && (gmPauseFlags & 0x01000000) == 0) {
         gmScene->startFade(0xF, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
@@ -1194,7 +1194,7 @@ void cf::CTaskREvtSequence::DispatchObjs() {
         gmScene->mLgtCtrl->mFlags.reset(4);
     }
     if (0.0f != entry->field_0x3C) {
-        MaruShadowStoreGlobalFloat(entry->field_0x3C);
+        setMaruShadowLift(entry->field_0x3C);
     }
     cf::CTaskCulling::setOccDisabled((entry->field_0x38 >> 3) & 1);
     this->field_0x5C &= ~0xF00000;
@@ -1220,7 +1220,7 @@ IEffectAct* EvtSeqFindEventByNameData(u32 nameId) {
         cf::CREvtModel* entry = static_cast<cf::CREvtModel*>(spEvtSeqState->mEvtList[i]);
         if (nameId == entry->mPtr1C->mNameId) {
             if (entry->vfunc_0C() != 0) {
-                return entry->vfunc_0C()->vfuncA8();
+                return entry->vfunc_0C()->getEffectAct();
             }
         }
     }
@@ -1265,7 +1265,7 @@ int EvtSeqGetWalkIndex() {
 }
 
 void cf::CTaskREvtSequence::Init() {
-    field_0x12C = MaruShadowLoadGlobalFloat();
+    field_0x12C = getMaruShadowLift();
     // Install the move callback (3-word ptmf at +0x3C) from the .data table.
     // Pointer-walk (*src++) so MWCC folds the base addi into the first load
     // (retail emits lwzu + lwz / stw,stw / lwz,stw). Value locals are declared
@@ -1278,13 +1278,13 @@ void cf::CTaskREvtSequence::Term() {
     // Clear the scene's byte flag, then run the sequence teardown callback if
     // the 0x115 gate is clear. EvtSeqStopSequence's stub body is empty, so call it
     // through a cast to stop MWCC from inlining/eliding the call.
-    gmScene->setPalFixFlag(0);
+    gmScene->setPalFixed(0);
     if (field_0x115 == 0) {
         StopSequence();
     }
     CTaskCulling::setOccDisabled(0);
     gEventSequenceFlags.reset(0x40);
-    MaruShadowStoreGlobalFloat(field_0x12C);
+    setMaruShadowLift(field_0x12C);
 }
 
 // name-guess. Nothing calls it and the linker dropped it from retail; retail's .data still holds the
@@ -1322,7 +1322,7 @@ void cf::CTaskREvtSequence::StopSequence() {
             actor->setVisible(1);
             actor->setWeaponVisible(1);
             if (actor->mModel != 0) {
-                actor->mModel->vfunc84(0);
+                actor->mModel->setHidden(0);
             }
         }
     }
@@ -1341,7 +1341,7 @@ void cf::CTaskREvtSequence::StopSequence() {
              it != cf::CfGameManager::getObjList()->end(); it++) {
             cf::CfObjectModel* model = static_cast<cf::CfObjectModel*>(*it);
             if (model->mModel != 0) {
-                model->mModel->vfunc80(0);
+                model->mModel->setSuppressed(0);
             }
         }
         cf::CfMapEffectManager::setVisible(1);
@@ -1471,7 +1471,7 @@ void cf::CTaskREvtSequence::StopSequence() {
     if (cf::CfGameManager::getMap() != nullptr) {
         if (cf::CfGameManager::getMap()->mEnvLgtCtrl != nullptr) {
             IScnEnvCtl* fx = cf::CfGameManager::getMap()->mEnvLgtCtrl;
-            fx->scnLgtSetFlag31(1);
+            fx->setActive(1);
         }
     }
     if (isEventPending() != 0) {

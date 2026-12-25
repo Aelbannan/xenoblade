@@ -50,7 +50,7 @@ void cf::CfObjectImplNpc::updateState()
         if (mDriver->mModelData != 0) {
             s16 idx = mTalkIndex;
             if (idx >= 0) {
-                mDriver->mModel->vfunc5C(sNpcTalkValues[idx]);
+                mDriver->mModel->setMouthScale(sNpcTalkValues[idx]);
             }
             if ((mDriver->mKindFlags & 0x80000000) != 0) {
                 mVoice.updatePosition();
@@ -73,7 +73,7 @@ void cf::CfObjectImplNpc::startDispatch()
     Tok_Unpack(mDriver->mResToken, &out14, &out10, &outC, &out8);
     if (out14 == 2 && out10 == 8) {
         if (cf::CfGameManager::getStoryProgress() >= 0x167) {
-            mDriver->mModel->vfunc28("core", 0);
+            mDriver->mModel->setNodeVisible("core", 0);
         }
     }
 }

@@ -36,7 +36,7 @@ static const f32 sPartyRangeSq[3] = { 1600.0f, 10000.0f, 3600.0f };
 static f32 sProbeRandScale = 0.005f;  // name-guess
 
 inline void cf::CtrlMoveEne::startMoveAnim(CfObjectMove* obj) {
-    if (obj->mTarget[0] != 0 && obj->mModel != 0 && !obj->mModel->flags7A4.test(0x10000)) {
+    if (obj->mTarget[0] != 0 && obj->mModel != 0 && !obj->mModel->mFlags.test(SCN_MODEL_CULLED)) {
         obj->startAct(3, 0, -1, 1);
         obj->setStateBitFlag(4);
         mStateFlags |= 1;
@@ -57,7 +57,7 @@ inline void cf::CtrlMoveEne::calcGoalDirection(ml::CVec3* dir) {
 }
 
 // From CtrlNpc.cpp (do not include CtrlNpc.hpp here - its C-ABI decls
-// clash with CtrlMoveEne.hpp on ColiSetAxisBlockInverse / scnImN4DynStart).
+// clash with CtrlMoveEne.hpp on ColiSetAxisBlockInverse / resetModelDynamics).
 
 
 // Rate selectors indexed by the bdat move state (+0x50 / +0x5C): each one
@@ -873,12 +873,12 @@ void cf::CtrlMoveEne::CheckActorState(
                         if (esc == 1) {
                             seedOrCount = mListSel;
                         } else {
-                            spawnDist += obj->mColi.mExtent.x;
+                            spawnDist += obj->mColi.mBodySize.x;
                         }
                         ml::CVec3 target;
                         cf::CfSpawnPose info(ml::CVec3(*player->getPosVector()),
                                         player->getRotY(), esc, seedOrCount, spawnDist,
-                                        obj->mColi.mExtent.x + player->mColi.mExtent.x);
+                                        obj->mColi.mBodySize.x + player->mColi.mBodySize.x);
                         info.field_2D = 0;
                         info.ComputeSpawnPose(&target);
                         mMachineFlags &= ~4;
@@ -1063,7 +1063,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
         ml::CVec3 dir(s, 0.0f, c);
         f32 len = dist + (field_0x18A >> 1);
         ml::CVec3 offset = dir * len;
-        if (sEneColiProbe->walkSegment(&sub->mColi, base, base + offset, 2, 1, &sEneColiProbeBuffer) == 0) {
+        if (sColiManager->hitSegment(&sub->mColi, base, base + offset, 2, 1, &sEneColiProbeBuffer) == 0) {
             if (followRoute(&(*sub->getPosVector() + offset), 1) != 0) {
                 mVec150 = *sub->getPosVector() + offset;
                 mStateFlags = (mStateFlags | 0x40000) & ~0x20000u;
@@ -1080,7 +1080,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
     } else if (field_0x18A-- == 0) {
         if ((mStateFlags & 0x80000u) != 0) {
             // Stuck: sweep straight down from just above the position.
-            if (sEneColiProbe->sweepSegNodes(&sub->mColi,
+            if (sColiManager->isPointInside(&sub->mColi,
                                              mPosition + ml::CVec3(0.0f, 0.5f, 0.0f), 2, 1) != 0) {
                 mEscapeTimer = 600;
             }
@@ -1091,7 +1091,7 @@ int cf::CtrlMoveEne::CheckPursuitStop(ml::CVec3* out, f32 dist) {
             ml::CVec3 base(sub->getPosVector()->x,
                            0.5f + sub->getPosVector()->y,
                            sub->getPosVector()->z);
-            if (sEneColiProbe->walkSegment(&sub->mColi, base, base + *out * dist, 2, 1, &sEneColiProbeBuffer) != 0) {
+            if (sColiManager->hitSegment(&sub->mColi, base, base + *out * dist, 2, 1, &sEneColiProbeBuffer) != 0) {
                 mStateFlags |= 0x20000;
                 field_0x18A = 9;
             } else {
@@ -1164,7 +1164,7 @@ void cf::CtrlMoveEne::TrackMoveTarget(ml::CVec3* out, const ml::CVec3* src, f32 
         ml::CVec3 dir(s, 0.0f, c);
         f32 len = 1.5f + dist;
         ml::CVec3 offset = dir * len;
-        if (sEneColiProbe->walkSegment(&sub->mColi, base, base + offset, 2, 1, &sEneColiProbeBuffer) == 0) {
+        if (sColiManager->hitSegment(&sub->mColi, base, base + offset, 2, 1, &sEneColiProbeBuffer) == 0) {
             if (followRoute(&(*sub->getPosVector() + offset), 1) != 0) {
                 mVec150 = *sub->getPosVector() + offset;
                 mStateFlags = (mStateFlags | 0x40000) & ~0x20000u;
@@ -1181,7 +1181,7 @@ void cf::CtrlMoveEne::TrackMoveTarget(ml::CVec3* out, const ml::CVec3* src, f32 
         ml::CVec3 base(sub->getPosVector()->x,
                        0.5f + sub->getPosVector()->y,
                        sub->getPosVector()->z);
-        if (sEneColiProbe->walkSegment(&sub->mColi, base, base + *out * dist, 2, 1, &sEneColiProbeBuffer) != 0) {
+        if (sColiManager->hitSegment(&sub->mColi, base, base + *out * dist, 2, 1, &sEneColiProbeBuffer) != 0) {
             mStateFlags |= 0x20000;
             field_0x18A = 0;
         } else {
@@ -1583,11 +1583,11 @@ void cf::CtrlMoveEne::initMove() {
                 if (esc == 1) {
                     seedOrCount = this->mListSel;
                 } else {
-                    spawnDist += obj->mColi.mExtent.x;
+                    spawnDist += obj->mColi.mBodySize.x;
                 }
                 ml::CVec3 tmp20 = *player->getPosVector();
                 f32 playerHead = player->getRotY();
-                f32 sum = obj->mColi.mExtent.x + player->mColi.mExtent.x;
+                f32 sum = obj->mColi.mBodySize.x + player->mColi.mBodySize.x;
                 cf::CfSpawnPose info(tmp20, playerHead, esc, seedOrCount, spawnDist, sum);
                 if ((this->mMoveFlags & 1) != 0) info.field_2D = 0;
                 int r = info.ComputeSpawnPose(&this->mPosition);
@@ -1675,7 +1675,7 @@ inline int cf::CtrlMoveEne::checkTalkHold() {
     if ((mStateFlags & 1u) != 0) {
         cf::CfObjectMove* sub = mpDataPtr->mMoveObj;
         CScnItemModelNw4r* p98 = sub->mModel;
-        if (p98 != 0 && p98->flags7A4.test(0x10000u)) {
+        if (p98 != 0 && p98->mFlags.test(SCN_MODEL_CULLED)) {
             if (sub->mTarget[0] != 0) {
                 startAnimSlot(sub->mTarget[0], 1, 0, -1, 0);
             }
@@ -2403,7 +2403,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                         f32 dist;
                         heading = leader->getRotY() + ml::math::degToRad((s32)mListSel % 360);
                         dist = 0.01f * (f32)((s32)mListSel % 100) * radius +
-                               ene->getColi()->mExtent.x + leader->getColi()->mExtent.x;
+                               ene->getColi()->mBodySize.x + leader->getColi()->mBodySize.x;
                         ml::CVec3 spot(*leader->getPosVector());
                         spot.x += dist * nw4r::math::SinRad(heading);
                         spot.z += dist * nw4r::math::CosRad(heading);
@@ -2423,13 +2423,13 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                             heading = leader->getRotY() +
                                       ml::math::degToRad((s32)memberCtrl->mMove.mListSel % 360);
                             dist = 0.01f * (f32)((s32)memberCtrl->mMove.mListSel % 100) * radius +
-                                   member->getColi()->mExtent.x + leader->getColi()->mExtent.x;
+                                   member->getColi()->mBodySize.x + leader->getColi()->mBodySize.x;
                             ml::CVec3 memberSpot(*leader->getPosVector());
                             memberSpot.x += dist * nw4r::math::SinRad(heading);
                             memberSpot.z += dist * nw4r::math::CosRad(heading);
                             f32 dx = spot.x - memberSpot.x;
                             f32 dz = spot.z - memberSpot.z;
-                            f32 gap = 1.2f * member->mColi.mExtent.x + 1.2f * ene->mColi.mExtent.x;
+                            f32 gap = 1.2f * member->mColi.mBodySize.x + 1.2f * ene->mColi.mBodySize.x;
                             if (dx * dx + dz * dz <= gap * gap) {
                                 taken = 1;
                                 break;
@@ -2446,12 +2446,12 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                         mMachineFlags &= ~2;
                     }
                 } else {
-                    radius += ene->mColi.mExtent.x;
+                    radius += ene->mColi.mBodySize.x;
                 }
 
                 cf::CfSpawnPose pose(ml::CVec3(*leader->getPosVector()),
                                 leader->getRotY(), formation, slot, radius,
-                                ene->mColi.mExtent.x + leader->mColi.mExtent.x);
+                                ene->mColi.mBodySize.x + leader->mColi.mBodySize.x);
                 if ((mMoveFlags & 1) != 0) {
                     pose.field_2D = 0;
                 }

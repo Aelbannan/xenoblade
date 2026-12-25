@@ -696,10 +696,10 @@ void cf::CtrlMovePC::func_8019A9C4() {
         cf::CfSpawnPose pose(ml::CVec3(mPos), mFloat100, 1, (u16)ml::math::mtRand(), 2.0f, 4.0f);
         ml::CVec3 spot;
         if (pose.ComputeSpawnPose(&spot) == 0) {
-            if (sEneColiProbe->walkSegment(&mPlayer->mColi,
+            if (sColiManager->hitSegment(&mPlayer->mColi,
                     mPos + ml::CVec3(0.0f, 2.0f, 0.0f),
                     mPos + ml::CVec3(0.0f, -2.0f, 0.0f), 2, 1, 0) != 0) {
-                ml::CVec3 hit = sEneColiProbe->mHitPos;
+                ml::CVec3 hit = sColiManager->mHitPos;
                 spot.y = hit.y + 0.2f;
             } else {
                 return;
@@ -757,7 +757,7 @@ int cf::CtrlMovePC::updateWalk() {
         if (mFlags4C & 0x14000000u) {
             mArr124[3]++;
             if (mArr124[3] >= 30 && (mArr124[3] & 0xF) == 15) {
-                if (sEneColiProbe->sweepSegNodes(mObject->getColi(),
+                if (sColiManager->isPointInside(mObject->getColi(),
                         *goal + ml::CVec3(0.0f, 0.5f, 0.0f), 0, 0) != 0) {
                     mArr124[3] = 120;
                 }
@@ -797,7 +797,7 @@ int cf::CtrlMovePC::updateWalk() {
                                0.5f + mObject->getPosVector()->y,
                                mObject->getPosVector()->z);
                 ml::CVec3 spot = from + dir * 5.0f;
-                if (sEneColiProbe->walkSegment(&mObject->mColi, from, spot, 0, 0,
+                if (sColiManager->hitSegment(&mObject->mColi, from, spot, 0, 0,
                         &sEneColiProbeBuffer) == 0) {
                     if (this->followRoute(&spot, 1) != 0) {
                         mFlags4C &= ~0x08000000u;
@@ -831,7 +831,7 @@ int cf::CtrlMovePC::updateWalk() {
             ml::CVec3 from(mObject->getPosVector()->x,
                            0.5f + mObject->getPosVector()->y,
                            mObject->getPosVector()->z);
-            if (sEneColiProbe->walkSegment(&mObject->mColi, from,
+            if (sColiManager->hitSegment(&mObject->mColi, from,
                     from + mVec90 * 2.0f, 0, 0, &sEneColiProbeBuffer) != 0) {
                 if (mArr124[3]++ >= 15) {
                     mArr124[3] = 0;
@@ -1579,10 +1579,10 @@ int cf::CtrlMovePC::updateReposition() {
             }
             if (p2.ComputeSpawnPose(&goal) == 0) {
                 // No candidate: probe straight down/up for walkable floor.
-                if (sEneColiProbe->walkSegment(&mPlayer->mColi,
+                if (sColiManager->hitSegment(&mPlayer->mColi,
                         mPos + ml::CVec3(0.0f, 2.0f, 0.0f),
                         mPos + ml::CVec3(0.0f, -2.0f, 0.0f), 2, 1, 0) != 0) {
-                    ml::CVec3 hit = sEneColiProbe->mHitPos;
+                    ml::CVec3 hit = sColiManager->mHitPos;
                     goal.y = hit.y + 0.2f;
                 } else {
                     return 0;

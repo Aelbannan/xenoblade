@@ -58,8 +58,8 @@ inline int probeFloor(const ml::CVec3& pos, f32 rayLen, u32 exclude, u32 allHits
 void ScnColi_QueryBox(ColiStreamCb callback, const ml::CMat34& mtx, u32 exclude, u32 include, f32 sx, f32 sy,
                                  f32 sz);
 
-// Vertical ray for lighting, against faces that look up: fills `color` with the vertex colour of the ground at the first hit.
-// Returns 0 without a hit.
+// Vertical ray for lighting, against faces that look up: fills `color` with the vertex colour of
+// the ground at the first hit. Returns 0 without a hit.
 s32 ScnColi_QueryGroundColor(ml::CVec3* color, const ml::CVec3* pos, u32 exclude, u32 include, f32 rayLen,
                            f32 minNormalY);
 
@@ -98,7 +98,7 @@ int ScnColi_HitHasFlag(u32 flags, u32 index);
 s32 ScnColi_GetHitAttribute(u32* dst, u32 mask, u32 index, u32 offset);
 
 // Whether any hit has category flag 0x8000: outdoors, by its use in the lighting. (name-guess)
-int ScnColi_IsOutdoor();
+int ScnColi_IsIndoor();
 
 // Whether any hit, or hit `index`, is on a volume and not on the map itself.
 s32 ScnColi_AnyHitOnVolume();

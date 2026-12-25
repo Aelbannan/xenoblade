@@ -345,12 +345,12 @@ void CModelDispMakeCrystal::TickFadeOut() {
         }
         CScnItemModel* p20 = mpFurnaceModel;
         if (p20) {
-            p20->vfunc48(mAlpha);
+            p20->setTransparency(mAlpha);
         }
         for (u8 i = 0; i < 2; i++) {
             CScnItemModel* p = mSlots[i].mpModel;
             if (p) {
-                p->vfunc48(mAlpha);
+                p->setTransparency(mAlpha);
             }
         }
     }
@@ -486,7 +486,7 @@ void CModelDispMakeCrystal::StepAddPower() {
                 e->AttachChild(static_cast<CScheduleChild*>(this));
                 CScnItemModel* model = mpFurnaceModel;
                 if (model != nullptr) {
-                    mFeverSchedule->field_0x14 = model->vfuncA8();
+                    mFeverSchedule->mAct = model->getEffectAct();
                 }
             }
         }
@@ -1076,12 +1076,12 @@ void CModelDispMakeCrystal::StepFadeIn() {
     }
     CScnItemModel* p20 = mpFurnaceModel;
     if (p20) {
-        p20->vfunc48(mAlpha);
+        p20->setTransparency(mAlpha);
     }
     for (u8 i = 0; i < 2; i++) {
         CScnItemModel* p = mSlots[i].mpModel;
         if (p) {
-            p->vfunc48(mAlpha);
+            p->setTransparency(mAlpha);
         }
     }
     if (!(mAlpha < 1.0f)) {
@@ -1939,18 +1939,18 @@ void CModelDispMakeCrystal::SetupDispBuffers() {
         mpFurnaceModel =
             mScene->loadModel(mModelData, -1, 1);
         mpFurnaceModel->setLeafFlag4000(1);
-        mpFurnaceModel->markTree100000(1);
-        mpFurnaceModel->vfunc48(
+        mpFurnaceModel->setDynamicsRestart(1);
+        mpFurnaceModel->setTransparency(
             mAlpha);
-        mpFurnaceModel->getLeafActData()->mPos = sCrystalLeafVecA;
-        mpFurnaceModel->getLeafActData()->mRot = sCrystalLeafVecB;
+        mpFurnaceModel->getTransform()->mPos = sCrystalLeafVecA;
+        mpFurnaceModel->getTransform()->mRot = sCrystalLeafVecB;
         EffectRoot* arc = &gEffectSystem;
         if (arc != nullptr) {
             CSchedule* e = arc->EffRoot_AddSchedReq(mEffRes, mScene, 0, 1, 1);
             mFireSchedule = e;
             if (e != nullptr) {
                 e->AttachChild(this);
-                mFireSchedule->field_0x14 = mpFurnaceModel->vfuncA8();
+                mFireSchedule->mAct = mpFurnaceModel->getEffectAct();
             }
         }
         mModelReady = 1;
@@ -2033,10 +2033,10 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         sub->mAnim.attachAnimObj(sub->mpModel, sub->mpAnimItem, handle);
         sub->mAnim.mFlags.set(0x160);
         ModelDispEquip_SetActParamParent(&sub->mAnim, this);
-        sub->mpModel->getLeafActData()->mPos = sub->mPos;
-        sub->mpModel->getLeafActData()->mRot = sub->mRot;
-        sub->mpModel->vfunc48(mAlpha);
-        sub->mpModel->vfunc9C(3, 0);
+        sub->mpModel->getTransform()->mPos = sub->mPos;
+        sub->mpModel->getTransform()->mRot = sub->mRot;
+        sub->mpModel->setTransparency(mAlpha);
+        sub->mpModel->setFixedLight(3, 0);
         sub->playAnim(0x21);
         sub->mReady = 1;
     } else if (sub->mpModel != nullptr && ready == 0) {
@@ -2098,7 +2098,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
         // with CModelDispMakeCrystal::BuildCrystalList's initial build).
         sub->mpModel = this->mScene->loadModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[0].mData), -1, 1);
         sub->mpModel->setLeafFlag4000(1);
-        sub->mpModel->markTree100000(1);
+        sub->mpModel->setDynamicsRestart(1);
         if (sub->mpModel == 0) return;
         sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[1].mData));
         sub->mpModel->attachModel(static_cast<nw4r::g3d::ResFileData*>(sub->mSubBufs[2].mData));
@@ -2112,11 +2112,11 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
         sub->mAnim.attachAnimObj(sub->mpModel, sub->mpAnimItem, f5a4);
         sub->mAnim.mFlags.set(0x160);
         ModelDispEquip_SetActParamParent(&sub->mAnim, this);
-        sub->mpModel->getLeafActData()->mPos = sub->mPos;
-        sub->mpModel->getLeafActData()->mRot = sub->mRot;
-        sub->mpModel->vfunc48(
+        sub->mpModel->getTransform()->mPos = sub->mPos;
+        sub->mpModel->getTransform()->mRot = sub->mRot;
+        sub->mpModel->setTransparency(
             mAlpha);
-        sub->mpModel->vfunc9C(3, 0);
+        sub->mpModel->setFixedLight(3, 0);
         sub->playAnim(0x21);
         sub->mReady = 1;
     }

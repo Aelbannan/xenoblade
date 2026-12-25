@@ -86,8 +86,7 @@ static const GXColor sMpfWhiteColor = {0xFF, 0xFF, 0xFF, 0xFF};
 
 void mpfsys::MpfDrawState::setupMapTexture(int texIndex, int texMap, f32 lodBias) {
     // Resolve the active map's texture dictionary entry.
-    nw4r::g3d::ResTex tex =
-        MpfMapResFile->GetResTex(texIndex);
+    nw4r::g3d::ResTex tex = MpfMapResFile->GetResTex(texIndex);
 
     GXTexObj texObj;
     f32 minLod;
@@ -101,8 +100,7 @@ void mpfsys::MpfDrawState::setupMapTexture(int texIndex, int texMap, f32 lodBias
         u16 height;
         // The palette shares the texture's name.
         nw4r::g3d::ResPltt pltt = tex.GetParent().GetResPltt(tex.GetName());
-        tex.GetTexObjCIParam(&imgData, &width, &height, &ciFmt, &minLod,
-                             &maxLod, &mipmap);
+        tex.GetTexObjCIParam(&imgData, &width, &height, &ciFmt, &minLod, &maxLod, &mipmap);
 
         u32 tlutName = 0;
         if (ciFmt == GX_TF_C14X2) {
@@ -120,10 +118,8 @@ void mpfsys::MpfDrawState::setupMapTexture(int texIndex, int texMap, f32 lodBias
         u16 width;
         u16 height;
         GXTexFmt fmt;
-        tex.GetTexObjParam(&imgData, &width, &height, &fmt, &minLod, &maxLod,
-                           &mipmap);
-        GXInitTexObj(&texObj, imgData, width, height, fmt, GX_REPEAT,
-                     GX_REPEAT, (GXBool)mipmap);
+        tex.GetTexObjParam(&imgData, &width, &height, &fmt, &minLod, &maxLod, &mipmap);
+        GXInitTexObj(&texObj, imgData, width, height, fmt, GX_REPEAT, GX_REPEAT, (GXBool)mipmap);
     }
 
     if (mipmap != 0) {
@@ -131,8 +127,7 @@ void mpfsys::MpfDrawState::setupMapTexture(int texIndex, int texMap, f32 lodBias
                         lodBias, GX_FALSE, GX_FALSE, GX_ANISO_1);
     } else {
         f32 lod = 0.0f;
-        GXInitTexObjLOD(&texObj, GX_LINEAR, GX_LINEAR, lod, lod, lod, GX_FALSE,
-                        GX_FALSE, GX_ANISO_1);
+        GXInitTexObjLOD(&texObj, GX_LINEAR, GX_LINEAR, lod, lod, lod, GX_FALSE, GX_FALSE, GX_ANISO_1);
     }
     GXLoadTexObj(&texObj, (GXTexMapID)texMap);
 }
@@ -229,20 +224,14 @@ void mpfsys::MpfDrawState::drawMapLayer(
     GXSetTevDirect(GX_TEVSTAGE0);
     GXSetTevDirect(GX_TEVSTAGE1);
     GXSetNumTevStages(1);
-    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE,
-                      GX_PTIDENTITY);
+    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
     GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
-    GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_RASC,
-                    GX_CC_TEXC, GX_CC_ZERO);
-    GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_4,
-                    GX_TRUE, GX_TEVPREV);
-    GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_KONST,
-                    GX_CA_TEXA, GX_CA_ZERO);
-    GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1,
-                    GX_TRUE, GX_TEVPREV);
+    GXSetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_RASC, GX_CC_TEXC, GX_CC_ZERO);
+    GXSetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_4, GX_TRUE, GX_TEVPREV);
+    GXSetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_KONST, GX_CA_TEXA, GX_CA_ZERO);
+    GXSetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
     GXSetNumChans(1);
-    GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT0,
-                  GX_DF_NONE, GX_AF_NONE);
+    GXSetChanCtrl(GX_COLOR0, GX_TRUE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT0, GX_DF_NONE, GX_AF_NONE);
 
     // Light 0 takes the shared key colour and refresh channel colours.
     GXColor keyColor = {0, 0, 0, 0xFF};
@@ -250,8 +239,7 @@ void mpfsys::MpfDrawState::drawMapLayer(
     GXInitLightColor(&lightObj, keyColor);
     GXLoadLightObjImm(&lightObj, GX_LIGHT0);
 
-    sMpfsysDrawState->getLayerColors(
-        &sMpfAmbientColor0, &sMpfAmbientColor1);
+    sMpfsysDrawState->getLayerColors(&sMpfAmbientColor0, &sMpfAmbientColor1);
 
     GXColor ambColor = sMpfAmbientColor0;
     GXSetChanAmbColor(GX_COLOR0, ambColor);
@@ -289,7 +277,7 @@ void mpfsys::MpfDrawState::drawMapLayer(
     }
 
     // Refresh the scene env-light controller, then reload fog state 0x40.
-    Scn_GetCurrentScene()->mLgtCtrl->scnLgtEnterMode20();
+    Scn_GetCurrentScene()->mLgtCtrl->useOutdoorFog();
     MpfFogIndex = 0;
     nw4r::g3d::G3DState::LoadFog(0x40);
 }

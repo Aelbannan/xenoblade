@@ -1,10 +1,8 @@
-// monolib/src/scn/CMdlAnmUV - UV-animation helper object.
-// Node / material name prefixes for CMdlAnmUV::RegisterPairs. Defined before
-// the nw4r headers so the .sdata pointers precede the __FUNCTION__
-// strings created by the ResNode/ResMat inline asserts (retail order).
 #include "nw4r_g3d.mch"
-const char* sJuViewName = "JUview";
-const char* sMtIrisMatName = "mtIris";
+
+// Names (or prefixes, with a two-digit number) of the nodes and materials.
+const char* sViewNodeName = "JUview";
+const char* sIrisMatName = "mtIris";
 
 #include <harness_catalog.h>
 #include "monolib/math/MathConstants.hpp"
@@ -18,64 +16,56 @@ const char* sMtIrisMatName = "mtIris";
 #include <monolib/util/FixStr.hpp>
 #include "libs/monolib/src/scn/CMdlAnmUV.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
-
-
+#include "monolib/math/FloatUtils.hpp"
 
 CMdlAnmUV::CMdlAnmUV() {
-    field_04 = 0;
-    field_38 = 0;
-    field_3c = 0;
-    field_3d = 0;
+    mModel = 0;
+    mPairCount = 0;
+    mHasBasePair = 0;
+    mTurnedAxes = 0;
 }
 
 CMdlAnmUV::~CMdlAnmUV() {}
 
-// retail: lwz r3, sMtIrisMatName; blr
-const char* mdlAnmUVGetGlobal74() { return sMtIrisMatName; }
+const char* getIrisMatName() { return sIrisMatName; }
 
-// Name-driven node/material registration (draft from asm packet; iterate
-// against hexdiff). "pc06"-prefixed models flag name-mode and bail;
-// "np705011" models flag name-mode and register the base pair plus every
-// node/mat pair sharing the prefix and trailing two-digit index.
-void CMdlAnmUV::RegisterPairs(CScnItemModelNw4r* model) {
-    this->field_04 = model;
-    // Two model families animate UVs by name: "pc06xxxx" and "np705011".
+void CMdlAnmUV::bindModel(CScnItemModelNw4r* model) {
+    mModel = model;
+    // The view nodes of "pc06xxxx" and "np705011" have other axes.
     if (strlen(model->getName()) == 8) {
         if (model->getName()[0] == 'p' && model->getName()[1] == 'c' && model->getName()[2] == '0' &&
             model->getName()[3] == '6') {
-            this->field_3d = 1;
+            mTurnedAxes = 1;
         } else if (model->getName()[0] == 'n' && model->getName()[1] == 'p' && model->getName()[2] == '7' &&
                    model->getName()[3] == '5' && model->getName()[4] == '0' && model->getName()[5] == '1' &&
                    model->getName()[6] == '0' && model->getName()[7] == '1') {
-            this->field_3d = 1;
+            mTurnedAxes = 1;
         }
     }
 
-    // Base pair, stage -1: the prefix node and the base material.
-    nw4r::g3d::ResNode baseNode = nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(sJuViewName);
+    // The pair without a number.
+    nw4r::g3d::ResNode baseNode = nw4r::g3d::ResMdl(model->mResMdl).GetResNode(sViewNodeName);
     if (baseNode.IsValid()) {
-        nw4r::g3d::ResMat baseMat = nw4r::g3d::ResMdl(model->field_0x146C).GetResMat(sMtIrisMatName);
+        nw4r::g3d::ResMat baseMat = nw4r::g3d::ResMdl(model->mResMdl).GetResMat(sIrisMatName);
         if (baseMat.IsValid()) {
-            this->field_08[this->field_38] = baseNode.GetID();
-            this->field_18[this->field_38] = baseMat.GetID();
-            this->field_28[this->field_38] = -1;
-            this->field_3c = 1;
-            this->field_38++;
-            scnImN4AddFrameId(model, baseNode.GetID());
+            mNodeIds[mPairCount] = baseNode.GetID();
+            mMatIds[mPairCount] = baseMat.GetID();
+            mPairNo[mPairCount] = -1;
+            mHasBasePair = 1;
+            mPairCount++;
+            addModelCallbackNode(model, baseNode.GetID());
         }
     }
 
-    // Every node "<prefix>NN" pairs with the material "<base>NN" (same two
-    // trailing digits); NN becomes the stage.
-    const u32 sfxOfs = strlen(sJuViewName) + 2;
-    const u32 matLen = strlen(sMtIrisMatName) + 2;
+    // Every node "JUviewNN" goes with the material "mtIrisNN".
+    const u32 sfxOfs = strlen(sViewNodeName) + 2;
+    const u32 matLen = strlen(sIrisMatName) + 2;
     ml::FixStr<16> expect;
-    const u32 nNodes = nw4r::g3d::ResMdl(model->field_0x146C).GetResNodeNumEntries();
+    const u32 nNodes = nw4r::g3d::ResMdl(model->mResMdl).GetResNodeNumEntries();
     for (u32 i = 0; i < nNodes; i++) {
-        nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(i);
+        nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(model->mResMdl).GetResNode(i);
         const char* nodeName = node.GetName();
-        if (nodeName != strstr(nodeName, sJuViewName)) {
+        if (nodeName != strstr(nodeName, sViewNodeName)) {
             continue;
         }
         if (strlen(nodeName) < sfxOfs) {
@@ -87,19 +77,19 @@ void CMdlAnmUV::RegisterPairs(CScnItemModelNw4r* model) {
         if (nodeName[sfxOfs - 1] < '0' || nodeName[sfxOfs - 1] > '9') {
             continue;
         }
-        expect.format("%s%d%d", sMtIrisMatName, nodeName[sfxOfs - 2] - '0', nodeName[sfxOfs - 1] - '0');
+        expect.format("%s%d%d", sIrisMatName, nodeName[sfxOfs - 2] - '0', nodeName[sfxOfs - 1] - '0');
 
-        const u32 nMats = nw4r::g3d::ResMdl(model->field_0x146C).GetResMatNumEntries();
+        const u32 nMats = nw4r::g3d::ResMdl(model->mResMdl).GetResMatNumEntries();
         for (u32 j = 0; j < nMats; j++) {
-            const nw4r::g3d::ResMat mat = nw4r::g3d::ResMdl(model->field_0x146C).GetResMat(j);
+            const nw4r::g3d::ResMat mat = nw4r::g3d::ResMdl(model->mResMdl).GetResMat(j);
             const char* matName = mat.ofs_to_ptr<char>(mat.ref().name);
-            if (matName != strstr(matName, sMtIrisMatName)) {
+            if (matName != strstr(matName, sIrisMatName)) {
                 continue;
             }
             if (strlen(matName) < matLen) {
                 continue;
             }
-            // Retail indexes the material name with the node suffix offset.
+            // Both prefixes have the same length, so the node's offset serves for the material too.
             if (matName[sfxOfs - 2] < '0' || matName[sfxOfs - 2] > '9') {
                 continue;
             }
@@ -109,34 +99,30 @@ void CMdlAnmUV::RegisterPairs(CScnItemModelNw4r* model) {
             if (nodeName[sfxOfs - 2] != matName[sfxOfs - 2] || nodeName[sfxOfs - 1] != matName[sfxOfs - 1]) {
                 continue;
             }
-            this->field_08[this->field_38] = node.GetID();
-            this->field_18[this->field_38] = mat.GetID();
-            this->field_28[this->field_38] = (nodeName[sfxOfs - 2] - '0') * 10 + (nodeName[sfxOfs - 1] - '0');
-            this->field_38++;
-            scnImN4AddFrameId(model, node.GetID());
+            mNodeIds[mPairCount] = node.GetID();
+            mMatIds[mPairCount] = mat.GetID();
+            mPairNo[mPairCount] = (nodeName[sfxOfs - 2] - '0') * 10 + (nodeName[sfxOfs - 1] - '0');
+            mPairCount++;
+            addModelCallbackNode(model, node.GetID());
             break;
         }
     }
 
-    if (this->field_3d != 0 && (s32)this->field_38 >= 3) {
-        u16 tmp = this->field_18[0];
-        this->field_18[0] = this->field_18[1];
-        this->field_18[1] = tmp;
+    if (mTurnedAxes != 0 && (s32)mPairCount >= 3) {
+        u16 tmp = mMatIds[0];
+        mMatIds[0] = mMatIds[1];
+        mMatIds[1] = tmp;
     }
 }
 
-// Per-frame UV SRT push. For every registered (node,material) pair whose node
-// id matches, fetch the node translation and push a flip/scale effect matrix
-// (diag lbl_eu_8066B350 / off-diag lbl_eu_8066B354, negated translation) into
-// the material's texture SRT. Returns whether any pair was processed.
-int CMdlAnmUV::PushPairSRT(u32 nodeId, const nw4r::g3d::ChrAnmResult* result) {
+int CMdlAnmUV::applyNode(u32 nodeId, const nw4r::g3d::ChrAnmResult* result) {
     s32 count = 0;
     nw4r::g3d::ResTexSrt texSrt(NULL);
-    for (u32 i = 0; i < this->field_38; i++) {
-        if (this->field_08[i] != nodeId) {
+    for (u32 i = 0; i < mPairCount; i++) {
+        if (mNodeIds[i] != nodeId) {
             continue;
         }
-        if (i == 2 && this->field_04->vfunc60() != 0) {
+        if (i == 2 && mModel->isTalking() != 0) {
             continue;
         }
         ml::CVec3 t;
@@ -151,17 +137,17 @@ int CMdlAnmUV::PushPairSRT(u32 nodeId, const nw4r::g3d::ChrAnmResult* result) {
             if (temp && ml::math::abs(t.z) <= ml::epsilon) {
                 allSmall = true;
             }
-            if (allSmall && this->field_04->vfunc68() != 1) {
+            if (allSmall && mModel->getEyeState() != CMdlAnmEye::EYE_OPEN) {
                 continue;
             }
         }
-        nw4r::g3d::ScnMdl::CopiedMatAccess cma(this->field_04->field_0x147C, this->field_18[i]);
+        nw4r::g3d::ScnMdl::CopiedMatAccess cma(mModel->mScnMdl, mMatIds[i]);
         texSrt = cma.GetResTexSrt(false);
         if (!texSrt.IsValid()) {
             continue;
         }
         ml::CMat34 mtx;
-        if ((this->field_3c != 0 && i == 0) || this->field_3d != 0) {
+        if ((mHasBasePair != 0 && i == 0) || mTurnedAxes != 0) {
             mtx.set(1.0f, 0.0f, 0.0f, -t.z, 0.0f, 1.0f, 0.0f, -t.y, 0.0f, 0.0f, 1.0f, 0.0f);
         } else {
             mtx.set(1.0f, 0.0f, 0.0f, -t.x, 0.0f, 1.0f, 0.0f, -t.z, 0.0f, 0.0f, 1.0f, 0.0f);
@@ -172,5 +158,3 @@ int CMdlAnmUV::PushPairSRT(u32 nodeId, const nw4r::g3d::ChrAnmResult* result) {
     }
     return count != 0;
 }
-
-

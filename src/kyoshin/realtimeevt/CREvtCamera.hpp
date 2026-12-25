@@ -18,11 +18,6 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 
 
-// Scene model object stored in CREvtCamera::mField1C (created by
-// Scn_SetupAnim) is a CScnItemModel: slot 0x3C is vfunc3C (animation handle
-// by name) and +0x7A8 is flags7A8. Call sites use CScnItemModel directly;
-// no TU-local view is emitted.
-
 // Camera object returned by CScn::findCamera (camera state block).
 struct CREvtCamObj {
     u8 field_0x0[0x1E0];

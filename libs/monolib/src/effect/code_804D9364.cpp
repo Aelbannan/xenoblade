@@ -9,8 +9,6 @@
 #include <monolib/effect/CERand.hpp>
 #include <monolib/effect/code_804DD754.hpp>
 
-extern "C" {
-
 // Random direction from the angle ranges scale->y (around Y) and scale->z (from Y), in
 // degrees; 0 means the full range.
 void cerandRandDir(ml::CVec3* out, const ml::CVec3* scale, const ml::CVec3* dir, f32 radius) {
@@ -116,5 +114,3 @@ void cerandRandArc(ml::CVec3* out, const ml::CVec3* scale, const ml::CVec3* dir)
     out->y = 0.0f;
     out->z = size.x * sinTbl(angle);
 }
-
-} // extern "C"

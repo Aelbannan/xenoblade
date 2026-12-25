@@ -3,61 +3,47 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include <types.h>
 #include "monolib/math/CVec3.hpp"
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "monolib/math/FloatUtils.hpp"
 #include "libs/monolib/src/scn/IEffectAct.hpp"
-
-namespace nw4r {
-namespace g3d {
-struct ResMdlData;
-} // namespace g3d
-} // namespace nw4r
-
-// Tag prefix the effect-act node names are matched against (pointer held in
-// .sdata, retail linker name).
-extern const char* sEffectActNodeTagPrefix;
 
 class CScnItemModelNw4r;
 
-// The owning model's effect-act table: node world matrices harvested from the
-// model's "<tag>NNN" nodes, looked up by name, numeric id or index. Every
-// other slot forwards to the owning CScnItemModelNw4r.
+// The model as the effects see it. The nodes named "ep" and three digits are the points where
+// effects can be placed; everything else is passed on to the model.
 class CScnEffectActNw4r : public IEffectAct {
 public:
     CScnEffectActNw4r();
     virtual ~CScnEffectActNw4r();
 
-    // Retail vtable order (0x8056EAD8), one virtual per slot.
-    virtual void EffectActNw4rProbeAnimActive();
-    virtual const char* EffectActNw4rGetName();
-    virtual void EffectActNw4rSetLeafDist(f32 dist);
-    virtual void EffectActNw4rSetTreeFlag2(u32 enable);
-    virtual void EffectActNw4rSetB4(u32 enable);
-    virtual void EffectActNw4rSet48(f32 value);
-    virtual ml::CAttrTransform* EffectActNw4rGetLeafActData();
-    virtual void EffectActNw4rStoreMgrScale(const ml::CVec3* scale);
-    virtual const ml::CMat34* EffectActNw4rGetLocalMat() const;
-    virtual const ml::CMat34* EffectActNw4rGetLocalMatInv() const;
-    virtual const ml::CVec3* EffectActNw4rGetPrevPos() const;
-    virtual ml::CVec3* EffectActNw4rGetPrevRot() const;
-    virtual nw4r::math::MTX34* EffectActNw4rFindActGated(const char* name) const;
-    virtual ml::CVec3 EffectActNw4rGetActPos(const char* name) const;
-    virtual ml::CMat34* EffectActNw4rFindActById(u32 id) const;
-    virtual u32 EffectActNw4rGetActPosById(u32 id, ml::CVec3* out) const;
-    virtual u32 EffectActNw4rGetActCount();
-    virtual ml::CMat34* EffectActNw4rFindActIndexed(u32 idx) const;
-    virtual void EffectActNw4rAddCallback(IScnItemModelCallback* callback);
-    virtual void EffectActNw4rRemoveCallback(IScnItemModelCallback* callback);
-    virtual void EffectActNw4rPushXform();
-    virtual u32 EffectActNw4rCheckRange();
-    virtual u32 EffectActNw4rHasDirectAct();
+    virtual void release();
+    virtual const char* getName();
+    virtual void setAnimSpeed(f32 speed);
+    virtual void setVisible(u32 enable);
+    virtual void setMonochrome(u32 enable);
+    virtual void setTransparency(f32 value);
+    virtual ml::CAttrTransform* getTransform();
+    virtual void setScale(const ml::CVec3* scale);
+    virtual const ml::CMat34* getMtx() const;
+    virtual const ml::CMat34* getMtxInv() const;
+    virtual const ml::CVec3* getPos() const;
+    virtual ml::CVec3* getRot() const;
+    virtual nw4r::math::MTX34* getNodeMtx(const char* name) const;
+    virtual ml::CVec3 getNodePos(const char* name) const;
+    virtual ml::CMat34* getEffectPointMtx(u32 id) const;
+    virtual u32 getEffectPointPos(u32 id, ml::CVec3* out) const;
+    virtual u32 getEffectPointCount();
+    virtual ml::CMat34* getEffectPointMtxAt(u32 idx) const;
+    virtual void addCallback(IScnItemModelCallback* callback);
+    virtual void removeCallback(IScnItemModelCallback* callback);
+    virtual void applyTransform();
+    virtual u32 isScaled();
+    virtual u32 isMtxReady();
 
-    // 0x00: vptr
-    /* 0x04 */ CScnItemModelNw4r* mpMgr;
-    /* 0x08 */ ml::CMat34* mActs[64];
-    /* 0x108 */ u16 mIds[64];
-    /* 0x188 */ u32 mCount;
+    /* 0x04 */ CScnItemModelNw4r* mModel;
+    /* 0x08 */ ml::CMat34* mPointMtx[64];
+    /* 0x108 */ u16 mPointIds[64];
+    /* 0x188 */ u32 mPointCount;
 };
 
-// Scene-model init (plain C retail symbol): binds the owning model and
-// harvests its effect-act nodes.
-extern "C" void EffectActNw4rInitModel(CScnEffectActNw4r* actNw4r, CScnItemModelNw4r* model);
+// Sets the model and looks up its effect points.
+void initEffectAct(CScnEffectActNw4r* act, CScnItemModelNw4r* model);

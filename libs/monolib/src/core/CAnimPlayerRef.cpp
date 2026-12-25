@@ -32,8 +32,8 @@ void CAnimPlayerRef::bind(IEffectAct* act, const char* name) {
     mName = name;
     mMtx = NULL;
     if (act != NULL && name != NULL) {
-        if (act->EffectActNw4rHasDirectAct()) {
-            mMtx = mAct->EffectActNw4rFindActGated(mName);
+        if (act->isMtxReady()) {
+            mMtx = mAct->getNodeMtx(mName);
         }
     }
 }
@@ -43,8 +43,8 @@ void CAnimPlayerRef::attach(IEffectAct* act) {
         bind(act, mName);
     }
     if (mMtx == NULL && mAct != NULL && mName != NULL) {
-        if (mAct->EffectActNw4rHasDirectAct()) {
-            mMtx = mAct->EffectActNw4rFindActGated(mName);
+        if (mAct->isMtxReady()) {
+            mMtx = mAct->getNodeMtx(mName);
         }
     }
 }
@@ -77,7 +77,7 @@ bool CAnimPlayerRef::getRotMtx(nw4r::math::MTX34* out) {
 
     f32 angle;
     ml::CVec3 axis;
-    if (mAct->EffectActNw4rCheckRange()) {
+    if (mAct->isScaled()) {
         ml::CMat34 mat;
         removeScale(mMtx, mat);
         mat.getRotAxis(axis, &angle);

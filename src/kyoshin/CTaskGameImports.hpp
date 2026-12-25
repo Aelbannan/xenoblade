@@ -108,7 +108,6 @@ extern u8 gMoveHookFlag;
 
 
 
-extern "C" void EffCtl_StoreFlagAndParams(int a, int b);
 // Battle/script-time gate (flat retail name; stub body in
 // CTaskREvtSequence.cpp): retail CTaskGame::updateStream ORs its result with
 // isSceneLoading and forwards the boolean to the CRI active-setter.

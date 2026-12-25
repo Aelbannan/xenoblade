@@ -19,7 +19,7 @@ struct EffObjFlags {
     u16 mEmitType:1;  // 0x0800 emitter type 0x10..0x14 (direct-priority path)
     u16 mBit10:1;     // 0x0400
     u16 mSelect:2;    // 0x0300 blob +0x08
-    u16 mBlob0E:1;    // 0x0080 blob +0x0e
+    u16 mOnTop:1;    // 0x0080 blob +0x0e
     u16 mBlob0F:1;    // 0x0040 blob +0x0f
     u16 mTypeSet:1;   // 0x0020 type 4..7 / 0xc
     u16 mLow:5;
@@ -141,8 +141,8 @@ struct CEffectObj {
     s32 GetBlendMode() const;
 
     s32 Obj_Construct(ScheduleEntry* entries, const CItemEntry* data, CSchedule* sched, s32 parent, u8 timerSlot);
-    void EffRender_PassNoHide();
-    void EffRender_PassHideSet();
+    void EffRender_PassInScene();
+    void EffRender_PassOnTop();
     s32 EffSys_RebindSceneLinks(u32 force, EffectScene* node);
     // Lifecycle / render passes (code_804C8718).
     void clear();

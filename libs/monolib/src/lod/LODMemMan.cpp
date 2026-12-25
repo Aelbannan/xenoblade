@@ -7,7 +7,7 @@
 #include "libs/monolib/src/lod/CLODCacheManagerS.hpp"
 #include "libs/monolib/src/lod/code_80468434.hpp"
 #include "monolib/lod/code_804645CC.hpp"
-#include "monolib/coli/code_804B59C8.hpp"   // OSSetGQR5
+#include "monolib/coli/code_804B59C8.hpp"   // OSSetGQR5, Coli_GetWorkArea
 #include "monolib/scn/code_804BD8E8.hpp"
 #include "monolib/core/CView.hpp"           // CView::getCurrentView
 #include "nw4r/g3d/g3d_obj.h"               // nw4r::g3d::G3dObj::Destroy
@@ -47,8 +47,6 @@ using LOD::LODG3dSlot;
 u32 sLodLinkSentinel[2] = {0x0000FFFF, 0x00000000};
 // name-guess: frames an LODAnimDesc element takes to fade in and out
 f32 sLodScaleDivisor = 90.0f;
-
-extern "C" u32* Coli_GetBitTable_5A68();   // coli/code_804B59C8.cpp
 
 LOD::LODManager::LODManager() : mResFile(0) {
     resetFrameFields();
@@ -177,7 +175,7 @@ void LOD::LODManager::rebuildFromSharedBuffer(LODFileHeader* file) {
         if (e->mFlags & 8) {
             if (mColiRecords[e->mColiIndex].mFlags & 3) {
                 CScnColiHandle* p = getScnHandle();
-                rec->mMoverEntry = p->getMoverEntry(e->mId);
+                rec->mMoverEntry = p->findMover(e->mId);
             }
         }
         rec->mNextActive = (u16)sLodLinkSentinel[0];
@@ -459,7 +457,7 @@ void LOD::LODManager::updateLodLayersForView(const nw4r::math::MTX34* viewMtx, f
     }
 
     mBoxes = mFile->getData<LODBoxElem>(file->mBoxOffset);
-    mSeenBits = Coli_GetBitTable_5A68();
+    mSeenBits = Coli_GetWorkArea();
     memset(mSeenBits, 0, ((mElemCount >> 5) + 1) * sizeof(u32));
     memset(mTypeChains, 0, file->mTypeCount * (6 * sizeof(LODElem*)));
     mHeadClr[0] = mHeadClr[1] = mHeadClr[2] = 0;
@@ -649,9 +647,8 @@ void LOD::LODManager::setLodScaleAndRefresh(float scale) {
     LODFileHeader* file = mFile;
     u32 i = 0;
     while (i < file->mElemCount) {
-        if ((p48->mFlags & 8) &&
-            (mColiRecords[p48->mColiIndex].mFlags & 3) != 0) {
-            p20->mMoverEntry = getScnHandle()->getMoverEntry(p48->mId);
+        if ((p48->mFlags & 8) && (mColiRecords[p48->mColiIndex].mFlags & 3) != 0) {
+            p20->mMoverEntry = getScnHandle()->findMover(p48->mId);
         }
         i++;
         p20++;
@@ -1331,14 +1328,13 @@ void LOD::LODManager::refreshPaletteBinding() {
         u32* names = group->mNameOffsets;
         CScnItemModelNw4r* model = dynamic_cast<CScnItemModelNw4r*>(node->mItem);
         if (model == NULL) break;
-        nw4r::g3d::ResMdl mdl(model->field_0x146C);
+        nw4r::g3d::ResMdl mdl(model->mResMdl);
         int numEntries = mdl.GetResTexPlttInfoOffsetFromTexNameNumEntries();
         int count = group->mCount;
         for (int i = 0; i < count; i++) {
             const char* name = (const char*)group + names[i];
             for (int j = 0; j < numEntries; j++) {
-                nw4r::g3d::ResTexPlttInfoOffset offset =
-                    mdl.GetResTexPlttInfoOffsetFromTexName((u32)j);
+                nw4r::g3d::ResTexPlttInfoOffset offset = mdl.GetResTexPlttInfoOffsetFromTexName((u32)j);
                 mTexPlttInfos[i] = offset.GetResTexPlttInfo(0);
                 if (strcmp(mTexPlttInfos[i].GetName(), name) == 0) break;
             }
@@ -1585,24 +1581,23 @@ void LOD::LODManager::updateElementAnim(LODElem* elem) {
                 if (rec->mFlags & 2) {
                     if (ColiLodLookupRecordBin(rec) != 0) {
                         CScnColiHandle* p = getScnHandle();
-                        p->clrSeenBit(desc->mId);
+                        p->enableVolume(desc->mId);
                     } else {
                         CScnColiHandle* p = getScnHandle();
-                        p->setSeenBit(desc->mId);
+                        p->disableVolume(desc->mId);
                     }
                 }
                 if (rec->mFlags & 1) {
-                    LOD::LODObjectDraw::submitLodBillMtx(
-                        rec->mTypeIndex, desc, elem->mMoverEntry);
+                    LOD::LODObjectDraw::submitLodBillMtx(rec->mTypeIndex, desc, elem->mMoverEntry);
                     if (changed) {
                         CScnColiHandle* p = getScnHandle();
-                        p->clearOutFlag(elem->mMoverEntry);
+                        p->clearMoverMoved(elem->mMoverEntry);
                     }
                 }
             } else {
                 if (rec->mFlags & 1) {
                     CScnColiHandle* p = getScnHandle();
-                    p->clearOutFlag(elem->mMoverEntry);
+                    p->clearMoverMoved(elem->mMoverEntry);
                 }
             }
         } else {
@@ -1658,20 +1653,17 @@ void LOD::LODManager::updateAnimElements() {
                 s32 idx = 0xff;
                 LODElem* elem = &mElems[*group];
                 if (out->getTime() >= desc->mPeriod - sLodScaleDivisor) {
-                    idx = (s32)(scale *
-                                (255.0f * (desc->mPeriod - out->getTime())));
+                    idx = (s32)(scale * (255.0f * (desc->mPeriod - out->getTime())));
                 } else if (out->getTime() <= sLodScaleDivisor) {
                     idx = (s32)(scale * (255.0f * out->getTime()));
                 }
                 elem->mAlpha = (s16)idx;
             }
             if (d48->mFlags & 0x40) {
-                nw4r::math::VEC3Scale(&tmp, (const nw4r::math::VEC3*)ps,
-                                      f3 * out->getTime());
+                nw4r::math::VEC3Scale(&tmp, (const nw4r::math::VEC3*)ps, f3 * out->getTime());
                 ps += 0xc;
             } else {
-                nw4r::math::VEC3Scale(&tmp, &desc->mMoveDir,
-                                      f3 * out->getTime());
+                nw4r::math::VEC3Scale(&tmp, &desc->mMoveDir, f3 * out->getTime());
             }
             out->mPos = ml::CVec3(d48->mPos.x + tmp.x, d48->mPos.y + tmp.y, d48->mPos.z + tmp.z);
             out->mAngle = f2 * out->getTime() * 360.0f * out->getSpeed();
@@ -1691,10 +1683,10 @@ void LOD::LODManager::bindLodChildren(const nw4r::math::MTX34* viewMtx) {
     for (int g = 0; g < 3; g++) {
         sLodAttnFnTable[g] = 2;
         CLight* d = env.mSlotPtrs[g + 1];
-        s32 count = env.mSlotCounts[g + 1];
+        s32 count = env.mSlotMax[g + 1];
         int seen = 0;
         for (int i = 0; i < count; i++, d++) {
-            if (d->unk30.test(0x10000)) {
+            if (d->isEnabled()) {
                 mG3dMgr.registerChildSlot(d, mtx, g);
                 seen++;
             }
@@ -1788,8 +1780,7 @@ s32 LOD::LODG3dMgr::acquireResFileSlot(LOD::LODMemMan* pool, s32 id, s32* out) {
                 mChildren[j].mId = (s16)id;
                 mChildren[j].mBlock = block;
                 mChildren[j].mFlags |= 1;
-                mChildren[j].mResFile =
-                    nw4r::g3d::ResFile(block->getData<void>(block->mTexFileOffset));
+                mChildren[j].mResFile = nw4r::g3d::ResFile(block->getData<void>(block->mTexFileOffset));
                 mChildren[j].mResFile.Init();
                 break;
             }
@@ -1925,8 +1916,8 @@ void LOD::LODG3dMgr::resetLightColor() {
 void LOD::LODG3dMgr::registerChildSlot(CLight* light, const Mtx mtx, int index) {
     if (mChildLights[index].mSlotCount >= 8) return;
     LODChildLight* p = &mChildLights[index];
-    const int& type = light->unk34;
-    if (type == 3 || type == 4) {
+    const int& type = light->mType;
+    if (type == CLight::TYPE_POINT || type == CLight::TYPE_SPOT) {
         sLodAttnFnTable[index] = 1;
     } else {
         p->mUsedMask |= 1 << p->mSlotCount;

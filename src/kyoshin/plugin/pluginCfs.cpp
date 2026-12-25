@@ -599,11 +599,11 @@ int setMapDispID(VMThread* pThread) {
     if (gm) {
         if (show) {
             if (model) CTaskLOD::showLOD(dispId);
-            if (scene) { getScnHandle()->clrSeenBit(dispId); }
+            if (scene) { getScnHandle()->enableVolume(dispId); }
             if (effect) gm->mMpf.forwardMpfCallB(dispId);
         } else {
             if (model) CTaskLOD::hideLOD(dispId);
-            if (scene) { getScnHandle()->setSeenBit(dispId); }
+            if (scene) { getScnHandle()->disableVolume(dispId); }
             if (effect) gm->mMpf.forwardMpfCallC(dispId);
         }
     }
@@ -1532,7 +1532,7 @@ int isPal(VMThread* vmThread) {
 int setIgnorePal(VMThread* vmThread) {
     VMArg* arg = vmArgPtrGet(vmThread, 1);
     int val = vmArgBoolGet(2, arg);
-    gmScene->setPalFixFlag(val != 0);
+    gmScene->setPalFixed(val != 0);
     return 0;
 }
 

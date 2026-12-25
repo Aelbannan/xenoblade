@@ -83,9 +83,7 @@ public:
 };
 
 // Global exception bookkeeping, defined in CException.cpp.
-extern "C" {
 extern CException* spExceptionInstance;
 extern u32 sExceptionCount;
 extern s32 sExceptionState;
 extern IException* sRegisteredExceptions[16];
-}

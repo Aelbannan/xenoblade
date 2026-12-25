@@ -31,10 +31,10 @@ CETrailLight::CETrailLight(CScn* scene) {
     if (this->m_light == nullptr) {
         return;
     }
-    this->m_light->setAttnMode(3);
+    this->m_light->setType(CLight::TYPE_POINT);
     CLight* light = this->m_light;
-    light->unk30.reset(0xF);
-    light->unk30.set(0xF);
+    light->mFlags.reset(CLight::FLAG_SLOTS);
+    light->mFlags.set(CLight::FLAG_SLOTS);
     this->m_light->setEnable(0);
 }
 
@@ -86,7 +86,7 @@ void CETrailLight::Drive(const ml::CVec3* pos, s32 mode, const ml::CCol4* color,
     this->m_light->setPos(pos);
     this->m_light->initDistAttn(refDist, refBright, (GXDistAttnFn)mode);
 
-    this->m_light->unk3C = 99999.0f;
+    this->m_light->mRange = 99999.0f;
     ml::CCol4 out(color->r * color->a, color->g * color->a, color->b * color->a, 1.0f);
     this->m_light->setColor(&out);
 }

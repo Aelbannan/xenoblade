@@ -881,7 +881,7 @@ cf::CfPartyInfo* cf::CPartsChangeMan::DispatchChangeRecord(CfPartsElem4C* elem, 
                     }
                     CfSpawnPose info(ml::CVec3(*ene->getPosVector()), ene->getRotY(),
                                      level, ene->GetField45C6(), scale,
-                                     ene->getColi()->GetExtent()->x + ene->getColi()->GetExtent()->x);
+                                     ene->getColi()->getBodySize()->x + ene->getColi()->getBodySize()->x);
                     if (static_cast<CfObjectMove&>(*ene).testKindBit27()) {
                         info.SetField2D(0);
                     }
@@ -1273,7 +1273,7 @@ void cf::CPartsChangeMan::RebuildPartyTable(f32 radius) {
                 }
                 ml::CVec3 out;
                 CfSpawnPose info(ml::CVec3(*ene->getPosVector()), ene->getRotY(),
-                                 level, ene->GetField45C6(), scale, ene->mColi.mExtent.x + ene->mColi.mExtent.x);
+                                 level, ene->GetField45C6(), scale, ene->mColi.mBodySize.x + ene->mColi.mBodySize.x);
                 if (ene->mKindFlags & 0x08000000) {
                     info.field_2D = 0;
                 }

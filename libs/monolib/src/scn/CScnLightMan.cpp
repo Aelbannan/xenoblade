@@ -1,5 +1,3 @@
-// Decompiled for monolib/src/scn/CScnLightMan
-
 #include <types.h>
 #include "libs/monolib/src/scn/CScnLightMan.hpp"
 #include "libs/monolib/src/scn/CScnItemLight.hpp"
@@ -15,7 +13,7 @@ CScnLightMan::CScnLightMan(CScn* scene) {
 
     mScene = scene;
     for (int i = 0; i < 1; i++) {
-        mLight = constructItemLightNw4r(mScene, i, this);
+        mLight = createItemLight(mScene, i, this);
     }
 
     CScnItemList* list = mScene->mItemPool->lookupSubPool(3);
@@ -30,16 +28,13 @@ CScnLightMan::CScnLightMan(CScn* scene) {
 
 CScnLightMan::~CScnLightMan() {}
 
-// Arms the selected light item: applies env's light rig, then sets the arm
-// flag (+0x121c) of the current light item.
-void CScnLightMan::armSelectedLight(CScnEnvLgtData* env) {
-    env->applyLightRig();
+void CScnLightMan::loadModelLights(CScnEnvLgtData* lights) {
+    lights->load();
     mLight->mDirty = 1;
 }
 
-// Selects the active light: if the current pool light is armed, deactivate
-// its param block (CLightEnv::upload) and clear the arm flag.
-void CScnLightMan::deactivateArmedLight() {
+// Loads the lights of the scene again after those of a model.
+void CScnLightMan::loadSceneLights() {
     CScnItemLight* light = mLight;
     if (light->mDirty) {
         light->mEnv.upload(0);
@@ -47,7 +42,6 @@ void CScnLightMan::deactivateArmedLight() {
     }
 }
 
-// Applies the selected light item (CScnItem::apply, vtable slot 0x14).
-void LightManInvokeLightV3(CScnLightMan* ths) {
-    ths->mLight->apply();
+void applyLightMan(CScnLightMan* lightMan) {
+    lightMan->mLight->apply();
 }

@@ -436,7 +436,7 @@ void CamEvtSolveAimPair(ml::CVec3& out1, ml::CVec3& out2, cf::CfObjectActor* a, 
         } else if (c1 == 2 && c2 == 2) {
             scale = b->getRotY();
         }
-        extentB = b->mColi.mExtent;
+        extentB = b->mColi.mBodySize;
     }
 
     ml::CVec3 p1(v1);
@@ -445,9 +445,9 @@ void CamEvtSolveAimPair(ml::CVec3& out1, ml::CVec3& out2, cf::CfObjectActor* a, 
 
     // Retail makes these adjusted offsets and drops them.
     if (c1 == 1) {
-        cfCamEventManagerPtr->adjustOffset(p1, a->mColi.mExtent);
+        cfCamEventManagerPtr->adjustOffset(p1, a->mColi.mBodySize);
     } else if (c2 == 1) {
-        cfCamEventManagerPtr->adjustOffset(p2, a->mColi.mExtent);
+        cfCamEventManagerPtr->adjustOffset(p2, a->mColi.mBodySize);
     } else if (c1 == 2) {
         cfCamEventManagerPtr->adjustOffset(p1, extentB);
     } else if (c2 == 2) {

@@ -2,6 +2,7 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/UnkClass_805764CC.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
+#include "monolib/effect/EffectRoot.hpp"
 #include "monolib/scn/CScnNw4r.hpp"
 #include "kyoshin/cf/CfNandManager.hpp"
 #include "kyoshin/CTaskGameImports.hpp"

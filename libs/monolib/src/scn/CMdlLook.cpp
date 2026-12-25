@@ -22,7 +22,7 @@ CMdlLook::~CMdlLook() {}
 
 // Looks up the spine and head nodes and derives their facing and rotation axes from the
 // bind pose.
-void CMdlLook::buildMatrices(CScnItemModelNw4r* model) {
+void CMdlLook::bindModel(CScnItemModelNw4r* model) {
     mTarget.set(0.0f, 0.0f, 0.0f);
     mHeadAngles.set(0.0f, 0.0f, 0.0f);
     mSpineAngles.set(0.0f, 0.0f, 0.0f);
@@ -30,10 +30,10 @@ void CMdlLook::buildMatrices(CScnItemModelNw4r* model) {
     mYawLimit = 80.0f * ml::deg2rad;
     mBlendRate = 0.1f;
 
-    nw4r::g3d::ResNode spine = nw4r::g3d::ResMdl(model->field_0x146C).GetResNode("JUspA");
+    nw4r::g3d::ResNode spine = nw4r::g3d::ResMdl(model->mResMdl).GetResNode("JUspA");
     if (spine.IsValid()) {
         mSpineNodeId = spine.GetID();
-        scnImN4AddFrameId(model, mSpineNodeId);
+        addModelCallbackNode(model, mSpineNodeId);
 
         nw4r::g3d::ChrAnmResult result;
         spine.CalcChrAnmResult(&result);
@@ -45,10 +45,10 @@ void CMdlLook::buildMatrices(CScnItemModelNw4r* model) {
         mSpineFacing.normalizeSub();
     }
 
-    nw4r::g3d::ResNode head = nw4r::g3d::ResMdl(model->field_0x146C).GetResNode("JUhead");
+    nw4r::g3d::ResNode head = nw4r::g3d::ResMdl(model->mResMdl).GetResNode("JUhead");
     if (head.IsValid()) {
         mHeadNodeId = head.GetID();
-        scnImN4AddFrameId(model, mHeadNodeId);
+        addModelCallbackNode(model, mHeadNodeId);
 
         // Collect the parents of the head up to the model's "move" node.
         u32 parents[12];
@@ -72,8 +72,7 @@ void CMdlLook::buildMatrices(CScnItemModelNw4r* model) {
             ml::CMat34 local;
             world.setUnit();
             for (int i = count - 1; i >= 0; i--) {
-                nw4r::g3d::ResNode parent =
-                    nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(parents[i]);
+                nw4r::g3d::ResNode parent = nw4r::g3d::ResMdl(model->mResMdl).GetResNode(parents[i]);
                 ml::CVec3 rot(ml::math::degToRad(parent.GetRotate().x),
                               ml::math::degToRad(parent.GetRotate().y),
                               ml::math::degToRad(parent.GetRotate().z));
@@ -107,32 +106,32 @@ void CMdlLook::setTarget(const ml::CVec3* vec) {
     mTarget = *vec;
 }
 
-void CMdlLook::setAngles(f32 pitch, f32 yaw) {
+void CMdlLook::setLimits(f32 pitch, f32 yaw) {
     mPitchLimit = pitch;
     mYawLimit = yaw;
 }
 
-void CMdlLook::syncSlots(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip) {
+void CMdlLook::applyNode(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip) {
     if (mSpineNodeId == nodeId) {
-        markFrame(model, nodeId, manip);
+        turnSpine(model, nodeId, manip);
     }
     if (mHeadNodeId == nodeId) {
-        aim(model, nodeId, manip);
+        turnHead(model, nodeId, manip);
     }
 }
 
 // Turns the spine node halfway toward the target.
-void CMdlLook::markFrame(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip) {
+void CMdlLook::turnSpine(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip) {
     ml::CMat34 world;
     manip->GetMtx(world);
 
-    if (model->getLeafDist7B0() * model->mParent->getFrameDelta()) {
+    if (model->getAnimSpeed() * model->mParent->getFrameDelta()) {
         f32 delta = model->mParent->getFrameDelta();
         if (delta > 1.0f) {
             delta = 1.0f;
         }
 
-        if (!model->flags7A8.test(1) || !model->flags7A8.test(2)) {
+        if (!model->mFlags2.test(SCN_MODEL2_LOOK_HEAD) || !model->mFlags2.test(SCN_MODEL2_LOOK_SPINE)) {
             // Not looking: return to the animated pose.
             if (mSpineAngles.isZero()) {
                 return;
@@ -147,8 +146,7 @@ void CMdlLook::markFrame(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxMa
             nw4r::math::VEC3TransformNormal(offset, world, mSpineFacing);
             ml::CMat34 mtx;
             world.invert(&mtx);
-            dir = mtx * ml::CVec3(mTarget.x + offset.x, world.m[1][3] + offset.y,
-                                  mTarget.z + offset.z);
+            dir = mtx * ml::CVec3(mTarget.x + offset.x, world.m[1][3] + offset.y, mTarget.z + offset.z);
             if (dir.isZero()) {
                 return;
             }
@@ -184,7 +182,7 @@ void CMdlLook::markFrame(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxMa
                 mBlendRate = 0.9f;
             }
         }
-    } else if (!model->flags7A8.test(1) || !model->flags7A8.test(2)) {
+    } else if (!model->mFlags2.test(SCN_MODEL2_LOOK_HEAD) || !model->mFlags2.test(SCN_MODEL2_LOOK_SPINE)) {
         if (mSpineAngles.isZero()) {
             return;
         }
@@ -203,17 +201,17 @@ void CMdlLook::markFrame(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxMa
 }
 
 // Turns the head node toward the target, one rotation axis at a time.
-void CMdlLook::aim(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip) {
+void CMdlLook::turnHead(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* manip) {
     ml::CMat34 world;
     manip->GetMtx(world);
 
-    if (model->getLeafDist7B0() * model->mParent->getFrameDelta()) {
+    if (model->getAnimSpeed() * model->mParent->getFrameDelta()) {
         f32 delta = model->mParent->getFrameDelta();
         if (delta > 1.0f) {
             delta = 1.0f;
         }
 
-        if (!model->flags7A8.test(1)) {
+        if (!model->mFlags2.test(SCN_MODEL2_LOOK_HEAD)) {
             // Not looking: return to the animated pose.
             if (mHeadAngles.isZero()) {
                 return;
@@ -239,8 +237,7 @@ void CMdlLook::aim(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* m
             bool rotated = false;
             for (int i = 0; i < 2; i++) {
                 // Project the direction onto the plane the axis turns in.
-                ml::CVec3 flat =
-                    dir - mHeadAxes[i] * mHeadAxes[i].dot(dir);
+                ml::CVec3 flat = dir - mHeadAxes[i] * mHeadAxes[i].dot(dir);
                 if (flat.isZero()) {
                     continue;
                 }
@@ -285,7 +282,7 @@ void CMdlLook::aim(CScnItemModel* model, u32 nodeId, nw4r::g3d::WorldMtxManip* m
                 mBlendRate = 0.9f;
             }
         }
-    } else if (!model->flags7A8.test(1)) {
+    } else if (!model->mFlags2.test(SCN_MODEL2_LOOK_HEAD)) {
         if (mHeadAngles.isZero()) {
             return;
         }

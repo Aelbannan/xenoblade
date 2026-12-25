@@ -151,7 +151,7 @@ void EffectNode::renderDispatch(CResEntry* res) {
         break;
     }
     case 0xc: {
-        setSwapMode(mSchedule->field_0x5c);
+        setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
@@ -160,7 +160,7 @@ void EffectNode::renderDispatch(CResEntry* res) {
         break;
     }
     case 5: {
-        setSwapMode(mSchedule->field_0x5c);
+        setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
@@ -169,7 +169,7 @@ void EffectNode::renderDispatch(CResEntry* res) {
         break;
     }
     case 6: {
-        setSwapMode(mSchedule->field_0x5c);
+        setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
@@ -178,7 +178,7 @@ void EffectNode::renderDispatch(CResEntry* res) {
         break;
     }
     case 4: {
-        setSwapMode(mSchedule->field_0x5c);
+        setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
@@ -187,7 +187,7 @@ void EffectNode::renderDispatch(CResEntry* res) {
         break;
     }
     case 7: {
-        setSwapMode(mSchedule->field_0x5c);
+        setSwapMode(mSchedule->mColorChannel);
         pushEffectFog(0);
         EffFxResetPlacerColors();
         for (EffectScene* node = EffFxFetchHeadNode(); node != 0; node = EffFxStepNextNode()) {
@@ -234,7 +234,7 @@ void EffectNode::EffFxPushPalettePass() {
         GXSetChanCtrl(GX_COLOR1A1, GX_ENABLE, GX_SRC_REG, GX_SRC_REG, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
         // Ambient light scaled by the colour item's factor.
         CScnVirtualLight* light = this->mSchedule->mScene->mVirtualLight;
-        ml::CCol4 amb = light->field_0xAC;
+        ml::CCol4 amb = light->mAmbient;
         CEffectObj* owner = this->mOwner;
         const u8* data = owner->mColorData;
         f32 factor = CSchedColorParams::getAmbientFactor(data);
@@ -252,7 +252,7 @@ void EffectNode::EffFxPushPalettePass() {
     case 2: GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR); break;
     case 3: GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_SRCCLR, GX_LO_CLEAR); break;
     }
-    setSwapMode(this->mSchedule->field_0x5c);
+    setSwapMode(this->mSchedule->mColorChannel);
     pushEffectFog(this->mOwner->getColorBlendMode() == 0 && !this->mOwner->isEmitType() && !this->mOwner->isBlob0F());
     EffFxResetPlacerColors();
 }
@@ -269,7 +269,7 @@ void EffectNode::EffFxPushPolyPass() {
         GXSetChanCtrl(GX_COLOR1A1, GX_ENABLE, GX_SRC_REG, GX_SRC_VTX, GX_LIGHT_NULL, GX_DF_CLAMP, GX_AF_NONE);
         // Ambient light scaled by the colour item's factor.
         CScnVirtualLight* light = this->mSchedule->mScene->mVirtualLight;
-        ml::CCol4 amb = light->field_0xAC;
+        ml::CCol4 amb = light->mAmbient;
         f32 factor = CSchedColorParams::getAmbientFactor(this->mOwner->mColorData);
         amb = amb * factor * 2.0f;
         amb.clamp(0.0f, 1.0f);
@@ -279,8 +279,7 @@ void EffectNode::EffFxPushPolyPass() {
     }
     GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x1e, GX_FALSE, 0x7d);
     GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, 0x21, GX_FALSE, 0x7d);
-    CScnItemCamera* m =
-        this->mSchedule->mScene->findCamera(-1);
+    CScnItemCamera* m = this->mSchedule->mScene->findCamera(-1);
     GXLoadPosMtxImm(m->mTransform.mLocalMatInv.mtx, 0);
     switch (this->mOwner->getColorBlendMode()) {
     case 0: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR); break;
@@ -288,7 +287,7 @@ void EffectNode::EffFxPushPolyPass() {
     case 2: GXSetBlendMode(GX_BM_SUBTRACT, GX_BL_ZERO, GX_BL_ZERO, GX_LO_CLEAR); break;
     case 3: GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_SRCCLR, GX_LO_CLEAR); break;
     }
-    setSwapMode(this->mSchedule->field_0x5c);
+    setSwapMode(this->mSchedule->mColorChannel);
     pushEffectFog(this->mOwner->getColorBlendMode() == 0 && !this->mOwner->isEmitType() && !this->mOwner->isBlob0F());
     EffFxResetPlacerColors();
 }

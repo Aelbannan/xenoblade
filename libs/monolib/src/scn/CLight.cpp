@@ -3,7 +3,6 @@
 
 using namespace ml;
 
-
 CLight::CLight(){
     mPos.x = 0.0f;
     mPos.y = 0.0f;
@@ -16,24 +15,22 @@ CLight::CLight(){
     mDir.y = 0.0f;
     mDir.z = 1.0f;
     mpLightObj = nullptr;
-    unk34 = 0;
+    mType = TYPE_NONE;
     mIntensity = 1.0f;
-    unk3C = 10000.0f;
-    unk30.set(0xF);
+    mRange = 10000.0f;
+    mFlags.set(FLAG_SLOTS);
 }
 
-// Copies light state from src into an existing CLight without disturbing its
-// vtable (offset 0) or its LightObj pointer (0x2C): plain fields first, then
-// the LightObj contents through operator=, then the trailing field.
-CLight* CLight::copy(const CLight* src) {
+// Everything but the pointer to the light object, whose contents are copied.
+CLight* CLight::copyFrom(const CLight* src) {
     mPos = src->mPos;
     mColor = src->mColor;
     mDir = src->mDir;
-    unk30 = src->unk30;
-    unk34 = src->unk34;
+    mFlags = src->mFlags;
+    mType = src->mType;
     mIntensity = src->mIntensity;
     *mpLightObj = *src->mpLightObj;
-    unk3C = src->unk3C;
+    mRange = src->mRange;
     return this;
 }
 
@@ -41,43 +38,42 @@ void CLight::setObj(nw4r::g3d::LightObj* obj) {
     mpLightObj = obj;
 }
 
-void CLight::setAttnMode(int mode) {
-    unk34 = mode;
+void CLight::setType(int type) {
+    mType = type;
     mpLightObj->Clear();
-    switch (unk34) {
-    case 1:
+    switch (mType) {
+    case TYPE_DIRECTIONAL:
         mpLightObj->InitLightAttnA(1.0f, 0.0f, 0.0f);
         mpLightObj->InitLightAttnK(1.0f, 0.0f, 0.0f);
         break;
-    case 3:
+    case TYPE_POINT:
         mpLightObj->InitLightAttnA(1.0f, 0.0f, 0.0f);
         break;
-    case 0:
+    case TYPE_NONE:
         mpLightObj->Disable();
-        unk30.reset(0x10000);
+        mFlags.reset(FLAG_ENABLED);
         break;
     default:
         break;
     }
 }
 
-// Set the light position, then forward it to the LightObj (tail call).
 void CLight::setPos(const ml::CVec3* pos) {
     mPos = *pos;
     mpLightObj->InitLightPos(mPos.x, mPos.y, mPos.z);
 }
 
-// A type 1 light has a position only: it is moved far away along the direction.
+// A directional light has a position only: it is moved far away along the direction.
 inline void CLight::updateDir() {
-    switch (unk34) {
-    case 1:
+    switch (mType) {
+    case TYPE_DIRECTIONAL:
         mPos = mDir * 1000000.0f;
         mpLightObj->InitLightPos(mPos.x, mPos.y, mPos.z);
         break;
-    case 2:
+    case TYPE_SPECULAR:
         mpLightObj->InitSpecularDir(mDir.x, mDir.y, mDir.z);
         break;
-    case 4:
+    case TYPE_SPOT:
         mpLightObj->InitLightDir(mDir.x, mDir.y, mDir.z);
         break;
     }
@@ -107,15 +103,13 @@ void CLight::setColor(const ml::CCol4* color) {
     mpLightObj->InitLightColor(getScaledColor(mIntensity));
 }
 
-// Toggles a light-enable flag (bit 16 of unk30) and propagates it
-// to the GX LightObj's enable bit (bit 2 of its internal flag).
 void CLight::setEnable(int enable) {
     if (enable)
-        unk30.set(0x10000);
+        mFlags.set(FLAG_ENABLED);
     else
-        unk30.reset(0x10000);
+        mFlags.reset(FLAG_ENABLED);
 
-    if (unk30.test(0x10000))
+    if (mFlags.test(FLAG_ENABLED))
         mpLightObj->Enable();
     else
         mpLightObj->Disable();
@@ -125,34 +119,31 @@ void CLight::initSpot(f32 cutoff, GXSpotFn spotFn) {
     mpLightObj->InitLightSpot(cutoff, spotFn);
 }
 
-// Stores a new light intensity and re-feeds the LightObj the scaled color.
 void CLight::scaleColor(f32 intensity) {
     mIntensity = intensity;
     mpLightObj->InitLightColor(getScaledColor(mIntensity));
 }
 
-// retail: lwz r3,0x2c(r3); b InitLightDistAttn__... (args pass through)
 void CLight::initDistAttn(f32 refDist, f32 refBright, GXDistAttnFn fn) {
     mpLightObj->InitLightDistAttn(refDist, refBright, fn);
 }
 
-// Fills a GX light object from the LightObj, transforming the light's
-// direction/position into the given view matrix by light type.
+// The light as seen through `mtx`.
 void CLight::initGXLight(GXLightObj* pOut, const Mtx mtx) {
     ml::CVec3 v;
     *pOut = *(GXLightObj*)*mpLightObj;
 
-    switch (unk34) {
-    case 4:
+    switch (mType) {
+    case TYPE_SPOT:
         nw4r::math::VEC3TransformNormal(v, (const nw4r::math::MTX34*)mtx, mDir);
         v.normalizeSub();
         GXInitLightDir(pOut, v.x, v.y, v.z);
-    case 1:
-    case 3:
+    case TYPE_DIRECTIONAL:
+    case TYPE_POINT:
         PSMTXMultVec(mtx, mPos, v);
         GXInitLightPos(pOut, v.x, v.y, v.z);
         break;
-    case 2:
+    case TYPE_SPECULAR:
         nw4r::math::VEC3TransformNormal(v, (const nw4r::math::MTX34*)mtx, mPos);
         v.normalizeSub();
         GXInitSpecularDir(pOut, v.x, v.y, v.z);

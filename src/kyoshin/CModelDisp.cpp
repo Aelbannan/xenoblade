@@ -107,7 +107,7 @@ void CModelDisp::driveFadeOut() {
         for (u8 i = 0; i < 3; i++) {
             CModelDispSub* sub = &mSubs[i];
             if (sub->mModel != NULL) {
-                sub->mModel->vfunc48(mDisplayAlpha);
+                sub->mModel->setTransparency(mDisplayAlpha);
             }
         }
     }
@@ -129,7 +129,7 @@ void CModelDisp::driveFadeIn() {
         CModelDispSub* sub = &mSubs[i];
         if (sub->mModel != NULL) {
             // vmethod at vtable +0x48 takes the current alpha
-            sub->mModel->vfunc48(mDisplayAlpha);
+            sub->mModel->setTransparency(mDisplayAlpha);
         }
     }
 }
@@ -222,7 +222,7 @@ void CModelDisp::updateSlots() {
         if (h->mModel == NULL && ok != false) {
             // Build: create the display model and rebind both anim slots.
             h->mModel = mScene->loadModel(modelData, -1, 1);
-            h->mModel->vfunc64(0);
+            h->mModel->setEyeState(0);
             u32 stateBits = actor->getResId(1);
             h->equipPtrs[1] = (stateBits >> 10) & 0x3FF;
             s16 idx2 = actor->getResEntryIndex();
@@ -288,7 +288,7 @@ void CModelDisp::updateSlots() {
                 h->animModelPtrs[0] =
                     mScene->loadModel((nw4r::g3d::ResFileData*)e3->mInfo->getResourceBase(e3, 0));
                 if (h->animModelPtrs[0] != NULL) {
-                    h->mModel->vfuncC4(
+                    h->mModel->linkToNamedNode(
                         h->animModelPtrs[0],
                         actor->getDefMountName(0), 0);
                 }
@@ -297,7 +297,7 @@ void CModelDisp::updateSlots() {
                 h->animModelPtrs[1] =
                     mScene->loadModel((nw4r::g3d::ResFileData*)e3->mInfo->getResourceBase(e3, 0));
                 if (h->animModelPtrs[1] != NULL) {
-                    h->mModel->vfuncC4(
+                    h->mModel->linkToNamedNode(
                         h->animModelPtrs[1],
                         actor->getDefMountName(1), 0);
                 }
@@ -320,11 +320,11 @@ void CModelDisp::updateSlots() {
             // Weapon-id-8 gate: announce via the actor's battle sub-object.
             if (actor->mDataIndex == 8 &&
                 cf::CfGameManager::getStoryProgress() >= 0x167) {
-                actor->mModel->vfunc28("core", 0);
+                actor->mModel->setNodeVisible("core", 0);
             }
             h->timer = 150;
-            h->mModel->vfunc48(mDisplayAlpha);
-            h->mModel->vfunc9C(3, 0);
+            h->mModel->setTransparency(mDisplayAlpha);
+            h->mModel->setFixedLight(3, 0);
             flushSlotAnims();
         } else if (h->mModel != NULL && ok == false) {
             teardownSlot(h);
@@ -334,7 +334,7 @@ void CModelDisp::updateSlots() {
 
 // CScnItemModel slot 0xC4 default: retail keeps this TU's copy (see
 // CScnItemModel.hpp).
-int CScnItemModel::vfuncC4(CScnItemModel* other, const char* name, const ml::CMat34* mtx) { return 0; }
+int CScnItemModel::linkToNamedNode(CScnItemModel* other, const char* name, const ml::CMat34* mtx) { return 0; }
 
 // Retail 0x801FCAC8: for each active slot, restart its chain buffer once
 // (guarded by the signed countdown at +0x550), then flush it via
@@ -366,15 +366,15 @@ void CModelDisp::rebindSlot(cf::CfObjectPc* actor, s32 idx, const char* name, s3
         // animModelPtrs[slotIdx] is the bound model for this slot.
         CModelDispSub* sub = &mSubs[idx];
         if (sub->animModelPtrs[slotIdx] != NULL) {
-            sub->mModel->vfuncC8(sub->animModelPtrs[slotIdx]);
-            sub->mModel->vfuncC4(sub->animModelPtrs[slotIdx], name, 0);
+            sub->mModel->unlinkFromNode(sub->animModelPtrs[slotIdx]);
+            sub->mModel->linkToNamedNode(sub->animModelPtrs[slotIdx], name, 0);
         }
     }
 }
 
 // CScnItemModel slot 0xC8 default: retail keeps this TU's copy (see
 // CScnItemModel.hpp).
-int CScnItemModel::vfuncC8(CScnItemModel* other) { return 0; }
+int CScnItemModel::unlinkFromNode(CScnItemModel* other) { return 0; }
 
 // Slot rebind scan (rebindSlot caller): finds the sub-object whose bound
 // model pointer matches param->mModel, enumerates the object list

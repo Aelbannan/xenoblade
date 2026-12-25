@@ -24,16 +24,11 @@
 #include "monolib/effect/CEffectObj.hpp"
 #include "monolib/effect/EffectRoot.hpp"
 #include "monolib/core/CSchedule.hpp"
+#include "monolib/effect/code_804DD754.hpp"
 
 void resolveEffectFog(void);
 
-extern "C" {
-
 void EffCtl_EmptyStub84(CScn* scene);
-
-void CEBuildSinCos(void);
-
-}
 void EffRender_SetupGX(void);
 void EffCtl_EmptyStub8C(void);
 
@@ -59,9 +54,7 @@ void EffectRoot::EffSys_Startup(u32 memAlloc, u32 size) {
     CERand::init();
     this->mFlags.mEnabled = 1;
     this->mFlags.mActive = 1;
-    this->allocHandle =
-        mtl::MemManager::create(mtl::MemManager::getHandleMEM1(), 0x60000,
-                                "CEffectHeap");
+    this->allocHandle = mtl::MemManager::create(mtl::MemManager::getHandleMEM1(), 0x60000, "CEffectHeap");
 }
 
 // EffSys_InitScene: when the 0x8000 flag is set, fold clz(noScene) into flag bit 10,
@@ -146,7 +139,7 @@ void EffectRoot::EffRender_PassFilteredA() {
     for (n = sEffectDrawList; n != 0; n = n->mNext) {
         if (n->mScreenCount == 0) continue;
         for (c = n->mNodes; c != 0; c = c->mNext) {
-            c->mObj->EffRender_PassNoHide();
+            c->mObj->EffRender_PassInScene();
         }
     }
     DbgPushPerspective(this->mProjMtx.mtx);
@@ -168,7 +161,7 @@ void EffectRoot::EffRender_PassSecond() {
     DbgPushPerspective(this->mProjMtx.mtx);
 }
 
-// Like EffRender_PassFilteredA, but calls EffRender_PassHideSet.
+// Like EffRender_PassFilteredA, but calls EffRender_PassOnTop.
 void EffectRoot::EffRender_PassFilteredB() {
     if (!this->mFlags.mReady) return;
     if (sEffectDrawList == 0) return;
@@ -179,7 +172,7 @@ void EffectRoot::EffRender_PassFilteredB() {
     for (n = sEffectDrawList; n != 0; n = n->mNext) {
         if (n->mScreenCount == 0) continue;
         for (c = n->mNodes; c != 0; c = c->mNext) {
-            c->mObj->EffRender_PassHideSet();
+            c->mObj->EffRender_PassOnTop();
         }
     }
     DbgPushPerspective(this->mProjMtx.mtx);

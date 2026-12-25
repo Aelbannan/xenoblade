@@ -1,6 +1,3 @@
-// Auto-scaffolded catalog TU for monolib/src/scn/CScnItemModel
-// Replace stubs with high-level C/C++ during decomp.
-
 #include <harness_catalog.h>
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemAnim.hpp"
@@ -12,78 +9,66 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
 
-float simGetTvFadeConst();
+float getFrameStep();
 
-// CScnItemModel::CScnItemModel: kind-1 scene item. Initialises the anim
-// sub-object at 0xC, the act-data floats at 0x2D8..0x318, the embedded light
-// env at 0x31C, the model fields, clears the embedded transform, then zeroes
-// both reference lists.
 CScnItemModel::CScnItemModel(CScn* pParent, nw4r::g3d::ResFileData* resData)
-    : CScnItem(pParent, 1), mBoundCenter(0.0f, 0.0f, 0.0f),
-      mBoundRadius(0.0f), mScale(1.0f, 1.0f, 1.0f),
-      mPos(0.0f, 0.0f, 0.0f), value7AC(0.0f), value7B0(1.0f),
-      field_0x7C4(0), field_0x7C8(0), mDeltaTrans(0.0f, 0.0f, 0.0f),
-      mDeltaRot(0.0f, 0.0f, 0.0f),
-      mResFileData(resData), value7E8(1), mPolyShadow(0), mCallbackCount(0), mListParent(0),
-      value858(-1.0f), field_85C(0), field_860(0) {
+    : CScnItem(pParent, 1), mBoundCenter(0.0f, 0.0f, 0.0f), mBoundRadius(0.0f), mScale(1.0f, 1.0f, 1.0f),
+      mPos(0.0f, 0.0f, 0.0f), mBaseRadius(0.0f), mAnimSpeed(1.0f), mCoupled(0), mOwner(0),
+      mDeltaTrans(0.0f, 0.0f, 0.0f), mDeltaRot(0.0f, 0.0f, 0.0f), mResFileData(resData), mDynamicsSteps(1),
+      mPolyShadow(0), mCallbackCount(0), mNodeOwner(0), mTransparency(-1.0f), mPoolFlags(0), mPoolUsed(0) {
     mTransform.clear();
     for (int i = 0; i < 4; i++) {
-        slots7B4[i] = 0;
+        mAttached[i] = 0;
     }
     for (int i = 0; i < 4; i++) {
-        slots834[i] = 0;
-        field_844[i] = 0;
+        mNodeLinked[i] = 0;
+        mNodeLinkMtx[i] = 0;
     }
 }
 
-// CScnItemModel::~CScnItemModel: the members destroy themselves (member824,
-// mEnvLight, mChrAnim).
 CScnItemModel::~CScnItemModel() {}
 
-// Sets or clears the 0x2000 flag on every model of the 0x7C4 chain.
-void CScnItemModel::setFlag2000Chain(u32 param) {
-    flags7A4.set(0x2000, param);
-    if (field_0x7C4 != 0) {
-        field_0x7C4->setFlag2000Chain(param);
+void CScnItemModel::setWholeFrames(u32 enable) {
+    mFlags.set(SCN_MODEL_WHOLE_FRAMES, enable);
+    if (mCoupled != 0) {
+        mCoupled->setWholeFrames(enable);
     }
 }
 
-// Sets or clears flag 1 on the whole model tree, second slot list included.
-void CScnItemModel::setFlag1Tree(u32 enable) {
-    flags7A4.set(1, enable);
+void CScnItemModel::setOwnLight(u32 enable) {
+    mFlags.set(SCN_MODEL_OWN_LIGHT, enable);
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots7B4[i];
+        CScnItemModel* item = mAttached[i];
         if (item != 0) {
-            item->setFlag1Tree(enable);
+            item->setOwnLight(enable);
         }
     }
-    if (field_0x7C4 != 0) {
-        field_0x7C4->setFlag1Tree(enable);
+    if (mCoupled != 0) {
+        mCoupled->setOwnLight(enable);
     }
     for (int j = 0; j < 4; j++) {
-        CScnItemModel* item = slots834[j];
+        CScnItemModel* item = mNodeLinked[j];
         if (item != 0) {
-            item->setFlag1Tree(enable);
+            item->setOwnLight(enable);
         }
     }
 }
 
-// Sets or clears the 0x1000000 flag on the whole model tree, second slot list included.
-void CScnItemModel::SetFlag1MTree(u32 enable) {
-    flags7A4.set(0x1000000, enable);
+void CScnItemModel::setLightUpdate(u32 enable) {
+    mFlags.set(SCN_MODEL_LIGHT_UPDATE, enable);
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = this->slots7B4[i];
+        CScnItemModel* item = mAttached[i];
         if (item != 0) {
-            item->SetFlag1MTree(enable);
+            item->setLightUpdate(enable);
         }
     }
-    if (this->field_0x7C4 != 0) {
-        this->field_0x7C4->SetFlag1MTree(enable);
+    if (mCoupled != 0) {
+        mCoupled->setLightUpdate(enable);
     }
     for (int j = 0; j < 4; j++) {
-        CScnItemModel* item = this->slots834[j];
+        CScnItemModel* item = mNodeLinked[j];
         if (item != 0) {
-            item->SetFlag1MTree(enable);
+            item->setLightUpdate(enable);
         }
     }
 }
@@ -92,9 +77,6 @@ void CScnItemModel::addCallback(IScnItemModelCallback* callback) {
     mCallbacks[mCallbackCount++] = callback;
 }
 
-// Removes the first mCallbacks element equal to `callback` by
-// shifting the tail down one slot and decrementing mCallbackCount. mCallbackCount is
-// read fresh inside the shift loop (retail reloads it each iteration).
 void CScnItemModel::removeCallback(IScnItemModelCallback* callback) {
     int count = mCallbackCount;
     for (int i = 0; i < count; i++) {
@@ -109,630 +91,565 @@ void CScnItemModel::removeCallback(IScnItemModelCallback* callback) {
     }
 }
 
-// Sets or clears the 0x80000 flag on the whole model tree.
-void CScnItemModel::markTree80000(u32 param) {
-    flags7A4.set(0x80000, param);
+void CScnItemModel::setDynamicsOff(u32 enable) {
+    mFlags.set(SCN_MODEL_DYNAMICS_OFF, enable);
     for (u32 i = 0; i < 4; i++) {
-        if (slots7B4[i] != 0) {
-            slots7B4[i]->markTree80000(param);
+        if (mAttached[i] != 0) {
+            mAttached[i]->setDynamicsOff(enable);
         }
     }
-    if (field_0x7C4 != 0) {
-        field_0x7C4->markTree80000(param);
+    if (mCoupled != 0) {
+        mCoupled->setDynamicsOff(enable);
     }
 }
 
-// Sets or clears the 0x100000 flag on the whole model tree.
-void CScnItemModel::markTree100000(u32 param) {
-    flags7A4.set(0x100000, param);
+void CScnItemModel::setDynamicsRestart(u32 enable) {
+    mFlags.set(SCN_MODEL_DYNAMICS_RESTART, enable);
     for (u32 i = 0; i < 4; i++) {
-        if (slots7B4[i] != 0) {
-            slots7B4[i]->markTree100000(param);
+        if (mAttached[i] != 0) {
+            mAttached[i]->setDynamicsRestart(enable);
         }
     }
-    if (field_0x7C4 != 0) {
-        field_0x7C4->markTree100000(param);
+    if (mCoupled != 0) {
+        mCoupled->setDynamicsRestart(enable);
     }
 }
 
-// simRemoveFromPool: remove `self` from every item in the pool owned by the
-// parent scene (mParent). Tail-calls the pool iterator.
-void CScnItemModel::vfuncCC() {
-    mParent->mItemPool->forEachClearNodeRefs(this);
+void CScnItemModel::releaseParts() {
+    mParent->mItemPool->clearModelRefs(this);
 }
 
-void CScnItemModel::vfunc84(u32 enable) {
-    flags7A4.set(0x200000, enable);
+void CScnItemModel::setHidden(u32 enable) {
+    mFlags.set(SCN_MODEL_HIDDEN, enable);
 }
 
-void CScnItemModel::vfunc80(u32 enable) {
-    flags7A8.set(0x100, enable);
+void CScnItemModel::setSuppressed(u32 enable) {
+    mFlags2.set(SCN_MODEL2_SUPPRESSED, enable);
 }
 
-void CScnItemModel::vfunc88(int enable) {
-    flags7A4.set(0x08000000, enable);
+void CScnItemModel::setHideWhenCulled(int enable) {
+    mFlags.set(SCN_MODEL_HIDE_WHEN_CULLED, enable);
 }
 
-void CScnItemModel::SetFlag2000000(u32 enable) {
-    flags7A4.set(0x02000000, enable);
+void CScnItemModel::setHiddenByCulling(u32 enable) {
+    mFlags.set(SCN_MODEL_HIDDEN_BY_CULLING, enable);
 }
 
-// The transform of the last model of the 0x7C4 chain.
-ml::CAttrTransform* CScnItemModel::getLeafActData() {
-    if (field_0x7C4 != 0) {
-        return field_0x7C4->getLeafActData();
+ml::CAttrTransform* CScnItemModel::getTransform() {
+    if (mCoupled != 0) {
+        return mCoupled->getTransform();
     }
     return &mTransform;
 }
 
-// Loads a model from data and links it into the first slot list.
 u32 CScnItemModel::attachModel(nw4r::g3d::ResFileData* data) {
     CScnItemModel* model = mParent->loadModel(data);
     if (model == 0) {
         return 0;
     }
-    vfuncAC(model);
-    model->markTree80000(1);
-    model->flags7A4.set(0x400000, flags7A4.mFlags & 0x400000);
-    model->vfunc64(4);
+    attach(model);
+    model->setDynamicsOff(1);
+    model->mFlags.set(SCN_MODEL_NO_OCCLUSION, mFlags.mFlags & SCN_MODEL_NO_OCCLUSION);
+    model->setEyeState(4);
     return 1;
 }
 
-// Loads a model from data and links it at 0x7C4, carrying this chain's state over.
+// The new model takes over the state of this one.
 u32 CScnItemModel::coupleModel(nw4r::g3d::ResFileData* data) {
-    if (field_0x7C4 != 0) {
+    if (mCoupled != 0) {
         return 1;
     }
     CScnItemModel* model = mParent->loadModel(data);
     if (model == 0) {
         return 0;
     }
-    model->setLeafDist7B0(getLeafDist7B0());
-    vfuncB0(model);
-    model->setLeafFlag4000(flags7A4.bit(14));
-    model->flags7A8.set(0x4, flags7A8.mFlags & 0x4);
-    model->markTree80000(1);
-    model->flags7A4.set(0x400000, flags7A4.mFlags & 0x400000);
-    model->vfunc64(4);
+    model->setAnimSpeed(getAnimSpeed());
+    couple(model);
+    model->setLeafFlag4000(mFlags.bit(14));
+    model->mFlags2.set(SCN_MODEL2_PARTS_FULL_SPEED, mFlags2.mFlags & SCN_MODEL2_PARTS_FULL_SPEED);
+    model->setDynamicsOff(1);
+    model->mFlags.set(SCN_MODEL_NO_OCCLUSION, mFlags.mFlags & SCN_MODEL_NO_OCCLUSION);
+    model->setEyeState(4);
     return 1;
 }
 
-// Changes flag 2 on the whole model tree, notifying each model it changes on.
-void CScnItemModel::setFlag2OnTree(u32 param) {
-    if (param ^ getFlag2()) {
-        flags7A4.set(0x2, param);
-        vfuncA4(1);
+void CScnItemModel::setVisible(u32 enable) {
+    if (enable ^ isVisible()) {
+        mFlags.set(SCN_MODEL_VISIBLE, enable);
+        updateNodeVisibility(1);
         for (u32 i = 0; i < 4; i++) {
-            CScnItemModel* item = slots7B4[i];
+            CScnItemModel* item = mAttached[i];
             if (item != 0) {
-                item->setFlag2OnTree(param);
+                item->setVisible(enable);
             }
         }
-        if (field_0x7C4 != 0) {
-            field_0x7C4->setFlag2OnTree(param);
+        if (mCoupled != 0) {
+            mCoupled->setVisible(enable);
         }
         for (u32 i = 0; i < 4; i++) {
-            CScnItemModel* item = slots834[i];
+            CScnItemModel* item = mNodeLinked[i];
             if (item != 0) {
-                item->setFlag2OnTree(param);
+                item->setVisible(enable);
             }
         }
     }
 }
 
-// Binds chr animation `index` to the last model of the 0x7C4 chain. Flag 0x200 records
-// that this gave a model its first animation.
-u32 CScnItemModel::bindChrAnim(CScnItemAnim* resFile,
-                             int index, u16 c, s32 f, bool g, u32 h) {
-    if ((int)resFile->mResFile.GetResAnmChrNumEntries() <= index || index < 0) {
+u32 CScnItemModel::playChrAnim(CScnItemAnim* anim, int index, u16 blendFrames, s32 movesModel, bool withSub,
+                               u32 startFrame) {
+    if ((int)anim->mResFile.GetResAnmChrNumEntries() <= index || index < 0) {
         return 0;
     }
     u32 result;
-    if (field_0x7C4 != 0) {
-        result = field_0x7C4->bindChrAnim(resFile, index, c, f, g, h);
+    if (mCoupled != 0) {
+        result = mCoupled->playChrAnim(anim, index, blendFrames, movesModel, withSub, startFrame);
     } else {
-        bool hadAnim = QueryLeafAnim();
-        result = mChrAnim.BindChrAnmPack(resFile, index, c, f, g, h);
-        flags7A4.set(0x200, hadAnim == 0 && QueryLeafAnim());
+        bool hadAnim = isAnimPlaying();
+        result = mChrAnim.playAnim(anim, index, blendFrames, movesModel, withSub, startFrame);
+        mFlags.set(SCN_MODEL_FIRST_ANIM, hadAnim == 0 && isAnimPlaying());
     }
-    flags7A4.set(0x80);
+    mFlags.set(SCN_MODEL_ANIM_STARTED);
     return result;
 }
 
-// Crossfades the last model of the 0x7C4 chain to chr animation `index`.
-u32 CScnItemModel::bindChrAnimChain(CScnItemAnim* resFile,
-                             int index, u16 c, s32 f) {
-    if ((int)resFile->mResFile.GetResAnmChrNumEntries() <= index) {
+u32 CScnItemModel::crossfadeChrAnim(CScnItemAnim* anim, int index, u16 frames, s32 startFrame) {
+    if ((int)anim->mResFile.GetResAnmChrNumEntries() <= index) {
         return 0;
     }
-    if (field_0x7C4 != 0) {
-        return field_0x7C4->bindChrAnimChain(resFile, index, c, f);
+    if (mCoupled != 0) {
+        return mCoupled->crossfadeChrAnim(anim, index, frames, startFrame);
     }
-    return mChrAnim.CrossfadeStep(resFile, index, c, f);
+    return mChrAnim.crossfadeAnim(anim, index, frames, startFrame);
 }
 
-// Whether the leaf model, reached through 0x7C4 first and then 0x7C8, plays an animation.
-bool CScnItemModel::QueryLeafAnim() const {
-    if (field_0x7C4 != 0) {
-        return field_0x7C4->QueryLeafAnim();
+// Asks the model that drives this one: the coupled one, else the owner.
+bool CScnItemModel::isAnimPlaying() const {
+    if (mCoupled != 0) {
+        return mCoupled->isAnimPlaying();
     }
-    if (field_0x7C8 != 0) {
-        return field_0x7C8->QueryLeafAnim();
+    if (mOwner != 0) {
+        return mOwner->isAnimPlaying();
     }
-    return mChrAnim.HasChild1Node();
+    return mChrAnim.isMainPlaying();
 }
 
-// Flag 0x200 of the leaf model, reached through 0x7C4 first and then 0x7C8.
-u32 CScnItemModel::GetLeafFlagBit9() {
-    if (field_0x7C4 != 0) {
-        return field_0x7C4->GetLeafFlagBit9();
+u32 CScnItemModel::isFirstAnimSet() {
+    if (mCoupled != 0) {
+        return mCoupled->isFirstAnimSet();
     }
-    if (field_0x7C8 != 0) {
-        return field_0x7C8->GetLeafFlagBit9();
+    if (mOwner != 0) {
+        return mOwner->isFirstAnimSet();
     }
-    return flags7A4.bit(9);
+    return mFlags.bit(9);
 }
 
-void CScnItemModel::resetAnimAtC(const char* name) { mChrAnim.SetNodeIdByName(name); }
+void CScnItemModel::setSubAnimNode(const char* name) { mChrAnim.setSubNode(name); }
 
-// simSyncBuf824Flags: update the flags of every element in the 0x824 buffer
-// holder, then notify via the 1-arg virtual at vtable 0xA4. When `param`
-// is zero every element's 0x4 flag is set; otherwise each element's 0x4
-// flag is synced to its 0x2 flag. Returns 0 when the model's 0x2 flag is
-// clear; otherwise 1 (or the model's 0x4 flag bit for the sync path). The
-// loop condition re-reads the buffer base/count every iteration (retail
-// shape - MWCC cannot hoist them past the store through the loaded
-// pointer).
-int CScnItemModel::SyncBuf824Flags(u32 param) {
-    if (!this->flags7A4.test(0x2)) {
+int CScnItemModel::setBloomNodesOnly(u32 enable) {
+    if (!mFlags.test(SCN_MODEL_VISIBLE)) {
         return 0;
     }
-    if (param == 0) {
+    if (enable == 0) {
         CScnItemModelNode* p = mNodes.begin();
         while (p != mNodes.end()) {
-            p->flags.set(0x4);
+            p->flags.set(CScnItemModelNode::NODE_BLOOM_PASS);
             p++;
         }
-        this->vfuncA4(1);
+        updateNodeVisibility(1);
         return 1;
     }
     {
         CScnItemModelNode* p = mNodes.begin();
         while (p != mNodes.end()) {
-            if (p->flags.test(0x2)) {
-                p->flags.set(0x4);
+            if (p->flags.test(CScnItemModelNode::NODE_BLOOM)) {
+                p->flags.set(CScnItemModelNode::NODE_BLOOM_PASS);
             } else {
-                p->flags.reset(0x4);
+                p->flags.reset(CScnItemModelNode::NODE_BLOOM_PASS);
             }
             p++;
         }
-        this->vfuncA4(this->flags7A4.bit(2));
-        return this->flags7A4.bit(2);
+        updateNodeVisibility(mFlags.bit(2));
+        return mFlags.bit(2);
     }
 }
 
-// simSetAndPropRate: store the float at 0x858, then propagate it via the
-// 1-arg float virtual (vtable 0x48) to every live model in the 4-slot
-// reference list (0x7B4), the linked model at 0x7C4, then the second
-// 4-slot list (0x834).
-void CScnItemModel::vfunc48(float param) {
-    value858 = param;
+void CScnItemModel::setTransparency(float transparency) {
+    mTransparency = transparency;
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots7B4[i];
+        CScnItemModel* item = mAttached[i];
         if (item != 0) {
-            item->vfunc48(param);
+            item->setTransparency(transparency);
         }
     }
-    if (field_0x7C4 != 0) {
-        field_0x7C4->vfunc48(param);
+    if (mCoupled != 0) {
+        mCoupled->setTransparency(transparency);
     }
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots834[i];
+        CScnItemModel* item = mNodeLinked[i];
         if (item != 0) {
-            item->vfunc48(param);
+            item->setTransparency(transparency);
         }
     }
 }
 
-float CScnItemModel::vfunc4C() { return value858; }
+float CScnItemModel::getTransparency() { return mTransparency; }
 
-void CScnItemModel::vfuncB4(u32 param) {
+void CScnItemModel::setMonochrome(u32 enable) {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots7B4[i];
+        CScnItemModel* item = mAttached[i];
         if (item != 0) {
-            item->vfuncB4(param);
+            item->setMonochrome(enable);
         }
     }
-    if (field_0x7C4 != 0) {
-        field_0x7C4->vfuncB4(param);
+    if (mCoupled != 0) {
+        mCoupled->setMonochrome(enable);
     }
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots834[i];
+        CScnItemModel* item = mNodeLinked[i];
         if (item != 0) {
-            item->vfuncB4(param);
+            item->setMonochrome(enable);
         }
     }
 }
 
-// simNotifyVfunc8C: same triple-list traversal as simNotifyVfuncB4, calling the
-// 1-arg virtual at vtable 0x8C.
-void CScnItemModel::vfunc8C(const f32* rgb) {
+void CScnItemModel::setAmbient(const f32* rgb) {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots7B4[i];
+        CScnItemModel* item = mAttached[i];
         if (item != 0) {
-            item->vfunc8C(rgb);
+            item->setAmbient(rgb);
         }
     }
-    if (field_0x7C4 != 0) {
-        field_0x7C4->vfunc8C(rgb);
+    if (mCoupled != 0) {
+        mCoupled->setAmbient(rgb);
     }
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots834[i];
+        CScnItemModel* item = mNodeLinked[i];
         if (item != 0) {
-            item->vfunc8C(rgb);
+            item->setAmbient(rgb);
         }
     }
 }
 
-// simProbeModelVec: call the 2-arg query virtual (vtable 0x90) on every live
-// model in the 4-slot reference list (0x7B4), the linked model at 0x7C4,
-// then the second 4-slot list (0x834). Returns whether ANY call reported
-// handled - the accumulator is re-bool-ized after each call (retail shape:
-// `or` first, then the neg/or/srwi setnz).
-int CScnItemModel::vfunc90(const f32* rgb, s32 lightSet) {
+int CScnItemModel::setLightSetAmbient(const f32* rgb, s32 lightSet) {
     int result = 0;
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots7B4[i];
+        CScnItemModel* item = mAttached[i];
         if (item != 0) {
-            result = (result | item->vfunc90(rgb, lightSet)) != 0;
+            result = (result | item->setLightSetAmbient(rgb, lightSet)) != 0;
         }
     }
-    if (field_0x7C4 != 0) {
-        result = (result | field_0x7C4->vfunc90(rgb, lightSet)) != 0;
+    if (mCoupled != 0) {
+        result = (result | mCoupled->setLightSetAmbient(rgb, lightSet)) != 0;
     }
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots834[i];
+        CScnItemModel* item = mNodeLinked[i];
         if (item != 0) {
-            result = (result | item->vfunc90(rgb, lightSet)) != 0;
+            result = (result | item->setLightSetAmbient(rgb, lightSet)) != 0;
         }
     }
     return result;
 }
 
-// simNotifyVfunc94: same triple-list traversal as simNotifyVfuncB4, calling the
-// 1-arg virtual at vtable 0x94.
-void CScnItemModel::vfunc94(const ml::CVec3* color) {
+void CScnItemModel::setEnvAmbient(const ml::CVec3* color) {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots7B4[i];
+        CScnItemModel* item = mAttached[i];
         if (item != 0) {
-            item->vfunc94(color);
+            item->setEnvAmbient(color);
         }
     }
-    if (field_0x7C4 != 0) {
-        field_0x7C4->vfunc94(color);
+    if (mCoupled != 0) {
+        mCoupled->setEnvAmbient(color);
     }
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots834[i];
+        CScnItemModel* item = mNodeLinked[i];
         if (item != 0) {
-            item->vfunc94(color);
-        }
-    }
-}
-
-// simNotifyReadyTree: invoke the no-arg virtual (vtable 0x98) on every live model
-// in the 4-slot reference list (0x7B4), on the linked model at 0x7C4, then
-// on every live model in the second 4-slot list (0x834).
-void CScnItemModel::vfunc98() {
-    for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots7B4[i];
-        if (item != 0) {
-            item->vfunc98();
-        }
-    }
-    if (field_0x7C4 != 0) {
-        field_0x7C4->vfunc98();
-    }
-    for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots834[i];
-        if (item != 0) {
-            item->vfunc98();
+            item->setEnvAmbient(color);
         }
     }
 }
 
-// simNotifyVfunc9C: call the 2-arg virtual (vtable 0x9C) on every live model in
-// the 4-slot reference list (0x7B4), on the linked model at 0x7C4, then on
-// every live model in the second 4-slot list (0x834).
-void CScnItemModel::vfunc9C(u32 a, u32 b) {
+void CScnItemModel::restoreAmbient() {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots7B4[i];
+        CScnItemModel* item = mAttached[i];
         if (item != 0) {
-            item->vfunc9C(a, b);
+            item->restoreAmbient();
         }
     }
-    if (field_0x7C4 != 0) {
-        field_0x7C4->vfunc9C(a, b);
+    if (mCoupled != 0) {
+        mCoupled->restoreAmbient();
     }
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots834[i];
+        CScnItemModel* item = mNodeLinked[i];
         if (item != 0) {
-            item->vfunc9C(a, b);
+            item->restoreAmbient();
         }
     }
 }
 
-void CScnItemModel::setValue7E8(u32 val) { value7E8 = val; }
-
-void CScnItemModel::vfunc50(u32 param) {}
-
-void CScnItemModel::setFlags7A8_12(u32 a, u32 b) {
-    flags7A8.set(0x1, a);
-    flags7A8.set(0x2, b);
+void CScnItemModel::setFixedLight(u32 defaultMode, u32 keepState) {
+    for (u32 i = 0; i < 4; i++) {
+        CScnItemModel* item = mAttached[i];
+        if (item != 0) {
+            item->setFixedLight(defaultMode, keepState);
+        }
+    }
+    if (mCoupled != 0) {
+        mCoupled->setFixedLight(defaultMode, keepState);
+    }
+    for (u32 i = 0; i < 4; i++) {
+        CScnItemModel* item = mNodeLinked[i];
+        if (item != 0) {
+            item->setFixedLight(defaultMode, keepState);
+        }
+    }
 }
 
-void CScnItemModel::setLeafDist7B0(float value) {
-    if (field_0x7C4 != 0) {
-        field_0x7C4->setLeafDist7B0(value);
+void CScnItemModel::setDynamicsSteps(u32 steps) { mDynamicsSteps = steps; }
+
+void CScnItemModel::setShadowType(u32 type) {}
+
+void CScnItemModel::setLookParts(u32 head, u32 spine) {
+    mFlags2.set(SCN_MODEL2_LOOK_HEAD, head);
+    mFlags2.set(SCN_MODEL2_LOOK_SPINE, spine);
+}
+
+void CScnItemModel::setAnimSpeed(float speed) {
+    if (mCoupled != 0) {
+        mCoupled->setAnimSpeed(speed);
     } else {
-        value7B0 = value;
+        mAnimSpeed = speed;
     }
 }
 
-float CScnItemModel::getLeafDist7B0() {
-    if (field_0x7C4 != 0) {
-        return field_0x7C4->getLeafDist7B0();
+float CScnItemModel::getAnimSpeed() {
+    if (mCoupled != 0) {
+        return mCoupled->getAnimSpeed();
     }
-    return value7B0;
+    return mAnimSpeed;
 }
 
-float CScnItemModel::getLeafAnimDist() {
-    if (field_0x7C4 != 0) {
-        return field_0x7C4->getLeafAnimDist();
+float CScnItemModel::getAnimFrame() {
+    if (mCoupled != 0) {
+        return mCoupled->getAnimFrame();
     }
-    return mChrAnim.GetChild1V6();
+    return mChrAnim.getMainFrame();
 }
 
-// Sets flag 8 on every model of the chain whose frame differs from value, then moves the
-// last model to it.
-void CScnItemModel::refreshFlag8(float value) {
-    if (mChrAnim.GetChild1V6() != value) {
-        flags7A8.set(0x8);
+void CScnItemModel::setAnimFrame(float frame) {
+    if (mChrAnim.getMainFrame() != frame) {
+        mFlags2.set(SCN_MODEL2_FRAME_SET);
     }
-    if (field_0x7C4 != 0) {
-        field_0x7C4->refreshFlag8(value);
+    if (mCoupled != 0) {
+        mCoupled->setAnimFrame(frame);
     } else {
-        mChrAnim.CallChild1V5(value);
+        mChrAnim.setMainFrame(frame);
     }
 }
 
-float CScnItemModel::getLeafAnimDist2() {
-    if (field_0x7C4 != 0) {
-        return field_0x7C4->getLeafAnimDist2();
+float CScnItemModel::getAnimFrameNum() {
+    if (mCoupled != 0) {
+        return mCoupled->getAnimFrameNum();
     }
-    return mChrAnim.GetChild1Float();
+    return mChrAnim.getMainFrameNum();
 }
 
-float CScnItemModel::GetLeafAnimDist3() {
-    if (field_0x7C4 != 0) {
-        return field_0x7C4->GetLeafAnimDist3();
+float CScnItemModel::getSubAnimFrameNum() {
+    if (mCoupled != 0) {
+        return mCoupled->getSubAnimFrameNum();
     }
-    return mChrAnim.GetChild2Float();
+    return mChrAnim.getSubFrameNum();
 }
 
-f32 CScnItemModel::getLeafAnimDist4() {
-    if (field_0x7C4 != 0) {
-        return field_0x7C4->getLeafAnimDist4();
+f32 CScnItemModel::getSubAnimFrame() {
+    if (mCoupled != 0) {
+        return mCoupled->getSubAnimFrame();
     }
-    return mChrAnim.GetChild2V6();
+    return mChrAnim.getSubFrame();
 }
 
-u32 CScnItemModel::GetLeafAnimStatus() {
-    if (field_0x7C4 != 0) {
-        return field_0x7C4->GetLeafAnimStatus();
+u32 CScnItemModel::isAnimLooping() {
+    if (mCoupled != 0) {
+        return mCoupled->isAnimLooping();
     }
-    return mChrAnim.IsNodeFlagBit();
+    return mChrAnim.isMainLooping();
 }
 
-// Whether the first animation chain reaches its end this frame (playing forwards or backwards).
-bool CScnItemModel::refreshFadeDist() {
-    return (value7B0 >= 0.0f && getLeafAnimDist2() - simGetTvFadeConst() <= getLeafAnimDist()) ||
-           (value7B0 < 0.0f && 0.0f >= getLeafAnimDist());
+// Whether the main layer reaches the end of its animation this frame, forwards or backwards.
+bool CScnItemModel::isAnimAtEnd() {
+    return (mAnimSpeed >= 0.0f && getAnimFrameNum() - getFrameStep() <= getAnimFrame()) ||
+           (mAnimSpeed < 0.0f && 0.0f >= getAnimFrame());
 }
 
-// The same as refreshFadeDist for the second animation chain.
-bool CScnItemModel::refreshFadeDist2() {
-    return (value7B0 >= 0.0f && GetLeafAnimDist3() - simGetTvFadeConst() <= getLeafAnimDist4()) ||
-           (value7B0 < 0.0f && 0.0f >= getLeafAnimDist4());
+bool CScnItemModel::isSubAnimAtEnd() {
+    return (mAnimSpeed >= 0.0f && getSubAnimFrameNum() - getFrameStep() <= getSubAnimFrame()) ||
+           (mAnimSpeed < 0.0f && 0.0f >= getSubAnimFrame());
 }
 
-// Sets or clears the 0x4000 flag on the last model of the 0x7C4 chain.
-void CScnItemModel::setLeafFlag4000(u32 param) {
-    field_0x7C4 != 0 ? field_0x7C4->setLeafFlag4000(param) : flags7A4.set(0x4000, param);
+void CScnItemModel::setLeafFlag4000(u32 enable) {
+    mCoupled != 0 ? mCoupled->setLeafFlag4000(enable) : mFlags.set(0x4000, enable);
 }
 
-void CScnItemModel::setLeafAnimTag(CScnItemAnim* tag) {
-    field_0x7C4 != 0 ? field_0x7C4->setLeafAnimTag(tag) : mChrAnim.RefreshBlendTag(tag);
+void CScnItemModel::releaseChrAnim(CScnItemAnim* anim) {
+    mCoupled != 0 ? mCoupled->releaseChrAnim(anim) : mChrAnim.releaseItemAnim(anim);
 }
 
-void CScnItemModel::vfuncD4(CScnItemModel* parent) {
-    flags7A4.set(0x20);
-    field_0x7C8 = parent;
+void CScnItemModel::onAttached(CScnItemModel* owner) {
+    mFlags.set(SCN_MODEL_ATTACHED);
+    mOwner = owner;
 }
 
-void CScnItemModel::vfuncD8(CScnItemModel* node) {
-    flags7A4.set(0x100);
-    field_0x7C8 = node;
+void CScnItemModel::onCoupled(CScnItemModel* model) {
+    mFlags.set(SCN_MODEL_COUPLED);
+    mOwner = model;
 }
 
-// Copies the light environment to this model, or takes this model's own when param is null,
-// and passes it down the tree.
-void CScnItemModel::PropagateEnvLgt(CScnEnvLgtData* param) {
-    if (param != 0) {
-        mEnvLight = *param;
+// With a null light, the light of this model goes to the models it carries.
+void CScnItemModel::setEnvLight(CScnEnvLgtData* light) {
+    if (light != 0) {
+        mEnvLight = *light;
     } else {
-        param = &mEnvLight;
+        light = &mEnvLight;
     }
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = this->slots7B4[i];
+        CScnItemModel* item = mAttached[i];
         if (item != 0) {
-            item->PropagateEnvLgt(param);
+            item->setEnvLight(light);
         }
     }
-    if (this->field_0x7C4 != 0) {
-        this->field_0x7C4->PropagateEnvLgt(param);
+    if (mCoupled != 0) {
+        mCoupled->setEnvLight(light);
     }
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = this->slots834[i];
+        CScnItemModel* item = mNodeLinked[i];
         if (item != 0) {
-            item->PropagateEnvLgt(param);
+            item->setEnvLight(light);
         }
     }
 }
 
-// Links node into the first free slot. Returns 0 if it is linked already.
-int CScnItemModel::vfuncAC(CScnItemModel* node) {
+// Returns 0 when the model is attached already.
+int CScnItemModel::attach(CScnItemModel* model) {
     for (u32 i = 0; i < 4; i++) {
-        if (slots7B4[i] == node) return 0;
+        if (mAttached[i] == model) return 0;
     }
     for (u32 i = 0; i < 4; i++) {
-        if (slots7B4[i] == 0) {
-            slots7B4[i] = node;
-            node->vfuncD4(this);
+        if (mAttached[i] == 0) {
+            mAttached[i] = model;
+            model->onAttached(this);
             return 1;
         }
     }
     return 1;
 }
 
-// simLinkModel7C4: link `node` into self's field_0x7C4 slot (rejecting an
-// already-linked node), mark node's 0x800 flag, then notify via the vtable
-// method at 0xD8.
-int CScnItemModel::vfuncB0(CScnItemModel* node) {
-    if (field_0x7C4 == node) {
+int CScnItemModel::couple(CScnItemModel* model) {
+    if (mCoupled == model) {
         return 0;
     }
-    field_0x7C4 = node;
-    node->flags7A8.set(0x800);
-    vfuncD8(node);
+    mCoupled = model;
+    model->mFlags2.set(SCN_MODEL2_COUPLED_TO_OWNER);
+    onCoupled(model);
     return 1;
 }
 
-// Drops every reference to node from the slot list and 0x7C8.
-void CScnItemModel::ClearNodeRefs(CScnItemModel* node) {
-    // Constant-trip loop: MWCC fully unrolls it, hoisting the zero constant
-    // into one register and folding the last two slots onto a self+8 base.
-    // The final 0x7C8 check uses a not-equal early return (retail bnelr).
+void CScnItemModel::clearModelRefs(CScnItemModel* model) {
     for (int i = 0; i < 4; i++) {
-        if (this->slots7B4[i] == node) this->slots7B4[i] = 0;
+        if (mAttached[i] == model) mAttached[i] = 0;
     }
-    if (this->field_0x7C8 != node) return;
-    this->field_0x7C8 = 0;
+    if (mOwner != model) return;
+    mOwner = 0;
 }
 
-// simNotifyVfunc28: call the 2-arg virtual (vtable 0x28) on every live model in
-// the 4-slot reference list (0x7B4), then on the linked model at 0x7C4.
-void CScnItemModel::vfunc28(const char* a, u32 b) {
+void CScnItemModel::setNodeVisible(const char* name, u32 visible) {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots7B4[i];
+        CScnItemModel* item = mAttached[i];
         if (item != 0) {
-            item->vfunc28(a, b);
+            item->setNodeVisible(name, visible);
         }
     }
-    if (field_0x7C4 != 0) {
-        field_0x7C4->vfunc28(a, b);
+    if (mCoupled != 0) {
+        mCoupled->setNodeVisible(name, visible);
     }
 }
 
-// simProbeVfunc2C: call the 1-arg virtual (vtable 0x2C) on every live model in
-// the 4-slot reference list (0x7B4), then on the linked model at 0x7C4,
-// returning 1 as soon as any call reports handled (non-zero).
-int CScnItemModel::vfunc2C(const char* param) {
+int CScnItemModel::isNodeVisible(const char* name) {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots7B4[i];
+        CScnItemModel* item = mAttached[i];
         if (item != 0) {
-            if (item->vfunc2C(param)) {
+            if (item->isNodeVisible(name)) {
                 return 1;
             }
         }
     }
-    if (field_0x7C4 != 0) {
-        if (field_0x7C4->vfunc2C(param)) {
+    if (mCoupled != 0) {
+        if (mCoupled->isNodeVisible(name)) {
             return 1;
         }
     }
     return 0;
 }
 
-// simNotifyVfunc30: call the 2-arg virtual (vtable 0x30) on every live model in
-// the 4-slot reference list (0x7B4), then on the linked model at 0x7C4.
-void CScnItemModel::vfunc30(u32 a, u32 b) {
+void CScnItemModel::setNodeVisibleAt(u32 index, u32 visible) {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots7B4[i];
+        CScnItemModel* item = mAttached[i];
         if (item != 0) {
-            item->vfunc30(a, b);
+            item->setNodeVisibleAt(index, visible);
         }
     }
-    if (field_0x7C4 != 0) {
-        field_0x7C4->vfunc30(a, b);
+    if (mCoupled != 0) {
+        mCoupled->setNodeVisibleAt(index, visible);
     }
 }
 
-// simProbeVfunc34: call the 1-arg virtual (vtable 0x34) on every live model in
-// the 4-slot reference list (0x7B4), then on the linked model at 0x7C4,
-// returning 1 as soon as any call reports handled (non-zero).
-int CScnItemModel::vfunc34(u32 param) {
+int CScnItemModel::isNodeVisibleAt(u32 index) {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = slots7B4[i];
+        CScnItemModel* item = mAttached[i];
         if (item != 0) {
-            if (item->vfunc34(param)) {
+            if (item->isNodeVisibleAt(index)) {
                 return 1;
             }
         }
     }
-    if (field_0x7C4 != 0) {
-        if (field_0x7C4->vfunc34(param)) {
+    if (mCoupled != 0) {
+        if (mCoupled->isNodeVisibleAt(index)) {
             return 1;
         }
     }
     return 0;
 }
 
-// simRefreshActDist: refresh the sub-object's distance (0x2E8) from the
-// transform scale, seeding the sub-object with the TV-format constant (flag
-// bit 0 set) or the stored value7B0, then refresh the sub-object and the
-// embedded CAttrTransform at 0x1F8.
 void CScnItemModel::update() {
-    if (flags7A4.test(0x80000000)) {
-        mChrAnim.SetFloat178(0.0f);
-        flags7A4.reset(0x80000000u);
+    if (mFlags.test(SCN_MODEL_STOP_ONE_FRAME)) {
+        mChrAnim.setAnimSpeed(0.0f);
+        mFlags.reset(SCN_MODEL_STOP_ONE_FRAME);
     } else {
-        mChrAnim.SetFloat178(value7B0);
+        mChrAnim.setAnimSpeed(mAnimSpeed);
     }
-    mBoundRadius = value7AC * mScale.x;
-    mChrAnim.UpdateCrossfade();
+    mBoundRadius = mBaseRadius * mScale.x;
+    mChrAnim.updateAnims();
     mTransform.update();
 }
 
-// Holds the first animation chain on its last frame once it gets there.
-void CScnItemModel::vfuncD0() {
-    if (GetLeafAnimStatus() != 0) {
+// An animation that does not loop stays on its last frame.
+void CScnItemModel::lateUpdate() {
+    if (isAnimLooping() != 0) {
         return;
     }
-    f32 length = getLeafAnimDist2();
-    if (length >= 1.0f && getLeafAnimDist() >= length - 1.0f) {
-        refreshFlag8(length - 1.0f);
+    f32 length = getAnimFrameNum();
+    if (length >= 1.0f && getAnimFrame() >= length - 1.0f) {
+        setAnimFrame(length - 1.0f);
     }
 }
 
 CScnItemModel* CScnItemModel::create(CScn* scene, nw4r::g3d::ResFileData* data, s32 param, u32 enable, int index) {
-    return scnImN4BuildByIdx(scene, data, param, enable, index, 102);
+    return createScnItemModelNw4r(scene, data, param, enable, index, 102);
 }
 
 IEffectAct* CScnItemModel::createEffectAct(CScn* scene, nw4r::g3d::ResFileData* data, u32 param) {
-    return scnImN4CreateModel(scene, data, param);
+    return createEffectActNw4r(scene, data, param);
 }
 
-// simGetTvFadeConst: return the TV-format dependent float constant.
-float simGetTvFadeConst() {
+// Animation frames per video frame. (name-guess)
+float getFrameStep() {
     return CDeviceVI::isTvFormatPal() ? 1.5f : 1.0f;
 }

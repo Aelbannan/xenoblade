@@ -23,11 +23,10 @@ struct ScheduleList : IScheduleContainer {
     virtual void step(f32 dt);
     virtual void sweepAll();
     virtual void sweepMatched(CScn* scene);
-    virtual CSchedule* add(ScheduleEntry* entries, u8* p8, CResEntry* pc,
-                          u32 fa, u32 fb, CScn* scene);
+    virtual CSchedule* add(ScheduleEntry* entries, u8* p8, CResEntry* pc, u32 fa, u32 fb, CScn* scene);
     virtual void drop(CSchedule* item);
-    virtual void dropByField14(IEffectAct* act);
-    virtual void clearMatchTags(IEffectAct* act);
+    virtual void dropByAct(IEffectAct* act);
+    virtual void forgetAct(IEffectAct* act);
     virtual u32 tally();
     virtual void* ringHead();
 
@@ -38,11 +37,8 @@ typedef _reslist_node<CSchedule*> SLNode;
 
 typedef ScheduleList SLList;
 
-// ============================================================================
-// .sbss (8B): zero-init globals owned by this unit.
-// ============================================================================
-extern "C" SLList* sMainScheduleList = 0;
-extern "C" SLList* sAlternateScheduleList = 0;
+SLList* sMainScheduleList = 0;
+SLList* sAlternateScheduleList = 0;
 
 ScheduleList::ScheduleList() {
     mRes.reserve(slAllocHandle(), 0x200);
@@ -65,11 +61,7 @@ ScheduleList::~ScheduleList() {
     mRes.clear();
 }
 
-// ---------------------------------------------------------------------------
-// SchedList_StepAll: step every schedule (CSchedule::Update with a delta), then
-// remove-and-destroy any schedule whose flags select the removal path
-// (bit 10 set, bit 15 clear).
-// ---------------------------------------------------------------------------
+// Updates the schedules, then deletes those that have ended and want it.
 void ScheduleList::step(f32 dt) {
     SLNode* node;
     u32 count = 0;
@@ -97,7 +89,7 @@ void ScheduleList::step(f32 dt) {
             rnode = sentinel->mNext;
             while (rnode != sentinel && rnode != 0) {
                 item = rnode->mItem;
-                if (item->field_0x00.b10 && !item->field_0x00.b15) {
+                if (item->mFlags.mAutoDelete && !item->mFlags.mRunning) {
                     if (item != 0) {
                         delete item;
                         rnode->mItem = 0;
@@ -118,7 +110,6 @@ void ScheduleList::step(f32 dt) {
     }
 }
 
-// SchedList_SweepAll: ReleaseAllItems on each schedule, guarded by a non-empty list.
 void ScheduleList::sweepAll() {
     SLNode* node;
     u32 count = 0;
@@ -138,7 +129,7 @@ void ScheduleList::sweepAll() {
     }
 }
 
-// SchedList_SweepMatched: CSchedule::FeedTargetDist on each schedule bound to `scene`.
+// Adds the schedules of `scene` to the draw list.
 void ScheduleList::sweepMatched(CScn* scene) {
     SLNode* node;
     u32 count = 0;
@@ -185,7 +176,7 @@ CSchedule* ScheduleList::add(ScheduleEntry* entries, u8* p8, CResEntry* pc,
     return p;
 }
 
-// SchedList_DropItem: find node holding x, destroy x, unlink the node.
+// Deletes the schedule if it is in the list.
 void ScheduleList::drop(CSchedule* x) {
     SLNode* node;
     SLNode* sentinel;
@@ -208,9 +199,8 @@ void ScheduleList::drop(CSchedule* x) {
     }
 }
 
-// SchedList_DropByField14: remove first node whose item's field_0x14 matches x;
-// field_0x18 match clears instead.
-void ScheduleList::dropByField14(IEffectAct* act) {
+// Deletes the schedules attached to `act`; those that only aim at it forget it.
+void ScheduleList::dropByAct(IEffectAct* act) {
     SLNode* node;
     SLNode* cur;
     CSchedule* item;
@@ -220,7 +210,7 @@ void ScheduleList::dropByField14(IEffectAct* act) {
         cur = node;
         node = node->mNext;
         item = cur->mItem;
-        if (item->field_0x14 == act) {
+        if (item->mAct == act) {
             if (item != 0) {
                 delete item;
                 cur->mItem = 0;
@@ -232,14 +222,14 @@ void ScheduleList::dropByField14(IEffectAct* act) {
                 next->mPrev = prev;
                 cur->mNext = 0;
             }
-        } else if (item->field_0x18 == act) {
-            item->field_0x18 = NULL;
+        } else if (item->mTargetAct == act) {
+            item->mTargetAct = NULL;
         }
     }
 }
 
-// SchedList_ClearMatchTags: clear any schedule's field_0x14/field_0x18 that matches x.
-void ScheduleList::clearMatchTags(IEffectAct* act) {
+// The schedules forget `act`.
+void ScheduleList::forgetAct(IEffectAct* act) {
     SLNode* cur;
     SLNode* node;
     SLNode* sentinel;
@@ -250,15 +240,14 @@ void ScheduleList::clearMatchTags(IEffectAct* act) {
         cur = node;
         node = node->mNext;
         item = cur->mItem;
-        if (item->field_0x14 == act) {
-            item->field_0x14 = NULL;
-        } else if (item->field_0x18 == act) {
-            item->field_0x18 = NULL;
+        if (item->mAct == act) {
+            item->mAct = NULL;
+        } else if (item->mTargetAct == act) {
+            item->mTargetAct = NULL;
         }
     }
 }
 
-// SchedList_TallyItems: count the schedules in the ring (excludes the sentinel).
 u32 ScheduleList::tally() {
     SLNode* node;
     SLNode* sentinel;
@@ -272,7 +261,7 @@ u32 ScheduleList::tally() {
     return count;
 }
 
-// SchedList_RingHead: walk the sentinel ring back to its head.
+// Walks the whole ring, although the result is its start.
 void* ScheduleList::ringHead() {
     SLNode* head = mRes.mStartNodePtr;
     SLNode* cur = head->mNext;
@@ -282,10 +271,7 @@ void* ScheduleList::ringHead() {
     return head;
 }
 
-// ---------------------------------------------------------------------------
-// SchedList_CreateList: allocate a ScheduleList (0x24), construct it, and store it
-// into the global list selected by arg (0 -> sMainScheduleList, else sAlternateScheduleList).
-// ---------------------------------------------------------------------------
+// Creates the main list (0) or the alternate one.
 void SchedList_CreateList(int arg) {
     SLList* list = mtl::MemManager::getMaxAllocSize(slAllocHandle()) >= sizeof(ScheduleList) ? new (slAllocHandle()) ScheduleList() : 0;
     if (arg == 0) {
@@ -342,7 +328,7 @@ void SchedList_FindBoth(CScn* scene) {
     }
 }
 
-// SchedList_RouteAddReq: route an add-schedule request to one of the two lists.
+// The alternate list takes what starts while a resource bank is bound.
 CSchedule* SchedList_RouteAddReq(ScheduleEntry* entries, u8* p1, CResEntry* p2, u32 p3, u32 p4, CScn* scene) {
     SLList* list;
     u32 use54 = 0;
@@ -353,9 +339,7 @@ CSchedule* SchedList_RouteAddReq(ScheduleEntry* entries, u8* p1, CResEntry* p2, 
     return list->add(entries, p1, p2, p3, p4, scene);
 }
 
-// ---------------------------------------------------------------------------
-// SchedList_ResetBoth: sinit that rebuilds both global schedule lists.
-// ---------------------------------------------------------------------------
+// Creates the lists again; the alternate one only if there was one.
 void SchedList_ResetBoth() {
     SLList* list;
     if (sMainScheduleList != 0) {
@@ -386,7 +370,6 @@ void SchedList_DropBoth(CSchedule* sched) {
     }
 }
 
-// SchedList_TallyBoth: sum the per-list counts reported by both global lists.
 u32 SchedList_TallyBoth() {
     u32 total = 0;
     SLList* a = sMainScheduleList;

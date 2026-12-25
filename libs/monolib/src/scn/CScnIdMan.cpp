@@ -1,5 +1,3 @@
-// Decompiled for monolib/src/scn/CScnIdMan
-
 #include <types.h>
 #include "libs/monolib/src/scn/CScnIdMan.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
@@ -18,16 +16,13 @@ CScnIdMan::~CScnIdMan() {
     mScn->removeRenderCB(this);
 }
 
-int func_8049E51C(const CScnIdMan* idMan) {
-    // Fetch the scene-id pool slot and count its live nodes; return 1 if empty.
-    // const idMan: MWCC hoists the first load (lwz r3,4(r3)) above the LR save
-    // (load-hoist family lever; non-const emits stw-first - 3 structural).
+int CScnIdMan::isEmpty() const {
     CScnItemNode* node;
     u32 count;
     CScnItemNode* anchor;
-    CScnItemList* slot = idMan->mScn->mItemPool->lookupSubPool(5);
+    CScnItemList* list = mScn->mItemPool->lookupSubPool(5);
 
-    anchor = slot->mStartNodePtr;
+    anchor = list->mStartNodePtr;
     count = 0;
     node = anchor->mNext;
     while (node != anchor) {

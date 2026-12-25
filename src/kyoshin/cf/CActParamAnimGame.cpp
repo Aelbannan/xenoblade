@@ -69,7 +69,7 @@ void cf::CActParamAnimGame::setStateFlags() {
     mMoveFlags.set(1);
 }
 
-f32 simGetTvFadeConst();
+f32 getFrameStep();
 
 // Per-frame ground update: probes straight down to follow the ground, scans the
 // hits of a downward ray for the floor (lowerIdx) and for a step or wall top
@@ -92,7 +92,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
             } else {
                 setGroundHeight(getGroundHeight() + this->mFloorMove.y);
                 moveTo(this->mPos + this->mFloorMove);
-                if (this->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(this->mModel), this->mFloorMove);
+                if (this->mModel) moveModelDynamics(static_cast<CScnItemModelNw4r*>(this->mModel), this->mFloorMove);
             }
         }
         if (!this->mFlags.test(0x80)) {
@@ -112,7 +112,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                     setGroundHeight(getGroundHeight() + this->mFloorMove.y);
                     moveTo(this->mPos + this->mFloorMove);
                     if (turn) setTurnScale(this, turn + this->mRotY);
-                    if (this->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(this->mModel), this->mFloorMove);
+                    if (this->mModel) moveModelDynamics(static_cast<CScnItemModelNw4r*>(this->mModel), this->mFloorMove);
                 }
             }
         } else {
@@ -122,7 +122,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
                 } else {
                     setGroundHeight(getGroundHeight() + this->mFloorMove.y);
                     moveTo(this->mPos + this->mFloorMove);
-                    if (this->mModel) scnImN4DynStop(static_cast<CScnItemModelNw4r*>(this->mModel), this->mFloorMove);
+                    if (this->mModel) moveModelDynamics(static_cast<CScnItemModelNw4r*>(this->mModel), this->mFloorMove);
                 }
             }
         }
@@ -245,7 +245,7 @@ void cf::CActParamAnimGame::trackGroundAt() {
             this->mFloorPos = *ScnColi_GetHitPos(selIdx);
             this->mFloorNormal = *ScnColi_GetHitNormal(selIdx);
             if (this->mModel->mPolyShadow != 0) {
-                this->mModel->mPolyShadow->setOffsetFrom(&ml::CVec3(this->mFloorPos));
+                this->mModel->mPolyShadow->setGroundPos(&ml::CVec3(this->mFloorPos));
             }
             if (this->mMoveFlags.test(0x20000000) && pushed == 0) {
                 if (this->mFloorNormal.x * this->mInputMove.x + this->mFloorNormal.z * this->mInputMove.z <= 0.0f) {
@@ -459,7 +459,7 @@ void cf::CActParamAnimGame::updateClimb() {
             } else {
                 if (this->getAttachedAnimTime() +
                         this->getAttachedAnimScale() * (CDeviceVI::isTvFormatPal() ? 1.2f : 1.0f) >=
-                    this->getAttachedAnimRate() - simGetTvFadeConst()) {
+                    this->getAttachedAnimRate() - getFrameStep()) {
                     this->mClimbFlags.set(2);
                 }
                 moved = false;
@@ -483,7 +483,7 @@ void cf::CActParamAnimGame::updateClimb() {
                         setTurnScale(this, nw4r::math::Atan2Rad(-normal.x, -normal.z));
                     }
                 }
-                if (this->mObj != 0) this->mObj->mColi.SetPos(&pos);
+                if (this->mObj != 0) this->mObj->mColi.setPos(&pos);
             }
             setAnimSubPos(pos);
         } else if (this->mClimbFlags.test(0x30)) {
@@ -779,7 +779,7 @@ void cf::CActParamAnimGame::stepAnimFrame() {
             if (ac < 5 && this->mWaterDepth < 0.1f && !this->mMoveFlags.test(0x8000000)) {
                 arg = 1;
             }
-            sub->pickScale(arg);
+            sub->setFadeIn(arg);
         }
     }
 
@@ -1240,7 +1240,7 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
             flat.y = 0.0f;
             u16 level = this->mObj->mColi.mLevel;
             this->mObj->mColi.mLevel = 500;
-            this->mObj->mColi.ResolveMove(&push, &from, &flat);
+            this->mObj->mColi.resolveMove(&push, &from, &flat);
             this->mObj->mColi.mLevel = level;
             if (push.x || push.z) {
                 from.x += push.x;
@@ -1268,7 +1268,7 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
                 }
             }
         }
-        if (this->mObj->mColi.ResolveMove(&resolved, pos, move)) {
+        if (this->mObj->mColi.resolveMove(&resolved, pos, move)) {
             if (resolved.y > 0.01f) {
                 // Standing on another object.
                 this->mFloorY = pos->y + resolved.y;
@@ -1538,10 +1538,10 @@ int cf::CActParamAnimGame::moveOnGround(ml::CVec3* pos, ml::CVec3* move) {
         ml::CVec3 normal;
         ml::CVec3 start = *pos + ml::CVec3(0.0f, 1.0f, 0.0f);
         ml::CVec3 end = *pos + ml::CVec3(0.0f, -3.0f, 0.0f);
-        if (sEneColiProbe->walkReport(&hit, &normal, &start, &end)) {
+        if (sColiManager->findShadowGround(&hit, &normal, &start, &end)) {
             if (hit.y > this->mFloorPos.y - 0.05f) {
-                this->mModel->mPolyShadow->setOffsetFrom(&ml::CVec3(hit));
-                this->mModel->mPolyShadow->setFlag100(1);
+                this->mModel->mPolyShadow->setGroundPos(&ml::CVec3(hit));
+                this->mModel->mPolyShadow->setLevelGround(1);
             }
         }
     }

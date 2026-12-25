@@ -401,7 +401,7 @@ char* CEquipItemGrid::fmtEIBItemName(u32 param) {
 // Sorts by the category's base order, then by the order picked in the sort menu.
 void CEquipItemGrid::sortEIBGridByPage() {
     sortEIBGridByCat(cat);
-    u8 page = (u8)CItemBlock::getFlag120EC(cat);
+    u8 page = (u8)CItemBlock::getSortType(cat);
     switch (cat) {
     case 2:
         sortEIBByFlags();
@@ -1165,13 +1165,13 @@ CEquipItemBox::CEquipItemBox()
     ItemBlockSetDefaultFlags();
     mGrid = CEquipItemGrid();
     equipItemBoxEquipListFilePtr = 0;
-    CItemBlock::setFlag120EC(2, 0);
-    CItemBlock::setFlag120EC(4, 0);
-    CItemBlock::setFlag120EC(5, 0);
-    CItemBlock::setFlag120EC(6, 0);
-    CItemBlock::setFlag120EC(7, 0);
-    CItemBlock::setFlag120EC(8, 0);
-    CItemBlock::setFlag120EC(3, 0);
+    CItemBlock::setSortType(2, 0);
+    CItemBlock::setSortType(4, 0);
+    CItemBlock::setSortType(5, 0);
+    CItemBlock::setSortType(6, 0);
+    CItemBlock::setSortType(7, 0);
+    CItemBlock::setSortType(8, 0);
+    CItemBlock::setSortType(3, 0);
 }
 
 CEquipItemBox::~CEquipItemBox() {}
@@ -1658,7 +1658,7 @@ void CEquipItemBox::handleEIBConfirm() {
     }
     if (mSortMenu.IsOpen() != 0) {
         if (mSortMenu.IsIdle() == 0) return;
-        CItemBlock::setFlag120EC(mTabCategories[mTabIndex], (u8)mSortMenu.GetSelect());
+        CItemBlock::setSortType(mTabCategories[mTabIndex], (u8)mSortMenu.GetSelect());
         mSortCursor = mSortMenu.GetCursor();
         mSortTop = mSortMenu.GetTop();
         eibHandleSubPage(1);
@@ -2634,7 +2634,7 @@ void CEquipItemBox::fillEIBSortMenu() {
         buf[8] = 0x60; buf[9] = 0x61; buf[10] = 0x62; buf[11] = 0x45;
         break;
     }
-    u16 idx = CItemBlock::getFlag120EC(page);
+    u16 idx = CItemBlock::getSortType(page);
     char* name = BdatTouchStringCell("MNU_item", "name", buf[idx]);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01", name, 0);
     if (mSortMenu.IsReady() != 0) {

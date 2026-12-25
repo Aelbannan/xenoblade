@@ -21,7 +21,7 @@ struct CItemEntry {
     u8 _0C;                    // 0x0C
     u8 mPriority;              // 0x0D
     u8 mOnTop;                // 0x0E
-    u8 mBlob0F;                // 0x0F
+    u8 mNoFog;                 // 0x0F: not drawn into the fog
     EffResU16 mRangeOffset;    // 0x10: EffRangeTable
     EffResU16 mFadeOffset;     // 0x12: EffFadeTable
     u8 _14[2];                 // 0x14

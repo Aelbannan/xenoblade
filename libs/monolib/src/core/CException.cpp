@@ -45,7 +45,7 @@ CException::CException(const char* pName, CWorkThread* pParent)
     mCallbackParam = 0;
     mStartState = 0;
     mFrameCounter = 0;
-    mFlag210 = 0;
+    mIsReplaced = 0;
     mMaxExceptions = 5;
     mType = CWorkThread::THREAD_CEXCEPTION;
     spExceptionInstance = this;
@@ -75,7 +75,7 @@ CException* CException::createException(CWorkThread* pThread, const char* messag
         if (exception->mMaxExceptions <= value) {
             return nullptr;
         }
-        exception->mFlag210 = 1;
+        exception->mIsReplaced = 1;
         exception->wkSetEvent(CWorkThread::EVT_NONE);
     }
 
@@ -354,7 +354,7 @@ bool CException::wkStandbyLogin() {
 bool CException::wkStandbyLogout() {
     // Proceed only when fully faded out or one of the override conditions holds.
     if (mChildren.empty() &&
-        (0.0f == mAlpha || CWorkSystem::isOff() || CLibHbm::isHbmStopPending() || mFlag210 != 0)) {
+        (0.0f == mAlpha || CWorkSystem::isOff() || CLibHbm::isHbmStopPending() || mIsReplaced != 0)) {
         CDesktop::setAppException(0);
         if (CLibCri::getInstance() != nullptr) {
             CLibCri::getInstance()->wkSetEvent(CWorkThread::EVT_APPEXCEPTION_OFF);

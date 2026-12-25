@@ -33,6 +33,13 @@ struct QstEntry {
 // The message that tells of the progress of a quest.
 class CMenuQstCnt : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
+    enum QstCntState {
+        QST_CNT_STATE_WAIT,
+        QST_CNT_STATE_OPENING,
+        QST_CNT_STATE_OPEN,
+        QST_CNT_STATE_CLOSING,
+    };
+
     CMenuQstCnt(CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e);
     virtual ~CMenuQstCnt();
 
@@ -54,9 +61,9 @@ public:
 
     CScn* mScene;                        // 0x74 owning scene
     CLayoutRegion mMemRegion;        // 0x78
-    nw4r::lyt::AnimTransform* mAnim88;   // 0x88 open animation
-    int mState8C;                        // 0x8C
-    f32 mValue90;                        // 0x90
+    nw4r::lyt::AnimTransform* mInAnim;   // 0x88 opens the message, played backwards to close it
+    int mState;                          // 0x8C QstCntState
+    f32 mOpenFrames;                     // 0x90 time it has stayed open
     QstEntry mEntries[32];               // 0x94
     QstEntry mSelEntry;                  // 0x194
     u8  mReady;                            // 0x19C ready flag (set at end of Init)

@@ -585,7 +585,7 @@ cf::CfObjectPoint* cf::CfGimmick::spawnNamedObject(const char* name, int other, 
         obj->setVisible(1);
         ml::CVec3 pos(point->x, 1.5f + point->y, point->z);
         obj->setPos(&pos);
-        obj->mFlag90 = 1;
+        obj->mIsGimmick = 1;
         return obj;
     }
     return 0;

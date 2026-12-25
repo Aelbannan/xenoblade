@@ -111,7 +111,7 @@ public:
     ml::CCol4 mBackColor;                           // 0x200
     ml::CCol4 mTextColor;                         // 0x210
     CDrawGX mDrawGX;                            // 0x220
-    u8 mFlag2F0;                                // 0x2F0
+    u8 mRemoveRequest;                          // 0x2F0
     u32 field_0x2F4;                            // 0x2F4
 };
 

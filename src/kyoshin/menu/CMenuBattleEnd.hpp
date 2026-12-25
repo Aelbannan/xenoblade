@@ -50,9 +50,9 @@ public:
 
     CScn* mScene;                          // 0x74 owning scene
     CLayoutRegion mMemRegion;          // 0x78
-    nw4r::lyt::AnimTransform* mAnim88;     // 0x88
-    nw4r::lyt::AnimTransform* mAnim8C;     // 0x8C
-    nw4r::lyt::AnimTransform* mAnim90;     // 0x90 currently playing
+    nw4r::lyt::AnimTransform* mBattleAnim; // 0x88
+    nw4r::lyt::AnimTransform* mRenkeiAnim; // 0x8C
+    nw4r::lyt::AnimTransform* mCurAnim;    // 0x90 currently playing
     BattleEndEntry mEntries[4];            // 0x94 (0x20 bytes)
     s8  mState;                            // 0xB4
     u8  mMode;                             // 0xB5

@@ -38,7 +38,7 @@ CfObjectPoint::~CfObjectPoint() {
 void CfObjectPoint::resetState() {
     setVisible(1);
     mFlag91 = cf::CfObjectPoint::CF_OBJECT_POINT_KIND_NONE;
-    mFlag90 = 0;
+    mIsGimmick = 0;
 }
 
 void CfObjectPoint::loadRow() {

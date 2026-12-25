@@ -34,7 +34,7 @@ public:
 
     void lateUpdateModels();
     void update();
-    void cleanupACList();
+    void deleteReleasedModels();
 
     CScnItemList* lookupSubPool(int kind);
     CScnItemList* getSubPoolForKind(s32 kind);
@@ -53,15 +53,15 @@ public:
     CScnItemAnim* allocSmallSlot();
 
     CScn* mScene;                  // 0x08
-    reslist<CScnItem*> mList0C;    // 0x0C reslist sub-pool #0
-    reslist<CScnItem*> mList2C;    // 0x2C
-    reslist<CScnItem*> mList4C;    // 0x4C
-    reslist<CScnItem*> mList6C;    // 0x6C
-    reslist<CScnItem*> mList8C;    // 0x8C
-    reslist<CScnItem*> mListAC;    // 0xAC
-    u8* mFlagsCC;                  // 0xCC
-    CScnItemAnim* mSlotsD0;        // 0xD0
-    u8* mFlagsD4;                  // 0xD4
-    CScnItemCameraNw4r* mSlotsD8;  // 0xD8
+    reslist<CScnItem*> mModels;    // 0x0C
+    reslist<CScnItem*> mAnims;     // 0x2C
+    reslist<CScnItem*> mLights;    // 0x4C
+    reslist<CScnItem*> mCameras;   // 0x6C
+    reslist<CScnItem*> mIdItems;   // 0x8C
+    reslist<CScnItem*> mReleasedModels; // 0xAC
+    u8* mAnimSlotUsed;             // 0xCC
+    CScnItemAnim* mAnimSlots;      // 0xD0
+    u8* mCameraSlotUsed;           // 0xD4
+    CScnItemCameraNw4r* mCameraSlots; // 0xD8
     u16 mSubCountDC;               // 0xDC
 };

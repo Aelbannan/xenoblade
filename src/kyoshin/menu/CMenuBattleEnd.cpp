@@ -13,7 +13,7 @@
 #include "kyoshin/CUICfManager.hpp"
 
 CMenuBattleEnd::CMenuBattleEnd(CScn* scene, u8 mode, u32 param)
-    : mScene(scene), mMemRegion(), mAnim88(0), mAnim8C(0), mAnim90(0) {
+    : mScene(scene), mMemRegion(), mBattleAnim(0), mRenkeiAnim(0), mCurAnim(0) {
     mState = 1;
     mMode = mode;
     mParam = param;
@@ -36,11 +36,11 @@ void CMenuBattleEnd::Init() {
     buildLayout(&mLayout, accessor, "mf70_cf53_sideinfo.brlyt");
 
     accessor = CUICfManager::getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnim88, accessor,
+    bindLayoutAnimTransform(mLayout, &mBattleAnim, accessor,
                             "mf70_cf53_sideinfo_battle.brlan");
 
     accessor = CUICfManager::getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnim8C, accessor,
+    bindLayoutAnimTransform(mLayout, &mRenkeiAnim, accessor,
                             "mf70_cf53_sideinfo_renkei.brlan");
 
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
@@ -51,12 +51,12 @@ void CMenuBattleEnd::Init() {
 
     switch (mMode) {
     case 1:
-        mAnim90 = mAnim88;
+        mCurAnim = mBattleAnim;
         setLayoutTextBoxNumber(mLayout, "txt_num_b00", mParam);
         setLayoutTextBoxNumber(mLayout, "txt_num_b01", mParam);
         break;
     case 2:
-        mAnim90 = mAnim8C;
+        mCurAnim = mRenkeiAnim;
         setLayoutTextBoxNumber(mLayout, "txt_num_r00", mParam);
         setLayoutTextBoxNumber(mLayout, "txt_num_r01", mParam);
         break;
@@ -64,9 +64,9 @@ void CMenuBattleEnd::Init() {
         break;
     }
 
-    if (mAnim90 != 0) {
-        mLayout->BindAnimation(mAnim90);
-        mLayout->SetAnimationEnable(mAnim90, true);
+    if (mCurAnim != 0) {
+        mLayout->BindAnimation(mCurAnim);
+        mLayout->SetAnimationEnable(mCurAnim, true);
         mLayout->Animate(0);
         playUISound(0x2c);
     }
@@ -127,12 +127,12 @@ CMenuBattleEnd* CMenuBattleEnd::create(CProcess* parent, CScn* scene, u8 mode,
 
 // Shows the next queued request once the animation has ended.
 void CMenuBattleEnd::advanceQueue() {
-    if (advanceAnimTransform(mAnim90, 1.0f) == 0) return;
+    if (advanceAnimTransform(mCurAnim, 1.0f) == 0) return;
 
     mLayout->Animate(0);
-    mLayout->UnbindAnimation(mAnim90);
-    mAnim90->SetFrame(0.0f);
-    mAnim90 = 0;
+    mLayout->UnbindAnimation(mCurAnim);
+    mCurAnim->SetFrame(0.0f);
+    mCurAnim = 0;
     mState = 1;
 
     for (u8 i = 0; i < 4; i++) {
@@ -141,12 +141,12 @@ void CMenuBattleEnd::advanceQueue() {
 
         switch (e->flag) {
         case 1:
-            mAnim90 = mAnim88;
+            mCurAnim = mBattleAnim;
             setLayoutTextBoxNumber(mLayout, "txt_num_b00", e->param);
             setLayoutTextBoxNumber(mLayout, "txt_num_b01", e->param);
             break;
         case 2:
-            mAnim90 = mAnim8C;
+            mCurAnim = mRenkeiAnim;
             setLayoutTextBoxNumber(mLayout, "txt_num_r00", e->param);
             setLayoutTextBoxNumber(mLayout, "txt_num_r01", e->param);
             break;
@@ -154,9 +154,9 @@ void CMenuBattleEnd::advanceQueue() {
             break;
         }
 
-        if (mAnim90 != 0) {
-            mLayout->BindAnimation(mAnim90);
-            mLayout->SetAnimationEnable(mAnim90, true);
+        if (mCurAnim != 0) {
+            mLayout->BindAnimation(mCurAnim);
+            mLayout->SetAnimationEnable(mCurAnim, true);
             mLayout->Animate(0);
             e->flag = 0;
             e->param = 0;

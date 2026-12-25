@@ -3531,7 +3531,7 @@ void cf::CBattleManager::updateBattleAction(cf::CfObjectActor* attacker, cf::CfO
             }
 
             CMenuBattleDamage::setSelectAnim2Flag(0);
-            CMenuBattleDamage::setByte778(0);
+            CMenuBattleDamage::setShowEfctPic(0);
             if (move->testFlag(cf::CActorMove::FLAG_BIT_3)) {
                 CMenuBattleDamage::setDamageType(cf::DAMAGE_TYPE_8);
             } else {
@@ -7417,8 +7417,8 @@ s32 cf::CBattleManager::applyHitStop9(cf::CfObjectActor* accessor, cf::CBattleSt
     cf::CAttackParam* subObj = (target != nullptr) ? target->mArts : nullptr;
     if (subObj == nullptr || (s32)subObj->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_3) {
         CMenuBattleDamage::setSelectAnim2Flag(0);
-        CMenuBattleDamage::setByte778(0);
-        CMenuBattleDamage::setByte777(0);
+        CMenuBattleDamage::setShowEfctPic(0);
+        CMenuBattleDamage::setAsteriskNum(0);
         CMenuBattleDamage::setDamageType(cf::DAMAGE_TYPE_9);
         CMenuBattleDamage::setDamageDir(0);
         CMenuBattleDamage::notifyDamage(accessor->mObjectId, 0);
@@ -7445,8 +7445,8 @@ s32 cf::CBattleManager::applyHitStop10(cf::CfObjectActor* accessor, cf::CBattleS
         cf::CAttackParam* subObj = (target != nullptr) ? target->mArts : nullptr;
         if (subObj == nullptr || (s32)subObj->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_3) {
             CMenuBattleDamage::setSelectAnim2Flag(0);
-            CMenuBattleDamage::setByte778(0);
-            CMenuBattleDamage::setByte777(0);
+            CMenuBattleDamage::setShowEfctPic(0);
+            CMenuBattleDamage::setAsteriskNum(0);
             CMenuBattleDamage::setDamageType(cf::DAMAGE_TYPE_8);
             CMenuBattleDamage::setDamageDir(0);
             CMenuBattleDamage::notifyDamage(accessor->mObjectId, 0);

@@ -827,7 +827,7 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
 // so the last one counts most.
 void CItemBoxGridFull::ResortGridEntries() {
     SortGridEntries(mCategory);
-    u8 v = (u8)CItemBlock::getFlag120EC(mCategory);
+    u8 v = (u8)CItemBlock::getSortType(mCategory);
     switch (mCategory) {
     case CItemBoxGridFull::ITEM_BOX_CATEGORY_WEAPON:
         SortByItemU16();
@@ -1875,18 +1875,18 @@ CItemBoxGrid::CItemBoxGrid(u8 mode, u16 npcId, CScn* menuScene, u8 loadsBdat)
 
     mGrid = CItemBoxGridFull();
 
-    CItemBlock::setFlag120EC(2, 0);
-    CItemBlock::setFlag120EC(4, 0);
-    CItemBlock::setFlag120EC(5, 0);
-    CItemBlock::setFlag120EC(6, 0);
-    CItemBlock::setFlag120EC(7, 0);
-    CItemBlock::setFlag120EC(8, 0);
-    CItemBlock::setFlag120EC(3, 0);
-    CItemBlock::setFlag120EC(9, 0);
-    CItemBlock::setFlag120EC(0xa, 0);
-    CItemBlock::setFlag120EC(0xb, 0);
-    CItemBlock::setFlag120EC(0xc, 0);
-    CItemBlock::setFlag120EC(0xd, 0);
+    CItemBlock::setSortType(2, 0);
+    CItemBlock::setSortType(4, 0);
+    CItemBlock::setSortType(5, 0);
+    CItemBlock::setSortType(6, 0);
+    CItemBlock::setSortType(7, 0);
+    CItemBlock::setSortType(8, 0);
+    CItemBlock::setSortType(3, 0);
+    CItemBlock::setSortType(9, 0);
+    CItemBlock::setSortType(0xa, 0);
+    CItemBlock::setSortType(0xb, 0);
+    CItemBlock::setSortType(0xc, 0);
+    CItemBlock::setSortType(0xd, 0);
 }
 
 CItemBoxGrid::~CItemBoxGrid() {
@@ -2807,7 +2807,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
     if (mSortMenu.IsOpen()) {
         if (mSortMenu.IsIdle()) {
             u32 val = mSortMenu.GetSelect();
-            CItemBlock::setFlag120EC(mTabCategories[mTabIndex], val & 0xFF);
+            CItemBlock::setSortType(mTabCategories[mTabIndex], val & 0xFF);
             mSortCursor = (u8)mSortMenu.GetCursor();
             mSortTop = (u8)mSortMenu.GetTop();
             HandleCancelBtn(1);
@@ -4073,7 +4073,7 @@ void CItemBoxGrid::RefreshSortMenu() {
         sortNames[0] = 68;
         break;
     }
-    u16 sel = CItemBlock::getFlag120EC(cat);
+    u16 sel = CItemBlock::getSortType(cat);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_soat01",
                              BdatTouchStringCell("MNU_item", "name", sortNames[sel]), 0);
     if (mSortMenu.IsReady()) {

@@ -8642,3 +8642,8 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 ## Batch 143 (2026-12-25)
 
 - CfResBuffer::partyRebuild matches and code_8018F8D8 is finished. restorePartyPlacement reads the byte through CfGameManager::getVoiceFlag6D(), a weak function in retail (US and JP) and so an inline; its body now stands in the class. The slot loop is an inline of its own (refreshPartyParams, name and existence are guesses: without it 12 rows). partyMove uses the same restorePartyPlacement and stays exact.
+
+## Batch 146: decisions on three functions
+- `CFT_Ycc420plnToY84C44`: the step local carries three values (forced by the registers). The four `stfdu` go through `cft_Stfdu`, a one-instruction asm helper like `cft_Dcbz`/`cft_Dcbt` in the same file. C stores leave exactly those four instructions different, because the compiler joins their steps. The unit stays NonMatching: 0x48 bytes of `.rodata` belong to colour converters that the linker dropped.
+- `sfmpv_DecodePicAtr`: the one-case `switch` in `sfmpv_ReformTc` is a guess, a `goto` compiles to the same code. The helper split is needed for automatic inlining.
+- `CErrMesSub::playVoice`: the mark is written through `u8& blocksView` in all three loops. Only the third loop needs it, the code is the only evidence. The order of the four size constants in `.sdata2` is not explained.

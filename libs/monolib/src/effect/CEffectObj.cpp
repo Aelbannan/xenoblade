@@ -170,7 +170,7 @@ s32 CEffectObj::init(ScheduleEntry* entries, const CItemEntry* data, CSchedule* 
     this->mObjFlags.mSigned = (parent >= 0);
     this->mObjFlags.mSelect = data->mSelect;
     this->mObjFlags.mOnTop = data->mOnTop;
-    this->mObjFlags.mBlob0F = data->mBlob0F;
+    this->mObjFlags.mNoFog = data->mNoFog;
     if (this->mType == 0xc || this->mType == 4 || this->mType == 5 || this->mType == 6 || this->mType == 7) {
         this->mObjFlags.mTypeSet = 1;
     } else {

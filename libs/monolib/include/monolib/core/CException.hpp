@@ -76,7 +76,7 @@ public:
     u32 mCallbackParam; // 0x204 passed to gameExceptionCB
     u32 mStartState; // 0x208 name-guess: sExceptionState on login, always 0
     u32 mFrameCounter;           //0x20C
-    u8 mFlag210;                 //0x210
+    u8 mIsReplaced;              //0x210 a newer exception takes its place
     u8 pad211[3];                //0x211
     s32 mMaxExceptions;          //0x214
     static void drawExceptionText(const char* message);

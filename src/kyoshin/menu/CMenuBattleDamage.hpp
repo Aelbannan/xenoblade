@@ -73,8 +73,8 @@ public:
     u8 mDamageType;               // 0x774 cf::DamageType (CMenuBattleDamage::setDamageType setter)
     u8 mDamageDir;                // 0x775 (CMenuBattleDamage::setDamageDir setter)
     u8 mActiveCount;              // 0x776 live popup count
-    u8 mByte777;                  // 0x777 (CMenuBattleDamage::setByte777 setter)
-    u8 mByte778;                  // 0x778 (CMenuBattleDamage::setByte778 setter)
+    u8 mAsteriskNum;              // 0x777 asterisks in front of the number, 0 to 2
+    u8 mShowEfctPic;              // 0x778 shows the pane "pic_efct"
     // 0x779 (CMenuBattleDamage::setSelectAnim2Flag setter) // name-guess: selects mAnimCritical in
     // spawnPopup
     u8 mSelectAnim2Flag;
@@ -85,8 +85,8 @@ public:
     static void setDamageType(u8 val);
     static void setDamageDir(u8 val);
     static void filterNotifyDamage(int actorId, int value, u32 flags);
-    static void setByte777(u8 val);
-    static void setByte778(u8 val);
+    static void setAsteriskNum(u8 val);
+    static void setShowEfctPic(u8 val);
     static void setSelectAnim2Flag(u8 val);
 };
 

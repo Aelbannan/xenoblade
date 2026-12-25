@@ -51,8 +51,8 @@ public:
     CItemBoxLine mItemBoxLine;       // 0xD0
     CItemBoxGrid mItemBoxGrid;       // 0x70C
     u8  mPhase;                      // 0x5118 step of Move, 0 to 8 (name-guess)
-    f32 mFloat511C;                  // 0x511C (input-handler timer)
-    f32 mFloat5120;                  // 0x5120 (state-4 fade float)
+    f32 mPartyCursorOffFrames;       // 0x511C frames since the party cursor was last shown, up to 10
+    f32 mFadeFrames;                 // 0x5120 frames in ITEM_EXCHANGE_PHASE_FADE
 
     enum Phase {
         ITEM_EXCHANGE_PHASE_LOAD = 0,

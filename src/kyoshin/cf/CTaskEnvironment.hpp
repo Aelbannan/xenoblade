@@ -63,21 +63,21 @@ public:
     /* 0xA0 */ f32 mFogNear;      // fog near (CScnFogMan +0x54 copy)
     /* 0xA4 */ f32 mFogFar;      // fog far (CScnFogMan +0x58 copy)
     /* 0xA8 */ u8 mMonochrome;  // monochrome picture (visions, realtime events)
-    /* 0xAC */ CVirtualLightObj* mLgtAC;  // sun colour light
-    /* 0xB0 */ CVirtualLightObj* mLgtB0;  // ambient
+    /* 0xAC */ CVirtualLightObj* mDayModelAmbient;
+    /* 0xB0 */ CVirtualLightObj* mDayModelDir;
     /* 0xB4 */ u32 mPadB4;
-    /* 0xB8 */ CVirtualLightObj* mLgtB8;
-    /* 0xBC */ CVirtualLightObj* mLgtBC;
-    /* 0xC0 */ CVirtualLightObj* mLgtC0;
-    /* 0xC4 */ CVirtualLightObj* mLgtC4;
-    /* 0xC8 */ CVirtualLightObj* mLgtC8;
+    /* 0xB8 */ CVirtualLightObj* mMapAmbient;
+    /* 0xBC */ CVirtualLightObj* mDayMapAmbient;
+    /* 0xC0 */ CVirtualLightObj* mDayMapDir;
+    /* 0xC4 */ CVirtualLightObj* mNightModelAmbient;
+    /* 0xC8 */ CVirtualLightObj* mNightModelDir;
     /* 0xCC */ u32 mPadCC;
     /* 0xD0 */ u32 mPadD0;
-    /* 0xD4 */ CVirtualLightObj* mLgtD4;
-    /* 0xD8 */ CVirtualLightObj* mLgtD8;
-    /* 0xDC */ CVirtualLightObj* mLgtDC;
-    /* 0xE0 */ CTimeLightGrp* mLightGrp0;  // sun/ambient group
-    /* 0xE4 */ CTimeLightGrp* mLightGrp1;  // second group
+    /* 0xD4 */ CVirtualLightObj* mNightMapAmbient;
+    /* 0xD8 */ CVirtualLightObj* mNightMapDir;
+    /* 0xDC */ CVirtualLightObj* mIndoorAmbient;
+    /* 0xE0 */ CTimeLightGrp* mDayLights;  // black at night
+    /* 0xE4 */ CTimeLightGrp* mNightLights; // black by day
     /* 0xE8 */ u8 mLightsFixed;
     /* 0xE9 */ u8 field_0xE9;
     /* 0xEA */ u8 field_0xEA;

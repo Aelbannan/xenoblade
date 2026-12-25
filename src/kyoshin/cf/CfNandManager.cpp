@@ -67,9 +67,9 @@ struct CItemBlockV1 {
     /* 0x14808 */ u8 mKind11[300 * 8];
     /* 0x15168 */ u8 mKind12[200 * 8];
     /* 0x157A8 */ u32 mMoney;
-    /* 0x157AC */ u16 mFlags120EC[0x0E];
-    /* 0x157C8 */ u32 mCount08;
-    /* 0x157CC */ u32 mCount0C;
+    /* 0x157AC */ u16 mSortTypes[0x0E];
+    /* 0x157C8 */ u32 mFamilyFlags;
+    /* 0x157CC */ u32 mFamilyMembers;
 };
 
 struct CfNandSaveImageV1 {
@@ -817,16 +817,16 @@ int CfNandSaveImage::apply() {
         memcpy(item->mKind10, blob->mKind10, sizeof(item->mKind10));
         memcpy(item->mKind11, blob->mKind11, sizeof(item->mKind11));
         memcpy(item->mKind12, blob->mKind12, sizeof(item->mKind12));
-        memcpy(item->mFlags120EC, blob->mFlags120EC, sizeof(item->mFlags120EC));
+        memcpy(item->mSortTypes, blob->mSortTypes, sizeof(item->mSortTypes));
         item->mMoney = blob->mMoney;
-        item->mCount08 = blob->mCount08;
-        item->mKind2Members = blob->mCount0C;
-        item->mCount10 = 0;
-        item->mKind4Members = blob->mCount0C;
-        item->mKind5Members = blob->mCount0C;
-        item->mKind6Members = blob->mCount0C;
-        item->mKind7Members = blob->mCount0C;
-        item->mKind8Members = blob->mCount0C;
+        item->mFamilyFlags = blob->mFamilyFlags;
+        item->mKind2Members = blob->mFamilyMembers;
+        item->mSlotCount = 0;
+        item->mKind4Members = blob->mFamilyMembers;
+        item->mKind5Members = blob->mFamilyMembers;
+        item->mKind6Members = blob->mFamilyMembers;
+        item->mKind7Members = blob->mFamilyMembers;
+        item->mKind8Members = blob->mFamilyMembers;
 
         CfNandCamBlock* cam = &v1->camBlock;
         cf::CfCam::storeFollowDistance(&cam->mRelativePos, cam->f0C);

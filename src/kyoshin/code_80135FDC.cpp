@@ -1496,18 +1496,18 @@ void SetMapAllBits(u32 map) {
 }
 
 void ItemBlockSetDefaultFlags() {
-    CItemBlock::setFlag120EC(2, 2);
-    CItemBlock::setFlag120EC(4, 2);
-    CItemBlock::setFlag120EC(5, 2);
-    CItemBlock::setFlag120EC(6, 2);
-    CItemBlock::setFlag120EC(7, 2);
-    CItemBlock::setFlag120EC(8, 2);
-    CItemBlock::setFlag120EC(9, 2);
-    CItemBlock::setFlag120EC(3, 2);
-    CItemBlock::setFlag120EC(0xD, 2);
-    CItemBlock::setFlag120EC(0xA, 2);
-    CItemBlock::setFlag120EC(0xB, 0);
-    CItemBlock::setFlag120EC(0xC, 0);
+    CItemBlock::setSortType(2, 2);
+    CItemBlock::setSortType(4, 2);
+    CItemBlock::setSortType(5, 2);
+    CItemBlock::setSortType(6, 2);
+    CItemBlock::setSortType(7, 2);
+    CItemBlock::setSortType(8, 2);
+    CItemBlock::setSortType(9, 2);
+    CItemBlock::setSortType(3, 2);
+    CItemBlock::setSortType(0xD, 2);
+    CItemBlock::setSortType(0xA, 2);
+    CItemBlock::setSortType(0xB, 0);
+    CItemBlock::setSortType(0xC, 0);
 }
 
 f32 getAttackInterval(u32 pcId) {

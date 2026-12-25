@@ -1494,12 +1494,12 @@ void cf::CActorParam::addTpForDamage(const CActorMove* move) {
         if (e37 != NULL) {
             if (this->isDead() == 0) {
                 if (this->getHp() != this->getMaxHp()) {
-                    u32 unk8 = e37->mSource;
-                    int unk1A = e37->mRate;
-                    if (unk8 == 0x2000) {
-                        unk1A += dmgBonus;
+                    u32 source = e37->mSource;
+                    int rate = e37->mRate;
+                    if (source == 0x2000) {
+                        rate += dmgBonus;
                     }
-                    if ((int)move->mRolls[9] % 100 < unk1A) {
+                    if ((int)move->mRolls[9] % 100 < rate) {
                         int v = e37->mValue;
                         v *= cf::CBattleManager::getInstance()->calcBattleDamage(0, this->getOwner(), 0);
                         this->addHp(v);

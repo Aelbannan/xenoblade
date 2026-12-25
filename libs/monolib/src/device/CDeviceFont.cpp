@@ -90,7 +90,7 @@ u32 CDeviceFont::destroyLayer(CFontLayer* owner) {
 
     CDeviceFontLayer* layer = getInstance()->findLayer(owner);
     if (layer == 0) return 0;
-    layer->mFlag2F0 = 1;
+    layer->mRemoveRequest = 1;
     return 1;
 }
 

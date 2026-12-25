@@ -37,7 +37,6 @@ namespace cf{
         static BdatHeader* spBtlPcListFileData;
         static BdatHeader* spBtlEneListFileData;
         static BdatHeader* spFldNpcListFileData;
-        static BdatHeader* lbl_8066698C;
         static BdatHeader* spLandmarkListFileData;
 
         static BdatHeader* spCurRouteListFileData;
@@ -129,9 +128,6 @@ namespace cf{
         static CFileHandle* spEveBdatHandle;
         static CfBdat* spInstance;
         static CfBdat sInstance;
-
-        static void* lbl_80577510[];
-        static const char* lbl_80531EC0[];
     };
 
 } //namespace cf

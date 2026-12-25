@@ -10,7 +10,7 @@ namespace cf {
 class CfObjectPoint : public CfObject {
 public:
     // The object is not ready yet: the flag that CfObject sets is cleared again.
-    CfObjectPoint() : mFlag90(0) {
+    CfObjectPoint() : mIsGimmick(0) {
         mObjectFlags &= ~0x00100000;
     }
 
@@ -32,7 +32,7 @@ public:
 
     void setName(const char* name, int val);
 
-    u8 mFlag90; // 0x90
+    u8 mIsGimmick; // 0x90 made by a gimmick, which also handles the touch
     u8 mFlag91; // 0x91 object kind (CMenuKeyAssign / CHelp_Target / CfObjEnumList)
 
     enum Kind {

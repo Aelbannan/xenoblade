@@ -1664,7 +1664,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/cf/CfBdat.hpp": {
-   "void_ptr": 2
+   "void_ptr": 1
   },
   "src/kyoshin/cf/CfCam.cpp": {},
   "src/kyoshin/cf/CfCam.hpp": {},

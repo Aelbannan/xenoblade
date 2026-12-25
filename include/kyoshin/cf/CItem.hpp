@@ -360,8 +360,8 @@ struct CItemBlock {
     static u32 testKindFlag(u32 v, u32 kind);
     // Item-slot randomizer: counts non-empty slots for a kind.
     static s32 getSlotCount(u32 kind);
-    static unsigned short getFlag120EC(int index);
-    static void setFlag120EC(int index, short value);
+    static unsigned short getSortType(int index);
+    static void setSortType(int index, short value);
     static CItemData* getKindSlot(s32 kind, u32 idx, u32 sub);
     static CItemGemOwner* getGemOwner(u32 a, u32 b);
     static void addSlotCount(u32 x);
@@ -406,10 +406,10 @@ struct CItemBlock {
     // Owner of each socketed kind-3 record above.
     /* 0x12038 */ CItemGemOwner mGemOwners[11 * 8];
     /* 0x120E8 */ u32 mMoney;
-    /* 0x120EC */ u16 mFlags120EC[0x0E];
-    /* 0x12108 */ u32 mCount08;
+    /* 0x120EC */ u16 mSortTypes[0x0E];
+    /* 0x12108 */ u32 mFamilyFlags;
     /* 0x1210C */ u32 mKind2Members;
-    /* 0x12110 */ u32 mCount10;
+    /* 0x12110 */ u32 mSlotCount;
     /* 0x12114 */ u16 mKind4Members;
     /* 0x12116 */ u16 mKind5Members;
     /* 0x12118 */ u16 mKind6Members;

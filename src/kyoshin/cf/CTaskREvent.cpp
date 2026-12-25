@@ -211,8 +211,8 @@ void cf::CTaskREvent::FlagEvent1(int id, int value, int oldValue) {
 
 void CEventDataTable::init() {
     for (int i = 0; i < 0x20; i++) {
-        mIds920[i] = 0xC00;
-        mFlags900[i] = 0;
+        mClock[i] = 0xC00;
+        mWeather[i] = 0;
         for (int k = 0; k < 8; k++) {
             mWords[i][k] = 0;
             for (int n = 0; n < 5; n++) {
@@ -223,7 +223,7 @@ void CEventDataTable::init() {
 }
 
 // Fills the character data of one event: 7 rows of 5 bytes and a word for each
-// character slot, then the clock and a flag.
+// character slot, then the clock and the weather.
 void evtFillCharEntry(u32 index) {
     // Rows and columns are numbered from 1 in the table; column 5 is the word.
     for (s32 row = 1; row < 8; row++) {
@@ -237,8 +237,8 @@ void evtFillCharEntry(u32 index) {
     u16 hi = 0xC;
     u16 lo = 0;
     cf::CfGameManager::getClockTime(&hi, &lo);
-    cf::CtrlObjectParamWork::getInstance()->eventTable.mIds920[index] = (hi << 8) | lo;
-    cf::CtrlObjectParamWork::getInstance()->eventTable.mFlags900[index] = getWeather();
+    cf::CtrlObjectParamWork::getInstance()->eventTable.mClock[index] = (hi << 8) | lo;
+    cf::CtrlObjectParamWork::getInstance()->eventTable.mWeather[index] = getWeather();
 }
 
 // Finds the character table entry named `key` and packs its byte for the type and

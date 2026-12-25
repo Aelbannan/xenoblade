@@ -31,8 +31,8 @@ CMenuBattleDamage::CMenuBattleDamage(CScn* scene) : mScn(scene) {
     mDamageType = cf::DAMAGE_TYPE_HIT;
     mDamageDir = 0;
     mActiveCount = 0;
-    mByte777 = 0;
-    mByte778 = 0;
+    mAsteriskNum = 0;
+    mShowEfctPic = 0;
     mSelectAnim2Flag = 0;
     for (u8 i = 0; i < 0x20; i++) {
         mEntries[i] = CMenuBattleDamageEntry();
@@ -269,8 +269,8 @@ void CMenuBattleDamage::filterNotifyDamage(int actorId, int value, u32 flags) {
     spBattleDamageMenu->spawnPopup(actorId, value, flags);
 }
 
-void CMenuBattleDamage::setByte777(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mByte777 = val; }
-void CMenuBattleDamage::setByte778(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mByte778 = val; }
+void CMenuBattleDamage::setAsteriskNum(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mAsteriskNum = val; }
+void CMenuBattleDamage::setShowEfctPic(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mShowEfctPic = val; }
 void CMenuBattleDamage::setSelectAnim2Flag(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mSelectAnim2Flag = val; }
 
 // Shows a number, or a label when flags is set, over an actor. Several for one actor start staggered.
@@ -357,7 +357,7 @@ void CMenuBattleDamage::spawnPopup(int actorId, int value, u32 flags) {
         pane->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
 
         char buf8[0x8];
-        switch (mByte777) {
+        switch (mAsteriskNum) {
         case 0:
             sprintf(buf8, "");
             break;
@@ -455,7 +455,7 @@ void CMenuBattleDamage::spawnPopup(int actorId, int value, u32 flags) {
             ->SetVisible(true);
         LayoutSetTextBoxFmtValue(e.mDamageLayout, animName, buf.c_str(), 0);
 
-        if (mByte778 != 0) {
+        if (mShowEfctPic != 0) {
             e.mDamageLayout->GetRootPane()
                 ->FindPaneByName("pic_efct", true)
                 ->SetVisible(true);

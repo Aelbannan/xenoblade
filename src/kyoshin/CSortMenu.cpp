@@ -258,7 +258,7 @@ u8 CSortMenu::GetTop() {
 
 // Split a category's stored sort index into cursor row + first visible entry.
 void CSortMenu::CalcSelect(int category, u8* outCursor, u8* outTop) {
-    *outCursor = CItemBlock::getFlag120EC(category);
+    *outCursor = CItemBlock::getSortType(category);
     *outTop = 0;
     if ((s8)*outCursor >= 5) {
         *outTop = *outCursor - 4;

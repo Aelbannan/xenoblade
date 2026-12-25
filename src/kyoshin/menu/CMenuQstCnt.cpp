@@ -27,7 +27,7 @@
 CMenuQstCnt* CMenuQstCnt::sInstance;
 
 CMenuQstCnt::CMenuQstCnt(CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e)
-    : mScene(scene), mMemRegion(), mAnim88(0), mState8C(0), mValue90(0.0f),
+    : mScene(scene), mMemRegion(), mInAnim(0), mState(QST_CNT_STATE_WAIT), mOpenFrames(0.0f),
       mReady(0) {
     for (u8 i = 0; i < 32; i++) {
         mEntries[i] = QstEntry(0, 0, 0, 0, 0);
@@ -61,7 +61,7 @@ void CMenuQstCnt::Init() {
 
     buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(),
                 "mf70_cf60_qst_cunt.brlyt");
-    bindLayoutAnimTransform(mLayout, &mAnim88, CUICfManager::getArcResourceAccessor(),
+    bindLayoutAnimTransform(mLayout, &mInAnim, CUICfManager::getArcResourceAccessor(),
                             "mf70_cf60_qst_cunt_in.brlan");
 
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
@@ -85,8 +85,8 @@ void CMenuQstCnt::Init() {
     LayoutSetTextBoxFmtValue(mLayout, "txt_para00", text, 0);
 
     // Start the open animation from frame 0 and tick it once.
-    mLayout->SetAnimationEnable(mAnim88, true);
-    mAnim88->SetFrame(0.0f);
+    mLayout->SetAnimationEnable(mInAnim, true);
+    mInAnim->SetFrame(0.0f);
     mLayout->Animate(0);
 
     mIsBlocking = 0;
@@ -127,11 +127,11 @@ void CMenuQstCnt::Move() {
     if (CMenuTutorial::isCreated()) return;
     if (CMenuGetItemMulti::isActive()) return;
     if (CSystemWindow::getInstance()) return;
-    switch ((s32)mState8C) {
-    case 0: SignalReady(); break;
-    case 1: AdvanceToOpen(); break;
-    case 2: TickToOpened(); break;
-    case 3: FinishAnim(); break;
+    switch ((s32)mState) {
+    case QST_CNT_STATE_WAIT: SignalReady(); break;
+    case QST_CNT_STATE_OPENING: AdvanceToOpen(); break;
+    case QST_CNT_STATE_OPEN: TickToOpened(); break;
+    case QST_CNT_STATE_CLOSING: FinishAnim(); break;
     }
     mLayout->Animate(0);
 }
@@ -169,18 +169,18 @@ CMenuQstCnt* CMenuQstCnt::create(CProcess* parent, CScn* scene, u16 a, u16 b, u8
                 changed = 1;
             }
             if (!changed) {
-                switch (sInstance->mState8C) {
-                case 0:
+                switch (sInstance->mState) {
+                case QST_CNT_STATE_WAIT:
                     sInstance->mSelEntry.count = c;
                     if (CMenuQstCnt::sInstance->mReady) CMenuQstCnt::sInstance->RefreshDisplay();
                     break;
-                case 1:
+                case QST_CNT_STATE_OPENING:
                     sInstance->mSelEntry.count = c;
                     CMenuQstCnt::sInstance->RefreshDisplay();
                     break;
-                case 2:
+                case QST_CNT_STATE_OPEN:
                     sInstance->mSelEntry.count = c;
-                    CMenuQstCnt::sInstance->mValue90 = 0.0f;
+                    CMenuQstCnt::sInstance->mOpenFrames = 0.0f;
                     CMenuQstCnt::sInstance->RefreshDisplay();
                     break;
                 default:
@@ -217,35 +217,35 @@ void CMenuQstCnt::invalidate() {
 
 // Starts to open, with a sound.
 void CMenuQstCnt::SignalReady() {
-    if (CMenuLandTelop::isIdle() == 0 || cf::CfGameManager::isSceneLoading() || CMenuLandTelop::getFieldE0()) {
+    if (CMenuLandTelop::isIdle() == 0 || cf::CfGameManager::isSceneLoading() || CMenuLandTelop::isQstCntActive()) {
         playUISound(0x1f);
-        mState8C = 1;
+        mState = QST_CNT_STATE_OPENING;
     }
 }
 
 void CMenuQstCnt::AdvanceToOpen() {
-    if (advanceAnimTransform(mAnim88, 1.0f) != 0) {
-        mState8C = 2;
+    if (advanceAnimTransform(mInAnim, 1.0f) != 0) {
+        mState = QST_CNT_STATE_OPEN;
     }
 }
 
 // Stays open for 90 frames.
 void CMenuQstCnt::TickToOpened() {
-    mValue90 += 1.0f;
-    if (mValue90 >= 90.0f) {
-        mState8C = 3;
+    mOpenFrames += 1.0f;
+    if (mOpenFrames >= 90.0f) {
+        mState = QST_CNT_STATE_CLOSING;
     }
 }
 
 // The message has gone: the next queued quest follows.
 void CMenuQstCnt::FinishAnim() {
-    if (AnimRewindFrame(mAnim88, 1.0f) == 0) return;
+    if (AnimRewindFrame(mInAnim, 1.0f) == 0) return;
     if (mEntries[0].questId == 0) {
         mRemoveRequest = 1;
         return;
     }
-    mValue90 = 0.0f;
-    mState8C = 0;
+    mOpenFrames = 0.0f;
+    mState = QST_CNT_STATE_WAIT;
     mSelEntry = QstEntry(mEntries[0]);
     mEntries[0] = QstEntry(0, 0, 0, 0, 0);
     RefreshDisplay();

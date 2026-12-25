@@ -43,21 +43,21 @@ CTaskEnvironment::CTaskEnvironment(CProcess* pArg) {
     mSunRotY = 0.0f;
     mSunRotX = 0.0f;
     mMonochrome = (u8)0;
-    mLgtAC = 0;
-    mLgtB0 = 0;
+    mDayModelAmbient = 0;
+    mDayModelDir = 0;
     mPadB4 = 0;
-    mLgtB8 = 0;
-    mLgtBC = 0;
-    mLgtC0 = 0;
-    mLgtC4 = 0;
-    mLgtC8 = 0;
+    mMapAmbient = 0;
+    mDayMapAmbient = 0;
+    mDayMapDir = 0;
+    mNightModelAmbient = 0;
+    mNightModelDir = 0;
     mPadCC = 0;
     mPadD0 = 0;
-    mLgtD4 = 0;
-    mLgtD8 = 0;
-    mLgtDC = 0;
-    mLightGrp0 = 0;
-    mLightGrp1 = 0;
+    mNightMapAmbient = 0;
+    mNightMapDir = 0;
+    mIndoorAmbient = 0;
+    mDayLights = 0;
+    mNightLights = 0;
     mLightsFixed = 0;
     field_0xE9 = 0;
     field_0xEA = 0;
@@ -90,43 +90,43 @@ void CTaskEnvironment::ApplyClock() {
 void CTaskEnvironment::BuildLights() {
     mScene->getVirtualLight()->reset(0);
 
-    mLightGrp0 = new (mScene->getAllocHandle()) CTimeLightGrp(mScene);
-    mLightGrp1 = new (mScene->getAllocHandle()) CTimeLightGrp(mScene);
+    mDayLights = new (mScene->getAllocHandle()) CTimeLightGrp(mScene);
+    mNightLights = new (mScene->getAllocHandle()) CTimeLightGrp(mScene);
 
-    mLgtDC = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mIndoorLights,
+    mIndoorAmbient = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mIndoorLights,
         ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), 1.0f);
-    mLgtDC->mTintLocked = 1;
-    mLgtAC = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mModelLights,
+    mIndoorAmbient->mTintLocked = 1;
+    mDayModelAmbient = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mModelLights,
         ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f), 1.0f);
-    mLgtB0 = mScene->getVirtualLight()->createDir(&mScene->getVirtualLight()->mModelLights,
+    mDayModelDir = mScene->getVirtualLight()->createDir(&mScene->getVirtualLight()->mModelLights,
         ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), &ml::CVec3(-3.0f, 5.0f, -3.0f), 1.0f);
-    mLgtB8 =
+    mMapAmbient =
         mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mMapAmbientLights,
                       sAmbientColor, 1.0f);
-    mLgtBC = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mMapLights,
+    mDayMapAmbient = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mMapLights,
         ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f), 1.0f);
 
     // The sun, at half its colour.
-    mLgtC0 = mScene->getVirtualLight()->createDir(&mScene->getVirtualLight()->mMapLights,
+    mDayMapDir = mScene->getVirtualLight()->createDir(&mScene->getVirtualLight()->mMapLights,
         sSunColor * 0.5f, &ml::CVec3(-3.0f, 5.0f, -3.0f), 1.0f);
-    mLgtC4 = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mModelLights,
+    mNightModelAmbient = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mModelLights,
         ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f), 1.0f);
-    mLgtC8 = mScene->getVirtualLight()->createDir(&mScene->getVirtualLight()->mModelLights,
+    mNightModelDir = mScene->getVirtualLight()->createDir(&mScene->getVirtualLight()->mModelLights,
         ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f), &ml::CVec3(-3.0f, 5.0f, -3.0f), 1.0f);
-    mLgtD4 = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mMapLights,
+    mNightMapAmbient = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mMapLights,
         ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f), 1.0f);
-    mLgtD8 = mScene->getVirtualLight()->createDir(&mScene->getVirtualLight()->mMapLights,
+    mNightMapDir = mScene->getVirtualLight()->createDir(&mScene->getVirtualLight()->mMapLights,
         sSunColor * 0.5f, &ml::CVec3(-3.0f, 5.0f, -3.0f), 1.0f);
 
-    mLightGrp0->pushBack(mLgtAC);
-    mLightGrp0->pushBack(mLgtB0);
-    mLightGrp0->pushBack(mLgtB8);
-    mLightGrp0->pushBack(mLgtBC);
-    mLightGrp0->pushBack(mLgtC0);
-    mLightGrp1->pushBack(mLgtC4);
-    mLightGrp1->pushBack(mLgtC8);
-    mLightGrp1->pushBack(mLgtD4);
-    mLightGrp1->pushBack(mLgtD8);
+    mDayLights->pushBack(mDayModelAmbient);
+    mDayLights->pushBack(mDayModelDir);
+    mDayLights->pushBack(mMapAmbient);
+    mDayLights->pushBack(mDayMapAmbient);
+    mDayLights->pushBack(mDayMapDir);
+    mNightLights->pushBack(mNightModelAmbient);
+    mNightLights->pushBack(mNightModelDir);
+    mNightLights->pushBack(mNightMapAmbient);
+    mNightLights->pushBack(mNightMapDir);
 
     mFogColor = mScene->getFogMan()->getBaseColor();
 }
@@ -139,13 +139,13 @@ void CTaskEnvironment::Init() {
 
 void CTaskEnvironment::Term() {
     mScene->getLgtCtrl()->enableFilters(0);
-    if (mLightGrp1 != 0) {
-        delete mLightGrp1;
-        mLightGrp1 = 0;
+    if (mNightLights != 0) {
+        delete mNightLights;
+        mNightLights = 0;
     }
-    if (mLightGrp0 != 0) {
-        delete mLightGrp0;
-        mLightGrp0 = 0;
+    if (mDayLights != 0) {
+        delete mDayLights;
+        mDayLights = 0;
     }
 }
 
@@ -180,63 +180,63 @@ void CTaskEnvironment::Move() {
 
     if (mLightsFixed == 0 && !mScene->getLgtCtrl()->hasControllers()) {
         if (getHour() >= 6 && getHour() <= 16) {
-            mLightGrp0->setColor(sDayColor);
-            mLightGrp1->setColor(sBlackColor);
+            mDayLights->setColor(sDayColor);
+            mNightLights->setColor(sBlackColor);
             mFogColor = mScene->getFogMan()->getBaseColor();
             mFogNear = mScene->getFogMan()->getBaseStart();
             mFogFar = mScene->getFogMan()->getBaseEnd();
             mScene->getVirtualLight()->setMapAmbient(&sAmbientColor, 1.0f);
-            mLgtB8->setTint(sDayColor);
+            mMapAmbient->setTint(sDayColor);
         } else if (getHour() >= 17 && getHour() <= 18) {
             if (getHour() == 17 && getHourFraction() < 0.5f) {
                 float k = 2.0f * getHourFraction();
-                mLightGrp0->setColor(sDayColor * (1.0f - k) + sDuskColor * k);
-                mLightGrp1->setColor(sBlackColor);
+                mDayLights->setColor(sDayColor * (1.0f - k) + sDuskColor * k);
+                mNightLights->setColor(sBlackColor);
                 mFogColor = mScene->getFogMan()->getBaseColor() * (1.0f - k) + sDuskFogColor * k;
                 mFogNear = 0.1f * k + (1.0f - k) * mScene->getFogMan()->getBaseStart();
                 mFogFar = 20000.0f * k + (1.0f - k) * mScene->getFogMan()->getBaseEnd();
-                mLgtB8->setColor(sAmbientColor * (1.0f - k) + sDuskColor * k);
-                mLgtB8->setTint(sDayColor);
+                mMapAmbient->setColor(sAmbientColor * (1.0f - k) + sDuskColor * k);
+                mMapAmbient->setTint(sDayColor);
             } else if ((getHour() == 17 && getHourFraction() >= 0.5f) ||
                        (getHour() == 18 && getHourFraction() < 0.5f)) {
-                mLightGrp0->setColor(sDuskColor);
-                mLightGrp1->setColor(sBlackColor);
+                mDayLights->setColor(sDuskColor);
+                mNightLights->setColor(sBlackColor);
                 mFogColor = sDuskFogColor;
                 mFogNear = 0.1f;
                 mFogFar = 20000.0f;
-                mLgtB8->setColor(sDuskColor);
-                mLgtB8->setTint(sDayColor);
+                mMapAmbient->setColor(sDuskColor);
+                mMapAmbient->setTint(sDayColor);
             } else if (getHour() == 18 && getHourFraction() >= 0.5f) {
                 float k = 2.0f * (getHourFraction() - 0.5f);
-                mLightGrp0->setColor(sDuskColor * (1.0f - k) + sBlackColor * k);
-                mLightGrp1->setColor(sBlackColor * (1.0f - k) + sNightColor * k);
+                mDayLights->setColor(sDuskColor * (1.0f - k) + sBlackColor * k);
+                mNightLights->setColor(sBlackColor * (1.0f - k) + sNightColor * k);
                 mFogColor = sDuskFogColor * (1.0f - k) + sNightFogColor * k;
                 mFogNear = 0.1f * (1.0f - k) + 0.1f * k;
                 mFogFar = 20000.0f * (1.0f - k) + 10000.0f * k;
-                mLgtB8->setColor(sDuskColor * (1.0f - k) + sNightColor * k);
-                mLgtB8->setTint(sDayColor);
+                mMapAmbient->setColor(sDuskColor * (1.0f - k) + sNightColor * k);
+                mMapAmbient->setTint(sDayColor);
             }
         } else if (getHour() >= 19 || getHour() <= 4) {
-            mLightGrp0->setColor(sBlackColor);
-            mLightGrp1->setColor(sNightColor);
+            mDayLights->setColor(sBlackColor);
+            mNightLights->setColor(sNightColor);
             mFogColor = sNightFogColor;
             mFogNear = 0.1f;
             mFogFar = 10000.0f;
-            mLgtB8->setColor(sNightColor);
-            mLgtB8->setTint(sDayColor);
+            mMapAmbient->setColor(sNightColor);
+            mMapAmbient->setTint(sDayColor);
         } else if (getHour() == 5) {
             float k = getHourFraction();
-            mLightGrp0->setColor(sBlackColor * (1.0f - k) + sDayColor * k);
-            mLightGrp1->setColor(sNightColor * (1.0f - k) + sBlackColor * k);
+            mDayLights->setColor(sBlackColor * (1.0f - k) + sDayColor * k);
+            mNightLights->setColor(sNightColor * (1.0f - k) + sBlackColor * k);
             mFogColor = sNightFogColor * (1.0f - k) + mScene->getFogMan()->getBaseColor() * k;
             mFogNear = 0.1f * (1.0f - k) + k * mScene->getFogMan()->getBaseStart();
             mFogFar = 10000.0f * (1.0f - k) + k * mScene->getFogMan()->getBaseEnd();
-            mLgtB8->setColor(sNightColor * (1.0f - k) + sAmbientColor * k);
-            mLgtB8->setTint(sDayColor);
+            mMapAmbient->setColor(sNightColor * (1.0f - k) + sAmbientColor * k);
+            mMapAmbient->setTint(sDayColor);
         }
 
-        mLightGrp0->applyScaledColor();
-        mLightGrp1->applyScaledColor();
+        mDayLights->applyScaledColor();
+        mNightLights->applyScaledColor();
         mScene->getFogMan()->setRange(mFogNear, mFogFar);
     }
 

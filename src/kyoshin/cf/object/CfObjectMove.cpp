@@ -580,10 +580,10 @@ void cf::CfObjectMove::setupModel() {
         mObjectFlags |= OBJ_ANIM_READY;
         if ((mLoadFlags & LOAD_BATTLE_MOTION) != 0 && (mKindFlags & KIND_PC) != 0) {
             // Both are read before the call.
-            CScnItemAnim* field6D4 = mBattleMotion;
-            CScnItemModel* sub98 = mModel;
+            CScnItemAnim* motion = mBattleMotion;
+            CScnItemModel* model = mModel;
             u8* anim = getBattleMotionData();
-            mTarget[0]->attachAnimObj(sub98, field6D4, anim);
+            mTarget[0]->attachAnimObj(model, motion, anim);
             mTarget[0]->pushAnimNode(mMotion, mMotionData);
         } else {
             mTarget[0]->attachAnimObj(mModel, mMotion, mMotionData);

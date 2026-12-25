@@ -1585,7 +1585,7 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_lib.c", extra_cflags=["-ipa file"]),  # SFD_SetErrFn inlines SFLIB_CheckHn, which retail defines after it
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mem.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mps.c"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mpv.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mpv.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_mpvf.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_pl2.c", extra_cflags=["-ipa file"]),  # SFD_Pause inlines SFPL2_Pause, which retail defines after it
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_ply.c"),

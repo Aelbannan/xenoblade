@@ -60,7 +60,7 @@ enum ActParamRecType {
     ACT_REC_ACTION_WINDOW = 18,
     ACT_REC_MOVE_SOUND = 19,
     ACT_REC_REGION = 20,
-    ACT_REC_SHORT7C = 21,
+    ACT_REC_START_FRAME = 21,
     ACT_REC_TRANSITION = 22,
     ACT_REC_HIT_EFFECT = 23,
     ACT_REC_CAM_SHAKE = 24,
@@ -164,7 +164,7 @@ struct CActParamTrack {
     float mLeavingFrame;            // 0x70
     ActParamActionWindowRec* mActionWindow; // 0x74
     ActParamHitEffectRec* mHitEffect; // 0x78
-    s16 mShort7C;                   // 0x7C: handed to CScnItemModel::playChrAnim (-1 = none)
+    s16 mStartFrame;                // 0x7C: frame the animation starts at (-1 = none)
 };
 
 struct ActParamEventRec;
@@ -435,7 +435,7 @@ int actParamChangeFlags(u32 when, CActParamData* data, CActParamTrack* track, Ac
 int actParamSetEndMoveState(u32 when, CActParamData* data, CActParamTrack* track, const ActParamWordRec* rec);
 int actParamSetActionWindow(u32 when, CActParamData* data, CActParamTrack* track, ActParamActionWindowRec* rec);
 int actParamMoveSoundEvent(u32 when, CActParamData* data, CActParamTrack* track, CfMoveSndParam* rec);
-int actParamSetShort7C(u32 when, CActParamData* data, CActParamTrack* track, const ActParamShortRec* rec);
+int actParamSetStartFrame(u32 when, CActParamData* data, CActParamTrack* track, const ActParamShortRec* rec);
 int actParamSetHitEffect(u32 when, CActParamData* data, CActParamTrack* track, ActParamHitEffectRec* rec);
 int actParamCamShakeEvent(u32 when, CActParamData* data, CActParamTrack* track, CfMoveCd460Arg* rec);
 int actParamFixEffectScale(u32 when, CActParamData* data, CActParamTrack* track, const ActParamByteRec* rec);

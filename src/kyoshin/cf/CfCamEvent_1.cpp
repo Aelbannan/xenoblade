@@ -839,10 +839,10 @@ int CfCamEventManager::buildFollowState(int camType, cf::CfObject* srcArg, u32 r
     u32 row;      // row of the camera data table
     CfCamDataTable tbl;
     cf::CfObjectActor* src = getObjectActor(srcArg);
-    u32 field3F10 = src->getObjectId();
+    u32 selfId = src->getObjectId();
     u32 follow = src->getMove()->mTargetId;
     if (follow == 0)
-        follow = field3F10;
+        follow = selfId;
     cf::CfObjectMove* other = getMoveObject(findObjectById((int)follow));
     if (other == 0)
         return 0;

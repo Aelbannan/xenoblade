@@ -748,10 +748,10 @@ void CItemBlock::setFamilyFlag(u32 v, u32 set) {
     u32 bit = 1u << v;
     if (set != 0) {
         for (int i = 0; i < 6; i++) {
-            if (v == sItemFamFlagTable[i]) spItemBlock->mCount08 |= bit;
+            if (v == sItemFamFlagTable[i]) spItemBlock->mFamilyFlags |= bit;
         }
     } else {
-        spItemBlock->mCount08 &= ~bit;
+        spItemBlock->mFamilyFlags &= ~bit;
     }
 }
 // Set or clear the family flag for kind v: set (or clear) bit (1<<v) in the
@@ -852,12 +852,12 @@ s32 CItemBlock::getSlotCount(u32 kind) {
     return count;
 }
 
-unsigned short CItemBlock::getFlag120EC(int index) {
-    return spItemBlock->mFlags120EC[index];
+unsigned short CItemBlock::getSortType(int index) {
+    return spItemBlock->mSortTypes[index];
 }
 
-void CItemBlock::setFlag120EC(int index, short value) {
-    spItemBlock->mFlags120EC[index] = value;
+void CItemBlock::setSortType(int index, short value) {
+    spItemBlock->mSortTypes[index] = value;
 }
 
 __declspec(noinline) CItemData* CItemBlock::getKindSlot(s32 kind, u32 idx, u32 sub) {
@@ -881,22 +881,22 @@ CItemGemOwner* CItemBlock::getGemOwner(u32 a, u32 b) {
 
 // Increment the shared slot counter (block+0x12110) by x, then clamp it to 30.
 void CItemBlock::addSlotCount(u32 x) {
-    spItemBlock->mCount10 += x;
-    u32 v = spItemBlock->mCount10;
-    spItemBlock->mCount10 = v > 30 ? 30 : v;
+    spItemBlock->mSlotCount += x;
+    u32 v = spItemBlock->mSlotCount;
+    spItemBlock->mSlotCount = v > 30 ? 30 : v;
 }
 
 void CItemBlock::clearSlotCount() {
     // Clear the two per-slot counters in the global item block
     // (spItemBlock + 0x12110 / 0x12108).
-    spItemBlock->mCount10 = 0;
-    spItemBlock->mCount08 = 0;
+    spItemBlock->mSlotCount = 0;
+    spItemBlock->mFamilyFlags = 0;
 }
 
-// Whether the bit `v` of mCount08 is set.
-static inline u32 slotFlag08(u32 v) {
+// Whether the bit `v` of mFamilyFlags is set.
+static inline u32 testFamilyFlag(u32 v) {
     if (v >= 1 && v <= 0xb) {
-        return (spItemBlock->mCount08 & (1 << v)) != 0;
+        return (spItemBlock->mFamilyFlags & (1 << v)) != 0;
     }
     return 0;
 }
@@ -908,19 +908,19 @@ CItemData* CItemBlock::getKindList(u32 arg, s32* out1, s32* out2) {
 
     *out1 = 0;
 
-    // Ten more places for each bit of mCount08.
+    // Ten more places for each bit of mFamilyFlags.
     for (int i = 1; i <= 11; i++) {
-        if (slotFlag08(i)) {
+        if (testFamilyFlag(i)) {
             *out1 += 10;
         }
     }
 
     // Clamp the shared counter (block+0x2110) down to 30.
-    u32 cnt = spItemBlock->mCount10;
-    spItemBlock->mCount10 = cnt > 30 ? 30 : cnt;
+    u32 cnt = spItemBlock->mSlotCount;
+    spItemBlock->mSlotCount = cnt > 30 ? 30 : cnt;
 
     CItemBlock* blk = spItemBlock;
-    u32 add = blk->mCount10 + 60;
+    u32 add = blk->mSlotCount + 60;
 
     switch (arg) {
         case 2:

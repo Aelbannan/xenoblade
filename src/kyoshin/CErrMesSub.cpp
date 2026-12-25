@@ -90,25 +90,27 @@ void CErrMesSub::playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candida
     reslist<cf::CfObject*>* list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
+        u8& blocksView = actor->mBlocksView;
         if (actor == player) {
-            actor->mBlocksView = false;
+            blocksView = false;
         } else {
-            actor->mBlocksView = isBlockingView(eye, target, *actor->getPosVector(), 1.75f, 0.75f);
+            blocksView = isBlockingView(eye, target, *actor->getPosVector(), 1.75f, 0.75f);
         }
     }
     reslist<cf::CfObject*>* glist = getEneObjList();
     for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
+        u8& blocksView = actor->mBlocksView;
         if (actor == candidate) {
-            actor->mBlocksView = false;
+            blocksView = false;
         } else {
-            actor->mBlocksView = isBlockingView(eye, target, actor);
+            blocksView = isBlockingView(eye, target, actor);
         }
     }
     reslist<cf::CfObject*>* elist = getTboxObjList();
     for (reslist<cf::CfObject*>::iterator it = elist->begin(); it != elist->end(); ++it) {
-        cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(*it);
-        obj->mBlocksView = isBlockingView(eye, target, *obj->getPosVector(), 0.1f, 1.0f);
+        u8& blocksView = static_cast<cf::CfObjectMove*>(*it)->mBlocksView;
+        blocksView = isBlockingView(eye, target, *(*it)->getPosVector(), 0.1f, 1.0f);
     }
     isActive = 1;
 }

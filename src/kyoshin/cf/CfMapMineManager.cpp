@@ -42,10 +42,10 @@ int CfMapMineManager::rollCount(u32 row) {
 inline void MinePoint::show(u32 full) const {
     if (mFlagLod) {
         u32 frames = (gmGameFlags & 0x100000) ? 0 : 160;
-        CTaskLOD::fadeLOD(mPointId1C, full, frames);
+        CTaskLOD::fadeLOD(mMapObjId, full, frames);
     } else {
         cf::CfObjectObj* object =
-            static_cast<cf::CfObjectObj*>(cf::CfMapObjList::getEntry(mPointId1C));
+            static_cast<cf::CfObjectObj*>(cf::CfMapObjList::getEntry(mMapObjId));
         if (object != NULL) {
             object->setMoveId(full ? 1 : 2);
         }
@@ -106,20 +106,20 @@ int CfMapMineManager::FillPointFromRow(u32 rowId, MinePoint* pt, int isNew) {
     if (item.h != 0) {
         pt->mPos = pos;
         pt->mFlagId = rowId;
-        pt->mId18 = item.h;
-        pt->mPointId1C = object.h;
-        pt->mObj0 = NULL;
-        pt->mObj4 = NULL;
+        pt->mItemId = item.h;
+        pt->mMapObjId = object.h;
+        pt->mEffect = NULL;
+        pt->mPointObject = NULL;
         pt->mUnkFlag12 = 0;
         pt->mFlagInRange = 0;
         pt->mFlagNearby = 0;
         pt->mFlagLod = type == 2;
-        pt->mArea1E = gmMapId;
-        pt->mAreaSub1F = gmAreaId;
-        pt->mCounter1A = 0;
+        pt->mMapId = gmMapId;
+        pt->mAreaId = gmAreaId;
+        pt->mSelectDelay = 0;
         if (isNew) {
             pt->mFlagCount = rollCount(rowId);
-            pt->mTimer14 = 0.0f;
+            pt->mResetTimer = 0.0f;
         }
     }
     return item.h != 0;
@@ -129,17 +129,17 @@ int CfMapMineManager::FillPointFromRow(u32 rowId, MinePoint* pt, int isNew) {
 // mineRespawnPoint - (re)spawn the scene object for a mine point.
 // ---------------------------------------------------------------------------
 int CfMapMineManager::RespawnPoint(MinePoint* pt) {
-    if (pt->mArea1E != gmMapId || pt->mAreaSub1F != gmAreaId) {
+    if (pt->mMapId != gmMapId || pt->mAreaId != gmAreaId) {
         return 0;
     }
-    if (pt->mObj4 != NULL) {
+    if (pt->mPointObject != NULL) {
         return 1;
     }
 
     cf::CfObjectPoint* point =
         static_cast<cf::CfObjectPoint*>(getInstance()->createObject(0x4000, 0, 0));
     if (point != NULL) {
-        pt->mObj4 = point;
+        pt->mPointObject = point;
 
         BdatHeader* names = CBdat::getFP("FLD_pointlist");
         u16 nameId = getBdatStringColumnValue(
@@ -150,10 +150,10 @@ int CfMapMineManager::RespawnPoint(MinePoint* pt) {
         point->setName(name.c_str(), 0xC);
         point->setVisible(1);
         point->setPos(&pt->mPos);
-        point->mFlag90 = 0;
+        point->mIsGimmick = 0;
     }
 
-    return pt->mObj4 != NULL;
+    return pt->mPointObject != NULL;
 }
 
 // ---------------------------------------------------------------------------
@@ -296,12 +296,12 @@ void CfMapMineManager::ScanPoints() {
         MineNode* found = findPoint(row, gmAreaId, gmMapId);
         if (found != NULL) {
             FillPointFromRow(row, &found->mItem, 0);
-            if (found->mItem.mTimer14 < ml::epsilon) {
+            if (found->mItem.mResetTimer < ml::epsilon) {
                 RespawnPoint(&found->mItem);
                 found->mItem.show(1);
-            } else if (area == found->mItem.mArea1E && sub == found->mItem.mAreaSub1F &&
-                       hasNoActivePoint(found->mItem.mPointId1C, found->mItem.mArea1E,
-                                            found->mItem.mAreaSub1F)) {
+            } else if (area == found->mItem.mMapId && sub == found->mItem.mAreaId &&
+                       hasNoActivePoint(found->mItem.mMapObjId, found->mItem.mMapId,
+                                            found->mItem.mAreaId)) {
                 found->mItem.show(0);
             }
         } else if (FillPointFromRow(row, &point, 1)) {
@@ -319,15 +319,15 @@ void CfMapMineManager::UpdatePoint(MinePoint* pt) {
     u32 sub = gmAreaId;
     f32 dt = cf::CfRes::getScene()->getFrameDelta();
 
-    if (pt->mTimer14 > 0.0f) {
-        if (hasNoActivePoint(pt->mPointId1C, pt->mArea1E, pt->mAreaSub1F)) {
-            pt->mTimer14 -= dt;
+    if (pt->mResetTimer > 0.0f) {
+        if (hasNoActivePoint(pt->mMapObjId, pt->mMapId, pt->mAreaId)) {
+            pt->mResetTimer -= dt;
         }
         return;
     }
 
-    pt->mTimer14 = 0.0f;
-    if (pt->mFlagCount == 0 && area == pt->mArea1E && sub == pt->mAreaSub1F) {
+    pt->mResetTimer = 0.0f;
+    if (pt->mFlagCount == 0 && area == pt->mMapId && sub == pt->mAreaId) {
         pt->mFlagCount = rollCount(pt->mFlagId);
         if (pt->mFlagCount != 0) {
             pt->show(1);
@@ -356,9 +356,9 @@ reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoin
     for (MineIter it = points.begin(); it != points.end(); ++it) {
         it->mFlagInRange = 0;
         it->mFlagNearby = 0;
-        if (it->mTimer14 > 0.0f || it->mFlagCount == 0) {
+        if (it->mResetTimer > 0.0f || it->mFlagCount == 0) {
             UpdatePoint(&*it);
-        } else if (area == it->mArea1E && sub == it->mAreaSub1F) {
+        } else if (area == it->mMapId && sub == it->mAreaId) {
             BdatValue first = getBdatStringColumnValue(file, "sflg1", it->mFlagId);
             BdatValue last = getBdatStringColumnValue(file, "eflg1", it->mFlagId);
             if (progress >= first.h && progress <= last.h) {
@@ -367,26 +367,26 @@ reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoin
                 f32 height = ml::math::abs(diff.y);
                 f32 distSq = diff.x * diff.x + diff.z * diff.z;
                 if (height > 50.0f || distSq > 40000.0f) {
-                    if (it->mObj0 != NULL) {
-                        it->mObj0->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
-                        it->mObj0 = NULL;
+                    if (it->mEffect != NULL) {
+                        it->mEffect->mObjectFlags |= cf::CfObject::OBJ_REMOVE;
+                        it->mEffect = NULL;
                     }
                 } else {
-                    if (it->mObj0 != NULL && it->mCounter1A > 0) {
-                        it->mCounter1A--;
+                    if (it->mEffect != NULL && it->mSelectDelay > 0) {
+                        it->mSelectDelay--;
                     }
-                    if (it->mCounter1A <= 0 && height < 2.5f && distSq < 6.25f &&
-                        it->mObj4 != NULL) {
+                    if (it->mSelectDelay <= 0 && height < 2.5f && distSq < 6.25f &&
+                        it->mPointObject != NULL) {
                         it->mFlagNearby = 1;
-                        u32 id = it->mObj4->getObjectId();
+                        u32 id = it->mPointObject->getObjectId();
                         if (id == selected) {
                             nearest = it;
                         }
                     }
                 }
-            } else if (it->mObj0 != NULL) {
-                it->mObj0->setSignal(1);
-                it->mObj0 = NULL;
+            } else if (it->mEffect != NULL) {
+                it->mEffect->setSignal(1);
+                it->mEffect = NULL;
             }
         }
     }
@@ -439,17 +439,17 @@ static inline void minePoint(MinePoint* pt) {
     if (pt->mFlagCount != 0) {
         return;
     }
-    if (pt->mObj4 != NULL) {
-        if (isLiveObject(pt->mObj4) != 0) {
-            gmRemoveObject(pt->mObj4);
-            pt->mObj4 = NULL;
+    if (pt->mPointObject != NULL) {
+        if (isLiveObject(pt->mPointObject) != 0) {
+            gmRemoveObject(pt->mPointObject);
+            pt->mPointObject = NULL;
         }
-        pt->mObj4 = NULL;
+        pt->mPointObject = NULL;
     }
-    if (!pt->mFlagLod || cf::CfMapMineManager::hasNoActivePoint(pt->mPointId1C, pt->mArea1E, pt->mAreaSub1F)) {
+    if (!pt->mFlagLod || cf::CfMapMineManager::hasNoActivePoint(pt->mMapObjId, pt->mMapId, pt->mAreaId)) {
         pt->show(0);
     }
-    pt->mTimer14 = 60.0f * (30.0f * getBdatStringColumnValue(
+    pt->mResetTimer = 60.0f * (30.0f * getBdatStringColumnValue(
                                         cf::CfBdat::getCurMineList(), "reset_time",
                                         pt->mFlagId).b);
 }
@@ -585,8 +585,8 @@ int cf::CfMapMineManager::hasNoActivePoint(u32 pointId, int area, int sub) {
     }
     reslist<MinePoint>& points = CfMapMineManager::sInstance->mPoints;
     for (MineIter it = points.begin(); it != points.end(); ++it) {
-        if (it->mId18 != 0 && it->isLod() && area == it->mArea1E && sub == it->mAreaSub1F &&
-            pointId == it->mPointId1C && it->mFlagCount != 0) {
+        if (it->mItemId != 0 && it->isLod() && area == it->mMapId && sub == it->mAreaId &&
+            pointId == it->mMapObjId && it->mFlagCount != 0) {
             return 0;
         }
     }
@@ -600,11 +600,11 @@ void cf::CfMapMineManager::snapshotActivePoints(MineSaveRecord* records) {
     memset(records, 0, 150 * sizeof(MineSaveRecord));
     for (MineIter it = CfMapMineManager::sInstance->mPoints.begin();
          it != CfMapMineManager::sInstance->mPoints.end(); ++it) {
-        records->mTimer = (s16)it->mTimer14;
+        records->mTimer = (s16)it->mResetTimer;
         records->mCount = it->mFlagCount;
         records->mRow = it->mFlagId;
-        records->mArea = it->mArea1E;
-        records->mSub = it->mAreaSub1F;
+        records->mArea = it->mMapId;
+        records->mSub = it->mAreaId;
         records++;
     }
 }
@@ -617,23 +617,23 @@ void cf::CfMapMineManager::loadFromSave(const MineSaveRecord* records) {
     resetAll();
 
     MinePoint point;
-    point.mObj4 = NULL;
-    point.mPointId1C = 0;
-    point.mId18 = 0;
-    point.mObj0 = NULL;
-    point.mTimer14 = 0.0f;
+    point.mPointObject = NULL;
+    point.mMapObjId = 0;
+    point.mItemId = 0;
+    point.mEffect = NULL;
+    point.mResetTimer = 0.0f;
     point.mUnkFlag10 = 0;
     point.mUnkFlag12 = 0;
-    point.mCounter1A = 0;
+    point.mSelectDelay = 0;
     for (int i = 0; i < 150; i++, records++) {
         if (records->mRow == 0) {
             break;
         }
-        point.mTimer14 = records->mTimer;
+        point.mResetTimer = records->mTimer;
         point.mFlagCount = records->mCount;
         point.mFlagId = records->mRow;
-        point.mArea1E = records->mArea;
-        point.mAreaSub1F = records->mSub;
+        point.mMapId = records->mArea;
+        point.mAreaId = records->mSub;
         CfMapMineManager::sInstance->mPoints.push_back(point);
     }
 }

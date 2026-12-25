@@ -77,7 +77,7 @@ void CMCCrystalData::collectByTarget(u8 target) {
     limit = t;
     current = 0;
     sortIdOrder();
-    if ((CItemBlock::getFlag120EC(9) & 0xffffU) == 0) {
+    if ((CItemBlock::getSortType(9) & 0xffffU) == 0) {
         sortKeyOrder();
     }
 }
@@ -290,7 +290,7 @@ void CMCCrystalBox::initCrystalBoxResources() {
     mScrollBar.loadLayoutArc();
     sysWin.loadSystemArc();
     gpCrystalBoxSkillBdat = 0;
-    CItemBlock::setFlag120EC(9, 0);
+    CItemBlock::setSortType(9, 0);
 }
 
 void CMCCrystalBox::updateCrystalBoxState() {
@@ -979,13 +979,13 @@ void CMCCrystalBox::handleCrystalBoxConfirm()
     } else if (sortMenuOpen != 0) {
         if (sortMenu.IsIdle() == 0) return;
         u8 sel = sortMenu.GetSelect();
-        CItemBlock::setFlag120EC(9, sel);
+        CItemBlock::setSortType(9, sel);
         sortCursor = sortMenu.GetCursor();
         sortTop = sortMenu.GetTop();
         cancelCrystalBox(0);
         CMCCrystalData* data = &this->data;
         data->sortIdOrder();
-        if ((CItemBlock::getFlag120EC(9) & 0xffffU) == 0) {
+        if ((CItemBlock::getSortType(9) & 0xffffU) == 0) {
             data->sortKeyOrder();
         }
         cursorCol = 0;
@@ -1802,7 +1802,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
 
 void CMCCrystalBox::rebuildCrystalSortMenu() {
     int arr[3] = { 0x44, 0x58, 0 };
-    unsigned long id = CItemBlock::getFlag120EC(9);
+    unsigned long id = CItemBlock::getSortType(9);
     int idx = id & 0xFFFF;
     char* s1 = BdatTouchStringCell("MNU_item", "name", arr[idx]);
     LayoutSetTextBoxFmtValue(mLayout,

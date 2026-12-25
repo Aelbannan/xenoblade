@@ -68,7 +68,7 @@ void CActParamData::init(CActParamAnim* owner, CActParamAnim* callbackAnim,
     this->mMain.mLeavingFrame = -1.0f;
     this->mMain.mActionWindow = 0;
     this->mMain.mHitEffect = 0;
-    this->mMain.mShort7C = -1;
+    this->mMain.mStartFrame = -1;
     this->mOverlay.mFlags.clear();
     this->mOverlay.mPrevFlags.clear();
     this->mOverlay.mPrevActionId = 0;
@@ -101,7 +101,7 @@ void CActParamData::init(CActParamAnim* owner, CActParamAnim* callbackAnim,
     this->mOverlay.mLeavingFrame = -1.0f;
     this->mOverlay.mActionWindow = 0;
     this->mOverlay.mHitEffect = 0;
-    this->mOverlay.mShort7C = -1;
+    this->mOverlay.mStartFrame = -1;
     this->mAnimKmh = 22.0f;
     this->mStartMoveState = -1;
     this->mEndMoveState = -1;
@@ -403,7 +403,7 @@ int CActParamData::openRecord(CActParamTrack* track, const CActParamRec* opening
     track->mNextRecord = 0;
     track->mEndFrame = 9999;
     track->mFlags.mFlags = opening->mFlags;
-    track->mShort7C = -1;
+    track->mStartFrame = -1;
     track->mPrevBlendOutFrames = track->mBlendOutFrames;
     track->mPrevForceBlendOut = track->mForceBlendOut;
     track->mForceBlendOut = 0;
@@ -1010,7 +1010,7 @@ void CActParamData::resetOverlay() {
     mOverlay.mLeavingFrame = -1.0f;
     mOverlay.mActionWindow = 0;
     mOverlay.mHitEffect = 0;
-    mOverlay.mShort7C = -1;
+    mOverlay.mStartFrame = -1;
     mOverlay.mLastActionId = lastActionId;
 }
 
@@ -1529,9 +1529,9 @@ int actParamRegionEvent(u32 when, CActParamData* data, CActParamTrack* track, Ac
     return 0;
 }
 
-int actParamSetShort7C(u32 when, CActParamData* data, CActParamTrack* track, const ActParamShortRec* rec) {
+int actParamSetStartFrame(u32 when, CActParamData* data, CActParamTrack* track, const ActParamShortRec* rec) {
     if ((when & 4) == 0) return 0;
-    track->mShort7C = rec->mValue;
+    track->mStartFrame = rec->mValue;
     return 0;
 }
 
@@ -1669,7 +1669,7 @@ void CActParamData::initParamStatics() {
     sActParamRecFns[ACT_REC_ACTION_WINDOW] = (ActParamRecFn)actParamSetActionWindow;
     sActParamRecFns[ACT_REC_MOVE_SOUND] = (ActParamRecFn)actParamMoveSoundEvent;
     sActParamRecFns[ACT_REC_REGION] = (ActParamRecFn)actParamRegionEvent;
-    sActParamRecFns[ACT_REC_SHORT7C] = (ActParamRecFn)actParamSetShort7C;
+    sActParamRecFns[ACT_REC_START_FRAME] = (ActParamRecFn)actParamSetStartFrame;
     sActParamRecFns[ACT_REC_TRANSITION] = (ActParamRecFn)actParamTransitionEvent;
     sActParamRecFns[ACT_REC_HIT_EFFECT] = (ActParamRecFn)actParamSetHitEffect;
     sActParamRecFns[ACT_REC_CAM_SHAKE] = (ActParamRecFn)actParamCamShakeEvent;

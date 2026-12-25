@@ -33,7 +33,7 @@ static inline void* allocCommand(u32 size) {
 CDeviceFontLayer::CDeviceFontLayer(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0), mScaleX(1.0f), mScaleY(1.0f),
       mFontId(0), mOwner(0), mShadow(1) {
-    mFlag2F0 = 0;
+    mRemoveRequest = 0;
     mType = THREAD_CDEVICEFONTLAYER;
     mScaleY = mScaleX = 1.0f;
     mBackColor.set(0.0f, 0.0f, 0.0f, 0.0f);
@@ -365,13 +365,13 @@ void CDeviceFontLayer::replayQueue(int flag) {
 }
 
 void CDeviceFontLayer::wkUpdate() {
-    if (mFlag2F0 == 0)
+    if (mRemoveRequest == 0)
         return;
     wkSetEvent(EVT_NONE);
 }
 
 bool CDeviceFontLayer::wkStandbyLogout() {
-    if (mChildren.empty() && mFlag2F0 != 0)
+    if (mChildren.empty() && mRemoveRequest != 0)
         return CWorkThread::wkStandbyLogout();
     return false;
 }

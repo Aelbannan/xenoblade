@@ -253,7 +253,7 @@ void CMenuLandTelop::request() {
     }
 }
 
-int CMenuLandTelop::getFieldE0() {
+int CMenuLandTelop::isQstCntActive() {
     if (CMenuLandTelop::sInstance != 0) {
         return CMenuLandTelop::sInstance->mQstCntActive;
     }

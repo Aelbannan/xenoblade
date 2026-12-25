@@ -53,7 +53,7 @@ public:
 
     static int isIdle();
     static void request();
-    static int getFieldE0();
+    static int isQstCntActive();
 
     CScn* mScene;                        // 0x74 owning scene
     CLayoutRegion mMemRegion;        // 0x78

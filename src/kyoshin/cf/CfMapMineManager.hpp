@@ -70,7 +70,7 @@ class CfMapMineManager {
 public:
     // One place of ether crystals or items on the map.
     struct MinePoint {
-        MinePoint() : mObj0(0), mObj4(0), mTimer14(0.0f), mId18(0), mPointId1C(0) {
+        MinePoint() : mEffect(0), mPointObject(0), mResetTimer(0.0f), mItemId(0), mMapObjId(0) {
             mFlagId = 0;
             mFlagCount = 0;
         }
@@ -80,28 +80,28 @@ public:
 
         // Drop the scene objects that are still alive.
         void release() {
-            if (mObj0 != NULL && isLiveObject(mObj0) != 0) {
-                gmRemoveObject(mObj0);
-                mObj0 = NULL;
+            if (mEffect != NULL && isLiveObject(mEffect) != 0) {
+                gmRemoveObject(mEffect);
+                mEffect = NULL;
             }
-            if (mObj4 != NULL && isLiveObject(mObj4) != 0) {
-                gmRemoveObject(mObj4);
-                mObj4 = NULL;
+            if (mPointObject != NULL && isLiveObject(mPointObject) != 0) {
+                gmRemoveObject(mPointObject);
+                mPointObject = NULL;
             }
-            mObj0 = NULL;
-            mObj4 = NULL;
+            mEffect = NULL;
+            mPointObject = NULL;
         }
         void show(u32 full) const;
 
-        cf::CfObjectEff* mObj0; // 0x00  point effect
-        cf::CfObjectPoint* mObj4; // 0x04  point object (createObject 0x4000)
+        cf::CfObjectEff* mEffect; // 0x00  point effect
+        cf::CfObjectPoint* mPointObject; // 0x04  point object (createObject 0x4000)
         ml::CVec3 mPos;   // 0x08
-        f32 mTimer14;     // 0x14
-        u16 mId18;        // 0x18
-        s16 mCounter1A;   // 0x1A
-        u16 mPointId1C;   // 0x1C
-        u8 mArea1E;       // 0x1E
-        u8 mAreaSub1F;    // 0x1F
+        f32 mResetTimer;  // 0x14  until it can be mined again ("reset_time")
+        u16 mItemId;      // 0x18  "get_id"
+        s16 mSelectDelay; // 0x1A  the point cannot be selected before it is 0 (name-guess, only ever 0)
+        u16 mMapObjId;    // 0x1C  "obj_id"
+        u8 mMapId;        // 0x1E
+        u8 mAreaId;       // 0x1F
         u32 mFlagId : 10;     // 0x20  MNU mine list row
         u32 mUnkFlag10 : 2;   // cleared when a save is loaded
         u32 mUnkFlag12 : 1;
@@ -128,8 +128,8 @@ public:
         _reslist_node<MinePoint>* node;
         for (node = mPoints.mStartNodePtr->mNext; node != mPoints.mStartNodePtr;
              node = node->mNext) {
-            if (row == node->mItem.mFlagId && area == node->mItem.mArea1E &&
-                sub == node->mItem.mAreaSub1F) {
+            if (row == node->mItem.mFlagId && area == node->mItem.mMapId &&
+                sub == node->mItem.mAreaId) {
                 return node;
             }
         }

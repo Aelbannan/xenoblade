@@ -652,7 +652,7 @@ void cf::CfObjectImplWalker::onTalkRequested() {
         cf::CfObjectPoint* point =
             dynamic_cast<cf::CfObjectPoint*>(actor);
         if (point->getKind() == 0xc) return;
-        if (point->mFlag90 != 0) {
+        if (point->mIsGimmick != 0) {
             getGimmickGlobal()->mTouchedObject = actor;
             return;
         }

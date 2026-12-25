@@ -11,7 +11,9 @@ static f32 cr_g[256] __attribute__((aligned(32)));
 /* Quantization register saved by converters that the linker dropped */
 u32 gqr_save;
 
-/* Clear the destination line about to be written / fetch the next source line */
+/* Clear the destination line about to be written / fetch the next source line /
+ * step on by 8 bytes and store there. In C the compiler joins the steps of four such
+ * stores into one, which the original does not have. */
 #ifdef __MWERKS__
 static inline void cft_Dcbz(register void* p, register s32 ofs) {
     asm { dcbz p, ofs }
@@ -19,9 +21,18 @@ static inline void cft_Dcbz(register void* p, register s32 ofs) {
 static inline void cft_Dcbt(register const void* p, register s32 ofs) {
     asm { dcbt p, ofs }
 }
+static inline u8* cft_Stfdu(register f64 v, register u8* p) {
+    asm { stfdu v, 8(p) }
+    return p;
+}
 #else
 #define cft_Dcbz(p, ofs) ((void)0)
 #define cft_Dcbt(p, ofs) ((void)0)
+static inline u8* cft_Stfdu(f64 v, u8* p) {
+    p += 8;
+    *(f64*)p = v;
+    return p;
+}
 #endif
 
 /* Interleave the high and the low halves of a Cr and a Cb word into Y84C44 texels */
@@ -53,16 +64,16 @@ void CFT_Ycc420plnToArgb8888Init(void) {
  * the source make one row of 32-byte tiles. */
 void CFT_Ycc420plnToY84C44(const SFXCftBuf* src, const SFXCftBuf* dst, SFXCnvPara* para) {
     s32 i;
-    f64* ydst;
+    s32 yskip;
+    s32 skip;
+    u8* ydst;
     s32 ofs;
     s32 line3;
     s32 nx;
-    s32 dadd;
-    f64* y0;
+    u8* y0;
     s32 line2;
     s32 ny;
     s32 line1;
-    s32 sadd;
     s32 w;
     s32 j;
     f64 v0;
@@ -75,43 +86,44 @@ void CFT_Ycc420plnToY84C44(const SFXCftBuf* src, const SFXCftBuf* dst, SFXCnvPar
     u32* cr0;
     u32* cb0;
 
-    /* Y: line1 to line3 are the distances to the next lines in bytes */
-    ydst = (f64*)dst->plane[0].ptr - 1;
+    /* Y: all distances in bytes, 8 pixels of a line and 32 bytes of a tile at a time */
+    ydst = dst->plane[0].ptr - 8;
     ofs = 8;
     line1 = src->plane[0].pitch;
     line3 = line1 * 3;
-    sadd = line3 / 8;
+    skip = line3 / 8;
     nx = line1 / 8;
     ny = dst->plane[0].height / 4;
-    y0 = (f64*)src->plane[0].ptr;
-    dadd = (dst->plane[0].pitch - line1) / 8;
+    y0 = src->plane[0].ptr;
     line2 = line1 * 2;
+    yskip = skip * 8;
+    skip = (dst->plane[0].pitch - line1) / 8 * 32;
     for (i = 0; i < ny; i++) {
         for (j = 0; j < nx; j++) {
             cft_Dcbz(ydst, ofs);
-            v0 = *y0;
-            v1 = *(f64*)((u8*)y0 + line1);
-            v2 = *(f64*)((u8*)y0 + line2);
-            v3 = *(f64*)((u8*)y0 + line3);
+            v0 = *(f64*)y0;
+            v1 = *(f64*)(y0 + line1);
+            v2 = *(f64*)(y0 + line2);
+            v3 = *(f64*)(y0 + line3);
             cft_Dcbt(y0, ofs);
-            y0++;
-            *++ydst = v0;
-            *++ydst = v1;
-            *++ydst = v2;
-            *++ydst = v3;
+            y0 += 8;
+            ydst = cft_Stfdu(v0, ydst);
+            ydst = cft_Stfdu(v1, ydst);
+            ydst = cft_Stfdu(v2, ydst);
+            ydst = cft_Stfdu(v3, ydst);
         }
-        ydst += dadd * 4;
-        y0 += sadd;
+        ydst += skip;
+        y0 += yskip;
     }
 
-    /* Cr and Cb: the same distances in words */
+    /* Cr and Cb: the distances in words */
     ofs = 4;
     w = src->plane[0].pitch;
     cdst = (u32*)dst->plane[1].ptr - 1;
     nx = w / 2 / 4;
     cr0 = (u32*)src->plane[1].ptr;
     cb0 = (u32*)src->plane[2].ptr;
-    sadd = (src->plane[1].pitch - w / 2) / 4;
+    skip = (src->plane[1].pitch - w / 2) / 4;
     ny = dst->plane[0].height / 2 / 4;
     line1 = src->plane[1].pitch / 4;
     line2 = line1 * 2;
@@ -139,8 +151,8 @@ void CFT_Ycc420plnToY84C44(const SFXCftBuf* src, const SFXCftBuf* dst, SFXCnvPar
             cb0++;
             cdst += 8;
         }
-        cdst += sadd * 8;
-        cr0 += line3 + sadd;
-        cb0 += line3 + sadd;
+        cdst += skip * 8;
+        cr0 += line3 + skip;
+        cb0 += line3 + skip;
     }
 }

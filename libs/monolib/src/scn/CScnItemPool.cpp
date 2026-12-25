@@ -22,19 +22,19 @@ CScnItemPool::CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C,
     : mScene(scene) {
     mSubCountDC = 0;
     // Node-array init order matches retail: 0xC, 0x4C, 0x6C, 0x2C, 0x8C.
-    mList0C.reserve(scene->getGroupHandle(), cnt0C);
-    mList4C.reserve(scene->getGroupHandle(), cnt4C);
-    mList6C.reserve(scene->getGroupHandle(), cnt6C);
-    mList2C.reserve(scene->getGroupHandle(), cnt2C);
-    mList8C.reserve(scene->getGroupHandle(), cnt8C);
+    mModels.reserve(scene->getGroupHandle(), cnt0C);
+    mLights.reserve(scene->getGroupHandle(), cnt4C);
+    mCameras.reserve(scene->getGroupHandle(), cnt6C);
+    mAnims.reserve(scene->getGroupHandle(), cnt2C);
+    mIdItems.reserve(scene->getGroupHandle(), cnt8C);
     // Sub-pool 0xAC shares the 0xC node count.
-    mListAC.reserve(scene->getGroupHandle(), cnt0C);
-    mFlagsCC = (u8*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt2C, 4);
-    mSlotsD0 = (CScnItemAnim*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt2C * 0x58, 4);
-    memset(mFlagsCC, 0, cnt2C);
-    mFlagsD4 = (u8*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt6C, 4);
-    mSlotsD8 = (CScnItemCameraNw4r*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt6C * 0x3A8, 4);
-    memset(mFlagsD4, 0, cnt6C);
+    mReleasedModels.reserve(scene->getGroupHandle(), cnt0C);
+    mAnimSlotUsed = (u8*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt2C, 4);
+    mAnimSlots = (CScnItemAnim*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt2C * 0x58, 4);
+    memset(mAnimSlotUsed, 0, cnt2C);
+    mCameraSlotUsed = (u8*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt6C, 4);
+    mCameraSlots = (CScnItemCameraNw4r*)mtl::MemManager::allocate_head(scene->getGroupHandle(), cnt6C * 0x3A8, 4);
+    memset(mCameraSlotUsed, 0, cnt6C);
 }
 
 // ~CScnItemPool: drains the pools, tears down each sub-list's node array and
@@ -42,28 +42,28 @@ CScnItemPool::CScnItemPool(CScn* scene, u32 cnt0C, u32 cnt2C, u32 cnt4C,
 // reverse) and both bases.
 CScnItemPool::~CScnItemPool() {
     drainAllSubPools();
-    cleanupACList();
-    mList0C.destroy();
-    mList2C.destroy();
-    mList4C.destroy();
-    mList6C.destroy();
-    mList8C.destroy();
-    mListAC.destroy();
-    if (mFlagsCC != nullptr) {
-        mtl::MemManager::deallocate(mFlagsCC);
-        mFlagsCC = nullptr;
+    deleteReleasedModels();
+    mModels.destroy();
+    mAnims.destroy();
+    mLights.destroy();
+    mCameras.destroy();
+    mIdItems.destroy();
+    mReleasedModels.destroy();
+    if (mAnimSlotUsed != nullptr) {
+        mtl::MemManager::deallocate(mAnimSlotUsed);
+        mAnimSlotUsed = nullptr;
     }
-    if (mSlotsD0 != nullptr) {
-        mtl::MemManager::deallocate(mSlotsD0);
-        mSlotsD0 = nullptr;
+    if (mAnimSlots != nullptr) {
+        mtl::MemManager::deallocate(mAnimSlots);
+        mAnimSlots = nullptr;
     }
-    if (mFlagsD4 != nullptr) {
-        mtl::MemManager::deallocate(mFlagsD4);
-        mFlagsD4 = nullptr;
+    if (mCameraSlotUsed != nullptr) {
+        mtl::MemManager::deallocate(mCameraSlotUsed);
+        mCameraSlotUsed = nullptr;
     }
-    if (mSlotsD8 != nullptr) {
-        mtl::MemManager::deallocate(mSlotsD8);
-        mSlotsD8 = nullptr;
+    if (mCameraSlots != nullptr) {
+        mtl::MemManager::deallocate(mCameraSlots);
+        mCameraSlots = nullptr;
     }
 }
 
@@ -71,10 +71,10 @@ CScnItemPool::~CScnItemPool() {
 // returns the slot, or null when the pool is full.
 CScnItemAnim* CScnItemPool::allocSmallSlot() {
     u32 i = 0;
-    while (i < mList2C.capacity()) {
-        if (mFlagsCC[i] == 0) {
-            mFlagsCC[i] = 1;
-            return &mSlotsD0[i];
+    while (i < mAnims.capacity()) {
+        if (mAnimSlotUsed[i] == 0) {
+            mAnimSlotUsed[i] = 1;
+            return &mAnimSlots[i];
         }
         i++;
     }
@@ -86,10 +86,10 @@ CScnItemAnim* CScnItemPool::allocSmallSlot() {
 // the pool is full.
 CScnItemCameraNw4r* CScnItemPool::allocBigSlot() {
     u32 i = 0;
-    while (i < mList6C.capacity()) {
-        if (mFlagsD4[i] == 0) {
-            mFlagsD4[i] = 1;
-            return &mSlotsD8[i];
+    while (i < mCameras.capacity()) {
+        if (mCameraSlotUsed[i] == 0) {
+            mCameraSlotUsed[i] = 1;
+            return &mCameraSlots[i];
         }
         i++;
     }
@@ -126,15 +126,15 @@ u16 CScnItemPool_getItemKind(CScnItem* item) { return item->mType; }
 CScnItemList* CScnItemPool::lookupSubPool(int kind) {
     switch (kind) {
     case 1:
-        return &mList0C;
+        return &mModels;
     case 2:
-        return &mList2C;
+        return &mAnims;
     case 3:
-        return &mList4C;
+        return &mLights;
     case 4:
-        return &mList6C;
+        return &mCameras;
     case 5:
-        return &mList8C;
+        return &mIdItems;
     default:
         return nullptr;
     }
@@ -142,11 +142,11 @@ CScnItemList* CScnItemPool::lookupSubPool(int kind) {
 
 CScnItemList* CScnItemPool::getSubPoolForKind(s32 kind) {
     switch (kind) {
-    case 1: return &mList0C;
-    case 2: return &mList2C;
-    case 3: return &mList4C;
-    case 4: return &mList6C;
-    case 5: return &mList8C;
+    case 1: return &mModels;
+    case 2: return &mAnims;
+    case 3: return &mLights;
+    case 4: return &mCameras;
+    case 5: return &mIdItems;
     default: return nullptr;
     }
 }
@@ -154,22 +154,22 @@ CScnItemList* CScnItemPool::getSubPoolForKind(s32 kind) {
 // CScnItemPool::releaseItemByKind: releases `item` from the pool per its kind.
 //  kind 1 (model): the scene root drops the model from its attach queue (unqueueModel);
 //          vfuncCC(); model->setVisible(0); recycle onto sub-pool 0xAC
-//          (deleted by cleanupACList after the frame).
-//  kind 2 (anim): destroy in place; clear small-slot flag at (item-mSlotsD0)/0x58.
-//  kind 4 (camera): destroy in place; clear big-slot flag at (item-mSlotsD8)/0x3A8.
+//          (deleted by deleteReleasedModels after the frame).
+//  kind 2 (anim): destroy in place; clear small-slot flag at (item-mAnimSlots)/0x58.
+//  kind 4 (camera): destroy in place; clear big-slot flag at (item-mCameraSlots)/0x3A8.
 //  other:  delete item.
 void CScnItemPool::releaseItemByKind(CScnItem* item) {
     if (CScnItemPool_getItemKind(item) == 1) {
         mScene->getRoot()->unqueueModel(static_cast<CScnItemModel*>(item));
         static_cast<CScnItemModel*>(item)->releaseParts();
         static_cast<CScnItemModel*>(item)->setVisible(0);
-        mListAC.push_back(item);
+        mReleasedModels.push_back(item);
     } else if (CScnItemPool_getItemKind(item) == 2) {
         item->~CScnItem();
-        mFlagsCC[((u32)item - (u32)mSlotsD0) / 0x58] = 0;
+        mAnimSlotUsed[((u32)item - (u32)mAnimSlots) / 0x58] = 0;
     } else if (CScnItemPool_getItemKind(item) == 4) {
         item->~CScnItem();
-        mFlagsD4[((u32)item - (u32)mSlotsD8) / 0x3A8] = 0;
+        mCameraSlotUsed[((u32)item - (u32)mCameraSlots) / 0x3A8] = 0;
     } else {
         if (item != nullptr) {
             delete item;
@@ -208,7 +208,7 @@ void CScnItemPool::drainSubPool(int kind) {
 // CScnItemPool::releaseItemByKey: releases the model whose effect-act owner is
 // `act`.
 void CScnItemPool::releaseItemByKey(IEffectAct* act) {
-    for (CScnItemList::iterator it = mList0C.begin(); it != mList0C.end(); ++it) {
+    for (CScnItemList::iterator it = mModels.begin(); it != mModels.end(); ++it) {
         CScnItemModel* model = static_cast<CScnItemModel*>(*it);
         if (model->getEffectAct() == act) {
             unlinkAndReleaseItem(*it);
@@ -220,7 +220,7 @@ void CScnItemPool::releaseItemByKey(IEffectAct* act) {
 // CScnItemPool::releaseChrAnims: tells every model about the anim item
 // being destroyed.
 void CScnItemPool::releaseChrAnims(CScnItemAnim* anim) {
-    for (CScnItemList::iterator it = mList0C.begin(); it != mList0C.end(); ++it) {
+    for (CScnItemList::iterator it = mModels.begin(); it != mModels.end(); ++it) {
         CScnItemModel* model = static_cast<CScnItemModel*>(*it);
         model->releaseChrAnim(anim);
     }
@@ -229,7 +229,7 @@ void CScnItemPool::releaseChrAnims(CScnItemAnim* anim) {
 // CScnItemPool::clearModelRefs: tells every model about the model being
 // destroyed.
 void CScnItemPool::clearModelRefs(CScnItemModel* node) {
-    for (CScnItemList::iterator it = mList0C.begin(); it != mList0C.end(); ++it) {
+    for (CScnItemList::iterator it = mModels.begin(); it != mModels.end(); ++it) {
         CScnItemModel* model = static_cast<CScnItemModel*>(*it);
         model->clearModelRefs(node);
     }
@@ -246,7 +246,7 @@ void CScnItemPool::drainAllSubPools() {
 // before the call.
 void CScnItemPool::applyAll() {
     CScnItemList::iterator next;
-    for (CScnItemList::iterator it = mList0C.begin(); it != mList0C.end(); it = next) {
+    for (CScnItemList::iterator it = mModels.begin(); it != mModels.end(); it = next) {
         next = it;
         ++next;
         CScnItem* item = *it;
@@ -256,34 +256,34 @@ void CScnItemPool::applyAll() {
 
 // CScnItemPool::update: updates the cameras, then the lights, then the models.
 void CScnItemPool::update() {
-    for (CScnItemList::iterator it = mList6C.begin(); it != mList6C.end(); ++it) {
+    for (CScnItemList::iterator it = mCameras.begin(); it != mCameras.end(); ++it) {
         CScnItem* item = *it;
         item->update();
     }
-    for (CScnItemList::iterator it = mList4C.begin(); it != mList4C.end(); ++it) {
+    for (CScnItemList::iterator it = mLights.begin(); it != mLights.end(); ++it) {
         CScnItem* item = *it;
         item->update();
     }
-    for (CScnItemList::iterator it = mList0C.begin(); it != mList0C.end(); ++it) {
+    for (CScnItemList::iterator it = mModels.begin(); it != mModels.end(); ++it) {
         CScnItem* item = *it;
         item->update();
     }
 }
 
 void CScnItemPool::lateUpdateModels() {
-    for (CScnItemList::iterator it = mList0C.begin(); it != mList0C.end(); ++it) {
+    for (CScnItemList::iterator it = mModels.begin(); it != mModels.end(); ++it) {
         CScnItemModel* model = static_cast<CScnItemModel*>(*it);
         model->lateUpdate();
     }
 }
 
-// viAfterDrawDone: CDeviceVICb override; a 4-byte tail call to cleanupACList.
+// viAfterDrawDone: CDeviceVICb override; a 4-byte tail call to deleteReleasedModels.
 // Reached through the compiler's @4@ thunk in the CDeviceVICb sub-vtable.
-void CScnItemPool::viAfterDrawDone() { cleanupACList(); }
+void CScnItemPool::viAfterDrawDone() { deleteReleasedModels(); }
 
-// CScnItemPool::cleanupACList: deletes the items on the deferred-delete list.
-void CScnItemPool::cleanupACList() {
-    CScnItemList* list = &mListAC;
+// CScnItemPool::deleteReleasedModels: deletes the items on the deferred-delete list.
+void CScnItemPool::deleteReleasedModels() {
+    CScnItemList* list = &mReleasedModels;
     while (list->begin() != list->end()) {
         CScnItem* item = *list->begin();
         list->erase(list->begin());

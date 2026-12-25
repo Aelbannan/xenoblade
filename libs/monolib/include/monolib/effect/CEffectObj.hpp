@@ -20,7 +20,7 @@ struct EffObjFlags {
     u16 mBit10:1;     // 0x0400
     u16 mSelect:2;    // 0x0300 blob +0x08
     u16 mOnTop:1;    // 0x0080 blob +0x0e
-    u16 mBlob0F:1;    // 0x0040 blob +0x0f
+    u16 mNoFog:1;     // 0x0040 blob +0x0f
     u16 mTypeSet:1;   // 0x0020 type 4..7 / 0xc
     u16 mLow:5;
 };
@@ -123,7 +123,7 @@ struct CEffectObj {
     bool isAlive() const { return mObjFlags.mAlive; }
     bool isOnTop() const { return mObjFlags.mOnTop; }
     bool isEmitType() const { return mObjFlags.mEmitType; }
-    bool isBlob0F() const { return mObjFlags.mBlob0F; }
+    bool hasNoFog() const { return mObjFlags.mNoFog; }
     // CSchedColorParams::mBlendMode of the nodes.
     int getColorBlendMode() const {
         return mColorData != NULL ? ((const CSchedColorParams*)mColorData)[-1].mBlendMode : 0;

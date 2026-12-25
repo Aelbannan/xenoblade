@@ -471,7 +471,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
     }
 
     if (sel != 0) {
-        this->mModel->crossfadeChrAnim(anim, param, static_cast<u16>(blendFrames), this->mData.mOverlay.mShort7C);
+        this->mModel->crossfadeChrAnim(anim, param, static_cast<u16>(blendFrames), this->mData.mOverlay.mStartFrame);
     } else {
         if (this->mData.getOverlayAnimName() == NULL) this->mForceMain = 1;
         if (this->mForceMain | !this->mData.mMain.mFlags.test(ACT_FLAG_KEEP_OVERLAY)) {
@@ -483,7 +483,7 @@ void CActParamAnim::switchSubAnim(u32 param, u32 sel, CScnItemAnim* anim,
         }
         this->mModel->playChrAnim(anim, param, static_cast<u16>(blendFrames),
                                   this->mData.mMain.mFlags.bit(6), this->mForceMain | !this->mData.mMain.mFlags.test(ACT_FLAG_KEEP_OVERLAY),
-                                  (sel != 0) ? this->mData.mOverlay.mShort7C : this->mData.mMain.mShort7C);
+                                  (sel != 0) ? this->mData.mOverlay.mStartFrame : this->mData.mMain.mStartFrame);
     }
 
     this->mAnimIndex = param;

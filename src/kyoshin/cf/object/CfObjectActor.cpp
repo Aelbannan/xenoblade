@@ -258,17 +258,17 @@ void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags
     flags &= 0x3FFFFFFF;
     if (f > 0.0f) {
         CMenuBattleDamage::setSelectAnim2Flag((flags & (0x80000000 | 0x200)) != 0);
-        CMenuBattleDamage::setByte778(0);
-        CMenuBattleDamage::setByte777(0);
+        CMenuBattleDamage::setShowEfctPic(0);
+        CMenuBattleDamage::setAsteriskNum(0);
     } else {
         CMenuBattleDamage::setSelectAnim2Flag((flags & (0x80000000 | 0x100)) != 0);
-        CMenuBattleDamage::setByte778((flags & (0x80000000 | 0x400)) != 0);
+        CMenuBattleDamage::setShowEfctPic((flags & (0x80000000 | 0x400)) != 0);
         if ((flags & 0x80500000) != 0) {
-            CMenuBattleDamage::setByte777(1);
+            CMenuBattleDamage::setAsteriskNum(1);
         } else if ((flags & 0x80A00000) != 0) {
-            CMenuBattleDamage::setByte777(2);
+            CMenuBattleDamage::setAsteriskNum(2);
         } else {
-            CMenuBattleDamage::setByte777(0);
+            CMenuBattleDamage::setAsteriskNum(0);
         }
     }
     if (f < 0.0f && this->isStatusActive(1) != 0) {

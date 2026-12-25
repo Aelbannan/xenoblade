@@ -250,7 +250,7 @@ void EffectNode::pushPalettePass() {
     case 3: GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_SRCCLR, GX_LO_CLEAR); break;
     }
     setSwapMode(this->mSchedule->mColorChannel);
-    pushEffectFog(this->mOwner->getColorBlendMode() == 0 && !this->mOwner->isEmitType() && !this->mOwner->isBlob0F());
+    pushEffectFog(this->mOwner->getColorBlendMode() == 0 && !this->mOwner->isEmitType() && !this->mOwner->hasNoFog());
     EffFxResetPlacerColors();
 }
 
@@ -285,7 +285,7 @@ void EffectNode::pushPolyPass() {
     case 3: GXSetBlendMode(GX_BM_BLEND, GX_BL_ZERO, GX_BL_SRCCLR, GX_LO_CLEAR); break;
     }
     setSwapMode(this->mSchedule->mColorChannel);
-    pushEffectFog(this->mOwner->getColorBlendMode() == 0 && !this->mOwner->isEmitType() && !this->mOwner->isBlob0F());
+    pushEffectFog(this->mOwner->getColorBlendMode() == 0 && !this->mOwner->isEmitType() && !this->mOwner->hasNoFog());
     EffFxResetPlacerColors();
 }
 

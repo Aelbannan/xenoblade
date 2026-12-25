@@ -28,8 +28,8 @@ u8 sItemExTabMode = 0;
 CMenuItemExchange::CMenuItemExchange(CScn* scene, u32 arg)
     : mScene(scene), mPageId(arg), mBgTex(0), mTitleAHelp(NULL, 0), mItemBoxLine(0, 0),
       mItemBoxGrid(0, 0, 0, 1) {
-    mFloat511C = 0.0f;
-    mFloat5120 = 0.0f;
+    mPartyCursorOffFrames = 0.0f;
+    mFadeFrames = 0.0f;
     mPhase = ITEM_EXCHANGE_PHASE_LOAD;
     sItemExTabMode = 0;
 }
@@ -156,9 +156,9 @@ void CMenuItemExchange::Phase2Idle() {
         return;
     }
 
-    mFloat511C += 1.0f;
-    if (mFloat511C > 10.0f) {
-        mFloat511C = 10.0f;
+    mPartyCursorOffFrames += 1.0f;
+    if (mPartyCursorOffFrames > 10.0f) {
+        mPartyCursorOffFrames = 10.0f;
     }
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
@@ -175,7 +175,7 @@ void CMenuItemExchange::Phase2Idle() {
             if (mItemBoxLine.IsItemChosen() != 0) {
                 mTitleAHelp.markReplayClose();
                 mItemBoxLine.LeaveState3();
-                mFloat5120 = 0.0f;
+                mFadeFrames = 0.0f;
                 mPhase = ITEM_EXCHANGE_PHASE_FADE;
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
@@ -203,10 +203,10 @@ void CMenuItemExchange::Phase2Idle() {
         mItemBoxLine.ShowPartyCursor(false);
         if ((pad->mPad.mHeldButtonFlags & 0x1000) != 0 && mItemBoxLine.IsBusy() == 0 &&
             getPartyCount() > 1) {
-            if (mFloat511C > 1.0f) {
+            if (mPartyCursorOffFrames > 1.0f) {
                 playUISound(2);
             }
-            mFloat511C = 0.0f;
+            mPartyCursorOffFrames = 0.0f;
             mItemBoxLine.ShowPartyCursor(true);
             if ((pad->mTurboPressButtonFlags & 0x2001) != 0) {
                 mItemBoxLine.Info2SelectPrev();
@@ -218,7 +218,7 @@ void CMenuItemExchange::Phase2Idle() {
             if (mItemBoxLine.IsItemChosen() != 0) {
                 mTitleAHelp.markReplayClose();
                 mItemBoxLine.LeaveState3();
-                mFloat5120 = 0.0f;
+                mFadeFrames = 0.0f;
                 mPhase = ITEM_EXCHANGE_PHASE_FADE;
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x20) != 0) {
@@ -262,10 +262,10 @@ void CMenuItemExchange::Phase4Fade() {
     if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxLine.IsIdle() != 0 &&
         mItemBoxGrid.IsItemBoxReady() != 0) {
-        mFloat5120 += 1.0f;
+        mFadeFrames += 1.0f;
         // A greater-than here gives other code.
-        if (!(mFloat5120 <= 1.0f)) {
-            mFloat5120 = 0.0f;
+        if (!(mFadeFrames <= 1.0f)) {
+            mFadeFrames = 0.0f;
             mTitleAHelp.layoutHelpRow(mItemBoxGrid.GetPromptState());
             mItemBoxGrid.SetExchangeItem(mItemBoxLine.TouchTabEntryItem());
             mTitleAHelp.reopenFromClose();

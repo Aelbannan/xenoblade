@@ -852,10 +852,10 @@ static void sfmpv_ReadPts(SfdHandle* self, SfdMpvPicAtr* atr, u8* delim, s32 new
     }
 }
 
-/* The time code of the stream is unusable once it runs backwards or jumps. */
-static s32 sfmpv_IsTcJump(SfdHandle* self) {
+/* The time code of the stream is unusable once it runs backwards or jumps.
+ * ttu is the entry of the last picture. */
+static s32 sfmpv_IsTcJump(SfdHandle* self, SfdTimTtu* ttu) {
     SfdTim* tim = &self->tim;
-    SfdTimTtu* ttu = &tim->ttuA;
     SfdTc tc;
     s32 unit;
     s32 last;
@@ -912,20 +912,36 @@ static void sfmpv_SetPicTtu(SfdHandle* self) {
     }
 }
 
-static void sfmpv_UpdateTtu(SfdHandle* self, SfdMpvPicAtr* atr, s64 pts, s32 newGop) {
-    s32 mode = SFSET_GetCond(self, 0x34);
+static void sfmpv_SetTtu(SfdHandle* self) {
+    sfmpv_SetBaseTtu(self);
+    sfmpv_SetPicTtu(self);
+}
 
-    if (mode == 0) {
-        if (pts >= 0 || atr->gopNo == 0 || atr->field_0x57 != 0 || (newGop != 0 && sfmpv_IsTcJump(self) != 0)) {
-            SFSET_SetCond(self, 0x34, 1);
-            mode = 1;
+/* Condition 0x34 selects time codes made by the player itself.  It is switched
+ * on as soon as the ones of the stream cannot be used. */
+static void sfmpv_ReformTc(SfdHandle* self, SfdMpvPicAtr* atr, s64 pts, s32 newGop) {
+    SfdTim* tim = &self->tim;
+    s32 mode = SFSET_GetCond(self, 0x34);
+    SfdTimTtu* ttu;
+
+    switch (mode) {
+    case 0:
+        if (pts < 0 && atr->gopNo != 0 && atr->field_0x57 == 0) {
+            if (newGop == 0) {
+                break;
+            }
+            ttu = &tim->ttuA;
+            if (sfmpv_IsTcJump(self, ttu) == 0) {
+                break;
+            }
         }
+        SFSET_SetCond(self, 0x34, 1);
+        mode = 1;
+        break;
     }
     if (mode == 1) {
         sfmpv_DoReformTc(self, atr, pts, newGop);
     }
-    sfmpv_SetBaseTtu(self);
-    sfmpv_SetPicTtu(self);
 }
 
 s32 sfmpv_DecodePicAtr(SfdHandle* self, SJCK* ck, SJ sj, s32 pat, s32* out) {
@@ -1011,7 +1027,8 @@ s32 sfmpv_DecodePicAtr(SfdHandle* self, SJCK* ck, SJ sj, s32 pat, s32* out) {
         return 0;
     }
     sfmpv_CalcRepeatField(self, atr, shc->repFld);
-    sfmpv_UpdateTtu(self, atr, pts, shc->repFld);
+    sfmpv_ReformTc(self, atr, pts, shc->repFld);
+    sfmpv_SetTtu(self);
     ret = sfmpv_FirstPicAtr(self, mpv, atr, ck);
     if (gpSfdCoreTraceCb != NULL) {
         sTraceDecodePicAtrRet.entry.args[0].value = &atr->type;

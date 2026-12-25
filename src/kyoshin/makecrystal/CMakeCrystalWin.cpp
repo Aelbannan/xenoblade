@@ -80,14 +80,11 @@ void CMakeCrystalWin::mkCrystalTeardown() {
     if (thread != 0) {
         WORK_ID workID = thread->mWorkID;
         CTaskGame* game = CTaskGame::getInstance();
-        // CTaskGame+0x6C holds the parent process passed to the ctor (typed
-        // CWorkThread* by __ct__9CTaskGameFP5CViewP11CWorkThreadi).
         static_cast<CProc*>(game->mThread)->pssDetachView(workID);
         mThread->wkSetEvent(CWorkThread::EVT_NONE);
         mThread = 0;
     }
 }
-
 
 // Per-frame driver: runs the handler of the current window state, keeps the child
 // view's rect at the screen size, then moves the four parts.
@@ -340,7 +337,6 @@ void CMakeCrystalWin::mkCrystalToState8Box() {
     }
 }
 
-
 // When the model display is ready, shows it, advances the loading overlay animation
 // and goes to state 9.
 void CMakeCrystalWin::mkCrystalToState9Ready() {
@@ -380,8 +376,6 @@ void CMakeCrystalWin::mkCrystalRebuildOnChargeC() {
             mState = CMakeCrystalWin::MAKE_CRYSTAL_STATE_DISMISS;
             mModelDisp.CleanupFiles();
 
-            // Rebuild the crystal box and the model display from fresh
-            // temporaries (constructed, copied in, destroyed).
             mCrystalBox = CMCCrystalBox(0);
             mCrystalBox.initCrystalBoxResources();
             mModelDisp = CModelDispMakeCrystal(mScene);
@@ -393,10 +387,7 @@ void CMakeCrystalWin::mkCrystalRebuildOnChargeC() {
     }
 }
 
-
-// Render callback: draw the crystal window's four subobjects once the task
-// gate is clear. Same guard + stack DrawInfo scheme as
-// CSystemWindow::cbRenderBefore.
+// Draws the four parts of the window.
 void CMakeCrystalWin::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))

@@ -278,7 +278,7 @@ void CSysWinScenarioLog::openContent() {
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x2c);
     tex = MakeTplNameSysFile(msgId);
     nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
-    void* mat = mgr->GetResource(0x74696d67, (const char*)tex, 0);
+    void* mat = mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, (const char*)tex, 0);
     if (mat == 0) {
         return;
     }

@@ -31,26 +31,7 @@ struct UnkBattleEntry {
     u32 param; // +0x04
 };
 
-/*
- * Battle-end (result) screen task.
- *
- * Real MI class, from the retail composite vtable __vt__14CMenuBattleEnd
- * (0x80537AB0): IUIWindow at +0x00 (0x6C, brings the CTTask<IUIWindow> Move/
- * Draw ptmf hooks and the layout/state members from +0x54), IWorkEvent at
- * +0x6C and IScnRender at +0x70 - the +0x24 / +0xAC sub-vtables and the base
- * list (IScnRender@0x70, IWorkEvent@0x6C) are the compiler's own output.
- *
- *   0x00  IUIWindow base
- *   0x6C  IWorkEvent base
- *   0x70  IScnRender base (render callback subobject registered in Init)
- *   0x74  mScene      - owning scene
- *   0x78  mMemRegion  - embedded MEM2 scratch region (0x10)
- *   0x88  mAnim88 / mAnim8C - the two selectable animations
- *   0x90  mAnim90     - currently playing animation
- *   0x94  mEntries[4] - queued {flag,param} requests
- *   0xB4  mState (s8), 0xB5 mMode, 0xB8 mParam
- * retail sizeof = 0xBC (what CMenuBattleEnd::create allocates).
- */
+// The screen after a battle.
 class CMenuBattleEnd : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CMenuBattleEnd(CScn* scene, u8 mode, u32 param);
@@ -68,12 +49,12 @@ public:
     void queueEntry(u8 flag, u32 param);
 
     CScn* mScene;                          // 0x74 owning scene
-    CLayoutRegion mMemRegion;          // 0x78 embedded MEM2 region
+    CLayoutRegion mMemRegion;          // 0x78
     nw4r::lyt::AnimTransform* mAnim88;     // 0x88
     nw4r::lyt::AnimTransform* mAnim8C;     // 0x8C
     nw4r::lyt::AnimTransform* mAnim90;     // 0x90 currently playing
     UnkBattleEntry mEntries[4];            // 0x94 (0x20 bytes)
-    s8  mState;                            // 0xB4 (retail compares signed)
+    s8  mState;                            // 0xB4
     u8  mMode;                             // 0xB5
     u8  _padB6[2];
     u32 mParam;                            // 0xB8

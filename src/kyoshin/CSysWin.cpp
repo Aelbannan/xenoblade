@@ -283,7 +283,7 @@ void CSysWin::applyKind(u8 kind) {
         ((u8)gm != 0) ? "fileID_2" : "fileID_1", idx);
     char* texName = MakeTplNameSysFile(keyVal);
     TPLPalette* pal = static_cast<TPLPalette*>(mArcAccessor->GetResource(
-        'timg', texName, 0));
+        nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
     if (pal != 0) {
         PaneSetTexPaletteByName(mLayout, "pic_btn00", pal);
         PaneSetTexPaletteByName(mLayout, "pic_btn01", pal);

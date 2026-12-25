@@ -1,4 +1,4 @@
-// kyoshin/menu/CMenuZeal - Zeal (collective) menu screen controller.
+// The prompt that asks for a button at the right moment.
 
 #include "kyoshin/menu/CMenuZeal.hpp"
 
@@ -17,12 +17,6 @@
 #include <types.h>
 #include "kyoshin/CUICfManager.hpp"
 
-// ---------------------------------------------------------------------------
-// Ctor: retail keeps this as a separate out-of-line function (create() calls
-// it), so it is defined here rather than inlined into the class body. The
-// IUICf base (CTTask, null PMF slots, fields 0x54/0x55) and the vtables are
-// set up by the compiler; the members initialise in declaration order.
-// ---------------------------------------------------------------------------
 CMenuZeal::CMenuZeal(CScn* scene, int a3, float f1)
     : mScn(scene), mGaugeLayout(nullptr), mGaugeAnimIn(nullptr), mGaugeAnimGo(nullptr),
       mGaugeAnimVeryGood(nullptr), mGaugeAnimOut(nullptr), mPointerLayout(nullptr), mPointerAnimIn(nullptr),
@@ -33,10 +27,6 @@ CMenuZeal::CMenuZeal(CScn* scene, int a3, float f1)
     mSpeed = 5.0f * f1;
 }
 
-// ---------------------------------------------------------------------------
-// Dtor: the CLayoutRegion scratch member and the IUICf/IWorkEvent/IScnRender
-// bases are destroyed by the compiler.
-// ---------------------------------------------------------------------------
 CMenuZeal::~CMenuZeal() {}
 
 void CMenuZeal::Init() {
@@ -92,7 +82,7 @@ void CMenuZeal::Init() {
                                      ? "mf71_btl90_chn_btn_c01.tpl"
                                      : "mf71_btl90_chn_btn_r01.tpl";
         TPLPalette* buttonTex = static_cast<TPLPalette*>(
-            CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, buttonName, 0));
+            CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buttonName, 0));
         if (buttonTex != 0) {
             PaneSetTexPaletteByName(mGaugeLayout, "pic_button_r", buttonTex);
         }
@@ -100,7 +90,7 @@ void CMenuZeal::Init() {
         const char* glowName = cf::CfGameManager::isClassicController(-1)
                                    ? "mf71_btl90_chn_btngl_c00.tpl"
                                    : "mf71_btl90_chn_btngl_r00.tpl";
-        void* glowTex = CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, glowName, 0);
+        void* glowTex = CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, glowName, 0);
         if (glowTex != 0) {
             TPLPalette* pal = static_cast<TPLPalette*>(glowTex);
             PaneSetTexPaletteByName(mHitLayout, "pic_line_r00", pal);
@@ -113,10 +103,6 @@ void CMenuZeal::Init() {
     mFrame = 0.0f;
 }
 
-// ---------------------------------------------------------------------------
-// Term: tear down the render callback, the three layouts, and the scratch
-// region, then clear the singleton unless the 0xBF flag is still set.
-// ---------------------------------------------------------------------------
 void CMenuZeal::Term() {
     CDeviceVI::waitForDrawDone();
 
@@ -141,15 +127,7 @@ void CMenuZeal::Term() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Move: tick the hit timer (0x9C, sound 0x96 when it runs out) and the gauge.
-// Once the menu is closing (0xBE) it waits for the timer and then closes.
-// Otherwise the gauge (0x98) fills by the step (0xB4), the button prompt
-// switches texture once its blink timer (0x94) reaches 45, and the state
-// machine (0xC4) runs the in -> go -> verrygood -> out animations on both
-// layouts (the pointer layout only while 0xBC is set). State 6 waits six
-// ticks after a result before playing the out animation.
-// ---------------------------------------------------------------------------
+// The gauge fills and the prompt blinks until a button is pressed or the time is over; then the result is shown.
 void CMenuZeal::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -182,7 +160,7 @@ void CMenuZeal::Move() {
             const char* texName = cf::CfGameManager::isClassicController(-1)
                                       ? "mf71_btl90_chn_btn_c01.tpl"
                                       : "mf71_btl90_chn_btn_r01.tpl";
-            TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
+            TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
             if (tex != 0) {
                 PaneSetTexPaletteByName(mGaugeLayout, "pic_button_r", tex);
             }
@@ -313,11 +291,6 @@ void CMenuZeal::Move() {
     mHitLayout->Animate(0);
 }
 
-// ---------------------------------------------------------------------------
-// cbRenderBefore: gate prefix (task busy / global bit 21 / scene active /
-// draw-enabled flag), then draw the layouts through a stack DrawInfo. The
-// third layout only draws when mDrawHit is set.
-// ---------------------------------------------------------------------------
 void CMenuZeal::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() != 0 || (gmPauseFlags & 0x200000) != 0) {
@@ -330,10 +303,6 @@ void CMenuZeal::cbRenderBefore(CScn*) {
         return;
     }
 
-    // Inner block: the DrawInfo's scope-exit dtor is auto-emitted as the
-    // retail direct `bl __dt__Q34nw4r3lyt8DrawInfoFv(drawInfo, -1)`; an
-    // explicit `drawInfo.~DrawInfo()` would make MWCC ALSO emit a
-    // virtual-dispatched scope-exit dtor, so none is written here.
     {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;
@@ -346,20 +315,12 @@ void CMenuZeal::cbRenderBefore(CScn*) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// create: allocate and register the Zeal singleton.
-// If a singleton already exists and none of its gate flags (0xBE/0x54/0xA1)
-// are set, returns null; otherwise marks the existing singleton's 0xBF flag
-// and (re)builds a fresh instance in work memory, stores the singleton, and
-// registers it under `parent`.
-// ---------------------------------------------------------------------------
+// Opens the prompt. An open one is replaced only while it is closing, its button was pressed or its effect still runs.
 CMenuZeal* CMenuZeal::sInstance;
 
 CMenuZeal* CMenuZeal::create(CProcess* parent, CScn* scene, int a3, float f1) {
     CMenuZeal* existing = sInstance;
     if (existing != 0) {
-        // Bitwise-OR the three gate flags into a local so MWCC keeps the
-        // retail `lbz/or/or.` shape instead of short-circuiting to branches.
         u8 flags = existing->mWaitEffect | existing->mRemoveRequest | existing->mPressed;
         if (flags == 0) {
             return 0;
@@ -375,26 +336,14 @@ CMenuZeal* CMenuZeal::create(CProcess* parent, CScn* scene, int a3, float f1) {
 
 CMenuZeal* CMenuZeal::getInstance() { return CMenuZeal::sInstance; }
 
-// ---------------------------------------------------------------------------
-// getZealResult: advance the Zeal menu state when the collective-gauge intro
-// has played. Sets the 0xA0 draw flag, binds the second layout's anim colours
-// (two 0xff s16 quads), then when the 0x94 timer passes the threshold binds
-// the layout-1 texture (name depends on classic-controller detection) and
-// picks the menu state based on the 0xC4 stage: stage 3 moves to stage 6
-// with result 1/2 (2 when 0x98 is inside the b4-scaled window), otherwise
-// the fallback path plays sound 0xaa and returns 0.
-// ---------------------------------------------------------------------------
+// The button was pressed: 0 for a miss or a second press, 2 with the gauge between 100 and one and a half steps more, else 1.
 int CMenuZeal::getZealResult() {
     if (mPressed != 0) {
         return 0;
     }
     mDrawHit = 1;
 
-    // Bind the second layout's animation colours: src1 = {ff,ff,ff,0} and
-    // src2 = {ff,ff,ff,ff} s16 quads, filled descending (retail store order
-    // 0xe..0x8 then 0x16..0x10). Individual stores -- MWCC pools a
-    // brace-initialised local array into sdata2 (lwz/stw copies) where retail
-    // emits per-element sth stores.
+    // White.
     s16 quadP[4];  // {ff,ff,ff,0}  (src1, passed third)
     s16 quadQ[4];  // {ff,ff,ff,ff} (src2, passed fourth)
     quadQ[3] = 0xff;
@@ -413,7 +362,7 @@ int CMenuZeal::getZealResult() {
                                   ? "mf71_btl90_chn_btn_c01.tpl"
                                   : "mf71_btl90_chn_btn_r01.tpl";
         TPLPalette* tex = static_cast<TPLPalette*>(
-            CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
+            CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
         if (tex != 0) {
             PaneSetTexPaletteByName(mGaugeLayout, "pic_button_r", tex);
         }
@@ -446,12 +395,7 @@ int CMenuZeal::getZealResult() {
     return 0;
 }
 
-// ---------------------------------------------------------------------------
-// CMenuZeal::addEffect: position the collective menu relative to the player.
-// Gets the player object; if present, stores the sdata2 constant into
-// mEffectTimer and routes the effect lookup through the 0xc1 (or 0xc2 when
-// arg2 is zero) effect table entry.
-// ---------------------------------------------------------------------------
+// Spawns the effect of a hit or a miss at the player.
 void CMenuZeal::addEffect(int arg2) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != 0) {

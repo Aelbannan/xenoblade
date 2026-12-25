@@ -9,25 +9,22 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/makecrystal/CMCCrystalData.hpp"
 
-// Crystal result buffer written by MCCrystal_BuildItemBuf and consumed by
-// CMCCrystalInfo::ShowSlots. Sized 0x24; the caller copies it wholesale.
+// Texts of one crystal: BuildItemBuf fills it, ShowSlots shows it.
 struct CrystalItemBuf {
-    u8 count;          // 0x00 number of matching crystal items
+    u8 count;          // 0x00 rank
     u8 pad00[3];       // 0x01
-    char* str;         // 0x04 description string
-    char* names[4];    // 0x08 item name pointers (valid up to count)
+    char* str;         // 0x04 rank name
+    char* names[4];    // 0x08 skill names
     u32 pad18;         // 0x18
-    u8 flags[4];       // 0x1c per-item flags
+    u8 flags[4];       // 0x1c skill values
     u8 field20;        // 0x20
-    u8 storedEntryCount;   // 0x21 running count of stored entries
+    u8 storedEntryCount;   // 0x21 number of skills
     u8 pad22[2];       // 0x22 (size 0x24)
 };
 
-// Item-impl virtual interface returned by CItemData::getImpl (owner).
 #include "kyoshin/cf/CItemImpl.hpp"
 
-/* Crystal info for the makecrystal UI. Manages crystal information display
-   state. Inherits from IWorkEvent for file-load callbacks. */
+// Shows what the crystal under the cursor is and which skills it holds.
 class CMCCrystalInfo : public IWorkEvent {
 public:
     CMCCrystalInfo();
@@ -62,7 +59,7 @@ public:
     void BindBoxAnim();
     void BindOutAnim();
 
-    /* 0x00 */ // IWorkEvent base (vptr)
+    /* 0x00 */
     /* 0x04 */ CLayoutRegion mMemRegion1;
     /* 0x14 */ CLayoutRegion mMemRegion2; // icon archive
     /* 0x24 */ CFileHandle* mFileHandle1; // menu/jp/McCrystalInfo.arc
@@ -81,8 +78,8 @@ public:
     int isReady() const;
 
     void activateIfReady();
-    /* 0x52 */ s16 mUnk52[4];              // not touched by this class's code (copied by
-    /* 0x5A */ s16 mUnk5A[4];              // CMCCrystalBox's implicit assignment)
+    /* 0x52 */ s16 mUnk52[4];              // not touched by this class
+    /* 0x5A */ s16 mUnk5A[4];              // not touched by this class
     // Named after the animation that runs (name-guess).
     enum State {
         CRYSTAL_INFO_CLOSED = 0,
@@ -99,8 +96,7 @@ public:
 
 namespace nw4r { namespace lyt { class DrawInfo; } }
 
-// GXColorS10-style shared slot colours (4 s16 channels each); the alpha
-// channel is refreshed from the layout panes during file load.
+// Text colours of the list, taken from the layout.
 extern CColorS10 sPane1Color0;
 extern CColorS10 sPane1Color1;
 extern CColorS10 sPane1Alpha0;

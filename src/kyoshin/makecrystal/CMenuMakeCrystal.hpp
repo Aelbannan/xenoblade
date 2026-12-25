@@ -10,8 +10,7 @@
 
 class CScn;
 
-// Main menu UI for the crystal crafting system.
-// Common IUICf task base at 0x00; IScnRender subobject at 0x58 (requires this-adjusting thunks).
+// The screen for making crystals.
 class CMenuMakeCrystal : public IUICf, public IScnRender {
 public:
     CMenuMakeCrystal(CScn* scene);

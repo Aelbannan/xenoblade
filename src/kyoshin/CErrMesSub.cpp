@@ -55,13 +55,13 @@ void CErrMesSub::Win_UpdateSub(int flag) {
             }
         }
         if (p1 != 0 && candidate != 0) {
-            this->playVoice(p1, candidate, camera);
+            playVoice(p1, candidate, camera);
         } else {
-            this->Win_ClearAllLists();
+            Win_ClearAllLists();
         }
     } else {
-        if (this->isActive != 0) {
-            this->Win_ClearAllLists();
+        if (isActive != 0) {
+            Win_ClearAllLists();
         }
     }
 }
@@ -122,7 +122,7 @@ void CErrMesSub::playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candida
         cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(*it);
         obj->mBlocksView = isBlockingView(eye, target, *obj->getPosVector(), 0.1f, 1.0f);
     }
-    this->isActive = 1;
+    isActive = 1;
 }
 
 // ErrWin_ClearAllLists_58A4 (us-802b8314) - clear the active flag on every live record in
@@ -144,7 +144,7 @@ void CErrMesSub::Win_ClearAllLists() {
         static_cast<cf::CfObjectMove*>(*it)->mBlocksView = 0;
     }
 
-    this->isActive = 0;
+    isActive = 0;
 }
 
 // playErrMesBattleVoice (us-802b83e0) - play an error-message voice for a battle

@@ -22,19 +22,8 @@ namespace cf { class CfObjectMove; }
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-
-/* 12-byte vector copied as an aggregate (MWCC emits lwz/stw pairs) by
- * CTagProcessor::renderPage's pane-position shuffling. */
+// Three floats, copied as a whole.
 struct TagVec3 {
     f32 v[3];
 };
-
-// The tag-writer family's free functions are declared once in
-// kyoshin/CTagProcessorApi.hpp (included above).
-
-// startAnimSlot comes from kyoshin/action/CActParamAnim.hpp.
-
-// The tag-code singleton instances (retail .sbss:0x80663FE0..0x80664038)
-// are real file-local objects defined in CTagProcessor.cpp; no extern
-// declarations are needed here.
 

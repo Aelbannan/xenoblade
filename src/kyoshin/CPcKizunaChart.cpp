@@ -114,8 +114,8 @@ cf::CActorParamStatusTable::CActorParamStatusTable() {
 }
 
 void cf::CActorParamStatusTable::SetActiveSlot(int slotIdx) {
-    if (this->mActiveSlot != slotIdx) {
-        this->mActiveSlot = slotIdx;
+    if (mActiveSlot != slotIdx) {
+        mActiveSlot = slotIdx;
         KizunagramRebuildSlotList();
     }
 }
@@ -179,7 +179,7 @@ void cf::CActorParamStatusTable::PersistSlotEntry(CPcKizunaSlotEntry* entry) {
     // CPcKizunaSlotEntry::findListHead is recursive; MWCC inlines it here 10 levels
     // deep before the call (MWCC_PATTERNS "Hand-unrolled list walks").
     for (int e = 0; e < 66; e++) {
-        CPcKizunaSlotEntry* pos = &this->slots[e / 6].entries[0] + (e % 6);
+        CPcKizunaSlotEntry* pos = &slots[e / 6].entries[0] + (e % 6);
         if (id != pos->field04) continue;
         if (pos == entry) continue;
         CPcKizunaSlotEntry* head = pos->findListHead();

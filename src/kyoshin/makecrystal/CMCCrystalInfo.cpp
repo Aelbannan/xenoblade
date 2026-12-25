@@ -1,6 +1,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CItem.hpp"  // CItemData::getImpl (owner)
+#include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/makecrystal/CMCCrystalInfo.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -17,10 +17,6 @@ namespace nw4r { namespace lyt { class DrawInfo; } }
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)
 #include "kyoshin/CItemBoxGrid.hpp"
 
-
-// Small-data symbol (plain C++ extern; lives in another TU).
-
-
 CColorS10 sPane1Color0(0);
 CColorS10 sPane1Color1(0);
 CColorS10 sPane1Alpha0(0xd2, 0x28, 0x14, 0);
@@ -30,14 +26,12 @@ CColorS10 sPane2Color1(0);
 CColorS10 sPane2Alpha0(0xff, 0xff, 0xfa, 0);
 CColorS10 sPane2Alpha1(0xd2, 0x28, 0x14, 0);
 
-
 CMCCrystalInfo::CMCCrystalInfo()
     : mFileHandle1(0), mFileHandle2(0), mArcResAccessor(0), mIconArcResAccessor(0), mLayout(0),
       mAnimIn(0), mAnimInfoIn(0), mAnimBox(0), mAnimOut(0),
       mLoaded(0), mState(CRYSTAL_INFO_CLOSED), mReady(0), mIdle(1) {}
 CMCCrystalInfo::~CMCCrystalInfo() {}
 void CMCCrystalInfo::LoadLayouts() {
-    // Load the two crystal-this layout files (names at lbl_eu_80508DF8/+0x1a).
     u32 handle = (u32)mtl::MemManager::getHandleMEM2();
     mFileHandle1 = CDeviceFile::readFile(handle, "menu/jp/McCrystalInfo.arc", this, 0, 0);
     handle = (u32)mtl::MemManager::getHandleMEM2();
@@ -86,8 +80,6 @@ void CMCCrystalInfo::Teardown() {
     nw4r::lyt::Layout* layout = mLayout;
     mLoaded = 0;
     if (layout != 0) {
-        // Deleting dtor: MWCC emits a virtual call to ~Layout (vtable +8)
-        // with the delete flag in r4, guarded by its own null check.
         delete layout;
         mLayout = 0;
     }
@@ -163,7 +155,7 @@ void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed) {
     u32 idx;
     char* msgName;
 
-    // Crystal name for slot idx, then colour it (colour pair depends on dimmed).
+    // Name of the skill.
     msgName = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", skillId);
     idx = idxBase + 1;
     sprintf(buf, "txt_listname%02d", idx);
@@ -172,14 +164,13 @@ void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed) {
         (dimmed ? &sPane1Alpha0 : &sPane1Color0),
         (dimmed ? &sPane1Alpha1 : &sPane1Color1));
 
-    // Slot number text + element image index, coloured with the second pair.
+    // Its value.
     sprintf(buf, "txt_listvalue%02d", idx);
     setLayoutTextBoxNumber(mLayout, buf, value);
     PaneMatSetTevColorsByName(mLayout, buf,
         (dimmed ? &sPane2Alpha0 : &sPane2Color0),
         (dimmed ? &sPane2Alpha1 : &sPane2Color1));
 
-    // Description string + colour.
     sprintf(buf, "txt_listpara%02d", idx);
     LayoutSetTextBoxFmtValue(mLayout, buf,
         BdatTouchStringCell("MNU_item", "name", 0x21), 0);
@@ -187,7 +178,7 @@ void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed) {
         (dimmed ? &sPane2Alpha0 : &sPane2Color0),
         (dimmed ? &sPane2Alpha1 : &sPane2Color1));
 
-    // Pick the crystal picture to show for this slot based on the item code.
+    // Picture of its element.
     TPLPalette* res = 0;
     u8 code = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", skillId);
     switch (code) {
@@ -234,7 +225,7 @@ void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed) {
     }
 }
 
-// Clears every crystal-slot display buffer.
+// Empties the eight skill rows.
 void CMCCrystalInfo::ClearSlots() {
     char buf[0x20];
     for (u8 i = 1; i <= 8; i++) {
@@ -253,13 +244,11 @@ void CMCCrystalInfo::ClearSlots() {
         }
     }
 }
-// Retail 0x8021CD28: world position of list row paneIdx, scaled by the
-// nul_proportion pane. Returns the VEC3 through the hidden result pointer (r3).
+// Place of a list row on the screen.
 nw4r::math::VEC3 CMCCrystalInfo::GetListPanePos(u32 paneIdx) {
     char buf[0x20];
     sprintf(buf, "nul_list%02d", paneIdx + 1);
     nw4r::lyt::Pane* r1 = mLayout->GetRootPane()->FindPaneByName(buf, true);
-    // Retail reloads mLayout and its root pane for every lookup.
     nw4r::lyt::Pane* r2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
     nw4r::math::VEC3 pos = ScalePaneWorldPos(r1, r2, mLayout->GetRootPane());
     return pos;
@@ -314,7 +303,7 @@ void CMCCrystalInfo::StepBoxBack() {
     }
 }
 
-// Build the crystal-slot display buffers.
+// Collects the rank name and the skills of a crystal.
 CrystalItemBuf CMCCrystalInfo::BuildItemBuf(u16 data, CItemData* item)
 {
     CrystalItemBuf buf;
@@ -345,7 +334,7 @@ CrystalItemBuf CMCCrystalInfo::BuildItemBuf(u16 data, CItemData* item)
     return buf;
 }
 
-// Fill the crystal slot texts from the item's crystal entries.
+// Shows the rank name and up to four skills of a crystal.
 void CMCCrystalInfo::ShowSlots(u16 arg2, CItemData* item) {
     char buf[0x20];
     ClearTexts();
@@ -363,7 +352,7 @@ void CMCCrystalInfo::ShowSlots(u16 arg2, CItemData* item) {
     }
 }
 
-// Clears every crystal-slot text entry (used before refilling the display).
+// Empties the texts that ShowSlots fills.
 void CMCCrystalInfo::ClearTexts() {
     char buf[0x20];
     LayoutSetTextBoxFmtValue(mLayout, "txt_value30",
@@ -378,16 +367,13 @@ void CMCCrystalInfo::ClearTexts() {
     }
 }
 
-// Sets the ready/active flags once both the layout and its resource accessor
-// are present. // name-guess: CMCCrystalInfo::activateIfReady
+// name-guess
 void CMCCrystalInfo::activateIfReady() {
     if (mLayout == 0 || mIconArcResAccessor == 0) return;
     mReady = 1;
     mLoaded = 1;
 }
 
-// Bind the crystal-info intro animation to the layout and start it playing.
-// (Called on state 0->1 and 4->5 transitions.)
 void CMCCrystalInfo::BindInAnim() {
     mLayout->UnbindAllAnimation();
     mLayout->BindAnimation(mAnimIn);
@@ -395,8 +381,6 @@ void CMCCrystalInfo::BindInAnim() {
     mLayout->Animate(0);
 }
 
-// Bind the crystal-info outro animation to the layout and start it playing.
-// (Called on state 3->4 transitions.)
 void CMCCrystalInfo::BindInfoAnim() {
     mLayout->UnbindAllAnimation();
     mLayout->BindAnimation(mAnimInfoIn);
@@ -404,8 +388,6 @@ void CMCCrystalInfo::BindInfoAnim() {
     mLayout->Animate(0);
 }
 
-// Bind the crystal-info intro animation variant for the 3rd anim transform
-// (mAnimBox) and start it playing. Called on state 3->7/3->8.
 void CMCCrystalInfo::BindBoxAnim() {
     mLayout->UnbindAllAnimation();
     mLayout->BindAnimation(mAnimBox);
@@ -413,8 +395,6 @@ void CMCCrystalInfo::BindBoxAnim() {
     mLayout->Animate(0);
 }
 
-// Bind the crystal-info intro animation variant for the 4th anim transform
-// (mAnimOut) and start it playing. Called on state 3->6.
 void CMCCrystalInfo::BindOutAnim() {
     mLayout->UnbindAllAnimation();
     mLayout->BindAnimation(mAnimOut);
@@ -425,7 +405,6 @@ void CMCCrystalInfo::BindOutAnim() {
 bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
 {
     if (mFileHandle1 == pEventFile->mFileHandle) {
-        // === crystal info file 1 loaded ===
         mMemRegion1.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x18000,
             "CMCCrystalInfo", 0);
@@ -445,12 +424,9 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         bindLayoutAnimTransform(mLayout, &mAnimBox, mArcResAccessor, "mf10_cry00_inf00_box.brlan");
         bindLayoutAnimTransform(mLayout, &mAnimOut, mArcResAccessor, "mf10_cry00_inf00_out.brlan");
 
-        // Bind the loaded font's pane into the layout root.
         ApplyFontToTxtPanes(mLayout->GetRootPane(),
             CDeviceFont::getFontInfo(1)
                 ->getFont());
-
-        // If a character set is loaded, stamp every text pane with it.
 
         nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
         if (font9C != 0) {
@@ -472,7 +448,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
             }
         }
 
-        this->BindInAnim();
+        BindInAnim();
         mLayout->Animate(0);
 
         LayoutSetTextBoxFmtValue(mLayout, "txt_para30",
@@ -484,10 +460,9 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         LayoutSetTextBoxFmtValue(mLayout, "txt_listvalue00",
             strListVal, 0);
 
-        this->ClearSlots();
+        ClearSlots();
 
-        // Pull the two colour pairs off their panes and refresh the alpha
-        // channel of the shared slot colours.
+        // The two text colours of the list come from its first row.
         nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()
             ->FindPaneByName("txt_listname01", true);
         sPane1Color0 = PaneMatGetS16Quad(pane1, 0);
@@ -507,7 +482,6 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         mMemRegion1.validateHeap();
         return true;
     } else if (mFileHandle2 == pEventFile->mFileHandle) {
-        // === crystal info file 2 loaded ===
         mMemRegion2.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x100, "CItemBoxInfoTex", 0);
         CLayoutRegionScope regionGuard2(&mMemRegion2);
@@ -527,5 +501,4 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
 
     return false;
 }
-
 

@@ -22,13 +22,7 @@
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
-// CScn (with removeRenderCB) comes from the minimal declaration in
-// CTaskGameEff.hpp via harness_catalog.hpp -- CScn.hpp redefines it.
 
-
-// Out-of-line constructor (retail __ct__CMenuPlayAward, separate from the
-// factory). The IUICf base, the IScnRender subobject and the null PMF slots
-// are set up by the compiler; the members initialise in declaration order.
 CMenuPlayAward::CMenuPlayAward(CScn* scene)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mPlayAwardList(0) {
     mPhaseTimer = 0.0f;
@@ -37,9 +31,6 @@ CMenuPlayAward::CMenuPlayAward(CScn* scene)
 
 CMenuPlayAward::~CMenuPlayAward() {}
 
-// Re-initialise the award-list menu screen: rebuild each embedded widget
-// (CBgTex / CTitleAHelp / CPlayAwardList) from a temporary, then register this
-// screen as a render callback on the owning scene (same pattern as CMenuSkipTimer).
 void CMenuPlayAward::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
@@ -52,7 +43,6 @@ void CMenuPlayAward::Init() {
     mPlayAwardList = CPlayAwardList(0);
     mPlayAwardList.LoadLayouts();
 
-    // Register this screen as a render callback on the owning scene.
     mScene->addRenderCB(this, 0xd, 0);
 }
 
@@ -73,9 +63,7 @@ void CMenuPlayAward::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    // Close request: the menu's close button (classic: bit 23, wii: bit 10)
-    // plays the close sound and flags the closing state (0x54) while the
-    // phase state (0x1160) leaves the phase dispatch.
+    // The button that closes the menu.
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 close;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -93,7 +81,6 @@ void CMenuPlayAward::Move() {
         mRemoveRequest = 1;
     }
 
-    // Phase state machine (dispatch on mPhaseState, 0x1160).
     switch (mPhaseState) {
     case 0:
         PlayAward_Phase0_ShowHelp();
@@ -126,8 +113,6 @@ void CMenuPlayAward::cbRenderBefore(CScn*) {
     mPlayAwardList.DrawList(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
-
-// ---------- Factory: lazily allocate + construct + register the menu ----------
 
 CMenuPlayAward* CMenuPlayAward::sInstance;
 
@@ -173,9 +158,7 @@ void CMenuPlayAward::PlayAward_Phase2_HandleInput() {
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
-    // Directional/confirm trigger bits differ between controller types; the
-    // whole extraction block is re-run per branch (retail reloads both flag
-    // words inside each branch). Same shape as CMenuOption's input handler.
+    // The bit positions differ between Classic Controller and Wiimote/Nunchuk.
     bool up, down, pageUp, pageDown;
     bool pageLeft, left, right;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -200,9 +183,7 @@ void CMenuPlayAward::PlayAward_Phase2_HandleInput() {
         pageLeft = (pressed >> 6) & 1;
     }
 
-    // Input dispatch: a held close button (right) closes the award list;
-    // otherwise the turbo inputs drive cursor/scroll/page moves (pageLeft =
-    // page flip, lowest priority). left blocks the other inputs.
+    // Only one input counts per frame.
     if (left) {
         // nothing -- blocks the remaining input handlers
     } else if (right) {
@@ -224,8 +205,6 @@ void CMenuPlayAward::PlayAward_Phase2_HandleInput() {
     mTitleAHelp.layoutHelpRow((u8)page);
 }
 
-// Help-bar hide: when the title/help bar is idle and the award list is in its
-// "ready" state, mark the menu as closing (byte at 0x54 = 1).
 void CMenuPlayAward::PlayAward_Phase3_RequestClose() {
     if (mTitleAHelp.isIdle() != 0 && mPlayAwardList.IsIdle() != 0) {
         mRemoveRequest = 1;

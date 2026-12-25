@@ -70,7 +70,7 @@ void CBgTex::createLayout() {
     pane->SetVisible(!mPtmMode);
     pane = mLayout->GetRootPane()->FindPaneByName("pic_ptm01", true);
     pane->SetVisible(!mPtmMode);
-    this->markLoaded();
+    markLoaded();
     mMemRegion.validateHeap();
 }
 
@@ -167,7 +167,7 @@ bool CBgTex::OnFileEvent(CEventFile* pEventFile) {
         sCbgTexArcAccessor = accessor;
         accessor->Attach(pArchive, "arc");
         mFileHandle = nullptr;
-        this->createLayout();
+        createLayout();
         return true;
     }
     return false;

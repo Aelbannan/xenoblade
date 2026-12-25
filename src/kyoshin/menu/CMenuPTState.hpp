@@ -2,8 +2,6 @@
 
 #include <types.h>
 
-// CPartyStateWin.hpp references cf::CfObjectMove before its own forward decl;
-// pre-declare it here (same pattern as other includers).
 namespace cf { class CfObjectMove; }
 #include <monolib/work/CProcess.hpp>
 #include <monolib/scn/IScnRender.hpp>
@@ -11,8 +9,7 @@ namespace cf { class CfObjectMove; }
 #include "kyoshin/CBgTex.hpp"
 #include "kyoshin/CPartyStateWin.hpp"
 
-// PT-state menu task: IUICf task base (0x00-0x57), the IScnRender render-callback
-// subobject at +0x58, then the embedded widgets.
+// The menu that changes the party.
 class CMenuPTState : public IUICf, public IScnRender {
 public:
     CMenuPTState(CScn* scene);
@@ -27,7 +24,6 @@ public:
     static u32 isCreated();
     static CMenuPTState* sInstance;
 
-    // --- member fields ---
     CScn* mScene;  // 0x5C
     CBgTex mBgTex;                 // 0x60
     CPartyStateWin mPartyStateWin; // 0x80

@@ -22,34 +22,7 @@ class CActParamAnim;
 
 class CScn;
 
-/*
- * CTalkWindow - the message/talk window process (created by
- * CTalkWindow::create on the work heap and registered as a CProcess under the
- * caller's parent).
- *
- * Real MI class: retail __vt__11CTalkWindow (0x8052DFA8) is the composite
- * table with the +0x24 (IWorkEvent) and +0xAC (IScnRender) sub-vtables and the
- * trailing override-pointer block, and the 0x40 base list at 0x8052E068 lists
- * IUIWindow (-> CTTask<IUIWindow> -> CProcess -> CChildListNode ->
- * CDoubleListNode), IWorkEvent and IScnRender. The +0x6C/+0x70 adjusting
- * thunks and the RTTI record are compiler output.
- *
- *   0x00  IUIWindow base (CProcess header, Move/Draw pmf hooks at +0x3C/+0x48,
- *         layout/state fields at +0x54..+0x68)
- *   0x6C  IWorkEvent base
- *   0x70  IScnRender base (render callback registered with the scene)
- *   0x74  mScene      - owner scene
- *   0x78  mMemRegion  - embedded layout-build scratch region (0x10)
- *   0x88  mAnimIn..mAnimFadeIn - the five layout animations (_in/_def/_out/_fadeout/_fadein .brlan)
- *   0x9C  mMsgBuffer    - message-buffer pointer (ctor arg, passed to the tag processor)
- *   0xA0  mDefaultAnimFlag - when 0, Init enables only the intro animation (ctor arg) // name-guess
- *   0xA1  mTailOverFlag - shows pic_tail_over and flips the projected Y (ctor arg) // name-guess
- *   0xA4  mPageIndex    - page index (into the page-pane-name table)
- *   0xA8  mPagePosIndex - page-position table index (TalkWinPagePos)
- *   0xAC  mCloseWhenDone - close after the last page (CUIWindowManager::closeTalkWhenDone)
- *   0xB0  mWindowState  - window state (0..5 dispatch in Move)
- *   0xB4  mVoiceEnable  - gates character-voice playback (ctor arg) // name-guess
- */
+// The window in which the persons of the field talk.
 class CTalkWindow : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CTalkWindow(CScn* scene, u32 sourceId, wchar_t* msg, u32 defaultAnimFlag, u32 tailOverFlag, u32 voiceEnable);
@@ -72,7 +45,7 @@ public:
     static bool isActive();
 
     CScn* mScene;                       // 0x74 owning scene
-    CLayoutRegion mMemRegion;       // 0x78 embedded layout-build region
+    CLayoutRegion mMemRegion;       // 0x78
     nw4r::lyt::AnimTransform* mAnimIn;      // 0x88 _in.brlan (state-1 intro)
     nw4r::lyt::AnimTransform* mAnimDefault; // 0x8C _def.brlan (state-2 idle)
     nw4r::lyt::AnimTransform* mAnimOut;     // 0x90 _out.brlan (state-3 page-out)
@@ -97,15 +70,12 @@ public:
         TALK_WINDOW_STATE_ACCEPT_FADE = 4,
         TALK_WINDOW_STATE_FADE_IN = 5
     };
-}; // size: 0xB8
+};
 
-
-// Page-pane names indexed by CTalkWindow::mPageIndex (retail .data +0x00).
-// The two short literals are also used directly by Init, which is why they
-// appear in the .sdata2 pool as well as here.
+// Text pane for each kind of window (mPageIndex).
 extern const char* TalkWinPagePaneName[4];
 
-// Page-position table filled by the TU static initializer (retail .bss 0xC0).
+// Places on the screen for <POS=...>.
 extern ml::CVec3 TalkWinPagePos[16];
 
 #include "monolib/scn/CScn.hpp"
@@ -113,9 +83,7 @@ extern ml::CVec3 TalkWinPagePos[16];
 
 #include "kyoshin/CTaskGame.hpp"
 
-// Global data imports (MWCC does not mangle global-scope data names).
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-// Talk-window global state (.sbss 0x80664040..0x80664048).
 extern u8 gTalkWinPageModeFlag; // page-mode flag (0 = n-side, 1 = a-side)
 extern u32 gTalkWinLiveCount;  // live talk-window counter

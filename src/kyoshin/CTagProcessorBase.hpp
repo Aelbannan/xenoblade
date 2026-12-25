@@ -1,9 +1,7 @@
 #ifndef KYOSHIN_CTAGPROCESSORBASE_HPP
 #define KYOSHIN_CTAGPROCESSORBASE_HPP
 
-// Tag-processor class declarations (kyoshin/CTagProcessor.cpp). Kept lean so
-// window/menu units can construct a CTagProcessor without pulling in the
-// tag-writer internals declared in CTagProcessor.hpp.
+// The message processors alone, without the tags of CTagProcessor.hpp.
 
 #include <types.h>
 #include <nw4r/ut/ut_TagProcessorBase.h>
@@ -56,10 +54,7 @@ struct TagParam {
     }
 };
 
-/* Tag-processor objects (0x858 / 0x840 heap blocks). Layout: vtable pointer
- * at +0x00 (the nw4r TagProcessorBase subobject), then the 0x800-byte message
- * buffer, then state fields. Vtables are emitted in reverse declaration order
- * (SE, CTagProcessor, Base), matching retail .data. */
+// Prepares a message with tags and shows it step by step.
 struct CTagProcessorBase
     : public nw4r::ut::TagProcessorBase<wchar_t> {
     CTagProcessorBase();
@@ -92,8 +87,7 @@ struct CTagProcessor : public CTagProcessorBase {
     virtual ~CTagProcessor();
 
     int stepMessage(nw4r::lyt::TextBox* textBox, nw4r::lyt::TextBox* window, nw4r::lyt::TextBox* name);
-    // Talk-window message pump: run TagProcStepMessage until it reports a page or
-    // section end (<= 4); 3 when the message is exhausted.
+    // Shows the message until a page is full or it ends.
     int pumpMessage(nw4r::lyt::TextBox* textBox, nw4r::lyt::TextBox* window, nw4r::lyt::TextBox* name);
     // Page layout for the talk window: lay out the message (or text) into the
     // three text boxes.

@@ -56,9 +56,9 @@ public:
         m4 = other.m4;
     }
 
-    u16 m0;  // +0x00 crystal id
-    u16 m2;  // +0x02 quantity
-    u8  m4;  // +0x04 selected-crystal flag
+    u16 m0;  // +0x00 skill id
+    u16 m2;  // +0x02 summed value
+    u8  m4;  // +0x04 the crystal under the cursor adds to it
 };
 
 // The crystals placed for crafting: up to 8, the order they were placed in, and the
@@ -80,7 +80,7 @@ public:
         }
         return mItems[(u8)idx];
     }
-    // Aggregated crystal id at idx (0 past the end).
+    // Skill id at idx (0 past the end).
     u16 getId(u8 idx) {
         if (idx >= mIdCount) {
             return 0;
@@ -138,7 +138,7 @@ public:
     u8  mCount;                // +0x20
     s8  mOrder[8];             // +0x21 placement order (item slot per step)
     u8  mTop;                  // +0x29 placement steps
-    u16 mIds[0x20];            // +0x2A aggregated crystal ids
+    u16 mIds[0x20];            // +0x2A skill ids, highest value first
     u8  mIdCount;              // +0x6A
 };
 
@@ -173,7 +173,7 @@ public:
     void setCrystalNameLabel();
     void initCrystalBoxResources();
     void updateCrystalBoxState();
-    void handleCrystalBoxConfirm(); // crystal box confirm stroke
+    void handleCrystalBoxConfirm();
     void drawCrystalBox(nw4r::lyt::DrawInfo* di);
     void teardownCrystalBox();
     int isCrystalBoxReady();
@@ -239,9 +239,9 @@ public:
 
     CLayoutRegion mMemRegion1;      // +0x04
     CLayoutRegion mMemRegion2;      // +0x14
-    CFileHandle* mFileHandle0;          // +0x24 sort-menu archive
-    CFileHandle* mFileHandle1;          // +0x28 crystal-info archive
-    CFileHandle* mFileHandle2;          // +0x2C common archive
+    CFileHandle* mFileHandle0;          // +0x24
+    CFileHandle* mFileHandle1;          // +0x28
+    CFileHandle* mFileHandle2;          // +0x2C
     nw4r::lyt::ArcResourceAccessor* mArcAcc0; // +0x30
     nw4r::lyt::ArcResourceAccessor* mArcAcc1; // +0x34
     nw4r::lyt::Layout* mLayout;         // +0x38
@@ -278,9 +278,9 @@ public:
     s8 pairStep;                         // +0x2D3: 0 main member, 1 partner, 2 confirm
     s8 mainMember;                       // +0x2D4: party position
     s8 partner;                          // +0x2D5: party position
-    CMCCrystalParamTable mParamTable;   // +0x2D6 selected-crystal table
-    CMCCrystalData data;                // +0x3D8 crystal-state table
-    CMCCrystalSelTable mSelTable;       // +0x1480 placed-item selection table
+    CMCCrystalParamTable mParamTable;   // +0x2D6 what goes into the furnace
+    CMCCrystalData data;                // +0x3D8 the crystals of the chosen rank
+    CMCCrystalSelTable mSelTable;       // +0x1480
     u8 tabRanks[5];                   // +0x14EC: crystal rank of each tab (0: tab hidden)
     u8 rankTabCount;                  // +0x14F1
     s8 rankTab;                       // +0x14F2

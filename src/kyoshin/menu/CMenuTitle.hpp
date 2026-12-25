@@ -9,9 +9,7 @@
 
 class CProcess;
 
-// Title-screen menu task. Bases (retail vtable layout): the CTTask<CMenuTitle>
-// task at +0x00, IWorkEvent at +0x54 and IScnRender at +0x58 (the compiler
-// emits the `@84@` / `@88@` adjustor thunks for the secondary vtables).
+// The title screen.
 class CMenuTitle : public CTTask<CMenuTitle>, public IWorkEvent, public IScnRender {
 public:
     CMenuTitle(CScn* scene, ITitleMenu* action);
@@ -33,7 +31,7 @@ public:
     void setInputLock(u8 lock) { mInputLock = lock; }
 
 private:
-    // State handlers dispatched through sStateFuncs[mState] from Move().
+    // The steps of Move.
     void stateSetReady();
     void stateOnLoadDone();
     void stateShowSub();

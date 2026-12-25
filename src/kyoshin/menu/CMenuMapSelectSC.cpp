@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/menu/CMenuMapSelectSC
-// Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
@@ -10,31 +8,8 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-
-// (memberized: CFade_FadeIn -> CFade::In; declaration moved into class CFade)
-
-// warpToLandmark is declared in CfGameManager.hpp with its retail (u16,u32) form.
-
-
-
-
-// ---------------------------------------------------------------------------
-// Additional retail-unmangled callee names for the world-map (SC) screen.
-// ---------------------------------------------------------------------------
-// CScn-side helpers: scene enable flag + render-callback management.
-// int return (mismatched vs the (void*, u8) definition) blocks -ipa inlining
-// of the 1-line body, keeping the retail `bl Scn_SetPauseFlag` call site.
-// CFloorMap helpers (retail unmangles these member helpers).
-// (memberized: FloorMap_SetMapTable -> CFloorMap::SetMapTable; declaration moved into class CFloorMap)
-// CTitleAHelp / CFade draw + reset helpers.
-// (memberized: CFade_Unload -> CFade::Unload; declaration moved into class CFade)
-// UI/sound + scene-active helpers.
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-
 #include "kyoshin/CScrollBar.hpp"
-// playUISound__FUl / SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo.
 
-// Data imports (MWCC does not mangle global-scope data names).
 #include "kyoshin/cf/CfGameManagerData.hpp"
 extern u32 __ptmf_null[3];    // null pointer-to-member-function constant
 
@@ -46,9 +21,6 @@ extern u32 __ptmf_null[3];    // null pointer-to-member-function constant
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
 
-// Out-of-line constructor (retail keeps it as its own function; the member
-// initialisers run in declaration order: parent ref, CTitleAHelp, CFade,
-// CFloorMap, then the state byte and timer).
 CMenuMapSelectSC::CMenuMapSelectSC(CScn* scene)
     : mScene(scene), mTitleAHelp(0, 0), mState(MAP_SELECT_SC_STATE_WAIT_READY), mTimer(0.0f) {}
 
@@ -57,22 +29,18 @@ CMenuMapSelectSC::~CMenuMapSelectSC() {}
 void CMenuMapSelectSC::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
-    // --- Re-initialise the embedded CTitleAHelp via a temporary ---
     char* name = BdatTouchStringCell("MNU_map", "name", 1);
 
     mTitleAHelp = CTitleAHelp(name, 0x4a);
 
     mTitleAHelp.load();
 
-    // --- Re-initialise the embedded CFade via a temporary ---
     mFade = CFade();
 
     mFade.StartLoad();
 
-    // --- Re-initialise the embedded CFloorMap via a temporary ---
     mFloorMap = CFloorMap();
 
-    // Register the widget as an IScnRender render callback on its parent scene.
     mScene->addRenderCB(this, 0xd, 1);
 }
 
@@ -140,9 +108,6 @@ void CMenuMapSelectSC::cbRenderBefore(CScn*) {
 
 CMenuMapSelectSC* CMenuMapSelectSC::sInstance;
 
-// Create the world-map (SC) singleton: returns 0 when it already exists,
-// otherwise allocates the object (0x3410 bytes), constructs it in place, stores
-// the singleton and registers it as a CProcess child of `parent`.
 CMenuMapSelectSC* CMenuMapSelectSC::create(CProcess* parent, CScn* scene) {
     if (sInstance != nullptr) {
         return 0;
@@ -199,10 +164,7 @@ void CMenuMapSelectSC::showMapText() {
     }
 }
 
-// World-map phase 4: floor-map input handler. Accumulates a per-frame timer,
-// then dispatches the current pad state to the cursor/selection helpers. The
-// pad layout differs between Classic (bits 21-23/25-26) and Wiimote/Nunchuk
-// (bits 4-5/10/12) controllers.
+// Input on the map.
 void CMenuMapSelectSC::handleInput() {
     if (mFloorMap.IsScrolling() != 0) {
         return;
@@ -281,8 +243,8 @@ void CMenuMapSelectSC::handleInput() {
         } else if ((pad->mPressedButtonFlags & 0x200) != 0) {
             mFloorMap.ToggleLegend();
         } else {
-            // D-pad held: each direction moves the cursor once per press
-            // transition; when no direction is held, confirm the selection.
+            // No button pressed: scroll with the held d-pad, or snap the
+            // cursor back onto the current row when nothing is held.
             u32 flag = 1;
             if ((pad->mHeldButtonFlags & 0x8000) != 0) {
                 mFloorMap.ScrollDown();

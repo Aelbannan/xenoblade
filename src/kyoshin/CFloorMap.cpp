@@ -45,7 +45,6 @@ const char* markerNameTable[28] = {
 };
 const u16 sMapIdToBdatRow[0x1E] = { 0, 0, 1, 23, 46, 72, 83, 104, 126, 155, 0, 177, 188, 215, 227, 232, 251, 277, 294, 309, 0, 337, 0, 363, 386, 410, 425, 0, 431, 0 };
 
-// Retail symbol: unnamed __dt__80244724.
 CFloorMapWinLayout::~CFloorMapWinLayout() {}
 
 // The window that explains the ten icons.
@@ -79,7 +78,7 @@ void CFloorMapWinLayout::BuildLayoutBaseArc() {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_ic09", text, 0);
 }
 
-// name-guess: CFloorCur::initLayout (retail-unnamed vtable slot)
+// name-guess: CFloorCur::initLayout
 void CFloorCur::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs03.brlyt");
     bindLayoutAnimTransform(mpLayout, &mAnimLoop, mArcResAcc, "mf00_reg00_curs03_roop.brlan");
@@ -99,15 +98,14 @@ void CFloorCur::initLayout() {
     mpLayout->SetAnimationEnable(mAnimLoop, true);
     mpLayout->Animate(0);
 }
-// Show the floor name on the floor cursor. Auto-inlined into every caller;
-// the out-of-line copy is dead-stripped from retail. Evidence: retail pools "txt_flr" right after
-// CFloorCur::initLayout's strings.
+// Shows the floor name on the cursor. Not in the retail image, since every caller has it inline; "txt_flr" stands in the
+// string pool right after the strings of CFloorCur::initLayout.
 // name-guess: CFloorCur::setFloorName
 void CFloorCur::setFloorName(const char* name) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_flr", name, 0);
 }
 
-// name-guess: CFloorMarker::initLayout (retail-unnamed vtable slot)
+// name-guess: CFloorMarker::initLayout
 void CFloorMarker::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs03.brlyt");
     bindLayoutAnimTransform(mpLayout, &mAnimLoop, mArcResAcc, "mf00_reg00_curs03_roop.brlan");
@@ -127,7 +125,7 @@ void CFloorMarker::initLayout() {
     mpLayout->Animate(0);
 }
 
-// name-guess: CLandCur::initLayout (retail-unnamed vtable slot)
+// name-guess: CLandCur::initLayout
 void CLandCur::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs03.brlyt");
     bindLayoutAnimTransform(mpLayout, &mAnimLoop, mArcResAcc, "mf00_reg00_curs03_roop.brlan");
@@ -147,7 +145,7 @@ void CLandCur::initLayout() {
     mpLayout->Animate(0);
 }
 
-// name-guess: CTargetCur::initLayout (retail-unnamed vtable slot)
+// name-guess: CTargetCur::initLayout
 void CTargetCur::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs03.brlyt");
     bindLayoutAnimTransform(mpLayout, &mAnimLoop, mArcResAcc, "mf00_reg00_curs03_roop.brlan");
@@ -167,18 +165,14 @@ void CTargetCur::initLayout() {
     mpLayout->Animate(0);
 }
 
-// Floor-map cursor ctor (retail symbol: the unnamed __ct__80244F50). The
-// empty CFloorMapFloorEntry array ctor leaves no code here.
+// The layouts are loaded by Init.
 CFloorMapCursor::CFloorMapCursor(CScrollBar* scrollBar, nw4r::lyt::ArcResourceAccessor* acc, u8 floor)
     : mpLayout(NULL), mArcResAcc(acc), mPlayerFloorId(floor), mFloorIndex(0), mCursorRow(-1), mTopRow(0),
       mListVisible(true), mFloorCount(0), mpScrollBar(scrollBar) {}
 
-// Retail symbol: unnamed __dt__8024503C.
 CFloorMapCursor::~CFloorMapCursor() {}
 
-// Loads the cursor layout, binds its font, fills the row colour tables and
-// re-seats/loads the four row cursors (retail symbol: unnamed __ct__8024507C).
-// name-guess: CFloorMapCursor::Init
+// name-guess: CFloorMapCursor::Init. Loads the layouts of the list and its four cursors.
 void CFloorMapCursor::Init() {
     buildLayout(&mpLayout, mArcResAcc, "mf03_map01_win.brlyt");
 
@@ -206,20 +200,14 @@ void CFloorMapCursor::Init() {
     mTargetCur.initLayout();
 
     // Rebuild the derived views.
-    this->RefreshFloorRows();
-    this->RebuildMarkers();
+    RefreshFloorRows();
+    RebuildMarkers();
 }
 
-// Move the floor cursor onto the current floor's pane (scaled by the
-// proportion pane) and show the floor name and the map title. Auto-inlined
-// into CFloorMapCursor::RefreshFloorRows and CFloorMap::ShowNextFloor; the
-// out-of-line copy is dead-stripped from retail. Evidence: retail pools
-// "pic_flr%02d", "nul_proportion", "txt_tit" between Init's and
-// CFloorMapCursor::CursorUp's strings.
-// name-guess: CFloorMapCursor::UpdateFloorCur
-// Move a row cursor's layout onto the current floor's pane, scaled by the
-// zoom pane like the other cursor positions.
-// name-guess: SetCurToFloorPane
+// name-guess: CFloorMapCursor::UpdateFloorCur. Puts the floor cursor on the current floor and shows the floor name and
+// the map title. Not in the retail image, since both callers have it inline; its strings "pic_flr%02d", "nul_proportion"
+// and "txt_tit" stand between those of Init and CursorUp.
+// name-guess: SetCurToFloorPane. Puts a cursor on the pane of the current floor.
 void CFloorMapCursor::SetCurToFloorPane(CFloorCur& cur) {
     char buf[0x20];
     sprintf(buf, "pic_flr%02d", mFloorIndex + 1);
@@ -238,10 +226,8 @@ void CFloorMapCursor::UpdateFloorCur() {
                   BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", sCurrentMapId), 0);
 }
 
-// Move the land cursor onto the current row's text pane (scaled by the
-// proportion pane) and move the scroll thumb to the current page. Auto-inlined
-// into every cursor move; the out-of-line copy is dead-stripped from retail.
-// name-guess: CFloorMapCursor::UpdateLandCur
+// name-guess: CFloorMapCursor::UpdateLandCur. Puts the landmark cursor on the current row and moves the scroll bar. Not
+// in the retail image, since every caller has it inline.
 void CFloorMapCursor::UpdateLandCur() {
     char buf[0x20];
     sprintf(buf, "txt_land%02d", mCursorRow);
@@ -274,7 +260,7 @@ void CFloorMapCursor::CursorUp() {
             }
         }
     }
-    this->RefreshCursorRows();
+    RefreshCursorRows();
     UpdateLandCur();
     mpScrollBar->PlaceThumb((u16)mTopRow);
 }
@@ -300,15 +286,13 @@ void CFloorMapCursor::CursorDown() {
             mTopRow = 0;
         }
     }
-    this->RefreshCursorRows();
+    RefreshCursorRows();
     UpdateLandCur();
     mpScrollBar->PlaceThumb((u16)mTopRow);
 }
 
-// Page up by five rows; when that wraps below zero, land on the last row of
-// the first page instead. Auto-inlined into CFloorMap::CursorPageUp; the
-// out-of-line copy is dead-stripped from retail.
-// name-guess: CFloorMapCursor::CursorPageUp
+// name-guess: CFloorMapCursor::CursorPageUp. Five rows up, at most to the first row. Not in the retail image, since
+// CFloorMap::CursorPageUp has it inline.
 void CFloorMapCursor::CursorPageUp() {
     u8 count = mEntries[mFloorIndex].mRowCount;
     if (count >= 5) {
@@ -323,12 +307,11 @@ void CFloorMapCursor::CursorPageUp() {
         mCursorRow = 0;
         mTopRow = 0;
     }
-    this->RefreshCursorRows();
+    RefreshCursorRows();
     UpdateLandCur();
     mpScrollBar->PlaceThumb((u16)mTopRow);
 }
 
-// Retail keeps this helper's symbol unmangled.
 void CFloorMapCursor::CursorPageDown() {
     CFloorMapFloorEntry* entries = mEntries;
     u8 count = mEntries[mFloorIndex].mRowCount;
@@ -350,14 +333,12 @@ void CFloorMapCursor::CursorPageDown() {
         if (mCursorRow < 0)
             mCursorRow = 0;
     }
-    this->RefreshCursorRows();
+    RefreshCursorRows();
     UpdateLandCur();
     mpScrollBar->PlaceThumb((u16)mTopRow);
 }
 
-// Select the floor-map row whose map-row id matches val: page the cursor to
-// that row (clamped to a page of 5), reposition the target pane, and notify
-// the UI when the cursor actually moved.
+// Selects the row of a landmark, with a sound when the cursor moves.
 void CFloorMapCursor::SetCursorState(u16 val) {
     if (!val) {
         mCursorRow = -1;
@@ -382,7 +363,7 @@ void CFloorMapCursor::SetCursorState(u16 val) {
                 mCursorRow = i;
                 mTopRow = 0;
             }
-            this->RefreshCursorRows();
+            RefreshCursorRows();
             UpdateLandCur();
             mpScrollBar->PlaceThumb((u16)mTopRow);
             break;
@@ -393,10 +374,8 @@ void CFloorMapCursor::SetCursorState(u16 val) {
         playUISound(1);
 }
 
-// Rebuild the floor-name entries from the current floor table, set the
-// per-floor row panes' visibility/color (found floors use one color set),
-// position the map panes under the current floor, and update the two status
-// panes' flags for the current map.
+// Reads the floors of the map, highest first, and shows the ones that were visited. Puts the cursors on the current
+// floor.
 void CFloorMapCursor::RefreshFloorRows() {
     char buf2[0x20];
     char buf3[0x20];
@@ -404,7 +383,6 @@ void CFloorMapCursor::RefreshFloorRows() {
     u8 count = CBdat::getMaxRow(spFloorDataTable);
     mFloorCount = count;
 
-    // Fill the floor entries from the table in reverse order.
     int fi = (s8)(count - 1);
     for (u8 i = 1; i <= count; i++) {
         CFloorMapFloorEntry* e = &mEntries[(s8)fi];
@@ -440,8 +418,7 @@ void CFloorMapCursor::RefreshFloorRows() {
         pane->SetVisible(k < count);
     }
 
-    // Pick the current floor entry: the first entry whose floor id matches
-    // the current-floor flag (or id 1 when the flag is unset).
+    // Select the floor of the player, or floor 1 when it is not known.
     for (u8 i = 0; i < count; i++) {
         if (mPlayerFloorId == 0) {
             if (mEntries[i].mFloorId == 1) {
@@ -460,8 +437,7 @@ void CFloorMapCursor::RefreshFloorRows() {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_tit",
                   BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", sCurrentMapId), 0);
 
-    // Second position target (cursor-position pane) when the current floor
-    // flag is set.
+    // Mark the floor of the player.
     if (mPlayerFloorId != 0) {
         SetCurToFloorPane(mFloorMarker);
     }
@@ -469,8 +445,7 @@ void CFloorMapCursor::RefreshFloorRows() {
     if (sCurrentMapId != gCurFldMapRow)
         mFloorMarker.mVisible = 0;
 
-    // Flag the panes when the current map is one of the special tutorial-map
-    // ids (0x13-0x15, 0x17-0x18, 0x1B).
+    // Maps 0x13 to 0x15, 0x17, 0x18 and 0x1B have other pictures.
     bool flag = false;
     switch (sCurrentMapId) {
     case 0x13:
@@ -491,9 +466,8 @@ void CFloorMapCursor::RefreshFloorRows() {
     paneB->SetVisible(flag);
 }
 
-// A landmark counts as reached for row 0, under either global map flag, or
-// while the scenario counter lies inside its [S_FLG_MIN1, S_FLG_MAX1] range.
-// name-guess: IsLandmarkInScenario (inlined; its bool comes back in r3).
+// name-guess: IsLandmarkInScenario. Whether the story is in the range S_FLG_MIN1 to S_FLG_MAX1 of a landmark, whose name
+// is red then.
 static inline bool IsLandmarkInScenario(BdatHeader* fp, u16 row) {
     if (row == 0)
         return true;
@@ -505,19 +479,14 @@ static inline bool IsLandmarkInScenario(BdatHeader* fp, u16 row) {
     return left <= scenario && scenario <= right;
 }
 
-// Dead-stripped helper: retail's .sdata2 pool keeps this helper's 1.0f/0.0f
-// first-use prefix before RebuildMarkers; nothing retains the .text copy, so
-// the linker drops it while preserving the pooled constants.
+// Not in the retail image: only its constants 1.0f and 0.0f are left in the pool, ahead of those of RebuildMarkers.
 f32 FloorMap_UnitScale(f32 value) {
     if (value > 1.0f) return 1.0f;
     if (value < 0.0f) return 0.0f;
     return value;
 }
 
-// Rebuild the floor-map marker lists: read the marker table from the current
-// file (filtered by map-id/type/region checks), then merge each accepted
-// marker into the highest floor whose height is above the marker, and finally
-// refresh the cursor pane position and scrollbar.
+// Reads the landmarks of the map and puts each into the list of its floor.
 void CFloorMapCursor::RebuildMarkers() {
     CFloorMapMarkerEntry entries[32];
 
@@ -570,18 +539,13 @@ void CFloorMapCursor::RebuildMarkers() {
 
     RefreshCursorRows();
 
-    // Refresh the cursor position: format the pane name for the current page
-    // index, scale its translate by the zoom pane, and move the target pane.
     UpdateLandCur();
 
     ResetScrollBar();
     mpScrollBar->requestScrollIn();
 }
 
-// Refresh the 5 visible row panes for the current page: each row's text pane
-// (name built from the page index) gets its string from the merged marker
-// list, and its color dimmed when the marker is flagged or the region flag
-// at 0x3212 is set.
+// Shows the five rows of the page. Marked landmarks are red.
 void CFloorMapCursor::RefreshCursorRows() {
     CFloorMapFloorEntry* floor = &mEntries[mFloorIndex];
     u8 count = floor->mRowCount;
@@ -603,18 +567,10 @@ void CFloorMapCursor::RefreshCursorRows() {
     }
 }
 
-// Retail symbol: unnamed __dt__802462F0.
 CFloorMapLayoutBlock::~CFloorMapLayoutBlock() {}
 
-// Rebuild the 20-slot layout block at CFloorMap+0x150: load every floor-row
-// layout, then walk the current map file's marker table. Each accepted marker
-// updates its row pane's text/color (dimmed while outside the scroll range
-// unless the region gimmick flag is set), projects the player position onto
-// that row's map plane, and lights exactly one of the three status panes
-// based on the measured text height.
-// World position of a landmark row.
-// name-guess: GetLandmarkWorldPos (inlined; retail RefreshLayoutBlock keeps its
-// returned CVec3 as a call temporary below the caller's locals).
+// Loads the labels of the areas and fills one for every discovered area of the map.
+// name-guess: GetLandmarkWorldPos
 static inline ml::CVec3 GetLandmarkWorldPos(u16 row) {
     ml::CVec3 pos;
     cf::CfBdat::getPosXYZ(pos, row);
@@ -630,10 +586,7 @@ static inline void getLandmarkPos(nw4r::math::VEC3& out, u16 row) {
     out.z = tmp.z;
 }
 
-// Project a world position onto the map pane plane (x/z scaled by the
-// map's rate, y dropped).
-// name-guess: ProjectToMapPane (inlined; returned by value: the marker loops
-// keep the source position and use only the projected copy).
+// name-guess: ProjectToMapPane. Position on the map picture of a position in the world; returned by value.
 static inline nw4r::math::VEC3 ProjectToMapPane(const nw4r::math::VEC3& src, const nw4r::math::VEC3& origin, f32 rate) {
     nw4r::math::VEC3 pos = src;
     pos.x /= rate;
@@ -724,14 +677,10 @@ void CFloorMapLayoutBlock::RefreshLayoutBlock() {
     }
 }
 
-// Retail symbol: unnamed __dt__802468C8.
 CFloorMapMarkerLayout::~CFloorMapMarkerLayout() {}
 
-// Create a visible, named null pane for the marker layout.
-// name-guess: FloorMap_CreateNamedPane
-// Evidence: retail CFloorMap::OnFileEvent materialises each name before the
-// allocation (argument evaluated ahead of the inlined body); out-of-line copy
-// dead-stripped.
+// name-guess: FloorMap_CreateNamedPane. Creates a visible empty pane with a name. Not in the retail image, since
+// OnFileEvent has it inline; each name is ready there before the allocation, as the argument of an inline call is.
 nw4r::lyt::Pane* FloorMap_CreateNamedPane(const char* name) {
     nw4r::lyt::Pane* pane = new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
     pane->SetName(name);
@@ -739,14 +688,9 @@ nw4r::lyt::Pane* FloorMap_CreateNamedPane(const char* name) {
     return pane;
 }
 
-// Build the marker (mask) layout and its "ico_root" pane tree: the root pane
-// hangs off the layout's nul_proportion pane and gets one group pane per
-// marker kind. CFloorMapMarkerLayout::ReleaseMarkers is its counterpart.
-// name-guess: CFloorMapMarkerLayout::BuildMarkerLayout
-// Evidence: retail pools "mf03_map01_mask.brlyt", "ico_root" and the eleven
-// group names in this creation order (ico_kizuna before ico_qst2) ahead of
-// CFloorMapMarkerLayout::ReleaseMarkers' strings, while the code lives inlined in
-// CFloorMap::OnFileEvent; the out-of-line copy is dead-stripped.
+// name-guess: CFloorMapMarkerLayout::BuildMarkerLayout. Builds the marker layout with one group pane for every kind of
+// marker. Not in the retail image, since OnFileEvent has it inline; its strings stand in this order (ico_kizuna before
+// ico_qst2) ahead of those of ReleaseMarkers.
 void CFloorMapMarkerLayout::BuildMarkerLayout() {
     buildLayout(&mpLayout, mpArcResAcc, "mf03_map01_mask.brlyt");
     pane = FloorMap_CreateNamedPane("ico_root");
@@ -764,13 +708,8 @@ void CFloorMapMarkerLayout::BuildMarkerLayout() {
     pane->AppendChild(FloorMap_CreateNamedPane("ico_pc"));
 }
 
-// Detach and delete every marker pane whose name matches a child of the
-// group pane `name` under the ico_root pane (the root itself when name is
-// NULL). Shared by CFloorMapMarkerLayout::ReleaseMarkers and CFloorMapMarkerLayout::ReloadMarkerPanes.
-// name-guess: CFloorMapMarkerLayout::ReleaseGroup
-// Evidence: retail repeats this body once per group with the name as a
-// constant (`addic.` on the literal = the name != NULL test); out-of-line
-// copy dead-stripped.
+// name-guess: CFloorMapMarkerLayout::ReleaseGroup. Deletes the markers of a group, or of all groups when name is NULL.
+// Not in the retail image: both callers repeat it for every group, with the test of the constant name.
 inline void CFloorMapMarkerLayout::ReleaseGroup(const char* name) {
     nw4r::lyt::Pane* group = NULL;
     if (name != NULL) {
@@ -817,19 +756,14 @@ void CFloorMapMarkerLayout::ReleaseMarkers() {
         CLibLayout::deleteTextboxOrPicture(root);
     }
 
-    // Release the map layout itself (double null check is the retail
-    // deleting-dtor shape).
     if (mpLayout != 0) {
         delete mpLayout;
         mpLayout = 0;
     }
 }
 
-// Release the row-marker panes attached to each of the 12 marker-holder
-// groups, then rebuild every per-marker pane flag: for
-// idx 1..0x240 the pane named "pic_mask%02d" gets its visible bit set when the
-// map-table lookup GetMinimapCellFlag reports a valid (< 0x10000) result, and
-// finally all placement/refresh passes are re-run.
+// Shows another floor: deletes all markers, uncovers the parts of the map that were visited and places the markers of
+// the floor.
 void CFloorMapMarkerLayout::ReloadMarkerPanes(u8 floorId) {
     mFloorId = floorId;
 
@@ -846,7 +780,6 @@ void CFloorMapMarkerLayout::ReloadMarkerPanes(u8 floorId) {
     ReleaseGroup("ico_cam");
     ReleaseGroup("ico_pc");
 
-    // Rebuild each marker pane's visible bit from the map table lookup.
     for (u32 idx = 1; idx <= 0x240; idx++) {
         int found = GetMinimapCellFlag(sCurrentMapId, mFloorId, idx);
         char buf[0x20];
@@ -867,11 +800,7 @@ void CFloorMapMarkerLayout::ReloadMarkerPanes(u8 floorId) {
     PlaceMarkersB();
 }
 
-// Place a map marker for floor row `idx`: after confirming the row belongs
-// to the current map and its unlock flag is set, find the first floor whose
-// height is above the row's y (and which is the current map row), project the
-// position onto the map pane coordinates, build a uniquely-named pane from the
-// projected coordinates, create the picture pane and append it to the map root.
+// Places the marker of a landmark when it is discovered and on this floor.
 void CFloorMapMarkerLayout::PlaceFloorMarker(u32 idx, u8 /* type */, const nw4r::math::VEC3& /* rowPos */) {
     char buf[0x20];
     ml::CVec3 pos;
@@ -973,10 +902,7 @@ nw4r::math::VEC3 CFloorMapMarkerLayout::ResolveMapPos() {
     return result;
 }
 
-// Find the map row nearest the current map position: walk the row-marker
-// panes (the child list of the "ico_land" pane), accumulate each marker pane's parent-chain
-// translate up to the layout root, and pick the first pane inside the hit
-// radius. The trailing digits of that pane's name are the row id.
+// Row of the first landmark under the cursor. It is the number at the end of the pane's name.
 u32 CFloorMapMarkerLayout::PickMarkerRow() {
     char buf2[0x20];
 
@@ -1005,7 +931,7 @@ u32 CFloorMapMarkerLayout::PickMarkerRow() {
         if (dist2 <= threshold) {
             sprintf(buf2, "%s", it->GetName());
 
-            // Keep only the digits of the formatted name (max 4) and parse them.
+            // Keep only the digits of the name, at most four.
             char digits[4] = {0};
             u8 outIdx = 0;
             for (u8 in = 0; buf2[in] != 0; in++) {
@@ -1030,7 +956,7 @@ nw4r::lyt::Pane* CFloorMapMarkerLayout::CreateMarkerPicture(u32 iconId, f32 x, f
     sprintf(buf, "%s.tpl", result);
 
     nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
-    TPLPalette* picture = static_cast<TPLPalette*>(accessor->GetResource(0x74696d67, buf, NULL));
+    TPLPalette* picture = static_cast<TPLPalette*>(accessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf, NULL));
 
     if (!picture) return NULL;
 
@@ -1046,9 +972,7 @@ nw4r::lyt::Pane* CFloorMapMarkerLayout::CreateMarkerPicture(u32 iconId, f32 x, f
     return pic;
 }
 
-// Variant of the marker-placement scan (same shape as CFloorMapMarkerLayout::PlaceMarkers) for a
-// different map table section: picture panes keyed by "pic_mapjump%d" names are
-// appended under the "ico_mapjump" row pane when every eligibility check passes.
+// Places the markers of the passages to other maps.
 void CFloorMapMarkerLayout::PlaceMarkersB() {
     BdatHeader* fp = CBdat::getFP("MNU_mappoint");
     int count = (int)CBdat::getMaxRow(fp);
@@ -1123,9 +1047,7 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
     }
 }
 
-// Variant of the marker-placement scan (same shape as CFloorMapMarkerLayout::PlaceMarkersB) for a
-// third map table section: picture panes keyed by "pic_mine%d" names are appended
-// under the "ico_mine" row pane when every eligibility check passes.
+// Places the markers of the mines.
 void CFloorMapMarkerLayout::PlaceMarkersC() {
     BdatHeader* fp = CBdat::getFP("MNU_mappoint");
     int count = (int)CBdat::getMaxRow(fp);
@@ -1200,9 +1122,7 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
     }
 }
 
-// Variant of the marker-placement scan (same shape as CFloorMapMarkerLayout::PlaceMarkersB) for a
-// fourth map table section: picture panes keyed by "pic_shop%d" names are
-// appended under the "ico_shop" row pane when every eligibility check passes.
+// Places the markers of the shops.
 void CFloorMapMarkerLayout::PlaceMarkersD() {
     BdatHeader* fp = CBdat::getFP("MNU_mappoint");
     int count = (int)CBdat::getMaxRow(fp);
@@ -1277,11 +1197,7 @@ void CFloorMapMarkerLayout::PlaceMarkersD() {
     }
 }
 
-// Scan the marker table of the current map file and place one picture pane
-// per eligible marker: each marker is accepted only after its map-id, random
-// x-range, encounter-count, flag and position checks pass and the marker is
-// not already placed; the picture is appended to the map pane whose name is
-// formatted from the marker index.
+// Places the markers of the elevators.
 void CFloorMapMarkerLayout::PlaceMarkers() {
     BdatHeader* fp = CBdat::getFP("MNU_mappoint");
     int count = (int)CBdat::getMaxRow(fp);
@@ -1356,18 +1272,9 @@ void CFloorMapMarkerLayout::PlaceMarkers() {
     }
 }
 
-// NPC member of the marker-placement family (same scan as
-// CFloorMapMarkerLayout::PlaceMarkersB/C/D and CFloorMapMarkerLayout::PlaceMarkers): rows of type 2 name
-// an NPC whose "pic_npc%d" pane, when not already placed and the NPC's
-// related landmark ("rlt_lnd" in FLD_npclist) is discovered, gets a
-// "pic_npc_b%d" picture under the "ico_kizuna" row pane.
-// name-guess: CFloorMapMarkerLayout::PlaceNpcMarkers
-// Evidence: retail @stringBase0 holds "npc_id" (0x3B5), "pic_npc%d" (0x3BC),
-// "FLD_npclist" (0x3C6), "rlt_lnd" (0x3D2) and "pic_npc_b%d" (0x3DA) between
-// the PlaceMarkers family's strings and CFloorMapMarkerLayout::PlaceTypedMarkers'
-// "marker" (0x3E6); no retail code references "npc_id" or "pic_npc_b%d", so
-// this function was dead-stripped. Only its string order is evidenced; the
-// body follows its siblings.
+// name-guess: CFloorMapMarkerLayout::PlaceNpcMarkers. Places the markers of the persons whose landmark is discovered.
+// Not in the retail image, and only the order of its strings is known: "npc_id", "pic_npc%d", "FLD_npclist", "rlt_lnd"
+// and "pic_npc_b%d" stand between those of PlaceMarkers and PlaceTypedMarkers. The body follows its siblings.
 void CFloorMapMarkerLayout::PlaceNpcMarkers() {
     BdatHeader* fp = CBdat::getFP("MNU_mappoint");
     int count = (int)CBdat::getMaxRow(fp);
@@ -1419,11 +1326,7 @@ static inline void getValPopPos(nw4r::math::VEC3& out, BdatHeader* fp, u16 row) 
     out.z = work.z;
 }
 
-// Walk the current map's marker table and place one picture pane per entry
-// whose display type ("type") is 1-6: each type resolves a world position
-// and marker label differently, then the position is projected onto the map
-// plane for the current region and the picture appended under the "ico_qst1"
-// row pane. The "ico_scene" highlight pane's visible bit is set while placing.
+// Places the targets of the current quest. How the position is found depends on the type of the target, 1 to 6.
 void CFloorMapMarkerLayout::PlaceTypedMarkers() {
     char buf[0x20];
 
@@ -1456,7 +1359,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
 
         switch (type) {
         case 1: {
-            // Gimmick-object list: first object whose map-row id matches.
+            // The person may stand somewhere else now: take the position of its object.
             bool found = false;
             reslist<cf::CfObject*>* glist = getNpcObjList();
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
@@ -1500,7 +1403,6 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
             break;
         }
         case 3: {
-            // Landmark table: scan the 0x4C-byte rows for the row id.
             cf::CfPopManager* table = cf::CfPopManager::getInstanceForMap();
             s32 cnt = table->mPoints.size();
             CfPopPoint* end = table->mPoints.begin() + cnt;
@@ -1522,8 +1424,6 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
             break;
         }
         case 5: {
-            // Map-table coordinates: three s16 columns widened with plain
-            // casts into a scratch vector.
             BdatHeader* fp2 = CBdat::getFP("FLD_valpoplist");
             BdatGetU16Direct(fp2, "itm1ID", rowId);
             if (getGameFlag(rowId + FLAG_VAL_POP) != 0) break;
@@ -1542,8 +1442,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
         } // switch (type)
         if (!placed) continue;
 
-        // Keep only rows whose floor height sits above the marker y AND that
-        // is exactly the currently displayed map row.
+        // Only targets on the floor that is shown.
         f32 foundY = foundPos.y;
         onFloor = 0;
         rowCount = CBdat::getMaxRow(spFloorDataTable);
@@ -1589,10 +1488,7 @@ void CFloorMapMarkerLayout::PlaceTypedMarkers() {
     }
 }
 
-// Walk the special-object list and place one landmark picture per eligible
-// entry: each object must pass the pane/flag/kind checks, its floor row (first
-// row whose height exceeds the object's y) must equal the current map row, and
-// the projected position is appended under the formatted marker pane name.
+// Places the affinity marks on the points and attribute objects of kind 6.
 void CFloorMapMarkerLayout::PlaceLandmarks() {
     bool off = getGameFlag(FLAG_TUTORIAL_MAP) == 0;
     if (off) return;
@@ -1643,10 +1539,7 @@ void CFloorMapMarkerLayout::PlaceLandmarks() {
     }
 }
 
-// Place one landmark marker on the current floor map: pick a random landmark
-// row from the world table, format its display name by type (enemy lists,
-// landmark table, save points, camps), then check the marker's floor against
-// the current map row and append a positioned picture pane to the map layout.
+// Places the target of the story. Its position comes from an enemy list, a landmark, a save point or a camp.
 void CFloorMapMarkerLayout::PlaceWorldMarker() {
     u8 worldId = gCurFldMapRow;
     if (worldId != sCurrentMapId) return;
@@ -1687,7 +1580,6 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
     } else {
         switch (id) {
         case 2: {
-            // Landmark-table entry: scan the 0x4C-byte rows for the id.
             cf::CfPopManager* table = cf::CfPopManager::getInstanceForMap();
             s32 count = table->mPoints.size();
             CfPopPoint* end = table->mPoints.begin() + count;
@@ -1702,7 +1594,6 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
             break;
         }
         case 3: {
-            // Special-object list: keep entries with either flag bit set.
             reslist<cf::CfObject*>* glist = getAreaObjList();
             for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
                 cf::CfObject* g = *it;
@@ -1802,11 +1693,8 @@ void CFloorMapMarkerLayout::PlaceWorldMarker() {
     }
 }
 
-// True when `y` lies on the floor shown: the first floor row whose height is above it is mFloorId.
-// name-guess: CFloorMapMarkerLayout::isOnFloor
-// Evidence: in PlacePlayerMarker retail numbers the row, the count and the result ahead of the variables of
-// FloorMap_CreateNamedPane and of the picture pane, as it does for the variables of an inlined call;
-// PlacePlayerMarkerScaled holds the same code. The out-of-line copy is dead-stripped.
+// name-guess: CFloorMapMarkerLayout::isOnFloor. Whether a height lies on the floor that is shown. Not in the retail
+// image; PlacePlayerMarker and PlacePlayerMarkerScaled hold the same code with the variables of an inline call.
 bool CFloorMapMarkerLayout::isOnFloor(f32 y) {
     bool found = false;
     u8 count = CBdat::getMaxRow(spFloorDataTable);
@@ -1819,10 +1707,7 @@ bool CFloorMapMarkerLayout::isOnFloor(f32 y) {
     return found;
 }
 
-// Build the current-position marker: find the floor row whose height is
-// above the player's y (and which is the current map row), project the
-// player position onto the map pane coordinates, then allocate a wrapper
-// pane holding the marker picture and append it to the map root pane.
+// Places the arrow that shows the direction of the camera, at the player on its floor.
 void CFloorMapMarkerLayout::PlacePlayerMarker() {
     if ((u8)gCurFldMapRow != sCurrentMapId) return;
 
@@ -1856,8 +1741,7 @@ void CFloorMapMarkerLayout::PlacePlayerMarker() {
 
     cf::CfCam* mgr = cf::CfGameManager::getInstance()->getCamera();
     if (mgr != NULL) {
-        // Scale the marker by the game's map zoom numerator; retail stores it
-        // into the wrapper pane's rotate vector.
+        // Turned like the camera, in degrees.
         f32 scale =
             180.0f * mgr->getDir()->y /
             ml::pi;
@@ -1870,11 +1754,7 @@ void CFloorMapMarkerLayout::PlacePlayerMarker() {
     target->AppendChild(holder);
 }
 
-// Place the current-position marker on the floor map: after confirming the
-// current world matches and a live player exists, find the floor row whose
-// height is above the player's y, project the player position onto the map
-// pane coordinates, build the marker picture pane and append it to the map
-// root; finally scale it by the player object's zoom factor (vtable+0xCC).
+// Places the picture of the player on its floor, turned as the player faces.
 void CFloorMapMarkerLayout::PlacePlayerMarkerScaled() {
     if ((u8)gCurFldMapRow != sCurrentMapId) return;
 
@@ -1903,11 +1783,7 @@ void CFloorMapMarkerLayout::PlacePlayerMarkerScaled() {
     pic->SetRotate(pos);
 }
 
-// Sum of the translates of `pane` and its parents up to (not including) the
-// layout root. Retail calls the out-of-line copy only past MWCC's inline
-// depth: every caller gets the first levels unrolled, and this body unrolls
-// three levels and then calls the out-of-line (weak) VEC3 ctor, operator=
-// and operator+= copies.
+// Position of a pane in the layout. Recursive; the callers have the first levels inline.
 nw4r::math::VEC3 CFloorMapMarkerLayout::GetPaneTranslate(nw4r::lyt::Pane* pane) {
     nw4r::math::VEC3 v(0.0f, 0.0f, 0.0f);
     if (mpLayout->GetRootPane() == pane)
@@ -1919,7 +1795,6 @@ nw4r::math::VEC3 CFloorMapMarkerLayout::GetPaneTranslate(nw4r::lyt::Pane* pane) 
     return v;
 }
 
-// Retail symbol: unnamed __dt__8024B6B8.
 CFloorMapRowLayout::~CFloorMapRowLayout() {}
 
 void CFloorMapRowLayout::SetRowTexPalette(TPLPalette* texPalette, u32 arg3, u32 arg4, u32 arg5) {
@@ -1957,15 +1832,10 @@ void CFloorMapRowLayout::SetRowTexPalette(TPLPalette* texPalette, u32 arg3, u32 
     }
 }
 
-// Retail symbol: unnamed __dt__8024B894.
 CFloorMapBgLayout::~CFloorMapBgLayout() {}
 
-// Build the map background layout from its slot's accessor.
-// name-guess: CFloorMapBgLayout::BuildBgLayout
-// Evidence: retail pools "mf03_map01_bg.brlyt" between
-// CFloorMapRowLayout::SetRowTexPalette's and CFloorMap::LoadStageLayout's strings, while
-// the call lives inlined in CFloorMap::OnFileEvent; out-of-line copy
-// dead-stripped.
+// name-guess: CFloorMapBgLayout::BuildBgLayout. Not in the retail image, since OnFileEvent has it inline; its string
+// stands between those of SetRowTexPalette and LoadStageLayout.
 void CFloorMapBgLayout::BuildBgLayout() {
     buildLayout(&mpLayout, mpArcResAcc, "mf03_map01_bg.brlyt");
 }
@@ -2035,7 +1905,7 @@ void CFloorMap::LoadStageLayout() {
     u8 row;
 
     row = FindFloorRow();
-    mCursor = CFloorMapCursor(&this->mScrollBar, this->mArcResAcc, row);
+    mCursor = CFloorMapCursor(&mScrollBar, mArcResAcc, row);
     mCursor.Init();
 
     // Load the current floor's map texture (row 1 when no floor is found).
@@ -2043,23 +1913,15 @@ void CFloorMap::LoadStageLayout() {
     if (row == 0) {
         row = 1;
     }
-    // Build "<dir>/<file>" path and kick off the async read on this as the
-    // IWorkEvent callback target.
     sprintf(path, "menu/jp/tpl/%s",
             MakeTplNameSysFile(GetFloorMapTplId(row)));
-    this->mMapImageFile = CDeviceFile::readFile(
+    mMapImageFile = CDeviceFile::readFile(
         (u32)mtl::MemManager::getHandleMEM2(), path, this, 0, 0);
 }
 
-// name-guess: FloorMap_GetFloorLayoutName
-// Evidence: retail .rodata emits this 28-entry layout-name initializer and its
-// 26 strings (0x8050B7D4..0x8050BB1F) before LoadMapFiles' archive-path
-// initializer, although the only use is in OnFileEvent (the last function in
-// .text). Local initializers are emitted where the owning function is
-// compiled, so the table lives in a helper defined before LoadMapFiles and
-// auto-inlined into OnFileEvent; the out-of-line copy was dead-stripped.
-// Per-map floor layout names, indexed by map id - 1 (map 1 has none; maps
-// 16-1 and 16-2 share flr1601), parallel to the archive table in LoadMapFiles.
+// name-guess: FloorMap_GetFloorLayoutName. Name of the floor layout of a map. Map 1 has none, the two parts of map 16
+// share one. Not in the retail image, since OnFileEvent has it inline; its table and strings stand before the archive
+// names of LoadMapFiles.
 const char* FloorMap_GetFloorLayoutName(u8 mapId) {
     const char* layouts[28] = {
         NULL,
@@ -2135,7 +1997,6 @@ void CFloorMap::LoadMapFiles() {
     u8 idx = sCurrentMapId;
     mMapArcFile = CDeviceFile::readFile(handle, archives[idx - 1], this, 0, 0);
     mScrollBar.loadLayoutArc();
-    // loadSystemArc (vtable +0x88) is called virtually on both sys-wins.
     CSysWin* sysWin = &mAskWin;
     sysWin->loadSystemArc();
     sysWin = &mMessageWin;
@@ -2770,8 +2631,7 @@ void CFloorMap::SetMapTable(u8 id) {
     case 16: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1301"); break;
     case 17: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1401"); break;
     case 18: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1501"); break;
-    // Maps 19 and 20 are written as two clauses sharing one string, so MWCC
-    // emits the body twice instead of merging the jump-table entries.
+    // Maps 19 and 20 are separate cases with the same table.
     case 19: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1601"); break;
     case 20: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1601"); break;
     case 21: spFloorDataTable = CBdat::getInstance()->getFP("minimaplist1701"); break;
@@ -2810,7 +2670,7 @@ void CFloorMap::CancelAsk() {
 
 // name-guess: CFloorMap::SetFloorArrowVisible
 void CFloorMap::SetFloorArrowVisible(bool visible) {
-    nw4r::lyt::Layout* ptr = this->mCursor.mFloorCur.mpLayout;
+    nw4r::lyt::Layout* ptr = mCursor.mFloorCur.mpLayout;
     if (!ptr) return;
     nw4r::lyt::Pane* result =
         ptr->GetRootPane()->FindPaneByName(
@@ -2936,109 +2796,106 @@ inline void CFloorMap::UpdateMapView() {
 
 bool CFloorMap::OnFileEvent(CEventFile* event) {
     CFileHandle* handle = event->mFileHandle;
-    // Note: the file handle is re-read from the event at each dispatch (kept
-    // in a volatile register by MWCC, like retail) - caching it in a local
-    // would force an extra nonvolatile save across every branch body.
 
-    if (this->mArcFile == handle) {
+    if (mArcFile == handle) {
         int mem2 = (int)mtl::MemManager::getHandleMEM2();
-        (&this->mMemRegion)
+        (&mMemRegion)
             ->createRegion(mem2, 0x80000, "CFloorMapLyt", 0);
-        CLayoutRegionScope guard(&this->mMemRegion);
+        CLayoutRegionScope guard(&mMemRegion);
 
-        CFileHandle* file = this->mArcFile;
+        CFileHandle* file = mArcFile;
         void* data = file->getData();
         mtl::MemManager::setMemInitFlag(false);
 
-        this->mArcResAcc = CLibLayout::createArcResourceAccessor();
-        this->mArcResAcc->Attach(data, "arc");
+        mArcResAcc = CLibLayout::createArcResourceAccessor();
+        mArcResAcc->Attach(data, "arc");
 
-        this->mBgLayout.mpLayout = 0;
-        this->mBgLayout.mpArcResAcc = this->mArcResAcc;
-        this->mBgLayout.BuildBgLayout();
+        mBgLayout.mpLayout = 0;
+        mBgLayout.mpArcResAcc = mArcResAcc;
+        mBgLayout.BuildBgLayout();
 
-        this->mMarkerLayout.mpLayout = 0;
-        this->mMarkerLayout.mpArcResAcc = this->mArcResAcc;
-        this->mMarkerLayout.pane = NULL;
-        this->mMarkerLayout.mFloorId = 0;
-        this->mMarkerLayout.BuildMarkerLayout();
+        mMarkerLayout.mpLayout = 0;
+        mMarkerLayout.mpArcResAcc = mArcResAcc;
+        mMarkerLayout.pane = NULL;
+        mMarkerLayout.mFloorId = 0;
+        mMarkerLayout.BuildMarkerLayout();
 
-        this->mLayoutBlock = CFloorMapLayoutBlock(this->mArcResAcc);
-        this->mLayoutBlock.RefreshLayoutBlock();
+        mLayoutBlock = CFloorMapLayoutBlock(mArcResAcc);
+        mLayoutBlock.RefreshLayoutBlock();
 
-        this->mBaseLayout.SetAccessor(this->mArcResAcc);
-        this->mLegendVisible = 0;
-        this->mBaseLayout.BuildLayoutBaseArc();
+        mBaseLayout.SetAccessor(mArcResAcc);
+        mLegendVisible = 0;
+        mBaseLayout.BuildLayoutBaseArc();
 
-        this->mAskCur = CCur18(CUICfManager::getArcResourceAccessor());
-        this->mAskCur.initLayout();
+        mAskCur = CCur18(CUICfManager::getArcResourceAccessor());
+        mAskCur.initLayout();
 
         UpdateMapView();
 
-        this->mArcFile = 0;
-        this->mMemRegion.validateHeap();
+        mArcFile = 0;
+        mMemRegion.validateHeap();
         return 1;
     }
 
-    if (this->mMapArcFile == handle) {
+    if (mMapArcFile == handle) {
         int mem2 = (int)mtl::MemManager::getHandleMEM2();
-        (&this->mMapMemRegion)
+        (&mMapMemRegion)
             ->createRegion(mem2, 0x14000, "CFloorMapMap", 0);
-        // Retail guards the floor-list region here too, not mMapMemRegion.
-        CLayoutRegionScope guard(&this->mMemRegion);
+        // The original guards the wrong region here: it should be mMapMemRegion.
+        CLayoutRegionScope guard(&mMemRegion);
 
-        CFileHandle* file = this->mMapArcFile;
+        CFileHandle* file = mMapArcFile;
         void* data = file->getData();
         mtl::MemManager::setMemInitFlag(false);
 
-        this->mMapArcResAcc = CLibLayout::createArcResourceAccessor();
-        this->mMapArcResAcc->Attach(data, "arc");
+        mMapArcResAcc = CLibLayout::createArcResourceAccessor();
+        mMapArcResAcc->Attach(data, "arc");
 
-        this->mRowLayout.mpLayout = 0;
-        this->mRowLayout.mpArcResAcc = this->mMapArcResAcc;
+        mRowLayout.mpLayout = 0;
+        mRowLayout.mpArcResAcc = mMapArcResAcc;
 
-        buildLayout(&this->mRowLayout.mpLayout,
-                      this->mRowLayout.mpArcResAcc,
+        buildLayout(&mRowLayout.mpLayout,
+                      mRowLayout.mpArcResAcc,
                       FloorMap_GetFloorLayoutName(sCurrentMapId));
 
         UpdateMapView();
 
-        this->mMapArcFile = 0;
-        this->mMapMemRegion.validateHeap();
+        mMapArcFile = 0;
+        mMapMemRegion.validateHeap();
         return 1;
     }
 
     // The picture of the floor: the old one is freed a frame later.
-    if (this->mMapImageFile == handle) {
-        TPLPalette* oldBuf = this->mMapImage;
-        this->mBufTimer = CFloorMapBufTimer(oldBuf, 1.0f);
-        CFileHandle* file = this->mMapImageFile;
-        this->mMapImage = static_cast<TPLPalette*>(file->getData());
+    if (mMapImageFile == handle) {
+        TPLPalette* oldBuf = mMapImage;
+        mBufTimer = CFloorMapBufTimer(oldBuf, 1.0f);
+        CFileHandle* file = mMapImageFile;
+        mMapImage = static_cast<TPLPalette*>(file->getData());
 
-        this->mMarkerLayout.ReloadMarkerPanes(this->mCursor.GetCurFloorId());
+        mMarkerLayout.ReloadMarkerPanes(mCursor.GetCurFloorId());
 
-        this->mLayoutBlock.curFloor = this->mCursor.GetCurFloorId();
-        u8 rowCount = this->mCursor.GetCurFloorRowCount();
+        mLayoutBlock.curFloor = mCursor.GetCurFloorId();
+        u8 rowCount = mCursor.GetCurFloorRowCount();
         for (u8 i = 0; i < rowCount; i++) {
-            this->mMarkerLayout.PlaceFloorMarker(this->mCursor.GetRowId(i),
-                                                 this->mCursor.GetCurFloor().mRows[i].type,
-                                                 this->mCursor.GetCurFloor().mRows[i].pos);
+            mMarkerLayout.PlaceFloorMarker(mCursor.GetRowId(i),
+                                                 mCursor.GetCurFloor().mRows[i].type,
+                                                 mCursor.GetCurFloor().mRows[i].pos);
         }
 
-        u32 v = this->mMarkerLayout.PickMarkerRow();
-        this->mCursor.SetCursorState((u16)v);
+        u32 v = mMarkerLayout.PickMarkerRow();
+        mCursor.SetCursorState((u16)v);
 
-        this->mRowLayout.SetRowTexPalette(this->mMapImage,
-                      this->mCursor.GetCurFloorId(),
-                      this->mCursor.mFloorCount, sCurrentMapId);
-        this->mMapImageFile = 0;
+        mRowLayout.SetRowTexPalette(mMapImage,
+                      mCursor.GetCurFloorId(),
+                      mCursor.mFloorCount, sCurrentMapId);
+        mMapImageFile = 0;
         return 1;
     }
 
-    if (this->mBdatFile == handle) {
-        CFileHandle* file = this->mBdatFile;
+    if (mBdatFile == handle) {
+        CFileHandle* file = mBdatFile;
         CBdat::setBdatEntry(2, file->getData());
-        this->mBdatFile = 0;
+        mBdatFile = 0;
 
         UpdateMapView();
         return 1;

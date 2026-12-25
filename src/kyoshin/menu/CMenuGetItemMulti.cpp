@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/menu/CMenuGetItemMulti
-// Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/menu/CMenuGetItemMulti.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
@@ -11,15 +9,10 @@
 #include <types.h>
 #include <nw4r/ut/ut_PackedFont.h>
 
-// code_80135FDC.hpp declares ml::epsilon as u32, conflicting with the
-// const-float ml::math epsilon copy in monolib FloatUtils.hpp (pulled in via
-// the CfPadData.hpp include chain). Rename it away; this TU never uses it.
 #include "kyoshin/code_80135FDC.hpp"
-// The battle-manager singleton getter has ONE canonical declaration in
-// kyoshin/cf/CBattleManager.hpp; no rename guard is needed anymore.
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CItemImpl.hpp"   // real item-impl vtable interface
+#include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -43,8 +36,6 @@
 #include "kyoshin/menu/CMenuItem.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
 
-// Owner definitions of this unit's .sbss block (0x806643A0..0x80664418).
-// Declared in CMenuGetItemMulti.hpp for other units.
 CMenuGetItemColor gItemMultiPaneColor00(0, 0, 0, 0);
 CMenuGetItemColor gItemMultiPaneColor01(0, 0, 0, 0);
 CMenuGetItemColor gItemMultiPaneColor02(0x80, 0x80, 0x80, 0);
@@ -62,13 +53,6 @@ CMenuGetItemColor gItemMultiPaneColor0D(0xff, 0xff, 0xff, 0);
 u32 gItemMultiClosePaneWord;
 CMenuGetItemMulti* gpItemMultiInstance;
 BdatHeader* gpItemMultiSkillBdat;
-
-
-
-
-
-
-
 
 CMenuGetItemMulti::CMenuGetItemMulti(CScn* scn, u32 item0, u32 item1,
                                      u32 item2, u32 item3, bool argF6,
@@ -99,8 +83,7 @@ CMenuGetItemMulti::CMenuGetItemMulti(CScn* scn, u32 item0, u32 item1,
     mItems.mCount = 0;
 }
 
-// Second constructor (retail __ct__801B2794): seeds the item list from a
-// prepared CItemFour (copied record-by-record) instead of four item ids.
+// The items come with their own data instead of four ids.
 CMenuGetItemMulti::CMenuGetItemMulti(CScn* scn, const CItemFour& items)
     : mScn(scn), mAnim(0), mInitialItem0(0), mInitialItem1(0), mInitialItem2(0),
       mInitialItem3(0), mVisibleItemCount(0),
@@ -128,18 +111,11 @@ CMenuGetItemMulti::CMenuGetItemMulti(CScn* scn, const CItemFour& items)
 }
 
 CMenuGetItemMulti::~CMenuGetItemMulti() {
-    // CSysWin is raw storage, so its dtor is explicit here; the real CCur18
-    // and CLayoutRegion members are destroyed implicitly in reverse
-    // declaration order, followed by the IUIWindow/CProcess base dtor that
-    // MWCC emits with the retail double null-check.
 }
 
 void CMenuGetItemMulti::clearSkillBdat() { gpItemMultiSkillBdat = 0; }
 
-// name-guess: true when the item can go straight into the inventory: equipment
-// categories 2-9 need a free slot; gem/collectable categories 10-13 stack up to
-// 99, so they need a free slot only when none are held yet. A kind of 0 is
-// looked up from the item table.
+// name-guess: whether the item fits into the inventory: a free slot, or fewer than 99 of a kind that stacks.
 static bool GetItemMulti_CanStoreItem(u16 id, u32 kind) {
     u16 cat = kind != 0 ? kind : BdatGetItemType(id);
     BdatGetItemId(id);
@@ -172,10 +148,6 @@ void CMenuGetItemMulti::Init() {
     int memHandle = (int)mtl::MemManager::getHandleMEM2();
     mRegion.createRegion(
         memHandle, 0x10000, "CMenuGetItemMulti", 0);
-    // The region guard is a real C++ local: its ctor installs the layout
-    // hash entry and its automatic dtor releases it after validateHeap().
-    // No raw byte storage or flat C-ABI spelling is needed.
-    // The real header declares both members (monolib/lib/CLayoutRegion.hpp).
     CLayoutRegionScope regionHost(&mRegion);
 
     char setupPaneName[32];
@@ -417,8 +389,6 @@ void CMenuGetItemMulti::Init() {
                 case 7:
                 case 8:
                     {
-                        // u32 + (u8) cast: retail clrlwi into the live slotCount
-                        // reg (r19); a u8 local truncates to r0 then mr.
                         u32 slotCount = (u8)entry->getImpl()->getSlotNum(entry);
                         if (slotCount != 0) {
                             LayoutSetTextBoxFmtValue(mLayout, itemPaneName, getErrMesText16(), 0);
@@ -452,9 +422,6 @@ void CMenuGetItemMulti::Init() {
                     break;
                 }
 
-                // special=0 before cat re-extract (retail li r3,0 then clrlwi
-                // into the CS cat reg). Bool-normalize the E8 hit. u32 cat
-                // selects cmpli (retail); s32 would emit cmpi.
                 {
                     u32 special = 0;
                     u32 catN = (entry->mBits >> 16) & 0xf;
@@ -471,7 +438,6 @@ void CMenuGetItemMulti::Init() {
                 if (!GetItemMulti_CanStoreItem(entry->mWord.mId, entry->mWord.mKind)) {
                     mPaneVisible[mVisibleItemCount] = 1;
                 }
-                // Postfix count++ (MWCC_CASES array-push): n→r3, idx→r0, n1→r4.
                 mVisibleEntries[mVisibleItemCount++] = entry;
             }
             ++entry;
@@ -596,7 +562,7 @@ void CMenuGetItemMulti::Init() {
         }
     }
 
-    this->FitPanes();
+    FitPanes();
     if (mHasSpecialItem != 0) {
         PaneSetVtxColorByName(mLayout, "txt_close00", 0x777777ff);
     }
@@ -607,7 +573,7 @@ void CMenuGetItemMulti::Init() {
         }
     }
 
-    this->ShowDetail(0, 0);
+    ShowDetail(0, 0);
 
     mCursor = CCur18(CUICfManager::getArcResourceAccessor());
     mCursor.initLayout();
@@ -647,8 +613,6 @@ void CMenuGetItemMulti::Term() {
         if (getMenuDepth() == 0) {
             cf::CfGameManager::setPresentationFlag(0);
         }
-        // Nested: when both outer conditions fail MWCC jumps the
-        // mHasItemData test straight to the epilogue (retail beq .L_801B5980).
         if (mItems.mCount != 0) {
             gmGameFlags &= ~0x200000u;
             cf::CfObject* srcObj = findObjectById(cf::CfGameManager::getInstance()->mOpenTboxId);
@@ -678,8 +642,7 @@ void CMenuGetItemMulti::SetCursorToSelection() {
     mCursor.setRootPaneTranslate(&pos);
 }
 
-// name-guess (inferred inline): moves the cursor onto the selected pane of the
-// system window.
+// name-guess
 void CMenuGetItemMulti::SetCursorToWindowPane() {
     nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSystemWindow, mWindowPaneIndex);
     mCursor.setRootPaneTranslate(&pos);
@@ -693,9 +656,6 @@ void CMenuGetItemMulti::Move() {
         return;
     }
 
-    // Per-frame state machine: mMoveState selects the menu sub-state; the
-    // dense 0..11 range is emitted as a jump table, and every case falls
-    // out to the common per-frame update tail below.
     switch (mMoveState) {
     case 0:  // window ready: show the item-select cursor
         if (mSystemWindow.isReady() == 0) break;
@@ -710,14 +670,14 @@ void CMenuGetItemMulti::Move() {
         mMoveState = 2;
         break;
     case 2:  // idle: pad-input handler
-        this->HandlePad();
+        HandlePad();
         break;
     case 3:  // closing animation: flag the fade-out
         if (AnimRewindFrame(mAnim, 1.0f) == 0) break;
         mRemoveRequest = 1;
         break;
     case 4:  // closing: teardown handler
-        this->PruneEntries();
+        PruneEntries();
         break;
     case 5:  // window active: cursor follows the slot selection
         if (mSystemWindow.isIdle() == 0) break;
@@ -726,7 +686,7 @@ void CMenuGetItemMulti::Move() {
         mMoveState = 6;
         break;
     case 6:  // window selection: pad-input handler
-        this->HandleWindowPadOnce();
+        HandleWindowPadOnce();
         break;
     case 7:  // confirm selection: open the item menu for the active item
         if (mSystemWindow.isIdle() == 0) break;
@@ -752,7 +712,7 @@ void CMenuGetItemMulti::Move() {
         mMoveState = 9;
         break;
     case 9:  // window selection (alt): pad-input handler
-        this->HandleWindowPadAuto();
+        HandleWindowPadAuto();
         break;
     case 10: // confirm from slot state: reopen or confirm
         if (mSystemWindow.isIdle() == 0) break;
@@ -767,7 +727,7 @@ void CMenuGetItemMulti::Move() {
     case 11: // menu closing: reposition the cursor on the active item
         if (CMenuItem::isCreated() != 0) break;
         mCursor.SetVisible(1);
-        this->RefreshList();
+        RefreshList();
         SetCursorToSelection();
         mMoveState = 2;
         break;
@@ -779,31 +739,21 @@ void CMenuGetItemMulti::Move() {
     mSystemWindow.dispatchPhase();
 }
 
-// File-event completion handler: OnFileEvent routes the CEventFile through
-// here once the owning CFileHandle matches (event->mFileHandle == this->mFileHandle).
-// Steals the loaded buffer, publishes it to mLoadedFileData, then re-reads the
-// BDAT file pointer and clears the handle. Returns 1 on success.
 bool CMenuGetItemMulti::OnFileEvent(CEventFile* event) {
-    if (this->mFileHandle == event->mFileHandle) {
-        u8* data = this->mFileHandle->mData;
-        this->mFileHandle->mData = 0;
-        this->mLoadedFileData = data;
+    if (mFileHandle == event->mFileHandle) {
+        u8* data = mFileHandle->mData;
+        mFileHandle->mData = 0;
+        mLoadedFileData = data;
         if (CBdat::getInstance()->getFP("MNU_skill") == 0) {
-            CBdat::setBdatEntry(5, this->mLoadedFileData);
+            CBdat::setBdatEntry(5, mLoadedFileData);
         }
         gpItemMultiSkillBdat = CBdat::getFP("MNU_skill");
-        this->mFileHandle = 0;
+        mFileHandle = 0;
         return true;
     }
     return false;
 }
 
-// Render-callback: gate prefix (task busy / global bit 21 / scene active),
-// then draw the layout, system window and cursor through a stack DrawInfo.
-// The DrawInfo's scope-exit dtor is auto-emitted as the retail direct
-// `bl __dt__Q34nw4r3lyt8DrawInfoFv(drawInfo, -1)`; an explicit
-// `drawInfo.~DrawInfo()` would make MWCC ALSO emit a virtual-dispatched
-// scope-exit dtor, so none is written here.
 void CMenuGetItemMulti::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() != 0 || (gmPauseFlags & 0x200000) != 0) {
         return;
@@ -821,10 +771,6 @@ void CMenuGetItemMulti::cbRenderBefore(CScn*) {
     }
 }
 
-// Item-multi window factory: creates the single get-item-multi task object
-// (retail SDA slot gpItemMultiInstance) under the given parent process and
-// returns it, or 0 when one already exists. The 8 ctor arguments are
-// forwarded verbatim (last is a byte flag on the stack).
 CMenuGetItemMulti* CMenuGetItemMulti::create(CProcess* pParent, CScn* pScene, u32 a, u32 b, u32 c,
                          u32 d, bool e, bool f, bool g) {
     if (gpItemMultiInstance != 0) {
@@ -837,9 +783,6 @@ CMenuGetItemMulti* CMenuGetItemMulti::create(CProcess* pParent, CScn* pScene, u3
     return gpItemMultiInstance;
 }
 
-// Create the single get-item-multi task object (retail SDA slot
-// gpItemMultiInstance) under the given parent process. Returns the instance
-// pointer, or 0 when one already exists.
 CMenuGetItemMulti* CMenuGetItemMulti::createSimple(CProcess* parent, CScn* pScene, CItemFour* pItems) {
     if (gpItemMultiInstance != 0) {
         return 0;
@@ -853,11 +796,7 @@ CMenuGetItemMulti* CMenuGetItemMulti::createSimple(CProcess* parent, CScn* pScen
 
 unsigned long CMenuGetItemMulti::isActive() { return gpItemMultiInstance != 0; }
 
-// Refresh the get-item-multi display after a sweep: re-compact the visible
-// item list (packed entries or plain ids), rebuild every item pane (name,
-// rank text, texture, slots), restore the pane visibility and the special-item
-// colour, then re-centre the cursor on the active item. Called by the other
-// pad handlers whenever the selection changes.
+// Moves the remaining items together and shows them.
 void CMenuGetItemMulti::RefreshList() {
     mHasSpecialItem = 0;
     for (u8 i = 0; i < 4; ++i) {
@@ -962,8 +901,6 @@ void CMenuGetItemMulti::RefreshList() {
             case 12: textureName = "mf00_reg20_cat11.tpl"; break;
             case 13: textureName = "mf00_reg20_cat08.tpl"; break;
             }
-            // Retail consumes CUICfManager::getArcResourceAccessor() immediately (no cached accessor
-            // live across the virtual GetResource call).
             void* itemTexture = CUICfManager::getArcResourceAccessor()->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, textureName, NULL);
             if (itemTexture == NULL) {
@@ -1217,11 +1154,7 @@ void CMenuGetItemMulti::FitPanes() {
     }
 }
 
-// Refresh the item-multi display for one item. arg2 = item id (or 0 to
-// clear), arg3 = optional packed entry (when non-null its packed word
-// supplies the id and category instead of arg2). Category dispatch:
-//   2 -> equipped items, 3 -> rank item, 4-8 -> slotted items,
-//   9 -> key item, 10 -> art/talent, 13 -> quest item.
+// The details of an item, by its category.
 void CMenuGetItemMulti::ShowDetail(u16 arg2, CItemData* arg3) {
     ClearRanks();
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
@@ -1259,11 +1192,8 @@ void CMenuGetItemMulti::ShowDetail(u16 arg2, CItemData* arg3) {
     }
 }
 
-// Reset the rank-item slot display: clear all slot ids/positions, hide the
-// rank panes, then blank the per-rank text panes. Called before any
-// rank-item category refresh.
+// Empties the details.
 void CMenuGetItemMulti::ClearRanks() {
-    // Same per-slot clear as CItemBoxPage::Clear (CItemBoxInfo.cpp).
     f32 f = 0.0f;
     for (u8 i = 0; i < 12; i++) {
         mPage.mItemIds[i] = 0;
@@ -1272,7 +1202,6 @@ void CMenuGetItemMulti::ClearRanks() {
         mPage.mPos[i].y = temp[1];
         mPage.mPos[i].z = temp[2];
     }
-    // Hide every rank/slot pane; the two name panes are also blanked.
     nw4r::lyt::Pane* pane;
     pane = mLayout->GetRootPane()->FindPaneByName("nul_para_01", true);
     pane->SetVisible(false);
@@ -1284,7 +1213,6 @@ void CMenuGetItemMulti::ClearRanks() {
     pane->SetVisible(false);
     pane = mLayout->GetRootPane()->FindPaneByName("nul_para_80", true);
     pane->SetVisible(false);
-    // Retail blanks this pane through the text setter only (no explicit hide).
     LayoutSetTextBoxFmtValue(mLayout, "txt_havenum", "", 0);
     pane = mLayout->GetRootPane()->FindPaneByName("txt_para01", true);
     pane->SetVisible(false);
@@ -1344,10 +1272,8 @@ void CMenuGetItemMulti::ClearRanks() {
     pane->SetVisible(false);
     pane = mLayout->GetRootPane()->FindPaneByName("txt_value61", true);
     pane->SetVisible(false);
-    // Retail blanks this pane through the text setter only (no explicit hide).
     LayoutSetTextBoxFmtValue(mLayout, "txt_value30", "", 0);
 
-    // Blank the four per-rank text/slot panes.
     for (u8 i = 0; i < 4; ++i) {
         char buf[32];
         sprintf(buf, "txt_para%02d", i * 2 + 0x1f);
@@ -1357,11 +1283,7 @@ void CMenuGetItemMulti::ClearRanks() {
     }
 }
 
-// Category-2 (equipped item) display update: show the equipped-item panes,
-// look up the item's name/level strings from the font tables, scale the
-// window size by the active character, then fill the stat text panes and
-// refresh the slot colours. arg3 is the packed entry (unused here beyond
-// forwarding to CMenuGetItemMulti::FillRankSlots).
+// The details of a weapon.
 void CMenuGetItemMulti::ShowEquipped(u16 arg2,
                                         CItemData* arg3) {
     nw4r::lyt::Pane* pane;
@@ -1408,9 +1330,6 @@ void CMenuGetItemMulti::ShowEquipped(u16 arg2,
     pane = mLayout->GetRootPane()->FindPaneByName("txt_eth03", true);
     pane->SetVisible(true);
 
-    // Item-window font pointer + id -> table id (retail keeps both in saved
-    // regs across all the lookups; results stay full-width u32 with masks
-    // only at the use sites).
     BdatHeader* font = ::cf::CfBdat::spItmWpnListFileData;
     BdatGetItemType(arg2);
     u16 tableId = BdatGetItemId(arg2);
@@ -1483,8 +1402,6 @@ void CMenuGetItemMulti::ShowEquipped(u16 arg2,
     LayoutSetTextBoxFmtValue(mLayout, "txt_para24", "", 0);
     LayoutSetTextBoxFmtValue(mLayout, "txt_para25", "", 0);
 
-    // Slot colour/position refresh: shared slots use the default palette,
-    // the two item-specific ones use the alt palette.
     PaneMatSetTevColorsByName(mLayout, "txt_para01", &gItemMultiPaneColor00, &gItemMultiPaneColor01);
     PaneMatSetTevColorsByName(mLayout, "txt_para10", &gItemMultiPaneColor00, &gItemMultiPaneColor01);
     PaneMatSetTevColorsByName(mLayout, "txt_para11", &gItemMultiPaneColor00, &gItemMultiPaneColor01);
@@ -1496,10 +1413,7 @@ void CMenuGetItemMulti::ShowEquipped(u16 arg2,
     FillRankSlots(arg2, arg3);
 }
 
-// Category-4/8 (slotted item) display update: show the slotted-item panes,
-// push the per-slot values into the item-text panes, then refresh the
-// rank-window slots via CMenuGetItemMulti::FillRankSlots. arg3 is the packed entry; with no
-// entry the id comes from arg2.
+// The details of armour.
 void CMenuGetItemMulti::ShowEntryDetailPanes(u16 arg2, CItemData* arg3) {
     nw4r::lyt::Pane* pane;
     pane = mLayout->GetRootPane()->FindPaneByName("nul_para_01", true);
@@ -1541,10 +1455,6 @@ void CMenuGetItemMulti::ShowEntryDetailPanes(u16 arg2, CItemData* arg3) {
     pane = mLayout->GetRootPane()->FindPaneByName("txt_eth03", true);
     pane->SetVisible(true);
 
-    // Cache the item-window font pointer in a saved register (retail keeps it
-    // in r24 across the pane calls); the rank block below re-reads the global.
-    // Results stay full-width (retail saves each with a plain mr; the byte
-    // mask happens only when passed as the u8 arg of setLayoutTextBoxNumber).
     BdatHeader* itemFont = ::cf::CfBdat::spItmEquipListFileData;
     BdatGetItemType(arg2);
     u16 tableId = BdatGetItemId(arg2);
@@ -1555,15 +1465,10 @@ void CMenuGetItemMulti::ShowEntryDetailPanes(u16 arg2, CItemData* arg3) {
     setLayoutTextBoxNumber(mLayout, "txt_value09", (u8)v2);
     setLayoutTextBoxNumber(mLayout, "txt_value22", (u8)v3);
 
-    // Rank-category name for the slotted-item list header. Retail keeps the
-    // raw lookup result in a saved reg AND takes a byte view once: the
-    // comparison chain runs on the byte view (unsigned range test), while the
-    // suffix switch below re-masks the raw value.
+    // The kind of armour.
     BdatHeader* rankFont = ::cf::CfBdat::spItmEquipListFileData;
     u8 rankVal = BdatGetU8Direct(rankFont, "arm_type",
                                 BdatGetItemId(arg2));
-    // Signed local: MWCC rewrites the 4..13 range test as an unsigned
-    // subi/cmplwi pair but keeps signed cmpwi for the ==3/2/1 tests.
     s32 rank = rankVal & 0xff;
     char* rankName;
     switch (rank) {
@@ -1594,7 +1499,7 @@ void CMenuGetItemMulti::ShowEntryDetailPanes(u16 arg2, CItemData* arg3) {
     }
     LayoutSetTextBoxFmtValue(mLayout, "txt_para24", rankName, 0);
 
-    // Per-rank suffix string (0x77 + rank-4), table-dispatched for ranks 4-12.
+    // The weight class.
     char* rankSuffix = 0;
     switch ((u8)rankVal - 4) {
     case 0:
@@ -1627,8 +1532,6 @@ void CMenuGetItemMulti::ShowEntryDetailPanes(u16 arg2, CItemData* arg3) {
     }
     LayoutSetTextBoxFmtValue(mLayout, "txt_para25", rankSuffix, 0);
 
-    // Slot pane colour/position refresh; the shared entries use the default
-    // palette, the two item-specific slots use the alt palette.
     PaneMatSetTevColorsByName(mLayout, "txt_para01", &gItemMultiPaneColor02, &gItemMultiPaneColor03);
     PaneMatSetTevColorsByName(mLayout, "txt_para10", &gItemMultiPaneColor00, &gItemMultiPaneColor01);
     PaneMatSetTevColorsByName(mLayout, "txt_para11", &gItemMultiPaneColor00, &gItemMultiPaneColor01);
@@ -1640,10 +1543,7 @@ void CMenuGetItemMulti::ShowEntryDetailPanes(u16 arg2, CItemData* arg3) {
     FillRankSlots(arg2, arg3);
 }
 
-// Category-3 (rank item) display update: show the five rank-item panes, fill
-// the item-name/rank-text panes, and record the slot position for the cursor.
-// arg3 is the packed entry (its id wins over arg2); with no entry the id
-// comes from arg2.
+// The details of a gem.
 void CMenuGetItemMulti::ShowItemRank(u16 arg2, CItemData* arg3) {
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
         "nul_para_50", true);
@@ -1701,9 +1601,7 @@ void CMenuGetItemMulti::ShowItemRank(u16 arg2, CItemData* arg3) {
     mPage.SetPos(8, pos);
 }
 
-// Category-9 (rank item) display update: show the rank pane, render the rank
-// name, and populate the per-slot id/position/flag arrays for the four slots.
-// Guarded by arg3 != 0 (dispatch from CMenuGetItemMulti::ShowDetail).
+// The details of a crystal: its skills.
 void CMenuGetItemMulti::FillEntryRankPane(CItemData* arg3) {
     if (arg3 == 0) {
         return;
@@ -1719,12 +1617,8 @@ void CMenuGetItemMulti::FillEntryRankPane(CItemData* arg3) {
                                    30 - ((u8)rankCount - 1));
     LayoutSetTextBoxFmtValue(mLayout, "txt_value30", rankName, 0);
 
-    // paneNo counts only the non-empty slots (its pane names are built from
-    // it), while i indexes the impl slots -- MWCC keeps them as two counters.
     u8 paneNo = 0;
     for (u8 i = 0; i < 4; ++i) {
-        // Signed id: MWCC records the truncation (clrlwi.) and emits the
-        // signed `ble` skip (retail shape); a u16 here collapses to `beq`.
         s32 itemId = (u16)arg3->getImpl()->getSlotSkillId(arg3, i);
         if (itemId <= 0) {
             continue;
@@ -1778,33 +1672,22 @@ void CMenuGetItemMulti::ShowIdCategoryPanes(u16 arg2) {
     BdatHeader* tbl = ::cf::CfBdat::spItmCollectListFileData;
     BdatGetItemType(arg2);
     u16 tableId = BdatGetItemId(arg2);
-    // Separate statement: retail keeps the lookup result live in r0 across
-    // the BdatTouchStringCell arg setup (mr r0, r3 / clrlwi r5, r0, 24).
     u8 rankN = BdatGetU8Direct(tbl, "type", (u16)tableId);
     char* rankText = BdatTouchStringCell(
         "MNU_collect", "name", (u8)rankN);
     LayoutSetTextBoxFmtValue(mLayout, "txt_value60", rankText, 0);
 
-    // Description text: fixed string 0x1a gets a formatted entry, otherwise
-    // the plain key-item name from the font table.
     char* text;
-    // Raw u32 kept in r0; the (u8) truncations happen at the use sites
-    // (retail mr r0/r3 + rlwinm shape).
     u8 descId = BdatGetU8Direct(tbl, "mapID", (u16)tableId);
     if ((u8)descId == 0x1a) {
         text = BdatTouchStringCell("MNU_collect", "name", 20);
     } else {
-        // Third arg rides in r5 from the lookup above (retail leaves it live).
         text = BdatGetPtrDirect(::cf::CfBdat::spFldMapListFileData, "name", (u8)descId);
     }
     LayoutSetTextBoxFmtValue(mLayout, "txt_value61", text, 0);
 }
 
-// Category-13 display update: show the pane, then build the rank-name string
-// from the art/skill record tables (::cf::CfBdat::spItmArtsListFileData): three lookups keyed by
-// the item's table id select the rank index, the record-set and a flag byte,
-// and the per-character record (+0xE8/+0xE9 flags) switches the rank suffix
-// between string 44 and 43.
+// The details of an arts book: whether the character has learnt it.
 void CMenuGetItemMulti::ShowCat13(u16 arg2) {
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
         "nul_para_80", true);
@@ -1843,15 +1726,8 @@ void CMenuGetItemMulti::ShowCat13(u16 arg2) {
     LayoutSetTextBoxFmtValue(mLayout, "txt_para80", rankName, 0);
 }
 
-// Rank-window slot filler (slots 8-10) shared by the equipped/slotted-item
-// handlers: for each of the three rank slots, look up the item's per-rank
-// record and fill the slot's name/rank text panes, then record the id,
-// position and rank data in the mPage (CItemBoxPage) arrays. With no packed entry the
-// ids come from arg2 through the item table instead of the impl vtable.
+// The gem slots of a weapon or armour.
 void CMenuGetItemMulti::FillRankSlots(u16 arg2, CItemData* arg3) {
-    // Shared pane-name buffer and formatted-string slot (retail keeps both at
-    // fixed frame offsets across both paths; the ctor-less FixStr(false) is
-    // inert and only mString[0] is cleared up front).
     ml::FixStr<32> str(false);
     str.mString[0] = 0;
     str.mLength = 0;
@@ -1862,7 +1738,6 @@ void CMenuGetItemMulti::FillRankSlots(u16 arg2, CItemData* arg3) {
             sprintf(buf, "pic_ethcol%02d", (u8)i + 1);
             nw4r::lyt::Pane* pane =
                 mLayout->GetRootPane()->FindPaneByName(buf, true);
-            // Per-slot rank data (zeroed when the slot is inactive).
             u16 slotItemId = 0;
             u8 slotRank = 0;
             s16 slotVal = 0;
@@ -1967,7 +1842,6 @@ void CMenuGetItemMulti::FillRankSlots(u16 arg2, CItemData* arg3) {
             sprintf(buf, "pic_ethcol%02d", (u8)j + 1);
             nw4r::lyt::Pane* pane =
                 mLayout->GetRootPane()->FindPaneByName(buf, true);
-            // Per-slot rank data (zeroed when the slot is empty).
             u16 slotId = 0;
             u8 rankCnt = 0;
             s16 altFlag = 0;
@@ -2062,11 +1936,7 @@ void CMenuGetItemMulti::FillRankSlots(u16 arg2, CItemData* arg3) {
     }
 }
 
-// Pad-input handler for the item-select window (Move state 2). Reads the pad
-// and dispatches on five inputs: up/down (pane-list navigation), the turbo
-// held bits (auto-repeat selection scan in the slot window, or the pane-list
-// wrap-around) and the A button (open the slot window for the current
-// selection). The classic-controller bit layout is swapped per CfGameManager.
+// Input while the window is open.
 void CMenuGetItemMulti::HandlePad() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
@@ -2137,8 +2007,7 @@ void CMenuGetItemMulti::HandlePad() {
     }
 
     if (down) {
-        // Down over a selected slot closes the slot window and snaps the
-        // cursor back onto the pane list.
+        // Back from the details to the items.
         if (mSlotCursorActive == 0) {
             return;
         }
@@ -2157,9 +2026,7 @@ void CMenuGetItemMulti::HandlePad() {
     }
 
     if (maskHeld) {
-        // Left/right held in the slot window: scan the slot group backwards
-        // for the previous filled slot; on the pane list, wrap the selection
-        // backwards and re-centre the cursor.
+        // One step back, among the filled slots of the details or among the items.
         if (mSystemWindow.isOpened() != 0) {
             return;
         }
@@ -2208,8 +2075,7 @@ void CMenuGetItemMulti::HandlePad() {
     }
 
     if (curHeld) {
-        // Right held: scan the slot group forwards; on the pane list, wrap
-        // the selection forwards.
+        // One step on.
         if (mSystemWindow.isOpened() != 0) {
             return;
         }
@@ -2259,9 +2125,7 @@ void CMenuGetItemMulti::HandlePad() {
     }
 
     if (aPressed) {
-        // A opens the slot window for the currently selected slot (or, when
-        // no slot window is open yet, scans the rank slots for the first
-        // filled one).
+        // Into the details, or the help of the chosen slot.
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
             "nul_inf", true);
         if (pane->IsVisible()) {
@@ -2295,7 +2159,6 @@ void CMenuGetItemMulti::HandlePad() {
                 return;
             }
 
-            // No slot window open: pick the first filled rank slot.
             if (mSystemWindow.isOpened() != 0) {
                 return;
             }
@@ -2318,16 +2181,9 @@ void CMenuGetItemMulti::HandlePad() {
     }
 }
 
-// Confirm/close handler for the item-select state (Move state 4). Sweeps the
-// visible item list and drops entries that are no longer special (or the
-// single currently-selected item), then refreshes the display and repositions
-// the cursor. Category/level classification shared with Init's special2 logic:
-//   2-9 -> special iff CItemBlock::countEmpty(cat) != 0
-//   10-13 -> special iff level in [1, 99), or level 0 with CItemBlock::countEmpty(cat)
+// Takes the chosen item, or all of them on the "take all" button. What does not fit stays.
 void CMenuGetItemMulti::PruneEntries() {
     if (mMaxVisibleItems == 4) {
-        // All four panes visible: sweep every visible item, drop the ones
-        // whose grade requirement is now satisfied.
         if (mItems.mCount != 0) {
             for (u8 i = 0; i < mVisibleItemCount; ++i) {
                 CItemData* entry = mVisibleEntries[i];
@@ -2373,9 +2229,7 @@ void CMenuGetItemMulti::PruneEntries() {
         return;
     }
 
-    // Single-item path: the selected index is the sign-extended max-visible
-    // count (re-read from the field; no calls intervene before these uses so
-    // MWCC keeps it in a volatile register).
+    // One item.
     if (mItems.mCount != 0) {
         CItemData* entry = mVisibleEntries[mMaxVisibleItems];
         if (entry == 0) {
@@ -2396,10 +2250,6 @@ void CMenuGetItemMulti::PruneEntries() {
             }
             return;
         }
-        // Selected item's pane is visible: grade-up handling. Rank categories
-        // (10-13) below level 99 open the 5-window grade setup; at 99+ they
-        // switch to the 3-window rank-max form. Other categories open the
-        // same 5-window setup.
         u8 cat = entry->mWord.mKind;
         if (cat >= 10 && cat <= 13) {
             if ((int)CItemBlock::getFamilyCount(entry->mWord.mId) >= 99) {
@@ -2563,10 +2413,7 @@ void CMenuGetItemMulti::HandleWindowPadOnce() {
     }
 }
 
-// Pad-input handler for the get-item-multi window. Up/down press events move
-// the selection and play a sound; the held-state branches auto-repeat the
-// selection while the cursor tracks a window slot. The pad bit layout
-// depends on whether a Classic controller is attached.
+// Input while the items are only shown.
 void CMenuGetItemMulti::HandleWindowPadAuto() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
@@ -2614,8 +2461,4 @@ void CMenuGetItemMulti::HandleWindowPadAuto() {
         playUISound(1);
     }
 }
-
-
-
-
 

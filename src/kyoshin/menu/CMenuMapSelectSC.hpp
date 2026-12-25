@@ -18,20 +18,7 @@ class CTaskGame;
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
-// World map screen UI process (split-screen version).
-// IUICf task base (CTTask<IUICf>, whose mMoveFunc/mDrawFunc PMF slots sit at
-// 0x3C/0x48 and whose IUICf flag bytes sit at 0x54/0x55), plus the IScnRender
-// render-callback subobject at 0x58.
-//
-// Layout:
-//   0x00: IUICf base (CTTask<IUICf>, flags at 0x54/0x55)
-//   0x58: IScnRender (sub-vtable)
-//   0x5C: CProcess* parent reference
-//   0x60: CTitleAHelp
-//   0x98: CFade
-//   0xC0: CFloorMap (0x3348 bytes)
-//  0x3408: u8 phase/state (Move()'s jumptable selector)
-//  0x340C: f32 timer
+// The floor map without the world map.
 class CMenuMapSelectSC : public IUICf, public IScnRender {
 public:
     CMenuMapSelectSC(CScn* scene);
@@ -71,4 +58,3 @@ public:
     };
 }; // size: 0x3410
 
-// Map-select (SC) singleton factory, queued by CUICfManager::queueMapSelectSCMenu.

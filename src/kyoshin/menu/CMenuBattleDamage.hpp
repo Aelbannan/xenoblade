@@ -29,10 +29,7 @@ struct VEC3;
 
 class CScn;
 
-// 0x38-byte battle-damage entry (stride of the 32-element array at +0x74).
-// Each entry owns a big damage layout (+0x00) with three anim transforms and
-// a small label layout (+0x14) with one anim transform, plus position/state
-// fields used by Move. Layout from the ctor zero-fill and Init.
+// One popup, either a damage number or a label.
 struct CMenuBattleDamageEntry {
     CMenuBattleDamageEntry()
         : mDamageLayout(NULL), mSelectedAnim(NULL), mAnimDot(NULL), mAnimDef(NULL),
@@ -58,8 +55,7 @@ struct CMenuBattleDamageEntry {
     f32 mLifetime;                    // 0x34 popup lifetime countdown (anim frames)
 };
 
-// Battle damage-popup singleton. Bases:
-// CTTask<IUIBattle> primary, IWorkEvent@0x58, IScnRender@0x5C. Size 0x77C.
+// The numbers that pop up in battle.
 class CMenuBattleDamage : public IUIBattle, public IWorkEvent, public IScnRender {
 public:
     CMenuBattleDamage(CScn* scene);
@@ -94,19 +90,9 @@ public:
     static void setSelectAnim2Flag(u8 val);
 };
 
-// CPcSelectCursor01 (embedded at CMenuBattlePlayerState+0x7CC) and its
-// helpers live in the CMenuBattlePlayerState TU (CMenuBattlePlayerState.hpp).
-
-// Battle-damage singleton instance (retail SDA symbol).
 extern CMenuBattleDamage* spBattleDamageMenu;
-
-
-// CProcess::Regist is declared in <monolib/work/CProcess.hpp>; this unit
-// calls the real member on CProcess directly.
 
 // Owner: CBattleState.cpp (bdat "name" column of the buff list).
 const char* getTelopString(int index);
 
-
-// Shared data symbols (global-scope plain externs keep the unmangled names).
 #include "kyoshin/cf/CfGameManagerData.hpp"

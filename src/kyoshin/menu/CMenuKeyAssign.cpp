@@ -1,4 +1,3 @@
-// kyoshin/menu/CMenuKeyAssign - key-assign (button mapping) menu (singleton).
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -38,42 +37,28 @@
 #include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-
-// us-8011492c - CMenuKeyAssign::~CMenuKeyAssign
-// Members and bases are destroyed by the compiler.
 CMenuKeyAssign::~CMenuKeyAssign() {}
 
 void CMenuKeyAssign::Init() {
-    // Scratch MEM2 region for the layout file data (guarded by the RAII
-    // CLayoutRegionScope host so the region is released on every exit path).
-    // The region address is recomputed at each use (this+0x64) - a held
-    // pointer local would claim an extra callee-saved register.
     mMemRegion.createRegion(
         (int)mtl::MemManager::getHandleMEM2(), 0x4200, "CMenuKeyAssign", 0);
     CLayoutRegionScope memHost(&mMemRegion);
 
     mtl::MemManager::setMemInitFlag(false);
 
-    // Build the layout from the arc resource.
     buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(), "mf70_cf40_keyassign.brlyt");
 
-    // Bind the font: push the font object's pane back onto the root pane.
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
     IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
-    // Hide the button panes that are not yet active (shared helper).
-    this->hideKeyAssignPanes();
+    hideKeyAssignPanes();
 
     mScn->addRenderCB(this, 0xa, 0);
 
     mMemRegion.validateHeap();
 }
 
-// us-80114a84 - CMenuKeyAssign::Term
-// Wait for VI draw completion, detach the render callback (IScnRender
-// subobject at +0x5C, null-this safe), destroy the layout, release the scratch
-// region and clear the singleton.
 void CMenuKeyAssign::Term() {
     CDeviceVI::waitForDrawDone();
 
@@ -89,13 +74,7 @@ void CMenuKeyAssign::Term() {
     sInstance = NULL;
 }
 
-// us-80114b04 - CMenuKeyAssign::Move
-// Per-frame input handling: gate prefix (task busy / global bits / scene
-// active / presentation flags / menu state), then dispatch on battle vs
-// non-battle state, pad bits and the arts-select singleton to open the key-
-// assign menu (openKeyAssignColumns / openKeyAssignButtons / openKeyAssignPlayer). The retail
-// vf128 arts-gauge call is intentionally OUTSIDE the artsState null guard
-// (retail dereferences the possibly-null pointer - mirrored exactly).
+// The key help fits what the player can do now.
 void CMenuKeyAssign::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() != 0 || (gmPauseFlags & (1u << 21))) {
@@ -185,7 +164,7 @@ void CMenuKeyAssign::Move() {
                     }
                 }
             } else {
-                // No arts status: retail dereferences arts here even when null.
+                // The original reads arts here even when it is null.
                 if (arts->getHp() <= 0.0f) {
                     openKeyAssignButtons(0x18, 1, 9, 0, 0, 1);
                 } else {
@@ -420,13 +399,8 @@ void CMenuKeyAssign::Move() {
 
 void CMenuKeyAssign::Draw() {}
 
-// us-80115964 - CMenuKeyAssign::cbRenderBefore
-// Gate prefix (task busy / global bits / scene-active / presentation flags)
-// then draw the embedded layout through a stack DrawInfo.
 void CMenuKeyAssign::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    // Combined short-circuit produces retail's double branch for the bit-21
-    // gate (bne return; beq continue; b return) - same shape as CMenuGCItem::Move.
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21))) {
         return;
     }
@@ -452,9 +426,6 @@ void CMenuKeyAssign::cbRenderBefore(CScn*) {
     drawLayout(mLayout, &drawInfo, 0, 1);
 }
 
-// Constructor: retail builds the object inside the factory (no separate ctor
-// function). Member order matches the retail store order (scene, scratch
-// region, layout, open state).
 inline CMenuKeyAssign::CMenuKeyAssign(CScn* scene) : mScn(scene), mLayout(0), mShown(0) {}
 
 CMenuKeyAssign* CMenuKeyAssign::sInstance;
@@ -479,16 +450,13 @@ static inline void showPicture(nw4r::lyt::Pane* pane, TPLPalette* tex) {
     pane->SetVisible(true);
 }
 
-// Open the key-assign menu for `count` remap columns starting at `state`
-// (target us-80115b3c). Hides the panes, loads the remap-column names via
-// BdatGetU16ByTableKey/BdatTouchStringCell, finds the "timg" texture, sizes
-// the pane from the texture dimensions and assigns the button labels.
+// Shows count rows of the help table from state on, or rows 26 and state when count is 0.
 void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
-    if (this->mShown == state) {
+    if (mShown == state) {
         return;
     }
-    this->mShown = state;
-    this->hideKeyAssignPanes();
+    mShown = state;
+    hideKeyAssignPanes();
     if (state == 0) {
         return;
     }
@@ -501,7 +469,7 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
     if (count > 0) {
         int i;
         for (i = 0; i < count; i++) {
-            u32 timg = 0x74696d67;
+            u32 timg = nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE;
             u16 r = BdatGetU16ByTableKey("MNU_kyeassign", name, state + i);
             char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
             ml::FixStr<32> str(true);
@@ -514,11 +482,10 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
             }
             if (i < 4) {
                 char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", state + i);
-                this->setKeyAssignLabels(s2, i);
+                setKeyAssignLabels(s2, i);
             }
         }
     } else {
-        // count <= 0: two fixed panes (name index 26, then `state`).
         {
             u16 r = BdatGetU16ByTableKey("MNU_kyeassign", name, 26);
             char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
@@ -526,14 +493,14 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
             str2.format("%s.tpl", texName);
             nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
             nw4r::lyt::Pane* pane;
-            TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(0x74696d67, str2.mString, NULL));
+            TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str2.mString, NULL));
             if (tex != 0) {
                 str2.format("pic_pos%02d", 1);
                 pane = mLayout->GetRootPane()->FindPaneByName(str2.mString, true);
                 showPicture(pane, tex);
             }
             char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", 26);
-            this->setKeyAssignLabels(s2, 0);
+            setKeyAssignLabels(s2, 0);
         }
         {
             u16 r = BdatGetU16ByTableKey("MNU_kyeassign", name, state);
@@ -542,32 +509,28 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
             str3.format("%s.tpl", texName);
             nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
             nw4r::lyt::Pane* pane;
-            TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(0x74696d67, str3.mString, NULL));
+            TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str3.mString, NULL));
             if (tex != 0) {
                 str3.format("pic_pos%02d", 2);
                 pane = mLayout->GetRootPane()->FindPaneByName(str3.mString, true);
                 showPicture(pane, tex);
             }
             char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", state);
-            this->setKeyAssignLabels(s2, 1);
+            setKeyAssignLabels(s2, 1);
         }
     }
 }
 
-// Open the key-assign menu for up to 5 remap buttons (target us-80115fac). The
-// five indices a..e are the button ids; `mode` (6th arg) selects the special
-// 3-column layout. mShown stores (a+b+c+d+e)*100 as the open state. `count`
-// is the index of the first zero id (5 when all non-zero); the ids are kept in
-// a stack array because the loop indexes them by pointer.
+// Shows up to five rows of the help table. mShown remembers their sum times 100.
 void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int mode) {
     int state = a + b + c + d + e;
     state *= 100;
 
-    if (this->mShown == state) {
+    if (mShown == state) {
         return;
     }
-    this->mShown = state;
-    this->hideKeyAssignPanes();
+    mShown = state;
+    hideKeyAssignPanes();
     if (state == 0) {
         return;
     }
@@ -594,18 +557,17 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
             ml::FixStr<32> str(true);
             str.format("%s.tpl", texName);
             nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
-            TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(0x74696d67, str.mString, NULL));
+            TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str.mString, NULL));
             if (tex != 0) {
                 str.format("pic_pos%02d", ((count >= 3 && mode != 0 && i == 2) ? 4 : i) + 1);
                 showPicture(mLayout->GetRootPane()->FindPaneByName(str.mString, true), tex);
             }
             if (i < 4) {
                 char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", args[i]);
-                this->setKeyAssignLabels(s2, i);
+                setKeyAssignLabels(s2, i);
             }
         }
     } else {
-        // count == 0: two fixed panes (name index 26, then `state`).
         {
             u16 r = BdatGetU16ByTableKey("MNU_kyeassign", name, 26);
             char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
@@ -613,14 +575,14 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
             str2.format("%s.tpl", texName);
             nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
             nw4r::lyt::Pane* pane;
-            TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(0x74696d67, str2.mString, NULL));
+            TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str2.mString, NULL));
             if (tex != 0) {
                 str2.format("pic_pos%02d", 1);
                 pane = mLayout->GetRootPane()->FindPaneByName(str2.mString, true);
                 showPicture(pane, tex);
             }
             char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", 26);
-            this->setKeyAssignLabels(s2, 0);
+            setKeyAssignLabels(s2, 0);
         }
         {
             u16 r = BdatGetU16ByTableKey("MNU_kyeassign", name, state);
@@ -629,28 +591,25 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
             str3.format("%s.tpl", texName);
             nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
             nw4r::lyt::Pane* pane;
-            TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(0x74696d67, str3.mString, NULL));
+            TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str3.mString, NULL));
             if (tex != 0) {
                 str3.format("pic_pos%02d", 2);
                 pane = mLayout->GetRootPane()->FindPaneByName(str3.mString, true);
                 showPicture(pane, tex);
             }
             char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", state);
-            this->setKeyAssignLabels(s2, 1);
+            setKeyAssignLabels(s2, 1);
         }
     }
 }
 
-// Open the key-assign menu for one of the 4 player indices (state 3 = already
-// open). Loads the remap-column names via BdatGetU16ByTableKey/BdatTouchStringCell,
-// finds the corresponding "timg" texture, sizes the target pane and assigns
-// the button labels through setKeyAssignLabels.
+// Shows rows 3 to 6 of the help table.
 void CMenuKeyAssign::openKeyAssignPlayer() {
-    if (this->mShown == 3) {
+    if (mShown == 3) {
         return;
     }
-    this->mShown = 3;
-    this->hideKeyAssignPanes();
+    mShown = 3;
+    hideKeyAssignPanes();
 
     int idx;
     const char* name = "fileID_1";
@@ -671,7 +630,7 @@ void CMenuKeyAssign::openKeyAssignPlayer() {
         ml::FixStr<32> str(true);
         str.format("%s.tpl", texName);
         nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
-        TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(0x74696d67, str.mString, NULL));
+        TPLPalette* tex = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str.mString, NULL));
         if (tex != 0) {
             str.format("pic_pos%02d", mapped + 1);
             showPicture(mLayout->GetRootPane()->FindPaneByName(str.mString, true), tex);
@@ -680,64 +639,60 @@ void CMenuKeyAssign::openKeyAssignPlayer() {
             mapped = 2;
         }
         char* s2 = BdatTouchStringCell("MNU_kyeassign", "help", idx);
-        this->setKeyAssignLabels(s2, mapped);
+        setKeyAssignLabels(s2, mapped);
     }
 }
 
-// Hide button panes by name (called from Init and openKeyAssignPlayer). Formats the
-// pane name from the loop index; the 5 extra panes are skipped for i==5
-// (retail shape - the i==5 pane is the one openKeyAssignPlayer re-labels).
+// The fifth place has a picture only.
 void CMenuKeyAssign::hideKeyAssignPanes() {
     char buf[0x20];
     int i;
     for (i = 1; i <= 6; i++) {
         sprintf(buf, "pic_pos%02d", i);
-        nw4r::lyt::Pane* p = this->mLayout->GetRootPane()->FindPaneByName(buf, true);
+        nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(buf, true);
         p->SetVisible(false);
         if (i != 5) {
             sprintf(buf, "txt_pos%02d", i);
-            p = this->mLayout->GetRootPane()->FindPaneByName(buf, true);
+            p = mLayout->GetRootPane()->FindPaneByName(buf, true);
             p->SetVisible(false);
             sprintf(buf, "txt_pos%02d_l", i);
-            p = this->mLayout->GetRootPane()->FindPaneByName(buf, true);
+            p = mLayout->GetRootPane()->FindPaneByName(buf, true);
             p->SetVisible(false);
             sprintf(buf, "txt_pos%02d_r", i);
-            p = this->mLayout->GetRootPane()->FindPaneByName(buf, true);
+            p = mLayout->GetRootPane()->FindPaneByName(buf, true);
             p->SetVisible(false);
             sprintf(buf, "txt_pos%02d_o", i);
-            p = this->mLayout->GetRootPane()->FindPaneByName(buf, true);
+            p = mLayout->GetRootPane()->FindPaneByName(buf, true);
             p->SetVisible(false);
             sprintf(buf, "txt_pos%02d_u", i);
-            p = this->mLayout->GetRootPane()->FindPaneByName(buf, true);
+            p = mLayout->GetRootPane()->FindPaneByName(buf, true);
             p->SetVisible(false);
         }
     }
 }
 
-// Assign the button label for one column: write the text into the pane name
-// from the sprintf'd buffer, then unhide that pane (SetVisible(true) via the
-// +0xBB flag byte). Called for each of the 5 remappable columns.
+// Shows the text of a place.
 void CMenuKeyAssign::setKeyAssignLabels(char* str, int idx) {
     char buf[0x20];
     int v = idx + 1;
     sprintf(buf, "txt_pos%02d", v);
-    LayoutSetTextBoxFmtValue(this->mLayout, buf, str, 0);
-    nw4r::lyt::Pane* p = this->mLayout->GetRootPane()->FindPaneByName(buf, true);
+    LayoutSetTextBoxFmtValue(mLayout, buf, str, 0);
+    nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(buf, true);
     p->SetVisible(true);
     sprintf(buf, "txt_pos%02d_l", v);
-    LayoutSetTextBoxFmtValue(this->mLayout, buf, str, 0);
-    p = this->mLayout->GetRootPane()->FindPaneByName(buf, true);
+    LayoutSetTextBoxFmtValue(mLayout, buf, str, 0);
+    p = mLayout->GetRootPane()->FindPaneByName(buf, true);
     p->SetVisible(true);
     sprintf(buf, "txt_pos%02d_r", v);
-    LayoutSetTextBoxFmtValue(this->mLayout, buf, str, 0);
-    p = this->mLayout->GetRootPane()->FindPaneByName(buf, true);
+    LayoutSetTextBoxFmtValue(mLayout, buf, str, 0);
+    p = mLayout->GetRootPane()->FindPaneByName(buf, true);
     p->SetVisible(true);
     sprintf(buf, "txt_pos%02d_o", v);
-    LayoutSetTextBoxFmtValue(this->mLayout, buf, str, 0);
-    p = this->mLayout->GetRootPane()->FindPaneByName(buf, true);
+    LayoutSetTextBoxFmtValue(mLayout, buf, str, 0);
+    p = mLayout->GetRootPane()->FindPaneByName(buf, true);
     p->SetVisible(true);
     sprintf(buf, "txt_pos%02d_u", v);
-    LayoutSetTextBoxFmtValue(this->mLayout, buf, str, 0);
-    p = this->mLayout->GetRootPane()->FindPaneByName(buf, true);
+    LayoutSetTextBoxFmtValue(mLayout, buf, str, 0);
+    p = mLayout->GetRootPane()->FindPaneByName(buf, true);
     p->SetVisible(true);
 }

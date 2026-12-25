@@ -5,13 +5,7 @@
 #include "kyoshin/cf/object/CAIAction.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/chain/CChainActorList.hpp"
-// (MWCC -ipa file quirk: keep at least one line between the two includes -
-// dropping the remap block's lines outright perturbs pool/regalloc in
-// PTGaugeEntAct/PTGaugeClsAnm; see docs/MWCC_CASES.md IPA line-count note.)
 #include "kyoshin/cf/CBattleManager.hpp"
-// code_80135FDC.hpp declares ml::epsilon as u32 (line 188), conflicting
-// with the const float epsilon copies elsewhere; rename it out of the way.
-// This TU uses none of them.
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -20,20 +14,15 @@
 
 #include "decomp.h"
 #include <revolution/GX.h>
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
-// Batch 2026-07-14e: menu-ptgauge-move and menu-ptgauge-cbrender own their methods exclusively.
-// Batch 2026-07-14l: menu-ptgauge-init owns Init exclusively.
-// CLEANUP: renamed all unk fields to descriptive names.
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
-#include "kyoshin/cf/CfGameManagerData.hpp" // gmPauseFlags (bit 21 = realtime event busy)
 #include "kyoshin/CUICfManager.hpp"
 
 extern void playUISound(u32);
 
-
-// Per-action / per-value PTMF dispatch tables (indexed by mActionIdx and
-// mGaugeBase).
+// Handlers by mActionIdx and by mGaugeBase.
 CMenuPTGaugePtmf sPTGaugeActionDispatch[] = {
     &CMenuPTGauge::PTGaugeDispat,
     &CMenuPTGauge::PTGaugeTickDn,
@@ -52,21 +41,9 @@ CMenuPTGauge::CMenuPTGauge(CScn* scene)
       mActionIdx(0), mGaugeBase(0), mGaugePrev(0), mSpecialGaugeTimer(0), mGaugeInit(-1) {}
 CMenuPTGauge::~CMenuPTGauge() {}
 
-/**
- * Initialises the PT Gauge layout, loads five animations, binds the default
- * animation, registers the IScnRender render-before callback, and configures
- * the font renderer on the root pane.
- *
- * Layout region: 0x1200 bytes from MEM2. Animations loaded from the shared
- * ARC via string-table offsets (PTGauge_00 through PTGauge_04). Render
- * callback registered at priority 0xa (below standard HUD).
- *
- * @param  none
- * @return none
- */
 void CMenuPTGauge::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-    mLayoutMem.createRegion(handle, 0x1200, "CMenuPTGauge", 0); // 0x1200 = layout region budget
+    mLayoutMem.createRegion(handle, 0x1200, "CMenuPTGauge", 0);
     CLayoutRegionScope regionGuard(&mLayoutMem);
 
     nw4r::lyt::ArcResourceAccessor* accessor;
@@ -89,7 +66,6 @@ void CMenuPTGauge::Init() {
     accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimSpecial, accessor, "mf71_battle70_party00_wait.brlan");
 
-    // Retail: layout+0x10 is the root pane (GetRootPane inlines to this load).
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
     ApplyFontToTxtPanes(rootPane, CDeviceFont::getFontInfo(1)->getFont());
 
@@ -98,23 +74,16 @@ void CMenuPTGauge::Init() {
     mLayout->BindAnimation(mAnimDefault);
     mLayout->SetAnimationEnable(mAnimDefault, true);
 
-    mScn->addRenderCB(this, 0xa, 0); // priority 0xa = HUD render layer
+    mScn->addRenderCB(this, 0xa, 0);
 
     mLayoutMem.validateHeap();
 }
 
-/**
- * Teardown: wait for VI draw done, unregister the render callback, free the
- * layout (polymorphic delete -> vtable+0x8 deleting-dtor dispatch with flag
- * 1), release the layout memory region, and clear the global instance.
- */
 void CMenuPTGauge::Term() {
     CDeviceVI::waitForDrawDone();
     mScn->removeRenderCB(this);
 
     if (mLayout != NULL) {
-        // Retail re-checks the pointer before the deleting-dtor dispatch
-        // (dead doubled beq from D2-inlined-into-D1 shape).
         delete mLayout;
         mLayout = NULL;
     }
@@ -123,36 +92,16 @@ void CMenuPTGauge::Term() {
     CMenuPTGauge::sInstance = NULL;
 }
 
-/**
- * Per-frame update driving a 4-phase FSM for the PT Gauge widget.
- *
- * Gate sequence (shared with cbRenderBefore):
- *   1. CTaskGame pause (isFlag01Set) -> skip
- *   2. gmPauseFlags bit 21 (IBM bit 10; realtime event busy) -> skip
- *   3. isMenuEnabled (battle inactive) -> skip
- *   4. gmGameFlags & 0xAFA40000 (UI suppress mask) -> skip
- *
- * FSM phases (mPhase):
- *   0: Count battle actors; if none, idle. Otherwise init gauge panel width,
- *      set mPhase=1, play open SE (0xa0).
- *   1: Wait for default animation finish, advance to mPhase=2.
- *   2: Dispatch PTMF action (mActionIdx). On party wipe or empty actor list,
- *      transition to mPhase=3 with close SE (0xa1). On chain == 5, switch
- *      mActionIdx=2 and play special animation.
- *   3: Wait for close/default animation finish, reset to mPhase=0.
- *
- * @param  none
- * @return none
- */
+// The gauge comes with a battle and goes when it ends or the party has fallen.
 void CMenuPTGauge::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) { // IBM bit 10 = realtime event busy
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
         return;
     }
-    if (gmGameFlags & 0xAFA40000u) { // UI suppress composite mask (event/talk/vision)
+    if (gmGameFlags & 0xAFA40000u) {
         return;
     }
 
@@ -193,7 +142,7 @@ void CMenuPTGauge::Move() {
                 }
             }
         }
-        playUISound(0xa0); // SE: gauge open
+        playUISound(0xa0);
         break;
     }
     case 1: {
@@ -226,12 +175,12 @@ void CMenuPTGauge::Move() {
                 mLayout->UnbindAllAnimation();
                 mLayout->BindAnimation(mAnimDefault);
                 mLayout->SetAnimationEnable(mAnimDefault, true);
-                playUISound(0xa1); // SE: gauge close
+                playUISound(0xa1);
                 break;
             }
         }
 
-        if (mActionIdx >= 1) { // only action 0 checks chain; actions 1/2 skip
+        if (mActionIdx >= 1) {
             break;
         }
 
@@ -263,25 +212,11 @@ void CMenuPTGauge::Move() {
     mLayout->Animate(0);
 }
 
-/**
- * Render-before callback: draws the PT Gauge layout with Z-test disabled.
- *
- * Reuses the same four gate checks as Move (CTaskGame pause, realtime event,
- * battle active, UI suppress). Also skips when mPhase==0 (no gauge visible).
- *
- * When active, disables Z comparison (always pass via GXSetZMode), sets up
- * a lyt::DrawInfo, and renders the full layout tree.
- *
- * @param  none
- * @return none
- */
 void CMenuPTGauge::cbRenderBefore(CScn*) {
     // getInstance result discarded; feeds static isFlag01Set call schedule
     CTaskGame::getInstance();
-    // OR-combined guard: MWCC emits the second disjunct as the unreduced
-    // `beq cont; b done` pair (retail shape, MWCC_CASES RFCOMM OR-guard).
     if (CTaskGame::isFlag01Set() != 0 ||
-        (gmPauseFlags & 0x200000) != 0) { // IBM bit 10 = realtime event busy
+        (gmPauseFlags & 0x200000) != 0) {
         return;
     }
     if (!isMenuEnabled()) {
@@ -300,9 +235,6 @@ void CMenuPTGauge::cbRenderBefore(CScn*) {
     drawLayout(mLayout, &drawInfo, 0, 1);
 }
 
-// Singleton factory: creates the PT Gauge on the work-thread heap, registers
-// it as a child of `parent`, and caches it in the global pointer. Returns
-// NULL when the gauge already exists.
 CMenuPTGauge* CMenuPTGauge::create(CProcess* parent, CScn* scene) {
     if (sInstance != NULL) {
         return NULL;
@@ -316,8 +248,6 @@ CMenuPTGauge* CMenuPTGauge::create(CProcess* parent, CScn* scene) {
 CMenuPTGauge* CMenuPTGauge::getInstance() {
     return CMenuPTGauge::sInstance;
 }
-
-
 
 void CMenuPTGauge::tickSP() {
     // When the gauge is active (phase 2) on the default action and the party
@@ -333,9 +263,7 @@ void CMenuPTGauge::tickSP() {
         }
     }
 }
-// Gauge refresh
-// the gauge pane proportionally to the party value, then always dispatch the
-// per-state handler selected by mGaugeBase.
+// The gauge is as wide as the points of the party.
 void CMenuPTGauge::PTGaugeDispat(s32 partyVal) {
     if (mLayout != NULL && mGaugeInit != partyVal) {
         mGaugeInit = partyVal;
@@ -343,8 +271,7 @@ void CMenuPTGauge::PTGaugeDispat(s32 partyVal) {
             mLayout->GetRootPane()->FindPaneByName("pic_gage00", true);
         if (pane != NULL) {
             nw4r::lyt::Size size;
-            // 128.0f scaled by partyVal / 300.0f. The int->float cast expands
-            // to MWCC's 0x43300000/xoris magic (see MWCC_PATTERNS 7i).
+            // 300 points fill it.
             size.width = 128.0f * ((float)partyVal / 300.0f);
             size.height = pane->GetSize().height;
             pane->SetSize(size);
@@ -353,11 +280,7 @@ void CMenuPTGauge::PTGaugeDispat(s32 partyVal) {
     (this->*sPTGaugeValueDispatch[mGaugeBase])(partyVal);
 }
 
-// The int->float conversions in this TU are plain casts; MWCC emits the
-// 0x4330000080000000 correction double as a compiler literal.
-
-// the .sdata2 double path, clamp at zero (resetting action/base state), then
-// when the value changed resize the gauge pane proportionally.
+// The gauge runs empty with the time.
 void CMenuPTGauge::PTGaugeTickDn(s32 partyVal) {
     s32 v = (s32)((f32)mSpecialGaugeTimer - 30.0f);
     mSpecialGaugeTimer = v;
@@ -366,7 +289,6 @@ void CMenuPTGauge::PTGaugeTickDn(s32 partyVal) {
         mGaugeBase = 0;
         mSpecialGaugeTimer = 0;
     }
-    // Cached in a local (retail keeps it in r31 across the pane lookup).
     s32 cur = mSpecialGaugeTimer;
     if (mLayout != NULL && mGaugeInit != cur) {
         mGaugeInit = cur;
@@ -385,8 +307,7 @@ void CMenuPTGauge::PTGaugeSpecUp(s32 partyVal) {
     // Advance the special animation one frame (result unused).
     advanceAnimTransform(mAnimSpecial, 1.0f);
 
-    // Chain gate (shared with Move case 2): when the chain counter is 5,
-    // keep the special animation running and skip the reset below.
+    // Another chain is possible: the special animation goes on.
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if (!bm->mChain.isTryExtend()) {
         // Reset to the default action and re-bind the gauge animation for the
@@ -420,9 +341,7 @@ void CMenuPTGauge::PTGaugeSpecUp(s32 partyVal) {
         }
     }
 }
-// Close-action dispatch entry
-// reset the gauge base state to 1 and re-bind the open animation from frame 0
-// with SE 0x65.
+// The first of the three parts is full.
 void CMenuPTGauge::PTGaugeClsAct(s32 partyVal) {
     if ((float)partyVal >= 100.0f) {
         mGaugeBase = 1;
@@ -435,15 +354,9 @@ void CMenuPTGauge::PTGaugeClsAct(s32 partyVal) {
         playUISound(0x65); // SE
     }
 }
-// Entry-action dispatch entry
-// switch between close state (value >= 200.0f) or reset-to-entry
-// (value < 100) with SE 0x65.
+// The second part is full, or the first one is no longer.
 void CMenuPTGauge::PTGaugeEntAct(s32 partyVal) {
-    // Retail seeds this frame through the out-of-line helper, not the inline
-    // SetFrame accessor.
     advanceAnimTransform(mAnimOpen, 1.0f);
-    // MWCC emits the 0x4330000080000000 s32->double correction constant for
-    // the plain (float) cast; it is not a source subtraction.
     if ((float)partyVal >= 200.0f) {
         mGaugeBase = 2;
         mLayout->Animate(0);
@@ -487,9 +400,7 @@ void CMenuPTGauge::PTGaugeClsAnm(s32 partyVal) {
     }
 }
 
-// PTMF dispatch entry: advance the idle animation, then when the party value
-// drops below 300 switch the gauge base state to 2 and re-bind the close
-// animation from frame 0.
+// The third part is no longer full.
 void CMenuPTGauge::PTGaugeIdlAct(s32 partyVal) {
     // Advance the idle animation one frame (result unused).
     advanceAnimTransform(mAnimIdle, 1.0f);

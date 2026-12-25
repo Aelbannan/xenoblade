@@ -3,7 +3,7 @@
 #include <types.h>
 #include "kyoshin/CTitleAHelp.hpp"
 #include "monolib/core/CViewFrame.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
@@ -19,19 +19,9 @@ class CProc;
 
 namespace nw4r { namespace lyt { class DrawInfo; } }
 
-
 class CMenuPTState;
 
-/*
- * Party-state window object (US retail).
- *
- * Retail base list (lbl_eu_80535378): {IScnRender @+4, IWorkEvent @+0}, so
- * IWorkEvent is the primary base and IScnRender sits at +0x04. The compiler
- * vtable __vt__14CPartyStateWin holds the IWorkEvent slots, the IScnRender
- * sub-vtable with the @4@ thunks, and the appended cbRenderBefore override.
- * The six sub-objects are real members (retail ctor/dtor extab records list
- * their member-destroy actions).
- */
+// Party window of the menu: three pages about the party, its equipment and its arts, with the model display.
 class CPartyStateWin : public IWorkEvent, public IScnRender {
 public:
     CPartyStateWin(CMenuPTState* menu, CScn* menuScene);
@@ -85,7 +75,7 @@ public:
     int QueryMenuClose();
 
 private:
-    // Per-state handlers dispatched by FrameStep on mState.
+    // One function for each value of mState.
     void StateOpen();
     void StateGateOpen();
     void StatePartyInput();

@@ -536,13 +536,13 @@ void CQuestWindow::refreshQuestContent() {
     TPLPalette* res = 0;
     switch (v) {
     case 0:
-        res = static_cast<TPLPalette*>(mpArcAccessor->GetResource(0x74696D67, "mf00_reg00_qt01.tpl", 0));
+        res = static_cast<TPLPalette*>(mpArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt01.tpl", 0));
         break;
     case 1:
-        res = static_cast<TPLPalette*>(mpArcAccessor->GetResource(0x74696D67, "mf00_reg00_qt02.tpl", 0));
+        res = static_cast<TPLPalette*>(mpArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt02.tpl", 0));
         break;
     case 3:
-        res = static_cast<TPLPalette*>(mpArcAccessor->GetResource(0x74696D67, "mf00_reg00_qt03.tpl", 0));
+        res = static_cast<TPLPalette*>(mpArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt03.tpl", 0));
         break;
     }
     if (res != 0) {
@@ -742,7 +742,7 @@ void CQuestWindow::refreshQuestContent() {
     const char* column = cf::CfGameManager::isClassicController(-1) != 0 ? "fileID_2" : "fileID_1";
     char* texName = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", column, 0x2b));
     TPLPalette* tex = static_cast<TPLPalette*>(
-        CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
+        CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
     if (tex != 0) {
         PaneSetTexPaletteByName(mLayout, "pic_btn1", tex);
         PaneSetTexPaletteByName(mLayout, "pic_btn2", tex);

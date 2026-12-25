@@ -2,10 +2,7 @@
 
 #include <types.h>
 
-// 8-byte crystal-box param: crystal id, quantity, a spare word and two flag
-// bytes. Element of the 32-slot tables (CMCCrystalParamTable and the sort
-// table in CMCCrystalBox::rebuildCrystalBoxSelTable). Retail emits the inline
-// members out of line after their first user (weak-emission order).
+// One skill of the crystals in the furnace, with its value.
 class CMCCrystalBoxParam {
 public:
     CMCCrystalBoxParam(u16 id = 0, u16 count = 0) {
@@ -30,9 +27,8 @@ public:
     u8  m7;   // +0x07 set by setSlotCount, cleared by sortSlots
 };
 
-// Selected-crystal table at CMCCrystalBox+0x2D6 (retail ctor 0x80215BCC,
-// dtor 0x80215CA4). The model display keeps a pointer to it (+0xE1C) and
-// edits it through clearSlot/refreshCount/sortSlots (CModelDispMakeCrystal.cpp).
+// The skills of the crystals that were placed. CMCCrystalBox fills it and CModelDispMakeCrystal
+// raises the values.
 class CMCCrystalParamTable {
 public:
     CMCCrystalParamTable() {
@@ -44,7 +40,7 @@ public:
     }
     ~CMCCrystalParamTable() {}
 
-    // name-guess: slot by u16 index, as clearSlot takes it.
+    // name-guess
     CMCCrystalBoxParam& getSlot(u16 idx) { return mSlots[idx]; }
 
     void setSlotCount(u16 idx, u16 count, u16 added);

@@ -21,40 +21,7 @@ namespace lyt {
 }
 }
 
-// CMenuKizunaTalk::kickoffWindow builds its system windows as ordinary CSysWin
-// temporaries. MWCC places the case-2 temp at sp+0x20 and the case-0
-// temp at sp+0x5c, just like the retail frame, and emits the ctor,
-// the memberwise copy into the embedded panel and the dtor at the
-// end of each full expression. No raw-byte scratch struct is needed.
-// (This is the same construction idiom CQuestWindow uses.)
-// The cursor is likewise a real CCur18 temporary built at its call site.
-
-/*
- * Kizuna (friendship) talk screen - singleton, created by CMenuKizunaTalk::create.
- *
- * Retail layout (ctor / dtor / Term):
- *   0x00  IUIWindow base (0x6C)
- *   0x6C  IWorkEvent base (composite vtable + 0x24)
- *   0x70  IScnRender base (composite vtable + 0xAC)
- *   0x74  CScn* owning scene (render-callback target)
- *   0x78  CLayoutRegion storage (0x10 bytes)
- *   0x88/0x8C  CFileHandle* (talk-list file / shared archive)
- *   0x90  nw4r::lyt::ArcResourceAccessor*
- *   0x94  nw4r::lyt::AnimTransform*
- *   0x98  character id (BDAT affinity index)
- *   0x9C  page byte (signed; clamps in CMenuKizunaTalk::drivePad)
- *   0xA0  move state
- *   0xA4  window state (switch in CMenuKizunaTalk::pollReady)
- *   0xA8  CCur18 cursor storage (0x18 bytes)
- *   0xC0  embedded CSysWin panel (0x3C bytes)
- *   sizeof = 0xFC
- *
- * A real MI class, like CQuestWindow: deriving from the canonical IUIWindow,
- * IWorkEvent and IScnRender makes MWCC emit the composite vtable (with the
- * +0x24 / +0xAC sub-tables), the thunks and the RTTI/base-list data itself.
- * IWorkEvent's dtor is inline-empty, so the retail destructor only destroys
- * the IUIWindow base.
- */
+// The screen before an affinity talk: it can begin, or it shows what is missing.
 class CEventFile;
 
 class CMenuKizunaTalk : public IUIWindow, public IWorkEvent, public IScnRender {
@@ -72,7 +39,6 @@ public:
     virtual void cbRenderBefore(CScn* scene);
     virtual bool OnFileEvent(CEventFile* pEvent);
 
-    // Move's per-state handlers (mMoveState = 0..4), defined after Move in the TU.
     void kickoffWindow();
     void updateWindow();
     void advanceWindow();
@@ -101,33 +67,9 @@ public:
     };
 };
 
-// Singleton factory: NULL when the talk screen already exists.
-
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-// Pad input uses cf::CfPadData from kyoshin/cf/CfPadData.hpp: the CPad
-// subobject holds the pressed-button flags at +0x4, and the separate
-// turbo-press flags sit at +0x104. Those are the two fields the retail
-// input path reads here.
-//
-// The former KizunaTalkPadData view only duplicated those fields under
-// invented names, so it is gone.
-//
-
-// Layout animation frame-target check (CSysWin.cpp / CCol6System.hpp decl).
-
-// C-linkage helpers formerly pulled in through CItemBoxGrid.hpp (which now
-// defines a real IWorkEvent-derived class and so cannot be included here).
-// BdatGetU8Direct keeps the wide-view (u32) decl: the callee's lbz already
-// zero-extends and callers keep the raw result (mr), masking only at use.
 #include "kyoshin/KyoshinHeap.hpp"
-// CDeviceFile's archive readers and CSysWin's ctor are real members,
-// declared in their own headers. The CSysWin destructor is a real
-// member too: assigning a CSysWin(...) temporary installs the window
-// and runs the destructor at the end of the statement, with no fakes.
-// MWCC emits every mangled name from those declarations.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-//@@KIZUNA_DECLS@@
 
-// Global data imports (MWCC does not mangle global-scope data names).
-extern BdatHeader* sKizunaBdatTable;               // BDAT character table pointer (.sbss)
+extern BdatHeader* sKizunaBdatTable;

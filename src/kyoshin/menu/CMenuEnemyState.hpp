@@ -9,8 +9,6 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
 
-// Forward decl: full view is TU-local in CMenuEnemyState.cpp (only the
-// pointer is needed for the memberized scanStatusIcons declaration).
 namespace cf { class CfObject; class CfObjectActor; }
 
 // Which of a panel's name panes is shown (highlightPane).
@@ -58,11 +56,9 @@ struct MenuEnemyPanel {
           cursorPane(0), cursorSmallPic(0), targetPane(0), panicPic(0) {}
 };
 
-
 // Cursor over the enemy an art is aimed at.
 class CPcSelectCursor {
 public:
-    // Declared first so the compiler puts the vptr at +0x00.
     CPcSelectCursor();
     virtual ~CPcSelectCursor();
 
@@ -82,8 +78,7 @@ public:
     u8 mTarget; // +0x41
     int mState; // +0x44 a PcCursorState
 
-    // name-guesses: inlined into CMenuEnemyState::Move, their own copies are
-    // stripped by the linker (their constants still lead the .sdata2 pool).
+    // name-guesses
     void stepShow();
     void stepHide();
     void stepDecide();
@@ -98,13 +93,11 @@ public:
     void reset();
 };
 
-// IUICf task base (0x00-0x57), the IWorkEvent subobject at +0x58, the
-// IScnRender subobject at +0x5C, then the menu fields.
+// The panels with name, level and bars over the actors.
 class CMenuEnemyState : public IUICf, public IWorkEvent, public IScnRender {
 public:
     void setSelectTarget(u8 target) { mSelectCursor.setTarget(target); }
 
-    // ---- fields ----
     // 0x060
     CScn* mScene;
     // 0x064-0x073  CLayoutRegion (16 B)

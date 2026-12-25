@@ -150,7 +150,7 @@ void CLPPageInfo::setupDetPg() {
     char* texName = MakeTplNameSysFile(id);
 
     nw4r::lyt::ArcResourceAccessor* resAcc = CUICfManager::getArcResourceAccessor();
-    TPLPalette* resource = (TPLPalette*)resAcc->GetResource(0x74696D67, texName, NULL);
+    TPLPalette* resource = (TPLPalette*)resAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL);
 
     if (resource != NULL) {
         PaneSetTexPaletteByName(mpLayout, "pic_btn00", resource);
@@ -1018,10 +1018,10 @@ void CCollepedia::onConfirm() {
     mPageInfo.setPageNum(mCatalog.getCellCnt(mCursorRow, mCursorCol));
 
     char* name1 = MakeTplNameSysFile(mCatalog.getCelIcon(mCursorRow, mCursorCol));
-    void* tex1 = mArcResAcc->GetResource(0x74696D67, name1, NULL);
+    void* tex1 = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name1, NULL);
 
     char* name2 = MakeTplNameSysFile(mCatalog.getCelSortKey(mCursorRow, mCursorCol));
-    void* tex2 = mIconArcResAcc->GetResource(0x74696D67, name2, NULL);
+    void* tex2 = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name2, NULL);
 
     mPageInfo.setPageTex((char*)tex1, (char*)tex2);
     mPageInfo.openDetail();
@@ -1191,16 +1191,16 @@ void CCollepedia::setSlotTex(u8 slot, u8 state) {
     TPLPalette* res = NULL;
     switch (state) {
     case CLPCell::CLP_CELL_STATE_NONE:
-        res = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf55_sys01_icbsno00.tpl", NULL));
+        res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf55_sys01_icbsno00.tpl", NULL));
         break;
     case CLPCell::CLP_CELL_STATE_MISSING:
-        res = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf55_sys01_icbsof00.tpl", NULL));
+        res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf55_sys01_icbsof00.tpl", NULL));
         break;
     case CLPCell::CLP_CELL_STATE_HELD:
-        res = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf55_sys01_icbs00.tpl", NULL));
+        res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf55_sys01_icbs00.tpl", NULL));
         break;
     case CLPCell::CLP_CELL_STATE_COLLECTED:
-        res = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf55_sys01_icbs00.tpl", NULL));
+        res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf55_sys01_icbs00.tpl", NULL));
     }
 
     if (res != NULL) {
@@ -1215,11 +1215,11 @@ void CCollepedia::setSlotIcn(u8 slot, u8 state, u16 icon) {
     TPLPalette* tex;
     if (state == CLPCell::CLP_CELL_STATE_COLLECTED) {
         if (icon != 0)
-            tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(0x74696D67, MakeTplNameSysFile(icon), NULL));
+            tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(icon), NULL));
         else
-            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL));
+            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
     } else {
-        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL));
+        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
     }
 
     if (tex != NULL) {

@@ -10,11 +10,6 @@
 
 #include <decomp.h>
 #include "kyoshin/code_80135FDC_State.hpp"
-/******************************************************************************
- *
- * CMCEffStart
- *
- ******************************************************************************/
 class CMCEffStart {
 public:
     CMCEffStart(nw4r::lyt::ArcResourceAccessor*);
@@ -35,11 +30,6 @@ public:
     u8 mLoaded;
     CMCEffStart();
 };
-/******************************************************************************
- *
- * CMCEffUpRed
- *
- ******************************************************************************/
 class CMCEffUpRed : public CMCEffStart {
 public:
     CMCEffUpRed(nw4r::lyt::ArcResourceAccessor*);
@@ -48,11 +38,6 @@ public:
     virtual void play();
     CMCEffUpRed();
 };
-/******************************************************************************
- *
- * CMCEffUpBlue
- *
- ******************************************************************************/
 class CMCEffUpBlue : public CMCEffStart {
 public:
     CMCEffUpBlue(nw4r::lyt::ArcResourceAccessor*);
@@ -61,11 +46,6 @@ public:
     virtual void play();
     CMCEffUpBlue();
 };
-/******************************************************************************
- *
- * CMCEffUpGreen
- *
- ******************************************************************************/
 class CMCEffUpGreen : public CMCEffStart {
 public:
     CMCEffUpGreen(nw4r::lyt::ArcResourceAccessor*);
@@ -74,11 +54,6 @@ public:
     virtual void play();
     CMCEffUpGreen();
 };
-/******************************************************************************
- *
- * CMCEffUpPrm
- *
- ******************************************************************************/
 // Struct name is a name-guess.
 struct CMCEffUpPrmSlot {
     nw4r::lyt::Layout* layout;           //0x0
@@ -104,11 +79,6 @@ public:
     void setNumber(u32, u16);
     CMCEffUpPrm();
 };
-/******************************************************************************
- *
- * CMCEffSuccess
- *
- ******************************************************************************/
 class CMCEffSuccess {
 public:
     CMCEffSuccess(nw4r::lyt::ArcResourceAccessor*);
@@ -141,11 +111,6 @@ public:
     void bindOutAnim();
     CMCEffSuccess();
 };
-/******************************************************************************
- *
- * CMCEffFailure
- *
- ******************************************************************************/
 class CMCEffFailure : public CMCEffStart {
 public:
     CMCEffFailure(nw4r::lyt::ArcResourceAccessor*);
@@ -153,11 +118,6 @@ public:
     virtual void init();
     CMCEffFailure();
 };
-/******************************************************************************
- *
- * CMCEffCrystal
- *
- ******************************************************************************/
 class CMCEffCrystal {
 public:
     CMCEffCrystal(nw4r::lyt::ArcResourceAccessor*);
@@ -215,11 +175,6 @@ public:
     void bindLoopAnim();
     CMCEffCrystal();
 };
-/******************************************************************************
- *
- * CMCEffUpRank
- *
- ******************************************************************************/
 class CMCEffUpRank : public CMCEffStart {
 public:
     CMCEffUpRank(nw4r::lyt::ArcResourceAccessor*);
@@ -228,11 +183,6 @@ public:
     virtual void play();
     CMCEffUpRank();
 };
-/******************************************************************************
- *
- * CMCEffDivide
- *
- ******************************************************************************/
 class CMCEffDivide : public CMCEffStart {
 public:
     CMCEffDivide(nw4r::lyt::ArcResourceAccessor*);
@@ -241,11 +191,6 @@ public:
     virtual void play();
     CMCEffDivide();
 };
-/******************************************************************************
- *
- * CMCEffCylinder
- *
- ******************************************************************************/
 class CMCEffCylinder {
 public:
     CMCEffCylinder(nw4r::lyt::ArcResourceAccessor*);

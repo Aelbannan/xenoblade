@@ -9,24 +9,9 @@
 #include "kyoshin/CCollepedia.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 
-// Forward declaration for the owning scene (CScn.hpp pulls broken monolib
-// umbrella headers; keep the pointer opaque, same scheme as CMenuBattleEnd).
 class CScn;
 
-/*
- * Collepedia (encyclopedia) menu screen.
- *
- * Layout:
- *   0x00: IUICf           -- common in-game menu task base (0x58 bytes)
- *   0x58: IScnRender      -- render-callback subobject (secondary base, vptr)
- *   0x5C: CScn*           -- owning scene (removeRenderCB target in Term)
- *   0x60: CBgTex          -- background layout widget
- *   0x80: CTitleAHelp     -- title/help bar
- *   0xB8: CCollepedia     -- core collepedia data/logic (0x28FC bytes)
- *  0x29B4: u8 mState      -- phase/state indicator
- *  0x29B8: f32 mTimer     -- animation/open timer
- *  0x29BC: total size     -- sizeof(CMenuCollepedia) = 0x29BC
- */
+// The screen of the Collepedia.
 class CMenuCollepedia : public IUICf, public IScnRender {
 public:
     CMenuCollepedia(CScn* scene);
@@ -65,18 +50,5 @@ public:
 
 };
 
-// Singleton factory (us-8013C8F0 region): NULL when an instance already exists.
-
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-// isIdle declared int (not u8) so callers compare with cmpwi directly (no byte mask).
-
-// One 8-byte element of the CCollepedia sub-array copied by Init's loop
-// (0x500 entries at CCollepedia+0xE8, stride 8).
-struct CollepediaSubEntry {
-    u32 field_0;
-    u32 field_4;
-};
-
-// vtable / PMF / shared data (MWCC does not mangle global-scope data names).
 extern u32 __ptmf_null[3];
 

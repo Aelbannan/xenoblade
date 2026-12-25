@@ -14,7 +14,6 @@
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/menu/MenuSnd.hpp"
 
-// Render-gate mode bitfield (.sbss); bit 21 set means rendering is blocked.
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/CMiniMap.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
@@ -37,14 +36,9 @@ void CMenuMakeCrystal::Init() {
 
     mBgTex.load();
 
-    // Reset the window by assigning a freshly built one. The implicit
-    // CMakeCrystalWin::operator= is inlined here; the member assignments it
-    // calls (CModelDispMakeCrystal, CMCCrystalBox, CLoad, ...) are emitted
-    // out of line in this unit.
+    // Start with a fresh window.
     mCrystalWin = CMakeCrystalWin(this, mScene);
 
-    // Register the render callback (the IScnRender sub-object at +0x58) with
-    // the owning scene.
     mScene->addRenderCB(this, 0xD, 1);
     mScene->setDrawEnabled(0);
 

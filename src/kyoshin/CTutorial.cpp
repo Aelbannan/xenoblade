@@ -124,9 +124,9 @@ void CTutorial::teardown() {
     mTexMemRegion.deleteRegion();
 }
 
-bool CTutorial::isReady() { return this->mReady; }
-bool CTutorial::isIdle() { return this->mIdle; }
-bool CTutorial::isFinished() { return this->mFinished; }
+bool CTutorial::isReady() { return mReady; }
+bool CTutorial::isIdle() { return mIdle; }
+bool CTutorial::isFinished() { return mFinished; }
 
 void CTutorial::beginOpen() {
     if (mState == CTutorial::TUTORIAL_STATE_IDLE) {
@@ -241,7 +241,7 @@ void CTutorial::refreshPage() {
     } else {
         sprintf(buf, "rttrl_i%03d_%02d.tpl", mTutorialId, mPage + 1);
     }
-    void* tex = mTexArcResAcc->GetResource(0x74696d67, buf, 0);
+    void* tex = mTexArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf, 0);
     if (tex != NULL) {
         PaneSetTexPaletteByName(mpLayout, (const char*)("pic_cap"), (TPLPalette*)tex);
     }

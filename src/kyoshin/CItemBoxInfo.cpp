@@ -768,12 +768,12 @@ void CItemBoxInfo::RenderKind2(u16 arg2, CItemData* arg3, u32 arg4) {
                     u8 otherSlot = getPartyPcId((arg4 >> 8) & 0xFF);
                     TPLPalette* tex;
                     if ((s32)slot == (s32)otherSlot) {
-                        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_reg00_eq01.tpl", NULL));
+                        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq01.tpl", NULL));
                     } else {
-                        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_reg00_eq00.tpl", NULL));
+                        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq00.tpl", NULL));
                     }
                     if (tex == NULL) {
-                        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL));
+                        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
                     }
                     if (tex != NULL) {
                         PaneSetTexPaletteByName(mpLayout, label, tex);
@@ -872,12 +872,12 @@ void CItemBoxInfo::RenderDetail(u16 itemId, CItemData* record, u32 arg4) {
         int curSlot = getPartyPcId((arg4 >> 8) & 0xFF);
         TPLPalette* tex;
         if (slot == (u8)curSlot) {
-            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_reg00_eq01.tpl", NULL));
+            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq01.tpl", NULL));
         } else {
-            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_reg00_eq00.tpl", NULL));
+            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq00.tpl", NULL));
         }
         if (tex == NULL) {
-            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL));
+            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
         }
         if (tex != NULL) {
             PaneSetTexPaletteByName(mpLayout, buf2, tex);
@@ -895,7 +895,7 @@ void CItemBoxInfo::RenderTripleRows(u16 itemId, CItemData* record) {
         u8 itemCount;
         u32 idx;
         u16 count = (u16)record->getImpl()->getSlotNum(record);
-        u32 tag = 0x74696D67;
+        u32 tag = nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE;
         for (u32 i = 0; i < 3; i++) {
             idx = (u8)i + 1;
             sprintf(buf, "pic_ethcol%02d", idx);
@@ -1037,7 +1037,7 @@ void CItemBoxInfo::RenderTripleRows(u16 itemId, CItemData* record) {
         BdatHeader* obj = LookupItemTypeTable(itemId);
         u16 cat = BdatGetItemId(itemId);
         int sel = (u8)BdatGetU8Direct(obj, "jwl_slot", cat);
-        u32 tag = 0x74696D67;
+        u32 tag = nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE;
         for (u32 i = 0; i < 3; i++) {
             nw4r::lyt::Pane* pane;
             u16 itemVal;
@@ -1264,12 +1264,12 @@ void CItemBoxInfo::RenderKind3(u16 arg2, CItemData* arg3, u32 arg4) {
                 caption.format("pic_eq%02d", (u8)i + 1);
                 TPLPalette* tex;
                 if (slot == getPartyPcId((arg4 >> 8) & 0xFF)) {
-                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq01.tpl", NULL));
+                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq01.tpl", NULL));
                 } else {
-                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq00.tpl", NULL));
+                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq00.tpl", NULL));
                 }
                 if (tex == NULL) {
-                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", NULL));
+                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
                 }
                 if (tex != NULL) {
                     PaneSetTexPaletteByName(mpLayout, caption.mString, tex);
@@ -1365,7 +1365,7 @@ void CItemBoxInfo::SetupSlotPanes() {
             }
         }
         sprintf(buf, "pic_eq%02d", idx);
-        TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL));
+        TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
         if (tex != NULL) {
             PaneSetTexPaletteByName(mpLayout, buf, tex);
         }
@@ -1412,7 +1412,7 @@ void CItemBoxInfo::ResetRowPanes() {
             }
         }
         sprintf(buf, "pic_eq%02d", idx);
-        TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL));
+        TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
         if (tex != NULL) {
             PaneSetTexPaletteByName(mpLayout, buf, tex);
         }
@@ -1518,7 +1518,7 @@ void CItemBoxInfo::StampSlotTex() {
             pane->SetVisible(false);
         } else {
             u8 slot = (u8)getPartyPcId((u8)i);
-            u32 tag = 0x74696D67u;
+            u32 tag = nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE;
             u32 nameId = (u16)BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", slot);
             char* tplName = MakeTplNameSysFile(nameId);
             TPLPalette* found = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(tag, tplName, NULL));
@@ -3843,12 +3843,12 @@ void CItemBoxInfo2::RenderKind2(u16 arg1, CItemData* arg2, u8 arg3) {
                         u8 otherSlot = getPartyPcId(arg3);
                         TPLPalette* tex;
                         if ((s32)slot == (s32)otherSlot) {
-                            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_reg00_eq01.tpl", NULL));
+                            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq01.tpl", NULL));
                         } else {
-                            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_reg00_eq00.tpl", NULL));
+                            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq00.tpl", NULL));
                         }
                         if (tex == NULL) {
-                            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL));
+                            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
                         }
                         if (tex != NULL) {
                             PaneSetTexPaletteByName(mpLayout, label, tex);
@@ -4042,12 +4042,12 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, CItemData* arg3, u8 arg4) {
                 sprintf(buf2, "pic_eq%02d", (u8)i + 1);
                 TPLPalette* tex;
                 if (slot == getPartyPcId(arg4)) {
-                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq01.tpl", NULL));
+                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq01.tpl", NULL));
                 } else {
-                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq00.tpl", NULL));
+                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq00.tpl", NULL));
                 }
                 if (tex == NULL) {
-                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", NULL));
+                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
                 }
                 if (tex != NULL) {
                     PaneSetTexPaletteByName(mpLayout, buf2, tex);
@@ -4127,7 +4127,7 @@ void CItemBoxInfo2::SetupSlotPanes() {
             }
         }
         sprintf(buf, "pic_eq%02d", idx);
-        TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL));
+        TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
         if (tex != NULL) {
             PaneSetTexPaletteByName(mpLayout, buf, tex);
         }
@@ -4172,7 +4172,7 @@ void CItemBoxInfo2::ResetRowPanes() {
             }
         }
         sprintf(text, "pic_eq%02d", slot);
-        TPLPalette* texId = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL));
+        TPLPalette* texId = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
         if (texId != NULL) {
             PaneSetTexPaletteByName(mpLayout, text, texId);
         }
@@ -4277,7 +4277,7 @@ void CItemBoxInfo2::StampSlotTex() {
             pane->SetVisible(false);
         } else {
             u8 slot = (u8)getPartyPcId((u8)i);
-            u32 tag = 0x74696D67u;
+            u32 tag = nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE;
             u32 nameId = (u16)BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", slot);
             char* tplName = MakeTplNameSysFile(nameId);
             TPLPalette* found = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(tag, tplName, NULL));

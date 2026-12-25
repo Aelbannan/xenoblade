@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/menu/CMenuPassiveSkill
-// Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -23,49 +21,28 @@ CMenuPassiveSkill::CMenuPassiveSkill(CScn* scene)
     mIdleTimer = 0.0f;
 }
 
-// The embedded widgets and the IUICf base are destroyed by the compiler.
 CMenuPassiveSkill::~CMenuPassiveSkill() {}
 
-// ---------------------------------------------------------------------------
-// Re-initialise the passive-skill menu screen: rebuild each embedded widget
-// (CBgTex / CTitleAHelp / UI::CPassiveSkill) by constructing a stack temporary
-// and copying its body into the embedded storage (vtable word skipped; mem
-// regions via the CLayoutRegion::operator= ABI helper; the 5x5 skill-grid cells through the
-// counted 8-byte pair loops), then register this screen as a render callback
-// on the owning scene (CMenuCollepedia::Init pattern).
-// ---------------------------------------------------------------------------
 void CMenuPassiveSkill::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
-    // --- Re-initialise the background CBgTex via a temporary ---
-    // Construct a CBgTex temporary and assign it over the embedded widget
-    // (generated assignment copies the body, vtable word skipped).
     mBgTex = CBgTex(0);
 
     mBgTex.load();
 
-    // --- Re-initialise the embedded CTitleAHelp ---
     char* name = BdatTouchStringCell("MNU_passive", "name", 1);
 
     mTitleAHelp = CTitleAHelp(name, 0x5a);
 
     mTitleAHelp.load();
 
-    // --- Re-initialise the embedded UI::CPassiveSkill via a temporary ---
     mPassiveSkill = UI::CPassiveSkill();
 
     mPassiveSkill.loadSkillData();
 
-    // Register this screen as a render callback on the owning scene.
     mScnRef->addRenderCB(this, 0xd, 0);
 }
 
-// ---------------------------------------------------------------------------
-// Term (us-80265b7c): wait for VI idle, drop this screen's render callback
-// from the owning scene, tear down the three embedded widgets in reverse
-// construction order (bgTex / titleAHelp / passiveSkill), clear the
-// created-screen singleton and re-enable pad input.
-// ---------------------------------------------------------------------------
 void CMenuPassiveSkill::Term() {
     CDeviceVI::waitForDrawDone();
 
@@ -79,11 +56,6 @@ void CMenuPassiveSkill::Term() {
     cf::CfGameManager::setPresentationFlag(0);
 }
 
-// ---------------------------------------------------------------------------
-// Per-frame move (us-80265be8): gated by the game-task idle check and the
-// shared mode bitfield (same bit 21 guard as cbRenderBefore), then dispatch
-// on the screen state (+0x2AC) and tick the three embedded widgets.
-// ---------------------------------------------------------------------------
 void CMenuPassiveSkill::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
@@ -114,9 +86,6 @@ void CMenuPassiveSkill::cbRenderBefore(CScn*) {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
     if (isMenuEnabled() == 0) return;
 
-    // Inner block: scope-exit dtor auto-emits the retail direct
-    // `bl __dt__Q34nw4r3lyt8DrawInfoFv(drawInfo, -1)`; an explicit
-    // `drawInfo.~DrawInfo()` would ALSO emit a virtual-dispatched call.
     {
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;
@@ -142,14 +111,7 @@ CMenuPassiveSkill* CMenuPassiveSkill::create(CProcess* parent, CScn* scene) {
 }
 u32 CMenuPassiveSkill::isCreated() { return sInstance != nullptr; }
 
-
-// ---------------------------------------------------------------------------
-// Per-frame readiness poll (us-80265dc4): once the background texture has
-// loaded, the title/help widget is ready and the passive-skill layout finished
-// loading, arm the help window, mark the screen ready, fire the 0x6d sound op
-// and push the cursor state byte from the passive-skill sub-object into the
-// title/help widget.
-// ---------------------------------------------------------------------------
+// Everything has loaded: open.
 void CMenuPassiveSkill::pollReady() {
     if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
         mPassiveSkill.isReady() != 0) {
@@ -166,38 +128,19 @@ void CMenuPassiveSkill::pollReady() {
 
 void stub_us_80265db4() {}
 
-// isIdle declared int (not u8) so the caller compares with cmpi directly
-// (no byte-mask rlwinm) - CMenuCollepedia pattern.
-
-// Per-frame update (us-80265e54): once both the title/help widget and the
-// passive-skill sub-object report ready, mark the screen state as 2.
+// The menu is open.
 void CMenuPassiveSkill::update() {
     if (mTitleAHelp.isIdle() != 0 && mPassiveSkill.isIdle() != 0) {
         mState = PASSIVE_SKILL_MENU_STATE_INPUT;
     }
 }
 
-// ---------------------------------------------------------------------------
-// Active-state per-frame input dispatch (us-80265ea4). Two mirror chains
-// selected by isClassicController (classic vs Wii controller layout):
-// - classic chain: a "special" gate (event byte > 1 and no pending transition
-//   on the +0xB8 object) enables the two turbo shortcuts, then the chain
-//   tests turbo/held flag words top to bottom.
-// - Wii chain: the top held-flag bit (bit 19) resets the +0x2B0 idle timer
-//   (playing sound op 2 if it had climbed past 1.0f), re-arms the
-//   +0x180 state byte and handles the two turbo masks directly; everything
-//   else falls into the lower mirror chain.
-// The shared tail pushes the sub-object's state byte into the help widget.
-// ---------------------------------------------------------------------------
+// Input while the menu is open.
 void CMenuPassiveSkill::dispatchInput() {
     if (mPassiveSkill.isIdle() == 0) {
         return;
     }
 
-    // Idle timer tick, clamped at 10.0f.
-    // Decl order cap,step,cur → f0,f1,f2 (Rule C). sum = cur+step keeps cap
-    // live in f0 so the add dest cannot take f0 and should reuse step (f1),
-    // giving retail fadds f1,f2,f1.
     f32 cap;
     f32 step;
     f32 cur;
@@ -297,16 +240,13 @@ void CMenuPassiveSkill::dispatchInput() {
     mTitleAHelp.layoutHelpRow(curState);
 }
 
-// Same shape as CMenuPassiveSkill::update but writes the +0x54 state flag instead.
+// The menu has closed.
 void CMenuPassiveSkill::setReady() {
     if (mTitleAHelp.isIdle() != 0 && mPassiveSkill.isIdle() != 0) {
         mRemoveRequest = 1;
     }
 }
 
-// Per-frame state advance: if the passive-skill sub-object reports a pending
-// transition, commit it; otherwise reset the help widget, run the sub-object's
-// cancel path and mark the screen state 3.
 void CMenuPassiveSkill::advanceState() {
     if (mPassiveSkill.isFriendPage() != 0) {
         mPassiveSkill.confirm();
@@ -317,13 +257,9 @@ void CMenuPassiveSkill::advanceState() {
     }
 }
 
-// Open-trigger: only fires once all three progress gates pass (feature
-// unlocked, its flag set, collection count reached), then kicks the
-// passive-skill sub-object's open thunk.
+// Opens once passive skills are unlocked; after a finished game only from scenario 0x38 on.
 void CMenuPassiveSkill::tryOpen() {
     bool locked = getGameFlag(FLAG_TUTORIAL + 0x33) == 0;
-    // the second gate is an OR - a zeroed 0x3508 flag bypasses the count
-    // check entirely.
     if (!locked &&
         (getGameFlag(FLAG_GAME_CLEAR) == 0 || getGameFlag(FLAG_SCENARIO) >= 0x38)) {
         mPassiveSkill.closeDispatch();
@@ -344,5 +280,4 @@ void CMenuPassiveSkill::confirm() {
         mRemoveRequest = 1;
     }
 }
-
 

@@ -42,8 +42,6 @@ void CMenuTitle::Init() {
     mTitle.startLoad();
 }
 
-// Wait for draw completion, detach the render
-// callback, release the title and clear the singleton.
 void CMenuTitle::Term() {
     CDeviceVI::waitForDrawDone();
     IScnRender* render = this;
@@ -52,15 +50,11 @@ void CMenuTitle::Term() {
     sInstance = 0;
 }
 
-// Dispatch the state handler table, then
-// advance the title.
+// Runs the current step.
 void CMenuTitle::Move() {
     (this->*sStateFuncs[mState])();
     mTitle.update();
 }
-
-// When the input-enable byte is
-// set, disable Z testing and draw the title with a layout DrawInfo.
 
 void CMenuTitle::cbRenderBefore(CScn*) {
     if (mInputEnable != 0) {
@@ -73,8 +67,6 @@ void CMenuTitle::cbRenderBefore(CScn*) {
 
 CMenuTitle* CMenuTitle::sInstance;
 
-// Allocates the title menu on the work heap and registers it under `parent`.
-// Returns null when a title menu already exists.
 CMenuTitle* CMenuTitle::create(CProcess* parent, CScn* scene, ITitleMenu* action) {
     if (sInstance != nullptr) {
         return nullptr;
@@ -89,7 +81,6 @@ CMenuTitle* CMenuTitle::create(CProcess* parent, CScn* scene, ITitleMenu* action
 void CMenuTitle::stateSetReady() { mState = 1; }
 
 void CMenuTitle::stateOnLoadDone() {
-    // Opening menu: query the +0x60 sub-menu, flag this menu when it opens.
     if (mTitle.isLoadDone()) {
         mState = 0x2;
     }
@@ -111,8 +102,6 @@ void CMenuTitle::statePollPress() {
     CfPadDataLocal* pad =
         (CfPadDataLocal*)cf::CfGameManager::getCfPadData();
 
-    // The activation mask differs between controller types: classic controllers
-    // add the right-stick trigger bits (0x1fe0060f) to the common button bits.
     u32 mask = (cf::CfGameManager::isClassicController(-1) != 0) ? 0x1fe0060fU : 0x1effU;
     if (pad->mPadPressedFlags & mask) {
         mState = 5;
@@ -145,9 +134,6 @@ void CMenuTitle::stateAdvanceProgress() {
 }
 
 void CMenuTitle::stateHandleInput() {
-    // Only accept input while enabled and not locked. The || guard
-    // makes MWCC emit the retail branch-over-branch on the last disjunct
-    // (beq exit / beq body / b exit).
     if (mInputEnable == 0 || mInputLock != 0) {
         return;
     }
@@ -156,10 +142,7 @@ void CMenuTitle::stateHandleInput() {
         CfPadDataLocal* pad =
             (CfPadDataLocal*)cf::CfGameManager::getCfPadData();
 
-        // Direction/stick trigger bits differ between controller types; retail
-        // re-runs the whole extraction block per branch (both flag words reloaded).
-        // 0x10008 = bit16|bit3 exceeds the andi immediate, so MWCC masks it via
-        // rlwinm+rlwimi; !!booleanization lowers to the neg/or/shift sequence.
+        // The bit positions differ between Classic Controller and Wiimote/Nunchuk.
         u32 turbo;
         u32 pressed;
         u32 trigger1;

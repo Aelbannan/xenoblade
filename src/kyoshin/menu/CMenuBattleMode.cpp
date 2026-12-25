@@ -20,28 +20,11 @@
 #include <nw4r/lyt.h>
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
-// Imports used by this unit (data/globals referenced at their retail names).
-// Secondary-mode flags bitfield (bit 21 = 0x200000 gated in Move/cbRenderBefore).
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/CUICfManager.hpp"
-// sdata2 animation frame constants.
-// Shared battle ARC resource accessor -- retail calls the unmangled name.
-
-
-// CLEANUP: renamed all unk fields to descriptive names (see header).
 
 CMenuBattleMode::~CMenuBattleMode() {}
 
-/**
- * Initialises the battle mode layout.
- *
- * Allocates a 0xd00-byte MEM2 region via mLayoutMem, then builds the primary
- * layout (mLayout) and two animation layers (mAnimDefault, mAnimLabel) from the
- * shared battle ARC resource at string offsets 0x10, 0x29, 0x45 respectively.
- * mAnimLabel is disabled at init; mAnimDefault is enabled and its frame set to
- * the initial value. Registers this object as an IScnRender render callback at
- * layer 7 on the owning scene.
- */
 void CMenuBattleMode::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     mLayoutMem.createRegion(handle, 0xd00, "CMenuBattleMode", 0);
@@ -83,7 +66,6 @@ void CMenuBattleMode::Term() {
 
 void CMenuBattleMode::Move() {
     CTaskGame::getInstance();
-    // Gate: skip when the task is busy or the global mode bit (0x200000) is set.
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0) {
@@ -151,7 +133,6 @@ void CMenuBattleMode::Move() {
 
 void CMenuBattleMode::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    // Gate: skip when the task is busy or the global mode bit (0x200000) is set.
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0) {

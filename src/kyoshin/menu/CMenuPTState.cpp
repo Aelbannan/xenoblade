@@ -1,6 +1,3 @@
-// kyoshin/menu/CMenuPTState -- PT (party-state) menu TU.
-// CMenuPTState is an IUICf task (IScnRender at +0x58). Its singleton factory is
-// CMenuPTState::create (retail `__ct__CMenuPTState`).
 
 #include <types.h>
 #include "kyoshin/CBgTex.hpp"
@@ -17,8 +14,8 @@
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
-#include "kyoshin/cf/object/CAIAction.hpp"   // battle-list helpers (getObjectAt / isBattleStatusActive)
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/cf/object/CAIAction.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
@@ -26,15 +23,8 @@
 #include "kyoshin/CUIBattleManager.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-
-// Member dtors (~CPartyStateWin, ~CBgTex) and the CProcess base dtor are
-// compiler-generated here, matching retail's guard structure.
 CMenuPTState::~CMenuPTState() {}
 
-// Party-menu state initialization: rebuild the background texture and the
-// party-state window on the stack, copy them member-by-member into the
-// persistent fields (region layout per CMenuPTWinCopyView), then register
-// the IScnRender sub-object as a render callback at priority 0xd.
 void CMenuPTState::Init() {
     cf::CfGameManager::setPresentationFlag(true);
     cf::CfGameManager::suspendNpcs();
@@ -62,8 +52,6 @@ void CMenuPTState::Term() {
 // edge while the window is settling, then advance the 4-state phase byte.
 void CMenuPTState::Move() {
     CTaskGame::getInstance();
-    // OR-combined guard: retail emits bne-exit for the first disjunct and a
-    // beq-body / b-exit pair for the second (same shape as cbRenderBefore).
     if (CTaskGame::isFlag01Set() != 0 || (gmPauseFlags & 0x200000) != 0) {
         return;
     }
@@ -72,7 +60,6 @@ void CMenuPTState::Move() {
             if (mPartyStateWin.QueryMenuClose() == 0) {
                 CPad* pad = cf::CfGameManager::getCurrentPad();
                 int accept;
-                // Retail extracts single bits via rotate-left forms.
                 if (cf::CfGameManager::isClassicController(-1) != 0) {
                     accept = (pad->mPressedButtonFlags >> 23) & 1;
                 } else {
@@ -106,7 +93,6 @@ void CMenuPTState::Move() {
             }
             break;
         case MENU_PT_PHASE_DONE:
-            // System window opened over us: flag completion on the owner.
             if (CUIBattleManager::isReady() != 0) {
                 mRemoveRequest = 1;
             }
@@ -120,8 +106,6 @@ void CMenuPTState::Move() {
 }
 
 void CMenuPTState::cbRenderBefore(CScn*) {
-    // OR-combined guard: MWCC emits the retail beq-body/b-exit pair for the
-    // second disjunct (MWCC_CASES "OR-combined guard" pattern).
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() != 0 || (gmPauseFlags & (1u << 21)) != 0) {
         return;
@@ -134,14 +118,9 @@ void CMenuPTState::cbRenderBefore(CScn*) {
     SetWideLocAdjust(&drawInfo);
     mBgTex.draw(&drawInfo);
 }
-// Constructor: builds the IUICf base, the IScnRender subobject, and the members.
-// Retail has no separate constructor function: the allocating factory inlines it.
 inline CMenuPTState::CMenuPTState(CScn* scene)
     : mScene(scene), mBgTex(0), mPartyStateWin(0, 0), mPhase(MENU_PT_PHASE_OPEN) {}
 
-// create: singleton factory (retail `__ct__CMenuPTState`). Fails if the singleton
-// already exists; otherwise allocates + constructs, publishes it, and registers it
-// under `parent`.
 CMenuPTState* CMenuPTState::sInstance;
 
 CMenuPTState* CMenuPTState::create(CProcess* parent, CScn* scene) {

@@ -67,7 +67,7 @@ void CMCCrystalData::collectByTarget(u8 target) {
         }
         i++;
     }
-    // Page count = ceil(filled count / 30), rounded by hand.
+    // Pages of 30, rounded up.
     f32 v = count;
     v = v / 30.0f;
     int t = v;
@@ -154,7 +154,6 @@ char* CMCCrystalData::getItemName(int v) {
     return 0;
 }
 
-// Swap the 4-byte payload (s16 + u8) of two crystal-data entries.
 void CMCCrystalData::swapEntry(CMCCrystalDataEntry* a, CMCCrystalDataEntry* b) {
     short b_lo;
     bool b_hi;
@@ -195,7 +194,7 @@ void CMCCrystalData::sortIdOrder() {
             BdatGetItemId(a);
             a = o1->IsKind9State2();
             b = o2->IsKind9State2();
-            // A non-zero boxed getter zeroes that side's key.
+            // Cylinders come first.
             if ((u16)o1->getImpl()->isCylinder(o1) != 0) {
                 a = 0;
             }
@@ -208,8 +207,7 @@ void CMCCrystalData::sortIdOrder() {
                     swapped = 1;
                 }
             } else {
-                // Both keys zero: fall back to the entry flag byte's bits
-                // 2..7 (shift+mask folds to one rlwinm).
+                // Cylinders are ordered by element.
                                 if (o1->mAttr.mAtr > o2->mAttr.mAtr) {
                     swapEntry(pa, pb);
                     swapped = 1;
@@ -288,9 +286,6 @@ CMCCrystalBox::CMCCrystalBox(u8 parentType)
 CMCCrystalBox::~CMCCrystalBox() {}
 
 void CMCCrystalBox::initCrystalBoxResources() {
-    // Resource archives: sort menu (+0x24), crystal info (+0x28), common
-    // (+0x2C). The first two use the heap handle, the third the common-archive
-    // file after KyoshinHeap::getMenuBdatBuffer's handle setup.
     mFileHandle0 = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM1(), "menu/jp/McCrystalBox.arc", this, 0, 0);
     mFileHandle1 = CDeviceFile::readFile(
@@ -304,8 +299,6 @@ void CMCCrystalBox::initCrystalBoxResources() {
     mScrollBar = CScrollBar(0);
     sysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
 
-    // Read the sub-object layout archives and drive the syswin through its
-    // slot-0x88 virtual, then reset the shared BDAT cursor and notify.
     sortMenu.Init();
     crystalInfo.LoadLayouts();
     mScrollBar.loadLayoutArc();
@@ -334,8 +327,6 @@ void CMCCrystalBox::updateCrystalBoxState() {
     case STATE_PAIR_CLOSE_INFO: stepPairCloseInfo(); break;
     case STATE_PAIR_CLOSE: stepPairClose(); break;
     }
-    // Refresh tail: run the layout virtual at slot 0x38, then update every
-    // placed sub-object.
     mLayout->Animate(0);
     sortMenu.Move();
     crystalInfo.StepState();
@@ -387,7 +378,6 @@ void CMCCrystalBox::teardownCrystalBox() {
         mMemRegion2.deleteRegion();
         sortMenu.Term();
         crystalInfo.Teardown();
-        // Deactivate each placed cursor sub-object via its slot-0x0C virtual.
         mCur07.cleanup();
         mCur09.cleanup();
         mCur18A.cleanup();
@@ -495,7 +485,7 @@ void CMCCrystalBox::stepCrystalBoxCursorPrev() {
     if (gridActive != 0) {
         gridCursorRow--;
         if (gridCursorRow >= 0) {
-            // still inside the row block
+            // The cursor stays in the skill list.
         } else {
             gridCursorRow = 0;
             gridCursorCol--;
@@ -528,7 +518,7 @@ void CMCCrystalBox::stepCrystalBoxCursorPrev() {
              (mSelTable.mCount >= 2 && data.allFlagsSet()))) {
             return;
         }
-        // Step the item cursor down, wrapping -3 back to 2.
+        // The rows go from -2 (sort button) over -1 (rank tabs) to 2.
         cursorRow--;
         if (cursorRow < -2) {
             cursorRow = 2;
@@ -573,7 +563,6 @@ void CMCCrystalBox::stepCrystalBoxCursorNext() {
         mScrollBar.PlaceThumb(gridCursorCol);
         playUISound(1);
     } else if (sortMenuOpen != 0) {
-        // Sort sub-menu active: scroll down one entry and move the cursor.
         sortMenu.CursorDown();
         nw4r::math::VEC3 pos = sortMenu.GetCursorPos();
         mCur18A.setRootPaneTranslate(&pos);
@@ -585,7 +574,6 @@ void CMCCrystalBox::stepCrystalBoxCursorNext() {
              (mSelTable.mCount >= 2 && data.allFlagsSet()))) {
             return;
         }
-        // Step the item cursor (s8 cursorRow), wrapping at 2.
         cursorRow++;
         if (cursorRow > 2) {
             cursorRow = -2;
@@ -625,16 +613,13 @@ void CMCCrystalBox::stepCrystalBoxPageBack() {
         mScrollBar.PlaceThumb(gridCursorCol);
         playUISound(1);
     } else if (sortMenuOpen != 0) {
-        // Sort sub-menu active: page up one page and move the cursor.
         sortMenu.PageUp();
         nw4r::math::VEC3 pos = sortMenu.GetCursorPos();
         mCur18A.setRootPaneTranslate(&pos);
         playUISound(1);
     } else {
         if (pairSelectOpen != 0) {
-            // Window-kind path: pairStep 0 decrements the -0x2D4 byte, pairStep
-            // 1 (with enough room) decrements -0x2D5 and re-syncs them, then
-            // enters state 11 and plays back animation 12.
+            // Choosing the two characters; the partner is never the main member.
             if (pairStep == 2) return;
             u8 g = getPartyCount();
             if (pairStep == 0) {
@@ -662,9 +647,7 @@ void CMCCrystalBox::stepCrystalBoxPageBack() {
                 playUISound(1);
             }
         } else {
-            // Item cursor path: skip the -2 sentinel; at -1 the countdown
-            // reloads the whole list (no sound), otherwise -0x2CC counts
-            // down to 9.
+            // On the rank tabs the rank changes, on a crystal the column.
             if (cursorRow == -2) return;
             if (cursorRow == -1) {
                 prevRankTab();
@@ -714,16 +697,13 @@ void CMCCrystalBox::pageCrystalBoxCursorFwd() {
         mScrollBar.PlaceThumb(gridCursorCol);
         playUISound(1);
     } else if (sortMenuOpen != 0) {
-        // Sort sub-menu active: page down one page and move the cursor.
         sortMenu.PageDown();
         nw4r::math::VEC3 pos = sortMenu.GetCursorPos();
         mCur18A.setRootPaneTranslate(&pos);
         playUISound(1);
     } else {
         if (pairSelectOpen != 0) {
-            // Window-kind path: pairStep 0 increments -0x2D4 (wrapping at g);
-            // pairStep 1 increments -0x2D5 (also wrapping) and re-syncs the
-            // pair when equal, then enters state 11 and plays animation 12.
+            // Choosing the two characters; the partner is never the main member.
             if (pairStep == 2) return;
             u8 g = getPartyCount();
             if (pairStep == 0) {
@@ -751,8 +731,6 @@ void CMCCrystalBox::pageCrystalBoxCursorFwd() {
                 playUISound(1);
             }
         } else {
-            // Item cursor path: at -1 reload the list, otherwise -0x2CC
-            // counts up and wraps at 10.
             if (cursorRow == -2) return;
             if (cursorRow == -1) {
                 nextRankTab();
@@ -943,7 +921,7 @@ CItemData* CMCCrystalSelTable::getSelectEntry() {
 }
 
 void CMCCrystalSelTable::release() {
-    // Unclaim the item placed by the last step and drop the step.
+    // Take the crystal that was placed last out of its slot.
     if (mCount == 0) return;
 
     if (mItems[mOrder[mTop - 1]] == 0) return;
@@ -951,8 +929,6 @@ void CMCCrystalSelTable::release() {
     mItems[mOrder[mTop - 1]] = 0;
     u8 cnt = mCount;
     mCount = cnt - 1;
-    // Clear the last placement slot, then pop the step: the post-decrement
-    // supplies the pre-drop index to the array store.
     mOrder[mTop--] = -1;
     buildIdList();
 }
@@ -1178,7 +1154,6 @@ void CMCCrystalBox::nextRankTab() {
     if (sortMenuOpen != 0) return;
     if (pairSelectOpen != 0) return;
 
-    // Countdown timer at +0x14F2 increments; when it exceeds +0x14F1 it wraps to 0.
     rankTab++;
     if (rankTab >= rankTabCount) {
         rankTab = 0;
@@ -1193,7 +1168,6 @@ void CMCCrystalBox::prevRankTab() {
     if (sortMenuOpen != 0) return;
     if (pairSelectOpen != 0) return;
 
-    // Countdown timer at +0x14F2; when it wraps sub-range, reload from +0x14F1.
     rankTab--;
     if (rankTab < 0) {
         rankTab = rankTabCount - 1;
@@ -1244,7 +1218,7 @@ void CMCCrystalBox::showSkillHelp() {
 
     if (mSelTable.mCount == 0) {
         if (sysWin.isOpened() != 0) {
-            // Window already open: keep it alive while the crystal animates.
+            // Close the open message first.
             if (gridActive == 0) return;
             if (sysWin.isIdle() == 0) return;
             sysWin.advancePhase3();
@@ -1252,7 +1226,7 @@ void CMCCrystalBox::showSkillHelp() {
             mCur18B.SetVisible(1);
             return;
         }
-        // No window: only open it when a crystal exists at the current slot.
+        // Nothing under the cursor.
         if (data.getItemObject(
                           (cursorCol + cursorRow * 10)) == 0) {
             playUISound(5);
@@ -1262,7 +1236,6 @@ void CMCCrystalBox::showSkillHelp() {
 
     if (gridActive != 0) {
         if (sysWin.isOpened() != 0) {
-            // Window already open: keep it alive while the crystal animates.
             if (sysWin.isIdle() == 0) return;
             sysWin.advancePhase3();
             if (gridActive == 0) return;
@@ -1283,7 +1256,7 @@ void CMCCrystalBox::showSkillHelp() {
         return;
     }
 
-    // First open: mark active and refresh the list.
+    // Into the skill list.
     if (sysWin.isOpened() != 0) return;
     gridActive = 1;
     gridCursorRow = 0;
@@ -1428,7 +1401,7 @@ void CMCCrystalBox::setBoxSlotBase(u16 id, CItemData* item, u8 i) {
         CItemImpl* inst = it->getImpl();
         if ((u16)inst->isCylinder(it) == 0) {
             if (it->IsKind9State2() != 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource('timg', MakeTplNameSysFile(0x155), 0));
+                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(0x155), 0));
             } else {
                 const char* m = 0;
                 switch (it->mAttr.mAtr) {
@@ -1440,9 +1413,9 @@ void CMCCrystalBox::setBoxSlotBase(u16 id, CItemData* item, u8 i) {
                 case 9: m = MakeTplNameSysFile(0x149); break;
                 }
                 if (m != 0) {
-                    tex = static_cast<TPLPalette*>(mArcAcc1->GetResource('timg', m, 0));
+                    tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
                 } else {
-                    tex = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', "mf00_com00_dmy.tpl", 0));
+                    tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
                 }
             }
         } else {
@@ -1456,24 +1429,24 @@ void CMCCrystalBox::setBoxSlotBase(u16 id, CItemData* item, u8 i) {
             case 9: m = MakeTplNameSysFile(0x149); break;
             }
             if (m != 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource('timg', m, 0));
+                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
             } else {
-                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             }
         }
     }
     if (tex == 0) {
         if (id != 0) {
-            tex = static_cast<TPLPalette*>(mArcAcc1->GetResource('timg',
+            tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData,
                                                        "icon_base",
                                                        id)),
                           0));
             if (tex == 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             }
         } else {
-            tex = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', "mf00_com00_dmy.tpl", 0));
+            tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
         }
     }
     if (tex != 0) {
@@ -1490,7 +1463,7 @@ void CMCCrystalBox::setPlacedSlotBase(u16 id, CItemData* item, u8 i) {
         CItemImpl* inst = it->getImpl();
         if ((u16)inst->isCylinder(it) == 0) {
             if (it->IsKind9State2() != 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource('timg', MakeTplNameSysFile(0x155), 0));
+                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(0x155), 0));
             } else {
                 const char* m = 0;
                 switch (it->mAttr.mAtr) {
@@ -1502,9 +1475,9 @@ void CMCCrystalBox::setPlacedSlotBase(u16 id, CItemData* item, u8 i) {
                 case 9: m = MakeTplNameSysFile(0x149); break;
                 }
                 if (m != 0) {
-                    tex = static_cast<TPLPalette*>(mArcAcc1->GetResource('timg', m, 0));
+                    tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
                 } else {
-                    tex = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', "mf00_com00_dmy.tpl", 0));
+                    tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
                 }
             }
         } else {
@@ -1518,24 +1491,24 @@ void CMCCrystalBox::setPlacedSlotBase(u16 id, CItemData* item, u8 i) {
             case 9: m = MakeTplNameSysFile(0x149); break;
             }
             if (m != 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource('timg', m, 0));
+                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
             } else {
-                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             }
         }
     }
     if (tex == 0) {
         if (id != 0) {
-            tex = static_cast<TPLPalette*>(mArcAcc1->GetResource('timg',
+            tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData,
                                                        "icon_base",
                                                        id)),
                           0));
             if (tex == 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             }
         } else {
-            tex = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', "mf00_com00_dmy.tpl", 0));
+            tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
         }
     }
     if (tex != 0) {
@@ -1563,9 +1536,9 @@ void CMCCrystalBox::setBoxSlotIcon(u16 id, CItemData* item, u8 i) {
                 case 5: m = MakeTplNameSysFile(0x18d); break;
                 }
                 if (m != 0) {
-                    tex = static_cast<TPLPalette*>(mArcAcc1->GetResource('timg', m, 0));
+                    tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
                 } else {
-                    tex = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', "mf00_com00_dmy.tpl", 0));
+                    tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
                 }
             }
         } else {
@@ -1579,24 +1552,24 @@ void CMCCrystalBox::setBoxSlotIcon(u16 id, CItemData* item, u8 i) {
             case 5: m = MakeTplNameSysFile(0x198); break;
             }
             if (m != 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource('timg', m, 0));
+                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
             } else {
-                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             }
         }
     }
     if (tex == 0) {
         if (id != 0) {
-            tex = static_cast<TPLPalette*>(mArcAcc1->GetResource('timg',
+            tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData,
                                                        "icon",
                                                        id)),
                           0));
             if (tex == 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             }
         } else {
-            tex = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', "mf00_com00_dmy.tpl", 0));
+            tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
         }
     }
     if (tex != 0) {
@@ -1634,9 +1607,9 @@ void CMCCrystalBox::setPlacedSlotIcon(u16 id, CItemData* item, u8 i) {
                 case 5: m = MakeTplNameSysFile(0x18d); break;
                 }
                 if (m != 0) {
-                    tex = static_cast<TPLPalette*>(mArcAcc1->GetResource('timg', m, 0));
+                    tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
                 } else {
-                    tex = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', "mf00_com00_dmy.tpl", 0));
+                    tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
                 }
             }
         } else {
@@ -1650,24 +1623,24 @@ void CMCCrystalBox::setPlacedSlotIcon(u16 id, CItemData* item, u8 i) {
             case 5: m = MakeTplNameSysFile(0x198); break;
             }
             if (m != 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource('timg', m, 0));
+                tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, m, 0));
             } else {
-                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             }
         }
     }
     if (tex == 0) {
         if (id != 0) {
-            tex = static_cast<TPLPalette*>(mArcAcc1->GetResource('timg',
+            tex = static_cast<TPLPalette*>(mArcAcc1->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                           MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData,
                                                        "icon",
                                                        id)),
                           0));
             if (tex == 0) {
-                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             }
         } else {
-            tex = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', "mf00_com00_dmy.tpl", 0));
+            tex = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
         }
     }
     if (tex != 0) {
@@ -1706,7 +1679,6 @@ void CMCCrystalBox::updateBoxSlots() {
     char buf[0x20];
     char buf2[0x20];
     if (active > 1) {
-        // Row-count header pane plus the ten per-row number panes.
         mLayout->GetRootPane()->FindPaneByName(
                           "nul_pg", 1)->SetVisible(true);
         for (u8 n = 0; n < 10; n++) {
@@ -1735,9 +1707,7 @@ void CMCCrystalBox::updateBoxSlots() {
         sprintf(buf2, "pic_off%02d", i + 1);
         mLayout->GetRootPane()->FindPaneByName(
                           buf2, 1)->SetVisible(d->getFlag(i));
-        // Grey out slots whose crystal is not among the currently held page
-        // slots (field_14AA); the second state call returning 0 means the
-        // slot is empty this page.
+        // Mark the crystals that share a skill with a placed one.
         bool found = false;
         if (!d->getFlag(i)) {
             for (u8 k = 0; k < mSelTable.mIdCount; k++) {
@@ -1798,7 +1768,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
         mCur18B.SetVisible(0);
         if (pairSelectOpen == 0) {
             if (cursorRow == -2) {
-                // sort-menu path: page label + the two panes into +0xCC.
+                // On the sort button.
                 sprintf(craftName, "nul_button");
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(craftName, 1);
                 nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
@@ -1806,7 +1776,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
                 mCur16.SetVisible(1);
                 mCur07.SetVisible(0);
             } else if (cursorRow == -1) {
-                // countdown path: ticker + 1 into +0x6C.
+                // On a rank tab.
                 sprintf(tabName, "pic_cat%02d", rankTab + 1);
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(tabName, 1);
                 nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
@@ -1814,7 +1784,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
                 mCur07.SetVisible(1);
                 mCur16.SetVisible(0);
             } else {
-                // normal path: the current crystal index + 1 into +0x6C.
+                // On a crystal.
                 sprintf(slotName, "pic_icon%02d",
                         cursorCol + cursorRow * 10 + 1);
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(slotName, 1);
@@ -1825,7 +1795,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
             }
         } else {
             if (pairStep < 2) {
-                // window-kind counter path: scale the quad by the pane float.
+                // On one of the two characters.
                 sprintf(faceName, "nul_pcface%02d", pairStep + 1);
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(faceName, 1);
                 nw4r::math::VEC3 buf44 = AccumPaneWorldPos(paneA);
@@ -1840,7 +1810,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
                 }
                 mCur11.ShowTwoPanes(selectable);
             } else {
-                // window-kind done path: +0xCC cursor.
+                // On the start button.
                 sprintf(startName, "txt_button01");
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(startName, 1);
                 nw4r::math::VEC3 buf38 = AccumPaneWorldPos(paneA);
@@ -1993,8 +1963,6 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
     gridCount = n;
 }
 
-// CMCCrystalBox holds a nw4r::lyt::Layout* at +0x38 (== mLayout) with the
-// anim transform to play at +0x3C..+0x5F. These play back a bound animation.
 void CMCCrystalBox::playInAnim() {
     mLayout->UnbindAllAnimation();
     mLayout->BindAnimation(mAnimIn);
@@ -2069,7 +2037,7 @@ void CMCCrystalBox::showPairInfo() {
         msg = BdatTouchStringCell("MNU_crystal", "info", v + 18);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_01", msg, 0);
         msg = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", v));
-        TPLPalette* res = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', msg, 0));
+        TPLPalette* res = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg, 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mLayout, "pic_pcface01", res);
         }
@@ -2079,7 +2047,7 @@ void CMCCrystalBox::showPairInfo() {
                       "", 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_02",
                       "", 0);
-        TPLPalette* res2 = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', "mf00_com00_dmy.tpl", 0));
+        TPLPalette* res2 = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
         if (res2 != 0) {
             PaneSetTexPaletteByName(mLayout, "pic_pcface02", res2);
         }
@@ -2096,7 +2064,7 @@ void CMCCrystalBox::showPairInfo() {
         msg = BdatTouchStringCell("MNU_crystal", "info", row + 0x42);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_02", msg, 0);
         msg = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", v));
-        TPLPalette* res = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', msg, 0));
+        TPLPalette* res = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg, 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mLayout, "pic_pcface02", res);
         }
@@ -2105,7 +2073,7 @@ void CMCCrystalBox::showPairInfo() {
         u16 id = LookupRelateValue(charA, charB);
         setLayoutTextBoxNumber(mLayout,
                                                 "txt_kizuna01", id);
-        // Rank message thresholds (1000/2000/3000/5000/10001).
+        // Line and icon for the affinity of the two characters. 10001 and more has none.
         const char* s = 0;
         if (id < 0xBB8) {
             if (id < 0x7D0) {
@@ -2124,11 +2092,10 @@ void CMCCrystalBox::showPairInfo() {
                 s = "mf40_kiz_pclin_a.tpl";
             }
         }
-        TPLPalette* res2 = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', s, 0));
+        TPLPalette* res2 = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s, 0));
         if (res2 != 0) {
             PaneSetTexPaletteByName(mLayout, "pic_kizline", res2);
         }
-        // Second rank message set with the complementary thresholds.
         const char* s2 = 0;
         if (id < 0xBB8) {
             if (id < 0x7D0) {
@@ -2147,7 +2114,7 @@ void CMCCrystalBox::showPairInfo() {
                 s2 = "mf40_kiz_pcicon_a00.tpl";
             }
         }
-        TPLPalette* res3 = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', s2, 0));
+        TPLPalette* res3 = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s2, 0));
         if (res3 != 0) {
             PaneSetTexPaletteByName(mLayout, "pic_kizuna01", res3);
         }
@@ -2262,12 +2229,10 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         bindLayoutAnimTransform(mLayout, &mAnimPartnerOut, mArcAcc0, "mf10_cry01_box00_frd_out.brlan");
         bindLayoutAnimTransform(mLayout, &mAnimOut, mArcAcc0, "mf10_cry01_box00_out.brlan");
 
-        // Bind the shared font into the layout's root pane.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
         nw4r::ut::Font* font = fontObj->getFont();
         ApplyFontToTxtPanes(rootPane, font);
-        // Row/column count labels from the two shared counters.
         nw4r::ut::PackedFont* font60 = CUICfManager::getBattleFont01();
         if (font60 != 0) {
             setLayoutTextBoxFont(
@@ -2296,7 +2261,6 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         playInAnim();
         mLayout->Animate(0);
 
-        // Static labels for the window-kind counter rows.
         LayoutSetTextBoxFmtValue(mLayout, "txt_button00",
                       BdatTouchStringCell("MNU_crystal", "info", 2), 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_button01",
@@ -2312,15 +2276,14 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         LayoutSetTextBoxFmtValue(mLayout, "txt_soat01",
                       "", 0);
 
-        // Window title: pick the message by game-manager flag, resolve the
-        // timg texture and publish it onto the pane.
+        // Button picture of the controller in use.
         const char* msgName = cf::CfGameManager::isClassicController(-1)
                                   ? "fileID_2"
                                   : "fileID_1";
         u16 id = BdatGetU16ByTableKey("MNU_kyeassign", msgName, 0x49);
         char* msg = MakeTplNameSysFile(id);
         TPLPalette* res = static_cast<TPLPalette*>((CUICfManager::getArcResourceAccessor())
-                        ->GetResource('timg', msg, 0));
+                        ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg, 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mLayout,
                           "pic_soatbtn", res);
@@ -2364,7 +2327,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
 
         char* msg2 = MakeTplNameSysFile(
             BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", v));
-        TPLPalette* res2 = static_cast<TPLPalette*>(mArcAcc0->GetResource('timg', msg2, 0));
+        TPLPalette* res2 = static_cast<TPLPalette*>(mArcAcc0->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg2, 0));
         if (res2 != 0) {
             PaneSetTexPaletteByName(mLayout,
                           "pic_pcface01", res2);
@@ -2374,15 +2337,12 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
             mLayout->GetRootPane()->FindPaneByName("pic_pghole10", 1);
         sizePaneTranslate = sizePane->GetTranslate();
 
-        // Re-init all six cursor sub-objects from temps (accessor or the
-        // shared resource manager), then poke each member's slot-0x08 virtual.
         mCur07 = CCur07(mArcAcc0);
         mCur07.initLayout();
 
         mCur09 = CCur09(mArcAcc0);
         mCur09.initLayout();
 
-        // Two direction vectors for the +0x84 cursor.s quad.
         mCur09.SetTwoPanes(
             nw4r::math::VEC3(370.0f, -57.0f, 0.0f),
             nw4r::math::VEC3(-58.0f, -57.0f, 0.0f));

@@ -16,26 +16,7 @@
 class CScn;
 class CProcess;
 
-/*
- * Select-shop menu screen object.
- *
- * Real MI class, from the retail composite vtable __vt__15CMenuSelectShop
- * (0x80532550): IUIWindow at +0x00 (0x6C), IWorkEvent at +0x6C and
- * IScnRender at +0x70; the +0x24 / +0xAC sub-vtables and the base list are
- * the compiler's own output.
- *
- *   0x00  IUIWindow base (CTTask<IUIWindow> Move/Draw ptmf hooks at +0x3C/+0x48)
- *   0x6C  IWorkEvent base
- *   0x70  IScnRender base (render-callback subobject)
- *   0x74  CScn* owning scene
- *   0x78  CLayoutRegion memory region
- *   0x88  CSelShopWin shop window widget
- *   0xB0  CCur18 cursor (0x18 bytes)
- *   0xC8  u8 mState
- *   0xCC  u32 mSelIndex (selection index fed to CSelShopWin::getPanePos)
- *   0xD0  u32 mShopListId (ctor arg 3; forwarded to the shop-buy menu on confirm)
- * retail sizeof = 0xD4 (what CMenuSelectShop::create allocates).
- */
+// The first window of a shop: buy or sell.
 class CMenuSelectShop : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CMenuSelectShop(CScn* scene, u32 id);
@@ -50,8 +31,7 @@ public:
     static CMenuSelectShop* getInstance();
     static CMenuSelectShop* sInstance;
 
-    // name-guess: mState dispatch helpers called by Move() (memberized from
-    // the ShopSel_State* free helpers).
+    // name-guess: the steps of Move.
     void State0Show();
     void State1Cursor();
     void State2Input();
@@ -63,7 +43,7 @@ public:
     u8  mState;                     // 0xC8
     u8  mPadC9[3];                  // 0xC9-0xCB
     u32 mSelIndex;                  // 0xCC
-    u32 mShopListId;              // 0xD0 shop-list id (ctor arg 3; passed to CUICfManager::queueShopBuyMenu)
+    u32 mShopListId;              // 0xD0 id of the shop
 
     enum State {
         SHOP_SELECT_STATE_SHOW = 0,
@@ -74,9 +54,6 @@ public:
     };
 };
 
-// Singleton factory (called from CUIWindowManager).
-
 // Select-shop singleton pointer (.sbss) cleared by Term.
 
-// Global data imports (MWCC does not mangle global-scope data names).
 #include "kyoshin/cf/CfGameManagerData.hpp"

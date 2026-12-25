@@ -1,9 +1,3 @@
-// kyoshin/menu/CMenuSelectShop - select-shop menu screen.
-//
-// Real MI class (IUIWindow + IWorkEvent + IScnRender, see the header): the
-// composite vtable __vt__15CMenuSelectShop, its 0x40 base list, the weak RTTI
-// record and the "CMenuSelectShop" type-name string are all compiler output,
-// matching retail's .data 0x100 / .rodata 0x20 / .sdata 8 byte for byte.
 
 #include <types.h>
 #include "kyoshin/CTaskGame.hpp"
@@ -26,11 +20,6 @@
 #include "kyoshin/menu/CMenuShopSell.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-// ---------------------------------------------------------------------------
-// CMenuSelectShop ctor (us-8018b39c)
-// The -O4,s unit gives retail's `stmw r28,16(sp)` and keeps the ctor out of
-// line (retail 0x8018b39c; the factory is a 0x7C `bl __ct__...`).
-// ---------------------------------------------------------------------------
 CMenuSelectShop::CMenuSelectShop(CScn* scene, u32 id)
     : mScene(scene), mMemRegion(), mSelShop(), mCursor(0) {
     mState = SHOP_SELECT_STATE_SHOW;
@@ -38,33 +27,14 @@ CMenuSelectShop::CMenuSelectShop(CScn* scene, u32 id)
     mShopListId = id;
 }
 
-// ---------------------------------------------------------------------------
-// CMenuSelectShop::~CMenuSelectShop()  (us-8018b48c)
-// Complete-object dtor with delete flag. Subobjects are destroyed in reverse
-// construction order: CCur18@0xB0, CSelShopWin@0x88, CLayoutRegion@0x78,
-// then the IUIWindow base. The nested flag dispatch selects operator delete.
-// ---------------------------------------------------------------------------
 CMenuSelectShop::~CMenuSelectShop() {}
 
-// ---------------------------------------------------------------------------
-// CMenuSelectShop::Init  (us-8018b504)
-// Create the memory region, then build the shop window + cursor on the stack,
-// copy them into their payload slots (skipping each zero-relative vtable),
-// destroy the temporaries and register the render callback.
-// ---------------------------------------------------------------------------
 void CMenuSelectShop::Init() {
     mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x2000,
                             "CMenuSelectShop", 0);
 
-    // RAII scratch-region guard, destroyed at the end of this scope (retail
-    // stack slot sp+0x8).
     CLayoutRegionScope region(&mMemRegion);
 
-    // Rebuild the embedded shop window: construct a temp at sp+0x28, copy its
-    // payload (all non-vtable fields), destroy the temp, then start loading
-    // the window resources. The temp pointers are derived after the ctor so
-    // MWCC folds the accesses to r1-relative addressing (CSysWinSave::Init
-    // shape) instead of holding a callee-saved base register.
     {
         CSelShopWin tempShop;
         mSelShop.mMemRegion = tempShop.mMemRegion;
@@ -80,7 +50,6 @@ void CMenuSelectShop::Init() {
 
     mSelShop.loadShopWinArc();
 
-    // Same pattern for the CCur18 cursor (payload +0x4..+0x15, slot sp+0x10).
     mCursor = CCur18(CUICfManager::getArcResourceAccessor());
 
     mCursor.initLayout();
@@ -92,13 +61,6 @@ void CMenuSelectShop::Init() {
     mMemRegion.validateHeap();
 }
 
-// ---------------------------------------------------------------------------
-// CMenuSelectShop::Term()  (us-8018b670)
-// Wait for draw-done, detach the render callback from the owning scene, tear
-// down the shop window, run the CCur18 cursor update virtual, release the
-// memory region and clear the singleton global. The `if (this)` prepending on
-// the render-cb arg reproduces the retail `mr / beq / addi r4,+0x70` idiom.
-// ---------------------------------------------------------------------------
 void CMenuSelectShop::Term() {
     CDeviceVI::waitForDrawDone();
 
@@ -110,15 +72,7 @@ void CMenuSelectShop::Term() {
     sInstance = nullptr;
 }
 
-// ---------------------------------------------------------------------------
-// CMenuSelectShop::Move  (us-8018b6e0)
-// Gate prefix (CTaskGame busy / global bit21 / scene-active / shop windows
-// open), then dispatch on mState and update the shop window + cursor.
-// ---------------------------------------------------------------------------
 void CMenuSelectShop::Move() {
-    // Single short-circuit OR per gate pair so MWCC emits the retail branch
-    // shapes: first test -> bne exit, bit test -> beq continue / b exit
-    // (CMenuShopBuy::Move / CSystemWindow::Move shape).
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;
@@ -126,7 +80,6 @@ void CMenuSelectShop::Move() {
     if (CMenuShopBuy::isCreated() || CMenuShopSell::isCreated())
         return;
 
-    // Compare-chain switch (retail groups all tests, then the case bodies).
     switch (mState) {
     case SHOP_SELECT_STATE_SHOW:
         State0Show();
@@ -146,11 +99,7 @@ void CMenuSelectShop::Move() {
     mCursor.Update();
 }
 
-// ---------------------------------------------------------------------------
-// CMenuSelectShop::State0Show  (us-8018b7b4)
-// When the shop window has finished loading, start its show animation and flag
-// the menu state.
-// ---------------------------------------------------------------------------
+// Everything has loaded: open.
 void CMenuSelectShop::State0Show() {
     if (mSelShop.isShopWinLoaded() != 0) {
         mSelShop.showShopWin();
@@ -158,12 +107,7 @@ void CMenuSelectShop::State0Show() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// CMenuSelectShop::State1Cursor  (us-8018b7fc)
-// When the shop window animation is running: activate the cursor, resolve the
-// selected item's screen position into a stack VEC3 (CSelShopWin::getPanePos), hand it to
-// the cursor move virtual, and advance the menu state.
-// ---------------------------------------------------------------------------
+// The window is open: the cursor goes to the chosen line.
 void CMenuSelectShop::State1Cursor() {
     if (mSelShop.isShopWinAnimActive() != 0) {
         mCursor.SetVisible(1);
@@ -173,27 +117,12 @@ void CMenuSelectShop::State1Cursor() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// CMenuSelectShop::State2Input  (us-8018b874)
-// Select-shop input state 2 (interactive). Reads the current CfPadData once;
-// which dpad bit positions to test depends on the controller type (retail
-// re-runs the extraction per type). Dispatch order: dir button (turbo & 0x8004)
-// moves the selection LEFT, the cancel button (turbo bits 16|3) moves RIGHT,
-// then dpad OK accepts the selection and the other dpad direction closes the
-// shop. The cancel mask 0x10008 is non-contiguous, so MWCC emits rlwinm(15,15)
-// + rlwimi(28,28); the dpad bits are MSB-relative in retail (extrwi 1,10/1,9
-// and 1,27/1,26), i.e. LSB bits 21/22 and 4/5.
-// ---------------------------------------------------------------------------
+// Input while the window is open.
 void CMenuSelectShop::State2Input() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
     u32 dirButton, cancelButton, okButton, closeButton;
-    // Direct C-ABI call: the retail symbol is the no-arg Fv form but the call
-    // site still loads r3=-1 (the s16 overload's arg). Calling the C-ABI decl
-    // (which takes an int) reproduces the li.
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        // p declared first so the register allocator gives it r0 (retail
-        // lwz r0, 4(r30)); f lands in r5.
         u32 p = pad->mPad.mPressedButtonFlags;
         u32 f = pad->mTurboPressButtonFlags;
         dirButton = (f & 0x8004) != 0;
@@ -226,7 +155,7 @@ void CMenuSelectShop::State2Input() {
         nw4r::math::VEC3 out = mSelShop.getPanePos((u8)mSelIndex);
         mCursor.setRootPaneTranslate(&out);
     } else if (okButton != 0) {
-        // Confirm: act on the selected shop entry (signed compare like retail).
+        // Buy, sell, or leave.
         switch ((s32)mSelIndex) {
         case 0:
             CUICfManager::queueShopBuyMenu(mShopListId);
@@ -250,11 +179,6 @@ void CMenuSelectShop::State2Input() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// CMenuSelectShop::State3Done  (us-8018ba54)
-// When the shop window animation is running, mark the menu state and the field
-// 0x64 busy flag.
-// ---------------------------------------------------------------------------
 void CMenuSelectShop::State3Done() {
     if (mSelShop.isShopWinAnimActive() != 0) {
         mState = SHOP_SELECT_STATE_CLOSED;
@@ -262,12 +186,6 @@ void CMenuSelectShop::State3Done() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// CMenuSelectShop::cbRenderBefore  (us-8018ba9c)
-// Gate prefix (CTaskGame busy / global bit21 / scene-active) then draw the
-// embedded shop window and (when a selection is present) the cursor through a
-// stack DrawInfo.
-// ---------------------------------------------------------------------------
 void CMenuSelectShop::cbRenderBefore(CScn*) {
     // Single short-circuit OR gate pair (CMenuShopBuy / CSystemWindow shape).
     if (CTaskGame::getInstance()->isFlag01Set() ||
@@ -282,12 +200,6 @@ void CMenuSelectShop::cbRenderBefore(CScn*) {
         mCursor.DrawLayout(&drawInfo);
 }
 
-// ---------------------------------------------------------------------------
-// CMenuSelectShop::create  (us-8018bb40)
-// Factory: allocate the CMenuSelectShop singleton from work memory, run its
-// ctor, store it in the .sbss global and register it as a CProcess child of
-// `parent`. Returns 0 when the singleton already exists.
-// ---------------------------------------------------------------------------
 CMenuSelectShop* CMenuSelectShop::create(CProcess* parent, CScn* pScene, u32 id) {
     if (sInstance != nullptr)
         return 0;

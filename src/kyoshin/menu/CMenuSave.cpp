@@ -1,5 +1,4 @@
-// Decomp of kyoshin/menu/CMenuSave.
-// Menu save/load screen process (IUICf task + IScnRender MI).
+// The save and load screen.
 
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuSave.hpp"
@@ -21,27 +20,9 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CBgTexApi.hpp"
 
-// Render-gate mode bitfield (.sbss; bit 21 = realtime event busy).
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfNandManager.hpp"
 
-// Retail-unmangled callee names (US strips mangling for these func_ helpers).
-// isIdle/isLoaded/... are declared int (not u8) so callers compare with
-// cmpwi directly (no byte mask), matching retail.
-
-
-
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-
-
-
-
-
-
-/*
- * Constructor. The widgets are built by the initialiser list; the trailing
- * stores and the presentation flag follow.
- */
 CMenuSave::CMenuSave(CScn* scene, bool arg208, bool arg209, bool arg20A)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mSaveLoad(0, 0) {
     mIsLoad = arg208;
@@ -53,18 +34,8 @@ CMenuSave::CMenuSave(CScn* scene, bool arg208, bool arg209, bool arg20A)
     }
 }
 
-/*
- * Destructor. The compiler destroys mSaveLoad, mTitleAHelp, mBgTex and the
- * IUICf base in reverse order.
- */
 CMenuSave::~CMenuSave() {}
 
-/*
- * Init - (re)initialise the save screen. Resets the CfGameManager init flag
- * and the media when requested, then rebuilds each embedded widget (CBgTex /
- * CTitleAHelp / CSaveLoad) by assignment from a temporary, then registers the render callback on the
- * parent scene (see CMenuKizunaTalkList::Init for the same pattern).
- */
 // MNU_sysmes title row and title-bar help id for the save (mIsLoad == 0)
 // and load variants of this screen.
 enum {
@@ -92,7 +63,6 @@ void CMenuSave::Init() {
     mSaveLoad = CSaveLoad(mIsLoad, mCantCancel);
     mSaveLoad.loadSaveData();
 
-    // Register this screen as a render callback on the parent scene.
     mScene->addRenderCB(this, 0xd, 0);
 }
 
@@ -143,9 +113,6 @@ void CMenuSave::Move() {
     mSaveLoad.update();
 }
 
-// Render the save screen through a stack DrawInfo: gate on the task/busy
-// flags and the scene-active check, then draw background, save-load panel and
-// title/help bar in that order.
 void CMenuSave::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -162,12 +129,6 @@ void CMenuSave::cbRenderBefore(CScn*) {
 
 CMenuSave* CMenuSave::sInstance;
 
-/*
- * Factory: lazily allocate + construct the single save-menu instance and
- * register it as a child of `parent`. Returns the stored instance (or NULL if it
- * already exists). The last three args are forwarded to the constructor, with
- * `parentRef` becoming mScene.
- */
 CMenuSave* CMenuSave::create(CProcess* parent, CScn* scene, bool arg208,
                              bool arg209, bool arg20A) {
     if (sInstance != nullptr) {
@@ -185,8 +146,7 @@ void stub_us_802908bc() {}
 
 u32 CMenuSave::isCreated() { return sInstance != nullptr; }
 
-/* Once the background, title bar and save-load panel are all ready, pull the
- * save-slot data, update the title bar, and play the open sound. */
+// Everything has loaded: open.
 void CMenuSave::openSaveMenu() {
     if (mBgTex.isLoaded() != 0 &&
         mTitleAHelp.isInitialized() != 0 &&
@@ -200,8 +160,7 @@ void CMenuSave::openSaveMenu() {
     }
 }
 
-/* Advance the save menu to phase 2 once the title bar is idle and the
- * save-load panel has finished its intro (writes the state byte at 0x20B). */
+// The menu is open.
 void CMenuSave::advanceSaveMenuPhase() {
     if (mTitleAHelp.isIdle() != 0 &&
         mSaveLoad.getIdle() != 0) {
@@ -209,13 +168,7 @@ void CMenuSave::advanceSaveMenuPhase() {
     }
 }
 
-/*
- * handleSaveMenuInput - save/load panel input handling (state 2). Reads the current
- * cf pad data; depending on the co-op/single-player controller layout,
- * different pressed-button bits map to the same actions. The button tests use
- * the (inverted) == 0 form for the turbo-flag masks, matching retail's
- * subic/subfe bool idiom.
- */
+// Input while the menu is open.
 void CMenuSave::handleSaveMenuInput() {
     if (mSaveLoad.isReady() == 0) {
         return;
@@ -297,8 +250,6 @@ void CMenuSave::handleSaveMenuInput() {
     mTitleAHelp.layoutHelpRow(helpKind);
 }
 
-/* Same idle+advance check as advanceSaveMenuPhase, but advances the phase flag at
- * 0x54 instead of the state byte. */
 void CMenuSave::flagSaveMenuReady() {
     if (mTitleAHelp.isIdle() != 0 &&
         mSaveLoad.getIdle() != 0) {

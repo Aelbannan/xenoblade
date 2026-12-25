@@ -4,8 +4,7 @@
 #include "monolib/lib/CLibCri.hpp"
 #include "monolib/util/FixStr.hpp"
 
-// One menu/BGM voice record (0x5C): the CRI stream handle, the sound name and
-// its volume/fade state. Copying one copies the name through FixStr.
+// One voice of the sound manager: the stream, the name of the sound, its volume and its fade.
 struct SoundEntry {
     void reset() {
         handle = -1;
@@ -30,7 +29,7 @@ struct SoundEntry {
             status = 2;
         }
     }
-    // Retail asks for the volume and drops the answer.
+    // Asks for the volume and drops the answer.
     void touch() {
         if (handle != -1) {
             CLibCri::getInstance();
@@ -50,8 +49,7 @@ struct SoundEntry {
 
 struct SoundPlayParams;
 
-// One menu/BGM sound slot (0xB8): the live voice and the backed-up voice it
-// can be restored from.
+// A sound slot: the voice it plays and the one it can go back to.
 struct SoundSlot {
     void reset() {
         live.reset();
@@ -67,8 +65,7 @@ struct SoundSlot {
     SoundEntry backup;        // 0x5C
 };
 
-// Flag word of the sound manager. Retail clears it in the static initialiser of
-// MenuSnd.cpp, so it has a constructor. The names are guesses.
+// Flags of the sound manager. The names are guesses.
 class MenuSndFlags {
 public:
     // A BGM started by an event is playing: hold the field BGM back.
@@ -88,8 +85,7 @@ extern MenuSndFlags gEventWindowFlags;
 class MenuSndManager;
 extern MenuSndManager* gmSubManager60;
 
-// The 0x39C menu/BGM sound manager CfGameManager allocates into
-// gmSubManager60: five sound slots. Defined in kyoshin/menu/MenuSnd.cpp.
+// The sound manager with its five slots.
 class MenuSndManager {
 public:
     MenuSndManager();

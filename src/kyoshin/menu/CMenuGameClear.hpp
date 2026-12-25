@@ -12,23 +12,7 @@
 class CProcess;
 class CScn;
 
-/*
- * Game-clear menu screen (singleton, built by create()).
- *
- * Layout: the IUICf task base (CTTask<IUICf>, 0x00-0x57), the IScnRender
- * subobject at 0x58, then the members:
- *   0x58  IScnRender subobject (sub-vtable)
- *   0x5C  CScn* mScene (owning scene)
- *   0x60  CLayoutRegion mMemRegion (0x10)
- *   0x70  u8 mState (screen state / jump-table index)
- *   0x71  s8 mAnswer (cursor row, wraps 0..1)
- *   0x74  CSysWin storage (0x3C)
- *   0xB0  CCur18 mCursor (0x18)
- *   0xC8  item-block snapshot (0x12120)
- *   0x121E8  per-character entry headers (14 x 0x18)
- *   0x12338  cf::CtrlObjectParamEquipStats mParams[14] (14 x 0xCC)
- *   size 0x12E60
- */
+// The screen after the game was cleared.
 class CMenuGameClear : public IUICf, public IScnRender {
 public:
     CMenuGameClear(CScn* scene);

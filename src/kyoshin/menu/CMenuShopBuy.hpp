@@ -12,58 +12,9 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-// Forward declarations: the owning scene is kept opaque (same scheme as
-// CMenuBattleEnd).
 class CScn;
 
-
-/* 8-byte copy unit used by the shop-buy data blob. ShopBuy_CopyData copies the
- * blob's sub-struct members; MWCC turns each struct assignment into the
- * retail's `mtctr` + `lwzu/stwu` counted loop. */
-struct ShopBuyDataItem {
-    u32 lo;  // +0x0
-    u32 hi;  // +0x4
-};
-
-struct ShopBuyData24 {
-    ShopBuyDataItem v[3];  // 24 bytes
-};
-
-struct ShopBuyData144 {
-    ShopBuyDataItem v[18];  // 144 bytes
-};
-
-struct ShopBuyData128 {
-    ShopBuyDataItem v[16];  // 128 bytes
-};
-
-/* Shop buy screen data blob (0x159 bytes), copied field-by-field by
- * ShopBuy_CopyData (and filled from Init's stack scratch copies). */
-struct ShopBuyData {
-    ShopBuyData24 m00;      // 0x00..0x18  (3 x 8B copy loop)
-    ShopBuyData144 m18;     // 0x18..0xA8  (18 x 8B copy loop)
-    u32 mA8[6];             // 0xA8..0xC0  (6 unrolled words)
-    ShopBuyData24 mC0;      // 0xC0..0xD8  (3 x 8B copy loop)
-    u8 mD8;                 // 0xD8        (single byte)
-    ShopBuyData128 mD9;     // 0xD9..0x159 (16 x 8B copy loop)
-};
-
-/*
- * Shop buy menu screen process.
- *
- * Layout (Term / dtor / phase handlers):
- *   0x00: IUICf           -- task base (CTTask<IUICf>) + mRemoveRequest/mCloseRequest
- *   0x54: u8 mRemoveRequest     -- closing-state flag (written by ShopBuy_MarkClosing)
- *   0x58: IScnRender      -- render-callback subobject (base, vptr)
- *   0x5C: CScn*           -- owning scene (removeRenderCB target in Term)
- *   0x60: u32 mPageId   -- ctor arg 3 (passed as (u16) pageId to CItemBoxLine in Init)
- *   0x64: CBgTex          -- background layout widget (0x20 bytes)
- *   0x84: CTitleAHelp     -- title/help bar (0x38 bytes)
- *   0xBC: CItemBoxLine    -- item box line (0x63C bytes)
- *  0x6F8: u8 mState       -- phase/state indicator
- *  0x6FC: f32 mFloat6FC   -- float init (lbl_eu_80667A20 pool constant)
- *  total: 0x700
- */
+// The menu for buying in a shop.
 class CMenuShopBuy : public IUICf, public IScnRender {
 public:
     CMenuShopBuy(CScn* scene, u32 arg);
@@ -84,7 +35,7 @@ public:
     static CMenuShopBuy* sInstance;
 
     CScn* mScene;               // 0x5C: owning scene
-    u32 mPageId;               // 0x60: ctor arg 3 (name-guess: pageId is CItemBoxLine's ctor param name, cf. CMenuItemExchange::mPageId)
+    u32 mPageId;               // 0x60 (name-guess)
     CBgTex mBgTex;              // 0x64
     CTitleAHelp mTitleAHelp;    // 0x84
     CItemBoxLine mItemBoxLine;  // 0xBC

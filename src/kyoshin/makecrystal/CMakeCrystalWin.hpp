@@ -19,9 +19,5 @@
 
 #include "kyoshin/CTaskGame.hpp"
 
-
-// DrawInfo setup helper (retail mangled name SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo).
-
-// Global data imports (MWCC does not mangle global-scope data names).
 #include "kyoshin/cf/CfGameManagerData.hpp"
 

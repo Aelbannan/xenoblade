@@ -17,13 +17,6 @@
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CUICfManager.hpp"
 
-
-
-// Retail 0x80224580: constructor. Flat C-linkage free function (retail symbol
-// is the unmangled __ct__CMCCrystalList, called as such from
-// CModelDispMakeCrystal). Stores the retail vtable label, default-constructs
-// both mem-region members, zeroes every pointer/flag field, then clears the
-// 8 slot states with a rolled u8-counter loop (-O4,s shape).
 CMCCrystalList::CMCCrystalList()
 {
     mFileHandle1 = nullptr;
@@ -45,13 +38,8 @@ CMCCrystalList::CMCCrystalList()
     }
 }
 
-
-// Real destructor: the two embedded region members are typed members, so MWCC
-// destroys them (+0x14 then +0x04) and runs the retail delete-flag epilogue.
 CMCCrystalList::~CMCCrystalList() {}
 
-// Retail 0x80222848: start async loads of the crystal-list layout archive
-// (root name) and its secondary archive (+0x1a), then clear mReady.
 void CMCCrystalList::crystalListLoadFiles()
 {
     mFileHandle1 = CDeviceFile::readFile(
@@ -61,10 +49,6 @@ void CMCCrystalList::crystalListLoadFiles()
     mReady = 0;
 }
 
-// Retail 0x802246F8: state-machine dispatcher. When mLoaded != 0, dispatch on
-// mState (1..8) to the per-state animation handlers, then re-animate the
-// layout (virtual Animate at vtable+0x38, r4 = 0 option). Index 0 (idle) and
-// out-of-range values fall straight through to the same Animate tail.
 void CMCCrystalList::crystalListDispatch()
 {
     if (mLoaded != 0) {
@@ -92,7 +76,6 @@ void CMCCrystalList::crystalListDrawIfActive(nw4r::lyt::DrawInfo* drawInfo)
     }
 }
 
-// Retail 0x80222984: full teardown of the crystal-list UI.
 void CMCCrystalList::crystalListTerm() {
     closeFileHandle(&mFileHandle1);
     closeFileHandle(&mFileHandle2);
@@ -115,7 +98,6 @@ void CMCCrystalList::crystalListTerm() {
     mMemRegion1.deleteRegion();
     mMemRegion2.deleteRegion();
 }
-
 
 u32 CMCCrystalList::crystalListIsReady() { return mReady; }
 
@@ -166,13 +148,10 @@ void CMCCrystalList::crystalListClose()
     }
 }
 
-// Retail 0x80222B14: stamp one crystal slot's name/count text panes, then
-// look up its material/texture description in the BDAT sheet and bind it.
-// kind selects which of seven texture-name strings gets resolved.
+// Shows skill id with its value and the picture of its element in row idx.
 void CMCCrystalList::crystalListSetSlot(u32 idx, u32 id, u16 countArg) {
     char buf[0x20];
     u32 slot;
-    // BDAT name lookup happens BEFORE the slot number is computed.
     char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", id);
     slot = idx + 1;
     sprintf(buf, "txt_listname%02d", slot);
@@ -227,10 +206,8 @@ void CMCCrystalList::crystalListSetSlot(u32 idx, u32 id, u16 countArg) {
     }
 }
 
-// Retail 0x80222D9C: restamp every crystal slot's text panes from the BDAT
-// sheet and re-resolve each slot's icon texture. When arg == 0 and the list is
-// in an active state, also refresh visibility and clear the slot's active
-// flag (note: index runs 1..8, so slot 0 is never cleared - retail quirk).
+// Empties all rows. In the original the loop clears mSlotStates[1] to [8]: the first state stays
+// and the byte behind the array is written.
 void CMCCrystalList::crystalListClearSlots(u32 arg) {
     if (arg == 0 && mState >= CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
         crystalListDisableAnims();
@@ -264,10 +241,7 @@ void CMCCrystalList::crystalListClearSlots(u32 arg) {
     mLayout->Animate(0);
 }
 
-// Retail 0x80224DA4: format the pane name for slot idx+1, look up two panes
-// through the layout root (a fixed label pane and the formatted slot pane),
-// then return the resulting world position (ScalePaneWorldPos fills it; the
-// by-value VEC3 result uses the caller's hidden r3 pointer).
+// Place of a list row on the screen.
 nw4r::math::VEC3 CMCCrystalList::crystalListAlignSlot(u8 idx)
 {
     char buf[0x28];
@@ -281,15 +255,8 @@ nw4r::math::VEC3 CMCCrystalList::crystalListAlignSlot(u8 idx)
     return pos;
 }
 
-// Retail 0x80223004: resolve the three text/icon panes for slot idx+1, then
-// apply a state update selected by `kind` (0/1/2) with threshold `val`:
-// kind 0: >=200 -> mark slot active, bind anim, optionally bind 'itmg' texture
-//         < 200 -> clear slot, bind anim only
-// kind 1: >=300 -> like kind 0 but with the second texture name;
-//         < 300 -> clear slot and (if texture found) rebind via AnimJumpToLast
-// kind 2: always clear slot; optional texture + AnimJumpToLast rebind.
-// Finally toggles pane visibility: first two panes follow `result`, the third
-// gets its inverse.
+// A row shows its value below 200, the heat mark from 200 on and the mega mark from 300 on. kind is the
+// mark it had before (0 none, 1 heat, 2 mega); a new mark plays its animation, an old one stands.
 void CMCCrystalList::crystalListUpdateSlot(u32 idx, u32 val, u8 kind) {
     u32 slot = idx + 1;
     nw4r::lyt::Pane* paneA;
@@ -313,7 +280,7 @@ void CMCCrystalList::crystalListUpdateSlot(u32 idx, u32 val, u8 kind) {
             crystalListDisableAnims();
             AnimResetToFirst(paneC, mAnimHeat);
             TPLPalette* tex = (TPLPalette*)mArcResAccessor->GetResource(
-                0x74696D67, "mf10_cry00_heat.tpl", NULL); // 'itmg'
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf10_cry00_heat.tpl", NULL);
             if (tex != NULL) {
                 PaneSetTexPalette(paneC, tex);
             }
@@ -330,7 +297,7 @@ void CMCCrystalList::crystalListUpdateSlot(u32 idx, u32 val, u8 kind) {
             crystalListDisableAnims();
             AnimResetToFirst(paneC, mAnimHeat);
             TPLPalette* tex = (TPLPalette*)mArcResAccessor->GetResource(
-                0x74696D67, "mf10_cry00_mega.tpl", NULL);
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf10_cry00_mega.tpl", NULL);
             if (tex != NULL) {
                 PaneSetTexPalette(paneC, tex);
             }
@@ -338,7 +305,7 @@ void CMCCrystalList::crystalListUpdateSlot(u32 idx, u32 val, u8 kind) {
         } else {
             mSlotStates[idx] = 0;
             TPLPalette* tex = (TPLPalette*)mArcResAccessor->GetResource(
-                0x74696D67, "mf10_cry00_heat.tpl", NULL);
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf10_cry00_heat.tpl", NULL);
             if (tex != NULL) {
                 PaneSetTexPalette(paneC, tex);
                 crystalListDisableAnims();
@@ -351,7 +318,7 @@ void CMCCrystalList::crystalListUpdateSlot(u32 idx, u32 val, u8 kind) {
         mSlotStates[idx] = 0;
         {
             TPLPalette* tex = (TPLPalette*)mArcResAccessor->GetResource(
-                0x74696D67, "mf10_cry00_mega.tpl", NULL);
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf10_cry00_mega.tpl", NULL);
             if (tex != NULL) {
                 PaneSetTexPalette(paneC, tex);
                 crystalListDisableAnims();
@@ -367,8 +334,6 @@ void CMCCrystalList::crystalListUpdateSlot(u32 idx, u32 val, u8 kind) {
     paneC->SetVisible(!result);
 }
 
-// Retail 0x802232E4: reset anim trans 4's frame to 0, then re-animate the
-// layout (virtual Animate at vtable+0x38, r4 = 0 option).
 void CMCCrystalList::crystalListRewindDrop()
 {
     crystalListEnableDropAnim();
@@ -376,8 +341,6 @@ void CMCCrystalList::crystalListRewindDrop()
     mLayout->Animate(0);
 }
 
-// Retail 0x80223334: switch to anim set 3 (crystalListEnableBlAnim), rewind anim trans
-// 3 to (frame-size - sentinel) frames, then re-animate the layout.
 void CMCCrystalList::crystalListEndBlIn()
 {
     crystalListEnableBlAnim();
@@ -387,8 +350,6 @@ void CMCCrystalList::crystalListEndBlIn()
     mLayout->Animate(0);
 }
 
-// Retail 0x802233AC: wait for anim trans 1 (via advanceAnimTransform) to finish,
-// then enter state 2 and run crystalListEnableInfoAnim.
 void CMCCrystalList::crystalListStepIn()
 {
     if (advanceAnimTransform(mAnimIn, 1.0f)) {
@@ -397,7 +358,6 @@ void CMCCrystalList::crystalListStepIn()
     }
 }
 
-// Retail 0x802233F8: wait for anim trans 2 to finish, then activate state 3.
 void CMCCrystalList::crystalListStepInfoIn()
 {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) != 0) {
@@ -406,9 +366,6 @@ void CMCCrystalList::crystalListStepInfoIn()
     }
 }
 
-// Retail 0x80223444: for each crystal slot in state 1, run crystalListStepSlot.
-// u8 loop counter: MWCC masks it once into r4 (clrlwi), which serves both as
-// the array-index add operand and the second call argument.
 void CMCCrystalList::crystalListPollSlots()
 {
     for (u8 i = 0; i < 8; i++) {
@@ -418,9 +375,6 @@ void CMCCrystalList::crystalListPollSlots()
     }
 }
 
-
-// Retail 0x80223498: wait for anim trans 2 (via AnimRewindFrame) to finish,
-// then enter state 5 and run crystalListEnableInAnim.
 void CMCCrystalList::crystalListStepInfoOut()
 {
     if (AnimRewindFrame(mAnimInfoIn, 1.0f) != 0) {
@@ -429,8 +383,6 @@ void CMCCrystalList::crystalListStepInfoOut()
     }
 }
 
-// Retail 0x802234E4: wait for anim trans 1 (via AnimRewindFrame) to finish,
-// then reset to state 0 and activate.
 void CMCCrystalList::crystalListStepOut()
 {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
@@ -439,7 +391,6 @@ void CMCCrystalList::crystalListStepOut()
     }
 }
 
-// Retail 0x80223530: wait for anim trans 3 to finish, then activate state 3.
 void CMCCrystalList::crystalListStepBlIn()
 {
     if (advanceAnimTransform(mAnimBlIn, 1.0f) != 0) {
@@ -448,8 +399,6 @@ void CMCCrystalList::crystalListStepBlIn()
     }
 }
 
-// Retail 0x8022357C: wait for anim trans 3 (via AnimRewindFrame) to finish,
-// then activate state 3.
 void CMCCrystalList::crystalListStepBlOut()
 {
     if (AnimRewindFrame(mAnimBlIn, 1.0f) != 0) {
@@ -458,8 +407,6 @@ void CMCCrystalList::crystalListStepBlOut()
     }
 }
 
-// Retail 0x802235C8: wait for anim trans 4 (via advanceAnimTransform) to finish,
-// then activate state 3.
 void CMCCrystalList::crystalListStepDrop()
 {
     if (advanceAnimTransform(mAnimDrop, 1.0f) != 0) {
@@ -468,10 +415,6 @@ void CMCCrystalList::crystalListStepDrop()
     }
 }
 
-// crystalListStepSlot (recovered): format the slot icon pane name (fmt @ 0x13E),
-// resolve the pane through the layout root FindPaneByName virtual, and when
-// the StepAnimLinkFrame check passes, clear the slot's state byte.
-// The -O4,s unit merges the r30/r31 saves into the retail stmw r30 prologue.
 void CMCCrystalList::crystalListStepSlot(u32 idx) {
     char buf[0x20];
     sprintf(buf, "pic_heat%02d", idx + 1);
@@ -482,9 +425,6 @@ void CMCCrystalList::crystalListStepSlot(u32 idx) {
     }
 }
 
-// Retail 0x802254D8: layout animation setup. Disable anim resource 5 across
-// the whole pane tree (recursive via the root pane), then toggle the
-// per-layout anim transforms: disable 4/3/2, enable 1.
 void CMCCrystalList::crystalListEnableInAnim()
 {
     mLayout->GetRootPane()->SetAnimationEnable(*mAnimHeat, false, true);
@@ -494,7 +434,6 @@ void CMCCrystalList::crystalListEnableInAnim()
     mLayout->SetAnimationEnable(mAnimIn, true);
 }
 
-// Retail 0x80225554: same setup, disable 4/3/1, enable 2.
 void CMCCrystalList::crystalListEnableInfoAnim()
 {
     mLayout->GetRootPane()->SetAnimationEnable(*mAnimHeat, false, true);
@@ -504,7 +443,6 @@ void CMCCrystalList::crystalListEnableInfoAnim()
     mLayout->SetAnimationEnable(mAnimInfoIn, true);
 }
 
-// Retail 0x80225650: same setup, disable 4/1/2, enable 3.
 void CMCCrystalList::crystalListEnableBlAnim()
 {
     mLayout->GetRootPane()->SetAnimationEnable(*mAnimHeat, false, true);
@@ -514,7 +452,6 @@ void CMCCrystalList::crystalListEnableBlAnim()
     mLayout->SetAnimationEnable(mAnimBlIn, true);
 }
 
-// Retail 0x8022570C: same setup, disable 1/2/3, enable 4.
 void CMCCrystalList::crystalListEnableDropAnim()
 {
     mLayout->GetRootPane()->SetAnimationEnable(*mAnimHeat, false, true);
@@ -524,8 +461,6 @@ void CMCCrystalList::crystalListEnableDropAnim()
     mLayout->SetAnimationEnable(mAnimDrop, true);
 }
 
-// Retail 0x802257C8: disable all four layout anim transforms, then enable the
-// root-pane animation resource (only once mState has reached state 3).
 void CMCCrystalList::crystalListDisableAnims() {
     if (mState >= CMCCrystalList::CRYSTAL_LIST_STATE_OPEN) {
         mLayout->SetAnimationEnable(mAnimIn, false);
@@ -536,20 +471,10 @@ void CMCCrystalList::crystalListDisableAnims() {
     }
 }
 
-// Retail 0x80225890: file-load callback for the crystal list. Two files can
-// load asynchronously: the main crystal-list layout (mFileHandle1) and a
-// second resource archive (mFileHandle2). Each branch mirrors the
-// CMCCrystalInfo::OnFileEvent shape: region-guarded file buffer, layout
-// build (layout + 4 anim transforms + anim resource 5), font pane bind,
-// per-slot text stamping, and final activation flags.
-// -O4,s: retail uses the stmw r28 multi-save prologue.
 bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
 {
-    // One function-scope fileData so both archive branches share the r29 color
-    // (per-branch locals were r29 in file 1 and r28 in file 2).
     u8* fileData;
     if (mFileHandle1 == pEventFile->mFileHandle) {
-        // === crystal list file 1 loaded ===
         mMemRegion1.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x10000,
             "CMCCrystalList", 0);
@@ -570,14 +495,11 @@ bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
         bindLayoutAnimTransform(mLayout, &mAnimDrop, mArcResAccessor, "mf10_cry00_inf01_drop.brlan");
         LayoutBindAnimResource(mLayout, &mAnimHeat, mArcResAccessor, "mf10_cry00_inf01_heat.brlan");
 
-        // Bind the loaded font's pane into the layout root.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane,
             CDeviceFont::getFontInfo(1)
                 ->getFont());
 
-        // If a character set is loaded, stamp every crystal-slot text pane
-        // (8 slots, two text panes each) with it.
         nw4r::ut::PackedFont* font9C = CUICfManager::getBattleFont02();
         if (font9C != 0) {
             char buf[0x20];
@@ -597,7 +519,6 @@ bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
         crystalListEnableInAnim();
         mLayout->Animate(0);
 
-        // Second archive present -> mark the list ready.
         if (mArcResAccessor2 != 0) {
             mReady = 1;
             mLoaded = 1;
@@ -606,7 +527,6 @@ bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
         mMemRegion1.validateHeap();
         return true;
     } else if (mFileHandle2 == pEventFile->mFileHandle) {
-        // === crystal list file 2 loaded ===
         mMemRegion2.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x100,
             "CItemBoxInfoTex", 0);
@@ -619,7 +539,6 @@ bool CMCCrystalList::OnFileEvent(CEventFile* pEventFile)
         mArcResAccessor2 = CLibLayout::createArcResourceAccessor();
         mArcResAccessor2->Attach(fileData, "arc");
 
-        // Main layout already built -> mark the list ready.
         if (mArcResAccessor != 0) {
             mReady = 1;
             mLoaded = 1;

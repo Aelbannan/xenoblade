@@ -558,7 +558,7 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
         u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x61);
         char* texName = MakeTplNameSysFile((u32)msgId);
         CTutorialMsgObj* obj =
-            (CTutorialMsgObj*)CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, texName, 0);
+            (CTutorialMsgObj*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0);
         if (obj != 0) {
             PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", (TPLPalette*)obj);
             // Row/col counts are lhz-loaded before the pane lookup; the

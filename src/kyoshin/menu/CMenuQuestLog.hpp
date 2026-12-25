@@ -15,10 +15,7 @@
 #include "kyoshin/CQstLogList.hpp"
 #include "kyoshin/CQstLogInfo.hpp"
 
-/* Quest-log menu. IUICf task base (0x00-0x57), the IScnRender render-callback
- * subobject at +0x58, owning scene pointer at +0x5C, then the embedded widgets
- * CBgTex (0x60) / CTitleAHelp (0x80) / CQstLogList (0xB8) / CQstLogInfo
- * (0x2240) and the state byte at 0x2284. */
+// The quest log: the list of the quests and the page of one.
 class CMenuQuestLog : public IUICf, public IScnRender {
 public:
     CMenuQuestLog(CScn* scene, u32 arg2);
@@ -48,8 +45,8 @@ public:
     CTitleAHelp mTitleAHelp;  // 0x80-0xB7: title/help bar
     CQstLogList mQstLogList;  // 0xB8-0x223F: quest log list widget
     CQstLogInfo mQstLogInfo;  // 0x2240-0x227F: quest log info widget
-    u32 mQuestId;             // 0x2280: quest id (ctor arg; passed to the list in Init to position the initial selection)
-    u8 mState;                // 0x2284: state machine byte (Move dispatch)
+    u32 mQuestId;             // 0x2280 quest the list starts at
+    u8 mState;                // 0x2284 step of Move
 
     enum State {
         QUEST_LOG_STATE_INIT = 0,
@@ -73,8 +70,7 @@ public:
     // TODO: add fields
 };
 
-// cf::CfPadData view for getCfPadData: pressed-button flags at +0x04 and
-// short-press turbo flags at +0x104 (cf::CfPadData itself is incomplete).
+// The pad data this file reads.
 struct CQuestLogPadData {
     u8 _00[0x4];
     u32 mPressedButtonFlags;    // +0x04 CPad::mPressedButtonFlags
@@ -82,15 +78,4 @@ struct CQuestLogPadData {
     u32 mTurboPressButtonFlags; // +0x104
 };
 
-// Embedded widgets are torn down through their owning helpers above.
-
-// Term tail helpers.
-
-// Singleton pointer for the quest-log menu (.sbss).
-
-// Global mode bitfield (bit 0x200000 gates the quest-log Move/render paths);
-// declared in kyoshin/CTaskGame.hpp, which this TU avoids including (see the
-// IScnRender note at the top).
 #include "kyoshin/cf/CfGameManagerData.hpp"
-
-// Quest-log menu factory (us-8011d7bc), queued by CUICfManager::queueQuestLogMenu.

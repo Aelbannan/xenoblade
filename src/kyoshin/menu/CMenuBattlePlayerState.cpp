@@ -11,11 +11,6 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
-// isSceneLoading has a single canonical declaration in CfGameManager.hpp;
-// code_80135FDC.hpp declares ml::epsilon as u32 (line 188);
-// CfObjectMove.hpp (via the CBattleManager.hpp include above) declares it
-// const float. This TU uses neither copy.
-
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -27,30 +22,17 @@
 #include "functions.hpp"
 #include <nw4r/math.h>
 #include <revolution/GX.h>
-#include "kyoshin/cf/chain/CChainImports.hpp"  // TU imports formerly reached via the fat CBattleManager/chain headers
+#include "kyoshin/cf/chain/CChainImports.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
-
-
 
 CColorS10 sBpsPaneColorWhite(0xff, 0xff, 0xff, 0xff);
 CColorS10 sBpsPaneColorGold(0xb9, 0x92, 0x5c, 0xff);
 CColorS10 sBpsPaneColorGray(0x50, 0x50, 0x50, 0xff);
 CMenuBattlePlayerState* spBpsState;
 
-
-
-
-
-
-
-
-// ---------------------------------------------------------------------------
-// Retail TU head (0x8010B170): the embedded selection cursor's virtual dtor
-// and its free helpers, then the damage-number queue helpers, then the ctor.
-// ---------------------------------------------------------------------------
 CPcSelectCursor01::~CPcSelectCursor01() {}
 
 // Load the cursor layout and its three animations into the cursor's own region.
@@ -133,8 +115,6 @@ void CPcSelectCursor01::update() {
     mLayout->Animate(0);
 }
 
-// Cursor first-activation: when the state word is clear, set it and clear
-// the anim flag (retail bare BtlDmg_CursorActivate).
 void CPcSelectCursor01::activate() {
     if (mState != PC_CURSOR_CLOSED) {
         return;
@@ -169,7 +149,6 @@ void CPcSelectCursor01::decide() {
     mLayout->SetAnimationEnable(mAnimOn, true);
 }
 
-// Cursor anim-flag getter (retail bare BtlDmg_CursorGetFlag).
 int CPcSelectCursor01::isIdle() {
     return mIdle;
 }
@@ -204,9 +183,7 @@ void CMenuBattleDamageQueue::build(u8 index) {
     }
 }
 
-// Damage-number enqueue: compact the non-empty digit slots of the queue to
-// the front (via a stack buffer), then append the new digit triple and mark
-// the queue filled.
+// Puts a damage number behind the waiting ones.
 void CMenuBattleDamageQueue::enqueue(u32 v0, u32 v1, u32 v2) {
     CMenuBattleDamageSlot stack[0x20];
     u8 dst = 0;
@@ -232,9 +209,7 @@ void CMenuBattleDamageQueue::enqueue(u32 v0, u32 v1, u32 v2) {
         }
     }
 }
-// Draw one queued damage number: find the first non-empty digit slot, write
-// its three digits into the layout panes, play the hit sound and clear it.
-// If every slot is empty, mark the queue idle.
+// Shows the first waiting damage number.
 void CMenuBattleDamageQueue::draw() {
     for (u8 i = 0; i < 0x20; i++) {
         CMenuBattleDamageSlot& s = mSlots[i];
@@ -265,7 +240,6 @@ CMenuBattlePlayerState::CMenuBattlePlayerState(CScn* scn)
 }
 
 CMenuBattlePlayerState::~CMenuBattlePlayerState() {}
-
 
 void CMenuBattlePlayerState::Init() {
     mtl::MemManager::getHandleMEM2();
@@ -522,7 +496,7 @@ void CMenuBattlePlayerState::Move() {
             }
 
             slot = &mSlots[i];
-            this->BpsStateUpdateSlotArts(actor, slot);
+            BpsStateUpdateSlotArts(actor, slot);
 
             hp = static_cast<u32>(actor->getHp());
             maxHp = static_cast<u32>(actor->getMaxHp());
@@ -619,7 +593,7 @@ void CMenuBattlePlayerState::Move() {
 
             switch (slot->mState) {
             case 0:
-                this->BpsStateActivateSlot(slot, i);
+                BpsStateActivateSlot(slot, i);
                 break;
             case 1: {
                 u32 a = advanceAnimTransform(slot->mActivateAnim, 1.0f);
@@ -631,7 +605,7 @@ void CMenuBattlePlayerState::Move() {
                 break;
             }
             case 2:
-                this->BpsStateRefreshSlot(slot);
+                BpsStateRefreshSlot(slot);
                 break;
             case 3: {
                 u32 a = AnimRewindFrame(slot->mActivateAnim,
@@ -737,12 +711,6 @@ void CMenuBattlePlayerState::cbRenderBefore(CScn*) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Target us-8010d8a8: singleton factory. Allocates the player-state process
-// from work memory, runs its constructor, stores the global pointer, and
-// registers it as a child of `parent` (registration happens even when the
-// allocation failed, matching retail). Returns NULL when already created.
-// ---------------------------------------------------------------------------
 CMenuBattlePlayerState* CMenuBattlePlayerState::create(CProcess* parent, CScn* scn) {
     if (spBpsState != NULL) {
         return NULL;
@@ -755,12 +723,7 @@ CMenuBattlePlayerState* CMenuBattlePlayerState::create(CProcess* parent, CScn* s
 }
 
 CMenuBattlePlayerState* CMenuBattlePlayerState::getInstance() { return spBpsState; }
-// ---------------------------------------------------------------------------
-// Target us-8010d92c: routes a party-visual update for the acting actor.
-// Resolves the actor's handle, requires bit 1 of its +0x64 flags, matches the
-// id byte at handle+0x8C against the first three party-table words, and
-// forwards to the per-slot updater at (state + i*0x270 + 0xE8).
-// ---------------------------------------------------------------------------
+// Queues a damage number for a party member.
 void CMenuBattlePlayerState::queueDamage(int id, u32 a, u32 b, u32 c) {
     CMenuBattlePlayerState* state = spBpsState;
     if (state == NULL) {
@@ -816,9 +779,7 @@ void CMenuBattlePlayerState::refreshHpText(CMenuBattlePlayerStateSlot* slot) {
     }
 }
 
-// Battle-party-slot per-frame update: finds the first free arts slot, derives
-// an HP-gauge width ratio from a BDAT lookup, and writes it into the
-// "N_HpGauge_Max" pane size.
+// The gauge of the chosen passive skill row: its points against the cost of the next skill.
 void CMenuBattlePlayerState::updateHpGauge(CMenuBattlePlayerStateSlot* slot) {
     u32 cost = 0;
     u8 row = slot->mActorStatusTable->mActiveSlot;
@@ -868,17 +829,10 @@ void CMenuBattlePlayerState::updateTensionGauge(CMenuBattlePlayerStateSlot* slot
     }
 }
 
-
-// ---------------------------------------------------------------------------
-// Target us-8010dbb0: per-slot face select. Picks one of the slot's three
-// face textures from the battle manager (UIBattleGetFaceTextures) by `mode`; a
-// missing texture resets the battle UI via CUIBattleManager::releaseAll.
-// ---------------------------------------------------------------------------
+// The face of a party member for a mode.
 void CMenuBattlePlayerState::selectSlotAnim(CMenuBattlePlayerStateSlot* slot, s32 mode) {
     TPLPalette* (*table)[3] = UIBattleGetFaceTextures();
     if (table != NULL) {
-        // Retail lowers this as a switch: range tests 0/1 and 3/4 unsigned
-        // with deferred case bodies in source order, equality test 2 last.
         TPLPalette* sel = NULL;
         switch (mode) {
         case BPS_SLOT_ANIM_MODE_PALETTE01:
@@ -904,27 +858,17 @@ void CMenuBattlePlayerState::selectSlotAnim(CMenuBattlePlayerStateSlot* slot, s3
     }
 }
 
-// ---------------------------------------------------------------------------
-// Target us-8010dc90: per-actor arts-icon / auto-heal icon refresh for one
-// battle-party slot. Advances a wrap-around cursor over the 32 icon slots,
-// resolves each occupied slot's icon through the BDAT label table, binds it on
-// the shared texture manager under the "timg" key, and lights the matching
-// star pane's flag byte. Runs twice: once over the actor's live icon slots
-// (mLastArtsIconCursor/mLevelStarPane pane), then over a snapshot plus the level icon at index 0x20
-// (mLastLevelIconCursor/mAutoHealPane pane).
-// ---------------------------------------------------------------------------
+// The debuff icon and the buff icon change once a second, through all that the actor has.
 void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CMenuBattlePlayerStateSlot* slot) {
     nw4r::lyt::Pane* starPane;
 
-    // Tension timer: raises flag bit 0x800 when it exceeds FDC.
     slot->mArtsIconTimer += 1.0f;
     slot->mDrawFlags = slot->mDrawFlags & ~0x800u;
     if (slot->mArtsIconTimer > 60.0f) {
         slot->mDrawFlags = slot->mDrawFlags | 0x800u;
         slot->mArtsIconTimer = 0.0f;
 
-        // Pass 1: scan the actor's live arts-icon slots from last match + 1,
-        // binding the first hit's icon and lighting the level star pane.
+        // The next debuff with an icon.
         starPane = slot->mLevelStarPane;
         starPane->SetVisible(false);
 
@@ -943,7 +887,7 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
                 if (nameId != 0) {
                     char* tex = MakeTplNameSysFile(nameId);
                     TPLPalette* bound = static_cast<TPLPalette*>(
-                CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, tex, NULL));
+                CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tex, NULL));
                     if (bound != 0) {
                         starPane->SetVisible(true);
                         PaneSetTexPalette(starPane, bound);
@@ -959,20 +903,17 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
             cursor += 1;
         }
 
-        // Pass 2: snapshot all 32 slots (empty-state slots read as 0), append
-        // the actor's level icon as entry 0x20, then scan from last match + 1.
+        // The next buff with an icon; the status in mHeldStatusId counts as the last one.
         starPane = slot->mAutoHealPane;
         starPane->SetVisible(false);
 
         u16 ids[33];
-        // u8 counter: retail zero-extends it for the Func21 arg and derives
-        // the ids index as j*2 from the extended value.
         for (u8 j = 0; j < 32; j++) {
             cf::CBattleStateEntry* entry =
                 actor->getBuffEntry(j);
             ids[j] = (entry->mFlags == 0x800u) ? 0 : entry->mId;
         }
-        ids[32] = actor->mHeldStatusId; // battle-state cue id (absolute +0x1530)
+        ids[32] = actor->mHeldStatusId;
 
         u32 cur2 = (slot->mLastLevelIconCursor + 1) & 0xFF;
         while (true) {
@@ -982,10 +923,10 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
             u16 v = ids[cur2 & 0xFF];
             if (v != 0) {
                 if (static_cast<u8>(cur2) == 0x20) {
-                    // Fixed "level up" icon id, no BDAT lookup for entry 0x20.
+                    // The level up icon has a fixed number.
                     char* tex = MakeTplNameSysFile(0x13D);
                     TPLPalette* bound = static_cast<TPLPalette*>(
-                CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, tex, NULL));
+                CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tex, NULL));
                     if (bound != 0) {
                         starPane->SetVisible(true);
                         PaneSetTexPalette(starPane, bound);
@@ -999,7 +940,7 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
                     if (nameId != 0) {
                         char* tex = MakeTplNameSysFile(nameId);
                         TPLPalette* bound = static_cast<TPLPalette*>(
-                CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, tex, NULL));
+                CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tex, NULL));
                         if (bound != 0) {
                             starPane->SetVisible(true);
                             PaneSetTexPalette(starPane, bound);
@@ -1018,14 +959,7 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
         }
     }
 }
-// ---------------------------------------------------------------------------
-// Target us-8010df8c: per-slot activation pass. Refreshes the level text and
-// name label, redraws HP digits / color set when flagged, updates the HP gauge
-// width (quantized through sBpsHpGaugeWidths), advances mode/prev snapshots,
-// toggles the party/tension star panes by HP state, resets the tension anims
-// and re-arms the per-slot state machine. `index` nonzero suppresses the
-// playUISound(0x99) jingle on first activation.
-// ---------------------------------------------------------------------------
+// Fills in the gauges of a party member before they appear.
 void CMenuBattlePlayerState::BpsStateActivateSlot(CMenuBattlePlayerStateSlot* slot, u32 index) {
     slot->mDrawFlags &= ~0x7C0u;
     if (slot->mDirtyFlag == 0 && slot->mQueue.mFlag == 0) {
@@ -1093,13 +1027,7 @@ inline void switchPartyGaugeAnim(CMenuBattlePlayerStateSlot* slot, nw4r::lyt::An
     layout->Animate(0);
 }
 
-// ---------------------------------------------------------------------------
-// Target us-8010e3b0: per-slot battle-HUD update (state 2 of mState). Refreshes
-// level/name text when flagged, redraws HP digits/colors, updates the tension
-// gauge, drives the star-pane visibility by HP ratio, advances the mode-change
-// jingle, runs the tension state machine (mTensionAnimState) and party-gauge machine
-// (mPartyGaugeState), and steps the cursor.
-// ---------------------------------------------------------------------------
+// The gauges of a party member while they are shown.
 void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slot) {
     slot->mDrawFlags &= ~0x7C0u;
     refreshLevelText(slot);
@@ -1170,10 +1098,7 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
                         } else {
                             delta = slot->mPrevMode2 - slot->mMode2;
                         }
-                        // Directional jingle: flash the gauge pane while playing
-                        // one of two BDAT-named sub-anims, then a system sound.
-                        // Pane::FindPaneByName (+0x3C); retail keeps the returned
-                        // pane in r3 and toggles its +0xBB flag byte directly.
+                        // The mark for a rise or a fall, with its sound.
                         if (delta < 0) {
                             nw4r::lyt::Pane* flashA = slot->mFlashLayout->GetRootPane()->FindPaneByName(
                                         "nul_icon_l", true);
@@ -1413,9 +1338,8 @@ void CMenuBattlePlayerState::BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slo
         slot->mQueue.mLayout->Animate(0);
     }
 
-    // Once the level-up cursor is armed, swap the gauge layout to its
-    // alternate animation set and move the slot to state 3.
-    if (slot->mQueue.mFlag == 0 && slot->mDirtyFlag == 0 && this->mFullHpSoundPlayed != 0 &&
+    // The party gauge has come to its last step: the slot goes on.
+    if (slot->mQueue.mFlag == 0 && slot->mDirtyFlag == 0 && mFullHpSoundPlayed != 0 &&
         slot->mPartyGaugeState == 0xB) {
         nw4r::lyt::Pane* fp = slot->mFlashLayout->GetRootPane();
         fp->SetVisible(false);

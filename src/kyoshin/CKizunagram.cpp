@@ -224,7 +224,7 @@ void CKizunaLine::buildKizLineLayout() {
 
     u16 id = mShowAll ? 0 : cf::CtrlObjectParamWork::getLastTalkNpc();
     if (id != 0) {
-        this->mNpcId = id;
+        mNpcId = id;
         BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
         nw4r::lyt::Pane* rootP = mpLayout->GetRootPane();
 
@@ -242,7 +242,7 @@ void CKizunaLine::buildKizLineLayout() {
             char* face = BdatGetPtrDirect(mgr, "rlt_face", id);
             if (strcmp(face, "") != 0) {
                 char* texName = MakeTplNameSysFile(BdatGetU16Direct(mgr, "rlt_texture", id));
-                void* res = mFaceArcResAcc->GetResource('timg', texName, 0);
+                void* res = mFaceArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0);
                 if (res != NULL) {
                     TPLPalette* pal = static_cast<TPLPalette*>(res);
                     nw4r::lyt::Picture* pic = new (CLibLayout::getAllocHandle())
@@ -302,7 +302,7 @@ void CKizunaLine::buildKizLineLayout() {
         msg = "mf40_kiz_pc00.tpl";
     }
 
-    TPLPalette* msgTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, msg, 0));
+    TPLPalette* msgTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, msg, 0));
     if (msgTex != 0) {
         PaneSetTexPaletteByName(mpLayout, "pic_pc", msgTex);
     }
@@ -391,7 +391,7 @@ void CKizunaLine::buildKizLineLayout() {
             } else if (prog < 10001) {
                 texTag = "mf40_kiz_pclin_a.tpl";
             }
-            TPLPalette* tpl = static_cast<TPLPalette*>(mArcResAcc->GetResource('timg', texTag, 0));
+            TPLPalette* tpl = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texTag, 0));
             if (tpl != NULL) {
                 sprintf(nameBuf, "pc_map%02d", (u8)k);
                 PaneSetTexPaletteByName(mpLayout, nameBuf, tpl);
@@ -405,11 +405,11 @@ void CKizunaLine::buildKizLineLayout() {
 }
 
 void CKizunaLine::tickLineState() {
-    if (this->mpLayout != 0) {
+    if (mpLayout != 0) {
         if (buildKizEntryPanes()) {
             if (revealKizEntries()) {
                 // mode-specific line-state handler
-                switch (this->mSelectState) {
+                switch (mSelectState) {
                 case KIZUNA_SELECT_NONE:
                     lineStartSelect();
                     break;
@@ -423,13 +423,13 @@ void CKizunaLine::tickLineState() {
                     lineClearSelect();
                     break;
                 }
-                if (this->mState == KIZUNA_LINE_STATE_WAITING) {
-                    this->mReady = 1;
+                if (mState == KIZUNA_LINE_STATE_WAITING) {
+                    mReady = 1;
                 }
             }
         }
         // countdown / finish pass, then notify the child (slot 14)
-        switch (this->mState) {
+        switch (mState) {
         case KIZUNA_LINE_STATE_OPENING:
             lineCountUp();
             break;
@@ -437,17 +437,17 @@ void CKizunaLine::tickLineState() {
             lineCountDown();
             break;
         }
-        this->mpLayout->Animate(0);
+        mpLayout->Animate(0);
     }
 }
 
 // Delete the face-icon pictures, the face-icon pane and the layout.
 void CKizunaLine::freeLinePanes() {
-    if (this->mpLayout == 0) return;
+    if (mpLayout == 0) return;
     // list is declared before res: MWCC gives it r31 (retail), res r30
     nw4r::lyt::Pane::PaneList* list;
     nw4r::lyt::Pane* res =
-        this->mpLayout->GetRootPane()->FindPaneByName("face_icon", true);
+        mpLayout->GetRootPane()->FindPaneByName("face_icon", true);
     list = &res->GetChildList();
     nw4r::lyt::Pane::PaneList::Iterator it = list->GetBeginIter();
     while (it != list->GetEndIter()) {
@@ -461,31 +461,31 @@ void CKizunaLine::freeLinePanes() {
         it = next;
     }
     nw4r::lyt::Pane* root =
-        this->mpLayout->GetRootPane()->FindPaneByName("nul_scroll", true);
+        mpLayout->GetRootPane()->FindPaneByName("nul_scroll", true);
     root->RemoveChild(res);
     if (res != 0) {
         delete res;
     }
-    if (this->mpLayout != 0) {
-        delete this->mpLayout;
-        this->mpLayout = 0;
+    if (mpLayout != 0) {
+        delete mpLayout;
+        mpLayout = 0;
     }
 }
 
 // Start the fade-in count-up (mode 1).
 void CKizunaLine::lineEnterMode1() {
-    this->mState = KIZUNA_LINE_STATE_OPENING;
-    this->mIdle = 0;
+    mState = KIZUNA_LINE_STATE_OPENING;
+    mIdle = 0;
     mpLayout->UnbindAnimation(mAnimScale);
-    this->mFadeFrame = 0.0f;
+    mFadeFrame = 0.0f;
 }
 
 // Start the fade-out count-down (mode 3).
 void CKizunaLine::lineEnterMode3() {
-    this->mState = KIZUNA_LINE_STATE_CLOSING;
-    this->mIdle = 0;
+    mState = KIZUNA_LINE_STATE_CLOSING;
+    mIdle = 0;
     mpLayout->UnbindAnimation(mAnimScale);
-    this->mFadeFrame = 5.0f;
+    mFadeFrame = 5.0f;
 }
 
 // True when the scale animation has reached its last frame.
@@ -495,7 +495,7 @@ bool CKizunaLine::kizAnimAtEnd() {
 
 // Current scale of the whole line layout.
 nw4r::math::_VEC2 CKizunaLine::getLinePanePair() {
-    nw4r::lyt::Pane* res = this->mpLayout->GetRootPane()->FindPaneByName("nul_all", true);
+    nw4r::lyt::Pane* res = mpLayout->GetRootPane()->FindPaneByName("nul_all", true);
     return res->GetScale();
 }
 
@@ -504,7 +504,7 @@ void copyKizName3(char* dest, const char* src);
 // Move the scroll pane by the offset, clamped to half the pane size.
 void CKizunaLine::placeKizMarker(nw4r::math::VEC3 arg) {
     nw4r::lyt::Pane* res =
-        this->mpLayout->GetRootPane()->FindPaneByName("nul_scroll", true);
+        mpLayout->GetRootPane()->FindPaneByName("nul_scroll", true);
     nw4r::math::VEC3 pos = res->GetTranslate();      // word-copy of the animated position
     nw4r::lyt::Size size = res->GetSize();  // copy the pane's current size pair
     pos.x += arg.x;
@@ -584,14 +584,14 @@ int CKizunaLine::tickKizMarker() {
 // selected kizuna.
 void CKizunaLine::refreshKizEntryPanes() {
     resetKizPaneTags();
-    if (this->mNpcId == 0) {
+    if (mNpcId == 0) {
         return;
     }
 
-    this->mpLayout->GetRootPane()->FindPaneByName("txt_relate01", true)->SetVisible(true);
+    mpLayout->GetRootPane()->FindPaneByName("txt_relate01", true)->SetVisible(true);
 
     BdatHeader* mgr = ::cf::CfBdat::getFldNpcList();
-    char* curName = BdatGetPtrDirect(mgr, "rlt_face", this->mNpcId);
+    char* curName = BdatGetPtrDirect(mgr, "rlt_face", mNpcId);
 
     // 4-byte (3 chars + NUL) name copies compared as words
     char nameCur[4];
@@ -615,8 +615,8 @@ void CKizunaLine::refreshKizEntryPanes() {
             continue;
         }
 
-        nw4r::lyt::Pane* resA = this->mpLayout->GetRootPane()->FindPaneByName(curName, true);
-        nw4r::lyt::Pane* resB = this->mpLayout->GetRootPane()->FindPaneByName(rowName, true);
+        nw4r::lyt::Pane* resA = mpLayout->GetRootPane()->FindPaneByName(curName, true);
+        nw4r::lyt::Pane* resB = mpLayout->GetRootPane()->FindPaneByName(rowName, true);
         if (resA == NULL || resB == NULL) {
             continue;
         }
@@ -632,15 +632,15 @@ void CKizunaLine::refreshKizEntryPanes() {
         char* tagName = BdatGetPtrDirect(fp, samePos ? "pain_txt1" : "pain_txt2", i);
         sprintf(fmtBuf, "caption%d", state);
         char* newName = BdatGetPtrDirect(fp, fmtBuf, i);
-        LayoutSetTextBoxFmtValue(this->mpLayout, tagName, newName, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, tagName, newName, 0);
         sprintf(fmtBuf, "%su", tagName);
-        LayoutSetTextBoxFmtValue(this->mpLayout, fmtBuf, newName, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, fmtBuf, newName, 0);
         sprintf(fmtBuf, "%so", tagName);
-        LayoutSetTextBoxFmtValue(this->mpLayout, fmtBuf, newName, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, fmtBuf, newName, 0);
         sprintf(fmtBuf, "%sr", tagName);
-        LayoutSetTextBoxFmtValue(this->mpLayout, fmtBuf, newName, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, fmtBuf, newName, 0);
         sprintf(fmtBuf, "%sl", tagName);
-        LayoutSetTextBoxFmtValue(this->mpLayout, fmtBuf, newName, 0);
+        LayoutSetTextBoxFmtValue(mpLayout, fmtBuf, newName, 0);
     }
 }
 
@@ -651,20 +651,20 @@ void copyKizName3(char* dest, const char* src) { dest[0] = src[0]; dest[1] = src
 void CKizunaLine::resetKizPaneTags() {
     // retail buffer is 0x1c bytes; size drives MWCC frame allocation
     char buf[0x1C];
-    nw4r::lyt::Pane* pane = this->mpLayout->GetRootPane()->FindPaneByName("txt_relate01", true);
+    nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("txt_relate01", true);
     if (pane->IsVisible() != 0) {
         pane->SetVisible(false);
         for (u8 i = 1; i <= 0x12; i++) {
             sprintf(buf, "txt_relate%02d", i);
-            LayoutSetTextBoxFmtValue(this->mpLayout, buf, "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
             sprintf(buf, "txt_relate%02du", i);
-            LayoutSetTextBoxFmtValue(this->mpLayout, buf, "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
             sprintf(buf, "txt_relate%02do", i);
-            LayoutSetTextBoxFmtValue(this->mpLayout, buf, "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
             sprintf(buf, "txt_relate%02dr", i);
-            LayoutSetTextBoxFmtValue(this->mpLayout, buf, "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
             sprintf(buf, "txt_relate%02dl", i);
-            LayoutSetTextBoxFmtValue(this->mpLayout, buf, "", 0);
+            LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
         }
     }
 }
@@ -672,32 +672,32 @@ void CKizunaLine::resetKizPaneTags() {
 
 // Fade the line in; at the end switch to mode 2 and play the scale animation.
 void CKizunaLine::lineCountUp() {
-    this->mFadeFrame += 1.0f;
-    if (this->mFadeFrame >= 5.0f) {
-        this->mState = KIZUNA_LINE_STATE_OPEN;
-        this->mIdle = 1;
-        this->mpLayout->BindAnimation(this->mAnimScale);
-        this->mpLayout->SetAnimationEnable(this->mAnimScale, true);
-        this->mFadeFrame = 5.0f;
+    mFadeFrame += 1.0f;
+    if (mFadeFrame >= 5.0f) {
+        mState = KIZUNA_LINE_STATE_OPEN;
+        mIdle = 1;
+        mpLayout->BindAnimation(mAnimScale);
+        mpLayout->SetAnimationEnable(mAnimScale, true);
+        mFadeFrame = 5.0f;
     }
-    int cnt = (int)(255.0f * (this->mFadeFrame / 5.0f));
+    int cnt = (int)(255.0f * (mFadeFrame / 5.0f));
     nw4r::lyt::Pane* res =
-        this->mpLayout->GetRootPane()->FindPaneByName("nul_all", true);
+        mpLayout->GetRootPane()->FindPaneByName("nul_all", true);
     res->SetAlpha((u8)cnt);
     res->SetVisible(true);
 }
 
 // Fade the line out; at the end switch to mode 4.
 void CKizunaLine::lineCountDown() {
-    this->mFadeFrame -= 1.0f;
-    if (this->mFadeFrame <= 0.0f) {
-        this->mState = KIZUNA_LINE_STATE_CLOSED;
-        this->mIdle = 1;
-        this->mFadeFrame = 0.0f;
+    mFadeFrame -= 1.0f;
+    if (mFadeFrame <= 0.0f) {
+        mState = KIZUNA_LINE_STATE_CLOSED;
+        mIdle = 1;
+        mFadeFrame = 0.0f;
     }
-    int cnt = (int)(255.0f * (this->mFadeFrame / 5.0f));
+    int cnt = (int)(255.0f * (mFadeFrame / 5.0f));
     nw4r::lyt::Pane* res =
-        (this->mpLayout)->GetRootPane()->FindPaneByName("nul_all", true);
+        (mpLayout)->GetRootPane()->FindPaneByName("nul_all", true);
     res->SetAlpha((u8)cnt);
 }
 
@@ -731,7 +731,7 @@ bool CKizunaLine::buildKizEntryPanes() {
             continue;
         }
         char* texName = MakeTplNameSysFile(BdatGetU16Direct(table, "rlt_texture", id));
-        void* res = mFaceArcResAcc->GetResource('timg', texName, 0);
+        void* res = mFaceArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0);
         if (res == NULL) {
             continue;
         }
@@ -909,7 +909,7 @@ bool CKizunaLine::revealKizEntries() {
         }
 
         if (linePane != NULL) {
-            TPLPalette* pal = static_cast<TPLPalette*>(mArcResAcc->GetResource('timg', texName, 0));
+            TPLPalette* pal = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
             if (pal != NULL) {
                 PaneSetTexPalette(linePane, pal);
             }
@@ -939,44 +939,44 @@ u16 CKizunaLine::findKizByName(const char* name) {
 
 // Begin highlighting the relation lines of the selected kizuna.
 void CKizunaLine::lineStartSelect() {
-    u16 v = this->mNpcId;
+    u16 v = mNpcId;
     if (v != 0) {
-        this->mSelectState = KIZUNA_SELECT_DIM;
-        this->mSelectNpcId = v;
-        this->mSelectFrame = 0.0f;
+        mSelectState = KIZUNA_SELECT_DIM;
+        mSelectNpcId = v;
+        mSelectFrame = 0.0f;
     }
 }
 
 void CKizunaLine::lineTickSelIn() {
-    this->mSelectFrame += 1.0f;
-    if (this->mSelectFrame >= 17.0f) {
-        this->mSelectState = KIZUNA_SELECT_LIT;
-        this->mSelectFrame = 0.0f;
+    mSelectFrame += 1.0f;
+    if (mSelectFrame >= 17.0f) {
+        mSelectState = KIZUNA_SELECT_LIT;
+        mSelectFrame = 0.0f;
         rewriteKizEntryText(1);
     }
-    if (this->mNpcId == 0) {
-        this->mSelectState = KIZUNA_SELECT_END;
+    if (mNpcId == 0) {
+        mSelectState = KIZUNA_SELECT_END;
         rewriteKizEntryText(0);
     }
 }
 
 void CKizunaLine::lineTickSelOut() {
-    this->mSelectFrame += 1.0f;
-    if (this->mSelectFrame >= 9.0f) {
-        this->mSelectState = KIZUNA_SELECT_DIM;
-        this->mSelectFrame = 0.0f;
+    mSelectFrame += 1.0f;
+    if (mSelectFrame >= 9.0f) {
+        mSelectState = KIZUNA_SELECT_DIM;
+        mSelectFrame = 0.0f;
         rewriteKizEntryText(0);
     }
-    if (this->mNpcId == 0) {
-        this->mSelectState = KIZUNA_SELECT_END;
+    if (mNpcId == 0) {
+        mSelectState = KIZUNA_SELECT_END;
         rewriteKizEntryText(0);
     }
 }
 
 void CKizunaLine::lineClearSelect() {
-    this->mSelectState = KIZUNA_SELECT_NONE;
-    this->mSelectNpcId = 0;
-    this->mSelectFrame = 0.0f;
+    mSelectState = KIZUNA_SELECT_NONE;
+    mSelectNpcId = 0;
+    mSelectFrame = 0.0f;
 }
 
 // us-8025ce58 (0x8025AC1C): rewrite the kizuna entry pane text for every BDAT
@@ -1133,7 +1133,7 @@ void CKizunaLine::rewriteKizEntryText(u32 frame) {
         }
 
         if (linePane != NULL) {
-            TPLPalette* pal = static_cast<TPLPalette*>(mArcResAcc->GetResource('timg', texName, 0));
+            TPLPalette* pal = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
             if (pal != NULL) {
                 PaneSetTexPalette(linePane, pal);
             }
@@ -1276,23 +1276,23 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
     TPLPalette* texName = NULL;
     switch (rank) {
     case 1:
-        texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, "mf00_com12_face_area01.tpl",
+        texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area01.tpl",
             0));
         break;
     case 2:
-        texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, "mf00_com12_face_area02.tpl",
+        texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area02.tpl",
             0));
         break;
     case 3:
-        texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, "mf00_com12_face_area03.tpl",
+        texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area03.tpl",
             0));
         break;
     case 4:
-        texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, "mf00_com12_face_area04.tpl",
+        texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area04.tpl",
             0));
         break;
     case 5:
-        texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, "mf00_com12_face_area05.tpl",
+        texName = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area05.tpl",
             0));
         break;
     }

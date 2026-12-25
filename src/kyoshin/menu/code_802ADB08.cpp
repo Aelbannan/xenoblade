@@ -1,21 +1,5 @@
-// kyoshin/menu/code_802ADB08 - battle-chain menu state helpers.
-//
-// These eight functions form their own translation unit between
-// CMenuBattleChain.cpp and CVS_THREAD_BATTLE_END_SP.cpp in the retail link
-// order. MWCC emits a TU's generated code - the static initialiser and the
-// MI adjusting thunks - at the END of its .text, so retail's CMenuBattleChain
-// .text stops right after [__sinit_802AAF24][@108@/@112@ thunks] at
-// 0x802ADB08; the block that follows (0x802ADB08..0x802ADD28) is this TU.
-//
-// The TU is data-free: it emits no .data/.rodata/.sdata/.sbss, which is why
-// the neighbouring data slices stay contiguous across it (CMenuBattleChain
-// .data ends at 0x80539F48 and CVS_THREAD_BATTLE_END_SP starts there;
-// CMenuBattleChain .sdata ends at 0x80662DD8 and CVS starts there).
-//
-// The functions are retail's unmangled symbols (see
-// kyoshin/cf/chain/CChainImports.hpp for the callers); the shared
-// CBattleChainMenuState view and the CMenuArtsSelect imports live in
-// kyoshin/menu/CMenuBattleChain.hpp.
+// What a chain asks of the arts palette. A file of its own in the original: the code of CMenuBattleChain.cpp ends
+// before it.
 
 #include <types.h>
 
@@ -63,13 +47,8 @@ void CBattleChainMenuState::updateChainPlayer() {
     mFlag5 = 0;
 }
 
-/*
- * Arts-select gate: report whether the arts menu selection state is live, and
- * set *outFlag when the current selection is "chain ready" (state 0 with
- * substate 5). A missing state or a -1 substate means "not usable".
- */
+// Whether an art is selected; *outFlag tells whether it is the chain command (kind 0, index 5).
 bool CBattleChainMenuState::isChainReady(u8* outFlag) {
-    // Retail keeps the two flag stores in separate branches (no store merge).
     CArtsSelectState* sel = CMenuArtsSelect::getSelectState();
     if (sel == NULL)
         return false;
@@ -77,7 +56,6 @@ bool CBattleChainMenuState::isChainReady(u8* outFlag) {
     if (sub == -1)
         return false;
     s8 state = sel->mKind;
-    // Two separate stores - MWCC does not merge them.
     if (state == 0 && sub == 5)
         *outFlag = 1;
     else

@@ -12,11 +12,8 @@ class CMenuMakeCrystal;
 class CScn;
 class CView;
 
-// Main crystal-crafting window. Sub-objects: a title-help banner
-// (CTitleAHelp) at +0x18, the crystal model display at +0x50, the crystal box
-// list (CMCCrystalBox) at +0x2E28, the loading overlay (CLoad) at +0x4330,
-// then two state bytes. IWorkEvent is the primary base; IScnRender (+0x04)
-// carries the cbRenderBefore render callback.
+// The window for making gems: the help line of the title, the crafting scene, the crystal box and
+// the loading picture.
 class CMakeCrystalWin : public IWorkEvent, public IScnRender {
 public:
     CMakeCrystalWin(CMenuMakeCrystal* menu, CScn* menuScene);

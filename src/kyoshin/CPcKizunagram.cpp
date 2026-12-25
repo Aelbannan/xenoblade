@@ -257,7 +257,7 @@ void CPcKizunagram::refreshRows() {
                 nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(str, true);
                 if (p != 0) p->SetVisible(visible);
                 if (visible != 0) {
-                    u32 tex = (u32)mArcRes->GetResource('timg', "mf40_kiz_pclin_n.tpl", 0);
+                    u32 tex = (u32)mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pclin_n.tpl", 0);
                     if (tex != 0) PaneSetTexPalette(p, (TPLPalette*)tex);
                 }
                 char* str2 = BdatTouchStringCell("JNL_PClinelist", "icon_pain", e8 + 1);
@@ -337,7 +337,7 @@ void CPcKizunagram::buildRowLookup() {
                     s1 = "mf40_kiz_pclin_a.tpl";
             }
         }
-        u32 tex1 = (u32)mArcRes->GetResource(0x74696d67, s1, 0);
+        u32 tex1 = (u32)mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s1, 0);
         if (tex1 != 0) PaneSetTexPalette(pane, (TPLPalette*)tex1);
 
         char* str2 = BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
@@ -355,7 +355,7 @@ void CPcKizunagram::buildRowLookup() {
                     s2 = "mf40_kiz_pcicon_a00.tpl";
             }
         }
-        u32 tex2 = (u32)mArcRes->GetResource(0x74696d67, s2, 0);
+        u32 tex2 = (u32)mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s2, 0);
         if (tex2 != 0) {
             nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName(str2, true);
             PaneSetTexPalette(pane2, (TPLPalette*)tex2);
@@ -478,7 +478,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
                     s1 = "mf40_kiz_pclin_a.tpl";
             }
         }
-        u32 tex1 = (u32)mArcRes->GetResource(0x74696d67, s1, 0);
+        u32 tex1 = (u32)mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s1, 0);
         if (tex1 != 0) PaneSetTexPalette(pane, (TPLPalette*)tex1);
 
         // Second panel: build its resource name from a value-dependent format.
@@ -501,7 +501,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
             else
                 sprintf(buf2, "mf40_kiz_pcicon_a%02d.tpl", value);
         }
-        u32 tex2 = (u32)mArcRes->GetResource(0x74696d67, buf2, 0);
+        u32 tex2 = (u32)mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf2, 0);
         if (tex2 != 0) {
             nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName(str2, true);
             PaneSetTexPalette(pane2, (TPLPalette*)tex2);

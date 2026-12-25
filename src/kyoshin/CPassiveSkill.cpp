@@ -1,10 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/CPassiveSkill
-// Replace stubs with high-level C/C++ during decomp.
-//
-// Unit shape (verified): retail built this TU with -O4,s (optimize for size),
-// set once in configure.py. That is what keeps every same-TU helper out of line
-// (real `bl`s) and produces the retail stmw/lmw frames - no per-function
-// noinline/optimize_for_size pragmas are needed or wanted here.
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CItem.hpp"
@@ -15,7 +8,7 @@
 #include "kyoshin/CPassiveSkill.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/device/CFileHandle.hpp"
-#include "kyoshin/CTitle.hpp"  // setGXColorS10 (canonical C++ declaration)
+#include "kyoshin/CTitle.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -26,19 +19,15 @@
 #include "kyoshin/CKizunagram.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
-// CLayoutRegion is declared in monolib/lib/CLayoutRegion.hpp;
-// its real constructor is used below instead of a premangled C-linkage import.
 #include "kyoshin/code_80135FDC_State.hpp"
 
-// void* CLayoutRegionScope ct/dt vs header spellings).
 #include "kyoshin/CPcKizunagram.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-
-// Per-character eight-byte row selectors (retail .rodata, 0x40 bytes).
+// The row of an affinity link in charSlots, by character and partner.
 const u8 sPassiveSkillCharRows[8][8] = {
     { 0, 0, 5, 1, 2, 4, 3, 5 },
     { 0, 0, 5, 1, 2, 4, 3, 5 },
@@ -50,45 +39,12 @@ const u8 sPassiveSkillCharRows[8][8] = {
     { 0, 1, 0, 2, 3, 5, 4, 0 },
 };
 
-// Skill-info sub-struct initializer (defined later in this TU). C linkage so the call
-// reloc is the plain retail name.
-// Skill-info sub-struct copier / second-layout init (defined later in this
-// TU). C linkage so the call relocs from CPassiveSkillInfo::init are the plain retail
-// names.
-
-// Skill-info update for the embedded CPassiveSkillInfo.
-
-// Line update tail (defined later in this TU). C linkage so the call relocs from
-// CPassiveSkillLine::enterState14 / CPassiveSkillLine::stepState14 are the plain retail
-// name.
-
-// State-0xB line step (defined later in this TU). C linkage so the call reloc
-// from CPassiveSkillLine::stepStateB is the plain retail name.
-
-// Cursor step helper (defined later in this TU).
-
-
-// State-step helpers defined later in this TU. C linkage so the call relocs
-// are the plain retail names (CPassiveSkillLine::enterState8 / CPassiveSkillLine::enterState3 / CPassiveSkillLine::updateSkillTabs).
-// CPassiveSkillRegion_syncSlotPanes is a plain global (MWCC does not mangle global-scope names).
-
-// Cursor/skill-info step forward declarations (defined later in this TU).
-// Cursor/skill-menu step helpers called by the menu-close targets below. C linkage so
-// the call relocs are the plain retail names; the plain-C++ definitions later in this
-// TU inherit the linkage.
-
-// +0x28 sub-object updates (learned-close / enter-state-A / syswin advance).
-// C linkage so the call reloc is the plain retail name.
-
-
-
 // Cursor constructor (visible=1, everything else 0).
 UI::CPassiveSkillCur::CPassiveSkillCur(nw4r::lyt::ArcResourceAccessor* accessor)
     : mArcResAcc(accessor), mpLayout(0), mpAnimTrans0(0), mpAnimTrans1(0),
       mActive(0), mVisible(1), field_16(0) {}
 
 UI::CPassiveSkillCur::~CPassiveSkillCur() {}
-
 
 // Cursor layout init: create the layout from the shared arc resource accessor, bind
 // the two animation transforms, then start with the second transform disabled and the
@@ -101,9 +57,7 @@ void UI::CPassiveSkillCur::initLayout() {
     mpLayout->SetAnimationEnable(mpAnimTrans0, 1);
     mpLayout->Animate(0);
 }
-// Cursor animation step: skip when no layout; dispatch on mActive as a real switch
-// (retail lowers the two-case byte test to a cmpi/beq compare chain; sequential ifs
-// produce inverted bne-over bodies).
+// Steps the opening or the looping animation.
 void UI::CPassiveSkillCur::stepAnim() {
     if (mpLayout == 0) {
         return;
@@ -118,8 +72,6 @@ void UI::CPassiveSkillCur::stepAnim() {
     }
     mpLayout->Animate(0);
 }
-// Release the cursor's primary layout: drop it through the layout vtable's delete slot
-// (index 0 at vtable+0x8 with flag 1) and null the pointer.
 void UI::CPassiveSkillCur::releaseLayout() {
     UI::CPassiveSkillCur* obj = this;
     if (obj->mpLayout != 0) {
@@ -128,9 +80,9 @@ void UI::CPassiveSkillCur::releaseLayout() {
     }
 }
 
-// Not in the retail image (nothing calls it, so the linker dropped it). Known from the
-// 0.0f that retail's constant pool has at this place, from the state 1 that stepAnim handles
-// and nothing sets, and from its counterpart CBaseCur::SetActive (CCur.cpp). name-guess.
+// Not in the retail image (nothing calls it, so the linker dropped it). Known from a 0.0f in the constant pool,
+// from the state 1 that stepAnim handles and nothing sets, and from its counterpart CBaseCur::SetActive (CCur.cpp).
+// name-guess.
 void UI::CPassiveSkillCur::startOpenAnim() {
     mActive = 1;
     mpLayout->SetAnimationEnable(mpAnimTrans0, 0);
@@ -138,9 +90,7 @@ void UI::CPassiveSkillCur::startOpenAnim() {
     mpAnimTrans1->SetFrame(0.0f);
 }
 
-// Pane/region helper (retail CPassiveSkillRegion_syncSlotPanes): for each of the two
-// pane names ("nul_curs00" / "nul_curs01"), look the pane up in the
-// region layout's root pane and show it only when arg matches the slot index.
+// Shows only the cursor frame with this number; 0xFF hides both.
 void UI::CPassiveSkillCur::syncSlotPanes(u8 arg) {
     UI::CPassiveSkillCur* obj = this;
     const char* names[2] = {"nul_curs00", "nul_curs01"};
@@ -150,9 +100,7 @@ void UI::CPassiveSkillCur::syncSlotPanes(u8 arg) {
         pane->SetVisible(i == arg);
     }
 }
-// Cursor step helper (retail CPassiveSkillCur::finishOpenAnim): frame check succeeds,
-// deactivate/hide the cursor, swap the enabled transform back to mpAnimTrans0 and
-// rewind its frame.
+// After the opening animation, hides the cursor and goes back to the loop.
 void UI::CPassiveSkillCur::finishOpenAnim() {
     if (advanceAnimTransform(mpAnimTrans1, 1.0f) != 0) {
         mActive = 0;
@@ -166,10 +114,7 @@ void UI::CPassiveSkillCur::finishOpenAnim() {
 UI_PassiveSkillInit::UI_PassiveSkillInit(nw4r::lyt::ArcResourceAccessor* accessor)
     : mArcResAcc(accessor), mpLayout(0), mAnimLoop(0), mAnimOn(0), mArrowLeft(0), mArrowRight(0),
       mVisible(0), mIdle(1), mIsNext(0), mPhase(0) {}
-// Cursor layout init (retail CPassiveSkillLayoutInit_init): create the main layout
-// from the accessor, bind the two animation transforms (second disabled, first
-// enabled), animate once, then find the three panes (hiding the first) and store the
-// other two finders at +0x10/+0x14.
+// Creates the arrow layout and looks up its panes.
 void UI_PassiveSkillInit::initLayout() {
     UI_PassiveSkillInit* obj = this;
     buildLayout(&obj->mpLayout, obj->mArcResAcc, "mf00_reg00_curs01.brlyt");
@@ -188,8 +133,6 @@ void UI_PassiveSkillInit::initLayout() {
     obj->mArrowLeft->SetVisible(false);
     obj->mArrowRight->SetVisible(false);
 }
-// Release the layout pointer at +0x4 of the second-layout holder (aliases
-// CPassiveSkillCur.mLoaded when called on the +0x20 region).
 void UI_PassiveSkillInit::releaseLayout() {
     UI_PassiveSkillInit* obj = this;
     if (obj->mpLayout != 0) {
@@ -215,8 +158,7 @@ void UI_PassiveSkillInit::step() {
     init->mpLayout->Animate(0);
 }
 
-// Light the right arrow. mIsNext is tested right after the store; retail keeps the
-// dead branch.
+// Lights the right arrow. mIsNext is tested right after it is set; the original has the dead branch.
 void UI_PassiveSkillInit::startNext() {
     UI_PassiveSkillInit* obj = this;
     if (obj->mPhase == 1) {
@@ -283,22 +225,15 @@ void UI_PassiveSkillInit::stepOn() {
     }
 }
 
-// Skill-info constructor: zeroes the layout/animation pointers, sets the byte
-// flags (+0x19..0x1B = 1) and frame float, then inits the +0x20 block (with a
-// null accessor).
+// The arrow layout is created later, so its accessor is null here.
 UI::CPassiveSkillInfo::CPassiveSkillInfo(nw4r::lyt::ArcResourceAccessor* accessor)
     : mArcResAcc(accessor), mpLayout(0), mAnimIn(0), mAnimInfoIn(0), mAnimChange(0),
       mState(UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_IDLE), mIdle(1), mInDone(1), mShowArrows(1), mChangeFrame(0.0f), mArrows(0) {}
 
-// Retail's ~CPassiveSkillLine calls this empty body with a real `bl`.
 UI::CPassiveSkillInfo::~CPassiveSkillInfo() {}
 
-// Skill-info init (retail CPassiveSkillInfo::init): create the main layout, bind the
-// three animation transforms, attach the font, push the name text into the six skill
-// panes, configure the animation states, build the +0x20 second layout sub-struct,
-// then set the skill-name pane flag and text, attach the character name texture and
-// size its pane from the texture dimensions, and hide the party-count panes when the
-// party has at most one member.
+// Creates the info window and shows the name and face of the character. With one party member the change hints are
+// hidden.
 void UI::CPassiveSkillInfo::init() {
     buildLayout(&mpLayout,
                   mArcResAcc,
@@ -363,12 +298,9 @@ void UI::CPassiveSkillInfo::init() {
                           : "fileID_1";
     u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", sel, 0x87);
     char* texName = MakeTplNameSysFile(msgId);
-    TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, texName, 0));
+    TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
     if (res != 0) {
         PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", res);
-        // Hoist the texture dimension reads ahead of the pane lookup so they
-        // stay in the saved registers across the virtual call (retail keeps
-        // width in r29 / height in r30 during the FindPaneByName dispatch).
         TPLHeader* header = res->descriptorArray->textureHeader;
         u16 width = header->width;
         u16 height = header->height;
@@ -389,11 +321,7 @@ void UI::CPassiveSkillInfo::init() {
     }
 }
 
-
-// Cursor animation dispatch: while a layout is attached, step the cursor
-// state machine (states 1/2 -> cursor steps, 4/5 -> cursor steps, 6/7 ->
-// skill-info steps), then always advance the layout animation and run the
-// +0x20 skill-info animation step.
+// Steps the state of the window and its animations.
 void UI::CPassiveSkillInfo::dispatch() {
     UI::CPassiveSkillInfo* info = this;
     if (info->mpLayout == 0) {
@@ -423,10 +351,7 @@ void UI::CPassiveSkillInfo::dispatch() {
     info->mArrows.step();
 }
 
-// Draw the skill-info cursor: early-return shape per retail -- bail before drawing
-// anything when the main layout at +0x8 is null; otherwise draw it, then require both
-// gate flags (+0x1B and +0x38) via separate early returns before drawing the +0x24
-// second layout.
+// Draws the window, and the arrows when they are shown.
 void UI::CPassiveSkillInfo::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mpLayout == 0) {
         return;
@@ -441,9 +366,6 @@ void UI::CPassiveSkillInfo::draw(nw4r::lyt::DrawInfo* drawInfo) {
     drawLayout(mArrows.mpLayout, drawInfo, 0, 1);
 }
 
-// Release both cursor layouts: drop the primary layout at +0x8 through its vtable
-// delete slot, then release the second-layout holder at +0x20 via the +0x4 release
-// helper (CPassiveSkillLayoutRef_release).
 void UI::CPassiveSkillInfo::releaseBoth() {
     UI::CPassiveSkillInfo* obj = this;
     if (obj->mpLayout != 0) {
@@ -453,8 +375,7 @@ void UI::CPassiveSkillInfo::releaseBoth() {
     (obj->mArrows).releaseLayout();
 }
 
-// Cursor step: set the state byte to 1, clear the +0x19/+0x1A flags, then
-// bind and enable the +0xC animation transform on the layout at +0x8.
+// Starts the opening animation.
 void UI::CPassiveSkillInfo::bindAnim0() {
     UI::CPassiveSkillInfo* obj = this;
     obj->mState = UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_OPEN_START;
@@ -464,8 +385,7 @@ void UI::CPassiveSkillInfo::bindAnim0() {
     obj->mpLayout->SetAnimationEnable(obj->mAnimIn, 1);
 }
 
-// Cursor step: same as CPassiveSkillCur_bindAnim0 but with state 4 and the +0x10
-// animation transform.
+// Starts the closing animation.
 void UI::CPassiveSkillInfo::bindAnim1() {
     UI::CPassiveSkillInfo* obj = this;
     obj->mState = UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_CLOSE_START;
@@ -475,8 +395,7 @@ void UI::CPassiveSkillInfo::bindAnim1() {
     obj->mpLayout->SetAnimationEnable(obj->mAnimInfoIn, 1);
 }
 
-// Cursor step: set the state byte to 6, clear the +0x19 flag, then bind and enable the
-// +0x14 animation transform on the layout at +0x8.
+// Starts the change animation.
 void UI::CPassiveSkillInfo::bindState6() {
     UI::CPassiveSkillInfo* obj = this;
     obj->mState = UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_ADVANCE;
@@ -494,12 +413,7 @@ void UI::CPassiveSkillInfo::bindState7() {
     obj->mpLayout->SetAnimationEnable(obj->mAnimChange, 1);
 }
 
-// Set the skill-name textures for the embedded info object's two slots: look up the
-// message ids for the two character ids in the shared BDAT table, resolve each to its
-// 'timg' texture resource and attach it to the info layout's two named panes
-// (pool+0x1f1 / pool+0x1fc) when found. C linkage so
-// CPassiveSkillLine::refreshNameTex's call reloc is the plain retail
-// `CPassiveSkillInfo::setNameTex` (retail has no C++ mangled callee here).
+// Shows the faces of the previous and the next party member.
 void UI::CPassiveSkillInfo::setNameTex(u8 id1, u8 id2) {
     if (id1 == 0 || id2 == 0) {
         return;
@@ -508,20 +422,19 @@ void UI::CPassiveSkillInfo::setNameTex(u8 id1, u8 id2) {
     u16 v1 = BdatGetU16Direct(table, "tag_icon", id1);
     u16 v2 = BdatGetU16Direct(table, "tag_icon", id2);
     char* text1 = MakeTplNameSysFile(v1);
-    TPLPalette* res1 = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, text1, 0));
+    TPLPalette* res1 = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, text1, 0));
     if (res1 != 0) {
         PaneSetTexPaletteByName(mpLayout, "pic_face02", res1);
     }
     char* text2 = MakeTplNameSysFile(v2);
-    TPLPalette* res2 = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, text2, 0));
+    TPLPalette* res2 = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, text2, 0));
     if (res2 != 0) {
         PaneSetTexPaletteByName(mpLayout, "pic_face01", res2);
     }
 }
 
-// Redraw the detail panes for the selected cell: 0 = link slot, 1 = tree grid,
-// 2 = grid of the character being linked (SP of spId), 3 = another character's
-// skill (row = skill id, 0 = none; col = not learned yet; spId = affinity).
+// Fills the detail panes for the selected cell: 0 = link slot, 1 = own skill tree, 2 = tree of the character being
+// linked (SP of spId), 3 = another character's skill (row = skill id, 0 = none; col = not learned yet; spId = affinity).
 void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8 spId) {
     switch (state) {
     case 0: {
@@ -707,11 +620,11 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
             LayoutSetTextBoxFmtValue(mpLayout, "txt_exp07", t18, 0);
             TPLPalette* res = 0;
             switch (spId) {
-            case 0: res = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf40_kiz_pcicon_e00.tpl", 0)); break;
-            case 1: res = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf40_kiz_pcicon_d00.tpl", 0)); break;
-            case 2: res = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf40_kiz_pcicon_c00.tpl", 0)); break;
-            case 3: res = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf40_kiz_pcicon_b00.tpl", 0)); break;
-            case 4: res = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf40_kiz_pcicon_a00.tpl", 0)); break;
+            case 0: res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_e00.tpl", 0)); break;
+            case 1: res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_d00.tpl", 0)); break;
+            case 2: res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_c00.tpl", 0)); break;
+            case 3: res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_b00.tpl", 0)); break;
+            case 4: res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_a00.tpl", 0)); break;
             }
             if (res != 0) {
                 PaneSetTexPaletteByName(mpLayout, "pic_kizicon", res);
@@ -791,24 +704,18 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
     }
 }
 
-// Skill-info update for the embedded CPassiveSkillInfo (retail
-// CPassiveSkillInfo::toggleNamePanes).
+// Swaps the sort hint and the other button hint, and shows or hides the arrows.
 void UI::CPassiveSkillInfo::toggleNamePanes() {
-    // Toggle both skill-name panes: find them by name in the main layout's
-    // root pane, then flip each pane's visibility to its current inverse,
-    // and finally toggle the +0x1B mode byte.
     nw4r::lyt::Pane* pane0 =
         mpLayout->GetRootPane()->FindPaneByName("nul_sort", true);
     nw4r::lyt::Pane* pane1 =
         mpLayout->GetRootPane()->FindPaneByName("nul_chsele", true);
     pane0->SetVisible(!pane0->IsVisible());
     pane1->SetVisible(!pane1->IsVisible());
-    // Retail flips the byte with the `!= 1` idiom (xori/addic/subfe).
     mShowArrows = (u8)((mShowArrows ^ 1) != 0);
 }
 
-// Set the cursor's skill-name pane text: look up message 135 from the shared string
-// table, then push it into the layout pane named at pool+0x1a9.
+// Shows the sort hint, message 135 of the key help.
 void UI::CPassiveSkillInfo::setNameMsg135() {
     UI::CPassiveSkillInfo* obj = this;
     char* text = BdatTouchStringCell("MNU_kyeassign", "help", 135);
@@ -823,19 +730,14 @@ void UI::CPassiveSkillInfo::setNameMsg136() {
     LayoutSetTextBoxFmtValue(obj->mpLayout, "txt_soat01", text, 0);
 }
 
-// Drive the cursor's second layout root pane with a translation. Retail takes the
-// translation by value and re-materializes it into a frame local before handing the
-// address to the layout translate helper.
+// Moves the arrows; the position is passed by value.
 void UI::CPassiveSkillInfo::setRootPos(nw4r::math::VEC3 pos) {
     UI::CPassiveSkillInfo* obj = this;
     nw4r::math::VEC3 local = pos;
     obj->mArrows.mpLayout->GetRootPane()->SetTranslate(local);
 }
 
-// Cursor step (state 2): when the first anim transform's frame check
-// succeeds, set the step state to 2, clear the +0x1A flag, advance the layout
-// animation, bind the first anim transform, then unbind and re-enable the
-// second one.
+// When the opening animation has ended, goes to the loop.
 void UI::CPassiveSkillInfo::stepToState2() {
     UI::CPassiveSkillInfo* obj = this;
     if (advanceAnimTransform(obj->mAnimIn, 1.0f) != 0) {
@@ -860,10 +762,7 @@ void UI::CPassiveSkillInfo::stepToState3B() {
     }
 }
 
-// Cursor step (state 5): when the second anim transform's frame check
-// succeeds, set the step state to 5, clear the +0x1A flag, advance the layout
-// animation, then unbind the second transform and bind/re-enable the first
-// one (mirror of CPassiveSkillCur_stepToState2).
+// When the closing animation has ended, the window is closed.
 void UI::CPassiveSkillInfo::stepToState5() {
     UI::CPassiveSkillInfo* obj = this;
     if (AnimRewindFrame(obj->mAnimInfoIn, 1.0f) != 0) {
@@ -888,9 +787,7 @@ void UI::CPassiveSkillInfo::stepToState0() {
     }
 }
 
-// Skill-info step: when the +0x14 anim transform's frame check succeeds, set
-// the step state to 3, advance the layout animation and unbind the transform;
-// then copy the anim transform's current frame into the +0x1C float.
+// Runs the change animation and keeps its frame, since the line refreshes its panes at certain frames.
 void UI::CPassiveSkillInfo::stepToState3() {
     if (advanceAnimTransform(mAnimChange, 1.0f) != 0) {
         mState = UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_OPENED;
@@ -901,8 +798,7 @@ void UI::CPassiveSkillInfo::stepToState3() {
     mChangeFrame = mAnimChange->GetFrame();
 }
 
-// Skill-info step: same as CPassiveSkillInfo::stepToState3 but using the other frame-check
-// helper (AnimRewindFrame).
+// The same as stepToState3, with the animation running backwards.
 void UI::CPassiveSkillInfo::stepToState3Alt() {
     if (AnimRewindFrame(mAnimChange, 1.0f) != 0) {
         mState = UI::CPassiveSkillInfo::PASSIVE_INFO_STATE_OPENED;
@@ -913,15 +809,9 @@ void UI::CPassiveSkillInfo::stepToState3Alt() {
     mChangeFrame = mAnimChange->GetFrame();
 }
 
-// Skill-points summary (retail CPassiveSkillInfo::refreshSP): sum the message ids of
-// the character's learned secondary-record slots, format the remaining/total SP into
-// the +0x12d pane via sprintf, then set the +0x328/+0x332 panes to the 0x10/0xF
-// messages.
+// Shows the free and the total link points: every linked skill costs its point_SP.
 void UI::CPassiveSkillInfo::refreshSP(int id) {
-    // Declared at the top so the retail allocator keeps its web across the
-    // loop (spill-list coloring) and reuses the dead charSkills register (r30) for
-    // the post-loop total load; declaring it after the loop colors it last
-    // into a lower register (r26).
+    // Declared before the loop: declared after it the registers differ.
     u32 total;
     cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry((u8)id)->mStatusTable;
     CPcKizunaSlot* rec;
@@ -945,11 +835,8 @@ void UI::CPassiveSkillInfo::refreshSP(int id) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_hd01", text3, 0);
 }
 
-// Skill-learn slot display (retail CPassiveSkillInfo::setCellMessage): when the
-// character's (row, slot) record cell is occupied or the character id is null, show
-// the generic error message; otherwise compute the grid index for the slot, look up
-// its message and SP cost, and push the formatted text into the +0x139 pane. Always
-// refresh the three summary panes.
+// Shows the skill points of the row and the cost of the cell. Without a character, or for a learned cell, both are
+// the placeholder message 0x19.
 void UI::CPassiveSkillInfo::setCellMessage(u8 charId, u8 row, u8 slot) {
     cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(charId)->mStatusTable;
     CPcKizunaSlot* rec = &charSkills->linkSlots[row];
@@ -981,16 +868,12 @@ void UI::CPassiveSkillInfo::setCellMessage(u8 charId, u8 row, u8 slot) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_unt02", "", 0);
 }
 
-// Linearize a 5x5 skill grid into a slot index: (row-1)*25 + col*5 + slot + 1.
+// Shows the link cost of the cell of the 5x5 tree.
 void UI::CPassiveSkillInfo::linearizeGridSlot(u8 row, u8 col, u8 slot) {
     return setSlotNamePanes((u8)(1 + slot + col * 5 + (row - 1) * 25));
 }
 
-// Skill-name pane setter (retail CPassiveSkillInfo::setSlotNamePanes): for the given
-// grid slot, set the +0x356 pane to message 0x11's text; look up the slot's table id
-// and either push the id text into the +0x145 pane or set the pane's text from message
-// 0x19; then set the +0x35f pane to message 0x10's text and the +0x139 pane to the
-// fixed +0x182 string.
+// Shows the link cost of a skill, or the placeholder message 0x19 when it has none.
 void UI::CPassiveSkillInfo::setSlotNamePanes(u8 index) {
     char* text = BdatTouchStringCell("MNU_passive", "name", 0x11);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_hd02", text, 0);
@@ -1006,10 +889,7 @@ void UI::CPassiveSkillInfo::setSlotNamePanes(u8 index) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value02", "", 0);
 }
 
-// Line sub-object constructor (retail symbol __ct__UI_CPassiveSkillLine). Installs the
-// vtable, stores the caller arg, zero/one- inits the state fields (+0xE9 starts at 1),
-// seeds the +0x100 frame float, then constructs the embedded info (+0x120), its +0x3C
-// cursor, the +0x178 CCur18, and finally memsets the +0x20.0xE7 region.
+// All layouts are created later, by rebuildLayouts.
 UI::CPassiveSkillLine::CPassiveSkillLine(nw4r::lyt::ArcResourceAccessor* accessor)
     : mArcResAcc(accessor), mSelfLayout(0), mSelfAnimIn(0), mSelfAnimFadeOut(0), mSelfAnimLoop(0), mFriendLayout(0), mFriendAnimFadeIn(0),
       mState(UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_IDLE), mIdle(1), mFriendCount(0), mPartyIndex(0), mFriendId(0), mSelfRow(0),
@@ -1019,18 +899,9 @@ UI::CPassiveSkillLine::CPassiveSkillLine(nw4r::lyt::ArcResourceAccessor* accesso
     memset(cells, 0, sizeof(cells));
 }
 
-// CPassiveSkillLine destructor (retail __dt__Q22UI17CPassiveSkillLineFv): the body is
-// empty, so MWCC auto-generates the member destruction (CCur18 at +0x178 first, then
-// the CPassiveSkillInfo at +0x120, both with the -1 embedded-member flag), the
-// this-null guard and the flags>0 operator-delete tail.
 UI::CPassiveSkillLine::~CPassiveSkillLine() {}
 
-// Line-subobject rebuild (retail CPassiveSkillLine::rebuildLayouts): called from OnFileEvent after
-// the skill-data read. Creates the main layout (+0x8) and three anim
-// transforms, binds the device font onto the root pane, creates the secondary
-// layout (+0x18), builds the 5x5 cell layouts with per-pane translate setup,
-// then reconstructs the embedded mInfo/mCur/CCur18 sub-objects from the loaded
-// resources and seeds the category table by character id.
+// Creates the layouts of both pages, the 25 cells, the info window and the cursor, and lists the party members.
 
 void UI::CPassiveSkillLine::rebuildLayouts() {
     nw4r::lyt::ArcResourceAccessor* arc;
@@ -1134,14 +1005,7 @@ void UI::CPassiveSkillLine::rebuildLayouts() {
     mSelfLayout->GetRootPane()->FindPaneByName("nul_fc_slpt", true)->SetVisible(false);
 }
 
-
-
-
-
-// +0x28 sub-object update (retail CPassiveSkillLine::update): dispatch on the +0xE8 menu
-// state byte (jump table over 0..0x10; states 0, 0xC and 0xF have no step), then always
-// advance the primary/secondary layouts, the embedded info cursor at +0x120
-// and the +0x3C region cursor, and finally the +0x178 CCur18.
+// Steps the page state and all animations.
 void UI::CPassiveSkillLine::update() {
     if (mSelfLayout == 0) {
         return;
@@ -1200,10 +1064,7 @@ void UI::CPassiveSkillLine::update() {
     mCur.Update();
 }
 
-// Skill-menu draw (retail CPassiveSkillLine::draw): draw the primary/secondary layouts,
-// then the 5x5 skill grid when the menu state is in {1,2,4.8}, then the embedded info
-// sub-object, an extra region layout when the window is closed, and finally the syswin
-// + cursor.
+// Draws the pages, the 25 cells, the info window, the cursor and the system window.
 void UI::CPassiveSkillLine::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mSelfLayout == 0) {
         return;
@@ -1233,10 +1094,6 @@ void UI::CPassiveSkillLine::draw(nw4r::lyt::DrawInfo* drawInfo) {
     }
 }
 
-// Line teardown (retail CPassiveSkillLine::teardown): delete every layout in the 5x5
-// skill grid (through its virtual dtor), then the +0x18 secondary and +0x8 primary
-// layouts, release the embedded info layouts (+0x120 cursor pair / +0x15C region) and
-// run the embedded CCur18 cursor's +0xC teardown virtual.
 void UI::CPassiveSkillLine::teardown() {
     for (u8 row = 0; row < 5; row++) {
         for (u8 col = 0; col < 5; col++) {
@@ -1259,7 +1116,6 @@ void UI::CPassiveSkillLine::teardown() {
     mCur.cleanup();
 }
 
-// Busy probe forwarded to the +0x28 line sub-object.
 u32 UI::CPassiveSkillLine::isIdle() {
     if (mInfo.mIdle != 0) {
         return mIdle;
@@ -1267,11 +1123,7 @@ u32 UI::CPassiveSkillLine::isIdle() {
     return 0;
 }
 
-// +0x28 sub-object update (retail func_80269B68, 0x410 bytes): skill-menu open
-// refresh. Sets the menu state to 1, binds the line layout's +0xC animation, steps the
-// embedded info cursor (+0x120) and the line state machines, then redraws every
-// description pane for the currently selected grid cell (mirrors
-// CPassiveSkillInfo::refreshSkillCell's state-0 arm) and refreshes the SP summary.
+// Starts the opening and fills the panes for the selected skill row.
 void UI::CPassiveSkillLine::openRefresh() {
     UI::CPassiveSkillLine* line = this;
     line->mState = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPEN;
@@ -1301,7 +1153,7 @@ void UI::CPassiveSkillLine::openRefresh() {
     LayoutSetTextBoxFmtValue(line->mInfo.mpLayout, "txt_exp03", text, 0);
     u8 v2 = BdatGetU8Direct(gpPassiveSkillEffectBdat, "val_type", v1);
 
-    // Scan the character's five learn slots for the first empty cell.
+    // Look for the first skill of the row that is not learned.
     CPcKizunaSlot* rec =
         &cf::CtrlObjectParamWork::getCharEntry(chId)->mStatusTable.slots[row];
     u8 i, found;
@@ -1331,7 +1183,7 @@ void UI::CPassiveSkillLine::openRefresh() {
         }
     }
     if (found != 0) {
-        // All slots occupied: show the "no free slots" message instead.
+        // All five are learned: show the sixth value of the row, if it has one.
         u8 v3 = BdatGetU8Direct(gpPassiveSkillValueBdat, "val6", idx);
         if (v3 != 0) {
             char* t12 = BdatTouchStringCell("MNU_passive", "name", 0x12);
@@ -1358,11 +1210,7 @@ void UI::CPassiveSkillLine::openRefresh() {
     line->mInfo.setCellMessage(0, row, 0);
 }
 
-// +0x28 sub-object update used by the menu-close path (retail CPassiveSkillLine::startClose):
-// set the menu state to 6, rebind the +0x8 layout's animation from the +0x14
-// transform to the +0xC one, then step the embedded info cursor at +0x120 and
-// push 0xff into the +0x3C info region. C linkage so the call reloc from
-// CPassiveSkill_close is the plain retail name.
+// Starts the closing animation.
 void UI::CPassiveSkillLine::startClose() {
     mState = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CLOSING;
     mIdle = 0;
@@ -1373,10 +1221,7 @@ void UI::CPassiveSkillLine::startClose() {
     mSlotCur.syncSlotPanes(0xff);
 }
 
-// Menu-close line update (retail CPassiveSkillLine_incCharIdx): when the menu state is
-// not the closed marker (15), refresh the +0xF3 countdown byte from the shared byte
-// (increment, wrapping to 0 past the fresh value), trigger the info pane animation,
-// clear the +0xF5/+0xF6 and +0xFD/+0xFE flags and run the line update steps.
+// Goes to the next party member, except while a skill is being chosen.
 void UI::CPassiveSkillLine::incCharIdx() {
     UI::CPassiveSkillLine* line = this;
     if (line->mState == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CHOICE) {
@@ -1399,11 +1244,7 @@ void UI::CPassiveSkillLine::incCharIdx() {
     playUISound(0xA);
 }
 
-// +0x28 sub-object update (retail CPassiveSkillLine::decCharIdx): when the menu state
-// is not the closed marker (15), count down the +0xF3 timer byte (refreshing it from
-// the shared byte when it wraps below zero), trigger the info pane animation, clear
-// the +0xF5/+0xF6 and +0xFD/+0xFE flags and run the line update steps. C linkage so
-// the call reloc from the +0x28 thunk is plain.
+// Goes to the previous party member, except while a skill is being chosen.
 void UI::CPassiveSkillLine::decCharIdx() {
     if (mState == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CHOICE) {
         return;
@@ -1426,10 +1267,7 @@ void UI::CPassiveSkillLine::decCharIdx() {
     playUISound(0xA);
 }
 
-// Menu-cursor down (retail CPassiveSkillLine_cursorDown): when the embedded syswin is armed
-// and active, move the cursor to the previous slot (wrapping to 1); otherwise
-// decrement the state machine's grid/row counters for states 5/0xC/0xF and
-// play the UI SFX 1.
+// Moves the cursor by one slot; in the system window it moves between the two answers.
 void UI::CPassiveSkillLine::cursorDown() {
     UI::CPassiveSkillLine* line = this;
     if (line->mpSysWin != 0 && line->mpSysWin->isOpened() != 0) {
@@ -1466,9 +1304,7 @@ void UI::CPassiveSkillLine::cursorDown() {
     playUISound(1);
 }
 
-// Menu-cursor up (retail CPassiveSkillLine::cursorUp): mirror of CPassiveSkillLine_cursorDown with
-// incrementing counters; the +0x11D cursor selector wraps to 0 past 1, the
-// state-5 counter past 5, and the 0xC/0xF counters past 4.
+// The same as cursorDown in the other direction.
 void UI::CPassiveSkillLine::cursorUp() {
     if (mpSysWin != 0 && mpSysWin->isOpened() != 0) {
         if (mpSysWin->isIdle() != 0) {
@@ -1504,13 +1340,8 @@ void UI::CPassiveSkillLine::cursorUp() {
     playUISound(1);
 }
 
-// Menu-cursor right / tab-next (retail CPassiveSkillLine_cursorRight): when the embedded
-// syswin is armed (non-null and active) the caller already handled the nav,
-// so return early; otherwise advance the state machine's tab/row selectors
-// for states 5/0xC/0xF and play the UI SFX 1. The state selectors wrap via
-// availability flags (+0xF9/+0xFA for state 5, +0xFB/+0xFC for state 0xF,
-// and the +0xFD ladder against the +0xF2 count), mirroring the left/right
-// menu-tab movement of CPassiveSkillLine::cursorLeft.
+// Moves the cursor to the next row. The order is not that of the row numbers; rows that are locked or have no friend
+// are skipped.
 void UI::CPassiveSkillLine::cursorRight() {
     UI::CPassiveSkillLine* line = this;
     CSysWin* syswin = line->mpSysWin;
@@ -1616,12 +1447,7 @@ void UI::CPassiveSkillLine::cursorRight() {
     playUISound(1);
 }
 
-// Menu-cursor left / tab-prev (retail CPassiveSkillLine::cursorLeft): mirror of
-// CPassiveSkillLine_cursorRight with decrementing tab selectors - state 5 moves through the
-// +0xF5 selector via the +0xF9/+0xFA flags, state 0xC walks the +0xFD ladder
-// down against the +0xF2 count, state 0xF moves the +0xF7 selector via the
-// +0xFB/+0xFC flags; the line update tail runs per state and the UI SFX 1
-// plays on every path except the syswin-armed early return.
+// The same as cursorRight in the other direction.
 void UI::CPassiveSkillLine::cursorLeft() {
     CSysWin* syswin = mpSysWin;
     if (syswin != 0 && syswin->isOpened() != 0) {
@@ -1726,10 +1552,7 @@ void UI::CPassiveSkillLine::cursorLeft() {
     playUISound(1);
 }
 
-// Menu-close dispatch for the +0x28 line sub-object: when the embedded syswin
-// is armed (non-null and active) the caller already handled the close, so
-// return early; otherwise pick the state-5 (CPassiveSkillLine::enterState8) or state-0xC
-// (CPassiveSkillLine::enterState3) close path and play the shared UI SFX 109 on either.
+// Goes between the own page and the friend page.
 void UI::CPassiveSkillLine::closeDispatch() {
     CSysWin* syswin = mpSysWin;
     if (syswin != 0 && syswin->isOpened() != 0) {
@@ -1744,31 +1567,18 @@ void UI::CPassiveSkillLine::closeDispatch() {
     }
 }
 
-// Callees for CPassiveSkillLine::handleInput (definitions later in this TU unless noted).
-// C linkage so the call relocs are the plain retail names.
-// Kizuna-chart helpers (defined in CPcKizunagram.cpp) called with the
-// character skill charSkills. KizunagramClearChartEntry's trailing argument registers are left
-// unset by retail, so only the charSkills pointer is passed.
-// (memberized: KizunagramSetActiveSlot -> cf::CActorParamStatusTable::SetActiveSlot; declaration moved into class cf::CActorParamStatusTable)
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 
-// Main input/update handler for the +0x28 skill-line sub-object (retail
-// CPassiveSkillLine::handleInput). When the lazily-attached syswin is armed and active it
-// consumes the pending purchase/learn confirmation (mSysWinChoice/11E select the
-// buy vs learn-all flow), quiets the cursor and advances the window.
-// Otherwise it dispatches on the menu state byte (mState):
-//   5  - SP-total refresh gate,
-//   12 - learn-check dispatch (CPassiveSkillLine::isLearned/CD44 -> confirm handler),
-//   15 - confirm on the selected grid cell: push the acquisition messages
-//        (item-category 0x85/0x84 variants) or mark the skill learned.
+// Confirm button: answers the system window, makes the selected row the active one, opens the choice for a link slot,
+// or links the chosen skill. Asks first when armour would have to be taken off.
 void UI::CPassiveSkillLine::handleInput() {
     if (mpSysWin != 0 && mpSysWin->isOpened() != 0) {
         if (mpSysWin->isIdle() != 0) {
             if (mSysWinChoice == 0) {
                 syncEquipState();
                 if (mIsUnlink == 0) {
-                    // Buy flow: store the selected skill in the slot and mark it learned.
+                    // Link the chosen skill.
                     u8 ch = getPartyPcId(mPartyIndex);
                     u8 tab = mFriendId;
                     cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(ch)->mStatusTable;
@@ -1847,7 +1657,7 @@ void UI::CPassiveSkillLine::handleInput() {
             int linked = tab - 1;
             CPcKizunaSlot* slot = &charSkills->charSlots[sPassiveSkillCharRows[ch - 1][linked]];
             if (slot->entries[mLinkSlot + 1].word != 0) {
-                // Occupied slot: the last skill of kinds 0x84/0x85 asks first.
+                // The slot is taken: losing skill 0x84 or 0x85 asks first.
                 u8 skill = BdatGetU8Direct(gpPassiveSkillBdat, "skill", slot->entries[mLinkSlot + 1].word);
                 if (skill == 0x85) {
                     mLostArmorSkill = skill;
@@ -1899,11 +1709,7 @@ void UI::CPassiveSkillLine::handleInput() {
     }
 }
 
-// +0x28 sub-object update used by CPassiveSkill_confirm's learned-skill path. Two
-// entry conditions: with a lazily-attached syswin present and its +0x34 query nonzero,
-// an active window plays the close sound, quiets the embedded cursor and tears the
-// syswin down; otherwise a menu in state 15 runs the state-15 helper and plays the
-// same sound.
+// Cancel button: closes the system window, or leaves the choice.
 void UI::CPassiveSkillLine::learnedClose() {
     if (mpSysWin != 0 && mpSysWin->isOpened() != 0) {
         if (mpSysWin->isIdle() != 0) {
@@ -1919,16 +1725,7 @@ void UI::CPassiveSkillLine::learnedClose() {
     }
 }
 
-// Skill-acquisition confirm handler: with the syswin present and its open
-// query clear, requires menu state 12. Walks the grid's mFriendIds entries that
-// are not the selected character (mPartyIndex via getPartyPcId) up to the
-// +0xFD category slot, then reads that entry's learn record (row from
-// sPassiveSkillCharRows, slot +0xFE + 1). Not learned or no cost: sound 5.
-// Otherwise the skill byte of the cost row picks the outcome: category
-// 0x85/0x84 with at most one copy equipped asks for confirmation through the
-// syswin (state 16, two message sets); anything else learns the skill at once
-// (clears the chart entry, sets the learned bit, refreshes the grid, sound
-// 0x77). Every scan exit refreshes the info panel's state-3 cell.
+// Empties the selected link slot. Asks first when it holds the last copy of skill 0x84 or 0x85.
 void UI::CPassiveSkillLine::confirmAcquire() {
     if (mpSysWin != 0) {
         if (mpSysWin->isOpened() != 0) {
@@ -2007,9 +1804,7 @@ void UI::CPassiveSkillLine::confirmAcquire() {
     }
     mInfo.refreshSkillCell(3, ch, cost, notLearned, mLinkSlot);
 }
-// +0x28 sub-object update used by CPassiveSkill_confirm's fallback path: when the
-// lazily-attached CSysWin (mpSysWin) is armed and active, play the open SFX,
-// quiet the embedded cursor, and advance the system window.
+// Cancels the system window.
 void UI::CPassiveSkillLine::syswinAdvance() {
     if (mpSysWin == 0) {
         return;
@@ -2031,13 +1826,8 @@ void UI::CPassiveSkillLine::maybeEnterState2() {
     }
 }
 
-// Menu-open line step (retail CPassiveSkillLine::stepOpenTo5): when the +0xC anim
-// transform's frame check succeeds, move the menu to state 5, animate the +0x8 layout
-// and swap its bound transform from +0xC to +0x14, run the line-close tail, then find
-// two panes by name in the primary layout root, compute the position between them via
-// ScalePaneWorldPos and drive the embedded cursor's second layout root pane with it;
-// the layout animation always advances and the +0x28 update tail runs. Root-space
-// position of `pane` relative to `scale` (by value).
+// Position of a pane relative to `scale`. Used by stepOpenTo5, which goes to the opened page once the opening
+// animation has ended.
 static inline nw4r::math::VEC3 scaledPanePos(nw4r::lyt::Pane* pane, nw4r::lyt::Pane* scale,
                                              nw4r::lyt::Pane* root) {
     nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, scale, root);
@@ -2063,10 +1853,7 @@ void UI::CPassiveSkillLine::stepOpenTo5() {
     refreshGridPositions();
 }
 
-// +0x28 sub-object update (retail CPassiveSkillLine::stepToState7): when the +0xC anim
-// transform's frame check succeeds, set the menu state to 7, animate and
-// unbind it; then always animate the +0x8 layout and run the line tail.
-// C linkage so the emitted symbol is the plain retail name.
+// Runs the closing animation, then waits for the menu to close.
 void UI::CPassiveSkillLine::stepToState7() {
     if (AnimRewindFrame(mSelfAnimIn, 1.0f) != 0) {
         mState = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CLOSE_PENDING;
@@ -2085,12 +1872,7 @@ void UI::CPassiveSkillLine::resetToState0() {
     mIdle = 1;
 }
 
-// Skill-menu update (retail CPassiveSkillLine::stepState8): while the embedded info's frame
-// float still matches the closing marker, run the line-close tail and push
-// 0xff into the +0x3C info region; when the +0x10 anim transform's frame
-// check succeeds and the embedded info's active flag is set, animate and
-// unbind the +0x8 layout's transform, then run the state-9 line step; the
-// layout animation always advances and the update tail runs.
+// Own page fades out; its panes change at frame 4. Then the friend page fades in.
 void UI::CPassiveSkillLine::stepState8() {
     f32 frame = mInfo.mChangeFrame;
     if (4.0f == frame) {
@@ -2108,12 +1890,7 @@ void UI::CPassiveSkillLine::stepState8() {
     refreshGridAlpha();
 }
 
-// +0x28 sub-object update (retail CPassiveSkillLine::stepState6): state-machine case 6.
-// Retail keeps a second copy of the CPassiveSkillLine::stepStateC body: when the +0x1C anim
-// transform's frame check succeeds and the embedded info's active flag is
-// set, move the menu to state 0xC, animate and unbind the +0x18 layout's
-// transform, then run the line update tail. C linkage so the emitted symbol
-// is the plain retail name.
+// Friend page fades in, then takes input. The original has this body twice, here and in stepStateC.
 void UI::CPassiveSkillLine::stepState6() {
     if (advanceAnimTransform(mFriendAnimFadeIn, 1.0f) != 0) {
         if (mInfo.mIdle != 0) {
@@ -2126,12 +1903,7 @@ void UI::CPassiveSkillLine::stepState6() {
     }
 }
 
-// +0x28 sub-object update (retail CPassiveSkillLine::stepState4): while the embedded info's
-// frame float still matches the closing marker, quiet the line and push 0xff
-// into the +0x3C info region; when the +0x1C anim transform's frame check
-// succeeds and the info's active flag is set, animate/unbind and run the
-// skill-menu state step. C linkage so the emitted symbol is the plain retail
-// name.
+// Friend page fades out; its panes change at frame 4. Then the own page fades in.
 void UI::CPassiveSkillLine::stepState4() {
     f32 frame = mInfo.mChangeFrame;
     if (4.0f == frame) {
@@ -2147,11 +1919,7 @@ void UI::CPassiveSkillLine::stepState4() {
     }
 }
 
-// +0x28 sub-object update (retail CPassiveSkillLine::stepState3): when the +0x10 anim
-// transform's frame check succeeds and the embedded info's active flag is
-// set, move the menu to state 5, animate the +0x8 layout, unbind the +0x10
-// transform, bind/enable the +0x14 one, then run the line-close tail; the
-// layout animation always advances and the update tail runs.
+// Own page fades in, then takes input.
 void UI::CPassiveSkillLine::stepState3() {
     if (AnimRewindFrame(mSelfAnimFadeOut, 1.0f) != 0 && mInfo.mIdle != 0) {
         mState = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_OPENED;
@@ -2166,12 +1934,7 @@ void UI::CPassiveSkillLine::stepState3() {
     refreshGridAlpha();
 }
 
-// Skill-menu update (retail CPassiveSkillLine::stepState14): while the embedded info's frame
-// float sits in the open-window band (>= +0x1C marker and <= +0x20 marker),
-// reset the skill grid row/col bytes and run the line close steps; when the
-// +0x1C anim transform's frame check succeeds and the embedded info's active
-// flag is set, animate and unbind the +0x18 layout's transform, then run the
-// state-14 line step.
+// Friend page fades out; between frames 3 and 5 the panes change to the skills to choose from.
 void UI::CPassiveSkillLine::stepState14() {
     f32 frame = mInfo.mChangeFrame;
     if (frame >= 3.0f && frame <= 5.0f) {
@@ -2190,11 +1953,7 @@ void UI::CPassiveSkillLine::stepState14() {
     }
 }
 
-// +0x28 sub-object update (retail CPassiveSkillLine::stepState9): state-machine case for the
-// +0x10 secondary anim transform: when its frame check succeeds and the
-// embedded info's active flag is set, move the menu to state 0xF, animate and
-// unbind the +0x8 primary layout's transform, then run the line update tail.
-// C linkage so the emitted symbol is the plain retail name.
+// Skills to choose from fade in, then take input.
 void UI::CPassiveSkillLine::stepState9() {
     if (AnimRewindFrame(mSelfAnimFadeOut, 1.0f) != 0) {
         if (mInfo.mIdle != 0) {
@@ -2207,11 +1966,7 @@ void UI::CPassiveSkillLine::stepState9() {
     }
 }
 
-// +0x28 sub-object update: while the embedded info's frame float matches the
-// closing marker, run the line-close tail and push 0xff into the +0x3C info
-// region; when the +0x10 anim transform's frame check succeeds and the
-// embedded info's active flag is set, animate the +0x8 layout, bind the
-// +0x10 transform, and run the state-0xB line step.
+// Skills to choose from fade out; the panes change at frame 4. Then the friend page returns.
 void UI::CPassiveSkillLine::stepStateB() {
     f32 frame = mInfo.mChangeFrame;
     if (4.0f == frame) {
@@ -2227,11 +1982,7 @@ void UI::CPassiveSkillLine::stepStateB() {
     }
 }
 
-// +0x28 sub-object update (retail CPassiveSkillLine::stepStateC): when the +0x1C anim
-// transform's frame check succeeds and the embedded info's active flag is
-// set, move the menu to state 0xC, animate and unbind the +0x18 layout's
-// transform, then run the line update tail. C linkage so the emitted symbol
-// is the plain retail name.
+// Friend page returns, then takes input.
 void UI::CPassiveSkillLine::stepStateC() {
     if (advanceAnimTransform(mFriendAnimFadeIn, 1.0f) != 0) {
         if (mInfo.mIdle != 0) {
@@ -2244,10 +1995,7 @@ void UI::CPassiveSkillLine::stepStateC() {
     }
 }
 
-// Menu-close path for the +0x28 line: when the lazily-attached syswin
-// (mpSysWin) is active, pick the close state from the +0x11E selector
-// byte, mark +0x11D, build the cursor target position from the syswin and
-// move the embedded CCur18 cursor there, then quiet the cursor.
+// Once the system window is open, puts the cursor on its second answer.
 void UI::CPassiveSkillLine::closeMoveCur() {
     if (mpSysWin != 0 && mpSysWin->isIdle() != 0) {
         if (mIsUnlink == 1) {
@@ -2262,11 +2010,7 @@ void UI::CPassiveSkillLine::closeMoveCur() {
     }
 }
 
-// Menu-close state-5 helper (called by CPassiveSkillLine::closeDispatch). Menu-close
-// state-8 helper (called by CPassiveSkillLine::closeDispatch's state-5 dispatch and the
-// +0x28 state machine): set the menu state to 8, clear +0xE9, animate the +0x8 layout,
-// then unbind the +0x14 transform and bind/enable the +0x10 one; step the embedded
-// skill-info cursor at +0x120 and push 0xff into the +0x3C info region.
+// Own page starts to fade out.
 void UI::CPassiveSkillLine::enterState8() {
     mState = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_SELF_FADE_OUT;
     mIdle = 0;
@@ -2278,10 +2022,7 @@ void UI::CPassiveSkillLine::enterState8() {
     mSlotCur.syncSlotPanes(0xff);
 }
 
-// Skill-menu state step: set the +0xE8 menu-state byte to 4, bind and enable the +0x10
-// animation transform on the +0x8 layout, then refresh the skill name text on the
-// embedded cursor at +0x120 (layout-compatible with CPassiveSkillCur: Layout* at
-// +0x8).
+// Own page starts to fade in.
 void UI::CPassiveSkillLine::enterState4() {
     mState = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_SELF_FADE_IN;
     mSelfLayout->BindAnimation(mSelfAnimFadeOut);
@@ -2289,10 +2030,7 @@ void UI::CPassiveSkillLine::enterState4() {
     (mInfo).setNameMsg135();
 }
 
-// Skill-menu state step: set the +0xE8 menu-state byte to 3, clear +0xE9, bind/enable
-// the +0x1C animation transform on the +0x18 layout, then step the embedded skill-info
-// cursor at +0x120 (the embedded CPassiveSkillInfo) and push 0xff into the +0x3C info region
-// via CPassiveSkillRegion_syncSlotPanes.
+// Friend page starts to fade out, back to the own page.
 void UI::CPassiveSkillLine::enterState3() {
     mState = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_FRIEND_FADE_OUT;
     mIdle = 0;
@@ -2302,9 +2040,7 @@ void UI::CPassiveSkillLine::enterState3() {
     mSlotCur.syncSlotPanes(0xff);
 }
 
-// Line state step: set the +0xE8 menu-state byte to 9, bind and enable the +0x1C
-// animation transform on the +0x18 layout, refresh the skill-name pane on the embedded
-// cursor at +0x120, then run the line update tail.
+// Friend page starts to fade in.
 void UI::CPassiveSkillLine::enterState9() {
     mState = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_FRIEND_FADE_IN;
     mFriendLayout->BindAnimation(mFriendAnimFadeIn);
@@ -2313,7 +2049,7 @@ void UI::CPassiveSkillLine::enterState9() {
     refreshLearnGrid();
 }
 
-// Skill-menu state step: same shape as CPassiveSkillLine::enterState3 but with menu state 0xD.
+// Friend page starts to fade out, to the choice of a skill.
 void UI::CPassiveSkillLine::enterStateD() {
     mState = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CHOICE_FRIEND_FADE_OUT;
     mIdle = 0;
@@ -2323,9 +2059,7 @@ void UI::CPassiveSkillLine::enterStateD() {
     mSlotCur.syncSlotPanes(0xff);
 }
 
-// Skill-menu state step: set the +0xE8 menu-state byte to 0xB, bind/enable the +0x1C
-// animation transform on the +0x18 layout, then run the skill-info update, the
-// state-0xB helper and the line update tail.
+// Friend page starts to return after the choice.
 void UI::CPassiveSkillLine::enterStateB() {
     mState = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_FRIEND_RETURN;
     mFriendLayout->BindAnimation(mFriendAnimFadeIn);
@@ -2335,10 +2069,7 @@ void UI::CPassiveSkillLine::enterStateB() {
     refreshLearnGrid();
 }
 
-// Skill-menu state step: set the +0xE8 menu-state byte to 0xA, clear +0xE9,
-// bind/enable the +0x10 animation transform on the +0x8 layout, then step the embedded
-// skill-info cursor at +0x120 (state-6 step) and push 0xff into the +0x3C info region
-// via CPassiveSkillRegion_syncSlotPanes.
+// Skills to choose from start to fade out.
 void UI::CPassiveSkillLine::enterStateA() {
     mState = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CHOICE_FADE_OUT;
     mIdle = 0;
@@ -2348,9 +2079,7 @@ void UI::CPassiveSkillLine::enterStateA() {
     mSlotCur.syncSlotPanes(0xff);
 }
 
-// Skill-menu state step: set the +0xE8 menu-state byte to 14, bind and enable the
-// +0x10 animation transform on the +0x8 layout, then run the skill-info update and the
-// line update tail.
+// Skills to choose from start to fade in.
 void UI::CPassiveSkillLine::enterState14() {
     mState = UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CHOICE_FADE_IN;
     mSelfLayout->BindAnimation(mSelfAnimFadeOut);
@@ -2359,11 +2088,7 @@ void UI::CPassiveSkillLine::enterState14() {
     updateLearnGrid();
 }
 
-// Line update step (retail CPassiveSkillLine::refreshNameTex): refresh the skill-name
-// textures. Walk the +0xF3 counter to its two neighbouring grid slots (clamping at the
-// shared byte's bounds), resolve the current character's name texture from the BDAT
-// table and attach it to the +0x4bf/+0x4cb primary and +0x4d7 secondary layout panes,
-// then update the embedded info's two skill-name panes.
+// Shows the faces of the current, the previous and the next party member.
 void UI::CPassiveSkillLine::refreshNameTex() {
     u8 v = mPartyIndex;
     s8 up = (s8)(v + 1);
@@ -2379,7 +2104,7 @@ void UI::CPassiveSkillLine::refreshNameTex() {
     u8 idDown = getPartyPcId((u8)down);
     u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", id);
     char* text = MakeTplNameSysFile(msgId);
-    void* resource = mArcResAcc->GetResource(0x74696d67, text, 0);
+    void* resource = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, text, 0);
     if (resource != 0) {
         TPLPalette* res = static_cast<TPLPalette*>(resource);
         PaneSetTexPaletteByName(mSelfLayout, "pic_fc_sl00", res);
@@ -2389,12 +2114,8 @@ void UI::CPassiveSkillLine::refreshNameTex() {
     mInfo.setNameTex(idUp, idDown);
 }
 
-// State-0xB line helper (called by CPassiveSkillLine::enterStateB). Skill-grid tab
-// update (retail CPassiveSkillLine::updateSkillTabs): show/hide the two skill-row tabs
-// and their pane slots, set the row-availability flags from the two BDAT lookups, then
-// for each grid cell pick the icon/name textures by the slot category ladder, drive
-// the cell layout animation frame from the SP cost ratio, and show the pane matching
-// the category.
+// Fills the own page: the five rows (the last two only when their flag is set) and the 25 cells with their icons
+// and progress.
 void UI::CPassiveSkillLine::updateSkillTabs() {
     char bufTab[0x20];
     char buf[0x20];
@@ -2403,7 +2124,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
     u8 id = getPartyPcId(mPartyIndex);
     for (u8 i = 1; i <= 5; i++) {
         sprintf(bufTab, "mf20_skl01_pc%02dcat%02d.tpl", id, i);
-        TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, bufTab, 0));
+        TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, bufTab, 0));
         if (res != 0) {
             sprintf(bufTab, "pic_cat%02d", i);
             PaneSetTexPaletteByName(mSelfLayout, bufTab, res);
@@ -2417,7 +2138,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
     u8 v = BdatGetU8Direct(gpPassiveSkillValueBdat, "flag", idxA);
     if (getGameFlag(v + FLAG_PASSIVE_SKILL) != 0) {
         mSelfLayout->GetRootPane()->FindPaneByName("nul_cat04", true)->SetVisible(true);
-        TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0));
+        TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl00_plbs02.tpl", 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mSelfLayout, "pic_bis02", res);
         }
@@ -2427,7 +2148,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
         mHasSelfCat04 = 1;
     } else {
         mSelfLayout->GetRootPane()->FindPaneByName("nul_cat04", true)->SetVisible(false);
-        TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl00_plbs04.tpl", 0));
+        TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl00_plbs04.tpl", 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mSelfLayout, "pic_bis02", res);
         }
@@ -2438,7 +2159,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
     u8 v2 = BdatGetU8Direct(gpPassiveSkillValueBdat, "flag", idxB);
     if (getGameFlag(v2 + FLAG_PASSIVE_SKILL) != 0) {
         mSelfLayout->GetRootPane()->FindPaneByName("nul_cat05", true)->SetVisible(true);
-        TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0));
+        TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl00_plbs03.tpl", 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mSelfLayout, "pic_bis03", res);
         }
@@ -2448,7 +2169,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
         mHasSelfCat05 = 1;
     } else {
         mSelfLayout->GetRootPane()->FindPaneByName("nul_cat05", true)->SetVisible(false);
-        TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl00_plbs05.tpl", 0));
+        TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl00_plbs05.tpl", 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mSelfLayout, "pic_bis03", res);
         }
@@ -2476,27 +2197,27 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
             TPLPalette* res2 = 0;
             if (charSkills->linkSlots[row].entries[i].word == 0) {
                 switch (v1) {
-                case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_c00.tpl", 0)); break;
-                case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_c01.tpl", 0)); break;
-                case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_c02.tpl", 0)); break;
-                case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_c03.tpl", 0)); break;
-                case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_c04.tpl", 0)); break;
+                case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c00.tpl", 0)); break;
+                case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c01.tpl", 0)); break;
+                case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c02.tpl", 0)); break;
+                case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c03.tpl", 0)); break;
+                case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c04.tpl", 0)); break;
                 }
             } else if (v2b == 1) {
                 switch (v1) {
-                case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0)); break;
-                case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0)); break;
-                case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0)); break;
-                case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0)); break;
-                case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0)); break;
+                case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a00.tpl", 0)); break;
+                case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a01.tpl", 0)); break;
+                case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a02.tpl", 0)); break;
+                case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a03.tpl", 0)); break;
+                case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a04.tpl", 0)); break;
                 }
             } else {
                 switch (v1) {
-                case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0)); break;
-                case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0)); break;
-                case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0)); break;
-                case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0)); break;
-                case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0)); break;
+                case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b00.tpl", 0)); break;
+                case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b01.tpl", 0)); break;
+                case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b02.tpl", 0)); break;
+                case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b03.tpl", 0)); break;
+                case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b04.tpl", 0)); break;
                 }
             }
             if (res2 != 0) {
@@ -2504,7 +2225,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
                 PaneSetTexPaletteByName(mSelfLayout, buf, res2);
             }
             u16 iconId = BdatGetU16Direct(gpPassiveSkillHelpBdat, "icon", gridIdx);
-            TPLPalette* res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, MakeTplNameSysFile(iconId), 0));
+            TPLPalette* res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(iconId), 0));
             if (res3 != 0) {
                 sprintf(buf, "pic_ic_sl%02d_%02d", row + 1, i);
                 PaneSetTexPaletteByName(mSelfLayout, buf, res3);
@@ -2566,11 +2287,7 @@ void UI::CPassiveSkillLine::updateSkillTabs() {
     }
 }
 
-// Skill-learn grid update (retail CPassiveSkillLine::updateLearnGrid): scan the column entries
-// for the row marker to select the active skill id, refresh the name texture
-// and the five tab slots, set the row-availability flags, then for each grid
-// cell attach the category icon/name textures and drive the pane visibility
-// from the learned state and the remaining-SP affordability check.
+// Fills the page with the skills of a friend and marks the ones that can be linked.
 void UI::CPassiveSkillLine::updateLearnGrid() {
     mSelfLayout->GetRootPane()->FindPaneByName("nul_fc_slpt", true)->SetVisible(true);
     mSelfLayout->GetRootPane()->FindPaneByName("pic_fcbs_sl00", true)->SetVisible(false);
@@ -2605,13 +2322,13 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
     mFriendId = entry2;
     u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", entry2);
     const char* tplName = MakeTplNameSysFile(msgId);
-    TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, tplName, 0));
+    TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tplName, 0));
     if (res != 0) {
         PaneSetTexPaletteByName(mSelfLayout, "pic_fc_pt00", res);
     }
     for (u8 i = 1; i <= 5; i++) {
         sprintf(bufA, "mf20_skl01_pc%02dcat%02d.tpl", entry2, i);
-        TPLPalette* res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, bufA, 0));
+        TPLPalette* res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, bufA, 0));
         if (res2 != 0) {
             sprintf(bufA, "pic_cat%02d", i);
             PaneSetTexPaletteByName(mSelfLayout, bufA, res2);
@@ -2624,14 +2341,14 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
     u8 vv = BdatGetU8Direct(gpPassiveSkillValueBdat, "flag", flagRow);
     if (getGameFlag(vv + FLAG_PASSIVE_SKILL) != 0) {
         mSelfLayout->GetRootPane()->FindPaneByName("nul_cat04", true)->SetVisible(true);
-        TPLPalette* res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl00_plbs02.tpl", 0));
+        TPLPalette* res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl00_plbs02.tpl", 0));
         if (res3 != 0) {
             PaneSetTexPaletteByName(mSelfLayout, "pic_bis02", res3);
         }
         mHasFriendCat04 = 1;
     } else {
         mSelfLayout->GetRootPane()->FindPaneByName("nul_cat04", true)->SetVisible(false);
-        TPLPalette* res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl00_plbs04.tpl", 0));
+        TPLPalette* res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl00_plbs04.tpl", 0));
         if (res3 != 0) {
             PaneSetTexPaletteByName(mSelfLayout, "pic_bis02", res3);
         }
@@ -2639,14 +2356,14 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
     u8 vv2 = BdatGetU8Direct(gpPassiveSkillValueBdat, "flag", nextRow);
     if (getGameFlag(vv2 + FLAG_PASSIVE_SKILL) != 0) {
         mSelfLayout->GetRootPane()->FindPaneByName("nul_cat05", true)->SetVisible(true);
-        TPLPalette* res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl00_plbs03.tpl", 0));
+        TPLPalette* res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl00_plbs03.tpl", 0));
         if (res3 != 0) {
             PaneSetTexPaletteByName(mSelfLayout, "pic_bis03", res3);
         }
         mHasFriendCat05 = 1;
     } else {
         mSelfLayout->GetRootPane()->FindPaneByName("nul_cat05", true)->SetVisible(false);
-        TPLPalette* res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl00_plbs05.tpl", 0));
+        TPLPalette* res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl00_plbs05.tpl", 0));
         if (res3 != 0) {
             PaneSetTexPaletteByName(mSelfLayout, "pic_bis03", res3);
         }
@@ -2669,27 +2386,27 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
             TPLPalette* res2 = 0;
             if (charSkills->linkSlots[row].entries[i].word == 0) {
                 switch (v1) {
-                case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_c00.tpl", 0)); break;
-                case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_c01.tpl", 0)); break;
-                case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_c02.tpl", 0)); break;
-                case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_c03.tpl", 0)); break;
-                case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_c04.tpl", 0)); break;
+                case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c00.tpl", 0)); break;
+                case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c01.tpl", 0)); break;
+                case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c02.tpl", 0)); break;
+                case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c03.tpl", 0)); break;
+                case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_c04.tpl", 0)); break;
                 }
             } else if (v2 == 1) {
                 switch (v1) {
-                case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0)); break;
-                case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0)); break;
-                case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0)); break;
-                case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0)); break;
-                case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0)); break;
+                case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a00.tpl", 0)); break;
+                case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a01.tpl", 0)); break;
+                case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a02.tpl", 0)); break;
+                case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a03.tpl", 0)); break;
+                case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a04.tpl", 0)); break;
                 }
             } else {
                 switch (v1) {
-                case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0)); break;
-                case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0)); break;
-                case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0)); break;
-                case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0)); break;
-                case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0)); break;
+                case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b00.tpl", 0)); break;
+                case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b01.tpl", 0)); break;
+                case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b02.tpl", 0)); break;
+                case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b03.tpl", 0)); break;
+                case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b04.tpl", 0)); break;
                 }
             }
             if (res2 != 0) {
@@ -2697,7 +2414,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                 PaneSetTexPaletteByName(mSelfLayout, bufB, res2);
             }
             u16 msgId2 = BdatGetU16Direct(gpPassiveSkillHelpBdat, "icon", gridIdx);
-            res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, MakeTplNameSysFile(msgId2), 0));
+            res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(msgId2), 0));
             if (res2 != 0) {
                 sprintf(bufB, "pic_ic_sl%02d_%02d", row + 1, i);
                 PaneSetTexPaletteByName(mSelfLayout, bufB, res2);
@@ -2716,11 +2433,11 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
             sprintf(bufB, "pic_msk_sl%02d_%02d", row + 1, i);
             mSelfLayout->GetRootPane()->FindPaneByName(bufB, true)->SetVisible(charSkills->linkSlots[row].entries[i].word == 0);
             switch (v1) {
-            case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_lck00.tpl", 0)); break;
-            case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_lck01.tpl", 0)); break;
-            case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_lck02.tpl", 0)); break;
-            case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_lck03.tpl", 0)); break;
-            case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_lck04.tpl", 0)); break;
+            case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_lck00.tpl", 0)); break;
+            case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_lck01.tpl", 0)); break;
+            case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_lck02.tpl", 0)); break;
+            case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_lck03.tpl", 0)); break;
+            case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_lck04.tpl", 0)); break;
             }
             if (res2 != 0) {
                 nw4r::lyt::Pane* lockPane = mSelfLayout->GetRootPane()->FindPaneByName(bufB, true);
@@ -2755,14 +2472,13 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                 sprintf(bufB, "pic_curs_sl%02d_%02d", row + 1, i);
                 nw4r::lyt::Pane* cursorPane = mSelfLayout->GetRootPane()->FindPaneByName(bufB, true);
                 if (found) {
-                    TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl00_curs03.tpl", 0));
+                    TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl00_curs03.tpl", 0));
                     if (tex != 0) {
                         PaneSetTexPalette(cursorPane, tex);
                         PaneMatSetTevColors(cursorPane, &CColorS10(0x48, 0x3a, 0x21, 0), &CColorS10(0xff, 0xff, 0xfa, 0xff));
                     }
                 } else {
-                    // SP left to the current character once the selected slot
-                    // is emptied, against this skill's cost.
+                    // Link points left to the character once the selected slot is empty, against the cost of this skill.
                     cf::CActorParamStatusTable* own = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex))->getStatusTable();
                     int used = 0;
                     for (u8 r = 0; r < 6; r++) {
@@ -2782,14 +2498,14 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
                     u16 cost = BdatGetU16Direct(gpPassiveSkillBdat, "point_SP", (u8)(i + row * 5 + (mFriendId - 1) * 25));
                     sprintf(bufB, "pic_msk_sl%02d_%02d", row + 1, i);
                     if (remaining >= cost && mSelfLayout->GetRootPane()->FindPaneByName(bufB, true)->IsVisible() == 0) {
-                        TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl00_curs01.tpl", 0));
+                        TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl00_curs01.tpl", 0));
                         if (tex != 0) {
                             PaneSetTexPalette(cursorPane, tex);
                             PaneMatSetTevColors(cursorPane, &CColorS10(0xff, 0xff, 0xfa, 0), &CColorS10(0xff, 0xff, 0xfa, 0xff));
                         }
                         mCanLink[row][i - 1] = 1;
                     } else {
-                        TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl00_curs02.tpl", 0));
+                        TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl00_curs02.tpl", 0));
                         if (tex != 0) {
                             PaneSetTexPalette(cursorPane, tex);
                             PaneMatSetTevColors(cursorPane, &CColorS10(0xaa, 0x19, 0x19, 0), &CColorS10(0xff, 0xff, 0xfa, 0xff));
@@ -2801,13 +2517,7 @@ void UI::CPassiveSkillLine::updateLearnGrid() {
     }
 }
 
-// Skill-learn grid refresh (retail CPassiveSkillLine::refreshLearnGrid): hide the six slot panes
-// of the secondary layout, then for each character-column entry that is not
-// the current character, show the slot pane and attach the character
-// texture; for each of the 5 skill slots pick the icon/name textures by the
-// slot category ladder (unlearned / learned-empty / learned-type1 /
-// learned-type2), set the slot colours from the pane animation vectors, and
-// finally position the slot pane by the learned-slot count.
+// Fills the friend page: for every other party member the face and the five link slots with their icons and colours.
 void UI::CPassiveSkillLine::refreshLearnGrid() {
     u8 id = getPartyPcId(mPartyIndex);
     cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(id)->mStatusTable;
@@ -2829,7 +2539,7 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
         mFriendLayout->GetRootPane()->FindPaneByName(buf, true)->SetVisible(true);
         u16 msgId = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", entry);
         char* text = MakeTplNameSysFile(msgId);
-        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, text, 0));
+        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, text, 0));
         if (res != 0) {
             sprintf(buf, "pic_fc_pt%02d", slotCount + 1);
             PaneSetTexPaletteByName(mFriendLayout, buf, res);
@@ -2844,44 +2554,44 @@ void UI::CPassiveSkillLine::refreshLearnGrid() {
             TPLPalette* res3;
             if ((learnCell->byte14 & 1) == 0) {
                 switch (v) {
-                case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_e00.tpl", 0)); break;
-                case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_e01.tpl", 0)); break;
-                case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_e02.tpl", 0)); break;
-                case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_e03.tpl", 0)); break;
-                case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_e04.tpl", 0)); break;
+                case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_e00.tpl", 0)); break;
+                case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_e01.tpl", 0)); break;
+                case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_e02.tpl", 0)); break;
+                case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_e03.tpl", 0)); break;
+                case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_e04.tpl", 0)); break;
                 }
-                res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0));
+                res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             } else if (learnCell->word != 0) {
                 u8 v2 = BdatGetU8Direct(gpPassiveSkillBdat, "target", learnCell->word);
                 if (v2 == 1) {
                     switch (v) {
-                    case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_a00.tpl", 0)); break;
-                    case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_a01.tpl", 0)); break;
-                    case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_a02.tpl", 0)); break;
-                    case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_a03.tpl", 0)); break;
-                    case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_a04.tpl", 0)); break;
+                    case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a00.tpl", 0)); break;
+                    case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a01.tpl", 0)); break;
+                    case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a02.tpl", 0)); break;
+                    case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a03.tpl", 0)); break;
+                    case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_a04.tpl", 0)); break;
                     }
                 } else if (v2 == 2) {
                     switch (v) {
-                    case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_b00.tpl", 0)); break;
-                    case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_b01.tpl", 0)); break;
-                    case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_b02.tpl", 0)); break;
-                    case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_b03.tpl", 0)); break;
-                    case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_b04.tpl", 0)); break;
+                    case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b00.tpl", 0)); break;
+                    case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b01.tpl", 0)); break;
+                    case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b02.tpl", 0)); break;
+                    case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b03.tpl", 0)); break;
+                    case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_b04.tpl", 0)); break;
                     }
                 }
                 msgId = BdatGetU16Direct(gpPassiveSkillHelpBdat, "icon", learnCell->word);
                 text = MakeTplNameSysFile(msgId);
-                res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, text, 0));
+                res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, text, 0));
             } else {
                 switch (v) {
-                case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_d00.tpl", 0)); break;
-                case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_d01.tpl", 0)); break;
-                case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_d02.tpl", 0)); break;
-                case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_d03.tpl", 0)); break;
-                case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf20_skl02_icnbs_d04.tpl", 0)); break;
+                case 1: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_d00.tpl", 0)); break;
+                case 2: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_d01.tpl", 0)); break;
+                case 3: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_d02.tpl", 0)); break;
+                case 4: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_d03.tpl", 0)); break;
+                case 5: res2 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf20_skl02_icnbs_d04.tpl", 0)); break;
                 }
-                res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0));
+                res3 = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             }
             if (res2 != 0) {
                 sprintf(buf, "pic_icbs_pt%02d_%02d", slotCount + 1, s);
@@ -3044,18 +2754,12 @@ void UI::CPassiveSkillLine::updateStatePanes() {
     }
 }
 
-// Skill-grid cell flag lookup: the cell byte at +0x104 for the signed row/col cursor
-// (mFriendRow, mFriendSlot).
+// Whether the skill under the cursor can be linked.
 int UI::CPassiveSkillLine::canLinkCell() {
     return mCanLink[mFriendRow][mFriendSlot];
 }
 
-// Skill-learn check (retail CPassiveSkillLine::isLearned): scan the line's grid column
-// entries; for each entry that is not the current skill id, when the slot counter
-// reaches the +0xFD row marker, look up the record row in the character skill table
-// and test the learned-flag bit at the row's slot (bit 0 of the byte at +0x14 of the
-// (fe+1)th 0x20-byte slot of record row+5). Returns 1 on the first learned row, 0 when
-// the slot counter exhausts 6 non-matching entries or the grid ends.
+// Whether the link slot under the cursor is open.
 int UI::CPassiveSkillLine::isLearned() {
     u8 id = getPartyPcId(mPartyIndex);
     cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(id)->mStatusTable;
@@ -3082,9 +2786,7 @@ int UI::CPassiveSkillLine::isLearned() {
     return 0;
 }
 
-// Skill-learn check (retail CPassiveSkillLine::isOccupied): same shape as
-// CPassiveSkillLine::isLearned but tests the slot word at +0x0 of the row's slot
-// instead of the flag byte's bit 0.
+// Whether the link slot under the cursor holds a skill.
 int UI::CPassiveSkillLine::isOccupied() {
     u8 id = getPartyPcId(mPartyIndex);
     cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(id)->mStatusTable;
@@ -3111,16 +2813,10 @@ int UI::CPassiveSkillLine::isOccupied() {
     return 0;
 }
 
-// TU-private cf enum-list imports (moved here so that headers co-including
-// CPassiveSkill.hpp keep their own getEntryAt declarations).
 #include "kyoshin/cf/object/CfObjectObj.hpp" // getCfObjectPc
 
-// Equipment-state sync (retail CPassiveSkillLine::syncEquipState): for each of the five
-// category/equipment pairs read from the character data, when the equipped item exists
-// and its item category matches the character's +0x11F state marker, clear the
-// equipped slot through the per-category setter; then wake the character bdat row, and
-// for the first three grid rows rebuild the scene's enemy list from the shared
-// scene-name table and clear the first matching CfObjectMove.
+// Takes off the armour that was only allowed by the lost skill (0x85 for arm_type 3, 0x84 for arm_type 2) and
+// updates the models.
 void UI::CPassiveSkillLine::syncEquipState() {
     u8 charId = getPartyPcId(mPartyIndex);
     cf::CtrlObjectParamEntry* data =
@@ -3190,11 +2886,7 @@ void UI::CPassiveSkillLine::syncEquipState() {
     }
 }
 
-// Skill-grid position refresh (retail CPassiveSkillLine::refreshGridPositions): for each of the 25
-// skill-grid cells, format the cell pane name into a local buffer, find that
-// pane in the primary layout root, compute its translated position via
-// AccumPaneWorldPosB, then translate the five name panes of the cell layout to
-// that position and advance the cell layout animation.
+// Puts the 25 cells on the panes that mark their places.
 void UI::CPassiveSkillLine::refreshGridPositions() {
     char buf[0x28];
     u8 row;
@@ -3221,12 +2913,7 @@ void UI::CPassiveSkillLine::refreshGridPositions() {
     }
 }
 
-// Skill-grid alpha refresh (retail CPassiveSkillLine::refreshGridAlpha): read the alpha byte of a
-// named pane in the primary layout root, convert it to a frame fraction
-// (u8 -> float via the 2^52 magic double, scaled by the divisor), collapse
-// it to a step function at 0, scale and truncate to a byte, then write that
-// byte into the five name panes of every skill-grid cell layout and advance
-// each cell animation.
+// Fades the lock pictures of the cells together with the page.
 void UI::CPassiveSkillLine::refreshGridAlpha() {
     u8 v = mSelfLayout->GetRootPane()
                 ->FindPaneByName("nul_all", true)
@@ -3267,10 +2954,7 @@ void UI::CPassiveSkillLine::refreshGridAlpha() {
     }
 }
 
-// Skill-count helper (retail CPassiveSkillLine::countSkillId): count how many slot
-// cells in the character skill charSkills's primary (rows 0-4) and secondary (rows 5-10)
-// record areas hold the given skill id (a non-zero word with a matching halfword id at
-// +4).
+// How often the character has the skill, own and linked ones counted.
 u8 UI::CPassiveSkillLine::countSkillId(int id) {
     cf::CActorParamStatusTable* charSkills = &cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex))->mStatusTable;
     u8 count = 0;
@@ -3300,27 +2984,17 @@ u8 UI::CPassiveSkillLine::countSkillId(int id) {
     return count;
 }
 
-// UI::CPassiveSkill constructor: zero/one-inits the state fields, then
-// constructs the +0x28 line and +0x1B8 system window sub-objects.
+// The window and the line are filled once the files are loaded.
 UI::CPassiveSkill::CPassiveSkill()
     : mArcFile(0), mBdatFile(0), mArcResAcc(0), mLoaded(0), mState(PASSIVE_MENU_STATE_CLOSED), mReady(0),
       mIdle(1), mLine(0), mSysWin(0) {}
 
-// UI::CPassiveSkill destructor: empty body; MWCC auto-generates the member destruction
-// (CSysWin at +0x1B8, CPassiveSkillLine at +0x28, UnkClass at +0x8, in reverse
-// declaration order) plus the this-null guard and the flags>0 operator-delete tail.
 UI::CPassiveSkill::~CPassiveSkill() {}
 
-// Callee declarations (retail plain/mangled names; also declared in
-// CArtsInfo.hpp / CCollepedia.hpp for their TUs).
 #include "kyoshin/KyoshinHeap.hpp"
-// CSysWin::~CSysWin() is declared in kyoshin/CSysWin.hpp; use the real dtor.
 
-// Skill-data load + learned-flag sweep (retail CPassiveSkill_loadSkillData): load the two
-// skill data files into the +0x18/+0x1C handles, reset the embedded syswin
-// through a temp-construct/copy/destroy cycle, then for characters 0x29..0x3D
-// split each grid entry via FetchRelatePair and set the learned bit of the
-// entry's 32 per-slot records in the char-data learn table at +0x3534.
+// Loads the menu files. The affinity of each of the 21 pairs opens one to five link slots on both sides, at 1000,
+// 2000, 3000 and 5000 points.
 void UI::CPassiveSkill::loadSkillData() {
     UI::CPassiveSkill* obj = this;
     obj->mArcFile = CDeviceFile::readFile(
@@ -3396,15 +3070,7 @@ void UI::CPassiveSkill::loadSkillData() {
 }
 void UI::CPassiveSkill::update() {
     UI::CPassiveSkill* obj = this;
-    // Visibility-gated update: while the menu is open (both gates set), drive
-    // the +0x28 sub-object update and, depending on the window state byte
-    // (1 = normal, 3 = closing), run the matching +0x28 state transition first.
-    // NB: written as a switch - retail emits the small-switch compare chain
-    // (beq into case bodies laid out after dispatch, break-jumps to tail);
-    // an if/else-if chain produces inverted bne-over branches instead.
-    // NB: two separate early-returns (compound || gives the second test
-    // inverted bne-over polarity) and a real switch for the state dispatch -
-    // retail emits beq-into-case-body chains with break-jumps.
+    // Two early returns and a switch: a joined condition or if/else changes the branches.
     if (obj->mLoaded == 0) {
         return;
     }
@@ -3430,16 +3096,9 @@ void UI::CPassiveSkill::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (obj->mState == PASSIVE_MENU_STATE_CLOSED) {
         return;
     }
-    // Tail-call the +0x28 sub-object's update, forwarding arg2 (DrawInfo-like).
     return obj->mLine.draw(drawInfo);
 }
 
-// Callee declarations (retail plain/mangled names; also declared in
-// CArtsInfo.hpp / CCollepedia.hpp / CEquipItemBox.hpp for their TUs).
-// UI::CPassiveSkill teardown (retail CPassiveSkill_teardown): close the shared bdat
-// reader, release the two file handles and the arc resource accessor, tear
-// down the embedded line sub-object and syswin, release the mem-region
-// object, then clear each character's skill-charSkills pointer (rows 1..8).
 void UI::CPassiveSkill::teardown() {
     UI::CPassiveSkill* obj = this;
     CBdat::clearEntry(2);
@@ -3455,7 +3114,6 @@ void UI::CPassiveSkill::teardown() {
         cf::CtrlObjectParamWork::getCharEntry(i)->syncParamFromActorEx(1);
     }
 }
-// Return the +0x26 visibility byte once the +0x1B8 system window is ready.
 int UI::CPassiveSkill::isReady() {
     UI::CPassiveSkill* obj = this;
     if (obj->mSysWin.isReady() != 0) {
@@ -3464,7 +3122,6 @@ int UI::CPassiveSkill::isReady() {
     return 0;
 }
 
-// Return the +0x27 byte once the +0x28 sub-object reports active.
 int UI::CPassiveSkill::isIdle() {
     UI::CPassiveSkill* obj = this;
     if (obj->mLine.isIdle() != 0) {
@@ -3473,14 +3130,13 @@ int UI::CPassiveSkill::isIdle() {
     return 0;
 }
 
-// Flag helper: 1 when the byte at +0x110 is >= 8.
+// Whether the friend page or the choice is shown.
 u32 UI::CPassiveSkill::isFriendPage() {
     UI::CPassiveSkill* obj = this;
     return (u32)obj->mLine.mState >= UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_SELF_FADE_OUT;
 }
 
-// Open the skill menu: lazily attach the +0x1B8 CSysWin sub-object pointer at
-// +0x19C, mark visible, then tail-call the +0x28 sub-object's update.
+// Opens the menu.
 void UI::CPassiveSkill::open() {
     UI::CPassiveSkill* obj = this;
     if (obj->mState != PASSIVE_MENU_STATE_CLOSED) {
@@ -3494,8 +3150,7 @@ void UI::CPassiveSkill::open() {
     (obj->mLine).openRefresh();
 }
 
-// Close the skill menu: when the visibility gate is in state 2, bump it to 3,
-// clear the +0x27 flag, run the +0x28 sub-object update, and play UI SFX 6.
+// Closes the menu.
 void UI::CPassiveSkill::close() {
     UI::CPassiveSkill* obj = this;
     if (obj->mState == PASSIVE_MENU_STATE_OPEN) {
@@ -3507,9 +3162,7 @@ void UI::CPassiveSkill::close() {
 }
 void UI::CPassiveSkill::confirm() {
     UI::CPassiveSkill* skill = this;
-    // Menu-open helper: a learned skill cell (marker 15) updates the +0x28
-    // sub-object directly; otherwise the CSysWin window state picks between
-    // the two update paths.
+    // Cancel button: leaves the choice, or closes the system window.
     if (skill->mLine.mState == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CHOICE) {
         skill->mLine.learnedClose();
     } else if (skill->mSysWin.isOpened() != 0) {
@@ -3519,8 +3172,6 @@ void UI::CPassiveSkill::confirm() {
     }
 }
 
-
-// Forwards to mLine, each a this-adjusting thunk in retail.
 void UI::CPassiveSkill::handleInput() {
     UI::CPassiveSkill* obj = this; obj->mLine.handleInput(); }
 void UI::CPassiveSkill::cursorDown() {
@@ -3538,12 +3189,8 @@ void UI::CPassiveSkill::decCharIdx() {
 void UI::CPassiveSkill::closeDispatch() {
     UI::CPassiveSkill* obj = this; obj->mLine.closeDispatch(); }
 
-// Pick the skill-menu open state
-// system window is armed or the +0x180 byte is set, return the closed marker 0/0x5f;
-// otherwise key the +0x110 skill cell against the learned marker and the party-size
-// flag ((shared byte > 1) via the subfic/srwi carry idiom) to pick one of the eight
-// open-state ids, split by whether the menu-open configuration (0x3372/0x3508/0x20
-// BDAT values) is satisfied.
+// Number of the button help for the current page. It depends on tutorial flag 0x33, on the page and on whether there
+// is more than one party member; 0 while the system window is open, 0x5F while the arrows are shown.
 u8 UI::CPassiveSkill::pickOpenState() {
     UI::CPassiveSkill* skill = this;
     if (skill->mSysWin.isOpened() != 0) {
@@ -3584,18 +3231,14 @@ void UI::CPassiveSkill::confirmAcquire() {
     UI::CPassiveSkill* obj = this; obj->mLine.confirmAcquire(); }
 s32 UI::CPassiveSkill::isSysWinOrChoice() {
     UI::CPassiveSkill* obj = this;
-    // Once the +0x1B8 CSysWin reports ready the menu is considered open.
     if ((obj)->isSysWinOpened() != 0) {
         return 1;
     }
-    // Otherwise report whether the skill cell at +0x110 holds the "learned" marker (15).
     return (obj->mLine.mState == UI::CPassiveSkillLine::PASSIVE_SKILL_STATE_CHOICE) ? 1 : 0;
 }
 
-// This +0x1B8 this-adjusting thunk is a linker symbol in retail (0x8 bytes: load
-// the sub-object and tail-branch), so every call must stay a real `bl`;
-// -ipa file folds the 1-line body into its callers otherwise.
-__declspec(noinline) int UI::CPassiveSkill::isSysWinOpened() { return mSysWin.isOpened(); }  // noinline-ok: retail calls the 8-byte thunk; every caller precedes it already
+// Must stay out of line: the original calls this short body.
+__declspec(noinline) int UI::CPassiveSkill::isSysWinOpened() { return mSysWin.isOpened(); }  // noinline-ok: the original calls it from here on
 
 // Mark the window closing (menu busy) / closed.
 void UI::CPassiveSkill::finishOpen() {
@@ -3613,11 +3256,7 @@ void UI::CPassiveSkill::finishClose() {
     }
 }
 
-// Learn-all-skills init (retail CPassiveSkill::learnAllSkills): when the menu is not
-// yet initialised (mArcResAcc set, mBdatFile clear), mark the open gates and walk grid
-// slots 0x29.0x3D, splitting each slot into (character, entry) via FetchRelatePair and
-// setting the learned bit of both the character's entry and the entry's character in
-// the char-data learn table at +0x393C.
+// Once both files are loaded, opens the first link slot of all 21 pairs on both sides.
 void UI::CPassiveSkill::learnAllSkills() {
     if (mArcResAcc == 0 || mBdatFile != 0) {
         return;
@@ -3645,18 +3284,9 @@ void UI::CPassiveSkill::learnAllSkills() {
     }
 }
 
-
-// Callee declarations (retail plain/mangled names; also declared in
-// CEquipItemBox.hpp / CCollepedia.hpp for their TUs).
 class CEventFile;
 
-// UI::CPassiveSkill file-event handler (retail
-// OnFileEvent__13CPassiveSkillFP10CEventFile). Two accepted handles:
-// - mArcFile (skill-data read): rebuild the region, wrap the loaded buffer in
-//   an arc accessor, construct a temp line from it, member-copy it into the
-//   +0x28 sub-object, run its three fixups, then learn-all init.
-// - mBdatFile (archive read): close the bdat reader and refresh the six
-//   per-category BDAT table pointers, then learn-all init.
+// The layout archive builds the line; the table file sets the six tables. learnAllSkills runs after both.
 bool UI::CPassiveSkill::OnFileEvent(CEventFile* ev) {
     CFileHandle* handle = ev->mFileHandle;
     if (mArcFile == handle) {
@@ -3673,7 +3303,7 @@ bool UI::CPassiveSkill::OnFileEvent(CEventFile* ev) {
 
         mLine = UI::CPassiveSkillLine(mArcResAcc);
         mLine.rebuildLayouts();
-        this->learnAllSkills();
+        learnAllSkills();
         mArcFile = 0;
         mMemRegion.validateHeap();
         return 1;
@@ -3691,19 +3321,17 @@ bool UI::CPassiveSkill::OnFileEvent(CEventFile* ev) {
         gpPassiveSkillValueBdat = CBdat::getInstance()->getFP("BTL_PSVlink");
         gpPassiveSkillEffectBdat = CBdat::getInstance()->getFP("BTL_PSSlist");
         mBdatFile = 0;
-        this->learnAllSkills();
+        learnAllSkills();
         return 1;
     }
     return 0;
 }
 
-// Retail .sbss block (0x18 bytes) owned by this TU: BDAT file handles filled
-// by the on-file-event loader above and read by the skill-pane refreshers.
+// Tables of the menu, set by OnFileEvent.
 BdatHeader* gpPassiveSkillHelpBdat;
 BdatHeader* gpPassiveSkillCharBdat;
 BdatHeader* gpPassiveSkillIconBdat;
 BdatHeader* gpPassiveSkillBdat;
 BdatHeader* gpPassiveSkillValueBdat;
 BdatHeader* gpPassiveSkillEffectBdat;
-
 

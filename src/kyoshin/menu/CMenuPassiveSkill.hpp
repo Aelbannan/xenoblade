@@ -13,10 +13,7 @@
 class CScn;
 class CMenuPassiveSkill;
 
-/*
- * Passive skill menu screen. IUICf is the common menu task base (0x00..0x57);
- * the IScnRender subobject sits at 0x58 and is registered with the scene.
- */
+// The passive skill menu.
 class CMenuPassiveSkill : public IUICf, public IScnRender {
 public:
     CMenuPassiveSkill(CScn* scene);
@@ -43,7 +40,7 @@ public:
     /* 0x60 */ CBgTex mBgTex;
     /* 0x80 */ CTitleAHelp mTitleAHelp;
     /* 0xB8 */ UI::CPassiveSkill mPassiveSkill;
-    u8 mState;                  // 0x2AC - screen state machine dispatched by Move (0=poll ready, 1=update, 2=input dispatch, 3=set ready, 4=closed)
+    u8 mState;                  // 0x2AC step of Move, 0 to 4
     u8 _pad2AD[3];            // 0x2AD..0x2AF
     f32 mIdleTimer;             // 0x2B0 - idle timer, seeded with 0.0f, ticked +1.0f/frame clamped at 10.0f
 
@@ -56,34 +53,12 @@ public:
     };
 };
 
-// Canonical TU-private imports and layout views for CMenuPassiveSkill.cpp.
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
 // mIdleTimer is seeded with 0.0f by the constructor.
 
-// Game-progress flag getter (shared split1 helper, retail-unmangled name).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-// +0x180 state-byte setter / pending-transition poller on the +0xB8 object.
-// UI_CPassiveSkill_setByte180 is now UI::CPassiveSkill::setByte180.
-
-// Timer tick uses 1.0f / 10.0f literals around mIdleTimer.
-
-// UI::CPassiveSkill helpers (first arg is the +0xB8 sub-object).
-// CPassiveSkill_teardown / CPassiveSkill_draw are now UI::CPassiveSkill members.
-// (line-neutral)
-// UI::CPassiveSkill::~CPassiveSkill is declared in kyoshin/CPassiveSkill.hpp.
-
-// Destructors declared in kyoshin/CTitleAHelp.hpp and kyoshin/CBgTex.hpp;
-// game-side CProcess D2 wrapper lives in CMainMenu.cpp.
-// Both are real virtual members of their classes.
-
-// Scene-active gate + TaskGame queries used by cbRenderBefore.
-
-// DrawInfo setup helper; the C++ declaration mangles to the retail name
-// SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo.
-
-// Shared mode bitfield (bit 21 / IBM bit 10 gates cbRenderBefore draws).
 #include "kyoshin/cf/CfGameManagerData.hpp"

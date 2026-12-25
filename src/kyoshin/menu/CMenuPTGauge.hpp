@@ -10,12 +10,9 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
 
-// PTGauge widget state machine:
-//   mPhase 0 = entry/appear, 1 = appearing anim, 2 = active, 3 = disappearing anim
-//   mActionIdx indexes into the PTMF dispatch table sPTGaugeActionDispatch
+// mPhase: 0 hidden, 1 comes, 2 is shown, 3 goes.
 
-// PT gauge battle widget. Retail vtable lbl_eu_80532450: CTTask<IUIBattle>
-// primary, IWorkEvent@0x58, IScnRender@0x5C. Size 0xA4.
+// The party gauge of the battle screen.
 class CMenuPTGauge : public IUIBattle, public IWorkEvent, public IScnRender {
 public:
     CMenuPTGauge(CScn* scene);
@@ -28,7 +25,6 @@ public:
     static CMenuPTGauge* create(CProcess* parent, CScn* scene);
     static CMenuPTGauge* sInstance;
 
-    // PTMF dispatch targets (sPTGaugeActionDispatch / sPTGaugeValueDispatch).
     void PTGaugeDispat(s32 partyVal);
     void PTGaugeTickDn(s32 partyVal);
     void PTGaugeSpecUp(s32 partyVal);
@@ -49,14 +45,13 @@ public:
     nw4r::lyt::AnimTransform* mAnimIdle; // 0x84 -- idle animation (PTGauge_03)
     nw4r::lyt::AnimTransform* mAnimSpecial; // 0x88 -- special animation (PTGauge_04)
     s32 mPhase; // 0x8C -- FSM phase (0=entry, 1=appearing, 2=active, 3=disappearing)
-    s32 mActionIdx; // 0x90 -- substate / PTMF dispatch index (0, 1, 2)
+    s32 mActionIdx; // 0x90 index of the running action, 0 to 2
     s32 mGaugeBase; // 0x94 -- gauge starting value
     s32 mGaugePrev; // 0x98 -- gauge display / previous value
     s32 mSpecialGaugeTimer; // 0x9C -- special gauge countdown (300 on special start, -30 per tick; pane width scales by timer/300)
     s32 mGaugeInit; // 0xA0 -- gauge panel initialised flag (non-zero = needs layout fixup)
 };
 
-// PTMF dispatch tables owned by this widget: (s32 partyVal) -> void.
 typedef void (CMenuPTGauge::*CMenuPTGaugePtmf)(s32);
 extern CMenuPTGaugePtmf sPTGaugeActionDispatch[];
 extern CMenuPTGaugePtmf sPTGaugeValueDispatch[];

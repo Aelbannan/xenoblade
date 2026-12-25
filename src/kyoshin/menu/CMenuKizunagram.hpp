@@ -12,19 +12,7 @@
 
 class CProcess;
 
-// Kizuna gram (affinity chart) screen shown on the World Map.
-// IUICf task + IScnRender render-callback subobject at offset +0x58.
-//
-// Layout (recovered from retail member offsets):
-//   0x00: CTTask<IUICf> / IUICf base (0x54/0x55 flags)
-//   0x58: IScnRender (render-callback subobject, vptr)
-//   0x5C: CProcess* parent reference
-//   0x60: CTitleAHelp
-//   0x98: CKizunagram (the chart)
-//  0x178: CPcKizunagram
-//  0x1C4: CLoad
-//  0x1F4: CFade
-//  0x21C: u8 mState (screen state machine byte, Move dispatch 0..10)
+// The affinity chart and the pages of its characters.
 class CMenuKizunagram : public IUICf, public IScnRender {
 public:
     CMenuKizunagram(CScn* pScene, int b);
@@ -63,4 +51,4 @@ public:
     /* 0x21C */ u8 mState;
     /* 0x21D */ u8 mHelpVisible;
     /* 0x21E */ u8 mShowAll; // name-guess
-}; // size: 0x220 (allocation size used by CMenuKizunagram::create)
+}; // size: 0x220

@@ -9,11 +9,7 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-/* 0x1C-byte structure initialized by CPassiveSkillInit_init: a caller-provided pointer
- * at +0x0, zeroed words, and byte flags (+0x19 starts at 1). The +0x8/+0xC/
- * +0x10/+0x14 words are pointers: +0x8/+0xC are anim transforms (frames at
- * +0x10 enabled/set by CPassiveSkillInit_stepMode1), and +0x10/+0x14 are panes shown via
- * SetVisible. */
+// The arrows beside the info window for changing the party member.
 struct UI_PassiveSkillInit {
     UI_PassiveSkillInit(nw4r::lyt::ArcResourceAccessor* accessor);
     ~UI_PassiveSkillInit() {}
@@ -41,9 +37,7 @@ namespace UI {
 
 class CPassiveSkillCur {
 public:
-    /* 0x18-byte slot cursor (mf00_reg00_curs05 layout). Embedded in
-     * CPassiveSkillLine at +0x15C; built by CPassiveSkillCur::initLayout and
-     * toggled per slot by CPassiveSkillRegion_syncSlotPanes. */
+    // Cursor of the skill page, with one frame for link slots and one for skills.
     CPassiveSkillCur(nw4r::lyt::ArcResourceAccessor* accessor);
     virtual ~CPassiveSkillCur();
     void releaseLayout();
@@ -52,8 +46,7 @@ public:
     void startOpenAnim();
     void syncSlotPanes(u8 arg);
     void finishOpenAnim();
-    // By value: updateStatePanes copies each ScalePaneWorldPos result into an
-    // argument slot before the call (same shape as CItemBoxPage::SetPos).
+    // By value: the caller hands over a copy.
     void setPos(nw4r::math::VEC3 pos) {
         mpLayout->GetRootPane()->SetTranslate(pos);
     }
@@ -67,10 +60,7 @@ public:
     u8 field_16;                                // +0x16
 };
 
-// 8-byte skill-grid cell embedded at CPassiveSkillLine+0x20 (the ctor's
-// memset 0xC8 zeroes the whole 5x5 grid; CPassiveSkillLine::teardown deletes each
-// layout through its virtual dtor). The +0x04 slot holds the cell layout's
-// animation transform, whose frame CPassiveSkillLine::updateSkillTabs drives via SetFrame.
+// A cell of the 5x5 skill tree.
 struct CPSkillGridCell {
     nw4r::lyt::Layout* mpLayout;        // +0x00
     nw4r::lyt::AnimTransform* mpAnimTrans; // +0x04
@@ -78,10 +68,7 @@ struct CPSkillGridCell {
 
 class CPassiveSkillInfo {
 public:
-    /* 0x3C-byte skill-info panel (mf20_skl02_inf layout). Embedded in
-     * CPassiveSkillLine at +0x120. The state byte at +0x18 drives
-     * CPassiveSkillCur_dispatch's open/close steps; +0x20 is the second
-     * (pane-toggle) layout block. */
+    // Info window of the menu: skill name, description, points and values.
     CPassiveSkillInfo(nw4r::lyt::ArcResourceAccessor* accessor);
     virtual ~CPassiveSkillInfo();
     void releaseBoth();
@@ -103,7 +90,6 @@ public:
     void stepToState3B();
     void stepToState5();
     void stepToState0();
-    // Retail callers in CPassiveSkillLine pass &mInfo (addi r3, rX, 0x120).
     void refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8 spId);
     void refreshSP(int id);
     void setCellMessage(u8 charId, u8 row, u8 slot);
@@ -197,7 +183,7 @@ public:
     nw4r::lyt::AnimTransform* mSelfAnimLoop;            // +0x014 "_roop"
     nw4r::lyt::Layout* mFriendLayout;                   // +0x018 "mf20_skl01_frnd", the skills of the others
     nw4r::lyt::AnimTransform* mFriendAnimFadeIn;        // +0x01C "_fade_in"
-    CPSkillGridCell cells[5][5];         // +0x020..0x0E7 - 5x5 skill grid (zeroed by ctor memset 0xC8)
+    CPSkillGridCell cells[5][5];         // +0x020..0x0E7
     u8 mState;                                          // +0x0E8 a State
     u8 mIdle;                                           // +0x0E9 no animation runs
     u8 mFriendIds[0x8];                                 // +0x0EA name-guess: ..0x0F1 characters on the friend page
@@ -219,10 +205,10 @@ public:
     s8 mSysWinChoice;                                   // +0x11D 0 yes, 1 no
     u8 mIsUnlink;                                       // +0x11E name-guess: what the open question is about: 0 link, 1 take off
     u8 mLostArmorSkill;                                 // +0x11F name-guess: armour skill (0x84, 0x85) that goes away with the link
-    CPassiveSkillInfo mInfo;             // +0x120 - embedded info panel
+    CPassiveSkillInfo mInfo;             // +0x120
     CPassiveSkillCur mSlotCur;           // +0x15C - slot cursor
     CSysWin* mpSysWin;                   // +0x174 - lazily-set pointer to the owner's CSysWin
-    CCur18 mCur;                         // +0x178 - embedded CCur18 cursor
+    CCur18 mCur;                         // +0x178
 
     // The states of mState; the friend page starts at SELF_FADE_OUT. The names are name-guess.
     enum State {
@@ -287,8 +273,8 @@ public:
     u8 mState;                                          // +0x025 a State
     u8 mReady;                                          // +0x026
     u8 mIdle;                                           // +0x027 no opening or closing animation runs
-    CPassiveSkillLine mLine;     // +0x028 - embedded line sub-object (0x190 bytes)
-    CSysWin mSysWin;             // +0x1B8 - embedded system window
+    CPassiveSkillLine mLine;     // +0x028
+    CSysWin mSysWin;             // +0x1B8
 
     // The states of mState. The names are name-guess.
     enum State {
@@ -301,12 +287,7 @@ public:
 
 } // namespace UI
 
-// CPassiveSkillLine_incCharIdx / cursorDown / cursorRight are now UI::CPassiveSkillLine members.
-
-// Layout-release helpers are now class members on CPassiveSkillCur / UI_PassiveSkillInit / CPassiveSkillInfo.
-
 struct UI_PassiveSkillInit;
-// Skill-info animation helpers are now UI_PassiveSkillInit / UI::CPassiveSkillInfo members.
 
 // Rows of the "MNU_passive" message table that name the type of a skill (names are guesses).
 enum PassiveSkillTypeMsg {
@@ -314,26 +295,13 @@ enum PassiveSkillTypeMsg {
     PASSIVE_MSG_TYPE_1 = 0x15, // type 1, and the skills of the link slots
 };
 
-// Skill-row table (split .rodata) indexed by (id-1)*8 + grid-entry - 1 by
-// CPassiveSkillLine::isLearned / CPassiveSkillLine::isOccupied; the byte selects the character-data record
-// row (CtrlObjectParamWork::getCharEntry result + 0x3534).
+// The row of an affinity link in charSlots, by character and partner.
 extern const u8 sPassiveSkillCharRows[8][8];
 
 #include <stdio.h>
 
-// RGB-colour builder: declared once with C++ linkage in kyoshin/CTitle.hpp;
-// callers include that header instead of carrying a local extern copy.
-
-// Character-data lookup by id (retail symbol unmangled; also declared in
-// CMapSel.hpp / CItemBoxGrid.hpp).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-// Shared BDAT character table pointer (.sdata; value resolved at link time).
-
-// Skill grid data tables (.sdata pointers; values resolved at link time).
-// gpPassiveSkillBdat is passed as the message table to BdatGetU16Direct by
-// CPassiveSkillInfo::setSlotNamePanes; CPassiveSkillLine::refreshLearnGrid reads all three (80664880 name lookup,
-// 80664888 slot-category lookup, 8066488C learned-slot lookup).
 struct BdatHeader;
 extern BdatHeader* gpPassiveSkillBdat;
 extern BdatHeader* gpPassiveSkillHelpBdat;
@@ -346,4 +314,3 @@ namespace cf {
 class CfObjectMove;
 class CfObjEnumList;
 }
-

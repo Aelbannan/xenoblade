@@ -7,25 +7,13 @@
 
 #include "monolib/scn/IScnRender.hpp"
 
-/*
- * Tutorial menu screen process (IUICf + IScnRender MI).
- *
- * Layout:
- *   0x00: IUICf             -- CTTask<IUICf> base (0x54 bytes), mRemoveRequest/mCloseRequest at 0x54/0x55
- *   0x58: IScnRender        -- render-callback subobject (sub-vtable)
- *   0x5C: CScn*             -- owning scene
- *   0x60: CTutorial         -- tutorial widget member (0x54 bytes -> 0xB4)
- *   0xB4: CTitleAHelp       -- title/help bar member (0x38 bytes -> 0xEC)
- *   0xEC: u8 mIsInitialised, mType, mSomething; 0xEF pad
- *   0xF0: u32               -- saved input flags
- */
+// The screen that shows one tutorial.
 class CMenuTutorial : public IUICf, public IScnRender {
 public:
     CMenuTutorial(CScn* scene, u32 arg2);
     virtual ~CMenuTutorial();
 
-    // Lazily constructs the single tutorial menu instance and registers it as a
-    // child of `self`. Returns nullptr when one already exists.
+    // Opens the screen; null when it is open already.
     static CMenuTutorial* create(CProcess* owner, CScn* scene, u32 arg2);
 
     // CProcess overrides (Draw is inherited from CTTask<IUICf>)
@@ -56,5 +44,5 @@ public:
     };
 
     static u32 isCreated();
-    static CMenuTutorial* sInstance; // singleton instance
+    static CMenuTutorial* sInstance;
 };

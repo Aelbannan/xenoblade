@@ -1,5 +1,3 @@
-// Catalog TU for kyoshin/menu/CMenuBattleEnd
-// Battle-end (result) screen task reconstruction.
 
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/harness_catalog.hpp"
@@ -14,12 +12,6 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-// ---------------------------------------------------------------------------
-// CMenuBattleEnd (us-80271800)
-// CProcess base ctor, then the inlined CTTask<IUIWindow>/IUIWindow ctor
-// bodies (base vptr, null ptmf hooks, layout/state members), the composite +
-// sub-vptrs, the embedded MEM2 region and the queue/state fields.
-// ---------------------------------------------------------------------------
 CMenuBattleEnd::CMenuBattleEnd(CScn* scene, u8 mode, u32 param)
     : mScene(scene), mMemRegion(), mAnim88(0), mAnim8C(0), mAnim90(0) {
     mState = 1;
@@ -32,12 +24,6 @@ CMenuBattleEnd::CMenuBattleEnd(CScn* scene, u8 mode, u32 param)
     }
 }
 
-// ---------------------------------------------------------------------------
-// CMenuBattleEnd::~CMenuBattleEnd (us-80271950)
-// Complete-object destructor: IUIWindow/CTTask/IWorkEvent/IScnRender dtors are
-// inline (retail calls __dt__8CProcessFv directly), the embedded MEM2 region
-// runs its member dtor, then the deleting-flag path calls operator delete.
-// ---------------------------------------------------------------------------
 CMenuBattleEnd::~CMenuBattleEnd() {}
 
 void CMenuBattleEnd::Init() {
@@ -96,7 +82,6 @@ void CMenuBattleEnd::Term() {
     CDeviceVI::waitForDrawDone();
     mScene->removeRenderCB(this);
     if (mLayout) {
-        // Deleting-dtor dispatch: virtual ~Layout at vtable slot +8 (flag 1).
         delete mLayout;
         mLayout = 0;
     }
@@ -105,8 +90,6 @@ void CMenuBattleEnd::Term() {
 }
 
 void CMenuBattleEnd::Move() {
-    // Single short-circuit OR so MWCC emits: func test -> bne exit;
-    // bit test -> beq continue / b exit (CSystemWindow::Move shape).
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;
@@ -129,11 +112,7 @@ void CMenuBattleEnd::cbRenderBefore(CScn*) {
     drawLayout(mLayout, &drawInfo, 0, 1);
 }
 
-// ---------------------------------------------------------------------------
-// CMenuBattleEnd::create - task entry: if an instance already exists, queue the new
-// request onto it; otherwise allocate (0xbc bytes on the work heap), construct
-// and register the battle-end screen under `parent`.
-// ---------------------------------------------------------------------------
+// Opens the screen, or queues the request when it is already open.
 CMenuBattleEnd* CMenuBattleEnd::create(CProcess* parent, CScn* scene, u8 mode,
                                          u32 param) {
     if (sInstance != nullptr) {
@@ -148,10 +127,7 @@ CMenuBattleEnd* CMenuBattleEnd::create(CProcess* parent, CScn* scene, u8 mode,
     return CMenuBattleEnd::sInstance;
 }
 
-// ---------------------------------------------------------------------------
-// CMenuBattleEnd::advanceQueue - drive the currently-playing animation; once its frame
-// reaches the target, drain the next queued entry (if any) to the screen.
-// ---------------------------------------------------------------------------
+// Shows the next queued request once the animation has ended.
 void CMenuBattleEnd::advanceQueue() {
     if (advanceAnimTransform(mAnim90, 1.0f) == 0) return;
 
@@ -161,8 +137,6 @@ void CMenuBattleEnd::advanceQueue() {
     mAnim90 = 0;
     mState = 1;
 
-    // Retail walks the queue with a u8 counter (clrlslwi 24,3 index math);
-    // applying an entry returns immediately, otherwise the tail clears state.
     for (u8 i = 0; i < 4; i++) {
         UnkBattleEntry* e = &mEntries[i];
         if (e->flag == 0) continue;
@@ -197,10 +171,7 @@ void CMenuBattleEnd::advanceQueue() {
     mState = 0;
 }
 
-// ---------------------------------------------------------------------------
-// CMenuBattleEnd::queueEntry - append a {flag,param} entry to the queue, compacting the
-// active entries to the front. If the queue is already full, nothing changes.
-// ---------------------------------------------------------------------------
+// Queues a request; there is room for four.
 void CMenuBattleEnd::queueEntry(u8 flag, u32 param) {
     UnkBattleEntry packed[4];
     u8 count = 0;
@@ -213,7 +184,6 @@ void CMenuBattleEnd::queueEntry(u8 flag, u32 param) {
         }
     }
 
-    // Compared as unsigned words: retail uses cmplw, not the s16 counter's cmpw.
     u32 used = count;
     if (used < 4) {
         for (s16 i = 0; i < 4; i++) {
@@ -231,9 +201,5 @@ void CMenuBattleEnd::queueEntry(u8 flag, u32 param) {
     }
 }
 
-// Retail data: __vt__14CMenuBattleEnd (0xC0) + its 0x40 base list, both
-// compiler-emitted from the real class above (the "CMenuBattleEnd" type-name
-// string and the weak __RTTI__14CMenuBattleEnd record come with them).
-// name-guess: 0x80664898 is the 8-byte .sbss singleton slot between
-// sInstance__17CMenuPassiveSkill and sInstance__14CMenuPlayAward.
+// name-guess
 CMenuBattleEnd* CMenuBattleEnd::sInstance;

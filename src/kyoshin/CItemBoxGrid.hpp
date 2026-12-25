@@ -27,17 +27,12 @@ namespace nw4r { namespace lyt {
 class AnimTransform; class Layout; class ArcResourceAccessor; class DrawInfo;
 } }
 
-// Id-pool lists embedded in the item grid (retail RTTI: CVisionItem and
-// CArtsBookItem list __RTTI__10CQuestItem as their base). Each holds up to
-// 0x400 u16 item ids and a count; Rebuild() refills the pool (retail
-// RegisterTeachableItems / PushGatedTypeIds / RegisterLearnedSkills).
-// The copy assignment is implicit: -O4,p TUs inline it, while the -O4,s
-// CMenuShopSell TU emits the weak __as__10CQuestItemFRC10CQuestItem copy.
+// Lists of item numbers for the marks on the cells; Rebuild() fills them again.
 class CQuestItem {
 public:
     CQuestItem() { mCount = 0; }
     virtual ~CQuestItem();     // +0x08
-    virtual void Rebuild();    // +0x0C - retail RegisterTeachableItems
+    virtual void Rebuild();    // +0x0C items that open quests need
 
     int HasSlotIdMatch(u16 id);
     void PushUniqueItemId(u16 id);
@@ -50,37 +45,27 @@ class CVisionItem : public CQuestItem {
 public:
     CVisionItem();
     virtual ~CVisionItem();  // +0x08
-    virtual void Rebuild();  // +0x0C - retail PushGatedTypeIds
+    virtual void Rebuild();  // +0x0C items that the open visions need
 };
 
 class CArtsBookItem : public CQuestItem {
 public:
     CArtsBookItem();
     virtual ~CArtsBookItem();  // +0x08
-    virtual void Rebuild();    // +0x0C - retail RegisterLearnedSkills
+    virtual void Rebuild();    // +0x0C arts books whose arts are already learned
 };
 
-// 7-word per-language slot-name table copied wholesale by FormatCellItemName's
-// '$2' tag handler; retail lowers the assignment as a 3x8-byte word-copy
-// loop plus a trailing word (a 28-byte struct assignment).
+// Table keys for the tag $2 of a crystal's text.
 struct CItemBoxLangWordTable {
     u32 w[7];
 };
 
-// Plain 3-float view of the two cursor-09 move bounds (the caller-side struct
-// copies land in the argument area; CCur09::SetTwoPanes takes them by address).
-
-// 24-byte category-filter row copied around by value in PopulateGridEntries
-// (MWCC lowers the struct copies to unrolled lwz/lwzu pairs).
+// The categories of weapons and armour, copied as a whole.
 struct GridFilter24 {
     u32 w[6];
 };
 
-// 10-byte grid cell (9 data bytes): stored item id + 7 per-cell flag bytes.
-// Separate byte members, not an array: the compiler-made operator= copies
-// them byte by byte, and stays trivial so `mGrid = CItemBoxGridFull()` is a
-// block copy. The user copy ctor stays out of line under the unit's -O4,s;
-// retail emits it weak after its first user, CompactGridEntries.
+// A cell of the grid.
 struct CItemBoxGridEntry {
     s16 id;        // +0x00 item id (or -1 for an empty cell)
     u8 mEquipped;                                       // +0x02 0 no, 1 worn by a party member, 2 a crystal set in equipment
@@ -112,8 +97,7 @@ struct CItemBoxGridEntry {
         mMarked = other.mMarked;
     }
 
-    // Swap two cells. Each assignment goes through a fresh copy, which is
-    // retail's three copy-ctor calls and their slot order in every sort.
+    // Goes through three copies, as the original does in every sort.
     static void Swap(CItemBoxGridEntry& a, CItemBoxGridEntry& b) {
         CItemBoxGridEntry tmp(a);
         a = CItemBoxGridEntry(b);
@@ -121,17 +105,13 @@ struct CItemBoxGridEntry {
     }
 };
 
-// Sort keys come from the CItemData item record (CItemBlock::getKindItem).
-
-// Item-cell grid embedded in CItemBoxGrid at +0x54C (retail ctor
-// __ct__801C5514, dtor __dt__801C5670): 0x400 cells plus count/category/
-// row/page bytes, three lookup windows and the three id-pool lists.
+// The cells of all pages with their category, and the lists for the marks.
 class CItemBoxGridFull {
 public:
     CItemBoxGridFull();
     ~CItemBoxGridFull();
 
-    static CItemBoxGridFull* spInstance;  // set by the ctor, cleared by the dtor
+    static CItemBoxGridFull* spInstance;
 
     void PopulateGridEntries(u8 cat, int ownerIdx, u16 refItemId, int valueMode);
     u8 CalcPageCount();
@@ -146,7 +126,7 @@ public:
     u8 GetCellEquipped(u16 idx);
     int GetCellQuest(u16 idx);
     int GetCellVision(u16 idx);
-    int GetCellKeep(u16 idx);  // int: retail callers test the full word (no clrlwi)
+    int GetCellKeep(u16 idx);  // int, since the callers test the whole word
     int GetCellOverLimit(u16 idx);
     bool IsCellMarked(u16 idx);
     void ToggleCellMark(u16 idx);
@@ -218,8 +198,7 @@ public:
     };
 };
 
-// Item-box grid screen widget (retail __vt__12CItemBoxGrid, IWorkEvent base
-// list); receives its archives through IWorkEvent::OnFileEvent.
+// Screen with the items of the party; also used to sell, to exchange and to give presents.
 class CItemBoxGrid : public IWorkEvent {
 public:
     CItemBoxGrid(u8 mode, u16 npcId, CScn* menuScene, u8 loadsBdat);
@@ -312,7 +291,7 @@ public:
     u8 mIdle;                                           // +0x61 no opening or closing animation runs
     u8 mTabCategories[0xC];                             // +0x62 Category of each tab
     u8 mTabCount;                                       // +0x6E
-    s8 mTabIndex;                                       // +0x6F signed: every read is extsb
+    s8 mTabIndex;                                       // +0x6F
     CCur07 mCur07;                        // +0x70
     CCur09 mCur09;                        // +0x88
     CCur18 mCur18;                        // +0xA0
@@ -395,110 +374,6 @@ public:
 namespace cf { class CfObjectMove; class CfObjectPc; }
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/CErrMes.hpp"
-// Unpacks an RGBA8 word into a GXColorS10 (CColorS10(u32) in CItemBoxGrid_Color.hpp).
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
-
-// CFlagBuffer::build is owned by kyoshin/CUIWindowManager.hpp.
-
-// ---- UnequipPartyItem imports/helpers ----
-
-// ---- CItemBoxGrid ctor: mirror shapes of the sub-blocks copied by value out
-// of the CItemBoxInfo/CNumSelect/CExchangeWin stack temporaries and
-// the 801C5514 sub-grid temp. Named scalars lower to individual moves while
-// array members lower to paired lwzu/stwu bdnz loops, matching retail.
-struct CibgWords16 {
-    u32 w[16];
-};
-struct CibgWords6 { u32 w[6]; };
-struct CibgWords3 { u32 w[3]; };
-struct CibgBytes64 { u8 b[0x40]; };
-struct CibgBytes32 { u8 b[0x20]; };
-struct CibgThreeBytes {
-    u8 a, b, c;
-};
-struct CibgInfoHdr {  // CItemBoxInfo temp +0x24: many named words, no loop
-    u32 w00, w01, w02, w03, w04, w05, w06, w07, w08, w09;
-    u32 w10, w11, w12, w13, w14, w15, w16, w17, w18, w19;
-    u32 w20, w21, w22, w23, w24, w25, w26;
-    u8 b0;
-    u32 w27;
-    u8 b1, b2, b3;
-};
-struct CibgInfoRow {  // CItemBoxInfo temp +0xAC: trailing word array loops
-    u16 a;
-    u8 b, c;
-    CibgWords6 w;
-};
-struct CibgWords18 {
-    u32 w[18];
-};struct CibgInfoFive {
-    u32 a, b, c, d, e;
-};
-struct CibgHeadTail3 {
-    u32 head;
-    CibgWords3 tail;
-};
-struct CibgByteArr64 {
-    u8 b;
-    CibgBytes64 arr;
-};
-struct CibgNumSel {
-    u32 a, b, c, d, e, f;
-    u8 g, h, i, j, k;
-};
-struct CibgExch {
-    u32 a, b, c, d;
-    u8 e, f, g, h;
-};
-struct CibgSubGridCells {
-    u32 w[0x400];
-};
-struct CibgSubGridMeta {  // sub-grid temp +0x800
-    u16 a;
-    u8 b, c, d;
-    CibgBytes32 names;
-};
-struct CibgByteBlock200 {
-    u8 arr[0x200];
-};
-
-// 16-byte memory region copied as four aligned words by the compiler's
-// default assignment (the retail helper's inline body is the same copy).
-struct CibgUnk16 {
-    u32 w0, w1, w2, w3;
-};
-
-// Occupies layout space but emits no copy code: the empty operator= inlines
-// away, so struct assignments skip these bytes exactly like retail.
-struct CibgSkip4 {
-    u32 w;
-    CibgSkip4& operator=(const CibgSkip4&) { return *this; }
-};
-
-// Whole copied members: one struct assignment per temp region reproduces
-// retail's scheduling (copy-ctor bls, early loop-pointer setup, interleaved
-// scalar moves). Explicit pad fields mark the uncopied holes.
-struct CibgInfoMember {   // p+0x1dc.. <- CItemBoxInfo temp +4
-    CibgUnk16 unk1;
-    CibgUnk16 unk2;
-    CibgInfoHdr hdr;
-    CibgSkip4 pad104[4];
-    CibgInfoRow row;
-    CibgWords18 w18;
-    CibgInfoFive five;
-    CibgHeadTail3 ht;
-    CibgSkip4 pad158[3];
-    CibgByteArr64 ba;
-};
-struct CibgNumSelMember { // p+0x3e8.. <- CNumSelect temp +4
-    CibgUnk16 unk;
-    u32 a, b, c, dd, e, f;
-    u8 g, h, i, j, k;
-};
-struct CibgExchMember {   // p+0x444.. <- CExchangeWin temp +4
-    CibgUnk16 unk;
-    u32 a, b, c, d;
-    u8 e, f, g, h;
-};

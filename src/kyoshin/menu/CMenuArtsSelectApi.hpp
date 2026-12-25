@@ -2,18 +2,13 @@
 
 #include <types.h>
 
-// Light owner header for CMenuArtsSelect's free-function API and its
-// confirmed-selection record. It stays separate from CMenuArtsSelect.hpp,
-// which pulls the full monolib CScn; that clashes with the minimal CScn the
-// battle controllers see through kyoshin/harness_catalog.hpp.
+// What the battle controllers need of CMenuArtsSelect, without the whole class.
 
 class CMenuArtsSelect;
 class CProcess;
 class CScn;
 
-// The confirmed selection (CMenuArtsSelect +0x7C). All three bytes are -1
-// while nothing is selected. Written on confirm and read by the controllers
-// (CtrlPc, CtrlRemote), the chain timer and the chain menu.
+// The confirmed selection; all three are -1 while nothing is selected.
 struct CArtsSelectState {
     CArtsSelectState() : mKind(-1), mIndex(-1), mTarget(-1) {}
 

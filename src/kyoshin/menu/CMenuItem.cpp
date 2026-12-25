@@ -24,58 +24,34 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 
-// ---- Declarations private to this unit (C-style imports). ----
-
-// CInfoCf vtable (retail .data:0x805309B0), the UI-state singleton pointer
-// (sbss; instance stored by __ct__cf_CInfoCf, cleared by the dtor), and the
-// Menu singleton pointer (sbss), cleared by CMenuItem::Term.
-
-// Title/help name-string base used by CMenuItem::Init (retail rodata).
-
-// Render-gate mode bitfield gmPauseFlags (.sbss; bit 21 = busy).
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-// Menu/task-flow imports previously pulled in via CSkipTimer.hpp (that header
-// carries a conflicting __ct__7CSysWinFUc declaration, so they are declared here).
 #include "kyoshin/CArtsInfo.hpp"
 extern void playUISound(u32);
 
-// Input-handler callees.
-// update: CBgTex member (kyoshin/CBgTex.hpp)
-// draw: CBgTex member (kyoshin/CBgTex.hpp)
-// isLoaded: CBgTex member (kyoshin/CBgTex.hpp)
-
-// Global: UI state flag read by CInfoCf::getGameFlags.
-
-// Members and bases are destroyed by the compiler.
 CMenuItem::~CMenuItem() {}
 
 void CMenuItem::Init() {
-    // Gate the game-manager handoff until the menu flag is clear (retail
-    // reads mItemCategory before any widget setup).
     if (mItemCategory == 0) {
         cf::CfGameManager::setPresentationFlag(1);
     }
 
-    // --- Re-initialise the embedded CBgTex via a temporary ---
     mBgTex = CBgTex(0);
 
     if (mBgTex.load() != 0) {
         mBgTex.createLayout();
     }
 
-    // --- Re-initialise the embedded CTitleAHelp via a temporary ---
     char* name = BdatTouchStringCell("MNU_item", "name", 1);
     mTitleAHelp = CTitleAHelp(name, 1);
     mTitleAHelp.load();
 
-    // --- Re-initialise the embedded CItemBoxGrid via a temporary ---
     mItemBoxGrid = CItemBoxGrid(mItemCategory == 0 ? CItemBoxGrid::ITEM_GRID_SINGLE : CItemBoxGrid::ITEM_GRID_MULTI, 0, mScene, mLoadBdatFiles);
 
     mItemBoxGrid.ClearListSlots();
 
     if (mItemCategory == 0) {
-        // Single-player item list ordering.
+        // The order of the item categories.
         mItemBoxGrid.PushToList(2);
         mItemBoxGrid.PushToList(4);
         mItemBoxGrid.PushToList(5);
@@ -96,10 +72,6 @@ void CMenuItem::Init() {
     mScene->addRenderCB(this, 0xd, 0);
 }
 
-// Tear down the menu screen: wait for the draw callback to finish, remove the
-// render callback from the owning scene, release each embedded widget, clear
-// the singleton flag, and hand control back to the game manager when the
-// menu-state byte is clear.
 void CMenuItem::Term() {
     CDeviceVI::waitForDrawDone();
 
@@ -120,8 +92,6 @@ void CMenuItem::Move() {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
 
-    // Button input: the confirm trigger comes from a different pad bit in
-    // co-op vs single-player mode.
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 pressed;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -164,7 +134,6 @@ void CMenuItem::Move() {
         HandleInput();
         break;
     case MENU_ITEM_STATE_CLOSING:
-        // Same idle+ready check, but sets the phase flag at 0x54 instead.
         if (mTitleAHelp.isIdle() != 0 && mItemBoxGrid.IsIdle() != 0) {
             mRemoveRequest = 1;
         }
@@ -189,11 +158,6 @@ void CMenuItem::cbRenderBefore(CScn*) {
     mTitleAHelp.drawHelp(&drawInfo);
 }
 
-/*
- * Menu item-screen singleton factory. If the singleton already exists, returns NULL. Otherwise
- * constructs the process in work memory, registers it under `parent`, stores
- * the singleton pointer and returns it.
- */
 CMenuItem* CMenuItem::sInstance;
 
 CMenuItem* CMenuItem::create(CProcess* parent, CScn* scene, u8 category, u32 loadBdatFiles) {
@@ -211,10 +175,7 @@ CMenuItem* CMenuItem::create(CProcess* parent, CScn* scene, u8 category, u32 loa
 
 u32 CMenuItem::isCreated() { return sInstance != nullptr; }
 
-/* Item-menu main input handler. Syncs the help bar to the grid mode, then
- * decodes the pad: turbo/pressed masks for cancel/page-turn/decide, and
- * pressed-bit positions that depend on the game-manager controller mode
- * (classic vs. others). Dispatches one grid action in priority order. */
+// Input while the menu is open.
 void CMenuItem::HandleInput() {
     // Help bar follows the grid's current mode.
     u8 mode = mItemBoxGrid.GetPromptState();

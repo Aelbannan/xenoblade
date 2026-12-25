@@ -13,7 +13,6 @@ struct CTagProcessor;
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 
-
 namespace cf { class CfObjectModel; class CfObjectEff; }
 
 // The arts palette of the battle screen: eight arts and the talent slot in the middle.
@@ -28,8 +27,7 @@ public:
     virtual void Term();
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
-    // The spawned arts-select ref object (spGaugeEffect) reports its own
-    // teardown through its owner-interface link (+0xB0).
+    // The gauge effect tells when it is gone.
     virtual void releaseEffect(cf::CfObjectEff* eff);
 
     void updateOpen();
@@ -155,7 +153,7 @@ public:
     };
 
     static CMenuArtsSelect* spInstance;
-    // The spawned arts-select ref effect (npc actor 0xB5); Term unlinks it.
+    // The gauge effect while it lives.
     static cf::CfObjectEff* spGaugeEffect;
 };
 

@@ -1,10 +1,9 @@
 #pragma once
 
-
 #include <types.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/cf/CfMapEffectManager.hpp" // getObjectActor owner declaration
+#include "kyoshin/cf/CfMapEffectManager.hpp"
 
 #include "kyoshin/CUIBattleManager.hpp"
 #include "monolib/work/IWorkEvent.hpp"
@@ -23,11 +22,7 @@ class ArcResourceAccessor;
 }
 }
 
-/*
- * Battle commu menu screen process (singleton, built by
- * CMenuBattleCommu::create). Retail vtable lbl_eu_80533638: CTTask<IUIBattle>
- * primary, IWorkEvent@0x58, IScnRender@0x5C. Size 0x94.
- */
+// The button prompt of a battle commu.
 class CMenuBattleCommu : public IUIBattle, public IWorkEvent, public IScnRender {
 public:
     CMenuBattleCommu(CScn* scene);
@@ -67,10 +62,7 @@ public:
     };
 };
 
-// Global data imports (MWCC does not mangle global-scope data names).
 extern u32 __ptmf_null[3];                  // null pointer-to-member-function
-
-// UI sound effect cue (mangles to playUISound__FUl).
 
 class CProcess;
 class CScn;

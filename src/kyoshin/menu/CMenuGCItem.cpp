@@ -1,4 +1,3 @@
-// FULL_MATCH: CMenuGCItem_RenderThunk58, CMenuGCItem_DtorThunk58
 
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuGCItem.hpp"
@@ -19,41 +18,18 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CBgTexApi.hpp"
 
-// Data imports (MWCC does not mangle global-scope data names).
 #include "kyoshin/cf/CfGameManagerData.hpp"
-
-// C-linkage callees (retail unmangled names for the func_ helpers).
-
-
-
-
-
-
-// DrawInfo helper - retail emits the mangled nw4r form
-// (SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo), so it is a normal C++ global.
-
-// Phase-2 helper defined below (phase-2 input dispatch; advances mState to 3).
 
 CMenuGCItem* CMenuGCItem::sInstance;
 
-/*
- * Constructor: the retail single function that lazily allocates the GC-item
- * instance (create below), then builds it: CTTask/IUICf bases, the parent
- * pointer at 0x5C, the BgTex and title/help members, the item-box grid, then
- * the state bytes.
- */
 inline CMenuGCItem::CMenuGCItem(CScn* scene, u32 arg)
     : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mItemBoxGrid(0, 0, 0, 1) {
     mState = MENU_GC_ITEM_STATE_INIT;
     mArg = arg;
 }
 
-/* Destructor: members and bases are destroyed by the compiler. */
 CMenuGCItem::~CMenuGCItem() {}
 
-/* Build the GC-item screen: reset the bg texture, title/help bar and item
- * grid from temporaries, fill the grid's category list (the full list, or the
- * single category passed at creation) and hook the render callback. */
 void CMenuGCItem::Init() {
     mBgTex = CBgTex(0);
     mBgTex.load();
@@ -84,9 +60,6 @@ void CMenuGCItem::Init() {
     mScene->addRenderCB(this, 13, 0);
 }
 
-/* Tear the GC-item screen down: wait for the draw callback to finish, remove
- * the render callback from the parent scene, release each embedded widget and
- * clear the singleton instance. */
 void CMenuGCItem::Term() {
     CDeviceVI::waitForDrawDone();
 
@@ -108,8 +81,7 @@ void CMenuGCItem::Move() {
 
     switch (mState) {
     case MENU_GC_ITEM_STATE_INIT:
-        // Once the bg texture, title bar and item grid are all ready, start
-        // the panel intro animations and play the open cue (sound 0x6d).
+        // Everything has loaded: open.
         if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
             mItemBoxGrid.IsItemBoxReady() != 0) {
             mTitleAHelp.beginOpen();
@@ -125,10 +97,9 @@ void CMenuGCItem::Move() {
         }
         break;
     case MENU_GC_ITEM_STATE_INPUT:
-        this->HandlePhase2();
+        HandlePhase2();
         break;
     case MENU_GC_ITEM_STATE_CLOSING:
-        // Same idle+ready check, but sets the phase flag at 0x54 instead.
         if (mTitleAHelp.isIdle() != 0 && mItemBoxGrid.IsIdle() != 0) {
             mRemoveRequest = 1;
         }
@@ -140,9 +111,6 @@ void CMenuGCItem::Move() {
     mItemBoxGrid.UpdateItemBox();
 }
 
-/* Render the GC-item screen through a stack DrawInfo: gate on the task/busy
- * flags and the scene-active check, then draw bg, title/help bar and item
- * grid in that order. */
 void CMenuGCItem::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -157,11 +125,6 @@ void CMenuGCItem::cbRenderBefore(CScn*) {
     mItemBoxGrid.DrawItemBoxGrid(&drawInfo);
 }
 
-/*
- * Factory: refuse if an instance already exists, otherwise construct it in the
- * work memory, record it as the singleton, register it under `registParent`
- * and return the stored instance.
- */
 CMenuGCItem* CMenuGCItem::create(CProcess* registParent, CScn* scene, u32 arg) {
     if (sInstance != nullptr) {
         return nullptr;
@@ -176,11 +139,7 @@ int CMenuGCItem::isCreated() {
     return sInstance != nullptr;
 }
 
-/*
- * Phase-2 input: decode the pad (confirm / cancel / sort / tick bits move with
- * the controller type), run one grid action, then let the help bar follow the
- * grid's prompt state. Confirming the hand-over closes the menu (state 3).
- */
+// Input while the menu is open. Confirming the hand-over closes it.
 void CMenuGCItem::HandlePhase2() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int confirm, cancel, left, right, down, up, sort, tick;

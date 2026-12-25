@@ -5,9 +5,7 @@
 // Owner header for kyoshin/menu/code_8018C5FC.cpp.
 namespace cf {
 
-// Party-gauge controller (cf::CBattleManager +0x194): holds the gauge counter
-// (clamped to [0, 300]) plus a frame-time accumulator used to tick it down
-// during play.
+// The points of the party gauge, 0 to 300, and the time until they fall again.
 class UnkClass_8018C5FC {
 public:
     UnkClass_8018C5FC();
@@ -16,7 +14,7 @@ public:
     s32 addClamped(s32 delta);
     s32 setClamped(s32 value);
 
-    s32 gaugeValue;   // +0x00: party gauge counter, clamped to [0, 0x12c] // name-guess: gaugeValue
+    s32 gaugeValue;   // +0x00: party gauge, 0 to 300 // name-guess: gaugeValue
     f32 tickAccum;    // +0x04: accumulated scaled frame time until next tick // name-guess: tickAccum
 };
 

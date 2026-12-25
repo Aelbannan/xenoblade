@@ -7,11 +7,10 @@
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/menu/MenuSnd.hpp"
-#include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::isSceneActive (owner)
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CTagProcessor.hpp"
 
-// Retail owns two fixed-size name objects (char[0x20] + length) whose
-// inline const-char* constructors initialize them from the empty string.
+// The field BGM and the event or battle BGM asked for last.
 ml::FixStr<0x20> sMenuSndBgmName("");
 ml::FixStr<0x20> sMenuSndSubBgmName("");
 MenuSndFlags gEventWindowFlags;
@@ -40,7 +39,6 @@ static inline void setVoiceVolumeScale(s32 handle, float scale) {
     }
 }
 
-// Retail loads the volume, then tests the handle here and again in the callee.
 static inline void scaleVoice(u32 handle, float scale) {
     if (isVoiceValid(handle)) {
         setVoiceVolumeScale(handle, scale);
@@ -70,8 +68,7 @@ static inline bool isPlayingSound(const SoundSlot* slot, const char* name) {
     return false;
 }
 
-// Playback request passed to SoundSlot::play. The constructor sets the
-// defaults; the requester then fills in what it needs.
+// What a sound slot is asked for.
 struct SoundPlayParams {
     SoundPlayParams() {
         allocHandle = -1;
@@ -90,11 +87,8 @@ struct SoundPlayParams {
     u16 field_0x16;         // 0x16
 };
 
-
-// Sound-play dispatcher. slot holds a playing voice; params describe the
-// requested sound (name, alloc handle, volumes, flags). If a voice with the
-// same name is already playing, restart or restore it; otherwise start a new
-// one and return the new CRI handle (-1 on failure).
+// Plays a sound in a slot. When the slot already plays it, it goes on or starts over. Returns the stream, -1 on
+// failure.
 s32 SoundSlot::play(SoundPlayParams* params, s32 fadeOld) {
     CLibCri::getInstance();
     u32 handle = live.handle;
@@ -187,13 +181,9 @@ void SoundSlot::fadeOut(float fadeTime, u32 action) {
 }
 
 void SoundSlot::setVolume(u32 action, float volume, float groupVolume, float fadeTime) {
-    // Retail order: validity check on the raw handle word, then getInstance,
-    // then cache the status halfword (no call between its read and last use).
     if (!live.isValid()) return;
     CLibCri::getInstance();
     u16 status = live.status;
-    // Product and the reloaded handle are materialized after the call;
-    // the status test follows them so MWCC schedules lhz/fmuls/lwz together.
     float prod = volume * groupVolume;
     s32 h = live.handle;
     if (status == 4) return;
@@ -475,7 +465,7 @@ void MenuSndManager::setBgmVolume(s32 index, float volume, float fadeTime) {
 
 s32 MenuSndManager::playSe(const char* name, s32 priority, float fadeTime) {
     if (cf::CfGameManager::isSceneActive()) return 0;
-    // Bit 22 (0x400000) set and bit 18 (0x40000) clear -> refuse.
+    // The flags forbid sound effects.
     if (gmTestGameFlags(0x400000) && !gmTestGameFlags(0x40000)) return 0;
     if (isSeStopped(name) == 0) return 0;
     s32 slot = findFreeSlot(priority, 2, 4);

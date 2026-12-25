@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/CEquipItemBox
-// Replace stubs with high-level C/C++ during decomp.
 
 #include <stdio.h>
 #include "kyoshin/cf/CfBdat.hpp"
@@ -35,14 +33,6 @@
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CUICfManager.hpp"
 
-// --- referenced retail symbols (plain symbol names) ---
-// KEEP (blockers-A 2026-10-23): BdatGetU16Direct is declared int here
-// (retail getEIBProgress defers narrowing, no clrlwi after the call); the
-// canonical u16 form lives in kyoshin/code_80135FDC_Bdat.hpp.
-
-// varargs name formatter (MWCC keeps the unmangled library name).
-// SysWin name probe + pane-position reader (updateEIBCursorPos tail).
-
 // Initialise a full item grid: clear every cell and reset the header fields.
 CEquipItemGrid::CEquipItemGrid() {
     count = 0;
@@ -60,11 +50,8 @@ CEquipItemGrid::CEquipItemGrid() {
 
 CEquipItemGrid::~CEquipItemGrid() {}
 
-// Rebuild the equip grid for a page: clear all 0x400 cells (per-cell byte 6),
-// then walk the page's items and populate the cells with their slot state.
-// Category 3 cross-references the six equipment categories; the general path
-// (categories 2 and 4..8) matches item slots directly. Ends by recomputing the
-// page count and dispatching sortEIBGridByPage.
+// Fills the cells with the items of a category. For crystals it also looks up the equipment they are set in and its
+// owner; for weapons and armour whether the character can wear them.
 void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
     count = 0;
     mPcId = b;
@@ -200,8 +187,7 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
         idx = 0;
     }
     if (v == 2 || v == 3 || v == 4 || v == 5 || v == 6 || v == 7 || v == 8) {
-        // Mark the slots over the category's limit and set the visible rows of
-        // the last page.
+        // Mark the slots over the limit and set the visible rows of each page.
         int slots = CItemBlock::countKindSlots(v);
         int cap = CItemBlock::getSlotCount(v);
         for (int k = slots - 1; k >= slots - cap; k--) {
@@ -219,10 +205,7 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 v, u8 b, u8 hi) {
     sortEIBGridByPage();
 }
 
-// Page count for the current category: min(10, ceil(count / pagesize)).
-// The (f32)(int) casts produce retail's 0x4330/xoris/lfd/fsubs s32->f32
-// magic idiom; the named temp 'frac' is required to get retail's register
-// allocation (constant into f0, conversion chain into f1).
+// Pages for the slots of the category, at most 10. The fraction needs its own variable, else the registers differ.
 u8 CEquipItemGrid::countEIBPages() {
     f32 pages = (f32)(int)CItemBlock::countKindSlots(cat);
     if (pages >= 200.0f) {
@@ -290,11 +273,7 @@ CItemData* CEquipItemGrid::getEIBItemObj(u16 index) {
     return 0;
 }
 
-// Validate the this cell selected by (cursor row * 30 + param): for the
-// equippable categories (2 and 4..8) scan the item's instance list for a
-// "full" slot (slot id -1 with its flag bit 0 set -> return -3); an empty
-// instance list and category 3 fall back to the cell's byte-3 clamp
-// (-1 when the cell holds any count, else 0).
+// What the cell shows on its icon: -1 worn or set, -2 all crystal slots full, -3 a free crystal slot, 0 nothing.
 s8 CEquipItemGrid::chkEIBEquip(u16 param) {
     u16 offset = idx * 0x1e + param;
     if (offset < count) {
@@ -399,9 +378,7 @@ u8 CEquipItemGrid::getEIBOwner(u16 index) {
     return 0;
 }
 
-// Format the this cell's item name into the this's name buffer (this+0x2006);
-// the cat-3 path appends a per-slot count string via a second sprintf.
-// Returns the buffer, or 0 when the cell is out of range / empty.
+// Name of the item, for crystals with the rank behind it. 0 for an empty cell.
 char* CEquipItemGrid::fmtEIBItemName(u32 param) {
     u16 offset = idx * 0x1e + param;
     if (offset < count) {
@@ -411,8 +388,6 @@ char* CEquipItemGrid::fmtEIBItemName(u32 param) {
                 sprintf(&mCellName[0], "%s",
                         obj->getImpl()->getName(obj));
                 if (cat == 3) {
-                    // Retail re-fetches the impl accessor before the slot probe
-                    // and keeps v unmasked until the count expression.
                     u32 v = obj->getImpl()->getRank(obj);
                     char* str = BdatTouchStringCell("MNU_item", "name", 0x1e - ((u8)v - 1));
                     sprintf(&mCellName[0], "%s%s", &mCellName[0], str);
@@ -424,14 +399,11 @@ char* CEquipItemGrid::fmtEIBItemName(u32 param) {
     return 0;
 }
 
-// Dispatch the equip-box this sort/refresh by category and page: categories
-// 4..8 use the page-indexed sort chain, category 2 the flag-scan chain, and
-// category 3 the name-byte chain (page 3..0xB special-cases re-sort after a
-// category rebuild). -O4,s selects retail's stmw r30 prologue.
+// Sorts by the category's base order, then by the order picked in the sort menu.
 void CEquipItemGrid::sortEIBGridByPage() {
-    sortEIBGridByCat(this->cat);
-    u8 page = (u8)CItemBlock::getFlag120EC(this->cat);
-    switch (this->cat) {
+    sortEIBGridByCat(cat);
+    u8 page = (u8)CItemBlock::getFlag120EC(cat);
+    switch (cat) {
     case 2:
         sortEIBByFlags();
         switch (page) {
@@ -566,26 +538,21 @@ void CEquipItemGrid::sortEIBGridByPage() {
     }
 }
 
-// name-guess: exchange two grid cells. Inlined into every sort below; retail keeps no copy,
-// but the three temporaries stand in inline order in each frame and the copy constructor is
-// emitted here, ahead of calcEIBCountKey.
+// name-guess: exchanges two cells through three copies, as the original does in every sort.
 static void swapEIBCells(CEquipItemData& a, CEquipItemData& b) {
     CEquipItemData tmp(a);
     a = CEquipItemData(b);
     b = CEquipItemData(tmp);
 }
 
-// name-guess: price factor of a crystal's rank. Inline: the table stands once in the
-// file, at this place in .rodata, for all its uses.
+// name-guess: price factor of a crystal's rank.
 inline float getCrystalRankRate(u8 rank) {
     float rates[7] = {0.0f, 1.0f, 1.2f, 1.5f, 1.8f, 2.0f, 2.5f};
     return rates[rank];
 }
 
-// Per-item display-count key: category band selects the computation -
-// cat 3 scales the bdat count by the rank multiplier, cat 9 accumulates a
-// quarter of each socketed gem's scaled count, equipment (2..8) multiplies
-// by 1.0 + 0.2 per gem slot, anything else takes the raw count. Result *10.
+// Price of an item: crystals by skill and rank, category 9 by a quarter of each of its four skills, weapons and
+// armour with a fifth more for every crystal slot.
 u32 CEquipItemGrid::calcEIBCountKey(CItemData* item) {
     u16 kind = item->getId();
     u16 type = item->getKind();
@@ -621,10 +588,8 @@ u32 CEquipItemGrid::calcEIBCountKey(CItemData* item) {
 }
 
 // name-guess: CEquipItemGrid::getEIBJewelKey
-// Dead-stripped from retail (no .text): its two bdat column names "rankType"
-// and "jwl_slot" survive in the unit's string pool between calcEIBCountKey's
-// "money" and sortEIBBySkillCategory's "category". Sort key over the item's rank type
-// and its gem-slot count.
+// Not in the retail image (nothing calls it). Its two column names "rankType" and "jwl_slot" are left in the string pool
+// between "money" of calcEIBCountKey and "category" of sortEIBBySkillCategory. Sort key of rank type and crystal slots.
 u32 CEquipItemGrid::getEIBJewelKey(CItemData* item) {
     u32 word = item->mBits;
     u8 rank = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", word >> 20);
@@ -632,9 +597,7 @@ u32 CEquipItemGrid::getEIBJewelKey(CItemData* item) {
     return rank * 10 + slots;
 }
 
-// Category-dispatching bubble sort over the this entries (the shared first
-// pass of the page sort chain): cat 3 sorts descending by the vf54 name key,
-// cat 9 by slot occupancy / byte-7 clamp, everything else by the raw kind.
+// Base order of a category: crystals by skill, category 9 by kind and element, all others by item number.
 void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
@@ -645,7 +608,6 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
             CItemData* objA = CItemBlock::getKindItem(this->cat, a->id);
             CItemData* objB = CItemBlock::getKindItem(this->cat, b->id);
             if (cat == 3) {
-                // Descending vf54 name-key sort.
                 u16 keyB = objB->getImpl()->getSkillId(objB);
                 u16 keyA = objA->getImpl()->getSkillId(objA);
                 if (keyA > keyB) {
@@ -653,8 +615,6 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
                     swapped = 1;
                 }
             } else if (cat == 9) {
-                // Gems: skill gems (unless vf80 marks them) sort by kind,
-                // the rest by the rank bits of byte 7.
                 u32 kA = objA->IsKind9State2();
                 u32 kB = objB->IsKind9State2();
                 if ((u16)objA->getImpl()->isCylinder(objA) != 0) {
@@ -724,17 +684,15 @@ void CEquipItemGrid::sortEIBByCount() {
     }
 }
 
-// Bubble-sort the this entries ascending by the item impl's slot-0x08 key
-// (u16 compare). Same 3-temp chained copy swap as sortEIBByFlags.
+// Highest rank first.
 void CEquipItemGrid::sortEIBByVf08() {
-    CItemData* objB;  // born early so its web claims a high saved register (retail r29)
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
             CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            objB = CItemBlock::getKindItem(cat, b->id);
+            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
             u16 keyB = objB->getRank();
             if (objA->getRank() < keyB) {
                 swapEIBCells(*a, *b);
@@ -745,8 +703,7 @@ void CEquipItemGrid::sortEIBByVf08() {
     }
 }
 
-// Bubble-sort so items whose skill (vf54) has BTL_skilllist "category" ==
-// param move to the front (ascending equality flag).
+// Puts the gems whose skill has this category first.
 void CEquipItemGrid::sortEIBBySkillCategory(int param) {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
@@ -770,8 +727,7 @@ void CEquipItemGrid::sortEIBBySkillCategory(int param) {
     }
 }
 
-// Bubble-sort so items whose skill (vf54) has BTL_skilllist "attach" ==
-// param move to the front (ascending equality flag).
+// Puts the gems whose skill fits this place first.
 void CEquipItemGrid::sortEIBBySkillAttach(int param) {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
@@ -795,9 +751,7 @@ void CEquipItemGrid::sortEIBBySkillAttach(int param) {
     }
 }
 
-// Bubble-sort the this entries by getEIBProgress's scaled item-progress key
-// (double compare, swap when the left key is smaller so higher-progress
-// entries bubble to the front). Same 3-temp chained copy swap.
+// Sorts by progress, highest first.
 void CEquipItemGrid::sortEIBByProg() {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
@@ -817,17 +771,15 @@ void CEquipItemGrid::sortEIBByProg() {
     }
 }
 
-// Bubble-sort the this entries ascending by the item impl's slot-0x30 key
-// (u16 compare applied at the compare site). Same 3-temp chained copy swap.
+// Most crystal slots first.
 void CEquipItemGrid::sortEIBByVf30() {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
-        CItemData* objB;  // born early so its web claims a high saved register (retail r29)
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
             CItemData* objA = CItemBlock::getKindItem(cat, a->id);
-            objB = CItemBlock::getKindItem(cat, b->id);
+            CItemData* objB = CItemBlock::getKindItem(cat, b->id);
             u16 keyB = objB->getImpl()->getSlotNum(objB);
             u16 keyA = objA->getImpl()->getSlotNum(objA);
             if (keyA < keyB) {
@@ -839,9 +791,7 @@ void CEquipItemGrid::sortEIBByVf30() {
     }
 }
 
-// Bubble-sort the this entries by hasEIBSlotFlag's flag-scan key (unsigned
-// compare, swap when the left key is smaller so flag-set entries bubble to
-// the front). Same 3-temp chained copy swap as sortEIBByFlags.
+// Items with set crystals first.
 void CEquipItemGrid::sortEIBFlagAsc() {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
@@ -861,11 +811,7 @@ void CEquipItemGrid::sortEIBFlagAsc() {
     }
 }
 
-// Destructor clone: free object memory when this is non-null and delete flag set.
-
-// Bubble-sort the this entries by hasEIBSlotFlag's flag-scan key (unsigned
-// compare, swap when the left key is larger; descending sibling of
-// sortEIBFlagAsc). Same 3-temp chained copy swap.
+// Items with set crystals last.
 void CEquipItemGrid::sortEIBFlagDesc() {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
@@ -1052,16 +998,14 @@ void CEquipItemGrid::sortEIBByEvaRate() {
     }
 }
 
-// Bubble-sort the this entries ascending by the item impl's slot-0x90 key
-// (u8 compare applied at the compare site). Same 3-temp chained copy swap.
+// Highest skill value first.
 void CEquipItemGrid::sortEIBByVf90() {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
-        CItemData* objA;  // born early so its web claims a high saved register (retail r29)
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
-            objA = CItemBlock::getKindItem(cat, a->id);
+            CItemData* objA = CItemBlock::getKindItem(cat, a->id);
             CItemData* objB = CItemBlock::getKindItem(cat, b->id);
             u32 keyA = objA->getImpl()->getSkillValue(objA);
             u32 keyB = objB->getImpl()->getSkillValue(objB);
@@ -1074,12 +1018,7 @@ void CEquipItemGrid::sortEIBByVf90() {
     }
 }
 
-// Scaled item-progress reader: look up the item's stored count and the row's
-// flag word; when bit 4 is set, rescale the count by the drop-rate table and
-// Scaled item-progress reader: look up the item's stored count and the row's
-// flag word; when bit 4 is set, rescale the count by the drop-rate table and
-// clamp the result at 999. All FP math is single precision: the (f32) casts
-// make MWCC emit its own 0x4330/lfd/fsubs s32->f32 magic.
+// Highest damage of the weapon. With flag 4 it grows with the level of character 1, up to 999.
 double CEquipItemGrid::getEIBProgress(CItemData* item) {
     u32 word = item->mBits;
     BdatHeader* g = ::cf::CfBdat::spItmWpnListFileData;
@@ -1095,9 +1034,7 @@ double CEquipItemGrid::getEIBProgress(CItemData* item) {
     return (f32)result;
 }
 
-// Scan the item instance list: return 1 when any entry's flag word bit 0 is
-// set, else 0. The instance accessor is re-fetched per iteration (retail
-// shape); vtable slots [12]/[11] are the count and get-item methods.
+// Whether a crystal is set in one of the slots.
 u32 CEquipItemGrid::hasEIBSlotFlag(CItemData* item) {
     u16 count = item->getImpl()->getSlotNum(item);
     for (u8 i = 0; i < count; i++) {
@@ -1123,25 +1060,15 @@ u8 CEquipItemGrid::getEIBNameKey(CItemData* item) {
             return i;
         }
     }
-    // Miss fallback: MWCC lowers the equality test as a subi/subic/subfe
-    // carry chain masked with 0xB.
+    // Item 0x4C belongs to character 11.
     return (kind == 0x4C) ? 0xB : 0;
 }
 
 CEIBCur::CEIBCur(nw4r::lyt::ArcResourceAccessor* arcResAcc)
     : mArcResAcc(arcResAcc), mpLayout(0), mpAnimTrans0(0), mpAnimTrans1(0), mActive(0), mVisible(0) {}
 
-// Empty destructor (retail __dt__7CEIBCurFv); auto-inlined into the
-// CEquipItemBox dtor, kept out of line for the ctor's DESTROYMEMBER action.
 CEIBCur::~CEIBCur() {}
 
-// setupEIBCur (us-80287e18): layout-cursor setup. Retail calls (relocs now
-// resolved -- the old comment's "MetroTRK/undecompiled-TU" blocker is stale):
-//   1. buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs07.brlyt")
-//   2. bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "..._roop.brlan")
-//   3. bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "..._on.brlan")
-//   4. virtual slot 36 (vtable offset 0x24) on mpLayout
-//   5. cur->Idle()
 void CEIBCur::initLayout() {
     buildLayout(&mpLayout,
                   mArcResAcc,
@@ -1180,11 +1107,6 @@ void CEIBCur::Draw(nw4r::lyt::DrawInfo* drawInfo) {
     drawLayout(layout, drawInfo, 0, 1);
 }
 
-// Reset a cursor object: stop it, clear its animation transforms, and release
-// the bound layout if one is present.
-// delete layout (not ~Layout()): the retail passes the deleting flag 1 to the
-// virtual dtor; the delete's own null-check is the retail's dead second beq
-// (beq skip-all from the guard, beq mpLayout-zero block from the delete).
 void CEIBCur::Reset() {
     nw4r::lyt::Layout* layout = mpLayout;
     mActive = 0;
@@ -1196,8 +1118,6 @@ void CEIBCur::Reset() {
     }
 }
 
-// Retail compiled getEIBOwner/80285B24/80285B70 as separate functions; keep
-// them out-of-line so callers reproduce the retail `bl` (sibling-TU pattern).
 void CEIBCur::StepAnim() {
     // Advance the layout's animation; when the animation finishes, hide the
     // cursor and update the page state.
@@ -1220,13 +1140,9 @@ void CEIBCur::Idle() {
 
 CEIBPageCur::CEIBPageCur(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CEIBCur(arcResAcc) {}
 
-// Destructor clone: free object memory when this is non-null and delete flag set.
-// sites (mode -1) and would be elided entirely -- the retail keeps the `bl`.
 CEIBPageCur::~CEIBPageCur() {}
 
-// Bind the cursor's layout and entry animation (buildLayout/F08), position
-// the two named panes at their .sdata2 offsets, unbind all layout animations,
-// then hand the cursor to the deactivation helper (idleEIBCur).
+// Creates the page arrows and puts them beside the grid.
 void CEIBPageCur::initLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs09.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs09_roop.brlan");
@@ -1245,13 +1161,7 @@ void CEIBPageCur::initLayout() {
     Idle();
 }
 
-// Construct every embedded sub-object in retail order: vtable, the two
-// memory regions, the zeroed handle/layout/state fields, the three cursors,
-// sort menu and both system windows. The member CSortMenu is re-assigned from
-// a temporary, as are both
-// system windows (via InfoCfCopySysWin). The grid is initialized in place and
-// then overwritten with a fresh stack grid via a whole-struct assignment;
-// finally seven CItemBlock::setFlag120EC preload calls run.
+// Creates all windows closed and clears the sort order of the seven categories.
 CEquipItemBox::CEquipItemBox()
     : mArcFile(0), mIconFile(0), mMesBdatFile(0), mArcResAcc(0), mIconArcResAcc(0), mpLayout(0), mAnimIn(0),
       mOpen(0), mState(EIB_STATE_IDLE), mReady(0), mIdle(1), mCellCur(0), mPageCur(0), mSelectCur(0), mSysWin1(0),
@@ -1280,15 +1190,9 @@ CEquipItemBox::CEquipItemBox()
     CItemBlock::setFlag120EC(3, 0);
 }
 
-// Destroy the embedded sub-objects in reverse construction order (retail
-// __dt__13CEquipItemBoxFv): syswins, sort menu, cursors, then the two memory
-// regions. MWCC supplies the this-null guard, the member-dtor dispatch and
-// the flags>0 operator-delete tail from the dtor shape itself.
 CEquipItemBox::~CEquipItemBox() {}
 
-// Load the three equip-box bind files (two CDeviceFile reads + one common
-// archive read) into the file-handle slots, initialise the sort menu at +0x8C,
-// then dispatch the layout-build virtual on both embedded system windows.
+// Loads the two archives and the text table.
 void CEquipItemBox::loadEIBFiles() {
     mArcFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                            "menu/jp/EquipItemBox.arc",
@@ -1306,8 +1210,7 @@ void CEquipItemBox::loadEIBFiles() {
     mSysWin2.loadSystemArc();
 }
 
-// Per-frame update of the equip box: dispatch the entry-state machine by
-// mState, animate the layout, then step all embedded cursors and windows.
+// Steps the state of the box, its cursors and its windows.
 void CEquipItemBox::updateEIBBox() {
     if (mOpen != 0 && mState != EIB_STATE_IDLE) {
         switch (mState) {
@@ -1363,9 +1266,6 @@ void CEquipItemBox::drawEIBBox(nw4r::lyt::DrawInfo* drawInfo) {
     mSysWin2.drawLayout(drawInfo);
 }
 
-// Close/release the equip-item box: unload bdat, free the three file handles,
-// delete the layout object, release the arc accessors and both memory regions,
-// then tear down the embedded cursors, sort menu and both system windows.
 void CEquipItemBox::closeEIBBox() {
     CBdat::clearEntry(5);
     closeFileHandle(&mArcFile);
@@ -1392,8 +1292,6 @@ void CEquipItemBox::closeEIBBox() {
 int CEquipItemBox::eibWindowsReady() {
     if (mSortMenu.IsReady() == 0) return 0;
     if (mSysWin1.isReady() == 0) return 0;
-    // Inverted form: retail's last check falls through to the mReady return
-    // and branches to the li 0 block (beq -> li0; fall -> lbz).
     if (mSysWin2.isReady() != 0) return mReady;
     return 0;
 }
@@ -1481,12 +1379,8 @@ void CEquipItemBox::eibNavLeft() {
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
         mSelectCur.setRootPaneTranslate(&pos);
     } else {
-        // Sort menu idle: retail dispatches on mInSlotSelect FIRST -- no sel==-1
-        // gate here; that check happens in the caller/dispatch above.
         if (mInSlotSelect != 0) {
-            // Scan backward for next non-empty page. On a hit retail stores
-            // pg back into mSlotCol INSIDE the loop, and the cursor lookup
-            // below uses the combined index mSlotRow*4 + mSlotCol.
+            // The previous column whose slot holds a crystal, going round at the end.
             CItemBoxPage* arr = mpItemBoxInfo->getPage();
             s8 pg = mSlotCol - 1;
             while (pg != mSlotCol) {
@@ -1609,11 +1503,8 @@ void CEquipItemBox::eibNavUp() {
     playUISound(1);
 }
 
-// Equip-box button dispatch (down/confirm handler): while both system windows
-// are idle, either finish the sort-menu scroll (move the selection cursor to
-// the menu state and play the confirm sound), page forward through the item
-// list when the name pane is up, step the sort-menu page when mCursorRow is -1,
-// or advance the row/column selection and refresh the list.
+// Moves the cursor one to the right: in the sort menu, the crystal slots, the tabs or the grid, where it goes on to
+// the next page.
 void CEquipItemBox::eibNavRight() {
     if (mSysWin2.isOpened() != 0) return;
     if (mSysWin1.isOpened() != 0) return;
@@ -1683,9 +1574,7 @@ void CEquipItemBox::eibPageNext() {
     }
 }
 
-// Step the equip-grid page cursor backward when the box is idle; wrap the
-// page index at the grid extent and play the page-change sound for multi-page
-// lists (backward mirror of eibPageNext).
+// Goes to the previous page.
 void CEquipItemBox::eibPagePrev() {
     if (mSysWin1.isOpened() != 0) return;
     if (mSortMenu.IsOpen() != 0) return;
@@ -1720,8 +1609,6 @@ void CEquipItemBox::eibConfirmSort() {
     }
     if (mSortMenu.IsIdle() == 0) return;
     nw4r::lyt::Pane* root = mpLayout->GetRootPane();
-    // Args evaluated right-to-left by MWCC: paneA's lookup runs first and its
-    // result stays live across paneB's call (retail saves it to r31).
     nw4r::math::VEC3 result = ScalePaneWorldPos(
                   root->FindPaneByName("nul_sort", true),
                   root->FindPaneByName("nul_proportion", true),
@@ -1737,10 +1624,7 @@ void CEquipItemBox::eibConfirmSort() {
     playUISound(2);
 }
 
-// Equip-box sub-page handler: while the first system window is active switch
-// to page 2 of the sort menu; otherwise with the second window active step it;
-// with both idle either re-open the busy sort menu or hide the name pane, and
-// play the confirm sound when the call had no explicit sound flag.
+// Cancel button: closes the window on top. Without a sound when the caller has played one.
 void CEquipItemBox::eibHandleSubPage(int param) {
     if (mState != EIB_STATE_ACTIVE) return;
     if (mSysWin1.isOpened() != 0) {
@@ -1780,13 +1664,8 @@ void CEquipItemBox::eibHandleSubPage(int param) {
     }
 }
 
-// Main confirm-button handler (state 2, name pane down). Three top-level
-// paths: (1) syswin1 open -> close it, optionally run useEIBSelectedItem;
-// (2) sort menu open -> commit the sort selection and rebuild the page;
-// (3) otherwise act on the selected grid cell: an owned cell either asks for
-// confirmation (owner/slot mismatch) or is released via useEIBSelectedItem,
-// a free cell is equipped on the current party member. Afterwards an
-// all-slots-filled check feeds event counter 120.
+// Confirm button: answers the question, picks the sort order, or puts the selected item on or takes it off. Asks
+// first when the item is worn by another member or set elsewhere. With all slots filled, award 120 counts.
 void CEquipItemBox::handleEIBConfirm() {
     if (mState != EIB_STATE_ACTIVE) return;
     if (mInSlotSelect != 0) return;
@@ -1852,7 +1731,7 @@ void CEquipItemBox::handleEIBConfirm() {
         }
         u32 slot = mEquipTarget & 0xf;
         if (mTabCategories[mTabIndex] == 3 && slot != grid->getEIBGemSlot(idx)) {
-            // Gem set in another slot of the same member.
+            // The crystal is set in another slot of the same member.
             mState = EIB_STATE_CONFIRM;
             char* text0 = BdatTouchStringCell("MNU_item", "name", 137);
             char* text1 = BdatTouchStringCell("MNU_item", "name", 141);
@@ -2041,7 +1920,7 @@ void CEquipItemBox::handleEIBConfirm() {
         mEquipChanged = 1;
     }
     if (getGameFlag(FLAG_AWARD + 120) == 0) {
-        // Count the filled equipment and gem slots of the current member.
+        // Count the filled equipment and crystal slots of the current member.
         u8 cats[6] = {2, 4, 5, 6, 7, 8};
         s16 ids[6] = {entry->equip.items[5], entry->equip.items[0], entry->equip.items[1],
                       entry->equip.items[2], entry->equip.items[3], entry->equip.items[4]};
@@ -2075,10 +1954,7 @@ void CEquipItemBox::stepEIBSysWin2() {
     }
 }
 
-// Rebuild the sort-menu page list: stash the input value/count, pick the
-// current page byte (cursor page when flag is set, else the value's bits 4-7),
-// reset the page list, then repopulate it (page 3 alone, otherwise pages
-// 2 + 4..8) and restore the page cursor for the 4..8 band.
+// Opens the box for an equipment slot: crystals have one tab, equipment has six, and the tab of the slot is shown.
 void CEquipItemBox::eibOpenPages(u32 v, CItemData* focusItem, int flag) {
     mEquipTarget = v;
     mFocusItem = focusItem;
@@ -2119,9 +1995,7 @@ int CEquipItemBox::takeEIBAction() {
 
 void CEquipItemBox::setEIBBoxInfo(CItemBoxInfo* info) { mpItemBoxInfo = info; }
 
-// Advance the equip-grid selection: map the low nibble of mEquipTarget to a window
-// kind (2..8), then hand the page grid, the selected page byte, the input
-// category and the kind to rebuildEIBGridPage and refresh the page list.
+// Fills the grid again for another party member.
 void CEquipItemBox::eibApplySelect(u32 param, CItemData* item) {
     u8 arg = (param >> 8) & 0xFF;
     u8 b = (param != 0) ? getPartyPcId(arg) : 0;
@@ -2144,10 +2018,7 @@ void CEquipItemBox::eibApplySelect(u32 param, CItemData* item) {
     refreshEIBPageDisp();
 }
 
-// Name-pane confirm handler (entry states 2/4): with the name pane visible,
-// either page the second system window or jump the item-box selection to the
-// column chosen by mSlotRow/mSlotCol; otherwise reveal the pane and pick the
-// first non-empty list column (column 8 preferred when populated).
+// Opens the description of the selected crystal, or moves the cursor to the crystal slots of the item.
 void CEquipItemBox::handleEIBNamePane() {
     if (mState != EIB_STATE_ACTIVE && mState != EIB_STATE_CONFIRM) return;
     if (mSysWin1.isOpened() != 0) return;
@@ -2155,8 +2026,6 @@ void CEquipItemBox::handleEIBNamePane() {
     nw4r::lyt::Pane* pane =
         mpLayout->GetRootPane()->FindPaneByName("nul_inf", true);
     if (pane == 0) return;
-    // Retail dispatches the VISIBLE-pane cases immediately and defers the
-    // invisible-pane handler to a tail block after them.
     if (pane->IsVisible() != 0) {
         if (mInSlotSelect != 0) {
             // Name pane up: close the sub-window or commit its selection.
@@ -2184,9 +2053,7 @@ void CEquipItemBox::handleEIBNamePane() {
             mCellCur.mActive = 0;
             return;
         }
-        // List-selection refresh: pick the first non-empty column (column 8
-        // wins whenever it holds any item), scale the row into a page/column
-        // pair via the 0x4330 magic, move the cursor, mark state.
+        // Puts the cursor on the first filled slot; slot 8 wins when it is filled.
         if (mSysWin2.isOpened() != 0) return;
         CItemBoxPage* list =
             mpItemBoxInfo->getPage();
@@ -2212,13 +2079,8 @@ void CEquipItemBox::handleEIBNamePane() {
     playUISound(2);
 }
 
-// Arm-check for the "register/equip item" action: clear the armed flag
-// (mIsEquipKept), then run the gate chain - sort menu closed, current cell has an
-// item with a kind and a category, category < 9, not the page-2 same-category
-// case. When all pass, build the per-page slot table from the item view's
-// six slot-id shorts, look up the selected page's entry, resolve its item,
-// check its name-table kind is not 1 and that sound 0x3508 is not playing;
-// only then set mIsEquipKept = 1. Returns 1 = action blocked, 0 = ok/armed.
+// 0 when the selected item cannot be put on. mIsEquipKept says that the worn item is one that stays until the game is
+// cleared.
 int CEquipItemBox::isEIBSelectBlocked() {
     mIsEquipKept = 0;
     if (mSortMenu.IsOpen() == 0) {
@@ -2277,17 +2139,13 @@ int CEquipItemBox::getEIBSelCat() {
     return mTabCategories[idx];
 }
 
-// Scan the 6 equipment slots for the item that owns the slot id selected by
-// the current grid row. For each category definition, look up the item
-// object, then walk its instance list for a slot whose id matches the grid
-// row's item; the result is the global slot number (per-category base byte +
-// instance index), or 0 when no slot matches.
+// Number of the crystal slot that holds the selected crystal: the first number of the equipment plus the slot, 0 for
+// none.
 u32 CEquipItemBox::findEIBEquipSlot() {
-    s16 target;  // declared before items so MWCC colors it r31 (retail order)
     cf::CtrlObjectParamEntry* items;
     items = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId((mEquipTarget >> 8) & 0xFF));
     u8 idx = (u8)((u8)mCursorRow * 5 + mCursorCol);
-    target = mGrid.getEIBItemId(idx);
+    s16 target = mGrid.getEIBItemId(idx);
     CEquipItemBoxSlotDef slots[6] = {
         {2, 0, 0, 1}, {4, 0, 0, 4}, {5, 0, 0, 5},
         {6, 0, 0, 6}, {7, 0, 0, 7}, {8, 0, 0, 8},
@@ -2315,9 +2173,7 @@ u32 CEquipItemBox::findEIBEquipSlot() {
     return 0;
 }
 
-// us-8028ab5c: guarded teardown -- skips while the sort/syswin sub-objects are
-// busy; on success flags mCursorRow = -1 and runs the close sequence
-// (updateEIBCursorPos, refreshEIBItemList, playUISound(2)).
+// Moves the cursor up to the tabs.
 void CEquipItemBox::eibTryCloseRow() {
     if (mCursorRow == -1) return;
     if (mInSlotSelect != 0) return;
@@ -2336,7 +2192,6 @@ void CEquipItemBox::eibTryCloseRow() {
 int CEquipItemBox::eibHudPrompt() {
     if (mSysWin1.isOpened() != 0) return 0;
     if (mSysWin2.isOpened() != 0) return 0;
-    // MWCC lowers both flags via the subfic/srwi / bool-move idioms.
     bool manyParty = getPartyCount() > 1;
     nw4r::lyt::Pane* pane =
         mpLayout->GetRootPane()->FindPaneByName("nul_inf", true);
@@ -2361,9 +2216,7 @@ int CEquipItemBox::eibHudPrompt() {
         return 0x25;
     } else {
         u32 cat = mTabCategories[mTabIndex];
-        // Adjacent (diff-1) constant pairs go through a named local: a direct
-        // "if (c) return K; return K+1;" gets lowered to branchless
-        // addic/subfe select which retail does not do.
+        // The number goes through a local: two returns with neighbouring numbers become code without a branch.
         int ret;
         if (cat == 3) {
             ret = 0x1c;
@@ -2376,8 +2229,6 @@ int CEquipItemBox::eibHudPrompt() {
                 if (manyParty) ret = 0x20;
                 return ret;
             }
-            // Retail bytes: many->0x1e, !many->0x1f (the old source had
-            // this pair reversed).
             ret = 0x1f;
             if (manyParty) ret = 0x1e;
             return ret;
@@ -2386,7 +2237,6 @@ int CEquipItemBox::eibHudPrompt() {
             ret = 0x1b;
             if (manyParty) ret = 0x1a;
         } else {
-            // Retail bytes: many->0x18, !many->0x19.
             ret = 0x19;
             if (manyParty) ret = 0x18;
         }
@@ -2408,7 +2258,6 @@ int CEquipItemBox::isEIBCatMatch() {
     return b == a;
 }
 
-// Play the entry animation at 0x3C; when it completes mark the cursors active.
 void CEquipItemBox::eibPlayEntry() {
     float f = 1.0f;
     if (advanceAnimTransform(mAnimIn, f) != 0) {
@@ -2420,8 +2269,6 @@ void CEquipItemBox::eibPlayEntry() {
     }
 }
 
-// Playback of the layout animation at 0x3C; when it finishes reset the state
-// bytes 0x40-0x43 (mIdle=active-mark, mState/mOpen cleared).
 void CEquipItemBox::eibCloseAnim() {
     if (AnimRewindFrame(mAnimIn, 1.0f) != 0) {
         mIdle = 1;
@@ -2439,9 +2286,6 @@ void CEquipItemBox::eibSysWin1Done() {
     }
 }
 
-// If both pointer fields 0x34 and 0x38 are non-null, clear the sort menu
-// (passing this) and set mReady; retail callers (OnFileEvent) emit a `bl`
-// to the unmangled retail name.
 void CEquipItemBox::closeEIBSortMenu() {
     if (mpLayout == 0 || mIconArcResAcc == 0) return;
     updatePartyList(0);
@@ -2509,8 +2353,7 @@ void CEquipItemBox::bindEIBCellTexture(u16 kind, CItemData* itemPtr,
 }
 
 void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
-    // Pick the icon texture for the grid cell: item-kind-specific icons first
-    // (vf08 select), falling back to the generic name lookup by kind.
+    // Some kinds have their own icon, the others take the one of their kind.
     CItemData* obj = item != 0 ? item : 0;
     void* res = 0;
     if (obj != 0) {
@@ -2580,16 +2423,11 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
     }
 }
 
-// Item-kind refresh helper: format the textbox pane name for cell i, then
-// build its text - items of kind 3/9 append a per-slot count suffix, positive
-// cell states show the carry-count string, negative states show error text.
-// bufName lands at sp+0x28 and bufText at sp+0x8 in retail (declaration order).
+// Text on a cell: the rank of crystals and category 9, a count, or the mark for free or full crystal slots.
 void CEquipItemBox::refreshEIBCellText(s8 v,
                                                    CItemData* item, u8 i) {
     char bufName[0x20];
     char bufText[0x20];
-    // Retail evaluates the null check before any buffer setup, but defers
-    // the item->mBits load until after the name sprintf.
     CItemData* p = (item != 0) ? item : 0;
     sprintf(bufName, "txt_num%02d", i + 1);
     u8 kind = (p != 0) ? ((p->mBits >> 16) & 0xF) : 0;
@@ -2617,10 +2455,8 @@ void CEquipItemBox::refreshEIBCellText(s8 v,
     LayoutSetTextBoxText(mpLayout, bufName, bufText, 0);
 }
 
-// Equip-box flavour handler: (re)bind the item texture named by the current
-// page/state into the layout, set its visibility pane, and refresh the
-// name-pane text. mode 1 picks a per-flag texture, mode 2 a fixed one;
-// otherwise the default page texture is used.
+// Shows the mark of a cell: worn, by this member or another, or set in equipment, and darkens it when it cannot be
+// used.
 void CEquipItemBox::bindEIBCellMark(u8 mode, int num, int flag, u32 show) {
     char buf[0x20];
     int n = num + 1;
@@ -2643,11 +2479,7 @@ void CEquipItemBox::bindEIBCellMark(u8 mode, int num, int flag, u32 show) {
     pane->SetVisible(show == 0 ? 1 : 0);
 }
 
-// Rebuild the equip item box for a page change: map the selection window kind
-// from mEquipTarget's low nibble, dispatch the grid rebuild, and when the caller
-// asks (a != 0) and a target item is pending (mFocusItem), scan the 5x6 grid
-// for that item (advancing the page cursor and rescanning when absent), then
-// refresh the list, layout text and item-box selection.
+// Fills the grid for the current tab and puts the cursor on the worn item, on whatever page it is.
 void CEquipItemBox::rebuildEIBPage(int a) {
     CEquipItemGrid* grid = &mGrid;
     u8 page = mTabCategories[mTabIndex];
@@ -2711,10 +2543,7 @@ void CEquipItemBox::rebuildEIBPage(int a) {
     }
 }
 
-// Refresh the equip-box page display: for multi-page grids bind the page
-// cursor name panes (10 per page) with the first `pages` visible, move the
-// cursor pane next to the current row, then refresh the 6 column panes and
-// dispatch the per-cell refresh helpers for the whole 5x6 grid.
+// Shows the page number and fills the 30 cells.
 void CEquipItemBox::refreshEIBPageDisp() {
     char buf1[0x20];
     char buf2[0x20];
@@ -2766,9 +2595,7 @@ void CEquipItemBox::refreshEIBPageDisp() {
     }
 }
 
-// Refresh the equip item box list: bind the current selection's name into the
-// layout, re-dispatch the interaction for the selected grid cell, then copy
-// the per-page item ids/records into the item-box info list (+0xB0 region).
+// Shows name and details of the selected item and gives them to the info window.
 void CEquipItemBox::refreshEIBItemList() {
     u8 idx = (u8)(mCursorCol + mCursorRow * 5);
     CEquipItemGrid* grid = &mGrid;
@@ -2784,16 +2611,10 @@ void CEquipItemBox::refreshEIBItemList() {
     mpItemBoxInfo->SetPage(mPage);
 }
 
-// Rebuild the cursor target after a page/item change. With no active syswin
-// window the cursor receives the current window name directly; otherwise a
-// page-/item-name string is formatted, its pane position is read and scaled
-// by the anchor pane's scale, and the result is written into the anim target
-// hanging off this+0x4C (sub-view +0x2C slot). The tail is duplicated per
-// branch in retail (no shared helper), so keep both copies textual.
+// Puts the cursor on the selected answer, tab or cell.
 void CEquipItemBox::updateEIBCursorPos() {
     char pageName[0x28];
     char itemName[0x20];
-    // Polarity per retail: menu OPEN (!= 0) takes the win-name path.
     if (mSysWin1.isOpened() != 0) {
         mSelectCur.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin1, mSysWinChoice));
     } else {
@@ -2822,15 +2643,9 @@ void CEquipItemBox::updateEIBCursorPos() {
     }
 }
 
-// Rebuild the sort-menu page-list contents for the current page (mTabCategories
-// entry selected by mTabIndex): feed the page value to the sort menu, fill a
-// per-page sound-key table (7/12/10 entries for pages 2/3/4..8), bind the
-// page sound name into the layout, then re-add every entry whose key is
-// positive and refresh the page-list cursor position.
+// Fills the sort menu with the orders of the current category.
 void CEquipItemBox::fillEIBSortMenu() {
     u8 page = mTabCategories[mTabIndex];
-    // The 3rd/4th args are the two count bytes this function later re-reads;
-    // MWCC hoists their address constants (r5/r6) into the prologue.
     mSortMenu.CalcSelect(page, &mSortCursor, &mSortTop);
     int buf[12];
     memset(buf, 0, 0x30);
@@ -2910,11 +2725,7 @@ void CEquipItemBox::eibSortPagePrev() {
     playUISound(0x70);
 }
 
-// Rebuild the sort-menu page list after a page change: for each of the 6 page
-// slots, format its two pane names, set the pane colours (a highlighted pair
-// when the slot is the current page, an idle pair otherwise), look the panes
-// up by name and toggle their visibility, then hand the slot value to the
-// page handler. Finally refresh the current-page cursor and the page list.
+// Shows the six tabs, the current one lit.
 void CEquipItemBox::refreshEIBSortTabs() {
     for (u8 i = 0; i < 6; i++) {
         char buf1[0x20];
@@ -2950,10 +2761,7 @@ void CEquipItemBox::refreshEIBSortTabs() {
     rebuildEIBPage(0);
 }
 
-// Per-page texture bind: build the page's texture name from the per-kind
-// format-string table, fetch the 'timg' resource via the layout's arc
-// accessor (falling back to the shared accessor's default name), then bind
-// it to the pane named by the page index.
+// Shows the picture of a tab.
 void CEquipItemBox::bindEIBPageTexture(u8 v, u8 i) {
     char texName[0x20];
     char paneName[0x20];
@@ -2973,12 +2781,12 @@ void CEquipItemBox::bindEIBPageTexture(u8 v, u8 i) {
         case 12: sprintf(texName, "mf00_reg20_cat11.tpl"); break;
         case 13: sprintf(texName, "mf00_reg20_cat08.tpl"); break;
         }
-        tex = mIconArcResAcc->GetResource(0x74696D67, texName, 0);
+        tex = mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0);
         if (tex == 0) {
-            tex = mArcResAcc->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0);
+            tex = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
         }
     } else {
-        tex = mArcResAcc->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0);
+        tex = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
     }
     if (tex != 0) {
         sprintf(paneName, "pic_cat%02d", i + 1);
@@ -2986,10 +2794,7 @@ void CEquipItemBox::bindEIBPageTexture(u8 v, u8 i) {
     }
 }
 
-// Rebuild the sort-page selection display: step the page cursor (next/prev
-// page around mTabIndex, clamped to the page range), toggle the two pane names
-// per page slot, then recolour the 15 page-name panes (highlighted pair for
-// pages 2/4..8/0xB, idle pair otherwise).
+// Goes to the next or the previous tab and colours the cells for its category.
 void CEquipItemBox::refreshEIBSortPages(int a) {
     s8 buf[2];
     buf[0] = mTabIndex;
@@ -3057,8 +2862,7 @@ void CEquipItemBox::refreshEIBSortPages(int a) {
     }
 }
 
-// Dispatch an equip-box interaction by the window kind byte: kinds 2/3 and
-// the 4..8 band go to their dedicated handlers, anything else is ignored.
+// Shows the details of an item for its kind: weapon, armour or crystal.
 void CEquipItemBox::dispatchEIBKind(u16 a, CItemData* b) {
     resetEIBPageView();
     int v = (u8)BdatGetItemType(a);
@@ -3079,11 +2883,7 @@ void CEquipItemBox::dispatchEIBKind(u16 a, CItemData* b) {
     }
 }
 
-// Reset the per-page item state: clear the 12 item-id shorts at +0x210 and
-// zero the 12 page-position VEC3 records at +0x228, then hide every one of
-// the 30 equip-item panes in the layout (string base hoisted into a saved
-// register like retail's r31). -O4,s selects retail's
-// _savegpr_29 prologue for this 3-saved-reg frame.
+// Clears the crystal slots and hides the details.
 void CEquipItemBox::resetEIBPageView() {
     for (u8 i = 0; i < 0xc; i++) {
         mPage.mItemIds[i] = 0;
@@ -3121,12 +2921,7 @@ void CEquipItemBox::resetEIBPageView() {
     mpLayout->GetRootPane()->FindPaneByName("txt_value51", true)->SetVisible(false);
 }
 
-// Kind-2 (equipment) rebuild handler: show the 24 item panes, read the item's
-// stat/name tables (bdat lookups keyed by the kind word), scale the two
-// drop-rate counters by the RNG when the flag word says so, then bind the
-// computed texts (0x522/0x546/0x552/0x52e/0x53a), re-tint the stat panes and
-// hand the box to the per-cell grid rebuild (rebuildEIBKind2Cells). -O4,s
-// selects retail's _savegpr prologue for this 13-saved-reg frame.
+// Details of a weapon: damage, defence, levels and speed. With flag 4 the damage grows with the level.
 void CEquipItemBox::rebuildEIBEquipPage(u16 a, CItemData* b) {
     char nb[0x20];
     char buf[0x20];
@@ -3214,11 +3009,7 @@ void CEquipItemBox::rebuildEIBEquipPage(u16 a, CItemData* b) {
     rebuildEIBKind2Cells(a, b);
 }
 
-// Rebuild the equip-box panes for a window kind in the 4..8 band: show the 22
-// item cells, bind the 3 name texts (0x72/0x7a/0x82 bdat lookups), pick the
-// sort-menu sound by the name byte, recolour the 7 stat panes, then hand the
-// box to the kind-specific helper. -O4,s selects retail's stmw
-// r24 prologue for this 8-saved-reg frame.
+// Details of a piece of armour: defence, evasion rate and armour type.
 void CEquipItemBox::rebuildEIBKind48Page(u16 kind, CItemData* item) {
     u16 kind2;
     u8 nameA, nameB, nameC;
@@ -3244,8 +3035,6 @@ void CEquipItemBox::rebuildEIBKind48Page(u16 kind, CItemData* item) {
     mpLayout->GetRootPane()->FindPaneByName("txt_ethvalue01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_ethvalue02", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_ethvalue03", true)->SetVisible(true);
-    // Loaded into a register only here (retail keeps it live across the
-    // bdat-name lookups below).
     BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
     BdatGetItemType(kind);
     kind2 = BdatGetItemId(kind);
@@ -3255,8 +3044,6 @@ void CEquipItemBox::rebuildEIBKind48Page(u16 kind, CItemData* item) {
     setLayoutTextBoxNumber(mpLayout, "txt_value08", (u8)nameA);
     setLayoutTextBoxNumber(mpLayout, "txt_value09", (u8)nameB);
     setLayoutTextBoxNumber(mpLayout, "txt_value22", (u8)nameC);
-    // Retail reloads ::cf::CfBdat::spItmEquipListFileData here: the three setLayoutTextBoxNumber calls
-    // above are opaque, so the global must not be cached across them.
     BdatHeader* g2 = ::cf::CfBdat::spItmEquipListFileData;
     u8 v = BdatGetU8Direct(g2, "arm_type", BdatGetItemId(kind));
     char* str;
@@ -3294,10 +3081,7 @@ void CEquipItemBox::rebuildEIBKind48Page(u16 kind, CItemData* item) {
     rebuildEIBKind2Cells(kind, item);
 }
 
-// Kind-3 rebuild handler: reveal the five detail panes, bind the item's
-// count/name/detail texts, position the cursor anchor between the detail and
-// anchor panes, then store the selection into the page tables (+0x220 kind,
-// +0x2c0 state byte 3, +0x2cc count byte) and the embedded item-box index.
+// Details of a crystal: skill, value and what it can be set in.
 void CEquipItemBox::rebuildEIBKind3Page(u16 kind, CItemData* item) {
     mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para50", true)->SetVisible(true);
@@ -3346,9 +3130,8 @@ void CEquipItemBox::rebuildEIBKind3Page(u16 kind, CItemData* item) {
     mPage.SetPos(8, pos);
 }
 
-// Fill the three gem-slot rows of the equipment detail panel: icon, skill value
-// and name for a set crystal, for a fixed skill, or for an empty slot. The row's
-// skill, rank, value and pane position go to page slots 8..10.
+// Fills the three crystal rows of the details: icon, value and name for a set crystal, for a fixed skill, or for an
+// empty slot. The same goes to slots 8 to 10 of the info window.
 void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
     const CItemData* piece = equip;
     if (piece == NULL) return;
@@ -3472,12 +3255,8 @@ void CEquipItemBox::rebuildEIBKind2Cells(u16 id, CItemData* equip) {
     }
 }
 
-// Release the grid item selected by (mCursorCol + mCursorRow*5) from its owner.
-// Weapons/armour (types 2, 4..8) clear the owning member's equipment slot;
-// gems (type 3) are pried out of whichever equipment piece holds them. When
-// the owner is one of the three on-field members, the on-field object is
-// looked up first and its frame state refreshed. Returns 0 when the item type
-// cannot be released (type 2 or an unowned weapon/armour), else 1.
+// Takes the selected item from its owner: a crystal out of the equipment it is set in, armour from the member that
+// wears it. If the owner is one of the first three members its model changes. 0 when the item cannot be taken.
 int CEquipItemBox::useEIBSelectedItem() {
     u8 idx = (u8)(mCursorCol + (u8)mCursorRow * 5);
     CEquipItemGrid* grid = &mGrid;
@@ -3639,11 +3418,7 @@ char* CEquipItemBox::getEIBPageHint() {
     return 0;
 }
 
-// File-event handler: the three bind files (mArcFile box layout, mIconFile arc
-// accessor, mMesBdatFile bdat) report completion through this callback. Each
-// branch tears down the completed file's region and rebuilds the affected
-// subsystem (layout/accessors for file 1, the second accessor for file 2, the
-// bdat table for file 3); returns 1 when the handle matched, else 0.
+// Three files: the main archive builds the windows, the icon archive and the text table follow.
 bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
     CFileHandle* h = ev->mFileHandle;
     if (mArcFile == h) {
@@ -3695,10 +3470,6 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         equipItemBox_sortMenuTabColor2Bottom.a = equipItemBox_sortMenuColorSrcBottom.a;
         equipItemBox_sortMenuTabColor3Top.a = equipItemBox_sortMenuColorSrcTop.a;
         equipItemBox_sortMenuTabColor3Bottom.a = equipItemBox_sortMenuColorSrcBottom.a;
-        // Cursor objects: construct stack temps and assign them (the implicit
-        // CEIBCur::operator= is called out of line, weak in CPartyStateWin), then
-        // dispatch initLayout (CEIBCur's empty dtor inlines away; the
-        // page-cur temp keeps its out-of-line dtor call).
         mCellCur = CEIBCur(mArcResAcc);
         mCellCur.initLayout();
         mPageCur = CEIBPageCur(mArcResAcc);
@@ -3767,7 +3538,7 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
     }
     if (mMesBdatFile == h) {
         void* buf3 = mMesBdatFile->getData();
-        CBdat::getInstance();  // retail passes no args (r3 stale from the mMesBdatFile load)
+        CBdat::getInstance();  // result not used
         if (CBdat::getFP("MNU_skill") == 0) {
             CBdat::setBdatEntry(5, buf3);
         }
@@ -3779,8 +3550,7 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
     return 0;
 }
 
-// .sbss 0x80664920: the 24 sort-menu colour quads owned by this TU,
-// in retail address order.
+// Colours of the sort menu, the tabs and the cells.
 CColorS10 equipItemBox_sortMenuColorSrcTop(0);
 CColorS10 equipItemBox_sortMenuColorSrcBottom(0);
 CColorS10 equipItemBox_sortMenuTabNeutralTop(0x79, 0x49, 0x7, 0x0);

@@ -1,29 +1,6 @@
 #pragma once
 
-/*
- * CKizunaTalkList.hpp
- * Kizuna (Friendship) Talk List manager.
- * Displays affinity talk messages between characters.
- *
- * Layout (size 0x1494):
- *   +0x00: IWorkEvent (vtable + virtual event handlers)
- *   +0x04: CLayoutRegion - memory region for entries
- *   +0x14: mFileHandle - talk-list layout archive handle
- *   +0x18: mBdatHandle - shared BDAT archive handle
- *   +0x1C: mAccessor - layout ArcResourceAccessor
- *   +0x20: mUnknown20
- *   +0x24: mUnknown24
- *   +0x28: mUnknown28
- *   +0x2C: mCursor - CCur18 cursor widget (0x18 bytes)
- *   +0x44: mScrollBar - CScrollBar widget (0x40 bytes)
- *   +0x84: mState84
- *   +0x85: mState85 (state machine progression)
- *   +0x86: mUnknown86
- *   +0x87: mNeedsRebuild - 1 = needs (re)build, 0 = current
- *   +0x88: mUnknown88
- *   +0x8A: mUnknown8A (short)
- *   +0x8C: mEntryArray - array of talk entries (0x1408 bytes)
- */
+// List of the heart-to-hearts, with title, map, faces and affinity.
 
 #include <types.h>
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -36,14 +13,7 @@
 #include "monolib/device/CFileHandle.hpp"
 #include <revolution/TPL.h>
 
-// Talk list entry (0x14 bytes each, 256 max).
-// Retail emits the inline members weak after their first user
-// TalkListEntryArray::Build, in this order: the field ctor (fillTalkEntry),
-// Copy (copyTalkEntry: non-const source, so the loads are not hoisted above
-// the stores - the source may alias) and the implicit operator=. The order
-// only comes out this way with operator= compiler-generated; a second
-// operator=(TalkListEntry&) overload instead of Copy makes MWCC reject the
-// implicit TalkListEntryArray::operator=.
+// A row of the list. A second operator= instead of Copy stops the compiler from making the one of TalkListEntryArray.
 class TalkListEntry {
 public:
     TalkListEntry() {
@@ -157,7 +127,6 @@ public:
 
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 
-// File-scope data owned by kyoshin/CKizunaTalkList.cpp (retail .sbss).
 extern BdatHeader* sKizunaTalkBdatData;   // CBdat::getFP("JNL_kizunalist")
 extern CColorS10 sKizunaTalkRowColorNeutralA;
 extern CColorS10 sKizunaTalkRowColorNeutralB;

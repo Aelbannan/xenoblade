@@ -19,15 +19,9 @@
 
 namespace cf { class CfObjectActor; }
 
-// Per-party slot (stride 0x270). Exception table: member array at 0x74, count 3.
+// The gauges of one party member.
 struct CMenuBattlePlayerStateSlot {
-    // Default ctor (0x8010BE00, emitted weak after the BPS ctor): only the
-    // queue member is constructed.
     CMenuBattlePlayerStateSlot() {}
-    // Per-index ctor: the BPS ctor assigns one of these temporaries into
-    // each mSlots[i] (retail stages it on the stack, then the implicit
-    // operator= copies it over). The pane pointers +0x44..+0x70 are left
-    // uninitialised, as in retail.
     CMenuBattlePlayerStateSlot(u8 index) {
         mActivateLayout = NULL;
         mActivateAnim = NULL;
@@ -74,8 +68,6 @@ struct CMenuBattlePlayerStateSlot {
         mLastArtsIconCursor = 0;
         mLastLevelIconCursor = 0;
     }
-    // Empty user dtor: retail __construct_array gets a real element dtor
-    // (0x8010BF20, emitted weak after the default ctor).
     ~CMenuBattlePlayerStateSlot() {}
 
     nw4r::lyt::Layout* mActivateLayout; // +0x00: activation-transition layout (flag 0x40)
@@ -107,10 +99,9 @@ struct CMenuBattlePlayerStateSlot {
     nw4r::lyt::Pane* mTensionStarPane; // +0x68: "N_Tension_Star"
     nw4r::lyt::Pane* mLevelStarPane; // +0x6C: "N_Level_Star"
     nw4r::lyt::Pane* mAutoHealPane; // +0x70: "N_AutoHeal"
-    // +0x74..+0x204: damage-number queue (sub-layout + digit slots); its
-    // Inline ctor is the whole body of the implicit slot ctor.
+    // +0x74 damage numbers
     CMenuBattleDamageQueue mQueue;
-    u8 mActorByteSnapshot; // +0x204: snapshot of actor+0x3f28 (low byte); HP-gauge table index
+    u8 mActorByteSnapshot; // +0x204: low byte of actor+0x3F28, row in the table of the HP gauges
     cf::CActorParamStatusTable* mActorStatusTable; // +0x208: actor status table (getStatusTable)
     u32 mLevel; // +0x20C: actor level snapshot (Txt_Dr_Lv text)
     u32 mHp; // +0x210: current HP
@@ -127,10 +118,10 @@ struct CMenuBattlePlayerStateSlot {
     int mPrevMode2; // +0x23C: previous mMode2
     u8 mDirtyFlag; // +0x240: dirty / in-combat gate
     int mState; // +0x244: per-slot state (0 activate, 1 transition, 2 refresh, 3 rewind)
-    u32 unk248; // +0x248: ctor default 4
+    u32 unk248; // +0x248: starts at 4
     u32 mQuantizedTensionWidth; // +0x24C: quantized gauge width / anim scratch
-    int mTensionAnimState; // +0x250: ctor default 6
-    int mPartyGaugeState; // +0x254: ctor default 0xb
+    int mTensionAnimState; // +0x250: starts at 6
+    int mPartyGaugeState; // +0x254: starts at 11
     u32 mSlotIndex; // +0x258: slot index
     u32 mDrawFlags; // +0x25C: dirty/draw flag bits (per-layout draw bits + redraw bits)
     u8 mJingleGate; // +0x260: mode-change jingle gate (from gmGameFlags bit 26)
@@ -139,10 +130,7 @@ struct CMenuBattlePlayerStateSlot {
     u32 mLastLevelIconCursor; // +0x26C: last matched level-icon cursor
 };
 
-// Selection cursor embedded at CMenuBattlePlayerState+0x7CC (vtable
-// 0x8052C42C / RTTI 0x80661E20 are this TU's data). The ctor is inline in the
-// BPS ctor (vptr, mMemRegion, then the field stores); the virtual dtor is the
-// First function of the retail TU.
+// The cursor that picks a party member.
 class CPcSelectCursor01 {
 public:
     CPcSelectCursor01()
@@ -160,7 +148,7 @@ public:
     u8 mTarget; // 0x29 party member
     s32 mState; // 0x2C a PcCursorState
 
-    // name-guesses for the inlined helpers (the linker strips their own copies)
+    // name-guesses
     void build();
     void stepShow();
     void stepLoop();
@@ -196,19 +184,18 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    // IWorkEvent @0x58; IScnRender @0x5c (extab)
     CScn* mScn; // 0x60
     CLayoutRegion mMemRegion; // 0x64
     CMenuBattlePlayerStateSlot mSlots[3]; // 0x74
     f32 mFullHpTimer; // 0x7c4: full-HP hold timer
-    u8 mFullHpSoundPlayed; // 0x7c8: once-guard for playUISound(0x9a)
+    u8 mFullHpSoundPlayed; // +0x7C8: sound 0x9A has been played
     u8 mSkipRender; // 0x7c9: cbRenderBefore early-out gate (skip render when nonzero)
     CPcSelectCursor01 mCursor; // 0x7cc
     void setSelectTarget(u8 target) { mCursor.setTarget(target); }
     void BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CMenuBattlePlayerStateSlot* slot);
     void BpsStateActivateSlot(CMenuBattlePlayerStateSlot* slot, u32 index);
     void BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slot);
-    // name-guesses: inlined into the two functions above
+    // name-guesses
     void refreshLevelText(CMenuBattlePlayerStateSlot* slot);
     void refreshHpText(CMenuBattlePlayerStateSlot* slot);
     void updateTensionGauge(CMenuBattlePlayerStateSlot* slot);
@@ -223,9 +210,6 @@ public:
     static CMenuBattlePlayerState* getInstance();
     static void queueDamage(int id, u32 a, u32 b, u32 c);
 };
-
-// BDAT message-table pointer: declared by cf/object/CBattleState.hpp as
-// `extern u8* ::cf::CfBdat::spBtlBuffListFileData;`.
 
 struct CMenuBattleDamageQueue;
 

@@ -79,7 +79,7 @@ void CSimpleEveTalkWin::Init() {
         texName = "mf00_com00_btn30_anim00.tpl";
     else
         texName = "mf00_com00_btn00_anim00.tpl";
-    TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, texName, 0);
+    TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0);
     if (tex != 0) {
         PaneSetTexPaletteByName(mLayout, "pic_cursor00", tex);
     }
@@ -309,7 +309,7 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
         texName = "mf00_com00_btn30_anim00.tpl";
     else
         texName = "mf00_com00_btn00_anim00.tpl";
-    TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, texName, 0);
+    TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0);
     if (tex != 0) {
         PaneSetTexPaletteByName(mLayout, "pic_cursor00", tex);
     }

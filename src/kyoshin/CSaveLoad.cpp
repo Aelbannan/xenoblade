@@ -1074,7 +1074,7 @@ void CSaveLoad::renderSlots() {
 
             // Check for award data
             TPLPalette* awardData = static_cast<TPLPalette*>(
-                mArcAccessor->GetResource(0x74696D67, "mf95_sys10_new.tpl", 0));
+                mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf95_sys10_new.tpl", 0));
             if (awardData != 0) {
                 sprintf(slotNameBuf, "pic_sh16_%02d", slotNum);
                 PaneSetTexPaletteByName(mLayout, slotNameBuf, awardData);
@@ -1150,7 +1150,7 @@ void CSaveLoad::renderSlots() {
                     char* iconName = MakeTplNameSysFile(
                         BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon", rec));
                     TPLPalette* awardRes = static_cast<TPLPalette*>(
-                        CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, iconName, 0));
+                        CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, iconName, 0));
                     if (awardRes != 0) {
                         sprintf(textBuf, "pic_face%02d_%02d", slotNum, btn + 1);
                         mLayout->GetRootPane()->FindPaneByName(textBuf, 1);
@@ -1188,7 +1188,7 @@ void CSaveLoad::renderSlots() {
             TPLPalette* classData;
             if (slotData->mClassFlag != 0) {
                 classData = static_cast<TPLPalette*>(
-                    mArcAccessor->GetResource(0x74696D67, "mf95_sys10_sys.tpl", 0));
+                    mArcAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf95_sys10_sys.tpl", 0));
             } else {
                 classData = mSlotTex[slot];
             }

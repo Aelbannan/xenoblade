@@ -16,7 +16,7 @@
 #include "monolib/lib/CLibStaticData.hpp"
 #include "monolib/work/CProcess.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include <revolution/gx/GXPixel.h>                 // GXSetZMode
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
@@ -32,7 +32,6 @@ cf::CfObject* sVisionBreakEffects[6];
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-
 static inline void menuVisionCopyQuad(GXColorS10& dst, const GXColorS10& src) {
     dst.r = src.r;
     dst.g = src.g;
@@ -40,7 +39,7 @@ static inline void menuVisionCopyQuad(GXColorS10& dst, const GXColorS10& src) {
     dst.a = src.a;
 }
 
-// Damage text colours (packed RGBA8, .sdata).
+// Colours of the damage text.
 u32 visionTextColorNeutral = 0x3C738AFF;
 u32 visionPaneColorNeutralFirst = 0xF0F0FAFF;
 u32 visionPaneColorNeutralSecond = 0xF0F0FAFF;
@@ -56,7 +55,7 @@ u32 visionPaneColorMode3COneSecond = 0xFFAC98FF;
 u32 visionPaneColorMode42TenAltSecond = 0x79E56DFF;
 u32 visionPaneColorMode42OneSecond = 0x808080FF;
 
-// Damage text TEV colours (.sbss, built by the static initializer).
+// The same as material colours.
 CColorS10 visionTevColorDefaultFirst(0x3C, 0x73, 0x8A, 0);
 CColorS10 visionTevColorDefaultSecond(0xF0, 0xF0, 0xFA, 0xFF);
 CColorS10 visionTevColorMode3C23First(0x40, 0x14, 0xD2, 0);
@@ -70,7 +69,6 @@ CColorS10 visionTevColorMode42OneSecond(0xFF, 0xFF, 0xFF, 0xFF);
 
 CMenuVision* CMenuVision::sInstance;
 
-
 enum MenuVisionActorMode42 {
     MENU_VISION_MODE42_1 = 1,
     MENU_VISION_MODE42_10 = 10
@@ -83,15 +81,13 @@ enum MenuVisionActorMode3C {
 };
 
 static inline TPLPalette* menuVisionResource(const char* name) {
-    return static_cast<TPLPalette*>(static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, name, 0)));
+    return static_cast<TPLPalette*>(static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0)));
 }
 
 static inline u32 menuVisionActorKind(cf::CfObjectActor* actor) {
     return actor->getFamily();
 }
 
-// findObjectById returns the actor's CfObjectMove base (+0x3E9C); the
-// downcast emits the retail null-checked offset adjustment.
 static inline cf::CfObjectActor* menuVisionActor(cf::CfObject* obj) {
     return static_cast<cf::CfObjectActor*>(static_cast<cf::CfObjectMove*>(obj));
 }
@@ -150,7 +146,6 @@ static inline void menuVisionBeginSilent(CMenuVisionEntry& entry) {
     entry.mState = 1;
 }
 
-
 static inline void menuVisionReplacePaneImage(nw4r::lyt::Pane* pane, TPLPalette* image) {
     if (image != 0) {
         PaneSetTexPalette(pane, image);
@@ -158,19 +153,13 @@ static inline void menuVisionReplacePaneImage(nw4r::lyt::Pane* pane, TPLPalette*
     }
 }
 
-// --- CMenuVision ctor/dtor ---
-
-// Null-ptmf word triple view over __ptmf_null (3-word member-function pointer).
 struct PtmfWords;
 
-// Real out-of-line constructor: the bases emit the interim/final vtables,
-// null ptmf hooks and both sub-vptrs.
 CMenuVision::CMenuVision(CScn* scn) : mScn(scn) {
     for (u8 i = 0; i < 6; i++) {
         mEntries[i] = CMenuVisionEntry();
     }
 }
-
 
 CMenuVision::~CMenuVision() {}
 
@@ -178,8 +167,7 @@ u32 CMenuVision::isCreated() {
     return sInstance != nullptr;
 }
 
-// Bitmask -> vision-slot lookup; returns true when the selected slot is
-// currently animating (mState != 0). Bits: 1->0, 2->1, 4->2, 8->3, 0x10->5.
+// Whether the chosen picture is shown; only the lowest set bit counts. Bits 1, 2, 4, 8 and 0x10 are pictures 0, 1, 2, 3 and 5.
 bool CMenuVision::isSlotAnimating(u32 flags) {
     int index;
     if (flags & 1) {
@@ -202,7 +190,7 @@ bool CMenuVision::isSlotAnimating(u32 flags) {
     return false;
 }
 
-// Returns true while any vision slot is still animating.
+// Whether any picture is shown.
 bool CMenuVision::isAnimating() {
     CMenuVision* menu = CMenuVision::sInstance;
     if (menu != 0) {
@@ -214,15 +202,13 @@ bool CMenuVision::isAnimating() {
     }
     return false;
 }
-// Mark the vision screen active (set flag byte at 0x54) when the singleton
-// instance exists.
+// The vision screen goes away.
 void CMenuVision::activate() {
     if (CMenuVision::sInstance != 0) {
         CMenuVision::sInstance->mRemoveRequest = 1;
     }
 }
 
-// --- CMenuVision::Init ---
 void CMenuVision::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     mLayoutMem.createRegion(handle, 0x2C000, "MenuVision", 0);
@@ -273,7 +259,7 @@ void CMenuVision::Init() {
         p = e.mLayout->GetRootPane()->FindPaneByName("nul_time", true);
         p->SetVisible(false);
 
-        // Show the entry-specific pane (retail clears bit 0 first, then sets it)
+        // The pane that belongs to this picture.
         p = e.mLayout->GetRootPane()->FindPaneByName(paneNames[i], true);
         p->SetVisible(true);
 
@@ -297,7 +283,6 @@ void CMenuVision::Init() {
         }
     }
 
-    // Register the render-before callback (IScnRender base at +0x5C).
     mScn->addRenderCB(this, 0xF, 0);
 }
 
@@ -306,9 +291,6 @@ void CMenuVision::Term() {
 
     mScn->removeRenderCB(this);
 
-    // Release each per-slot layout (virtual deleting-dtor dispatch at vtable
-    // slot +8) and re-null the slot; the extra inner null-check is the
-    // D2-inlined-into-D1 artifact.
     for (u8 i = 0; i < 6; i++) {
         if (mEntries[i].mLayout != 0) {
             delete mEntries[i].mLayout;
@@ -319,7 +301,6 @@ void CMenuVision::Term() {
     CMenuVision::sInstance = 0;
 }
 
-// --- CMenuVision::Move ---
 void CMenuVision::Move() {
     // Early-out guards: game paused, UI-suppression bits, or no active entry.
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000) != 0) {
@@ -332,7 +313,7 @@ void CMenuVision::Move() {
         return;
     }
 
-    // Scan the 6 slots for any entry currently animating (mState != 0).
+    // Nothing is shown.
     bool noActive = true;
     for (u8 i = 0; i < 6; i++) {
         if (mEntries[i].mState != 0) {
@@ -359,7 +340,7 @@ void CMenuVision::Move() {
         case 2: {
             bmObj = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
             if (bmObj != NULL) {
-                // While the HP-bar pane is visible, track the target position.
+                // The gauge follows the target.
                 nw4r::lyt::Pane* pane1 = e->mLayout->GetRootPane()->FindPaneByName("nul_timegage", true);
                 if (pane1->IsVisible()) {
                     nw4r::lyt::Pane* posPane = e->mLayout->GetRootPane()->FindPaneByName("pic_bar", true);
@@ -407,13 +388,7 @@ void CMenuVision::Move() {
     }
 }
 
-// us-801ae288: render-before callback. Same gate chain as Move(); only draws
-// while some slot is animating, then renders all six layouts through a stack
-// DrawInfo with Z-testing disabled.
 void CMenuVision::cbRenderBefore(CScn*) {
-    // Combined first guard via || reproduces retail's short-circuit branch
-    // shape (direct bne for clause 1, trampolined b for clause 2); the
-    // remaining guards fold to direct branches.
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) {
         return;
     }
@@ -445,9 +420,6 @@ void CMenuVision::cbRenderBefore(CScn*) {
     }
 }
 
-// Lazy singleton factory: allocate a CMenuVision from the work-thread heap,
-// construct it with the given scene, register it under `parent`, and stash
-// the result in the global singleton slot. Only the first call sticks.
 CMenuVision* CMenuVision::create(CProcess* parent, CScn* scn) {
     if (sInstance != nullptr) {
         return 0;
@@ -458,8 +430,7 @@ CMenuVision* CMenuVision::create(CProcess* parent, CScn* scn) {
     return CMenuVision::sInstance;
 }
 
-// Restart one slot into the state-5 sustain phase: disable anims 8 and 1-6,
-// enable anim7 and rewind it, latch state 5.
+// The picture breaks.
 static inline void menuVisionStartSustain(CMenuVisionEntry& e) {
     e.mLayout->SetAnimationEnable(e.mAnimTimeStop, false);
     e.mLayout->SetAnimationEnable(e.mAnimIn, false);
@@ -485,10 +456,7 @@ static inline void menuVisionResetAnims(CMenuVisionEntry& e) {
     e.mLayout->SetAnimationEnable(e.mAnimBreak, true);
 }
 
-// Bitmask-triggered slot restart: bits 1/2/4/8/0x10 select slots 0/1/2/3/5
-// (bit 0x10 also restarts slot 4). Slots idle (0) or bar-sustaining (4)
-// abort the whole call. Each restarted slot gets a timer weighted by how many
-// lower slots are also in state 5.
+// Breaks the chosen pictures, one after another; bit 0x10 breaks picture 4 as well.
 void CMenuVision::restartSlots(int flags) {
     if (CMenuVision::sInstance == 0) {
         return;
@@ -564,7 +532,7 @@ void CMenuVision::restartSlots(int flags) {
     }
 
     if (flags & 0x10) {
-        // Slot 5 restart also rewinds the HP-bar slot 4.
+        // Picture 4 breaks together with picture 5.
         CMenuVisionEntry& e5 = CMenuVision::sInstance->mEntries[5];
         if (e5.mState == 0) {
             return;
@@ -620,85 +588,85 @@ void CMenuVision::driveUpdate(int flags) {
         if (actor->mKindFlags & cf::CfObject::KIND_ENE) {
             cf::CfObjectActor* actorBase = menuVisionActor(actor);
             if (battle->mFlags & 0x20000) {
-                image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_god01.tpl",
+                image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_god01.tpl",
                     0));
             } else {
                 switch (menuVisionActorKind(actorBase)) {
                 case 3: case 4: case 5: case 6: case 8: case 12:
-                    image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm00.tpl", 0)); break;
                 case 1:
                     if (actorBase->mDataIndex == 0x1A1) {
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm05.tpl", 0));
                     } else {
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm01.tpl", 0));
                     }
                     break;
                 case 9:
-                    image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm02.tpl", 0)); break;
                 case 7:
-                    image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm03.tpl", 0)); break;
                 case 10:
-                    image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm11.tpl", 0)); break;
                 case 2:
                     switch (actorBase->mDataIndex) {
                     case 0x3D: case 0x3E: case 0x4B5:
                     case 0x5FF: case 0x600: case 0x601: case 0x961:
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm04.tpl", 0)); break;
                     case 0x10C: case 0x1A0: case 0x1A1: case 0x602:
                     case 0x835: case 0x8A8: case 0x8AC: case 0x962: case 0x963:
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm05.tpl", 0)); break;
                     case 0x77A: case 0x843: case 0x844: case 0x964:
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm06.tpl", 0)); break;
                     case 0x656: case 0x84B: case 0x9C5: case 0x9C6: case 0x9C7:
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm07.tpl", 0)); break;
                     case 0x652: case 0x653:
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm08.tpl", 0)); break;
                     case 0x59C:
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm09.tpl", 0)); break;
                     case 0x845:
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm10.tpl", 0)); break;
                     }
                     break;
                 case 11:
                     switch (actorBase->mDataIndex) {
-                    case 0x965: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    case 0x965: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm02.tpl", 0)); break;
-                    case 0x961: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    case 0x961: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm04.tpl", 0)); break;
                     case 0x962: case 0x963: image =
-                        static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl",
+                        static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_enm05.tpl",
                         0)); break;
-                    case 0x964: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    case 0x964: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm06.tpl", 0)); break;
                     case 0x524: case 0x525: image =
-                        static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm12.tpl",
+                        static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_enm12.tpl",
                         0)); break;
-                    case 0x905: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    case 0x905: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm13.tpl", 0)); break;
-                    case 0x9C9: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    case 0x9C9: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm16.tpl", 0)); break;
                     case 0x969: case 0x96A: case 0x96C: image =
-                        static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm18.tpl",
+                        static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_enm18.tpl",
                         0)); break;
-                    case 0x96B: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    case 0x96B: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm14.tpl", 0)); break;
                     case 0x967: case 0x968: image =
-                        static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm15.tpl",
+                        static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_enm15.tpl",
                         0)); break;
-                    default: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    default: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm17.tpl", 0)); break;
                     }
                     break;
@@ -776,16 +744,16 @@ void CMenuVision::driveUpdate(int flags) {
         switch (range) {
         case 4:
         case 6:
-            image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_rng00.tpl", 0));
+            image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_rng00.tpl", 0));
             break;
         case 1:
-            image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_rng01.tpl", 0));
+            image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_rng01.tpl", 0));
             break;
         case 5:
-            image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_rng02.tpl", 0));
+            image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_rng02.tpl", 0));
             break;
         default:
-            image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
+            image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             break;
         }
         if (image != 0) {
@@ -802,7 +770,7 @@ void CMenuVision::driveUpdate(int flags) {
         pane->SetVisible(true);
         TPLPalette* image = 0;
         if (battle->mFlags & 0x20000) {
-            image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_god00.tpl", 0));
+            image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_god00.tpl", 0));
         } else {
             cf::CfObject* actor = findObjectById(battle->mTargetId);
             if (actor == 0) {
@@ -813,107 +781,107 @@ void CMenuVision::driveUpdate(int flags) {
                 cf::CfObjectActor* actorBase = menuVisionActor(actor);
                 switch (menuVisionActorKind(actorBase)) {
                 case 3: case 4: case 5: case 6: case 8: case 12:
-                    image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm00.tpl", 0)); break;
                 case 1:
                     if (actorBase->mDataIndex == 0x1A1) {
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm05.tpl", 0));
                     } else {
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm01.tpl", 0));
                     }
                     break;
                 case 9:
-                    image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm02.tpl", 0)); break;
                 case 7:
-                    image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm03.tpl", 0)); break;
                 case 10:
-                    image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm11.tpl", 0)); break;
                 case 2:
                     switch (actorBase->mDataIndex) {
                     case 0x3D: case 0x3E: case 0x4B5:
                     case 0x5FF: case 0x600: case 0x601: case 0x961:
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm04.tpl", 0)); break;
                     case 0x10C: case 0x1A0: case 0x1A1: case 0x602:
                     case 0x835: case 0x8A8: case 0x8AC: case 0x962: case 0x963:
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm05.tpl", 0)); break;
                     case 0x77A: case 0x843: case 0x844: case 0x964:
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm06.tpl", 0)); break;
                     case 0x656: case 0x84B: case 0x9C5: case 0x9C6: case 0x9C7:
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm07.tpl", 0)); break;
                     case 0x652: case 0x653:
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm08.tpl", 0)); break;
                     case 0x59C:
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm09.tpl", 0)); break;
                     case 0x845:
-                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                        image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                             "mf71_btl81_enm10.tpl", 0)); break;
                     }
                     break;
                 case 11:
                     switch (actorBase->mDataIndex) {
-                    case 0x965: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    case 0x965: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm02.tpl", 0)); break;
-                    case 0x961: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    case 0x961: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm04.tpl", 0)); break;
                     case 0x962: case 0x963: image =
-                        static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm05.tpl",
+                        static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_enm05.tpl",
                         0)); break;
-                    case 0x964: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    case 0x964: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm06.tpl", 0)); break;
                     case 0x524: case 0x525: image =
-                        static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm12.tpl",
+                        static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_enm12.tpl",
                         0)); break;
-                    case 0x905: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    case 0x905: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm13.tpl", 0)); break;
-                    case 0x9C9: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    case 0x9C9: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm16.tpl", 0)); break;
                     case 0x969: case 0x96A: case 0x96C: image =
-                        static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm18.tpl",
+                        static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_enm18.tpl",
                         0)); break;
-                    case 0x96B: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    case 0x96B: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm14.tpl", 0)); break;
                     case 0x967: case 0x968: image =
-                        static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl81_enm15.tpl",
+                        static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_enm15.tpl",
                         0)); break;
-                    default: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                    default: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                         "mf71_btl81_enm17.tpl", 0)); break;
                     }
                     break;
                 }
             } else if (actorFlags & 2) {
                 switch (menuVisionActor(actor)->mDataIndex) {
-                case 1: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                case 1: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc01.tpl", 0)); break;
-                case 2: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                case 2: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc02.tpl", 0)); break;
-                case 3: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                case 3: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc03.tpl", 0)); break;
-                case 4: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                case 4: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc04.tpl", 0)); break;
-                case 5: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                case 5: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc05.tpl", 0)); break;
-                case 6: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                case 6: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc06.tpl", 0)); break;
-                case 7: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                case 7: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc07.tpl", 0)); break;
-                case 8: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                case 8: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc08.tpl", 0)); break;
-                case 9: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                case 9: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc09.tpl", 0)); break;
-                case 10: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                case 10: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc10.tpl", 0)); break;
-                case 11: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                case 11: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc11.tpl", 0)); break;
                 }
             }
@@ -1022,7 +990,7 @@ void CMenuVision::driveUpdate(int flags) {
                                              "mf71_btl00_pnmk02.tpl", "mf71_btl00_pnmk03.tpl"};
                     for (u8 i = 0; i < 4; i++) {
                         if (buffIds[1] == ids[i]) {
-                            TPLPalette* image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                            TPLPalette* image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                                 images[i], 0));
                             if (image != 0) {
                                 PaneSetTexPalette(panic, image);
@@ -1050,7 +1018,7 @@ void CMenuVision::driveUpdate(int flags) {
                                              "mf71_btl00_pnmk02.tpl", "mf71_btl00_pnmk03.tpl"};
                     for (u8 i = 0; i < 4; i++) {
                         if (buffIds[0] == ids[i]) {
-                            TPLPalette* image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67,
+                            TPLPalette* image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                                 images[i], 0));
                             if (image != 0) {
                                 PaneSetTexPalette(panic, image);
@@ -1107,10 +1075,7 @@ void CMenuVision::driveUpdate(int flags) {
     }
 }
 
-
-// Reset every active vision slot to state 4 (bar-sustain anim): disable
-// anims 1-3 and 5-8, enable anim4 and rewind it to frame 0. When `sel` is
-// non-zero only the matching slot index is reset.
+// Takes away the shown pictures, or only picture sel when it is not 0.
 void CMenuVision::resetSlots(int sel) {
     if (CMenuVision::sInstance == 0) {
         return;
@@ -1124,7 +1089,6 @@ void CMenuVision::resetSlots(int sel) {
         if (e.mState == 0) {
             continue;
         }
-        // sel == 0 means "reset all"; otherwise only slot `sel` is reset.
         if ((signed char)sel != 0 && (signed char)sel != (int)i) {
             continue;
         }
@@ -1141,10 +1105,7 @@ void CMenuVision::resetSlots(int sel) {
     }
 }
 
-// State-5 per-frame update: counts down the slot timer; once it lapses and
-// the damage anim (mAnimBreak) is still running below its end frame, picks the
-// first visible status pane, records the matching effect id, and latches the
-// slot's mExpired so the update runs only once.
+// When the time is up the breaking picture spawns its effect, once.
 void CMenuVision::tickExpiry(CMenuVisionEntry* entry) {
     entry->mTimer -= 1.0f;
     if (entry->mTimer >= 0.0f) {

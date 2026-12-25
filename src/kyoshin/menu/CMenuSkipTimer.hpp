@@ -8,9 +8,7 @@
 #include "monolib/scn/IScnRender.hpp"
 #include <types.h>
 
-
-// The menu screen that changes the time of day; CSkipTimer does the work. The class name is retail's
-// (RTTI).
+// The menu that changes the time of day; CSkipTimer does the work.
 class CMenuSkipTimer : public IUICf, public IScnRender {
 public:
     CMenuSkipTimer(CScn* scene);

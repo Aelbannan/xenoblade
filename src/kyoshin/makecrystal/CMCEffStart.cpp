@@ -2,30 +2,12 @@
 #include "kyoshin/makecrystal/CMCEffStart.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 
-// NOTE: CfBdat.hpp is intentionally NOT included. It declares
-// `extern void* ::cf::CfBdat::spItmWpnListFileData;` while code_80135FDC.hpp declares the same
-// symbol as `extern u32 ::cf::CfBdat::spItmWpnListFileData;` -- including both is a redeclaration
-// error (10563). This TU uses none of CfBdat's declarations (all symbols
-// below come from CMCEffStart.hpp / code_80135FDC.hpp / local externs), so
-// the include is dropped to keep the two extern forms apart.
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 
 #include "nw4r/lyt/lyt_pane.h"
 #include <types.h>
 #include "kyoshin/CUICfManager.hpp"
-
-// The effect classes are real classes: MWCC emits their vtables, typeinfo
-// and base lists here. CMCCrystalList.cpp emits its own vtable and RTTI,
-// so no hand-built data prefix or vtable extern belongs in this TU.
-
-
-
-// Kept inline (not promoted to CMCEffStart.hpp): see the NOTE in the header.
-
-// The effect classes are real classes: their constructors are the member
-// constructors below and MWCC installs the class vtable (the retail labels
-// __vt__11CMCEffStart / __vt__11CMCEffUpRed / ... own that store).
 
 CMCEffStart::CMCEffStart(nw4r::lyt::ArcResourceAccessor* arcResourceAccessor)
     : mState(0),
@@ -83,11 +65,6 @@ void CMCEffStart::updateInAnim() {
         mIdle = 1;
     }
 }
-/******************************************************************************
- *
- * CMCEffUpRed
- *
- ******************************************************************************/
 CMCEffUpRed::CMCEffUpRed(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
     : CMCEffStart(pArcResourceAccessor) {}
 
@@ -103,13 +80,8 @@ void CMCEffUpRed::init() {
 
 void CMCEffUpRed::play() {
     CMCEffStart::play();
-    playUISound(0x8c); //140 Dec
+    playUISound(0x8c);
 }
-/******************************************************************************
- *
- * CMCEffUpBlue
- *
- ******************************************************************************/
 CMCEffUpBlue::CMCEffUpBlue(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
     : CMCEffStart(pArcResourceAccessor) {}
 
@@ -125,13 +97,8 @@ void CMCEffUpBlue::init() {
 
 void CMCEffUpBlue::play() {
     CMCEffStart::play();
-    playUISound(0x8c); //140 Dec
+    playUISound(0x8c);
 }
-/******************************************************************************
- *
- * CMCEffUpGreen
- *
- ******************************************************************************/
 CMCEffUpGreen::CMCEffUpGreen(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
     : CMCEffStart(pArcResourceAccessor) {}
 
@@ -147,13 +114,8 @@ void CMCEffUpGreen::init() {
 
 void CMCEffUpGreen::play() {
     CMCEffStart::play();
-    playUISound(0x8c); //140 Dec
+    playUISound(0x8c);
 }
-/******************************************************************************
- *
- * CMCEffUpPrm
- *
- ******************************************************************************/
 CMCEffUpPrm::CMCEffUpPrm(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor) : unk4(1), mArcResourceAccessor(pArcResourceAccessor) {
     CMCEffUpPrmSlot* i = mSlots;
     do {
@@ -170,7 +132,6 @@ CMCEffUpPrm::~CMCEffUpPrm() {}
 void CMCEffUpPrm::init() {
     for(u8 i = 0; i < 8; ++i) {
         CMCEffUpPrmSlot* unkStructure = &mSlots[i];
-        // String pool at 0xc4 / 0xdb.
         buildLayout(&unkStructure->layout, mArcResourceAccessor, "mf10_cry02_prt03.brlyt");
         bindLayoutAnimTransform(unkStructure->layout, &unkStructure->animTrans, mArcResourceAccessor, "mf10_cry02_prt03_in.brlan");
         nw4r::lyt::Pane* rootPane = unkStructure->layout->GetRootPane();
@@ -216,9 +177,6 @@ void CMCEffUpPrm::destroy() {
 void CMCEffUpPrm::activateSlots(u32 arg) {
     for(u8 i = 0; i < 8; ++i) {
         mSlots[i].mState = 0;
-        // Pooled 0.0f (not named): MWCC hoists the pool load out of the loop
-        // into f31 (retail shape); a named extern load stays in the loop and
-        // the function grows to 0xA0 (see postprocess pool_patterns rename).
         mSlots[i].animTrans->SetFrame(0.0f);
         mSlots[i].layout->Animate(0);
         if(i < arg) {
@@ -240,11 +198,6 @@ void CMCEffUpPrm::setNumber(u32 arg1, u16 arg2) {
     }
     setLayoutTextBoxNumber(mSlots[arg1].layout, "txt_bns", arg2);
 }
-/******************************************************************************
- *
- * CMCEffSuccess
- *
- ******************************************************************************/
 CMCEffSuccess::CMCEffSuccess(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
     : mState(EFF_SUCCESS_CLOSED),
       mIdle(1),
@@ -347,11 +300,6 @@ void CMCEffSuccess::bindOutAnim() {
     mLayout->SetAnimationEnable(mAnimOut, true);
     mLayout->Animate(0);
 }
-/******************************************************************************
- *
- * CMCEffFailure
- *
- ******************************************************************************/
 CMCEffFailure::CMCEffFailure(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
     : CMCEffStart(pArcResourceAccessor) {}
 
@@ -364,11 +312,6 @@ void CMCEffFailure::init() {
     mLayout->Animate(false);
     mLoaded = 1;
 }
-/******************************************************************************
- *
- * CMCEffCrystal
- *
- ******************************************************************************/
 CMCEffCrystal::CMCEffCrystal(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
     : mState(CMCEffCrystal::CRYSTAL_STATE_CLOSED),
       mIdle(1),
@@ -390,7 +333,6 @@ CMCEffCrystal::CMCEffCrystal(nw4r::lyt::ArcResourceAccessor* pArcResourceAccesso
 CMCEffCrystal::~CMCEffCrystal() {}
 
 void CMCEffCrystal::init(){
-    // String pool: trace 0x175/0x18a/0x1a2, crystal 0x1bb/0x1d1/0x1ea/0x207/0x221, list 0x23b/0x250.
     buildLayout(&mTraceLayout, mArcResourceAccessor, "mf10_cry02_trc.brlyt");
     bindLayoutAnimTransform(mTraceLayout, &mTraceAnimIn, mArcResourceAccessor, "mf10_cry02_trc_in.brlan");
     bindLayoutAnimTransform(mTraceLayout, &mTraceAnimOut, mArcResourceAccessor, "mf10_cry02_trc_out.brlan");
@@ -651,11 +593,6 @@ void CMCEffCrystal::bindLoopAnim() {
     mListLayout->SetAnimationEnable(mListAnimLoop, true);
     mListLayout->Animate(0);
 }
-/******************************************************************************
- *
- * CMCEffUpRank
- *
- ******************************************************************************/
 CMCEffUpRank::CMCEffUpRank(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
     : CMCEffStart(pArcResourceAccessor) {}
 
@@ -673,18 +610,12 @@ void CMCEffUpRank::play() {
     CMCEffStart::play();
     playUISound(0x8d);
 }
-/******************************************************************************
- *
- * CMCEffDivide
- *
- ******************************************************************************/
 CMCEffDivide::CMCEffDivide(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
     : CMCEffStart(pArcResourceAccessor) {}
 
 CMCEffDivide::~CMCEffDivide() {}
 
 void CMCEffDivide::init() {
-    // String pool refs at retail offsets 0x377 / 0x38c.
     buildLayout(&mLayout, mArcResourceAccessor, "mf10_cry05_spl.brlyt");
     bindLayoutAnimTransform(mLayout, &mAnimTrans, mArcResourceAccessor, "mf10_cry05_spl_in.brlan");
     mLayout->SetAnimationEnable(mAnimTrans, true);
@@ -696,11 +627,6 @@ void CMCEffDivide::play() {
     CMCEffStart::play();
     playUISound(0x8d);
 }
-/******************************************************************************
- *
- * CMCEffCylinder
- *
- ******************************************************************************/
 CMCEffCylinder::CMCEffCylinder(nw4r::lyt::ArcResourceAccessor* pArcResourceAccessor)
     : mState(EFF_CYLINDER_CLOSED),
       mIdle(1),
@@ -714,7 +640,6 @@ CMCEffCylinder::CMCEffCylinder(nw4r::lyt::ArcResourceAccessor* pArcResourceAcces
 CMCEffCylinder::~CMCEffCylinder() {}
 
 void CMCEffCylinder::init() {
-    // String pool: 0x3a4 / 0x3b9 / 0x3d1 / 0x3ed / 0x406.
     buildLayout(&mLayout, mArcResourceAccessor, "mf10_cry06_chn.brlyt");
     bindLayoutAnimTransform(mLayout, &mAnimIn, mArcResourceAccessor, "mf10_cry06_chn_in.brlan");
     bindLayoutAnimTransform(mLayout, &mAnimChange, mArcResourceAccessor, "mf10_cry06_chn_change.brlan");

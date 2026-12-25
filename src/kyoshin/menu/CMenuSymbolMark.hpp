@@ -10,7 +10,7 @@
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/IUICf.hpp"
-#include "kyoshin/plugin/ocBdat.hpp"  // BdatHeader, getFP (owner)
+#include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 
 class CProcess;
@@ -100,7 +100,7 @@ private:
 
     SymbolMarkEntry mEntries[16]; // 0x74-0x273
 
-    u8 mInitialized; // 0x274 (name-guess: cleared by ctor, set by Init after layouts are built)
+    u8 mInitialized; // 0x274 the layouts are built (name-guess)
     u8 mEntryCount; // 0x275
     float mTimer; // 0x278
     BdatHeader* mMarkerFP; // 0x27C this map's markerlistNNNN

@@ -18,7 +18,6 @@ namespace nw4r { namespace lyt {
 }}
 class CScn;
 
-// 8-byte quest entry record (used at 0x94 and 0x194 inside CMenuQstCnt).
 struct QstEntry {
     QstEntry(int a = 0, int b = 0, u8 c = 0, u8 d = 0, u8 e = 0);
     QstEntry(const QstEntry& other);
@@ -31,27 +30,7 @@ struct QstEntry {
     u8  targetKind;   // 0x06
 };
 
-/*
- * Quest-status menu object (size 0x1A0).
- *
- * Real MI class, from the retail composite vtable __vt__11CMenuQstCnt
- * (0x80536128): IUIWindow at +0x00 (0x6C), IWorkEvent at +0x6C and
- * IScnRender at +0x70; the +0x24 / +0xAC sub-vtables and the base list are
- * compiler output.
- *
- *   0x00  IUIWindow base (Move/Draw ptmf hooks at +0x3C/+0x48, layout/state
- *         members at +0x54..+0x68)
- *   0x6C  IWorkEvent base
- *   0x70  IScnRender base (render callback subobject registered in Init)
- *   0x74  mScene      - owning scene
- *   0x78  mMemRegion  - embedded MEM2 scratch region (0x10)
- *   0x88  mAnim88     - open animation
- *   0x8C  mState8C
- *   0x90  mValue90    - layout value (0.0f)
- *   0x94  mEntries[32]- the quest-entry page records
- *   0x194 mSelEntry   - the selected quest record
- *   0x19C mReady      - ready flag (set at end of Init)
- */
+// The message that tells of the progress of a quest.
 class CMenuQstCnt : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CMenuQstCnt(CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e);
@@ -74,7 +53,7 @@ public:
     static void invalidate();
 
     CScn* mScene;                        // 0x74 owning scene
-    CLayoutRegion mMemRegion;        // 0x78 embedded MEM2 region
+    CLayoutRegion mMemRegion;        // 0x78
     nw4r::lyt::AnimTransform* mAnim88;   // 0x88 open animation
     int mState8C;                        // 0x8C
     f32 mValue90;                        // 0x90

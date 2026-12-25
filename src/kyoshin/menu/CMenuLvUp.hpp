@@ -11,15 +11,14 @@ namespace nw4r { namespace lyt { class Layout; class AnimTransform; } }
 class CProcess;
 class CScn;
 
-// One queued entry state. The constructor clears it: retail builds arrays of
-// these element by element, both in the entry and as a local.
+// One queued mark.
 struct CMenuLvUpState {
     CMenuLvUpState() : mValue(0) {}
 
     u8 mValue; // 0x0 - entry state (0 = empty)
 };
 
-// One slot of the 3-entry array at +0x74 (0x38 stride).
+// The marks over one actor.
 struct CMenuLvUpEntry {
     CMenuLvUpEntry()
         : mGrowLayout(nullptr), mGrowAnim(nullptr), mShrinkLayout(nullptr),

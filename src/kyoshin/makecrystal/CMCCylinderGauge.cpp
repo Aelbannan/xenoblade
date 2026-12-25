@@ -10,7 +10,6 @@
 extern void playUISound(u32);
 extern void countPlayAward(u32);
 
-
 CMCCylinderGauge::CMCCylinderGauge(nw4r::lyt::ArcResourceAccessor* arg) {
     mArcResourceAccessor = arg;
     mLayout = nullptr;
@@ -66,8 +65,8 @@ void CMCCylinderGauge::update() {
 }
 
 void CMCCylinderGauge::draw(nw4r::lyt::DrawInfo* pDrawInfo) {
-    if (this->mLoaded != 0) {
-        drawLayout(this->mLayout, pDrawInfo, 0, 1);
+    if (mLoaded != 0) {
+        drawLayout(mLayout, pDrawInfo, 0, 1);
     }
 }
 
@@ -139,11 +138,7 @@ void CMCCylinderGauge::updateIn() {
 }
 
 void CMCCylinderGauge::updateFill() {
-    // State 2: advance the gauge-fill animation. The "in" arrow moves toward
-    // a target frame proportional to the accumulated fill (mFill, capped at
-    // one 1.0 level). When it reaches the end and a full level is pending,
-    // bump the level counter, switch to the "full" burst animation (state 4)
-    // and play a sound; at max level just hold and play the "full" cue.
+    // The bar rises to mFill. At the top the level goes up by one with its own animation, 9 at most.
     float fVar1 = mFill;
     if(fVar1 > 1.0f) {
         fVar1 = 1.0f;

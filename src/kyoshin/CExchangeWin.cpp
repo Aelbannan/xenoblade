@@ -211,7 +211,7 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
 
     nw4r::lyt::ArcResourceAccessor* resAcc = CUICfManager::getArcResourceAccessor();
     TPLPalette* resource =
-        (TPLPalette*)resAcc->GetResource(0x74696D67, name, 0);
+        (TPLPalette*)resAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
 
     if (resource != nullptr) {
         PaneSetTexPaletteByName(mLayout, "pic_btn00", resource);

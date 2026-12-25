@@ -11,18 +11,7 @@
 class CProcess;
 class CScn;
 
-/*
- * Shop sell menu screen process (singleton, built by create()).
- *
- * Layout (retail offsets):
- *   0x00: IUICf task base (CTTask<IUICf>, mRemoveRequest/mCloseRequest at 0x54/0x55)
- *   0x58: IScnRender render-callback subobject (sub-vtable)
- *   0x5C: CScn* mScene -- owning scene (removeRenderCB target in Term)
- *   0x60: CBgTex mBgTex -- background layout widget (0x20 bytes)
- *   0x80: CTitleAHelp mTitleAHelp -- title/help bar (0x38 bytes)
- *   0xB8: CItemBoxGrid mItemBoxGrid -- item-box grid widget
- *  0x4AC4: u8 mState -- phase/state indicator (HandlePhase1)
- */
+// The menu for selling in a shop.
 class CMenuShopSell : public IUICf, public IScnRender {
 public:
     CMenuShopSell(CScn* scene);

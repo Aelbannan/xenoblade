@@ -1,10 +1,5 @@
-// High-level C++ reconstruction for kyoshin/menu/CMenuUpdate
-// Retail compiled this TU without inlining (configure.py: -inline off):
-// every trivial inline it uses (the IUIWindow / CTTask<IUIWindow> /
-// IWorkEvent / IScnRender / entry ctors, Layout::GetRootPane,
-// lyt::Size(f32, f32), AnimTransform::SetFrame, the entry copy-assignment and
-// the window flag accessors) is called out of line and emitted weak right
-// after its first caller.
+// The message that something has changed. This file is compiled without inlining: every small inline function is
+// called and stands behind its first caller.
 #include "kyoshin/cf/CfBdat.hpp"
 #include <string.h>
 #include <types.h>
@@ -14,11 +9,6 @@
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-// isKizunaTalk: owner decl (u8 return) lives in
-// CfGameManagerUnityHelpers.hpp, which isn't self-contained here; local
-// caller-shape copy with the owner's exact signature until that header is
-// includable (owner: kyoshin/code_80135FDC).
-// int return: retail tests the result with a bare cmpwi (no rlwinm mask).
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
@@ -32,7 +22,7 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include <nw4r/lyt/lyt_resourceAccessor.h>
 #include <nw4r/lyt/lyt_arcResourceAccessor.h>
-#include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
+#include "monolib/util/MemManager.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "kyoshin/menu/CMenuKizunaTalk.hpp"
 #include "kyoshin/menu/CMenuQstCnt.hpp"
@@ -43,10 +33,6 @@
 // name-guess: the open window.
 CMenuUpdate* gpMenuUpdate;
 
-// CMenuUpdate ctor. Member init list reproduces the retail store order (scene
-// store before the compiler's vptr stores, mMemRegion's out-of-line ctor after
-// them, then the hook pointers; the compiler then constructs mEntries in a
-// loop and mCurrent).
 CMenuUpdate::CMenuUpdate(CScn* scene, u32 type, u32 arg1, u32 arg2, u32 arg3)
     : mScene(scene), mAnimIn(NULL), mAnimKizunaIn(NULL), mActiveAnim(NULL) {
     mMode = 2;
@@ -59,9 +45,6 @@ CMenuUpdate::CMenuUpdate(CScn* scene, u32 type, u32 arg1, u32 arg2, u32 arg3)
     UpsertEntry(type, arg1, arg2, arg3);
 }
 
-// CMenuUpdate dtor: member/base destruction in retail order (mMemRegion, then
-// the IScnRender / IWorkEvent / IUIWindow bases; the deleting path is the
-// compiler's own).
 CMenuUpdate::~CMenuUpdate() {}
 
 // Init
@@ -81,8 +64,6 @@ void CMenuUpdate::Init() {
     accessor = CUICfManager::getArcResourceAccessor();
     bindLayoutAnimTransform(mLayout, &mAnimKizunaIn, accessor, "mf70_cf52_sideinfo_kizuna_in.brlan");
 
-    // One-arg call: retail carries &mAnimKizunaIn into r4 from the preceding
-    // bindLayoutAnimTransform argument setup instead of recomputing it here.
     IDeviceFontInfo* fontInfo = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(mLayout->GetRootPane(), fontInfo->getFont());
 
@@ -94,16 +75,12 @@ void CMenuUpdate::Init() {
     setField67(0);
     mScene->addRenderCB(this, 7, 0);
     mMemRegion.validateHeap();
-    // stackObj destructor called automatically
 }
 
 // Term
 void CMenuUpdate::Term() {
     CDeviceVI::waitForDrawDone();
     mScene->removeRenderCB(this);
-    // Polymorphic delete: dispatches the virtual dtor at vtable+0x8 with the
-    // deleting flag 1; the delete expansion's own null-check is the dead
-    // second beq in retail.
     if (mLayout != NULL) {
         delete mLayout;
         mLayout = NULL;
@@ -128,7 +105,6 @@ void CMenuUpdate::Move() {
     case 2: GuardFirstEntry(); break;
     }
 
-    // Layout::Animate(0) - virtual slot 0x38
     mLayout->Animate(0);
 }
 
@@ -146,14 +122,10 @@ void CMenuUpdate::cbRenderBefore(CScn*) {
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
     drawLayout(mLayout, &drawInfo, 0, 1);
-    // No explicit dtor: the implicit member destruction emits the retail's
-    // single __dt__ call (an explicit call would double it).
 }
 
-// CMenuUpdate::create - process factory. Mode 2 flags a global; mode 6 checks a
-// save-flag resource and marks it dirty. Reuses the existing process if one is
-// registered, otherwise allocates a CMenuUpdate (0x130 bytes from work mem).
-// The ctor result redefines obj so the pointer stays in r3 across the call.
+// Opens the message or adds one to the open message. Mode 6 is the help for a buff,
+// which can be limited to the first time.
 CMenuUpdate* CMenuUpdate::create(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3) {
     if (mode == 2) { cf::CHelpManager::getInstance()->setKizunaChanged(); }
     if (mode == 6) {
@@ -179,7 +151,7 @@ CMenuUpdate* CMenuUpdate::create(CProcess* process, CScn* scene, int mode, int a
     return gpMenuUpdate;
 }
 
-// Retail has these two getters here, between the functions of this unit.
+// The original has these two functions of CHelpManager in this file.
 void cf::CHelpManager::setKizunaChanged() { mKizunaChanged = 1; }
 cf::CHelpManager* cf::CHelpManager::getInstance() { return cf::CHelpManager::sInstance; }
 BdatHeader* getGlobal0E0() { return ::cf::CfBdat::spBtlBuffListFileData; }
@@ -189,9 +161,7 @@ void CMenuUpdate::signalField64() {
     }
 }
 
-// FormatNotifyText - format a texture name into a FixStr<32> buffer and bind it
-// into the layout. The FixStr<32> ctor call links to the CfGameManager.cpp
-// specialization (retail 0x8007E130).
+// Shows a picture with a formatted name in the message.
 void CMenuUpdate::FormatNotifyText(const char* name, const char* fmtArg) {
     CMenuUpdate* obj = this;
     if (!name) return;
@@ -202,14 +172,11 @@ void CMenuUpdate::FormatNotifyText(const char* name, const char* fmtArg) {
     const char* str = buf.c_str();
 
     nw4r::lyt::ResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
-    TPLPalette* text = static_cast<TPLPalette*>(accessor->GetResource(0x74696D67, str, NULL));
+    TPLPalette* text = static_cast<TPLPalette*>(accessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, str, NULL));
     if (text) PaneSetTexPaletteByName(obj->mLayout, name, text);
 }
 
-// RebindLayout - (re)bind the window layout's textures, animations and pane
-// visibility for the current state, then start the active animation.
-// Resource/pane names are string literals (pooled in @stringBase0); mLayout is
-// reloaded from the object before every use.
+// Shows the texts, pictures and animation of the current message.
 void CMenuUpdate::RebindLayout() {
     CMenuUpdate* obj = this;
 
@@ -222,7 +189,7 @@ void CMenuUpdate::RebindLayout() {
                                                            : "fileID_1",
                       0x2a));
     TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                    ->GetResource(0x74696D67 /* 'timg' */, icon, NULL));
+                    ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE /* 'timg' */, icon, NULL));
     if (tex != NULL) {
         PaneSetTexPaletteByName(obj->mLayout, "pic_button_q", tex);
         PaneSetTexPaletteByName(obj->mLayout, "pic_button_g", tex);
@@ -274,7 +241,7 @@ void CMenuUpdate::RebindLayout() {
     case 2: {
         paneC->SetVisible(true);
         res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                  ->GetResource(0x74696D67, "mf70_cf52_sideinfo03.tpl", NULL));
+                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf52_sideinfo03.tpl", NULL));
         if (res != NULL) {
             PaneSetTexPaletteByName(obj->mLayout, "pic_icon_g", res);
         }
@@ -288,28 +255,28 @@ void CMenuUpdate::RebindLayout() {
         obj->FormatNotifyText("pic_face00", faceArea);
         obj->FormatNotifyText("pic_face01", s);
 
-        // Sub-type specific texture over the first text slot.
+        // The picture depends on the kind of the message.
         res = NULL;
         switch (obj->mCurrent.mArg2) {
         case 1:
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                      ->GetResource(0x74696D67, "mf00_com12_face_area01.tpl", NULL));
+                      ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area01.tpl", NULL));
             break;
         case 2:
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                      ->GetResource(0x74696D67, "mf00_com12_face_area02.tpl", NULL));
+                      ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area02.tpl", NULL));
             break;
         case 3:
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                      ->GetResource(0x74696D67, "mf00_com12_face_area03.tpl", NULL));
+                      ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area03.tpl", NULL));
             break;
         case 4:
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                      ->GetResource(0x74696D67, "mf00_com12_face_area04.tpl", NULL));
+                      ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area04.tpl", NULL));
             break;
         case 5:
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                      ->GetResource(0x74696D67, "mf00_com12_face_area05.tpl", NULL));
+                      ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com12_face_area05.tpl", NULL));
             break;
         }
         if (res != NULL) {
@@ -324,13 +291,13 @@ void CMenuUpdate::RebindLayout() {
             obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_b", true)->SetVisible(false);
             obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_b", true)->SetVisible(true);
             if (obj->mCurrent.mArg3 <= -200) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp03.tpl",
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp03.tpl",
                     NULL));
             } else if (obj->mCurrent.mArg3 <= -100) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp02.tpl",
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp02.tpl",
                     NULL));
             } else {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp01.tpl",
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp01.tpl",
                     NULL));
             }
             if (res != NULL) {
@@ -342,19 +309,19 @@ void CMenuUpdate::RebindLayout() {
             obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_g", true)->SetVisible(false);
             obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_g", true)->SetVisible(true);
             if (obj->mCurrent.mArg3 >= 500) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp00.tpl",
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp00.tpl",
                     NULL));
             } else if (obj->mCurrent.mArg3 >= 300) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp04.tpl",
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp04.tpl",
                     NULL));
             } else if (obj->mCurrent.mArg3 >= 200) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp03.tpl",
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp03.tpl",
                     NULL));
             } else if (obj->mCurrent.mArg3 >= 100) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp02.tpl",
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp02.tpl",
                     NULL));
             } else {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_rp01.tpl",
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_rp01.tpl",
                     NULL));
             }
             if (res != NULL) {
@@ -367,8 +334,7 @@ void CMenuUpdate::RebindLayout() {
     }
 
     case 5: {
-        // Wide-vs-narrow number strip chosen by whether 32 digits fit.
-        // wideFlag initializes before the len call (retail hoists li r26,0).
+        // Later in the story the faces are other ones.
         u32 wideFlag = 0;
         u32 len = BdatGetU16ByTableKey("JNL_PCrelatelist",
                                 "flg_s1", 5);
@@ -376,7 +342,7 @@ void CMenuUpdate::RebindLayout() {
             wideFlag = 1;
         }
 
-        // Face-texture columns of JNL_PClinelist, narrow/wide variant per slot.
+        // Columns of the faces before and after that.
         const char* face1Cols[2] = {"face_n01", "face_m01"};
         const char* face2Cols[2] = {"face_n02", "face_m02"};
         u16 faces[2];
@@ -395,13 +361,13 @@ void CMenuUpdate::RebindLayout() {
             obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_b", true)->SetVisible(true);
             obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_b", true)->SetVisible(false);
             if (obj->mCurrent.mArg3 <= -50) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp04.tpl",
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp04.tpl",
                     NULL));
             } else if (obj->mCurrent.mArg3 <= -16) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp02.tpl",
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp02.tpl",
                     NULL));
             } else {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp01.tpl",
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp01.tpl",
                     NULL));
             }
             if (res != NULL) {
@@ -413,19 +379,19 @@ void CMenuUpdate::RebindLayout() {
             obj->mLayout->GetRootPane()->FindPaneByName("pic_kiz_g", true)->SetVisible(true);
             obj->mLayout->GetRootPane()->FindPaneByName("pic_rp_g", true)->SetVisible(false);
             if (obj->mCurrent.mArg3 >= 300) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp00.tpl",
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp00.tpl",
                     NULL));
             } else if (obj->mCurrent.mArg3 >= 50) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp04.tpl",
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp04.tpl",
                     NULL));
             } else if (obj->mCurrent.mArg3 >= 21) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp03.tpl",
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp03.tpl",
                     NULL));
             } else if (obj->mCurrent.mArg3 >= 16) {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp02.tpl",
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp02.tpl",
                     NULL));
             } else {
-                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf00_com00_kizp01.tpl",
+                res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_kizp01.tpl",
                     NULL));
             }
             if (res != NULL) {
@@ -449,7 +415,7 @@ void CMenuUpdate::RebindLayout() {
     case 3: {
         paneC->SetVisible(true);
         res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
-                  ->GetResource(0x74696D67, "mf00_reg00_tut.tpl", NULL));
+                  ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_tut.tpl", NULL));
         if (res != NULL) {
             PaneSetTexPaletteByName(obj->mLayout, "pic_icon_g", res);
         }
@@ -465,39 +431,33 @@ void CMenuUpdate::RebindLayout() {
     obj->mLayout->Animate(0);
 }
 
-// MenuUpdate_UpsertEntry - insert/select a window entry.
-// r4 = entry type, r5..r7 = payload words. Selects an existing matching entry
-// or appends into the first free slot; the general path preserves leading
-// entries, clears the table, and re-appends around the new entry.
+// Queues a message. Types below 4 wait only once, type 6 once for each help.
 void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
-    // Local re-declarations in this order pin MWCC's parameter-save order.
     u32 sArg2 = arg2;
     int sType = type;
     u32 sArg1 = arg1;
     u32 sArg3 = arg3;
 
-    // Free-slot scan over entries[0..6] only (entry 7 is never tested).
+    // The original does not look at the last of the eight entries here.
     int found = 0;
-    if (this->mEntries[0].mType == 0) found = 1;
-    else if (this->mEntries[1].mType == 0) found = 1;
-    else if (this->mEntries[2].mType == 0) found = 1;
-    else if (this->mEntries[3].mType == 0) found = 1;
-    else if (this->mEntries[4].mType == 0) found = 1;
-    else if (this->mEntries[5].mType == 0) found = 1;
-    else if (this->mEntries[6].mType == 0) found = 1;
+    if (mEntries[0].mType == 0) found = 1;
+    else if (mEntries[1].mType == 0) found = 1;
+    else if (mEntries[2].mType == 0) found = 1;
+    else if (mEntries[3].mType == 0) found = 1;
+    else if (mEntries[4].mType == 0) found = 1;
+    else if (mEntries[5].mType == 0) found = 1;
+    else if (mEntries[6].mType == 0) found = 1;
     if (!found) return;
 
     if (sType < 4) {
-        if (this->mCurrent.mType == sType) return;
-        // Counted loop (mtctr shape): match-type test precedes the free-slot
-        // insert; inserting fills the slot then clears the one-shot flag.
+        if (mCurrent.mType == sType) return;
         for (u8 i = 0; i < 8; i++) {
-            CMenuUpdateEntry* e = &this->mEntries[i];
+            CMenuUpdateEntry* e = &mEntries[i];
             if (e->mType == sType) return;
             if (e->mType == 0) {
                 *e = CMenuUpdateEntry(sType, sArg1, sArg2, sArg3);
-                if (!this->isRemoveRequested()) return;
-                this->setField64(0);
+                if (!isRemoveRequested()) return;
+                setField64(0);
                 return;
             }
         }
@@ -505,67 +465,63 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
     }
 
     if (sType == 6) {
-        if (this->mCurrent.mArg1 == (int)sArg1) return;
-        // Duplicate-substate probe (unrolled x4 by the compiler).
+        if (mCurrent.mArg1 == (int)sArg1) return;
+        // The same message is waiting already.
         u8 i;
         for (i = 0; i < 8; i++) {
-            CMenuUpdateEntry* e = &this->mEntries[i];
+            CMenuUpdateEntry* e = &mEntries[i];
             if (e->mType == 6 && e->mArg1 == (int)sArg1) return;
         }
         for (i = 0; i < 8; i++) {
-            CMenuUpdateEntry* e = &this->mEntries[i];
+            CMenuUpdateEntry* e = &mEntries[i];
             if (e->mType == 0) {
                 *e = CMenuUpdateEntry(sType, sArg1, sArg2, sArg3);
-                if (!this->isRemoveRequested()) return;
-                this->setField64(0);
+                if (!isRemoveRequested()) return;
+                setField64(0);
                 return;
             }
         }
         return;
     }
 
-    // General insert: rebuild the table as [kept tail][new entry][prefix].
-    // Each scratch table is built by eight out-of-line entry ctor calls.
-    CMenuUpdateEntry keepA[8]; // sp+0xc8..
+    // The new message goes behind those of type 4 and 5 and before the others.
+    CMenuUpdateEntry keepA[8];
 
-    // Save the trailing active-window entries (types 4/5) into keepA.
     u8 i;
     u8 nA = 0;
     for (i = 0; i < 8; i++) {
-        CMenuUpdateEntry* e = &this->mEntries[i];
+        CMenuUpdateEntry* e = &mEntries[i];
         if (e->mType != 4 && e->mType != 5) break;
         keepA[nA++] = *e;
     }
 
-    CMenuUpdateEntry keepB[8]; // sp+0x48..
+    CMenuUpdateEntry keepB[8];
 
-    // Save the leading non-empty run (starting after the kept tail) keepB.
     u8 idx = nA;
     u8 nB = 0;
     for (; idx < 8; idx++) {
-        if (this->mEntries[idx].mType == 0) break;
-        keepB[nB++] = this->mEntries[idx];
+        if (mEntries[idx].mType == 0) break;
+        keepB[nB++] = mEntries[idx];
     }
 
     // Blank the whole table.
     for (u8 k = 0; k < 8; k++) {
-        this->mEntries[k] = CMenuUpdateEntry();
+        mEntries[k] = CMenuUpdateEntry();
     }
 
     // Re-file: kept tail, the new entry, then the saved prefix run.
     u8 w = 0;
     for (u8 j = 0; j < nA; j++) {
-        this->mEntries[w++] = keepA[j];
+        mEntries[w++] = keepA[j];
     }
 
-    this->mEntries[w++] = CMenuUpdateEntry(sType, sArg1, sArg2, sArg3);
+    mEntries[w++] = CMenuUpdateEntry(sType, sArg1, sArg2, sArg3);
 
     for (u8 j = 0; j < nB; j++) {
-        this->mEntries[w++] = keepB[j];
+        mEntries[w++] = keepB[j];
     }
 }
 
-// CheckBootGates - pause/transition guard; decrements a fade timer in 0x12C
 int CMenuUpdate::CheckBootGates() {
     CMenuUpdate* obj = this;
     if (!isKizunaTalk() && !cf::CfGameManager::isGlobalCamFlagSet(0x1000000) &&
@@ -578,9 +534,6 @@ int CMenuUpdate::CheckBootGates() {
     if (!cf::CfGameManager::isSceneReadyForInput()) return 1;
     if (CMenuKizunaTalk::isCreated()) return 1;
     if (CMenuSkipTimer::isCreated()) return 1;
-    // Clamp: subtract the fade step into the field, then clamp.
-    // 0.0f is const-qualified so the load may hoist above the
-    // member store, reproducing retail's sub/store/cmp/store order.
     obj->mFloat12C = obj->mFloat12C - 1.0f;
     if (obj->mFloat12C < 0.0f) {
         obj->mFloat12C = 0.0f;
@@ -606,7 +559,7 @@ void CMenuUpdate::MaintainActive() {
         obj->mActiveAnim->SetFrame(0.0f);
 
         u8 nAct, iA, nRest, iB, k, w, j, iRest;
-        CMenuUpdateEntry act[8]; // sp+0xa8
+        CMenuUpdateEntry act[8];
         nAct = 0;
         iA = 0;
         for (; iA < 8; iA++) {
@@ -615,7 +568,7 @@ void CMenuUpdate::MaintainActive() {
             act[nAct++] = obj->mEntries[iA];
         }
 
-        CMenuUpdateEntry rest[8]; // sp+0x28
+        CMenuUpdateEntry rest[8];
         iB = nAct;
         nRest = 0;
         while (iB < 8) {
@@ -648,9 +601,6 @@ void CMenuUpdate::MaintainActive() {
                 playUISound(5);
             } else {
                 f32 v = getSceneFadeRemain(CfRes_getGameScene());
-                // Retail tests each failure condition with a cror merge
-                // ((v >= C4), (mFloat12C <= 0)) and exits to the common tail
-                // when either negated test holds.
                 if (!(v >= 1.0f) || !(obj->mFloat12C <= 0.0f)) {
                 } else {
                     switch (obj->mCurrent.mType) {
@@ -690,15 +640,15 @@ void CMenuUpdate::GuardFirstEntry() {
 
     obj->mFloat128 = 0.0f;
     obj->mMode = 0;
-    // Stash the closing entry in the header block, then blank slot 0.
+    // The first waiting message becomes the current one.
     obj->mCurrent = obj->mEntries[0];
     {
         obj->mEntries[0] = CMenuUpdateEntry();
     }
     RebindLayout();
 
-    // Compact entries[1..7] down over the freed front slots.
-    CMenuUpdateEntry tmp[8]; // sp+0x18
+    // The others move up.
+    CMenuUpdateEntry tmp[8];
     u8 i, n;
     n = 0;
     i = 1;
@@ -715,5 +665,3 @@ void CMenuUpdate::GuardFirstEntry() {
     }
 }
 
-// This-adjusting thunks for the IWorkEvent (+0x6C) / IScnRender (+0x70)
-// sub-vtables are compiler-emitted now that the bases are real classes.

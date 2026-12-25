@@ -65,7 +65,7 @@ void CItemBoxGridSubMenu::GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor*
     char* tex = MakeTplNameSysFile(msgId);
 
     TPLPalette* pal = static_cast<TPLPalette*>(
-        CUICfManager::getArcResourceAccessor()->GetResource(0x74696d67, tex, 0));
+        CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tex, 0));
     if (pal != NULL) {
         PaneSetTexPaletteByName(mLayout, "pic_btn01", pal);
         TPLHeader* th = pal->descriptorArray->textureHeader;

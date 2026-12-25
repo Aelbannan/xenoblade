@@ -233,13 +233,13 @@ void CQstLogInfo::showTitle(BdatHeader* table, u32 questId, u8 state) {
     TPLPalette* res = 0;
     switch (kind) {
     case 0:
-        res = static_cast<TPLPalette*>(mAccessor->GetResource('timg', "mf00_reg00_qt01.tpl", 0));
+        res = static_cast<TPLPalette*>(mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt01.tpl", 0));
         break;
     case 1:
-        res = static_cast<TPLPalette*>(mAccessor->GetResource('timg', "mf00_reg00_qt02.tpl", 0));
+        res = static_cast<TPLPalette*>(mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt02.tpl", 0));
         break;
     case 3:
-        res = static_cast<TPLPalette*>(mAccessor->GetResource('timg', "mf00_reg00_qt03.tpl", 0));
+        res = static_cast<TPLPalette*>(mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt03.tpl", 0));
         break;
     }
     if (res != 0) {

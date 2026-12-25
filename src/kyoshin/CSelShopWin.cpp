@@ -62,10 +62,10 @@ void CSelShopWin::driveShopWinAnim() {
     if (mIsLayoutBuilt == 0) return;
     switch (mAnimState) {
         case 1:
-            this->advanceShopWinOpen();
+            advanceShopWinOpen();
             break;
         case 3:
-            this->rewindShopWinClose();
+            rewindShopWinClose();
             break;
     }
     mLayout->Animate(0);
@@ -129,17 +129,17 @@ nw4r::math::VEC3 CSelShopWin::getPanePos(int idx) {
 
 void CSelShopWin::advanceShopWinOpen() {
     float f = 1.0f;
-    if (advanceAnimTransform(this->mAnimTransform, f) != 0) {
-        this->mAnimState = 2;
-        this->mAnimActive = 1;
+    if (advanceAnimTransform(mAnimTransform, f) != 0) {
+        mAnimState = 2;
+        mAnimActive = 1;
     }
 }
 
 void CSelShopWin::rewindShopWinClose() {
     float f = 1.0f;
-    if (AnimRewindFrame(this->mAnimTransform, f) != 0) {
-        this->mAnimState = 0;
-        this->mAnimActive = 1;
+    if (AnimRewindFrame(mAnimTransform, f) != 0) {
+        mAnimState = 0;
+        mAnimActive = 1;
     }
 }
 
@@ -217,7 +217,7 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
 
         // Look up the persistent shop message object by its 'timg' key.
         nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
-        UnkMsgObj* obj = static_cast<UnkMsgObj*>(mgr->GetResource(0x74696d67U, mssg, 0));
+        UnkMsgObj* obj = static_cast<UnkMsgObj*>(mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, mssg, 0));
         if (obj != NULL) {
             PaneSetTexPaletteByName(mLayout, "pic_btn00", (TPLPalette*)obj);
             PaneSetTexPaletteByName(mLayout, "pic_btn01", (TPLPalette*)obj);

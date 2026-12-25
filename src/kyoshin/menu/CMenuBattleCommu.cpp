@@ -1,6 +1,4 @@
 
-// Catalog TU for kyoshin/menu/CMenuBattleCommu
-// Battle commu menu screen process reconstruction.
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/menu/CMenuBattleCommu.hpp"
@@ -32,12 +30,6 @@ CMenuBattleCommu::CMenuBattleCommu(CScn* scene)
 
 CMenuBattleCommu::~CMenuBattleCommu() {}
 
-// ---------------------------------------------------------------------------
-// Init: allocate the MEM2 layout region, build the layout + six animation
-// layers from the shared battle ARC, bind the font handle to the five info
-// panes, enable the idle animation, then install the language-dependent tag
-// text and register as an IScnRender callback (layer 10).
-// ---------------------------------------------------------------------------
 void CMenuBattleCommu::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     mMemRegion.createRegion(
@@ -102,16 +94,14 @@ void CMenuBattleCommu::Init() {
     LayoutSetTextBoxFmtValue(mLayout,
                   "txt_mess", "", 0);
 
-    // Language/party-dependent tag text: the 4CC key 0x74696D67 ("timg")
-    // selects the tag resource; when found it is bound to the pane names at
-    // 0x158 / 0x182+0x18f.
+    // Button picture of the controller in use.
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         TPLPalette* res = static_cast<TPLPalette*>(
-            CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btn_c00.tpl", 0));
+            CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl90_chn_btn_c00.tpl", 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mLayout, "pic_button_r", res);
         }
-        void* glow = CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btngl_c00.tpl", 0);
+        void* glow = CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl90_chn_btngl_c00.tpl", 0);
         if (glow) {
             TPLPalette* pal = static_cast<TPLPalette*>(glow);
             PaneSetTexPaletteByName(mLayout, "pic_line_r00", pal);
@@ -119,11 +109,11 @@ void CMenuBattleCommu::Init() {
         }
     } else {
         TPLPalette* res = static_cast<TPLPalette*>(
-            CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btn_r00.tpl", 0));
+            CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl90_chn_btn_r00.tpl", 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mLayout, "pic_button_r", res);
         }
-        void* glow = CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, "mf71_btl90_chn_btngl_r00.tpl", 0);
+        void* glow = CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl90_chn_btngl_r00.tpl", 0);
         if (glow) {
             TPLPalette* pal = static_cast<TPLPalette*>(glow);
             PaneSetTexPaletteByName(mLayout, "pic_line_r00", pal);
@@ -134,11 +124,6 @@ void CMenuBattleCommu::Init() {
     mScene->addRenderCB(this, 10, 0);
 }
 
-// ---------------------------------------------------------------------------
-// Tear the battle commu screen down: wait for the draw callback to finish,
-// remove the render callback from the owning scene, release the +0x74 layout
-// object, clear the scratch region and null the singleton.
-// ---------------------------------------------------------------------------
 void CMenuBattleCommu::Term() {
     CDeviceVI::waitForDrawDone();
 
@@ -401,14 +386,8 @@ void CMenuBattleCommu::Move() {
     mLayout->Animate();
 }
 
-// ---------------------------------------------------------------------------
-// Draw callback: guard against task/event/busy states, verify the player is
-// in battle, then draw the layout with Z-testing disabled.
-// ---------------------------------------------------------------------------
 void CMenuBattleCommu::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    // OR-combined guard: MWCC emits the second disjunct as the unreduced
-    // `beq cont; b exit` pair (retail shape, MWCC_CASES RFCOMM OR-guard).
     if (CTaskGame::isFlag01Set() != 0 ||
         (gmPauseFlags & 0x200000) != 0) {
         return;
@@ -444,12 +423,6 @@ draw:
     }
 }
 
-// ---------------------------------------------------------------------------
-// Factory: if the singleton already exists, return 0; otherwise allocate
-// 0x94 bytes from work memory, construct and register the screen under
-// `parent`. The singleton store + Regist run even when the allocation failed
-// (r3 stays NULL).
-// ---------------------------------------------------------------------------
 CMenuBattleCommu* CMenuBattleCommu::create(CProcess* parent, CScn* scene) {
     if (sInstance != nullptr) {
         return 0;
@@ -461,12 +434,7 @@ CMenuBattleCommu* CMenuBattleCommu::create(CProcess* parent, CScn* scene) {
     return CMenuBattleCommu::sInstance;
 }
 
-// ---------------------------------------------------------------------------
-// Publish the battle commu screen: once the singleton is up and not already
-// in state 6, play through the six animation layers (0x78..0x88 disabled,
-// then 0x8C enabled), reset the 0x8C animation frame, mark state 6 and play
-// the "open" cue.
-// ---------------------------------------------------------------------------
+// The bright animation ends the prompt.
 void CMenuBattleCommu::brightOut() {
     CMenuBattleCommu* self = CMenuBattleCommu::sInstance;
     if (self == 0) {
@@ -483,14 +451,12 @@ void CMenuBattleCommu::brightOut() {
     self->mLayout->SetAnimationEnable(self->mAnimOut, false);
     self->mLayout->SetAnimationEnable(self->mAnimBrightOut, true);
     self->mAnimBrightOut->SetFrame(0.0f);
-    // The virtual calls above may alias the global, so re-read the singleton
-    // for the final store (retail reloads it).
+    // The original reads sInstance again here.
     CMenuBattleCommu::sInstance->mState = CMenuBattleCommu::BATTLE_COMMU_BRIGHT_OUT;
     playUISound(0x3f);
 }
 
-// Singleton active check: true when the instance exists and its +0x90 state
-// word is set.
+// Whether the prompt is on the screen.
 bool CMenuBattleCommu::isActive() {
     bool ret = false;
     if (sInstance != nullptr && sInstance->mState != BATTLE_COMMU_HIDDEN) {
@@ -499,11 +465,7 @@ bool CMenuBattleCommu::isActive() {
     return ret;
 }
 
-// ---------------------------------------------------------------------------
-// Move state 0: show the battle commu. When the player is in battle, resolve
-// the actor id and write the language-dependent tag text into the five info
-// panes, then enable the entry animation and move to state 1.
-// ---------------------------------------------------------------------------
+// Shows the prompt for the battle state of the player's character.
 void CMenuBattleCommu::show() {
     char* name;
     u8 value;
@@ -708,11 +670,7 @@ void CMenuBattleCommu::show() {
     mState = BATTLE_COMMU_IN;
 }
 
-// ---------------------------------------------------------------------------
-// Move state 3: once the 0x80 animation has run its course, transition to
-// state 4 unless the player is in a special battle state (1,2,3,4,7,8) that
-// keeps the commu up.
-// ---------------------------------------------------------------------------
+// The prompt stays while that battle state is 1 to 4, 7 or 8.
 void CMenuBattleCommu::stepRippleLoop() {
     if (advanceAnimTransform(mAnimRippleLoop, 1.0f) == 0) {
         return;

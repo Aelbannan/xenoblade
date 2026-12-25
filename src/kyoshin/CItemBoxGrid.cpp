@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/CItemBoxGrid
-// Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -33,20 +31,14 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
+#include "monolib/util/MemManager.hpp"
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)
 #include "kyoshin/CTagProcessorBase.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CUICfManager.hpp"
 
-// Retail helper forms used by this TU (kept out of CItemBoxGrid.hpp: owners
-// that also include CItemBoxInfo.hpp declare them with other parameter types).
-
-
-
-
-// .sbss 0x80664488: the sixteen cursor/label colour quads owned by this TU.
+// Colours of the cells, labels and values of the item box.
 CColorS10 itemBoxGrid_slotLabelNeutralTop(0);
 CColorS10 itemBoxGrid_slotLabelNeutralBottom(0);
 CColorS10 itemBoxGrid_slotLabelUpTop(0x79, 0x49, 0x07, 0x00);
@@ -68,15 +60,9 @@ BdatHeader* itemBoxGrid_shopSkillTable;
 BdatHeader* itemBoxGrid_shopItemIdTable;
 CItemBoxGridFull* CItemBoxGridFull::spInstance;
 
-
-// Id-pool lists (CQuestItem base, CVisionItem/CArtsBookItem leaves).
 CQuestItem::~CQuestItem() {}
 
-// Scan item ids 0x220+ grouped by the category ranges returned by
-// getFirstQuestId and register teachable entries: an item qualifies when its
-// type-specific name row (base-name key, or the +0xc8 teach key, or a free
-// ability slot) equals 2 and the paired look-up key is present, in which
-// case PushUniqueItemId pushes the id.
+// Collects the items that the open quests still need: the condition items (type 2) of the current step.
 void CQuestItem::Rebuild() {
     BdatHeader* tbl;
     u32 cat;
@@ -94,8 +80,7 @@ void CQuestItem::Rebuild() {
             if (tp >= 0xFE || tp == 0 || tp == 0xC8) continue;
             tbl = gQuestBdatTables[getQuestMapId(id)];
             if (BdatGetU8Direct(tbl, "type_succ_B1", id)) {
-                // Retail pushes the masked lookup value, not the raw item id:
-                // each `clrlwi. r4, r3, 16` result feeds PushUniqueItemId's r4.
+                // The item is the value of the column, not the row.
                 #define XB_PUSH(tblArg, key) \
                 do { \
                     v = BdatGetU16Direct((tblArg), key, id); \
@@ -121,7 +106,6 @@ void CQuestItem::Rebuild() {
                     if (BdatGetU8Direct(tbl, "type_succ_B4", id) == 2) XB_PUSH(tbl, "cnd_succ_B4");
                 }
             } else if (BdatGetU8Direct(tbl, "order_succ_A", id)) {
-                // Teach-key dispatch (subset of types).
                 if (tp == 1) {
                     if (BdatGetU8Direct(tbl, "type_succ_A1", id) == 2) XB_PUSH(tbl, "cnd_succ_A1");
                 } else if (tp == 0x6f) {
@@ -132,7 +116,7 @@ void CQuestItem::Rebuild() {
                     if (BdatGetU8Direct(tbl, "type_succ_A4", id) == 2) XB_PUSH(tbl, "cnd_succ_A4");
                 }
             } else {
-                // Fallback: no base name and no teach key - check ability slots
+                // Other steps: the conditions that are not met yet.
                 CFlagBuffer* obj = CFlagBuffer::build(id);
                 if (!obj->queryItemAvail(0, 0)) {
                     if (BdatGetU8Direct(tbl, "type_succ_A1", id) == 2) XB_PUSH(tbl, "cnd_succ_A1");
@@ -150,10 +134,6 @@ void CQuestItem::Rebuild() {
         }
     }
 }
-// Add id to list if not already present and capacity check passes.
-// noinline: RegisterLearnedSkills (and the other callers in this TU) must emit `bl`
-// to the retail symbol - the unit builds with -inline and would otherwise
-// fold this body into every call site (tripling RegisterLearnedSkills).
 void CQuestItem::PushUniqueItemId(u16 id) {
     if (HasSlotIdMatch(id)) return;
     u32 type = BdatGetItemType(id);
@@ -161,9 +141,7 @@ void CQuestItem::PushUniqueItemId(u16 id) {
     mIds[mCount++] = (u16)id;
 }
 
-// Search for a matching short id in an array, return 1 if found.
-// noinline: retail PushUniqueItemId keeps a `bl HasSlotIdMatch` call; u32 id
-// (retail compares the full register, no call-site mask).
+// Whether the list holds the item.
 int CQuestItem::HasSlotIdMatch(u16 id) {
     u16 count = mCount;
     u16 i = 0;
@@ -209,11 +187,6 @@ void CVisionItem::Rebuild() {
     }
 }
 
-// Scan the skill-learn table (::cf::CfBdat::spItmArtsListFileData) for entries 1..count and
-// push each one into the list when its per-party table cell has the
-// "learned" flag bit set. The cell address is charData + party * 0x49 +
-// dialogType * 2; bits at +0xE8/+0xE9 select the check by category.
-
 CArtsBookItem::CArtsBookItem() {
 }
 
@@ -252,10 +225,6 @@ void CArtsBookItem::Rebuild() {
     }
 }
 
-// Constructor for the cell grid: the cell array is built through the
-// (out-of-line) cell ctor with its default arguments, the metadata bytes and
-// the three id-pool lists follow in declaration order, then a blank cell
-// temporary is assigned over every cell.
 CItemBoxGridFull::CItemBoxGridFull()
     : mCount(0), mCategory(CItemBoxGridFull::ITEM_BOX_CATEGORY_NONE), mPageCount(0), mPageIndex(0) {
     spInstance = this;
@@ -264,23 +233,17 @@ CItemBoxGridFull::CItemBoxGridFull()
     }
 }
 
-// Destructor for the cell grid: clears the active-grid global; the
-// CArtsBookItem/CVisionItem members are destroyed after the body.
-// -O4,s: retail uses stmw r30/lmw r30 block save (not individual stw).
 CItemBoxGridFull::~CItemBoxGridFull() {
     spInstance = NULL;
 }
 
-
-// C linkage: retail exports this helper under its plain address-name symbol.
-// C linkage: retail exports this helper under its plain address-name symbol.
 void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, u16 refItemId, int valueMode) {
     mCount = 0;
-    // Reset the three sub-objects through their vtables (+0x0C method).
+    // Refill the three lists.
     mVisionItems.Rebuild();
     mQuestItems.Rebuild();
     mArtsBookItems.Rebuild();
-    // Clear all 0x400 cells to blank entries and stamp the hidden-flag row.
+    // Empties all cells.
     for (u16 j = 0; j < 0x400; j++) {
         entries[j] = CItemBoxGridEntry(-1, 0, 0, 0, 0, 0, 0, 0);
         mPageRows[j] = 3;
@@ -416,8 +379,8 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, u16 refItemId, 
             mPageIndex = mPageCount - 1;
         }
     }
-    // Equipment, crystals and category 11 have a limited number of slots: mark
-    // the slots over the limit and set the visible rows of each page.
+    // Equipment, crystals and category 11 have a limited number of slots: mark the slots over the limit and set the
+    // visible rows of each page.
     if (cat == ITEM_BOX_CATEGORY_WEAPON || cat == ITEM_BOX_CATEGORY_CRYSTAL || cat == ITEM_BOX_CATEGORY_HEAD ||
         cat == ITEM_BOX_CATEGORY_BODY || cat == ITEM_BOX_CATEGORY_ARM || cat == ITEM_BOX_CATEGORY_WAIST || cat == ITEM_BOX_CATEGORY_LEGG ||
         cat == ITEM_BOX_CATEGORY_11) {
@@ -438,7 +401,6 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, u16 refItemId, 
     ResortGridEntries();
 }
 
-
 // Convert category to timing value - complex float math
 // Compute grid row count.
 u8 CItemBoxGridFull::CalcPageCount() {
@@ -452,54 +414,48 @@ u8 CItemBoxGridFull::CalcPageCount() {
     return result;
 }
 
-// Increment a sub-index counter; wrap to 0 when reaching the limit.
-// noinline: retail callers emit `bl` (the unit builds with -inline).
 void CItemBoxGridFull::IncGridPageIndex() {
-    this->mPageIndex++;
-    if (this->mPageIndex >= this->mPageCount) {
-        this->mPageIndex = 0;
+    mPageIndex++;
+    if (mPageIndex >= mPageCount) {
+        mPageIndex = 0;
     }
 }
 
-// Decrement a sub-index counter; borrow from the limit field when underflowing.
-// noinline: retail callers emit `bl` (the unit builds with -inline).
 void CItemBoxGridFull::DecGridPageIndex() {
-    this->mPageIndex--;
-    if (this->mPageIndex < 0) {
-        this->mPageIndex = this->mPageCount - 1;
+    mPageIndex--;
+    if (mPageIndex < 0) {
+        mPageIndex = mPageCount - 1;
     }
 }
 
 // Lookup the item id stored in a grid cell; -1 when the cell is out of
 // range or the referenced item object is invalid.
 s16 CItemBoxGridFull::GetCellItemId(u16 idx) {
-    s8 base = this->mPageIndex;
+    s8 base = mPageIndex;
     u16 offset = (u16)(base * 0x1e + idx);
-    if (offset < this->mCount) {
-        CItemData* obj = CItemBlock::getKindItem(this->mCategory, this->entries[offset].id);
+    if (offset < mCount) {
+        CItemData* obj = CItemBlock::getKindItem(mCategory, entries[offset].id);
         if (obj && obj->mBits) {
-            return this->entries[offset].id;
+            return entries[offset].id;
         }
     }
     return -1;
 }
 
-// Item sell price for the cell at page*0x1e+idx: 0 when the cell is out of
-// range or the referenced item object is invalid. Otherwise the item's base
-// price (GetItemBasePrice) scaled by kind type (0xB unchanged, 0xD half, else
-// tenth), then multiplied by 100 + the party's skill-0x93 bonus and rounded.
+// What the item brings when sold: a tenth of its price, half for books, the full price for category 11, plus the
+// bonus of skill 0x93 of the party. 0 for an empty cell.
 u32 CItemBoxGridFull::GetCellSellPrice(u16 idx) {
     u16 kind;
     cf::CActorParamStatusTable* counters;
-    u16 offset = this->mPageIndex * 0x1e + idx;
-    if (offset < this->mCount) {
-        CItemData* obj = CItemBlock::getKindItem(this->mCategory, this->entries[offset].id);
+    u16 offset = mPageIndex * 0x1e + idx;
+    if (offset < mCount) {
+        CItemData* obj = CItemBlock::getKindItem(mCategory, entries[offset].id);
         if (obj && obj->mBits) {
             kind = obj->mBits >> 20;
             LookupItemTypeTable(kind);
             u16 type = BdatGetItemType(kind);
             BdatGetItemId(kind);
-            u32 price = this->GetItemBasePrice(obj);
+            u32 price = GetItemBasePrice(obj);
 
             if (type == 0xB) {
                 // kind 0xB sells at the base price unchanged
@@ -526,10 +482,7 @@ u32 CItemBoxGridFull::GetCellSellPrice(u16 idx) {
     return 0;
 }
 
-// Item value: base price from GetShopItemValue, then scaled by the party's
-// equipment-skill bonus when a concrete item (not a bare kind) is passed.
-// The category is a conditional dereference: retail keeps `obj = item ?
-// item : 0` and re-tests item for the load, so both branches stay separate.
+// What the item is worth in an exchange, plus the bonus of skill 0x8F of the party.
 u32 CItemBoxGridFull::GetScaledItemValue(u16 id, CItemData* item, int reserved) {
     CItemData* obj = item ? item : 0;
     u16 cat;
@@ -565,11 +518,11 @@ u32 CItemBoxGridFull::GetScaledItemValue(u16 id, CItemData* item, int reserved) 
 
 // Lookup entry, check category; return word >> 20 or 0.
 u16 CItemBoxGridFull::GetCellKind(u16 idx) {
-    s8 base = this->mPageIndex;
+    s8 base = mPageIndex;
     u16 offset = (u16)(base * 0x1e + idx);
-    if (offset < this->mCount) {
-        s16 val = this->entries[offset].id;
-        CItemData* obj = CItemBlock::getKindItem(this->mCategory, val);
+    if (offset < mCount) {
+        s16 val = entries[offset].id;
+        CItemData* obj = CItemBlock::getKindItem(mCategory, val);
         if (obj) {
             u32 w = obj->mBits;
             if (w) return w >> 20;
@@ -580,11 +533,11 @@ u16 CItemBoxGridFull::GetCellKind(u16 idx) {
 
 // Lookup entry, check category; return obj ptr or 0.
 CItemData* CItemBoxGridFull::GetCellItemPtr(u16 idx) {
-    s8 base = this->mPageIndex;
+    s8 base = mPageIndex;
     u16 offset = (u16)(base * 0x1e + idx);
-    if (offset < this->mCount) {
-        s16 val = this->entries[offset].id;
-        CItemData* obj = CItemBlock::getKindItem(this->mCategory, val);
+    if (offset < mCount) {
+        s16 val = entries[offset].id;
+        CItemData* obj = CItemBlock::getKindItem(mCategory, val);
         if (obj && obj->mBits) {
             return obj;
         }
@@ -592,34 +545,25 @@ CItemData* CItemBoxGridFull::GetCellItemPtr(u16 idx) {
     return 0;
 }
 
-// Check item entry validity based on category. Categories 4-8 and 2 share
-// the equipment-slot scan (slot count via vt+0x30, free-slot probe via
-// vt+0x40, equipped-state fetch via vt+0x2C); category 3 collapses the cell's
-// state byte to a boolean. -O4,s merges the r29-r31 saves into
-// retail's stmw prologue; every failure path reaches the shared return 0.
+// What the cell shows on its icon: a count, -1 worn or set, -2 all crystal slots full, -3 a free crystal slot, 0
+// nothing.
 s8 CItemBoxGridFull::CheckCellState(u16 idx) {
-    s8 base = this->mPageIndex;
+    s8 base = mPageIndex;
     u16 offset = (u16)(base * 0x1e + idx);
-    if (offset < this->mCount) {
-        CItemBoxGridEntry* entry = &this->entries[offset];
-        CItemData* obj = CItemBlock::getKindItem(this->mCategory, entry->id);
+    if (offset < mCount) {
+        CItemBoxGridEntry* entry = &entries[offset];
+        CItemData* obj = CItemBlock::getKindItem(mCategory, entry->id);
         if (obj && obj->mBits) {
-            // Category dispatch: the equipment scan is shared by cats 2 and 4-8;
-            // cats 9 and default share the plain-fail value.
-            switch (this->mCategory) {
+            switch (mCategory) {
             case CItemBoxGridFull::ITEM_BOX_CATEGORY_WEAPON:
             case CItemBoxGridFull::ITEM_BOX_CATEGORY_HEAD:
             case CItemBoxGridFull::ITEM_BOX_CATEGORY_BODY:
             case CItemBoxGridFull::ITEM_BOX_CATEGORY_ARM:
             case CItemBoxGridFull::ITEM_BOX_CATEGORY_WAIST:
             case CItemBoxGridFull::ITEM_BOX_CATEGORY_LEGG:
-                // Equipment categories: count slots; if none are visible report the
-                // cell state flag, otherwise scan for empty-but-equipped slots.
                 {
                     u8 n = (u8)obj->getImpl()->getSlotNum(obj);
                     if (n != 0) {
-                        // Scan slots for ones that are free (-1) but whose equipped
-                        // state object reports the equipped flag.
                         for (u8 j = 0; j < n; j++) {
                             if ((s16)obj->getImpl()->getSlotGemId(obj, j) == -1) {
                                 CItemRec* res =
@@ -650,11 +594,11 @@ s8 CItemBoxGridFull::CheckCellState(u16 idx) {
 
 // Lookup entry, check category; return flag byte 2 (equip kind) or 0.
 u8 CItemBoxGridFull::GetCellEquipped(u16 idx) {
-    s8 base = this->mPageIndex;
+    s8 base = mPageIndex;
     u16 offset = (u16)(base * 0x1e + idx);
-    if (offset < this->mCount) {
-        CItemBoxGridEntry* entry = &this->entries[offset];
-        CItemData* obj = CItemBlock::getKindItem(this->mCategory, entry->id);
+    if (offset < mCount) {
+        CItemBoxGridEntry* entry = &entries[offset];
+        CItemData* obj = CItemBlock::getKindItem(mCategory, entry->id);
         if (obj && obj->mBits) {
             return entry->mEquipped;
         }
@@ -664,11 +608,11 @@ u8 CItemBoxGridFull::GetCellEquipped(u16 idx) {
 
 // Lookup entry, check category; return flag byte 4 or 0.
 int CItemBoxGridFull::GetCellQuest(u16 idx) {
-    s8 base = this->mPageIndex;
+    s8 base = mPageIndex;
     u16 offset = (u16)(base * 0x1e + idx);
-    if (offset < this->mCount) {
-        CItemBoxGridEntry* entry = &this->entries[offset];
-        CItemData* obj = CItemBlock::getKindItem(this->mCategory, entry->id);
+    if (offset < mCount) {
+        CItemBoxGridEntry* entry = &entries[offset];
+        CItemData* obj = CItemBlock::getKindItem(mCategory, entry->id);
         if (obj && obj->mBits) {
             return entry->mQuest;
         }
@@ -678,11 +622,11 @@ int CItemBoxGridFull::GetCellQuest(u16 idx) {
 
 // Lookup entry, check category; return flag byte 5 or 0.
 int CItemBoxGridFull::GetCellVision(u16 idx) {
-    s8 base = this->mPageIndex;
+    s8 base = mPageIndex;
     u16 offset = (u16)(base * 0x1e + idx);
-    if (offset < this->mCount) {
-        CItemBoxGridEntry* entry = &this->entries[offset];
-        CItemData* obj = CItemBlock::getKindItem(this->mCategory, entry->id);
+    if (offset < mCount) {
+        CItemBoxGridEntry* entry = &entries[offset];
+        CItemData* obj = CItemBlock::getKindItem(mCategory, entry->id);
         if (obj && obj->mBits) {
             return entry->mVision;
         }
@@ -692,11 +636,11 @@ int CItemBoxGridFull::GetCellVision(u16 idx) {
 
 // Lookup entry, check category; return flag byte 3 or 0.
 int CItemBoxGridFull::GetCellKeep(u16 idx) {
-    s8 base = this->mPageIndex;
+    s8 base = mPageIndex;
     u16 offset = (u16)(base * 0x1e + idx);
-    if (offset < this->mCount) {
-        CItemBoxGridEntry* entry = &this->entries[offset];
-        CItemData* obj = CItemBlock::getKindItem(this->mCategory, entry->id);
+    if (offset < mCount) {
+        CItemBoxGridEntry* entry = &entries[offset];
+        CItemData* obj = CItemBlock::getKindItem(mCategory, entry->id);
         if (obj && obj->mBits) {
             return entry->mKeep;
         }
@@ -704,47 +648,44 @@ int CItemBoxGridFull::GetCellKeep(u16 idx) {
     return 0;
 }
 
-// Lookup a byte from a 10-byte-entry table indexed by (mPageIndex * 0x1e + idx).
-// Returns byte at offset 7 within the entry, or 0 if out of bounds.
 int CItemBoxGridFull::GetCellOverLimit(u16 idx) {
-    s32 tmp = this->mPageIndex * 0x1e + idx;
+    s32 tmp = mPageIndex * 0x1e + idx;
     u32 offset = (u32)(u16)tmp;
     if (offset < 0x400) {
-        return this->entries[offset].mOverLimit;
+        return entries[offset].mOverLimit;
     }
     return 0;
 }
 
 bool CItemBoxGridFull::IsCellMarked(u16 idx) {
-    s32 tmp = this->mPageIndex * 0x1e + idx;
+    s32 tmp = mPageIndex * 0x1e + idx;
     u32 offset = (u32)(u16)tmp;
     if (offset < 0x400) {
-        return this->entries[offset].mMarked;
+        return entries[offset].mMarked;
     }
     return 0;
 }
 
-
-// Toggle an entry's flag based on category cap.
+// Marks a cell or takes its mark off, up to the number GetCategoryCap() allows.
 void CItemBoxGridFull::ToggleCellMark(u16 idx) {
-    u16 offset = (u16)(this->mPageIndex * 0x1e + idx);
+    u16 offset = (u16)(mPageIndex * 0x1e + idx);
     if (offset >= 0x400) return;
     u8 cap;
-    CItemBoxGridEntry* entry = &this->entries[offset];
+    CItemBoxGridEntry* entry = &entries[offset];
     if (entry->mMarked == 0) {
-        cap = (u8)this->GetCategoryCap();
-        if (this->CountMarkedCells() >= cap) return;
+        cap = (u8)GetCategoryCap();
+        if (CountMarkedCells() >= cap) return;
     }
     entry->mMarked ^= 1;
 }
 
-// Count entries with non-zero byte at offset 8 in a 10-byte stride array.
+// Number of marked cells.
 u8 CItemBoxGridFull::CountMarkedCells() {
-    u16 count = this->mCount;
+    u16 count = mCount;
     u16 result = 0;
     u16 i;
     for (i = 0; i < count; i++) {
-        CItemBoxGridEntry* entry = &this->entries[i];
+        CItemBoxGridEntry* entry = &entries[i];
         if (entry->mMarked != 0) {
             result++;
         }
@@ -752,9 +693,9 @@ u8 CItemBoxGridFull::CountMarkedCells() {
     return (u8)result;
 }
 
-// Return a duration/stride value based on the category byte at offset 0x2802.
+// How many cells of the category can be marked at once.
 u8 CItemBoxGridFull::GetCategoryCap() {
-    int cat = this->mCategory;
+    int cat = mCategory;
     switch (cat) {
     case 2:
     case 4:
@@ -779,20 +720,17 @@ u8 CItemBoxGridFull::GetPageRows() {
 // Iterate entries and init item instances.
 void CItemBoxGridFull::InitGridItems() {
     u16 i;
-    for (i = 0; i < this->mCount; i++) {
-        CItemBoxGridEntry* entry = &this->entries[i];
+    for (i = 0; i < mCount; i++) {
+        CItemBoxGridEntry* entry = &entries[i];
         if (entry->mMarked != 0) continue;
-        CItemData* obj = CItemBlock::getKindItem(this->mCategory, entry->id);
+        CItemData* obj = CItemBlock::getKindItem(mCategory, entry->id);
         if (!obj || !obj->mBits) continue;
         CItemImpl* inst = obj->getImpl();
         inst->clear(obj);
     }
 }
 
-// Format the item name of the cell at page*0x1e+idx into the buffer at
-// +0x2805 and return it (0 when the cell is empty/invalid). -O4,s
-// merges the r29-r31 saves into retail's stmw prologue; both guards fall
-// through to the single return 0 before the epilogue.
+// Name of the item, for crystals with the rank behind it. 0 for an empty cell.
 char* CItemBoxGridFull::FormatCellName(u32 idx) {
     s8 base = mPageIndex;
     u16 offset = (u16)(base * 0x1e + idx);
@@ -820,11 +758,7 @@ char* CItemBoxGridFull::FormatCellName(u32 idx) {
     return 0;
 }
 
-// Format the name of the item at page*0x1e+idx into the buffer at +0x2825
-// and return it (0 when the cell is empty/invalid). The category-3 path
-// post-processes the name string in place: `$1`/`$2` tags are replaced with
-// per-rank slot text (the 7-entry percent_* key table is copied to
-// the stack and indexed by the item's vtable+0x08 byte).
+// Description of the item; for crystals the skill text with its tags $1 and $2 filled in. 0 for an empty cell.
 char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
     u16 offset = (u16)(mPageIndex * 0x1e + idx);
     if (offset < mCount) {
@@ -903,9 +837,6 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
                     }
                 }
             } else {
-                // itemBoxGrid_shopItemTypeTable/0C are single pointer variables (not arrays):
-                // retail loads 0C first, then overrides with 08 when the category is
-                // in range or exactly 2.
                 BdatHeader* table = itemBoxGrid_shopSkillTable;
                 if ((((u32)mCategory + 0xFC) & 0xFF) <= 5 ||
                     mCategory == CItemBoxGridFull::ITEM_BOX_CATEGORY_WEAPON) table = itemBoxGrid_shopItemTypeTable;
@@ -919,53 +850,49 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
     return NULL;
 }
 
-// Forward declarations for sort helpers defined later in this file.
-
-// Re-sort the grid after its contents changed: sort by the category's base
-// key, then apply the sequence its sort setting v (CItemBlock::getFlag120EC)
-// selects. Categories 2 and 3, the five armor slots (4-8) and 9-13 each have
-// their own table; 0 and 1 have none.
+// Sorts by the category's base order, then by the order picked in the sort menu. The sorts keep equal cells in place,
+// so the last one counts most.
 void CItemBoxGridFull::ResortGridEntries() {
-    this->SortGridEntries(this->mCategory);
-    u8 v = (u8)CItemBlock::getFlag120EC(this->mCategory);
-    switch (this->mCategory) {
+    SortGridEntries(mCategory);
+    u8 v = (u8)CItemBlock::getFlag120EC(mCategory);
+    switch (mCategory) {
     case CItemBoxGridFull::ITEM_BOX_CATEGORY_WEAPON:
-        this->SortByItemU16();
+        SortByItemU16();
         switch (v) {
         case 1:
-            this->SortByEquipAsc();
-            this->SortByItemVf30();
-            this->SortGridByValue();
-            this->SortGridBySlotStatus();
+            SortByEquipAsc();
+            SortByItemVf30();
+            SortGridByValue();
+            SortGridBySlotStatus();
             break;
         case 2:
-            this->SortByEquipAsc();
-            this->SortByItemVf30();
-            this->SortGridByValue();
-            this->SortGridByAttLev();
-            this->SortGridBySlotStatus();
+            SortByEquipAsc();
+            SortByItemVf30();
+            SortGridByValue();
+            SortGridByAttLev();
+            SortGridBySlotStatus();
             break;
         case 3:
-            this->SortByEquipAsc();
-            this->SortByItemVf30();
-            this->SortGridByValue();
-            this->SortGridByGrdRate();
-            this->SortGridBySlotStatus();
+            SortByEquipAsc();
+            SortByItemVf30();
+            SortGridByValue();
+            SortGridByGrdRate();
+            SortGridBySlotStatus();
             break;
         case 4:
-            this->SortGridByValue();
-            this->SortByItemVf30();
-            this->SortByEquipDesc();
-            this->SortGridBySlotStatus();
+            SortGridByValue();
+            SortByItemVf30();
+            SortByEquipDesc();
+            SortGridBySlotStatus();
             break;
         case 5:
-            this->SortGridByValue();
-            this->SortByItemVf30();
-            this->SortByEquipAsc();
-            this->SortGridBySlotStatus();
+            SortGridByValue();
+            SortByItemVf30();
+            SortByEquipAsc();
+            SortGridBySlotStatus();
             break;
         case 6:
-            this->SortByPriceDesc();
+            SortByPriceDesc();
             break;
         }
         break;
@@ -974,257 +901,254 @@ void CItemBoxGridFull::ResortGridEntries() {
     case CItemBoxGridFull::ITEM_BOX_CATEGORY_ARM:
     case CItemBoxGridFull::ITEM_BOX_CATEGORY_WAIST:
     case CItemBoxGridFull::ITEM_BOX_CATEGORY_LEGG:
-        this->SortByItemU16();
+        SortByItemU16();
         switch (v) {
         case 1:
-            this->GroupByCapKey(1);
-            this->GroupByCapKey(2);
-            this->GroupByCapKey(3);
-            this->SortByEquipAsc();
-            this->SortByItemVf30();
-            this->SortByCapKeyAsc();
+            GroupByCapKey(1);
+            GroupByCapKey(2);
+            GroupByCapKey(3);
+            SortByEquipAsc();
+            SortByItemVf30();
+            SortByCapKeyAsc();
             break;
         case 2:
-            this->GroupByCapKey(1);
-            this->GroupByCapKey(2);
-            this->GroupByCapKey(3);
-            this->SortByEquipAsc();
-            this->SortByItemVf30();
-            this->SortByCapKey2Asc();
+            GroupByCapKey(1);
+            GroupByCapKey(2);
+            GroupByCapKey(3);
+            SortByEquipAsc();
+            SortByItemVf30();
+            SortByCapKey2Asc();
             break;
         case 3:
-            this->SortByEquipAsc();
-            this->SortByItemVf30();
-            this->SortByCapKeyAsc();
-            this->GroupByCapKey(3);
-            this->GroupByCapKey(2);
-            this->GroupByCapKey(1);
+            SortByEquipAsc();
+            SortByItemVf30();
+            SortByCapKeyAsc();
+            GroupByCapKey(3);
+            GroupByCapKey(2);
+            GroupByCapKey(1);
             break;
         case 4:
-            this->SortByEquipAsc();
-            this->SortByItemVf30();
-            this->SortByCapKeyAsc();
-            this->GroupByCapKey(3);
-            this->GroupByCapKey(1);
-            this->GroupByCapKey(2);
+            SortByEquipAsc();
+            SortByItemVf30();
+            SortByCapKeyAsc();
+            GroupByCapKey(3);
+            GroupByCapKey(1);
+            GroupByCapKey(2);
             break;
         case 5:
-            this->SortByEquipAsc();
-            this->SortByItemVf30();
-            this->SortByCapKeyAsc();
-            this->GroupByCapKey(2);
-            this->GroupByCapKey(1);
-            this->GroupByCapKey(3);
+            SortByEquipAsc();
+            SortByItemVf30();
+            SortByCapKeyAsc();
+            GroupByCapKey(2);
+            GroupByCapKey(1);
+            GroupByCapKey(3);
             break;
         case 6:
-            this->GroupByCapKey(1);
-            this->GroupByCapKey(2);
-            this->GroupByCapKey(3);
-            this->SortByCapKeyAsc();
-            this->SortByEquipAsc();
-            this->SortByItemVf30();
-            this->SortByCapKeyDesc();
+            GroupByCapKey(1);
+            GroupByCapKey(2);
+            GroupByCapKey(3);
+            SortByCapKeyAsc();
+            SortByEquipAsc();
+            SortByItemVf30();
+            SortByCapKeyDesc();
             break;
         case 7:
-            this->GroupByCapKey(1);
-            this->GroupByCapKey(2);
-            this->GroupByCapKey(3);
-            this->SortByCapKeyAsc();
-            this->SortByItemVf30();
-            this->SortByEquipDesc();
+            GroupByCapKey(1);
+            GroupByCapKey(2);
+            GroupByCapKey(3);
+            SortByCapKeyAsc();
+            SortByItemVf30();
+            SortByEquipDesc();
             break;
         case 8:
-            this->GroupByCapKey(1);
-            this->GroupByCapKey(2);
-            this->GroupByCapKey(3);
-            this->SortByCapKeyAsc();
-            this->SortByItemVf30();
-            this->SortByEquipAsc();
+            GroupByCapKey(1);
+            GroupByCapKey(2);
+            GroupByCapKey(3);
+            SortByCapKeyAsc();
+            SortByItemVf30();
+            SortByEquipAsc();
             break;
         case 9:
-            this->SortByPriceDesc();
+            SortByPriceDesc();
             break;
         }
         break;
     case CItemBoxGridFull::ITEM_BOX_CATEGORY_CRYSTAL:
         switch (v) {
         case 0:
-            this->SortByItemU16();
+            SortByItemU16();
             break;
         case 1:
-            this->SortByItemVf90();
-            this->SortGridEntries(this->mCategory);
-            this->SortByItemVf08();
+            SortByItemVf90();
+            SortGridEntries(mCategory);
+            SortByItemVf08();
             break;
         case 2:
-            this->SortGridEntries(this->mCategory);
-            this->SortByItemVf90();
-            this->SortByItemVf08();
-            this->GroupBySlotAlt(2);
-            this->GroupBySlotAlt(0);
-            this->GroupBySlotAlt(1);
+            SortGridEntries(mCategory);
+            SortByItemVf90();
+            SortByItemVf08();
+            GroupBySlotAlt(2);
+            GroupBySlotAlt(0);
+            GroupBySlotAlt(1);
             break;
         case 3:
-            this->SortGridEntries(this->mCategory);
-            this->SortByItemVf90();
-            this->SortByItemVf08();
-            this->GroupBySlotAlt(1);
-            this->GroupBySlotAlt(0);
-            this->GroupBySlotAlt(2);
+            SortGridEntries(mCategory);
+            SortByItemVf90();
+            SortByItemVf08();
+            GroupBySlotAlt(1);
+            GroupBySlotAlt(0);
+            GroupBySlotAlt(2);
             break;
         case 4:
-            this->SortGridEntries(this->mCategory);
-            this->SortByItemVf90();
-            this->SortByItemVf08();
-            this->GroupBySlotAlt(2);
-            this->GroupBySlotAlt(1);
-            this->GroupBySlotAlt(0);
+            SortGridEntries(mCategory);
+            SortByItemVf90();
+            SortByItemVf08();
+            GroupBySlotAlt(2);
+            GroupBySlotAlt(1);
+            GroupBySlotAlt(0);
             break;
         case 5:
-            this->GroupBySlotAlt(2);
-            this->GroupBySlotAlt(1);
-            this->GroupBySlotAlt(0);
-            this->SortByItemVf90();
-            this->SortByItemVf08();
-            this->SortGridEntries(this->mCategory);
-            this->GroupBySlotStat(1);
+            GroupBySlotAlt(2);
+            GroupBySlotAlt(1);
+            GroupBySlotAlt(0);
+            SortByItemVf90();
+            SortByItemVf08();
+            SortGridEntries(mCategory);
+            GroupBySlotStat(1);
             break;
         case 6:
-            this->GroupBySlotAlt(2);
-            this->GroupBySlotAlt(1);
-            this->GroupBySlotAlt(0);
-            this->SortByItemVf90();
-            this->SortByItemVf08();
-            this->SortGridEntries(this->mCategory);
-            this->GroupBySlotStat(2);
+            GroupBySlotAlt(2);
+            GroupBySlotAlt(1);
+            GroupBySlotAlt(0);
+            SortByItemVf90();
+            SortByItemVf08();
+            SortGridEntries(mCategory);
+            GroupBySlotStat(2);
             break;
         case 7:
-            this->GroupBySlotAlt(2);
-            this->GroupBySlotAlt(1);
-            this->GroupBySlotAlt(0);
-            this->SortByItemVf90();
-            this->SortByItemVf08();
-            this->SortGridEntries(this->mCategory);
-            this->GroupBySlotStat(3);
+            GroupBySlotAlt(2);
+            GroupBySlotAlt(1);
+            GroupBySlotAlt(0);
+            SortByItemVf90();
+            SortByItemVf08();
+            SortGridEntries(mCategory);
+            GroupBySlotStat(3);
             break;
         case 8:
-            this->GroupBySlotAlt(2);
-            this->GroupBySlotAlt(1);
-            this->GroupBySlotAlt(0);
-            this->SortByItemVf90();
-            this->SortByItemVf08();
-            this->SortGridEntries(this->mCategory);
-            this->GroupBySlotStat(4);
+            GroupBySlotAlt(2);
+            GroupBySlotAlt(1);
+            GroupBySlotAlt(0);
+            SortByItemVf90();
+            SortByItemVf08();
+            SortGridEntries(mCategory);
+            GroupBySlotStat(4);
             break;
         case 9:
-            this->GroupBySlotAlt(2);
-            this->GroupBySlotAlt(1);
-            this->GroupBySlotAlt(0);
-            this->SortByItemVf90();
-            this->SortByItemVf08();
-            this->SortGridEntries(this->mCategory);
-            this->GroupBySlotStat(5);
+            GroupBySlotAlt(2);
+            GroupBySlotAlt(1);
+            GroupBySlotAlt(0);
+            SortByItemVf90();
+            SortByItemVf08();
+            SortGridEntries(mCategory);
+            GroupBySlotStat(5);
             break;
         case 10:
-            this->GroupBySlotAlt(2);
-            this->GroupBySlotAlt(1);
-            this->GroupBySlotAlt(0);
-            this->SortByItemVf90();
-            this->SortByItemVf08();
-            this->SortGridEntries(this->mCategory);
-            this->GroupBySlotStat(6);
+            GroupBySlotAlt(2);
+            GroupBySlotAlt(1);
+            GroupBySlotAlt(0);
+            SortByItemVf90();
+            SortByItemVf08();
+            SortGridEntries(mCategory);
+            GroupBySlotStat(6);
             break;
         case 11:
-            this->SortByPriceDesc();
+            SortByPriceDesc();
             break;
         }
         break;
     case CItemBoxGridFull::ITEM_BOX_CATEGORY_9:
         switch (v) {
         case 0:
-            this->SortByItemU16();
+            SortByItemU16();
             break;
         case 1:
-            this->SortByItemVf08();
+            SortByItemVf08();
             break;
         case 2:
-            this->SortByItemVf08();
-            this->SortGridEntries(this->mCategory);
+            SortByItemVf08();
+            SortGridEntries(mCategory);
             break;
         case 3:
-            this->SortByItemU16();
-            this->SortByPriceDesc();
+            SortByItemU16();
+            SortByPriceDesc();
             break;
         }
         break;
     case CItemBoxGridFull::ITEM_BOX_CATEGORY_10:
-        this->SortByItemU16();
+        SortByItemU16();
         switch (v) {
         case 1:
-            this->SortByKindNameD();
+            SortByKindNameD();
             break;
         case 2:
-            this->SortByItemByte6();
+            SortByItemByte6();
             break;
         case 3:
-            this->SortByCellFlags();
+            SortByCellFlags();
             break;
         case 4:
-            this->SortByPriceDesc();
+            SortByPriceDesc();
             break;
         }
         break;
     case CItemBoxGridFull::ITEM_BOX_CATEGORY_11:
-        this->SortByItemU16();
+        SortByItemU16();
         switch (v) {
         case 1:
-            this->SortByItemByte6();
+            SortByItemByte6();
             break;
         case 2:
-            this->SortByCellFlags();
+            SortByCellFlags();
             break;
         case 3:
-            this->SortByPriceDesc();
+            SortByPriceDesc();
             break;
         }
         break;
     case CItemBoxGridFull::ITEM_BOX_CATEGORY_12:
         if (v == 0) {
-            this->SortByItemU16();
+            SortByItemU16();
         }
         break;
     case CItemBoxGridFull::ITEM_BOX_CATEGORY_ARTS:
         switch (v) {
         case 0:
-            this->SortByItemU16();
+            SortByItemU16();
             break;
         case 1:
-            this->GroupByKindName(3);
-            this->GroupByKindName(2);
-            this->GroupByKindName(1);
-            this->SortGridByMsgKeyDesc();
-            this->SortByArtsBookDesc();
+            GroupByKindName(3);
+            GroupByKindName(2);
+            GroupByKindName(1);
+            SortGridByMsgKeyDesc();
+            SortByArtsBookDesc();
             break;
         case 2:
-            this->GroupByKindName(3);
-            this->GroupByKindName(2);
-            this->GroupByKindName(1);
-            this->SortGridByMsgKeyDesc();
-            this->SortByArtsBookAsc();
+            GroupByKindName(3);
+            GroupByKindName(2);
+            GroupByKindName(1);
+            SortGridByMsgKeyDesc();
+            SortByArtsBookAsc();
             break;
         case 3:
-            this->SortByItemU16();
-            this->SortByPriceDesc();
+            SortByItemU16();
+            SortByPriceDesc();
             break;
         }
         break;
     }
 }
 
-// Clear inactive entries (flag byte 8 set) and compact the grid: bubble
-// passes swap every still-empty (-1 id) cell toward the front. Afterwards,
-// when the entry count changed, recompute the row count (entries per row /
-// rounded up) and reset the page index.
+// Moves empty cells to the end, then counts the pages again.
 void CItemBoxGridFull::CompactGridEntries() {
     u16 i;
     u16 count = mCount;
@@ -1247,36 +1171,27 @@ void CItemBoxGridFull::CompactGridEntries() {
         }
         if (swapped == 0) break;
     }
-    if (count != this->mCount) {
+    if (count != mCount) {
         // Row count = entries/row rounded up; page index resets.
-        u32 cnt = this->mCount;
+        u32 cnt = mCount;
         float fdiv = (float)cnt / 30.0f;
         int rows = (int)fdiv;
         float frac = fdiv - (float)rows;
         if (0.0f != frac) rows++;
-        this->mPageCount = (u8)rows;
-        if (!(u8)rows) this->mPageCount = 1;
-        this->mPageIndex = 0;
+        mPageCount = (u8)rows;
+        if (!(u8)rows) mPageCount = 1;
+        mPageIndex = 0;
     }
 }
 
-
-
-// name-guess: price factor of a crystal's rank. Inline: the table stands once in the
-// file, at this place in .rodata, for all its uses.
+// name-guess: price factor of a crystal's rank.
 inline float getCrystalRankRate(u8 rank) {
     float rates[7] = {0.0f, 1.0f, 1.2f, 1.5f, 1.8f, 2.0f, 2.5f};
     return rates[rank];
 }
 
-// Base price of an item, scaled by its kind type:
-// - type 3: price row keyed by the +0x54 slot value, scaled by the
-//   rank rate indexed by the +0x08 slot value.
-// - type 9: per-slot price rows are accumulated over up to 4 slots (each
-//   scaled by a fresh copy of the table row), then the sum is scaled by
-//   0x67F38; the common tail applies an extra x10.
-// - types 2..8: price row scaled by 0x67F78 + 0x67F7C per slot count.
-// - anything else: plain price row lookup.
+// Price of an item: crystals by skill and rank, category 9 by a quarter of each of its four skills, weapons and
+// armour with a fifth more for every crystal slot.
 u32 CItemBoxGridFull::GetItemBasePrice(CItemData* item) {
     u16 kind = item->getId();
     u16 type = item->getKind();
@@ -1314,12 +1229,7 @@ u32 CItemBoxGridFull::GetItemBasePrice(CItemData* item) {
     return result * 10;
 }
 
-// Item value used for shop buy/sell comparisons. Kind/type split mirrors
-// GetItemBasePrice: type 3 prices off the +0x54 slot row scaled by the
-// rank rate indexed by the +0x08 slot (or, for bare kinds, the
-// name-table lookups); type 9 values at 0; types 2-8 price off the row
-// scaled by 0x67F78 + 0x67F7C per slot; everything else is the plain row.
-// Result is always x10.
+// The same price for the shop and the exchange. Crystals can be given by item number alone, category 9 is worth 0.
 s32 CItemBoxGridFull::GetShopItemValue(u16 id, CItemData* item) {
     CItemData* obj = item ? item : 0;
     u16 kind;
@@ -1358,17 +1268,16 @@ s32 CItemBoxGridFull::GetShopItemValue(u16 id, CItemData* item) {
 // A pass that performs no swap ends the sort early (i only advances on swap).
 void CItemBoxGridFull::SortGridEntries(u32 mode) {
     u32 i;
-    for (i = 0; (u16)i < this->mCount - 1; i++) {
+    for (i = 0; (u16)i < mCount - 1; i++) {
         int swapped = 0;
         u16 j;
-        for (j = 0; (u16)j < this->mCount - 1 - (u16)i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[j];
-            CItemBoxGridEntry* e2 = &this->entries[j + 1];
+        for (j = 0; (u16)j < mCount - 1 - (u16)i; j++) {
+            CItemBoxGridEntry* e1 = &entries[j];
+            CItemBoxGridEntry* e2 = &entries[j + 1];
             u16 kind2;
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
             if (mode == 3) {
-                // Compare (u16) inst->vf54(item) keys; obj2's chain runs first.
                 u16 key2 = obj2->getImpl()->getSkillId(obj2);
                 u16 key1 = obj1->getImpl()->getSkillId(obj1);
                 if ((u16)key1 > (u16)key2) {
@@ -1378,7 +1287,6 @@ void CItemBoxGridFull::SortGridEntries(u32 mode) {
             } else if (mode == 9) {
                 u32 a = obj1->IsKind9State2();
                 u32 b = obj2->IsKind9State2();
-                // A non-zero vf80 result zeroes that side's key.
                 if ((u16)obj1->getImpl()->isCylinder(obj1) != 0) a = 0;
                 if ((u16)obj2->getImpl()->isCylinder(obj2) != 0) b = 0;
                 if (a != 0 || b != 0) {
@@ -1415,14 +1323,14 @@ void CItemBoxGridFull::SortGridEntries(u32 mode) {
 // item lookups (CItemBlock::getKindItem) gate the swap.
 void CItemBoxGridFull::SortByItemU16() {
     u16 i;
-    for (i = 0; i < this->mCount - 1; i++) {
+    for (i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         u16 j;
-        for (j = 0; j < this->mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[j];
-            CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
+        for (j = 0; j < mCount - 1 - i; j++) {
+            CItemBoxGridEntry* e1 = &entries[j];
+            CItemBoxGridEntry* e2 = &entries[j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
             if (obj1->mAge <= obj2->mAge) continue;
             CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
@@ -1431,22 +1339,19 @@ void CItemBoxGridFull::SortByItemU16() {
     }
 }
 
-// Bubble-sort grid entries by item price (GetItemBasePrice). The value calls
-// evaluate item j+1 before item j (locals force the call order), matching
-// retail's sequence; the 3-slot temp shuffle is the same shape as
-// SortByItemU16. Swap when the first item's price is strictly lower.
+// Highest price first.
 void CItemBoxGridFull::SortByPriceDesc() {
     u16 i;
-    for (i = 0; i < this->mCount - 1; i++) {
+    for (i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         u16 j;
-        for (j = 0; j < this->mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[j];
-            CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
-            u32 v2 = this->GetItemBasePrice(obj2);
-            u32 v1 = this->GetItemBasePrice(obj1);
+        for (j = 0; j < mCount - 1 - i; j++) {
+            CItemBoxGridEntry* e1 = &entries[j];
+            CItemBoxGridEntry* e2 = &entries[j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
+            u32 v2 = GetItemBasePrice(obj2);
+            u32 v1 = GetItemBasePrice(obj1);
             if (v1 >= v2) continue;
             CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
@@ -1455,21 +1360,17 @@ void CItemBoxGridFull::SortByPriceDesc() {
     }
 }
 
-// Bubble-sort grid entries by kind-name sort key: each item's kind
-// (word>>20) is mapped through BdatGetItemId to a short id, which is
-// looked up in the message table (::cf::CfBdat::spItmCollectListFileData) with the "name" key
-// string; swap when the byte keys differ (descending). Same 3-slot temp
-// shuffle shape as SortByItemU16.
+// Lowest type first.
 void CItemBoxGridFull::SortByKindNameD() {
     u16 i;
-    for (i = 0; i < this->mCount - 1; i++) {
+    for (i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         u16 j;
-        for (j = 0; j < this->mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[j];
-            CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
+        for (j = 0; j < mCount - 1 - i; j++) {
+            CItemBoxGridEntry* e1 = &entries[j];
+            CItemBoxGridEntry* e2 = &entries[j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
             u32 w1 = obj1->mBits;
             u16 k1 = BdatGetItemId(w1 >> 20);
             u32 w2 = obj2->mBits;
@@ -1484,18 +1385,17 @@ void CItemBoxGridFull::SortByKindNameD() {
     }
 }
 
-// Bubble-sort grid entries descending by the item object's +6 byte (swap when
-// the first is strictly smaller). Same temp-shuffle shape as SortByItemU16.
+// Sorts by the byte at +6 of the item, highest first.
 void CItemBoxGridFull::SortByItemByte6() {
     u16 i;
-    for (i = 0; i < this->mCount - 1; i++) {
+    for (i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         u16 j;
-        for (j = 0; j < this->mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[j];
-            CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
+        for (j = 0; j < mCount - 1 - i; j++) {
+            CItemBoxGridEntry* e1 = &entries[j];
+            CItemBoxGridEntry* e2 = &entries[j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
             if (obj1->mNum >= obj2->mNum) continue;
             CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
@@ -1504,19 +1404,16 @@ void CItemBoxGridFull::SortByItemByte6() {
     }
 }
 
-// Two-pass bubble sort: pass 1 orders entries ascending by flag byte 5
-// (mVision), pass 2 by flag byte 4 (mQuest). Each pass swaps adjacent
-// pairs while the earlier entry's byte is strictly smaller, stopping early
-// when a pass makes no swap.
+// Items for a vision first; then the ones for a quest before all others.
 void CItemBoxGridFull::SortByCellFlags() {
     u32 i;
-    for (i = 0; (u16)i < this->mCount - 1; i++) {
+    for (i = 0; (u16)i < mCount - 1; i++) {
         u32 i16 = (u16)i;
         int swapped = 0;
         u32 j;
-        for (j = 0; (u16)j < this->mCount - 1 - (s32)i16; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[(u16)j];
-            CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
+        for (j = 0; (u16)j < mCount - 1 - (s32)i16; j++) {
+            CItemBoxGridEntry* e1 = &entries[(u16)j];
+            CItemBoxGridEntry* e2 = &entries[(u16)j + 1];
             if ((u32)e1->mVision < (u32)e2->mVision) {
                 CItemBoxGridEntry::Swap(*e1, *e2);
                 swapped = 1;
@@ -1524,13 +1421,13 @@ void CItemBoxGridFull::SortByCellFlags() {
         }
         if (!swapped) break;
     }
-    for (u32 i = 0; (u16)i < this->mCount - 1; i++) {
+    for (u32 i = 0; (u16)i < mCount - 1; i++) {
         u32 i16 = (u16)i;
         int swapped = 0;
         u32 j;
-        for (j = 0; (u16)j < this->mCount - 1 - (s32)i16; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[(u16)j];
-            CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
+        for (j = 0; (u16)j < mCount - 1 - (s32)i16; j++) {
+            CItemBoxGridEntry* e1 = &entries[(u16)j];
+            CItemBoxGridEntry* e2 = &entries[(u16)j + 1];
             if ((u32)e1->mQuest < (u32)e2->mQuest) {
                 CItemBoxGridEntry::Swap(*e1, *e2);
                 swapped = 1;
@@ -1540,19 +1437,17 @@ void CItemBoxGridFull::SortByCellFlags() {
     }
 }
 
-// Bubble sort entries descending by byte at offset 6. Three 12-byte-strided
-// stack scratch buffers reproduce retail's sp+8/0x14/0x20 copy shuffle.
-// -O4,s merges the r26-r31 saves into retail's stmw prologue.
+// Arts books that can be learned last.
 void CItemBoxGridFull::SortByArtsBookDesc() {
     /* grid base viewed as entries/mCount (see CItemBoxGridFull). */
     u32 i;
-    for (i = 0; (u16)i < this->mCount - 1; i++) {
+    for (i = 0; (u16)i < mCount - 1; i++) {
         int swapped = 0;
         u32 j;
-        for (j = 0; (u16)j < this->mCount - 1 - (u16)i; j++) {
+        for (j = 0; (u16)j < mCount - 1 - (u16)i; j++) {
             u16 jj = (u16)j;
-            CItemBoxGridEntry* e1 = &this->entries[jj];
-            CItemBoxGridEntry* e2 = &this->entries[jj + 1];
+            CItemBoxGridEntry* e1 = &entries[jj];
+            CItemBoxGridEntry* e2 = &entries[jj + 1];
             if (e1->mArtsBook > e2->mArtsBook) {
                 CItemBoxGridEntry::Swap(*e1, *e2);
                 swapped = 1;
@@ -1562,18 +1457,17 @@ void CItemBoxGridFull::SortByArtsBookDesc() {
     }
 }
 
-// Bubble sort entries ascending by byte at offset 6 (mirror of
-// SortByArtsBookDesc with the comparison inverted).
+// Arts books that can be learned first.
 void CItemBoxGridFull::SortByArtsBookAsc() {
     /* grid base viewed as entries/mCount (see CItemBoxGridFull). */
     u32 i;
-    for (i = 0; (u16)i < this->mCount - 1; i++) {
+    for (i = 0; (u16)i < mCount - 1; i++) {
         int swapped = 0;
         u32 j;
-        for (j = 0; (u16)j < this->mCount - 1 - (u16)i; j++) {
+        for (j = 0; (u16)j < mCount - 1 - (u16)i; j++) {
             u16 jj = (u16)j;
-            CItemBoxGridEntry* e1 = &this->entries[jj];
-            CItemBoxGridEntry* e2 = &this->entries[jj + 1];
+            CItemBoxGridEntry* e1 = &entries[jj];
+            CItemBoxGridEntry* e2 = &entries[jj + 1];
             if (e1->mArtsBook < e2->mArtsBook) {
                 CItemBoxGridEntry::Swap(*e1, *e2);
                 swapped = 1;
@@ -1583,21 +1477,19 @@ void CItemBoxGridFull::SortByArtsBookAsc() {
     }
 }
 
-// Bubble-sort grid entries ascending by the item instance's vtable+0x08
-// slot value (u16). v2 (item j+1) is evaluated before v1 to match retail's
-// call order; the 3-slot temp shuffle is the same shape as SortByItemU16.
+// Highest rank first.
 void CItemBoxGridFull::SortByItemVf08() {
     CItemData* obj2;
     u16 v2;
     u16 i;
-    for (i = 0; i < this->mCount - 1; i++) {
+    for (i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         u16 j;
-        for (j = 0; j < this->mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[j];
-            CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
+        for (j = 0; j < mCount - 1 - i; j++) {
+            CItemBoxGridEntry* e1 = &entries[j];
+            CItemBoxGridEntry* e2 = &entries[j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            obj2 = CItemBlock::getKindItem(mCategory, e2->id);
             v2 = obj2->getRank();
             u16 v1;
             v1 = obj1->getRank();
@@ -1609,21 +1501,17 @@ void CItemBoxGridFull::SortByItemVf08() {
     }
 }
 
-// Bubble-sort grid entries so items whose slot-status name lookup matches
-// `target` group at the front: an adjacent pair (j, j+1) is swapped when
-// entry j+1's key byte equals target but entry j's does not. Key = each
-// item's vtable+0x54 slot status, looked up in the message table
-// (::cf::CfBdat::spBtlSkillListFileData) with the "name" key at +0x217.
+// Crystals whose skill has this category first.
 void CItemBoxGridFull::GroupBySlotStat(u32 target) {
     u32 i;
-    for (i = 0; (u16)i < this->mCount - 1; i++) {
+    for (i = 0; (u16)i < mCount - 1; i++) {
         int swapped = 0;
         u32 j;
-        for (j = 0; (u16)j < this->mCount - 1 - (u16)i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[(u16)j];
-            CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
+        for (j = 0; (u16)j < mCount - 1 - (u16)i; j++) {
+            CItemBoxGridEntry* e1 = &entries[(u16)j];
+            CItemBoxGridEntry* e2 = &entries[(u16)j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
             u16 v1 = obj1->getImpl()->getSkillId(obj1);
             u16 v2 = obj2->getImpl()->getSkillId(obj2);
             u8 c1 = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", (u16)v1);
@@ -1639,19 +1527,17 @@ void CItemBoxGridFull::GroupBySlotStat(u32 target) {
     }
 }
 
-// Bubble-sort grid entries so items whose slot-status name lookup matches
-// `target` group at the front (same shape as GroupBySlotStat, key string at
-// +0x220).
+// Crystals that fit this kind of equipment first.
 void CItemBoxGridFull::GroupBySlotAlt(u32 target) {
     u32 i;
-    for (i = 0; (u16)i < this->mCount - 1; i++) {
+    for (i = 0; (u16)i < mCount - 1; i++) {
         int swapped = 0;
         u32 j;
-        for (j = 0; (u16)j < this->mCount - 1 - (u16)i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[(u16)j];
-            CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
+        for (j = 0; (u16)j < mCount - 1 - (u16)i; j++) {
+            CItemBoxGridEntry* e1 = &entries[(u16)j];
+            CItemBoxGridEntry* e2 = &entries[(u16)j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
             u16 v1 = obj1->getImpl()->getSkillId(obj1);
             u16 v2 = obj2->getImpl()->getSkillId(obj2);
             u8 c1 = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)v1);
@@ -1667,22 +1553,19 @@ void CItemBoxGridFull::GroupBySlotAlt(u32 target) {
     }
 }
 
-// Bubble sort grid entries ascending by item value (GetItemValueFloat), with
-// early exit when a pass makes no swaps. The 3-slot temp shuffle at a
-// 12-byte stride reproduces retail's sp+8/sp+0x14/sp+0x20 copy sequence;
-// v1 must survive the second value call, so it lives in saved f31.
+// Highest damage first.
 void CItemBoxGridFull::SortGridByValue() {
     u16 i;
-    for (i = 0; i < this->mCount - 1; i++) {
+    for (i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         u16 j;
-        for (j = 0; j < this->mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[j];
-            CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
-            float v1 = this->GetItemValueFloat(obj1);
-            float v2 = this->GetItemValueFloat(obj2);
+        for (j = 0; j < mCount - 1 - i; j++) {
+            CItemBoxGridEntry* e1 = &entries[j];
+            CItemBoxGridEntry* e2 = &entries[j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
+            float v1 = GetItemValueFloat(obj1);
+            float v2 = GetItemValueFloat(obj2);
             if (v1 < v2) {
                 char t3[9];
                 char t2[9];
@@ -1695,19 +1578,17 @@ void CItemBoxGridFull::SortGridByValue() {
     }
 }
 
-// Bubble-sort grid entries ascending by the item instance's vtable+0x30
-// slot value (u16). v2 is evaluated first, matching retail's call order;
-// same 3-slot temp shuffle shape as SortByItemU16.
+// Most crystal slots first.
 void CItemBoxGridFull::SortByItemVf30() {
     u16 i;
-    for (i = 0; i < this->mCount - 1; i++) {
+    for (i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         u16 j;
-        for (j = 0; j < this->mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[j];
-            CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
+        for (j = 0; j < mCount - 1 - i; j++) {
+            CItemBoxGridEntry* e1 = &entries[j];
+            CItemBoxGridEntry* e2 = &entries[j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
             u16 v2 = obj2->getImpl()->getSlotNum(obj2);
             u16 v1 = obj1->getImpl()->getSlotNum(obj1);
             if (v1 >= v2) continue;
@@ -1718,21 +1599,19 @@ void CItemBoxGridFull::SortByItemVf30() {
     }
 }
 
-// Bubble-sort grid entries ascending by HasEquippedSlot slot status (swap when
-// item j's value is strictly lower). Same 3-slot temp shuffle shape as
-// SortByItemU16.
+// Items with set crystals first.
 void CItemBoxGridFull::SortByEquipAsc() {
     u16 i;
-    for (i = 0; i < this->mCount - 1; i++) {
+    for (i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         u16 j;
-        for (j = 0; j < this->mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[j];
-            CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
-            u32 v1 = this->HasEquippedSlot(obj1);
-            u32 v2 = this->HasEquippedSlot(obj2);
+        for (j = 0; j < mCount - 1 - i; j++) {
+            CItemBoxGridEntry* e1 = &entries[j];
+            CItemBoxGridEntry* e2 = &entries[j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
+            u32 v1 = HasEquippedSlot(obj1);
+            u32 v2 = HasEquippedSlot(obj2);
             if (v1 >= v2) continue;
             CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
@@ -1741,21 +1620,19 @@ void CItemBoxGridFull::SortByEquipAsc() {
     }
 }
 
-// Bubble-sort grid entries descending by HasEquippedSlot slot status (swap when
-// item j's value is strictly higher). Same 3-slot temp shuffle shape as
-// SortByItemU16.
+// Items with set crystals last.
 void CItemBoxGridFull::SortByEquipDesc() {
     u16 i;
-    for (i = 0; i < this->mCount - 1; i++) {
+    for (i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         u16 j;
-        for (j = 0; j < this->mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[j];
-            CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
-            u32 v1 = this->HasEquippedSlot(obj1);
-            u32 v2 = this->HasEquippedSlot(obj2);
+        for (j = 0; j < mCount - 1 - i; j++) {
+            CItemBoxGridEntry* e1 = &entries[j];
+            CItemBoxGridEntry* e2 = &entries[j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
+            u32 v1 = HasEquippedSlot(obj1);
+            u32 v2 = HasEquippedSlot(obj2);
             if (v1 <= v2) continue;
             CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
@@ -1764,19 +1641,17 @@ void CItemBoxGridFull::SortByEquipDesc() {
     }
 }
 
-// Bubble sort grid entries by FindKindPoolIdx slot status, ascending (swap
-// when entry j's status is strictly higher). Same 3-slot temp shuffle as
-// SortGridByValue; both value calls pass (self, item).
+// By the party member that can use the weapon.
 void CItemBoxGridFull::SortGridBySlotStatus() {
     u16 i;
-    for (i = 0; i < this->mCount - 1; i++) {
+    for (i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         u16 j;
-        for (j = 0; j < this->mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[j];
-            CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
+        for (j = 0; j < mCount - 1 - i; j++) {
+            CItemBoxGridEntry* e1 = &entries[j];
+            CItemBoxGridEntry* e2 = &entries[j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
             u8 v1 = FindKindPoolIdx(obj1);
             u8 v2 = FindKindPoolIdx(obj2);
             if (v1 > v2) {
@@ -1844,20 +1719,17 @@ void CItemBoxGridFull::SortGridByGrdRate() {
     }
 }
 
-// Bubble-sort grid entries ascending by the byte value of each item's kind
-// name lookup in the capacity table (::cf::CfBdat::spItmEquipListFileData). Both kinds are
-// computed first, then both lookups - the SortByKindNameD ordering. Same
-// 3-slot temp shuffle shape as SortByItemU16.
+// Highest physical defence first.
 void CItemBoxGridFull::SortByCapKeyAsc() {
     u16 i;
-    for (i = 0; i < this->mCount - 1; i++) {
+    for (i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         u16 j;
-        for (j = 0; j < this->mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[j];
-            CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
+        for (j = 0; j < mCount - 1 - i; j++) {
+            CItemBoxGridEntry* e1 = &entries[j];
+            CItemBoxGridEntry* e2 = &entries[j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
             u32 w1 = obj1->mBits;
             u16 k1 = BdatGetItemId(w1 >> 20);
             u32 w2 = obj2->mBits;
@@ -1872,19 +1744,17 @@ void CItemBoxGridFull::SortByCapKeyAsc() {
     }
 }
 
-// Bubble-sort grid entries ascending by the byte value of each item's kind
-// name lookup in the capacity table (::cf::CfBdat::spItmEquipListFileData), key string offset
-// 0x240. Same ordering and temp shuffle shape as SortByCapKeyAsc.
+// Highest ether defence first.
 void CItemBoxGridFull::SortByCapKey2Asc() {
     u16 i;
-    for (i = 0; i < this->mCount - 1; i++) {
+    for (i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         u16 j;
-        for (j = 0; j < this->mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[j];
-            CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
+        for (j = 0; j < mCount - 1 - i; j++) {
+            CItemBoxGridEntry* e1 = &entries[j];
+            CItemBoxGridEntry* e2 = &entries[j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
             u32 w1 = obj1->mBits;
             u16 k1 = BdatGetItemId(w1 >> 20);
             u32 w2 = obj2->mBits;
@@ -1899,30 +1769,21 @@ void CItemBoxGridFull::SortByCapKey2Asc() {
     }
 }
 
-// Partition-style bubble pass: move every entry whose kind-name lookup key
-// (kind mapped through BdatGetItemId then looked up in table ::cf::CfBdat::spItmEquipListFileData
-// with the "arm_type" key) equals `target` toward the front.
-// Swap fires when the earlier entry mismatches and the later one matches
-// (retail compares the two "== target" booleans); the whole sort aborts as
-// soon as one full sweep makes no swap.
+// Armour of this type first.
 void CItemBoxGridFull::GroupByCapKey(u32 target) {
     u32 i;
-    for (i = 0; (u16)i < this->mCount - 1; i++) {
+    for (i = 0; (u16)i < mCount - 1; i++) {
         u32 swapped = 0;
         u32 j;
-        for (j = 0; (u16)j < this->mCount - 1 - (s32)(u16)i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[(u16)j];
-            CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
-            // Both kind keys are looked up before either byte is truncated:
-            // retail keeps the first lookup result live across the second call.
+        for (j = 0; (u16)j < mCount - 1 - (s32)(u16)i; j++) {
+            CItemBoxGridEntry* e1 = &entries[(u16)j];
+            CItemBoxGridEntry* e2 = &entries[(u16)j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
             u16 k1 = BdatGetItemId(obj1->mBits >> 20);
             u16 k2 = BdatGetItemId(obj2->mBits >> 20);
             u8 c1 = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", k1 & 0xFFFF);
             u8 c2 = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", k2 & 0xFFFF);
-            // Swap only when entry j+1 matches the target and entry j doesn't:
-            // this drives all target-matching entries to the front.
             u32 m2 = (c2 == target);
             u32 m1 = (c1 == target);
             if (m1 < m2) {
@@ -1934,20 +1795,17 @@ void CItemBoxGridFull::GroupByCapKey(u32 target) {
     }
 }
 
-// Bubble-sort grid entries DESCENDING by the byte value of each item's kind
-// name lookup in the capacity table (::cf::CfBdat::spItmEquipListFileData), key string offset
-// 0x251 (swap when item j's key byte is strictly higher). Same ordering
-// and temp shuffle shape as SortByCapKeyAsc.
+// Lowest evasion rate first.
 void CItemBoxGridFull::SortByCapKeyDesc() {
     u16 i;
-    for (i = 0; i < this->mCount - 1; i++) {
+    for (i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         u16 j;
-        for (j = 0; j < this->mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[j];
-            CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
+        for (j = 0; j < mCount - 1 - i; j++) {
+            CItemBoxGridEntry* e1 = &entries[j];
+            CItemBoxGridEntry* e2 = &entries[j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
             u32 w1 = obj1->mBits;
             u16 k1 = BdatGetItemId(w1 >> 20);
             u32 w2 = obj2->mBits;
@@ -1962,19 +1820,17 @@ void CItemBoxGridFull::SortByCapKeyDesc() {
     }
 }
 
-// Bubble-sort grid entries ascending by the item instance's vtable+0x90
-// slot value (byte). v1 is evaluated first, matching retail's call order;
-// same 3-slot temp shuffle shape as SortByItemU16.
+// Highest skill value first.
 void CItemBoxGridFull::SortByItemVf90() {
     u16 i;
-    for (i = 0; i < this->mCount - 1; i++) {
+    for (i = 0; i < mCount - 1; i++) {
         int swapped = 0;
         u16 j;
-        for (j = 0; j < this->mCount - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[j];
-            CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
+        for (j = 0; j < mCount - 1 - i; j++) {
+            CItemBoxGridEntry* e1 = &entries[j];
+            CItemBoxGridEntry* e2 = &entries[j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
             u32 v1 = (u32)obj1->getImpl()->getSkillValue(obj1);
             u32 v2 = (u32)obj2->getImpl()->getSkillValue(obj2);
             if ((u8)v1 >= (u8)v2) continue;
@@ -1985,22 +1841,18 @@ void CItemBoxGridFull::SortByItemVf90() {
     }
 }
 
-// Bubble-sort grid entries in DESCENDING order of the kind's message-table
-// lookup key ("pc_type"): adjacent pair (j, j+1) is
-// swapped when entry j's key byte exceeds entry j+1's. Lookup is inlined
-// (same chain as the 100% sibling GroupByKindName) so the SDA load of
-// ::cf::CfBdat::spItmArtsListFileData and the 39358/361E8 calls stay in this function.
+// By the character the arts book is for.
 void CItemBoxGridFull::SortGridByMsgKeyDesc() {
     u32 i;
-    for (i = 0; (u16)i < this->mCount - 1; i++) {
+    for (i = 0; (u16)i < mCount - 1; i++) {
         int swapped = 0;
         u32 j;
-        for (j = 0; (u16)j < this->mCount - 1 - (u16)i; j++) {
+        for (j = 0; (u16)j < mCount - 1 - (u16)i; j++) {
             BdatHeader* tbl;
-            CItemBoxGridEntry* e1 = &this->entries[(u16)j];
-            CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
+            CItemBoxGridEntry* e1 = &entries[(u16)j];
+            CItemBoxGridEntry* e2 = &entries[(u16)j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
             u32 w1 = obj1->mBits;
             tbl = ::cf::CfBdat::spItmArtsListFileData;
             u8 c1 = BdatGetU8Direct(tbl, "pc_type", BdatGetItemId(w1 >> 20));
@@ -2015,20 +1867,17 @@ void CItemBoxGridFull::SortGridByMsgKeyDesc() {
     }
 }
 
-// Bubble-sort grid entries so items whose kind-name lookup matches `target`
-// group at the front: an adjacent pair (j, j+1) is swapped when entry j+1's
-// key byte equals target but entry j's does not. Key = message-table
-// (::cf::CfBdat::spItmArtsListFileData) lookup of the kind's short id ("name" key at +0x109).
+// Arts books of this memory type first.
 void CItemBoxGridFull::GroupByKindName(u32 target) {
     u32 i;
-    for (i = 0; (u16)i < this->mCount - 1; i++) {
+    for (i = 0; (u16)i < mCount - 1; i++) {
         int swapped = 0;
         u32 j;
-        for (j = 0; (u16)j < this->mCount - 1 - (u16)i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[(u16)j];
-            CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
-            CItemData* obj1 = CItemBlock::getKindItem(this->mCategory, e1->id);
-            CItemData* obj2 = CItemBlock::getKindItem(this->mCategory, e2->id);
+        for (j = 0; (u16)j < mCount - 1 - (u16)i; j++) {
+            CItemBoxGridEntry* e1 = &entries[(u16)j];
+            CItemBoxGridEntry* e2 = &entries[(u16)j + 1];
+            CItemData* obj1 = CItemBlock::getKindItem(mCategory, e1->id);
+            CItemData* obj2 = CItemBlock::getKindItem(mCategory, e2->id);
             u32 w1 = obj1->mBits;
             BdatHeader* tbl = ::cf::CfBdat::spItmArtsListFileData;
             u8 c1 = BdatGetU8Direct(tbl, "memory_type", BdatGetItemId(w1 >> 20));
@@ -2046,12 +1895,7 @@ void CItemBoxGridFull::GroupByKindName(u32 target) {
     }
 }
 
-// Item sort value for an entry: look up the kind's index in the owner table
-// (::cf::CfBdat::spItmWpnListFileData); when the kind's flag entry has bit 2 set, scale the
-// index by party member 1's CtrlObjectParam_GetArtsDataWord value, then scale by the 0x67F80
-// factor, clamp to 999 and return as a float.
-// -O4,s: retail uses the bl _savegpr_28/_restgpr_28 helper-call
-// prologue, which only size-opt emits on this unit.
+// Highest damage of the weapon. With flag 4 it grows with the level of character 1, up to 999.
 float CItemBoxGridFull::GetItemValueFloat(CItemData* item) {
     u32 word = item->mBits;
     BdatHeader* wpn = ::cf::CfBdat::spItmWpnListFileData;
@@ -2079,7 +1923,7 @@ u32 CItemBoxGridFull::HasEquippedSlot(CItemData* item) {
     return 0;
 }
 
-// Check if entry kind exists in pool.
+// First party member that can use the weapon, 0 for none.
 u8 CItemBoxGridFull::FindKindPoolIdx(CItemData* item) {
     u32 val = item->mBits;
     BdatHeader* obj = ::cf::CfBdat::spItmWpnListFileData;
@@ -2093,12 +1937,7 @@ u8 CItemBoxGridFull::FindKindPoolIdx(CItemData* item) {
     return 0;
 }
 
-// CItemBoxGrid constructor: the members are built in declaration order
-// (mode/unk params land in the header and +0x527..+0x543 bytes), then the
-// default configurations are copied in from temporaries: sort menu, item
-// info (mode-derived kind), num select, exchange window (mode 2 only), the
-// two sys-wins (copied through the out-of-line InfoCfCopySysWin) and the
-// cell grid.
+// The windows get their settings from temporaries; the exchange window only in the exchange.
 CItemBoxGrid::CItemBoxGrid(u8 mode, u16 npcId, CScn* menuScene, u8 loadsBdat)
     : mMenuScene(menuScene),
       mArcFile(0), mIconFile(0), mItemBdatFile(0), mMesBdatFile(0), mMesBdat(0),
@@ -2153,15 +1992,10 @@ CItemBoxGrid::CItemBoxGrid(u8 mode, u16 npcId, CScn* menuScene, u8 loadsBdat)
     CItemBlock::setFlag120EC(0xd, 0);
 }
 
-// CItemBoxGrid destructor: the members are destroyed in reverse order and
-// the block is freed when the deleting-dtor flag is set.
 CItemBoxGrid::~CItemBoxGrid() {
 }
 
-// Load the item-box resource files. When MEM1 can hold the biggest archive,
-// the first file is read into MEM1 instead of MEM2. The string-table base is
-// cached in a local (retail keeps it in r31 across every call).
-// -O4,s: retail uses stmw r29/lmw r29 block saves.
+// Loads the archives and, when asked, the two menu tables.
 void CItemBoxGrid::LoadItemBoxFiles() {
     mtl::ALLOC_HANDLE allocHandle = mtl::MemManager::getHandleMEM2();
 
@@ -2199,17 +2033,11 @@ void CItemBoxGrid::LoadItemBoxFiles() {
     mMessageWin.loadSystemArc();
 }
 
-// Per-frame state machine update for the item-box grid: gate on the ready
-// byte at +0x54 and the state word at +0x58, dispatch through MWCC's
-// computed-jump switch, then run the common per-frame update tail.
 void CItemBoxGrid::UpdateItemBox() {
-    if (!this->mLoaded) return;
-    u32 state = this->mState;
+    if (!mLoaded) return;
+    u32 state = mState;
     if (!state) return;
 
-    // Bare switch: MWCC emits the single cmplwi 0x1a/bgt range check plus
-    // the computed-jump table (gaps fall to the common tail) -- an explicit
-    // `if (state <= 0x1a)` wrapper would add a second range branch.
     switch (state) {
         case ITEM_GRID_STATE_OPENING:
             AdvanceOpenAnim();
@@ -2228,7 +2056,7 @@ void CItemBoxGrid::UpdateItemBox() {
             break;
         case ITEM_GRID_STATE_SELL_OPENING:
             if (mNumSelect.IsIdle()) {
-                this->mState = ITEM_GRID_STATE_SELL;
+                mState = ITEM_GRID_STATE_SELL;
             }
             break;
         case ITEM_GRID_STATE_SELL_CLOSING:
@@ -2242,12 +2070,12 @@ void CItemBoxGrid::UpdateItemBox() {
             break;
         case ITEM_GRID_STATE_NUM_SELECT_OPENING:
             if (mNumSelect.IsIdle()) {
-                this->mState = ITEM_GRID_STATE_NUM_SELECT;
+                mState = ITEM_GRID_STATE_NUM_SELECT;
             }
             break;
         case ITEM_GRID_STATE_NUM_SELECT_CLOSING:
             if (mNumSelect.IsIdle()) {
-                this->mState = ITEM_GRID_STATE_OPEN;
+                mState = ITEM_GRID_STATE_OPEN;
             }
             break;
         case ITEM_GRID_STATE_EXCHANGE_OPENING:
@@ -2270,7 +2098,7 @@ void CItemBoxGrid::UpdateItemBox() {
             break;
         case ITEM_GRID_STATE_MESSAGE_OPENING:
             if (mMessageWin.isIdle()) {
-                this->mState = ITEM_GRID_STATE_MESSAGE;
+                mState = ITEM_GRID_STATE_MESSAGE;
             }
             break;
         case ITEM_GRID_STATE_MESSAGE_CLOSING:
@@ -2278,9 +2106,7 @@ void CItemBoxGrid::UpdateItemBox() {
             break;
     }
 
-    // Virtual dispatch through the +0x44 layout object (vtable+0x38 slot);
-    // method takes only the flag - this comes in r3, arg in r4.
-    nw4r::lyt::Layout* layout = this->mpLayout;
+    nw4r::lyt::Layout* layout = mpLayout;
     layout->Animate(0);
 
     mCur07.Update();
@@ -2298,15 +2124,13 @@ void CItemBoxGrid::UpdateItemBox() {
     mMessageWin.dispatchPhase();
 }
 
-// Draw callback: update the exchange/num-select widgets, then draw the
-// layout and all sub-panels. -O4,s merges the r30/r31 saves
-// into retail's stmw prologue.
+// Draws the grid, then the windows over it.
 void CItemBoxGrid::DrawItemBoxGrid(nw4r::lyt::DrawInfo* drawInfo) {
     if (!mLoaded) return;
-    if (!this->mState) return;
+    if (!mState) return;
 
     mInfo.DrawLayout(drawInfo);
-    drawLayout(this->mpLayout, drawInfo, 0, 1);
+    drawLayout(mpLayout, drawInfo, 0, 1);
 
     u8 r = mGrid.mPageCount;
     u8 v = (r != 0) ? r : 1;
@@ -2327,13 +2151,10 @@ void CItemBoxGrid::DrawItemBoxGrid(nw4r::lyt::DrawInfo* drawInfo) {
     mNumSelect.DrawLayout(drawInfo);
 }
 
-// Teardown: release the CBdat banners, file handles, heap block, layout
-// sub-objects and all UI panes, in retail's exact order. -O4,s
-// merges the r30/r31 saves into retail's stmw prologue, and the delete-style
-// releases reproduce the double null test (if + delete's own guard).
+// Unloads the archives, the tables and all windows.
 void CItemBoxGrid::UnloadItemBox() {
 
-    if (this->mLoadsBdat) {
+    if (mLoadsBdat) {
         CBdat::clearEntry(2);
         CBdat::clearEntry(5);
     }
@@ -2343,26 +2164,26 @@ void CItemBoxGrid::UnloadItemBox() {
     closeFileHandle(&mItemBdatFile);
     closeFileHandle(&mMesBdatFile);
 
-    void* ptr38 = this->mMesBdat;
-    this->mLoaded = 0;
+    void* ptr38 = mMesBdat;
+    mLoaded = 0;
     if (ptr38) {
         mtl::MemManager::deallocate(ptr38);
-        this->mMesBdat = 0;
+        mMesBdat = 0;
     }
 
-    nw4r::lyt::Layout* layout = this->mpLayout;
+    nw4r::lyt::Layout* layout = mpLayout;
     if (layout) {
         delete layout;
-        this->mpLayout = 0;
+        mpLayout = 0;
     }
 
-    releaseArcResourceAccessor(this->mArcResAcc);
-    releaseArcResourceAccessor(this->mIconArcResAcc);
+    releaseArcResourceAccessor(mArcResAcc);
+    releaseArcResourceAccessor(mIconArcResAcc);
 
-    CTagProcessor* obj5c = this->mTagProcessor;
+    CTagProcessor* obj5c = mTagProcessor;
     if (obj5c) {
         delete obj5c;
-        this->mTagProcessor = 0;
+        mTagProcessor = 0;
     }
 
     mMemRegion.deleteRegion();
@@ -2395,7 +2216,6 @@ u32 CItemBoxGrid::IsItemBoxReady() {
     return 0;
 }
 
-
 int CItemBoxGrid::IsIdle() { return mIdle; }
 
 // Check if item grid is active.
@@ -2410,9 +2230,9 @@ u32 CItemBoxGrid::IsItemBoxActive() {
 // Get field depending on window state.
 int CItemBoxGrid::HasNothingToExchange() {
     if (mMessageWin.isOpened()) return 0;
-    s32 state = (s32)this->mState;
+    s32 state = (s32)mState;
     if (state != ITEM_GRID_STATE_OPEN) return 0;
-    return this->mNothingToExchange;
+    return mNothingToExchange;
 }
 
 int CItemBoxGrid::IsConfirmed() { return mConfirmed; }
@@ -2447,27 +2267,26 @@ void CItemBoxGrid::InitItemDisplay() {
 
 // Advance item box state.
 void CItemBoxGrid::AdvanceBoxState() {
-    if ((s32)this->mState != ITEM_GRID_STATE_OPEN) return;
+    if ((s32)mState != ITEM_GRID_STATE_OPEN) return;
     if (mSortMenu.IsOpen()) return;
-    this->mState = ITEM_GRID_STATE_CLOSING_INFO;
-    this->mpLayout->SetAnimationEnable(this->mAnimSelect, 0);
-    this->mpLayout->SetAnimationEnable(this->mAnimIn, 0);
-    this->mpLayout->SetAnimationEnable(this->mAnimInfoIn, 1);
-    this->mIdle = 0;
+    mState = ITEM_GRID_STATE_CLOSING_INFO;
+    mpLayout->SetAnimationEnable(mAnimSelect, 0);
+    mpLayout->SetAnimationEnable(mAnimIn, 0);
+    mpLayout->SetAnimationEnable(mAnimInfoIn, 1);
+    mIdle = 0;
     mCur07.SetVisible(0);
     mCur09.SetVisible(0);
     mCur11.SetVisible(0);
     mCur16.SetVisible(0);
     mInfo.Close();
-    if (!this->mExchanged) playUISound(6);
+    if (!mExchanged) playUISound(6);
 }
 
-// Clear a 14-byte region (list/array init). Retail uses memset for the
-// 12-byte block at +0x62, then two byte clears.
+// Clears the tabs.
 void CItemBoxGrid::ClearListSlots() {
     memset(mTabCategories, 0, 12);
     mTabCount = 0;
-    this->mTabIndex = 0;
+    mTabIndex = 0;
 }
 
 void CItemBoxGrid::PushToList(unsigned char val) {
@@ -2483,9 +2302,9 @@ void CItemBoxGrid::PushToList(unsigned char val) {
 void CItemBoxGrid::IncListIndex() {
     if (mSortMenu.IsOpen()) return;
     if (mPopupOpen) return;
-    this->mTabIndex++;
-    if (this->mTabIndex >= mTabCount) {
-        this->mTabIndex = 0;
+    mTabIndex++;
+    if (mTabIndex >= mTabCount) {
+        mTabIndex = 0;
     }
     MoveTabPage(0);
     RebuildGridCat();
@@ -2496,18 +2315,16 @@ void CItemBoxGrid::IncListIndex() {
 void CItemBoxGrid::DecListIndex() {
     if (mSortMenu.IsOpen()) return;
     if (mPopupOpen) return;
-    this->mTabIndex--;
-    if (this->mTabIndex < 0) {
-        this->mTabIndex = mTabCount - 1;
+    mTabIndex--;
+    if (mTabIndex < 0) {
+        mTabIndex = mTabCount - 1;
     }
     MoveTabPage(1);
     RebuildGridCat();
     playUISound(0x70);
 }
 
-// Item box advance handler. -O4,s reproduces retail's stmw r29
-// prologue and 0x50 frame; the vt+0x10 dispatches use CBaseCur::setRootPaneTranslate
-// cast class so MWCC emits lwz r12,0x10(r12); mtctr; bctrl.
+// Moves the cursor left: in a question between the answers, in the crystal slots, or in the grid.
 void CItemBoxGrid::GridMoveCursorLeft() {
     if (mNothingToExchange) return;
     if (mConfirmWin.isOpened()) {
@@ -2536,8 +2353,7 @@ void CItemBoxGrid::GridMoveCursorLeft() {
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
         mCur18.setRootPaneTranslate(&pos);
     } else if (mInSlotSelect) {
-        // Tab scan: walk left from the current column, wrapping to 3, until
-        // a non-empty slot is found or we come back to the start.
+        // The previous column whose slot holds a crystal, going round at the end.
         CItemBoxPage* page = &mInfo.mPage;
         s8 idx = mSlotCol - 1;
         for (; idx != mSlotCol; idx--) {
@@ -2594,12 +2410,7 @@ void CItemBoxGrid::GridMoveCursorLeft() {
     playUISound(1);
 }
 
-
-// Right navigation. -O4,s: retail saves r29-r31 as one stmw
-// block (-0x50 frame); sub/entry stay live across calls so MWCC colors them
-// into the saved regs. The
-// do/while(0) gives every sound path one shared tail (retail branches to a
-// single li r3,1/bl site) without goto-forced spills.
+// Moves the cursor right, as GridMoveCursorLeft does. The do/while(0) gives all sounds one end.
 void CItemBoxGrid::GridMoveCursorRight() {
     CItemBoxGridFull* sub;
     u32 entry;
@@ -2630,8 +2441,7 @@ void CItemBoxGrid::GridMoveCursorRight() {
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
         mCur18.setRootPaneTranslate(&pos);
     } else if (mInSlotSelect) {
-        // Tab scan: walk right from the current column, wrapping every 4,
-        // until a non-empty slot is found or we come back to the start.
+        // The next column whose slot holds a crystal, going round at the end.
         s8 idx = mSlotCol + 1;
         CItemBoxPage* page = &mInfo.mPage;
         for (; idx != mSlotCol; idx++) {
@@ -2686,12 +2496,8 @@ void CItemBoxGrid::GridMoveCursorRight() {
     playUISound(1);
 }
 
-// Down navigation. -O4,s: retail saves r29-r31 as one stmw block
-// (-0x30 frame); sub (r29) and entry (r30) are declared at function scope so
-// their live ranges span the calls and MWCC colors them to the saved regs.
+// Moves the cursor one row back; the sell count falls by ten.
 void CItemBoxGrid::GridMoveCursorDown() {
-    // sub-array pointer and grid index stay live across calls -> MWCC colors
-    // them into the stmw-saved r29/r30; buf/tmp mirror retail's stack slots.
     u32 entry;
     CItemBoxGridFull* sub;
     if (mNothingToExchange) return;
@@ -2713,7 +2519,7 @@ void CItemBoxGrid::GridMoveCursorDown() {
         BdatGetItemType(sub->GetCellKind(entry));
         s8 chk = sub->CheckCellState(entry);
         if (chk > 0) {
-            // stack-count step of 10, clamped to a minimum of 1
+            // At least 1.
             mSelectCount -= 10;
             if (mSelectCount < 1) mSelectCount = 1;
         }
@@ -2733,7 +2539,7 @@ void CItemBoxGrid::GridMoveCursorDown() {
     if (mInSlotSelect) {
         CItemBoxPage* page = &mInfo.mPage;
         s8 idx;
-        // scan backwards for a non-empty tab slot, wrapping at 2
+        // The previous row whose slot holds a crystal, going round at the end.
         for (idx = mSlotRow - 1; idx != mSlotRow; idx--) {
             if (idx < 0) idx = 2;
             if (page->GetItemId((u8)(mSlotCol + idx * 4))) {
@@ -2766,10 +2572,8 @@ void CItemBoxGrid::GridMoveCursorDown() {
     playUISound(1);
 }
 
-// Up navigation. Same shape as GridMoveCursorDown (see notes there).
+// Moves the cursor one row on; the sell count rises by ten.
 void CItemBoxGrid::GridMoveCursorUp() {
-    // sub-array pointer and grid index stay live across calls -> MWCC colors
-    // them into the stmw-saved r29/r30; buf/tmp mirror retail's stack slots.
     u32 entry;
     CItemBoxGridFull* sub;
     if (mNothingToExchange) return;
@@ -2791,7 +2595,7 @@ void CItemBoxGrid::GridMoveCursorUp() {
         BdatGetItemType(sub->GetCellKind(entry));
         int chk = sub->CheckCellState(entry);
         if (chk > 0) {
-            // stack-count step of 10, clamped to the item's max stack
+            // At most what there is.
             mSelectCount += 10;
             if (mSelectCount > chk) mSelectCount = chk;
         }
@@ -2812,7 +2616,7 @@ void CItemBoxGrid::GridMoveCursorUp() {
     if (mInSlotSelect) {
         CItemBoxPage* page = &mInfo.mPage;
         s8 idx;
-        // scan forwards for a non-empty tab slot, wrapping at 3
+        // The next row whose slot holds a crystal, going round at the end.
         for (idx = mSlotRow + 1; idx != mSlotRow; idx++) {
             if (idx >= 3) idx = 0;
             if (page->GetItemId((u8)(mSlotCol + idx * 4))) {
@@ -2845,10 +2649,6 @@ void CItemBoxGrid::GridMoveCursorUp() {
     playUISound(1);
 }
 
-// Grid state update with conditions.
-// Grid state update.
-// -O4,s: retail uses stmw r30/lmw r30; sub (r31) is declared
-// before p (r30) so MWCC colors it to the higher saved register.
 void CItemBoxGrid::NextGridPage() {
     CItemBoxGridFull* sub;
     if (mSortMenu.IsOpen()) return;
@@ -2859,9 +2659,6 @@ void CItemBoxGrid::NextGridPage() {
     if (mPresentWin.isActive()) return;
     sub = &mGrid;
     sub->IncGridPageIndex();
-    // Retail calls GetPageRows twice: once for the compare, once for
-    // the store (subi from the fresh call result).
-    // retail branches over the store when a < b (bc 12,0), so negate
     if (!(mCursorRow < sub->GetPageRows()))
         mCursorRow = (u8)(sub->GetPageRows() - 1);
     RebuildGridUI();
@@ -2882,7 +2679,6 @@ void CItemBoxGrid::PrevGridPage() {
     if (mPresentWin.isActive()) return;
     sub = &mGrid;
     sub->DecGridPageIndex();
-    // retail branches over the store when a < b (bc 12,0), so negate
     if (!(mCursorRow < sub->GetPageRows()))
         mCursorRow = (u8)(sub->GetPageRows() - 1);
     RebuildGridUI();
@@ -2892,12 +2688,11 @@ void CItemBoxGrid::PrevGridPage() {
     if (f != 1) playUISound(0xa);
 }
 
-// Guard chain shares a single exit label in retail (every check branches to
-// the epilogue), so express the checks as one && chain.
+// Opens or closes the sort menu.
 void CItemBoxGrid::OpenSortMenu() {
-    if (!this->mNothingToExchange && !this->mPopupOpen && !mConfirmWin.isOpened() &&
+    if (!mNothingToExchange && !mPopupOpen && !mConfirmWin.isOpened() &&
         !mMessageWin.isOpened() && !mSubMenu.GridSubMenu_IsVisibleFlag() &&
-        !mPresentWin.isActive() && !this->mInSlotSelect) {
+        !mPresentWin.isActive() && !mInSlotSelect) {
         if (mSortMenu.IsOpen()) {
             if (!mSortMenu.IsIdle()) return;
             UpdateCursors();
@@ -2906,47 +2701,40 @@ void CItemBoxGrid::OpenSortMenu() {
             playUISound(6);
             return;
         }
-        // state word is compared signed (retail cmpwi)
-        if ((s32)this->mState != ITEM_GRID_STATE_OPEN) return;
+        if ((s32)mState != ITEM_GRID_STATE_OPEN) return;
         if (!mSortMenu.IsIdle()) return;
-        // fetch the layout pane and resolve two tag strings through its
-        // vtable+0x3C accessor, then merge them back into the window text.
-        nw4r::lyt::Layout* obj = this->mpLayout;
+        nw4r::lyt::Layout* obj = mpLayout;
         nw4r::lyt::Pane* pane = obj->GetRootPane();
-        // MWCC evaluates args right-to-left, so listing the 0x301 fetch as
-        // the third argument makes it execute first, matching retail.
         nw4r::math::VEC3 basePos = ScalePaneWorldPos(pane->FindPaneByName("nul_sort", 1),
                       pane->FindPaneByName("nul_proportion", 1), pane);
         mSortMenu.SetPos(&basePos);
-        mSortMenu.SetSelect((u8)(this->mSortCursor + this->mSortTop));
+        mSortMenu.SetSelect((u8)(mSortCursor + mSortTop));
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
         mCur18.setRootPaneTranslate(&pos);
         mCur18.SetVisible(1);
         mCur07.SetVisible(0);
         mCur16.SetVisible(0);
         mSortMenu.Open();
-        this->field_526 = 0;
+        field_526 = 0;
         playUISound(2);
     }
 }
 
-// -O4,s: retail keeps the stmw r30 / lmw r30 block save.
-// Guard failures return; the mPopupOpen/mInSlotSelect/sort arms share the single
-// r4-check tail at the end.
+// Cancel button: closes the window on top, or leaves the item box. Without a sound when an answer was confirmed.
 void CItemBoxGrid::HandleCancelBtn(int confirmed) {
     if (mConfirmWin.isOpened()) {
         if (!mConfirmWin.isIdle()) return;
         mConfirmWin.advancePhase3();
         mCur18.SetVisible(0);
-        this->mSysWinChoice = 1;
-        this->mState = ITEM_GRID_STATE_CONFIRM_CLOSING;
+        mSysWinChoice = 1;
+        mState = ITEM_GRID_STATE_CONFIRM_CLOSING;
         return;
     }
     if (mMessageWin.isOpened()) {
         if (!mMessageWin.isIdle()) return;
         mMessageWin.advancePhase3();
         mCur07.SetVisible(0);
-        this->mState = ITEM_GRID_STATE_MESSAGE_CLOSING;
+        mState = ITEM_GRID_STATE_MESSAGE_CLOSING;
         return;
     }
     if (mSubMenu.GridSubMenu_IsVisibleFlag()) {
@@ -2956,9 +2744,8 @@ void CItemBoxGrid::HandleCancelBtn(int confirmed) {
         mCur18.SetVisible(0);
         mSubMenu.GridSubMenu_ClearSelection();
         mSubMenu.GridSubMenu_AdvanceState2To3();
-        this->mState = ITEM_GRID_STATE_SUBMENU_CLOSING;
-        this->mPopupOpen = 0;
-        // retail inlines the r4-check tail here (copy 1 of 3)
+        mState = ITEM_GRID_STATE_SUBMENU_CLOSING;
+        mPopupOpen = 0;
         if (!confirmed) playUISound(6);
         return;
     }
@@ -2966,7 +2753,7 @@ void CItemBoxGrid::HandleCancelBtn(int confirmed) {
         if (!mPresentWin.isSettled()) return;
         if (mPresentWin.isGiven()) {
             mPresentWin.close();
-            this->mState = ITEM_GRID_STATE_PRESENT_CLOSING;
+            mState = ITEM_GRID_STATE_PRESENT_CLOSING;
             UpdateCursors();
             mCur07.SetVisible(1);
             mCur11.SetVisible(0);
@@ -2975,7 +2762,7 @@ void CItemBoxGrid::HandleCancelBtn(int confirmed) {
             mCur11.setRootPaneTranslate(&mPresentWin.getFacePos());
         } else {
             mPresentWin.close();
-            this->mState = ITEM_GRID_STATE_PRESENT_CLOSING;
+            mState = ITEM_GRID_STATE_PRESENT_CLOSING;
             UpdateCursors();
             mCur07.SetVisible(1);
             mCur11.SetVisible(0);
@@ -2984,22 +2771,22 @@ void CItemBoxGrid::HandleCancelBtn(int confirmed) {
         if (!confirmed) playUISound(6);
         return;
     }
-    if (this->mPopupOpen) {
-        if (this->mMode == ITEM_GRID_SELL) {
+    if (mPopupOpen) {
+        if (mMode == ITEM_GRID_SELL) {
             if (!mNumSelect.IsIdle()) return;
-            if ((s32)this->mState != ITEM_GRID_STATE_SELL) return;
+            if ((s32)mState != ITEM_GRID_STATE_SELL) return;
             mNumSelect.Close();
-            this->mState = ITEM_GRID_STATE_SELL_CLOSING;
-        } else if (this->mMode == ITEM_GRID_EXCHANGE) {
+            mState = ITEM_GRID_STATE_SELL_CLOSING;
+        } else if (mMode == ITEM_GRID_EXCHANGE) {
             if (!mExchangeWin.isIdle()) return;
             mExchangeWin.ExWin_RequestClose();
-            this->mState = ITEM_GRID_STATE_EXCHANGE_CLOSING;
+            mState = ITEM_GRID_STATE_EXCHANGE_CLOSING;
             mCur07.SetVisible(1);
             mCur18.SetVisible(0);
             UpdateCursors();
         }
-    } else if (this->mInSlotSelect) {
-        this->mInSlotSelect = 0;
+    } else if (mInSlotSelect) {
+        mInSlotSelect = 0;
         mCur07.SetVisible(1);
         mCur18.SetVisible(0);
     } else if (mSortMenu.IsOpen()) {
@@ -3007,18 +2794,14 @@ void CItemBoxGrid::HandleCancelBtn(int confirmed) {
         UpdateCursors();
         mCur18.SetVisible(0);
         mSortMenu.Close();
-    } else if (this->mMode == ITEM_GRID_GAME_CLEAR) {
-        this->mCursorRow = -2;
+    } else if (mMode == ITEM_GRID_GAME_CLEAR) {
+        mCursorRow = -2;
         UpdateCursors();
     }
-    // tail copy 3 (shared by the mPopupOpen/mInSlotSelect/final arms)
     if (!confirmed) playUISound(6);
 }
 
-
-
-// A-confirm / window-result handler. -O4,s reproduces retail's
-// stmw r25 / 96-byte frame; entry index is the usual col + row*10 cell.
+// Confirm button: answers the window on top, or acts on the selected cell.
 void CItemBoxGrid::HandleConfirmBtn() {
     if (mConfirmWin.isOpened()) {
         if (mConfirmWin.isIdle()) {
@@ -3059,7 +2842,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
             playUISound(0x7a);
             UpdateCursors();
         } else {
-            if (mTabCategories[this->mTabIndex] == 0xa) {
+            if (mTabCategories[mTabIndex] == 0xa) {
                 s32 count2 = 0;
                 cf::CtrlObjectParamPartyIds* ids = &cf::CtrlObjectParamWork::getSlots()->ids;
                 for (u8 k = 0; k < 7; k++) {
@@ -3145,7 +2928,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
     if (mSortMenu.IsOpen()) {
         if (mSortMenu.IsIdle()) {
             u32 val = mSortMenu.GetSelect();
-            CItemBlock::setFlag120EC(mTabCategories[this->mTabIndex], val & 0xFF);
+            CItemBlock::setFlag120EC(mTabCategories[mTabIndex], val & 0xFF);
             mSortCursor = (u8)mSortMenu.GetCursor();
             mSortTop = (u8)mSortMenu.GetTop();
             HandleCancelBtn(1);
@@ -3277,7 +3060,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
                     mSysWinChoice = 1;
                 }
             } else {
-                if (mTabCategories[this->mTabIndex] == 0xd && IsItemTeachable(sub->GetCellKind(entry))) {
+                if (mTabCategories[mTabIndex] == 0xd && IsItemTeachable(sub->GetCellKind(entry))) {
                     mState = ITEM_GRID_STATE_CONFIRM_OPENING;
                     char* msg7 = BdatTouchStringCell("MNU_shop", "name", 0x19);
                     char* msg8 = BdatTouchStringCell("MNU_shop", "name", 0x14);
@@ -3289,7 +3072,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
                     mCur07.SetVisible(0);
                     mSysWinChoice = 1;
                 } else {
-                    u32 kind = mTabCategories[this->mTabIndex];
+                    u32 kind = mTabCategories[mTabIndex];
                     if (kind >= 2 && kind <= 9) {
                         mNumSelect.SetArrowVisible(0);
                     } else {
@@ -3386,7 +3169,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
             playUISound(5);
             return;
         }
-        u8 category = mTabCategories[this->mTabIndex];
+        u8 category = mTabCategories[mTabIndex];
         if (category == CItemBoxGridFull::ITEM_BOX_CATEGORY_12) {
             playUISound(5);
             return;
@@ -3400,7 +3183,6 @@ void CItemBoxGrid::HandleConfirmBtn() {
     }
 }
 
-// Store value and call helpers.
 void CItemBoxGrid::SetExchangeItem(u16 val) {
     mExchangeItemId = val;
     mInfo.SetNamedText(0, BuildItemNameStr(mExchangeItemId));
@@ -3410,18 +3192,14 @@ void CItemBoxGrid::SetExchangeItem(u16 val) {
 // Get field depending on obj state.
 int CItemBoxGrid::IsExchanged() {
     if (!mExchangeWin.isIdle()) return 0;
-    s32 state = (s32)this->mState;
+    s32 state = (s32)mState;
     if (state != ITEM_GRID_STATE_OPEN) return 0;
-    return this->mExchanged;
+    return mExchanged;
 }
 
 int CItemBoxGrid::GetsPresent() { return mGetsPresent; }
 
-// Periodic grid tick: when the page-detail window (0x544) is active, either
-// drive it (if the +0x4e8 win is up) or populate it from the current list
-// selection; otherwise, when in state 3, scan for the first non-empty cell
-// and page to it. -O4,s merges the r29-r31 saves into retail's
-// _savegpr_29 prologue.
+// Opens the description of the crystal under the cursor, or first moves the cursor to the crystal slots of the item.
 void CItemBoxGrid::TickItemBoxGrid() {
     if (mPopupOpen) return;
     if (mConfirmWin.isOpened()) return;
@@ -3460,7 +3238,6 @@ void CItemBoxGrid::TickItemBoxGrid() {
     CItemBoxPage* page = &mInfo.mPage;
     if (page->SelectFirstSlot()) {
         v = page->mSelSlot;
-        // Row = slot / 4, column = slot % 4.
         f32 row = 0.25f * v;
         mInSlotSelect = 1;
         mSlotRow = row;
@@ -3477,27 +3254,24 @@ void CItemBoxGrid::TickItemBoxGrid() {
 
 // Check conditions and update state.
 void CItemBoxGrid::SelectCatRow() {
-    if ((s32)this->mState != ITEM_GRID_STATE_OPEN) return;
-    if (this->mPopupOpen) return;
-    if (this->mCursorRow == -1) return;
+    if ((s32)mState != ITEM_GRID_STATE_OPEN) return;
+    if (mPopupOpen) return;
+    if (mCursorRow == -1) return;
     if (mConfirmWin.isOpened()) return;
     if (mMessageWin.isOpened()) return;
     if (mSubMenu.GridSubMenu_IsVisibleFlag()) return;
     if (mPresentWin.isActive()) return;
     if (mSortMenu.IsOpen()) return;
-    if (this->mInSlotSelect) return;
-    this->mCursorRow = -1;
+    if (mInSlotSelect) return;
+    mCursorRow = -1;
     UpdateCursors();
     RefreshSelectedCellText();
     playUISound(2);
 }
 
-// Check prerequisites and return a state code: each sub-window must be
-// idle (nonzero -> 0); then 2 while the item box is animating, 5 while a
-// confirm prompt is up, otherwise derive from the selected category byte
-// (0x527) and the pending-selection byte (0x525).
+// Number of the button help; 0 while a window is open.
 u8 CItemBoxGrid::GetPromptState() {
-    if ((s32)this->mState != ITEM_GRID_STATE_OPEN) return 0;
+    if ((s32)mState != ITEM_GRID_STATE_OPEN) return 0;
     if (mNumSelect.IsOpen()) return 0;
     if (mSubMenu.GridSubMenu_IsVisibleFlag()) return 0;
     if (mExchangeWin.isOpen()) return 0;
@@ -3520,26 +3294,26 @@ u8 CItemBoxGrid::GetPromptState() {
 
 // Animate grid panels (alt variant).
 void CItemBoxGrid::AdvanceOpenAnim() {
-    if (!advanceAnimTransform(this->mAnimIn, 1.0f)) return;
-    this->mpLayout->SetAnimationEnable(this->mAnimSelect, 0);
-    this->mpLayout->SetAnimationEnable(this->mAnimIn, 0);
-    this->mpLayout->SetAnimationEnable(this->mAnimInfoIn, 1);
-    this->mState = ITEM_GRID_STATE_OPENING_INFO;
+    if (!advanceAnimTransform(mAnimIn, 1.0f)) return;
+    mpLayout->SetAnimationEnable(mAnimSelect, 0);
+    mpLayout->SetAnimationEnable(mAnimIn, 0);
+    mpLayout->SetAnimationEnable(mAnimInfoIn, 1);
+    mState = ITEM_GRID_STATE_OPENING_INFO;
 }
 
 void CItemBoxGrid::FinishOpenAnim() {
-    if (advanceAnimTransform(this->mAnimInfoIn, 1.0f)) {
-        this->mState = ITEM_GRID_STATE_OPEN;
-        this->mpLayout->SetAnimationEnable(this->mAnimIn, 0);
-        this->mpLayout->SetAnimationEnable(this->mAnimInfoIn, 0);
-        this->mpLayout->SetAnimationEnable(this->mAnimSelect, 1);
+    if (advanceAnimTransform(mAnimInfoIn, 1.0f)) {
+        mState = ITEM_GRID_STATE_OPEN;
+        mpLayout->SetAnimationEnable(mAnimIn, 0);
+        mpLayout->SetAnimationEnable(mAnimInfoIn, 0);
+        mpLayout->SetAnimationEnable(mAnimSelect, 1);
         mIdle = 1;
         RefreshSelectedCellText();
         mCur07.SetVisible(1);
         mCur09.SetVisible(1);
         UpdateCursors();
         if (mNothingToExchange) {
-            this->mState = ITEM_GRID_STATE_MESSAGE_OPENING;
+            mState = ITEM_GRID_STATE_MESSAGE_OPENING;
             {
                 char* msg = BdatTouchStringCell("MNU_shop", "name", 0x27);
                 mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
@@ -3552,44 +3326,42 @@ void CItemBoxGrid::FinishOpenAnim() {
     }
 }
 
-
 namespace nw4r { namespace lyt { class AnimTransform; } }
 
 void CItemBoxGrid::CheckState4_Animate() {
-    if (this->mMode != ITEM_GRID_GAME_CLEAR) {
+    if (mMode != ITEM_GRID_GAME_CLEAR) {
         return;
     }
-    advanceAnimTransform(this->mAnimSelect, 1.0f);
+    advanceAnimTransform(mAnimSelect, 1.0f);
 }
-
 
 // Animate grid panels.
 void CItemBoxGrid::AdvanceCloseAnim() {
-    if (!AnimRewindFrame(this->mAnimInfoIn, 1.0f)) return;
-    this->mpLayout->SetAnimationEnable(this->mAnimInfoIn, 0);
-    this->mpLayout->SetAnimationEnable(this->mAnimSelect, 0);
-    this->mpLayout->SetAnimationEnable(this->mAnimIn, 1);
-    this->mState = ITEM_GRID_STATE_CLOSING;
+    if (!AnimRewindFrame(mAnimInfoIn, 1.0f)) return;
+    mpLayout->SetAnimationEnable(mAnimInfoIn, 0);
+    mpLayout->SetAnimationEnable(mAnimSelect, 0);
+    mpLayout->SetAnimationEnable(mAnimIn, 1);
+    mState = ITEM_GRID_STATE_CLOSING;
 }
 
 void CItemBoxGrid::FinishCloseAnim() {
     float f = 1.0f;
-    nw4r::lyt::AnimTransform* obj = this->mAnimIn;
+    nw4r::lyt::AnimTransform* obj = mAnimIn;
     if (AnimRewindFrame(obj, f)) {
         mIdle = 1;
-        this->mState = ITEM_GRID_STATE_CLOSED;
+        mState = ITEM_GRID_STATE_CLOSED;
         mCur07.SetVisible(0);
     }
 }
 void CItemBoxGrid::FinishNumSelect() {
     if (mNumSelect.IsIdle()) {
-        this->mState = ITEM_GRID_STATE_OPEN;
+        mState = ITEM_GRID_STATE_OPEN;
         mPopupOpen = 0;
         mCur07.SetVisible(1);
         UpdateCursors();
         if (mGemsReturned) {
             mGemsReturned = 0;
-            this->mState = ITEM_GRID_STATE_MESSAGE_OPENING;
+            mState = ITEM_GRID_STATE_MESSAGE_OPENING;
             {
                 char* msg = BdatTouchStringCell("MNU_shop", "name", 0x10);
                 mMessageWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
@@ -3601,21 +3373,18 @@ void CItemBoxGrid::FinishNumSelect() {
         }
     }
 }
-// Handle sub-object activation.
 void CItemBoxGrid::ShowSubMenuCur() {
     if (!mSubMenu.GridSubMenu_IsOpenedFlag()) return;
-    this->mState = ITEM_GRID_STATE_SUBMENU;
+    mState = ITEM_GRID_STATE_SUBMENU;
     mCur18.setRootPaneTranslate(&mSubMenu.getCursorPos());
     mCur18.SetVisible(1);
 }
-
 
 void CItemBoxGrid::DispatchSubmenuConfirm() {
     if (!mSubMenu.GridSubMenu_IsOpenedFlag()) return;
     mState = ITEM_GRID_STATE_OPEN;
     if (mSubMenu.getOptionCount() == 2) {
-        // Confirmed: dispatch on the selected cell's category byte.
-        s32 val = this->mTabIndex;
+        s32 val = mTabIndex;
         if (mTabCategories[val] == 0xa) {
         // Category 0xa cell: feed the picked item kind into the exchange view.
         CItemBoxGridFull* sub = &mGrid;
@@ -3731,10 +3500,9 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
     mPopupOpen = 0;
 }
 
-// Handle sub-object activation with copy.
 void CItemBoxGrid::ShowExchangeCur() {
     if (!mExchangeWin.isIdle()) return;
-    this->mState = ITEM_GRID_STATE_EXCHANGE;
+    mState = ITEM_GRID_STATE_EXCHANGE;
     mCur18.SetVisible(1);
     u8 val529 = mSelectCount;
     mCur18.setRootPaneTranslate(&mExchangeWin.getPanePos(val529));
@@ -3743,15 +3511,14 @@ void CItemBoxGrid::ShowExchangeCur() {
 // Check if sub-obj is active; set state to 3 and clear flag.
 void CItemBoxGrid::FinishExchange() {
     if (mExchangeWin.isIdle()) {
-        this->mState = ITEM_GRID_STATE_OPEN;
+        mState = ITEM_GRID_STATE_OPEN;
         mPopupOpen = 0;
     }
 }
 
-// Handle sub-object activation (variant).
 void CItemBoxGrid::ShowPresentCur() {
     if (!mPresentWin.isSettled()) return;
-    this->mState = ITEM_GRID_STATE_PRESENT;
+    mState = ITEM_GRID_STATE_PRESENT;
     mCur11.setRootPaneTranslate(&mPresentWin.getFacePos());
     mCur11.SetVisible(1);
 }
@@ -3759,15 +3526,14 @@ void CItemBoxGrid::ShowPresentCur() {
 // Check if sub-obj is active; set state to 3 and clear flag.
 void CItemBoxGrid::FinishPresent() {
     if (mPresentWin.isSettled()) {
-        this->mState = ITEM_GRID_STATE_OPEN;
+        mState = ITEM_GRID_STATE_OPEN;
         mPopupOpen = 0;
     }
 }
 
-// Check system window; if active, set state and call helpers.
 void CItemBoxGrid::OnSysWinOpen() {
     if (mConfirmWin.isIdle()) {
-        this->mState = ITEM_GRID_STATE_CONFIRM;
+        mState = ITEM_GRID_STATE_CONFIRM;
         mCur18.SetVisible(1);
         UpdateCursors();
     }
@@ -3776,9 +3542,9 @@ void CItemBoxGrid::OnSysWinOpen() {
 // Handle system window state change.
 void CItemBoxGrid::HandleSysWinOK() {
     if (!mConfirmWin.isIdle()) return;
-    if (!this->mSysWinChoice) {
-        u8 idx = this->mTabIndex;
-        u8 cat = this->mTabCategories[(s8)idx];
+    if (!mSysWinChoice) {
+        u8 idx = mTabIndex;
+        u8 cat = mTabCategories[(s8)idx];
         u32 diff = cat - 2;
         if (diff <= 7) {
             mNumSelect.SetArrowVisible(0);
@@ -3786,10 +3552,10 @@ void CItemBoxGrid::HandleSysWinOK() {
             mNumSelect.SetArrowVisible(1);
         }
         mNumSelect.Open();
-        this->mState = ITEM_GRID_STATE_SELL_OPENING;
-        this->mPopupOpen = 1;
+        mState = ITEM_GRID_STATE_SELL_OPENING;
+        mPopupOpen = 1;
     } else {
-        this->mState = ITEM_GRID_STATE_OPEN;
+        mState = ITEM_GRID_STATE_OPEN;
         mCur07.SetVisible(1);
         UpdateCursors();
     }
@@ -3798,7 +3564,7 @@ void CItemBoxGrid::HandleSysWinOK() {
 // Handle system window activation.
 void CItemBoxGrid::FinishSysWin() {
     if (!mMessageWin.isIdle()) return;
-    this->mState = ITEM_GRID_STATE_OPEN;
+    mState = ITEM_GRID_STATE_OPEN;
     if (!mNothingToExchange && !mInSlotSelect) {
         mCur07.SetVisible(1);
     }
@@ -3820,12 +3586,8 @@ void CItemBoxGrid::SetGridReady() {
     mLoaded = 1;
 }
 
-// Resolve the cell's detail-message id and show it: per-item-type message
-// lookups (equipment by the +0x54 slot-status name row 0x144..0x149, arts by
-// the byte7>>2 subtype, skill items 0x155), each falling back to the +0x3C
-// accessor's default label, then a kind name-table fallback, the list-tab
-// override when bt is set, and finally the shared sprintf + PaneSetTexPaletteByName
-// show.
+// Shows the picture of a cell: crystals and category 9 by element, other items by icon_base. An empty cell shows the
+// base of its category when it can be used.
 void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
     CItemData* obj = item ? item : 0;
     TPLPalette* tex = 0;
@@ -3846,9 +3608,9 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
             case 9: name = MakeTplNameSysFile(0x149); break;
             }
             if (name) {
-                tex = static_cast<TPLPalette*>(this->mIconArcResAcc->GetResource(0x74696d67, name, 0));
+                tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
             } else {
-                tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             }
         } else if (type == 9) {
             CItemImpl* inst = obj->getImpl();
@@ -3856,7 +3618,7 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
             if (hasArts == 0) {
                 if (obj->IsKind9State2()) {
                     name = MakeTplNameSysFile(0x155);
-                    tex = static_cast<TPLPalette*>(this->mIconArcResAcc->GetResource(0x74696d67, name, 0));
+                    tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
                 } else {
                     name = 0;
                     int v = (obj->mAttrBits >> 2) & 0x3F;
@@ -3869,9 +3631,9 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
                     case 9: name = MakeTplNameSysFile(0x149); break;
                     }
                     if (name) {
-                        tex = static_cast<TPLPalette*>(this->mIconArcResAcc->GetResource(0x74696d67, name, 0));
+                        tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
                     } else {
-                        tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0));
+                        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
                     }
                 }
             } else {
@@ -3887,9 +3649,9 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
                 case 9: name = MakeTplNameSysFile(0x149); break;
                 }
                 if (name) {
-                    tex = static_cast<TPLPalette*>(this->mIconArcResAcc->GetResource(0x74696d67, name, 0));
+                    tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
                 } else {
-                    tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0));
+                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
                 }
             }
         }
@@ -3898,34 +3660,30 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, CItemData* item, u16 idx, u32 bt) {
         if (kind) {
             u16 v = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon_base", kind);
             name = MakeTplNameSysFile(v);
-            tex = static_cast<TPLPalette*>(this->mIconArcResAcc->GetResource(0x74696d67, name, 0));
+            tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
             if (!tex) {
-                tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             }
         } else {
-            tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0));
+            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
         }
     }
     if (bt) {
-        u8 cat = this->mTabCategories[this->mTabIndex];
+        u8 cat = mTabCategories[mTabIndex];
         if (cat == CItemBoxGridFull::ITEM_BOX_CATEGORY_CRYSTAL) {
-            tex = static_cast<TPLPalette*>(this->mIconArcResAcc->GetResource(0x74696d67, "mf00_reg10_base21.tpl", 0));
+            tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg10_base21.tpl", 0));
         } else {
-            tex = static_cast<TPLPalette*>(this->mIconArcResAcc->GetResource(0x74696d67, "mf00_reg10_base20.tpl", 0));
+            tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg10_base20.tpl", 0));
         }
     }
     if (tex) {
         char buf[32];
         sprintf(buf, "pic_btnbs%02d", idx + 1);
-        PaneSetTexPaletteByName(this->mpLayout, buf, tex);
+        PaneSetTexPaletteByName(mpLayout, buf, tex);
     }
 }
 
-// Resolve the cell's detail-message id and show it: per-item-type message
-// lookups (equipment 0x197..0x192 by the +0x08 slot value, arts 0x191..0x18d
-// for skill items, 0x19c..0x198 for origin arts), each falling back to the
-// +0x3C accessor's default label when the lookup yields nothing, then a kind
-// name-table fallback, and finally the shared sprintf + PaneSetTexPaletteByName show.
+// Shows the small mark of a cell, by the rank of crystals and category 9, or by the item's own column.
 void CItemBoxGrid::ShowCellBadge(u32 kind, CItemData* item, u16 idx) {
     CItemData* obj = item ? item : 0;
     TPLPalette* tex = 0;
@@ -3945,9 +3703,9 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, CItemData* item, u16 idx) {
             case 6: name = MakeTplNameSysFile(0x192); break;
             }
             if (name) {
-                tex = static_cast<TPLPalette*>(this->mIconArcResAcc->GetResource(0x74696d67, name, 0));
+                tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
             } else {
-                tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             }
         } else if (type == 9) {
             CItemImpl* inst = obj->getImpl();
@@ -3965,9 +3723,9 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, CItemData* item, u16 idx) {
                     case 5: name = MakeTplNameSysFile(0x18d); break;
                     }
                     if (name) {
-                        tex = static_cast<TPLPalette*>(this->mIconArcResAcc->GetResource(0x74696d67, name, 0));
+                        tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
                     } else {
-                        tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0));
+                        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
                     }
                 }
             } else {
@@ -3983,9 +3741,9 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, CItemData* item, u16 idx) {
                 case 5: name = MakeTplNameSysFile(0x198); break;
                 }
                 if (name) {
-                    tex = static_cast<TPLPalette*>(this->mIconArcResAcc->GetResource(0x74696d67, name, 0));
+                    tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
                 } else {
-                    tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0));
+                    tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
                 }
             }
         }
@@ -3994,32 +3752,22 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, CItemData* item, u16 idx) {
         if (kind) {
             u16 v = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon", kind);
             name = MakeTplNameSysFile(v);
-            tex = static_cast<TPLPalette*>(this->mIconArcResAcc->GetResource(0x74696d67, name, 0));
+            tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
             if (!tex) {
-                tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0));
+                tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             }
         } else {
-            tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0));
+            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
         }
     }
     if (tex) {
         char buf[32];
         sprintf(buf, "pic_icon%02d", idx + 1);
-        PaneSetTexPaletteByName(this->mpLayout, buf, tex);
+        PaneSetTexPaletteByName(mpLayout, buf, tex);
     }
 }
 
-// Set the item-box cell caption: format the cell number (idx+1) into one
-// buffer and the state message into another, then pass both to the layout.
-// The message depends on the item's kind nibble and the signed category byte:
-// - kind nibble 3/9 (stackable count items): slot-count text resolved via
-//   BdatTouchStringCell between tags 0x14f/0x158 (30 minus the slot count).
-// - category > 0: sprintf with the raw category value.
-// - category == 0 / unlisted negatives: plain default string.
-// - category -2/-3: language-specific strings returned by
-//   getErrMesText16/getErrMesText15 are used AS the format string, and the
-//   matching pane-colour tag pair goes through PaneMatSetTevColorsByName.
-// -O4,s: retail keeps a stmw r29 block save.
+// Text on a cell: the rank of crystals and category 9, a count, or the mark for free or full crystal slots.
 void CItemBoxGrid::SetCellCaption(s8 kind, CItemData* item, u16 idx) {
     CItemData* it = (item != 0) ? item : 0;
     char nameBuf[0x20];
@@ -4040,60 +3788,49 @@ void CItemBoxGrid::SetCellCaption(s8 kind, CItemData* item, u16 idx) {
         char* msg = BdatTouchStringCell("MNU_item", "name",
                                   (u32)(0x1e - ((cnt & 0xFF) - 1)));
         sprintf(msgBuf, "%s", msg);
-        PaneMatSetTevColorsByName(this->mpLayout, nameBuf, &itemBoxGrid_shopLabelNeutralTop, &itemBoxGrid_shopLabelNeutralBottom);
+        PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopLabelNeutralTop, &itemBoxGrid_shopLabelNeutralBottom);
     } else if (kind > 0) {
         sprintf(msgBuf, "%d", kind);
-        PaneMatSetTevColorsByName(this->mpLayout, nameBuf, &itemBoxGrid_shopLabelNeutralTop, &itemBoxGrid_shopLabelNeutralBottom);
+        PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopLabelNeutralTop, &itemBoxGrid_shopLabelNeutralBottom);
     } else if (kind == 0) {
         sprintf(msgBuf, "");
     } else if (kind == -2) {
         sprintf(msgBuf, getErrMesText16());
-        PaneMatSetTevColorsByName(this->mpLayout, nameBuf, &itemBoxGrid_shopLabelSelectedTop, &itemBoxGrid_shopLabelSelectedBottom);
+        PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopLabelSelectedTop, &itemBoxGrid_shopLabelSelectedBottom);
     } else if (kind == -3) {
         sprintf(msgBuf, getErrMesText15());
-        PaneMatSetTevColorsByName(this->mpLayout, nameBuf, &itemBoxGrid_shopValueSelectedTop, &itemBoxGrid_shopValueSelectedBottom);
+        PaneMatSetTevColorsByName(mpLayout, nameBuf, &itemBoxGrid_shopValueSelectedTop, &itemBoxGrid_shopValueSelectedBottom);
     } else {
         sprintf(msgBuf, "");
     }
-    LayoutSetTextBoxText(this->mpLayout, nameBuf, msgBuf, 0);
+    LayoutSetTextBoxText(mpLayout, nameBuf, msgBuf, 0);
 }
 
-// Show the cell-count label on the item box: format "x N" into a stack
-// buffer, resolve the image pane through the +0x3C accessor's default label
-// (overridden by the category-specific label when kind is 1 or 2, and by the
-// flag-driven overlay labels), then hand the buffer to the layout via
-// PaneSetTexPaletteByName.
+// Shows the mark of a cell: worn, set in equipment, needed for a vision or for a quest.
 void CItemBoxGrid::ShowCellCount(u8 kind, int flag2, int flag3, u32 idx) {
     char buf[0x20];
     sprintf(buf, "pic_eq%02d", idx + 1);
 
     TPLPalette* tex =
-        static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0));
+        static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
     if (kind == 1) {
-        tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq00.tpl", 0));
+        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq00.tpl", 0));
     } else if (kind == 2) {
-        tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq03.tpl", 0));
+        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq03.tpl", 0));
     }
     if (flag3) {
-        tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq04.tpl", 0));
+        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq04.tpl", 0));
     }
     if (flag2) {
-        tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq02.tpl", 0));
+        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_eq02.tpl", 0));
     }
 
     if (tex) {
-        PaneSetTexPaletteByName(this->mpLayout, buf, tex);
+        PaneSetTexPaletteByName(mpLayout, buf, tex);
     }
 }
 
-// Format the current tab's header text: build the category label via the
-// switch-driven sprintf (jump table), resolve the pane through the +0x40
-// accessor (falling back to +0x3C's default label), then write the
-// "<label> <idx+1>" string into the layout. -O4,s gives the
-// retail stmw r28 prologue (4 saved regs).
-// Case layout per retail jump table jumptable_eu_80534694: slots 0/1 share
-// the exit (cases 0 and 1 skip the label lookup buffer), slots 2..13 map to
-// the twelve label formats 0x40b..0x4f2.
+// Shows the picture of a tab.
 void CItemBoxGrid::SetTabHeader(int cat, int idx) {
     char buf[32];
     char tmp[32];
@@ -4114,16 +3851,16 @@ void CItemBoxGrid::SetTabHeader(int cat, int idx) {
         case 12: sprintf(buf, "mf00_reg20_cat11.tpl"); break;
         case 13: sprintf(buf, "mf00_reg20_cat08.tpl"); break;
         }
-        tex = static_cast<TPLPalette*>(this->mIconArcResAcc->GetResource(0x74696d67, buf, 0));
+        tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf, 0));
         if (!tex) {
-            tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0));
+            tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
         }
     } else {
-        tex = static_cast<TPLPalette*>(this->mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0));
+        tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
     }
     if (tex) {
         sprintf(tmp, "pic_cat%02d", idx + 1);
-        PaneSetTexPaletteByName(this->mpLayout, tmp, tex);
+        PaneSetTexPaletteByName(mpLayout, tmp, tex);
     }
 }
 
@@ -4131,18 +3868,13 @@ void CItemBoxGrid::SetTabHeader(int cat, int idx) {
 void CItemBoxGrid::SetCellMarkVis(bool val, u32 idx) {
     char buf[32];
     sprintf(buf, "pic_slct%02d", idx + 1);
-    nw4r::lyt::Layout* obj = this->mpLayout;
+    nw4r::lyt::Layout* obj = mpLayout;
     nw4r::lyt::Pane* sub = obj->GetRootPane();
     nw4r::lyt::Pane* ret = sub->FindPaneByName(buf, 1);
     ret->SetVisible(val);
 }
 
-// Refresh the 12 category tabs: format each tab label, tint it per the
-// current page (cat-4/2/0xB use the "active" palette, others the plain one),
-// then update the two tab text panes. Afterwards rebuild the sub-grid if in
-// category mode (0x527 == 2). No pragma: retail's stmw r26 prologue is the
-// plain -O4 shape, so keep exactly six long-lived values (cat, isOtherTab,
-// i, isCurTab, string base, self).
+// Shows all tabs, the current one lit, and in the exchange the mark of the wanted item.
 void CItemBoxGrid::RefreshCategoryTabs() {
     int count;
     bool isCurTab;
@@ -4157,7 +3889,7 @@ void CItemBoxGrid::RefreshCategoryTabs() {
         bool isOtherTab = false;
         u8 cat = mTabCategories[(u8)i];
         if (cat != 0) {
-            if ((u8)i == this->mTabIndex) {
+            if ((u8)i == mTabIndex) {
                 isCurTab = true;
                 isOtherTab = false;
             } else {
@@ -4197,25 +3929,22 @@ void CItemBoxGrid::RefreshCategoryTabs() {
 
 void CItemBoxGrid::RebuildGridCat() {
     CItemBoxGridFull* sub = &mGrid;
-    sub->PopulateGridEntries(this->mTabCategories[this->mTabIndex], 0, this->mExchangeItemId, this->mNpcId);
-    if (this->mMode == ITEM_GRID_GAME_CLEAR) {
+    sub->PopulateGridEntries(mTabCategories[mTabIndex], 0, mExchangeItemId, mNpcId);
+    if (mMode == ITEM_GRID_GAME_CLEAR) {
         sub->CompactGridEntries();
     }
-    setLayoutTextBoxNumber(this->mpLayout,
+    setLayoutTextBoxNumber(mpLayout,
                   "txt_pg01",
                   (u8)sub->CalcPageCount());
     RebuildGridUI();
     RefreshSelectedCellText();
     RefreshSortMenu();
     if (mInfo.GetState() != 0) {
-        mInfo.HidePanes(this->mTabCategories[this->mTabIndex]);
+        mInfo.HidePanes(mTabCategories[mTabIndex]);
     }
 }
 
-// Rebuilds the item-box grid UI: shows/hides the row panes for the current
-// row count/page, then pushes all 30 entries' state back into the widgets.
-// Keep `rows` full-width: retail converts (10 - rows) through the u8 truncate
-// and holds the raw return in a callee-saved register across both loops.
+// Shows the rows of the current page and fills its 30 cells.
 void CItemBoxGrid::RebuildGridUI() {
     CItemBoxGridFull* sub = &mGrid;
     u8 rows = sub->CalcPageCount();
@@ -4255,9 +3984,7 @@ void CItemBoxGrid::RebuildGridUI() {
     }
 }
 
-// Refreshes the grid UI text for the selected cell. Retail computes the
-// selected index unconditionally from the raw bytes, then special-cases the
-// "no selection" rows (-1/-2).
+// Shows name, description and price of the selected cell. -1 stands for the tabs, -2 for the button below the grid.
 void CItemBoxGrid::RefreshSelectedCellText() {
     s8 idx = mCursorCol + mCursorRow * 10;
     CItemBoxGridFull* sub = &mGrid;
@@ -4275,7 +4002,7 @@ void CItemBoxGrid::RefreshSelectedCellText() {
     if (mMode == ITEM_GRID_EXCHANGE) {
         CItemData* obj = sub->GetCellItemPtr(idx);
         u16 kind = sub->GetCellKind(idx);
-        sub->CheckCellState(idx);  // result unused in retail
+        sub->CheckCellState(idx);  // the original drops the result
         qty = mCursorRow <= -1 ? 0 : sub->GetScaledItemValue(kind, obj, mNpcId);
     } else {
         qty = mCursorRow <= -1 ? 0 : sub->GetCellSellPrice(idx);
@@ -4291,13 +4018,11 @@ void CItemBoxGrid::RefreshSelectedCellText() {
     }
 }
 
-// Tab-page mover: rewrites the "N/total" tab labels for the new page
-// (wrapping around the page count at +0x6e) and refreshes the 12 overlay
-// panes with the colour pair matching the current category.
+// Goes to the next or the previous tab and colours the cells for its category.
 void CItemBoxGrid::MoveTabPage(int val) {
     s8 buf[2];
-    buf[0] = this->mTabIndex;
-    buf[1] = val != 0 ? this->mTabIndex + 1 : this->mTabIndex - 1;
+    buf[0] = mTabIndex;
+    buf[1] = val != 0 ? mTabIndex + 1 : mTabIndex - 1;
     if (buf[1] < 0) {
         buf[1] = mTabCount - 1;
     } else if (buf[1] >= mTabCount) {
@@ -4312,7 +4037,7 @@ void CItemBoxGrid::MoveTabPage(int val) {
         s32 idx = buf[(u8)i];
         bool isOtherTab = false;
         if (mTabCategories[idx] != 0) {
-            if (idx == this->mTabIndex) {
+            if (idx == mTabIndex) {
                 isCurTab = true;
                 isOtherTab = false;
             } else {
@@ -4324,10 +4049,8 @@ void CItemBoxGrid::MoveTabPage(int val) {
         mpLayout->GetRootPane()->FindPaneByName(pane2, 1)->SetVisible(isOtherTab);
     }
     {
-        u8 cat = this->mTabCategories[this->mTabIndex];
+        u8 cat = mTabCategories[mTabIndex];
         if ((u32)(cat - 4) <= 4 || (s32)cat == CItemBoxGridFull::ITEM_BOX_CATEGORY_WEAPON || (s32)cat == CItemBoxGridFull::ITEM_BOX_CATEGORY_11) {
-            // Layout pointer re-derived per call: PaneMatSetTevColorsByName clobbers
-            // memory, so MWCC reloads *(p+0x44) before every call.
             PaneMatSetTevColorsByName(mpLayout, "pic_bxbco00", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
             PaneMatSetTevColorsByName(mpLayout, "pic_bxbco01", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
             PaneMatSetTevColorsByName(mpLayout, "pic_bxbco02", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
@@ -4357,10 +4080,7 @@ void CItemBoxGrid::MoveTabPage(int val) {
     }
 }
 
-// Refresh the cursor-position readouts: when the +0x4ac window is up, feed
-// its cursor position into the +0xa0 cursor; otherwise compute the selected
-// cell's pane position (AccumPaneWorldPos), scale its x by the label pane's
-// +0x44 factor, and drive the +0x70/+0xb8 cursors with it.
+// Puts the cursor on the selected answer, button, tab or cell.
 void CItemBoxGrid::UpdateCursors() {
     if (mConfirmWin.isOpened()) {
         mCur18.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mConfirmWin, mSysWinChoice));
@@ -4368,9 +4088,9 @@ void CItemBoxGrid::UpdateCursors() {
     }
     s8 idx = mCursorRow;
     if (idx == -2) {
-        nw4r::lyt::Pane* t1 = this->mpLayout->GetRootPane()->FindPaneByName("nul_button", 1);
+        nw4r::lyt::Pane* t1 = mpLayout->GetRootPane()->FindPaneByName("nul_button", 1);
         nw4r::math::VEC3 posT2 = AccumPaneWorldPos(t1);
-        nw4r::lyt::Pane* t2 = this->mpLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
+        nw4r::lyt::Pane* t2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
         posT2.x = posT2.x * t2->GetScale().x;
         mCur16.setRootPaneTranslate(&posT2);
         mCur07.SetVisible(0);
@@ -4379,10 +4099,10 @@ void CItemBoxGrid::UpdateCursors() {
     }
     if (idx == -1) {
         char str[32];
-        sprintf(str, "pic_cat%02d", this->mTabIndex + 1);
-        nw4r::lyt::Pane* t1 = this->mpLayout->GetRootPane()->FindPaneByName(str, 1);
+        sprintf(str, "pic_cat%02d", mTabIndex + 1);
+        nw4r::lyt::Pane* t1 = mpLayout->GetRootPane()->FindPaneByName(str, 1);
         nw4r::math::VEC3 posT1 = AccumPaneWorldPos(t1);
-        nw4r::lyt::Pane* t2 = this->mpLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
+        nw4r::lyt::Pane* t2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
         posT1.x = posT1.x * t2->GetScale().x;
         mCur07.setRootPaneTranslate(&posT1);
         mCur07.SetVisible(1);
@@ -4392,9 +4112,9 @@ void CItemBoxGrid::UpdateCursors() {
     {
         char str[32];
         sprintf(str, "pic_icon%02d", mCursorCol + idx * 10 + 1);
-        nw4r::lyt::Pane* t1 = this->mpLayout->GetRootPane()->FindPaneByName(str, 1);
+        nw4r::lyt::Pane* t1 = mpLayout->GetRootPane()->FindPaneByName(str, 1);
         nw4r::math::VEC3 posDef = AccumPaneWorldPos(t1);
-        nw4r::lyt::Pane* t2 = this->mpLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
+        nw4r::lyt::Pane* t2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
         posDef.x = posDef.x * t2->GetScale().x;
         mCur07.setRootPaneTranslate(&posDef);
         mCur07.SetVisible(1);
@@ -4492,15 +4212,8 @@ void CItemBoxGrid::RefreshSortMenu() {
     }
 }
 
-// Unequip helper: scans the 8 party member slots for a member holding item
-// `id`. Category 3 searches every item of the 6 sub-categories (MWCC hoists the
-// scan list initializer copy out of the loop) and clears the owning
-// slot via the item's vtable+0x44 method; equipment categories (2, 4-8)
-// compare the member's slot field and clear it with the dedicated setter.
-// Category 3 returns as soon as one item was cleared (no camera pass). An
-// equipment match syncs the member's param from its actor, then runs one
-// camera/enum-list pass that finds the on-screen move object for that player
-// and detaches it, and returns.
+// Takes an item from its owner before it is sold: a crystal out of the equipment it is set in, a weapon or armour
+// from the party member that wears it, whose model then changes.
 void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
     u8 pass;
     for (pass = 1; pass <= 8; pass++) {
@@ -4536,7 +4249,6 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
             }
             if (found) return;
         } else {
-            // Equipment slots: only a member actually wearing `id` proceeds.
             switch (kind) {
             case 2: {
                 int v = obj->equip.items[5];
@@ -4576,8 +4288,7 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
             }
             }
             obj->syncParamFromActor();
-            // Camera pass: filter the scene enum list by this player and detach
-            // its move object when the player index matches.
+            // Update the model of the party member.
             u32 names[3] = {0x10, 0x100000, 0x200000};
             CfEnumListHolder holder;
             u8 i;
@@ -4601,7 +4312,7 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
     }
 }
 
-// Handle item event dispatch.
+// Sets how many of an item there are; below 1 it goes.
 void CItemBoxGrid::DispatchItemEvt(CItemData* item, int count) {
     if (!item) return;
     if (count < 1) {
@@ -4612,14 +4323,9 @@ void CItemBoxGrid::DispatchItemEvt(CItemData* item, int count) {
     }
 }
 
-// Cast-only vtable interface for the object returned by
-// CItemData::getImpl: with -RTTI on, MWCC prepends 2 hidden RTTI
-// header entries, so the Nth declared virtual sits at 4*(N+2). Real virtual
-// dispatch reproduces the retail `lwz r12,0(r3); lwz r12,<off>(r12)`
-// sequence; manual `(*(void***)x)[N]` casts color a scratch r5 instead.
-// Dispatch based on entry category.
+// Name of the category of the current tab.
 char* CItemBoxGrid::GetCatLabelMsg() {
-    u8 cat = this->mTabCategories[this->mTabIndex];
+    u8 cat = mTabCategories[mTabIndex];
     u32 result = 0;
     switch (cat) {
         case 2:  result = 0x33; break;
@@ -4641,10 +4347,7 @@ char* CItemBoxGrid::GetCatLabelMsg() {
     return 0;
 }
 
-// Check item teachability: look up the short-kind row in the arts table
-// (::cf::CfBdat::spItmArtsListFileData) and test the character's learned-arts flags at
-// charData + count*0x49 + (table byte << 1). Returns 1 when the flag test
-// fails (item not yet learned); 0 when it is already learned.
+// Whether an arts book still teaches something: the art itself (memory type 1), or its higher level limits.
 u32 CItemBoxGrid::IsItemTeachable(u16 kind) {
     BdatHeader* bdat = ::cf::CfBdat::spItmArtsListFileData;
     BdatGetItemType(kind);
@@ -4671,11 +4374,7 @@ u32 CItemBoxGrid::IsItemTeachable(u16 kind) {
     return 1;
 }
 
-
-// CItemBoxGrid::OnFileEvent - file-load completion dispatch. Four pending
-// load slots are keyed by the event's file handle: +0x28 builds the whole
-// item-box layout (fonts, animations, cursors, colour tables), +0x2c loads
-// the secondary arc, +0x30/+0x34 register two BDAT tables.
+// Four files: the main archive builds the windows, the icon archive and the two tables follow.
 bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     if (mArcFile == pEventFile->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x28000, "CItemBoxGrid", 0);
@@ -4700,7 +4399,6 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
             setLayoutTextBoxFont(mpLayout, nameBuf, font9C);
         }
         setLayoutTextBoxFont(mpLayout, "txt_buyvalue02", font9C);
-        // Initial animation visibility: only the 0x48 transform starts shown.
         mpLayout->SetAnimationEnable(mAnimInfoIn, 0);
         mpLayout->SetAnimationEnable(mAnimSelect, 0);
         mpLayout->SetAnimationEnable(mAnimIn, 1);
@@ -4720,7 +4418,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         u16 msgKey = BdatGetU16ByTableKey("MNU_kyeassign", modeStr, 0x49);
         char* tplName = MakeTplNameSysFile(msgKey);
         nw4r::lyt::ArcResourceAccessor* sysWin = CUICfManager::getArcResourceAccessor();
-        TPLPalette* texRes = static_cast<TPLPalette*>(sysWin->GetResource(0x74696D67, tplName, 0));
+        TPLPalette* texRes = static_cast<TPLPalette*>(sysWin->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tplName, 0));
         if (texRes != NULL) {
             PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", texRes);
             u16 width = texRes->descriptorArray->textureHeader->width;
@@ -4752,7 +4450,6 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         itemBoxGrid_slotValueNeutralBottom.a = itemBoxGrid_slotLabelNeutralBottom.a;
         itemBoxGrid_slotValueUpTop.a = itemBoxGrid_slotLabelNeutralTop.a;
         itemBoxGrid_slotValueUpBottom.a = itemBoxGrid_slotLabelNeutralBottom.a;
-        // Build each cursor from a stack temporary handed to the attach helper.
         mCur07 = CCur07(mArcResAcc);
         mCur07.initLayout();
         mCur09 = CCur09(mArcResAcc);
@@ -4782,8 +4479,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
             iconPane3->SetVisible(false);
             LayoutSetTextBoxFmtValue(mpLayout, "txt_button00", "", 0);
         }
-        // Mode 2 (party members): the first member with the relevant skill gets
-        // a highlight fade-in driven by PaneMatSetTevColorsByName with inline colour blocks.
+        // In the exchange, colour the value when a party member has skill 0x8F or 0x93.
         if (mMode == ITEM_GRID_EXCHANGE) {
             cf::CActorParamStatusTable* chp;
             u8 cnt = getPartyCount();
@@ -4808,7 +4504,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         mMemRegion.validateHeap();
         return 1;
     }
-    // Secondary arc resource load (+0x2c slot).
+    // Icon archive.
     if (mIconFile == pEventFile->mFileHandle) {
         mIconMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x100, "CItemBoxGridTex", 0);
         CLayoutRegionScope guard(&mIconMemRegion);
@@ -4821,8 +4517,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         mIconMemRegion.validateHeap();
         return 1;
     }
-    // BDAT table loads: register the fetched tables in their globals so the
-    // item-box screens can look them up later.
+    // Menu tables.
     if (mItemBdatFile == pEventFile->mFileHandle) {
         void* data = mItemBdatFile->getData();
         if (CBdat::getInstance()->getFP("MNU_item_mes_a") == NULL)
@@ -4845,6 +4540,4 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     }
     return 0;
 }
-
-
 

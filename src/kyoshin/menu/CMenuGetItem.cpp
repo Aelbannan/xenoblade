@@ -1,4 +1,4 @@
-// kyoshin/menu/CMenuGetItem - get-item screen controller.
+// The screen for items that were just received.
 
 #include "kyoshin/menu/CMenuGetItem.hpp"
 #include "kyoshin/menu/CMenuLandTelop.hpp"
@@ -29,12 +29,6 @@
 // name-guess: the open item window.
 CMenuGetItem* CMenuGetItem::sInstance;
 
-// ---------------------------------------------------------------------------
-// Constructors: retail keeps each as a separate out-of-line function (the
-// factories below call them). The IUICf base (CTTask, null PMF slots, fields
-// 0x54/0x55), the vtables and the scratch region are set up by the compiler;
-// the members initialise in declaration order.
-// ---------------------------------------------------------------------------
 CMenuGetItem::CMenuGetItem(CScn* parent, u32 arg)
     : mScn(parent), mLayout(nullptr), mAnimIn(nullptr), mState(GET_ITEM_WAIT),
       mTimer(0.0f), mWaitSideInfo(0), mItemId(arg), mText(nullptr), mRowId(0),
@@ -50,17 +44,9 @@ CMenuGetItem::CMenuGetItem(CScn* parent, u32 arg0, u32 arg1)
       mTimer(0.0f), mWaitSideInfo(0), mItemId(0), mText(nullptr), mRowId(arg0),
       mIsAward(arg1), mItemCount(0), mType(kGetItemNone), mExp(0) {}
 
-// ---------------------------------------------------------------------------
-// Dtor: the scratch region and the IUICf/IWorkEvent/IScnRender bases are
-// destroyed by the compiler.
-// ---------------------------------------------------------------------------
 CMenuGetItem::~CMenuGetItem() {}
 
 void CMenuGetItem::Init() {
-    // Scratch MEM2 region for the layout file data (guarded by the RAII
-    // CLayoutRegionScope host so the region is released on every exit path).
-    // The region address is recomputed at each use (this+0x64) - a held
-    // pointer local would claim an extra callee-saved register.
     mMemRegion.createRegion(
         (int)mtl::MemManager::getHandleMEM2(), 0x1000, "CMenuGetItem", 0);
     CLayoutRegionScope memHost(&mMemRegion);
@@ -121,7 +107,6 @@ void CMenuGetItem::Init() {
 
     LayoutSetTextBoxFmtValue(mLayout, "txt_item", title, 0);
 
-    // MI adjust: IScnRender subobject at +0x5c (null-this safe).
     mScn->addRenderCB(this, 7, 0);
 
     mMemRegion.validateHeap();
@@ -130,7 +115,6 @@ void CMenuGetItem::Init() {
 void CMenuGetItem::Term() {
     CDeviceVI::waitForDrawDone();
 
-    // MI adjust: IScnRender subobject at +0x5c (null-this safe).
     mScn->removeRenderCB(this);
 
     if (mLayout != NULL) {
@@ -204,8 +188,6 @@ void CMenuGetItem::Move() {
 
 void CMenuGetItem::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    // Combined short-circuit produces retail's double branch for the bit-21
-    // gate (bne return; beq continue; b return) - same shape as CMenuGCItem::Move.
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21))) {
         return;
     }
@@ -225,13 +207,7 @@ void CMenuGetItem::cbRenderBefore(CScn*) {
     drawLayout(mLayout, &drawInfo, 0, 1);
 }
 
-/*
- * Single get-item factory (CMenuGetItem::createSingle). If an instance already exists and
- * is not marked for removal, clear its +0x54 flag, forward the arg to
- * RefreshSingle and return 0; otherwise allocate a 0x2B4 block from work
- * memory, construct it, store it in the singleton and register it under
- * `registParent`, returning the stored instance.
- */
+// Tells of a received item, in the open message if there is one.
 CMenuGetItem* CMenuGetItem::createSingle(CProcess* registParent, CScn* parent, u32 arg) {
     CMenuGetItem* inst = sInstance;
     if (inst != 0 && !inst->isRemove()) {
@@ -248,11 +224,7 @@ CMenuGetItem* CMenuGetItem::createSingle(CProcess* registParent, CScn* parent, u
     return CMenuGetItem::sInstance;
 }
 
-/*
- * Second get-item variant factory (CMenuGetItem::createText) - same shape as
- * CMenuGetItem::createSingle but constructs the variant and forwards to
- * RefreshVariant.
- */
+// The same with a text.
 CMenuGetItem* CMenuGetItem::createText(CProcess* registParent, CScn* parent, const char* text) {
     CMenuGetItem* inst = sInstance;
     if (inst != 0 && !inst->isRemove()) {
@@ -269,10 +241,7 @@ CMenuGetItem* CMenuGetItem::createText(CProcess* registParent, CScn* parent, con
     return CMenuGetItem::sInstance;
 }
 
-/*
- * Multi get-item variant factory (CMenuGetItem::createMulti) - same shape with one extra
- * arg; constructs the multi variant and forwards both args to AppendEntry.
- */
+// The same with an amount.
 CMenuGetItem* CMenuGetItem::createMulti(CProcess* registParent, CScn* parent, u32 arg0,
                             u32 arg1) {
     CMenuGetItem* inst = sInstance;
@@ -369,9 +338,7 @@ void CMenuGetItem::RefreshVariant(const char* text) {
 }
 
 void CMenuGetItem::AppendEntry(int arg0, int arg1) {
-    // Stage the non-empty entries into a local buffer, then write them back
-    // and append the new entry. The buffer caps at 8 entries (the mItems
-    // array is 8 * 0x42 bytes); when full the append is dropped entirely.
+    // Closes the gaps, then adds the new item. With 8 items it is dropped.
     GetItemEntry buf[8];
     u8 count = 0;
     for (u8 i = 0; i < mItemCount; i++) {
@@ -439,6 +406,4 @@ void CMenuGetItem::TickDisplay() {
     }
     mRemoveRequest = 1;
 }
-
-
 

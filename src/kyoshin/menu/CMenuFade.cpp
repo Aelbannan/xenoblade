@@ -9,34 +9,16 @@
 #include <new>
 #include "kyoshin/CUICfManager.hpp"
 
-CMenuFade* spFadeMenu; // name-guess: only this TU owns the fade-menu pointer at 0x80663FA0
+CMenuFade* spFadeMenu; // name-guess
 
-
-// Fade parameters: fadeIn / fadeOut are frames for the full animation (turned
-// into per-tick steps in Init; negative means one step of 1.0), wait is the
-// hold time in ticks (negative means 25). state 1 holds and then fades out;
-// any other state stays at full cover until CMenuFade::create asks for the
-// fade-out. dir picks the pane colour (0 = 0xff, 1 = all bits).
+// Covers the screen. fadeIn and fadeOut are frames (negative: at once), wait the frames between them
+// (negative: 25). With state 1 it fades out by itself, else create has to ask for it. dir 0 is black, 1 white.
 CMenuFade::CMenuFade(CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait, f32 fadeOut)
     : mScn(scn), mAnimDefault(NULL), mCurrFrame(0.0f), mFadeIn(fadeIn), mWait(wait),
       mFadeOut(fadeOut), mMoveState(0), mState(state), mFadeActive(1), mDir(dir) {}
 
-// Members and bases are destroyed by the compiler; the empty IWorkEvent /
-// IScnRender / CTTask<IUICf> dtors are elided, leaving the retail double-beq
-// and the direct CProcess base destruction.
 CMenuFade::~CMenuFade() {}
 
-/**
- * Initialises the fade layout and animation.
- *
- * Allocates a 0x4000-byte MEM2 region via mLayoutMem, then builds the
- * primary layout (mLayout) and default animation (mAnimDefault) from the
- * shared ARC resource (fadeout.brlyt / fadeout.brlan). Enables
- * mAnimDefault, computes per-frame durations from the animation frame size,
- * and sets the initial frame based on mState. Configures pane alpha via
- * PaneSetVtxColorByName based on mDir. Registers this object as an IScnRender
- * render callback at priority 0xd on the owning scene.
- */
 void CMenuFade::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     mLayoutMem.createRegion(handle, 0x4000, "CMenuFade", 0);
@@ -89,7 +71,6 @@ void CMenuFade::Init() {
     mAnimDefault->SetFrame(mCurrFrame);
     mLayout->Animate(0);
 
-    // Register as IScnRender callback at priority 0xd on the owning scene
     mScn->addRenderCB(this, 0xd, 0);
     mLayoutMem.validateHeap();
 }
@@ -146,7 +127,6 @@ void CMenuFade::Draw() {
 
 }
 
-
 void CMenuFade::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -157,9 +137,7 @@ void CMenuFade::cbRenderBefore(CScn*) {
     drawLayout(mLayout, &drawInfo, 0, 1);
 }
 
-// Factory: build and register the single fade menu under `parent`. When one is
-// already running, retarget it to fade out (recomputing the fade-out step) and
-// return NULL.
+// Opens the fade, or lets the running one fade out.
 CMenuFade* CMenuFade::create(CProcess* parent, CScn* scn, s32 state, s32 dir, f32 fadeIn,
                                      f32 wait, f32 fadeOut) {
     if (spFadeMenu != NULL) {

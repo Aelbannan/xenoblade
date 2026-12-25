@@ -1,5 +1,4 @@
-// Decomp of kyoshin/menu/CMenuKizunaTalkList.
-// Kizuna talk list screen process (CProcess + IScnRender MI).
+// The list of the kizuna talks.
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
@@ -21,72 +20,32 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CBgTexApi.hpp"
 
-// CfGameManager.hpp cannot be included here: it declares ::cf::CfBdat::spBtlPcListFileData as
-// void* while CKizunaTalkList.hpp (via our header) declares it u8*. The pad
-// accessors are declared member-for-member on cf::CfGameManager in our header
-// instead.
-
-
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
-
-// Retail beginClose symbol (unmangled global): free-call form so the reloc
-// is bare (same pattern as CMenuShopBuy.hpp).
-
-// (memberized: needsTalkRebuild -> CKizunaTalkList::needsTalkRebuild; declaration moved into class CKizunaTalkList)
-
-// (memberized: teardownTalkList -> CKizunaTalkList::teardownTalkList; declaration moved into class CKizunaTalkList)
-
-
-// (memberized: showTalkList -> CKizunaTalkList::showTalkList; declaration moved into class CKizunaTalkList)
-
-// Draw/update entry points (retail keeps the bare names at these call sites).
-
-
-
-// (memberized: drawTalkList -> CKizunaTalkList::drawTalkList; declaration moved into class CKizunaTalkList)
-// (memberized: updateTalkList -> CKizunaTalkList::updateTalkList; declaration moved into class CKizunaTalkList)
-
-// Skip-timer helpers used by the cancel handler in Move().
-
-
-// CfGameManager one-arg init flag (retail loads r3=1 into the no-arg symbol).
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-
 
 CMenuKizunaTalkList::CMenuKizunaTalkList(CScn* scene)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mKizunaTalkList(0), mState(KIZUNA_TALK_LIST_STATE_SHOW) {}
 
 CMenuKizunaTalkList::~CMenuKizunaTalkList() {}
 
-
-// Initialise the Kizuna talk list screen. Re-initialises each embedded widget
-// by assignment from a temporary (implicit operator=, inlined: one site per
-// class and under the per-function inline budget), then registers this
-// screen as a render callback on its parent scene.
 void CMenuKizunaTalkList::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
-    // --- Re-initialise the background CBgTex via a temporary ---
     mBgTex = CBgTex(0);
 
     mBgTex.load();
 
-    // --- Re-initialise the embedded CTitleAHelp ---
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_update", "info", 0x11), 0);
 
     mTitleAHelp.load();
 
     mKizunaTalkList = CKizunaTalkList(0);
 
-    (&this->mKizunaTalkList)->initTalkList();
+    (&mKizunaTalkList)->initTalkList();
 
     mScene->addRenderCB(this, 0xd, 0);
 }
 
-// Tear the talk-list screen down: remove the render callback from the parent
-// scene, release each embedded widget, clear the singleton instance and reset
-// the CfGameManager init flag.
 void CMenuKizunaTalkList::Term() {
     CDeviceVI::waitForDrawDone();
 
@@ -146,9 +105,6 @@ void CMenuKizunaTalkList::Move() {
     (&mKizunaTalkList)->updateTalkList();
 }
 
-// Render the kizuna talk-list screen through a stack DrawInfo: gate on the
-// task/busy flags and the scene-active check, then draw bg, talk list and
-// title/help bar in that order.
 void CMenuKizunaTalkList::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -180,12 +136,7 @@ CMenuKizunaTalkList* CMenuKizunaTalkList::create(CProcess* registParent, CScn* s
 
 u32 CMenuKizunaTalkList::isCreated() { return sInstance != nullptr; }
 
-// void stub_us_8027490c() {} // empty retail stub; nothing references it
-// within this split, so it is not emitted.
-
-// Advance the talk-list screen (retail CMenuKizunaTalkList::show): once the background,
-// title/help bar and list are all ready, begin showing the list, mark state 1
-// and play the open sound.
+// Everything has loaded: open.
 void CMenuKizunaTalkList::show() {
     if (mBgTex.isLoaded() != 0 &&
         mTitleAHelp.isInitialized() != 0 &&
@@ -197,8 +148,7 @@ void CMenuKizunaTalkList::show() {
     }
 }
 
-// Advance the talk-list phase (retail CMenuKizunaTalkList::waitReady): once the title/help bar
-// is idle and the list has entries waiting, mark the main state byte as 2.
+// The list is open.
 void CMenuKizunaTalkList::waitReady() {
     if (mTitleAHelp.isIdle() != 0 &&
         (&mKizunaTalkList)->needsTalkRebuild() != 0) {
@@ -206,9 +156,7 @@ void CMenuKizunaTalkList::waitReady() {
     }
 }
 
-// Input handler for the Kizuna talk list. Reads the pad state and dispatches
-// to the list's directional/confirm handlers depending on which control the
-// player pressed this frame.
+// Input while the list is open.
 void CMenuKizunaTalkList::handleInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
@@ -254,8 +202,6 @@ void CMenuKizunaTalkList::handleInput() {
     }
 }
 
-// Same idle check as CMenuKizunaTalkList::waitReady, but marks the 0x54 phase flag instead of
-// the main state byte.
 void CMenuKizunaTalkList::finish() {
     if (mTitleAHelp.isIdle() != 0 &&
         (&mKizunaTalkList)->needsTalkRebuild() != 0) {

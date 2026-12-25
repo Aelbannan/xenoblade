@@ -7,7 +7,6 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-// Forward declarations
 namespace nw4r { namespace lyt {
     class Layout;
     class AnimTransform;
@@ -19,9 +18,7 @@ class CProcess;
 class CScn;
 namespace cf { class CHelpManager; }
 
-// One queued side-info window request (16 bytes): the window type and the
-// three payload words UpsertEntry was given. The implicit copy-assignment is
-// the out-of-line __as__ this TU calls.
+// One window that waits to open.
 struct CMenuUpdateEntry {
     s32 mType; // 0x00: window type (0 = free slot)
     s32 mArg1; // 0x04: e.g. help / quest id
@@ -33,9 +30,6 @@ struct CMenuUpdateEntry {
         : mType(type), mArg1(arg1), mArg2(arg2), mArg3(arg3) {}
 };
 
-// Window bases: the real monolib interfaces plus the canonical IUIWindow
-// (kyoshin/IUIWindow.hpp). This TU derives from all three; MWCC emits the
-// IWorkEvent (+0x6C) and IScnRender (+0x70) sub-vtables itself.
 #include "kyoshin/IUIWindow.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
@@ -43,9 +37,6 @@ struct CMenuUpdateEntry {
 
 class CMenuUpdate : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
-    // IUIWindow at +0x00 (size 0x6C)
-    // IWorkEvent at +0x6C (size 0x04)
-    // IScnRender at +0x70 (size 0x04)
     CScn* mScene; // 0x74
     CLayoutRegion mMemRegion; // 0x78 (size 0x10)
     nw4r::lyt::AnimTransform* mAnimIn; // 0x88
@@ -73,18 +64,13 @@ public:
 
     // Accessors
     void setField67(u8 val) { mIsBlocking = val; }
-    int isRemoveRequested() { return mRemoveRequest; }  // int: retail callers test with a bare cmpwi
+    int isRemoveRequested() { return mRemoveRequest; }
     void setField64(u8 val) { mRemoveRequest = val; }
 
     static CMenuUpdate* create(CProcess* process, CScn* scene, int mode, int arg1, int arg2, int arg3);
     static void signalField64();
 };
 
-// ---------------------------------------------------------------------------
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
-// BdatGetPtrDirect: declared with char* return in code_80135FDC.hpp
-// BdatTouchStringCell: declared with char* return in code_80135FDC.hpp (caller-tuned)
 class IUIWindow;
 bool hasQuestWindow();
 
@@ -94,6 +80,5 @@ class CScn;
 CScn* CfRes_getGameScene();
 #include "kyoshin/cf/CfGameFlag.hpp"
 
-// C-linkage helpers for thunks
 BdatHeader* getGlobal0E0();
 f32 getSceneFadeRemain(CScn* scene);

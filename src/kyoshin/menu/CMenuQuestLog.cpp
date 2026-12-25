@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/menu/CMenuQuestLog
-// Replace stubs with high-level C/C++ during decomp.
 
 
 #include "kyoshin/menu/CMenuQuestLog.hpp"
@@ -19,9 +17,6 @@
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-// Retail constructor: out-of-line, so the factory (CMenuQuestLog::create) emits a
-// real `bl` to it. The IUICf/CTTask base chain and the IScnRender vptr store
-// are emitted by the compiler.
 CMenuQuestLog::CMenuQuestLog(CScn* scene, u32 arg2)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mQstLogList(0),
       mQuestId(arg2), mState(QUEST_LOG_STATE_INIT) {
@@ -31,12 +26,6 @@ CMenuQuestLog::CMenuQuestLog(CScn* scene, u32 arg2)
 
 CMenuQuestLog::~CMenuQuestLog() {}
 
-// ---------------------------------------------------------------------------
-// ---- CMenuQuestLog::Init (us-8011d08c) -------------------------------------
-// Re-initialise each embedded widget by assigning a freshly constructed
-// temporary (same pattern as CMenuCollepedia::Init), then register the
-// render-callback sub-object on the owning scene.
-// ---------------------------------------------------------------------------
 void CMenuQuestLog::Init() {
     mBgTex = CBgTex(0);
     mBgTex.load();
@@ -51,16 +40,9 @@ void CMenuQuestLog::Init() {
     mQstLogInfo = CQstLogInfo();
     mQstLogInfo.loadLayout();
 
-    // Register the render callback (IScnRender base at +0x58).
     mScene->addRenderCB(this, 0x10, 0);
 }
 
-// ---------------------------------------------------------------------------
-// ---- CMenuQuestLog::Term (us-8011d528) -------------------------------------
-// Wait for the VI, deregister the render callback (this-adjusting IScnRender
-// view at +0x58), tear down the embedded widgets, clear the singleton, then
-// re-enable the cf load once if the boot-time byte flag is still clear.
-// ---------------------------------------------------------------------------
 void CMenuQuestLog::Term() {
     CDeviceVI::waitForDrawDone();
     mScene->removeRenderCB(this);
@@ -99,7 +81,6 @@ void CMenuQuestLog::Move() {
         mRemoveRequest = 1;
     }
 
-    // State machine (jumptable dispatch on the state byte).
     switch (mState) {
     case QUEST_LOG_STATE_INIT:
         open();
@@ -157,15 +138,6 @@ void CMenuQuestLog::cbRenderBefore(CScn*) {
     }
 }
 
-// ---------------------------------------------------------------------------
-// ---- CMenuQuestLog::create (us-8011d7bc) ------------------------------------------
-// Factory: lazily allocate + construct the single quest-log menu instance and
-// register it as a child of `owner`. Returns the stored singleton (or 0 if it
-// already exists). Regist is called even when the allocation failed, matching
-// retail.
-// ---------------------------------------------------------------------------
-// CProcess::Regist is declared in monolib/work/CProcess.hpp.
-
 CMenuQuestLog* CMenuQuestLog::create(CProcess* owner, CScn* scene, u32 arg2) {
     if (sInstance != nullptr) {
         return 0;
@@ -178,9 +150,6 @@ CMenuQuestLog* CMenuQuestLog::create(CProcess* owner, CScn* scene, u32 arg2) {
 
 bool CMenuQuestLog::isCreated() { return sInstance != nullptr; }
 
-// State-machine step for state 1: once the background layout, title help,
-// list and info widget are all ready, open the title help + list, set state 1
-// and play sound 0x6d.
 void CMenuQuestLog::open() {
     if (mBgTex.isLoaded()) {
         if (mTitleAHelp.isInitialized()) {
@@ -196,19 +165,12 @@ void CMenuQuestLog::open() {
     }
 }
 
-// Gate the quest-log list state: when the help sub-object is idle and the
-// list accepts input, raise the state byte to 2.
 void CMenuQuestLog::gateList() {
     if (mTitleAHelp.isIdle() && mQstLogList.IsIdle())
         mState = QUEST_LOG_STATE_INPUT;
 }
 
-// Retail CMenuQuestLog::handleInput is a large real handler (us-8011d920); keep this
-// placeholder out-of-line so Move's case 2 still emits a real bl.
-// State-2 input handler: decodes the pad (classic vs wiimote bit positions)
-// and drives the list widget: confirm opens the info pane, up/down scroll,
-// cancel/dir/confirm/menu shortcuts, and the sort trigger re-sorts + updates
-// the title-help mode depending on whether sorting is available.
+// Input while the list is open.
 void CMenuQuestLog::handleInput() {
     CQuestLogPadData* pad = (CQuestLogPadData*)cf::CfGameManager::getCfPadData();
     int cancel, trigger3, trigger1, trigger2, confirm, menu, dir;
@@ -267,7 +229,7 @@ void CMenuQuestLog::handleInput() {
     }
 }
 
-// Same gate as CMenuQuestLog::gateList but toggles the +0x54 byte to 1.
+// The list has closed.
 void CMenuQuestLog::flagReady() {
     if (mTitleAHelp.isIdle() && mQstLogList.IsIdle())
         mRemoveRequest = 1;
@@ -284,11 +246,7 @@ void CMenuQuestLog::selectEntry()
     }
 }
 
-// ---------------------------------------------------------------------------
-// ---- CMenuQuestLog::startInfo (us-8011dbd8) ------------------------------------------
-// When the quest log info is done, set the title-help mode to 0x3d, close the
-// title help, finish the log info and advance to state 6.
-// ---------------------------------------------------------------------------
+// The page of the quest is there: open it.
 void CMenuQuestLog::startInfo() {
     if (mQstLogInfo.isLoaded()) {
         mTitleAHelp.layoutHelpRow(0x3d);
@@ -298,26 +256,16 @@ void CMenuQuestLog::startInfo() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// ---- CMenuQuestLog::finishInfo (us-8011dc34) ------------------------------------------
-// When the title help is idle and the quest log info is done, advance to
-// state 7.
-// ---------------------------------------------------------------------------
+// The page is open.
 void CMenuQuestLog::finishInfo() {
     if (mTitleAHelp.isIdle() && mQstLogInfo.isIdle()) {
         mState = QUEST_LOG_STATE_CLOSE;
     }
 }
 
-// ---------------------------------------------------------------------------
-// ---- CMenuQuestLog::closeInfo (us-8011dc84) ------------------------------------------
-// State 7 handler: on a close-button press (classic bit 23 / wii bit 10),
-// close the title help, finish the log info and advance to state 8.
-// ---------------------------------------------------------------------------
+// Input on the page: only closing.
 void CMenuQuestLog::closeInfo() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
-    // Close-button press: classic-controller bits 22-23 vs wii bits 4-5,
-    // normalized to bool (retail's rlwinm + subic/subfe shape).
     bool close;
     if (cf::CfGameManager::isClassicController(-1)) {
         close = pad->mPressedButtonFlags & 0x600000;
@@ -331,12 +279,7 @@ void CMenuQuestLog::closeInfo() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// ---- CMenuQuestLog::resortList (us-8011dd08) ------------------------------------------
-// When the title help is idle and the quest log info is done, set the
-// title-help mode to 0x3c, close the title help, re-sort the list and advance
-// to state 9.
-// ---------------------------------------------------------------------------
+// The page has closed: open the list again.
 void CMenuQuestLog::resortList() {
     if (mTitleAHelp.isIdle() && mQstLogInfo.isIdle()) {
         mTitleAHelp.layoutHelpRow(0x3c);
@@ -346,15 +289,11 @@ void CMenuQuestLog::resortList() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// ---- CMenuQuestLog::reopenList (us-8011dd74) ------------------------------------------
-// When the title help is idle and sorting is enabled, advance to state 2.
-// ---------------------------------------------------------------------------
+// The list is open again.
 void CMenuQuestLog::reopenList() {
     if (mTitleAHelp.isIdle() && mQstLogList.IsIdle()) {
         mState = QUEST_LOG_STATE_INPUT;
     }
 }
 
-// sbss singleton (retail 0x8: pointer + emitted zero word).
 CMenuQuestLog* CMenuQuestLog::sInstance = nullptr;

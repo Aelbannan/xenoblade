@@ -1,9 +1,6 @@
 #pragma once
 
-// Class-only header for CModelDispEquip: the class, its CActParamHolder member
-// and FileSlot. No imports here, so units that embed the class (CPartyStateWin
-// at +0x3090) can include it without the unit-private declarations in
-// CModelDispEquip.hpp.
+// The class alone, for CPartyStateWin, which has it as a member.
 #include <types.h>
 #include <revolution/MTX.h>
 #include "monolib/core/CSchedule.hpp"
@@ -43,11 +40,7 @@ struct CActParamHolder {
     CSchedule* animPtrs[2];      // +0xFF4 attached effect schedules (EffRoot_AddSchedReq results)
 };
 
-// Real retail class. The base list (.data:0x805355A4) names only IWorkEvent,
-// so IActParamEvent (+0x4) and CScheduleChild (+0x8) are private bases. The
-// overrides are declared in retail vtable-append order (onItemMount,
-// driveTransition, dispatchRequest, driveMoveSounds, driveRequest,
-// OnScheduleDelete); MWCC emits the @4@/@8@ this-adjust thunks.
+// Shows a party member with its equipment and weapons, in the party and the equipment menu.
 class CModelDispEquip : public IWorkEvent, IActParamEvent, CScheduleChild {
 public:
     CModelDispEquip(CScn* scene, s32 equipSlot);
@@ -99,8 +92,7 @@ public:
     void BuildDisplay();
     void StepIdleBuildOrTick();
 
-    // ---- Layout ----
-    // +0x00/+0x04/+0x08: IWorkEvent / IActParamEvent / CScheduleChild vptrs.
+    // +0x00/+0x04/+0x08: vtables of IWorkEvent, IActParamEvent and CScheduleChild
     CScn* mScene;  // 0x0C owning scene
     CActParamHolder actParamHolder; // 0x10 (extends to 0x100C, covers the
                                     // equipPtrs/currentActor/animPtrs tail)

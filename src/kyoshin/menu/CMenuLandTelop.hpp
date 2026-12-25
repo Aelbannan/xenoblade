@@ -25,7 +25,7 @@ class Pane;
 }
 class CScn;
 
-// 4-byte land-telop entry record (array at +0x9A, scanned in consumeTelopEntry).
+// A queued name.
 struct CLandTelopEntry {
     CLandTelopEntry() : telopId(0), mode(0) {}
 
@@ -33,17 +33,7 @@ struct CLandTelopEntry {
     u8  mode;   // 0x02
 };
 
-/*
- * Land-telop menu screen process (singleton CMenuLandTelop::sInstance, created by
- * CMenuLandTelop::create). CTTask<IUIWindow> primary, IWorkEvent@0x6C,
- * IScnRender@0x70. Size 0xE4.
- *
- *   0x74 CScn* owning scene
- *   0x78 CLayoutRegion embedded region (0x10 bytes)
- *   0x88..0xE0 layout-anim / control fields (0x8C u16, 0x8E u8 set from the
- *             ctor args; 0x9A..0xDA the 16-entry queue)
- *   0xE0 bool flag (restored from CMenuQstCnt::isCreated in Init)
- */
+// The banner with the name of an area or a landmark.
 class CMenuLandTelop : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CMenuLandTelop(CScn* scene, u16 opt, u8 param);
@@ -65,10 +55,10 @@ public:
     static int getFieldE0();
 
     CScn* mScene;                        // 0x74 owning scene
-    CLayoutRegion mMemRegion;        // 0x78 embedded scratch region (0x10)
+    CLayoutRegion mMemRegion;        // 0x78
     nw4r::lyt::AnimTransform* mAnimTransform;  // 0x88 layout anim transform (bound in buildTelopLayout)
-    u16 mLandmarkId;                           // 0x8C landmarklist row id (ctor opt)
-    u8  mTelopMode;                            // 0x8E screen variant/mode (ctor param: 0 syswin, 1 sideinfo)
+    u16 mLandmarkId;                           // 0x8C row in landmarklist
+    u8  mTelopMode;                            // 0x8E 0: system window, 1: side info
     s32 mState;                                // 0x90 show/animate/hold/hide state machine
     f32 mStateTimer;                           // 0x94 frame counter while mState == 2
     u8  mGetItemActive;                        // 0x98 cached CMenuGetItem::isCreated()
@@ -87,42 +77,5 @@ public:
 
 #include "kyoshin/CTaskGame.hpp"
 
-
-// Singleton factory: NULL when a telop already exists.
-
-// C++-linkage helpers (retail symbols are their mangled forms).
-
-
-// Font handles dispatch through IDeviceFontInfo::getFont at +0x24 (real
-// owner in monolib/device/CDeviceFont.hpp); no TU-local view is kept.
-
-// Timing values in Move / buildTelopLayout are plain float literals.
-
-
-
-
-
-
-
-
-// Font lookups use CDeviceFont::getFontInfo from its canonical header.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 bool hasQuestWindow();                      // quest-menu gate (CQuestWindow.cpp)
-
-// C++-linkage import (retail symbol is the mangled playUISound__FUl).
-
-// Global data imports (sbss/rodata; MWCC does not mangle global-scope data).
 

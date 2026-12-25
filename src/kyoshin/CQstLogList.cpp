@@ -598,12 +598,12 @@ void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
     switch (flag) {
     case 1:
         str3 = (const char*)mArcResAcc->GetResource(
-            0x74696D67u, "mf00_reg00_new.tpl", 0);
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_new.tpl", 0);
         break;
     case 0xFE:
     case 0xFF:
         str3 = (const char*)mArcResAcc->GetResource(
-            0x74696D67u, "mf00_reg00_cmp.tpl", 0);
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_cmp.tpl", 0);
         break;
     }
     if (str3 != 0) {
@@ -617,15 +617,15 @@ void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
     switch (state) {
     case 0:
         str4 = (const char*)mArcResAcc->GetResource(
-            0x74696D67u, "mf00_reg00_qt01.tpl", 0);
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt01.tpl", 0);
         break;
     case 1:
         str4 = (const char*)mArcResAcc->GetResource(
-            0x74696D67u, "mf00_reg00_qt02.tpl", 0);
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt02.tpl", 0);
         break;
     case 3:
         str4 = (const char*)mArcResAcc->GetResource(
-            0x74696D67u, "mf00_reg00_qt03.tpl", 0);
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_qt03.tpl", 0);
         break;
     default:
         break;
@@ -766,7 +766,7 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
         const char* column = cf::CfGameManager::isClassicController(-1) != 0 ? "fileID_2" : "fileID_1";
         char* texName = MakeTplNameSysFile(BdatGetU16ByTableKey("MNU_kyeassign", column, 0x61));
         TPLPalette* tpl = static_cast<TPLPalette*>(
-            CUICfManager::getArcResourceAccessor()->GetResource('timg', texName, 0));
+            CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
         if (tpl != 0) {
             PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", tpl);
             u16 width = tpl->descriptorArray->textureHeader->width;

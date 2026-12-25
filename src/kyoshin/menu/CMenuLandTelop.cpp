@@ -1,8 +1,4 @@
 
-// kyoshin/menu/CMenuLandTelop - land-telop (area-name popup) screen process.
-//
-// Matching session: Term / cbRenderBefore / consumeTelopEntry / CMenuLandTelop::create /
-// constructor.
 
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
@@ -15,7 +11,7 @@
 #include "kyoshin/code_80135FDC.hpp"
 
 #include "monolib/device/CDeviceVI.hpp"
-#include "monolib/device/CDeviceFont.hpp"  // IDeviceFontInfo::getFont (+0x24)
+#include "monolib/device/CDeviceFont.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include <nw4r/lyt.h>
@@ -26,7 +22,7 @@ CMenuLandTelop* CMenuLandTelop::sInstance;
 
 #include <new>
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 #include "kyoshin/menu/CMenuPTChangeNotice.hpp"
 #include "kyoshin/menu/CMenuQstCnt.hpp"
@@ -34,7 +30,6 @@ CMenuLandTelop* CMenuLandTelop::sInstance;
 #include "kyoshin/menu/CMenuGetItemMulti.hpp"
 #include "kyoshin/CSystemWindow.hpp"
 #include "kyoshin/CUICfManager.hpp"
-
 
 CMenuLandTelop::CMenuLandTelop(CScn* scene, u16 opt, u8 param)
     : mScene(scene), mAnimTransform(0), mLandmarkId(opt), mTelopMode(param), mState(0),
@@ -51,12 +46,7 @@ void CMenuLandTelop::Init() {
 
 void CMenuLandTelop::Term() {
     CDeviceVI::waitForDrawDone();
-    // Retail guards a dead null-check on this before picking the +0x70
-    // IScnRender subobject (same shape as Init / CMenuQstCnt::Term).
     mScene->removeRenderCB(this);
-    // Release the layout (deleting-dtor dispatch at vtable slot +8). The
-    // extra inner null-check is the D2-inlined-into-D1 artifact; mLayout is
-    // cleared regardless.
     if (mLayout) {
         delete mLayout;
         mLayout = 0;
@@ -65,14 +55,9 @@ void CMenuLandTelop::Term() {
     CMenuLandTelop::sInstance = 0;
 }
 
-// Per-frame update: gate on pause/menu states, run the entry-banner timer
-// (mBannerBlocked/mBannerBlockTimer), drive the show/animate/hide state machine in mState
-// and play the area-entry cue. The tail Animate() call runs for every
-// non-early-exit path (including unknown state values).
+// Shows the name, holds it and takes it away again, then the next one from the queue.
 void CMenuLandTelop::Move() {
     CTaskGame::getInstance();
-    // Single short-circuit OR so MWCC emits: func test -> bne exit;
-    // bit test -> beq continue / b exit (cbRenderBefore shape).
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x00200000)) return;
     if (isMenuEnabled() == 0) return;
     if (gmGameFlags & 0xBFE40000u) return;
@@ -128,9 +113,7 @@ void CMenuLandTelop::Move() {
                                          "getPP", mLandmarkId);
                 if (kind == 1) msgId = msgId * 10;
 
-                // Per-landmark completion: scale the message id by the entry's
-                // weight (bdat column 0x8a, default 100) into a frame count,
-                // then report it per registered land.
+                // Everyone in the party gets the points for the discovery, with their bonus from passive skill effect 0x8a.
                 for (int i = 1; i <= 8; i++) {
                     if (i == 3 &&
                         (u32)cf::CfGameManager::getStoryProgress() >= 0x1d)
@@ -219,8 +202,6 @@ void CMenuLandTelop::Move() {
 
 void CMenuLandTelop::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    // Single short-circuit OR so MWCC emits: func test -> bne exit;
-    // bit test -> beq continue / b exit (CSystemWindow::Move shape).
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
     if (isMenuEnabled() == 0) return;
     if (gmGameFlags & 0xBFE40000u) return;
@@ -232,10 +213,7 @@ void CMenuLandTelop::cbRenderBefore(CScn*) {
     drawLayout(mLayout, &drawInfo, 0, 1);
 }
 
-// Create the land-telop singleton under `parent`. While a battle is active
-// (param == 1) the battle manager's battle list must be empty; if the
-// singleton already exists, retargetLandTelop re-targets it instead. Returns the
-// singleton (0 on failure).
+// Opens the banner, or queues the name when it is open. A landmark (param 1) is not shown in battle.
 CMenuLandTelop* CMenuLandTelop::create(CProcess* parent, CScn* scene, u16 opt,
                               u8 param) {
     if (param == 1) {
@@ -251,8 +229,7 @@ CMenuLandTelop* CMenuLandTelop::create(CProcess* parent, CScn* scene, u16 opt,
     return CMenuLandTelop::sInstance;
 }
 
-// Quest-log gating helper: true while the land-telop state flag at +0x8E
-// of the global object is 1.
+// A side info is shown.
 int CMenuLandTelop::isSideInfo() {
     CMenuLandTelop* p = sInstance;
     if (p != 0 && p->mTelopMode == CMenuLandTelop::TELOP_MODE_SIDEINFO) {
@@ -261,8 +238,7 @@ int CMenuLandTelop::isSideInfo() {
     return 0;
 }
 
-// Quest-log gating helper: true while the land-telop state flag at +0x8E
-// of the global object is 0.
+// A landmark or area name is shown.
 int CMenuLandTelop::isIdle() {
     CMenuLandTelop* p = CMenuLandTelop::sInstance;
     if (p != 0 && p->mTelopMode == CMenuLandTelop::TELOP_MODE_SYSWIN) {
@@ -285,10 +261,7 @@ int CMenuLandTelop::getFieldE0() {
     return 0;
 }
 
-// Queue another land telop on the live singleton. In battle (param == 1) a
-// landmark that is already showing or queued is dropped. The queue is
-// compacted (pending entries moved to the front) and the new entry appended
-// when there is room.
+// Queues a name. A landmark (param 1) that is shown or queued already is left out.
 void CMenuLandTelop::retarget(u16 opt, u8 param) {
     if (param == 1) {
         if (opt == mLandmarkId) return;
@@ -320,10 +293,7 @@ void CMenuLandTelop::retarget(u16 opt, u8 param) {
     mEntries[count].mode = param;
 }
 
-// Scan the entry table for the first pending entry (nonzero telopId): move it to
-// the display fields, reset the slot, then reset the layout/animation state
-// and rebuild the screen via the Init helper. Returns 1 when an entry was
-// consumed, 0 otherwise.
+// Takes the next name from the queue; 0 when there is none.
 int CMenuLandTelop::consumeEntry() {
     int found = 0;
     for (u8 i = 0; i < 16; i++) {
@@ -338,7 +308,6 @@ int CMenuLandTelop::consumeEntry() {
         }
     }
     if (found == 0) return 0;
-    // Same delete shape as Term() (vtable-slot +8 dispatch + D2 artifact).
     if (mLayout) {
         delete mLayout;
         mLayout = 0;
@@ -352,14 +321,10 @@ int CMenuLandTelop::consumeEntry() {
     return 1;
 }
 
-// Build/rebuild the land-telop layout: allocate the MEM2 scratch region,
-// load the layout + animation for the configured screen variant (mTelopMode),
-// wire up the message panes and font, then reset the anim frame.
+// The picture depends on what kind of name it is.
 void CMenuLandTelop::buildTelopLayout() {
     mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x3000,
                                   "CMenuLandTelop", 0);
-    // Scratch-region guard: everything allocated below lives in the embedded
-    // region and is released as a block by the destructor at scope exit.
     CLayoutRegionScope regionGuard(&mMemRegion);
     const char* head;
     const char* land;
@@ -375,7 +340,6 @@ void CMenuLandTelop::buildTelopLayout() {
         bindLayoutAnimTransform(mLayout, &mAnimTransform, CUICfManager::getArcResourceAccessor(),
                       "mf70_cf60_syswin11_land_mes.brlan");
 
-        // Retail re-derives the root pane inline for every lookup.
         mLayout->GetRootPane()
             ->FindPaneByName("nul_land00", true)
             ->SetVisible(false);
@@ -490,7 +454,6 @@ void CMenuLandTelop::buildTelopLayout() {
     mAnimTransform->SetFrame(0.0f);
     mLayout->Animate();
 
-    // Flush the scratch region (regionGuard's destructor frees it).
     mMemRegion.validateHeap();
 }
 

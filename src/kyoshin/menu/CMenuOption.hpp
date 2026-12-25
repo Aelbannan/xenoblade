@@ -9,21 +9,7 @@
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/COption.hpp"
 
-/*
- * Option (settings) menu screen process (IUICf task + IScnRender render callback).
- *
- * Offsets:
- *   0x00: CTTask<IUICf> base   -- task header, null move/draw slots
- *   0x54: u8 mRemoveRequest          -- phase/state flag (IUICf)
- *   0x55: u8 mCloseRequest          (IUICf)
- *   0x58: IScnRender           -- render-callback subobject (vptr)
- *   0x5C: CScn* mScene         -- owning scene
- *   0x60: CBgTex mBgTex        -- background layout widget
- *   0x80: CTitleAHelp          -- title/help bar
- *   0xB8: COption mOption      -- core option menu logic
- *  0x1BC: u8 mState            -- phase/state indicator (0..4)
- *  0x1BD: u8 mArg              -- constructor argument
- */
+// The menu for the settings.
 class CMenuOption : public IUICf, public IScnRender {
 public:
     CMenuOption(CScn* scene, u32 arg);
@@ -34,7 +20,6 @@ public:
     virtual void Term();
     virtual void Move();
 
-    // Render callback (dispatched through the IScnRender subobject)
     virtual void cbRenderBefore(CScn* scene);
 
     static CMenuOption* create(CProcess* registParent, CScn* scene, u32 arg);
@@ -42,7 +27,7 @@ public:
     static CMenuOption* sInstance;
 
 private:
-    // Phase/input helpers dispatched by Move() on mState.
+    // The steps of Move.
     void advanceOptionPhase1();
     void advanceOptionPhase2();
     void handleOptionInput();

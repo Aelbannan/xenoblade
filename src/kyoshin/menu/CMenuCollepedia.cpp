@@ -1,5 +1,3 @@
-// Catalog TU for kyoshin/menu/CMenuCollepedia
-// FULL_MATCH: ctor, dtor, Colle_ThunkRender/Colle_ThunkDtor (now compiler-emitted thunks)
 
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include <revolution/GX.h>
@@ -20,48 +18,34 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/menu/CMenuGetItemMulti.hpp"
 
-// name-guess: retail CMenuCollepedia::create allocates a CMenuCollepedia and
-// stores it here; CMenuCollepedia::isCreated reads it and Term clears it.
+// name-guess
 CMenuCollepedia* CMenuCollepedia::sInstance;
-
-
 
 CMenuCollepedia::CMenuCollepedia(CScn* scene)
     : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mState(COLLEPEDIA_STATE_BEGIN_OPEN), mTimer(0.0f) {}
 
 CMenuCollepedia::~CMenuCollepedia() {}
 
-// Re-initialise the collepedia menu screen: rebuild each embedded widget
-// (CBgTex / CTitleAHelp / CCollepedia) by constructing a stack temporary and
-// copying its body into the embedded storage, then register this screen as a
-// render callback on the owning scene (same pattern as CMenuSave::Init).
 void CMenuCollepedia::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
-    // --- Re-initialise the background CBgTex via a temporary ---
     mBgTex = CBgTex(0);
 
     mBgTex.load();
 
-    // --- Re-initialise the embedded CTitleAHelp ---
     char* name = BdatTouchStringCell("MNU_collect", "name", 0x9);
 
     mTitleAHelp = CTitleAHelp(name, 0x50);
 
     mTitleAHelp.load();
 
-    // --- Re-initialise the embedded CCollepedia via a temporary ---
     mCollepedia = CCollepedia();
 
     mCollepedia.startLoads();
 
-    // Register this screen as a render callback on the owning scene.
     mScene->addRenderCB(this, 0xd, 0);
 }
 
-// Tear down the collepedia menu: detach the render callback, release the
-// background/title widgets and the collepedia core, clear the singleton, and
-// hand control back to the game manager.
 void CMenuCollepedia::Term() {
     CDeviceVI::waitForDrawDone();
 
@@ -78,16 +62,16 @@ void CMenuCollepedia::Term() {
 void CMenuCollepedia::Move() {
     switch (mState) {
     case COLLEPEDIA_STATE_BEGIN_OPEN:
-        this->Colle_BeginOpen();
+        Colle_BeginOpen();
         break;
     case COLLEPEDIA_STATE_OPEN_MENU:
-        this->Colle_OpenMenu();
+        Colle_OpenMenu();
         break;
     case COLLEPEDIA_STATE_HANDLE_INPUT:
-        this->Colle_HandleInput();
+        Colle_HandleInput();
         break;
     case COLLEPEDIA_STATE_MARK_CLOSING:
-        this->Colle_MarkClosing();
+        Colle_MarkClosing();
         break;
     default:
         break;
@@ -97,9 +81,6 @@ void CMenuCollepedia::Move() {
     mCollepedia.doFrameUpd();
 }
 
-// Draw the collepedia screen through a stack DrawInfo: gate on the task/busy
-// flags and the scene-active check, then draw bg, title/help bar and the
-// collepedia window in that order.
 void CMenuCollepedia::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -114,9 +95,6 @@ void CMenuCollepedia::cbRenderBefore(CScn*) {
     mCollepedia.drawWindow(&drawInfo);
 }
 
-// Factory: refuse if an instance already exists, otherwise construct it in the
-// work memory, record it as the singleton, register it under `registParent`
-// and return the stored instance.
 CMenuCollepedia* CMenuCollepedia::create(CProcess* registParent, CScn* scene) {
     if (sInstance != nullptr) {
         return nullptr;
@@ -129,20 +107,18 @@ CMenuCollepedia* CMenuCollepedia::create(CProcess* registParent, CScn* scene) {
 
 int CMenuCollepedia::isCreated() { return sInstance != nullptr; }
 
-// Once the bg texture, title bar and collepedia window are all ready, pick
-// the help prompt (claimable or not), start the panel intro, open the
-// window, enter state 1 and play the open cue (sound 0x6d).
+// Everything has loaded: open.
 void CMenuCollepedia::Colle_BeginOpen() {
-    if (this->mBgTex.isLoaded() != 0 && this->mTitleAHelp.isInitialized() != 0 &&
-        (&this->mCollepedia)->winIsReady() != 0) {
-        if ((&this->mCollepedia)->canClaim() != 0) {
-            this->mTitleAHelp.layoutHelpRow(0x50);
+    if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
+        (&mCollepedia)->winIsReady() != 0) {
+        if ((&mCollepedia)->canClaim() != 0) {
+            mTitleAHelp.layoutHelpRow(0x50);
         } else {
-            this->mTitleAHelp.layoutHelpRow(0x51);
+            mTitleAHelp.layoutHelpRow(0x51);
         }
-        this->mTitleAHelp.beginOpen();
-        (&this->mCollepedia)->beginOpenS();
-        this->mState = COLLEPEDIA_STATE_OPEN_MENU;
+        mTitleAHelp.beginOpen();
+        (&mCollepedia)->beginOpenS();
+        mState = COLLEPEDIA_STATE_OPEN_MENU;
         playUISound(0x6d);
     }
 }
@@ -150,86 +126,83 @@ void CMenuCollepedia::Colle_BeginOpen() {
 // Advance the collepedia menu: once the title bar is idle and the collepedia
 // core is ready, open the menu (state 2).
 void CMenuCollepedia::Colle_OpenMenu() {
-    if (this->mTitleAHelp.isIdle() != 0) {
-        if ((&this->mCollepedia)->getInputOk() != 0) {
-            this->mState = COLLEPEDIA_STATE_HANDLE_INPUT;
+    if (mTitleAHelp.isIdle() != 0) {
+        if ((&mCollepedia)->getInputOk() != 0) {
+            mState = COLLEPEDIA_STATE_HANDLE_INPUT;
         }
     }
 }
 
-// Advance the collepedia menu input (retail Colle_HandleInput): once the menu is
-// open, tick the open timer (clamped to 10s), then read the pad and dispatch
-// to the collepedia core / menu handlers. Classic-controller (co-op) and
-// Wiimote pad layouts map the same actions to different button bits.
+// Input while the menu is open.
 void CMenuCollepedia::Colle_HandleInput() {
     if (CMenuGetItemMulti::isActive() != 0) {
         return;
     }
-    this->mTimer += 1.0f;
-    if (this->mTimer > 10.0f) {
-        this->mTimer = 10.0f;
+    mTimer += 1.0f;
+    if (mTimer > 10.0f) {
+        mTimer = 10.0f;
     }
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         // Classic controller layout.
-        if ((&this->mCollepedia)->canClaim() != 0) {
-            this->mTitleAHelp.layoutHelpRow(0x50);
+        if ((&mCollepedia)->canClaim() != 0) {
+            mTitleAHelp.layoutHelpRow(0x50);
         } else {
-            this->mTitleAHelp.layoutHelpRow(0x51);
+            mTitleAHelp.layoutHelpRow(0x51);
         }
         if ((pad->mTurboPressButtonFlags & 0x02000000) != 0) {
-            (&this->mCollepedia)->prevCatPg();
+            (&mCollepedia)->prevCatPg();
         } else if ((pad->mTurboPressButtonFlags & 0x04000000) != 0) {
-            (&this->mCollepedia)->nextCatPg();
+            (&mCollepedia)->nextCatPg();
         } else if ((pad->mPad.mPressedButtonFlags & 0x00200000) != 0) {
-            (&this->mCollepedia)->onConfirm();
+            (&mCollepedia)->onConfirm();
         } else if ((pad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
-            this->Colle_NavigateBack();
+            Colle_NavigateBack();
         } else if ((pad->mTurboPressButtonFlags & 0x8004) != 0) {
-            (&this->mCollepedia)->cursorLeft();
+            (&mCollepedia)->cursorLeft();
         } else if ((pad->mTurboPressButtonFlags & 0x10008) != 0) {
-            (&this->mCollepedia)->cursorRight();
+            (&mCollepedia)->cursorRight();
         } else if ((pad->mTurboPressButtonFlags & 0x2001) != 0) {
-            (&this->mCollepedia)->cursorUp();
+            (&mCollepedia)->cursorUp();
         } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
-            (&this->mCollepedia)->cursorDown();
+            (&mCollepedia)->cursorDown();
         } else if ((pad->mPad.mPressedButtonFlags & 0x00800000) != 0) {
-            this->Colle_CloseMenu();
+            Colle_CloseMenu();
         }
     } else {
         // Wiimote/Nunchuk layout.
-        if ((&this->mCollepedia)->canClaim() != 0) {
-            this->mTitleAHelp.layoutHelpRow(0x50);
+        if ((&mCollepedia)->canClaim() != 0) {
+            mTitleAHelp.layoutHelpRow(0x50);
         } else {
-            this->mTitleAHelp.layoutHelpRow(0x51);
+            mTitleAHelp.layoutHelpRow(0x51);
         }
-        if ((pad->mPad.mHeldButtonFlags & 0x1000) != 0 && (&this->mCollepedia)->isBusy() == 0) {
+        if ((pad->mPad.mHeldButtonFlags & 0x1000) != 0 && (&mCollepedia)->isBusy() == 0) {
             // Holding the trigger pages through categories with the d-pad.
-            this->mTitleAHelp.layoutHelpRow(0x52);
-            if (this->mTimer > 1.0f) {
+            mTitleAHelp.layoutHelpRow(0x52);
+            if (mTimer > 1.0f) {
                 playUISound(2);
             }
-            this->mTimer = 0.0f;
+            mTimer = 0.0f;
             if ((pad->mTurboPressButtonFlags & 0x2001) != 0) {
-                (&this->mCollepedia)->prevCatPg();
+                (&mCollepedia)->prevCatPg();
             } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
-                (&this->mCollepedia)->nextCatPg();
+                (&mCollepedia)->nextCatPg();
             }
         } else if ((pad->mPad.mPressedButtonFlags & 0x10) != 0) {
-            (&this->mCollepedia)->onConfirm();
+            (&mCollepedia)->onConfirm();
         } else if ((pad->mPad.mPressedButtonFlags & 0x20) != 0) {
-            this->Colle_NavigateBack();
+            Colle_NavigateBack();
         } else if ((pad->mTurboPressButtonFlags & 0x8004) != 0) {
-            (&this->mCollepedia)->cursorLeft();
+            (&mCollepedia)->cursorLeft();
         } else if ((pad->mTurboPressButtonFlags & 0x10008) != 0) {
-            (&this->mCollepedia)->cursorRight();
+            (&mCollepedia)->cursorRight();
         } else if ((pad->mTurboPressButtonFlags & 0x2001) != 0) {
-            (&this->mCollepedia)->cursorUp();
+            (&mCollepedia)->cursorUp();
         } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
-            (&this->mCollepedia)->cursorDown();
+            (&mCollepedia)->cursorDown();
         } else if ((pad->mPad.mPressedButtonFlags & 0x400) != 0) {
-            this->Colle_CloseMenu();
+            Colle_CloseMenu();
         }
     }
 }
@@ -237,9 +210,9 @@ void CMenuCollepedia::Colle_HandleInput() {
 // Same idle+advance check as Colle_OpenMenu, but marks the menu as closing
 // (mRemoveRequest = 1) instead of opening.
 void CMenuCollepedia::Colle_MarkClosing() {
-    if (this->mTitleAHelp.isIdle() != 0) {
-        if ((&this->mCollepedia)->getInputOk() != 0) {
-            this->mRemoveRequest = 1;
+    if (mTitleAHelp.isIdle() != 0) {
+        if ((&mCollepedia)->getInputOk() != 0) {
+            mRemoveRequest = 1;
         }
     }
 }
@@ -247,13 +220,13 @@ void CMenuCollepedia::Colle_MarkClosing() {
 // Navigate the collepedia menu: forward input to the core, or close the
 // detail view and return to the list (state 3).
 void CMenuCollepedia::Colle_NavigateBack() {
-    if ((&this->mCollepedia)->isOverlay() != 0) {
-        (&this->mCollepedia)->onCancel();
+    if ((&mCollepedia)->isOverlay() != 0) {
+        (&mCollepedia)->onCancel();
     } else {
-        if ((&this->mCollepedia)->isBusy() == 0) {
-            this->mTitleAHelp.beginClose();
-            (&this->mCollepedia)->reqCloseVw();
-            this->mState = COLLEPEDIA_STATE_MARK_CLOSING;
+        if ((&mCollepedia)->isBusy() == 0) {
+            mTitleAHelp.beginClose();
+            (&mCollepedia)->reqCloseVw();
+            mState = COLLEPEDIA_STATE_MARK_CLOSING;
         }
     }
 }
@@ -261,16 +234,14 @@ void CMenuCollepedia::Colle_NavigateBack() {
 // Close the collepedia menu: when the core is not blocking, run the close
 // sequence (save prompt + close sound) and set state 4.
 void CMenuCollepedia::Colle_CloseMenu() {
-    if ((&this->mCollepedia)->isBusy() == 0) {
+    if ((&mCollepedia)->isBusy() == 0) {
         CMainMenu* mainMenu = CMainMenu::getInstance();
         if (mainMenu != 0) {
             mainMenu->requestClose();
             playUISound(6);
         }
-        this->mState = COLLEPEDIA_STATE_CLOSED;
-        this->mRemoveRequest = 1;
+        mState = COLLEPEDIA_STATE_CLOSED;
+        mRemoveRequest = 1;
     }
 }
-
-
 

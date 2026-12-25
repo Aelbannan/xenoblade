@@ -228,7 +228,7 @@ void CTaskGame::Term() {
 }
 
 void CTaskGame::Draw() {
-    this->updateStream();
+    updateStream();
 }
 // Ask for another mission. moveStartMission takes it over after the fade.
 void CTaskGame::reqMission(u16 titleId, u16 textId, const char* caption, s16 capMode) {
@@ -941,16 +941,16 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
                     gLoadScreen = 0;
                 }
             }
-            this->mBlackFrames = 0;
+            mBlackFrames = 0;
         } else {
             // A scene that stays black for more than 30 frames brings up the battery display.
             if (scene->isFadeOutDone() != 0) {
                 if (gmGameFlags & 0xafa40000) {
-                    this->mBlackFrames = 0;
+                    mBlackFrames = 0;
                 }
-                this->mBlackFrames++;
+                mBlackFrames++;
                 if (!(gmPauseFlags & 0x01000000) && !(gmGameFlags & 0xafa40000)) {
-                    if (this->mBlackFrames > 0x1e) {
+                    if (mBlackFrames > 0x1e) {
                         if (scene->getFadeColor()->r == scene->getFadeColor()->g &&
                             scene->getFadeColor()->g == scene->getFadeColor()->b &&
                             scene->getFadeColor()->r == 0.0f) {
@@ -959,7 +959,7 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
                     }
                 }
             } else {
-                this->mBlackFrames = 0;
+                mBlackFrames = 0;
             }
         }
     }
@@ -1488,11 +1488,11 @@ int CTaskGame::isStreamOpen() {
 }
 // Take a list from the task, or a new one when all are in use.
 CfEnumListHolder::CfEnumListHolder() {
-    this->handle = -1;
+    handle = -1;
     this->list = CTaskGame::allocEnumList();
     if (this->list == nullptr) {
-        this->handle = mtl::MemManager::getHandleMEM2();
-        this->list = new (this->handle) cf::CfObjEnumList;
+        handle = mtl::MemManager::getHandleMEM2();
+        this->list = new (handle) cf::CfObjEnumList;
     }
     cf::CfObjEnumList* list = this->list;
     list->mObjList.mCount = 0;
@@ -1500,23 +1500,23 @@ CfEnumListHolder::CfEnumListHolder() {
 }
 // Same, and fill it with the objects of a type.
 CfEnumListHolder::CfEnumListHolder(u32 type, u32 filter) {
-    this->handle = -1;
-    this->list = CTaskGame::allocEnumList();
-    if (this->list == nullptr) {
-        this->handle = mtl::MemManager::getHandleMEM2();
-        this->list = new (this->handle) cf::CfObjEnumList;
+    handle = -1;
+    list = CTaskGame::allocEnumList();
+    if (list == nullptr) {
+        handle = mtl::MemManager::getHandleMEM2();
+        list = new (handle) cf::CfObjEnumList;
     }
-    this->list->startEnumObjects(type, filter);
+    list->startEnumObjects(type, filter);
 }
 // Give the list back, or delete it when it was a new one.
 CfEnumListHolder::~CfEnumListHolder() {
-    if (this->handle != 0xFFFFFFFFu) {
-        if (this->list != nullptr) {
-            delete this->list;
-            this->list = nullptr;
+    if (handle != 0xFFFFFFFFu) {
+        if (list != nullptr) {
+            delete list;
+            list = nullptr;
         }
     } else {
-        CTaskGame::freeEnumList(this->list);
+        CTaskGame::freeEnumList(list);
     }
 }
 cf::CfObjEnumList* CfEnumListHolder::get() { return list; }

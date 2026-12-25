@@ -10,19 +10,7 @@
 
 struct CPad;
 
-
-/*
- * Kizuna (Friendship) Talk List screen process.
- *
- * Layout:
- *   0x00: IUICf base        -- CTTask task base + mRemoveRequest/mCloseRequest (0x58 bytes)
- *   0x58: IScnRender        -- render-callback interface (vptr only)
- *   0x5C: CProcess*         -- parent process reference
- *   0x60: CBgTex            -- background layout widget (0x20 bytes)
- *   0x80: CTitleAHelp       -- title/help bar (0x38 bytes)
- *   0xB8: CKizunaTalkList   -- core talk-list data/logic (0x1494 bytes)
- *  0x154C: u8               -- phase/state byte
- */
+// The list of the affinity talks.
 class CMenuKizunaTalkList : public IUICf, public IScnRender {
 public:
     CMenuKizunaTalkList(CScn* scene);

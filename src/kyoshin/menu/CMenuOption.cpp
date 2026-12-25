@@ -1,11 +1,8 @@
-// FULL_MATCH: CMenuOption_renderBeforeAdj58, CMenuOption_dtorAdj58
 
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuOption.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
+#include "kyoshin/CMainMenu.hpp"
 
-// NOTE: kyoshin/harness_catalog.hpp deliberately omitted - its CScn clashes
-// with monolib/scn.hpp (pulled in by CTaskGame.hpp below).
 #include "kyoshin/CTaskGame.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -19,55 +16,20 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CBgTexApi.hpp"
 
-
-// Option-menu helper entry points and imports (retail unmangled names; moved
-// here from the header, which now carries only the class).
-
-
-
-// Move()/cbRenderBefore() callees.
-
-
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
 
-// Ready/idle-check and animation helpers for the embedded sub-widgets
-// (retail unmangles these member helpers; int returns so callers compare
-// with cmpwi directly, no byte mask - matching retail).
-
-
-
-// Ctor/Init re-init helpers (retail-unmangled callee names - US strips
-// mangling for these __ct__/func_ helpers).
-
-
-// Option-menu input-handler callees (retail-unmangled func_ names).
-
-// Retail-unmangled callee names (US strips mangling for these func_ helpers).
-// isIdle/COptionGetLiveFlag are declared int (not u8) so callers compare with
-// cmpwi directly (no byte mask), matching retail.
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-// CBgTex / CTitleAHelp helpers (retail unmangles these member helpers).
-
-
-
-// name-guess: 0x80664A38 holds the live option-menu instance pointer.
+// name-guess
 CMenuOption* CMenuOption::sInstance = nullptr;
 
-/* Constructor. The IUICf base builds the task header and the IScnRender
- * subobject sits at +0x58; the widgets are built by the initialiser list. */
 CMenuOption::CMenuOption(CScn* scene, u32 arg)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mOption(0) {
     mState = MENU_OPTION_STATE_ADVANCE_PHASE1;
     mArg = arg;
 }
 
-/* The compiler destroys mOption, mTitleAHelp, mBgTex and the bases. */
 CMenuOption::~CMenuOption() {}
 
-
-/* Re-initialise each embedded widget by assigning a fresh temporary, start
- * its load, then register the menu as a render callback on the parent scene. */
 void CMenuOption::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
@@ -81,7 +43,6 @@ void CMenuOption::Init() {
     mOption = COption(mArg);
     mOption.rebuildWidgets();
 
-    // Register the widget as an IScnRender render callback on its parent scene.
     mScene->addRenderCB(this, 0xd, 0);
 }
 
@@ -141,9 +102,7 @@ CMenuOption* CMenuOption::create(CProcess* registParent, CScn* scene, u32 arg) {
 
 u32 CMenuOption::isCreated() { return sInstance != nullptr; }
 
-/* Advance the option menu to phase 1 once the background texture, title bar
- * and option panel are all ready, then start the panel intro animations and
- * play the confirm sound effect (writes the state byte at 0x1BC). */
+// Everything has loaded: open.
 void CMenuOption::advanceOptionPhase1() {
     if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
         mOption.isWindowReady() != 0) {
@@ -154,19 +113,14 @@ void CMenuOption::advanceOptionPhase1() {
     }
 }
 
-/* Advance the option menu to phase 2 once the title bar is idle and the
- * option panel has finished its intro (writes the state byte at 0x1BC). */
+// The menu is open.
 void CMenuOption::advanceOptionPhase2() {
     if (mTitleAHelp.isIdle() != 0 && mOption.getLiveFlag() != 0) {
         mState = MENU_OPTION_STATE_INPUT;
     }
 }
 
-/* Option-menu input handler (retail handleOptionInput). Reads the current pad
- * state and dispatches to the embedded COption's directional/confirm handlers
- * depending on which control the player pressed this frame, then repaints the
- * title/help bar with the option's current index and advances the phase state
- * machine (mState / mRemoveRequest). */
+// Input while the menu is open.
 void CMenuOption::handleOptionInput() {
     if (mOption.isWindowReady() == 0) {
         return;
@@ -246,16 +200,10 @@ void CMenuOption::handleOptionInput() {
     }
 }
 
-/* Same idle+advance check as advanceOptionPhase2, but advances the option menu to
- * phase 1 (writes the state byte at offset 0x54). */
+// The menu has closed.
 void CMenuOption::flagOptionPhase1() {
     if (mTitleAHelp.isIdle() != 0 && mOption.getLiveFlag() != 0) {
         mRemoveRequest = 1;
     }
 }
 
-// Retail tables owned by this unit.
-// .rodata (0x20): the "CMenuOption" RTTI name head and the compiler-pooled
-// title/help strings. The tutorial string pool that used to be defined here
-// belongs to kyoshin/CTutorial (see the splits: CTutorial owns .rodata
-// 0x80510280-0x805103B8).

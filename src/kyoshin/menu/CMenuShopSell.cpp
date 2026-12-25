@@ -1,5 +1,4 @@
-// Decomp of kyoshin/menu/CMenuShopSell.
-// Shop sell menu screen process (IUICf task + IScnRender MI layout).
+// The sell screen of a shop.
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
@@ -20,35 +19,16 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CBgTexApi.hpp"
 
-// isIdle returns raw int so callers use cmpwi (CMenuCollepedia pattern).
-
-// HandlePhase2 pad/flag callees. IsItemBoxActive is
-// declared int so the caller compares with cmpwi directly; GetPromptState is
-// declared int so the (u8) cast at the tail emits the retail clrlwi.
-
-// Retail-unmangled callee names (US strips the member manglings for these
-// func_ helpers; IsIdle keeps its bare name too). int returns keep the
-// caller's `!= 0` as a plain cmpwi (no u8 mask), like retail.
-
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-
-// Shop-sell render-gate mode bitfield (.sbss; bit 21 = busy).
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
 
-/* Constructor: bases and members are built in layout order, then the state
- * byte is cleared. */
 CMenuShopSell::CMenuShopSell(CScn* scene)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mItemBoxGrid(0, 0, 0, 1) {
     mState = SHOP_SELL_STATE_HANDLE_PHASE0;
 }
 
-/* Destructor: members and bases are destroyed by the compiler. */
 CMenuShopSell::~CMenuShopSell() {}
 
-/* Set the screen up: rebuild the background, title/help bar and item grid in
- * place from fresh temporaries, fill the grid's category list and hook the
- * render callback into the owning scene. */
 void CMenuShopSell::Init() {
     cf::CfGameManager::setPresentationFlag(true);
 
@@ -76,9 +56,6 @@ void CMenuShopSell::Init() {
     mScene->addRenderCB(this, 13, 0);
 }
 
-/* Tear the shop-sell screen down: wait for the draw callback to finish,
- * remove the render callback from the owning scene, release each embedded
- * widget and clear the singleton instance flag. */
 void CMenuShopSell::Term() {
     CDeviceVI::waitForDrawDone();
 
@@ -121,9 +98,6 @@ void CMenuShopSell::Move() {
     mTitleAHelp.updateHelp();
 }
 
-/* Render the shop-sell screen through a stack DrawInfo: gate on the task/busy
- * flags and the scene-active check, then draw bg, item grid and title/help
- * bar in that order. */
 void CMenuShopSell::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -138,13 +112,8 @@ void CMenuShopSell::cbRenderBefore(CScn*) {
     mTitleAHelp.drawHelp(&drawInfo);
 }
 
-// Singleton storage (.sbss).
 CMenuShopSell* CMenuShopSell::sInstance;
 
-/* Shop-sell singleton factory: if no instance exists yet, construct the
- * CMenuShopSell through the work-thread placement new, publish it to the
- * singleton and register it as a CProcess child of `parent`. Returns the
- * singleton (or 0 when one already exists). */
 CMenuShopSell* CMenuShopSell::create(CProcess* parent, CScn* scene) {
     if (sInstance != nullptr) {
         return 0;
@@ -159,9 +128,6 @@ CMenuShopSell* CMenuShopSell::create(CProcess* parent, CScn* scene) {
 // (CMenuShopSell::sInstance != 0)
 bool CMenuShopSell::isCreated() { return sInstance != nullptr; }
 
-/* Phase 0 -> 1 (open): once the background, title bar and item grid are all
- * ready, run the open sequence (title bar + item grid) and play the open
- * sound, then advance the phase byte at 0x4AC4. */
 void CMenuShopSell::HandlePhase0() {
     if (mBgTex.isLoaded() != 0 && mTitleAHelp.isInitialized() != 0 &&
         mItemBoxGrid.IsItemBoxReady() != 0) {
@@ -172,12 +138,7 @@ void CMenuShopSell::HandlePhase0() {
     }
 }
 
-// Phase transition: once the title bar is idle and the item grid is ready,
-// advance the state byte at 0x4AC4 to 2 (the CMenuGCItem::Move case-1 check,
-// kept as a separate helper here).
 void CMenuShopSell::HandlePhase1() {
-    // isIdle called via the int-returning extern declaration (CMenuCollepedia
-    // pattern) so the caller compares with cmpi (retail), not a byte mask.
     if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxGrid.IsIdle() != 0) {
         mState = SHOP_SELL_STATE_HANDLE_PHASE2;
@@ -256,12 +217,7 @@ void CMenuShopSell::HandlePhase2() {
     mTitleAHelp.layoutHelpRow(prompt);
 }
 
-// Phase transition: once the title bar is idle and the item grid is ready,
-// set the closing-state flag at 0x54 (the CMenuGCItem::Move case-3 check,
-// kept as a separate helper here).
 void CMenuShopSell::HandlePhase3() {
-    // isIdle called via the int-returning extern declaration (CMenuCollepedia
-    // pattern) so the caller compares with cmpi (retail), not a byte mask.
     if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxGrid.IsIdle() != 0) {
         mRemoveRequest = 1;

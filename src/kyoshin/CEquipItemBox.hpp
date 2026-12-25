@@ -17,7 +17,6 @@
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)
 #include "kyoshin/plugin/ocBdat.hpp"
 
-
 namespace nw4r {
 namespace math {
     struct VEC3;
@@ -31,11 +30,7 @@ namespace lyt {
 }
 }
 
-/* CEIBCur - equip-box layout cursor. Retail vtable lbl_eu_80538704
-   [RTTI CEIBCur, 0, setupEIBCur]: a single virtual (initLayout) and no
-   destructor slot; no base list (not a CBaseCur). Its out-of-line empty
-   destructor (retail __dt__80285954) is named by the CEquipItemBox ctor's
-   DESTROYMEMBER action for +0x44. */
+// Cursor of the equipment box. Not a CBaseCur.
 class CEIBCur {
 public:
     CEIBCur(nw4r::lyt::ArcResourceAccessor* arcResAcc);
@@ -56,16 +51,7 @@ public:
     u8 mVisible;                                // 0x15
 };
 
-/* Layout draw w/ visible flag. Retail symbol IS the mangled name; declare
-   with C++ linkage so MWCC mangles drawLayout to the retail symbol. */
-
-/* Bind a named pane to a resource (code_80135FDC unit, 3-arg form). */
-
-/* Layout/anim builders (code_80135FDC unit). C++ linkage so MWCC mangles
-   the unmangled identifiers to the retail names. */
-
-/* CEIBPageCur - page cursor (retail vtable lbl_eu_805386EC, base list
-   names CEIBCur); overrides initLayout with setupEIBPageCur. */
+// Cursor of the page arrows.
 class CEIBPageCur : public CEIBCur {
 public:
     CEIBPageCur(nw4r::lyt::ArcResourceAccessor* arcResAcc);
@@ -73,8 +59,7 @@ public:
     virtual void initLayout();
 };
 
-/* 8-byte grid cell. Retail emits the constructor, the assignment and the copy
-   constructor out of line, each behind its first user. */
+// A cell of the grid.
 struct CEquipItemData {
     CEquipItemData(s16 a0 = -1, u8 a2 = 0, u8 a3 = 0, u8 a4 = 0, u8 a5 = 0, u8 a6 = 0, u8 a7 = 0)
         : id(a0), mOwnerPc(a2), mEquipped(a3), mGemSlot(a4), mKeep(a5), mEquipable(a6), mOverLimit(a7) {}
@@ -91,12 +76,7 @@ struct CEquipItemData {
     u8 mOverLimit;                                      // 0x7 one of the last CItemBlock::getSlotCount slots of its kind
 };
 
-
-/* CEquipItemGrid - 8-byte item list used by the equip-box helpers. Header
-   fields (count, category, pages) sit right after the element array.
-   Out-of-line ctor and (empty) dtor: retail places the global
-   __dt__14CEquipItemGridFv right after the cell copy, ahead of
-   rebuildEIBGridPage, so it is defined in the unit's source order. */
+// The cells of all pages with their category, and the sorts over them.
 class CEquipItemGrid {
 public:
     CEquipItemGrid();
@@ -152,9 +132,7 @@ public:
     u8 mPageRows[0x400];                                // 0x2026..0x2425 rows with entries, by page
 };
 
-/* CEquipItemBox - equip item box UI widget (retail RTTI "CEquipItemBox",
-   vtable 0x80538658, base list IWorkEvent). Member order from the ctor's
-   extab DESTROYMEMBER records. */
+// Window in which the equipment and the crystals of a party member are picked.
 class CEquipItemBox : public IWorkEvent {
 public:
     CEquipItemBox();
@@ -281,17 +259,9 @@ public:
     };
 };
 
-// ---------------------------------------------------------------------------
-// CEquipItemBox-unit declarations and retail imports. These used to live in a
-// side imports header; they now belong to the unit's real header so every
-// caller sees the same declarations and the faithful counter sees them too.
-// ---------------------------------------------------------------------------
-
-
 extern BdatHeader* equipItemBoxEquipListFilePtr;
 
-/* 6-byte equipment-slot definition used by findEIBEquipSlot's slot scan:
-   category byte, item-id short and a per-category base offset byte. */
+// A piece of equipment that findEIBEquipSlot searches for a crystal.
 struct CEquipItemBoxSlotDef {
     u8 cat;     // 0x0
     u8 _pad1;   // 0x1
@@ -300,32 +270,9 @@ struct CEquipItemBoxSlotDef {
     u8 _pad5;   // 0x5
 };
 
-/* The CtrlObjectParamWork::getCharEntry record is cf::CtrlObjectParamEntry; its
-   six s16 shortArr ids at +0x1C..+0x27 supply the ids patched into the slot
-   table by findEIBEquipSlot. */
-
-
-// Texture-name lookup (retail C-ABI; u16 arg, returns the resource name).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-// Item randomizer: reads the low 16 bits of the first word of the object
-// returned by CtrlObjectParamWork::getCharEntry (cf/CtrlObjectParam TU; callers pass that obj).
-// Item drop-rate helpers (code_80135FDC TU): name-table float probe and the
-// (rateA + rateB) clamp divisor shared by the equip-box/line stat displays.
-// Item/bdat table handles: canonical type from the owner header (cf/CItem.hpp).
 
-// Item-box state query (retail mangled getItemBoxState__FP12CItemBoxInfo;
-// u32 return avoids the u8 call-site mask; same decl as CItemBoxGrid.hpp).
-// Per-index value store into the embedded CItemBoxInfo at +0x210
-// (retail mangled setItemBoxIndex__FP12CItemBoxInfoUcs; C++ linkage).
-
-// Item-box list refresh helpers (CItemBoxInfo TU, retail plain names).
-
-// Per-frame update helpers (retail plain names, defined in sibling TUs).
 #include "kyoshin/KyoshinHeap.hpp"
-// Sub-window / cursor / sort-menu draw helpers (retail plain names).
-// Layout text/colour setter used by the sort-menu page rebuild (refreshEIBSortTabs);
-// the 3rd/4th args are .sbss colour-table pairs referenced via sda21.
-// .sbss colour-table initialisers used by sinit_8028DAB0 (retail plain names).
 
 extern CColorS10 equipItemBox_sortMenuColorSrcTop;
 extern CColorS10 equipItemBox_sortMenuColorSrcBottom;
@@ -352,39 +299,13 @@ extern CColorS10 equipItemBox_sortOptionLabelSelectedBottom;
 extern CColorS10 equipItemBox_sortOptionLabelAltTop;
 extern CColorS10 equipItemBox_sortOptionLabelAltBottom;
 
-// Same-TU grid helpers used by the equip-slot checks (defined in this .cpp;
-// retail plain names). Return u32 (lbz zero-extends; avoids call-site masks).
-
-// Shared item/bdat table id passed as BdatGetU8Direct's group arg by the
-// equip-slot checks (same .sbss block as ::cf::CfBdat::spItmWpnListFileData).
-// Resource/flag helper: 0 when the named resource id is absent (CQuestLog).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-// Item-kind -> display-count probe (calcEIBCountKey's default band).
-
 #include "kyoshin/CErrMes.hpp"
-// Layout text bind (code_80135FDC unit): (layout, pane name, text, 0).
-// Page-slot word-table accessor used by the grid-cursor scans.
 #include "kyoshin/CItemBoxGridApi.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 
-// Small-data global read by getEIBNameKey (item-impl table id, .sbss).
-
-// .sdata2 float constants used by the grid page-count math (rebuildEIBGridPage).
-
-// CfMove enum-list holder helpers (retail plain names; sibling decls in
-// CItemBoxGrid.hpp / CfObjectImplMove.hpp).
-// Real declaration of getCfObjectPc (defined in cf/object/CfObjectObj.cpp).
-// Forward declarations avoid pulling CfObjectMove.hpp's abstract-class
-// declarations into this unit's headers.
 namespace cf { class CfObjectMove; class CfObjectPc; }
 cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
 namespace cf { class CfObjectPc; }
-
-// Equipment-slot clear helpers (retail plain names; declared here instead of
-// pulling in the big cf/CtrlObjectParam headers).
-
-// Item-count / category-base readers (cf/CItem TU, retail plain names).
-
-// Char-data status lookup (code_8025FB10 TU): tests a flag at obj+0x3534.
 

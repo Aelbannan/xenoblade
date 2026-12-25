@@ -1,17 +1,8 @@
 #include "kyoshin/action/CActParamAnim.hpp"
-// CTalkWindow - talk-window process (unit kyoshin/CTalkWindow).
-//
-// Real MI class (IUIWindow + IWorkEvent + IScnRender, see the header): the
-// composite vtable __vt__11CTalkWindow (0x8052DFA8), its 0x40 base list, the
-// weak RTTI record, the +0x6C/+0x70 adjusting thunks, the "CTalkWindow"
-// type-name string and the TU static initializer that fills TalkWinPagePos
-// are compiler output.
+// The window in which the persons of the field talk.
 
 #include <nw4r/lyt/lyt_drawInfo.h>
 
-// The retail CTalkWindow destructor calls the CProcess destructor directly: the
-// IUIWindow / CTTask<IUIWindow> / IWorkEvent destructor bodies are inlined
-// into this TU (cs. CSysWinBuff / CSysWinSave).
 #include "kyoshin/CTalkWindow.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"  // getMoveObject
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -33,14 +24,10 @@
 #include "kyoshin/CTagProcessorBase.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/CUICfManager.hpp"
-// .data (retail 0x8052DF70): page-pane names indexed by mPageIndex. The two
-// short literals are also spelled directly in Init, hence the duplicate
-// .sdata2 copies retail carries.
+// Text pane for each kind of window.
 const char* TalkWinPagePaneName[4] = {"win_n", "win_a", "win_n", "win_n"};
 
-// Page-position table (retail .bss 0x80573A70, 0xC0). CVec3 has a user ctor, so
-// the initializer is a dynamic one: the compiler reserves .bss and emits the
-// TU static initializer (retail sinit_8012DE98) that stores the 48 floats.
+// Places on the screen for <POS=...>, counted from 1.
 ml::CVec3 TalkWinPagePos[16] = {
     ml::CVec3(0.0f, 0.0f, 0.0f),
     ml::CVec3(-320.0f, 240.0f, 0.0f),
@@ -60,17 +47,10 @@ ml::CVec3 TalkWinPagePos[16] = {
     ml::CVec3(0.0f, 0.0f, 0.0f),
 };
 
-// .sbss (retail 0x80664040): page-mode flag byte + live talk-window counter.
-u8 gTalkWinPageModeFlag = 0; // name-guess: page-mode flag (retail .sbss 0x80664040)
-u32 gTalkWinLiveCount = 0; // name-guess: live talk-window counter (retail .sbss 0x80664044)
+u8 gTalkWinPageModeFlag = 0; // name-guess: page-mode flag
+u32 gTalkWinLiveCount = 0; // name-guess: number of open talk windows
 
-// ---------------------------------------------------------------------------
-// CTalkWindow::CTalkWindow (us-8012c710)
-// CProcess base, then the inlined CTTask<IUIWindow>/IUIWindow base ctors (base
-// vptr + null Move/Draw pmf hooks + layout/state members), the composite and
-// sub-vptrs, the embedded layout-build region and the animation/state fields.
-// The window id (IUIWindow::mObjectId) is stored last.
-// ---------------------------------------------------------------------------
+// The layout is created by Init.
 CTalkWindow::CTalkWindow(CScn* scene, u32 sourceId, wchar_t* msg, u32 defaultAnimFlag, u32 tailOverFlag,
                          u32 voiceEnable)
     : mScene(scene), mMemRegion(), mAnimIn(0), mAnimDefault(0), mAnimOut(0),
@@ -79,27 +59,13 @@ CTalkWindow::CTalkWindow(CScn* scene, u32 sourceId, wchar_t* msg, u32 defaultAni
     mObjectId = sourceId;
 }
 
-// ---------------------------------------------------------------------------
-// ~CTalkWindow (us-8012c828)
-// Complete-object destructor. The embedded layout-build region is destroyed
-// (flags -1), then the CProcess base guarded by the nested double null-check
-// (an MWCC D2-inlined-into-D1 artifact; the IUIWindow/CTTask/IWorkEvent base
-// dtors are the inline-empty variants selected by the macros at the top of
-// this file), then the deleting path calls operator delete. Same shape as
-// ~CSysWinSave.
-// ---------------------------------------------------------------------------
 CTalkWindow::~CTalkWindow() {}
 
 // (gTalkWinLiveCount is the live talk-window counter)
 void CTalkWindow::clearLiveCount() { gTalkWinLiveCount = 0; }
 
-// ---------------------------------------------------------------------------
-// CTalkWindow::Init (us-8012c8a8)
-// Open a scratch region (CLayoutRegionScope RAII guard), allocate and prime the
-// tag processor, then dispatch on the tag. CLEAR and SELECTOR build the
-// full talk layout (5 animations, font binding, message panes, corner
-// pictures), wires the page panes and registers the render callback.
-// ---------------------------------------------------------------------------
+// Reads the message. A message that is only a command (fade, quest, shop, exchange, crystals, invisible) starts it
+// and closes the window again; all others build the window.
 void CTalkWindow::Init() {
     mMemRegion.createRegion(
         mtl::MemManager::getHandleMEM2(), 0x4000, "CTalkWindow", 0);
@@ -233,9 +199,9 @@ void CTalkWindow::Init() {
         mLayout->GetRootPane()->
             FindPaneByName("win_a", true)->SetVisible(false);
         TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
-            0x74696d67, "mf70_cf00_twin_tail_n.tpl", 0));
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf00_twin_tail_n.tpl", 0));
         CUICfManager::getArcResourceAccessor()->GetResource(
-            0x74696d67, "mf70_cf00_twin_line_n.tpl", 0);
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf00_twin_line_n.tpl", 0);
         playUISound(0x29);
 
         // A plain message has no options.
@@ -248,9 +214,9 @@ void CTalkWindow::Init() {
                     mLayout->GetRootPane()->
                         FindPaneByName("win_a", true)->SetVisible(false);
                     res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
-                         0x74696d67, "mf70_cf00_twin_tail_n.tpl", 0));
+                         nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf00_twin_tail_n.tpl", 0));
                     CUICfManager::getArcResourceAccessor()->GetResource(
-                        0x74696d67, "mf70_cf00_twin_line_n.tpl", 0);
+                        nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf00_twin_line_n.tpl", 0);
                     playUISound(0x29);
                     break;
                 case 1:
@@ -259,9 +225,9 @@ void CTalkWindow::Init() {
                     mLayout->GetRootPane()->
                         FindPaneByName("win_a", true)->SetVisible(true);
                     res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
-                         0x74696d67, "mf70_cf00_twin_tail_a.tpl", 0));
+                         nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf00_twin_tail_a.tpl", 0));
                     CUICfManager::getArcResourceAccessor()->GetResource(
-                        0x74696d67, "mf70_cf00_twin_line_a.tpl", 0);
+                        nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf00_twin_line_a.tpl", 0);
                     gTalkWinPageModeFlag = 1;
                     mLayout->GetRootPane()->
                         FindPaneByName("pic_tail_over", true)->SetVisible(false);
@@ -275,9 +241,9 @@ void CTalkWindow::Init() {
                     mLayout->GetRootPane()->
                         FindPaneByName("win_a", true)->SetVisible(false);
                     res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
-                         0x74696d67, "mf70_cf00_twin_tail_t.tpl", 0));
+                         nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf00_twin_tail_t.tpl", 0));
                     CUICfManager::getArcResourceAccessor()->GetResource(
-                        0x74696d67, "mf70_cf00_twin_line_t.tpl", 0);
+                        nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf70_cf00_twin_line_t.tpl", 0);
                     playUISound(0x74);
                     break;
                 }
@@ -294,7 +260,6 @@ void CTalkWindow::Init() {
             }
         }
 
-        // Bind the page texture to the two arrow panes.
         if (res != 0) {
             PaneSetTexPaletteByName(mLayout, "pic_tail_over", res);
             PaneSetTexPaletteByName(mLayout, "pic_tail_under", res);
@@ -310,12 +275,7 @@ void CTalkWindow::Init() {
     mMemRegion.validateHeap();
 }
 
-// ---------------------------------------------------------------------------
-// CTalkWindow::Term (us-8012d2c4)
-// Wait for VI draw completion, drop the instance counter, detach the render
-// callback, delete the two layout objects and release the layout-build
-// scratch region.
-// ---------------------------------------------------------------------------
+// Unloads the window.
 void CTalkWindow::Term() {
     CDeviceVI::waitForDrawDone();
     gTalkWinLiveCount--;
@@ -331,12 +291,7 @@ void CTalkWindow::Term() {
     mMemRegion.deleteRegion();
 }
 
-// ---------------------------------------------------------------------------
-// CTalkWindow::Move (us-8012d374)
-// Per-frame driver: gate on the task/global flags, run the shared
-// updateTalkWindow update, dispatch the state machine (1..5), then always
-// advance the layout animations.
-// ---------------------------------------------------------------------------
+// Steps the window: coming in, message, next page, going out.
 void CTalkWindow::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
@@ -366,8 +321,7 @@ void CTalkWindow::Move() {
         mLayout->SetAnimationEnable(mAnimDefault, false);
         mLayout->SetAnimationEnable(mAnimFadeIn, true);
         mAnimFadeIn->SetFrame(0.0f);
-        // Declared p2-first: MWCC allocates the two pane locals in reverse
-        // declaration order, matching retail's r28/r29 split.
+        // p2 before p1: the other order swaps their registers.
         nw4r::lyt::Pane* p2;
         nw4r::lyt::Pane* p1;
         p1 = mLayout->GetRootPane()->
@@ -401,11 +355,7 @@ void CTalkWindow::Move() {
 
 void CTalkWindow::Draw() {}
 
-// ---------------------------------------------------------------------------
-// CTalkWindow::cbRenderBefore (us-8012d6a0)
-// Gate prefix (task busy / global bit / scene-active / talk source) then draw
-// the layout through a stack DrawInfo.
-// ---------------------------------------------------------------------------
+// Draws the window, unless the menus are off or the speaker is gone.
 void CTalkWindow::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -420,12 +370,7 @@ void CTalkWindow::cbRenderBefore(CScn*) {
     drawLayout(mLayout, &drawInfo, 0, 1);
 }
 
-// ---------------------------------------------------------------------------
-// CTalkWindow::create (us-8012d744)
-// Talk-window factory: copy the message source into a zeroed stack buffer,
-// allocate the 0xB8-byte CTalkWindow on the work heap, run the ctor and
-// register it under the caller's parent.
-// ---------------------------------------------------------------------------
+// Creates a talk window for an object.
 CTalkWindow* CTalkWindow::create(CProcess* parent, CScn* scene, u32 sourceId,
                                  const char* msgSrc, u32 defaultAnimFlag,
                                  u32 tailOverFlag, u32 voiceEnable) {
@@ -501,8 +446,7 @@ void CTalkWindow::updateTalkWindow() {
         offset = 0.0f;
     }
 
-    // Mirror the tail picture towards the speaker; a speaker near the middle
-    // takes the side the tail is on.
+    // Turns the tail to the speaker; a speaker near the middle takes the side the tail is on.
     nw4r::lyt::Picture* tailOver = static_cast<nw4r::lyt::Picture*>(
         mLayout->GetRootPane()->FindPaneByName("pic_tail_over", 1));
     if (tailOver != nullptr) {
@@ -576,12 +520,7 @@ void CTalkWindow::updateTalkWindow() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// layoutTalkPanes (us-8012dea8)
-// Place the four corner message panes around the reference pane (0xb0) and
-// lay out the remaining page panes with scale-derived offsets, using the
-// page-name table (lbl_eu_8052DF70) for the final pane.
-// ---------------------------------------------------------------------------
+// Puts the shadows behind the name, the tail at the window and the lines of the message below each other.
 void CTalkWindow::layoutTalkPanes() {
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("txt_name", 1);
     nw4r::math::VEC3 namePos = pane->GetTranslate();
@@ -648,13 +587,7 @@ void CTalkWindow::layoutTalkPanes() {
     pane->SetTranslate(linePos);
 }
 
-// ---------------------------------------------------------------------------
-// driveTalkIntro (us-8012e390)
-// Window-state 1 driver: play the intro anim (mAnimIn); when the talk-enable
-// flag (mVoiceEnable) is set, run the character-voice playback through the talk
-// source (with the page-id / talk-source checks), then switch the enabled
-// animations to state 2.
-// ---------------------------------------------------------------------------
+// When the window has come in, the speaker starts to move its mouth and plays its talk animation.
 void CTalkWindow::driveTalkIntro() {
     f32 frame = 1.0f;
     if (advanceAnimTransform(mAnimIn, frame) == 0) return;
@@ -663,9 +596,6 @@ void CTalkWindow::driveTalkIntro() {
             cf::CfObject* obj = findObjectById(mObjectId);
             if (obj != 0) {
                 cf::CfObjectMove* src = getMoveObject(obj);
-                // Re-read mTalkC4 at each use: retail reloads the field
-                // around the voice call (memory-clobber), and keeping it in
-                // a local would shrink the body by two loads.
                 if (src->mTarget[0] != 0) {
                     // Talk-stop flag: leave the intro playing.
                     if (src->mTarget[0]->mData.mMain.mFlags.test(ACT_FLAG_TURN_OVER_ANIM)) return;
@@ -692,13 +622,8 @@ void CTalkWindow::driveTalkIntro() {
     mWindowState = CTalkWindow::TALK_WINDOW_STATE_MESSAGE;
 }
 
-// ---------------------------------------------------------------------------
-// driveTalkMessage (us-8012e53c)
-// Window-state 2 driver: find the three page panes, blend the tag-processor
-// animation (CTagProcessor::pumpMessage / CTagProcessor::stepMessage depending on the confirm button),
-// then dispatch the result: state 4 accepts the selection, otherwise the
-// voice/page logic runs (or the page-loop flag flips).
-// ---------------------------------------------------------------------------
+// Shows the message, at once with the confirm button. At its end the speaker stops talking and the window goes out, or
+// the next page comes in.
 void CTalkWindow::driveTalkMessage() {
     nw4r::lyt::TextBox* p2;
     nw4r::lyt::TextBox* p3;

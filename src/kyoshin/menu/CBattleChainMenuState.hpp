@@ -6,9 +6,7 @@ namespace cf {
 class CfObjectMove;
 }
 
-// Battle-chain menu state shared by cf::CChain (+0x1F0C) and its helpers:
-// the current player reference plus two pending toggle flags consumed when the
-// arts-select menu becomes interactable.
+// What cf::CChain and its helpers pass to the arts palette: the player whose turn it is and two pending requests.
 struct CBattleChainMenuState {
     cf::CfObjectMove* mPlayer; // +0x00 current player (cf::CfGameManager::getPlayer(0))
     u8 mFlag4;                 // +0x04 pending flag

@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/menu/CMenuKizunagram
-// Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/CUICfManager.hpp"
 #include <types.h>
@@ -26,31 +24,15 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/CTaskGameImports.hpp"
 
-// CScn / CTaskGame forward declarations (their full headers pull broken
-// monolib umbrella headers; keep the pointers opaque, same scheme as
-// CMenuBattleEnd / CMenuMapSelectSC).
 class CScn;
 class CTaskGame;
 
-// Sound helpers used by Move().
-
-// C++-linkage helper - retail emits the mangled form
-// SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo.
-
-// name-guess: 0x806647E0 is the sole CMenuKizunagram singleton slot.
+// name-guess
 CMenuKizunagram* CMenuKizunagram::sInstance;
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/CMiniMap.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
-// ---------------------------------------------------------------------------
-// CMenuKizunagram::CMenuKizunagram (us-80258ba4) - constructor with two args:
-// `pScene` becomes the scene at 0x5C, `b` the byte at
-// 0x21E. The IUICf base (vtables, PMF slots, 0x54/0x55 flags) and the
-// IScnRender base are built by the compiler; the CTitleAHelp member is a real
-// member. The opaque sub-object regions are constructed by hand in ascending
-// address order.
-// ---------------------------------------------------------------------------
 CMenuKizunagram::CMenuKizunagram(CScn* pScene, int b)
     : mScene(pScene), mTitleAHelp(0, 0), mKizunagram(0), mLoad(0) {
 
@@ -61,11 +43,6 @@ CMenuKizunagram::CMenuKizunagram(CScn* pScene, int b)
     CMenuMiniMap2::setActiveFlag();
 }
 
-// ---------------------------------------------------------------------------
-// ~CMenuKizunagram (us-80258c90). Opaque sub-objects are torn down by hand in
-// reverse construction order; the compiler then destroys mTitleAHelp and the
-// IUICf / IScnRender bases.
-// ---------------------------------------------------------------------------
 CMenuKizunagram::~CMenuKizunagram() {}
 
 void CMenuKizunagram::Init() {
@@ -140,7 +117,6 @@ void CMenuKizunagram::Move() {
             mRemoveRequest = 1;
         }
     }
-    // Per-state helpers (0..10), then per-frame sub-object refresh.
     switch (mState) {
     case 0: KizunagramBeginFadeIn(); break;
     case 1: KizunagramBeginLoadFadeIn(); break;
@@ -181,12 +157,6 @@ void CMenuKizunagram::cbRenderBefore(CScn*) {
     mLoad.drawIfVisible(&drawInfo);
 }
 
-// ---------------------------------------------------------------------------
-// CMenuKizunagram::create (us-802594c8) - create the kizuna-gram singleton: returns 0
-// when it already exists, otherwise allocates the object (0x220 bytes),
-// constructs it, stores the singleton and registers it as a CProcess child
-// of `parent`.
-// ---------------------------------------------------------------------------
 CMenuKizunagram* CMenuKizunagram::create(CProcess* parent, CScn* pScene, int b) {
     if (sInstance != nullptr) {
         return 0;
@@ -200,11 +170,7 @@ CMenuKizunagram* CMenuKizunagram::create(CProcess* parent, CScn* pScene, int b) 
 
 u32 CMenuKizunagram::isCreated() { return sInstance != nullptr; }
 
-// ---------------------------------------------------------------------------
-// KizunagramBeginFadeIn (us-80259554)
-// When the fade overlay is loaded/ready, mark the screen active (state byte)
-// and start the fade-in animation.
-// ---------------------------------------------------------------------------
+// The fade is there: cover the screen.
 void CMenuKizunagram::KizunagramBeginFadeIn() {
     if (mFade.IsReady() != 0) {
         mState = 1;
@@ -212,10 +178,7 @@ void CMenuKizunagram::KizunagramBeginFadeIn() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// KizunagramBeginLoadFadeIn (us-8025959c) - when the loading overlay and the fade are
-// both ready, begin the loading overlay's fade-in step and advance to state 2.
-// name-guess: named for startFadeInStep, the call it makes.
+// name-guess: the loading picture comes in.
 void CMenuKizunagram::KizunagramBeginLoadFadeIn() {
     if (mLoad.isLoadReady() != 0 && mFade.IsVisible() != 0) {
         mState = 2;
@@ -223,11 +186,7 @@ void CMenuKizunagram::KizunagramBeginLoadFadeIn() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// KizunagramConfirmChartAdvance (us-802595f4) - when the title help and kizuna chart are
-// ready, sync the chart selection into the help bar, dismiss both, play the
-// confirm sound and advance to state 3.
-// ---------------------------------------------------------------------------
+// The chart is there: open it.
 void CMenuKizunagram::KizunagramConfirmChartAdvance() {
     if (mTitleAHelp.isInitialized() != 0 && mKizunagram.kizChartReady() != 0) {
         mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());
@@ -240,11 +199,7 @@ void CMenuKizunagram::KizunagramConfirmChartAdvance() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// KizunagramOpenCharWindow (us-80259684)
-// When the title help is idle and the kizuna chart is open, show the
-// per-character window (state 4).
-// ---------------------------------------------------------------------------
+// The chart is open.
 void CMenuKizunagram::KizunagramOpenCharWindow() {
     if (mTitleAHelp.isIdle() != 0 &&
         mKizunagram.kizChartOpen() != 0) {
@@ -252,13 +207,7 @@ void CMenuKizunagram::KizunagramOpenCharWindow() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// KizunagramDriveChart (us-802596d4) - chart open state: poll classic/wiimote input
-// and drive the kizuna-chart window transitions (state 5/6), the help-bar
-// visibility toggle, and the per-direction cursor helpers. Then, when the
-// chart is not busy, run the turbo-button cursor helpers (or the default
-// chart refresh when none fired).
-// ---------------------------------------------------------------------------
+// Input in the chart: to the page of a character, or away.
 void CMenuKizunagram::KizunagramDriveChart() {
     if (mKizunagram.kizChartOpen() == 0) {
         return;
@@ -269,8 +218,6 @@ void CMenuKizunagram::KizunagramDriveChart() {
     u32 heldDir1, heldDir2, heldDir3, heldDir4, cursorA, cursorB;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         heldDir1 = !!(pad->mHeldButtonFlags & 0x8004);
-        // 0x10008 = bit 16 | bit 3: MWCC splits the over-16-bit mask into
-        // rlwinm + rlwimi, matching retail.
         heldDir2 = !!(pad->mHeldButtonFlags & 0x10008);
         heldDir3 = !!(pad->mHeldButtonFlags & 0x2001);
         heldDir4 = !!(pad->mHeldButtonFlags & 0x4002);
@@ -318,12 +265,9 @@ void CMenuKizunagram::KizunagramDriveChart() {
     } else if (cursorB != 0) {
         mKizunagram.kizCursorHoldB();
     }
-    // Mirror the chart selection into the help bar, then run the turbo
-    // cursor helpers; refresh the chart only when none of them fired.
+    // The chart moves only while no other input moves its cursor.
     mTitleAHelp.layoutHelpRow(mKizunagram.kizChartStatus());
     if (mKizunagram.kizChartBusy() == 0) {
-        // changed stays 1 only when no turbo helper fired; the default
-        // chart refresh then runs.
         int changed = 1;
         if (heldDir1) {
             mKizunagram.kizCursorDir1();
@@ -347,11 +291,7 @@ void CMenuKizunagram::KizunagramDriveChart() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// requestRemove (us-80259940)
-// When the title help is idle and the kizuna chart is open, set the phase
-// flag at 0x54.
-// ---------------------------------------------------------------------------
+// The chart has closed.
 void CMenuKizunagram::requestRemove() {
     if (mTitleAHelp.isIdle() != 0 &&
         mKizunagram.kizChartOpen() != 0) {
@@ -360,9 +300,7 @@ void CMenuKizunagram::requestRemove() {
 }
 
 void CMenuKizunagram::KizunagramAdvanceToPcWin() {
-    // Open the per-character window: once the title bar, kizuna chart and PC
-    // window are all idle/ready, set the help text from the string pool,
-    // animate it, dismiss the chart and advance to state 8.
+    // The page of the character is there: open it in place of the chart.
     if (mTitleAHelp.isIdle() != 0 &&
         mKizunagram.kizChartOpen() != 0 &&
         mPcKizunagram.isHidden() != 0) {
@@ -375,11 +313,7 @@ void CMenuKizunagram::KizunagramAdvanceToPcWin() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// KizunagramAdvanceToState9 (us-80259a2c)
-// When the title help is idle and the per-character window is open, set the
-// screen state to 9.
-// ---------------------------------------------------------------------------
+// The page is open.
 void CMenuKizunagram::KizunagramAdvanceToState9() {
     if (mTitleAHelp.isIdle() != 0 &&
         mPcKizunagram.isOpen() != 0) {
@@ -387,27 +321,17 @@ void CMenuKizunagram::KizunagramAdvanceToState9() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// KizunagramHandleCharInput (us-80259a7c) - react to confirm/cancel input while the
-// per-character window is open: the classic controller's B/A buttons map to
-// bits 10/9 of mPressedButtonFlags, the Wii Remote's to bits 27/26. Turbo
-// presses on the classic shoulder/C buttons trigger per-direction cursor
-// helpers on the PC window.
-// ---------------------------------------------------------------------------
+// Input on the page of a character.
 void CMenuKizunagram::KizunagramHandleCharInput() {
     if (mPcKizunagram.isOpen() == 0) {
         return;
     }
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    // Declaration order drives MWCC's register colors (a before b);
-    // assignment order below drives the load schedule.
     u32 a, b, f1, f2, f3, f4;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         u32 turbo = pad->mTurboPressButtonFlags;
         u32 pressed = pad->mPad.mPressedButtonFlags;
         f1 = !!(turbo & 0x8004);
-        // 0x10008 = bit 16 | bit 3: MWCC splits the over-16-bit mask into
-        // rlwinm + rlwimi, matching retail (cf. KizunagramDriveChart).
         f2 = !!(turbo & 0x10008);
         f3 = !!(turbo & 0x2001);
         b = (pressed >> 21) & 1;
@@ -441,11 +365,7 @@ void CMenuKizunagram::KizunagramHandleCharInput() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// KizunagramAdvanceToState7 (us-80259bd0) - when the title help is idle and the
-// per-character window is open, set the help bar text from the kizuna chart
-// string pool, start its animation, dismiss the chart and advance to state 7.
-// ---------------------------------------------------------------------------
+// The page has closed: open the chart again.
 void CMenuKizunagram::KizunagramAdvanceToState7() {
     if (mTitleAHelp.isIdle() != 0 &&
         mPcKizunagram.isOpen() != 0) {
@@ -458,11 +378,7 @@ void CMenuKizunagram::KizunagramAdvanceToState7() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// KizunagramReopenCharWindow (us-80259c68)
-// When the title help is idle and the kizuna chart is open, show the
-// per-character window (state 4). Same shape as KizunagramOpenCharWindow.
-// ---------------------------------------------------------------------------
+// The chart is open again.
 void CMenuKizunagram::KizunagramReopenCharWindow() {
     if (mTitleAHelp.isIdle() != 0 &&
         mKizunagram.kizChartOpen() != 0) {

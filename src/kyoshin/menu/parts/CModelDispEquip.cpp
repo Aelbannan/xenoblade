@@ -1,10 +1,8 @@
-// CModelDispEquip - Equipment display model
-// High-level C/C++ reconstruction
+// The character model of the equipment screens.
 
 #include "kyoshin/menu/parts/CModelDispEquip.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "monolib/work/CEventFile.hpp"
-
 
 #include "kyoshin/code_80135FDC.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
@@ -20,15 +18,8 @@ static ml::CVec3 equipScaleBaseB(0.0f, 1.0f, 0.0f);
 // The two idle animations picked at random by ModelDispEquip_TickAnim.
 static u32 equipSignAnimTable[2] = {0x7, 0x12};
 
-// Forward decls: state-dispatch callees defined later in this TU.
-// (memberized: ModelDispEquip_BuildDisplay / ModelDispEquip_StepIdleBuildOrTick ->
-//  CModelDispEquip::BuildDisplay / CModelDispEquip::StepIdleBuildOrTick)
-// (memberized: ModelDispEquip_LoadModelArc -> CModelDispEquip::LoadModelArc; declaration moved into class CModelDispEquip)
 void storeFloat4(float* dest, float a, float b, float c, float d);
 
-// ============================================================
-// us-80201254 | __ct__CModelDispEquip (constructor)
-// ============================================================
 CModelDispEquip::CModelDispEquip(CScn* scene, s32 equipSlot)
     : mScene(scene),
       weaponId(0),
@@ -62,25 +53,16 @@ CModelDispEquip::CModelDispEquip(CScn* scene, s32 equipSlot)
     }
 }
 
-// ============================================================
-// us-8020144c | __dt__15CModelDispEquipFv
-// ============================================================
-// NOTE: retail prologue is `stmw r30` (shape a, -O4,s unit).
+// -O4,s unit
 CModelDispEquip::~CModelDispEquip() {}
 
-// ============================================================
-// us-802014a0 | CModelDispEquip::SyncScalePose
-// ============================================================
-// Snap scale1/scale2 to the default camera eye and target, then sync pose+scales.
+// Puts the camera back to its default place.
 void CModelDispEquip::SyncScalePose() {
     scale1 = equipScaleBaseA;
     scale2 = equipScaleBaseB;
     ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
 }
 
-// ============================================================
-// us-8020151c | CModelDispEquip::StepStateDispatch
-// ============================================================
 void CModelDispEquip::StepStateDispatch() {
     switch (state) {
     case MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY:
@@ -100,11 +82,7 @@ void CModelDispEquip::StepStateDispatch() {
     }
 }
 
-// ============================================================
-// us-80201564 | ModelDispEquip_ResetDisplay
-// ============================================================
-// Reset the equip display: drain the 9 slot + model file jobs, free loaded
-// slot buffers and the model arc buffer, then mark the state-21 flag.
+// Waits for the running loads and frees the models and files.
 void CModelDispEquip::ResetDisplay() {
     CDeviceVI::waitForDrawDone();
     for (u8 i = 0; i < 9; i++) {
@@ -134,51 +112,30 @@ void CModelDispEquip::ResetDisplay() {
     state21 = 1;
 }
 
-// ============================================================
-// us-8020164c | CModelDispEquip::GetState20 (getState20)
-// ============================================================
 int CModelDispEquip::GetState20() {
     return state20;
 }
 
-// ============================================================
-// us-80201654 | CModelDispEquip::GetState21 (getState21)
-// ============================================================
 int CModelDispEquip::GetState21() {
     return state21;
 }
 
-// ============================================================
-// us-8020165c | CModelDispEquip::StartFadeOut (setState14)
-// ============================================================
 void CModelDispEquip::StartFadeOut() {
     if (state != MODEL_DISP_EQUIP_STATE_BUILD_DISPLAY) return;
     state = MODEL_DISP_EQUIP_STATE_STEP_FADE_OUT;
     state20 = 0;
 }
 
-// ============================================================
-// us-8020167c | CModelDispEquip::StartFadeIn (setState14_3)
-// ============================================================
 void CModelDispEquip::StartFadeIn() {
     state = MODEL_DISP_EQUIP_STATE_STEP_FADE_IN;
     state20 = 0;
 }
 
-// ============================================================
-// us-80201690 | CModelDispEquip::GetEquipSlot
-// ============================================================
 u32 CModelDispEquip::GetEquipSlot() {
     return (u32)(u8)equipSlot;
 }
 
-// ============================================================
-// us-8020169c | CModelDispEquip::StepFadeOut
-// ============================================================
-// Fade the display out (state 1 step): advance the alpha timer and, once it
-// passes the threshold, step alpha down toward 1.0 (clamped, with the state
-// flipped to 2), push the new alpha into the act-param object, and write the
-// quad color (1, 1, 1, 1-alpha) into both animation-model slots.
+// Fades the model out after five frames.
 void CModelDispEquip::StepFadeOut() {
     alphaTimer += 1.0f;
     if (alphaTimer >= 5.0f) {
@@ -199,9 +156,6 @@ void CModelDispEquip::StepFadeOut() {
         u32 tmp[4];
         storeFloat4(reinterpret_cast<float*>(tmp), 1.0f, 1.0f,
                       1.0f, 1.0f - alpha);
-        // Word-copy gives retail's paired load/store schedule.
-        // p declared before the loop index so MWCC's low-to-high scratch
-        // coloring lands it in r4 with the index in r5 (retail allocation).
         CSchedule* p;
         for (u8 i = 0; i < 2; i++) {
             p = holder->animPtrs[i];
@@ -211,9 +165,6 @@ void CModelDispEquip::StepFadeOut() {
     }
 }
 
-// ============================================================
-// us-802017a4 | storeFloat4 (storeFloats)
-// ============================================================
 void storeFloat4(float* dest, float a, float b, float c, float d) {
     dest[0] = a;
     dest[1] = b;
@@ -221,9 +172,6 @@ void storeFloat4(float* dest, float a, float b, float c, float d) {
     dest[3] = d;
 }
 
-// ============================================================
-// us-802017b8 | CModelDispEquip::StepIdleBuildOrTick
-// ============================================================
 void CModelDispEquip::StepIdleBuildOrTick() {
     if (state21 == 0)
         BuildDisplay();
@@ -231,12 +179,7 @@ void CModelDispEquip::StepIdleBuildOrTick() {
         TickAnim();
 }
 
-// ============================================================
-// us-802017cc | CModelDispEquip::StepFadeIn
-// ============================================================
-// Fade the equip display in (state 3 step): bump alpha toward the clamp,
-// poke the act-param object with the new alpha, then write the quad color
-// (clamp, clamp, clamp, clamp - alpha) into both animation-model slots.
+// Fades the model in.
 void CModelDispEquip::StepFadeIn() {
     alpha += 0.2f;
     if (alpha > 1.0f) {
@@ -252,8 +195,6 @@ void CModelDispEquip::StepFadeIn() {
     u32 tmp[4];
     storeFloat4((float*)tmp, 1.0f, 1.0f, 1.0f,
                   1.0f - alpha);
-    // Word-copy gives retail's paired load/store schedule.
-    // p declared before the loop index for retail scratch coloring (r4/r5).
     struct V4 { u32 w[4]; };
     CSchedule* p;
     for (u8 i = 0; i < 2; i++) {
@@ -263,15 +204,7 @@ void CModelDispEquip::StepFadeIn() {
     }
 }
 
-// ============================================================
-// us-802018b4 | CModelDispEquip::TeardownHolder
-// ============================================================
-// Tear down the equip display: stop the effect slots and anim-model slots,
-// release the loaded models/records, and drain the file slots.
-// Register-shape notes (vs retail): the loop indices are u8 (clrlslwi/clrlwi
-// address math), the effect-parent arg is `equip ? equip+8 : equip` (cmplwi/mr/
-// beq/addi shape), and the anim-slot pointers are re-read from memory after
-// the stop call instead of being cached.
+// Detaches the effects and releases the models, their animations and files.
 void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
     CDeviceVI::waitForDrawDone();
     if (holder->mModel == 0)
@@ -308,8 +241,6 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
     Scn_ReleaseItem(holder->mStateAnim);
     Scn_ReleaseItem(holder->mModel);
     holder->mModel = 0;
-    // Direct member indexing: MWCC CSEs the &fileSlots[i] temp into the same
-    // scratch color the earlier anim-slot walks used (retail r28).
     for (u8 i = 0; i < 9; i++) {
         if (fileSlots[i].flag != 0) {
             fileSlots[i].data = 0;
@@ -331,9 +262,6 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
     }
 }
 
-// ============================================================
-// us-80201aa0 | CModelDispEquip::BuildDisplay
-// ============================================================
 void CModelDispEquip::BuildDisplay() {
     if (equipSlot < 3)
         BuildPartyModel();
@@ -341,21 +269,12 @@ void CModelDispEquip::BuildDisplay() {
         BuildEquipModel();
 }
 
-// ============================================================
-// us-80201ab4 | CModelDispEquip::BuildPartyModel
-// ============================================================
-// Build the equipment display: select the enum list for the current equip
-// slot, verify the first actor (model id, move state, file load), then create
-// the display model, wire the param slots + anim models, and start the idle
-// animation.
-// Retail allocation: 0x60 frame saving r26-r31 - exactly six values live
-// across calls (equip/holder/actor/flag + two locals); keep helper temps
-// scoped tightly and never hold more than six past a call boundary.
+// Shows one of the first three party members with a copy of its models in the field.
 void CModelDispEquip::BuildPartyModel() {
     u32 filters[3] = {0x10, 0x100000, 0x200000};
-    CActParamHolder* holder = &this->actParamHolder;
+    CActParamHolder* holder = &actParamHolder;
     CfEnumListHolder lh;
-    lh.get()->startEnumObjects(filters[this->equipSlot], 0);
+    lh.get()->startEnumObjects(filters[equipSlot], 0);
     if (lh.get()->mObjList.mCount >= 1) {
         cf::CfObjEnumList::sObjInfo* slot = lh.get()->getEntryAt(0);
         cf::CfObjectMove* cfMove = static_cast<cf::CfObjectMove*>(slot->object);
@@ -367,10 +286,9 @@ void CModelDispEquip::BuildPartyModel() {
                 m = reinterpret_cast<nw4r::g3d::ResFileData*>(actor->mModelData);
                 if (m == 0) ready = 0;
                 if (actor->isReady() == 0) ready = 0;
-                if (this->LoadModelArc(actor->mDataIndex) == 0) ready = 0;
+                if (LoadModelArc(actor->mDataIndex) == 0) ready = 0;
             }
             if (holder->mModel == 0 && ready != 0) {
-                // ---- build the display model (retail statement order) ----
                 holder->currentActor = actor;
                 holder->mModel = mScene->loadModel(m, -1, 1);
                 holder->mModel->setEyeState(0);
@@ -378,7 +296,6 @@ void CModelDispEquip::BuildPartyModel() {
 ((u32)actor->getResId(1) >> 10) & 0x3FF;
                 s16 be = actor->getResEntryIndex();
                 ResInfoEntry* param = cf::CfRes::tryGetPcEntry(be, 0);
-                // u8 index: retail emits clrlwi/mulli address math + cmplwi/ble
                 for (u8 idx = 2; idx <= 5; idx++) {
 if (actor->getResId(idx) != 0) {
                         cf::IResInfo* obj = param[idx].mInfo;
@@ -398,7 +315,7 @@ if (actor->getResId(idx) != 0) {
                 holder->actParam.mFlags.set(0x160);
                 setActParamParent(&holder->actParam, this);
                 color = ml::CVec3(0.2f, 0.0f, 0.0f);
-                this->colorA = 0.0f;
+                colorA = 0.0f;
                 ResInfoEntry* mainSlot = cf::CfRes::tryGetPcWeaponEntry(be);
                 if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON0) != 0) {
                     holder->animModelPtrs[0] = mScene->loadModel((nw4r::g3d::ResFileData*)mainSlot->mInfo->getResourceBase(mainSlot, 0));
@@ -416,8 +333,6 @@ if (actor->getResId(idx) != 0) {
                             actor->getDefMountName(1), 0);
                     }
                 }
-                // Retail nests the actParam walk inside both 0x20000 and
-                // getAnimFlags() so the two beqs skip the loop as well.
                 if ((actor->mLoadFlags & cf::CfObject::LOAD_WEAPON_MOTION) != 0) {
                     if (actor->getWeaponMotionData() != 0) {
                         CMcaFile mca(actor->getWeaponMotionData());
@@ -441,38 +356,28 @@ if (actor->getResId(idx) != 0) {
                     }
                 }
                 holder->timer = 0x96;
-                holder->mModel->setTransparency(this->alpha);
+                holder->mModel->setTransparency(alpha);
                 holder->mModel->setFixedLight(3, 0);
-                this->state21 = 1;
-                this->StartFadeOut();
+                state21 = 1;
+                StartFadeOut();
             } else if (holder->mModel != 0 && ready == 0) {
-                this->TeardownHolder(holder);
+                TeardownHolder(holder);
             }
         }
     } else {
-        this->TeardownHolder(holder);
+        TeardownHolder(holder);
     }
 }
 
-// ============================================================
-// us-80202078 | setActParamParent
-// ============================================================
-// Retail always calls this (never inlines it).
 void setActParamParent(CActParamAnim* anim, IActParamEvent* listener) {
-    // Callers pass the holder's actParam sub-object (a CActParamAnimGame).
     anim->mEventReceiver = reinterpret_cast<u32>(listener);
     anim->mData.mEvent = listener;
 }
 
-// ============================================================
-// us-80202084 | CModelDispEquip::BuildEquipModel
-// ============================================================
-// Build the equipment display for the 4th+ equip slot (equipSlot >= 3,
-// dispatched from ModelDispEquip_BuildDisplay): resolve the character record, load the 3
-// shared equip files + 5 per-slot model files, then construct the display
-// model and wire up the anim models (mirror of ModelDispEquip_BuildPartyModel's build tail).
+// Shows a party member that is not in the field: loads three animation files and the five models of its equipment and
+// its weapon.
 void CModelDispEquip::BuildEquipModel() {
-    CActParamHolder* holder = &this->actParamHolder;
+    CActParamHolder* holder = &actParamHolder;
     int outType;
     CPartyMemBudget budget;
     char buf1[0x20];
@@ -482,25 +387,23 @@ void CModelDispEquip::BuildEquipModel() {
     if (holder->mModel != 0) return;
 
     cf::CtrlObjectParamWork::getSlots();
-    u8 charId = (u8)getPartyPcId((u8)this->equipSlot);
+    u8 charId = (u8)getPartyPcId((u8)equipSlot);
     if (charId == 0) return;
 
     CModelDispCharRecord* rec = (CModelDispCharRecord*)cf::CtrlObjectParamWork::getCharEntry(charId);
-    this->weaponId = rec->weaponId;
+    weaponId = rec->weaponId;
     holder->equipPtrs[1] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->equipSlot1Id, 1, 0);
     holder->equipPtrs[2] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->equipSlot2Id, 2, 0);
     holder->equipPtrs[3] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->equipSlot3Id, 3, 0);
     holder->equipPtrs[4] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->equipSlot4Id, 4, 0);
     holder->equipPtrs[5] = cf::CfBdat::getPcPartsRes(charId, (s16)(u16)rec->equipSlot5Id, 5, 0);
 
-    u32 v6 = cf::CfBdat::getResByIndex(this->weaponId & 0xFFFF);
+    u32 v6 = cf::CfBdat::getResByIndex(weaponId & 0xFFFF);
     holder->equipPtrs[6] = v6;
     s32 allLoaded = 1;
-    // Shared equip files 1-3 (slots 6-8): only start a load when the slot has
-    // neither data nor an in-flight handle. The "4/0xC/0xD + bits 20-26 == 0x2B"
-    // condition picks a variant filename (extra component in the sprintf).
-    if (this->fileSlots[6].data == 0) {
-        if (this->fileSlots[6].handle == 0) {
+    // Slots 6 to 8 are the animation files. Characters 4, 12 and 13 have an own one for the weapon group 0x2B.
+    if (fileSlots[6].data == 0) {
+        if (fileSlots[6].handle == 0) {
             u32 ex = (v6 >> 20) & 0x7F;
             if ((charId == 4 || (u16)(charId + 0x10000 - 0xC) <= 1) && ex == 0x2B) {
                 sprintf(buf1, "/chr/jp/pc/mp%02d%02d%02d.mca", charId, ex, 0xa);
@@ -510,13 +413,13 @@ void CModelDispEquip::BuildEquipModel() {
             int size = CDeviceFile::getFileSize(buf1, 1);
             mtl::ALLOC_HANDLE alloc = budget.pickHandle(size);
             CFileHandle* fh = CDeviceFile::readFile(alloc, buf1, this, 0, 0);
-            this->fileSlots[6].handle = fh;
+            fileSlots[6].handle = fh;
             CDeviceFile::setHandleTailAlloc(fh);
         }
         allLoaded = 0;
     }
-    if (this->fileSlots[7].data == 0) {
-        if (this->fileSlots[7].handle == 0) {
+    if (fileSlots[7].data == 0) {
+        if (fileSlots[7].handle == 0) {
             u32 ex2 = (holder->equipPtrs[6] >> 20) & 0x7F;
             if ((charId == 4 || (u16)(charId + 0x10000 - 0xC) <= 1) && ex2 == 0x2B) {
                 sprintf(buf2, "/chr/jp/pc/mp%02d%02d%02d.mca", charId, ex2, 0x14);
@@ -526,13 +429,13 @@ void CModelDispEquip::BuildEquipModel() {
             int size = CDeviceFile::getFileSize(buf2, 1);
             mtl::ALLOC_HANDLE alloc = budget.pickHandle(size);
             CFileHandle* fh = CDeviceFile::readFile(alloc, buf2, this, 0, 0);
-            this->fileSlots[7].handle = fh;
+            fileSlots[7].handle = fh;
             CDeviceFile::setHandleTailAlloc(fh);
         }
         allLoaded = 0;
     }
-    if (this->fileSlots[8].data == 0) {
-        if (this->fileSlots[8].handle == 0) {
+    if (fileSlots[8].data == 0) {
+        if (fileSlots[8].handle == 0) {
             char* name = BdatTouchStringCell("ITM_wpnlist", "resource", rec->weaponId);
             sprintf(buf3, "/chr/jp/wp/mw%s.mca", name + 2);
             if (strlen(buf3) >= 0x15) {
@@ -548,29 +451,23 @@ void CModelDispEquip::BuildEquipModel() {
             if (size >= 0) {
                 mtl::ALLOC_HANDLE alloc = budget.pickHandle(size);
                 CFileHandle* fh = CDeviceFile::readFile(alloc, buf3, this, 0, 0);
-                this->fileSlots[8].handle = fh;
+                fileSlots[8].handle = fh;
                 CDeviceFile::setHandleTailAlloc(fh);
             }
         }
         allLoaded = 0;
     }
 
-    // Per-slot equip model files (slots 0-5; slot 5 is the weapon): charId <= 8 registers the model
-    // directly via CfRes::tryResolveToken; larger ids go through the async file load.
-    // Buffer declared outside the loop with explicit per-iteration resets:
-    // the invariant zero stores hoist into a saved reg (retail r20) instead
-    // of being rematerialized each iteration.
+    // Slots 0 to 4 are the equipment, slot 5 is the weapon. Models that the field already holds are shared.
     ml::FixStr<64> buf(false);
-    // false-init + explicit resets keep the ctor inline (retail emits two
-    // zero stores); note MWCC folds any spelling of these constants into
-    // identical code.
+    // Emptied for every model.
     for (u32 i = 1, slot = 0; i <= 6; i++, slot++) {
         u32 modelId = holder->equipPtrs[i];
         if (modelId == 0) continue;
         buf.mString[0] = '\0';
         buf.mLength = 0;
         if (formatToken(buf, modelId, 1, 1) == 0) continue;
-        FileSlot* fs = &this->fileSlots[slot];
+        FileSlot* fs = &fileSlots[slot];
         if (fs->data != 0) continue;
         allLoaded = 0;
         if (cf::CfRes::isGridLoadIdle() == 0) continue;
@@ -590,27 +487,21 @@ void CModelDispEquip::BuildEquipModel() {
         }
     }
 
-    if (this->LoadModelArc(charId) == 0) allLoaded = 0;
+    if (LoadModelArc(charId) == 0) allLoaded = 0;
     if (allLoaded == 0) return;
 
-    // ---- build the display model ----
-    // No cached model local: retail reloads holder->mModel (r30-based
-    // lwz) before every use; an extra live value shifts the saved-reg pool.
-    holder->mModel = mScene->loadModel(reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[0].data), -1, 1);
+    holder->mModel = mScene->loadModel(reinterpret_cast<nw4r::g3d::ResFileData*>(fileSlots[0].data), -1, 1);
     holder->mModel->setEyeState(0);
     holder->mModel->setLeafFlag4000(1);
     holder->mModel->setDynamicsRestart(1);
     if (holder->mModel == 0) return;
-    holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[1].data));
-    holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[2].data));
-    holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[3].data));
-    holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[4].data));
+    holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(fileSlots[1].data));
+    holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(fileSlots[2].data));
+    holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(fileSlots[3].data));
+    holder->mModel->attachModel(reinterpret_cast<nw4r::g3d::ResFileData*>(fileSlots[4].data));
 
-    // Pick the anim-model set for the weapon type (2 = off-hand only,
-    // 3 = both, 8 = both, anything else = main-hand only).
-    // f5/wtype stay untyped-register-friendly: retail holds f5 in r20 across
-    // the whole dispatch and the wtype byte in r0.
-    nw4r::g3d::ResFileData* f5 = reinterpret_cast<nw4r::g3d::ResFileData*>(this->fileSlots[5].data);
+    // Where the weapon sits: 2 off hand, 3 and 8 both hands, all others main hand.
+    nw4r::g3d::ResFileData* f5 = reinterpret_cast<nw4r::g3d::ResFileData*>(fileSlots[5].data);
     u8 wtype = (u8)BdatGetU8ByTableKey("ITM_wpnlist", "def_mount", rec->weaponId);
     if (wtype == 8) {
         holder->animModelPtrs[0] = mScene->loadModel(f5);
@@ -645,8 +536,8 @@ void CModelDispEquip::BuildEquipModel() {
         }
     }
 
-    u8* stateData = this->fileSlots[6].data;
-    u8* mcaData = this->fileSlots[7].data;
+    u8* stateData = fileSlots[6].data;
+    u8* mcaData = fileSlots[7].data;
     holder->mMcaAnim = initMcaFile(mScene, mcaData, "BBB");
     holder->mStateAnim = initMcaFile(mScene, stateData, "FFF");
     holder->actParam.initAnimState();
@@ -657,13 +548,13 @@ void CModelDispEquip::BuildEquipModel() {
     holder->actParam.mFlags.set(0x160);
     setActParamParent(&holder->actParam, this);
     color = ml::CVec3(0.2f, 0.0f, 0.0f);
-    this->colorA = 0.0f;
+    colorA = 0.0f;
 
-    itemAnimData = this->fileSlots[8].data;
+    itemAnimData = fileSlots[8].data;
     CMcaFile mca(itemAnimData);
     holder->unk_55C = mScene->createItemAnim((nw4r::g3d::ResFileData*)mca.mDataAdj, "AAA");
 
-    // Wire both anim-model slots into the act-param array and start their anims.
+    // Start the weapon animations.
     for (u8 i = 0; i < 2; i++) {
         CScnItemModel* am = holder->animModelPtrs[i];
         if (am != 0 && holder->unk_55C != 0) {
@@ -682,30 +573,20 @@ void CModelDispEquip::BuildEquipModel() {
     }
 
     holder->timer = 0x96;
-    holder->mModel->setTransparency(this->alpha);
+    holder->mModel->setTransparency(alpha);
     holder->mModel->setFixedLight(3, 0);
-    this->state21 = 1;
-    this->StartFadeOut();
+    state21 = 1;
+    StartFadeOut();
 }
 
-// ============================================================
-// us-80202914 | ModelDispEquip_LoadModelArc
-// ============================================================
-// Load the equip model arc: build the packed path token from `param` and
-// the manager handle, size the file, pick an alloc handle for the buffer
-// (CPartyMemBudget::pickHandle), and kick the async read into modelFileHandle.
-// Path token: param<<20 | 0x78000000 | (rotl(handle,22) into bits 15..21) -
-// retail emits slwi + oris + rlwimi for exactly this expression form.
+// Loads the effect archive of a weapon.
 int CModelDispEquip::LoadModelArc(u32 param) {
     CPartyMemBudget budget;
-    if (this->modelData != 0)
+    if (modelData != 0)
         return 1;
-    // Positive-condition nesting: retail branches OVER the body to the shared
-    // li r3,0 tail (bne/blt), instead of early-returning from inside.
-    if (this->modelFileHandle == 0) {
+    if (modelFileHandle == 0) {
         u32 h = cf::CfGameManager::getCharSlotRes(param, 5);
-        // false-init + explicit field stores keep MWCC from emitting the
-        // out-of-line FixStr(bool) call - retail inlines the two zero stores.
+        // As above, constructed as unused and set to empty by hand.
         ml::FixStr<64> buf(false);
         buf.mString[0] = '\0';
         buf.mLength = 0;
@@ -715,24 +596,18 @@ int CModelDispEquip::LoadModelArc(u32 param) {
         if (size >= 0) {
             mtl::ALLOC_HANDLE alloc = budget.pickHandle(size);
             CFileHandle* fh = CDeviceFile::readFile(alloc, buf.mString, this, 0, 0);
-            this->modelFileHandle = fh;
+            modelFileHandle = fh;
             CDeviceFile::setHandleTailAlloc(fh);
         }
     }
     return 0;
 }
 
-// ============================================================
-// us-802029e0 | CModelDispEquip::TickAnim
-// ============================================================
-// Per-frame tick for the equip display: while the holder is live, a countdown
-// timer periodically rolls a random sign that picks one of three anim ids; for
-// the two ids with matching anim state the animation is replayed. Then the
-// act-param object and both occupied animation-model slots are ticked.
+// Plays one of the idle animations at random intervals and steps the models.
 void CModelDispEquip::TickAnim() {
     int i;
-    CActParamHolder* holder = &this->actParamHolder;
-    if (this->actParamHolder.mModel == 0)
+    CActParamHolder* holder = &actParamHolder;
+    if (actParamHolder.mModel == 0)
         return;
     if (holder->timer <= 0) {
         u32 r = ml::MTRand::getInstance()->rand31();
@@ -752,16 +627,8 @@ void CModelDispEquip::TickAnim() {
     }
 }
 
-// ============================================================
-// us-80202ad8 | OnFileEvent__15CModelDispEquipFP10CEventFile
-// ============================================================
-// CDeviceFile async-load callback: find the slot whose handle matches the
-// event's file handle, hand the loaded buffer to the slot, and clear the
-// handle. The 9-slot scan falls back to the dedicated model slot (0x1090),
-// whose buffer becomes modelData (only for event type 1).
+// Takes the data of the files asked for: nine model and animation files and the effect archive.
 bool CModelDispEquip::OnFileEvent(CEventFile* event) {
-    // h declared before d: MWCC colors locals in declaration order here, and
-    // retail wants the buffer temp (d) in r4 with the lbl pointer in r5.
     CFileHandle* h;
     u8* d;
     for (u8 i = 0; i < 9; i++) {
@@ -780,8 +647,6 @@ bool CModelDispEquip::OnFileEvent(CEventFile* event) {
             d = h->mData;
             h->mData = 0;
             modelData = d;
-            // Two-arg register call: retail passes the old buffer (d, r4)
-            // alongside the manager.
             gEffectSystem.EffSched_LoadRes(d);
         }
         modelFileHandle = 0;
@@ -789,11 +654,7 @@ bool CModelDispEquip::OnFileEvent(CEventFile* event) {
     return 0;
 }
 
-// ============================================================
-// us-80202b8c | CModelDispEquip::RearmAnimSlot
-// ============================================================
-// Per-slot model hooks: if the animation model slot is occupied, stop the old
-// model via vtable+0xC8 then re-arm it via vtable+0xC4 with (model, arg, 0).
+// Hangs a weapon model on another node of the body.
 void CModelDispEquip::RearmAnimSlot(const char* name, int index) {
     CActParamHolder* holder = &actParamHolder;
     if (holder->animModelPtrs[index] != 0) {
@@ -810,8 +671,6 @@ void CModelDispEquip::RearmAnimSlotChecked(cf::CfObjectPc* actor, const char* na
     if (findWeaponMount(name) <= 0) return;
     CActParamHolder* holder = &actParamHolder;
     if (holder->animModelPtrs[index] == 0) return;
-    // Stop + re-arm the animation-model slot (same shape as CModelDispEquip::RearmAnimSlot),
-    // guarded on the move pointer and the name lookup.
     holder->mModel->unlinkFromNode(
         holder->animModelPtrs[index]);
     holder->mModel->linkToNamedNode(
@@ -819,23 +678,15 @@ void CModelDispEquip::RearmAnimSlotChecked(cf::CfObjectPc* actor, const char* na
         name, 0);
 }
 
-// ============================================================
-// us-80202c94 | CModelDispEquip::onItemMount (IActParamEvent slot 0)
-// ============================================================
-// Party slots (0-2) swap the party member's equipment, the rest the weapon.
+// The first three members are in the field and know their nodes, the others look them up by weapon.
 void CModelDispEquip::onItemMount(CActParamAnim* parent, int kind, int index) {
     if (equipSlot < 3)
-        this->SwapPartyEquip(parent, kind, index);
+        SwapPartyEquip(parent, kind, index);
     else
-        this->SwapWeaponEquip(parent, kind, index);
+        SwapWeaponEquip(parent, kind, index);
 }
 
-// ============================================================
-// us-80202ca8 | CModelDispEquip::SwapPartyEquip
-// ============================================================
-// Stop the previous equipment model and hand the picked name record to
-// CModelDispEquip::RearmAnimSlotChecked: `kind` 0 uses the anim slot (CfObjectMove::getBatMountName), `kind` 1 the
-// equipment slot (CfObjectMove::getDefMountName); `subKind` picks the slot index.
+// Hangs a weapon on its node: `kind` 0 the one for battle, 1 the one at rest; `subKind` is the hand.
 void CModelDispEquip::SwapPartyEquip(CActParamAnim* parent,
                               int kind, int subKind) {
     CActParamHolder* holder = &actParamHolder;
@@ -843,18 +694,13 @@ void CModelDispEquip::SwapPartyEquip(CActParamAnim* parent,
     u32 filters[3] = {0x10, 0x100000, 0x200000};
     CfEnumListHolder lh;
     lh.get()->startEnumObjects(filters[equipSlot], 0);
-    // Fresh enum-list walks: the count check and the slot lookup each re-call
-    // get__16CfEnumListHolderFv (retail never reuses the previous result).
     if (lh.get()->mObjList.mCount >= 1) {
         cf::CfObjEnumList::sObjInfo* slot = lh.get()->getEntryAt(0);
         cf::CfObjectMove* cfMove = static_cast<cf::CfObjectMove*>(slot->object);
         if (cfMove != 0) {
             cf::CfObjectPc* actor = getCfObjectPc(cfMove);
-            // Retail initializes res (r5) before idx (r30).
             const char* res = 0;
             int idx = 0;
-            // Retail builds the dispatch as cmpwi/beq chains with out-of-line
-            // case bodies (switch codegen), sharing one res check per kind.
             switch (kind) {
             case 0:
                 switch (subKind) {
@@ -887,20 +733,12 @@ void CModelDispEquip::SwapPartyEquip(CActParamAnim* parent,
     }
 }
 
-// ============================================================
-// us-80202e40 | CModelDispEquip::SwapWeaponEquip
-// ============================================================
-// Swap the equipment display model for `kind` (0/1) and `subKind` (0/1):
-// look up the weapon's name record via the Bdat column (string table at
-// "def_mount"/"bat_mount") and hand it to CModelDispEquip::RearmAnimSlot.
+// Hangs a weapon on the node of the item table: `kind` 0 "bat_mount", 1 "def_mount"; `subKind` is the hand.
 void CModelDispEquip::SwapWeaponEquip(CActParamAnim* unused,
                               int kind, int subKind) {
     cf::CfGameManager::getPlayer(0);
-    // arg declared before index so MWCC colors arg=r4, index=r31 like retail.
     const char* arg = 0;
     int index = 0;
-    // Retail builds both dispatches as cmpwi/beq chains with out-of-line
-    // case bodies (switch codegen), re-checking arg per kind block.
     switch (kind) {
     case 0:
         switch (subKind) {
@@ -933,11 +771,7 @@ void CModelDispEquip::SwapWeaponEquip(CActParamAnim* unused,
     }
 }
 
-// ============================================================
-// us-80202f90 | CModelDispEquip::driveTransition (IActParamEvent slot 7)
-// ============================================================
-// For each occupied animation-model slot: pull the next chain object off the
-// act-param, cache it at actParams[i]+0x4B4, and replay animation `arg`.
+// The weapons follow the animation of the body.
 void CModelDispEquip::driveTransition(CActParamAnim* src, u32 kind, const CActParamRec*, u32, u32) {
     CActParamHolder* holder = &actParamHolder;
     for (u8 i = 0; i < 2; i++) {
@@ -949,21 +783,9 @@ void CModelDispEquip::driveTransition(CActParamAnim* src, u32 kind, const CActPa
     }
 }
 
-// ============================================================
-// us-80203010 | CModelDispEquip::driveRequest (empty override)
-// ============================================================
 void CModelDispEquip::driveRequest(CActParamAnim*, const CfMoveParam*) {}
 
-// ============================================================
-// us-80203014 | CModelDispEquip::dispatchRequest (IActParamEvent slot 3)
-// ============================================================
-// Handle a model-slot command: cmd 2 loads the anim model into the first free
-// slot (creating an effect from the model arc, wiring it via the second-base
-// adjusted-this call, and caching the vtable+0xA8 chain object); cmd 3 marks
-// every occupied slot's effect active (byte +0x59).
-// Retail passes the command buffer in r5: the vtable entry forwards
-// (this, unused, cmd), so the middle parameter is part of the signature.
-// Retail symbol is unmangled (global), so the free function has C linkage.
+// Starts the effect of the weapons, or puts the running ones on channel 1.
 void CModelDispEquip::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* cmd) {
     CActParamHolder* holder = &actParamHolder;
     if (cmd->mMode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_ATTACH_EFFECT_A) {
@@ -978,8 +800,6 @@ void CModelDispEquip::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* 
                     gEffectSystem.EffRoot_AddSchedReq(modelData, mScene, val - 1, 1, 0);
                 holder->animPtrs[i] = effect;
                 if (effect != 0) {
-                    // Register as a schedule child: the base conversion
-                    // emits retail's null-checked this+8.
                     effect->AttachChild(this);
                     holder->animPtrs[i]->mAct =
                         holder->animModelPtrs[i]->getEffectAct();
@@ -987,30 +807,19 @@ void CModelDispEquip::dispatchRequest(CActParamAnim* src, const CfMoveReqParam* 
             }
         }
     } else if (cmd->mMode == CfMoveReqParam::CF_MOVE_REQUEST_MODE_TRANSFER_SLOTS_A) {
-        // effect declared before the index for retail scratch coloring.
-        CSchedule* effect;
         for (u8 i = 0; i < 2; i++) {
-            effect =
-                (CSchedule*)holder->animPtrs[i];
+            CSchedule* effect = (CSchedule*)holder->animPtrs[i];
             if (effect != 0)
                 effect->mChannel = 1;
         }
     }
 }
 
-// ============================================================
-// us-80203138 | CModelDispEquip::driveMoveSounds (empty override)
-// ============================================================
 void CModelDispEquip::driveMoveSounds(CActParamAnim*, const CfMoveSndParam*) {}
 
-// ============================================================
-// us-8020313c | CModelDispEquip::OnScheduleDelete (CScheduleChild)
-// ============================================================
-// A registered effect schedule is being destroyed: forget its slot.
+// An effect has ended by itself: forget it.
 void CModelDispEquip::OnScheduleDelete(CSchedule* pSchedule) {
     CModelDispEquip* equip = this;
-    // Holder-base addressing (addi r6,r3,16 + 0xff4(rX) like retail) plus
-    // -O4,s keeps the 2-iteration loop rolled as the mtlr/bdnz countdown.
     CActParamHolder* holder = &equip->actParamHolder;
     for (u8 i = 0; i < 2; i++) {
         if (holder->animPtrs[i] == pSchedule) {
@@ -1019,9 +828,6 @@ void CModelDispEquip::OnScheduleDelete(CSchedule* pSchedule) {
     }
 }
 
-// ============================================================
-// us-80203174 | CModelDispEquip::SetEquipSlot
-// ============================================================
 void CModelDispEquip::SetEquipSlot(s32 val) {
     ResetDisplay();
     if (val >= 0)
@@ -1029,9 +835,6 @@ void CModelDispEquip::SetEquipSlot(s32 val) {
     state21 = 0;
 }
 
-// ============================================================
-// us-802031b8 | CModelDispEquip::NextEquipSlot
-// ============================================================
 void CModelDispEquip::NextEquipSlot() {
     ResetDisplay();
     equipSlot += 1;
@@ -1040,9 +843,6 @@ void CModelDispEquip::NextEquipSlot() {
     state21 = 0;
 }
 
-// ============================================================
-// us-80203214 | CModelDispEquip::PrevEquipSlot
-// ============================================================
 void CModelDispEquip::PrevEquipSlot() {
     ResetDisplay();
     if (--equipSlot < 0)
@@ -1050,11 +850,7 @@ void CModelDispEquip::PrevEquipSlot() {
     state21 = 0;
 }
 
-// ============================================================
-// us-80203268 | CModelDispEquip::FadeAlphaUp
-// ============================================================
-// Fade alpha up while the act-param sub-object is live; bit 0x20 of the
-// act-param flags guards the setTurnScale call.
+// Turns the model to one side.
 void CModelDispEquip::FadeAlphaUp() {
     if (actParamHolder.mModel != 0) {
         colorA += 0.1f;
@@ -1064,10 +860,7 @@ void CModelDispEquip::FadeAlphaUp() {
     }
 }
 
-// ============================================================
-// us-802032cc | CModelDispEquip::FadeAlphaDown
-// ============================================================
-// Fade alpha down (mirror of CModelDispEquip::FadeAlphaUp).
+// Turns the model to the other side.
 void CModelDispEquip::FadeAlphaDown() {
     if (actParamHolder.mModel != 0) {
         colorA -= 0.1f;
@@ -1077,10 +870,7 @@ void CModelDispEquip::FadeAlphaDown() {
     }
 }
 
-// ============================================================
-// us-80203330 | CModelDispEquip::ScaleHeightUp
-// ============================================================
-// Ramp scale1[1]/scale2[1] up by the step, clamped at the upper bounds.
+// Moves the camera up, to its limit.
 void CModelDispEquip::ScaleHeightUp() {
     scale1.y += 0.1f;
     if (scale1.y > 4.0f)
@@ -1091,10 +881,7 @@ void CModelDispEquip::ScaleHeightUp() {
     ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
 }
 
-// ============================================================
-// us-802033b4 | CModelDispEquip::ScaleHeightDown
-// ============================================================
-// Ramp scale1[1]/scale2[1] down by the step, clamped at the lower bounds.
+// Moves the camera down, to its limit.
 void CModelDispEquip::ScaleHeightDown() {
     scale1.y -= 0.1f;
     if (scale1.y < -1.0f)
@@ -1105,10 +892,7 @@ void CModelDispEquip::ScaleHeightDown() {
     ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
 }
 
-// ============================================================
-// us-80203438 | CModelDispEquip::ScaleDepthDown
-// ============================================================
-// Decrement scale1[2] toward lbl_eu_80668294, then sync pose + scales.
+// Moves the camera nearer, to its limit.
 void CModelDispEquip::ScaleDepthDown() {
     scale1.z -= 0.1f;
     if (scale1.z < 2.0f)
@@ -1116,10 +900,7 @@ void CModelDispEquip::ScaleDepthDown() {
     ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
 }
 
-// ============================================================
-// us-8020349c | CModelDispEquip::ScaleDepthUp
-// ============================================================
-// Increment scale1[2] toward lbl_eu_80668298 (mirror of CModelDispEquip::ScaleDepthDown).
+// Moves the camera away, to its limit.
 void CModelDispEquip::ScaleDepthUp() {
     scale1.z += 0.1f;
     if (scale1.z > 8.0f)
@@ -1127,13 +908,7 @@ void CModelDispEquip::ScaleDepthUp() {
     ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
 }
 
-// ============================================================
-// us-80203500 | CModelDispEquip::ResetColorStep
-// ============================================================
-// Re-arm the display: while the holder is live, rebuild the color quad from
-// the (step, 1, 1) vector, poke the act-param object with colorA, and push
-// the new colors through setAnimSubPos. Then snap scale1/scale2 to the
-// camera defaults and sync pose + scales (same tail as CModelDispEquip::SyncScalePose).
+// Puts the model and the camera back; the model stands at x 0.2.
 void CModelDispEquip::ResetColorStep() {
     if (actParamHolder.mModel != 0) {
         color = ml::CVec3(0.2f, 0.0f, 0.0f);
@@ -1150,11 +925,7 @@ void CModelDispEquip::ResetColorStep() {
     ScnCamPointAt(mScene->findCamera(-1), scale1, scale2, 0.0f);
 }
 
-// ============================================================
-// us-802035f8 | CModelDispEquip::ResetColorWhite
-// ============================================================
-// Same as CModelDispEquip::ResetColorStep but the color quad is built from (1, 1, 1) - used to
-// reset the display colors to neutral white.
+// Puts the model and the camera back; the model stands at x 0.
 void CModelDispEquip::ResetColorWhite() {
     if (actParamHolder.mModel != 0) {
         color = ml::CVec3(0.0f, 0.0f, 0.0f);

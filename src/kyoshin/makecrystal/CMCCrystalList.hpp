@@ -15,7 +15,6 @@ class AnimResource;
 class ArcResourceAccessor;
 } }
 
-
 /* Crystal list for the makecrystal UI. Manages available crystals and their
    display state. Inherits from IWorkEvent for file-load callbacks.
 */
@@ -28,7 +27,7 @@ public:
     void crystalListLoadFiles();
     void crystalListDispatch();
     void crystalListDrawIfActive(nw4r::lyt::DrawInfo* drawInfo);
-    void crystalListTerm(); // name-guess: full teardown (retail 0x802247C4)
+    void crystalListTerm(); // name-guess
     u32 crystalListIsReady();
     u32 crystalListIsIdle();
     void crystalListOpen();
@@ -36,7 +35,7 @@ public:
     void crystalListPlayBlOut();
     void crystalListPlayDrop();
     void crystalListClose();
-    void crystalListSetSlot(u32 idx, u32 id, u16 countArg); // name-guess: stamp one slot's text/texture (retail 0x80224954)
+    void crystalListSetSlot(u32 idx, u32 id, u16 countArg); // name-guess: shows one skill
     void crystalListClearSlots(u32 arg);
     nw4r::math::VEC3 crystalListAlignSlot(u8 idx);
     void crystalListUpdateSlot(u32 idx, u32 val, u8 kind);
@@ -57,7 +56,7 @@ public:
     void crystalListEnableDropAnim();
     void crystalListDisableAnims();
 
-    /* 0x00 */ // IWorkEvent base (vptr)
+    /* 0x00 */
     /* 0x04 */ CLayoutRegion mMemRegion1;
     /* 0x14 */ CLayoutRegion mMemRegion2; // icon archive
     /* 0x24 */ CFileHandle* mFileHandle1; // menu/jp/MCCrystalList.arc

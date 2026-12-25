@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/CModelDisp
-// Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -10,11 +8,8 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 
-
 CModelDisp::CModelDisp(CScn* scene) : mScene(scene) {
 
-    // Both .sdata2 floats are loaded into registers up front, then stored
-    // after the flag-byte initialisation (retail load/store grouping).
     mFadeState = FADE_STATE_IDLE;
     mDisplayAlpha = 1.0f;
     mFadeOutTimer = 0.0f;
@@ -36,21 +31,16 @@ CModelDisp::CModelDisp(CScn* scene) : mScene(scene) {
     }
 }
 
-// Retail: the compiler-emitted member-array teardown destroys the three
-// sub-objects, then frees the object when the delete flag is set.
 CModelDisp::~CModelDisp() {
 }
 
-// Retail 0x801FBFD8: fetches the pose block for this display's init param,
-// builds two vec3 temps with the CVec3(x, y, z) ctor, applies them to the pose via
-// ScnCamPointAt, then runs the fade-in state (updateSlots).
+// Sets the camera and shows the first models.
 void CModelDisp::initPoseSlots() {
     CScnItemCamera* camera = mScene->findCamera(-1);
     ScnCamPointAt(camera, ml::CVec3(0.0f, 1.5f, 5.0f), ml::CVec3(0.0f, 1.0f, 0.0f), 0.0f);
     updateSlots();
 }
 
-// Per-frame state dispatch on mFadeState.
 void CModelDisp::tickState() {
     switch (mFadeState) {
     case FADE_STATE_OUT:
@@ -66,8 +56,7 @@ void CModelDisp::tickState() {
     }
 }
 
-// Tears down the three 0xFF0-strided sub-objects via teardownSlot
-// (retail stmw frame + indexed loop).
+// Releases all three models.
 void CModelDisp::teardownAll() {
     for (u8 i = 0; i < 3; i++)
         teardownSlot(&mSubs[i]);
@@ -81,7 +70,6 @@ void CModelDisp::startFadeOut() {
     mDoneFlag = 0;
 }
 
-// retail: if (mFadeState == 2) { mFadeState = 3; mDoneFlag = 0; }
 void CModelDisp::startFadeIn() {
     if (mFadeState == FADE_STATE_ACTIVE) {
         mFadeState = FADE_STATE_IN;
@@ -89,9 +77,7 @@ void CModelDisp::startFadeIn() {
     }
 }
 
-// Advances mFadeOutTimer by 1.0f each call. When it reaches
-// 5.0f, decrements mDisplayAlpha by 0.2f (clamped to
-// 0.0f) and calls each sub-object's vmethod (+0x48).
+// Fades the models out after five frames.
 void CModelDisp::driveFadeOut() {
     mFadeOutTimer += 1.0f;
     if (mFadeOutTimer >= 5.0f) {
@@ -102,8 +88,6 @@ void CModelDisp::driveFadeOut() {
             mDoneFlag = 1;
         }
 
-        // Iterate over 3 sub-objects and call vmethod (+0x48) on the
-        // controller pointer with the current display alpha.
         for (u8 i = 0; i < 3; i++) {
             CModelDispSub* sub = &mSubs[i];
             if (sub->mModel != NULL) {
@@ -113,12 +97,10 @@ void CModelDisp::driveFadeOut() {
     }
 }
 
-// Fade-in driver: advances mDisplayAlpha toward lbl_eu_806681E8 (the target
-// value); once past it, clamps and calls each active slot's vmethod (+0x48)
-// with the current alpha.
+// Fades the models in.
 void CModelDisp::driveFadeIn() {
     mDisplayAlpha += 0.2f;
-    // lhs/right order matters for MWCC's fcmpo operand allocation
+    // in this order: the other one swaps the operands of the compare
     if (mDisplayAlpha > 1.0f) {
         mDisplayAlpha = 1.0f;
         mFadeState = FADE_STATE_IDLE;
@@ -128,15 +110,12 @@ void CModelDisp::driveFadeIn() {
     for (u8 i = 0; i < 3; i++) {
         CModelDispSub* sub = &mSubs[i];
         if (sub->mModel != NULL) {
-            // vmethod at vtable +0x48 takes the current alpha
             sub->mModel->setTransparency(mDisplayAlpha);
         }
     }
 }
 
-// Tears down one 0xFF0-stride holder payload: releases both animation-model
-// slots and their controllers, unbinds the two act params, flushes the main
-// act param, frees all held objects and clears the owner pointer.
+// Releases the model of a slot, its weapons and its animations.
 void CModelDisp::teardownSlot(CModelDispSub* h) {
     if (h->mModel == NULL) {
         return;
@@ -164,12 +143,10 @@ void CModelDisp::teardownSlot(CModelDispSub* h) {
     h->mModel = NULL;
 }
 
-// Main per-frame update for the three 0xFF0-strided display slots: resolves
-// each slot's actor from the enum list, validates it through the actor's
-// controller vtable chain, (re)builds the display model + two animation
-// objects, applies per-slot colors, and rearms the slot timer (150 frames).
+// Shows the first three party members: builds a model when the member is ready, releases it when the member is gone,
+// and starts the next idle animation every 150 frames.
 void CModelDisp::updateSlots() {
-    // Scene enum ids for the three party slots.
+    // Object kinds of the first three party members.
     u32 names[3] = {0x10, 0x100000, 0x200000};
     for (u8 i = 0; i < 3; i++) {
         CModelDispSub* h = &mSubs[i];
@@ -184,8 +161,7 @@ void CModelDisp::updateSlots() {
             continue;
         }
         cf::CfObjectPc* actor = getCfObjectPc(static_cast<cf::CfObjectMove*>(slot->object));
-        // Retail tests actor twice: once branching on the pointer itself,
-        // once materializing ok via the subic/subfe carry trick.
+        // Two tests: the pointer itself and `ok`.
         int ok = actor != NULL;
         cf::CActParamAnimGame* ap;
         nw4r::g3d::ResFileData* modelData = 0;
@@ -215,12 +191,8 @@ void CModelDisp::updateSlots() {
             if (actor->getWeaponMotionData() == 0)
                 ok = false;
         }
-        // Retail gate: rebuild when the slot is empty and the actor validated
-        // (field_00 == NULL && ok); tear down when occupied-but-invalid. Both
-        // paths share the trailing holder dtor; the second condition re-tests
-        // both values like the retail branch chain.
+        // Build the model when the slot is empty and the member ready, release it when it no longer is.
         if (h->mModel == NULL && ok != false) {
-            // Build: create the display model and rebind both anim slots.
             h->mModel = mScene->loadModel(modelData, -1, 1);
             h->mModel->setEyeState(0);
             u32 stateBits = actor->getResId(1);
@@ -247,7 +219,7 @@ void CModelDisp::updateSlots() {
             // Clear act-param flag bit 8, then restart its chain buffer.
             h->actParam.mFlags.reset(0x100);
             startAnimSlot(&h->actParam, 1, 0, -1, 0);
-            // Per-slot color triple (subY differs when the weapon id is 6).
+            // Place of the slot; higher with weapon 6.
             f32 subX = 0.0f;
             f32 subY = 0.0f;
             f32 subZ = 0.0f;
@@ -279,8 +251,6 @@ void CModelDisp::updateSlots() {
             }
             h->actParam.setAnimSubPos(ml::CVec3(subX, subY, subZ));
             h->actParam.mFlags.set(0x160);
-            // +0x04 is an integer word in retail: setActParamParent stays
-            // out of line only with the pointer-to-int conversion in its body.
             h->actParam.mEventReceiver = reinterpret_cast<u32>(this);
             h->actParam.mData.mEvent = this;
             ResInfoEntry* e3 = cf::CfRes::tryGetPcWeaponEntry(idx2);
@@ -317,7 +287,6 @@ void CModelDisp::updateSlots() {
                     }
                 }
             }
-            // Weapon-id-8 gate: announce via the actor's battle sub-object.
             if (actor->mDataIndex == 8 &&
                 cf::CfGameManager::getStoryProgress() >= 0x167) {
                 actor->mModel->setNodeVisible("core", 0);
@@ -332,13 +301,10 @@ void CModelDisp::updateSlots() {
     }
 }
 
-// CScnItemModel slot 0xC4 default: retail keeps this TU's copy (see
-// CScnItemModel.hpp).
+// Default of the virtual function (see CScnItemModel.hpp).
 int CScnItemModel::linkToNamedNode(CScnItemModel* other, const char* name, const ml::CMat34* mtx) { return 0; }
 
-// Retail 0x801FCAC8: for each active slot, restart its chain buffer once
-// (guarded by the signed countdown at +0x550), then flush it via
-// tickAnimFrame. Resetting the countdown to 150 throttles the restart.
+// Starts the next idle animation every 150 frames.
 void CModelDisp::flushSlotAnims() {
     for (u8 i = 0; i < 3; i++) {
         CModelDispSub* sub = &mSubs[i];
@@ -353,17 +319,13 @@ void CModelDisp::flushSlotAnims() {
     }
 }
 
-// Slot rebind: when enabled and the arg object reports active (count > 0),
-// fetches slot idx's animation-model pointer and rebinds it on field_00's
-// model interface (+0xC8 reset, then +0xC4 with the new pointer).
+// Hangs a weapon on another node of the body.
 void CModelDisp::rebindSlot(cf::CfObjectPc* actor, s32 idx, const char* name, s32 slotIdx) {
     if (actor == NULL)
         return;
     if (findWeaponMount(name) <= 0)
         return;
     {
-        // Slot table is addressed word-wise off the sub-object base.
-        // animModelPtrs[slotIdx] is the bound model for this slot.
         CModelDispSub* sub = &mSubs[idx];
         if (sub->animModelPtrs[slotIdx] != NULL) {
             sub->mModel->unlinkFromNode(sub->animModelPtrs[slotIdx]);
@@ -372,14 +334,10 @@ void CModelDisp::rebindSlot(cf::CfObjectPc* actor, s32 idx, const char* name, s3
     }
 }
 
-// CScnItemModel slot 0xC8 default: retail keeps this TU's copy (see
-// CScnItemModel.hpp).
+// Default of the virtual function (see CScnItemModel.hpp).
 int CScnItemModel::unlinkFromNode(CScnItemModel* other) { return 0; }
 
-// Slot rebind scan (rebindSlot caller): finds the sub-object whose bound
-// model pointer matches param->mModel, enumerates the object list
-// filtered by the per-slot type table, and rebinds the matched actor's
-// animation slot via rebindSlot. Returns after the first match.
+// Hangs a weapon on its node: `enable` 0 the one for battle, 1 the one at rest; slotIdx is the hand.
 void CModelDisp::onItemMount(CActParamAnim* param, int enable, int slotIdx) {
     for (u8 i = 0; i < 3; i++) {
         CModelDispSub* sub = &mSubs[i];
@@ -393,8 +351,6 @@ void CModelDisp::onItemMount(CActParamAnim* param, int enable, int slotIdx) {
                     cf::CfObjectPc* actor = getCfObjectPc(static_cast<cf::CfObjectMove*>(slot->object));
                     const char* res = NULL; // name param from the lookup
                     s32 flag = 0;                    // slot kind for the rebinder
-                    // Retail compiles both dispatches as switch statements
-                    // (chained cmpi + beq arms).
                     switch (enable) {
                     case 0:
                         switch (slotIdx) {
@@ -434,8 +390,7 @@ void CModelDisp::onItemMount(CActParamAnim* param, int enable, int slotIdx) {
     }
 }
 
-// Scans sub-objects for one whose mModel matches param's mModel,
-// then dispatches getNextChainObj / setParam calls for active slots.
+// The weapons follow the animation of the body.
 void CModelDisp::driveTransition(CActParamAnim* src, u32 kind, const CActParamRec*, u32, u32) {
     for (u8 i = 0; i < 3; i++) {
         CModelDispSub* sub = &mSubs[i];

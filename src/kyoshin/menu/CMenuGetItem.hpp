@@ -25,22 +25,14 @@ enum GetItemType {
     kGetItemAward,  // JNL_playaward row
 };
 
-// One get-item entry (stride 0x42 bytes). The item type byte gates whether
-// the entry is shown, the name is a sprintf'd string, and the tail byte
-// holds the BDAT row id given to AppendEntry (reused as the exp-lookup key
-// for type-3 entries when the entry is displayed).
+// One line of the message.
 struct GetItemEntry {
     u8 type;         // 0x00 GetItemType
     char name[0x40]; // 0x01 sprintf target
     u8 bdatId;       // 0x41 BDAT row id (AppendEntry arg0; 0 for type-1)
 }; // 0x42 bytes
 
-/*
- * Get-item screen controller (IUICf task with IWorkEvent and IScnRender bases).
- *
- * Constructed through the three factories CMenuGetItem::createSingle/Variant/Multi.
- * Layout is 0x2B4 bytes (retail allocation size).
- */
+// The message that tells what was received.
 class CMenuGetItem : public IUICf, public IWorkEvent, public IScnRender {
 public:
     CMenuGetItem(CScn* parent, u32 arg);                    // single: arg -> mItemId, mType = 1
@@ -64,7 +56,6 @@ public:
     void AppendEntry(int arg0, int arg1);
     void TickDisplay();
 
-    // Get-item menu factories (us-8014aa68 / us-8014ab20 / us-8014abd8).
     static int isWaiting();
     static void requestRemove();
 
@@ -92,4 +83,3 @@ public:
         GET_ITEM_OUT = 3
     };
 }; // size: 0x2B4
-

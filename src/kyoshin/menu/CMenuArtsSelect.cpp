@@ -1,6 +1,4 @@
 
-// The base classes are declared in this order (IScnRender last): MWCC emits their RTTI
-// names in reverse order of declaration.
 #include "monolib/work/CProcess.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
@@ -15,7 +13,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
-#include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
+#include "monolib/util/MemManager.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
@@ -35,24 +33,8 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include <types.h>
 
-// CVision.hpp's gmGameFlags copy is volatile, which clashes with
-// CfObjectMove.hpp's non-volatile extern (recently aligned with
-// CSystemWindow.hpp); this TU reads E24 via the CfObjectMove copy, so rename
-// CVision's copy out of the way. (CVision.hpp's CScn::getFrameDelta copy is gone;
-// the symbol now has a single unified decl.)
 #include "kyoshin/cf/CVision.hpp"
-// CSuddenCommu.hpp's import signatures now match the chain / CfObjectActor
-// headers (see CSuddenCommu.hpp); its battle-manager singleton copy is now
-// unified in kyoshin/cf/CBattleManager.hpp.
-// CSuddenCommu.hpp declares CMenuZeal::getInstance with the unified no-arg form
-// (retail callers never materialize r3 before this call).
 #include "kyoshin/cf/CSuddenCommu.hpp"
-// CChain.hpp's gmGameFlags copy is volatile and clashes with
-// CfObjectMove.hpp's non-volatile extern (excluded symbol, other agent).
-// (checkSlotUsable: the TU-local decl now matches CChain.hpp's (void*, s32)
-// form - no guard needed.)
-// CChainActorList.hpp (via CChain.hpp) declares CMenuZeal::getInstance with the
-// unified no-arg form - no guard needed.
 #include "kyoshin/cf/chain/CChain.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -65,7 +47,7 @@
 #include "decomp.h"
 #include <revolution/GX.h>
 #include <stdio.h>
-#include "kyoshin/cf/chain/CChainImports.hpp"  // TU imports formerly reached via the fat CBattleManager/chain headers
+#include "kyoshin/cf/chain/CChainImports.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
@@ -394,7 +376,6 @@ void CMenuArtsSelect::Term() {
 
     CMenuArtsSelect::spInstance = NULL;
 
-    // Retail calls each getter twice when non-null.
     if (CMenuEnemyState::getInstance() != NULL) {
         CMenuEnemyState::getInstance()->mSelectCursor.reset();
     }
@@ -438,8 +419,7 @@ static inline s32 nextSlot(s32 slot) {
     return slot;
 }
 
-// ARTS_SELECT_GAUGE_FULL_IN of a slot, next to updateSlotGauge and updateSlotHighlight. Name-guess;
-// inlined in Move, whose registers put these locals one inline level down.
+// Name-guess: ARTS_SELECT_GAUGE_FULL_IN of a slot, next to updateSlotGauge and updateSlotHighlight.
 inline void CMenuArtsSelect::updateSlotRecast(s32 i) {
     mGaugeFlags |= (1 << i) | (1 << (i + 9));
     cf::CfObjectActor* player = getObjectActor(cf::CfGameManager::getPlayer(0));
@@ -766,8 +746,6 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
 
-        // Slot-bit temps shared by the per-slot draw loop below; declared up
-        // front (retail register order).
         u32 bit18;
         u32 bitI;
         if (mState > ARTS_SELECT_OPENING && !(mDrawFlags & 0x80u)) {

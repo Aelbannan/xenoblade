@@ -31,20 +31,7 @@ class CScn;
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 
-
-/*
- * Battle-chain menu controller (size 0xA0).
- *
- * Real MI class, from the retail composite vtable __vt__16CMenuBattleChain
- * (0x80539E48): IUIWindow at +0x00, IWorkEvent at +0x6C and IScnRender at
- * +0x70; the +0x24 / +0xAC sub-vtables, the 0x40 base list and the
- * +0x6C/+0x70 adjusting thunks are compiler output.
- *
- *   0x00  IUIWindow base (CProcess header, Move/Draw pmf hooks at +0x3C/+0x48,
- *         layout/state fields at +0x54..+0x68)
- *   0x6C  IWorkEvent base
- *   0x70  IScnRender base (render callback registered with the scene)
- */
+// The counter and the type of a running battle chain.
 class CMenuBattleChain : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CMenuBattleChain(CScn* parent, u8 arg);
@@ -102,7 +89,6 @@ public:
     static CMenuBattleChain* sInstance;
 }; // size: 0xA0
 
-// cbRenderBefore flag (.sbss); bit 0x200000 gates CMenuBattleChain::Move.
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 // Battle-chain pane colour records (set by the static initialiser, passed as pairs to PaneMatSetTevColorsByName).
@@ -155,7 +141,7 @@ extern CColorS10 chainBarColorT3B;
 extern CColorS10 chainBarColorT8A;
 extern CColorS10 chainBarColorT8B;
 
-// Chain-type colour/position constants read by CMenuBattleChain::applyColorScheme (.sdata).
+// Colours of the chain types.
 extern u32 chainVtxColorT1;
 extern u32 chainVtxColorT2;
 extern u32 chainVtxColorT4;
@@ -180,6 +166,4 @@ extern u32 chainTextWhiteT3;
 extern u32 chainTextColorT3;
 extern u32 chainTextWhiteT8;
 extern u32 chainTextColorT8;
-
-// Singleton factory (chain-attack menu of the given chain type).
 

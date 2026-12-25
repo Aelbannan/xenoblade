@@ -55,7 +55,7 @@ void CMCCrystalSupport::StartState() {
 void CMCCrystalSupport::SetTexByIndex(u16 index) {
     u16 key = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type3", index);
     char* name = MakeTplNameSysFile(key);
-    TPLPalette* palette = (TPLPalette*)mAccessor->GetResource('timg', name, nullptr);
+    TPLPalette* palette = (TPLPalette*)mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, nullptr);
     if (palette != nullptr) {
         PaneSetTexPaletteByName(mLayout, "pic_pcface01", palette);
     }

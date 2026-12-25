@@ -31,15 +31,11 @@ namespace cf { class CfObjEnumList; }
 
 namespace nw4r { namespace lyt { class DrawInfo; } }
 class CMCEffStart;
-// Retail free draw helper for CMCEffStart effects (defined in CMCEffStart.cpp;
-// global C++ linkage mangles to draw__FP11CMCEffStartPQ34nw4r3lyt8DrawInfo).
 void draw(CMCEffStart*, nw4r::lyt::DrawInfo*);
 
 namespace cf { class IResInfo; }
 
-// 12-byte crystal model-file slot (stride 0xc); 6 per display slot at +0x564.
-// The out-of-line ctor zeroes all three fields. OnFileEvent moves the loaded
-// buffer from mHandle into mData; ReleaseAnimObj frees mData unless borrowed.
+// One file of a character: its handle while it loads, then its data.
 struct CMCrySubBuf {
     CMCrySubBuf();
 
@@ -48,11 +44,7 @@ struct CMCrySubBuf {
     u8 mBorrowed;         // +0x08 set: mData is not owned (cleared, not freed)
 };
 
-// Crystal display sub-object (per 0x5cc slot, embedded at +0x44).
-// Real class: retail constructs the two slots with __construct_array
-// (element ctor MakeCrystal_InitSlotArray @0x8021E348, element dtor
-// __dt__8021C540 @0x8021E398) and destroys them with __destroy_arr, so the
-// owner declares `CMCrystalDispSub mSlots[2];` and the compiler emits both.
+// One of the two characters, with the files of its model and animation.
 struct CMCrystalDispSub {
     CMCrystalDispSub();
     ~CMCrystalDispSub();
@@ -63,17 +55,16 @@ struct CMCrystalDispSub {
 
     CScnItemModel* mpModel;   // +0x00 built display model (CScn::loadModel)
     CScnItemAnim* mpAnimItem;    // +0x04 anim item (initMcaFile result)
-    cf::CActParamAnimGame mAnim; // +0x08 inline act-param anim object (ends 0x544)
-    u32 mCrystalVals[8];       // +0x544 (retail __as__ block-copies 8 words)
-    CMCrySubBuf mSubBufs[6];   // +0x564 (six 0xc sub-buffers; [5] holds the model file handle pair)
+    cf::CActParamAnimGame mAnim; // +0x08
+    u32 mCrystalVals[8];       // +0x544 resource ids of the equipment, from [1] on
+    CMCrySubBuf mSubBufs[6];   // +0x564 five equipment models; [5] is the animation file
     s8 mPartyIndex;              // +0x5ac character index (-1: none)
-    ml::CVec3 mPos;           // +0x5b0 leaf position (copied to CAttrTransform::mPos)
-    ml::CVec3 mRot;           // +0x5bc leaf rotation (copied to CAttrTransform::mRot)
+    ml::CVec3 mPos;           // +0x5b0
+    ml::CVec3 mRot;           // +0x5bc
     u8 mReady;              // +0x5c8 built flag
 };
 
-// Bases: public IWorkEvent (+0x0), private IActParamEvent (+0x4) and private
-// CScheduleChild (+0x8); the retail RTTI base list names only IWorkEvent.
+// Only IWorkEvent is in the base list of the class's type info, so the other bases are private.
 class CModelDispMakeCrystal : public IWorkEvent, IActParamEvent, CScheduleChild {
 public:
     CModelDispMakeCrystal(CScn* scene);
@@ -150,13 +141,13 @@ public:
     CScn* mScene;                 // 0x00C owning scene
     CSchedule* mFireSchedule;          // 0x010 effect schedule (name-guess)
     CSchedule* mFeverSchedule;          // 0x014 effect schedule (name-guess)
-    CFileHandle* mEffFile;        // 0x018 (CModelDispMakeCrystal::InitFiles readFile slot)
+    CFileHandle* mEffFile;        // 0x018
     void* mEffRes;               // 0x01C
     CScnItemModel* mpFurnaceModel;      // 0x020 (name-guess)
-    CFileHandle* mModelFile;        // 0x024 (CModelDispMakeCrystal::InitFiles readFile slot)
+    CFileHandle* mModelFile;        // 0x024
     nw4r::g3d::ResFileData* mModelData;// 0x028
     CLayoutRegion mMemRegion;    // 0x02C
-    CFileHandle* mArcFile;        // 0x03C (CModelDispMakeCrystal::InitFiles readFile slot)
+    CFileHandle* mArcFile;        // 0x03C
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;// 0x040
     CMCrystalDispSub mSlots[2];   // 0x044 (2 x 0x5CC crystal display slots)
     u8 mState; // 0xBDC a State
@@ -179,7 +170,7 @@ public:
     CMCEffUpRank mEffUpRank;      // 0xDCC
     CMCEffDivide mEffDivide;      // 0xDE4
     CMCEffCylinder mEffCylinder;  // 0xDFC
-    CMCCrystalParamTable* mEntries; // 0xE1C selected-crystal table (CMCCrystalBox+0x2D6, set by setEntries)
+    CMCCrystalParamTable* mEntries; // 0xE1C the crystals that were chosen in the crystal box
     CCur18 mListCursor;               // 0xE20
     CScrollBar mScrollBar;        // 0xE38
     CSysWin mSysWin;              // 0xE78
@@ -296,11 +287,5 @@ struct CMCCrystalProb {
     u8 mActive;   // +0x5 set once the rates are loaded
 };
 
-// CTaskGame::playVoice is owned by kyoshin/CTaskGame.hpp (single unified decl).
-
-// C-linkage imports for the constructor (retail bare-name symbols - the
-// member ctors in the sub-object headers would mangle differently).
-// (removed unused premangled __ct__17UnkClass_8045F564Fv / __as__17UnkClass_8045F564)
 extern "C" void __construct_array(void*, void*, void*, u32, u32);
-// Defined in CMenuItem.cpp with C++ linkage.
 

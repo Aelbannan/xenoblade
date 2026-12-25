@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/menu/CMenuItemExchange
-// High-level C/C++ reconstruction from retail PPC.
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
@@ -10,7 +8,7 @@
 #include "kyoshin/menu/CMenuItemExchange.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/CTaskGame.hpp"
-#include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
+#include "monolib/util/MemManager.hpp"
 
 #include <revolution/GX.h>
 
@@ -22,17 +20,11 @@
 #include "kyoshin/CBgTexApi.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
 
-// name-guess: CMenuItemExchange::create/HasInstance treat this as the screen singleton at 0x80664428.
+// name-guess
 CMenuItemExchange* CMenuItemExchange::sInstance = nullptr;
-// name-guess: item-box line tab mode latch at 0x8066442C, read by CMenuItemExchange::getTabMode.
+// name-guess
 u8 sItemExTabMode = 0;
 
-/**
- * Class constructor. The base initialisers run IUIWindow's inline constructor
- * (temp CTTask<IUIWindow> vtable, null Move/Draw ptmf hooks, window fields) and
- * the IScnRender interface; MWCC then installs the composite vtable pair and
- * the four embedded widgets are constructed in the body.
- */
 CMenuItemExchange::CMenuItemExchange(CScn* scene, u32 arg)
     : mScene(scene), mPageId(arg), mBgTex(0), mTitleAHelp(NULL, 0), mItemBoxLine(0, 0),
       mItemBoxGrid(0, 0, 0, 1) {
@@ -42,16 +34,8 @@ CMenuItemExchange::CMenuItemExchange(CScn* scene, u32 arg)
     sItemExTabMode = 0;
 }
 
-// Destructor: members are destroyed in reverse order (grid, line, title,
-// bg), then the IUIWindow base dtor runs with flags 0.
 CMenuItemExchange::~CMenuItemExchange() {}
 
-// ---------------------------------------------------------------------------
-// CMenuItemExchange::Init (us-801bf844)
-// Re-initialise each embedded widget by assignment from a temporary (the
-// compiler-generated operator= copies are emitted out of line right after
-// Init), then register the OC render callback on the owning scene.
-// ---------------------------------------------------------------------------
 void CMenuItemExchange::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
@@ -61,8 +45,6 @@ void CMenuItemExchange::Init() {
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_shop", "name", 0x1a), 0);
     mTitleAHelp.load();
 
-    // Item-box line: register the tab entries (retail call order
-    // 2,4,5,6,7,8,0xb,3,0xa) and finish the line setup.
     mItemBoxLine = CItemBoxLine((u16)mPageId, CItemBoxLine::ITEM_LINE_EXCHANGE);
     mItemBoxLine.ResetTabBytes();
     mItemBoxLine.PushTabByte(2);
@@ -76,22 +58,15 @@ void CMenuItemExchange::Init() {
     mItemBoxLine.PushTabByte(0xa);
     mItemBoxLine.LoadFiles();
 
-    // Item-box grid: register the two tab lists.
     mItemBoxGrid = CItemBoxGrid(CItemBoxGrid::ITEM_GRID_EXCHANGE, (u16)mPageId, 0, 0);
     mItemBoxGrid.ClearListSlots();
     mItemBoxGrid.PushToList(0xb);
     mItemBoxGrid.PushToList(0xa);
 
-    // Register the OC render callback (adjusted-this idiom: null this stays
-    // null, otherwise the +0x6c sub-object).
     IScnRender* render = this;
     mScene->addRenderCB(render, 0xd, 0);
 }
 
-
-
-// Detach the render callback, tear down the embedded widgets, clear the
-// global active flag, and reset the CfGameManager state.
 void CMenuItemExchange::Term() {
     CDeviceVI::waitForDrawDone();
     IScnRender* render = this;
@@ -104,14 +79,6 @@ void CMenuItemExchange::Term() {
     cf::CfGameManager::setPresentationFlag(0);
 }
 
-// Phase handlers used by Move()'s state dispatch (retail jump table
-// jumptable_eu_80533B98, 9 entries, states 0..8) are members defined below.
-
-/*
- * Per-frame update: skip while the task system is busy or the exchange screen
- * mode flag (bit 10) is set; otherwise run the current phase handler
- * (state dispatch through the retail jump table) and tick every widget.
- */
 void CMenuItemExchange::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -133,10 +100,6 @@ void CMenuItemExchange::Move() {
     mTitleAHelp.updateHelp();
 }
 
-/*
- * Render the exchange screen through a stack DrawInfo, gated on the task
- * system being idle and the global mode flag being clear.
- */
 void CMenuItemExchange::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -169,9 +132,6 @@ bool CMenuItemExchange::isCreated() { return sInstance != NULL; }
 
 int CMenuItemExchange::getTabMode() { return sItemExTabMode; }
 
-/* Load-finish hook: once the background layout and item-box line are ready,
- * hide the title/help bar prompt, finish the line load, ready the grid and
- * advance to phase 1 (mPhase), then kick op 0x6d. */
 void CMenuItemExchange::Phase0Load() {
     if (mBgTex.isLoaded() != 0 &&
         mTitleAHelp.isInitialized() != 0 &&
@@ -193,10 +153,7 @@ void CMenuItemExchange::GateFrom1() {
     }
 }
 
-// Item-line input while the exchange menu idles in phase 2: confirm, cancel,
-// cursor paging, detail window and tab switching on the item line. Holding
-// the Wii Remote trigger (or the classic shoulder buttons) switches the
-// character shown in the info window.
+// Input in the list of kinds. The trigger or shoulder buttons change the character of the info window.
 void CMenuItemExchange::Phase2Idle() {
     if (CMenuTutorial::isCreated() != 0) {
         return;
@@ -304,15 +261,12 @@ void CMenuItemExchange::GateFrom3() {
     }
 }
 
-/* Phase 4: once help bar/line/grid are ready, run the fade-in timer; when it
- * leaves the initial value, apply the grid selection to help bar + line and
- * advance to phase 5, kicking menu-op 0x6d. */
 void CMenuItemExchange::Phase4Fade() {
     if (mTitleAHelp.isIdle() != 0 &&
         mItemBoxLine.IsIdle() != 0 &&
         mItemBoxGrid.IsItemBoxReady() != 0) {
         mFloat5120 += 1.0f;
-        // Written as a negated <= in the original (retail cror eq,lt,eq).
+        // A greater-than here gives other code.
         if (!(mFloat5120 <= 1.0f)) {
             mFloat5120 = 0.0f;
             mTitleAHelp.layoutHelpRow(mItemBoxGrid.GetPromptState());
@@ -334,9 +288,7 @@ void CMenuItemExchange::GateFrom5() {
     }
 }
 
-/* Phase 6 (main exchange input): decode turbo/pressed pad flags (the pressed
- * bit positions depend on the game-manager mode), dispatch one cursor/grid
- * action, then run the help-bar sync and the two phase transitions. */
+// Input in the grid.
 void CMenuItemExchange::Phase6Input() {
     // Read the frame's inputs for the current controller layout, then act on
     // the first one set (select, cancel, cursor, sort, category).

@@ -123,7 +123,6 @@ public:
     void DotToCommaDE(u32 arg2, char* str);
     void Refresh();
 
-    // vtable pointer at 0x00 (implicit)
     /* 0x04 */ CLayoutRegion mMemRegion;
     /* 0x14 */ CFileHandle* mArcFile;                       // menu/jp/ArtsInfo.arc
     /* 0x18 */ CFileHandle* mBdatFile;                      // common/jp/bdat_menu_arts.bin
@@ -167,7 +166,7 @@ public:
     };
 };
 
-// Stat block returned by the vtable[0x224] dispatch.
+// The part of the current stats that is read here.
 struct CArtsStatBlock {
     u8 _00[0x10];
     float field_0x10;                   // +0x10
@@ -177,29 +176,9 @@ struct CArtsStatBlock {
     s16 field_0x20;                     // +0x20
 };
 
-// (List entries come from CItemBlock::getKindItem as CItemData*; see kyoshin/cf/CItem.hpp.)
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// SjisDotToCommaEU is defined in code_80135FDC.cpp.
 #include "kyoshin/KyoshinHeap.hpp"
-// KEEP (blockers-A 2026-10-23): retail CArtsInfo::CalcDmg52/53 use the 32-bit
-// result without the clrlwi a u16 return forces, so this TU keeps its u32 view
-// instead of the canonical u16 form in kyoshin/code_80135FDC_Bdat.hpp.
-// BdatGetU16ByTableKey/8013600C take byte-keyed lookups: retail masks the 3rd arg
-// to 8 bits at the call site, so the param is u8.
-// setGXColorS10 is declared once with C++ linkage in kyoshin/CTitle.hpp.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include <stdio.h>
 
-// Item-implementation object for an entry (real owner: CItemImpl in
-// kyoshin/cf/CItem.hpp; slots +0x2C/+0x30/+0x40/+0x54/+0x90).
-// (CItemData::getImpl is declared by kyoshin/cf/CItem.hpp.)
-
-// Float -> s32 rounding helper used by the arts-grid percentage functions
-// (CArtsInfo::FmtRow0A).
 #include "kyoshin/CItemBoxGridApi.hpp"
-
-// Arts bdat file pointer used by CArtsInfo::GetEquipValue's final row lookup
-// (BdatGetU16Direct, value passed as the first argument).
-// void* (not u32): shared with kyoshin/cf/CItem.hpp (MWCC 10197).
 

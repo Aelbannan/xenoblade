@@ -10,7 +10,7 @@
 namespace nw4r { namespace lyt { class Layout; } }
 class CScn;
 
-// Key-assign (button mapping) menu controller (singleton).
+// The menu for the button layout.
 class CMenuKeyAssign : public IUICf, public IWorkEvent, public IScnRender {
 public:
     CMenuKeyAssign(CScn* scene);

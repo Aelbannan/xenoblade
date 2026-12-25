@@ -1,6 +1,5 @@
 #include "nw4r_g3d.mch"
 
-
 // CMenuSymbolMark: the quest / landmark marks drawn over the field, and CArrow3D, the arrow model that
 // points at the current touch-mark target.
 
@@ -82,11 +81,8 @@ struct ArrowMesh {
     u32 flags;    // 0x0C bit 0: translucent (no Z write)
 };
 
-// Name plate of the arrow. Evidence for the class: the retail extab of
-// ~CArrow3D destroys a member at +0x70 with the empty deleting dtor that
-// opens this TU; isNew takes &arrow->+0x70 in r3 and never reads it. The
-// layout strings lead the TU's string pool although CArrow3D's (inline)
-// functions come last, so the functions using them were defined here.
+// Name plate of the arrow. That it is a class of its own follows from the exception table of ~CArrow3D, which
+// destroys a member at +0x70.
 class CSymbolMarkLayout {
 public:
     CSymbolMarkLayout() : mLayout(nullptr) {}
@@ -359,8 +355,7 @@ private:
     nw4r::g3d::ResFile mResFile;   // 0x78 textures of the arrow model
 };
 
-// Empty out of line; auto-inlined into ~CArrow3D, which still names it in its
-// exception table for the +0x70 member.
+// ~CArrow3D calls it only in its exception table.
 CSymbolMarkLayout::~CSymbolMarkLayout() {}
 
 void CSymbolMarkLayout::init() {
@@ -545,25 +540,14 @@ inline void CMenuSymbolMark::storeNear(u32 id, const ml::CVec3& pos, ml::CMat34*
     }
 }
 
-// Retail vtable-4 slot 0x228 (no args, int result; retail cmpwi 3): the
-// occupant is CfObjectActor::flushStatusPair (Ene table
-// lbl_eu_80528A18: loadResourceById@0x220, __dt__@0x224, UVF2@0x228; the
-// Ene impl returns int). A decl on CfObjectMove would append/shift the
-// Actor/Ene tables, and an Actor* spelling needs a -0x3E9C this-adjustment
-// retail does not have, so the slot is carried here on a
-// single-inheritance CfObjectMove child: zero this-adjustment from
-// CfObject* and the exact retail slot. Never constructed as most-derived,
-// so no vtable is emitted; only the call-site dispatch matters.
+// Stands for CfObjectActor::flushStatusPair, which is called here through a CfObjectMove pointer without the
+// offset to CfObjectActor. No object of this class exists.
 class CMenuMarkModeProbe : public cf::CfObjectMove {
 public:
-    // 0x224 placeholder: retail holds the deleting-dtor here (Ene table:
-    // loadResourceById@0x220, __dt__@0x224, UVF2@0x228). MWCC assigns a
-    // Move child's first new virtual to 0x224, so this reserve slot keeps
-    // the real query below on the retail 0x228 word. Never called.
+    // Keeps getMarkMode at vtable offset 0x228. Never called.
     virtual void reserved224();
     virtual int getMarkMode();
 };
-
 
 // Points of the map-icon kind.
 inline void CMenuSymbolMark::addMapIconMarks() {
@@ -709,7 +693,7 @@ void CMenuSymbolMark::SymMark_Store(u32 id, const ml::CVec3& pos, ml::CMat34* po
     ml::FixStr<32> name;
     name.format("%s.tpl", fileName);
     TPLPalette* palette = static_cast<TPLPalette*>(
-        CUICfManager::getArcResourceAccessor()->GetResource('timg', name.c_str(), nullptr));
+        CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name.c_str(), nullptr));
     if (palette != nullptr) {
         PaneSetTexPaletteByName(entry->layout, "pic_icon", palette);
     }

@@ -1043,7 +1043,7 @@ void CEquipChange::RebuildCursorList() {
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(slotPane, true);
             pane->SetVisible(true);
             TPLPalette* tex =
-                static_cast<TPLPalette*>(mArcResAcc->GetResource('timg', "mf00_com00_dmy.tpl", NULL));
+                static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
             if (i < slotNum) {
                 s16 gemId = weapon->getImpl()->getSlotGemId(weapon, i);
                 if (gemId != -1) {
@@ -1059,13 +1059,13 @@ void CEquipChange::RebuildCursorList() {
                         list = cf::CfBdat::spBtlSkillListFileData;
                         u8 atr = BdatGetU8Direct(list, "atr_type", BdatGetItemId(skillId));
                         switch (atr) {
-                        case 0: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys00.tpl", NULL)); break;
-                        case 4: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys01.tpl", NULL)); break;
-                        case 5: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys02.tpl", NULL)); break;
-                        case 6: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys03.tpl", NULL)); break;
-                        case 7: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys04.tpl", NULL)); break;
-                        case 8: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys05.tpl", NULL)); break;
-                        case 9: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys06.tpl", NULL)); break;
+                        case 0: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", NULL)); break;
+                        case 4: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", NULL)); break;
+                        case 5: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", NULL)); break;
+                        case 6: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", NULL)); break;
+                        case 7: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", NULL)); break;
+                        case 8: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", NULL)); break;
+                        case 9: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", NULL)); break;
                         }
                     }
                 } else {
@@ -1080,13 +1080,13 @@ void CEquipChange::RebuildCursorList() {
                         sprintf(text, "%s%s", BdatGetPtrDirect(list, "name", skillId), rankName);
                         u8 atr = BdatGetU8Direct(list, "atr_type", skillId);
                         switch (atr) {
-                        case 0: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys00.tpl", NULL)); break;
-                        case 4: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys01.tpl", NULL)); break;
-                        case 5: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys02.tpl", NULL)); break;
-                        case 6: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys03.tpl", NULL)); break;
-                        case 7: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys04.tpl", NULL)); break;
-                        case 8: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys05.tpl", NULL)); break;
-                        case 9: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys06.tpl", NULL)); break;
+                        case 0: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", NULL)); break;
+                        case 4: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", NULL)); break;
+                        case 5: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", NULL)); break;
+                        case 6: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", NULL)); break;
+                        case 7: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", NULL)); break;
+                        case 8: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", NULL)); break;
+                        case 9: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", NULL)); break;
                         }
                         LayoutSetTextBoxFmtValue(mpLayout, "txt_num00", getErrMesText15(), 0);
                         PaneMatSetTevColorsByName(mpLayout, "txt_num00", &sEquipCursorColorA1, &sEquipCursorColorB1);
@@ -1126,7 +1126,7 @@ void CEquipChange::RebuildCursorList() {
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(slotPane, true);
         pane->SetVisible(true);
         TPLPalette* tex =
-            static_cast<TPLPalette*>(mArcResAcc->GetResource('timg', "mf00_com00_dmy.tpl", NULL));
+            static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
         CItemData* item = armor[i];
         if (item != NULL) {
             LayoutSetTextBoxFmtValue(mpLayout, namePane,
@@ -1153,13 +1153,13 @@ void CEquipChange::RebuildCursorList() {
                         list = cf::CfBdat::spBtlSkillListFileData;
                         u8 atr = BdatGetU8Direct(list, "atr_type", BdatGetItemId(skillId));
                         switch (atr) {
-                        case 0: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys00.tpl", NULL)); break;
-                        case 4: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys01.tpl", NULL)); break;
-                        case 5: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys02.tpl", NULL)); break;
-                        case 6: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys03.tpl", NULL)); break;
-                        case 7: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys04.tpl", NULL)); break;
-                        case 8: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys05.tpl", NULL)); break;
-                        case 9: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys06.tpl", NULL)); break;
+                        case 0: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", NULL)); break;
+                        case 4: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", NULL)); break;
+                        case 5: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", NULL)); break;
+                        case 6: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", NULL)); break;
+                        case 7: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", NULL)); break;
+                        case 8: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", NULL)); break;
+                        case 9: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", NULL)); break;
                         }
                     }
                 } else {
@@ -1174,13 +1174,13 @@ void CEquipChange::RebuildCursorList() {
                         sprintf(text, "%s%s", BdatGetPtrDirect(list, "name", skillId), rankName);
                         u8 atr = BdatGetU8Direct(list, "atr_type", skillId);
                         switch (atr) {
-                        case 0: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys00.tpl", NULL)); break;
-                        case 4: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys01.tpl", NULL)); break;
-                        case 5: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys02.tpl", NULL)); break;
-                        case 6: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys03.tpl", NULL)); break;
-                        case 7: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys04.tpl", NULL)); break;
-                        case 8: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys05.tpl", NULL)); break;
-                        case 9: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource('timg', "mf00_reg30_crys06.tpl", NULL)); break;
+                        case 0: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", NULL)); break;
+                        case 4: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", NULL)); break;
+                        case 5: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", NULL)); break;
+                        case 6: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", NULL)); break;
+                        case 7: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", NULL)); break;
+                        case 8: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", NULL)); break;
+                        case 9: tex = static_cast<TPLPalette*>(mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", NULL)); break;
                         }
                         LayoutSetTextBoxFmtValue(mpLayout, numPane, getErrMesText15(), 0);
                         PaneMatSetTevColorsByName(mpLayout, numPane, &sEquipCursorColorA1, &sEquipCursorColorB1);

@@ -10,16 +10,9 @@
 #include "kyoshin/CTutorial.hpp"
 #include "kyoshin/CTutorialList.hpp"
 
-// Forward declaration: the owning scene (CScn.hpp pulls broken monolib
-// umbrella headers; keep the pointer opaque, same scheme as CMenuCollepedia).
 class CScn;
 
-/**
- * Tutorial list menu widget.
- *
- * Retail layout (ctor 802AE4E8): IUICf base (CProcess + 0x54/0x55 flags) at 0x00,
- * IScnRender subobject at 0x58, members from 0x5C.
- */
+// The list of the tutorials to read again.
 class CMenuTutorialList : public IUICf, public IScnRender {
 public:
     CMenuTutorialList(CScn* scene, u16 choice);

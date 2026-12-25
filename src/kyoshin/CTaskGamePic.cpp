@@ -207,18 +207,18 @@ s16 GamePicRectBottom(const ml::CRect16* r) {
 bool CTaskGamePic::OnFileEvent(CEventFile* pEvent) {
     // Retail loads pEvent->mFileHandle first and compares it against
     // this->mFileHandle (cmplw r0, r5), so the event side is the left operand.
-    if (pEvent->mFileHandle == this->mFileHandle) {
+    if (pEvent->mFileHandle == mFileHandle) {
         if (pEvent->mResult == CBM_DONE) {
-            u8* data = static_cast<u8*>(this->mFileHandle->getData());
-            this->field_64 = data;
-            this->mTexData = reinterpret_cast<CTaskGamePicTexData*>(data);
+            u8* data = static_cast<u8*>(mFileHandle->getData());
+            field_64 = data;
+            mTexData = reinterpret_cast<CTaskGamePicTexData*>(data);
             TPLBind((TPLPalette*)data);
-            TPLGetGXTexObjFromPalette((TPLPalette*)this->mTexData, &this->mTexObj, 0);
+            TPLGetGXTexObjFromPalette((TPLPalette*)mTexData, &mTexObj, 0);
             f32 bias = 0.0f;
-            GXInitTexObjLOD(&this->mTexObj, GX_LINEAR, GX_LINEAR,
+            GXInitTexObjLOD(&mTexObj, GX_LINEAR, GX_LINEAR,
                             bias, bias, bias, GX_FALSE, GX_FALSE, GX_ANISO_1);
         }
-        this->mFileHandle = nullptr;
+        mFileHandle = nullptr;
         return true;
     }
     return false;

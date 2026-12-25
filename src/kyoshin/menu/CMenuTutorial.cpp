@@ -1,5 +1,4 @@
-// Decomp of kyoshin/menu/CMenuTutorial.
-// Tutorial menu screen process (IUICf + IScnRender MI).
+// The screen of one tutorial.
 
 #include "kyoshin/menu/CMenuTutorial.hpp"
 #include "kyoshin/CTaskGame.hpp"
@@ -9,7 +8,7 @@
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "monolib/core/CPadManager.hpp"
@@ -22,27 +21,8 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-// ---- Declarations private to this unit ----
-
-
-
-// DrawInfo layout setup (retail MANGLED name
-// SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo; declared as plain C++ so MWCC
-// re-derives the same mangling).
-
-// Retail-unmangled string pool entries are now literals: "MNU_main"/"name"
-// (Init title lookup), "MNU_ttrl"/"title" (Phase0 name lookup).
-
-// Singleton instance (retail lbl_eu_80664A28, .sbss).
 CMenuTutorial* CMenuTutorial::sInstance;
 
-// ---- Constructor / destructor ----
-
-// Retail constructor (unmangled global in US, `__ct__CMenuTutorial`). The IUICf
-// base (CTTask PTMF slots, mRemoveRequest/mCloseRequest) and the IScnRender sub-vtable are
-// set up by the base-class ctors; members follow in declaration order (parent
-// ref, CTutorial, CTitleAHelp), then the body stores the state bytes and the
-// input-flag snapshot.
 CMenuTutorial::CMenuTutorial(CScn* scene, u32 arg2)
     : mScene(scene), mTutorial(0, 0), mTitleAHelp(nullptr, 0) {
     mIsInitialised = MENU_TUTORIAL_STATE_PHASE0;
@@ -60,26 +40,18 @@ CMenuTutorial::CMenuTutorial(CScn* scene, u32 arg2)
     pushMenuDepth();
     mSavedInputFlags = cf::CfGameManager::getEnabledInputFlags();
 
-    // Re-enable the input-flag set the player had before the tutorial:
-    // classic controller (0x00600000) or core pad (0x30).
+    // The buttons that worked before the tutorial work again.
     u32 padFlags =
         cf::CfGameManager::isClassicController(-1) ? 0x00600000 : 0x30;
     cf::CfGameManager::enablePadFlags((u32)-1, false);
     cf::CfGameManager::enablePadFlags(padFlags, true);
 }
 
-// Retail destructor (`__dt__13CMenuTutorialFv`). Members (CTitleAHelp,
-// CTutorial) and the IUICf / IScnRender bases are destroyed by the compiler.
 CMenuTutorial::~CMenuTutorial() {}
-
-// ---- Member functions ----
 
 void CMenuTutorial::Init() {
     char* name = BdatTouchStringCell("MNU_main", "name", 0x23);
 
-    // Re-initialise the embedded widgets: assignment from a temporary (the
-    // implicit operator= copies member by member, then the temporary is
-    // destroyed).
     mTitleAHelp = CTitleAHelp(name, 0x6f);
 
     mTitleAHelp.load();
@@ -88,8 +60,6 @@ void CMenuTutorial::Init() {
 
     mTutorial.load();
 
-    // Register this screen's IScnRender subobject as a render callback on the
-    // owning scene.
     mScene->addRenderCB(this, 0x11, 0);
 }
 
@@ -116,8 +86,6 @@ void CMenuTutorial::Term() {
 
 void CMenuTutorial::Move() {
     CTaskGame::getInstance();
-    // Gate: skip the whole move when the task is busy or the global mode bit
-    // (0x200000) is set.
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
     switch (mIsInitialised) {
@@ -139,13 +107,8 @@ void CMenuTutorial::Move() {
     return;
 }
 
-// NOTE: Draw() is intentionally NOT defined here. It is inherited from
-// CTTask<IUICf>, and the class vtable is emitted without a local override.
-
 void CMenuTutorial::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    // Gate: skip the render when the task is busy or the global mode bit
-    // (0x200000) is set.
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0) {
@@ -159,13 +122,6 @@ void CMenuTutorial::cbRenderBefore(CScn*) {
     return;
 }
 
-// ---- Factory / singleton accessors ----
-
-/*
- * Factory: lazily allocate + construct the single tutorial menu instance and
- * register it as a child of `owner`. Returns the stored instance (or nullptr if
- * it already exists).
- */
 CMenuTutorial* CMenuTutorial::create(CProcess* owner, CScn* scene, u32 arg2) {
     if (sInstance != nullptr) {
         return nullptr;
@@ -178,12 +134,7 @@ CMenuTutorial* CMenuTutorial::create(CProcess* owner, CScn* scene, u32 arg2) {
 
 u32 CMenuTutorial::isCreated() { return sInstance != nullptr; }
 
-// ---- Phase handlers ----
-
-/*
- * Phase 0 handler: run the opening tutorial intro sequence. Advances the
- * tutorial widget phase and schedules the tutorial menu's next stage.
- */
+// Everything has loaded: open.
 void CMenuTutorial::handlePhase0() {
     if (mTitleAHelp.isInitialized() != 0 &&
         mTutorial.isReady() != 0) {
@@ -212,10 +163,7 @@ void CMenuTutorial::handlePhase0() {
     }
 }
 
-/*
- * When the title/help bar is idle and the tutorial widget has finished its
- * current animation, mark the tutorial as having reached phase 2.
- */
+// The page is open.
 void CMenuTutorial::handlePhase1() {
     if (mTitleAHelp.isIdle() != 0 &&
         mTutorial.isIdle() != 0) {
@@ -223,11 +171,7 @@ void CMenuTutorial::handlePhase1() {
     }
 }
 
-/*
- * Phase 2 (case 2) handler: react to confirm/cancel input on the tutorial
- * widget, then repaint the title/help bar labels according to the widget's
- * current phase.
- */
+// Input while the page is open.
 void CMenuTutorial::handlePhase2() {
     if (mTutorial.isReady() != 0) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
@@ -271,10 +215,7 @@ void CMenuTutorial::handlePhase2() {
     }
 }
 
-/*
- * Same idle+advance check as handlePhase1, but advances the tutorial to
- * phase 1 (writes the state byte at offset 0x54).
- */
+// The page has closed.
 void CMenuTutorial::handlePhase3() {
     if (mTitleAHelp.isIdle() != 0 &&
         mTutorial.isIdle() != 0) {

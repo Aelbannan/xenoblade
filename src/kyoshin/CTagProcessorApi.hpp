@@ -2,11 +2,7 @@
 
 #include <types.h>
 
-// Thin owner-API header for the free functions defined in
-// kyoshin/CTagProcessor.cpp (the tag-writer family and its pane-list helpers).
-// CTagProcessor.hpp includes it; window/menu units whose include closure
-// cannot take CTagProcessor.hpp (CKizunagram.hpp, CFloorMap.hpp, ...) include
-// this instead. One declaration per function, C++ linkage.
+// The functions of CTagProcessor.cpp alone, for headers that cannot include CTagProcessor.hpp.
 
 namespace nw4r {
 namespace ut {

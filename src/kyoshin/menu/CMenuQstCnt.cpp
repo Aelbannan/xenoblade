@@ -1,8 +1,3 @@
-// kyoshin/menu/CMenuQstCnt - quest-status menu screen.
-//
-// Real MI class (IUIWindow + IWorkEvent + IScnRender, see the header): the
-// composite vtable __vt__11CMenuQstCnt, its 0x40 base list, the weak RTTI
-// record and the "CMenuQstCnt" type-name string are compiler output.
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include <types.h>
@@ -31,17 +26,8 @@
 
 extern void playUISound(u32);
 
-
-// --- OOL base/subobject + helper/data imports are declared in CMenuQstCnt.hpp ---
-
 CMenuQstCnt* CMenuQstCnt::sInstance;
 
-// ---------------------------------------------------------------------------
-// CMenuQstCnt (retail 0x802280F8): CProcess base ctor, then the inlined
-// CTTask<IUIWindow>/IUIWindow ctor bodies (base vptr + null ptmf hooks +
-// layout/state members), the composite + sub-vptrs, the embedded MEM2 region,
-// the 32-entry page table and the selected entry.
-// ---------------------------------------------------------------------------
 CMenuQstCnt::CMenuQstCnt(CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e)
     : mScene(scene), mMemRegion(), mAnim88(0), mState8C(0), mValue90(0.0f),
       mReady(0) {
@@ -68,12 +54,6 @@ QstEntry& QstEntry::operator=(const QstEntry& other) {
     return *this;
 }
 
-// ---------------------------------------------------------------------------
-// CMenuQstCnt::~CMenuQstCnt (retail 0x80228254): the IWorkEvent/IScnRender
-// dtors are inline, the IUIWindow base dtor is out of line (retail
-// `bl __dt__9IUIWindowFv`), the MEM2 region runs its member dtor, then the
-// deleting path calls operator delete.
-// ---------------------------------------------------------------------------
 CMenuQstCnt::~CMenuQstCnt() {}
 
 void CMenuQstCnt::Init() {
@@ -114,7 +94,7 @@ void CMenuQstCnt::Init() {
     mLayout->Animate(0);
 
     mIsBlocking = 0;
-    this->RefreshDisplay();
+    RefreshDisplay();
 
     mScene->addRenderCB(this, 0xa, 0);
 
@@ -126,7 +106,6 @@ void CMenuQstCnt::Term() {
     CDeviceVI::waitForDrawDone();
     mScene->removeRenderCB(this);
     if (mLayout) {
-        // Deleting-dtor dispatch: virtual ~Layout at vtable slot +8 (flag 1).
         delete mLayout;
         mLayout = 0;
     }
@@ -136,8 +115,6 @@ void CMenuQstCnt::Term() {
 
 void CMenuQstCnt::Move() {
     CTaskGame::getInstance();
-    // Single short-circuit OR so MWCC emits: func test -> bne exit;
-    // bit test -> beq continue / b exit (CSystemWindow::Move shape).
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
     if (!isMenuEnabled()) return;
     if (!gmTestGameFlags(1u << 24) && gmTestGameFlags(0xAFE40000u)) return;
@@ -145,8 +122,6 @@ void CMenuQstCnt::Move() {
     if (gmGameFlags & (1u << 9)) return;
     {
         ml::CCol4* fade = gmScene->getFadeColor();
-        // Load camDist into a local first so MWCC emits lfs f1,0xc(r3)
-        // before lfs f0,CONST (retail operand order for the fsubs/fcmpo).
         f32 camDist = fade->a;
         f32 result = 1.0f - camDist;
         if (result < 1.0f) return;
@@ -156,20 +131,16 @@ void CMenuQstCnt::Move() {
     if (CMenuTutorial::isCreated()) return;
     if (CMenuGetItemMulti::isActive()) return;
     if (CSystemWindow::getInstance()) return;
-    // Retail compares the state with signed cmpi.
     switch ((s32)mState8C) {
     case 0: SignalReady(); break;
     case 1: AdvanceToOpen(); break;
     case 2: TickToOpened(); break;
     case 3: FinishAnim(); break;
     }
-    // Tail virtual call: Layout::Animate (vtable slot 0x38), option 0.
     mLayout->Animate(0);
 }
 
 void CMenuQstCnt::cbRenderBefore(CScn*) {
-    // Single short-circuit OR so MWCC emits: func test -> bne exit;
-    // bit test -> beq continue / b exit (CSystemWindow::Move shape).
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;
@@ -193,9 +164,7 @@ void CMenuQstCnt::cbRenderBefore(CScn*) {
     drawLayout(mLayout, &drawInfo, 0, 1);
 }
 
-// Quest-log menu factory/update. When the singleton already exists and is
-// active, only sync the new selection into it (returning 0); otherwise
-// allocate + construct + register a fresh menu (returning the object).
+// Opens the message, or gives the open one another quest.
 CMenuQstCnt* CMenuQstCnt::create(CProcess* parent, CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e) {
     CMenuQstCnt* g = sInstance;
     if (g != 0 && g->mRemoveRequest == 0) {
@@ -243,7 +212,6 @@ CMenuQstCnt* CMenuQstCnt::create(CProcess* parent, CScn* scene, u16 a, u16 b, u8
     return CMenuQstCnt::sInstance;
 }
 
-// (sInstance != 0) - retail lwz sda21; subic; subfe
 int CMenuQstCnt::isCreated() { return sInstance != nullptr; }
 
 void CMenuQstCnt::invalidate() {
@@ -261,16 +229,13 @@ void CMenuQstCnt::SignalReady() {
     }
 }
 
-// Advance the open/close animation at 0x88 by one frame; when it finishes the
-// animation (advanceAnimTransform returns 1), move to state 2.
 void CMenuQstCnt::AdvanceToOpen() {
     if (advanceAnimTransform(mAnim88, 1.0f) != 0) {
         mState8C = 2;
     }
 }
 
-// Per-frame timer: 0x90 counts frames (1 per call); once it reaches 90 frames
-// it clamps to state 3. Uses >= (cror eq,gt,eq; bnelr returns while below).
+// Stays open for 90 frames.
 void CMenuQstCnt::TickToOpened() {
     mValue90 += 1.0f;
     if (mValue90 >= 90.0f) {
@@ -278,10 +243,7 @@ void CMenuQstCnt::TickToOpened() {
     }
 }
 
-// Finish the quest-log animation. Pull the head quest into the selection,
-// compact the entry list (keeping only non-zero quest ids), and refresh the
-// displayed quest info.
-// Retail's prologue is -O4,s shaped (_savegpr_29 at 3 saved regs, elf-vector frame).
+// The message has gone: the next queued quest follows.
 void CMenuQstCnt::FinishAnim() {
     if (AnimRewindFrame(mAnim88, 1.0f) == 0) return;
     if (mEntries[0].questId == 0) {
@@ -318,26 +280,26 @@ QstEntry::QstEntry(const QstEntry& other) {
 }
 
 void CMenuQstCnt::RefreshDisplay() {
-    if (this->mSelEntry.questId == 0) return;
-    if (this->mSelEntry.count > this->mSelEntry.goal) {
-        this->mSelEntry.count = this->mSelEntry.goal;
+    if (mSelEntry.questId == 0) return;
+    if (mSelEntry.count > mSelEntry.goal) {
+        mSelEntry.count = mSelEntry.goal;
     }
-    u32 v = getQuestMapId(this->mSelEntry.questId);
-    char* s = BdatGetPtrDirect(gQuestBdatTables[v], "title", this->mSelEntry.questId);
-    LayoutSetTextBoxFmtValue(this->mLayout, "txt_questtitle", s, 0);
-    if (this->mSelEntry.targetKind == 0) {
-        s = BdatGetPtrDirect(::cf::CfBdat::spBtlEneListFileData, "name", this->mSelEntry.targetId);
+    u32 v = getQuestMapId(mSelEntry.questId);
+    char* s = BdatGetPtrDirect(gQuestBdatTables[v], "title", mSelEntry.questId);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_questtitle", s, 0);
+    if (mSelEntry.targetKind == 0) {
+        s = BdatGetPtrDirect(::cf::CfBdat::spBtlEneListFileData, "name", mSelEntry.targetId);
     } else {
-        s = BuildItemNameStr(this->mSelEntry.targetId);
+        s = BuildItemNameStr(mSelEntry.targetId);
     }
-    LayoutSetTextBoxFmtValue(this->mLayout, "txt_en", s, 0);
-    if (this->mSelEntry.targetKind == 0) {
+    LayoutSetTextBoxFmtValue(mLayout, "txt_en", s, 0);
+    if (mSelEntry.targetKind == 0) {
         s = BdatTouchStringCell("MNU_quest", "name", 12);
     } else {
         s = BdatTouchStringCell("MNU_quest", "name", 13);
     }
-    LayoutSetTextBoxFmtValue(this->mLayout, "txt_num", s, 0);
-    setLayoutTextBoxNumber(this->mLayout, "txt_value00", this->mSelEntry.count);
-    setLayoutTextBoxNumber(this->mLayout, "txt_value01", this->mSelEntry.goal);
+    LayoutSetTextBoxFmtValue(mLayout, "txt_num", s, 0);
+    setLayoutTextBoxNumber(mLayout, "txt_value00", mSelEntry.count);
+    setLayoutTextBoxNumber(mLayout, "txt_value01", mSelEntry.goal);
 }
 

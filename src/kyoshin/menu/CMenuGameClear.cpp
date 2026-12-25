@@ -15,11 +15,6 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-// CSysWin.hpp declares typed __ct__/__dt__17UnkClass_8045F564Fv forms that
-// clash with the void* forms in CItemBoxInfo.hpp (via CtrlObjectParam.hpp,
-// included by the header); hide them while CSysWin.hpp is processed so the
-// void* forms own the real names (same trick as CItemBoxGrid.cpp). This TU only
-// touches CLayoutRegion storage through the void* free functions.
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
@@ -39,29 +34,15 @@
 #include <string.h>
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
-// DrawInfo helper (retail mangled name SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo).
-
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-
-// Global data imports (MWCC does not mangle global-scope data names).
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/menu/CMenuGCItem.hpp"
 
-// CMenuGameClear singleton storage.
 CMenuGameClear* CMenuGameClear::sInstance;
 
-/*
- * Complete-object destructor. CCur18 and the region are destroyed by the
- * compiler; the CSysWin storage is destroyed here through its C-ABI dtor.
- */
 CMenuGameClear::~CMenuGameClear() {}
 
-/*
- * Prepare the clear data: reset the play-award clear flags, refresh the
- * key-item impls, unlock the four ending arts, carry character 8's bond and
- * currency state over to character 3, snapshot the result, then build the
- * system window and cursor.
- */
+// Prepares the data to be saved: some awards and the key items are taken back, character 3 gets four arts and
+// the ability points and passive skill points of character 8.
 void CMenuGameClear::Init() {
     CTaskGame::deleteLoad();
     cf::CfGameManager::setPresentationFlag(1);
@@ -125,12 +106,6 @@ void CMenuGameClear::Init() {
     mScene->addRenderCB(this, 13, 0);
 }
 
-/*
- * Tear the game-clear screen down: wait for the draw callback to finish,
- * remove the render callback from the owning scene, release the CSysWin /
- * CCur18 / region widgets, clear the singleton and re-enable the cf pad
- * flags.
- */
 void CMenuGameClear::Term() {
     CDeviceVI::waitForDrawDone();
 
@@ -153,10 +128,7 @@ static inline u32 isConfirmPressed() {
                                                       : (pad->mPressedButtonFlags >> 4) & 1;
 }
 
-/*
- * Game-clear flow: ask whether to keep the cleared data, walk through the
- * GC-item hand-over screens (one per item kind), then the clear save.
- */
+// Asks whether to keep the cleared data, hands items over kind by kind, then saves.
 void CMenuGameClear::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) {
@@ -507,9 +479,6 @@ void CMenuGameClear::Move() {
     mCursor.Update();
 }
 
-/*
- * Render the game-clear screen through a stack DrawInfo.
- */
 void CMenuGameClear::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -523,9 +492,6 @@ void CMenuGameClear::cbRenderBefore(CScn*) {
     }
 }
 
-// The member-initialiser list covers the compiler-built members (scene, region,
-// state bytes, cursor); the CSysWin storage and the 14 CtrlObjectParam entries
-// are built here through the C-ABI ctor / init helpers.
 inline CMenuGameClear::CMenuGameClear(CScn* scene)
     : mScene(scene), mMemRegion(), mState(CMenuGameClear::GAME_CLEAR_START), mAnswer(0), mSysWin(0), mCursor(nullptr) {
     cf::CtrlObjectParamEquipStats* p = &mParams[0];
@@ -536,12 +502,6 @@ inline CMenuGameClear::CMenuGameClear(CScn* scene)
     } while (p < end);
 }
 
-/*
- * Singleton factory. Allocates the game-clear screen through the work-thread
- * placement new (the ctor builds the IUICf base, the members and the
- * CtrlObjectParam entry array), registers it under `parent` and returns the
- * stored instance (0 if one already exists).
- */
 CMenuGameClear* CMenuGameClear::create(CProcess* parent, CScn* scene) {
     if (sInstance != nullptr) {
         return 0;

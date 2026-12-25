@@ -393,17 +393,17 @@ bool CUIBattleManager::OnFileEvent(CEventFile* evt) {
             u8 partyId = cf::CtrlObjectParamWork::getSlots()->ids.arr1[i];
             if (partyId != 0) {
                 const char* name = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", partyId));
-                tex = static_cast<TPLPalette*>(mFaceArcResAcc[i]->GetResource(0x74696D67, name, 0));
+                tex = static_cast<TPLPalette*>(mFaceArcResAcc[i]->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
                 if (tex != NULL) {
                     mFaceTex[i][0] = tex;
                 }
                 name = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type3", partyId));
-                tex = static_cast<TPLPalette*>(mFaceArcResAcc[i]->GetResource(0x74696D67, name, 0));
+                tex = static_cast<TPLPalette*>(mFaceArcResAcc[i]->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
                 if (tex != NULL) {
                     mFaceTex[i][1] = tex;
                 }
                 name = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type", partyId));
-                tex = static_cast<TPLPalette*>(mFaceArcResAcc[i]->GetResource(0x74696D67, name, 0));
+                tex = static_cast<TPLPalette*>(mFaceArcResAcc[i]->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
                 if (tex != NULL) {
                     mFaceTex[i][2] = tex;
                 }
@@ -584,7 +584,7 @@ void* CUIBattleManager::findPartyTimg(const char* name) {
     for (i = 0; i < 3; i++) {
         nw4r::lyt::ArcResourceAccessor* acc = CUIBattleManager::spInstance->mArtsPcArcResAcc[i];
         if (acc != NULL) {
-            void* result = acc->GetResource(0x74696D67 /* 'timg' */, name, 0);
+            void* result = acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE /* 'timg' */, name, 0);
             if (result != NULL) {
                 return result;
             }
@@ -596,7 +596,7 @@ void* CUIBattleManager::findPartyTimg(const char* name) {
 void* CUIBattleManager::findSysTimg(const char* name) {
     nw4r::lyt::ArcResourceAccessor* acc = CUIBattleManager::spInstance->mArtsSysArcResAcc;
     if (acc != NULL) {
-        void* result = acc->GetResource(0x74696D67 /* 'timg' */, name, 0);
+        void* result = acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE /* 'timg' */, name, 0);
         if (result != NULL) {
             return result;
         }
@@ -607,7 +607,7 @@ void* CUIBattleManager::findSysTimg(const char* name) {
 void* CUIBattleManager::findElemTimg(const char* name) {
     nw4r::lyt::ArcResourceAccessor* acc = CUIBattleManager::spInstance->mArtsElemArcResAcc;
     if (acc != NULL) {
-        void* result = acc->GetResource(0x74696D67 /* 'timg' */, name, 0);
+        void* result = acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE /* 'timg' */, name, 0);
         if (result != NULL) {
             return result;
         }

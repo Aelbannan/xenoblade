@@ -158,8 +158,7 @@ char* CMCGetItemList::getComment(u16 index) {
     } else {
     u16 itemId = p->mBits >> 20;
     if (mItemType == 3) {
-        // Gem: the skill caption's "$1"/"$2" tags expand to the gem's value
-        // and its rank's percent column.
+        // The caption of a gem's skill: "$1" is the value, "$2" the percent of its rank.
         BdatHeader* skills = ::cf::CfBdat::spBtlSkillListFileData;
         u16 skill = p->getImpl()->getSkillId(p);
         u8 rank = p->getImpl()->getRank(p);
@@ -203,8 +202,7 @@ char* CMCGetItemList::getComment(u16 index) {
                     break;
                 }
                 }
-                // Splice the text over the two-char tag: back up the tail,
-                // write the text, then restore the tail after it.
+                // Put the text in place of the tag.
                 u32 len = 0;
                 while (tmp[len++] != '\0') {}
                 sprintf(tailBuf, "%s", scan);
@@ -220,7 +218,7 @@ char* CMCGetItemList::getComment(u16 index) {
         }
         mComment = text;
     } else {
-        // Non-gem slot: pick the text table by item type, then format.
+        // Everything else has its own help text.
         BdatHeader* tbl2 = sCrystalMesTable;
         if ((mItemType >= 4 && mItemType <= 9) || mItemType == 2) tbl2 = sCrystalItemTable;
         u16 n = BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "comment", itemId);

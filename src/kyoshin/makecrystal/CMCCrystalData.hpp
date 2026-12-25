@@ -4,10 +4,7 @@
 
 struct CItemData;
 
-// One crystal-state entry (item index + selected flag). The default ctor is
-// the inlined clear the CMCCrystalData ctor runs over the array; operator= is
-// out of line (retail calls it from the second reset loop) and copies only
-// the two named fields.
+// One crystal of the box: its place in the inventory and whether it is placed.
 struct CMCCrystalDataEntry {
     s16 id;     // +0x00
     bool flag;  // +0x02
@@ -15,9 +12,7 @@ struct CMCCrystalDataEntry {
     CMCCrystalDataEntry() : id(-1), flag(false) {}
 };
 
-// Crystal-state table embedded in CMCCrystalBox at +0x3D8 (retail ctor
-// 0x802152E0, dtor 0x80215388 in code_80213488). 1024 entries paged 30 per
-// row, a small state header, then the name buffer for getItemName.
+// The crystals of one rank, 30 to a page.
 class CMCCrystalData {
 public:
     CMCCrystalData();
@@ -34,7 +29,6 @@ public:
     u16 getSubCategory(u8 idx);
     CItemData* getItemObject(u8 idx);
 
-    // Defined in CMCCrystalBox.cpp (retail 0x80215710..0x80215A48).
     char* getItemName(int idx);
     void swapEntry(CMCCrystalDataEntry* a, CMCCrystalDataEntry* b);
     void sortIdOrder();
@@ -46,9 +40,8 @@ public:
     u8  category;                       // +0x1002 item category
     u8  limit;                          // +0x1003 page count
     s8  current;                        // +0x1004 current page
-    // getItemName formats into `name`. The 0xA0 bytes after `current` are two
-    // separate arrays: the implicit CMCCrystalData::operator= (emitted in
-    // CMenuMakeCrystal) copies them as a 0x20-byte and a 0x80-byte block.
+    // getItemName writes into `name`. Two arrays, because the class is copied as a 0x20-byte and a
+    // 0x80-byte block here.
     char name[0x20];                    // +0x1005 getItemName buffer
     char nameExt[0x80];                 // +0x1025
 };

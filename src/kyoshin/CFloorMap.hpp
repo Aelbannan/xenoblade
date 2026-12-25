@@ -14,7 +14,6 @@
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-// Forward declarations for types used in CFloorMap
 class CSysWin;
 class CFileHandle;
 class CEventFile;
@@ -32,9 +31,8 @@ struct CFloorMapMarkerEntry {
     u8 _15[0x18 - 0x15];
 };
 
-// One floor of the map with its landmarks. The empty constructor of the records leaves retail's collapsed
-// array test in the constructor of the cursor.
-// name-guess: CFloorMapFloorEntry (no retail name for this record)
+// One floor of the map with its landmarks.
+// name-guess: CFloorMapFloorEntry
 struct CFloorMapFloorEntry {
     u8 mFloorId;                       // +0x000
     s16 mHeight;                       // +0x002 - floor height (Bdat "height")
@@ -43,10 +41,8 @@ struct CFloorMapFloorEntry {
     u8 mRowCount;                      // +0x308
 };
 
-// Floor-map row cursors. Class names, vtables (__vt__9CFloorCur,
-// __vt__12CFloorMarker, __vt__8CLandCur, __vt__10CTargetCur) and RTTI are
-// retail (JP symbols); the single virtual slot is the layout loader.
-// name-guess: initLayout and the member names (retail only names the classes).
+// Cursors of the floor map. The class names come from the RTTI of the Japanese version.
+// name-guess: initLayout and the member names.
 class CFloorCur {
 public:
     enum ActiveState {
@@ -58,8 +54,7 @@ public:
         : mpLayout(NULL), mArcResAcc(acc), mAnimLoop(NULL), mAnimOn(NULL),
           mActive(FLOOR_CUR_ANIM_PRIMARY), mVisible(1) {}
     virtual void initLayout();
-    // Empty dtor: it is what keeps retail's dead stack temporaries in
-    // CFloorMapCursor::Init's derived-cursor assignments.
+    // The empty destructor changes the code of CFloorMapCursor::Init.
     ~CFloorCur() {}
     void setFloorName(const char* name);
 
@@ -90,8 +85,7 @@ public:
 };
 
 // The list of floors and landmarks, with its cursors.
-// name-guess: CFloorMapCursor / Init (retail keeps no name for the class;
-// its ctor is the unnamed __ct__80244F50).
+// name-guess: CFloorMapCursor / Init
 class CFloorMapCursor {
 public:
     CFloorMapCursor(CScrollBar* scrollBar, nw4r::lyt::ArcResourceAccessor* acc, u8 floor);
@@ -108,8 +102,7 @@ public:
         if (mCursorRow < 0) return 0;
         return mEntries[mFloorIndex].mRows[mTopRow + mCursorRow].id;
     }
-    // name-guess: GetRowId. Row id of row `idx` on the current floor; 0xFF
-    // means the row under the cursor.
+    // name-guess: GetRowId. 0xFF means the row under the cursor.
     u16 GetRowId(u8 idx) {
         if (idx == 0xFF && mCursorRow < 0) return 0;
         if (idx != 0xFF) return mEntries[mFloorIndex].mRows[idx].id;
@@ -127,10 +120,7 @@ public:
     void CursorPageDown();
     void CursorPageUp();
     void UpdateLandCur();
-    // name-guess: ResetScrollBar. Puts the row scroll bar in place, sizes its
-    // thumb for the current floor's rows and rewinds it. Inlined by every
-    // caller; retail RebuildMarkers keeps its position local below the
-    // caller's own temporaries.
+    // name-guess: ResetScrollBar. Puts the scroll bar in place for the rows of the current floor.
     void ResetScrollBar() {
         if (mpScrollBar) {
             nw4r::math::VEC3 pos(-120.0f, -50.0f, 0.0f);
@@ -160,19 +150,10 @@ public:
     CScrollBar* mpScrollBar; // +0x3134
 };
 
-// Layout wrappers embedded in CFloorMap: each pairs a built layout with the
-// arc resource accessor it is built from. They are four distinct classes,
-// each with its own empty out-of-line destructor (retail's four unnamed
-// 0x40 deleting dtors in this TU, each emitted right before the class's
-// first method): retail's CFloorMap::operator= copies every one of them
-// member by member (a trivially-copyable pair would be block-copied), and
-// the -O4,s CMenuMapSelectSC TU still inlines each copy, which it only
-// does for an operator= used exactly once.
-// SetTranslate takes the position by value: every call site copies the
-// shared VEC3 into a per-call stack temp (lwz/stw) before the null test.
-// name-guess: class and method names (retail keeps none of them)
+// Layouts of the floor map. Four classes, each with its own destructor and its own copy.
+// name-guess: class and method names
 
-// CFloorMap+0x130: background map layout ("mf03_map01_bg.brlyt").
+// +0x130: the background ("mf03_map01_bg.brlyt").
 class CFloorMapBgLayout {
 public:
     CFloorMapBgLayout() : mpLayout(NULL), mpArcResAcc(NULL) {}
@@ -194,7 +175,7 @@ public:
     nw4r::lyt::ArcResourceAccessor* mpArcResAcc; // +0x04
 };
 
-// CFloorMap+0x138: per-floor row layout (CFloorMapRowLayout::SetRowTexPalette).
+// +0x138: the picture of a floor.
 class CFloorMapRowLayout {
 public:
     CFloorMapRowLayout() : mpLayout(NULL), mpArcResAcc(NULL) {}
@@ -210,18 +191,13 @@ public:
     nw4r::lyt::ArcResourceAccessor* mpArcResAcc; // +0x04
 };
 
-// CFloorMap+0x140: marker layout ("mf03_map01_mask.brlyt"), the object
-// CFloorMapMarkerLayout::PickMarkerRow and the marker placement work on: +0x08 is the
-// pane whose FindPaneByName resolves the row-marker pane names, +0x0C the
-// current map-row id.
+// +0x140: the markers ("mf03_map01_mask.brlyt").
 class CFloorMapMarkerLayout {
 public:
     CFloorMapMarkerLayout() : mpLayout(NULL), mpArcResAcc(NULL), pane(NULL), mFloorId(0) {}
     ~CFloorMapMarkerLayout();
     nw4r::math::VEC3 ResolveMapPos();
-    // name-guess: GetPaneTranslate. Sum of the translates of `pane` and its
-    // parents up to (not including) the layout root. Recursive; MWCC unrolls
-    // it a few levels into every caller.
+    // name-guess: GetPaneTranslate. Position of a pane in the layout.
     nw4r::math::VEC3 GetPaneTranslate(nw4r::lyt::Pane* pane);
     // name-guess: GetLandPos. Map position of the "pic_land%d" pane of a row id.
     nw4r::math::VEC3 GetLandPos(u16 id);
@@ -241,8 +217,7 @@ public:
     void PlaceWorldMarker();
     void PlacePlayerMarker();
     void PlacePlayerMarkerScaled();
-    // SYS_iconlist icon picture named paneName, placed at (x, y), shown at
-    // 0.8 scale. Retail passes this even though the body never reads it.
+    // Marker picture from SYS_iconlist, shown at 0.8 of its size. The name is passed and not used.
     nw4r::lyt::Pane* CreateMarkerPicture(u32 iconId, f32 x, f32 y, u32 color, const char* paneName);
     bool isOnFloor(f32 y);
     void SetTranslate(nw4r::math::VEC3 trans) {
@@ -257,8 +232,7 @@ public:
     u8 mFloorId; // +0x0C - current map-row id. name-guess
 };
 
-// CFloorMap+0x3334: base window layout ("mf03_map01_win01.brlyt",
-// CFloorMapWinLayout::BuildLayoutBaseArc).
+// +0x3334: the window that explains the icons ("mf03_map01_win01.brlyt").
 class CFloorMapWinLayout {
 public:
     CFloorMapWinLayout() : mpLayout(NULL), mpArcResAcc(NULL) {}
@@ -273,9 +247,7 @@ public:
     nw4r::lyt::ArcResourceAccessor* mpArcResAcc; // +0x04
 };
 
-// One 8-byte slot of the 20-entry layout array at CFloorMap+0x150: the
-// loaded layout plus the truncated world-y of the row marker written by
-// CFloorMapLayoutBlock::RefreshLayoutBlock.
+// The label of an area, with its height in the world.
 // name-guess: CFloorMapLayoutSlot / CFloorMapLayoutBlock
 struct CFloorMapLayoutSlot {
     CFloorMapLayoutSlot() : layout(NULL), posY(0) {}
@@ -283,9 +255,7 @@ struct CFloorMapLayoutSlot {
     s32 posY;                  // +0x04
 };
 
-// Layout block at CFloorMap+0x150 (the object CFloorMapLayoutBlock::RefreshLayoutBlock
-// works on): 20 layout slots, the populated-slot count, the shared arc
-// resource accessor and the current-floor id.
+// +0x150: the labels of up to twenty areas.
 class CFloorMapLayoutBlock {
 public:
     CFloorMapLayoutBlock(nw4r::lyt::ArcResourceAccessor* acc = NULL)
@@ -318,8 +288,7 @@ public:
     u8 curFloor;                              // +0xA8 - current-floor id
 };
 
-// Loaded map-image buffer plus its free countdown (CFloorMap+0x3340); the
-// pair is assigned and copied as one 8-byte object.
+// A map picture and the time until it is freed (+0x3340).
 // name-guess: CFloorMapBufTimer
 struct CFloorMapBufTimer {
     CFloorMapBufTimer() {}
@@ -348,7 +317,7 @@ public:
     u8 mLoaded; // 0x40
     u8 mState; // 0x41 State
     u8 mReady; // 0x42
-    u8 field_43; // 0x43 - ctor sets 1
+    u8 field_43; // 0x43
     f32 mPosX; // 0x44 position of the map picture
     f32 mPosY; // 0x48
     f32 mScrollStepX; // 0x4C movement a frame while scrolling. name-guess
@@ -389,9 +358,7 @@ public:
         mLayoutBlock.SetTranslate(trans);
     }
 
-    // name-guess: retail EU/US carry no names for these CFloorMap methods
-    // (JP names only the ctor/dtor/OnFileEvent); called on the embedded
-    // mFloorMap member by CMenuMapSelect / CMenuMapSelectSC.
+    // name-guess: the names of these methods; the Japanese version names only constructor, destructor and OnFileEvent.
     void LoadStageLayout();
     void LoadMapFiles();
     void UpdateFrame();
@@ -434,7 +401,6 @@ public:
     u8 FindFloorRow();
 };
 
-// ---- unit imports ----
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/CItemBoxGrid_Color.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
@@ -442,7 +408,6 @@ public:
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 
-// .sbss color tables used by PaneMatSetTevColorsByName.
 extern CColorS10 sFloorRowColor0;
 extern CColorS10 sFloorRowColor1;
 extern CColorS10 sFoundRowColor0;
@@ -454,12 +419,7 @@ extern BdatHeader* spFloorDataTable;
 extern const u16 sMapIdToBdatRow[0x1E];
 extern u8 sCurrentMapId;
 
-// Retail called nw4r::lyt::Pane::SetTranslate with a by-value VEC3, so each
-// call site copies the argument to a per-call stack temp with lwz/stw.  The
-// decomp SDK header models SetTranslate as const-ref, which skips the copy.
-// These inline helpers restore the by-value copy at the call site.  The POD
-// _VEC3 argument makes MWCC emit the retail word copy; the cast re-views the
-// temp as VEC3 for the inlined const-ref SetTranslate body.
+// These take the position by value, as the original does; SetTranslate takes a reference here.
 static inline void CFloorMapSetPanePos(nw4r::lyt::Pane* pane, nw4r::math::_VEC3 v) {
     pane->SetTranslate(*(nw4r::math::VEC3*)&v);
 }

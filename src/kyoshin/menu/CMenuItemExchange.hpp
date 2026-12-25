@@ -15,23 +15,10 @@
 class CScn;
 class IScnRender;
 
-// IUIWindow region (0x6C): CProcess base (0x00-0x3B) + vtable + Move/Draw
-// Window bases: the canonical IUIWindow (kyoshin/IUIWindow.hpp) plus the
-// monolib IScnRender interface at +0x6C. Both sub-vtables are compiler-emitted
-// here (this TU owns the key function ~CMenuItemExchange).
 #include "kyoshin/IUIWindow.hpp"
 #include "monolib/scn/IScnRender.hpp"
 
-/**
- * Menu item exchange / equipment screen controller.
- *
- *   0x00 IUIWindow base (0x6C)
- *   0x6C IScnRender sub-object vptr (composite vtable + 0x24)
- *   0x70 CScn* mScene (owning scene, addRenderCB target in Init)
- *   0x74 u32 mPageId (u16 pageId passed to the item-box ctors)
- *   0x78 CBgTex, 0x98 CTitleAHelp, 0xD0 CItemBoxLine, 0x70C CItemBoxGrid
- *   0x5118 u8 mPhase, 0x511C/0x5120 timers
- */
+// The screen for changing equipment and giving items away.
 class CMenuItemExchange : public IUIWindow, public IScnRender {
 public:
     CMenuItemExchange(CScn* scene, u32 arg);
@@ -58,12 +45,12 @@ public:
     static int getTabMode();
 
     CScn* mScene;                    // 0x70 owning scene
-    u32 mPageId;                   // 0x74 (u16 pageId passed to the item-box ctors; name-guess: pageId is CItemBoxLine's ctor param name)
+    u32 mPageId;                   // 0x74 (name-guess)
     CBgTex mBgTex;                   // 0x78
     CTitleAHelp mTitleAHelp;         // 0x98
     CItemBoxLine mItemBoxLine;       // 0xD0
     CItemBoxGrid mItemBoxGrid;       // 0x70C
-    u8  mPhase;                      // 0x5118 phase (Move() switch dispatch 0..8; name-guess)
+    u8  mPhase;                      // 0x5118 step of Move, 0 to 8 (name-guess)
     f32 mFloat511C;                  // 0x511C (input-handler timer)
     f32 mFloat5120;                  // 0x5120 (state-4 fade float)
 
@@ -80,11 +67,8 @@ public:
     };
 };
 
-// Singleton factory: NULL when the screen already exists.
-
 #include "monolib/scn/CScn.hpp"
 
-// cbRenderBefore gates / draw pipeline (retail verbatim names).
 namespace nw4r { namespace lyt { class DrawInfo; } }
 #include "kyoshin/cf/CfGameManagerData.hpp"
 

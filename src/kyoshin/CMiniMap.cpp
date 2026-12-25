@@ -85,7 +85,7 @@ static inline nw4r::lyt::Pane* MiniMapCreatePicture(u32 iconId, const char* name
     if (!name) return NULL;
     char* texName = MakeIconTplName(iconId);
     TPLPalette* tpl = static_cast<TPLPalette*>(
-        CUICfManager::getArcResourceAccessor()->GetResource('timg', texName, NULL));
+        CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL));
     if (tpl == NULL) return NULL;
     nw4r::lyt::Pane* pane = CLibLayout::createPicture(tpl);
     pane->SetName(name);
@@ -308,18 +308,18 @@ u32 CMiniMapGimmickData::FillMarkerEntry() {
     // (ret=r30, end=r29, i=r28).
     u32 ret = 0;
     s32 end;
-    s32 count = this->mRowCount;
-    s32 i = this->mFillCursor;
+    s32 count = mRowCount;
+    s32 i = mFillCursor;
     if (i >= count) {
         ret = 1;
     } else {
-        u8* tab = ((this->mEnableTableIndex != 0) ? this->mEnableTableA
-                                            : this->mEnableTableB);
+        u8* tab = ((mEnableTableIndex != 0) ? mEnableTableA
+                                            : mEnableTableB);
         end = i + count;
         while (i < end) {
-            *(tab + i) = (u8)isMapMarkShown(this->mBdatTable, i + 1);
-            this->mFillCursor += 1;
-            if (this->mFillCursor >= this->mRowCount) {
+            *(tab + i) = (u8)isMapMarkShown(mBdatTable, i + 1);
+            mFillCursor += 1;
+            if (mFillCursor >= mRowCount) {
                 ret = 1;
                 break;
             }
@@ -820,7 +820,7 @@ void CMiniMap::UpdateSubobject() {
         if (advanceAnimTransform(mAnimTrans1, 1.0f) != 0) {
             mState = CMiniMap::MINIMAP_STATE_LOAD_IMAGE;
             TPLPalette* res = static_cast<TPLPalette*>(
-                mAccessor->GetResource(0x74696D67, "mf00_com00_dmy.tpl", 0));
+                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
             if (res != NULL) {
                 PaneSetTexPaletteByName(mLayout0C, "pic_map", res);
             }
@@ -843,7 +843,7 @@ void CMiniMap::UpdateSubobject() {
         {
             TPLPalette* res = mSub.mData;
             if (res == NULL) {
-                TPLPalette* dummy = static_cast<TPLPalette*>(mAccessor->GetResource(0x74696D67,
+                TPLPalette* dummy = static_cast<TPLPalette*>(mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                                                    "mf00_com00_dmy.tpl", 0));
                 if (dummy == NULL) break;
                 res = dummy;
@@ -1444,7 +1444,7 @@ void CMenuMiniMap2::Move() {
         mMiniMap.mState = CMiniMap::MINIMAP_STATE_FADE_IN;
         mMiniMap.mTransDone = 0;
         if (res == 0) {
-            TPLPalette* fetched = static_cast<TPLPalette*>(mMiniMap.mAccessor->GetResource(0x74696D67,
+            TPLPalette* fetched = static_cast<TPLPalette*>(mMiniMap.mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                                                        "mf00_com00_dmy.tpl", 0));
             if (fetched == 0) break;
             res = fetched;

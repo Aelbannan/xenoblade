@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/CPartyState
-// Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -14,23 +12,19 @@
 #include "monolib/lib/CLibLayout.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/work/IWorkEvent.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-// Retail rodata prefix: archive path and pane-position table.
-
-// object keeps the retail .sdata indirection.
 static const char sPartyStateArcPath[] = "menu/jp/PartyState.arc";
 static const char* sPartyStateArcPathPtr = sPartyStateArcPath;
-// name-guess: five-entry pane-position table (retail lbl_eu_80507D20).
+// name-guess: places of the panes on the page.
 static const CPartyStateFiveFloats sPartyPanePositions = { { 0.0f, 17.0f, 34.0f, 51.0f, 68.0f } };
 
-// Sets the vtable, builds the scratch memory region, zeroes the panel state
-// fields, constructs the embedded cursor, and initializes the byte flags.
+// The layout is loaded later.
 CPartyState::CPartyState()
     : mFileHandle(0), mArcResAcc(0), mLayout(0),
       mAnimTrans1(0), mAnimTrans0(0),
@@ -41,8 +35,6 @@ CPartyState::CPartyState()
     mIsPartyReady = 0;
 }
 
-// The cursor and scratch-memory sub-objects are real members, so their
-// destructors run implicitly in reverse declaration order.
 CPartyState::~CPartyState() {
 }
 
@@ -64,8 +56,7 @@ void CPartyState::loadLayoutArc() {
     CDeviceFile::setHandleTailAlloc(mFileHandle);
 }
 
-// Party-state panel advance: dispatch the per-state animation step, then
-// re-animate the layout and update the embedded cursor.
+// Steps the state of the page and its animations.
 void CPartyState::advancePanel() {
     if (mPanelActive != 0) {
         refreshHeader();
@@ -88,12 +79,8 @@ void CPartyState::advancePanel() {
     }
 }
 
-// Layout render (retail mangled name; declared per code_80135FDC.hpp). The
-// cursor draw helper is declared in CEquipItemBox.hpp.
+// Draws the page and its cursor.
 
-// Render the party list when the visible flag is set: draw the bound layout
-// with the given draw info (projection off, calc mtx on), then draw the
-// embedded cursor.
 void CPartyState::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mPanelActive != 0) {
         drawLayout(mLayout, drawInfo, 0, 1);
@@ -101,10 +88,7 @@ void CPartyState::draw(nw4r::lyt::DrawInfo* drawInfo) {
     }
 }
 
-// Teardown: release the file handle, destroy the bound layout, release the
-// arc accessor, stop the embedded cursor, and tear down the scratch memory
-// region. The double null-check below is retail: `delete` re-checks the
-// pointer.
+// Unloads the file, the layout and the cursor.
 void CPartyState::term() {
     closeFileHandle(&mFileHandle);
     nw4r::lyt::Layout* layout = mLayout;
@@ -124,9 +108,7 @@ int CPartyState::isPartyIdle() { return mIsPartyIdle; }
 
 int CPartyState::isPartyReady() { return mIsPartyReady; }
 
-// One-time member-list setup: skip if the advance/state word is already
-// active; otherwise mark it active, clear the panel flags, and run the shared
-// slot-table refresh.
+// Opens the page.
 void CPartyState::setupSelect() {
     if (mPanelState != 0)
         return;
@@ -136,8 +118,7 @@ void CPartyState::setupSelect() {
     rebuildSelect();
 }
 
-// Advance the party-state panel out of state 3: set state 4, hide the cursor,
-// and play the cancel sound unless the +0x4E flag is set.
+// Closes the page, with the cancel sound unless it was asked to close.
 void CPartyState::startClose() {
     if (mPanelState == 3) {
         mPanelState = 4;
@@ -246,8 +227,8 @@ void CPartyState::pageUp() {
     playUISound(1);
 }
 
-// Party-select cancel (page-back): reset the highlight slot, refresh, and cue
-// the cancel sound; busy-slot checks match CPartyState::confirmSelect.
+// Cancel button: asks to close the page. With a picked member it swaps it as confirm does, or lets go of it when the
+// cursor is still on it.
 void CPartyState::cancelSelect() {
     u8 highlight = mHighlightIndex;
     if ((s8)highlight < 0) {
@@ -284,7 +265,7 @@ void CPartyState::cancelSelect() {
 
 int CPartyState::isPartyHighlightSet() {
     s8 val = mHighlightIndex;
-    // Match rlwinm extraction of sign bit followed by xori
+    // 1 when the value is not negative
     return ((u32)(val >> 31) & 1) ^ 1;
 }
 
@@ -306,9 +287,7 @@ int CPartyState::isPartyCloseRequested() { return mCloseRequested; }
 
 int CPartyState::getPartySelectIndex() { return mPartySelectIndex; }
 
-// Party-select confirm: swap the highlighted member (0x4D) into the current
-// slot (0x4C). Refuses when the target slot's character is busy (+0x176C==1);
-// a stale highlight (< 0) is re-seeded from the current slot instead.
+// Confirm button: picks the selected member up, or swaps it with the one picked up before.
 void CPartyState::confirmSelect() {
     u8 highlight = mHighlightIndex;
     if ((s8)highlight < 0) {
@@ -342,10 +321,7 @@ void CPartyState::confirmSelect() {
     playUISound(6);
 }
 
-// Party-state panel advance (opening): when the +0x20 anim transform reaches
-// the target frame, bind the panel anims and move to state 2.
-// : retail calls these helpers through real `bl`s from
-// CPartyState::advancePanel; -inline auto would otherwise inline them into the switch.
+// When the page has come in, starts the animation of the members.
 void CPartyState::stepOpenAnim() {
     float target = 1.0f;
     if (advanceAnimTransform(mAnimTrans1, target) != 0) {
@@ -355,8 +331,7 @@ void CPartyState::stepOpenAnim() {
     }
 }
 
-// Intro-animation finish handler: when the +0x24 anim transform reaches the
-// target frame, move to state 3, show the cursor, and run the shared tail.
+// When the members have come in, shows the cursor.
 void CPartyState::finishIntroAnim() {
     if (advanceAnimTransform(mAnimTrans0, 1.0f) != 0) {
         mPanelState = 3;
@@ -366,8 +341,7 @@ void CPartyState::finishIntroAnim() {
     }
 }
 
-// Party-state panel advance (closing): when the +0x24 anim transform reaches
-// the target frame, bind the panel anims and move to state 5.
+// When the members have gone out, starts the way out of the page.
 void CPartyState::stepCloseAnim() {
     if (AnimRewindFrame(mAnimTrans0, 1.0f) != 0) {
         mLayout->SetAnimationEnable(mAnimTrans0, false);
@@ -376,8 +350,7 @@ void CPartyState::stepCloseAnim() {
     }
 }
 
-// Party-state panel close finish: once the +0x20 anim transform has rewound,
-// re-enable input, return to the idle state and clear the cursor highlight.
+// The page is closed.
 void CPartyState::finishClose() {
     if (AnimRewindFrame(mAnimTrans1, 1.0f) != 0) {
         mIsPartyIdle = 1;
@@ -386,10 +359,7 @@ void CPartyState::finishClose() {
     }
 }
 
-// Party-state advance: when the +0x1C gate is set, refresh the shared cursor
-// sound state, rebuild the state panel, and reset the visibility flags.
-// : retail calls these helpers through real `bl`s; -inline
-// auto would otherwise inline them into OnFileEvent and blow the split.
+// Fills the page once the layout is loaded.
 void CPartyState::refreshPanel() {
     if (mLayout != 0) {
         updatePartyList(0);
@@ -400,8 +370,7 @@ void CPartyState::refreshPanel() {
     }
 }
 
-// Refresh the party-select cursor: format each slot's pane name, look up the
-// pane, accumulate its translate, and move the cursor sub-panes onto it.
+// Puts the cursor on the selected member, and its second frame on the one picked up.
 void CPartyState::refreshCursor() {
     char buf[0x28];
     sprintf(buf, "nul_pc%02d", field_0x4F[(s8)mPartySelectIndex]);
@@ -429,15 +398,12 @@ void CPartyState::refreshCursor() {
     }
 }
 
-// Rebuild the party-select screen: mix the .sdata2 seed bytes into the slot
-// table (0x4F/0x56), then format each member slot's panes (name, level, HP,
-// face texture) and the party-list tail slots.
+// Shows name, level, experience, HP and face of the three front members and the four in reserve.
 void CPartyState::rebuildSelect() {
     char buf78[0x20];
     char buf58[0x20];
     char buf38[0x20];
     char buf18[0x20];
-    // Pane numbers of the three front slots and the four reserve slots.
     u8 frontPanes[3] = {1, 2, 3};
     u8 reservePanes[4] = {4, 5, 6, 7};
     memset(field_0x4F, 0, 7);
@@ -506,7 +472,7 @@ void CPartyState::rebuildSelect() {
         if (i >= 3) {
             u16 id = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", member);
             char* name = MakeTplNameSysFile(id);
-            TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, name, 0));
+            TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
             if (tex != NULL) {
                 sprintf(buf78, "pic_face%02d", field_0x4F[i]);
                 PaneSetTexPaletteByName(mLayout, buf78, tex);
@@ -520,7 +486,7 @@ void CPartyState::rebuildSelect() {
             } else {
                 pane->SetVisible(true);
                 sprintf(buf78, "mf20_skl01_pc%02dcat%02d.tpl", member, data2->mStatusTable.mActiveSlot + 1);
-                TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(0x74696D67, buf78, 0));
+                TPLPalette* tex = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf78, 0));
                 if (tex != NULL) {
                     sprintf(buf78, "pic_sklcat%02d", i + 1);
                     PaneSetTexPaletteByName(mLayout, buf78, tex);
@@ -541,7 +507,7 @@ void CPartyState::rebuildSelect() {
         if (m2 == 0) continue;
         u16 id = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData, "rlt_texture", m2);
         char* name = MakeTplNameSysFile(id);
-        TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67, name, 0));
+        TPLPalette* tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
         if (tex != NULL) {
             sprintf(buf18, "pic_guest%02d_face", k + 1);
             PaneSetTexPaletteByName(mLayout, buf18, tex);
@@ -549,11 +515,10 @@ void CPartyState::rebuildSelect() {
     }
 }
 
-// Selection confirm: swap the party member at the highlight slot (0x4D) with
-// the selected member (0x4C), reset the highlight, refresh, and mark ready.
+// Swaps the selected member with the one picked up.
 void CPartyState::swapMembers() {
     cf::CtrlObjectParamSlots* party = cf::CtrlObjectParamWork::getSlots();
-    // (u8) result cast instead of `& 0xFF` -- same mask, different VR birth.
+    // A cast, not `& 0xFF`: that gives other code.
     u8 slotA = (u8)getPartyPcId((u8)mHighlightIndex);
     party->swapValues(slotA, getPartyPcId(mPartySelectIndex));
     updatePartyList(0);
@@ -563,9 +528,7 @@ void CPartyState::swapMembers() {
     mIsPartyReady = 1;
 }
 
-// Refresh the party-state header text: format the frame-timer counters and
-// bind them to the panel's text panes. The timer >> 12 is the minute counter
-// (clamped to 99/999); the low field (raw >> 6 & 0x3f, max 59) is the seconds.
+// Shows the play time, up to 999 hours.
 void CPartyState::refreshHeader() {
     u32 raw = getFrameTimer();
     u32 t = raw >> 12;
@@ -582,9 +545,7 @@ void CPartyState::refreshHeader() {
     LayoutSetTextBoxText(mLayout, "txt_othval03", buf, 0);
 }
 
-// Scale a party-slot pane's position by the ratio of the slot's play-time
-// value to the current party member's progress. The ratio is clamped to
-// [0, 1] and applied to the pane X translate.
+// Moves the bar of a member to the share of its skill points in the cost of the next skill.
 void CPartyState::scaleSlotPane(u16 memberIdx, const char* paneName) {
     cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(memberIdx);
     cf::CActorParamStatusTable* table = &data->mStatusTable;
@@ -648,17 +609,13 @@ void CPartyState::positionPane(float f1, float f2, u32 arg4, const char* name) {
     }
 }
 
-// Load the party-state layout archive and build the UI: scratch region,
-// layout + anim transforms, font binding, member text panes, cursor.
-// Structured as an equality-guarded body so MWCC emits the retail
-// compare-and-branch-to-tail shape (bne -> return false).
+// The archive builds the page.
 bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
     char buf68[0x20];
     char buf48[0x20];
     char buf28[0x20];
     if (mFileHandle == pEventFile->mFileHandle) {
-        // Set up the scratch heap region and attach the exchanged file data as
-        // the nw4r layout archive, then build the layout + two animations.
+        // Create the layout and its two animations.
         mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
             mMemRegion.createRegion(mem2, 0x18000, "CPartyState", 1);
         CLayoutRegionScope memHost(&mMemRegion);
@@ -671,7 +628,6 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
         bindLayoutAnimTransform(mLayout, &mAnimTrans1, mArcResAcc, "mf02_pt00_in.brlan");
         bindLayoutAnimTransform(mLayout, &mAnimTrans0, mArcResAcc, "mf02_pt00_info_in.brlan");
 
-        // Bind the font: root pane + font object slot 7, push back onto root.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         IDeviceFontInfo* font = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(rootPane, font->getFont());

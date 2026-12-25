@@ -15,15 +15,6 @@ namespace nw4r { namespace g3d { struct ResFileData; } }
 #include "monolib/math/MTRand.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 
-// Owner-class definitions for the recovered virtual calls in this TU.
-// The three hidden free-function names keep this TU's retail-arity
-// prototypes (same scheme as CActParamAnim.cpp's lookupParamByKey_typed_hidden):
-// the canonical headers declare these symbols with a different arity, which
-// would collide with the byte-exact decls further down. The class
-// definitions (CActParamAnim, CScnItemModel) come through intact.
-// the CVec3(x, y, z) ctor: unified to `void*` (the call sites consume r3; decl now matches
-// the definition in CActParamAnim.cpp) - no shield needed.
-// Scn_ReleaseItem: declared once in monolib/scn/CScn.hpp.
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
@@ -43,17 +34,7 @@ namespace nw4r { namespace g3d { struct ResFileData; } }
 
 namespace cf { class CActParamAnimGame; class CfObjectMove; }
 
-// (was a +0x48 float-setter pad here: virtual dispatch at vtable offset +0x48 taking one
-// float arg. Retail table lbl_eu_8056DD70 word 18 is CScnItemModel::setTransparency;
-// call sites now use the owning class directly.)
-
-// (was a +0xA8 chain-getter pad here: virtual dispatch at vtable offset +0xA8 returning a
-// pointer. Retail table lbl_eu_8056DD70 word 42 is CScnItemModel::getEffectAct;
-// call sites now use the owning class directly.)
-
-// Character/equip record returned by CtrlObjectParamWork::getCharEntry (ModelDispEquip_BuildEquipModel): the five
-// equip ids at +0x0E..0x16 and the u16 weapon id at +0x18. The equip ids are
-// u16 (retail lhz + extsh pairs at the call sites) - callers sign-extend.
+// Equipment of a party member, as item numbers.
 struct CModelDispCharRecord {
     u8 _00[0x0E];
     u16 equipSlot1Id; // equip slot 1 id
@@ -64,53 +45,12 @@ struct CModelDispCharRecord {
     u16 weaponId;   // +0x18
 };
 
-// (was a display-model dispatch pad here: virtual dispatch on the built display model
-// (holder->field_0x00) at +0x48 (float), +0x64 (int), +0x9C (2 ints),
-// +0xC4 (3 args), +0xC8 (1 arg). Retail table lbl_eu_8056DD70 words 18/25/39
-// /48/49 are CScnItemModel::setTransparency/64/9C/C4/C8; call sites now use the
-// owning class directly.)
+// The shown model with its animations, weapon models and effects.
 
-// (was a move-dispatch pad here: virtual dispatch on the actor's embedded CfObjectMove
-// (actor+0x3E9C) at +0x74 (no args), +0x148 (index arg), +0x184 / +0x188
-// (no args). These are cf::CfObject::isReady (int, +0x74),
-// cf::CfObject::getResId (u32, +0x148, widened to the retail
-// index arity), cf::CfObjectModel::getBattleMotionData (void*,
-// +0x184) and getWeaponMotionData (u32, +0x188); call sites now use
-// the owning classes directly.)
-
-// (was a +0xE0 flush pad here: virtual dispatch at vtable offset +0xE0, the flush
-// method on the act-param objects. CActParamAnim declares 59 virtuals with
-// MWCC's 2 leading slots, so index 54 lands at +0xE0 (the __vt_48/__vt_78/
-// __vt_F0 names confirm the (N+2)*4 layout): CActParamAnim::initAnimState.
-// Call sites now use the owning class directly.)
-
-// (was a +0x28 notify pad here: virtual dispatch at vtable offset +0x28 taking a
-// string and a flag. The itemModel target carries the +0x7A4 word of
-// CScnItemModel, and retail table lbl_eu_8056DD70 word 10 is
-// CScnItemModel::setNodeVisible; call sites now use the owning class directly.)
-
-// Sub-object at CModelDispEquip+0x10: 3 vtable words + act-param objects.
-// The animModelPtrs array sits at the holder's tail (+0xFC8) - retail code
-// addresses it through the holder base (e.g. CModelDispEquip::RearmAnimSlot's lwz 0xfc8(r31)).
-
-// Effect-system singleton (gEffectSystem) and its schedule-resource API.
 #include "monolib/effect/EffectRoot.hpp"
 
 #include <cstdlib>
 
-// __destroy_arr is declared once by the MWCC runtime owner header above.
-
-// ---- Cross-TU imports (retail C/verbatim-mangled symbol names) ----
-
-// ---- Enum-list / actor imports (CModelDispEquip::TeardownHolder / 801FFDC4 / 80200FB0) ----
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CMcaFile.hpp"
-// Loader helper defined in CScn.cpp; callers consume the model in r3.
 
-// into an s16 local, forcing the extsh into the home register at assignment.
-// __construct_array is declared once by the MWCC runtime owner header above.
-
-// cf::CfGameManager::getPlayer(int) is declared in kyoshin/cf/CfGameManager.hpp.
-// cf::CfGameManager::getStoryProgress() is declared in kyoshin/cf/CfGameManager.hpp.
-
-// Free functions defined in this TU (real C++ linkage, retail-mangled names).

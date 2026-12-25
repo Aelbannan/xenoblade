@@ -12,7 +12,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
-// Single definitions of this TU's retail .sbss globals.
+// Table and row colours of the list.
 BdatHeader* sKizunaTalkBdatData = nullptr;
 CColorS10 sKizunaTalkRowColorNeutralA(0x8c, 0x8c, 0x8c, 0);
 CColorS10 sKizunaTalkRowColorNeutralB(0x8c, 0x8c, 0x8c, 0xff);
@@ -26,13 +26,9 @@ CColorS10 sKizunaTalkRowColorSelectedB(0x48, 0x3a, 0x21, 0xff);
 #include <types.h>
 #include "monolib/device/CDeviceFont.hpp"
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10
-#include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/CUICfManager.hpp"  // setGXColorS10
 
-
-// Entry table constructor: all 256 entries are default-constructed
-// (cleared, subtype -1), the count is reset and the owning resource accessor
-// recorded. Retail emits the inline entry ctor/dtor and the implicit table
-// dtor right after this function.
+// The entries start empty.
 TalkListEntryArray::TalkListEntryArray(nw4r::lyt::ArcResourceAccessor* parent) {
     mCount = 0;
     mParent = parent;
@@ -40,16 +36,13 @@ TalkListEntryArray::TalkListEntryArray(nw4r::lyt::ArcResourceAccessor* parent) {
 
 TalkListEntryArray::~TalkListEntryArray() {}
 
-// Build the talk-list entry table from the affinity talk data (retail
-// buildTalkList). Reads the shared character database handed off in
-// sKizunaTalkBdatData, collects the candidate character IDs that have talk
-// entries, then runs four passes to assemble type-1/type-2/type-3/name0
-// entries and finally bubble-sorts the table by sort order (mSortOrder).
+// Fills the list with the known heart-to-hearts, in four groups: open now, too little affinity, later in the story
+// (without faces) and finished (with the title).
 void TalkListEntryArray::Build() {
     BdatHeader* fp = sKizunaTalkBdatData;
     u16 charCount = (u16)CBdat::getMaxRow(fp);
     char* fmt12 = BdatTouchStringCell("MNU_update", "info", 0x12);
-    BdatTouchStringCell("MNU_update", "info", 0x13); // result unused in retail
+    BdatTouchStringCell("MNU_update", "info", 0x13); // result not used
 
     mCount = 0;
     u16 collect[0x100];
@@ -176,7 +169,7 @@ void TalkListEntryArray::Build() {
         collect[k] = 0;
     }
 
-    // Bubble-sort the assembled table ascending by sort order (mSortOrder).
+    // Lowest sort order first.
     for (u16 outer = 0; (s32)outer < (s32)(mCount - 1); outer++) {
         int swapped = 0;
         for (u16 inner = 0; (s32)inner < (s32)(mCount - 1 - outer); inner++) {
@@ -194,16 +187,12 @@ void TalkListEntryArray::Build() {
     }
 }
 
-// Entry accessor (retail talkEntryAt): null past the 256-entry table.
 TalkListEntry* TalkListEntryArray::GetEntry(int idx) {
     if (idx >= 0x100) return 0;
     return &mEntries[idx];
 }
 
-// Whether an icon/texture row exists for the given subtype, by asking the
-// owning layout's shared resource accessor for the "timg" resource (retail
-// findTalkIcon). v==0 queries the parent accessor directly; v!=0 re-resolves
-// the icon name through the shared character table first. 
+// Face picture of a character; 0 is the empty one.
 TPLPalette* TalkListEntryArray::FindIcon(u8 v) {
     if (v == 0) {
         TPLPalette* found = static_cast<TPLPalette*>(mParent->GetResource(
@@ -232,22 +221,20 @@ CKizunaTalkList::CKizunaTalkList(int)
 
 CKizunaTalkList::~CKizunaTalkList() {}
 
-// Initialise the Kizuna talk list (retail initTalkList): load the talk-list
-// file and the shared archive, then set up the scroll bar.
+// Loads the layout and its table.
 void CKizunaTalkList::initTalkList() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-    this->mFileHandle = CDeviceFile::readFile(handle, "menu/jp/KizunaTalkList.arc", this, 0, 0);
-    this->mBdatHandle = CDeviceFile::readCommonArchiveFile(KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_kzn.bin", this, 0, 0);
-    this->mScrollBar.loadLayoutArc();
-    this->mUnknown86 = 0;
+    mFileHandle = CDeviceFile::readFile(handle, "menu/jp/KizunaTalkList.arc", this, 0, 0);
+    mBdatHandle = CDeviceFile::readCommonArchiveFile(KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_kzn.bin", this, 0, 0);
+    mScrollBar.loadLayoutArc();
+    mUnknown86 = 0;
 }
 
-// Per-frame update while visible (retail updateTalkList): advance the state
-// machine, then refresh the layout and the embedded widgets.
+// Steps the state and the widgets.
 
 void CKizunaTalkList::updateTalkList() {
-    if (this->mState84 != 0) {
-        switch (this->mState85) {
+    if (mState84 != 0) {
+        switch (mState85) {
         case KIZUNA_TALK_STATE_OPEN_A:
             advanceTalkAnim24();
             break;
@@ -262,235 +249,222 @@ void CKizunaTalkList::updateTalkList() {
             break;
         }
 
-        this->mpLayout20->Animate(0);
-        this->mCursor.Update();
-        this->mScrollBar.UpdateDispatch();
+        mpLayout20->Animate(0);
+        mCursor.Update();
+        mScrollBar.UpdateDispatch();
     }
 }
 
-// Draw the talk list (retail drawTalkList): draw the layout, scroll bar and
-// cursor when the list is visible.
+// Draws the list with its scroll bar and cursor.
 void CKizunaTalkList::drawTalkList(nw4r::lyt::DrawInfo* pDrawInfo) {
-    if (this->mState84 != 0) {
-        drawLayout(this->mpLayout20, pDrawInfo, 0, 1);
-        this->mScrollBar.draw(pDrawInfo);
-        this->mCursor.DrawLayout(pDrawInfo);
+    if (mState84 != 0) {
+        drawLayout(mpLayout20, pDrawInfo, 0, 1);
+        mScrollBar.draw(pDrawInfo);
+        mCursor.DrawLayout(pDrawInfo);
     }
 }
 
-// Teardown (retail teardownTalkList): release the BDAT query state, file handles,
-// layout/accessor, cursor and scroll bar, and clear the shared-file pointer.
+// Unloads the files, the layout and the widgets.
 void CKizunaTalkList::teardownTalkList() {
     CBdat::clearEntry(2);
-    closeFileHandle(&this->mFileHandle);
-    closeFileHandle(&this->mBdatHandle);
-    this->mState84 = 0;
-    if (this->mpLayout20 != NULL) {
-        delete this->mpLayout20;
-        this->mpLayout20 = NULL;
+    closeFileHandle(&mFileHandle);
+    closeFileHandle(&mBdatHandle);
+    mState84 = 0;
+    if (mpLayout20 != NULL) {
+        delete mpLayout20;
+        mpLayout20 = NULL;
     }
-    releaseArcResourceAccessor(this->mAccessor);
-    this->mAccessor = NULL;
+    releaseArcResourceAccessor(mAccessor);
+    mAccessor = NULL;
 
-    this->mCursor.cleanup();
-    this->mScrollBar.Teardown();
-    this->mMemRegion.deleteRegion();
+    mCursor.cleanup();
+    mScrollBar.Teardown();
+    mMemRegion.deleteRegion();
     sKizunaTalkBdatData = NULL;
 }
 
-// Whether the talk-list has anything to show (retail hasVisibleTalks): returns
-// the unknown-0x86 state byte when the scroll bar is visible, else 0.
 bool CKizunaTalkList::hasVisibleTalks() {
-    if (this->mScrollBar.isVisible()) {
-        return this->mUnknown86;
+    if (mScrollBar.isVisible()) {
+        return mUnknown86;
     }
     return 0;
 }
 
-// Rebuild-pending flag (retail func_8027355C): the pending-rebuild byte at
-// +0x87, read as an int so external callers keep a plain cmpwi on the result.
-// Member alias: CKizunaTalkList::needsRebuild.
 int CKizunaTalkList::needsTalkRebuild() {
-    return this->mNeedsRebuild;
+    return mNeedsRebuild;
 }
 
-// Begin showing the talk list (retail showTalkList): when idle, mark state 1,
-// bind the entry-depart/entry animations and configure the scroll bar.
+// Starts the opening animation.
 void CKizunaTalkList::showTalkList() {
-    if (this->mState85 == KIZUNA_TALK_STATE_IDLE) {
-        this->mState85 = KIZUNA_TALK_STATE_OPEN_A;
-        this->mNeedsRebuild = 0;
+    if (mState85 == KIZUNA_TALK_STATE_IDLE) {
+        mState85 = KIZUNA_TALK_STATE_OPEN_A;
+        mNeedsRebuild = 0;
         bindScrollOutAnims();
         moveTalkCursor();
         nw4r::math::VEC3 vec;
         vec.x = 238.0f;
         vec.y = 118.0f;
         vec.z = 0.0f;
-        this->mScrollBar.InitRootPane(&vec);
-        this->mScrollBar.UpdateThumb(7, this->mEntryArray.mCount);
-        this->mScrollBar.requestScrollIn();
+        mScrollBar.InitRootPane(&vec);
+        mScrollBar.UpdateThumb(7, mEntryArray.mCount);
+        mScrollBar.requestScrollIn();
     }
 }
 
-// Advance from display to dismissal (retail hideTalkList): when the list is
-// shown (state 3), step to 4 and make the cursor leave the list.
+// Starts the closing animation.
 void CKizunaTalkList::hideTalkList() {
-    if (this->mState85 == KIZUNA_TALK_STATE_SHOWN) {
-        this->mState85 = KIZUNA_TALK_STATE_CLOSE_A;
-        this->mNeedsRebuild = 0;
+    if (mState85 == KIZUNA_TALK_STATE_SHOWN) {
+        mState85 = KIZUNA_TALK_STATE_CLOSE_A;
+        mNeedsRebuild = 0;
         bindScrollInAnims();
-        this->mCursor.SetVisible(0);
-        this->mScrollBar.requestScrollOut();
+        mCursor.SetVisible(0);
+        mScrollBar.requestScrollOut();
         playUISound(6);
     }
 }
 
 void CKizunaTalkList::scrollTalkListUp() {
     // Scroll up one position through the talk entries.
-    u8 count = this->mEntryArray.mCount;
-    this->mUnknown88--;
-    if (this->mUnknown88 < 0) {
-        this->mUnknown88 = 0;
-        this->mUnknown8A--;
-        if (this->mUnknown8A < 0) {
+    u8 count = mEntryArray.mCount;
+    mUnknown88--;
+    if (mUnknown88 < 0) {
+        mUnknown88 = 0;
+        mUnknown8A--;
+        if (mUnknown8A < 0) {
             if (count >= 7) {
-                this->mUnknown88 = 6;
-                this->mUnknown8A = (s16)(count - 7);
+                mUnknown88 = 6;
+                mUnknown8A = (s16)(count - 7);
             } else {
                 u8 n = count - 1;
-                this->mUnknown88 = (s8)n;
-                this->mUnknown8A = 0;
+                mUnknown88 = (s8)n;
+                mUnknown8A = 0;
                 if ((s8)n < 0)
-                    this->mUnknown88 = 0;
+                    mUnknown88 = 0;
             }
         }
     }
     renderTalkRows();
     moveTalkCursor();
-    this->mScrollBar.PlaceThumb((u16)this->mUnknown8A);
+    mScrollBar.PlaceThumb((u16)mUnknown8A);
     playUISound(1);
 }
 
 void CKizunaTalkList::scrollTalkListDown() {
     // Scroll down one position through the talk entries.
-    u8 count = this->mEntryArray.mCount;
+    u8 count = mEntryArray.mCount;
     if (count >= 7) {
-        this->mUnknown88 = this->mUnknown88 + 1;
-        if (this->mUnknown88 >= 7) {
-            this->mUnknown88 = 6;
+        mUnknown88 = mUnknown88 + 1;
+        if (mUnknown88 >= 7) {
+            mUnknown88 = 6;
             int limit = count - 7;
-            this->mUnknown8A = this->mUnknown8A + 1;
-            if (this->mUnknown8A > limit) {
-                this->mUnknown88 = 0;
-                this->mUnknown8A = 0;
+            mUnknown8A = mUnknown8A + 1;
+            if (mUnknown8A > limit) {
+                mUnknown88 = 0;
+                mUnknown8A = 0;
             }
         }
     } else {
-        this->mUnknown88 = this->mUnknown88 + 1;
-        if (this->mUnknown88 >= count) {
-            this->mUnknown88 = 0;
-            this->mUnknown8A = 0;
+        mUnknown88 = mUnknown88 + 1;
+        if (mUnknown88 >= count) {
+            mUnknown88 = 0;
+            mUnknown8A = 0;
         }
     }
     renderTalkRows();
     moveTalkCursor();
-    this->mScrollBar.PlaceThumb((u16)this->mUnknown8A);
+    mScrollBar.PlaceThumb((u16)mUnknown8A);
     playUISound(1);
 }
 
 void CKizunaTalkList::pageTalkListUp() {
     // Scroll up by a page of seven entries.
-    u8 count = this->mEntryArray.mCount;
+    u8 count = mEntryArray.mCount;
     if (count >= 7) {
-        s16 pos = this->mUnknown8A - 7;
-        this->mUnknown8A = pos;
+        s16 pos = mUnknown8A - 7;
+        mUnknown8A = pos;
         if (pos < 0) {
-            this->mUnknown88 = (s8)(pos + 6);
-            this->mUnknown8A = 0;
-            if (this->mUnknown88 < 0)
-                this->mUnknown88 = 0;
+            mUnknown88 = (s8)(pos + 6);
+            mUnknown8A = 0;
+            if (mUnknown88 < 0)
+                mUnknown88 = 0;
         }
     } else {
-        this->mUnknown88 = 0;
-        this->mUnknown8A = 0;
+        mUnknown88 = 0;
+        mUnknown8A = 0;
     }
     renderTalkRows();
     moveTalkCursor();
-    this->mScrollBar.PlaceThumb((u16)this->mUnknown8A);
+    mScrollBar.PlaceThumb((u16)mUnknown8A);
     playUISound(1);
 }
 
 void CKizunaTalkList::pageTalkListDown() {
     // Scroll down by a page of seven entries, clamping to the list end.
-    u8 count = this->mEntryArray.mCount;
+    u8 count = mEntryArray.mCount;
     if (count >= 7) {
-        this->mUnknown8A = this->mUnknown8A + 7;
+        mUnknown8A = mUnknown8A + 7;
         int limit = count - 7;
-        if (this->mUnknown8A > limit) {
-            this->mUnknown88 = this->mUnknown8A - limit;
-            this->mUnknown8A = limit;
-            if (this->mUnknown88 >= 7)
-                this->mUnknown88 = 6;
+        if (mUnknown8A > limit) {
+            mUnknown88 = mUnknown8A - limit;
+            mUnknown8A = limit;
+            if (mUnknown88 >= 7)
+                mUnknown88 = 6;
         }
     } else {
-        this->mUnknown88 = count - 1;
-        this->mUnknown8A = 0;
-        if (this->mUnknown88 < 0)
-            this->mUnknown88 = 0;
+        mUnknown88 = count - 1;
+        mUnknown8A = 0;
+        if (mUnknown88 < 0)
+            mUnknown88 = 0;
     }
     renderTalkRows();
     moveTalkCursor();
-    this->mScrollBar.PlaceThumb((u16)this->mUnknown8A);
+    mScrollBar.PlaceThumb((u16)mUnknown8A);
     playUISound(1);
 }
 
 void CKizunaTalkList::advanceTalkAnim24() {
-    // Advance the entry-show animation; when it completes, step the state
-    // machine forward (retail advanceTalkAnim24).
-    if (advanceAnimTransform(this->mpAnim24, 1.0f) != 0) {
-        this->mState85 = KIZUNA_TALK_STATE_OPEN_B;
+    // Once the list has faded in, starts its second animation.
+    if (advanceAnimTransform(mpAnim24, 1.0f) != 0) {
+        mState85 = KIZUNA_TALK_STATE_OPEN_B;
         bindScrollInAnims();
     }
 }
 
 void CKizunaTalkList::advanceTalkAnim28() {
-    if (advanceAnimTransform(this->mpAnim28, 1.0f) != 0) {
-        this->mState85 = KIZUNA_TALK_STATE_SHOWN;
+    if (advanceAnimTransform(mpAnim28, 1.0f) != 0) {
+        mState85 = KIZUNA_TALK_STATE_SHOWN;
         moveTalkCursor();
-        this->mNeedsRebuild = 1;
+        mNeedsRebuild = 1;
     }
 }
 
 void CKizunaTalkList::rewindTalkAnim28() {
-    if (AnimRewindFrame(this->mpAnim28, 1.0f) != 0) {
-        this->mState85 = KIZUNA_TALK_STATE_CLOSE_B;
+    if (AnimRewindFrame(mpAnim28, 1.0f) != 0) {
+        mState85 = KIZUNA_TALK_STATE_CLOSE_B;
         bindScrollOutAnims();
     }
 }
 
 void CKizunaTalkList::rewindTalkAnim24() {
-    if (AnimRewindFrame(this->mpAnim24, 1.0f) != 0) {
-        this->mState85 = KIZUNA_TALK_STATE_IDLE;
-        this->mNeedsRebuild = 1;
+    if (AnimRewindFrame(mpAnim24, 1.0f) != 0) {
+        mState85 = KIZUNA_TALK_STATE_IDLE;
+        mNeedsRebuild = 1;
     }
 }
 
-// Bind the scroll-out animations for the talk list (retail bindScrollOutAnims).
+// Sets the first of the two opening animations.
 void CKizunaTalkList::bindScrollOutAnims() {
-    this->mpLayout20->SetAnimationEnable(this->mpAnim28, 0);
-    this->mpLayout20->SetAnimationEnable(this->mpAnim24, 1);
+    mpLayout20->SetAnimationEnable(mpAnim28, 0);
+    mpLayout20->SetAnimationEnable(mpAnim24, 1);
 }
 
-// Bind the scroll-in animations for the talk list (retail bindScrollInAnims).
+// Sets the second of the two opening animations.
 void CKizunaTalkList::bindScrollInAnims() {
-    this->mpLayout20->SetAnimationEnable(this->mpAnim24, 0);
-    this->mpLayout20->SetAnimationEnable(this->mpAnim28, 1);
+    mpLayout20->SetAnimationEnable(mpAnim24, 0);
+    mpLayout20->SetAnimationEnable(mpAnim28, 1);
 }
 
-// Rebuild/render the visible list. For each of the (up to) 7 visible rows it
-// pulls the entry, binds the pane names (built with sprintf row suffixes),
-// resolves the affinity-level animation string and the row highlight colour,
-// and drives the pane visibility flag (retail renderTalkRows).
+// Shows seven rows: title, map, the two faces, the affinity and the colour for the kind of the entry.
 void CKizunaTalkList::renderTalkRows() {
     char buf[0x20];
     for (u32 i = 0; i < 7; i++) {
@@ -499,40 +473,40 @@ void CKizunaTalkList::renderTalkRows() {
 
         // Row number ("00/01") style panes x3, each with an optional highlight.
         sprintf(buf, "pic_pcbs%02d_00", dispIdx);
-        nw4r::lyt::Pane* pane = this->mpLayout20->GetRootPane()->FindPaneByName(buf, true);
+        nw4r::lyt::Pane* pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
         if (pane) {
-            pane->SetVisible((u8)i + this->mUnknown8A < this->mEntryArray.mCount);
+            pane->SetVisible((u8)i + mUnknown8A < mEntryArray.mCount);
         }
 
         sprintf(buf, "pic_pcbs%02d_01", dispIdx);
-        pane = this->mpLayout20->GetRootPane()->FindPaneByName(buf, true);
+        pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
         if (pane) {
-            pane->SetVisible((u8)i + this->mUnknown8A < this->mEntryArray.mCount);
+            pane->SetVisible((u8)i + mUnknown8A < mEntryArray.mCount);
         }
 
         sprintf(buf, "pic_chbx%02d", dispIdx);
-        pane = this->mpLayout20->GetRootPane()->FindPaneByName(buf, true);
+        pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
         if (pane) {
-            pane->SetVisible((u8)i + this->mUnknown8A < this->mEntryArray.mCount);
+            pane->SetVisible((u8)i + mUnknown8A < mEntryArray.mCount);
         }
 
         // Title / description text.
         sprintf(buf, "txt_tit%02d", dispIdx);
-        LayoutSetTextBoxFmtValue(this->mpLayout20, buf, entry->mTitleText, 0u);
+        LayoutSetTextBoxFmtValue(mpLayout20, buf, entry->mTitleText, 0u);
         sprintf(buf, "txt_exp%02d", dispIdx);
-        LayoutSetTextBoxFmtValue(this->mpLayout20, buf, entry->mCondText, 0u);
+        LayoutSetTextBoxFmtValue(mpLayout20, buf, entry->mCondText, 0u);
 
         if (entry->mEntryType != -1) {
             sprintf(buf, "pic_pc%02d_00", dispIdx);
-            PaneSetTexPaletteByName(this->mpLayout20, buf, entry->mIcon1);
+            PaneSetTexPaletteByName(mpLayout20, buf, entry->mIcon1);
             sprintf(buf, "pic_pc%02d_01", dispIdx);
-            PaneSetTexPaletteByName(this->mpLayout20, buf, entry->mIcon2);
+            PaneSetTexPaletteByName(mpLayout20, buf, entry->mIcon2);
         }
 
         sprintf(buf, "pic_kizicon%02d", dispIdx);
-        pane = this->mpLayout20->GetRootPane()->FindPaneByName(buf, true);
+        pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
         if (pane) {
-            pane->SetVisible((u8)i + this->mUnknown8A < this->mEntryArray.mCount);
+            pane->SetVisible((u8)i + mUnknown8A < mEntryArray.mCount);
         }
 
         // Affinity icon for the entry's required affinity value.
@@ -540,27 +514,27 @@ void CKizunaTalkList::renderTalkRows() {
         switch (entry->mAffinityValue) {
         case INT_MIN ... -1:
             icon = static_cast<TPLPalette*>(
-                mAccessor->GetResource('timg', "mf40_kiz_pcicon_f00.tpl", 0));
+                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_f00.tpl", 0));
             break;
         case 0 ... 999:
             icon = static_cast<TPLPalette*>(
-                mAccessor->GetResource('timg', "mf40_kiz_pcicon_e00.tpl", 0));
+                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_e00.tpl", 0));
             break;
         case 1000 ... 1999:
             icon = static_cast<TPLPalette*>(
-                mAccessor->GetResource('timg', "mf40_kiz_pcicon_d00.tpl", 0));
+                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_d00.tpl", 0));
             break;
         case 2000 ... 2999:
             icon = static_cast<TPLPalette*>(
-                mAccessor->GetResource('timg', "mf40_kiz_pcicon_c00.tpl", 0));
+                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_c00.tpl", 0));
             break;
         case 3000 ... 4999:
             icon = static_cast<TPLPalette*>(
-                mAccessor->GetResource('timg', "mf40_kiz_pcicon_b00.tpl", 0));
+                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_b00.tpl", 0));
             break;
         case 5000 ... INT_MAX:
             icon = static_cast<TPLPalette*>(
-                mAccessor->GetResource('timg', "mf40_kiz_pcicon_a00.tpl", 0));
+                mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf40_kiz_pcicon_a00.tpl", 0));
             break;
         }
         if (icon != nullptr) {
@@ -613,103 +587,88 @@ void CKizunaTalkList::renderTalkRows() {
     }
 }
 
-// Rebuild/render the cursor row highlight (retail moveTalkCursor): resolve the
-// two layout panes named after the current row, build the cursor target
-// position from them and hand it to the cursor via its vtable slot 4.
+// Puts the cursor on the current row.
 void CKizunaTalkList::moveTalkCursor() {
     u32 _pad;
     char name[0x28];
-    sprintf(name, "txt_tit%02d", (int)this->mUnknown88 + 1);
-    this->mCursor.SetVisible(1);
+    sprintf(name, "txt_tit%02d", (int)mUnknown88 + 1);
+    mCursor.SetVisible(1);
 
-    // Layout object re-read for every access so nothing extra gets
-    // enregistered across the virtual calls.
     nw4r::lyt::Pane* paneA =
-        this->mpLayout20->GetRootPane()->FindPaneByName(name, true);
+        mpLayout20->GetRootPane()->FindPaneByName(name, true);
     nw4r::lyt::Pane* paneB =
-        this->mpLayout20->GetRootPane()->FindPaneByName("nul_proportion", true);
+        mpLayout20->GetRootPane()->FindPaneByName("nul_proportion", true);
 
-    nw4r::math::VEC3 pos = ScalePaneWorldPos(paneA, paneB, this->mpLayout20->GetRootPane());
+    nw4r::math::VEC3 pos = ScalePaneWorldPos(paneA, paneB, mpLayout20->GetRootPane());
 
-    this->mCursor.setRootPaneTranslate(&pos);
+    mCursor.setRootPaneTranslate(&pos);
 }
 
-// Rebuild the visible talk list (retail rebuildTalkList): requires both the
-// shared BDAT data and the layout accessor. Builds a fresh local table via
-// a temporary table, assigns it over the member array, then rebuilds/sorts.
+// Builds the list again, once the layout and the table are loaded.
 void CKizunaTalkList::rebuildTalkList() {
-    if (this->mAccessor == NULL || sKizunaTalkBdatData == NULL)
+    if (mAccessor == NULL || sKizunaTalkBdatData == NULL)
         return;
 
-    this->mEntryArray = TalkListEntryArray(this->mAccessor);
-    this->mEntryArray.Build();
-    this->mUnknown86 = 1;
-    this->mState84 = 1;
+    mEntryArray = TalkListEntryArray(mAccessor);
+    mEntryArray.Build();
+    mUnknown86 = 1;
+    mState84 = 1;
     renderTalkRows();
 }
 
-// ---------------------------------------------------------------------------
-// Handle a file-load completion event (retail OnFileEvent__15CKizunaTalkListFP10CEventFile).
-// The event's file handle matches either the talk-list layout archive
-// (mFileHandle) or the shared archive (mBdatHandle). On the layout archive we
-// tear down/rebuild the whole scene: region, ArcResource accessor, layout,
-// animation transforms, font pane, and the embedded cursor. Returns 1 on the
-// matching archive, 0 otherwise.
+// Two files: the archive builds the layout, the table fills the list.
 bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
-    if (this->mFileHandle == pEventFile->mFileHandle) {
+    if (mFileHandle == pEventFile->mFileHandle) {
         u32 handle = mtl::MemManager::getHandleMEM2();
 
         // Create the region backing the base memory area, then scope a guard
         // object so the region is torn down on exit.
-        this->mMemRegion.createRegion((int)handle, 0x10000, "CKizunaTalkList", 0);
-        CLayoutRegionScope regionScope(&this->mMemRegion);
+        mMemRegion.createRegion((int)handle, 0x10000, "CKizunaTalkList", 0);
+        CLayoutRegionScope regionScope(&mMemRegion);
 
-        CFileHandle* fh = this->mFileHandle;
+        CFileHandle* fh = mFileHandle;
         void* fileData = fh->getData();
         mtl::MemManager::setMemInitFlag(false);
 
         // Attach the layout archive to a fresh ArcResource accessor.
-        this->mAccessor = CLibLayout::createArcResourceAccessor();
-        this->mAccessor->Attach(fileData, "arc");
+        mAccessor = CLibLayout::createArcResourceAccessor();
+        mAccessor->Attach(fileData, "arc");
 
         // Create the layout and its two animation transforms.
-        buildLayout(&this->mpLayout20, this->mAccessor, "mf31_kiztalk00.brlyt");
-        bindLayoutAnimTransform(this->mpLayout20, &this->mpAnim24, this->mAccessor, "mf31_kiztalk00_in.brlan");
-        bindLayoutAnimTransform(this->mpLayout20, &this->mpAnim28, this->mAccessor, "mf31_kiztalk00_info_in.brlan");
+        buildLayout(&mpLayout20, mAccessor, "mf31_kiztalk00.brlyt");
+        bindLayoutAnimTransform(mpLayout20, &mpAnim24, mAccessor, "mf31_kiztalk00_in.brlan");
+        bindLayoutAnimTransform(mpLayout20, &mpAnim28, mAccessor, "mf31_kiztalk00_info_in.brlan");
 
         // Bind the font pane onto the layout.
-        nw4r::lyt::Pane* rootPane = this->mpLayout20->GetRootPane();
+        nw4r::lyt::Pane* rootPane = mpLayout20->GetRootPane();
         nw4r::ut::Font* font = CDeviceFont::getFontInfo(1)->getFont();
         ApplyFontToTxtPanes(rootPane, font);
 
         bindScrollOutAnims();
 
-        this->mpLayout20->Animate(0);
+        mpLayout20->Animate(0);
 
         mCursor = CCur18(CUICfManager::getArcResourceAccessor());
         mCursor.initLayout();
 
         rebuildTalkList();
 
-        this->mFileHandle = NULL;
-        this->mMemRegion.validateHeap();
+        mFileHandle = NULL;
+        mMemRegion.validateHeap();
         return 1;
     }
 
-    if (this->mBdatHandle == pEventFile->mFileHandle) {
+    if (mBdatHandle == pEventFile->mFileHandle) {
         // Shared-archive hit: release the previously buffered shared file data.
-        CFileHandle* fh2 = this->mBdatHandle;
+        CFileHandle* fh2 = mBdatHandle;
         void* data2 = fh2->getData();
         CBdat::setBdatEntry(2, data2);
         sKizunaTalkBdatData = CBdat::getInstance()->getFP("JNL_kizunalist");
         rebuildTalkList();
-        this->mBdatHandle = NULL;
+        mBdatHandle = NULL;
         return 1;
     }
 
     return 0;
 }
-
-
-
 

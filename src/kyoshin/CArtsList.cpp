@@ -194,7 +194,7 @@ void CArtsPcSelect::refreshDisplay() {
                                         id) &
                           0xFFFF);
         TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc
-                        ->GetResource(0x74696D67u, tex, 0));
+                        ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tex, 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mpLayout,
                           "pic_face00", res);
@@ -212,7 +212,7 @@ void CArtsPcSelect::refreshDisplay() {
             MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon",
                                         id) &
                           0xFFFF);
-        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67u, tex, 0));
+        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tex, 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mpLayout,
                           "pic_face01", res);
@@ -230,7 +230,7 @@ void CArtsPcSelect::refreshDisplay() {
             MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "tag_icon",
                                         id) &
                           0xFFFF);
-        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(0x74696D67u, tex, 0));
+        TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, tex, 0));
         if (res != 0) {
             PaneSetTexPaletteByName(mpLayout,
                           "pic_face02", res);
@@ -399,7 +399,7 @@ void CArtsSlots::syncSlots(u8 charId) {
         palette = palette ? 0 : 1;
         u16 icon = BdatGetU16ByTableKey("pc_arts", "icon", set->getArtsSlotRC(palette, i));
         if (icon != 0) {
-            TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource('timg', MakeTplNameSysFile(icon), 0));
+            TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(icon), 0));
             if (res != NULL) {
                 PaneSetTexPaletteByName(mpLayout, names[i], res);
                 mpLayout->GetRootPane()->FindPaneByName(panes[i], 1)->SetVisible(true);
@@ -413,7 +413,7 @@ void CArtsSlots::syncSlots(u8 charId) {
         }
         u16 base = BdatGetU16ByTableKey("pc_arts", "icon_base", set->getArtsSlotRC(palette, i));
         if (base != 0) {
-            TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource('timg', MakeTplNameSysFile(base), 0));
+            TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(base), 0));
             if (res != NULL) {
                 PaneSetTexPaletteByName(mpLayout, panes[i], res);
             }
@@ -469,14 +469,14 @@ void CArtsSlots::syncSlots(u8 charId) {
     if (talent != 0) {
         u16 base = BdatGetU16ByTableKey("pc_arts", "icon_base", talent);
         if (base != 0) {
-            TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource('timg', MakeTplNameSysFile(base), 0));
+            TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(base), 0));
             if (res != NULL) {
                 PaneSetTexPaletteByName(mpLayout, "pic_arts00", res);
             }
         }
         u16 icon = BdatGetU16ByTableKey("pc_arts", "icon", talent);
         if (icon != 0) {
-            TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource('timg', MakeTplNameSysFile(icon), 0));
+            TPLPalette* res = static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(icon), 0));
             if (res != NULL) {
                 PaneSetTexPaletteByName(mpLayout, "pic_icon00", res);
             }
@@ -1296,13 +1296,13 @@ void CArtsTable::renderRows() {
         CArtsTableRow* row = &mRows[mTopRow + i];
 
         TPLPalette* icon = static_cast<TPLPalette*>(
-            mArcResAcc->GetResource('timg', MakeTplNameSysFile(row->mIcon), 0));
+            mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(row->mIcon), 0));
         if (icon != NULL) {
             sprintf(name, "pic_icon%02d", no);
             PaneSetTexPaletteByName(mpLayout, name, icon);
         }
         TPLPalette* art = static_cast<TPLPalette*>(
-            mArcResAcc->GetResource('timg', MakeTplNameSysFile(row->mIconBase), 0));
+            mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(row->mIconBase), 0));
         if (art != NULL) {
             sprintf(name, "pic_arts%02d", no);
             PaneSetTexPaletteByName(mpLayout, name, art);

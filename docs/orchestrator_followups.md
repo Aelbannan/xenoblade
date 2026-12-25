@@ -8393,3 +8393,10 @@ Open:
 - CPcEffect07: nine functions named after what they do (guesses).
 - Bugs of retail itself that stay, each with a comment: addBaseMaxHp compares the amount with itself, pushMove writes one entry behind mMoves, countWaitingOf(0) never ends (no caller passes 0).
 - Lead: many old compiler notes in the menu files and CTagProcessor are probably out of date as well.
+
+## Batch 117 (2026-12-25, lane w2): comments of the menu, item and window files
+
+- Comments in 138 files describe the code instead of the matching work. The one "... changes the code" that is left was measured on Wii/1.3.
+- 25 structs that nothing used are dropped from CItemBoxGrid, CMenuShopBuy, CMenuCollepedia and CMenuGetItemMulti.hpp. Six declarations stand at first use.
+- 1467 needless this-> are gone and the texture resource type is written with its name in 460 places.
+- Doubt: isEIBSelectBlocked returns 0 when blocked, its name looks reversed.

@@ -1,10 +1,8 @@
-// Auto-scaffolded catalog TU for kyoshin/menu/CMenuTutorialList
-// Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/menu/CMenuTutorialList.hpp"
 #include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
-#include "kyoshin/CTutorial.hpp"       // playUISound (retail playUISound__FUl)
-#include "kyoshin/code_80135FDC.hpp"   // BdatTouchStringCell string-format helper
+#include "kyoshin/CTutorial.hpp"
+#include "kyoshin/code_80135FDC.hpp"
 #include "kyoshin/CTaskGame.hpp"       // CTaskGame::getInstance / isFlag01Set
 #include "kyoshin/cf/CfGameManager.hpp" // cf::CfGameManager::getCurrentPad
 #include "monolib/core/CPadManager.hpp" // CPad::mPressedButtonFlags
@@ -21,40 +19,20 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CBgTexApi.hpp"
 
-// Game-state flags word (bit 21 = menu blocked; shared with CMenuTutorial).
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 CMenuTutorialList* CMenuTutorialList::sInstance;
 
-// Retail-unmangled callee names (US retail strips the mangling for these
-// widget helpers) -- C linkage so calls bind the literal retail symbol.
-// Return types are int (not u8) so callers compare with cmpwi directly.
-
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-// CfGameManager controller-type query: retail loads r3=-1 into the symbol (the
-// no-arg member wrapper drops it), so call through the C name directly.
-// UI sound playback (id + param).
-
-// Save/skip system busy queries.
-
-/* Constructor: IUICf base (flags 0x54/0x55) is built by its own ctor; the
- * widget sub-objects are constructed in declaration order, then the
- * timer/flag/choice fields are set. Kept out of line so the factory calls it. */
 CMenuTutorialList::CMenuTutorialList(CScn* scene, u16 choice)
     : mScene(scene), mBgTex(0), mTitleAHelp((char*)0, 0), mTutorialList(0), mTutorial(0, 0),
       mTimer(0.0f), mFlag(CMenuTutorialList::TUTORIAL_LIST_PHASE_OPEN_LIST), mChoice(choice) {}
 
-/* Destructor: members (CTutorial, the TutorialList storage, CTitleAHelp,
- * CBgTex) and the IUICf base are torn down by the compiler. */
 CMenuTutorialList::~CMenuTutorialList() {}
 
 void CMenuTutorialList::Init() {
     cf::CfGameManager::setPresentationFlag(1);
     pushMenuDepth();
 
-    // Re-initialise the embedded widgets: assignment from a temporary (the
-    // implicit operator= copies member by member, then the temporary is
-    // destroyed).
     mBgTex = CBgTex(0);
     mBgTex.load();
 
@@ -65,8 +43,6 @@ void CMenuTutorialList::Init() {
     mTutorialList = CTutorialList(mChoice);
     mTutorialList.load();
 
-    // Register this screen's IScnRender subobject as a render callback on the
-    // owning scene.
     mScene->addRenderCB(this, 0xd, 0);
 }
 
@@ -91,8 +67,6 @@ void CMenuTutorialList::Term() {
 void CMenuTutorialList::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
-    // Close request: the menu's close button (classic: bit 23, wii: bit 10)
-    // plays the close sound and flags the closing state at 0x54.
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 close;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -110,7 +84,6 @@ void CMenuTutorialList::Move() {
         mRemoveRequest = 1;
     }
 
-    // Phase state machine (jumptable dispatch on the phase byte).
     switch (mFlag) {
     case TUTORIAL_LIST_PHASE_OPEN_LIST:
         PhaseOpenList();
@@ -157,9 +130,6 @@ void CMenuTutorialList::cbRenderBefore(CScn*) {
     mTitleAHelp.drawHelp(&drawInfo);
 }
 
-/* Factory: lazily allocate + construct the single tutorial-list menu instance
- * and register it as a child of `parent`. Returns the stored instance (or 0 if
- * it already exists). */
 CMenuTutorialList* CMenuTutorialList::create(CProcess* parent, CScn* scene, u16 choice) {
     if (sInstance != nullptr) {
         return nullptr;
@@ -199,10 +169,7 @@ void CMenuTutorialList::PhaseAdvance() {
     }
 }
 
-// Phase 2 (list browsing): ramp the idle timer, read the pad (classic or Wii
-// bit layout), then dispatch the first pressed action: open the highlighted
-// tutorial, back out / close, page and cursor movement, or the sort-menu
-// toggle (followed by the help-bar refresh).
+// Input while the list is open.
 void CMenuTutorialList::PhaseConfirm() {
     mTimer += 1.0f;
     if (mTimer > 10.0f) {
@@ -267,8 +234,6 @@ void CMenuTutorialList::PhaseConfirm() {
     mTitleAHelp.layoutHelpRow(state);
 }
 
-// Close: same idle+ready guard as PhaseAdvance, but marks the closing state
-// byte at 0x54 instead of advancing the phase byte.
 void CMenuTutorialList::PhaseClose() {
     if (mTitleAHelp.isIdle() != 0) {
         if (mTutorialList.isIdle() != 0) {

@@ -1,5 +1,4 @@
-// Decomp of kyoshin/menu/CMenuShopBuy.
-// Shop buy menu screen process (CProcess-header + IScnRender MI layout).
+// The buy screen of a shop.
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
@@ -19,13 +18,6 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/menu/CMenuTutorial.hpp"
 
-
-/*
- * Constructor. The IUICf base (CTTask + mRemoveRequest/mCloseRequest) and the IScnRender
- * sub-object are constructed by the compiler; the members are initialised in
- * declaration order, then the item box line is built in place (raw storage),
- * then the scalar tail (state 0 + float init).
- */
 CMenuShopBuy::CMenuShopBuy(CScn* scene, u32 arg)
     : mScene(scene), mPageId(arg), mBgTex(0), mTitleAHelp(0, 0),
       mItemBoxLine(0, 0) {
@@ -33,21 +25,12 @@ CMenuShopBuy::CMenuShopBuy(CScn* scene, u32 arg)
     mFloat6FC = 0.0f;
 }
 
-/*
- * Destructor: tears down the item box line (raw storage, so it is not a
- * member). The CBgTex / CTitleAHelp members and the IUICf / IScnRender bases
- * are destroyed by the compiler after this body.
- */
 CMenuShopBuy::~CMenuShopBuy() {
 }
 
 void CMenuShopBuy::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
-    // Build a temporary CBgTex (retail unmangled ctor) and copy its data
-    // fields into the member, then destroy the temp (CMenuMapSelect pattern).
-    // All member/temp addresses stay inline so MWCC recomputes the addi per
-    // use (retail keeps only r31=this and r30 scratch - no cached pointers).
     mBgTex = CBgTex(0);
 
     mBgTex.load();
@@ -58,8 +41,6 @@ void CMenuShopBuy::Init() {
 
     mItemBoxLine = CItemBoxLine((u16)mPageId, CItemBoxLine::ITEM_LINE_SHOP);
 
-    // Reset the real member and register the render callback (same
-    // `if (this)` IScnRender idiom as Term).
     mItemBoxLine.ResetTabBytes();
     mItemBoxLine.PushTabByte(2);
     mItemBoxLine.PushTabByte(4);
@@ -73,13 +54,9 @@ void CMenuShopBuy::Init() {
     mScene->addRenderCB(this, 0xd, 0);
 }
 
-// Tear down the shop buy menu: detach the render callback, release the
-// background/title widgets and the item box line, clear the singleton, and
-// hand control back to the game manager.
 void CMenuShopBuy::Term() {
     CDeviceVI::waitForDrawDone();
 
-    // The `if (this)` is the MWCC idiom that splits mr r4,r31 / beq / addi r4,+0x58.
     mScene->removeRenderCB(this);
 
     mBgTex.release();
@@ -91,8 +68,6 @@ void CMenuShopBuy::Term() {
 }
 
 void CMenuShopBuy::Move() {
-    // Single short-circuit OR so MWCC emits: func test -> bne exit;
-    // bit test -> beq continue / b exit (CSystemWindow::Move shape).
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;
@@ -133,10 +108,6 @@ void CMenuShopBuy::cbRenderBefore(CScn*) {
     mTitleAHelp.drawHelp(&drawInfo);
 }
 
-// Shop-buy menu factory: if no instance exists yet, allocate 0x700 bytes from
-// the work heap, construct the CMenuShopBuy, publish it to the singleton flag
-// and register it as a CProcess child of `parent`. Returns the singleton (or 0
-// when one already exists).
 CMenuShopBuy* CMenuShopBuy::create(CProcess* parent, CScn* scene, u32 arg) {
     if (sInstance != nullptr)
         return 0;
@@ -150,9 +121,6 @@ CMenuShopBuy* CMenuShopBuy::create(CProcess* parent, CScn* scene, u32 arg) {
 // (CMenuShopBuy::sInstance != 0)
 bool CMenuShopBuy::isCreated() { return sInstance != nullptr; }
 
-// Phase 0 -> 1 (open): once the background, title bar and item box line are
-// all ready, run the open sequence (title bar + item box line) and play the
-// open sound, then advance the phase byte at 0x6F8.
 void CMenuShopBuy::ShopBuy_OpenPhase() {
     if (mBgTex.isLoaded() != 0) {
         if (mTitleAHelp.isInitialized() != 0) {
@@ -188,9 +156,6 @@ void CMenuShopBuy::ShopBuy_HandleInput() {
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        // Pointer input enabled: turbo flags move the cursor, pressed flags
-        // run the confirm/cancel flow. The item-box pointer is recomputed per
-        // call (addi r3,r31,0xbc) exactly like retail - no cached local.
         mItemBoxLine.ShowPartyCursor(0);
         if ((pad->mTurboPressButtonFlags & 0x02000000) &&
             mItemBoxLine.IsBusy() == 0 &&
@@ -265,8 +230,6 @@ void CMenuShopBuy::ShopBuy_HandleInput() {
     mTitleAHelp.layoutHelpRow(mItemBoxLine.ResolveFocusId());
 }
 
-// Close: same idle+ready guard as ShopBuy_AdvancePhase, but marks the closing state
-// byte at 0x54 instead of advancing the phase byte.
 void CMenuShopBuy::ShopBuy_MarkClosing() {
     if (mTitleAHelp.isIdle() != 0) {
         if (mItemBoxLine.IsIdle() != 0) {
@@ -275,7 +238,5 @@ void CMenuShopBuy::ShopBuy_MarkClosing() {
     }
 }
 
-// name-guess: 0x806642F8 is the only 8-byte .sbss slot between
-// sInstance__13CMenuShopSell (0x806642F0) and the 0x80664300 area, so this is
-// CMenuShopBuy's static instance pointer, mirrored from CMenuShopSell.
+// name-guess
 CMenuShopBuy* CMenuShopBuy::sInstance;

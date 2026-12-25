@@ -1,7 +1,6 @@
 #include "kyoshin/menu/CMenuPause.hpp"
 #include "kyoshin/menu/MenuSnd.hpp"
 
-
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/core/CPadManager.hpp"
@@ -21,13 +20,6 @@
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/CUICfManager.hpp"
-
-
-// ---- Declarations private to this unit ----
-
-// quitScene is declared as a non-static member in CfGameManager.hpp;
-// the call needs that declaration fixed first. The other imports that used
-// to sit here were unused; the live calls use their real headers.
 
 CMenuPause::~CMenuPause() {}
 
@@ -62,10 +54,7 @@ void CMenuPause::Init() {
     char* help0 = BdatTouchStringCell("MNU_kyeassign", "help", 0x6b);
     LayoutSetTextBoxFmtValue(mLayout, "txt_sysmes00", help0, 0);
 
-    // ---- Cursor texture palette variants (classic vs remote pad). ----
-    // Each: pick a message name by pad type, load the "timg" texture
-    // resource, bind it (PaneSetTexPaletteByName) and set the pane size from the
-    // texture's 2D dimension header (u16 w/h converted via the 2^52 trick).
+    // Button pictures of the controller in use.
     {
         u16 msg = BdatGetU16ByTableKey(
             "MNU_kyeassign",
@@ -117,12 +106,10 @@ void CMenuPause::Init() {
 
     mField74 = 0;
 
-    // Register as a scene render callback; IScnRender subobject lives at +0x5c.
     mScene->addRenderCB(this, 0x12, 0);
 
     mMemRegion.validateHeap();
 }
-
 
 void CMenuPause::Term() {
     CDeviceVI::waitForDrawDone();
@@ -226,7 +213,6 @@ void CMenuPause::handleExitInput() {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 first;
     u32 second;
-    // Call the raw mangled import so the -1 channel argument reaches r3.
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         first = (pad->mPressedButtonFlags >> 21) & 1;
         second = (pad->mPressedButtonFlags >> 22) & 1;

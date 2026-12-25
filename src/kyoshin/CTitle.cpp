@@ -122,7 +122,7 @@ void CTitleLogo::stepClosed() {}
 void CTitleLogo::stepIn() {
     if (advanceAnimTransform(mAnimIn, 1.0f)) {
         mState = LOGO_STATE_LOOP;
-        this->bindLoopAnim();
+        bindLoopAnim();
         mIdle = 1;
     }
 }
@@ -133,7 +133,7 @@ void CTitleLogo::stepLoop() { advanceAnimTransform(mAnimLoop, 1.0f); }
 void CTitleLogo::stepOut() {
     if (advanceAnimTransform(mAnimOut, 1.0f) != 0) {
         mState = LOGO_STATE_CLOSED;
-        this->bindInAnim();
+        bindInAnim();
         mActive = 0;
         mIdle = 1;
     }
@@ -297,7 +297,7 @@ void CTitleMenu::stepAnyKeyOn() {
 void CTitleMenu::stepIn() {
     if (advanceAnimTransform(mAnimIn, 1.0f)) {
         mState = MENU_STATE_LOOP;
-        this->bindLoopAnim();
+        bindLoopAnim();
         mIdle = 1;
     }
 }
@@ -307,7 +307,7 @@ void CTitleMenu::stepLoop() { advanceAnimTransform(mAnimLoop, 1.0f); }
 void CTitleMenu::stepOut() {
     if (advanceAnimTransform(mAnimOut, 1.0f) != 0) {
         mState = MENU_STATE_CLOSED;
-        this->bindInAnim();
+        bindInAnim();
         mActive = 0;
         mIdle = 1;
     }
@@ -322,11 +322,11 @@ void CTitleMenu::bindAnyKeyInAnim() {
 }
 
 void CTitleMenu::bindAnyKeyLoopAnim() {
-    this->mpLayout->UnbindAnimation(this->mAnimAnyKeyIn);
-    this->mpLayout->BindAnimation(this->mAnimAnyKeyLoop);
-    this->mpLayout->SetAnimationEnable(this->mAnimAnyKeyLoop, true);
-    this->mAnimAnyKeyLoop->SetFrame(0.0f);
-    this->mpLayout->Animate(0);
+    mpLayout->UnbindAnimation(mAnimAnyKeyIn);
+    mpLayout->BindAnimation(mAnimAnyKeyLoop);
+    mpLayout->SetAnimationEnable(mAnimAnyKeyLoop, true);
+    mAnimAnyKeyLoop->SetFrame(0.0f);
+    mpLayout->Animate(0);
 }
 
 void CTitleMenu::bindAnyKeyOnAnim() {

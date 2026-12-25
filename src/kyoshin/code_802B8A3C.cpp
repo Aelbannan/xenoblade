@@ -46,7 +46,7 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
 
     if (cf::CBattleManager::getInstance()->mChainState.mState != 0) {
         // Battle is active: jump straight to playback.
-        this->PlayThreadVoice();
+        PlayThreadVoice();
         return;
     }
 
@@ -59,14 +59,14 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
     }
 
     // Look up the voice id for this thread's slot; play only if positive.
-    s32 tableVal = OrderThreadVoiceIds[this->mSlot];
+    s32 tableVal = OrderThreadVoiceIds[mSlot];
     if (tableVal <= 0) {
         return;
     }
 
     cf::CfObjectMove* biased = handle;
     if (tryRequestVoice(biased, tableVal) == 0) {
-        this->PlayThreadVoice();
+        PlayThreadVoice();
     }
 }
 
@@ -86,7 +86,7 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
         return;
     }
     if (cf::CBattleManager::getInstance()->mChainState.mState != 0) {
-        this->PlayThreadVoice();
+        PlayThreadVoice();
         return;
     }
 
@@ -108,7 +108,7 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
         // site (retail keeps mr/addi separate around the argument setup).
         rnd = ml::math::mtRand(2);
         if (tryRequestVoice(biased, rnd + 0x9C9) == 0) {
-            this->PlayThreadVoice();
+            PlayThreadVoice();
         }
         bb++;
         zz++;

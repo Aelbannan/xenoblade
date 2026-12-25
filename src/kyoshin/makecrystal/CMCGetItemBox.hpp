@@ -60,7 +60,6 @@ struct CMCGetItemList {
     u8 mItemCount;                  // 0x1D4
 };
 
-// Item-impl virtual interface returned by CItemData::getImpl (owner).
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
@@ -149,14 +148,12 @@ public:
     CMCGetItemList mList;                               // 0x314
 };
 
-// Item-impl virtual interface returned by CItemData::getImpl (owner).
 #include "kyoshin/cf/CItemImpl.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-// CItemData::getImpl: canonical decl from CfGameManager.hpp.
 #include "kyoshin/CItemBoxGridApi.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
-// Message/item BDAT handles cached by CMCGetItemBox::OnFileEvent (defined in CMCGetItemBox.cpp).
+// Item and message tables of the menu.
 extern BdatHeader* sCrystalItemTable;
 extern BdatHeader* sCrystalMesTable;
 extern BdatHeader* sItemMesTable;

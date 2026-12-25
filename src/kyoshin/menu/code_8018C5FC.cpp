@@ -12,7 +12,6 @@
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
-// Flag-memory bit 0x3357 unlocks the party gauge.
 static inline bool PartyGaugeLocked() {
     return getGameFlag(FLAG_TUTORIAL_CHAIN) == 0;
 }
@@ -69,16 +68,14 @@ void UnkClass_8018C5FC::tickDecay() {
     if (cf::CfGameManager::isSceneLoading()) return;
     if (gmGameFlags & 0xafa40000) return;
 
-    this->tickAccum += CDeviceVI::getSecPerFrame() * gmScene->getFrameDelta();
-    if (this->tickAccum >= 1.0f) {
-        this->tickAccum = 0.0f;
+    tickAccum += CDeviceVI::getSecPerFrame() * gmScene->getFrameDelta();
+    if (tickAccum >= 1.0f) {
+        tickAccum = 0.0f;
 
         // Count active battles by walking the battle manager's actor list.
         s32 adjust = 0;
         if (CBattleManager::getInstance()->mActorList1.size() == 0) {
-            // No active battle: scan the party member list for a qualifying
-            // character (virtual call via vtable+0x290 on CfObjectActor) to
-            // decide whether to drop the gauge by 1 or 2.
+            // Out of battle the gauge falls by 2, or by 1 when a character holds it.
             bool found = hasPartyGaugeHold();
             adjust = -2;
             if (found) {
@@ -94,7 +91,7 @@ void UnkClass_8018C5FC::tickDecay() {
 
 // Add a delta to the party gauge counter, clamp to [0, 300], and return the new value.
 s32 UnkClass_8018C5FC::addClamped(s32 delta) {
-    return applyGaugeClamped(this, this->gaugeValue + delta);
+    return applyGaugeClamped(this, gaugeValue + delta);
 }
 
 // Set the party gauge counter

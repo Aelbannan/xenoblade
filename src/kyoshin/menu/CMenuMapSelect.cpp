@@ -1,4 +1,4 @@
-// World map screen UI process (kyoshin/menu/CMenuMapSelect).
+// The map screen.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
@@ -21,21 +21,13 @@
 #include "kyoshin/CArtsInfo.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-
-
 CMenuMapSelect* CMenuMapSelect::sInstance;
 
-// Retail builds the IUICf task, the render base and the member widgets in the
-// same function as the factory, so the constructor is defined inline here and
-// is folded into create().
 inline CMenuMapSelect::CMenuMapSelect(CScn* scene)
     : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mState(MAP_SELECT_STATE_WAIT_RESOURCES), mTimer(0.0f) {}
 
 CMenuMapSelect::~CMenuMapSelect() {}
 
-// retail's mFloorMap = CFloorMap() assignment is the 0x494-byte implicit
-// CFloorMap::operator=, which puts Init over the inlining budget, so every
-// assignment in Init is called out of line.
 void CMenuMapSelect::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
@@ -56,8 +48,6 @@ void CMenuMapSelect::Init() {
     mScene->addRenderCB(this, 0xd, 1);
 }
 
-
-
 void CMenuMapSelect::Term() {
     CDeviceVI::waitForDrawDone();
     mScene->setDrawEnabled(1);
@@ -74,12 +64,7 @@ void CMenuMapSelect::Term() {
     cf::CfGameManager::setPresentationFlag(0);
 }
 
-// CMenuMapSelect state machine. States: 0 waits for bg/help/map resources,
-// 1 waits for help idle then arms the map, 2 runs the world map handler,
-// 3 waits help idle to raise mRemoveRequest, 4 world map phase 2, 5 starts fade-in
-// for the floor map, 6 waits for the fade, 7 floor map handler, 8 starts
-// fade-out back to the world map, 9 waits for that fade, 10 exits the scene,
-// 11 marks completion in mRemoveRequest.
+// World map and floor map in turn, with a fade between them.
 void CMenuMapSelect::Move() {
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) {
         return;
@@ -180,17 +165,12 @@ void CMenuMapSelect::Move() {
     mFloorMap.UpdateFrame();
 }
 
-// CMenuMapSelect::cbRenderBefore - scene render callback. Skips drawing while
-// the game task is busy or the global bit-21 busy flag is set, then draws bg,
-// map selector, floor map, title help and fade through a stack DrawInfo.
 void CMenuMapSelect::cbRenderBefore(CScn*) {
     if (CTaskGame::getInstance()->isFlag01Set() != 0 || (gmPauseFlags & 0x200000)) return;
     if (isMenuEnabled() == 0) return;
     if (mState >= MAP_SELECT_STATE_COMPLETE) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
-    // Raw 0x60-byte buffer: a typed local would make MWCC emit its own
-    // construction; retail calls the ctor/dtor symbols directly (flag -1).
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
     if (mFloorMap.IsLoaded() == 0) {
@@ -202,11 +182,6 @@ void CMenuMapSelect::cbRenderBefore(CScn*) {
     mFade.Draw(&drawInfo);
 }
 
-// ---------------------------------------------------------------------------
-// us-802443d4 -- CMenuMapCreate: singleton factory.
-// Allocates the process from the work heap, constructs it, registers it under
-// the parent and returns the singleton (null if it already exists).
-// ---------------------------------------------------------------------------
 CMenuMapSelect* CMenuMapSelect::create(CProcess* parent, CScn* scene) {
     if (sInstance != nullptr) {
         return nullptr;
@@ -218,18 +193,11 @@ CMenuMapSelect* CMenuMapSelect::create(CProcess* parent, CScn* scene) {
     return sInstance;
 }
 
-// ---------------------------------------------------------------------------
-// CMenuMapSelect::isCreated -- singleton guard
-// ---------------------------------------------------------------------------
 u32 CMenuMapSelect::isCreated() {
     return sInstance != nullptr;
 }
 
-// ---------------------------------------------------------------------------
-// us-80244520 -- handleWorldMapInput: world map input handler (phase gate).
-// Reads turbo-press flags plus one controller-dependent trigger bit triple,
-// then dispatches cursor movement / cancel / help / confirm actions.
-// ---------------------------------------------------------------------------
+// Input on the world map.
 void CMenuMapSelect::handleWorldMapInput() {
     // Read the frame's inputs for the current controller layout, then act on
     // the first one set (back, close, cursor, confirm).
@@ -287,12 +255,7 @@ void CMenuMapSelect::handleWorldMapInput() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// us-802446dc -- CMenuMapSelect::setupFloorMap: world map phase 2 -> floor map setup.
-// Once the fade reports ready, build a fresh CFloorMap in a stack temporary,
-// assign it over the member (implicit operator= skips the vptr), select the
-// current map and advance to phase 5.
-// ---------------------------------------------------------------------------
+// Loads the floor map for the place under the cursor.
 void CMenuMapSelect::setupFloorMap() {
     if (mFade.IsVisible() != 0) {
         mFloorMap = CFloorMap();
@@ -304,11 +267,7 @@ void CMenuMapSelect::setupFloorMap() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// us-80244be0 -- CMenuMapSelect::handleFloorMapInput: floor map input handler (phase 5).
-// Advances the animation timer, refreshes the help bar text, then dispatches
-// zoom / cursor / selection actions based on the active controller layout.
-// ---------------------------------------------------------------------------
+// Input on the floor map.
 void CMenuMapSelect::handleFloorMapInput() {
     if (mFloorMap.IsScrolling() != 0) {
         return;

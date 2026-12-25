@@ -1,12 +1,4 @@
-// kyoshin/menu/CMenuPTChangeNotice - party-member change notice screen.
-//
-// Real MI class (IUIWindow + IWorkEvent + IScnRender, see the header): the
-// composite vtable __vt__19CMenuPTChangeNotice, its base list, the weak RTTI
-// record and the "CMenuPTChangeNotice" type-name string are compiler output.
 
-// The IWorkEvent / IScnRender destructors are inline-empty here; the IUIWindow
-// base destructor is called out of line (retail `bl __dt__9IUIWindowFv`, the
-// CMenuQstCnt shape).
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -39,20 +31,13 @@ const char* sPtChangeNoticeArcPath = "menu/jp/PtChangeNotice.arc";
 
 CMenuPTChangeNotice* CMenuPTChangeNotice::sInstance;
 
-// The party menu unlocks with flag 0x334b.
 static inline bool isPartyMenuLocked() { return getGameFlag(FLAG_TUTORIAL_MENU) == 0; }
 
-/*
- * CProcess base, then the inlined CTTask<IUIWindow> / IUIWindow base
- * constructors (base vptr, null Move/Draw ptmf hooks, layout/state fields),
- * the composite and sub-vptrs, the embedded MEM2 region and the tail fields.
- */
 CMenuPTChangeNotice::CMenuPTChangeNotice(CScn* scene)
     : mMemRegion(), mScene(scene), mFileHandle(0), mAccessor(0), mLayout(0),
       mAnimIn(0), mState(PT_NOTICE_STATE_START), mOpenPTMenu(0) {}
 
-// Leaving the notice keeps the pad quiet for a moment so the closing press
-// does not leak into the field.
+// The pad stays quiet for a moment so that the closing press does nothing in the field.
 CMenuPTChangeNotice::~CMenuPTChangeNotice() {
     cf::CfPadTask::setInputDisableTime(4.0f);
 }
@@ -104,11 +89,6 @@ void CMenuPTChangeNotice::Move() {
     }
 }
 
-/*
- * Async arc load completion: when the loaded file is ours, build the notice
- * layout in the MEM2 region, fill the texts and button / member icons, then
- * register the IScnRender subobject with the scene.
- */
 bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
     if (mFileHandle == evt->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000, "CMenuPTChangeNotice", 0);
@@ -143,7 +123,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
             u16 file = BdatGetU16ByTableKey("MNU_kyeassign",
                                             cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1", 47);
             char* texName = MakeTplNameSysFile(file);
-            TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource('timg', texName, NULL);
+            TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL);
             if (tex != NULL) {
                 PaneSetTexPaletteByName(mLayout, "pic_btn00", tex);
                 TPLHeader* header = tex->descriptorArray->textureHeader;
@@ -167,7 +147,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
             u16 file = BdatGetU16ByTableKey("MNU_kyeassign",
                                             cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1", 46);
             char* texName = MakeTplNameSysFile(file);
-            TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource('timg', texName, NULL);
+            TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, NULL);
             if (tex != NULL) {
                 PaneSetTexPaletteByName(mLayout, "pic_btn01", tex);
                 TPLHeader* header = tex->descriptorArray->textureHeader;
@@ -181,8 +161,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
             }
         }
 
-        // Battle (bm) and reserve (rs) member slots: filled slots show the
-        // member's icon, empty ones are hidden.
+        // The members in front and in reserve; a free place shows nothing.
         updatePartyList(0);
         u8 count = getPartyCount();
         for (u8 i = 0; i < 7; i++) {
@@ -204,14 +183,14 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
                     sprintf(paneName, "pic_rs%02d_fc", i - 2);
                 }
                 u16 file = BdatGetU16Direct(cf::CfBdat::spBtlPcListFileData, "icon_type2", pc);
-                TPLPalette* tex = (TPLPalette*)mAccessor->GetResource('timg', MakeTplNameSysFile(file), NULL);
+                TPLPalette* tex = (TPLPalette*)mAccessor->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(file), NULL);
                 if (tex != NULL) {
                     PaneSetTexPaletteByName(mLayout, paneName, tex);
                 }
             }
         }
 
-        // Affinity (gs) slots: same pattern with the NPC relation textures.
+        // The guests.
         u8 affinityCount = getPartyNpcCount();
         for (u8 i = 0; i < 3; i++) {
             if (i >= affinityCount) {
@@ -224,7 +203,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
                 u8 npc = getPartyNpcId(i);
                 sprintf(paneName, "pic_gs%02d_fc", i + 1);
                 u16 file = BdatGetU16Direct(cf::CfBdat::spFldNpcListFileData, "rlt_texture", npc);
-                TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource('timg', MakeTplNameSysFile(file), NULL);
+                TPLPalette* tex = (TPLPalette*)CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(file), NULL);
                 if (tex != NULL) {
                     PaneSetTexPaletteByName(mLayout, paneName, tex);
                 }
@@ -251,8 +230,6 @@ void CMenuPTChangeNotice::cbRenderBefore(CScn*) {
     }
 }
 
-// Factory: only one notice at a time. Registers the new notice under
-// `parent` and returns it (0 when one is already up).
 CMenuPTChangeNotice* CMenuPTChangeNotice::create(CProcess* parent, CScn* scene) {
     if (CMenuPTChangeNotice::sInstance != 0) {
         return 0;

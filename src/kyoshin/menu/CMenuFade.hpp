@@ -9,10 +9,6 @@
 
 #include "monolib/scn/IScnRender.hpp"
 
-// The retail vtable/RTTI show the real three bases: IUICf at 0x00,
-// IWorkEvent at 0x58 and IScnRender at 0x5c. All three are public
-// (retail's hierarchy lists them with their non-zero offsets), so MWCC
-// emits __vt__9CMenuFade and the CMenuFade hierarchy itself.
 class CMenuFade : public IUICf, public IWorkEvent, public IScnRender {
 public:
     CMenuFade(CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait, f32 fadeOut);
@@ -26,7 +22,6 @@ public:
 
     static CMenuFade* create(CProcess* parent, CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait, f32 fadeOut);
 
-    // Fade menu factory (us-80114760), queued by CUICfManager::queueFadeMenu.
     static CMenuFade* getInstance();
     BOOL isActive();
     void trigger();
@@ -36,17 +31,14 @@ public:
     nw4r::lyt::Layout* mLayout;
     nw4r::lyt::AnimTransform* mAnimDefault;     // 0x78
     float mCurrFrame;                           // 0x7c - current animation frame (passed to SetFrame; Init sets it from mState, Move advances it)
-    float mFadeIn;                              // 0x80 - ctor fadeIn; Init converts it in place to a per-tick step (frameSize / mFadeIn if >= 0, else 1.0)
-    float mWait;                                // 0x84 - ctor wait; Init maps negative to 25.0, hold phase counts mCurrFrame up to it
-    float mFadeOut;                             // 0x88 - ctor fadeOut; Init converts it in place to a per-tick step (frameSize / mFadeOut if >= 0, else 1.0); CMenuFade::create retarget recomputes it
+    float mFadeIn;                              // 0x80 length of the fade in; Init turns it into the step per frame
+    float mWait;                                // 0x84 frames between the fades; Init turns a negative number into 25
+    float mFadeOut;                             // 0x88 length of the fade out; Init turns it into the step per frame
     s32 mMoveState;                             // 0x8c - Move phase: 0 fade in, 1 hold, 2 fade out
-    s32 mState;                                 // 0x90 - ctor state (0/1 = start at frame 0; 2 = start at frame_size-1; hold phase auto-fades-out only for 1)
-    // 0x94 - returned by CMenuFade::isActive (1 on create/retarget, cleared in hold when mState != 1)
+    s32 mState;                                 // 0x90 0 and 1 start at the first frame, 2 at the last one; only 1 fades out by itself
     u8 mFadeActive;
     u8 pad95[3];                                // 0x95-0x97
-    s32 mDir;                                   // 0x98 - ctor dir; selects win_black pane colour (0 = 0xff, 1 = all bits)
+    s32 mDir;                                   // 0x98 picks the colour of win_black
 };
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
-
-

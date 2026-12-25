@@ -1609,12 +1609,12 @@ void CItemBoxLine::DrawTabRowText(u32 arg2, u32 arg3) {
     u32 result;
     if (arg2 != 0) {
         u32 v = BdatGetU16Direct(::cf::CfBdat::getItmItemList(), "icon_base", arg2);
-        result = (u32)mIconArcResAcc->GetResource(0x74696d67, MakeTplNameSysFile(v), 0);
+        result = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(v), 0);
         if (result == 0) {
-            result = (u32)mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
+            result = (u32)mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
         }
     } else {
-        result = (u32)mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
+        result = (u32)mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
     }
     if (result != 0) {
         char buf[0x20];
@@ -1627,12 +1627,12 @@ void CItemBoxLine::DrawTabRowIcon(u32 arg2, u32 arg3) {
     u32 result;
     if (arg2 != 0) {
         u32 v = BdatGetU16Direct(::cf::CfBdat::getItmItemList(), "icon", arg2);
-        result = (u32)mIconArcResAcc->GetResource(0x74696d67, MakeTplNameSysFile(v), 0);
+        result = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, MakeTplNameSysFile(v), 0);
         if (result == 0) {
-            result = (u32)mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
+            result = (u32)mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
         }
     } else {
-        result = (u32)mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
+        result = (u32)mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
     }
     if (result != 0) {
         char buf[0x20];
@@ -1703,12 +1703,12 @@ void CItemBoxLine::BindSlotTexture(u8 kind, u32 index) {
         case 12: sprintf(buf, "mf00_reg20_cat11.tpl"); break;
         case 13: sprintf(buf, "mf00_reg20_cat08.tpl"); break;
         }
-        tex = (u32)mIconArcResAcc->GetResource('timg', buf, 0);
+        tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, buf, 0);
         if (tex == 0) {
-            tex = (u32)mArcResAcc->GetResource('timg', "mf00_com00_dmy.tpl", 0);
+            tex = (u32)mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
         }
     } else {
-        tex = (u32)mArcResAcc->GetResource('timg', "mf00_com00_dmy.tpl", 0);
+        tex = (u32)mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
     }
     if (tex != 0) {
         char nameB[0x20];
@@ -1770,7 +1770,7 @@ void CItemBoxLine::RebuildTabList() {
         mpLayout->GetRootPane()->FindPaneByName(nameA, true)->SetVisible(visA);
         mpLayout->GetRootPane()->FindPaneByName(nameB, true)->SetVisible(visB);
         if (mTabFilled[i] == 0) {
-            u32 tex = (u32)mArcResAcc->GetResource(0x74696d67, "mf02_box00_tabemp.tpl", 0);
+            u32 tex = (u32)mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf02_box00_tabemp.tpl", 0);
             if (tex != 0) {
                 PaneSetTexPaletteByName(mpLayout, (const char*)nameB, (TPLPalette*)tex);
             }
@@ -2365,31 +2365,31 @@ void CItemBoxLine::BuildPageData(u16 itemData) {
                 u8 sel = BdatGetU8Direct(skills, "atr_type", BdatGetItemId(v));
                 switch (sel) {
                 case 0:
-                    tex = (u32)mIconArcResAcc->GetResource(0x74696d67, "mf00_reg30_crys00.tpl", 0);
+                    tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", 0);
                     break;
                 case 4:
-                    tex = (u32)mIconArcResAcc->GetResource(0x74696d67, "mf00_reg30_crys01.tpl", 0);
+                    tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys01.tpl", 0);
                     break;
                 case 5:
-                    tex = (u32)mIconArcResAcc->GetResource(0x74696d67, "mf00_reg30_crys02.tpl", 0);
+                    tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys02.tpl", 0);
                     break;
                 case 6:
-                    tex = (u32)mIconArcResAcc->GetResource(0x74696d67, "mf00_reg30_crys03.tpl", 0);
+                    tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys03.tpl", 0);
                     break;
                 case 7:
-                    tex = (u32)mIconArcResAcc->GetResource(0x74696d67, "mf00_reg30_crys04.tpl", 0);
+                    tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys04.tpl", 0);
                     break;
                 case 8:
-                    tex = (u32)mIconArcResAcc->GetResource(0x74696d67, "mf00_reg30_crys05.tpl", 0);
+                    tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys05.tpl", 0);
                     break;
                 case 9:
-                    tex = (u32)mIconArcResAcc->GetResource(0x74696d67, "mf00_reg30_crys06.tpl", 0);
+                    tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys06.tpl", 0);
                     break;
                 }
                 buf.format("%s", BuildItemNameStr(v));
                 kindV = BdatGetItemId(v);
             } else {
-                tex = (u32)mIconArcResAcc->GetResource(0x74696d67, "mf00_reg30_crys00.tpl", 0);
+                tex = (u32)mIconArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg30_crys00.tpl", 0);
                 buf.format("%s",
                            BdatTouchStringCell("MNU_item", "name", 0x2a));
             }
@@ -2469,26 +2469,26 @@ int CItemBoxLine::ProbeAvailability(u16 key) {
 // the common-arc branch re-attaches its accessor and refreshes the tab list;
 // the bdat/scratch branches register their buffers with the CBdat system.
 bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
-    if (this->mArcFile == evt->mFileHandle) {
+    if (mArcFile == evt->mFileHandle) {
         mMemRegion.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x18000, "CItemBoxLine", 0);
         CLayoutRegionScope host(&mMemRegion);
-        void* data = this->mArcFile->getData();
+        void* data = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
-        this->mTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
+        mTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
         nw4r::lyt::ArcResourceAccessor* acc =
             CLibLayout::createArcResourceAccessor();
-        this->mArcResAcc = acc;
+        mArcResAcc = acc;
         acc->Attach(data, "arc");
-        buildLayout(&this->mpLayout, this->mArcResAcc,
+        buildLayout(&mpLayout, mArcResAcc,
                       "mf02_box01_boxsh.brlyt");
-        bindLayoutAnimTransform(this->mpLayout, &this->mAnimIn,
-                      this->mArcResAcc,
+        bindLayoutAnimTransform(mpLayout, &mAnimIn,
+                      mArcResAcc,
                       "mf02_box01_boxsh_in.brlan");
-        bindLayoutAnimTransform(this->mpLayout, &this->mAnimInfoIn,
-                      this->mArcResAcc,
+        bindLayoutAnimTransform(mpLayout, &mAnimInfoIn,
+                      mArcResAcc,
                       "mf02_box01_boxsh_info_in.brlan");
-        nw4r::lyt::Pane* root = this->mpLayout->GetRootPane();
+        nw4r::lyt::Pane* root = mpLayout->GetRootPane();
         IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
         ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)(fontObj->getFont()));
 
@@ -2497,80 +2497,80 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         for (u8 i = 1; i <= 7; i++) {
             char buf[0x20];
             sprintf(buf, "txt_buyvalue%02d", i);
-            setLayoutTextBoxFont(this->mpLayout, buf, font9C);
+            setLayoutTextBoxFont(mpLayout, buf, font9C);
         }
-        this->mpLayout->SetAnimationEnable(this->mAnimInfoIn, false);
-        this->mpLayout->SetAnimationEnable(this->mAnimIn, true);
-        this->mpLayout->Animate(0);
+        mpLayout->SetAnimationEnable(mAnimInfoIn, false);
+        mpLayout->SetAnimationEnable(mAnimIn, true);
+        mpLayout->Animate(0);
 
         // Bind the tag processor to the text pane, seed the nameplate colour.
     nw4r::lyt::TextBox* tagPane =
-        (nw4r::lyt::TextBox*)this->mpLayout->GetRootPane()->
+        (nw4r::lyt::TextBox*)mpLayout->GetRootPane()->
             FindPaneByName("txt_comment", true);
         if (tagPane != 0) {
-            tagPane->SetTagProcessor(this->mTagProcessor);
+            tagPane->SetTagProcessor(mTagProcessor);
         }
-        nw4r::lyt::Pane* namePane = this->mpLayout->GetRootPane()->
+        nw4r::lyt::Pane* namePane = mpLayout->GetRootPane()->
                                         FindPaneByName("pic_cat01", true);
         if (namePane != 0) {
             // +0x68 is Pane::GetMaterial; seed the nameplate colour from
             // the material's mTevCols[0].
             nw4r::lyt::Material* mat = namePane->GetMaterial();
             GXColorS10 colorTmp = mat->GetTevColor(0);
-            this->mTabColor = colorTmp;
+            mTabColor = colorTmp;
         }
 
         // Bind the line text into the sixteen label panes.
         nw4r::ut::PackedFont* labelFont = CUICfManager::getBattleFont02();
-        setLayoutTextBoxFont(this->mpLayout, "txt_value02", labelFont);
-        setLayoutTextBoxFont(this->mpLayout, "txt_value08", labelFont);
-        setLayoutTextBoxFont(this->mpLayout, "txt_value09", labelFont);
-        setLayoutTextBoxFont(this->mpLayout, "txt_value04", labelFont);
-        setLayoutTextBoxFont(this->mpLayout, "txt_value07", labelFont);
-        setLayoutTextBoxFont(this->mpLayout, "txt_value22", labelFont);
-        setLayoutTextBoxFont(this->mpLayout, "txt_value50", labelFont);
-        setLayoutTextBoxFont(this->mpLayout, "txt_value51", labelFont);
-        setLayoutTextBoxFont(this->mpLayout, "txt_havenum", labelFont);
-        setLayoutTextBoxFont(this->mpLayout, "txt_num01", labelFont);
-        setLayoutTextBoxFont(this->mpLayout, "txt_num02", labelFont);
-        setLayoutTextBoxFont(this->mpLayout, "txt_num03", labelFont);
-        setLayoutTextBoxFont(this->mpLayout, "txt_num04", labelFont);
-        setLayoutTextBoxFont(this->mpLayout, "txt_num05", labelFont);
-        setLayoutTextBoxFont(this->mpLayout, "txt_num06", labelFont);
-        setLayoutTextBoxFont(this->mpLayout, "txt_num07", labelFont);
+        setLayoutTextBoxFont(mpLayout, "txt_value02", labelFont);
+        setLayoutTextBoxFont(mpLayout, "txt_value08", labelFont);
+        setLayoutTextBoxFont(mpLayout, "txt_value09", labelFont);
+        setLayoutTextBoxFont(mpLayout, "txt_value04", labelFont);
+        setLayoutTextBoxFont(mpLayout, "txt_value07", labelFont);
+        setLayoutTextBoxFont(mpLayout, "txt_value22", labelFont);
+        setLayoutTextBoxFont(mpLayout, "txt_value50", labelFont);
+        setLayoutTextBoxFont(mpLayout, "txt_value51", labelFont);
+        setLayoutTextBoxFont(mpLayout, "txt_havenum", labelFont);
+        setLayoutTextBoxFont(mpLayout, "txt_num01", labelFont);
+        setLayoutTextBoxFont(mpLayout, "txt_num02", labelFont);
+        setLayoutTextBoxFont(mpLayout, "txt_num03", labelFont);
+        setLayoutTextBoxFont(mpLayout, "txt_num04", labelFont);
+        setLayoutTextBoxFont(mpLayout, "txt_num05", labelFont);
+        setLayoutTextBoxFont(mpLayout, "txt_num06", labelFont);
+        setLayoutTextBoxFont(mpLayout, "txt_num07", labelFont);
 
         // Per-kind slot name providers (index into the shared name table).
-        LayoutSetTextBoxFmtValue(this->mpLayout, "txt_para01",
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para01",
                       BdatTouchStringCell("MNU_item", "name", 0xa), 0);
-        LayoutSetTextBoxFmtValue(this->mpLayout, "txt_para04",
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para04",
                       BdatTouchStringCell("MNU_item", "name", 0xd), 0);
-        LayoutSetTextBoxFmtValue(this->mpLayout, "txt_para08",
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para08",
                       BdatTouchStringCell("MNU_item", "name", 0x11), 0);
-        LayoutSetTextBoxFmtValue(this->mpLayout, "txt_para10",
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para10",
                       BdatTouchStringCell("MNU_item", "name", 0x12), 0);
-        LayoutSetTextBoxFmtValue(this->mpLayout, "txt_para11",
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para11",
                       BdatTouchStringCell("MNU_item", "name", 0xc), 0);
-        LayoutSetTextBoxFmtValue(this->mpLayout, "txt_para22",
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para22",
                       BdatTouchStringCell("MNU_item", "name", 0x13), 0);
-        LayoutSetTextBoxFmtValue(this->mpLayout, "txt_para50",
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para50",
                       BdatTouchStringCell("MNU_item", "name", 0x18), 0);
-        LayoutSetTextBoxFmtValue(this->mpLayout, "txt_para60",
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para60",
                       BdatTouchStringCell("MNU_item", "name", 0x24), 0);
-        LayoutSetTextBoxFmtValue(this->mpLayout, "txt_para61",
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para61",
                       BdatTouchStringCell("MNU_item", "name", 0x25), 0);
-        LayoutSetTextBoxFmtValue(this->mpLayout, "txt_para23",
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_para23",
                       BdatTouchStringCell("MNU_item", "name", 0x2f), 0);
-        LayoutSetTextBoxFmtValue(this->mpLayout, "txt_have",
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_have",
                       BdatTouchStringCell("MNU_collect", "name", 0x10), 0);
 
         // Clear three auxiliary labels.
-        LayoutSetTextBoxFmtValue(this->mpLayout, "txt_eth01", "", 0);
-        LayoutSetTextBoxFmtValue(this->mpLayout, "txt_eth02", "", 0);
-        LayoutSetTextBoxFmtValue(this->mpLayout, "txt_eth03", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_eth01", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_eth02", "", 0);
+        LayoutSetTextBoxFmtValue(mpLayout, "txt_eth03", "", 0);
 
         // Seed the .sbss colour tables from the pane material colours and copy
         // the alpha shorts into the paired highlight entries.
-        nw4r::lyt::Pane* pane443 = this->mpLayout->GetRootPane()->
+        nw4r::lyt::Pane* pane443 = mpLayout->GetRootPane()->
                                        FindPaneByName("txt_para01", true);
         GXColorS10 c0 = PaneMatGetS16Quad(pane443, 0);
         itemBoxLine_tabLabelNeutralTop = c0;
@@ -2579,7 +2579,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         itemBoxLine_tabLabelSelectedTop.a = itemBoxLine_tabLabelNeutralTop.a;
         itemBoxLine_tabLabelSelectedBottom.a = itemBoxLine_tabLabelNeutralBottom.a;
 
-        nw4r::lyt::Pane* pane4A6 = this->mpLayout->GetRootPane()->
+        nw4r::lyt::Pane* pane4A6 = mpLayout->GetRootPane()->
                                        FindPaneByName("txt_value02", true);
         GXColorS10 c2 = PaneMatGetS16Quad(pane4A6, 0);
         itemBoxLine_tabValueNeutralTop = c2;
@@ -2588,7 +2588,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         itemBoxLine_tabValueSelectedTop.a = itemBoxLine_tabValueNeutralTop.a;
         itemBoxLine_tabValueSelectedBottom.a = itemBoxLine_tabValueNeutralBottom.a;
 
-        nw4r::lyt::Pane* pane76B = this->mpLayout->GetRootPane()->
+        nw4r::lyt::Pane* pane76B = mpLayout->GetRootPane()->
                                        FindPaneByName("txt_num01", true);
         GXColorS10 c4 = PaneMatGetS16Quad(pane76B, 0);
         itemBoxLine_pageLabelNeutralTop = c4;
@@ -2600,42 +2600,42 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         itemBoxLine_pageValueSelectedBottom.a = itemBoxLine_pageLabelNeutralBottom.a;
 
         // Build the four embedded cursors from stack temps (copy + teardown).
-        this->mSelectCur = CCur18(CUICfManager::getArcResourceAccessor());
-        this->mSelectCur.initLayout();
+        mSelectCur = CCur18(CUICfManager::getArcResourceAccessor());
+        mSelectCur.initLayout();
 
-        this->mRowCur = CCur18(CUICfManager::getArcResourceAccessor());
-        this->mRowCur.initLayout();
+        mRowCur = CCur18(CUICfManager::getArcResourceAccessor());
+        mRowCur.initLayout();
 
-        this->mTabCur = CIBLTabCur(this->mArcResAcc);
-        this->mTabCur.initLayout();
+        mTabCur = CIBLTabCur(mArcResAcc);
+        mTabCur.initLayout();
 
-        this->mPartyCur = CSubCur(this->mArcResAcc);
+        mPartyCur = CSubCur(mArcResAcc);
         mPartyCur.initLayout();
 
-        this->mPartyCur.ShowTwoSubPanes(0);
+        mPartyCur.ShowTwoSubPanes(0);
         CompactTabList();
-        this->mArcFile = 0;
+        mArcFile = 0;
         mMemRegion.validateHeap();
         return true;
     }
-    if (this->mIconFile == evt->mFileHandle) {
+    if (mIconFile == evt->mFileHandle) {
         mIconMemRegion.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x100, "CItemBoxLineTex", 0);
         CLayoutRegionScope host2(&mIconMemRegion);
-        CFileHandle* fh28 = this->mIconFile;
+        CFileHandle* fh28 = mIconFile;
         u8* data28 = (u8*)fh28->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc2 =
             CLibLayout::createArcResourceAccessor();
-        this->mIconArcResAcc = acc2;
+        mIconArcResAcc = acc2;
         acc2->Attach(data28, "arc");
         CompactTabList();
-        this->mIconFile = 0;
+        mIconFile = 0;
         mIconMemRegion.validateHeap();
         return true;
     }
-    if (this->mItemBdatFile == evt->mFileHandle) {
-        CFileHandle* fh2C = this->mItemBdatFile;
+    if (mItemBdatFile == evt->mFileHandle) {
+        CFileHandle* fh2C = mItemBdatFile;
         u8* data2C = (u8*)fh2C->getData();
         BdatHeader* fpA = CBdat::getInstance()->getFP("MNU_item_mes_a");
         if (fpA == 0) {
@@ -2644,20 +2644,20 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         gItemBoxLineMnuItemMesATable = CBdat::getInstance()->getFP("MNU_item_mes_a");
         gItemBoxLineMnuItemMesBTable = CBdat::getInstance()->getFP("MNU_item_mes_b");
         CompactTabList();
-        this->mItemBdatFile = 0;
+        mItemBdatFile = 0;
         return true;
     }
-    if (this->mMesBdatFile == evt->mFileHandle) {
-        CFileHandle* fh30 = this->mMesBdatFile;
+    if (mMesBdatFile == evt->mFileHandle) {
+        CFileHandle* fh30 = mMesBdatFile;
         u8* data30 = (u8*)fh30->getData();
-        this->mMesBdat = data30;
+        mMesBdat = data30;
         BdatHeader* fpB = CBdat::getInstance()->getFP("MNU_skill");
         if (fpB == 0) {
-            CBdat::setBdatEntry(5, this->mMesBdat);
+            CBdat::setBdatEntry(5, mMesBdat);
         }
         gItemBoxLineMnuSkillTable = CBdat::getFP("MNU_skill");
         CompactTabList();
-        this->mMesBdatFile = 0;
+        mMesBdatFile = 0;
         return true;
     }
     return false;

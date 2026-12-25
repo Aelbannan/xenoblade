@@ -453,7 +453,7 @@ void CPlayAwardList::RefreshPageTitles() {
     char* texName = MakeTplNameSysFile((u32)msgId);
     nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager::getArcResourceAccessor();
     TPLPalette* palette = static_cast<TPLPalette*>(
-        mgr->GetResource(0x74696D67, texName, 0));
+        mgr->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, texName, 0));
     if (palette != 0) {
         PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", palette);
         TPLHeader* header = palette->descriptorArray->textureHeader;
@@ -517,7 +517,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
         setLayoutTextBoxFont(mpLayout, "txt_val01", CUICfManager::getBattleFont02());
-        this->EnableInAnim();
+        EnableInAnim();
         mpLayout->Animate(0);
 
         // Bind the three page-title/help strings.
@@ -541,7 +541,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         mCursor.initLayout();
 
         // Refresh the list, release the file handle and the scratch region.
-        this->LoadEntries();
+        LoadEntries();
         mArcFile = 0;
         mMemRegion.validateHeap();
         return 1;
@@ -552,7 +552,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         CBdat::setBdatEntry(2, fileData2);
         sPlayAwardBdat = CBdat::getInstance()->getFP("MNU_playaward");
         mBdatFile = 0;
-        this->LoadEntries();
+        LoadEntries();
         return 1;
     }
     return 0;

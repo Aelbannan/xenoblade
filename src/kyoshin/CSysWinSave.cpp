@@ -126,7 +126,7 @@ void CSysWinSave::Move() {
         break;
     case SYS_WIN_SAVE_STATE_INPUT:
         // Input handling for the open dialog.
-        this->HandleInput();
+        HandleInput();
         break;
     case SYS_WIN_SAVE_STATE_CLOSING:
         // Closing transition finished - hand control back to the UI.

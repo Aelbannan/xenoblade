@@ -22,7 +22,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
 private:
-    // Phase helpers dispatched by Move() on mState.
+    // The steps of Move.
     void openSaveMenu();
     void advanceSaveMenuPhase();
     void handleSaveMenuInput();
@@ -55,4 +55,3 @@ public:
     };
 }; // size: 0x20C
 
-// True while the save menu singleton exists (CMenuSave.cpp).

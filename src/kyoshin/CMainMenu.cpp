@@ -189,7 +189,7 @@ void CMainMenu::moveMain() {
     if (CMenuSkipTimer::isCreated() != 0) return;
     if (CMenuTutorialList::isCreated() != 0) return;
 
-    this->refreshFlags();
+    refreshFlags();
 
     switch ((u32)mState) {
     case MAIN_MENU_STATE_OPEN:
@@ -205,7 +205,7 @@ void CMainMenu::moveMain() {
         mState = MAIN_MENU_STATE_SELECT;
         break;
     case MAIN_MENU_STATE_SELECT:
-        this->handleInput();
+        handleInput();
         break;
     case MAIN_MENU_STATE_OUT:
         if (advanceAnimTransform(mAnimOut, 1.0f) == 0) {
@@ -215,7 +215,7 @@ void CMainMenu::moveMain() {
         mState = MAIN_MENU_STATE_OPEN;
         break;
     case MAIN_MENU_STATE_OPEN_SCREEN:
-        if (this->isInputBlocked() == 0 && CMenuTutorial::isCreated() == 0) {
+        if (isInputBlocked() == 0 && CMenuTutorial::isCreated() == 0) {
             switch (mCursor) {
             case 0:
                 CUICfManager::queueMapSelectMenu();
@@ -228,10 +228,10 @@ void CMainMenu::moveMain() {
         mState = MAIN_MENU_STATE_SELECT;
         break;
     case MAIN_MENU_STATE_SUB_IN:
-        this->stepSubIn();
+        stepSubIn();
         break;
     case MAIN_MENU_STATE_SUB_SELECT:
-        this->handleSubInput();
+        handleSubInput();
         break;
     case MAIN_MENU_STATE_SUB_OUT:
         if (advanceAnimTransform(mAnimSubOut, 1.0f) == 0) {
@@ -241,7 +241,7 @@ void CMainMenu::moveMain() {
         mState = MAIN_MENU_STATE_SELECT;
         break;
     case MAIN_MENU_STATE_OPEN_SUB_SCREEN:
-        this->openSubScreen();
+        openSubScreen();
         break;
     }
 
@@ -291,7 +291,7 @@ bool CMainMenu::OnFileEvent(CEventFile* pEventFile) {
             mSubCur = CSubCur(mArcResAcc);
             mSubCur.initLayout();
 
-            this->refreshFlags();
+            refreshFlags();
 
             mScene->addRenderCB(this, 0xa, 0);
 

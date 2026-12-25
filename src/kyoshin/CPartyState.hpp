@@ -9,12 +9,11 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/device/CFileHandle.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-/* Cursor widget embedded at +0x34 (loads layout "curs22"). Its constructor
-   and destructor are defined in the CCur unit. */
+// +0x34: the cursor ("curs22"), defined in CCur.cpp.
 
 class CEventFile;
 
@@ -66,7 +65,7 @@ public:
     nw4r::lyt::AnimTransform* mAnimTrans0;      // 0x24
     // 0x28 - panel built/active gate (CPartyState::advancePanel/CPartyState::draw) // name-guess
     u8 mPanelActive;
-    s32 mPanelState;                            // 0x2C - panel advance state (0 idle .. 5 closing; retail compares signed) // name-guess
+    s32 mPanelState;                            // 0x2C - 0 closed to 5 closing. Signed. // name-guess
     u8 mIsPartySettled;                         // 0x30 - isPartySettled() flag // name-guess
     u8 mIsPartyIdle;                            // 0x31 - isPartyIdle() flag // name-guess
     CCur22 mCur22;                              // 0x34 (0x18 bytes)
@@ -78,50 +77,19 @@ public:
     u8 mIsPartyReady;                           // 0x57 - isPartyReady() flag // name-guess
 };
 
-// 5-float position table copy used by CPartyState::positionPane (matches the retail's
-// mtctr-2 + tail copy loop).
+// Five places, copied as a whole.
 struct CPartyStateFiveFloats {
     float f[5];
 };
 
-/* ---- imports (declared here, never locally in the .cpp) ---- */
-
-// UI sound effect; retail symbol is the C++ mangled playUISound__FUl.
-
-// nw4r anim-transform frame checker; retail symbol is the C++ mangled
-// advanceAnimTransform__FPQ34nw4r3lyt13AnimTransformf.
-
-// Layout/accessor release helpers (C++ mangled retail symbols, mirroring the
-// canonical declarations in code_80135FDC.hpp, which conflicts with
-// CEquipItemBox.hpp's BdatTouchStringCell in this TU).
-
-// Party-select helpers.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-// Party-slot data-table pointers (.sdata).
-
-// Layout + anim builders (retail symbols are the C++ mangled names).
-
-// cf::CfGameManager helper. US retail keeps the no-arg Fv suffix but the call
-// site passes two arguments; declare the retail symbol verbatim under C
-// linkage (a C++ declaration would re-mangle the suffix into an overload).
-
-// Scene object behind the common-archive alloc handle (virtual at vtable
-// 0x2C of *gmScene; returns an mtl alloc handle).
 class CScn;
-
-// Cursor per-frame update (defined in the CCur unit).
 
 #include <stdio.h>
 
 // Character-data lookup.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
-// CPartyState vtable (.data) - stored at +0 by the constructor. Declared as
-// an array so MWCC uses full 32-bit (lis/addi) addressing like the retail.
-
-// Animation target frame for CPartyState::finishIntroAnim.
-// const lets MWCC hoist the lfs to the function top (matches the matched
-// CItemBoxInfo/CCollepedia frame-check shapes).

@@ -87,9 +87,6 @@ void CMenuBattleDamage::Init() {
     mMemRegion.validateHeap();
 }
 
-// Tear down the battle-damage singleton: detach the render callback, destroy
-// both per-entry layouts (32 entries), release the scratch region and clear
-// the singleton pointer.
 void CMenuBattleDamage::Term() {
     CDeviceVI::waitForDrawDone();
     mScn->removeRenderCB(this);
@@ -165,8 +162,7 @@ void CMenuBattleDamage::Move() {
             // Count down the popup lifetime.
             e.mLifetime -= 1.0f;
         } else {
-            // Lifetime expired: show the pane, and free the slot once the
-            // anim finishes.
+            // The time is up: the slot is free once the animation ends.
             layout->GetRootPane()->SetVisible(true);
             if (advanceAnimTransform(anim, 1.0f) != 0) {
                 e.mActive = 0;
@@ -192,8 +188,7 @@ void CMenuBattleDamage::cbRenderBefore(CScn*) {
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
 
-    // Draw order: start with 0..31, then bubble-sort active entries to
-    // the front (by ascending mZOrder), leaving inactive entries last.
+    // Lowest mZOrder first, the unused entries last.
     u8 order[0x20];
     for (u8 i = 0; i < 0x20; i++) {
         order[i] = i;
@@ -233,10 +228,6 @@ void CMenuBattleDamage::cbRenderBefore(CScn*) {
     }
 }
 
-// Battle-damage singleton factory. Returns null when one already exists;
-// otherwise allocates the 0x77c-byte object from the work-thread region,
-// constructs it with the owning scene, registers it under `parent` and
-// returns the singleton.
 CMenuBattleDamage* CMenuBattleDamage::create(CProcess* parent, CScn* scene) {
     if (spBattleDamageMenu != 0) {
         return 0;
@@ -285,15 +276,11 @@ void CMenuBattleDamage::setByte777(u8 val) { CMenuBattleDamage* g = spBattleDama
 void CMenuBattleDamage::setByte778(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mByte778 = val; }
 void CMenuBattleDamage::setSelectAnim2Flag(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mSelectAnim2Flag = val; }
 
-// Spawn a battle-damage popup. Finds a free slot, picks the
-// next z-order, projects the actor's position to screen space, then builds
-// either the big damage layout (flags == 0) or the small label layout
-// (flags != 0), chaining the animation start frame to a previous entry of
-// the same actor so popups don't overlap.
+// Shows a number, or a label when flags is set, over an actor. Several for one actor start staggered.
 void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
     s8 found = -1;
     for (u8 i = 0; i < 0x20; i++) {
-        if (this->mEntries[i].mActive == 0) {
+        if (mEntries[i].mActive == 0) {
             found = (s8)i;
             break;
         }
@@ -302,11 +289,11 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         return;
     }
 
-    // Count live same-action actors and the highest z-order in use.
+    // The popups this actor already has, and the highest z order.
     int aliveCount = 0;
     int maxZ = 0;
     for (u8 i = 0; i < 0x20; i++) {
-        CMenuBattleDamageEntry& o = this->mEntries[i];
+        CMenuBattleDamageEntry& o = mEntries[i];
         if (o.mActive != 0) {
             cf::CfObject* a = findObjectById(o.mActorId);
             if (a != NULL && (a->mKindFlags & cf::CfObject::KIND_PC)) {
@@ -318,11 +305,11 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         }
     }
 
-    CMenuBattleDamageEntry& e = this->mEntries[found];
+    CMenuBattleDamageEntry& e = mEntries[found];
     e.mActive = 1;
     e.mDamageValue = value;
     e.mActorId = actorId;
-    e.mDirection = this->mDamageDir;
+    e.mDirection = mDamageDir;
     e.mZOrder = maxZ + 1;
 
     ml::CVec3 screen(0.0f, 0.0f, 0.0f);
@@ -387,7 +374,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         }
 
         ml::FixStr<32> buf; // 0x34
-        switch (this->mDamageType) {
+        switch (mDamageType) {
         case cf::DAMAGE_TYPE_HIT:
             buf.format("%s%d", buf8, e.mDamageValue);
             break;
@@ -453,13 +440,13 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
             ->SetVisible(false);
 
         const char* animName = "txt_hit";
-        if (this->mDamageType == cf::DAMAGE_TYPE_RECOVERY) {
+        if (mDamageType == cf::DAMAGE_TYPE_RECOVERY) {
             animName = "txt_recovery";
-        } else if (this->mDamageType == cf::DAMAGE_TYPE_DOT) {
+        } else if (mDamageType == cf::DAMAGE_TYPE_DOT) {
             animName = "txt_dot";
-        } else if (this->mDamageType == cf::DAMAGE_TYPE_SPIKE) {
+        } else if (mDamageType == cf::DAMAGE_TYPE_SPIKE) {
             animName = "txt_spike";
-        } else if (this->mDamageType == cf::DAMAGE_TYPE_ADD) {
+        } else if (mDamageType == cf::DAMAGE_TYPE_ADD) {
             animName = "txt_add";
         } else {
             animName = "txt_hit";
@@ -472,7 +459,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
             ->SetVisible(true);
         LayoutSetTextBoxFmtValue(e.mDamageLayout, animName, buf.c_str(), 0);
 
-        if (this->mByte778 != 0) {
+        if (mByte778 != 0) {
             e.mDamageLayout->GetRootPane()
                 ->FindPaneByName("pic_efct", true)
                 ->SetVisible(true);
@@ -482,12 +469,12 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         // numeric types, mAnimCritical when the extra style flag is set.
         e.mUseBigLayout = 1;
         e.mSelectedAnim = e.mAnimDef;
-        if (this->mDamageType == cf::DAMAGE_TYPE_SPIKE ||
-            this->mDamageType == cf::DAMAGE_TYPE_DOT ||
-            this->mDamageType == cf::DAMAGE_TYPE_ADD) {
+        if (mDamageType == cf::DAMAGE_TYPE_SPIKE ||
+            mDamageType == cf::DAMAGE_TYPE_DOT ||
+            mDamageType == cf::DAMAGE_TYPE_ADD) {
             e.mSelectedAnim = e.mAnimDot;
         }
-        if (this->mSelectAnim2Flag != 0) {
+        if (mSelectAnim2Flag != 0) {
             e.mSelectedAnim = e.mAnimCritical;
         }
         e.mDamageLayout->UnbindAllAnimation();
@@ -498,7 +485,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
 
         e.mLifetime = 0.0f;
         for (s8 j = found - 1; j >= 0; j--) {
-            CMenuBattleDamageEntry& p = this->mEntries[j];
+            CMenuBattleDamageEntry& p = mEntries[j];
             if (p.mActive == 0) {
                 continue;
             }
@@ -568,19 +555,19 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         // Bind a "timg" resource to the small layout (name depends on the
         // flag bits), then set the fixed label string if one was found.
         TPLPalette* res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
-            0x74696D67, "mf71_btl16_bufmk02.tpl", 0));
+            nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl16_bufmk02.tpl", 0));
         if (flags & 0x4) {
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
-                0x74696D67, "mf71_btl16_bufmk01.tpl", 0));
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl16_bufmk01.tpl", 0));
         } else if (flags & 0x8) {
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
-                0x74696D67, "mf71_btl16_bufmk00.tpl", 0));
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl16_bufmk00.tpl", 0));
         } else if (flags & 0x10) {
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
-                0x74696D67, "mf00_com00_dmy.tpl", 0));
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
         } else if (flags & 0x20) {
             res = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(
-                0x74696D67, "mf00_com00_dmy.tpl", 0));
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0));
         }
         if (res != 0) {
             PaneSetTexPaletteByName(e.mBuffLayout, "pic_ic", res);
@@ -592,7 +579,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
 
         e.mLifetime = 0.0f;
         for (s8 j = found - 1; j >= 0; j--) {
-            CMenuBattleDamageEntry& p = this->mEntries[j];
+            CMenuBattleDamageEntry& p = mEntries[j];
             if (p.mActive == 0) {
                 continue;
             }
@@ -614,5 +601,5 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         }
     }
 
-    this->mActiveCount += 1;
+    mActiveCount += 1;
 }

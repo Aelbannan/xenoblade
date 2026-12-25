@@ -68,7 +68,7 @@ extern u8 visionSharedStateFlags;
 
 
 
-// name-guess, inlined everywhere, the copy here is stripped. Evidence: its -2.0f opens the pool.
+// name-guess. Dead-stripped from retail, only inlined. Evidence: its -2.0f opens the pool.
 bool isFusionHpLagging(cf::CfObjectActor* actor) {
     cf::CActParamAnimGame* target;
     if (actor == NULL || (target = actor->mTarget[0]) == NULL) {
@@ -79,11 +79,10 @@ bool isFusionHpLagging(cf::CfObjectActor* actor) {
 
 cf::CVision::CVision() {
 
-    f32 zeroFields = 0.0f;
-    this->mTime = zeroFields;
-    this->mPrevTime = zeroFields;
-    this->mStateTime = zeroFields;
-    this->mStateStart = zeroFields;
+    this->mTime = 0.0f;
+    this->mPrevTime = 0.0f;
+    this->mStateTime = 0.0f;
+    this->mStateStart = 0.0f;
     this->mChainStarted = 0;
     memset(mEffects, 0, sizeof(mEffects));
 
@@ -98,11 +97,10 @@ cf::CVision::~CVision() {
 
 
 void cf::CVision::reset() {
-    f32 zero = 0.0f;
-    this->mTime = zero;
-    this->mPrevTime = zero;
-    this->mStateTime = zero;
-    this->mStateStart = zero;
+    this->mTime = 0.0f;
+    this->mPrevTime = 0.0f;
+    this->mStateTime = 0.0f;
+    this->mStateStart = 0.0f;
     this->mChainStarted = 0;
 
     this->setState(NULL);
@@ -176,8 +174,7 @@ void CVision::driveRingFx() {
             mStateTime += step;
         }
 
-        CVisionSub* subEnd = getActiveSub();
-        if (subEnd == 0) {
+        if (getActiveSub() == 0) {
             for (int pi = 0; pi < 3; pi++) {
                 cf::CfObjectActor* p =
                     getObjectActor(
@@ -415,8 +412,7 @@ void CVision::resumeFromFader() {
     if (isStateTimeReached(0.33333334f)) {
         CMenuVision::driveUpdate(1);
     }
-    f32 f = actor->readActionScale();
-    if (f == 0.0f) {
+    if (actor->readActionScale() == 0.0f) {
         setState(&CVision::checkSecondFusion);
     }
 }
@@ -513,7 +509,6 @@ void CVision::matchModelCallback(cf::CfObjectActor* obj, cf::CfObjectActor* othe
             sub->mFlags |= 0x400;
         }
 
-        // Install the +0x78 identity callback with the fader fields.
         setState(&CVision::gateByFusionParam);
     } else if (isState(&CVision::pollSlots)) {
         sub->reset();
@@ -570,8 +565,6 @@ void CVision::gateByFusionParam() {
 // Sets how long the vision gives the party: 8 seconds, 12 for arts of type 1, more by status effect 0x6C.
 void CVision::forwardShowRequests() {
     CVisionSub* sub = getActiveSub();
-    int i;
-    CActorParam* p;
     if (isStateTimeReached(0.0f)) {
         f32 scl = 8.0f;
         if (sub->getArts() != 0) {
@@ -580,8 +573,8 @@ void CVision::forwardShowRequests() {
             }
         }
         // Each party member's status-table bonus (id 0x6C) widens the range.
-        for (i = 0; i < 3; i++) {
-            p = static_cast<CActorParam*>(getObjectActor(cf::CfGameManager::getPlayer(i)));
+        for (int i = 0; i < 3; i++) {
+            CActorParam* p = static_cast<CActorParam*>(getObjectActor(cf::CfGameManager::getPlayer(i)));
             if (p != 0 && p->getStatusTable() != 0) {
                 s32 out;
                 if (p->getStatusTable()->GetSum(0x6c, &out) != 0) {
@@ -837,8 +830,7 @@ int CVision::tryEngageCutscene(cf::CfObjectActor* obj, cf::CActorMove* move) {
     // Busy gate: a running state other than the two vision handlers blocks.
     StateFunc state = mState;
     if (state) {
-        bool busy = !isState(&CVision::pollSlots) && !isState(&CVision::driveSubVisionFx);
-        if (busy) {
+        if (!isState(&CVision::pollSlots) && !isState(&CVision::driveSubVisionFx)) {
             return 0;
         }
     }
@@ -914,8 +906,7 @@ int CVision::tryEngageCutscene(cf::CfObjectActor* obj, cf::CActorMove* move) {
             }
             f32 hpDen = target->getMaxHp();
             f32 hpCur = target->getHp();
-            f32 frac = (hpCur - total) / hpDen;
-            if (frac <= 0.15f) {
+            if ((hpCur - total) / hpDen <= 0.15f) {
                 engage = 1;
             }
         }
@@ -938,8 +929,7 @@ int CVision::setupEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* obj2) {
         this->teardownFx(1);
         return 0;
     }
-    // Active vision slot (or none): if one exists it must either be fading
-    // out (0x8000) or already own this model id.
+    // A vision that is shown already stays, unless it fades out.
     CVisionSub* sub = getActiveSub();
     if (sub != 0) {
         if (eff->mFlags & 0x8000) {
@@ -951,7 +941,7 @@ int CVision::setupEngagement(cf::CfObjectActor* obj, cf::CfObjectActor* obj2) {
     if (sub == 0) {
         // Claim a free slot. A slot already holding this id cancels instead.
         u32 id = obj->getObjectId();
-        CVisionSub* dup = id == 0 ? 0 : this->findSub(id);
+        CVisionSub* dup = id == 0 ? 0 : findSub(id);
         if (dup != 0) {
             sub = 0;
         } else {
@@ -1030,10 +1020,8 @@ void CVision::checkCallbackState() {
     // 0x114 entry matched: clear the vision field.
     this->mTime = 0.0f;
     // Clear the two global state bytes/words (bit-range masks).
-    u8 da0 = visionSharedStateFlags;
-    visionSharedStateFlags = da0 & 0xFE;
-    u32 e24 = gmGameFlags;
-    gmGameFlags = e24 & 0xFBFFFFFF;
+    visionSharedStateFlags = visionSharedStateFlags & 0xFE;
+    gmGameFlags = gmGameFlags & 0xFBFFFFFF;
     CVisionSub* sub = getActiveSub();
     if (sub->mFlags & 0x20000) {
         setGameFlag(0x30e3, 1);
@@ -1109,9 +1097,7 @@ void CVision::driveFxUpdates() {
     cf::CfSoundMan::clearFxEffect(1, 0);
     cf::CCharVoiceMan::releaseVoices(0);
 
-    // Enumerate the 0x8000000-tagged list; raise a state flag on every
-    // actor whose battle-state id lies outside both vision effect id ranges
-    // [0xa1,0xa4] and [0xb8,0xb8] (visionEffectClassTable).
+    // Every actor whose status is not one of those that belong to a vision (visionEffectClassTable).
     CfEnumListHolder vdlist2;
     vdlist2.get()->startEnumObjects(0x80000, 0);
     for (u32 i = 0; i < vdlist2.get()->mObjList.mCount; i++) {
@@ -1554,8 +1540,6 @@ void CVision::manageSlotFx(cf::CfObjectActor* actor, const cf::CBattleStateEntry
                 p->mFlags &= ~0x40;
             }
             if (!(p->mFlags & 0x4) && kind == 0) {
-                // Fusion hand-off: run the embedded sub-object's slot-0x4C call
-                // and feed the result plus both actors to the battle manager.
                 if (p->isDistinctFrom(obj) != 0 && !(p->mFlags & 0x20000)) {
                     kind = 3;
                     p->mTargetId = obj->getTargetId();

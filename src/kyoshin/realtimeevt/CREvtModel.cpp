@@ -64,8 +64,7 @@ const char* CREvtModel::getName() {
 void CREvtModel::updateFrame() {
     CREvtObj::updateFrame();
     if (mToggleIndex < 4) {
-        CREvtModelParam* data = mParam;
-        if (data->mToggleFrame[mToggleIndex] != 0 &&
+        if (mParam->mToggleFrame[mToggleIndex] != 0 &&
             CTaskREvtSequence::getFrame() == mParam->mToggleFrame[mToggleIndex]) {
             if (!isFlag(0x400)) {
                 setFlag(0x400);
@@ -100,9 +99,8 @@ void CREvtModel::releasePrevAnim() {
 }
 
 int CREvtModel::isParamFlag10() {
-    CREvtModelParam* data = mParam;
-    if (data == nullptr) { return 0; }
-    return (data->mFlags >> 4) & 1;
+    if (mParam == nullptr) { return 0; }
+    return (mParam->mFlags >> 4) & 1;
 }
 
 void CREvtModel::setEventData(nw4r::g3d::ResFileData* pData, const EvtSeqModelBind* pBind) {

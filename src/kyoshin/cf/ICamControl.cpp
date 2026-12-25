@@ -101,24 +101,19 @@ u32 ICamControlGc::isHeld1(CfCam* cam) {
 
 } // namespace cf
 
-// vtable +0x08 override: the main controller pad (index 0).
 CPad* cf::ICamControlClassic::fetchPad() {
     return cf::CfGameManager::getPad(0);
 }
 
-// vtable +0x0C override: bit 4 of the pressed flags.
 u32 cf::ICamControlClassic::isShortPress11() {
     return (this->fetchPad()->mPressedButtonFlags >> 27) & 1;
 }
 
-// vtable +0x10 override: nonzero when both held bit 4 and
-// pressed bit 7 are set.
 u32 cf::ICamControlClassic::isPressed12(CfCam* cam) {
     CPad* st = this->fetchPad();
     return (st->mHeldButtonFlags & 0x08000000) && (st->mPressedButtonFlags & 0x01000000);
 }
 
-// vtable +0x14 override: tri-state on held bits.
 u32 cf::ICamControlClassic::isPadBit4(CfCam* cam) {
     u32 v = this->fetchPad()->mHeldButtonFlags;
     u32 b10 = (v >> 21) & 1;
@@ -126,7 +121,6 @@ u32 cf::ICamControlClassic::isPadBit4(CfCam* cam) {
     return (v & 0x08000000) && b10;          // bit 4
 }
 
-// vtable +0x18 override: tri-state on held bits.
 u32 cf::ICamControlClassic::isPadBit5(CfCam* cam) {
     CPad* st = this->fetchPad();
     u32 v = st->mHeldButtonFlags;
@@ -134,27 +128,22 @@ u32 cf::ICamControlClassic::isPadBit5(CfCam* cam) {
     return (v & 0x08000000) && (v & 0x00400000);          // bits 4, 9
 }
 
-// vtable +0x1C override: bit 12 of the held flags.
 u32 cf::ICamControlClassic::isHeld2(CfCam* cam) {
     return (this->fetchPad()->mHeldButtonFlags >> 19) & 1;
 }
 
-// vtable +0x20 override: bit 11 of the held flags.
 u32 cf::ICamControlClassic::isHeld3(CfCam* cam) {
     return (this->fetchPad()->mHeldButtonFlags >> 20) & 1;
 }
 
-// vtable +0x24 override: bit 14 of the held flags.
 u32 cf::ICamControlClassic::isHeld0(CfCam* cam) {
     return (this->fetchPad()->mHeldButtonFlags >> 17) & 1;
 }
 
-// vtable +0x28 override: bit 13 of the held flags.
 u32 cf::ICamControlClassic::isHeld1(CfCam* cam) {
     return (this->fetchPad()->mHeldButtonFlags >> 18) & 1;
 }
 
-// vtable +0x2C override: chained OR of bit conditions.
 u32 cf::ICamControlClassic::isLongHold11(CfCam* cam) {
     CPad* st = this->fetchPad();
     int a = 1;
@@ -167,10 +156,7 @@ u32 cf::ICamControlClassic::isLongHold11(CfCam* cam) {
     return a;
 }
 
-// Pad-type dispatcher: one instance per controller kind, constructed on first
-// use (function-local statics; the inlined ctor is the vptr store), selected
-// by the active pad's type. The camPad* helpers forward the controller id
-// (the querying camera) through the chosen instance's virtual slots.
+// The buttons for the kind of pad that is in use.
 cf::ICamControl* initCamControlInstances() {
     static cf::ICamControlRemote sDefault;
     static cf::ICamControlClassic sClassic;

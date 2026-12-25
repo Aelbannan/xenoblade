@@ -26,9 +26,7 @@ public:
         u8 mMarks;   // 0x70: a filter rejected the object
     };
 
-    // Pointer list over mObjInfo, sortable by sObjInfo::mSortValue. Layout:
-    // fixvector base 0x000-0x603, QSort base vptr 0x604, own vptr 0x608,
-    // mReverse 0x60C (value() negates the key when it is 1).
+    // Pointer list over mObjInfo, sortable by sObjInfo::mSortValue; mReverse turns the order round.
     class OBJ_LIST : public fixvector<sObjInfo*, 384>, public QSort<sObjInfo*, float> {
     public:
         virtual sObjInfo** get(int idx) { return &mItems[idx]; }

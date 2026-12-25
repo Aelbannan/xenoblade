@@ -1,7 +1,6 @@
 #pragma once
 
-// TU-private imports for the kyoshin/cf/chain TUs (moved out of the public
-// CChain.hpp, which keeps the chain classes held by value in CBattleManager).
+// What only the files of kyoshin/cf/chain need.
 
 #include "kyoshin/cf/chain/CChain.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
@@ -18,7 +17,6 @@ namespace cf { class CfObjectMove; }
 
 extern u8 visionSharedStateFlags;
 
-// CfGameManager mode-flag word (.sbss; sda21 access).
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
 namespace cf { class CfObjectActor; }

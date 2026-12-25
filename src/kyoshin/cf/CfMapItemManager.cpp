@@ -5,7 +5,7 @@
 #include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
-#include "kyoshin/cf/CfRes.hpp"  // CfRes_getD80Flag (owner)
+#include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/CtrlPlayerObj.hpp"
 #include "kyoshin/cf/object/CActorState.hpp"
@@ -44,9 +44,6 @@ char sMapItemPerScratchKey[] = "itm?Per";
 
 // Set by CfGameManager; read by updateMapItems.
 u8 gFixedMapItemFlag;
-
-// Buffer filled by the +0x10 virtual (rollItemLottery / placeValueItem).
-// Layout is identical to CfMapItem - callers copy it record-wise.
 
 using cf::CfMapItemManager;
 using cf::CfValueItemManager;
@@ -199,13 +196,10 @@ int CfMapItemManager::placeMapItemPick(u32 row, CfMapItem* buf, int pick) {
     return sel != 0;
 }
 
-// cf::CfMapItemManager +0x0C slot: no event active.
+// No event active.
 int CfMapItemManager::isEventActive() { return 0; }
 
-// Weighted lottery over up to 8 columns: roll mtRand(100), walk cumulative
-// weights from the bdat row, and forward the winning column index.
-// cf::CfMapItemManager +0x10 slot: weighted lottery over itm1Per..itm8Per,
-// then place via placeMapItemPick with the winning column.
+// Draws one of the eight columns by their shares in percent and places its item.
 int CfMapItemManager::placeItem(u32 row, CfMapItem* item) {
     BdatValue col;
     int total = 0;
@@ -225,20 +219,16 @@ int CfMapItemManager::placeItem(u32 row, CfMapItem* item) {
     return placeMapItemPick(row, item, pick);
 }
 
-// cf::CfValueItemManager +0x10 override: place with lottery pick 0.
+// Place with lottery pick 0.
 int CfValueItemManager::placeItem(u32 row, CfMapItem* item) {
     return placeMapItemPick(row, item, 0);
 }
 
-// cf::CfMapItemManager +0x14: bdat table handle cached by CfBdat at 806640C0.
 BdatHeader* CfMapItemManager::getItemTable() { return ::cf::CfBdat::spCurLItemListFileData; }
 
-// cf::CfValueItemManager +0x14 override: table handle at 806640D0.
 BdatHeader* CfValueItemManager::getItemTable() { return ::cf::CfBdat::spFldValPopListFileData; }
 
-// cf::CfMapItemManager +0x08 slot: collect the current map's item entries
-// into mItems.  When gFixedMapItemFlag (fixed-position flag) is set, synthesize
-// each entry from ml::CVec3::zero instead of asking the +0x10 virtual.
+// Collects the items of the current map. With gFixedMapItemFlag they get the position 0 in place of a drawn item.
 void CfMapItemManager::collectItems() {
     CBdat::getInstance();
     // `end` is declared in front: at its first use it changes the code.
@@ -280,8 +270,7 @@ void CfMapItemManager::collectItems() {
     }
 }
 
-// cf::CfValueItemManager +0x08 override: collect item entries, filtering by
-// the map's item-type column and the flag table at row + 0x2b9c.
+// Collects the items of the current map whose flag is not set yet.
 void CfValueItemManager::collectItems() {
     CBdat::getInstance();
     BdatHeader* table = getItemTable();
@@ -489,5 +478,5 @@ void CfMapItemManager::tryPickupMapItem() {
     cf::CfGameManager::disableButtons(6.0f);
 }
 
-// cf::CfValueItemManager +0x0C override: an event is always active.
+// An event is always active.
 int CfValueItemManager::isEventActive() { return 1; }

@@ -9,7 +9,7 @@
 // cf::CBattleManager comes from CHelpManager.hpp's owning-header include.
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 #include "kyoshin/help/CHelp_Target.hpp"
 #include "kyoshin/help/CHelp_ToAttack.hpp"
@@ -40,8 +40,7 @@
 #include "kyoshin/CUICfManager.hpp"
 
 
-// The help objects: one static instance per tutorial help, polled through
-// the per-scenario lists below. The TU's static initializer constructs them.
+// The help objects, one for each help of the tutorial. The lists below say which of them a part of the story uses.
 static cf::CHelp_Target sHelp02(FLAG_TUTORIAL + 0x02, 0x02, 1);
 static cf::CHelp_ToAttack sHelp03(FLAG_TUTORIAL + 0x03, 0x03);
 static cf::CHelp_Sp sHelp04(FLAG_TUTORIAL + 0x04, 0x04, 1.0f);
@@ -330,8 +329,6 @@ void cf::CHelpManager::dispatchScenarioHelp() {
 void cf::CHelpManager::updateBattleHelpState(cf::CfObjectActor* obj) {
     // During battle: record whether the actor list is non-empty.
     if (obj->mLoadFlags & cf::CfObject::LOAD_BATTLE_MOTION) {
-        // During battle: record whether the actor list (mActorList3) is
-        // non-empty via the inlined reslist size walk.
         mEnemiesLeft = (u8)(cf::CBattleManager::getInstance()->mActorList3.size() != 0);
     }
 }

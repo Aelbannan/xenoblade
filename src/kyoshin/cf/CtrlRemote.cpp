@@ -157,20 +157,13 @@ void cf::CtrlRemote::updateInput()
 // player can't steer, the leader stands still or, in a chain attack, walks to its target.
 void cf::CtrlRemote::decideAction()
 {
-    cf::CfCam* gm8;
-    cf::CfObjectMove* actionSrc;
-    u32 vf14res;
-    int inBattle;
-    int timerNZ;
-    int probe1a;
-
     cf::CfGameManager::getInstance();
-    gm8 = cf::CfGameManager::getCamera();
-    actionSrc = (cf::CfObjectMove*)findObjectById(CfObjectSelectorData::getInstance()->mPrimary.mResult);
-    vf14res = player()->mImpl->hasAnyFlags(0x800);
-    inBattle = cf::CBattleManager::getInstance()->mChain.isBattleType();
-    timerNZ = cf::CBattleManager::getInstance()->mChainState.isRunning();
-    probe1a = player()->hasActorStatus(0x1a);
+    cf::CfCam* gm8 = cf::CfGameManager::getCamera();
+    cf::CfObjectMove* actionSrc = (cf::CfObjectMove*)findObjectById(CfObjectSelectorData::getInstance()->mPrimary.mResult);
+    u32 vf14res = player()->mImpl->hasAnyFlags(0x800);
+    int inBattle = cf::CBattleManager::getInstance()->mChain.isBattleType();
+    int timerNZ = cf::CBattleManager::getInstance()->mChainState.isRunning();
+    int probe1a = player()->hasActorStatus(0x1a);
 
     {
         cf::CActParamAnimGame* sub3f60 = player()->mTarget[0];
@@ -876,9 +869,7 @@ void cf::CtrlRemote::menuComboSweep()
     if (pl->hasActorStatus(0x803) == 0) {
         return;
     }
-    u32 bs = cf::CBattleManager::getInstance()->mChain.mHead.mState;
-    int inBattle = bs >= 1u && 0x18u >= bs;
-    if (inBattle != 0) {
+    if (cf::CBattleManager::getInstance()->mChain.isBattleType() != 0) {
         return;
     }
     if (cf::CBattleManager::getInstance()->mChainState.isRunning()) {
@@ -988,28 +979,23 @@ void cf::CtrlRemote::artsWindowDispatch()
     u32 chainId;
     cf::CVision* vision;
     int bmFlag;
-    CfObjectImplPc* sub;
-    CMenuZeal* fd;
-    int mode;
-    u32 mask;
     cf::CVisionSub* ea;
-    s32 page;
 
-    sub = static_cast<CfObjectImplPc*>(player()->mImpl);
-    mode = pickChainTarget(&sub->mChainPick, sub->mActor, 0, 0);
+    CfObjectImplPc* sub = static_cast<CfObjectImplPc*>(player()->mImpl);
+    int mode = pickChainTarget(&sub->mChainPick, sub->mActor, 0, 0);
     bmFlag = sub->mChainPick.mVisionPick;
 
     if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) {
         return;
     }
 
-    mask = getPadConfigEntry(22);
+    u32 mask = getPadConfigEntry(22);
     u32 menuState = getPad()->mPressedButtonFlags;
     if ((menuState & mask) == 0) {
         return;
     }
 
-    fd = CMenuZeal::getInstance();
+    CMenuZeal* fd = CMenuZeal::getInstance();
     if (fd != NULL) {
         u32 sel = fd->mKind;
         if (sel == 1) {
@@ -1034,7 +1020,7 @@ void cf::CtrlRemote::artsWindowDispatch()
         if (sel == 5) {
             ea = cf::CBattleManager::getInstance()->getActiveVision();
             if (ea != NULL) {
-                page = fd->getZealResult();
+                s32 page = fd->getZealResult();
                 if ((u32)(page - 1) <= 1) {
                     ea->mFlags |= 0x00080000;
                 }

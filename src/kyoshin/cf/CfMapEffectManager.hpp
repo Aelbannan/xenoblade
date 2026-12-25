@@ -10,9 +10,8 @@ namespace cf {
 class CfObject;
 class CfObjectEff; // effect object array elements
 
-// Map-effect manager. The game manager owns the single instance (CfGameManager +0xA0); the static accessors work on
-// sInstance. It owns the effects it spawns (CfObjectEff::mListener), which call releaseEffect when they go away. The
-// base is private: its destructor is called, but the RTTI lists no base.
+// The effects of the map. It owns the effects it starts, and they call releaseEffect when they end. IObjectInfo is a
+// private base: it is not in the RTTI base list.
 class CfMapEffectManager : IObjectInfo {
 public:
     CfMapEffectManager();

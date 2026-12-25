@@ -6,12 +6,12 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfResPcImpl.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
-#include "kyoshin/cf/CfSoundMan.hpp"   // cf::CfSoundMan::playActorSound (single decl on owner header)
+#include "kyoshin/cf/CfSoundMan.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::isGlobalCamFlagSet (static member)
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
-#include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
@@ -20,7 +20,7 @@
 #include "kyoshin/menu/CMenuBattlePlayerState.hpp"
 #include "kyoshin/menu/CMenuLvUp.hpp"
 
-// Gravity (32.2 ft/s^2). CfResPcImpl reads it by name, the uses below as a literal.
+// Gravity (32.2 ft/s^2). CfResPcImpl reads it by name, the uses below as a number.
 const float gCharacterGravity = 32.2f;
 
 cf::CfObjectPc::CfObjectPc() {
@@ -28,8 +28,6 @@ cf::CfObjectPc::CfObjectPc() {
     resetState();
 }
 
-// Releases the move targets through the Pc override; the base destructors
-// follow inline.
 cf::CfObjectPc::~CfObjectPc() {
     release();
 }
@@ -47,11 +45,9 @@ void cf::CfObjectPc::setupFrame(u32 arg) {
     if (this->mDataIndex == 4) {
         // Declared in front: at their first use they change the code.
         BdatHeader* file;
-        cf::CtrlObjectParamEntry* data;
-        int col;
-        data = CtrlObjectParamWork::getCharEntry(this->mDataIndex);
+        cf::CtrlObjectParamEntry* data = CtrlObjectParamWork::getCharEntry(this->mDataIndex);
         file = static_cast<BdatHeader*>(::cf::CfBdat::spBtlPcListFileData);
-        col = 4;
+        int col = 4;
         // Compared as int, the unsigned comparison changes the code.
         if ((int)data->getCurrentRowKey() == 1) {
             col = 0xC;
@@ -86,8 +82,6 @@ void cf::CfObjectPc::release() {
     clearRecasts();
     clearTimedStatuses();
     initTension();
-    // Look up the arts data object for this PC's index, then write the
-    // per-entry value at +0x17C from the CActorParam virtual 0x28C result.
     cf::CtrlObjectParamEntry* artsData = CtrlObjectParamWork::getCharEntry(
         mDataIndex);
     artsData->mParam = *getActorParam();
@@ -99,8 +93,6 @@ void cf::CfObjectPc::resetState() {
     mDamageTimer = 0.0f;
 }
 
-// vf0x5E4: refresh the arts data for this PC's row and reset the sub-object
-// pointer word at +0x15E0.
 void cf::CfObjectPc::loadRow() {
     cf::CtrlObjectParamEntry* data = CtrlObjectParamWork::getCharEntry(
         mDataIndex);
@@ -116,8 +108,6 @@ void cf::CfObjectPc::loadRow() {
 }
 
 
-// Scans the first six arts-data entries (indices 0..5) for one whose u16
-// flag at +0x1A is non-zero ("occupied"); stops at the first hit.
 void cf::CfObjectPc::scanArtsEntries() {
     cf::CtrlObjectParamEntry* data = CtrlObjectParamWork::getCharEntry(
         mDataIndex);
@@ -126,10 +116,7 @@ void cf::CfObjectPc::scanArtsEntries() {
     }
 }
 
-// Applies arts entry itemId when it matches the row index at +0x3F28:
-// constructs the payload (dest), fills the entry object embedded at
-// artsData+0x17C through its vtable slot 0x20C, feeds the result to this
-// object's slot 0x21C, then runs slot 0x28C and stores via CActorParam's operator=.
+// Takes the stats and the parameters of the character itemId over, when that is the character of this object.
 void cf::CfObjectPc::applyArtsEntry(u32 destRow, s32 itemId) {
     if ((u32)itemId == (u32)mDataIndex) {
         CtrlObjectParamWork::copyCharRow(destRow, itemId);
@@ -143,7 +130,6 @@ void cf::CfObjectPc::applyArtsEntry(u32 destRow, s32 itemId) {
     }
 }
 
-// Looks up the data object for the index at +0x3F28, then runs its ctor.
 void cf::CfObjectPc::loadArtsSet() {
     CtrlObjectParamWork::getCharEntry(mDataIndex)->rebuildArtsSet();
 }
@@ -169,9 +155,7 @@ void cf::CfObjectPc::dispatchPlayerBranch() {
     }
 }
 
-// vf0x5F8: reinstall the default action table on the +0x3380 CAIAction
-// subobject: clear it, then install entries 0 and 1 (both 6-frame, kinds
-// 7 and 0xE, gauge 100).
+// The entries that every character has: 0x7 and 0xE.
 void cf::CfObjectPc::resetActionTable() {
     resetEntries();
     storeEntry(0, 1, cf::CAIActionEntry::AI_ACTION_QUERY_0, cf::CAIActionEntry::AI_ACTION_TARGET_DEFAULT,
@@ -201,13 +185,6 @@ void cf::CfObjectPc::setupActionTable() {
 void cf::CfObjectPc::triggerActionRefreshA() { this->dispatchPlayerBranch(); }
 
 void cf::CfObjectPc::triggerActionRefreshB() { this->dispatchPlayerBranch(); }
-
-// Main per-frame update. Gate checks via the +0x4/+0x8 sub-objects decide
-// between the cancel path (slot 0x20 of the +0x8 sub-object) and the full
-// update: battle-manager list probe, action-table probes 0x65..0x6D/0x35,
-// gauge scale refresh (+0x8C slot x global scale), flag OR-ing, and the
-// player-only event branches; finally CfObjectMove::update
-// (Class_-qualified CfObjectMove::UnkVirtualFunc4 for a direct bl).
 
 
 void cf::CfObjectPc::update() {
@@ -267,22 +244,17 @@ void cf::CfObjectPc::update() {
     this->cf::CfObjectMove::update();
 }
 
-// Gauge-scale refresh: runs the CActorParam base handler, then reads a text
-// literal through slot 0x308 and scales/divides +0x1824 by an indexed s16
-// from it, normalized by the three float constants.
 void cf::CfObjectPc::updateStats(cf::CtrlObjectParamEntry* arts) {
     // Direct (non-virtual) call to the CActorParam base implementation.
     this->cf::CActorParam::updateStats(arts);
     s16 scale[5] = {20, 10, 0, 10, 20};
-    int n = this->getTensionLevel();
-    if (n <= 1) {
+    if (this->getTensionLevel() <= 1) {
         int idx = this->getTensionLevel();
         float v = (float)scale[idx];
         mCurrentStats.delay =
             mCurrentStats.delay * (1.0f + v / 100.0f);
     } else {
-        int n2 = this->getTensionLevel();
-        if (n2 >= 3) {
+        if (this->getTensionLevel() >= 3) {
             int idx = this->getTensionLevel();
             float v = (float)scale[idx];
             mCurrentStats.delay =
@@ -300,8 +272,7 @@ void cf::CfObjectPc::updateRecasts(float value) {
 }
 
 int cf::CfObjectPc::getExpToNextLevel() {
-    // Arts count from the param object (vtable 0xFC); the arts table index is
-    // count+1, capped at 99 entries. Returns 1 when over the cap.
+    // The next level, up to 99.
     BdatHeader* bdat = static_cast<BdatHeader*>(::cf::CfBdat::spBtlGrowListFileData);
     u32 idx = this->getBaseLevel() + 1;
     if (idx > 0x63) return 1;
@@ -314,20 +285,18 @@ int cf::CfObjectPc::getExpToNextLevel() {
 void cf::CfObjectPc::gainExpApSp(u32 arg1, u32 arg2, u32 arg3) {
     cf::CtrlObjectParamEntry* arts =
         CtrlObjectParamWork::getCharEntry(mDataIndex);
-    u32 v1604 = mExp + arg1;
-    mExp = v1604;
-    if (v1604 > 99999999) {
+    mExp += arg1;
+    if (mExp > 99999999) {
         mExp = 99999999;
     }
-    u32 v1608 = mAp + arg2;
-    mAp = v1608;
-    if (v1608 > 99999999) {
+    mAp += arg2;
+    if (mAp > 99999999) {
         mAp = 99999999;
     }
     cf::CActorParamStatusTable* table = this->getStatusTable();
     table->AddRowSp(table->mActiveSlot, arg3);
     int acted = 0;
-    // Drain the action queue through slot 0x35C.
+    // One level at a time, for as long as the experience is enough.
     while (this->levelUp() != 0) {
         acted = 1;
         arts->addLinkPoints(1);
@@ -378,7 +347,6 @@ int cf::CfObjectPc::applyDamageFloor(int flag) {
     }
     if (this->mTarget[0] != NULL) {
         if (this->mTarget[0]->mMoveFlags & 0x100000) {
-            // slot 0x210 false -> primary slot 0x608 cancel call
             if (!this->hasEffect(0x25)) {
                 this->startEffect(0x25, 0, -1, 0, 0);
             }
@@ -421,8 +389,7 @@ int cf::CfObjectPc::applyDamageFloor(int flag) {
                 float dv = (float)(int)dmg;
                 if (dv == 0.0f) dv = 1.0f;
                 if (this != cf::CfGameManager::getPlayer(0)) {
-                    float hp = this->getHp();
-                    if (hp <= dv) {
+                    if (this->getHp() <= dv) {
                         dv = this->getHp() -
                             1.0f;
                     }

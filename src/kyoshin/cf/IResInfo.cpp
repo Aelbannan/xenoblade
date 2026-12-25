@@ -467,10 +467,9 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
                 // Fade start: pick an initial counter value from the global
                 // mode bits and the entry flags.
                 int st = KyoshinHeap::getFreeResUnits();
-                u32 f24a = gmGameFlags;
                 int mode = 1;
                 u32 f24b = static_cast<const u32&>(gmGameFlags);
-                if ((((f24a & 0x2000000) | (f24a & 0x400)) == 0) && ((f24b & 0x40000) == 0)) {
+                if ((((gmGameFlags & 0x2000000) | (gmGameFlags & 0x400)) == 0) && ((f24b & 0x40000) == 0)) {
                     mode = 0;
                 }
                 if (this->mFadingData == 0) {
@@ -503,9 +502,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
                     } else if ((u32)st < 2 && this->mFadeCount > 0x1e) {
                         this->mFadeCount = 0x1e;
                     }
-                    s16 v = this->mFadeCount - 1;
-                    this->mFadeCount = v;
-                    if (v == 2) {
+                    if (--this->mFadeCount == 2) {
                         // Fade threshold reached: unregister from the shared
                         // list and notify the audio grid for ids 0x59..0x60.
                         if (&gEffectSystem != nullptr && this->mEffectData != 0) {
@@ -519,7 +516,7 @@ bool ResInfoEntry::update( bool paramLoad, bool paramFade, bool paramCancel) {
                         if (this->mFlags & 0x800) {
                             cf::CfSoundMan::stopSlotByMode(this->mSubtype + 5, -1, 0);
                         }
-                    } else if (v <= 0) {
+                    } else if (this->mFadeCount <= 0) {
                         // Fade finished: release the sound voice and buffer.
                         CDeviceVI::waitForDrawDone();
                         if (this->mFlags & 0x800) {
@@ -664,9 +661,6 @@ u8* ResInfoEntry::findEntryById(u32 id) {
     return result;
 }
 
-// Constructor. The entry records clear themselves (the first one is peeled),
-// the 13 embedded policy objects get their vptrs, and the body allocates the
-// reload list's node pool (one node per record).
 inline ResInfoEntry::ResInfoEntry() :
     mFlags(0),
     mResId(0),
@@ -800,9 +794,7 @@ void ResInfoTable::initHighGrid() {
     }
 }
 
-// CfRes_updateHighGrid (0x98) - load entries
-// Walks the 0x16BC grid (indices 0x61..0x80): for each entry whose resource
-// object resolves a base for the target record, run the main update.
+// Updates the entries 0x61 to 0x80.
 void ResInfoTable::updateHighGrid(bool param) {
     for (int i = 0x61; i < 0x81; i++) {
         if (entries[i].getResource() != 0) {
@@ -811,12 +803,11 @@ void ResInfoTable::updateHighGrid(bool param) {
     }
 }
 
-// CfRes_updateHighGridFiltered (0xD0)
+// The same without those of the kinds 8 and 11.
 void ResInfoTable::updateHighGridFiltered(bool param) {
     if (KyoshinHeap::hasPreloadWhole()) return;
     for (int i = 0x61; i < 0x81; i++) {
-        void* r = entries[i].getResource();
-        if (r != 0) {
+        if (entries[i].getResource() != 0) {
             u32 cat = entries[i].mResId >> 27;
             bool skip = (cat == 8) || (cat == 11);
             if (skip) continue;
@@ -836,12 +827,8 @@ void ResInfoTable::updateHighGridFlagged() {
     }
 }
 
-// CfRes_reloadLoadedEntries (0x98)
-// Walks the 0x14DC grid (indices 0x59..0x80); entries whose resolved base is
-// a loaded MCA are force-reloaded.
+// Loads the .mca files of the entries 0x59 to 0x80 again.
 void ResInfoTable::reloadLoadedEntries() {
-    // Walks the 0x59..0x80 grid; entries whose resolved base is a loaded MCA
-    // are force-reloaded.
     for (int i = 0x59; i < 0x81; i++) {
         void* r = entries[i].getResource();
         if (r != 0) {
@@ -852,15 +839,11 @@ void ResInfoTable::reloadLoadedEntries() {
     }
 }
 
-// CfRes_updateLowGrid (0x144)
-// Grid walk over 0x14DC (indices 0x59..0x60). With `param` the update runs
-// for entries carrying the 0x200/0x400 bits; without it, entries lacking
-// those bits are updated unless the global flagResult (0x40000/0x8000)
-// excludes the entry's category (8/11).
+// Updates the entries 0x59 to 0x60: with `param` those that an event loads ahead (flags 0x200, 0x400), else the others;
+// the kinds 8 and 11 only when the game flags allow it.
 void ResInfoTable::updateLowGrid(bool param) {
     CDeviceVI::waitForDrawDone();
-    u32 flags24 = gmGameFlags;
-    bool flagResult = (flags24 & 0x40000) | (flags24 & 0x8000);
+    bool flagResult = (gmGameFlags & 0x40000) | (gmGameFlags & 0x8000);
     for (int i = 0x59; i < 0x61; i++) {
         void* r = entries[i].getResource();
         if (r != 0 && KyoshinHeap::containsRes(r)) {
@@ -909,8 +892,8 @@ void ResInfoTable::updateFlaggedGrid() {
 
 // CfRes_tickIfFlagged (0xD4) - flag handling
 void ResInfoTable::tickIfFlagged() {
-    bool f40, f10, flag2;
-    flag2 = checkMask(2) != 0;
+    bool f40, f10;
+    bool flag2 = checkMask(2) != 0;
     f10 = testResInfoFlag(0x10) != 0;
     f40 = testResInfoFlag(0x40) != 0;
 
@@ -1023,13 +1006,8 @@ ResInfoEntry* ResInfoTable::findResEntry(u32 id, u32* outIndex, u32* outValue) {
 
 #pragma dont_inline reset  // noinline-ok: closes the block above
 
-// CfRes_updateGrids (0x244) - update/resolve
-// Frame tick for the 0x59..0x80 resource grids. Depending on global flags it
-// either resets the 0x1ED0 counter (param ? 3.0 : 120.0) or decrements it
-// toward 0; then walks both grids, unloading/resetting entries whose state
-// flags say they are done, and clearing the resolution probe for the rest.
+// Updates the entries 0x59 to 0x80 and frees those that nobody uses any more.
 bool ResInfoTable::updateGrids(bool param) {
-    void* res;
     bool any = false;
     bool cond = gmTestGameFlags(0x20) || gmTestGameFlags(0x2000400);
     bool flag25 = gmTestGameFlags(0x40000);
@@ -1047,7 +1025,7 @@ bool ResInfoTable::updateGrids(bool param) {
     }
 
     for (int i = 0x59; i < 0x81; i++) {
-        res = entries[i].getResource();
+        void* res = entries[i].getResource();
         if (res != 0 && KyoshinHeap::containsRes(res)) {
             bool unload = false;
             if (i >= 0x61) {

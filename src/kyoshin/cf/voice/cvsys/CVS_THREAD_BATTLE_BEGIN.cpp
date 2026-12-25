@@ -34,8 +34,7 @@ namespace cf {
 // then allocates and initialises a new CVS_THREAD_BATTLE_BEGIN object.
 CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(cf::CfObjectActor* handle, cf::CfObjectActor* A) {
     // Bias the handle to its embedded character voice (or keep NULL).
-    cf::CfObjectMove* biased = handle;
-    if (biased != (cf::CfObjectMove*)cf::CfGameManager::getPlayer(0)) {
+    if (handle != (cf::CfObjectMove*)cf::CfGameManager::getPlayer(0)) {
         return NULL;
     }
     if (hasBattleVoice(A) != 0) {
@@ -139,8 +138,7 @@ void CVS_THREAD_BATTLE_BEGIN::reinitSlots() {
     if (mActiveSlotIndex == 0) {
         voiceId = selectFirstVoiceId(mVoiceHandleSlots[mActiveSlotIndex]);
         cf::CfObjectActor* slot = mVoiceHandleSlots[mActiveSlotIndex];
-        cf::CfObjectMove* voice = slot;
-        if (tryRequestVoice(voice, voiceId) == 0) {
+        if (tryRequestVoice(slot, voiceId) == 0) {
             PlayThreadVoice();
         }
     } else {
@@ -164,8 +162,7 @@ void CVS_THREAD_BATTLE_BEGIN::reinitSlots() {
             }
         }
         cf::CfObjectActor* slot = mVoiceHandleSlots[mActiveSlotIndex];
-        cf::CfObjectMove* voice = slot;
-        if (tryRequestVoice(voice, voiceId) == 0) {
+        if (tryRequestVoice(slot, voiceId) == 0) {
             PlayThreadVoice();
         }
     }
@@ -180,14 +177,11 @@ void CVS_THREAD_BATTLE_BEGIN::advanceSlot() {
 
     if (mReverseDirection == 0) {
         // forward direction: bump the counter, wrap to 0 at the limit
-        int nv = mActiveSlotIndex + 1;
-        mActiveSlotIndex = (s16)nv;
-        if (mSlotCount <= (s16)nv) mActiveSlotIndex = 0;
+        mActiveSlotIndex++;
+        if (mSlotCount <= mActiveSlotIndex) mActiveSlotIndex = 0;
     } else {
         // reverse direction: decrement, wrap to limit-1 on underflow
-        s16 newv = (s16)(mActiveSlotIndex - 1);
-        mActiveSlotIndex = newv;
-        if (newv < 0) mActiveSlotIndex = (s16)(mSlotCount - 1);
+        if (--mActiveSlotIndex < 0) mActiveSlotIndex = (s16)(mSlotCount - 1);
     }
 
     if (mActiveSlotIndex != 0) return;
@@ -267,9 +261,7 @@ int CVS_THREAD_BATTLE_BEGIN::GetPriority() {
 // embedded voice pointer and play the 0x1E-byte voice for the current ID.
 cf::CVS_THREAD* playBattleBeginVoice(cf::CfObjectActor* handle) {
     if (!(handle->mKindFlags & cf::CfObject::KIND_ENE)) return NULL;
-    cf::CfObjectActor* h = handle;
-    cf::CfObjectMove* vp = h;
-    RequestVoicePlayback(vp, findBattleVoiceA(handle), 0x1e);
+    RequestVoicePlayback(handle, findBattleVoiceA(handle), 0x1e);
     return NULL;
 }
 

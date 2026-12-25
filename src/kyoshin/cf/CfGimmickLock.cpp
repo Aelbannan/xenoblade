@@ -397,8 +397,6 @@ void cf::CfGimmickLock::Activate() {
 // have been marked.
 void cf::CfGimmickLock::MarkSlots(int flag) {
     u32 id;
-    reslist<cf::CfObject*>* list;
-    cf::CfObjectActor* base;
     u16 slot;
     u32 mask = 0x20;
 
@@ -411,9 +409,9 @@ void cf::CfGimmickLock::MarkSlots(int flag) {
         }
     }
 
-    list = getEneObjList();
+    reslist<cf::CfObject*>* list = getEneObjList();
     for (_reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext; node != list->mStartNodePtr; node = node->mNext) {
-        base = static_cast<cf::CfObjectActor*>(node->mItem);
+        cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(node->mItem);
         id = (u32)((s32)base->mGroupId >> 4);
         for (int i = 0; i < 4; ++i) {
             slot = mPopIds[i];

@@ -30,21 +30,14 @@ void CVS_THREAD_SUDDEN::clearIdleSlot() {
     }
 }
 
-// Detach a voice: run the base detach, then clear the slot if its owner's
-// embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
 void CVS_THREAD_SUDDEN::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
-    cf::CfObjectActor* handle = mVoiceHandle;
-    cf::CfObjectMove* embedded = handle;
-    if (embedded == voice) {
+    if (mVoiceHandle == voice) {
         mVoiceHandle = NULL;
     }
 }
 
-// Play a voice: stop the active one first, store the voice's owner (the
-// cf::CfObjectActor embedding it at +0x3E9C) in the slot, then request playback
-// through the owner's embedded voice.
 int CVS_THREAD_SUDDEN::PlayVoice(cf::CfObjectMove* voice, int voiceId) {
     if (isThreadVoiceActive() != 0) {
         stopThreadVoice();
@@ -53,8 +46,7 @@ int CVS_THREAD_SUDDEN::PlayVoice(cf::CfObjectMove* voice, int voiceId) {
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
     mVoiceHandle = handle;
 
-    cf::CfObjectMove* embedded = handle;
-    return tryRequestVoice(embedded, voiceId);
+    return tryRequestVoice(handle, voiceId);
 }
 
 int CVS_THREAD_SUDDEN::GetPriority() {

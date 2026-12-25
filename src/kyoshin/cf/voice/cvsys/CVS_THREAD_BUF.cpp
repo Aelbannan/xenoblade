@@ -65,8 +65,7 @@ CVS_THREAD_BUF* CVS_THREAD_BUF::create(cf::CfObjectActor* owner1, cf::CfObjectAc
     }
     if (count == 1) {
         cf::CfObjectActor* h = handles[0];
-        cf::CfObjectMove* vp = h;
-        RequestVoicePlayback(vp, ids[0], 0x104);
+        RequestVoicePlayback(h, ids[0], 0x104);
         return NULL;
     }
 
@@ -102,17 +101,13 @@ void CVS_THREAD_BUF::advanceIndex() {
         return;
     }
 
-    int idx = this->currentSlotIndex + 1;
-    this->currentSlotIndex = idx;
-    if (idx < this->voiceCount) {
+    if (++this->currentSlotIndex < this->voiceCount) {
         mState = static_cast<State>(&CVS_THREAD_BUF::advanceSlot);
     } else {
         this->PlayThreadVoice();
     }
 }
 
-// Detach a voice: run the base detach, then clear each slot whose owner's
-// embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
 void CVS_THREAD_BUF::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 

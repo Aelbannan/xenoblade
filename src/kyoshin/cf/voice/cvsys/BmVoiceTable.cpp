@@ -1,10 +1,8 @@
-// Voices of the battle events: the table and the functions that draw from it. File name is a guess.
-// Taken for a file of its own: the players in CVS_THREAD_BATTLE_MAIN.cpp call all of these, also the
-// small ones that the compiler would inline within one file, and only this part uses the table.
+// Voices of the battle events: the table and the functions that draw from it. The name of the file is a guess. Taken
+// for a file of its own: CVS_THREAD_BATTLE_MAIN.cpp calls even its small functions, and only this part uses the table.
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-#include "kyoshin/action/CActParamAnimForeign.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "monolib/math/Random.hpp"
@@ -201,12 +199,11 @@ int findRatioBattleVoice(cf::CfObjectActor* owner, int arg) {
     if (p == NULL)
         return -1;
 
-    cf::CActorParam* vtv = owner;
-    float num = vtv->getMaxHp();
-    float den = vtv->getHp();
+    float num = owner->getMaxHp();
+    float den = owner->getHp();
     float ratio = ((float)arg + den) / num;
     // The share before the change: only thresholds between the two count.
-    float c = vtv->getHpRatio();
+    float c = owner->getHpRatio();
 
     int idx;
     if (ratio < 0.2f && 0.2f <= c)

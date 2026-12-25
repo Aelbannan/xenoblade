@@ -3,7 +3,6 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-#include "kyoshin/action/CActParamAnimForeign.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"          // gmScene
@@ -22,8 +21,7 @@ cf::CVS_THREAD::CVS_THREAD() {
     mId = CCharVoiceMan::makeVoiceEventId((unsigned int)this);
 }
 
-// Scene-voice tuning (.sdata): volume scale and the two audible ranges
-// (the long one for actors flagged with bit 2 of CfObject+0x64).
+// Volume of the voices and the two distances at which they are heard; the long one is for the characters of the party.
 float sVoiceVolumeScale = 1.0f;
 float sVoiceRange = 30.0f;
 float sVoiceRangeFar = 1000.0f;

@@ -2,7 +2,6 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-#include "kyoshin/action/CActParamAnimForeign.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.hpp"
@@ -97,12 +96,10 @@ void CVS_THREAD_BATTLE_MAIN::refreshBase() {
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
     if (handle != NULL && handle->isDead() == 0) {
         if (mIsGaugeReady != 0) {
-            cf::CfObjectMove* v = handle;
-            if (tryRequestVoice(v, ml::math::mtRand(2) + 0x51B) == 0)
+            if (tryRequestVoice(handle, ml::math::mtRand(2) + 0x51B) == 0)
                 PlayThreadVoice();
         } else {
-            cf::CfObjectMove* v = handle;
-            if (tryRequestVoice(v, ml::math::mtRand(2) + 0x519) == 0)
+            if (tryRequestVoice(handle, ml::math::mtRand(2) + 0x519) == 0)
                 PlayThreadVoice();
         }
     }
@@ -121,12 +118,10 @@ void CVS_THREAD_BATTLE_MAIN::refreshRemap() {
     cf::CfObjectActor* mapped = pickIdleVoice(handle);
     if (handle != NULL && mapped != NULL && mapped->isDead() == 0) {
         if (mIsGaugeReady != 0) {
-            cf::CfObjectMove* v = mapped;
-            if (tryRequestVoice(v, ml::math::mtRand(2) + 0x523) == 0)
+            if (tryRequestVoice(mapped, ml::math::mtRand(2) + 0x523) == 0)
                 PlayThreadVoice();
         } else {
-            cf::CfObjectMove* v = mapped;
-            if (tryRequestVoice(v, ml::math::mtRand(2) + 0x521) == 0)
+            if (tryRequestVoice(mapped, ml::math::mtRand(2) + 0x521) == 0)
                 PlayThreadVoice();
         }
     }
@@ -151,7 +146,6 @@ cf::CVS_THREAD* playGatedBattleVoice(cf::CfObjectActor* owner, int param, int si
         return NULL;
     if (cf::CCharVoiceMan::dispatchById(size, 1) == NULL)
         return NULL;
-    cf::CfObjectMove* voicePtr = owner;
-    RequestVoicePlayback(voicePtr, param, size);
+    RequestVoicePlayback(owner, param, size);
     return NULL;
 }

@@ -3,10 +3,7 @@
 #include <types.h>
 #include <string.h>
 
-// Per-character skill/affinity chart shared by the Kizunagram screens, the
-// passive-skill menu and the battle status queries (code_8025FB10 accessor
-// family). One copy lives in each CtrlObjectParamEntry at +0x3534; the
-// CActorParam built over that entry keeps a pointer to it at +0x15E0.
+// The skills and the affinity of a character.
 
 // Entry of an affinity slot. Only the low byte of `word` and mFlag are used, the rest is 0. `word` is read and written
 // as u32.
@@ -23,7 +20,6 @@ struct CPcKizunaSlotEntry {           // 0x20 bytes
     CPcKizunaSlotEntry* mNext; // 0x18 next entry with the same mSkill
     CPcKizunaSlotEntry* mPrev; // 0x1C the one in front
 
-    // Deepest node of the +0x18 chain (recursive; code_8025FB10).
     CPcKizunaSlotEntry* WalkToLast();
 
     CPcKizunaSlotEntry* findListHead();
@@ -46,12 +42,8 @@ struct CPcKizunaSlot {                // 0xC4 bytes
 };
 
 namespace cf {
-// The per-character skill/affinity chart (the +0x3534 block of a
-// CtrlObjectParamEntry; getStatusTable() returns the actor's copy):
-// 11 slots of six skill entries each, plus the bitmap of skill ids present in
-// the chart (bit id, ids below 0x9e). Slots 5..10 are the per-character working
-// chart (KizunagramStoreWorkEntry / KizunagramClearChartEntry take a working-row
-// index). Read through the code_8025FB10 accessor family (IdTable_* / Counter_*).
+// The skills and the affinity of a character: 11 slots of six skill entries each and a bit for each skill it has. The
+// slots 5 to 10 are for the skills that are linked from the other characters.
 class CActorParamStatusTable {
 public:
     // Clears the 11 affinity slots and the trailing counters (out of line).
@@ -97,9 +89,8 @@ public:
     void StoreEntry(CPcKizunaSlot* table, int slot, int idx, int value);
     const char* GetActiveSkillName();  // stripped
 
-    // code_8025FB10 accessor family.  The queries look the id up (bitmap
-    // bit, then the 66-entry table), walk the entry's +0x18 chain to its
-    // deepest node and fold that node's +0x1C chain.
+    // Queries for a skill id. They take the last child of its entry and go through the entries that are chained to that
+    // one.
     s32 SumValues(int index);                          // sum of +0x08
     s32 MaxValueC(int index);                          // max of +0x0C
     f32 MaxValue10(int index);                         // max of +0x10
@@ -112,8 +103,7 @@ public:
     void SetRowSp(int index, int value);
     void addLinkPoints(int delta);                     // mLinkPoints, clamped [0, 999]
     void setLinkPoints(int value);
-    // Copy src into this table and rebase the entries' self-relative
-    // +0x18/+0x1C chain pointers onto this copy.
+    // Copies the table; the pointers between the entries are moved to the copy.
     void DeepCopy(const CActorParamStatusTable* src);
 
     void ApplyBonusPercent(int index, int& rate) {
@@ -128,7 +118,7 @@ public:
     // loop counter for this lookup only).
     const CPcKizunaSlotEntry& getEntry(u8 slot, u8 idx) const { return slots[slot].entries[idx]; }
     s32 getSp(u8 row) const { return mRowSp[row]; }
-    // name-guess. Retail numbers the pointer like a call result (CPassiveSkillLine::updateLearnGrid).
+    // name-guess
     CPcKizunaSlot* getCharSlot(u8 i) { return &charSlots[i]; }
     // Per-row SP (mRowSp[idx]).
     s32 getRowSp(u32 idx) const { return mRowSp[idx]; }

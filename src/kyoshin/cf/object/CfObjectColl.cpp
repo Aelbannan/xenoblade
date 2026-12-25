@@ -5,7 +5,7 @@
 #include <nw4r/math.h>
 
 #include "kyoshin/cf/object/CfObjectColl.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 #include "kyoshin/cf/CfGameManager.hpp"
 
@@ -113,11 +113,11 @@ int CfCollAABBImpl::pushOut(CfObjectColl* coll, CfObject* obj, ml::CVec3* out, f
 void CfCollCylinderImpl::drawDebug(CfObjectColl* coll) {
     ml::CCol4 col;
 
-    // The map jump is tested on its own, in front of the others, so it ends up with the colour of the last branch.
+    // The map jump is tested first, so it ends up with the colour of the last branch.
     if ((int)coll->mAreaType == CfObjectColl::AREA_MAP_JUMP) {
-        float ca, cg, cr;
-        cg = 1.0f;
-        cr = 0.0f;
+        float ca;
+        float cg = 1.0f;
+        float cr = 0.0f;
         ca = 0.1f;
         col = ml::CCol4(cr, cg, cg, ca);
     }
@@ -266,10 +266,9 @@ void CfObjectColl::vfunc6C(const ml::CVec3* vec) {
 int cf::CfObjectColl::hitTest(CfObject* obj, ml::CVec3* out, float f1) {
     if (obj == NULL)
         return 0;
-    u32 flags = mObjectFlags;
-    if (flags & 0x00040000)
+    if (mObjectFlags & 0x00040000)
         return 0;
-    if (!(flags & 0x00010000) && out != NULL) {
+    if (!(mObjectFlags & 0x00010000) && out != NULL) {
         *out = *obj->getPosVector();
         out = NULL; // vector already captured; loader receives a null sink
     }
@@ -586,8 +585,7 @@ void cf::CfObjectColl::setLandmark(u32 a, u32 b) {
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 void cf::CfObjectColl::setLandmarkFound(u32 value) {
-    unsigned long v = mAreaParam;
-    setGameFlag((v >> 16) + FLAG_LANDMARK, value);
+    setGameFlag((mAreaParam >> 16) + FLAG_LANDMARK, value);
 }
 
 bool cf::CfObjectColl::isLandmarkFound() {

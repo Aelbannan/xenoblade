@@ -31,21 +31,14 @@ void cf::CVS_THREAD_CHAIN::clearIdleSlot() {
     }
 }
 
-// Detach a voice: run the base detach, then clear the slot if its owner's
-// embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
 void cf::CVS_THREAD_CHAIN::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
-    cf::CfObjectActor* handle = mVoiceHandle;
-    cf::CfObjectMove* embedded = handle;
-    if (embedded == voice) {
+    if (mVoiceHandle == voice) {
         mVoiceHandle = NULL;
     }
 }
 
-// Play a voice: stop the active one first, store the voice's owner (the
-// cf::CfObjectActor embedding it at +0x3E9C) in the slot, then request playback
-// through the owner's embedded voice.
 int cf::CVS_THREAD_CHAIN::PlayVoice(cf::CfObjectMove* voice, int voiceId) {
     if (isThreadVoiceActive() != 0) {
         stopThreadVoice();
@@ -54,18 +47,14 @@ int cf::CVS_THREAD_CHAIN::PlayVoice(cf::CfObjectMove* voice, int voiceId) {
     cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(voice);
     mVoiceHandle = handle;
 
-    cf::CfObjectMove* embedded = handle;
-    return tryRequestVoice(embedded, voiceId);
+    return tryRequestVoice(handle, voiceId);
 }
 
 int cf::CVS_THREAD_CHAIN::GetPriority() {
     return 1;
 }
 
-// Chain voice lifetime handler. Validates the factory-active flag, that the
-// voice is not already active (vtable[0x2BC/4]), and that the previous sound
-// is not the chain-stop marker; then reserves a 0x12C buffer and plays either
-// a random chain voice (flag==0) or a fixed chain voice (flag!=0). Returns NULL.
+// Voice of a chain attack: one of two at random, or a fixed one for flag != 0. Always returns null.
 cf::CVS_THREAD* chainVoiceLifetimeHandler(cf::CfObjectActor* handle, int flag) {
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return NULL;
@@ -80,11 +69,9 @@ cf::CVS_THREAD* chainVoiceLifetimeHandler(cf::CfObjectActor* handle, int flag) {
         return NULL;
     }
     if (flag == 0) {
-        cf::CfObjectMove* embedded = handle;
-        RequestVoicePlayback(embedded, ml::math::mtRand(2) + 0x2BD, 0x12C);
+        RequestVoicePlayback(handle, ml::math::mtRand(2) + 0x2BD, 0x12C);
     } else {
-        cf::CfObjectMove* embedded = handle;
-        RequestVoicePlayback(embedded, 0x2BF, 0x12C);
+        RequestVoicePlayback(handle, 0x2BF, 0x12C);
     }
     return NULL;
 }
@@ -102,7 +89,6 @@ cf::CVS_THREAD* chainVoiceActorTrigger(cf::CfObjectActor* handle, int flag) {
     if (cf::CCharVoiceMan::dispatchById(0xA, 1) == nullptr) {
         return NULL;
     }
-    cf::CfObjectMove* embedded = handle;
-    RequestVoicePlayback(embedded, ml::math::mtRand(2) + 0x321, 0xA);
+    RequestVoicePlayback(handle, ml::math::mtRand(2) + 0x321, 0xA);
     return NULL;
 }

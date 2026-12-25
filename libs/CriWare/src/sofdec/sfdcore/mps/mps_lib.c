@@ -39,10 +39,12 @@ static inline s32 mpslib_SetErr(MPS_WORK* hn, s32 err) {
     return err;
 }
 
-static inline void mpslib_InitErr(MPS_ERRINF* inf) {
+/* The result is a guess: MPS_Init has the jumps of an if/else with a return whose test the compiler removed. */
+static inline s32 mpslib_InitErr(MPS_ERRINF* inf) {
     inf->fn = NULL;
     inf->obj = NULL;
     inf->err = 0;
+    return inf->err;
 }
 
 static inline void mpslib_InitHnTbl(s32 num) {
@@ -60,6 +62,7 @@ s32 MPS_Init(s32 num, MPS_LIBWORK* work) {
         u32 val;
         u8 byte[4];
     } order;
+    s32 err;
 
     cri_verstr_ptr = MPSLIB_version_str;
     /* the library is built for one byte order */
@@ -70,9 +73,13 @@ s32 MPS_Init(s32 num, MPS_LIBWORK* work) {
 
     MPSLIB_libwork = work;
     UTY_MemsetDword(work, 0, MPS_WORK_SIZE(num) / 4);
-    mpslib_InitErr(&MPSLIB_libwork->err);
-    MPSLIB_libwork->numHn = num;
-    mpslib_InitHnTbl(num);
+    err = mpslib_InitErr(&MPSLIB_libwork->err);
+    if (err == 0) {
+        MPSLIB_libwork->numHn = num;
+        mpslib_InitHnTbl(num);
+    } else {
+        return err;
+    }
     MPSDEC_Init();
     MPSGET_Init();
     return 0;

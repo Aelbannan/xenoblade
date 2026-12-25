@@ -9,16 +9,13 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // cf::CtrlObjectParamEntry (owner)
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
 namespace cf { class CfResPcImpl; }
-// mtl::MemManager::allocate is declared once by monolib/util/MemManager.hpp.
 
 
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-// .rodata literal copied onto the stack by UnkVirtualFunc4 (struct defined
-// below); bdat file ptr.
 
 // Imports used by CfObjectPc_refreshGauge.
 extern u16 gmMapId;
@@ -27,11 +24,7 @@ extern u16 gmAreaId;
 // include it where playActorSound is needed).
 
 namespace cf {
-    //size: 0x45C4 (code_800B06A4 allocates 0x45C4 for new CfObjectPc)
-    // Tail slots (0x5D4..0x608) are appended to the CfObjectMove vtable
-    // group in declaration order: overrides of CfObjectMove-chain slots get
-    // a direct tail slot plus an @16028@ thunk; the eight slots from
-    // scanArtsEntries on are CfObjectPc's own virtuals.
+    // A character of the party.
     class CfObjectPc : public CfObjectActor {
     public:
         CfObjectPc();

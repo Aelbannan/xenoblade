@@ -10,7 +10,7 @@
 #include "kyoshin/cf/IResInfo.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/CfResImpl.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
@@ -71,8 +71,6 @@ public:
 } // namespace cf
 
 #include <nw4r/snd/snd_BasicSound.h>
-// Forward decl so the cast-only parent vtable view can return/accept VEC3
-// (the real definition comes from <nw4r/math/math_types.h> in the .cpp).
 namespace nw4r { namespace math { struct VEC3; } }
 
 namespace cf {
@@ -91,8 +89,6 @@ extern u16 gmAreaId;  // current area sub-id (written by CfResPcImpl_reloadMapSe
 
 class CScn;
 class CMcaFile;
-
-// Model-layer global passed as the first createScnItemModelNw4r argument (.sbss).
 
 namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
 #include "kyoshin/cf/CMcaFile.hpp"

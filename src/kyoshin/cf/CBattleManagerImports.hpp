@@ -1,7 +1,6 @@
 #pragma once
 
-// TU-private imports and layout views for kyoshin/cf/CBattleManager.cpp
-// (moved out of the public CBattleManager.hpp so that header stays lean).
+// What only kyoshin/cf/CBattleManager.cpp needs.
 
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
@@ -12,7 +11,7 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-#include "kyoshin/cfsys/CfObjectImplMove.hpp"  // canonical extern "C" evalBattleTarget
+#include "kyoshin/cfsys/CfObjectImplMove.hpp"
 
 // Battle event dispatch table entry for sBattleEventTable (12 bytes each)
 struct BattleTableEntry {

@@ -17,7 +17,6 @@ namespace cf {
         CChainActorPool mPool; //0x0
         reslist<CChainActor*> mChainActorList; //0x1D88
         u8 mIsMoveLocked; //0x1DA8 the listed actors are held in place. name-guess
-        //0x1DAC: vtable
 
         CChainActorList();
         virtual ~CChainActorList();

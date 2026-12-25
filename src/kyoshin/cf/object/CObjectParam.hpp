@@ -26,8 +26,6 @@ namespace cf {
         virtual int getTargetId() { return mTargetId; } //0x4C
         virtual void setTargetId(int id) { mTargetId = id; } //0x50
 
-        //0x0: vtable
-        //0x0-10: CObjectState
         char mObjName[0x20];   // 0x10-0x2F object name
         u32 mNameLength;          // 0x30  - length of mObjName
         u32 mTargetId;             // 0x34  - id of the object this one targets, 0 = none

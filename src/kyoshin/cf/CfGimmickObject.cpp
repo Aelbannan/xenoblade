@@ -2,7 +2,7 @@
 #include "monolib/lod/CTaskLOD.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CfTFile.hpp" // getPlayClockHour (owner)
+#include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -13,7 +13,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 
 static float delta = 0.0f;
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "monolib/scn/code_804BC9EC.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CtrlPc.hpp"
@@ -340,8 +340,7 @@ void cf::CfGimmickObject::applyStepResults(int a, int b) {
         if (statusId != 0) {
             cf::CfObjectMove* obj = static_cast<cf::CfObjectMove*>(cf::CfMapObjList::getEntry(this->mMapObjId));
             if (obj != 0) {
-                // With flags 0x10000|0x8000|0x01000000 all raised the status
-                // is forced to 0x24 (hidden-state override).
+                // With the three flags set, action 0x24 in place of the one from the table.
                 u32 f = this->mStateFlags;
                 if ((f & 0x10000) != 0 && (f & 0x8000) != 0 &&
                     (f & 0x01000000) != 0)
@@ -823,7 +822,7 @@ void cf::CfGimmickObject::applyStepLod(u8 lod, const CfGimmickObjectStep* step) 
     }
 }
 
-// s2lockPC: whether the party lacks one of the characters; with 0x8000 whether it has one of them.
+// Whether the party lacks one of the characters of s2lockPC; with 0x8000 whether it has one of them.
 int cf::CfGimmickObject::isPcLocked() {
     u16 flags = this->mStep2LockPc;
     if (flags != 0) {
@@ -1156,8 +1155,7 @@ void cf::CfGimmickObject::updateColliderMatrix() {
 
 // Step 1: the conditions of the gimmick itself.
 int cf::CfGimmickObject::waitStep1() {
-    u16 id = mMsgId;
-    if (id != 0 && isFlag(0x80000) && pollNamePost(id))
+    if (mMsgId != 0 && isFlag(0x80000) && pollNamePost(mMsgId))
         return 0;
     if (mStoryMax != 0) {
         u32 seq = cf::CfGameManager::getStoryProgress();
@@ -1180,16 +1178,14 @@ int cf::CfGimmickObject::waitStep1() {
                 return 0;
         }
     }
-    u8 f = mVisible;
-    if ((f & 0x10) && !(f & 0x4))
+    if ((mVisible & 0x10) && !(mVisible & 0x4))
         setFlag(0x80000);
     return 1;
 }
 
 // Step 2: the two sets of conditions and the characters. A gimmick started by a script skips to the end.
 int cf::CfGimmickObject::waitStep2() {
-    u16 id = mStep2MsgId;
-    if (id != 0 && isFlag(0x80000) && pollNamePost(id))
+    if (mStep2MsgId != 0 && isFlag(0x80000) && pollNamePost(mStep2MsgId))
         return 0;
     for (int i = 0; i < 2; i++) {
         CfGimmickObjectCond* area = &mConds[i];
@@ -1347,8 +1343,7 @@ int cf::CfGimmickObject::waitStep4() {
             if (fightEneGroups(mStep3EneIds) == 0) {
                 if (isFlag(0x4000000) && result != 0) {
                     u8 kind = mSteps[2].mLodType;
-                    u32 flags = mStateFlags;
-                    u32 cleared = flags & ~0x4000000;
+                    u32 cleared = mStateFlags & ~0x4000000;
                     mStateFlags = cleared;
                     if (kind & ~0x40) {
                         mStateFlags = cleared | 0x38000000;
@@ -1504,8 +1499,7 @@ int cf::CfGimmickObject::runStep4() {
         if (isFlag(0x80)) {
             mStepTimer -= gmScene->getFrameDelta();
             if (mStepTimer > 0.0f) {
-                u32 flags = mStateFlags;
-                if ((flags & 0x200) && !(flags & 0x08000000))
+                if ((mStateFlags & 0x200) && !(mStateFlags & 0x08000000))
                     CfGimmick::forbidSave();
                 return 0;
             }
@@ -1513,8 +1507,7 @@ int cf::CfGimmickObject::runStep4() {
         } else {
             mStepTimer = mStep4Wait;
             setFlag(0x80);
-            u32 flags = mStateFlags;
-            if ((flags & 0x200) && !(flags & 0x08000000))
+            if ((mStateFlags & 0x200) && !(mStateFlags & 0x08000000))
                 CfGimmick::forbidSave();
             return 0;
         }

@@ -42,10 +42,6 @@ namespace cf {
             return channel <= WPAD_MAX_CONTROLLERS - 1;
         }
 
-        //0x0: vtable 1 (CTTask)
-        //0x0-54: CTTask
-        //0x54: vtable 2 (IGameException)
-        //0x58: vtable 3 (IHBMCallback)
         int mErrorFrameCount; //0x5C
         int mNoErrorFrameCount; //0x60
         int mFrameCounter; //0x64

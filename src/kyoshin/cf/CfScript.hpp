@@ -19,7 +19,6 @@ class CfScriptManager;
 class CfScript : public IWorkEvent {
     friend class CfScriptManager;
 public:
-    // 0x00: IWorkEvent vtable pointer, installed by the real constructor.
     CfScript() {
         mName[0] = '\0';
         mNameLen = 0;
@@ -37,7 +36,6 @@ public:
     // The file has been read.
     virtual bool OnFileEvent(CEventFile* event);
 
-    // 0x04: u8 name buffer (inline, up to 0x40 bytes)
     char mName[0x40];      // 0x04 - 0x43
 
     // 0x44: name length
@@ -76,7 +74,7 @@ public:
 
     CfScript mScripts[3]; // 0x00, 0x58, 0xB0 (total 0x108)
 
-    // Script loading thunks for each slot.
+    // Load a script into one of the slots.
     bool loadSlot0(const char* name) {
         return mScripts[0].load(name);
     }

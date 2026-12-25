@@ -5,5 +5,3 @@ namespace cf {
     struct CAIActionSlot;
 }
 
-// C++-linkage helpers owned by kyoshin/cf/object/CAIAction.
-

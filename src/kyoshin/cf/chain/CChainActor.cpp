@@ -44,8 +44,7 @@ void cf::CChainActor::update() {
         if (!mObj->ring.testFlag(2)) {
             mObj->ring.mFlags |= 2;
         }
-        cf::CfObjectActor* battleObj = mObj;
-        if (battleObj->hasActorStatus(0x4000) == 0) {
+        if (mObj->hasActorStatus(0x4000) == 0) {
             mObj->dispatchItemLoad(0x4000);
         }
     }
@@ -62,9 +61,8 @@ void cf::CChainActor::update() {
 }
 // Leaves the chain and frees the actor.
 void cf::CChainActor::detach() {
-    CfObjectActor* p = mObj;
-    if (p != NULL) {
-        if (isLiveObject(static_cast<CfObjectMove*>(p)) != 0) {
+    if (mObj != NULL) {
+        if (isLiveObject(static_cast<CfObjectMove*>(mObj)) != 0) {
             setChainMode(0);
             setMoveLock(0);
         }
@@ -131,8 +129,7 @@ inline int cf::CChainActor::isInRange(int target) {
 // CAttackParam::checkUse on arts slot 0..7, or on the talent art for slot 8.
 inline int cf::CChainActor::checkArts(int slot, int options) {
     if (slot < 8) {
-        cf::CfObjectActor* obj = mObj;
-        return obj->getArtsSet()->getParamAt(slot)->checkUse(obj, options);
+        return mObj->getArtsSet()->getParamAt(slot)->checkUse(mObj, options);
     }
     if (slot == 8) {
         cf::CArtsParam* arts = mObj->getArtsSet()->getArtsParamRC(2, 0);

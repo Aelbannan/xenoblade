@@ -1,20 +1,8 @@
-// Auto-scaffolded catalog TU for kyoshin/action/CActParamAnim
-// Replace stubs with high-level C/C++ during decomp.
-
-// CActParamData.hpp declares removeStream with its real (self, key, tag)
-// signature, but retail's releaseAnimObj call site passes only the child
-// pointer (the original retail TU used a stale prototype). Hide the typed
-// declaration in this TU so the byte-exact bare 1-arg bl (locked FULL_MATCH
-// us-8004bd94) still compiles.
-
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CtrlBase.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
-
-// Legacy 1-arg prototype kept for the releaseAnimObj call site (see above).
-#include "kyoshin/action/CActParamAnimForeign.hpp"
 
 #include "kyoshin/action/CActParamData.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -140,13 +128,11 @@ void CActParamAnim::initAnimState() {
 }
 
 CActParamData* CActParamAnim::getAnimChild() {
-    CActParamAnim* anim = this;
-    return &anim->mData;
+    return &mData;
 }
 
 f32 CActParamAnim::getAnimWalkKmh() {
-    CActParamAnim* anim = this;
-    return anim->mMoveKmh;
+    return mMoveKmh;
 }
 
 bool CActParamAnim::setAnimSubPos(const ml::CVec3& value) {
@@ -252,8 +238,7 @@ ml::CVec3 CActParamAnim::getVelocity() {
 }
 
 f32 CActParamAnim::getAnimPlayRate() {
-    CActParamAnim* anim = this;
-    return anim->mFrameStep;
+    return mFrameStep;
 }
 
 void CActParamAnim::setAnimVelocity(const ml::CVec3* pos) {
@@ -261,11 +246,10 @@ void CActParamAnim::setAnimVelocity(const ml::CVec3* pos) {
 }
 
 void CActParamAnim::addVelocityY(f32 amount) {
-    CActParamAnim* anim = this;
-    f32 animSpeed = anim->mFrameStep;
+    f32 animSpeed = mFrameStep;
     f32 frameSeconds = CDeviceVI::getSecPerFrame();
     f32 frameScale = animSpeed * frameSeconds;
-    anim->mVelocity.y = amount * frameScale + anim->mVelocity.y;
+    mVelocity.y = amount * frameScale + mVelocity.y;
 }
 
 void CActParamAnim::setVelocityY(f32 val) {
@@ -277,28 +261,23 @@ u32 CActParamAnim::testAnimMoveBit() const {
 }
 
 float CActParamAnim::getAttachedAnimTime() {
-    CScnItemModel* obj = this->mModel;
-    if (obj) return obj->getAnimFrame();
+    if (this->mModel) return this->mModel->getAnimFrame();
     return 0.0f;
 }
 
 float CActParamAnim::getAttachedAnimRate() {
-    CScnItemModel* obj = this->mModel;
-    if (obj != 0) return obj->getAnimFrameNum();
+    if (this->mModel != 0) return this->mModel->getAnimFrameNum();
     return 0.0f;
 }
 
 void CActParamAnim::setAttachRate(f32 value) {
-    CActParamAnim* anim = this;
-    CScnItemModel* ptr = anim->mModel;
-    if (ptr == 0)
+    if (mModel == 0)
         return;
-    ptr->setAnimFrame(value);
+    mModel->setAnimFrame(value);
 }
 
 float CActParamAnim::getAttachedAnimScale() {
-    CScnItemModel* obj = this->mModel;
-    if (obj != 0) return obj->getAnimSpeed();
+    if (this->mModel != 0) return this->mModel->getAnimSpeed();
     return 0.0f;
 }
 
@@ -322,14 +301,12 @@ int CActParamAnim::checkAnimDist(int param) const {
     // spill home for obj). Byte-invariant residual: retail interleaves the
     // first load with the prologue spills; every source shape tried emits
     // them grouped (scheduler tie-break wall, MWCC_CASES near-miss trio).
-    CScnItemModel* obj = mModel;
-    if (!obj) return 0;
+    if (mModel == 0) return 0;
     if (param == 0) {
-        return obj->getAnimFrame() <= 1.0f;
+        return mModel->getAnimFrame() <= 1.0f;
     }
-    if (obj->mChrAnim.isSubPlaying() != 0) {
-        CScnItemModel* obj2 = mModel;
-        return obj2->getSubAnimFrame() <= 1.0f;
+    if (mModel->mChrAnim.isSubPlaying() != 0) {
+        return mModel->getSubAnimFrame() <= 1.0f;
     }
     return 0;
 }
@@ -343,9 +320,8 @@ int CActParamAnim::callAttachFn(u32 sel) {
 }
 
 u32 CActParamAnim::getActionNo() {
-    CActInput* ptr = mInput;
-    if (ptr != NULL) {
-        return ptr->mActionNo;
+    if (mInput != NULL) {
+        return mInput->mActionNo;
     }
     return mActionNo;
 }
@@ -412,13 +388,12 @@ f32 wrapAnglePi(f32 value) {
 
 // Null-check guards: early return on null, otherwise dispatch into view pipeline
 void CActParamAnim::setKnockedAway(s32 param) {
-    CActParamAnim* anim = this;
     if (param != 0) {
-        anim->mFlags.set(0x04000000);
-        anim->mKnockAwayFrames = 30;
+        mFlags.set(0x04000000);
+        mKnockAwayFrames = 30;
         return;
     }
-    anim->mFlags.reset(0x04000000);
+    mFlags.reset(0x04000000);
 }
 
 // Starts action `param`: ids below 0x68 are slots, higher values point at a record of the action data, 0 does
@@ -774,11 +749,11 @@ void CActParamAnim::tickAnimFrame() {
             this->mStartFrames++;
         }
     }
-    (this)->updateInputMove();
+    updateInputMove();
     this->mData.saveLeaving();
     this->mData.updateTracks();
     this->mData.clearLeaving();
-    (this)->updatePlaySpeed();
+    updatePlaySpeed();
     stepAnimFrame();
     if (this->mFlags.test(0x80000) && !this->mData.mMain.mFlags.test(ACT_FLAG_AIR)) {
         this->mFlags.reset(0x80000);
@@ -832,12 +807,12 @@ int CActParamAnim::startNextAction(u32 param, u32 arg2) {
                 u32 ret = mData.startAction(&localSmall, param, mForceMain,
                                           mData.getActionId() == 1 && !mData.mMain.mFlags.test(ACT_FLAG_MOVE_B) &&
                                               !mData.mMain.mFlags.test(ACT_FLAG_MOVE_A));
-                (this)->switchSubAnim(localSmall, ret, mData.mMain.mAnim, 0);
+                switchSubAnim(localSmall, ret, mData.mMain.mAnim, 0);
                 mFlags.reset(0x200);
             }
         } else {
             u32 ret = mData.startRecord(&localBig, reinterpret_cast<CActParamRec*>(param), 1, 0);
-            (this)->switchSubAnim(localBig, ret, mData.mMain.mAnim, mFlags.test(0x200));
+            switchSubAnim(localBig, ret, mData.mMain.mAnim, mFlags.test(0x200));
         }
         return 1;
     }
@@ -864,10 +839,9 @@ int CActParamAnim::startIfStopped(u32 param) {
 }
 
 int CActParamAnim::startIfJump(u32 param) {
-    CActInput* owner = mInput;
     int ok;
-    if (owner != 0) {
-        ok = owner->mInputFlags & 1;
+    if (mInput != 0) {
+        ok = mInput->mInputFlags & 1;
     } else {
         ok = 0;
     }
@@ -885,9 +859,8 @@ int CActParamAnim::startIfJump(u32 param) {
 }
 
 int CActParamAnim::startIfBattleEnd(u32 param) {
-    CActInput* owner = mInput;
-    if (owner == 0) return 0;
-    if ((owner->mInputFlags & 8) != 0) {
+    if (mInput == 0) return 0;
+    if ((mInput->mInputFlags & 8) != 0) {
         startAnimDual(param);
         return 1;
     }
@@ -1099,9 +1072,8 @@ int CActParamAnim::startIfSubIndex(u32 param, s32 val) {
 }
 
 int CActParamAnim::startIfActBranch(u32 param, s32 val) {
-    s32 f37C = mActBranch;
-    if (f37C < 0 && mStartBranch < 0) return 0;
-    if (f37C == val || mStartBranch == val) {
+    if (mActBranch < 0 && mStartBranch < 0) return 0;
+    if (mActBranch == val || mStartBranch == val) {
         startAnimDual(param);
         return 1;
     }
@@ -1182,7 +1154,7 @@ void CActParamAnim::setJumpVelocity() {
     m.setRotY(mHeading);
 
     if (mFlags.test(0x400000)) {
-        if ((this)->updateSlopeRot(&mFloorNormal) != 0) {
+        if (updateSlopeRot(&mFloorNormal) != 0) {
             if (isSpeedAbove()) {
                 f32 dot = nw4r::math::VEC3Dot(mDownhillDir, m * ml::CVec3::unitZ);
                 if (dot < 0.0f) {
@@ -1215,9 +1187,8 @@ void CActParamAnim::setJumpVelocity() {
             if (isSpeedAbove()) {
                 v0.z = kmhToMps(mMoveKmh);
             } else {
-                f32 kmh = mMoveKmh;
                 f32 left = 10.0f - mFramesBeforeJump;
-                v0.z = left * kmhToMps(kmh) / 10.0f;
+                v0.z = left * kmhToMps(mMoveKmh) / 10.0f;
             }
             v0.z *= getMoveSpeedScale();
         }
@@ -1247,12 +1218,11 @@ f32 CActParamAnim::getDownhillDot(const ml::CVec3& dir) {
 // Vertical speed of a hovering actor: random steps towards mHoverY. Flag 0x20000 is the gentle version, limited to
 // 4 far from that height and damped above 1 near it; the other takes steps 16 times as large, limited to 16.
 void CActParamAnim::updateHover() {
-    CActParamAnim* anim = this;
-    f32 diff = anim->mHoverY - anim->mPos.y;
+    f32 diff = mHoverY - mPos.y;
     f32 step = 0.002f * ml::math::mtRand(40);
-    if (anim->mFlags.test(0x20000)) {
+    if (mFlags.test(0x20000)) {
         if (diff < 0.0f) {
-            if (anim->mVelocity.y <= 0.0f) {
+            if (mVelocity.y <= 0.0f) {
                 step = -step;
             } else if (diff < -0.25f) {
                 step = -step;
@@ -1260,7 +1230,7 @@ void CActParamAnim::updateHover() {
                 step = step;
             }
         } else {
-            if (anim->mVelocity.y >= 0.0f) {
+            if (mVelocity.y >= 0.0f) {
                 step = step;
             } else if (diff > 0.25f) {
                 step = step;
@@ -1268,23 +1238,23 @@ void CActParamAnim::updateHover() {
                 step = -step;
             }
         }
-        anim->mVelocity.y += step;
+        mVelocity.y += step;
         if (diff >= 3.0f || diff <= -3.0f) {
-            if (anim->mVelocity.y > 4.0f) {
-                anim->mVelocity.y = 4.0f;
-            } else if (anim->mVelocity.y < -4.0f) {
-                anim->mVelocity.y = -4.0f;
+            if (mVelocity.y > 4.0f) {
+                mVelocity.y = 4.0f;
+            } else if (mVelocity.y < -4.0f) {
+                mVelocity.y = -4.0f;
             }
         } else {
-            if (anim->mVelocity.y > 1.2f) {
-                anim->mVelocity.y *= 0.9f;
-            } else if (anim->mVelocity.y > 1.0f) {
-                anim->mVelocity.y = 1.0f;
+            if (mVelocity.y > 1.2f) {
+                mVelocity.y *= 0.9f;
+            } else if (mVelocity.y > 1.0f) {
+                mVelocity.y = 1.0f;
             }
-            if (anim->mVelocity.y < -1.2f) {
-                anim->mVelocity.y *= 0.9f;
-            } else if (anim->mVelocity.y < -1.0f) {
-                anim->mVelocity.y = -1.0f;
+            if (mVelocity.y < -1.2f) {
+                mVelocity.y *= 0.9f;
+            } else if (mVelocity.y < -1.0f) {
+                mVelocity.y = -1.0f;
             }
         }
     } else {
@@ -1293,18 +1263,18 @@ void CActParamAnim::updateHover() {
         } else {
             step = 16.0f * step;
         }
-        anim->mVelocity.y += step;
+        mVelocity.y += step;
         if (diff <= 0.1f && diff >= -0.1f) {
-            anim->mVelocity.y = 0.0f;
+            mVelocity.y = 0.0f;
         } else if (diff <= 2.0f && diff >= -2.0f) {
-            if (anim->mVelocity.y >= 2.0f || anim->mVelocity.y <= -2.0f) {
-                anim->mVelocity.y *= 0.95f;
+            if (mVelocity.y >= 2.0f || mVelocity.y <= -2.0f) {
+                mVelocity.y *= 0.95f;
             }
         }
-        if (anim->mVelocity.y > 16.0f) {
-            anim->mVelocity.y = 16.0f;
-        } else if (anim->mVelocity.y < -16.0f) {
-            anim->mVelocity.y = -16.0f;
+        if (mVelocity.y > 16.0f) {
+            mVelocity.y = 16.0f;
+        } else if (mVelocity.y < -16.0f) {
+            mVelocity.y = -16.0f;
         }
     }
 }
@@ -1440,34 +1410,30 @@ void CActParamAnim::clearVelocityY() {
 }
 
 void CActParamAnim::setOnGround(u32 param) {
-    CActParamAnim* anim = this;
     if (param != 0) {
-        anim->mFlags.set(2);
+        mFlags.set(2);
         return;
     }
-    anim->mFlags.reset(2);
+    mFlags.reset(2);
 }
 
 int CActParamAnim::isSpeedInRange() {
-    CActParamAnim* anim = this;
-    CActInput* owner = anim->mInput;
-    if (owner == NULL) return 0;
-    f32 animSpeed = anim->mMoveScale;
+    if (mInput == NULL) return 0;
+    f32 animSpeed = mMoveScale;
     if (0.0f == animSpeed) return 0;
-    f32 val = owner->mMoveRate * anim->mMaxSpeed;
+    f32 val = mInput->mMoveRate * mMaxSpeed;
     int result = 0;
-    if (val <= anim->mRunSpeed && val >= 0.1f) {
+    if (val <= mRunSpeed && val >= 0.1f) {
         result = 1;
     }
     return result;
 }
 
 int CActParamAnim::isSpeedAbove() {
-    CActInput* owner = mInput;
-    if (owner == NULL) return 0;
+    if (mInput == NULL) return 0;
     f32 animSpeed = mMoveScale;
     if (0.0f == animSpeed) return 0;
-    f32 val = owner->mMoveRate * mMaxSpeed;
+    f32 val = mInput->mMoveRate * mMaxSpeed;
     // 1 while val exceeds the upper bound (mirror of isSpeedInRange's first condition).
     return val > mRunSpeed ? 1 : 0;
 }
@@ -1494,39 +1460,35 @@ void CActParamAnim::setEneCollision() {
 }
 
 int CActParamAnim::isSpeedBelow() {
-    CActParamAnim* anim = this;
-    CActInput* owner = anim->mInput;
-    if (owner == NULL) return 1;
-    f32 animSpeed = anim->mMoveScale;
+    if (mInput == NULL) return 1;
+    f32 animSpeed = mMoveScale;
     if (0.0f == animSpeed) return 1;
-    f32 val = owner->mMoveRate * anim->mMaxSpeed;
+    f32 val = mInput->mMoveRate * mMaxSpeed;
     // 1 while val is below the lower bound (mirror of isSpeedInRange's second condition).
     return val < 0.1f ? 1 : 0;
 }
 
 void CActParamAnim::beginMove() {
-    CActParamAnim* anim = this;
-    anim->mPrevPos = anim->mPos;
-    if (anim->mFlags.test(2)) {
-        anim->mFlags.set(4);
+    mPrevPos = mPos;
+    if (mFlags.test(2)) {
+        mFlags.set(4);
     } else {
-        anim->mFlags.reset(4);
+        mFlags.reset(4);
     }
-    if (anim->mFlags.test(0x40)) {
+    if (mFlags.test(0x40)) {
         return;
     }
-    if (anim->mVelocity.y > 0.0f) {
-        anim->mFlags.reset(2);
+    if (mVelocity.y > 0.0f) {
+        mFlags.reset(2);
     }
 }
 
 void CActParamAnim::endMove() {
-    CActParamAnim* anim = this;
-    anim->mFlags.reset(0x10);
-    if (!anim->mFlags.test(2))
+    mFlags.reset(0x10);
+    if (!mFlags.test(2))
         return;
-    anim->mLimitAirStep = 0;
-    anim->mFlags.reset(0x80);
+    mLimitAirStep = 0;
+    mFlags.reset(0x80);
 }
 
 // Turns the actor towards its heading by at most mTurnStep a frame and hands the rotation to the model. Leans with
@@ -1694,24 +1656,22 @@ void CActParamAnim::steerAnimHead() {
 
 // Slows the horizontal velocity by mFriction times gravity, down to a stop.
 void CActParamAnim::applyFriction() {
-    CActParamAnim* anim = this;
-    f32 speed = anim->getAnimPlayRate();
-    f32 decel = anim->mGravity;
-    f32 step = anim->mFriction * decel * (speed * CDeviceVI::getSecPerFrame());
-    ml::CVec3 h(anim->mVelocity.x, 0.0f, anim->mVelocity.z);
+    f32 speed = getAnimPlayRate();
+    f32 decel = mGravity;
+    f32 step = mFriction * decel * (speed * CDeviceVI::getSecPerFrame());
+    ml::CVec3 h(mVelocity.x, 0.0f, mVelocity.z);
     if (PSVECMag(h) > step) {
         h.normalizeSub();
         nw4r::math::VEC3Scale(h, h, -step);
-        nw4r::math::VEC3Add(anim->mVelocity, anim->mVelocity, h);
+        nw4r::math::VEC3Add(mVelocity, mVelocity, h);
     } else if (PSVECMag(h) < step) {
-        anim->mVelocity.x = 0.0f;
-        anim->mVelocity.z = 0.0f;
+        mVelocity.x = 0.0f;
+        mVelocity.z = 0.0f;
     }
 }
 
 void CActParamAnim::scaleVelocityY(f32 param) {
-    CActParamAnim* anim = this;
-    anim->mVelocity.y *= param;
+    mVelocity.y *= param;
 }
 
 // Move of a frame: gravity and friction, then the step (velocity, input, drift, the movement of the anim), limited in
@@ -1727,8 +1687,8 @@ void CActParamAnim::stepAnimFrame() {
         ml::CVec3 pos;
         pos.set(mPos);
         if (mFlags.test(0x10000)) {
-            (this)->updateHover();
-            (this)->applyFriction();
+            updateHover();
+            applyFriction();
         } else {
             if (mFlags.test(0x40)) {
                 mVelocity.y = 0.0f;
@@ -1738,7 +1698,7 @@ void CActParamAnim::stepAnimFrame() {
                 mVelocity.y += gravity * (speed * CDeviceVI::getSecPerFrame());
             }
             if (mFlags.test(2)) {
-                (this)->applyFriction();
+                applyFriction();
             }
             if (mVelocity.y > 120.0f) {
                 mVelocity.y = 120.0f;
@@ -1799,7 +1759,7 @@ void CActParamAnim::stepAnimFrame() {
 
         if (getScnHandle()->hasTriTree() != 0) {
             if (mFlags.test(0x400000)) {
-                (this)->bendMoveToSlope(&delta);
+                bendMoveToSlope(&delta);
             }
             if (moveOnGround(&pos, &delta) != 0) {
                 mVelocity.y = 0.0f;
@@ -1824,7 +1784,7 @@ void CActParamAnim::stepAnimFrame() {
     }
 
     if (!mFlags.test(0x20)) {
-        (this)->steerAnimHead();
+        steerAnimHead();
     }
     mFlags.reset(0x10);
     if (mFlags.test(2)) {
@@ -1938,9 +1898,8 @@ f32 getAnimMinSpeed() {
 u32 CActParamAnim::getAnimTick() const {
     if (mStartedActionNo != 0)
         return mStartedActionNo;
-    CActInput* ptr = mInput;
-    if (ptr != 0)
-        return ptr->mActionNo;
+    if (mInput != 0)
+        return mInput->mActionNo;
     return mActionNo;
 }
 

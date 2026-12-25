@@ -11,13 +11,9 @@ namespace cf {
 cf::CfObjectPc* getCfObjectPc(cf::CfObject* obj);
 
 namespace cf {
-    // 0x71C CfObjectMove base (mShownTransparency at 0x718-0x71B) + u16 mPendingMoveId
-    // This TU owns __vt__Q22cf11CfObjectObj and its RTTI (key function:
-    // the out-of-line virtual destructor).
+    // An object of the map.
     class CfObjectObj : public CfObjectMove {
     public:
-        //0x0: vtable 1
-        //0x0-71C: CfObjectMove (mShownTransparency is the base's last field)
 
         // Slot 0x48, empty.
         virtual void loadRow();

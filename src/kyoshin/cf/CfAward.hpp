@@ -9,9 +9,8 @@ namespace cf {
 class CAwardBase {
 };
 
-// Listens for flag events and re-checks the affinity awards. IFlagEvent is a
-// private base (absent from the RTTI list); its vptr is at +0x00, and since
-// CAwardBase has no virtuals the class keeps a second vptr of its own at +0x04.
+// Listens for flag events and checks the affinity awards again. IFlagEvent is a private base: it is not in the RTTI
+// base list.
 class CfAward : public CAwardBase, private IFlagEvent {
 public:
     CfAward();

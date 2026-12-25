@@ -81,7 +81,7 @@ public:
     void initArchiveTables(CScn* scene); // name-guess: memberized from CfRes_initArchiveTables
     void destroyResList();
 
-    // Packed-token resource resolvers (CfRes.cpp, 0x800648C0-0x80065F48).
+    // Files of a resource token.
     int isLocalResReady(u32 b);
     int resolveGridToken(int a, int b, int d, int e);
     int resolveTokenByBits(int a, int b, int c);

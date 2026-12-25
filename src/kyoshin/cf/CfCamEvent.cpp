@@ -2,10 +2,10 @@
 #include "monolib/scn/CScnItemCamera.hpp"
 #include "kyoshin/cf/CfCamEvent.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
-#include "kyoshin/cf/CfGameManager.hpp"  // canonical isInBattle declaration
-#include "kyoshin/cf/object/CfObjectModel.hpp"  // gimmick-list payload owner
-#include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
-#include "nw4r/db/db_assert.h"  // canonical nw4r::db::Warning
+#include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/object/CfObjectModel.hpp"
+#include "monolib/util/MemManager.hpp"
+#include "nw4r/db/db_assert.h"
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include <string.h>

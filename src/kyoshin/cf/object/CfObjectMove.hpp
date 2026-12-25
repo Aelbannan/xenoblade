@@ -21,7 +21,7 @@ namespace ml {
 struct CVec3;
 }
 
-#include "monolib/scn/CScn.hpp"  // canonical scene type
+#include "monolib/scn/CScn.hpp"
 
 // Collision node (CColiNode) and CTaskColiManager::addNode / removeNode.
 #include "monolib/coli/code_804B2FF0.hpp"
@@ -42,9 +42,7 @@ namespace cf {
         u8 mEye : 4;        // picture of the eye texture (script setEye), 5 at first
         u8 mModeChange : 1; // script setModeChange
     };
-    //min size: 0x71c
-    // Key function: the out-of-line virtual destructor, so this TU owns
-    // __vt__Q22cf12CfObjectMove.
+    // An object that can move: characters, enemies, NPCs and map objects.
     class CfObjectMove : public CfObjectModel {
     public:
         CActParamAnimGame* getAnimTarget() { return mTarget[0]; }
@@ -57,8 +55,6 @@ namespace cf {
                 }
             }
         }
-        // Inline read of the primary anim target: CtrlMovePC adjusts to this class first and then
-        // loads mTarget[0] (addi 0x3E9C; lwz 0xC4). getAnimTarget above is the out-of-line one.
         CActParamAnimGame* getMainAnimTarget() const { return mTarget[0]; }
         CActParamAnimGame* getSubAnimTarget(int i) { return mTarget[i + 1]; }
         // name-guess: move state of the object's own anim target (0 when it has none).
@@ -144,7 +140,7 @@ namespace cf {
         virtual void setWalkSpeed(float value);  //0x1D4
         virtual f32* getWalkSpeed();  //0x1D8 (&mWalkSpeed)
         virtual void setActBranch(u32 arg);  //0x1DC
-        // Overrides CObjectParam. Declared among the class's own virtuals, that is its place in the vtable.
+        // The order of these functions is that of the vtable.
         virtual const char* getObjectName();
         virtual void movePoints(u32 begin, u32 end, int count, const ml::CVec3* points, float angle);  //0x1E0
         // The npc controller does these.
@@ -284,6 +280,5 @@ namespace cf {
 u32 getWeaponDefMount(u32 id, u32 hand);
 u32 getWeaponBatMount(u32 id, u32 hand);
 
-// Inline, as they are emitted with the vtable in the first file that has it (CfObjectEne).
 inline u8* cf::CfObjectMove::getWeaponMotionData() { return this->mWeaponMotionData; }
 inline u8* cf::CfObjectMove::getBattleMotionData() { return this->mBattleMotionData; }

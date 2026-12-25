@@ -158,7 +158,6 @@ void cf::CtrlPc::decideAction() {
 
 // Queues the arts the player picked in the battle menu for this member.
 void cf::CtrlPc::handleMenuSelect() {
-    CArtsSelectState* sel;
     if (isPadIdle() == 0) {
         return;
     }
@@ -190,7 +189,7 @@ void cf::CtrlPc::handleMenuSelect() {
         }
         return;
     }
-    sel = CMenuArtsSelect::getSelectState();
+    CArtsSelectState* sel = CMenuArtsSelect::getSelectState();
     if (sel == 0) {
         return;
     }
@@ -243,12 +242,11 @@ void cf::CtrlPc::emptyHook() {}
 // Whether the player may give this member an order.
 int cf::CtrlPc::isPadIdle() {
     u32 battleState = cf::CBattleManager::getInstance()->mChain.mHead.mState;
-    u32 chainActive;
     int inBattle = 0;
     if (battleState >= 1 && 0x18 >= battleState) {
         inBattle = 1;
     }
-    chainActive = cf::CBattleManager::getInstance()->mChainState.isRunning();
+    u32 chainActive = cf::CBattleManager::getInstance()->mChainState.isRunning();
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return 0;
     }
@@ -505,14 +503,13 @@ int cf::CAttackParam::getArtsLevel() { return mLevel; }
 void cf::CtrlPc::setArtsBranch() {
     cf::CActorMove* rec = player()->getSelectedMove();
     cf::CAttackParam* arts = rec->mArts;
-    u32 flags;
     if (player()->mDataIndex == 2) {
         mActBranch = -1;
         if ((rec->mFlags[1].flags & 0x800) && (int)arts->mIdx == 0x10 && player()->mHeldStatusId != 0) {
             rec->mActBranch = mActBranch = 1;
         }
     } else if (player()->mDataIndex == 5) {
-        flags = rec->mFlags[1].flags;
+        u32 flags = rec->mFlags[1].flags;
         if (!(flags & 0x800) && (flags & 0x400)) {
             int type = arts->mIdx;
             if (type == 0 || type == 2 || type == 3) {

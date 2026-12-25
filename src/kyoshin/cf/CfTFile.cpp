@@ -98,8 +98,7 @@ u32 CfTFile::isFileIdle() {
     return !(0 - x);
 }
 
-// First entry of the fourth set that has a name hash.
-// name-guess: inlined into its only caller, no symbol survives.
+// First entry of the fourth set that has a name hash. name-guess
 static TextEntry* CmText_FindFirstEntry3(CmTextTable* data) {
     if (data != 0) {
         for (int i = 0; i < data->cnt3; i++) {

@@ -331,9 +331,8 @@ int setMapPreloadArea2(VMThread* pThread) {
 int setEventArea(VMThread* pThread) {
     int idx = 7;
     const char* tag;
-    const char* eventName;
 
-    eventName = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
+    const char* eventName = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     int x = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     int y = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
     int z = vmArgFixedGet(5, vmArgPtrGet(pThread, 4));
@@ -787,7 +786,6 @@ int totalItem(VMThread* pThread) {
 // Character id and up to five equipment ids (-1 when left out). Puts each one into the record of the character and, for
 // the party characters 1-11, into its inventory entry.
 int equipItem(VMThread* vmThread) {
-    CItemData* slotRec;
     bool keepCurrent;
     int idx = 2;
     int charId = vmArgIntGet(2, vmArgPtrGet(vmThread, 1));
@@ -815,7 +813,7 @@ int equipItem(VMThread* vmThread) {
     int inParty = mgrData->hasValue(charId);
 
     for (int slot = 0; slot <= 4; slot++) {
-        slotRec = charData->getEquipItem(slot);
+        CItemData* slotRec = charData->getEquipItem(slot);
         int itemId = slots[slot];
         int requested = itemId;
         int act = 0;
@@ -888,7 +886,6 @@ int equipItem(VMThread* vmThread) {
 }
 
 int equipWeapon(VMThread* pThread) {
-    CItemData* weaponSlot;
     int charId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int weaponId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
 
@@ -897,7 +894,7 @@ int equipWeapon(VMThread* pThread) {
     }
 
     cf::CtrlObjectParamEntry* charData = cf::CtrlObjectParamWork::getCharEntry((u16)charId);
-    weaponSlot = charData->getEquipItem(5);
+    CItemData* weaponSlot = charData->getEquipItem(5);
 
     if (weaponSlot != NULL) {
         if (weaponId != (int)(weaponSlot->mBits >> 20)) {
@@ -937,15 +934,12 @@ int equipWeapon(VMThread* pThread) {
 // Id of the weapon a character holds: that of its record, or without one the inventory slot 2 if a weapon (type 2) is
 // in it.
 int getWeaponSlot(VMThread* vmThread) {
-    CItemData* slotData;
-    int charId;
-    int itemId;
 
     VMArg* arg = vmArgPtrGet(vmThread, 1);
-    charId = vmArgIntGet(2, arg);
+    int charId = vmArgIntGet(2, arg);
     cf::CtrlObjectParamEntry* charData = cf::CtrlObjectParamWork::getCharEntry(charId & 0xFFFF);
-    itemId = 0;
-    slotData = charData->getEquipItem(5);
+    int itemId = 0;
+    CItemData* slotData = charData->getEquipItem(5);
 
     if (slotData != NULL) {
         CItemImpl* inst = slotData->getImpl();
@@ -973,17 +967,14 @@ int getWeaponSlot(VMThread* vmThread) {
 
 // Writes the weapon id into the record of the character, or for guests (1-11 without a record) into the inventory slot.
 int setWeaponSlot(VMThread* vmThread) {
-    CItemData* slotData;
-    int charId;
-    int itemId;
 
     VMArg* arg = vmArgPtrGet(vmThread, 1);
-    charId = vmArgIntGet(2, arg);
+    int charId = vmArgIntGet(2, arg);
     arg = vmArgPtrGet(vmThread, 2);
-    itemId = vmArgIntGet(3, arg);
+    int itemId = vmArgIntGet(3, arg);
 
     cf::CtrlObjectParamEntry* charData = cf::CtrlObjectParamWork::getCharEntry(charId & 0xFFFF);
-    slotData = charData->getEquipItem(5);
+    CItemData* slotData = charData->getEquipItem(5);
 
     if (slotData != NULL) {
         CItemImpl* inst = slotData->getImpl();
@@ -1223,10 +1214,9 @@ int getMapID(VMThread* vmThread) {
 }
 
 int clearGimmickJump(VMThread* vmThread) {
-    unsigned long flags = gmGameFlags;
-    gmGameFlags = flags & ~0x80000;
+    gmGameFlags = gmGameFlags & ~0x80000;
 
-    if (flags & 0x80) {
+    if (gmGameFlags & 0x80) {
         cf::CfGameManager::clearGimmickJump();
     }
 
@@ -1254,8 +1244,7 @@ int partyMember(VMThread* vmThread) {
 #include "kyoshin/menu/code_8018C5FC.hpp"
 
 int clearPartyGauge(VMThread* vmThread) {
-    cf::CBattleManager* battleMgr = cf::CBattleManager::getInstance();
-    if (battleMgr != NULL) {
+    if (cf::CBattleManager::getInstance() != NULL) {
         cf::CBattleManager* gauge = cf::CBattleManager::getInstance();
         gauge->mPartyGauge.setClamped(0);
     }
@@ -1314,8 +1303,7 @@ int addMoney(VMThread* vmThread) {
 }
 
 int isTimeSkip(VMThread* vmThread) {
-    unsigned long flags = gmPauseFlags;
-    int bit = (flags >> 26) & 1;
+    int bit = (gmPauseFlags >> 26) & 1;
     int result = (bit == 0) ? 2 : 1;
 
     VMArg ret;

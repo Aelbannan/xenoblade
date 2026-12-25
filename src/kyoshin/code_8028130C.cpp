@@ -20,7 +20,6 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-#include "kyoshin/action/CActParamAnimForeign.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/device/CDeviceFile.hpp"

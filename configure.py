@@ -1507,7 +1507,7 @@ config.libs = [
             Object(Matching, "CriWare/src/adx/gcci/gcci_sub.c"),
             Object(Matching, "CriWare/src/adx/lsc/lsc_err.c"),
             Object(Matching, "CriWare/src/adx/lsc/lsc_ini.c"),
-            Object(NonMatching, "CriWare/src/adx/lsc/lsc_svr.c"),
+            Object(Matching, "CriWare/src/adx/lsc/lsc_svr.c"),
             Object(Matching, "CriWare/src/adx/lsc/lsc.c", extra_cflags=["-ipa file"]),  # LSC_Destroy and LSC_Start inline LSC_Stop, which retail defines after them
             Object(Matching, "CriWare/src/adx/lsc/lsc_crs.c"),
             Object(Matching, "CriWare/src/adx/mfci/mfci.c"),
@@ -1577,7 +1577,7 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_dec.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_del.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_get.c"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mps/mps_lib.c"),
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_lib.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_adxt.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_aoap.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/sfd/sfd_buf.c"),

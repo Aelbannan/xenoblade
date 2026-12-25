@@ -14,9 +14,7 @@ namespace cf {
 
 class CfCamEvent;
 
-// Camera interface objects. Stateless: each instance is just a vptr, kept as
-// a function-local static in CfCamEvent::getCamIntf. CfCamIntf is abstract
-// (no emitted vtable); the three leaves are emitted in CfCamEvent.o.
+// Interfaces of the cameras.
 class CfCamIntf {
 public:
     virtual void update(CfCamEvent* cam) = 0;                                 // 0x08

@@ -1,5 +1,5 @@
-// Sound manager object and the functions that call its records by index. A
-// source file of its own: the slot and record code has a second literal pool.
+// Sound manager object and the functions that call its records by index. A file of its own: the slot and record code
+// has a second string pool.
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/device/CDeviceSC.hpp"
@@ -213,8 +213,7 @@ void cf::CfSoundMan::stopSoundSlots(u32 idx, u32 objectId, s32 fadeFrames) {
     if (objectId == 0) {
         return;
     }
-    CfSoundRecord* rec = CfSoundMan::getRecords() + idx;
-    if (rec == 0) {
+    if (CfSoundMan::getRecords() + idx == 0) {
         return;
     }
     stopSlotsOfSound(objectId, fadeFrames);

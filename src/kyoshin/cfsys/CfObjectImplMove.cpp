@@ -496,12 +496,7 @@ void cf::CfObjectImplMove::repositionEffect() {
                     }
                 }
                 if (mtx != nullptr) {
-                    f32 z = mtx->m[2][3];
-                    f32 y = mtx->m[1][3];
-                    f32 x = mtx->m[0][3];
-                    pos.x = x;
-                    pos.y = y;
-                    pos.z = z;
+                    mtx->getTranslation(pos);
                 }
                 f32 height = evt->mWaterY;
                 pos.y = 0.01f + height;
@@ -590,8 +585,7 @@ void cf::CfObjectImplMove::repositionEffect() {
 
 // The action of the actor has reached its entry point: tell the battle manager.
 void cf::CfObjectImplMove::onBattleEntry(CActParamAnim* src) {
-    cf::CfObjectActor* actor = mActor;
-    if (actor != 0 && src == actor->mTarget[0]) {
+    if (mActor != 0 && src == mActor->mTarget[0]) {
         dispatchObjectFunc48();
         cf::CBattleManager::getInstance()->evalBattleTarget(mActor);
     }
@@ -865,8 +859,7 @@ void cf::CfObjectImplMove::driveMoveSounds(CActParamAnim* src, const CfMoveSndPa
 // Shakes the camera for an action event, less with the distance from the camera and not
 // at all beyond the threshold.
 void cf::CfObjectImplMove::triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* param) {
-    CScnItemModelNw4r* evt = mActor->mModel;
-    if (evt == nullptr) {
+    if (mActor->mModel == nullptr) {
         return;
     }
 
@@ -897,9 +890,8 @@ void cf::CfObjectImplMove::triggerCamShake(CActParamAnim* src, CfMoveCd460Arg* p
 
 
 void cf::CfObjectImplMove::matchIdSetRegion(CActParamAnim* src, u32 region) {
-    cf::CfObjectMove* inner = mDriver;
-    if (src == inner->mTarget[0]) {
-        inner->setColiEnabled(region);
+    if (src == mDriver->mTarget[0]) {
+        mDriver->setColiEnabled(region);
     }
 }
 
@@ -1336,8 +1328,7 @@ void cf::CfObjectImplMove::presentEffect() {
     f32 floorY = mActor->mTarget[0]->mWaterY;
     vec.y = floorY + 0.01f;
 
-    cf::CfObjectMove* sub = mDriver;
-    cf::CActParamAnimGame* anim = sub->mTarget[0];
+    cf::CActParamAnimGame* anim = mDriver->mTarget[0];
     bool silent = false;
     u32 effectId = 0x2e;
     u32 sndId = 0xd9;
@@ -1348,7 +1339,7 @@ void cf::CfObjectImplMove::presentEffect() {
         if (sMoveImplEffectCooldown > 0) {
             silent = true;
         }
-    } else if ((sub->mLoadFlags & cf::CfObject::LOAD_BATTLE_MOTION) != 0) {
+    } else if ((mDriver->mLoadFlags & cf::CfObject::LOAD_BATTLE_MOTION) != 0) {
         sMoveImplEffectCooldown = 0x3c;
     }
     cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(cf::CfGameManager::createCommonEffect(effectId));

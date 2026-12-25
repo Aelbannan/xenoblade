@@ -4,7 +4,7 @@
 #include "kyoshin/cf/chain/CChainTimer.hpp"
 
 namespace cf {
-    // The roll that decides whether a chain goes on. Size 0x18, the vtable pointer is at 0x10.
+    // The roll that decides whether a chain goes on.
     class CfObjectActor;
 
     // Total damage of a chain, shown at its end.
@@ -23,7 +23,6 @@ namespace cf {
         s16 mSoundStep;       //0xA the sounds get higher, up to step 3
         u8 mIsPerfect;        //0xC perfect button press: 20 points for the next roll
         u8 mPadding0D[3];     //0xD
-        //0x10: vtable
 
         virtual ~CChainChance() {}
 

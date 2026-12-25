@@ -30,7 +30,6 @@ public:
     void waitLift();
     void runLift();
 
-    // Lift sound helpers (inlined into the state functions).
     void calcLiftSoundPos(ml::CVec3* pos);
     void updateLiftSound();
 

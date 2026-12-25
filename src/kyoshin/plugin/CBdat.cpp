@@ -12,15 +12,14 @@ CBdat* CBdat::getInstance() {
 }
 
 void* CBdat::clearEntries() {
-    BdatNameIndexHdr** table = sBdatTables;
-    table[0] = 0;
-    table[1] = 0;
-    table[2] = 0;
-    table[3] = 0;
-    table[4] = 0;
-    table[5] = 0;
-    table[6] = 0;
-    return table;
+    sBdatTables[0] = 0;
+    sBdatTables[1] = 0;
+    sBdatTables[2] = 0;
+    sBdatTables[3] = 0;
+    sBdatTables[4] = 0;
+    sBdatTables[5] = 0;
+    sBdatTables[6] = 0;
+    return sBdatTables;
 }
 
 void CBdat::setBdatEntry(u32 idx, void* p) {
@@ -41,9 +40,6 @@ BdatHeader* CBdat::getFP(const char* pName) {
     char* entry;
     BdatHeader* table;
     s32 lo;
-    s32 hi;
-    s32 mid;
-    s32 cmp;
 
     tableSlot = sBdatTables;
     tableIdx = 0;
@@ -52,13 +48,13 @@ BdatHeader* CBdat::getFP(const char* pName) {
         if (hdr != 0) {
             char* base = reinterpret_cast<char*>(hdr);
             lo = 0;
-            hi = hdr->count;
+            s32 hi = hdr->count;
             while (lo < hi) {
-                mid = (lo + hi) / 2;
+                s32 mid = (lo + hi) / 2;
                 // Written as an address with the sum in brackets, an index into the array changes the code.
                 entry = base + *(u32*)(base + (mid * 4 + 8));
                 table = reinterpret_cast<BdatHeader*>(entry);
-                cmp = strcmp(entry + table->nameOff, pName);
+                s32 cmp = strcmp(entry + table->nameOff, pName);
                 if (cmp < 0) {
                     lo = static_cast<s32>(mid + 1);
                 } else if (cmp > 0) {
@@ -339,16 +335,14 @@ static inline void unscramble(u8* data, int start, int end, u8 keyLo, u8 keyHi) 
 void CBdat::decodeEntries(BdatNameIndexHdr* file) {
     u8* base = reinterpret_cast<u8*>(file);
     u32 count = file->count;
-    BdatHeader* table;
     u8* data;
     int start;
     int size;
-    int end;
     u32 i;
     u32* offsets;
     for (i = 0, offsets = file->offsets; i < count; offsets++, i++) {
         data = base + *offsets;
-        table = reinterpret_cast<BdatHeader*>(data);
+        BdatHeader* table = reinterpret_cast<BdatHeader*>(data);
         if ((table->flags & 2) == 0) {
             continue;
         }
@@ -359,7 +353,7 @@ void CBdat::decodeEntries(BdatNameIndexHdr* file) {
         size = table->strLen;
         unscramble(data, start, start + size, ~seedLo, ~seedHi);
         start = table->nameOff;
-        end = table->hashBaseOff;
+        int end = table->hashBaseOff;
         unscramble(data, start, end, ~seedLo, ~seedHi);
         table->flags &= ~2;
     }

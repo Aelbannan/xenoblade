@@ -2,9 +2,9 @@
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/object/CActorParamStatusTable.hpp"  // owner->TestBit()
+#include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"  // CCharVoiceMan::enqueueGaugePairVoice
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // CtrlObjectParamWork::getCharEntry (owner)
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -29,8 +29,7 @@
 
 
 
-// Rate of a new entry. Defined in front of all functions, so CActorHate::reset() of the header loads it instead of a
-// literal.
+// Rate of a new entry.
 const float cf::CActorHate::sDefaultRate = 1.0f;
 
 // The functions from here on belong to this file: their constants are in its pool.
@@ -42,17 +41,12 @@ CTensionGauge::CTensionGauge() {
     mScale = 1.0f;
 }
 
-// advance - tick the gauge timer; each whole second moves the fill one step
-// toward the middle of the current stage (stage 3 drains, stage 1 fills,
-// stage 2 settles on half its length).
-//
-// Stage 2 re-evaluates the half-length threshold at each use; the threshold
-// byte uses the (f32)(u32) idiom.
+// Every second moves the tension towards the middle of its level: level 3 falls, level 1 rises and level 2 goes to its
+// half.
 void CTensionGauge::advance(f32 delta) {
-    f32 next = mTimer + delta / 30.0f;
-    mTimer = next;
-    if (next < 1.0f) return;
-    mTimer = next - 1.0f;
+    mTimer += delta / 30.0f;
+    if (mTimer < 1.0f) return;
+    mTimer = mTimer - 1.0f;
     switch (mLevel) {
     case 3:
         add(-2);
@@ -78,18 +72,16 @@ void CTensionGauge::advance(f32 delta) {
     }
 }
 
-// The stage is read again in each branch and the threshold is compared as double.
 s16 CTensionGauge::add(int delta) {
     if (delta > 0) {
-        s16 level = mLevel;
-        switch (level) {
+        switch (mLevel) {
         case 1:
         case 2: {
             // Stages 1..2: fill; overshoot carries into the next stage.
             mValue += delta;
-            int rem = mValue - (int)(mScale * (f32)(u32)mThresholds[level]);
+            int rem = mValue - (int)(mScale * (f32)(u32)mThresholds[mLevel]);
             if (rem > 0) {
-                setLevel(level + 1);
+                setLevel(mLevel + 1);
                 mValue = 0;
                 add(rem);
             }
@@ -99,7 +91,7 @@ s16 CTensionGauge::add(int delta) {
             // Stage 3 clamps at full instead of carrying; the threshold
             // byte is loaded once and used in both range comparisons.
             mValue += delta;
-            u8 b = mThresholds[level];
+            u8 b = mThresholds[mLevel];
             if (mValue - (int)(mScale * (f32)(u32)b) > 0) {
                 mValue = (int)(mScale * (f32)(u32)b);
             }
@@ -146,8 +138,8 @@ void CTensionGauge::setThresholds(u8 lv1, u8 lv2, u8 lv3) {
     mThresholds[3] = lv3;
 }
 
-// Changes the scale and keeps the filled share. Inlined into resetArtsStatus, the copy here is stripped. Evidence: the
-// constant of a signed int to float conversion stands here in the pool, in front of the literals of the CActorParam
+// Changes the scale and keeps the filled share. Dead-stripped from retail, only inlined into resetArtsStatus. Evidence:
+// the constant of a signed int to float conversion stands here in the pool, in front of the literals of the CActorParam
 // constructor.
 void CTensionGauge::setScale(f32 scale) {
     if (mScale != scale) {
@@ -249,8 +241,6 @@ bool testActorStatus(cf::CActorState* obj, u32* flags, u32 id) {
     return (*flags & id) != 0;
 }
 
-// The +0x70 byte records and the +0x74 flag word have their own ctors, so they
-// are cleared before the whole-record memset.
 cf::CActorStats::CActorStats() {
     std::memset(this, 0, sizeof(*this));
 
@@ -799,7 +789,7 @@ void cf::CActorParam::applyDamage(
     this->addHp(value);
 }
 
-// Inlined below, the copy here is stripped. Evidence: 0.5 and -0.5 stand in the pool between the last literal of
+// Dead-stripped from retail, only inlined. Evidence: 0.5 and -0.5 stand in the pool between the last literal of
 // updateStatusEntries and the 0.7f of resetArtsStatus.
 int roundToInt(float x) {
     return (int)(x + (x > 0.0f ? 0.5 : -0.5));
@@ -1970,8 +1960,7 @@ u32 cf::CActorParam::findLeastHated() {
 }
 void cf::CActorParam::addTension(int arg) {
     if (arg < 0) {
-        cf::CActorParam* obj = this->getOwner();
-        if (obj != NULL) {
+        if (this->getOwner() != NULL) {
             cf::CActorParam* obj2 = this->getOwner();
             if (obj2->isStatusActive(0xBF) != 0) {
                 return;
@@ -2009,8 +1998,7 @@ void cf::CActorParam::addTension(int arg) {
 // Status 0xBF keeps the value from falling.
 void cf::CActorParam::setTensionValue(int val) {
     if (val < (s16)this->mTension.mValue) {
-        cf::CActorParam* obj = this->getOwner();
-        if (obj != NULL) {
+        if (this->getOwner() != NULL) {
             cf::CActorParam* obj2 = this->getOwner();
             if (obj2->isStatusActive(0xBF) != 0) {
                 return;
@@ -2023,8 +2011,7 @@ s16 cf::CActorParam::getTensionValue() { return (s16)this->mTension.mValue; }
 void cf::CActorParam::setTensionLevel(int arg) {
     s16 orig = this->mTension.mLevel;
     if (arg < orig) {
-        cf::CActorParam* obj = this->getOwner();
-        if (obj != NULL) {
+        if (this->getOwner() != NULL) {
             cf::CActorParam* obj2 = this->getOwner();
             if (obj2->isStatusActive(0xBF) != 0) {
                 return;
@@ -2087,8 +2074,7 @@ void cf::CActorParam::addTensionLevel(int delta) {
 // character stays at stage 1 while character 1 is there.
 void cf::CActorParam::subTensionLevel(int arg) {
     s16 clamped;
-    cf::CActorParam* obj = this->getOwner();
-    if (obj != NULL) {
+    if (this->getOwner() != NULL) {
         cf::CActorParam* obj2 = this->getOwner();
         if (obj2->isStatusActive(0xBF) != 0) {
             return;
@@ -2133,8 +2119,6 @@ void cf::CActorParam::subTensionLevel(int arg) {
         CCharVoiceMan::enqueueGaugeClampVoice(o, clamped, orig);
     }
 }
-// Returns (vtable slot 0x1F0) - (vtable slot 0x1E8): getLevelExp
-// minus getExp (per the header's vtable offset map).
 void cf::CActorParam::initTension() {
     this->mTension.mLevel = 2;
     this->mTension.mValue = (int)(this->mTension.mScale * this->mTension.mThresholds[this->mTension.mLevel]) / 2;
@@ -2207,7 +2191,7 @@ void cf::CActorParam::clearMoves() {
 }
 // Puts a new move on the stack. An entry without a target gets a copy of the previous one with some flags cleared; an
 // entry in use only takes over the targets, the hits and absorption left and, unless flag 0x10 is set, both HP values.
-// A bug of retail: index 9 passes the check, and the new entry is then mMoves[10], which is mMoveSnapshot.
+// A bug of the original: index 9 passes the check, and the new entry is then mMoves[10], which is mMoveSnapshot.
 void cf::CActorParam::pushMove() {
     u8 idx = this->mMoveIndex;
     if (idx >= 10) return;

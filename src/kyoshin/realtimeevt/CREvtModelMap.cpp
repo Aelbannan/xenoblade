@@ -313,8 +313,7 @@ void CREvtModelMap::stepUpdate()
 void CREvtModelMap::setModelVisible(u32 visible)
 {
     if (mIsFieldMap) {
-        cf::CfObjectMap* map = cf::CfGameManager::getMap();
-        if (map) {
+        if (cf::CfGameManager::getMap()) {
             if (CREvtCamera::hidesMpf()) {
                 cf::CfGameManager::getMap()->mMpf.mFlags &= ~MpfMapPart::FLAG_VISIBLE;
             } else if (visible) {

@@ -12,6 +12,15 @@
 
 namespace cf {
 
+// Whether the change `hp` of its HP took the enemy to or below the share `limit`. name-guess
+static inline bool isHpBelow(cf::CActorParam* enemy, float hp, float limit) {
+    float max = enemy->getMaxHp();
+    float before = (enemy->getHp() - hp) / max;
+    max = enemy->getMaxHp();
+    float now = enemy->getHp() / max;
+    return now <= limit && limit < before;
+}
+
 // Creates the thread when the HP of the target has just dropped below a threshold (all
 // of it, or 30 percent).
 CVS_THREAD_EHP* CVS_THREAD_EHP::create(cf::CfObjectActor* handle, cf::CfObjectActor* owner2, s32 hp) {
@@ -22,25 +31,8 @@ CVS_THREAD_EHP* CVS_THREAD_EHP::create(cf::CfObjectActor* handle, cf::CfObjectAc
         return NULL;
     }
 
-    // Gauge test (same shape as selectEhpVoiceByHp): ratio = (max - hp) / cur,
-    // frac = max / cur; first against 0.0, then against 0.3.
-    {
-        cf::CActorParam* gauge = (cf::CActorParam*)handle;
-        float cur = gauge->getMaxHp();
-        float ratio = (gauge->getHp() - hp) / cur;
-        cur = gauge->getMaxHp();
-        float frac = gauge->getHp() / cur;
-        int ok = frac <= 0.0f && 0.0f < ratio;
-        if (ok == 0) {
-            float cur = gauge->getMaxHp();
-            float ratio = (gauge->getHp() - hp) / cur;
-            cur = gauge->getMaxHp();
-            float frac = gauge->getHp() / cur;
-            int ok = frac <= 0.3f && 0.3f < ratio;
-            if (ok == 0) {
-                return NULL;
-            }
-        }
+    if (!isHpBelow(handle, hp, 0.0f) && !isHpBelow(handle, hp, 0.3f)) {
+        return NULL;
     }
 
     // Reserve the priority slot, then placement-construct the object in
@@ -58,29 +50,13 @@ CVS_THREAD_EHP* CVS_THREAD_EHP::create(cf::CfObjectActor* handle, cf::CfObjectAc
     return thread;
 }
 
-// EHP playback selector driven by the owner's HP gauge. Gates on both owner
-// slots being live, reads the HP ratio through the gauge object's float
-// getters (CActorParam +0x128/+0x12C), and either collects free rotating slots (low-gauge
-// case) or plays a random damage voice on slot 0x24's embedded CCharVoice
-// (high-gauge case). Falls back to the playback-start virtual otherwise.
+// Picks a voice when the HP of the enemy reach 0 (one of the free characters) or fall below 30 percent (the owner).
 void CVS_THREAD_EHP::selectEhpVoiceByHp() {
     if (this->mGaugeActor != NULL && this->mOwnerActor != NULL &&
         this->mOwnerActor->isDead() == 0) {
-        float hp = (float)this->mHp;
-        cf::CfObjectActor* gauge = this->mGaugeActor;
-        float cur = gauge->getMaxHp();
-        float ratio = (gauge->getHp() - hp) / cur;
-        cur = gauge->getMaxHp();
-        float frac = gauge->getHp() / cur;
-
-        int lowGauge = frac <= 0.0f && 0.0f < ratio;
-        if (lowGauge != 0) {
-            // Low-gauge path: install the slot-state triple, collect free
-            // rotating handles, pick a random index among them.
+        if (isHpBelow(mGaugeActor, mHp, 0.0f)) {
             mState = static_cast<State>(&CVS_THREAD_EHP::startEhpVoice);
-            cf::CfObjectActor* exclude = this->mOwnerActor;
-
-            int count = collectIdleVoices((cf::CfObjectActor**)this->mRotatingVoiceHandles, 3, exclude);
+            int count = collectIdleVoices(mRotatingVoiceHandles, 3, mOwnerActor);
             this->mSlotCount = count;
             if (count > 0) {
                 int idx = ml::math::mtRand(count);
@@ -88,39 +64,20 @@ void CVS_THREAD_EHP::selectEhpVoiceByHp() {
                 this->mCurrentRotatingIndex = idx;
                 return;
             }
-        } else {
-            // High-gauge path: duplicated gauge computation with the 0.3
-            // threshold, then play a random damage voice on slot 0x24.
-            float hp = (float)this->mHp;
-            cf::CfObjectActor* gauge = this->mGaugeActor;
-            float cur = gauge->getMaxHp();
-            float ratio = (gauge->getHp() - hp) / cur;
-            cur = gauge->getMaxHp();
-            float frac = gauge->getHp() / cur;
-
-            int highGauge = frac <= 0.3f && 0.3f < ratio;
-            if (highGauge != 0) {
-                mState = static_cast<State>(&CVS_THREAD_EHP::playEhpSlot2);
-                cf::CfObjectActor* handle = this->mOwnerActor;
-
-                // Bias a non-null handle to its embedded CCharVoice.
-                cf::CfObjectMove* voicePtr = handle;
-                int rand = ml::math::mtRand(2);
-                if (tryRequestVoice(voicePtr, rand + 0x517) != 0) {
-                    return;
-                }
+        } else if (isHpBelow(mGaugeActor, mHp, 0.3f)) {
+            mState = static_cast<State>(&CVS_THREAD_EHP::playEhpSlot2);
+            cf::CfObjectMove* handle = mOwnerActor;
+            int rand = ml::math::mtRand(2);
+            if (tryRequestVoice(handle, rand + 0x517) != 0) {
+                return;
             }
         }
     }
 
-    // Fallback: fire the playback-start virtual (vtable offset 8).
     this->PlayThreadVoice();
 }
 
-// EHP start request: install advanceEhpSlotIndex as the next handler, then
-// if both the owner (mOwnerActor) and the current rotating slot are idle, pick
-// a voice ID from the owner's battle state and play it on the rotating slot's
-// embedded CCharVoice. Any failure falls back to the playback-start virtual.
+// The chosen character speaks when it and the owner can.
 void CVS_THREAD_EHP::startEhpVoice() {
     mState = static_cast<State>(&CVS_THREAD_EHP::advanceEhpSlotIndex);
     cf::CfObjectActor* owner = this->mOwnerActor;
@@ -169,8 +126,7 @@ void CVS_THREAD_EHP::startEhpVoice() {
 
             if (voiceId > 0) {
                 cf::CfObjectActor* handle = this->mRotatingVoiceHandles[this->mCurrentRotatingIndex];
-                cf::CfObjectMove* voicePtr = handle;
-                if (tryRequestVoice(voicePtr, voiceId) != 0) {
+                if (tryRequestVoice(handle, voiceId) != 0) {
                     return;
                 }
             }
@@ -192,16 +148,13 @@ void CVS_THREAD_EHP::advanceEhpSlotIndex() {
 
     if (this->mReverseDirection == 0) {
         // Forward: increment, wrap to 0 once past the bound.
-        int newIdx = this->mCurrentRotatingIndex + 1;
-        this->mCurrentRotatingIndex = newIdx;
-        if (this->mSlotCount < newIdx) {
+        this->mCurrentRotatingIndex++;
+        if (this->mSlotCount < this->mCurrentRotatingIndex) {
             this->mCurrentRotatingIndex = 0;
         }
     } else {
         // Backward: decrement, wrap to bound-1 on underflow.
-        int newIdx = this->mCurrentRotatingIndex - 1;
-        this->mCurrentRotatingIndex = newIdx;
-        if (newIdx < 0) {
+        if (--this->mCurrentRotatingIndex < 0) {
             this->mCurrentRotatingIndex = this->mSlotCount - 1;
         }
     }
@@ -241,8 +194,6 @@ void CVS_THREAD_EHP::playEhpSlot2() {
     this->PlayThreadVoice();
 }
 
-// Completion callback: if no active voice is playing, invoke the
-// playback-start virtual (CVS_THREAD::PlayThreadVoice, vtable slot 0).
 void CVS_THREAD_EHP::EhpVxOnComplete() {
     if (isThreadVoiceActive() == 0) {
         PlayThreadVoice();
@@ -253,24 +204,17 @@ void CVS_THREAD_EHP::EhpVxOnComplete() {
 void CVS_THREAD_EHP::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
-    // Slot 0x20
-    cf::CfObjectActor* handle = this->mGaugeActor;
-    cf::CfObjectMove* biased = handle;
-    if (biased == voicePtr) {
+    if (mGaugeActor == voicePtr) {
         this->mGaugeActor = NULL;
     }
 
-    // Slot 0x24
-    handle = this->mOwnerActor;
-    biased = handle;
-    if (biased == voicePtr) {
+    if (mOwnerActor == voicePtr) {
         this->mOwnerActor = NULL;
     }
 
     // Rotating slots 0x2C..0x34 (count in mSlotCount)
-    for (int i = 0; i < this->mSlotCount; i++) {
-        biased = mRotatingVoiceHandles[i];
-        if (biased == voicePtr) {
+    for (int i = 0; i < mSlotCount; i++) {
+        if (mRotatingVoiceHandles[i] == voicePtr) {
             mRotatingVoiceHandles[i] = NULL;
         }
     }
@@ -316,24 +260,14 @@ cf::CVS_THREAD* selectEhpVoicePair(int a, int b) {
     }
 
     // Play the selected voice on the (biased) handle.
-    cf::CfObjectMove* voicePtr = handle;
-    RequestVoicePlayback(voicePtr, b, 0xAA);
+    RequestVoicePlayback(handle, b, 0xAA);
     return NULL;
 }
 
-// EHP thread start request. Gated on manager flag bit 15 (word at handle
-// +0x3F08) and on the handle itself being inactive. Scans the global voice
-// handle list for any active handle whose category passes the
-// testActorStatus gate; if none qualifies nothing plays. Otherwise allocates
-// the 0x28-byte playback buffer and plays voice 0xA8D on this handle's
-// embedded CCharVoice. Returns NULL in all paths
-// (it plays directly; no thread node is created).
+// Voice 0xA8D while a living enemy is in the status 0x803. Always returns null.
 cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
-    cf::CfObjectActor* handle;
     reslist<cf::CfObject*>::iterator it;
-    int played;
-    reslist<cf::CfObject*>* list;
-    played = 0;
+    int played = 0;
 
     if ((voiceHandle->mLoadFlags & cf::CfObject::LOAD_BATTLE_MOTION) == 0) {
         return NULL;
@@ -343,9 +277,9 @@ cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
     }
 
     // Walk the enemy list; items are the actors' CfObjectMove bases.
-    list = getEneObjList();
+    reslist<cf::CfObject*>* list = getEneObjList();
     for (it = list->begin(); it != list->end(); ++it) {
-        handle = static_cast<cf::CfObjectActor*>(*it);
+        cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(*it);
         if (handle->isDead() == 0) {
             if (handle->hasActorStatus(0x803) != 0) {
                 played = 1;
@@ -365,7 +299,6 @@ cf::CVS_THREAD* playEhpStartVoice(cf::CfObjectActor* voiceHandle) {
         return NULL;
     }
     // Bias voiceHandle to its embedded CCharVoice and play.
-    cf::CfObjectMove* voicePtr = voiceHandle;
-    RequestVoicePlayback(voicePtr, 0xA8D, 0x28);
+    RequestVoicePlayback(voiceHandle, 0xA8D, 0x28);
     return NULL;
 }

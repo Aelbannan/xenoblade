@@ -1,5 +1,5 @@
-// Picks the partner a battle command goes to. A file of its own: .data and .sdata2 start again at an 8-byte boundary
-// here.
+// Picks the partner a battle command goes to. A file of its own: its data and constants start again at an 8-byte
+// boundary.
 
 #include "kyoshin/cf/CfChainPick.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"

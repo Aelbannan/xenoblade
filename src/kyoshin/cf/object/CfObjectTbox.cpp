@@ -11,9 +11,6 @@ using namespace cf;
 
 // Global presentation event/presentation bitfield shared across kyoshin.
 
-// ctor: the CfObjectObj base ctor runs first (it allocates a
-// CfResObjImpl at +0xB0), then the Tbox vtable is stored and the base
-// resource is replaced by a CfResTboxImpl.
 cf::CfObjectTbox::CfObjectTbox() {
     mDropperId = 0;
     if (mRes != 0) {
@@ -37,6 +34,5 @@ void cf::CfObjectTbox::update() {
 }
 
 void cf::CfObjectTbox::syncChildState(s16 flag) {
-    cf::CfObjectImpl* ptr = mImpl;
-    if (ptr != 0) static_cast<cf::CfObjectImplTbox*>(ptr)->syncChildState(flag);
+    if (mImpl != 0) static_cast<cf::CfObjectImplTbox*>(mImpl)->syncChildState(flag);
 }

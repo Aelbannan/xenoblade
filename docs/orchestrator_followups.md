@@ -8546,3 +8546,15 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - Left free: Scn_SetCurrentScene, getObjectEff, NandImageMake, NandCheckSave (null reaches them).
 - symbols.txt: 1767 / 1579 / 1551 (us/eu/jp) inline functions, their strings, template vtables and statics are weak, as our
   finished units emit them. Only the binding in the split objects changes. Not taken: thunks, static locals, RTTI.
+
+## Batch 130 (2026-12-25, lanes w2 (Neon) and w7): lsc_StatWait, MPS_Init, plain source in cf
+
+- Wii/1.1 IRO does not fold a store and the following test of the same member through the same pointer. The code generator
+  forwards the constant and deletes the compare, the join label or the else branch stays. This gives the second `li r0,1` of
+  lsc_StatWait and the `b next, b epilogue` of MPS_Init.
+- lsc_StatWait: the start of the stream stands behind `rdFlag == 0` in lsc_StartRead (name-guess). rdFlag was written and never
+  read before, so the test gives it a purpose. The test inside the function without a helper gives the same code.
+- MPS_Init: a test with `else { return err; }` is certain from the jumps, what it tests is a guess: mpslib_InitErr returns the
+  error it has just cleared.
+- cf, cfsys, action, plugin, realtimeevt: declarations at first use, no self pointers, getTranslation and set in place of
+  hand-ordered copies. Comments about registers and declaration order were mostly false on Wii/1.3 and are gone.

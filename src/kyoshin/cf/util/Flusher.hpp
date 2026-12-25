@@ -13,7 +13,6 @@ namespace cf {
 
         T* mObject;     // 0x0
         s16 mCounter;  // 0x4
-        //0x8: vtable
 
         // Only the pointer is initialised.
         Flusher() : mObject(0) {

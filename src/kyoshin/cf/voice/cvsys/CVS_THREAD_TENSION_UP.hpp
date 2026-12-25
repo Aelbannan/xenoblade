@@ -12,8 +12,6 @@ public:
     CVS_THREAD_TENSION_UP(cf::CfObjectActor* owner, int index)
         : voiceHandle(owner), threadIndex(index), reversedFlag(0) {}
 
-    // The owner is the voice handle itself: create() tests its
-    // factory-active flag (+0x3F00 bit 1) and stores it in voiceHandle.
     static CVS_THREAD_TENSION_UP* create(cf::CfObjectActor* owner, int index);
 
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);

@@ -279,31 +279,29 @@ void cf::CfObjectImplWalker::sweepMoveEffects() {
 // (dynamic-cast) which battle flags changed and forwards the notifications
 // to the selector global, plus the walker's own state hook.
 void cf::CfObjectImplWalker::dispatchBattleSub() {
-    cf::CfObjectActor* battleObj = mActor;
-    cf::CtrlBase* cast = dynamic_cast<cf::CtrlBase*>(battleObj->getController());
+    cf::CtrlBase* cast = dynamic_cast<cf::CtrlBase*>(mActor->getController());
     if (gmScene->getFrameDelta() != 0.0f && cast != 0) {
-        cf::CtrlBase* sub = cast;
-        if (sub->vfunc44() != 0) {
+        if (cast->vfunc44() != 0) {
             CfObjectSelectorData::getInstance()->setTargetFlag04();
         }
-        if (sub->vfunc48() != 0) {
+        if (cast->vfunc48() != 0) {
             CfObjectSelectorData::getInstance()->setTargetFlag08();
         }
-        if (sub->isTargetCancelled() != 0) {
+        if (cast->isTargetCancelled() != 0) {
             CfObjectSelectorData::getInstance()->fetchResult();
             rebindHandler(0);
         }
-        if (sub->isTargetRequested() != 0) {
+        if (cast->isTargetRequested() != 0) {
             CfObjectSelectorData::getInstance()->reissueRequest();
         }
-        if (sub->isRetargetRequested() != 0) {
+        if (cast->isRetargetRequested() != 0) {
             CfObjectSelectorData::getInstance()->reissueRequest();
         }
-        sub->vfunc30();
-        sub->vfunc34();
-        sub->vfunc38();
-        sub->vfunc3C();
-        sub->vfunc40();
+        cast->vfunc30();
+        cast->vfunc34();
+        cast->vfunc38();
+        cast->vfunc3C();
+        cast->vfunc40();
     }
 }
 
@@ -802,8 +800,7 @@ int cf::CfObjectImplWalker::stepPartyTalk(int battleId, int slot) {
                                 CUIWindowManager::createTalk(talk->mObjectId, col5, 1);
                                 mTalkRow = idx;
                                 mTalkStep++;
-                                cf::CfObjectMove* msub = mActor;
-                                talk->lookAtNode(msub, "JUhead");
+                                talk->lookAtNode(mActor, "JUhead");
                                 talk->setObjState(1);
                                 awardCount91();
                                 return 1;
@@ -939,8 +936,7 @@ int cf::CfObjectImplWalker::advanceBattleStep(int a, int b) {
                 getMoveObject(
                     findObjectById(holder.get()->getObjectIdAt(i)));
             // Skip entries bound to this walker's own move sub-object.
-            cf::CfObjectMove* bo = mActor;
-            if (bo == talk) {
+            if (mActor == talk) {
                 continue;
             }
             if (talk->checkObjFlags(1) != 0 || talk->checkObjState(1) != 0) {

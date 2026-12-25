@@ -14,7 +14,6 @@ namespace cf {
         u8 mIsPcChain;       // 0x06 picks the effect: party 0xB4, enemies 0xBB
         u8 _pad07;           // 0x07
         CChainEffect mChainEffect; //0x08 (size 0xC)
-        //0x14: vtable
 
         CChainTime();
         virtual ~CChainTime() { reset(); }
@@ -33,9 +32,6 @@ namespace cf {
 }
 
 #include "kyoshin/cf/chain/CChainEffect.hpp"
-
-// TU-private imports for kyoshin/cf/chain/CChainTime.cpp (moved out of the public
-// CChainTime.hpp, which keeps the classes).
 
 
 namespace cf { class CBattleManager; }

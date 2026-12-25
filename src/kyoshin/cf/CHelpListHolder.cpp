@@ -14,7 +14,6 @@ void cf::CHelpListHolder::bindHelps(CHelp** helps, u8 pollAll) {
     mHelps = helps;
     mPollAll = pollAll;
     if (helps != NULL) {
-        // Run each registered object's vtable slot 0x08 (reset).
         for (int i = 0; mHelps[i] != NULL; i++) {
             cf::CHelp* item = mHelps[i];
             item->reset();

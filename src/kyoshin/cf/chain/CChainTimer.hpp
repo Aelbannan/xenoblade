@@ -16,7 +16,6 @@ namespace cf {
     public:
         s16 mFrames;      // 0x0 frames left
         u8 unk2[2];
-        //0x4: vtable
         CChainTimer() {
             mFrames = 0;
         }
@@ -57,9 +56,6 @@ namespace cf {
 }
 
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
-
-// TU-private imports for kyoshin/cf/chain/CChainTimer.cpp (moved out of the public
-// CChainTimer.hpp, which keeps the classes).
 
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"

@@ -134,19 +134,14 @@ int cf::CfObjectMap::requestModel(u32 id) {
 }
 
 void cf::CfObjectMap::updateEvents() {
-    ResInfoEntry* resA;
-    u32 field1;
-    u32 field2;
     ml::CVec3* pDir1;
     ml::CVec3* pDir2;
-    ResInfoEntry* resB;
-    ResInfoEntry* resC;
-    resA = CfRes::tryGetPreloadMapEntry();
-    resB = CfRes::tryGetMapEntry();
-    resC = CfRes::tryGetMapIdEntry();
+    ResInfoEntry* resA = CfRes::tryGetPreloadMapEntry();
+    ResInfoEntry* resB = CfRes::tryGetMapEntry();
+    ResInfoEntry* resC = CfRes::tryGetMapIdEntry();
     u32 packed = this->mMapId;
-    field1 = Tok_GetParam1(packed);
-    field2 = Tok_GetParam2(packed);
+    u32 field1 = Tok_GetParam1(packed);
+    u32 field2 = Tok_GetParam2(packed);
 
     if ((resB->mFlags & 0x10) != 0) {
         // Unpack the files of the map archive, once it has been read.

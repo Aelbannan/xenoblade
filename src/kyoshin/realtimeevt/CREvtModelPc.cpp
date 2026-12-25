@@ -171,8 +171,7 @@ void CREvtModelPc::stepLoad() {
     int typeOut;
 
     mFlags |= 0x40;
-    CREvtModelParam* evt = mParam;
-    unpackToken(evt->mResId, &decA, &decB, &decC, &decD);
+    unpackToken(mParam->mResId, &decA, &decB, &decC, &decD);
 
     // Characters 3 and 8 share a model: force a fresh load when the other one
     // is already on the field.
@@ -530,10 +529,9 @@ bool CREvtModelPc::OnFileEvent(CEventFile* ev) {
 }
 
 int CREvtModelPc::isLoaded() {
-    u32 flags = mFlags;
     int result = 0;
-    if (flags & 1) {
-        if (flags & 0x40) {
+    if (mFlags & 1) {
+        if (mFlags & 0x40) {
             result = 1;
         }
     }

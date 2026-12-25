@@ -6,14 +6,10 @@
 
 namespace cf {
 
-// Map point object (factory kind 0x4000, 0x94 bytes). Retail vtable
-// __vt__Q22cf13CfObjectPoint differs from CfObject's at the slots
-// overridden below; the 0x160 query is inline (its weak copy survives in
-// CfObjectColl.o, first in link order).
+// A named place on the map. Size 0x94.
 class CfObjectPoint : public CfObject {
 public:
-    // Inline: the factory (code_800B06A4) inlines it after the CfObject
-    // part; the base's "constructed" flag (0x100000) is cleared again.
+    // The object is not ready yet: the flag that CfObject sets is cleared again.
     CfObjectPoint() : mFlag90(0) {
         mObjectFlags &= ~0x00100000;
     }
@@ -53,6 +49,6 @@ public:
 
 } // namespace cf
 
-// Point-object test: the object when its +0x64 bit 0x4000 is set, else 0.
+// The object as a place, or null.
 cf::CfObjectPoint* getObjectPoint(cf::CfObject* object);
 

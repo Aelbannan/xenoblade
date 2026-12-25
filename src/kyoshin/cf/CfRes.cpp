@@ -910,7 +910,6 @@ int getDeviceFileSize(const char* path){
     return sz;
 }
 
-// Defined in CfGameManager.cpp; not inline here.
 namespace ml {
 template <> FixStr<64>::FixStr();
 }
@@ -975,12 +974,10 @@ int cf::CfGameManager::getE24Bit18() {
 }
 
 int ResInfoEntry::isInUse() {
-    cf::IResInfo* lookup = mInfo;
-    return lookup->isInUse(this);
+    return mInfo->isInUse(this);
 }
 void* ResInfoEntry::getResourceBase(int arg) {
-    cf::IResInfo* lookup = mInfo;
-    return lookup->getResourceBase(this, arg);
+    return mInfo->getResourceBase(this, arg);
 }
 
 u32 getPackedBits27(u32 packed) { return (packed >> 27) & 0x1F; }
@@ -1510,10 +1507,8 @@ int cf::CfRes::resolveTableToken(int a, int b, int d, int e) {
 // resource table.
 int cf::CfRes::loadMap(int a, int b, int c) {
     ResInfoEntry* p2;
-    int v;
-    ResInfoEntry* p1;
-    v = loadPreloadMap(a, b, c);
-    p1 = mTable.getMapEntry();
+    int v = loadPreloadMap(a, b, c);
+    ResInfoEntry* p1 = mTable.getMapEntry();
     p2 = mTable.getPreloadMapEntry();
     if (v != 0 && p2->getSize() != 0) {
         u32 size = p2->getSize();

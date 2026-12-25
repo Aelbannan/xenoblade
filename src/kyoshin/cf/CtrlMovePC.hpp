@@ -103,6 +103,4 @@ namespace cf { struct CfSpawnPose; }
 
 // nw4r assert strings.
 
-// C++-linkage global (mangles to isGlobalCamFlagSet__Fi).
-
 

@@ -1,7 +1,7 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "monolib/util/reslist.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 
@@ -25,8 +25,7 @@ struct CHelpListHolder {
     u8 mPollAll;    // 0x4 - otherwise only the first one that was not shown yet
 };
 
-// Tutorial-help manager (size 0x20). The vptr follows the members (+0x1C);
-// ~CHelpManager is the key function, so CHelpManager.o emits the vtable.
+// Shows the helps of the tutorial.
 class CHelpManager {
 public:
     CHelpManager() {
@@ -45,7 +44,6 @@ public:
     u8 mLearnedArts;    // 0x16
     u8 mAfterGameOver;  // 0x17 - the game continued after a game over
     u8 mEnemiesLeft;    // 0x18 - the enemy list of the battle was not empty
-    // 0x1C: vtable
 
     virtual ~CHelpManager();
 
@@ -82,9 +80,6 @@ struct CHelpTableEntry {
     s32 mScenario;  // 0x0
     CHelp** mHelps; // 0x4
 };
-
-// updateBattleHelpState takes the real battle actor state (its voice-state
-// header declares the flags word at +0x3F08).
 
 } // namespace cf
 

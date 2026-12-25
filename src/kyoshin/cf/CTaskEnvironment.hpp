@@ -13,8 +13,6 @@
 #include "monolib/math/CCol4.hpp"
 #include "kyoshin/CTimeLightGrp.hpp"
 
-// Env-controller list owner reached through the scene slot at +0x7C
-// (monolib CScnEnvLgtCtrl.hpp; Init ORs 0x80 into its flag word).
 struct CScnEnvLgtCtrlResList;
 
 class CVirtualLightObj2;
@@ -45,8 +43,6 @@ public:
     static CTaskEnvironment* getInstance();
     // name-guess: part of the day, 0 from 4:30 to 17:30, 1 for the hour after that, 2 at night.
     static u32 getDayPart();
-    // Allocate (0xEC bytes from the work-thread heap), construct and register a
-    // CTaskEnvironment under 'parent'.
     static CTaskEnvironment* create(CProcess* parent, CProcess* arg);
 
     /* 0x54 */ CScn* mScene;

@@ -11,7 +11,6 @@ namespace cf {
         CChainActor* mActors[0x38]; //0x0 in the order of their turns
         u32 mCount;                 //0xE0
         u8 mIsMemberRemoved;        //0xE4 a member died or left: the chain ends. name-guess
-        //0xE8: vtable
 
         CChainMember() { Clear(); }
         virtual ~CChainMember() {}

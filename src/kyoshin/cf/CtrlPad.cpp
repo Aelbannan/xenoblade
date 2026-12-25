@@ -1,6 +1,5 @@
-// cf::CtrlPad (CtrlPc.hpp): CtrlRemote with lock-on aiming. A file of its own: its table and vtable stand in front of
-// the vtable of CtrlPc and the tables of CtrlRemote.cpp, and its strings and constants start 8-byte groups of their
-// own.
+// cf::CtrlPad (CtrlPc.hpp): the controller of the player with a gamepad. A file of its own: its tables stand in front
+// of the vtable of CtrlPc.
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfCamBase.hpp"
@@ -27,8 +26,7 @@
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/CUIBattleManager.hpp" // getObjectActor
 
-// Default pad-config masks CtrlPad's ctor copies into sPadMasks (US .data
-// 0x80527C08).
+// The buttons of the gamepad.
 static u32 sPadMaskDefaults[30] = {
     0x0, 0x0, 0x10, 0x20, 0x10, 0x8,
     0x8, 0x1000, 0x1, 0x2, 0x0, 0x4,
@@ -46,9 +44,7 @@ cf::CtrlPad::CtrlPad(CfObjectMove* owner, int arg) : CtrlRemote(owner, 0) {
     }
 }
 
-// Player auto-pad/aiming handler.
-// Routes the pad state through the sub-objects, applies target-lock flags,
-// and computes the facing angle toward the locked target.
+// Turns the character to its target while the target button is held.
 void cf::CtrlPad::updateAim() {
     CfGameManager::getInstance();
     CfCam* cam = CfGameManager::getCamera();

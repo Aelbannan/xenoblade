@@ -20,16 +20,16 @@ void cf::CCharVoice::attachOwner(cf::CfObjectModel* owner)
 
     u32 flags = owner->mKindFlags;
 
-    // Normal/battle profile selector: bit0(MSB)=0x80000000, bit30=2, bit29=4.
+    // Characters have voice files, enemies battle sounds.
     if ((flags & 2) || (flags & 0x80000000)) {
         mOwner = owner;
 
-        float py;
-        float px;
-        u32   posType;
-        float pz;
+        u32 py;
+        u32 px;
+        u32 posType;
+        u32 pz;
         unpackToken(owner->mResToken,
-                      (u32*)&pz, &posType, (u32*)&px, (u32*)&py);
+                      &pz, &posType, &px, &py);
 
         if (posType == 8) posType = 3;
 
@@ -107,13 +107,7 @@ void cf::CCharVoice::updatePosition()
         ml::CVec3 pos;
         if (mOwner->getMoveNodeMatrix() != 0) {
             ml::CMat34* mp = mOwner->getMoveNodeMatrix();
-            float x, y, z;   // decl order fixes FPR homes (x=f0, y=f1, z=f2)
-            z = mp->m[2][3];  // read z, y, x and stored x, y, z
-            y = mp->m[1][3];
-            x = mp->m[0][3];
-            pos.x = x;
-            pos.y = y;
-            pos.z = z;
+            pos.set(mp->m[0][3], mp->m[1][3], mp->m[2][3]);
         } else {
             pos = *mOwner->getPosVector();
         }
@@ -133,13 +127,7 @@ void cf::CCharVoice::updatePosition()
         ml::CVec3 pos;
         if (mOwner->getMoveNodeMatrix() != 0) {
             ml::CMat34* mp = mOwner->getMoveNodeMatrix();
-            float x, y, z;   // decl order fixes FPR homes (x=f0, y=f1, z=f2)
-            z = mp->m[2][3];  // read z, y, x and stored x, y, z
-            y = mp->m[1][3];
-            x = mp->m[0][3];
-            pos.x = x;
-            pos.y = y;
-            pos.z = z;
+            pos.set(mp->m[0][3], mp->m[1][3], mp->m[2][3]);
         } else {
             pos = *mOwner->getPosVector();
         }

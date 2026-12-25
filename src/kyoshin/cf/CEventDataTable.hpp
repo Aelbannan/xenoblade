@@ -2,9 +2,7 @@
 
 #include <types.h>
 
-// 32-slot event data table: 8 rows of 5 bytes at +0x000 (32 x 0x28, set to 1)
-// and 8 words at +0x500 (32 x 0x20, zeroed), plus per-slot u8/u16 flags.
-// The CtrlObjectParam work buffer embeds one at +0x3890.
+// name-guess: a table of 32 entries in the data of the characters.
 struct CEventDataTable {
     // Each slot's u16 id is set to 0xC00, its u8 flag cleared, and each of
     // its 8 rows zeroed (word) and set to 1 (5 bytes). (CTaskREvent.cpp)

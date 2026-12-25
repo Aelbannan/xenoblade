@@ -2,7 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/cf/CfResImpl.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 
 #include <nw4r/snd/snd_BasicSound.h>
 class CScnItemModel; // fwd; real owner of parent+0x98 model (hot header)
@@ -39,8 +39,6 @@ public:
 
 #include "kyoshin/cf/IResInfo.hpp"  // ResInfoEntry, ResInfoEntry::findEntryById
 
-// CfRes::tryGetMapObjEntry: return the manager's +0x170 region (entry-table base) if
-// the CfRes manager exists (CfRes.cpp).
 namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
 #include "kyoshin/cf/CMcaFile.hpp"
 class CScn;

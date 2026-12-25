@@ -130,8 +130,7 @@ void cf::CTaskREvtSequence::restoreClock() {
 }
 
 u32 cf::CTaskREvtSequence::usesSceneHeap() {
-    cf::CTaskREvtSequence* g = spEvtSeqState;
-    return (g->mSeqFlags >> 5) & 1;
+    return (spEvtSeqState->mSeqFlags >> 5) & 1;
 }
 
 cf::CTaskREvtSequence* cf::CTaskREvtSequence::getInstance() { return spEvtSeqState; }
@@ -152,35 +151,32 @@ void cf::CTaskREvtSequence::requestFinish(int a) {
 }
 
 u32 cf::CTaskREvtSequence::isStarted() {
-    cf::CTaskREvtSequence* p = spEvtSeqState;
-    if (p == 0) {
+    if (spEvtSeqState == 0) {
         return 0;
     }
-    return (p->mSeqFlags >> 10) & 1;
+    return (spEvtSeqState->mSeqFlags >> 10) & 1;
 }
 
 // Whether the model may be reset for the steps from mLastStep on. Without
 // FLAG_RESET_AT_ONCE only one model is reset in a frame. One step before its turn its
 // animations may already be released.
 int cf::CREvtModel::releaseAfterLastStep() {
-    u32 flags = mFlags;
-    if (flags & 0x80) {
+    if (mFlags & 0x80) {
         return 0;
     }
-    if (flags & 0x100) {
+    if (mFlags & 0x100) {
         return 0;
     }
-    cf::CTaskREvtSequence* st = spEvtSeqState;
-    if (st->mModelReset != 0 && (st->mSeqFlags & cf::CTaskREvtSequence::FLAG_RESET_AT_ONCE) == 0) {
+    if (spEvtSeqState->mModelReset != 0 && (spEvtSeqState->mSeqFlags & cf::CTaskREvtSequence::FLAG_RESET_AT_ONCE) == 0) {
         return 0;
     }
-    if ((s32)st->mStepFrame < 5) {
+    if ((s32)spEvtSeqState->mStepFrame < 5) {
         return 0;
     }
     if (mParam->mLastStep == 0xFFFFFFFF) {
         return 0;
     }
-    u32 curStep = st->mStep;
+    u32 curStep = spEvtSeqState->mStep;
     if ((s32)(mParam->mLastStep + 1) > (s32)curStep) {
         u32 h = mParam->mPackedSlots[0];
         if (h != 0 && (s32)((h >> 8) & 0xFF) == (s32)curStep) {
@@ -226,9 +222,8 @@ void cf::CTaskREvtSequence::ReadData() {
     if (mHeaderFile != 0) {
         return;
     }
-    EvtSeqData* head = mHeader;
-    u32 size = head->mDataSize;
-    u16 arenaSize = head->mArenaSize;
+    u32 size = mHeader->mDataSize;
+    u16 arenaSize = mHeader->mArenaSize;
     mChunkSize = CREvtMem::initArena(arenaSize << 11, size);
     if (mHeader != 0) {
         mtl::MemManager::deallocate(mHeader);
@@ -349,9 +344,8 @@ void cf::CTaskREvtSequence::CreateObjects() {
     for (u32 i = firstMovie; i < firstMovie + mData->mMovieCount; i++) {
         static_cast<CREvtMovie*>(mObjects[i])->startPlayback();
     }
-    EvtSeqInfo* info = mInfo;
-    if (0.0f != info->mShadowValue) {
-        setMaruShadowLift(info->mShadowValue);
+    if (0.0f != mInfo->mShadowValue) {
+        setMaruShadowLift(mInfo->mShadowValue);
     }
 }
 
@@ -759,11 +753,10 @@ void cf::CTaskREvtSequence::StartStep() {
 }
 
 void* cf::CTaskREvtSequence::getResource(int idx) {
-    cf::CTaskREvtSequence* p = spEvtSeqState;
-    if (p->mResources == 0) {
+    if (spEvtSeqState->mResources == 0) {
         return 0;
     }
-    return EvtSeqOffsetPtr<void>(p->mData, p->mResources[idx].mDataOffset);
+    return EvtSeqOffsetPtr<void>(spEvtSeqState->mData, spEvtSeqState->mResources[idx].mDataOffset);
 }
 
 // The effect actor of the first model with this name id.
@@ -783,35 +776,31 @@ IEffectAct* cf::CTaskREvtSequence::findEventByName(u32 nameId) {
 CScnItemModel* cf::CREvtModel::getModel() { return mModel; }
 
 int cf::CTaskREvtSequence::getStepFrame() {
-    cf::CTaskREvtSequence* p = spEvtSeqState;
-    if (p == 0) {
+    if (spEvtSeqState == 0) {
         return 0;
     }
-    return p->mStepFrame;
+    return spEvtSeqState->mStepFrame;
 }
 
 u32 cf::CTaskREvtSequence::getStepLength() {
-    cf::CTaskREvtSequence* p = spEvtSeqState;
-    if (p == 0) {
+    if (spEvtSeqState == 0) {
         return 0;
     }
-    return p->getStep()->mLength;
+    return spEvtSeqState->getStep()->mLength;
 }
 
 int cf::CTaskREvtSequence::getFrame() {
-    cf::CTaskREvtSequence* p = spEvtSeqState;
-    if (p == 0) {
+    if (spEvtSeqState == 0) {
         return 0;
     }
-    return p->mFrame;
+    return spEvtSeqState->mFrame;
 }
 
 int cf::CTaskREvtSequence::getStepIndex() {
-    cf::CTaskREvtSequence* p = spEvtSeqState;
-    if (p == 0) {
+    if (spEvtSeqState == 0) {
         return 0;
     }
-    return p->mStep;
+    return spEvtSeqState->mStep;
 }
 
 void cf::CTaskREvtSequence::Init() {
@@ -1036,8 +1025,7 @@ bool cf::CTaskREvtSequence::OnFileEvent(CEventFile* ev) {
             if ((u8)lang > 5) {
                 lang = 1;
             }
-            EvtSeqData* buf = mData;
-            u32 v = buf->mTexts[lang].mOffset;
+            u32 v = mData->mTexts[lang].mOffset;
             if (lang <= 5 && v < ev->mLength) {
                 mSeqFlags |= FLAG_HAS_TEXT;
                 gmScene->addRenderCB(this, 0x12, 0);
@@ -1065,19 +1053,16 @@ bool cf::CTaskREvtSequence::OnFileEvent(CEventFile* ev) {
 
 // Another object model of the sequence with the same name.
 cf::CREvtModelObj* cf::CREvtModelObj::findSameName() {
-    cf::CTaskREvtSequence* st = spEvtSeqState;
-    EvtSeqData* obj = st->mData;
-    u32 limit = st->mObjects.mCount;
+    EvtSeqData* obj = spEvtSeqState->mData;
+    u32 limit = spEvtSeqState->mObjects.mCount;
     u32 end;
-    u32 i;
-    cf::CREvtModel* entry;
-    i = obj->mCameraCount;
+    u32 i = obj->mCameraCount;
     end = i + obj->mModelCount;
     if (end > limit) {
         end = limit;
     }
     for (; i < end; i++) {
-        entry = static_cast<cf::CREvtModel*>(spEvtSeqState->mObjects[i]);
+        cf::CREvtModel* entry = static_cast<cf::CREvtModel*>(spEvtSeqState->mObjects[i]);
         if (entry->mModelKind == 3 && entry != this) {
             if (strcmp(getName(), entry->getName()) == 0) {
                 return static_cast<cf::CREvtModelObj*>(entry);
@@ -1089,19 +1074,16 @@ cf::CREvtModelObj* cf::CREvtModelObj::findSameName() {
 
 // Whether another object model with the same name is loading or loaded.
 int cf::CREvtModelObj::isSameNameBusy() {
-    cf::CTaskREvtSequence* st = spEvtSeqState;
-    EvtSeqData* obj = st->mData;
-    u32 limit = st->mObjects.mCount;
+    EvtSeqData* obj = spEvtSeqState->mData;
+    u32 limit = spEvtSeqState->mObjects.mCount;
     u32 end;
-    u32 i;
-    cf::CREvtModelObj* entry;
-    i = obj->mCameraCount;
+    u32 i = obj->mCameraCount;
     end = i + obj->mModelCount;
     if (end > limit) {
         end = limit;
     }
     for (; i < end; i++) {
-        entry = static_cast<cf::CREvtModelObj*>(spEvtSeqState->mObjects[i]);
+        cf::CREvtModelObj* entry = static_cast<cf::CREvtModelObj*>(spEvtSeqState->mObjects[i]);
         if (entry->mModelKind == 3 && entry != this) {
             if (strcmp(getName(), entry->getName()) == 0) {
                 int busy =
@@ -1335,9 +1317,8 @@ void cf::CREvtModel::insertIntoModelList() {
     CREvtModelParam* other;
     CREvtModelParam* self;
     cf::CTaskREvtSequence& seq = *spEvtSeqState;
-    s32 i;
     count = seq.mSortedModelCount;
-    for (i = 0; i < count; i++) {
+    for (s32 i = 0; i < count; i++) {
         self = mParam;
         other = seq.getModel(i)->mParam;
         if (strcmp(other->mName, self->mName) == 0 && other->mLoadStep > self->mLoadStep) {
@@ -1463,16 +1444,14 @@ void cf::CTaskREvtSequence::cbRenderBefore(CScn*) {
 }
 
 void cf::CTaskREvtSequence::holdStart() {
-    cf::CTaskREvtSequence* p = spEvtSeqState;
-    if (p != 0) {
-        p->mSeqFlags |= cf::CTaskREvtSequence::FLAG_HOLD;
+    if (spEvtSeqState != 0) {
+        spEvtSeqState->mSeqFlags |= cf::CTaskREvtSequence::FLAG_HOLD;
     }
 }
 
 void cf::CTaskREvtSequence::releaseStart() {
-    cf::CTaskREvtSequence* p = spEvtSeqState;
-    if (p != 0) {
-        p->mSeqFlags &= ~cf::CTaskREvtSequence::FLAG_HOLD;
+    if (spEvtSeqState != 0) {
+        spEvtSeqState->mSeqFlags &= ~cf::CTaskREvtSequence::FLAG_HOLD;
     }
 }
 
@@ -1503,11 +1482,10 @@ int cf::CREvtModelPc::checkRunGate() {
 }
 
 u32 cf::CTaskREvtSequence::moviesUseMem2() {
-    cf::CTaskREvtSequence* p = spEvtSeqState;
-    if (p == 0) {
+    if (spEvtSeqState == 0) {
         return 0;
     }
-    EvtSeqData* q = p->mData;
+    EvtSeqData* q = spEvtSeqState->mData;
     if (q == 0) {
         return 0;
     }
@@ -1515,8 +1493,7 @@ u32 cf::CTaskREvtSequence::moviesUseMem2() {
 }
 
 u32 cf::CTaskREvtSequence::isNight() {
-    cf::CTaskREvtSequence* p = spEvtSeqState;
-    if (p == 0) {
+    if (spEvtSeqState == 0) {
         return 0;
     }
     return cf::CfGameManager::getTimeOfDay() == 4;
@@ -1557,33 +1534,30 @@ void EvtSeqDecode(const char* path, EvtSeqData* buf, s32 limit) {
 }
 
 void cf::CTaskREvtSequence::setWaitForStream(bool flag) {
-    cf::CTaskREvtSequence* p = spEvtSeqState;
-    if (p == 0) {
+    if (spEvtSeqState == 0) {
         return;
     }
     if (flag) {
-        p->mSeqFlags |= cf::CTaskREvtSequence::FLAG_WAIT_FOR_STREAM;
+        spEvtSeqState->mSeqFlags |= cf::CTaskREvtSequence::FLAG_WAIT_FOR_STREAM;
     } else {
-        p->mSeqFlags &= ~cf::CTaskREvtSequence::FLAG_WAIT_FOR_STREAM;
+        spEvtSeqState->mSeqFlags &= ~cf::CTaskREvtSequence::FLAG_WAIT_FOR_STREAM;
     }
 }
 
 u32 cf::CTaskREvtSequence::isWaitingForStep() {
-    cf::CTaskREvtSequence* p = spEvtSeqState;
-    if (p == 0) {
+    if (spEvtSeqState == 0) {
         return 0;
     }
-    return (p->mSeqFlags >> 19) & 1;
+    return (spEvtSeqState->mSeqFlags >> 19) & 1;
 }
 
 // Whether the sequence may be moved several frames at once: not at the very start of a step
 // and not in its last 3 frames.
 int cf::CTaskREvtSequence::canCatchUp() {
-    u32 frame = mStepFrame;
-    if ((int)frame <= 1 && (int)mStep > 0) {
+    if ((int)mStepFrame <= 1 && (int)mStep > 0) {
         return 0;
     }
-    if (frame >= getStep()->mLength - 3) {
+    if (mStepFrame >= getStep()->mLength - 3) {
         return 0;
     }
     return 1;

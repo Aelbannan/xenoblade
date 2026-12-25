@@ -133,12 +133,11 @@ void cf::CfObjectImplTbox::updateState() {
         (this->*sStateFuncs[mState])();
     }
 
-    cf::CfObjectMove* obj = mDriver;
-    if (obj == nullptr) {
+    if (mDriver == nullptr) {
         return;
     }
 
-    u32 moveFlags = obj->mObjectFlags;
+    u32 moveFlags = mDriver->mObjectFlags;
     if (moveFlags & cf::CfObject::OBJ_REMOVE) {
         return;
     }

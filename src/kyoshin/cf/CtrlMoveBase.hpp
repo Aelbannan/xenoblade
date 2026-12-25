@@ -69,7 +69,3 @@ namespace cf {
 } // namespace cf
 
 extern cf::CtrlEneAiCall sEneColiProbeBuffer;
-
-// Canonical declarations for the free helpers defined in CtrlMoveBase.cpp.
-// Forward declarations keep the caller TUs independent of the defining TU's
-// private view types.

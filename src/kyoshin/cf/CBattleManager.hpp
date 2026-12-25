@@ -12,10 +12,6 @@
 #include "kyoshin/menu/code_8018C5FC.hpp"
 #include "monolib/util/reslist.hpp"
 
-// Lean public header: the class plus the types it holds by value. The
-// CBattleManager.cpp-only views and C-linkage imports live in
-// kyoshin/cf/CBattleManagerImports.hpp.
-
 namespace cf {
     class CfObject;
     struct CBattleStateEntry;
@@ -172,8 +168,6 @@ namespace cf{
             return !idle;
         }
 
-        //0x0: vtable
-
         reslist<CfObjectActor*> mActorList1; //0x4
         reslist<CfObjectActor*> mActorList2; //0x24
         reslist<CfObjectActor*> mActorList3; //0x44
@@ -191,7 +185,6 @@ namespace cf{
         CVision mVision; //0x219C
 
     protected:
-        // (spInstance is the real static member declared above)
     };
 }
 

@@ -85,8 +85,7 @@ void cf::CtrlAct::approachActionTarget() {
     if (this->mPlayer->isDead() == 0 && this->mPlayer->getMoveSpeedRate()) {
         // How near to get: the shortest reach among the queued actions.
         f32 radius;
-        f32 height;
-        height = 999.0f;
+        f32 height = 999.0f;
         radius = src->mColi.mBodySize.x;
         if (srcFlag != 0) {
             if (this->mPlayer->ring.queue.mSize != 0) {
@@ -546,7 +545,6 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     cf::CActorMove* sub = this->mPlayer->getSelectedMove();
     sub->mTargetId = entry->mTargetId;
     int kind = 0;
-    cf::CfObjectActor* p;
     u8 b = entry->entry.mType;
     s16 atkIndex = entry->mArtsSlot;
     if (b == cf::CAIActionEntry::AI_ACTION_TYPE_2 ||
@@ -555,7 +553,7 @@ int cf::CtrlAct::dispatchEntry(cf::CAIActionSlot* entry) {
     }
     int ok = 1;
     {
-        p = this->mPlayer;
+        cf::CfObjectActor* p = this->mPlayer;
         if (p->hasActorStatus(9) == 0) {
             p = this->mPlayer;
             if (p->hasActorStatus(6) == 0) {
@@ -1273,9 +1271,8 @@ void cf::CtrlAct::swayAround() {
         memset(&this->mCentre, 0, 0x2c);
         this->mPlayer->requestItemLoad(0x40);
     } else {
-        f32 next = this->mActTimer - 0.033333335f * gmScene->getFrameDelta();
-        this->mActTimer = next;
-        if (next > 0.0f) {
+        this->mActTimer -= 0.033333335f * gmScene->getFrameDelta();
+        if (this->mActTimer > 0.0f) {
             ml::CVec3 vec;
             if (this->calcSwayDir(&vec) != 0) {
                 f32 az = vec.z;
@@ -1352,7 +1349,6 @@ void cf::CtrlAct::startMoveAct(u32 kindParam, int param2) {
 }
 
 void cf::CtrlAct::resetApproach() {
-    u16 temp = mStateFlags;
     f32 v = 1.0f;
     mWallCheckTimer = 0;
     mStuckFrames = 0;
@@ -1360,7 +1356,7 @@ void cf::CtrlAct::resetApproach() {
     mFollowFrames = 0;
     mNoGroundFrames = 0;
     mNearTimer = 0;
-    mStateFlags = temp & 0x2000;
+    mStateFlags = mStateFlags & 0x2000;
 }
 
 // Picks the side to circle to. A party member goes to the side of the nearest of up to two
@@ -1447,8 +1443,7 @@ void cf::CtrlAct::pickNearerDir() {
     if (absB < 0.0f) {
         absB *= -1.0f;
     }
-    f32 delta = absA < absB ? a : b;
-    if (delta >= 0.0f) {
+    if ((absA < absB ? a : b) >= 0.0f) {
         this->mAct.mMoveDir = CtrlActFlags::MOVE_DIR_LEFT;
     } else {
         this->mAct.mMoveDir = CtrlActFlags::MOVE_DIR_RIGHT;
@@ -1467,9 +1462,9 @@ int cf::CtrlAct::moveAroundCentre(cf::CfObjectActor* src) {
     while (ml::pi <= moveHeading) moveHeading -= ml::tau;
     while (moveHeading < -ml::pi) moveHeading += ml::tau;
     this->mMoveAngle = moveHeading;
-    bool behind, ahead, right, left;
+    bool behind, ahead, right;
     f32 degrees = dirAngle * ml::rad2deg;
-    left = false;
+    bool left = false;
     if (degrees > 35.0f && degrees < 140.0f) left = true;
     right = false;
     if (degrees < -35.0f && degrees > -140.0f) right = true;
@@ -1571,8 +1566,7 @@ int cf::CtrlAct::checkGroundAhead(int flag) {
     if (target != 0) {
         f32 cos = nw4r::math::CosRad(this->mMoveAngle);
         f32 y;
-        f32 z;
-        z = this->mPlayer->getPosVector()->z + 0.8f * cos;
+        f32 z = this->mPlayer->getPosVector()->z + 0.8f * cos;
         y = this->mPlayer->getPosVector()->y + 2.0f;
         f32 sin = nw4r::math::SinRad(this->mMoveAngle);
         ml::CVec3 local(this->mPlayer->getPosVector()->x + 0.8f * sin, y, z);
@@ -1626,7 +1620,6 @@ void cf::CtrlAct::walkToTarget(ml::CVec3* pos, cf::CfObjectActor* src, int flag)
     u16 level;
     u16 aheadLevel;
     ml::CVec3* target = pos;
-    bool missed;
     if (flag != 0) {
         this->mStateFlags &= 0xf83f;
         this->mStuckFrames = 0;
@@ -1664,7 +1657,7 @@ void cf::CtrlAct::walkToTarget(ml::CVec3* pos, cf::CfObjectActor* src, int flag)
             // Try a second point to either side of the first.
             level = src->mColi.mLevel;
             src->mColi.mLevel = 1;
-            missed = true;
+            bool missed = true;
             for (int i = 0; i < 2; i++) {
                 f32 side = (i & 1) ? 1.0f : -1.0f;
                 f32 angle = side * (0.5f * ml::quarterpi * (this->mStuckFrames & 1) + ml::quarterpi) + this->mBlockedRotY;
@@ -1825,8 +1818,7 @@ void cf::CtrlAct::walkToTargetEne(ml::CVec3* pos) {
         if (!probing) {
             f32 cos = nw4r::math::CosRad(this->mMoveAngle);
             f32 y;
-            f32 z;
-            z = this->mPlayer->getPosVector()->z + 0.5f * cos;
+            f32 z = this->mPlayer->getPosVector()->z + 0.5f * cos;
             y = this->mPlayer->getPosVector()->y + 2.0f;
             f32 sin = nw4r::math::SinRad(this->mMoveAngle);
             ml::CVec3 ahead(this->mPlayer->getPosVector()->x + 0.5f * sin, y, z);

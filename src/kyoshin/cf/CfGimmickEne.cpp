@@ -163,8 +163,7 @@ void CfGimmickEne::start() {
             mProc = nw4r::g3d::ScnProc::Construct(getScnRoot45C(scn), &size, drawProc, true,
                                                    true, 0);
             mProc->SetUserData(this);
-            nw4r::g3d::ScnObj* proc = mProc;
-            getScnGroupChild(scn, 8)->PushBack(proc);
+            getScnGroupChild(scn, 8)->PushBack(mProc);
         }
     }
     if (mEffect != 0) {
@@ -277,7 +276,6 @@ void CfGimmickEne::waitDelay() {
 }
 
 void CfGimmickEne::runPhases() {
-    u8 fade;
     int phase = mPhase;
     f32 duration = mPhaseFrames[phase];
     if (!duration) {
@@ -314,7 +312,7 @@ void CfGimmickEne::runPhases() {
         if (mStateFlags & (8 << i)) {
             continue;
         }
-        fade = mLodPhase[i];
+        u8 fade = mLodPhase[i];
         if (!(fade & (8 << phase))) {
             continue;
         }
@@ -438,9 +436,8 @@ void CfGimmickEne::runPhases() {
 
 void CfGimmickEne::finish() {
     releaseProc();
-    u16 gimId = mGimId;
-    if (gimId != 0) {
-        getGimmickGlobal()->stopGimmick(gimId);
+    if (mGimId != 0) {
+        getGimmickGlobal()->stopGimmick(mGimId);
     }
     if (mState & 4) {
         mMode = 5;

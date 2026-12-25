@@ -8,7 +8,7 @@
 #include "kyoshin/cf/CfResObjImpl.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
 #include "monolib/util/MemManager.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -20,10 +20,6 @@
 namespace cf {}
 using namespace cf;
 
-// The CfResImpl base ctor seeds the parent ref, the 0.0f float and the state
-// halfwords (its +0x08 zero and its vptr store are dead, overwritten below),
-// then the CfResObjImpl vptr goes to +0x10 and the 2-word work area at +0x14
-// is zeroed.
 CfResObjImpl::CfResObjImpl(CfObjectMove* parent) : CfResImpl(parent) {
     mState = 1;
     memset(mResIds, 0, sizeof(mResIds));
@@ -60,7 +56,7 @@ int CfResObjImpl::getSoundRecord() const {
 // State 1: once the object archive is in memory, build the model (flag 0x20) and
 // the motion file (flag 0x10), attach the collision and show the object.
 void cf::CfResObjImpl::load() {
-    u8 buf64[0x44];    // sp+0x8 (FixStr<64> name buffer)
+    u8 buf64[0x44];
 
     this->mObject->releaseMotion();
     this->mObject->releaseModel();
@@ -135,8 +131,7 @@ void CfResObjImpl::update() {
         &cf::CfResObjImpl::load,
         &cf::CfResObjImpl::idle,
     };
-    u16 idx = mState;
-    if (idx < 3) {
-        (this->*table[idx])();
+    if (mState < 3) {
+        (this->*table[mState])();
     }
 }

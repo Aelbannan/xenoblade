@@ -10,7 +10,7 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include <nw4r/math.h>
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"   // cf::CfGameManager
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
@@ -60,9 +60,8 @@ CfGimmick::CfGimmick() {
 CfGimmick::~CfGimmick() {}
 
 void CfGimmick::releaseEffect(CfObjectEff* eff) {
-    CfObjectEff* cur = mEffectObj;
-    if (cur != eff) return;
-    cur->mListener = 0;
+    if (mEffectObj != eff) return;
+    mEffectObj->mListener = 0;
     mEffectObj = 0;
 }
 
@@ -249,20 +248,19 @@ void CfGimmick::LoadBdatAreaRotation(f32* out, CBdat*, BdatHeader** table) {
 
 void CfGimmick::LoadBdatAreaPosIndexed(f32* out, CBdat*, BdatHeader** holder, int v) {
     // The letter of the area is written into the column names, hence the casts at the write.
-    const char** col = gGimmickBdatColumns;
     int c = v + 0x41;
-    char* patch2 = (char*)col[2];
+    char* patch2 = (char*)gGimmickBdatColumns[2];
     patch2[0] = (u8)c;
-    char* patch1 = (char*)col[1];
+    char* patch1 = (char*)gGimmickBdatColumns[1];
     patch1[0] = (u8)c;
-    char* patch0 = (char*)col[0];
+    char* patch0 = (char*)gGimmickBdatColumns[0];
     patch0[0] = (u8)c;
     out[0] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, col[0], mRowId).w;
+        *holder, gGimmickBdatColumns[0], mRowId).w;
     out[1] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, col[1], mRowId).w;
+        *holder, gGimmickBdatColumns[1], mRowId).w;
     out[2] = 0.01f * (f32)(s32)getBdatStringColumnValue(
-        *holder, col[2], mRowId).w;
+        *holder, gGimmickBdatColumns[2], mRowId).w;
 }
 
 void CfGimmick::LoadBdatAreaExtentsIndexed(CfGimmickCollider* out, CBdat*, BdatHeader** holder, int v) {
@@ -285,7 +283,6 @@ void CfGimmick::LoadBdatAreaRotationIndexed(f32* out, CBdat*, BdatHeader** holde
     col[9][0] = c;
     col[8][0] = c;
     col[7][0] = c;
-    // Same BdatValue stw + lha truncation as LoadBdatAreaRotation.
     BdatValue rawA = getBdatStringColumnValue(
         *holder, col[7], mRowId);
     out[0] = (f32)rawA.s * ml::deg2rad;
@@ -356,8 +353,7 @@ int cf::CfGimmick::checkTriggerGated(u32 mask, CfGimmickCollider* gimmick, const
     return 0;
 }
 
-// A party member counts for trigger queries while alive and not flagged
-// 0x100000 in its +0x3F60 sub-object.
+// A party member counts for trigger queries while alive and not flagged 0x100000.
 static inline bool cfIsPlayerActive(cf::CfObjectActor* base) {
     if (base != 0) {
         if (base->getHp() <= 0.0f)
@@ -558,12 +554,11 @@ int cf::CfGimmick::isEnemyGroupDead(u32 groupId) {
     reslist<cf::CfObject*>* list = getEneObjList();
     reslist<cf::CfObject*>::iterator it = list->begin();
     int result = 1;
-    float zero = 0.0f;
     while (it != list->end()) {
         cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(*it);
         if ((int)base->mGroupId >> 4 == groupId) {
             float hp = base->getHp();
-            if (!(hp <= zero))
+            if (!(hp <= 0.0f))
                 result = 0;
         }
         ++it;
@@ -689,9 +684,8 @@ mObject = cf::CfGimmick::spawnNamedObject(name, arg7, point);
 }
 
 int CfGimmick::isTouched(const cf::CfObjectPoint* obj) {
-    const cf::CfObjectPoint* a = gGimmickTouchedObject;
-    if (a != 0 && (gGimmickPartyFlags & 1u) != 0) {
-        return obj == a;
+    if (gGimmickTouchedObject != 0 && (gGimmickPartyFlags & 1u) != 0) {
+        return obj == gGimmickTouchedObject;
     }
     return 0;
 }

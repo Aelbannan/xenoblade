@@ -10,11 +10,7 @@ namespace cf {
 
 class CfObjectMove;
 
-// Root of the cf controllers (CtrlAct, CtrlEnemy, CtrlNpc, CtrlPc, ...).
-// Adds the owner's move object and the out-of-line isMoveAngleAbsolute/isTurnAllowed bodies.
-// isMoveAngleAbsolute (the key function) is defined in CtrlNpc.cpp, which therefore
-// emits this vtable (US .data 0x80527BB0); isTurnAllowed sits in CActParamAnim.cpp.
-// Size 0x30.
+// Base of the controllers (CtrlAct, CtrlEnemy, CtrlNpc, CtrlPc, ...): a CActInput that knows its object.
 class CtrlBase : public CActInput {
 public:
     CtrlBase(CfObject* owner) {
@@ -28,8 +24,7 @@ public:
     // Set the direction to move in and hand it to the object (CtrlNpc.cpp).
     void commitHeadAngle(f32 f);
 
-    // name-guess: the owner's move object. Retail numbers it like a call result (UpdateCircleWander, where getMoveRate
-    // reads it the same way).
+    // name-guess: the owner's move object.
     CfObjectMove* getMove() { return mMoveObj; }
 
     // Both name-guess.

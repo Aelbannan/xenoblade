@@ -23,9 +23,7 @@ public:
 
 } // namespace cf
 
-// Canonical C++ declarations (definitions live in CVS_THREAD_BATTLE_MAIN.cpp).
-// Direct-play requests: they play a line without creating a thread node, so
-// they always return NULL.
+// Requests that play a line without a thread; they always return NULL.
 cf::CVS_THREAD* playBattleVoiceA0(cf::CfObjectActor* owner);
 cf::CVS_THREAD* playBattleVoice12C(cf::CfObjectActor* owner, cf::CfObjectActor* handle, int id);
 cf::CVS_THREAD* playBattleVoice0A(cf::CfObjectActor* owner);

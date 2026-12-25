@@ -16,11 +16,6 @@ namespace cf { struct CtrlObjectParamEntry; }
 
 namespace cf {
 
-    // Per-actor status/parameter table (the +0x3534 subobject of the
-    // CtrlObjectParamWork::getCharEntry character record; CfObjectPc.cpp writes it to +0x15E0).
-    // ID-keyed parameter entries + bitmap/counters, read through the
-    // code_8025FB10 accessor family (CActorParamStatusTable::GetSum / CActorParamStatusTable::TestBit /
-    // CActorParamStatusTable::GetSumMax); defined in CPcKizunagram.hpp.
     class CActorParamStatusTable;
 
     //might be fake?
@@ -144,9 +139,7 @@ namespace cf {
             return type;
         }
 
-        // The selected arts is in a state that allows a battle voice line.
-        // Rounded damage (mDamage + mAddedDamage): 0 when negative or when the 0x80
-        // flag suppresses it.
+        // Rounded damage (mDamage + mAddedDamage), 0 when it is negative or flag 0x80 is set.
         int getRoundedDamage() const {
             if (mDamage + mAddedDamage < 0.0f)
                 return 0;
@@ -241,8 +234,6 @@ namespace cf {
     // widths are those of the copies in updateStats, setTableStats and setCurrentStats, which skip the holes at 0x22,
     // 0x3D and 0x59.
     struct CActorStats {
-        // Out of line in CActorParam.cpp (inlined into the CActorParam ctor
-        // there, called from CVisionSlot's).
         CActorStats();
 
         u32 level;       // 0x00
@@ -255,7 +246,6 @@ namespace cf {
         s16 str;
         s16 agi;
         s16 eth;
-        // 0x22..0x23 padding
         float dmgLow;
         float dmgHi;
         s16 atkPhy; // name-guess: str with its bonus
@@ -267,7 +257,6 @@ namespace cf {
         s16 critRate;
         s16 critRateEth; // the same for ether attacks
         u8 attLev; // column att_lev, added to critRate
-        // 0x3D..0x3F padding
         float delay; // seconds between two attacks (enemy column delay, weapon column speed)
         float hitRangeNear;
         float hitRangeFar;
@@ -695,14 +684,12 @@ inline cf::CArtsSet* cf::CActorParam::getArtsSet() { return &mArtsSet; }
 // Copies the persistent battle parameters of src into dst (member by
 // member, base CBattleState by its implicit operator=); returns dst.
 
-// Inline, as they are emitted with the vtable in the first file that has it (CfObjectEne).
 inline void cf::CActorParam::setLastTargetId(u32 val) { this->mLastTargetId = val; }
 inline int cf::CActorParam::levelUp() { return 0; }
 inline void cf::CActorParam::UnkVirtualFunc173() {}
 inline u32 cf::CActorParam::getDropVlb() { return this->mDropVlb; }
 inline float cf::CActorParam::getFrontAngle() { return this->mFrontAngle; }
 inline float cf::CActorParam::getFrontAngleRest() {
-    // ml::pi declared (const form) in CfObjectEne.hpp / CChain.hpp
     return ml::pi - this->mFrontAngle;
 }
 inline float cf::CActorParam::getFrontAngle2() { return this->mFrontAngle; }
@@ -711,16 +698,10 @@ inline u16* cf::CActorParam::getFaintGuard() { return &this->mFaintGuard; }
 inline u32 cf::CActorParam::getValue336C() { return this->unk336C; }
 inline void cf::CActorParam::setValue336C(u32 val) { this->unk336C = val; }
 inline const CTensionGauge* cf::CActorParam::getTensionGauge() const { return &this->mTension; }
-// Written out, a loop is not unrolled.
 inline void cf::CActorParam::initHateTable() {
-    this->mHateTable.mEntries[0].init();
-    this->mHateTable.mEntries[1].init();
-    this->mHateTable.mEntries[2].init();
-    this->mHateTable.mEntries[3].init();
-    this->mHateTable.mEntries[4].init();
-    this->mHateTable.mEntries[5].init();
-    this->mHateTable.mEntries[6].init();
-    this->mHateTable.mEntries[7].init();
+    for (int i = 0; i < 8; i++) {
+        mHateTable.mEntries[i].init();
+    }
 }
 inline void cf::CActorParam::setHateTable(const cf::CActorHateTable* table) {
     this->mHateTable = *table;

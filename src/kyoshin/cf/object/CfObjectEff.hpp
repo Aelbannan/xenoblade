@@ -7,8 +7,6 @@
 
 class CScn;
 
-// C-linkage validity check used by updateEffect_/teardownEff__ (returns the
-// object when it is still live, 0 when it has been released).
 #include "kyoshin/code_800B06A4Api.hpp"
 
 class IEffectAct;
@@ -21,20 +19,10 @@ class CfObjectModel;
 
 namespace cf {
 
-// Effect sources are ResInfoEntry records (cf. CfRes::tryGetMapObjEntry's
-// ResInfoEntry* cast in CfResObjImpl.cpp): +0x0C is the validity word
-// gating the 0x10/0x11 types, +0x2C is the cf::IResInfo whose vtable slot
-// 0x40 (cf::IResInfo::isInUse) validates the entry.
-
 // An effect. CScheduleChild is a private base (0x90): the object registers itself with its schedule, whose destructor
 // calls OnScheduleDelete.
 class CfObjectEff : public CfObject, CScheduleChild {
 public:
-    // 0x70-0x8F live in CfObject: mResToken (packed type/id, top 5 bits =
-    // type), mObjectId, mObjectName/
-    // mObjectNameLen (effect name), mDataIndex (effect count; createEffect_
-    // passes count-1), mUpdateStep (ptmf-table dispatch counter).
-    // 0x90: CScheduleChild sub-object (vptr only).
     CSchedule* mSchedule;    // 0x94 effect schedule (EffRoot_AddSchedReq)
     u8* mResData;            // 0x98 - object (cleared with mCaster in detachResource)
     CfObjectModel* mCaster; // 0x9C - object (setCaster)

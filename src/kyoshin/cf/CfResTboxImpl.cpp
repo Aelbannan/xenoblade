@@ -79,9 +79,8 @@ void CfResTboxImpl::update() {
         &cf::CfResTboxImpl::load,
         &cf::CfResTboxImpl::idle,
     };
-    u16 idx = mState;
-    if (idx < 3) {
-        (this->*table[idx])();
+    if (mState < 3) {
+        (this->*table[mState])();
     }
 }
 

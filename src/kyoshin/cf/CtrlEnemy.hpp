@@ -17,8 +17,7 @@ namespace cf {
 
 class CtrlMoveBase;
 
-// Enemy action controller: the CtrlAct whose aim/probe slots forward to the
-// embedded enemy move controller (CtrlMoveEne at +0x84). Size 0x224.
+// The controller of an enemy.
 class CtrlEnemy : public CtrlAct {
 public:
     CtrlEnemy(CfObjectMove* parent);

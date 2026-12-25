@@ -4,8 +4,7 @@
 
 namespace cf { class CfObjectActor; }
 
-// Result record filled by pickChainTarget (CfChainPick.cpp). Lives at
-// CfObjectImplPc+0x368 (mChainPick); CAIAction and CtrlRemote hand it in.
+// The character that pickChainTarget has chosen. CfObjectImplPc, CAIAction and CtrlRemote ask for it.
 struct CfChainPickResult {
     // The order of the stores is the same in the constructor of CfObjectImplPc and in its battle change case 27.
     void reset() {
@@ -17,7 +16,7 @@ struct CfChainPickResult {
 
     u32 mField0;                  // +0x0 (caller-owned, untouched by the pick)
     s32 mResult;                  // +0x4 selected mode (CfObjectImplPc::BattleState; 0 = none)
-    s32 mVisionPick;              // +0x8 1 when the vision pick (mode 4) won (signed: cmpwi)
+    s32 mVisionPick;              // +0x8 1 when the vision pick (mode 4) won
     cf::CfObjectActor* mTarget;   // +0xC chosen candidate
 };
 

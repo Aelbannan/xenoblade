@@ -16,7 +16,7 @@
 
 #include "kyoshin/cf/CtrlNpc.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-#include "kyoshin/cf/CfGameManager.hpp"  // real C++ CfGameManager declarations
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
@@ -303,8 +303,7 @@ void cf::CtrlNpc::updateTalk() {
                 }
 
                 const char* time = gNpcTimeColumnNames[(u16)cf::CfGameManager::getClockHour() / 3];
-                u8 open = getBdatStringColumnValue(talkList, time, row).b;
-                if (open == 0) {
+                if (getBdatStringColumnValue(talkList, time, row).b == 0) {
                     continue;
                 }
 
@@ -345,8 +344,7 @@ void cf::CtrlNpc::updateTalk() {
 
                 u16 npcmeetNo = getBdatStringColumnValue(talkList, "npcmeet_no", row).h;
                 if (npcmeetNo != 0) {
-                    int value = getGameFlag(getFlagInRange(FLAG_RANGE_NPC_MEET, npcmeetNo));
-                    if (value == 0) {
+                    if (getGameFlag(getFlagInRange(FLAG_RANGE_NPC_MEET, npcmeetNo)) == 0) {
                         continue;
                     }
                 }
@@ -380,8 +378,7 @@ void cf::CtrlNpc::updateTalk() {
             if (row != 0) {
                 const char* time =
                     gNpcTimeColumnNamesAlt[(u16)cf::CfGameManager::getClockHour() / 3];
-                u8 open = getBdatStringColumnValue(talkList, time, row).b;
-                if (open == 0) {
+                if (getBdatStringColumnValue(talkList, time, row).b == 0) {
                     mMoveObj->clearObjState(0x2000);
                     mMoveObj->clearObjFlags(8);
                 }
@@ -676,9 +673,7 @@ void cf::CtrlNpc::updateMovement() {
 }
 
 void cf::CtrlNpc::tickTimer() {
-    s16 v = this->mTurnTimer - 1;
-    this->mTurnTimer = v;
-    if (v <= 0) {
+    if (--this->mTurnTimer <= 0) {
         this->mBusyState = 1;
     }
 }
@@ -1007,10 +1002,8 @@ void cf::CtrlNpc::advanceBehavior() {
             this->mBusyState = 3;
         }
     } else if (this->mBusyState == 3) {
-        // getPlayClockRate's float return is declared in CfTFile.hpp.
-        f32 v = this->mWalkRadius - getPlayClockRate();
-        this->mWalkRadius = v;
-        if (v <= 0.0f) {
+        this->mWalkRadius -= getPlayClockRate();
+        if (this->mWalkRadius <= 0.0f) {
             this->mWalkRadius = 0.0f;
             this->mBusyState = 4;
         }

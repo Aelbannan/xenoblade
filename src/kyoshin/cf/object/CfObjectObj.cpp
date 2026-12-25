@@ -37,7 +37,6 @@ int cf::CfObjectObj::setup(u32 arg4, u32 arg5) {
     mMotionData = 0;
     setResId(1, arg4);
     setResId(0, arg5);
-    // Mark the sub-object active (+0xB0 is CfResObjImpl*; field_08 is u16).
     static_cast<cf::CfResObjImpl*>(mRes)->mState = 1;
     if (arg4 != 0)
         mLoadFlags |= LOAD_MODEL;

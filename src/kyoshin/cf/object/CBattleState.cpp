@@ -681,15 +681,13 @@ cf::CBattleStateEntry* cf::CBattleState::lookupStatusEntry(u32 id) {
 
 // The slot with this id and the highest value.
 cf::CBattleStateEntry* cf::CBattleState::findTopStatusEntry(u32 id) {
-    int best;
-    u32 i;
 
     if (id >= 0x12f) {
         return 0;
     }
 
-    best = -1;
-    for (i = 0; i < 0x68; i++) {
+    int best = -1;
+    for (u32 i = 0; i < 0x68; i++) {
         if (mStatus.entries[i].mId == id) {
             if (best >= 0) {
                 if (mStatus.entries[i].mValue > mStatus.entries[best].mValue) {
@@ -709,13 +707,12 @@ cf::CBattleStateEntry* cf::CBattleState::findTopStatusEntry(u32 id) {
 
 // The slot with this id and owner words; c == 0 matches any source.
 cf::CBattleStateEntry* cf::CBattleState::matchStatusEntry(u32 id, u32 a, u32 b, u32 c) {
-    unsigned int i;
 
     if (id >= 0x12f) {
         return 0;
     }
 
-    for (i = 0; i < 0x68; i++) {
+    for (unsigned int i = 0; i < 0x68; i++) {
         if (mStatus.entries[i].mId == id && mStatus.entries[i].mGiverId == a && mStatus.entries[i].mSourceKey == b && (c == 0 || mStatus.entries[i].mSource == c)) {
             return &mStatus.entries[i];
         }
@@ -728,13 +725,12 @@ void cf::CBattleState::addAntiState(u32 flags) {
 }
 
 int cf::CBattleState::hasAntiState(u32 id) {
-    u16 mask;
 
     if (id >= 0x12f) {
         return 0;
     }
 
-    mask = 0;
+    u16 mask = 0;
 
     switch (id) {
     case 0x4:
@@ -795,13 +791,12 @@ void cf::CBattleState::addResiState(u32 flags) {
 }
 
 int cf::CBattleState::hasResiState(u32 id) {
-    u16 mask;
 
     if (id >= 0x12f) {
         return 0;
     }
 
-    mask = 0;
+    u16 mask = 0;
 
     switch (id) {
     case 0x4:

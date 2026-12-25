@@ -102,8 +102,8 @@ void resetPlayClock(float v) {
 // minute), remembering the previous value; the seconds argument is unused.
 // First reports the current time as truncated u16 hour/minute.
 void setPlayClock(u32 hour, u32 minute, u32 second) {
-    int y, x;
-    x = (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
+    int y;
+    int x = (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
     y = (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
     // The result is not used.
     fmod(gCfTPlayClockSeconds, 43200.0);
@@ -173,11 +173,9 @@ int getTimeOfDayStart(int mode) {
     CBdat::getInstance();
     BdatHeader* bdat = cf::CfGameManager::getFldMapList();
     int row = (int)cf::CfGameManager::getMapId();
-    const char* pSec;
-    const char* pMin;
     if (bdat != 0) {
-        pMin = 0;
-        pSec = 0;
+        const char* pMin = 0;
+        const char* pSec = 0;
         if (mode == 1) {
             pMin = "morning_h";
             pSec = "morning_m";

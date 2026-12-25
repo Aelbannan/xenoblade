@@ -52,16 +52,12 @@ int cf::CfSpawnPose::settleOnGround(ml::CVec3* pos) {
     f32 bestY;
     f32 floorY;
     f32 reachY;
-    f32 flaggedDist;
-    f32 flaggedY;
-    int flaggedHit;
-    int hit;
     bestDist = 10000.0f;
-    flaggedHit = 0;
+    int flaggedHit = 0;
     bestY = pos->y;
-    hit = 0;
-    flaggedDist = bestDist;
-    flaggedY = bestY;
+    int hit = 0;
+    f32 flaggedDist = bestDist;
+    f32 flaggedY = bestY;
     floorY = bestY - 100.0f;
     reachY = 2.0f + bestY;
     for (int i = 0; i < ScnColi_GetHitCount(); i++) {
@@ -124,10 +120,7 @@ int cf::CfSpawnPose::placeAtCentre(ml::CVec3* out) {
     return settleOnGround(out);
 }
 
-// 0x144: pose variant driven by the 0x14 count: the mod-360 remainder with the
-// 0x8066A210 scale feeds the angle, the mod-100 remainder with the 0x80667B4C
-// scale scales the radius (plus the 0x20 offset), and the rotated offset is
-// accumulated onto the copied dst position x/z.
+// At a random angle and distance: mIndex is the random number.
 int cf::CfSpawnPose::placeRandomly(ml::CVec3* out) {
     f32 angle = mAngle + ml::math::degToRad(mIndex % 360);
     f32 rad = 0.01f * (mIndex % 100) * mSpacing + mMinRadius;
@@ -137,14 +130,12 @@ int cf::CfSpawnPose::placeRandomly(ml::CVec3* out) {
     return settleOnGround(out);
 }
 
-// 0x120: pose A uses the pi/2 offset and a radius derived from the halved
-// (mIndex-1) step; odd mIndex adds the rotated offset, even subtracts it.
+// On both sides in turn, each pair farther away.
 int cf::CfSpawnPose::placeBeside(ml::CVec3* out) {
     *out = mPos;
-    s32 n = mIndex;
-    f32 radius = (f32)((n - 1) >> 1) * mSpacing + mSpacing;
+    f32 radius = (f32)((mIndex - 1) >> 1) * mSpacing + mSpacing;
     f32 angle = mAngle + ml::halfpi;
-    if ((n & 1) != 0) {
+    if ((mIndex & 1) != 0) {
         out->x += radius * nw4r::math::SinRad(angle);
         out->z += radius * nw4r::math::CosRad(angle);
     } else {
@@ -154,9 +145,7 @@ int cf::CfSpawnPose::placeBeside(ml::CVec3* out) {
     return settleOnGround(out);
 }
 
-// 0xC8: pose rotation without the angle offset -- the trig argument is just
-// the mAngle angle, the radius is mIndex * mSpacing, both
-// components subtract, then the party-collision probe.
+// In a row behind.
 int cf::CfSpawnPose::placeBehind(ml::CVec3* out) {
     *out = mPos;
     f32 radius = (f32)mIndex * mSpacing;
@@ -165,9 +154,7 @@ int cf::CfSpawnPose::placeBehind(ml::CVec3* out) {
     return settleOnGround(out);
 }
 
-// 0xDC: copy the record, then rotate the copied position about the +0x18
-// angle (pi/4 offset) by the mIndex * mSpacing radius, and
-// probe the party collision state.
+// In a row behind, 45 degrees to one side.
 int cf::CfSpawnPose::placeBehindRight(ml::CVec3* out) {
     *out = mPos;  // only the 12-byte position (word moves, second word first)
     f32 radius = (f32)mIndex * mSpacing;
@@ -177,7 +164,7 @@ int cf::CfSpawnPose::placeBehindRight(ml::CVec3* out) {
     return settleOnGround(out);
 }
 
-// 0xDC: placeBehindRight with the pi/4 offset subtracted instead of added.
+// In a row behind, 45 degrees to the other side.
 int cf::CfSpawnPose::placeBehindLeft(ml::CVec3* out) {
     *out = mPos;
     f32 radius = (f32)mIndex * mSpacing;
@@ -187,8 +174,7 @@ int cf::CfSpawnPose::placeBehindLeft(ml::CVec3* out) {
     return settleOnGround(out);
 }
 
-// 0x12C: pose D keeps the halved (mIndex-1) radius, but the pi/4 offset is
-// added for odd (mIndex-1) and subtracted otherwise; both arms subtract.
+// In two rows behind, 45 degrees to both sides.
 int cf::CfSpawnPose::placeInWedge(ml::CVec3* out) {
     *out = mPos;
     s32 m = mIndex - 1;
@@ -232,8 +218,8 @@ int cf::CfSpawnPose::placeInPairs(ml::CVec3* out) {
 
 int cf::CfSpawnPose::placeInDiamond(ml::CVec3* out) {
     *out = mPos;
-    f32 rad, ang;
-    ang = mAngle;
+    f32 rad;
+    f32 ang = mAngle;
     rad = mSpacing;
     s32 m = (mIndex - 1) % 3;
     if (m == 0) {

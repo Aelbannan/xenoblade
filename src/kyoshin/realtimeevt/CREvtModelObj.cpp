@@ -195,10 +195,9 @@ void CREvtModelObj::unload() {
     if (isFlag(0x100)) return;
     if (mRefCount > 0) return;
 
-    CSchedule* sched = mSchedule;
     setFlag(0x100);
-    if (sched != nullptr) {
-        sched->Retire();
+    if (mSchedule != nullptr) {
+        mSchedule->Retire();
         mSchedule = nullptr;
     }
 
@@ -776,10 +775,9 @@ void CREvtModelObj::OnScheduleDelete(CSchedule* pSchedule) {
 }
 
 int CREvtModelObj::isLoaded() {
-    u32 flags = mFlags;
     int result = 0;
-    if (flags & 1) {
-        if (flags & 0x40) {
+    if (mFlags & 1) {
+        if (mFlags & 0x40) {
             result = 1;
         }
     }

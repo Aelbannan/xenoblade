@@ -44,8 +44,6 @@ int chainUnbindMatchingObjects(s32 id, u32 actor) {
 }
 
 cf::CChainEffect::CChainEffect() : mEffect(0), mNext(0) {}
-// ~CChainEffect is inline (CChainEffect.hpp); the link-winning weak copy
-// is CBattleManager.o's.
 
 // Forgets the effect without ending it.
 void cf::CChainEffect::clearLink() {

@@ -2,9 +2,8 @@
 
 #include <types.h>
 
-// Play clock, calendar and frame timer (name-guess for the file). It was part of CfTFile.cpp:
-// the data of that range has two string pools and a vtable ahead of plain globals, which two
-// translation units give and one does not.
+// Play clock, calendar and frame timer (name-guess for the file). A file beside CfTFile.cpp: their data shows two
+// string pools.
 int findTimeOfDay(u16 a, u16 b);
 int getTimeOfDayStart(int mode);
 void setPlayClock(u32 hour, u32 minute, u32 second);
@@ -29,7 +28,6 @@ union CfFrameTimer {
 
 extern CfFrameTimer gCfTFrameTimer;
 
-// Shared play-time state used by these helpers (sbss).
 extern u32 gCfTEventFrameCounter;
 extern float gCfTPlayClockSeconds;
 extern float gCfTPlayClockPrevSeconds;
@@ -37,7 +35,6 @@ extern float gCfTPlayClockRemainder;
 extern u8 visionSharedStateFlags;
 extern u32 gCfTClockDisplayFrame;
 
-// File-event flags / counters (sdata).
 extern float gCfTPlayRate;
 extern u16 gCfTCalendarDay;
 extern u16 gCfTCalendarYear;

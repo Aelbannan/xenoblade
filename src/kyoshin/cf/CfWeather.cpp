@@ -7,12 +7,12 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
-#include "kyoshin/cf/object/CfObjectMove.hpp"  // startAct (owner decl)
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"  // getScale on the owning actor
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/CfWeather.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
-#include "libs/monolib/src/scn/CScnItemModel.hpp"  // real owner of parent+0x98 (vfunc64/vfunc88)
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
@@ -27,8 +27,7 @@ u16 sWeatherArea;        // WEATHER_AREA_*
 float sWeatherTimer;     // frames until the weather changes
 ml::CFlags<u16> sWeatherMapChanged;  // bit 0: another map than the last time
 
-// name-guess, inlined everywhere: row of the current map in the field map list. It returns a u32, a u16 changes
-// isInWeatherArea.
+// name-guess: row of the current map in the field map list. As a u16 it changes isInWeatherArea.
 static inline u32 getCurFldMapRow() { return gCurFldMapRow; }
 
 u16 getWeather() { return sWeather; }
@@ -47,10 +46,9 @@ static inline float weatherBgmVolume() {
         volume = 1.0f;
     } else {
         int soundId = 0;
-        u16 area = sWeatherArea;
-        if (area == WEATHER_AREA_A) {
+        if (sWeatherArea == WEATHER_AREA_A) {
             soundId = 0x65;
-        } else if (area == WEATHER_AREA_B) {
+        } else if (sWeatherArea == WEATHER_AREA_B) {
             soundId = 0x66;
         }
         int ready = 0;
@@ -302,8 +300,7 @@ u16 pickNextWeather(const ml::CVec3* pos, u16* outSeconds, u16* area, u16* outRo
             }
             u16 areaRoll = (u16)ml::math::mtRand(100);
             u16 areaChance = rollWeatherArea(*area, roll, timeOfDay, &seconds, &newWeather);
-            u16 weather = newWeather;
-            if (weather == 0) {
+            if (newWeather == 0) {
                 continue;
             }
             if (areaChance == 100) {
@@ -313,7 +310,7 @@ u16 pickNextWeather(const ml::CVec3* pos, u16* outSeconds, u16* area, u16* outRo
             if (story == 1) {
                 chance = 100;
             } else if (mapChanged != 0) {
-                if (weather == sWeather) {
+                if (newWeather == sWeather) {
                     chance = 100;
                 }
             } else if (*area == oldArea) {
@@ -342,18 +339,16 @@ float getWeatherBgmVolume() { return weatherBgmVolume(); }
 void updateWeatherState(const ml::CVec3* pos) {
     int story = checkWeatherStory(sWeatherArea);
     if (story == 1) {
-        u16 area = sWeatherArea;
         u16 row = (u16)getCurFldMapRow();
-        sWeather = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, area == WEATHER_AREA_B ? "wb_type" : "wa_type", row).b;
+        sWeather = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, sWeatherArea == WEATHER_AREA_B ? "wb_type" : "wa_type", row).b;
         return;
     }
     sWeatherTimer -= getPlayClockTime();
     if (sWeatherTimer > 0.0f) {
-        u16 area = sWeatherArea;
-        if (area == WEATHER_AREA_NONE) {
+        if (sWeatherArea == WEATHER_AREA_NONE) {
             return;
         }
-        if ((area == WEATHER_AREA_A || area == WEATHER_AREA_B) && isInWeatherArea(pos, area, 0) == 0) {
+        if ((sWeatherArea == WEATHER_AREA_A || sWeatherArea == WEATHER_AREA_B) && isInWeatherArea(pos, sWeatherArea, 0) == 0) {
             sWeatherTimer = 0.0f;
             return;
         }
@@ -380,13 +375,12 @@ const char* sWindColumnNames[] = {"", "wind_M", "wind_D", "wind_E", "wind_N", NU
 // Take the wind of the current area, or of the time of day outside the areas.
 static inline void updateWind(BdatHeader* bdat, u16 row) {
     if (bdat != 0) {
-        u16 area = sWeatherArea;
-        if (area == WEATHER_AREA_NONE) {
+        if (sWeatherArea == WEATHER_AREA_NONE) {
             sWeatherWind = getBdatStringColumnValue(
                 bdat, sWindColumnNames[(u16)getClockTimeOfDay()], row).b;
-        } else if (area == WEATHER_AREA_A) {
+        } else if (sWeatherArea == WEATHER_AREA_A) {
             sWeatherWind = getBdatStringColumnValue(bdat, "wind_WA", row).b;
-        } else if (area == WEATHER_AREA_B) {
+        } else if (sWeatherArea == WEATHER_AREA_B) {
             sWeatherWind = getBdatStringColumnValue(bdat, "wind_WB", row).b;
         }
     }

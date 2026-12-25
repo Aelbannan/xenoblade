@@ -69,28 +69,26 @@ void CREvtMem::freeChunks() {
 }
 
 void* CREvtMem::alloc(u32 size, u32 alignment, int useMEM1) {
-    CREvtMem* mem = sInstance;
-    u8* end = mem->mArenaEnd;
+    u8* end = sInstance->mArenaEnd;
 
-    if (mem->mArenaPos + size > end) {
+    if (sInstance->mArenaPos + size > end) {
         if (useMEM1) {
             return mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM1(), size, 0x20);
         }
         return nullptr;
     }
 
-    u32 rem = reinterpret_cast<u32>(mem->mArenaPos) % alignment;
+    u32 rem = reinterpret_cast<u32>(sInstance->mArenaPos) % alignment;
     u32 pad = 0;
     if (rem != 0) pad = alignment - rem;
-    void* block = mem->mArenaPos + pad;
-    mem->mArenaPos += size + pad;
+    void* block = sInstance->mArenaPos + pad;
+    sInstance->mArenaPos += size + pad;
     return block;
 }
 
 void CREvtMem::free(void* ptr) {
-    CREvtMem* mem = sInstance;
 
-    if (mem->mArenaStart <= ptr && mem->mArenaEnd > ptr) {
+    if (sInstance->mArenaStart <= ptr && sInstance->mArenaEnd > ptr) {
         return;
     }
 

@@ -80,8 +80,7 @@ public:
     virtual bool startIfFalling(u32 type);
     virtual bool isAnimBlendActive();
 
-    // Only the class's own tail lives here; all fields up to +0x4E7 are
-    // declared in ::CActParamAnim. name-guess: named by use.
+    // What the game adds to ::CActParamAnim. name-guess: named by use.
     CfObjectMove* mObj;               // +0x4E8 owning object (CfObjectMove sets it to itself)
     // 1 no TriTree test           2 in water                  0x10 fixed level (mFixedLevelY)
     // 0x40 no ground probe once   0x80 deadly ground or fall  0x100 ground that hurts

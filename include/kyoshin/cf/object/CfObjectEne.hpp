@@ -6,26 +6,9 @@
 #include "kyoshin/cf/CArtsParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 
-// CfResReloadImpl is only referenced as a pointer member (field_0x3f4c) below,
-// so a forward declaration suffices. Including CfResReloadImpl.hpp here would
-// duplicate the extern "C" func_800BB618 declaration (CfObjectMove.hpp already
-// declares it with a different parameter type) and break every TU that pulls
-// both headers (MWCC: illegal function overloading).
-namespace cf {
-class CfResReloadImpl;
-struct CfResReloadParent;
-}
-
 namespace cf {
 
-// size: 0x45D0
-//
-// Retail __vt__Q22cf11CfObjectEne (0x5E4 bytes, four groups like
-// CfObjectActor's). Overrides of CfObjectMove-chain slots get an @16028@
-// thunk in the +0x3E9C group plus a direct slot appended at the tail
-// (0x5D4..0x5DC, in declaration order); the destructor reuses the
-// CfObjectActor tail slot 0x5A0, and the two CActorParam overrides reuse
-// their offset-0 slots.
+// An enemy. Size 0x45D0.
 class CfObjectEne : public CfObjectActor {
 public:
     CfObjectEne();
@@ -54,10 +37,10 @@ public:
     u16 mSpawnFlags;
     f32 mDamageTimer; // time on a damage floor since the last damage
 
-    // Const flag test on +0x45CA: a const-path load is not CSE-merged with a
-    // later non-const read-modify-write (retail reloads the halfword).
+    // A const function: the flags are read again when they are changed afterwards.
     u16 testSpawnFlags(u16 mask) const { return mSpawnFlags & mask; }
 };
+
 
 } // namespace cf
 

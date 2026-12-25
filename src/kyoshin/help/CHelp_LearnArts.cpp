@@ -12,13 +12,11 @@ namespace cf {
 
 
 int CHelp_LearnArts::isTriggered() {
-    int bound;
     s16 threshold;
     cf::CtrlObjectParamArtsTable* arts;
     u8 byteVal;
     int counter;
     int j;
-    BdatValue col;
 
     if (cf::CfGameManager::isSceneLoading()) {
         return false;
@@ -46,9 +44,9 @@ int CHelp_LearnArts::isTriggered() {
     for (int character = 1; character <= 13; ++character) {
         cf::CtrlObjectParamEntry* charData = CtrlObjectParamWork::getCharEntry((u16)character);
         arts = charData->getArtsTable();
-        col = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", charData->mItemIds[5]);
+        BdatValue col = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", charData->mItemIds[5]);
         byteVal = col.b;
-        bound = ((s16)character == 1) ? 8 : 16;
+        int bound = ((s16)character == 1) ? 8 : 16;
         counter = 0;
         for (j = 0; j < bound; ++j) {
             if (arts->isLearned(byteVal, j)) {

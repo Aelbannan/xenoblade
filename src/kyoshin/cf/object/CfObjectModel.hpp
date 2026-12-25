@@ -13,9 +13,6 @@ class ScnMdlSimple; // owner of the world-matrix array at +0xEC
 }
 }
 
-// Effect-act owner for the +0xA8/+0x44 chain (getEffectPointMatrix): +0xA8 on
-// the Nw4r scene model returns its embedded CScnEffectActNw4r, whose +0x44 slot is
-// the id-table lookup.
 #include "libs/monolib/src/scn/CScnEffectActNw4r.hpp"
 
 namespace cf { class CfResImpl; class CfObjectEff; }
@@ -54,11 +51,9 @@ namespace cf {
         virtual void setWeaponVisible(int visible); //0x1C0 (script dispWeapon)
         virtual u32 isWeaponVisible(); //0x1C4
 
-        // name-guess: ambient light colour of the model with full alpha, the tint of the
-        // effects spawned for it (inline, cfsys/CfObjectImplMove.hpp).
+        // name-guess: ambient light colour of the model with full alpha, the tint of the effects spawned for it.
         inline void getAmbientColor(ml::CCol4& color) const;
 
-        //0x0: vtable
         u8* mModelData;              // 0x90 model file (ResFileData)
         u8* mMotionData;             // 0x94 .mca file
         CScnItemModelNw4r* mModel;   // 0x98
@@ -129,12 +124,10 @@ namespace cf {
 int findWeaponMount(const char* name);
 const char* getWeaponMountName(u16 index);
 
-// Move-object probe (CfObjectModel.cpp): the object as its CfObjectMove when
-// any of the +0x64 move-kind bits is set, else null.
+// The object as one that can move, or null.
 namespace cf { class CfObjectMove; }
 cf::CfObjectMove* getMoveObject(cf::CfObject* object);
 
-// Inline, as they are emitted with the vtable in the first file that has it (CfObjectEne).
 inline u32 cf::CfObjectModel::isWeaponVisible() { return (this->mObjectFlags >> 21) & 0x1u; }
 inline cf::CfObjectModel* cf::CfObjectModel::getLookAtObject() { return this->mLookAtObject; }
 inline float cf::CfObjectModel::getRangeAlpha() { return this->mRangeAlpha; }

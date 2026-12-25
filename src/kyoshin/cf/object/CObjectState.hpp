@@ -57,7 +57,6 @@ namespace cf {
         virtual u32* getPrevObjState() { return &mPrevState; } //0x34
         virtual void savePrevObjState() { mPrevState = mState; } //0x38
 
-        //0x0: vtable
         u32 mFlags; // 0x04
         u32 mState; // 0x08 low six bits: number of the state, above them flags
         u32 mPrevState; // 0x0C mState at the last savePrevObjState

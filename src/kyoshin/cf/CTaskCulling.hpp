@@ -34,12 +34,6 @@ namespace cf{
         static void reloadOccFrustums();
 
 
-        //0x0: vtable (CTTask)
-        //0x4-3C: CProcess
-        //0x3C-54: CTTask
-        //0x54: vtable 2 (IWorkEvent)
-        //0x58: vtable 3 (IScnRender)
-        //0x5C: vtable 4 (ICulling)
         COccCulling mOccCulling; //0x60
         CScn* mpScene; //0x90
         UNKTYPE* mOccBuffer;

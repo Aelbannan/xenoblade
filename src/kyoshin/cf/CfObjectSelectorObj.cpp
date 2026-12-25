@@ -107,12 +107,11 @@ void cf::CfObjectSelectorObj::create() {
 
 // Deletes the only instance.
 void cf::CfObjectSelectorObj::destroy() {
-    cf::CfObjectSelectorData* obj = spCfObjectSelectorDataInstance;
-    if (obj != NULL) {
+    if (spCfObjectSelectorDataInstance != NULL) {
         // Fully implicit destructor chain: delete expands to the two leading
         // obj guards (skip-to-clear), the four generated member teardowns,
         // then __dl__FPv.
-        delete obj;
+        delete spCfObjectSelectorDataInstance;
         spCfObjectSelectorDataInstance = NULL;
     }
 }
@@ -121,21 +120,20 @@ void cf::CfObjectSelectorObj::destroy() {
 void cf::CfObjectSelectorData::reinitState(cf::CfObjectActor* owner, CScn* scene) {
     if (spCfObjectSelectorDataInstance == NULL) return;
 
-    u32 zero = 0;
     u32 v608C = 0x80000004;
     u32 v6094 = 0x4002;
-    mPrimary.mResult = zero;
-    mPrimary.mEnumType = zero;
-    mPrimary.mEnumFilter = zero;
+    mPrimary.mResult = 0;
+    mPrimary.mEnumType = 0;
+    mPrimary.mEnumFilter = 0;
     mPrimary.mScene = scene;
     mPrimary.mRange = 0.0f;
-    mPrimary.mFlags = zero;
-    mSecondary.mResult = zero;
-    mSecondary.mEnumType = zero;
-    mSecondary.mEnumFilter = zero;
+    mPrimary.mFlags = 0;
+    mSecondary.mResult = 0;
+    mSecondary.mEnumType = 0;
+    mSecondary.mEnumFilter = 0;
     mSecondary.mScene = scene;
     mSecondary.mRange = 0.0f;
-    mSecondary.mFlags = zero;
+    mSecondary.mFlags = 0;
     mPrimary.mConeRange = sObjSelectorConeRange;
     mSecondary.mConeRange = sObjSelectorConeRange;
     mPrimary.mConeAngle = sObjSelectorConeAngle;
@@ -145,11 +143,11 @@ void cf::CfObjectSelectorData::reinitState(cf::CfObjectActor* owner, CScn* scene
     mScene = scene;
     mActive = NULL;
     mOwner = owner;
-    mPrevCount = zero;
+    mPrevCount = 0;
     mFlags = mPrevCount | 1;
     mReqType = v608C;
     mReqFilter = v6094;
-    mReqSeed = zero;
+    mReqSeed = 0;
     mPrimary.mEnumType = v608C;
     mPrimary.mEnumFilter = v6094;
 }

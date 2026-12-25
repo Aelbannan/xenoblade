@@ -48,9 +48,8 @@ void cf::CfObjectImplNpc::updateState()
     if (mDriver != 0) {
         noopDC();
         if (mDriver->mModelData != 0) {
-            s16 idx = mTalkIndex;
-            if (idx >= 0) {
-                mDriver->mModel->setMouthScale(sNpcTalkValues[idx]);
+            if (mTalkIndex >= 0) {
+                mDriver->mModel->setMouthScale(sNpcTalkValues[mTalkIndex]);
             }
             if ((mDriver->mKindFlags & 0x80000000) != 0) {
                 mVoice.updatePosition();

@@ -77,8 +77,7 @@ namespace cf{
         static BdatHeader* spItmWaistListFileData;
         static BdatHeader* spItmLeggListFileData;
 
-        // name-guess. Retail numbers these table pointers like results of an inlined call: syncSlots,
-        // buildTabEntries, buildKizLineLayout, DropItem, writeEquipSlot (docs/wii13_capture.md).
+        // name-guess
         static BdatHeader* getFldNpcList() { return spFldNpcListFileData; }
         static BdatHeader* getFldMapList() { return spFldMapListFileData; }
         static BdatHeader* getCurMineList() { return spCurMineListFileData; }

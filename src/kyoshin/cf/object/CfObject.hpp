@@ -139,8 +139,7 @@ namespace cf {
         virtual void updateFade() {} //0x64
         virtual void release() {}  //0x68 (frees impl, model and motion)
         virtual void vfunc6C(const ml::CVec3* vec) = 0;  //0x6C (forwards vec to the impl slot 0xA8, which is empty)
-        // Slot 0x70 replaces the +0x38 driver impl (Model/Eff: reset and
-        // delete the old one, store and bind the new one).
+        // Deletes the old driver and starts the new one.
         virtual void setImpl(CfObjectImpl* impl) = 0;  //0x70
         // State of the object's resources (CfResImpl).
         virtual int isReady() { return true; } //0x74
@@ -280,17 +279,15 @@ namespace cf {
         f32 getDistTo(CfObject* target);
         int getAngleState(CfObject* target);
         bool testFlags(u32 mask) const { return (mObjectFlags & mask) != 0; }
-        // name-guess: inline kind-mask test (mKindFlags).
+        // name-guess
         bool isKind(u32 mask) const { return mKindFlags & mask; }
         // name-guess: the position by reference (what the virtual getter points at).
         const ml::CVec3& getPos() { return *getPosVector(); }
-        // name-guess: inline mObjectFlags test.
+        // name-guess
         bool isFlagSet(u32 mask) const { return mObjectFlags & mask; }
         void xformAimPairInv(ml::CVec3* dst1, ml::CVec3* dst2);
 
 
-        //0x0: vtable
-        // CObjectParam ends at 0x38 (mNameLength at +0x30, mTargetId at +0x34).
         CfObjectImpl* mImpl;        // 0x38 what the object does (owned; deleted on replace)
         ml::CVec3 mPos;             // 0x3C
         ml::CVec3 mRot;             // 0x48 radians
@@ -329,6 +326,5 @@ namespace cf {
 namespace cf {
 class CfObjectEne;
 }
-// Enemy downcast (defined in CfObjectEne.cpp): the owning CfObjectEne when the
-// object's +0x64 enemy bit (0x4) is set, else null.
+// The object as an enemy, or null.
 cf::CfObjectEne* getObjectEne(cf::CfObject* obj);

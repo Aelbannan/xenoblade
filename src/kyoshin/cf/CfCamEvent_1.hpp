@@ -12,7 +12,7 @@ namespace cf { class CfObjectMove; }
 #include "kyoshin/cf/CfCamEventManager.hpp"
 #include "kyoshin/code_802405F4.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "monolib/math/FloatUtils.hpp"
 
 
 // One row of the camera table, with the columns named at the members.

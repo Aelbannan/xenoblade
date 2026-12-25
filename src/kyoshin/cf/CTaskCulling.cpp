@@ -52,13 +52,12 @@ namespace cf{
     }
 
 void CTaskCulling::setOccDisabled(unsigned long disable){
-    CTaskCulling* instance = spInstance;
     
-    if(instance != nullptr){
+    if(spInstance != nullptr){
         if(disable != 0){
-            instance->mFlags |= 8;
+            spInstance->mFlags |= 8;
         }else{
-            instance->mFlags &= ~8;
+            spInstance->mFlags &= ~8;
         }
     }
 }
@@ -85,9 +84,8 @@ bool CTaskCulling::isRayOccluded(const ml::CVec3& rayStartPos, const ml::CVec3& 
     }
 
 void CTaskCulling::clearOccFrustums(){
-    CTaskCulling* instance = spInstance;
-    if (instance == nullptr) return;
-    instance->mOccCulling.clear();
+    if (spInstance == nullptr) return;
+    spInstance->mOccCulling.clear();
 }
 
     void CTaskCulling::reloadOccFrustums(){

@@ -122,8 +122,6 @@ void CVS_THREAD_TENSION_UP::selectAndPlay() {
     this->PlayThreadVoice();
 }
 
-// Completion callback: if no active voice is playing, invoke the
-// playback-start virtual (CVS_THREAD::PlayThreadVoice, vtable slot 2).
 void CVS_THREAD_TENSION_UP::tryRunSlotAction() {
     if (isThreadVoiceActive() == 0) {
         PlayThreadVoice();
@@ -134,9 +132,7 @@ void CVS_THREAD_TENSION_UP::tryRunSlotAction() {
 void CVS_THREAD_TENSION_UP::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
-    cf::CfObjectActor* handle = this->voiceHandle;
-    cf::CfObjectMove* biased = handle;
-    if (biased == voicePtr) {
+    if (this->voiceHandle == voicePtr) {
         this->voiceHandle = NULL;
     }
 }

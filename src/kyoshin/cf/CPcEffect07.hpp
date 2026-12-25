@@ -9,12 +9,7 @@
 namespace cf { class CfObjectActor; }
 
 
-// PcEffect07 effect entries (stride 0x18):
-//   +0x00: effect object pointer
-//   +0x04: active flag (s16)
-//   +0x06: aux s16 cleared together with active
-//   +0x08: transform matrix pointer
-//   +0x0C: slot ID (u8)
+// One effect of character 7.
 struct PcEffectEntry {
     PcEffectEntry() : mObj(NULL), mActive(0), mFrames(0), mMat(NULL), mId(0), mFramesLeft(0), mSignal(0) {}
     /* 0x00 */ cf::CfObjectEff* mObj;
@@ -27,8 +22,6 @@ struct PcEffectEntry {
     /* 0x14 */ u8 mSignal;
     /* 0x15 */ u8 _15[3];
 };
-
-// Imports from other TUs used by this TU's free functions.
 
 
 

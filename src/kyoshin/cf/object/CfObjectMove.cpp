@@ -12,14 +12,6 @@
 
 #include "kyoshin/cf/CfResObjImpl.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
-// no shield needed (CfResObjImpl.hpp decl spelling aligned).
-// Owning-class virtuals for the +0xC4 target (CActParamAnim family: this TU's
-// mTargetC4 is the +0xD0 CActParamAnimGame). The former three declaration
-// shields have been removed: CActParamAnim.hpp now declares startAnimSlot with
-// the canonical (void*, int, int, int, int) shape used by this TU and its other
-// callers, and the ScnColi_QueryVertical / getTransform forms visible
-// here already agree; no declaration is renamed around this include any more.
-// Canonical declarations live with their owning headers only.
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/CtrlEnemy.hpp"
@@ -86,8 +78,6 @@ CfObjectMove::CfObjectMove() : mAnimTarget(0) {
 namespace cf {
 
 cf::CfObjectMove::~CfObjectMove() {
-    // Virtual teardown (slot +0x68) and region detach; the mColi / mAnimGame
-    // member dtors and the base dtor follow implicitly.
     release();
     if (sColiManager != 0) {
         sColiManager->removeNode(&this->mColi);
@@ -97,14 +87,7 @@ cf::CfObjectMove::~CfObjectMove() {
 
 namespace cf {
 
-// Slot 0x60: per-frame move update.
 void cf::CfObjectMove::update() {
-    // Per-frame movement update: run the base position/state pair, then (when
-    // no menu/battle state is active) refresh the movement (updatePosition) and
-    // release the two +0xC8/+0xCC targets. With a model sub-object present the
-    // +0x1AC slot forwards the +0xB4/+0xB8 words, and the +0x38 sub-object
-    // receives the mode-dependent advance notification before the movement
-    // value is fed to the CCharEffect slot helper.
     updateResource();
     updateFade();
     if (cf::CfGameManager::isSceneLoading() == 0) {
@@ -112,9 +95,8 @@ void cf::CfObjectMove::update() {
         tickSubAnims();
     }
     if (isLookingAt() != 0) {
-        cf::CfObjectModel* src = mLookAtObject;
-        if (src != 0) {
-            lookAtNode(src, mLookAtNode);
+        if (mLookAtObject != 0) {
+            lookAtNode(mLookAtObject, mLookAtNode);
         }
     }
     if (mImpl != 0) {
@@ -150,9 +132,7 @@ void cf::CfObjectMove::update() {
 namespace cf {
 
 
-// Slot 0x6C override.
 void cf::CfObjectMove::vfunc6C(const ml::CVec3* vec) {
-    // Forward to the driver impl's slot +0xA8 (tail virtual call).
     if (mImpl != 0) {
         mImpl->noopA8(vec);
     }
@@ -161,13 +141,9 @@ void cf::CfObjectMove::vfunc6C(const ml::CVec3* vec) {
 
 namespace cf {
 
-// Slot 0x68: release the movement targets.
 void cf::CfObjectMove::release() {
-    // Teardown pair (vtable +0x17C then +0x178), then release the C4 target
-    // (vtable +0xE0) and the NPC movement target (vtable +0x8, flag 1),
-    // clearing both pointers.
-    this->releaseMotion();  // vtable +0x17C
-    this->releaseModel();  // vtable +0x178
+    this->releaseMotion();
+    this->releaseModel();
     if (this->mTarget[0] != 0) {
         this->mTarget[0]->initAnimState();
         this->mTarget[0] = 0;
@@ -181,8 +157,6 @@ void cf::CfObjectMove::release() {
 
 namespace cf {
 
-// Slot 0x178: release the model sub-object (base impl is CfObjectModel's
-// out-of-line UnkVirtualFunc1 body).
 void cf::CfObjectMove::releaseModel() {
     this->releaseWeapon(0);
     this->releaseWeapon(1);
@@ -206,7 +180,6 @@ void cf::CfObjectMove::releaseModel() {
     this->mObjectFlags &= ~OBJ_ANIM_READY;
     this->mColi.releaseShapes();
     if (this->mTarget[0] != 0) {
-        // Same owning-class slot as above (CActParamAnim +0xE0).
         this->mTarget[0]->initAnimState();
         this->mTarget[0] = 0;
     }
@@ -216,12 +189,7 @@ void cf::CfObjectMove::releaseModel() {
 namespace cf {
 
 
-// Slot 0x17C: release the model lists.
 void cf::CfObjectMove::releaseMotion() {
-    // Refresh the two animation slots (+0x1CC before the release work,
-    // +0x1C8 after), releasing both model lists (+0x9C from the base class
-    // and +0x6D4) through the C4 target, then hop the +0xB0 sub-object's
-    // vtable slot +0x24.
     this->releaseWeaponMotion();
     if (this->mMotion != 0) {
         if (this->mTarget[0] != 0) {
@@ -237,7 +205,6 @@ void cf::CfObjectMove::releaseMotion() {
         Scn_ReleaseItem(this->mBattleMotion);
         this->mBattleMotion = 0;
     }
-    // Base +0x17C (Model's empty releaseModelList), called non-virtually.
     this->CfObjectModel::releaseMotion();
     this->releaseEffectRes();
     this->mRes->cancelRequests();
@@ -249,8 +216,6 @@ namespace cf {
 
 
 void cf::CfObjectMove::releaseWeaponMotion() {
-    // When the model list (0x6D8) is present, notify each of the two
-    // +0xC8/+0xCC targets, release the list, and clear the list fields.
     if (mWeaponMotion != 0) {
         for (int i = 0; i < 2; i++) {
             ::CActParamAnim* t = mTarget[i + 1];
@@ -293,8 +258,7 @@ void cf::CfObjectMove::fadeOut(float frames) {
 
 void cf::CfObjectMove::appear() {
     // updateFade raises and lowers mAppearAlpha.
-    u32 flags = mObjectFlags;
-    mObjectFlags = (flags & ~OBJ_DISAPPEAR) | (OBJ_VISIBLE | OBJ_APPEAR);
+    mObjectFlags = (mObjectFlags & ~OBJ_DISAPPEAR) | (OBJ_VISIBLE | OBJ_APPEAR);
     if (mModel != 0) {
         mModel->setVisible(1);
     }
@@ -324,17 +288,15 @@ namespace cf {
 
 
 void cf::CfObjectMove::stopFade() {
-    u32 flags = mObjectFlags;
     f32 value = 0.0f;
     mFadeTime = value;
-    mObjectFlags = flags & ~(OBJ_FADE_IN | OBJ_FADE_OUT);
+    mObjectFlags = mObjectFlags & ~(OBJ_FADE_IN | OBJ_FADE_OUT);
 }
 } // namespace cf
 
 // Seconds before the resource may load (counted down in frames).
 void cf::CfObjectMove::setLoadDelay(float seconds) {
-    cf::CfResImpl* o = mRes;
-    o->mLoadDelay = 30.0f * seconds;
+    mRes->mLoadDelay = 30.0f * seconds;
 }
 
 int cf::CfObjectMove::isNearCamera() {
@@ -344,19 +306,17 @@ int cf::CfObjectMove::isNearCamera() {
     // compares the squared distance between the position-query result and the
     // scene target against a threshold (bit 8), or attaches with a fallback
     // distance that grows when the camera/player differs from the object.
-    CScnItemCamera* res;
     int result = 0;
-    res = CfRes::getScene()->findCamera(-1);
+    CScnItemCamera* res = CfRes::getScene()->findCamera(-1);
     if (res != 0) {
-        CScnItemCamera* scene = res;
         if (isKind(KIND_ENE)) {
             u32 w = this->mColi.mFlags;
             this->mColi.mFlags = w | 0x1000;
-            result = this->mColi.hitSphere(scene->mTransform.mPrevPos, 1.0f, 0, 0);
+            result = this->mColi.hitSphere(res->mTransform.mPrevPos, 1.0f, 0, 0);
             this->mColi.mFlags &= ~0x1000;
         } else {
             if (isKind(KIND_TBOX)) {
-                ml::CVec3 diff = scene->mTransform.mPrevPos - *this->getPosVector();
+                ml::CVec3 diff = res->mTransform.mPrevPos - *this->getPosVector();
                 f32 distSq = nw4r::math::VEC3LenSq(diff);
                 result = distSq < 3.2399998f;
             } else {
@@ -369,7 +329,7 @@ int cf::CfObjectMove::isNearCamera() {
                 } else if (this != cf::CfGameManager::getPlayer(0)) {
                     dist += 1.4f;
                 }
-                result = this->mColi.hitSphere(scene->mTransform.mPrevPos, dist, 1, 0);
+                result = this->mColi.hitSphere(res->mTransform.mPrevPos, dist, 1, 0);
             }
         }
     }
@@ -415,7 +375,7 @@ namespace cf {
 
 
 
-// Slot 0x64: movement-rate update.
+// Movement-rate update.
 void cf::CfObjectMove::updateFade() {
     float v = gmScene->getFrameDelta();
 
@@ -431,7 +391,6 @@ void cf::CfObjectMove::updateFade() {
             }
         }
     } else if (isFlagSet(OBJ_APPEAR)) {
-        // Increasing state: step the +0xA4 rate up toward the high clamp.
         float f = this->mAppearAlpha + 0.05f * v;
         this->mAppearAlpha = f;
         if (f >= 1.0f) {
@@ -449,7 +408,6 @@ void cf::CfObjectMove::updateFade() {
         }
         float factor = 1.0f / spd;
         if (isFlagSet(OBJ_FADE_OUT)) {
-            // Move the +0xA0 position toward the high clamp.
             float f = factor * v + this->mTransparency;
             this->mTransparency = f;
             if (f >= 1.0f) {
@@ -457,7 +415,6 @@ void cf::CfObjectMove::updateFade() {
                 this->mObjectFlags &= ~OBJ_FADE_OUT;
             }
         } else if (isFlagSet(OBJ_FADE_IN)) {
-            // Move the +0xA0 position toward the low clamp.
             float f = this->mTransparency - factor * v;
             this->mTransparency = f;
             if (f <= 0.0f) {
@@ -514,8 +471,7 @@ void cf::CfObjectMove::moveByController() {
     input->mMoveRate = 0.0f;
     input->updateInput();
     f32 angle;
-    f32 rate;
-    rate = input->mMoveRate;
+    f32 rate = input->mMoveRate;
     angle = input->mMoveAngle;
     if (cf::CfGameManager::getPlayer(0) == this && isReady() == 0) {
         rate = 0.0f;
@@ -599,9 +555,7 @@ void cf::CfObjectMove::setupModel() {
     int wasC4Null = mTarget[0] == 0;
     mColi.setModel(mModel);
     if (mMotion != 0 && mTarget[0] == 0) {
-        // Construct the +0xD0 CActParamAnimGame sub-object as the C4 target.
         mTarget[0] = &mAnimGame;
-        // Fresh C4 target is the +0xD0 CActParamAnimGame (see above).
         mTarget[0]->initAnimState();
         mTarget[0]->mObj = this;
         u32 flags = mKindFlags;
@@ -623,9 +577,8 @@ void cf::CfObjectMove::setupModel() {
         }
     }
     if (mTarget[0] != 0) {
-        u32 w6C = mLoadFlags;
         mObjectFlags |= OBJ_ANIM_READY;
-        if ((w6C & LOAD_BATTLE_MOTION) != 0 && (mKindFlags & KIND_PC) != 0) {
+        if ((mLoadFlags & LOAD_BATTLE_MOTION) != 0 && (mKindFlags & KIND_PC) != 0) {
             // Both are read before the call.
             CScnItemAnim* field6D4 = mBattleMotion;
             CScnItemModel* sub98 = mModel;
@@ -678,8 +631,6 @@ void cf::CfObjectMove::setupModel() {
         setPosLocked(1);
     }
     mModel->setAnimSpeed(1.0f);
-    // Real spelling for slot 0x168 (inline alias in CfObject.hpp;
-    // identical virtual dispatch to setTransparency).
     setTransparency(mTransparency);
     setRangeAlpha(1.0f);
     if (isFlagSet(OBJ_VISIBLE)) {
@@ -689,8 +640,7 @@ void cf::CfObjectMove::setupModel() {
         setShadowVisible(1);
     }
     if ((mKindFlags & KIND_ENE) != 0) {
-        CScnItemModelNw4r* sub = mModel;
-        IScnPolyShadow* p = sub->mPolyShadow;
+        IScnPolyShadow* p = mModel->mPolyShadow;
         if (p != 0) {
             p->setSlopeLimit(1, ScnColi_slopeCos45);
         }
@@ -727,9 +677,8 @@ int CScnItemModelNw4r::hasShadowTable() {
 // Gives each weapon model its own motion: creates the player if it is missing, attaches the model with the weapon
 // motions and starts the current action on it.
 void cf::CfObjectMove::setupWeaponActs() {
-    CScnItemModel* slot;
     for (int i = 0; i < 2; i++) {
-        slot = getAttachModel(i);
+        CScnItemModel* slot = getAttachModel(i);
         if (slot != 0 && mWeaponMotion != 0) {
             if (mTarget[i + 1] == 0) {
                 cf::CActParamAnimGame* obj = new (CfRes::getHeapHandle()) cf::CActParamAnimGame(this);
@@ -761,39 +710,38 @@ namespace cf {
 
 
 
-// Slot 0x108. Replaces the controller, deletes the old one and passes the running speed on to the motion. The nested
+// Replaces the controller, deletes the old one and passes the running speed on to the motion. The nested
 // tests of mController are redundant.
 void cf::CfObjectMove::setController(CActInput* arg) {
-    cf::CfObjectMove* moveObj = this;
-    if (moveObj->mController != 0) {
-        if (arg != moveObj->mController) {
-            if (moveObj->mController != 0) {
-                delete moveObj->mController;
-                moveObj->mController = 0;
+    if (mController != 0) {
+        if (arg != mController) {
+            if (mController != 0) {
+                delete mController;
+                mController = 0;
             }
-            moveObj->mController = 0;
+            mController = 0;
         }
     }
-    if (moveObj->mTarget[0] != 0) {
-        moveObj->mTarget[0]->setAnimOwner(arg);
-        moveObj->mController = arg;
-        float x = *moveObj->getRunSpeed();
-        ::CActParamAnim* c4 = (::CActParamAnim*)moveObj->mTarget[0];
+    if (mTarget[0] != 0) {
+        mTarget[0]->setAnimOwner(arg);
+        mController = arg;
+        float x = *getRunSpeed();
+        ::CActParamAnim* c4 = (::CActParamAnim*)mTarget[0];
         c4->mMaxSpeed = x;
         c4->mMoveKmh = c4->mSpeedRate * x;
-        float y = *moveObj->getRunSpeed();
-        ::CActParamAnim* c4b = (::CActParamAnim*)moveObj->mTarget[0];
+        float y = *getRunSpeed();
+        ::CActParamAnim* c4b = (::CActParamAnim*)mTarget[0];
         c4b->mRunSpeed = 0.5f * y;
     } else {
-        moveObj->mController = arg;
+        mController = arg;
     }
 }
 } // namespace cf
 
 namespace cf {
 
-// Slot 0x10C. Allocates and constructs the movement-target object for
-// the id, then dispatches it through the vtable +0x108 slot.
+// Gives the object the controller of a kind: 0 to 3 the player, 4 to 7 the player with a gamepad, 8 an enemy, 9 an NPC,
+// 10 a party member.
 void cf::CfObjectMove::createController(int arg) {
     // Two conditions: one with `||` changes the code.
     if (this->mControllerKind == arg) {
@@ -828,10 +776,7 @@ void cf::CfObjectMove::createController(int arg) {
 
 namespace cf {
 
-// Slot 0x114: forward an action id to the NPC movement target. When a 6C0
-// target exists, record the target's +0xC0 action id
-// and the incoming id in the +0x6CF/+0x6CE bytes, then dispatch the id to
-// CtrlNpc::setMoveMode (ids 1,2,3,5,4 map to themselves; anything else maps to 0).
+// How an NPC moves.
 void cf::CfObjectMove::setMoveMode(int arg) {
     cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mController);
     if (target != 0) {
@@ -870,7 +815,6 @@ void cf::CfObjectMove::setGravityOff(int flag) {
 
 namespace cf {
 
-// Slot 0x154.
 void cf::CfObjectMove::setPosLocked(int flag) {
     if (flag != 0) {
         this->mObjectFlags |= OBJ_POS_LOCKED;
@@ -899,7 +843,7 @@ void cf::CfObjectMove::syncNpcColi() {
 
 namespace cf {
 
-// Slot 0x9C: forwards to the CfObjectModel implementation.
+// Forwards to the CfObjectModel implementation.
 void cf::CfObjectMove::setPos(const ml::CVec3* vec) {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0) {
@@ -911,8 +855,6 @@ void cf::CfObjectMove::setPos(const ml::CVec3* vec) {
 
 namespace cf {
 
-// Slot 0xA8. The C4 target and +0x98 sub-object are
-// processed when present before the base call.
 void cf::CfObjectMove::warp(const ml::CVec3* vec) {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0) {
@@ -927,7 +869,6 @@ void cf::CfObjectMove::warp(const ml::CVec3* vec) {
 
 namespace cf {
 
-// Slot 0xB4.
 void cf::CfObjectMove::setPosOnGround(const ml::CVec3* vec, float amount) {
     if (!isKind(0x08000000)) {
         // Written as a positive condition: the negated one with `||` changes the code.
@@ -954,7 +895,6 @@ void cf::CfObjectMove::setPosOnGround(const ml::CVec3* vec, float amount) {
 
 namespace cf {
 
-// Slot 0xB8.
 void cf::CfObjectMove::warpToGround(const ml::CVec3* vec, float amount) {
     if (!isKind(0x08000000)) {
         // Same positive &&-chain shape as Func25.
@@ -981,8 +921,6 @@ void cf::CfObjectMove::warpToGround(const ml::CVec3* vec, float amount) {
 namespace cf {
 
 ml::CVec3* cf::CfObjectMove::getPosVector() {
-    // Both sub-objects present + busy flag bit 2 (mObjectFlags & 4) -> return a
-    // pointer into the C4 target; otherwise defer to the base implementation.
     if (mModel != 0 && mMotion != 0 && (mObjectFlags & OBJ_ANIM_READY) != 0) {
         ::CActParamAnim* target = mTarget[0];
         return &target->mPos;
@@ -994,7 +932,6 @@ ml::CVec3* cf::CfObjectMove::getPosVector() {
 namespace cf {
 
 
-// Override of setRot (+0xBC).
 void cf::CfObjectMove::setRot(const ml::CVec3* vec) {
     // Z-only movement (X within epsilon but Z outside it) marks the target
     // with the 0x20 flag so its next update re-aims instead of sliding.
@@ -1017,15 +954,13 @@ void cf::CfObjectMove::setRot(const ml::CVec3* vec) {
 
 namespace cf {
 
-// Slot 0xC4: base call, C4-gated setTurnAngle, 6C0 +0xC store.
 void cf::CfObjectMove::setRotY(float value) {
-    cf::CfObjectMove* moveObj = this;
     CfObjectModel::setRotY(value);
-    ::CActParamAnim* target = (::CActParamAnim*)moveObj->mTarget[0];
-    if (target != 0 && ((moveObj->mObjectFlags & OBJ_ANIM_READY) != 0)) {
+    ::CActParamAnim* target = (::CActParamAnim*)mTarget[0];
+    if (target != 0 && (mObjectFlags & OBJ_ANIM_READY) != 0) {
         target->setTurnAngle(value);
     }
-    cf::CtrlNpc* moveTarget = static_cast<cf::CtrlNpc*>(moveObj->mController);
+    cf::CtrlNpc* moveTarget = static_cast<cf::CtrlNpc*>(mController);
     if (moveTarget != 0) {
         moveTarget->mMoveAngle = value;
     }
@@ -1034,18 +969,14 @@ void cf::CfObjectMove::setRotY(float value) {
 
 namespace cf {
 
-// Slot 0xC8. Base call, then the C4 target's busy flag
-// (bit 2) gates a setTurnScale call plus a +0x400 flag set (mTargetC4 is
-// re-read after the call), and the 6C0 target's +0xC word receives the value.
 void cf::CfObjectMove::snapRotY(float value) {
-    cf::CfObjectMove* moveObj = this;
     CfObjectModel::setRotY(value);
-    ::CActParamAnim* target = (::CActParamAnim*)moveObj->mTarget[0];
-    if (target != 0 && ((moveObj->mObjectFlags & OBJ_ANIM_READY) != 0)) {
+    ::CActParamAnim* target = (::CActParamAnim*)mTarget[0];
+    if (target != 0 && (mObjectFlags & OBJ_ANIM_READY) != 0) {
         target->setTurnScale(value);
-        ((::CActParamAnim*)moveObj->mTarget[0])->mFlags.set(0x400);
+        ((::CActParamAnim*)mTarget[0])->mFlags.set(0x400);
     }
-    cf::CtrlNpc* moveTarget = static_cast<cf::CtrlNpc*>(moveObj->mController);
+    cf::CtrlNpc* moveTarget = static_cast<cf::CtrlNpc*>(mController);
     if (moveTarget != 0) {
         moveTarget->mMoveAngle = value;
     }
@@ -1053,20 +984,18 @@ void cf::CfObjectMove::snapRotY(float value) {
 } // namespace cf
 
 
-// Slot 0xD0: tail-calls slot 0xC4 with a scaled float argument.
 void cf::CfObjectMove::setRotYDeg(float f) {
     this->setRotY(f * ml::deg2rad);
 }
 
 
-// Slot 0xD4: tail-calls slot 0xC8 with a scaled float argument.
 void cf::CfObjectMove::snapRotYDeg(float f) {
     this->snapRotY(f * ml::deg2rad);
 }
 
 namespace cf {
 
-// Slot 0x84. Whether the action has ended, also when there is no motion.
+// Whether the action has ended, also when there is no motion.
 int cf::CfObjectMove::isActEnd() {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0) {
@@ -1083,7 +1012,6 @@ ml::CVec3* cf::CfObjectMove::getMoveDelta() { return &mMoveDelta; }
 
 namespace cf {
 
-// Slot 0x134: store to self+0x6E4 and to the C4 target.
 void cf::CfObjectMove::setRunSpeed(float value) {
     ::CActParamAnim* target = mTarget[0];
     mRunSpeed = value;
@@ -1096,7 +1024,6 @@ void cf::CfObjectMove::setRunSpeed(float value) {
 
 namespace cf {
 
-// Slot 0x1D4: store to self and to the C4 target.
 void cf::CfObjectMove::setWalkSpeed(float value) {
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     this->mWalkSpeed = value;
@@ -1108,7 +1035,6 @@ void cf::CfObjectMove::setWalkSpeed(float value) {
 
 namespace cf {
 
-// Override of CObjectParam slot +0x40: forwards to the CfObjectModel body.
 const char* cf::CfObjectMove::getObjectName() {
     return this->CfObjectModel::getObjectName();
 }
@@ -1116,10 +1042,9 @@ const char* cf::CfObjectMove::getObjectName() {
 
 
 void cf::CfObjectMove::setEye(u32 value) {
-    CScnItemModelNw4r* target = mModel;
     mActBits.mEye = value;
-    if (target != 0) {
-        target->setEyeState(mActBits.mEye);
+    if (mModel != 0) {
+        mModel->setEyeState(mActBits.mEye);
     }
 }
 
@@ -1164,9 +1089,6 @@ namespace cf {
 
 // Slots 0x8C/0x94: load from the C4 target, else the shared time source.
 float cf::CfObjectMove::getActSpeed() {
-    // Getter for the value setActSpeed's target writes at
-    // +0x388; falls back to the shared time source when no target. The
-    // getPlayClockRate is declared with its real float return in CfTFile.hpp.
     ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0) {
         return target->mPlaySpeed;
@@ -1202,7 +1124,6 @@ float cf::CfObjectMove::getActSpeedScale() {
 
 namespace cf {
 
-// Slot 0x1E0 (script movePoint).
 void cf::CfObjectMove::movePoints(u32 begin, u32 end, int count, const ml::CVec3* points, float angle) {
     cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(this->mController);
     if (target != 0) {
@@ -1231,7 +1152,7 @@ void cf::CfObjectMove::setScheduleType(u8 enable) {
 
 namespace cf {
 
-// Slot 0x1E8: 1, or the CtrlNpc action-advance query result.
+// 1, or the CtrlNpc action-advance query result.
 int CfObjectMove::isMoveEnd() const {
     cf::CtrlNpc* target = static_cast<cf::CtrlNpc*>(mController);
     int result = 1;
@@ -1244,7 +1165,7 @@ int CfObjectMove::isMoveEnd() const {
 
 namespace cf {
 
-// Slot 0x1EC. Range in which the NPC walks (script walkR).
+// Range in which the NPC walks (script walkR).
 void cf::CfObjectMove::setWalkRadius(float value) {
     cf::CtrlNpc* o = static_cast<cf::CtrlNpc*>(this->mController);
     if (o != 0) {
@@ -1301,9 +1222,8 @@ void cf::CfObjectMove::setShadowVisible(int flag) {
     if (mModel != 0) {
         if (flag != 0) {
             mModel->setShadowType(1);
-            CScnItemModelNw4r* sub = mModel;
-            if (sub != 0) {
-                IScnPolyShadow* p = sub->mPolyShadow;
+            if (mModel != 0) {
+                IScnPolyShadow* p = mModel->mPolyShadow;
                 if (p != 0) {
                     static_cast<CScnMaruShadowNw4r*>(p)->mJointMode = (u8)mShadowMono;
                 }
@@ -1394,8 +1314,6 @@ void cf::CfObjectMove::killAllEffects() {
 
 namespace cf {
 
-// Same sub-object +0xE4 double-query scheme as getCameraAlpha,
-// returning the CCharEffect slot query result (0 on the null path).
 int cf::CfObjectMove::hasEffect(u32 arg) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(mImpl);
     if (sub != 0) {
@@ -1423,7 +1341,6 @@ void cf::CfObjectMove::setEffectsVisible(u32 arg) {
 
 namespace cf {
 
-// Slot 0x1BC.
 void cf::CfObjectMove::removeEffect(cf::CfObjectEff* effect) {
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(this->mImpl);
     if (sub != 0) {
@@ -1449,7 +1366,7 @@ void cf::CfObjectMove::setColiEnabled(int enabled) {
 namespace cf {
 
 
-// Slot 0x220: the CfGameManager loader result, or 0.
+// The CfGameManager loader result, or 0.
 cf::CfObjectEff* cf::CfObjectMove::createEffect(u32 param) {
     bool cond = (this->mEffectResEntry != 0 && this->mEffectResToken != 0);
     if (cond) {
@@ -1471,8 +1388,7 @@ bool cf::CfObject::requestVoice(int a, u32 b, float c, float d) {
 } // namespace cf
 
 int cf::CfObjectMove::isVoicePlaying(int value) {
-    // Sub-object state query: returns whether the sub's +0x2C counter equals
-    // `value`, or (for negative values) whether the counter is non-negative.
+    // Whether the voice `value` is playing, or any voice for a negative value.
     CfObjectImplMove* sub = static_cast<CfObjectImplMove*>(mImpl);
     if (sub != 0) {
         if (value >= 0) {
@@ -1509,22 +1425,19 @@ void cf::CfObjectMove::stopVoice() {
 u16 cf::CfObjectMove::getResEntrySerial() { return mRes->mEntrySerial; }
 
 void cf::CfObjectMove::setResEntrySerial(u16 serial) {
-    cf::CfResImpl* ptr = mRes;
-    ptr->mEntrySerial = serial;
+    mRes->mEntrySerial = serial;
 }
 
 int cf::CfObjectMove::getResEntryIndex() { return mRes->mEntryIndex; }
 
 void cf::CfObjectMove::setResEntryIndex(s16 index) {
-    cf::CfResImpl* ptr = mRes;
-    ptr->mEntryIndex = index;
+    mRes->mEntryIndex = index;
 }
 
 int cf::CfObjectMove::getSharedSlot() { return mRes->mSharedSlot; }
 
 void cf::CfObjectMove::setSharedSlot(s16 slot) {
-    cf::CfResImpl* ptr = mRes;
-    ptr->mSharedSlot = slot;
+    mRes->mSharedSlot = slot;
 }
 
 namespace cf {
@@ -1546,7 +1459,6 @@ int cf::CfObjectMove::isModelLoaded() {
 
 namespace cf {
 
-// Slot 0x144.
 void cf::CfObjectMove::setResId(u32 idx, u32 value) {
     this->mRes->setResId(idx, value);
 }
@@ -1554,7 +1466,6 @@ void cf::CfObjectMove::setResId(u32 idx, u32 value) {
 
 namespace cf {
 
-// Slot 0x148.
 u32 cf::CfObjectMove::getResId(u32 idx) {
     this->mRes->getResId(idx);
 }
@@ -1562,7 +1473,6 @@ u32 cf::CfObjectMove::getResId(u32 idx) {
 
 namespace cf {
 
-// Slot 0x80.
 void cf::CfObjectMove::updateResource() {
     this->mRes->update();
     this->mRes->countEntryUsers();
@@ -1578,28 +1488,27 @@ void cf::CfObjectMove::requestBattleMotion() {
 namespace cf {
 
 
-// Slot 0x1D0. Takes the weapon model off the character, with its effects, and releases it.
+// Takes the weapon model off the character, with its effects, and releases it.
 void cf::CfObjectMove::releaseWeapon(int index) {
-    cf::CfObjectMove* moveObj = this;
     if (index < 2) {
-        if (moveObj->mWeaponModels[index] != 0) {
-            if (moveObj->mModel != 0) {
-                moveObj->mModel->unlinkFromNode(moveObj->mWeaponModels[index]);
+        if (mWeaponModels[index] != 0) {
+            if (mModel != 0) {
+                mModel->unlinkFromNode(mWeaponModels[index]);
             }
-            cf::CfObjectImplMove* sub38 = static_cast<cf::CfObjectImplMove*>(moveObj->mImpl);
+            cf::CfObjectImplMove* sub38 = static_cast<cf::CfObjectImplMove*>(mImpl);
             if (sub38 != 0) {
                 if (sub38->getCharEffect() != 0) {
-                    cf::CCharEffect* q = static_cast<cf::CfObjectImplMove*>(moveObj->mImpl)->getCharEffect();
-                    q->detachBySubId(moveObj->mWeaponModels[index]);
+                    cf::CCharEffect* q = static_cast<cf::CfObjectImplMove*>(mImpl)->getCharEffect();
+                    q->detachBySubId(mWeaponModels[index]);
                 }
             }
-            Scn_ReleaseItem(moveObj->mWeaponModels[index]);
-            moveObj->mWeaponModels[index] = 0;
+            Scn_ReleaseItem(mWeaponModels[index]);
+            mWeaponModels[index] = 0;
         }
         if (index == 1) {
-            moveObj->mLoadFlags &= ~LOAD_WEAPON1;
+            mLoadFlags &= ~LOAD_WEAPON1;
         } else {
-            moveObj->mLoadFlags &= ~LOAD_WEAPON0;
+            mLoadFlags &= ~LOAD_WEAPON0;
         }
     }
 }
@@ -1607,7 +1516,7 @@ void cf::CfObjectMove::releaseWeapon(int index) {
 
 namespace cf {
 
-// Slot 0x158: forwards to the CfObjectModel implementation.
+// Forwards to the CfObjectModel implementation.
 void cf::CfObjectMove::setVisible(int flag) {
     CfObjectModel::setVisible(flag);
     if ((this->mKindFlags & KIND_NPC) != 0 && flag == 0 && sColiManager != 0) {
@@ -1623,9 +1532,6 @@ void cf::CfObjectMove::setVisible(int flag) {
 
 namespace cf {
 
-// Slot 0x1C0. Raises bit 21 of mObjectFlags (or
-// clears bit 21 when the flag is 0), then walks the two +0x6F8 slots,
-// forwarding the flag to each whose +0x7A4 bit 1 differs.
 void cf::CfObjectMove::setWeaponVisible(int flag) {
     if (flag != 0) {
         this->mObjectFlags |= OBJ_WEAPON_VISIBLE;
@@ -1654,13 +1560,9 @@ int cf::CfObjectMove::requestModel(u32 id) {
 namespace cf {
 
 
-// Slot 0xE4. Teardown/init sequence: base model funcs 2 and 1 (vtable
-// +0x17C/+0x178), then the +0x1D0 slot (releaseWeapon) with
-// flags 0 and 1, the +0x90/+0x94 word pair is cleared, and the argument goes
-// to the +0x18C slot (requestModel), whose result is returned.
 int cf::CfObjectMove::loadModel(u32 id) {
-    releaseMotion();  // vtable +0x17C
-    releaseModel();  // vtable +0x178
+    releaseMotion();
+    releaseModel();
     releaseWeapon(0);
     releaseWeapon(1);
     mModelData = 0;
@@ -1671,8 +1573,6 @@ int cf::CfObjectMove::loadModel(u32 id) {
 
 namespace cf {
 
-// Slot 0xE8: releases the model list (vtable +0x17C), clears the +0x94 word
-// and forwards the argument to the +0xB0 sub-object's vtable slot +0x4C.
 int cf::CfObjectMove::loadMotion(u32 arg) {
     releaseMotion();
     mMotionData = 0;
@@ -1715,11 +1615,8 @@ void cf::CfObjectMove::setResSuspended(int suspended) {
 
 namespace cf {
 
-// Slots 0xEC/0xF8 (bdat id, slot index). Both look up the id via resolveWpnTok, record
-// the id and the column-0x7 result in the +0x710/+0x70C u16 arrays, then
-// either clear the slot (vtable +0x1D0 with a 0/1 flag) or arm it (vtable
-// +0x144 with the bdat result) plus the +0xB0 sub-object's vtable +0x3C.
-// func_800BF7A0 uses slot 0 / flags 6,0; func_800BF980 slot 1 / flags 7,1.
+// Gives the character the weapon `arg1`; `arg2` names the place where it is fixed. Without a model for the weapon the
+// place is emptied.
 int cf::CfObjectMove::equipWeapon0(u32 arg1, const char* arg2) {
     int r = (int)cf::CfBdat::resolveWpnTok(arg1);
     this->mWeaponIds[0] = (u16)arg1;
@@ -1739,13 +1636,10 @@ int cf::CfObjectMove::equipWeapon0(u32 arg1, const char* arg2) {
 
 namespace cf {
 
-// Slot 0xF0 (bdat id, slot index). Unlike the 39/42 pair the slot
-// index is first converted to a name (CfBdat::getBdatStringEntry) and the arm
-// path feeds that name back through lookupExwpTag. Slot 0 / flags 6,0.
+// The same with the number of the place instead of its name.
 int cf::CfObjectMove::equipWeapon0(u32 arg1, u32 arg2) {
     int r;
-    const char* name;
-    name = cf::CfBdat::getBdatStringEntry((u16)arg2);
+    const char* name = cf::CfBdat::getBdatStringEntry((u16)arg2);
     r = (int)cf::CfBdat::resolveWpnTok(arg1);
     this->mWeaponIds[0] = (u16)arg1;
     this->mWeaponMounts[0] = (u16)bdatBitFromCol(arg1, "def_mount", 0);
@@ -1783,11 +1677,10 @@ int cf::CfObjectMove::equipWeapon1(u32 arg1, const char* arg2) {
 
 namespace cf {
 
-// Slot 0xFC. As equipWeapon0 for the other hand.
+// As equipWeapon0 for the other hand.
 int cf::CfObjectMove::equipWeapon1(u32 arg1, u32 arg2) {
     int r;
-    const char* name;
-    name = cf::CfBdat::getBdatStringEntry((u16)arg2);
+    const char* name = cf::CfBdat::getBdatStringEntry((u16)arg2);
     r = (int)cf::CfBdat::resolveWpnTok(arg1);
     this->mWeaponIds[1] = (u16)arg1;
     this->mWeaponMounts[1] = (u16)bdatBitFromCol(arg1, "def_mount", 1);
@@ -1806,7 +1699,7 @@ int cf::CfObjectMove::equipWeapon1(u32 arg1, u32 arg2) {
 
 namespace cf {
 
-// Slot 0x104. Moves the weapon to another node of the character. The conditions are tested twice.
+// Moves the weapon to another node of the character. The conditions are tested twice.
 void cf::CfObjectMove::setWeaponMount(const char* value, u32 index) {
     int result = lookupExwpTag(value);
     if (result > 0) {
@@ -1862,9 +1755,6 @@ void cf::CfObjectMove::setModeChange(unsigned long bit) {
 
 namespace cf {
 
-// Slot 0x168. Base call first, then the usual +0x38
-// sub-object +0xE4 double-query; on success call the camera-time helper
-// with (query result, 1.0f - value).
 void cf::CfObjectMove::setTransparency(float value) {
     CfObjectModel::setTransparency(value);
     cf::CfObjectImplMove* sub = static_cast<cf::CfObjectImplMove*>(this->mImpl);

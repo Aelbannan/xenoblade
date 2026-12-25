@@ -8,7 +8,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 
 #include <types.h>
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 
 // The point that the object is, null for all others.
@@ -78,8 +78,7 @@ void CfObjectPoint::update() {
         }
     }
 
-    float dist = gmScene->getFrameDelta();
-    if (dist > 0.0f) {
+    if (gmScene->getFrameDelta() > 0.0f) {
         if (checkObjState(1) != 0) {
             if (checkObjFlags(1) == 0) {
                 if (CUIWindowManager::isBlocking(1) == 0) {

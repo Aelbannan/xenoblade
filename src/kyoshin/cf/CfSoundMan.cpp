@@ -128,10 +128,9 @@ void CfSoundSlot::updateSlot() {
                 ml::math::abs(diff.y) >= mRange) {
                 // Out of range: a sound with an object only falls silent and a
                 // looping one keeps its slot.
-                u16 flags = mFlags;
-                if ((flags & 6) != 0) {
+                if ((mFlags & 6) != 0) {
                     mHandle.SetVolume(0.0f, 0);
-                } else if ((flags & 0x10) != 0) {
+                } else if ((mFlags & 0x10) != 0) {
                     mHandle.Stop(0);
                 } else {
                     mHandle.Stop(0);

@@ -28,10 +28,7 @@ CVS_THREAD_DOWN* CVS_THREAD_DOWN::create(cf::CfObjectActor* owner1, cf::CfObject
     return self;
 }
 
-// Advance/play function for voice slot 1 (slot1).
-// Copies init data from lbl_eu_80539A74 into the base state words 0x00-0x08,
-// checks if the voice is still active (vtable method at offset 0x2BC), and
-// if inactive, plays a random voice ID (mtRand(2) + 0x70C).
+// Lets the first character speak.
 void CVS_THREAD_DOWN::advanceSlot1() {
     mState = static_cast<State>(
         &CVS_THREAD_DOWN::advanceSlot2);
@@ -41,8 +38,7 @@ void CVS_THREAD_DOWN::advanceSlot1() {
         if (handle20->isDead() == 0) {
             // Voice is not active -- try to play a random voice
             handle20 = this->slot1;
-            cf::CfObjectMove* embedded = handle20;
-            if (tryRequestVoice(embedded, ml::math::mtRand(2) + 0x70C) == 0) {
+            if (tryRequestVoice(handle20, ml::math::mtRand(2) + 0x70C) == 0) {
                 this->PlayThreadVoice();
             }
         }
@@ -66,8 +62,7 @@ void CVS_THREAD_DOWN::advanceSlot2() {
         if (handle24->isDead() == 0) {
             int voiceId = (ml::math::mtRand(2) != 0) ? 0x70E : 0x713;
             handle24 = this->slot2;
-            cf::CfObjectMove* embedded = handle24;
-            if (tryRequestVoice(embedded, voiceId) == 0) {
+            if (tryRequestVoice(handle24, voiceId) == 0) {
                 this->PlayThreadVoice();
             }
         }
@@ -81,8 +76,6 @@ void CVS_THREAD_DOWN::onComplete() {
     }
 }
 
-// Detach a voice: run the base detach, then clear any slot whose owner's
-// embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
 void CVS_THREAD_DOWN::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 

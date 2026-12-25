@@ -4,7 +4,7 @@
 #include <types.h>
 #include <revolution/MTX.h>
 #include "monolib/util/FixStr.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
 
@@ -84,8 +84,6 @@ public:
         AREA_FOUND_LOCATION = 0x200,
     };
 
-    // Inline: the factory (code_800B06A4, kind 0x18000) inlines it after
-    // the CfObject / CfObjectPoint parts.
     CfObjectColl()
         : mAreaType(AREA_MAP_PRELOAD), mShape(SHAPE_CIRCLE), mAreaParam(0), mJumpYaw(360.0f), mAreaFlags(0) {}
 
@@ -154,8 +152,6 @@ public:
 };
 
 } // namespace cf
-
-// Free collision helpers defined in CfObjectColl.cpp (real C++ linkage).
 
 // The collision object that the object is, null for all others.
 cf::CfObjectColl* toCollObject(cf::CfObject* obj);

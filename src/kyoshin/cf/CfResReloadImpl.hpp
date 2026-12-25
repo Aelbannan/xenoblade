@@ -9,13 +9,13 @@
 #include <types.h>
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "monolib/math/FloatUtils.hpp"
 #include "monolib/util/flagword.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/CfResImpl.hpp"
-#include "kyoshin/code_800B06A4Api.hpp"  // isNamedEneObject (owner)
+#include "kyoshin/code_800B06A4Api.hpp"
 
 #include <nw4r/snd/snd_BasicSound.h>
 
@@ -56,7 +56,7 @@ public:
     void tickReloadState();
     void resetReloadIfFlagged();
 
-    // Attribute id (entry +0x32 + 5) of the current state index, or -1.
+    // Attribute of the file that is being loaded, or -1.
     inline int resolveReloadAttrId() const;
 
 
@@ -76,14 +76,12 @@ public:
 // State functions, indexed by mState (dispatchReloadState).
 typedef void (cf::CfResReloadImpl::*CfResReloadImplPMF)();
 
-// Forward decl for the C-ABI player helpers declared above.
 namespace cf { class CfObjectMove; }
 
 // Imports used by advanceReload (defined in CfTFile.cpp / CfRes.cpp /
 // CfGameManager.cpp / object/CfObjectModel.cpp).
 
 namespace cf { class CfObjectModel; } class CScnItemModelNw4r;
-// formatToken is declared in IResInfo.hpp (ml::FixStr version)
 #include "kyoshin/cf/CMcaFile.hpp"
 class CScn;
 void CfRes_stub_63990();

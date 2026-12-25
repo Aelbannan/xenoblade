@@ -8,8 +8,7 @@ namespace cf {
     class CfObjectActor;
     struct CtrlObjectParamArtsState;
 
-    // Values of an art. Size 0x88, the vtable pointer is at 0x84, behind the members. clearArtsRecord is the first
-    // virtual, so CArtsParam.cpp emits the vtable. Records are copied member by member by the implicit operator=.
+    // Values of an art.
     class CAttackParam {
     public:
         ml::FixStr<32> mName; // 0x00 (mLength at 0x20)
@@ -121,8 +120,6 @@ namespace cf {
             ARTS_PROC_DOWN_FIXED = 13
         };
 
-        // 0x84: vtable
-
         CAttackParam();
 
         // Help text of the art, or an empty string when it has none.
@@ -137,10 +134,10 @@ namespace cf {
         // BDAT column "arts_type". An int, as all comparisons are signed.
         int getArtsType() const { return mArtsType; }
 
-        // name-guess: arts gauge the art uses up. Retail keeps the value in a temporary of its own.
+        // name-guess: arts gauge the art uses up.
         int getTpCost() const { return mTp; }
 
-        // name-guess: enumeration radius of the art. Retail numbers it like a call result (initBattleActorState).
+        // name-guess: enumeration radius of the art.
         float getRadius() const { return mRange; }
 
         // One bit of the arts flag word (mFlags).
@@ -169,7 +166,7 @@ namespace cf {
         int isUsable(CfObjectActor* actor, int flags);
     };
 
-    // size: 0x8C. Overrides +0x08/+0x0C/+0x10 and inherits +0x14.
+    // The art of a character, with what the character adds to its values.
     class CArtsParam : public CAttackParam {
     public:
         CtrlObjectParamArtsState* mLearnState; // 0x88: claimed slot's learn state (set by learnArtsSlots)
@@ -185,8 +182,6 @@ namespace cf {
         u16 mActiveRow;               // 0x0: active slot row
         u16 unk2;               // 0x2
         u16 mArtsSlots[3][8];   // 0x4: arts id per row/column
-
-        // 0x34: vtable
 
         _sArtsSet();
         virtual void reset(); // +0x08
@@ -211,7 +206,6 @@ namespace cf {
         CArtsParam* getParamAt(unsigned int index);
         CArtsParam* findParamById(int id);
 
-        //0x0-0x38: _sArtsSet (vptr at 0x34)
         CArtsParam mArtsParams[3][8]; //0x38: row x column
     };
 
@@ -221,8 +215,7 @@ namespace cf {
         u16 mArtsIds[6]; // arts id per attack slot
     };
 
-    // size: 0x340. The virtual is declared before the records, so the vptr
-    // sits at 0xC (after the base) and the records start at 0x10.
+    // The attacks of an enemy.
     class CAttackSet : public _sAttackSet {
     public:
         CAttackSet(){}

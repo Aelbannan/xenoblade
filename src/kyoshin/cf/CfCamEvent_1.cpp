@@ -26,9 +26,7 @@ using nw4r::math::CosFIdx;
 #include "kyoshin/cf/CfRes.hpp"
 using nw4r::math::Atan2FIdx;
 using nw4r::db::Warning;
-// Per-event camera shake parameters (12 x 0x34). The vec3 widths are built
-// from ml::CVec3 temporaries, so the compiler's static initializer fills them
-// (scalar members are static .data).
+// The camera shakes of the events.
 FxParams cfCamEventWeightTable[12] = {
     {1.0f, ml::CVec3(0.01f, 0.01f, 0.0f), ml::CVec3(0.01f, 0.01f, 0.0f), 0.0f, 3.0f, 0.5f, 0.5f, 1.0f, 1.0f},
     {1.0f, ml::CVec3(0.02f, 0.02f, 0.0f), ml::CVec3(0.02f, 0.02f, 0.0f), 0.0f, 3.0f, 0.5f, 0.5f, 1.0f, 1.0f},
@@ -43,7 +41,6 @@ FxParams cfCamEventWeightTable[12] = {
     {2.0f, ml::CVec3(0.03f, 0.02f, 0.01f), ml::CVec3(0.6f, 0.2f, 0.05f), 0.0f, 2.0f, 0.0f, 3.0f, 0.3f, 0.3f},
     {2.0f, ml::CVec3(0.02f, 0.1f, 0.01f), ml::CVec3(1.0f, 0.05f, 0.05f), 0.0f, 1.0f, 0.0f, 4.0f, 1.0f, 0.07f},
 };
-// Last .data object of this TU (JP map: CfGameManager owns the next 0xF0).
 char sCfCamEventCamName1[] = "cam_name1";
 char cfCamEventSdaFloat[] = "rate1";
 CfCamDataTable cfCamEventDataTable;
@@ -104,12 +101,11 @@ void CfCamEventTrack::start(bool isAngle) {
 // shaped by the key's waveform (1 bell, 2 bump, 3 clamped sine, 4 sine). An idle track only runs when
 // `mode` is set. Returns whether the track was active.
 int CfCamEventTrack::advance(int mode) {
-    u8 active = flag_active;
     flag_finish = 0;
-    int result = (active != 0) ? 1 : 0;
+    int result = (flag_active != 0) ? 1 : 0;
 
     // An idle track only runs when forced and with data.
-    if (active || (mode != 0 && count > 0)) {
+    if (flag_active || (mode != 0 && count > 0)) {
         int after, prev, next;
         const CfCamEventElem* from;
         const CfCamEventElem* to;
@@ -146,9 +142,8 @@ int CfCamEventTrack::advance(int mode) {
         }
 
         // Finished: stay on the last key.
-        u8 act = flag_active;
-        if (act == 0) {
-            int ret = act != 0;
+        if (flag_active == 0) {
+            int ret = flag_active != 0;
             base = getElem(count - 1).pos;
             return ret;
         }
@@ -304,9 +299,8 @@ int CfCamEventManager::classId(int idx) {
 
 // True when the global cam state exists and is in a "busy" frame range.
 int CfCamEventManager::isBattleType() {
-    CfCamEventManager* g = cfCamEventManagerPtr;
-    if (g == nullptr) return 0;
-    s16 v = g->mCamType;
+    if (cfCamEventManagerPtr == nullptr) return 0;
+    s16 v = cfCamEventManagerPtr->mCamType;
     int result = 0;
     if ((0x10 <= v) && (v <= 0x2b)) {
         result = 1;
@@ -316,9 +310,8 @@ int CfCamEventManager::isBattleType() {
 
 // True when the global cam state exists and is in the "intro" frame range.
 int CfCamEventManager::isFollowType() {
-    CfCamEventManager* g = cfCamEventManagerPtr;
-    if (g == nullptr) return 0;
-    s16 v = g->mCamType;
+    if (cfCamEventManagerPtr == nullptr) return 0;
+    s16 v = cfCamEventManagerPtr->mCamType;
     int result = 0;
     if ((0 <= v) && (v <= 1)) {
         result = 1;
@@ -635,8 +628,6 @@ int CfCamEventManager::pickWeightedRow(int type_, cf::CfObjectActor* src, cf::Cf
     u16 typeB;
     u32 typeA;
     int rowEnd;
-    int row;
-    u8 c0, c1, c2, w, w2;                   // per-row column bytes
 
     CBdat::getInstance();
     g = cf::CfBdat::spBtlCamListFileData;
@@ -655,14 +646,14 @@ int CfCamEventManager::pickWeightedRow(int type_, cf::CfObjectActor* src, cf::Cf
         typeA = other->mSize;
     }
 
-    row = (int)CBdat::getRowBase(g);
+    int row = (int)CBdat::getRowBase(g);
     rowEnd = row + (int)CBdat::getMaxRow(g);
     for (; row < rowEnd; row++) {
-        c0 = getBdatStringColumnValue(g, "camType", row).b;
+        u8 c0 = getBdatStringColumnValue(g, "camType", row).b;
         if (type_ != c0) continue;
-        c1 = getBdatStringColumnValue(g, "enemy_size", row).b;
+        u8 c1 = getBdatStringColumnValue(g, "enemy_size", row).b;
         if (CamEvtMatchTypeFlag((int)typeA, c1) == 0) continue;
-        c2 = getBdatStringColumnValue(g, "range", row).b;
+        u8 c2 = getBdatStringColumnValue(g, "range", row).b;
         if (CamEvtCheckCapability((int)typeB, state, c2) == 0) continue;
 
         u32 rem = (u32)ml::math::mtRand(100);
@@ -670,9 +661,9 @@ int CfCamEventManager::pickWeightedRow(int type_, cf::CfObjectActor* src, cf::Cf
             u8 digit = (u8)(i + 0x30);
             cfCamEventSdaFloat[4] = digit;
             sCfCamEventCamName1[8] = digit;
-            w = getBdatStringColumnValue(g, cfCamEventSdaFloat, row).b;
+            u8 w = getBdatStringColumnValue(g, cfCamEventSdaFloat, row).b;
             if (rem < w) {
-                w2 = getBdatStringColumnValue(g, sCfCamEventCamName1, row).b;
+                u8 w2 = getBdatStringColumnValue(g, sCfCamEventCamName1, row).b;
                 *outCol = w2;
                 *outRow = row;
                 return 1;
@@ -856,8 +847,7 @@ int CfCamEventManager::buildFollowState(int camType, cf::CfObject* srcArg, u32 r
     if (other == 0)
         return 0;
 
-    cf::CfObject* voice = src;
-    cf::CfObjectActor* voiceSrc = getObjectActor(voice);
+    cf::CfObjectActor* voiceSrc = getObjectActor(src);
     cf::CfObjectActor* otherArg = getObjectActor(other);
 
     BdatHeader* bdat = cf::CfBdat::spBtlCamDataListFileData;
@@ -868,9 +858,7 @@ int CfCamEventManager::buildFollowState(int camType, cf::CfObject* srcArg, u32 r
         return 0;
     }
 
-    // Fill the local cam table from the bdat row. Byte columns go into the
-    // halfword flags; angle columns are converted to floats (unsigned for
-    // f14/f18, signed for the four aim triplets).
+    // The parameters of the camera from its row in the table.
     tbl.mCamMove = getBdatStringColumnValue(bdat, "cammove", row).b;
     tbl.mCamAttr = getBdatStringColumnValue(bdat, "camATR", row).b;
     tbl.mColType = getBdatStringColumnValue(bdat, "coltype", row).b;
@@ -964,11 +952,10 @@ int CamEvtMapActionToCampaign(int action, int param) {
 // back to the follow camera when that fails.
 cf::CfCam* CfCamEventManager::createSlotCam(u32 first, cf::CfObject* second, int third, int fourth,
                                u32 fifth, CfCamDataTable* sixth, int seventh) {
-    CfCamEventManager* mgr = cfCamEventManagerPtr;
-    if (mgr == 0) return 0;
+    if (cfCamEventManagerPtr == 0) return 0;
 
-    cf::CfCam* cur = mgr->slots[mgr->mSlotIndex];
-    int idx = mgr->classId(first);
+    cf::CfCam* cur = cfCamEventManagerPtr->slots[cfCamEventManagerPtr->mSlotIndex];
+    int idx = cfCamEventManagerPtr->classId(first);
     s16 oldState = cfCamEventManagerPtr->getSlotIndex();
 
     // Keep the pose of the camera that ends.
@@ -1333,25 +1320,22 @@ void CfCamEventManager::stopTracks() {
 
 // Forward shake state to the shared handler if the global cam state is alive.
 int CfCamEventManager::forwardShake(FxParams* params, bool flag) {
-    CfCamEventManager* g = cfCamEventManagerPtr;
-    if (g == 0 || g->mFxList == 0) return 0;
-    return g->mFxList->alloc(params, flag);
+    if (cfCamEventManagerPtr == 0 || cfCamEventManagerPtr->mFxList == 0) return 0;
+    return cfCamEventManagerPtr->mFxList->alloc(params, flag);
 }
 
 void CfCamEventManager::lookupState(int val) {
-    CfCamEventManager* g = cfCamEventManagerPtr;
-    if (g == nullptr || g->mFxList == 0) {
+    if (cfCamEventManagerPtr == nullptr || cfCamEventManagerPtr->mFxList == 0) {
         return;
     }
-    g->mFxList->clearClampFlags(val);
+    cfCamEventManagerPtr->mFxList->clearClampFlags(val);
 }
 
 void CfCamEventManager::searchState(int val) {
-    CfCamEventManager* g = cfCamEventManagerPtr;
-    if (g == nullptr || g->mFxList == 0) {
+    if (cfCamEventManagerPtr == nullptr || cfCamEventManagerPtr->mFxList == 0) {
         return;
     }
-    g->mFxList->reset(val);
+    cfCamEventManagerPtr->mFxList->reset(val);
 }
 
 // Start the scripted camera of row `idx` of the gimmick camera table: up to six poses, each with its own

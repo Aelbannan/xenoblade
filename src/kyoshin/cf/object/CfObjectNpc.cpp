@@ -1,9 +1,4 @@
-// Decompiled TU for kyoshin/cf/object/CfObjectNpc
-// NPC object implementation.
-//
-// CfObjectNpc represents an NPC in the game world. It extends CfObjectMove
-// and adds NPC-specific fields and behavior: icon type (from BDAT icon_type),
-// relationship meet value (rlt_meet), and a timer for dialogue triggers.
+// An NPC.
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/object/CfObjectNpc.hpp"
@@ -11,10 +6,8 @@
 #include "monolib/scn/CScn.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/cf/code_800F42AC.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include <string.h>
-
-// Singleton manager import via its real owner header.
 #include "kyoshin/cf/CfGameManager.hpp"
 
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -26,10 +19,7 @@ namespace cf {
 
 class CfResReloadImpl;  // pointer type only; its ctor decl stays in the reserved header
 
-// 0x800BFD48
-// heapFlag selects which resource-impl child is allocated into +0xB0 (0x44
-// bytes of CfResPcImpl when spawning with full PC resources, 0x20 bytes of
-// CfResReloadImpl otherwise).
+// heapFlag: with all files of a character (CfResPcImpl) or only the model (CfResReloadImpl).
 CfObjectNpc::CfObjectNpc(int heapFlag) {
     if (heapFlag != 0) {
         mRes = new (CfRes::getAllocHandle()) cf::CfResPcImpl(this);
@@ -38,20 +28,17 @@ CfObjectNpc::CfObjectNpc(int heapFlag) {
     }
 
     f32 timerInit = 0.0f;
-    int zero = 0;
     s16 invalid = -1;
-    mTargetId = zero;
-    mIconType = (u8)zero;
+    mTargetId = 0;
+    mIconType = (u8)0;
     mRltMeet = invalid;
     mTimer = timerInit;
 }
 
-// 0x800BFE00
 CfObjectNpc::~CfObjectNpc() {
     this->release();
 }
 
-// 0x800BFE74
 int CfObjectNpc::initialize(CfObjectImpl* impl) {
     this->CfObjectModel::initialize(impl);
     mObjectFlags |= OBJ_VISIBLE;
@@ -62,9 +49,7 @@ int CfObjectNpc::initialize(CfObjectImpl* impl) {
     return 1;
 }
 
-// 0x800BFEE4
-// Per-frame NPC update: decides whether to show the NPC's dialogue bubble
-// and advances the trigger timer.
+// Decides whether the talk mark is shown.
 void CfObjectNpc::update() {
     this->savePrevObjState();
 
@@ -117,16 +102,11 @@ void CfObjectNpc::update() {
     this->CfObjectMove::update();
 }
 
-// 0x800C016C
-// Loads the NPC's display parameters from its BDAT row and pushes them into
-// the model through a series of virtual setters. Columns come from the shared
-// BDAT column-name table; numeric columns are converted with the classic
-// 0x4330 integer-to-double bias constant.
+// The values of the NPC from its row in the table.
 void CfObjectNpc::loadRow() {
     BdatHeader* fp = CBdat::getInstance()->getFP(mObjectName);
 
-    // Length-probe the name column: if it exceeds 0x1F chars, fall back to
-    // the fixed string baked into the column-name table at +0xC.
+    // A name that is too long is replaced.
     if (strlen(getBdatStringColumnValue(
             fp, "name", mDataIndex).str) > 0x1F) {
         static_cast<cf::CObjectParam*>(this)->setObjectName("OVER");
@@ -143,7 +123,6 @@ void CfObjectNpc::loadRow() {
         (f32)col11.b /
         *static_cast<cf::CfObject*>(this)->getRunSpeed());
 
-    // Fade column (+0x1C): halfword payload divided by the fade-scale factor.
     BdatValue col1c = getBdatStringColumnValue(
         fp, "scale", mDataIndex);
     static_cast<cf::CfObject*>(this)->setObjScale(
@@ -152,28 +131,21 @@ void CfObjectNpc::loadRow() {
     loadIconType();
 }
 
-// 0x800C0314
 void CfObjectNpc::loadIconType() {
     BdatHeader* fp = CBdat::getInstance()->getFP(mObjectName);
-    u16 row = mDataIndex;
-    mIconType = getBdatStringColumnValue(fp, "icon_type", row).b;
+    mIconType = getBdatStringColumnValue(fp, "icon_type", mDataIndex).b;
 }
 
-// 0x800C0368
 int CfObjectNpc::getRltMeet() {
     if (mRltMeet == -1) {
         BdatHeader* fp = CBdat::getInstance()->getFP(mObjectName);
-        u16 row = mDataIndex;
         // Read on the first call.
-        mRltMeet = getBdatStringColumnValue(fp, "rlt_meet", row).s;
+        mRltMeet = getBdatStringColumnValue(fp, "rlt_meet", mDataIndex).s;
     }
     return mRltMeet;
 }
 
-/**
- * Returns the NPC icon type byte.
- * This value comes from the icon_type BDAT column and is stored at offset 0x71C.
- */
+// icon_type of the BDAT row.
 int CfObjectNpc::getIconType() {
     return mIconType;
 }

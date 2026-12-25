@@ -6,7 +6,7 @@
 #include <types.h>
 #include <string.h>
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
@@ -17,9 +17,9 @@
 #include "monolib/util/fixed_ring.hpp"
 #include "monolib/util/reslist.hpp"
 
-#include "kyoshin/cf/CItemImpl.hpp"  // item-impl virtual interface (owner)
+#include "kyoshin/cf/CItemImpl.hpp"
 
-#include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
+#include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CUICfManager.hpp"
 class CScn;
 #include "monolib/util/MemManager.hpp"
@@ -27,7 +27,6 @@ class CScn;
 #include "monolib/core/CPadManager.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/cf/CfMapObjList.hpp"
-// CItemData::getImpl: canonical decl from CfGameManager.hpp.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CItemBlockApi.hpp"
@@ -69,7 +68,7 @@ namespace cf {
 
 class CfMapMineManager {
 public:
-    // Mine point payload (0x24 bytes). Lives inside each reslist node at +0x08.
+    // One place of ether crystals or items on the map.
     struct MinePoint {
         MinePoint() : mObj0(0), mObj4(0), mTimer14(0.0f), mId18(0), mPointId1C(0) {
             mFlagId = 0;

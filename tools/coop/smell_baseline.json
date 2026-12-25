@@ -1655,7 +1655,6 @@
    "ptr_to_int_cast": 1,
    "reinterpret_cast": 1
   },
-  "src/kyoshin/action/CActParamAnimForeign.hpp": {},
   "src/kyoshin/action/CActParamData.cpp": {
    "c_style_prim_ptr_cast": 8,
    "goto_count": 10,
@@ -1926,7 +1925,7 @@
   "src/kyoshin/cf/IFactoryEvent.hpp": {},
   "src/kyoshin/cf/IFlagEvent.hpp": {},
   "src/kyoshin/cf/IResInfo.cpp": {
-   "void_ptr": 27
+   "void_ptr": 26
   },
   "src/kyoshin/cf/IResInfo.hpp": {
    "void_ptr": 20

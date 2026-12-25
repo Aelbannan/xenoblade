@@ -14,12 +14,11 @@ cf::CfAward::~CfAward() {
 // Returns immediately if the initial parameter check fails.
 void awardNamedCount(int val) {
     int i;
-    int count;
 
     // Check if the input parameter is valid first
     if (isNamedId(val) == 0) return;
 
-    count = 0;
+    int count = 0;
     i = 0;
     while (i < 300) {
         if (isNamedId(i) != 0) {
@@ -102,10 +101,9 @@ void awardAffinity() {
     int allFlag = 1;
     int allFlag2 = 1;
     int i = 1;
-    int j;
 
     for (; i <= 7; i++) {
-        for (j = i + 1; j <= 7; j++) {
+        for (int j = i + 1; j <= 7; j++) {
             int result = cf::CfGameManager::getAffinity(i, j);
 
             if (result >= 1000) {
@@ -138,10 +136,8 @@ void awardAffinity() {
 // Write the voice id (0..9999) as four digits into the file name, around the separator
 // at index 2.
 s32 countNamedDefeated() {
-    int count;
-    int i;
-    count = 0;
-    i = 0;
+    int count = 0;
+    int i = 0;
     while (i < 300) {
         if (isNamedId(i) != 0) {
             if (getGameFlag(i + FLAG_NAMED) != 0) {
@@ -186,8 +182,7 @@ int isNamedId(int v) {
 
 // Returns 1 when all flags of the award are set.
 u32 chkAwardFlags98() {
-    bool b;
-    b = getGameFlag(FLAG_NPC_MEET + 6);
+    bool b = getGameFlag(FLAG_NPC_MEET + 6);
     if (!b) return 0;
     b = getGameFlag(FLAG_NPC_MEET + 12);
     if (!b) return 0;

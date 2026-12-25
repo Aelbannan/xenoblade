@@ -5,7 +5,7 @@
 #include "functions.hpp"
 
 #include "kyoshin/cf/CTaskEnvironment.hpp"
-#include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"  // env-controller list owner (flags word)
+#include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CVec4.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -94,7 +94,7 @@ void CTaskEnvironment::BuildLights() {
     mLgtBC = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mMapLights,
         ml::CCol4(1.0f, 1.0f, 1.0f, 1.0f), 1.0f);
 
-    // Sun colour/direction pair built from the sdata table scaled by 0.5.
+    // The sun, at half its colour.
     mLgtC0 = mScene->getVirtualLight()->createDir(&mScene->getVirtualLight()->mMapLights,
         sSunColor * 0.5f, &ml::CVec3(-3.0f, 5.0f, -3.0f), 1.0f);
     mLgtC4 = mScene->getVirtualLight()->createAmbient(&mScene->getVirtualLight()->mModelLights,
@@ -137,9 +137,8 @@ void CTaskEnvironment::Term() {
     }
 }
 
-// Day-cycle light update. Reads the world clock (or CfGameManager time when
-// available), advances the sun-angle/colour factors and blends the per-hour
-// light presets from the sdata table into the two CTimeLightGrp groups.
+// Moves the sun and the moon with the time of day and blends the colours of the lights, the sky and the fog between the
+// hours.
 void CTaskEnvironment::Move() {
     if (cf::CfGameManager::isManagerInitialized() != 0) {
         u16 hour, minute;
@@ -299,8 +298,6 @@ u32 CTaskEnvironment::getDayPart() {
     return ((minutes - 1050) <= 59) ? 1 : 2;
 }
 
-// Allocate from the work-thread heap, construct (skipped when allocation
-// fails) and register under 'parent'; the object is returned even when null.
 CTaskEnvironment* CTaskEnvironment::create(CProcess* parent, CProcess* arg) {
     CTaskEnvironment* obj = new (CWorkThreadSystem::getWorkMem()) CTaskEnvironment(arg);
     obj->Regist(parent, false);

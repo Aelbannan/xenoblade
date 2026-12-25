@@ -1,8 +1,6 @@
 #include "decomp.h"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "types.h"
-
-// ITM_equiplist column name "pc<owner>", rewritten by CfBdat::getPcPartsRes.
 char gBdatPcColumn[8] = "pc1";
 
 #include "monolib/util/FixStr.hpp"
@@ -80,9 +78,7 @@ void cf::CfBdat::loadBdatFileTable() {
     spEveBdatHandle = NULL;
 }
 
-// [.bss] 0x80573D18 (0x70): the 28 per-quest BDAT table pointers filled by
-// this TU (JP map: a CfBdat static, lbl_80577510__Q22cf6CfBdat). Kept under
-// its US label; CFloorMap.hpp and the quest/menu views declare it.
+// The tables of the quests. CFloorMap.hpp and the quest screens use them, too.
 BdatHeader* gQuestBdatTables[0x1C];
 
 // name-guess
@@ -164,8 +160,6 @@ void cf::CfBdat::loadMapBdatFileDataPointers(int mapId, int areaId) {
     spCurDropSprListFileData = CBdat::getFP(name.c_str());
 }
 
-// Typed .sbss
-// Zero-fill section: only size (0x98) and align (8) are compared.
 BdatHeader* cf::CfBdat::spBtlPcListFileData;
 BdatHeader* cf::CfBdat::spBtlEneListFileData;
 BdatHeader* cf::CfBdat::spFldNpcListFileData;
@@ -231,8 +225,6 @@ int gCurFldMapRow;
 int gCachedFldMapRow;
 float gFldMapRowTimer;
 cf::CfBdat* cf::CfBdat::spInstance;
-// The singleton the event BDAT read reports to. Built by the static
-// initializer: the inline ctor records it in spInstance (no registered dtor).
 cf::CfBdat cf::CfBdat::sInstance;
 
 // Drop the cached route table, then fetch name's file pointer.
@@ -307,7 +299,6 @@ void cf::CfBdat::getPosXYZ(Vec* out, int row) {
 // parts (no index) pack a fixed token; otherwise ITM_equiplist gives the
 // part-table row (column "pc<owner>") and the slot when none is given.
 u32 cf::CfBdat::getPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
-    BdatHeader* equip;
     u32 result = 0;
     if (slot != 0 && index <= 0 && slot < 6) {
         if (owner == 8) {
@@ -317,7 +308,7 @@ u32 cf::CfBdat::getPcPartsRes(u32 owner, s16 index, u32 slot, u32 flags) {
     }
     if (index != 0) {
         snprintf(gBdatPcColumn, sizeof(gBdatPcColumn), "pc%d", owner);
-        equip = ::cf::CfBdat::spItmEquipListFileData;
+        BdatHeader* equip = ::cf::CfBdat::spItmEquipListFileData;
         BdatValue vrow = getBdatStringColumnValue(equip, gBdatPcColumn, index);
         int row = vrow.b;
         BdatValue vparts = getBdatStringColumnValue(equip, "parts", index);
@@ -401,8 +392,8 @@ u16 cf::CfBdat::getMountValue(int row, int which) {
     return result;
 }
 
-// Name column of an item-family table row. Every caller inlines it, so mwld
-// dead-strips the out-of-line copy; its "name" literal stays in the pool.
+// Name column of an item-family table row. Dead-stripped from retail, only inlined; its "name" literal stays in the
+// pool.
 const char* bdatNameColumn(BdatHeader* table, int row) {
     return getBdatStringColumnValue(table, "name", row).str;
 }
@@ -487,9 +478,8 @@ const char* cf::CfBdat::getBdatStringEntry(u16 index) {
     return sBdatExwpTags[index];
 }
 
-// Queues the async read of the event BDAT; OnFileEvent registers the loaded
-// table as entry 3. Nothing in the shipped link calls it, so mwld dead-strips
-// the body and only its path literal remains in the pool.
+// Reads the tables of an event. Dead-stripped from retail, nothing calls it: its path stays in the pool. OnFileEvent
+// still handles the file.
 void cf::CfBdat::requestEventBdat() {
     spEveBdatHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
         "common/jp/bdat_eve.bin", &sInstance, 0, 0);

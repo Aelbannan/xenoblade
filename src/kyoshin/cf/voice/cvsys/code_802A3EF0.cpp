@@ -5,7 +5,6 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-#include "kyoshin/action/CActParamAnimForeign.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"          // gmScene
@@ -17,9 +16,6 @@
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
-
-// Actor handles are cf::CActorParam: idle check = isDead
-// (+0x2BC), target record = getSelectedMove (+0x2A4).
 
 namespace cf { class CfObjectMove; class CfObjectPc; }
 
@@ -48,8 +44,7 @@ static inline bool isRowOneMode(cf::CfObjectActor* actor) {
 }
 
 static inline cf::CfObjectMove* actorVoice(cf::CfObjectActor* actor) {
-    cf::CfObjectMove* voice = actor;
-    return voice;
+    return actor;
 }
 
 cf::CVS_THREAD* FindThreadVoiceNode(cf::CfObjectActor* actor) {
@@ -197,10 +192,9 @@ int SelectBattleVoice(cf::CfObjectActor* actor) {
     case 1:
         if (sub == 7) {
             // One-shot latch on the voice manager: reading it clears it.
-            cf::CCharVoiceMan* man = spCharVoiceMan;
             bool latched;
-            if (man->mFieldFlag) {
-                man->mFieldFlag = 0;
+            if (spCharVoiceMan->mFieldFlag) {
+                spCharVoiceMan->mFieldFlag = 0;
                 latched = true;
             } else {
                 latched = false;

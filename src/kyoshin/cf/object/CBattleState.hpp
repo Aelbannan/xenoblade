@@ -73,10 +73,6 @@ namespace cf {
     // Size 0x15D4.
     class CBattleState {
     public:
-        // Slots 0x8/0xC/0x10/0x48/0x4C are overridden by CActorParam (which
-        // re-declares them in its own vtable tail) and again by CfObjectActor;
-        // 0x10 shares its name with CObjectParam's +0x40 slot so the one
-        // CfObjectActor override serves both bases.
         virtual CfObjectActor* getOwner();  //0x8 (base: null; actors return the container)
         virtual const CfObjectActor* getOwner() const;  //0xC
         virtual const char* getObjectName();  //0x10 (owner name pointer)
@@ -124,8 +120,7 @@ namespace cf {
         u16 mAntiState;
         u16 mResiState;
         CBattleStateEntryList mStatus;     // +0x08..+0x1527
-        // name-guess: ends the status whose id mHeldStatusId holds, if any (inlined in
-        // CfObjectImplPc::onBattleChange).
+        // name-guess: ends the status whose id mHeldStatusId holds, if any.
         void clearHeldStatus() {
             if (mHeldStatusId != 0) {
                 clearStatusId(mHeldStatusId);
@@ -145,7 +140,6 @@ bool isBattleStatusKind0(int value);
 bool isBattleEventKind3(int value);
 int isArtsUsable(u32 id, u32 flag);
 
-// Inline, as they are emitted with the vtable in the first file that has it (CfObjectEne).
 inline cf::CBattleStateGem* cf::CBattleState::getGemRecord(unsigned long index) {
     return &this->mGems.entries[index];
 }

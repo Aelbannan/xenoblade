@@ -396,8 +396,7 @@ int cf::CChainState::isUsable(cf::CfObjectActor* obj) {
         if (obj->isStatusActive(0xf1) != 0) return 0;
         if (obj->hasActorStatus(0xb) != 0) return 0;
         f32 a = obj->getTp();
-        f32 b = obj->getMaxTp();
-        if (b <= a) return 0;
+        if (obj->getMaxTp() <= a) return 0;
     }
     return 1;
 }

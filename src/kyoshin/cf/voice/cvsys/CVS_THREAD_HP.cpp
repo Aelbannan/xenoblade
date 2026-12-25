@@ -69,9 +69,7 @@ void CVS_THREAD_HP::advancePlay() {
 
     cf::CfObjectActor* handle = this->mVoiceHandle;
     if (handle != NULL && handle->isDead() == 0) {
-        // Bias a non-null handle to its embedded CCharVoice (+0x3E9C).
-        cf::CfObjectMove* biased = this->mVoiceHandle;
-        if (tryRequestVoice(biased, this->mVoiceId) == 0) {
+        if (tryRequestVoice(this->mVoiceHandle, this->mVoiceId) == 0) {
             this->PlayThreadVoice();
         }
     }
@@ -93,29 +91,21 @@ void CVS_THREAD_HP::playChange() {
         this->PlayThreadVoice();
         return;
     }
-    // Bias the handle to its embedded CCharVoice (voice lives at +0x3E9C).
-    cf::CfObjectMove* biased = handle;
-    if (tryRequestVoice(biased, ml::math::mtRand(2) + 0x51F) == 0) {
+    if (tryRequestVoice(handle, ml::math::mtRand(2) + 0x51F) == 0) {
         this->PlayThreadVoice();
     }
 }
 
-// Completion handler: if no active voice, invoke the playback-start virtual
-// (CVS_THREAD::PlayThreadVoice, vtable slot 1).
 void CVS_THREAD_HP::notifyComplete() {
     if (isThreadVoiceActive() == 0) {
         this->PlayThreadVoice();
     }
 }
 
-// Detach a voice: run the base detach, then clear the slot if its owner's
-// embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
 void CVS_THREAD_HP::DetachThreadVoice(cf::CfObjectMove* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
-    cf::CfObjectActor* handle = mVoiceHandle;
-    cf::CfObjectMove* embedded = handle;
-    if (embedded == voice) {
+    if (mVoiceHandle == voice) {
         mVoiceHandle = NULL;
     }
 }
@@ -134,8 +124,7 @@ cf::CVS_THREAD* playPlayerHpVoice(cf::CfObjectActor* handle) {
     if (handle == NULL) {
         return NULL;
     }
-    cf::CfObjectMove* biased = handle;
-    if (biased != cf::CfGameManager::getPlayer(0)) {
+    if (handle != cf::CfGameManager::getPlayer(0)) {
         return NULL;
     }
     if (handle->isDead() != 0) {
@@ -144,8 +133,7 @@ cf::CVS_THREAD* playPlayerHpVoice(cf::CfObjectActor* handle) {
     if (cf::CCharVoiceMan::dispatchById(0x136, 1) == NULL) {
         return NULL;
     }
-    cf::CfObjectMove* handleBiased = handle;
-    RequestVoicePlayback(handleBiased, ml::math::mtRand(2) + 0xED9, 0x136);
+    RequestVoicePlayback(handle, ml::math::mtRand(2) + 0xED9, 0x136);
     return NULL;
 }
 
@@ -163,8 +151,6 @@ cf::CVS_THREAD* playHpVoice(cf::CfObjectActor* handle) {
         return NULL;
     }
 
-    // Bias the handle to its embedded CCharVoice (voice lives at +0x3E9C).
-    cf::CfObjectMove* biased = handle;
-    RequestVoicePlayback(biased, ml::math::mtRand(3) + 0xC81, 0x41);
+    RequestVoicePlayback(handle, ml::math::mtRand(3) + 0xC81, 0x41);
     return NULL;
 }

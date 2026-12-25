@@ -134,26 +134,23 @@ void CActParamData::init(CActParamAnim* owner, CActParamAnim* callbackAnim,
 // Frames of the blend into the current action: its own, unless the action before it gave frames for the way
 // out, either for every next action or for the one that was to follow it.
 float CActParamData::getBlendFrames(int isOverlay) {
-    CActParamData* paramData = this;
-    float frames = isOverlay != 0 ? paramData->mOverlay.mBlendFrames : paramData->mMain.mBlendFrames;
-    bool isForced = isOverlay != 0 ? paramData->mOverlay.mPrevForceBlendOut != 0 : paramData->mMain.mPrevForceBlendOut != 0;
-    if (isForced) {
-        frames = isOverlay != 0 ? paramData->mOverlay.mPrevBlendOutFrames : paramData->mMain.mPrevBlendOutFrames;
-    } else if ((isOverlay != 0 ? paramData->mOverlay.mPrevNextAnimName : paramData->mMain.mPrevNextAnimName) != 0 &&
-               (isOverlay != 0 ? paramData->mOverlay.mRec : paramData->mMain.mRec) != 0) {
-        const CActParamRec* rec = isOverlay != 0 ? paramData->mOverlay.mRec : paramData->mMain.mRec;
-        char* name = isOverlay != 0 ? paramData->mOverlay.mPrevNextAnimName : paramData->mMain.mPrevNextAnimName;
+    float frames = isOverlay != 0 ? mOverlay.mBlendFrames : mMain.mBlendFrames;
+    if (isOverlay != 0 ? mOverlay.mPrevForceBlendOut != 0 : mMain.mPrevForceBlendOut != 0) {
+        frames = isOverlay != 0 ? mOverlay.mPrevBlendOutFrames : mMain.mPrevBlendOutFrames;
+    } else if ((isOverlay != 0 ? mOverlay.mPrevNextAnimName : mMain.mPrevNextAnimName) != 0 &&
+               (isOverlay != 0 ? mOverlay.mRec : mMain.mRec) != 0) {
+        const CActParamRec* rec = isOverlay != 0 ? mOverlay.mRec : mMain.mRec;
+        char* name = isOverlay != 0 ? mOverlay.mPrevNextAnimName : mMain.mPrevNextAnimName;
         if (strcmp(name, rec->mAnimName) == 0 &&
-            (isOverlay != 0 ? paramData->mOverlay.mPrevBlendOutFrames : paramData->mMain.mPrevBlendOutFrames) >= 0.0f) {
-            frames = isOverlay != 0 ? paramData->mOverlay.mPrevBlendOutFrames : paramData->mMain.mPrevBlendOutFrames;
+            (isOverlay != 0 ? mOverlay.mPrevBlendOutFrames : mMain.mPrevBlendOutFrames) >= 0.0f) {
+            frames = isOverlay != 0 ? mOverlay.mPrevBlendOutFrames : mMain.mPrevBlendOutFrames;
         }
     }
     return frames;
 }
 
 bool CActParamData::isEffectScaleFixed(u8 effectType) {
-    int count = mFixedEffectCount;
-    for (int i = 0; i < count; i++) {
+    for (int i = 0; i < mFixedEffectCount; i++) {
         if (effectType == mFixedEffectTypes[i]) {
             return true;
         }
@@ -164,9 +161,7 @@ bool CActParamData::isEffectScaleFixed(u8 effectType) {
 // Takes the frames that the animations of both tracks have reached.
 void CActParamData::advanceFrames(float mainFrame, float overlayFrame) {
     // References keep the store program-order (retail scheduling).
-    float& prevMain = this->mMain.mPrevFrame;
-    float& curMain = this->mMain.mFrame;
-    prevMain = curMain;
+    this->mMain.mPrevFrame = this->mMain.mFrame;
     this->mMain.mFrame = mainFrame;
     u32 countMain = this->mMain.mUpdates + 1;
     CActParamAnim* ownerMain = this->mOwner;
@@ -174,7 +169,7 @@ void CActParamData::advanceFrames(float mainFrame, float overlayFrame) {
     float speedMain = ownerMain->mPlaySpeed;
     this->mMain.mElapsed = this->mMain.mElapsed + speedMain;
     if (this->mCallbackAnim->hasReachedEnd(0)) {
-        this->mMain.mEndUpdates = this->mMain.mEndUpdates + 1;
+        this->mMain.mEndUpdates++;
     }
     u8 loopedMain;
     if (this->mMain.mFlags.test(ACT_FLAG_REPORT_LOOP)) {
@@ -189,13 +184,11 @@ void CActParamData::advanceFrames(float mainFrame, float overlayFrame) {
         this->mMain.mPrevFrame = this->mMain.mFrame - 1.0f;
     }
     if (this->mMain.mFrame == this->mMain.mPrevFrame) {
-        this->mMain.mStillFrames = this->mMain.mStillFrames + 1;
+        this->mMain.mStillFrames++;
     } else {
         this->mMain.mStillFrames = 0;
     }
-    float& prevOverlay = this->mOverlay.mPrevFrame;
-    float& curOverlay = this->mOverlay.mFrame;
-    prevOverlay = curOverlay;
+    this->mOverlay.mPrevFrame = this->mOverlay.mFrame;
     this->mOverlay.mFrame = overlayFrame;
     u32 countOverlay = this->mOverlay.mUpdates + 1;
     CActParamAnim* ownerOverlay = this->mOwner;
@@ -673,16 +666,15 @@ void IActParamEvent::triggerCamShake(CActParamAnim*, CfMoveCd460Arg*) {}
 
 // Tells the receiver which action was started on a track, and after which one.
 void CActParamData::notifyTransition(u32 isOverlay) {
-    CActParamData* paramData = this;
-    CActParamTrack* track = isOverlay != 0 ? &paramData->mOverlay : &paramData->mMain;
+    CActParamTrack* track = isOverlay != 0 ? &mOverlay : &mMain;
     if ((track->mFlags.mFlags & ACT_FLAG_NO_TRANSITION) != 0) {
         return;
     }
     if (isOverlay != 0) {
         // The overlay has started the action when it has no number of its own.
         if (track->mActionId == 0) {
-            track->mActionId = paramData->mMain.mActionId;
-            paramData->mMain.mActionId = paramData->mMain.mPrevActionId;
+            track->mActionId = mMain.mActionId;
+            mMain.mActionId = mMain.mPrevActionId;
         } else {
             track->mPrevActionId = track->mActionId;
             track->mActionId = 0;
@@ -695,19 +687,19 @@ void CActParamData::notifyTransition(u32 isOverlay) {
         }
     } else {
         // Coming from an action that ended on the overlay.
-        if (paramData->mOverlay.mLastActionId != 0) {
-            track->mPrevActionId = paramData->mOverlay.mLastActionId;
-            paramData->mOverlay.mLastActionId = 0;
+        if (mOverlay.mLastActionId != 0) {
+            track->mPrevActionId = mOverlay.mLastActionId;
+            mOverlay.mLastActionId = 0;
         }
     }
     if (track->mRec == 0) {
         return;
     }
-    if (paramData->mEvent == 0) {
+    if (mEvent == 0) {
         return;
     }
-    u32 tick = paramData->mOwner->getAnimTick();
-    paramData->mEvent->driveTransition(paramData->mOwner, track->mActionId, track->mRec, track->mPrevActionId, tick);
+    u32 tick = mOwner->getAnimTick();
+    mEvent->driveTransition(mOwner, track->mActionId, track->mRec, track->mPrevActionId, tick);
 }
 
 inline CActParamRec* CActParamRec::next() {
@@ -768,8 +760,7 @@ void CActParamData::unregisterActions(CScnItemAnim* anim, ActParamStream* stream
             rec->mAnimIndex = -1;
             u32 actionId = rec->mActionId;
             if (actionId != 0) {
-                CActParamRec* current = this->mActions[actionId];
-                if (current == rec) {
+                if (this->mActions[actionId] == rec) {
                     this->mActions[actionId] = 0;
                 }
             }
@@ -906,11 +897,10 @@ void CActParamData::addStream(CScnItemAnim* anim, ActParamStream* stream) {
 // Takes a stream out of the list and enters the actions of the others again.
 // Returns 1 when the current action was one of its actions.
 int CActParamData::removeStream(CScnItemAnim* anim) {
-    int i;
     ActParamStream* cur = mFirstStream;
     ActParamStream* headNext = cur->mNext;
     ActParamStream* stream = NULL;
-    for (i = 0; i < mStreamCount; i++) {
+    for (int i = 0; i < mStreamCount; i++) {
         if (mStreamAnims[i] == anim) {
             stream = mStreams[i];
             break;
@@ -973,19 +963,17 @@ int CActParamData::removeStream(CScnItemAnim* anim) {
 }
 
 float CActParamData::getSwimDepth() {
-    ActParamWaterRec* rec = mWater;
-    if (rec == NULL) {
+    if (mWater == NULL) {
         return -1.0f;
     }
-    return rec->mSwimDepth;
+    return mWater->mSwimDepth;
 }
 
 float CActParamData::getSwimHeight() {
-    ActParamWaterRec* rec = mWater;
-    if (rec == NULL) {
+    if (mWater == NULL) {
         return -1.0f;
     }
-    return rec->mSwimHeight;
+    return mWater->mSwimHeight;
 }
 
 // Ends the action on the overlay but keeps its number for notifyTransition.

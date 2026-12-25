@@ -20,7 +20,7 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
@@ -90,8 +90,7 @@ void CSuddenCommu::driveFrame() {
 }
 
 unsigned long CSuddenCommu::isStateActive() {
-    unsigned long v = mState;
-    return !!v;
+    return !!mState;
 }
 
 // Whether an encouragement may start: none is running and neither the battle nor the voices are busy.
@@ -221,14 +220,13 @@ void CSuddenCommu::tallyParty() {
 void CSuddenCommu::resolvePhaseState() {
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(mInitiator));
     if (player != 0) {
-        s16 state = mType;
-        if (state == 4) {
+        if (mType == 4) {
             initResetState();
             // Probe the actor's current voice action; a hit kicks vf314.
             if (player->hasActorStatus(0x803)) {
                 player->initTension();
             }
-        } else if (state == 0) {
+        } else if (mType == 0) {
             mState = 0xB;
             if (player->hasActorStatus(0x803)) {
                 if (player->getTensionLevel() == 1) {
@@ -414,7 +412,6 @@ void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, 
     mType = type;
     mVoiceType = type;
     int thresh;  // int: the value of the table is not narrowed again
-    // (no rlwinm re-mask after the += below).
     if (type == 0) {
         thresh = sType0Thresholds[player->getTensionLevel()];
     }
@@ -451,10 +448,9 @@ void CSuddenCommu::tryStart(int playerIdx, int type, cf::CfObjectActor* player, 
             mPartnerCount = mPartnerCount + 1;
         }
     }
-    s16 queued = mPartnerCount;
-    if (queued == 0 || found == 0) return;
+    if (mPartnerCount == 0 || found == 0) return;
     // Two partners answer in random order.
-    if (queued == 2 && ml::math::mtRand(2) != 0) {
+    if (mPartnerCount == 2 && ml::math::mtRand(2) != 0) {
         s16 t = mPartner1;
         mPartner1 = mPartner2;
         mPartner2 = t;
@@ -472,14 +468,13 @@ void CSuddenCommu::idleNop() {}
 // retire the old voice id and pick the next one, attach a voice-cue object to
 // player 0, then arm the commu via playCue.
 void CSuddenCommu::enterBattle() {
-    cf::CfObjectEff* cue;
     markCommuVoices();
     cf::CBattleManager::getInstance()->applyTimeScale(0.2f, 0x13);
     cf::CCharVoiceMan::playNodeById(mVoiceId);
     mVoiceId = cf::CCharVoiceMan::allocCommuVoiceId();
     cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player != 0) {
-        cue = CTaskGameEff::bindIndexedEffect(0xC0, static_cast<cf::CfObjectMove*>(player));
+        cf::CfObjectEff* cue = (cf::CfObjectEff*)CTaskGameEff::bindIndexedEffect(0xC0, static_cast<cf::CfObjectMove*>(player));
         mCue = cue;
         if (cue != 0) {
             cue->setActSpeed(5.0f);
@@ -487,10 +482,8 @@ void CSuddenCommu::enterBattle() {
             cf::CfSoundMan::playActorSound(0, 0x8e, 0, 0, 1.0f);
         }
     }
-    // In steps: retail stores mCueTimer between the change and the store of the flags.
-    u32 flags = mFlags | 0x10;
     mCueTimer = 0.0f;
-    mFlags = flags;
+    mFlags |= 0x10;
     playCue(mInitiator, 0);
     if (mType != 4)
         mState = 2;
@@ -596,13 +589,10 @@ void CSuddenCommu::initResetState() {
 // Update of one frame before the state is run: resets when an actor gets a bad status or the scene changes, counts the
 // cue down, opens the window for the button and reads it. Returns 1 when the state must not run any more.
 int CSuddenCommu::tickActive() {
-    int camRun;
-    int ended;
-    cf::CfObjectActor* player;
     if (mState != 0) {
-        player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
-        camRun = 0;
-        ended = 0;
+        cf::CfObjectActor* player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
+        int camRun = 0;
+        int ended = 0;
         if (player != 0) {
             camRun = 1;
             if (mType == 4) {

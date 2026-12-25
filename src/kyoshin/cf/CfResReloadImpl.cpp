@@ -5,23 +5,19 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
-#include "kyoshin/cf/object/CfObjectMove.hpp"  // startAct (owner decl)
+#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"  // getScale on the owning actor
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
-#include "kyoshin/cf/CActParamAnimGame.hpp"  // parent+0xC4 anim target flags
-#include "kyoshin/cfsys/CfObjectImpl.hpp"  // parent+0x38 driver impl  // parent+0xC4 anim target flags
+#include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
-// Canonical formatToken declaration comes from IResInfo.hpp (ml::FixStr).
-// The work buffer is the same 0x40-byte lexical token buffer.
-//
-//
 
 #include "monolib/math/Random.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "monolib/math/FloatUtils.hpp"
 
 #include <string.h>
 
@@ -46,12 +42,10 @@ int cf::CfResReloadImpl::isReady() const {
 // in memory.
 int cf::CfResReloadImpl::isModelLoaded() const {
     // One local for both tests; mObject is read again after the call.
-    cf::CfObjectMove* p = mObject;
-    if ((p->mKindFlags & cf::CfObject::KIND_ENE) && mLoadDelay > 0.0f &&
-        mState == 1 && (p->mLoadFlags & cf::CfObject::LOAD_MODEL)) {
+    if ((mObject->mKindFlags & cf::CfObject::KIND_ENE) && mLoadDelay > 0.0f &&
+        mState == 1 && (mObject->mLoadFlags & cf::CfObject::LOAD_MODEL)) {
         ResInfoEntry* e = CfRes::tryGetEneNpcEntry((s16)mEntryIndex);
-        cf::CfObjectMove* q = mObject;
-        if (e->mResId == q->mResToken) {
+        if (e->mResId == mObject->mResToken) {
             if (e->mInfo->isInUse(e) != 0) {
                 return 1;
             }
@@ -72,11 +66,10 @@ int cf::CfResReloadImpl::getSizeUnits() {
             mSizeUnits = (u8)((h + 0xBCFFFu) / 774144u);
         }
     }
-    u8 f = mSizeUnits;
-    if (f == 0) {
+    if (mSizeUnits == 0) {
         return 1;
     }
-    return f;
+    return mSizeUnits;
 }
 
 u32 cf::CfResReloadImpl::getResId(int index) {
@@ -87,12 +80,11 @@ u32 cf::CfResReloadImpl::getResId(int index) {
 }
 
 inline int cf::CfResReloadImpl::resolveReloadAttrId() const {
-    s16 v = mEntryIndex;
     int r = -1;
-    if (v < 0) {
+    if (mEntryIndex < 0) {
         return -1;
     } else {
-        ResInfoEntry* e = CfRes::tryGetEneNpcEntry(v);
+        ResInfoEntry* e = CfRes::tryGetEneNpcEntry(mEntryIndex);
         if (e->mFlags & 0x800) {
             r = e->mSubtype + 5;
         }
@@ -295,7 +287,7 @@ void cf::CfResReloadImpl::advanceReload() {
         cf::CfObjectEff::detachFromAll(mObject);
         return;
     }
-    if ((f6c & cf::CfObject::LOAD_UNLOAD) != 0) {  // redundant re-test, kept for byte-identity (cr1)
+    if ((f6c & cf::CfObject::LOAD_UNLOAD) != 0) {  // tested above already, the original has it twice
         release();
         return;
     }
@@ -304,8 +296,7 @@ void cf::CfResReloadImpl::advanceReload() {
             ok = 0;
         }
     }
-    cf::CfObjectMove* parent = mObject;
-    u32 f64 = parent->mKindFlags;
+    u32 f64 = mObject->mKindFlags;
     if (!(f64 & 0x10000)) {
         if (gmGameFlags & 0x09800000) {
             return;
@@ -369,9 +360,8 @@ mObject->setTransparency(1.0f);
     }
     mObject->setupModel();
     mHoldTime = 0;
-    cf::CfObjectMove* pv = mObject;
     mReloadDelay = 0;
-    if (!(pv->mKindFlags & 0x08000000)) {
+    if (!(mObject->mKindFlags & 0x08000000)) {
         mHoldTime = 1;
     }
     if (gmGameFlags & 0x40000) {
@@ -393,11 +383,10 @@ mObject->setTransparency(1.0f);
         mObject->mModel->setEyeState(0);
     }
     if (mObject->mKindFlags & cf::CfObject::KIND_ENE) {
-        cf::CfObjectMove* p = mObject;
-        cf::CfObjectEne* ene = static_cast<cf::CfObjectEne*>(p);
+        cf::CfObjectEne* ene = static_cast<cf::CfObjectEne*>(mObject);
         if (ene->mSpawnFlags & 0x6) {
             // mModel is not tested for null.
-            p->mModel->setHideWhenCulled(0);
+            mObject->mModel->setHideWhenCulled(0);
             mObject->fadeIn(2.0f);
         }
     }
@@ -432,14 +421,14 @@ void cf::CfResReloadImpl::tickReloadState() {
                 // A const function: the flags are read again for the change.
                 if (!obj->testSpawnFlags(0x6)) {
                     obj->mSpawnFlags &= 0xFFFE;    // Set flag bit 0 unless the +0xC4 sub-object (+0x0C bit 1) or the object's
-                    // own +0x3374 bit 15 suppresses it.
+                    // Not while flag 0x8000 of the character is set.
                     if (!(mObject->mTarget[0] != 0 &&
                           (mObject->mTarget[0]->mFlags.test(0x2)))) {
                         if (!(obj->mActorFlags & 0x10000)) {
                             obj->mSpawnFlags |= 0x1;
                         }
                     }
-                    // The +0xC4 sub-object's +0x4EC bit 1 clears the bit again.
+                    // Not in the water either.
                     if (mObject->mTarget[0] != 0 && (mObject->mTarget[0]->mMoveFlags & 0x2)) {
                         obj->mSpawnFlags &= 0xFFFE;
                     }
@@ -498,9 +487,8 @@ void cf::CfResReloadImpl::release() {
 // Invalidate the table entry first, so that the archive is read again (used
 // when the voice language changes).
 void cf::CfResReloadImpl::forceReload() {
-    s16 v = mEntryIndex;
-    if (v >= 0) {
-        CfRes::tryReregisterSlot(v, mObject->mResToken);
+    if (mEntryIndex >= 0) {
+        CfRes::tryReregisterSlot(mEntryIndex, mObject->mResToken);
     }
     release();
 }
@@ -514,9 +502,8 @@ void cf::CfResReloadImpl::resetReloadIfFlagged() {
 
 // Run the handler of the current state.
 void cf::CfResReloadImpl::update() {
-    u16 idx = mState;
-    if (idx < 4) {
-        (this->*sCfResReloadImplStepTable[idx])();
+    if (mState < 4) {
+        (this->*sCfResReloadImplStepTable[mState])();
     }
 }
 

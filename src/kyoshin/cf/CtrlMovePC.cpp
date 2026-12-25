@@ -61,10 +61,8 @@ inline void cf::CtrlMovePC::releaseTask() {
     }
 }
 
-// name-guess: once per tick, look for ground half a unit ahead of our object
-// (flag 0x800: none, 0x1000: the ground found carries attribute 0x20000).
-// Inline: updateWalk and updateApproach hold the same expansion, with the
-// probe point below every other temporary of the caller.
+// name-guess: once per tick, look for ground half a unit ahead of our object (flag 0x800: none, 0x1000: the ground
+// found carries attribute 0x20000).
 inline void cf::CtrlMovePC::probeGroundAhead(const ml::CVec3& dir) {
     if (!(mFlags50 & 0x400u)) {
         mFlags50 |= 0x400u;
@@ -81,7 +79,7 @@ inline void cf::CtrlMovePC::probeGroundAhead(const ml::CVec3& dir) {
     }
 }
 
-// CtrlMovePC::CtrlMovePC - constructor
+// Constructor
 CtrlMovePC::CtrlMovePC(CtrlPc* owner, CfObjectMove* obj) : CtrlMoveBase(owner) {
 
     mStateFunc = 0;
@@ -171,7 +169,7 @@ void cf::CtrlMovePC::condFullReset(int flag) {
 
 // resetAndSetPos - reset (gated on flag bit) then set position (0x1B0)
 void cf::CtrlMovePC::resetAndSetPos(const ml::CVec3* pos) {
-    if (mFlags4C & 0x00800000u) {        // rlwinm. bit 8
+    if (mFlags4C & 0x00800000u) {
         this->resetState();
         mFlags4C = 0x80000000u;
         mFlags50 = 0;
@@ -214,12 +212,11 @@ int cf::CtrlMovePC::updateTop() {
     // Detect which party slot holds this character, and the last other slot in use.
     cf::CtrlObjectParamSlots* party = CtrlObjectParamWork::getSlots();
     int i;
-    int id;
     u16 charId = mObject->mDataIndex;
     int mine = 0;
     int other = 0;
     for (i = 1; i < 3; i++) {
-        id = party->ids.arr1[i];
+        int id = party->ids.arr1[i];
         if (id == 0) {
             break;
         }
@@ -245,9 +242,8 @@ int cf::CtrlMovePC::updateTop() {
         // --- direction and distance to the leader ---
         mVec84.sub(mPos, *mObject->getPosVector());
         mDistFC = mVec84.length();
-        f32 dist = mDistFC;
-        if (dist) {
-            mVec78 = mVec84 / dist;
+        if (mDistFC) {
+            mVec78 = mVec84 / mDistFC;
         } else {
             mVec78.set(0.0f, 0.0f, 1.0f);
         }
@@ -511,9 +507,9 @@ int cf::CtrlMovePC::updateTop() {
     return 0;
 }
 
-// Checks for a character that is stuck, inlined into updateApproach and stripped. Evidence: the member pointers of
-// tickCounterWrap, flagTransitionReset and updateReposition stand in .data between those of updateTop and
-// enterApproach.
+// Checks for a character that is stuck. Dead-stripped from retail, only inlined into updateApproach. Evidence: the
+// member pointers of tickCounterWrap, flagTransitionReset and updateReposition stand in .data between those of
+// updateTop and enterApproach.
 bool cf::CtrlMovePC::checkSlowStall() {
     if (mArr124[0] >= 10) {
         if (!(mFlags4C & 0x40000u) && !(mFlags50 & 0x100u)) {
@@ -913,10 +909,9 @@ int cf::CtrlMovePC::updateWalk() {
 // walk-update state.
 // ============================================================================
 int cf::CtrlMovePC::enterApproach() {
-    u32 f50 = mFlags50;
     mArr124[7] = 0;
     mFlags4C &= ~0x10000u;
-    if (f50 & 2u) {
+    if (mFlags50 & 2u) {
         // Paired movement: delegate to the reposition state handler.
         mStateFunc = &cf::CtrlMovePC::steerToGoal;
         mArr124[15] = 0;
@@ -1143,8 +1138,7 @@ int cf::CtrlMovePC::updateApproach() {
                 mArr124[12] = 0;
             }
 
-            u32 f50 = mFlags50;
-            if ((f50 & 0x1000u) && !(f50 & 0x8000u)
+            if ((mFlags50 & 0x1000u) && !(mFlags50 & 0x8000u)
                 && !(mObject->getMainAnimTarget()->mMoveFlags.test(0x100u))
                 && (mPlayer->getMainAnimTarget()->mMoveFlags.test(0x100u))) {
                 mCtrl->setMoveRate(0.0f);
@@ -1190,10 +1184,9 @@ int cf::CtrlMovePC::updateApproach() {
 
 // facingSinCosUpdate - facing sin/cos update or ptmf transition (0xC4)
 int cf::CtrlMovePC::facingSinCosUpdate() {
-    if (mFlags4C & 0x00040000u) {        // rlwinm. bit 13
+    if (mFlags4C & 0x00040000u) {
         mVec90.y = 0.0f;      // 0x94 = 0.0
-        cf::CfObjectActor* w = mObject;
-        f32 s = w->getRotY();                 // vtable 0x5b4
+        f32 s = mObject->getRotY();
         mVec90.x = ml::math::sin(s);
         f32 c = mObject->getRotY();
         mVec90.z = ml::math::cos(c);
@@ -1487,10 +1480,9 @@ int cf::CtrlMovePC::updateReposition() {
 
     if (mFlags50 & 1) {
         // Follow mode: aim at a spot offset around the leader.
-        u32 f4C = mFlags4C;
         ml::CVec3 target = mPos;
         f32 angle;
-        if (!(f4C & 0x20000)) {
+        if (!(mFlags4C & 0x20000)) {
             mFlags4C |= 0x20000;
             if (mShort120 == 1) {
                 angle = ml::quarterpi;
@@ -1552,8 +1544,7 @@ int cf::CtrlMovePC::updateReposition() {
         }
     } else {
         // Normal mode: query the party-spot builder for a candidate.
-        u32 f4C = mFlags4C;
-        if (!(f4C & 0x20000)) {
+        if (!(mFlags4C & 0x20000)) {
             mFlags4C |= 0x20000;
             cf::CfSpawnPose p1(ml::CVec3(mPos), mFloat100, 6, mShort120, 2.0f, 0.0f);
             mArr124[9] = 0;
@@ -1773,12 +1764,11 @@ int cf::CtrlMovePC::tickCounterWrap() {
 
 // flagTransitionReset - flag-driven state transition + counter reset (0xB0)
 int cf::CtrlMovePC::flagTransitionReset() {
-    u32 f = mFlags4C;
-    if ((f & 0x00200000u) == 0) {      // rlwinm. bit 10
+    if ((mFlags4C & 0x00200000u) == 0) {
         mStateFunc = &cf::CtrlMovePC::enterApproach;
     } else {
         if (mDistFC >= 36.0f && mArr124[17] <= 0) {
-            mFlags4C = (f & 0xFFFFFEFFu) | 0x8u;
+            mFlags4C = (mFlags4C & 0xFFFFFEFFu) | 0x8u;
             mStateFunc = &cf::CtrlMovePC::updateReposition;
             mArr124[7] = 0;      // 0x132
         }
@@ -1787,7 +1777,7 @@ int cf::CtrlMovePC::flagTransitionReset() {
     mArr124[2] = 0;              // 0x128
     g |= 0x01000000u;                  // oris 0x100
     mArr124[1] = 0;              // 0x126
-    g &= 0xE1FFFFFFu;                  // rlwinm 0,7,2
+    g &= 0xE1FFFFFFu;
     mArr124[3] = 0;              // 0x12a
     mFlags4C = g;
     mCtrl->setMoveRate(0.0f);
@@ -1799,11 +1789,10 @@ int cf::CtrlMovePC::counterFacingUpdate() {
     s16 old = mArr124[15];               // 0x142
     mArr124[15] = (s16)(old + 1);
     if (old < 30) {
-        cf::CfObjectActor* w = mObject;
-        cf::CActParamAnimGame* sub = w->getMainAnimTarget();
+        cf::CActParamAnimGame* sub = mObject->getMainAnimTarget();
         u16 flag = sub->mClimbFlags;
-        if ((flag & 1u) == 0) {                // clrlwi. bit 31
-            f32 a = w->getRotY();             // vtable 0x5b4
+        if ((flag & 1u) == 0) {
+            f32 a = mObject->getRotY();
             mVec90.x = ml::math::sin(a);
             f32 b = mObject->getRotY();
             mVec90.z = ml::math::cos(b);

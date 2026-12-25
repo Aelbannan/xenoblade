@@ -17,15 +17,11 @@ class CBattleManager;
 class CActorParam;
 }
 
-// Build the CtrlAct base, construct the +0x84 enemy
-// move controller (owned by this controller), then cache the battle actor
-// resolved from the parent object.
 cf::CtrlEnemy::CtrlEnemy(CfObjectMove* parent) : CtrlAct(parent), mMove(this) {
     mEnemy = getObjectActor(parent);
 }
 
 cf::CtrlEnemy::~CtrlEnemy() {
-    // Release the +0x84 move controller's pooled move node.
     mMove.releaseMoveNode();
 }
 
@@ -54,8 +50,6 @@ void cf::CtrlEnemy::decideAction() {
         return;
     }
 
-    // Attack-gauge reset when the actor's flag word shows it; then drive the
-    // embedded move sub-object by battle-cmd state.
     if (static_cast<cf::CfObjectEne*>(this->mEnemy)->mSpawnFlags & 0x6) {
         this->mMoveRate = 0.0f;
     }

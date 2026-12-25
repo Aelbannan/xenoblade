@@ -63,7 +63,6 @@ namespace cf {
             : mIdData(0), mMpfData(0), mLodData(0), mLgtEnvData(0), mIdItem(0),
               mMapId(0), mEnvLgtCtrl(0), mHasLod(0), mPlaySpeed(1.0f) {}
 
-        // The first virtual that is not inline, so CfObjectMap.cpp emits the vtable.
         virtual ~CfObjectMap();
 
         // CfObject / CfObjectModel slot overrides (base slot names).

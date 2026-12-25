@@ -6,17 +6,16 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"  // cf::CfObjectEff definition
-#include "kyoshin/cf/CfResReloadImpl.hpp"  // getWeather (owner)
+#include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/cf/CfMapMineManager.hpp" // extern "C" isLiveObject/800B9404/8003B1EC/8003B41C
+#include "kyoshin/cf/CfMapMineManager.hpp"
 #include "monolib/device/CDeviceSC.hpp"   // CDeviceSC::getLanguage
 #include <string.h>
 
 const float gMapEffectDefaultStepInterval = 10.0f;
 // name-guess: written by setStepInterval; setStepIntervals passes it on in place of a positive first value.
 float gMapEffectStepInterval = 10.0f;
-// name-guess: sdata pointer initialised to "signal1"; byte 6 is rewritten with
-// '0'+i to form the per-frame BDAT column name signal1..signal8.
+// name-guess: the last character is replaced by 1 to 8.
 char* gMapEffectColumnName = "signal1";
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
@@ -40,12 +39,11 @@ CfMapEffectManager::CfMapEffectManager()
 
 CfMapEffectManager::~CfMapEffectManager() {
     resetSlots();
-    CfObjectEff* obj = mSceneEffect;
     mSceneTimeOfDay = -1;
     mSceneHour = -1;
     mSceneMinute = -1;
-    if (obj != 0) {
-        if (isLiveObject(obj) != 0) {
+    if (mSceneEffect != 0) {
+        if (isLiveObject(mSceneEffect) != 0) {
             mSceneEffect->mListener = 0;
             gmRemoveObject(mSceneEffect);
             mSceneEffect = 0;
@@ -56,19 +54,17 @@ CfMapEffectManager::~CfMapEffectManager() {
 }
 
 void CfMapEffectManager::release() {
-    CfMapEffectManager* pSelf = this;
     resetSlots();
-    CfObjectEff* obj = pSelf->mSceneEffect;
-    pSelf->mSceneTimeOfDay = -1;
-    pSelf->mSceneHour = -1;
-    pSelf->mSceneMinute = -1;
-    if (obj != 0) {
-        if (isLiveObject(obj) != 0) {
-            pSelf->mSceneEffect->mListener = 0;
-            gmRemoveObject(pSelf->mSceneEffect);
-            pSelf->mSceneEffect = 0;
+    mSceneTimeOfDay = -1;
+    mSceneHour = -1;
+    mSceneMinute = -1;
+    if (mSceneEffect != 0) {
+        if (isLiveObject(mSceneEffect) != 0) {
+            mSceneEffect->mListener = 0;
+            gmRemoveObject(mSceneEffect);
+            mSceneEffect = 0;
         }
-        pSelf->mSceneEffect = 0;
+        mSceneEffect = 0;
     }
 }
 
@@ -155,12 +151,11 @@ void CfMapEffectManager::updateSceneEffect() {
             }
         }
         if (type != 0 && cf::CfGameManager::isInBattle() == 0) {
-            CfObjectEff* obj = mSceneEffect;
             mSceneTimeOfDay = -1;
             mSceneHour = -1;
             mSceneMinute = -1;
-            if (obj != 0) {
-                if (isLiveObject(obj) != 0) {
+            if (mSceneEffect != 0) {
+                if (isLiveObject(mSceneEffect) != 0) {
                     mSceneEffect->mListener = 0;
                     gmRemoveObject(mSceneEffect);
                     mSceneEffect = 0;
@@ -350,7 +345,6 @@ void CfMapEffectManager::updateRow(int index, BdatHeader* bdat) {
 }
 
 void CfMapEffectManager::updateRows() {
-    CfMapEffectManager* pSelf = this;
     BdatHeader* bdat = ::cf::CfBdat::spCurMapEffListFileData;
     u32 v = cf::CfGameManager::getTimeOfDay();
     u16 a = (u16)cf::CfGameManager::getClockHour();
@@ -360,12 +354,12 @@ void CfMapEffectManager::updateRows() {
     int i = (int)CBdat::getRowBase(bdat);
     end = i + (int)CBdat::getMaxRow(bdat);
     for (; i < end; i++) {
-        pSelf->updateRow(i, bdat);
+        updateRow(i, bdat);
     }
-    pSelf->mTimeOfDay = v;
-    pSelf->mHour = a;
-    pSelf->mMinute = b;
-    pSelf->mWeather = weather;
+    mTimeOfDay = v;
+    mHour = a;
+    mMinute = b;
+    mWeather = weather;
 }
 
 int CfMapEffectManager::isPlayTime(int b, int c, int d) {
@@ -399,9 +393,8 @@ int CfMapEffectManager::isPlayTime(int b, int c, int d) {
 }
 
 void CfMapEffectManager::setMono(int flag) {
-    CfMapEffectManager* pSelf = this;
     for (int i = 0; i < 0x24; i++) {
-        CfObjectEff* obj = pSelf->mEffects[i];
+        CfObjectEff* obj = mEffects[i];
         if (obj != 0) {
             obj->setMono(flag);
         }
@@ -419,8 +412,7 @@ void CfMapEffectManager::setVisible(int arg) {
     sInstance->mVisible = arg;
 }
 
-// Release a registered effect object (or the scene handle at 0x134) by
-// pointer identity.
+// Forgets an effect that ends.
 void CfMapEffectManager::releaseEffect(CfObjectEff* target) {
     if (target == mSceneEffect) {
         mSceneEffect->mListener = 0;

@@ -2,10 +2,7 @@
 
 #include "monolib/util/flagword.hpp"
 
-// Thin owner-DATA header for kyoshin/cf/CfGameManager.cpp. The definitions
-// of these .sdata globals live in CfGameManager.cpp; TUs whose include
-// closure carries divergent provisional copies of the same label include
-// this instead of re-declaring it locally.
+// The global variables of kyoshin/cf/CfGameManager.cpp, for files that can not include CfGameManager.hpp.
 
 class CScn;
 namespace ml {
@@ -26,7 +23,6 @@ inline bool gmTestGameFlags(u32 mask) {
     return gmGameFlags.test(mask);
 }
 
-// CfGameManager mode-flag word (.sbss; sda21 access).
 extern ml::CFlags<u32> gmPauseFlags;
 
 inline int gmTestPauseFlags(u32 mask) {
@@ -47,7 +43,6 @@ extern CProcess* gmResManager;
 extern CProcess* gmTaskMain;
 extern CProcess* gmPadTask;
 
-// Frame counter ticked by runFrame (.sbss).
 extern u32 gmFrameCounter;
 
 // Arts-point table applied when a party member joins (.data).

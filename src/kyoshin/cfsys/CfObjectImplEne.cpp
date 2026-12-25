@@ -48,9 +48,8 @@ cf::CCharEffect* cf::CfObjectImplEne::getCharEffect() { return &mEffect; }
 // Releases the effect token at +0x36C (if set) and clears it, then forwards
 // to CfObjectImplMove::resetFull.
 void cf::CfObjectImplEne::resetFull() {
-    CSchedule* v = mArrowEffect;
-    if (v != 0) {
-        v->Retire();
+    if (mArrowEffect != 0) {
+        mArrowEffect->Retire();
         mArrowEffect = 0;
     }
     CfObjectImplMove::resetFull();
@@ -77,16 +76,13 @@ void cf::CfObjectImplEne::updateState() {
         if (battleObj->hasActorStatus(0x803) == 0) actorOk = 1;
     }
     if (actorOk != 0) {
-        cf::CfObjectActor* battleObj = mActor;
-        if (battleObj->isDead() == 0) stateOk = 1;
+        if (mActor->isDead() == 0) stateOk = 1;
     }
     if (stateOk != 0) {
-        cf::CfObjectActor* battleObj = mActor;
-        if (battleObj->getTargetId() == 0) subOk = 1;
+        if (mActor->getTargetId() == 0) subOk = 1;
     }
     if (subOk != 0) {
-        cf::CfObjectActor* battleObj = mActor;
-        if (!(battleObj->mActorFlags & 0x08000000)) syncOk = true;
+        if (!(mActor->mActorFlags & 0x08000000)) syncOk = true;
     }
 
     syncEffectState(syncOk);
@@ -97,8 +93,7 @@ void cf::CfObjectImplEne::updateState() {
         }
     }
     if (mDriver->mTarget[0] != 0) {
-        cf::CfObjectActor* battleObj = mActor;
-        mDriver->mTarget[0]->mSwimDepthOverride = battleObj->getChestHeight();
+        mDriver->mTarget[0]->mSwimDepthOverride = mActor->getChestHeight();
     }
     getCharEffect()->update();
     mVoice.updatePosition();

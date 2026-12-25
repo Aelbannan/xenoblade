@@ -1,9 +1,5 @@
 #pragma once
-// Shared views for the cf::CtrlPc family: the helpers and data views its pad
-// handlers use. The player actor at CtrlAct+0x5C is the real cf::CfObjectPc
-// (called through cf::CfObjectActor). Kept apart from CtrlPc.hpp so
-// CtrlAct.hpp can use them before cf::CtrlPc is defined (CtrlPc derives from
-// CtrlAct).
+// What the pad functions of cf::CtrlPc use. Apart from CtrlPc.hpp, so that CtrlAct.hpp can include it.
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/menu/CMenuArtsSelectApi.hpp"
 #include <types.h>
@@ -23,6 +19,4 @@ class CtrlPad;
 } // namespace cf
 
 namespace cf { class CAttackParam; }
-
-// Helper views used by the pad-handler functions in this TU.
 

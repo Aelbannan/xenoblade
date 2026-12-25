@@ -108,8 +108,7 @@ void CVS_THREAD_BATTLE_END::playVoice() {
             else voiceId = BattleEndVoiceIds[ml::math::mtRand(7)];
         }
         cf::CfObjectActor* sl = this->slots[this->activeIndex];
-        cf::CfObjectMove* vp = sl;
-        if (tryRequestVoice(vp, voiceId) == 0) {
+        if (tryRequestVoice(sl, voiceId) == 0) {
             this->PlayThreadVoice();
         }
     } else {
@@ -117,8 +116,7 @@ void CVS_THREAD_BATTLE_END::playVoice() {
         if (this->activeVoice != 0) voiceId = BattleEndForcedVoiceIdsB[ml::math::mtRand(2)];
         else voiceId = BattleEndAltVoiceIds[ml::math::mtRand(4)];
         cf::CfObjectActor* sl = this->slots[this->activeIndex];
-        cf::CfObjectMove* vp = sl;
-        if (tryRequestVoice(vp, voiceId) == 0) {
+        if (tryRequestVoice(sl, voiceId) == 0) {
             this->PlayThreadVoice();
         }
     }
@@ -145,8 +143,6 @@ void CVS_THREAD_BATTLE_END::advanceSlot() {
     if (this->activeIndex != this->startIndex) {
         mState = static_cast<State>(&CVS_THREAD_BATTLE_END::playVoice);
     } else {
-        // Advance/process virtual (vtable offset 8 = PlayThreadVoice), not the
-        // size-getter blank1 (offset 0x10).
         this->PlayThreadVoice();
     }
 }

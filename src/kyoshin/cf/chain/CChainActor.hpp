@@ -8,15 +8,12 @@
 namespace cf {
     class CfObjectActor;
 
-    // One who takes part in a chain attack. Size 0x74, the vtable pointer is at 0x70. CChainActorPc and CChainActorEne
-    // derive from it and add a CChainEffect. attach is the first virtual that is not inline, so CChain.cpp emits the
-    // vtable.
+    // One who takes part in a chain attack. CChainActorPc and CChainActorEne derive from it and add a CChainEffect.
     class CChainActor {
     public:
         CfObjectActor* mObj;     // 0x0 battle object
         CChainTemp mChainTemp;   // 0x4
         u16 mFlags;              // 0x6C 1 in a chain, 2 held in place. name-guess
-        // 0x70: vtable
 
         CChainActor() {
             mFlags = 0;

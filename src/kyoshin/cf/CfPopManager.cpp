@@ -92,9 +92,8 @@ inline void cf::CfPopManager::resetPoint(u32 row) {
 }
 
 void cf::CfPopManager::tryResetPoint(u32 row) {
-    cf::CfPopManager* mgr = spPopManager;
-    if (mgr == 0) return;
-    mgr->resetPoint(row);
+    if (spPopManager == 0) return;
+    spPopManager->resetPoint(row);
 }
 
 static inline cf::CfObjectActor* PcActorOf(u32 id) {
@@ -954,12 +953,11 @@ s32 cf::CfPopManager::spawnChildren(u32 row, u16 link) {
 
 // name-guess: expanded into its only caller, no symbol survives.
 inline void cf::CfPopManager::releaseEmptyParties() {
-    CfPopPoint* point;
     u16 row;
     for (int i = 0; i < 16; i++) {
         if ((mParties[i].mFlags & CfPartyInfo::FLAG_USED) && mParties[i].mMemberCount == 0) {
             row = mParties[i].mPointRow;
-            point = spPopManager->findPoint(row);
+            CfPopPoint* point = spPopManager->findPoint(row);
             if (point != 0 && point->mPartySerial != 0) {
                 point->mPartySerial = 0;
             }
@@ -1380,7 +1378,6 @@ static inline bool isDropBoxSpawned(u32 id) {
 
 // Puts down the box of a beaten enemy: its kind is drawn from the enemy list row, unless sPopForcedBox sets it.
 void cf::CfPopManager::spawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 isParty, f32 angle) {
-    f32 ang = angle;
     if (isDropBoxSpawned(id)) return;
     if ((gmGameFlags & 0x04000000) != 0) return;
     s32 kind;
@@ -1393,11 +1390,11 @@ void cf::CfPopManager::spawnItemDrop(u32 id, u32 row, ml::CVec3* pos, u32 isPart
     sPopDropActive = 0;
     if (kind == 0) return;
     removeOldestTbox();
-    cf::CfObjectTbox* box = gmCreateTbox(kind, row, pos, ang);
+    cf::CfObjectTbox* box = gmCreateTbox(kind, row, pos, angle);
     ml::CVec3 boxPos = *pos;
     boxPos.y += 0.1f;
     box->setPos(&boxPos);
-    box->setRotY(ang);
+    box->setRotY(angle);
     box->setObjScale(1.5f);
     box->mDropperId = id;
     addTboxInfo(box);
@@ -1565,8 +1562,7 @@ void cf::CfPartyInfo::updateLeader() {
         if (member != 0) {
             u16 row = member->getDataIndex();
             BdatValue named = getBdatStringColumnValue(bdat, "named", (s32)row);
-            u8 kind = named.b;
-            if (kind == 2) {
+            if (named.b == 2) {
                 mDropRow = row;
                 mFlags |= FLAG_NAMED_DROP;
                 break;

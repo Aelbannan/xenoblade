@@ -133,22 +133,14 @@ void CVS_THREAD_VISION_TELL::notifyComplete() {
     }
 }
 
-// Detach a voice: run the base detach, then clear any slot whose owner's
-// embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
 void CVS_THREAD_VISION_TELL::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
-    // Slot 0x20: load handle, bias if non-null, compare with voicePtr
-    cf::CfObjectActor* handle = this->slot1;
-    cf::CfObjectMove* biased = handle;
-    if (biased == voicePtr) {
+    if (slot1 == voicePtr) {
         this->slot1 = NULL;
     }
 
-    // Slot 0x24: same pattern
-    handle = this->slot2;
-    biased = handle;
-    if (biased == voicePtr) {
+    if (slot2 == voicePtr) {
         this->slot2 = NULL;
     }
 }

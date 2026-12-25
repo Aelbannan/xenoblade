@@ -65,8 +65,6 @@ static int (*sSlotCheckFuncs[44])(cf::CCharEffect*) = {
 
 namespace cf {
 
-// Clears the latch flags and the fixed words, then zeroes both 0xB0-byte
-// effect-slot arrays (the vptr store comes first, from the compiler).
 CCharEffect::CCharEffect() {
     mFlags = 0;
     mManager = NULL;
@@ -516,7 +514,7 @@ int CharEffIsTime4(cf::CCharEffect* effect) {
     return cf::CfGameManager::getTimeOfDay() == 4;
 }
 
-// Tests status 0x802 of the battle actor's current state (1 without one).
+// Whether the character is in the status 0x802; 1 when it is not an actor.
 int CharEffGetBattleActorId(cf::CCharEffect* effect) {
     cf::CfObjectActor* battleObj = effect->mBattleObj;
     if (battleObj != NULL) {
@@ -525,7 +523,7 @@ int CharEffGetBattleActorId(cf::CCharEffect* effect) {
     return 1;
 }
 
-// Tests status 0x803 of the battle actor's current state (0 without one).
+// Whether the character is in the status 0x803; 0 when it is not an actor.
 int CharEffGetActorId803(cf::CCharEffect* effect) {
     cf::CfObjectActor* battleObj = effect->mBattleObj;
     if (battleObj != NULL) {

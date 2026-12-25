@@ -239,16 +239,16 @@ int setTrust(VMThread* pThread) {
 // setItemMulti(item, item, item, item, flag): "item received" window. All arguments may
 // be omitted.
 int setItemMulti(VMThread* pThread) {
-    int v1, v2, v3, v4, b;
+    int b;
     int idx = 1;
 
-    v1 = getOptInt(pThread, idx, 0);
+    int v1 = getOptInt(pThread, idx, 0);
 
-    v2 = getOptInt(pThread, idx, 0);
+    int v2 = getOptInt(pThread, idx, 0);
 
-    v3 = getOptInt(pThread, idx, 0);
+    int v3 = getOptInt(pThread, idx, 0);
 
-    v4 = getOptInt(pThread, idx, 0);
+    int v4 = getOptInt(pThread, idx, 0);
 
     if (vmArgOmitChk(pThread, idx)) {
         b = 0;

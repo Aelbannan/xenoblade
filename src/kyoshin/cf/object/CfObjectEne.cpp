@@ -5,13 +5,12 @@
 #include <cstring>
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-// dispatchItemLoad / testActorStatus: single unified decls on the owner header.
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/CfResReloadImpl.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 
-#include "kyoshin/code_801F3BE0.hpp"  // getGimmickGlobal, GimBind/UnbindEnemyActor (owner)
+#include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
@@ -51,8 +50,6 @@ CfObjectEne::~CfObjectEne() {
 } // namespace cf
 
 
-// Slot 0x58 (initialise). Runs the CfObjectModel step, enables
-// the point, raises three actor flags and seeds the +0x44A8 collision region.
 int cf::CfObjectEne::initialize(CfObjectImpl* impl) {
     CfObjectModel::initialize(impl);
     setVisible(1);
@@ -67,19 +64,10 @@ int cf::CfObjectEne::initialize(CfObjectImpl* impl) {
     return 1;
 }
 
-// Level-table column names; loadRow patches the digit at
-// [3] of both with the enemy's level-set letter before the lookups.
+// Columns of the level table: loadRow writes the digit at [3] of both.
 
-// CfObjectEne::updateEnemyBattleState. Probes
-// the +0x4 sub-object's actor id (vtable +0x30 first word) against
-// testActorStatus masks 0x803/0xE; on the clean path runs the +0x8 CBattleState
-// subobject slot +0x14 when isBattleStatusActive(&+0x8, 0x35) is clear, else runs
-// applyDamageFloor and slot +0x20. Then accumulates `scene time * sub8C` into
-// updateTick, and when the game-manager bit 0x100 is set applies the
-// +0x3F34 target's bit-0x80000000 flag + subobject slots +0x80/+0x64, else
-// runs the CfObjectMove subobject's update (+0x60).
+// Outside a battle the enemy is in the status 0x35, in one the ground can hurt it. During a vision it stands still.
 void cf::CfObjectEne::update() {
-    // CActorState::mObjectState = the CfObjectMove state sub-object (this+0x3E9C).
     if (hasActorStatus(0x803) == 0 &&
         hasActorStatus(0xE) == 0) {
         if (isStatusActive(0x35) == 0) {
@@ -127,11 +115,9 @@ void cf::CfObjectEne::loadRow() {
     u32 flags = this->mActorFlags | getBdatStringColumnValue(bdat, "flag", this->mDataIndex).w;
     this->mActorFlags = flags;
     if (!(flags & 0x800)) {
-        int moveSpeed;
-        int runSpeed;
-        moveSpeed = getBdatStringColumnValue(bdat, "move_speed", this->mDataIndex).b;
+        int moveSpeed = getBdatStringColumnValue(bdat, "move_speed", this->mDataIndex).b;
         setWalkSpeed(moveSpeed);
-        runSpeed = getBdatStringColumnValue(bdat, "run_speed", this->mDataIndex).b;
+        int runSpeed = getBdatStringColumnValue(bdat, "run_speed", this->mDataIndex).b;
         setRunSpeed(runSpeed);
         setMoveSpeedRate(1.0f);
         if (moveSpeed == 0 || runSpeed == 0) this->mActorFlags |= 0x1000;
@@ -149,7 +135,6 @@ void cf::CfObjectEne::loadRow() {
     this->mFaintGuard |= getBdatStringColumnValue(bdat, "faint_grd", this->mDataIndex).b;
     this->mDownGuard |= getBdatStringColumnValue(bdat, "down_grd", this->mDataIndex).b;
     this->mElemTolDir |= getBdatStringColumnValue(bdat, "elem_tol_dir", this->mDataIndex).h;
-    // +0x8 CBattleState: slots +0x7C/+0x84.
     addAntiState(getBdatStringColumnValue(bdat, "anti_state", this->mDataIndex).h);
     addResiState(getBdatStringColumnValue(bdat, "resi_state", this->mDataIndex).h);
     if (getBdatStringColumnValue(bdat, "front_angle", this->mDataIndex).b != 0) {
@@ -172,8 +157,7 @@ void cf::CfObjectEne::loadRow() {
     g->counter = getBdatStringColumnValue(bdat, "cnt_atk", this->mDataIndex).b;
     g->elemPhx = getBdatStringColumnValue(bdat, "elem_phx", this->mDataIndex).b;
     g->elemEth = getBdatStringColumnValue(bdat, "elem_eth", this->mDataIndex).b;
-    // three redundant column reads follow; the first feeds the +0x73 byte from
-    // the raw return (clrlwi 28), the next two are dead with constant stores
+    // The three reads below are in the original; their results are not used.
     g->elemTol.mEntries[3].mBits = (u8)(getBdatStringColumnValue(bdat, "elem_tol", this->mDataIndex).w & 0xF);
     getBdatStringColumnValue(bdat, "elem_tol", this->mDataIndex);
     g->elemTol.mEntries[0].mBits = 0;
@@ -240,14 +224,14 @@ void cf::CfObjectEne::loadRow() {
         if (kind == 3) this->mSpikeElem = this->mSpikeElem + 10;
         if (!(this->mActorFlags & 0x40000)) {
             cf::CBattleStateEntry spike;
-            std::memset(&spike, 0, 0x34);
+            std::memset(&spike, 0, sizeof(spike));
             spike.mGiverId = this->mObjectId;
             spike.mSourceKey = 0;
-            spike.mId = (u16)this->mSpikeElem;
+            spike.mId = mSpikeElem;
             spike.mValue = this->mSpikeDmg;
-            spike.mValue2 = (u16)this->mSpikeRange;
-            spike.mValue3 = (u16)this->mSpikeState;
-            spike.mMaxValue = (u16)this->mSpikeStateVal;
+            spike.mValue2 = mSpikeRange;
+            spike.mValue3 = mSpikeState;
+            spike.mMaxValue = mSpikeStateVal;
             spike.mTimeLeft = 0.0f;
             spike.mSource = 0x2000;
             spike.mFlags = 1;
@@ -256,14 +240,14 @@ void cf::CfObjectEne::loadRow() {
     }
     int limit = getBdatStringColumnValue(bdat, "limit", this->mDataIndex).b;
     if (limit != 0) {
-        cf::CBattleStateEntry entry;
-        std::memset(&entry, 0, 0x34);
-        entry.mGiverId = this->mObjectId;
-        entry.mSourceKey = 0;
-        entry.mId = 0xC3;
-        entry.mValue = limit;
-        entry.mTimeLeft = 0.0f;
-        enterStatusEntry(&entry);
+        cf::CBattleStateEntry timeLimit;
+        std::memset(&timeLimit, 0, sizeof(timeLimit));
+        timeLimit.mGiverId = this->mObjectId;
+        timeLimit.mSourceKey = 0;
+        timeLimit.mId = 0xC3;
+        timeLimit.mValue = limit;
+        timeLimit.mTimeLeft = 0.0f;
+        enterStatusEntry(&timeLimit);
     }
     this->mDropVlb = getBdatStringColumnValue(bdat, "drop_vlb", this->mDataIndex).h;
     this->setCurrentStats(this->getTableStats());
@@ -317,12 +301,7 @@ void cf::CActorParam::setCurrentStats(const cf::CActorStats* src) {
 
 
 
-// CfObjectEne::initEnemyBdatParams. Resets
-// the bdat manager, reads the enemy bdat column value (getFP on the
-// +0x3F14 name, row id at +0x3F28), multiplies it by the vtable +0xF0
-// result and the 0x806669B0 scale, feeds the vtable +0xD4 slot, runs the
-// primary vtable +0x288 slot six times and resets the +0x3380 CAIAction
-// subobject (aiResetTables / aiInstallArts).
+// Values of the enemy from its table: height of the chest and the AI.
 void cf::CfObjectEne::initEnemyBdatParams() {
     BdatValue col = getBdatStringColumnValue(CBdat::getInstance()->getFP(this->mObjectName),
                                      "chest_height",
@@ -386,8 +365,7 @@ void cf::CfObjectEne::loadArtsSet() {
         arts->mDmgType = getBdatStringColumnValue(bdat2, "dmg_type", slot).b;
         arts->mDmgTime = getBdatStringColumnValue(bdat2, "dmg_time", slot).b;
         arts->mHate = 0;
-        // simple attack classes (field_0x3C in {0,1}) without the 0x44 flag are
-        // initialized through the record vtable and skipped
+        // Plain attacks are not used by the AI.
         if ((arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_1 || arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_2) && arts->mDmgTime == 0) {
             arts->clearArtsRecord();
             continue;
@@ -498,8 +476,7 @@ void cf::CfObjectEne::applyDamageFloor() {
     if (cf::CBattleManager::getInstance()->mChain.isBattleType() != 0) return;
     if (cf::CBattleManager::getInstance()->mSuddenCommu.isStateActive() != 0) return;
     cf::CBattleManager* bm3 = cf::CBattleManager::getInstance();
-    s16 idx = bm3->mChainState.mState;
-    if (idx != 0) return;
+    if (bm3->mChainState.mState != 0) return;
     s32 key = mTarget[0]->mDamageFloorAttr;
     int channel = gmMapId * 100 + gmAreaId;
     CBdat::getInstance();

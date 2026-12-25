@@ -2,7 +2,6 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "monolib/scn/ScnColi.hpp"
-#include "kyoshin/action/CActParamAnimForeign.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
 #include <nw4r/math/math_arithmetic.h>
 #include <nw4r/math/math_triangular.h>
@@ -12,7 +11,7 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "monolib/math/FloatUtils.hpp"
-#include "kyoshin/cf/object/CfObject.hpp"  // real owner of the +0x4C/+0xAC/+0xC4 link slots
+#include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -24,9 +23,6 @@ static f32 sStepContactRadius = 1.08f;  // name-guess: step-contact radius (prob
 static f32 sRefineHitNormScale = 0.92f; // name-guess: normal-refine scale (probeClimbOnAbove)
 static f32 sWallPairRadius = 1.08f;     // name-guess: wall-pair landing radius (probeClimbWall)
 
-// Target constructor: the +0xE0 virtual initAnimState
-// (cf::CActParamAnimGame::initAnimState, the override) runs before the link
-// argument is parked at +0x4E8.
 cf::CActParamAnimGame::CActParamAnimGame(CfObjectMove* link) {
     initAnimState();
     mObj = link;
@@ -381,8 +377,7 @@ void cf::CActParamAnimGame::updateSwim() {
             }
         }
         {
-            f32 t = this->mWaterY - (delta.y + pos.y) - 2.0f;
-            if (t > 0.0f) {
+            if (this->mWaterY - (delta.y + pos.y) - 2.0f > 0.0f) {
                 this->mMoveScale = 0.0f;
                 this->mMoveFlags.set(0x40000000);
             }
@@ -392,9 +387,7 @@ void cf::CActParamAnimGame::updateSwim() {
         len = nw4r::math::FSqrt(sp2);
         this->mMoveLength = len;
         if (getScnHandle()->hasTriTree() != 0) {
-            // Paused: probe the +0xE8 hook (moveOnGround) with the
-            // position/delta pair; land only when the vertical speed is
-            // positive or the hook reports failure.
+            // Paused: only the landing is looked after.
             int ret = this->moveOnGround(&pos, &delta);
             if (!(this->mVelocity.y <= 0.0f) || ret == 0) {
                 this->setOnGround(0);
@@ -779,7 +772,7 @@ void cf::CActParamAnimGame::stepAnimFrame() {
     }
 }
 
-// Typed view for startIfBattleStart: keeps the +0x8 link as a typed pointer.
+// The controller asks for the battle stance; not while a party member
 
 // The controller asks for the battle stance; not while a party member swims.
 bool cf::CActParamAnimGame::startIfBattleStart(u32 type) {
@@ -840,7 +833,7 @@ bool cf::CActParamAnimGame::startClimbOn(u32 type, u32 state) {
     } else if (state == 1) {
         if (probeClimbOnAbove()) {
             mClimbFlags = (mClimbFlags | 8) & 0xFEFF;
-            if (this->mInput->isMoveAngleAbsolute() == 0 && (this)->isSpeedBelow() == 0) {
+            if (this->mInput->isMoveAngleAbsolute() == 0 && isSpeedBelow() == 0) {
                 mClimbFlags.set(0x200);
             }
             startAnimDual(type);
@@ -853,7 +846,7 @@ bool cf::CActParamAnimGame::startClimbOn(u32 type, u32 state) {
 // Starts a climbing step: up (0), down (1) or sideways (2, 3).
 bool cf::CActParamAnimGame::startClimbMove(u32 type, u32 state) {
     if (mClimbFlags.test(0x1C0)) return false;
-    if (this->isSpeedAbove() != 0 || (this)->isSpeedInRange() != 0) {
+    if (this->isSpeedAbove() != 0 || isSpeedInRange() != 0) {
         if (state == 0) {
             if (mClimbDir == 1 && isClimbUpAllowed()) {
                 mClimbFlags.set(0x40);
@@ -930,8 +923,7 @@ bool cf::CActParamAnimGame::startIfFalling(u32 type) {
 
 // A party member has 20% of its HP or less.
 bool cf::CActParamAnimGame::startIfHpLow(u32 type) {
-    CScnItemModel* obj = mModel;
-    if (obj == 0 || obj->mParent != gmScene) return false;
+    if (mModel == 0 || mModel->mParent != gmScene) return false;
 
     bool found = false;
     for (reslist<cf::CfObject*>::iterator it = cf::CfGameManager::getPcList()->begin();

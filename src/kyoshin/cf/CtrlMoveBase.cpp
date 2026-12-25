@@ -65,8 +65,7 @@ inline bool CtrlMoveBase::walkToward(const ml::CVec3* goal, int mode) {
 CtrlMoveBase::CtrlMoveBase(CtrlBase* dataPtr) {
     // The order of the loads follows the order of these statements.
     f32 param2;
-    f32 param1;
-    param1 = 4.0f;
+    f32 param1 = 4.0f;
     mWalker = 0;
     param2 = 0.1f;
     mCtrl = dataPtr;
@@ -300,16 +299,14 @@ void CtrlMoveBase::lerpVelocity(ml::CVec3* dir) {
 
 // Clears the walk node's state bits; bits 0-1 and 7 stay.
 void CtrlMoveBase::clearNodeFlags() {
-    CWalkerNode* node = mWalker;
-    if (node != 0) {
-        node->mFlags &= 0xff83;
+    if (mWalker != 0) {
+        mWalker->mFlags &= 0xff83;
     }
 }
 
 void CtrlMoveBase::setNodeSpeed(float speed) {
-    CWalkerNode* node = mWalker;
-    if (node) {
-        node->mSpeed = speed;
+    if (mWalker) {
+        mWalker->mSpeed = speed;
     }
 }
 

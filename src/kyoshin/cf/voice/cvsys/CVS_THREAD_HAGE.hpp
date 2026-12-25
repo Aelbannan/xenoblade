@@ -19,9 +19,7 @@ public:
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);
     virtual int GetPriority();
 
-    // Voice-event state handlers installed into the inherited state member.
-    // The voice-idle check calls cf::CActorParam slot 138 (vtable 0x2BC) on
-    // the owner handle (owners are CActorParam-derived).
+    // The steps of the voice, one for each character.
     void advanceSlot1();
     void advanceSlot2();
     void onComplete();

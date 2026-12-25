@@ -29,7 +29,6 @@ CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* hand
     if (param <= 0) return NULL;
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return NULL;
 
-    // Voice-idle check (CActorParam +0x2BC).
     if (handle->isDead() != 0) return NULL;
 
     if (CCharVoiceMan::dispatchById(0xF, 1) == NULL) return NULL;
@@ -43,12 +42,8 @@ CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(cf::CfObjectActor* hand
     return obj;
 }
 
-// Playback/iteration dispatcher. Resets the state triple, checks if the
-// handle is inactive, iterates the global object list to process active
-// voice handles, then selects a voice ID from one of two tables (based on
-// mPhase threshold) and plays it. Falls back to vtable[2] if play fails.
+// A character speaks about the vision that did not come true.
 void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
-    reslist<cf::CfObject*>* list;
     mState = static_cast<State>(
         &CVS_THREAD_VISION_BREAK::tryRunSlotAction);
     cf::CfObjectActor* handle = this->mOwnerActor;
@@ -57,16 +52,14 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
         return;
     }
 
-    // The handle must be voice-idle (CActorParam +0x2BC).
     if (handle->isDead() != 0) {
         return;
     }
 
     // Iterate through the global object list, processing voice handles.
-    list = getPcObjList();
+    reslist<cf::CfObject*>* list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
         cf::CfObject* obj = *it;
-        // getObjectActor returns a cf::CfObjectActor*, and the CCharVoice is embedded at +0x3E9C.
         cf::CfObjectActor* resultHandle = getObjectActor(obj);
         if (resultHandle != NULL) {
             resultHandle->stopVoice();
@@ -77,23 +70,17 @@ void CVS_THREAD_VISION_BREAK::dispatchPlayback() {
     if (this->mPhase >= 3) {
         // Late phase: handle + voice IDs from visionBreakLateVoiceIds.
         if (tryRequestVoice(this->mOwnerActor, visionBreakLateVoiceIds[ml::math::mtRand(3)]) == 0) {
-            // Play failed -- fire the advance/process virtual (vtable offset
-            // 8 = PlayThreadVoice), not the size-getter blank1 (offset 0x10).
             this->PlayThreadVoice();
         }
     } else {
         // Early phase: handle + voice IDs from visionBreakEarlyVoiceIds.
         if (tryRequestVoice(this->mOwnerActor, visionBreakEarlyVoiceIds[ml::math::mtRand(3)]) == 0) {
-            // Play failed -- fire the advance/process virtual (vtable offset
-            // 8 = PlayThreadVoice), not the size-getter blank1 (offset 0x10).
             this->PlayThreadVoice();
         }
     }
 }
 
 
-// Completion callback: if no active voice is playing, invoke the playback
-// virtual (CVS_THREAD::PlayThreadVoice, vtable slot 1).
 void CVS_THREAD_VISION_BREAK::tryRunSlotAction() {
     if (isThreadVoiceActive() == 0) {
         PlayThreadVoice();
@@ -106,9 +93,7 @@ void CVS_THREAD_VISION_BREAK::tryRunSlotAction() {
 void CVS_THREAD_VISION_BREAK::DetachThreadVoice(cf::CfObjectMove* voicePtr) {
     CVS_THREAD::DetachThreadVoice(voicePtr);
 
-    cf::CfObjectActor* handle = this->mOwnerActor;
-    cf::CfObjectMove* biased = handle;
-    if (biased == voicePtr) {
+    if (this->mOwnerActor == voicePtr) {
         this->mOwnerActor = NULL;
     }
 }
@@ -146,9 +131,8 @@ cf::CVS_THREAD* playVisionBreakVoice() {
     }
 
     // Bias the handle to its embedded CCharVoice.
-    cf::CfObjectMove* voicePtr = handle;
 
-    RequestVoicePlayback(voicePtr, voiceId, 0x32);
+    RequestVoicePlayback(handle, voiceId, 0x32);
     return NULL;
 }
 

@@ -67,11 +67,7 @@ int CHelp_Talk::isTriggered() {
                 ? static_cast<CfObjectNpc*>(static_cast<CfObjectMove*>(findObjectById(
                     actorResult->getTargetId()))->getNpc())
                 : nullptr;
-            bool stateOk = false;
-            if (stateObj != nullptr && stateObj->getIconType() == 3) {
-                stateOk = true;
-            }
-            mConditionMet = stateOk;
+            mConditionMet = stateObj != nullptr && stateObj->getIconType() == 3;
         }
         } else {
             // No voice active: report the current latched condition as-is.

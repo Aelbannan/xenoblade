@@ -51,16 +51,11 @@ struct CAIActionTable {
 };
 
 
-// Sub-object at CAIAction+4: flags, the slot queue and the action entries
-// (implicit destructor). The entries belong here, not to CAIAction: the
-// CAIAction constructor's register colouring only matches when both member
-// arrays are built by this inlined constructor (the entries loop temporary is
-// then created after the queue's).
+// The entries and the queue. In CAIAction itself they change the code of its constructor.
 struct CAIActionRing {
     CAIActionRing() : mFlags(0) {}
     bool testFlag(u16 mask) const { return (mFlags & mask) != 0; }
-    // name-guess. Retail numbers the locals of fixed_ring::erase in the opposite order here and in CVision, which calls
-    // it directly: here it goes through one more inline function.
+    // name-guess
     void erase(int index) { queue.erase(index); }
 
     // name-guess: which of the sets 1..10 of actions is used (AI_ACTION_SET_*, CAIActionEntry::mSet).
@@ -109,7 +104,6 @@ public:
     // the arts id the entry must carry when sel is given explicitly.
     void installArts(u32 sel, u32 want);
 
-    // 0x0: vtable
     CAIActionRing ring; // 0x4 .. 0xADC (slot queue at 0xC, entries at 0x21C)
     CAIActionSlot trailer; // 0xADC .. 0xAFC
     u32 mRequestedSet;        // 0xAFC
@@ -127,9 +121,7 @@ inline CAIAction::~CAIAction() {}
 extern void initAIActionTable(cf::CAIActionTable* table);
 extern void clearAIActionTable();
 
-// .sbss object at 0x806641B0 - pointer to the AI action config table
-// (u16 entry count at +0, variable-length entries at +2). Walked by
-// CAIAction::installArts; cleared by clearAIActionTable.
+// Which entries a character gets for its arts, used by CAIAction::installArts.
 extern cf::CAIActionTable* gAIActionTable;
 
 namespace cf { class CObjectState; struct CBattleStateEntry; }

@@ -34,8 +34,7 @@ u8* findArchiveFile(void* archive, int type, u32* out);
 namespace cf {
 
 // What to do with the files of one kind (ResInfoEntry::mInfo). The objects have no members and are part of
-// ResInfoTable. All first virtuals that are not inline are defined in IResInfo.cpp, so it emits the vtables; only the
-// one of EneNpcEvent, whose single function is inline, is emitted with the constructor of the table.
+// ResInfoTable.
 class IResInfo {
 public:
     // The buffers shared by the map categories.
@@ -194,9 +193,7 @@ struct ResInfoEntry {
 
     ResInfoEntry();
 
-    // Resource base through the policy object. IResInfo.cpp's grid walks need
-    // the inlined call: updateGrids keeps the result in the register an inline
-    // function's return value gets.
+    // The resource, from the category.
     void* getResource() { return mInfo->getResourceBase(this, 0); }
     void startRead(u32 id, CFileHandle* fileHandle, void* mData, u32 size) {
         mResId = id;
@@ -316,9 +313,8 @@ struct ResInfoTable : ResInfoEntryTable {
     ResInfoTable();
     ~ResInfoTable();
 
-    // Resource-grid searches and per-frame walks (IResInfo.cpp). The grids
-    // are entries[0x59..0x60] (low, map/event slots) and entries[0x61..0x80]
-    // (high); entries[0xC..0x58] are the mid (sound/param) slots.
+    // The entries are used in groups: 0xC to 0x58 sounds and parameters, 0x59 to 0x60 the map and events, 0x61 to 0x80
+    // the characters.
     ResInfoEntry* findEntryInRange(u32 id, u32* outIdx, u32* outVal, int start, int end);
     ResInfoEntry* findLowEntryOrMark(u32 id, u32* outIdx, u32* outVal);
     ResInfoEntry* findMidEntry(u32 id, u32* outIdx);

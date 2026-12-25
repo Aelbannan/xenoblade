@@ -5,8 +5,7 @@
 
 namespace cf {
 
-// Debug shape renderer for collision volumes. Every entry is static: the
-// shape geometry is passed by pointer and the radius in f1.
+// Draws the shapes of the collision for debugging.
 class CfDebugDrawManager {
 public:
     static void renderSphere(const ml::CVec3* center, float radius);

@@ -33,9 +33,7 @@ void cf::UnkClass_80192BF4::reset() {
     mTime = 1.0f;
 }
 
-// If the accumulator is still positive, bump the counter, then query the
-// passed actor (vtable slot 0x308) for a count and store (count*2+6) into both
-// the value and the timer fields.
+// Counts an attack in time and starts the time for the next one, which grows with the tension.
 void cf::UnkClass_80192BF4::refreshAccum(cf::CActorParam* obj) {
     if (mTimeLeft > 0.0f) {
         mCount++;
@@ -58,8 +56,6 @@ static inline bool hasPtStateActor() {
 
     cf::CfObjectActor* actor;
     u32 i = 0;
-    // List handle is re-fetched twice per iteration (count check + element
-    // fetch); never cached in a register across calls.
     while (holder.get()->mObjList.mCount > i) {
         actor = static_cast<cf::CfObjectActor*>(holder.get()->getObjectAt(i));
         if (actor->isStatusActive(0x10) != 0 || actor->isStatusActive(0xf) != 0) {
@@ -78,8 +74,7 @@ static inline bool hasPtStateActor() {
 void cf::UnkClass_80192BF4::updateTimer() {
     // Written with `>`, the test with `<` changes the code.
     if (mTimeLeft > 0.0f) {
-        bool found = hasPtStateActor();
-        if (!found) {
+        if (!hasPtStateActor()) {
             // No such actor: the time runs down, at the end the block is reset. The product is a statement of its own,
             // in one expression it changes the code.
             f32 decay = 0.033333335f * gmScene->getFrameDelta();

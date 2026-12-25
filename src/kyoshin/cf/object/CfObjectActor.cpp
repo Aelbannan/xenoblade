@@ -17,7 +17,8 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/menu/CMenuBattleDamage.hpp"
 
-// name-guess, stripped. Evidence: a 0.0f stands in the pool in front of the first literal of notifyEntryUpdated.
+// name-guess. Dead-stripped from retail. Evidence: a 0.0f stands in the pool in front of the first literal of
+// notifyEntryUpdated.
 f32 CfObjectActor_PoolAnchor(f32 value) {
     return value < 0.0f ? 0.0f : value;
 }
@@ -170,8 +171,7 @@ namespace cf {
 
 void CfObjectActor::addHate(CfObjectActor* arg, float a, float b, float c) {
     if (arg == 0) return;
-    u32 selfId = mObjectId;
-    if (selfId == arg->mObjectId) return;
+    if (mObjectId == arg->mObjectId) return;
     this->cf::CActorParam::addHate(arg, a, b, c);
 }
 
@@ -247,16 +247,13 @@ void CfObjectActor::setHp(float val) {
 }
 
 void CfObjectActor::applyDamage(float value, DamageType type, int dir, int flags) {
-    float f = (float)(int)value;   // f31: rounded gauge delta
+    float f = (float)(int)value;
     if ((gmGameFlags & 0x10000000) != 0) return;
     if ((gmPauseFlags & 0x800) != 0) return;
-    int v27 = 0;
-    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) {
-        if (cf::CBattleManager::isVisionState(&cf::CVision::openPairEngage)) {
-            v27 = 1;
-        }
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0 &&
+        cf::CBattleManager::isVisionState(&cf::CVision::openPairEngage)) {
+        return;
     }
-    if (v27 != 0) return;
 
     flags &= 0x3FFFFFFF;
     if (f > 0.0f) {
@@ -421,14 +418,12 @@ void CfObjectActor::takeDamageValue(float value, int arg) {
 }
 
 void CfObjectActor::addDownGauge(int delta) {
-    s16 cur = mDownGauge;
     s16 max = mDownGaugeMax;
     // The parameter is cut to s16 here.
-    int sum = cur + (s16)delta;
-    mDownGauge = (u16)sum;
-    if ((s16)sum < 0) {
+    mDownGauge += (s16)delta;
+    if (mDownGauge < 0) {
         mDownGauge = 0;
-    } else if ((s16)sum > max) {
+    } else if (mDownGauge > max) {
         mDownGauge = (u16)max;
     }
     if (hasActorStatus(0x802) != 0) {
@@ -441,24 +436,20 @@ void CfObjectActor::addDownGauge(int delta) {
 }
 
 void CfObjectActor::addFaintGauge(int delta) {
-    s16 cur = mFaintGauge;
     s16 max = mFaintGaugeMax;
     // The parameter is cut to s16 here.
-    int sum = cur + (s16)delta;
-    mFaintGauge = (u16)sum;
-    if ((s16)sum < 0) {
+    mFaintGauge += (s16)delta;
+    if (mFaintGauge < 0) {
         mFaintGauge = 0;
-    } else if ((s16)sum > max) {
+    } else if (mFaintGauge > max) {
         mFaintGauge = (u16)max;
     }
     if (hasActorStatus(0x802) != 0) {
-        s16 cur2 = mFaintGauge;
         s16 max2 = mFaintGaugeMax;
-        int sum2 = cur2 + (s16)delta;
-        mFaintGauge = (u16)sum2;
-        if ((s16)sum2 < 0) {
+        mFaintGauge += (s16)delta;
+        if (mFaintGauge < 0) {
             mFaintGauge = 0;
-        } else if ((s16)sum2 > max2) {
+        } else if (mFaintGauge > max2) {
             mFaintGauge = (u16)max2;
         }
         // The right side is called first.
@@ -472,7 +463,7 @@ void CfObjectActor::addFaintGauge(int delta) {
 void CfObjectActor::revive(int val) {
     this->cf::CActorParam::revive(val);
     if (hasActorStatus(0x1c) != 0) {
-        startAct(0x2f, 1, -1, 1);  // +0x3E9C: CfObjectMove subobject
+        startAct(0x2f, 1, -1, 1);
     }
 }
 
@@ -508,19 +499,15 @@ float CfObjectActor::readActionScale() {
 int CfObjectActor::isSameSide(cf::CfObjectActor* arg) {
     if (arg == 0) return 0;
     if (arg == this) return 0;
-    u32 selfFlags = mKindFlags;
-    if ((selfFlags & 2) != 0 && (arg->mKindFlags & KIND_PC) != 0) return 1;
-    if ((selfFlags & 4) != 0 && (arg->mKindFlags & KIND_ENE) != 0) return 1;
+    if ((mKindFlags & 2) != 0 && (arg->mKindFlags & KIND_PC) != 0) return 1;
+    if ((mKindFlags & 4) != 0 && (arg->mKindFlags & KIND_ENE) != 0) return 1;
     return 0;
 }
 
 void CfObjectActor::setActSpeed(float value) {
-    // Forward to the CfObjectMove base, then re-dispatch on the actor behind
-    // the action-source handle when its +0x64 flags select it.
     CfObjectMove::setActSpeed(value);
-    u32 p = mPartnerId;
-    if (p != 0) {
-        cf::CfObjectMove* src = static_cast<cf::CfObjectMove*>(findObjectById(p));
+    if (mPartnerId != 0) {
+        cf::CfObjectMove* src = static_cast<cf::CfObjectMove*>(findObjectById(mPartnerId));
         // One condition for both.
         cf::CfObjectActor* actor;
         if (src != 0 &&

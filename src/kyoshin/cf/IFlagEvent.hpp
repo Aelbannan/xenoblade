@@ -2,7 +2,7 @@
 
 namespace cf{
 
-    // Told about changes of the flags. The destructor is inline, its only copy stands in CUICfManager.cpp.
+    // Told about changes of the flags.
     class IFlagEvent{
     public:
         virtual ~IFlagEvent() {}

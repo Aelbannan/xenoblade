@@ -13,20 +13,19 @@
 
 cf::CfMapObjList* cf::CfMapObjList::spInstance;
 
-// Constructor: clears structure and stores this pointer to singleton
 cf::CfMapObjList::CfMapObjList() {
     spInstance = this;
     memset(mObjects, 0, sizeof(mObjects));
     memset(mStates, 0, sizeof(mStates));
 }
 
-// Release every spawned object and drop the singleton.
+// Frees every object.
 cf::CfMapObjList::~CfMapObjList() {
     freeSlots();
     spInstance = NULL;
 }
 
-// Release every spawned object; its pointer and state are cleared with it.
+// Frees every object.
 void cf::CfMapObjList::freeSlots() {
     // Only a slot in use is cleared.
     for (s32 i = 0; i < 64; i++) {
@@ -41,10 +40,10 @@ void cf::CfMapObjList::freeSlots() {
     }
 }
 
-// Spawn the object of one map-object row and place it. Positions are stored in
-// 1/10000 units, rotations in hundredths of a degree, the scale in tenths.
+// Creates and places the object of a row. Positions are stored in 1/10000, rotations in hundredths of a degree, the
+// scale in tenths.
 void cf::CfMapObjList::spawnRow(int row) {
-    // Refresh the bdat manager (result unused; it populates spCurMapObjListFileData).
+    // The result is not used.
     CBdat::getInstance();
     BdatHeader* bdat = ::cf::CfBdat::spCurMapObjListFileData;
 
@@ -60,7 +59,6 @@ void cf::CfMapObjList::spawnRow(int row) {
     pos.y = 0.0001f * (s32)getBdatStringColumnValue(bdat, "posY", row).w;
     pos.z = 0.0001f * (s32)getBdatStringColumnValue(bdat, "posZ", row).w;
 
-    // Rotations are hundredths of a degree.
     ml::CVec3 rotDeg;
     rotDeg.x = 0.01f * getBdatStringColumnValue(bdat, "rotX", row).s;
     rotDeg.y = 0.01f * getBdatStringColumnValue(bdat, "rotY", row).s;
@@ -96,31 +94,18 @@ void cf::CfMapObjList::spawnRow(int row) {
     }
 }
 
-/* Availability check for row `row` of the map-object table. Reads seven columns (c1..c7): if c1 is non-zero it must fall inside
-   the [c2,c3] window around the cf game manager resource counter
-   (getQuestProgress); otherwise a second counter (getStoryProgress) must fall in
-   either the [c4,c5] or [c6,c7] window (a zero upper bound disables a
-   window). Returns 1 when any applicable window contains the counter. */
+// Whether the object of `row` is there at this point of the game: the progress of the quest c1, if there is one, must
+// be in c2..c3, and the story progress in c4..c5 or c6..c7. An upper limit of 0 switches a range off.
 int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
                   const char* c3, const char* c4, const char* c5,
                   const char* c6, const char* c7) {
-    BdatHeader* bdat;
-    BdatValue v1;
-    BdatValue v2;
-    BdatValue v3;
-    BdatValue v4;
-    BdatValue v5;
-    BdatValue v6;
-    BdatValue v7;
     u16 cur;
-    bdat = ::cf::CfBdat::spCurMapObjListFileData;
-    v1 = getBdatStringColumnValue(bdat, c1, row);
+    BdatHeader* bdat = ::cf::CfBdat::spCurMapObjListFileData;
+    BdatValue v1 = getBdatStringColumnValue(bdat, c1, row);
     if (v1.h != 0) {
-        // Resource id gate: must sit inside the closed [lo,hi] byte window
-        // around the cf game manager resource counter.
         cur = cf::CfGameManager::getQuestProgress(v1.h);
-        v2 = getBdatStringColumnValue(bdat, c2, row);
-        v3 = getBdatStringColumnValue(bdat, c3, row);
+        BdatValue v2 = getBdatStringColumnValue(bdat, c2, row);
+        BdatValue v3 = getBdatStringColumnValue(bdat, c3, row);
         u32 lo = v2.b;
         u32 hi = v3.b;
         if (cur < lo || cur > hi) {
@@ -128,12 +113,10 @@ int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
         }
     }
     cur = cf::CfGameManager::getStoryProgress();
-    v4 = getBdatStringColumnValue(bdat, c4, row);
-    v5 = getBdatStringColumnValue(bdat, c5, row);
-    v6 = getBdatStringColumnValue(bdat, c6, row);
-    v7 = getBdatStringColumnValue(bdat, c7, row);
-    // Sequence counter must land in either halfword window; a zero upper
-    // bound disables its window.
+    BdatValue v4 = getBdatStringColumnValue(bdat, c4, row);
+    BdatValue v5 = getBdatStringColumnValue(bdat, c5, row);
+    BdatValue v6 = getBdatStringColumnValue(bdat, c6, row);
+    BdatValue v7 = getBdatStringColumnValue(bdat, c7, row);
     if ((cur >= v4.h && cur <= v5.h && v5.h != 0) ||
         (cur >= v6.h && cur <= v7.h && v7.h != 0)) {
         return 1;
@@ -141,22 +124,14 @@ int cf::CfMapObjList::checkAvail(s32 row, const char* c1, const char* c2,
     return 0;
 }
 
-// Look up the spawned object of row `id` in the object
-// array, restricted to the bdat table's valid row range
-// [rowBase, rowBase + rowCount). Returns NULL when the container singleton,
-// the requested index, or the slot itself is absent.
+// Object of the row `id`, NULL if there is none.
 cf::CfObject* cf::CfMapObjList::getEntry(int id) {
-    BdatHeader* bdat;
-    cf::CfObject** entries;
-    int rowBase;
-    int rowCount;
-    int i;
     if (spInstance != NULL && id != 0) {
-        bdat = ::cf::CfBdat::spCurMapObjListFileData;
-        rowBase = (int)CBdat::getRowBase(bdat);
-        rowCount = (int)CBdat::getMaxRow(bdat) + rowBase;
-        entries = spInstance->mObjects;
-        for (i = rowBase; i < rowCount; i++) {
+        BdatHeader* bdat = ::cf::CfBdat::spCurMapObjListFileData;
+        int rowBase = (int)CBdat::getRowBase(bdat);
+        int rowCount = (int)CBdat::getMaxRow(bdat) + rowBase;
+        cf::CfObject** entries = spInstance->mObjects;
+        for (int i = rowBase; i < rowCount; i++) {
             if (entries[i] != NULL && i == id) {
                 return entries[i];
             }
@@ -169,8 +144,7 @@ cf::CfObject* cf::CfMapObjList::getEntry(int id) {
 // fetched again for each slot.
 void cf::CfMapObjList::notifyAll(int enable) {
     if (spInstance != NULL) {
-        s32 i;
-        for (i = 0; i < 64; i++) {
+        for (s32 i = 0; i < 64; i++) {
             cf::CfObject** entries = spInstance->mObjects;
             cf::CfObject* widget = entries[i];
             if (widget == NULL) {
@@ -193,15 +167,12 @@ void cf::CfMapObjList::notifyAll(int enable) {
 // Apply the row's visibility and action columns to its spawned object. Inlined into syncRows, the copy here is
 // stripped. Evidence: its column names stand in the string pool in front of those of syncRows.
 void cf::CfMapObjList::updateRow(int row) {
-    // Same 0x02000400 game-flag mask CUICfManager tests.
     u32 action;
     bool flag = (gmGameFlags & 0x02000400) != 0;
     BdatHeader* bdat = ::cf::CfBdat::spCurMapObjListFileData;
     if (getBdatStringColumnValue(bdat, "erase", row).b != 0) {
         mObjects[row]->setVisible(!flag);
     }
-    // While flagged, the action refresh only runs with bit 24 of the second
-    // flag word set.
     if (!flag || (gmPauseFlags & 0x01000000) != 0) {
         action = getBdatStringColumnValue(bdat, "action", row).b;
         if (action != 0 &&
@@ -214,8 +185,7 @@ void cf::CfMapObjList::updateRow(int row) {
     }
 }
 
-// Sync every row of the map-object table: spawn the object when it became
-// available, retire it when it no longer is, and refresh the ones that exist.
+// Creates the objects that have become available, frees those that no longer are, and updates the others.
 void cf::CfMapObjList::syncRows() {
     BdatHeader* bdat = ::cf::CfBdat::spCurMapObjListFileData;
     int start = CBdat::getRowBase(bdat);

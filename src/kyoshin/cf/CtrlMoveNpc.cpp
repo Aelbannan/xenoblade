@@ -50,8 +50,7 @@ void CtrlMoveNpc::beginMove(const ml::CVec3* vec, f32 scale, f32 paramB) {
     ml::CVec3 diff = *vec - *pos;
     float len2 = diff.x * diff.x + diff.z * diff.z;
 
-    float sq;
-    sq = nw4r::math::FSqrt(len2);
+    float sq = nw4r::math::FSqrt(len2);
 
     float t = 0.2f + 3.6f * sq / scale;
     if (t > ml::epsilon) {
@@ -95,8 +94,7 @@ void CtrlMoveNpc::tick() {
         f32 speed = mApproachSpeed;
         if (len2 < 4.0f) {
             // Slow down on the last two units.
-            f32 len;
-            len = nw4r::math::FSqrt(len2);
+            f32 len = nw4r::math::FSqrt(len2);
             speed = (mApproachSpeed - 0.1f) * ((len - 0.2f) / 2.0f) + 0.1f;
         }
 
@@ -135,18 +133,16 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
                   const char* p4, const char* p5, const char* p6, const char* p7) {
     BdatHeader* bdat = ::cf::CfBdat::spCurMapLodListFileData;
     BdatValue v0 = getBdatStringColumnValue(bdat, "erase", idx);
-    u32 f = gmGameFlags;
     int v0b = v0.b;
-    if ((f & (0x02000000u | 0x400u)) && v0b != 0) {
+    if ((gmGameFlags & (0x02000000u | 0x400u)) && v0b != 0) {
         return 0;
     }
 
     u16 range0 = (u16)cf::CfGameManager::getStoryProgress();
-    BdatValue v20, v1c, v18, v14;
-    v20 = getBdatStringColumnValue(bdat, p4, idx);
-    v1c = getBdatStringColumnValue(bdat, p5, idx);
-    v18 = getBdatStringColumnValue(bdat, p6, idx);
-    v14 = getBdatStringColumnValue(bdat, p7, idx);
+    BdatValue v20 = getBdatStringColumnValue(bdat, p4, idx);
+    BdatValue v1c = getBdatStringColumnValue(bdat, p5, idx);
+    BdatValue v18 = getBdatStringColumnValue(bdat, p6, idx);
+    BdatValue v14 = getBdatStringColumnValue(bdat, p7, idx);
     int flag1 = 1;
     if (v1c.h != 0 && (u32)v20.h <= (u32)range0 &&
         (u32)range0 <= (u32)v1c.h) flag1 = 0;
@@ -157,9 +153,8 @@ int isNpcRowUsable(u32 idx, const char* p1, const char* p2, const char* p3,
     int flag2 = 1;
     if (v10.h != 0) {
         u16 range1 = (u16)cf::CfGameManager::getQuestProgress((u32)v10.h);
-        BdatValue v0c, v08;
-        v0c = getBdatStringColumnValue(bdat, p2, idx);
-        v08 = getBdatStringColumnValue(bdat, p3, idx);
+        BdatValue v0c = getBdatStringColumnValue(bdat, p2, idx);
+        BdatValue v08 = getBdatStringColumnValue(bdat, p3, idx);
         int v08b = v08.b;
         if ((u32)v0c.b <= (u32)range1 && (u32)range1 <= (u32)v08b)
             flag2 = 0;

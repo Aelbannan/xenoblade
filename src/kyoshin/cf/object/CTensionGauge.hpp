@@ -4,16 +4,8 @@
 
 #include "kyoshin/code_8028130C.hpp"  // tickAwardCounter2C
 
-// Party-member tension gauge (CActorParam +0x3358, 0x14 bytes).
-//
-// mLevel is the tension stage (0..4); mThresholds[mLevel] scaled by mScale is
-// the gauge length of the current stage, and mValue is the fill inside it.
-// advance() ticks the gauge once per second of battle time; add() moves the
-// fill and carries any overflow/underflow into the next/previous stage.
-//
-// The ctor and the member functions open CActorParam.cpp's .text; the
-// CActorParam ctor behind them inlines the ctor, CVisionSlot's (CVision.cpp)
-// and CfNandManager call it.
+// The tension of a party member: the level (0 to 4) and how far it is filled. add() goes on to the next level or back
+// to the one before; advance() runs once per second of the battle.
 struct CTensionGauge {
     CTensionGauge();
     void advance(f32 delta);

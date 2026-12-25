@@ -43,17 +43,13 @@ CfObjectEff* CCharEffectPc::getObj(u32 idx, s32 id) {
 // weapon model matching the effect type (right: 0xA/0xC/0xE/0x19 or subtype
 // 2, left: 0xB/0xD/0xF or subtype 3).
 void CCharEffectPc::applyEffect(CfObjectEff* eff, u32 type, u32 flags) {
-    CfObjectMove* mgr;
-    CScnItemModel* model;
     IEffectAct* act;
-    u32 lock, subtype;
-    mgr = mManager;
-    if (mgr->mModel == nullptr) return;
-    lock = (flags >> 7) & 1;
-    subtype = flags & 0x7F;
+    if (mManager->mModel == nullptr) return;
+    u32 lock = (flags >> 7) & 1;
+    u32 subtype = flags & 0x7F;
     act = 0;
-    CfObjectActor* actor = static_cast<CfObjectActor*>(mgr);
-    model = nullptr;
+    CfObjectActor* actor = static_cast<CfObjectActor*>(mManager);
+    CScnItemModel* model = nullptr;
     if (type == 0xA || type == 0xC || type == 0xE || type == 0x19 || subtype == 2) {
         model = actor->mWeaponModels[0];
     } else if (type == 0xB || type == 0xD || type == 0xF || subtype == 3) {

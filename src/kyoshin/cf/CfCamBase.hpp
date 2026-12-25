@@ -5,10 +5,7 @@
 #include <monolib/math/CMat34.hpp>
 #include <monolib/util/flagword.hpp>
 
-// cf::CfCam - base camera object. Split out of CfCam.hpp so TUs that only
-// dispatch through the camera vtable (CfCamEvent_1, pluginCam, the map
-// windows) can see the real class without pulling in CfCam.hpp's import
-// blocks.
+// The base of the cameras, for files that can not include CfCam.hpp.
 
 class CScnItemCamera;
 struct CPad;
@@ -30,8 +27,7 @@ struct CfCamFlags {
     u32 mBits;
 };
 
-// Base camera object. Its virtuals are inline or pure, so the vtable is weak; the linker keeps
-// CfCam.o's copy. The inline no-op setters are kept from pluginCam, their first caller.
+// Base of the cameras.
 class CfCam {
 public:
     CfCam(CScnItemCamera* camera) { mCamera = camera; }
@@ -63,7 +59,6 @@ public:
     virtual void setPosOfs(CfObject* src, ml::CVec3* pos, int sel) {}    // 0x68
     virtual void setLookatOfs(CfObject* src, ml::CVec3* pos, int sel) {} // 0x6C
 
-    // setFlag, clearFlag and the two fixed tests are called as functions by other files, all others are inlined.
     void setFlag(u32 mask, int on);
     void clearFlag(int mask);
     bool testFlag(int mask) { return (mFlags.mBits & mask) != 0; }
@@ -92,11 +87,10 @@ public:
     ml::CVec3 mLookatSrc;     // 0x10
 };
 
-// Camera that follows an object. Size 0x25C, CfCam is the first 0x1C bytes. ~CfCamFollow is the first virtual, so
-// CfCam.cpp emits the vtable.
+// Camera that follows an object.
 struct CfCamSaveState;
 
-// The last N positions. Its empty constructor, operator[] and size() are called, not inlined.
+// The last N positions.
 template <typename T, int N> class CfCamHistory {
 public:
     CfCamHistory() {}
@@ -201,7 +195,6 @@ public:
     virtual CPad* getActivePad();                                // 0x70
     virtual int runCamAction(int id);                            // 0x74
 
-    // Helpers in CfCam.cpp, none is inlined.
     bool trackSlope(ml::CVec3* target);
     int canAimFree();
     void startTurn(ml::CVec3* arg, int a, int b, int c, int d, int e);

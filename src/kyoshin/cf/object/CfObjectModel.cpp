@@ -17,10 +17,6 @@
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 namespace {
-// (The former SubObjB0 destroy-view is gone: the dtor deletes the +0xB0
-// word through the real owner CfResTboxImpl, whose slot +0x08 is the
-// deleting destructor. Both dtor cleanup calls go through the real
-// CfObject::release virtual (slot +0x68).)
 } // namespace
 
 cf::CfObjectModel::CfObjectModel() {
@@ -41,7 +37,7 @@ cf::CfObjectModel::CfObjectModel() {
 }
 
 int cf::CfObjectModel::initialize(CfObjectImpl* impl) {
-    this->setImpl(impl);  // vtable +0x70
+    this->setImpl(impl);
     this->mObjectFlags |= OBJ_DRAW_ENABLED;
     return 1;
 }
@@ -57,9 +53,6 @@ cf::CfObjectModel::~CfObjectModel() {
     }
 }
 
-// Teardown: unregister from the effect chain, release the +0x38 sub-object,
-// run the model-specific cleanup pair (vtable 0x17C then 0x178) and reset
-// the +0x70/+0x90/+0x94 words plus the +0x68 flag mask.
 void cf::CfObjectModel::release() {
     cf::CfObjectEff::detachFromAll(this);
     if (mImpl != 0) {
@@ -69,8 +62,8 @@ void cf::CfObjectModel::release() {
             mImpl = 0;
         }
     }
-    releaseMotion();  // vtable +0x17C
-    releaseModel();  // vtable +0x178
+    releaseMotion();
+    releaseModel();
     u32 flags = mObjectFlags;
     mModelData = 0;
     flags &= OBJ_IN_SCRIPT | OBJ_VISIBLE;
@@ -79,7 +72,6 @@ void cf::CfObjectModel::release() {
     mObjectFlags = flags;
 }
 
-// Vtable +0x178 (Move calls it qualified as its base step).
 void cf::CfObjectModel::releaseModel() {
     if (mModel != 0) {
         Scn_ReleaseItem(mModel);
@@ -90,14 +82,13 @@ void cf::CfObjectModel::releaseModel() {
 void cf::CfObjectModel::releaseMotion() {}
 
 void cf::CfObjectModel::releaseModelAndMotion() {
-    releaseMotion();  // vtable +0x17C
-    releaseModel();  // vtable +0x178
+    releaseMotion();
+    releaseModel();
     mModelData = 0;
     mMotionData = 0;
 }
 
-// Replaces the +0x38 driver impl: reset and delete the old one, store the
-// new one, bind it to this object and initialise it.
+// Deletes the old driver and starts the new one.
 void cf::CfObjectModel::setImpl(CfObjectImpl* impl) {
     if (mImpl != 0) {
         mImpl->resetFull();
@@ -116,12 +107,11 @@ void cf::CfObjectModel::setImpl(CfObjectImpl* impl) {
 // Kind of the object as a flag, from the type in the top five bits of its resource token; the low 16 bits of mKindFlags
 // when that names none.
 u32 cf::CfObject::getKindFlags() {
-    u32 word70 = mResToken;
     u32 result = this->mKindFlags & 0xFFFF;
-    if (word70 == 0) {
+    if (mResToken == 0) {
         return result;
     }
-    u32 kind = word70 >> 27;
+    u32 kind = mResToken >> 27;
     if (kind - 2 > 4) {
         return result;
     }
@@ -142,7 +132,7 @@ u32 cf::CfObject::getKindFlags() {
 u32 cf::CfObjectModel::getKindFlags() {
     u32 result = this->mKindFlags & 0xFFFF;
     u32 word = mResToken;
-    const char* p = this->getModelName();  // vtable +0x180
+    const char* p = this->getModelName();
     if (p != 0) {
         u32 q = parseTokenFile(p);
         if (q != 0) {
@@ -172,23 +162,19 @@ u32 cf::CfObjectModel::getKindFlags() {
 }
 
 u32 cf::CfObject::hasPcKind() {
-    cf::CfObject* obj = this;
-    return (obj->getKindFlags() >> 1) & 1;
+    return (getKindFlags() >> 1) & 1;
 }
 
 u32 cf::CfObject::hasEneKind() {
-    cf::CfObject* obj = this;
-    return (obj->getKindFlags() >> 2) & 1;
+    return (getKindFlags() >> 2) & 1;
 }
 
 u32 cf::CfObject::hasNpcKind() {
-    cf::CfObject* obj = this;
-    return (obj->getKindFlags() >> 3) & 1;
+    return (getKindFlags() >> 3) & 1;
 }
 
 u32 cf::CfObject::hasObjKind() {
-    cf::CfObject* obj = this;
-    return (obj->getKindFlags() >> 7) & 1;
+    return (getKindFlags() >> 7) & 1;
 }
 
 void cf::CfObjectModel::setPos(const ml::CVec3* vec) {
@@ -252,8 +238,6 @@ void cf::CfObjectModel::setPosXZ(float a, float b) {
     this->setPosOnGround(&pos, 1000.0f);
 }
 
-// Return a pointer-typed word: the sub-object's derived value +0xB8, or
-// this +0x3C when there is no sub-object.
 ml::CVec3* cf::CfObjectModel::getPosVector() {
     if (mModel != 0) {
         return &mModel->getTransform()->mPrevPos;
@@ -300,8 +284,6 @@ float cf::CfObjectModel::getRotY() {
 }
 
 void cf::CfObjectModel::setRotYDeg(float f) {
-    // Degrees -> radians, then tail-call the virtual
-    // setRotY (vtable+0xC4) with the scaled value.
     this->setRotY(f * ml::deg2rad);
 }
 
@@ -325,9 +307,8 @@ float cf::CfObjectModel::getObjScale() { return this->mObjScale; }
 
 // The effects bound to the model (0 without a model).
 IEffectAct* cf::CfObjectModel::getEffectAct() {
-    CScnItemModelNw4r* sub = mModel;
-    if (sub != 0) {
-        return sub->getEffectAct();
+    if (mModel != 0) {
+        return mModel->getEffectAct();
     }
     return 0;
 }
@@ -371,12 +352,10 @@ ml::CMat34* cf::CfObjectModel::getNodeMatrix(u32 idx) const {
     return reinterpret_cast<ml::CMat34*>(table->GetWldMtxArray() + node.GetMtxID());
 }
 
-// Return the sub-object's bound world matrix (+0x14AC) when a sub-object
-// exists and its +0x7A4 0x40000000 flag is set, else 0.
 ml::CMat34* cf::CfObjectModel::getMoveNodeMatrix() {
     CScnItemModelNw4r* sub = this->mModel;
-    u32 flag = (sub != 0) && sub->mFlags.test(SCN_MODEL_MTX_READY);
-    if (flag != 0) {
+    bool ready = sub != 0 && sub->mFlags.test(SCN_MODEL_MTX_READY);
+    if (ready) {
         return sub->mMoveNodeMtx;
     }
     return 0;
@@ -407,11 +386,8 @@ const char* cf::CfObjectModel::getModelName() {
     return "";
 }
 
-// If the sub-object's +0x7A4 bit-1 flag differs from the requested flag,
-// forward (sub, flag) to the model visibility helper as a tail call.
 void cf::CfObjectModel::showModel(u32 flag) {
-    cf::CfObjectModel* model = this;
-    CScnItemModelNw4r* sub = model->mModel;
+    CScnItemModelNw4r* sub = mModel;
     if (sub != 0) {
         u32 shown = sub->isVisible();
         if (shown != flag) {
@@ -519,25 +495,18 @@ void cf::CfObjectModel::lookAtNode(cf::CfObject* other, const char* name) {
 }
 
 void cf::CfObjectModel::keepLookAtNode(cf::CfObject* other, const char* name) {
-    // Store (other != 0) at mKeepLookAt, then tail-call the virtual
-    // lookAtNode (vtable+0x1AC; UnkVirtualFunc14 is the Fv alias)
-    // with the same args.
     this->mKeepLookAt = (u8)(other != nullptr);
     this->lookAtNode(other, name);
 }
 
 u32 cf::CfObjectModel::isLookingAt() {
-    cf::CfObjectModel* model = this;
-    // Return bit 0 of the sub-object's +0x7A8 flag word (0 when no sub-object).
-    CScnItemModelNw4r* sub = model->mModel;
-    if (sub != 0) {
-        return sub->mFlags2.bit(0);
+    if (mModel != 0) {
+        return mModel->mFlags2.bit(0);
     }
     return 0;
 }
 
 u32 cf::CfObjectModel::isModelShown() {
-    // Return bit 1 of the sub-object's +0x7A4 flag word (0 when no sub-object).
     CScnItemModelNw4r* sub = this->mModel;
     if (sub != 0) {
         return sub->mFlags.bit(1);
@@ -579,9 +548,6 @@ void cf::CfObjectModel::setAmbientColor(const f32* rgb) {
     }
 }
 
-// Return bit 4 of the sub-object's +0x7A4 flag word (0 when no sub-object).
-// Free-function form keeps the Unk Fv linker name the hand-built vtables
-// reference; the header virtual is isMono.
 u32 cf::CfObjectModel::isMono() {
     if (this->mModel != 0) {
         return this->mModel->mFlags.bit(4);
@@ -589,8 +555,6 @@ u32 cf::CfObjectModel::isMono() {
     return 0;
 }
 
-// Slot 0x190: forward the red-mono flag (script setMono -> gmSetMono) to
-// the sub model's vfuncB4, which swaps its colour mapping.
 void cf::CfObjectModel::setMono(u32 enable) {
     if (this->mModel != 0) {
         this->mModel->setMonochrome(enable);
@@ -600,25 +564,21 @@ void cf::CfObjectModel::setMono(u32 enable) {
 // Sets the model and puts the effects on it that detachEffects took off the old one. The second test of arg is
 // redundant.
 void cf::CfObjectModel::setModel(CScnItemModelNw4r* arg) {
-    cf::CfObjectModel* model = this;
-    model->mModel = arg;
-    if (arg != 0 && model->mSavedEffectActs != 0) {
+    mModel = arg;
+    if (arg != 0 && mSavedEffectActs != 0) {
         IEffectAct* v = (arg != 0) ? arg->getEffectAct() : 0;
-        cf::CfObjectEff::restoreEffectAct(model->mSavedEffectActs, v);
+        cf::CfObjectEff::restoreEffectAct(mSavedEffectActs, v);
     }
-    model->mSavedEffectActs = 0;
+    mSavedEffectActs = 0;
 }
 
 // Before the model goes: takes the effects off it and keeps them, setModel puts them on the new model. The test `c0 ==
 // v` can not be true, c0 is 0 there.
 void cf::CfObjectModel::detachEffects() {
-    CScnItemModelNw4r* sub = mModel;
-    IEffectAct* v = (sub != 0) ? sub->getEffectAct() : 0;
+    IEffectAct* v = (mModel != 0) ? mModel->getEffectAct() : 0;
     if (v != 0) {
-        IEffectAct* c0 = mSavedEffectActs;
-        if (c0 == 0 && c0 != v) {
-            CScnItemModelNw4r* sub2 = mModel;
-            IEffectAct* v2 = (sub2 != 0) ? sub2->getEffectAct() : 0;
+        if (mSavedEffectActs == 0 && mSavedEffectActs != v) {
+            IEffectAct* v2 = (mModel != 0) ? mModel->getEffectAct() : 0;
             mSavedEffectActs = v2;
             cf::CfObjectEff::parkEffectAct(v2);
         }
@@ -628,7 +588,6 @@ void cf::CfObjectModel::detachEffects() {
 int cf::CfObjectModel::requestModel(u32 id) { return 0; }
 
 void cf::CfObject::setPosXZ(float a, float b) {
-    // The first virtual of CfObject that is not inline, so the vtable is emitted here.
     float c = 0.0f;
     mPos.x = a;
     mPos.z = b;

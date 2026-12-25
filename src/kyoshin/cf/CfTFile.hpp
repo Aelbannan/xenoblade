@@ -24,7 +24,6 @@ public:
     };
 
     bool isLoadFailed() { return (mFlags >> 2) & 1; }
-    // Nonzero while the stream has no active file handle (+0x828 == 0).
     u32 isFileIdle();
     CmTextTable* getTable() { return &mData; }  // name-guess
     void cancelResetNibble();

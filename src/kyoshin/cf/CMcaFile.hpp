@@ -10,6 +10,8 @@ class CScnItemAnim;
 class CMcaFile {
 public:
     CMcaFile(u8* data);
+    // The files that delete one inline the destructor. CMcaFile.cpp has it as a function between the others: defined
+    // here it would move behind initMcaFile.
 #ifdef CMCAFILE_OUTLINE_DTOR
     virtual ~CMcaFile();
 #else
@@ -18,7 +20,6 @@ public:
 
     nw4r::g3d::ResFile getResFile() const;
 
-    // 0x00: vtable
     u8 mHasHeader;                    // 0x04 .mca header in front of the BRRES file
     u8* mData;                        // 0x08
     nw4r::g3d::ResFileData* mResFile; // 0x0C the BRRES file

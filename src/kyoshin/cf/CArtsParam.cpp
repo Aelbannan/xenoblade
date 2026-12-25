@@ -24,8 +24,7 @@ static const f32 sArtsClampedRates[6] = { 3.0f, 4.0f, 5.5f, 7.0f, 8.5f, 10.0f };
 static const f32 sArtsScaledSpeeds[6] = { 1.0f, 1.2f, 1.5f, 1.8f, 2.1f, 2.4f };
 static const f32 sArtsGaugeRates[6] = { 0.0f, 0.0f, 3.0f, 5.0f, 10.0f, 15.0f };
 
-// CArtsSet and CAttackSet belong to this file, too: the vtables follow each other as CAttackSet, CArtsSet, _sArtsSet,
-// CArtsParam, CAttackParam.
+// CArtsSet and CAttackSet belong to this file, too: their vtables stand beside those of CArtsParam and CAttackParam.
 
 namespace cf {
 
@@ -112,9 +111,8 @@ namespace cf {
 
 void cf::CAttackSet::resetAttackSetArts() {
     std::memset(this, 0, 0xc);
-    cf::CAttackParam* arr = mAttackParams;
     for (int i = 0; i < 6; i++) {
-        arr[i].clearArtsRecord();
+        mAttackParams[i].clearArtsRecord();
     }
 }
 
@@ -192,8 +190,7 @@ int getArtsTier(int x) {
     }
 }
 float cf::CAttackParam::getFacing() const {
-    unsigned short raw = mKbLevel;
-    int value = raw;
+    int value = mKbLevel;
     if (value < 0) value = 0;
     else if (value > 4) value = 4;
     return sArtsFacingRates[value];
@@ -209,7 +206,7 @@ float cf::CAttackParam::getClampedRate() const {
     return sArtsClampedRates[value];
 }
 
-// CAttackParam::getScaledSpeed: per-frame-scaled entry of the arts-speed table @0x805019A8.
+// Speed of the knockback for its level, per frame.
 float cf::CAttackParam::getScaledSpeed() const {
     int idx = mKbLevel;
     float scale = 9.8f * (CDeviceVI::getSecPerFrame() * 32.0f / 2.0f);
@@ -255,12 +252,8 @@ int cf::CAttackParam::canAIUse(cf::CfObjectActor* actor, int flags) {
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 
-// ---------------------------------------------------------------------------
-// CAttackParam::checkUse - arts usability check. Accumulates a flag word describing
-// which gates the arts fails (bit 1 = out of range, 2 = ?, 8 = ?, 0x10 = ?,
-// 0x20 = no valid target, 0x40 = ?, 0x80 = ?, 0x100 = ?). Returns the raw
-// flag word; callers (CAttackParam::canAIUse / CAttackParam::isUsable) interpret it.
-// ---------------------------------------------------------------------------
+// Checks whether an art can be used. The result is a word of reasons against it: 1 out of range, 0x20 no valid target,
+// 0x80 the user can not act; the others are not known. canAIUse and isUsable ask for it.
 int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
     int result = 0;
     cf::CfObjectActor* owner = (cf::CfObjectActor*)static_cast<const cf::CfObjectActor*>(actor)->getOwner();
@@ -276,7 +269,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
         }
     }
 
-    // Gate 0x80: status effects and locks that stop the actor from acting.
+    // 0x80: status effects and locks that stop the actor from acting.
     if (!(flags & 0x80) && (mFlags & 0x40000000)) {
         if (actor->isStatusActive(0xcb) || actor->isStatusActive(0xf8) ||
             actor->isStatusActive(0xf) || actor->isStatusActive(0x10) ||
@@ -554,7 +547,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
 
 const cf::CfObjectActor* cf::CActorParam::getOwner() const { return 0; }
 
-// CAttackParam::isUsable - inverted-flags arts gate: mask to 0xFFF bits, invert, run
+// Inverted-flags arts gate: mask to 0xFFF bits, invert, run
 // the full arts check, and return 1 only when the check returned 0.
 int cf::CAttackParam::isUsable(cf::CfObjectActor* actor, int flags) {
     int result = checkUse(actor, ~(flags & 0xFFF));

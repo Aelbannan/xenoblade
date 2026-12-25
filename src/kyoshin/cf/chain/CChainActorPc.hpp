@@ -5,9 +5,7 @@
 #include "kyoshin/cf/chain/CChainApi.hpp"
 
 namespace cf {
-// Party-member chain participant (size 0x80). Its vtable
-// is emitted by CChainActorPc.o, the key-function TU; the ctor and dtor are
-// inline and are emitted by their first user, CChainActorList.o.
+// A party member in a chain attack.
 class CChainActorPc : public CChainActor {
 public:
     CChainActorPc() {}

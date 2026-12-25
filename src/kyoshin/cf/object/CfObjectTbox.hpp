@@ -9,8 +9,6 @@ namespace cf {
     //size: 0x738
     class CfObjectTbox : public CfObjectObj {
     public:
-        //0x0: vtable
-        //0x0-71F: CfObjectObj (0x71C base + u16 mPendingMoveId, padded to 0x720)
         TboxInfo mTbox;     // 0x720-0x73B
         u32 mDropperId; // 0x73C object id of the beaten enemy that left the box
     CfObjectTbox();

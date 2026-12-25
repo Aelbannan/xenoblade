@@ -9,11 +9,6 @@
 class CActParamData;
 // getFaceOffset is now CActParamData::getFaceOffset (kyoshin/action/CActParamData.hpp).
 
-// CfObjectActor::addHate tail-calls the base member
-// CActorParam::addHate(void*, f32, f32, f32) (CActorParam.hpp,
-// defined in CActorParam.cpp).
-//
-
 
 namespace cf { class CfObjectActor; struct CBattleStateEntry; }
 void releaseVisionSlot(cf::CfObjectActor* actor, const cf::CBattleStateEntry* entry);   // vision slot release
@@ -40,8 +35,7 @@ namespace cf {
         virtual u32 getActBranch() { return mActBranch; } //0x5CC
         virtual void clearActBranch() { mActBranch = -1; } //0x5D0
 
-        // Query one actor status: the state word is copied out of the
-        // CActorState sub-object and passed by address to testActorStatus.
+        // Whether the actor is in a status, see testActorStatus.
         bool hasActorStatus(u32 mask) {
             u32 state = *mObjectState->getObjState();
             return testActorStatus(this, &state, mask);

@@ -12,13 +12,10 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/CFlagBuffer.hpp"
 
-// Imported C-ABI symbols used only inside this TU.
-
 
 // CFlagBuffer::build is owned by kyoshin/CUIWindowManager.hpp.
 
-// Rounds a float
-// double-arithmetic + fctiwz idiom: (f32)(s32)((double)v + 0.5-ish).
+// Rounds to a whole number.
 static inline f32 roundf_to_f32(f32 v) {
     double round;
     if (v > 0.0f)
@@ -28,10 +25,7 @@ static inline f32 roundf_to_f32(f32 v) {
     return (f32)((s32)((double)v + round));
 }
 
-/// Computes an on-screen status ratio. When there is no sub-object, returns
-/// 0; otherwise prefers the owner actor's status-0x10 value plus the
-/// sub-object's, then the fader value while the vision camera flag is up,
-/// then the sub-object's own value.
+// Seconds until the vision comes true, rounded.
 f32 cf::CVisionSub::getTimeLeft() {
     if (mArts == NULL)
         return 0.0f;
@@ -54,9 +48,7 @@ f32 cf::CVisionSub::getTimeLeft() {
     return roundf_to_f32(mArts->mCastLeft);
 }
 
-/// Returns a normalized ratio depending on status flags:
-/// bit 20 of mFlags -> 0; vision camera flag -> 1; no sub-object -> 0;
-/// else mArts->mCastLeft / mTimeMax.
+// Share of the time that is left; 1 during a vision.
 f32 cf::CVisionSub::getRatio() {
     if (mFlags & 0x100000)
         return 0.0f;
@@ -129,6 +121,5 @@ cf::CAttackParam* cf::CVisionSub::getArts() {
 }
 
 cf::CAttackParam* cf::CVisionSub::getOptArts() {
-    cf::CAttackParam* v = mArts;
-    return v ? v : 0;
+    return mArts ? mArts : 0;
 }

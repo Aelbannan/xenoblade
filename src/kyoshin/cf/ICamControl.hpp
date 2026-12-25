@@ -1,8 +1,7 @@
 #pragma once
 
-// Buttons that control the camera, one class for each kind of pad. ICamControl has ten virtuals and no vtable of its
-// own (novtable). Remote and Classic derive from it, Gc from Remote: that is what the base lists in their RTTI say. The
-// functions are named after the buttons of the Remote, which is the default pad.
+// Buttons that control the camera, one class for each kind of pad: Remote and Classic derive from ICamControl, Gc from
+// Remote. The functions are named after the buttons of the Remote, which is the default pad.
 
 #include <types.h>
 

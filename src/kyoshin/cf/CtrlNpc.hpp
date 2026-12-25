@@ -7,7 +7,7 @@ namespace cf { class CfObjectMove; }
 #include "kyoshin/CUIWindowManager.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include <types.h>
-#include <revolution/MTX.h>  // nw4r::math::VEC3 (segment-projection helper decl)
+#include <revolution/MTX.h>
 #include "kyoshin/cf/object/CObjectState.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -19,8 +19,7 @@ namespace cf { class CActParamAnimGame; }
 
 namespace cf {
 
-// NPC controller: drives a talkable NPC's action/talk state through the
-// embedded NPC move controller (CtrlMoveNpc at +0x30). Size 0x180.
+// The controller of an NPC: moves it and lets it talk.
 class CtrlNpc : public CtrlBase {
 public:
     CtrlNpc(CfObject* owner);
@@ -105,7 +104,7 @@ namespace cf { class CfObject; }
 namespace cf { class CtrlMoveNpc; }
 
 
-#include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
+#include "kyoshin/plugin/ocBdat.hpp"
 
 // Talk/page controller update helpers (CtrlNpc::updateTalk).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"

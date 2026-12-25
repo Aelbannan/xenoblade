@@ -8,10 +8,7 @@
 
 namespace cf {
 
-// cf::CtrlPc: the pad controller of a party member the player is not
-// steering (CfObjectMove kind 10). Size 0x1DC. The vtable (US .data
-// 0x80527DB0) is emitted in CtrlPc.cpp, which defines the key function
-// ~CtrlPc.
+// The controller of a party member whom the player does not control.
 class CtrlPc : public CtrlAct {
 public:
     CtrlPc(CfObjectMove* owner, int arg);
@@ -60,8 +57,6 @@ public:
         return pad->mLongHoldButtonFlags & mask;
     }
 
-    // The player actor at +0x5C (CtrlAct::mPlayer): a cf::CfObjectPc, called
-    // through its cf::CfObjectActor interface.
     CfObjectActor* player() const { return mPlayer; }
 
     ml::CVec3 mStartPos;          // 0x7C owner position at construction
@@ -71,10 +66,7 @@ public:
     int mField1D8;             // 0x1D8 ctor argument
 };
 
-// cf::CtrlRemote: the pad controller of the party leader (CfObjectMove kinds
-// 0-3). Size 0x264. Its vtable (US .data 0x80527F88) is emitted in
-// CtrlRemote.cpp, which defines the key function updateInput. The linker kept
-// CtrlPad.cpp's copies of the inline members, in reverse order as always.
+// The controller of the player (kinds 0 to 3).
 class CtrlRemote : public CtrlPc {
 public:
     CtrlRemote(CfObjectMove* owner, int arg);
@@ -111,7 +103,7 @@ public:
     virtual int vfunc50() { return (mCtrlFlags >> 22) & 1; }
     virtual int isTboxRequested() { return (mCtrlFlags >> 23) & 1; }
 
-    // name-guess: inlined everywhere. Evidence: their constants stand in the pool in front of those of updateInput.
+    // name-guess. Evidence: their constants stand in the pool in front of those of updateInput.
     f32 getStickX();
     f32 getStickY();
 
@@ -121,8 +113,7 @@ public:
     u32 mField260;             // 0x260
 };
 
-// cf::CtrlPad: CtrlRemote with lock-on aiming (CfObjectMove kinds 4-7).
-// Same size as CtrlRemote; vtable (US .data 0x80527C80) in CtrlPad.cpp.
+// The controller of the player with a gamepad (kinds 4 to 7).
 class CtrlPad : public CtrlRemote {
 public:
     CtrlPad(CfObjectMove* owner, int arg);
@@ -132,8 +123,7 @@ public:
 
 } // namespace cf
 
-// Pad-config mask tables (US .data 0x80527E98 standard, 0x80527F10 classic
-// controller), CtrlRemote.cpp.
+// The buttons of the remote and of the classic controller.
 extern u32 sPadMasks[30];
 extern u32 sPadMasksClassic[30];
 // Active pad mask for slot `index` (classic table when a classic controller

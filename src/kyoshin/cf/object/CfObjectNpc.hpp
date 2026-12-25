@@ -11,8 +11,7 @@ namespace cf {
     // size: 0x724
     class CfObjectNpc : public CfObjectMove {
     public:
-        // heapFlag selects the resource-impl child allocated into +0xB0
-        // (1 => CfResPcImpl, 0 => CfResReloadImpl); passed by the spawner.
+        // heapFlag: with all files of a character (CfResPcImpl) or only the model (CfResReloadImpl).
         CfObjectNpc(int heapFlag);
         virtual ~CfObjectNpc();                       //0x54
 

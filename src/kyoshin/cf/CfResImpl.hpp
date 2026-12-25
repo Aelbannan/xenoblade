@@ -8,9 +8,7 @@ namespace cf {
 
 class CfObjectMove;
 
-// Base of the resource drivers of an object (CfResObjImpl, CfResTboxImpl, CfResPcImpl, CfResReloadImpl). The vtable
-// pointer is at +0x10, behind the members. The functions with a body are emitted behind the first CfObjectMove function
-// that calls them, the rest at the end of CfResObjImpl.cpp; those that every class overrides are pure.
+// Base of what loads the files of an object (CfResObjImpl, CfResTboxImpl, CfResPcImpl, CfResReloadImpl).
 class CfResImpl {
 public:
     CfResImpl(CfObjectMove* parent)

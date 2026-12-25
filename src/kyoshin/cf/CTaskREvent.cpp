@@ -177,10 +177,9 @@ cf::CTaskREvent::~CTaskREvent() {
 
 // Returns 1 while an event sequence is active: one is chosen, loaded or running.
 int cf::CTaskREvent::isActiveSeq() {
-    cf::CTaskREvent* mgr = gEventMgr;
-    if (mgr == 0) return 0;
-    if (mgr->mListIndex != -1) return 1;
-    if (mgr->mSequence != 0) return 1;
+    if (gEventMgr == 0) return 0;
+    if (gEventMgr->mListIndex != -1) return 1;
+    if (gEventMgr->mSequence != 0) return 1;
     if (isSequenceRunning()) return 1;
     return 0;
 }
@@ -194,9 +193,8 @@ const char* evtGetBaseNameAddr() { return gpEventBaseName; }
 
 cf::CTaskREvent* cf::CTaskREvent::getInstance() { return gEventMgr; }
 void setAutoSleep(u32 arg) {
-    cf::CTaskREvent* mgr = gEventMgr;
-    if (!mgr) return;
-    mgr->setAutoSleepFlag(arg);
+    if (!gEventMgr) return;
+    gEventMgr->setAutoSleepFlag(arg);
 }
 
 // Flag event 0x20: fills the character data of every event of the table above `lower`
@@ -279,11 +277,10 @@ int evtLookupEntryWord(const char* key, u32 slot) {
 }
 
 u32 isEventPending() {
-    cf::CTaskREvent* mgr = gEventMgr;
-    if (mgr == nullptr) return 0;
+    if (gEventMgr == nullptr) return 0;
     u32 result = 0;
-    if (mgr->mListEvent != 0 ||
-        (mgr->mListIndex >= 0 && (gmPauseFlags & 0x01000000) == 0)) {
+    if (gEventMgr->mListEvent != 0 ||
+        (gEventMgr->mListIndex >= 0 && (gmPauseFlags & 0x01000000) == 0)) {
         result = 1;
     }
     return result;
@@ -308,11 +305,10 @@ static inline void shuffleEvents() {
 // Shuffles the event list and marks the event manager as busy. Returns 0 when there
 // is no manager, a sequence is running or the manager is already busy.
 int cf::CTaskREvent::beginShuffledSeq() {
-    cf::CTaskREvent* mgr = gEventMgr;
-    if (mgr == 0) return 0;
-    if (mgr->mListIndex >= 0) return 0;
+    if (gEventMgr == 0) return 0;
+    if (gEventMgr->mListIndex >= 0) return 0;
     if (isSequenceRunning()) return 0;
-    mgr->mListIndex = 0;
+    gEventMgr->mListIndex = 0;
     shuffleEvents();
     gEventMgr->mEventFlags |= cf::CTaskREvent::FLAG_HOLD_START;
     return 1;
@@ -340,13 +336,11 @@ static inline void fillCharEntryFromPath(const char* path) {
 // Starts the event file `path` when the manager is free and the file exists, and
 // fills its character data. Always returns 0.
 int cf::CTaskREvent::startSeqFromPath(const char* path, int arg1, int arg2) {
-    cf::CTaskREvent* mgr = gEventMgr;
-    if (mgr == 0) return 0;
-    if (arg1 == 0 && mgr->mListIndex >= 0) return 0;
-    mgr->mInfoCf.refreshSettings();
-    cf::CTaskREvent* m2 = gEventMgr;
-    if ((m2->mInfoCf.mFlags & 1) == 0) {
-        m2->mInfoCf.InfoCfNoopVirt();
+    if (gEventMgr == 0) return 0;
+    if (arg1 == 0 && gEventMgr->mListIndex >= 0) return 0;
+    gEventMgr->mInfoCf.refreshSettings();
+    if ((gEventMgr->mInfoCf.mFlags & 1) == 0) {
+        gEventMgr->mInfoCf.InfoCfNoopVirt();
         return 0;
     }
     if (CDeviceFile::getFileSize(path, 1) < 0) return 0;
@@ -376,8 +370,7 @@ bool cf::CTaskREvent::isSequenceRunning() {
 // Returns 1 while no event sequence is loaded, running or waiting and the game
 // manager is running.
 int cf::CTaskREvent::isFullyIdle() {
-    cf::CTaskREvent* mgr = gEventMgr;
-    if (mgr == 0) return 0;
+    if (gEventMgr == 0) return 0;
     if (cf::CfGameManager::isManagerInitialized() == 0) return 0;
     int result = gEventMgr->mInfoCf.mFlags & 1;
     if (result) {
@@ -440,8 +433,7 @@ void cf::CTaskREvent::Init() {
 // Plays an SFD movie when none is loaded. Its buffer comes from MEM2 or from the
 // scene's heap.
 void cf::CTaskREvent::startMovie(const char* path, bool flag, u32 useMem2) {
-    cf::CTaskREvent* mgr = gEventMgr;
-    if (mgr != 0 && (u32)mgr->mMovie == 0xFFFFFFFF) {
+    if (gEventMgr != 0 && (u32)gEventMgr->mMovie == 0xFFFFFFFF) {
         u32 buffer;
         if (useMem2 != 0) {
             buffer = mtl::MemManager::getHandleMEM2();
@@ -455,9 +447,8 @@ void cf::CTaskREvent::startMovie(const char* path, bool flag, u32 useMem2) {
 }
 
 void cf::CTaskREvent::stopMovie() {
-    cf::CTaskREvent* mgr = gEventMgr;
-    if (mgr == nullptr) return;
-    s32 cri = mgr->mMovie;
+    if (gEventMgr == nullptr) return;
+    s32 cri = gEventMgr->mMovie;
     if ((u32)cri == 0xFFFFFFFF) return;
     CLibCri::stopMovie(cri);
     // The calls above may have replaced the manager.
@@ -465,11 +456,10 @@ void cf::CTaskREvent::stopMovie() {
 }
 
 int cf::CTaskREvent::isMoviePaused() {
-    cf::CTaskREvent* mgr = gEventMgr;
-    if (mgr == 0) {
+    if (gEventMgr == 0) {
         return 0;
     }
-    s32 cri = mgr->mMovie;
+    s32 cri = gEventMgr->mMovie;
     if ((u32)cri == 0xFFFFFFFF) {
         return 0;
     }
@@ -482,9 +472,8 @@ int cf::CTaskREvent::hasMoviePlayer(void) {
 }
 
 void cf::CTaskREvent::clearMoviePause() {
-    cf::CTaskREvent* mgr = gEventMgr;
-    if (!mgr) return;
-    s32 cri = mgr->mMovie;
+    if (!gEventMgr) return;
+    s32 cri = gEventMgr->mMovie;
     if ((u32)cri == 0xFFFFFFFF) return;
     CLibCri::clearMoviePause(cri);
 }
@@ -541,10 +530,9 @@ inline void cf::CTaskREvent::updateClockSpeed() {
 
 inline void cf::CTaskREvent::setClock() {
     f32 second;
-    f32 minute;
     s32 hour = (s32)mClock;
     hour = hour / 1000 % 24;
-    minute = 0.06f * (f32)((s32)mClock % 1000);
+    f32 minute = 0.06f * (f32)((s32)mClock % 1000);
     second = 60.0f * (minute - (f32)(s32)minute);
     cf::CfGameManager::setClock((u16)hour, (u16)(s32)minute, 0);
     CTaskEnvironment::getInstance()->SetClock((u16)hour, (u16)(s32)minute, (u16)(s32)second);
@@ -839,8 +827,7 @@ void cf::CTaskREvent::updateBusyDimming(int arg) {
 // and auto-sleep start again.
 void cf::CTaskREvent::syncBusyDimming(int arg) {
     bool flag = cf::CfGameManager::isSceneLoading();
-    u32 flags = mEventFlags;
-    if ((flag ^ ((flags >> 7) & 1)) != 0 || arg != 0) {
+    if ((flag ^ ((mEventFlags >> 7) & 1)) != 0 || arg != 0) {
         if (flag != 0) {
             mEventFlags |= FLAG_SCENE_LOADING;
         } else {
@@ -854,7 +841,7 @@ void cf::CTaskREvent::syncBusyDimming(int arg) {
             updateBusyDimming(1);
         }
     } else {
-        if (flag != 0 || (flags & 0x40) != 0) {
+        if (flag != 0 || (mEventFlags & 0x40) != 0) {
             updateBusyDimming(1);
         }
     }

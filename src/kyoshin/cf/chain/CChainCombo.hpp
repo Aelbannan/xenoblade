@@ -4,8 +4,7 @@
 
 namespace cf {
 
-// Two-float chain gauge at CChainCombo+0xC. Its out-of-line constructor,
-// reset and set live in their own small TU (code_80296E20.cpp).
+// The gauge of the chain. Its functions are in code_80296E20.cpp.
 struct CChainGauge {
     float mVal0; // 0x0
     float mVal1; // 0x4
@@ -22,7 +21,7 @@ namespace cf {
 
 class CfObjectActor;
 
-// Counts arts of one colour in a row. Size 0x18, the vtable pointer is at 0x14.
+// Counts arts of one colour in a row.
 struct CChainCombo {
     int mArtsType;   // 0x0 colour of the last art (CAttackParam::mChainType, 0..8)
     int mComboCount; // 0x4 up to 5

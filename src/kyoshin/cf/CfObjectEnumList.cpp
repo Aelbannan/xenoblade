@@ -49,10 +49,7 @@ void cf::CfObjEnumList::appendEnumEntries(cf::CfObjEnumList* src) {
     }
 }
 
-// startEnumObjects: reset the list counts, then normalize the flags/options pair
-// (param - 0x80000000 selects one of five presets) and hand off to the main
-// enumerator runEnumObjects as a tail call.  An unset param (0) just clears the
-// lists.  The default case passes the raw (param, param2) pair through.
+// Collects the objects that `param` asks for. 0 empties the list; the values from 0x80000000 on are presets.
 void cf::CfObjEnumList::startEnumObjects(u32 param, u32 param2) {
     mObjList.mCount = 0;
     mObjInfo.mCount = 0;
@@ -745,10 +742,7 @@ void cf::CfObjEnumList::sortEntriesByScreenX() {
     }
 }
 
-// resortByActorValue: refresh each entry's sort value via the actor's vtable
-// 0x128 float accessor (reached through getObjectActor), then quicksort the
-// embedded sortable list at +0x624 over [0, count-1].  Needs at least two
-// entries to do anything.
+// Sorts the list by HP.
 void cf::CfObjEnumList::resortByActorValue() {
     if (mObjList.mCount < 2) {
         return;
@@ -845,11 +839,8 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
     }
 }
 
-// filterLineOfSight: rebuild the object list keeping only entries whose position
-// is NOT accepted by the collision probe: ScnColi_QuerySegment(eye, pos, 0x44A45,
-// 0, 0), falling back to globalProbe->querySegment(pos, eye, 1, 0).  The
-// position comes from vtable 0x12C(0x64)/0x128 (floats at +0xC/+0x1C/+0x2C)
-// or, if those return null, vtable 0xAC (plain vec3).  Mark bit 0x10.
+// Marks (0x10) and drops the entries that something hides from `eye`. options: 1 keeps the marked ones in the list, 2
+// turns the choice round.
 void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* eye, u32 options) {
     if (mObjList.mCount == 0) {
         return;
@@ -888,13 +879,8 @@ void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* eye, u32 options) {
     }
 }
 
-// filterInRange: rebuild the object list by distance from spot.  dist =
-// PSVECMag(obj->getPosVector() - spot), minus aux->field_63C when aux exists.  The
-// entry is marked 0x20 / kept when dist < threshold and either the aux cone
-// probe accepts (ColiCheckMoveGate on aux+0x60C, accept-on-zero) or the
-// probePartnerSegment fallback accepts (also inverted, options bit 3).  Options
-// bit 1 inverts the final decision; kept entries are only re-appended when
-// options bit 0 is set.
+// Marks (0x20) and drops the entries that are farther than `threshold` from `spot`. options: 1 keeps the marked ones in
+// the list, 2 turns the choice round, 8 also needs a free line to `spot`.
 void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
                     float threshold) {
     if (mObjList.mCount == 0) {
@@ -1173,10 +1159,8 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag1, u32 tag2, u32 options) {
     }
 }
 
-// filterActorStatus: rebuild the object list keeping only entries whose actor's
-// arts-state gate (testActorStatus on the slot-0x30 word, queried with kind)
-// reports failure; when kind == 0x1C and the gate passed, additionally
-// require the embedded move sub-object's vtable-0x84 result to be non-zero.
+// Marks (0x70) and drops the actors that are not in the status `kind`; for 0x1C their action must have ended, too. The
+// options are those of filterInRange, here and below.
 void cf::CfObjEnumList::filterActorStatus(u32 kind, u32 options) {
     if (mObjList.mCount == 0) {
         return;
@@ -1209,10 +1193,7 @@ void cf::CfObjEnumList::filterActorStatus(u32 kind, u32 options) {
     }
 }
 
-// filterActorStatus(2-kind): rebuild the object list keeping only entries whose actor
-// fails BOTH arts-state gates (testActorStatus with kind1 and kind2); when
-// kind1 == 0x1C and the gates passed, additionally require the embedded move
-// sub-object's vtable-0x84 word to be non-zero.
+// Marks and drops the actors that are in neither of the two statuses.
 void cf::CfObjEnumList::filterActorStatus(u32 kind1, u32 kind2, u32 options) {
     if (mObjList.mCount == 0) {
         return;
@@ -1350,8 +1331,7 @@ void cf::CfObjEnumList::filterValue2Below(u32 flags, float threshold) {
     }
 }
 
-// filterValue2AtLeast: like filterValueAtLeast but compares value2() (vtable +0x160)
-// against the threshold.
+// Marks and drops the actors whose TP share is below `threshold`.
 void cf::CfObjEnumList::filterValue2AtLeast(u32 flags, float threshold) {
     if (mObjList.mCount == 0) {
         return;
@@ -1382,9 +1362,7 @@ void cf::CfObjEnumList::filterValue2AtLeast(u32 flags, float threshold) {
     }
 }
 
-// filterNotTargeting: rebuild the object list keeping only entries whose actor's
-// embedded move sub-object (vtable 0x4C) does NOT reference the given spot
-// AND that the battle manager rejects (CBattleManager::listHasValue == 0).
+// Marks and drops the actors that do not aim at the object `spotId` or are not in the battle.
 void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
     if (mObjList.mCount == 0) {
         return;
@@ -1419,10 +1397,7 @@ void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
     }
 }
 
-// filterNotEngaged: rebuild the object list keeping only entries whose actor is
-// neither flagged by the player-state word (flags64 bits 1/2 of
-// findObjectById(spotId) select the field_3F00 bit test) nor references the
-// given spot via the embedded move sub-object (vtable 0x4C).
+// Marks and drops the actors that are on the same side as the object `spotId` or aim at it.
 void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
     if (mObjList.mCount == 0) {
         return;
@@ -1433,8 +1408,8 @@ void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
     cf::CfObject* obj = findObjectById(spotId);
     u32 flags = obj->mKindFlags;
     u32 n = ctx.mCount;
-    bool flagBit1 = (flags >> 1) & 1;   // extrwi rD,rS,1,30
-    bool flagBit2 = (flags >> 2) & 1;   // extrwi rD,rS,1,29
+    bool flagBit1 = flags & 2;
+    bool flagBit2 = flags & 4;
     for (u32 i = 0; i < n; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.mItems[i];
         cf::CfObjectActor* actor = getObjectActor(p->object);
@@ -1465,12 +1440,7 @@ void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
     }
 }
 
-// filterHasRival: rebuild the object list keeping only entries whose actor
-// has a partner in the battle-manager actor list: a candidate whose
-// object id differs from actorId, whose embedded sub-object (vtable 0x4C) does
-// not reference the actor's object id, and who is accepted by
-// CBattleManager::listHasValue.  The list walk starts at CBattleManager::getFirstActor() (+0x3E9C)
-// and advances via CBattleManager::getNextActor.
+// Marks and drops the actors that somebody in the battle aims at, other than `actorId`.
 void cf::CfObjEnumList::filterHasRival(u32 actorId, u32 options) {
     if (mObjList.mCount == 0) {
         return;
@@ -1520,9 +1490,7 @@ void cf::CfObjEnumList::filterHasRival(u32 actorId, u32 options) {
     }
 }
 
-// filterArtsGroup: rebuild the object list keeping only entries whose actor's
-// arts-state gate (testActorStatus, mode 0x806) fails, or whose vf298() battle
-// block byte at +0x42 differs from `group` (or is missing).
+// Marks and drops the actors that are not using an art of the type `group`.
 void cf::CfObjEnumList::filterArtsGroup(int group, u32 options) {
     if (mObjList.mCount == 0) {
         return;
@@ -1563,9 +1531,7 @@ void cf::CfObjEnumList::filterArtsGroup(int group, u32 options) {
     }
 }
 
-// filterArtsKind: rebuild the object list keeping only entries whose actor
-// fails the arts-state gate testActorStatus(mode 0xA), or whose vf298() battle
-// block's +0x3C u16 is not one of {2, 3, 6}.
+// Marks and drops the actors that are not using an art of the kinds 2, 3 and 6.
 void cf::CfObjEnumList::filterArtsKind(u32 options) {
     if (mObjList.mCount == 0) {
         return;

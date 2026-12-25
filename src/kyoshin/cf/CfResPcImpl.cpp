@@ -9,10 +9,6 @@
 #include "kyoshin/cf/CfResBuffer.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 #include <types.h>
-// NOTE:
-// getBdatStringColumnValue declaration clashes with code_801862C0.hpp's
-// `int` spelling (pulled in via harness_catalog.hpp). The two static members
-// this TU needs are declared in CfResPcImpl.hpp instead.
 #include <nw4r/math/math_types.h>
 #include <string.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"
@@ -27,7 +23,7 @@
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
-#include "libs/monolib/src/scn/CScnItemModel.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 
 using namespace cf;
@@ -177,10 +173,9 @@ int cf::CfResPcImpl::getSoundRecord() const {
 // have another one for weapon type 0x2B. Returns its token.
 int cf::CfResPcImpl::requestBattleMotion() {
     int result = 0;
-    cf::CfObjectMove* parent = mObject;
-    if (parent->mKindFlags & cf::CfObject::KIND_PC) {
+    if (mObject->mKindFlags & cf::CfObject::KIND_PC) {
         s16 state = mEntryIndex;
-        result = parent->mDataIndex;
+        result = mObject->mDataIndex;
         if (state < 0) {
             return 0;
         }
@@ -213,11 +208,10 @@ int cf::CfResPcImpl::requestResourceByBits(u32 token, u32 part) {
     if (token == 0) {
         return 0;
     }
-    s16 state = mEntryIndex;
-    if (state < 0) {
+    if (mEntryIndex < 0) {
         return 0;
     }
-    int ret = CfRes::tryResolveByBits(state, token, 3);
+    int ret = CfRes::tryResolveByBits(mEntryIndex, token, 3);
     bool ok = ret != 0;
     if (ok) {
         setResId(part, token);
@@ -244,15 +238,14 @@ int cf::CfResPcImpl::requestModel(u32 id) {
 
 // Request the motion file, from the shared table for objects with bit 31.
 int cf::CfResPcImpl::requestMotion(int id) {
-    s16 v = mEntryIndex;
-    if (v < 0) {
+    if (mEntryIndex < 0) {
         return 0;
     }
     int ret;
     if (mObject->mKindFlags & 0x80000000) {
         ret = CfRes::tryResolveType0(mMotionEntryIndex, id, 5);
     } else {
-        ret = CfRes::tryResolveByBits(v, id, 3);
+        ret = CfRes::tryResolveByBits(mEntryIndex, id, 3);
     }
     bool ok = ret != 0;
     if (ok) {
@@ -265,15 +258,14 @@ int cf::CfResPcImpl::requestMotion(int id) {
 
 // Request the motion file of the weapon models.
 int cf::CfResPcImpl::requestWeaponMotion(int id) {
-    s16 v = mEntryIndex;
-    if (v < 0) {
+    if (mEntryIndex < 0) {
         return 0;
     }
     int ret;
     if (mObject->mKindFlags & 0x80000000) {
         ret = CfRes::tryResolveType0(mWeaponMotionEntryIndex, id, 5);
     } else {
-        ret = CfRes::tryResolveByBits(v, id, 3);
+        ret = CfRes::tryResolveByBits(mEntryIndex, id, 3);
     }
     bool ok = ret != 0;
     if (ok) {
@@ -371,11 +363,10 @@ void cf::CfResPcImpl::setSuspended(int suspended) {
         mWeaponMotionEntryIndex = -1;
         mObject->mLoadFlags &= 0xFFD88C0C;
         mObject->mLoadFlags |= 0x4;
-        s16 state = mSharedSlot;
         mState = 0;
         mReloadDelay = 3;
-        if (state >= 0) {
-            CfRes::decTblRefByIdx(state);
+        if (mSharedSlot >= 0) {
+            CfRes::decTblRefByIdx(mSharedSlot);
         }
     } else {
         s16 state = mSharedSlot;
@@ -625,8 +616,7 @@ void cf::CfResPcImpl::advance() {
     int flag = 0;
     if (mObject == cf::CfGameManager::getPlayer(0) &&
         gmGameFlags.test(0x4000)) {
-        // Position the player: add a fixed offset to its current position,
-        // optionally corrected by ScnColi_GetGroundMotion, then place it (slot +0xB8).
+        // Position the player: add a fixed offset to its current position, corrected by the ground, and place it.
         ml::CVec3 pos = *mObject->getPosVector();
         ml::CVec3 work = pos + ml::CVec3(0.0f, 2.0f, 0.0f);
         ml::CVec3 scratch;
@@ -641,8 +631,7 @@ void cf::CfResPcImpl::advance() {
     }
     for (int i = 1; i <= 5; i++) {
         if (mObject->mLoadFlags & cf::CfObject::LOAD_MODEL) {
-            int v2 = getResId(i);
-            if (v2 != 0) {
+            if (getResId(i) != 0) {
                 ResInfoEntry* e = &a[i];
                 if (e->mInfo->isInUse(e) == 0) {
                     ok = 0;
@@ -689,8 +678,7 @@ void cf::CfResPcImpl::advance() {
             mObject->mModel->setEyeState(0);
         }
         for (int i = 2; i <= 5; i++) {
-            int v2 = getResId(i);
-            if (v2 != 0) {
+            if (getResId(i) != 0) {
                 u8* res = (u8*)(a[i].mInfo)->getResourceBase(&a[i], slot);
                 if (*(u32*)res != 0) {
                     mObject->mModel->attachModel((nw4r::g3d::ResFileData*)res);
@@ -795,10 +783,9 @@ void cf::CfResPcImpl::open() {
     int ok = 1;
     if (mObject->mKindFlags & 0x80000000) {
         if (mObject->getLoadFlags(0x20000)) {
-            ResInfoEntry* installed = mWeaponMotionEntry;
             s16 index = mWeaponMotionEntryIndex;
-            if (installed != 0) {
-                entry_e = installed;
+            if (mWeaponMotionEntry != 0) {
+                entry_e = mWeaponMotionEntry;
             } else if (index >= 0) {
                 entry_e = CfRes::tryGetEneNpcEntry(index);
             } else {

@@ -3,8 +3,7 @@
 #include <string.h>
 #include <types.h>
 
-// Spawn record consumed by createObject (func_800B20B4): packed id,
-// part resources, model handle and weapon ids.
+// What createObject needs for a new character: the models of its parts and its weapons.
 struct CfSpawnRecord {
     u32 w00;   // +0x00
     u32 w04;   // +0x04

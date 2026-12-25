@@ -327,11 +327,7 @@ namespace cf {
         static unsigned long getActiveQuest();
         static void setActiveQuest(unsigned short value);
         static void copyCharRow(u32 rowA, u32 rowB);
-        // CtrlObjectParam_GetExpApRates (level/rank accumulator) -- defined later in this TU, called
-        // by CtrlObjectParam_AdjustPartyArtsLevel below.
         static void getExpApRates(u32 rowIndex, int* outA, int* outB, int unkArg4, int unkArg5, int flag);
-        // CtrlObjectParam_GetSpRates (party-average level/rank) -- defined later in this TU, called
-        // by CtrlObjectParam_AdjustPartyArtsLevel below.
         static void getSpRates(int charId, int* outShare, int* outSp, int targetLevel, int flag);
         static void refreshAllEquipImpls();
         static u32 findCharByItem(CItemData* arg);

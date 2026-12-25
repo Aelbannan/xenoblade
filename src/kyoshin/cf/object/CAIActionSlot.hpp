@@ -495,7 +495,6 @@ struct CAIActionSlot {
     s32 getReason() const { return mReason; }
 };
 
-// Queue of 16 slots, in CAIAction (+0xC) and CVisionSlot (+0x3D8C).
 typedef mtl::fixed_ring<CAIActionSlot, 16> CAIActionSlotQueue;
 
 } // namespace cf

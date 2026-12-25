@@ -35,10 +35,9 @@ CPcEffect07::~CPcEffect07() {
 // Creates the effect of the type and puts it into a slot, on the character's effect matrix for that slot. A negative
 // slot takes the first one of the three that is free; any other is not checked. Returns the slot.
 s32 cf::CPcEffect07::spawn(u32 type, s32 slot) {
-    CPcEffect07* data = gpPcEffectData;
-    if (data == 0)
+    if (gpPcEffectData == 0)
         return -1;
-    if (data->mSpawnCooldown > 0.0f)
+    if (gpPcEffectData->mSpawnCooldown > 0.0f)
         return -1;
 
     // Effect id lookup: type -> 0x700 + n.
@@ -54,22 +53,22 @@ s32 cf::CPcEffect07::spawn(u32 type, s32 slot) {
 
     // Slot selection: negative selector scans for the first non-active slot.
     if (slot < 0) {
-        if (data->mEntries[0].mActive != 1)
+        if (gpPcEffectData->mEntries[0].mActive != 1)
             slot = 0;
-        else if (data->mEntries[1].mActive != 1)
+        else if (gpPcEffectData->mEntries[1].mActive != 1)
             slot = 1;
-        else if (data->mEntries[2].mActive != 1)
+        else if (gpPcEffectData->mEntries[2].mActive != 1)
             slot = 2;
     }
     if (slot < 0)
         return slot;
 
     // Target entry must be free.
-    if (data->mEntries[slot].mActive == 1)
+    if (gpPcEffectData->mEntries[slot].mActive == 1)
         return -1;
 
     // Create the effect object through the bank's own factory virtual.
-    CfObjectEff* obj = data->createEffect(id, -1, 0, 0);
+    CfObjectEff* obj = gpPcEffectData->createEffect(id, -1, 0, 0);
     // Stash the bank as the effect's owner; the C-style cast performs the
     // (zero) conversion to the private IObjectInfo base.
     obj->mListener = (IObjectInfo*)gpPcEffectData;
@@ -85,10 +84,7 @@ s32 cf::CPcEffect07::spawn(u32 type, s32 slot) {
     // Push the transform's translation and rotation into the object.
     ml::CVec3 rot;
     ml::CMat34* mat = gpPcEffectData->mEntries[slot].mMat;
-    f32 z = mat->m[2][3];
-    f32 y = mat->m[1][3];
-    f32 x = mat->m[0][3];
-    ml::CVec3 pos(x, y, z);
+    ml::CVec3 pos = mat->getTranslation();
     obj->setPos(&pos);
     gpPcEffectData->mEntries[slot].mMat->getRotXYZ(rot);
     obj->setRot(&rot);
@@ -120,57 +116,52 @@ int cf::CPcEffect07::getLastType() {
 // a non-negative index addresses the slot directly. Returns the entry's slot
 // ID byte, or -1 when no bank/no active entry.
 s32 cf::CPcEffect07::getType(int index) {
-    CPcEffect07* data = gpPcEffectData;
-    if (data == 0)
+    if (gpPcEffectData == 0)
         return -1;
 
     if (index < 0) {
-        int slot;
-        for (slot = 2; slot >= 0; slot--) {
-            if (data->mEntries[slot].mActive != 0)
-                return data->mEntries[slot].mId;
+        for (int slot = 2; slot >= 0; slot--) {
+            if (gpPcEffectData->mEntries[slot].mActive != 0)
+                return gpPcEffectData->mEntries[slot].mId;
         }
         return -1;
     }
 
-    if (data->mEntries[index].mActive != 0)
-        return data->mEntries[index].mId;
+    if (gpPcEffectData->mEntries[index].mActive != 0)
+        return gpPcEffectData->mEntries[index].mId;
     return -1;
 }
 
 int cf::CPcEffect07::getWaitingType(int index)
 {
-    CPcEffect07* data = gpPcEffectData;
-    if (data == 0)
+    if (gpPcEffectData == 0)
         return -1;
 
     if (index < 0)
     {
-        int slot;
-        for (slot = 2; slot >= 0; slot--) {
-            if (data->mEntries[slot].mActive == 1) return data->mEntries[slot].mId;
+        for (int slot = 2; slot >= 0; slot--) {
+            if (gpPcEffectData->mEntries[slot].mActive == 1) return gpPcEffectData->mEntries[slot].mId;
         }
         return -1;
     }
 
-    if (data->mEntries[index].mActive == 1) return data->mEntries[index].mId;
+    if (gpPcEffectData->mEntries[index].mActive == 1) return gpPcEffectData->mEntries[index].mId;
     return -1;
 }
 
 // Number of filled slots with the type, for 0 the number of all filled slots.
 u32 cf::CPcEffect07::countWaitingOf(u32 type) {
-    CPcEffect07* data = gpPcEffectData;
-    if (data == 0) return 0;
+    if (gpPcEffectData == 0) return 0;
 
     int count = 0;
     if (type != 0) {
-        if (data->mEntries[0].mActive == 1 && type == data->mEntries[0].mId) count = 1;
-        if (data->mEntries[1].mActive == 1 && type == data->mEntries[1].mId) count++;
-        if (data->mEntries[2].mActive == 1 && type == data->mEntries[2].mId) count++;
+        if (gpPcEffectData->mEntries[0].mActive == 1 && type == gpPcEffectData->mEntries[0].mId) count = 1;
+        if (gpPcEffectData->mEntries[1].mActive == 1 && type == gpPcEffectData->mEntries[1].mId) count++;
+        if (gpPcEffectData->mEntries[2].mActive == 1 && type == gpPcEffectData->mEntries[2].mId) count++;
     } else {
         // A bug of retail: the index runs down, so the loop reads memory before the array and does not end.
         for (int i = 0; i < 3; i--) {
-            if (data->mEntries[i].mActive == 1) count++;
+            if (gpPcEffectData->mEntries[i].mActive == 1) count++;
         }
     }
     return count;
@@ -188,8 +179,7 @@ s32 cf::CPcEffect07::start(u32 handle, s32 index, s32 signal, s32 amount) {
     PcEffectEntry* e = NULL;
     if (index < 0) {
         // Backward scan over slots 2..0 for the first active entry.
-        s32 slot;
-        for (slot = 2; slot >= 0; slot--) {
+        for (s32 slot = 2; slot >= 0; slot--) {
             if (data->mEntries[slot].mActive == 1) {
                 e = &data->mEntries[slot];
                 break;
@@ -218,38 +208,34 @@ s32 cf::CPcEffect07::start(u32 handle, s32 index, s32 signal, s32 amount) {
 }
 
 s32 cf::CPcEffect07::findFreeSlot() {
-    CPcEffect07* data = gpPcEffectData;
-    if (!data) return -1;
+    if (!gpPcEffectData) return -1;
     for (s32 i = 0; i < 3; i++) {
-        if (data->mEntries[i].mActive == 0) return i;
+        if (gpPcEffectData->mEntries[i].mActive == 0) return i;
     }
     return -1;
 }
 
 // Whether the slot is filled and not started yet.
 int cf::CPcEffect07::isWaiting(int index) {
-    CPcEffect07* data = gpPcEffectData;
-    if (data == 0)
+    if (gpPcEffectData == 0)
         return 0;
-    return data->mEntries[index].mActive == 1;
+    return gpPcEffectData->mEntries[index].mActive == 1;
 }
 
 int cf::CPcEffect07::hasEffect() {
-    CPcEffect07* data = gpPcEffectData;
-    if (!data) return 0;
+    if (!gpPcEffectData) return 0;
     for (int i = 0; i < 3; i++) {
-        if (data->mEntries[i].mActive != 0) return 1;
+        if (gpPcEffectData->mEntries[i].mActive != 0) return 1;
     }
     return 0;
 }
 
 int cf::CPcEffect07::countWaiting() {
-    CPcEffect07* data = gpPcEffectData;
     int result = 0;
-    if (data != 0) {
-        if (data->mEntries[0].mActive == 1) result = 1;
-        if (data->mEntries[1].mActive == 1) result++;
-        if (data->mEntries[2].mActive == 1) result++;
+    if (gpPcEffectData != 0) {
+        if (gpPcEffectData->mEntries[0].mActive == 1) result = 1;
+        if (gpPcEffectData->mEntries[1].mActive == 1) result++;
+        if (gpPcEffectData->mEntries[2].mActive == 1) result++;
     }
     return result;
 }
@@ -339,10 +325,7 @@ void CPcEffect07::update() {
         if (e->mActive == 1) {
             ml::CVec3 rot;
             ml::CMat34* mat = mEntries[i].mMat;
-            f32 z = mat->m[2][3];
-            f32 y = mat->m[1][3];
-            f32 x = mat->m[0][3];
-            ml::CVec3 pos(x, y, z);
+            ml::CVec3 pos = mat->getTranslation();
             e->mObj->setPos(&pos);
             mEntries[i].mMat->getRotXYZ(rot);
             e->mObj->setRot(&rot);
@@ -373,11 +356,10 @@ void cf::CPcEffect07::freeAll(CPcEffect07* data) {
 
 // As CPcEffect07::freeAll, only for slots that are not started yet.
 void cf::CPcEffect07::dropPending(CPcEffect07* data) {
-    CPcEffect07* bank = gpPcEffectData;
-    if (bank == 0)
+    if (gpPcEffectData == 0)
         return;
     if (data == 0)
-        data = bank;
+        data = gpPcEffectData;
     if (data == 0)
         return;
     for (s16 i = 0; i < 3; i++) {

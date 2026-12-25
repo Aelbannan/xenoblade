@@ -42,8 +42,7 @@ public:
 
     virtual void PlayThreadVoice();                          // +0x08  CVS_THREAD.cpp
     virtual void DetachThreadVoice(cf::CfObjectMove* voice);       // +0x0C  CVS_THREAD.cpp
-    // Slot +0x10: each create() passes this class's value to
-    // CCharVoiceMan::dispatchById, which compares it against the live nodes.
+    // Which voice goes first; see CCharVoiceMan::dispatchById.
     virtual int GetPriority() = 0;                           // +0x10  pure
     virtual bool IsReleasable();                             // +0x14  CCharVoiceMan.cpp
     virtual int PlayVoice(cf::CfObjectMove* voice, int voiceId);   // +0x18  CCharVoiceMan.cpp

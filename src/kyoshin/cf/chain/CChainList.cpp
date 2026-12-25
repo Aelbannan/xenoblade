@@ -10,9 +10,6 @@
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/chain/CChain.hpp"
 #include "kyoshin/menu/CMenuBattleChain.hpp"
-// NOTE: CfObjectActor.hpp deliberately not included - it drags in
-// CAIAction.hpp whose C-linkage import decls (testActorStatus/CtrlObjectParamWork::getCharEntry)
-// conflict with the owner declarations in CfMapItemManager.hpp.
 namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/chain/CChainCombo.hpp"
 #include "kyoshin/menu/CMenuBattleChain.hpp"

@@ -35,8 +35,5 @@ cf::CfObjectEff* chainResolveMemberFromSrc(u32 cls, cf::CChainActor* src);
 int chainUnbindMatchingObjects(s32 id, u32 p2);
 
 
-// TU-private imports for kyoshin/cf/chain/CChainEffect.cpp (moved out of the public
-// CChainEffect.hpp, which keeps the classes).
-
 cf::CfObjectEff* getObjectEff(cf::CfObject* object);
 class UnkClass_805764CC;

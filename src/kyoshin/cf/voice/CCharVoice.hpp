@@ -36,9 +36,3 @@ public:
 } // namespace cf
 
 
-// The empty default name. 16 bytes long: retail does not address it as a small object.
-struct CVoiceName {
-    char str[4];
-    char pad[12];
-};
-

@@ -1,7 +1,7 @@
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
-#include "kyoshin/cf/CfBdat.hpp"       // owning declarations for the shared bdat globals
-#include "kyoshin/CPcKizunagram.hpp"  // owning declaration for KizunagramRebuildSlotList
+#include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/CPcKizunagram.hpp"
 #include "monolib/math/MathConstants.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CHelpManager.hpp"
@@ -70,9 +70,8 @@ void cf::CtrlObjectParamWork::create() {
 // name-guess: releases the shared work buffer built by CtrlObjectParamWork::create.
 void cf::CtrlObjectParamWork::destroy() {
     // The pointer is tested twice.
-    cf::CtrlObjectParamWork* p = spCtrlObjectParamWork;
-    if (p != 0 && p != 0) {
-        ::operator delete(p);
+    if (spCtrlObjectParamWork != 0 && spCtrlObjectParamWork != 0) {
+        ::operator delete(spCtrlObjectParamWork);
         spCtrlObjectParamWork = 0;
     }
 }
@@ -351,12 +350,10 @@ bool cf::CtrlObjectParamSlots::findTypeIndex(int value, int* type, int* index) {
 
 // Whether every battle and reserve id is in range.
 int cf::CtrlObjectParamSlots::validate() {
-    int v;
-    int flag;
     int ok = 1;
     for (int j = 0; j < 9;) {
-        v = ids.getId(j);
-        flag = 0;
+        int v = ids.getId(j);
+        int flag = 0;
         if (0 <= v && v <= 0xD)
             flag = 1;
         if (flag == 0)
@@ -372,8 +369,8 @@ int cf::CtrlObjectParamSlots::moveToHead(unsigned int value) {
     u32 other = ids.arr1[0];
     findTypeIndex(value, &t1, &i1);
     if (other != 0) {
-        int i3, t3, i2, t2;
-        t2 = 0;
+        int i3, t3, i2;
+        int t2 = 0;
         i2 = 0;
         t3 = 0;
         i3 = 0;
@@ -496,31 +493,30 @@ void cf::CtrlObjectParamSlots::compact() {
 }
 
 void cf::CtrlObjectParamWork::resetWorkBuffer() {
-    cf::CtrlObjectParamWork* work = this;
-    memset(work, 0, 0x24);
-    memset(&work->mPrevMap, 0, 0x24);
-    memset(&work->field_48, 0, 8);
-    memset(work->mMapCellBits, 0, sizeof(work->mMapCellBits));
-    memset(work->mCollepediaBits, 0, sizeof(work->mCollepediaBits));
+    memset(&mMap, 0, sizeof(mMap));
+    memset(&mPrevMap, 0, sizeof(mPrevMap));
+    memset(&field_48, 0, 8);
+    memset(mMapCellBits, 0, sizeof(mMapCellBits));
+    memset(mCollepediaBits, 0, sizeof(mCollepediaBits));
     for (int i = 0; i < 14; ++i) {
-        work->entries[i].mCharaId = 0;
+        entries[i].mCharaId = 0;
         for (int j = 0; j < 6; ++j) {
-            work->entries[i].mItemIds[j] = 0;
-            work->entries[i].mItemRows[j] = 0;
+            entries[i].mItemIds[j] = 0;
+            entries[i].mItemRows[j] = 0;
         }
-        for (int j = 0; j < 6; ++j) work->entries[i].equip.items[j] = -1;
-        cf::CtrlObjectParamEntry* e = &work->entries[i];
+        for (int j = 0; j < 6; ++j) entries[i].equip.items[j] = -1;
+        cf::CtrlObjectParamEntry* e = &entries[i];
         memset(e->equip.stats, 0, sizeof(e->equip.stats));
     }
     for (u32 i = 0; i < 0x3E8; ++i) {
-        memset(work->mQuestRoutes[i].mBytes, 0, sizeof(work->mQuestRoutes[i].mBytes));
+        memset(mQuestRoutes[i].mBytes, 0, sizeof(mQuestRoutes[i].mBytes));
     }
-    work->mLastTalkNpc = 0;
-    work->mActiveQuest = 0;
-    work->field_52 = 0;
-    work->field_54 = 1;
-    work->field_56 = 1;
-    work->eventTable.init();
+    mLastTalkNpc = 0;
+    mActiveQuest = 0;
+    field_52 = 0;
+    field_54 = 1;
+    field_56 = 1;
+    eventTable.init();
 }
 
 void cf::CtrlObjectParamWork::clearItemBits() {
@@ -963,8 +959,7 @@ void cf::CtrlObjectParamEntry::initArtsSlotSet() {
                 if (equip.stats[5].flag & 7) atk->mFlags |= 0x1000000;
             }
         }
-        cf::CfObjectActor* actor = findPcByDataId(mCharaId);
-        if (actor != 0) {
+        if (findPcByDataId(mCharaId) != 0) {
             syncParamFromActor();
         }
     }
@@ -1034,17 +1029,13 @@ const char* sCtrlObjParamStatNames[4] = {
 };
 
 void cf::CtrlObjectParamEntry::growStatsTo(u16 valueArg) {
-    cf::CActorStats* param;
-    u32 value = valueArg;
     const char* const* pCol;
-    BdatHeader* statBdat;
-    int i;
-    param = mParam.getTableStats();
-    if (param->level == value) return;
-    if (value > 99) return;
+    cf::CActorStats* param = mParam.getTableStats();
+    if (param->level == valueArg) return;
+    if (valueArg > 99) return;
     pCol = sCtrlObjParamStatNames;
-    statBdat = static_cast<BdatHeader*>(::cf::CfBdat::spBtlPcListFileData);
-    i = 0;
+    BdatHeader* statBdat = static_cast<BdatHeader*>(::cf::CfBdat::spBtlPcListFileData);
+    int i = 0;
     do {
         BdatValue colRaw = getBdatStringColumnValue(statBdat, pCol[i], mCharaId);
         u32 colByte = colRaw.h;
@@ -1055,7 +1046,7 @@ void cf::CtrlObjectParamEntry::growStatsTo(u16 valueArg) {
         else if (i == 3) current = param->eth;
         u32 diff = colByte - current;
         u32 newVal = (u32)((f32)current +
-                           ((25.0f + 120.0f * (f32)diff / (120.0f - (f32)value)) / 50.0f));
+                           ((25.0f + 120.0f * (f32)diff / (120.0f - (f32)valueArg)) / 50.0f));
         u32 delta = newVal - current;
         if (i == 0) param->maxHp += delta;
         else if (i == 1) param->str += (s16)delta;
@@ -1063,7 +1054,7 @@ void cf::CtrlObjectParamEntry::growStatsTo(u16 valueArg) {
         else if (i == 3) param->eth += (s16)delta;
         ++i;
     } while ((u32)i < 4);
-    param->level = value;
+    param->level = valueArg;
     cf::CActorStats* other = mParam.getCurrentStats();
     *other = *param;
 }
@@ -1104,7 +1095,6 @@ void cf::CtrlObjectParamEntry::syncParamFromActorEx(u32 arg2) {
 // Learns every art whose level is reached and puts it into the first free palette slot.
 // Returns nonzero when one was learned.
 int cf::CtrlObjectParamEntry::learnArtsSlots() {
-    cf::CtrlObjectParamArtsState* slotRow;
     cf::CtrlObjectParamArtsRow* row;
     bool learnFlag = false;
     if (mCharaId == 3) {
@@ -1127,7 +1117,7 @@ int cf::CtrlObjectParamEntry::learnArtsSlots() {
             int artsId = getBdatStringColumnValue(itemBdat, col, rowKey).b;
             if (artsId == 0) continue;
             u8 col2 = getBdatStringColumnValue(fp, "idx", artsId).b;
-            slotRow = row->getArts(col2);
+            cf::CtrlObjectParamArtsState* slotRow = row->getArts(col2);
             if (mCharaId == 8 && gridRow == 2) {
                 u16 level = getItemNameIdFromFamily(mItemIds[4]);
                 BdatHeader* armorBdat = ::cf::CfBdat::spItmEquipListFileData;
@@ -1285,8 +1275,7 @@ void cf::CtrlObjectParamWork::getSpRates(int charId, int* outShare, int* outSp,
                               int targetLevel, int flag) {
     int tmpIndex;
     int tmpType;
-    int locked = isSkillLocked();
-    if (locked) {
+    if (isSkillLocked()) {
         *outShare = 0;
         *outSp = 0;
         return;
@@ -1412,8 +1401,7 @@ void cf::CtrlObjectParamEntry::gainExpApSp(u32 exp, u32 ap, u32 sp) {
     if (mCharaId == 3) {
         if (cf::CfGameManager::getStoryProgress() >= 0x1D) return;
     }
-    // Party members are CfObjectPc, which overrides the function. Through CActorParam a copy of its inline version
-    // would be emitted here.
+    // Through CActorParam the inline version of the function would be emitted in this file.
     cf::CfObjectPc* actor = static_cast<cf::CfObjectPc*>(findPcByDataId(mCharaId));
     if (actor != 0) {
         actor->gainExpApSp(exp, ap, sp);
@@ -1651,10 +1639,8 @@ u32 cf::CtrlObjectParamEntry::getCurrentRowKey() {
 }
 
 int cf::CtrlObjectParamEntry::getRowColumnByte() {
-    // wpn_type column of the equipped weapon's row. The value is a named local: where this is
-    // inlined (refreshCharEntry) it sits at the frame bottom, below the nested column reads.
-    BdatValue type = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", mItemIds[5]);
-    return type.b;
+    // wpn_type column of the equipped weapon's row.
+    return getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", mItemIds[5]).b;
 }
 
 // Clears the gems in the slots of all six equipped items of one row.
@@ -1682,8 +1668,7 @@ u32 cf::CtrlObjectParamWork::findCharByItem(CItemData* arg) {
                 cf::CtrlObjectParamEntry* row =
                     &spCtrlObjectParamWork->entries[(u16)ids->getId(i)];
                 for (int j = 0; j <= 5; ++j) {
-                    CItemData* inst = row->getEquipItem(j);
-                    if (inst == arg) {
+                    if (row->getEquipItem(j) == arg) {
                         return ids->getId(i);
                     }
                 }

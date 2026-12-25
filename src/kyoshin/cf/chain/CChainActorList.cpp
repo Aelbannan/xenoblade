@@ -9,9 +9,6 @@
 #include "kyoshin/cf/chain/CChainChance.hpp"
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/chain/CChain.hpp"
-// NOTE: CfObjectActor.hpp deliberately not included - it drags in
-// CAIAction.hpp whose C-linkage import decls (testActorStatus/CtrlObjectParamWork::getCharEntry)
-// conflict with the owner declarations in CfMapItemManager.hpp.
 namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/chain/CChainCombo.hpp"
 #include "kyoshin/menu/CMenuBattleChain.hpp"
@@ -28,9 +25,6 @@ namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/object/CBattleState.hpp"
 #include "kyoshin/cf/chain/CChainActorInline.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
-
-// C-linkage pseudo-imports for this TU now live in the "C-linkage imports"
-// section of kyoshin/cf/chain/CChainActorList.hpp (real imports).
 
 namespace cf {
 
@@ -65,7 +59,6 @@ namespace cf {
 
 
 void cf::CChainActorList::ClearAll() {
-    // Pass 1: call the vtable[5] (destroy/remove) hook on every actor.
     for (reslist<cf::CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
         (*it)->detach();
     }
@@ -232,29 +225,28 @@ void cf::CChainActorList::MergeList(cf::CChainMember* list) {
 // Whether object `key` can start a chain: it has stock and usable arts, no status is in the way, and one more
 // actor can join.
 int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
-    cf::CfObjectActor* obj = key;
     cf::CChainActor* actor = findActor(key);
     if (actor == 0) return 0;
-    int gate = (actor != 0) ? actor->hasStock() : 0;
-    if (gate == 0) return 0;
+    int hasStock = actor != 0 ? actor->hasStock() : 0;
+    if (hasStock == 0) return 0;
     if (actor->checkReady(
-            obj->getTargetId()) == 0)
+            key->getTargetId()) == 0)
         return 0;
     if (actor->isLocked() != 0) return 0;
-    if (obj->isStatusActive(0xeb) != 0) return 0;
-    if (obj->isStatusActive(0xcb) != 0) return 0;
-    if (obj->isStatusActive(0xf8) != 0) return 0;
-    if (obj->hasActorStatus(0x1f) != 0) return 0;
-    if (obj->mTarget[0]->getCurrentActionId() == 0x31)
+    if (key->isStatusActive(0xeb) != 0) return 0;
+    if (key->isStatusActive(0xcb) != 0) return 0;
+    if (key->isStatusActive(0xf8) != 0) return 0;
+    if (key->hasActorStatus(0x1f) != 0) return 0;
+    if (key->mTarget[0]->getCurrentActionId() == 0x31)
         return 0;
     if (actor->checkArtsUsable(1) == 0) return 0;
     int count = 0;
     typedef reslist<cf::CChainActor*>::iterator ActorIter;
     for (ActorIter it = mChainActorList.begin();
          it != mChainActorList.end(); ++it) {
-        if ((*it)->isChainableWith(obj) != 0) {
+        if ((*it)->isChainableWith(key) != 0) {
             if ((*it)->checkReady(
-                    obj->getTargetId()) != 0) {
+                    key->getTargetId()) != 0) {
                 count++;
             }
         }
@@ -264,9 +256,8 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
 
 // Whether one of the listed actors is still fit for a chain.
 int cf::CChainActorList::HasValidTarget() {
-    _reslist_node<cf::CChainActor*>* node;
     cf::CfObjectActor* obj;
-    node = mChainActorList.mStartNodePtr->mNext;
+    _reslist_node<cf::CChainActor*>* node = mChainActorList.mStartNodePtr->mNext;
     while (node != mChainActorList.mStartNodePtr) {
         if (node->mItem->mObj->isStatusActive(0x10c) == 0 &&
             node->mItem->mObj->isStatusActive(0xf8) == 0) {

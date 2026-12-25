@@ -11,7 +11,7 @@
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (lbl_eu_80663E14; lbl_eu_80663E24)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -24,7 +24,7 @@ class CEventFile;
 namespace cf { class CfNandManager; }
 struct CfNandSaveImage;
 
-// Called when a request is done. Retail passes all five arguments; most callbacks use two or three of them.
+// Called when a request is done. Most callbacks use two or three of the arguments.
 typedef void (*CfNandCallback)(u32 type, u32 slot, u32 ok, s32 result, void* payload);
 
 // Single event slot of the CfNandManager event ring (0x10 bytes).
@@ -40,9 +40,7 @@ struct CfNandEvent {
     CfNandEvent() : mCb(0), mPayload(0), mType(0), mSubtype(0), mFlag(0) {}
 };
 
-// Save block pointed to by CfNandManager+0x178 and validated by CfNandManager::verifyBlock:
-// magic 'DMMY' placeholder word, version tag at +0xC (0x70001/0x70002), stored
-// CRC16 at +0x1C, 0x9C80-byte payload at +0x20.
+// The save data: 'DMMY', a version (0x70001 or 0x70002), a CRC16 and 0x9C80 bytes of data.
 struct CfNandSaveBlock {
     u32 magic;        // 0x00: 0x444D4D59 ('DMMY') = empty slot
     u8 _pad04[8];
@@ -159,14 +157,10 @@ namespace cf{
     }; //size = 0x194
 } //namespace cf
 
-// cf::CfNandManager singleton (set by the ctor; .sbss).
 extern cf::CfNandManager* gpCfNandManager;
 
 extern u8 gCfNandFileEventPending;
-// u16 event-status word (.sbss) cleared by CfNandManager::queueReset, set by the ctor
-// and by NandFileEvent's file-event handling.
 extern u16 gNandEventStatus;
-// NAND resource teardown globals (.sbss) cleared by CfNandManager::destroy.
 extern u8* gpCfNandCaptureBuf;  // heap buffer freed via MemManager::deallocate
 
 extern u8* gpCfNandCaptureBufTail;
@@ -174,19 +168,13 @@ extern u8* gpCfNandCaptureBufTail;
 extern u16 gCfNandCaptureState;   // u16 counter cleared on teardown
 
 class CScn;
-// Global mode flag (.sbss); bit 0x200000 gates CfNandManager::Move's NAND pump.
 
-// NAND teardown in-progress flag (.sbss u16) set around CfNandSaveImage::apply in the
-// CfNandManager::applyPendingImage teardown path (also polled by CSysWinScenarioLog).
 extern u16 gNandTeardownFlag;
-// Extra sbss words cleared by CfNandManager::~CfNandManager.
 extern u8  gNandTeardownByte;
 extern u16 gCfNandRestoredEventFlag;
 
 extern u32 __ptmf_null[3];
 
-// Party-snapshot fallback data (.bss, 3 words) for missing player slots
-// (CfNandPartySnapshot::copyParty) and the fallback float (.sbss).
 extern f32 gmLeaderYaw;
 
 // 0x10-byte party snapshot entry {position + angle} filled by CfNandPartySnapshot::copyParty.
@@ -205,8 +193,6 @@ struct CfNandPartySnapshot {
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"   // message-count lookup - (u32) form must match CUICfManager.hpp (10197)
 
-// Inner descriptor written at +0x14 of the texture block built by
-// NandTileDescr (height/width/format of the 0xa4x0x74 capture tile).
 struct CfNandTexSub {
     u16 height;      // +0x00: 0x74
     u16 width;       // +0x02: 0xa4
@@ -255,8 +241,6 @@ struct CfNandSaveBuf {
     u8 mTexData[0x9BC8];     // 0xB8: thumbnail texels, starting at the next 0x20 boundary
 };
 
-// 0x80-stride per-player table whose entry address is written into pushed
-// events by CfNandManager::queueSlotHeaders (.data).
 extern u8 sNandDirEntryBuffer[];
 
 
@@ -276,9 +260,8 @@ struct CfNandEntryHead {
     cf::CtrlObjectParamArtsTable arts;  // 0x0E8
 };
 
-// Saved form of one character entry (cf::CtrlObjectParamEntry): the entry head
-// and the battle parameters whole, the compact kizuna chart, and the actor's
-// +0x1600 words and tension gauge.
+// Saved form of one character entry (cf::CtrlObjectParamEntry): the entry head and the battle parameters whole, the
+// affinity table packed, and the tension gauge.
 struct CfNandWorkEntry {
     CfNandEntryHead head;                   // 0x000
     cf::CActorStats battleParams; // 0x17C
@@ -313,7 +296,7 @@ struct CfNandSaveTagBlock {
     u32 crc;     // CRC16 of the following region
 };
 
-// 0x0C progress area at image +0x11EB0.
+// Progress of the story.
 struct CfNandProgressArea {
     u32 frameTimer; // frame-timer word (getFrameTimer/Set)
     f32 f04;
@@ -321,8 +304,7 @@ struct CfNandProgressArea {
     u16 f0A;
 };
 
-// 0x10 weather block at image +0x24090 (+0xE carries the message id).
-// 0x10 sound/mix area at image +0x240C0 (three floats from audio queries).
+// Weather.
 struct CfNandSndArea {
     f32 f00;
     f32 f04;
@@ -330,7 +312,7 @@ struct CfNandSndArea {
     u32 f0C;
 };
 
-// Camera settings block at image +0x11F30 (filler writes through +0xC).
+// Settings of the camera.
 struct CfNandCamBlock {
     ml::CVec3 mRelativePos;  // 0x00 follow-camera relative position
     f32 f0C;                 // 0x0C follow distance

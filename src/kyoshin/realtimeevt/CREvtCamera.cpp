@@ -44,8 +44,6 @@ cf::CREvtCamera::CREvtCamera(CREvtCameraParam* param)
 // and scene items; the CREvtObj base dtor and class operator delete follow
 // implicitly.
 cf::CREvtCamera::~CREvtCamera() {
-    // Declared here, as retail's exception table shows; at first use the table differs.
-    f32 z, y, x;
     CREvtCamera::sInstance = 0;
 
     // Gives the settings back to the game camera.
@@ -54,10 +52,7 @@ cf::CREvtCamera::~CREvtCamera() {
             (cf::CfGameManager::getCamera())->setFlag(0x04000000, 0);
 
             if (mHasMatrix) {
-                z = mCamMtx.m[2][3];
-                y = mCamMtx.m[1][3];
-                x = mCamMtx.m[0][3];
-                ml::CVec3 pos(x, y, z);
+                ml::CVec3 pos = mCamMtx.getTranslation();
                 cf::CfGameManager::getCamera()->setPos(&pos);
             }
 

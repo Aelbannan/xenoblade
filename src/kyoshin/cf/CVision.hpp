@@ -73,7 +73,6 @@ namespace cf{
         bool isOwner(u32 id) const { return mActorId == id; }
     };
 
-    // Member-function pointer triplet (ptmf) at CVision+0x261B8.
     struct CVisionPtmf {
         u32 mPfn;    // 0x00
         u32 mObj;    // 0x04
@@ -221,8 +220,6 @@ namespace cf{
             return false;
         }
 
-        //0x0: vtable
-        //0x0-4: IObjectInfo
         CVisionSub sub[4]; //0x04 (4 x 0x834 bytes, ends 0x20D4)
         CVisionSlot mSlots[8]; //0x20D4 (0x240C0 bytes, ends 0x26194)
         f32 mTime; //0x26194 name-guess (all four): the clock of the visions, in seconds

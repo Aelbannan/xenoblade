@@ -1,6 +1,5 @@
-// Control data (name-guess): the save's value table, its packing codecs (zlib
-// among them) and the callbacks told about each write. A source file of its
-// own: in .data its mask tables come after CtrlRemote's vtable.
+// Control data (name-guess): the save's value table, its packing codecs (zlib among them) and the callbacks told about
+// each write. A file of its own: its tables stand behind the vtable of CtrlRemote.
 #include <types.h>
 #include <string.h>
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
@@ -82,12 +81,8 @@ void freeInflateBuffer(void* opaque, void* ptr)
     }
 }
 
-// Type-1 control-data parser: LZ-style decoder over the payload bytes.
-// Flag bits are consumed LSB-first, one byte at a time (refilled every 8
-// iterations): bit=1 copies one literal byte, bit=0 reads a two-byte LZSS
-// token - 12-bit back-distance ((b1 & 0xF0) << 8 | b0), 0 terminates the
-// stream - and a run length of (b1 & 0xF) + 3 bytes copied from out-dist.
-// Returns the total number of bytes written.
+// Type 1, LZSS: a flag byte for eight steps, lowest bit first. 1 is a literal byte; 0 is two bytes with the distance
+// (12 bits, 0 ends the data) and the length minus 3. Returns the size of the data.
 u32 decodeLZSS(void* dest, CtrlRemoteBuf* buf, u32 arg)
 {
     u16 flags = 0;
@@ -153,19 +148,9 @@ u32 decodeWithHeap(void* dest, CtrlRemoteBuf* buf, u32 arg)
     return size;
 }
 
-// Type-3 control-data parser: dictionary decoder over the payload.
-//
-// The payload is a sequence of blocks. Each block starts with a table-
-// description section: bytes >0x7f accumulate extra index (idx += b - 0x7f),
-// then (b + 1) pairs of bytes fill tblMain/tblSub side by side starting at
-// idx (even-position bytes go to tblMain, odd-position bytes to tblSub);
-// filling stops early for a position when its tblMain byte equals the
-// position itself, or when idx reaches 0x100. The rest of the block is a
-// 16-bit big-endian count of codes; each code byte is either a literal
-// (byte == tblMain[byte]) written to the output, or expanded by pushing
-// tblSub[byte] and tblMain[byte] onto a small LIFO queue that is drained
-// before further input is consumed.
-// Returns the number of output bytes produced.
+// Type 3, byte pairs: each block starts with a table that gives two bytes for each code, followed by the number of
+// codes (16 bits) and the codes. A code that stands for itself is a literal; the others are taken apart until only
+// literals are left. Returns the size of the data.
 u32 decodeDict(void* dest, CtrlRemoteBuf* buf, u32 arg)
 {
     u8 initTbl[0x100]; // scratch identity table, copied over tblMain per block
@@ -283,7 +268,6 @@ u32* fetchSharedBuf()
 u32* CtrlRemoteData::mapIndex(s32 index, s32* typeOut, s32* idxOut)
 {
     u32* word = mValues;
-    s32 v;
 
     if ((u32)index <= 0x1F) {
         *idxOut = 0;
@@ -292,7 +276,7 @@ u32* CtrlRemoteData::mapIndex(s32 index, s32* typeOut, s32* idxOut)
         return word;
     }
 
-    v = index - 0x20;
+    s32 v = index - 0x20;
     if ((u32)v <= 0x1FF) {
         *idxOut = v;
         word = &word[v / 2 + 0x20];
@@ -323,14 +307,12 @@ u32* CtrlRemoteData::mapIndex(s32 index, s32* typeOut, s32* idxOut)
 
 u32 CtrlRemoteData::getValue(s32 index)
 {
-    s32 shift;
     s32 type;
     s32 idx;
     u32 mask;
-    u32* ptr;
 
-    shift = 0;
-    ptr = mapIndex(index, &type, &idx);
+    s32 shift = 0;
+    u32* ptr = mapIndex(index, &type, &idx);
     if (ptr == NULL) {
         return 0;
     }
@@ -363,15 +345,10 @@ void CtrlRemoteData::setValue(u32 index, u32 value)
     s32 type;
     s32 idx;
     s32 shift = 0;
-    u32* ptr;
     u32 word;
-    u32 cleared;
-    u32 newBits;
     u32 mask;
-    u32 oldValue;
-    s32 i;
 
-    ptr = mapIndex(index, &type, &idx);
+    u32* ptr = mapIndex(index, &type, &idx);
     if (ptr != NULL) {
         switch (type) {
         case CTRL_VALUE_WORD:
@@ -402,12 +379,12 @@ void CtrlRemoteData::setValue(u32 index, u32 value)
         }
 
         word = *ptr;
-        cleared = word & ~mask;
-        newBits = (value << shift) & mask;
-        oldValue = (word & mask) >> shift;
+        u32 cleared = word & ~mask;
+        u32 newBits = (value << shift) & mask;
+        u32 oldValue = (word & mask) >> shift;
         *ptr = cleared | newBits;
 
-        for (i = 0; i < 8; i++) {
+        for (s32 i = 0; i < 8; i++) {
             if (mEvents[i] != NULL) {
                 mEvents[i]->FlagEvent1(index, value, oldValue);
             }

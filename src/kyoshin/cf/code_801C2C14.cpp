@@ -94,8 +94,6 @@ FxSoundSlot::FxSoundSlot() {
 
 
 
-// FX-slot destructor: clears any active effect; the three DPL2 members are
-// then destroyed (their inline dtors shut down and release the work buffer).
 FxSoundSlot::~FxSoundSlot() {
     clearEffect();
 }
@@ -175,8 +173,7 @@ FxSoundPair::~FxSoundPair() {
 
 int FxSoundPair::clearEffect(int index, int frame) {
     int result;
-    FxSoundSlot* slot;
-    slot = &mSlot[index];
+    FxSoundSlot* slot = &mSlot[index];
     result = (slot->mWorkBuffer != nullptr);
     if (slot->mWorkBuffer) {
         nw4r::snd::detail::AxManager::GetInstance()

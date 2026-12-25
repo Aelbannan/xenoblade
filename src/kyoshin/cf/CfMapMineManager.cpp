@@ -346,8 +346,7 @@ reslist<MinePoint>::iterator CfMapMineManager::findNearestPoint(reslist<MinePoin
                                                                 const ml::CVec3& pos) {
     u32 area;
     u32 sub;
-    BdatHeader* file;
-    file = cf::CfBdat::getCurMineList();
+    BdatHeader* file = cf::CfBdat::getCurMineList();
     area = gmMapId;
     sub = gmAreaId;
     u16 progress = cf::CfGameManager::getStoryProgress();
@@ -455,7 +454,7 @@ static inline void minePoint(MinePoint* pt) {
                                         pt->mFlagId).b);
 }
 
-// Play the delayed sounds whose time is up. name-guess: inlined everywhere.
+// Play the delayed sounds whose time is up. name-guess
 inline void CfMapMineManager::UpdateSounds() {
     f32 dt = cf::CfRes::getScene()->getFrameDelta();
     for (MineSoundTimer* timer = mSnd.begin(); timer != mSnd.end(); timer++) {

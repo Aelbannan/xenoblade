@@ -9,7 +9,6 @@
 #include "kyoshin/cf/object/IObjectInfo.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 
-// Forward declarations for the C-linkage imports below.
 class UnkClass_805764CC;
 namespace cf { class CfObjectMove; class CActParamAnimGame; }
 
@@ -59,7 +58,6 @@ public:
     virtual void scriptFinish();                                 // +0x1C, script setGimmick(id, 2)
     virtual void updateColliderMatrix();               // +0x20
 
-    // vptr at 0x00 (compiler-managed)
     /* 0x04 */ ml::CVec3 mPos;  // bdat area position (CfGimmick_LoadBdatAreaPos)
     /* 0x10 */ ml::CVec3 mRot;  // bdat area rotation (CfGimmick_LoadBdatAreaRotation)
     /* 0x1C */ CfGimmickCollider mCollider;  // area collider (CfGimmick_BuildColliderMtx)
@@ -139,12 +137,9 @@ public:
 
 } // namespace cf
 
-#include "kyoshin/code_801F3BE0.hpp"  // CGimmickGlobal, getGimmickGlobal (owner)
+#include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
-
-// Player object helpers are provided by cf::CfObject / cf::CfObjectMove
-// (vtable slots +0x74, +0xAC, +0xCC, +0x160 and raw field +0xC4).
 
 class UnkClass_805764CC;
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
@@ -176,8 +171,6 @@ extern const char* gGimmickBdatColumns[];
 extern const char* gGimmickFallbackName[2];
 
 // Column-capacity helpers (CBdat row begin/count).
-
-// Player per-heal helpers paired with setTransparency (+0x168).
 
 // Checker functions dispatched by the collider's placement kind (gGimmickCheckers).
 typedef int (*CfGimmickChecker)(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);

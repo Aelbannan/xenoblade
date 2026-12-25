@@ -327,10 +327,8 @@ void cf::CfObjectImplPc::sweepMoveEffects()
     if (mActor->hasActorStatus(0x803) == 0) {
         return;
     }
-    if (mActor->hasActorStatus(0x400000) == 0) {
-        if (mActor->hasActorStatus(0x800000) == 0) {
-            return;
-        }
+    if (mActor->hasActorStatus(0x400000) == 0 && mActor->hasActorStatus(0x800000) == 0) {
+        return;
     }
 
     CfEnumListHolder holder;
@@ -770,8 +768,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if (mActor->mDataIndex > 8) {
                     break;
                 }
-                cf::CfObjectMove* tgt = obj;
-                CTaskGameEff::bindIndexedEffect(tbl[mActor->mDataIndex], tgt);
+                CTaskGameEff::bindIndexedEffect(tbl[mActor->mDataIndex], obj);
                 break;
             }
         } while (0);
@@ -1390,8 +1387,7 @@ void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* param)
             cf::CBattleManager::getInstance()->runBattleEvent(mActor, &copy, 0);
             // Skip when any actor holds a chain entry.
             if (cf::CBattleManager::getInstance()->mActorList3.size() == 0) {
-                cf::CfObjectMove* mover = mActor;
-                if (cf::CfGameManager::getPlayer(0) == mover) {
+                if (cf::CfGameManager::getPlayer(0) == mActor) {
                     mActor->setObjFlags(0x200);
                 }
             }
@@ -1488,9 +1484,8 @@ void cf::CfObjectImplPc::gateEventCmd(u32 param)
 
 void cf::CfObjectImplPc::syncBattleRoster(u32 id)
 {
-    cf::CfObjectActor* actor = mActor;
-    if (actor->mOrderTargetId != 0 && id != 0) {
-        actor->mOrderTargetId = id;
+    if (mActor->mOrderTargetId != 0 && id != 0) {
+        mActor->mOrderTargetId = id;
     }
     CfObjectImplMove::syncBattleRoster(id);
 }
@@ -1505,11 +1500,10 @@ int cf::CfObjectImplPc::battleActorRecount()
     u32 targetId;
     u32 v = 0;
     u32 prev = mBattleActorCount;
-    u32 i;
     mBattleActorCount = 0;
     CfEnumListHolder holder;
     holder.get()->startEnumObjects(0x80000000, 0x800);
-    for (i = 0; i < holder.get()->mObjList.mCount; i++) {
+    for (u32 i = 0; i < holder.get()->mObjList.mCount; i++) {
         cf::CfObjectActor* obj = getObjectActor(
             holder.get()->getObjectAt(i));
         targetId = mActor->mObjectId;

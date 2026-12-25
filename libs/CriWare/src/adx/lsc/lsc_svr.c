@@ -8,6 +8,16 @@
 void lsc_StatWait(LSC* lsc);
 void lsc_StatEnd(LSC* lsc);
 
+/* name-guess: retail keeps the join behind a test that the compiler removed, so rdFlag is tested here */
+static void lsc_StartRead(LSC* lsc) {
+    if (lsc->rdFlag == 0) {
+        ADXSTM_SetBufSize(lsc->adxstm, lsc->flowLimit, lsc->bufSiz);
+        ADXSTM_Seek(lsc->adxstm, 0);
+        ADXSTM_Start(lsc->adxstm);
+        lsc->rdFlag = 1;
+    }
+}
+
 /* Start reading the file in turn */
 void lsc_StatWait(LSC* lsc) {
     LSC_STM* stm = &lsc->stm[lsc->rdIdx];
@@ -37,10 +47,7 @@ void lsc_StatWait(LSC* lsc) {
     lsc->nsct = stm->nsct;
     stm->rdSct = 0;
     lsc->rdFlag = 0;
-    ADXSTM_SetBufSize(lsc->adxstm, lsc->flowLimit, lsc->bufSiz);
-    ADXSTM_Seek(lsc->adxstm, 0);
-    ADXSTM_Start(lsc->adxstm);
-    lsc->rdFlag = 1;
+    lsc_StartRead(lsc);
     stm->stat = LSC_STM_STAT_READ;
 }
 

@@ -62,26 +62,20 @@ static inline int returnNewObject(VMThread* pThread, cf::CfObject* object, u16 r
 // 1 when an NPC cannot be spoken to now.
 int isTalkBlocked(cf::CfObject* obj) {
     s32 result = 1;
-    int bit;
     int talkable;
-    cf::CfObjectMove* cur;
-    s32 v1;
-    s32 v2;
-    s32 ok;
-    s32 is12;
-    cur = getMoveObject(obj);
+    cf::CfObjectMove* cur = getMoveObject(obj);
     if (cur != NULL && !(gmPauseFlags & 0x04000000)) {
-        bit = cur->mActFlags & 1;
+        int bit = cur->mActFlags & 1;
         talkable = (u32)(-bit | bit) >> 31;
         cur->setModeChange(0);
         if (!(gmGameFlags & 0x00400000) && (cur->mKindFlags & cf::CfObject::KIND_NPC)) {
-            v1 = cur->getMoveMode();
-            v2 = cur->getPrevMoveMode();
-            ok = gmMapId == 4 && gmAreaId == 1;
-            if (ok == 0) {
+            s32 v1 = cur->getMoveMode();
+            s32 v2 = cur->getPrevMoveMode();
+            bool allowed = gmMapId == 4 && gmAreaId == 1;
+            if (!allowed) {
                 talkable = 0;
             }
-            is12 = v2 == 1 || v2 == 2;
+            s32 is12 = v2 == 1 || v2 == 2;
             if (is12 != 0 && (v1 == 4 || v1 == 5 || (talkable != 0 && v1 == 3))) {
                 return 1;
             }
@@ -403,19 +397,14 @@ int initWalk(VMThread* pThread, int handle) {
 
 // Walks along up to nine points, given as an array of coordinates.
 int movePoint(VMThread* pThread, int handle) {
-    int angle;
-    cf::CfObject* obj;
     ml::CVec3 pts[10];
     ml::CVec3* out;
-    int modeA;
-    int modeB;
-    VMArg* arr;
 
-    modeA = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    modeB = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
-    arr = vmArgArrayGet(4, vmArgPtrGet(pThread, 3));
-    angle = getIntArg(pThread, 4, 360);
-    obj = getOCObject(handle);
+    int modeA = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+    int modeB = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
+    VMArg* arr = vmArgArrayGet(4, vmArgPtrGet(pThread, 3));
+    int angle = getIntArg(pThread, 4, 360);
+    cf::CfObject* obj = getOCObject(handle);
     u16 count = arr->aux;
     if (count % 3 != 0 || (u32)(count - 3) > 0x18) {
         vmOCExceptionThrow(pThread);

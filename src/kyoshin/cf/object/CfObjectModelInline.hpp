@@ -1,7 +1,7 @@
 #pragma once
 
-// CfObjectModel inlines that need the nw4r model class. Kept out of CfObjectModel.hpp
-// because the class order of a unit decides the order of its RTTI data.
+// Functions of CfObjectModel that need the model class of nw4r. Apart from CfObjectModel.hpp, as the order of the
+// classes gives the order of the type information.
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 

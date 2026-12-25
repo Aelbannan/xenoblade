@@ -10,10 +10,7 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 
-// Global camera-flag query (code_800F42AC.cpp; TU-local import).
-
-// Effect downcast: the object when its +0x64 effect bit is set, else null. Each
-// object unit opens with its own (getObjectEne, getObjectPoint, ...).
+// The object as an effect, or null.
 cf::CfObjectEff* getObjectEff(cf::CfObject* object) { // name-guess
     if (object != NULL && (object->mKindFlags & cf::CfObject::KIND_EFFECT)) {
         return static_cast<cf::CfObjectEff*>(object);
@@ -41,12 +38,6 @@ CfObjectEff::CfObjectEff() {
     }
 }
 } // namespace cf
-
-// cf::CfObject::resetState is inline (CfObject.hpp); its weak copy lands here.
-
-// cf::CfObject::~CfObject is inline (CfObject.hpp); its weak copy lands here.
-
-// cf::CfObject::release is inline (CfObject.hpp); its weak copy lands here.
 
 namespace cf {
 int CfObjectEff::initialize(CfObjectImpl* impl) {
@@ -93,22 +84,19 @@ void CfObjectEff::release() {
 void cf::CfObjectModel::removeEffect(CfObjectEff*) {}
 
 namespace cf {
-// Detaches `obj` from either the 0x9C or 0xA0 slot when the active sub-object
-// is set: tears the sub-object down, clears the slot and sets flag 0x40.
+// Ends the effect when `obj` is its caster or its target.
 bool cf::CfObjectEff::detachObject(cf::CfObjectModel* obj) {
     if (hasSchedule() != 0) {
         if (mCaster == obj) {
             detachSchedule();
             mCaster = 0;
-            u32 flags = mObjectFlags;
-            mObjectFlags = flags | OBJ_REMOVE;
+            mObjectFlags = mObjectFlags | OBJ_REMOVE;
             return true;
         }
         if (mTargetObject == obj) {
             detachSchedule();
             mTargetObject = 0;
-            u32 flags = mObjectFlags;
-            mObjectFlags = flags | OBJ_REMOVE;
+            mObjectFlags = mObjectFlags | OBJ_REMOVE;
             return true;
         }
     }
@@ -117,16 +105,14 @@ bool cf::CfObjectEff::detachObject(cf::CfObjectModel* obj) {
 bool cf::CfObjectEff::detachResource(u8* arg) {
     if (hasSchedule() != 0 && arg == mResData) {
         detachSchedule();
-        u32 flags = mObjectFlags;
         mCaster = 0;
         mResData = 0;
-        mObjectFlags = flags | OBJ_REMOVE;
+        mObjectFlags = mObjectFlags | OBJ_REMOVE;
         return true;
     }
     return false;
 }
 void CfObjectEff::vfunc6C(const ml::CVec3* vec) {
-    // Forwards to the driver impl's slot +0xA8 (tail virtual call).
     if (mImpl != 0) {
         mImpl->noopA8(vec);
     }
@@ -144,7 +130,7 @@ void CfObjectEff::setImpl(CfObjectImpl* impl) {
         mImpl->initFields();
     }
 }
-// Slot 0x158: effect enable flag (0x100000 in mObjectFlags).
+// Effect enable flag (0x100000 in mObjectFlags).
 void CfObjectEff::setVisible(int flag) {
     if (flag)
         this->mObjectFlags |= OBJ_VISIBLE;
@@ -175,24 +161,21 @@ void cf::CfObjectEff::setStepIntervals(float first, float second) {
 
 namespace cf {
 void CfObjectEff::setActSpeed(float v) {
-    CSchedule* child = mSchedule;
-    if (child != nullptr) child->mSpeed = v;
+    if (mSchedule != nullptr) mSchedule->mSpeed = v;
 }
 } // namespace cf
 
 void cf::CfObjectEff::setPlaySpeed(float v) {
-    CSchedule* child = mSchedule;
-    if (child != nullptr) child->mSpeed = v;
+    if (mSchedule != nullptr) mSchedule->mSpeed = v;
 }
 
 void cf::CfObjectEff::setColor(const ml::CCol4* src) {
-    CSchedule* child = mSchedule;
-    if (child == nullptr) return;
-    child->mColor = *src;
+    if (mSchedule == nullptr) return;
+    mSchedule->mColor = *src;
 }
 
 namespace cf {
-// Slot 0x9C: position into the child effect and the object.
+// Position into the child effect and the object.
 void CfObjectEff::setPos(const ml::CVec3* vec) {
     CSchedule* child = this->mSchedule;
     if (child != nullptr) {
@@ -208,7 +191,7 @@ void cf::CfObjectEff::warp(const ml::CVec3* vec) {
     setPos(vec);
 }
 
-// Slot 0xB4: ground-snap through the base implementation, then copy the
+// Ground-snap through the base implementation, then copy the
 // position into the child.
 void cf::CfObjectEff::setPosOnGround(const ml::CVec3* src, float scale) {
     this->CfObject::setPosOnGround(src, scale);
@@ -224,13 +207,13 @@ void cf::CfObjectEff::warpToGround(const ml::CVec3* pos, float scale) {
 }
 
 namespace cf {
-// Slot 0xA0: snap to (x, 0.5, z).
+// Snap to (x, 0.5, z).
 void CfObjectEff::setPosXZ(float a, float b) {
     ml::CVec3 pos(a, 0.5f, b);
     this->setPosOnGround(&pos, 1000.0f);
 }
 
-// Slot 0xBC: rotation into the child effect and the object.
+// Rotation into the child effect and the object.
 void CfObjectEff::setRot(const ml::CVec3* vec) {
     CSchedule* child = this->mSchedule;
     if (child != nullptr) {
@@ -243,7 +226,7 @@ ml::CVec3* CfObjectEff::getRot() {
         return &mSchedule->mRot;
     return &mRot;
 }
-// Slot 0xC4: rotation Y (child vector rebuilt with the new Y).
+// Rotation Y (child vector rebuilt with the new Y).
 void CfObjectEff::setRotY(float a) {
     CSchedule* child = this->mSchedule;
     if (child != nullptr) {
@@ -262,7 +245,6 @@ float cf::CfObjectEff::getRotY() {
 }
 
 namespace cf {
-// Slot 0xD0: degrees -> slot 0xC4.
 void CfObjectEff::setRotYDeg(float value) {
     this->setRotY(value * ml::deg2rad);
 }
@@ -284,9 +266,8 @@ void cf::CfObjectEff::setObjScale(float value) {
 
 void cf::CfObjectEff::setScale(const ml::CVec3* scale) {
     if (mEffectFlags & 0x4) return;
-    CSchedule* child = mSchedule;
-    if (child != nullptr) {
-        child->mScale = *scale;
+    if (mSchedule != nullptr) {
+        mSchedule->mScale = *scale;
     }
     static_cast<cf::CfObject*>(this)->mObjScale = scale->x;
 }
@@ -340,9 +321,7 @@ void (CfObjectEff::*CfObjectEff::sUpdateFuncs[2])() = {
 };
 
 void CfObjectEff::createEffect() {
-    // Gated by the game-manager flag; the effect type is packed in the top
-    // 5 bits of mResToken. The 0x10/0x11 types also require the source's +0xC
-    // word to be clear, otherwise the whole update is skipped.
+    // The kind of effect is in the top 5 bits of mResToken.
     if (cf::CfGameManager::isMapReady() == 0) return;
     if (this->mObjectFlags & OBJ_REMOVE) return;
     u32 type = this->mResToken >> 27;
@@ -420,8 +399,6 @@ void CfObjectEff::countDown() {
 
 
 void CfObjectEff::update() {
-    // Dispatch through the ptmf table (0x18 bytes before the CfObjectEff
-    // vtable) while the u16 counter at 0x8E stays below 2.
     if (mUpdateStep < 2) {
         (this->*sUpdateFuncs[mUpdateStep])();
     }
@@ -450,9 +427,7 @@ int CfObjectEff::isVisible() {
 } // namespace cf
 
 
-// Iterates the effect chain, downcasting each node's CfObject to CfObjectEff
-// and calling detachObject (slot 0x198) with it; the call's side effects
-// are the point (both branches advance to the same node).
+// Ends every effect whose caster or target is `target`.
 void cf::CfObjectEff::detachFromAll(CfObjectModel* target) {
     // Static member called through the instance: getInstance() is still evaluated.
     reslist<cf::CfObject*>* list = cf::CfGameManager::getInstance()->getEffectList();

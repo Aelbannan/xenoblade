@@ -1,8 +1,4 @@
-// CVS_THREAD_BATTLE_END_SP: voice thread for special battle-end sequences.
-// Matches the sibling CVS_THREAD_DOWN / CVS_THREAD_HAGE / VISION_BREAK
-// patterns: voice removal via biased CCharVoice compare, state-triple reset
-// via load-with-update, is-active check via vtable[0x2BC/4], and random
-// voice command-string selection.
+// The voices for a special end of a battle.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -158,13 +154,12 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
     // Collect the members that can speak.
     reslist<cf::CfObject*>* list = getPcObjList();
     cf::CfObjectActor* active[4];
-    cf::CfObjectActor* handle;
     int count = 0;
 
     _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
     while (node != list->mStartNodePtr) {
         // Bias the embedded CfObjectMove back to its owning handle.
-        handle = static_cast<cf::CfObjectActor*>(node->mItem);
+        cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(node->mItem);
         if (handle->isDead() == 0) {
             active[count++] = handle;
         }

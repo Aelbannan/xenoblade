@@ -75,11 +75,7 @@ void CVS_THREAD_PARTY_GAGE::advanceA() {
     this->PlayThreadVoice();
 }
 
-// Advance/play function.  If the thread is free, copies init data into the
-// base fields, then (when both parties are present and the gauge is idle)
-// selects a threshold-dependent voice ID, applies correction clauses for
-// specific IDs, plays through CVS_THREAD::tryRequestVoice, and otherwise fires the
-// playback-start virtual (blank1 slot, vtable offset 0x08).
+// Picks the voice by the party gauge.
 void CVS_THREAD_PARTY_GAGE::advanceB() {
     if (isThreadVoiceActive() != 0) return;
 
@@ -120,8 +116,6 @@ void CVS_THREAD_PARTY_GAGE::advanceB() {
     this->PlayThreadVoice();
 }
 
-// Completion callback: if the thread is not currently busy, fire the
-// playback-start virtual (blank1 slot, vtable offset 0x08).
 void CVS_THREAD_PARTY_GAGE::notifyDone() {
     if (isThreadVoiceActive() == 0) {
         PlayThreadVoice();
@@ -162,7 +156,6 @@ cf::CVS_THREAD* playPartyGageVoice(cf::CfObjectActor* handle) {
     if (handle->isDead() != 0) return NULL;
     if (cf::CCharVoiceMan::dispatchById(0xc8, 1) == NULL) return NULL;
 
-    cf::CfObjectMove* voicePtr = handle;
-    RequestVoicePlayback(voicePtr, ml::math::mtRand(2) + 0x385, 0xc8);
+    RequestVoicePlayback(handle, ml::math::mtRand(2) + 0x385, 0xc8);
     return NULL;
 }

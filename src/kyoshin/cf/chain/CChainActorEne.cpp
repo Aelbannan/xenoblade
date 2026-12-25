@@ -58,8 +58,7 @@ int cf::CChainActorEne::isPrimary() const {
 // Enemies of the same group chain, and so do enemies 0x96B and 0x96C.
 int cf::CChainActorEne::isChainableWith(CfObjectActor* arg2) {
     if (arg2->mKindFlags & cf::CfObject::KIND_ENE) {
-        cf::CfObject* a1 = mObj;
-        cf::CfObjectEne* e1 = getObjectEne(a1);
+        cf::CfObjectEne* e1 = getObjectEne(mObj);
         cf::CfObjectEne* e2 = getObjectEne(arg2);
         if (e1->mPopSerial == e2->mPopSerial) return 1;
         int s1 = (e1->mDataIndex == 0x96b) || (e1->mDataIndex == 0x96c);
@@ -99,13 +98,11 @@ inline cf::CfPartyInfo* cf::CChainActorEne::findChainEneActor(cf::CfObjectEne* o
 }
 
 int cf::CChainActorEne::hasStock() const {
-    cf::CfObject* a0 = mObj;
-    if (cf::CChainActorEne::isChainEneSpecial(getObjectEne(a0))) {
+    if (cf::CChainActorEne::isChainEneSpecial(getObjectEne(mObj))) {
         cf::CfPartyInfo* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
         if (act != 0) return (act->mFlags >> 1) & 1;
     }
-    cf::CfObject* a2 = mObj;
-    cf::CfObjectEne* o2 = getObjectEne(a2);
+    cf::CfObjectEne* o2 = getObjectEne(mObj);
     if (o2 != 0) {
         cf::CfPartyInfo* act = CfPopManager::getInstance()->findParty(o2->mPopSerial);
         if (act != 0) return (act->mFlags >> 1) & 1;
@@ -114,13 +111,11 @@ int cf::CChainActorEne::hasStock() const {
 }
 
 void cf::CChainActorEne::clearStock() const {
-    cf::CfObject* a1 = mObj;
-    if (cf::CChainActorEne::isChainEneSpecial(getObjectEne(a1))) {
+    if (cf::CChainActorEne::isChainEneSpecial(getObjectEne(mObj))) {
         cf::CfPartyInfo* act = cf::CChainActorEne::findChainEneActor(cf::CChainActorEne::findChainEneTimeline());
         if (act != 0) act->mFlags &= ~cf::CfPartyInfo::FLAG_STOCK;
     }
-    cf::CfObject* a2 = mObj;
-    cf::CfObjectEne* obj2 = getObjectEne(a2);
+    cf::CfObjectEne* obj2 = getObjectEne(mObj);
     if (obj2 != 0) {
         cf::CfPartyInfo* act2 = CfPopManager::getInstance()->findParty(obj2->mPopSerial);
         if (act2 != 0) act2->mFlags &= ~cf::CfPartyInfo::FLAG_STOCK;
@@ -129,8 +124,7 @@ void cf::CChainActorEne::clearStock() const {
 
 // Order in the chain, lowest first: 0x96B, 0x96C, the head of the group, the others.
 int cf::CChainActorEne::getSlotType() {
-    cf::CfObject* addr = mObj;
-    cf::CfObjectEne* obj = getObjectEne(addr);
+    cf::CfObjectEne* obj = getObjectEne(mObj);
     if (obj != 0) {
         if (obj->mDataIndex == 0x96b) return 0;
         if (obj->mDataIndex == 0x96c) return 1;

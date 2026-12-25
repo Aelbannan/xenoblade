@@ -48,10 +48,6 @@ unsigned int gNandDirEntryCount;  // name-guess: number of entries that nand.rea
 u8* gpCfNandCaptureBuf;
 u8* gpCfNandCaptureBufTail;
 
-// Local copies of the save-image / work-entry views (the unit header cannot
-// be included here: it redeclares this TU's .sbss/.bss labels with different
-// types). Offsets match src/kyoshin/cf/CfNandManager.hpp.
-
 
 // Version-0x60002 tail: larger ITEM region, tail shifted to 0x27740+.
 // Version-1 save layout of the item block: the six equipment tables held
@@ -130,8 +126,7 @@ class CScn;
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
-// Save-file name stem of the save-slot file names (first .sdata object;
-// its literal is the first .sdata2 constant of this TU).
+// Beginning of the names of the save files.
 char* sNandSaveFileStem = "monado";
 extern u8 gmVoiceFlag5D;
 
@@ -159,9 +154,6 @@ cf::CfNandManager::CfNandManager(CScn* scene)
 }
 
 
-
-// GX framebuffer geometry comes from the canonical CDeviceVI declaration.
-// GX / cache entry points come from the SDK headers pulled in by CScn.hpp.
 
 // Unregisters the render callback, frees the capture buffer and clears the manager's global state.
 cf::CfNandManager::~CfNandManager() {
@@ -334,8 +326,8 @@ void NandTileDescr(CfNandTexBlock* block, bool useCapture) {
     DCStoreRangeNoSync(payload, size);
 }
 
-// Name of a slot's file; slot 0 is the banner. Every caller has it inlined and the linker
-// stripped the function itself: its two strings still stand in front of CfNandSaveImage::build's "name".
+// Name of a slot's file; slot 0 is the banner. Dead-stripped from retail, only inlined: its two strings still stand in
+// front of CfNandSaveImage::build's "name".
 void NandMakeFileName(ml::FixStr<32>& name, u8 slot) {
     if (slot != 0) {
         name.format("%s%02d", sNandSaveFileStem, slot);
@@ -421,8 +413,7 @@ int NandImageMake(CfNandSaveImage* image, bool flag) {
     image->headerSize = 0x10;
     image->totalSize = sizeof(CfNandSaveImage);
     image->version = 0x70002;
-    u32 crc;
-    crc = NandPackFlags(image->flagData);
+    u32 crc = NandPackFlags(image->flagData);
     NandSetTag(&image->flagTag, 'FLAG', 0x1220, crc);
 
     crc = image->work.pack();
@@ -861,9 +852,8 @@ int CfNandSaveImage::apply() {
 
 // Applies the image that was loaded and frees it. gNandTeardownFlag is set meanwhile, CSysWinScenarioLog reads it.
 int cf::CfNandManager::applyPendingImage() {
-    CfNandSaveImage* none = 0;
-    CfNandSaveImage* img = gpCfNandManager->mImageBuf ? gpCfNandManager->mImageBuf : none;
-    if (img == none) {
+    CfNandSaveImage* img = gpCfNandManager->mImageBuf ? gpCfNandManager->mImageBuf : 0;
+    if (img == 0) {
         return 0;
     }
     gNandTeardownFlag = 1;
@@ -877,7 +867,6 @@ int cf::CfNandManager::applyPendingImage() {
     return result;
 }
 
-// Handle the IWorkEvent file event delivered through the +0x54 vtable thunk.
 bool cf::CfNandManager::OnFileEvent(CEventFile* event) {
     gCfNandFileEventPending = 0;
     if (event->mResult == CBM_DONE && event->mLength != 0) {
@@ -897,8 +886,7 @@ bool cf::CfNandManager::OnFileEvent(CEventFile* event) {
 void cf::CfNandManager::verifyBlock(u16 type, u8* ok, s32* result) {
     if (*ok != 0) {
         CfNandSaveBlock* block = static_cast<CfNandSaveBlock*>(mPending.mPayload);
-        u32 magic = block->magic;
-        if (magic == 0x444D4D59) {
+        if (block->magic == 0x444D4D59) {
             *ok = 0;
             *result = 0;
         } else {
@@ -923,10 +911,7 @@ void cf::CfNandManager::verifyBlock(u16 type, u8* ok, s32* result) {
     }
 }
 
-// Consume the pending request stored at manager+0x170. `ok` and `result`
-// are the two out-parameters handed to CfNandManager::resolveOp and the completion
-// callback. The request type selects which bits of the manager state are
-// updated before the callback runs.
+// Whether the check of the memory found no error.
 inline bool cf::CfNandManager::isCheckOk() {
     u32 result;
     if (gpCfNandManager != 0) {
@@ -1064,11 +1049,8 @@ void cf::CfNandManager::dispatchPendingEvent() {
     }
 }
 
-// Result code for the request types CfNandManager::dispatchPendingEvent has no branch
-// of its own for: types 16/33 and the second access group report the NAND
-// check answer (1 when bit 0 or bit 2 is set, 2 otherwise), types 1/2 report
-// 3 and types 6/7 report 4; the rest leave the result untouched. `ok` is not
-// used.
+// Result code for the requests that dispatchPendingEvent has no branch for: 16, 33 and the second access group give the
+// answer of the memory check, 1 and 2 give 3, 6 and 7 give 4. `ok` is not used.
 void cf::CfNandManager::resolveOp(u32 type, u8* ok, s32* result) {
     if (type == 16 || type == 33) {
         if ((mCheckResult & 1) || (mCheckResult & 4)) {
@@ -1141,8 +1123,7 @@ static inline int NandMakeEmptyImage(CfNandSaveImage* image) {
     return 1;
 }
 
-// name-guess: build the two images in the manager's own buffer. Retail numbers the buffer one inline level deeper than
-// a direct call gives.
+// name-guess: build the two images in the manager's own buffer.
 inline int cf::CfNandManager::makeDummyImage() { return NandMakeDummyImage(allocImageBuf()); }
 inline int cf::CfNandManager::makeEmptyImage() { return NandMakeEmptyImage(allocImageBuf()); }
 
@@ -1393,7 +1374,6 @@ int cf::CfNandManager::queueSlotHeaders(CfNandCallback cb) {
     return result;
 }
 
-// Allocate and register the singleton manager (null when it already exists).
 cf::CfNandManager* cf::CfNandManager::create(CProcess* parent, CScn* scene) {
     if (gpCfNandManager != 0) {
         return 0;
@@ -1403,7 +1383,6 @@ cf::CfNandManager* cf::CfNandManager::create(CProcess* parent, CScn* scene) {
     return mgr;
 }
 
-// True while the save-image capture buffer (+0x5C) is present.
 u32 cf::CfNandManager::hasImage() {
     return gpCfNandManager != 0
                ? (u32)(gpCfNandManager->mImageBuf != 0)
@@ -1449,7 +1428,6 @@ void cf::CfNandManager::downsample() {
     DCFlushRange(gpCfNandCaptureBuf, size);
 }
 
-// Allocate the capture staging buffers and register the render callback.
 void cf::CfNandManager::allocCaptureBufs() {
     if (gpCfNandCaptureBuf == 0) {
         u32 size1 = NandTexSize(164, 116);

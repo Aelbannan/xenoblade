@@ -6,9 +6,7 @@ namespace cf {
 
 class CfObject;
 
-// Map-object list (0x180, owned at CfGameManager +0xA4): one spawned object
-// per MapObjList bdat row plus the state id last applied to it. The ctor
-// publishes the singleton that the static lookups read.
+// The objects of the map from the table MapObjList, and the last state that each one was given.
 class CfMapObjList {
 public:
     CfMapObjList();

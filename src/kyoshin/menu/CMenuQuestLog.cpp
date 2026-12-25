@@ -1,12 +1,12 @@
 
 
 #include "kyoshin/menu/CMenuQuestLog.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
+#include "kyoshin/CMainMenu.hpp"
 
 #include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::getCurrentPad / isClassicController
-#include "kyoshin/code_80135FDC.hpp"     // isMenuEnabled / SetWideLocAdjust
-#include "monolib/core/CPadManager.hpp"   // CPad::mPressedButtonFlags
+#include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/code_80135FDC.hpp"
+#include "monolib/core/CPadManager.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
@@ -63,8 +63,6 @@ void CMenuQuestLog::Move() {
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
 
-    // Close request: classic controller bit 23 / wii bit 10 plays the close
-    // sound and flags the closing state.
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 close;
     if (cf::CfGameManager::isClassicController(-1) != 0) {

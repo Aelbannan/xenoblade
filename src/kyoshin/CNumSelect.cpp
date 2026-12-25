@@ -14,8 +14,6 @@
 #include <types.h>
 #include <nw4r/ut/ut_PackedFont.h>
 
-// Layout/resource helpers used by this TU (code_80135FDC / CUICfManager).
-// Retail symbol name is a placeholder guess (the call passes -1 in r3).
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
@@ -89,15 +87,14 @@ void CNumSelect::SetCount(u8 count) {
 }
 
 void CNumSelect::SetTotal(int value) {
-    char buf[0x1C];
     char* unit = BdatTouchStringCell("MNU_item", "name", 3);
+    char buf[0x1C];
     sprintf(buf, "%d%s", value, unit);
     LayoutSetTextBoxText(mpLayout, "txt_total", buf, 0);
 }
 
 void CNumSelect::Open() {
-    u8 state = mState;
-    if (state == NUM_SELECT_STATE_OPENING || state == NUM_SELECT_STATE_CLOSING) {
+    if (mState == NUM_SELECT_STATE_OPENING || mState == NUM_SELECT_STATE_CLOSING) {
         return;
     }
     mState = NUM_SELECT_STATE_OPENING;
@@ -110,8 +107,7 @@ void CNumSelect::Open() {
 }
 
 void CNumSelect::Close() {
-    u8 state = mState;
-    if (state == NUM_SELECT_STATE_OPENING || state == NUM_SELECT_STATE_CLOSING) {
+    if (mState == NUM_SELECT_STATE_OPENING || mState == NUM_SELECT_STATE_CLOSING) {
         return;
     }
     mState = NUM_SELECT_STATE_CLOSING;
@@ -123,8 +119,7 @@ void CNumSelect::Close() {
 }
 
 void CNumSelect::CountUp() {
-    u8 state = mState;
-    if (state == NUM_SELECT_STATE_OPENING || state == NUM_SELECT_STATE_CLOSING) {
+    if (mState == NUM_SELECT_STATE_OPENING || mState == NUM_SELECT_STATE_CLOSING) {
         return;
     }
     mpLayout->UnbindAllAnimation();
@@ -137,8 +132,7 @@ void CNumSelect::CountUp() {
 }
 
 void CNumSelect::CountDown() {
-    u8 state = mState;
-    if (state == NUM_SELECT_STATE_OPENING || state == NUM_SELECT_STATE_CLOSING) {
+    if (mState == NUM_SELECT_STATE_OPENING || mState == NUM_SELECT_STATE_CLOSING) {
         return;
     }
     mpLayout->UnbindAllAnimation();

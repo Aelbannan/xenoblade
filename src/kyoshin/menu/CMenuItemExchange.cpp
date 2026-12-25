@@ -63,14 +63,12 @@ void CMenuItemExchange::Init() {
     mItemBoxGrid.PushToList(0xb);
     mItemBoxGrid.PushToList(0xa);
 
-    IScnRender* render = this;
-    mScene->addRenderCB(render, 0xd, 0);
+    mScene->addRenderCB(this, 0xd, 0);
 }
 
 void CMenuItemExchange::Term() {
     CDeviceVI::waitForDrawDone();
-    IScnRender* render = this;
-    mScene->removeRenderCB(render);
+    mScene->removeRenderCB(this);
     mBgTex.release();
     mTitleAHelp.teardown();
     mItemBoxLine.UnloadFiles();
@@ -127,7 +125,6 @@ CMenuItemExchange* CMenuItemExchange::create(CProcess* registParent, CScn* scene
     return CMenuItemExchange::sInstance;
 }
 
-// (CMenuItemExchange::sInstance != 0)
 bool CMenuItemExchange::isCreated() { return sInstance != NULL; }
 
 int CMenuItemExchange::getTabMode() { return sItemExTabMode; }
@@ -290,8 +287,6 @@ void CMenuItemExchange::GateFrom5() {
 
 // Input in the grid.
 void CMenuItemExchange::Phase6Input() {
-    // Read the frame's inputs for the current controller layout, then act on
-    // the first one set (select, cancel, cursor, sort, category).
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 select;
     u32 cancel;

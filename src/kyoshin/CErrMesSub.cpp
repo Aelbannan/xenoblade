@@ -1,6 +1,4 @@
-// CErrMesSub: the view-blocking marks and battle voices of an error-message
-// record. A TU of its own: retail emits CUIErrMesWin's template members and
-// thunks (end of a TU) right before these functions.
+// Marks the bodies that hide a target, and picks battle voices.
 #include "kyoshin/CErrMesEntry.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
@@ -18,21 +16,14 @@
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
 
-// ErrWin_ClearSubIfActive (us-802b7bb8) - if the sub-object's active flag is set, run its
-// update (ErrWin_ClearAllLists_58A4); otherwise do nothing.
-// name-guess: named for the clearAllLists() call gated on isActive.
+// name-guess: takes all marks away.
 void CErrMesSub::clearSubIfActive() {
-    CErrMesSub* sub = this;
-    if (sub->isActive != 0) {
-        sub->clearAllLists();
+    if (isActive != 0) {
+        clearAllLists();
     }
 }
 
-// ErrWin_UpdateSub_515C (us-802b7bcc) - per-frame error-message sub-object update.
-// With a non-zero `flag`, resolve the player's current action source and, when
-// a valid candidate is found, play its voice (ErrWin_PlayVoice_5254); otherwise reset
-// the active records (ErrWin_ClearAllLists_58A4). With flag == 0, reset when the
-// sub-object is active.
+// With `flag` marks what hides the target of the player, else takes the marks away.
 void CErrMesSub::update(int flag) {
     if (flag != 0) {
         CScnItemCamera* camera = cf::CfRes::getScene()->findCamera(-1);
@@ -72,9 +63,7 @@ static inline f32 distSq(const ml::CVec3& a, const ml::CVec3& b) {
     return diff.lenSq();
 }
 
-// True when a body of the given height and radius standing at `pos` hides
-// `target` from `eye`: it is nearer than the target and its capsule crosses the
-// view line.
+// Whether a body at `pos` hides `target` from `eye`: it is nearer and its capsule crosses the line of sight.
 static inline bool isBlockingView(const ml::CVec3& eye, const ml::CVec3& target, const ml::CVec3& pos,
                                   f32 height, f32 radius) {
     if (distSq(eye, target) < distSq(eye, pos)) {
@@ -91,9 +80,8 @@ static inline bool isBlockingView(const ml::CVec3& eye, const ml::CVec3& target,
                           obj->mColi.mBodySize.x);
 }
 
-// ErrWin_PlayVoice_5254 (us-802b7cc4) - mark (+0x6F4) every party member, enemy
-// and list-C08 object standing between the camera and the candidate. The player
-// and the candidate themselves are never marked.
+// Marks the party members, enemies and other objects between the camera and the target, but never the player or the
+// target.
 void CErrMesSub::playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candidate,
                            CScnItemCamera* camera) {
     ml::CVec3 eye = camera->mTransform.mPrevPos;
@@ -125,10 +113,7 @@ void CErrMesSub::playVoice(cf::CfObjectActor* player, cf::CfObjectActor* candida
     isActive = 1;
 }
 
-// ErrWin_ClearAllLists_58A4 (us-802b8314) - clear the active flag on every live record in
-// the voice/actor list, the gimmick list and the enemy list, then clear this
-// sub-object's own active flag. The actor-list items point at the embedded
-// +0x3E9C sub-object, so the record base is recovered by subtracting 0x3E9C.
+// Takes the marks from all party members, objects and enemies.
 void CErrMesSub::clearAllLists() {
     reslist<cf::CfObject*>* list = getPcObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
@@ -147,12 +132,7 @@ void CErrMesSub::clearAllLists() {
     isActive = 0;
 }
 
-// playErrMesBattleVoice (us-802b83e0) - play an error-message voice for a battle
-// triple (owner, attacker, target). Resolves both actors' action sources,
-// requires both to exist and be voice-idle, picks a voice id via
-// pickErrMesVoiceId, verifies the arts-state gate (testActorStatus, mode 0x803)
-// and allocates a 0xA0 voice handle before playing through the attacker's
-// embedded +0x3E9C sub-object. Always returns null (the caller queues the result).
+// Plays a battle voice for two living party members. The original always returns null.
 cf::CVS_THREAD* playErrMesBattleVoice(cf::CfObjectActor* owner, u32 actorA, u32 actorB) {
     cf::CfObjectActor* hA = getObjectActor(findObjectById(actorA));
     cf::CfObjectActor* hB = getObjectActor(findObjectById(actorB));
@@ -170,12 +150,7 @@ cf::CVS_THREAD* playErrMesBattleVoice(cf::CfObjectActor* owner, u32 actorA, u32 
     return 0;
 }
 
-// pickErrMesVoiceId (us-802b8538) - pick the error-message voice id for a
-// battle-relevant triple (owner/attacker/target flag words). Requires the
-// attacker flag bit 2 and both other flag bit 1, plus a 25% random gate;
-// then maps the two actors' battle states (getVoiceMemberId) to a voice id
-// (0x900..0x902) or -1. C linkage so the definition emits the retail
-// unmangled name pickErrMesVoiceId.
+// Number of the voice, or -1. One time in four, and only for an enemy and two party members.
 int pickErrMesVoiceId(cf::CfObjectActor* a, cf::CfObjectActor* b, cf::CfObjectActor* c) {
     if (!(a->mKindFlags & cf::CfObject::KIND_ENE)) return -1;
     if (!(b->mKindFlags & cf::CfObject::KIND_PC)) return -1;

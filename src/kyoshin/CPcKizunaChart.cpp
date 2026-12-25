@@ -1,28 +1,13 @@
-// TU for the PC affinity-chart data (cf::CActorParamStatusTable): pack/unpack, slot
-// list rebuild and the BDAT-backed entry stores.
-// Retail evidence for a TU of its own, separate from CPcKizunagram.cpp: its
-// own .rodata string pool ("name", "", "skill", "val1", ...) and .sdata2
-// ("val?", int->float magic), contiguous trailing extab/extabindex records,
-// and speed-style codegen (the CPcKizunagram.cpp code is size-optimized).
+// The passive skills of a character and their packed form.
 
 #include "kyoshin/CPcKizunagram.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-
-// Compress an 11-slot cf::CActorParamStatusTable into the compact CPcKizunaCompact:
-// each 0xC4 slot collapses to 0xD bytes (the set state bytes only).
-// Retail saves r30/r31 with individual stw's (speed-style prologue) even
-// though the unit is -O4,s; disable lmw/stmw for this function only.
-// src is non-const: a const param makes MWCC hoist the tail-field loads
-// above the LR-save/prologue stores, which retail does not do.
 void CPcKizunaCompact::pack(cf::CActorParamStatusTable* src) {
     mActiveSlot = src->mActiveSlot;
     mLinkPoints = src->mLinkPoints;
     memcpy(mRowSp, src->mRowSp, 0x14);
-    // The nonvolatiles hold the parameters themselves (retail r31=src,
-    // r30=dst); the slot cursor aliases src and the entry cursor is a copy
-    // taken after the call.
     const CPcKizunaSlot* s = &src->slots[0];
     const CPcKizunaSlot* e = s;
     CPcKizunaCompactSlot* d = &slots[0];
@@ -47,15 +32,11 @@ void CPcKizunaCompact::pack(cf::CActorParamStatusTable* src) {
     }
 }
 
-// Invert CPcKizunaCompact::pack: rebuild each 0xC4 slot from its compact 0xD form.
-// Retail signature is (src=compact, dst=big) - r3 holds the compact struct.
 void CPcKizunaCompact::unpack(cf::CActorParamStatusTable* dst) {
     dst->mActiveSlot = mActiveSlot;
     dst->mLinkPoints = mLinkPoints;
     memcpy(dst->mRowSp, mRowSp, 0x14);
     memset(dst->idBits, 0, sizeof(dst->idBits));
-    // Pointer-walk form mirrors retail: outer cursors advance by 0xD/0xC4,
-    // the sub cursor by 0x20 and the compact byte cursor by 2 per sub-entry.
     int k;
     CPcKizunaSlotEntry* sub;
     u8* b;
@@ -67,8 +48,6 @@ void CPcKizunaCompact::unpack(cf::CActorParamStatusTable* dst) {
         memset(&s->entries[0], 0, 0x20);
         s->entries[0].word = cs->bytes[0];
         b = cs->bytes;
-        // Two lagging cursors 0x20 apart (retail keeps both): cur is the
-        // store base (+0x20/+0x34 displacements), sub feeds memset.
         cur = &s->entries[0];
         sub = cur + 1;
         s->entries[0].mFlag = cs->bytes[1];
@@ -85,9 +64,6 @@ void CPcKizunaCompact::unpack(cf::CActorParamStatusTable* dst) {
     }
 }
 
-// Clear the 11 affinity slots (each 0xC4 bytes) and the trailing counters.
-// Declaration order j/slot/sub/i drives the retail register coloring
-// (r30/r29/r28/r27) under MWCC's descending declaration-order allocator.
 cf::CActorParamStatusTable::CActorParamStatusTable() {
     int j;
     CPcKizunaSlot* slot = &slots[0];
@@ -120,9 +96,8 @@ void cf::CActorParamStatusTable::SetActiveSlot(int slotIdx) {
     }
 }
 
-// Name of the passive skill in the active slot's head entry ("" when empty).
-// Retail's linker dropped this function; its two strings still open the unit's
-// pool, before "skill". The name and the lookup are a reconstruction.
+// Name of the skill in the first place of the active slot. Nothing of it is in the retail image but its two
+// strings, before "skill"; the name and the lookup are a guess.
 const char* cf::CActorParamStatusTable::GetActiveSkillName() {
     int value = slots[mActiveSlot].entries[0].word;
     BdatValue name = getBdatStringColumnValue(cf::CfBdat::spBtlPsvSkillFileData, "name", value);
@@ -132,20 +107,17 @@ const char* cf::CActorParamStatusTable::GetActiveSkillName() {
     return name.str;
 }
 
-// Re-arm the chart after the active link slot changes: clear the head entry
-// of the five link slots, then load the active slot's head entry from the
-// link BDAT row. Its "valN" column is the first free entry (1-5), or 6 when
-// the slot is full.
+// Fills the first place of the active slot from its row of the link table. The column "valN" is the number of the
+// first free place, or 6 when the slot is full.
 void cf::CActorParamStatusTable::KizunagramRebuildSlotList() {
     for (int i = 0; i < 5; i++) {
         ClearEntry(slots, i, 0);
     }
 
-    int active = mActiveSlot;
     BdatHeader* bdat = cf::CfBdat::spBtlPsvLinkFileData;
-    int row = active + (mCharaId - 1) * 5 + 1;
-    CPcKizunaSlotEntry* entry = &slots[active].entries[0];
-    int idx = slots[active].FindFreeEntry();
+    int row = mActiveSlot + (mCharaId - 1) * 5 + 1;
+    CPcKizunaSlotEntry* entry = &slots[mActiveSlot].entries[0];
+    int idx = slots[mActiveSlot].FindFreeEntry();
 
     char column[8] = "val?";
     if (idx == -1) {
@@ -163,10 +135,8 @@ void cf::CActorParamStatusTable::KizunagramRebuildSlotList() {
     PersistSlotEntry(entry);
 }
 
-// Persist an affinity entry (KizunagramPersistSlotEntry). If the entry's id is not yet in
-// the id bitmap, set its bit and stop. Otherwise, when the entry is flagged
-// for list insertion (mFlag bit 1), link it into the doubly-linked list that
-// shares its id, inserting before the list head.
+// Marks the id of the entry as present. When it is already present and the entry has bit 1 of mFlag set, the entry
+// is linked to the other one with this id.
 void cf::CActorParamStatusTable::PersistSlotEntry(CPcKizunaSlotEntry* entry) {
     u32 id = entry->mSkill;
     u32 bit = 1u << (id & 0x1f);
@@ -174,10 +144,6 @@ void cf::CActorParamStatusTable::PersistSlotEntry(CPcKizunaSlotEntry* entry) {
     if ((bit & word) != 0) {
         if ((entry->mFlag & 2) == 0) return;
 
-    // Search the whole chart for another entry with the same id, then
-    // insert this entry before the head of that entry's prev chain.
-    // CPcKizunaSlotEntry::findListHead is recursive; MWCC inlines it here 10 levels
-    // deep before the call (MWCC_PATTERNS "Hand-unrolled list walks").
     for (int e = 0; e < 66; e++) {
         CPcKizunaSlotEntry* pos = &slots[e / 6].entries[0] + (e % 6);
         if (id != pos->mSkill) continue;
@@ -192,7 +158,7 @@ void cf::CActorParamStatusTable::PersistSlotEntry(CPcKizunaSlotEntry* entry) {
     }
 }
 
-// Walk the prev-pointer (0x1C) chain to the list head.
+// The end of the chain over mPrev.
 CPcKizunaSlotEntry* CPcKizunaSlotEntry::findListHead() {
     return mPrev != 0 ? mPrev->findListHead() : this;
 }

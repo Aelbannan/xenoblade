@@ -1,11 +1,11 @@
 
 #include "kyoshin/menu/CMenuTutorialList.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
+#include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/CTutorial.hpp"
 #include "kyoshin/code_80135FDC.hpp"
-#include "kyoshin/CTaskGame.hpp"       // CTaskGame::getInstance / isFlag01Set
-#include "kyoshin/cf/CfGameManager.hpp" // cf::CfGameManager::getCurrentPad
-#include "monolib/core/CPadManager.hpp" // CPad::mPressedButtonFlags
+#include "kyoshin/CTaskGame.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
+#include "monolib/core/CPadManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -143,9 +143,7 @@ CMenuTutorialList* CMenuTutorialList::create(CProcess* parent, CScn* scene, u16 
 
 u32 CMenuTutorialList::isCreated() { return sInstance != nullptr; }
 
-// Phase 0 -> 1 (open): once the background, title bar and list data are all
-// ready, run the list open sequence (title bar + list) and play the open
-// sound, then advance the phase byte.
+// Opens the list when everything is loaded.
 void CMenuTutorialList::PhaseOpenList() {
     if (mBgTex.isLoaded() != 0) {
         if (mTitleAHelp.isInitialized() != 0) {
@@ -159,8 +157,6 @@ void CMenuTutorialList::PhaseOpenList() {
     }
 }
 
-// Phase 1 -> 2 (advance): once the title bar is idle and the list data is
-// ready, move to the next phase.
 void CMenuTutorialList::PhaseAdvance() {
     if (mTitleAHelp.isIdle() != 0) {
         if (mTutorialList.isIdle() != 0) {
@@ -242,9 +238,7 @@ void CMenuTutorialList::PhaseClose() {
     }
 }
 
-// Phase handler: once the tutorial data is loaded,
-// mark phase 5, play the title/help intro, label the current page via the
-// list's page counter, then run the tutorial open sequence.
+// Shows the title of the chosen tutorial and opens it.
 void CMenuTutorialList::PhaseOpenSeq() {
     if (mTutorial.isReady() != 0) {
         mFlag = TUTORIAL_LIST_PHASE_TURN_PAGE;
@@ -255,9 +249,7 @@ void CMenuTutorialList::PhaseOpenSeq() {
     }
 }
 
-// Phase 5: once the tutorial data is ready, mark phase 6 and repaint the
-// title/help labels for the current tutorial phase, then play the page-flip
-// sound and advance the list page counter.
+// The tutorial is open: shows the help for its page and marks it as read.
 void CMenuTutorialList::PhaseTurnPage() {
     if (mTutorial.isIdle() != 0) {
         mFlag = TUTORIAL_LIST_PHASE_HANDLE_INPUT;
@@ -283,8 +275,7 @@ void CMenuTutorialList::PhaseTurnPage() {
     }
 }
 
-// Phase 6: react to confirm/cancel input on the tutorial widget, then repaint
-// the title/help labels according to the widget's current phase.
+// Turns the pages; after the last one the tutorial closes.
 void CMenuTutorialList::PhaseHandleInput() {
     if (mTutorial.isReady() != 0) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
@@ -327,9 +318,7 @@ void CMenuTutorialList::PhaseHandleInput() {
     }
 }
 
-// Phase handler: once the tutorial list has finished
-// its intro, mark phase 2, repaint the title/help labels, start the tutorial
-// and set the help-bar display mode.
+// The tutorial is closed: goes back to the list.
 void CMenuTutorialList::PhaseIntroDone() {
     if (mTutorial.isIdle() != 0) {
         mFlag = TUTORIAL_LIST_PHASE_CONFIRM;

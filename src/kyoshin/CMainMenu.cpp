@@ -32,7 +32,7 @@ class CSysWinScenarioLog;
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/device/CDeviceFile.hpp"
-#include "monolib/device/CDeviceVI.hpp"          // waitForDrawDone
+#include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
@@ -146,7 +146,7 @@ void CMainMenu::updateMainText() {
 // Move the main cursor to the selected entry and show its text.
 void CMainMenu::updateMainCursor() {
     nw4r::lyt::Pane* pane = mMainCur.mpLayout->GetRootPane()->FindPaneByName("txt_cursor", true);
-    nw4r::math::VEC3 vec; // left unset when the pane is missing, as in retail
+    nw4r::math::VEC3 vec; // not set when the pane is missing
     if (pane != NULL) {
         vec = pane->GetTranslate();
     }
@@ -419,8 +419,6 @@ void CMainMenu::handleInput() {
         }
     }
 
-    // Join colors: r8=aPressed, r6=down, r7=up, r4=bPressed, r0=confirm.
-    // Join-scope t,p with decl order bPressed,t,p,down,up,aPressed,confirm.
     u32 bPressed, t, p, down, up, aPressed, confirm;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         p = pad->mPressedButtonFlags;
@@ -463,7 +461,6 @@ void CMainMenu::handleInput() {
         playUISound(0x6a);
         return;
     }
-    // Retail: beq aPressed==0 → cancel/B tail; fallthrough = select path.
     if (aPressed != 0) {
         // Confirm: reject unavailable entries, otherwise open the selected menu.
         s32 sel = menu->mCursor;
@@ -471,10 +468,7 @@ void CMainMenu::handleInput() {
             playUISound(5);
             return;
         }
-        // Sub-menu open: reveal the four entries of the selected page (14 panes
-        // total), swap to the sub-cursor open animation and park the state at 5.
-        // Retail duplicates the anim tail inside every case, so each arm carries
-        // its own copy here too.
+        // Icons 0 and 3 open a screen at once, the others their sub menu.
         switch (sel) {
         case 0:
         case 3:
@@ -575,15 +569,12 @@ static inline int isSaveLocked() {
 }
 
 void CMainMenu::stepSubIn() {
-    CMainMenu* menu = this;
-    // Per-frame menu advance: update the sub-cursor pane names/positions from
-    // the current (state, sub-state) pair, then park the state at 6 (idle).
-    if (advanceAnimTransform(menu->mAnimSubIn, 1.0f) == 0) {
+    if (advanceAnimTransform(mAnimSubIn, 1.0f) == 0) {
         return;
     }
-    menu->mSubCursor = 0;
+    mSubCursor = 0;
     int idx = 0;
-    switch (menu->mCursor) {
+    switch (mCursor) {
     case 1: idx = 0x8; break;
     case 2: idx = 0xb; break;
     case 4: idx = 0xd; break;
@@ -595,9 +586,9 @@ void CMainMenu::stepSubIn() {
     }
     updateSubCursorPos();
     updateText(idx);
-    menu->mMainCur.SetVisible(0);
-    menu->mSubCur.SetVisible(1);
-    menu->mState = MAIN_MENU_STATE_SUB_SELECT;
+    mMainCur.SetVisible(0);
+    mSubCur.SetVisible(1);
+    mState = MAIN_MENU_STATE_SUB_SELECT;
 }
 
 static inline void showSubBasePanes(CMainMenu* menu, bool b2, bool b3, bool b5, bool b6, bool b7) {
@@ -619,8 +610,6 @@ static inline void showSubBasePanes(CMainMenu* menu, bool b2, bool b3, bool b5, 
 
 void CMainMenu::handleSubInput() {
     CMainMenu* menu = this;
-    // Cursor-select sub-menu input: gate on the global input lock, then
-    // handle sub-cursor movement / confirmation / cancel.
 
     if (menu->isInputBlocked() != 0) {
         // Input locked: stop the intro animations and move to the exit state.
@@ -716,8 +705,7 @@ void CMainMenu::handleSubInput() {
         updateSubCursorPos();
         playUISound(0x6a);
     } else if (aPressed != 0) {
-        // Confirm: reject blocked items with a buzz, otherwise open the
-        // selected sub-screen (party state for the special "free roam" item).
+        // A locked entry only buzzes.
         u8 idx = 0;
         switch (menu->mCursor) {
         case 1: idx = menu->mSubCursor; break;
@@ -731,10 +719,6 @@ void CMainMenu::handleSubInput() {
             return;
         }
         if (menu->mCursor == 6 && menu->mSubCursor == 0) {
-            // Free-roam entry: open the party screen via the spot object.
-            // Retail biases the returned pointer back to the player base
-            // before the null check and dispatches slot 0x9C with the address
-            // of the sub-object's 0x3B4 region.
             cf::CfGameManager::setPresentationFlag(true);
             cf::CfObjectActor* player =
                 static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
@@ -781,27 +765,23 @@ void CMainMenu::handleSubInput() {
 }
 
 void CMainMenu::openSubScreen() {
-    CMainMenu* menu = this;
-    // Per-frame menu-state dispatch: while no other screen is open, run the
-    // handler for the current (state, sub-state) pair, then park the state
-    // at 6 (idle) for the next frame.
-    if (menu->isInputBlocked() == 0 && CMenuTutorial::isCreated() == 0) {
-        switch (menu->mCursor) {
+    if (isInputBlocked() == 0 && CMenuTutorial::isCreated() == 0) {
+        switch (mCursor) {
         case 1:
-            switch (menu->mSubCursor) {
+            switch (mSubCursor) {
             case 0: CUICfManager::queueItemMenu(); break;
             case 1: CUICfManager::queueMakeCrystalMenu(); break;
             case 2: CUICfManager::queueCollepediaMenu(); break;
             }
             break;
         case 2:
-            switch (menu->mSubCursor) {
+            switch (mSubCursor) {
             case 0: CUICfManager::queueArtsSetMenu(); break;
             case 1: CUICfManager::queuePassiveSkillMenu(); break;
             }
             break;
         case 4:
-            switch (menu->mSubCursor) {
+            switch (mSubCursor) {
             case 0: CUICfManager::queueQuestLogMenu(0); break;
             case 1: CUICfManager::queueKizunagramMenu(1); break;
             case 2: CUICfManager::queueKizunaTalkListMenu(); break;
@@ -809,13 +789,13 @@ void CMainMenu::openSubScreen() {
             }
             break;
         case 5:
-            switch (menu->mSubCursor) {
+            switch (mSubCursor) {
             case 0: CUICfManager::queueSkipTimerMenu(); break;
             case 1: CUICfManager::queueTutorialListMenu(0); break;
             }
             break;
         case 6:
-            switch (menu->mSubCursor) {
+            switch (mSubCursor) {
             case 0: CUICfManager::queueSaveMenu(0, 1); break;
             case 1: CUICfManager::openSaveMenu(); break;
             case 2: CUICfManager::queueOptionMenu(1); break;
@@ -823,14 +803,12 @@ void CMainMenu::openSubScreen() {
             break;
         }
     }
-    menu->mState = MAIN_MENU_STATE_SUB_SELECT;
+    mState = MAIN_MENU_STATE_SUB_SELECT;
 }
 
 int CMainMenu::isInputBlocked() {
-    CMainMenu* menu = this;
-    (void)menu;
-    // Gameplay-input gate: returns 1 while input should be blocked (dead
-    // player, active battle list, closing menus, or presentation flags).
+    // 1 while the player is dead, in the air or in battle, or while another window, an event or a gimmick forbids the
+    // menu.
     cf::CfObjectActor* player =
         static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (player != 0) {
@@ -861,22 +839,17 @@ int CMainMenu::isInputBlocked() {
 }
 
 void CMainMenu::refreshFlags() {
-    CMainMenu* menu = this;
-    // Menu availability refresh: recompute cursor flags, sub-menu flags and
-    // pane positions/colors from the current game state.
-    menu->mItemLocked[0] = 0;
-    menu->mItemLocked[1] = 0;
-    menu->mItemLocked[2] = 0;
-    menu->mItemLocked[3] = 0;
-    menu->mItemLocked[4] = 0;
-    menu->mItemLocked[5] = 0;
-    menu->mItemLocked[6] = 0;
-    menu->mSubItemLocked[0] = 0;
+    // Finds out which entries are locked.
+    mItemLocked[0] = 0;
+    mItemLocked[1] = 0;
+    mItemLocked[2] = 0;
+    mItemLocked[3] = 0;
+    mItemLocked[4] = 0;
+    mItemLocked[5] = 0;
+    mItemLocked[6] = 0;
+    mSubItemLocked[0] = 0;
 
-    // hasSave: a save-slot count other than 0xFE always enables the save
-    // entry; the 0xFE case consults the shared save flag byte. The boolean is
-    // materialized arithmetically (subfic/subi/or/srwi) and both branches
-    // feed one store at the merge.
+    // Locked with fewer than two characters in the party, when the flag of quest 80 is 0xFE.
     u32 saveOk = getGameFlag(FLAG_QUEST + 80) != 0xFE;
     u32 d0;
     if (saveOk != 0) {
@@ -885,46 +858,44 @@ void CMainMenu::refreshFlags() {
         updatePartyList(1);
         d0 = getPartyCount() < 2;
     }
-    menu->mSubItemLocked[1] = d0;
+    mSubItemLocked[1] = d0;
 
-    menu->mSubItemLocked[2] = getGameFlag(FLAG_TUTORIAL_COLLEPEDIA) == 0 ? 1 : 0;
-    menu->mSubItemLocked[3] = getGameFlag(FLAG_TUTORIAL_ARTS_SET) == 0 ? 1 : 0;
-    menu->mSubItemLocked[4] = getGameFlag(FLAG_TUTORIAL_PASSIVE_SKILL) == 0 ? 1 : 0;
-    menu->mSubItemLocked[5] = getGameFlag(FLAG_TUTORIAL_QUEST_LOG) == 0 ? 1 : 0;
-    menu->mSubItemLocked[6] = getGameFlag(FLAG_TUTORIAL_KIZUNAGRAM) == 0 ? 1 : 0;
-    menu->mSubItemLocked[7] = getGameFlag(FLAG_TUTORIAL_KIZUNA_TALK) == 0 ? 1 : 0;
-    menu->mSubItemLocked[8] = 0;
-    menu->mSubItemLocked[9] = 0;
-    menu->mSubItemLocked[10] = 0;
+    mSubItemLocked[2] = getGameFlag(FLAG_TUTORIAL_COLLEPEDIA) == 0 ? 1 : 0;
+    mSubItemLocked[3] = getGameFlag(FLAG_TUTORIAL_ARTS_SET) == 0 ? 1 : 0;
+    mSubItemLocked[4] = getGameFlag(FLAG_TUTORIAL_PASSIVE_SKILL) == 0 ? 1 : 0;
+    mSubItemLocked[5] = getGameFlag(FLAG_TUTORIAL_QUEST_LOG) == 0 ? 1 : 0;
+    mSubItemLocked[6] = getGameFlag(FLAG_TUTORIAL_KIZUNAGRAM) == 0 ? 1 : 0;
+    mSubItemLocked[7] = getGameFlag(FLAG_TUTORIAL_KIZUNA_TALK) == 0 ? 1 : 0;
+    mSubItemLocked[8] = 0;
+    mSubItemLocked[9] = 0;
+    mSubItemLocked[10] = 0;
 
-    menu->mSubItemLocked[11] = isSaveLocked();
+    mSubItemLocked[11] = isSaveLocked();
 
-    menu->mSubItemLocked[12] = (gmPauseFlags >> 30) & 1;
-    menu->mSubItemLocked[13] = 0;
+    mSubItemLocked[12] = (gmPauseFlags >> 30) & 1;
+    mSubItemLocked[13] = 0;
 
-    // Main cursor items 0..6: pane name is sprintf'ed, position is bright
-    // when available ({0x3c,0x32,0x1e}) else dim ({0xff,0xff,0xff}).
-    char buf[0x20];
+    // Locked icons get another colour.
     for (u32 i = 0; i < 7; i++) {
+        char buf[0x20];
         sprintf(buf, "pic_icon%02d", (u8)i + 1);
-        if (menu->mItemLocked[(u8)i] != 0) {
+        if (mItemLocked[(u8)i] != 0) {
             GXColorS10 color;
             color.a = 0xff;
             color.b = 0x1e;
             color.g = 0x32;
             color.r = 0x3c;
-            PaneMatSetS16QuadByName(menu->mpLayout, buf, &color, 1);
+            PaneMatSetS16QuadByName(mpLayout, buf, &color, 1);
         } else {
             GXColorS10 color;
             color.a = 0xff;
             color.b = 0xff;
             color.g = 0xff;
             color.r = 0xff;
-            PaneMatSetS16QuadByName(menu->mpLayout, buf, &color, 1);
+            PaneMatSetS16QuadByName(mpLayout, buf, &color, 1);
         }
     }
 
-    // Sub-menu items 0..13: fixed pane names copied into a stack table.
     const char* names[14] = {
         "pic_icon02_01", "pic_icon02_02", "pic_icon02_03", "pic_icon03_01",
         "pic_icon03_02", "pic_icon05_01", "pic_icon05_02", "pic_icon05_03",
@@ -932,20 +903,20 @@ void CMainMenu::refreshFlags() {
         "pic_icon07_02", "pic_icon07_03",
     };
     for (u32 i = 0; i < 14; i++) {
-        if (menu->mSubItemLocked[(u8)i] != 0) {
+        if (mSubItemLocked[(u8)i] != 0) {
             GXColorS10 color;
             color.a = 0xff;
             color.b = 0x1e;
             color.g = 0x32;
             color.r = 0x3c;
-            PaneMatSetS16QuadByName(menu->mpLayout, names[(u8)i], &color, 1);
+            PaneMatSetS16QuadByName(mpLayout, names[(u8)i], &color, 1);
         } else {
             GXColorS10 color;
             color.a = 0xff;
             color.b = 0xff;
             color.g = 0xff;
             color.r = 0xff;
-            PaneMatSetS16QuadByName(menu->mpLayout, names[(u8)i], &color, 1);
+            PaneMatSetS16QuadByName(mpLayout, names[(u8)i], &color, 1);
         }
     }
 }

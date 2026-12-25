@@ -3,7 +3,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuKizunaTalkList.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
+#include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
 #include "kyoshin/code_80135FDC.hpp"
@@ -41,7 +41,7 @@ void CMenuKizunaTalkList::Init() {
 
     mKizunaTalkList = CKizunaTalkList(0);
 
-    (&mKizunaTalkList)->initTalkList();
+    mKizunaTalkList.initTalkList();
 
     mScene->addRenderCB(this, 0xd, 0);
 }
@@ -53,15 +53,13 @@ void CMenuKizunaTalkList::Term() {
 
     mBgTex.release();
     mTitleAHelp.teardown();
-    (&mKizunaTalkList)->teardownTalkList();
+    mKizunaTalkList.teardownTalkList();
 
     sInstance = nullptr;
     cf::CfGameManager::setPresentationFlag(0);
 }
 
-// Per-frame update of the kizuna talk-list screen. Gate on the task/busy
-// flags, read the cancel (B) button (classic vs wiimote bit), then drive the
-// 4-state FSM and refresh the bg / help bar / list each frame.
+// Runs the list; the cancel button closes it.
 void CMenuKizunaTalkList::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -102,7 +100,7 @@ void CMenuKizunaTalkList::Move() {
 
     mBgTex.update();
     mTitleAHelp.updateHelp();
-    (&mKizunaTalkList)->updateTalkList();
+    mKizunaTalkList.updateTalkList();
 }
 
 void CMenuKizunaTalkList::cbRenderBefore(CScn*) {
@@ -115,7 +113,7 @@ void CMenuKizunaTalkList::cbRenderBefore(CScn*) {
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
     mBgTex.draw(&drawInfo);
-    (&mKizunaTalkList)->drawTalkList(&drawInfo);
+    mKizunaTalkList.drawTalkList(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
 
@@ -140,9 +138,9 @@ u32 CMenuKizunaTalkList::isCreated() { return sInstance != nullptr; }
 void CMenuKizunaTalkList::show() {
     if (mBgTex.isLoaded() != 0 &&
         mTitleAHelp.isInitialized() != 0 &&
-        (&mKizunaTalkList)->hasVisibleTalks() != 0) {
+        mKizunaTalkList.hasVisibleTalks() != 0) {
         mTitleAHelp.beginOpen();
-        (&mKizunaTalkList)->showTalkList();
+        mKizunaTalkList.showTalkList();
         mState = KIZUNA_TALK_LIST_STATE_READY;
         playUISound(0x6d);
     }
@@ -151,7 +149,7 @@ void CMenuKizunaTalkList::show() {
 // The list is open.
 void CMenuKizunaTalkList::waitReady() {
     if (mTitleAHelp.isIdle() != 0 &&
-        (&mKizunaTalkList)->needsTalkRebuild() != 0) {
+        mKizunaTalkList.needsTalkRebuild() != 0) {
         mState = KIZUNA_TALK_LIST_STATE_INPUT;
     }
 }
@@ -166,45 +164,41 @@ void CMenuKizunaTalkList::handleInput() {
     bool pageDown;
     int trig;
 
-    // Classic controllers shift the menu-trigger bit to bit 9 of the pressed
-    // flags; Wiimote/Nunchuk use bit 26. The four directional buttons
-    // (up/down/page-up/page-down) are read from the turbo flags.
+    // The bit positions differ between Classic Controller and Wiimote/Nunchuk.
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         u32 turbo = pad->mTurboPressButtonFlags;
-        u32 pressed = pad->mPad.mPressedButtonFlags;
         up = (turbo & 0x8004) != 0;
         down = (turbo & 0x10008) != 0;
         pageUp = (turbo & 0x2001) != 0;
         pageDown = (turbo & 0x4002) != 0;
-        trig = (pressed >> 22) & 1;
+        trig = (pad->mPad.mPressedButtonFlags >> 22) & 1;
     } else {
         u32 turbo = pad->mTurboPressButtonFlags;
-        u32 pressed = pad->mPad.mPressedButtonFlags;
         up = (turbo & 0x8004) != 0;
         down = (turbo & 0x10008) != 0;
         pageUp = (turbo & 0x2001) != 0;
         pageDown = (turbo & 0x4002) != 0;
-        trig = (pressed >> 5) & 1;
+        trig = (pad->mPad.mPressedButtonFlags >> 5) & 1;
     }
 
     if (trig) {
         mTitleAHelp.beginClose();
-        (&mKizunaTalkList)->hideTalkList();
+        mKizunaTalkList.hideTalkList();
         mState = KIZUNA_TALK_LIST_STATE_PHASE3_FLAG;
     } else if (up) {
-        (&mKizunaTalkList)->scrollTalkListUp();
+        mKizunaTalkList.scrollTalkListUp();
     } else if (down) {
-        (&mKizunaTalkList)->scrollTalkListDown();
+        mKizunaTalkList.scrollTalkListDown();
     } else if (pageUp) {
-        (&mKizunaTalkList)->pageTalkListUp();
+        mKizunaTalkList.pageTalkListUp();
     } else if (pageDown) {
-        (&mKizunaTalkList)->pageTalkListDown();
+        mKizunaTalkList.pageTalkListDown();
     }
 }
 
 void CMenuKizunaTalkList::finish() {
     if (mTitleAHelp.isIdle() != 0 &&
-        (&mKizunaTalkList)->needsTalkRebuild() != 0) {
+        mKizunaTalkList.needsTalkRebuild() != 0) {
         mRemoveRequest = 1;
     }
 }

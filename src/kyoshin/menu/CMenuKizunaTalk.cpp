@@ -23,10 +23,9 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include <types.h>
 
-#include "kyoshin/cf/CfGameManager.hpp"  // setGameFlag
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/CUICfManager.hpp"
-
 
 CMenuKizunaTalk* CMenuKizunaTalk::sInstance;
 BdatHeader* sKizunaBdatTable;  // BDAT character table (JNL_kizunalist)
@@ -39,9 +38,8 @@ CMenuKizunaTalk::CMenuKizunaTalk(CScn* scene, u32 charId)
 CMenuKizunaTalk::~CMenuKizunaTalk() {}
 
 void CMenuKizunaTalk::Init() {
-    IWorkEvent* evt = this;
     mFile2 = CDeviceFile::readCommonArchiveFile(
-        KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_kzn.bin", evt, 0, 0);
+        KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_kzn.bin", this, 0, 0);
     setGameFlag(mCharId + FLAG_KIZUNA_TALK, 1);
 }
 
@@ -51,8 +49,7 @@ void CMenuKizunaTalk::Term() {
     closeFileHandle(&mFile1);
     closeFileHandle(&mFile2);
 
-    IScnRender* render = this;
-    mScene->removeRenderCB(render);
+    mScene->removeRenderCB(this);
 
     if (mLayout != 0) {
         delete mLayout;
@@ -135,7 +132,6 @@ CMenuKizunaTalk* CMenuKizunaTalk::create(CProcess* parent, CScn* scene, u32 char
     return CMenuKizunaTalk::sInstance;
 }
 
-// (CMenuKizunaTalk::sInstance != 0) - the size-optimized subic/subfe form.
 bool CMenuKizunaTalk::isCreated() { return sInstance != nullptr; }
 
 // Loads what the state needs: a window with a message, the picture of the conditions, or a window with a choice.
@@ -151,11 +147,10 @@ void CMenuKizunaTalk::kickoffWindow() {
         mSysWin.loadSystemArc();
         break;
     case KIZUNA_TALK_WINDOW_STATE_LOAD: {
-        IWorkEvent* evt = this;
         mFile1 =
             CDeviceFile::readFile(
                 mtl::MemManager::getHandleMEM2(), "menu/jp/KizunaTalk.arc",
-                evt, 0, 0);
+                this, 0, 0);
         break;
     }
     case KIZUNA_TALK_WINDOW_STATE_LEAVE: {
@@ -203,8 +198,7 @@ void CMenuKizunaTalk::updateWindow() {
         break;
     }
     mMoveState = 2;
-    IScnRender* render = this;
-    mScene->addRenderCB(render, 0xd, 0);
+    mScene->addRenderCB(this, 0xd, 0);
 }
 
 // Waits until it is open.
@@ -292,9 +286,8 @@ void CMenuKizunaTalk::drivePad() {
             mCur.setRootPaneTranslate(&tmp);
         } else if (left != 0) {
             // Left: confirm the current page and advance the window.
-            s8 page = mPage;
-            mSelectNum = page + 1;
-            if (page == 0) {
+            mSelectNum = mPage + 1;
+            if (mPage == 0) {
                 playUISound(0x37);
             } else {
                 playUISound(3);

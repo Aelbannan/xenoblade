@@ -3,7 +3,7 @@
 #include "kyoshin/menu/CMenuZeal.hpp"
 
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -319,13 +319,12 @@ void CMenuZeal::cbRenderBefore(CScn*) {
 CMenuZeal* CMenuZeal::sInstance;
 
 CMenuZeal* CMenuZeal::create(CProcess* parent, CScn* scene, int a3, float f1) {
-    CMenuZeal* existing = sInstance;
-    if (existing != 0) {
-        u8 flags = existing->mWaitEffect | existing->mRemoveRequest | existing->mPressed;
+    if (sInstance != 0) {
+        u8 flags = sInstance->mWaitEffect | sInstance->mRemoveRequest | sInstance->mPressed;
         if (flags == 0) {
             return 0;
         }
-        existing->mReplaced = 1;
+        sInstance->mReplaced = 1;
     }
 
     CMenuZeal* menu = new (CWorkThreadSystem::getWorkMem()) CMenuZeal(scene, a3, f1);

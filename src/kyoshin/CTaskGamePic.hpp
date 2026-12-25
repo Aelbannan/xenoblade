@@ -14,28 +14,23 @@
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CRect16.hpp"
 
-// Bottom edge of an ml::CRect16 (retail C-linkage helper defined in this unit).
 s16 GamePicRectBottom(const ml::CRect16* r);
 
-// Texture/palette file data read by cbRenderBefore: the loaded TPL image is
-// a palette header, its descriptor, and the first texture header.
+// The start of the picture file.
 struct CTaskGamePicTexData {
     TPLPalette mPalette;        // 0x00
     TPLDescriptor mDescriptor;  // 0x0C
     TPLHeader mTextureHeader;   // 0x14
 };
 
-// First-word view of the stack CDrawGX so cbRenderBefore can clear the
-// texture-cache flag bit 27 (mFlags is private in the shared CDrawGX.hpp,
-// which is outside this TU's writable scope).
+// For the bits of CDrawGX that no function sets.
 struct CDrawGXFlagWord {
     u32 mFlags; // 0x0
 };
 
 #include "monolib/work/CTTask.hpp"
 
-// Private interface bases: retail's RTTI base list names only the CTTask chain
-// (same shape as CTaskGameEvt).
+// The interfaces are private bases: the type information names only the CTTask chain.
 class CTaskGamePic : public CTTask<CTaskGamePic>, IWorkEvent, IScnRender {
 public:
     CTaskGamePic(CScn* scene);
@@ -53,8 +48,8 @@ public:
     CScn* mScene;                     // 0x5C
     CFileHandle* mFileHandle;         // 0x60 async file handle
     u8* mFileData;                     // 0x64 palette / loaded data
-    CTaskGamePicTexData* mTexData;    // 0x68 loaded texture palette (same address as 0x64)
-    GXTexObj mTexObj;                 // 0x6C loaded GX texture object (0x20: 0x6C..0x8B)
+    CTaskGamePicTexData* mTexData;    // 0x68
+    GXTexObj mTexObj;                 // 0x6C
     u8 mRenderActive;                 // 0x8C render-enabled flag (ctor zeroes it; cbRenderBefore gates on it)
     u8 field_8D[3];                   // 0x8D..0x8F gap after GXTexObj
     // 0x90-0xC4: colour fade state (current, from, to, countdown/total)

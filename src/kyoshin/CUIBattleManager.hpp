@@ -29,7 +29,6 @@ public:
 
 typedef IUIBattle CUIBattleChild;
 
-// Battle-UI helpers (defined in CUIBattleManager.cpp).
 TPLPalette* (*UIBattleGetFaceTextures())[3];
 
 class CUIBattleManager : public CTTask<CUIBattleManager>, public IWorkEvent {
@@ -46,7 +45,6 @@ public:
     void UIBattleMoveNoopMember();
     void cancelPendingLoads();
 
-    // Battle-UI child task type (retail nested class).
     class CTest : public CTTask<CTest> {
     public:
         virtual void Init();
@@ -107,9 +105,6 @@ private:
     virtual ~CUIBattleManager();
 }; // size = 0xF0
 
-// Free functions defined in this TU (real C++ linkage, retail-mangled names).
 class CScnNw4r;
 
-// 3-word member-function-pointer pool in retail .data (split1 unit).
-// parkMoveHandler copies this pmf ({0, -1, no-op member}) into mMoveFunc.
 extern CUIBattleManager::MoveFunc UIBattleParkMovePmf;

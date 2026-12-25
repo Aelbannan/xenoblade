@@ -1,6 +1,6 @@
 #include "kyoshin/COccCulling.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "monolib/math/FloatUtils.hpp"
 
 using namespace ml;
 
@@ -66,10 +66,10 @@ int COccCulling::addFrustum(const CVec3& pos, const CVec3& rot, const CVec3& sca
 }
 
 void COccCulling::setFrustum(CCullFrustum* pFrustum){
-    CMat34 rotMat;
     CVec3 scale(pFrustum->mScale);
     scale.z = 1.0f;
     pFrustum->mMat.setScale(scale);
+    CMat34 rotMat;
     nw4r::math::MTX34RotXYZRad(rotMat, pFrustum->mRot.x, pFrustum->mRot.y, pFrustum->mRot.z);
 
     CMat34::mul(pFrustum->mMat, pFrustum->mMat, rotMat);
@@ -95,9 +95,7 @@ void COccCulling::setFrustum(CCullFrustum* pFrustum){
         }
     }
 
-    // nw4r FSqrt inline: warn on out-of-range input, sqrt via FrSqrt, else clamp.
-    float maxDistSq = pFrustum->mRadius;
-    pFrustum->mRadius = nw4r::math::FSqrt(maxDistSq);
+    pFrustum->mRadius = nw4r::math::FSqrt(pFrustum->mRadius);
 
     // The whole plane build is gated on the low flag bits.
     if(pFrustum->mFlags & CCullFrustum::FLAGS_01){
@@ -139,14 +137,14 @@ bool COccCulling::update(CScnItemCamera* camera){
         }while(swappedEntry);
 
         for(int i = mOccluders.size() - 1; i > 0; i--){
-            CCullFrustum* frustum = mOccluders[i]; //r8
+            CCullFrustum* frustum = mOccluders[i];
 
             if(!frustum->mIsCulled){
                 mHasOccluders = true;
 
                 for(int j = i - 1; j >= 0; j--){
                     CCullFrustum* frustum2 = mOccluders[j];
-                    //TODO: this seems like an inline?
+                    // Probably an inline function in the original.
                     if(!frustum2->mPlane1.isWithinDistance(frustum->mPos, frustum->mRadius) && !frustum2->mPlane2.isWithinDistance(frustum->mPos, frustum->mRadius)
                     && !frustum2->mPlane3.isWithinDistance(frustum->mPos, frustum->mRadius) && !frustum2->mPlane4.isWithinDistance(frustum->mPos, frustum->mRadius)
                     && !frustum2->mPlane0.isWithinDistance(frustum->mPos, frustum->mRadius)){

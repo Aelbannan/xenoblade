@@ -16,8 +16,7 @@ class ArcResourceAccessor;
 class CFileHandle;
 class CEventFile;
 
-/* Quantity selector popup used by the shop/exchange item lists (retail RTTI
- * "CNumSelect", base list IWorkEvent; vtable slot +0x10 = OnFileEvent). */
+// The window that asks for a number of items.
 class CNumSelect : public IWorkEvent {
 public:
     CNumSelect(u8 region);

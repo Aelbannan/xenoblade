@@ -46,17 +46,14 @@ struct CLPCell {
     };
 }; // sizeof == 0xA
 
-// A row holds five cells; the first two bytes select the row's sub-category
-// and record whether all of its cells have been collected.
+// A row holds five cells of one sub-category.
 struct CLPRow {
     /* 0x00 */ u8 mSubCategory;
     /* 0x01 */ bool mDone;
     /* 0x02 */ CLPCell mCells[5];
 }; // sizeof == 0x34
 
-// One category page. Retail strides these at 0x140. The trailing bytes are
-// padding; the sixth-row bounds check in the retail helpers addresses the
-// start of this padding rather than a separately allocated row.
+// The page of one map. The original tests a sixth row, which lies in the unused bytes behind the five.
 struct CLPPage {
     /* 0x00 */ u8 mCategory;
     /* 0x01 */ u8 mRowCount;
@@ -72,9 +69,7 @@ struct CLPPageTable {
     CLPPage mPages[32];
 }; // sizeof == 0x2800
 
-// Catalog at CCollepedia+0xE8: count, selected page, then the page table.
-// Retail emits CCollepedia's assignment member-wise through this struct (count,
-// page index, then the page-table block), so it is not a trivial aggregate.
+// All pages and the number of the selected one.
 struct CLPCatalog {
     ~CLPCatalog();
     /* 0x00 */ u8 mCount;
@@ -106,7 +101,7 @@ struct CLPCatalog {
     bool isPageDone();
 }; // sizeof == 0x2804
 
-// Stack temporary used to initialize the entry storage (matches retail frame layout)
+// Empty contents that the pages are cleared with.
 struct CLPInitTemp {
     u8 _00;
     s8 _01;
@@ -114,10 +109,7 @@ struct CLPInitTemp {
     CLPPageTable data;
 };
 
-// Stand-alone cursor embedded at CCollepedia+0x6C. Not a CBaseCur: its
-// vtable (one slot, initLayout) and RTTI ("CCLPCur", no bases) are emitted by
-// the compiler, and retail copies its members inline in CCollepedia's
-// implicit assignment.
+// The cursor on the cells. Not derived from CBaseCur: its type information names no base.
 class CCLPCur {
 public:
     CCLPCur(nw4r::lyt::ArcResourceAccessor* pAccessor);
@@ -135,7 +127,7 @@ public:
     void cleanup();
 };
 
-// Texture size header reachable from a lyt texture resource's +0x08 pointer.
+// Size of a texture.
 struct CLPTexSize {
     u16 field_00;
     u16 field_02;
@@ -148,8 +140,8 @@ struct CLPPageInfo {
     nw4r::lyt::Layout* mpLayout;                // +0x04
     nw4r::lyt::AnimTransform* mpAnimTrans;      // +0x08
     u8 mState;                                  // +0x0C 0 closed, 1 opening, 2 open, 3 closing
-    u8 mAnimDone;                               // +0x0D open/close animation finished
-    u8 mDetailShown;                            // +0x0E detail view shown
+    u8 mAnimDone;                               // +0x0D the animation has ended
+    u8 mDetailShown;                            // +0x0E
 
     enum PageState {
         CLP_PAGE_STATE_CLOSED = 0,
@@ -171,7 +163,6 @@ struct CLPPageInfo {
     nw4r::math::VEC3 calcCurPos(u8 arg3);
 };
 
-// CCollepedia is a real IWorkEvent: MWCC emits its vptr and event virtuals.
 struct CCollepedia : public IWorkEvent {
     /* 0x04 */ CLayoutRegion mMemRegion;
     /* 0x14 */ CLayoutRegion mIconMemRegion;
@@ -197,7 +188,7 @@ struct CCollepedia : public IWorkEvent {
     /* 0xD9 */ s8 mCursorRow; // row of the page
     /* 0xDA */ s8 mAskCursor; // answer of the detail page: 0 puts the item in, 1 does not. name-guess
     /* 0xDC */ nw4r::math::VEC3 mPageHolePos; // position of the last page mark
-    /* 0xE8 */ CLPCatalog mCatalog; // page catalog (ends at 0x28EC)
+    /* 0xE8 */ CLPCatalog mCatalog;
     /* 0x28EC */ CLPPageInfo mPageInfo;
     // mState. name-guess
     enum State {

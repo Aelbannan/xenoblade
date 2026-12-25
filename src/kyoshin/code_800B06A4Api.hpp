@@ -3,10 +3,7 @@
 #include <types.h>
 #include "monolib/util/CFlag.hpp"
 
-// Thin owner-API header for kyoshin/code_800B06A4 (the cf object-manager
-// singleton TU; full owner header include/kyoshin/code_800B06A4.hpp includes
-// this one). TUs whose include closure cannot take the full owner header
-// include this instead.
+// For files that do not need the class UnkClass_805764CC.
 
 namespace cf {
 class CfObject;

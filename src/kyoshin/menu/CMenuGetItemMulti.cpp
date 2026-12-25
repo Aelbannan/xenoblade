@@ -154,9 +154,6 @@ void CMenuGetItemMulti::Init() {
     char itemPaneName[32];
     char initialTextPaneName[32];
     char initialItemPaneName[32];
-    char slotPaneName[32];
-    char fullPaneName[32];
-    u32 initialItems[4];
 
     if (mItems.mCount != 0 || mHasItemData != 0) {
         cf::CfGameManager::setPresentationFlag(1);
@@ -254,8 +251,7 @@ void CMenuGetItemMulti::Init() {
 
     {
         u32 paneIndex;
-        u8 i;
-        for (i = 0; i < 4; ++i) {
+        for (u8 i = 0; i < 4; ++i) {
             paneIndex = (u8)i + 1;
             sprintf(setupPaneName, "txt_item%02d", paneIndex);
             LayoutSetTextBoxFmtValue(mLayout, setupPaneName, "", 0);
@@ -443,6 +439,7 @@ void CMenuGetItemMulti::Init() {
             ++entry;
         }
     } else {
+        u32 initialItems[4];
         initialItems[0] = mInitialItem0;
         initialItems[1] = mInitialItem1;
         initialItems[2] = mInitialItem2;
@@ -532,6 +529,7 @@ void CMenuGetItemMulti::Init() {
                         PaneMatSetTevColorsByName(mLayout, initialItemPaneName, &gItemMultiPaneColor0A,
                                      &gItemMultiPaneColor0B);
                         for (u8 slot = 0; slot < slotCount; ++slot) {
+                            char slotPaneName[32];
                             sprintf(slotPaneName, "jwl_skill%d", slot + 1);
                             if (BdatGetU16Direct(itemTable, slotPaneName,
                                               (u16)tableId) != 0) {
@@ -568,6 +566,7 @@ void CMenuGetItemMulti::Init() {
     }
     {
         for (u8 i = 0; i < 4; ++i) {
+            char fullPaneName[32];
             sprintf(fullPaneName, "pic_full%02d", i + 1);
             mLayout->GetRootPane()->FindPaneByName(fullPaneName, true)->SetVisible(mPaneVisible[i]);
         }
@@ -628,13 +627,12 @@ void CMenuGetItemMulti::Term() {
 // name-guess: moves the cursor onto the selected item row (HandlePad A/up/down).
 void CMenuGetItemMulti::SetCursorToSelection() {
     char buf[32];
-    s8 n = mMaxVisibleItems;
-    if (n == 5) {
+    if (mMaxVisibleItems == 5) {
         sprintf(buf, "txt_close00");
-    } else if (n == 4) {
-        sprintf(buf, "txt_item%02d", n + 1);
+    } else if (mMaxVisibleItems == 4) {
+        sprintf(buf, "txt_item%02d", mMaxVisibleItems + 1);
     } else {
-        sprintf(buf, "nul_item%02d", n + 1);
+        sprintf(buf, "nul_item%02d", mMaxVisibleItems + 1);
     }
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
     nw4r::lyt::Pane* refPane = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
@@ -733,7 +731,6 @@ void CMenuGetItemMulti::Move() {
         break;
     }
 
-    // Per-frame update tail (all states fall through to here).
     mLayout->Animate(0);
     mCursor.Update();
     mSystemWindow.dispatchPhase();
@@ -830,9 +827,8 @@ void CMenuGetItemMulti::RefreshList() {
 
         for (u8 i = 0; i < mVisibleItemCount; ++i) {
             CItemData* entry = mVisibleEntries[i];
-            char nameBuf[32];
-            char paneName[32];
             if (entry != 0) {
+                char nameBuf[32];
                 sprintf(nameBuf, "txt_item%02d", i + 1);
                 const char* itemName;
                 if (((entry->mBits >> 16) & 0xF) == 3) {
@@ -871,6 +867,7 @@ void CMenuGetItemMulti::RefreshList() {
                 mPaneVisible[i] = 0;
             }
 
+            char paneName[32];
             sprintf(paneName, "pic_item%02d", i + 1);
             nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(paneName, true);
             if (pane != 0) {
@@ -976,9 +973,8 @@ void CMenuGetItemMulti::RefreshList() {
             BdatHeader* itemTable = LookupItemTypeTable(itemId);
             u8 category = (u8)BdatGetItemType(itemId);
             u16 tableId = BdatGetItemId(itemId);
-            char nameBuf[32];
-            char paneName[32];
             if (itemId != 0) {
+                char nameBuf[32];
                 sprintf(nameBuf, "txt_item%02d", i + 1);
                 LayoutSetTextBoxFmtValue(mLayout, nameBuf, BuildItemNameStr(itemId), 0);
 
@@ -993,6 +989,7 @@ void CMenuGetItemMulti::RefreshList() {
                 }
             }
 
+            char paneName[32];
             sprintf(paneName, "pic_item%02d", i + 1);
             nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
                 paneName, true);
@@ -1202,8 +1199,7 @@ void CMenuGetItemMulti::ClearRanks() {
         mPage.mPos[i].y = temp[1];
         mPage.mPos[i].z = temp[2];
     }
-    nw4r::lyt::Pane* pane;
-    pane = mLayout->GetRootPane()->FindPaneByName("nul_para_01", true);
+    nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("nul_para_01", true);
     pane->SetVisible(false);
     pane = mLayout->GetRootPane()->FindPaneByName("nul_para_30", true);
     pane->SetVisible(false);
@@ -1286,8 +1282,7 @@ void CMenuGetItemMulti::ClearRanks() {
 // The details of a weapon.
 void CMenuGetItemMulti::ShowEquipped(u16 arg2,
                                         CItemData* arg3) {
-    nw4r::lyt::Pane* pane;
-    pane = mLayout->GetRootPane()->FindPaneByName("nul_para_01", true);
+    nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("nul_para_01", true);
     pane->SetVisible(true);
     pane = mLayout->GetRootPane()->FindPaneByName("txt_para01", true);
     pane->SetVisible(true);
@@ -1339,8 +1334,6 @@ void CMenuGetItemMulti::ShowEquipped(u16 arg2,
     u8 v97 = BdatGetU8Direct(font, "arm_phy", (u16)tableId);
     u8 va3 = BdatGetU8Direct(font, "arm_eth", (u16)tableId);
     u8 vaf = BdatGetU8Direct(font, "att_lev", (u16)tableId);
-    // Window scale factor: byte lookup converted via the int->double magic
-    // constant, normalized by a per-window constant.
     u8 vscale = BdatGetU8Direct(font, "speed", (u16)tableId);
     f32 total = (f32)(u32)vscale / 10.0f;
     u8 vgrd = BdatGetU8Direct(font, "grd_rate", (u16)tableId);
@@ -1415,8 +1408,7 @@ void CMenuGetItemMulti::ShowEquipped(u16 arg2,
 
 // The details of armour.
 void CMenuGetItemMulti::ShowEntryDetailPanes(u16 arg2, CItemData* arg3) {
-    nw4r::lyt::Pane* pane;
-    pane = mLayout->GetRootPane()->FindPaneByName("nul_para_01", true);
+    nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("nul_para_01", true);
     pane->SetVisible(true);
     pane = mLayout->GetRootPane()->FindPaneByName("txt_para01", true);
     pane->SetVisible(true);
@@ -1677,8 +1669,8 @@ void CMenuGetItemMulti::ShowIdCategoryPanes(u16 arg2) {
         "MNU_collect", "name", (u8)rankN);
     LayoutSetTextBoxFmtValue(mLayout, "txt_value60", rankText, 0);
 
-    char* text;
     u8 descId = BdatGetU8Direct(tbl, "mapID", (u16)tableId);
+    char* text;
     if ((u8)descId == 0x1a) {
         text = BdatTouchStringCell("MNU_collect", "name", 20);
     } else {
@@ -2032,8 +2024,7 @@ void CMenuGetItemMulti::HandlePad() {
         }
         if (mSlotCursorActive != 0) {
             CItemBoxPage* page = &mPage;
-            s8 cand;
-            for (cand = mSlotCursorCol - 1; cand != mSlotCursorCol; cand--) {
+            for (s8 cand = mSlotCursorCol - 1; cand != mSlotCursorCol; cand--) {
                 if (cand < 0) {
                     cand = 3;
                 }
@@ -2081,8 +2072,7 @@ void CMenuGetItemMulti::HandlePad() {
         }
         if (mSlotCursorActive != 0) {
             CItemBoxPage* page = &mPage;
-            s8 cand;
-            for (cand = mSlotCursorCol + 1; cand != mSlotCursorCol; cand++) {
+            for (s8 cand = mSlotCursorCol + 1; cand != mSlotCursorCol; cand++) {
                 if (cand >= 4) {
                     cand = 0;
                 }
@@ -2360,9 +2350,7 @@ void CMenuGetItemMulti::PruneEntries() {
     }
 }
 
-// Pad-input handler for the get-item-multi window (alternate variant). Same
-// shape as CMenuGetItemMulti::HandleWindowPadAuto; the up branch additionally flags the auto-repeat
-// state and uses a different selection count.
+// Input of the window. HandleWindowPadAuto is nearly the same.
 void CMenuGetItemMulti::HandleWindowPadOnce() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 

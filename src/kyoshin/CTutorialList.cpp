@@ -49,8 +49,7 @@ void CTutorialIdTable::Rebuild(u16 target, int filter) {
             continue;
         mIds[mCount++] = id;
     }
-    // Bubble-sort ascending by each entry's "order" column; stop as soon as
-    // a full pass performs no swap.
+    // In the order of the column "order".
     for (int i = 0; i < mCount; i++) {
         int swapped = 0;
         for (int j = 0; j < (mCount - 1 - i); j++) {
@@ -68,7 +67,7 @@ void CTutorialIdTable::Rebuild(u16 target, int filter) {
         if (swapped == 0) break;
     }
     if (target != 0) {
-        // Locate the target id and derive its page row / scroll base.
+        // The row of the target; the list scrolls when it is not among the first ten.
         int pos = 0;
         for (int idx = 0; idx < mCount; idx++) {
             if (target == mIds[idx]) {
@@ -77,8 +76,6 @@ void CTutorialIdTable::Rebuild(u16 target, int filter) {
             }
         }
         mSelRow = pos >= 10 ? 9 : pos;
-        // Retail assigns the raw split then clamps negatives with a second
-        // store (sth before the extsh. sign test).
         mScrollBase = pos - 9;
         if ((s16)(pos - 9) < 0) {
             mScrollBase = 0;
@@ -210,8 +207,7 @@ void CTutorialList::cursorUp() {
         mCursor.setRootPaneTranslate(&pos);
     } else {
         u8 page = mCursorRow;
-        u16 content = mIdTable.mCount;
-        u8 cnt8 = (u8)content;
+        u8 cnt8 = (u8)mIdTable.mCount;
         mCursorRow = page - 1;
         if ((s8)(u8)(page - 1) < 0) {
             mCursorRow = 0;
@@ -280,8 +276,7 @@ void CTutorialList::pageUp() {
     } else {
         u8 count = (u8)mIdTable.mCount;
         if (count >= 10) {
-            s16 sel = mTopRow;
-            s16 v = sel - 10;
+            s16 v = mTopRow - 10;
             mTopRow = v;
             if (v < 0) {
                 // The last row of the page before, unless there is none.
@@ -323,8 +318,6 @@ void CTutorialList::pageDown() {
                     mCursorRow = 9;
             }
         } else {
-            // keep the decrement unmasked in an int so retail's single-reg
-            // subi/stb/extsb shape is reproduced
             int last = count - 1;
             mCursorRow = last;
             mTopRow = 0;
@@ -357,8 +350,6 @@ void CTutorialList::toggleSortMenu() {
         return;
     }
     nw4r::lyt::Pane* root = mpLayout->GetRootPane();
-    // Both panes resolved inline in the call: MWCC evaluates args
-    // right-to-left, so the bar pane (arg 3) is looked up and spilled first.
     nw4r::math::VEC3 pos = ScalePaneWorldPos(
                   root->FindPaneByName("nul_btn", true),
                   root->FindPaneByName("nul_proportion", true),
@@ -449,8 +440,8 @@ void CTutorialList::enableInfoAnim() {
 
 void CTutorialList::updateRowTexts() {
     for (u32 i = 0; i < 10; i++) {
-        char buf[0x20];
         u8 idx = (u8)(i + mTopRow);
+        char buf[0x20];
         sprintf(buf, "pic_icon%02d", (u8)i + 1);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane();
         nw4r::lyt::Pane* text = pane->FindPaneByName(buf, true);
@@ -547,9 +538,6 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
                 texName, 0));
         if (tex != 0) {
             PaneSetTexPaletteByName(mpLayout, "pic_soatbtn", tex);
-            // The pane takes the size of the texture. Both are lhz-loaded before the pane lookup; the
-            // u16->f32 stores expand to MWCC's 0x4330-magic int-to-double
-            // sequence against the .sdata2 pool constant.
             u16 width = tex->descriptorArray->textureHeader->width;
             u16 height = tex->descriptorArray->textureHeader->height;
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane();
@@ -580,16 +568,12 @@ bool CTutorialList::OnFileEvent(CEventFile* event) {
     return false;
 }
 
-// Play the tutorial voice: gate on the handle's +0x3F00 bit-1 flag, the
-// voice-idle virtual (isDead, +0x2BC), the battle-state mapping and a 0xA0
-// handle-buffer allocation, then play voice 0xDD2 through the embedded
-// +0x3E9C sub-object. Always returns 0.
+// A voice for a tutorial, when the character is free to speak. The original always returns 0.
 cf::CVS_THREAD* playTutorialVoice(cf::CfObjectActor* handle) {
     if ((handle->mKindFlags & cf::CfObject::KIND_PC) == 0) return 0;
     if (handle->isDead() != 0) return 0;
     if (getVoiceMemberId(handle) != 5) return 0;
     if (cf::CCharVoiceMan::dispatchById(0xa0, 1) == 0) return 0;
-    cf::CfObjectMove* voice = handle;
-    RequestVoicePlayback(voice, 0xdd2, 0xa0);
+    RequestVoicePlayback(handle, 0xdd2, 0xa0);
     return 0;
 }

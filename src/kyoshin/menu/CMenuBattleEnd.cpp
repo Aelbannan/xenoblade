@@ -28,12 +28,11 @@ CMenuBattleEnd::~CMenuBattleEnd() {}
 
 void CMenuBattleEnd::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-    nw4r::lyt::ArcResourceAccessor* accessor;
 
     mMemRegion.createRegion((int)handle, 0x4000, "CMenuBattleEnd", 0);
     CLayoutRegionScope regionGuard(&mMemRegion);
 
-    accessor = CUICfManager::getArcResourceAccessor();
+    nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
     buildLayout(&mLayout, accessor, "mf70_cf53_sideinfo.brlyt");
 
     accessor = CUICfManager::getArcResourceAccessor();
@@ -101,7 +100,6 @@ void CMenuBattleEnd::Move() {
 }
 
 void CMenuBattleEnd::cbRenderBefore(CScn*) {
-    // Same single-OR guard shape as Move / CSystemWindow::cbRenderBefore.
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;

@@ -22,7 +22,7 @@ public:
     void onLayoutReady();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
-    CLayoutRegion mMemRegion; // 0x4 - scratch region for layout build
+    CLayoutRegion mMemRegion; // 0x4
     CFileHandle* mFileHandle; // 0x14
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x18
     nw4r::lyt::Layout* mLayout; // 0x1C

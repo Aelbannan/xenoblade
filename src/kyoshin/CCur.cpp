@@ -1,5 +1,4 @@
-// Cursor layout overlay widgets - CCur unit
-// High-level C/C++ reconstruction from retail PPC
+// The cursors of the menus. Each class loads its own layout.
 
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CBaseCur.hpp"
@@ -7,23 +6,9 @@
 #include "kyoshin/CCur.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-// Pane-name quad: its literals are the first strings this TU emits (one
-// 12-byte .rodata object each), ahead of the layout/anim name pool.
 const char* sCurPaneNameTable[4] = {
     "nul_curs06s", "nul_curs06l", "nul_curs07s", "nul_curs07l",
 };
-
-// Retail 1.0f pool owned by CItemBoxGrid's .sdata2 tail (split
-// 0x80667F30-0x80667FA4); this TU's .text loads it as an extern symbol
-// (retail .text relocs), so no local pool is emitted and our .sdata2 is
-// exactly the split's 0x4C.
-
-
-// First word: the 0.0f the anim transforms are reset to (SetFrame(0.0f) loads
-// it via sda21). It is followed immediately by the compiler-emitted RTTI class
-// name strings with no padding, so the section stays at the split's 0x4C.
-// The 1.0f operand loads CItemBoxGrid's 1.0f as extern (retail .text reloc
-// shape), so no local 1.0f pool is emitted.
 
 // CBaseCur constructor
 CBaseCur::CBaseCur(nw4r::lyt::ArcResourceAccessor* arcResAcc) {
@@ -95,9 +80,7 @@ void CBaseCur::checkDeactivate() {
     }
 }
 
-// CBaseCur::DeactivateTail: deactivation tail handler
-// Unbinds the active anim transform, re-binds animTrans0, enables and resets
-// its frame, then re-animates. Retail reloads mpLayout before every call.
+// Goes back to the looping animation.
 void CBaseCur::DeactivateTail() {
     mpLayout->UnbindAnimation(mpAnimTrans1);
     mpLayout->BindAnimation(mpAnimTrans0);
@@ -106,9 +89,7 @@ void CBaseCur::DeactivateTail() {
     mpLayout->Animate(0);
 }
 
-// CBaseCur::ActivateTail: activation tail handler
-// Unbinds the active anim transform, re-binds animTrans1, enables and resets
-// its frame, then re-animates. Retail reloads mpLayout before every call.
+// Plays the animation of a confirmed choice.
 void CBaseCur::ActivateTail() {
     mpLayout->UnbindAnimation(mpAnimTrans0);
     mpLayout->BindAnimation(mpAnimTrans1);
@@ -117,8 +98,7 @@ void CBaseCur::ActivateTail() {
     mpLayout->Animate(0);
 }
 
-// CCur08: no code of it is in the retail image, only its three names in
-// this file's string pool (the linker keeps a pool whole).
+// Nothing of CCur08 is in the retail image but its three names in the strings of this file.
 CCur08::CCur08(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
 CCur08::~CCur08() {}
@@ -160,10 +140,7 @@ void CCur09::initLayout() {
     DeactivateTail();
 }
 
-// CCur09::SetTwoPanes: set two pane positions on the curs09 cursor
-// Uses named panes from the root pane's children.
-// Retail reloads mpLayout/root pane for each lookup (no caching) - caching
-// the root pane changes MWCC's register allocation away from stmw r28-r31.
+// Places the two page arrows.
 void CCur09::SetTwoPanes(nw4r::math::VEC3 trans0, nw4r::math::VEC3 trans1) {
     mpLayout->GetRootPane()->FindPaneByName("pic_pgarw_r", true)->SetTranslate(trans0);
     mpLayout->GetRootPane()->FindPaneByName("pic_pgarw_l", true)->SetTranslate(trans1);
@@ -184,8 +161,7 @@ void CCur11::initLayout() {
     DeactivateTail();
 }
 
-// CCur11::ShowTwoPanes: set visibility of two named panes
-// Same no-caching shape as CCur09::SetTwoPanes (retail reloads root pane twice).
+// Shows or hides the two arrows.
 void CCur11::ShowTwoPanes(bool visible) {
     if (mpLayout == nullptr) return;
     mpLayout->GetRootPane()->FindPaneByName("pic_arrow08_l00", true)->SetVisible(visible);
@@ -237,8 +213,7 @@ void CCur16::initLayout() {
     DeactivateTail();
 }
 
-// CCur17: no code of it is in the retail image, only its three names in
-// this file's string pool (the linker keeps a pool whole).
+// Nothing of CCur17 is in the retail image but its three names in the strings of this file.
 CCur17::CCur17(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
 CCur17::~CCur17() {}
@@ -266,8 +241,7 @@ void CCur18::initLayout() {
     DeactivateTail();
 }
 
-// CCur21: no code of it is in the retail image, only its three names in
-// this file's string pool (the linker keeps a pool whole).
+// Nothing of CCur21 is in the retail image but its three names in the strings of this file.
 CCur21::CCur21(nw4r::lyt::ArcResourceAccessor* arcResAcc) : CBaseCur(arcResAcc) {}
 
 CCur21::~CCur21() {}
@@ -298,7 +272,6 @@ void CCur22::initLayout() {
 // CCur22::HighlightPane: show the pane at `index` and hide the other three
 void CCur22::HighlightPane(u8 index) {
     for (u8 i = 0; i < 4; i++) {
-        // Branch form: retail emits li 0 / cmpl / bne / li 1, not select-arithmetic
         bool visible = false;
         if (i == index) {
             visible = true;
@@ -308,8 +281,7 @@ void CCur22::HighlightPane(u8 index) {
     }
 }
 
-// CCur22::PlacePaneByIndex: position a cursor pane by index
-// Index 4 targets the root pane directly; indices 0-3 look up named sub-panes.
+// Moves one of the four panes, or with index 4 the whole cursor.
 void CCur22::PlacePaneByIndex(const nw4r::math::VEC3* trans, u8 index) {
     if (index == 4) {
         mpLayout->GetRootPane()->SetTranslate(*trans);
@@ -319,9 +291,7 @@ void CCur22::PlacePaneByIndex(const nw4r::math::VEC3* trans, u8 index) {
     }
 }
 
-// CCur22::ShowPane: show pane by index (0-3 only)
-// Retail takes a second flag from every caller but the body always shows the
-// pane unconditionally (the emitted code stores a constant 1).
+// Shows one of the four panes. The second argument is not used.
 void CCur22::ShowPane(u8 index, u8) {
     if (index >= 4) return;
     nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(sCurPaneNameTable[index], true);
@@ -343,42 +313,18 @@ void CSubCur::initLayout() {
     DeactivateTail();
 }
 
-// CSubCur::ShowTwoSubPanes: set visibility of two named panes (subcur variant)
-// Retail reloads mpLayout + root pane for the second lookup (no caching).
+// Shows or hides the two arrows.
 void CSubCur::ShowTwoSubPanes(bool visible) {
     if (mpLayout == nullptr) return;
     mpLayout->GetRootPane()->FindPaneByName("pic_arrow_l00", true)->SetVisible(visible);
     mpLayout->GetRootPane()->FindPaneByName("pic_arrow_r00", true)->SetVisible(visible);
 }
 
-// CSubCur::BothSubPanesOn: check if both subcur panes are visible/active
-// Returns 1 if both named panes are visible, 0 otherwise.
+// Whether both arrows are shown.
 int CSubCur::BothSubPanesOn() {
     if (mpLayout == nullptr) return 0;
     u32 result0 = mpLayout->GetRootPane()->FindPaneByName("pic_arrow_l00", true)->IsVisible();
     u32 result1 = mpLayout->GetRootPane()->FindPaneByName("pic_arrow_r00", true)->IsVisible();
     return (result0 != 0 && result1 != 0) ? 1 : 0;
 }
-
-// ============================================================================
-// Retail data sections (byte-faithful).
-//
-// The retail unit owns .rodata (0x438) / .data (0x190) / .sdata (0x48) /
-// .sdata2 (0x4C). The vtables and RTTI descriptors are now emitted by the
-// compiler from the CBaseCur/CCurNN/CCur22/CSubCur class declarations (one
-// [RTTI, offset-to-top, virtuals...] block per class, in declaration order,
-// which is the retail order), so this TU only spells out the plain data:
-//
-// - .rodata: 4 pane-name strings (the const char* array's targets) followed
-//   by the 0x408 layout/anim/pane name pool the code indexes as
-//   "mf00_reg00_curs08.brlyt"+N (every +N in initLayout/Show Pane sites lands on a
-//   string start; verified against the retail bytes).
-// - .data: the pane-name pointer quad first, then the compiler-emitted
-//   vtables + RTTI base lists (CCur22/CCur18 carry the trailing dtor slot;
-//   the base table's initLayout slot is 0).
-// - .sdata: the compiler-emitted {name, base-list} RTTI pairs.
-// - .sdata2: the 0.0f SetFrame constant (retail 0.0f slot) plus the class-name
-//   strings (0x4C, byte-exact). The 1.0f operand loads CItemBoxGrid's 1.0f as
-//   extern (retail .text reloc shape), so no local pool is emitted.
-// ============================================================================
 

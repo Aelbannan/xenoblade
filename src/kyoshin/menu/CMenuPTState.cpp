@@ -48,8 +48,7 @@ void CMenuPTState::Term() {
     CUICfManager::startMapSelectWait();
 }
 
-// Per-frame party-menu update: gate on task state, run the open/close input
-// edge while the window is settling, then advance the 4-state phase byte.
+// Runs the menu; the cancel button closes it.
 void CMenuPTState::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() != 0 || (gmPauseFlags & 0x200000) != 0) {

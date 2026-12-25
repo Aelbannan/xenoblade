@@ -1,22 +1,22 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/CScrollBar.hpp"
-#include <stdio.h>   // sprintf (award pane names)
+#include <stdio.h>
 #include "monolib/lib/CLibLayout.hpp"
-#include <revolution/gx/GXPixel.h>  // GXSetZMode
+#include <revolution/gx/GXPixel.h>
 
 #include "kyoshin/harness_catalog.hpp"
 
-#include "kyoshin/code_80135FDC.hpp" // AnimRewindFrame / advanceAnimTransform (anim frame advance)
-#include "kyoshin/cf/CfGameManager.hpp" // cf::CfGameManager::getCurrentPad / getCfPadData
-#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
-#include "monolib/core/CPadManager.hpp" // CPad::mPressedButtonFlags
+#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/CMainMenu.hpp"
+#include "monolib/core/CPadManager.hpp"
 #include "kyoshin/menu/CMenuPlayAward.hpp"
-#include "monolib/work/CEventFile.hpp" // CEventFile (event->mFileHandle in OnFileEvent)
-#include "monolib/device/CDeviceFile.hpp"  // CDeviceFile::readFile / readCommonArchiveFile
-#include "monolib/device/CDeviceVI.hpp"       // CDeviceVI::waitForDrawDone
-#include "monolib/util/MemManager.hpp"        // mtl::MemManager::allocate
-#include "monolib/work/CProcess.hpp"          // CProcess::Regist
-#include "monolib/work/CWorkThreadSystem.hpp" // CWorkThreadSystem::getWorkMem
+#include "monolib/work/CEventFile.hpp"
+#include "monolib/device/CDeviceFile.hpp"
+#include "monolib/device/CDeviceVI.hpp"
+#include "monolib/util/MemManager.hpp"
+#include "monolib/work/CProcess.hpp"
+#include "monolib/work/CWorkThreadSystem.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
@@ -183,9 +183,8 @@ void CMenuPlayAward::handleInput() {
         pageLeft = (pressed >> 6) & 1;
     }
 
-    // Only one input counts per frame.
+    // Left alone does nothing, but only one input counts per frame.
     if (left) {
-        // nothing -- blocks the remaining input handlers
     } else if (right) {
         mTitleAHelp.beginClose();
         mPlayAwardList.RequestClose();

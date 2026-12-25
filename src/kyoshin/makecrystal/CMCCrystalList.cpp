@@ -150,10 +150,10 @@ void CMCCrystalList::crystalListClose()
 
 // Shows skill id with its value and the picture of its element in row idx.
 void CMCCrystalList::crystalListSetSlot(u32 idx, u32 id, u16 countArg) {
-    char buf[0x20];
     u32 slot;
     char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", id);
     slot = idx + 1;
+    char buf[0x20];
     sprintf(buf, "txt_listname%02d", slot);
     LayoutSetTextBoxFmtValue(mLayout, buf, name, 0);
     sprintf(buf, "txt_listvalue%02d", slot);
@@ -259,20 +259,16 @@ nw4r::math::VEC3 CMCCrystalList::crystalListAlignSlot(u8 idx)
 // mark it had before (0 none, 1 heat, 2 mega); a new mark plays its animation, an old one stands.
 void CMCCrystalList::crystalListUpdateSlot(u32 idx, u32 val, u8 kind) {
     u32 slot = idx + 1;
-    nw4r::lyt::Pane* paneA;
-    nw4r::lyt::Pane* paneB;
-    nw4r::lyt::Pane* paneC;
-    bool result;
     char buf[0x20];
 
     sprintf(buf, "txt_listpara%02d", slot);
-    paneA = mLayout->GetRootPane()->FindPaneByName(buf, true);
+    nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(buf, true);
     sprintf(buf, "txt_listvalue%02d", slot);
-    paneB = mLayout->GetRootPane()->FindPaneByName(buf, true);
+    nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(buf, true);
     sprintf(buf, "pic_heat%02d", slot);
-    paneC = mLayout->GetRootPane()->FindPaneByName(buf, true);
+    nw4r::lyt::Pane* paneC = mLayout->GetRootPane()->FindPaneByName(buf, true);
 
-    result = true;
+    bool result = true;
     switch (kind) {
     case 0:
         if (val >= 200) {

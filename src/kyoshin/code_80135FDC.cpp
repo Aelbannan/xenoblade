@@ -44,7 +44,6 @@
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 
-
 u8 gMenuEnabled = 1;
 const wchar_t* gSjisTablePtr = L"SJIS";
 
@@ -161,12 +160,10 @@ void SjisDotToCommaEU(char* str) {
 }
 
 int SplitStringTrim(char* src, char delim, char** outTokens) {
-    int len;
     int i;
-    int count;
-    count = 1;
+    int count = 1;
     *outTokens = src;
-    len = strlen(src);
+    int len = strlen(src);
     i = 0;
     while (i < len) {
         char c = src[i];
@@ -241,12 +238,12 @@ void WcsToUpperInPlace(wchar_t* str) {
 
 void ApplyFontToTxtPanes(nw4r::lyt::Pane* node, const nw4r::ut::Font* font) {
     if (node == NULL) return;
-    char buf[32];
-    char* tokens[18];
     for (nw4r::lyt::Pane::PaneList::Iterator it = node->GetChildList().GetBeginIter();
          it != node->GetChildList().GetEndIter(); ++it) {
         nw4r::lyt::Pane* type = &*it;
+        char buf[32];
         sprintf(buf, "%s", type->GetName());
+        char* tokens[18];
         SplitStringTrim(buf, '_', tokens);
         char* prefix = tokens[0];
         int len = strlen(prefix);
@@ -290,10 +287,10 @@ void LayoutSetTextBoxText(
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
     if (pane == NULL) return;
 
-    wchar_t buf[1024];
     u32 destLen = 1024;
     u32 srcLen = strlen(text);
 
+    wchar_t buf[1024];
     ENCResult result = ENCConvertStringUtf8ToUtf16(
         reinterpret_cast<u16*>(buf), &destLen, reinterpret_cast<const u8*>(text), &srcLen);
 
@@ -327,10 +324,10 @@ void LayoutSetTextBoxInt(nw4r::lyt::Pane* textBox, u32 value) {
 
 void SetLayoutSelfText(
     nw4r::lyt::Pane* textBox, const char* text, CTagProcessorBase* tagProc) {
-    wchar_t buf[1024];
     u32 destLen = 1024;
     u32 srcLen = strlen(text);
 
+    wchar_t buf[1024];
     ENCResult result = ENCConvertStringUtf8ToUtf16(
         reinterpret_cast<u16*>(buf), &destLen, reinterpret_cast<const u8*>(text), &srcLen);
 
@@ -373,11 +370,10 @@ void LayoutBindAnimResource(
     nw4r::lyt::AnimResource** ppAnimRes,
     nw4r::lyt::ArcResourceAccessor* accessor,
     char* name) {
-    nw4r::lyt::AnimResource* mem;
     const nw4r::lyt::res::BinaryFileHeader* resource =
         static_cast<const nw4r::lyt::res::BinaryFileHeader*>(
             accessor->GetResource(0, name, 0));
-    mem = new (CLibLayout::getAllocHandle()) nw4r::lyt::AnimResource(resource);
+    nw4r::lyt::AnimResource* mem = new (CLibLayout::getAllocHandle()) nw4r::lyt::AnimResource(resource);
     *ppAnimRes = mem;
     layout->BindAnimationAuto(*mem, accessor);
 }
@@ -401,12 +397,11 @@ void drawLayout(
         drawInfo->SetViewRect(rect);
         GXSetZMode(true, GX_LEQUAL, false);
     } else {
-        Mtx44 ortho;
         f32 right = rect.right;
         f32 left = rect.left;
         f32 bottom = rect.bottom;
-        f32 top = rect.top;
-        C_MTXOrtho(ortho, top, bottom, left, right,
+        Mtx44 ortho;
+        C_MTXOrtho(ortho, rect.top, bottom, left, right,
                    -1000.0f, 1000.0f);
         GXSetProjection(ortho, GX_ORTHOGRAPHIC);
 
@@ -595,7 +590,6 @@ void PaneSetTexPaletteByName(nw4r::lyt::Layout* layout, const char* name, TPLPal
     if (pane == NULL) return;
     if (palette == NULL) return;
 
-    // pane is layout pane; its 0x68 vtable slot (Pane::GetMaterial) returns the material
     nw4r::lyt::Material* mat = pane->GetMaterial();
 
     nw4r::lyt::TexMap texMap(palette, 0);
@@ -691,8 +685,7 @@ u32 canTakeQuest(BdatHeader* bdat, u32 id) {
     bool isNotMet1 = false;
     if (meetNpc1 != 0) {
         BdatValue result = getBdatStringColumnValue(cf::CfBdat::spFldNpcListFileData, "rlt_meet", meetNpc1);
-        u16 meetFlag = result.h;
-        if (getGameFlag(meetFlag + FLAG_NPC_MEET) == 0) {
+        if (getGameFlag(result.h + FLAG_NPC_MEET) == 0) {
             isNotMet1 = true;
         }
     }
@@ -701,8 +694,7 @@ u32 canTakeQuest(BdatHeader* bdat, u32 id) {
     bool isNotMet2 = false;
     if (meetNpc2 != 0) {
         BdatValue result = getBdatStringColumnValue(cf::CfBdat::spFldNpcListFileData, "rlt_meet", meetNpc2);
-        u16 meetFlag = result.h;
-        if (getGameFlag(meetFlag + FLAG_NPC_MEET) == 0) {
+        if (getGameFlag(result.h + FLAG_NPC_MEET) == 0) {
             isNotMet2 = true;
         }
     }
@@ -1404,8 +1396,7 @@ void RevealMinimapArea() {
     origin--;
     list = cf::CfBdat::spFldMapListFileData;
     f32 radiusSq;
-    f32 scale;
-    scale = BdatGetU8Direct(list, "minimap_rate", map);
+    f32 scale = BdatGetU8Direct(list, "minimap_rate", map);
     scale *= 0.1f;
 
     const char* sheets[34] = {
@@ -1465,9 +1456,9 @@ void RevealMinimapArea() {
 // Stripped from the game. Cost of one row of the Colony 6 reconstruction: money and one
 // of the materials.
 u32 GetCol6MaterialCost(u32 row, u32 slot, u16* item, u16* count) {
-    char col[16];
     BdatHeader* fp = CBdat::getInstance()->getFP("CL6_materiallist");
     u32 money = getBdatStringColumnValue(fp, "money", row).h;
+    char col[16];
     sprintf(col, "material%d", slot);
     BdatValue m = getBdatStringColumnValue(fp, col, row);
     *item = m.h;

@@ -8517,3 +8517,14 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
   CActorStats from hp on), the walker (its "battle leave" opens a treasure chest), the map part header and others have names
   for what they hold. Guesses are marked at the declaration.
 - Left without a name, no use tells the meaning: CActorStats field_08/14/34/50, CActorMove unk0/unk7C, CActorParam unk336C.
+
+## Batch 127 (2026-12-25, lanes w2 and w5): plain source in the windows and menus
+
+- 213 files of the top level, menu/ and makecrystal/: declarations at first use, no self pointers, no copies used once. Each
+  form was kept only where the object stayed the same. Comments that explained matching tricks for Wii/1.1 are gone.
+- Forms Wii/1.3 really needs: the constructors of CMenuGameClear, CMCEffUpPrm and CActorParamStatusTable, CPcKizunaCompact
+  pack/unpack, checkLevelAwards / scanAwardSegmentSlots / sweepAwardSlotPressure, the fraction local in countEIBPages, p2
+  before p1 in CTalkWindow.
+- isEIBSelectBlocked is canConfirmEIB: it is 1 when the sort menu is open or the selected item can be put on.
+- CREvtModel::isLoadDue: every expression stands where it is used, 17 to 11 rows. Left: the load order of mLoadStep and mStep,
+  and the step address through At().

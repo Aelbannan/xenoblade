@@ -33,9 +33,9 @@
 #include "kyoshin/CCol6Invite.hpp"
 #include "kyoshin/CCol6CheckBat.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
-#include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::getPlayer
+#include "kyoshin/cf/CfGameManager.hpp"
 
 #include <types.h>
 #include <string.h>
@@ -47,10 +47,6 @@ u16 sSelectNum;
 typedef reslist<IUIWindow*>::iterator WindowIter;
 typedef _reslist_node<IUIWindow*> WindowNode;
 
-// Singleton ctor: CProcess base first, then the complete-object vtable, the
-// IFlagEvent sub-vtable, the scene, and the two window queues (each reslist
-// default-constructs its sentinel, then reserves 8 node slots from the
-// scene's alloc handle). Closes with the global timer-id reset.
 CUIWindowManager::CUIWindowManager(CScn* pScene, mtl::ALLOC_HANDLE mHandle)
     : mScene(pScene) {
     mWindowParent = NULL;
@@ -72,9 +68,6 @@ CUIWindowManager::~CUIWindowManager() {}
 CUIWindowManager* CUIWindowManager::getInstance() {
     return CUIWindowManager::spInstance;
 }
-
-// Init constructs the child CTest task (CProcess base ctor, CTTask<CTest>
-// interim vtable, null PTMF callbacks, CTest vtable) in work memory.
 
 void CUIWindowManager::Init() {
     CTest* inst = new (CWorkThreadSystem::getWorkMem()) CTest();
@@ -105,9 +98,6 @@ void CUIWindowManager::Move() {
     if (spInstance == NULL) {
         return;
     }
-
-    WindowIter pending[16];
-    int count;
 
     for (WindowIter it = spInstance->mWindowList.begin(); it != spInstance->mWindowList.end(); ++it) {
         s32 selectNum = (*it)->getSelectNum();
@@ -142,7 +132,8 @@ void CUIWindowManager::Move() {
         }
     }
 
-    count = 0;
+    int count = 0;
+    WindowIter pending[16];
     for (WindowIter it = mWindowList.begin(); it != mWindowList.end(); ++it) {
         if ((*it)->mRemoveRequest != 0 || mRemoveAll != 0) {
             (*it)->SetRemove();
@@ -168,11 +159,7 @@ void CUIWindowManager::Move() {
     mCloseAll = false;
 }
 
-// Window-creation dispatcher keyed on the request id. Each accepted range
-// creates a CMenuUpdate window via CMenuUpdate::create / CMenuLandTelop::create and queues
-// it on the primary window list; the quest path (0x221..0x607) additionally
-// gates on flag-memory resources, the talk-event bit and the player's
-// current target.
+// Opens the notice for a flag of the game that has changed.
 void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
     if (arg2 == arg3) {
         return;
@@ -180,8 +167,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
 
     switch (id) {
     case FLAG_QUEST + 1 ... FLAG_QUEST + 999: {
-        // Quest window: gated on two flag-memory resources, the manager
-        // singleton, and the quest-entry text lookup not returning 2.
+        // A quest was accepted or went on. Quests of genre 2 get no notice.
         if (arg2 != 0 && arg2 != 0xc8 && arg2 != 0xfe && arg2 != 0xff) {
             bool locked = getGameFlag(FLAG_TUTORIAL_MENU) == 0;
             if (locked) {
@@ -225,8 +211,7 @@ void CUIWindowManager::FlagEvent1(int id, int arg2, int arg3) {
         break;
     }
     case FLAG_RELATE + 1 ... FLAG_RELATE + 399: {
-        // Talk-target update window: only while a talk event is active
-        // and the player has a live, flagged talk target.
+        // Only during a talk; the person is remembered.
         if ((gmGameFlags & 0x01000000) != 0) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
@@ -303,8 +288,7 @@ IUIWindow* CUIWindowManager::createTalk(u32 objectId, const char* text, u32 voic
         return NULL;
     }
 
-    // An open window with the same objectId is retired and unlinked (first match
-    // only); the new window is then told whether it replaced one.
+    // An open window of the same speaker is removed, and the new one is told so.
     bool found = false;
     {
         WindowNode* n = CUIWindowManager::spInstance->mTalkWindowList.mStartNodePtr->mNext;
@@ -359,8 +343,8 @@ void CUIWindowManager::closeTalks(int ask) {
         return;
     }
 
-    WindowIter pending[16];
     int count = 0;
+    WindowIter pending[16];
     for (WindowIter it = CUIWindowManager::spInstance->mTalkWindowList.begin(); it != CUIWindowManager::spInstance->mTalkWindowList.end(); ++it) {
         if (ask != 0) {
             (*it)->mCloseRequest = 1;
@@ -845,10 +829,8 @@ void CUIWindowManager::closeAll(bool ask, bool force) {
             }
         }
     } else {
+        int count = 0;
         WindowIter pending[16];
-        int count;
-
-        count = 0;
         for (WindowIter it = CUIWindowManager::spInstance->mWindowList.begin(); it != CUIWindowManager::spInstance->mWindowList.end(); ++it) {
             (*it)->SetRemove();
             pending[count++] = it;

@@ -14,8 +14,7 @@
 #include <nw4r/ut.h>
 #include "kyoshin/CTitleAHelpImports.hpp"
 
-// Help-bar layouts, one per layoutHelpRow() id: the MNU_kyeassign rows shown in
-// each button/text slot from left to right (0 = slot hidden).
+// The rows of the button help: rows of MNU_kyeassign from left to right, 0 for none.
 HelpRow sTitleAHelpRowTable[121] = {
     {{0, 0, 0, 0, 0, 0, 0}}, // 0x00
     {{69, 70, 84, 61, 0, 0, 0}}, // 0x01
@@ -155,11 +154,6 @@ CTitleAHelp::CTitleAHelp(char* arg1, u8 arg2) {
     mReplaying = 0;
 }
 
-
-
-
-
-
 CTitleAHelp::~CTitleAHelp() {}
 
 void CTitleAHelp::load() {
@@ -181,7 +175,7 @@ void CTitleAHelp::updateHelp() {
             stepCloseAnim();
             break;
         case TITLE_HELP_OUT:
-            stepHiddenAnim(); // retail falls through to Animate (no break)
+            stepHiddenAnim(); // no break in the original
     }
     mLayout->Animate(0);
 }
@@ -245,17 +239,16 @@ void CTitleAHelp::setNameText(char* arg) {
     LayoutSetTextBoxFmtValue(mLayout, "txt_tit", arg, 0);
 }
 
-// Lays out the title-A help screen: swaps button textures by bdat key assign
-// and re-flows help text boxes left-to-right with the shared icon width.
+// Shows a row of the button help.
 void CTitleAHelp::layoutHelpRow(u8 arg) {
     if (mLayout == nullptr) return;
 
     HelpRow* row = &sTitleAHelpRowTable[arg];
-    char buf1[0x20];
-    char buf2[0x20];
 
     for (u8 i = 0; i < 6; i++) {
+        char buf1[0x20];
         sprintf(buf1, "pic_btn%02d", i);
+        char buf2[0x20];
         sprintf(buf2, "txt_hlp%02d", i);
 
         u16 tableVal = row->cell[i];
@@ -281,9 +274,8 @@ void CTitleAHelp::layoutHelpRow(u8 arg) {
                 nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf1, true);
                 if (pane != nullptr) {
                     TPLHeader* header = resource->descriptorArray->textureHeader;
-                    u16 width = header->width;
                     u16 height = header->height;
-                    pane->SetSize(nw4r::lyt::Size((f32)width, (f32)height));
+                    pane->SetSize(nw4r::lyt::Size((f32)header->width, (f32)height));
                 }
             }
 
@@ -295,19 +287,17 @@ void CTitleAHelp::layoutHelpRow(u8 arg) {
         }
     }
 
-    // Second pass: flow the text boxes left to right, placing each button icon
-    // just left of its text and advancing by measured text + icon width.
+    // Puts the texts side by side, each behind its button.
     u16 someWidth = 0;
-    nw4r::math::VEC3 oldVec;
-    char buf3[0x20];
-    char buf4[0x20];
 
     for (u8 i = 0; i < 6; i++) {
+        char buf3[0x20];
         sprintf(buf3, "txt_hlp%02d", i);
 
         nw4r::lyt::TextBox* textBox = (nw4r::lyt::TextBox*)mLayout->GetRootPane()->FindPaneByName(buf3, true);
         if (!textBox->IsVisible()) return;
 
+        nw4r::math::VEC3 oldVec;
         if (i == 0) {
             oldVec = textBox->GetTranslate();
         }
@@ -326,6 +316,7 @@ void CTitleAHelp::layoutHelpRow(u8 arg) {
         }
         someWidth -= 4;
 
+        char buf4[0x20];
         sprintf(buf4, "pic_btn%02d", i);
         nw4r::lyt::Pane* picPane = mLayout->GetRootPane()->FindPaneByName(buf4, true);
 
@@ -371,8 +362,6 @@ void CTitleAHelp::setActive(u8 arg) {
     mLoaded = arg;
 }
 
-// Retail passes the shared name string plus the .sbss color pairs directly;
-// the four GXColorS10 scratch colors live in this TU's .sbss.
 CColorS10 sTitleAHelpTevColorA(0xa8, 0x52, 0x08, 0x00);
 CColorS10 sCTitleAHelpColorScratch(0xa8, 0x52, 0x08, 0xff);
 CColorS10 sTitleAPaneTevColorB(0x05, 0x80, 0xa6, 0x00);
@@ -420,7 +409,6 @@ void CTitleAHelp::stepHiddenAnim() {
     }
 }
 
-// Retail emits an stmw frame here (-O4,s unit).
 bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
     if(mFileHandle == pEventFile->mFileHandle) {
         u32 allocHandle = mtl::MemManager::getHandleMEM2();
@@ -437,8 +425,6 @@ bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
         bindLayoutAnimTransform(mLayout, &mAnimIn, mArcResourceAccessor, "mf00_hlp_tit_in.brlan");
         bindLayoutAnimTransform(mLayout, &mAnimChange, mArcResourceAccessor, "mf00_hlp_tit_change.brlan");
 
-        // Retail loads the root pane (layout + 0x10) before the font call and
-        // keeps it live across ApplyFontToTxtPanes.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         const nw4r::ut::Font* font = CDeviceFont::getFontInfo(1)->getFont();
         ApplyFontToTxtPanes(rootPane, font);
@@ -447,8 +433,6 @@ bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
         mLayout->SetAnimationEnable(mAnimIn, true);
         mLayout->Animate(0);
 
-        // Hide the caution pane; retail re-reads layout+0x10 here rather than
-        // reusing the root pane held for ApplyFontToTxtPanes.
         mLayout->GetRootPane()->FindPaneByName("nul_caution", true)->SetVisible(false);
 
         setNameText(mName);

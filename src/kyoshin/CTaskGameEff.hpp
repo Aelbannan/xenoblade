@@ -11,9 +11,7 @@
 
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
 
-// Effect attach helper: resolve an effect by id (mode 1:
-// the host's CfObjectMove loader at vtable 0x220, 2: createMapEffect,
-// otherwise createCommonEffect) and bind it to the target's CfObjectMove base.
+// `mode` 1 is an effect of the caster itself, 2 one of the map, anything else a common one.
 namespace cf { class CfObjectActor; class CfObjectEff; }
 
 #include "monolib/scn/CScn.hpp"
@@ -21,14 +19,9 @@ namespace cf { class CfObjectActor; class CfObjectEff; }
 #include "monolib/work/CTTask.hpp"
 #include "monolib/util/reslist.hpp"
 
-// Battle effect task. Retail .data holds the real class data: the primary
-// CProcess vtable, sub-vtables for the IScnRenderPair (+0x54) and IScnRender
-// (+0x58) bases with -0x54/-0x58 thunks, the appended overriders
-// cbRenderPair/cbRenderBefore, the reslist<P4CScn> and CEffRenderHighPrio
-// vtables and the CTTask<12CTaskGameEff> vtable.
+// The task that runs the effects.
 class CTaskGameEff : public CTTask<CTaskGameEff>, private IScnRenderPair, private IScnRender {
 public:
-    // High-priority render callback subobject at 0x70 (prio 0xe).
     class CEffRenderHighPrio : public IScnRender {
     public:
         virtual void cbRenderBefore(CScn* scene);
@@ -51,8 +44,6 @@ public:
     static CTaskGameEff* create(CProcess* parent, CScn* scene);
     static cf::CfObjectEff* attachEffect(cf::CfObjectActor* target, cf::CfObjectActor* host, u32 id,
                                          u32 mode);
-    // Resolve effect `index` off the game manager, attach it to `manager` (an
-    // embedded CfObjectMove sub-object, may be null) and return it (or null).
     static cf::CfObjectEff* bindIndexedEffect(int index, cf::CfObjectMove* caster);
     static void registerScene(CScn* scene);
     static void unregisterScene(CScn* scene);
@@ -67,6 +58,5 @@ public:
     /* 0x74 */ reslist<CScn*> mSceneList;
 }; // size 0x94
 
-// Effect-task singleton (set by Init; renamed from the retail .sbss label).
 extern CTaskGameEff* spGameEffTask;
 

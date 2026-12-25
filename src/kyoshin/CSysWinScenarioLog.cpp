@@ -1,4 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/CSysWinScenarioLog
 
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -37,14 +36,6 @@ CSysWinScenarioLog* CSysWinScenarioLog::sInstance;
 // name-guess: no JP map name; cached MNU_scenario BDAT file pointer.
 BdatHeader* sSysWinScenarioLogBdat;
 
-// ---------------------------------------------------------------------------
-// CSysWinScenarioLog::CSysWinScenarioLog (us-80280934)
-// Runs CProcess's ctor, lets the inlined CTTask<IUIWindow>/IUIWindow ctors write
-// the temp vptr + the two null ptmf hooks + the window control words, then the
-// composite table with its +0x24 / +0xAC sub-vptrs, the embedded
-// CLayoutRegion region and the window fields; finally bumps the open-window
-// bookkeeping counters.
-// ---------------------------------------------------------------------------
 CSysWinScenarioLog::CSysWinScenarioLog(CScn* scene)
     : mFileHandle74(NULL), mFileHandle78(NULL), mMemRegion(), mScene(scene), mState(0),
       mpTagProcessor(NULL), mpAccessor(NULL), mpLayout(NULL), mpAnim(NULL) {
@@ -52,46 +43,18 @@ CSysWinScenarioLog::CSysWinScenarioLog(CScn* scene)
     pushMenuDepth();
 }
 
-// ---------------------------------------------------------------------------
-// CSysWinScenarioLog::~CSysWinScenarioLog (us-80280a38)
-// D1-inlined-into-D2 virtual dtor: the compiler destroys mMemRegion@0x7c, then
-// the CProcess base (through the inlined CTTask<IUIWindow>/IUIWindow dtors) and
-// the conditional operator delete.
-// ---------------------------------------------------------------------------
 CSysWinScenarioLog::~CSysWinScenarioLog() {}
 
-// ---------------------------------------------------------------------------
-// CSysWinScenarioLog::Init (us-80280aac)
-// Register this window's IScnRender sub-object (+0x70) with the owning scene,
-// then kick off both file loads against the IWorkEvent sub-object (+0x6C):
-// the layout archive from MEM2 and the BDAT common archive (+0x18 into the
-// string pool).
-// ---------------------------------------------------------------------------
 void CSysWinScenarioLog::Init() {
-    // Null-this tolerant sub-object selection: seed with the raw pointer,
-    // then overwrite with the embedded interface offset when this is live.
-    // A fresh selection per call site matches retail, which re-materializes
-    // the +0x6c IWorkEvent offset before each file request.
-    IScnRender* render = this;
-    mScene->addRenderCB(render, 0xD, 0);
+    mScene->addRenderCB(this, 0xD, 0);
 
-    IWorkEvent* ev74 = this;
     mFileHandle74 = CDeviceFile::readFile(
-        mtl::MemManager::getHandleMEM2(), "menu/jp/ScenarioLog.arc", ev74, 0, 0);
+        mtl::MemManager::getHandleMEM2(), "menu/jp/ScenarioLog.arc", this, 0, 0);
 
-    IWorkEvent* ev78 = this;
     mFileHandle78 = CDeviceFile::readCommonArchiveFile(
-        KyoshinHeap::getMenuBdatBuffer(), "/common/jp/bdat_menu_slog.bin", ev78, 0, 0);
+        KyoshinHeap::getMenuBdatBuffer(), "/common/jp/bdat_menu_slog.bin", this, 0, 0);
 }
 
-// ---------------------------------------------------------------------------
-// CSysWinScenarioLog::Term (us-80280b60)
-// Tear down the scenario-log window: wait for the VI, release the two file
-// handles and the BDAT archive, destroy the layout pair (vtable slot-2 call
-// with arg 1, guarded like retail's double-beq), free the arc accessor, clear
-// the mem region + globals, deregister the render callback from the scene, and
-// drop the open-window bookkeeping counter once per boot.
-// ---------------------------------------------------------------------------
 void CSysWinScenarioLog::Term() {
     CDeviceVI::waitForDrawDone();
     closeFileHandle(&mFileHandle74);
@@ -112,8 +75,7 @@ void CSysWinScenarioLog::Term() {
     mMemRegion.deleteRegion();
     CSysWinScenarioLog::sInstance = 0;
 
-    IScnRender* render = this;
-    mScene->removeRenderCB(render);
+    mScene->removeRenderCB(this);
 
     popMenuDepth();
     if (getMenuDepth() == 0) {
@@ -121,14 +83,6 @@ void CSysWinScenarioLog::Term() {
     }
 }
 
-// ---------------------------------------------------------------------------
-// CSysWinScenarioLog::Move (us-80280c54)
-// Advance the scenario-log window's opening/closing state machine.
-// Gate layout mirrors retail: the first guard folds to a direct branch to the
-// shared epilogue, the pause-bit guard renders as the branch-over-branch
-// (beq forward + b end, cbRenderBefore pattern), and the remaining guards are
-// separate single-condition early returns (direct conditional branches).
-// ---------------------------------------------------------------------------
 void CSysWinScenarioLog::Move() {
     if (CTaskGame::getInstance()->isFlag01Set() != 0 ||
         (gmPauseFlags & 0x200000) != 0) {
@@ -175,28 +129,15 @@ void CSysWinScenarioLog::Move() {
             }
             break;
         }
-        // Layout virtual update at vtable slot 0x38.
         mpLayout->Animate(0);
     }
 }
 
-// ---------------------------------------------------------------------------
-// CSysWinScenarioLog::cbRenderBefore (us-80280dc0)
-// Draw the scenario-log layout behind the scene while the game is live: same
-// gate chain as Move() but testing bit 10 of the pause word, then Z-off and
-// a layout draw with a stack DrawInfo.
-// ---------------------------------------------------------------------------
 void CSysWinScenarioLog::cbRenderBefore(CScn*) {
-    // OR-combined guards with early return (MWCC_CASES control_flow pattern):
-    // the first disjunct folds to a direct branch to the shared epilogue and
-    // the second becomes the branch-over-branch gate (beq forward + b end).
     if (CTaskGame::getInstance()->isFlag01Set() != 0 ||
         (gmPauseFlags & 0x200000) != 0) {
         return;
     }
-    // Separate single-condition early returns fold to direct branches
-    // (an || chain would put a spurious branch-over-branch on the last
-    // disjunct).
     if (isMenuEnabled() == 0) {
         return;
     }
@@ -213,12 +154,6 @@ void CSysWinScenarioLog::cbRenderBefore(CScn*) {
                   &drawInfo, 0, 1);
 }
 
-// ---------------------------------------------------------------------------
-// CSysWinScenarioLog::create (us-80280e6c)
-// Allocate the CSysWinScenarioLog singleton from work memory, construct it,
-// store it, and register it as a child of `parent`. Returns null when already
-// created. (Regist is called even if the allocation failed, matching retail.)
-// ---------------------------------------------------------------------------
 CSysWinScenarioLog* CSysWinScenarioLog::create(CProcess* parent, CScn* scene) {
     if (sInstance != nullptr) {
         return nullptr;
@@ -235,14 +170,7 @@ CSysWinScenarioLog* CSysWinScenarioLog::getInstance() {
     return CSysWinScenarioLog::sInstance;
 }
 
-// ---------------------------------------------------------------------------
-// CSysWinScenarioLog::openContent (us-80280ef0)
-// Open the scenario-log window content (Move state 0): guard on the layout
-// being loaded and the BDAT file pointer being set, mark the window busy,
-// pick the first message row whose id reaches the message-count threshold,
-// stamp the four text fields, resolve the texture for the current game mode
-// and size the picture pane from its dims.
-// ---------------------------------------------------------------------------
+// Shows the text of the first row whose flag is not below the progress of the story.
 void CSysWinScenarioLog::openContent() {
     if (mpLayout == 0) {
         return;
@@ -293,15 +221,7 @@ void CSysWinScenarioLog::openContent() {
     pane->SetSize(nw4r::lyt::Size((f32)(u32)w, (f32)(u32)h));
 }
 
-// ---------------------------------------------------------------------------
-// CSysWinScenarioLog::OnFileEvent (us-80281104)
-// File-event handler for the scenario-log window. When the exchanged file
-// matches mFileHandle74: create the scratch region, take the file data,
-// allocate + construct the tag processor, build the arc accessor + layout +
-// animation, bind the font and animate, then return 1. When it matches
-// mFileHandle78 instead: release the BDAT archive and store the loaded FP in
-// sSysWinScenarioLogBdat, return 1. Otherwise return 0.
-// ---------------------------------------------------------------------------
+// The first file builds the window, the second holds the texts.
 bool CSysWinScenarioLog::OnFileEvent(CEventFile* pEventFile) {
     CFileHandle* handle = pEventFile->mFileHandle;
     if (mFileHandle74 == handle) {

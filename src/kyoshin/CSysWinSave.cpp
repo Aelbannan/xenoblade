@@ -6,70 +6,36 @@
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager.hpp"
-// cf::CChainCombo's
-// "cf::CChainCombo" type-name string belong to CChainCombo.o (retail .data
-// 0x80538994 / .sdata 0x80662B08 / .rodata 0x8050FD50): the class is
-// polymorphic with an inline dtor, so MWCC emits that weak vtable block next to
-// the out-of-line constructor in CChainCombo.cpp. Nothing to spell here -- this
-// unit's own .data run starts at 0x805389A0 with __vt__11CSysWinSave.
-//
-//
-//
-//
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include <new>
 #include <revolution/gx/GXPixel.h>
 
-// name-guess: file-scope save-window singleton; no retail name at the
-// corresponding .sbss slot in config/{us,eu,jp}/symbols.txt.
+// name-guess
 CSysWinSave* CSysWinSave::sInstance = nullptr;
 
-
-// ---------------------------------------------------------------------------
-// Target 3: CSysWinSave::~CSysWinSave (us-802965b4)
-// Complete-object destructor: the compiler emits the subobject destruction in
-// reverse construction order (CCur18@0xC4, CSysWin@0x88,
-// CLayoutRegion@0x78), the CProcess base call (through the inlined
-// CTTask<IUIWindow>/IUIWindow dtors) and the conditional operator delete.
-// ---------------------------------------------------------------------------
 CSysWinSave::~CSysWinSave() {}
 
-// ---------------------------------------------------------------------------
-// Target 1: CSysWinSave::Init - register the render callback, create the
-// scratch region (guarded by a CLayoutRegionScope RAII temp), then rebuild the
-// embedded CSysWin and CCur18 bodies by constructing stack temps and copying
-// their non-vtable fields into the embedded storage.
-// ---------------------------------------------------------------------------
 void CSysWinSave::Init() {
     cf::CfGameManager::setPresentationFlag(true);
 
-    IScnRender* render = this;
-    mScene->addRenderCB(render, 0xd, 0);
+    mScene->addRenderCB(this, 0xd, 0);
 
     mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x4000,
                             "CSysWinSave", 0);
 
-    // RAII scratch-region guard, released at the end of this scope.
     CLayoutRegionScope guard(&mMemRegion);
 
     mSysWin = CSysWin(2);
     mSysWin.loadSystemArc();
 
-    // Rebuild the embedded CCur18 cursor the same way (shared arc accessor).
     mCur18 = CCur18(CUICfManager::getArcResourceAccessor());
     mCur18.initLayout();
 
     mMemRegion.validateHeap();
 }
 
-// ---------------------------------------------------------------------------
-// Target 2: CSysWinSave::Term (us-802967ec)
-// Wait for VI draw completion, release the CSysWin and its scratch region, run
-// the CCur18 cursor-update virtual, clear the singleton, detach the render
-// callback, and re-enable the cf load if the signed flag was set.
-// ---------------------------------------------------------------------------
 void CSysWinSave::Term() {
     CDeviceVI::waitForDrawDone();
     mSysWin.termLayout();
@@ -77,19 +43,12 @@ void CSysWinSave::Term() {
     mMemRegion.deleteRegion();
     sInstance = nullptr;
 
-    IScnRender* render = this;
-    mScene->removeRenderCB(render);
+    mScene->removeRenderCB(this);
 
     if (mFlagDD != 0)
         cf::CfGameManager::setPresentationFlag(false);
 }
 
-// ---------------------------------------------------------------------------
-// Target 2: CSysWinSave::Move - gate prefix (task busy / global render flag /
-// scene active), then a 4-state machine controlling the save dialog:
-//   0 load strings and ready the window; 1 wait active then update cursor;
-//   2 dispatch input to SysWinSaveHandleInput; 3 closing transition.
-// ---------------------------------------------------------------------------
 void CSysWinSave::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -102,11 +61,8 @@ void CSysWinSave::Move() {
         // start the open animation.
         if (mSysWin.isReady()) {
             mFlagDC = SYS_WIN_SAVE_STATE_WAIT_ACTIVE;
-            // s2 declared before s1 (assignments stay in retail's call order)
-            // so MWCC's saved-register coloring lands s1 in r29 / s2 in r30.
             char* s2;
-            char* s1;
-            s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x4e);
+            char* s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x4e);
             s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x4f);
             char* s3 = BdatTouchStringCell("MNU_sysmes", "name", 0x50);
             mSysWin.setKindContent(s1, 0);
@@ -117,7 +73,6 @@ void CSysWinSave::Move() {
         break;
     }
     case SYS_WIN_SAVE_STATE_WAIT_ACTIVE:
-        // Window active: update the cursor from the stored slot flag.
         if (mSysWin.isIdle()) {
             mFlagDC = SYS_WIN_SAVE_STATE_INPUT;
             mCur18.SetVisible(1);
@@ -143,11 +98,6 @@ void CSysWinSave::Move() {
     mCur18.Update();
 }
 
-// ---------------------------------------------------------------------------
-// Target 4: CSysWinSave::cbRenderBefore (us-80296a3c)
-// Gate prefix (task busy / global bit / scene-active) then draw the embedded
-// CSysWin and CCur18 cursor through a stack DrawInfo.
-// ---------------------------------------------------------------------------
 void CSysWinSave::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -160,14 +110,6 @@ void CSysWinSave::cbRenderBefore(CScn*) {
     mCur18.DrawLayout(&drawInfo);
 }
 
-// ---------------------------------------------------------------------------
-// Target 5: CSysWinSave::create (us-80296ad4)
-// Allocate the CSysWinSave singleton (0xE0 bytes) from work memory, run the
-// CProcess ctor, lay out the IUIWindow + Move region by hand, then construct
-// the embedded CLayoutRegion / CSysWin / CCur18 and register as a CProcess
-// child of `registerParent`. Returns 0 when the singleton already exists.
-// Regist is called even when the allocation/ctor failed, matching retail.
-// ---------------------------------------------------------------------------
 CSysWinSave* CSysWinSave::create(CProcess* registerParent, CScn* scene) {
     if (sInstance != nullptr)
         return 0;
@@ -179,20 +121,9 @@ CSysWinSave* CSysWinSave::create(CProcess* registerParent, CScn* scene) {
     return sInstance;
 }
 
-// ---------------------------------------------------------------------------
-// Producers of the save-window singleton.
-// targets in this batch); must still emit their retail symbols.
-// ---------------------------------------------------------------------------
 u32 CSysWinSave::isCreated() {
     return sInstance != nullptr;
 }
-
-// ---------------------------------------------------------------------------
-// Input handling for the save dialog's open state
-// (called from Move while mFlagDC == 2). Reads the current cf pad data; the
-// two confirm/cancel triggers come from different button bits depending on
-// co-op vs single-player; an up/down D-pad input wraps the save-slot flag.
-// ---------------------------------------------------------------------------
 
 void CSysWinSave::HandleInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
@@ -213,20 +144,17 @@ void CSysWinSave::HandleInput() {
     }
 
     if (cancel) {
-        // Close the dialog without advancing the save slot.
         mFlagDC = SYS_WIN_SAVE_STATE_CLOSING;
         mSysWin.advancePhase3();
         mCur18.SetVisible(0);
         playUISound(3);
     } else if (select) {
-        // Close the dialog, marking the save slot as re-selected.
         mFlagDC = SYS_WIN_SAVE_STATE_CLOSING;
         mSysWin.advancePhase3();
         mCur18.SetVisible(0);
         mFlagDD = 1;
         playUISound(6);
     } else if (up) {
-        // Cursor up: decrement the slot index, wrapping to 1 when below 0.
         mFlagDD = mFlagDD - 1;
         if (mFlagDD < 0) {
             mFlagDD = 1;
@@ -235,7 +163,6 @@ void CSysWinSave::HandleInput() {
         mCur18.setRootPaneTranslate(&pos);
         playUISound(1);
     } else if (down) {
-        // Cursor down: increment the slot index, wrapping over 1 to 0.
         mFlagDD = mFlagDD + 1;
         if (mFlagDD > 1) {
             mFlagDD = 0;
@@ -246,7 +173,3 @@ void CSysWinSave::HandleInput() {
     }
 }
 
-// Retail data: __vt__11CSysWinSave (0xC0) + its 0x40 base list, both
-// compiler-emitted (the "CSysWinSave" type-name string and the weak RTTI
-// record come with them). cf::CChainCombo's vtable/RTTI/name string live in
-// CChainCombo.o, before this run.

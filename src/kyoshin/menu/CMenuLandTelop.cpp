@@ -231,8 +231,7 @@ CMenuLandTelop* CMenuLandTelop::create(CProcess* parent, CScn* scene, u16 opt,
 
 // A side info is shown.
 int CMenuLandTelop::isSideInfo() {
-    CMenuLandTelop* p = sInstance;
-    if (p != 0 && p->mTelopMode == CMenuLandTelop::TELOP_MODE_SIDEINFO) {
+    if (sInstance != 0 && sInstance->mTelopMode == CMenuLandTelop::TELOP_MODE_SIDEINFO) {
         return 1;
     }
     return 0;
@@ -326,13 +325,13 @@ void CMenuLandTelop::buildTelopLayout() {
     mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x3000,
                                   "CMenuLandTelop", 0);
     CLayoutRegionScope regionGuard(&mMemRegion);
-    const char* head;
-    const char* land;
-    u8 category;
 
     mGetItemActive = CMenuGetItem::isCreated();
     mState = 0;
 
+    const char* head;
+    const char* land;
+    u8 category;
     switch (mTelopMode) {
     case CMenuLandTelop::TELOP_MODE_SYSWIN:
         buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(),

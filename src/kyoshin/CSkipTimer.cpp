@@ -15,10 +15,6 @@
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CUICfManager.hpp"
 
-// ============================================================================
-// CSkipTimer2
-// ============================================================================
-
 CSkipTimer2::CSkipTimer2(nw4r::lyt::ArcResourceAccessor* accessor)
     : mAccessor(accessor),
       mLayout(nullptr),
@@ -170,10 +166,6 @@ void CSkipTimer2::showPicture(u8 picture) {
     }
 }
 
-// ============================================================================
-// CSkipTimer
-// ============================================================================
-
 CSkipTimer::CSkipTimer()
     : mFileHandle(nullptr),
       mAccessor(nullptr),
@@ -243,10 +235,9 @@ void CSkipTimer::draw(nw4r::lyt::DrawInfo* drawInfo) {
 
 void CSkipTimer::term() {
     closeFileHandle(&mFileHandle);
-    nw4r::lyt::Layout* layout = mLayout;
     mVisible = 0;
-    if (layout != nullptr) {
-        delete layout;
+    if (mLayout != nullptr) {
+        delete mLayout;
         mLayout = nullptr;
     }
     mSkipTimer2.term();
@@ -418,9 +409,8 @@ float sClockFramesPerMinute = 0.2f;
 float sClockFrameOffset = 11.0f * (60.0f * sClockFramesPerMinute); // frame 0 is 13:00
 
 void CSkipTimer::updateClock() {
-    float frame;
     int minutes = mHour * 60 + mMinute;
-    frame = sClockFramesPerMinute * minutes + sClockFrameOffset;
+    float frame = sClockFramesPerMinute * minutes + sClockFrameOffset;
     float frameCount = mClockAnim->GetFrameSize();
     if (frame > frameCount) {
         frame -= frameCount;
@@ -431,13 +421,12 @@ void CSkipTimer::updateClock() {
 }
 
 int CSkipTimer::getPicture() {
-    s16 hour = mHour;
-    if (hour < 5) return 7;
-    if (hour == 5) return 1;
-    if (hour < 10) return 2;
-    if (hour < 17) return 3;
-    if (hour == 17) return 4;
-    if (hour == 18) return 5;
+    if (mHour < 5) return 7;
+    if (mHour == 5) return 1;
+    if (mHour < 10) return 2;
+    if (mHour < 17) return 3;
+    if (mHour == 17) return 4;
+    if (mHour == 18) return 5;
     return 6;
 }
 

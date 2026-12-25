@@ -5,10 +5,7 @@
 
 class CScnItemCamera;
 
-// Camera shake parameter block (0x34): the CfCam per-depth defaults, the
-// CfCamEvent weight table, plugin and move-event shakes all hand one of these
-// to MapFxAllocEntry. posWidth feeds the positional channels 0-2, rotWidth
-// (degrees) the rotational channels 3-5.
+// What a shake is like. posWidth is for the channels 0-2, rotWidth (in degrees) for 3-5.
 struct FxParams {
     float swingAmplitude;      // +0x00 -> channel swingAmplitude
     ml::CVec3 posWidth;        // +0x04 swing widths, channels 0-2

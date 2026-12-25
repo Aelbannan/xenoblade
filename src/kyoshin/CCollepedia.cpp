@@ -22,13 +22,12 @@
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
-// name-guess: 30-entry BDAT category row lookup table owned by this TU.
+// name-guess: the row of each category.
 static const u16 sClpPageCategoryTable[30] = {
     0x0000, 0x0000, 0x0001, 0x0008, 0x000F, 0x0016, 0x001A, 0x0020, 0x0027, 0x002E, 0x0000, 0x0032, 0x0036, 0x003C, 0x0000, 0x0040, 0x0047, 0x004E, 0x0054, 0x0058, 0x0000, 0x005F, 0x0000, 0x0066, 0x006D, 0x0074, 0x0078, 0x0000, 0x0000, 0x0000
 };
 
 int sprintf(char*, const char*, ...);
-
 
 CCLPCur::CCLPCur(nw4r::lyt::ArcResourceAccessor* pAccessor) {
     mArcResAcc = pAccessor;
@@ -141,8 +140,7 @@ void CLPPageInfo::setupDetPg() {
     const char* keyHelp = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_close00", keyHelp, 0);
 
-    // Sample-texture msg id: lookup table picked by controller type; result is
-    // arg2 of the id lookup (retail keeps it in r4 across the branch merge).
+    // The picture of the button for the current controller.
     const char* texTable = cf::CfGameManager::isClassicController(-1) != 0
         ? "fileID_2" : "fileID_1";
 
@@ -155,8 +153,6 @@ void CLPPageInfo::setupDetPg() {
     if (resource != NULL) {
         PaneSetTexPaletteByName(mpLayout, "pic_btn00", resource);
 
-        // TPL dims captured before the pane lookup (retail keeps them in
-        // callee-saved regs across FindPaneByName).
         TPLHeader* header = resource->descriptorArray->textureHeader;
         u16 w = header->width;
         u16 h = header->height;
@@ -211,8 +207,7 @@ void CLPPageInfo::setPageNum(unsigned char arg) {
     setLayoutTextBoxNumber(mpLayout, "txt_sysmes04_00", arg);
 }
 
-// name-guess: the retail pool contains an orphan "txt_sysmes01" between
-// pic_btn00 and pic_btnbs01; its original caller was link-stripped.
+// name-guess: nothing calls it. Only its string "txt_sysmes01" is left, between pic_btn00 and pic_btnbs01.
 void CLPPageInfo::setSysMessage01Pane() {
     setLayoutTextBoxNumber(mpLayout, "txt_sysmes01", 0);
 }
@@ -264,8 +259,8 @@ CLPCatalog::~CLPCatalog() {}
 void CLPCatalog::buildPages() {
     // Every collectable item of the item table.
     u16 n = 0;
-    u16 ids[300];
     u16 numIds = CBdat::getMaxRow(::cf::CfBdat::spItmItemListFileData);
+    u16 ids[300];
     for (u16 id = 1; id <= numIds; id++) {
         if ((u8)BdatGetItemType(id) == 0xa) {
             ids[n++] = id;
@@ -317,8 +312,7 @@ void CLPCatalog::buildPages() {
         }
     }
 
-    // Append the sentinel page (category 0x1a); without a page for the current
-    // map it is the selected one.
+    // The last page, category 0x1A; it is the selected one when the current map has no page.
     mPageTable.mPages[mCount++].mCategory = 0x1a;
     if (mCurrentPage == -1) {
         mCurrentPage = mCount - 1;
@@ -580,7 +574,6 @@ CCollepedia::CCollepedia()
     mCatalog.initEStore();
     mPageInfo.initPgInfo(nullptr);
 
-    // Re-initialise the embedded window from a stack temporary.
     mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
 
     gpClpItemMsgTable = nullptr;
@@ -599,7 +592,6 @@ void CCollepedia::startLoads() {
     mBdatFile = CDeviceFile::readCommonArchiveFile(
         KyoshinHeap::getMenuBdatBuffer(), "common/jp/bdat_menu_item.bin", this, 0, 0);
 
-    // Virtual call on CSysWin at this+0x9C: loadSystemArc at vtable +0x88.
     mSysWin.loadSystemArc();
 
     CLPInitTemp tmp;
@@ -675,7 +667,6 @@ void CCollepedia::doFrameUpd() {
     mCur07.Update();
     mClpCur.animate(); // +0x6c
     mSysWin.dispatchPhase();
-    // Retail calls the second page's state machine with the +0x28EC sub-object
     mPageInfo.updPgState();
     mCur18.Update(); // +0x84
 }
@@ -705,8 +696,6 @@ void CCollepedia::freeAllRes() {
     mLoaded = 0;
     mPageInfo.delPageLyt();
 
-    // Free layout at +0x38 via its virtual deleting dtor
-    // (single if: `delete` itself emits the second null-check seen in retail)
     if (mpLayout != nullptr) {
         delete mpLayout;
         mpLayout = nullptr;
@@ -716,7 +705,6 @@ void CCollepedia::freeAllRes() {
     releaseArcResourceAccessor(mArcResAcc);
     releaseArcResourceAccessor(mIconArcResAcc);
 
-    // Free heap object at +0x4C via its virtual deleting dtor
     if (mTagProcessor != 0) {
         delete mTagProcessor;
         mTagProcessor = 0;
@@ -726,7 +714,6 @@ void CCollepedia::freeAllRes() {
     mMemRegion.deleteRegion();
     mIconMemRegion.deleteRegion();
 
-    // Sub-objects at +0x54 and +0x84: cursor cleanup at vtable +0x0C.
     mCur07.cleanup();
 
     mClpCur.cleanup();
@@ -898,18 +885,16 @@ void CCollepedia::prevCatPg() {
 }
 
 void CCollepedia::onCancel() {
-    u32 state = mState;
-    if (state == COLLEPEDIA_STATE_ROW_DONE_OPENING) return;
-    if (state == COLLEPEDIA_STATE_ROW_DONE_CLOSING) return;
-    if (state == COLLEPEDIA_STATE_WAIT_ROW_REWARD) return;
-    if (state == COLLEPEDIA_STATE_PAGE_DONE_OPENING) return;
-    if (state == COLLEPEDIA_STATE_PAGE_DONE_CLOSING) return;
-    if (state == COLLEPEDIA_STATE_WAIT_PAGE_REWARD) return;
+    if (mState == COLLEPEDIA_STATE_ROW_DONE_OPENING) return;
+    if (mState == COLLEPEDIA_STATE_ROW_DONE_CLOSING) return;
+    if (mState == COLLEPEDIA_STATE_WAIT_ROW_REWARD) return;
+    if (mState == COLLEPEDIA_STATE_PAGE_DONE_OPENING) return;
+    if (mState == COLLEPEDIA_STATE_PAGE_DONE_CLOSING) return;
+    if (mState == COLLEPEDIA_STATE_WAIT_PAGE_REWARD) return;
 
     if (mSysWin.isOpened() != 0) {
         if (mSysWin.isIdle() == 0) return;
-        s32 cur = mState;
-        switch (cur) {
+        switch (mState) {
         case COLLEPEDIA_STATE_ROW_DONE:
             mState = COLLEPEDIA_STATE_ROW_DONE_CLOSING;
             break;
@@ -932,13 +917,12 @@ void CCollepedia::onCancel() {
 }
 
 void CCollepedia::onConfirm() {
-    u32 state = mState;
-    if (state == COLLEPEDIA_STATE_ROW_DONE_OPENING) return;
-    if (state == COLLEPEDIA_STATE_ROW_DONE_CLOSING) return;
-    if (state == COLLEPEDIA_STATE_WAIT_ROW_REWARD) return;
-    if (state == COLLEPEDIA_STATE_PAGE_DONE_OPENING) return;
-    if (state == COLLEPEDIA_STATE_PAGE_DONE_CLOSING) return;
-    if (state == COLLEPEDIA_STATE_WAIT_PAGE_REWARD) return;
+    if (mState == COLLEPEDIA_STATE_ROW_DONE_OPENING) return;
+    if (mState == COLLEPEDIA_STATE_ROW_DONE_CLOSING) return;
+    if (mState == COLLEPEDIA_STATE_WAIT_ROW_REWARD) return;
+    if (mState == COLLEPEDIA_STATE_PAGE_DONE_OPENING) return;
+    if (mState == COLLEPEDIA_STATE_PAGE_DONE_CLOSING) return;
+    if (mState == COLLEPEDIA_STATE_WAIT_PAGE_REWARD) return;
 
     if (mSysWin.isOpened()) {
         if (mSysWin.isIdle() == 0) return;
@@ -1207,11 +1191,9 @@ void CCollepedia::setSlotIcn(u8 slot, u8 state, u16 icon) {
 }
 
 void CCollepedia::refreshPage() {
-    char buf[0x20];
     u8 page = mCatalog.getPageNo();
     setLayoutTextBoxNumber(mpLayout, "txt_pg00", page);
 
-    // Move the page marker right by one slot width per page.
     nw4r::lyt::Pane* marker = mpLayout->GetRootPane()->FindPaneByName("pic_pghole_on", true);
     nw4r::math::VEC3 pos = mPageHolePos;
     pos.x += 16.0f * (page - 1);
@@ -1221,6 +1203,7 @@ void CCollepedia::refreshPage() {
 
     // Completion of the page in percent.
     u8 percent = 100.0f * mCatalog.getPagePrg();
+    char buf[0x20];
     sprintf(buf, "%d%s", percent, BdatTouchStringCell("MNU_collect", "name", 0xB));
     LayoutSetTextBoxText(mpLayout, "txt_cmp", buf, 0);
 
@@ -1236,7 +1219,6 @@ void CCollepedia::refreshPage() {
         donePane->SetVisible(mCatalog.getRowDone(i));
     }
 
-    // Fill the grid: slot frame and item icon per cell.
     for (u8 row = 0; row < count; row++) {
         for (u8 col = 0; col < 5; col++) {
             setSlotTex(col + row * 5, mCatalog.getCelStat(row, col));
@@ -1271,9 +1253,9 @@ void CCollepedia::refreshCur() {
 
 // One mark per page.
 void CCollepedia::setPageVis() {
-    char buf[0x20];
     u8 count = mCatalog.mCount;
     for (u8 i = 1; i <= 0x16; i++) {
+        char buf[0x20];
         sprintf(buf, "pic_pghole%02d", i);
 
         mpLayout->GetRootPane()->FindPaneByName(buf, true)->SetVisible(i <= count);

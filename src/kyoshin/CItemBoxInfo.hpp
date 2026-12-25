@@ -111,7 +111,7 @@ public:
     u8 mBytesA8[12];           // 0x0A8
     u8 mBytesB4[12];           // 0x0B4
     s16 mValues[12];           // 0x0C0
-    u8 mSelSlot;               // 0x0D8 selected slot (CItemBoxLine page cursor)
+    u8 mSelSlot;               // +0x0D8 slot of the cursor
     CItemBoxPageText mText;    // 0x0D9 (0x80 bytes; the page ends at +0x159)
 };
 

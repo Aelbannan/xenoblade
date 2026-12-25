@@ -54,18 +54,15 @@ void CMenuGetItem::Init() {
     mWaitSideInfo = CMenuLandTelop::isSideInfo();
 
     {
-        // Build the layout and its first anim transform from the arc resource.
         buildLayout(&mLayout, CUICfManager::getArcResourceAccessor(), "mf70_cf50_sideinfo.brlyt");
         bindLayoutAnimTransform(mLayout, &mAnimIn, CUICfManager::getArcResourceAccessor(), "mf70_cf50_sideinfo_in.brlan");
 
-        // Bind the font: push the font object's pane back onto the root pane.
         ApplyFontToTxtPanes(mLayout->GetRootPane(), CDeviceFont::getFontInfo(1)->getFont());
 
         mLayout->SetAnimationEnable(mAnimIn, true);
         mAnimIn->SetFrame(0.0f);
         mLayout->Animate(0);
 
-        // Resolve the three variant panes by name.
         mTitlePanes[0] = mLayout->GetRootPane()->FindPaneByName("pic_title", true);
         mTitlePanes[1] = mLayout->GetRootPane()->FindPaneByName("pic_title01", true);
         mTitlePanes[2] = mLayout->GetRootPane()->FindPaneByName("pic_title02", true);
@@ -79,7 +76,6 @@ void CMenuGetItem::Init() {
         mType = fix;
     }
 
-    // Resolve the title string for the active variant.
     const char* title = NULL;
     switch (mType) {
     case kGetItemItem:
@@ -209,10 +205,9 @@ void CMenuGetItem::cbRenderBefore(CScn*) {
 
 // Tells of a received item, in the open message if there is one.
 CMenuGetItem* CMenuGetItem::createSingle(CProcess* registParent, CScn* parent, u32 arg) {
-    CMenuGetItem* inst = sInstance;
-    if (inst != 0 && !inst->isRemove()) {
-        if (inst->mRemoveRequest != 0) {
-            inst->mRemoveRequest = 0;
+    if (sInstance != 0 && !sInstance->isRemove()) {
+        if (sInstance->mRemoveRequest != 0) {
+            sInstance->mRemoveRequest = 0;
         }
         CMenuGetItem::sInstance->RefreshSingle(arg);
         return 0;
@@ -226,10 +221,9 @@ CMenuGetItem* CMenuGetItem::createSingle(CProcess* registParent, CScn* parent, u
 
 // The same with a text.
 CMenuGetItem* CMenuGetItem::createText(CProcess* registParent, CScn* parent, const char* text) {
-    CMenuGetItem* inst = sInstance;
-    if (inst != 0 && !inst->isRemove()) {
-        if (inst->mRemoveRequest != 0) {
-            inst->mRemoveRequest = 0;
+    if (sInstance != 0 && !sInstance->isRemove()) {
+        if (sInstance->mRemoveRequest != 0) {
+            sInstance->mRemoveRequest = 0;
         }
         CMenuGetItem::sInstance->RefreshVariant(text);
         return 0;
@@ -244,10 +238,9 @@ CMenuGetItem* CMenuGetItem::createText(CProcess* registParent, CScn* parent, con
 // The same with an amount.
 CMenuGetItem* CMenuGetItem::createMulti(CProcess* registParent, CScn* parent, u32 arg0,
                             u32 arg1) {
-    CMenuGetItem* inst = sInstance;
-    if (inst != 0 && !inst->isRemove()) {
-        if (inst->mRemoveRequest != 0) {
-            inst->mRemoveRequest = 0;
+    if (sInstance != 0 && !sInstance->isRemove()) {
+        if (sInstance->mRemoveRequest != 0) {
+            sInstance->mRemoveRequest = 0;
         }
         CMenuGetItem::sInstance->AppendEntry(arg0, arg1);
         return 0;
@@ -277,8 +270,8 @@ void CMenuGetItem::requestRemove() {
 void CMenuGetItem::RefreshSingle(u32 arg) {
     // Compact the pending entries, then append an item entry (kind 1) named
     // after item row `arg`. Dropped when the queue is full.
-    GetItemEntry buf[8];
     u8 count = 0;
+    GetItemEntry buf[8];
     for (u8 i = 0; i < mItemCount; i++) {
         GetItemEntry* item = &mItems[i];
         if (item->type != kGetItemNone) {
@@ -308,8 +301,8 @@ void CMenuGetItem::RefreshSingle(u32 arg) {
 
 void CMenuGetItem::RefreshVariant(const char* text) {
     // Same as RefreshSingle, but with the entry text itself.
-    GetItemEntry buf[8];
     u8 count = 0;
+    GetItemEntry buf[8];
     for (u8 i = 0; i < mItemCount; i++) {
         GetItemEntry* item = &mItems[i];
         if (item->type != kGetItemNone) {
@@ -339,8 +332,8 @@ void CMenuGetItem::RefreshVariant(const char* text) {
 
 void CMenuGetItem::AppendEntry(int arg0, int arg1) {
     // Closes the gaps, then adds the new item. With 8 items it is dropped.
-    GetItemEntry buf[8];
     u8 count = 0;
+    GetItemEntry buf[8];
     for (u8 i = 0; i < mItemCount; i++) {
         GetItemEntry* item = &mItems[i];
         if (item->type != kGetItemNone) {

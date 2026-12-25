@@ -1,7 +1,6 @@
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 
-
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/CMiniMap.hpp"
@@ -29,7 +28,6 @@
 #include "kyoshin/menu/CMenuVision.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
-// Retail minimap row-id table (owned by this TU in retail .data at 0x8052C740).
 u16 sMiniMapRowIds[0x24] = {
     0x0000, 0x0065, 0x00C9, 0x012D, 0x0191, 0x0192, 0x01F5, 0x0259,
     0x02BD, 0x0321, 0x0385, 0x03E9, 0x044D, 0x04B1, 0x04B2, 0x0515,
@@ -38,8 +36,6 @@ u16 sMiniMapRowIds[0x24] = {
     0x0000, 0x0000, 0x0000, 0x0000,
 };
 
-// Retail pane-name tables.  The strings are emitted in this order by MWCC,
-// ahead of the RTTI name strings and the ordinary code string pool.
 const char* sMiniMapClockPaneNames[12] = {
     "txt_obj", "txt_land", "txt_map_jump", "txt_crystal", "txt_commu",
     "txt_shop", "txt_qst1", "txt_qst2", "txt_navi", "txt_qst3", "txt_scene", 0,
@@ -64,7 +60,7 @@ const char* sMiniMapLayoutNames[28] = {
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/code_801862C0.hpp"  // CBdat::getMaxRow
+#include "kyoshin/code_801862C0.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 #include "kyoshin/menu/CMenuMapSelect.hpp"
@@ -77,9 +73,7 @@ f32 sClockFrameBase = 11.0f * (60.0f * sClockFrameStep);   // the dial starts at
 BdatHeader* spMiniMapBdat;   // current map's "minimaplist%04d" floor table
 s32 sMiniMapFrameCounter;   // frame counter (periodic cleanup gate)
 
-
-// Create the marker picture for a SYS_iconlist icon at (x, y); NULL when the
-// icon, the name or its texture is missing.
+// A picture with an icon of SYS_iconlist, or NULL when there is none.
 static inline nw4r::lyt::Pane* MiniMapCreatePicture(u32 iconId, const char* name, f32 x, f32 y, u32 color) {
     if (!iconId) return NULL;
     if (!name) return NULL;
@@ -126,7 +120,6 @@ inline void CMiniMap::DeleteChildren(nw4r::lyt::Pane* parent) {
         it = next;
     }
 }
-
 
 MiniMapTable::MiniMapTable() {
     f32 zero = 0.0f;
@@ -181,8 +174,7 @@ void MiniMapTable::BuildMarkerPanes(BdatHeader* table, nw4r::lyt::Layout* layout
     }
 }
 
-// Attach each unlocked landmark marker that is in range and on the player's
-// floor, and pin it to its grid cell.
+// Shows the landmarks that the player knows, on his floor and in range.
 void MiniMapTable::PlaceMarkers(u32 row) {
     if (mLayout == NULL) return;
 
@@ -253,8 +245,6 @@ CMiniMapGimmickData::CMiniMapGimmickData() {
     }
 }
 
-// Bind the gimmick marker list and layout, then cache each row's type, marker
-// id, quest genre and enable state.
 void CMiniMapGimmickData::InitGimmickTables(BdatHeader* table, nw4r::lyt::Layout* layout, f32 scale) {
     mBdatTable = table;
     mLayout = layout;
@@ -284,11 +274,8 @@ void CMiniMapGimmickData::InitGimmickTables(BdatHeader* table, nw4r::lyt::Layout
     }
 }
 
-// MiniMapFillMarkerEntry - fill one marker-visibility table entry per call; returns 1
-// when the row budget ran out (the result is only used as a bool).
+// Finds out which gimmicks have a mark now. True when all rows are done.
 u32 CMiniMapGimmickData::FillMarkerEntry() {
-    // Declaration order tuned for MWCC reverse-declaration reg allocation
-    // (ret=r30, end=r29, i=r28).
     u32 ret = 0;
     s32 end;
     s32 count = mRowCount;
@@ -313,8 +300,7 @@ u32 CMiniMapGimmickData::FillMarkerEntry() {
     return ret;
 }
 
-// Re-place every live gimmick marker relative to the player. Quest markers are
-// clamped to the edge of the map; the others are hidden once out of range.
+// Moves the marks with the player. Quest marks stay at the edge of the map, others disappear out of range.
 void CMiniMapGimmickData::UpdateGimmickRows() {
     cf::CfObjectActor* player =
         static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
@@ -341,8 +327,7 @@ void CMiniMapGimmickData::UpdateGimmickRows() {
     }
 }
 
-// Rebuild the gimmick markers: for every enabled row find the quest object the
-// row points at, and when it is on the player's floor give it a marker picture.
+// Makes the marks again, for the gimmicks that are shown and on the player's floor.
 void CMiniMapGimmickData::RebuildGimmickPanes() {
     if (mLayout == NULL) return;
 
@@ -372,9 +357,9 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
         if (enabled[i] == 0) continue;
         if (mRowTypes[i] == 0) continue;
 
-        char name[0x20];
         u32 id = mMarkerIds[i];
         bool found = false;
+        char name[0x20];
         switch (mRowTypes[i]) {
         case 1: {
             reslist<cf::CfObject*>* list = getNpcObjList();
@@ -553,11 +538,6 @@ void CMMClock::Load() {
     }
 }
 
-// ============================================================================
-// CMMClock::OnFileEvent - build the clock layout + animations once the arc
-// file (mFileHandle) reports it is loaded. Mirrors CBattery/CFade's OnFileEvent:
-// scratch region, accessor attach, layout + anim transforms, then enable.
-// ============================================================================
 bool CMMClock::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         mScratchHeap.createRegion(mtl::MemManager::getHandleMEM2(), 0x4000,
@@ -689,8 +669,7 @@ bool CMMTex::IsOutdated() const {
     return MiniMapGetUnlockMode(row) != mMode;
 }
 
-// Drop the previous map image and request the one for the player's floor and
-// the current unlock state.
+// Requests the picture of the player's floor with the parts that are revealed.
 void CMMTex::RequestMapImage() {
     Release();
 
@@ -763,18 +742,13 @@ void CMiniMap::Load() {
     }
 }
 
-// ============================================================================
-// CMiniMap::UpdateSubobject - per-frame minimap subobject update: while visible (states
-// 2/5/7) recompute the player's floor-height band and the row's unlock flags,
-// run the layout fade state machine on mState, then refresh the markers.
-// ============================================================================
+// Fades the map in and out, and out and in again when it needs another picture.
 void CMiniMap::UpdateSubobject() {
     if (mLayout0C == NULL) return;
 
-    u8 state = mState;
-    if (state == CMiniMap::MINIMAP_STATE_VISIBLE ||
-        state == CMiniMap::MINIMAP_STATE_REFRESH_OUT ||
-        state == CMiniMap::MINIMAP_STATE_WAIT_IMAGE) {
+    if (mState == CMiniMap::MINIMAP_STATE_VISIBLE ||
+        mState == CMiniMap::MINIMAP_STATE_REFRESH_OUT ||
+        mState == CMiniMap::MINIMAP_STATE_WAIT_IMAGE) {
         if (mSub.IsOutdated()) {
             mState = CMiniMap::MINIMAP_STATE_REFRESH_IN;
         }
@@ -869,8 +843,7 @@ void CMiniMap::TeardownMarkerPanes() {
     mSub.Release();
 }
 
-// Clock label textboxes, attached to the 'pic_map' pane. Name-guess: OnFileEvent expands this
-// step one inline level down, and its literal shares the unit's string pool, so it is an ordinary
+// Name-guess: OnFileEvent expands this step one inline level down and its string is in the unit's pool, so it is a
 // member whose own copy the linker dropped.
 void CMiniMap::createClockPanes() {
     nw4r::lyt::Pane* parent = mLayout0C->GetRootPane()->FindPaneByName(
@@ -885,18 +858,10 @@ void CMiniMap::createClockPanes() {
     }
 }
 
-// ============================================================================
-// CMiniMap::OnFileEvent - build the minimap layout + animations once the arc
-// file (mFileHandle) reports it is loaded, then seed the clock textboxes and
-// the shared 'timg' picture onto the layout root and hand the tables to the
-// per-frame marker routines.
-// ============================================================================
 bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         if (pEventFile->mResult == CBM_DONE) {
         CLayoutRegionScope guard(&m824);
-        // Take the loaded buffer, then clear the handle's data pointer before
-        // building the accessor (retail order).
         void* data = mFileHandle->getData();
         mAccessor = CLibLayout::createArcResourceAccessor();
         mAccessor->Attach(data, "arc");
@@ -941,8 +906,8 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
     return false;
 }
 
-// Refresh the map icons: the scenario goal, map-icon points, quest givers, shops,
-// targets, other objects, map jumps and landmarks on the player's floor.
+// The scenario goal, map icons, people with quests, shops, targets, other objects, map jumps and landmarks on the
+// player's floor.
 void CMiniMap::UpdateMapIcons() {
     if (mLayout0C == NULL) return;
     if (cf::CfGameManager::getPlayer(0) == NULL) return;
@@ -1104,11 +1069,11 @@ void CMiniMap::UpdateMapIcons() {
             if (!(o->mKindFlags & cf::CfObject::KIND_POINT) && !(o->mKindFlags & cf::CfObject::KIND_ATTR)) continue;
             if (!MiniMapIsOnPlayerFloor(o->getPosVector()->y)) continue;
 
-            char name[0x20];
             ml::CVec3 diff = *obj->getPosVector() - *o->getPosVector();
             s32 gx = (s32)(diff.x / mMarkerScale);
             s32 gz = (s32)(diff.z / mMarkerScale);
             gx *= -1;
+            char name[0x20];
             sprintf(name, "pic_point%d", objId);
             nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
             if (pane != NULL) {
@@ -1139,11 +1104,11 @@ void CMiniMap::UpdateMapIcons() {
                 if (npc != o->mDataIndex) continue;
                 if (!canTakeQuest(quests, quest)) continue;
 
-                char name[0x20];
                 ml::CVec3 diff = *obj->getPosVector() - *o->getPosVector();
                 s32 gx = (s32)(diff.x / mMarkerScale);
                 s32 gz = (s32)(diff.z / mMarkerScale);
                 gx *= -1;
+                char name[0x20];
                 sprintf(name, "pic_obj%d", o->mObjectId);
                 nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
                 if (pane != NULL) {
@@ -1168,11 +1133,11 @@ void CMiniMap::UpdateMapIcons() {
         if (static_cast<cf::CfObjectNpc*>(static_cast<cf::CfObjectMove*>(o)->getNpc())->getIconType() != 3) continue;
         if (!MiniMapIsOnPlayerFloor(o->getPosVector()->y)) continue;
 
-        char name[0x20];
         ml::CVec3 diff = *obj->getPosVector() - *o->getPosVector();
         s32 gx = (s32)(diff.x / mMarkerScale);
         s32 gz = (s32)(diff.z / mMarkerScale);
         gx *= -1;
+        char name[0x20];
         sprintf(name, "pic_obj%d", objId);
         nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
         if (pane != NULL) {
@@ -1195,11 +1160,11 @@ void CMiniMap::UpdateMapIcons() {
         if (static_cast<cf::CfObjectPoint*>(o)->getKind() != cf::CfObjectPoint::CF_OBJECT_POINT_KIND_TARGET) continue;
         if (!MiniMapIsOnPlayerFloor(o->getPosVector()->y)) continue;
 
-        char name[0x20];
         ml::CVec3 diff = *obj->getPosVector() - *o->getPosVector();
         s32 gx = (s32)(diff.x / mMarkerScale);
         s32 gz = (s32)(diff.z / mMarkerScale);
         gx *= -1;
+        char name[0x20];
         sprintf(name, "pic_point%d", objId);
         nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
         if (pane != NULL) {
@@ -1221,11 +1186,11 @@ void CMiniMap::UpdateMapIcons() {
             if (!o->isVisible()) continue;
             if (!MiniMapIsOnPlayerFloor(o->getPosVector()->y)) continue;
 
-            char name[0x20];
             ml::CVec3 diff = *obj->getPosVector() - *o->getPosVector();
             s32 gx = (s32)(diff.x / mMarkerScale);
             s32 gz = (s32)(diff.z / mMarkerScale);
             gx *= -1;
+            char name[0x20];
             sprintf(name, "pic_obj%d", objId);
             nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
             if (pane != NULL) {
@@ -1270,10 +1235,10 @@ void CMiniMap::UpdateMapIcons() {
         ml::CVec3 diff = ml::CVec3::difference(*obj->getPosVector(), static_cast<cf::CfObjectColl*>(o)->getCenterPos());
         if (diff.lenSq() > range * range) continue;
 
-        char name[0x20];
         s32 gx = (s32)(diff.x / mMarkerScale);
         s32 gz = (s32)(diff.z / mMarkerScale);
         gx *= -1;
+        char name[0x20];
         sprintf(name, "pic_map_jump%d", o->mObjectId);
         nw4r::lyt::Pane* pane = mLayout0C->GetRootPane()->FindPaneByName(name, true);
         if (pane != NULL) {
@@ -1289,8 +1254,7 @@ void CMiniMap::UpdateMapIcons() {
     mMarkerTable.PlaceMarkers(gCurFldMapRow);
 }
 
-// Scroll the map image to the player, then turn the player arrow, the map and
-// the icons to match the "rotate map" option.
+// Scrolls the picture to the player and turns the arrow, the map and the icons as the option "rotate map" says.
 void CMiniMap::UpdateMapView() {
     nw4r::lyt::Pane* map = mLayout0C->GetRootPane()->FindPaneByName("pic_map", true);
     nw4r::lyt::Material* material = map->GetMaterial();
@@ -1299,8 +1263,8 @@ void CMiniMap::UpdateMapView() {
     nw4r::lyt::Size size = texture.GetSize();
 
     f32 heading = 0.0f;
-    ml::CVec3 pos;
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
+    ml::CVec3 pos;
     if (player != NULL) {
         pos = *player->getPosVector();
         heading = 180.0f * player->getRotY() / ml::pi;
@@ -1374,11 +1338,7 @@ void CMenuMiniMap2::Init() {
     mMiniMap.Load();
 }
 
-// Term: detach the render callback, wait for the VI draw to finish, cancel the
-// clock's file request, free the clock layout/accessor/scratch region and the
-// minimap subobject, then clear the singleton.
 void CMenuMiniMap2::Term() {
-    // `this` converts to the IScnRender secondary base at +0x5C.
     mScn->removeRenderCB(this);
     CDeviceVI::waitForDrawDone();
 
@@ -1388,8 +1348,6 @@ void CMenuMiniMap2::Term() {
         mClock.mFileHandle = 0;
     }
     if (mClock.mLayout != 0) {
-        // `delete` emits its own null-check, so the single outer if gives the
-        // retail two `beq`s (skip-all + skip-delete) around the vtable dtor.
         delete mClock.mLayout;
         mClock.mLayout = 0;
     }
@@ -1399,27 +1357,18 @@ void CMenuMiniMap2::Term() {
     spMiniMap2 = 0;
 }
 
-// Move: per-frame minimap process update. Early-exit gate chain, then a
-// four-state machine on mDisplayState (0 off / 1 fade-in / 2 active / 3 fade-out)
-// that arms the clock+minimap animations, followed by the clock layout state
-// machine (mClock.mState) that advances the clock hand to the game time.
+// Shows and hides the clock and the map.
 void CMenuMiniMap2::Move() {
-    // Gate chain: game is rendering, no menu overlay, no cutscene - two
-    // short-circuit OR guards so MWCC emits the retail branch alternation
-    // (first test bne-exit, second test beq-continue / b-exit).
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000)) return;
     if (CMenuMapSelect::isCreated() || CMenuMapSelectSC::isCreated()) return;
 
     switch (mDisplayState) {
     case 0: {
-        // Idle -> fade in: no menu overlay, clock and minimap loaded, and the
-        // clock-show flag (mField38) plus minimap ready bit both set.
+        // Fades in.
         if (gmGameFlags & 0xBFE40000) break;
         if (mClock.mReady == 0) break;
         if ((mMiniMap.mSub.mReady != 0 ? mMiniMap.mReady : 0) == 0) break;
-        // Load the cached resource first (retail hoists lwz r5,0xc4 above the
-        // store sequence); the fresh GetResource result merges into it.
         TPLPalette* res = mMiniMap.mSub.mData;
         mDisplayState = 1;
         mClock.mState = 1;
@@ -1442,8 +1391,7 @@ void CMenuMiniMap2::Move() {
         }
         break;
     case 2:
-        // Active -> fade out: camera is in the map mode and event flag 0x1000
-        // is cleared, so restart both animations.
+        // Fades out.
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) != 0) {
             mDisplayState = 3;
             mClock.mState = 3;
@@ -1480,8 +1428,6 @@ void CMenuMiniMap2::Move() {
     if (mDisplayState == 2) {
         CPad* pad = cf::CfGameManager::getCurrentPad();
         int btn;
-        // Pre-mangled form with an int arg: retail emits `li r3,-1` before the
-        // call, which the cf::CfGameManager s16 inline wrapper would drop.
         if (cf::CfGameManager::isClassicController(-1) != 0) {
             btn = (pad->mPressedButtonFlags >> 10) & 1;
         } else {
@@ -1493,11 +1439,7 @@ void CMenuMiniMap2::Move() {
     if (mCloseRequest != 0) mRemoveRequest = 1;
 }
 
-// cbRenderBefore: draw the clock layout and the minimap's sub-layout under a
-// fresh DrawInfo when the game is in a renderable state.
 void CMenuMiniMap2::cbRenderBefore(CScn*) {
-    // Single OR so MWCC emits the short-circuit branches: A -> bne exit,
-    // B -> beq continue / b exit (same shape as CSystemWindow::Move).
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
     if (!isMenuEnabled()) return;
@@ -1517,11 +1459,8 @@ void CMenuMiniMap2::cbRenderBefore(CScn*) {
     }
 }
 
-// Real constructor: base-class vptrs and member subobjects are constructed by
-// MWCC; only the scene pointer and trailing flag byte are body assignments.
 CMenuMiniMap2::CMenuMiniMap2(CScn* scn) : mScn(scn), mDisplayState(0) {}
 
-// Singleton factory for the minimap process.
 CMenuMiniMap2* CMenuMiniMap2::create(CProcess* parent, CScn* scene) {
     if (spMiniMap2 != 0) {
         return 0;
@@ -1537,10 +1476,6 @@ s32 CMenuMiniMap2::isCreated() {
 }
 
 void CMenuMiniMap2::resetLayoutAnims(void) {
-    // Fall-through `if (g != 0)` -- an early `return` on this s32 signature
-    // keeps r3 live as the pending return and forces `li r4,3`.
-    // First virtual call uses a block-local Layout*; later calls reload
-    // from g so the pointer is not saved across bctrl (retail: r31 only).
     CMenuMiniMap2* g = spMiniMap2;
     if (g != 0) {
         g->mDisplayState = 3;

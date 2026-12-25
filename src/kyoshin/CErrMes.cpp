@@ -1,11 +1,10 @@
-// Error-message UI helper (EU region).
 
 #include "kyoshin/CErrMes.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "monolib/device/CDeviceSC.hpp"
 #include "monolib/work/CWorkSystemPack.hpp"
 
-BdatHeader* sErrMesBdatData;  // name-guess: only CErrMes.cpp reads/writes this .sbss slot as the cached error-message bdat entry
+BdatHeader* sErrMesBdatData;  // name-guess
 
 // The code_mes bdat image for each SC language (SC_LANG_JAPANESE .. SC_LANG_ITALIAN).
 // The bytes are game text: the build reads them from the disc image (config.yml, extract).
@@ -42,8 +41,7 @@ const u8* sErrMesBdatTable[6] = {
     sErrMesBdatItalian,
 };
 
-// Loads the error-screen bdat table for the current (clamped) language, adds
-// it to CBdat index 6, and caches the table pointer for the column getters.
+// Loads the table with the error messages of the console's language.
 void loadErrMesTable() {
     u8 lang = CDeviceSC::getLanguage();
     if (lang > 5) {
@@ -106,9 +104,8 @@ char** getErrMesLangTable1() { return sErrMesLangTable1; }
 
 char** getErrMesLangTable2() { return sErrMesLangTable2; }
 
-// Points the voice/character pack paths at the jp or en directory: each path
-// "xxx/LLn" is rewritten to "xxx/LL/" (the digit only keeps the literals apart),
-// and the ahx/chr pack headers are re-registered when the language changed.
+// Points the paths of the voice and character files at the Japanese or English directory. The digit behind the
+// language code only keeps the paths apart and becomes a slash.
 void setErrMesLanguage(s32 lang) {
     // Reset the '/' separator byte on every entry of all three tables.
     int i;

@@ -5,7 +5,7 @@
 #include "monolib/work/CTTask.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
-#include "monolib/core/CException.hpp" // IGameException
+#include "monolib/core/CException.hpp"
 #include "monolib/util/FixStr.hpp"
 
 // Root task of the game: wrist strap pictures, save data checks, title screen, then one mission task (cf::CTaskGameCf)
@@ -55,8 +55,7 @@ struct CTaskGameVoiceReq{
     u32 mVoiceNo; /* 0x18 */
 };
 
-
-// The interfaces are private bases: retail's RTTI base list has only the CTTask chain.
+// The interfaces are private bases: the type information names only the CTTask chain.
 class CTaskGame : public CTTask<CTaskGame>,
                   IWorkEvent,
                   IScnRender,
@@ -71,7 +70,7 @@ public:
     static u32 isFlag2000Set();
     virtual void Init();
 
-    // Whether f is the current step. Passed by value, as in retail.
+    // Whether f is the current step.
     bool isMoveFunc(CTTask<CTaskGame>::MoveFunc f) const {
         return mMoveFunc == f;
     }
@@ -90,9 +89,7 @@ public:
     void setFlag100000(u32 a, u32 b, u32 c);
     void setFlag1000000(u32 enabled);
     void setFlag800000(int enabled);
-    // ITitleMenu override. Declaration order of the overrides (this one,
-    // cbRenderBefore, OnFileEvent, gameExceptionCB, onErrMesWinSelect) fixes
-    // their order in the tail of the primary vtable, as in retail.
+    // The order of the overrides is their order in the vtable.
     virtual void onTitleMenuSelect(int sel);
     void moveFadeOut();
     void movePrepFade();

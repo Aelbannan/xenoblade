@@ -1,5 +1,4 @@
-// The list of play awards. The unit is named after its only class with RTTI, CPlayAwardList:
-// its memory region and its archive menu/jp/PlayAwardList.arc have the same name.
+// The list of play awards; the file is named after its class.
 
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include <stdio.h>
@@ -59,8 +58,7 @@ void CPlayAwardEntryArray::buildEntries() {
     }
 
     f32 present = mOwnedCount;
-    f32 total = mTotalCount;
-    mPercent = present / total * 100.0f;
+    mPercent = present / mTotalCount * 100.0f;
 
     u8 buf[0x100];
     // Fill the sort buffer with the award indices 1..count.
@@ -68,7 +66,7 @@ void CPlayAwardEntryArray::buildEntries() {
         buf[j] = j + 1;
     }
 
-    // Bubble-sort the indices by their BDAT "order" column (XOR swap).
+    // In the order of the column "order".
     for (u8 outer = 0; outer < mTotalCount - 1; outer++) {
         bool swapped = false;
         for (u8 inner = 0; inner < (mTotalCount - 1) - outer; inner++) {
@@ -247,8 +245,7 @@ void CPlayAwardList::RequestClose() {
 }
 
 void CPlayAwardList::MoveCursorUp() {
-    u8 page = mEntryArray.mPageIndex;
-    u8 count = mEntryArray.mEntryCounts[page];
+    u8 count = mEntryArray.mEntryCounts[mEntryArray.mPageIndex];
     mCursorRow = mCursorRow - 1;
     if (mCursorRow < 0) {
         mCursorRow = 0;
@@ -368,7 +365,6 @@ void CPlayAwardList::FlipPage() {
     playUISound(0xa);
 }
 
-// Page-flip helper: 0x67 when the 0x90 page byte is nonzero, else 0x66.
 s32 CPlayAwardList::GetKeyHelpId() { return (mPage != 0) + 0x66; }
 
 void CPlayAwardList::StepIn() {
@@ -412,9 +408,9 @@ void CPlayAwardList::EnableInfoAnim() {
 }
 
 void CPlayAwardList::RefreshEntryPanes() {
-    char buf[0x20];
     for (u8 i = 0; i < 9; i++) {
         CPlayAwardEntry* entry = mEntryArray.findEntry((u8)(i + mTopRow));
+        char buf[0x20];
         sprintf(buf, "txt_tit%02d", i + 1);
         LayoutSetTextBoxFmtValue(mpLayout, buf, entry->mTitle, 0);
         sprintf(buf, "txt_exp%02d", i + 1);
@@ -434,12 +430,10 @@ void CPlayAwardList::RefreshCursor() {
 }
 
 void CPlayAwardList::RefreshPageTitles() {
-    // Load the two page-title strings ("%s"-style templates from the pool).
     char* s1;
-    char* s2;
     BdatHeader* fp = CBdat::getFP("MNU_update");
     s1 = BdatGetPtrDirect(fp, "info", 0xa);
-    s2 = BdatGetPtrDirect(fp, "info", 0xb);
+    char* s2 = BdatGetPtrDirect(fp, "info", 0xb);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_cat00",
                   mPage != 0 ? s2 : s1, 0);
 
@@ -489,8 +483,6 @@ void CPlayAwardList::LoadEntries() {
 
 bool CPlayAwardList::OnFileEvent(CEventFile* event) {
     if (mArcFile == event->mFileHandle) {
-        // Scratch heap region guard around the layout build.
-        char buf[0x20];
         mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x10000,
                                 "CPlayAwardList", 0);
         CLayoutRegionScope regionGuard(&mMemRegion);
@@ -530,6 +522,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
                       BdatGetPtrDirect(fp, "info", 0xd), 0);
 
         for (u8 i = 1; i <= 9; i++) {
+            char buf[0x20];
             sprintf(buf, "txt_exp%02d", i);
             nw4r::lyt::Pane* pane =
                 mpLayout->GetRootPane()->FindPaneByName(buf, true);
@@ -540,7 +533,6 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         mCursor = CCur18(CUICfManager::getArcResourceAccessor());
         mCursor.initLayout();
 
-        // Refresh the list, release the file handle and the scratch region.
         LoadEntries();
         mArcFile = 0;
         mMemRegion.validateHeap();

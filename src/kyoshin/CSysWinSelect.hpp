@@ -12,25 +12,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-
-/*
- * System window "select" process (singleton, created by CSysWinSelect::create).
- *
- * Real MI class: IUIWindow at +0x00 (0x6C), IWorkEvent at +0x6C and
- * IScnRender at +0x70 (long-lived render callback subobject), with an embedded
- * CSysWin and a CCur18 cursor:
- *   0x00  IUIWindow base (destructor chain ends at CProcess)
- *   0x6C  IWorkEvent base
- *   0x70  IScnRender base
- *   0x74  CScn* owning scene
- *   0x78  CSysWin storage (0x3C bytes)
- *   0xB4  CCur18 cursor storage (0x18 bytes)
- *
- * CSysWinSelect's ctor/dtor are emitted as global functions carrying the
- * retail symbol names (__ct__CSysWinSelect / __dt__13CSysWinSelectFv), so the
- * member dtor declared here is satisfied at link time by that global
- * definition (CMapSel idiom).
- */
+// A window with a question and two answers.
 class CSysWinSelect : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CSysWinSelect(CScn* scene, const char* strA, const char* strB, const char* strC);
@@ -41,7 +23,7 @@ public:
     virtual void cbRenderBefore(CScn* scene);
 
     CScn* mScene;      // 0x74 owning scene
-    CSysWin mSysWin;   // 0x78 CSysWin storage (0x3C)
+    CSysWin mSysWin;   // 0x78
     CCur18 mCur18;     // 0xB4 cursor
     u8  mState;        // 0xCC selection state (0..3)
     u8  mCursorSel;    // 0xCD cursor selection index (1 = default)
@@ -62,14 +44,9 @@ public:
                                  const char* str3);
 };
 
-
 #include "monolib/scn/CScn.hpp"
 
 #include "kyoshin/CTaskGame.hpp"
-
-
-// C++-linkage helper - retail emits the mangled form
-// SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo (same convention as CSystemWindow.hpp).
 
 #include "kyoshin/cf/CfGameManagerData.hpp"
 

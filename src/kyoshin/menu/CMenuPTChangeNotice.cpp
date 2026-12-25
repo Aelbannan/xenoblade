@@ -93,7 +93,6 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
     if (mFileHandle == evt->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000, "CMenuPTChangeNotice", 0);
         CLayoutRegionScope regionGuard(&mMemRegion);
-        char paneName[0x20];
 
         // Take the arc buffer over from the file handle.
         u8* data = mFileHandle->mData;
@@ -164,6 +163,7 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
         // The members in front and in reserve; a free place shows nothing.
         updatePartyList(0);
         u8 count = getPartyCount();
+        char paneName[0x20];
         for (u8 i = 0; i < 7; i++) {
             if (i >= count) {
                 if (i < 3) {

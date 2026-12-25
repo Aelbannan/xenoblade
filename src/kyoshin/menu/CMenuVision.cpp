@@ -17,7 +17,7 @@
 #include "monolib/work/CProcess.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include <revolution/gx/GXPixel.h>                 // GXSetZMode
+#include <revolution/gx/GXPixel.h>
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
@@ -27,7 +27,6 @@ cf::CfObject* sVisionBreakEffects[6];
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-
 
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/CUICfManager.hpp"
@@ -219,7 +218,6 @@ void CMenuVision::Init() {
         bindLayoutAnimTransform(e.mLayout, &e.mAnimBreak, accessor, "mf71_battle81_future_base_break.brlan");
         bindLayoutAnimTransform(e.mLayout, &e.mAnimTimeStop, accessor, "mf71_battle81_future_base_time_stop.brlan");
 
-        // Disable anims 2-8, enable anim1, reset to frame 0
         e.mLayout->SetAnimationEnable(e.mAnimOut, false);
         e.mLayout->SetAnimationEnable(e.mAnimRebirth, false);
         e.mLayout->SetAnimationEnable(e.mAnimBrightOut, false);
@@ -231,7 +229,6 @@ void CMenuVision::Init() {
         e.mAnimIn->SetFrame(0.0f);
         e.mLayout->Animate(0);
 
-        // Hide 6 standard panes.
         nw4r::lyt::Pane* p = e.mLayout->GetRootPane()->FindPaneByName("nul_enemmy", true);
         p->SetVisible(false);
         p = e.mLayout->GetRootPane()->FindPaneByName("nul_action", true);
@@ -249,7 +246,6 @@ void CMenuVision::Init() {
         p = e.mLayout->GetRootPane()->FindPaneByName(paneNames[i], true);
         p->SetVisible(true);
 
-        // Per-index special setup
         if (i == 1) {
             IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
             nw4r::ut::Font* devFont = fontObj->getFont();
@@ -1115,8 +1111,7 @@ void CMenuVision::tickExpiry(CMenuVisionEntry* entry) {
     nw4r::lyt::Pane* root = entry->mLayout->GetRootPane();
     int index = -1;
     int kind = 0;
-    nw4r::lyt::Pane* pane;
-    pane = root->FindPaneByName("nul_enemmy", true);
+    nw4r::lyt::Pane* pane = root->FindPaneByName("nul_enemmy", true);
     if (pane->IsVisible()) {
         index = 0; kind = 4;
     } else {

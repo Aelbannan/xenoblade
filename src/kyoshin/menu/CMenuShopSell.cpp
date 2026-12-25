@@ -125,7 +125,6 @@ CMenuShopSell* CMenuShopSell::create(CProcess* parent, CScn* scene) {
     return sInstance;
 }
 
-// (CMenuShopSell::sInstance != 0)
 bool CMenuShopSell::isCreated() { return sInstance != nullptr; }
 
 void CMenuShopSell::HandlePhase0() {
@@ -145,14 +144,10 @@ void CMenuShopSell::HandlePhase1() {
     }
 }
 
-// Phase 2 (interaction): poll the pad and drive the item-box grid. The two
-// branches differ only in the button-bit layout (pointer-input controller vs
-// plain pad); each handler ends by jumping to the shared focus refresh.
+// Input of the menu. The bit positions differ between Classic Controller and Wiimote/Nunchuk.
 void CMenuShopSell::HandlePhase2() {
     if (CMenuTutorial::isCreated() != 0) return;
 
-    // Read the frame's inputs for the current controller layout, then act on
-    // the first one set (confirm, cancel, cursor, sort, detail, category).
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 select;
     u32 cancel;

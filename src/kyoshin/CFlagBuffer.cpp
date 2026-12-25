@@ -25,7 +25,7 @@ static const CFlagOffsets sQuestFirstIds = {{
     0x272, 0x281, 0x2A9, 0x2D1, 0x2EF, 0x000, 0x32B, 0x352, 0x353, 0x37B, 0x399, 0x3C1, 0x000, 0x000,
 }};
 
-// The first quest ids, by value: retail copies the block at each use.
+// The first quest ids, by value.
 static inline CFlagOffsets getQuestFirstIds() {
     return sQuestFirstIds;
 }
@@ -45,8 +45,7 @@ CFlagBuffer sWindowFlagBuffer;
 
 // Forget a quest: clear its state and the progress of its conditions.
 void CFlagBuffer::forget() {
-    u16 page = mQuestId;
-    int idx = ((s32)page < 1000) ? page + FLAG_QUEST : -1;
+    int idx = ((s32)mQuestId < 1000) ? mQuestId + FLAG_QUEST : -1;
     if (idx != -1) {
         setGameFlag(idx, 0);
         memset(mItemByteTable, 0, 8);
@@ -55,26 +54,23 @@ void CFlagBuffer::forget() {
 
 // Accept the quest, and open the quests that follow it.
 void CFlagBuffer::reset() {
-    int v52 = mQuestId;
-    int id = getQuestFlag(v52);
+    int id = getQuestFlag(mQuestId);
     if (id == -1) {
         return;
     }
     setGameFlag(id, 1);
     memset(mItemByteTable, 0, 8);
 
-    int v68 = mNextQuestId1;
-    if (v68 != 0) {
-        id = getQuestFlag(v68);
+    if (mNextQuestId1 != 0) {
+        id = getQuestFlag(mNextQuestId1);
         if (id == -1) {
             return;
         }
         setGameFlag(id, 0xC8);
     }
 
-    int v6A = mNextQuestId2;
-    if (v6A != 0) {
-        id = getQuestFlag(v6A);
+    if (mNextQuestId2 != 0) {
+        id = getQuestFlag(mNextQuestId2);
         if (id == -1) {
             return;
         }
@@ -108,8 +104,7 @@ int CFlagBuffer::canShow() {
         return 0;
     }
 
-    int v52 = mQuestId;
-    int id = getQuestFlag(v52);
+    int id = getQuestFlag(mQuestId);
     if (id == -1) {
         return 0;
     }
@@ -128,19 +123,17 @@ int CFlagBuffer::canShow() {
         return 0;
     }
 
-    int v58 = mScenarioFlag;
-    if (v58 == 0 && mReqQuestId == 0 && mFamousArea == 0 &&
+    if (mScenarioFlag == 0 && mReqQuestId == 0 && mFamousArea == 0 &&
         mMeetNpcId1 == 0 && mMeetNpcId2 == 0 &&
         mRelateFlag == 0) {
         return 0;
     }
-    if (v58 != 0 && (int)getGameFlag(FLAG_SCENARIO) < mScenarioFlag) {
+    if (mScenarioFlag != 0 && (int)getGameFlag(FLAG_SCENARIO) < mScenarioFlag) {
         return 0;
     }
 
-    int v5a = mReqQuestId;
-    if (v5a != 0) {
-        id = getQuestFlag(v5a);
+    if (mReqQuestId != 0) {
+        id = getQuestFlag(mReqQuestId);
         if (id == -1) {
             return 0;
         }
@@ -165,15 +158,9 @@ int CFlagBuffer::canShow() {
         }
     }
 
-    // Column reads land in memory slots (retail spills them to the frame);
-    // written as words, re-read as halfwords.
-    BdatValue colA;
-    BdatValue colB;
-
-    int v60 = mMeetNpcId1;
-    if (v60 != 0) {
-        colA = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_meet",
-                                          v60);
+    if (mMeetNpcId1 != 0) {
+        BdatValue colA = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_meet",
+                                          mMeetNpcId1);
         id = -1;
         if ((int)colA.h < 0x12C) {
             id = colA.h + FLAG_NPC_MEET;
@@ -186,10 +173,9 @@ int CFlagBuffer::canShow() {
         }
     }
 
-    int v62 = mMeetNpcId2;
-    if (v62 != 0) {
-        colB = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_meet",
-                                          v62);
+    if (mMeetNpcId2 != 0) {
+        BdatValue colB = getBdatStringColumnValue(::cf::CfBdat::spFldNpcListFileData, "rlt_meet",
+                                          mMeetNpcId2);
         id = -1;
         if ((int)colB.h < 0x12C) {
             id = colB.h + FLAG_NPC_MEET;
@@ -244,8 +230,8 @@ inline int CFlagBuffer::getActiveRow() const {
     return -1;
 }
 
-// Report an event (goal type, target id, count) to the loaded quest. Marks the
-// conditions it fulfils, advances the quest state and returns 1 when the state changed.
+// Reports an event (goal type, target id, count) to the quest. Marks the conditions it fulfils and returns 1 when
+// the state of the quest changed.
 int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
     // Quest state reached once condition j of an ordered route is done, [j][route].
     static const int sOrderedStates[4][2] = {
@@ -364,7 +350,7 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                         if (queryItemAvail(route, j) == 0) {
                             if (row->mEntryTypes[j - 1] == QUEST_GOAL_TALK) {
                                 if (category != row->mEntryValues[j - 1]) {
-                                    // Retail tests this too and then does nothing.
+                                    // The original tests this too and then does nothing.
                                     if (cells[j] == 0) {
                                         (void)0;
                                     }
@@ -432,7 +418,7 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                             break;
                         }
                     } else if (mNoReport != 0) {
-                        // Retail has an empty branch here; the condition tested is a guess.
+                        // The original has an empty branch here; the condition is a guess.
                         (void)0;
                     }
                     break;

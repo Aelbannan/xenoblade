@@ -9,10 +9,7 @@
 class CEventFile;
 class CScn;
 
-// Event task of the game scene: starts the queued event sequence once the
-// field task is idle.
-// The interface bases are private: retail's RTTI base list names only the
-// CTTask chain.
+// Starts the next event sequence once the field task is idle.
 class CTaskGameEvt : public CTTask<CTaskGameEvt>, IWorkEvent, IScnRender {
 public:
     enum {

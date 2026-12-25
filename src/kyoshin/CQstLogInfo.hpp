@@ -1,7 +1,7 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/cf/CfBdat.hpp"  // gQuestBdatTables
+#include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include <nw4r/lyt.h>
 

@@ -1,16 +1,11 @@
-// Scenario log checks of affinity, arts and skill link levels.
-//
-// The counter helpers of code_8028130C.cpp are inlined everywhere in that file
-// and called here, so this is another file.
+// Awards of affinity, arts and skill links. The counter helpers of code_8028130C.cpp are inlined everywhere in that
+// file and called here, so this is another file.
 
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
-// advanceAwardTiers
-// Progress the scenario-log sequence through its tiers. Each gate closes an
-// earlier tier before later tiers can advance (1 / 100 / 1000, then, once
-// value reaches 5, a nested 1 / 20 / 50 ladder).
+// Adds to the counter for the awards from 0x1D on, and counts the values of 5 and more.
 void advanceAwardTiers(s32 value) {
     u32 v = addAwardProgress(0x1D, value);
     if (v >= 1) {
@@ -36,28 +31,18 @@ void advanceAwardTiers(s32 value) {
     }
 }
 
-
-// CtrlObjectParamArtsTable::checkLevelAwards
-// Scan the first 16 arts levels of both arts rows (two 8-arts halves each)
-// and notify the scenario log at ascending severities; count how many levels
-// are >= 10 and emit a summary gate at 5 / 10 / 16.
+// Awards for the levels of the 32 arts.
 void cf::CtrlObjectParamArtsTable::checkLevelAwards() {
-    // Declaration order drives MWCC callee-saved coloring (first -> r31);
-    // this order reproduces retail's register assignment.
     u8 val;
     cf::CtrlObjectParamArtsRow* p = rows;
     cf::CtrlObjectParamArtsState* p1;
     cf::CtrlObjectParamArtsState* p2;
-    int count;
-    int o;
-    int m;
-    int i;
-    count = 0;
-    for (o = 0; o < 2; o++) {
+    int count = 0;
+    for (int o = 0; o < 2; o++) {
         p1 = p->arts;
-        for (m = 0; m < 2; m++) {
+        for (int m = 0; m < 2; m++) {
             p2 = p1;
-            for (i = 0; i < 8; i++) {
+            for (int i = 0; i < 8; i++) {
                 val = p2->mLevel;
                 if (val >= 2) {
                     raiseAward(0x48);
@@ -88,24 +73,14 @@ void cf::CtrlObjectParamArtsTable::checkLevelAwards() {
     }
 }
 
-
-// scanAwardSegmentSlots
-// Walk 2 segments of 3 runs; each run scans 5 slots (stride 0x20) for any
-// taken slot at +0x24. Returns early when a whole run is free; otherwise
-// closes the sequence for 0x4E once all segments have at least one taken
-// slot. The three run-scans are written out inline (retail unrolls them),
-// and the segment stride is +0x24C (3 * 0xC4).
+// The award for a skill in each of the six character slots.
 void scanAwardSegmentSlots(cf::CActorParamStatusTable* table) {
     CPcKizunaSlot* p;
     CPcKizunaSlotEntry* s;
-    int k;
-    int i;
-    // Six per-character slots of five skill entries after the head; any slot
-    // with no taken entry (mSkill id) aborts. MWCC unrolls the slot loop by three.
     p = table->charSlots;
-    for (k = 0; k < 6; k++) {
+    for (int k = 0; k < 6; k++) {
         s = p->entries;
-        for (i = 0;; i++) {
+        for (int i = 0;; i++) {
             if (i >= 5)
                 return;
             if (s[1].mSkill != 0)
@@ -117,26 +92,16 @@ void scanAwardSegmentSlots(cf::CActorParamStatusTable* table) {
     raiseAward(0x4E);
 }
 
-
-// sweepAwardSlotPressure
-// Character-slot pressure sweep: for each character id 1..7 count how many of
-// the 5 party-slot entries are fully occupied, emit sequence gates at 1 / 3
-// (per-id 0x50..0x56 ladder) / 5 occupied entries, and close with a summary
-// gate once 7 characters reached the >= 5 threshold.
+// Awards for the full slots of each character. Characters 3 and 8 share a slot in the party, and the better one
+// counts.
 void sweepAwardSlotPressure() {
-    // Trip-count holders: constant-propagated to `li 5` and hoisted by LICM to
-    // the function entry, where each colors into a callee-saved register that
-    // feeds `mtctr` at every inner-loop entry (retail r31/r30/r29).
     int n8 = 5;
     int n3 = 5;
     int nN = 5;
-    // Declaration order drives callee-saved coloring (first -> r31):
-    // n8/n3/nN -> r31/r30/r29, c3 -> r28, count -> r27, total -> r26, i -> r25.
     int c3;
     int count;
     int total = 0;
-    int i;
-    for (i = 1; i <= 7; i++) {
+    for (int i = 1; i <= 7; i++) {
         if (i != 3) {
             CPcKizunaSlot* p = cf::CtrlObjectParamWork::getCharEntry((u16)i)->mStatusTable.linkSlots;
             count = 0;

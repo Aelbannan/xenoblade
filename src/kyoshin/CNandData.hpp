@@ -4,10 +4,6 @@
 #include "kyoshin/CErrMes.hpp"
 #include "monolib/nand/CNBanner.hpp"
 
-
-
-
-
 class CNandData {
 public:
     CNBanner mNandBanner;
@@ -17,7 +13,6 @@ public:
 
     ~CNandData() {
     }
-
 
     static CNandData& instance() { return sInstance; }
 

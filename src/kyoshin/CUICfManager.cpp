@@ -602,22 +602,21 @@ void CUICfManager::MoveIdle() {}
 
 // The layout archive has arrived: attaches it and builds the three fonts.
 bool CUICfManager::OnFileEvent(CEventFile* evt) {
-    CFileHandle* handle = mFileHandle;
-    if (handle == evt->mFileHandle) {
-        u8* fileData = static_cast<u8*>(handle->getData());
+    if (mFileHandle == evt->mFileHandle) {
+        u8* fileData = static_cast<u8*>(mFileHandle->getData());
         mArcResourceAccessor = CLibLayout::createArcResourceAccessor();
         mArcResourceAccessor->Attach(fileData, "arc");
-        u32 size1, size2, size3;
+        u32 size1;
         u8* fd1 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font01.brfna", NULL));
         size1 = nw4r::ut::PackedFont::GetRequireBufferSize(fd1, sNoGlyphGroups, 1.0f);
         mBattleFont01.Construct(
             mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size1, 0x20), size1, fd1, sNoGlyphGroups);
         u8* fd2 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font02.brfna", NULL));
-        size2 = nw4r::ut::PackedFont::GetRequireBufferSize(fd2, sNoGlyphGroups, 1.0f);
+        u32 size2 = nw4r::ut::PackedFont::GetRequireBufferSize(fd2, sNoGlyphGroups, 1.0f);
         mBattleFont02.Construct(
             mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size2, 0x20), size2, fd2, sNoGlyphGroups);
         u8* fd3 = static_cast<u8*>(mArcResourceAccessor->GetResource('fnta', "battle_font03.brfna", NULL));
-        size3 = nw4r::ut::PackedFont::GetRequireBufferSize(fd3, sNoGlyphGroups, 1.0f);
+        u32 size3 = nw4r::ut::PackedFont::GetRequireBufferSize(fd3, sNoGlyphGroups, 1.0f);
         mBattleFont03.Construct(
             mtl::MemManager::allocate_head(CDevice::getDevSys2Handle(), size3, 0x20), size3, fd3, sNoGlyphGroups);
 
@@ -651,9 +650,8 @@ void CUICfManager::FlagEvent1(int id, int a1, int a2) {
             0x02c, 0x030, 0x0b3, 0x0b7, 0x0bb, 0x0bc, 0x0bd, 0x0c3, 0x0c4,
             0x0cd, 0x0db, 0x16c, 0x16d, 0x171, 0x19e, 0x224, 0x225, 0,
         };
-        int quest = sQuestBdatRowOffset;
         for (u8 i = 0; countedQuests[i] != 0; i++) {
-            if (countedQuests[i] == quest) {
+            if (countedQuests[i] == sQuestBdatRowOffset) {
                 countPlayAward(0xb9);
                 break;
             }
@@ -1224,7 +1222,6 @@ void CUICfManager::startMapSelectWait() {
 
 void CUICfManager::closeAll(int value) {
     CUICfManager* base = CUICfManager::spInstance;
-    CUICfManager* reload;
     if (base == NULL) {
         return;
     }
@@ -1233,7 +1230,7 @@ void CUICfManager::closeAll(int value) {
     } else {
         base->mRemoveAll = 1;
     }
-    reload = CUICfManager::spInstance;
+    CUICfManager* reload = CUICfManager::spInstance;
     reload->mFlags = 0;
 }
 

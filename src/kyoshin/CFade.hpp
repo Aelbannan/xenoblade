@@ -8,8 +8,7 @@
 
 #include <nw4r/lyt.h>
 
-/* Fade overlay layout widget. Loads and animates a nw4r layout for fade-in/out
-effects; receives its archive through IWorkEvent::OnFileEvent. */
+// A picture that covers the screen and fades in and out.
 class CFade : public IWorkEvent {
 public:
     CFade();

@@ -17,8 +17,8 @@ public:
     void drawHelp(nw4r::lyt::DrawInfo*);
     void teardown();
     int isInitialized();
-    int isActive();  // callers test r3 with cmpwi (no u8 mask)
-    int isIdle();  // retail callers test r3 with cmpwi (no u8 mask)
+    int isActive();  // int, since the callers test the whole word
+    int isIdle();  // int, since the callers test the whole word
     void beginOpen();
     void beginClose();
     void reopenFromClose();

@@ -10,14 +10,8 @@ class Layout;
 } // namespace nw4r
 struct CTagProcessor;
 
-/*
- * Shared base of every UI window (menus, system windows, talk windows). The
- * windows are children of CUIWindowManager, which removes one when
- * mRemoveRequest is set and asks a talk window to close through mCloseRequest.
- *
- * Init/Term stay pure (inherited from CProcess), which is why the retail
- * IUIWindow vtable has null entries in slots 2 and 3.
- */
+// The base of all windows. They are children of CUIWindowManager, which removes one when mRemoveRequest is set and
+// asks a talk window to close with mCloseRequest.
 class IUIWindow : public CTTask<IUIWindow> {
 public:
     IUIWindow()

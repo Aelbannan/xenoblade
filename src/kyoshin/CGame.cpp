@@ -20,10 +20,6 @@
 
 using namespace ml;
 
-// Layout draw helpers. Owner decls live in kyoshin/code_80135FDC.hpp, but that
-// header's C-linkage import block (getCurrentView/getInstance/func_80462D04/
-// func_80462D5C) conflicts with cf/CTaskREvent.hpp's caller-shape copies, so
-// this TU takes only these three signatures verbatim.
 
 CGame* CGame::spInstance;
 static FixStr<64> lbl_80573C80;
@@ -88,9 +84,7 @@ void CGame::setTaskManagerUpdateCount(u32 count) {
     }
 }
 
-// Dispatch pending scene transitions through CTaskGame, then run the task
-// manager update loop mTaskManUpdateCount times per frame.
-// Scene requests arrive via external setters (mSceneReqId/mSceneReqId2).
+// Starts a requested mission, then steps the tasks, more than once a frame when asked.
 void CGame::wkUpdate() {
     if (mSceneReqId >= 0 && CTaskGame::getInstance() != nullptr) {
         if (mSceneReqCaption.size() == 0) {
@@ -106,7 +100,7 @@ void CGame::wkUpdate() {
     }
 
     if (isNoEvent() && CTaskGame::getInstance() != nullptr) {
-        // The repeated singleton lookup is part of the retail call schedule.
+        // The result is not used.
         (void)CTaskGame::getInstance();
         if (CTaskGame::isFlag01Set() == false) {
             CTaskGame::getInstance()->requestGameExit();
@@ -118,14 +112,12 @@ void CGame::wkUpdate() {
     }
 }
 
-// Animate and draw the 4:3 letterbox overlay (when active), then dispatch
-// per-task rendering. The overlay is only rendered in non-widescreen mode.
+// Draws the borders of a 4:3 picture, then the tasks.
 void CGame::wkRender() {
     if (lbl_80666604 != nullptr) {
         lbl_80666604->Animate(0);
     }
 
-    // Draw the 4:3 presentation overlay before dispatching task rendering.
     if (lbl_80666604 != nullptr) {
         if (!CDeviceSC::isWideAspectRatio()) {
             CDeviceGX::getCacheInstance()->resetGXStateA();
@@ -140,16 +132,9 @@ void CGame::wkRender() {
     CTaskManager::Draw();
 }
 
-// Reconfigure the rendering viewport for the current aspect ratio.
-// In 4:3 (wide==false), letterbox the viewport by subtracting 2*mLetterboxBorder
-// scanlines from efbHeight and offsetting Y by mLetterboxBorder-1.
-// In 16:9 (wide==true), use the full framebuffer dimensions.
-// @param wide true = 16:9 content, false = 4:3 content with letterbox borders
+// Sets the view for the shape of the screen: the whole frame for 16:9, without a border above and below for 4:3.
 void CGame::setLetterbox(bool wide) {
-    CGame* game;
-    s32 height;
-
-    game = spInstance;
+    CGame* game = spInstance;
     if (game == nullptr) {
         return;
     }
@@ -157,15 +142,13 @@ void CGame::setLetterbox(bool wide) {
         return;
     }
 
+    s32 height;
     if (!wide) {
-        // Letterbox: visible height = efbHeight - 2*mLetterboxBorder.
-        // mLetterboxBorder is shifted left by 1 (= *2) to account for both top and bottom.
         height = (s16)(CDeviceVI::getRenderModeObj()->efbHeight
             - ((u32)(u16)spInstance->mLetterboxBorder << 1));
         setViewRect(game->mView, 0, (s16)((u16)game->mLetterboxBorder - 1),
             CDeviceVI::getRenderModeObj()->fbWidth, (s16)height);
     } else {
-        // Full 16:9 viewport; using spInstance directly to match retail regalloc.
         height = (s16)CDeviceVI::getRenderModeObj()->efbHeight;
         setViewRect(spInstance->mView, 0, 0,
             CDeviceVI::getRenderModeObj()->fbWidth, (s16)height);
@@ -176,14 +159,9 @@ void CGame::setViewRect(CView* view, s16 x, s16 y, s16 width, s16 height) {
     view->setRect(ml::CRect16(x, y, width, height));
 }
 
-// Initialize the full CGame presentation layer during standby login.
-// Creates the Bionis view, configures letterboxing/4:3 overlay,
-// bootstraps CTaskGame, arms controller dimming, and loads the
-// 4:3 border layout from the static file archive.
-// @return true on success, false if CLibStaticData not yet initialized
+// Creates the view and the game task, and loads the picture of the 4:3 borders. False while the static files are
+// not loaded.
 bool CGame::wkStandbyLogin() {
-    StaticDataHandle handle;
-
     if (!CLibStaticData::isInitialized()) {
         return false;
     }
@@ -220,6 +198,7 @@ bool CGame::wkStandbyLogin() {
     VIEnableDimming(1); // enable VI dimming for controller disconnect
     VISetTimeToDimming(1); // dim after 1 frame of no input
 
+    StaticDataHandle handle;
     if (CLibStaticData::getStaticFileData("43", &handle, nullptr)) {
         sArcResourceAccessor = CLibLayout::createArcResourceAccessor();
         sArcResourceAccessor->Attach(handle.data, "arc");
@@ -229,11 +208,7 @@ bool CGame::wkStandbyLogin() {
     return CProc::wkStandbyLogin();
 }
 
-// Phased shutdown of the CGame subsystem.
-// Phase 0: signal CTaskGame to begin teardown.
-// Phase 1: wait for CTaskGame's unk68 bit 4 (0x10) to confirm readiness.
-// Phase 2: reset task manager and free overlay resources once children exit.
-// @return true when fully torn down, false while waiting for phases
+// Ends the game task, waits for it, then releases the rest. True when all is gone.
 bool CGame::wkStandbyLogout() {
     if (mShutdownState == SHUTDOWN_STATE_0) {
         CTaskGame::getInstance()->setInitFlag();
@@ -275,12 +250,7 @@ void CGame::GameMain() {
     }
 }
 
-// Register an exception entry for a controller-related error (e.g. disconnect).
-// Creates a CException attached to the CGame work thread if the game is in a
-// state that can handle it (not in a no-event state, no existing exception lock).
-// @param message  UTF-8 error description
-// @param handler  Callback interface invoked during exception retry
-// @param param    Opaque parameter forwarded to the handler
+// Shows a message of the controller; the handler is asked again until it is solved.
 void CGame::registerControllerErrorEntry(const char* message, IGameException* handler, u32 param) {
     if (spInstance != nullptr && CTaskGame::isFlag01Set() == nullptr && !spInstance->isNoEvent()) {
         CException* exception = CException::createException(spInstance, message, 5);
@@ -291,11 +261,7 @@ void CGame::registerControllerErrorEntry(const char* message, IGameException* ha
     }
 }
 
-// Retry handler for controller exceptions (e.g. reconnection after disconnect).
-// Resolves the exception by work thread ID, checks retry readiness via the
-// exception state machine, and dispatches to the stored handler callback.
-// @param wid  Work thread ID of the exception source
-// @return  true if exception resolved or no retry needed, false if still pending
+// Whether the message of a thread is settled.
 bool CGame::wkStandbyExceptionRetry(u32 wid) {
     if (isNoEvent()) {
         return true;
@@ -317,15 +283,10 @@ bool CGame::wkStandbyExceptionRetry(u32 wid) {
         return true;
     }
 
-    IGameException* handler = exception->mException;
-    return handler->gameExceptionCB(exception->unk204);
+    return exception->mException->gameExceptionCB(exception->unk204);
 }
 
-// Handle game pause/resume triggered by controller events (Start button).
-// On first pause: snap BGM speed, mute audio, disable battle vision effects.
-// On last resume: restore BGM speed, re-enable audio and vision.
-// Uses reference counting to correctly handle nested pause/resume sequences.
-// @param paused  true = enter pause, false = exit pause
+// Pauses or resumes the sound and the battle vision. Pauses are counted, so only the first and the last one act.
 void CGame::OnPauseTrigger(bool paused) {
     if (cf::CfGameManager::isManagerInitialized()) {
         if (paused) {

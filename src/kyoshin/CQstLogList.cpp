@@ -33,9 +33,7 @@ QstData::QstData() {
 
 QstData::~QstData() {}
 
-// Rebuild the 0x400-entry quest-info table from the game's quest catalog.
-// Categories 1..0x1A (ranges from getFirstQuestId) each contribute their quests;
-// entries whose kind is 0 / 0xC8 are skipped.
+// Lists the quests of all maps. Those with the flag 0 or 0xC8 and those of genre 2 are left out.
 void QstData::Refresh() {
     mCount = 0;
     for (u16 cat = 1; cat < 0x1B; cat++) {
@@ -69,9 +67,7 @@ void QstData::Refresh() {
 }
 
 void QstData::Sort(u32 kind, u32 filter) {
-    // Select/re-select the sort column. kind==4 uses the quest-level filter
-    // (mSortFilter); otherwise kind is the column (mSortKind). If the selection
-    // didn't change, there is nothing to re-sort.
+    // Nothing to do when the order stays the same.
     if (kind == 4) {
         if (mSortFilter == filter) return;
         mSortKind = kind;
@@ -99,7 +95,7 @@ void QstData::Sort(u32 kind, u32 filter) {
         if (changed) break;
     }
 
-    // Pass 2: bubble sort by category order ascending.
+    // The maps in their order.
     for (u16 i = 0; i < mCount - 1; i++) {
         bool changed = true;
         for (u16 j = 0; j < mCount - 1 - i; j++) {
@@ -131,8 +127,7 @@ void QstData::Sort(u32 kind, u32 filter) {
         if (changed) break;
     }
 
-    // When a column filter is active, bubble the matching entries to the front
-    // (sort by match flag ascending, so matches land first), then count them.
+    // Quests that match come first; then they are counted.
     if (kind != 0) {
         for (u16 i = 0; i < mCount - 1; i++) {
             bool changed = true;
@@ -189,7 +184,6 @@ u16 QstData::FindIndex(u16 id) {
     return 0;
 }
 
-
 // Colour of an ordinary row, read from the layout. name-guess
 u32 sQuestLogPaneColor = 0xFFFFFFFF;
 
@@ -209,8 +203,6 @@ CQstLogList::CQstLogList(u16 arg2)
     }
     sSortEntryCount = 0;
 
-    // CScrollBar's implicit operator= is emitted out of line (weak
-    // __as__10CScrollBarFRC10CScrollBar) because the class is polymorphic.
     mScrollBar = CScrollBar(1);
     mSortMenu = CSortMenu();
     mQstData = QstData();
@@ -496,8 +488,7 @@ u32 CQstLogList::GetSelectedQuestLo() { return sSelectedQuestId & 0xFFFF; }
 
 void CQstLogList::StepIn() {
     f32 frame = 1.0f;
-    nw4r::lyt::AnimTransform* anim = mAnimIn;
-    if (advanceAnimTransform(anim, frame) != 0) {
+    if (advanceAnimTransform(mAnimIn, frame) != 0) {
         mState = QST_LOG_STATE_INFO_IN;
         EnableInfoAnim();
     }
@@ -505,8 +496,7 @@ void CQstLogList::StepIn() {
 
 void CQstLogList::StepInfoIn() {
     f32 frame = 1.0f;
-    nw4r::lyt::AnimTransform* anim = mAnimInfoIn;
-    if (advanceAnimTransform(anim, frame) != 0) {
+    if (advanceAnimTransform(mAnimInfoIn, frame) != 0) {
         mState = QST_LOG_STATE_OPEN;
         mCur18.SetVisible(1);
         MoveCursor();
@@ -575,8 +565,8 @@ void CQstLogList::RefreshRows() {
 // quest kind. A row to show is red.
 void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
                                                     int flag, u8 show, u8 state) {
-    char buf[0x20];
     const char* str = BdatGetPtrDirect(name, "title", questId);
+    char buf[0x20];
     sprintf(buf, "txt_tit%02d", index);
     LayoutSetTextBoxFmtValue(mpLayout, buf, str, 0);
     PaneSetVtxColorByName(mpLayout, buf,
@@ -637,9 +627,8 @@ void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
 }
 
 void CQstLogList::ClearRows() {
-    char buf[0x20];
-    u32 i = 1;
-    do {
+    for (u32 i = 1; i <= 10; i++) {
+        char buf[0x20];
         sprintf(buf, "txt_tit%02d", (u8)i);
         LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
         sprintf(buf, "txt_map%02d", (u8)i);
@@ -655,15 +644,15 @@ void CQstLogList::ClearRows() {
         if (pane != NULL) {
             pane->SetVisible(false);
         }
-    } while (++i <= 10);
+    }
 }
 
 // Puts the cursor on the row of the sort menu or of the list.
 void CQstLogList::MoveCursor() {
-    char buf[0x20];
     if (mSortMenuOpen != 0) {
         mCur18.setRootPaneTranslate(&mSortMenu.GetCursorPos());
     } else {
+        char buf[0x20];
         sprintf(buf, "pic_icon%02d_00", mCursorRow + 1);
         nw4r::lyt::Pane* pane1 =
             mpLayout->GetRootPane()->FindPaneByName(buf, true);
@@ -719,9 +708,9 @@ bool CQstLogList::OnFileEvent(CEventFile* event) {
 
         BdatHeader* landmarkTable = ::cf::CfBdat::spLandmarkListFileData;
         BdatHeader* mapTable = ::cf::CfBdat::spFldMapListFileData;
-        u8 maps[0x40];
         int landmarkCount = CBdat::getMaxRow(landmarkTable);
         u8 count = 0;
+        u8 maps[0x40];
         for (u8 mapId = 2; mapId <= 0x1c; mapId++) {
             if (mapId == 6 || mapId == 10 || mapId == 11 || mapId == 14 || mapId == 20 || mapId == 22 || mapId == 25 || mapId == 26 || mapId == 28) {
                 continue;

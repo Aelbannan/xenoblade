@@ -3,7 +3,7 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuSave.hpp"
 
-#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
+#include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
@@ -85,9 +85,6 @@ void CMenuSave::Term() {
     }
 }
 
-// Per-frame update: gate on the task/busy flags, drive the 4-state FSM
-// (phase handlers openSaveMenu/E4E0/E530/E768), then refresh the background,
-// title/help bar and save-load panel each frame.
 void CMenuSave::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -183,8 +180,6 @@ void CMenuSave::handleSaveMenuInput() {
         mRemoveRequest = 1;
     }
 
-    // Read the frame's inputs for the current controller layout, then act on
-    // the first one set (confirm, cancel, delete, cursor, finish).
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 erase;
     u32 confirm;

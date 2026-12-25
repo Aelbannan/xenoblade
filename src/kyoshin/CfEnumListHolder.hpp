@@ -3,9 +3,7 @@
 #include <types.h>
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 
-// 8-byte enum-list holder (list pointer + MEM2 alloc handle). Retail
-// CTaskGame_enumListCtor / CTaskGame_enumListFill / __dt__80043E88 /
-// CTaskGame_enumListGet, defined in CTaskGame.cpp.
+// A list of objects from the pool of CTaskGame, given back by the destructor.
 class CfEnumListHolder {
 public:
     CfEnumListHolder();

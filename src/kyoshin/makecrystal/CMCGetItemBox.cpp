@@ -78,12 +78,11 @@ void CMCGetItemList::prevPage() {
 }
 
 u16 CMCGetItemList::getItemId(u32 index) {
-    CItemData* base = mItems;
-    if (base == 0) return 0;
+    if (mItems == 0) return 0;
     u16 idx = (u16)(index + mPage * 30);
     if (idx < mCount) {
         s16 off = mIndices[idx].value;
-        CItemData* p = base + off;
+        CItemData* p = mItems + off;
         if (p != 0) {
             return p->mBits >> 20;
         }
@@ -92,23 +91,21 @@ u16 CMCGetItemList::getItemId(u32 index) {
 }
 
 CItemData* CMCGetItemList::getItem(u32 index) {
-    CItemData* base = mItems;
-    if (base == 0) return 0;
+    if (mItems == 0) return 0;
     u32 idx = (u16)(index + mPage * 30);
     if (idx < mCount) {
         s16 off = mIndices[(u16)idx].value;
-        CItemData* p = base + off;
+        CItemData* p = mItems + off;
         if (p != 0) return p;
     }
     return 0;
 }
 
 s8 CMCGetItemList::getRank(u32 index) {
-    CItemData* base = mItems;
-    if (base == 0) return 0;
+    if (mItems == 0) return 0;
     u16 idx = (u16)(index + mPage * 30);
     if (idx < mCount) {
-        CItemData* p = base + mIndices[idx].value;
+        CItemData* p = mItems + mIndices[idx].value;
         if (p != 0) {
             CItemImpl* inst = p->getImpl();
             u32 r = inst->getRank(p);
@@ -119,11 +116,10 @@ s8 CMCGetItemList::getRank(u32 index) {
 }
 
 char* CMCGetItemList::getName(u16 index) {
-    CItemData* base = mItems;
-    if (base == 0) return 0;
+    if (mItems == 0) return 0;
     u16 idx = (u16)(index + mPage * 30);
     if (idx < mCount) {
-        CItemData* p = base + mIndices[idx].value;
+        CItemData* p = mItems + mIndices[idx].value;
         if (p != 0) {
             mName.format("%s", p->getImpl()->getName(p));
             if (mItemType == 3) {
@@ -142,11 +138,10 @@ char* CMCGetItemList::getName(u16 index) {
 // Help text of an item. Gems use the caption of their skill with the "$1" and "$2" tags expanded
 // (Shift-JIS lead bytes are stepped over in pairs).
 char* CMCGetItemList::getComment(u16 index) {
-    CItemData* base = mItems;
-    if (base == 0) return 0;
+    if (mItems == 0) return 0;
     u16 idx = (u16)(index + mPage * 30);
     if (idx < mCount) {
-    CItemData* p = base + mIndices[idx].value;
+    CItemData* p = mItems + mIndices[idx].value;
     if (p != 0) {
     if (p->IsKind9State2() != 0) {
         u32 v = p->getImpl()->getDropRow(p);
@@ -163,9 +158,7 @@ char* CMCGetItemList::getComment(u16 index) {
         u16 skill = p->getImpl()->getSkillId(p);
         u8 rank = p->getImpl()->getRank(p);
         ml::FixStr<128> text(false);
-        char tailBuf[0x80];
         char buf[0x20];
-        char tmp[0x20];
         sprintf(buf, "%d", p->getImpl()->getSkillValue(p));
         u8 fmt = BdatGetU8Direct(skills, "rvs_type", (u16)skill);
         mComment.format("%s", BdatGetPtrDirect(skills, "rvs_caption", (u16)skill));
@@ -174,6 +167,7 @@ char* CMCGetItemList::getComment(u16 index) {
         char* scan = text.mString;
         while (*scan) {
             if (*scan == '$') {
+                char tmp[0x20];
                 memset(tmp, 0, sizeof(tmp));
                 switch (*++scan) {
                 case '1':
@@ -205,6 +199,7 @@ char* CMCGetItemList::getComment(u16 index) {
                 // Put the text in place of the tag.
                 u32 len = 0;
                 while (tmp[len++] != '\0') {}
+                char tailBuf[0x80];
                 sprintf(tailBuf, "%s", scan);
                 scan -= 2;
                 sprintf(scan, "%s", tmp);
@@ -334,11 +329,10 @@ void CMCGetItemBox::term() {
     }
     releaseArcResourceAccessor(mArcAccessor);
     releaseArcResourceAccessor(mIconArcAccessor);
-    CTagProcessor* o = mTagProc;
     mArcAccessor = 0;
     mIconArcAccessor = 0;
-    if (o != 0) {
-        delete o;
+    if (mTagProc != 0) {
+        delete mTagProc;
         mTagProc = 0;
     }
     mMemRegion.deleteRegion();
@@ -371,10 +365,8 @@ void CMCGetItemBox::open(u16 itemType, CItemData* entries, u8 count) {
     setItems(itemType, entries, count);
     mItemInfo.HidePanes(itemType);
     CItemData* entry;
-    u8 idx;
-    CMCGetItemList* sub;
-    idx = (u8)(mColumn * 10 + mRow);
-    sub = &mList;
+    u8 idx = (u8)(mColumn * 10 + mRow);
+    CMCGetItemList* sub = &mList;
     entry = sub->getItem(idx);
     u16 iconId = sub->getItemId(idx);
     mItemInfo.SetItem(iconId, entry, 1);
@@ -550,8 +542,7 @@ u32 CMCGetItemBox::checkTakeAll() {
     if (mState == ITEM_BOX_STATE_CLOSED) return 0;
     if (mColumn == -1) {
         u32 v = (u16)CItemBlock::countEmpty(mList.mItemType);
-        u32 count = mList.mCount;
-        if (v >= count) return 1;
+        if (v >= mList.mCount) return 1;
         return 2;
     }
     return 0;
@@ -828,8 +819,8 @@ void CMCGetItemBox::setIcon(u32 idx, CItemData* entry, u8 n) {
 }
 void CMCGetItemBox::setRankText(int rank, u32 idx) {
     char buf1[0x20];
-    char buf2[0x20];
     sprintf(buf1, "txt_num%02d", idx + 1);
+    char buf2[0x20];
     if ((s8)rank == 0) {
         sprintf(buf2, "");
     } else {
@@ -906,11 +897,9 @@ void CMCGetItemBox::showItem() {
 }
 
 void CMCGetItemBox::moveCursor() {
-    char nameBuf[0x20];
     nw4r::lyt::Pane* p1;
     nw4r::lyt::Pane* p2;
-    s8 page = mColumn;
-    if (page == -1) {
+    if (mColumn == -1) {
         p1 = mLayout->GetRootPane()->FindPaneByName("nul_button00", true);
         p2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 posIf = ScalePaneWorldPos(p1, p2, mLayout->GetRootPane());
@@ -918,7 +907,8 @@ void CMCGetItemBox::moveCursor() {
         mButtonCursor.SetVisible(1);
         mCursor.SetVisible(0);
     } else {
-        sprintf(nameBuf, "pic_icon%02d", mRow + page * 10 + 1);
+        char nameBuf[0x20];
+        sprintf(nameBuf, "pic_icon%02d", mRow + mColumn * 10 + 1);
         p1 = mLayout->GetRootPane()->FindPaneByName(nameBuf, true);
         p2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 posElse = ScalePaneWorldPos(p1, p2, mLayout->GetRootPane());

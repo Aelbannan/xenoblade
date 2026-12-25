@@ -10,19 +10,15 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-// Pane-name tables: sBarPaneNames[] are the 6 scroll-position/bar panes hidden
-// while idle (sBarPaneNames[mDirection] is re-shown); sThumbPaneNames[mDirection]
-// is the drag thumb.
-// name-guess: sBarPaneNames (retail lbl_eu_80534DA8, unnamed in jp symbols)
+// name-guess: panes of the six bars, of which only one is shown.
 static const char* sBarPaneNames[6] = {
     "nul_scr00", "nul_scr01", "nul_scr02", "nul_scr03", "nul_scr04", "nul_scr05",
 };
-// name-guess: sThumbPaneNames (retail lbl_eu_80534DC0, unnamed in jp symbols)
+// name-guess: their thumbs.
 static const char* sThumbPaneNames[6] = {
     "pic_scr00_bar", "pic_scr01_bar", "pic_scr02_bar",
     "pic_scr03_bar", "pic_scr04_bar", "pic_scr05_bar",
 };
-
 
 CScrollBar::CScrollBar(u8 direction) : mMemRegion() {
     mFileHandle = 0;
@@ -43,15 +39,12 @@ CScrollBar::CScrollBar(u8 direction) : mMemRegion() {
 
 CScrollBar::~CScrollBar() {}
 
-/* Read the scroll-bar layout arc; keep the file handle for the load event. */
 void CScrollBar::loadLayoutArc() {
     u32 handle = mtl::MemManager::getHandleMEM2();
     mFileHandle = CDeviceFile::readFile(handle, "menu/jp/ScrollBar.arc", this, 0, 0);
     CDeviceFile::setHandleTailAlloc(mFileHandle);
 }
 
-/* Per-frame update dispatch: while the bar is ready, step the entering/leaving
-animations and always call the layout's Animate. */
 void CScrollBar::UpdateDispatch() {
     if (mReady == 0) return;
     switch (mState) {
@@ -72,8 +65,6 @@ void CScrollBar::draw(nw4r::lyt::DrawInfo* drawInfo) {
     }
 }
 
-/* Teardown: release the file handle, destroy the layout/accessor/scratch region,
-and reset the widget to its blank state. */
 void CScrollBar::Teardown() {
     closeFileHandle(&mFileHandle);
     mReady = 0;
@@ -125,8 +116,6 @@ void CScrollBar::UpdateThumb(u32 scrollFrom, u32 scrollTo) {
         pane->SetTranslate(nw4r::math::VEC3(mThumbHeight, mContentHeight, 0.0f));
         pane->SetVisible(false);
     } else {
-        // Map the current scroll position onto the thumb track; the stick
-        // ratio is the fraction clamped through the lower bound.
         f32 fFrom = (f32)scrollFrom;
         f32 fTo = (f32)scrollTo;
         f32 ratio = mScrollPosY * (fFrom / fTo);
@@ -144,13 +133,10 @@ void CScrollBar::UpdateThumb(u32 scrollFrom, u32 scrollTo) {
 void CScrollBar::PlaceThumb(u16 count) {
     nw4r::lyt::Pane* pane =
         mLayout->GetRootPane()->FindPaneByName(sThumbPaneNames[mDirection], true);
-    // Place the drag thumb on the track: X is the thumb height, Y pinned so
-    // the thumb stays inside the content as the scroll ratio advances.
+    // The thumb stays inside the bar.
     pane->SetTranslate(nw4r::math::VEC3(mThumbHeight, -mScrollRatio * (f32)count + mContentHeight, 0.0f));
 }
 
-/* Entering state: advance the scroll-in animation offset by a frame step; once
-it passes the threshold, finish the animation and become visible/idle. */
 void CScrollBar::StepScrollIn() {
     float step = 1.0f;
     mAnimOffset += step;
@@ -179,14 +165,9 @@ void CScrollBar::MarkLayoutReady() {
     }
 }
 
-// Retail OnFileEvent uses the _savegpr_28/_restgpr_28 helper pair
-// (size-mode save shape); this TU compiles with -O4,s via configure.py
-// extra_cflags rather than a local #pragma.
 bool CScrollBar::OnFileEvent(CEventFile* pEventFile) {
-    // Only build the layout when the event's file handle matches our own.
     if (mFileHandle == pEventFile->mFileHandle) {
         u32 mem2 = mtl::MemManager::getHandleMEM2();
-                // Open a scratch region for layout allocation behind this event.
         mMemRegion.createRegion(mem2, 0x3000, "CScrollBar", 1);
         CLayoutRegionScope sp8 = CLayoutRegionScope(&mMemRegion);
         void* data = mFileHandle->getData();

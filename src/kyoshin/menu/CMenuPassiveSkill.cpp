@@ -10,7 +10,7 @@
 #include <revolution/GX.h>
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuPassiveSkill.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
+#include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
@@ -59,8 +59,7 @@ void CMenuPassiveSkill::Term() {
 void CMenuPassiveSkill::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
-    int state = mState;
-    switch (state) {
+    switch (mState) {
     case PASSIVE_SKILL_MENU_STATE_POLL_READY:
         pollReady();
         break;
@@ -80,8 +79,6 @@ void CMenuPassiveSkill::Move() {
 }
 
 void CMenuPassiveSkill::cbRenderBefore(CScn*) {
-    // Draw only while the game task is idle and the realtime-event busy bit
-    // (bit 21 of the shared mode word) is clear.
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;
     if (isMenuEnabled() == 0) return;
@@ -143,8 +140,7 @@ void CMenuPassiveSkill::dispatchInput() {
 
     f32 cap;
     f32 step;
-    f32 cur;
-    cur = mIdleTimer;
+    f32 cur = mIdleTimer;
     step = 1.0f;
     cap = 10.0f;
     f32 sum = cur + step;
@@ -193,11 +189,8 @@ void CMenuPassiveSkill::dispatchInput() {
     } else {
         // -- Wii chain --
         mPassiveSkill.setArrowsVisible(0);
-        u32 first = pad->mPad.mHeldButtonFlags;
-        if ((first & 0x00001000) != 0 && getPartyCount() > 1 &&
+        if ((pad->mPad.mHeldButtonFlags & 0x00001000) != 0 && getPartyCount() > 1 &&
             mPassiveSkill.isSysWinOrChoice() == 0) {
-            // Reset the idle timer (sound op 2 when it had run past the F4
-            // threshold), re-arm the state byte and handle the turbo masks.
             if (mIdleTimer > 1.0f) {
                 playUISound(2);
             }
@@ -266,9 +259,7 @@ void CMenuPassiveSkill::tryOpen() {
     }
 }
 
-// Confirm/close handler: if the passive-skill window still has a pending
-// transition, leave it alone; otherwise back out to the previous screen,
-// stopping the movie player first if one is active.
+// Closes the menu and goes back to the main menu, unless a message window is open.
 void CMenuPassiveSkill::confirm() {
     if (mPassiveSkill.isSysWinOpened() == 0) {
         CMainMenu* mainMenu = CMainMenu::getInstance();

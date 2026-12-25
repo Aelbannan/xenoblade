@@ -11,8 +11,7 @@
 
 class CFileHandle;
 
-/* Option-row highlight cursor (retail RTTI "CCur19"; table overrides
-   initLayout at +0x08 and checkDeactivate at +0x14). */
+// The cursor on a row.
 class CCur19 : public CBaseCur {
 public:
     CCur19(nw4r::lyt::ArcResourceAccessor* = nullptr);
@@ -23,9 +22,7 @@ public:
     virtual void checkDeactivate();
 };
 
-/* Settings list widget embedded in CMenuOption (retail RTTI "COption",
-   IWorkEvent base). Only the class shape is recovered; the member bodies
-   other than the ctor/dtor and the trivial getters are still retail asm. */
+// The list of settings in the option menu.
 class COption : public IWorkEvent {
 public:
     COption(u8 kind);
@@ -78,7 +75,7 @@ public:
     nw4r::lyt::AnimTransform* mAnimTransA;         // 0x20
     nw4r::lyt::AnimTransform* mAnimTransB;         // 0x24
     u8 mIsLoaded;                                  // 0x28 - layout loaded (gates tickState/draw)
-    u8 mState;                                     // 0x29 - state machine state (0..10, see tickState)
+    u8 mState;                                     // 0x29
     u8 mIsReady;                                   // 0x2A - ready flag (isWindowReady)
     u8 mLiveFlag;                                  // 0x2B
     s8 mRowTop;                                    // 0x2C

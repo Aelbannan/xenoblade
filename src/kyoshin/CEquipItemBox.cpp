@@ -228,7 +228,7 @@ void CEquipItemGrid::eibGridNext() {
     }
 }
 
-// Step this cursor index backwards; wrap to (count-1) when it goes below 0.
+// Previous page; the last before the first.
 void CEquipItemGrid::eibGridPrev() {
     idx--;
     if (idx < 0) {
@@ -236,7 +236,7 @@ void CEquipItemGrid::eibGridPrev() {
     }
 }
 
-// Return the stored item short for a valid this cell, or -1.
+// id of the item in the cell, -1 when it is empty.
 s16 CEquipItemGrid::getEIBItemId(u16 index) {
     u16 offset = idx * 0x1e + index;
     if (offset < count) {
@@ -249,7 +249,7 @@ s16 CEquipItemGrid::getEIBItemId(u16 index) {
     return -1;
 }
 
-// Return the item kind (word >> 20) for the this element, or 0.
+// Item number of the cell, 0 when it is empty.
 u16 CEquipItemGrid::getEIBItemKind(u16 index) {
     u16 offset = idx * 0x1e + index;
     if (offset < count) {
@@ -261,7 +261,7 @@ u16 CEquipItemGrid::getEIBItemKind(u16 index) {
     return 0;
 }
 
-// Look up a grid element and return the item object pointer when present.
+// The item of the cell, 0 when it is empty.
 CItemData* CEquipItemGrid::getEIBItemObj(u16 index) {
     u16 offset = idx * 0x1e + index;
     if (offset < count) {
@@ -280,7 +280,6 @@ s8 CEquipItemGrid::chkEIBEquip(u16 param) {
         CEquipItemData* item = &mItems[offset];
         CItemData* obj = CItemBlock::getKindItem(cat, item->id);
         if (obj != 0 && obj->mBits != 0) {
-            int cat = this->cat;
             switch (cat) {
             case 2:
             case 4:
@@ -310,7 +309,7 @@ s8 CEquipItemGrid::chkEIBEquip(u16 param) {
     return 0;
 }
 
-// Return the this cell's byte 3 when its item object is valid, else 0.
+// mEquipped of the cell, 0 when it is empty.
 u8 CEquipItemGrid::getEIBEquipped(u16 index) {
     u16 offset = idx * 0x1e + index;
     if (offset < count) {
@@ -323,7 +322,7 @@ u8 CEquipItemGrid::getEIBEquipped(u16 index) {
     return 0;
 }
 
-// Return the this cell's byte 4 when its item object is valid, else 0.
+// mGemSlot of the cell, 0 when it is empty.
 u8 CEquipItemGrid::getEIBGemSlot(u16 index) {
     u16 offset = idx * 0x1e + index;
     if (offset < count) {
@@ -336,7 +335,7 @@ u8 CEquipItemGrid::getEIBGemSlot(u16 index) {
     return 0;
 }
 
-// Return the this cell's byte 6 when its item object is valid, else 0.
+// mEquipable of the cell, 0 when it is empty.
 u32 CEquipItemGrid::getEIBEquipable(u16 index) {
     u16 offset = idx * 0x1e + index;
     if (offset < count) {
@@ -349,7 +348,7 @@ u32 CEquipItemGrid::getEIBEquipable(u16 index) {
     return 0;
 }
 
-// Return the this cell's byte 7 (mOverLimit) value, or 0 when out of range.
+// mOverLimit of the cell.
 u32 CEquipItemGrid::getEIBOverLimit(u32 param) {
     u16 off = idx * 30 + (int)param;
     if (off < 0x400) {
@@ -365,7 +364,7 @@ u8 CEquipItemGrid::getEIBPageRows() {
     return mPageRows[idx];
 }
 
-// Return the this cell's byte 2 when its item object is valid, else 0.
+// mOwnerPc of the cell, 0 when it is empty.
 u8 CEquipItemGrid::getEIBOwner(u16 index) {
     u16 offset = idx * 0x1e + index;
     if (offset < count) {
@@ -845,8 +844,7 @@ void CEquipItemGrid::sortEIBByNameMode(u32 mode) {
             u8 keyA = getEIBNameKey(objA);
             u8 keyB = getEIBNameKey(objB);
             if (mode != 0) {
-                u8 g = mPcId;
-                if ((keyA == g) < (keyB == g)) {
+                if ((keyA == mPcId) < (keyB == mPcId)) {
                     swapEIBCells(*a, *b);
                     swapped = 1;
                 }
@@ -863,7 +861,6 @@ void CEquipItemGrid::sortEIBByNameMode(u32 mode) {
 
 // Bubble-sort descending by the weapon's ITM_wpnlist "att_lev".
 void CEquipItemGrid::sortEIBByAttLev() {
-    BdatHeader* wpn;
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < count - 1 - i; j++) {
@@ -871,7 +868,7 @@ void CEquipItemGrid::sortEIBByAttLev() {
             CEquipItemData* b = &mItems[j + 1];
             CItemData* objA = CItemBlock::getKindItem(cat, a->id);
             CItemData* objB = CItemBlock::getKindItem(cat, b->id);
-            wpn = ::cf::CfBdat::spItmWpnListFileData;
+            BdatHeader* wpn = ::cf::CfBdat::spItmWpnListFileData;
             u8 levA = BdatGetU8Direct(wpn, "att_lev", BdatGetItemId(objA->mBits >> 20));
             wpn = ::cf::CfBdat::spItmWpnListFileData;
             u8 levB = BdatGetU8Direct(wpn, "att_lev", BdatGetItemId(objB->mBits >> 20));
@@ -886,7 +883,6 @@ void CEquipItemGrid::sortEIBByAttLev() {
 
 // Bubble-sort descending by the weapon's ITM_wpnlist "grd_rate".
 void CEquipItemGrid::sortEIBByGrdRate() {
-    BdatHeader* wpn;
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < count - 1 - i; j++) {
@@ -894,7 +890,7 @@ void CEquipItemGrid::sortEIBByGrdRate() {
             CEquipItemData* b = &mItems[j + 1];
             CItemData* objA = CItemBlock::getKindItem(cat, a->id);
             CItemData* objB = CItemBlock::getKindItem(cat, b->id);
-            wpn = ::cf::CfBdat::spItmWpnListFileData;
+            BdatHeader* wpn = ::cf::CfBdat::spItmWpnListFileData;
             u8 levA = BdatGetU8Direct(wpn, "grd_rate", BdatGetItemId(objA->mBits >> 20));
             wpn = ::cf::CfBdat::spItmWpnListFileData;
             u8 levB = BdatGetU8Direct(wpn, "grd_rate", BdatGetItemId(objB->mBits >> 20));
@@ -1020,9 +1016,8 @@ void CEquipItemGrid::sortEIBByVf90() {
 
 // Highest damage of the weapon. With flag 4 it grows with the level of character 1, up to 999.
 double CEquipItemGrid::getEIBProgress(CItemData* item) {
-    u32 word = item->mBits;
     BdatHeader* g = ::cf::CfBdat::spItmWpnListFileData;
-    u16 kind = BdatGetItemId(word >> 20);
+    u16 kind = BdatGetItemId(item->mBits >> 20);
     u16 result = BdatGetU16Direct(g, "dmg_hi", kind);
     u8 v2 = BdatGetU8Direct(g, "flag", kind);
     if (v2 & 4) {
@@ -1047,12 +1042,10 @@ u32 CEquipItemGrid::hasEIBSlotFlag(CItemData* item) {
     return 0;
 }
 
-// Name-table scan: build a 1..10 name key, look it up; the hit index is the
-// result. A miss falls back to 0xB when the kind is at most 0x4C, else 0.
+// Character that can use the item, from the columns "equip_pc1" to "equip_pc10".
 u8 CEquipItemGrid::getEIBNameKey(CItemData* item) {
-    u32 word = item->mBits;
     BdatHeader* weaponTable = ::cf::CfBdat::spItmWpnListFileData;
-    u16 kind = BdatGetItemId(word >> 20);
+    u16 kind = BdatGetItemId(item->mBits >> 20);
     for (u8 i = 1; i <= 10; i++) {
         char buf[0x28];
         sprintf(buf, "equip_pc%d", i);
@@ -1085,8 +1078,7 @@ void CEIBCur::initLayout() {
     Idle();
 }
 
-// Per-frame cursor update: play the entry animation (mpAnimTrans0) when idle,
-// advance the page-cursor state when active, then animate the layout.
+// Moves the animation of the cursor on.
 void CEIBCur::Update() {
     if (mpLayout == nullptr) return;
     switch (mVisible) {
@@ -1101,35 +1093,29 @@ void CEIBCur::Update() {
 }
 
 void CEIBCur::Draw(nw4r::lyt::DrawInfo* drawInfo) {
-    nw4r::lyt::Layout* layout = mpLayout;
-    if (layout == nullptr) return;
+    if (mpLayout == nullptr) return;
     if (mActive == 0) return;
-    drawLayout(layout, drawInfo, 0, 1);
+    drawLayout(mpLayout, drawInfo, 0, 1);
 }
 
 void CEIBCur::Reset() {
-    nw4r::lyt::Layout* layout = mpLayout;
     mActive = 0;
     mpAnimTrans0 = 0;
     mpAnimTrans1 = 0;
-    if (layout != 0) {
-        delete layout;
+    if (mpLayout != 0) {
+        delete mpLayout;
         mpLayout = 0;
     }
 }
 
 void CEIBCur::StepAnim() {
-    // Advance the layout's animation; when the animation finishes, hide the
-    // cursor and update the page state.
     if (advanceAnimTransform(mpAnimTrans1, 1.0f) != 0) {
         mVisible = 0;
         Idle();
     }
 }
 
-// Deactivate the cursor layout: unbind the second animation transform, bind
-// the entry transform with playback enabled, reset its frame to 0 and step
-// the layout animation.
+// Goes back to the loop animation.
 void CEIBCur::Idle() {
     mpLayout->UnbindAnimation(mpAnimTrans1);
     mpLayout->BindAnimation(mpAnimTrans0);
@@ -1237,9 +1223,7 @@ void CEquipItemBox::updateEIBBox() {
     }
 }
 
-// Draw the equip box: layout + sort menu first, then the page cursor (when
-// the grid spans more than one page), both system windows, and the selection
-// cursor when every window is idle.
+// Draws the box, its sort menu, cursors and windows.
 void CEquipItemBox::drawEIBBox(nw4r::lyt::DrawInfo* drawInfo) {
     if (mOpen == 0) return;
     if (mState == EIB_STATE_IDLE) return;
@@ -1286,7 +1270,7 @@ void CEquipItemBox::closeEIBBox() {
     mSysWin2.termLayout();
 }
 
-// Check the sort menu and both system windows are ready; return mReady.
+// Whether the box and all its windows are loaded.
 int CEquipItemBox::eibWindowsReady() {
     if (mSortMenu.IsReady() == 0) return 0;
     if (mSysWin1.isReady() == 0) return 0;
@@ -1298,8 +1282,7 @@ int CEquipItemBox::getEIBOpenFlag() { return mOpen; }
 
 int CEquipItemBox::isEIBIdle() { return mIdle; }
 
-// Return whether the equip box may be interacted with: a busy system window,
-// an open cursor animation, or an active name pane all block further input.
+// Whether something lies over the box: a question, the crystal slots, the description or the sort menu.
 int CEquipItemBox::eibInputBlocked() {
     if (mSysWin1.isOpened() != 0) return 1;
     if (mInSlotSelect != 0) return 1;
@@ -1318,8 +1301,7 @@ int CEquipItemBox::eibMenuBusy() {
 
 int CEquipItemBox::isEIBInSlotSelect() { return mInSlotSelect; }
 
-// Returns 1 when the first system window is active, otherwise queries the
-// sort menu window's state.
+// Whether a message window is open.
 int CEquipItemBox::eibSysWinBusy() {
     if (mSysWin1.isOpened() != 0) {
         return 1;
@@ -1327,7 +1309,7 @@ int CEquipItemBox::eibSysWinBusy() {
     return mSysWin2.isOpened();
 }
 
-// Initialise the equip item box state (idempotent via mState guard).
+// Opens the item box.
 void CEquipItemBox::openEIBBox() {
     if (mState != EIB_STATE_IDLE) return;
     mState = EIB_STATE_ENTRY;
@@ -1338,8 +1320,7 @@ void CEquipItemBox::openEIBBox() {
     playUISound(0x6d);
 }
 
-// Close the box when the entry animation (mState == 2) has finished: reset
-// the state bytes, hide the name pane and stop the sort-menu sound effects.
+// Starts to close the box, unless the sort menu is open.
 void CEquipItemBox::finishEIBEntry() {
     if (mState != EIB_STATE_ACTIVE) return;
     if (mSortMenu.IsOpen() != 0) return;
@@ -1360,7 +1341,6 @@ void CEquipItemBox::eibNavLeft() {
     if (mSysWin2.isOpened() != 0) return;
 
     if (mSysWin1.isOpened() != 0) {
-        // Syswin1 active: decrement page, wrap, rebuild cursor
         if (mSysWin1.isIdle() == 0) return;
         mSysWinChoice--;
         if (mSysWinChoice < 0) mSysWinChoice = 1;
@@ -1369,9 +1349,7 @@ void CEquipItemBox::eibNavLeft() {
         return;
     }
 
-    // Syswin1 not active: check sort menu
     if (mSortMenu.IsOpen() != 0) {
-        // Sort menu busy: close it and move cursor
         if (mSortMenu.IsIdle() == 0) return;
         mSortMenu.CursorUp();
         nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
@@ -1392,7 +1370,6 @@ void CEquipItemBox::eibNavLeft() {
             nw4r::math::VEC3 tmp = arr->GetPos((u8)(mSlotRow * 4 + mSlotCol));
             mSelectCur.setRootPaneTranslate(&tmp);
         } else {
-            // Decrement mCursorRow with wrap
             CEquipItemGrid* grid = &mGrid;
             mCursorRow--;
             if (mCursorRow < -1)
@@ -1943,7 +1920,7 @@ void CEquipItemBox::handleEIBConfirm() {
     }
 }
 
-// Advance page-2 system-window state while it is visible and active.
+// Closes the message shown over the crystal slots.
 void CEquipItemBox::stepEIBSysWin2() {
     if (mInSlotSelect != 0 && mSysWin2.isOpened() != 0
         && mSysWin2.isIdle() != 0) {
@@ -2076,9 +2053,9 @@ void CEquipItemBox::handleEIBNamePane() {
     playUISound(2);
 }
 
-// 0 when the selected item cannot be put on. mIsEquipKept says that the worn item is one that stays until the game is
-// cleared.
-int CEquipItemBox::isEIBSelectBlocked() {
+// Whether the confirm button does something: always in the sort menu, else only on an item that can be put on.
+// mIsEquipKept says that the worn item is one that stays until the game is cleared.
+int CEquipItemBox::canConfirmEIB() {
     mIsEquipKept = 0;
     if (mSortMenu.IsOpen() == 0) {
         u8 idx = (u8)(mCursorCol + mCursorRow * 5);
@@ -2115,8 +2092,7 @@ int CEquipItemBox::isEIBSelectBlocked() {
     return 1;
 }
 
-// Test the equip-grid cursor row: return 1 when the selected cell holds the
-// expected item category (kind >= 3) at the current page, else 0.
+// Whether the selected item is worn by the chosen character and is no weapon.
 int CEquipItemBox::eibRowMatches() {
     u8 idx;
     CEquipItemGrid* grid = &mGrid;
@@ -2132,15 +2108,13 @@ int CEquipItemBox::eibRowMatches() {
 }
 
 int CEquipItemBox::getEIBSelCat() {
-    s8 idx = mTabIndex;
-    return mTabCategories[idx];
+    return mTabCategories[mTabIndex];
 }
 
 // Number of the crystal slot that holds the selected crystal: the first number of the equipment plus the slot, 0 for
 // none.
 u32 CEquipItemBox::findEIBEquipSlot() {
-    cf::CtrlObjectParamEntry* items;
-    items = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId((mEquipTarget >> 8) & 0xFF));
+    cf::CtrlObjectParamEntry* items = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId((mEquipTarget >> 8) & 0xFF));
     u8 idx = (u8)((u8)mCursorRow * 5 + mCursorCol);
     s16 target = mGrid.getEIBItemId(idx);
     CEquipItemBoxSlotDef slots[6] = {
@@ -2183,9 +2157,7 @@ void CEquipItemBox::eibTryCloseRow() {
     playUISound(2);
 }
 
-// State probe used by the HUD/button layer: returns a code describing what
-// the equip box is currently showing (idle/menu/name-pane combinations plus
-// the pane visibility of the confirm label and the getByte gate).
+// Number of the button help for what is shown, 0 while a message window is open.
 int CEquipItemBox::eibHudPrompt() {
     if (mSysWin1.isOpened() != 0) return 0;
     if (mSysWin2.isOpened() != 0) return 0;
@@ -2274,7 +2246,7 @@ void CEquipItemBox::eibCloseAnim() {
     }
 }
 
-// When the first system window is active, switch page-cursor state and refresh.
+// The question is shown: goes on with its cursor.
 void CEquipItemBox::eibSysWin1Done() {
     if (mSysWin1.isIdle() != 0) {
         mState = EIB_STATE_ACTIVE;
@@ -2289,16 +2261,13 @@ void CEquipItemBox::closeEIBSortMenu() {
     mReady = 1;
 }
 
-// Per-cell texture bind: kind-3 items resolve an id-keyed icon first, then
-// the generic kind lookup; the b7 flag finally overrides with one of two
-// fixed textures selected by the current sort page.
+// Puts the picture of the item on the cell, or with b7 a fixed picture instead.
 void CEquipItemBox::bindEIBCellTexture(u16 kind, CItemData* itemPtr,
                                                    u8 i, u32 b7) {
-    char buf[0x20];
     CItemData* obj = itemPtr != 0 ? itemPtr : 0;
     void* res = 0;
     if (obj != 0 && ((obj->mBits >> 16) & 0xF) == 3) {
-        // Gem items: the attribute type picks a fixed gem texture.
+        // A crystal has the picture for the kind of its skill.
         char* name = 0;
         u16 id = obj->getImpl()->getSkillId(obj);
         switch (BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "atr_type", id)) {
@@ -2334,7 +2303,6 @@ void CEquipItemBox::bindEIBCellTexture(u16 kind, CItemData* itemPtr,
         }
     }
     if (b7 != 0) {
-        // b7 override: page 3 uses the alternate texture unconditionally.
         if (mTabCategories[mTabIndex] == 3) {
             res = mIconArcResAcc->GetResource(
                 nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg10_base21.tpl", 0);
@@ -2344,6 +2312,7 @@ void CEquipItemBox::bindEIBCellTexture(u16 kind, CItemData* itemPtr,
         }
     }
     if (res != 0) {
+        char buf[0x20];
         sprintf(buf, "pic_btnbs%02d", i + 1);
         PaneSetTexPaletteByName(mpLayout, buf, static_cast<TPLPalette*>(res));
     }
@@ -2423,11 +2392,11 @@ void CEquipItemBox::bindEIBCellIcon(u16 kind, CItemData* item, u8 i) {
 // Text on a cell: the rank of crystals and category 9, a count, or the mark for free or full crystal slots.
 void CEquipItemBox::refreshEIBCellText(s8 v,
                                                    CItemData* item, u8 i) {
-    char bufName[0x20];
-    char bufText[0x20];
     CItemData* p = (item != 0) ? item : 0;
+    char bufName[0x20];
     sprintf(bufName, "txt_num%02d", i + 1);
     u8 kind = (p != 0) ? ((p->mBits >> 16) & 0xF) : 0;
+    char bufText[0x20];
     if (kind == 3 || kind == 9) {
         CItemImpl* impl = p->getImpl();
         u32 n = impl->getRank(p);
@@ -2455,8 +2424,8 @@ void CEquipItemBox::refreshEIBCellText(s8 v,
 // Shows the mark of a cell: worn, by this member or another, or set in equipment, and darkens it when it cannot be
 // used.
 void CEquipItemBox::bindEIBCellMark(u8 mode, int num, int flag, u32 show) {
-    char buf[0x20];
     int n = num + 1;
+    char buf[0x20];
     sprintf(buf, "pic_eq%02d", n);
     void* res = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
     if (mode == 1) {
@@ -2480,8 +2449,8 @@ void CEquipItemBox::bindEIBCellMark(u8 mode, int num, int flag, u32 show) {
 void CEquipItemBox::rebuildEIBPage(int a) {
     CEquipItemGrid* grid = &mGrid;
     u8 page = mTabCategories[mTabIndex];
-    u8 b;
     u8 cat = (u8)((mEquipTarget >> 8) & 0xFF);
+    u8 b;
     if (mEquipTarget != 0) b = (u8)getPartyPcId(cat);
     else b = 0;
     u8 lo = (u8)(mEquipTarget & 0xF);
@@ -2542,8 +2511,6 @@ void CEquipItemBox::rebuildEIBPage(int a) {
 
 // Shows the page number and fills the 30 cells.
 void CEquipItemBox::refreshEIBPageDisp() {
-    char buf1[0x20];
-    char buf2[0x20];
     u8 b = getPartyPcId((mEquipTarget >> 8) & 0xFF);
     CEquipItemGrid* grid = &mGrid;
     u8 pages = grid->countEIBPages();
@@ -2552,6 +2519,7 @@ void CEquipItemBox::refreshEIBPageDisp() {
             mpLayout->GetRootPane()->FindPaneByName("nul_pg", true);
         pane->SetVisible(true);
         for (u8 i = 0; i < 10; i++) {
+            char buf1[0x20];
             sprintf(buf1, "pic_pghole%02d", i + 1);
             nw4r::lyt::Pane* p = mpLayout->GetRootPane()->FindPaneByName(buf1, true);
             p->SetVisible((u8)i < pages);
@@ -2570,6 +2538,7 @@ void CEquipItemBox::refreshEIBPageDisp() {
         pane->SetVisible(false);
     }
     for (u8 i = 0; i < 6; i++) {
+        char buf2[0x20];
         sprintf(buf2, "pic_hole%02d", i + 1);
         nw4r::lyt::Pane* p = mpLayout->GetRootPane()->FindPaneByName(buf2, true);
         if (p != 0) {
@@ -2610,13 +2579,11 @@ void CEquipItemBox::refreshEIBItemList() {
 
 // Puts the cursor on the selected answer, tab or cell.
 void CEquipItemBox::updateEIBCursorPos() {
-    char pageName[0x28];
-    char itemName[0x20];
     if (mSysWin1.isOpened() != 0) {
         mSelectCur.setRootPaneTranslate(&CSysWin::getPaneScreenPos(&mSysWin1, mSysWinChoice));
     } else {
-        s8 sel = mCursorRow;
-        if (sel == -1) {
+        if (mCursorRow == -1) {
+            char pageName[0x28];
             sprintf(pageName, "pic_cat%02d", mTabIndex + 1);
             nw4r::lyt::Pane* pane =
                 mpLayout->GetRootPane()
@@ -2627,7 +2594,8 @@ void CEquipItemBox::updateEIBCursorPos() {
             pagePos.x *= pane->GetScale().x;
             mCellCur.mpLayout->GetRootPane()->SetTranslate(pagePos);
         } else {
-            sprintf(itemName, "pic_icon%02d", mCursorCol + sel * 5 + 1);
+            char itemName[0x20];
+            sprintf(itemName, "pic_icon%02d", mCursorCol + mCursorRow * 5 + 1);
             nw4r::lyt::Pane* pane =
                 mpLayout->GetRootPane()
                     ->FindPaneByName(itemName, true);
@@ -2694,8 +2662,7 @@ void CEquipItemBox::pushEIBCatList(u8 val) {
     mTabCount = idx + 1;
 }
 
-// Step the sort-menu page selection backwards (wrapping from the first page to
-// the last) with the current page stored in mTabIndex.
+// Previous tab; the last before the first.
 void CEquipItemBox::eibSortPageNext() {
     if (mSortMenu.IsOpen() != 0) return;
     u8 v = mTabIndex + 1;
@@ -2708,8 +2675,7 @@ void CEquipItemBox::eibSortPageNext() {
     playUISound(0x70);
 }
 
-// Step the sort-menu page selection forwards (wrapping back to page 0 after the
-// last page) with the current page stored in mTabIndex.
+// Next tab; the first after the last.
 void CEquipItemBox::eibSortPagePrev() {
     if (mSortMenu.IsOpen() != 0) return;
     u8 v = mTabIndex - 1;
@@ -2726,8 +2692,8 @@ void CEquipItemBox::eibSortPagePrev() {
 void CEquipItemBox::refreshEIBSortTabs() {
     for (u8 i = 0; i < 6; i++) {
         char buf1[0x20];
-        char buf2[0x20];
         sprintf(buf1, "pic_tbbcon%02d", i + 1);
+        char buf2[0x20];
         sprintf(buf2, "pic_tbbcof%02d", i + 1);
         bool flagA = false;
         bool flagB = false;
@@ -2760,10 +2726,9 @@ void CEquipItemBox::refreshEIBSortTabs() {
 
 // Shows the picture of a tab.
 void CEquipItemBox::bindEIBPageTexture(u8 v, u8 i) {
-    char texName[0x20];
-    char paneName[0x20];
     void* tex;
     if (v != 0) {
+        char texName[0x20];
         switch (v) {
         case 2: sprintf(texName, "mf00_reg20_cat00.tpl"); break;
         case 3: sprintf(texName, "mf00_reg20_cat07.tpl"); break;
@@ -2786,6 +2751,7 @@ void CEquipItemBox::bindEIBPageTexture(u8 v, u8 i) {
         tex = mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", 0);
     }
     if (tex != 0) {
+        char paneName[0x20];
         sprintf(paneName, "pic_cat%02d", i + 1);
         PaneSetTexPaletteByName(mpLayout, paneName, static_cast<TPLPalette*>(tex));
     }
@@ -2803,8 +2769,8 @@ void CEquipItemBox::refreshEIBSortPages(int a) {
     }
     for (u32 i = 0; i < 2; i++) {
         char name1[0x20];
-        char name2[0x20];
         sprintf(name1, "pic_tbbcon%02d", buf[(u8)i] + 1);
+        char name2[0x20];
         sprintf(name2, "pic_tbbcof%02d", buf[(u8)i] + 1);
         bool flagA = false;
         s32 b = buf[(u8)i];
@@ -2920,8 +2886,6 @@ void CEquipItemBox::resetEIBPageView() {
 
 // Details of a weapon: damage, defence, levels and speed. With flag 4 the damage grows with the level.
 void CEquipItemBox::rebuildEIBEquipPage(u16 a, CItemData* b) {
-    char nb[0x20];
-    char buf[0x20];
     mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para04", true)->SetVisible(true);
@@ -2965,6 +2929,7 @@ void CEquipItemBox::rebuildEIBEquipPage(u16 a, CItemData* b) {
         if (rateB >= 0x3e7) rateB = 0x3e7;
     }
     for (u8 i = 1; i <= 10; i++) {
+        char nb[0x20];
         sprintf(nb, "equip_pc%d", i);
         if (BdatGetU8Direct(g, nb, kind2)) {
             f += getAttackInterval(i);
@@ -2973,6 +2938,7 @@ void CEquipItemBox::rebuildEIBEquipPage(u16 a, CItemData* b) {
     }
     calcDamageRate(rateA, rateB, 0, f);
     char* str = BdatTouchStringCell("MNU_item", "name", 0xb);
+    char buf[0x20];
     sprintf(buf, "%d%s%d", rateA, str, rateB);
     LayoutSetTextBoxText(mpLayout, "txt_value02", buf, 0);
     setLayoutTextBoxNumber(mpLayout, "txt_value08", name72);
@@ -3008,8 +2974,6 @@ void CEquipItemBox::rebuildEIBEquipPage(u16 a, CItemData* b) {
 
 // Details of a piece of armour: defence, evasion rate and armour type.
 void CEquipItemBox::rebuildEIBKind48Page(u16 kind, CItemData* item) {
-    u16 kind2;
-    u8 nameA, nameB, nameC;
     mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para01", true)->SetVisible(true);
     mpLayout->GetRootPane()->FindPaneByName("txt_para04", true)->SetVisible(true);
@@ -3034,10 +2998,10 @@ void CEquipItemBox::rebuildEIBKind48Page(u16 kind, CItemData* item) {
     mpLayout->GetRootPane()->FindPaneByName("txt_ethvalue03", true)->SetVisible(true);
     BdatHeader* g = ::cf::CfBdat::spItmEquipListFileData;
     BdatGetItemType(kind);
-    kind2 = BdatGetItemId(kind);
-    nameA = BdatGetU8Direct(g, "arm_phy", kind2);
-    nameB = BdatGetU8Direct(g, "arm_eth", kind2);
-    nameC = BdatGetU8Direct(g, "eva_rate", kind2);
+    u16 kind2 = BdatGetItemId(kind);
+    u8 nameA = BdatGetU8Direct(g, "arm_phy", kind2);
+    u8 nameB = BdatGetU8Direct(g, "arm_eth", kind2);
+    u8 nameC = BdatGetU8Direct(g, "eva_rate", kind2);
     setLayoutTextBoxNumber(mpLayout, "txt_value08", (u8)nameA);
     setLayoutTextBoxNumber(mpLayout, "txt_value09", (u8)nameB);
     setLayoutTextBoxNumber(mpLayout, "txt_value22", (u8)nameC);
@@ -3099,8 +3063,8 @@ void CEquipItemBox::rebuildEIBKind3Page(u16 kind, CItemData* item) {
     if (item->getSkillValue() == 0) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_value51", "", 0);
     } else {
-        char buf[0x20];
         u8 type = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "rvs_type", key);
+        char buf[0x20];
         if (type != 0) {
             if (type == 3 || type == 4) {
                 char* unit = BdatTouchStringCell("MNU_item", "name", 0x21);
@@ -3388,8 +3352,7 @@ int CEquipItemBox::useEIBSelectedItem() {
     return 1;
 }
 
-// Return the MNU_item name of the current tab's item category (mTabCategories[mTabIndex],
-// 2-13; same map as CItemBoxGrid::GetCatLabelMsg), or 0 for categories 0 and 1.
+// Name of the category of the tab, 0 for categories 0 and 1.
 char* CEquipItemBox::getEIBPageHint() {
     u32 val = 0;
     u8 v = mTabCategories[mTabIndex];

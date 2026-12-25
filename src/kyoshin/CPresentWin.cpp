@@ -130,8 +130,7 @@ void CPresentWin::term() {
     CDeviceVI::waitForDrawDone();
     mIsActive = 0;
     if (mpLayout != NULL) {
-        nw4r::lyt::Layout* p = mpLayout;
-        delete p;
+        delete mpLayout;
         mpLayout = NULL;
     }
     mAccessor = NULL;
@@ -419,7 +418,6 @@ void CPresentWin::collectParty() {
 }
 
 u8 CPresentWin::getPcId(u32 index) {
-    u8 limit = mPartyCount;
-    if (index >= limit) return 0;
+    if (index >= mPartyCount) return 0;
     return mParty[index];
 }

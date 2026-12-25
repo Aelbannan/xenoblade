@@ -55,8 +55,7 @@ bool CBattleChainMenuState::isChainReady(u8* outFlag) {
     s8 sub = sel->mIndex;
     if (sub == -1)
         return false;
-    s8 state = sel->mKind;
-    if (state == 0 && sub == 5)
+    if (sel->mKind == 0 && sub == 5)
         *outFlag = 1;
     else
         *outFlag = 0;

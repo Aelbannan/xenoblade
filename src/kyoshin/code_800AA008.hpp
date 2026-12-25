@@ -13,8 +13,6 @@ void unpackToken(u32 packed, u32* out0, u32* out1, u32* out2, u32* out3);
 int formatToken(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 ml::FixStr<64>* formatResToken(u32 packed);
 u32 getTokenPrefix(const char* str);
-// Retail symbol is unmangled (parseTokenFile), so C linkage: every caller's
-// reloc must use the plain name.
 u32 parseTokenFile(const char* path);
 
 // Parameters of a packed token (layout: unpackToken). Name-guess; inline in retail:

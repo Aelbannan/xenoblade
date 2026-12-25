@@ -44,9 +44,7 @@ void CMenuPTGauge::Init() {
     mLayoutMem.createRegion(handle, 0x1200, "CMenuPTGauge", 0);
     CLayoutRegionScope regionGuard(&mLayoutMem);
 
-    nw4r::lyt::ArcResourceAccessor* accessor;
-
-    accessor = CUICfManager::getArcResourceAccessor();
+    nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
     buildLayout(&mLayout, accessor, "mf71_battle70_party00.brlyt");
 
     accessor = CUICfManager::getArcResourceAccessor();
@@ -108,8 +106,7 @@ void CMenuPTGauge::Move() {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
         _reslist_node<cf::CfObjectActor*>* actorNode;
         u32 actorCount;
-        _reslist_node<cf::CfObjectActor*>* actorEnd;
-        actorEnd = bm->mActorList1.mStartNodePtr;
+        _reslist_node<cf::CfObjectActor*>* actorEnd = bm->mActorList1.mStartNodePtr;
         actorNode = actorEnd->mNext;
         actorCount = 0;
         while (actorNode != actorEnd) {
@@ -130,10 +127,10 @@ void CMenuPTGauge::Move() {
                 nw4r::lyt::Pane* pane =
                     mLayout->GetRootPane()->FindPaneByName("pic_gage00", true);
                 if (pane != NULL) {
-                    nw4r::lyt::Size size;
                     // Collapse the gauge pane using the zeroed gauge value.
                     f32 gaugeZero = 0.0f;
                     f32 ratio = gaugeZero / 300.0f;
+                    nw4r::lyt::Size size;
                     size.width = ratio * 128.0f;
                     size.height = pane->GetSize().height;
                     pane->SetSize(size);
@@ -159,8 +156,7 @@ void CMenuPTGauge::Move() {
             bm = cf::CBattleManager::getInstance();
             _reslist_node<cf::CfObjectActor*>* actorNode;
             u32 actorCount;
-            _reslist_node<cf::CfObjectActor*>* actorEnd;
-            actorEnd = bm->mActorList1.mStartNodePtr;
+            _reslist_node<cf::CfObjectActor*>* actorEnd = bm->mActorList1.mStartNodePtr;
             actorNode = actorEnd->mNext;
             actorCount = 0;
             while (actorNode != actorEnd) {
@@ -211,7 +207,6 @@ void CMenuPTGauge::Move() {
 }
 
 void CMenuPTGauge::cbRenderBefore(CScn*) {
-    // getInstance result discarded; feeds static isFlag01Set call schedule
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() != 0 ||
         (gmPauseFlags & 0x200000) != 0) {
@@ -248,8 +243,7 @@ CMenuPTGauge* CMenuPTGauge::getInstance() {
 }
 
 void CMenuPTGauge::tickSP() {
-    // When the gauge is active (phase 2) on the default action and the party
-    // value hits 300, switch to the special action with a 300-frame counter.
+    // A full gauge starts the special animation for 300 frames.
     CMenuPTGauge* gauge = CMenuPTGauge::sInstance;
     if (gauge->mPhase == 2) {
         if (gauge->mActionIdx < 1) {
@@ -302,14 +296,12 @@ void CMenuPTGauge::PTGaugeTickDn(s32 partyVal) {
     }
 }
 void CMenuPTGauge::PTGaugeSpecUp(s32 partyVal) {
-    // Advance the special animation one frame (result unused).
     advanceAnimTransform(mAnimSpecial, 1.0f);
 
     // Another chain is possible: the special animation goes on.
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     if (!bm->mChain.isTryExtend()) {
-        // Reset to the default action and re-bind the gauge animation for the
-        // current party gauge value: >= 300 idle, 200..299 close, < 200 open.
+        // Back to the animation for the points of the party.
         mActionIdx = 0;
         mAnimSpecial->SetFrame(0.0f);
         mLayout->Animate(0);
@@ -373,7 +365,6 @@ void CMenuPTGauge::PTGaugeEntAct(s32 partyVal) {
 }
 
 void CMenuPTGauge::PTGaugeClsAnm(s32 partyVal) {
-    // Advance the close animation one frame (result unused).
     advanceAnimTransform(mAnimClose, 1.0f);
 
     if ((float)partyVal >= 300.0f) {
@@ -400,7 +391,6 @@ void CMenuPTGauge::PTGaugeClsAnm(s32 partyVal) {
 
 // The third part is no longer full.
 void CMenuPTGauge::PTGaugeIdlAct(s32 partyVal) {
-    // Advance the idle animation one frame (result unused).
     advanceAnimTransform(mAnimIdle, 1.0f);
 
     if (partyVal < 300) {
@@ -414,5 +404,4 @@ void CMenuPTGauge::PTGaugeIdlAct(s32 partyVal) {
     }
 }
 
-// Live instance
 CMenuPTGauge* CMenuPTGauge::sInstance;

@@ -1,6 +1,5 @@
 #pragma once
 
-// Defined in CMainMenu.cpp with C++ linkage (retail symbol getInstance__9CMainMenuFv).
 class CMainMenu;
 
 #include <types.h>
@@ -29,8 +28,7 @@ class CSubCur;
 class CEventFile;
 class CFileHandle;
 
-// The main cursor: a CBaseCur with its own layout and a "Param" pane that
-// follows the cursor position.
+// The main cursor; its pane "Param" follows the position.
 class CMainCur : public CBaseCur {
 public:
     CMainCur(nw4r::lyt::ArcResourceAccessor* arcResAcc = nullptr) : CBaseCur(arcResAcc) {}
@@ -86,8 +84,8 @@ public:
         MAIN_MENU_STATE_OPEN_SUB_SCREEN = 8
     };
 
-    // name-guess: retail has only inlined copies of these; the string and
-    // constant pool order shows bodies before moveMain and before handleInput.
+    // name-guess: only inlined copies are left; the order of the strings and constants puts the bodies before moveMain
+    // and before handleInput.
     void updateText(int id);
     void updateMainText();
     void updateMainCursor();

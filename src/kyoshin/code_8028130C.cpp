@@ -1,6 +1,5 @@
-// Scenario log checks of battles, chains and hits: they raise the scenario
-// counters and queue a scenario event at the thresholds. The checks of code_80283188.cpp are
-// another file: there the two counter helpers are called, here they are inlined.
+// Counters for the awards of battles, chains and hits. The checks of code_80283188.cpp are another file: there the
+// two counter helpers are called, here they are inlined.
 
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/cf/CtrlObjectParam.hpp"
@@ -34,17 +33,13 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
+u8 sSysWinLogBattleActive;       // name-guess
+u8 sSysWinLogSequenceShown;      // name-guess
+u8 sSysWinLogSequenceGate;       // name-guess
+u32 sSysWinLogProgressCounter;   // name-guess
+u8 sSysWinLogDeviceLatches[8];   // name-guess
 
-// name-guess: us/eu/jp symbol maps carry no recovered names for these five
-// retail .sbss objects; the names describe their observed scenario-log roles.
-u8 sSysWinLogBattleActive;       // name-guess: no map name; battle-list presence flag (0x80664910)
-u8 sSysWinLogSequenceShown;      // name-guess: no map name; one-shot shown flag (0x80664911)
-u8 sSysWinLogSequenceGate;       // name-guess: no map name; sequence gate flag (0x80664912)
-u32 sSysWinLogProgressCounter;   // name-guess: no map name; sequence progress counter (0x80664914)
-u8 sSysWinLogDeviceLatches[8];   // name-guess: no map name; device latch bytes (0x80664918)
-
-// Adds amount to the scenario counter id, up to 0xFFFF, unless the scene is
-// frozen by a subwindow. Returns the counter.
+// Adds to the counter `id`, up to 0xFFFF, unless a window has stopped the scene. Returns the counter.
 u32 addAwardProgress(u32 id, u32 amount) {
     u32 n = cf::CfGameManager::getAwardCount(id);
     if (gNandTeardownFlag != 0) {
@@ -105,7 +100,6 @@ void resetAwardState() {
     sSysWinLogProgressCounter = 0;
 }
 
-
 void pollAwardBattleStart() {
     s32 partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
     if (partyCount > 0) {
@@ -115,7 +109,6 @@ void pollAwardBattleStart() {
         sSysWinLogBattleActive = 1;
     }
 }
-
 
 // Whether all actors of the list can act: none is locked in battle or has arts
 // state 0x1d. name-guess
@@ -146,20 +139,11 @@ void checkAwardOpenGate() {
     }
 }
 
-
-// advanceAwardOwnerLadder
-// Advance scenario-log counters based on the owner's sub-state. Guards against
-// two condition shapes (base==1 with sub value 7, base==5 with sub value in
-// [7,14]) that force an early return, bumps/closes the 0x3d/0x3e counters,
-// then, when the embedded player matches, runs a 1..7 ladder (0x3F..0x45) and
-// marks the shown flag.
+// Counts for the awards from 0x3D on. Action 7 of character 1 and the actions 7 to 14 of character 5 do not count.
 void advanceAwardOwnerLadder(cf::CfObjectActor* owner) {
     if ((owner->mKindFlags & cf::CfObject::KIND_PC) == 0) {
         return;
     }
-    // Guard 1: base==1 with the sub-state value exactly 7 forces an early
-    // return. The test is computed into a result (retail's cntlzw boolean),
-    // with the else-branches written first so MWCC keeps retail's layout.
     {
         u16 h = owner->mDataIndex;
         int base = (h == 0x8) ? 3 : h;
@@ -221,8 +205,6 @@ void advanceAwardOwnerLadder(cf::CfObjectActor* owner) {
     if (v >= 0x2710) {
         raiseAward(0x3e);
     }
-    // Player check: continue with the ladder only for the first player slot or
-    // when force-flagged.
     if (owner == cf::CfGameManager::getPlayer(0) ||
         (owner->trailer.entry.flags & 0x1000)) {
         u16 h3 = owner->mDataIndex;
@@ -266,12 +248,7 @@ void advanceAwardOwnerLadder(cf::CfObjectActor* owner) {
     }
 }
 
-
-// pollAwardSequence
-// Scenario-log sequence progress. Guarded by the owner flag word bit 1. Emits
-// one-shot sequence-close calls at several time/event gates, bumps and closes
-// the 0x26/0x38 counters, then marks the global flags and increments the
-// open-window counter.
+// Awards for the damage of a hit, and counts for the awards from 0x26 and 0x38 on.
 void pollAwardSequence(cf::CfObjectActor* owner, s32 value, cf::CActorMove* arg) {
     if (owner->mKindFlags & cf::CfObject::KIND_PC) {
         if (value >= 0xBB8) {
@@ -302,8 +279,6 @@ void pollAwardSequence(cf::CfObjectActor* owner, s32 value, cf::CActorMove* arg)
             }
         }
 
-        // Player check: enter the 0x38 ladder when the embedded player matches
-        // the first player slot, or the forced-player flag is set.
         if (owner == cf::CfGameManager::getPlayer(0) ||
             (owner->trailer.entry.flags & 0x1000)) {
             if (arg->mFlags[1].flags & 0x2) {
@@ -320,8 +295,6 @@ void pollAwardSequence(cf::CfObjectActor* owner, s32 value, cf::CActorMove* arg)
             }
         }
 
-        // Second player check: advance owner to the embedded player marker in
-        // place (retail's addi writes r29), then gate the shown flag.
         if (owner == cf::CfGameManager::getPlayer(0)) {
             if (value > 0) {
                 sSysWinLogSequenceShown = 1;
@@ -331,11 +304,7 @@ void pollAwardSequence(cf::CfObjectActor* owner, s32 value, cf::CActorMove* arg)
     }
 }
 
-
-// driveAwardPair
-// When both the owner (bit 2) and the peer window (bit 1) gates are set,
-// resolve both device objects via their vtable-0x28c virtual and drive the
-// scenario-log counters for the pair.
+// Counts an enemy beaten by a party member.
 void driveAwardCounters(cf::CActorParam* device, cf::CActorParam* other);
 
 void driveAwardPair(cf::CfObjectActor* first, cf::CfObjectActor* second) {
@@ -345,16 +314,7 @@ void driveAwardPair(cf::CfObjectActor* first, cf::CfObjectActor* second) {
     }
 }
 
-
-// driveAwardCounters
-// Drive the scenario-log counters for a given device/window pair: bump 0x4
-// with its 50/200/1000/5000 gate ladder, then, unless the game mode is 0x16,
-// run state-dependent ladders: window state 1/2 bumps 0xd (and sets a guard
-// that suppresses the remaining flag-driven ladders), the clear-flag case
-// bumps 0x10, the 0x100-flag case bumps 0x13, fixed window states 6/7/9 bump
-// 0x16/0x18/0x1a, and the 0x8000-flag case bumps 0x1c. Finally, when other's
-// embedded player matches the first slot, compare progress values (vtable
-// 0x224) and close 0x5d/0x5e once other trails device by 5 / 10.
+// Counts a beaten enemy for the awards from 0x04 on, by its family.
 void driveAwardCounters(cf::CActorParam* device, cf::CActorParam* other) {
     u32 dev = device->getFamily();
     u32 guard = 0;
@@ -388,8 +348,6 @@ void driveAwardCounters(cf::CActorParam* device, cf::CActorParam* other) {
             guard = 1;
         }
         if (guard == 0) {
-            // Bool-materialized gate (retail emits li r3,0 / two bit tests /
-            // li r3,1 / cmpi): enter the ladder only when neither flag is set.
             u32 flags = device->mActorFlags;
             int ok = 0;
             if ((flags & 0x100) == 0) {
@@ -478,10 +436,7 @@ void driveAwardCounters(cf::CActorParam* device, cf::CActorParam* other) {
     }
 }
 
-// latchAwardOneShot
-// Device-side one-shot latch: when the device's owner has scenario flag bit 2
-// live, store the device's usable result (vtable 0x2bc) into the one-shot
-// byte sSysWinLogDeviceLatches[0].
+// Remembers whether the enemy was dead before the hit.
 void latchAwardOneShot(cf::CActorParam* device) {
     int flag = 0;
     if (device->getOwner() != 0 &&
@@ -493,12 +448,7 @@ void latchAwardOneShot(cf::CActorParam* device) {
     }
 }
 
-
-// gateAwardDevice
-// Device-side scenario-log gate: when the device's owner is set and its flag
-// word bit 1 is live, and the one-shot byte is still clear, ask the device
-// (vtable 0x2bc) whether it is usable; if so, drive the pair's counters via
-// driveAwardCounters and latch the one-shot byte.
+// Counts the enemy when it has died since latchAwardOneShot.
 void gateAwardDevice(cf::CActorParam* device) {
     bool flag = false;
     if (device->getOwner() != 0 &&
@@ -513,21 +463,7 @@ void gateAwardDevice(cf::CActorParam* device) {
     sSysWinLogDeviceLatches[0] = 1;
 }
 
-
-// scanAwardDeviceOwners
-// Device-side scenario-log gate (variant of gateAwardDevice): when the device's
-// owner is set with flag bit 2 live and the one-shot byte is clear, ask the
-// device (vtable 0x2bc) whether it is usable; if so, scan the actor list for
-// the first owner that passes a state gate (sub-state 1: flag bits 14/15;
-// sub-state 4: the character category is 1) and drive the pair's counters
-// with that owner, then latch the one-shot byte.
-// NOTE: all three guards are one || chain so MWCC keeps retail's layout:
-// the flag recheck survives mid-chain, and the final usable test renders as
-// the branch-over-branch (bne body; b epilogue).
-// Saved-register order: declaring found/owner before the loop node births the
-// owner web after the walk node, so MWCC colors node=r29 / owner+found=r30
-// exactly like retail (node declared first gives node=r30 / owner=r29).
-// BYTE-MATCH 100% via hexdiff.
+// Like gateAwardDevice, and looks for the party member it counts for.
 
 // The first actor of the list that is character 1 with bit 0x4000 or 0x8000 set or
 // character 4 on row 1. Null when there is none. name-guess
@@ -565,10 +501,7 @@ void scanAwardDeviceOwners(cf::CActorParam* device) {
     sSysWinLogDeviceLatches[0] = 1;
 }
 
-// gateAwardOwner
-// When the owner's scenario gate (flag bit 2) is set and the owner is a
-// member of the battle manager's list, resolve the owner's device object via
-// its vtable and drive the scenario-log counters for that device.
+// Counts an enemy of the battle.
 void gateAwardOwner(cf::CfObjectActor* owner) {
     if ((owner->mKindFlags & cf::CfObject::KIND_ENE) != 0) {
         if (cf::CBattleManager::getInstance()->listHasValue(owner) != 0) {
@@ -604,11 +537,6 @@ void tickAwardCounter2C(s32 value) {
     }
 }
 
-
-// tickAwardCounter23
-// Bump/close the scenario-log sequence counters at three gates (10 / 100 /
-// 500). Retails only clamps once per open window and only closes each gate
-// when the scene is not booting and no subwindow is freezing the game.
 void tickAwardCounter23() {
     u32 n = addAwardProgress(0x23, 1);
     if (n >= 0xA) {
@@ -621,7 +549,6 @@ void tickAwardCounter23() {
         raiseAward(0x25);
     }
 }
-
 
 void tickAwardCounter29() {
     u32 n = addAwardProgress(0x29, 1);
@@ -636,10 +563,6 @@ void tickAwardCounter29() {
     }
 }
 
-
-// Bump sequence counter 0x5A once while the scene is active, then fire
-// one-shot closes at the 1 / 300 / 2000 thresholds. All three gates read the
-// post-bump value (retail keeps it live in r31 across every gate).
 void tickAwardCounter5A() {
     u32 n = addAwardProgress(0x5A, 1);
     if (n >= 0x1) {

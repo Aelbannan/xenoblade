@@ -7,7 +7,6 @@
 #include "monolib/util.hpp"
 #include "monolib/work/CEventFile.hpp"
 
-// Construct the embedded memory region, then zero the fields (mVisible=1).
 CFade::CFade() : mMemRegion() {
     mFileHandle = nullptr;
     mArcResAcc = nullptr;
@@ -19,7 +18,6 @@ CFade::CFade() : mMemRegion() {
     mVisible = 1;
 }
 
-// destructor (member region + conditional delete are compiler-emitted).
 CFade::~CFade() {}
 
 // start an async read of the fade layout arc.
@@ -29,15 +27,11 @@ void CFade::StartLoad() {
     CDeviceFile::setHandleOptimalAlloc(mFileHandle);
 }
 
-// per-frame update. Drive the fade-in/out animations, then refresh
-// the layout's animation once loaded and not idle. The s32 copy of the byte
-// state makes MWCC emit signed cmpi (retail), and the sparse switch gives the
-// beq/fallthrough dispatch shape (if/else-if would invert the branches).
+// Steps the fade.
 void CFade::Update() {
     if (mIsLoaded == 0) return;
-    s32 state = mFadeState;
-    if (state == 0) return;
-    switch (state) {
+    if (mFadeState == 0) return;
+    switch (mFadeState) {
     case 1:
         StepFadeIn();
         break;
@@ -58,10 +52,9 @@ void CFade::Draw(nw4r::lyt::DrawInfo* drawInfo) {
 // unload, freeing the file handle, layout and arc resources.
 void CFade::Unload() {
     closeFileHandle(&mFileHandle);
-    nw4r::lyt::Layout* layout = mLayout;
     mIsLoaded = 0;
-    if (layout != nullptr) {
-        delete layout;
+    if (mLayout != nullptr) {
+        delete mLayout;
         mLayout = nullptr;
     }
     releaseArcResourceAccessor(mArcResAcc);
@@ -88,8 +81,6 @@ void CFade::FadeOut() {
         mVisible = 0;
     }
 }
-// once the fade-in animation reaches the target frame, mark faded-in.
-// once the fade-out animation rewinds, return to idle.
 void CFade::StepFadeIn() {
     if (advanceAnimTransform(mAnimTrans, 1.0f) == 0) return;
     mFadeState = 2;
@@ -103,7 +94,6 @@ void CFade::StepFadeOut() {
     }
 }
 
-// Retail marks the fade overlay loaded/ready once the layout is attached.
 void CFade::MarkLoaded() {
     if (mLayout != nullptr) {
         mReady = 1;
@@ -114,8 +104,6 @@ void CFade::MarkLoaded() {
 // Builds the fade layout and its animation once the archive has been read.
 bool CFade::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
-        // Reserve a scratch region inside the memory handle for the layout build,
-        // then RAII-register it with CLibLayout (frees on scope exit).
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x400, "CFade", 0);
         CLayoutRegionScope sp8(&mMemRegion);
 

@@ -5,13 +5,13 @@
 #include <types.h>
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/CEquipItemBox.hpp"
-#include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue
+#include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CBaseCur.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
-#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"  // cf::CtrlObjectParamEntry (owner)
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 
 namespace nw4r {
@@ -25,12 +25,7 @@ namespace math {
 }
 }
 
-/* CEquipChange - equip-change page of the party-state window (embedded in
-   CPartyStateWin at +0x4150, retail size 0x2A58). Retail vtable
-   lbl_eu_80535688: RTTI "CEquipChange", ~CEquipChange, IWorkEvent slots,
-   OnFileEvent at +0x10; base list names IWorkEvent. Member order and types
-   from the dtor's member-destructor calls (+0x2B0, +0xA4, +0x80, +0x68,
-   +0x50, +0x14, +0x04). */
+// The page for changing equipment, a part of CPartyStateWin.
 class CEquipChange : public IWorkEvent {
 public:
     CEquipChange();
@@ -138,7 +133,6 @@ extern CColorS10 sEquipCursorColorB0;
 extern CColorS10 sEquipCursorColorA1;
 extern CColorS10 sEquipCursorColorB1;
 
-// Global equip-page flag (sdata), cleared by CEquipChange::CleanupFiles.
 extern nw4r::lyt::ArcResourceAccessor* sEquipChangeAccessor;
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"

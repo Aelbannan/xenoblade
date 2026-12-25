@@ -2,14 +2,13 @@
 // one buffer: best fit from the front, last fit from the back, neighbour merging on free.
 
 #include "kyoshin/code_800A34C8.hpp"
-#include "kyoshin/code_800AA008.hpp"  // formatToken
+#include "kyoshin/code_800AA008.hpp"
 #include "monolib/util/FixStr.hpp"
 
 #include <stdio.h>
 #include <string.h>
 
 namespace cf {
-
 HeapBlockList::HeapBlockList() {
     head = 0;
     rowCount = 0;
@@ -135,8 +134,7 @@ void HeapBlockList::free(void* target) {
     // Merge the following free block into this one.
     HeapBlock* nxt = node->next;
     if (nxt != 0 && (u32)nxt->tag == HeapBlock::BLOCK_FREE) {
-        u32 other = nxt->rowCount;
-        node->rowCount += other + 1;
+        node->rowCount += nxt->rowCount + 1;
         HeapBlock* nn = nxt->next;
         node->next = nn;
         if (nn != 0) {
@@ -146,8 +144,7 @@ void HeapBlockList::free(void* target) {
     // Merge this block into the preceding free one.
     HeapBlock* prv = node->prev;
     if (prv != 0 && (u32)prv->tag == HeapBlock::BLOCK_FREE) {
-        u32 pother = node->rowCount;
-        prv->rowCount += pother + 1;
+        prv->rowCount += node->rowCount + 1;
         HeapBlock* pn = node->next;
         prv->next = pn;
         if (pn != 0) {
@@ -160,8 +157,7 @@ u32 HeapBlockList::getMaxFreeSize() {
     u32 max = 0;
     HeapBlock* e = head;
     while (e != 0) {
-        int type = e->tag;
-        switch (type) {
+        switch (e->tag) {
         case HeapBlock::BLOCK_FREE: {
             u32 count = e->rowCount << 5;
             if (count > max) max = count;
@@ -205,7 +201,7 @@ int HeapBlockList::setInfo(void* target, u32 index, u32 value) {
     return 0;
 }
 
-// Debug listing of the blocks. The print calls are gone from retail, the formatting is left.
+// Prints the blocks. The print calls are gone, the formatting is left.
 void HeapBlockList::printInfo() {
     HeapBlock* e = head;
     while (e != 0) {

@@ -1,9 +1,4 @@
-// CSystemWindow - system window processes (CSystemWindow + CSysWinSelect).
-//
-// Retail TU: CSystemWindow's code, then CSysWinSelect's, then the compiler's
-// @108@/@112@ adjustor thunks for both classes in that order; the vtables,
-// RTTI records and type-name strings are emitted in reverse (CSysWinSelect
-// first) in .data/.rodata/.sdata.
+// CSystemWindow and CSysWinSelect are one file: their thunks stand together behind the code of both.
 
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/CSysWin.hpp"
@@ -20,10 +15,7 @@
 #include <string.h>
 #include "kyoshin/CUICfManager.hpp"
 
-// Retail .sbss singleton slot owned by this TU (split 0x80663FD8-0x80663FDC).
-// Tentative definition -> .sbss, zero-initialized like retail.
-// name-guess: CSystemWindow::getInstance() returns this CSystemWindow singleton; no
-// real name exists at 0x80663FD8 in us/eu/jp symbols.txt.
+// name-guess
 CSystemWindow* spSystemWindow;
 
 CSystemWindow::CSystemWindow(CScn* scene, u32 opt, const char* str1, const char* str2)
@@ -38,24 +30,17 @@ CSystemWindow::CSystemWindow(CScn* scene, u32 opt, const char* str1, const char*
         mStr2[0] = 0;
 }
 
-// Complete-object destructor: the compiler destroys the embedded CSysWin and
-// the CProcess base (through the inlined CTTask<IUIWindow>/IUIWindow dtors),
-// then the conditional operator delete.
 CSystemWindow::~CSystemWindow() {}
 
 void CSystemWindow::Init() {
-    u32 w = gmGameFlags;
-    mFlag2B6 = (w >> 30) & 1;
+    mFlag2B6 = (gmGameFlags >> 30) & 1;
     if (mFlag2B6 == 0)
         cf::CfGameManager::setPresentationFlag(true);
 
-    IScnRender* render = this;
-    mScene->addRenderCB(render, 0xd, 0);
+    mScene->addRenderCB(this, 0xd, 0);
 
-    // Rebuild the embedded CSysWin from a fresh temporary.
     mSysWin = CSysWin(mSysWinKind);
 
-    // Dispatch the layout-build virtual at vtable+0x88 on the rebuilt CSysWin.
     mSysWin.loadSystemArc();
 }
 
@@ -65,17 +50,13 @@ void CSystemWindow::Term() {
 
     spSystemWindow = 0;
 
-    IScnRender* render = this;
-    mScene->removeRenderCB(render);
+    mScene->removeRenderCB(this);
 
     if (mFlag2B6 == 0)
         cf::CfGameManager::setPresentationFlag(false);
 }
 
 void CSystemWindow::Move() {
-    // Bail out if the task is busy or the global render flag is set.
-    // (single OR so MWCC emits short-circuit branches: A -> bne exit,
-    //  B -> beq continue / b exit)
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
     if (isMenuEnabled() == 0) return;
@@ -124,7 +105,6 @@ void CSystemWindow::Move() {
     mSysWin.dispatchPhase();
 }
 
-
 void CSystemWindow::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -137,8 +117,7 @@ void CSystemWindow::cbRenderBefore(CScn*) {
     mSysWin.drawLayout(&drawInfo);
 }
 
-// Creates the singleton CSystemWindow on the work heap and registers it as a
-// CProcess under `parent`. Returns 0 if the singleton already exists.
+// Returns 0 when the window is already open.
 CSystemWindow* CSystemWindow::create(CProcess* parent, CScn* scene, u32 opt, const char* str1,
                                      const char* str2) {
     if (spSystemWindow != 0) return 0;
@@ -151,20 +130,13 @@ CSystemWindow* CSystemWindow::create(CProcess* parent, CScn* scene, u32 opt, con
     return spSystemWindow;
 }
 
-/* Returns the singleton CSystemWindow instance (.sbss slot at 0x80663FD8). */
 CSystemWindow* CSystemWindow::getInstance() {
     return spSystemWindow;
 }
 
-// __vt__13CSysWinSelect, its RTTI base list/record and the "CSysWinSelect"
-// type-name string are compiler-emitted.
-// name-guess: CSysWinSelect::create() returns this CSysWinSelect singleton; no
-// real name exists at 0x80663FDC in us/eu/jp symbols.txt.
+// name-guess
 CSysWinSelect* spSysWinSelect = nullptr;
 
-// CSysWinSelect::CSysWinSelect (us-8012565c)
-// CProcess ctor, inlined CTTask<IUIWindow>/IUIWindow state + vptrs, the embedded
-// CSysWin / CCur18, the three scalar fields, then the three optional strings.
 CSysWinSelect::CSysWinSelect(CScn* scene, const char* a3, const char* a4, const char* a5)
     : mScene(scene), mSysWin(0), mCur18(NULL), mState(SYS_WIN_SELECT_STATE_WAIT_READY), mCursorSel(1), field_24E(0) {
     if (a3 != 0) {
@@ -184,15 +156,10 @@ CSysWinSelect::CSysWinSelect(CScn* scene, const char* a3, const char* a4, const 
     }
 }
 
-// CSysWinSelect::~CSysWinSelect (us-80282058-style D1/D0 dtor): the compiler
-// destroys mCur18@0xB4 and the embedded CSysWin@0x78, then the CProcess base
-// (through the inlined CTTask<IUIWindow>/IUIWindow dtors) and the conditional
-// operator delete.
 CSysWinSelect::~CSysWinSelect() {}
 
 void CSysWinSelect::Init() {
-    IScnRender* render = this;
-    mScene->addRenderCB(render, 0xd, 0);
+    mScene->addRenderCB(this, 0xd, 0);
     mSysWin.loadSystemArc();
 
     // Rebuild the cursor against the UI archive, then build its layout.
@@ -203,8 +170,7 @@ void CSysWinSelect::Init() {
 void CSysWinSelect::Term() {
     CDeviceVI::waitForDrawDone();
 
-    IScnRender* render = this;
-    mScene->removeRenderCB(render);
+    mScene->removeRenderCB(this);
 
     mSysWin.termLayout();
     mCur18.cleanup();
@@ -219,8 +185,7 @@ void CSysWinSelect::Move() {
 
     switch (mState) {
     case SYS_WIN_SELECT_STATE_WAIT_READY:
-        // Window just became ready: fill in the question and both choices,
-        // then start the open animation.
+        // The window is loaded: shows the question and both answers.
         if (mSysWin.isReady()) {
             mState = SYS_WIN_SELECT_STATE_WAIT_ACTIVE;
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
@@ -268,10 +233,7 @@ void CSysWinSelect::cbRenderBefore(CScn*) {
     mCur18.DrawLayout(&drawInfo);
 }
 
-// CSysWinSelect::create (us-80125b4c)
-// Allocate the CSysWinSelect singleton (0x250 bytes) from work memory, run its
-// constructor, store it in the .sbss global, and register it as a CProcess
-// child of `parent`. Returns 0 when the singleton already exists.
+// Returns 0 when the window is already open.
 CSysWinSelect* CSysWinSelect::create(CProcess* parent, CScn* scene, const char* str1,
                                   const char* str2, const char* str3) {
     if (spSysWinSelect != 0)
@@ -284,13 +246,6 @@ CSysWinSelect* CSysWinSelect::create(CProcess* parent, CScn* scene, const char* 
     return spSysWinSelect;
 }
 
-// handleInput (us-80125bd8)
-// The state==2 input handling for the select dialog. Reads the current cf pad
-// data; the confirm button flag is read from a different bit in co-op vs
-// single-player, and the D-pad up/down bits select the cursor row (wrapping).
-// The pad fields are read inside each mode branch - retail emits the loads in
-// both arms, so keep them out of shared locals or MWCC hoists them above the
-// branch and the function grows an extra saved register.
 void CSysWinSelect::handleInput() {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int confirm, up, down;

@@ -7,12 +7,9 @@ class CfObjectActor;
 }
 class CScnItemCamera;
 
-// Sub-object embedded at CErrMesEntry +0x09, managed by the
-// ErrWin_ClearSubIfActive / ErrWin_UpdateSub_515C /
-// ErrWin_ClearAllLists_58A4 family. Its first byte is an active flag;
-// the rest of the layout is opaque to this TU.
+// Hides the bodies that stand between the camera and the target.
 struct CErrMesSub {
-    u8 isActive;  // +0x00 - active flag (cleared by clearAllLists)
+    u8 isActive;  // +0x00 some bodies are marked
     void update(int flag);
     void clearAllLists();
     void clearSubIfActive();
@@ -24,7 +21,7 @@ struct CErrMesEntry {
     /* 0x00 */ u32 mOwnerId; // name-guess
     /* 0x04 */ s32 mState; // the regEntrySN that ran last; 0 none
     /* 0x08 */ u8 mIsPc; // the owner is a playable character. name-guess
-    /* 0x09 */ CErrMesSub sub;  // embedded sub-object
+    /* 0x09 */ CErrMesSub sub;
 
     void clear();
     void refreshSub();

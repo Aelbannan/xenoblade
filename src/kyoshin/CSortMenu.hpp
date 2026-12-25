@@ -10,19 +10,7 @@
 class CFileHandle;
 class CEventFile;
 
-// Mirror of nw4r::lyt::Pane's size fields (mSize @ +0x4C: width, height).
-// nw4r hides these members (protected); used for raw field access in matching.
-struct PaneSizeRegion {
-    f32 width;   // +0x4C
-    f32 height;  // +0x50
-};
-
-/* Pop-up sort-order list (up to 32 entries, 5 visible rows) with its own
-layout archive and scroll bar. Receives the archive through
-IWorkEvent::OnFileEvent (retail __RTTI__9CSortMenu, IWorkEvent base list).
-
-mState: 0 closed, 1 opening, 2 open-info anim, 3 open/idle, 4 closing-info,
-5 closing. */
+// The small menu with the sort orders: up to 32 entries, five of them visible.
 class CSortMenu : public IWorkEvent {
 public:
     CLayoutRegion mMemRegion;               // +0x04

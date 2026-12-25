@@ -1,13 +1,9 @@
 #include "kyoshin/code_801862C0.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 
-// Returned singleton object backing CArtsSelectContainer::getInstance's accessor.
-// Sized to land in normal .bss (not SDA) so its address materializes as lis+addi.
 CArtsSelectContainer sArtsContainerStorage;
 s8 sArtsContainerInitFlag;
 
-/* One-time init guard: set the SDA flag on first call, then hand out the
-   singleton object's address. Sign-extension in retail matches a signed byte. */
 CArtsSelectContainer* CArtsSelectContainer::getInstance() {
     if (sArtsContainerInitFlag == 0) {
         sArtsContainerInitFlag = 1;
@@ -15,14 +11,10 @@ CArtsSelectContainer* CArtsSelectContainer::getInstance() {
     return &sArtsContainerStorage;
 }
 
-/* Clears the whole arts-select container: all 16 hash buckets (46 slots of
-   (id, ptr) each) and the fast-path cache pair at 0x1700/0x1704. */
 void CArtsSelectContainer::clear() {
     CArtsSelectBucket* bucket = buckets;
-    int i;
-    int j;
-    for (i = 0; i < 16; i++, bucket++) {
-        for (j = 0; j < 46; j++) {
+    for (int i = 0; i < 16; i++, bucket++) {
+        for (int j = 0; j < 46; j++) {
             bucket->slots[j].mObjectId = 0;
             bucket->slots[j].mObject = NULL;
         }
@@ -32,7 +24,7 @@ void CArtsSelectContainer::clear() {
     // Clears in place; there is no result to hand back.
 }
 
-// Insert (id, obj) into the first free slot of bucket id % 16. The id is hashed as a signed number.
+// The original takes the id as a signed number here.
 u32 CArtsSelectContainer::insert(cf::CfObject* obj) {
     u32 id = obj->getObjectId();
     for (int i = 0; i < 46; i++) {
@@ -53,7 +45,6 @@ u32 CArtsSelectContainer::cacheEntry(cf::CfObject* obj) {
     return id;
 }
 
-// Remove the entry registered for obj (its id at +0x74) from bucket id % 16.
 void CArtsSelectContainer::remove(cf::CfObject* obj) {
     s32 id = obj->getObjectId();
     for (int i = 0; i < 46; i++) {
@@ -66,9 +57,7 @@ void CArtsSelectContainer::remove(cf::CfObject* obj) {
     }
 }
 
-// Widget id lookup. Fast path: the last-hit id returns
-// its cached object; otherwise search bucket (id % 16); a miss falls back to
-// findObjectById(id).
+// The object found last is remembered. An object that is not registered is looked for with findObjectById.
 cf::CfObject* CArtsSelectContainer::lookup(int slot) {
     if (mCachedId == slot) {
         return mCachedObject;

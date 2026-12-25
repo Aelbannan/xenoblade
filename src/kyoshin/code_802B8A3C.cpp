@@ -1,5 +1,3 @@
-// code_802B8A3C: cf::CVS_THREAD_ORDER (order/command voice thread). The vtable, RTTI and state PMF constants are
-// emitted by the compiler.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_ORDER.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
@@ -11,10 +9,6 @@
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
 namespace cf {
-
-// Factory for CVS_THREAD_ORDER: reserves the priority slot (0x78, mode 0),
-// placement-constructs the 0x24-byte thread in the voice arena with its
-// voice-table slot, then installs the first state handler.
 CVS_THREAD_ORDER* CVS_THREAD_ORDER::create(int slot) {
     if (CCharVoiceMan::dispatchById(0x78, 0) == NULL) {
         return NULL;
@@ -32,14 +26,11 @@ CVS_THREAD_ORDER* CVS_THREAD_ORDER::create(int slot) {
 
 } // namespace cf
 
-// name-guess: values read from retail 0x8053B7F4 (0x9C5, 0x9C6, -1).
+// name-guess
 s32 OrderThreadVoiceIds[3] = { 0x9C5, 0x9C6, -1 };
 
 namespace cf {
-
-// (Re)initialise the thread and start playback. If a battle is active, or
-// the player's voice is idle and the per-slot voice id allows it, plays the
-// configured voice for this thread's slot.
+// The player character speaks first, unless a chain attack runs.
 void CVS_THREAD_ORDER::startOrderThreadPlayback() {
     mState = static_cast<State>(
         &CVS_THREAD_ORDER::dispatchOrderThreadPlayback);
@@ -58,30 +49,18 @@ void CVS_THREAD_ORDER::startOrderThreadPlayback() {
         return;
     }
 
-    // Look up the voice id for this thread's slot; play only if positive.
     s32 tableVal = OrderThreadVoiceIds[mSlot];
     if (tableVal <= 0) {
         return;
     }
 
-    cf::CfObjectMove* biased = player;
-    if (tryRequestVoice(biased, tableVal) == 0) {
+    if (tryRequestVoice(player, tableVal) == 0) {
         PlayThreadVoice();
     }
 }
 
-// Playback dispatcher. If the voice is already active or a battle is in
-// progress, completes early; otherwise copies the init triple, enumerates the
-// player's battle-voice list and plays a random voice (mtRand(2)+0x9C9) for
-// each idle entry.
+// Then up to three party members answer.
 void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
-    cf::CfObjectActor* player;
-    cf::CfObjectActor* arr[3];
-    cf::CfObjectActor** bb;
-    int zz;
-    int count;
-    int rnd;
-
     if (isThreadVoiceActive() != 0) {
         return;
     }
@@ -93,20 +72,16 @@ void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
     mState = static_cast<State>(
         &CVS_THREAD_ORDER::completeOrderThreadVoice);
 
-    player = getObjectActor(cf::CfGameManager::getPlayer(0));
-    count = collectIdleVoices(arr, 3, player);
+    cf::CfObjectActor* player = getObjectActor(cf::CfGameManager::getPlayer(0));
+    cf::CfObjectActor* arr[3];
+    int count = collectIdleVoices(arr, 3, player);
 
-    // Counter/walker loop matching retail's register layout: reusing
-    // `player` as the entry variable (instead of a separate loop local)
-    // is what puts its web in r30 like retail.
-    bb = arr;
-    zz = 0;
+    cf::CfObjectActor** bb = arr;
+    int zz = 0;
     while (zz < count) {
         player = *bb;
         cf::CfObjectMove* biased = player;
-        // Rand result held in its own temp; the bias is added at the call
-        // site (retail keeps mr/addi separate around the argument setup).
-        rnd = ml::math::mtRand(2);
+        int rnd = ml::math::mtRand(2);
         if (tryRequestVoice(biased, rnd + 0x9C9) == 0) {
             PlayThreadVoice();
         }

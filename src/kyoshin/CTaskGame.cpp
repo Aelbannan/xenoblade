@@ -22,9 +22,6 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfPadTask.hpp"
 #include "kyoshin/CGame.hpp"
-// Declared BEFORE CLoad.hpp: retail references these helpers by their flat
-// (non-mangled) symbol names, so they must carry C linkage. Declaring C
-// linkage first makes CLoad.hpp's plain redeclarations inherit it.
 class CLoad;
 #include "kyoshin/CLoad.hpp"
 #include "kyoshin/CBattery.hpp"
@@ -51,7 +48,6 @@ s32 gLoadIdleCounter;
 u8 gMoveHookFlag;
 s32 gLoadTimeoutCounter;
 s32 gLoadDelayCounter;
-
 
 CTaskGame::CTaskGame(CView* pView, CProc* pThread, int initFlag) :
     mThread(pThread),
@@ -89,14 +85,12 @@ CTaskGame::CTaskGame(CView* pView, CProc* pThread, int initFlag) :
     mWasFadeSettled(0) {
     mVoiceReq.set(0, 1.0f, -1, 2, 0, 0, 0);
     gTaskGameInstance = this;
-    // Only these four are cleared here, as in retail.
     gLoadScreen = nullptr;
     gLoadStep = 0;
     gLoadTimeoutCounter = 0;
     gLoadDelayCounter = 0;
 }
 
-// The call of the empty IWorkEvent destructor disappears because its strong empty copy is in this unit.
 CTaskGame::~CTaskGame(){
     gTaskGameInstance = nullptr;
 }
@@ -105,13 +99,11 @@ CTaskGame* CTaskGame::getInstance(){
     return gTaskGameInstance;
 }
 
-
 u32 CTaskGame::isFlag2000Set() {
-    CTaskGame* instance = gTaskGameInstance;
-    if (instance == NULL) {
+    if (gTaskGameInstance == NULL) {
         return 0;
     }
-    return instance->mFlags.bit(13);
+    return gTaskGameInstance->mFlags.bit(13);
 }
 
 // Create the scene, the collision, LOD and NAND tasks, the start mission and the event task, and begin with the
@@ -204,13 +196,11 @@ void CTaskGame::Term() {
     }
     mScene->removeRenderCB(this);
     cf::CtrlObjectParamWork::destroy();
-    // Two counters, as in retail.
+    // The original uses two counters.
     u32 i = 0;
     for (; i < 4; i++) {
         cf::CfObjEnumList* obj = mEnumLists[i];
         if (obj != nullptr) {
-            // Virtual deleting-dtor dispatch (vt+8, flag 1); the delete
-            // expansion supplies the redundant pointer test (two beq).
             delete obj;
             mEnumLists[i] = nullptr;
         }
@@ -250,8 +240,7 @@ void CTaskGame::reqMission(u16 titleId, u16 textId, const char* caption, s16 cap
 
 void CTaskGame::moveWaitReady() {
     mBootFrames++;
-    CTaskGamePic* pic = mStrapPicA;
-    if (pic->mFileData != 0) {
+    if (mStrapPicA->mFileData != 0) {
         mWaitFrames = 1;
         mMoveFunc = &CTaskGame::moveFadeOut;
     }
@@ -455,7 +444,6 @@ void CTaskGame::moveErrWin56() {
         return;
     }
     if (!mFlags.test(0x80000)) {
-        // The shorter branch stands last, as in retail.
         mFlags.set(0x2000);
         CUIErrMesWin::create(this, mScene, 0x56, 3);
         CWorkSystem::setSaveLoadInvalidReset(false);
@@ -481,9 +469,8 @@ void CTaskGame::moveErrWin56b() {
         return;
     }
     if (!mFlags.test(0x100000)) {
-        CScnNw4r* scene = mScene;
         mFlags.set(0x2000);
-        CUIErrMesWin::create(this, scene, 0x56, 3);
+        CUIErrMesWin::create(this, mScene, 0x56, 3);
         CWorkSystem::setSaveLoadInvalidReset(false);
         mMoveFunc = &CTaskGame::moveClrErrWin2;
     } else {
@@ -538,9 +525,8 @@ void CTaskGame::moveErrWin56c() {
         return;
     }
     if (!mFlags.test(0x800)) {
-        CScnNw4r* scene = mScene;
         mFlags.set(0x2000);
-        CUIErrMesWin::create(this, scene, 0x56, 3);
+        CUIErrMesWin::create(this, mScene, 0x56, 3);
         CWorkSystem::setSaveLoadInvalidReset(false);
         mMoveFunc = &CTaskGame::moveClrErrWin2;
     } else {
@@ -639,17 +625,16 @@ void CTaskGame::moveTitleTick() {
             mEvt->clearSeqState();
         }
         if (mFlags.test(0x1000)) {
-            s32 f4 = mTitleSelect;
             mFlags.reset(0x1000);
-            if (f4 == 0) {
+            if (mTitleSelect == 0) {
                 if (mMenuTitle != 0) {
                     mMenuTitle->SetRemove();
                     mMenuTitle = 0;
                 }
-            } else if (f4 == 1) {
+            } else if (mTitleSelect == 1) {
                 CUICfManager::openSaveMenu();
                 mWasFadeSettled = static_cast<u8>(mScene->isFadeSettled());
-            } else if (f4 == 2) {
+            } else if (mTitleSelect == 2) {
                 CUICfManager::queueOptionMenu(0);
                 mWasFadeSettled = static_cast<u8>(mScene->isFadeSettled());
             }
@@ -857,7 +842,6 @@ bool CTaskGame::isFlag01Set() {
     if (gTaskGameInstance == nullptr) return 1;
     return gTaskGameInstance->mFlags.bit(0);
 }
-// Retail CTaskGame::setInitFlag: set the mFlags bit 0x1.
 void CTaskGame::setInitFlag() {
     mFlags.set(1);
 }
@@ -866,7 +850,6 @@ void CTaskGame::setInitFlag() {
 void CTaskGame::requestGameExit() {
     mFlags.set(8);
     if (cf::CTaskGameCf::getInstance() != nullptr) {
-        // Two separate calls of the getter, as in retail.
         cf::CTaskGameCf::getInstance()->reqExit();
     }
     mMoveFunc = &CTaskGame::moveSetCaption;
@@ -903,8 +886,6 @@ void CTaskGame::deleteLoad() {
     if (gLoadScreen != nullptr) {
         gLoadStep = 0;
         gLoadScreen->teardownLayout();
-        // Virtual deleting-dtor dispatch (vt+8, flag 1); the delete expansion
-        // supplies the redundant pointer test (two beq).
         if (gLoadScreen != nullptr) {
             delete gLoadScreen;
             gLoadScreen = nullptr;
@@ -914,7 +895,7 @@ void CTaskGame::deleteLoad() {
 
 // Before the scene is drawn: steps of the load screen, and the battery warning.
 void CTaskGame::cbRenderBefore(CScn* scene) {
-    CView::getCurrentView();   // retail bl getCurrentView__5CViewFv, result unused
+    CView::getCurrentView();   // the result is not used
     if (cf::CfGameManager::isManagerInitialized() == 0) {
         return;
     }
@@ -1070,17 +1051,14 @@ void CTaskGame::cbRenderBefore(CScn* scene) {
         }
     }
 }
-// IWorkEvent::OnFileEvent override (li r3,0; blr). The compiler emits the
-// this-adjusting thunk @84@OnFileEvent__9CTaskGameFP10CEventFile at the end of the TU.
 bool CTaskGame::OnFileEvent(CEventFile* pEventFile) { return false; }
 // Show (a != 0) or remove the load screen. b != 0 puts it at the end of MEM1; while gmPauseFlags has 0x1000000
 // only such calls count.
 void CTaskGame::setLoadScreen(int a, int b) {
-    CTaskGame* game = gTaskGameInstance;
-    if (game == nullptr) {
+    if (gTaskGameInstance == nullptr) {
         return;
     }
-    if (game->mScene == nullptr) {
+    if (gTaskGameInstance->mScene == nullptr) {
         return;
     }
     if ((gmPauseFlags & 0x01000000) != 0 && b == 0) {
@@ -1160,18 +1138,15 @@ void CTaskGame::updateStream() {
 CTaskGame* CTaskGame::create(CView* pView, CProc* pThread, int initFlag){
     mtl::ALLOC_HANDLE handle = CWorkThreadSystem::getWorkMem();
     CTaskGame* taskGame = new (handle) CTaskGame(pView, pThread, initFlag);
-    //Register CTaskGame under the root game process
     CProcess* gameProcess = CTaskManager::GetRootProcGame();
     taskGame->Regist(gameProcess, false);
     return taskGame;
 }
 // Take a free enumeration list; null when all four are in use.
 cf::CfObjEnumList* CTaskGame::allocEnumList() {
-    CTaskGame* game = gTaskGameInstance;
     for (u32 i = 0; i < 4; i++) {
-        if (game->mEnumListBusy[i] == 0) {
-            game->mEnumListBusy[i] = 1;
-            // Read again from the instance, as in retail.
+        if (gTaskGameInstance->mEnumListBusy[i] == 0) {
+            gTaskGameInstance->mEnumListBusy[i] = 1;
             return gTaskGameInstance->mEnumLists[i];
         }
     }
@@ -1180,15 +1155,14 @@ cf::CfObjEnumList* CTaskGame::allocEnumList() {
 // Give a list back.
 void CTaskGame::freeEnumList(cf::CfObjEnumList* list) {
     if (list == 0) return;
-    CTaskGame* game = gTaskGameInstance;
     for (u32 i = 0; i < 4; i++) {
-        if (game->mEnumLists[i] == list) {
-            game->mEnumListBusy[i] = 0;
+        if (gTaskGameInstance->mEnumLists[i] == list) {
+            gTaskGameInstance->mEnumListBusy[i] = 0;
             return;
         }
     }
 }
-// IGameException override; reached through the @92@ thunk.
+// Called through IGameException.
 bool CTaskGame::gameExceptionCB(u32 exceptionCode) { return true; }
 void CTaskGame::setFlag200(u32 a, u32 b) {
     mFlags.reset(0x100);
@@ -1239,30 +1213,29 @@ void CTaskGame::setFlag1000000(u32 enabled) {
 }
 // Result of a NAND job, passed on by its number.
 void CTaskGame::nandCallback(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
-    CTaskGame* inst = gTaskGameInstance;
-    if (inst == nullptr) {
+    if (gTaskGameInstance == nullptr) {
         return;
     }
     if (type == 0x10) {
-        return inst->setFlag200(ok, result);
+        return gTaskGameInstance->setFlag200(ok, result);
     }
     if (type == 0x8) {
-        return inst->setFlag400(ok, result, slot);
+        return gTaskGameInstance->setFlag400(ok, result, slot);
     }
     if (type == 0xB) {
-        return inst->setNandFlag800(ok, result, slot);
+        return gTaskGameInstance->setNandFlag800(ok, result, slot);
     }
     if (type == 0xC) {
-        return inst->setFlag100000(ok, result, slot);
+        return gTaskGameInstance->setFlag100000(ok, result, slot);
     }
     if (type == 0x6) {
-        return inst->setNandFlag80000(ok, result, slot);
+        return gTaskGameInstance->setNandFlag80000(ok, result, slot);
     }
     if (type == 0x9) {
-        return inst->setFlag800000(ok);
+        return gTaskGameInstance->setFlag800000(ok);
     }
     if (type == 0xD) {
-        return inst->setFlag1000000(ok);
+        return gTaskGameInstance->setFlag1000000(ok);
     }
 }
 void CTaskGame::initCGame() {
@@ -1278,8 +1251,6 @@ int CTaskGame::padConfirm() {
     }
     return (pad->mPressedButtonFlags & 0x1eff) != 0;
 }
-// Defined after CTaskGame::isMoveHook so MWCC keeps the real call/tail-branch instead
-// of inlining the helper body.
 s32 CTaskGame::isMoveFuncActive() {
     if (gTaskGameInstance == nullptr) {
         return 0;
@@ -1295,11 +1266,10 @@ void CTaskGame::onTitleMenuSelect(int value) {
     if (mFlags.test(0x2000) && value == 1) {
         return;
     }
-    CMenuTitle* object = mMenuTitle;
     mTitleSelect = static_cast<u32>(value);
     mFlags.set(0x1000);
-    if (object != nullptr) {
-        object->setInputLock(1);
+    if (mMenuTitle != nullptr) {
+        mMenuTitle->setInputLock(1);
     }
 }
 void CTaskGame::onErrMesWinSelect(int sel) {
@@ -1396,7 +1366,6 @@ int CTaskGame::playVoice(u32 a, u32 b, float f, u32 c, u32 d, u32 e) {
         }
     }
     if (isStreamOpen() != 0) {
-        // The case of a voice that already plays stands last, as in retail.
         if ((u32)(gTaskGameInstance->mVoiceHandle + 0x10000) == 0xFFFF) {
             if ((c + 0x10000) == 0xFFFF) {
                 c = static_cast<u32>(mtl::MemManager::getHandleMEM2());
@@ -1423,15 +1392,12 @@ int CTaskGame::playVoice(u32 a, u32 b, float f, u32 c, u32 d, u32 e) {
     return 0;
 }
 
-// gate (CTaskGame::isStreamOpen) is open, forward (mStreamHandle handle, volume) to the CRI
-// streaming-play setter. The global instance is re-read after the call.
 void CTaskGame::setStreamVolume(float f1) {
     if (gTaskGameInstance != nullptr && isStreamOpen() != 0) {
         CLibCri::setStreamVolume(gTaskGameInstance->mStreamHandle, f1);
     }
 }
-// Play-time seconds getter: -1 when no instance / gate closed, else the CRI
-// streaming-play query result for the instance's mStreamHandle handle.
+// Seconds the stream has played, -1 when there is none.
 s32 CTaskGame::getStreamPos() {
     if (gTaskGameInstance == nullptr) {
         return -1;

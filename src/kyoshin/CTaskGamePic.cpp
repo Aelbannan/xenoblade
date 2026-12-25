@@ -1,7 +1,4 @@
-// kyoshin/CTaskGamePic.cpp
-// CTaskGamePic task wrapper: CProcess-derived task that hosts a scene render
-// callback (IScnRender subobject), an async file load, and a GX texture bound
-// from the loaded palette. Size 0xC8.
+// A picture over the whole screen, and over it a colour that can fade.
 
 #include "kyoshin/CTaskGamePic.hpp"
 
@@ -16,7 +13,6 @@
 
 #include <revolution/tpl/TPL.h>
 
-
 CTaskGamePic::CTaskGamePic(CScn* scene)
     : mScene(scene), mFileHandle(nullptr), mFileData(nullptr), mTexData(nullptr), mRenderActive(0),
       mColCur(0.0f, 0.0f, 0.0f, 0.0f),
@@ -26,9 +22,7 @@ CTaskGamePic::CTaskGamePic(CScn* scene)
 
 CTaskGamePic::~CTaskGamePic() {}
 
-// CTaskGamePic::shiftTexParams - shifts the 8-word texture/palette parameter block
-// (0x90..0xC4). If the 3rd source word is non-zero the source block also
-// overwrites the "current" block at 0x90.
+// Fades to a colour in `index` frames, or sets it at once.
 void CTaskGamePic::shiftTexParams(u32 index, const ml::CCol4& src) {
     u32 sh = index << 8;
     mColFrom = mColCur;
@@ -40,9 +34,6 @@ void CTaskGamePic::shiftTexParams(u32 index, const ml::CCol4& src) {
     }
 }
 
-// startFileLoad - kicks off an async file load for the scene's
-// resource, using the embedded file-event object at +0x54 as the callback.
-// Retail saves r29-r31 with stmw/lmw (size-opt frame shape).
 void CTaskGamePic::startFileLoad(const char* path) {
     IWorkEvent* ev = this;
     u32 handle = mScene->getBaseHandle();
@@ -51,18 +42,12 @@ void CTaskGamePic::startFileLoad(const char* path) {
     CDeviceFile::tryUpdateJobPriority(fh, 0);
 }
 
-// Init - registers the render callback subobject with the scene,
-// using priority 0xb (HUD layer).
 void CTaskGamePic::Init() {
-    IScnRender* rp = this;
-    mScene->addRenderCB(rp, 0xb, 0);
+    mScene->addRenderCB(this, 0xb, 0);
 }
 
-// Term - unregisters the render callback, cancels the async load,
-// waits for drawing to drain, and frees palette/texture memory.
 void CTaskGamePic::Term() {
-    IScnRender* rp = this;
-    mScene->removeRenderCB(rp);
+    mScene->removeRenderCB(this);
     if (mFileHandle) {
         CDeviceFile::cancel(mFileHandle);
         mFileHandle = nullptr;
@@ -74,33 +59,16 @@ void CTaskGamePic::Term() {
     }
 }
 
-// Move - animates the colour fade between the "from" (0xA0) and "to"
-// (0xB0) RGBA vectors into the current colour (0x90). param_C0 is an 8.8
-// fixed-point countdown, param_C4 the fixed total. Each call steps 0x100 and
-// lerps current by t = param_C0/param_C4; when the countdown ends the target
-// colour is snapped in and the counter cleared. The counters are split into
-// high/low bytes (/256 and %256) before the int->f32 casts so the ratio is
-// computed from exact byte values.
-// Size-opt: retail keeps both /256 computations per counter (no CSE) and
-// interleaves the sdata2 float loads, matching the -Os scheduler.
 void CTaskGamePic::Move() {
     if (param_C0 == 0) return;
     s32 c1 = (s32)param_C0 - 0x100;
     param_C0 = (u32)c1;
     if (c1 <= 0) {
-        // Countdown finished: snap the target colour in and clear the counter.
         mColCur = mColTo;
         param_C0 = 0;
         return;
     }
     s32 c4 = (s32)param_C4;
-    // Size-opt (-O4,s) lowers signed % to the div-based srawi/addze/slwi/subf
-    // form seen in retail (the -O4,p default gives an rlwinm pair instead).
-    // The low byte is divided by 256.0f and the high byte cast directly;
-    // MWCC folds the division into the retail 1/256 sdata2 slot and emits
-    // the int->f32 magic from the casts. Writing the scale as a named
-    // constant or as a multiply changes the fmadds operand order, so keep
-    // this arithmetic shape.
     f32 t = ((f32)(c1 % 256) / 256.0f + (f32)(c1 / 256)) /
             ((f32)(c4 % 256) / 256.0f + (f32)(c4 / 256));
     f32 inv = 1.0f - t;
@@ -109,17 +77,6 @@ void CTaskGamePic::Move() {
     mColCur.b = mColFrom.b * t + mColTo.b * inv;
     mColCur.a = mColFrom.a * t + mColTo.a * inv;
 }
-// ---------------------------------------------------------------------------
-// cbRenderBefore - pre-render hook: draws the loaded picture texture
-// (mTexObj) as a 4-vertex quad centered on the current view, then a full-
-// screen colour wash from the current 0x90 RGBA block. Both passes go through
-// stack CDrawGX helpers; the whole thing is gated on the 0x8C ready flag and
-// the palette data pointer.
-//
-// Retail prologue is the size-opt _savegpr_28 form (addi r11 + bl _savegpr),
-// so the function sits under the same optimize_for_size wrap as the ctor/
-// create (r28-r31 live across the many CDrawGX calls).
-// ---------------------------------------------------------------------------
 void CTaskGamePic::cbRenderBefore(CScn*) {
     const CTaskGamePicTexData* tex;
     if (mRenderActive == 0) return;
@@ -128,12 +85,9 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
     CDeviceGX::getCacheInstance()->resetGXStateA();
     tex = mTexData;
 
-    // View-sized rect: narrow it to 3/4 width (centred) on 16:9.
-    // (s16) casts on the u16 render-mode fields fold the sign extension
-    // into lha loads, matching retail.
+    // Three quarters of the width on a wide screen.
     ml::CRect16 rectA = view->getClientRect();
     if (CDeviceVI::isWideAspectRatio()) {
-        // Signed /2 (round toward zero): MWCC lowers to srawi+addze.
         rectA.mPos.x = (rectA.mSize.x - (s32)(tex->mTextureHeader.width * 75 / 100)) / 2;
         rectA.mSize.x = tex->mTextureHeader.width * 75 / 100;
     } else {
@@ -145,8 +99,6 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
         rectA.mSize.y = h;
     }
 
-    // Texture quad: white, texture-cache flag cleared, view-rect based.
-    // Inner scope so the automatic destructor fires where retail's does.
     {
         CDrawGX dgx0;
         dgx0.setZCompare(0);
@@ -164,8 +116,6 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
         dgx0.add(rectA.mPos.x, rectA.mPos.y, 0, 0);
         dgx0.add((s16)(rectA.mPos.x + rectA.mSize.x), rectA.mPos.y,
                  tex->mTextureHeader.width, 0);
-        // x computed into a local first so MWCC stages it in a callee-saved
-        // register across the nested helper call (retail shape).
         s16 vx3 = rectA.mPos.x;
         dgx0.add(vx3, GamePicRectBottom(&rectA), 0,
                  tex->mTextureHeader.height);
@@ -183,9 +133,9 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
         dgx1.setZWriteEnable(0);
         dgx1.setCol(mColCur);
         dgx1.begin(9, 1);
-        ml::CRect16 rectC;
         s16 h = (s16)CDeviceVI::getRenderModeObj()->efbHeight;
         s16 w = (s16)CDeviceVI::getRenderModeObj()->fbWidth;
+        ml::CRect16 rectC;
         rectC.mSize.x = w;
         rectC.mPos.x = 0;
         rectC.mPos.y = 0;
@@ -197,16 +147,10 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
     CViewRoot::updateViewRoot();
 }
 
-// Returns int (not s16) so callers re-sign-extend the result like retail.
-// Bottom edge of an ml::CRect16 (mPos.y + mSize.y).
 s16 GamePicRectBottom(const ml::CRect16* r) {
     return (s16)(r->mPos.y + r->mSize.y);
 }
-// OnFileEvent - the file-event handler for the loaded texture.
-// Binds the palette, builds a GX texture object from it, then clears the load.
 bool CTaskGamePic::OnFileEvent(CEventFile* pEvent) {
-    // Retail loads pEvent->mFileHandle first and compares it against
-    // this->mFileHandle (cmplw r0, r5), so the event side is the left operand.
     if (pEvent->mFileHandle == mFileHandle) {
         if (pEvent->mResult == CBM_DONE) {
             u8* data = static_cast<u8*>(mFileHandle->getData());
@@ -224,14 +168,10 @@ bool CTaskGamePic::OnFileEvent(CEventFile* pEvent) {
     return false;
 }
 
-// create - factory. Size-opt frame: stmw r29/lmw r29, ctor NOT inlined
-// (noinline on __ct__CTaskGamePic).
 CTaskGamePic* CTaskGamePic::create(CProcess* pParent, CScn* scene) {
     CTaskGamePic* task = new (CWorkThreadSystem::getWorkMem()) CTaskGamePic(scene);
     task->Regist(pParent, false);
     return task;
 }
 
-
-// Preserve empty Draw member (retail 4-byte body).
 void CTaskGamePic::Draw() {}

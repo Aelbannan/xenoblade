@@ -3,12 +3,12 @@
 #include "kyoshin/code_801A929C.hpp"
 #include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue
+#include "kyoshin/plugin/ocBdat.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "kyoshin/cf/object/CfObject.hpp" // owner of the +0xAC player slot (UVF23)
+#include "kyoshin/cf/object/CfObject.hpp"
 #include <types.h>
 #include <math.h>
 #include "kyoshin/cf/CfSoundMan.hpp"
@@ -21,14 +21,9 @@
 
 // Global runtime-flag word
 
-// Shared ctrl-state singleton pointer (retail .sbss).
 CtrlWork* CtrlWork::spInstance;
 
-// Camera/scene gate query declared by the owning CfCamEvent_1.hpp.
-
-
-// name-guess: CtrlState::clearHandle. Applied to every entry through a
-// pointer to member by CtrlWork::reset.
+// name-guess: CtrlState::clearHandle.
 CtrlState::CtrlState()
     : m1C(1.0f), m20(0.0f), m28(1.0f), m2C(0xFFFF), m2E(0), m30(0), m32(0) {}
 
@@ -36,20 +31,16 @@ void CtrlState::clearHandle() {
     m2C = 0xFFFF;
 }
 
-// computeSoundAim - volume weight and stereo pan of a positioned sound.
-// The weight is 1 within innerRadius of the listener, falls linearly to 0 at
-// outerRadius and stays 0 beyond it. The pan is the sideways component of the
-// target direction: in camera space, or relative to the override pair's heading
-// when CtrlWork::setPair is active.
-// Retail exports it under a plain C symbol.
+// Volume and pan of a sound at a place. The volume is 1 within innerRadius and falls to 0 at outerRadius; the pan
+// is how far the sound lies to the side.
 void computeSoundAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
                    ml::CVec3* aimPoint, ml::CVec3* targetPos,
                    f32 innerRadius, f32 outerRadius) {
     // Listener: halfway between the camera and the aim point; during an event the
     // override pair's position, or the camera itself.
     bool useOverride = false;
-    ml::CVec3 aim;
     bool eventScene = gmGameFlags & 0x40000;
+    ml::CVec3 aim;
     if (eventScene || CfCamEventManager::isResetPending()) {
         CtrlWork* work = CtrlWork::spInstance;
         if (work != NULL && work->mPairValid != 0) {
@@ -89,19 +80,10 @@ void computeSoundAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
     }
 }
 
-// CtrlState::tick - per-frame update of one ctrl-sound state object.
-// Picks the listener aim point (game-manager position, overridden by the
-// shared ctrl-state singleton when presentation bit 13 / camera gate allow),
-// optionally syncs the entry position from a map object, then either scans
-// bdat rows for the nearest matching position (mode 2), stops the entry sound
-// when close enough, or (re)starts it and applies distance/flag volume.
-
-
-
+// Updates the place, the volume and the pan of a sound.
 
 #include <nw4r/snd/snd_BasicSound.h>
 class CScn;
-
 
 void CtrlState::tick(ml::CVec3* unk4, int farArg) {
     cf::CfCam* cam = cf::CfGameManager::getCamera();
@@ -140,8 +122,8 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
             prev = mPos;
             ml::FixStr<32> col;
             for (int i = 1; i <= 10; i++) {
-                ml::CVec3 cur;
                 col.format("PosX_L%d", i);
+                ml::CVec3 cur;
                 cur.x = (f32)(s32)getBdatStringColumnValue(tbl, col.c_str(), m30).w * 0.01f;
                 col.format("PosY_L%d", i);
                 cur.y = (f32)(s32)getBdatStringColumnValue(tbl, col.c_str(), m30).w * 0.01f;
@@ -224,8 +206,6 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
         return;
     }
 
-    // Directed path: recompute the blend toward the scene pose target, then
-    // apply the same D80/presentation-bit volume chain.
     computeSoundAim(&m20, &m1C, gmScene->findCamera(-1),
                   &gmLeaderPos, &mPrevPos,
                   0.5f, 0.5f + mRadius);
@@ -257,9 +237,6 @@ inline void CtrlWork::clear() {
     std::for_each(mEntries.begin(), mEntries.end(), std::mem_fun_ref(&CtrlState::clearHandle));
 }
 
-// CtrlWork::CtrlWork - set the listener override (pos (0,1,0), target zero),
-// clear the flags, default-construct the 128 entries, reset them and publish
-// the object as the singleton.
 CtrlWork::CtrlWork()
     : mPos(0.0f, 1.0f, 0.0f), mTarget(0.0f, 0.0f, 0.0f), mPairValid(0), mGate(0),
       mDisabled(0), mRestrict(0), mCursor(1) {
@@ -271,14 +248,11 @@ CtrlWork::~CtrlWork() {
     spInstance = NULL;
 }
 
-// CtrlWork::reset - stop every entry handle and rewind the cursor.
 void CtrlWork::reset() {
     clear();
 }
 
-// CtrlWork::fill - fill the ctrl-state work entries from the shared bdat table:
-// for every row of the table's row range, read the named columns into that
-// row's 0x38-byte entry. Positions and volume are scaled by 0.01f.
+// Reads the sounds from the table of the map. Positions and volumes are in hundredths.
 
 void CtrlWork::fill() {
     BdatHeader* tbl = cf::CfBdat::spCurMapSeListFileData;
@@ -312,9 +286,8 @@ void CtrlWork::fill() {
     }
 }
 
-// CtrlWork::tick - decide for each table row whether its sound plays (weather,
-// time of day, inside/outside, quest progress, story window) and start, update
-// or stop it. Small tables are visited a third per frame.
+// Decides for each sound whether it plays (weather, time of day, inside or outside, quests, story) and starts,
+// updates or stops it. Small tables are visited a third per frame.
 void CtrlWork::tick() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) {
@@ -330,7 +303,7 @@ void CtrlWork::tick() {
 
     int phase = cf::CfGameManager::getTimeOfDay();
     u16 area = cf::CfGameManager::getClockHour();
-    cf::CfGameManager::getClockMinute(); // retail drops the result
+    cf::CfGameManager::getClockMinute(); // the result is not used
 
     s32 first = CBdat::getRowBase(tbl);
     s32 endRow = first + CBdat::getMaxRow(tbl);
@@ -412,9 +385,9 @@ void CtrlWork::tick() {
 
         bool timeOk = false;
         if (weatherOk && placeOk) {
-            u16 times[3];
             BdatValue time1;
             time1.w = CBdat::readCell(tbl, "playtime1", colTime1, idx);
+            u16 times[3];
             times[0] = time1.b;
             BdatValue time2;
             time2.w = CBdat::readCell(tbl, "playtime2", colTime2, idx);
@@ -489,8 +462,6 @@ void CtrlWork::tick() {
 }
 
 int CtrlWork::testModePhase(int phase, int area, int mode) {
-    // Else-if chain over the mode: retail presets r3=0, exits immediately on
-    // a match, and funnels the last test through the shared epilogue.
     int result = 0;
     if (mode == 1 && phase == 1) result = 1;
     else if (mode == 2 && phase == 2) result = 1;
@@ -504,21 +475,12 @@ int CtrlWork::testModePhase(int phase, int area, int mode) {
     else if (mode == 0xa && (unsigned int)(area - 0xf) <= 2) result = 1;
     else if (mode == 0xb && (unsigned int)(area - 0x12) <= 2) result = 1;
     else if (mode == 0xc) {
-        // Nested form keeps retail's bnelr/bgtlr epilogue funnelling.
         if ((unsigned int)(area - 0x15) <= 2) result = 1;
     }
     return result;
 }
 
-
-
-// Sound-slot play entry (defined in CfSoundMan.cpp); C linkage so the call
-// reloc binds to the retail-unmangled name.
-
-
-// CtrlWork::checkEffectTableReady - scan the shared ctrl-state singleton's entry table starting
-// at the bdat table's first-row index for the table's row count, returning
-// whether any entry's key (+0x2E) equals id.
+// Whether one of the sounds has this id.
 bool CtrlWork::checkEffectTableReady(u32 id) {
     if (cf::CfGameManager::isMapReady() == 0) {
         return false;
@@ -538,12 +500,7 @@ bool CtrlWork::checkEffectTableReady(u32 id) {
     return false;
 }
 
-// CtrlWork::applyVolume - apply a sound-volume update over the shared ctrl-state
-// singleton's entry range (bdat table rows). For every entry whose key (+0x30)
-// equals id (or when id == 0, all entries) and whose sound index (+0x2C) is
-// valid, play index scaled by the entry's volume (+0x24) times scale. When
-// store is set, persist scale and kind into the entry.
-// The singleton global is re-read before each access, matching retail.
+// Changes the volume of the sounds with this id, or of all for 0.
 void CtrlWork::applyVolume(u32 id, u32 kind, int store, float scale) {
     if (cf::CfGameManager::isMapReady() == 0) {
         return;
@@ -570,26 +527,22 @@ void CtrlWork::applyVolume(u32 id, u32 kind, int store, float scale) {
     }
 }
 
-// Retail 0x8 thunk: pass r3/r4/f1 through, force store = 1 and tail-call
-// applyVolume.
 void CtrlWork::applyVolumeStore(u32 id, u32 kind, float scale) {
     applyVolume(id, kind, 1, scale);
 }
 
 void CtrlWork::setDisabled(u8 v) {
-    CtrlWork* p = spInstance;
-    if (p == 0) return;
-    p->mDisabled = v;
+    if (spInstance == 0) return;
+    spInstance->mDisabled = v;
     if (v == 0) return;
     applyVolume(0, 0, 0, 0.0f);
 }
 
 void CtrlWork::setRestrict(u8 v) {
-    CtrlWork* p = spInstance;
-    if (p) p->mRestrict = v;
+    if (spInstance) spInstance->mRestrict = v;
 }
 
-// Publish the listener position/target override pair and flag it valid.
+// An event puts the listener somewhere else.
 void CtrlWork::setPair(const ml::CVec3& pos, const ml::CVec3& target) {
     if (spInstance == nullptr) return;
     spInstance->mPos = pos;
@@ -598,6 +551,5 @@ void CtrlWork::setPair(const ml::CVec3& pos, const ml::CVec3& target) {
 }
 
 void CtrlWork::clearPair() {
-    CtrlWork* p = spInstance;
-    if (p) p->mPairValid = 0;
+    if (spInstance) spInstance->mPairValid = 0;
 }

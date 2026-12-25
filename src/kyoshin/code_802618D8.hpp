@@ -1,7 +1,5 @@
 #pragma once
 
-// Declarations for the free functions defined in code_802618D8.cpp.
-
 #include <types.h>
 
 class CView;

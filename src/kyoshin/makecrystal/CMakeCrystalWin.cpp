@@ -86,8 +86,7 @@ void CMakeCrystalWin::mkCrystalTeardown() {
     }
 }
 
-// Per-frame driver: runs the handler of the current window state, keeps the child
-// view's rect at the screen size, then moves the four parts.
+// Runs the current state, then updates the view and the parts.
 void CMakeCrystalWin::mkCrystalTick() {
     switch (mState) {
     case CMakeCrystalWin::MAKE_CRYSTAL_STATE_DISMISS: mkCrystalDismissToState1(); break;

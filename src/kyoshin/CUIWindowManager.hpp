@@ -14,8 +14,7 @@ struct CItemFour;
 
 class CUIWindowManager : public CTTask<CUIWindowManager>, public cf::IFlagEvent{
 public:
-    // Retail instantiates CTTask<CUIWindowManager::CTest> too (34-char
-    // mangling, same bodies as the 26-char one).
+    // The original has the same code for a second class of this name.
     class CTest : public CTTask<CTest> {
     public:
         virtual void Init();
@@ -31,7 +30,6 @@ public:
     void Term();
     void Move();
 
-    // cf::IFlagEvent: window-open dispatch keyed on the flag-event id.
     virtual void FlagEvent1(int id, int arg2, int arg3);
 
     // Each returns the new window, or null when there is no manager or the

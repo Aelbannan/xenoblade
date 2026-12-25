@@ -1,6 +1,6 @@
 #pragma once
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
-#include "kyoshin/cf/CfBdat.hpp"  // gQuestBdatTables
+#include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <types.h>
@@ -17,30 +17,18 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-// Window base class (kyoshin/IUIWindow.hpp): CRTP task object whose Move/Draw
-// behavior is dispatched through the +0x3C/+0x48 pointer-to-member-function
-// hooks.
 #include "kyoshin/IUIWindow.hpp"
 
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/CQuestWindowApi.hpp"
 
-// +0x90 object destroyed by Term through its first virtual (vtable +0x8).
+// +0x90 Term destroys it; nothing else of it is known.
 class CQuestWinRes {
 public:
     virtual ~CQuestWinRes();
 };
 
-// ---------------------------------------------------------------------------
-// Quest window (retail sizeof 0xEC; the factory allocates 0xEC on the work
-// heap).
-//
-// Real MI class: IUIWindow at +0x00 (0x6C, brings the CTTask<IUIWindow> Move/
-// Draw ptmf hooks at +0x3C/+0x48 and the layout/state members from +0x54),
-// IWorkEvent at +0x6C, IScnRender at +0x70 - so the window fields start at
-// +0x74, and retail's __vt__12CQuestWindow carries the +0x24 (IWorkEvent) and
-// +0xAC (IScnRender) sub-vtables.
-// ---------------------------------------------------------------------------
+// The window that offers or reports a quest.
 class CQuestWindow : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CQuestWindow(CScn* scn, u32 id, u32 flag);
@@ -52,7 +40,7 @@ public:
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
     CScn* mpScn;                           // 0x74 owning scene (removeRenderCB receiver)
-    CLayoutRegion mMemRegion;          // 0x78 embedded scratch region
+    CLayoutRegion mMemRegion;          // 0x78
     CFileHandle* mpWindowArcFile;               // 0x88 file handle (readFile)
     CFileHandle* mpCommonArcFile;               // 0x8C file handle (readCommonArchiveFile)
     CTagProcessor* mpTagProcessor;             // 0x90 CTagProcessor (OnFileEvent), deleted by Term
@@ -96,25 +84,18 @@ public:
     static CQuestWindow* create(CProcess* parent, CScn* scene, u32 id, u32 flag);
 };
 
-
 // Null pointer-to-member-function constant copied into the Move/Draw hooks.
 extern u32 __ptmf_null[3];
 
-
 extern u32 gQuestWindowRefCount;
 
-// cbRenderBefore busy flag (.sbss; bit 0x200000 gates the draw).
 #include "kyoshin/cf/CfGameManagerData.hpp"
-
 
 struct CTagProcessor;
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/KyoshinHeap.hpp"
 
-
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
-// Retail .sbss pointer (global-scope data symbols are not mangled by MWCC).
-// The object is the real CQuestWindow; CQuestWindow::isOpen reads its +0xDA byte.
 extern CQuestWindow* spQuestWindow;

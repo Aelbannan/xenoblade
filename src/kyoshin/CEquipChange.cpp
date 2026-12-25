@@ -1,5 +1,3 @@
-// Real item-impl owner: its decls are canonical for the item tables,
-// CItemData::getImpl, CItemBlock::getKindItem and CItemBlock::getSlotCount.
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "monolib/lib/CLibLayout.hpp"
@@ -10,8 +8,8 @@
 // Out-of-line CCur copy (weak CBaseCur-family operator=, deduped into CMenuShopSell).
 #include "kyoshin/CBaseCur.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
-#include "monolib/device/CDeviceFont.hpp"  // IDeviceFontInfo::getFont (+0x24)
-#include "kyoshin/cf/object/CActorParam.hpp"  // getCurrentStats (+0x224)
+#include "monolib/device/CDeviceFont.hpp"
+#include "kyoshin/cf/object/CActorParam.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -24,7 +22,7 @@
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-// .sbss 0x30: the six cursor colour quads owned by this TU, in retail order.
+// Colours of the cursor panes.
 CColorS10 sEquipCursorSrcColorA(0);
 CColorS10 sEquipCursorSrcColorB(0);
 CColorS10 sEquipCursorColorA0(0x12, 0xa3, 0xe7, 0);
@@ -43,8 +41,7 @@ CEquipChange::CEquipChange()
 
 CEquipChange::~CEquipChange() {}
 
-// Load both bind files (two string records at "menu/jp/EquipChange.arc") into file handles
-// 0x24/0x28, then init the item-box info layout (0xA4) and the equip item box (0x2B0).
+// Loads the two archives and the files of the two item windows.
 void CEquipChange::LoadFiles() {
     mArcFile = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
                                                 "menu/jp/EquipChange.arc", this, 0, 0);
@@ -56,15 +53,10 @@ void CEquipChange::LoadFiles() {
     mEquipItemBox.loadEIBFiles();
 }
 
-// Per-frame equip-change update. While visible (0x44), dispatch on state 0x48 (jump table 0..10) to
-// the layout-anim waiters, then drive the layout vtable[0x38] hook and update the cursors / item
-// info window / equip item box.
+// Steps the state of the page, its cursors and its windows.
 void CEquipChange::AdvanceScreen() {
     if (mLoaded == 0)
         return;
-    // Retail jumptable_eu_805355B0 routing: states 0/3/8 (and >10) are
-    // idle; the eight anim-waiter handlers sit on 1,2,4,5,6,7,9,10. The
-    // interleaved no-op rows keep the dense table bound at 10.
     switch (mState) {
     case EQUIP_CHANGE_STATE_INIT: TickOpenAnim(); break;
     case EQUIP_CHANGE_STATE_OPEN_ANIM: TickInfoOpenAnim(); break;
@@ -85,9 +77,7 @@ void CEquipChange::AdvanceScreen() {
     mEquipItemBox.updateEIBBox();
 }
 
-// Draw the equip-change screen. Draws the main layout (mpLayout) when visible (0x44), then the two
-// cursors (0x50/0x68) only when the sub-cursor (0x80) is idle, flags the item box (0x62B), and
-// finally the item info window + sub-cursor + item box.
+// Draws the page, its cursors while the member cursor is hidden, and the windows.
 void CEquipChange::DrawLayouts(nw4r::lyt::DrawInfo* drawInfo) {
     if (mLoaded == 0)
         return;
@@ -104,22 +94,13 @@ void CEquipChange::DrawLayouts(nw4r::lyt::DrawInfo* drawInfo) {
     mEquipItemBox.drawEIBBox(drawInfo);
 }
 
-// Teardown of the equip-change screen. Release the two file handles, clear the visible flag, delete
-// the layout object at 0x34 (guarded double-check), clear the global page flag, release both arc
-// accessors and the 0x04 memory region, reset the three cursors, and close the item info window +
-// box.
+// Unloads everything.
 void CEquipChange::CleanupFiles() {
     closeFileHandle(&mArcFile);
     closeFileHandle(&mIconFile);
-    // Retail hoists the mpLayout load above the mLoaded store and reuses the
-    // loaded pointer across the guarded destroy call - keeping it in a local
-    // pins it to a volatile reg instead of forcing a second callee-saved.
-    nw4r::lyt::Layout* layout = mpLayout;
     mLoaded = 0;
-    if (layout != 0) {
-        // Layout deleting destructor (vtable +0x08, delete flag in r4)
-        // via plain delete (same shape as CItemBoxInfo::closeItemBox1).
-        delete layout;
+    if (mpLayout != 0) {
+        delete mpLayout;
         mpLayout = 0;
     }
     sEquipChangeAccessor = 0;
@@ -141,7 +122,6 @@ int CEquipChange::IsReady() {
         return mReady;
     return 0;
 }
-
 
 u32 CEquipChange::IsIdle() { return mIdle; }
 
@@ -168,8 +148,7 @@ int CEquipChange::IsSubcurBusy() {
     return mEquipItemBox.eibSysWinBusy();
 }
 
-// Initialise the equip-change screen. When idle (0x48), set state 1, init the item-info window,
-// repack the selection word and play the 0x6D sound.
+// Opens the page.
 void CEquipChange::InitScreen() {
     if (mState == EQUIP_CHANGE_STATE_IDLE) {
         mState = EQUIP_CHANGE_STATE_INIT;
@@ -187,8 +166,7 @@ void CEquipChange::InitScreen() {
     }
 }
 
-// Close the equip-change screen. From state 3, enter state 4, close the three cursors, advance the
-// item-info window, reset the three layout slot animations and play the 0x6 sound.
+// Closes the page.
 void CEquipChange::CloseScreen() {
     if ((s32)mState == EQUIP_CHANGE_STATE_ACTIVE) {
         mState = EQUIP_CHANGE_STATE_CLOSE_ANIM_A;
@@ -204,18 +182,13 @@ void CEquipChange::CloseScreen() {
     }
 }
 
-// Advance the equip selection. When the box gates are closed, roll the cursor-run flag 0x98
-// backwards past non-equipped slots, then refresh the equip info window; otherwise (both gates
-// open) hand the input to the item box.
+// Moves the cursor back, past crystal slots the equipment does not have, or moves the cursor of the item box.
 void CEquipChange::CursorPrev() {
     if (mEquipItemBox.getEIBOpenFlag() != 0) {
         if (mEquipItemBox.isEIBIdle() != 0)
             mEquipItemBox.eibNavLeft();
         return;
     }
-    // Mirrors the fully-matched forward sibling EquipChange_CursorNext: temp-based
-    // pre-wrap, one probe outside the rotated loop guarding entry, and a
-    // plain decrement at the loop tail.
     u8 v = (u8)(mCursor - 1);
     mCursor = (s8)v;
     if ((s8)v < 0)
@@ -239,8 +212,6 @@ void CEquipChange::CursorPrev() {
     u32 cur38 = (u32)MapCursorToCat();
     u32 cur3a = (u32)MapCursorToSlot();
     CItemData* a8 = ResolveEquipItem();
-    // Two-step pack (same shape as matched EquipChange_CursorNext): the shifted term
-    // first makes MWCC fold the unshifted cur3a into the clrlwi base.
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
     packed = (u16)(packed | ((u32)f99 << 8));
     mItemBoxInfo.SetItem(packed, a8, 1);
@@ -249,8 +220,7 @@ void CEquipChange::CursorPrev() {
     playUISound(1);
 }
 
-// When both item-box gates are closed, roll the cursor flag 0x98 forward past non-equipped slots,
-// then refresh the equip info window; otherwise (both gates open) hand the input to the item box.
+// Moves the cursor on, past crystal slots the equipment does not have, or moves the cursor of the item box.
 void CEquipChange::CursorNext() {
     if (mEquipItemBox.getEIBOpenFlag() != 0) {
         if (mEquipItemBox.isEIBIdle() != 0)
@@ -280,8 +250,6 @@ void CEquipChange::CursorNext() {
     u32 cur38 = (u32)MapCursorToCat();
     u32 cur3a = (u32)MapCursorToSlot();
     CItemData* a8 = ResolveEquipItem();
-    // Two-step pack (same shape as matched EquipChange_OnAnim40ToSt7): the shifted term
-    // first makes MWCC fold the unshifted cur3a into the clrlwi base.
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
     packed = (u16)(packed | ((u32)f99 << 8));
     mItemBoxInfo.SetItem(packed, a8, 1);
@@ -290,9 +258,7 @@ void CEquipChange::CursorNext() {
     playUISound(1);
 }
 
-// When both item-box gates are closed, remap the cursor-run flag 0x98 (see
-// MapCursorToCat's 0/2/4/6/8/10/12->... mapping) and refresh the equip info window with
-// the compressed selection word.
+// Moves the cursor between the rows, or that of the item box.
 void CEquipChange::CursorUp() {
     if (mEquipItemBox.getEIBOpenFlag() != 0) {
         if (mEquipItemBox.isEIBIdle() != 0)
@@ -321,8 +287,6 @@ void CEquipChange::CursorUp() {
     u32 cur38 = (u32)MapCursorToCat();
     u32 cur3a = (u32)MapCursorToSlot();
     CItemData* a8 = ResolveEquipItem();
-    // Two-step pack (same shape as matched EquipChange_OnAnim40ToSt7): the shifted term
-    // first makes MWCC fold the unshifted cur3a into the clrlwi base.
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
     packed = (u16)(packed | ((u32)f99 << 8));
     mItemBoxInfo.SetItem(packed, a8, 1);
@@ -359,7 +323,6 @@ void CEquipChange::CursorRight() {
     u32 cur38 = (u32)MapCursorToCat();
     u32 cur3a = (u32)MapCursorToSlot();
     CItemData* a8 = ResolveEquipItem();
-    // Two-step pack (same shape as matched EquipChange_OnAnim40ToSt7).
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
     packed = (u16)(packed | ((u32)f99 << 8));
     mItemBoxInfo.SetItem(packed, a8, 1);
@@ -373,8 +336,7 @@ void CEquipChange::ConfirmSort() {
         mEquipItemBox.eibConfirmSort();
 }
 
-// When both item-box gates are open, either reset the box cursor (eibHandleSubPage) or open the
-// sub-page (finishEIBEntry) depending on eibInputBlocked, entering state 9.
+// Back button in the item box: closes what is open on top of it, or the box itself.
 void CEquipChange::OpenSubPage() {
     if (mEquipItemBox.getEIBOpenFlag() == 0)
         return;
@@ -389,9 +351,8 @@ void CEquipChange::OpenSubPage() {
     }
 }
 
-// Item-box confirm / apply flow. When the box gates are open and not sub-paging, finalize the
-// selection (eibApplySelect pack) and hand off to EquipChange_RefreshCategory. The gate-closed
-// branch refuses when the character is busy or the selection points at an empty / locked slot.
+// Confirm button: puts on the item chosen in the item box, or opens the item box for the place under the cursor. A
+// crystal slot must exist and be free to use.
 void CEquipChange::ConfirmSelect() {
     if (mEquipItemBox.getEIBOpenFlag() != 0) {
         if (mEquipItemBox.isEIBIdle() == 0)
@@ -400,26 +361,22 @@ void CEquipChange::ConfirmSelect() {
             mEquipItemBox.stepEIBSysWin2();
             return;
         }
-        // .L_80204A14
-        if (mEquipItemBox.isEIBSelectBlocked() == 0) {
+        if (!mEquipItemBox.canConfirmEIB()) {
             playUISound(5);
             return;
         }
-        // .L_80204A30
         mEquipItemBox.handleEIBConfirm();
         RebuildCursorList();
         u8 cat = mPartyIndex;
         int cur38 = MapCursorToCat();
         int cur3a = MapCursorToSlot();
         CItemData* a8 = ResolveEquipItem();
-        // Two-step pack (same shape as matched EquipChange_OnAnim40ToSt7).
         u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
         packed = (u16)(packed | ((u32)cat << 8));
         mEquipItemBox.eibApplySelect(packed, a8);
         RefreshCategory(mPartyIndex);
         return;
     }
-    // gate closed branch (.L_80204A8C)
     cf::CtrlObjectParamEntry* data = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
     if (data->mParam.mNamed == 1) {
         if ((u8)MapCursorToCat() == 3)
@@ -433,7 +390,6 @@ void CEquipChange::ConfirmSelect() {
         if ((u8)mSlotMarks[-1 + (u8)MapCursorToSlot()] == 2)
             return;
     }
-    // .L_80204B14: reset the three layout slot animations and close the cursors.
     mpLayout->SetAnimationEnable(mAnimInfoIn, 0);
     mpLayout->SetAnimationEnable(mAnimIn, 0);
     mpLayout->SetAnimationEnable(mAnimBoxIn, 1);
@@ -444,16 +400,10 @@ void CEquipChange::ConfirmSelect() {
     playUISound(3);
 }
 
-// Apply the equip change for the given category. Packs the item-box info (calcItemBoxPaneVec),
-// drives the sub-cursor vtable[0x10] hook with the packed buffer and activates the sub-cursor,
-// refreshes the item info window, then resolves the item under the cursor: category 3 re-equips the
-// weapon row (obj+0x26) unless the equipped count is below the selection, otherwise it re-equips
-// the sub-cursor row via the 0x806682A0 category table and the obj u16 id fields. When the cursor
-// cannot be placed (flag 0) the refresh block re-runs.
+// Shows another party member. When the crystal slot under the cursor does not exist for it, the cursor moves on.
 void CEquipChange::RefreshCategory(u8 cat) {
     s16 ids[5];
     int idx;
-    CItemData* item;
     mPartyIndex = cat;
     nw4r::math::VEC3 buf = mItemBoxInfo.GetSlotPos(cat);
     mSubCur.setRootPaneTranslate(&buf);
@@ -466,6 +416,7 @@ void CEquipChange::RefreshCategory(u8 cat) {
     if ((u8)cur38 == 3) {
         int flag = 0;
         cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
+        CItemData* item;
         if ((u8)cur3a <= 3) {
             s16 id = obj->equip.items[5];
             if (id != -1) {
@@ -519,25 +470,22 @@ void CEquipChange::RefreshCategory(u8 cat) {
 
 // mCursor (s8) maps 0/4/6/8/10/12 -> 2/4/5/6/7/8, anything else -> 3.
 int CEquipChange::MapCursorToCat() {
-    signed char value = mCursor;
-    if (value == 0)
+    if (mCursor == 0)
         return 2;
-    if (value == 4)
+    if (mCursor == 4)
         return 4;
-    if (value == 6)
+    if (mCursor == 6)
         return 5;
-    if (value == 8)
+    if (mCursor == 8)
         return 6;
-    if (value == 10)
+    if (mCursor == 10)
         return 7;
-    if (value == 12)
+    if (mCursor == 12)
         return 8;
     return 3;
 }
 
-// mCursor (s8) maps 1/2/3 to the weapon gem slots 1..3 and 5/7/9/11/13 to slots 4..8, one per
-// armor piece. The equipment rows themselves (0/4/6/8/10/12, see MapCursorToCat) have no slot and
-// return 0.
+// Crystal slot under the cursor: 1 to 3 of the weapon, 4 to 8 of the pieces of armour. 0 on a piece of equipment.
 int CEquipChange::MapCursorToSlot() {
     switch (mCursor) {
     case 1: return 1;
@@ -552,16 +500,11 @@ int CEquipChange::MapCursorToSlot() {
     }
 }
 
-
-// Main equip-change flow. Returns 0 when the character is busy and the cursor sits on a non-
-// equippable slot, when the item-box gates reject, when the selected slot is empty/locked, or when
-// a category-restricted item cannot be equipped; 1 after the generic refresh; 2/3 from the weapon-
-// row paths.
+// Takes off what the cursor is on. 0 when that is not possible.
 int CEquipChange::RunMainFlow() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
     if (obj->mParam.mNamed == 1) {
-        s8 cur = mCursor;
-        if (cur == 0 || cur == 4 || cur == 6 || cur == 8 || cur == 10 || cur == 12)
+        if (mCursor == 0 || mCursor == 4 || mCursor == 6 || mCursor == 8 || mCursor == 10 || mCursor == 12)
             return 0;
     }
     if (mEquipItemBox.getEIBOpenFlag() == 0 && mCursor == 0)
@@ -678,9 +621,7 @@ int CEquipChange::RunMainFlow() {
     }
     playUISound(0x76);
     } else {
-    // (u8)cat == 3 - weapon-row path: resolve the sub-cursor, reject
-    // empty/locked slots, then equip the row item through the item-impl
-    // vtable[0x44] hook.
+    // A crystal slot.
     int v = MapCursorToSlot();
     if (mEquipItemBox.getEIBOpenFlag() != 0)
         v = mEquipItemBox.findEIBEquipSlot();
@@ -724,8 +665,6 @@ int CEquipChange::RunMainFlow() {
     }
     RebuildCursorList();
     mItemBoxInfo.HidePanes((u8)MapCursorToCat());
-    // Lifetimes mirror retail: f99 (r28) and cur38 (r29) feed rlwimi inserts
-    // into the packed word based on the fresh EquipChange_MapCursorToSlot low nibble.
     u8 f99 = mPartyIndex;
     int cur38 = MapCursorToCat();
     int cur3a = MapCursorToSlot();
@@ -754,8 +693,7 @@ void CEquipChange::HandleEIBName() { mEquipItemBox.handleEIBNamePane(); }
 
 void CEquipChange::TryCloseEIBRow() { mEquipItemBox.eibTryCloseRow(); }
 
-// Cursor 3 is selected AND the per-slot byte at self[idx+0x99] (index from
-// EquipChange_MapCursorToSlot) equals 2.
+// 2 when the crystal in the slot under the cursor cannot be taken out.
 int CEquipChange::GetLockedState() {
     if ((u8)MapCursorToCat() == 3) {
         u8 idx = (u8)MapCursorToSlot();
@@ -765,9 +703,7 @@ int CEquipChange::GetLockedState() {
     return 0;
 }
 
-// Sub-cursor busy returns 0x2E; otherwise key the state byte (>=2 => sub-page open flag) and the
-// item-box gate: gate open routes to eibHudPrompt, gate closed picks a menu id from the cursor
-// state.
+// Number of the button help.
 int CEquipChange::GetMenuId() {
     if (mSubCur.BothSubPanesOn() != 0)
         return 0x2E;
@@ -785,15 +721,12 @@ int CEquipChange::GetMenuId() {
     return 0x16;
 }
 
-// Resolve the currently-equipped item's resource id from the active category (box gate open:
-// getEIBSelCat category; gate closed: mCursor) and the per-category item id read from the bdat row
-// (obj+off).
+// Item number of the equipment under the cursor, in the page or in the item box.
 int CEquipChange::GetEquippedResId(u32 param) {
     if (mEquipItemBox.getEIBOpenFlag() != 0) {
         if (param == 0 && mEquipItemBox.isEIBCatMatch() == 0)
             return 0;
         cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
-        // signed compare (retail cmpi chain) - category value 2/4/5/6/7/8
         int selCat = (u8)mEquipItemBox.getEIBSelCat();
         CItemData* item;
         switch (selCat) {
@@ -805,16 +738,13 @@ int CEquipChange::GetEquippedResId(u32 param) {
         case 8: item = CItemBlock::getKindItem(8, obj->equip.items[4]); break;
         default: return 0;
         }
-        // tail duplicated per branch in retail (.L_80205894 / .L_80205960)
         if (item != NULL && item->mBits != 0)
             return item->mBits >> 20;
     } else {
         // box gate closed - key off the cursor-run flag mCursor
         cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
-        s8 cursorRun = mCursor;
         CItemData* item;
-        // retail chain tests 0/4/6/8/10/11 (extsb. + cmpwi, all tests first)
-        switch (cursorRun) {
+        switch (mCursor) {
         case 0: item = CItemBlock::getKindItem(2, obj->equip.items[5]); break;
         case 4: item = CItemBlock::getKindItem(4, obj->equip.items[0]); break;
         case 6: item = CItemBlock::getKindItem(5, obj->equip.items[1]); break;
@@ -836,8 +766,7 @@ u32 CEquipChange::IsEquipKept() {
     return 0;
 }
 
-// When the 0x38 anim finishes, reset the three layout slot animations via the 0x34 object's
-// vtable[0x2C] hook and enter state 2.
+// The page has come in: now the item window opens.
 void CEquipChange::TickOpenAnim() {
     if (advanceAnimTransform(mAnimIn, 1.0f) == 0)
         return;
@@ -847,9 +776,7 @@ void CEquipChange::TickOpenAnim() {
     mState = EQUIP_CHANGE_STATE_OPEN_ANIM;
 }
 
-// When the 0x3C anim finishes, refresh the item info window (calcItemBoxPaneVec pack), drive the
-// sub-cursor vtable[0x10] hook with the packed buffer, close the sub-cursor, and reset state via
-// EquipChange_RefreshCursorPos.
+// The item window has come in: input starts.
 void CEquipChange::TickInfoOpenAnim() {
     if (advanceAnimTransform(mAnimInfoIn, 1.0f) == 0)
         return;
@@ -861,9 +788,7 @@ void CEquipChange::TickInfoOpenAnim() {
     RefreshCursorPos();
 }
 
-// When the 0x3C anim finishes, reset the three layout slot animations via the 0x34 object's
-// vtable[0x2C] hook and enter state 5. Sibling of EquipChange_OnAnim38ToSt2 (guard on mAnimIn,
-// state 2).
+// The item window has gone: now the page goes.
 void CEquipChange::TickInfoCloseAnim() {
     if (AnimRewindFrame(mAnimInfoIn, 1.0f) == 0)
         return;
@@ -881,8 +806,7 @@ void CEquipChange::TickCloseAnim() {
     }
 }
 
-// When the 0x40 anim finishes, repack the equip info (setEIBBoxInfo/80287DB4 with the packed
-// (mPartyIndex<<8 | cur38<<4 | cur3a) word) and re-init the box, entering state 7.
+// The item box has come in: it opens for the place under the cursor.
 void CEquipChange::TickBoxOpenAnim() {
     if (advanceAnimTransform(mAnimBoxIn, 1.0f) == 0)
         return;
@@ -906,8 +830,7 @@ void CEquipChange::OnSubPageClose() {
     }
 }
 
-// When the box sub-page gate is open, refresh the equip info window with the packed selection word
-// and enter state 0xA.
+// The item box is closing: the item window shows the worn item again.
 void CEquipChange::OnApplyToStA() {
     if (mEquipItemBox.isEIBIdle() == 0)
         return;
@@ -928,8 +851,7 @@ void CEquipChange::TickBoxCloseAnim() {
     }
 }
 
-// When both file handles (0x34, 0x30) are set, load the retail bind data and clear the cursor-run
-// flag 0x98.
+// Fills the page once both archives are loaded.
 void CEquipChange::MaybeRebuild() {
     if (mpLayout == 0 || mIconArcResAcc == 0) {
         return;
@@ -940,8 +862,7 @@ void CEquipChange::MaybeRebuild() {
     mCursor = 0;
 }
 
-// Refresh the equip-cursor positions: the pane of the current position, scaled by "nul_btn" and
-// "nul_proportion", places the equipment cursor (0x50) or the gem-slot cursor (0x68).
+// Puts the cursor on the pane of the current place.
 void CEquipChange::RefreshCursorPos() {
     // Pane of each cursor position (mCursor).
     const char* paneNames[14] = {
@@ -973,21 +894,12 @@ void CEquipChange::RefreshCursorPos() {
     }
 }
 
-
-// Full refresh of the equip-change screen. Reads the current character's equipped rows out of the
-// bdat character data, resolves each category row to an item through CItemBlock::getKindItem, then walks the
-// layout panes: the three weapon-slot panes (loop 1) show either the directly equipped item (impl
-// slot lookup), a bdat-rebuilt entry (impl v9 packed record), or an empty label; the five
-// armour-category panes (loop 2) mirror the same three-way split using the category items cached up
-// front. Every processed entry is appended to the cursor record array handed to CEqChCursorRec::set
-// so the cursors land on real entries only.
+// Shows the equipment of the member: icon and name of the weapon and the five pieces of armour, and their crystals.
+// Remembers which crystal slots exist, for the cursor.
 void CEquipChange::RebuildCursorList() {
     s16 headId;
     s16 bodyId;
     s16 armId;
-    s16 waistId;
-    s16 legId;
-    CItemData* weapon;
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
     obj->syncParamFromActorEx(1);
     obj->mParam.getCurrentStats();
@@ -1000,9 +912,9 @@ void CEquipChange::RebuildCursorList() {
     headId = obj->equip.items[0];
     bodyId = obj->equip.items[1];
     armId = obj->equip.items[2];
-    waistId = obj->equip.items[3];
-    legId = obj->equip.items[4];
-    weapon = CItemBlock::getKindItem(2, obj->equip.items[5]);
+    s16 waistId = obj->equip.items[3];
+    s16 legId = obj->equip.items[4];
+    CItemData* weapon = CItemBlock::getKindItem(2, obj->equip.items[5]);
     CItemData* armor[5];
     armor[0] = CItemBlock::getKindItem(4, headId);
     armor[1] = CItemBlock::getKindItem(5, bodyId);
@@ -1033,17 +945,17 @@ void CEquipChange::RebuildCursorList() {
             u16 skillId = 0;
             char gemPane[0x20];
             char gemPane1[0x20];
-            char iconPane[0x20];
-            char slotPane[0x20];
-            char text[0x20];
             sprintf(gemPane, "txt_crysname%02d", i);
             sprintf(gemPane1, "txt_crysname%02d_1", i);
+            char iconPane[0x20];
             sprintf(iconPane, "pic_crys%02d", i);
+            char slotPane[0x20];
             sprintf(slotPane, "pic_slot%02d", i);
             nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(slotPane, true);
             pane->SetVisible(true);
             TPLPalette* tex =
                 static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
+            char text[0x20];
             if (i < slotNum) {
                 s16 gemId = weapon->getImpl()->getSlotGemId(weapon, i);
                 if (gemId != -1) {
@@ -1115,19 +1027,19 @@ void CEquipChange::RebuildCursorList() {
         char gemPane[0x20];
         char gemPane1[0x20];
         char iconPane[0x20];
-        char slotPane[0x20];
-        char text[0x20];
         sprintf(namePane, "txt_wpname%02d", i + 1);
         sprintf(namePane1, "txt_wpname%02d_1", i + 1);
         sprintf(gemPane, "txt_crysname%02d", i + 3);
         sprintf(gemPane1, "txt_crysname%02d_1", i + 3);
         sprintf(iconPane, "pic_crys%02d", i + 3);
+        char slotPane[0x20];
         sprintf(slotPane, "pic_slot%02d", i + 3);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(slotPane, true);
         pane->SetVisible(true);
         TPLPalette* tex =
             static_cast<TPLPalette*>(mArcResAcc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_com00_dmy.tpl", NULL));
         CItemData* item = armor[i];
+        char text[0x20];
         if (item != NULL) {
             LayoutSetTextBoxFmtValue(mpLayout, namePane,
                                      item->getImpl()->getName(item), 0);
@@ -1214,8 +1126,7 @@ void CEqChCursorRec::set(const CEqChCursorRec& other) {
     mValue = other.mValue;
 }
 
-// Resolve the item record under the current equip-change selection. Non-weapon categories look the
-// per-category equipped id up in the bdat row and return CItemBlock::getKindItem(cat, id).
+// The item under the cursor.
 CItemData* CEquipChange::ResolveEquipItem() {
     cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(getPartyPcId(mPartyIndex));
     int gem;
@@ -1286,21 +1197,15 @@ CItemData* CEquipChange::ResolveEquipItem() {
     return NULL;
 }
 
-// File-load event handler for the two bind files loaded by LoadFiles. Handle-2
-// branch only attaches the second accessor and caches it in the global page flag.
+// The first archive builds the page, the second holds the icons.
 bool CEquipChange::OnFileEvent(CEventFile* file) {
-    // Declared up-front; `scratch` holds the colour-source pane in branch 1
-    // and the second file's data pointer in branch 2 (retail shares one
-    // callee-saved register between both).
     void* scratch;
-    void* data;
     if (mArcFile == file->mFileHandle) {
         int memHandle = (int)mtl::MemManager::getHandleMEM2();
         mMemRegion.createRegion(memHandle,
                                                  0xE000, "CEquipChange", 1);
         CLayoutRegionScope host(&mMemRegion);
-        CFileHandle* handle = mArcFile;
-        data = handle->getData();
+        void* data = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(data, "arc");
@@ -1328,11 +1233,7 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         mpLayout->SetAnimationEnable(mAnimIn, 1);
         mpLayout->Animate(0);
 
-        // Cursor colour palette: read both highlight pairs off the pane and
-        // copy them into the sdata2 colour tables, propagating the alpha
-        // halves to the paired entries.
-        // Retail materializes the full symbol address here (fresh lis/addi),
-        // not the cached base pointer.
+        // Colours of the highlight, taken from the layout.
         scratch = mpLayout->GetRootPane()->FindPaneByName("txt_num01", true);
         sEquipCursorSrcColorA = PaneMatGetS16Quad((nw4r::lyt::Pane*)scratch, 0);
         sEquipCursorSrcColorB = PaneMatGetS16Quad((nw4r::lyt::Pane*)scratch, 1);
@@ -1342,9 +1243,7 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         sEquipCursorColorA1.a = sEquipCursorSrcColorA.a;
         sEquipCursorColorB1.a = sEquipCursorSrcColorB.a;
 
-        // Build each cursor from a stack temporary, copy it into place, run
-        // its reset hook, then advance to the next one. Retail reloads the
-        // accessor from mArcResAcc at every use (never cached in a register).
+        // Creates the cursors.
         mCur14 = CCur14(mArcResAcc);
         mCur14.initLayout();
 
@@ -1365,13 +1264,11 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         mIconMemRegion.createRegion(memHandle,
                                                  0x100, "CEquipChangeTex", 1);
         CLayoutRegionScope host(&mIconMemRegion);
-        CFileHandle* handle = mIconFile;
-        scratch = handle->getData();
+        scratch = mIconFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc = CLibLayout::createArcResourceAccessor();
         mIconArcResAcc = acc;
         acc->Attach(scratch, "arc");
-        // Cache the second accessor in the global equip-page flag slot.
         sEquipChangeAccessor = mIconArcResAcc;
         MaybeRebuild();
         mIconFile = 0;

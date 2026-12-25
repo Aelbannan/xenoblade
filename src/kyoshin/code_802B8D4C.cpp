@@ -1,14 +1,12 @@
-// The order config-voice request. sOrderConfigTable follows CVS_THREAD_ORDER's
-// vtable in retail .data; MWCC emits a TU's vtables last, so this is not part
-// of the CVS_THREAD_ORDER TU. Named after its JP address.
+// One voice request with a table of its own. The table stands behind the vtable of CVS_THREAD_ORDER, which comes
+// last in a file, so this is another one. Named after its JP address.
 
 #include "kyoshin/code_802B8A3C.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
-// Config table for requestOrderConfigVoice: {key (sub-state id), voice
-// selector index, voice id}, zero-terminated (retail 0x8053B840).
+// The table ends with a zero.
 OrderConfigEntry sOrderConfigTable[8] = {
     { 0x1E, 1, 0xFA1 },
     { 0x1F, 1, 0xFA1 },

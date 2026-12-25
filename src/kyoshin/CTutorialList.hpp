@@ -9,15 +9,13 @@
 #include "monolib/device/CFileHandle.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/CSortMenu.hpp"
-#include "kyoshin/CBaseCur.hpp"         // CCur18 cursor member
-#include "monolib/device/CDeviceFont.hpp" // IDeviceFontInfo / CDeviceFont
-#include "kyoshin/code_80135FDC.hpp"  // AnimRewindFrame, advanceAnimTransform, BdatTouchStringCell, LayoutSetTextBoxFmtValue
-#include "kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.hpp"  // cf::CfObjectActor (playTutorialVoice)
+#include "kyoshin/CBaseCur.hpp"
+#include "monolib/device/CDeviceFont.hpp"
+#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-
-// Tutorial id table: the ids of every unlocked tutorial in display order plus
-// the page/scroll split of the selected entry.
+// The tutorials that have been seen, in the order of the list.
 struct CTutorialIdTable {
     u16 mIds[0x80];   // 0x00: collected tutorial ids
     u16 mCount;       // 0x100: number of entries
@@ -68,7 +66,7 @@ public:
     void updateSortText(); // name-guess
     void setReady(); // name-guess
 
-    CLayoutRegion mMemRegion;            // 0x04: layout build region (0x10000)
+    CLayoutRegion mMemRegion;            // 0x04
     CFileHandle* mArcFile; // 0x14 the list's layout
     CFileHandle* mBdatFile; // 0x18 the common tables
     nw4r::lyt::ArcResourceAccessor* mArcResAcc; // 0x1C

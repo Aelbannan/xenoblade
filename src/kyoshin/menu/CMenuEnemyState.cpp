@@ -2,7 +2,7 @@
 #include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/code_800B06A4Api.hpp"
 #include "kyoshin/menu/CMenuEnemyState.hpp"
-#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // CfObjectModel::mModel
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/object/CfObjectPoint.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
@@ -159,48 +159,42 @@ void CPcSelectCursor::build() {
 }
 
 void CPcSelectCursor::activate() {
-    CPcSelectCursor* cursor = this;
-    if (cursor->mState == PC_CURSOR_CLOSED) {
-        cursor->mState = PC_CURSOR_OPENING;
-        cursor->mIdle = 0;
+    if (mState == PC_CURSOR_CLOSED) {
+        mState = PC_CURSOR_OPENING;
+        mIdle = 0;
     }
 }
 
 void CPcSelectCursor::close() {
-    CPcSelectCursor* cursor = this;
-    if (cursor->mState == PC_CURSOR_OPEN) {
-        cursor->mState = PC_CURSOR_CLOSING;
-        cursor->mIdle = 0;
+    if (mState == PC_CURSOR_OPEN) {
+        mState = PC_CURSOR_CLOSING;
+        mIdle = 0;
     }
 }
 
 void CPcSelectCursor::decide() {
-    CPcSelectCursor* cursor = this;
-    if (cursor->mState == PC_CURSOR_OPEN) {
-        cursor->mState = PC_CURSOR_DECIDED;
-        cursor->mIdle = 0;
-        cursor->mpLayout->SetAnimationEnable(cursor->mAnimIn, false);
-        cursor->mpLayout->SetAnimationEnable(cursor->mAnimOn, true);
+    if (mState == PC_CURSOR_OPEN) {
+        mState = PC_CURSOR_DECIDED;
+        mIdle = 0;
+        mpLayout->SetAnimationEnable(mAnimIn, false);
+        mpLayout->SetAnimationEnable(mAnimOn, true);
     }
 }
 
 int CPcSelectCursor::isIdle() {
-    CPcSelectCursor* cursor = this;
-    return cursor->mIdle;
+    return mIdle;
 }
 
 void CPcSelectCursor::setTarget(u8 value) {
-    CPcSelectCursor* cursor = this;
-    cursor->mTarget = value;
-    return cursor->updatePosition();
+    mTarget = value;
+    return updatePosition();
 }
 
 void CPcSelectCursor::reset() {
-    CPcSelectCursor* cursor = this;
-    cursor->mState = PC_CURSOR_CLOSED;
-    cursor->mAnimIn->SetFrame(0.0f);
-    cursor->mpLayout->Animate(0);
-    cursor->mIdle = 1;
+    mState = PC_CURSOR_CLOSED;
+    mAnimIn->SetFrame(0.0f);
+    mpLayout->Animate(0);
+    mIdle = 1;
 }
 
 // Puts the cursor over the chosen party member.
@@ -291,8 +285,7 @@ void CMenuEnemyState::Init() {
     CLayoutRegionScope regionGuard(&mMemRegion);
 
     nw4r::lyt::Layout** pLayout2;
-    u8 i;
-    for (i = 0; i < 24; i++) {
+    for (u8 i = 0; i < 24; i++) {
         MenuEnemyPanel* panel = &mPanels[i];
         nw4r::lyt::Layout** pLayout1 = &panel->gaugeLayout;
         *panel = MenuEnemyPanel();
@@ -379,7 +372,6 @@ void CMenuEnemyState::Init() {
             ->FindPaneByName("pic_crs_s", true);
     }
 
-    // ---- main menu layout ----
     buildLayout(&mInfoLayout,
                   CUICfManager::getArcResourceAccessor(),
                   "mf80_info00_targetinfo.brlyt");
@@ -553,8 +545,7 @@ void CMenuEnemyState::Move() {
             }
         }
 
-        u32 actorId = panel.actorId;
-        cf::CfObject* handle = findObjectById(static_cast<int>(actorId));
+        cf::CfObject* handle = findObjectById(static_cast<int>(panel.actorId));
         if (handle == NULL) {
             panel.visible = 0;
             continue;
@@ -592,7 +583,6 @@ void CMenuEnemyState::Move() {
         if (panel.isSelected == 0) {
             if (panel.isEnemy != 0) {
                 if (actor2 != NULL) {
-
                     panel.bsPic->SetVisible(true);
                     panel.sensesPic->SetVisible(false);
 
@@ -699,8 +689,7 @@ void CMenuEnemyState::cbRenderBefore(CScn*) {
         SetWideLocAdjust(&drawInfo);
 
         u32 indices[0x18];
-        u8 fill;
-        for (fill = 0; fill < 0x18; fill++) {
+        for (u8 fill = 0; fill < 0x18; fill++) {
             indices[fill] = fill;
         }
 
@@ -708,11 +697,9 @@ void CMenuEnemyState::cbRenderBefore(CScn*) {
         // pass makes no swap.
         {
             u8 pass = 0;
-            u32 left;
-            for (left = 0x17; left != 0; left--) {
+            for (u32 left = 0x17; left != 0; left--) {
                 u8 swapped = 0;
-                u8 j;
-                for (j = 0; (s32)j < 0x17 - (s32)pass; j++) {
+                for (u8 j = 0; (s32)j < 0x17 - (s32)pass; j++) {
                     u32 idxA = indices[j];
                     u32 idxB = indices[j + 1];
                     if (mPanels[idxA].depth > mPanels[idxB].depth) {
@@ -729,29 +716,22 @@ void CMenuEnemyState::cbRenderBefore(CScn*) {
             }
         }
 
-        // The panels by mOrder; the declarations are in this order because the code depends on it.
-        {
-            u32* order;
-            u32 i;
-            order = indices;
-            i = 0;
-            do {
-                MenuEnemyPanel& p = mPanels[order[static_cast<u8>(i)]];
-                if (p.visible != 0 && p.inView != 0) {
-                    if (p.isSelected != 0) {
-                        drawLayout(mInfoLayout, &drawInfo, 0, 1);
-                    }
-                    {
-                        int drawFlag = (p.isSelected == 0) ? 0 : 1;
-                        drawFlag = (drawFlag == 0) ? 1 : 0;
-                        drawLayout(p.targetLayout, &drawInfo, drawFlag, 1);
-                    }
-                    if (!p.hideGauge) {
-                        drawLayout(p.gaugeLayout, &drawInfo, 0, 1);
-                    }
+        // The panels by mOrder.
+        for (u8 i = 0; i < 0x18; i++) {
+            MenuEnemyPanel& p = mPanels[indices[i]];
+            if (p.visible != 0 && p.inView != 0) {
+                if (p.isSelected != 0) {
+                    drawLayout(mInfoLayout, &drawInfo, 0, 1);
                 }
-                i++;
-            } while (i < 0x18);
+                {
+                    int drawFlag = (p.isSelected == 0) ? 0 : 1;
+                    drawFlag = (drawFlag == 0) ? 1 : 0;
+                    drawLayout(p.targetLayout, &drawInfo, drawFlag, 1);
+                }
+                if (!p.hideGauge) {
+                    drawLayout(p.gaugeLayout, &drawInfo, 0, 1);
+                }
+            }
         }
 
         if (mSelectCursor.mState != PC_CURSOR_CLOSED) {
@@ -881,13 +861,11 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     }
 
     bool byteVal = actor2->isAssist();
-    nw4r::lyt::Pane* f34 = panel->marksPane;
-    f34->SetVisible(byteVal);
+    panel->marksPane->SetVisible(byteVal);
 }
 
 void CMenuEnemyState::requestRemove() {
-    CMenuEnemyState* state = this;
-    state->mRemoveRequest = 1;
+    mRemoveRequest = 1;
 }
 
 // Puts a panel onto its target's place on the screen.
@@ -1111,7 +1089,6 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
 
 // The bars show v128 of v12c.
 void CMenuEnemyState::scalePaneWidths(MenuEnemyPanel* panel, f32 v128, f32 v12c) {
-    CMenuEnemyState* state = this;
     f32 t = 0.0f;
     if (v12c > 0.0f && v128 > 0.0f) {
         t = v128 / v12c;
@@ -1120,23 +1097,22 @@ void CMenuEnemyState::scalePaneWidths(MenuEnemyPanel* panel, f32 v128, f32 v12c)
         }
     }
 
-    nw4r::lyt::Pane* p;
-    p = panel->gaugeLayout->GetRootPane()->FindPaneByName(
+    nw4r::lyt::Pane* p = panel->gaugeLayout->GetRootPane()->FindPaneByName(
         "pic_pcbar", true);
     nw4r::lyt::Size sz = p->GetSize();
-    sz.width = state->mPcBarWidth * t;
+    sz.width = mPcBarWidth * t;
     p->SetSize(sz);
 
     p = panel->gaugeLayout->GetRootPane()->FindPaneByName(
         "pic_enbar", true);
     sz.height = p->GetSize().height;
-    sz.width = state->mEnemyBarWidth * t;
+    sz.width = mEnemyBarWidth * t;
     p->SetSize(sz);
 
     p = panel->gaugeLayout->GetRootPane()->FindPaneByName(
         "pic_tgbar", true);
     sz.height = p->GetSize().height;
-    sz.width = state->mTargetBarWidth * t;
+    sz.width = mTargetBarWidth * t;
     p->SetSize(sz);
 
     panel->gaugeLayout->Animate(0);
@@ -1144,7 +1120,6 @@ void CMenuEnemyState::scalePaneWidths(MenuEnemyPanel* panel, f32 v128, f32 v12c)
 
 // Shows one of the three bars. Characters and enemies have the target's bar in their own colours.
 void CMenuEnemyState::highlightPane(MenuEnemyPanel* panel, int which) {
-
     nw4r::lyt::Pane* f1 = panel->gaugeLayout->GetRootPane()->FindPaneByName("nul_pc", true);
     nw4r::lyt::Pane* f2 = panel->gaugeLayout->GetRootPane()->FindPaneByName("nul_enemmy", true);
     nw4r::lyt::Pane* f3 = panel->targetPane;
@@ -1188,8 +1163,6 @@ void CMenuEnemyState::highlightPane(MenuEnemyPanel* panel, int which) {
 
 // The target of the shown vision: its bar with the damage to come, and the mark of a death.
 void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 v128, f32 v12c) {
-    CMenuEnemyState* state = this;
-
     nw4r::lyt::Pane* paneE7 =
         panel->gaugeLayout->GetRootPane()->FindPaneByName("pic_tgbar_f", true);
     paneE7->SetVisible(false);
@@ -1224,7 +1197,7 @@ void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 v128, f32 v12c)
         return;
     }
 
-    state->highlightPane(panel, HIGHLIGHT_TARGET);
+    highlightPane(panel, HIGHLIGHT_TARGET);
     paneE7->SetVisible(true);
 
     // What is left after the damage.
@@ -1237,7 +1210,7 @@ void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 v128, f32 v12c)
         }
     }
     nw4r::lyt::Size size = paneE7->GetSize();
-    size.width = state->mTargetBarWidth * ratio;
+    size.width = mTargetBarWidth * ratio;
     paneE7->SetSize(size);
     PaneSetVtxColorByName(panel->gaugeLayout, "pic_tgbar_f",
                   (panel->isPc != 0) ? 0x0CD8FDFF : 0xFAF01EFF);
@@ -1263,7 +1236,7 @@ void CMenuEnemyState::updateIndicator(MenuEnemyPanel* panel, f32 v128, f32 v12c)
         nw4r::lyt::Pane* pp11d =
             panel->gaugeLayout->GetRootPane()->FindPaneByName("pic_tgbar", true);
         size.height = pp11d->GetSize().height;
-        size.width = state->mTargetBarWidth * ratio2;
+        size.width = mTargetBarWidth * ratio2;
         pp11d->SetSize(size);
     }
     PaneSetVtxColorByName(panel->gaugeLayout, "pic_tgbar", 0xD81610FF);
@@ -1449,8 +1422,7 @@ void CMenuEnemyState::scanStatusIcons(cf::CfObjectActor* actor2) {
 // The last panel follows the selection.
 void CMenuEnemyState::refreshMenu() {
     u32 lastId;
-    MenuEnemyPanel* panel;
-    panel = &mPanels[23];
+    MenuEnemyPanel* panel = &mPanels[23];
     lastId = cf::CfObjectSelectorData::getInstance()->mPrimary.mResult;
 
     if (panel->visible != 0) {
@@ -1523,7 +1495,6 @@ void CMenuEnemyState::refreshMenu() {
         }
         PaneMatSetTevColors(panel->cursorPic, &black, &white);
 
-        // Clear the highlight bits on the panel + shared panes.
         panel->sensesPic->SetVisible(false);
         panel->marksPane->SetVisible(false);
         panel->cursorPane->SetVisible(false);
@@ -1640,7 +1611,6 @@ void CMenuEnemyState::refreshMenu() {
         }
         PaneMatSetTevColors(panel->cursorPic, &black, &white);
 
-        // Clear the highlight bits on the panel + shared panes.
         panel->sensesPic->SetVisible(false);
         panel->marksPane->SetVisible(false);
         panel->cursorPane->SetVisible(false);
@@ -1697,7 +1667,6 @@ void CMenuEnemyState::refreshMenu() {
 
 // The mark for one of four debuffs over the target.
 void CMenuEnemyState::searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObjectActor* actor2) {
-    CMenuEnemyState* state = this;
     nw4r::lyt::Pane* obj48 = panel->panicPic;
     obj48->SetVisible(false);
 
@@ -1743,8 +1712,7 @@ void CMenuEnemyState::searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObject
             v2.x = 0.7f;
             v2.y = 0.7f;
             if (panel->isPc != 0) {
-                nw4r::lyt::Pane* p44 = panel->targetPane;
-                if (p44->IsVisible()) {
+                if (panel->targetPane->IsVisible()) {
                     v3.x = 46.0f;
                     v3.y = 0.0f;
                 } else {
@@ -1752,8 +1720,7 @@ void CMenuEnemyState::searchHighlightTexture(MenuEnemyPanel* panel, cf::CfObject
                     v3.y = 0.0f;
                 }
             } else if (panel->isEnemy != 0) {
-                nw4r::lyt::Pane* p44 = panel->targetPane;
-                if (p44->IsVisible()) {
+                if (panel->targetPane->IsVisible()) {
                     v3.x = 46.0f;
                     v3.y = 45.0f;
                 } else {

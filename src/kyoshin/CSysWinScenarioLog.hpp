@@ -28,10 +28,6 @@ namespace nw4r { namespace lyt {
     class Pane;
 }}
 
-// Render-callback APIs live on the real monolib CScn (monolib/scn/CScn.hpp,
-// pulled in by CTaskGame.hpp at the cpp use site) - only a forward decl is
-// needed here for the mScene pointer member.
-
 class CSysWinScenarioLog : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CSysWinScenarioLog(CScn* scene);
@@ -52,7 +48,7 @@ public:
 
     CFileHandle* mFileHandle74;  // 0x74 (released by closeFileHandle in Term)
     CFileHandle* mFileHandle78;  // 0x78 (released by closeFileHandle in Term)
-    /* 0x7c: CLayoutRegion embedded region (dtor calls ~CLayoutRegion) */
+    // 0x7C
     CLayoutRegion mMemRegion;
     CScn* mScene;              // 0x8C owning scene (ctor param)
     /* 0x90 */ u8 mState;    // Move() state machine
@@ -68,25 +64,13 @@ public:
 extern u16  gNandTeardownFlag;          // pause / non-enemy-scene flag
 extern u16  gmMapId;          // current area id (driveAwardCounters gate)
 
-// C++-linkage helpers (MWCC mangles the plain names to the retail forms
-// closeFileHandle__FPP11CFileHandle / releaseArcResourceAccessor__FPQ34nw4r3lyt19ArcResourceAccessor).
-
 // Float thresholds used by pollAwardBattleEnd's player-range check.
 
-// Scenario-log unit imports (scanAwardDeviceOwners / checkAwardOpenGate / SysWinLog_BuildLayout /
-// CSysWinScenarioLog::openContent / sweepAwardSlotPressure). Retail-unmangled C-ABI symbols.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-#include "kyoshin/cf/CtrlRemoteApi.hpp"         // message-count lookup
-// BdatGetU16Direct / BdatGetPtrDirect return wider-than-u16 values in retail; the
-// call sites truncate with an explicit (u16) cast (see CSysWinScenarioLog::openContent).
-// BdatGetPtrDirect's third arg is the u16 row key; declared int so call sites
-// control the clrlwi with an explicit cast.
+#include "kyoshin/cf/CtrlRemoteApi.hpp"
 
-// CSysWinScenarioLog::Move helpers.
 #include "kyoshin/cf/CfGameManagerData.hpp"
 
-// Retail-unmangled scenario-counter entry points defined in code_8028130C:
-// their one canonical declaration lives in SysWinLogCounterApi.hpp.
 #include "kyoshin/code_8028130C.hpp"
 
 #include "kyoshin/KyoshinHeap.hpp"

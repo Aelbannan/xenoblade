@@ -13,8 +13,6 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-
-
 CExchangeWin::CExchangeWin() {
     mFileHandle = nullptr;
     mAccessor = nullptr;
@@ -26,10 +24,6 @@ CExchangeWin::CExchangeWin() {
     mIdle = 1;
 }
 
-// Destructor - compiler handles member destructors automatically.
-// The explicit mMemRegion.~CLayoutRegion() call is NOT added here
-// because MWCC generates it automatically for non-trivial members,
-// and adding it explicitly causes a double call.
 CExchangeWin::~CExchangeWin() {
 }
 
@@ -44,9 +38,6 @@ void CExchangeWin::loadFile() {
     mLoaded = 0;
 }
 
-// Update loop: drives animation state machine and calls
-// mLayout->Animate(0) when mOpen is set. Dispatches to advanceEnter
-// for mState==1 (entering) and advanceExit for mState==3 (exiting).
 void CExchangeWin::update() {
     if (mOpen == 0) {
         return;
@@ -72,8 +63,6 @@ void CExchangeWin::draw(nw4r::lyt::DrawInfo* drawInfo) {
     drawLayout(mLayout, drawInfo, 0, 1);
 }
 
-// Teardown: releases file handle, destroys the layout,
-// releases the arc resource accessor, and cleans up the memory region.
 void CExchangeWin::term() {
     closeFileHandle(&mFileHandle);
     mOpen = 0;
@@ -111,20 +100,13 @@ void CExchangeWin::requestClose() {
     playUISound(0xe);
 }
 
-// Pane world position of option `val` scaled into the caller's space. The
-// destination is the caller's VEC3 (retail r3), the window is r4, so this
-// stays a free function.
+// Position of an answer on the screen.
 nw4r::math::VEC3 CExchangeWin::getPanePos(u8 val) {
     char buf[40];
-    CExchangeWin* win;
-    nw4r::lyt::Pane* pane1;
-    nw4r::lyt::Pane* pane2;
-
-    win = this;
     sprintf(buf, "txt_slct%02d", val + 1);
-    pane1 = win->mLayout->GetRootPane()->FindPaneByName(buf, true);
-    pane2 = win->mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-    return ScalePaneWorldPos(pane1, pane2, win->mLayout->GetRootPane());
+    nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName(buf, true);
+    nw4r::lyt::Pane* pane2 = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+    return ScalePaneWorldPos(pane1, pane2, mLayout->GetRootPane());
 }
 
 void CExchangeWin::setTexts(char* text1, char* text2) {
@@ -149,8 +131,7 @@ void CExchangeWin::advanceExit() {
     }
 }
 
-// Loads the layout from a file, sets up fonts, animations,
-// text fields, and a texture resource with pane sizing from TPL dimensions.
+// The archive builds the window.
 bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         mMemRegion.createRegion(
@@ -160,9 +141,6 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
             0
         );
 
-        // Locals are declared in reverse stack-slot order (MWCC assigns slots
-        // in reverse declaration order) so the layout matches retail:
-        // size@0x10, regionGuard@0x8.
         CLayoutRegionScope regionGuard(&mMemRegion);
 
     void* arcData = mFileHandle->mData;
@@ -176,8 +154,6 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
     bindLayoutAnimTransform(mLayout, &mAnimTransform, mAccessor,
                   "mf70_cf60_syswin06_in.brlan");
 
-    // Bind the shared font: root pane first (retail loads it into r29 before
-    // the CDeviceFont call).
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
     IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, fontObj->getFont());
@@ -198,8 +174,7 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
     char* t4 = BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
     LayoutSetTextBoxFmtValue(mLayout, "txt_close00", t4, 0);
 
-    // Choose the message texture name by the game-manager mode flag (ternary
-    // keeps the selection after the call so MWCC loads it straight into r4).
+    // The picture of the button for the current controller.
     const char* fileID = cf::CfGameManager::isClassicController(-1) != 0
                              ? "fileID_2"
                              : "fileID_1";
@@ -214,16 +189,12 @@ bool CExchangeWin::OnFileEvent(CEventFile* pEventFile) {
     if (resource != nullptr) {
         PaneSetTexPaletteByName(mLayout, "pic_btn00", resource);
 
-        // The TPL dims are captured before the pane lookup: retail keeps them
-        // in callee-saved r29/r30 across the FindPaneByName call.
         TPLHeader* header = resource->descriptorArray->textureHeader;
         u16 w = header->width;
         u16 h = header->height;
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(
             "pic_btn00", true);
         if (pane != nullptr) {
-            // u16 -> f32 via the shared 0x43300000 magic double, then size
-            // the picture pane (CfTFile.cpp / CMenuKizunaTalk convention).
             pane->SetSize(nw4r::lyt::Size(w, h));
         }
     }

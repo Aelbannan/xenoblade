@@ -28,7 +28,6 @@ CMenuBattleMode::~CMenuBattleMode() {}
 void CMenuBattleMode::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     mLayoutMem.createRegion(handle, 0xd00, "CMenuBattleMode", 0);
-    // Scoped region guard - destructor releases the region when Init finishes
     CLayoutRegionScope regionGuard(&mLayoutMem);
 
     nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
@@ -45,8 +44,7 @@ void CMenuBattleMode::Init() {
     mAnimDefault->SetFrame(0.0f);
     mLayout->Animate(0);
 
-    IScnRender* cb = this;
-    mScn->addRenderCB(cb, 7, 0);
+    mScn->addRenderCB(this, 7, 0);
     mLayoutMem.validateHeap();
 }
 

@@ -85,7 +85,7 @@ public:
     s8 mCursorRow; // 0x17D row of the list, 0-9
     s16 mTopRow; // 0x17E first visible quest
     u16 mQuestId; // 0x180 the quest that is selected first. name-guess
-    QstData mQstData;                // 0x182..0x2187 quest-info table (0x2006)
+    QstData mQstData;                // 0x182
     // mState. name-guess
     enum State {
         QST_LOG_STATE_CLOSED = 0,

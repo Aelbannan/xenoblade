@@ -1365,13 +1365,6 @@ inline int cf::CREvtModel::claimStep(cf::CTaskREvtSequence* seq, u32 step, s32* 
 
 // Tells whether the model has to be loaded in the current step; `out` receives the step it is for.
 int cf::CREvtModel::isLoadDue(s32* out) {
-    u32 ahead;
-    u32 base;
-    u32 target;
-    s32 step;
-    s32 i;
-    cf::CTaskREvtSequence* seq;
-    s32 size;
     if ((s32)spEvtSeqState->mStep >= 1 && (s32)spEvtSeqState->mStepFrame < 3) {
         return 0;
     }
@@ -1400,25 +1393,21 @@ int cf::CREvtModel::isLoadDue(s32* out) {
     if ((mParam->mFlags & 0x200) != 0) {
         return 1;
     }
-    size = 0;
+    s32 size = 0;
     if (isParamFlag10() == 0) {
-        seq = spEvtSeqState;
-        target = mParam->mLoadStep;
-        step = seq->mStep;
-        base = seq->mData->mLoadAhead;
-        ahead = target - step;
-        if (ahead < base + 3) {
-            for (i = target - 1; i >= step; i--) {
-                size += static_cast<EvtSeqStep*>(seq->mSteps->At(i))->mLength;
+        s32 step = spEvtSeqState->mStep;
+        if (mParam->mLoadStep - step < spEvtSeqState->mData->mLoadAhead + 3) {
+            for (s32 i = mParam->mLoadStep - 1; i >= step; i--) {
+                size += static_cast<EvtSeqStep*>(spEvtSeqState->mSteps->At(i))->mLength;
                 if (spEvtSeqState->getClaims(i) < 8 && size >= 150) {
-                    return claimStep(seq, step, out);
+                    return claimStep(spEvtSeqState, step, out);
                 }
             }
         }
-        if (ahead < base + 5) {
-            for (i = target - 1; i >= step; i--) {
+        if (mParam->mLoadStep - step < spEvtSeqState->mData->mLoadAhead + 5) {
+            for (s32 i = mParam->mLoadStep - 1; i >= step; i--) {
                 if (spEvtSeqState->getClaims(i) < 8) {
-                    return claimStep(seq, step, out);
+                    return claimStep(spEvtSeqState, step, out);
                 }
             }
         }

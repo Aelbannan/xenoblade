@@ -19,10 +19,7 @@
 class CFileHandle;  // monolib/device/CFileHandle.hpp
 class CEventFile;    // monolib/work/CEventFile.hpp
 
-// The four display sub-objects of the chart. Each is a small polymorphic class
-// with only a virtual destructor (3-word vtables: RTTI, offset, dtor). Each
-// ctor/dtor pair is defined early in CKizunagram.cpp, so the chart's own dtor and
-// the build temporaries in OnFileEvent get the empty dtors auto-inlined.
+// The radar, the cursor, the lines and the information window of the chart.
 class CKizunaRadar {
 public:
     CKizunaRadar(nw4r::lyt::ArcResourceAccessor* arg);
@@ -251,8 +248,7 @@ extern CColorS10 kizLineTevColorRegion19Second;
 extern CColorS10 kizLineTevColorRegion1AFirst;
 extern CColorS10 kizLineTevColorRegion1ASecond;
 
-// BDAT/layout-manager helpers.
-#include "kyoshin/cf/CtrlRemoteApi.hpp"               // game-progress getter
+#include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 // Per-frame kizuna-entry row cursors (buildKizEntryPanes / revealKizEntries).
 extern u16 sKizRowCursor;

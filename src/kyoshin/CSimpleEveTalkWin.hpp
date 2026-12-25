@@ -18,22 +18,7 @@
 
 class CScn;
 
-/*
- * CSimpleEveTalkWin - simple event-talk window process (singleton factory
- * CSimpleEveTalkWin::create). Vtable: CTTask<IUIWindow>
- * primary, IWorkEvent@0x6C, IScnRender@0x70. Size 0xB0.
- *
- *   0x68  (IUIWindow::mObjectId) message text id (ctor arg)
- *   0x88  tag-processor object (0x840-byte heap block; deleted via vtable in
- *         Term, viewed as AnimTransform* so the delete goes through its vtable
- *         dtor slot like the retail code)
- *   0x8C  3 layout animations (built by Init; page-state machine in Move /
- *         CSimpleEveTalkWin::advancePage)
- *   0xA8  message buffer pointer (ctor arg)
- *   0xAC  ctor byte arg
- *   0xAD  window state (1 intro / 2 advance / 3 close; init 1)
- *   0xAE  page-animation state (4..7; init 4)
- */
+// A simple talk window for events.
 class CSimpleEveTalkWin : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CSimpleEveTalkWin(CScn* scene, u32 text, wchar_t* msgBuf, u8 flag);
@@ -71,8 +56,6 @@ public:
 
 #include "kyoshin/CTaskGame.hpp"
 
-
-// Global data imports (MWCC does not mangle global-scope data names).
-extern CSimpleEveTalkWin* spEveTalkWinInstance;  // singleton instance (.sbss)
-extern u8 sEveTalkWinTerminated;                  // Term flag (.sbss)
+extern CSimpleEveTalkWin* spEveTalkWinInstance;
+extern u8 sEveTalkWinTerminated;                  // set by Term
 #include "kyoshin/cf/CfGameManagerData.hpp"

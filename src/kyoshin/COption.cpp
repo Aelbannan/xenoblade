@@ -14,8 +14,7 @@
 #include <string.h>
 #include "kyoshin/CUICfManager.hpp"
 
-// Per-row text ids (MNU_main "name" column) of the 21 option rows: category
-// caption, row heading, and up to six choice labels.
+// Rows of MNU_main with the texts of the 21 options: caption, heading and up to six choices.
 static u16 sOptionCatMsg[22] = {
     0x90, 0x89, 0x3C, 0, 0, 0, 0, 0, 0x45, 0, 0, 0, 0, 0, 0, 0, 0x59, 0, 0x60, 0, 0, 0,
 };
@@ -514,9 +513,9 @@ void COption::syncConfigAndRefresh() {
 }
 
 void COption::refreshRows() {
-    char name[32];
     for (u8 i = 0; i < 7; i++) {
         u8 row = i + mRow;
+        char name[32];
         sprintf(name, "pic_cat%02d", i + 1);
         nw4r::lyt::Pane* catPane = mLayout->GetRootPane()->FindPaneByName(name, true);
         u16 catMsg = sOptionCatMsg[row];

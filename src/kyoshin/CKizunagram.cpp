@@ -3,8 +3,8 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/CKizunagram.hpp"
-#include "kyoshin/CTitle.hpp"  // setGXColorS10 (canonical C++ declaration)
-#include "kyoshin/code_80135FDC.hpp"  // layout/anim/font helpers (extern "C" pre-mangled names)
+#include "kyoshin/CTitle.hpp"
+#include "kyoshin/code_80135FDC.hpp"
 
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/device/CDeviceFont.hpp"
@@ -21,12 +21,10 @@
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 
-
 CKizunaRadar::CKizunaRadar(nw4r::lyt::ArcResourceAccessor* arg)
     : mArcResAcc(arg), mpLayout(0), mScrollPane(0), mAllPane(0) {}
 
 CKizunaRadar::~CKizunaRadar() {}
-
 
 // Build the radar layout and remember the base size of its window pane.
 void CKizunaRadar::buildRadarLayout() {
@@ -36,8 +34,7 @@ void CKizunaRadar::buildRadarLayout() {
     mWindowSize = res->GetSize();
 }
 
-// Size the radar window by (2 - line scale), then place it at the negated line
-// scroll position scaled into the radar frame, and step the layout.
+// The window in the radar shows which part of the chart is on the screen.
 void CKizunaRadar::layoutKizLinePanes() {
     if (mpLayout != 0) {
         if (mAllPane != 0) {
@@ -84,7 +81,6 @@ void CKizunaRadar::releaseRadarChild() {
     }
 }
 
-
 CKizunaCur::CKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor) {
     mArcResAcc = accessor;
     mpLayout = 0;
@@ -95,7 +91,6 @@ CKizunaCur::CKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor) {
 }
 
 CKizunaCur::~CKizunaCur() {}
-
 
 // Build the cursor layout and start its looping animation.
 void CKizunaCur::buildCurLayout() {
@@ -122,7 +117,7 @@ void CKizunaCur::releaseCurChild() {
     }
 }
 
-// Show the cursor pane matching the phase (0xFF hides both).
+// Shows the pane of the phase; 0xFF hides both.
 void CKizunaCur::setCurPanePhase(u32 a) {
     const char* paneNames[2] = { "nul_curs02", "nul_curs03" };
     for (u8 i = 0; i < 2; i++) {
@@ -156,9 +151,6 @@ CKizunaLine::CKizunaLine(nw4r::lyt::ArcResourceAccessor* arg4, nw4r::lyt::ArcRes
 
 CKizunaLine::~CKizunaLine() {}
 
-// (Re)build the kizuna-line layout, bind its animation and the device font, then
-// either show the current kizuna (id != 0) or publish the idle marker position, and
-// finally refresh every label/texture pane from the BDAT tables.
 void CKizunaLine::buildKizLineLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf40_kiz_line.brlyt");
     bindLayoutAnimTransform(mpLayout, &mAnimScale, mArcResAcc, "mf40_kiz_line_scale1.brlan");
@@ -260,8 +252,6 @@ void CKizunaLine::buildKizLineLayout() {
             }
         }
     } else {
-        // No current kizuna: reset state, sum the two anchor positions and
-        // publish the constant-scaled result as the idle cursor position.
         mOnPcBase = 0;
         mNpcId = 0;
         nw4r::lyt::Pane* scroll = mpLayout->GetRootPane()->FindPaneByName("nul_scroll", true);
@@ -428,7 +418,6 @@ void CKizunaLine::tickLineState() {
                 }
             }
         }
-        // countdown / finish pass, then notify the child (slot 14)
         switch (mState) {
         case KIZUNA_LINE_STATE_OPENING:
             lineCountUp();
@@ -444,7 +433,6 @@ void CKizunaLine::tickLineState() {
 // Delete the face-icon pictures, the face-icon pane and the layout.
 void CKizunaLine::freeLinePanes() {
     if (mpLayout == 0) return;
-    // list is declared before res: MWCC gives it r31 (retail), res r30
     nw4r::lyt::Pane::PaneList* list;
     nw4r::lyt::Pane* res =
         mpLayout->GetRootPane()->FindPaneByName("face_icon", true);
@@ -520,8 +508,8 @@ void CKizunaLine::placeKizMarker(nw4r::math::VEC3 arg) {
     res->SetTranslate(pos);
 }
 
-// Walk the face icons: snap to the first one within range (selecting it when
-// well inside), else snap to the player base. Plays the confirm sound once.
+// Snaps to a face within reach, else to the party, and plays a sound once. A face that is close enough gets
+// selected.
 int CKizunaLine::tickKizMarker() {
     mOnPcBase = 0;
     mNpcId = 0;
@@ -602,12 +590,11 @@ void CKizunaLine::refreshKizEntryPanes() {
 
     // single base pointer for the shared arc string table (CSE of the above)
 
-    char nameRow[4];
-    char nameRowAlt[4];
-    char fmtBuf[0x20];
     for (u16 i = 1; (u32)i <= (u32)count; i++) {
         char* rowName = BdatGetPtrDirect(fp, "pain1", i);
+        char nameRow[4];
         copyKizName3(nameRow, rowName);
+        char nameRowAlt[4];
         copyKizName3(nameRowAlt, rowName + 3);
 
         // word compare: current name equals the row name or its offset-3 form
@@ -625,11 +612,11 @@ void CKizunaLine::refreshKizEntryPanes() {
             continue;
         }
 
-        // a matching position selects the pain_txt1 caption column
         nw4r::math::VEC3 posA = resA->GetTranslate();
         nw4r::math::VEC3 posB = resB->GetTranslate();
         bool samePos = posA.x == posB.x && posA.y == posB.y && posA.z == posB.z;
         char* tagName = BdatGetPtrDirect(fp, samePos ? "pain_txt1" : "pain_txt2", i);
+        char fmtBuf[0x20];
         sprintf(fmtBuf, "caption%d", state);
         char* newName = BdatGetPtrDirect(fp, fmtBuf, i);
         LayoutSetTextBoxFmtValue(mpLayout, tagName, newName, 0);
@@ -649,12 +636,11 @@ void copyKizName3(char* dest, const char* src) { dest[0] = src[0]; dest[1] = src
 
 // Hide and blank all relation caption text boxes.
 void CKizunaLine::resetKizPaneTags() {
-    // retail buffer is 0x1c bytes; size drives MWCC frame allocation
-    char buf[0x1C];
     nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("txt_relate01", true);
     if (pane->IsVisible() != 0) {
         pane->SetVisible(false);
         for (u8 i = 1; i <= 0x12; i++) {
+            char buf[0x1C];
             sprintf(buf, "txt_relate%02d", i);
             LayoutSetTextBoxFmtValue(mpLayout, buf, "", 0);
             sprintf(buf, "txt_relate%02du", i);
@@ -668,7 +654,6 @@ void CKizunaLine::resetKizPaneTags() {
         }
     }
 }
-
 
 // Fade the line in; at the end switch to mode 2 and play the scale animation.
 void CKizunaLine::lineCountUp() {
@@ -701,19 +686,17 @@ void CKizunaLine::lineCountDown() {
     res->SetAlpha((u8)cnt);
 }
 
-// Add up to 16 face-icon pictures per frame, starting at sKizRowCursor.
-// Returns true once every row has been added.
+// Adds up to 16 faces in a frame. True when all are there.
 bool CKizunaLine::buildKizEntryPanes() {
     BdatHeader* table = ::cf::CfBdat::getFldNpcList();
     u16 count = CBdat::getMaxRow(table) - 100;
     bool late = getGameFlag(FLAG_SCENARIO) >= 0x155;
 
     for (u32 i = 0; i < 16; i++, sKizRowCursor++) {
-        u16 row = sKizRowCursor;
-        if (row >= count) {
+        if (sKizRowCursor >= count) {
             return true;
         }
-        u16 id = row + 101;
+        u16 id = sKizRowCursor + 101;
         u16 skipId = mShowAll ? 0 : cf::CtrlObjectParamWork::getLastTalkNpc();
         if (skipId == id) {
             continue;
@@ -760,20 +743,17 @@ bool CKizunaLine::buildKizEntryPanes() {
     return false;
 }
 
-// Reveal up to 16 relation lines per frame, starting at sKizRevealCursor, and bind
-// each line texture for its unlock state. Returns true once every row is done.
+// Adds up to 16 lines in a frame, each with the picture for its state. True when all are there.
 bool CKizunaLine::revealKizEntries() {
-    char texName[32];
     char* label;
     BdatHeader* table = CBdat::getInstance()->getFP("JNL_relatelist");
     u16 count = CBdat::getMaxRow(table);
 
     for (u32 i = 0; i < 16; i++) {
-        u16 row = sKizRevealCursor;
-        if (row >= count) {
+        if (sKizRevealCursor >= count) {
             return true;
         }
-        u16 id = row + 1;
+        u16 id = sKizRevealCursor + 1;
         char* rowName = BdatGetPtrDirect(table, "pain1", id);
         nw4r::lyt::Pane* linePane = mpLayout->GetRootPane()->FindPaneByName(rowName, true);
         u8 state = getGameFlag(id + FLAG_RELATE);
@@ -785,6 +765,7 @@ bool CKizunaLine::revealKizEntries() {
             continue;
         }
 
+        char texName[32];
         switch (state) {
         case 1:
             label = BdatGetPtrDirect(table, "pain_txt1", id);
@@ -919,10 +900,7 @@ bool CKizunaLine::revealKizEntries() {
     return false;
 }
 
-
-// Selects the kizuna entry matching the given context-item name (the item's
-// +0xBC string): walk all BDAT rows, compare each row's name against it, and
-// return the first row id whose unlock progress flag (row value + 0xa20) is set.
+// Number of the character with this face picture, or 0 when the player has not met him.
 u16 CKizunaLine::findKizByName(const char* name) {
     BdatHeader* npcTable = ::cf::CfBdat::getFldNpcList();
     u16 count = (u16)CBdat::getMaxRow(npcTable);
@@ -939,10 +917,9 @@ u16 CKizunaLine::findKizByName(const char* name) {
 
 // Begin highlighting the relation lines of the selected kizuna.
 void CKizunaLine::lineStartSelect() {
-    u16 v = mNpcId;
-    if (v != 0) {
+    if (mNpcId != 0) {
         mSelectState = KIZUNA_SELECT_DIM;
-        mSelectNpcId = v;
+        mSelectNpcId = mNpcId;
         mSelectFrame = 0.0f;
     }
 }
@@ -979,10 +956,7 @@ void CKizunaLine::lineClearSelect() {
     mSelectFrame = 0.0f;
 }
 
-// us-8025ce58 (0x8025AC1C): rewrite the kizuna entry pane text for every BDAT
-// row whose display name matches the current selection's name (or its
-// region-shifted +3 variant), formatting the per-state string for the row's
-// progress state and binding the 'timg' texture onto the resulting pane.
+// Changes the pictures of the lines of the selected character; `frame` is 0 or 1.
 void CKizunaLine::rewriteKizEntryText(u32 frame) {
     if (mSelectNpcId == 0) {
         return;
@@ -1000,8 +974,8 @@ void CKizunaLine::rewriteKizEntryText(u32 frame) {
     for (u16 i = 1; i <= count; i++) {
         char* rowName = BdatGetPtrDirect(table, "pain1", i);
         char nameRow[4];
-        char nameRowAlt[4];
         copyKizTag3(nameRow, rowName);
+        char nameRowAlt[4];
         copyKizTag3(nameRowAlt, rowName + 3);
         if (*(s32*)nameCur != *(s32*)nameRow && *(s32*)nameCur != *(s32*)nameRowAlt) {
             continue;
@@ -1161,9 +1135,7 @@ CKizunaInfo::CKizunaInfo(nw4r::lyt::ArcResourceAccessor* accessor) {
 
 CKizunaInfo::~CKizunaInfo() {}
 
-
-// Build the info window layout and its two animations, bind the fonts, set the six
-// title labels, then show the blank (id 0) state.
+// Builds the information window, empty at first.
 void CKizunaInfo::buildInfoLayout() {
     buildLayout(&mpLayout, mArcResAcc, "mf40_kiz_win.brlyt");
     bindLayoutAnimTransform(mpLayout, &mAnimIn, mArcResAcc, "mf40_kiz_win_in.brlan");
@@ -1240,11 +1212,8 @@ void CKizunaInfo::infoEnterMode4() {
     mpLayout->SetAnimationEnable(mAnimInfoIn, true);
 }
 
-// Kizuna-line display refresh for a selected kizuna id. Guards on the cached
-// id at +0x18, then either resets all text panes to blanks/zero (v == 0) or
-// rebinds every pane from the BDAT progress tables (name/color/heart counts).
+// Shows a character in the information window; 0 empties it.
 void CKizunaInfo::refreshKizLineDisplay(u16 v) {
-    char* label;
     if (mNpcId == v) {
         return;
     }
@@ -1261,15 +1230,13 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
         LayoutSetTextBoxFmtValue(mpLayout, "txt_info03_00", "", 0);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_info03_03", "", 0);
         LayoutSetTextBoxFmtValue(mpLayout, "txt_info03_02", "", 0);
-        // Hide the root pane fetched through slot 15 of the layout child.
         mpLayout->GetRootPane()->FindPaneByName("pic_npcicon", true)->SetVisible(false);
         return;
     }
 
     BdatHeader* npcTable = ::cf::CfBdat::getFldNpcList();
 
-    // Progress-column color selector: look up the row value then map it to a
-    // color index; the low byte picks which timg texture tag to bind.
+    // The frame of the face depends on the town of the character.
     u16 progRow = BdatGetU16Direct(npcTable, "rlt_lnd", v);
     u8 colIdx = BdatGetU8ByTableKey("landmarklist", "mapID", progRow);
     int rank = getMapTown(colIdx);
@@ -1308,8 +1275,8 @@ void CKizunaInfo::refreshKizLineDisplay(u16 v) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_info01",
                   BdatGetPtrDirect(npcTable, "name", v), 0);
 
-    // Bond-stage label: stage indexes a per-language label table; stages above
-    // 10 clamp to the first label.
+    char* label;
+    // The label has a form for each sex.
     switch (getNpcSex(v)) {
     case 0:
         label = BdatTouchStringCell("MNU_relate", "name", 0x16);
@@ -1437,8 +1404,6 @@ void CKizunaInfo::infoAnimToMode0() {
     }
 }
 
-// The chart: the two scratch memory regions, the scalar state block, then
-// the four display sub-objects; the ctor argument lands at +0xDE.
 CKizunagram::CKizunagram(int arg)
     : mArcFile(0), mFaceFile(0), mArcResAcc(0), mFaceArcResAcc(0),
       mLoaded(0), mState(KIZUNAGRAM_STATE_CLOSED), mMoveState(KIZUNAGRAM_MOVE_FREE), mReady(0), mIdle(1),
@@ -1465,8 +1430,6 @@ void CKizunagram::loadKizBindFiles() {
     CDeviceFile::setHandleOptimalAlloc(h1);
 }
 
-
-// Per-frame update: dispatch on the chart mode, then step every child.
 void CKizunagram::tickKizMain() {
     switch (mState) {
     case KIZUNAGRAM_STATE_OPENING_INFO:
@@ -1551,7 +1514,6 @@ void CKizunagram::kizStartChart() {
     mInfo.infoEnterMode1();
 }
 
-
 // Close the chart from mode 3 (mode 4), optionally with a sound.
 void CKizunagram::kizCloseChart(int arg4) {
     if (mState == KIZUNAGRAM_STATE_OPEN) {
@@ -1605,7 +1567,6 @@ void CKizunagram::kizCursorDir4() {
     mLine.refreshKizEntryPanes();
 }
 
-// Dispatch on the move state at +0x3A.
 void CKizunagram::tickKizMove() {
     switch (mMoveState) {
     case KIZUNAGRAM_MOVE_FREE:
@@ -1616,8 +1577,7 @@ void CKizunagram::tickKizMove() {
         return tickCurByFlag();
     }
 }
-// Step the line scale animation forward (HoldB: backward) and copy the line
-// scale into the cursor layout.
+// Scales the lines, and the cursor with them.
 void CKizunagram::kizCursorHoldA() {
     advanceAnimTransform(mLine.mAnimScale, 1.0f);
     mLine.mpLayout->Animate(0);
@@ -1632,7 +1592,6 @@ void CKizunagram::kizCursorHoldB() {
     mCur.mpLayout->GetRootPane()->SetScale(static_cast<const nw4r::math::VEC2&>(p));
 }
 
-
 int CKizunagram::kizChartBusy() { return 0; }
 
 int CKizunagram::kizHasSelFlag() {
@@ -1641,8 +1600,6 @@ int CKizunagram::kizHasSelFlag() {
 
 // Status code for the marker snap state and the line scale animation.
 u8 CKizunagram::kizChartStatus() {
-    // Sense: constant status when the anim sits AT frame 0; sub-anim query
-    // runs while it is still moving.
     if (mLine.mOnPcBase != 0) {
         bool atZero = (0.0f == (mLine.mAnimScale)->GetFrame());
         if (atZero) {
@@ -1699,7 +1656,6 @@ void CKizunagram::tryKizIdle() {
     mLoaded = 0;
 }
 
-
 // Mode 6: slide the marker by the step until the countdown ends, then return to mode 3.
 void CKizunagram::tickKizLine() {
     mLine.placeKizMarker(nw4r::math::VEC3(mMoveStepX, mMoveStepY, 0.0f));
@@ -1739,7 +1695,7 @@ void CKizunagram::slideKizDown() {
     }
 }
 
-// 14-color kizuna line palette (.sbss 0x806647e8..0x80664858).
+// Colours of the lines by rank.
 CColorS10 kizLineTevColorRank01First(0x21, 0x1c, 0x15, 0x0);
 CColorS10 kizLineTevColorRank01Second(0xb5, 0xb1, 0xab, 0xff);
 CColorS10 kizLineTevColorRank2First(0x21, 0x1e, 0x15, 0x0);
@@ -1768,7 +1724,6 @@ void CKizunagram::tickCurByFlag() {
 
 // Once both archives are attached, build a fresh line and hand its panes to the radar.
 void CKizunagram::rebuildKizLine() {
-// explicit == 0 early-return reproduces retail's beq / bne-b branch pair
     if (mArcResAcc == 0 || mFaceArcResAcc == 0)
         return;
     mReady = 1;
@@ -1780,8 +1735,7 @@ void CKizunagram::rebuildKizLine() {
         mLine.mpLayout->GetRootPane()->FindPaneByName("nul_all", true);
 }
 
-// File-load completion: attach the finished archive to a new accessor inside its
-// own heap, then build the displays that depend on it.
+// The first archive builds the chart, the second holds the faces.
 bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
     if (mArcFile == pEventFile->mFileHandle) {
         mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x40000,
@@ -1789,8 +1743,6 @@ bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
         CLayoutRegionScope host(&mMemRegion);
         void* fileData = mArcFile->getData();
         mtl::MemManager::setMemInitFlag(false);
-        // Store the accessor straight into the field and re-load it from there
-        // at each use - retail never keeps it live in a register across calls.
         mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(fileData,
                                                            "arc");
@@ -1814,8 +1766,7 @@ bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
     if (mFaceFile == pEventFile->mFileHandle) {
         mFaceMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x100,
                                  "CKizunagram_tex", 0);
-        // Retail quirk: the branch-2 guard is still constructed against
-        // mMemRegion (r31+8), not the region just created.
+        // The original uses the region of the first archive here too.
         CLayoutRegionScope host(&mMemRegion);
         void* fileData = mFaceFile->getData();
         mtl::MemManager::setMemInitFlag(false);

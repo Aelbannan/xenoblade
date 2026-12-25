@@ -1,4 +1,3 @@
-// CSortMenu - pop-up sort-order list widget
 
 #include "kyoshin/CSortMenu.hpp"
 
@@ -13,8 +12,6 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/CItem.hpp"
-
-// Pane-position helper from code_80135FDC.
 
 // Text panes of the five visible rows.
 static const char* sRowPaneNames[] = {
@@ -94,8 +91,6 @@ int CSortMenu::IsIdle() {
     return mIdle;
 }
 
-// Each GetRootPane() is spelled out fresh - retail reloads mpLayout before
-// every use instead of caching the root pane.
 void CSortMenu::Open() {
     if (mState != SORT_MENU_STATE_CLOSED) return;
 
@@ -126,8 +121,7 @@ void CSortMenu::SetPos(const nw4r::math::VEC3* pos) {
     rootPane->SetTranslate(*pos);
 }
 
-// World position of the cursor row (returned by value: the result pointer
-// arrives in r3, this in r4).
+// Screen position of the selected row.
 nw4r::math::VEC3 CSortMenu::GetCursorPos() {
     char name[0x1c];
     sprintf(name, "%s", sRowPaneNames[mCursor]);
@@ -176,12 +170,11 @@ void CSortMenu::CursorUp() {
         mCursor = 0;
         mTop--;
         if (mTop < 0) {
-            u8 count = mCount;
-            if (count >= 5) {
+            if (mCount >= 5) {
                 mCursor = 4;
-                mTop = count - 5;
+                mTop = mCount - 5;
             } else {
-                mCursor = count - 1;
+                mCursor = mCount - 1;
                 mTop = 0;
                 if (mCursor < 0) {
                     mCursor = 0;
@@ -193,20 +186,19 @@ void CSortMenu::CursorUp() {
 }
 
 void CSortMenu::CursorDown() {
-    u8 count = mCount;
-    if (count >= 5) {
+    if (mCount >= 5) {
         mCursor++;
         if (mCursor >= 5) {
             mCursor = 4;
             mTop++;
-            if (mTop > count - 5) {
+            if (mTop > mCount - 5) {
                 mCursor = 0;
                 mTop = 0;
             }
         }
     } else {
         mCursor++;
-        if (mCursor >= count) {
+        if (mCursor >= mCount) {
             mCursor = 0;
             mTop = 0;
         }
@@ -215,8 +207,7 @@ void CSortMenu::CursorDown() {
 }
 
 void CSortMenu::PageUp() {
-    u8 count = mCount;
-    if (count >= 5) {
+    if (mCount >= 5) {
         mTop -= 5;
         if (mTop < 0) {
             mCursor = mTop + 4;
@@ -233,9 +224,8 @@ void CSortMenu::PageUp() {
 }
 
 void CSortMenu::PageDown() {
-    u8 count = mCount;
-    if (count >= 5) {
-        int maxTop = count - 5;
+    if (mCount >= 5) {
+        int maxTop = mCount - 5;
         mTop += 5;
         if (mTop > maxTop) {
             mCursor = mTop - maxTop;
@@ -245,7 +235,7 @@ void CSortMenu::PageDown() {
             }
         }
     } else {
-        mCursor = count - 1;
+        mCursor = mCount - 1;
         mTop = 0;
         if (mCursor < 0) {
             mCursor = 0;
@@ -309,9 +299,8 @@ void CSortMenu::StateClose() {
     }
 }
 
-// Slots past the entry count show an empty string.
+// Rows without an entry are empty.
 void CSortMenu::Refresh() {
-    // u8 counter: retail masks i to 8 bits at every use (clrlwi/clrlslwi).
     for (u8 i = 0; i < 5; i++) {
         int idx = i + mTop;
         if (idx >= (int)mCount) {

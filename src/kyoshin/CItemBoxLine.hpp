@@ -19,10 +19,7 @@ struct CTagProcessor;
 class CEventFile;
 class CItemBoxPage;
 
-/* 12-byte item-box tab entry: halves/words/bytes as stored per slot. The
- * ctor and Set are out of line (retail calls both from CIBLTab's ctor and
- * BuildTabEntries); assignment stays compiler-made, so copying a whole
- * CIBLTab block-copies its entries. */
+// One item of the list.
 struct CIBLTabEntry {
     u16 itemId;   // +0x0
     u32 price;    // +0x4
@@ -33,9 +30,7 @@ struct CIBLTabEntry {
     void Set(const CIBLTabEntry& other);
 };
 
-/* Tab list embedded in CItemBoxLine (+0x3A4): 12 entries, a halfword count,
- * two selector bytes (mIsExchange written by CompactTabList) and the two name
- * buffers FormatTabEntryName / FormatDisplayName fill. */
+// The list of one tab.
 struct CIBLTab {
     CIBLTab();
     ~CIBLTab();
@@ -72,9 +67,7 @@ struct CIBLTab {
     };
 };
 
-
-
-// CBaseCur). Its vtable has no destructor slot: ~CBaseCur is non-virtual.
+// The cursor on the tabs.
 class CIBLTabCur : public CBaseCur {
 public:
     CIBLTabCur(nw4r::lyt::ArcResourceAccessor* arcResAcc = nullptr);
@@ -82,9 +75,7 @@ public:
     virtual void initLayout();
 };
 
-// Item list widget (retail RTTI "CItemBoxLine", base list IWorkEvent; vtable
-// slot +0x10 = OnFileEvent). Members are destroyed by the compiler-generated
-// part of ~CItemBoxLine in reverse declaration order.
+// The item list of a shop, also used for exchanges.
 class CItemBoxLine : public IWorkEvent {
 public:
     CItemBoxLine(u16 pageId, u8 mode);
@@ -188,7 +179,7 @@ public:
     s8 mSlotCol;                                        // +0x3A2
     s8 mSysWinChoice;                                   // +0x3A3 0 yes, 1 no
     CIBLTab mTab;                                       // +0x3A4 entries of the tab shown
-    CItemBoxPage mPage;         // +0x4E0: per-page item table (ends +0x63C)
+    CItemBoxPage mPage;         // +0x4E0 slots of the item
 
     // What the list is opened for. The names are name-guess.
     enum Mode {

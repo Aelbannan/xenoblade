@@ -42,7 +42,7 @@
 #include "kyoshin/cf/CfRes.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/menu/parts/CModelDispEquipClass.hpp"  // setActParamParent
+#include "kyoshin/menu/parts/CModelDispEquipClass.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
@@ -111,7 +111,6 @@ CModelDispMakeCrystal::CModelDispMakeCrystal(CScn* scene)
       mWinCursor(0),
       mItemBox(),
       mCrystalNum(0) {
-
     mStepCount = 0;
     mRow = 0;
     mPage = 0;
@@ -334,9 +333,8 @@ void CModelDispMakeCrystal::TickFadeOut() {
             }
             playUISound(0x3d);
         }
-        CScnItemModel* p20 = mpFurnaceModel;
-        if (p20) {
-            p20->setTransparency(mAlpha);
+        if (mpFurnaceModel) {
+            mpFurnaceModel->setTransparency(mAlpha);
         }
         for (u8 i = 0; i < 2; i++) {
             CScnItemModel* p = mSlots[i].mpModel;
@@ -410,16 +408,15 @@ void CModelDispMakeCrystal::StepDrawColor() {
     }
     sCrystalProbState.draw();
     if (mFireSchedule) {
-        CSchedule* p = mFireSchedule;
         switch (sCrystalProbState.mColor) {
         case 0:
-            if ((int)p->mChannel != 1) p->mChannel = 1;
+            if ((int)mFireSchedule->mChannel != 1) mFireSchedule->mChannel = 1;
             break;
         case 1:
-            if ((int)p->mChannel != 3) p->mChannel = 3;
+            if ((int)mFireSchedule->mChannel != 3) mFireSchedule->mChannel = 3;
             break;
         case 2:
-            if ((int)p->mChannel != 2) p->mChannel = 2;
+            if ((int)mFireSchedule->mChannel != 2) mFireSchedule->mChannel = 2;
             break;
         }
     }
@@ -473,9 +470,8 @@ void CModelDispMakeCrystal::StepAddPower() {
             mFeverSchedule = e;
             if (e != nullptr) {
                 e->AttachChild(this);
-                CScnItemModel* model = mpFurnaceModel;
-                if (model != nullptr) {
-                    mFeverSchedule->mAct = model->getEffectAct();
+                if (mpFurnaceModel != nullptr) {
+                    mFeverSchedule->mAct = mpFurnaceModel->getEffectAct();
                 }
             }
         }
@@ -497,25 +493,22 @@ void CModelDispMakeCrystal::StepFever() {
     mCrystalNum++;
     sCrystalProbState.mStreak++;
     PlaceCrystals();
-    u8 crystalNum = mCrystalNum;
-    if (crystalNum >= 0xa) {
-        CSchedule* p = mFeverSchedule;
+    if (mCrystalNum >= 0xa) {
         mStep = MC_STEP_NEXT_ROUND;
         mCrystalNum = 0;
-        if (p) p->mChannel = 1;
+        if (mFeverSchedule) mFeverSchedule->mChannel = 1;
         for (u8 i = 0; i < 2; i++) {
             CMCrystalDispSub* s = &mSlots[i];
             if (s->mpModel) {
                 s->playAnim(0x21);
             }
         }
-    } else if (crystalNum >= 3) {
+    } else if (mCrystalNum >= 3) {
         s8 rem = (s8)ml::MTRand::getInstance()->rand(10);
         if (rem < 3) {
-            CSchedule* p = mFeverSchedule;
             mStep = MC_STEP_NEXT_ROUND;
             mCrystalNum = 0;
-            if (p) p->mChannel = 1;
+            if (mFeverSchedule) mFeverSchedule->mChannel = 1;
             for (u8 i = 0; i < 2; i++) {
                 CMCrystalDispSub* s = &mSlots[i];
                 if (s->mpModel) {
@@ -676,9 +669,8 @@ void CModelDispMakeCrystal::StepListDrop() {
             mStep = MC_STEP_CRYSTAL_OUT;
         } else {
             mStep = MC_STEP_CRYSTAL_IN;
-            CMCCrystalParamTable* entries = mEntries;
             mEffCrystal.setCrystalInfo(
-                entries->mSlots[0].m0, entries->mItemId);
+                mEntries->mSlots[0].m0, mEntries->mItemId);
             mEffCrystal.startIn();
             playUISound(0x8c);
         }
@@ -687,8 +679,7 @@ void CModelDispMakeCrystal::StepListDrop() {
 
 void CModelDispMakeCrystal::StepCrystalIn() {
     if (mEffCrystal.isFinished()) {
-        CMCCrystalParamTable* entries = mEntries;
-        if (entries->mSlots[0].m2 >= 0xc8) {
+        if (mEntries->mSlots[0].m2 >= 0xc8) {
             mStep = MC_STEP_RANK_UP;
             mEffCrystal.startChange();
             mEffUpRank.play();
@@ -760,8 +751,7 @@ void CModelDispMakeCrystal::StepCrystalOut() {
 
 void CModelDispMakeCrystal::StepSuccessOut() {
     if (mEffSuccess.isFinished()) {
-        CMCCrystalParamTable* entries = mEntries;
-        if (entries->mCount) {
+        if (mEntries->mCount) {
             mStep = MC_STEP_CYLINDER_IN;
             mEffCylinder.setNumber(mGauge.getLevel());
             mGauge.startOut();
@@ -888,8 +878,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
     } else if (pageUp) {
         // One page back.
         if (mSysWin.isOpened() == 0) {
-            u8 count = mEntries->mCount;
-            if (count >= 8) {
+            if (mEntries->mCount >= 8) {
                 mPage -= 8;
                 if (mPage < 0) {
                     mRow = mPage + 7;
@@ -1056,9 +1045,8 @@ void CModelDispMakeCrystal::StepFadeIn() {
         mIdle = 1;
         mFinished = 1;
     }
-    CScnItemModel* p20 = mpFurnaceModel;
-    if (p20) {
-        p20->setTransparency(mAlpha);
+    if (mpFurnaceModel) {
+        mpFurnaceModel->setTransparency(mAlpha);
     }
     for (u8 i = 0; i < 2; i++) {
         CScnItemModel* p = mSlots[i].mpModel;
@@ -1080,9 +1068,8 @@ void CModelDispMakeCrystal::StepFadeIn() {
 void CModelDispMakeCrystal::StepListOut() {
     if (mCrystalList.crystalListIsIdle() == 0) return;
     TeardownUI();
-    u8 count = mStepCount;
     int found = 0;
-    for (u8 i = 0; i < count; i++) {
+    for (u8 i = 0; i < mStepCount; i++) {
         CItemData* p = &mStepTable[i];
         if (p && p->mWord.mKind == 9) {
             found = 1;
@@ -1189,8 +1176,7 @@ void CModelDispMakeCrystal::StepCrystalBoxAskIn() {
     if (!mSysWin.isIdle()) return;
     mStep = MC_STEP_CRYSTAL_BOX_ASK_INPUT;
     mWinCursor.SetVisible(1);
-    u8 param = mResultSel;
-    nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
+    nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
     mWinCursor.setRootPaneTranslate(&buf);
 }
 
@@ -1230,8 +1216,7 @@ void CModelDispMakeCrystal::StepCrystalBoxAskInput() {
         u8 v = mResultSel - 1;
         mResultSel = v;
         if ((s8)v < 0) mResultSel = 1;
-        u8 param = mResultSel;
-        nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
+        nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
         mWinCursor.setRootPaneTranslate(&buf);
         playUISound(1);
     } else if (dir) {
@@ -1239,8 +1224,7 @@ void CModelDispMakeCrystal::StepCrystalBoxAskInput() {
         u8 v = mResultSel + 1;
         mResultSel = v;
         if ((s8)v > 1) mResultSel = 0;
-        u8 param = mResultSel;
-        nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
+        nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
         mWinCursor.setRootPaneTranslate(&buf);
         playUISound(1);
     }
@@ -1338,8 +1322,7 @@ void CModelDispMakeCrystal::StepGemBoxAskIn() {
     if (!mSysWin.isIdle()) return;
     mStep = MC_STEP_GEM_BOX_ASK_INPUT;
     mWinCursor.SetVisible(1);
-    u8 param = mResultSel;
-    nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
+    nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
     mWinCursor.setRootPaneTranslate(&buf);
 }
 
@@ -1377,16 +1360,14 @@ void CModelDispMakeCrystal::StepGemBoxAskInput() {
         u8 v = mResultSel - 1;
         mResultSel = v;
         if ((s8)v < 0) mResultSel = 1;
-        u8 param = mResultSel;
-        nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
+        nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
         mWinCursor.setRootPaneTranslate(&buf);
         playUISound(1);
     } else if (dir) {
         u8 v = mResultSel + 1;
         mResultSel = v;
         if ((s8)v > 1) mResultSel = 0;
-        u8 param = mResultSel;
-        nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
+        nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
         mWinCursor.setRootPaneTranslate(&buf);
         playUISound(1);
     }
@@ -1431,8 +1412,7 @@ void CModelDispMakeCrystal::StepAgainIn() {
     if (!mSysWin.isIdle()) return;
     mStep = MC_STEP_AGAIN_INPUT;
     mWinCursor.SetVisible(1);
-    u8 param = mResultSel;
-    nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, param);
+    nw4r::math::VEC3 buf = CSysWin::getPaneScreenPos(&mSysWin, mResultSel);
     mWinCursor.setRootPaneTranslate(&buf);
 }
 
@@ -1520,9 +1500,8 @@ void CModelDispMakeCrystal::ResetSlotList(u8 arg4) {
     entries->sortSlots();
     mCrystalList.crystalListClearSlots(arg4);
     u8 count = entries->mCount;
-    u8 i;
     // The eight rows from mPage on.
-    for (i = 0; i < 8; i++) {
+    for (u8 i = 0; i < 8; i++) {
         int idx = (int)i + (s8)mPage;
         if (idx >= count) return;
         u16 v4 = entries->mSlots[(u16)idx].m2;
@@ -1960,9 +1939,9 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         if (sub->mSubBufs[5].mData == 0) {
             if (sub->mSubBufs[5].mHandle == 0) {
                 // Its animation file. Character 3 uses number 8.
-                char buf[0x20];
                 int ch = actor->mDataIndex;
                 if (ch == 3) ch = 8;
+                char buf[0x20];
                 sprintf(buf, "/chr/jp/pc/mu%02d%02d%02d.mca", ch, 0, 10);
                 sub->mSubBufs[5].mHandle = CDeviceFile::readFile(
                     mtl::MemManager::getHandleMEM2(), buf, this, 0, 0);
@@ -2021,13 +2000,13 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
     for (u32 i = 1, j = 0; i <= 5; i++, j++) {
         if (sub->mCrystalVals[i] != 0) {
             ml::FixStr<64> path;
-            int outTag;
             if (formatToken(path, sub->mCrystalVals[i], 1, 1) != 0) {
                 CMCrySubBuf* slot = &sub->mSubBufs[j];
                 if (slot->mData == 0) {
                     allLoaded = 0;
                     if (cf::CfRes::isGridLoadIdle() != 0) {
                         slot->mBorrowed = 1;
+                        int outTag;
                         slot->mData = cf::CfRes::tryResolveToken(sub->mCrystalVals[i], &outTag);
                         if (outTag == -1) {
                             cf::CfGameManager::requestCharResources(ch, false);
@@ -2176,11 +2155,10 @@ void CModelDispMakeCrystal::setEntries(CMCCrystalParamTable* table) { mEntries =
 
 int CModelDispMakeCrystal::GetKeyHelpId() {
     if (mSysWin.isOpened()) return 0;
-    u8 state = mStep;
-    if ((u8)(state + 0xee) <= 1) return 0x38;
-    if (state == MC_STEP_CRYSTAL_BOX_INPUT || state == MC_STEP_GEM_BOX_INPUT)
+    if ((u8)(mStep + 0xee) <= 1) return 0x38;
+    if (mStep == MC_STEP_CRYSTAL_BOX_INPUT || mStep == MC_STEP_GEM_BOX_INPUT)
         return mItemBox.getKeyHelpId();
-    return (state < MC_STEP_CYLINDER_INPUT) ? 0x3b : 0;
+    return (mStep < MC_STEP_CYLINDER_INPUT) ? 0x3b : 0;
 }
 
 void CModelDispMakeCrystal::OnScheduleDelete(CSchedule* pSchedule) {

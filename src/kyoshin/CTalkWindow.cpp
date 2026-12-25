@@ -4,7 +4,7 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 
 #include "kyoshin/CTalkWindow.hpp"
-#include "kyoshin/cf/object/CfObjectModel.hpp"  // getMoveObject
+#include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
@@ -61,7 +61,6 @@ CTalkWindow::CTalkWindow(CScn* scene, u32 sourceId, wchar_t* msg, u32 defaultAni
 
 CTalkWindow::~CTalkWindow() {}
 
-// (gTalkWinLiveCount is the live talk-window counter)
 void CTalkWindow::clearLiveCount() { gTalkWinLiveCount = 0; }
 
 // Reads the message. A message that is only a command (fade, quest, shop, exchange, crystals, invisible) starts it
@@ -323,8 +322,7 @@ void CTalkWindow::Move() {
         mAnimFadeIn->SetFrame(0.0f);
         // p2 before p1: the other order swaps their registers.
         nw4r::lyt::Pane* p2;
-        nw4r::lyt::Pane* p1;
-        p1 = mLayout->GetRootPane()->
+        nw4r::lyt::Pane* p1 = mLayout->GetRootPane()->
             FindPaneByName("txt_mess00", 1);
         p2 = mLayout->GetRootPane()->FindPaneByName(
             TalkWinPagePaneName[mPageIndex], 1);
@@ -386,8 +384,7 @@ CTalkWindow* CTalkWindow::create(CProcess* parent, CScn* scene, u32 sourceId,
 }
 
 bool CTalkWindow::isActive() {
-    u32 v = gTalkWinLiveCount;
-    return ((-v) & ~v) >> 31;
+    return ((-gTalkWinLiveCount) & ~gTalkWinLiveCount) >> 31;
 }
 
 void CTalkWindow::update() {
@@ -626,11 +623,9 @@ void CTalkWindow::driveTalkIntro() {
 // the next page comes in.
 void CTalkWindow::driveTalkMessage() {
     nw4r::lyt::TextBox* p2;
-    nw4r::lyt::TextBox* p3;
-    nw4r::lyt::TextBox* p1;
-    p1 = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_mess00", true));
+    nw4r::lyt::TextBox* p1 = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_mess00", true));
     p2 = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName(TalkWinPagePaneName[mPageIndex], true));
-    p3 = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_name", true));
+    nw4r::lyt::TextBox* p3 = static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_name", true));
 
     int state;
     if (isTalkTextInstant() != 0) {
@@ -705,7 +700,6 @@ void CTalkWindow::driveTalkMessage() {
         }
         mWindowState = CTalkWindow::TALK_WINDOW_STATE_ADVANCE;
     } else {
-        // Page-loop flag flips (only reached when mCloseRequest/mForceClose are clear).
         if (state == 1) {
             if (mCloseRequest == 0) mCloseRequest = 1;
         } else if (state == 3) {

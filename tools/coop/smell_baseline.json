@@ -1439,7 +1439,7 @@
   "src/kyoshin/CGame.cpp": {},
   "src/kyoshin/CGame.hpp": {},
   "src/kyoshin/CItemBoxGrid.cpp": {
-   "void_ptr": 5
+   "void_ptr": 4
   },
   "src/kyoshin/CItemBoxGrid.hpp": {
    "void_ptr": 1
@@ -1592,7 +1592,6 @@
   "src/kyoshin/CTalkWindow.hpp": {},
   "src/kyoshin/CTaskGame.cpp": {
    "extern_cpp_decl": 3,
-   "reg_local": 1,
    "void_ptr": 1
   },
   "src/kyoshin/CTaskGame.hpp": {
@@ -2408,9 +2407,7 @@
    "void_ptr": 2
   },
   "src/kyoshin/menu/CMenuSymbolMark.hpp": {},
-  "src/kyoshin/menu/CMenuTitle.cpp": {
-   "c_style_ptr_cast": 3
-  },
+  "src/kyoshin/menu/CMenuTitle.cpp": {},
   "src/kyoshin/menu/CMenuTitle.hpp": {},
   "src/kyoshin/menu/CMenuTutorial.cpp": {},
   "src/kyoshin/menu/CMenuTutorial.hpp": {},

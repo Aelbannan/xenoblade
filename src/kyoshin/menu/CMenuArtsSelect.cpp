@@ -332,8 +332,7 @@ void CMenuArtsSelect::Term() {
 
     mScn->removeRenderCB(this);
 
-    s32 i = 0;
-    do {
+    for (s32 i = 0; i < 9; i++) {
         if (mKizunaLayouts[i] != NULL) {
             delete mKizunaLayouts[i];
             mKizunaLayouts[i] = NULL;
@@ -352,8 +351,7 @@ void CMenuArtsSelect::Term() {
                 mGaugeLayouts[i] = NULL;
             }
         }
-        i++;
-    } while (i < 9);
+    }
 
     if (mTalentGaugeLayout != NULL) {
         delete mTalentGaugeLayout;
@@ -446,7 +444,6 @@ inline void CMenuArtsSelect::updateSlotRecast(s32 i) {
 
 void CMenuArtsSelect::Move() {
     char* helpStr;
-    char* nameStr;
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
         return;
@@ -508,6 +505,7 @@ void CMenuArtsSelect::Move() {
         if (advanceAnimTransform(mBaseAnimIn, 1.0f) != 0) {
             nw4r::lyt::Pane* rootPane8C = mCursorLayout->GetRootPane();
             rootPane8C->SetVisible(true);
+            char* nameStr;
             nameStr =
                 BdatTouchStringCell("MNU_battle", "name", 1);
             helpStr =
@@ -757,9 +755,8 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
         }
 
         {
-            u32 flags = mDrawFlags;
-            u32 notBit25 = !(flags & 0x40u);
-            u32 merged = (flags & 0x30u) | notBit25;
+            u32 notBit25 = !(mDrawFlags & 0x40u);
+            u32 merged = (mDrawFlags & 0x30u) | notBit25;
             int visible = merged != 0;
             drawLayout(mBaseLayout, &drawInfo, 0, visible);
         }
@@ -784,11 +781,10 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
 
             if (!(mDrawFlags & 0x80u)) {
                 for (s32 i = 0; i < 8; i++) {
-                    u32 v = mGaugeFlags;
-                    if (v & (1u << i)) {
+                    if (mGaugeFlags & (1u << i)) {
                         u32 bit18 = 1u << (i + 18);
-                        u32 notBit18 = !(v & bit18);
-                        u32 merged = notBit18 | (v & (1u << (i + 9)));
+                        u32 notBit18 = !(mGaugeFlags & bit18);
+                        u32 merged = notBit18 | (mGaugeFlags & (1u << (i + 9)));
                         int visible = merged != 0;
                         if (mMonadoArtsId == 0) {
                             drawLayout(mGaugeLayouts[i], &drawInfo, 0, visible);
@@ -802,12 +798,11 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
                 for (s32 j = 0; j < 9; j++) {
                     s32 nextIdx = nextSlot(j);
                     if (mArtsPanes[nextIdx]->IsVisible()) {
-                        u32 v = mLockFlags;
                         bitI = 1u << j;
-                        if (v & bitI) {
+                        if (mLockFlags & bitI) {
                             bit18 = 1u << (j + 18);
-                            u32 notBit18 = !(v & bit18);
-                            u32 merged = notBit18 | (v & (1u << (j + 9)));
+                            u32 notBit18 = !(mLockFlags & bit18);
+                            u32 merged = notBit18 | (mLockFlags & (1u << (j + 9)));
                             int visible = merged != 0;
                             drawLayout(mLockLayouts[j], &drawInfo, 0, visible);
                             mLockFlags |= bit18;
@@ -817,10 +812,9 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
                         }
 
                         if (mLockStates[j] == ARTS_SELECT_LOCK_OFF) {
-                            u32 w = mRangeFlags;
-                            if (w & bitI) {
-                                u32 notBit18 = !(w & bit18);
-                                u32 merged = notBit18 | (w & (1u << (j + 9)));
+                            if (mRangeFlags & bitI) {
+                                u32 notBit18 = !(mRangeFlags & bit18);
+                                u32 merged = notBit18 | (mRangeFlags & (1u << (j + 9)));
                                 int visible = merged != 0;
                                 drawLayout(mRangeLayouts[j], &drawInfo, 0, visible);
                                 mRangeFlags |= bit18;
@@ -1484,7 +1478,6 @@ void CMenuArtsSelect::handleConfirm() {
 
 // Holds the selection for 10 frames, then goes back to the slots.
 void CMenuArtsSelect::advanceConfirmState() {
-
     mConfirmTimer += 1.0f;
     if (mConfirmTimer >= 10.0f) {
         mState = ARTS_SELECT_TARGET_CLOSING;
@@ -1592,8 +1585,7 @@ void CMenuArtsSelect::driveTalentGauge() {
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     if (actor != NULL) {
         f32 frameLimit = mTalentGaugeAnimFull->GetFrameMax() - 1.0f;
-        f32 v;
-        v = frameLimit * actor->getTpRatio();
+        f32 v = frameLimit * actor->getTpRatio();
         if (v < frameLimit) {
             mTalentGaugeLayout->SetAnimationEnable(mTalentGaugeAnimFullIn, false);
             mTalentGaugeLayout->SetAnimationEnable(mTalentGaugeAnimFull, true);
@@ -1921,7 +1913,6 @@ void CMenuArtsSelect::refreshPaneTextures() {
 // The palette closes: a scene flag, no target left outside battle, the main menu, or
 // CMenuArtsSelect::setDisabled.
 int CMenuArtsSelect::shouldClose() {
-
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) != 0) return 1;
 
     cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
@@ -2233,8 +2224,8 @@ int CMenuArtsSelect::checkTalentUse() {
 }
 
 void CMenuArtsSelect::bindEntryPanes() {
-    char buf[0x28];
     for (s32 i = 0; i < 9; i++) {
+        char buf[0x28];
         sprintf(buf, "pic_arts%02d", i);
         mArtsPanes[i] = mBaseLayout->GetRootPane()->FindPaneByName(buf, true);
         sprintf(buf, "pic_icon%02d", i);

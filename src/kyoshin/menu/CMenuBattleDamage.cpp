@@ -2,7 +2,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/menu/CMenuBattleDamage.hpp"
-#include "kyoshin/cf/object/CActorParam.hpp"  // cf::DamageType
+#include "kyoshin/cf/object/CActorParam.hpp"
 
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -48,9 +48,8 @@ void CMenuBattleDamage::Init() {
 
     for (u8 i = 0; i < 0x20; i++) {
         CMenuBattleDamageEntry& e = mEntries[i];
-        nw4r::lyt::ArcResourceAccessor* acc;
 
-        acc = CUICfManager::getArcResourceAccessor();
+        nw4r::lyt::ArcResourceAccessor* acc = CUICfManager::getArcResourceAccessor();
         buildLayout(&e.mDamageLayout, acc, "mf71_battle15_damege.brlyt");
         acc = CUICfManager::getArcResourceAccessor();
         bindLayoutAnimTransform(e.mDamageLayout, &e.mAnimDot, acc, "mf71_battle15_damege_dot.brlan");
@@ -104,8 +103,7 @@ void CMenuBattleDamage::Term() {
     spBattleDamageMenu = NULL;
 }
 
-// Per-frame damage-popup update: for each active entry, project the actor's
-// position to screen space, move the popup and advance/expire its animation.
+// Moves every number with its actor on the screen and advances its animation.
 void CMenuBattleDamage::Move() {
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
@@ -239,9 +237,8 @@ CMenuBattleDamage* CMenuBattleDamage::create(CProcess* parent, CScn* scene) {
 }
 
 void CMenuBattleDamage::notifyDamage(int actorId, int value) {
-    CMenuBattleDamage* g = spBattleDamageMenu;
-    if (g) {
-        g->spawnPopup(actorId, value, 0);
+    if (spBattleDamageMenu) {
+        spBattleDamageMenu->spawnPopup(actorId, value, 0);
     }
 }
 void CMenuBattleDamage::setDamageType(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mDamageType = val; }
@@ -356,11 +353,10 @@ void CMenuBattleDamage::spawnPopup(int actorId, int value, u32 flags) {
     e.mScreenY = screen.y;
 
     if (flags == 0) {
-        char buf8[0x8]; // 0x08 sprintf scratch
-
         nw4r::lyt::Pane* pane = e.mDamageLayout->GetRootPane();
         pane->SetTranslate(*static_cast<nw4r::math::VEC3*>(screen));
 
+        char buf8[0x8];
         switch (mByte777) {
         case 0:
             sprintf(buf8, "");

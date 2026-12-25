@@ -38,7 +38,6 @@ void CMenuPause::Init() {
                   &mAnim,
                   CUICfManager::getArcResourceAccessor(), "mf70_cf60_syswin13_in.brlan");
 
-    // Bind the font and hand the loaded font object over to the root pane.
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
     IDeviceFontInfo* fontInfo =
         CDeviceFont::getFontInfo(1);
@@ -202,11 +201,10 @@ unsigned long CMenuPause::isInitialized() {
 }
 
 u32 CMenuPause::isActive() {
-    CMenuPause* p = sInstance;
-    if (p == NULL) {
+    if (sInstance == NULL) {
         return 0;
     }
-    return p->mState != 3;
+    return sInstance->mState != 3;
 }
 
 void CMenuPause::handleExitInput() {

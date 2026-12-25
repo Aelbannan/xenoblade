@@ -187,7 +187,6 @@ void CMenuSelectShop::State3Done() {
 }
 
 void CMenuSelectShop::cbRenderBefore(CScn*) {
-    // Single short-circuit OR gate pair (CMenuShopBuy / CSystemWindow shape).
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;

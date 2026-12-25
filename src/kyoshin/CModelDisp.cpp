@@ -100,7 +100,6 @@ void CModelDisp::driveFadeOut() {
 // Fades the models in.
 void CModelDisp::driveFadeIn() {
     mDisplayAlpha += 0.2f;
-    // in this order: the other one swaps the operands of the compare
     if (mDisplayAlpha > 1.0f) {
         mDisplayAlpha = 1.0f;
         mFadeState = FADE_STATE_IDLE;
@@ -216,7 +215,6 @@ void CModelDisp::updateSlots() {
             static_cast<CActParamAnim&>(h->actParam).initAnimState();
             h->actParam.attachAnimObj(h->mModel, h->mStateAnim, actor->getBattleMotionData());
             h->actParam.pushAnimNode(h->mMcaAnim, actor->mMotionData);
-            // Clear act-param flag bit 8, then restart its chain buffer.
             h->actParam.mFlags.reset(0x100);
             startAnimSlot(&h->actParam, 1, 0, -1, 0);
             // Place of the slot; higher with weapon 6.

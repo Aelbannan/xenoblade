@@ -11,22 +11,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-/*
- * System window process (singleton, created by CSystemWindow::create).
- *
- * Real MI class, same base arrangement as its TU-mate CSysWinSelect:
- *   0x00  IUIWindow base (destructor chain ends at CProcess)
- *   0x6C  IWorkEvent base
- *   0x70  IScnRender base (render callback subobject)
- *   0x74  CScn* owning scene
- *   0x78  CSysWin (0x3C)
- *   0xB4  state machine byte, 0xB5 CSysWin kind used by Init
- *   0xB6/0x1B6 two title strings, 0x2B6 presentation flag
- *
- * Retail CSystemWindow.cpp also defines CSysWinSelect (one TU: the
- * @108@/@112@ CSystemWindow adjustor thunks sit after CSysWinSelect's code,
- * and __vt__13CSystemWindow follows __vt__13CSysWinSelect in .data).
- */
+// A window with a message.
 class CSystemWindow : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CSystemWindow(CScn* scene, u32 opt, const char* str1, const char* str2);
@@ -36,7 +21,6 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    // Singleton factory (args forwarded to the CSystemWindow ctor).
     static CSystemWindow* create(CProcess* parent, CScn* scene, u32 opt, const char* str1, const char* str2);
     static CSystemWindow* getInstance();
 
@@ -60,8 +44,3 @@ public:
 
 #include "kyoshin/CTaskGame.hpp"
 
-// C++-linkage helpers - MWCC mangles these to the retail symbols
-// SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo / playUISound__FUl.
-
-
-// Global data imports (MWCC does not mangle global-scope data names).

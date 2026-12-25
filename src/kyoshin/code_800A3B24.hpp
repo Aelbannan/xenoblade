@@ -4,7 +4,6 @@
 #include "monolib/math/CMat34.hpp"
 #include "monolib/math/CVec3.hpp"
 
-// Canonical C++ declarations for the math helpers defined in code_800A3B24.cpp.
 ml::CVec3 randomAngleOffset(int seed);
 ml::CVec3* normalizeInPlace(ml::CVec3* v);
 float normalizeReturnLength(ml::CVec3* v);
@@ -17,8 +16,7 @@ bool isNearSegmentXZ(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c,
 // point to out, returns the squared distance.
 float closestPointOnSegment(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c, float* outT, ml::CVec3* out);
 bool pushApartCircles(const ml::CVec3& a, const ml::CVec3& b, ml::CVec3* out, float r1, float r2);
-// Retail C-linkage interpolators: out = lerp(a, b, t) and the Catmull-Rom
-// segment p1..p2 at t.
+// The point at t on the line from a to b, and on the Catmull-Rom curve from p1 to p2.
 void lerpVec(ml::CVec3* out, const ml::CVec3& a, const ml::CVec3& b, float t);
 void catmullRom(ml::CVec3* out, const ml::CVec3& p0, const ml::CVec3& p1,
                                    const ml::CVec3& p2, const ml::CVec3& p3, float t);

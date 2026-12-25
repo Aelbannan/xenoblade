@@ -1,9 +1,3 @@
-// Catalog TU for kyoshin/CSelShopWin.
-//
-// Definitions are ordered to match retail .text layout (ctor, dtor, ...,
-// isShopWinLoaded, ..., CSelShopWin::getPanePos, advanceShopWinOpen, rewindShopWinClose, ...).
-// driveShopWinAnim calls advanceShopWinOpen/rewindShopWinClose which are defined AFTER it,
-// so -inline auto leaves those as real `bl` calls.
 
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -14,12 +8,6 @@
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 #include "kyoshin/CUICfManager.hpp"
-
-// US retail keeps these func_8022* symbols unmangled even though
-// they operate on a CSelShopWin; only ctor/dtor/OnFileEvent stay C++ mangled.
-// (memberized: advanceShopWinOpen -> CSelShopWin::advanceShopWinOpen; declaration moved into class CSelShopWin)
-// (memberized: rewindShopWinClose -> CSelShopWin::rewindShopWinClose; declaration moved into class CSelShopWin)
-// (memberized: markShopWinBuilt -> CSelShopWin::markShopWinBuilt; declaration already in class CSelShopWin)
 
 // Opaque resource-object layout used by OnFileEvent.
 CSelShopWin::CSelShopWin() : mMemRegion() {
@@ -44,8 +32,6 @@ void CSelShopWin::loadShopWinArc() {
     mIsLoaded = 0;
 }
 
-/* Drive the open/close animation once per frame while the layout is built.
-   mLayout->Animate advances the bound animation transforms. */
 void CSelShopWin::driveShopWinAnim() {
     if (mIsLayoutBuilt == 0) return;
     switch (mAnimState) {
@@ -77,14 +63,10 @@ void CSelShopWin::teardownShopWin() {
     mMemRegion.deleteRegion();
 }
 
-/* Returns whether the shop window has finished loading resources
-   and is ready for interaction. (C-linkage: isShopWinLoaded) */
 int CSelShopWin::isShopWinLoaded() {
     return mIsLoaded;
 }
 
-/* Returns whether a show/hide animation is currently active.
-   (C-linkage: isShopWinAnimActive) */
 int CSelShopWin::isShopWinAnimActive() {
     return mAnimActive;
 }
@@ -103,10 +85,7 @@ void CSelShopWin::hideShopWin() {
     return playUISound(0xe);
 }
 
-/* Determine the absolute screen position of the two named panes in the shop
-   window layout (format a pane-name from idx+1, find both panes, sum ancestor
-translates via ScalePaneWorldPos). C-linkage (retail unmangled CSelShopWin::getPanePos).
-   Each GetRootPane() is a fresh load, matching retail's per-use reload. */
+// Screen position of an answer.
 nw4r::math::VEC3 CSelShopWin::getPanePos(int idx) {
     char buf[0x28];
     sprintf(buf, "txt_%02d", idx + 1);
@@ -138,7 +117,6 @@ void CSelShopWin::markShopWinBuilt() {
     }
 }
 
-/* -O4,s shape: retail saves r29-r31 via _savegpr_29/_restgpr_29 helpers. */
 bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         // Build the shop window layout from the freshly-loaded arc.
@@ -194,8 +172,6 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
         LayoutSetTextBoxFmtValue(mLayout, "txt_close00", t2b, 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_close01", t2b, 0);
 
-        // Ternary keeps both format strings as immediate addi offsets
-        // (retail preloads 0xe2 then overwrites with 0xd9 when nonzero).
         u16 val = BdatGetU16ByTableKey(
             "MNU_kyeassign",
             cf::CfGameManager::isClassicController(-1) != 0 ? "fileID_2"

@@ -22,7 +22,6 @@ CMenuFade::~CMenuFade() {}
 void CMenuFade::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
     mLayoutMem.createRegion(handle, 0x4000, "CMenuFade", 0);
-    // Scoped region guard - destructor releases the region when Init finishes
     CLayoutRegionScope regionGuard(&mLayoutMem);
 
     nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager::getArcResourceAccessor();
@@ -57,7 +56,6 @@ void CMenuFade::Init() {
         break;
     }
 
-    // Configure the win_black pane's vertex colour
     switch (mDir) {
     case 0:
         PaneSetVtxColorByName(mLayout, "win_black", 0xff);
@@ -67,7 +65,6 @@ void CMenuFade::Init() {
         break;
     }
 
-    // Apply the computed frame and tick the animation
     mAnimDefault->SetFrame(mCurrFrame);
     mLayout->Animate(0);
 

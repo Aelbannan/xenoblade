@@ -33,7 +33,7 @@
 #include <math.h>
 #include <new>
 #include "monolib/util/MemManager.hpp"
-#include "kyoshin/cfsys/CfObjectImpl.hpp"  // cf::CfObjectImplTbox (gmCreateTbox)
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "monolib/math/MathConstants.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
@@ -43,9 +43,7 @@
 #include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
 
-
-// Forward declarations for callees used by my targets
-#include "kyoshin/cf/CfMapMineManager.hpp"  // cf::CfMapMineManager (ScanPoints, ctor/dtor)
+#include "kyoshin/cf/CfMapMineManager.hpp"
 #include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
@@ -64,7 +62,7 @@ float sPopWaitTime;
 CFlag32 gEventSequenceFlags;
 u32 sBecListNodeCount;
 
-// Set the range enemies are shown in and its square. Retail converts to double and back.
+// Range in which enemies are shown.
 void setMapDispRange(float a) {
     double d = (double)a;
     float sq = (float)d;
@@ -86,15 +84,12 @@ void loadMapDispRange() {
     sEneReleaseR = getBdatStringColumnValue(tbl, "ene_release_r", row).b;
     sNpcReleaseR = getBdatStringColumnValue(tbl, "npc_release_r", row).b;
 
-    // Read back from the globals at every use, as in retail.
     sCurEneDispR = sEneDispR;
     sCurEneDispRSq = sEneDispR * sEneDispR;
     sCurEneReleaseH = sEneReleaseH;
     sCurNpcReleaseRSq = sNpcReleaseR * sNpcReleaseR;
 }
 
-// Function-local singleton: the guard/__register_global_object sequence is
-// the compiler's static-local init, inlined into every direct user.
 inline UnkClass_805764CC* UnkClass_805764CC::getInstance() {
     static UnkClass_805764CC instance;
     return &instance;
@@ -105,16 +100,14 @@ UnkClass_805764CC* getInstance() {
     return UnkClass_805764CC::getInstance();
 }
 
-// Four stretches of this file are compiled with inlining off. Retail calls every inline and
-// template function out of line in them, and never inlines their own small functions into the rest
-// of the file; outside them the same functions are inlined, ordinary ones too (listReady45A0).
+// Inlining is off in four parts of this file: in them the original calls every inline and template function, and
+// outside them it inlines the same functions.
 #pragma dont_inline on  // noinline-ok: see the comment above
 
 void allocFactoryPool(reslist<cf::CfObject*>* list, unsigned long count) {
     list->reserve(cf::CfRes::getAllocHandle(), count);
 }
 
-// Members are constructed in declaration order.
 UnkClass_805764CC::UnkClass_805764CC()
     : mPopManager(0), mMapItemManager(nullptr), mValueItemManager(nullptr), mMapMineManager(0) {
     mGimmickGlobal = 0;
@@ -178,8 +171,6 @@ void UnkClass_805764CC::initManager() {
     }
 }
 
-// Tail-calls reslist<cf::CfObject*>::destroy(), which MWCC emits right after
-// this first caller.
 void factoryListDtor(reslist<cf::CfObject*>* list) { list->destroy(); }
 
 // Undo initManager: delete the managers, remove all objects, free the lists and tell every listener.
@@ -220,7 +211,6 @@ void UnkClass_805764CC::termManager() {
         }
     }
 
-    // Destroy every reslist in reverse construction order.
     factoryListDtor(&mFoundAreas);
     factoryListDtor(&mTboxList);
     factoryListDtor(&mAreaList);
@@ -245,7 +235,6 @@ void UnkClass_805764CC::termManager() {
 
 // Remove all objects and clear every list.
 void UnkClass_805764CC::removeAllObjects() {
-    // Written as the subtraction retail has.
     removeByKind(0x10000 - 0x201);
     removeByKind(-1);
     clearReslistLinks(&mFoundAreas);
@@ -276,7 +265,6 @@ void UnkClass_805764CC::clearTbox() {
 
 // Reset the display range and the managers.
 void UnkClass_805764CC::resetManagers() {
-    // const decl lets MWCC hoist the sdata2 load above the frame stores.
     sPopWaitTime = 0.0f;
     if (mPopManager != 0) {
         mPopManager->release();
@@ -437,7 +425,6 @@ void UnkClass_805764CC::scanMapMines() {
     }
 }
 
-// TEST_FUNC_205C
 void UnkClass_805764CC::updateMapMines(){if (mMapMineManager){mMapMineManager->UpdateAll();}}
 
 #pragma dont_inline reset  // noinline-ok: closes the block above
@@ -489,12 +476,7 @@ cf::CfObject* UnkClass_805764CC::createObject(u32 mask, const CfSpawnRecord* rec
         break;
 
     case cf::CfObject::KIND_PC: {
-        ResInfoEntry* motionEntry;
-        ResInfoEntry* weaponMotionEntry;
-        ResInfoEntry* battleMotionEntry;
-        ResInfoEntry* soundEntry;
         ResInfoEntry* effectEntry;
-        bool needSlot;
         if (res != NULL) {
             if (record->h24 != 0) {
                 obj = new ((unsigned long)cf::CfRes::getHeapHandle()) cf::CfObjectNpc(1);
@@ -507,7 +489,7 @@ cf::CfObject* UnkClass_805764CC::createObject(u32 mask, const CfSpawnRecord* rec
 
         // Party member 3 leaves and 8 joins at story step 0x2A; outside that they get no slot.
         int slot = -1;
-        needSlot = true;
+        bool needSlot = true;
         if (pcId == 3 && cf::CfGameManager::getStoryProgress() >= 0x2a) {
             needSlot = false;
         } else if (pcId == 8 && cf::CfGameManager::getStoryProgress() < 0x2a) {
@@ -545,10 +527,10 @@ cf::CfObject* UnkClass_805764CC::createObject(u32 mask, const CfSpawnRecord* rec
             move->mWeaponIds[0] = record->h20;
             move->mWeaponIds[1] = record->h22;
             if (handle >= 0) {
-                motionEntry = cf::CfRes::tryGetPcMotionEntry(slot);
-                weaponMotionEntry = cf::CfRes::tryGetPcWeaponMotionEntry(slot);
-                battleMotionEntry = cf::CfRes::tryGetPcBattleMotionEntry(slot);
-                soundEntry = cf::CfRes::tryGetPcSoundEntry(slot);
+                ResInfoEntry* motionEntry = cf::CfRes::tryGetPcMotionEntry(slot);
+                ResInfoEntry* weaponMotionEntry = cf::CfRes::tryGetPcWeaponMotionEntry(slot);
+                ResInfoEntry* battleMotionEntry = cf::CfRes::tryGetPcBattleMotionEntry(slot);
+                ResInfoEntry* soundEntry = cf::CfRes::tryGetPcSoundEntry(slot);
                 effectEntry = cf::CfRes::tryGetPcEffectEntry(slot);
                 motionEntry->mIndex = handle;
                 weaponMotionEntry->mIndex = handle;
@@ -717,8 +699,6 @@ void addToList(reslist<cf::CfObject*>* list, cf::CfObject* obj) {
 
 // File a new object into the list of its kind and into the ring sorted by object id.
 u32 UnkClass_805764CC::addToLists(cf::CfObject* obj) {
-    u8 flag;
-
     if (obj->isMapKind()) {
         mObjList.push_front(obj);
     } else if (obj->isPcKind()) {
@@ -750,8 +730,7 @@ u32 UnkClass_805764CC::addToLists(cf::CfObject* obj) {
         addToList(&mObjList, obj);
     }
 
-    // One exit for the whole chain, as in retail.
-    flag = 0;
+    u8 flag = 0;
     ringInsertSorted(&mObjectsById, &obj, &flag);
     if (obj->isPcKind()) {
         addToList(&mPcList, obj);
@@ -914,8 +893,7 @@ void UnkClass_805764CC::collectAttrAreas(int id) {
     for (reslist<cf::CfObject*>::iterator it = mAreaList.begin(); it != mAreaList.end(); ++it) {
         cf::CfObject* data = *it;
         cf::CfObjectColl* payload = static_cast<cf::CfObjectColl*>(data);
-        s32 type = payload->mAreaType;
-        if (type == cf::CfObjectColl::AREA_ATTR && id == (u16)payload->mAreaParam) {
+        if (payload->mAreaType == cf::CfObjectColl::AREA_ATTR && id == (u16)payload->mAreaParam) {
             addToList(&mFoundAreas, data);
         }
     }
@@ -925,7 +903,6 @@ void resetObjectSerial(UnkClass_805764CC* mgr) {
     mgr->mObjectSerial = 0x10000;
 }
 
-// Inlined by areObjectsReady once per list.
 static bool listReady45A0(reslist<cf::CfObject*>* list) {
     _reslist_node<cf::CfObject*>* cur = list->mStartNodePtr->mNext;
     while (cur != list->mStartNodePtr) {
@@ -956,7 +933,7 @@ bool areObjectsReady() {
     return true;
 }
 
-// name-guess: isLineBlocked (inlined in retail)
+// name-guess: only an inlined copy is left.
 static u32 isLineBlocked(ICulling* culling, const ml::CVec3& start, const ml::CVec3& end,
                                 int modeNear) {
     int mode = 2;
@@ -1088,7 +1065,6 @@ void UnkClass_805764CC::loadNearestObjects(ShownObjectList* buf) {
     testResInfoFlag(0x20);
     bool hasVal = mPurgeTimer != 0;
     bool lateFlag = gflagGateMask8() != 0 && cf::CfPopManager::getLoadState() >= 4;
-    u32 v;
     u32 count = 0;
     fixvector<u32, 0xE0> itBuf;
     KyoshinHeap::getMaxFreeRes();
@@ -1108,7 +1084,7 @@ void UnkClass_805764CC::loadNearestObjects(ShownObjectList* buf) {
             if (count == 0 && lateFlag != 0) {
                 count = 8;
             }
-            v = obj->getResToken();
+            u32 v = obj->getResToken();
             if (v != 0) {
                 u32 found = 0;
                 for (u32 i = 0; i < itBuf.size(); i++) {
@@ -1242,9 +1218,9 @@ void UnkClass_805764CC::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf
             continue;
         }
 
-        float dist;
         bool special = bit10Flag || bit40Flag;
         float testRange = special ? baseRange : curRange;
+        float dist;
         u32 inRange = isInDispRange(0, testRange, basePos, *obj->getPosVector(),
                                            obj->isEneKind(), boosted, &dist, 0);
         if (bit10Flag) {
@@ -1407,8 +1383,7 @@ void UnkClass_805764CC::updateDispRange(cf::CfObjectMove* arg) {
     if (gmShortRangeTimer > 0.0f) {
         float dt = getPlayClockRate();
         gmShortRangeTimer -= dt;
-        float updated = gmShortRangeTimer;
-        if (updated < 0.0f) {
+        if (gmShortRangeTimer < 0.0f) {
             gmShortRangeTimer = 0.0f;
         }
     }
@@ -1441,8 +1416,7 @@ void UnkClass_805764CC::setDispOffArea(cf::CfObject* target, int flag, float val
     gflagSetOrClear(4, flag);
 }
 
-// Fade the objects of a list out while the target is near them, and in again afterwards. The distance buffer is a
-// plain Vec: an ml::CVec3 would add a constructor call that retail lacks.
+// Fades the objects of a list out while the target is near them, and in again afterwards.
 void UnkClass_805764CC::hideInArea(cf::CfObject* partner,
                               reslist<cf::CfObject*>* list, int flag, float limit) {
     reslist<cf::CfObject*>::iterator it = list->begin();
@@ -1500,7 +1474,6 @@ UnkClass_805764CC* getGameMgr() { return getInstance(); }
 
 reslist<cf::CfObject*>* getPcObjList() { return &getInstance()->mPcList; }
 
-// Singleton reslist addressors and first-item helpers.
 reslist<cf::CfObject*>* getEneObjList() { return &getInstance()->mEneList; }
 
 reslist<cf::CfObject*>* getNpcObjList() { return &getInstance()->mNpcList; }
@@ -1594,7 +1567,7 @@ cf::CfObject* UnkClass_805764CC::findObject(int id) {
         if (delta < 0) {
             hi = mid - 1;
         }
-        // Retail tests the same difference again.
+        // The original tests the same difference again.
         if (delta >= 0) {
             lo = mid + 1;
         }
@@ -1643,17 +1616,16 @@ void pushTboxInfo(reslist<cf::TboxInfo>* list, cf::TboxInfo* src) {
     s32 index = 0;
     u32 off = 0;
     s32 count;
-    _reslist_node<cf::TboxInfo>* sentinel = list->mStartNodePtr; // r9: loaded before the loop
-    count = list->mCapacity;                 // r8: loaded once
+    _reslist_node<cf::TboxInfo>* sentinel = list->mStartNodePtr;
+    count = list->mCapacity;
     while (index < count) {
-        // Free entries have a null link. Retail reads the pool pointer again in every step.
+        // A free entry has no link.
         if (*(_reslist_node<cf::TboxInfo>**)((u8*)list->mList + off) == 0) {
             break;
         }
         off += 0x24;
         index++;
     }
-    // Read again after the search, as in retail.
     _reslist_node<cf::TboxInfo>* slot = &list->mList[index];
     cf::TboxInfo* dst = &slot->mItem;
     if (dst != 0) {
@@ -1673,7 +1645,6 @@ void pushTboxInfo(reslist<cf::TboxInfo>* list, cf::TboxInfo* src) {
         }
     }
     slot->mNext = sentinel;
-    // Read again, as in retail.
     slot->mPrev = sentinel->mPrev;
     sentinel->mPrev->mNext = slot;
     sentinel->mPrev = slot;
@@ -1723,7 +1694,7 @@ void createAreaTboxes() {
         cf::TboxInfo* nRow = &*it;
         cf::TboxInfo* nTag = &*it;
         cf::CfObjectTbox* obj = gmCreateTbox(nTag->mTag, nRow->mRow, &nPos->mPos, nVol->mRotY);
-        // No null test, as in retail.
+        // The original does not test for null.
         obj->setPos(&(*it).mPos);
         obj->setRotY((*it).mRotY);
         obj->setObjScale(1.5f);
@@ -1808,9 +1779,7 @@ cf::CfObject* nextTboxObject(cf::CfObject* obj) {
     return nextLiveObject(&ctx->mTboxList, obj);
 }
 
-// us-800b82c0: while the effect system is up, every effect in the BE8 pool
-// (only kind 0x20, cf::CfObjectEff, is filed there) drops its binding to the
-// released resource (IResInfo passes the entry's +0x10 handle).
+// The effects let go of a resource that is released.
 void detachEffectResource(void* bound) {
     if (cf::CfGameManager::getResetDataPtr() == 0) {
         return;
@@ -1840,8 +1809,7 @@ void releaseResBySerial(s32 arg) {
 
 #pragma dont_inline reset  // noinline-ok: closes the block above
 
-// Whether any treasure box is inside the area.
-// name-guess: inlined in retail
+// Whether a treasure box is inside the area. name-guess: only an inlined copy is left.
 static bool isTboxInArea(cf::CfObjectColl* coll) {
     reslist<cf::CfObject*>* list = getTboxObjList();
     for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
@@ -1852,16 +1820,12 @@ static bool isTboxInArea(cf::CfObjectColl* coll) {
     return false;
 }
 
-// Squared horizontal length.
-// name-guess: inlined in retail
+// Squared horizontal length. name-guess: only an inlined copy is left.
 static float lenXZSq(const ml::CVec3& v) {
     return v.x * v.x + v.z * v.z;
 }
 
-// ------------------------------------------------------------------
-// Per-frame scan over the object reslist (getAreaObjList): find the closest
-// object matching the caller's acquisition request and drive the global
-// event flags / sequence counters accordingly.
+// Finds the nearest object of the area that fits the request and sets the event flags and award counters.
 s32 UnkClass_805764CC::updateAreas(cf::CfObjectMove* arg) {
     cf::CfGameManager* gm = cf::CfGameManager::getInstance();
     bool b64 = false;
@@ -1942,7 +1906,7 @@ s32 UnkClass_805764CC::updateAreas(cf::CfObjectMove* arg) {
             if (b60) {
                 keep = false;
             }
-            // Retail makes this test even for a rejected candidate.
+            // The original makes this test for rejected objects too.
             int ab = item->hitTest(arg, 0, 0.0f);
             if (keep && ab != 0) {
                 b64 = true;
@@ -1966,7 +1930,6 @@ s32 UnkClass_805764CC::updateAreas(cf::CfObjectMove* arg) {
                         } else {
                             item->setLandmarkFound(1);
                             if ((item->mAreaFlags & (cf::CfObjectColl::AREA_FOUND_LANDMARK | cf::CfObjectColl::AREA_FOUND_LOCATION)) != 0) {
-                                // Sequence-counter ladders (ids 0x61/0x66).
                                 u32 n = cf::CfGameManager::getAwardCount(0x61) + 1;
                                 cf::CfGameManager::setAwardCount(0x61, n);
                                 if (n == 1) {
@@ -2070,11 +2033,7 @@ s32 UnkClass_805764CC::updateAreas(cf::CfObjectMove* arg) {
     return b64;
 }
 
-// us-800b8cc8 - refreshPartyStatus
-// Per-party-member status refresh: for each occupied slot with a valid id,
-// copy the source word into the status controller and either reset it (when
-// the progress value reached the threshold or the lookup failed) or fire the
-// trigger sub-object; finally mark the controller reloaded.
+// Outside of battles every party member gets status 0x35 and is revived when he is dead.
 void refreshPartyStatus() {
     if (cf::CfGameManager::isSceneLoading() != 0 || cf::CfGameManager::isInBattle() != 0) {
         return;
@@ -2098,8 +2057,7 @@ void refreshPartyStatus() {
     }
 }
 
-// Update every object of the frame, then remove those that asked for it. The first test is inverted to keep
-// retail's block order.
+// Updates all objects, then removes those that asked for it.
 void UnkClass_805764CC::updateObjects(cf::CfObjectMove* arg, int other) {
     updateDispRange(arg);
     updateDispOffArea(this);
@@ -2107,8 +2065,7 @@ void UnkClass_805764CC::updateObjects(cf::CfObjectMove* arg, int other) {
     s32 gmActive = cf::CfGameManager::isMapReady();
     maybeNullThenFlag(0);
     reslist<cf::CfObject*>::iterator it;
-    ResInfoTable* instField;
-    instField = cf::CfRes::getTable();
+    ResInfoTable* instField = cf::CfRes::getTable();
     if (instField != 0) {
         instField->initHighGrid();
     }
@@ -2129,8 +2086,7 @@ void UnkClass_805764CC::updateObjects(cf::CfObjectMove* arg, int other) {
             if ((f68 & cf::CfObject::OBJ_REMOVE) == 0) {
                 if ((data->mKindFlags & cf::CfObject::KIND_ENE) == 0 || other == 0) {
                     data->update();
-                    // When the next entry's key lookup fails, rewind the
-                    // cursor so the (unchanged) node is visited again.
+                    // The next object no longer exists: goes back one entry.
                     if (key != 0 && findObject((int)key) == 0) {
                         it = ++prev;
                     }
@@ -2189,7 +2145,7 @@ void UnkClass_805764CC::updateObjects(cf::CfObjectMove* arg, int other) {
     sBecListNodeCount = mEffectList.size();
 }
 
-// Empty; retail calls them on the manager.
+// Empty in the original.
 void UnkClass_805764CC::factoryEventNopA() {}
 
 void UnkClass_805764CC::factoryEventNopB() {}
@@ -2222,8 +2178,7 @@ int isLiveObject(cf::CfObject* obj) {
         return 0;
     }
 
-    u32 val = obj->mObjectId;
-    return inst->findObject(val) != 0;
+    return inst->findObject(obj->mObjectId) != 0;
 }
 
 // Group data of an enemy group, null without a group manager.
@@ -2321,8 +2276,6 @@ int isPopReady() {
         if (obj->isReady() != 0) {
             continue;
         }
-        // Type-id gate: stages preset their stage flag to 1 and clear it when
-        // every earlier stage failed and the id doesn't match this stage.
         if (!obj->isNamed4to8()) {
             // Not in battle: movable, idle and without a target.
             if ((obj->mLoadFlags & cf::CfObject::LOAD_UNLOAD) != 0 || (obj->mObjectFlags & cf::CfObject::OBJ_VISIBLE) == 0 || (obj->mLoadFlags & cf::CfObject::LOAD_REQUEST) == 0 || obj->isVisible() != 0) {
@@ -2380,8 +2333,7 @@ s32 isNearPopReady() {
                 obj->isReady() == 0) {
                 // Named enemies only count near the player.
                 if (obj->isNamed4to8()) {
-                    // Proximity check against the player's position:
-                    // horizontal (x/z) distance plus an absolute-Y gate.
+                    // Near the player, and not far above or below him.
                     if (player != 0) {
                         ml::CVec3 delta = *player->getPosVector() - *obj->getPosVector();
                         if (delta.x * delta.x + delta.z * delta.z > 5640.01f) {
@@ -2478,10 +2430,8 @@ cf::CfObjectTbox* gmCreateTbox(u32 tag, u32 row, const ml::CVec3* pos, float ang
     cf::CfObjectTbox* obj = static_cast<cf::CfObjectTbox*>(inst->createObject(cf::CfObject::KIND_TBOX, &rec, 0));
     if (obj != 0) {
         obj->setTboxTag(tag);
-        // Kept in 32 bits until the call, as in retail.
-        u16 w, v;
-        w = getGlobalU16_3E44();
-        v = getGlobalU16_3E42();
+        u16 w = getGlobalU16_3E44();
+        u16 v = getGlobalU16_3E42();
         obj->setTboxArea(v, w);
         obj->setTboxId(obj->getObjectId());
         obj->setTboxRow(row);
@@ -2546,8 +2496,7 @@ u32 isInRangeFullY(f32 scale, const ml::CVec3* posA, const ml::CVec3* posB, int 
     return isInDispRange(0, scale, *posA, *posB, modeNear, modeScale, outDist, outHit);
 }
 
-// Unlink and free every entry holding key.
-// Same walk as reslist::remove, but retail has its own copy here with other registers.
+// Removes every entry with this object. The original has its own copy of reslist::remove here.
 void unlinkNodesByKey(reslist<cf::CfObject*>* list, cf::CfObject* const& key) {
     _reslist_node<cf::CfObject*>* head = list->mStartNodePtr;
     _reslist_node<cf::CfObject*>* next;

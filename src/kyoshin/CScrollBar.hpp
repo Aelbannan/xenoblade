@@ -9,20 +9,10 @@
 
 #include <nw4r/lyt.h>
 
-/* Vertical/horizontal scroll bar widget; receives the layout archive through
-IWorkEvent::OnFileEvent (retail __RTTI__10CScrollBar, IWorkEvent base list;
-the ctor's exception record destroys the IWorkEvent base).
-
-State machine (mState):
-  - 0: hidden / idle (not visible)
-  - 1: entering (animating in via mAnimOffset)
-  - 2: visible (scroll bar is shown, scroll active)
-  - 3: leaving (animating out)
-
-mActive is 1 when idle/complete, 0 during transitions. */
+// A scroll bar for the lists of the menus.
 class CScrollBar : public IWorkEvent {
 public:
-    CLayoutRegion mMemRegion; // 0x4 - scratch region for layout build
+    CLayoutRegion mMemRegion; // 0x4
     CFileHandle* mFileHandle; // 0x14
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x18
     nw4r::lyt::Layout* mLayout; // 0x1C

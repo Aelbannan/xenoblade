@@ -4,23 +4,12 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfPadData.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include <revolution/gx/GXPixel.h>
 #include <nw4r/lyt.h>
 #include "kyoshin/menu/CMenuTitle.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-
-// CfPadData access shim - only holds the flags this handler reads (see CfPadData.hpp).
-struct CfPadDataLocal {
-    u32 mPadHeldFlags;          // 0x00 - CPad::mHeldButtonFlags
-    u32 mPadPressedFlags;       // 0x04 - CPad::mPressedButtonFlags
-    u8 _pad[0xF0];              // 0x08-0xF7 - rest of CPad
-    u32 mHeldButtonFlags;       // 0xF8
-    u32 mPrevHeldButtonFlags;   // 0xFC
-    u32 mPressedButtonFlags;    // 0x100
-    u32 mTurboPressButtonFlags; // 0x104
-    u8 mTimers[0x20];           // 0x108
-};
 
 CMenuTitle::CMenuTitle(CScn* scene, ITitleMenu* action) : mScene(scene) {
     mState = 0;
@@ -30,22 +19,16 @@ CMenuTitle::CMenuTitle(CScn* scene, ITitleMenu* action) : mScene(scene) {
     mTitle.mpAction = action;
 }
 
-// The CTitle member and the CProcess
-// base are destroyed implicitly.
 CMenuTitle::~CMenuTitle() {}
 
-// Attach the render callback, then start
-// loading the title layouts.
 void CMenuTitle::Init() {
-    IScnRender* render = this;
-    mScene->addRenderCB(render, 0xd, 1);
+    mScene->addRenderCB(this, 0xd, 1);
     mTitle.startLoad();
 }
 
 void CMenuTitle::Term() {
     CDeviceVI::waitForDrawDone();
-    IScnRender* render = this;
-    mScene->removeRenderCB(render);
+    mScene->removeRenderCB(this);
     mTitle.teardown();
     sInstance = 0;
 }
@@ -92,18 +75,16 @@ void CMenuTitle::stateShowSub() {
 }
 
 void CMenuTitle::stateOnAnimDone4() {
-    // Non-zero sub-menu query -> open the sub-menu transition state.
     if (mTitle.isIdle()) {
         mState = 0x4;
     }
 }
 
 void CMenuTitle::statePollPress() {
-    CfPadDataLocal* pad =
-        (CfPadDataLocal*)cf::CfGameManager::getCfPadData();
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
     u32 mask = (cf::CfGameManager::isClassicController(-1) != 0) ? 0x1fe0060fU : 0x1effU;
-    if (pad->mPadPressedFlags & mask) {
+    if (pad->mPad.mPressedButtonFlags & mask) {
         mState = 5;
         mTitle.decideAnyKey();
         mProgress = 10.0f;
@@ -113,12 +94,11 @@ void CMenuTitle::statePollPress() {
 void CMenuTitle::stateAdvanceProgress() {
     // Sub-menu still closed: poll input and open it on the activation mask.
     if (mTitle.isIdle() == 0) {
-        CfPadDataLocal* pad =
-            (CfPadDataLocal*)cf::CfGameManager::getCfPadData();
+        cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
         u32 mask = (cf::CfGameManager::isClassicController(-1) != 0)
                        ? 0x1fe0060fU
                        : 0x1effU;
-        if (pad->mPadPressedFlags & mask) {
+        if (pad->mPad.mPressedButtonFlags & mask) {
             mTitle.skipIn();
         }
         mProgress = 0.0f;
@@ -139,36 +119,32 @@ void CMenuTitle::stateHandleInput() {
     }
 
     {
-        CfPadDataLocal* pad =
-            (CfPadDataLocal*)cf::CfGameManager::getCfPadData();
+        cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
         // The bit positions differ between Classic Controller and Wiimote/Nunchuk.
+        s32 controllerType = cf::CfGameManager::isClassicController(-1);
         u32 turbo;
         u32 pressed;
         u32 trigger1;
         u32 trigger2;
         u32 cancelButton;
         u32 dirButton;
-        s32 controllerType = cf::CfGameManager::isClassicController(-1);
         if (controllerType != 0) {
-            // Classic controller: trigger bits 21, 22 from right.
             turbo = pad->mTurboPressButtonFlags;
-            pressed = pad->mPadPressedFlags;
+            pressed = pad->mPad.mPressedButtonFlags;
             trigger1 = (pressed >> 21) & 1;
             trigger2 = (pressed >> 22) & 1;
             dirButton = !!(turbo & 0x8004);
             cancelButton = !!(turbo & 0x10008);
         } else {
-            // Wiimote/Nunchuk: trigger bits 4, 5 from right.
             turbo = pad->mTurboPressButtonFlags;
-            pressed = pad->mPadPressedFlags;
+            pressed = pad->mPad.mPressedButtonFlags;
             trigger1 = (pressed >> 4) & 1;
             trigger2 = (pressed >> 5) & 1;
             dirButton = !!(turbo & 0x8004);
             cancelButton = !!(turbo & 0x10008);
         }
 
-        // Each branch handles one input; every path falls through to the exit.
         if (trigger1 != 0) {
             if (mTitle.confirmSelection() != 0) {
                 mState = 8;
@@ -185,7 +161,6 @@ void CMenuTitle::stateHandleInput() {
 }
 
 void CMenuTitle::stateOnAnimDone2() {
-    // Non-zero sub-menu query -> re-open the sub-menu transition state.
     if (mTitle.isIdle()) {
         mState = 0x2;
     }

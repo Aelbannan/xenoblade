@@ -2,7 +2,7 @@
 #include "kyoshin/KyoshinHeap.hpp"
 
 #include "kyoshin/menu/CMenuItem.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
+#include "kyoshin/CMainMenu.hpp"
 
 #include "kyoshin/menu/CMenuGCItem.hpp"
 #include "kyoshin/cf/CInfoCf.hpp"

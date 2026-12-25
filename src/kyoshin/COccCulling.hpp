@@ -4,7 +4,7 @@
 #include "monolib/util.hpp"
 #include "monolib/math.hpp"
 #include "monolib/monolib_types.hpp"
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "monolib/math/FloatUtils.hpp"
 
 // Some kind of view frustum?
 struct CCullFrustum{
@@ -63,7 +63,7 @@ public:
 
     static ml::CVec3 sPlaneCoords[4];
 
-    //0x0: vtable
+    // 0x0 vtable
     resvector<CCullFrustum*> mOccluders; //0x4
     resvector<CCullFrustum*> mRayBlockers; //0x14
     CScnItemCamera* mCamera;

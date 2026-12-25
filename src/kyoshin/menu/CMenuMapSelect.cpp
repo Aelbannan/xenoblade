@@ -3,7 +3,7 @@
 #include "kyoshin/CUIWindowManager.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include "kyoshin/menu/CMenuMapSelect.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
+#include "kyoshin/CMainMenu.hpp"
 
 #include <monolib/work/CWorkThreadSystem.hpp>
 #include <monolib/util/MemManager.hpp>
@@ -57,7 +57,7 @@ void CMenuMapSelect::Term() {
     mBgTex.release();
     mTitleAHelp.teardown();
     mMapSel.term();
-    (&mFade)->Unload();
+    mFade.Unload();
     mFloorMap.Teardown();
 
     sInstance = nullptr;
@@ -199,8 +199,6 @@ u32 CMenuMapSelect::isCreated() {
 
 // Input on the world map.
 void CMenuMapSelect::handleWorldMapInput() {
-    // Read the frame's inputs for the current controller layout, then act on
-    // the first one set (back, close, cursor, confirm).
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 back;
     u32 close;

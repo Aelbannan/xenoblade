@@ -47,10 +47,10 @@ CTutorial::CTutorial(u8 param_1, u8 param_2) {
 CTutorial::~CTutorial() {}
 
 void CTutorial::load() {
-    char buf[0x40];
     mArcFile = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/Tutorial.arc",
         this, 0, 0);
+    char buf[0x40];
     if (mLoadsBdat != 0) {
         sprintf(buf, "/common/jp/bdat_menu_ttrl.bin");
         mBdatFile = CDeviceFile::readFile(
@@ -106,9 +106,8 @@ void CTutorial::teardown() {
     closeFileHandle(&mBdatFile);
     closeFileHandle(&mTexArcFile);
     mLoaded = 0;
-    nw4r::lyt::Layout* layout = mpLayout;
-    if (layout != nullptr) {
-        delete layout;
+    if (mpLayout != nullptr) {
+        delete mpLayout;
         mpLayout = nullptr;
     }
     releaseArcResourceAccessor(mArcResAcc);
@@ -171,15 +170,13 @@ void CTutorial::prevPage() {
 }
 
 u8 CTutorial::getPageKind() {
-    s8 last = mPageCount;
-    s8 cur = mPage;
-    if (cur == last - 1) {
-        if (last == 1) {
+    if (mPage == mPageCount - 1) {
+        if (mPageCount == 1) {
             return 2;
         }
         return 3;
     }
-    return cur != 0;
+    return mPage != 0;
 }
 
 void CTutorial::stepIn() {
@@ -232,9 +229,9 @@ void CTutorial::setReady() {
 }
 
 void CTutorial::refreshPage() {
-    char buf[0x20];
     setLayoutTextBoxNumber(mpLayout, "txt_pg00", mPage + 1);
     setLayoutTextBoxNumber(mpLayout, "txt_pg01", mPageCount);
+    char buf[0x20];
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         sprintf(buf, "cttrl_i%03d_%02d.tpl", mTutorialId, mPage + 1);
     } else {

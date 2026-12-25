@@ -1,5 +1,4 @@
-// The list of arts in the arts menu. The unit is named after its only class with RTTI,
-// CArtsList: its memory region and its archive menu/jp/ArtsList.arc have the same name.
+// The list of arts in the arts menu.
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -48,11 +47,9 @@ CArtsPcSelect::~CArtsPcSelect() {}
 
 void CArtsPcSelect::load() {
     nw4r::lyt::Pane* anchor;
-    nw4r::lyt::Pane* rootPane;
-    u8 i;
 
     updatePartyList(1);
-    for (i = 0; i < getPartyCount(); i++) {
+    for (u8 i = 0; i < getPartyCount(); i++) {
         u8 v = getPartyPcId(i);
         if (v != 0) {
             cf::CtrlObjectParamWork::getCharEntry(v)->syncParamFromActorEx(1);
@@ -85,6 +82,7 @@ void CArtsPcSelect::load() {
 
     anchor =
         mpLayout->GetRootPane()->FindPaneByName("nul_pc", 1);
+    nw4r::lyt::Pane* rootPane;
     rootPane =
         mpLayout->GetRootPane()->FindPaneByName("nul_proportion", 1);
     nw4r::math::VEC3 pos = nw4r::math::VEC3(ScalePaneWorldPos(anchor, rootPane, mpLayout->GetRootPane()));
@@ -114,9 +112,6 @@ void CArtsPcSelect::update() {
     mCursorLayout->Animate(0);
 }
 
-// AnimTransform frame-check helper (defined in COption.cpp / CArtsInfo.cpp).
-// State-progression byte table (sdata, 8 bytes). Fixed-size decl: incomplete
-// array types are not sdata-eligible and force lis/addi instead of sda21.
 u8 sArtsFirstPalette = 1;
 
 void CArtsPcSelect::selectNext() {
@@ -500,18 +495,14 @@ void CArtsSlots::setArts(s32 val) {
         u8 busyArt;
         cf::CtrlObjectParamArtsTable* rows;
         cf::CtrlObjectParamEntry* entry;
-        u8 key;
-        u8 busySlot;
-        u8 palette;
-        u8 slot;
         entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
         rows = &entry->artsTable;
-        key = entry->getCurrentRowKey();
-        palette = isFirstPalette() ? 1 : 0;
+        u8 key = entry->getCurrentRowKey();
+        u8 palette = isFirstPalette() ? 1 : 0;
         palette = palette ? 0 : 1;
-        slot = mSlot;
+        u8 slot = mSlot;
         if (slot >= 4) slot--;
-        busySlot = mPickSlot;
+        u8 busySlot = mPickSlot;
         if (busySlot >= 4) busySlot--;
         busyArt = rows->rows[key].palette[palette][busySlot];
         rows->setPaletteArt(rows->rows[key].palette[palette][slot], key, palette, busySlot);
@@ -528,19 +519,14 @@ void CArtsSlots::setArts(s32 val) {
         syncSlots(mPcId);
     } else {
         cf::CtrlObjectParamArtsTable* rows;
-        cf::CtrlObjectParamEntry* entry;
-        u8 palette;
-        u8 key;
-        u8 slot;
-        u8 oldArt;
-        entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
+        cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
         rows = &entry->artsTable;
-        key = entry->getCurrentRowKey();
-        slot = mPicking == 0 ? mSlot : mPickSlot;
+        u8 key = entry->getCurrentRowKey();
+        u8 slot = mPicking == 0 ? mSlot : mPickSlot;
         if (slot >= 4) slot--;
-        palette = isFirstPalette() ? 1 : 0;
+        u8 palette = isFirstPalette() ? 1 : 0;
         palette = palette ? 0 : 1;
-        oldArt = rows->rows[key].palette[palette][slot];
+        u8 oldArt = rows->rows[key].palette[palette][slot];
         if (val > 0) {
             for (u8 i = 0; i < 8; i++) {
                 if (val == rows->rows[key].palette[palette][i]) {
@@ -569,16 +555,15 @@ void cf::CtrlObjectParamArtsTable::setPaletteArt(s32 art, u32 row, u32 palette, 
     r.dirty = 1;
 }
 
-// The art under the cursor. The talent art in the middle depends on the character: on the
-// set of arts for character 1, on the type of the weapon for character 8.
+// The art under the cursor. The talent art in the middle depends on the set of arts for character 1 and on the type
+// of the weapon for character 8.
 u8 CArtsSlots::getSelectedArts() {
     cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
     root->mParam.getArtsSet();
     cf::CtrlObjectParamArtsTable* elems = root->getArtsTable();
     u8 arts = (u8)root->getCurrentRowKey();
     u8 result = 0;
-    u8 mode = mSlot;
-    if ((s32)mode == 4) {
+    if ((s32)mSlot == 4) {
         switch (mPcId) {
         case 1:
             if (cf::CtrlObjectParamWork::getCharEntry(1)->getCurrentRowKey() == 0) {
@@ -625,7 +610,7 @@ u8 CArtsSlots::getSelectedArts() {
             break;
         }
     } else {
-        u8 slot = mode;
+        u8 slot = mSlot;
         if (slot >= 4) slot--;
         u8 palette = isFirstPalette() ? 1 : 0;
         palette = palette ? 0 : 1;
@@ -635,23 +620,18 @@ u8 CArtsSlots::getSelectedArts() {
 }
 
 u8 CArtsSlots::getSelectedLevel() {
-    cf::CtrlObjectParamEntry* entry;
-    cf::CtrlObjectParamArtsTable* rows;
-    u8 key;
-    u8 level;
-    u8 id;
-    entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
+    cf::CtrlObjectParamEntry* entry = cf::CtrlObjectParamWork::getCharEntry(mPcId);
     entry->mParam.getArtsSet();
-    rows = entry->getArtsTable();
-    key = entry->getCurrentRowKey();
-    level = 0;
+    cf::CtrlObjectParamArtsTable* rows = entry->getArtsTable();
+    u8 key = entry->getCurrentRowKey();
+    u8 level = 0;
     if (mSlot != 4) {
         u8 slot = mSlot;
         if (slot >= 4) slot--;
         u8 palette = isFirstPalette() ? 1 : 0;
         palette = !palette;
         u8 art = rows->rows[key].palette[palette][slot];
-        id = BdatGetU8ByTableKey("pc_arts", "idx", art);
+        u8 id = BdatGetU8ByTableKey("pc_arts", "idx", art);
         if (rows->isLearned(key, id)) {
             cf::CtrlObjectParamArtsState state = rows->rows[key].arts[id];
             level = state.mLevel;
@@ -877,8 +857,6 @@ void CArtsTable::draw(nw4r::lyt::DrawInfo* info) {
 }
 
 void CArtsTable::scrollUp() {
-    // Assignment-in-condition: MWCC keeps the stored value in-register and
-    // re-truncates it to u8 for the sign test (clrlwi/extsb idiom).
     if ((s8)(u8)(mRow = mRow - 1) < 0) {
         mRow = 0;
         if ((s8)(u8)(mTopRow = mTopRow - 1) < 0) {
@@ -902,17 +880,15 @@ void CArtsTable::scrollUp() {
 }
 
 void CArtsTable::scrollDown() {
-    u8 count = mRowCount;
-    if (count >= 5) {
-        // Row cursor forward; on overflow park at row 4 and step the page
-        // offset, resetting both when the page runs past count-5.
+    if (mRowCount >= 5) {
+        // One row on; behind the fifth row the page moves, and at the end of the list it starts again.
         u8 a = mRow + 1;
         mRow = a;
         if ((s8)a >= 5) {
             mRow = 4;
             u8 b = mTopRow;
             mTopRow = b + 1;
-            if ((s8)(u8)(b + 1) > (s32)(count - 5)) {
+            if ((s8)(u8)(b + 1) > (s32)(mRowCount - 5)) {
                 mRow = 0;
                 mTopRow = 0;
             }
@@ -920,14 +896,12 @@ void CArtsTable::scrollDown() {
     } else {
         u8 a = mRow + 1;
         mRow = a;
-        if ((s8)a >= (s32)count) {
+        if ((s8)a >= (s32)mRowCount) {
             mRow = 0;
             mTopRow = 0;
         }
     }
-    u16 c = mTopRow;
-    CScrollBar* sb = mpScrollBar;
-    sb->PlaceThumb(c);
+    mpScrollBar->PlaceThumb(mTopRow);
     refreshCursor();
     renderRows();
 }
@@ -948,32 +922,27 @@ void CArtsTable::pageUp() {
         mRow = 0;
         mTopRow = 0;
     }
-    u16 c = mTopRow;
-    CScrollBar* sb = mpScrollBar;
-    sb->PlaceThumb(c);
+    mpScrollBar->PlaceThumb(mTopRow);
     refreshCursor();
     renderRows();
 }
 
 void CArtsTable::pageDown() {
-    u8 c = mRowCount;
-    if (c >= 5) {
+    if (mRowCount >= 5) {
         u8 a = mTopRow + 5;
         mTopRow = a;
-        if ((s8)a > (s32)(c - 5)) {
-            u8 t = (u8)(a - (c - 5));
+        if ((s8)a > (s32)(mRowCount - 5)) {
+            u8 t = (u8)(a - (mRowCount - 5));
             mRow = t;
-            mTopRow = (u8)(c - 5);
+            mTopRow = (u8)(mRowCount - 5);
             if ((s8)t >= 5) mRow = 4;
         }
     } else {
-        mRow = c - 1;
+        mRow = mRowCount - 1;
         mTopRow = 0;
-        if ((s8)(u8)(c - 1) < 0) mRow = 0;
+        if ((s8)(u8)(mRowCount - 1) < 0) mRow = 0;
     }
-    s8 page = mTopRow;
-    CScrollBar* sb = mpScrollBar;
-    sb->PlaceThumb((u16)page);
+    mpScrollBar->PlaceThumb((u16)mTopRow);
     refreshCursor();
     renderRows();
 }
@@ -1036,12 +1005,11 @@ u8 CArtsTable::getSelectedArts() {
 }
 
 u8 CArtsTable::getLevel(int key) {
-    u8 count = mRowCount;
-    if (count == 0) return 0;
+    if (mRowCount == 0) return 0;
     if (key == -1) {
         return mRows[(int)mTopRow + (int)mRow].mLevel;
     }
-    for (u8 i = 0; i < count; i++) {
+    for (u8 i = 0; i < mRowCount; i++) {
         if ((int)mRows[i].mArtsId == key) {
             return mRows[i].mLevel;
         }
@@ -1051,24 +1019,23 @@ u8 CArtsTable::getLevel(int key) {
 
 // AP for the next level of an art; -1 is the art under the cursor.
 u16 CArtsTable::getNeedAp(int key) {
-    u8 count = mRowCount;
     u16 result = 0;
-    if (count != 0) {
+    if (mRowCount != 0) {
         if (key == -1) {
-            char buf[0x20];
             CArtsTableRow* row = &mRows[(int)mTopRow + (int)mRow];
             u16 v = BdatGetU16ByTableKey("grow_arts_base", "value", row->mLevel + 1);
+            char buf[0x20];
             sprintf(buf, "idx_%02d", row->mIdx);
             u8 raw = BdatGetU8ByTableKey("grow_arts_rate", buf, mPcId);
             s32 prod = v * raw;
             if (prod > 0) prod /= 100;
             result = (u16)prod;
         } else {
-            char buf[0x20];
-            for (u8 i = 0; i < count; i++) {
+            for (u8 i = 0; i < mRowCount; i++) {
                 CArtsTableRow* row = &mRows[i];
                 if (key == (int)row->mArtsId) {
                     u16 v = BdatGetU16ByTableKey("grow_arts_base", "value", row->mLevel + 1);
+                    char buf[0x20];
                     sprintf(buf, "idx_%02d", row->mIdx);
                     u8 raw = BdatGetU8ByTableKey("grow_arts_rate", buf, mPcId);
                     s32 prod = v * raw;
@@ -1085,14 +1052,12 @@ u16 CArtsTable::getNeedAp(int key) {
 // Raises an art by one level; -1 is the art under the cursor.
 void CArtsTable::levelUp(int key) {
     if (key == -1) {
-        cf::CtrlObjectParamArtsTable* base;
         cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
         root->mParam.getArtsSet();
-        base = root->getArtsTable();
+        cf::CtrlObjectParamArtsTable* base = root->getArtsTable();
         u8 arts = (u8)root->getCurrentRowKey();
         CArtsTableRow* row = &mRows[(int)mTopRow + (int)mRow];
-        // Usage counters live as byte pairs inside the arts element block,
-        // indexed by arts*0x49 + row-slot*2; low byte mirrors into the row.
+        // The level of the art goes up by one.
         cf::CtrlObjectParamArtsState* state = &base->rows[arts].arts[(u8)row->mIdx];
         state->mLevel += 1;
         row->mLevel = state->mLevel;
@@ -1101,16 +1066,13 @@ void CArtsTable::levelUp(int key) {
         renderRows();
         refreshCursor();
     } else {
-        cf::CtrlObjectParamEntry* root;
-        cf::CtrlObjectParamArtsTable* base;
-        root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
+        cf::CtrlObjectParamEntry* root = cf::CtrlObjectParamWork::getCharEntry(mPcId);
         root->mParam.getArtsSet();
-        base = root->getArtsTable();
+        cf::CtrlObjectParamArtsTable* base = root->getArtsTable();
         int raw = root->getCurrentRowKey();
-        u8 count = mRowCount;
         u8 arts = (u8)raw;
         CArtsTableRow* row = 0;
-        for (u8 i = 0; i < count; i++) {
+        for (u8 i = 0; i < mRowCount; i++) {
             CArtsTableRow* r = &mRows[i];
             if (key == (int)r->mArtsId) {
                 row = r;
@@ -1137,8 +1099,7 @@ int CArtsTable::isLevelCapped(int key) {
             if (row->mUnlocked10 == 0) return 1;
         }
     } else {
-        u8 count = mRowCount;
-        for (u8 i = 0; i < count; i++) {
+        for (u8 i = 0; i < mRowCount; i++) {
             CArtsTableRow* row = &mRows[i];
             if (key == (int)row->mArtsId) {
                 if (row->mLevel == 4) {
@@ -1162,17 +1123,16 @@ int CArtsTable::isAtTop() {
 }
 
 int CArtsTable::isAtBottom() {
-    u8 count = mRowCount;
-    if (count > 5) {
+    if (mRowCount > 5) {
         s32 r = 0;
-        if (mRow == 4 && (s8)mTopRow == (s32)count - 5) {
+        if (mRow == 4 && (s8)mTopRow == (s32)mRowCount - 5) {
             r = 1;
         }
         return r;
     }
     // Saturating decrement of the page cursor (count-1 clamped at 0).
     s32 r = 0;
-    u8 last = count == 0 ? 0 : count - 1;
+    u8 last = mRowCount == 0 ? 0 : mRowCount - 1;
     if ((s8)mRow == last && !(s8)mTopRow) {
         r = 1;
     }
@@ -1189,16 +1149,14 @@ void CArtsTable::resetCursor() {
 
 // Puts the cursor on the last row.
 void CArtsTable::clampCursor() {
-    u8 count = mRowCount;
-    if (count > 5) {
+    if (mRowCount > 5) {
         mRow = 4;
-        mTopRow = count - 5;
+        mTopRow = mRowCount - 5;
     } else {
-        mRow = count == 0 ? 0 : count - 1;
+        mRow = mRowCount == 0 ? 0 : mRowCount - 1;
         mTopRow = 0;
     }
-    s8 row = mTopRow;
-    mpScrollBar->PlaceThumb(row);
+    mpScrollBar->PlaceThumb(mTopRow);
     refreshCursor();
     renderRows();
 }
@@ -1281,10 +1239,9 @@ void CArtsTable::refreshCursor() {
 // set in a slot, the cost of the next level and the two level gauges.
 void CArtsTable::renderRows() {
     int no;
-    u8 i;
-    for (i = 0; i < 5; i++) {
-        char name[0x20];
+    for (u8 i = 0; i < 5; i++) {
         no = i + 9;
+        char name[0x20];
         sprintf(name, "nul_inf%02d", no);
         nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(name, 1);
         if (mTopRow + i >= mRowCount) {
@@ -1690,14 +1647,13 @@ enum ArtsMessage {
     ARTS_MESSAGE_SECOND_PALETTE = 56, // an art of the second palette
 };
 
-// Name text of a battle menu row. Retail narrows the row to 16 bits at the call.
+// Text of a row of the MNU_battle table.
 static inline char* getBattleText(u16 row) {
     return BdatTouchStringCell("MNU_battle", "name", row);
 }
 
 // Sets the picked art, or raises the level of the art under the cursor.
 void CArtsList::confirm() {
-    u32 cur;
     u32 pct;
     if (mState != ARTS_LIST_STATE_OPEN) return;
     if (mSysWin.isOpened() != 0) {
@@ -1730,6 +1686,7 @@ void CArtsList::confirm() {
         }
         return;
     }
+    u32 cur;
     if (mTable.mPicking != 0) {
         if (mSlots.mSlot == 4) return;
         mTable.togglePick();
@@ -1940,14 +1897,13 @@ void CArtsList::openNoArtsMessage() {
 }
 
 void CArtsList::pick() {
-    u32 cur;
-    int matched;
     if (mSysWin.isOpened() != 0) return;
     if (mArtsInfo.IsLevelUpOpen() != 0) return;
+    u32 cur;
     if (mSlots.mActive != 0 && mTable.mPicking == 0) {
         if (mSlots.mSlot == 4) return;
         if (mSlots.mPicking != 0) {
-            matched = 0;
+            int matched = 0;
             cur = mTable.getSelectedArts();
             u8 r = mSlots.getSelectedArts();
             if (r == cur) {

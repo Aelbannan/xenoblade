@@ -16,11 +16,8 @@
 
 CGimmickGlobal* spGimmickGlobal; // name-guess
 
-// CBdat table helpers: prepare table, first row index, row count.
-
-
 // Bdat table pointers for the lock / elevator / warp tables (sda21 globals).
-#include "kyoshin/cf/CfBdat.hpp"  // cf::CfBdat file-data pointers
+#include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include <types.h>
 #include "monolib/coli/code_804B59C8.hpp"
@@ -29,15 +26,11 @@ CGimmickGlobal* spGimmickGlobal; // name-guess
 #include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/cf/CfCamEventManager.hpp"
 #include "kyoshin/cf/CfRes.hpp"
-// Bdat table pointers for the object / jump / item / enemy tables (sda21
-// globals). u8* opaque buffers (no void* in this TU's imports).
-
 
 CGimmickGlobal* getGimmickGlobal(void) {
     return spGimmickGlobal;
 }
 
-// Constructor: register the singleton and clear the load-state fields.
 CGimmickGlobal::CGimmickGlobal() {
     spGimmickGlobal = this;
     mGimmickCount = 0;
@@ -46,8 +39,7 @@ CGimmickGlobal::CGimmickGlobal() {
     mFlags = 0;
 }
 
-// Shared by the destructor and spawnAll (inlined in both): reset the state and
-// delete every gimmick.
+// Used by the destructor and spawnAll.
 inline void CGimmickGlobal::releaseAll() {
     mFlags = 0;
     mEneBegin = 0;
@@ -65,18 +57,12 @@ inline void CGimmickGlobal::releaseAll() {
     cf::CfGimmick::initPartyGlobals();
 }
 
-// Destructor: same teardown as teardownAll, then unregisters the singleton.
 CGimmickGlobal::~CGimmickGlobal() {
     releaseAll();
     spGimmickGlobal = 0;
 }
 
-// (re)initialize the gimmick container. Tears down every stored
-// gimmick (dispatch slot 0x08 with 1) and resets the counters/state, then
-// re-spawns the object/lock/elevator/warp/jump/item families from their bdat
-// tables in order, stopping at the first failure. The save-off family is
-// spawned inline from ::cf::CfBdat::spCurGimSvOffFileData (0x88-byte objects); the enemy family
-// (spawnEnemies) runs only when every other family fit in the 0x80 slots.
+// Creates the gimmicks of the map from its tables, and stops when there is no room left.
 void CGimmickGlobal::spawnAll() {
     releaseAll();
     if (!spawnObjects())
@@ -96,10 +82,6 @@ void CGimmickGlobal::spawnAll() {
     spawnEnemies();
 }
 
-// Spawn the object gimmicks from the object bdat table. The
-// shared state reset runs first (0 on the empty-table path, row-1 otherwise)
-// and the ctor registers each object into the tail of the container via the
-// (row, &mGimmicks[count0], count-count0, column-buf) argument bundle.
 bool CGimmickGlobal::spawnObjects() {
     mObjectCount = 0;
     BdatHeader* bdat = ::cf::CfBdat::spCurGimListFileData;
@@ -131,8 +113,6 @@ bool CGimmickGlobal::spawnObjects() {
     return true;
 }
 
-// Spawn the lock gimmicks from the lock bdat table. Returns
-// false if the 0x80-slot container fills up mid-spawn.
 bool CGimmickGlobal::spawnLocks() {
     BdatHeader* bdat = ::cf::CfBdat::spCurFieldLockFileData;
     if (bdat == NULL)
@@ -152,8 +132,6 @@ bool CGimmickGlobal::spawnLocks() {
     return true;
 }
 
-// Spawn the elevator gimmicks from the elevator bdat table;
-// same shape as spawnLocks with the 0x400 flag and 0x1d8-byte objects.
 bool CGimmickGlobal::spawnElevators() {
     BdatHeader* bdat = ::cf::CfBdat::spCurElvGmFileData;
     if (bdat == NULL)
@@ -173,8 +151,6 @@ bool CGimmickGlobal::spawnElevators() {
     return true;
 }
 
-// Spawn the warp gimmicks from the warp bdat table; same shape
-// as spawnLocks with the 0x800 flag and 0x10c-byte objects.
 bool CGimmickGlobal::spawnWarps() {
     BdatHeader* bdat = ::cf::CfBdat::spCurWarpGmFileData;
     if (bdat == NULL)
@@ -194,8 +170,6 @@ bool CGimmickGlobal::spawnWarps() {
     return true;
 }
 
-// Spawn the jump gimmicks from the jump bdat table; same
-// shape as spawnLocks with the 0x1000 flag and 0x170-byte objects.
 bool CGimmickGlobal::spawnJumps() {
     BdatHeader* bdat = ::cf::CfBdat::spCurJumpGmFileData;
     if (bdat == NULL)
@@ -215,8 +189,6 @@ bool CGimmickGlobal::spawnJumps() {
     return true;
 }
 
-// Spawn the item gimmicks from the item bdat table; same shape
-// as spawnLocks with the 0x2000 flag and 0xa4-byte objects.
 bool CGimmickGlobal::spawnItems() {
     BdatHeader* bdat = ::cf::CfBdat::spCurItemGmFileData;  // item bdat table (CfGimmickItem.hpp)
     if (bdat == NULL)
@@ -236,8 +208,7 @@ bool CGimmickGlobal::spawnItems() {
     return true;
 }
 
-// Spawn the save-off gimmicks from the save-off bdat table.
-// Retail only has the copy inlined into spawnAll.
+// Creates the save-off gimmicks. The original has only the copy inlined into spawnAll.
 inline bool CGimmickGlobal::spawnSaveOffs() {
     BdatHeader* bdat = ::cf::CfBdat::spCurGimSvOffFileData;
     if (bdat == NULL)
@@ -256,9 +227,7 @@ inline bool CGimmickGlobal::spawnSaveOffs() {
     return true;
 }
 
-// Spawn the enemy gimmicks from the enemy bdat table. When the
-// table is non-empty the enemy run window [0x200, 0x204) is opened at the
-// current count; it is re-closed at the final count on both exit paths.
+// Creates the enemy gimmicks, which stand together from mEneBegin to mEneEnd.
 bool CGimmickGlobal::spawnEnemies() {
     BdatHeader* bdat = ::cf::CfBdat::spCurGimEneFileData;
     if (bdat == NULL)
@@ -286,10 +255,6 @@ bool CGimmickGlobal::spawnEnemies() {
     return true;
 }
 
-// Teardown the gimmick container. Flags and the iteration
-// window are reset first, then every stored gimmick's teardown slot (retail
-// vtable + 0x08) is invoked with 1 and the slot cleared, then the shared
-// state reset helper runs.
 void CGimmickGlobal::teardownAll() {
     mFlags = 0;
     mEneBegin = 0;
@@ -321,8 +286,7 @@ inline void CGimmickGlobal::updateGimmicks() {
     }
 }
 
-// Per-frame update of the container: read the state of the party, run the pause /
-// event gates, tick every gimmick and probe the scene for a nearby target.
+// Reads the state of the party, updates every gimmick and looks for one near the player.
 void CGimmickGlobal::updateGlobal() {
     clearFlag(0x003F804A);
     cf::CfGimmick::updatePartyState(static_cast<const cf::CfObjectPoint*>(mTouchedObject), isFlag(0x01000000),
@@ -356,9 +320,8 @@ void CGimmickGlobal::updateGlobal() {
     }
 
     if (gmGameFlags & 0xABA40000) {
-        u32 flags = mFlags;
         clearFlag(0x00C00000);
-        if (!(flags & 0x10)) {
+        if (!(mFlags & 0x10)) {
             setFlag(0x10);
             for (s32 i = 0; i < mGimmickCount; i++) {
                 cf::CfGimmick* g = mGimmicks[i];
@@ -397,8 +360,8 @@ void CGimmickGlobal::updateGlobal() {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
                 // Query with the gimmicks' own seen-bit table swapped in.
-                u32 savedBits[10];
                 u32* seenBits = Coli_GetDisabledVolumes();
+                u32 savedBits[10];
                 memcpy(savedBits, seenBits, sizeof(savedBits));
                 memcpy(seenBits, gGimmickLodSeenBits, sizeof(savedBits));
                 sColiQueryState.useStaticFaces = 0;
@@ -420,11 +383,7 @@ void CGimmickGlobal::updateGlobal() {
 
 void cf::CfGimmick::update() {}
 
-// enable/disable the vision-fusion resume distance. Passing
-// 0.0f sets the 0x20 flag; any other value clears it (and is a no-op when the
-// flag is already clear). While enabled, every gimmick-list battle object and
-// every player gets the value pushed into its vtable slot 0x5C4, gated on the
-// testActorStatus actor-id check (flag 3).
+// Sets the speed of the enemies and the party. 0.0f sets the flag, and another value counts only while it is set.
 void CGimmickGlobal::setVisionResumeDist(f32 value) {
     if (0.0f == value) {
         mFlags |= 0x20;
@@ -434,10 +393,9 @@ void CGimmickGlobal::setVisionResumeDist(f32 value) {
         clearFlag(0x20);
     }
     reslist<cf::CfObject*>* list = getEneObjList();
-    cf::CfObjectActor* obj;
     reslist<cf::CfObject*>::iterator it = list->begin();
     while (it != list->end()) {
-        obj = static_cast<cf::CfObjectActor*>(*it);
+        cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>(*it);
         if (obj->hasActorStatus(3) == 0)
             obj->setActSpeed(value);
         ++it;
@@ -485,8 +443,7 @@ void cf::CfGimmick::scriptFinish() {}
 // Script setElvGim: put the lift of row `id` at call point B (`atB`) or A.
 void CGimmickGlobal::setElvGim(s32 id, int atB) {
     cf::CfGimmick* g;
-    s32 i;
-    for (i = 0; i < mGimmickCount; i++) {
+    for (s32 i = 0; i < mGimmickCount; i++) {
         g = mGimmicks[i];
         if (g->mGimmickType == cf::CfGimmick::GIMMICK_ELV && id == g->mRowId) {
             return ((cf::CfGimmickElv*)mGimmicks[i])->setLiftAtB(atB);
@@ -503,8 +460,7 @@ void CGimmickGlobal::deactivateLocks() {
     }
 }
 
-// Bind an actor to the enemy (type-7) gimmicks in the [0x200, 0x204) range;
-// iteration stops at the first non-enemy gimmick.
+// Hands an enemy to the enemy gimmicks.
 void CGimmickGlobal::bindEnemyActor(cf::CfObjectEne* actor) {
     if (mFlags & 0x4) {
         for (s32 i = mEneBegin; i < mEneEnd; i++) {
@@ -516,8 +472,7 @@ void CGimmickGlobal::bindEnemyActor(cf::CfObjectEne* actor) {
     }
 }
 
-// Unbind the actor from the enemy (type-7) gimmicks starting at mEneBegin;
-// iteration stops at the first non-enemy gimmick.
+// Takes an enemy from the enemy gimmicks.
 void CGimmickGlobal::unbindEnemyActor(cf::CfObjectEne* actor) {
     if (mFlags & 0x4) {
         for (s32 i = mEneBegin; i < mGimmickCount; i++) {
@@ -529,8 +484,7 @@ void CGimmickGlobal::unbindEnemyActor(cf::CfObjectEne* actor) {
     }
 }
 
-// Find the gimmick whose bdat row id matches and return its base position;
-// falls back to a zero vector.
+// Position of the gimmick of row `id`, or zero.
 const ml::CVec3* CGimmickGlobal::findPosByRow(s32 id) const {
     if (mFlags & 0x100) {
         for (s32 i = 0; i < mObjectCount; i++) {

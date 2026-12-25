@@ -64,7 +64,6 @@ CMenuBattleChain::sInstance = 0;
 }
 
 void CMenuBattleChain::Move() {
-    // Skip while the game task is busy or the render-before flag is set.
     if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) {
         return;
     }
@@ -73,7 +72,6 @@ void CMenuBattleChain::Move() {
     }
     switch (mState) {
     case CMenuBattleChain::CHAIN_MENU_STATE_START:
-        // Start of the chain: reset the frame counter and play anim0.
         mState = CMenuBattleChain::CHAIN_MENU_STATE_IN;
         mCount = 0;
         mAnimIn->SetFrame(0.0f);

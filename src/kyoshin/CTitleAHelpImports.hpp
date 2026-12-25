@@ -1,7 +1,6 @@
 #pragma once
 
-// Unit-private import declarations split out of CTitleAHelp.hpp so the class header
-// stays includable next to other headers.
+// The rows of the button help, apart from the class.
 #include "kyoshin/CTitleAHelp.hpp"
 #include <types.h>
 

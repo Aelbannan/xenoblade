@@ -302,10 +302,9 @@ void MenuSndManager::update() {
 }
 
 static inline s32 findSlotByName(const char* path) {
-    MenuSndManager* mgr = gmSubManager60;
-    if (mgr != nullptr) {
+    if (gmSubManager60 != nullptr) {
         for (s32 i = 0; i <= 4; i++) {
-            if (mgr->mSlots[i].live.isValid() && mgr->mSlots[i].live.name == path) {
+            if (gmSubManager60->mSlots[i].live.isValid() && gmSubManager60->mSlots[i].live.name == path) {
                 return i;
             }
         }

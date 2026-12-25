@@ -55,7 +55,6 @@ QstEntry& QstEntry::operator=(const QstEntry& other) {
 CMenuQstCnt::~CMenuQstCnt() {}
 
 void CMenuQstCnt::Init() {
-    // Set up the scoped MEM2 region guard, then build the layout/animations.
     mMemRegion.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x4000,
                             "CMenuQstCnt", 0);
     CLayoutRegionScope regionGuard(&mMemRegion);
@@ -65,7 +64,6 @@ void CMenuQstCnt::Init() {
     bindLayoutAnimTransform(mLayout, &mAnim88, CUICfManager::getArcResourceAccessor(),
                             "mf70_cf60_qst_cunt_in.brlan");
 
-    // Bind the font and hand the loaded font object over to the root pane.
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
     IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, fontObj->getFont());
@@ -164,25 +162,24 @@ void CMenuQstCnt::cbRenderBefore(CScn*) {
 
 // Opens the message, or gives the open one another quest.
 CMenuQstCnt* CMenuQstCnt::create(CProcess* parent, CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e) {
-    CMenuQstCnt* g = sInstance;
-    if (g != 0 && g->mRemoveRequest == 0) {
+    if (sInstance != 0 && sInstance->mRemoveRequest == 0) {
         int changed = 0;
-        if (g->mSelEntry.questId == a) {
-            if (g->mSelEntry.targetId != b) {
+        if (sInstance->mSelEntry.questId == a) {
+            if (sInstance->mSelEntry.targetId != b) {
                 changed = 1;
             }
             if (!changed) {
-                switch (g->mState8C) {
+                switch (sInstance->mState8C) {
                 case 0:
-                    g->mSelEntry.count = c;
+                    sInstance->mSelEntry.count = c;
                     if (CMenuQstCnt::sInstance->mReady) CMenuQstCnt::sInstance->RefreshDisplay();
                     break;
                 case 1:
-                    g->mSelEntry.count = c;
+                    sInstance->mSelEntry.count = c;
                     CMenuQstCnt::sInstance->RefreshDisplay();
                     break;
                 case 2:
-                    g->mSelEntry.count = c;
+                    sInstance->mSelEntry.count = c;
                     CMenuQstCnt::sInstance->mValue90 = 0.0f;
                     CMenuQstCnt::sInstance->RefreshDisplay();
                     break;
@@ -218,8 +215,7 @@ void CMenuQstCnt::invalidate() {
     }
 }
 
-// Quest-log gating: when the CF-game resource gate reports the scene is open
-// (not mid-load) and the input state allows it, play the sound and set state 1.
+// Starts to open, with a sound.
 void CMenuQstCnt::SignalReady() {
     if (CMenuLandTelop::isIdle() == 0 || cf::CfGameManager::isSceneLoading() || CMenuLandTelop::getFieldE0()) {
         playUISound(0x1f);
@@ -255,10 +251,11 @@ void CMenuQstCnt::FinishAnim() {
     RefreshDisplay();
 
     QstEntry scratch[32];
-    u8 i, j;
+    u8 i;
     for (i = 0; i < 32; i++) {
         scratch[i] = QstEntry(0, 0, 0, 0, 0);
     }
+    u8 j;
     for (i = 0, j = 0; i < 32; i++) {
         if (mEntries[i].questId != 0) {
             scratch[j++] = QstEntry(mEntries[i]);

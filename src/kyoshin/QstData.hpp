@@ -2,28 +2,7 @@
 
 #include <types.h>
 
-/*
- * Quest-info table shared by CMenuQstCnt (which defines the out-of-line
- * QstData members) and CQstLogList (which embeds a QstData at +0x182).
- *
- * Retail evidence (CMenuQstCnt .text, first-use order):
- *   QstData::QstData()  0x80228DE4  __construct_array(mList, QstInfo ctor/dtor, 8, 0x400)
- *   QstInfo::QstInfo()  0x80228E44  weak, zeroes every field
- *   QstInfo::~QstInfo() 0x80228E68  weak, empty (only delete)
- *   QstData::~QstData() 0x80228EA8  weak, __destroy_arr(mList)
- *   QstInfo::operator=  0x8022905C  weak, implicit. Emitted out of line
- *                                   after its first user QstData::Refresh
- *                                   because -O4,s does not inline functions
- *                                   with several call sites; CMenuQuestLog
- *                                   (one site) inlines it.
- *   QstData::~QstData() is implicit (CQstLogList inlines it); this TU emits
- *                       the retail weak copy at 0x80228EA8 through two
- *                       dead-stripped delete helpers after the QstData ctor.
- *   QstInfo(QstInfo&)      0x80229498  weak, after QstData::Sort; non-const
- *                                         source -> loads are not hoisted
- *                                         above the stores (may alias)
- *   QstInfo(const QstInfo&)  0x802294D4  weak, const source -> scheduled
- */
+// The list of quests, shared by CMenuQstCnt and CQstLogList.
 class QstInfo {
 public:
     QstInfo() {

@@ -1,6 +1,4 @@
 
-// CSimpleEveTalkWin - simple event-talk window process (singleton factory
-// CSimpleEveTalkWin::create). See CSimpleEveTalkWin.hpp for the layout notes.
 
 #include "kyoshin/CSimpleEveTalkWin.hpp"
 #include "kyoshin/CTagProcessorBase.hpp"
@@ -20,11 +18,8 @@
 #include "kyoshin/menu/CMenuPause.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-// ----- typified retail data -----
-// .sbss singletons (MWCC auto-routes zero-init small data here).
 CSimpleEveTalkWin* spEveTalkWinInstance = 0;
 u8 sEveTalkWinTerminated = 0;
-// ----- end typified retail data -----
 
 CSimpleEveTalkWin::CSimpleEveTalkWin(CScn* scene, u32 text, wchar_t* msgBuf, u8 flag)
     : mScene(scene), mTagProcessor(0), mIntroAnim(0), mCursorInAnim(0), mCursorDefAnim(0),
@@ -37,10 +32,6 @@ CSimpleEveTalkWin::~CSimpleEveTalkWin() {}
 void CSimpleEveTalkWin::Init() {
     mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
     mMemRegion.createRegion((int)mem, 0x4000, "CSimpleEveTalkWin", 0);
-    // RAII scratch-region guard: constructed over the scratch region and
-    // destroyed at scope exit (the retail extab action for this scope
-    // names its dtor). The object is one word, so the SetTranslate VEC3
-    // temp below keeps its retail stack slot.
     CLayoutRegionScope regionGuard(&mMemRegion);
 
     CTagProcessorSE* tagProc = new (mem) CTagProcessorSE();
@@ -48,11 +39,10 @@ void CSimpleEveTalkWin::Init() {
 
     tagProc->Proc(mMsgBuf, mObjectId, 38.0f, 38.0f);
 
-    CTagProcessorSE* tagFields = mTagProcessor;
-    if (tagFields->mParam.mCode == TagParam::TAG_PARAM_CODE_FADE) {
+    if (mTagProcessor->mParam.mCode == TagParam::TAG_PARAM_CODE_FADE) {
         // The message only asks for a fade: no window.
-        f32 fadeTime = tagFields->mParam.mFadeTime;
-        u8 fadeKind = tagFields->mParam.mFadeKind;
+        f32 fadeTime = mTagProcessor->mParam.mFadeTime;
+        u8 fadeKind = mTagProcessor->mParam.mFadeKind;
         CUICfManager::queueFadeMenu(fadeKind, 0, fadeTime, -1.0f,
                       -1.0f);
         mRemoveRequest = 1;
@@ -67,7 +57,6 @@ void CSimpleEveTalkWin::Init() {
     bindLayoutAnimTransform(mLayout, &mCursorDefAnim, CUICfManager::getArcResourceAccessor(),
                   "mf70_cf01_esywin00_cursor_def.brlan");
 
-    // Bind the font and hand the loaded font object over to the root pane.
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
     IDeviceFontInfo* fontObj =
         CDeviceFont::getFontInfo(1);
@@ -166,8 +155,7 @@ void CSimpleEveTalkWin::Move() {
 
     switch (mWindowState) {
     case 1:
-        // Intro animation finished: play the message voice, then cross-fade
-        // to the cursor animation set and enter the advance state.
+        // Opened: the voice starts.
         if (advanceAnimTransform(mIntroAnim, 1.0f) != 0) {
             cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
                 findObjectById(mObjectId));
@@ -185,8 +173,6 @@ void CSimpleEveTalkWin::Move() {
         advancePage();
         break;
     case 3:
-        // Closing animation finished: unregister the render callback and hand
-        // control back to the caller.
         if (AnimRewindFrame(mIntroAnim, 1.0f) != 0) {
             CDeviceVI::waitForDrawDone();
             mScene->removeRenderCB(this);
@@ -200,7 +186,6 @@ void CSimpleEveTalkWin::Move() {
     mLayout->Animate(0);
 }
 
-
 void CSimpleEveTalkWin::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -213,9 +198,7 @@ void CSimpleEveTalkWin::cbRenderBefore(CScn*) {
     drawLayout(mLayout, &drawInfo, 0, 1);
 }
 
-// Creates the singleton CSimpleEveTalkWin on the work heap and registers it as
-// a CProcess under `parent`. If the singleton already exists the message is
-// handed to CSimpleEveTalkWin::setReuseText instead and 0 is returned.
+// An open window gets the new message and 0 is returned.
 CSimpleEveTalkWin* CSimpleEveTalkWin::create(CProcess* parent, CScn* scene, u32 text,
                                  const char* msgSrc, u8 flag) {
     wchar_t buf[0x400];
@@ -234,17 +217,11 @@ CSimpleEveTalkWin* CSimpleEveTalkWin::create(CProcess* parent, CScn* scene, u32 
     return spEveTalkWinInstance;
 }
 
-// --- this-adjusting thunks (retail vtable dispatch: "this" lands at the
-// embedded IWorkEvent/IScnRender subobject; back off to the object base and
-// forward to the real member). CSimpleEveTalkWin::setReuseText / CSimpleEveTalkWin::advancePage remain stubs.
-
 void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
     mIsBlocking = 1;
     mObjectId = textId;
     mMsgBuf = msgBuf;
 
-    // Drop the old layout and tag processor (nested null checks are the
-    // retail D2-inline shape, same as Term).
     if (mLayout != 0) {
         delete mLayout;
         mLayout = 0;
@@ -258,10 +235,6 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
     // --- rebuild: identical to Init() below this line ---
     mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
     mMemRegion.createRegion((int)mem, 0x4000, "CSimpleEveTalkWin", 0);
-    // RAII scratch-region guard: constructed over the scratch region and
-    // destroyed at scope exit (the retail extab action for this scope
-    // names its dtor). The object is one word, so the SetTranslate VEC3
-    // temp below keeps its retail stack slot.
     CLayoutRegionScope regionGuard(&mMemRegion);
 
     CTagProcessorSE* tagProc = new (mem) CTagProcessorSE();
@@ -269,10 +242,9 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
 
     tagProc->Proc(mMsgBuf, mObjectId, 38.0f, 38.0f);
 
-    CTagProcessorSE* tagFields = mTagProcessor;
-    if (tagFields->mParam.mCode == TagParam::TAG_PARAM_CODE_FADE) {
-        f32 voiceVol = tagFields->mParam.mFadeTime;
-        u8 voiceId = tagFields->mParam.mFadeKind;
+    if (mTagProcessor->mParam.mCode == TagParam::TAG_PARAM_CODE_FADE) {
+        f32 voiceVol = mTagProcessor->mParam.mFadeTime;
+        u8 voiceId = mTagProcessor->mParam.mFadeKind;
         CUICfManager::queueFadeMenu(voiceId, 0, voiceVol, -1.0f,
                       -1.0f);
         mRemoveRequest = 1;
@@ -291,7 +263,6 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
     bindLayoutAnimTransform(mLayout, &mCursorDefAnim, CUICfManager::getArcResourceAccessor(),
                   "mf70_cf01_esywin00_cursor_def.brlan");
 
-    // Bind the font and hand the loaded font object over to the root pane.
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
     IDeviceFontInfo* fontObj = CDeviceFont::getFontInfo(1);
     ApplyFontToTxtPanes(rootPane, fontObj->getFont());
@@ -363,17 +334,13 @@ void CSimpleEveTalkWin::setReuseText(u32 textId, wchar_t* msgBuf) {
     mMemRegion.validateHeap();
 }
 
-// Message-advance step (window state 2): re-fetch the message text box, ask
-// the tag processor which page action the confirm button triggered and run it
-// (4 = select accepted, 2 = page animation, 0/1/3 = page/close logic).
+// The window is open: the tag processor says what the button does.
 void CSimpleEveTalkWin::advancePage() {
     nw4r::lyt::TextBox* pane = static_cast<nw4r::lyt::TextBox*>(
         mLayout->GetRootPane()->FindPaneByName("txt_mes", 1));
     CPad* pad = cf::CfGameManager::getCurrentPad();
 
-    // In co-op the confirm button is Classic A (bit 21), otherwise Wiimote A
-    // (bit 4); the pad flag fields are 2-bit counters, so test the extracted
-    // pair for non-zero.
+    // Button A of the controller in use.
     int confirmBtn;
     if (cf::CfGameManager::isClassicController(-1) != 0)
         confirmBtn = (pad->mPressedButtonFlags & 0x00600000) != 0;
@@ -427,8 +394,7 @@ void CSimpleEveTalkWin::advancePage() {
             break;
         }
     } else if (state == 0 || mCloseRequest != 0 || mForceClose != 0) {
-        // Page advance: stop the current voice, switch to the next page's
-        // animation set and let the window close when the page ends.
+        // Stops the voice and goes to the next page.
         cf::CfObjectModel* src = static_cast<cf::CfObjectModel*>(
                 findObjectById(mObjectId));
         if (src != 0) {
@@ -439,8 +405,6 @@ void CSimpleEveTalkWin::advancePage() {
         mLayout->SetAnimationEnable(mIntroAnim, 1);
         mWindowState = 3;
     } else {
-        // Still waiting on the page: re-arm the cursor (state 1) or close the
-        // window (state 3). The redundant mCloseRequest re-check is retail shape.
         if (state == 1) {
             if (mCloseRequest == 0) {
                 mCloseRequest = 1;

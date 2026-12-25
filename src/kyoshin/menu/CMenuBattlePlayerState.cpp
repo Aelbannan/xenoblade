@@ -153,8 +153,7 @@ int CPcSelectCursor01::isIdle() {
     return mIdle;
 }
 
-// Row select: store the row, look up the cursor pane on the layout's root
-// and place it at (-178, 110 - 86*row, 0).
+// Moves the cursor to a row.
 void CPcSelectCursor01::setTarget(u8 value) {
     mTarget = value;
     updatePosition();
@@ -484,24 +483,18 @@ void CMenuBattlePlayerState::Move() {
         }
 
         for (u8 i = 0; i < 3; i++) {
-            cf::CfObjectActor* actor;
-            CMenuBattlePlayerStateSlot* slot;
-            u32 hp;
-            u32 maxHp;
-            f32 hpRatio;
-
-            actor = actors[i];
+            cf::CfObjectActor* actor = actors[i];
             if (actor == NULL) {
                 continue;
             }
 
-            slot = &mSlots[i];
+            CMenuBattlePlayerStateSlot* slot = &mSlots[i];
             BpsStateUpdateSlotArts(actor, slot);
 
-            hp = static_cast<u32>(actor->getHp());
-            maxHp = static_cast<u32>(actor->getMaxHp());
+            u32 hp = static_cast<u32>(actor->getHp());
+            u32 maxHp = static_cast<u32>(actor->getMaxHp());
 
-            hpRatio = 0.0f;
+            f32 hpRatio = 0.0f;
             if (hp != 0 && maxHp != 0) {
                 hpRatio =
                     100.0f * (static_cast<f32>(hp) / static_cast<f32>(maxHp));
@@ -563,8 +556,7 @@ void CMenuBattlePlayerState::Move() {
                         if (id != 0) {
                             cf::CfObject* handle = findObjectById(id);
                             if (handle != NULL) {
-                                u32 bits = handle->mKindFlags;
-                                if (bits & 4) {
+                                if (handle->mKindFlags & 4) {
                                     slot->mDirtyFlag = 1;
                                 }
                             }
@@ -860,8 +852,6 @@ void CMenuBattlePlayerState::selectSlotAnim(CMenuBattlePlayerStateSlot* slot, s3
 
 // The debuff icon and the buff icon change once a second, through all that the actor has.
 void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CMenuBattlePlayerStateSlot* slot) {
-    nw4r::lyt::Pane* starPane;
-
     slot->mArtsIconTimer += 1.0f;
     slot->mDrawFlags = slot->mDrawFlags & ~0x800u;
     if (slot->mArtsIconTimer > 60.0f) {
@@ -869,7 +859,7 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
         slot->mArtsIconTimer = 0.0f;
 
         // The next debuff with an icon.
-        starPane = slot->mLevelStarPane;
+        nw4r::lyt::Pane* starPane = slot->mLevelStarPane;
         starPane->SetVisible(false);
 
         u32 cursor = (slot->mLastArtsIconCursor + 1) & 0xFF;

@@ -42,10 +42,10 @@ public:
     // "nul_proportion" pane.
     static nw4r::math::VEC3 getPaneScreenPos(CSysWin* window, u8 idx);
 
-    CLayoutRegion mMemRegion;     // +0x04 - scratch region for layout build
-    CFileHandle* mFileHandle;         // +0x14 - loaded System.arc file handle
-    CTagProcessor* mTagProcessor;     // +0x18 - window tag processor (allocated in OnFileEvent)
-    nw4r::lyt::ArcResourceAccessor* mArcAccessor;  // +0x1C - System.arc resource accessor
+    CLayoutRegion mMemRegion;     // +0x04
+    CFileHandle* mFileHandle;         // +0x14 menu/jp/SysWin.arc
+    CTagProcessor* mTagProcessor;     // +0x18
+    nw4r::lyt::ArcResourceAccessor* mArcAccessor;  // +0x1C
     nw4r::lyt::Layout* mLayout;       // +0x20
     nw4r::lyt::AnimTransform* mAnimTrans;  // +0x24
     u8 mReady;                                          // +0x28 0 while the archive is loading
@@ -74,9 +74,8 @@ public:
     };
 };
 
-// Second form of the window with a layout of its own. Dead-stripped in retail; only its name
-// and files are attested (string pool of CSysWin.cpp). The base is inferred: loadSystemArc
-// is virtual in CSysWin although nothing in the game overrides it.
+// Another form of the window. Only its name and files are known. The base is a guess: loadSystemArc is virtual
+// although nothing in the game overrides it.
 class CSysWin2 : public CSysWin {
 public:
     CSysWin2(u8 kind);

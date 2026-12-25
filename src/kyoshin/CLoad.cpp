@@ -1,7 +1,3 @@
-// Loading-screen layout controller (kyoshin/CLoad).
-// Owns the lyt layout shown while a file request completes; the file-load
-// callback builds the layout from the loaded archive and drives a small
-// animation state machine per frame.
 
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CLoad.hpp"
@@ -13,25 +9,14 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-// Data import (retail symbol name; global data is not C++-mangled).
-
-// nw4r layout animation helpers (retail names; resolved by symbol tooling).
-
-
 CLoad::CLoad(u8 arg)
     : mFileHandle(nullptr), mAccessor(nullptr), mLayout(nullptr), mAnimTrans0(nullptr),
       mAnimTrans1(nullptr), mIsLoaded(0), mDrawEnabled(1), mAnimStep(ANIM_STEP_IDLE), mIsReady(0), mAnimSettled(1),
       mLayoutNo(arg) {}
 
-
-
-
 CLoad::~CLoad() {
     // mMemRegion's destructor runs automatically after the body.
 }
-
-
-
 
 // Begin the file load request.
 void CLoad::beginFileRequest() {
@@ -42,10 +27,6 @@ void CLoad::beginFileRequest() {
     CDeviceFile::setHandleOptimalAlloc(mFileHandle);
 }
 
-
-
-// Per-frame state-driven layout update: advances the animation state
-// machine, then ticks the layout once.
 void CLoad::updateLayout() {
     if (mIsLoaded != 0 && mAnimStep != ANIM_STEP_IDLE) {
         switch (mAnimStep) {
@@ -63,27 +44,19 @@ void CLoad::updateLayout() {
     }
 }
 
-
-
 // Draw the loading layout when loaded and visible.
 void CLoad::drawIfVisible(nw4r::lyt::DrawInfo* drawInfo) {
-    // short-circuit || lowers as test-return + branch-over-return (retail shape)
     if (mIsLoaded == 0 || mDrawEnabled == 0)
         return;
     if (mAnimStep != ANIM_STEP_IDLE)
         drawLayout(mLayout, drawInfo, 0, 1);
 }
 
-
-// retail frame: stmw/lmw size form
-
 // Tear down the loaded layout, accessor and mem region.
 void CLoad::teardownLayout() {
     CDeviceVI::waitForDrawDone();
     closeFileHandle(&mFileHandle);
     mIsLoaded = 0;
-    // Redundant inner null check: MWCC CSEs the delete's repeated test into
-    // one cmpi and re-tests it, reproducing the retail's second (dead) beq.
     if (mLayout != nullptr) {
         delete mLayout;
         mLayout = nullptr;
@@ -93,17 +66,11 @@ void CLoad::teardownLayout() {
     mMemRegion.deleteRegion();
 }
 
-
 int CLoad::isLoadReady() { return mIsReady; }
-
 
 int CLoad::isLoaded() { return mIsLoaded; }
 
-
-
 int CLoad::isAnimSettled() { return mAnimSettled; }
-
-
 
 // Begin the fade-in animation (step 1).
 void CLoad::startFadeInStep() {
@@ -116,8 +83,6 @@ void CLoad::startFadeInStep() {
     }
 }
 
-
-
 // Restart as the retry animation (step 3).
 void CLoad::startRetryStep() {
     if (mAnimStep == ANIM_STEP_FADE_HOLD) {
@@ -128,8 +93,6 @@ void CLoad::startRetryStep() {
         mAnimSettled = 0;
     }
 }
-
-
 
 // Step 1 -> 2: fade-in finished; swap to mAnimTrans1 held on its last frame.
 void CLoad::advanceFadeHold() {
@@ -144,8 +107,6 @@ void CLoad::advanceFadeHold() {
     mAnimSettled = 1;
 }
 
-
-
 // Step 3 -> idle: retry animation finished.
 void CLoad::finishRetryIdle() {
     if (AnimRewindFrame(mAnimTrans0, 1.0f) != 0) {
@@ -154,8 +115,6 @@ void CLoad::finishRetryIdle() {
     }
 }
 
-
-
 void CLoad::markFileArrived() {
     if (mLayout != 0) {
         mIsReady = 1;
@@ -163,18 +122,12 @@ void CLoad::markFileArrived() {
     }
 }
 
-
-
-// File-load completion callback: builds the loading-screen layout from the
-// freshly loaded archive and starts its animations.
 bool CLoad::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x1400,
                                 "CLoad", 0);
         CLayoutRegionScope regionGuard(&mMemRegion);
 
-        // Take ownership of the loaded buffer (inlined CFileHandle::getData),
-        // then flush the MEM2 allocator state before building resources.
         u8* data = mFileHandle->mData;
         mFileHandle->mData = nullptr;
         mtl::MemManager::setMemInitFlag(false);
@@ -203,6 +156,3 @@ bool CLoad::OnFileEvent(CEventFile* pEventFile) {
     return false;
 }
 
-
-// __vt__5CLoad, its .sdata RTTI descriptor and the IWorkEvent base list are
-// emitted by MWCC from the real IWorkEvent inheritance declared in CLoad.hpp.

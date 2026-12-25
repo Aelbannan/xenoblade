@@ -127,9 +127,8 @@ void CMenuKeyAssign::Move() {
                     handled = 1;
                 } else {
                     cf::CfObjectImplPc* pc = static_cast<cf::CfObjectImplPc*>(player->mImpl);
-                    int result = pc->mChainPick.mResult;
                     int pick = pc->mChainPick.mVisionPick;
-                    switch (result) {
+                    switch (pc->mChainPick.mResult) {
                     case cf::CfObjectImplPc::PC_BATTLE_STATE_1:
                         openKeyAssignColumns(pick + 0x1b, 0, 0);
                         handled = 1;
@@ -289,9 +288,8 @@ void CMenuKeyAssign::Move() {
             int handled = 0;
             if (arts != 0 && arts->hasActorStatus(0x803) != 0) {
                 cf::CfObjectImplPc* pc = static_cast<cf::CfObjectImplPc*>(player->mImpl);
-                int result = pc->mChainPick.mResult;
                 int pick = pc->mChainPick.mVisionPick;
-                switch (result) {
+                switch (pc->mChainPick.mResult) {
                 case cf::CfObjectImplPc::PC_BATTLE_STATE_1:
                     openKeyAssignColumns(pick + 0x1b, 0, 0);
                     handled = 1;
@@ -445,8 +443,7 @@ CMenuKeyAssign* CMenuKeyAssign::create(CProcess* parent, CScn* scene) {
 static inline void showPicture(nw4r::lyt::Pane* pane, TPLPalette* tex) {
     PaneSetTexPalette(pane, tex);
     f32 width = tex->descriptorArray->textureHeader->width;
-    f32 height = tex->descriptorArray->textureHeader->height;
-    pane->SetSize(nw4r::lyt::Size(width, height));
+    pane->SetSize(nw4r::lyt::Size(width, tex->descriptorArray->textureHeader->height));
     pane->SetVisible(true);
 }
 
@@ -467,8 +464,7 @@ void CMenuKeyAssign::openKeyAssignColumns(int state, int count, int mode) {
     }
 
     if (count > 0) {
-        int i;
-        for (i = 0; i < count; i++) {
+        for (int i = 0; i < count; i++) {
             u32 timg = nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE;
             u16 r = BdatGetU16ByTableKey("MNU_kyeassign", name, state + i);
             char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
@@ -550,8 +546,7 @@ void CMenuKeyAssign::openKeyAssignButtons(int a, int b, int c, int d, int e, int
     }
 
     if (count > 0) {
-        int i;
-        for (i = 0; i < count; i++) {
+        for (int i = 0; i < count; i++) {
             u16 r = BdatGetU16ByTableKey("MNU_kyeassign", name, args[i]);
             char* texName = BdatTouchStringCell("SYS_filelist", "filename", r);
             ml::FixStr<32> str(true);
@@ -645,9 +640,8 @@ void CMenuKeyAssign::openKeyAssignPlayer() {
 
 // The fifth place has a picture only.
 void CMenuKeyAssign::hideKeyAssignPanes() {
-    char buf[0x20];
-    int i;
-    for (i = 1; i <= 6; i++) {
+    for (int i = 1; i <= 6; i++) {
+        char buf[0x20];
         sprintf(buf, "pic_pos%02d", i);
         nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(buf, true);
         p->SetVisible(false);
@@ -673,8 +667,8 @@ void CMenuKeyAssign::hideKeyAssignPanes() {
 
 // Shows the text of a place.
 void CMenuKeyAssign::setKeyAssignLabels(char* str, int idx) {
-    char buf[0x20];
     int v = idx + 1;
+    char buf[0x20];
     sprintf(buf, "txt_pos%02d", v);
     LayoutSetTextBoxFmtValue(mLayout, buf, str, 0);
     nw4r::lyt::Pane* p = mLayout->GetRootPane()->FindPaneByName(buf, true);

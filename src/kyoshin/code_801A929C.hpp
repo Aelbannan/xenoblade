@@ -5,8 +5,7 @@
 #include "monolib/util/fixed_array.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 
-// One 0x38-byte ambient-sound control entry, filled from one bdat row by
-// CtrlWork::fill and advanced per frame by CtrlState::tick.
+// A sound of the map, one row of its table.
 struct CtrlState {
     CtrlState();
 
@@ -40,8 +39,7 @@ struct CtrlState {
     u8 mSeType;         // +0x37 se_TYPE (bit0: far-volume attenuation)
 };
 
-// The 0x1C20 ambient-sound control work owned by CfGameManager (+0xA8).
-// The constructor publishes it as spInstance; the destructor clears it.
+// The sounds of the map.
 class CtrlWork {
 public:
     CtrlWork();

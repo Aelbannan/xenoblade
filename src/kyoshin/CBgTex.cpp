@@ -10,15 +10,6 @@
 #include <nw4r/lyt.h>
 #include "kyoshin/code_80135FDC_State.hpp"
 
-// Local import; same decl as CExchangeWin.cpp.
-
-// US retail keeps most callee names unmangled in CBgTex.o relocs; the C++
-// member manglings are only kept for __dt__ and OnFileEvent (see CBgTex.hpp).
-
-// Retail frames for this unit use the stmw/lmw block save (2-3 callee-saved
-// registers), which needs the -O4,s size-optimized lowering (MWCC_CASES
-// §16 stmw/lmw: -O4,p would emit separate stw/lwz pairs). The unit is
-// configured with -O4,s -func_align 4 in configure.py.
 CBgTex::CBgTex(u8 arg) : mMemRegion() {
     mFileHandle = nullptr;
     mLayout = nullptr;
@@ -75,10 +66,8 @@ void CBgTex::createLayout() {
 }
 
 bool CBgTex::load() {
-    nw4r::lyt::ArcResourceAccessor* accessor = sCbgTexArcAccessor;
-    s32 count = sBgTexRefCount;
-    sBgTexRefCount = count + 1;
-    if (accessor != nullptr) {
+    sBgTexRefCount = sBgTexRefCount + 1;
+    if (sCbgTexArcAccessor != nullptr) {
         return true;
     }
 
@@ -160,7 +149,6 @@ void CBgTex::markLoaded() {
 
 bool CBgTex::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
-        // getData() is void* ABI; attach buffer typed as u8* (CUICfManager idiom).
         u8* pArchive = static_cast<u8*>(mFileHandle->getData());
         nw4r::lyt::ArcResourceAccessor* accessor =
             CLibLayout::createArcResourceAccessor();
@@ -173,8 +161,5 @@ bool CBgTex::OnFileEvent(CEventFile* pEventFile) {
     return false;
 }
 
-// .sbss pair (retail NOBITS 0x8): definitions match the header decls
-// exactly (s32 counter, accessor pointer); zero-init keeps them in .sbss.
 s32 sBgTexRefCount = 0;
 nw4r::lyt::ArcResourceAccessor* sCbgTexArcAccessor = 0;
-// ----- end retail data -----

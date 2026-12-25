@@ -40,8 +40,7 @@ struct CArtsTableRow {
     char* mName;
 };
 
-// The character whose arts are shown, chosen among the party members. Class name is a
-// name-guess: retail keeps none for the helper classes of CArtsList.
+// The character whose arts are shown, chosen among the party members. The class name is a name-guess.
 class CArtsPcSelect {
 public:
     CArtsPcSelect(nw4r::lyt::Layout* label, nw4r::lyt::ArcResourceAccessor* accessor);
@@ -72,8 +71,7 @@ public:
     u8 mState; // an ArtsCursorState
     u8 mPcIds[8]; // 0x19-0x20 the party members that have an arts menu
     u8 mPcCount;
-    // 0x22-0x23: tail alignment padding - must stay unnamed so the struct
-    // assign skips it (a named pad member would be copied memberwise)
+    // 0x22-0x23 unused
 };
 
 // name-guess: character 1 has a second art palette; while this is clear, its arts are shown and set there.

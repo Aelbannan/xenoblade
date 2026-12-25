@@ -21,9 +21,7 @@
 #include "kyoshin/CNandData.hpp"
 
 #if defined(VERSION_JP)
-// ---------------------------------------------------------------------------
-// VERSION_JP data: kept in the old literal form (JP retail data layout differs
-// from EU/US; only the US build is matched against retail).
+// The JP version orders its data differently.
 static DesktopIcon sGameMainIcon = {
     "ゲームメイン",
     &CGame::GameMain
@@ -36,12 +34,6 @@ const char* languageFolderPaths[8] = {
 };
 
 #else
-// ---------------------------------------------------------------------------
-// US/EU data.  String literals appear in retail first-use order; MWCC's
-// -str reuse,pool,readonly emits them as the same .rodata/.sdata2 pools
-// (verified with run.py data diff).  The .data arrays are contiguous in the
-// retail order: sGameMainIcon, sLanguageFolderPaths[8], languageFolderPaths[8],
-// sStaticArcFiles[10] (MWCC addresses them off one base register).
 
 DesktopIcon sGameMainIcon = {
     "GAME_MAIN",
@@ -50,9 +42,7 @@ DesktopIcon sGameMainIcon = {
 
 static const char* const scStaticArcStr[2] = { "lang/jp/static.arc", nullptr };
 
-
-// Static.arc per-file load/unload callbacks, registered via sStaticArcFiles
-// below and invoked by CLibStaticData when the archive entry is paged in/out.
+// Called when a file of the static archive is loaded or released.
 
 void OnBdatFileLoaded(void* pData, u32 length) {
     CBdat::setBdatEntry(0, pData);
@@ -78,7 +68,6 @@ void OnHbmstopFileUnloaded(void* pData, u32 length){
     CLibHbm::removeTplImage();
 }
 
-// ---- .rodata pointer array (retail .rodata +0xA8) ----
 const char* const sPkhFilenames[13] = {
     "ahx/jp/ahx.pkh",
     "common/jp/common.pkh",
@@ -95,9 +84,6 @@ const char* const sPkhFilenames[13] = {
     nullptr
 };
 
-// ---- .rodata dvddata path strings ----
-
-// ---- .data arrays (contiguous, retail .data 0x80524A80..0x80524B98) ----
 const char* sLanguageFolderPaths[8] = {
     "/jp/",
     "/en/",
@@ -135,9 +121,7 @@ StaticArcFileData sStaticArcFiles[10] = {
 };
 #endif
 
-// VM initialization callbacks handed to CLibVM::setCallbacks: the first run
-// once during VM startup (init + plugin registration), the second on every VM
-// (re)initialization.
+// The first runs once when the VM starts, the second each time it is initialised.
 
 void vmInitPluginRegistCallback(){
     vmInit();

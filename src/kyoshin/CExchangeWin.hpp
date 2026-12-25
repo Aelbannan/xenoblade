@@ -10,16 +10,14 @@ class CEventFile;
 
 #include "monolib/work/IWorkEvent.hpp"
 
-/* CExchangeWin - item-exchange confirmation window (retail vtable
-   __vt__12CExchangeWin, IWorkEvent base list): receives its layout archive
-   through IWorkEvent::OnFileEvent. */
+// The window that asks before an exchange.
 class CExchangeWin : public IWorkEvent {
 public:
     CExchangeWin();
     virtual ~CExchangeWin();
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
-    // Retail's callers compare the full word: int, though the bodies return bytes.
+    // int, since the callers test the whole word.
     int isOpen();
     int isLoaded();
     int isIdle();

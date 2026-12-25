@@ -5,22 +5,6 @@
 
 #include "kyoshin/CPcKizunagram.hpp"
 
-// Shared object layouts for this TU's accessor functions.
-
-// cf::CActorParamStatusTable (kyoshin/cf/object/CActorParamStatusTable.hpp):
-//   +0x870: idBits, one bit per id present in the chart (TestBit)
-//   +0x884: counter clamped to [0, 999] (addLinkPoints / setLinkPoints)
-//   +0x888: per-row SP clamped to [0, 999999] (AddRowSp / SetRowSp)
-
-//   +0x000: 11 slots x 0xC4 (six 0x20-byte CPcKizunaSlotEntry + pad, 66 ids).
-//   Entries form two linked chains: the +0x18 child chain (walked to its
-//   deepest node via lastOf/deepestOf and CPcKizunaSlotEntry::WalkToLast)
-//   and the +0x1C sibling chain (summed/maxed by the accessors).
-
-// Inline helper: MWCC's inliner lowers the in-loop `return rec` to an
-// unconditional `b` after the `bne` (branch-over-branch `bne next; b found`),
-// which an inline `if (index == rec->mSkill) break;` loop folds into a single
-// `beq found` (see MWCC_CASES btm_acl "bne next; b found").
 static inline CPcKizunaSlotEntry* findRecByIndex(cf::CActorParamStatusTable* obj,
                                                int index) {
     for (int i = 0; i < 66; i++) {
@@ -32,19 +16,13 @@ static inline CPcKizunaSlotEntry* findRecByIndex(cf::CActorParamStatusTable* obj
     return NULL;
 }
 
-// Deepest node of a record's +0x18 child chain.  CPcKizunaSlotEntry::WalkToLast is
-// recursive, so MWCC expands it five levels per inline pass: inlined once
-// here (plus the walker's own pre-expansion) it gives retail's 16-level
-// unroll in the single accessors below.
+// The end of the chain over mNext.
 static inline CPcKizunaSlotEntry* lastOf(CPcKizunaSlotEntry* p) {
     CPcKizunaSlotEntry* n = p->mNext;
     return n != 0 ? n->WalkToLast() : p;
 }
 
-// If the ID's bitmap bit is clear return 0; else look
-// the ID up in the 66-entry table (signed i/6, i%6 -> row/column), walk the
-// entry's +0x18 child chain to its deepest node and return the sum of the
-// +0x1C sibling chain's +0x08 values.
+// Sum over all entries with this id, 0 when there is none.
 s32 cf::CActorParamStatusTable::SumValues(int index) {
     if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         return 0;
@@ -60,7 +38,6 @@ s32 cf::CActorParamStatusTable::SumValues(int index) {
         return 0;
     }
 
-    // Sum of the +0x1C sibling chain's +0x08 values from the deepest child.
     CPcKizunaSlotEntry* result = lastOf(rec);
     s32 total = 0;
     do {
@@ -70,16 +47,12 @@ s32 cf::CActorParamStatusTable::SumValues(int index) {
     return total;
 }
 
-// Walk the +0x18 linked list to its last node.  Retail
-// self-expands the recursion five levels, then tail-calls itself; the
-// ternary re-reads p->mNext, which gives retail's register rotation.
+// The end of the chain over mNext.
 CPcKizunaSlotEntry* CPcKizunaSlotEntry::WalkToLast() {
     return mNext != 0 ? mNext->WalkToLast() : this;
 }
 
-// Like SumValues but returns the maximum s16
-// +0x0C value along the deepest child's +0x1C sibling chain (or 0 when the
-// ID is absent).
+// The highest value over all entries with this id, 0 when there is none.
 s32 cf::CActorParamStatusTable::MaxValueC(int index) {
     if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         return 0;
@@ -95,10 +68,7 @@ s32 cf::CActorParamStatusTable::MaxValueC(int index) {
         return 0;
     }
 
-    // Deepest node of the +0x18 child chain.
     CPcKizunaSlotEntry* result = lastOf(rec);
-    // Max of the +0x1C sibling chain's +0x0C halfwords from the deepest
-    // child.
     s32 best = 0;
     CPcKizunaSlotEntry* node = result;
     do {
@@ -110,9 +80,7 @@ s32 cf::CActorParamStatusTable::MaxValueC(int index) {
     return best;
 }
 
-// Like SumValues but returns the maximum f32
-// +0x10 value along the deepest child's +0x1C sibling chain, else the shared
-// sdata2 constant (0.0f).
+// The highest value over all entries with this id, 0 when there is none.
 f32 cf::CActorParamStatusTable::MaxValue10(int index) {
     if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         return 0.0f;
@@ -128,9 +96,7 @@ f32 cf::CActorParamStatusTable::MaxValue10(int index) {
         return 0.0f;
     }
 
-    // Deepest node of the +0x18 child chain.
     CPcKizunaSlotEntry* result = lastOf(rec);
-    // Max of the +0x1C sibling chain's +0x10 floats from the deepest child.
     f32 best = 0.0f;
     CPcKizunaSlotEntry* node = result;
     do {
@@ -142,24 +108,18 @@ f32 cf::CActorParamStatusTable::MaxValue10(int index) {
     return best;
 }
 
-// Like SumValues but stores the sum through the
-// third argument and returns whether the sum is non-zero.
+// Whether the sum is not 0.
 bool cf::CActorParamStatusTable::GetSum(int index, s32* outSum) {
     s32 sum = SumValues(index);
     *outSum = sum;
     return sum != 0;
 }
 
-// Deepest node again, one inline level further out: the dual and triple
-// accessors below get retail's 21-level unroll (one more five-level pass
-// of the walker) from this extra layer.
 static inline CPcKizunaSlotEntry* deepestOf(CPcKizunaSlotEntry* p) {
     return lastOf(p);
 }
 
-// Dual accessor.  Stores the +0x08 sum chain total for
-// the ID through outSum, and (only when that sum is non-zero) the +0x10
-// float max through outFloat; returns whether the float max is non-zero.
+// The sum and the highest value; the second is read only when the first is not 0.
 bool cf::CActorParamStatusTable::QuerySumFloat(int index, s32* outSum, f32* outFloat) {
     s32 sum;
     if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
@@ -214,9 +174,7 @@ bool cf::CActorParamStatusTable::QuerySumFloat(int index, s32* outSum, f32* outF
     return best;
 }
 
-// Dual accessor.
-// the ID through out1, and (only when that sum is non-zero) the +0x0C
-// halfword max through out2; returns whether the second total is non-zero.
+// The sum and the highest value; the second is read only when the first is not 0.
 bool cf::CActorParamStatusTable::GetSumMax(int index, s32* outSum, s32* outMax) {
     s32 sum;
     if (!(idBits[(u32)index >> 5] & (1 << (index & 0x1F)))) {
@@ -272,10 +230,7 @@ bool cf::CActorParamStatusTable::GetSumMax(int index, s32* outSum, s32* outMax) 
     return max != 0;
 }
 
-// Triple accessor.  Stores the +0x08 sum chain total
-// for the ID through outSum, then (when non-zero) the +0x0C halfword max
-// through outMax, then (when non-zero) the +0x10 float max through outFloat;
-// returns whether the float max is non-zero.
+// The three values; each is read only when the one before is not 0.
 bool cf::CActorParamStatusTable::QuerySumMaxFloat(int index, s32* outSum, s32* outMax,
                                                  f32* outFloat) {
     s32 sum;
@@ -360,14 +315,11 @@ bool cf::CActorParamStatusTable::QuerySumMaxFloat(int index, s32* outSum, s32* o
     return best;
 }
 
-// Test bit (index & 0x1F) of bitmap word (index >> 5)
-// at +0x870. Returns 0/1.
 int cf::CActorParamStatusTable::TestBit(u32 index) {
     return (idBits[index >> 5] & (1 << (index & 0x1F))) != 0;
 }
 
-// Gated counter add: when the script flag at slot
-// FLAG_TUTORIAL_PASSIVE_SKILL is set, add value to mValues888[index], clamped to [0, 999999].
+// Only after the tutorial about passive skills.
 void cf::CActorParamStatusTable::AddRowSp(int index, int value) {
     int locked = isSkillLocked();
     if (locked) {
@@ -395,7 +347,6 @@ void cf::CActorParamStatusTable::SetRowSp(int index, int value) {
     }
 }
 
-// Add delta to the +0x884 counter, clamped to [0, 999].
 void cf::CActorParamStatusTable::addLinkPoints(int delta) {
     s32 value = mLinkPoints + delta;
     mLinkPoints = value;
@@ -406,7 +357,6 @@ void cf::CActorParamStatusTable::addLinkPoints(int delta) {
     }
 }
 
-// Set the +0x884 counter, clamped to [0, 999].
 void cf::CActorParamStatusTable::setLinkPoints(int value) {
     mLinkPoints = value;
     if (value < 0) {
@@ -416,8 +366,7 @@ void cf::CActorParamStatusTable::setLinkPoints(int value) {
     }
 }
 
-// Deep-copy the coop object from src to dst, rebasing
-// the internal self-relative pointers by the instance delta.
+// The links point into the table itself and are moved with it.
 void cf::CActorParamStatusTable::DeepCopy(const CActorParamStatusTable* src) {
     *this = *src;
     s32 delta = (u8*)this - (u8*)src;

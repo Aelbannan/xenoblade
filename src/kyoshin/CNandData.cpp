@@ -20,10 +20,7 @@ int CNandData::sNandIconTextureSomething[9] = {
     2, 2, 2, 2, 2, 2, 2, 2, 0,
 };
 
-// Initializes the NAND save banner shown in the system menu:
-//  - title / description fetched from BDAT,
-//  - banner image filename and the icon filenames + frame counts,
-//  - then clears the banner's graphic-layout bit (unkC & ~0x10).
+// Name, text, banner and icons of the save file in the system menu.
 void CNandData::setupBanner()
 {
     const char* title = getErrMesText19();

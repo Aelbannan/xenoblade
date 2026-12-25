@@ -22,7 +22,7 @@ namespace nw4r { namespace g3d { struct ResFileData; } }
 #include "libs/monolib/src/scn/CScnItemAnim.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
-#include "kyoshin/cf/object/CfObjectObj.hpp"  // getCfObjectPc (owner)
+#include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
 #include "kyoshin/cf/CfRes.hpp"

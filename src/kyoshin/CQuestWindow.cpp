@@ -7,18 +7,18 @@
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 #include "kyoshin/CQuestWindow.hpp"
 #include "kyoshin/CUIWindowManager.hpp"
-#include "kyoshin/code_80135FDC.hpp"              // advanceAnimTransform (anim frame wait)
-#include "kyoshin/cf/CfPadTask.hpp"               // cf::CfPadTask::setInputDisableTime
-#include "kyoshin/CTagProcessor.hpp"              // CTagProcessor (tag alloc)
+#include "kyoshin/code_80135FDC.hpp"
+#include "kyoshin/cf/CfPadTask.hpp"
+#include "kyoshin/CTagProcessor.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
-#include "monolib/device/CDeviceFile.hpp"         // readFile / readCommonArchiveFile
-#include "monolib/device/CDeviceFont.hpp"         // CDeviceFont::getFontInfo
-#include "monolib/device/CDeviceVI.hpp"          // waitForDrawDone
-#include "monolib/util/MemManager.hpp"            // mtl::MemManager::allocate / getHandleMEM2
-#include "monolib/work/CWorkThreadSystem.hpp"     // CWorkThreadSystem::getWorkMem
+#include "monolib/device/CDeviceFile.hpp"
+#include "monolib/device/CDeviceFont.hpp"
+#include "monolib/device/CDeviceVI.hpp"
+#include "monolib/util/MemManager.hpp"
+#include "monolib/work/CWorkThreadSystem.hpp"
 #include <new>
-#include <revolution/gx/GXPixel.h>                 // GXSetZMode
+#include <revolution/gx/GXPixel.h>
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/menu/CMenuPTChangeNotice.hpp"
 #include "kyoshin/menu/CMenuPTState.hpp"
@@ -102,9 +102,6 @@ CQuestWindow* spQuestWindow;
 CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
     : mpScn(scn), mMemRegion(), mpWindowArcFile(NULL), mpCommonArcFile(NULL), mpTagProcessor(NULL),
       mpArcAccessor(NULL), mAnimA(NULL), mAnimB(NULL), mCursor() {
-    u32 padFlags;
-    s32 isClassic;
-
     mQuestId = id;
     mWindowState = QUEST_WINDOW_STATE_INIT;
     mCursorIndex = 0;
@@ -127,8 +124,8 @@ CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
     mSavedPadFlags = cf::CfGameManager::getEnabledInputFlags();
 
     // Classic-pad pad-flag mask when the detected pad type is CLASSIC.
-    isClassic = cf::CfGameManager::isClassicController(-1);
-    padFlags = isClassic != 0 ? 0x61800C : 0x1803C;
+    s32 isClassic = cf::CfGameManager::isClassicController(-1);
+    u32 padFlags = isClassic != 0 ? 0x61800C : 0x1803C;
     cf::CfGameManager::enablePadFlags(-1, 0);
     cf::CfGameManager::enablePadFlags(padFlags, 1);
 
@@ -151,29 +148,25 @@ void resetQuestWindow(){ gQuestWindowRefCount = 0; }
 
 // Whether the quest window's state byte is non-zero.
 bool CQuestWindow::isOpen() {
-    CQuestWindow* p = spQuestWindow;
-    if (p != 0) {
-        return p->mRewardItemCount != 0;
+    if (spQuestWindow != 0) {
+        return spQuestWindow->mRewardItemCount != 0;
     }
     return 0;
 }
 
 // Starts reading the archive with the quest names and the window's own archive.
 void CQuestWindow::Init() {
-    IWorkEvent* evt = this;
     mpCommonArcFile = CDeviceFile::readCommonArchiveFile(
         KyoshinHeap::getMenuBdatBuffer(),
-        gQuestCommonArcNames[getQuestMapId(mQuestId)], evt, 0, 0);
-    IWorkEvent* evt2 = this;
+        gQuestCommonArcNames[getQuestMapId(mQuestId)], this, 0, 0);
     mpWindowArcFile = CDeviceFile::readFile(
-        mtl::MemManager::getHandleMEM2(), gQuestWindowArcPath, evt2, 0, 0);
+        mtl::MemManager::getHandleMEM2(), gQuestWindowArcPath, this, 0, 0);
 }
 
 // Waits for the frame in progress to be drawn, then gives everything back.
 void CQuestWindow::Term() {
     CDeviceVI::waitForDrawDone();
-    IScnRender* render = this;
-    mpScn->removeRenderCB(render);
+    mpScn->removeRenderCB(this);
     closeFileHandle(&mpWindowArcFile);
     closeFileHandle(&mpCommonArcFile);
     CBdat::clearEntry(2);
@@ -242,9 +235,6 @@ void CQuestWindow::updateWindow() {
 bool CQuestWindow::OnFileEvent(CEventFile* event) {
     CFileHandle* evt = event->mFileHandle;
     if (mpWindowArcFile == evt) {
-        // Scratch heap region (RAII CLayoutRegionScope guard), then detach the
-        // file buffer for the arc resource accessor (CQstLogList idiom).
-        // Scratch guard is constructed once the region exists.
         u32 mem2 = mtl::MemManager::getHandleMEM2();
         mMemRegion.createRegion(mem2, 0x10000, "CQuestWindow", 0);
         CLayoutRegionScope guard(&mMemRegion);
@@ -510,10 +500,8 @@ void CQuestWindow::refreshQuestContent() {
     BdatHeader* questRow;
     u8 routeB;
     char* cur;
-    u32 questId;
-    int table;
-    questId = mQuestId;
-    table = getQuestMapId(questId);
+    u32 questId = mQuestId;
+    int table = getQuestMapId(questId);
     questRow = gQuestBdatTables[table];
 
     mRewardExp =
@@ -602,8 +590,8 @@ void CQuestWindow::refreshQuestContent() {
             ml::FixStr<32> text(false);
             text.clear();
             routeB = getGameFlag(mQuestId + FLAG_QUEST) & 1;
-            char buf[0x20];
             for (u8 i = 0; i < 3; i++) {
+                char buf[0x20];
                 if (routeB) {
                     sprintf(buf, "reward_B%d", i + 1);
                 } else {
@@ -677,8 +665,8 @@ void CQuestWindow::refreshQuestContent() {
             text.clear();
             // The route bit is read here too, but the A rewards are always shown.
             getGameFlag(mQuestId + FLAG_QUEST);
-            char buf[0x20];
             for (u8 i = 0; i < 3; i++) {
+                char buf[0x20];
                 sprintf(buf, "reward_A%d", i + 1);
                 u16 item = BdatGetU16Direct(questRow, buf, questId);
                 if (item != 0) {
@@ -759,8 +747,8 @@ void CQuestWindow::refreshQuestContent() {
     }
     if (mReportOnly != 0) {
         routeB = getGameFlag(mQuestId + FLAG_QUEST) & 1;
-        char buf[0x20];
         for (u8 i = 0; i < 4; i++) {
+            char buf[0x20];
             if (routeB) {
                 sprintf(buf, "flg_relate_B%d", i + 1);
             } else {
@@ -818,12 +806,9 @@ void CQuestWindow::refreshQuestContent() {
         playUISound(0x1c);
         mCursorIndex = 0;
     }
-    IScnRender* render = this;
-    mpScn->addRenderCB(render, 0x10, 0);
+    mpScn->addRenderCB(this, 0x10, 0);
 }
 
-// Bind anim B (+0x9C) disabled then anim A (+0x98) enabled onto the layout
-// (enableAnimA; mirror image of enableAnimB).
 void CQuestWindow::enableAnimA() {
     mLayout->SetAnimationEnable(mAnimB, false);
     mLayout->SetAnimationEnable(mAnimA, true);

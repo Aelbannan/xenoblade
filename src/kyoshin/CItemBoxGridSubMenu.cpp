@@ -1,5 +1,3 @@
-// TU for kyoshin/CItemBoxGridSubMenu
-// Submenu overlay widget for the item grid screen.
 
 #include "kyoshin/CItemBoxGridSubMenu.hpp"
 #include "kyoshin/CBaseCur.hpp"
@@ -12,8 +10,6 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include <nw4r/ut/ut_PackedFont.h>
 #include "kyoshin/CUICfManager.hpp"
-
-// Forward declarations for functions not in included headers
 
 CItemBoxGridSubMenu::CItemBoxGridSubMenu() {
     mAccessor = NULL;
@@ -79,7 +75,6 @@ void CItemBoxGridSubMenu::initLayout(nw4r::lyt::ArcResourceAccessor* accessor) {
     }
 }
 
-// retail: if (field_20) tail drawLayout(mLayout, drawInfo passthrough, 0, 1)
 void CItemBoxGridSubMenu::move() {
     if (mIsVisible) {
         switch (mAnimState) {
@@ -129,7 +124,6 @@ void CItemBoxGridSubMenu::beginOpen() {
     playUISound(13);
 }
 
-// retail: if (field_22 == 2) { field_22 = 3; field_21 = 0; tail playUISound(0xE) }
 void CItemBoxGridSubMenu::beginClose() {
     if (mAnimState == ANIM_STATE_OPEN) {
         mAnimState = ANIM_STATE_CLOSING;
@@ -239,9 +233,7 @@ void CItemBoxGridSubMenu::setupOptions(int arg) {
     }
 }
 
-// Select one of the three +0x14/+0x18/+0x1C pointers by the sign-extended
-// +0x24 index and forward the pair through ScalePaneWorldPos. The VEC3
-// destination is r3 and the submenu r4, so this stays a free function.
+// Position of the selected answer on the screen.
 nw4r::math::VEC3 CItemBoxGridSubMenu::getCursorPos() {
     nw4r::lyt::Pane* options[3] = { mTxtBoxA, mTxtBoxB, mTxtBoxC };
     nw4r::lyt::Pane* sel = options[(s8)mSelectedIdx];
@@ -249,7 +241,7 @@ nw4r::math::VEC3 CItemBoxGridSubMenu::getCursorPos() {
                       mLayout->GetRootPane());
 }
 
-// Option count for the current sub-action (+0x23) and selection (+0x24).
+// Number of answers for the current question.
 u8 CItemBoxGridSubMenu::getOptionCount() {
     u8 count = 0;
     switch (mSubState) {
@@ -291,8 +283,7 @@ void CItemBoxGridSubMenu::advanceOpen() {
     }
 }
 
-// When the +0xC sub-object is visible (AnimRewindFrame with the constant),
-// reset the selection bytes (descending store order matches the retail).
+// When the closing animation has ended, the window is closed.
 void CItemBoxGridSubMenu::advanceClose() {
     if (AnimRewindFrame(mAnimDefault, 1.0f)) {
         mAnimState = ANIM_STATE_CLOSED;

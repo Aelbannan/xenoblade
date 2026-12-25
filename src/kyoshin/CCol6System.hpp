@@ -30,7 +30,6 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-
 // Hints for the reconstruction of Colony 6: a list of the rows of CL6_hintlist that
 // the current state of the colony has unlocked.
 class CCol6Hint : public IUIWindow, public IWorkEvent, public IScnRender {

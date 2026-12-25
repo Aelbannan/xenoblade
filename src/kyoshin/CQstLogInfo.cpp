@@ -293,10 +293,10 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
         }
         u32 lines = 1;
         if (state >= 0x6F) {
-            char name[0x20];
             int kind = state;
             if (kind >= 0xFC) kind--;
             bool isRouteA = kind & 1;
+            char name[0x20];
             if (isRouteA) {
                 sprintf(name, "type_succ_A2");
             } else {
@@ -323,10 +323,10 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
             }
         }
         if (state >= 0x79) {
-            char name[0x20];
             int kind = state;
             if (kind >= 0xFC) kind--;
             bool isRouteA = kind & 1;
+            char name[0x20];
             if (isRouteA) {
                 sprintf(name, "type_succ_A3");
             } else {
@@ -353,10 +353,10 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
             }
         }
         if (state >= 0x83) {
-            char name[0x20];
             int kind = state;
             if (kind >= 0xFC) kind--;
             bool isRouteA = kind & 1;
+            char name[0x20];
             if (isRouteA) {
                 sprintf(name, "type_succ_A4");
             } else {
@@ -384,8 +384,8 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
         }
         if (state >= 0xFC) {
             if (BdatGetU8Direct(table, "no_report", questId) == 0) {
-                char name[0x20];
                 char* text = BdatGetPtrDirect(mTextTable, "info_report", questId);
+                char name[0x20];
                 sprintf(name, "txt_subtit%02d", lines + 1);
                 LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
                 setPaneVisible(name, true);
@@ -399,10 +399,10 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
             }
         }
         if (state >= 0xFE) {
-            char name[0x20];
             char* text = (state & 1) != 0
                 ? BdatGetPtrDirect(mTextTable, "info_end_B", questId)
                 : BdatGetPtrDirect(mTextTable, "info_end_A", questId);
+            char name[0x20];
             sprintf(name, "txt_subtit%02d", lines + 1);
             LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
             setPaneVisible(name, true);
@@ -460,8 +460,8 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
         }
         if (state >= 0xFC) {
             if (BdatGetU8Direct(table, "no_report", questId) == 0) {
-                char name[0x20];
                 text = BdatGetPtrDirect(mTextTable, "info_report", questId);
+                char name[0x20];
                 sprintf(name, "txt_subtit%02d", lines + 1);
                 LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
                 setPaneVisible(name, true);
@@ -475,10 +475,10 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
             }
         }
         if (state >= 0xFE) {
-            char name[0x20];
             text = (state & 1) != 0
                 ? BdatGetPtrDirect(mTextTable, "info_end_B", questId)
                 : BdatGetPtrDirect(mTextTable, "info_end_A", questId);
+            char name[0x20];
             sprintf(name, "txt_subtit%02d", lines + 1);
             LayoutSetTextBoxFmtValue(mLayout, name, text, mTagProcessor);
             setPaneVisible(name, true);
@@ -492,7 +492,6 @@ void CQstLogInfo::showRewards(BdatHeader* table, u32 questId, u8 state) {
     char* str = 0;
     if (state >= 0xFE) {
         char text[0x20];
-        char name[0x20];
         u8 kind = BdatGetU8Direct(table, "reward_mes", questId);
         if (kind == 1) {
             LayoutSetTextBoxFmtValue(mLayout, "txt_item01", BdatTouchStringCell("MNU_quest", "name", 0x33), 0);
@@ -505,6 +504,7 @@ void CQstLogInfo::showRewards(BdatHeader* table, u32 questId, u8 state) {
         setLayoutTextBoxNumber(mLayout, "txt_gold00", money * 10);
         setLayoutTextBoxNumber(mLayout, "txt_exp01", exp * 10);
         for (u8 i = 0; i < 3; i++) {
+            char name[0x20];
             if (state & 1) {
                 sprintf(name, "reward_B%d", i + 1);
             } else {
@@ -563,7 +563,6 @@ void CQstLogInfo::showRewards(BdatHeader* table, u32 questId, u8 state) {
         }
     } else {
         char text[0x20];
-        char name[0x20];
         u8 kind = BdatGetU8Direct(table, "reward_mes", questId);
         if (kind == 3) {
             LayoutSetTextBoxFmtValue(mLayout, "txt_item01", BdatTouchStringCell("MNU_quest", "name", 0x32), 0);
@@ -584,6 +583,7 @@ void CQstLogInfo::showRewards(BdatHeader* table, u32 questId, u8 state) {
         setLayoutTextBoxNumber(mLayout, "txt_gold00", money * 10);
         setLayoutTextBoxNumber(mLayout, "txt_exp01", exp * 10);
         for (u8 i = 0; i < 3; i++) {
+            char name[0x20];
             if (state == 1) {
                 sprintf(name, "reward_A%d", i + 1);
             } else if (state >= 0xFC) {
@@ -709,8 +709,8 @@ bool CQstLogInfo::OnFileEvent(CEventFile* event) {
         LayoutSetTextBoxFmtValue(mLayout, "txt_gold01", BdatTouchStringCell("MNU_item", "name", 3), 0);
         enableFrameAnim();
         mLayout->Animate(0);
-        char buf[0x18];
         for (u8 i = 1; i <= 6; i++) {
+            char buf[0x18];
             sprintf(buf, "txt_subtit%02d", i);
             nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(buf, true);
             static_cast<nw4r::lyt::TextBox*>(pane)->SetTagProcessor(mTagProcessor);

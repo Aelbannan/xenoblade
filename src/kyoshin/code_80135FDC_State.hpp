@@ -5,16 +5,8 @@
 class CFileHandle;
 struct BdatHeader;
 
-// Game state and lookup helpers of kyoshin/code_80135FDC. Names marked name-guess say what the
-// callers use a value for, no text of the game confirms them.
-//
-//   row = BDAT row id (an integer; the item / character tables are keyed by
-//         the caller's id, never by a string)
-//
-// Width rule (same as code_80135FDC_Bdat.hpp): getters return the width of
-// the stored value (u8 flags, u16 cells). Retail callers that keep r3
-// unextended store the result in a local of the same narrow width; callers
-// that extend at receipt convert explicitly.
+// State of the game and lookups. Names marked name-guess say what the callers use a value for; no text of the game
+// confirms them. The callers keep a value in a variable of the same width.
 void initMenuState();
 // 1 from the start on, nothing in the game clears it. Every menu checks it. (name-guess)
 int isMenuEnabled();
@@ -95,8 +87,6 @@ int isGimmickMarkDone(u32 id);
 // --- item / character BDAT lookups ---
 char* MakeTplNameSysFile(u32 row);
 char* MakeIconTplName(u32 row);
-// u16 cells: retail callers keep r3 unextended and mask at use, so callers
-// hold the result in a u16 local (a u32 local forces clrlwi at receipt).
 u16 BdatGetItemType(u16 row);
 u16 BdatGetItemId(u16 row);
 // BDAT file of the item's type table (0 when the item table is not loaded).
@@ -121,15 +111,12 @@ void FetchRelatePair(u8* outA, u8* outB, int idx);
 // Col6 (colony 6) LOD character tables (script createCol6Init).
 void InitCol6LodTables();
 
-// --- map reveal ---
-// Reveal every minimap area bit of map `v` (1..0x1D).
+// Reveals the whole map `v` (1 to 0x1D).
 void SetMapAllBits(u32 v);
 int GetMinimapCellFlag(u8 max, u8 count, u16 offset);
 void RevealMinimapArea();
 void TryRevealMapArea(u8 area);
 void stopSoundSlots(s32 mode);
 
-
-// --- retail C++-linkage helpers (mangled retail symbols) ---
 void playUISound(u32 id);
 void closeFileHandle(CFileHandle** handle);

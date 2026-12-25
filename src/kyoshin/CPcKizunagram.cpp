@@ -1,4 +1,3 @@
-// TU for kyoshin/CPcKizunagram - PC affinity chart window.
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CPcKizunagram.hpp"
@@ -12,9 +11,6 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-
-// CPcKizunaCur constructor: the embedded accessor, then the cleared layout
-// state (visible flag = 1).
 CPcKizunaCur::CPcKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor) {
     mAccessor = accessor;
     mpLayout = 0;
@@ -27,9 +23,6 @@ CPcKizunaCur::CPcKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor) {
 
 CPcKizunaCur::~CPcKizunaCur() {}
 
-// Initialise the per-character cursor widget: load its layout and two animation
-// transforms, enable the idle anim, pin down two named panes, then reset the
-// root pane scale; retail callers (OnFileEvent) emit a real bl.
 void CPcKizunaCur::initLayout() {
     buildLayout(&mpLayout, mAccessor, "mf00_reg00_curs04.brlyt");
     bindLayoutAnimTransform(mpLayout, &mpAnim0, mAccessor, "mf00_reg00_curs04_roop.brlan");
@@ -58,9 +51,6 @@ void CPcKizunaCur::update() {
     mpLayout->Animate(0);
 }
 
-// Destroy the cursor's layout: delete it through its vtable (deleting dtor,
-// slot 2) and null out the pointer. The double null-check is MWCC's `delete`
-// lowering for this class (same shape as term's mLayout delete).
 void CPcKizunaCur::destroyLayout() {
     if (mpLayout != 0) {
         delete mpLayout;
@@ -81,8 +71,6 @@ void CPcKizunaCur::advanceSwapAnim() {
     mpAnim0->SetFrame(0.0f);
 }
 
-// CPcKizunagram constructor: the scratch region, the cleared state block, the
-// cursor (no accessor yet), then the pulse state.
 CPcKizunagram::CPcKizunagram()
     : mFileHandle(0), mArcRes(0), mLayout(0), mAnimTransform(0),
       mStateByte1(0), mStateByte2(0), mIsHidden(0), mIsOpen(1), mCursorRow(0),
@@ -91,14 +79,8 @@ CPcKizunagram::CPcKizunagram()
     mFloat48 = 0.0f;
 }
 
-// CPcKizunagram destructor. MWCC auto-generates the member destruction
-// (mMemRegion has a non-trivial dtor; the cursor's is trivial and elided) and
-// the delete-flag handling (r4 > 0 -> operator delete) for the
-// complete-object destructor.
 CPcKizunagram::~CPcKizunagram() {}
 
-// Start an async file read of the affinity-chart layout; stash the handle and
-// mark the file job for flag-2 handling.
 void CPcKizunagram::beginFileRead() {
     mFileHandle = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/PcKizunagram.arc", this, 0, 0);
@@ -123,7 +105,6 @@ void CPcKizunagram::updateMainState() {
     mKizunaCur.update();
 }
 
-// Draw the main layout and, if present, the embedded cursor layout.
 void CPcKizunagram::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mStateByte1 == 0) return;
     if (mStateByte2 == 0) return;
@@ -157,8 +138,6 @@ void CPcKizunagram::open() {
     playUISound(0x6d);
 }
 
-// Close the affinity-chart window: from the open state (2) go to closing (3),
-// hide the cursor pane and play the close sound.
 void CPcKizunagram::close() {
     if (mStateByte2 != 2) return;
     mStateByte2 = 3;
@@ -205,7 +184,6 @@ void CPcKizunagram::finishOpening() {
                       ->FindPaneByName("nul_curs02", true)->SetVisible(true);
 }
 
-// Dispatch on the state byte at +0x44; each branch is a tail call.
 void CPcKizunagram::tickPulse() {
     switch (mByte44) {
     case 0:
@@ -217,8 +195,6 @@ void CPcKizunagram::tickPulse() {
     }
 }
 
-// When the opening animation (mAnimTransform at +0x20) finishes, mark the
-// window as open (sub-state 0, mIsOpen = 1).
 void CPcKizunagram::finishClosing() {
     if (AnimRewindFrame(mAnimTransform, 1.0f) != 0) {
         mStateByte2 = 0;
@@ -228,7 +204,6 @@ void CPcKizunagram::finishClosing() {
 
 // refreshRows: refresh all 6 affinity rows for the current character.
 void CPcKizunagram::refreshRows() {
-    char buf[0x20];
     BdatHeader* table = CBdat::getFP("JNL_PCrelatelist");
     u8 count = (u8)CBdat::getMaxRow(table);
     getGameFlag(FLAG_SCENARIO);
@@ -236,6 +211,7 @@ void CPcKizunagram::refreshRows() {
     for (u8 n = 1; n <= count; n++) {
         char* paneName = BdatGetPtrDirect(table, "pain1", (u8)n);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(paneName, true);
+        char buf[0x20];
         if (checkRowAvailable(table, (u8)n) != 0) {
             // --- selected row ---
             if (pane != 0) pane->SetVisible(true);
@@ -295,22 +271,14 @@ void CPcKizunagram::refreshRows() {
     buildRowLookup();
 }
 
-// Speed-style allocation: retail keeps nine values in nonvolatiles across
-// the BDAT calls (i=r30, count/e8=r29, base=r28, table=r27, k=r26).
 void CPcKizunagram::buildRowLookup() {
     BdatHeader* table = CBdat::getFP("JNL_PCrelatelist");
-    u8 count;
-    u8 i;
-    u32 k;
-    // First pass: build the character-row lookup table (BDAT indexed by row).
-    // u8 counter/count drive the retail clrlwi + cmplw (unsigned) loop.
-    count = (u8)CBdat::getMaxRow(table);
-    for (i = 0; i < count; i++) {
+    u8 count = (u8)CBdat::getMaxRow(table);
+    for (u8 i = 0; i < count; i++) {
         BdatGetPtrDirect(table, "pain1", (u8)i + 1);
     }
 
-    // Second pass: refresh the 6 affinity rows (u32 counter -> cmplwi/ble).
-    for (k = 1; k <= 6; k++) {
+    for (u32 k = 1; k <= 6; k++) {
         char buf[0x20];
         sprintf(buf, "on_pain%d", (u8)k);
         u8 e8 = BdatGetU8Direct(table, buf, mCursorRow + 1);
@@ -370,15 +338,11 @@ void CPcKizunagram::buildRowLookup() {
     }
 }
 
-// Move the affinity-chart cursor by one row in the given direction (arg!=0
-// steps backward, wrapping 0->7), skipping invalid target rows.
+// The next character that is in the story now.
 void CPcKizunagram::stepRow(u32 arg) {
     const u8 order[8] = {0, 1, 7, 6, 3, 4, 2, 5};
     BdatHeader* table = CBdat::getInstance()->getFP("JNL_PCrelatelist");
     int count = CBdat::getMaxRow(table);
-    // Locate the current character row inside the 8-entry order list.
-    // Constant-bound for-loop lets MWCC drive the trip count with mtctr/bdnz
-    // while keeping the row index in a register like retail (r6).
     int idx = 0;
     for (u8 k = 0; k < 8; k++) {
         if (order[k] == mCursorRow) {
@@ -386,9 +350,6 @@ void CPcKizunagram::stepRow(u32 arg) {
             break;
         }
     }
-    // Step the cursor and commit the first BDAT-valid target row found.
-    // Single index variable: retail reuses one register (r26) for both the
-    // search result and the stepping cursor.
     int tries = 0;
     do {
         if (arg != 0) {
@@ -406,7 +367,7 @@ void CPcKizunagram::stepRow(u32 arg) {
     } while (tries <= count);
 }
 
-// Target a text pane by name, then move the cursor so it sits over the row
+// Puts the cursor on the selected character.
 void CPcKizunagram::placeCursor() {
     char* path = BdatTouchStringCell("JNL_PCrelatelist", "pain1", mCursorRow + 1);
     nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName(path, true);
@@ -436,24 +397,18 @@ void CPcKizunagram::pulseFall() {
 
 void CPcKizunagram::updateMoodIcons(u32 value) {
     u8 count;
-    u8 i;
-    u32 k;
-    BdatHeader* table;
-    table = CBdat::getFP("JNL_PCrelatelist");
+    BdatHeader* table = CBdat::getFP("JNL_PCrelatelist");
     count = (u8)CBdat::getMaxRow(table);
-    for (i = 0; i < count; i++) {
+    for (u8 i = 0; i < count; i++) {
         BdatGetPtrDirect(table, "pain1", (u8)i + 1);
     }
 
-    for (k = 1; k <= 6; k++) {
+    for (u32 k = 1; k <= 6; k++) {
         char buf1[0x20];
         sprintf(buf1, "on_pain%d", (u8)k);
         u8 e8 = BdatGetU8Direct(table, buf1, mCursorRow + 1);
-        // Declare both before the call; the rand column is evaluated first
-        // (keeping raw e8 live across it), then the row id is derived.
         int id;
-        u16 val;
-        val = (u16)getGameFlag((e8 & 0xff) + (FLAG_PC_RELATE + 1));
+        u16 val = (u16)getGameFlag((e8 & 0xff) + (FLAG_PC_RELATE + 1));
         id = (u8)e8 + 1;
 
         char* str1 = BdatTouchStringCell("JNL_PClinelist", "pain2", id);
@@ -461,8 +416,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
         if (pane == 0) continue;
         if (pane->IsVisible() == 0) continue;
 
-        // Select a fixed resource-name for the mood texture by affinity value.
-        // Default-zero init lets MWCC hoist the li r5,0 above the branch chain
+        // The picture depends on the affinity.
         const char* s1 = 0;
         if (val < 0xbb8) {
             if (val < 0x7d0)
@@ -480,9 +434,7 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
         TPLPalette* tex1 = static_cast<TPLPalette*>(mArcRes->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, s1, 0));
         if (tex1 != 0) PaneSetTexPalette(pane, tex1);
 
-        // Second panel: build its resource name from a value-dependent format.
-        // Each range chooses a distinct format string; the val>=0x2711 range
-        // skips the sprintf entirely (falls straight to the resource fetch).
+        // The line between the two as well.
         char* str2 = BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
         char buf2[0x20];
         if (val < 0xbb8) {
@@ -515,16 +467,14 @@ void CPcKizunagram::updateMoodIcons(u32 value) {
 }
 
 int CPcKizunagram::checkMappedRowValid(BdatHeader* table, int val) {
-    // Map the input through two row-order tables, then score the mapped row
-    // through the standard BDAT range check.
+    // Whether the character at this place is in the story now.
     u8 t1[8] = {0, 1, 4, 3, 6, 7, 2, 5};
     u8 t2[8] = {0, 1, 7, 6, 3, 4, 2, 5};
     u8 idx = t1[val - 1];
     return checkRowAvailable(table, (u8)(t2[idx] + 1));
 }
 
-// BDAT range check: random row must fall between two bounded column values.
-// Retail callers emit a real bl (checkMappedRowValid etc).
+// Whether the story is between the two values of the row.
 int CPcKizunagram::checkRowAvailable(BdatHeader* table, int id) {
     u16 v1 = BdatGetU16Direct(table, "flg_s1", id);
     u16 v2 = BdatGetU16Direct(table, "flg_e1", id);
@@ -543,15 +493,10 @@ int CPcKizunagram::checkRowHighlight(BdatHeader* table, int id) {
     return result;
 }
 
-// File-load completion callback: build the affinity-chart layout from the
-// freshly-loaded arc, bind the font, construct the embedded cursor, and mark
-// the window ready for use.
 bool CPcKizunagram::OnFileEvent(CEventFile* event) {
     if (mFileHandle == event->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x12000,
                                 "CPcKizunagram", 0);
-        // RAII scratch-region guard; typed local so MWCC scopes the dtor like
-        // retail (CLoad/CTitle idiom).
         CLayoutRegionScope regionGuard(&mMemRegion);
         void* fileData = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);

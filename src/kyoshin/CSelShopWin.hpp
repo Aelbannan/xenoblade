@@ -32,24 +32,23 @@ public:
     int isShopWinLoaded();
     int isShopWinAnimActive();
 
-    // +0x00: IWorkEvent vptr
-    // +0x04: layout memory region
+    // +0x04
     CLayoutRegion mMemRegion;
-    // +0x14: file handle for loading arc resources
+    // +0x14
     CFileHandle* mFileHandle;
-    // +0x18: NW4R layout arc resource accessor
+    // +0x18
     nw4r::lyt::ArcResourceAccessor* mAccessor;
-    // +0x1C: NW4R layout instance
+    // +0x1C
     nw4r::lyt::Layout* mLayout;
-    // +0x20: animation transform
+    // +0x20
     nw4r::lyt::AnimTransform* mAnimTransform;
-    // +0x24: layout is built and active
+    // +0x24
     u8 mIsLayoutBuilt;
-    // +0x25: resources loaded and ready for interaction
+    // +0x25
     u8 mIsLoaded;
-    // +0x26: animation state (0=idle, 1=opening, 2=open, 3=closing)
+    // +0x26 0 idle, 1 opening, 2 open, 3 closing
     u8 mAnimState;
-    // +0x27: animation in progress flag
+    // +0x27
     u8 mAnimActive;
     void advanceShopWinOpen();
     void rewindShopWinClose();

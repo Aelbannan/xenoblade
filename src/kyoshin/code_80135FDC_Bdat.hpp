@@ -4,20 +4,8 @@
 
 struct BdatHeader;
 
-// Lean public header for kyoshin/code_80135FDC: the BDAT cell readers and the
-// string helpers of that unit (C++ linkage). Single canonical declaration of
-// each helper -- do NOT re-declare these anywhere else.
-//
-//   table  = BDAT table name (resolved through getFP)
-//   bdat   = already-loaded BDAT file pointer
-//   column = column name
-//   row    = row id (1-based)
-//
-// Return widths follow the cell type (u8/u16/s8/s16). Retail callers that
-// keep r3 unextended and mask only at the use site store the result in a
-// local of the same narrow width (getEIBProgress, CArtsInfo_CalcDmg52/53,
-// QstLogInfo_UpdateClearReasonPane); a conversion to a wider local or a cast
-// at the call extends at receipt instead.
+// Readers for the cells of a table, and helpers for texts. `table` is the name of a table, `bdat` a loaded one, and
+// rows count from 1. The callers keep a value in a variable of the same width.
 
 // --- cells read through a table name ---
 u8 BdatGetU8ByTableKey(const char* table, const char* column, u32 row);

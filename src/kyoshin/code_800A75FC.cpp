@@ -32,9 +32,6 @@
 #define PC_EFFECT_SIZE 0x99000
 #define PC_NUM_IDS 14
 
-// ---------------------------------------------------------------------------
-// Block lists. Each static object gets its destructor registration emitted just
-// before it; the singleton's registration and storage follow.
 static cf::HeapBlockList sHeapRegionMem1;
 static cf::HeapBlockList sHeapRegionMem2;
 static cf::HeapBlockList sHeapRegionBdat;
@@ -129,9 +126,7 @@ static inline void freeBlock(cf::HeapBlockList& heap, void* block) {
 }
 
 void KyoshinHeap::CreateRegions() {
-    // Heap usage figures (percent used, MB used, MB free). Nothing reads them in
-    // the release build; retail still makes the calls and starts the u32->float
-    // conversions.
+    // Nothing reads these numbers in the release build.
     f32 percent = mtl::MemManager::getPercentAlloc(mtl::MemManager::getHandleMEM1());
     f32 usedMb = mtl::MemManager::getBlockSize(mtl::MemManager::getHandleMEM1()) >> 20;
     f32 freeMb = (mtl::MemManager::getRegionSize(mtl::MemManager::getHandleMEM1()) -
@@ -180,17 +175,16 @@ void KyoshinHeap::CreateRegions() {
     mMapBdatBuffer = sHeapRegionBdat.alloc(0x20000, 0);
     mMenuBdatBuffer = sHeapRegionBdat.alloc(0x28000, 0);
 
-    u8* base = mPcHeapBuffer;
-    mPcBuffers[0] = base;
-    mPcBuffers[1] = base + 1 * PC_BUFFER_SIZE;
-    mPcBuffers[2] = base + 2 * PC_BUFFER_SIZE;
-    mPcBuffers[3] = base + 3 * PC_BUFFER_SIZE;
-    mPcBuffers[4] = base + 4 * PC_BUFFER_SIZE;
-    mPcBuffers[5] = base + 5 * PC_BUFFER_SIZE;
-    mPcBuffers[6] = base + 6 * PC_BUFFER_SIZE;
-    mPcSharedBuffers = base + 7 * PC_BUFFER_SIZE;
-    mPcSoundBuffers = base + 7 * PC_BUFFER_SIZE + PC_NUM_SHARED * PC_SHARED_SIZE;
-    mPcEffectBuffers = base + 7 * PC_BUFFER_SIZE + PC_NUM_SHARED * (PC_SHARED_SIZE + PC_SOUND_SIZE);
+    mPcBuffers[0] = mPcHeapBuffer;
+    mPcBuffers[1] = mPcHeapBuffer + 1 * PC_BUFFER_SIZE;
+    mPcBuffers[2] = mPcHeapBuffer + 2 * PC_BUFFER_SIZE;
+    mPcBuffers[3] = mPcHeapBuffer + 3 * PC_BUFFER_SIZE;
+    mPcBuffers[4] = mPcHeapBuffer + 4 * PC_BUFFER_SIZE;
+    mPcBuffers[5] = mPcHeapBuffer + 5 * PC_BUFFER_SIZE;
+    mPcBuffers[6] = mPcHeapBuffer + 6 * PC_BUFFER_SIZE;
+    mPcSharedBuffers = mPcHeapBuffer + 7 * PC_BUFFER_SIZE;
+    mPcSoundBuffers = mPcHeapBuffer + 7 * PC_BUFFER_SIZE + PC_NUM_SHARED * PC_SHARED_SIZE;
+    mPcEffectBuffers = mPcHeapBuffer + 7 * PC_BUFFER_SIZE + PC_NUM_SHARED * (PC_SHARED_SIZE + PC_SOUND_SIZE);
 
     sResHeap.init(getInstance()->mResHeapBuffer, RES_HEAP_SIZE, 3);
     resetPreload();

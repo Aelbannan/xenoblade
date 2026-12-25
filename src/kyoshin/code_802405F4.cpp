@@ -11,8 +11,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfRes.hpp"
 
-// Id of the last shake; 0 is skipped because it means "all" to the callers.
-// name-guess: no retail name.
+// Id of the last shake; 0 is skipped because it means "all" to the callers. name-guess
 u32 sMapFxAllocCounter;
 
 // Starts the channel; times are in seconds. A shake without a duration or a
@@ -36,10 +35,8 @@ inline void MapFxChannel::init(float amplitude, float width, float holdIn, float
     wobbleAccumulator = wobbleLimit;
 }
 
-// Starts the six channels from one parameter block; the turning widths are
-// given in degrees. Inlined into MenuFxList::alloc; the out-of-line copy is
-// dead-stripped from retail, which still has its 30.0f, 0.5f and 0.25f ahead of
-// the constants of MapFxChannel::update in .sdata2.
+// Starts the six channels. Only the copy inlined into MenuFxList::alloc is left; the constants of the other one are
+// still before those of MapFxChannel::update.
 void MenuFxObj::start(const FxParams* params) {
     fx[0].init(params->swingAmplitude, params->posWidth.x, params->holdInTime, params->durationAfterHoldIn,
                params->leadInFadeTime, params->tailFadeTime, params->endScalePrimary);
@@ -168,8 +165,8 @@ void MenuFxList::apply(CScnItemCamera* camera) {
     }
 
     ml::CVec3 shift;
-    ml::CVec3 aim;
     shift.setZero();
+    ml::CVec3 aim;
     aim.setZero();
     bool active = false;
     for (int i = 0; i < 8; i++) {

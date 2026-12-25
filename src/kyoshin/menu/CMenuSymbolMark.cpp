@@ -22,10 +22,10 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
-#include "kyoshin/code_801862C0.hpp" // CBdat::getInstance / CBdat::getMaxRow
+#include "kyoshin/code_801862C0.hpp"
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
-#include "kyoshin/cf/CfPopManager.hpp" // landmark table (CfPopManager)
+#include "kyoshin/cf/CfPopManager.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
@@ -313,10 +313,10 @@ public:
 private:
     // Loads the mesh's texture (and palette) into GX_TEXMAP0.
     void loadTexture(const ArrowMesh* mesh) {
-        GXTexObj texObj;
         nw4r::g3d::ResTex tex = mResFile.GetResTex(static_cast<int>(mesh->texIndex));
         float minLod, maxLod;
         GXBool mipMap;
+        GXTexObj texObj;
         if (tex.IsCIFmt()) {
             nw4r::g3d::ResPltt pltt = tex.GetParent().GetResPltt(static_cast<int>(mesh->pltIndex));
             void* image;
@@ -1161,7 +1161,6 @@ void CMenuSymbolMark::addPointMarks() {
             continue;
         }
         switch (static_cast<cf::CfObjectColl*>(object)->mFlag91) {
-
         case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_SYMBOL_MARK:
             if (isNewMark(object->mObjectId)) {
                 mEntries[mEntryCount].nameId = object->mObjectId;

@@ -51,7 +51,7 @@ void CMenuMapSelectSC::Term() {
     mScene->removeRenderCB(this);
 
     mTitleAHelp.teardown();
-    (&mFade)->Unload();
+    mFade.Unload();
     mFloorMap.Teardown();
 
     sInstance = nullptr;
@@ -120,14 +120,13 @@ CMenuMapSelectSC* CMenuMapSelectSC::create(CProcess* parent, CScn* scene) {
     return CMenuMapSelectSC::sInstance;
 }
 
-// (sInstance != 0)
 bool CMenuMapSelectSC::isCreated() { return sInstance != nullptr; }
 
 // World-map phase 0: wait for the title/help bar and fade to be ready, then
 // start the fade-in animation and advance to phase 1.
 void CMenuMapSelectSC::beginFadeIn() {
     if (mTitleAHelp.isInitialized() && mFade.IsReady()) {
-        (&mFade)->In();
+        mFade.In();
         mState = MAP_SELECT_SC_STATE_PREP_FLOOR_MAP;
     }
 }
@@ -138,7 +137,7 @@ void CMenuMapSelectSC::beginFadeIn() {
 void CMenuMapSelectSC::prepareFloorMap() {
     if (mFade.IsVisible() != 0) {
         mScene->setDrawEnabled(0);
-        (&mFloorMap)->SetMapTable((u8)gCurFldMapRow);
+        mFloorMap.SetMapTable((u8)gCurFldMapRow);
         mFloorMap.LoadMapFiles();
         mState = MAP_SELECT_SC_STATE_SHOW_MAP_TEXT;
         CUIWindowManager::closeAll(1, 0);
@@ -211,14 +210,14 @@ void CMenuMapSelectSC::handleInput() {
         if ((pad->mPressedButtonFlags & 0x00200000) != 0) {
             mFloorMap.OpenRowWindow();
             if (mFloorMap.GetSelectedLandmark() != 0) {
-                (&mFade)->In();
+                mFade.In();
                 mState = MAP_SELECT_SC_STATE_COMMIT_IDLE;
             }
         } else if ((pad->mPressedButtonFlags & 0x00400000) != 0) {
             if (mFloorMap.IsAskActive() != 0) {
                 mFloorMap.CancelAsk();
             } else if (mFloorMap.IsSysWinBusy() == 0) {
-                (&mFade)->In();
+                mFade.In();
                 mState = MAP_SELECT_SC_STATE_RESET_IDLE;
                 playUISound(6);
             } else {
@@ -226,7 +225,7 @@ void CMenuMapSelectSC::handleInput() {
             }
         } else if ((pad->mPressedButtonFlags & 0x00800000) != 0) {
             if (mFloorMap.IsSysWinBusy() == 0) {
-                (&mFade)->In();
+                mFade.In();
                 mState = MAP_SELECT_SC_STATE_RESET_IDLE;
                 playUISound(6);
             }
@@ -303,14 +302,14 @@ void CMenuMapSelectSC::handleInput() {
             if ((pad->mPressedButtonFlags & 0x10) != 0) {
                 mFloorMap.OpenRowWindow();
                 if (mFloorMap.GetSelectedLandmark() != 0) {
-                    (&mFade)->In();
+                    mFade.In();
                     mState = MAP_SELECT_SC_STATE_COMMIT_IDLE;
                 }
             } else if ((pad->mPressedButtonFlags & 0x20) != 0) {
                 if (mFloorMap.IsAskActive() != 0) {
                     mFloorMap.CancelAsk();
                 } else if (mFloorMap.IsSysWinBusy() == 0) {
-                    (&mFade)->In();
+                    mFade.In();
                     mState = MAP_SELECT_SC_STATE_RESET_IDLE;
                     playUISound(6);
                 } else {
@@ -318,7 +317,7 @@ void CMenuMapSelectSC::handleInput() {
                 }
             } else if ((pad->mPressedButtonFlags & 0x400) != 0) {
                 if (mFloorMap.IsSysWinBusy() == 0) {
-                    (&mFade)->In();
+                    mFade.In();
                     mState = MAP_SELECT_SC_STATE_RESET_IDLE;
                     playUISound(6);
                 }

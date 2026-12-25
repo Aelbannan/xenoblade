@@ -1,6 +1,6 @@
 #include "kyoshin/CUICfManager.hpp"
 #include "kyoshin/makecrystal/CMenuMakeCrystal.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
+#include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CBgTex.hpp"
 #include "revolution/gx/GXPixel.h"
@@ -17,7 +17,6 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/CMiniMap.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
-
 
 CMenuMakeCrystal::CMenuMakeCrystal(CScn* scene) : mScene(scene), mBgTex(0), mCrystalWin(0, 0) {
     mState = MENU_MAKE_CRYSTAL_LOAD;
@@ -52,8 +51,7 @@ void CMenuMakeCrystal::Term() {
     CDeviceVI::waitForDrawDone();
     CUICfManager::queueMiniMap();
     mScene->setDrawEnabled(1);
-    IScnRender* render = this;
-    mScene->removeRenderCB(render);
+    mScene->removeRenderCB(this);
     mBgTex.release();
     mCrystalWin.mkCrystalTeardown();
     sInstance = nullptr;

@@ -7,7 +7,6 @@
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
 
-
 cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 curVal, f32 prevVal) {
     // Gauge must be enabled (flag bit 1) and the value currently rising.
     if (!(actor->mKindFlags & cf::CfObject::KIND_PC)) {
@@ -49,7 +48,6 @@ cf::CVS_THREAD* BattleGaugeTierVoiceGate(cf::CfObjectActor* actor, f32 curVal, f
     }
 
     // Play the cue through the actor's own voice-position base.
-    cf::CfObjectMove* voice = actor;
-    RequestVoicePlayback(voice, voiceID, 0x7D);
+    RequestVoicePlayback(actor, voiceID, 0x7D);
     return 0;
 }

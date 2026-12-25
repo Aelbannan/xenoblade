@@ -6,7 +6,6 @@
 #include <cstdio>
 #include "kyoshin/code_80135FDC_State.hpp"
 
-
 CBattery::CBattery(u8 batteryLevel) : mMemRegion() {
     mFileHandle = nullptr;
     mAccessor = nullptr;
@@ -33,7 +32,6 @@ void CBattery::updateLayout() {
     mLayout->Animate(0);
 }
 
-// r4 inherits from DrawInfo
 void CBattery::drawBattery(nw4r::lyt::DrawInfo* drawInfo) {
     if (mDrawn == 0 || mLayoutReady == 0)
         return;
@@ -43,10 +41,9 @@ void CBattery::drawBattery(nw4r::lyt::DrawInfo* drawInfo) {
 void CBattery::releaseLayout() {
     CDeviceVI::waitForDrawDone();
     closeFileHandle(&mFileHandle);
-    nw4r::lyt::Layout* layout = mLayout;
     mLayoutReady = false;
-    if (layout != nullptr) {
-        delete layout;
+    if (mLayout != nullptr) {
+        delete mLayout;
         mLayout = nullptr;
     }
     releaseArcResourceAccessor(mAccessor);
@@ -59,18 +56,16 @@ void CBattery::setBatteryLevel(u8 level) {
     updateBatteryImage();
 }
 
-/* Updates the current battery images by going through the individual images
-for each bar, and only showing the ones for the current battery level. */
+// Shows the picture of every bar that belongs to the current battery level.
 void CBattery::updateBatteryImage() {
     if (mLayout != nullptr) {
         // Cap the battery level at 4
         if (mBatteryLevel > 4)
             mBatteryLevel = 4;
 
-        char name[16];
-
         // Go through each image, and enable it if the index is <= battery level
         for (u8 num = 1; num <= 4; num++) {
+            char name[16];
             sprintf(name, "pic_%02d", num);
             nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
             if (pane != nullptr) {
@@ -89,7 +84,6 @@ void CBattery::onLayoutReady() {
 }
 
 bool CBattery::OnFileEvent(CEventFile* pEventFile) {
-    // Only run the event if the file handle in the event struct matches the one in this class
     if (mFileHandle == pEventFile->mFileHandle) {
         if (pEventFile->mResult != CBM_DONE) {
             releaseLayout();

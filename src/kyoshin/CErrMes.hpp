@@ -1,14 +1,9 @@
 #pragma once
 
-/**
- * Error-message UI helper (EU region).
- *
- * Trampolines into CBdat for the error-screen bdat index.
- */
+// The table with the error messages, and the language of the voices.
 
 #include <types.h>
 
-// Defined in CErrMes.cpp (C++ linkage, retail symbol loadErrMesTable__Fv).
 void loadErrMesTable();
 
 // Tail-call trampoline: sets error bdat index 6 and forwards to CBdat.
@@ -36,9 +31,7 @@ const char* getErrMesText20();
 // The code_mes bdat image per SC language, indexed by CDeviceSC::getLanguage().
 extern const u8* sErrMesBdatTable[];
 
-// Null-terminated language path tables ("ime/", "ahx/", "chr/" directories)
-// handed to the file layer's language substitution; setErrMesLanguage rewrites
-// their language code in place.
+// Paths with a language code, which setErrMesLanguage changes.
 extern char* sErrMesLangTable0[];
 extern char* sErrMesLangTable1[];
 extern char* sErrMesLangTable2[];

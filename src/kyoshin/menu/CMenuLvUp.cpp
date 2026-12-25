@@ -220,8 +220,7 @@ void CMenuLvUp::registerAction(u32 actorId, int state) {
 void CMenuLvUp::driveEntryState(CMenuLvUpEntry* entry) {
     for (u8 i = 0; i < 0x20; i++) {
         CMenuLvUpState* slot = &entry->mQueuedStates[i];
-        u8 v = slot->mValue;
-        switch (v) {
+        switch (slot->mValue) {
         case 0:
             continue;
         case 1:
@@ -310,9 +309,8 @@ void CMenuLvUp::placeEntry(CMenuLvUpEntry* entry) {
 
     ml::CVec3 screen;
 
-    nw4r::lyt::Layout* l1 = entry->mGrowLayout;
     f32 v = 0.0f;
-    l1->GetRootPane()->SetVisible(true);
+    entry->mGrowLayout->GetRootPane()->SetVisible(true);
     entry->mShrinkLayout->GetRootPane()->SetVisible(true);
 
     screen.x = v;

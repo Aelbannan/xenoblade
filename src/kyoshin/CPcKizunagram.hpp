@@ -15,8 +15,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/object/CActorParamStatusTable.hpp"
 
-// CPcKizunaCur - the per-character cursor sub-object (0x18 bytes) embedded at
-// offset 0x2C of CPcKizunagram (3-word vtable: only the virtual dtor).
+// The cursor on a character.
 class CPcKizunaCur {
 public:
     CPcKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor);
@@ -37,8 +36,7 @@ public:
     u8 mField16;                              // 0x16
 };
 
-// PC Kizunagram (affinity chart) per-character window; receives its archive
-// through IWorkEvent::OnFileEvent.
+// The affinity chart of the party.
 class CPcKizunagram : public IWorkEvent {
 public:
     CPcKizunagram();
@@ -83,25 +81,15 @@ public:
     void cursorPageUp();
     void cursorPageDown();
 
-    // Forward declarations of intra-TU callees.
     void buildRowLookup();
 };
 
-
-
-// Support types for the free functions in this TU (not part of CPcKizunagram).
-
-// Large object SetActiveSlot / KizunagramRebuildSlotList operate on (u32 field at 0x89C).
-
-// Compact per-slot form (stride 0xD) produced by CPcKizunaCompact::pack from a
-// cf::CActorParamStatusTable, inverted by CPcKizunaCompact::unpack. Byte order matches the packing
-// loops: [0]=data00.lo, [1]=data00.b14, [2,4,6,8,10]=sub[k].lo,
-// [3,5,7,9,11]=sub[k].b14, [0xC]=byteC0.
+// One slot, packed by CPcKizunaCompact::pack.
 struct CPcKizunaCompactSlot {         // 0xD bytes
     u8 bytes[0xD];
 };
 
-// CPcKizunaCompact::pack/ECE4 container: 11 compact slots then the reused tail fields.
+// All slots, packed.
 struct CPcKizunaCompact {             // 0xAD bytes
 
     void pack(cf::CActorParamStatusTable* src);
@@ -110,16 +98,9 @@ struct CPcKizunaCompact {             // 0xAD bytes
     u8 _pad8F;                        // 0x8F
     u32 mLinkPoints;                   // 0x90 (from mLinkPoints)
     u8 mRowSp[0x14];                  // 0x94 .. 0xA7 (from mRowSp)
-    u32 mActiveSlot;                   // 0xA8 (from mActiveSlot)
+    u32 mActiveSlot;                   // 0xA8
 };
 
-
-
-
-
-
-// BDAT / random / pane-text helpers with unmangled retail names.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include <stdio.h>
-
 

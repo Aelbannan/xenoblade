@@ -96,8 +96,7 @@ bool CMCCrystalData::getFlag(u8 idx) {
 }
 
 int CMCCrystalData::allFlagsSet() {
-    u16 n = count;
-    for (u16 i = 0; i < n; ++i) {
+    for (u16 i = 0; i < count; ++i) {
         if (entries[i].flag == 0) {
             return 0;
         }
@@ -140,8 +139,7 @@ CItemData* CMCCrystalData::getItemObject(u8 idx) {
 }
 
 char* CMCCrystalData::getItemName(int v) {
-    int cur = current;
-    u16 adj = (v + cur * 30);
+    u16 adj = (v + current * 30);
     if (adj < count) {
         CItemData* obj = CItemBlock::getKindItem(category, entries[adj].id);
         if (obj != 0 && obj->mBits != 0) {
@@ -155,15 +153,12 @@ char* CMCCrystalData::getItemName(int v) {
 }
 
 void CMCCrystalData::swapEntry(CMCCrystalDataEntry* a, CMCCrystalDataEntry* b) {
-    short b_lo;
     bool b_hi;
     bool a_hi;
-    short a_lo;
-    a_lo = a->id;
+    short a_lo = a->id;
     a_hi = a->flag;
     b_hi = b->flag;
-    b_lo = b->id;
-    a->id = b_lo;
+    a->id = b->id;
     a->flag = b_hi;
     b->id = a_lo;
     b->flag = a_hi;
@@ -174,26 +169,19 @@ void CMCCrystalData::swapEntry(CMCCrystalDataEntry* a, CMCCrystalDataEntry* b) {
 void CMCCrystalData::sortIdOrder() {
     u16 i;
     int swapped;
-    u16 j;
-    CMCCrystalDataEntry* pa;
-    u32 a;
-    CMCCrystalDataEntry* pb;
-    CItemData* o1;
-    CItemData* o2;
-    u32 b;
 
     for (i = 0; i < count - 1; i++) {
         swapped = 0;
-        for (j = 0; j < count - 1 - i; j++) {
-            pa = &entries[j];
-            pb = &entries[j + 1];
-            o1 = CItemBlock::getKindItem(9, pa->id);
-            o2 = CItemBlock::getKindItem(9, pb->id);
-            a = o2->mWord.mId;
+        for (u16 j = 0; j < count - 1 - i; j++) {
+            CMCCrystalDataEntry* pa = &entries[j];
+            CMCCrystalDataEntry* pb = &entries[j + 1];
+            CItemData* o1 = CItemBlock::getKindItem(9, pa->id);
+            CItemData* o2 = CItemBlock::getKindItem(9, pb->id);
+            u32 a = o2->mWord.mId;
             BdatGetItemId(o1->mWord.mId);
             BdatGetItemId(a);
             a = o1->IsKind9State2();
-            b = o2->IsKind9State2();
+            u32 b = o2->IsKind9State2();
             // Cylinders come first.
             if ((u16)o1->getImpl()->isCylinder(o1) != 0) {
                 a = 0;
@@ -229,9 +217,7 @@ void CMCCrystalData::sortKeyOrder() {
             CMCCrystalDataEntry* pb = &entries[i + 1];
             CItemData* obj1 = CItemBlock::getKindItem(9, pa->id);
             CItemData* obj2 = CItemBlock::getKindItem(9, pb->id);
-            u32 av = obj1->mAge;
-            u32 bv = obj2->mAge;
-            if (av > bv) {
+            if (obj1->mAge > obj2->mAge) {
                 swapEntry(pa, pb);
                 swapped = 1;
             }
@@ -540,20 +526,19 @@ void CMCCrystalBox::stepCrystalBoxCursorPrev() {
 void CMCCrystalBox::stepCrystalBoxCursorNext() {
     if (sysWin.isOpened() != 0) return;
     if (gridActive != 0) {
-        s8 limit = gridCount;
-        if (limit >= 8) {
+        if (gridCount >= 8) {
             gridCursorRow++;
             if (gridCursorRow >= 8) {
                 gridCursorRow = 7;
                 gridCursorCol = gridCursorCol + 1;
-                if (gridCursorCol > limit - 8) {
+                if (gridCursorCol > gridCount - 8) {
                     gridCursorRow = 0;
                     gridCursorCol = 0;
                 }
             }
         } else {
             gridCursorRow++;
-            if (gridCursorRow >= limit) {
+            if (gridCursorRow >= gridCount) {
                 gridCursorRow = 0;
                 gridCursorCol = 0;
             }
@@ -675,11 +660,10 @@ void CMCCrystalBox::stepCrystalBoxPageBack() {
 void CMCCrystalBox::pageCrystalBoxCursorFwd() {
     if (sysWin.isOpened() != 0) return;
     if (gridActive != 0) {
-        s8 lim = gridCount;
-        if (lim >= 8) {
+        if (gridCount >= 8) {
             gridCursorCol = gridCursorCol + 8;
-            if (gridCursorCol > lim - 8) {
-                gridCursorRow = gridCursorCol - (lim - 8);
+            if (gridCursorCol > gridCount - 8) {
+                gridCursorRow = gridCursorCol - (gridCount - 8);
                 gridCursorCol = gridCount - 8;
                 if (gridCursorRow >= 8) {
                     gridCursorRow = 7;
@@ -849,15 +833,13 @@ void CMCCrystalBox::cancelCrystalBox(int a) {
             mLayout->GetRootPane()->FindPaneByName("pic_msk01", 1)->SetVisible(true);
         }
     } else {
-        u16 count = data.count;
         u8 placed = mSelTable.mCount;
         CMCCrystalSelTable* selTable = &mSelTable;
         // Take the crystal placed last out again and move the cursor back to it.
-        if (count != 0 && (placed == 8 || hasFullSkill() || data.allFlagsSet())) {
+        if (data.count != 0 && (placed == 8 || hasFullSkill() || data.allFlagsSet())) {
             CItemData* item = selTable->getSelectEntry();
             CMCCrystalData* d = &data;
-            u8 cur = d->current;
-            u8 last = ((u8)(cur + 1) - 1);
+            u8 last = ((u8)(d->current + 1) - 1);
             bool found = false;
             for (u8 page = 0; page < 10; page++) {
                 d->current = page;
@@ -885,8 +867,7 @@ void CMCCrystalBox::cancelCrystalBox(int a) {
         } else {
             CItemData* item = selTable->getSelectEntry();
             CMCCrystalData* d = &data;
-            u8 cur = d->current;
-            u8 last = ((u8)(cur + 1) - 1);
+            u8 last = ((u8)(d->current + 1) - 1);
             bool found = false;
             for (u8 page = 0; page < 10; page++) {
                 d->current = page;
@@ -927,8 +908,7 @@ void CMCCrystalSelTable::release() {
     if (mItems[mOrder[mTop - 1]] == 0) return;
 
     mItems[mOrder[mTop - 1]] = 0;
-    u8 cnt = mCount;
-    mCount = cnt - 1;
+    mCount = mCount - 1;
     mOrder[mTop--] = -1;
     buildIdList();
 }
@@ -1179,26 +1159,23 @@ void CMCCrystalBox::prevRankTab() {
 }
 
 void CMCCrystalBox::initRankTabs() {
-    char bufA[0x20];
-    char bufB[0x20];
     int val;
-    u8 idx;
     tabRanks[0] = 1;
     tabRanks[1] = 2;
     tabRanks[2] = 3;
     tabRanks[3] = 4;
     tabRanks[4] = 5;
     rankTabCount = 5;
-    u8 i;
-    for (i = 0; i < 5; i++) {
+    for (u8 i = 0; i < 5; i++) {
         val = i + 1;
+        char bufA[0x20];
         sprintf(bufA, "pic_tbbcon%02d", val);
+        char bufB[0x20];
         sprintf(bufB, "pic_tbbcof%02d", val);
-        idx = i;
         bool selVis = false;
         bool otherVis = false;
-        if (tabRanks[idx] != 0) {
-            if (idx == rankTab) {
+        if (tabRanks[i] != 0) {
+            if (i == rankTab) {
                 selVis = true;
                 otherVis = false;
             } else {
@@ -1573,8 +1550,8 @@ void CMCCrystalBox::setBoxSlotIcon(u16 id, CItemData* item, u8 i) {
         }
     }
     if (tex != 0) {
-        char buf[0x20];
         int i1 = i + 1;
+        char buf[0x20];
         sprintf(buf, "pic_icon%02d", i1);
         PaneSetTexPaletteByName(mLayout, buf, tex);
         const char* cap = 0;
@@ -1644,8 +1621,8 @@ void CMCCrystalBox::setPlacedSlotIcon(u16 id, CItemData* item, u8 i) {
         }
     }
     if (tex != 0) {
-        char buf[0x20];
         int i1 = i + 1;
+        char buf[0x20];
         sprintf(buf, "pic_seticon%02d", i1);
         PaneSetTexPaletteByName(mLayout, buf, tex);
         const char* cap = 0;
@@ -1676,12 +1653,11 @@ void CMCCrystalBox::refreshCrystalBoxName() {
 void CMCCrystalBox::updateBoxSlots() {
     CMCCrystalData* d = &data;
     u8 active = d->getPageCount();
-    char buf[0x20];
-    char buf2[0x20];
     if (active > 1) {
         mLayout->GetRootPane()->FindPaneByName(
                           "nul_pg", 1)->SetVisible(true);
         for (u8 n = 0; n < 10; n++) {
+            char buf[0x20];
             sprintf(buf, "pic_pghole%02d", n + 1);
             mLayout->GetRootPane()->FindPaneByName(
                               buf, 1)->SetVisible(n < active);
@@ -1704,6 +1680,7 @@ void CMCCrystalBox::updateBoxSlots() {
         CItemData* obj = d->getItemObject(i);
         setBoxSlotBase(v, obj, i);
         setBoxSlotIcon(v, obj, i);
+        char buf2[0x20];
         sprintf(buf2, "pic_off%02d", i + 1);
         mLayout->GetRootPane()->FindPaneByName(
                           buf2, 1)->SetVisible(d->getFlag(i));
@@ -1734,7 +1711,6 @@ void CMCCrystalBox::updateBoxSlots() {
 
 void CMCCrystalBox::setCrystalNameLabel() {
     CItemData* q;
-    u16 p;
     u8 idx = cursorCol + cursorRow * 10;
     CMCCrystalData* d = &data;
     char* name = d->getItemName(idx);
@@ -1743,7 +1719,7 @@ void CMCCrystalBox::setCrystalNameLabel() {
     if (crystalInfo.isReady() != 0) {
         if (cursorRow < 3) {
             q = d->getItemObject(idx);
-            p = d->getSubCategory(idx);
+            u16 p = d->getSubCategory(idx);
             crystalInfo.ShowItem(p, q);
         } else {
             crystalInfo.ShowItem(0, 0);
@@ -1755,8 +1731,6 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
     char craftName[0x20];
     char tabName[0x20];
     char slotName[0x20];
-    char faceName[0x20];
-    char startName[0x20];
     bool selectable;
     if (gridActive != 0) {
         mCur18B.setRootPaneTranslate(&crystalInfo.GetListPanePos((u8)gridCursorRow));
@@ -1795,6 +1769,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
             }
         } else {
             if (pairStep < 2) {
+                char faceName[0x20];
                 // On one of the two characters.
                 sprintf(faceName, "nul_pcface%02d", pairStep + 1);
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(faceName, 1);
@@ -1810,6 +1785,7 @@ void CMCCrystalBox::refreshCrystalBoxCursors() {
                 }
                 mCur11.ShowTwoPanes(selectable);
             } else {
+                char startName[0x20];
                 // On the start button.
                 sprintf(startName, "txt_button01");
                 nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(startName, 1);
@@ -1847,8 +1823,7 @@ void CMCCrystalBox::rebuildCrystalSortMenu() {
 
 void CMCCrystalBox::updatePlacedSlots() {
     CMCCrystalSelTable* selTable = &mSelTable;
-    unsigned int i;
-    for (i = 0; i < 8; i++) {
+    for (unsigned int i = 0; i < 8; i++) {
         CItemData* item = selTable->getItem((unsigned char)i);
         unsigned int raw;
         if (item != 0) {
@@ -2030,9 +2005,8 @@ void CMCCrystalBox::playOutAnim() {
 
 void CMCCrystalBox::showPairInfo() {
     if (pairStep == 0) {
-        char* msg;
         u8 v = getPartyPcId(mainMember);
-        msg = BdatTouchStringCell("MNU_crystal", "info", v + 10);
+        char* msg = BdatTouchStringCell("MNU_crystal", "info", v + 10);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_00", msg, 0);
         msg = BdatTouchStringCell("MNU_crystal", "info", v + 18);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt01_01", msg, 0);
@@ -2054,10 +2028,9 @@ void CMCCrystalBox::showPairInfo() {
         LayoutSetTextBoxFmtValue(mLayout, "txt_kizuna01",
                       "", 0);
     } else if (pairStep == 1) {
-        char* msg;
         u8 v = getPartyPcId(partner);
         int row = (v - 1) * 3;
-        msg = BdatTouchStringCell("MNU_crystal", "info", row + 0x40);
+        char* msg = BdatTouchStringCell("MNU_crystal", "info", row + 0x40);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_00", msg, 0);
         msg = BdatTouchStringCell("MNU_crystal", "info", row + 0x41);
         LayoutSetTextBoxFmtValue(mLayout, "txt_pccmt02_01", msg, 0);
@@ -2131,14 +2104,14 @@ void CMCCrystalBox::showPairInfo() {
 
 void CMCCrystalBox::updateRankTabs(int dir) {
     s8 pair[2];
-    char bufSel[0x20];
-    char bufOther[0x20];
     pair[0] = rankTab;
     pair[1] = dir != 0 ? rankTab + 1 : rankTab - 1;
     if (pair[1] < 0) pair[1] = rankTabCount - 1;
     else if (pair[1] >= rankTabCount) pair[1] = 0;
     for (u32 i = 0; i < 2; i++) {
+        char bufSel[0x20];
         sprintf(bufSel, "pic_tbbcon%02d", pair[(u8)i] + 1);
+        char bufOther[0x20];
         sprintf(bufOther, "pic_tbbcof%02d", pair[(u8)i] + 1);
         bool flagA = false;
         s32 idx = pair[(u8)i];
@@ -2207,14 +2180,11 @@ bool CMCCrystalBox::hasFullSkill() {
 bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
     CFileHandle* evt = event->mFileHandle;
     if (mFileHandle0 == evt) {
-        // --- main crystal-box layout arc ---
         mMemRegion1.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x40000,
             "CMCCrystalBox", 0);
         CLayoutRegionScope host(&mMemRegion1);
-        char buf[0x20];
-        CFileHandle* fh = mFileHandle0;
-        void* data = fh->getData();
+        void* data = mFileHandle0->getData();
         mtl::MemManager::setMemInitFlag(0);
         mArcAcc0 = CLibLayout::createArcResourceAccessor();
         mArcAcc0->Attach(data, "arc");
@@ -2244,6 +2214,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         }
         nw4r::ut::PackedFont* battleFont02 = CUICfManager::getBattleFont02();
         if (battleFont02 != 0) {
+            char buf[0x20];
             for (u8 i = 1; i <= 30; i++) {
                 sprintf(buf, "txt_num%02d", i);
                 setLayoutTextBoxFont(
@@ -2365,13 +2336,11 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         return true;
     }
     if (mFileHandle1 == evt) {
-        // --- crystal-info arc ---
         mMemRegion2.createRegion(
             mtl::MemManager::getHandleMEM2(), 0x100,
             "CMCCrystalBoxTex", 0);
         CLayoutRegionScope host2(&mMemRegion2);
-        CFileHandle* fh2 = mFileHandle1;
-        void* data2 = fh2->getData();
+        void* data2 = mFileHandle1->getData();
         mtl::MemManager::setMemInitFlag(0);
         mArcAcc1 = CLibLayout::createArcResourceAccessor();
         mArcAcc1->Attach(data2, "arc");
@@ -2381,9 +2350,7 @@ bool CMCCrystalBox::OnFileEvent(CEventFile* event) {
         return true;
     }
     if (mFileHandle2 == evt) {
-        // --- BDAT table file ---
-        CFileHandle* fh3 = mFileHandle2;
-        void* data3 = fh3->getData();
+        void* data3 = mFileHandle2->getData();
         if (CBdat::getInstance()->getFP("MNU_item_mes_a") == 0) {
             CBdat::setBdatEntry(2, data3);
         }

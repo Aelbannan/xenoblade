@@ -1,27 +1,7 @@
 #pragma once
 
-/*
- * CBaseCur.hpp
- * Base class for cursor/layout overlay widgets.
- *
- * Manages a nw4r layout with animation transforms and visibility state.
- * Derived classes (CCur07..CCur22, CSubCur) each load a specific layout.
- *
- * Layout (size 0x18):
- *   +0x00: vptr
- *   +0x04: arc resource accessor (passed at construction)
- *   +0x08: nw4r layout pointer (loaded by the leaf initLayout methods)
- *   +0x0C: animation transform 0
- *   +0x10: animation transform 1
- *   +0x14: mActive - active flag (0=idle, 1=running, 2=fading)
- *   +0x15: mVisible - visibility flag (0=hidden, 1=visible)
- *
- * Virtual methods (retail vtable slots, dispatched via this->method()):
- *   +0x08: initLayout() - pure in the base table, initLayout__6CCurXXFv in leaves
- *   +0x0C: cleanup()
- *   +0x10: setRootPaneTranslate()
- *   +0x14: checkDeactivate()
- */
+// A cursor of the menus: a small layout with an animation that loops and one that plays when it is confirmed. Every
+// class of it loads another layout.
 
 #include <types.h>
 #include <nw4r/lyt.h>
@@ -32,7 +12,7 @@ public:
     CBaseCur(nw4r::lyt::ArcResourceAccessor*);
     ~CBaseCur();
 
-    virtual void initLayout() = 0;                                  // +0x08 (0 in the base table)
+    virtual void initLayout() = 0;                                  // +0x08
     virtual void cleanup();                                         // +0x0C
     virtual void setRootPaneTranslate(const nw4r::math::VEC3* pos); // +0x10
     virtual void checkDeactivate();                                 // +0x14
@@ -50,7 +30,6 @@ public:
     nw4r::lyt::AnimTransform* mpAnimTrans1;       // +0x10
     u8 mActive;                                   // +0x14
     u8 mVisible;                                  // +0x15
-
 };
 
 class CCur07 : public CBaseCur {
@@ -120,9 +99,6 @@ public:
     virtual ~CCur18();
 };
 
-// Copying a stack-built CCur18 into an embedded member is the implicit
-// operator= (copies +0x04..+0x15, keeps the vptr).
-
 // Not in the retail image (see CCur.cpp).
 class CCur21 : public CBaseCur {
 public:
@@ -138,8 +114,7 @@ public:
     virtual void initLayout();
     void HighlightPane(u8 index);
     void PlacePaneByIndex(const nw4r::math::VEC3* trans, u8 index);
-    // Retail callers pass a second flag that the body never reads (it always
-    // shows the pane); kept for the call-site ABI.
+    // The second argument is not used: the pane is always shown.
     void ShowPane(u8 index, u8 visible);
 };
 

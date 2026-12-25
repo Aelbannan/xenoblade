@@ -42,14 +42,12 @@ public:
         return game;
     }
 
-    //0x0: vtable
-    //0x0-1ec: CProc
     CView* mView; //0x1EC
     ShutdownState mShutdownState; //0x1F0
     s16 mSceneReqId;
     s16 mSceneReqId2;
     s16 mSceneReqFlag;
-    u8 mPad1FA[2]; //0x1FA - alignment padding between s16 mSceneReqFlag and FixStr<32> mSceneReqCaption at 0x1FC
+    u8 mPad1FA[2]; //0x1FA
     ml::FixStr<32> mSceneReqCaption; // 0x1FC caption for CTaskGame::reqMission, empty for none
     u32 mTaskManUpdateCount; //0x220 - number of CTaskManager::Move() calls per frame (default 1)
     float mPrevBgmSpeed; //0x224 - BGM speed before pause, restored on resume
@@ -95,8 +93,6 @@ namespace {
             return gameRestart;
         }
 
-        //0x0: vtable
-        //0x0-1ec: CProc
         mtl::ALLOC_HANDLE mHandle; //0x1EC
     
     private:

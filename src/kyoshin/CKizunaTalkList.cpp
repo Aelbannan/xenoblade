@@ -25,8 +25,8 @@ CColorS10 sKizunaTalkRowColorSelectedB(0x48, 0x3a, 0x21, 0xff);
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include <types.h>
 #include "monolib/device/CDeviceFont.hpp"
-#include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10
-#include "kyoshin/CUICfManager.hpp"  // setGXColorS10
+#include "kyoshin/CTitleAHelp.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 // The entries start empty.
 TalkListEntryArray::TalkListEntryArray(nw4r::lyt::ArcResourceAccessor* parent) {
@@ -45,8 +45,8 @@ void TalkListEntryArray::Build() {
     BdatTouchStringCell("MNU_update", "info", 0x13); // result not used
 
     mCount = 0;
-    u16 collect[0x100];
     u16 ccount = 0;
+    u16 collect[0x100];
     memset(collect, 0, sizeof(collect));
 
     // Pass A: collect IDs of characters that have a talk flag set.
@@ -378,8 +378,7 @@ void CKizunaTalkList::scrollTalkListDown() {
 
 void CKizunaTalkList::pageTalkListUp() {
     // Scroll up by a page of seven entries.
-    u8 count = mEntryArray.mCount;
-    if (count >= 7) {
+    if (mEntryArray.mCount >= 7) {
         s16 pos = mUnknown8A - 7;
         mUnknown8A = pos;
         if (pos < 0) {
@@ -466,11 +465,11 @@ void CKizunaTalkList::bindScrollInAnims() {
 
 // Shows seven rows: title, map, the two faces, the affinity and the colour for the kind of the entry.
 void CKizunaTalkList::renderTalkRows() {
-    char buf[0x20];
     for (u32 i = 0; i < 7; i++) {
         TalkListEntry* entry = mEntryArray.GetEntry((u8)(i + mUnknown8A)); // row + scroll
         u8 dispIdx = (u8)(i + 1);                              // 1-based display index
 
+        char buf[0x20];
         // Row number ("00/01") style panes x3, each with an optional highlight.
         sprintf(buf, "pic_pcbs%02d_00", dispIdx);
         nw4r::lyt::Pane* pane = mpLayout20->GetRootPane()->FindPaneByName(buf, true);
@@ -621,25 +620,19 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         u32 handle = mtl::MemManager::getHandleMEM2();
 
-        // Create the region backing the base memory area, then scope a guard
-        // object so the region is torn down on exit.
         mMemRegion.createRegion((int)handle, 0x10000, "CKizunaTalkList", 0);
         CLayoutRegionScope regionScope(&mMemRegion);
 
-        CFileHandle* fh = mFileHandle;
-        void* fileData = fh->getData();
+        void* fileData = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
 
-        // Attach the layout archive to a fresh ArcResource accessor.
         mAccessor = CLibLayout::createArcResourceAccessor();
         mAccessor->Attach(fileData, "arc");
 
-        // Create the layout and its two animation transforms.
         buildLayout(&mpLayout20, mAccessor, "mf31_kiztalk00.brlyt");
         bindLayoutAnimTransform(mpLayout20, &mpAnim24, mAccessor, "mf31_kiztalk00_in.brlan");
         bindLayoutAnimTransform(mpLayout20, &mpAnim28, mAccessor, "mf31_kiztalk00_info_in.brlan");
 
-        // Bind the font pane onto the layout.
         nw4r::lyt::Pane* rootPane = mpLayout20->GetRootPane();
         nw4r::ut::Font* font = CDeviceFont::getFontInfo(1)->getFont();
         ApplyFontToTxtPanes(rootPane, font);
@@ -659,9 +652,7 @@ bool CKizunaTalkList::OnFileEvent(CEventFile* pEventFile) {
     }
 
     if (mBdatHandle == pEventFile->mFileHandle) {
-        // Shared-archive hit: release the previously buffered shared file data.
-        CFileHandle* fh2 = mBdatHandle;
-        void* data2 = fh2->getData();
+        void* data2 = mBdatHandle->getData();
         CBdat::setBdatEntry(2, data2);
         sKizunaTalkBdatData = CBdat::getInstance()->getFP("JNL_kizunalist");
         rebuildTalkList();

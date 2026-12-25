@@ -95,7 +95,6 @@ void CMenuShopBuy::Move() {
 }
 
 void CMenuShopBuy::cbRenderBefore(CScn*) {
-    // Same single-OR guard shape as Move / CSystemWindow::cbRenderBefore.
     if (CTaskGame::getInstance()->isFlag01Set() ||
         (gmPauseFlags & 0x200000))
         return;
@@ -118,7 +117,6 @@ CMenuShopBuy* CMenuShopBuy::create(CProcess* parent, CScn* scene, u32 arg) {
     return sInstance;
 }
 
-// (CMenuShopBuy::sInstance != 0)
 bool CMenuShopBuy::isCreated() { return sInstance != nullptr; }
 
 void CMenuShopBuy::beginOpen() {
@@ -134,8 +132,6 @@ void CMenuShopBuy::beginOpen() {
     }
 }
 
-// Phase 1 -> 2 (advance): once the title bar is idle and the item box line
-// is ready, move to the next phase.
 void CMenuShopBuy::advancePhase() {
     if (mTitleAHelp.isIdle() != 0) {
         if (mItemBoxLine.IsIdle() != 0) {
@@ -144,9 +140,7 @@ void CMenuShopBuy::advancePhase() {
     }
 }
 
-// Phase 2 (interaction): poll the pad and drive the item-box line. The two
-// branches differ only in the flag layout (input-enabled vs pointer-input
-// controller); each handler ends by jumping to the shared focus-refresh.
+// Input of the menu. The bit positions differ between Classic Controller and Wiimote/Nunchuk.
 void CMenuShopBuy::handleInput() {
     if (CMenuTutorial::isCreated() != 0) return;
 

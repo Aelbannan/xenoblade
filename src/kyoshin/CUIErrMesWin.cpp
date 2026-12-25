@@ -30,14 +30,13 @@ void CErrMesEntry::refreshSub() {
 
 // A new owner gets camera 0x29, or 0x24 if it is no playable character.
 void CErrMesEntry::regEntryS1(cf::CfObjectActor* owner) {
-    CErrMesEntry* entry = this;
     int flag;
-    if (entry->mState == 1 && entry->mOwnerId == owner->mObjectId) {
+    if (mState == 1 && mOwnerId == owner->mObjectId) {
         flag = 0;
     } else {
-        entry->mOwnerId = owner->mObjectId;
-        entry->mState = 1;
-        entry->mIsPc = (u8)((owner->mKindFlags >> 1) & 1);
+        mOwnerId = owner->mObjectId;
+        mState = 1;
+        mIsPc = (u8)((owner->mKindFlags >> 1) & 1);
         flag = 1;
     }
     if (flag != 0) {
@@ -51,14 +50,13 @@ void CErrMesEntry::regEntryS1(cf::CfObjectActor* owner) {
 
 // A new playable owner gets camera 0x27, or 0x11 when its target is smaller than size 4.
 void CErrMesEntry::regEntryS2(cf::CfObjectActor* owner) {
-    CErrMesEntry* entry = this;
     int flag;
-    if (entry->mState == 2 && entry->mOwnerId == owner->mObjectId) {
+    if (mState == 2 && mOwnerId == owner->mObjectId) {
         flag = 0;
     } else {
-        entry->mOwnerId = owner->mObjectId;
-        entry->mState = 2;
-        entry->mIsPc = (u8)((owner->mKindFlags >> 1) & 1);
+        mOwnerId = owner->mObjectId;
+        mState = 2;
+        mIsPc = (u8)((owner->mKindFlags >> 1) & 1);
         flag = 1;
     }
     if (flag != 0) {
@@ -81,14 +79,13 @@ void CErrMesEntry::regEntryS2(cf::CfObjectActor* owner) {
 
 // A new playable owner gets camera 0x28, or 0x12 when its target is smaller than size 4; any other owner camera 0x25.
 void CErrMesEntry::regEntryS3(cf::CfObjectActor* owner) {
-    CErrMesEntry* entry = this;
     int flag;
-    if (entry->mState == 3 && entry->mOwnerId == owner->mObjectId) {
+    if (mState == 3 && mOwnerId == owner->mObjectId) {
         flag = 0;
     } else {
-        entry->mOwnerId = owner->mObjectId;
-        entry->mState = 3;
-        entry->mIsPc = (u8)((owner->mKindFlags >> 1) & 1);
+        mOwnerId = owner->mObjectId;
+        mState = 3;
+        mIsPc = (u8)((owner->mKindFlags >> 1) & 1);
         flag = 1;
     }
     if (flag != 0) {
@@ -112,12 +109,11 @@ void CErrMesEntry::regEntryS3(cf::CfObjectActor* owner) {
 }
 
 void CErrMesEntry::resetRecord() {
-    CErrMesEntry* entry = this;
     cf::CfGameManager::createFollowCamera(0, 0, 0);
-    entry->mOwnerId = 0;
-    entry->mState = 0;
-    entry->mIsPc = 0;
-    entry->sub.clearSubIfActive();
+    mOwnerId = 0;
+    mState = 0;
+    mIsPc = 0;
+    sub.clearSubIfActive();
 }
 
 CUIErrMesWin::CUIErrMesWin(CScn* scene, u16 msgId, u8 kind)
@@ -175,41 +171,36 @@ CUIErrMesWin* CUIErrMesWin::create(CProcess* parent, CScn* scene, u16 msgId, u8 
 void CUIErrMesWin::stepInit() { mState = ERR_MES_STATE_LOADING; }
 
 void CUIErrMesWin::stepLoading() {
-    CUIErrMesWin* win = this;
-    if (win->mSysWin.isReady()) {
-        win->mState = ERR_MES_STATE_OPEN;
+    if (mSysWin.isReady()) {
+        mState = ERR_MES_STATE_OPEN;
     }
 }
 
 void CUIErrMesWin::stepOpen() {
-    CUIErrMesWin* win = this;
-    char* msg = BdatTouchStringCell("MNU_sysmes", "name", win->mMsgId);
-    win->mSysWin.setKindContent(msg, 0);
-    win->mSysWin.applyKind(win->mKind);
-    win->mSysWin.openPhase1();
-    win->mState = ERR_MES_STATE_OPENING;
+    char* msg = BdatTouchStringCell("MNU_sysmes", "name", mMsgId);
+    mSysWin.setKindContent(msg, 0);
+    mSysWin.applyKind(mKind);
+    mSysWin.openPhase1();
+    mState = ERR_MES_STATE_OPENING;
 }
 
 void CUIErrMesWin::stepOpening() {
-    CUIErrMesWin* win = this;
-    if (win->mSysWin.isIdle()) {
-        win->mState = ERR_MES_STATE_INPUT;
+    if (mSysWin.isIdle()) {
+        mState = ERR_MES_STATE_INPUT;
     }
 }
 
 void CUIErrMesWin::stepInput() {
-    CUIErrMesWin* win = this;
     CPad* pad = cf::CfGameManager::getCurrentPad();
     if (pad->mPressedButtonFlags & (cf::CfGameManager::isClassicController(-1) ? 0x200000 : 0x10)) {
-        win->mSysWin.advancePhase3();
-        win->mState = ERR_MES_STATE_CLOSING;
+        mSysWin.advancePhase3();
+        mState = ERR_MES_STATE_CLOSING;
     }
 }
 
 void CUIErrMesWin::stepClosing() {
-    CUIErrMesWin* win = this;
-    if (win->mSysWin.isIdle()) {
-        win->mState = ERR_MES_STATE_REMOVE;
+    if (mSysWin.isIdle()) {
+        mState = ERR_MES_STATE_REMOVE;
     }
 }
 

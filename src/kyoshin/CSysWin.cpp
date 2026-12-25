@@ -42,9 +42,6 @@ CSysWin::CSysWin(u8 kind)
 
 CSysWin::~CSysWin() {}
 
-
-// Load the System.arc file (IWorkEvent callback = this)
-// into the window's file-handle slot, mark the handle, and clear the ready flag.
 void CSysWin::loadSystemArc() {
     u32 allocHandle = mtl::MemManager::getHandleMEM2();
     mFileHandle = CDeviceFile::readFile(allocHandle, "menu/jp/SysWin.arc", this, 0, 0);
@@ -70,8 +67,6 @@ void CSysWin::dispatchPhase() {
     }
 }
 
-// Draw the system-window layout when it is open and
-// animated (mOpened/mPhase guards), passing through the caller's DrawInfo.
 void CSysWin::drawLayout(nw4r::lyt::DrawInfo* drawInfo) {
     if (mOpened == 0) return;
     if (mPhase == 0) return;
@@ -81,11 +76,10 @@ void CSysWin::drawLayout(nw4r::lyt::DrawInfo* drawInfo) {
 // Frees the layout and its resources.
 void CSysWin::termLayout() {
     closeFileHandle(&mFileHandle);
-    nw4r::lyt::Layout* layout = mLayout;
     mOpened = 0;
     mAnimTrans = 0;
-    if (layout != 0) {
-        delete layout;
+    if (mLayout != 0) {
+        delete mLayout;
         mLayout = 0;
     }
     releaseArcResourceAccessor(mArcAccessor);
@@ -143,11 +137,7 @@ void CSysWin::switchKindPane(int kind) {
     }
 }
 
-// Set the system-window content for one of the four
-// window kinds. Finds the shared label pane once, then per kind: writes the
-// label texts (cases 0/2/3 use the incoming strings), binds the tag processor
-// into the label pane(s), sizes the icon pane from the label pane's height
-// (threshold ladder), and repositions the icon pane.
+// Sets the texts for the kind of the window. The close button moves with the height of the window.
 void CSysWin::setKindContent(char* textA, char* textB) {
     nw4r::lyt::Pane* pane0 =
         mLayout->GetRootPane()->FindPaneByName("win_main", true);
@@ -315,8 +305,6 @@ nw4r::math::VEC3 CSysWin::getPaneScreenPos(CSysWin* window, u8 idx) {
     return ScalePaneWorldPos(pane1, pane2, window->mLayout->GetRootPane());
 }
 
-// Advance the window animation; mark it active (phase 2)
-// when the anim transform consumed the step.
 void CSysWin::phase1To2Advance() {
     if (advanceAnimTransform(mAnimTrans, 1.0f) != 0) {
         mPhase = 2;
@@ -324,8 +312,7 @@ void CSysWin::phase1To2Advance() {
     }
 }
 
-// Advance the window when the game-manager's active
-// kind differs from the window's current kind (window kind must be < 5).
+// The button help follows the controller.
 void CSysWin::syncKindAdvance() {
     if (mAppliedKind >= 5) return;
     if (mClassicController == (u32)cf::CfGameManager::isClassicController(-1)) return;
@@ -342,10 +329,6 @@ void CSysWin::rewindToPhase0() {
     }
 }
 
-// Layout/kind setup after a file load (called by
-// OnFileEvent once the System window layout is built): find the two label
-// panes, write all six label texts, bind the tag processor into each label
-// pane, then re-apply the current kind's pane visibility via switchKindPane.
 void CSysWin::setupAfterLoad() {
     if (mLayout == 0) return;
     mReady = 1;
@@ -390,11 +373,6 @@ void CSysWin::setupAfterLoad() {
     switchKindPane(mKind);
 }
 
-// Build the System window layout from the loaded arc
-// file (the mFileHandle match gate). Mirrors the CSelShopWin load path: mem
-// region, tag processor, resource accessor, layout + anim transform, font
-// binding, then hand off to setupAfterLoad and release the handle/region. The
-// CLayoutRegionScope stack guard destructs at scope end (after validateHeap).
 bool CSysWin::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         u32 handle = mtl::MemManager::getHandleMEM2();
@@ -420,9 +398,8 @@ bool CSysWin::OnFileEvent(CEventFile* pEventFile) {
     return false;
 }
 
-// Dead-stripped in retail: no code of it is left. The class name, the archive and the two
-// layout files stand in this unit's string pool right after CSysWin's, in the order these two
-// overrides use them; the bodies are guessed after CSysWin's.
+// Nothing of CSysWin2 is in the retail image but its name, archive and two layout files in the strings after those
+// of CSysWin; the bodies are guessed after CSysWin's.
 CSysWin2::CSysWin2(u8 kind) : CSysWin(kind) {}
 
 CSysWin2::~CSysWin2() {}

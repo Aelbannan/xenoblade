@@ -30,15 +30,11 @@
 
 #include "kyoshin/cf/CfAward.hpp"
 
-// Save/load state words (this TU's .sdata / .sbss).
 s32 gSaveSlotCount = 3;
 u32 gSelectedSaveSlot = -1;
 u32 gSaveLoadOperation = -1;
 CSLData* gCSLDataInstance;
 CSaveLoad* gCSaveLoadInstance;
-
-
-// Global CfAward instance is defined below so MWCC emits __sinit_\CSaveLoad_cpp.
 
 CSLData::CSLData() {
     mBuf[0] = nullptr;
@@ -54,7 +50,6 @@ CSLData::CSLData() {
 
 CSLData::~CSLData() {}
 
-// Allocate the three 0xA000-byte slot header buffers from MEM2
 void CSLData::allocBufs() {
     gCSLDataInstance = this;
     mBuf[0] = static_cast<CSLBuffer*>(mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0xA000, 0x40));
@@ -237,8 +232,6 @@ void CSLSub::bindPane() {
     mLayout->Animate(0);
 }
 
-// Sub-objects are built in the init list; the scroll bar and both windows
-// are then rebuilt from temporaries with their own construction arguments.
 CSaveLoad::CSaveLoad(u8 load, u8 arg)
     : mFileHandle(nullptr), mArcAccessor(nullptr), mLayout(nullptr), mAnimTransA(nullptr),
       mAnimTransB(nullptr), mCur(nullptr), mCur40(nullptr), mScrollBar(0), mSysWin98(0),
@@ -279,8 +272,6 @@ void CSaveLoad::loadSaveData() {
     gSaveLoadOperation = -1;
 }
 
-// Per-frame update: dispatch on mState state, then refresh layout,
-// cursor, scrollbar, both syswins and the sub-cursor.
 void CSaveLoad::update() {
     if (mIsOpen == 0) return;
 
@@ -404,8 +395,7 @@ int CSaveLoad::isReady() {
 
 int CSaveLoad::getIdle() { return mIdle; }
 
-// Check save window state: returns 1 if window is active/accessible,
-// or mSub.mShown if both windows are idle
+// 0 while the player can choose a slot.
 int CSaveLoad::isBusy() {
     if (mState != SAVE_LOAD_STATE_3) return 1;
     if (mSysWin98.isOpened() != 0) return 1;
@@ -445,8 +435,7 @@ void CSaveLoad::close() {
     playUISound(6);
 }
 
-// Handle cursor up/left movement in save/load screen.
-// Decrements cursor position with wrap-around logic for both rows and columns.
+// One row up; before the first slot comes the last one.
 void CSaveLoad::curUp() {
     if (mState != SAVE_LOAD_STATE_3) return;
     if (mSysWinD4.isOpened() != 0) return;
@@ -471,19 +460,15 @@ void CSaveLoad::curUp() {
     u8 f124 = mCursorRow - 1;
     mCursorRow = f124;
     if ((s8)f124 < 0) {
-        // Underflow: move to previous row
-        // Signed predecrement of the field: MWCC loads with lha, decrements in
-        // place, stores, and sign-extends into a scratch reg for the test
-        // (subi/extsh./sth on one register), matching retail.
+        // Above the first row the list scrolls.
         mCursorRow = 0;
         if (--mScrollTop < 0) {
             // Underflow again: wrap to last row
-            s32 maxRows = gSaveSlotCount;
-            if (maxRows >= 3) {
+            if (gSaveSlotCount >= 3) {
                 mCursorRow = 2;
                 mScrollTop = (u16)(gSaveSlotCount - 3);
             } else {
-                u8 prev = (u8)(maxRows - 1);
+                u8 prev = (u8)(gSaveSlotCount - 1);
                 mCursorRow = prev;
                 mScrollTop = 0;
                 if ((s8)prev < 0) {
@@ -498,8 +483,7 @@ void CSaveLoad::curUp() {
     playUISound(1);
 }
 
-// Handle cursor down/right movement in save/load screen.
-// Increments cursor position with wrap-around logic.
+// One row down; after the last slot comes the first one.
 void CSaveLoad::curDown() {
     if (mState != SAVE_LOAD_STATE_3) return;
     if (mSysWinD4.isOpened() != 0) return;
@@ -521,13 +505,11 @@ void CSaveLoad::curDown() {
     
     // Main scrollbar path
     if (gSaveSlotCount >= 3) {
-        u8 f124;
-        f124 = mCursorRow + 1;
+        u8 f124 = mCursorRow + 1;
         mCursorRow = f124;
         if ((s8)f124 >= 3) {
-            s16 row;
             mCursorRow = 2;
-            row = mScrollTop + 1;
+            s16 row = mScrollTop + 1;
             mScrollTop = (u16)row;
             if (row > (gSaveSlotCount - 3)) {
                 mCursorRow = 0;
@@ -535,8 +517,7 @@ void CSaveLoad::curDown() {
             }
         }
     } else {
-        u8 f124;
-        f124 = mCursorRow + 1;
+        u8 f124 = mCursorRow + 1;
         mCursorRow = f124;
         if ((s8)f124 >= gSaveSlotCount) {
             mCursorRow = 0;
@@ -549,8 +530,7 @@ void CSaveLoad::curDown() {
     playUISound(1);
 }
 
-// Handle cursor movement: if global count >= 3, move cursor back by 3 positions
-// with underflow handling. Otherwise reset cursor to 0.
+// Three slots back.
 void CSaveLoad::pageUp() {
     if (mState != SAVE_LOAD_STATE_3) return;
     if (mSysWin98.isOpened() != 0) return;
@@ -558,8 +538,7 @@ void CSaveLoad::pageUp() {
     if (mSub.mShown != 0) return;
 
     if (gSaveSlotCount >= 3) {
-        s16 sval = mScrollTop;
-        s16 newVal = sval - 3;
+        s16 newVal = mScrollTop - 3;
         mScrollTop = (u16)newVal;
         if (newVal < 0) {
             int adj = (int)newVal + 2;
@@ -579,7 +558,7 @@ void CSaveLoad::pageUp() {
     playUISound(1);
 }
 
-// Page-down / advance the save-slot cursor by one entry (wraps every 3 rows).
+// One slot on.
 void CSaveLoad::pageDown() {
     if (mState != SAVE_LOAD_STATE_3) return;
     if (mSysWin98.isOpened() != 0) return;
@@ -615,13 +594,8 @@ void CSaveLoad::pageDown() {
     playUISound(1);
 }
 
-// Handle window state transitions for save/load screen.
-// Checks syswin at 0x98 and 0xD4, sets up cursor strings and state.
+// Confirm button: answers the open window, or asks whether to load or save.
 void CSaveLoad::confirm() {
-    char* s1;
-    char* s2;
-    char* s3;
-
     if (mSysWin98.isOpened() != 0) {
         if (mSysWin98.isIdle() != 0) {
             if ((s8)mConfirmCursor == 0) {
@@ -651,6 +625,9 @@ void CSaveLoad::confirm() {
 
     if (mState != SAVE_LOAD_STATE_3) return;
 
+    char* s1;
+    char* s2;
+    char* s3;
     if (mData.getSlot(mCursorRow) != 0) {
         if (mLoadMode != 0) {
             s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x43);
@@ -677,8 +654,7 @@ void CSaveLoad::confirm() {
     playUISound(3);
 }
 
-// Handle window close event: if the first syswin is active and ready,
-// close it, reset the sub-object state, and update status fields
+// Back button: closes the question.
 void CSaveLoad::cancel() {
     if (mSysWin98.isOpened() == 0) return;
     if (mSysWin98.isIdle() == 0) return;
@@ -693,7 +669,7 @@ void CSaveLoad::cancel() {
 
 int CSaveLoad::getDone() { return mDone; }
 
-// Open the delete-confirm window for the selected slot.
+// Asks before the selected slot is deleted.
 void CSaveLoad::openDel() {
     if (mState != SAVE_LOAD_STATE_3) return;
     if (mSysWin98.isOpened() != 0) return;
@@ -714,11 +690,7 @@ void CSaveLoad::openDel() {
     playUISound(3);
 }
 
-// Check save/load state and return a status code:
-// 0 = not ready (state mismatch, window active, or sub-window active)
-// 0x69 = ready (no cursor) - mLoadMode == 0, CSLData::getSlot returns 0
-// 0x6A = ready (has cursor) - mLoadMode == 0, CSLData::getSlot returns > 0
-// 0x6B = ready (has cursor, mLoadMode != 0) - CSLData::getSlot returns > 0
+// Number of the button help.
 u8 CSaveLoad::getHelpKind() {
     if (mState != SAVE_LOAD_STATE_3) return 0;
     if (mSysWin98.isOpened() != 0) return 0;
@@ -727,10 +699,8 @@ u8 CSaveLoad::getHelpKind() {
 
     u8 kind;
     if (mLoadMode != 0) {
-        // Cursor active: 0x6B if a slot exists, 0 otherwise
         kind = mData.getSlot(mCursorRow) != nullptr ? 0x6B : 0;
     } else if (mData.getSlot(mCursorRow) != nullptr) {
-        // Cursor inactive: 0x6A if a slot exists, 0x69 otherwise
         kind = 0x6A;
     } else {
         kind = 0x69;
@@ -776,8 +746,7 @@ void CSaveLoad::tickConf() {
     }
 }
 
-// Handle save/load operation execution (state 7).
-// Checks window state, cursor status, and dispatches to delete/load/save logic.
+// The question is answered: starts to delete, load or save, or goes back to the slots.
 void CSaveLoad::execOp() {
     if (mSysWin98.isIdle() == 0) return;
 
@@ -811,8 +780,6 @@ void CSaveLoad::execOp() {
 
         gSaveLoadOperation = 2;
 
-        // Retail runs the slot update only when the presentation bit is CLEAR
-        // (rlwinm./bne skips over it otherwise).
         if ((gmPauseFlags & 0x01000000u) == 0) {
             CSLSaveSlot* result = mData.getSlot(mCursorRow);
             cf::CfGameManager::preloadMap(result->mStartPlace, result->mGender, 1);
@@ -850,9 +817,7 @@ void CSaveLoad::finish() {
         CMenuGetItem::requestRemove();
         CMenuQstCnt::invalidate();
 
-        // Load global after function calls to prevent reordering
-        u32 flags = gmPauseFlags;
-        if ((flags & 0x01000000u) != 0) {
+        if ((gmPauseFlags & 0x01000000u) != 0) {
             CTaskGame::getInstance();
             CTaskGame::offerLoadCap();
         } else {
@@ -869,18 +834,13 @@ void CSaveLoad::tickWait() {
     }
 }
 
-// Handle save/load window state machine.
-// Checks mSub.mIdle, mErrorPending, mDeleteMode, mLoadMode, mCantCancel
-// and sets up the appropriate syswin with strings.
+// The "now saving" window has gone: shows an error with the offer to delete the slot, or the end of the operation.
 void CSaveLoad::tickWindow() {
-    char* s1;
-    char* s2;
-    char* s3;
-
     if (mSub.mIdle == 0) return;
 
     mState = SAVE_LOAD_STATE_8;
 
+    char* s1;
     if (mErrorPending != 0) {
         switch (mMsgKind) {
         case 1:
@@ -899,8 +859,8 @@ void CSaveLoad::tickWindow() {
         case 4:
             // Confirm window with two choices.
             s1 = BdatTouchStringCell("MNU_sysmes", "name", 0x56);
-            s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x59);
-            s3 = BdatTouchStringCell("MNU_sysmes", "name",
+            char* s2 = BdatTouchStringCell("MNU_sysmes", "name", 0x59);
+            char* s3 = BdatTouchStringCell("MNU_sysmes", "name",
                                      mLoadMode != 0 ? SYSMES_ROW_58 : SYSMES_ROW_57);
             mSysWin98.setKindContent(s1, 0);
             mSysWin98.setTwoTextValues(s2, s3);
@@ -983,7 +943,6 @@ void CSaveLoad::refresh() {
     } else {
         char numBuf[0x18];
 
-        // Format the slot number text and set it on the root panes
         sprintf(numBuf, "pic_shbs%02d", (s8)mCursorRow + 1);
         nw4r::lyt::Pane* paneA = mLayout->GetRootPane()->FindPaneByName(numBuf, 1);
         nw4r::lyt::Pane* paneB = mLayout->GetRootPane()->FindPaneByName(
@@ -993,38 +952,27 @@ void CSaveLoad::refresh() {
     }
 }
 
-// Render the save/load screen for all 3 slots.
-// Gets localized strings, sets up text elements, buttons, and scrollbar
-// for each save slot based on slot data (or empty if no data).
+// Shows the three slots.
 void CSaveLoad::renderSlots() {
     char* str4a = BdatTouchStringCell("MNU_sysmes", "name", 0x4a);
     char* str4b = BdatTouchStringCell("MNU_sysmes", "name", 0x4b);
     char* str4c = BdatTouchStringCell("MNU_sysmes", "name", 0x4c);
     char* str4d = BdatTouchStringCell("MNU_sysmes", "name", 0x4d);
 
-    // Retail calls getLanguage separately for each flag.
     bool isJapanese = CDeviceSC::getLanguage() == 0;
     bool isGerman = CDeviceSC::getLanguage() == 2;
 
-    char slotNameBuf[0x20];
-    char textBuf[0x20];
-    char emptyBtnBuf[0x20];
-    char dataBtnBuf[0x20];
-
-    // Loop through 3 save slots
     for (u8 slot = 0; slot < 3; slot++) {
         u8 slotNum = slot + 1;
 
-        // Format slot name string
+        char slotNameBuf[0x20];
         sprintf(slotNameBuf, "txt_lv%02d", slotNum);
 
-        // Set up default background text for the slot
         LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, str4c, 0u);
 
-        // Check if the slot has save data
         CSLSaveSlot* slotData = mData.getSlot(slot);
+        char textBuf[0x20];
         if (slotData == NULL) {
-            // Empty slot
             sprintf(textBuf, "%s%s", str4d, str4d);
             sprintf(slotNameBuf, "txt_lvpara%02d", slotNum);
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
@@ -1053,13 +1001,12 @@ void CSaveLoad::renderSlots() {
             sprintf(slotNameBuf, "txt_date%02d", slotNum);
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
 
-            // Format empty slot detail text
             sprintf(textBuf, "%s%s%s%s%s", str4d, str4d, str4a, str4d, str4d);
             sprintf(slotNameBuf, "txt_date%02d_01", slotNum);
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
 
-            // Hide all 7 per-slot buttons
             for (u8 btn = 0; btn < 7; btn++) {
+                char emptyBtnBuf[0x20];
                 sprintf(emptyBtnBuf, "pic_facebs%02d_%02d", slotNum, btn + 1);
                 nw4r::lyt::Pane* pane =
                     mLayout->GetRootPane()->FindPaneByName(emptyBtnBuf, 1);
@@ -1068,7 +1015,6 @@ void CSaveLoad::renderSlots() {
                 }
             }
 
-            // Set up empty slot indicator
             sprintf(slotNameBuf, "txt_map%02d", slotNum);
             LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, "", 0u);
 
@@ -1080,14 +1026,11 @@ void CSaveLoad::renderSlots() {
                 PaneSetTexPaletteByName(mLayout, slotNameBuf, awardData);
             }
 
-            // Hide the main slot button
             sprintf(slotNameBuf, "nul_comp%02d", slotNum);
             nw4r::lyt::Pane* pane =
                 mLayout->GetRootPane()->FindPaneByName(slotNameBuf, 1);
             pane->SetVisible(false);
         } else {
-            // Slot has save data
-            // Format slot data strings
             sprintf(textBuf, "%02d", slotData->mLevel);
             sprintf(slotNameBuf, "txt_lvpara%02d", slotNum);
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
@@ -1108,7 +1051,7 @@ void CSaveLoad::renderSlots() {
             sprintf(slotNameBuf, "txt_tm%02d_00", slotNum);
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
 
-            // Format slot details based on language and save data
+            // The date is written as the language does.
             if (isJapanese != 0) {
                 sprintf(textBuf, "%04d%s%02d%s%02d",
                         slotData->mPriority04, str4b,
@@ -1136,6 +1079,7 @@ void CSaveLoad::renderSlots() {
 
             // Set up the 7 award buttons
             for (u8 btn = 0; btn < 7; btn++) {
+                char dataBtnBuf[0x20];
                 sprintf(dataBtnBuf, "pic_facebs%02d_%02d", slotNum, btn + 1);
                 nw4r::lyt::Pane* pane =
                     mLayout->GetRootPane()->FindPaneByName(dataBtnBuf, 1);
@@ -1166,7 +1110,6 @@ void CSaveLoad::renderSlots() {
             // Resolve the character-class indicator string
             u8 charResult = cf::CfBdat::lookupRes(slotData->mStartPlace, slotData->mGender);
             char* slotIndicator;
-            // NOTE: retail reloads the +0x66 class byte for each test (no cached local).
             if (slotData->mClassFlag != 0) {
                 slotIndicator = BdatTouchStringCell("MNU_sysmes", "name", 0x53);
             } else {
@@ -1180,7 +1123,6 @@ void CSaveLoad::renderSlots() {
             sprintf(slotNameBuf, "txt_map%02d", slotNum);
             LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, slotIndicator, 0u);
 
-            // Copy slot data to the heap buffer and flush it for GX
             memcpy(mSlotTex[slot], slotData->mThumbnail, 0x9C00);
             DCStoreRange(mSlotTex[slot], 0x9C00);
 
@@ -1207,10 +1149,7 @@ void CSaveLoad::renderSlots() {
     }
 }
 
-// Find the best save slot by comparing fields in priority order.
-// If global value >= 0, use it directly. Otherwise iterate slots 0-2
-// and find the one with the highest field values (lexicographic comparison).
-// Slot records are the CSLSaveSlot entries returned by CSLData::getSlot.
+// Puts the cursor on the slot that was chosen before, or on the one with the highest values.
 void CSaveLoad::bestSlot() {
     s32 globalVal = (s32)gSelectedSaveSlot;
     if (globalVal >= 0) {
@@ -1219,12 +1158,10 @@ void CSaveLoad::bestSlot() {
     }
 
     s32 best = -1;
-    u32 i;
-    for (i = 0; i < 3; i++) {
+    for (u32 i = 0; i < 3; i++) {
         CSLSaveSlot* slot = mData.getSlot((u8)i);
         if (slot == nullptr) continue;
 
-        // Compare fields in priority order: +4, +6, +9, +8, +2, +3
         if (best >= 0) {
             CSLSaveSlot* bestSlot = mData.getSlot((u8)best);
             if (bestSlot->mPriority04 < slot->mPriority04) {
@@ -1243,8 +1180,7 @@ void CSaveLoad::bestSlot() {
                                 best = i & 0xFF;
                                 continue;
                             }
-                            // Retail reuses the cr0 result here (bge) rather than
-                            // testing equality, leaving the +3 check unreachable.
+                            // The original tests >= here, so mPriority03 is never compared.
                             if (bestSlot->mPriority02 >= slot->mPriority02) continue;
                             if (bestSlot->mPriority03 < slot->mPriority03) {
                                 best = i & 0xFF;
@@ -1263,11 +1199,7 @@ void CSaveLoad::bestSlot() {
     }
 }
 
-// Load global CSaveLoad* from gCSaveLoadInstance. Takes 4 parameters (r3-r6)
-// but only uses r5 (flag: non-zero = handle mDeleteMode/mLoadMode branches + play sound)
-// and r6 (byte value stored into mMsgKind when r5 == 0).
-// No local variable for the global pointer - access gCSaveLoadInstance directly
-// to force MWCC to reload after each function call, matching retail's repeated @sda21 loads.
+// The answer of the save file queue.
 void CSaveLoad::onFile(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
     if (gCSaveLoadInstance == nullptr) return;
 
@@ -1277,8 +1209,6 @@ void CSaveLoad::onFile(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
             gCSaveLoadInstance->mData.bindSlots();
         } else if (gCSaveLoadInstance->mLoadMode != 0) {
             gCSaveLoadInstance->mState = SAVE_LOAD_STATE_11;
-            // Local pointer so MWCC reuses it for both stores (retail keeps
-            // the reloaded pointer in one register for mSub.mState/mSub.mIdle).
             CSaveLoad* q = gCSaveLoadInstance;
             q->mSub.mState = 3;
             q->mSub.mIdle = 0;
@@ -1289,8 +1219,6 @@ void CSaveLoad::onFile(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
         stopSoundSlots(0x80);
     } else {
         gCSaveLoadInstance->mState = SAVE_LOAD_STATE_11;
-        // Local pointer so MWCC reuses it for the mSub.mState/mSub.mIdle pair
-        // (retail keeps one register for both stores).
         CSaveLoad* q = gCSaveLoadInstance;
         q->mSub.mState = 3;
         q->mSub.mIdle = 0;
@@ -1299,8 +1227,6 @@ void CSaveLoad::onFile(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
     }
 }
 
-// Builds the layout from the loaded archive, then rebuilds the cursor,
-// sub-window and slot-data members from temporaries bound to the accessor.
 bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();

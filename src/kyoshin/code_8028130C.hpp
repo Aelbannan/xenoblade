@@ -2,14 +2,9 @@
 
 #include <types.h>
 
-
-// Scenario-log helpers defined in kyoshin/code_8028130C.cpp (C++ linkage;
-// retail emits their mangled names). The argument record types are declared
-// with their owning header, CSysWinScenarioLog.hpp; only pointers cross this
-// boundary here.
+// Counters for the awards of battles, chains and hits.
 namespace cf { class CfObjectActor; class CActorParam; class CActorParamStatusTable; struct CActorMove; }
 
-// Counter helpers: raise a scenario counter, queue a scenario event.
 u32 addAwardProgress(u32 id, u32 amount);
 void raiseAward(u32 id);
 

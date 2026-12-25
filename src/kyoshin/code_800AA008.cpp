@@ -198,9 +198,6 @@ int formatToken(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag)
     return result;
 }
 
-// Forward the arg into the FixStr formatter, then return the buffer address
-// (retail re-materializes r3 = &sTokFormatResBuf after the call; dispatch-table
-// slot, so the result is consumed by a caller).
 ml::FixStr<64>* formatResToken(u32 packed) {
     formatToken(sTokFormatResBuf, packed, 0, 1);
     return &sTokFormatResBuf;
@@ -250,64 +247,75 @@ u32 parseTokenFile(const char* path) {
                 break;
             case 1:
                 if (remaining >= 6) {
-                    int v1, v2;
+                    int v1;
                     ParseDigitStr(digits, 3, &v1);
+                    int v2;
                     ParseDigitStr(digits + 3, 3, &v2);
                     result = (id << 27) | (v1 << 20) | (v2 << 10);
                 }
                 break;
             case 5:
                 if (remaining >= 6) {
-                    int v1, v2;
+                    int v1;
                     ParseDigitStr(digits, 3, &v1);
+                    int v2;
                     ParseDigitStr(digits + 3, 3, &v2);
                     result = (id << 27) | (v1 << 10) | v2;
                 }
                 break;
             case 6:
                 if (remaining >= 8) {
-                    int v1, v2, v3;
+                    int v1;
                     ParseDigitStr(digits, 2, &v1);
+                    int v2;
                     ParseDigitStr(digits + 2, 3, &v2);
+                    int v3;
                     ParseDigitStr(digits + 5, 3, &v3);
                     result = (id << 27) | (v1 << 20) | (v2 << 10) | v3;
                 }
                 break;
             case 2:
                 if (remaining >= 6) {
-                    int v1, v2, v3;
+                    int v1;
                     ParseDigitStr(digits, 2, &v1);
+                    int v2;
                     ParseDigitStr(digits + 2, 2, &v2);
+                    int v3;
                     ParseDigitStr(digits + 4, 2, &v3);
                     result = (id << 27) | (v1 << 20) | (v2 << 10) | v3;
                 }
                 break;
             case 3:
                 if (remaining >= 5) {
-                    int v1, v2;
+                    int v1;
                     ParseDigitStr(digits, 2, &v1);
+                    int v2;
                     ParseDigitStr(digits + 2, 3, &v2);
                     result = (id << 27) | (v1 << 20) | (v2 << 10);
                 }
                 break;
             case 4:
                 if (remaining >= 4) {
-                    int v1, v2;
+                    int v1;
                     ParseDigitStr(digits, 2, &v1);
+                    int v2;
                     ParseDigitStr(digits + 2, 2, &v2);
                     result = (id << 27) | (v1 << 20) | (v2 << 10);
                 }
                 break;
             case 7:
                 if (remaining >= 6) {
-                    int v1, v2, v3;
+                    int v1;
                     ParseDigitStr(digits, 2, &v1);
+                    int v2;
                     ParseDigitStr(digits + 2, 2, &v2);
+                    int v3;
                     ParseDigitStr(digits + 4, 2, &v3);
                     result = (id << 27) | (v1 << 20) | (v2 << 10) | v3;
                 } else if (remaining >= 4) {
-                    int v1, v2;
+                    int v1;
                     ParseDigitStr(digits, 2, &v1);
+                    int v2;
                     ParseDigitStr(digits + 2, 2, &v2);
                     result = (id << 27) | (v1 << 20) | (v2 << 10);
                 }

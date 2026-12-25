@@ -2,16 +2,11 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CSysWinBuff.hpp"
-#include "kyoshin/cf/CfGameManager.hpp"  // canonical setPresentationFlag decl
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-// Forward decls for retail data labels (defs at file end). Char blobs carry
-// immediates; D28/DB0/E0/E8 are pointer tables anchored by clean refs (see below).
-// The RTTI typestr at 0x8050E980 has no live reference in this TU; the symbol
-// is named CKizunaTalkList_typestr in the map after the planned rename.
-// (decl was via CTaskGame.hpp; kept local after IWorkEvent decouple.)
 #include "kyoshin/cf/CfGameManagerData.hpp"
-// Singleton/word single defs (pre-code so no forwards are needed).
+
 CSysWinBuff* CSysWinBuff::sInstance = nullptr;
 // name-guess: CBdat::getFP("MNU_buff") result, used by Move for the two BDAT lookups
 BdatHeader* sBuffMenuBdat = 0;
@@ -29,41 +24,18 @@ class CEventFile;
 #include <revolution/gx/GXPixel.h>
 #include "kyoshin/menu/CMenuTutorial.hpp"
 
-// ---------------------------------------------------------------------------
-// CSysWinBuff::~CSysWinBuff (us-80276958)
-// Complete-object destructor. The embedded CSysWin is destroyed (flags -1),
-// then the CProcess base guarded by the nested double null-check (an MWCC
-// D2-inlined-into-D1 artifact), then conditional operator delete when the
-// deleting flag is set. Same shape as CSysWinSave's dtor.
-// ---------------------------------------------------------------------------
 CSysWinBuff::~CSysWinBuff() {}
 
-// ---------------------------------------------------------------------------
-// CSysWinBuff::Init (us-802769cc)
-// Register the IScnRender sub-object with the scene, request the shared BDAT
-// archive against the IWorkEvent sub-object, rebuild the embedded CSysWin,
-// and kick its layout load. The CSysWin assignment constructs a temporary,
-// copies its non-vtable members, and destroys it - exactly retail's shape.
-// ---------------------------------------------------------------------------
 void CSysWinBuff::Init() {
-    IScnRender* render = this;
-    mScene->addRenderCB(render, 0xd, 0);
+    mScene->addRenderCB(this, 0xd, 0);
 
-    IWorkEvent* workEvent = this;
     mFileHandle = CDeviceFile::readCommonArchiveFile(
-        KyoshinHeap::getMenuBdatBuffer(), "/common/jp/bdat_menu_mes.bin", workEvent, 0, 0);
+        KyoshinHeap::getMenuBdatBuffer(), "/common/jp/bdat_menu_mes.bin", this, 0, 0);
 
     mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
     mSysWin.loadSystemArc();
 }
 
-// ---------------------------------------------------------------------------
-// CSysWinBuff::Term (us-80276b08)
-// Wait for the VI, release the arc file handle and tear down the embedded
-// CSysWin, release the BDAT archive, clear the two globals, deregister the
-// render callback (this-adjusting IScnRender view at +0x70), then re-enable
-// the cf load once if the boot-time byte flag is still clear.
-// ---------------------------------------------------------------------------
 void CSysWinBuff::Term() {
     CDeviceVI::waitForDrawDone();
     closeFileHandle(&mFileHandle);
@@ -71,18 +43,12 @@ void CSysWinBuff::Term() {
     CBdat::clearEntry(2);
     sBuffMenuBdat = 0;
     sInstance = nullptr;
-    IScnRender* render = this;
-    mScene->removeRenderCB(render);
+    mScene->removeRenderCB(this);
     popMenuDepth();
     if (getMenuDepth() == 0)
         cf::CfGameManager::setPresentationFlag(false);
 }
 
-// ---------------------------------------------------------------------------
-// CSysWinBuff::Move (us-80276b88)
-// Gate prefix (task busy / render pause / menu state / tutorial), then the
-// four-state open/advance/close/input machine driving the embedded CSysWin.
-// ---------------------------------------------------------------------------
 void CSysWinBuff::Move() {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -133,11 +99,6 @@ void CSysWinBuff::Move() {
     mSysWin.dispatchPhase();
 }
 
-// ---------------------------------------------------------------------------
-// CSysWinBuff::cbRenderBefore (us-80276d34)
-// Gate prefix (task busy / global render flag / scene active / cf busy) then
-// draw the embedded CSysWin through a stack DrawInfo.
-// ---------------------------------------------------------------------------
 void CSysWinBuff::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
     if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
@@ -148,18 +109,8 @@ void CSysWinBuff::cbRenderBefore(CScn*) {
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
     mSysWin.drawLayout(&drawInfo);
-    // Scope-exit dtor is auto-emitted as the retail direct
-    // `bl __dt__Q34nw4r3lyt8DrawInfoFv(drawInfo, -1)`; an explicit
-    // `drawInfo.~DrawInfo()` would ALSO emit a virtual-dispatched call.
 }
 
-// ---------------------------------------------------------------------------
-// CSysWinBuff::create (us-80276dcc)
-// Allocate the CSysWinBuff singleton (0xBC bytes) from work memory, run the
-// (inlined) constructor and register as a CProcess child of `registerParent`.
-// Returns 0 when the singleton already exists; Regist is called even when the
-// allocation failed, matching retail.
-// ---------------------------------------------------------------------------
 CSysWinBuff* CSysWinBuff::create(CProcess* registerParent, CScn* scene, u16 arg) {
     if (sInstance != nullptr)
         return 0;
@@ -172,14 +123,6 @@ CSysWinBuff* CSysWinBuff::create(CProcess* registerParent, CScn* scene, u16 arg)
 
 CSysWinBuff* CSysWinBuff::getInstance() { return sInstance; }
 
-// ---------------------------------------------------------------------------
-// CSysWinBuff::OnFileEvent
-// When the loaded arc matches mFileHandle: hand its data buffer to CBdat
-// (releases the archive), re-store the loaded file-pointer (getFP) in the
-// global, clear the handle and return true; otherwise false. Only reachable
-// through the IWorkEvent sub-vtable, whose slot holds the compiler-emitted
-// +0x6C adjusting thunk that tail-jumps here (retail 0x80276F84).
-// ---------------------------------------------------------------------------
 bool CSysWinBuff::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         CBdat::setBdatEntry(2, mFileHandle->getData());

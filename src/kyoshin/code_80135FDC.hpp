@@ -16,7 +16,7 @@
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CMat34.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "monolib/math/FloatUtils.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include <nw4r/lyt/material.h>
 

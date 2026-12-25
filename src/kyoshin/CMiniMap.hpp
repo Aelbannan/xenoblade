@@ -6,14 +6,11 @@
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/work/CProcess.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/IUICf.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-
-// Forward declarations (full definitions live in the monolib/nw4r headers,
-// included by the TU that needs them).
 namespace nw4r {
 namespace lyt {
 class ArcResourceAccessor;
@@ -32,10 +29,7 @@ class Pane;
 extern float sClockFrameStep;
 extern float sClockFrameBase;
 
-// Global data imports (MWCC does not mangle global-scope data names).
 extern u32 __ptmf_null[3];      // null pointer-to-member-function constant
-// Presentation/mode flag words (.sbss) tested by cbRenderBefore.
-// Minimap process singleton instance pointer (.sbss).
 class CMenuMiniMap2;
 extern CMenuMiniMap2* spMiniMap2;
 struct BdatHeader;
@@ -48,10 +42,7 @@ extern const char* sMiniMapLayoutNames[];
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-// Cross-TU layout/BDAT helpers. Plain C++ declarations so MWCC re-derives the
-// retail mangled names (buildLayout__FPP... / drawLayout__FPP... / ...).
-#include "kyoshin/code_801862C0.hpp"  // CBdat::getInstance
-// Move() gate/state helpers.
+#include "kyoshin/code_801862C0.hpp"
 
 namespace cf {
 class CfObjectColl;
@@ -67,7 +58,7 @@ public:
     void FadeOut();
     void Move();
 
-    // +0x00: vtable (virtual dtor)
+    // 0x00 vtable
     CFileHandle* mFileHandle;                   // 0x04 - requested file handle
     nw4r::lyt::ArcResourceAccessor* mAccessor;  // 0x08 - arc resource accessor
     nw4r::lyt::Layout* mLayout;                 // 0x0C - loaded layout
@@ -76,12 +67,10 @@ public:
     u8 mState;                                  // 0x18 - layout animation state
     u8 mTransDone;                              // 0x19 - animation transition finished
     u8 mReady;                                  // 0x1A - load-complete flag
-    CLayoutRegion mScratchHeap;   // 0x1C..0x2C - MEM2 scratch heap for the layout load
+    CLayoutRegion mScratchHeap;   // 0x1C
 };
 
-// Minimap map-image loader (CMiniMap+0x2C). The inline ctor also resolves the
-// current map's "minimaplist%04d" BDAT table into spMiniMapBdat (retail runs
-// it between this member's field stores and the marker-table ctor).
+// The picture of the map. The constructor also looks up the table "minimaplist%04d" of the current map.
 class CMMTex : public IWorkEvent {
 public:
     CMMTex();
@@ -107,9 +96,7 @@ public:
     u8 mMode;                 // 0xE - selected unlock-gated resource variant
 };
 
-// Gimmick/marker view tables used by FillMarkerEntry / UpdateGimmickRows (subobject of the minimap object at +0x17C).
-
-// name-guess: embedded gimmick table at CMiniMap+0x17C; retail name not recovered.
+// name-guess: the marks of the gimmicks, at +0x17C.
 struct CMiniMapGimmickData {
     CMiniMapGimmickData();
     BdatHeader* mBdatTable;                  // 0x00 - gimmick BDAT table pointer
@@ -153,9 +140,7 @@ struct CMiniMapGimmickData {
     }
 };
 
-
-// Marker table (out-of-line ctor): BDAT table pointer plus 3x5
-// element columns (row strides 0xA/0x5/0x5/0x14).
+// The landmarks.
 struct MiniMapTable {
     MiniMapTable();
     BdatHeader* mTable;                    // 0x00 - BuildMarkerPanes table arg (the floor table)
@@ -205,7 +190,7 @@ public:
     f32 mMarkerScale;                          // 0x20 - marker grid scale ("minimap_rate" * 0.1)
     BdatHeader* mMarkerListTable;                        // 0x24 - CBdat::getFP("scmarkerlist") BDAT table
     BdatHeader* mGimmickTable;                        // 0x28 - getFP-resolved gimmick BDAT table
-    CMMTex mSub;                           // 0x2C..0x3C (real loader subobject)
+    CMMTex mSub;                           // 0x2C
     MiniMapTable mMarkerTable;             // 0x3C..0x17C (marker table)
     CMiniMapGimmickData mGimmickData;      // 0x17C..0x824 (gimmick view)
     CLayoutRegion m824;                // 0x824..0x834 (destroyed last)
@@ -230,10 +215,9 @@ public:
     virtual void Init();
     virtual void Term();
     virtual void Move();
-    virtual void cbRenderBefore(CScn* scene);  // IScnRender override (+0x5C subobject)
+    virtual void cbRenderBefore(CScn* scene);  // +0x5C
 
-    // name-guess: create (singleton factory; JP names sibling CMenu* factories
-    // CMenuSymbolMark::create / CMenuKeyAssign::create(CProcess*, CScn*)).
+    // name-guess
     static CMenuMiniMap2* create(CProcess* parent, CScn* scene);
 
     static s32 isCreated();
@@ -241,9 +225,8 @@ public:
     static void setActiveFlag();
 
     CScn* mScn;                   // 0x60 - owning scene (removeRenderCB receiver)
-    CMMClock mClock;              // 0x64..0x90 (declared first -> destroyed last)
-    CMiniMap mMiniMap;            // 0x90..0x8D4 (declared second -> destroyed first)
+    CMMClock mClock;              // 0x64
+    CMiniMap mMiniMap;            // 0x90
     u8 mDisplayState;             // 0x8D4 - name-guess: display state machine (0 off / 1 fade-in / 2 active / 3 fade-out)
 };
-
 

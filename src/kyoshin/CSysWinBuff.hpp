@@ -3,7 +3,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 
 #include <types.h>
-#include "kyoshin/cf/CfGameManager.hpp"  // canonical setPresentationFlag decl
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 
@@ -20,45 +20,12 @@ class CScn;
 class CEventFile;
 class CSysWinBuff;
 
-// Global data imports (MWCC does not mangle global-scope data names).
-// (singleton/word moved to CSysWinBuff.cpp as single global defs to dodge
-// a MWCC-1.1 decl-merging fault (10322) on these two.)
-
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 #include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-// CSysWinBuff::OnFileEvent's body lives in the .cpp (retail keeps it out of
-// line at 0x80276F08: the IWorkEvent sub-vtable slot holds the compiler's
-// +0x6C adjusting thunk, which tail-jumps straight into it).
-//
-
-/*
- * System window "buff" process (singleton, created by CSysWinBuff::create).
- *
- * Real MI class: IUIWindow at +0x00 (0x6C, brings the CTTask<IUIWindow> Move/
- * Draw ptmf hooks at +0x3C/+0x48 plus the layout/state members from +0x54),
- * IWorkEvent at +0x6C and IScnRender at +0x70 - so retail's
- * __vt__11CSysWinBuff (lbl_eu_80537DC0) carries the +0x24 (IWorkEvent) and
- * +0xAC (IScnRender) sub-vtables and the base list (lbl_eu_80537E84) names
- * IScnRender@0x70 / IWorkEvent@0x6C exactly as the compiler emits them.
- *
- * Layout (0xBC bytes, the size the factory allocates):
- *   0x00  IUIWindow base
- *   0x6C  IWorkEvent base
- *   0x70  IScnRender base (long-lived render callback subobject)
- *   0x74  mFileHandle - loaded System.arc handle
- *   0x78  mScene      - owning scene
- *   0x7C  mSysWin     - embedded CSysWin widget (0x3C)
- *   0xB8  mFlagB8     - state flag byte
- *   0xBA  mArgBA      - window-kind argument
- */
+// A window with a text of the table MNU_buff.
 class CSysWinBuff : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
-    // Single-use ctor: retail has no out-of-line __ct__11CSysWinBuff symbol, the
-    // whole body (CProcess ctor, CTTask<IUIWindow> vptr + null ptmf hooks,
-    // IUIWindow state, composite + sub-vptrs, embedded CSysWin) is inlined into
-    // the create() factory, so the body lives here.
     CSysWinBuff(CScn* scene, u16 arg)
         : mFileHandle(NULL), mScene(scene), mSysWin(0), mFlagB8(SYS_WIN_BUFF_STATE_WAIT_READY), mArgBA(arg) {
         cf::CfGameManager::setPresentationFlag(true);
@@ -79,7 +46,7 @@ public:
 
     CFileHandle* mFileHandle;  // 0x74 loaded System.arc handle
     CScn* mScene;              // 0x78 owning scene
-    CSysWin mSysWin;           // 0x7C CSysWin storage (0x3C)
+    CSysWin mSysWin;           // 0x7C
     u8 mFlagB8;                // 0xB8 state flag byte
     u16 mArgBA;                // 0xBA window-kind argument (u16)
 
@@ -91,11 +58,7 @@ public:
     };
 };
 
-// C++-linkage helpers (MWCC mangles the plain names to the retail forms
-// closeFileHandle__FPP11CFileHandle / SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo).
-
-// Two empty stubs at the tail of the CSysWinBuff .text slice; CBattleManager
-// calls them with &mSuddenCommu.unk28 (and the battle actor).
+// Both are empty; CBattleManager calls them on a member of CSuddenCommu.
 namespace cf { class CfObjectActor; }
 void emptyStubB20(u32* state);
 void emptyStubB24(u32* state, cf::CfObjectActor* actor);

@@ -4,10 +4,6 @@
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-// CMapSel.hpp declares the C-ABI layout helpers (PaneSetTexPaletteByName 2-arg etc.);
-// skip code_80135FDC.hpp's caller-tuned exports so the differing arity decls
-// don't clash (same mechanism code_80135FDC.cpp itself uses).
-#define CODE_80135FDC_CPP
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/device.hpp"
 #include "monolib/lib/CLibLayout.hpp"
@@ -17,14 +13,7 @@
 #include <nw4r/lyt.h>
 #include "kyoshin/CUICfManager.hpp"
 
-/* __ct__CMapSel - Construct the map-selection widget: set the IWorkEvent
-   vtable, construct the sub-objects (CLayoutRegion mem region, scrollbar,
-   cursor), then copy a flag-1 temporary CScrollBar's body over the embedded
-   scrollbar (retail skips the +0x00 vtable). Afterwards build the map grid:
-   collect the valid maps (ids 2..28, types 10/20/22/26/28 excluded), bubble-
-   sort the grid by BDAT sort key, and place the selection on the current map. */
-// Constructor: set the IWorkEvent vtable, construct sub-objects, then build
-// the sorted map grid (see comment above the old free-function form).
+// Collects the maps that can be shown.
 CMapSel::CMapSel()
     : mFileHandle(nullptr), mFileHandle2(nullptr), mArcAccessor(nullptr),
       mAllocatedMem(nullptr), mLayout(nullptr), mAnimTransform1(nullptr),
@@ -63,7 +52,7 @@ CMapSel::CMapSel()
         }
     }
 
-    // Bubble-sort the grid by the map list's display order.
+    // In the order of the map list.
     for (u8 pass = 0; pass < mCount; pass++) {
         int swapped = 0;
         for (u8 k = 0; k < mCount - 1 - pass; k++) {
@@ -95,13 +84,8 @@ CMapSel::CMapSel()
     }
 }
 
-// Sub-object dtors run in reverse construction order; retail uses an
-// stmw/lmw frame, which the scoped size optimization selects.
 CMapSel::~CMapSel() {}
 
-/* startLoad - Start the map-select UI: request the layout archive from
-   MEM2 and mark the pending-map flag so loadSelectedMapResource begins the countdown,
-   then read the scrollbar's layout arc. */
 void CMapSel::startLoad() {
     mFileHandle = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/MapSel.arc",
@@ -111,10 +95,6 @@ void CMapSel::startLoad() {
     mScrollBar.loadLayoutArc();
 }
 
-/* update - Per-frame update: drive the state machine, then animate the
-   layout, scrollbar, and cursor. Guards on mActive (widget active) and
-   mState (not uninitialized); the state dispatch mirrors retail (1: loading,
-   2: visible, 3: transitioning out, 4: closing, 5: post-close cleanup). */
 void CMapSel::update() {
     if (mActive != 0 && mState != MAP_SEL_STATE_UNINITIALIZED) {
         switch (mState) {
@@ -141,11 +121,6 @@ void CMapSel::update() {
     }
 }
 
-/* draw - Draw the map-select UI: layout, scrollbar, and cursor.
-   Guards on mActive (widget active) and mState (not uninitialized). */
-
-/* Retail uses an stmw/lmw r30 frame; the scoped size-optimization pragma is
-   what selects that shape under -O4,p (also fixes the param copy order). */
 void CMapSel::draw(nw4r::lyt::DrawInfo* drawInfo) {
     if (mActive != 0 && mState != MAP_SEL_STATE_UNINITIALIZED) {
         drawLayout(mLayout, drawInfo, 0, 1);
@@ -154,11 +129,6 @@ void CMapSel::draw(nw4r::lyt::DrawInfo* drawInfo) {
     }
 }
 
-/* term - Tear down the map-select widget: release both file
-   handles, deactivate, then (after vblank sync) delete the layout, free the
-   map-data buffer, release the arc accessor / mem region / scrollbar, and
-   run the cursor's release virtual. The doubled null-check before the
-   layout virtual mirrors retail codegen. */
 void CMapSel::term() {
     closeFileHandle(&mFileHandle);
     closeFileHandle(&mFileHandle2);
@@ -178,8 +148,6 @@ void CMapSel::term() {
     mCursor.cleanup();
 }
 
-// Scrollbar-visible check: when the scrollbar at +0x34 is visible, return
-// the +0x32 flag (lbz), else 0.
 int CMapSel::getVisibleFlag() {
     if (mScrollBar.isVisible() != 0) {
         return mVisible;
@@ -187,15 +155,10 @@ int CMapSel::getVisibleFlag() {
     return 0;
 }
 
-// FULL_MATCH: reads the initial-setup flag at +0x33 (set to 1 in ctor, cleared on play/close)
-// Out-of-line C-linkage copy so the retail getMapSelInitFlag symbol pairs
-// (the header inline member keeps serving C++ callers).
 int CMapSel::getInitFlag() {
     return mInitFlag;
 }
 
-// One-shot init: when the +0x31 byte is clear, set it and +0x33, then run
-// the two init hooks.
 void CMapSel::init() {
     if (mState == MAP_SEL_STATE_UNINITIALIZED) {
         mState = MAP_SEL_STATE_LOADING;
@@ -205,8 +168,6 @@ void CMapSel::init() {
     }
 }
 
-// When the +0x31 state is 3, advance to 4, clear +0x33, run the scrollbar
-// cleanup at +0x74 and play sound 6.
 void CMapSel::beginClose() {
     if (mState == MAP_SEL_STATE_TRANSITION_OUT) {
         mState = MAP_SEL_STATE_CLOSING;
@@ -216,27 +177,20 @@ void CMapSel::beginClose() {
     }
 }
 
-/* moveUp - Move the selection up one step. When the top of a column
-   is passed, step to the previous column; past the first column, wrap to the
-   last map entry (grid has 10 rows; mCount is the map count). */
+// One row up; before the first map comes the last one.
 void CMapSel::moveUp() {
-    // u8 locals + (s8) sign tests reproduce the retail clrlwi/extsb. shape.
     u8 y = mSelY - 1;
     mSelY = y;
     if ((s8)y < 0) {
-        // Read through an unsigned cast so the load isn't sign-extended,
-        // then hold the decrement as a raw int (retail keeps it untruncated
-        // in place and materializes the (s8) test in a temp).
         mSelY = 0;
         int x = (u8)mSelX - 1;
         mSelX = x;
         if ((s8)(u8)x < 0) {
-            u8 count = mCount;
-            if (count >= 10) {
+            if (mCount >= 10) {
                 mSelY = 9;
-                mSelX = count - 10;
+                mSelX = mCount - 10;
             } else {
-                u8 cy = count - 1;
+                u8 cy = mCount - 1;
                 mSelY = cy;
                 mSelX = 0;
                 if ((s8)cy < 0) mSelY = 0;
@@ -245,25 +199,21 @@ void CMapSel::moveUp() {
     }
     refreshGridText();
     updateCursor();
-    s8 cur = mSelX;
-    mScrollBar.PlaceThumb((u16)cur);
+    mScrollBar.PlaceThumb((u16)mSelX);
     requestImage();
     playUISound(1);
 }
 
-/* moveDown - Move the selection right one column. Wraps from the bottom
-   row of a column to the top of the next column; past the last column, wraps
-   to the first entry. mCount is the map count (grid has 10 rows). */
+// One row down; after the last map comes the first one.
 void CMapSel::moveDown() {
-    u8 count = mCount;
-    if (count >= 10) {
+    if (mCount >= 10) {
         s8 y = (s8)((u8)(mSelY + 1));
         mSelY = y;
         if (y >= 10) {
             mSelY = 9;
             s8 x = (s8)((u8)(mSelX + 1));
             mSelX = x;
-            if (x > (count - 10)) {
+            if (x > (mCount - 10)) {
                 mSelY = 0;
                 mSelX = 0;
             }
@@ -271,7 +221,7 @@ void CMapSel::moveDown() {
     } else {
         s8 y = (s8)((u8)(mSelY + 1));
         mSelY = y;
-        if (y >= count) {
+        if (y >= mCount) {
             mSelY = 0;
             mSelX = 0;
         }
@@ -283,13 +233,9 @@ void CMapSel::moveDown() {
     playUISound(1);
 }
 
-/* movePageUp - Move the selection left/up by one column of 10 (mirror of
-   moveMapSelPageDown). Wraps from the top row of a column back into the previous
-   column near its bottom row; below zero clamps to the first entry.
-   mCount is the map count (grid has 10 rows). */
+// Ten maps back.
 void CMapSel::movePageUp() {
-    u8 count = mCount;
-    if (count >= 10) {
+    if (mCount >= 10) {
         mSelX -= 10;
         if (mSelX < 0) {
             mSelY = mSelX + 9;
@@ -307,27 +253,22 @@ void CMapSel::movePageUp() {
     playUISound(1);
 }
 
-/* movePageDown - Move the selection down one row (grid has 10 columns;
-   mCount is the map count). Wraps past the last row to the next
-   column and clamps the row index to 9. */
+// Ten maps on.
 void CMapSel::movePageDown() {
-    // Grid has 10 rows; mCount is the map count. Signed (s8)
-    // comparisons against the count mirror the retail cmpw/cmpwi forms.
-    u8 count = mCount;
-    if (count >= 10) {
+    if (mCount >= 10) {
         u8 nx = mSelX + 10;
         mSelX = nx;
-        if ((s8)nx > count - 10) {
-            mSelY = nx - (count - 10);
-            mSelX = count - 10;
-            if ((s8)(u8)(nx - (count - 10)) >= 10) mSelY = 9;
+        if ((s8)nx > mCount - 10) {
+            mSelY = nx - (mCount - 10);
+            mSelX = mCount - 10;
+            if ((s8)(u8)(nx - (mCount - 10)) >= 10) mSelY = 9;
         }
     } else {
         // Store the raw (unclipped) difference; recompute the u8-truncated
         // form only for the sign test.
-        mSelY = count - 1;
+        mSelY = mCount - 1;
         mSelX = 0;
-        if ((s8)(u8)(count - 1) < 0) mSelY = 0;
+        if ((s8)(u8)(mCount - 1) < 0) mSelY = 0;
     }
     refreshGridText();
     updateCursor();
@@ -337,14 +278,10 @@ void CMapSel::movePageDown() {
 }
 
 u8 CMapSel::getMapGridCell() {
-    s8 x = mSelX;
-    s8 y = mSelY;
-    return mGrid[x + y];
+    return mGrid[mSelX + mSelY];
 }
 
-/* tickOpen - Finish the map-data load: when animation 1 completes,
-   enable both animations, mark the widget visible (state 2), and configure
-   the scrollbar for the current selection. mCount is the map count. */
+// The window has come in: now the list.
 void CMapSel::tickOpen() {
     if (advanceAnimTransform(mAnimTransform1, 1.0f) != 0) {
         mLayout->SetAnimationEnable(mAnimTransform1, false);
@@ -353,15 +290,12 @@ void CMapSel::tickOpen() {
         nw4r::math::VEC3 pos(-56.0f, 123.0f, 0.0f);
         mScrollBar.InitRootPane(&pos);
         mScrollBar.UpdateThumb(10, mCount);
-        s8 selX = mSelX;
-        mScrollBar.PlaceThumb((u16)selX);
+        mScrollBar.PlaceThumb((u16)mSelX);
         mScrollBar.requestScrollIn();
     }
 }
 
-/* tickOpenIn - State 2 handler: once the map-open-in animation on
-   mAnimTransform2 finishes, move to state 3 (transitioning out), flag +0x33,
-   reset the cursor and refresh its grid position. */
+// The list is there: input starts.
 void CMapSel::tickOpenIn() {
     if (advanceAnimTransform(mAnimTransform2, 1.0f) != 0) {
         mState = MAP_SEL_STATE_TRANSITION_OUT;
@@ -371,8 +305,6 @@ void CMapSel::tickOpenIn() {
     }
 }
 
-/* tickClose - Poll animation completion on mAnimTransform2, then enable both
-   animations, set state to 5 (post-close cleanup), and notify the scrollbar. */
 void CMapSel::tickClose() {
     if (AnimRewindFrame(mAnimTransform2, 1.0f) != 0) {
         mLayout->SetAnimationEnable(mAnimTransform2, false);
@@ -389,8 +321,6 @@ void CMapSel::tickCloseEnd() {
     }
 }
 
-// When the +0x24 layout is present, run the grid rebuild (refreshMapGridText) and
-// raise the +0x32/+0x30 flags.
 void CMapSel::activate() {
     if (mLayout != nullptr) {
         refreshGridText();
@@ -399,14 +329,9 @@ void CMapSel::activate() {
     }
 }
 
-/* refreshGridText - Refresh the 10 grid cells' text. For each column index i
-   (0..9), sprintf the pane name, then set the cell text from the BDAT map
-   table; when the column matches the current selection X, also set the
-   selected-row labels. Out-of-range columns are blanked with the placeholder
-   string at +0x52. */
 void CMapSel::refreshGridText() {
-    char buf[32];
     for (u32 i = 0; i < 10; i++) {
+        char buf[32];
         sprintf(buf, "txt_map%02d", (u8)i + 1);
         if (mSelX + (u8)i < mCount) {
             u8 g = mGrid[mSelX + (u8)i];
@@ -423,11 +348,7 @@ void CMapSel::refreshGridText() {
     }
 }
 
-/* refreshImage - Show/hide the map-selection images. When no file is in
-   flight, the map-data buffer is loaded and the pending flag is clear, set the
-   current-map text pane's texture directly from the buffer and show it;
-   otherwise re-fetch the "timg" resource from the arc and (when present) use
-   it for the same pane. */
+// Shows the picture of the selected map once it is loaded, until then an empty one.
 void CMapSel::refreshImage() {
     if (mFileHandle2 != 0 || mAllocatedMem == 0 ||
         mImagePending != 0) {
@@ -444,9 +365,7 @@ void CMapSel::refreshImage() {
     pane->SetVisible(true);
 }
 
-/* loadSelectedMapResource - Count down the map-select transition timer; when it
-   expires, tear down the previous map-data load (release the handle and the
-   allocated buffer) and start loading the newly selected map's file. */
+// Loads the picture of the selected map after a short delay.
 void CMapSel::loadSelectedMapResource() {
     CDeviceVI::waitForDrawDone();
     if (mTimer > 0.0f) {
@@ -460,10 +379,10 @@ void CMapSel::loadSelectedMapResource() {
         mtl::MemManager::deallocate(mAllocatedMem);
         mAllocatedMem = 0;
     }
-    char buf[64];
     u8 idx = mGrid[mSelX + mSelY];
     u16 res = BdatGetU16Direct(::cf::CfBdat::spFldMapListFileData, "map_fileID", idx);
     char* name = MakeTplNameSysFile(res);
+    char buf[64];
     sprintf(buf, "menu/jp/tpl/%s", name);
     mFileHandle2 = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), buf,
@@ -476,10 +395,6 @@ void CMapSel::requestImage() {
     mLayout->GetRootPane()->FindPaneByName("pic_map", true)->SetVisible(false);
 }
 
-/* updateCursor - Refresh the cursor position on the map grid: format the
-   current row's pane name from the selection Y, look up the two panes that
-   bracket the selection, and move the cursor to the computed point.
-   Retail uses an stmw/lmw r29 frame; the scoped size pragma selects it. */
 void CMapSel::updateCursor() {
     char buf[32];
     sprintf(buf, "txt_map%02d", mSelY + 1);
@@ -491,11 +406,7 @@ void CMapSel::updateCursor() {
     mCursor.setRootPaneTranslate(&pos);
 }
 
-/* CMapSel::OnFileEvent - Build the map-select layout when the main file
-   finishes loading: create the scratch mem region + host, detach the file
-   buffer into the arc accessor, build the layout and both animations, bind
-   the font, and copy a freshly-constructed CCur18 cursor into +0x74. If the
-   event instead matches the second handle, adopt its buffer as mAllocatedMem. */
+// The first file builds the window, the second is the picture of a map.
 bool CMapSel::OnFileEvent(CEventFile* event) {
     if (mFileHandle == event->mFileHandle) {
         mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
@@ -509,8 +420,6 @@ bool CMapSel::OnFileEvent(CEventFile* event) {
         bindLayoutAnimTransform(mLayout, &mAnimTransform1, mArcAccessor, "mf03_map00_mpslct_in.brlan");
         bindLayoutAnimTransform(mLayout, &mAnimTransform2, mArcAccessor, "mf03_map00_mpslct_in_info.brlan");
 
-        // Bind the font: take the layout root pane, ask the font object for
-        // its pane, and push it back onto the root.
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         ApplyFontToTxtPanes(rootPane,
                             CDeviceFont::getFontInfo(1)->getFont());
@@ -519,8 +428,6 @@ bool CMapSel::OnFileEvent(CEventFile* event) {
         mLayout->SetAnimationEnable(mAnimTransform1, true);
         mLayout->Animate(0);
 
-        // Build the embedded cursor, then poke its first virtual and run the
-        // post-build hook.
         mCursor = CCur18(CUICfManager::getArcResourceAccessor());
         mCursor.initLayout();
         activate();

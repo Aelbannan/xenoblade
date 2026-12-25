@@ -10,13 +10,12 @@
 #include "kyoshin/cf/CfMapEffectManager.hpp"
 #include "kyoshin/ObjListAccess.hpp"
 
-// Voice-config table entry used by requestOrderConfigVoice: {key, subStateIndex, voiceId}.
+// A row of the table: character, speaker and voice.
 struct OrderConfigEntry {
-    s32 key;           // +0x00 key matched against handle->field_3F28 /* 0x00 */
-    s16 subStateIndex; // +0x04 sub-state index passed to findIdleVoiceById /* 0x04 */
-    s16 voiceId;       // +0x06 voice id passed to RequestVoicePlayback /* 0x06 */
+    s32 key;           // +0x00
+    s16 subStateIndex; // +0x04
+    s16 voiceId;       // +0x06
 };
 
-// requestOrderConfigVoice config table (defined in code_802B8A3C.cpp).
 extern OrderConfigEntry sOrderConfigTable[];
 

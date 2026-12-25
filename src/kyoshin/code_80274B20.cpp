@@ -1,7 +1,5 @@
-// Two empty functions between CSysWinBuff and ICamControl. They follow
-// CSysWinBuff's vtable thunks, which MWCC emits last in a TU, so they are not
-// part of that TU. CBattleManager calls them on the CSuddenCommu member at
-// +0x28, once per frame and once per battle action.
+// Two empty functions. They stand behind the thunks of CSysWinBuff, which come last in a file, so they are another
+// one. CBattleManager calls them on a member of CSuddenCommu.
 
 #include "kyoshin/CSysWinBuff.hpp"
 

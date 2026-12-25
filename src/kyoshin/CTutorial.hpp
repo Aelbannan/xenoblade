@@ -7,7 +7,6 @@
 
 #include "monolib/work/IWorkEvent.hpp"
 
-// Forward declarations for nw4r layout types used by CTutorial members.
 namespace nw4r {
 namespace lyt {
 class Layout;

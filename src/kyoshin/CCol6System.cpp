@@ -3,9 +3,9 @@
 #include "kyoshin/menu/CMenuFade.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "monolib/core/CPadManager.hpp"  // CPad (getCurrentPad result)
-#include "kyoshin/cf/CfPadData.hpp"  // cf::CfPadData layout (getCfPadData result)
-#include "kyoshin/cf/CItem.hpp"  // canonical CItemImpl instances accessor
+#include "monolib/core/CPadManager.hpp"
+#include "kyoshin/cf/CfPadData.hpp"
+#include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CScrollBar.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
@@ -1120,13 +1120,13 @@ void CCol6System::payMaterials(s32 category) {
     int money = BdatGetU16ByTableKey("CL6_materiallist", "money", row);
     CItemBlock::setMoney(CItemBlock::getMoney() - money * 100);
 
-    char column[0x20];
-    char countColumn[0x20];
     for (s32 i = 0; i < MATERIAL_COUNT; i++) {
         u8 number = (i + 1);
+        char column[0x20];
         sprintf(column, "material%d", number);
         int id = BdatGetU16ByTableKey("CL6_materiallist", column, row);
         if (id == 0) continue;
+        char countColumn[0x20];
         sprintf(countColumn, "number%d", number);
         int need = BdatGetU8ByTableKey("CL6_materiallist", countColumn, row);
         CItemData* item = CItemBlock::findItemByFamily(id);
@@ -1148,13 +1148,13 @@ int CCol6System::canPayMaterials() {
         return 0;
     }
 
-    char column[0x20];
-    char countColumn[0x20];
     for (s32 i = 0; i < MATERIAL_COUNT; i++) {
         u8 number = (i + 1);
+        char column[0x20];
         sprintf(column, "material%d", number);
         int id = BdatGetU16ByTableKey("CL6_materiallist", column, level + mCursorRow * 5 + 1);
         if (id == 0) continue;
+        char countColumn[0x20];
         sprintf(countColumn, "number%d", number);
         u8 need = BdatGetU8ByTableKey("CL6_materiallist", countColumn, level + mCursorRow * 5 + 1);
         CItemData* item = CItemBlock::findItemByFamily(id);

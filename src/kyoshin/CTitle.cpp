@@ -1,18 +1,18 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/CTitle.hpp"
-#include "kyoshin/code_80135FDC.hpp" // buildLayout / bindLayoutAnimTransform layout+anim builders
+#include "kyoshin/code_80135FDC.hpp"
 
-#include "kyoshin/cf/CfGameManager.hpp" // cf::CfGameManager::getPlayer
-#include "kyoshin/CTaskGame.hpp" // ITitleMenu
+#include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/CTaskGame.hpp"
 #include "monolib/device/CDeviceFile.hpp"
-#include "monolib/lib/CLibLayout.hpp"   // CLibLayout::createArcResourceAccessor
+#include "monolib/lib/CLibLayout.hpp"
 #include "monolib/util/MemManager.hpp"
-#include "monolib/work/CEventFile.hpp"  // CEventFile::mFileHandle
+#include "monolib/work/CEventFile.hpp"
 
 #include <nw4r/math.h>
 #include <stdio.h>
-#include "kyoshin/CSysWin.hpp" // ScalePaneWorldPos cursor-position helper
+#include "kyoshin/CSysWin.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/cf/CfNandManager.hpp"
@@ -126,7 +126,6 @@ void CTitleLogo::stepIn() {
         mIdle = 1;
     }
 }
-
 
 void CTitleLogo::stepLoop() { advanceAnimTransform(mAnimLoop, 1.0f); }
 
@@ -523,8 +522,7 @@ void CTitle::stepOut() {
 }
 
 void CTitle::onFileEvent(u32 type, u32 slot, u32 ok, s32 result, void* payload) {
-    CTitle* p = sCurrentTitle;
-    if (p) p->mCursor = ok;
+    if (sCurrentTitle) sCurrentTitle->mCursor = ok;
 }
 
 bool CTitle::OnFileEvent(CEventFile* pEventFile) {

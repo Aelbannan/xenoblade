@@ -4,15 +4,15 @@
 #include "monolib/lib/CLibLayout.hpp"
 
 #include "kyoshin/menu/CMenuArtsSet.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
+#include "kyoshin/CMainMenu.hpp"
 #include "kyoshin/CBgTex.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
-#include "monolib/util/MemManager.hpp"        // mtl::MemManager::allocate
-#include "monolib/work/CProcess.hpp"          // CProcess::Regist
+#include "monolib/util/MemManager.hpp"
+#include "monolib/work/CProcess.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "monolib/work/CWorkThreadSystem.hpp" // CWorkThreadSystem::getWorkMem
+#include "monolib/work/CWorkThreadSystem.hpp"
 #include <cstddef>
 #include <nw4r/lyt.h>
 #include "kyoshin/code_80135FDC_Lyt.hpp"

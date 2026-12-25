@@ -1,5 +1,3 @@
-// Auto-scaffolded catalog TU for kyoshin/code_800A3B24
-// Replace stubs with high-level C/C++ during decomp.
 
 #include "monolib/scn/ScnColi.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -9,13 +7,12 @@
 #include "monolib/math/MTRand.hpp"
 #include "monolib/core/CDrawGX.hpp"
 #include "monolib/scn/CScnTexWorkMan.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
-#include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "monolib/math/FloatUtils.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
 
-// Scene/view globals consumed by the debug-draw setup helper.
 class CScn;
 class CView;
 extern CView* gmCurrentView;
@@ -25,7 +22,7 @@ ml::CVec3 randomAngleOffset(int seed) {
     static u8 quarter;
     static float offsets[4] = {0.0f, ml::pi, ml::halfpi, 3.0f * ml::halfpi};
     ml::MTRand* rand = ml::MTRand::getInstance();
-    // Random angle in [0, 8066A200) plus one of the four table offsets.
+    // A random angle up to a quarter turn, plus one of the four offsets.
     float angle = ml::halfpi * rand->randFloat() + offsets[quarter];
     float rnd = rand->randFloat1();
     float fseed = (float)seed;
@@ -67,8 +64,7 @@ float lengthXZ(const ml::CVec3& v) {
 }
 
 float safeSqrtF(float x) {
-    // Sqrt for positive inputs; warns on negatives (nw4r FSqrt assert) and
-    // returns 0 for non-positive or near-zero inputs.
+    // 0 for numbers near zero.
     if (ml::math::abs(x) > ml::epsilon) {
         return nw4r::math::FSqrt(x);
     }
@@ -121,15 +117,10 @@ void catmullRom(ml::CVec3* out, const ml::CVec3& p0, const ml::CVec3& p1,
 }
 
 void buildFacingMatrix(ml::CMat34* out, const ml::CVec3* src, const ml::CVec3* trans) {
-    // Build a facing matrix whose Z axis is the (normalized) src direction:
-    // X/Y bases are derived from cross products with a reference direction.
+    // A matrix whose Z axis points along `src`.
     ml::CVec3 xAxis;
     ml::CVec3 axis;
     ml::CVec3 norm;
-    ml::CVec3 copyA;
-    ml::CVec3 copyB;
-    ml::CVec3 copyC;
-    ml::CVec3 copyD;
     norm.set(*src);
     bool result = false;
     bool temp = false;
@@ -151,15 +142,19 @@ void buildFacingMatrix(ml::CMat34* out, const ml::CVec3* src, const ml::CVec3* t
     static ml::CVec3 diagonal(1.0f, 0.0f, 1.0f);
 
     if (ml::math::abs(1.0f - ml::math::abs(norm.y)) <= ml::epsilon) {
+        ml::CVec3 copyA;
         // Near-vertical direction: derive from (1, 0, 1).
         ml::CVec3::cross(copyA, norm, diagonal);
         axis = copyA;
+        ml::CVec3 copyB;
         ml::CVec3::cross(copyB, axis, norm);
         xAxis = copyB;
     } else {
+        ml::CVec3 copyC;
         // Use world up (0, 1, 0).
         ml::CVec3::cross(copyC, up, norm);
         xAxis = copyC;
+        ml::CVec3 copyD;
         ml::CVec3::cross(copyD, norm, xAxis);
         axis = copyD;
     }
@@ -206,14 +201,14 @@ bool isNearSegmentXZ(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c,
     // Whether c lies beside the segment ab (not past either end) and within the
     // squared distance r2 of it, on the XZ plane.
     ml::CVec3 fa;
-    ml::CVec3 fb;
-    ml::CVec3 fc;
     fa.x = a.x;
     fa.y = 0.0f;
     fa.z = a.z;
+    ml::CVec3 fb;
     fb.x = b.x;
     fb.y = 0.0f;
     fb.z = b.z;
+    ml::CVec3 fc;
     fc.x = c.x;
     fc.y = 0.0f;
     fc.z = c.z;
@@ -248,21 +243,19 @@ float getSegmentParam(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c
 
 int probeSegmentSphere(cf::CfObject* obj, const ml::CVec3& a, const ml::CVec3& b, ml::CVec3* out,
                   float radius) {
-    // Segment-vs-sphere probe: raise the object position's Y by each of three
-    // table offsets (1.0/1.7/0.1) and test the closest point on segment ab
-    // against the sphere radius; on a hit push the closest point out to the
-    // sphere surface and write it to out. Returns whether any offset hit.
+    // Tests the segment ab against a sphere at three heights of the object. On a hit the nearest point is pushed out of
+    // the sphere.
     static float heights[] = {1.0f, 1.7f, 0.1f};
     ml::CVec3 d = *obj->getPosVector();
-    ml::CVec3 closest;
-    float t;
     if (out != 0) *out = d;
     float R = 0.25f + radius;
     float R2 = R * R;
     float baseY = d.y;
     bool cond = false;
+    ml::CVec3 closest;
     for (u32 i = 0; i < 3; i++) {
         d.y = baseY + heights[i];
+        float t;
         float dist2 = closestPointOnSegment(a, b, d, &t, &closest);
         cond = dist2 <= R2;
         if (cond) break;
@@ -392,10 +385,9 @@ int pushOutCylinder(cf::CfObject* obj, const ml::CVec3& point, ml::CVec3* out, f
     ml::CVec3 d = *obj->getPosVector();
     if (out != 0) *out = d;
     d.y += 1.0f;
-    int inHeight;
     int inRadius = isCircleOverlapXZ(&d, &point, 0.25f, radius);
     float top = point.y + h;
-    inHeight = point.y <= d.y && d.y <= top;
+    int inHeight = point.y <= d.y && d.y <= top;
     if (inRadius && inHeight && out != 0) {
         if (inRadius) {
             ml::CVec3 dir = d - point;
@@ -503,12 +495,8 @@ void cf::CfDebugDrawManager::renderSphere(const ml::CVec3* center, float radius)
     CDrawGX draw;
     setScenePerspective(gmScene, &draw, gmCurrentView);
 
-    // Inline temporary: the setCol argument setup interleaves between the
-    // constant loads exactly like retail.
     draw.setCol(ml::CCol4(0.0f, 1.0f, 1.0f, 0.3f));
 
-    // Position floats read into locals so the constant stores schedule first;
-    // retail fetches E8/D8 before the three position loads.
     float pz = center->z;
     float py = center->y;
     float px = center->x;
@@ -520,13 +508,7 @@ void cf::CfDebugDrawManager::renderSphere(const ml::CVec3* center, float radius)
 
     // Two nested loops of triangle-strip vertices (8x9 grid on the sphere).
     draw.begin(6, 0x90);
-    // Sphere grid: two stacked rings (i, i+1) x 9 segment vertices; every
-    // angle is recomputed naively as (2*pi*n)/8 in double, then converted to
-    // FIdx degrees for the trig kernels - retail does no CSE here.
     double twoPi = 2.0 * ml::pi;
-    // Segment count as a variable: MWCC const-propagates the value (li 8)
-    // but keeps the int->double conversion intrinsic runtime-expanded, which
-    // is exactly what retail emits per angle.
     int seg = 8;
     for (int i = 0; i < 8; i++) {
         float rs1 = radius * nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)i / seg));
@@ -536,7 +518,6 @@ void cf::CfDebugDrawManager::renderSphere(const ml::CVec3* center, float radius)
         for (int j = 0; j <= 8; j++) {
             float s3 = nw4r::math::SinFIdx(40.743664f * (float)(twoPi * (double)j / seg));
             float c3 = nw4r::math::CosFIdx(40.743664f * (float)(twoPi * (double)j / seg));
-            // Multiply order mirrors retail: y1, x1, x2, y2.
             float x1 = rc1 * c3;
             float y1 = rc1 * s3;
             float x2 = rc2 * c3;
@@ -548,16 +529,9 @@ void cf::CfDebugDrawManager::renderSphere(const ml::CVec3* center, float radius)
     draw.end();
 }
 
-// Shared cylinder/capsule debug-draw body: start in r3, the axis end point in
-// r4, the draw color in r5, the capsule flag in r6 and the radius in f1.
-//
-// Twelve transformed-point buffers are declared at function scope: MWCC gives
-// each draw.add site its own stack slot (retail frame layout), so they must
-// never be merged into block-scoped temporaries.
+// Draws a cylinder, or a capsule with round ends.
 void cf::CfDebugDrawManager::renderCylinder(const ml::CVec3* start, const ml::CVec3* endPt,
                                             const ml::CCol4* col, bool mode, float radius) {
-    // Axis direction: end - start via operator- (inlined VEC3Sub paired-single
-    // kernel into a temp, then component copy into dir).
     ml::CVec3 dir = *endPt - *start;
     float len = PSVECMag(dir);
 
@@ -573,9 +547,7 @@ void cf::CfDebugDrawManager::renderCylinder(const ml::CVec3* start, const ml::CV
     setScenePerspective(gmScene, &draw, gmCurrentView);
     draw.setCol(*col);
 
-    // Cylinder wall drawn as two 18-vertex triangle strips. Every angle is
-    // recomputed naively in double exactly like retail - no CSE between the
-    // CosFIdx/SinFIdx calls.
+    // The wall.
     int seg = 8;
     draw.begin(6, 0x12);
     for (int i = 0; i <= seg; i++) {
@@ -605,8 +577,7 @@ void cf::CfDebugDrawManager::renderCylinder(const ml::CVec3* start, const ml::CV
         }
         draw.end();
 
-        // Positive cap: apex at len+radius, rim ring walked with descending
-        // angles (seg - i) like retail.
+        // One end.
         draw.begin(7, 0xa);
         draw.add(mat * ml::CVec3(0.0f, 0.0f, len + radius));
         for (int i = 0; i <= seg; i++) {
@@ -719,7 +690,6 @@ int probeGroundDual(const ml::CVec3* pos, ml::CVec3* out, s32 flags, float f1, f
     }
     return ret;
 }
-
 
 void cf::CfDebugDrawManager::renderCylinder(const ml::CVec3* start, const ml::CVec3* end,
                                             const ml::CCol4* col, float radius) {

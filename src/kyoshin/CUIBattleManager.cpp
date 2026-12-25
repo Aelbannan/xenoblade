@@ -11,11 +11,8 @@
 #include <types.h>
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include "kyoshin/CEquipItemBox.hpp"
-#include "kyoshin/cf/CTaskREvent.hpp"  // CTaskREvent::isActiveSeq
+#include "kyoshin/cf/CTaskREvent.hpp"
 
-// CfGameManager.hpp and CAIAction.hpp (via CfObjectPc.hpp) declare clashing
-// return types for this import; the single canonical copy now lives in
-// kyoshin/cf/CBattleManager.hpp (pulled in by both headers).
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CTaskGameImports.hpp"
 #include "kyoshin/menu/CMenuBattleCommu.hpp"
@@ -30,10 +27,6 @@
 #include <cstdio>
 #include <new>
 
-// Initial Move-callback pmf pool (retail .data 0x8052E0A8, the first user
-// object of this unit's slice): the {delta = 0, index = -1, fn} record MWCC
-// emits for a constant pointer-to-member-function. CUIBattleManager's
-// constructor copies it into CTTask<CUIBattleManager>::mMoveFunc.
 CUIBattleManager::MoveFunc UIBattleInitialMovePmf = &CUIBattleManager::parkMoveHandler;
 CUIBattleManager::MoveFunc UIBattleParkMovePmf = &CUIBattleManager::UIBattleMoveNoopMember;
 
@@ -69,9 +62,6 @@ CUIBattleManager::CUIBattleManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE handle)
     UIBattleArtsSelectHandle = 0;
 }
 
-// Retail __dt__16CUIBattleManagerFv. Empty user body; MWCC generates the
-// implicit teardown: inlined ~reslist/~_reslist_base for mChildList followed by
-// the inlined empty CTTask<CUIBattleManager> dtor's __dt__8CProcessFv call.
 CUIBattleManager::~CUIBattleManager() {}
 
 void CUIBattleManager::Init() {
@@ -80,10 +70,8 @@ void CUIBattleManager::Init() {
 }
 
 void CUIBattleManager::Term() {
-    int i;
-
     cancelPendingLoads();
-    for (i = 0; i < 3; i++) {
+    for (int i = 0; i < 3; i++) {
         mFaceTex[i][0] = NULL;
         mFaceTex[i][1] = NULL;
         mFaceTex[i][2] = NULL;
@@ -100,8 +88,6 @@ void CUIBattleManager::Term() {
 }
 
 void CUIBattleManager::cancelPendingLoads() {
-    int i;
-
     if (mFileArtsElem != NULL) {
         CDeviceFile::cancel(mFileArtsElem);
         mFileArtsElem = NULL;
@@ -110,7 +96,7 @@ void CUIBattleManager::cancelPendingLoads() {
         CDeviceFile::cancel(mFileArtsSys);
         mFileArtsSys = NULL;
     }
-    for (i = 0; i < 3; i++) {
+    for (int i = 0; i < 3; i++) {
         if (mFileArtsPc[i] != NULL) {
             CDeviceFile::cancel(mFileArtsPc[i]);
             mFileArtsPc[i] = NULL;
@@ -124,13 +110,11 @@ void CUIBattleManager::cancelPendingLoads() {
 
 int CUIBattleManager::hasPendingLoads() {
     CUIBattleManager* manager = CUIBattleManager::spInstance;
-    int i;
 
     if (manager == NULL) return 0;
     if (manager->mFileArtsElem != NULL) return 1;
     if (manager->mFileArtsSys != NULL) return 1;
-    // Retail unrolls this loop, folding the last iteration's i*4 into the base.
-    for (i = 0; i < 3; i++) {
+    for (int i = 0; i < 3; i++) {
         if (manager->mFileArtsPc[i] != NULL) return 1;
         if (manager->mFileFacePc[i] != NULL) return 1;
     }
@@ -356,7 +340,6 @@ void CUIBattleManager::parkMoveHandler() {
 void CUIBattleManager::UIBattleMoveNoopMember() {}
 
 bool CUIBattleManager::OnFileEvent(CEventFile* evt) {
-    TPLPalette* tex;
     nw4r::lyt::ArcResourceAccessor* acc;
 
     if (mFileArtsElem == evt->mFileHandle) {
@@ -393,7 +376,7 @@ bool CUIBattleManager::OnFileEvent(CEventFile* evt) {
             u8 partyId = cf::CtrlObjectParamWork::getSlots()->ids.arr1[i];
             if (partyId != 0) {
                 const char* name = MakeTplNameSysFile(BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData, "icon_type2", partyId));
-                tex = static_cast<TPLPalette*>(mFaceArcResAcc[i]->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
+                TPLPalette* tex = static_cast<TPLPalette*>(mFaceArcResAcc[i]->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));
                 if (tex != NULL) {
                     mFaceTex[i][0] = tex;
                 }
@@ -416,15 +399,13 @@ bool CUIBattleManager::OnFileEvent(CEventFile* evt) {
 
 CUIBattleManager* CUIBattleManager::create(CProcess* pParent, CScnNw4r* pScene,
                                 mtl::ALLOC_HANDLE handle) {
-    CUIBattleManager* mgr;
-
     if (CUIBattleManager::spInstance != NULL) {
         return CUIBattleManager::spInstance;
     }
     if (handle == mtl::INVALID_HANDLE) {
         handle = mtl::MemManager::getHandleMEM2();
     }
-    mgr = new (CWorkThreadSystem::getWorkMem()) CUIBattleManager(pScene, handle);
+    CUIBattleManager* mgr = new (CWorkThreadSystem::getWorkMem()) CUIBattleManager(pScene, handle);
     CUIBattleManager::spInstance = mgr;
     mgr->Regist(pParent, false);
     return CUIBattleManager::spInstance;
@@ -432,8 +413,6 @@ CUIBattleManager* CUIBattleManager::create(CProcess* pParent, CScnNw4r* pScene,
 
 // Asks again in the next frame when the menu cannot be created yet.
 CUIBattleChild* CUIBattleManager::createPlayerState() {
-    CMenuBattlePlayerState* savedRet;
-
     if (CUIBattleManager::spInstance == NULL) {
         return NULL;
     }
@@ -450,7 +429,7 @@ CUIBattleChild* CUIBattleManager::createPlayerState() {
         return NULL;
     }
     CUIBattleManager::spInstance->mRequests &= ~CUIBattleManager::REQ_PLAYER_STATE;
-    savedRet = CMenuBattlePlayerState::create(CUIBattleManager::spInstance->mUiParent,
+    CMenuBattlePlayerState* savedRet = CMenuBattlePlayerState::create(CUIBattleManager::spInstance->mUiParent,
                                        CUIBattleManager::spInstance->mScene);
     if (savedRet == NULL) {
         return NULL;
@@ -460,8 +439,6 @@ CUIBattleChild* CUIBattleManager::createPlayerState() {
 }
 
 CUIBattleChild* CUIBattleManager::createVisionMenu() {
-    CMenuVision* savedRet;
-
     if (CUIBattleManager::spInstance == NULL) {
         return NULL;
     }
@@ -470,7 +447,7 @@ CUIBattleChild* CUIBattleManager::createVisionMenu() {
         return NULL;
     }
     CUIBattleManager::spInstance->mRequests &= ~CUIBattleManager::REQ_VISION;
-    savedRet = CMenuVision::create(CUIBattleManager::spInstance->mUiParent, CUIBattleManager::spInstance->mScene);
+    CMenuVision* savedRet = CMenuVision::create(CUIBattleManager::spInstance->mUiParent, CUIBattleManager::spInstance->mScene);
     if (savedRet == NULL) {
         return NULL;
     }
@@ -546,10 +523,8 @@ void CUIBattleManager::releaseAll() {
         }
     }
     {
-        int i;
-        for (i = 0; i < 3; i++) {
-            int j;
-            for (j = 0; j < 3; j++) {
+        for (int i = 0; i < 3; i++) {
+            for (int j = 0; j < 3; j++) {
                 CUIBattleManager::spInstance->mFaceTex[i][j] = NULL;
             }
             if (CUIBattleManager::spInstance->mFaceArcResAcc[i] != NULL) {
@@ -580,8 +555,7 @@ void CUIBattleManager::releaseAll() {
 }
 
 TPLPalette* CUIBattleManager::findPartyTimg(const char* name) {
-    u8 i;
-    for (i = 0; i < 3; i++) {
+    for (u8 i = 0; i < 3; i++) {
         nw4r::lyt::ArcResourceAccessor* acc = CUIBattleManager::spInstance->mArtsPcArcResAcc[i];
         if (acc != NULL) {
             TPLPalette* result = static_cast<TPLPalette*>(acc->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0));

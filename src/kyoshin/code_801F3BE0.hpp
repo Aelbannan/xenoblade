@@ -2,9 +2,7 @@
 
 #include <types.h>
 
-// Singleton gimmick container (kyoshin/code_801F3BE0): the object stored in
-// spGimmickGlobal and returned by getGimmickGlobal(), plus the member
-// functions that walk it.
+// The gimmicks of the current map.
 
 namespace cf {
 class CActorParam;

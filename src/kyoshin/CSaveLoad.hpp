@@ -15,8 +15,7 @@ class CBaseCur;
 
 class CFileHandle;
 
-/* Save-slot highlight cursor (retail RTTI "CSLCur"; vtable has a single
-virtual, createLayout, and no destructor slot). */
+// The cursor on a slot.
 class CSLCur {
 public:
     CSLCur(nw4r::lyt::ArcResourceAccessor* accessor);
@@ -37,7 +36,7 @@ public:
     u8 mState;                                 // 0x15 - 0 loop, 1 push
 };
 
-/* "Now saving" sub-window layout (no vtable; CSaveLoad +0x110). */
+// The "now saving" window.
 class CSLSub {
 public:
     CSLSub(nw4r::lyt::ArcResourceAccessor* accessor);
@@ -59,9 +58,7 @@ public:
     u8 mIdle;                                  // 0x0E
 };
 
-/* Save-slot record stored at +0x20 of each NAND header buffer. The
-unknown bytes are real fields of the on-disk record whose meaning has not
-been recovered yet. */
+// Data of a slot, 0x20 bytes into its header buffer. What the unknown bytes mean is open.
 struct CSLSaveSlot {
     u8 mUnk00;                 // 0x00
     u8 mUnk01;                 // 0x01
@@ -94,8 +91,7 @@ struct CSLBuffer {
     CSLSaveSlot mSlot;         // 0x20
 };
 
-/* Save-slot header buffers read through the NAND queue (no vtable;
-CSaveLoad +0x13C). */
+// The three header buffers.
 class CSLData {
 public:
     CSLData();
@@ -167,7 +163,7 @@ public:
     CSLSub mSub;                                   // 0x110
     u8 mIsOpen;                                  // 0x120
     u8 mState;                                     // 0x121 - state
-    u8 mReady;                                     // 0x122 - layout/slots bound (isReady)
+    u8 mReady;                                     // 0x122
     u8 mIdle;                                      // 0x123 - getIdle()
     u8 mCursorRow;                                 // 0x124 - cursor row
     s16 mScrollTop;                                // 0x126 - scroll top
@@ -179,7 +175,7 @@ public:
     u8 mLoadConfirmed;                                  // 0x12D
     u8 mErrorPending;                              // 0x12E - error message pending
     u8 mMsgKind;                                   // 0x12F - result handed to onFile
-    TPLPalette* mSlotTex[3];                       // 0x130 - per-slot thumbnail TPLs (0x9C00)
+    TPLPalette* mSlotTex[3];                       // 0x130 pictures of the slots, 0x9C00 bytes each
     CSLData mData;                                 // 0x13C
 
     enum State {
@@ -198,13 +194,12 @@ public:
         SAVE_LOAD_STATE_12 = 12
     };
 
-    // MNU_sysmes rows of the confirm window's second choice (tickWindow). Retail
-    // branches between them; MWCC folds the same choice between plain literals.
+    // Rows of MNU_sysmes for the second answer.
     enum SysMesRow {
         SYSMES_ROW_57 = 0x57, // saving
         SYSMES_ROW_58 = 0x58  // loading
     };
 };
 
-int getSaveLoadOp(void); // CTaskGame compares it signed (cmpwi)
-extern CSaveLoad* gCSaveLoadInstance; // .sbss, set while a CSaveLoad task is alive
+int getSaveLoadOp(void);
+extern CSaveLoad* gCSaveLoadInstance;

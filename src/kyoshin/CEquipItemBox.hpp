@@ -10,11 +10,11 @@
 #include "kyoshin/CItemBoxInfo.hpp"
 #include "monolib/lib/CLayoutRegion.hpp"
 #include "monolib/work/IWorkEvent.hpp"
-#include <monolib/work/CEventFile.hpp>  // CEventFile (OnFileEvent param)
+#include <monolib/work/CEventFile.hpp>
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-#include "kyoshin/CItemBoxGrid_Color.hpp"  // CColorS10
-#include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)
+#include "kyoshin/CItemBoxGrid_Color.hpp"
+#include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 
@@ -170,7 +170,7 @@ public:
     void eibApplySelect(u32 param, CItemData* item);
     void handleEIBConfirm();
     void handleEIBNamePane();
-    int isEIBSelectBlocked();
+    int canConfirmEIB();
     int eibRowMatches();
     int getEIBSelCat();
     u32 findEIBEquipSlot();

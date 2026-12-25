@@ -14,7 +14,7 @@
 
 namespace nw4r { namespace lyt { class DrawInfo; } }
 
-#include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)
+#include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
 
 CColorS10 sPane1Color0(0);
@@ -77,10 +77,9 @@ void CMCCrystalInfo::DrawLayout(nw4r::lyt::DrawInfo* drawInfo) {
 void CMCCrystalInfo::Teardown() {
     closeFileHandle(&mFileHandle1);
     closeFileHandle(&mFileHandle2);
-    nw4r::lyt::Layout* layout = mLayout;
     mLoaded = 0;
-    if (layout != 0) {
-        delete layout;
+    if (mLayout != 0) {
+        delete mLayout;
         mLayout = 0;
     }
     releaseArcResourceAccessor(mArcResAccessor);
@@ -151,13 +150,12 @@ void CMCCrystalInfo::ShowItem(u16 itemNo, CItemData* item) {
 }
 
 void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed) {
-    char buf[0x20];
     u32 idx;
-    char* msgName;
 
     // Name of the skill.
-    msgName = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", skillId);
+    char* msgName = BdatGetPtrDirect(::cf::CfBdat::spBtlSkillListFileData, "name", skillId);
     idx = idxBase + 1;
+    char buf[0x20];
     sprintf(buf, "txt_listname%02d", idx);
     LayoutSetTextBoxFmtValue(mLayout, buf, msgName, 0);
     PaneMatSetTevColorsByName(mLayout, buf,
@@ -227,8 +225,8 @@ void CMCCrystalInfo::FillSlot(u8 idxBase, u16 skillId, u16 value, u8 dimmed) {
 
 // Empties the eight skill rows.
 void CMCCrystalInfo::ClearSlots() {
-    char buf[0x20];
     for (u8 i = 1; i <= 8; i++) {
+        char buf[0x20];
         sprintf(buf, "txt_listname%02d", i);
         LayoutSetTextBoxFmtValue(mLayout, buf, "", 0);
         sprintf(buf, "txt_listvalue%02d", i);
@@ -336,12 +334,12 @@ CrystalItemBuf CMCCrystalInfo::BuildItemBuf(u16 data, CItemData* item)
 
 // Shows the rank name and up to four skills of a crystal.
 void CMCCrystalInfo::ShowSlots(u16 arg2, CItemData* item) {
-    char buf[0x20];
     ClearTexts();
     CrystalItemBuf slots = BuildItemBuf(arg2, item);
     LayoutSetTextBoxFmtValue(mLayout, "txt_value30",
                   slots.str, 0);
     for (u8 i = 0; i < slots.storedEntryCount; i++) {
+        char buf[0x20];
         sprintf(buf, "txt_para%02d", (i * 2) + 0x1f);
         LayoutSetTextBoxFmtValue(mLayout, buf, slots.names[i], 0);
         sprintf(buf, "txt_value%02d", i + 0x1f);
@@ -354,10 +352,10 @@ void CMCCrystalInfo::ShowSlots(u16 arg2, CItemData* item) {
 
 // Empties the texts that ShowSlots fills.
 void CMCCrystalInfo::ClearTexts() {
-    char buf[0x20];
     LayoutSetTextBoxFmtValue(mLayout, "txt_value30",
                   "", 0);
     for (u8 i = 0; i < 4; i++) {
+        char buf[0x20];
         sprintf(buf, "txt_para%02d", (i * 2) + 0x1f);
         LayoutSetTextBoxFmtValue(mLayout, buf, "", 0);
         sprintf(buf, "txt_value%02d", i + 0x1f);
@@ -439,8 +437,8 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
             setLayoutTextBoxFont(mLayout, "txt_para34", battleFont02);
             setLayoutTextBoxFont(mLayout, "txt_para36", battleFont02);
             setLayoutTextBoxFont(mLayout, "txt_para38", battleFont02);
-            char buf[0x20];
             for (u8 i = 1; i <= 8; i++) {
+                char buf[0x20];
                 sprintf(buf, "txt_listvalue%02d", i);
                 setLayoutTextBoxFont(mLayout, buf, battleFont02);
                 sprintf(buf, "txt_listpara%02d", i);

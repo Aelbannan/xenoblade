@@ -5,15 +5,7 @@
 #include <nw4r/lyt.h>
 #include "monolib/work/IWorkEvent.hpp"
 
-// CItemBoxGridSubMenu -- submenu overlay for the item grid screen.
-//
-// Owns a small nw4r layout (one root pane + three text boxes) and tracks
-// its own visibility/phase lifecycle independently of the parent grid.
-//
-// State field overview:
-//   mAnimState     0=closed, 1=opening, 2=open, 3=closing
-//   mSubState      Sub-menu action (1, 2, 3 = different sub-actions)
-//   mSelectedIdx   Index into [mTxtBoxA, mTxtBoxB, mTxtBoxC] selected item
+// The small menu with up to three answers for a cell of the item box.
 
 class CItemBoxGridSubMenu : public IWorkEvent {
 public:
@@ -59,5 +51,4 @@ public:
 
     nw4r::math::VEC3 getCursorPos();
 };
-
 

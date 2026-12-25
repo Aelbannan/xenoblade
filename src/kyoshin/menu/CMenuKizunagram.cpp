@@ -2,7 +2,7 @@
 #include "kyoshin/CUICfManager.hpp"
 #include <types.h>
 #include "kyoshin/CTaskGame.hpp"
-#include "kyoshin/CMainMenu.hpp" // CMainMenu::getInstance
+#include "kyoshin/CMainMenu.hpp"
 #include <new>
 #include <revolution/GX.h>
 #include <nw4r/lyt/lyt_drawInfo.h>
@@ -11,9 +11,9 @@
 #include "kyoshin/menu/MenuSnd.hpp"
 
 #include "monolib/work/CWorkThreadSystem.hpp"
-#include "monolib/core/CPadManager.hpp"   // CPad flag words (getCurrentPad)
-#include "kyoshin/cf/CfGameManager.hpp"   // cf::CfGameManager::getCurrentPad
-#include "kyoshin/cf/CfPadData.hpp"        // cf::CfPadData layout
+#include "monolib/core/CPadManager.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/CFade.hpp"
@@ -148,8 +148,6 @@ void CMenuKizunagram::cbRenderBefore(CScn*) {
     SetWideLocAdjust(&drawInfo);
     mKizunagram.drawKizLayouts(&drawInfo);
     mPcKizunagram.draw(&drawInfo);
-    // Draw the title/help bar once the per-character window is past the
-    // opening phase (state >= 8) or when its visibility flag is set.
     if (mHelpVisible != 0 || mState >= 8) {
         mTitleAHelp.drawHelp(&drawInfo);
     }
@@ -252,7 +250,6 @@ void CMenuKizunagram::KizunagramDriveChart() {
         mKizunagram.kizCloseChart(1);
         mState = 5;
     } else if (toggle != 0) {
-        // Toggle the help-bar visibility flag and play the corresponding SE.
         mHelpVisible = (mHelpVisible ^ 1) != 0;
         mKizunagram.kizToggleHelp();
         if (mHelpVisible != 0) {

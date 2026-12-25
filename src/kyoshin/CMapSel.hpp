@@ -10,12 +10,7 @@
 namespace nw4r { namespace lyt { class Layout; class AnimTransform; class DrawInfo; class ArcResourceAccessor; } }
 class CFileHandle;
 
-/* Map selection UI widget (retail RTTI "CMapSel", IWorkEvent base). Shows a
-   10-row list of the maps the player may jump to.
-
-   State machine (mState):
-     0 = hidden, 1 = opening, 2 = open-in animation, 3 = active,
-     4 = closing, 5 = post-close cleanup */
+// The window for choosing a map, with ten rows.
 class CMapSel : public IWorkEvent {
 public:
     CMapSel();
@@ -77,12 +72,6 @@ public:
     };
 };
 
-// ---- imports folded from the former CMapSelImports.hpp ----
-// TU-private retail imports and layout views for CMapSel.cpp (and the
-// CMenuMapSelect implementation in code_802405F4.cpp). Kept out of
-// kyoshin/CMapSel.hpp so the class header can be included next to
-// kyoshin/CFloorMap.hpp.
-
 #include "kyoshin/CMapSel.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
@@ -90,22 +79,4 @@ public:
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-// Cursor / scrollbar / layout C-ABI helpers.
-// cursor per-frame update
-// Layout/text C-ABI helpers normally declared by code_80135FDC.hpp. CMapSel.cpp
-// defines CODE_80135FDC_CPP before including that header, so those exports are
-// skipped there and the declarations below apply (retail CMapSel callers pass
-// the texture resource as PaneSetTexPaletteByName's third argument). Same guard as the legacy
-// AnimRewindFrame pseudo-import so code_802405F4.cpp's define stays a no-op.
-#ifndef KYOSHIN_SKIP_CMAPSEL_LEGACY_LAYOUT_IMPORTS
-#endif
-// Cursor position helper: fill output with the point derived from two panes.
-// Grid-text helpers / cursor construction (C-ABI retail symbols).
 #include <stdio.h>
-// Canonical AnimRewindFrame (nw4r::lyt::AnimTransform*, float) is declared in
-// code_80135FDC.hpp. CMapSel.cpp includes that header and passes proper
-// AnimTransform* pointers; the guard below stays for TUs that include both
-// headers (identical redeclarations are harmless, but keep the old macro
-// contract so code_802405F4.cpp's define stays a no-op).
-#ifndef KYOSHIN_SKIP_CMAPSEL_LEGACY_LAYOUT_IMPORTS
-#endif

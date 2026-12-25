@@ -16,7 +16,6 @@ static inline bool PartyGaugeLocked() {
     return getGameFlag(FLAG_TUTORIAL_CHAIN) == 0;
 }
 
-
 namespace cf {
 
 inline s32 UnkClass_8018C5FC::setGauge(s32 newVal) {
@@ -72,7 +71,6 @@ void UnkClass_8018C5FC::tickDecay() {
     if (tickAccum >= 1.0f) {
         tickAccum = 0.0f;
 
-        // Count active battles by walking the battle manager's actor list.
         s32 adjust = 0;
         if (CBattleManager::getInstance()->mActorList1.size() == 0) {
             // Out of battle the gauge falls by 2, or by 1 when a character holds it.
@@ -89,12 +87,12 @@ void UnkClass_8018C5FC::tickDecay() {
     }
 }
 
-// Add a delta to the party gauge counter, clamp to [0, 300], and return the new value.
+// Adds to the party gauge, which stays between 0 and 300; returns the new value.
 s32 UnkClass_8018C5FC::addClamped(s32 delta) {
     return setGauge(gaugeValue + delta);
 }
 
-// Set the party gauge counter
+// Sets the party gauge.
 s32 UnkClass_8018C5FC::setClamped(s32 val) {
     return setGauge(val);
 }

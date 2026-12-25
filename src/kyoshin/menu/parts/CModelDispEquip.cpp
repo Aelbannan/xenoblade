@@ -51,7 +51,6 @@ CModelDispEquip::CModelDispEquip(CScn* scene, s32 equipSlot)
     }
 }
 
-// -O4,s unit
 CModelDispEquip::~CModelDispEquip() {}
 
 // Puts the camera back to its default place.
@@ -98,12 +97,10 @@ void CModelDispEquip::ResetDisplay() {
         }
     }
     closeFileHandle(&modelFileHandle);
-    u8* md = modelData;
-    if (md != NULL) {
-        gEffectSystem.EffSched_ReleaseRes(md);
-        u8* md2 = modelData;
-        if (md2 != NULL) {
-            mtl::MemManager::deallocate(md2);
+    if (modelData != NULL) {
+        gEffectSystem.EffSched_ReleaseRes(modelData);
+        if (modelData != NULL) {
+            mtl::MemManager::deallocate(modelData);
             modelData = NULL;
         }
     }
@@ -230,12 +227,10 @@ void CModelDispEquip::TeardownHolder(CActParamHolder* holder) {
         }
     }
     closeFileHandle(&modelFileHandle);
-    // Nested re-tests: each condition reloads modelData from memory.
     if (modelData != 0) {
         gEffectSystem.EffSched_ReleaseRes(modelData);
-        u8* md = modelData;
-        if (md != 0) {
-            mtl::MemManager::deallocate(md);
+        if (modelData != 0) {
+            mtl::MemManager::deallocate(modelData);
             modelData = 0;
         }
     }
@@ -357,11 +352,7 @@ void setActParamParent(CActParamAnim* anim, IActParamEvent* listener) {
 // its weapon.
 void CModelDispEquip::BuildEquipModel() {
     CActParamHolder* holder = &actParamHolder;
-    int outType;
     CPartyMemBudget budget;
-    char buf1[0x20];
-    char buf2[0x20];
-    char buf3[0x20];
     u8* itemAnimData;
     if (holder->mModel != 0) return;
 
@@ -384,6 +375,7 @@ void CModelDispEquip::BuildEquipModel() {
     if (fileSlots[6].data == 0) {
         if (fileSlots[6].handle == 0) {
             u32 ex = (v6 >> 20) & 0x7F;
+            char buf1[0x20];
             if ((charId == 4 || (u16)(charId + 0x10000 - 0xC) <= 1) && ex == 0x2B) {
                 sprintf(buf1, "/chr/jp/pc/mp%02d%02d%02d.mca", charId, ex, 0xa);
             } else {
@@ -400,6 +392,7 @@ void CModelDispEquip::BuildEquipModel() {
     if (fileSlots[7].data == 0) {
         if (fileSlots[7].handle == 0) {
             u32 ex2 = (holder->equipPtrs[6] >> 20) & 0x7F;
+            char buf2[0x20];
             if ((charId == 4 || (u16)(charId + 0x10000 - 0xC) <= 1) && ex2 == 0x2B) {
                 sprintf(buf2, "/chr/jp/pc/mp%02d%02d%02d.mca", charId, ex2, 0x14);
             } else {
@@ -416,6 +409,7 @@ void CModelDispEquip::BuildEquipModel() {
     if (fileSlots[8].data == 0) {
         if (fileSlots[8].handle == 0) {
             char* name = BdatTouchStringCell("ITM_wpnlist", "resource", rec->mItemRows[5]);
+            char buf3[0x20];
             sprintf(buf3, "/chr/jp/wp/mw%s.mca", name + 2);
             if (strlen(buf3) >= 0x15) {
                 if (buf3[0xE] != '9') buf3[0xE] = '1';
@@ -459,6 +453,7 @@ void CModelDispEquip::BuildEquipModel() {
             CDeviceFile::setHandleTailAlloc(fh);
         } else {
             fs->flag = 1;
+            int outType;
             fs->data = static_cast<u8*>(cf::CfRes::tryResolveToken(holder->equipPtrs[i], &outType));
             if (outType == -1) {
                 cf::CfGameManager::requestCharResources(charId, 0);
@@ -584,7 +579,6 @@ int CModelDispEquip::LoadModelArc(u32 param) {
 
 // Plays one of the idle animations at random intervals and steps the models.
 void CModelDispEquip::TickAnim() {
-    int i;
     CActParamHolder* holder = &actParamHolder;
     if (actParamHolder.mModel == 0)
         return;
@@ -600,7 +594,7 @@ void CModelDispEquip::TickAnim() {
     }
     holder->timer--;
     holder->actParam.tickAnimFrame();
-    for (i = 0; i < 2; i++) {
+    for (int i = 0; i < 2; i++) {
         if (holder->animModelPtrs[i] != 0)
             holder->actParams[i].tickAnimFrame();
     }
@@ -608,7 +602,6 @@ void CModelDispEquip::TickAnim() {
 
 // Takes the data of the files asked for: nine model and animation files and the effect archive.
 bool CModelDispEquip::OnFileEvent(CEventFile* event) {
-    CFileHandle* h;
     u8* d;
     for (u8 i = 0; i < 9; i++) {
         FileSlot* slot = &fileSlots[i];
@@ -620,11 +613,10 @@ bool CModelDispEquip::OnFileEvent(CEventFile* event) {
         slot->handle = 0;
         return 1;
     }
-    h = modelFileHandle;
-    if (h == event->mFileHandle) {
+    if (modelFileHandle == event->mFileHandle) {
         if (event->mResult == CBM_DONE) {
-            d = h->mData;
-            h->mData = 0;
+            d = modelFileHandle->mData;
+            modelFileHandle->mData = 0;
             modelData = d;
             gEffectSystem.EffSched_LoadRes(d);
         }

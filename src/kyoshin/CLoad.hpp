@@ -8,10 +8,7 @@
 class CFileHandle;
 class CEventFile;
 
-// Loading-screen layout controller: owns the lyt layout + animations used
-// while a file request completes, driven by CEventFile callbacks.
-// IWorkEvent is the retail base: __vt__5CLoad's slots are the base's 32
-// event handlers, with ~CLoad and OnFileEvent overriding slots 0 and 2.
+// The loading screen.
 class CLoad : public IWorkEvent {
 public:
     CLoad(u8 arg);
@@ -42,7 +39,7 @@ public:
     void updateLayout();
     void drawIfVisible(nw4r::lyt::DrawInfo* drawInfo);
     void teardownLayout();
-    // int (not u8): retail callers test the return with a full-word cmpi.
+    // int, since the callers test the whole word.
     int isLoadReady();
     int isLoaded();
     int isAnimSettled();

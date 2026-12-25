@@ -8528,3 +8528,11 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - isEIBSelectBlocked is canConfirmEIB: it is 1 when the sort menu is open or the selected item can be put on.
 - CREvtModel::isLoadDue: every expression stands where it is used, 17 to 11 rows. Left: the load order of mLoadStep and mStep,
   and the step address through At().
+
+## Batch 128 (2026-12-25, lane w8): KPAD and WUD finished
+
+- WUDiMoveTopOfDisconnectedSmpDevice / StdDevice: `status > 1` was `status != 0 && status != 1`. The IR optimizer folds the pair into
+  the range test, and in a loop that leaves strength reduction, loop invariants and copy propagation undone. The
+  optimize_for_size pragmas and the list local that stood in for this are gone; the text is that of WUDiMoveTopOfUnusedStdDevice.
+- read_kpad_ext: a local copy of the data format, shared by all branches, was ours. The format is read in each condition. The
+  else-if chain is a choice, retail does not decide between it and nested ifs with returns.

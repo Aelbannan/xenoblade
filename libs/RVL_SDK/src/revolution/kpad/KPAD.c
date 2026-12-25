@@ -1195,7 +1195,6 @@ static void clamp_trigger(f32* trigger, s32 max, s32 tr, s32 min) {
 void read_kpad_ext(KPADInternal* kp, KPADUnifiedWpadStatus* uwp) {
     void (*clamp_stick)(Vec2*, s32, s32, s32, s32);
     KPADEXStatus* ex;
-    u8 fmt;
 
     ex = &kp->status.ex_status;
 
@@ -1204,172 +1203,147 @@ void read_kpad_ext(KPADInternal* kp, KPADUnifiedWpadStatus* uwp) {
         clamp_stick = clamp_stick_cross;
     }
 
-    if (uwp->u.core.dev == WPAD_DEV_FREESTYLE) {
-        fmt = uwp->fmt;
-        if (fmt >= WPAD_FMT_FS_BTN && fmt <= WPAD_FMT_FS_BTN_ACC_DPD) {
-            if (kp->unk_555 != 0) {
-                kp->unk_555 = 0;
-                ex->fs.stick = Vec2_0;
-                ex->fs.acc.z = 0.0f;
-                ex->fs.acc.x = 0.0f;
-                ex->fs.acc.y = -1.0f;
-                ex->fs.acc_value = 1.0f;
-                ex->fs.acc_speed = 0.0f;
-            }
-            clamp_stick(&ex->fs.stick, uwp->u.fs.fsStickX, uwp->u.fs.fsStickY, kp_fs_fstick_min,
-                        kp_fs_fstick_max);
+    if (uwp->u.core.dev == WPAD_DEV_FREESTYLE && uwp->fmt >= WPAD_FMT_FS_BTN &&
+        uwp->fmt <= WPAD_FMT_FS_BTN_ACC_DPD) {
+        if (kp->unk_555 != 0) {
+            kp->unk_555 = 0;
+            ex->fs.stick = Vec2_0;
+            ex->fs.acc.z = 0.0f;
+            ex->fs.acc.x = 0.0f;
+            ex->fs.acc.y = -1.0f;
+            ex->fs.acc_value = 1.0f;
+            ex->fs.acc_speed = 0.0f;
+        }
+        clamp_stick(&ex->fs.stick, uwp->u.fs.fsStickX, uwp->u.fs.fsStickY, kp_fs_fstick_min,
+                    kp_fs_fstick_max);
+    } else if (uwp->u.core.dev == WPAD_DEV_CLASSIC && uwp->fmt >= WPAD_FMT_CLASSIC_BTN &&
+               uwp->fmt <= WPAD_FMT_CLASSIC_BTN_ACC_DPD) {
+        if (kp->unk_555 != 0) {
+            kp->unk_555 = 0;
+            ex->cl.lstick = Vec2_0;
+            ex->cl.rstick = Vec2_0;
+            ex->cl.rtrigger = 0.0f;
+            ex->cl.ltrigger = 0.0f;
+            ex->cl.release = 0;
+            ex->cl.trig = 0;
+            ex->cl.hold = 0;
+            kp->btn_cl_repeat_time = 0;
+            kp->btn_cl_repeat_next = kp->btn_repeat_delay;
+        }
+        clamp_stick(&ex->cl.lstick, uwp->u.cl.clLStickX, uwp->u.cl.clLStickY, kp_cl_stick_min,
+                    kp_cl_stick_max);
+        clamp_stick(&ex->cl.rstick, uwp->u.cl.clRStickX, uwp->u.cl.clRStickY, kp_cl_stick_min,
+                    kp_cl_stick_max);
+        clamp_trigger(&ex->cl.ltrigger, kp_cl_trigger_max, uwp->u.cl.clTriggerL, kp_cl_trigger_min);
+        clamp_trigger(&ex->cl.rtrigger, kp_cl_trigger_max, uwp->u.cl.clTriggerR, kp_cl_trigger_min);
+    } else if (uwp->u.core.dev == 0x11 && uwp->fmt == WPAD_FMT_BTN_ACC_DPD_EXTENDED) { /* TGC */
+        if (kp->unk_555 != 0) {
+            kp->unk_555 = 0;
+            ex->cl.lstick = Vec2_0;
+            ex->cl.rstick = Vec2_0;
+            ex->cl.rtrigger = 0.0f;
+            ex->cl.ltrigger = 0.0f;
+            ex->cl.release = 0;
+            ex->cl.trig = 0;
+            ex->cl.hold = 0;
+            kp->btn_cl_repeat_time = 0;
+            kp->btn_cl_repeat_next = kp->btn_repeat_delay;
+        }
+        clamp_stick(&ex->cl.lstick, uwp->u.cl.clLStickX, uwp->u.cl.clLStickY, kp_cl_stick_min,
+                    kp_cl_stick_max);
+        clamp_trigger(&ex->cl.rstick.x, kp_ex_analog_max, uwp->u.cl.clRStickX, kp_ex_analog_min);
+        clamp_trigger(&ex->cl.rstick.y, kp_ex_analog_max, uwp->u.cl.clRStickY, kp_ex_analog_min);
+        clamp_trigger(&ex->cl.ltrigger, kp_ex_trigger_max, uwp->u.cl.clTriggerL, kp_ex_trigger_min);
+        clamp_trigger(&ex->cl.rtrigger, kp_ex_trigger_max, uwp->u.cl.clTriggerR, kp_ex_trigger_min);
+    } else if (uwp->u.core.dev == 0x10 && uwp->fmt == WPAD_FMT_TR_BTN_ACC) { /* TR */
+        if (kp->unk_555 != 0) {
+            kp->unk_555 = 0;
+            ex->cl.lstick = Vec2_0;
+            ex->cl.rstick = Vec2_0;
+            ex->cl.rtrigger = 0.0f;
+            ex->cl.ltrigger = 0.0f;
+            ex->cl.release = 0;
+            ex->cl.trig = 0;
+            ex->cl.hold = 0;
+            kp->btn_cl_repeat_time = 0;
+            kp->btn_cl_repeat_next = kp->btn_repeat_delay;
+        }
+        ex->cl.lstick.y = 0.0f;
+        ex->cl.lstick.x = 0.0f;
+        ex->cl.rstick.y = 0.0f;
+        ex->cl.rstick.x = 0.0f;
+        clamp_trigger(&ex->cl.ltrigger, kp_ex_trigger_max, uwp->u.tr.brake, kp_ex_trigger_min);
+        clamp_trigger(&ex->cl.rtrigger, kp_ex_trigger_max, uwp->u.tr.mascon, kp_ex_trigger_min);
+    } else if (uwp->u.core.dev == 3 && uwp->fmt == WPAD_FMT_WBC_BTN_ACC) { /* WBC */
+        s32 err;
+        u16 count;
+        s32 i;
+
+        if (kp->unk_555 != 0) {
+            kp->unk_555 = 0;
+            kp_wbc_zero_point_done = 0;
+            kp_wbc_ave_sample_count = 0;
+            kp_wbc_tgc_weight_issued = 0;
+            kp_wbc_ave_sample[0] = 0.0;
+            kp_wbc_weight_ave[0] = 0.0;
+            kp_wbc_ave_sample[1] = 0.0;
+            kp_wbc_weight_ave[1] = 0.0;
+            kp_wbc_ave_sample[2] = 0.0;
+            kp_wbc_weight_ave[2] = 0.0;
+            kp_wbc_ave_sample[3] = 0.0;
+            kp_wbc_weight_ave[3] = 0.0;
+        }
+
+        err = WBCGetBatteryLevel(uwp->u.bl.battery);
+        if (err == 0) {
+            ex->wbc.err = -1;
             return;
         }
-    }
-
-    if (uwp->u.core.dev == WPAD_DEV_CLASSIC) {
-        fmt = uwp->fmt;
-        if (fmt >= WPAD_FMT_CLASSIC_BTN && fmt <= WPAD_FMT_CLASSIC_BTN_ACC_DPD) {
-            if (kp->unk_555 != 0) {
-                kp->unk_555 = 0;
-                ex->cl.lstick = Vec2_0;
-                ex->cl.rstick = Vec2_0;
-                ex->cl.rtrigger = 0.0f;
-                ex->cl.ltrigger = 0.0f;
-                ex->cl.release = 0;
-                ex->cl.trig = 0;
-                ex->cl.hold = 0;
-                kp->btn_cl_repeat_time = 0;
-                kp->btn_cl_repeat_next = kp->btn_repeat_delay;
-            }
-            clamp_stick(&ex->cl.lstick, uwp->u.cl.clLStickX, uwp->u.cl.clLStickY, kp_cl_stick_min,
-                        kp_cl_stick_max);
-            clamp_stick(&ex->cl.rstick, uwp->u.cl.clRStickX, uwp->u.cl.clRStickY, kp_cl_stick_min,
-                        kp_cl_stick_max);
-            clamp_trigger(&ex->cl.ltrigger, kp_cl_trigger_max, uwp->u.cl.clTriggerL, kp_cl_trigger_min);
-            clamp_trigger(&ex->cl.rtrigger, kp_cl_trigger_max, uwp->u.cl.clTriggerR, kp_cl_trigger_min);
+        if (kp_wbc_zero_point_done < 3) {
+            ex->wbc.err = -2;
             return;
         }
-    }
-
-    if (uwp->u.core.dev == 0x11) { /* TGC */
-        fmt = uwp->fmt;
-        if (fmt == WPAD_FMT_BTN_ACC_DPD_EXTENDED) {
-            if (kp->unk_555 != 0) {
-                kp->unk_555 = 0;
-                ex->cl.lstick = Vec2_0;
-                ex->cl.rstick = Vec2_0;
-                ex->cl.rtrigger = 0.0f;
-                ex->cl.ltrigger = 0.0f;
-                ex->cl.release = 0;
-                ex->cl.trig = 0;
-                ex->cl.hold = 0;
-                kp->btn_cl_repeat_time = 0;
-                kp->btn_cl_repeat_next = kp->btn_repeat_delay;
-            }
-            clamp_stick(&ex->cl.lstick, uwp->u.cl.clLStickX, uwp->u.cl.clLStickY, kp_cl_stick_min,
-                        kp_cl_stick_max);
-            clamp_trigger(&ex->cl.rstick.x, kp_ex_analog_max, uwp->u.cl.clRStickX, kp_ex_analog_min);
-            clamp_trigger(&ex->cl.rstick.y, kp_ex_analog_max, uwp->u.cl.clRStickY, kp_ex_analog_min);
-            clamp_trigger(&ex->cl.ltrigger, kp_ex_trigger_max, uwp->u.cl.clTriggerL, kp_ex_trigger_min);
-            clamp_trigger(&ex->cl.rtrigger, kp_ex_trigger_max, uwp->u.cl.clTriggerR, kp_ex_trigger_min);
+        if ((s8)uwp->u.bl.temp == 0x7F || (s8)uwp->u.bl.temp == -0x80) {
+            ex->wbc.err = -3;
             return;
         }
-    }
 
-    if (uwp->u.core.dev == 0x10) { /* TR */
-        fmt = uwp->fmt;
-        if (fmt == 0x0A) {
-            if (kp->unk_555 != 0) {
-                kp->unk_555 = 0;
-                ex->cl.lstick = Vec2_0;
-                ex->cl.rstick = Vec2_0;
-                ex->cl.rtrigger = 0.0f;
-                ex->cl.ltrigger = 0.0f;
-                ex->cl.release = 0;
-                ex->cl.trig = 0;
-                ex->cl.hold = 0;
-                kp->btn_cl_repeat_time = 0;
-                kp->btn_cl_repeat_next = kp->btn_repeat_delay;
-            }
-            ex->cl.lstick.y = 0.0f;
-            ex->cl.lstick.x = 0.0f;
-            ex->cl.rstick.y = 0.0f;
-            ex->cl.rstick.x = 0.0f;
-            clamp_trigger(&ex->cl.ltrigger, kp_ex_trigger_max, uwp->u.tr.brake, kp_ex_trigger_min);
-            clamp_trigger(&ex->cl.rtrigger, kp_ex_trigger_max, uwp->u.tr.mascon, kp_ex_trigger_min);
-            return;
-        }
-    }
-
-    if (uwp->u.core.dev == 3) { /* WBC */
-        fmt = uwp->fmt;
-        if (fmt == 0x0C) {
-            s32 err;
-            u16 count;
-            s32 i;
-
-            if (kp->unk_555 != 0) {
-                kp->unk_555 = 0;
-                kp_wbc_zero_point_done = 0;
-                kp_wbc_ave_sample_count = 0;
-                kp_wbc_tgc_weight_issued = 0;
-                kp_wbc_ave_sample[0] = 0.0;
-                kp_wbc_weight_ave[0] = 0.0;
-                kp_wbc_ave_sample[1] = 0.0;
-                kp_wbc_weight_ave[1] = 0.0;
-                kp_wbc_ave_sample[2] = 0.0;
-                kp_wbc_weight_ave[2] = 0.0;
-                kp_wbc_ave_sample[3] = 0.0;
-                kp_wbc_weight_ave[3] = 0.0;
+        err = WBCReadDummy(uwp, ex->wbc.sample, 4);
+        ex->wbc.err = err;
+        if (err >= 0) {
+            for (i = 0; i < 4; i++) {
+                kp_wbc_weight_ave[i] =
+                    (kp_wbc_weight_ave[i] * kp_wbc_ave_count + ex->wbc.sample[i]) /
+                    (1.0f + kp_wbc_ave_count);
             }
 
-            err = WBCGetBatteryLevel(uwp->u.bl.battery);
-            if (err == 0) {
-                ex->wbc.err = -1;
-                return;
-            }
-            if (kp_wbc_zero_point_done < 3) {
-                ex->wbc.err = -2;
-                return;
-            }
-            if ((s8)uwp->u.bl.temp == 0x7F || (s8)uwp->u.bl.temp == -0x80) {
-                ex->wbc.err = -3;
-                return;
-            }
-
-            err = WBCReadDummy(uwp, ex->wbc.sample, 4);
-            ex->wbc.err = err;
-            if (err >= 0) {
+            if (kp_wbc_tgc_weight_issued != 0) {
+                count = kp_wbc_ave_sample_count + 1;
+                kp_wbc_ave_sample_count = count;
                 for (i = 0; i < 4; i++) {
-                    kp_wbc_weight_ave[i] =
-                        (kp_wbc_weight_ave[i] * kp_wbc_ave_count + ex->wbc.sample[i]) /
-                        (1.0f + kp_wbc_ave_count);
+                    kp_wbc_ave_sample[i] =
+                        (kp_wbc_ave_sample[i] * (count - 1) + ex->wbc.sample[i]) / count;
                 }
-
-                if (kp_wbc_tgc_weight_issued != 0) {
-                    count = kp_wbc_ave_sample_count + 1;
-                    kp_wbc_ave_sample_count = count;
-                    for (i = 0; i < 4; i++) {
-                        kp_wbc_ave_sample[i] =
-                            (kp_wbc_ave_sample[i] * (count - 1) + ex->wbc.sample[i]) / count;
-                    }
-                    if ((f32)count == kp_wbc_ave_count) {
-                        kp_wbc_tgc_weight_issued = 0;
-                        err = WBCGetTGCWeightDummy(
-                            kp_wbc_ave_sample[0] + kp_wbc_ave_sample[1] + kp_wbc_ave_sample[2] +
-                                kp_wbc_ave_sample[3],
-                            &kp_wbc_tgc_weight, uwp);
-                        ex->wbc.err = err;
-                        if (kp_wbc_tgc_weight < -0.5) {
-                            ex->wbc.err = -4;
-                        }
+                if ((f32)count == kp_wbc_ave_count) {
+                    kp_wbc_tgc_weight_issued = 0;
+                    err = WBCGetTGCWeightDummy(
+                        kp_wbc_ave_sample[0] + kp_wbc_ave_sample[1] + kp_wbc_ave_sample[2] +
+                            kp_wbc_ave_sample[3],
+                        &kp_wbc_tgc_weight, uwp);
+                    ex->wbc.err = err;
+                    if (kp_wbc_tgc_weight < -0.5) {
+                        ex->wbc.err = -4;
                     }
                 }
             }
-
-            ex->wbc.weight_ave[0] = kp_wbc_weight_ave[0];
-            ex->wbc.weight_ave[1] = kp_wbc_weight_ave[1];
-            ex->wbc.weight_ave[2] = kp_wbc_weight_ave[2];
-            ex->wbc.weight_ave[3] = kp_wbc_weight_ave[3];
-            ex->wbc.tgc_weight = kp_wbc_tgc_weight;
-            ex->wbc.tgc_weight_issued = kp_wbc_tgc_weight_issued;
         }
+
+        ex->wbc.weight_ave[0] = kp_wbc_weight_ave[0];
+        ex->wbc.weight_ave[1] = kp_wbc_weight_ave[1];
+        ex->wbc.weight_ave[2] = kp_wbc_weight_ave[2];
+        ex->wbc.weight_ave[3] = kp_wbc_weight_ave[3];
+        ex->wbc.tgc_weight = kp_wbc_tgc_weight;
+        ex->wbc.tgc_weight_issued = kp_wbc_tgc_weight_issued;
     }
 }
 

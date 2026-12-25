@@ -1318,7 +1318,7 @@ config.libs = [
     DolphinLib(
         "kpad",
         [
-            Object(NonMatching, "RVL_SDK/src/revolution/kpad/KPAD.c"),
+            Object(Matching, "RVL_SDK/src/revolution/kpad/KPAD.c"),
         ],
     ),
     DolphinLib(
@@ -1457,7 +1457,7 @@ config.libs = [
     DolphinLib(
         "wud",
         [
-            Object(NonMatching, "RVL_SDK/src/revolution/wud/WUD.c"),
+            Object(Matching, "RVL_SDK/src/revolution/wud/WUD.c"),
             Object(Matching, "RVL_SDK/src/revolution/wud/WUDHidHost.c"),
             Object(Matching, "RVL_SDK/src/revolution/wud/debug_msg.c"),
         ],

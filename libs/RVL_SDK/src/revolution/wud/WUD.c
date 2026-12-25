@@ -3038,11 +3038,7 @@ void WUDiMoveBottomSmpDevInfoPtr(WUDDevInfo* pInfo) {
     OSRestoreInterrupts(enabled);
 }
 
-
-#pragma push
-#pragma optimize_for_size on
 void WUDiMoveTopOfDisconnectedSmpDevice(WUDDevInfo* pInfo) {
-    WUDDevInfoList* pList;
     WUDCB* p = &_wcb;
     int i;
     BOOL enabled;
@@ -3050,9 +3046,7 @@ void WUDiMoveTopOfDisconnectedSmpDevice(WUDDevInfo* pInfo) {
 
     enabled = OSDisableInterrupts();
     for (i = 0; i < WUD_MAX_DEV_ENTRY_FOR_SMP; i++) {
-        pList = &p->smpList[i];
-
-        if (WUD_BDCMP(pList->devInfo->devAddr, pInfo->devAddr) != 0) {
+        if (WUD_BDCMP(p->smpList[i].devInfo->devAddr, pInfo->devAddr) != 0) {
             continue;
         }
 
@@ -3061,7 +3055,7 @@ void WUDiMoveTopOfDisconnectedSmpDevice(WUDDevInfo* pInfo) {
                 continue;
             }
 
-            if (pIt->devInfo->status > 1) {
+            if (pIt->devInfo->status != 0 && pIt->devInfo->status != 1) {
                 continue;
             }
 
@@ -3082,14 +3076,14 @@ void WUDiMoveTopOfDisconnectedSmpDevice(WUDDevInfo* pInfo) {
                 p->smpList[i].prev = pIt->prev;
                 p->smpList[i].next = pIt;
 
-                pIt->prev->next = pList;
-                pIt->prev = pList;
+                pIt->prev->next = &p->smpList[i];
+                pIt->prev = &p->smpList[i];
             } else {
                 p->smpList[i].prev = pIt;
                 p->smpList[i].next = pIt->next;
 
-                pIt->next->prev = pList;
-                pIt->next = pList;
+                pIt->next->prev = &p->smpList[i];
+                pIt->next = &p->smpList[i];
             }
 
             break;
@@ -3098,8 +3092,6 @@ void WUDiMoveTopOfDisconnectedSmpDevice(WUDDevInfo* pInfo) {
 
     OSRestoreInterrupts(enabled);
 }
-
-#pragma pop
 
 void WUDiMoveTopStdDevInfoPtr(WUDDevInfo* pInfo) {
     WUDCB* p = &_wcb;
@@ -3177,11 +3169,7 @@ void WUDiMoveBottomStdDevInfoPtr(WUDDevInfo* pInfo) {
     OSRestoreInterrupts(enabled);
 }
 
-
-#pragma push
-#pragma optimize_for_size on
 void WUDiMoveTopOfDisconnectedStdDevice(WUDDevInfo* pInfo) {
-    WUDDevInfoList* pList;
     WUDCB* p = &_wcb;
     int i;
     BOOL enabled;
@@ -3190,9 +3178,7 @@ void WUDiMoveTopOfDisconnectedStdDevice(WUDDevInfo* pInfo) {
     enabled = OSDisableInterrupts();
 
     for (i = 0; i < WUD_MAX_DEV_ENTRY_FOR_STD; i++) {
-        pList = &p->stdList[i];
-
-        if (WUD_BDCMP(pList->devInfo->devAddr, pInfo->devAddr) != 0) {
+        if (WUD_BDCMP(p->stdList[i].devInfo->devAddr, pInfo->devAddr) != 0) {
             continue;
         }
 
@@ -3201,14 +3187,13 @@ void WUDiMoveTopOfDisconnectedStdDevice(WUDDevInfo* pInfo) {
                 continue;
             }
 
-            if (pIt->devInfo->status > 1 &&
+            if (pIt->devInfo->status != 0 && pIt->devInfo->status != 1 &&
                 (memcmp(pIt->devInfo, "Nintendo RVL-CNT", 16) == 0 || _linkedWBC == 0)) {
                 continue;
             }
 
             if (WUD_BDCMP(p->stdListHead->devInfo->devAddr,
-                          p->stdList[i].devInfo
-                              ->devAddr) == 0) {
+                          p->stdList[i].devInfo->devAddr) == 0) {
                 if (pIt == p->stdListHead->next) {
                     break;
                 }
@@ -3224,14 +3209,14 @@ void WUDiMoveTopOfDisconnectedStdDevice(WUDDevInfo* pInfo) {
                 p->stdList[i].prev = pIt->prev;
                 p->stdList[i].next = pIt;
 
-                pIt->prev->next = pList;
-                pIt->prev = pList;
+                pIt->prev->next = &p->stdList[i];
+                pIt->prev = &p->stdList[i];
             } else {
                 p->stdList[i].prev = pIt;
                 p->stdList[i].next = pIt->next;
 
-                pIt->next->prev = pList;
-                pIt->next = pList;
+                pIt->next->prev = &p->stdList[i];
+                pIt->next = &p->stdList[i];
             }
 
             break;
@@ -3240,7 +3225,6 @@ void WUDiMoveTopOfDisconnectedStdDevice(WUDDevInfo* pInfo) {
 
     OSRestoreInterrupts(enabled);
 }
-#pragma pop
 
 void WUDiMoveTopOfUnusedStdDevice(WUDDevInfo* pInfo) {
     WUDCB* p = &_wcb;

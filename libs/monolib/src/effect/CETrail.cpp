@@ -21,20 +21,21 @@ extern "C" void* __construct_new_array(void* block, void (*ctor)(void*), void (*
 // this TU. Retail evidence: their .sdata2 pool 0x8066B158.. (1, 0, 2, 3, -2,
 // magic, 0.5, magic) is shared with the CETrail functions below and
 // duplicates values of the EffectScene pool (TU-wide dedup), and the
-// extabindex run of this TU starts at EffFxAllocCubicTable.
+// extabindex run of this TU starts at SPLINE::allocTable.
 // ---------------------------------------------------------------------------
-// Allocates a table of count*4 floats and fills it with a 4-term
-// cubic basis across t in [start,end) stepping by end/count.
-f32* EffFxAllocCubicTable(f32** unused, s16 count) {
+// Allocates the table of weights for `count` steps of the curves: the four cubic Hermite
+// polynomials across t in [0,1). Null when the effect heap is too full.
+CETrail::WEIGHTS* CETrail::SPLINE::allocTable(s16 count) {
     u32 max = mtl::MemManager::getMaxAllocSize(gEffectSystem.allocHandle);
     u32 req = (u32)count << 4;
-    f32* buf;
+    WEIGHTS* buf;
     if (req <= max) {
-        buf = (f32*)::operator new[](req, gEffectSystem.allocHandle);
+        buf = (WEIGHTS*)::operator new[](req, gEffectSystem.allocHandle);
     } else {
         buf = 0;
     }
     if (!buf) return 0;
+    f32* w = buf[0];
     // Retail divides end by the raw int count: MWCC's int->float conversion
     // (magic 2^52 pool entry) feeds the single-precision divide directly.
     s16 i = 0;
@@ -45,10 +46,10 @@ f32* EffFxAllocCubicTable(f32** unused, s16 count) {
     while (t < f8) {
         f32 a2 = t * t;
         f32 a3 = a2 * t;
-        buf[i++] = f8 + (2.0f * a3 - 3.0f * a2);
-        buf[i++] = t + (a3 - 2.0f * a2);
-        buf[i++] = a3 - a2;
-        buf[i++] = -2.0f * a3 + 3.0f * a2;
+        w[i++] = f8 + (2.0f * a3 - 3.0f * a2);
+        w[i++] = t + (a3 - 2.0f * a2);
+        w[i++] = a3 - a2;
+        w[i++] = -2.0f * a3 + 3.0f * a2;
         t += dt;
     }
     return buf;
@@ -72,7 +73,7 @@ inline void CETrail::SPLINE::setA(reslist<POINT>::iterator* near) {
 
 // Point of a cubic Hermite curve; `h`: the four weights of one row of the cubic table.
 static inline void hermite(ml::CVec3& out, const ml::CVec3* pos, const ml::CVec3* tan, const f32* h) {
-    out = pos[0] * h[0] + tan[0] * h[1] + tan[1] * h[2] + pos[1] * h[3];
+    out = h[0] * pos[0] + h[1] * tan[0] + h[2] * tan[1] + h[3] * pos[1];
 }
 
 inline void CETrail::SPLINE::setB(reslist<POINT>::iterator* near) {
@@ -97,9 +98,9 @@ inline void CETrail::STRIP::setCurves(TrailPoints::iterator* near) {
 }
 
 // Writes the next vertex of each edge: row `i` of the cubic table.
-inline void CETrail::SPLINE::eval(CETrailVertex& a, CETrailVertex& b, s16 i) const {
-    hermite(a.m_pos, m_posA, m_tanA, &m_buffer[i * 4]);
-    hermite(b.m_pos, m_posB, m_tanB, &m_buffer[i * 4]);
+inline void CETrail::SPLINE::eval(int i, CETrailVertex& a, CETrailVertex& b) const {
+    hermite(a.m_pos, m_posA, m_tanA, m_buffer[i]);
+    hermite(b.m_pos, m_posB, m_tanB, m_buffer[i]);
 }
 
 // us-804da1e8 - trail segment builder (called from CETrail::drawStrip).
@@ -110,7 +111,7 @@ inline void CETrail::SPLINE::eval(CETrailVertex& a, CETrailVertex& b, s16 i) con
 // segments per point it walks the points, fetches the neighbour nodes through
 // EffFxShuffleNodeLinks (prev, cur, next, next2) and evaluates a cubic Hermite
 // curve per edge (control points cur/next, Catmull-Rom tangents) with the
-// basis table from EffFxAllocCubicTable; otherwise it copies the points as-is.
+// weights from SPLINE::allocTable; otherwise it copies the points as-is.
 // Vertex alpha fades with the point age; texture u follows the age.
 void CETrail::STRIP::build(TrailPoints& points, u8* color, bool fade, bool textured,
                            const ml::CVec4& texOfs, const ml::CVec4& texScale) {
@@ -129,7 +130,7 @@ void CETrail::STRIP::build(TrailPoints& points, u8* color, bool fade, bool textu
                 bool last = getNeighbours(points, it, near[0], near[1], near[2], near[3]);
                 setCurves(near);
                 for (s16 i = 0; i < m_segCount; i++) {
-                    m_spline.eval(m_verts[m_numVerts], m_verts[m_numVerts + 1], i);
+                    m_spline.eval(i, m_verts[m_numVerts], m_verts[m_numVerts + 1]);
                     f32 age = ml::math::lerp(near[1]->m_age, near[2]->m_age, i * invSeg);
                     u8 shade = color[3] * (1.0f - age * fadeRate);
                     m_verts[m_numVerts].m_shade = shade;
@@ -216,7 +217,7 @@ inline bool CETrail::STRIP::create(s32 count, s32 segCount) {
     DELETE_ARRAY(m_spline.m_buffer);
     m_segCount = segCount;
     DELETE_ARRAY(m_spline.m_buffer);
-    m_spline.m_buffer = EffFxAllocCubicTable(&m_spline.m_buffer, segCount);
+    m_spline.m_buffer = m_spline.allocTable(segCount);
     m_verts = Trail_AllocVerts(count, segCount);
     if (m_verts == nullptr) return false;
     return true;

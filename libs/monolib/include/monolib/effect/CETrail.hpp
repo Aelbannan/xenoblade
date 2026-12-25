@@ -41,17 +41,21 @@ public:
         f32 m_age;        // 0x18: distance travelled since the point was added
     };
 
+    // Row of the cubic table: the weights of the first point, of both tangents and of the second point.
+    typedef f32 WEIGHTS[4];
+
     // Cubic Hermite curves of both strip edges for one segment, with Catmull-Rom tangents, and
-    // the table of weights they share. EffFxAllocCubicTable gets the address of this object, and
-    // the CETrail ctor constructs the four arrays one by one.
+    // the table of weights they share. The CETrail ctor constructs the four arrays one by one.
     struct SPLINE {
         // Lay the curve of an edge between near[1] and near[2].
         void setA(reslist<POINT>::iterator* near);
         void setB(reslist<POINT>::iterator* near);
+        // name-guess. A member: create passes the address of this object, which is not used.
+        WEIGHTS* allocTable(s16 count);
         // Writes the next vertex of each edge: row `i` of the cubic table.
-        void eval(CETrailVertex& a, CETrailVertex& b, s16 i) const;
+        void eval(int i, CETrailVertex& a, CETrailVertex& b) const;
 
-        f32* m_buffer;       // 0x00: cubic table, four weights for each step
+        WEIGHTS* m_buffer;   // 0x00: cubic table, one row for each step
         ml::CVec3 m_posA[2]; // 0x04: through the m_posA of the points
         ml::CVec3 m_tanA[2]; // 0x1C
         ml::CVec3 m_posB[2]; // 0x34: through the m_posB of the points

@@ -193,7 +193,7 @@ CScnRootNw4r::~CScnRootNw4r() {
 void CScnRootNw4r::ApplyCamera(CScnItemCamera* cam) {
     nw4r::g3d::Camera camera = mScnRoot->GetCamera(cam->mIndex);
     camera.SetProjectionMtxDirectly((const nw4r::math::MTX44*)&cam->mProjMtx2);
-    camera.SetCameraMtxDirectly(*(const nw4r::math::MTX34*)&cam->mTransform.mLocalMatInv);
+    camera.SetCameraMtxDirectly(*cam->mTransform.mLocalMatInv);
 
     CGXCacheViewportRect* viewport = CDeviceGX::getCacheInstance()->getViewRectGX();
     camera.SetViewport(viewport->x, viewport->y, viewport->width, viewport->height);

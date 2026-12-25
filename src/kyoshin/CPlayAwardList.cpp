@@ -489,8 +489,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         mTagProcessor = new (CLibLayout::getAllocHandle()) CTagProcessor();
 
         // Build the layout + forward/reverse anim transforms from the arc.
-        mArcResAcc = (nw4r::lyt::ArcResourceAccessor*)
-            CLibLayout::createArcResourceAccessor();
+        mArcResAcc = CLibLayout::createArcResourceAccessor();
         mArcResAcc->Attach(fileData, "arc");
         buildLayout(&mpLayout, mArcResAcc, "mf31_award00.brlyt");
         bindLayoutAnimTransform(mpLayout, &mAnimIn, mArcResAcc,

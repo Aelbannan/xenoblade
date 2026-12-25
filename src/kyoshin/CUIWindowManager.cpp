@@ -45,7 +45,6 @@ CUIWindowManager* CUIWindowManager::spInstance;
 u16 sSelectNum;
 
 typedef reslist<IUIWindow*>::iterator WindowIter;
-typedef _reslist_node<IUIWindow*> WindowNode;
 
 CUIWindowManager::CUIWindowManager(CScn* pScene, mtl::ALLOC_HANDLE mHandle)
     : mScene(pScene) {
@@ -290,20 +289,14 @@ IUIWindow* CUIWindowManager::createTalk(u32 objectId, const char* text, u32 voic
 
     // An open window of the same speaker is removed, and the new one is told so.
     bool found = false;
-    {
-        WindowNode* n = CUIWindowManager::spInstance->mTalkWindowList.mStartNodePtr->mNext;
-        WindowNode* sentinel = CUIWindowManager::spInstance->mTalkWindowList.mStartNodePtr;
-        for (; n != sentinel; n = n->mNext) {
-            if (n->mItem->mObjectId == objectId) {
-                n->mItem->SetRemove();
-                found = true;
-                WindowNode* prev = n->mPrev;
-                WindowNode* next = n->mNext;
-                prev->mNext = next;
-                next->mPrev = prev;
-                n->mNext = NULL;
-                break;
-            }
+    WindowIter end = CUIWindowManager::spInstance->mTalkWindowList.end();
+    for (WindowIter it = CUIWindowManager::spInstance->mTalkWindowList.begin(); it != end; ++it) {
+        IUIWindow* open = *it;
+        if (open->mObjectId == objectId) {
+            open->SetRemove();
+            found = true;
+            CUIWindowManager::spInstance->mTalkWindowList.erase(it);
+            break;
         }
     }
 

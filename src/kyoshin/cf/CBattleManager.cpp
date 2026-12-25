@@ -622,16 +622,15 @@ void cf::CBattleManager::update() {
                 cf::CfObjectActor* obj = *it;
                 if (cf::CfGameManager::isObjectAlive(obj) == 0) {
                     mActorList1.remove(obj);
-                    _reslist_node<cf::CfObjectActor*>* n;
-                    for (n = mActorList2.mStartNodePtr->mNext; n != mActorList2.mStartNodePtr; n = n->mNext) {
-                        cf::CfObjectActor* item = n->mItem;
+                    for (reslist<cf::CfObjectActor*>::iterator it = mActorList2.begin(); it != mActorList2.end(); ++it) {
+                        cf::CfObjectActor* item = *it;
                         if (obj == item) {
                             mActorList2.remove(item);
                             break;
                         }
                     }
-                    for (n = mActorList3.mStartNodePtr->mNext; n != mActorList3.mStartNodePtr; n = n->mNext) {
-                        cf::CfObjectActor* item = n->mItem;
+                    for (reslist<cf::CfObjectActor*>::iterator it = mActorList3.begin(); it != mActorList3.end(); ++it) {
+                        cf::CfObjectActor* item = *it;
                         if (obj == item) {
                             mActorList3.remove(item);
                             break;
@@ -773,11 +772,8 @@ void cf::CBattleManager::unregisterBattleActor(cf::CfObjectActor* target) {
         event->onActorUnregister(target);
     }
 
-    {
-        _reslist_node<cf::CfObjectActor*>* cur = mActorList1.mStartNodePtr->mNext;
-        _reslist_node<cf::CfObjectActor*>* head = mActorList1.mStartNodePtr;
-        while(cur != head) cur = cur->mNext;
-    }
+    // Retail walks the list here too and does nothing with it.
+    for (reslist<cf::CfObjectActor*>::iterator it = mActorList1.begin(); it != mActorList1.end(); ++it) {}
 
     if(cf::CBattleManager::spInstance->mActorList3.size() != 0) return;
     onActorsEmpty();
@@ -806,11 +802,7 @@ void cf::CBattleManager::unregisterBattleActor(cf::CfObjectActor* target) {
 
 // Whether the actor takes part in the battle.
 bool cf::CBattleManager::listHasValue(cf::CfObjectActor* actor) {
-    _reslist_node<CfObjectActor*>* sentinel = mActorList1.mStartNodePtr;
-    _reslist_node<CfObjectActor*>* current = sentinel->mNext;
-    while (current != sentinel && current->mItem != actor)
-        current = current->mNext;
-    return current != sentinel;
+    return mActorList1.find(actor) != mActorList1.end();
 }
 
 void cf::CBattleManager::initBattleActorState(cf::CfObjectActor* actor, u32 param) {
@@ -4362,10 +4354,7 @@ void cf::CBattleManager::spreadChainArtsHits(cf::CfObjectActor* target, cf::CfOb
     target->resetBattleValues();
 
     if (attacker != nullptr && (target->mKindFlags & cf::CfObject::KIND_ENE)) {
-        _reslist_node<cf::CfObjectActor*>* s = mActorList1.mStartNodePtr;
-        _reslist_node<cf::CfObjectActor*>* c;
-        for (c = s->mNext; c != s && c->mItem != target; c = c->mNext) {}
-        if (c == s) {
+        if (mActorList1.find(target) == mActorList1.end()) {
             registerBattleActor(target);
         }
     }
@@ -4393,10 +4382,7 @@ void cf::CBattleManager::spreadChainArtsHits(cf::CfObjectActor* target, cf::CfOb
         }
 
         {
-            _reslist_node<cf::CfObjectActor*>* cur;
-            s32 cnt = 0;
-            _reslist_node<cf::CfObjectActor*>* sentinel = mActorList3.mStartNodePtr;
-            for (cur = sentinel->mNext; cur != sentinel; cur = cur->mNext) { cnt++; }
+            int cnt = mActorList3.size();
             if (cnt <= 1) {
                 CCharVoiceMan::flagBattleActiveVoice();
                 pollAwardBattleStart();
@@ -4529,19 +4515,19 @@ void cf::CBattleManager::sendActorEvent(cf::CfObjectActor* arg1) {
 // First actor in the battle, or null.
 cf::CfObjectActor* cf::CBattleManager::getFirstActor() {
     if (mActorList1.empty()) return nullptr;
-    return mActorList1.mStartNodePtr->mNext->mItem;
+    return mActorList1.front();
 }
 
 // The actor in the battle after the one given, or null.
 cf::CfObjectActor* cf::CBattleManager::getNextActor(CfObject* obj) {
     if (obj == nullptr) return nullptr;
 
-    _reslist_node<CfObjectActor*>* sentinel = mActorList1.mStartNodePtr;
-    _reslist_node<CfObjectActor*>* cur = sentinel->mNext;
-    while (cur != sentinel && cur->mItem != obj)
-        cur = cur->mNext;
-    if (cur != sentinel) {
-        if (cur->mNext != sentinel) return cur->mNext->mItem;
+    reslist<CfObjectActor*>::iterator it = mActorList1.begin();
+    while (it != mActorList1.end() && *it != obj)
+        ++it;
+    if (it != mActorList1.end()) {
+        ++it;
+        if (it != mActorList1.end()) return *it;
     }
     return nullptr;
 }
@@ -7588,18 +7574,15 @@ int cf::CBattleManager::getDefeatCount(int key) {
 // Whether an enemy with this id takes part in the battle, or, when there is no enemy, is
 // aimed at by someone who does.
 s32 cf::CBattleManager::findActorByKind(s32 arg1) {
-    _reslist_node<cf::CfObjectActor*>* end = mActorList3.mStartNodePtr;
-    _reslist_node<cf::CfObjectActor*>* cur = end->mNext;
-    while (cur != end) {
-        if (cur->mItem->mNamed == arg1)
+    for (reslist<cf::CfObjectActor*>::iterator it = mActorList3.begin(); it != mActorList3.end(); ++it) {
+        cf::CfObjectActor* enemy = *it;
+        if (enemy->mNamed == arg1)
             return 1;
-        cur = cur->mNext;
     }
 
     if (mActorList3.size() == 0) {
-        cur = mActorList1.mStartNodePtr->mNext;
-        while (cur != mActorList1.mStartNodePtr) {
-            cf::CfObjectActor* actor = cur->mItem;
+        for (reslist<cf::CfObjectActor*>::iterator it = mActorList1.begin(); it != mActorList1.end(); ++it) {
+            cf::CfObjectActor* actor = *it;
             s32 vresult = actor->getTargetId();
             if (vresult != 0) {
                 cf::CfObjectActor* found =
@@ -7609,7 +7592,6 @@ s32 cf::CBattleManager::findActorByKind(s32 arg1) {
                     return 1;
                 }
             }
-            cur = cur->mNext;
         }
     }
 
@@ -7653,14 +7635,8 @@ void cf::CBattleManager::refreshChainEnum() {
         }
     }
 
-    {
-        _reslist_node<cf::CfObjectActor*>* cur =
-            mActorList2.mStartNodePtr->mNext;
-        while (cur != mActorList2.mStartNodePtr) {
-            cf::CfObjectActor* actor = cur->mItem;
-            actor->startAct(0x31, 0, -1, 1);
-            cur = cur->mNext;
-        }
+    for (reslist<cf::CfObjectActor*>::iterator it = mActorList2.begin(); it != mActorList2.end(); ++it) {
+        (*it)->startAct(0x31, 0, -1, 1);
     }
 }
 

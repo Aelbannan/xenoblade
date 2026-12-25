@@ -231,7 +231,7 @@ void CColiNode::addBodyBounds() {
     if (mFlags & COLI_NODE_BOX) {
         VEC3 out;
         nw4r::math::VEC3TransformNormal(&out, &mBodyMtx, mBodySize);
-        f32 mag = PSVECMag((const Vec*)&out);
+        f32 mag = PSVECMag(out);
         // max, min and mPos as three rows of floats.
         for (int i = 0; i < 3; i++) {
             f32* base = (f32*)this + i;

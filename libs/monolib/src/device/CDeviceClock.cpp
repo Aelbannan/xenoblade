@@ -16,7 +16,7 @@ mUpdateTime(0),
 mFrameStartTime(0),
 mFrameDuration(0) {
     spInstance = this;
-    std::memset((void*)&mCalendar, 0, sizeof(OSCalendarTime));
+    std::memset(&mCalendar, 0, sizeof(OSCalendarTime));
     mStartTime = getTimeNow();
     unk1C8 |= 1;
     mFrameList.reserve(mAllocHandle, 16);

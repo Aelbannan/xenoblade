@@ -71,7 +71,7 @@ static inline void normalizeLodAxis(ml::CVec3& axis) {
     if (axis.x * axis.x + axis.y * axis.y + axis.z * axis.z == 0.0f) {
         axis.setZero();
     } else {
-        PSVECNormalize((Vec*)&axis, (Vec*)&axis);
+        PSVECNormalize(axis, axis);
     }
 }
 
@@ -134,8 +134,8 @@ void LOD::LODElemDraw::setupLodFrame(
 
     sLodCameraRight.set(1.0f, 0.0f, 0.0f);
     sLodCameraUp.set(0.0f, 1.0f, 0.0f);
-    PSMTXMultVec(rot.mtx, (Vec*)&sLodCameraRight, (Vec*)&sLodCameraRight);
-    PSMTXMultVec(rot.mtx, (Vec*)&sLodCameraUp, (Vec*)&sLodCameraUp);
+    PSMTXMultVec(rot.mtx, sLodCameraRight, sLodCameraRight);
+    PSMTXMultVec(rot.mtx, sLodCameraUp, sLodCameraUp);
     normalizeLodAxis(sLodCameraRight);
     normalizeLodAxis(sLodCameraUp);
 

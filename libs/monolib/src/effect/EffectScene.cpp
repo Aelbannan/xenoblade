@@ -710,7 +710,7 @@ inline void EffectScene::accumToneVec() {
             v.y = scale * t->mDirY;
             v.z = scale * t->mDirZ;
             if (t->mIsConstant == 0) {
-                nw4r::math::VEC3Scale((nw4r::math::VEC3*)&v, (nw4r::math::VEC3*)&v, this->mTime);
+                nw4r::math::VEC3Scale(v, v, this->mTime);
             }
             CSchedule* m = this->mSchedule;
             bool scaled = m->HasScale();
@@ -719,9 +719,7 @@ inline void EffectScene::accumToneVec() {
                 v.y *= m->mScale.y;
                 v.z *= m->mScale.z;
             }
-            nw4r::math::VEC3Add((nw4r::math::VEC3*)&this->mOffset,
-                                (nw4r::math::VEC3*)&this->mOffset,
-                                (nw4r::math::VEC3*)&v);
+            nw4r::math::VEC3Add(this->mOffset, this->mOffset, v);
         }
     }
 }

@@ -911,13 +911,10 @@ void CfObjectManager::resetObjectSerial() {
 }
 
 static bool listReady45A0(reslist<cf::CfObject*>* list) {
-    _reslist_node<cf::CfObject*>* cur = list->mStartNodePtr->mNext;
-    while (cur != list->mStartNodePtr) {
-        cf::CfObject* data = cur->mItem;
-        if (data->testKindBit16() && !data->isReady()) {
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+        if ((*it)->testKindBit16() && !(*it)->isReady()) {
             return false;
         }
-        cur = cur->mNext;
     }
     return true;
 }
@@ -1612,49 +1609,11 @@ void setupPcFrame(u32 itemId, u32 frame) {
     }
 }
 
+// Store the data of a treasure box so that it comes back when the player returns to the area.
 void addTboxInfo(cf::CfObjectTbox* obj) {
     if (obj != 0) {
-        pushTboxInfo(getTboxInfoList(), obj->getTboxInfo());
+        getTboxInfoList()->push_back(*obj->getTboxInfo());
     }
-}
-
-// Store the data of a treasure box so that it comes back when the player returns to the area.
-void pushTboxInfo(reslist<cf::TboxInfo>* list, cf::TboxInfo* src) {
-    s32 index = 0;
-    u32 off = 0;
-    s32 count;
-    _reslist_node<cf::TboxInfo>* sentinel = list->mStartNodePtr;
-    count = list->mCapacity;
-    while (index < count) {
-        // A free entry has no link.
-        if (*(_reslist_node<cf::TboxInfo>**)((u8*)list->mList + off) == 0) {
-            break;
-        }
-        off += 0x24;
-        index++;
-    }
-    _reslist_node<cf::TboxInfo>* slot = &list->mList[index];
-    cf::TboxInfo* dst = &slot->mItem;
-    if (dst != 0) {
-        // The copy stands in the try block of reslist::setItem.
-        try {
-            dst->mObjectId = src->mObjectId;
-            dst->mPos.x = src->mPos.x;
-            dst->mPos.y = src->mPos.y;
-            dst->mPos.z = src->mPos.z;
-            dst->mRotY = src->mRotY;
-            dst->mTag = src->mTag;
-            dst->mRow = src->mRow;
-            dst->mMapId = src->mMapId;
-            dst->mAreaId = src->mAreaId;
-        } catch (...) {
-            throw;
-        }
-    }
-    slot->mNext = sentinel;
-    slot->mPrev = sentinel->mPrev;
-    sentinel->mPrev->mNext = slot;
-    sentinel->mPrev = slot;
 }
 
 // Empty the list of stored treasure boxes and allocate it again.

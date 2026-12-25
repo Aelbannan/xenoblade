@@ -430,8 +430,7 @@ bool CMapSel::OnFileEvent(CEventFile* event) {
     }
 
     if (mFileHandle2 == event->mFileHandle) {
-        TPLPalette* data = (TPLPalette*)mFileHandle2->mData;
-        mFileHandle2->mData = 0;
+        TPLPalette* data = static_cast<TPLPalette*>(mFileHandle2->getData());
         mAllocatedMem = data;
         mFileHandle2 = 0;
         return true;

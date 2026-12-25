@@ -30,14 +30,13 @@ CScnFadeMan::CScnFadeMan(CScn* scene) {
     mDestColor.a = 0.0f;
     mCurrentFrame = 0;
     mFrameCount = 0;
-    // The render callback uses the same vtable shape as IScnRender.
-    mScene->addRenderCB((IScnRender*)this, 0xc, 0x1);
+    mScene->addRenderCB(this, 0xc, 0x1);
 }
 
 // --- Destructor -----------------------------------------------------------
 
 CScnFadeMan::~CScnFadeMan() {
-    mScene->removeRenderCB((IScnRender*)this);
+    mScene->removeRenderCB(this);
 }
 
 // --- Update ----------------------------------------------------------------

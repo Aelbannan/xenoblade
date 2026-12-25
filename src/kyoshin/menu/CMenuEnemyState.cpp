@@ -208,16 +208,7 @@ void CPcSelectCursor::updatePosition() {
 
     // In a battle the cursor has its two extra pictures.
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    _reslist_node<cf::CfObjectActor*>* node;
-    u32 count;
-    _reslist_node<cf::CfObjectActor*>* end = bm->mActorList1.mStartNodePtr;
-    node = end->mNext;
-    count = 0;
-    while (node != end) {
-        node = node->mNext;
-        count++;
-    }
-    if (count != 0) {
+    if (bm->mActorList1.size() != 0) {
         mCursorPic02->SetVisible(true);
         mCursorPic03->SetVisible(true);
         mCursorFPic02->SetVisible(true);

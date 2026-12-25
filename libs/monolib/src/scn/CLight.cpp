@@ -131,7 +131,7 @@ void CLight::initDistAttn(f32 refDist, f32 refBright, GXDistAttnFn fn) {
 // The light as seen through `mtx`.
 void CLight::initGXLight(GXLightObj* pOut, const Mtx mtx) {
     ml::CVec3 v;
-    *pOut = *(GXLightObj*)*mpLightObj;
+    *pOut = **mpLightObj;
 
     switch (mType) {
     case TYPE_SPOT:

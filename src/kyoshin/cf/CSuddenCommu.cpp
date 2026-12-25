@@ -251,14 +251,7 @@ void CSuddenCommu::dispatchAttacker(cf::CfObjectActor* attacker, cf::CfObjectAct
         if (player == 0) continue;
         if (player != attacker) continue;
         if (target->getHp() <= 0.0f) {
-            _reslist_node<cf::CfObjectActor*>* node;
-            int count;
-            _reslist_node<cf::CfObjectActor*>* head =
-                cf::CBattleManager::getInstance()->mActorList3.mStartNodePtr;
-            count = 0;
-            for (node = head->mNext; node != head; node = node->mNext) {
-                count++;
-            }
+            int count = cf::CBattleManager::getInstance()->mActorList3.size();
             if (count <= 1) return;
             int arg5 = 0;
             if (!(move->mFlags[1].flags & 0x200)) arg5 = 0x19;

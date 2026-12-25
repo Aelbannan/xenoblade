@@ -1282,8 +1282,8 @@ int cf::CfGimmickObject::waitStep4() {
                 result = 0;
         } else if (mode & 0xC0) {
             reslist<cf::CfObject*>* list = getEneObjList();
-            for (_reslist_node<cf::CfObject*>* n = list->mStartNodePtr->mNext; n != list->mStartNodePtr; n = n->mNext) {
-                if (gGimmickCheckers[mClCollider.kind](&mClCollider, n->mItem->getPosVector(),
+            for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+                if (gGimmickCheckers[mClCollider.kind](&mClCollider, (*it)->getPosVector(),
                                                          &mPos) != 0) {
                     result = 0;
                     break;
@@ -1310,8 +1310,8 @@ int cf::CfGimmickObject::waitStep4() {
             }
         } else if (gGimmickPartyFlags & 0x4) {
             reslist<cf::CfObject*>* list = getNpcObjList();
-            for (_reslist_node<cf::CfObject*>* n = list->mStartNodePtr->mNext; n != list->mStartNodePtr; n = n->mNext) {
-                if (gGimmickCheckers[mClCollider.kind](&mClCollider, n->mItem->getPosVector(),
+            for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+                if (gGimmickCheckers[mClCollider.kind](&mClCollider, (*it)->getPosVector(),
                                                          &mPos) != 0) {
                     result = 0;
                     break;
@@ -1388,9 +1388,9 @@ int cf::CfGimmickObject::waitStep4() {
                 if ((id = mStep3EneIds[i]) != 0) {
                     int count = 0;
                     cf::CfObjectActor* base;
-                    _reslist_node<cf::CfObject*>* head = getEneObjList()->mStartNodePtr;
-                    for (_reslist_node<cf::CfObject*>* n = head->mNext; n != head; n = n->mNext) {
-                        base = static_cast<cf::CfObjectActor*>(n->mItem);
+                    reslist<cf::CfObject*>* list = getEneObjList();
+                    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+                        base = static_cast<cf::CfObjectActor*>(*it);
                         if (base->mGroupId >> 4 == id) {
                             found[count++] = base;
                             if (count >= 10)

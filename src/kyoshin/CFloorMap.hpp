@@ -419,13 +419,13 @@ extern BdatHeader* spFloorDataTable;
 extern const u16 sMapIdToBdatRow[0x1E];
 extern u8 sCurrentMapId;
 
-// These take the position by value, as the original does; SetTranslate takes a reference here.
-static inline void CFloorMapSetPanePos(nw4r::lyt::Pane* pane, nw4r::math::_VEC3 v) {
-    pane->SetTranslate(*(nw4r::math::VEC3*)&v);
+// These take the position by value, as the original does.
+static inline void CFloorMapSetPanePos(nw4r::lyt::Pane* pane, nw4r::math::VEC3 v) {
+    pane->SetTranslate(v);
 }
 
-static inline void CFloorMapSetSlotPos(nw4r::lyt::Layout* slot, nw4r::math::_VEC3 v) {
+static inline void CFloorMapSetSlotPos(nw4r::lyt::Layout* slot, nw4r::math::VEC3 v) {
     if (slot) {
-        slot->GetRootPane()->SetTranslate(*(nw4r::math::VEC3*)&v);
+        slot->GetRootPane()->SetTranslate(v);
     }
 }

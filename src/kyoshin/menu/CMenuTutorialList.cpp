@@ -24,7 +24,7 @@
 CMenuTutorialList* CMenuTutorialList::sInstance;
 
 CMenuTutorialList::CMenuTutorialList(CScn* scene, u16 choice)
-    : mScene(scene), mBgTex(0), mTitleAHelp((char*)0, 0), mTutorialList(0), mTutorial(0, 0),
+    : mScene(scene), mBgTex(0), mTitleAHelp(0, 0), mTutorialList(0), mTutorial(0, 0),
       mTimer(0.0f), mFlag(CMenuTutorialList::TUTORIAL_LIST_PHASE_OPEN_LIST), mChoice(choice) {}
 
 CMenuTutorialList::~CMenuTutorialList() {}

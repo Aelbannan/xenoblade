@@ -1145,7 +1145,7 @@ void CColiObject::hitTriangle(u16 id) {
                 nw4r::math::VEC3Sub(toSelf, mLocalA, P);
                 if (ml::CVec3::dot(toSelf, toSelf) < mLocalRadiusSq) {
                     if (mEdgeHitCount < 0x10) {
-                        PSMTXMultVec(mMesh->world.mtx, P, (Vec*)&mEdgePoints[mEdgeHitCount]);
+                        PSMTXMultVec(mMesh->world.mtx, P, mEdgePoints[mEdgeHitCount]);
                         mEdgeHitCount++;
                         mTriangleHits++;
                     }
@@ -1153,7 +1153,7 @@ void CColiObject::hitTriangle(u16 id) {
                 }
             }
         } else if (mFaceHitCount < 0x10) {
-            PSMTXMultVec(mMesh->world.mtx, P, (Vec*)&mFacePoints[mFaceHitCount]);
+            PSMTXMultVec(mMesh->world.mtx, P, mFacePoints[mFaceHitCount]);
             nw4r::math::VEC3TransformNormal(&mFaceNormals[mFaceHitCount], mMesh->world, *dir);
             ((ml::CVec3*)&mFaceNormals[mFaceHitCount])->normalizeSub();
             mFaceHitCount++;
@@ -1247,7 +1247,7 @@ int CColiObject::hitBox(const ml::CVec3& extents, const nw4r::math::MTX34& world
             localRadius -= dist;
             nw4r::math::VEC3Scale(out, out, inv);
         } else {
-            setRandomDirection((ml::CVec3*)&out);
+            setRandomDirection(&out);
         }
         nw4r::math::VEC3Scale(out, out, localRadius);
     }
@@ -1706,7 +1706,7 @@ int CColiObject::columnInsideBaseBox(const ml::CVec3& extents, const nw4r::math:
     }
     {
         ml::CVec3 tmp;
-        PSMTXMultVec(world, (const Vec*)&res, tmp);
+        PSMTXMultVec(world, res, tmp);
         nw4r::math::VEC3Sub(mpProc->off, tmp, mPosA);
         CColiProc* p3 = mpProc;
         p3->Update(mUserId);

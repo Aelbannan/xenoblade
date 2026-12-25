@@ -300,11 +300,11 @@ void CSchedAnimSpline::init(u8* base, u32 mode) {
         mValue = mFlags.mMode ? 0.0f : ret->mValue;
         f32 scale = CSchedSplineParams::getDevScale(base);
         if (scale > 0.0f) {
-            CERand::randVec((ml::CVec3*)&mDev);
+            CERand::randVec(&mDev);
             if (mDev.x * mDev.x + mDev.y * mDev.y + mDev.z * mDev.z == 0.0f) {
                 mDev = ml::CVec3::zero;
             } else {
-                PSVECNormalize((const Vec*)&mDev, (Vec*)&mDev);
+                PSVECNormalize(mDev, mDev);
             }
             mDev *= scale;
         } else {
@@ -331,7 +331,7 @@ void CSchedAnimSpline::advance(u8* entries, f32 step,
             }
             CSchedEntrySpline* next = &ret[(mNextElem - mElem) & 0xFF];
             CEVec3LerpPS(&mPos, &ret->mPos, &next->mPos, rate);
-            nw4r::math::VEC3Add((nw4r::math::VEC3*)&mPos, (nw4r::math::VEC3*)&mPos, (nw4r::math::VEC3*)&mDev);
+            nw4r::math::VEC3Add(mPos, mPos, mDev);
             if (mFlags.mMode == 0) {
                 mValue = ml::math::lerp(ret->mValue, ret[mNextElem - mElem].mValue, rate);
             }
@@ -372,7 +372,7 @@ void CSchedAnimSpline::advance(u8* entries, f32 step,
     if (pts[3]->mFrame == SCHED_ENTRY_END) {
         pts[3]--;
     }
-    evalSpline((ml::CVec3*)&mPos, &mValue, (s32)mSplineMode, pts, rate);
+    evalSpline(&mPos, &mValue, (s32)mSplineMode, pts, rate);
 }
 
 // Point of a path at `t` between pts[1] and pts[2]. Mode 9 is a Catmull-Rom spline, mode 10 a

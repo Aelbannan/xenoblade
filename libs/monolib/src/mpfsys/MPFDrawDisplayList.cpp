@@ -105,8 +105,8 @@ void MPFDrawDisplayList::collectActiveSlots() {
 
 // Takes the first free block with room for count billboards; remembers the smallest free
 // block when none is large enough.
-MPFDrawSlot* MPFDrawDisplayList::allocateDrawSlot(u32 count, s32 item, s32 part, s32 gridX, s32 gridZ,
-                                                  f32 x, f32 z) {
+MPFDrawSlot* MPFDrawDisplayList::allocateDrawSlot(u32 count, s32 item, s32 part, const s32 gridX,
+                                                  const s32 gridZ, f32 x, f32 z) {
     u32 size;
     MPFDrawSlot* best;
     MPFDrawSlot* slot;
@@ -829,7 +829,7 @@ bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
                     default:
                         for (s32 k = 0; k < num; k++) {
                             s32 step = density * ((density >> 1) + 1) + 1;
-                            s32 spot = (gridZ + i + gridX + j + step * (k + first)) % count;
+                            s32 spot = (gridX + i + gridZ + j + step * (k + first)) % count;
                             mProbe->pos.x = interval * (spot % density) + squareX - offset;
                             mProbe->pos.z = interval * (spot / density) + squareZ - offset;
                             if (walkDrawCells()) break;
@@ -838,7 +838,7 @@ bool MPFDrawDisplayList::buildDrawItem(s32 index, s32 density, f32 range) {
                     case MPFDrawItem::SCATTER_JITTER:
                         for (s32 k = 0; k < num; k++) {
                             s32 step = density * ((density >> 1) + 1) + 1;
-                            s32 spot = (gridZ + i + gridX + j + step * (k + first)) % count;
+                            s32 spot = (gridX + i + gridZ + j + step * (k + first)) % count;
                             mProbe->pos.x = interval * (spot % density) + squareX - offset - 0.25f * interval +
                                             0.01f * (0.5f * interval) * (rand() % 100);
                             mProbe->pos.z = interval * (spot / density) + squareZ - offset - 0.25f * interval +
@@ -1008,7 +1008,7 @@ void MPFDrawDisplayList::scanBillboard(MPFDrawItem* item, ml::CVec3* corners, s3
         PSMTXMultVec(sMpfCameraRotMatrix.mtx, corners[0], corners[0]);
         PSMTXMultVec(sMpfCameraRotMatrix.mtx, corners[1], corners[1]);
 
-        MpfsysLayerRec* layer = (MpfsysLayerRec*)sMpfsysDrawState->getLayerRecord(item->layerIndex);
+        MpfsysLayerRec* layer = sMpfsysDrawState->getLayerRecord(item->layerIndex);
         top = &corners[2];
         if (item->heightSpread) {
             for (int i = 0; i < getBillboardCount(); i++) {

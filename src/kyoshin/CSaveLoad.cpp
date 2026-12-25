@@ -179,8 +179,7 @@ void CSLSub::create() {
     buildLayout(&mLayout, mAccessor, "mf70_cf60_syswin16.brlyt");
     bindLayoutAnimTransform(mLayout, &mAnimTrans, mAccessor, "mf70_cf60_syswin16_in.brlan");
     ApplyFontToTxtPanes(mLayout->GetRootPane(),
-                        (const nw4r::ut::Font*)static_cast<IDeviceFontInfo*>(
-                            CDeviceFont::getFontInfo(1))->getFont());
+                        CDeviceFont::getFontInfo(1)->getFont());
     bindPane();
 }
 
@@ -1236,8 +1235,7 @@ bool CSaveLoad::OnFileEvent(CEventFile* pEventFile) {
     bindLayoutAnimTransform(mLayout, &mAnimTransB, mArcAccessor, "mf95_sys10_sv00_info_in.brlan");
 
     ApplyFontToTxtPanes(mLayout->GetRootPane(),
-                        (const nw4r::ut::Font*)static_cast<IDeviceFontInfo*>(
-                            CDeviceFont::getFontInfo(1))->getFont());
+                        CDeviceFont::getFontInfo(1)->getFont());
 
     // Japanese-only caption strings applied to fixed pane names
     nw4r::ut::PackedFont* battleFont03 = CUICfManager::getBattleFont03();

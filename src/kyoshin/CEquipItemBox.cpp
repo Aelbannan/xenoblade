@@ -2288,10 +2288,10 @@ void CEquipItemBox::bindEIBCellTexture(u16 kind, CItemData* itemPtr,
     }
     if (res == 0) {
         if (kind != 0) {
-            res = MakeTplNameSysFile(
+            char* name = MakeTplNameSysFile(
                 BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon_base", kind));
             res = mIconArcResAcc->GetResource(
-                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, (char*)res, 0);
+                nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, name, 0);
             if (res == 0) {
                 res = mArcResAcc->GetResource(
                     nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,

@@ -216,12 +216,7 @@ void cf::CCharVoiceMan::tick(){
         // Interact/battle voice: probe the top gauges and enqueue on rising edge.
         u8 oldInteract = m->mInteractState;
         cf::CBattleManager* bm2 = cf::CBattleManager::getInstance();
-        _reslist_node<cf::CfObjectActor*>* cur2;
-        int icount = 0;
-        _reslist_node<cf::CfObjectActor*>* sentinel2 =
-            bm2->mActorList3.mStartNodePtr;
-        for (cur2 = sentinel2->mNext; cur2 != sentinel2; cur2 = cur2->mNext)
-            icount++;
+        int icount = bm2->mActorList3.size();
         int iresult;
         cf::CfObjectActor* arr2[3];
         if (icount <= 0) {

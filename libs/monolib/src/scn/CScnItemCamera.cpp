@@ -136,9 +136,7 @@ void CScnItemCamera::pointAt(const ml::CVec3& eye, const ml::CVec3& target, f32 
 
 // Moves the camera and its target.
 void CScnItemCamera::shiftBy(const ml::CVec3* v) {
-    nw4r::math::VEC3Add((nw4r::math::VEC3*)&this->mTarget,
-                        (nw4r::math::VEC3*)&this->mTarget,
-                        (const nw4r::math::VEC3*)v);
+    nw4r::math::VEC3Add(this->mTarget, this->mTarget, *v);
 
     this->mTransform.mPos = this->mTransform.mPos + *v;
 
@@ -161,7 +159,7 @@ void CScnItemCamera::placeAt(const ml::CVec3* v) {
     this->mTransform.mPos = *v;
 
     ml::CVec3 dir = this->mTarget - *v;
-    this->mDist = PSVECMag((const Vec*)&dir);
+    this->mDist = PSVECMag(dir);
 
     this->rebuild();
 }

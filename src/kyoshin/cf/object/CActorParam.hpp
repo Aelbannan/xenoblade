@@ -293,8 +293,8 @@ namespace cf {
             level += bonus.level;
             str += bonus.str;
             agi += bonus.agi;
-            evasion += bonus.evasion;
             eth += bonus.eth;
+            evasion += bonus.evasion;
             field_34 += bonus.field_34;
             guardRate += bonus.guardRate;
             doubleAttack += bonus.doubleAttack;

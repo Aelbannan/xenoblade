@@ -230,7 +230,7 @@ bool CWorkSystemPack::wkStandbyLogin() {
         }
     }
 
-    return ((CWorkThread*)this)->CWorkThread::wkStandbyLogin();
+    return CWorkThread::wkStandbyLogin();
 }
 
 bool CWorkSystemPack::wkStandbyLogout() {
@@ -254,7 +254,7 @@ bool CWorkSystemPack::wkStandbyLogout() {
     mPackList.destroy();
 
     mtl::MemManager::erase(sWorkPackMemHandle);
-    return ((CWorkThread*)this)->CWorkThread::wkStandbyLogout();
+    return CWorkThread::wkStandbyLogout();
 }
 
 CPackItem::CPackItem(const char* name, int partitionId, int langOverride) :
@@ -377,7 +377,7 @@ bool CPackItem::lookupFile(const char* filename, const char** outPkbPath, u32* o
         return false;
     }
 
-    *outPkbPath = (char*)mPkbFilename.c_str();
+    *outPkbPath = mPkbFilename.c_str();
 
     if(mFileDataOffsets != nullptr){
         *outEntryId = mFileDataOffsets[hashIndex];

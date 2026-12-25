@@ -433,7 +433,7 @@ void CColiMoverState::polygonToWorld(ml::CVec3* verts, ml::CVec3* normal) {
     PSMTXMultVec(sColiQueryState.volumeRot, *normal, worldNormal);
     worldNormal.normalizeSub();
     for (int i = 0; i < sColiQueryState.vertCount; i++) {
-        PSMTXMultVec(*sColiQueryState.volumeMtx, (const Vec*)&verts[i], (Vec*)&verts[i]);
+        PSMTXMultVec(*sColiQueryState.volumeMtx, verts[i], verts[i]);
     }
     (this->*mWorldHitCb)(verts, &worldNormal);
 }
@@ -678,8 +678,7 @@ void CColiMoverState::enableVolume(int id) {
     int word = id >> 5;
     int bit = id & 0x1F;
     int mask = 1 << bit;
-    int* bits = (int*)&sColiDisabledVolumes;
-    bits[word] &= ~mask;
+    sColiDisabledVolumes[word] &= ~mask;
 }
 
 void CColiMoverState::disableVolume(int id) {
@@ -793,7 +792,7 @@ void CColiMoverState::makeObbPlanes(const ml::CVec3 center, const ml::CMat34& mt
 
 u32 CColiMoverState::beginMover(CColiMover* mover, CColiMoverDef* def, u32 index) {
     u16 flags = def->id;
-    u32* bits = (u32*)&sColiDisabledVolumes;
+    u32* bits = sColiDisabledVolumes;
     if (bits[flags >> 5] & (1u << (flags & 0x1F))) return 0;
     if (mover->aabbMin.x > sColiQueryState.aabbMax.x) return 0;
     if (mover->aabbMax.x < sColiQueryState.aabbMin.x) return 0;

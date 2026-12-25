@@ -295,7 +295,6 @@ u32 isInDispRange(int modeY, float scale, const ml::CVec3& posA,
                              float* outDist, u8* outHit);
 
 // Manager list / pool helpers (this unit).
-void pushTboxInfo(reslist<cf::TboxInfo>* list, cf::TboxInfo* src);
 void addToList(reslist<cf::CfObject*>* list, cf::CfObject* obj);
 namespace cf { class CfObjectTbox; }
 #endif

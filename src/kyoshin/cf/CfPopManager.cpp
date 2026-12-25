@@ -213,21 +213,14 @@ void cf::CfPartyInfo::clear() {
 u16 cf::CfPartyInfo::getPointRow() { return mPointRow; }
 
 cf::CfObjectActor* cf::CfPopManager::findPartyLeader(CfObjectEne* obj) {
-    _reslist_node<CfPartyInfo*>* sentinel;
-    CfPartyInfo* party;
-    _reslist_node<CfPartyInfo*>* node;
     cf::CfObjectActor* result = 0;
     u32 serial = obj->mPopSerial;
     if (serial != 0) {
-        sentinel = mPartyList.mStartNodePtr;
-        node = sentinel->mNext;
-        while (node != sentinel) {
-            party = node->mItem;
-            if (serial == party->mSerial) {
-                result = PcActorOf(party->mMembers[0].mObjectId);
+        for (reslist<CfPartyInfo*>::iterator it = mPartyList.begin(); it != mPartyList.end(); ++it) {
+            if (serial == (*it)->mSerial) {
+                result = PcActorOf((*it)->mMembers[0].mObjectId);
                 break;
             }
-            node = node->mNext;
         }
     }
     return result;
@@ -1364,14 +1357,11 @@ u16 sPopDropSoundIds[4] = {0, 0x1CC, 0x1CD, 0x1CE};
 // the code.
 static inline bool isDropBoxSpawned(u32 id) {
     reslist<cf::CfObject*>* list = getTboxObjList();
-    _reslist_node<cf::CfObject*>* node;
-    _reslist_node<cf::CfObject*>* sentinel = list->mStartNodePtr;
-    node = sentinel->mNext;
-    while (node != sentinel) {
-        if (static_cast<cf::CfObjectTbox*>(node->mItem)->mDropperId == id) {
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+        cf::CfObjectTbox* box = static_cast<cf::CfObjectTbox*>(*it);
+        if (box->mDropperId == id) {
             return true;
         }
-        node = node->mNext;
     }
     return false;
 }

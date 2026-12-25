@@ -8614,3 +8614,11 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - CTagProcessor is finished. Retail's object begins with the destructor of ut::Color, so a function removed by the linker stood before the tag classes. The body written for it (writeColorTag) is marked as a guess; the user approved this file as the fourth and last so far. It makes a color and does not copy one: a stand-in that calls SetTextColor also moves the assignment operator of ut::Color to the front, which retail has after stepMessage.
 - CfObjectEnumList: two RTTI base lists are local symbols in US and EU, as in JP; the gate then drops the unreferenced QSort vtable as the linker does.
 - ScnColi_CalcHitColor and CColiMoverState::clipTri6Plane match, ScnColiHits and code_804B59C8 are finished. Array elements go to nw4r's VEC3 functions through a cast, not through the conversion operator of CVec3. Evidence: of 18 functions in monolib that pass such elements, all match with the cast everywhere and 10 do not match without it. This replaces the earlier decision to refuse the cast, which looked at one function only.
+
+## Batch 138 (2026-12-25, lanes w6, w8 and w10)
+
+- MPFDrawDisplayList::buildDrawItem matches and the unit is finished: `spot` adds its terms in the plain order, and allocateDrawSlot takes the grid position as const parameters in its definition, as makeObbPlanes does with its center. The const keeps the sum passed there apart from the equal sum in `spot`.
+- CActorParam::updateStats matches and the unit is finished: CActorStats::add adds eth before evasion, which is the order of the stores in retail, and the second half of updateStats works through a pointer to mCurrentStats. That the pointer was to this object and not to mTotalStats is a guess.
+- The coefficient loop of the three block decoders in mpvabdec.c stands once, in mpvabdec_ac.h. Whether the original had an included file or a macro cannot be seen, an inline function is ruled out.
+- List walks go through the members of reslist. unlinkNodesByKey and CfPopManager::unlinkParty stay copies of reslist::remove: with one shared body either CBattleManager or the order of functions in two units is lost.
+- Weak functions, vtables and RTTI names are marked weak in symbols.txt.

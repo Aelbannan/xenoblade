@@ -3304,13 +3304,11 @@ void cf::CfGameManager::beginGameOver(u32 faint) {
     if (!gmTestGameFlags(0x200) && !gmTestGameFlags(0x400000)) {
         if (cf::CfGameManager::getStoryProgress() == 0x164) {
             reslist<cf::CfObject*>* list = getEneObjList();
-            _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
-            while (node != list->mStartNodePtr) {
-                if (getObjectEne(node->mItem)->getDataIndex() == 0x9C5) {
+            for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+                if (getObjectEne(*it)->getDataIndex() == 0x9C5) {
                     setGameFlag(0x30E3, 0);
                     CFlagBuffer::build(0x375)->forget();
                 }
-                node = node->mNext;
             }
         }
 
@@ -3664,13 +3662,11 @@ void cf::CfGameManager::setEventRunning(int running) {
         }
 
         reslist<cf::CfObject*>* list = getEneObjList();
-        _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
-        while (node != list->mStartNodePtr) {
-            cf::CfObjectEne* obj = getObjectEne(node->mItem);
+        for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+            cf::CfObjectEne* obj = getObjectEne(*it);
             if (obj != nullptr) {
                 obj->clearTimedStatuses();
             }
-            node = node->mNext;
         }
         gmShortRangeTimer = gmShortRangeTime;
         CfSoundMan::stopSlotByMode(0, 0x1bb, 0xf);

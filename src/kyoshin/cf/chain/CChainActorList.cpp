@@ -77,17 +77,13 @@ void cf::CChainActorList::ClearAll() {
 
 // Removes the actors whose object is gone.
 void cf::CChainActorList::SweepDeadActors() {
-    _reslist_node<cf::CChainActor*>* node = mChainActorList.mStartNodePtr->mNext;
-    while (node != mChainActorList.mStartNodePtr) {
-        cf::CfObjectActor* obj0 = node->mItem->mObj;
+    for (reslist<cf::CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
+        cf::CfObjectActor* obj0 = (*it)->mObj;
         if (isLiveObject(static_cast<cf::CfObjectMove*>(obj0)) == 0) {
-            cf::CChainActor* actor = node->mItem;
-            actor->detach();
-            // The item of the node is passed by reference, a copy changes the code.
-            mChainActorList.remove(node->mItem);
-            node = node->mPrev;
+            (*it)->detach();
+            mChainActorList.remove(*it);
+            --it;
         }
-        node = node->mNext;
     }
 }
 
@@ -154,24 +150,20 @@ void cf::CChainActorList::FindOrCreateActor(cf::CfObjectActor* obj) {
 
 // Removes the actor of object `key`. Returns whether there was one.
 int cf::CChainActorList::RemoveActor(u32 key) {
-    _reslist_node<cf::CChainActor*>* head = mChainActorList.mStartNodePtr;
-    _reslist_node<cf::CChainActor*>* node = head->mNext;
-    while (node != head) {
-        cf::CChainActor* actor = node->mItem;
-        if (key == (u32)actor->mObj) {
-            actor->detach();
-            // The item of the node is passed by reference, a copy changes the code.
-            mChainActorList.remove(node->mItem);
+    for (reslist<cf::CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
+        if (key == (u32)(*it)->mObj) {
+            (*it)->detach();
+            mChainActorList.remove(*it);
             return 1;
         }
-        node = node->mNext;
     }
     return 0;
 }
 
 
 // Puts the actor behind those that it can chain with and that do not come after it (getSlotType), or at the
-// end. The sentinel is read again at every compare.
+// end. The last lines are reslist::insert written out: with a call of it this function is short enough that the
+// compiler inlines it into its two callers, and retail calls it.
 void cf::CChainActorList::InsertOrdered(cf::CChainActor* actor) {
     int myVal = actor->getSlotType();
     _reslist_node<cf::CChainActor*>* pre =
@@ -256,14 +248,10 @@ int cf::CChainActorList::CheckActivatable(cf::CfObjectActor* key) {
 
 // Whether one of the listed actors is still fit for a chain.
 int cf::CChainActorList::HasValidTarget() {
-    cf::CfObjectActor* obj;
-    _reslist_node<cf::CChainActor*>* node = mChainActorList.mStartNodePtr->mNext;
-    while (node != mChainActorList.mStartNodePtr) {
-        if (node->mItem->mObj->isStatusActive(0x10c) == 0 &&
-            node->mItem->mObj->isStatusActive(0xf8) == 0) {
-            if (node->mItem->mObj->hasActorStatus(0x801) != 0) return 1;
+    for (reslist<cf::CChainActor*>::iterator it = mChainActorList.begin(); it != mChainActorList.end(); ++it) {
+        if ((*it)->mObj->isStatusActive(0x10c) == 0 && (*it)->mObj->isStatusActive(0xf8) == 0) {
+            if ((*it)->mObj->hasActorStatus(0x801) != 0) return 1;
         }
-        node = node->mNext;
     }
     return 0;
 }

@@ -1199,7 +1199,6 @@ CItemData* CEquipChange::ResolveEquipItem() {
 
 // The first archive builds the page, the second holds the icons.
 bool CEquipChange::OnFileEvent(CEventFile* file) {
-    void* scratch;
     if (mArcFile == file->mFileHandle) {
         int memHandle = (int)mtl::MemManager::getHandleMEM2();
         mMemRegion.createRegion(memHandle,
@@ -1234,9 +1233,9 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         mpLayout->Animate(0);
 
         // Colours of the highlight, taken from the layout.
-        scratch = mpLayout->GetRootPane()->FindPaneByName("txt_num01", true);
-        sEquipCursorSrcColorA = PaneMatGetS16Quad((nw4r::lyt::Pane*)scratch, 0);
-        sEquipCursorSrcColorB = PaneMatGetS16Quad((nw4r::lyt::Pane*)scratch, 1);
+        nw4r::lyt::Pane* number = mpLayout->GetRootPane()->FindPaneByName("txt_num01", true);
+        sEquipCursorSrcColorA = PaneMatGetS16Quad(number, 0);
+        sEquipCursorSrcColorB = PaneMatGetS16Quad(number, 1);
         // The tint colours keep the layout's alpha.
         sEquipCursorColorA0.a = sEquipCursorSrcColorA.a;
         sEquipCursorColorB0.a = sEquipCursorSrcColorB.a;
@@ -1264,11 +1263,11 @@ bool CEquipChange::OnFileEvent(CEventFile* file) {
         mIconMemRegion.createRegion(memHandle,
                                                  0x100, "CEquipChangeTex", 1);
         CLayoutRegionScope host(&mIconMemRegion);
-        scratch = mIconFile->getData();
+        void* data = mIconFile->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc = CLibLayout::createArcResourceAccessor();
         mIconArcResAcc = acc;
-        acc->Attach(scratch, "arc");
+        acc->Attach(data, "arc");
         sEquipChangeAccessor = mIconArcResAcc;
         MaybeRebuild();
         mIconFile = 0;

@@ -825,12 +825,13 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     }
 
     // The gauges carry over; everything else restarts from the base values.
-    float hp = this->mCurrentStats.hp;
-    float hpMax = this->mCurrentStats.maxHp;
-    float gauge08 = this->mCurrentStats.field_08;
-    float gauge0C = this->mCurrentStats.tp;
+    CActorStats* current = &this->mCurrentStats;
+    float hp = current->hp;
+    float hpMax = current->maxHp;
+    float gauge08 = current->field_08;
+    float gauge0C = current->tp;
     float tensionScale = 1.0f;
-    this->mCurrentStats = this->mTableStats;
+    *current = this->mTableStats;
     this->addEquipStats(arts);
     if (getStatusTable() != NULL) {
         float hpRate = hp / hpMax;
@@ -869,7 +870,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
         }
         if (getStatusTable()->TestBit(44)) {
             int sum = getStatusTable()->SumValues(44);
-            if (sum != 0) this->mCurrentStats.critRate += (s16)sum;
+            if (sum != 0) current->critRate += (s16)sum;
         }
         if (getStatusTable()->TestBit(2)) {
             int sum = getStatusTable()->SumValues(2);
@@ -948,14 +949,14 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
         if (getStatusTable()->TestBit(45)) {
             int sum = getStatusTable()->SumValues(45);
             if (sum != 0) {
-                this->mCurrentStats.dmgLow *= 1.0f + sum / 100.0f;
-                this->mCurrentStats.dmgHi *= 1.0f + sum / 100.0f;
-                if (this->mCurrentStats.dmgLow > this->mCurrentStats.dmgHi) this->mCurrentStats.dmgLow = this->mCurrentStats.dmgHi;
+                current->dmgLow *= 1.0f + sum / 100.0f;
+                current->dmgHi *= 1.0f + sum / 100.0f;
+                if (current->dmgLow > current->dmgHi) current->dmgLow = current->dmgHi;
             }
         }
     }
 
-    this->mTotalStats = this->mCurrentStats;
+    this->mTotalStats = *current;
     this->mTotalStats.add(this->mAddedStats);
     this->mRateBonusSum.str = this->mRateBonus1.str;
     this->mRateBonusSum.agi = this->mRateBonus1.agi;
@@ -980,17 +981,17 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     for (int i = 0; i < 104; i++, entry++) {
         switch (entry->mId) {
         case 7:
-            this->mCurrentStats.actFailRate = entry->mValue;
+            current->actFailRate = entry->mValue;
             break;
         case 96:
-            this->mCurrentStats.doubleAttack += (u8)entry->mValue;
+            current->doubleAttack += (u8)entry->mValue;
             break;
         case 97:
-            this->mCurrentStats.counter += (u8)entry->mValue;
+            current->counter += (u8)entry->mValue;
             break;
         case 98:
-            this->mCurrentStats.critRate += (s16)entry->mValue;
-            this->mCurrentStats.critRateEth += (s16)entry->mValue;
+            current->critRate += (s16)entry->mValue;
+            current->critRateEth += (s16)entry->mValue;
             break;
         case 4:
             this->mRateBonus1.attackSpeed -= (s16)entry->mValue;
@@ -1005,16 +1006,16 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
             this->mRateBonus1.moveSpeed += (s16)entry->mValue;
             break;
         case 60:
-            this->mCurrentStats.elemPhx -= (s16)entry->mValue;
+            current->elemPhx -= (s16)entry->mValue;
             break;
         case 68:
-            this->mCurrentStats.elemPhx += (s16)entry->mValue;
+            current->elemPhx += (s16)entry->mValue;
             break;
         case 61:
-            this->mCurrentStats.elemEth -= (s16)entry->mValue;
+            current->elemEth -= (s16)entry->mValue;
             break;
         case 69:
-            this->mCurrentStats.elemEth += (s16)entry->mValue;
+            current->elemEth += (s16)entry->mValue;
             break;
         case 82:
             this->mRateBonus1.str -= (s16)entry->mValue;
@@ -1077,57 +1078,57 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
         }
     }
 
-    this->mCurrentStats.add(this->mAddedStats);
-    this->mCurrentStats.str = this->mCurrentStats.str * ((this->mRateBonus1.str + 100) / 100.0f) + 0.001f;
-    this->mCurrentStats.agi = this->mCurrentStats.agi * ((this->mRateBonus1.agi + 100) / 100.0f) + 0.001f;
-    this->mCurrentStats.eth = this->mCurrentStats.eth * ((this->mRateBonus1.eth + 100) / 100.0f) + 0.001f;
-    this->mCurrentStats.armPhy = this->mCurrentStats.armPhy * ((this->mRateBonus1.armPhy + 100) / 100.0f) + 0.001f;
-    this->mCurrentStats.armEth = this->mCurrentStats.armEth * ((this->mRateBonus1.armEth + 100) / 100.0f) + 0.001f;
-    this->mCurrentStats.maxHp = this->mCurrentStats.maxHp * ((this->mRateBonus1.maxHp + 100) / 100.0f) + 0.001f;
-    this->mCurrentStats.keepMinimum(this->mTableStats);
+    current->add(this->mAddedStats);
+    current->str = current->str * ((this->mRateBonus1.str + 100) / 100.0f) + 0.001f;
+    current->agi = current->agi * ((this->mRateBonus1.agi + 100) / 100.0f) + 0.001f;
+    current->eth = current->eth * ((this->mRateBonus1.eth + 100) / 100.0f) + 0.001f;
+    current->armPhy = current->armPhy * ((this->mRateBonus1.armPhy + 100) / 100.0f) + 0.001f;
+    current->armEth = current->armEth * ((this->mRateBonus1.armEth + 100) / 100.0f) + 0.001f;
+    current->maxHp = current->maxHp * ((this->mRateBonus1.maxHp + 100) / 100.0f) + 0.001f;
+    current->keepMinimum(this->mTableStats);
 
     if (this->mRateBonus1.moveSpeed < -50) this->mRateBonus1.moveSpeed = -50;
     else if (this->mRateBonus1.moveSpeed > 100) this->mRateBonus1.moveSpeed = 100;
     this->mRateBonus1.moveSpeed += this->mMoveSpeedAdd;
-    this->mCurrentStats.speedRate *= (this->mRateBonus1.moveSpeed + 100) / 100.0f;
+    current->speedRate *= (this->mRateBonus1.moveSpeed + 100) / 100.0f;
 
     if (this->mRateBonus1.attackSpeed < -50) this->mRateBonus1.attackSpeed = -50;
     else if (this->mRateBonus1.attackSpeed > 100) this->mRateBonus1.attackSpeed = 100;
     if (this->mRateBonus1.attackSpeed > 0) {
-        this->mCurrentStats.delay /= (this->mRateBonus1.attackSpeed + 100) / 100.0f;
+        current->delay /= (this->mRateBonus1.attackSpeed + 100) / 100.0f;
     } else {
-        this->mCurrentStats.delay *= (100 - this->mRateBonus1.attackSpeed) / 100.0f;
+        current->delay *= (100 - this->mRateBonus1.attackSpeed) / 100.0f;
     }
 
     if (getOwner() != NULL && (getOwner()->mKindFlags & cf::CfObject::KIND_PC)) {
         float limit = 40.0f / *getOwner()->getRunSpeed();
-        if (this->mCurrentStats.speedRate < 0.0f) this->mCurrentStats.speedRate = 0.0f;
-        else if (this->mCurrentStats.speedRate > limit) this->mCurrentStats.speedRate = limit;
+        if (current->speedRate < 0.0f) current->speedRate = 0.0f;
+        else if (current->speedRate > limit) current->speedRate = limit;
     }
 
-    this->mCurrentStats.atkPhy = this->mCurrentStats.str;
-    this->mCurrentStats.atkEth = this->mCurrentStats.eth;
+    current->atkPhy = current->str;
+    current->atkEth = current->eth;
     onStatsUpdate();
-    this->mCurrentStats.critRate += (s16)this->mCurrentStats.getAttLev();
+    current->critRate += (s16)current->getAttLev();
 
     if (getOwner() != NULL && (getOwner()->mKindFlags & cf::CfObject::KIND_PC)) {
-        if (this->mCurrentStats.maxHp < 0.0f) this->mCurrentStats.maxHp = 0.0f;
-        else if (this->mCurrentStats.maxHp > 9999.0f) this->mCurrentStats.maxHp = 9999.0f;
+        if (current->maxHp < 0.0f) current->maxHp = 0.0f;
+        else if (current->maxHp > 9999.0f) current->maxHp = 9999.0f;
     }
-    this->mCurrentStats.maxHp = roundToInt(this->mCurrentStats.maxHp);
-    if (hp > this->mCurrentStats.maxHp) hp = this->mCurrentStats.maxHp;
-    if (gauge08 > this->mCurrentStats.field_14) gauge08 = this->mCurrentStats.field_14;
-    if (gauge0C > this->mCurrentStats.maxTp) gauge0C = this->mCurrentStats.maxTp;
-    this->mCurrentStats.hp = hp;
-    this->mCurrentStats.field_08 = gauge08;
-    this->mCurrentStats.tp = gauge0C;
+    current->maxHp = roundToInt(current->maxHp);
+    if (hp > current->maxHp) hp = current->maxHp;
+    if (gauge08 > current->field_14) gauge08 = current->field_14;
+    if (gauge0C > current->maxTp) gauge0C = current->maxTp;
+    current->hp = hp;
+    current->field_08 = gauge08;
+    current->tp = gauge0C;
 
     if (this->isStatusActive(100)) {
-        this->mCurrentStats.dmgHi *= 1.0f + this->findStatusEntry(100)->mValue / 100.0f;
+        current->dmgHi *= 1.0f + this->findStatusEntry(100)->mValue / 100.0f;
     }
     if (this->isStatusActive(99)) {
-        this->mCurrentStats.dmgLow *= 1.0f + this->findStatusEntry(99)->mValue / 100.0f;
-        if (this->mCurrentStats.dmgLow > this->mCurrentStats.dmgHi) this->mCurrentStats.dmgLow = this->mCurrentStats.dmgHi;
+        current->dmgLow *= 1.0f + this->findStatusEntry(99)->mValue / 100.0f;
+        if (current->dmgLow > current->dmgHi) current->dmgLow = current->dmgHi;
     }
     if (this->isStatusActive(188)) {
         this->mTension.setScale((100 - this->findStatusEntry(188)->mValue) / 100.0f);
@@ -1144,7 +1145,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
         cf::CtrlObjectParamEntry* entry = CtrlObjectParamWork::getCharEntry(getOwner()->mDataIndex);
         if (entry != NULL) {
             // Mirror the result into the character record's own param.
-            *entry->mParam.getCurrentStats() = this->mCurrentStats;
+            *entry->mParam.getCurrentStats() = *current;
             entry->mParam.mTotalStats = this->mTotalStats;
             entry->mParam.mRateBonusSum = this->mRateBonusSum;
             entry->mParam.mRateBonus1 = this->mRateBonus1;

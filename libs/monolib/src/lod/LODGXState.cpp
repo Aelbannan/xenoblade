@@ -340,8 +340,8 @@ void LOD::LODBillboard::refreshLodView() {
             GXSetCurrentMtx(0);
         }
         GXSetCullMode(GX_CULL_NONE);
-        GXSetArray(GX_VA_TEX0, (const void*)LodTexCoordArray, 8);
-        GXSetArray(GX_VA_CLR0, (const void*)LodColorArray, 4);
+        GXSetArray(GX_VA_TEX0, LodTexCoordArray, 8);
+        GXSetArray(GX_VA_CLR0, LodColorArray, 4);
         sLodDrawFlags |= 1;
     }
 }

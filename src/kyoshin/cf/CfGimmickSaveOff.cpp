@@ -44,13 +44,11 @@ void cf::CfGimmickSaveOff::update() {
 
     if ((s32)mNaviOff == 2) {
         reslist<cf::CfObject*>* list = getEneObjList();
-        _reslist_node<cf::CfObject*>* entry = list->mStartNodePtr->mNext;
-        while (entry != list->mStartNodePtr) {
-            cf::CtrlEnemy* target = static_cast<cf::CtrlEnemy*>(entry->mItem->getController());
+        for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+            cf::CtrlEnemy* target = static_cast<cf::CtrlEnemy*>((*it)->getController());
             if (target != NULL) {
                 target->mMove.requestLeaveBattle();
             }
-            entry = entry->mNext;
         }
     } else if ((s32)mNaviOff == 1) {
         CfGimmick::setNaviOff();

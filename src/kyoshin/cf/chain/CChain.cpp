@@ -622,10 +622,9 @@ void cf::CChain::addActor(cf::CfObjectActor* actor) {
 
 // Object `param` is going away: takes it out of the effects and the lists.
 void cf::CChain::NotifyStateChange(u32 param) {
-    _reslist_node<cf::CChainActor*>* node = mChainActorList.mChainActorList.mStartNodePtr->mNext;
-    while (node != mChainActorList.mChainActorList.mStartNodePtr) {
-        node->mItem->releaseEffect(param);
-        node = node->mNext;
+    reslist<cf::CChainActor*>& actors = mChainActorList.mChainActorList;
+    for (reslist<cf::CChainActor*>::iterator it = actors.begin(); it != actors.end(); ++it) {
+        (*it)->releaseEffect(param);
     }
     mChainMember.releaseEffects(param);
     // Retail keeps the second helper's compare as a dead instruction: the
@@ -713,17 +712,12 @@ bool cf::CChain::HasMemberEntry(cf::CfObjectActor* target) {
 // Whether the enemy with data index 0x9C5 is using art 4.
 int cf::CChain::ScanGimmickArts() {
     reslist<cf::CfObject*>* list = getEneObjList();
-    _reslist_node<cf::CfObject*>* head = list->mStartNodePtr;
-    _reslist_node<cf::CfObject*>* node;
-    u32 local;
-    cf::CfObjectActor* obj;
-    for (node = head->mNext; node != head; node = node->mNext) {
-        // Retail folds the null check into a conditional subtract on the
-        // same register (a null entry just faults through the id read).
-        obj = static_cast<cf::CfObjectActor*>(node->mItem);
+    reslist<cf::CfObject*>::iterator end = list->end();
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != end; ++it) {
+        cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>(*it);
         if (obj->mDataIndex == 0x9C5) {
-            local = *(int*)obj->mObjectState->getObjState();
-            if (testActorStatus(obj, &local, 0xA) == 0) return 0;
+            u32 state = *obj->mObjectState->getObjState();
+            if (testActorStatus(obj, &state, 0xA) == 0) return 0;
             cf::CActorMove* holder = obj->getSelectedMove();
             if (holder->mArts == 0) return 0;
             return (holder->mArts->mIdx == 4)

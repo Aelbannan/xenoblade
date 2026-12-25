@@ -431,14 +431,14 @@ int CfObjectEff::isVisible() {
 void cf::CfObjectEff::detachFromAll(CfObjectModel* target) {
     // Static member called through the instance: getInstance() is still evaluated.
     reslist<cf::CfObject*>* list = cf::CfGameManager::getInstance()->getEffectList();
-    _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
-    while (node != list->mStartNodePtr) {
-        _reslist_node<cf::CfObject*>* next = node->mNext;
-        cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(node->mItem);
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end();) {
+        reslist<cf::CfObject*>::iterator next = it;
+        next++;
+        cf::CfObjectEff* obj = dynamic_cast<cf::CfObjectEff*>(*it);
         if (obj->detachObject(target) != 0) {
-            node = next;
+            it = next;
         } else {
-            node = node->mNext;
+            ++it;
         }
     }
 }
@@ -447,9 +447,8 @@ void cf::CfObjectEff::parkEffectAct(IEffectAct* arg) {
     if (arg == 0) return;
     // Static member called through the instance: getInstance() is still evaluated.
     reslist<cf::CfObject*>* list = cf::CfGameManager::getInstance()->getEffectList();
-    _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
-    while (node != list->mStartNodePtr) {
-        cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(node->mItem);
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+        cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(*it);
         if (obj->mSchedule != nullptr) {
             if (obj->mSchedule->mAct == arg) {
                 obj->mSchedule->mAct = nullptr;
@@ -461,7 +460,6 @@ void cf::CfObjectEff::parkEffectAct(IEffectAct* arg) {
                 obj->mParkedAct = arg;
             }
         }
-        node = node->mNext;
     }
 }
 // Reattaches a detached target: walks the effect chain and restores `arg1`
@@ -471,9 +469,8 @@ void cf::CfObjectEff::restoreEffectAct(IEffectAct* arg0, IEffectAct* arg1) {
     if (arg0 == 0) return;
     // Static member called through the instance: getInstance() is still evaluated.
     reslist<cf::CfObject*>* list = cf::CfGameManager::getInstance()->getEffectList();
-    _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
-    while (node != list->mStartNodePtr) {
-        cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(node->mItem);
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+        cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(*it);
         if (obj->mSchedule != nullptr) {
             if (obj->mParkedAct == arg0) {
                 obj->mSchedule->mAct = arg1;
@@ -485,7 +482,6 @@ void cf::CfObjectEff::restoreEffectAct(IEffectAct* arg0, IEffectAct* arg1) {
                 obj->mParkedAct = nullptr;
             }
         }
-        node = node->mNext;
     }
 }
 

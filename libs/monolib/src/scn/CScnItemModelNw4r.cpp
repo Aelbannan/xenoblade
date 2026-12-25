@@ -693,7 +693,7 @@ void CScnItemModelNw4r::update() {
         }
     }
     if (!mFlags.test(SCN_MODEL_ATTACHED) && mNodeOwner == 0) {
-        mScnMdl->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, *(const nw4r::math::MTX34*)&mTransform.mLocalMat);
+        mScnMdl->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, *mTransform.mLocalMat);
     }
     mScnMdl->SetScale(*static_cast<const nw4r::math::VEC3*>(mScale));
     if (mFlags.test(SCN_MODEL_IN_DRAW_GROUP)) {
@@ -734,7 +734,7 @@ void CScnItemModelNw4r::lateUpdate() {
 
 void CScnItemModelNw4r::applyTransform() {
     getTransform()->update();
-    mScnMdl->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, *(const nw4r::math::MTX34*)&mTransform.mLocalMat);
+    mScnMdl->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, *mTransform.mLocalMat);
     mScnMdl->SetScale(*static_cast<const nw4r::math::VEC3*>(mScale));
 }
 
@@ -1009,7 +1009,7 @@ void CScnItemModelNw4r::ExecCallbackA(nw4r::g3d::ChrAnmResult* pResult, nw4r::g3
             ml::CAttrTransform* t = getTransform();
             t->update();
             t = getTransform();
-            mScnMdl->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, *(const nw4r::math::MTX34*)&t->mLocalMat);
+            mScnMdl->SetMtx(nw4r::g3d::ScnObj::MTX_LOCAL, *t->mLocalMat);
         }
         pResult->GetTranslate(&mMoveNodePos);
         return;

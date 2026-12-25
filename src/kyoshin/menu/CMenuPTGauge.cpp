@@ -104,16 +104,7 @@ void CMenuPTGauge::Move() {
     switch (mPhase) {
     case 0: {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        _reslist_node<cf::CfObjectActor*>* actorNode;
-        u32 actorCount;
-        _reslist_node<cf::CfObjectActor*>* actorEnd = bm->mActorList1.mStartNodePtr;
-        actorNode = actorEnd->mNext;
-        actorCount = 0;
-        while (actorNode != actorEnd) {
-            actorNode = actorNode->mNext;
-            ++actorCount;
-        }
-        if (actorCount == 0) {
+        if (bm->mActorList1.size() == 0) {
             break;
         }
 
@@ -154,16 +145,7 @@ void CMenuPTGauge::Move() {
 
         if (partyVal <= 0) {
             bm = cf::CBattleManager::getInstance();
-            _reslist_node<cf::CfObjectActor*>* actorNode;
-            u32 actorCount;
-            _reslist_node<cf::CfObjectActor*>* actorEnd = bm->mActorList1.mStartNodePtr;
-            actorNode = actorEnd->mNext;
-            actorCount = 0;
-            while (actorNode != actorEnd) {
-                actorNode = actorNode->mNext;
-                ++actorCount;
-            }
-            if (actorCount == 0) {
+            if (bm->mActorList1.size() == 0) {
                 mPhase = 3;
                 mLayout->Animate(0);
                 mLayout->UnbindAllAnimation();

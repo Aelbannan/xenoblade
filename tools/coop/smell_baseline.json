@@ -721,14 +721,13 @@
   "libs/monolib/src/math/MathConstants.cpp": {},
   "libs/monolib/src/math/Random.cpp": {},
   "libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp": {
-   "c_style_ptr_cast": 4,
    "void_ptr": 6
   },
   "libs/monolib/src/mpfsys/MPFDrawBillboard.cpp": {},
   "libs/monolib/src/mpfsys/MPFDrawCross.cpp": {},
   "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp": {
    "c_style_prim_ptr_cast": 5,
-   "c_style_ptr_cast": 17,
+   "c_style_ptr_cast": 16,
    "extern_cpp_decl": 2
   },
   "libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp": {
@@ -835,9 +834,7 @@
   "libs/monolib/src/scn/CScnEnvLgtWork.cpp": {
    "reinterpret_cast": 2
   },
-  "libs/monolib/src/scn/CScnFadeMan.cpp": {
-   "c_style_ptr_cast": 2
-  },
+  "libs/monolib/src/scn/CScnFadeMan.cpp": {},
   "libs/monolib/src/scn/CScnFilter.cpp": {},
   "libs/monolib/src/scn/CScnFilterMan.cpp": {},
   "libs/monolib/src/scn/CScnFogMan.cpp": {
@@ -955,8 +952,8 @@
   "libs/monolib/src/work/CWorkSystemCache.cpp": {},
   "libs/monolib/src/work/CWorkSystemMem.cpp": {},
   "libs/monolib/src/work/CWorkSystemPack.cpp": {
-   "c_style_prim_ptr_cast": 4,
-   "c_style_ptr_cast": 3,
+   "c_style_prim_ptr_cast": 3,
+   "c_style_ptr_cast": 1,
    "void_ptr": 2
   },
   "libs/monolib/src/work/CWorkThread.cpp": {},
@@ -1403,7 +1400,6 @@
   },
   "src/kyoshin/CEquipChange.hpp": {},
   "src/kyoshin/CEquipItemBox.cpp": {
-   "c_style_prim_ptr_cast": 1,
    "void_ptr": 8
   },
   "src/kyoshin/CEquipItemBox.hpp": {},
@@ -1464,7 +1460,6 @@
   "src/kyoshin/CMainMenu.cpp": {},
   "src/kyoshin/CMainMenu.hpp": {},
   "src/kyoshin/CMapSel.cpp": {
-   "c_style_ptr_cast": 1,
    "void_ptr": 1
   },
   "src/kyoshin/CMapSel.hpp": {},
@@ -1606,8 +1601,7 @@
    "void_ptr": 1
   },
   "src/kyoshin/CTitleAHelp.cpp": {
-   "c_style_ptr_cast": 1,
-   "const_cast": 1
+   "c_style_ptr_cast": 1
   },
   "src/kyoshin/CTitleAHelp.hpp": {},
   "src/kyoshin/CTitleAHelpImports.hpp": {},
@@ -1924,7 +1918,6 @@
   },
   "src/kyoshin/cf/ResourceIndexTable.hpp": {},
   "src/kyoshin/cf/chain/CChain.cpp": {
-   "c_style_prim_ptr_cast": 1,
    "ptr_to_int_cast": 1
   },
   "src/kyoshin/cf/chain/CChain.hpp": {},
@@ -2147,7 +2140,6 @@
   },
   "src/kyoshin/code_800AA008.hpp": {},
   "src/kyoshin/code_800B06A4.cpp": {
-   "c_style_prim_ptr_cast": 1,
    "extern_cpp_decl": 1,
    "ptr_to_int_cast": 1,
    "void_ptr": 1

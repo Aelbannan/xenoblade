@@ -156,14 +156,11 @@ CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
     cf::CfObjectActor* active[4];
     int count = 0;
 
-    _reslist_node<cf::CfObject*>* node = list->mStartNodePtr->mNext;
-    while (node != list->mStartNodePtr) {
-        // Bias the embedded CfObjectMove back to its owning handle.
-        cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(node->mItem);
+    for (reslist<cf::CfObject*>::iterator it = list->begin(); it != list->end(); ++it) {
+        cf::CfObjectActor* handle = static_cast<cf::CfObjectActor*>(*it);
         if (handle->isDead() == 0) {
             active[count++] = handle;
         }
-        node = node->mNext;
     }
 
     if (count <= 0) {

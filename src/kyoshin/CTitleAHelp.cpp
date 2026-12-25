@@ -306,7 +306,7 @@ void CTitleAHelp::layoutHelpRow(u8 arg) {
         newVec.x -= (f32)someWidth;
         textBox->SetTranslate(newVec);
 
-        nw4r::ut::Font* font = const_cast<nw4r::ut::Font*>(textBox->GetFont());
+        const nw4r::ut::Font* font = textBox->GetFont();
         const wchar_t* text = textBox->GetString();
 
         u8 j = 0;

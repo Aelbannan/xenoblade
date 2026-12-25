@@ -43,7 +43,6 @@ struct CAIActionEntry {
     };
 
     // name-guess: values of mCond1 and mCond2, named after the tests in CAIAction::judgeAction and targetQuery.
-    // 7, 9, 15, 16 and 68 test states of unknown meaning.
     enum ConditionType {
         AI_ACTION_COND_ALLY_COUNT = 1, // mCondValue is the number; _MIN: at least, _MAX: at most; without: exactly
         AI_ACTION_COND_ALLY_COUNT_MIN = 2,
@@ -51,11 +50,15 @@ struct CAIActionEntry {
         AI_ACTION_COND_OPPONENT_COUNT = 4, // living opponents
         AI_ACTION_COND_OPPONENT_COUNT_MIN = 5,
         AI_ACTION_COND_OPPONENT_COUNT_MAX = 6,
+        AI_ACTION_COND_NOT_ATTACKED_YET = 7,
+        AI_ACTION_COND_SET_SWITCHED = 9,
         AI_ACTION_COND_DELAY_SECONDS = 10, // wait of the action
         AI_ACTION_COND_DELAY_TENTHS = 11,
         AI_ACTION_COND_DELAY_SECONDS_2 = 12, // the same as DELAY_SECONDS here
         AI_ACTION_COND_DELAY_TENTHS_2 = 13,
         AI_ACTION_COND_ATTACK_DELAY = 14, // the wait of the attack
+        AI_ACTION_COND_RING_MARKED = 15,
+        AI_ACTION_COND_RING_NOT_MARKED = 16,
         AI_ACTION_COND_TARGET_IN_FRONT = 17, // within mCondValue and in front of the owner
         AI_ACTION_COND_TARGET_AT_SIDE = 18,
         AI_ACTION_COND_TARGET_BEHIND = 19,
@@ -107,6 +110,7 @@ struct CAIActionEntry {
         AI_ACTION_COND_PARTY_GAUGE_MAX = 65,
         AI_ACTION_COND_NO_ORDER = 66, // nobody gave a target
         AI_ACTION_COND_HAS_ORDER = 67,
+        AI_ACTION_COND_ORDER_GIVEN = 68,
         AI_ACTION_COND_GROUP_COUNT = 69, // members of the enemy group
         AI_ACTION_COND_GROUP_COUNT_MIN = 70,
         AI_ACTION_COND_GROUP_COUNT_MAX = 71,

@@ -48,7 +48,7 @@ static OrderConfigEntry* resolveFromGimmickList() {
     reslist<cf::CfObject*>* glist = getEneObjList();
     for (reslist<cf::CfObject*>::iterator it = glist->begin(); it != glist->end(); ++it) {
         cf::CfObjectActor* gh = static_cast<cf::CfObjectActor*>(*it);
-        if (gh->hasActorStatus(0x803) != 0) {
+        if (gh->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
             OrderConfigEntry* e = findOrderConfig(gh);
             if (e != NULL) {
                 return e;

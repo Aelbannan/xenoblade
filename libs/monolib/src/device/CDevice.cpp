@@ -34,7 +34,7 @@ namespace {
 
         //0x0: vtable
         //0x0-1c4: CWorkThread
-        u32 unk1C4;
+        u32 pad_1C4;
 
     private:
         static const int MAX_CHILD = 64;

@@ -1653,7 +1653,7 @@ void CArtsInfo::FmtRowSpVal2(u8 tag, int row) {
 
 // In German the value of a tag with text 0x4F gets a decimal comma. Skips the second byte of Shift-JIS characters.
 void CArtsInfo::DotToCommaDE(u32 tag, char* separator) {
-    if (CDeviceSC::getLanguage() != 5) return;
+    if (CDeviceSC::getLanguage() != SC_LANG_IT) return;
 
     if (BdatGetU8Direct(mTagBdat, "tagFS", tag) != 0x4f) return;
 

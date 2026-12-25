@@ -411,7 +411,7 @@ void cf::CfResReloadImpl::tickReloadState() {
     }
     int skipReload = (mObject->mKindFlags >> 27) & 1;
     if (mObject->mTarget[0] != 0) {
-        if (mObject->mTarget[0]->mFlags.test(0x10000) || mObject->mTarget[0]->mFlags.test(0x40)) {
+        if (mObject->mTarget[0]->mFlags.test(CActParamAnim::ANIM_HOVER) || mObject->mTarget[0]->mFlags.test(CActParamAnim::ANIM_NO_GRAVITY)) {
             skipReload = 1;
         }
     }
@@ -423,7 +423,7 @@ void cf::CfResReloadImpl::tickReloadState() {
                     obj->mSpawnFlags &= ~cf::CfObjectEne::SPAWN_HELD;
                     // Held until it stands on the ground, unless it swims.
                     if (!(mObject->mTarget[0] != 0 &&
-                          (mObject->mTarget[0]->mFlags.test(0x2)))) {
+                          (mObject->mTarget[0]->mFlags.test(CActParamAnim::ANIM_ON_GROUND)))) {
                         if (!(obj->mActorFlags & cf::CActorParam::ACTOR_FLAG_SWIMS)) {
                             obj->mSpawnFlags |= cf::CfObjectEne::SPAWN_HELD;
                         }

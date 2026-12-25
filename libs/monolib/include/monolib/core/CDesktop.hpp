@@ -19,8 +19,8 @@ public:
     struct DESKTOP_ICON_DEF {
         const char* mName;
         void (*startFunc)();
-        u32 unk8;
-        u32 unkC;
+        u32 pad_08;
+        u32 pad_0C;
     };
 
     CDesktop(const char* pName, CWorkThread* pParent);
@@ -76,7 +76,7 @@ namespace {
         }
 
     private:
-        u32 unk1EC;
+        u32 pad_1EC;
 
         static const int MAX_CHILD = 8;
 
@@ -99,7 +99,7 @@ namespace {
         }
 
     private:
-        u32 unk1EC;
+        u32 pad_1EC;
 
         static const int MAX_CHILD = 64;
 

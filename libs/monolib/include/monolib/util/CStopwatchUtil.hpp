@@ -14,7 +14,7 @@ public:
         char mString[23]; //0x1
         s64 mTime; //0x18
         float mCostTime; //0x20
-        u8 unk24[0x28 - 0x24];
+        u8 pad_24[0x28 - 0x24];
     };
 
 public:

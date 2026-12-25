@@ -69,6 +69,14 @@ public:
     static CMenuVision* create(CProcess* parent, CScn* scn);
     static u32 isCreated();
 
+    // The pictures of a vision, for the three functions with flags. name-guess
+    enum Picture {
+        PICTURE_ATTACKER = 0x1, // mEntries[0]
+        PICTURE_ARTS = 0x2,
+        PICTURE_TARGET = 0x4,
+        PICTURE_DAMAGE = 0x8,
+        PICTURE_TIME = 0x10 // mEntries[5]
+    };
     static bool isSlotAnimating(u32 flags);
     static bool isAnimating();
     static void requestClose();

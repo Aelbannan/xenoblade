@@ -25,7 +25,7 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 // Tables of the map descriptor; every offset is relative to the descriptor.
 struct MpfsysTevItem {
     u16 id; // texture index
-    u16 field_0x2;
+    u16 pad_02;
 };
 struct MpfsysTevEntry {
     s32 count;
@@ -182,8 +182,8 @@ void mpfsys::MpfDrawState::drawMapLayer(
     MpfMapResFile = texBase;
     setMpfCamera(camera);
 
-    GXSetCurrentMtx(0);
-    GXLoadPosMtxImm(sMpfViewMatrix.mtx, 0);
+    GXSetCurrentMtx(GX_PNMTX0);
+    GXLoadPosMtxImm(sMpfViewMatrix.mtx, GX_PNMTX0);
 
     sMpfDrawDataBase = desc;
     sDispListPtrTableBase = desc->getData<u8>(*desc->getData<u32>(desc->ofsTexCoords));
@@ -500,15 +500,15 @@ void mpfsys::MpfDrawState::loadLayerMatrix(int idx, s32 layerIdx,
 
     ml::CMat34 out;
     ml::CMat34::mul(out, model, sMpfViewMatrix);
-    GXLoadPosMtxImm(out.mtx, 3);
+    GXLoadPosMtxImm(out.mtx, GX_PNMTX1);
     if (layerIdx != 0) {
         MpfsysLayerRec* rec = &sMpfsysDrawState->getLayerRecord(layerSel)[getCycleSlot(idx + layerIdx)];
         ml::CMat34::mul(out, rec->mMtxB, model);
         ml::CMat34::mul(out, out, sMpfViewMatrix);
-        GXLoadPosMtxImm(out.mtx, 6);
+        GXLoadPosMtxImm(out.mtx, GX_PNMTX2);
         ml::CMat34::mul(out, rec->mMtxA, model);
         ml::CMat34::mul(out, out, sMpfViewMatrix);
-        GXLoadPosMtxImm(out.mtx, 9);
+        GXLoadPosMtxImm(out.mtx, GX_PNMTX3);
     }
 }
 

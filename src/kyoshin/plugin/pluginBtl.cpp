@@ -87,11 +87,11 @@ int attack(VMThread* pThread) {
         if (actor != 0) {
             // showArt set: player-side arts on / enemy-side off; cleared: swapped.
             if (showArt != 0) {
-                actor->setObjFlags(0x100);
-                actor->clearObjFlags(0x200);
+                actor->setObjFlags(cf::ACTOR_WANTS_BATTLE_START);
+                actor->clearObjFlags(cf::ACTOR_WANTS_BATTLE_END);
             } else {
-                actor->setObjFlags(0x200);
-                actor->clearObjFlags(0x100);
+                actor->setObjFlags(cf::ACTOR_WANTS_BATTLE_END);
+                actor->clearObjFlags(cf::ACTOR_WANTS_BATTLE_START);
             }
         }
     }
@@ -154,10 +154,10 @@ int vision(VMThread* pThread) {
     }
     if (enable) {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->clearFlags(0x200);
+        bm->clearFlags(cf::CBattleManager::BATTLE_FLAG_NO_VISION);
     } else {
         cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-        bm->setFlag(0x200, 1);
+        bm->setFlag(cf::CBattleManager::BATTLE_FLAG_NO_VISION, 1);
     }
     return 0;
 }
@@ -252,7 +252,7 @@ int breakVision(VMThread* pThread) {
         cf::CfObjectActor* voiceAction = getObjectActor(actor);
         // The manager is fetched again here.
         bm = cf::CBattleManager::getInstance();
-        bm->mVision.routeSlotFx(visionList, 5, 1, 0);
+        bm->mVision.routeSlotFx(visionList, cf::CVision::CHANGE_DEAD, 1, 0);
         if (voiceAction != 0) {
             voiceAction->rebootAction();
             voiceAction->clearHoldFlags();

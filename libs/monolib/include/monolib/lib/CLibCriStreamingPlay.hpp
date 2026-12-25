@@ -29,7 +29,7 @@ struct StreamEntry {
     s32 id;              // 0x04 (-1 = unused)
     ADXT* adxt;          // 0x08
     u32 allocHandle;     // 0x0C (startStream alloc handle, MemManager heap)
-    u32 field_0x10;      // 0x10
+    u32 pad_10;          // 0x10
     u32 bufSize;         // 0x14
     u8* buffer;          // 0x18
     char name[0x40];     // 0x1C (64-char filename)
@@ -88,7 +88,7 @@ public:
     StreamEntry mEntries[5]; //0x1C8
     u32 mStreamCounter;      //0x4AC
     s32 mPauseCount;         //0x4B0
-    u32 unk4B4;              //0x4B4
+    u32 pad_4B4;             //0x4B4
 };
 
 // name-guess: singleton set by the ctor, cleared by the dtor, read by every stream API

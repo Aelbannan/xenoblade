@@ -208,7 +208,7 @@ void cf::CfObjectSelectorData::frameUpdate() {
             mList1.sortEntriesByDistance(mOwner->getPosVector());
 
             if (mList1.mObjList.mCount != 0) {
-                if (!mOwner->mImpl->hasAnyFlags(0x20000) || mOwner->getController()->mMoveRate > 0.01f ||
+                if (!mOwner->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_AUTO_TARGET) || mOwner->getController()->mMoveRate > 0.01f ||
                     mPrevCount != mList2.mObjList.mCount) {
                     u32 flags = findObjectById(mList1.getObjectIdAt(0))->mKindFlags;
                     if ((flags & cf::CfObject::KIND_NPC) || (flags & cf::CfObject::KIND_TBOX) ||
@@ -217,9 +217,9 @@ void cf::CfObjectSelectorData::frameUpdate() {
                         spCfObjectSelectorDataInstance->issueRequest(cf::CfObjEnumList::ENUM_TARGET_ANY,
                                 cf::CfObjEnumList::ENUM_OPT_VISIBLE |
                                         cf::CfObjEnumList::ENUM_OPT_IN_CONE, mList1.getObjectIdAt(0));
-                        mOwner->mImpl->setObjectFlags(0x40000, true);
+                        mOwner->mImpl->setObjectFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT, true);
                     }
-                    mOwner->mImpl->setObjectFlags(0x20000, true);
+                    mOwner->mImpl->setObjectFlags(cf::CfObjectImpl::FLAG_AUTO_TARGET, true);
                 } else {
                     bool found = false;
                     cf::CfObject* current = findObjectById(spCfObjectSelectorDataInstance->mPrimary.mResult);
@@ -234,18 +234,18 @@ void cf::CfObjectSelectorData::frameUpdate() {
                             }
                         }
                     }
-                    mOwner->mImpl->setObjectFlags(0x40000, found);
+                    mOwner->mImpl->setObjectFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT, found);
                 }
             } else {
-                mOwner->mImpl->clearObjectFlags(0x40000);
-                mOwner->mImpl->clearObjectFlags(0x20000);
+                mOwner->mImpl->clearObjectFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT);
+                mOwner->mImpl->clearObjectFlags(cf::CfObjectImpl::FLAG_AUTO_TARGET);
             }
             mPrevCount = mList2.mObjList.mCount;
         } else {
-            mOwner->mImpl->clearObjectFlags(0x40000);
+            mOwner->mImpl->clearObjectFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT);
         }
     } else {
-        mOwner->mImpl->clearObjectFlags(0x40000);
+        mOwner->mImpl->clearObjectFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT);
     }
 
     setActive(0);

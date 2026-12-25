@@ -61,10 +61,10 @@ void LOD::LODObjectDraw::dispatchLodRecord(LodDrawObject* obj,
     ml::CMat34 posMtx;
     ml::CMat34 nrmMtx;
     ml::CMat34::mul(posMtx, LodViewMatrix, sLodFixedViewMatrix);
-    GXLoadPosMtxImm(posMtx.mtx, 3);
+    GXLoadPosMtxImm(posMtx.mtx, GX_PNMTX1);
     PSMTXInverse(posMtx.mtx, LodFixedMatrixTable.mtx);
     PSMTXTranspose(LodFixedMatrixTable.mtx, nrmMtx.mtx);
-    GXLoadNrmMtxImm(nrmMtx.mtx, 3);
+    GXLoadNrmMtxImm(nrmMtx.mtx, GX_PNMTX1);
 
     if (obj->mFlags & LodDrawObject::FLAG_HAS_NODES) {
         // The record matrices depend on the animation time only.

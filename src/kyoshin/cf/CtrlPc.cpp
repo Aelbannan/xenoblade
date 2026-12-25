@@ -58,10 +58,10 @@ void cf::CtrlPc::updateInput() {
         player()->isStatusActive(cf::BATTLE_STATUS_NO_MOVE) == 0 &&
         obj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) && !obj->hasActorStatus(cf::ACTOR_STATE_NO_TARGET) &&
         cf::CBattleManager::getInstance()->isBattleMember(obj) != 0) {
-        player()->setObjFlags(0x100);
+        player()->setObjFlags(cf::ACTOR_WANTS_BATTLE_START);
     }
 
-    if (player()->checkObjFlags(0x100) != 0 && obj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) &&
+    if (player()->checkObjFlags(cf::ACTOR_WANTS_BATTLE_START) != 0 && obj->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) &&
         !obj->hasActorStatus(cf::ACTOR_STATE_COMMAND) && player()->isDead() == 0) {
         mInputFlags |= INPUT_BATTLE_START;
     }
@@ -78,7 +78,7 @@ void cf::CtrlPc::updateInput() {
         } else if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VISION_EVENT) == 0) {
             // Let go of the fixed height again.
             if (player()->mTarget[0]->mMoveFlags.test(cf::CActParamAnimGame::MOVE_FIXED_LEVEL) &&
-                (player()->mTarget[0]->mFlags.test(2) ||
+                (player()->mTarget[0]->mFlags.test(CActParamAnim::ANIM_ON_GROUND) ||
                     player()->mTarget[0]->mMoveFlags.test(cf::CActParamAnimGame::MOVE_IN_WATER))) {
                 player()->mTarget[0]->mMoveFlags.clear(cf::CActParamAnimGame::MOVE_FIXED_LEVEL);
             }
@@ -118,9 +118,9 @@ void cf::CtrlPc::decideAction() {
     }
 
     cf::CfObjectPc* obj = getCfObjectPc(cf::CfGameManager::getPlayer(0));
-    if (player()->checkObjFlags(0x200) != 0) {
+    if (player()->checkObjFlags(cf::ACTOR_WANTS_BATTLE_END) != 0) {
         mInputFlags |= INPUT_BATTLE_END;
-    } else if (player()->checkObjFlags(0x100) != 0 &&
+    } else if (player()->checkObjFlags(cf::ACTOR_WANTS_BATTLE_START) != 0 &&
                player()->isDead() == 0) {
         mInputFlags |= INPUT_BATTLE_START;
     }
@@ -137,7 +137,7 @@ void cf::CtrlPc::decideAction() {
         mMoveRate = 0.0f;
     } else if (!player()->hasActorStatus(0x800)) {
         if (obj->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE)) {
-            player()->setObjFlags(0x200);
+            player()->setObjFlags(cf::ACTOR_WANTS_BATTLE_END);
             return;
         }
         approachActionTarget();
@@ -150,11 +150,11 @@ void cf::CtrlPc::decideAction() {
     // Any of the three status probes set routes into the voice sync.
     if ((player()->hasActorStatus(cf::ACTOR_STATE_IDLE) || player()->hasActorStatus(cf::ACTOR_STATE_BATTLE) ||
          player()->hasActorStatus(cf::ACTOR_STATE_ANY_CAST)) &&
-        player()->checkObjFlags(4) != 0) {
+        player()->checkObjFlags(cf::ACTOR_WANTS_TURN) != 0) {
         mMoveRate = 0.0f;
         player()->setRotY(mMoveAngle);
         player()->startAct(cf::ACTION_TURN, 0, -1, 1);
-        player()->clearObjFlags(4);
+        player()->clearObjFlags(cf::ACTOR_WANTS_TURN);
     }
 }
 
@@ -230,7 +230,7 @@ void cf::CtrlPc::updateBattleState() {
             player()->mTarget[0]->mMoveFlags &= ~cf::CActParamAnimGame::MOVE_NO_DRIFT;
         }
 
-        if (player()->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) && player()->mTarget[0]->mFlags.test(2) &&
+        if (player()->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) && player()->mTarget[0]->mFlags.test(CActParamAnim::ANIM_ON_GROUND) &&
             !player()->hasActorStatus(cf::ACTOR_STATE_KNOCK_BACK) && !player()->hasActorStatus(cf::ACTOR_STATE_BLOWN_AWAY)) {
             player()->mTarget[0]->mMoveFlags |= cf::CActParamAnimGame::MOVE_AVOID_DEEP_WATER;
         } else {
@@ -263,11 +263,11 @@ int cf::CtrlPc::isPadIdle() {
     if (CMainMenu::getInstance() != 0) {
         return 0;
     }
-    if (player()->mImpl->hasAnyFlags(0x400) != 0 && inBattle == 0 &&
+    if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_PAD_TURNS_CAMERA) != 0 && inBattle == 0 &&
         chainActive == 0) {
         return 0;
     }
-    if (player()->mImpl->hasAnyFlags(0x40000) != 0) {
+    if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT) != 0) {
         return 0;
     }
 
@@ -475,7 +475,7 @@ int cf::CtrlPc::selectElementArts() {
                     for (int row = 0; row <= 1; row++) {
                         for (int col = 0; col < 8; col++) {
                             cf::CArtsParam* p = player()->getArtsSet()->getArtsParamRC2(row, col);
-                            if ((int)p->mAtkType == 4) {
+                            if ((int)p->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_4) {
                                 cur = rec->mArts;
                                 if ((int)cur->mElem == (int)p->mElem) {
                                     cur->setArtsLevel(p->getArtsLevel());
@@ -493,7 +493,7 @@ int cf::CtrlPc::selectElementArts() {
             }
             return 0;
         } else {
-            if ((rec->mFlags[1].flags & cf::CActorMove::MOVE_ARTS) != 0 && (int)arts->mAtkType == 4 &&
+            if ((rec->mFlags[1].flags & cf::CActorMove::MOVE_ARTS) != 0 && (int)arts->mAtkType == cf::CAttackParam::ARTS_ATK_TYPE_4 &&
                 arts->mElem != 0 && CPcEffect07::findFreeSlot() == -1) {
                 return 0;
             }
@@ -531,7 +531,7 @@ void cf::CtrlPc::setArtsBranch() {
 
 // The dummy pad while the member can't be steered.
 CPad* cf::CtrlPc::getActivePad() const {
-    if (player()->mImpl->hasAnyFlags(0x800) != 0) {
+    if (player()->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_NO_CONTROL) != 0) {
         return CPadManager::getDummyPad();
     }
     if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_VOICE_EVENT) != 0) {

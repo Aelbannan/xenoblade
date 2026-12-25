@@ -23,9 +23,9 @@ struct MpfLayer {
     f32 mFadeStart;       // +0x14
     u32 mDataOffset;      // +0x18 data of the draw object, relative to the descriptor
     u8 mGroup;            // +0x1C bit of sMpfDispListBitMaskTable
-    u8 field_0x1D;        // +0x1D
+    u8 pad_1D;            // +0x1D
     u16 mFlags;           // +0x1E bit 0: drawn after the plain display lists
-    u8 field_0x20[0x34 - 0x20];
+    u8 pad_20[0x34 - 0x20];
 };
 
 // Draws the layers of one map part file: marks the visible elements of each layer and hands them to the

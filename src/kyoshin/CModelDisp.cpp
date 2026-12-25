@@ -213,7 +213,7 @@ void CModelDisp::updateSlots() {
             static_cast<CActParamAnim&>(h->actParam).initAnimState();
             h->actParam.attachAnimObj(h->mModel, h->mStateAnim, actor->getBattleMotionData());
             h->actParam.pushAnimNode(h->mMcaAnim, actor->mMotionData);
-            h->actParam.mFlags.reset(0x100);
+            h->actParam.mFlags.reset(CActParamAnim::ANIM_PLACED_BY_OWNER);
             h->actParam.startAnimSlot(1, 0, -1, 0);
             // Place of the slot; higher with weapon 6.
             f32 subX = 0.0f;
@@ -246,7 +246,7 @@ void CModelDisp::updateSlots() {
                 }
             }
             h->actParam.setAnimSubPos(ml::CVec3(subX, subY, subZ));
-            h->actParam.mFlags.set(0x160);
+            h->actParam.mFlags.set(CActParamAnim::ANIM_PLACED_BY_OWNER | CActParamAnim::ANIM_NO_GRAVITY | CActParamAnim::ANIM_NO_TURN);
             h->actParam.mEventReceiver = (u32)this;
             h->actParam.mData.mEvent = this;
             ResInfoEntry* weaponEntry = cf::CfRes::tryGetPcWeaponEntry(idx2);

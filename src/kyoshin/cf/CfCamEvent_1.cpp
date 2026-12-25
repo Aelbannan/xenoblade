@@ -882,9 +882,9 @@ int CfCamEventManager::buildFollowState(int camType, cf::CfObject* srcArg, u32 r
 
     // Patch the cam-table entry picked by this row's speed columns.
     int flag = getBdatStringColumnValue(bdat, "shakePOW", row).b;
-    u16 hDF = getBdatStringColumnValue(bdat, "shakeStart", row).h;
-    u16 hEA = getBdatStringColumnValue(bdat, "shakeTIME", row).h;
-    CamEvtStartFx(flag, hDF, hEA);
+    u16 shakeStart = getBdatStringColumnValue(bdat, "shakeStart", row).h;
+    u16 shakeTime = getBdatStringColumnValue(bdat, "shakeTIME", row).h;
+    CamEvtStartFx(flag, shakeStart, shakeTime);
     return 1;
 }
 

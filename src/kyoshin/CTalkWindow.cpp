@@ -133,10 +133,10 @@ void CTalkWindow::Init() {
         ApplyFontToTxtPanes(rootPane, font->getFont());
 
         // Prime the message-window pane and bind the four corner panes.
-        nw4r::lyt::TextBox* paneB0 =
+        nw4r::lyt::TextBox* nameBox =
             static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_name", true));
-        paneB0->FreeStringBuffer();
-        paneB0->AllocStringBuffer(0x20);
+        nameBox->FreeStringBuffer();
+        nameBox->AllocStringBuffer(0x20);
 
         const char* msg = GetBdatNameByNumId(findObjectById(mObjectId)->getObjectName());
         LayoutSetTextBoxFmtValue(mLayout, "txt_name", msg, 0);
@@ -146,12 +146,12 @@ void CTalkWindow::Init() {
         LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_04", msg, 0);
 
         // Page-select pane: attach the tag processor and name the sub-panes.
-        nw4r::lyt::TextBox* paneF1 =
+        nw4r::lyt::TextBox* messageBox =
             static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_mess00", true));
-        paneF1->FreeStringBuffer();
-        paneF1->AllocStringBuffer(0x400);
-        paneF1->SetVisible(true);
-        paneF1->SetTagProcessor(mTagProc);
+        messageBox->FreeStringBuffer();
+        messageBox->AllocStringBuffer(0x400);
+        messageBox->SetVisible(true);
+        messageBox->SetTagProcessor(mTagProc);
         LayoutSetTextBoxFmtValue(mLayout, "txt_mess01", "", 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_mess02", "", 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_mess03", "", 0);

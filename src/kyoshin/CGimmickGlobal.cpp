@@ -331,7 +331,7 @@ void CGimmickGlobal::updateGlobal() {
             }
         }
         for (s32 i = 0; i < mGimmickCount; i++) {
-            if (mGimmicks[i]->mRectype & 0x8000) {
+            if (mGimmicks[i]->mRectype & cf::CfGimmick::RECT_SET) {
                 mGimmicks[i]->update();
             }
         }
@@ -356,7 +356,7 @@ void CGimmickGlobal::updateGlobal() {
         } else {
             setActorSpeed(1.0f);
         }
-        if (isFlag(0x400)) {
+        if (isFlag(FLAG_ELEVATOR_TABLE)) {
             cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
                 // Query with the gimmicks' own seen-bit table swapped in.
@@ -396,7 +396,7 @@ void CGimmickGlobal::setActorSpeed(f32 value) {
     reslist<cf::CfObject*>::iterator it = list->begin();
     while (it != list->end()) {
         cf::CfObjectActor* obj = static_cast<cf::CfObjectActor*>(*it);
-        if (obj->hasActorStatus(3) == 0)
+        if (obj->hasActorStatus(cf::ACTOR_STATE_IDLE) == 0)
             obj->setActSpeed(value);
         ++it;
     }
@@ -411,7 +411,7 @@ void CGimmickGlobal::setActorSpeed(f32 value) {
 void CGimmickGlobal::startGimmick(s32 id) {
     for (s32 i = 0; i < mGimmickCount; i++) {
         cf::CfGimmick* g = mGimmicks[i];
-        if ((g->mRectype & 0x8000) && id == g->mRowId)
+        if ((g->mRectype & cf::CfGimmick::RECT_SET) && id == g->mRowId)
             g->scriptStart();
     }
 }
@@ -422,7 +422,7 @@ void cf::CfGimmick::scriptStart() {}
 void CGimmickGlobal::stopGimmick(s32 id) {
     for (s32 i = 0; i < mGimmickCount; i++) {
         cf::CfGimmick* g = mGimmicks[i];
-        if ((g->mRectype & 0x8000) && id == g->mRowId)
+        if ((g->mRectype & cf::CfGimmick::RECT_SET) && id == g->mRowId)
             g->scriptStop();
     }
 }

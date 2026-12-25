@@ -148,32 +148,32 @@ void cf::CBattleState::UnkVirtualFunc19() {}
 // Puts a new status in place: defaults per id, the status bit, the damage
 // notification for its kind, then either a merge into the slot of the same id
 // and owner or a copy into a free slot of the kind's window.
-void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
+void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* entry) {
     // Defaults per id.
     {
-        u32 id = arg->mId;
+        u32 id = entry->mId;
 
         switch (id) {
         case cf::BATTLE_STATUS_CAST_FAST: case cf::BATTLE_STATUS_RECAST_FAST:
-            if (arg->mValue == 0) {
-                arg->mValue = 0x64;
+            if (entry->mValue == 0) {
+                entry->mValue = 0x64;
             }
             break;
         case cf::BATTLE_STATUS_NATURAL_RECOVERY:
-            arg->mInterval = 1.0f;
+            entry->mInterval = 1.0f;
             break;
         case cf::BATTLE_STATUS_BIND: case cf::BATTLE_STATUS_SLEEP: case cf::BATTLE_STATUS_SWAY: case cf::BATTLE_STATUS_ARTS_SEAL:
         case cf::BATTLE_STATUS_FAINT:
-            arg->mSourceKey = 0;
-            arg->mGiverId = 0;
+            entry->mSourceKey = 0;
+            entry->mGiverId = 0;
             break;
         case cf::BATTLE_STATUS_DOWN:
-            arg->mSourceKey = 0;
-            arg->mGiverId = 0;
+            entry->mSourceKey = 0;
+            entry->mGiverId = 0;
             if (this->getOwner()->mActorFlags & cf::CActorParam::ACTOR_FLAG_DOWN_SHORTER) {
-                arg->mTimeLeft *= 0.5f;
+                entry->mTimeLeft *= 0.5f;
             } else if (this->getOwner()->mActorFlags & cf::CActorParam::ACTOR_FLAG_DOWN_LONGER) {
-                arg->mTimeLeft *= 1.5;
+                entry->mTimeLeft *= 1.5;
             }
             break;
         default:
@@ -182,68 +182,68 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
     }
 
     // Bit 0: the status has no duration.
-    if (0.0f == arg->mTimeLeft) {
-        arg->mFlags |= cf::CBattleStateEntry::FLAG_NO_TIME_LIMIT;
+    if (0.0f == entry->mTimeLeft) {
+        entry->mFlags |= cf::CBattleStateEntry::FLAG_NO_TIME_LIMIT;
     } else {
-        arg->mFlags &= ~cf::CBattleStateEntry::FLAG_NO_TIME_LIMIT;
+        entry->mFlags &= ~cf::CBattleStateEntry::FLAG_NO_TIME_LIMIT;
     }
 
-    if (isBattleStatusKind3(arg->mId)) {
-        this->mHeldStatusId = arg->mId;
+    if (isBattleStatusKind3(entry->mId)) {
+        this->mHeldStatusId = entry->mId;
     }
 
     {
-        u32 bitId = arg->mId;
+        u32 bitId = entry->mId;
         mStatusBits[bitId >> 5] |= 1 << (bitId & 0x1F);
     }
 
-    int kind = getEnterStatusKind(arg->mId);
+    int kind = getEnterStatusKind(entry->mId);
 
     // Damage notification by source (mSource) and kind.
-    if ((arg->mSource == cf::CBattleStateEntry::SOURCE_GEM || arg->mSource == cf::CBattleStateEntry::SOURCE_GEM_ATTACK ||
-        arg->mSource == cf::CBattleStateEntry::SOURCE_STATUS) && !(arg->mFlags & cf::CBattleStateEntry::FLAG_SILENT)) {
-        if (isBattleStatusKind0(arg->mId)) {
+    if ((entry->mSource == cf::CBattleStateEntry::SOURCE_GEM || entry->mSource == cf::CBattleStateEntry::SOURCE_GEM_ATTACK ||
+        entry->mSource == cf::CBattleStateEntry::SOURCE_STATUS) && !(entry->mFlags & cf::CBattleStateEntry::FLAG_SILENT)) {
+        if (isBattleStatusKind0(entry->mId)) {
             CfObjectActor* owner = this->getOwner();
-            CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 5);
-        } else if (isBattleStatusKind1(arg->mId)) {
+            CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, entry->mId, 5);
+        } else if (isBattleStatusKind1(entry->mId)) {
             CfObjectActor* owner = this->getOwner();
-            CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 6);
+            CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, entry->mId, 6);
         } else {
             CfObjectActor* owner = this->getOwner();
-            CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 4);
+            CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, entry->mId, 4);
         }
-        CUIWindowManager::createMenuUpdate(6, arg->mId, 0, 0);
+        CUIWindowManager::createMenuUpdate(CUIWindowManager::NOTICE_BUFF, entry->mId, 0, 0);
     } else {
-        if (isBattleStatusKind0(arg->mId) && !(arg->mFlags & cf::CBattleStateEntry::FLAG_SILENT)) {
-            u32 flags = arg->mFlags;
-            if (arg->mGroup == 0 || (flags & cf::CBattleStateEntry::FLAG_GROUP_MAIN) || (flags & cf::CBattleStateEntry::FLAG_SHOW_IN_GROUP)) {
+        if (isBattleStatusKind0(entry->mId) && !(entry->mFlags & cf::CBattleStateEntry::FLAG_SILENT)) {
+            u32 flags = entry->mFlags;
+            if (entry->mGroup == 0 || (flags & cf::CBattleStateEntry::FLAG_GROUP_MAIN) || (flags & cf::CBattleStateEntry::FLAG_SHOW_IN_GROUP)) {
                 CfObjectActor* owner = this->getOwner();
-                CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 1);
-                CUIWindowManager::createMenuUpdate(6, arg->mId, 0, 0);
+                CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, entry->mId, 1);
+                CUIWindowManager::createMenuUpdate(CUIWindowManager::NOTICE_BUFF, entry->mId, 0, 0);
             }
-        } else if (isBattleStatusKind1(arg->mId) && !(arg->mFlags & cf::CBattleStateEntry::FLAG_SILENT)) {
-            u32 flags = arg->mFlags;
-            if (arg->mGroup == 0 || (flags & cf::CBattleStateEntry::FLAG_GROUP_MAIN) || (flags & cf::CBattleStateEntry::FLAG_SHOW_IN_GROUP)) {
+        } else if (isBattleStatusKind1(entry->mId) && !(entry->mFlags & cf::CBattleStateEntry::FLAG_SILENT)) {
+            u32 flags = entry->mFlags;
+            if (entry->mGroup == 0 || (flags & cf::CBattleStateEntry::FLAG_GROUP_MAIN) || (flags & cf::CBattleStateEntry::FLAG_SHOW_IN_GROUP)) {
                 if (flags & cf::CBattleStateEntry::FLAG_FROM_SPIKE) {
                     CfObjectActor* owner = this->getOwner();
-                    CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 0x20);
+                    CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, entry->mId, 0x20);
                 } else {
                     CfObjectActor* owner = this->getOwner();
-                    CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 2);
+                    CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, entry->mId, 2);
                 }
-                CUIWindowManager::createMenuUpdate(6, arg->mId, 0, 0);
+                CUIWindowManager::createMenuUpdate(CUIWindowManager::NOTICE_BUFF, entry->mId, 0, 0);
             }
-        } else if (isBattleStatusKind3(arg->mId)) {
-            if (!(arg->mFlags & cf::CBattleStateEntry::FLAG_SILENT)) {
+        } else if (isBattleStatusKind3(entry->mId)) {
+            if (!(entry->mFlags & cf::CBattleStateEntry::FLAG_SILENT)) {
                 CfObjectActor* owner = this->getOwner();
-                CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, arg->mId, 1);
-                CUIWindowManager::createMenuUpdate(6, arg->mId, 0, 0);
+                CMenuBattleDamage::filterNotifyDamage(owner->mObjectId, entry->mId, 1);
+                CUIWindowManager::createMenuUpdate(CUIWindowManager::NOTICE_BUFF, entry->mId, 0, 0);
             }
         }
     }
 
     {
-        u32 entryId = arg->mId;
+        u32 entryId = entry->mId;
 
         // Most ids run the slot scan below; the listed ids skip it.
         switch (entryId) {
@@ -253,50 +253,50 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
                 cf::CBattleStateEntry* slot = &this->mStatus.entries[i];
                 if (slot->mId != entryId)
                     continue;
-                if (slot->mGiverId != arg->mGiverId)
+                if (slot->mGiverId != entry->mGiverId)
                     continue;
-                if (slot->mSourceKey != arg->mSourceKey)
+                if (slot->mSourceKey != entry->mSourceKey)
                     continue;
-                if (slot->mSource != arg->mSource)
+                if (slot->mSource != entry->mSource)
                     continue;
 
                 if (entryId - cf::BATTLE_STATUS_FAINT <= 1u) {
-                    f32 old28 = slot->mIntervalLeft;
-                    f32 old20 = slot->mTimeLeft;
-                    f32 old1C = slot->mTime;
-                    *slot = *arg;
-                    slot->mIntervalLeft += old28;
-                    slot->mTimeLeft += old20;
-                    slot->mTime += old1C;
+                    f32 oldIntervalLeft = slot->mIntervalLeft;
+                    f32 oldTimeLeft = slot->mTimeLeft;
+                    f32 oldTime = slot->mTime;
+                    *slot = *entry;
+                    slot->mIntervalLeft += oldIntervalLeft;
+                    slot->mTimeLeft += oldTimeLeft;
+                    slot->mTime += oldTime;
                     slot->mFlags |= cf::CBattleStateEntry::FLAG_UPDATED;
                     this->notifyEntryUpdated(slot);
                     return;
                 }
 
-                if ((slot->mFlags & cf::CBattleStateEntry::FLAG_ADD_UP) && (arg->mFlags & cf::CBattleStateEntry::FLAG_ADD_UP)) {
-                    f32 old28 = slot->mIntervalLeft;
-                    s32 old10 = slot->mValue;
-                    *slot = *arg;
-                    slot->mValue += old10;
+                if ((slot->mFlags & cf::CBattleStateEntry::FLAG_ADD_UP) && (entry->mFlags & cf::CBattleStateEntry::FLAG_ADD_UP)) {
+                    f32 oldIntervalLeft = slot->mIntervalLeft;
+                    s32 oldValue = slot->mValue;
+                    *slot = *entry;
+                    slot->mValue += oldValue;
                     if (slot->mMaxValue < slot->mValue) {
                         slot->mValue = slot->mMaxValue;
                     }
                     slot->mTime = slot->mTimeLeft;
-                    slot->mIntervalLeft = old28;
+                    slot->mIntervalLeft = oldIntervalLeft;
                     slot->mFlags |= cf::CBattleStateEntry::FLAG_UPDATED;
                     this->notifyEntryUpdated(slot);
                     return;
                 }
 
-                if (slot->mValue > arg->mValue) {
-                    if (!(slot->mTimeLeft <= arg->mTimeLeft))
+                if (slot->mValue > entry->mValue) {
+                    if (!(slot->mTimeLeft <= entry->mTimeLeft))
                         return;
                 }
                 {
-                    f32 old28 = slot->mIntervalLeft;
-                    *slot = *arg;
+                    f32 oldIntervalLeft = slot->mIntervalLeft;
+                    *slot = *entry;
                     slot->mTime = slot->mTimeLeft;
-                    slot->mIntervalLeft = old28;
+                    slot->mIntervalLeft = oldIntervalLeft;
                     slot->mFlags |= cf::CBattleStateEntry::FLAG_UPDATED;
                     this->notifyEntryUpdated(slot);
                     return;
@@ -315,7 +315,7 @@ void cf::CBattleState::enterStatusEntry(cf::CBattleStateEntry* arg) {
                     dst = &(&this->mStatus.entries[0x40])[i];
                 }
                 if (dst->mId == 0) {
-                    *dst = *arg;
+                    *dst = *entry;
                     dst->mTime = dst->mTimeLeft;
                     if (0.0f == dst->mIntervalLeft) {
                         dst->mIntervalLeft = 0.9f * dst->mInterval;
@@ -361,19 +361,19 @@ void cf::CBattleState::enterStatusId(int id) {
 
 // Merges the entry into the staging slot with the same id (highest value,
 // clamped), or copies it into a free staging slot.
-void cf::CBattleState::addGemEntry(cf::CBattleStateEntry* arg) {
-    u32 id = arg->mId;
+void cf::CBattleState::addGemEntry(cf::CBattleStateEntry* entry) {
+    u32 id = entry->mId;
     mStatusBits[id >> 5] |= 1 << (id & 0x1F);
     cf::CBattleStateEntry* entries = &this->mStatus.entries[0x60];
 
     cf::CBattleStateEntry* p = entries;
     for (int i = 0; i < 8; i++, p++) {
-        if (p->mId == arg->mId) {
-            if (p->mValue < arg->mValue) {
-                p->mValue = arg->mValue;
+        if (p->mId == entry->mId) {
+            if (p->mValue < entry->mValue) {
+                p->mValue = entry->mValue;
             }
-            if (arg->mMaxValue != 0 && p->mValue > arg->mMaxValue) {
-                p->mValue = arg->mMaxValue;
+            if (entry->mMaxValue != 0 && p->mValue > entry->mMaxValue) {
+                p->mValue = entry->mMaxValue;
             }
             this->notifyEntryUpdated(p);
             return;
@@ -383,7 +383,7 @@ void cf::CBattleState::addGemEntry(cf::CBattleStateEntry* arg) {
     p = entries;
     for (int i = 0; i < 8; i++, p++) {
         if (p->mId == 0) {
-            *p = *arg;
+            *p = *entry;
             p->mTime = p->mTimeLeft;
             p->mIntervalLeft = 0.9f * p->mInterval;
             this->notifyEntryUpdated(p);
@@ -485,25 +485,25 @@ void cf::CBattleState::removeStatusEntry(cf::CBattleStateEntry* entry) {
 
 void cf::CBattleState::notifyEntryRemoved(CBattleStateEntry* entry) {}
 
-// Remove every status of arg's group (and, unless FLAG_ANY_GIVER is set, of the
+// Remove every status of entry's group (and, unless FLAG_ANY_GIVER is set, of the
 // same giver and source).
-void cf::CBattleState::removeKeyedEntries(cf::CBattleStateEntry* arg) {
-    if (arg->mGroup == 0) {
+void cf::CBattleState::removeKeyedEntries(cf::CBattleStateEntry* entry) {
+    if (entry->mGroup == 0) {
         return;
     }
 
-    cf::CBattleStateEntry key = *arg;
+    cf::CBattleStateEntry key = *entry;
     cf::CBattleStateEntry* slot = this->mStatus.entries;
     u16 keyId = key.mGroup;
     u32 anyOwner = key.mFlags & cf::CBattleStateEntry::FLAG_ANY_GIVER;
-    u32 key04 = key.mSourceKey;
-    u32 key08 = key.mSource;
+    u32 sourceKey = key.mSourceKey;
+    u32 source = key.mSource;
     for (int i = 0; i < 0x68; i++, slot++) {
         if (slot->mGroup != keyId) {
             continue;
         }
         if (anyOwner == 0) {
-            if (slot->mGiverId != key.mGiverId || slot->mSourceKey != key04 || slot->mSource != key08) {
+            if (slot->mGiverId != key.mGiverId || slot->mSourceKey != sourceKey || slot->mSource != source) {
                 continue;
             }
         }

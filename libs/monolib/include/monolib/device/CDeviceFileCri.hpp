@@ -75,7 +75,7 @@ private:
     u32 mRetryCounter;                  //0x1E0
     u8 mExceptionPending;               //0x1E4
     s32 mTimeoutCounter;                //0x1E8
-    u32 unk1EC;                         //0x1EC (class size is 0x1F0 from its operator new)
+    u32 pad_1EC;                        //0x1EC (class size is 0x1F0 from its operator new)
 
     static CDeviceFileCri* sInstance;
     static const char* sNoDiscMessage;

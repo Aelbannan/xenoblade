@@ -37,7 +37,7 @@ private:
 
     //Unused in release
     mtl::fixed_vector<IErrorWii*, 8> mCallbackList; //0x0
-    u8 unk24[4]; //part of previous class?
+    u8 pad_24[4]; //part of previous class?
     OSContext mContext; //0x28
     u16 mError; // 0x2F0 parameters of the exception handler
     u32 mDsisr; // 0x2F4

@@ -57,6 +57,6 @@ public:
     f32 mMoveRate;    // 0x14 speed, 0 to 1
     u32 mActionNo;    // 0x18 action to start
     u32 mDamageVariant; // 0x1C picks the damage action (startIfDamageVariant)
-    u32 mField20;     // 0x20
+    u32 pad_20;       // 0x20
     u32 mActBranch;   // 0x24 branch asked for (startIfActBranch), -1 none
 };

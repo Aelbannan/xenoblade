@@ -19,13 +19,13 @@ struct ResFileData;
 // CTaskREvtSequence::field_0xD4). CREvtModel::create picks the model class
 // from mKind and keeps the record in mParam.
 struct CREvtModelParam : CREvtRecord {
-    /* 0x08 */ u8 _08[0x0C - 0x08];
+    /* 0x08 */ u8 pad_08[0x0C - 0x08];
     /* 0x0C */ u32 mNameId;           // matched against EvtSeqEffectBind::mNameId
     /* 0x10 */ char mName[0x10];      // model name ("ma.." = map model)
     /* 0x20 */ u32 mResId;            // packed resource token (unpackToken)
-    /* 0x24 */ u8 _24[0x28 - 0x24];
+    /* 0x24 */ u8 pad_24[0x28 - 0x24];
     /* 0x28 */ u32 mKind;             // 1 map, 2 pc / npc, 3..6 object categories
-    /* 0x2C */ u8 _2C[0x30 - 0x2C];
+    /* 0x2C */ u8 pad_2C[0x30 - 0x2C];
     /* 0x30 */ u32 mLoadStep;         // name-guess: step the model has to be loaded for (sorts the load order)
     /* 0x34 */ u32 mLastStep;         // name-guess: the model is released after this step (-1: never)
     /* 0x38 */ u16 mPackedSlots[8];   // two rows of four packed slot halfwords

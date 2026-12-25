@@ -1093,7 +1093,7 @@ int setScheduleType(VMThread* vmThread) {
 
     if (obj != NULL) {
         int flags = (int)obj->mKindFlags;
-        if (flags & 0x08) {
+        if (flags & cf::CfObject::KIND_NPC) {
             obj->setScheduleType(enable != 0);
         }
     }

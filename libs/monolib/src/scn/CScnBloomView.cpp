@@ -145,8 +145,8 @@ void CScnBloomView::renderCached() {
     CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);
     CDeviceGX::getCacheInstance()->setAlphaUpdate(0, 0);
     CDeviceGX::getCacheInstance()->setBlend(GX_BM_NONE, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR, 0);
-    GXLoadPosMtxImm(ml::CMat34::identity.m, 0);
-    GXSetCurrentMtx(0);
+    GXLoadPosMtxImm(ml::CMat34::identity.m, GX_PNMTX0);
+    GXSetCurrentMtx(GX_PNMTX0);
     GXLoadTexObj(&tex->mTexObj, GX_TEXMAP0);
 
     ml::CRect16 rect2;
@@ -246,8 +246,8 @@ void CScnBloomView::renderHalfRes() {
         CDeviceGX::getCacheInstance()->setZCompareMD(0, 0);
         CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);
         CDeviceGX::getCacheInstance()->setAlphaUpdate(0, 0);
-        GXLoadPosMtxImm(ml::CMat34::identity.m, 0);
-        GXSetCurrentMtx(0);
+        GXLoadPosMtxImm(ml::CMat34::identity.m, GX_PNMTX0);
+        GXSetCurrentMtx(GX_PNMTX0);
         setupLightVtxFormat(GX_VTXFMT0, 1);
         drawBlurPass(tex, &rect);
         texWork->release(tex);

@@ -35,7 +35,7 @@ private:
     bool mPowerOff; //0x1C8
     bool mReset; //0x1C9
     bool mSaveLoadInvalidReset; //0x1CA
-    u8 unk1CB[0x1D0 - 0x1CB];
+    u8 pad_1CB[0x1D0 - 0x1CB];
 
     static CWorkSystem* spInstance;
     static ExitFunc sExitFunc;

@@ -182,7 +182,7 @@ void cf::CfObjectImplPc::onBattleChange()
                         mActor->addHp(1.0f);
                         mActor->initTension();
                         mActor->startAct(cf::ACTION_REVIVE, 1, -1, 1);
-                        mActor->setObjFlags(0x200);
+                        mActor->setObjFlags(cf::ACTOR_WANTS_BATTLE_END);
                     }
                 }
             }
@@ -200,7 +200,7 @@ void cf::CfObjectImplPc::onBattleChange()
             mActor->setActorStatus(cf::ACTOR_STATE_HP_GONE);
             if (mActor->getStatusTable() != 0) {
                 if (mActor->getStatusTable()->TestBit(0x65) == 0) {
-                    mActor->setTensionLevel(0);
+                    mActor->setTensionLevel(TENSION_LOWEST);
                 }
             }
             // Everybody else in tension state 4 loses it, down to half a stage.
@@ -208,8 +208,8 @@ void cf::CfObjectImplPc::onBattleChange()
             all.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
             for (u32 i = 0; i < all.get()->mObjList.mCount; i++) {
                 cf::CfObjectActor* other = getObjectActor(all.get()->getObjectAt(i));
-                if (other != mActor && other->getTensionLevel() == 4) {
-                    other->setTensionLevel(1);
+                if (other != mActor && other->getTensionLevel() == TENSION_HIGHEST) {
+                    other->setTensionLevel(TENSION_LOW);
                     s32 length = other->getTensionGauge()->getStageLength();
                     other->setTensionValue(length / 2);
                 }
@@ -351,7 +351,7 @@ void cf::CfObjectImplPc::sweepMoveEffects()
                 mActor->clearTrailer();
                 mActor->startAct(cf::ACTION_BREAK_OFF, 0, -1, 1);
             } else if (mActor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
-                mActor->setObjFlags(0x200);
+                mActor->setObjFlags(cf::ACTOR_WANTS_BATTLE_END);
             }
         }
     }
@@ -524,7 +524,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
         do {
             // Fired for every mode-0x12 event regardless of which command matches.
             cf::CfObjectActor* actor = mActor;
-            actor->clearObjFlags(0xFFFFFDFF);
+            actor->clearObjFlags(~cf::ACTOR_WANTS_BATTLE_END);
 
             if (strcmp(reqParam->mName, "INPUT") == 0) {
                 if (mActor == cf::CfGameManager::getPlayer(0)) {
@@ -553,13 +553,13 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 if ((res->mKindFlags & cf::CfObject::KIND_PC) == 0) {
                     return;
                 }
-                if (res->getTensionLevel() >= 2) {
+                if (res->getTensionLevel() >= TENSION_NORMAL) {
                     break;
                 }
-                if (res->getTensionLevel() == 0) {
+                if (res->getTensionLevel() == TENSION_LOWEST) {
                     res->initTension();
                 } else {
-                    res->setTensionLevel(2);
+                    res->setTensionLevel(TENSION_NORMAL);
                     s32 length = res->getTensionGauge()->getStageLength();
                     res->setTensionValue(length / 2);
                 }
@@ -622,7 +622,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                 res->clearStatusPair();
                 res->clearStatusId(cf::BATTLE_STATUS_SLEEP);
                 res->clearStatusId(cf::BATTLE_STATUS_SWAY);
-                if (res->getTensionLevel() == 0) {
+                if (res->getTensionLevel() == TENSION_LOWEST) {
                     res->initTension();
                 } else {
                     cf::CBattleManager::getInstance()->applyTensionEvent(mActor, res, 7, 0);
@@ -641,7 +641,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                     return;
                 }
                 res->flushStatusPair();
-                if (res->getTensionLevel() == 0) {
+                if (res->getTensionLevel() == TENSION_LOWEST) {
                     res->initTension();
                 } else {
                     cf::CBattleManager::getInstance()->applyTensionEvent(mActor, res, 7, 0);
@@ -736,7 +736,7 @@ void cf::CfObjectImplPc::dispatchRequest(CActParamAnim* src, const CfMoveReqPara
                                0.0f, 0.0f);
                 }
                 if (cf::CBattleManager::getInstance()->isBattleMember(obj) == 0) {
-                    obj->setObjFlags(0x100);
+                    obj->setObjFlags(cf::ACTOR_WANTS_BATTLE_START);
                 }
                 u32 tbl[9] = {0, 0x3D, 0x3D, 0x3D, 0x3D, 0x3D, 0x3D, 0x49, 0x43};
                 if (mActor->mDataIndex > 8) {
@@ -883,12 +883,12 @@ void cf::CfObjectImplPc::driveTransition(CActParamAnim* src, u32 kind, const CAc
         // Unless status 0x1A was set: tension stage 4 falls to the middle of
         // stage 3, stage 1 to 0; any other stage notifies 0x13.
         if (flagged == 0) {
-            if (mActor->getTensionLevel() == 4) {
-                mActor->setTensionLevel(3);
+            if (mActor->getTensionLevel() == TENSION_HIGHEST) {
+                mActor->setTensionLevel(TENSION_HIGH);
                 s32 length = mActor->getTensionGauge()->getStageLength();
                 mActor->setTensionValue(length / 2);
-            } else if (mActor->getTensionLevel() == 1) {
-                mActor->setTensionLevel(0);
+            } else if (mActor->getTensionLevel() == TENSION_LOW) {
+                mActor->setTensionLevel(TENSION_LOWEST);
             } else {
                 cf::CBattleManager::getInstance()->applyTensionEvent(mActor, 0, 0x13, 0);
             }
@@ -1233,11 +1233,11 @@ void cf::CfObjectImplPc::resetStateDriver()
         CPcEffect07::dropPending(0);
     }
     if (mActor->isDead() == 0) {
-        if (mActor->getTensionLevel() == 4) {
-            mActor->setTensionLevel(3);
+        if (mActor->getTensionLevel() == TENSION_HIGHEST) {
+            mActor->setTensionLevel(TENSION_HIGH);
             mActor->setTensionValue(mActor->getTensionGauge()->getStageLength());
-        } else if (mActor->getTensionLevel() == 0) {
-            mActor->setTensionLevel(1);
+        } else if (mActor->getTensionLevel() == TENSION_LOWEST) {
+            mActor->setTensionLevel(TENSION_LOW);
             mActor->setTensionValue(mActor->getTensionGauge()->getStageLength());
         }
     }
@@ -1272,12 +1272,12 @@ void cf::CfObjectImplPc::dispatchStart(const cf::CBattleStateEntry* entry)
         case cf::BATTLE_STATUS_SWAY:
         case cf::BATTLE_STATUS_FAINT:
         case cf::BATTLE_STATUS_DOWN:
-            if (mActor->getTensionLevel() == 4) {
-                mActor->setTensionLevel(3);
+            if (mActor->getTensionLevel() == TENSION_HIGHEST) {
+                mActor->setTensionLevel(TENSION_HIGH);
                 s32 length = mActor->getTensionGauge()->getStageLength();
                 mActor->setTensionValue(length / 2);
-            } else if (mActor->getTensionLevel() == 1) {
-                mActor->setTensionLevel(0);
+            } else if (mActor->getTensionLevel() == TENSION_LOW) {
+                mActor->setTensionLevel(TENSION_LOWEST);
             } else {
                 cf::CBattleManager::getInstance()->applyTensionEvent(mActor, 0, 0x11, 0);
             }
@@ -1355,7 +1355,7 @@ void cf::CfObjectImplPc::dispatchEvent(const cf::CBattleStateEntry* entry)
             // Skip when any actor holds a chain entry.
             if (cf::CBattleManager::getInstance()->mActorList3.size() == 0) {
                 if (cf::CfGameManager::getPlayer(0) == mActor) {
-                    mActor->setObjFlags(0x200);
+                    mActor->setObjFlags(cf::ACTOR_WANTS_BATTLE_END);
                 }
             }
         }
@@ -1500,7 +1500,7 @@ void cf::CfObjectImplPc::createPcEffect(int a, CfObjectModel* b, int c, u16 d, u
 void cf::CfObjectImplPc::startDispatch()
 {
     CfObjectImplMove::startDispatch();
-    mActor->mTarget[0]->mFlags.set(0x400000);
+    mActor->mTarget[0]->mFlags.set(CActParamAnim::ANIM_JUMP_ALONG_SLOPE);
     if (mDriver->mDataIndex == cf::CHARA_FIORA_MECHON) {
         if (cf::CfGameManager::getStoryProgress() >= 0x167) {
             mDriver->mModel->setNodeVisible("core", 0);

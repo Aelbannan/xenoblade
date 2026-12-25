@@ -293,7 +293,7 @@ struct LodDrawRec {
     f32 mBottom;   // 0x18
     u16 mColorIndices[4];// 0x1C..0x22 colour indices
     u8  mTexCoordIndices[4];// 0x24..0x27 texcoord indices
-    u8  field_0x28;   // 0x28
+    u8  pad_28;       // 0x28
     u8  mMoveType;   // 0x29
     u8  mMtxIndex;   // 0x2A billboard matrix index
     u8  mFlags;   // 0x2B Flag

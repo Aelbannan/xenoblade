@@ -10,7 +10,7 @@ namespace cf {
 struct CfSpawnPose {
     /* 0x00 */ ml::CVec3 mPos;       // centre of the group
     /* 0x0C */ s32 mType;            // which of the place functions is used
-    /* 0x10 */ u32 field_10;         // not used
+    /* 0x10 */ u32 pad_10;           // not used
     /* 0x14 */ s32 mIndex;           // place in the group, from 1
     /* 0x18 */ f32 mAngle;           // the group's facing
     /* 0x1C */ f32 mSpacing;

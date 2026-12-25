@@ -171,11 +171,11 @@ void CTutorial::prevPage() {
 u8 CTutorial::getPageKind() {
     if (mPage == mPageCount - 1) {
         if (mPageCount == 1) {
-            return 2;
+            return PAGE_ONLY;
         }
-        return 3;
+        return PAGE_LAST;
     }
-    return mPage != 0;
+    return mPage != 0; // PAGE_FIRST or PAGE_MIDDLE
 }
 
 void CTutorial::stepIn() {

@@ -89,7 +89,7 @@ CMainMenu::CMainMenu(CScn* scene)
       mAnimSubOut(nullptr),
       mMainCur(nullptr),
       mSubCur(nullptr),
-      mCursor(3),
+      mCursor(MAIN_MENU_ENTRY_PARTY),
       mSubCursor(0),
       mState(MAIN_MENU_STATE_OPEN) {
     mMoveFunc = static_cast<MoveFunc>(&CMainMenu::moveWaitLoad);
@@ -440,7 +440,7 @@ void CMainMenu::handleInput() {
     if (down != 0) {
         // Down: wrap the main cursor backward and reposition it.
         if (--mCursor < 0) {
-            mCursor = 6;
+            mCursor = MAIN_MENU_ENTRY_SYSTEM;
         }
         updateMainCursor();
         playUISound(0x6a);
@@ -448,8 +448,8 @@ void CMainMenu::handleInput() {
     }
     if (up != 0) {
         // Up: wrap the main cursor forward and reposition it.
-        if (++mCursor > 6) {
-            mCursor = 0;
+        if (++mCursor > MAIN_MENU_ENTRY_SYSTEM) {
+            mCursor = MAIN_MENU_ENTRY_MAP;
         }
         updateMainCursor();
         playUISound(0x6a);
@@ -557,7 +557,9 @@ static inline int isSaveLocked() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player != 0 && cf::CfGameManager::getPlayer(0)->mAnimTarget != 0) {
         u32 flags = cf::CfGameManager::getPlayer(0)->mAnimTarget->mMoveFlags;
-        if ((flags & 0x1000000) || (flags & 0x8000) == 0 || (flags & 0x100)) return 1;
+        if ((flags & cf::CActParamAnimGame::MOVE_ON_VOLUME) ||
+            (flags & cf::CActParamAnimGame::MOVE_ON_GROUND) == 0 ||
+            (flags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR)) return 1;
     }
     return getGameFlag(FLAG_SCENARIO) >= 0x18E;
 }
@@ -711,7 +713,7 @@ void CMainMenu::handleSubInput() {
             playUISound(5);
             return;
         }
-        if (mCursor == MAIN_MENU_ENTRY_SYSTEM && mSubCursor == 0) {
+        if (mCursor == MAIN_MENU_ENTRY_SYSTEM && mSubCursor == SYSTEM_ENTRY_SAVE) {
             cf::CfGameManager::setTimeStop(true);
             cf::CfObjectActor* player =
                 static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
@@ -762,36 +764,36 @@ void CMainMenu::openSubScreen() {
         switch (mCursor) {
         case MAIN_MENU_ENTRY_ITEM:
             switch (mSubCursor) {
-            case 0: CUICfManager::queueItemMenu(); break;
-            case 1: CUICfManager::queueMakeCrystalMenu(); break;
-            case 2: CUICfManager::queueCollepediaMenu(); break;
+            case ITEM_ENTRY_ITEMS: CUICfManager::queueItemMenu(); break;
+            case ITEM_ENTRY_MAKE_CRYSTAL: CUICfManager::queueMakeCrystalMenu(); break;
+            case ITEM_ENTRY_COLLEPEDIA: CUICfManager::queueCollepediaMenu(); break;
             }
             break;
         case MAIN_MENU_ENTRY_ARTS:
             switch (mSubCursor) {
-            case 0: CUICfManager::queueArtsSetMenu(); break;
-            case 1: CUICfManager::queuePassiveSkillMenu(); break;
+            case ARTS_ENTRY_ARTS: CUICfManager::queueArtsSetMenu(); break;
+            case ARTS_ENTRY_PASSIVE_SKILLS: CUICfManager::queuePassiveSkillMenu(); break;
             }
             break;
         case MAIN_MENU_ENTRY_RECORD:
             switch (mSubCursor) {
-            case 0: CUICfManager::queueQuestLogMenu(0); break;
-            case 1: CUICfManager::queueKizunagramMenu(1); break;
-            case 2: CUICfManager::queueKizunaTalkListMenu(); break;
-            case 3: CUICfManager::queuePlayAwardMenu(); break;
+            case RECORD_ENTRY_QUEST_LOG: CUICfManager::queueQuestLogMenu(0); break;
+            case RECORD_ENTRY_KIZUNAGRAM: CUICfManager::queueKizunagramMenu(1); break;
+            case RECORD_ENTRY_KIZUNA_TALKS: CUICfManager::queueKizunaTalkListMenu(); break;
+            case RECORD_ENTRY_PLAY_AWARDS: CUICfManager::queuePlayAwardMenu(); break;
             }
             break;
         case MAIN_MENU_ENTRY_OTHER:
             switch (mSubCursor) {
-            case 0: CUICfManager::queueSkipTimerMenu(); break;
-            case 1: CUICfManager::queueTutorialListMenu(0); break;
+            case OTHER_ENTRY_SKIP_TIMER: CUICfManager::queueSkipTimerMenu(); break;
+            case OTHER_ENTRY_TUTORIALS: CUICfManager::queueTutorialListMenu(0); break;
             }
             break;
         case MAIN_MENU_ENTRY_SYSTEM:
             switch (mSubCursor) {
-            case 0: CUICfManager::queueSaveMenu(0, 1); break;
-            case 1: CUICfManager::openSaveMenu(); break;
-            case 2: CUICfManager::queueOptionMenu(1); break;
+            case SYSTEM_ENTRY_SAVE: CUICfManager::queueSaveMenu(0, 1); break;
+            case SYSTEM_ENTRY_LOAD: CUICfManager::openSaveMenu(); break;
+            case SYSTEM_ENTRY_OPTIONS: CUICfManager::queueOptionMenu(1); break;
             }
             break;
         }
@@ -811,9 +813,9 @@ int CMainMenu::isInputBlocked() {
         if (anim != 0) {
             int cond = (anim->mMoveFlags >> 15) & 1;
             if (cf::CfGameManager::isSceneStopped() != 0) cond = 1;
-            if ((cond == 0 && (anim->mMoveFlags & 2) == 0) ||
-                (anim->mClimbFlags & 1) != 0 ||
-                (anim->mMoveFlags & 0x100) != 0) {
+            if ((cond == 0 && (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) ||
+                (anim->mClimbFlags & cf::CActParamAnimGame::CLIMB_ACTIVE) != 0 ||
+                (anim->mMoveFlags & cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR) != 0) {
                 return 1;
             }
         }
@@ -842,8 +844,8 @@ void CMainMenu::refreshFlags() {
     mItemLocked[6] = 0;
     mSubItemLocked[0] = 0;
 
-    // Locked with fewer than two characters in the party, when the flag of quest 80 is 0xFE.
-    bool partyFlag = getGameFlag(FLAG_QUEST + 80) != 0xFE;
+    // Locked with fewer than two characters in the party, once quest 80 is finished.
+    bool partyFlag = getGameFlag(FLAG_QUEST + 80) != QUEST_STATE_FINISHED_A;
     bool locked;
     if (partyFlag) {
         locked = true;

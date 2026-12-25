@@ -48,10 +48,10 @@ typedef struct _sVMThread{
     VMReg reg; //0x0
     VMArg exceptionArgs[2]; //0x14 the values that caused the exception
     s16 startPackage; //0x24 package and function the thread was created with
-    u8 unk26[2];
+    u8 pad_26[2];
     u32 startFunc; //0x28
     s16 package; //0x2C package of the running function
-    u8 unk2E[2];
+    u8 pad_2E[2];
     SBHeader* scriptData; //0x30
     u8* codeData; //0x34
     VMArg* staticVarsEntries; //0x38
@@ -112,7 +112,7 @@ typedef struct VMOC{
 } VMOC;
 
 typedef struct VMBreakpoint{
-    u8 unk0[0xC];
+    u8 pad_00[0xC];
 } VMBreakpoint;
 
 typedef struct VMState{
@@ -127,7 +127,7 @@ typedef struct VMState{
     OCData* builtinOC; //0x48C8
     //Unused debug data (based on info from XCX)
     BOOL debMode; //0x48CC
-    u8 unk48D0[0xC];
+    u8 pad_48D0[0xC];
     VMBreakpoint bps[MAX_BREAKPOINTS]; //0x48DC
 } VMState;
 

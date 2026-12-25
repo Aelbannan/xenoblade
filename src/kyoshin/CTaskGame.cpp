@@ -166,7 +166,7 @@ void CTaskGame::Init(){
 
         CTaskGamePic* pic1 = CTaskGamePic::create(this, mScene);
         mStrapPicA = pic1;
-        if (CDeviceSC::getLanguage() == 6) {
+        if (CDeviceSC::getLanguage() == SC_LANG_NL) {
             mStrapPicA->startFileLoad("menu/jp/tpl/strap_a_ned.tpl");
         } else {
             mStrapPicA->startFileLoad("menu/jp/tpl/strap_a.tpl");
@@ -174,7 +174,7 @@ void CTaskGame::Init(){
 
         CTaskGamePic* pic2 = CTaskGamePic::create(this, mScene);
         mStrapPicB = pic2;
-        if (CDeviceSC::getLanguage() == 6) {
+        if (CDeviceSC::getLanguage() == SC_LANG_NL) {
             mStrapPicB->startFileLoad("menu/jp/tpl/strap_b_ned.tpl");
         } else {
             mStrapPicB->startFileLoad("menu/jp/tpl/strap_b.tpl");
@@ -797,7 +797,7 @@ void CTaskGame::moveReqExit() {
         cf::CTaskGameCf::getInstance()->reqExit();
         if (mFlags.test(FLAG_NEW_MISSION)) {
             cf::CTaskGameCf* inst = cf::CTaskGameCf::getInstance();
-            inst->mFlags |= 0x4;
+            inst->mFlags |= cf::CTaskGameCf::FLAG_KEEP_MANAGER;
         }
         mMoveFunc = &CTaskGame::moveSetCaption;
     }
@@ -805,7 +805,7 @@ void CTaskGame::moveReqExit() {
 // Wait for the mission task to end, then start the next one or go back to the title screen.
 void CTaskGame::moveSetCaption() {
     if (cf::CTaskGameCf::getInstance() != nullptr) {
-        if ((cf::CTaskGameCf::getInstance()->mFlags & 0x2) == 0) {
+        if ((cf::CTaskGameCf::getInstance()->mFlags & cf::CTaskGameCf::FLAG_FINISHED) == 0) {
             return;
         }
         cf::CTaskGameCf* inst = cf::CTaskGameCf::getInstance();

@@ -86,7 +86,7 @@ namespace cf{
         CVS_THREAD* mNodeTail;
         u8 mActive;
         u8 mPaused;
-        u8 unk216[2];
+        u8 pad_216[2];
         float mVoiceTimer;
         u32 mPrevBattleCount;
         u8 mGaugeState;
@@ -97,7 +97,7 @@ namespace cf{
         u8 mBattleVoiceLatched;
         u8 mPendingVoice;
         u8 mBattleActive;
-        u8 unk22B;
+        u8 pad_22B;
         u32 mPendingActorId;
         u32 mPendingActionId;
     };

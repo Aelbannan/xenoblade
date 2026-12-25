@@ -35,7 +35,7 @@ public:
     void render(const ml::CMat34& viewMtx, const ml::CMat44& projMtx);
 
     u32 field_0x00;
-    u32 field_0x04;
+    u32 pad_04;
 };
 
 extern CScnColiHandle sScnHandleObj;

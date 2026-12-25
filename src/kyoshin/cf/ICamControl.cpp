@@ -116,9 +116,9 @@ u32 cf::ICamControlClassic::isTurnPressed(CfCam* cam) {
 
 u32 cf::ICamControlClassic::isZoomInHeld(CfCam* cam) {
     u32 v = this->fetchPad()->mHeldButtonFlags;
-    u32 b10 = (v >> PAD_INPUT_CLASSIC_A) & 1;
-    if (b10 && (v & PAD_INPUT_FLAG_CLASSIC_B)) return 0;
-    return (v & PAD_INPUT_FLAG_CLASSIC_ZL) && b10;
+    u32 aHeld = (v >> PAD_INPUT_CLASSIC_A) & 1;
+    if (aHeld && (v & PAD_INPUT_FLAG_CLASSIC_B)) return 0;
+    return (v & PAD_INPUT_FLAG_CLASSIC_ZL) && aHeld;
 }
 
 u32 cf::ICamControlClassic::isZoomOutHeld(CfCam* cam) {

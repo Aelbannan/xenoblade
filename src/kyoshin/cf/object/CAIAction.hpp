@@ -17,7 +17,7 @@ class CAttackParam;
 // 0xC-byte AI action sub-entry (installed via CAIAction::storeEntry).
 struct CAIActionSubEntry {
     u8 mSet;           // 0x00
-    u8 _01;            // 0x01 (unused)
+    u8 pad_01;         // 0x01 (unused)
     u8 mTargetFilter;  // 0x02
     u8 mTarget;        // 0x03
     u8 mCheckTarget;   // 0x04
@@ -35,12 +35,12 @@ struct CAIActionSubEntry {
 // Variable-length AI config table entry (stride 0x16 + actionCount * 0xC).
 struct CAIActionTableEntry {
     u8 id;                   // 0x00 - selection id
-    u8 field_01;             // 0x01
+    u8 pad_01;               // 0x01
     u16 artsId;              // 0x02 - stored byte-swapped; matched vs owner
                              //        mOwner->mDataIndex (or 0)
     char name[0x10];         // 0x04 - art name
     u8 actionCount;          // 0x14
-    u8 field_15;             // 0x15
+    u8 pad_15;               // 0x15
     CAIActionSubEntry actions[1]; // 0x16 - variable
 
     // name-guess: the entry behind the last action.

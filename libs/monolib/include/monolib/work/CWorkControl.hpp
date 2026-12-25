@@ -26,7 +26,7 @@ private:
     virtual ~CWorkControl();
 
 private:
-    char unk1C8[4];
+    char pad_1C8[4];
 
 private:
     static CWorkControl* spInstance;

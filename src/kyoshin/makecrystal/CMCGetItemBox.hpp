@@ -140,7 +140,7 @@ public:
     CItemBoxInfo mItemInfo;                             // 0xF4
     s8 mRow;                                            // 0x300 0 to 9
     s8 mColumn;                                         // 0x301 0 to 2, -1 on the button
-    u8 field_302;                                       // 0x302
+    u8 pad_302;                                         // 0x302
     u8 mInInfo;                                         // 0x303 the cursor is in the details
     s8 mInfoRow;                                        // 0x304 0 to 2
     s8 mInfoColumn;                                     // 0x305 0 to 3

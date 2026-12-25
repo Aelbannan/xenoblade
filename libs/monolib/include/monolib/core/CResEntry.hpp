@@ -24,7 +24,7 @@ struct SchedResChunk {
 
     u32 mSize ALIGN(32); // 0x00 byte distance to the next chunk
     u16 mType;       // 0x04 Type
-    u8 _06[2];       // 0x06
+    u8 pad_06[2];    // 0x06
     char mName[0x18]; // 0x08 name of the schedule
     union {           // 0x20 payload, by mType; its size is that of the chunk
         TPLPalette mTextures;          // TYPE_TEXTURES
@@ -56,7 +56,7 @@ struct CResEntry {
     nw4r::g3d::ResFileData** mTable; // 0x0C index -> model ResFile
     TPLPalette* mTextures;           // 0x10 textures: a TPL file as loaded, the pointers
                                      // inside are still offsets from its start
-    u32 mField14;                    // 0x14
+    u32 pad_14;                      // 0x14
 
     // Clears every field.
     void clear();

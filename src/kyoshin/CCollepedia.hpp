@@ -35,7 +35,7 @@ struct CLPCell {
     /* 0x04 */ u16 mSortKey;
     /* 0x06 */ u16 mNameId;
     /* 0x08 */ u8 mState; // State
-    /* 0x09 */ u8 _09;
+    /* 0x09 */ u8 pad_09;
 
     // mState. name-guess
     enum State {
@@ -58,10 +58,10 @@ struct CLPPage {
     /* 0x00 */ u8 mCategory;
     /* 0x01 */ u8 mRowCount;
     /* 0x02 */ bool mDone;
-    /* 0x03 */ u8 _03;
+    /* 0x03 */ u8 pad_03;
     /* 0x04 */ f32 mProgress;
     /* 0x08 */ CLPRow mRows[5];
-    /* 0x10C */ u8 _10C[0x34];
+    /* 0x10C */ u8 pad_10C[0x34];
 }; // sizeof == 0x140
 
 // The 0x2800-byte page table, copied member-wise in startLoads.
@@ -129,8 +129,8 @@ public:
 
 // Size of a texture.
 struct CLPTexSize {
-    u16 field_00;
-    u16 field_02;
+    u16 pad_00;
+    u16 pad_02;
 };
 
 // The detail page: shows an item and asks whether to put it in.

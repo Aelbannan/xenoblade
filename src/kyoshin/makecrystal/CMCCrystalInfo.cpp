@@ -137,7 +137,7 @@ void CMCCrystalInfo::ShowItem(u16 itemNo, CItemData* item) {
     u16 type = BdatGetItemType(no);
     // A crystal in state 2 or 3 takes the crystal display whatever its row's type is.
     if (p != nullptr && p->mBits != 0 && (p->IsKind9State2() || p->IsKind9State3())) {
-        type = 9;
+        type = ITEM_KIND_CRYSTAL;
     }
     switch (type) {
     case 9: // crystal

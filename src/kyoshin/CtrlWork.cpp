@@ -26,10 +26,10 @@ CtrlWork* CtrlWork::spInstance;
 
 // name-guess: CtrlState::clearHandle.
 CtrlState::CtrlState()
-    : m1C(1.0f), m20(0.0f), m28(1.0f), m2C(0xFFFF), m2E(0), m30(0), m32(0) {}
+    : mWeight(1.0f), mPan(0.0f), mEventScale(1.0f), mSoundHandle(0xFFFF), mSeId(0), mRow(0), mFadeWait(0) {}
 
 void CtrlState::clearHandle() {
-    m2C = 0xFFFF;
+    mSoundHandle = 0xFFFF;
 }
 
 // Volume and pan of a sound at a place. The volume is 1 within innerRadius and falls to 0 at outerRadius; the pan
@@ -86,7 +86,7 @@ void computeSoundAim(f32* outPan, f32* outWeight, CScnItemCamera* camera,
 #include <nw4r/snd/snd_BasicSound.h>
 class CScn;
 
-void CtrlState::tick(ml::CVec3* unk4, int farArg) {
+void CtrlState::tick(ml::CVec3* listenerPos, int fullVolume) {
     cf::CfCam* cam = cf::CfGameManager::getCamera();
     if (cam == NULL) {
         return;
@@ -125,11 +125,11 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
             for (int i = 1; i <= 10; i++) {
                 col.format("PosX_L%d", i);
                 ml::CVec3 cur;
-                cur.x = (f32)(s32)getBdatStringColumnValue(tbl, col.c_str(), m30).w * 0.01f;
+                cur.x = (f32)(s32)getBdatStringColumnValue(tbl, col.c_str(), mRow).w * 0.01f;
                 col.format("PosY_L%d", i);
-                cur.y = (f32)(s32)getBdatStringColumnValue(tbl, col.c_str(), m30).w * 0.01f;
+                cur.y = (f32)(s32)getBdatStringColumnValue(tbl, col.c_str(), mRow).w * 0.01f;
                 col.format("PosZ_L%d", i);
-                cur.z = (f32)(s32)getBdatStringColumnValue(tbl, col.c_str(), m30).w * 0.01f;
+                cur.z = (f32)(s32)getBdatStringColumnValue(tbl, col.c_str(), mRow).w * 0.01f;
                 if (cur.isZero()) {
                     break;
                 }
@@ -154,24 +154,24 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
     }
 
     // Start the sound if nothing is playing (priority depends on the mode).
-    if (m2C == 0xFFFF) {
-        m20 = 0.0f;
-        m1C = mVolume;
+    if (mSoundHandle == 0xFFFF) {
+        mPan = 0.0f;
+        mWeight = mVolume;
         u32 prio = 0x78;
         if (mFixed != 0) {
-            m1C = 0.0f;
+            mWeight = 0.0f;
             prio = 0;
         }
-        u16 h = (u16)cf::CfSoundMan::playActorSound(1, m2E, prio, 0,
-                                                    m1C);
-        m2C = h;
+        u16 h = (u16)cf::CfSoundMan::playActorSound(1, mSeId, prio, 0,
+                                                    mWeight);
+        mSoundHandle = h;
         cf::CfSoundSlot* slot = cf::CfSoundMan::touchSlotById(h);
         if (slot != NULL && slot->mHandle.IsAttachedSound()) {
             slot->mHandle.detail_GetAttachedSound()->SetPlayerPriority(0x50);
         }
     }
 
-    if (m2C == 0xFFFF) {
+    if (mSoundHandle == 0xFFFF) {
         return;
     }
 
@@ -184,51 +184,51 @@ void CtrlState::tick(ml::CVec3* unk4, int farArg) {
             vol *= 1.0f - fade->a;
         }
         if ((gmGameFlags & GAME_FLAG_EVENT_STARTED) != 0) {
-            if (m32 != 0) {
-                m32--;
+            if (mFadeWait != 0) {
+                mFadeWait--;
                 return;
             }
-            vol *= m28;
+            vol *= mEventScale;
         } else {
-            m28 = 1.0f;
-            m32 = 0;
+            mEventScale = 1.0f;
+            mFadeWait = 0;
         }
         if (mInOut != 0) {
-            if (farArg == 0) {
+            if (fullVolume == 0) {
                 vol *= 0.5f;
             }
-            cf::CfSoundMan::setSlotVolume(1, m2C, 0x1e, vol);
+            cf::CfSoundMan::setSlotVolume(1, mSoundHandle, 0x1e, vol);
             return;
         }
-        if ((mSeType & 1) != 0 && farArg == 0) {
+        if ((mSeType & 1) != 0 && fullVolume == 0) {
             vol *= 0.5f;
         }
-        cf::CfSoundMan::setSlotVolume(1, m2C, 0x1e, vol);
+        cf::CfSoundMan::setSlotVolume(1, mSoundHandle, 0x1e, vol);
         return;
     }
 
-    computeSoundAim(&m20, &m1C, gmScene->findCamera(-1),
+    computeSoundAim(&mPan, &mWeight, gmScene->findCamera(-1),
                   &gmLeaderPos, &mPrevPos,
                   0.5f, 0.5f + mRadius);
-    f32 vol = m1C * mVolume;
+    f32 vol = mWeight * mVolume;
     CScn* scene = cf::CfRes::getScene();
     if (scene != NULL) {
         const ml::CCol4* fade = scene->getFadeColor();
         vol *= 1.0f - fade->a;
     }
     if ((gmGameFlags & GAME_FLAG_EVENT_STARTED) != 0) {
-        if (m32 != 0) {
-            m32--;
+        if (mFadeWait != 0) {
+            mFadeWait--;
         }
-        vol *= m28;
+        vol *= mEventScale;
     } else {
-        m28 = 1.0f;
-        m32 = 0;
+        mEventScale = 1.0f;
+        mFadeWait = 0;
     }
-    if (m32 == 0) {
-        cf::CfSoundMan::setSlotVolume(1, m2C, 0, vol);
+    if (mFadeWait == 0) {
+        cf::CfSoundMan::setSlotVolume(1, mSoundHandle, 0, vol);
     }
-    cf::CfSoundMan::setSlotPan(1, m2C, m20);
+    cf::CfSoundMan::setSlotPan(1, mSoundHandle, mPan);
 }
 
 // Rewind the cursor, drop the listener override and clear every sound handle.
@@ -268,9 +268,9 @@ void CtrlWork::fill() {
         e.mPos = pos;
         BdatValue radius = getBdatStringColumnValue(tbl, "Radius", i);
         mEntries[i].mRadius = (f32)radius.h;
-        mEntries[i].m30 = i;
+        mEntries[i].mRow = i;
         BdatValue seId = getBdatStringColumnValue(tbl, "se_id", i);
-        mEntries[i].m2E = seId.h;
+        mEntries[i].mSeId = seId.h;
         BdatValue fixed = getBdatStringColumnValue(tbl, "fixed", i);
         mEntries[i].mFixed = fixed.b;
         BdatValue loop = getBdatStringColumnValue(tbl, "loop", i);
@@ -283,7 +283,7 @@ void CtrlWork::fill() {
         mEntries[i].mCaster = caster.b;
         BdatValue seType = getBdatStringColumnValue(tbl, "se_TYPE", i);
         mEntries[i].mSeType = seType.b;
-        mEntries[i].m2C = 0xFFFF;
+        mEntries[i].mSoundHandle = 0xFFFF;
     }
 }
 
@@ -354,7 +354,7 @@ void CtrlWork::tick() {
             mCursor = 1;
         }
         int idx = mCursor;
-        int seId = mEntries[idx].m2E;
+        int seId = mEntries[idx].mSeId;
 
         BdatValue weatherCell;
         weatherCell.w = CBdat::readCell(tbl, "weather", colWeather, idx);
@@ -492,7 +492,7 @@ bool CtrlWork::checkEffectTableReady(u32 id) {
     s32 endRow = row + CBdat::getMaxRow(table);
     CtrlState* entries = spInstance->mEntries.begin();
     for (; row < endRow; row++) {
-        if (entries[row].m2E == id) {
+        if (entries[row].mSeId == id) {
             return true;
         }
     }
@@ -500,7 +500,7 @@ bool CtrlWork::checkEffectTableReady(u32 id) {
 }
 
 // Changes the volume of the sounds with this id, or of all for 0.
-void CtrlWork::applyVolume(u32 id, u32 kind, int store, float scale) {
+void CtrlWork::applyVolume(u32 id, u32 fadeFrames, int store, float scale) {
     if (cf::CfGameManager::isMapReady() == 0) {
         return;
     }
@@ -512,22 +512,22 @@ void CtrlWork::applyVolume(u32 id, u32 kind, int store, float scale) {
     s32 endRow = first + CBdat::getMaxRow(table);
     for (s32 row = first; row < endRow; row++) {
         if (id != 0 &&
-            (s32)spInstance->mEntries[row].m30 != (s32)id) {
+            (s32)spInstance->mEntries[row].mRow != (s32)id) {
             continue;
         }
         CtrlState& state = spInstance->mEntries[row];
         if (state.isPlaying()) {
-            cf::CfSoundMan::setSlotVolume(1, state.m2C, kind, scale * state.mVolume);
+            cf::CfSoundMan::setSlotVolume(1, state.mSoundHandle, fadeFrames, scale * state.mVolume);
         }
         if (store != 0) {
-            spInstance->mEntries[row].m28 = scale;
-            spInstance->mEntries[row].m32 = kind;
+            spInstance->mEntries[row].mEventScale = scale;
+            spInstance->mEntries[row].mFadeWait = fadeFrames;
         }
     }
 }
 
-void CtrlWork::applyVolumeStore(u32 id, u32 kind, float scale) {
-    applyVolume(id, kind, 1, scale);
+void CtrlWork::applyVolumeStore(u32 id, u32 fadeFrames, float scale) {
+    applyVolume(id, fadeFrames, 1, scale);
 }
 
 void CtrlWork::setDisabled(u8 v) {

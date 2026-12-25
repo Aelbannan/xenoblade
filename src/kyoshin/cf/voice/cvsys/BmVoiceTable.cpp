@@ -19,7 +19,7 @@ struct VoiceIdListEntry {
     s16 ratio[4];       // 0x2E below 90, 80, 50 and 20 percent
     s16 gated[1];       // 0x36
     s16 poolC[1];       // 0x38
-    s16 _3A;            // 0x3A
+    s16 pad_3A;         // 0x3A
 };
 
 // name-guess: 22 events, ended by id 0.

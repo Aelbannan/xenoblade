@@ -23,7 +23,7 @@ int CHelp_Talk::isTriggered() {
     bool voiceActive = false;
 
     if (voice != nullptr) {
-        if (voice->hasActorStatus(1) != 0) {
+        if (voice->hasActorStatus(ACTOR_STATE_TALK) != 0) {
             voiceActive = true;
         }
     }

@@ -286,7 +286,7 @@ public:
     // Per-state tick handlers, indexed by mState.
     static StateFn sStateFuncs[2];
 
-    u32 mField68;          // 0x68
+    u32 pad_68;            // 0x68
     u32 mState;            // 0x6C
     u32 mField70;          // 0x70
     CfObjectEff* mChild;   // 0x74 (attached child effect)

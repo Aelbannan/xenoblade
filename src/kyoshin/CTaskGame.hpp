@@ -215,7 +215,7 @@ public:
     ml::FixStr<16> mScriptName;  // mission script name /* 0x90 */
     ml::FixStr<32> mReqScriptName; /* 0xA4 */
     u8 mInitFlag; /* 0xC8 */
-    u8 unkC9[0xCC - 0xC9]; /* 0xC9 */
+    u8 pad_C9[0xCC - 0xC9]; /* 0xC9 */
     CTaskGamePic* mStrapPicA; /* 0xCC wrist strap pictures */
     CTaskGamePic* mStrapPicB; /* 0xD0 */
     CTaskGameEvt* mEvt; /* 0xD4 */
@@ -232,12 +232,12 @@ public:
     u32 mBootFrames; /* 0x100 frames since the start of the game */
     ml::FixStr<32> mMissionName; /* 0x104 name of the running mission */
     u32 mStartMode; /* 0x128 1 new game, 2 continue, 3 mission */
-    u8 unk12C[0x130 - 0x12C]; /* 0x12C */
+    u8 pad_12C[0x130 - 0x12C]; /* 0x12C */
     ml::FixStr<64> mStreamPath; /* 0x130 path of the open stream */
     cf::CfObjEnumList* mEnumLists[4]; /* 0x174 object lists handed out by allocEnumList */
     u8 mEnumListBusy[4]; /* 0x184 */
     u8 mWasFadeSettled; /* 0x188 the fade was over when the menu opened */
-    u8 unk189[0x18C - 0x189]; //padding? /* 0x189 */
+    u8 pad_189[0x18C - 0x189]; //padding? /* 0x189 */
     CTaskGameVoiceReq mVoiceReq; /* 0x18C */
 
 protected:

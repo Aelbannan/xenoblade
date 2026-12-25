@@ -253,7 +253,7 @@ namespace cf {
             index = mGroupId >> 4;
             slot = mGroupId & 0xF;
         }
-        u8 _6D2[2];             // 0x6D2-0x6D3
+        u8 pad_6D2[2];          // 0x6D2-0x6D3
         CScnItemAnim* mBattleMotion; // 0x6D4 motions with the weapon drawn (from mBattleMotionData)
         CScnItemAnim* mWeaponMotion; // 0x6D8 motions of the weapon models (from mWeaponMotionData)
         ResInfoEntry* mEffectResEntry; // 0x6DC effect file: where it is loaded
@@ -263,7 +263,7 @@ namespace cf {
         float mSpeedRate;            // 0x6EC
         float mFadeTime;             // 0x6F0 frames of the running fadeIn or fadeOut
         u8 mBlocksView;              // 0x6F4 the object is between camera and player (isNearCamera)
-        u8 _6F5[3];                  // 0x6F5
+        u8 pad_6F5[3];               // 0x6F5
         ::CScnItemModel* mWeaponModels[2]; // 0x6F8 right and left hand
         nw4r::g3d::ResFileData* mWeaponResFile; // 0x700
         ActParamStream* mWeaponMotionData; // 0x704 .mca file
@@ -271,7 +271,7 @@ namespace cf {
         u16 mWeaponMounts[2];        // 0x70C node the weapon hangs on (findWeaponMount)
         u16 mWeaponIds[2];           // 0x710 row in the weapon table
         u8 mWeaponDrawn;             // 0x714
-        u8 unk715[3];                // 0x715
+        u8 pad_715[3];               // 0x715
         float mShownTransparency;    // 0x718 what updateTransparency gave the model last
     };
 }

@@ -46,7 +46,7 @@ namespace {
 
         reslist<CWorkThread*> mThreadList1; //0x1C4
         reslist<CWorkThread*> mThreadList2; //0x1E4
-        u32 unk204;
+        u32 pad_204;
 
     private:
         static CWorkRootThread* spInstance;

@@ -241,7 +241,7 @@ namespace cf {
         int getArtsSlotRC(short index, short subindex);
         int getArtsSlotAtCnt(unsigned int index);
         void setArtsSlotByIdx(unsigned short value, int index);
-        CArtsParam* getArtsParamRC(int index460, int index8c);
+        CArtsParam* getArtsParamRC(int row, int col);
         CArtsParam* getArtsParamRC2(int index1, int index2);
         CArtsParam* getArtsParamByIdx(int index);
 

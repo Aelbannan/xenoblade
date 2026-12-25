@@ -91,7 +91,7 @@ void LOD::LODElemDraw::setupLodFrame(
     LodMatrixDataTable = outs;
 
     sLodFixedViewMatrix.invert(&sLodFixedViewMatrix);
-    GXSetCurrentMtx(0);
+    GXSetCurrentMtx(GX_PNMTX0);
     LODFileHeader* file = LodBufferBase;
     LOD::LODElemDraw::selectLinearLookup();
 
@@ -141,7 +141,7 @@ void LOD::LODElemDraw::setupLodFrame(
 
     LodCurrentRecordId = (u32)-1;
     LodNodeMtxFrame = 1000000.0f;
-    GXLoadPosMtxImm(sLodFixedViewMatrix.mtx, 0);
+    GXLoadPosMtxImm(sLodFixedViewMatrix.mtx, GX_PNMTX0);
 }
 
 // Loads the matrices of something that swings: the fixed point of the chain and its

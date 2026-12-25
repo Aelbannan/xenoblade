@@ -64,18 +64,18 @@ CFlagBuffer sWindowFlagBuffer;
 void CFlagBuffer::forget() {
     int idx = ((s32)mQuestId < 1000) ? mQuestId + FLAG_QUEST : -1;
     if (idx != -1) {
-        setGameFlag(idx, 0);
+        setGameFlag(idx, QUEST_STATE_NONE);
         memset(mItemByteTable, 0, 8);
     }
 }
 
-// Accept the quest, and open the quests that follow it.
+// Accept the quest, and close the two of its up_questID columns.
 void CFlagBuffer::reset() {
     int id = getQuestFlag(mQuestId);
     if (id == -1) {
         return;
     }
-    setGameFlag(id, 1);
+    setGameFlag(id, QUEST_STATE_ACCEPTED);
     memset(mItemByteTable, 0, 8);
 
     if (mNextQuestId1 != 0) {
@@ -83,7 +83,7 @@ void CFlagBuffer::reset() {
         if (id == -1) {
             return;
         }
-        setGameFlag(id, 0xC8);
+        setGameFlag(id, QUEST_STATE_CLOSED);
     }
 
     if (mNextQuestId2 != 0) {
@@ -91,7 +91,7 @@ void CFlagBuffer::reset() {
         if (id == -1) {
             return;
         }
-        setGameFlag(id, 0xC8);
+        setGameFlag(id, QUEST_STATE_CLOSED);
     }
 }
 
@@ -104,12 +104,12 @@ void CFlagBuffer::commit() {
     if (id == -1) {
         return;
     }
-    if (mFlagMemoryState == 0xFC) {
-        setGameFlag(id, 0xFE);
-        mFlagMemoryState = 0xFE;
-    } else if (mFlagMemoryState == 0xFD) {
-        setGameFlag(id, 0xFF);
-        mFlagMemoryState = 0xFF;
+    if (mFlagMemoryState == QUEST_STATE_FULFILLED_A) {
+        setGameFlag(id, QUEST_STATE_FINISHED_A);
+        mFlagMemoryState = QUEST_STATE_FINISHED_A;
+    } else if (mFlagMemoryState == QUEST_STATE_FULFILLED_B) {
+        setGameFlag(id, QUEST_STATE_FINISHED_B);
+        mFlagMemoryState = QUEST_STATE_FINISHED_B;
     }
 }
 
@@ -126,17 +126,17 @@ int CFlagBuffer::canShow() {
         return 0;
     }
     int res = getGameFlag(id);
-    if (res == 1) {
+    if (res == QUEST_STATE_ACCEPTED) {
         return 0;
     }
-    if (res == 0x6F || res == 0x70 || res == 0x79 || res == 0x7A ||
-        res == 0x83 || res == 0x84 || (u32)(res - 0x8D) <= 1) {
+    if (res == QUEST_STATE_A1_DONE || res == QUEST_STATE_B1_DONE || res == QUEST_STATE_A2_DONE || res == QUEST_STATE_B2_DONE ||
+        res == QUEST_STATE_A3_DONE || res == QUEST_STATE_B3_DONE || (u32)(res - QUEST_STATE_A4_DONE) <= 1) {
         return 0;
     }
-    if (res == 0xC8) {
+    if (res == QUEST_STATE_CLOSED) {
         return 0;
     }
-    if ((u32)(res - 0xFE) <= 1) {
+    if ((u32)(res - QUEST_STATE_FINISHED_A) <= 1) {
         return 0;
     }
 
@@ -155,7 +155,7 @@ int CFlagBuffer::canShow() {
             return 0;
         }
         int res = getGameFlag(id);
-        if (res != 0xFE && res != 0xFF) {
+        if (res != QUEST_STATE_FINISHED_A && res != QUEST_STATE_FINISHED_B) {
             return 0;
         }
     }
@@ -252,10 +252,10 @@ inline int CFlagBuffer::getActiveRow() const {
 int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
     // Quest state reached once condition j of an ordered route is done, [j][route].
     static const int sOrderedStates[4][2] = {
-        {0x6F, 0x70},
-        {0x79, 0x7A},
-        {0x83, 0x84},
-        {0x8D, 0x8E},
+        {QUEST_STATE_A1_DONE, QUEST_STATE_B1_DONE},
+        {QUEST_STATE_A2_DONE, QUEST_STATE_B2_DONE},
+        {QUEST_STATE_A3_DONE, QUEST_STATE_B3_DONE},
+        {QUEST_STATE_A4_DONE, QUEST_STATE_B4_DONE},
     };
     if (!isLoaded()) {
         return 0;
@@ -361,7 +361,7 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                 }
             } else if (type == QUEST_GOAL_ITEM && row->mEntryTypes[j] == QUEST_GOAL_ITEM) {
                 if (row->mFlagTableEnabled != 0) {
-                    if ((j == 0 && mFlagMemoryState >= 1) ||
+                    if ((j == 0 && mFlagMemoryState >= QUEST_STATE_ACCEPTED) ||
                         (j != 0 && queryItemAvail(route, j - 1) != 0 &&
                          sOrderedStates[j - 1][route] <= mFlagMemoryState)) {
                         if (queryItemAvail(route, j) == 0) {
@@ -442,9 +442,9 @@ int CFlagBuffer::updateItemAvail(int type, int value, int count, int category) {
                 }
             }
             if (complete) {
-                int state = 0xFD;
+                int state = QUEST_STATE_FULFILLED_B;
                 if (route == 0) {
-                    state = 0xFC;
+                    state = QUEST_STATE_FULFILLED_A;
                 }
                 mFlagMemoryState = state;
             }
@@ -568,20 +568,20 @@ void CFlagBuffer::load(BdatHeader* table, int row) {
 int CFlagBuffer::queryItemAvail(u32 route, u32 index) {
     // Quest state reached once condition j of an ordered route is done, [j][route].
     static const int sOrderedStates[4][2] = {
-        {0x6F, 0x70},
-        {0x79, 0x7A},
-        {0x83, 0x84},
-        {0x8D, 0x8E},
+        {QUEST_STATE_A1_DONE, QUEST_STATE_B1_DONE},
+        {QUEST_STATE_A2_DONE, QUEST_STATE_B2_DONE},
+        {QUEST_STATE_A3_DONE, QUEST_STATE_B3_DONE},
+        {QUEST_STATE_A4_DONE, QUEST_STATE_B4_DONE},
     };
 
     if (!isLoaded()) {
         return 0;
     }
     switch (mFlagMemoryState) {
-    case 0xFC:
-    case 0xFD:
-    case 0xFE:
-    case 0xFF:
+    case QUEST_STATE_FULFILLED_A:
+    case QUEST_STATE_FULFILLED_B:
+    case QUEST_STATE_FINISHED_A:
+    case QUEST_STATE_FINISHED_B:
         return 1;
     }
     CItemQueryRow* row = &mItemRows[route];
@@ -625,7 +625,7 @@ int CFlagBuffer::queryItemAvail(u32 route, u32 index) {
             return 0;
         }
         u32 res = getGameFlag(flagId);
-        return res - 0xFE <= 1;
+        return res - QUEST_STATE_FINISHED_A <= 1;
     }
     return mItemByteTable[route][index] >= row->mEntryLimits[index];
 }
@@ -650,10 +650,10 @@ CFlagBuffer* CFlagBuffer::buildBySlot(int target) {
             }
             int state = getGameFlag(flag);
             sWindowFlagBuffer.mFlagMemoryState = state;
-            if (state == 1) return &sWindowFlagBuffer;
+            if (state == QUEST_STATE_ACCEPTED) return &sWindowFlagBuffer;
             if (state == 2) return &sWindowFlagBuffer;
-            if (state == 0xFC) return &sWindowFlagBuffer;
-            if (state == 0xFD) return &sWindowFlagBuffer;
+            if (state == QUEST_STATE_FULFILLED_A) return &sWindowFlagBuffer;
+            if (state == QUEST_STATE_FULFILLED_B) return &sWindowFlagBuffer;
         }
     }
     return NULL;
@@ -673,7 +673,7 @@ CFlagBuffer* CFlagBuffer::buildCanShow(int target) {
             if (npc.h != target) continue;
             sWindowFlagBuffer.load(table, quest);
             if (sWindowFlagBuffer.mWindowOpenGuard == 0 && sWindowFlagBuffer.canShow() != 0) {
-                sWindowFlagBuffer.mFlagMemoryState = 0;
+                sWindowFlagBuffer.mFlagMemoryState = QUEST_STATE_NONE;
                 return &sWindowFlagBuffer;
             }
         }
@@ -701,15 +701,15 @@ void CFlagBuffer::updateRecord(int type, int value, int count) {
                     return;
                 }
                 switch (getGameFlag(flag)) {
-                case 1:
-                case 0x6F:
-                case 0x70:
-                case 0x79:
-                case 0x7A:
-                case 0x83:
-                case 0x84:
-                case 0x8D:
-                case 0x8E:
+                case QUEST_STATE_ACCEPTED:
+                case QUEST_STATE_A1_DONE:
+                case QUEST_STATE_B1_DONE:
+                case QUEST_STATE_A2_DONE:
+                case QUEST_STATE_B2_DONE:
+                case QUEST_STATE_A3_DONE:
+                case QUEST_STATE_B3_DONE:
+                case QUEST_STATE_A4_DONE:
+                case QUEST_STATE_B4_DONE:
                     sWindowFlagBuffer.load(table, quest);
                     if (sWindowFlagBuffer.mWindowOpenGuard != 0) break;
                     if (sWindowFlagBuffer.updateItemAvail(type, value, count, 0) != 0) {
@@ -735,7 +735,8 @@ void CFlagBuffer::updateRecord(int type, int value, int count) {
                             sWindowFlagBuffer.mFlagMemoryState = getGameFlag(flag);
                         }
                     }
-                    if (sWindowFlagBuffer.mFlagMemoryState == 0xFE || sWindowFlagBuffer.mFlagMemoryState == 0xFF) {
+                    if (sWindowFlagBuffer.mFlagMemoryState == QUEST_STATE_FINISHED_A ||
+                        sWindowFlagBuffer.mFlagMemoryState == QUEST_STATE_FINISHED_B) {
                         finished[finishedCount++] = quest;
                     }
                     break;
@@ -758,7 +759,7 @@ int CFlagBuffer::queryPageFlag(s32 page) {
         return 0;
     }
     u32 res = getGameFlag(id);
-    return ((res - 0xFE) <= 1);
+    return ((res - QUEST_STATE_FINISHED_A) <= 1);
 }
 
 // Load a quest by its id, or null.

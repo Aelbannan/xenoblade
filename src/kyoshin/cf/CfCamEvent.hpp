@@ -57,7 +57,7 @@ struct CfCamEventState {
     f32 fov;            // 0x24
     f32 distance;       // 0x28 - position-to-lookat distance
     f32 unk2C;          // 0x2C
-    u8 unk30[4];        // 0x30
+    u8 pad_30[4];       // 0x30
 };
 
 // Scripted event camera. Changes of position, direction and look-at point go through the CfCamIntf selected by

@@ -63,8 +63,8 @@ void CfObjectNpc::update() {
     } else {
         if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_EVENT_STARTED) == 0 &&
             this->checkObjState(cf::ACTOR_STATE_TALK) == 0 &&
-            this->checkObjFlags(1) == 0 &&
-            this->checkObjFlags(0x10) == 0) {
+            this->checkObjFlags(cf::ACTOR_WANTS_TALK) == 0 &&
+            this->checkObjFlags(cf::ACTOR_KEEPS_TALK) == 0) {
             // Fast path: flag the model and reset the trigger timer.
             CScnItemModelNw4r* model = this->mModel;
             if (model != nullptr) {
@@ -79,8 +79,8 @@ void CfObjectNpc::update() {
         // Dialogue-decided path.
         if (gmScene->getFrameDelta() > 0.0f &&
             this->checkObjState(cf::ACTOR_STATE_TALK) != 0 &&
-            this->checkObjFlags(1) == 0 &&
-            this->checkObjFlags(0x10) == 0 &&
+            this->checkObjFlags(cf::ACTOR_WANTS_TALK) == 0 &&
+            this->checkObjFlags(cf::ACTOR_KEEPS_TALK) == 0 &&
             CUIWindowManager::isBlocking(1) == 0) {
             if (this->mTimer > 0.1f) {
                 this->setObjState(cf::ACTOR_STATE_IDLE);
@@ -117,16 +117,16 @@ void CfObjectNpc::loadRow() {
     static_cast<cf::CfObject*>(this)->setRunSpeed(25.0f);
     static_cast<cf::CfObjectMove*>(this)->setWalkSpeed(12.5f);
 
-    BdatValue col11 = getBdatStringColumnValue(
+    BdatValue moveSpeed = getBdatStringColumnValue(
         fp, "move_speed", mDataIndex);
     static_cast<cf::CfObject*>(this)->setMoveSpeedRate(
-        (f32)col11.b /
+        (f32)moveSpeed.b /
         *static_cast<cf::CfObject*>(this)->getRunSpeed());
 
-    BdatValue col1c = getBdatStringColumnValue(
+    BdatValue scale = getBdatStringColumnValue(
         fp, "scale", mDataIndex);
     static_cast<cf::CfObject*>(this)->setObjScale(
-        (f32)col1c.h / 100.0f);
+        (f32)scale.h / 100.0f);
 
     loadIconType();
 }

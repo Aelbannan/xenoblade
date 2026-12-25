@@ -37,7 +37,7 @@ struct EffNodeOffsets {
     EffResU16 mSpline;  // 0x02
     EffResU16 mScalar;  // 0x04
     EffResU16 mSample;  // 0x06
-    EffResU16 _08;      // 0x08
+    EffResU16 pad_08;   // 0x08
     EffResU16 mSlots;   // 0x0A
     EffResU16 mPosDir;  // 0x0C
     EffResU16 mRandVec; // 0x0E

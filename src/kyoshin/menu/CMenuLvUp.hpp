@@ -50,8 +50,8 @@ struct CMenuLvUpEntry {
     u8 mState;                           // +0x14 a State
     u8 mLastProcessedQueueState;         // +0x15 the Mark shown last
     CMenuLvUpState mQueuedStates[0x20];              // +0x16..0x35 queued-state list (0 = empty)
-    u8 field_0x36;                        // +0x36
-    u8 field_0x37;                        // +0x37
+    u8 pad_36;                            // +0x36
+    u8 pad_37;                            // +0x37
 };
 
 // Level-up menu task.

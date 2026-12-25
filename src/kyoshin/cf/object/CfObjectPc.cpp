@@ -225,7 +225,7 @@ void cf::CfObjectPc::update() {
 
     if (this == cf::CfGameManager::getPlayer(0)) {
         if (cf::CfGameManager::getInstance()->testGameFlags(GAME_FLAG_TALK_EVENT)) {
-            if (active == 0 && this->checkObjFlags(1) == 0) {
+            if (active == 0 && this->checkObjFlags(cf::ACTOR_WANTS_TALK) == 0) {
                 if (mModel != NULL) {
                     mModel->mFlags.set(SCN_MODEL_STOP_ONE_FRAME);
                 }
@@ -248,13 +248,13 @@ void cf::CfObjectPc::updateStats(cf::CtrlObjectParamEntry* arts) {
     // Direct (non-virtual) call to the CActorParam base implementation.
     this->cf::CActorParam::updateStats(arts);
     s16 scale[5] = {20, 10, 0, 10, 20};
-    if (this->getTensionLevel() <= 1) {
+    if (this->getTensionLevel() <= TENSION_LOW) {
         int idx = this->getTensionLevel();
         float v = (float)scale[idx];
         mCurrentStats.delay =
             mCurrentStats.delay * (1.0f + v / 100.0f);
     } else {
-        if (this->getTensionLevel() >= 3) {
+        if (this->getTensionLevel() >= TENSION_HIGH) {
             int idx = this->getTensionLevel();
             float v = (float)scale[idx];
             mCurrentStats.delay =

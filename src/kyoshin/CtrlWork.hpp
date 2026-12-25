@@ -9,29 +9,29 @@
 struct CtrlState {
     CtrlState();
 
-    bool isPlaying() const { return m2C != 0xFFFF; }
+    bool isPlaying() const { return mSoundHandle != 0xFFFF; }
     // Fades the sound out and forgets its handle.
     void stop(u32 fadeFrames) {
         if (isPlaying()) {
-            cf::CfSoundMan::applySlotStop(1, m2C, fadeFrames);
+            cf::CfSoundMan::applySlotStop(1, mSoundHandle, fadeFrames);
         }
-        m2C = 0xFFFF;
+        mSoundHandle = 0xFFFF;
     }
 
     void clearHandle();
-    void tick(ml::CVec3* listenerPos, int farArg);
+    void tick(ml::CVec3* listenerPos, int fullVolume);
 
     ml::CVec3 mPos;     // +0x00 posX/posY/posZ (current position)
     ml::CVec3 mPrevPos; // +0x0C previous/best position
     f32 mRadius;        // +0x18 Radius (distance gate)
-    f32 m1C;            // +0x1C blend weight / volume factor
-    f32 m20;            // +0x20 direction (written through computeSoundAim)
+    f32 mWeight;        // +0x1C 1 near the listener, 0 out of reach (computeSoundAim); name-guess
+    f32 mPan;           // +0x20 how far to the side (computeSoundAim); name-guess
     f32 mVolume;        // +0x24 volume (base)
-    f32 m28;            // +0x28 stored volume scale
-    u16 m2C;            // +0x2C sound handle, 0xFFFF = stopped
-    u16 m2E;            // +0x2E se_id
-    u16 m30;            // +0x30 bdat row
-    u8 m32;             // +0x32 fade counter / stored kind
+    f32 mEventScale;    // +0x28 volume scale during an event (applyVolumeStore); name-guess
+    u16 mSoundHandle;   // +0x2C name-guess: sound handle, 0xFFFF = stopped
+    u16 mSeId;          // +0x2E column se_id
+    u16 mRow;           // +0x30 bdat row; name-guess
+    u8 mFadeWait;       // +0x32 frames of the fade to mEventScale that are left; name-guess
     u8 mFixed;          // +0x33 fixed (0 = volume path, 2 = nearest search)
     u8 mInOut;          // +0x34 in_out
     u8 mCaster;         // +0x35 caster (map-object id for position sync)
@@ -52,8 +52,8 @@ public:
     int testModePhase(int phase, int area, int mode);
 
     static bool checkEffectTableReady(u32 id);
-    static void applyVolume(u32 id, u32 kind, int store, float scale);
-    static void applyVolumeStore(u32 id, u32 kind, float scale);
+    static void applyVolume(u32 id, u32 fadeFrames, int store, float scale);
+    static void applyVolumeStore(u32 id, u32 fadeFrames, float scale);
     static void setDisabled(u8 v);
     static void setRestrict(u8 v);
     static void setPair(const ml::CVec3& pos, const ml::CVec3& target);

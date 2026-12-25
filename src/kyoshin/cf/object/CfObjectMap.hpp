@@ -40,7 +40,7 @@ namespace cf {
     //size: 0x2F50
     class CfObjectMap : public CfObjectModel {
     public:
-        u8 field_0xC4[0xDC - 0xC4];        // 0xC4-0xDB (0x0-0xC3: CfObjectModel)
+        u8 pad_C4[0xDC - 0xC4];            // 0xC4-0xDB (0x0-0xC3: CfObjectModel)
         // Resource data of the loaded map; the memory belongs to KyoshinHeap or the resource cache.
         void* mIdData;                     // 0xDC
         void* mMpfData;                    // 0xE0
@@ -53,10 +53,10 @@ namespace cf {
         IScnEnvCtl* mEnvLgtCtrl;          // 0x2F3C map env-light controller
         u8 mHasLod;                   // 0x2F40
         bool mDimLight;                    // 0x2F41 darker light written while GAME_FLAG_REALTIME_EVENT is set (name-guess)
-        u8 field_0x2F42[2];                // 0x2F42-0x2F43
+        u8 pad_2F42[2];                    // 0x2F42-0x2F43
         u32 mSettleFrames;                 // 0x2F44 frames after loading in which LOD and light apply at once (name-guess)
         float mPlaySpeed;                  // 0x2F48 factor on the frame time (name-guess)
-        u8 field_0x2F4C[0x2F50 - 0x2F4C];  // 0x2F4C-0x2F4F
+        u8 pad_2F4C[0x2F50 - 0x2F4C];      // 0x2F4C-0x2F4F
 
         CfObjectMap()
             : mIdData(0), mMpfData(0), mLodData(0), mLgtEnvData(0), mIdItem(0),

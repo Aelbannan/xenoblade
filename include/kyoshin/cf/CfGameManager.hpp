@@ -131,7 +131,7 @@ namespace cf{
         // Map name, "%02d%02d"-style (requestMap).
         ml::FixStr<16> mMapName;
         u32 mOpenTboxId; // 0x80: id of the treasure box being opened; holds the field BGM
-        u8 unk84[2];
+        u8 pad_84[2];
         u16 mAreaScriptPeriod; // 1 day, 2 night (startAreaScript)
         // Signed halfwords: quitScene reads them with lha (reset-to -1
         // sentinel), startEvent writes them through u16 casts.

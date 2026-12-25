@@ -188,7 +188,7 @@ public:
     ml::CVec3 mLiftOffset; // 0x1C8 offset toward a tall enemy
     ml::CFlags<u32> mFollowFlags; // 0x1D4 state of the target, see syncCamFlags
     ml::CFlags<u16> unk1D8; // 0x1D8 only copied
-    u8 unk1DA[0x1DC - 0x1DA];
+    u8 pad_1DA[0x1DC - 0x1DA];
     f32 mHeightOfs; // 0x1DC raised while the target falls
     f32 mFov; // 0x1E0 field of view
     f32 mYawInput; // 0x1E4 smoothed input of the pad
@@ -223,7 +223,7 @@ public:
     u16 mZoomWait; // 0x254 frames until the zoom buttons work again
     s16 mPitchReturnCount; // 0x256 steps back to mSavedPitch
     s16 mCliffCount; // 0x258 frames with a cliff edge ahead
-    u8 unk25A[0x25C - 0x25A];
+    u8 pad_25A[0x25C - 0x25A];
 
     virtual ~CfCamFollow();                                      // 0x08
     virtual void resetCamEntry(int flag);                         // 0x0C

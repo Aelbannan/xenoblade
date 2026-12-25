@@ -29,7 +29,13 @@ public:
 
     void draw(nw4r::lyt::DrawInfo* drawInfo);
     void beginOpen();
-    // 0 the first page, 1 one in the middle, 2 the only one, 3 the last one. name-guess
+    // name-guess: where the page stands.
+    enum PageKind {
+        PAGE_FIRST = 0,
+        PAGE_MIDDLE = 1,
+        PAGE_ONLY = 2,
+        PAGE_LAST = 3
+    };
     u8 getPageKind();
     void stepInfoIn();
     void stepOut();

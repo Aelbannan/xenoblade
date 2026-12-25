@@ -30,8 +30,8 @@ public:
     u8 mLanguage; //0x1ca
     u8 mProgMode; //0x1cb
     u8 mSoundMode; //0x1cc
-    u8 unk1CD;
-    u8 unk1CE[2];
+    u8 pad_1CD;
+    u8 pad_1CE[2];
 
 private:
     static const int MAX_CHILD = 8;

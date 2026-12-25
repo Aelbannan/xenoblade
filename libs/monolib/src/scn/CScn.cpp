@@ -253,7 +253,7 @@ void CScn::initSubsystems(u32 handle, u32 size, const char* name, const ScnInitP
         this, mtl::MemManager::getHandleMEM2(),
         GXGetTexBufferSize(CDeviceVI::getRenderModeObj()->fbWidth,
                            CDeviceVI::getRenderModeObj()->efbHeight + 1,
-                           6, 0, 0) * 2);
+                           GX_TF_RGBA8, GX_FALSE, 0) * 2);
     mMem = new (CWorkThreadSystem::getWorkMem()) CScnMem();
     mMem->create(this, handle, size);
     mRoot = createScnRootNw4r(this, handle, param);

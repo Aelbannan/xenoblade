@@ -16,6 +16,23 @@ struct CBattleStateEntry;
 // name-guess: the functions are named after those that override them in CfObjectImplMove.
 class CfObjectImpl : public IActParamEvent {
 public:
+    // name-guess: the bits of mFlags.
+    enum Flag {
+        FLAG_HIDE_WHEN_CULLED = 0x100,
+        FLAG_ALWAYS_HIDE_WHEN_CULLED = 0x200, // is tested, but nothing sets it
+        FLAG_PAD_TURNS_CAMERA = 0x400, // player: the camera button is held
+        FLAG_OWN_MOUTH_SCALE = 0x400, // enemies and npcs
+        FLAG_NO_CONTROL = 0x800, // the pad does not steer the player
+        FLAG_FACE_TARGET = 0x1000, // moves around its target
+        FLAG_AIM_SUSPENDED = 0x2000, // the held button took CAM_AIM away
+        FLAG_TARGET_CANCELLED = 0x4000, // by a button that is still held
+        FLAG_PARTY_TALK = 0x8000, // see CfObjectImplWalker::stepPartyTalk
+        FLAG_QUEST_REPORTED = 0x10000, // after a talk
+        FLAG_AUTO_TARGET = 0x20000, // something is close in front of the player
+        FLAG_CAN_INTERACT = 0x40000, // it is an npc, a treasure box or a point
+        FLAG_PARTNER_TALK = 0x80000 // see CfObjectImplWalker::advanceBattleStep
+    };
+
     CfObjectImpl() : mObject(0), mFlags(0) {}
     virtual ~CfObjectImpl() {}
 
@@ -61,7 +78,7 @@ public:
     virtual void addModelCallback() = 0; // +0xB0
 
     CfObject* mObject; // 0x04
-    u32 mFlags;        // 0x08
+    u32 mFlags;        // 0x08 Flag
 };
 
 } // namespace cf

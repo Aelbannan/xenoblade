@@ -15,7 +15,7 @@ enum MemHandleType {
 
 struct StaticDataHandle {
     void* data; //0x0 (opaque static file data blob; written from CItem::mData void*)
-    u32 unk4;
+    u32 pad_04;
 };
 
 struct StaticArcFileData {

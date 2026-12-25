@@ -55,7 +55,7 @@ void CChainActorPc::update() {
             }
             if (mObj->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS)) {
                 if (mObj->hasActorStatus(cf::ACTOR_STATE_TALENT_ARTS)) {
-                    mObj->mObjectState->clearObjState(0xb);
+                    mObj->mObjectState->clearObjState(cf::ACTOR_STATE_TALENT_ARTS);
                 }
             }
             CfObjectActor* obj = mObj;

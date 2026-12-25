@@ -45,7 +45,7 @@ struct CColiQueryState {
     f32 maxDistSq;                 // 0xD8 - hits farther than this are ignored
     f32 nearestDist;               // 0xDC - of the hit that is kept
     CColiFace* curFace;            // 0xE0
-    u32 field_0xE4;
+    u32 pad_E4;
     Mtx* volumeMtx;                // 0xE8 - volume to world
     f32 (*volumeInv)[4];           // 0xEC - world to volume
     Mtx volumeRot;                 // 0xF0 - rotation part of volumeMtx

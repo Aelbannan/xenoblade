@@ -9,15 +9,15 @@ struct OccFrustumEntry {
     ml::CVec3 mRot;   // 0x0C
     ml::CVec3 mScale;   // 0x18
     u32 mFlags;      // 0x24
-    u8 _28[0x0C];      // 0x28-0x33 padding
+    u8 pad_28[0x0C];   // 0x28-0x33 padding
 };
 
 // Buffer header for spInstance->mOccBuffer (occ culling data)
 struct OccBufferHead {
     char magic[4];   // "occ\0"
-    u8 _04[2];       // padding
+    u8 pad_04[2];    // padding
     u16 count;        // at offset 6
-    u8 _08[8];        // 0x08-0x0F
+    u8 pad_08[8];     // 0x08-0x0F
     OccFrustumEntry entries[1]; // at offset 0x10, `count` of them
 };
 

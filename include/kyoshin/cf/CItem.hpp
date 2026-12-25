@@ -87,6 +87,94 @@ enum ItemKind {
     ITEM_KIND_ARTS = 13 // ITM_artslist
 };
 
+// Column "arm_type" of ITM_equiplist. Medium and heavy armour need a skill. The higher types are the units of
+// Fiora's leg slot, each with its own talent art. name-guess
+enum ArmType {
+    ARM_TYPE_LIGHT = 1,
+    ARM_TYPE_MEDIUM = 2,
+    ARM_TYPE_HEAVY = 3
+};
+
+// Orders of the sort menus of the item screens (CItemBlock::getSortType), a set for each kind of item; the equal ones
+// keep the order they had. name-guess: the names follow what CItemBoxGridFull::ResortGridEntries does.
+enum ItemSort {
+    ITEM_SORT_AGE = 0 // CItemData::mAge; the first entry of every menu
+};
+
+// name-guess
+enum WeaponSort {
+    WEAPON_SORT_DAMAGE = 1, // highest first, as in the other orders by a number
+    WEAPON_SORT_CRITICAL_RATE = 2,
+    WEAPON_SORT_GUARD_RATE = 3,
+    WEAPON_SORT_GEMS_LAST = 4, // weapons with set gems
+    WEAPON_SORT_GEMS_FIRST = 5,
+    WEAPON_SORT_PRICE = 6
+};
+
+// name-guess
+enum ArmourSort {
+    ARMOUR_SORT_PHYSICAL_DEFENCE = 1,
+    ARMOUR_SORT_ETHER_DEFENCE = 2,
+    ARMOUR_SORT_LIGHT_FIRST = 3,
+    ARMOUR_SORT_MEDIUM_FIRST = 4,
+    ARMOUR_SORT_HEAVY_FIRST = 5,
+    ARMOUR_SORT_EVASION = 6, // lowest evasion rate first
+    ARMOUR_SORT_GEMS_LAST = 7,
+    ARMOUR_SORT_GEMS_FIRST = 8,
+    ARMOUR_SORT_PRICE = 9
+};
+
+// name-guess
+enum GemSort {
+    GEM_SORT_RANK = 1,
+    GEM_SORT_WEAPON_FIRST = 2, // gems for weapons, then for both
+    GEM_SORT_ARMOUR_FIRST = 3, // gems for armour, then for both
+    GEM_SORT_BOTH_FIRST = 4, // gems for both, then for weapons
+    GEM_SORT_SKILL_1 = 5, // the skill category 1, and so on
+    GEM_SORT_SKILL_2 = 6,
+    GEM_SORT_SKILL_3 = 7,
+    GEM_SORT_SKILL_4 = 8,
+    GEM_SORT_SKILL_5 = 9,
+    GEM_SORT_SKILL_6 = 10,
+    GEM_SORT_PRICE = 11
+};
+
+// name-guess
+enum CrystalSort {
+    CRYSTAL_SORT_RANK = 1,
+    CRYSTAL_SORT_SKILL = 2,
+    CRYSTAL_SORT_PRICE = 3
+};
+
+// name-guess
+enum CollectSort {
+    COLLECT_SORT_TYPE = 1,
+    COLLECT_SORT_NUMBER = 2,
+    COLLECT_SORT_NEEDED = 3, // for a vision, then for a quest
+    COLLECT_SORT_PRICE = 4
+};
+
+// name-guess
+enum MaterialSort {
+    MATERIAL_SORT_NUMBER = 1,
+    MATERIAL_SORT_NEEDED = 2, // for a vision, then for a quest
+    MATERIAL_SORT_PRICE = 3
+};
+
+// name-guess
+enum ArtsSort {
+    ARTS_SORT_LEARNABLE_LAST = 1,
+    ARTS_SORT_LEARNABLE_FIRST = 2,
+    ARTS_SORT_PRICE = 3
+};
+
+// name-guess: column "attach" of BTL_skilllist, the equipment a gem can be set in.
+enum SkillFit {
+    SKILL_FITS_ALL = 0,
+    SKILL_FITS_WEAPON = 1,
+    SKILL_FITS_ARMOUR = 2
+};
+
 // Packed item word at +0x00 of every item record. The item id is the top 12 bits.
 struct CItemWord {
     /* bits  0-11 */ u32 mId : 12;    // item family id (ITM itemList row)
@@ -151,7 +239,7 @@ struct CItemCrystalBody {
     /* 0x10 */ u16 mDropRow;
     /* 0x12 */ u8 mSkillValues[4];
     /* 0x16 */ u8 mCrystalType;
-    /* 0x17 */ u8 field_17;
+    /* 0x17 */ u8 pad_17;
 };
 
 // Record stride for an item category (CItem.cpp).
@@ -252,8 +340,8 @@ struct CItemData {
     /* 0x04 */ union {
         u16 mAge;  // kept across CItemData_initFromFamily's record clear
         struct {
-            u8 field_04;
-            u8 field_05;
+            u8 pad_04;
+            u8 pad_05;
         };
     };
     /* 0x06 */ u8 mNum;
@@ -269,19 +357,19 @@ struct CItemData {
         CItemCrystalBody mCrystal;  // crystal (kind 9)
         CItemRec mGems[4];          // equip: the gem record socketed in each slot
         struct {
-            u8 _08[0x10];
+            u8 pad_08[0x10];
             /* 0x18 */ union {
-                u16 field_18;
+                u16 pad_18;
                 CItemCylinder mCylinder;
             };
-            /* 0x1A */ u16 field_1A;
+            /* 0x1A */ u16 pad_1A;
         };
     };
     /* 0x28 */ s16 mEntries[4];
     /* 0x30 */ u8 mCount;
     /* 0x31 */ u8 mEquipPart;
-    /* 0x32 */ u8 field_32;
-    /* 0x33 */ u8 field_33;
+    /* 0x32 */ u8 pad_32;
+    /* 0x33 */ u8 pad_33;
 };
 
 // Four 52-byte item records followed by a u32 count (stride 0x34; count at
@@ -321,13 +409,6 @@ struct CItemFour {
 // Shared four-record item block used by CItemFour::openAreaEventBox / CItemFour::createBoxContents.
 extern CItemFour sItemFourBlock;
 extern CItemFour sCItemFourSharedBlock;
-
-// Scratch item record built by CItem_rollTwoCol / CItem_rollTwoColAlt (52 bytes).
-struct CItemScratch {
-    /* 0x00 */ u32 field_00;
-    /* 0x04 */ u16 field_04;
-    /* 0x06 */ u8 field_06[46];
-};
 
 // Scratch buffer allocated by CItemBlock::rerankKind (0x644 bytes): up to 0x190
 // collected record pointers, then the count word at 0x640.

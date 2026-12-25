@@ -137,7 +137,7 @@ int CfMapMineManager::RespawnPoint(MinePoint* pt) {
     }
 
     cf::CfObjectPoint* point =
-        static_cast<cf::CfObjectPoint*>(getInstance()->createObject(0x4000, 0, 0));
+        static_cast<cf::CfObjectPoint*>(getInstance()->createObject(cf::CfObject::KIND_POINT, 0, 0));
     if (point != NULL) {
         pt->mPointObject = point;
 

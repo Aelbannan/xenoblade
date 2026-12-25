@@ -66,7 +66,7 @@ namespace cf {
         u16 mDetourFrames;     // 0x42 updates left on a course the walk node chose as detour
         u8 mRouteCacheFrames;  // 0x44 updates mRouteDir has been used
         u8 mSwayFrames;        // 0x45 updates until the next side is drawn
-        u8 field_0x46[2];      // 0x46
+        u8 pad_46[2];          // 0x46
 
         // Called once by syncPosition, when the object starts. Empty in the base. Declared behind the data, as the
         // vtable pointer is at 0x48.

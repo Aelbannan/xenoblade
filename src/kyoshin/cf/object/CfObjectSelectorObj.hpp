@@ -118,12 +118,12 @@ namespace cf{
         CfObjEnumList mList1;        // 0x0000 candidates in range/cone
         CfObjEnumList mList2;        // 0x3040 secondary candidates
         u32 mPrevCount;              // 0x6080 mList2 count at the last update
-        u32 _6084[2];                // 0x6084
+        u32 pad_6084[2];             // 0x6084
         u32 mReqType;                // 0x608C
-        u32 _6090;                   // 0x6090
+        u32 pad_6090;                // 0x6090
         u32 mReqFilter;              // 0x6094
         u32 mReqSeed;                // 0x6098
-        u32 _609C;                   // 0x609C
+        u32 pad_609C;                // 0x609C
         CfObjectSelectorObj mPrimary;   // 0x60A0
         CfObjectSelectorObj mSecondary; // 0x910C
         CfObjectSelectorObj* mActive;   // 0xC178 unit the current request runs on

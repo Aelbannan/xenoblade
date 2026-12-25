@@ -114,9 +114,9 @@ struct CMiniMapGimmickData {
     nw4r::lyt::Pane* mMarkerParentPane;       // 0x14 - 'txt_qst3' marker parent pane
     u8 mRowTypes[0xE0 - 0x18];        // 0x18..0xE0 - per-row BDAT "type" values
     u16 mMarkerIds[25];                 // 0xE0..0x112 - per-row BDAT "marker" display ids
-    u8 field_0x112[0x270 - 0x112];      // 0x112..0x270
+    u8 pad_112[0x270 - 0x112];          // 0x112..0x270
     bool mQuestValidFlags[25];               // 0x270..0x289 - per-row quest-valid flags
-    u8 field_0x289[0x338 - 0x289];      // 0x289..0x338
+    u8 pad_289[0x338 - 0x289];          // 0x289..0x338
     u8 mEnableTableA[25 * 8];             // 0x338..0x400 - per-row enable table A
     u8 mEnableTableB[25 * 8];             // 0x400..0x4C8 - per-row enable table B
     u8 mIsActiveQuest[0x590 - 0x4C8];  // 0x4C8 per live row: 1 = the active quest
@@ -200,8 +200,8 @@ public:
     CMMTex mSub;                           // 0x2C
     MiniMapTable mMarkerTable;             // 0x3C..0x17C (marker table)
     CMiniMapGimmickData mGimmickData;      // 0x17C..0x824 (gimmick view)
-    CLayoutRegion m824;                // 0x824..0x834 (destroyed last)
-    CLayoutRegion m834;                // 0x834..0x844 (destroyed first)
+    CLayoutRegion mMemRegion;          // name-guess, 0x824..0x834 (destroyed last)
+    CLayoutRegion mObjMemRegion;       // name-guess, 0x834..0x844 (destroyed first)
 
     enum MiniMapState {
         MINIMAP_STATE_IDLE = 0,

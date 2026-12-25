@@ -239,8 +239,8 @@ void EffectNode::pushPalettePass() {
         GXSetChanAmbColor(GX_COLOR0A0, col);
         GXSetChanAmbColor(GX_COLOR1A1, col);
     }
-    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x1e, GX_FALSE, 0x7d);
-    GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, 0x21, GX_FALSE, 0x7d);
+    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0, GX_FALSE, GX_PTIDENTITY);
+    GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, GX_TEXMTX1, GX_FALSE, GX_PTIDENTITY);
     switch (this->mOwner->getColorBlendMode()) {
     case CSchedColorParams::BLEND_NORMAL: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR); break;
     case CSchedColorParams::BLEND_ADD: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR); break;
@@ -273,10 +273,10 @@ void EffectNode::pushPolyPass() {
         GXSetChanAmbColor(GX_COLOR0A0, col);
         GXSetChanAmbColor(GX_COLOR1A1, col);
     }
-    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, 0x1e, GX_FALSE, 0x7d);
-    GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, 0x21, GX_FALSE, 0x7d);
+    GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_TEXMTX0, GX_FALSE, GX_PTIDENTITY);
+    GXSetTexCoordGen2(GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_TEX1, GX_TEXMTX1, GX_FALSE, GX_PTIDENTITY);
     CScnItemCamera* m = this->mSchedule->mScene->findCamera(-1);
-    GXLoadPosMtxImm(m->mTransform.mLocalMatInv.mtx, 0);
+    GXLoadPosMtxImm(m->mTransform.mLocalMatInv.mtx, GX_PNMTX0);
     switch (this->mOwner->getColorBlendMode()) {
     case CSchedColorParams::BLEND_NORMAL: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR); break;
     case CSchedColorParams::BLEND_ADD: GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_ONE, GX_LO_CLEAR); break;

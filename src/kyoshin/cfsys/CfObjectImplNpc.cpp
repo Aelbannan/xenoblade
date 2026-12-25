@@ -19,7 +19,7 @@ static const f32 sNpcTalkValues[10] = {
 };
 
 // Bind the voice to the driver when it has one, then look the driver's
-// resource name up in NpcResNames; a hit sets object flag 0x400 and records
+// resource name up in NpcResNames; a hit sets FLAG_OWN_MOUTH_SCALE and records
 // the talk index.
 void cf::CfObjectImplNpc::initFields()
 {
@@ -32,7 +32,7 @@ void cf::CfObjectImplNpc::initFields()
         const char* name = formatResToken((u32)mDriver->mResToken)->c_str();
         for (u32 i = 0; i < 10; i++) {
             if (strstr(name, NpcResNames[i]) != 0) {
-                setObjectFlags(0x400, true);
+                setObjectFlags(cf::CfObjectImpl::FLAG_OWN_MOUTH_SCALE, true);
                 mTalkIndex = (s16)i;
                 break;
             }

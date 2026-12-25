@@ -148,5 +148,5 @@ public:
     u32 mCopyGamma;           //0x50C GXGamma of the copy to the display
     ml::CRect16 mSubRect;     //0x510 (area the projection is refitted to; mSize is used as right/bottom edge)
     bool mAdjustProj;         //0x518 (refit projection to sub-rect when set)
-    u8 unk519[3];             //0x519..0x51B
+    u8 pad_519[3];            //0x519..0x51B
 };

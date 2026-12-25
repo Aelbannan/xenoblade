@@ -6,25 +6,25 @@
 class CMCCrystalBoxParam {
 public:
     CMCCrystalBoxParam(u16 id = 0, u16 count = 0) {
-        m0 = id;
-        m2 = count;
-        m4 = 0;
-        m6 = 0;
-        m7 = 0;
+        mSkillId = id;
+        mValue = count;
+        mAdded = 0;
+        mHeat = 0;
+        mRaised = 0;
     }
     CMCCrystalBoxParam(const CMCCrystalBoxParam& other) {
-        m0 = other.m0;
-        m2 = other.m2;
-        m4 = other.m4;
-        m6 = other.m6;
-        m7 = other.m7;
+        mSkillId = other.mSkillId;
+        mValue = other.mValue;
+        mAdded = other.mAdded;
+        mHeat = other.mHeat;
+        mRaised = other.mRaised;
     }
 
-    u16 m0;   // +0x00 crystal id
-    u16 m2;   // +0x02 quantity
-    u16 m4;   // +0x04 amount last added to m2 (setSlotCount)
-    u8  m6;   // +0x06 flag
-    u8  m7;   // +0x07 set by setSlotCount, cleared by sortSlots
+    u16 mSkillId; // +0x00 name-guess
+    u16 mValue;   // +0x02 sum over the crystals; name-guess
+    u16 mAdded;   // +0x04 amount last added to mValue (setSlotCount); name-guess
+    u8  mHeat;    // +0x06 1 once the value has reached 200, 2 from 300 on (ResetSlotList); name-guess
+    u8  mRaised;  // +0x07 name-guess: set by setSlotCount, cleared by sortSlots
 };
 
 // The skills of the crystals that were placed. CMCCrystalBox fills it and CModelDispMakeCrystal

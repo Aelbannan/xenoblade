@@ -23,7 +23,7 @@ f32 sColiQueryLimit;
 struct ColiTreeNode {
     u8 flags;        // 0x00 - COLI_NODE_*
     u8 childCount;   // 0x01
-    u16 field_0x2;
+    u16 pad_02;
     u16 maxVertIdx;  // 0x04 - max corner of its box
     u16 minVertIdx;  // 0x06 - min corner
     int listStart;   // 0x08

@@ -153,7 +153,7 @@ void CMenuBattleCommu::Move() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* actor = getObjectActor(player);
     if (actor != 0) {
-        if (actor->hasActorStatus(0x803) != 0) {
+        if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
             cf::CfObjectImplPc* battle = static_cast<cf::CfObjectImplPc*>(player->mImpl);
             s32 count = battle->mChainPick.mVisionPick;
             s32 state = battle->mChainPick.mResult;
@@ -272,7 +272,7 @@ void CMenuBattleCommu::cbRenderBefore(CScn*) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* actor = getObjectActor(player);
     if (actor != 0) {
-        if (actor->hasActorStatus(0x803) != 0) {
+        if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
             cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mImpl);
             if (battle->mChainPick.mResult == cf::CfObjectImplPc::PC_BATTLE_STATE_NONE) {
                 return;
@@ -338,7 +338,7 @@ void CMenuBattleCommu::show() {
     if (actor == 0) {
         return;
     }
-    if (actor->hasActorStatus(0x803) == 0) {
+    if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) == 0) {
         return;
     }
 
@@ -453,7 +453,7 @@ void CMenuBattleCommu::stepRippleLoop() {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     cf::CfObjectActor* actor = getObjectActor(player);
     if (actor != 0) {
-        if (actor->hasActorStatus(0x803) != 0) {
+        if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
             int isSpecial = 0;
             cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mImpl);
             switch (battle->mChainPick.mResult) {

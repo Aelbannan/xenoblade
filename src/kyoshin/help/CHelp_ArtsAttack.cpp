@@ -12,7 +12,7 @@ int CHelp_ArtsAttack::isTriggered() {
     CfObjectPc* objPc = getCfObjectPc(CfGameManager::getPlayer(0));
 
     if (objPc != nullptr) {
-        return setSwitch(!objPc->hasActorStatus(0xA));
+        return setSwitch(!objPc->hasActorStatus(ACTOR_STATE_ARTS));
     }
 
     return false;

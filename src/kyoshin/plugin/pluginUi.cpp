@@ -52,7 +52,7 @@ int winTalkWait(VMThread* pThread) {
     if (CUIWindowManager::isBlocking(1)) {
         vmWaitModeSet(pThread);
     } else {
-        if (getPlayerImpl()->hasAnyFlags(0x8000)) {
+        if (getPlayerImpl()->hasAnyFlags(cf::CfObjectImpl::FLAG_PARTY_TALK)) {
             vmWaitModeSet(pThread);
         }
     }

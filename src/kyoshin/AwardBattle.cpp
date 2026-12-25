@@ -119,7 +119,7 @@ static inline bool areAllActorsFree() {
             return false;
         }
         cf::CfObjectActor* actor = static_cast<cf::CfObjectActor*>(*it);
-        if (actor->hasActorStatus(0x1d) != 0) {
+        if (actor->hasActorStatus(cf::ACTOR_STATE_REVIVE) != 0) {
             return false;
         }
     }
@@ -206,40 +206,40 @@ void advanceAwardOwnerLadder(cf::CfObjectActor* owner) {
         raiseAward(0x3e);
     }
     if (owner == cf::CfGameManager::getPlayer(0) ||
-        (owner->trailer.entry.flags & 0x1000)) {
+        (owner->trailer.entry.flags & cf::CAIActionEntry::AI_ACTION_FLAG_BY_CHAIN)) {
         u16 pcId = owner->mDataIndex;
-        int basePcId = (pcId == 0x8) ? 3 : pcId;
-        if (basePcId == 1) {
+        int basePcId = (pcId == cf::CHARA_FIORA_MECHON) ? cf::CHARA_FIORA : pcId;
+        if (basePcId == cf::CHARA_SHULK) {
             if (addAwardProgress(0x3F, 1) >= 0x64) {
                 raiseAward(0x3F);
             }
         }
-        if (basePcId == 2) {
+        if (basePcId == cf::CHARA_REYN) {
             if (addAwardProgress(0x40, 1) >= 0x64) {
                 raiseAward(0x40);
             }
         }
-        if (basePcId == 3) {
+        if (basePcId == cf::CHARA_FIORA) {
             if (addAwardProgress(0x41, 1) >= 0x64) {
                 raiseAward(0x41);
             }
         }
-        if (basePcId == 4) {
+        if (basePcId == cf::CHARA_DUNBAN) {
             if (addAwardProgress(0x42, 1) >= 0x64) {
                 raiseAward(0x42);
             }
         }
-        if (basePcId == 5) {
+        if (basePcId == cf::CHARA_SHARLA) {
             if (addAwardProgress(0x43, 1) >= 0x64) {
                 raiseAward(0x43);
             }
         }
-        if (basePcId == 6) {
+        if (basePcId == cf::CHARA_RIKI) {
             if (addAwardProgress(0x44, 1) >= 0x64) {
                 raiseAward(0x44);
             }
         }
-        if (basePcId == 7) {
+        if (basePcId == cf::CHARA_MELIA) {
             if (addAwardProgress(0x45, 1) >= 0x64) {
                 raiseAward(0x45);
             }
@@ -280,7 +280,7 @@ void pollAwardSequence(cf::CfObjectActor* owner, s32 value, cf::CActorMove* move
         }
 
         if (owner == cf::CfGameManager::getPlayer(0) ||
-            (owner->trailer.entry.flags & 0x1000)) {
+            (owner->trailer.entry.flags & cf::CAIActionEntry::AI_ACTION_FLAG_BY_CHAIN)) {
             if (move->mFlags[1].flags & cf::CActorMove::MOVE_FIRST_STRIKE) {
                 u32 count = addAwardProgress(0x38, 1);
                 if (count >= 1) {
@@ -349,7 +349,7 @@ void driveAwardCounters(cf::CActorParam* device, cf::CActorParam* other) {
         }
         if (guard == 0) {
             u32 flags = device->mActorFlags;
-            bool ok = (flags & 0x100) == 0 && (flags & 0x10000) == 0;
+            bool ok = (flags & cf::CActorParam::ACTOR_FLAG_FLIES) == 0 && (flags & cf::CActorParam::ACTOR_FLAG_SWIMS) == 0;
             if (ok) {
                 u32 count = addAwardProgress(0x10, 1);
                 if (count >= 0x1E) {
@@ -364,7 +364,7 @@ void driveAwardCounters(cf::CActorParam* device, cf::CActorParam* other) {
             }
         }
         if (guard == 0) {
-            if (device->mActorFlags & 0x100) {
+            if (device->mActorFlags & cf::CActorParam::ACTOR_FLAG_FLIES) {
                 u32 count = addAwardProgress(0x13, 1);
                 if (count >= 0x1E) {
                     raiseAward(0x13);
@@ -405,7 +405,7 @@ void driveAwardCounters(cf::CActorParam* device, cf::CActorParam* other) {
             }
         }
         if (guard == 0) {
-            if (device->mActorFlags & 0x10000) {
+            if (device->mActorFlags & cf::CActorParam::ACTOR_FLAG_SWIMS) {
                 if (addAwardProgress(0x1C, 1) >= 0x1E) {
                     raiseAward(0x1C);
                 }

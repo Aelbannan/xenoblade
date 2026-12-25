@@ -88,10 +88,10 @@ public:
     u8 mDialogAccepted;                            // 0x33 - dialog accepted via right/accept // name-guess
     u8 mKind;                                      // 0x34 - window kind (ctor arg)
     CScrollBar mScrollBar;                         // 0x38
-    CCur18 mCur78;                                 // 0x78
-    CCur19 mCur90;                                 // 0x90
+    CCur18 mListCur;                               // 0x78 - on the options; name-guess
+    CCur19 mEditCur;                               // 0x90 - on the option being changed; name-guess
     CSysWin mSysWin;                               // 0xA8
-    CCur18 mCurE4;                                 // 0xE4
+    CCur18 mDialogCur;                             // 0xE4 - in the dialog; name-guess
     s32 mSyncState;                                // 0xFC - config-sync sub-state (tickConfigSync)
     u32 field_0x100;                               // 0x100
 

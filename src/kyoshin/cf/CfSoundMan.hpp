@@ -19,7 +19,7 @@ namespace cf {
         CfSoundRecord();
 
         /* 0x00 */ u16 mFlag;
-        u8 field_0x02[0x02];
+        u8 pad_02[0x02];
         /* 0x04 */ u8* mData; // sound data
         /* 0x08 */ u32 mDataSize; // aligned data size
         /* 0x0C */ u32 mBufferSize; // of the buffer that starts with the data
@@ -112,7 +112,7 @@ namespace cf {
         static void clearFxEffect(u32 index, u32 frame);
 
         /* 0x00 */ u16 field_0x00;
-        u8 field_0x02[0x02];
+        u8 pad_02[0x02];
         /* 0x04 */ FxSoundPair mFx;
         /* 0x9FC */ CfSoundRecord mRecords[13];
     }; // size: 0x2944
@@ -132,14 +132,14 @@ namespace cf {
 
         /* 0x00 */ nw4r::snd::SoundHandle mHandle;
         /* 0x04 */ u16 mId;
-        u8 field_0x06[0x02];
+        u8 pad_06[0x02];
         /* 0x08 */ ml::CVec3 mPos;
         /* 0x14 */ u32 mSoundId; // id of the object the sound belongs to
         /* 0x18 */ f32 mRange;           // silent beyond this distance
         /* 0x1C */ f32 mVolume;
         /* 0x20 */ CfSoundRecord* mRecord;
         /* 0x24 */ u32 mSoundIndex;       // in the archive of mRecord
-        /* 0x28 */ u16 field_0x28;
+        /* 0x28 */ u16 pad_28;
         /* 0x2A */ u16 mFlags; // 1 positional, 2 on an object, 4 on its point, 8 fixed, 0x10 looping
         /* 0x2C */ u16 mPointId;          // effect point of the object, 0 = none
         /* 0x2E */ s16 mRecordIndex;
@@ -153,9 +153,9 @@ namespace cf {
     struct CfSoundPauseParam {
         /* 0x00 */ s32 mSoundId; // -1 for all
         /* 0x04 */ u16 mFadeFrames;
-        u8 field_0x06[0x02];
+        u8 pad_06[0x02];
         /* 0x08 */ u32 mPause; // pause or resume
-        /* 0x0C */ u32 field_0x0C;
+        /* 0x0C */ u32 pad_0C;
     };
 }
 

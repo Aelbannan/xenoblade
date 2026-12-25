@@ -80,7 +80,7 @@ void CPartyStateWin::OpenWindow() {
     mEquipChange = CEquipChange();
     mEquipChange.LoadFiles();
 
-    mSysWin = CSysWin(0);
+    mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
 
     CSysWin* sysWin = &mSysWin;
     sysWin->loadSystemArc();

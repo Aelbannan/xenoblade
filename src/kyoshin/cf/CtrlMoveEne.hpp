@@ -96,8 +96,8 @@ public:
         MOVE_NEVER_RETURNS = 0x2, // never returns home by itself (bdat "avoid" 0xFF)
         MOVE_ANY_DISTANCE = 0x4, // fights at any distance from home ("avoid" 0xFE)
         MOVE_FLIES = 0x8,
-        MOVE_ANIM_FLAG_2000 = 0x10, // sets flag 0x2000 of the animation
-        MOVE_ANIM_FLAG_4000 = 0x20, // sets flag 0x4000 of the animation
+        MOVE_LEANS = 0x10, // sets ANIM_LEAN
+        MOVE_LEANS_ALONG_HEADING = 0x20, // sets ANIM_LEAN_ALONG_HEADING
         MOVE_SWIMS = 0x40,
         MOVE_LEAVES_EARLY = 0x80, // "avoid" 0xFD
         MOVE_AVOID_FC = 0x100, // "avoid" 0xFC: larger range of the party, no steep ground
@@ -190,7 +190,7 @@ public:
         };
     };
     CfMoveSubEntry mMoveEntries[8];    // 0x78 route
-    u8 unk_118[0x12C - 0x118];         // 0x118 (never touched)
+    u8 pad_118[0x12C - 0x118];         // 0x118 (never touched)
     void (CtrlMoveEne::*mMoveHook)();  // 0x12C current movement state
     ml::CVec3 mLastPos;                // 0x138 where mStuckFrames started to count
     ml::CVec3 mReturnPos;              // 0x144 home
@@ -216,7 +216,7 @@ public:
     s16 mEdgeHoldTimer;                // 0x194 updates to stand still at an edge
     s16 mLeaderLeftFrames;             // 0x196 updates since the leader left the battle
     s16 mBattleFrames;                 // 0x198 updates in battle (up to 300)
-    u8 unk_19A[2];                     // 0x19A (never touched)
+    u8 pad_19A[2];                     // 0x19A (never touched)
     f32 mStationaryFrames;             // 0x19C
 
     // Rate selectors (sRateSelectors).

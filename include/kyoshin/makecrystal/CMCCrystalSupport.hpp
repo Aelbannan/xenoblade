@@ -25,5 +25,5 @@ public:
     /* 0x10 */ u8 mLoaded;
     /* 0x14 */ s32 mState;
     /* 0x18 */ u8 mFinished;
-    /* 0x19 */ u8 field_19;   // copied by the implicit operator=; not touched by this class
+    /* 0x19 */ u8 pad_19;     // copied by the implicit operator=; not touched by this class
 };

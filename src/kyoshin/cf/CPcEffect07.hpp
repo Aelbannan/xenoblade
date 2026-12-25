@@ -17,10 +17,10 @@ struct PcEffectEntry {
     /* 0x06 */ s16 mFrames;
     /* 0x08 */ ml::CMat34* mMat;
     /* 0x0C */ u8 mId;
-    /* 0x0D */ u8 _0D[3];
+    /* 0x0D */ u8 pad_0D[3];
     /* 0x10 */ u32 mFramesLeft;
     /* 0x14 */ u8 mSignal;
-    /* 0x15 */ u8 _15[3];
+    /* 0x15 */ u8 pad_15[3];
 };
 
 

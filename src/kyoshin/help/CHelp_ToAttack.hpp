@@ -4,19 +4,20 @@
 
 namespace cf {
 
-// The player left one of two battle statuses, see isTriggered.
+// The start of a battle is over, or the player has attacked for the first time.
 class CHelp_ToAttack : public CHelp {
 public:
     CHelp_ToAttack(u32 seenFlag, u32 tutorialId) : CHelp(seenFlag, tutorialId) { reset(); }
 
     virtual int isTriggered();
     virtual void reset() {
-        mHadStatus7 = 0;
-        mHadStatus8000000 = 0;
+        mWasBattleStart = 0;
+        mWasNotAttacked = 0;
     }
 
-    u8 mHadStatus7; // 0x0C at the last update
-    u8 mHadStatus8000000; // 0x0D
+    // name-guess: the states of the player at the last update.
+    u8 mWasBattleStart; // 0x0C
+    u8 mWasNotAttacked; // 0x0D
 };
 
 } // namespace cf

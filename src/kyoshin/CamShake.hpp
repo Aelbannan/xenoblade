@@ -88,7 +88,7 @@ struct CamShake {
     }
 
     u8 flag;             // +0x00 active flag
-    u8 _01[3];
+    u8 pad_01[3];
     u32 id;              // +0x04 entry id (live counter from sCamShakeId)
     CamShakeChannel fx[6]; // +0x08 positional 0-2 (8/0x44/0x80), rotational 3-5 (0xBC/0xF8/0x134)
     float offsets[6];    // +0x170 the channels' current offsets

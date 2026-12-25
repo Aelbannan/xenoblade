@@ -39,7 +39,7 @@ struct WalkSpawnDesc {
     u32 offLinks;    // 0x14 relative pointer
     u32 edgeCount;       // 0x18 name-guess: not read
     u32 offEdges;    // 0x1C relative pointer
-    u32 field_0x20;
+    u32 pad_20;
     u32 offField24;    // 0x24 relative pointer; the data is not read
     u32 offRef;        // 0x28 relative pointer to a DescRef block
     f32 waypointCellSize; // 0x2C quantized waypoint cell size (name-guess)
@@ -69,7 +69,7 @@ struct ScnKdSlot {
 // Block referenced by WalkSpawnDesc::offRef: the bounds of the whole walk
 // area and the kd-tree that finds the region under a position.
 struct WalkDescRef {
-    u32 field_0x0;
+    u32 pad_00;
     f32 maxX;       // 0x04
     f32 minX;       // 0x08
     f32 maxZ;       // 0x0C
@@ -121,14 +121,14 @@ public:
     ml::CVec3 boxMax;         // 0x54 walk-box max corner
     ml::CVec3 dir;            // 0x60 travel direction
     ml::CVec3 contactPos; // 0x6C best contact position (name-guess)
-    u8 field_0x78[4];
+    u8 pad_78[4];
     f32 boxRadius;        // 0x7C walk-box radius (name-guess)
     f32 farthestMissDist2; // 0x80 farthest-miss dist^2 (name-guess)
     f32 bestProj;          // 0x84 best forward projection (name-guess)
     f32 portalScaleX;       // 0x88 x-portal threshold scale (name-guess)
     f32 portalScaleZ;       // 0x8C z-portal threshold scale (name-guess)
     u16 contactFlags; // 0x90 contact-probe flags: bit 0 farthest miss, bit 1 best projection (name-guess)
-    u8 field_0x92[2];
+    u8 pad_92[2];
     u16* waypointTable; // 0x94 link distances written by floodFillWalkTable (name-guess)
     u16* tableCursor;   // 0x98 link-id lists behind them (name-guess)
     ScnWalkFn callback; // 0x9C walker step callback

@@ -665,7 +665,7 @@ static inline u8 readBdatU8(BdatHeader* bdat, const char* col, u32 id) {
 }
 
 u32 canTakeQuest(BdatHeader* bdat, u32 id) {
-    if (getGameFlag(id + FLAG_QUEST) != 0) return 0;
+    if (getGameFlag(id + FLAG_QUEST) != QUEST_STATE_NONE) return 0;
 
     u16 scenario = readBdatU16(bdat, "flg_s", id);
     u16 questBefore = readBdatU16(bdat, "cnd_questID", id);
@@ -682,7 +682,7 @@ u32 canTakeQuest(BdatHeader* bdat, u32 id) {
     }
     if ((u16)getGameFlag(FLAG_SCENARIO) < scenario) return 0;
     u8 state = getGameFlag(questBefore + FLAG_QUEST);
-    if (questBefore != 0 && state < 0xFE) return 0;
+    if (questBefore != 0 && state < QUEST_STATE_FINISHED_A) return 0;
     if ((u16)getGameFlag(area + FLAG_POPULAR) < popularity) return 0;
 
     bool isNotMet1 = false;
@@ -1509,8 +1509,8 @@ void ItemBlockSetDefaultFlags() {
     CItemBlock::setSortType(ITEM_KIND_GEM, 2);
     CItemBlock::setSortType(ITEM_KIND_ARTS, 2);
     CItemBlock::setSortType(ITEM_KIND_COLLECT, 2);
-    CItemBlock::setSortType(ITEM_KIND_MATERIAL, 0);
-    CItemBlock::setSortType(ITEM_KIND_VALUABLE, 0);
+    CItemBlock::setSortType(ITEM_KIND_MATERIAL, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_VALUABLE, ITEM_SORT_AGE);
 }
 
 f32 getAttackInterval(u32 pcId) {
@@ -1532,11 +1532,11 @@ void countPlayAward(u32 award) {
     int isReached = 0;
     switch (id) {
     case 0:
-        if (getGameFlag(FLAG_QUEST + 256) < 0xFE) break;
-        if (getGameFlag(FLAG_QUEST + 257) < 0xFE) break;
-        if (getGameFlag(FLAG_QUEST + 258) < 0xFE) break;
-        if (getGameFlag(FLAG_QUEST + 259) < 0xFE) break;
-        if (getGameFlag(FLAG_QUEST + 260) >= 0xFE) isReached = 1;
+        if (getGameFlag(FLAG_QUEST + 256) < QUEST_STATE_FINISHED_A) break;
+        if (getGameFlag(FLAG_QUEST + 257) < QUEST_STATE_FINISHED_A) break;
+        if (getGameFlag(FLAG_QUEST + 258) < QUEST_STATE_FINISHED_A) break;
+        if (getGameFlag(FLAG_QUEST + 259) < QUEST_STATE_FINISHED_A) break;
+        if (getGameFlag(FLAG_QUEST + 260) >= QUEST_STATE_FINISHED_A) isReached = 1;
         break;
     case 0x79: if (count == 0x1) isReached = 1; break;
     case 0x7A: if (count == 0xFA) isReached = 1; break;

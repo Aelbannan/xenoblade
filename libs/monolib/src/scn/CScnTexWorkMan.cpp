@@ -62,7 +62,7 @@ ExtendedTexObj* CScnTexWorkMan::allocBuffer(u16 w, u16 h, u32 fmt) {
     if (sScnTexWorkBusyCount != 0) {
         return 0;
     }
-    u32 size = GXGetTexBufferSize(w, h, fmt, 0, 0);
+    u32 size = GXGetTexBufferSize(w, h, fmt, GX_FALSE, 0);
     u32 cursor = sTexWorkAllocCursor;
     u32 mask = cursor & 0x1F;
     u32 aligned = mask != 0 ? cursor + 0x20 - mask : cursor;

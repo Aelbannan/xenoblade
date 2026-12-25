@@ -10,13 +10,13 @@
 struct CPcKizunaSlotEntry {           // 0x20 bytes
     u32 word;                         // 0x00 (low byte = value)
     u16 mSkill; // 0x04 column skill of the table btl_pskill
-    u8  field06[2];                   // 0x06 .. 0x07
+    u8  pad_06[2];                    // 0x06 .. 0x07
     s32 mVal1; // 0x08 column val1
     s16 mVal2; // 0x0C column val2
-    u8  field0E[2];                   // 0x0E .. 0x0F
+    u8  pad_0E[2];                    // 0x0E .. 0x0F
     f32 mTime; // 0x10 column time
     u8  mFlag; // 0x14 column flag; 1 = learned
-    u8  field15[3];                   // 0x15 .. 0x17
+    u8  pad_15[3];                    // 0x15 .. 0x17
     CPcKizunaSlotEntry* mNext; // 0x18 next entry with the same mSkill
     CPcKizunaSlotEntry* mPrev; // 0x1C the one in front
 

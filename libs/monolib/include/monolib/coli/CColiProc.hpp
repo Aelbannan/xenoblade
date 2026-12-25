@@ -49,14 +49,14 @@ struct CColiEntry {
     u16 type;     // +0x00 index into the ColiSpec* tables
     u16 flags;    // +0x02 ColiEntryFlag
     u32 dataOff;  // +0x04 name of the model's bone, from the start of the file
-    u8 field_0x8[0x8];
+    u8 pad_08[0x8];
     u8 payload[1]; // +0x10
 };
 
 // Matrices of the bone a moving shape follows: now and one step ago.
 struct CColiMtxPair {
-    nw4r::math::MTX34 m0; //0x0 world
-    nw4r::math::MTX34 m1; //0x30 inverse
+    nw4r::math::MTX34 world; //0x0 name-guess
+    nw4r::math::MTX34 inverse; //0x30 name-guess
 };
 
 struct CColiMtxOut {
@@ -79,7 +79,7 @@ public:
     ml::CVec3 pos;                 // +0x0C contact position
     ml::CVec3 normal;              // +0x18 of the shape's surface
     ml::CVec3 off;                 // +0x24 the move that ends the overlap
-    u8 field_0x30[0x38 - 0x30];    // +0x30
+    u8 pad_30[0x38 - 0x30];        // +0x30
 };
 
 // Adds up the scaled push of every contact.
@@ -91,7 +91,7 @@ public:
     nw4r::math::VEC3* mOut;        // +0x38
     f32 mScale;                    // +0x3C
     u8 mFlat;                      // +0x40 drop the vertical part
-    u32 field_0x44;                // +0x44 never used
+    u32 pad_44;                    // +0x44 never used
 };
 
 struct CColiAabb;

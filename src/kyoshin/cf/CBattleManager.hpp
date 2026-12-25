@@ -88,6 +88,7 @@ namespace cf{
             TIME_SCALE_VISION = 0x4, // only the two actors of the vision
             TIME_SCALE_SCENE = 0x8,
             TIME_SCALE_EFFECT_TASK = 0x10,
+            TIME_SCALE_CHAIN = 0x13, // during a chain attack: the objects, the actors and the effect task
             TIME_SCALE_VISION_EFFECTS = 0x20,
             TIME_SCALE_OTHER_EFFECTS = 0x40
         };

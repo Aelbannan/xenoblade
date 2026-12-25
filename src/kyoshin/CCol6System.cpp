@@ -1457,7 +1457,7 @@ void CCol6System::rebuild() {
     if (effectFlag != 0) setGameFlag(effectFlag + FLAG_MAP_EFFECT, 1);
     if (selectFlag != 0) setGameFlag(selectFlag + FLAG_SELECT, 1);
     u16 questFlag = BdatGetU16ByTableKey("CL6_uplist", "rev_qstflag", row);
-    if (questFlag != 0) setGameFlag(questFlag + FLAG_QUEST, 0xc8);
+    if (questFlag != 0) setGameFlag(questFlag + FLAG_QUEST, QUEST_STATE_CLOSED);
     u16 sound = BdatGetU16ByTableKey("CL6_uplist", "rev_sound", row);
     mSoundId = cf::CfSoundMan::playActorSound(1, sound, 0, 0, 1.0f);
 

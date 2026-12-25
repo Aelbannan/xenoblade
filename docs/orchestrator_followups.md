@@ -8797,3 +8797,11 @@ anchors CfObjectActor_PoolAnchor and CfObjectImplMove_PoolFour.
 - 1600 lines of copied blocks went down to 454 in `CFloorMap`, `CMenuGetItemMulti`, `CMenuBattleCommu`, `CMenuKeyAssign`, `CMenuEnemyState`, `CMenuVision`, `CMenuMapSelect` and `CCol6System`. All units are `-O4,p`, all functions stay exact, the names of the helpers are guesses.
 - Six helpers write to a variable of the caller by reference, because the forms that return the value are not exact. Six members are not declared `inline`: an `inline` member would address its strings on their own, and retail addresses them from the string base of the caller. The linker drops the spare copies.
 - Refused, because no form is exact: the marker loops of the map, the pane lists of the item window, the target info of the enemy window, the reached level of the colony. The two help blocks of `CMenuKeyAssign` call different functions.
+
+### Batch 169: cleanup round 36, bare numbers, padding and names of members
+
+- More enumerations at places that still had numbers: animation flags, sort orders of the item screens, quest states, tension levels, tutorial pages, entries of the main menu, the requests of `CObjectState` and the flags of `CfObjectImplBase`. All names are guesses and marked. Weakest: `FLAG_AIM_SUSPENDED`, `FLAG_PARTNER_TALK`. Flag 0x400 has two names, because the player and the other objects use it for different things.
+- 263 members nobody reads or writes are `pad_NN` now. Members that are written and never read keep their old names, also three file records (`SchedResData`, `ColiFaceChunk`, `CScnEnvLgtAnimCtl`).
+- No number is cast to a GX enumeration any more. `CDrawGX.cpp` named two wrong enumerators of the same value.
+- The compiler decides two spellings: `kind < ITEM_KIND_ARTS + 1` in `CItem.cpp` and the plain 0 beside `QUEST_STATE_FINISHED_A` in `code_8029DB60.cpp`.
+- Stays bare: tables from one number to another, steps of algorithms, camera flags, status ids and enemy families of unknown meaning.

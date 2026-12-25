@@ -71,7 +71,7 @@ struct CFlagBuffer {
     u16 mCategoryId;             // 0x50 npc_id
     u16 mQuestId;                // 0x52
     u16 mNoMap;                  // 0x54 no_map
-    u8 field_0x56;               // 0x56
+    u8 pad_56;                   // 0x56
     u8 mRefuseMessage;           // 0x57 mes_refuse
     u16 mScenarioFlag;           // 0x58 flg_s: scenario progress needed
     u16 mReqQuestId;             // 0x5A cnd_questID: quest that must be finished

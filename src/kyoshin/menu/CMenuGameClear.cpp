@@ -76,7 +76,7 @@ void CMenuGameClear::Init() {
     cf::CtrlObjectParamArtsRow* artsRow = &entry3->artsTable.rows[row];
     for (k = 0; k < 4; k++) {
         u8 arts = BdatGetU8ByTableKey("pc_arts", "idx", keys[k]);
-        artsRow->arts[arts].mFlags |= 0xC0;
+        artsRow->arts[arts].mFlags |= cf::CtrlObjectParamArtsState::UNLOCK_LEVEL_7 | cf::CtrlObjectParamArtsState::UNLOCK_LEVEL_10;
     }
 
     cf::CtrlObjectParamEntry* src = cf::CtrlObjectParamWork::getCharEntry(cf::CHARA_FIORA_MECHON);

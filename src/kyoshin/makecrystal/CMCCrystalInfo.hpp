@@ -17,7 +17,7 @@ struct CrystalItemBuf {
     char* names[4];    // 0x08 skill names
     u32 pad18;         // 0x18
     u8 flags[4];       // 0x1c skill values
-    u8 field20;        // 0x20
+    u8 pad_20;         // 0x20
     u8 storedEntryCount;   // 0x21 number of skills
     u8 pad22[2];       // 0x22 (size 0x24)
 };
@@ -78,8 +78,8 @@ public:
     int isReady() const;
 
     void activateIfReady();
-    /* 0x52 */ s16 mUnk52[4];              // not touched by this class
-    /* 0x5A */ s16 mUnk5A[4];              // not touched by this class
+    /* 0x52 */ s16 pad_52[4];              // not touched by this class
+    /* 0x5A */ s16 pad_5A[4];              // not touched by this class
     // Named after the animation that runs (name-guess).
     enum State {
         CRYSTAL_INFO_CLOSED = 0,

@@ -82,7 +82,7 @@ struct ActParamRecHead {
     u16 mSize;    // 0x00: bytes to the next record
     u16 mType;    // 0x02: ActParamRecType
     u16 mNumber;  // 0x04: number kept in CActParamData::mRecordLog
-    u16 mField06;
+    u16 pad_06;
 };
 
 // ACT_REC_ACTION.

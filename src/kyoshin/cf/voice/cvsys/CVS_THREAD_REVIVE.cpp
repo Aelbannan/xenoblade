@@ -71,7 +71,7 @@ void CVS_THREAD_REVIVE::playSlot2() {
         &CVS_THREAD_REVIVE::onComplete);
 
     if (mTarget != NULL) {
-        if (mTarget->getTensionLevel() >= 3) {
+        if (mTarget->getTensionLevel() >= TENSION_HIGH) {
             // High state -- play 0x711
             if (tryRequestVoice(mTarget, 0x711) == 0) {
                 EndThread();

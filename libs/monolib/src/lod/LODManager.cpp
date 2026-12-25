@@ -1616,12 +1616,12 @@ void LOD::LODManager::updateElementAnim(LODElem* elem) {
 // Moves the elements of the LODAnimDescs along their line; they fade in and out at
 // its ends.
 void LOD::LODManager::updateAnimElements() {
-    int countA4 = mAnimDescCount;
-    if (countA4 == 0) return;
+    int descCount = mAnimDescCount;
+    if (descCount == 0) return;
     LODAnimDesc* desc = mAnimDescs;
     LODAnimElem* out = mAnims;
     nw4r::math::VEC3 travel;
-    u8* ps = (u8*)desc + countA4 * 0x74;  // PS vector stream after descriptors
+    u8* ps = (u8*)desc + descCount * 0x74;  // PS vector stream after descriptors
     for (int i = 0; i < mAnimDescCount; i++, desc++) {
         f32 invPeriod = 1.0f / desc->mPeriod;
         f32 speed = desc->mDistance * invPeriod;

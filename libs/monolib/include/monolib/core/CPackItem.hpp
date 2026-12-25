@@ -61,7 +61,7 @@ public:
     u8 mFileReadFailed;              // 0x7C - set when async file read errors
     u8 mPackHeaderExternal;          // 0x7D - set when pack header owned by work system
     bool mIsAhxAdxFile;              // 0x7E
-    u8 unk7F;                        // 0x7F - padding
+    u8 pad_7F;                       // 0x7F - padding
     void* mWorkPackDataPtr;          // 0x80 - pack data pointer from work system
     u32 mWorkPackDataSize;           // 0x84 - pack data size from work system
     const char* mFilePath;           // 0x88 - full path to the pack file

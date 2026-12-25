@@ -132,8 +132,8 @@ void CfMapEffectManager::updateSceneEffect() {
         if (mSceneHour != cur0 || mSceneMinute != cur1) {
             if ((int)cur0 == 4 && (int)cur1 == 0x3b) {
                 type = 0xb6;
-                if (CDeviceSC::getLanguage() >= 1) {
-                    type = (CDeviceSC::getLanguage() - 1) * 2 + 0xcf;
+                if (CDeviceSC::getLanguage() >= SC_LANG_EN) {
+                    type = (CDeviceSC::getLanguage() - SC_LANG_EN) * 2 + 0xcf;
                 }
                 u16 bgm = gCfTCalendarDay;
                 if (bgm != cf::CfGameManager::getAwardCount(0x6f)) {
@@ -146,8 +146,8 @@ void CfMapEffectManager::updateSceneEffect() {
                 }
             } else if ((int)cur0 == 0x12 && (int)cur1 == 0x3b) {
                 type = 0xb7;
-                if (CDeviceSC::getLanguage() >= 1) {
-                    type = (CDeviceSC::getLanguage() - 1) * 2 + 0xd0;
+                if (CDeviceSC::getLanguage() >= SC_LANG_EN) {
+                    type = (CDeviceSC::getLanguage() - SC_LANG_EN) * 2 + 0xd0;
                 }
             }
         }

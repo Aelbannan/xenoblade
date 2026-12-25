@@ -453,7 +453,7 @@ void CfMapItemManager::tryPickupMapItem() {
     u16 itemId = item->mItemId;
     CItemData* record = CItemBlock::addItem(itemId, 1);
     if (record == 0) return;
-    if (record->mWord.mKind == 10) {
+    if (record->mWord.mKind == ITEM_KIND_COLLECT) {
         cf::CHelpManager::sInstance->mGotCollectible = 1;
     }
     expireItem(item);
@@ -475,7 +475,7 @@ void CfMapItemManager::tryPickupMapItem() {
             item->clear();
         }
     }
-    CFlagBuffer::updateRecord(2, itemId, 0);
+    CFlagBuffer::updateRecord(QUEST_GOAL_ITEM, itemId, 0);
     cf::CfGameManager::disableButtons(6.0f);
 }
 

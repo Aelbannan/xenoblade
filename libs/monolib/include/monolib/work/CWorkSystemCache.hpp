@@ -35,7 +35,7 @@ public:
     //0x0: vtable
     //0x0-1c4: CWorkThread
     CacheList mCache;  // 0x1C4
-    u32 unk1E4;        // 0x1E4
+    u32 pad_1E4;       // 0x1E4
 };
 
 // Cache helpers, defined in CWorkSystemCache.cpp.

@@ -169,7 +169,7 @@ void CfGimmickJump::moveRiders() {
                 CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
                 if (actor != 0) {
                     CActParamAnimGame* anim = getRiderAnim(actor);
-                    if (anim != 0 && !anim->mFlags.test(2) &&
+                    if (anim != 0 && !anim->mFlags.test(CActParamAnim::ANIM_ON_GROUND) &&
                         (anim->getMoveFlags() & cf::CActParamAnimGame::MOVE_IN_WATER) == 0) {
                         anim->mMoveFlags = (anim->mMoveFlags & ~(cf::CActParamAnimGame::MOVE_GROUNDED |
                             cf::CActParamAnimGame::MOVE_LANDED)) | cf::CActParamAnimGame::MOVE_FALLING;

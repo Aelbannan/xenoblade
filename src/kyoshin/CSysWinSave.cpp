@@ -27,7 +27,7 @@ void CSysWinSave::Init() {
 
     CLayoutRegionScope guard(&mMemRegion);
 
-    mSysWin = CSysWin(2);
+    mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_SELECT_SINGLE);
     mSysWin.loadSystemArc();
 
     mCur18 = CCur18(CUICfManager::getArcResourceAccessor());

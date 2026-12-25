@@ -20,8 +20,8 @@ public:
         if (src != NULL) {
             if (off.y > 0.0f) {
                 nw4r::math::VEC3 moved;
-                nw4r::math::VEC3TransformCoord(&moved, &src->old.m1, pos);
-                nw4r::math::VEC3TransformCoord(&moved, &src->cur.m0, &moved);
+                nw4r::math::VEC3TransformCoord(&moved, &src->old.inverse, pos);
+                nw4r::math::VEC3TransformCoord(&moved, &src->cur.world, &moved);
                 moved -= *static_cast<const nw4r::math::VEC3*>(pos);
                 nw4r::math::VEC3Add(&acc, &acc, &moved);
                 target->translate(&moved);
@@ -35,7 +35,7 @@ public:
     nw4r::math::VEC3 acc;          // +0x38 the way so far
     CColiMtxOut* src;              // +0x44 bone of the shape being tested, if it moves
     ml::coli::CColiObject* target; // +0x48
-    u32 field_0x4c;
+    u32 pad_4C;
 };
 
 CColiResCall g_coliResCall;

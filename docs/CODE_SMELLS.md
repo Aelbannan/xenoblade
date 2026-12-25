@@ -532,17 +532,17 @@ Counted by `tools/coop/style_scan.py` in `src/kyoshin`, `include/kyoshin` and `l
 |---|---|---|---|
 | dup-block | lines in blocks of 12+ equal lines that the same file repeats | 7439 | 83 |
 | dup-tree | the same over all files together (one ceiling for the tree) | 8252 | - |
-| bare-case | bare numbers as `case` labels, in switches with three or more | 1226 | 75 |
-| raw-mask | hex literals of one or two bits used with `&` or `\|` | 114 | 43 |
-| temp-name | locals and parameters named `v0`, `t1`, `tmp`, `arg`, `param` | 90 | 28 |
-| offset-name | members and variables named by an offset or address | 417 | 172 |
+| bare-case | bare numbers as `case` labels, in switches with three or more | 1074 | 68 |
+| raw-mask | hex literals of one or two bits used with `&` or `\|` | 61 | 30 |
+| temp-name | locals and parameters named `v0`, `t1`, `tmp`, `arg`, `param` | 69 | 24 |
+| offset-name | members and variables named by an offset or address | 150 | 87 |
 | bool-as-int | `is/has/can/should` functions that do not return `bool` (not gated) | 1127 | 426 |
 
 - **dup-block**: `src/kyoshin/CItemBoxInfo.cpp` 2060, `src/kyoshin/makecrystal/CMCCrystalBox.cpp` 224, `libs/monolib/src/coli/CColiMoverState.cpp` 222, `libs/monolib/src/lod/LODObjectDraw.cpp` 208, `src/kyoshin/cf/CBattleManager.cpp` 198, `src/kyoshin/CEquipItemBox.cpp` 184, `src/kyoshin/CPassiveSkill.cpp` 182, `src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp` 170, `src/kyoshin/CFloorMap.cpp` 156, `src/kyoshin/menu/CMenuGetItemMulti.cpp` 146
-- **bare-case**: `src/kyoshin/CPassiveSkill.cpp` 101, `src/kyoshin/cf/CBattleManager.cpp` 83, `src/kyoshin/menu/CMenuVision.cpp` 71, `src/kyoshin/code_80135FDC.cpp` 66, `src/kyoshin/CItemBoxGrid.cpp` 63, `src/kyoshin/CEquipItemBox.cpp` 58, `src/kyoshin/CArtsInfo.cpp` 50, `libs/monolib/src/device/CDeviceFontInfoExt.cpp` 47, `src/kyoshin/CFloorMap.cpp` 40, `src/kyoshin/cf/CfGameManager.cpp` 39
-- **raw-mask**: `src/kyoshin/menu/CMenuArtsSelect.cpp` 13, `libs/monolib/src/scn/CScnColiHandle.cpp` 7, `src/kyoshin/menu/CMenuVision.cpp` 7, `src/kyoshin/AwardBattle.cpp` 6, `src/kyoshin/menu/CMenuKeyAssign.cpp` 6, `src/kyoshin/cf/CfCamEvent_1.cpp` 5, `src/kyoshin/CMainMenu.cpp` 4, `src/kyoshin/cf/CArtsParam.cpp` 4, `src/kyoshin/cf/CTaskREvtSequence.cpp` 4, `src/kyoshin/cf/object/CActorParam.cpp` 4
-- **temp-name**: `src/kyoshin/cf/CBattleManager.cpp` 15, `src/kyoshin/code_800A3B24.cpp` 10, `libs/monolib/src/vm/yvm2.c` 8, `src/kyoshin/cf/CTaskREvent.cpp` 6, `libs/monolib/include/monolib/core/CSchedAnimColor_ps.inl` 4, `libs/monolib/include/monolib/math/CPlane.hpp` 4, `src/kyoshin/code_800A3B24.hpp` 4, `libs/monolib/src/coli/CColiMoverState.cpp` 3, `libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp` 3, `libs/monolib/src/scn/CScnItemModelNw4r.cpp` 3
-- **offset-name**: `libs/monolib/src/scn/CScnEnvLgtCtrl.hpp` 27, `include/kyoshin/cf/CItem.hpp` 11, `src/kyoshin/cf/object/CActorParam.hpp` 11, `src/kyoshin/CGameOption.hpp` 9, `libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp` 8, `src/kyoshin/cf/CtrlObjectParam.hpp` 8, `libs/monolib/include/monolib/core/CSchedAnimItem.hpp` 7, `src/kyoshin/CKizunagram.hpp` 7, `src/kyoshin/cf/CfSoundMan.hpp` 7, `src/kyoshin/menu/CMenuArtsSelect.hpp` 7
+- **bare-case**: `src/kyoshin/CPassiveSkill.cpp` 97, `src/kyoshin/cf/CBattleManager.cpp` 83, `src/kyoshin/code_80135FDC.cpp` 66, `src/kyoshin/menu/CMenuVision.cpp` 59, `src/kyoshin/CArtsInfo.cpp` 50, `libs/monolib/src/device/CDeviceFontInfoExt.cpp` 47, `src/kyoshin/CFloorMap.cpp` 40, `src/kyoshin/cf/CfGameManager.cpp` 39, `src/kyoshin/CKizunagram.cpp` 38, `src/kyoshin/cf/CfCamEvent_1.cpp` 34
+- **raw-mask**: `libs/monolib/src/scn/CScnColiHandle.cpp` 7, `src/kyoshin/cf/CfCamEvent_1.cpp` 5, `src/kyoshin/cf/CArtsParam.cpp` 4, `src/kyoshin/cf/object/CActorParam.cpp` 4, `src/kyoshin/cf/CActParamAnimGame.cpp` 3, `src/kyoshin/cf/CBattleManager.cpp` 3, `src/kyoshin/cf/IResInfo.cpp` 3, `libs/monolib/include/monolib/math/MTRand.hpp` 2, `libs/monolib/src/util/MemManager.cpp` 2, `libs/monolib/src/vm/yvm2.c` 2
+- **temp-name**: `src/kyoshin/code_800A3B24.cpp` 10, `libs/monolib/src/vm/yvm2.c` 8, `src/kyoshin/cf/CTaskREvent.cpp` 6, `libs/monolib/include/monolib/core/CSchedAnimColor_ps.inl` 4, `libs/monolib/include/monolib/math/CPlane.hpp` 4, `src/kyoshin/code_800A3B24.hpp` 4, `libs/monolib/src/coli/CColiMoverState.cpp` 3, `libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp` 3, `libs/monolib/src/scn/CScnItemModelNw4r.cpp` 3, `libs/monolib/src/scn/CScnItemModelNw4r.hpp` 3
+- **offset-name**: `src/kyoshin/cf/object/CActorParam.hpp` 11, `src/kyoshin/CKizunagram.hpp` 6, `src/kyoshin/cf/CtrlObjectParam.hpp` 6, `libs/monolib/include/monolib/core/CView.hpp` 4, `src/kyoshin/COccCulling.hpp` 4, `libs/monolib/include/monolib/coli/CColiMoverState.hpp` 3, `libs/monolib/include/monolib/core/CResEntry.hpp` 3, `libs/monolib/include/monolib/device/CFileHandle.hpp` 3, `libs/monolib/include/monolib/util/MemManager.hpp` 3, `src/kyoshin/CEquipItemBox.hpp` 3
 - **bool-as-int**: `src/kyoshin/cf/object/CfObject.hpp` 24, `src/kyoshin/cf/ICamControl.cpp` 22, `src/kyoshin/code_80135FDC.cpp` 16, `src/kyoshin/code_80135FDC_State.hpp` 16, `include/kyoshin/cf/CfGameManager.hpp` 14, `libs/monolib/src/scn/CScnItemModel.hpp` 14, `src/kyoshin/CArtsList.hpp` 14, `src/kyoshin/CArtsList.cpp` 13, `src/kyoshin/cf/CtrlPc.hpp` 13, `src/kyoshin/cf/CfObjectManager.cpp` 11
 
 ### Largest repeated blocks
@@ -560,7 +560,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | 20 | 4 | `src/kyoshin/CItemBoxInfo.cpp` 1710-1729, `src/kyoshin/CItemBoxInfo.cpp` 2304-2323, `src/kyoshin/CItemBoxInfo.cpp` 4419-4438, `src/kyoshin/CItemBoxInfo.cpp` 4886-4905 |
 | 58 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 2667-2739, `src/kyoshin/CItemBoxInfo.cpp` 5140-5211 |
 | 54 | 2 | `src/kyoshin/cf/CfCam.cpp` 1001-1056, `src/kyoshin/cf/CfCam.cpp` 1074-1129 |
-| 53 | 2 | `src/kyoshin/CEquipItemBox.cpp` 1776-1833, `src/kyoshin/CEquipItemBox.cpp` 1837-1894 |
+| 53 | 2 | `src/kyoshin/CEquipItemBox.cpp` 1810-1867, `src/kyoshin/CEquipItemBox.cpp` 1871-1928 |
 | 50 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 3102-3152, `src/kyoshin/CItemBoxInfo.cpp` 5470-5520 |
 | 16 | 4 | `src/kyoshin/CArtsInfo.cpp` 1026-1041, `src/kyoshin/CArtsInfo.cpp` 1164-1179, `src/kyoshin/CArtsInfo.cpp` 1186-1201, `src/kyoshin/CArtsInfo.cpp` 1538-1553 |
 | 47 | 2 | `src/kyoshin/CItemBoxInfo.cpp` 476-529, `src/kyoshin/CItemBoxInfo.cpp` 3572-3625 |
@@ -596,107 +596,71 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 
 | file | dup-block | bare-case | raw-mask | temp-name | offset-name | bool-as-int |
 |---|---|---|---|---|---|---|
-| include/kyoshin/cf/CItem.hpp | 0 | 0 | 0 | 0 | 11 | 0 |
 | include/kyoshin/cf/CItemImpl.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| include/kyoshin/cf/CfGameManager.hpp | 0 | 0 | 0 | 0 | 1 | 14 |
+| include/kyoshin/cf/CfGameManager.hpp | 0 | 0 | 0 | 0 | 0 | 14 |
 | include/kyoshin/cf/CfObjectManager.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | include/kyoshin/cf/object/CfObjectPoint.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| include/kyoshin/makecrystal/CMCCrystalSupport.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/coli/CColiMoverState.hpp | 0 | 0 | 0 | 0 | 5 | 4 |
+| libs/monolib/include/monolib/coli/CColiMoverState.hpp | 0 | 0 | 0 | 0 | 3 | 4 |
 | libs/monolib/include/monolib/coli/CColiNode.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/include/monolib/coli/CColiObject.hpp | 0 | 0 | 0 | 0 | 0 | 5 |
-| libs/monolib/include/monolib/coli/CColiProc.hpp | 0 | 0 | 0 | 0 | 4 | 0 |
+| libs/monolib/include/monolib/coli/CColiProc.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/coli/CTaskColiManager.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| libs/monolib/include/monolib/coli/ColiQueryState.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/coli/ColiShape.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/core/CDesktop.hpp | 0 | 0 | 0 | 0 | 4 | 0 |
-| libs/monolib/include/monolib/core/CPackItem.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/core/CPadManager.hpp | 0 | 0 | 0 | 0 | 6 | 0 |
-| libs/monolib/include/monolib/core/CProcRoot.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/core/CResEntry.hpp | 0 | 0 | 0 | 0 | 5 | 0 |
+| libs/monolib/include/monolib/core/CPadManager.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
+| libs/monolib/include/monolib/core/CResEntry.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/include/monolib/core/CRsrcData.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/include/monolib/core/CSchedAnimColor_ps.inl | 0 | 0 | 0 | 4 | 0 | 0 |
-| libs/monolib/include/monolib/core/CSchedAnimItem.hpp | 0 | 0 | 0 | 0 | 7 | 5 |
-| libs/monolib/include/monolib/core/CScheduleItem.hpp | 0 | 0 | 0 | 0 | 6 | 0 |
-| libs/monolib/include/monolib/core/CScriptCode.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/include/monolib/core/CView.hpp | 0 | 0 | 0 | 0 | 5 | 1 |
-| libs/monolib/include/monolib/core/CViewFrame.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/device/CDevice.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/device/CDeviceClock.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/include/monolib/device/CDeviceFile.hpp | 0 | 0 | 0 | 0 | 1 | 2 |
-| libs/monolib/include/monolib/device/CDeviceFileCri.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
+| libs/monolib/include/monolib/core/CSchedAnimItem.hpp | 0 | 0 | 0 | 0 | 0 | 5 |
+| libs/monolib/include/monolib/core/CView.hpp | 0 | 0 | 0 | 0 | 4 | 1 |
+| libs/monolib/include/monolib/device/CDeviceClock.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
+| libs/monolib/include/monolib/device/CDeviceFile.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
+| libs/monolib/include/monolib/device/CDeviceFileCri.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/device/CDeviceFileJob.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/device/CDeviceFont.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
-| libs/monolib/include/monolib/device/CDeviceFontInfoExt.hpp | 0 | 0 | 0 | 0 | 2 | 2 |
+| libs/monolib/include/monolib/device/CDeviceFontInfoExt.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | libs/monolib/include/monolib/device/CDeviceFontInfoRom.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
-| libs/monolib/include/monolib/device/CDeviceFontLayer.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/device/CDeviceGX.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
-| libs/monolib/include/monolib/device/CDeviceRemotePad.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/device/CDeviceSC.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/include/monolib/device/CDeviceVI.hpp | 0 | 0 | 0 | 0 | 4 | 0 |
+| libs/monolib/include/monolib/device/CDeviceGX.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
+| libs/monolib/include/monolib/device/CDeviceVI.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/device/CFileHandle.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
-| libs/monolib/include/monolib/device/CGXCache.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
+| libs/monolib/include/monolib/device/CGXCache.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/include/monolib/effect/Unknown1.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/lib/CLib.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/lib/CLibCri.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/lib/CLibCriMoviePlay.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/lib/CLibCriStreamingPlay.hpp | 0 | 0 | 0 | 0 | 4 | 0 |
-| libs/monolib/include/monolib/lib/CLibG3d.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/lib/CLibStaticData.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/lib/CLibVM.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
+| libs/monolib/include/monolib/lib/CLibCriStreamingPlay.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/include/monolib/lod/CLODCacheManagerS.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/include/monolib/lod/LODManager.hpp | 0 | 0 | 0 | 1 | 1 | 0 |
-| libs/monolib/include/monolib/lod/LODMemMan.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
+| libs/monolib/include/monolib/lod/LODMemMan.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/math/CPlane.hpp | 0 | 0 | 0 | 4 | 0 | 0 |
-| libs/monolib/include/monolib/math/MTRand.hpp | 0 | 0 | 2 | 2 | 1 | 0 |
-| libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp | 0 | 0 | 0 | 0 | 8 | 0 |
-| libs/monolib/include/monolib/mpfsys/MpfCullQuery.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/mpfsys/MpfDrawState.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/include/monolib/mpfsys/MpfLayerDrawer.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/include/monolib/scn/CScn.hpp | 0 | 0 | 0 | 0 | 3 | 2 |
+| libs/monolib/include/monolib/math/MTRand.hpp | 0 | 0 | 2 | 2 | 0 | 0 |
+| libs/monolib/include/monolib/scn/CScn.hpp | 0 | 0 | 0 | 0 | 1 | 2 |
 | libs/monolib/include/monolib/scn/CScnBloomView.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/scn/CScnColiHandle.hpp | 0 | 0 | 0 | 0 | 2 | 1 |
+| libs/monolib/include/monolib/scn/CScnColiHandle.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/include/monolib/scn/CScnFadeMan.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | libs/monolib/include/monolib/scn/CScnFilter.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | libs/monolib/include/monolib/scn/CScnItemPool.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/include/monolib/scn/CScnRootNw4r.hpp | 0 | 0 | 0 | 1 | 0 | 0 |
 | libs/monolib/include/monolib/scn/CVirtualLightObj.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
-| libs/monolib/include/monolib/scn/CWalkGraph.hpp | 0 | 0 | 0 | 0 | 5 | 2 |
+| libs/monolib/include/monolib/scn/CWalkGraph.hpp | 0 | 0 | 0 | 0 | 1 | 2 |
 | libs/monolib/include/monolib/scn/ScnColi.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| libs/monolib/include/monolib/scn/ScnColiHits.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/scn/ScnIdFile.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/util/CChildListNode.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/include/monolib/util/CDoubleListNode.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/include/monolib/util/CErrorWii.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/util/CStopwatchUtil.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/util/MemManager.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
-| libs/monolib/include/monolib/vm/sb_types.h | 0 | 0 | 0 | 0 | 3 | 0 |
-| libs/monolib/include/monolib/vm/yvm_opcode_data.h | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/vm/yvm_types.h | 0 | 0 | 0 | 0 | 5 | 0 |
+| libs/monolib/include/monolib/vm/yvm_types.h | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/work/CEventFile.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/work/CWorkControl.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/include/monolib/work/CWorkFlowSetup.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/work/CWorkSystem.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/work/CWorkSystemCache.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/include/monolib/work/CWorkSystemPack.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
+| libs/monolib/include/monolib/work/CWorkSystemPack.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/include/monolib/work/CWorkThread.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/src/coli/CColiMoverState.cpp | 222 | 0 | 0 | 3 | 0 | 3 |
 | libs/monolib/src/coli/CColiNode.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| libs/monolib/src/coli/CColiObject.cpp | 99 | 0 | 0 | 0 | 3 | 5 |
-| libs/monolib/src/coli/CColiProc.cpp | 26 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/src/coli/CColiTriTree.cpp | 0 | 0 | 0 | 0 | 1 | 1 |
+| libs/monolib/src/coli/CColiObject.cpp | 99 | 0 | 0 | 0 | 0 | 5 |
+| libs/monolib/src/coli/CColiProc.cpp | 26 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/coli/CColiTriTree.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/src/coli/CTaskColiManager.cpp | 24 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/src/core/CLytBind.cpp | 0 | 0 | 0 | 1 | 0 | 0 |
 | libs/monolib/src/core/CRsrcData.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/src/core/CSchedAnimItem.cpp | 0 | 6 | 1 | 0 | 0 | 0 |
 | libs/monolib/src/core/CView.cpp | 73 | 0 | 0 | 0 | 0 | 1 |
-| libs/monolib/src/device/CDevice.cpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/device/CDeviceFile.cpp | 62 | 0 | 0 | 0 | 0 | 2 |
 | libs/monolib/src/device/CDeviceFontInfoExt.cpp | 0 | 47 | 0 | 0 | 0 | 2 |
 | libs/monolib/src/device/CDeviceFontInfoRom.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | libs/monolib/src/effect/CERot.cpp | 0 | 6 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/effect/CEffectObj.cpp | 32 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/src/effect/EffCtl.cpp | 0 | 0 | 0 | 0 | 1 | 0 |
+| libs/monolib/src/effect/CEffectObj.cpp | 32 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/EffectNode.cpp | 0 | 6 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/EffectScene.cpp | 0 | 20 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/Unknown1.cpp | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -708,13 +672,12 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | libs/monolib/src/lod/LODManager.cpp | 38 | 0 | 1 | 0 | 0 | 0 |
 | libs/monolib/src/lod/LODMemMan.cpp | 0 | 0 | 1 | 0 | 0 | 0 |
 | libs/monolib/src/lod/LODObjectDraw.cpp | 208 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lod/LODObjectDraw.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
+| libs/monolib/src/lod/LODObjectDraw.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/src/lod/LODSwing.cpp | 119 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/math/CPlane.cpp | 0 | 0 | 0 | 2 | 0 | 0 |
 | libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp | 72 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp | 86 | 0 | 0 | 3 | 0 | 0 |
 | libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp | 24 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/mpfsys/MpfDrawStateGX.cpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/scn/CScn.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | libs/monolib/src/scn/CScnChrAnm.cpp | 0 | 0 | 0 | 0 | 0 | 4 |
 | libs/monolib/src/scn/CScnChrAnm.hpp | 0 | 0 | 0 | 0 | 0 | 6 |
@@ -722,7 +685,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | libs/monolib/src/scn/CScnEffectActNw4r.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | libs/monolib/src/scn/CScnEffectActNw4r.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 0 | 0 | 0 | 0 | 0 | 3 |
-| libs/monolib/src/scn/CScnEnvLgtCtrl.hpp | 0 | 0 | 0 | 0 | 27 | 3 |
+| libs/monolib/src/scn/CScnEnvLgtCtrl.hpp | 0 | 0 | 0 | 0 | 2 | 3 |
 | libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/src/scn/CScnFadeMan.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | libs/monolib/src/scn/CScnFilter.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
@@ -741,12 +704,11 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | libs/monolib/src/scn/IScnPolyShadow.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | libs/monolib/src/util/MemManager.cpp | 0 | 0 | 2 | 0 | 0 | 0 |
 | libs/monolib/src/vm/yvm2.c | 134 | 0 | 2 | 8 | 0 | 0 |
-| libs/monolib/src/work/CWorkRoot.cpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/work/CWorkSystemPack.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/AwardBattle.cpp | 0 | 8 | 6 | 0 | 0 | 0 |
+| src/kyoshin/AwardBattle.cpp | 0 | 8 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CArtsInfo.cpp | 90 | 50 | 0 | 0 | 0 | 4 |
 | src/kyoshin/CArtsInfo.hpp | 0 | 0 | 0 | 0 | 0 | 4 |
-| src/kyoshin/CArtsList.cpp | 56 | 18 | 2 | 0 | 0 | 13 |
+| src/kyoshin/CArtsList.cpp | 56 | 18 | 0 | 0 | 0 | 13 |
 | src/kyoshin/CArtsList.hpp | 0 | 0 | 0 | 0 | 2 | 14 |
 | src/kyoshin/CBattery.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CBgTex.cpp | 0 | 12 | 0 | 0 | 0 | 1 |
@@ -755,41 +717,40 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/CCol6System.cpp | 52 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/CCol6System.hpp | 0 | 0 | 0 | 0 | 1 | 2 |
 | src/kyoshin/CCollepedia.cpp | 0 | 8 | 0 | 0 | 0 | 3 |
-| src/kyoshin/CCollepedia.hpp | 0 | 0 | 0 | 0 | 5 | 3 |
+| src/kyoshin/CCollepedia.hpp | 0 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/CEquipChange.cpp | 76 | 0 | 0 | 0 | 0 | 7 |
 | src/kyoshin/CEquipChange.hpp | 0 | 0 | 0 | 0 | 0 | 7 |
-| src/kyoshin/CEquipItemBox.cpp | 184 | 58 | 0 | 0 | 0 | 5 |
-| src/kyoshin/CEquipItemBox.hpp | 0 | 0 | 0 | 0 | 4 | 5 |
+| src/kyoshin/CEquipItemBox.cpp | 184 | 30 | 0 | 0 | 0 | 5 |
+| src/kyoshin/CEquipItemBox.hpp | 0 | 0 | 0 | 0 | 3 | 5 |
 | src/kyoshin/CExchangeWin.cpp | 0 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/CExchangeWin.hpp | 0 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/CFade.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/CFade.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
-| src/kyoshin/CFlagBuffer.cpp | 0 | 13 | 0 | 0 | 0 | 1 |
-| src/kyoshin/CFlagBuffer.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
+| src/kyoshin/CFlagBuffer.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
+| src/kyoshin/CFlagBuffer.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/CFloorMap.cpp | 156 | 40 | 0 | 0 | 0 | 8 |
 | src/kyoshin/CFloorMap.hpp | 0 | 0 | 0 | 0 | 3 | 8 |
 | src/kyoshin/CGame.cpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/CGame.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/CGameOption.hpp | 0 | 0 | 0 | 0 | 9 | 0 |
-| src/kyoshin/CGimmickGlobal.cpp | 26 | 0 | 3 | 0 | 0 | 0 |
+| src/kyoshin/CGameOption.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
+| src/kyoshin/CGimmickGlobal.cpp | 26 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CGimmickGlobal.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/CItemBoxGrid.cpp | 28 | 63 | 2 | 0 | 0 | 10 |
+| src/kyoshin/CItemBoxGrid.cpp | 28 | 21 | 0 | 0 | 0 | 10 |
 | src/kyoshin/CItemBoxGrid.hpp | 0 | 0 | 0 | 0 | 2 | 10 |
 | src/kyoshin/CItemBoxGridSubMenu.cpp | 0 | 12 | 0 | 0 | 0 | 2 |
 | src/kyoshin/CItemBoxGridSubMenu.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/CItemBoxInfo.cpp | 2060 | 19 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CItemBoxInfo.hpp | 84 | 0 | 0 | 0 | 5 | 1 |
+| src/kyoshin/CItemBoxInfo.hpp | 84 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/CItemBoxLine.cpp | 44 | 19 | 0 | 0 | 0 | 4 |
 | src/kyoshin/CItemBoxLine.hpp | 0 | 0 | 0 | 0 | 0 | 4 |
 | src/kyoshin/CKizunaTalkList.cpp | 30 | 4 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CKizunagram.cpp | 0 | 38 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CKizunagram.hpp | 0 | 0 | 0 | 0 | 7 | 0 |
+| src/kyoshin/CKizunagram.hpp | 0 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/CLoad.cpp | 0 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/CLoad.hpp | 0 | 0 | 0 | 0 | 0 | 3 |
-| src/kyoshin/CMainMenu.cpp | 28 | 10 | 4 | 0 | 0 | 4 |
+| src/kyoshin/CMainMenu.cpp | 28 | 0 | 0 | 0 | 0 | 4 |
 | src/kyoshin/CMainMenu.hpp | 0 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/CMiniMap.cpp | 34 | 6 | 0 | 0 | 0 | 1 |
-| src/kyoshin/CMiniMap.hpp | 0 | 0 | 0 | 0 | 3 | 1 |
+| src/kyoshin/CMiniMap.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/CModelDisp.cpp | 0 | 6 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CNandData.cpp | 0 | 0 | 1 | 0 | 0 | 0 |
 | src/kyoshin/CNumSelect.cpp | 0 | 0 | 0 | 0 | 0 | 3 |
@@ -801,7 +762,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/CPartyState.hpp | 0 | 0 | 0 | 0 | 0 | 5 |
 | src/kyoshin/CPartyStateWin.cpp | 112 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/CPartyStateWin.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/CPassiveSkill.cpp | 182 | 101 | 0 | 0 | 0 | 9 |
+| src/kyoshin/CPassiveSkill.cpp | 182 | 97 | 0 | 0 | 0 | 9 |
 | src/kyoshin/CPassiveSkill.hpp | 0 | 0 | 0 | 0 | 1 | 8 |
 | src/kyoshin/CPcKizunagram.cpp | 28 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/CPcKizunagram.hpp | 0 | 0 | 0 | 0 | 1 | 2 |
@@ -811,7 +772,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/CPresentWinClass.hpp | 0 | 0 | 0 | 0 | 0 | 4 |
 | src/kyoshin/CQstLogInfo.cpp | 94 | 3 | 0 | 0 | 0 | 2 |
 | src/kyoshin/CQstLogInfo.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
-| src/kyoshin/CQstLogList.cpp | 0 | 9 | 0 | 0 | 0 | 3 |
+| src/kyoshin/CQstLogList.cpp | 0 | 3 | 0 | 0 | 0 | 3 |
 | src/kyoshin/CQstLogList.hpp | 0 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/CQuestWindow.cpp | 110 | 3 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CSaveLoad.cpp | 0 | 4 | 0 | 0 | 0 | 3 |
@@ -821,7 +782,6 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/CSelShopWin.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/CSelShopWin.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/CSimpleEveTalkWin.cpp | 30 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CSimpleEveTalkWin.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CSkipTimer.cpp | 26 | 7 | 0 | 0 | 0 | 4 |
 | src/kyoshin/CSkipTimer.hpp | 0 | 0 | 0 | 0 | 0 | 4 |
 | src/kyoshin/CSortMenu.cpp | 0 | 0 | 0 | 0 | 0 | 3 |
@@ -830,15 +790,12 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/CSysWin.hpp | 0 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/CSysWinSave.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/CSysWinSave.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/CSysWinScenarioLog.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CSysWinSelect.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CTagProcessor.cpp | 88 | 6 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CTagProcessorBase.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CTalkWindow.cpp | 0 | 6 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CTalkWindow.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
-| src/kyoshin/CTaskGame.cpp | 0 | 0 | 2 | 0 | 0 | 6 |
-| src/kyoshin/CTaskGame.hpp | 0 | 0 | 0 | 0 | 5 | 6 |
-| src/kyoshin/CTaskGamePic.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/CTaskGame.cpp | 0 | 0 | 0 | 0 | 0 | 6 |
+| src/kyoshin/CTaskGame.hpp | 0 | 0 | 0 | 0 | 2 | 6 |
 | src/kyoshin/CTitle.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/CTitle.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/CTitleAHelp.cpp | 0 | 0 | 0 | 0 | 0 | 3 |
@@ -849,48 +806,44 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/CUIBattleManager.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/CUICfManager.cpp | 0 | 0 | 0 | 0 | 0 | 4 |
 | src/kyoshin/CUICfManager.hpp | 0 | 0 | 0 | 0 | 0 | 3 |
-| src/kyoshin/CUIErrMesWin.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/CUIWindowManager.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/CUIWindowManager.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/CamShake.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/CtrlWork.cpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/IUIWindow.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/KyoshinHeap.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/KyoshinHeap.hpp | 0 | 0 | 0 | 0 | 3 | 1 |
-| src/kyoshin/action/CActInput.hpp | 0 | 0 | 0 | 0 | 1 | 10 |
+| src/kyoshin/KyoshinHeap.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
+| src/kyoshin/action/CActInput.hpp | 0 | 0 | 0 | 0 | 0 | 10 |
 | src/kyoshin/action/CActParamAnim.cpp | 24 | 0 | 0 | 0 | 0 | 7 |
-| src/kyoshin/action/CActParamAnim.hpp | 0 | 0 | 0 | 0 | 3 | 7 |
+| src/kyoshin/action/CActParamAnim.hpp | 0 | 0 | 0 | 0 | 2 | 7 |
 | src/kyoshin/action/CActParamData.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
-| src/kyoshin/action/CActParamData.hpp | 0 | 0 | 0 | 0 | 1 | 2 |
-| src/kyoshin/cf/CActParamAnimGame.cpp | 36 | 0 | 3 | 0 | 1 | 0 |
+| src/kyoshin/action/CActParamData.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
+| src/kyoshin/cf/CActParamAnimGame.cpp | 36 | 0 | 3 | 0 | 0 | 0 |
 | src/kyoshin/cf/CActParamAnimGame.hpp | 0 | 0 | 0 | 0 | 0 | 10 |
 | src/kyoshin/cf/CArtsParam.cpp | 0 | 10 | 4 | 0 | 0 | 3 |
 | src/kyoshin/cf/CArtsSet.hpp | 0 | 0 | 0 | 0 | 1 | 3 |
-| src/kyoshin/cf/CBattleManager.cpp | 198 | 83 | 3 | 15 | 0 | 1 |
+| src/kyoshin/cf/CBattleManager.cpp | 198 | 83 | 3 | 2 | 0 | 1 |
 | src/kyoshin/cf/CBattleManager.hpp | 0 | 0 | 0 | 2 | 0 | 0 |
 | src/kyoshin/cf/CCharEffect.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CHelpManager.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/CHelpManager.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/cf/CItem.cpp | 38 | 3 | 0 | 2 | 0 | 2 |
+| src/kyoshin/cf/CItem.cpp | 38 | 3 | 0 | 0 | 0 | 2 |
 | src/kyoshin/cf/CPcEffect07.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
-| src/kyoshin/cf/CPcEffect07.hpp | 0 | 0 | 0 | 0 | 3 | 2 |
+| src/kyoshin/cf/CPcEffect07.hpp | 0 | 0 | 0 | 0 | 1 | 2 |
 | src/kyoshin/cf/CSuddenCommu.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/cf/CSuddenCommu.hpp | 0 | 0 | 0 | 0 | 2 | 2 |
-| src/kyoshin/cf/CTaskCulling.cpp | 0 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/cf/CTaskEnvironment.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CTaskREvent.cpp | 0 | 0 | 0 | 6 | 0 | 5 |
 | src/kyoshin/cf/CTaskREvent.hpp | 0 | 0 | 0 | 0 | 2 | 5 |
-| src/kyoshin/cf/CTaskREvtSequence.cpp | 0 | 4 | 4 | 0 | 0 | 7 |
-| src/kyoshin/cf/CTaskREvtSequence.hpp | 0 | 0 | 0 | 0 | 3 | 4 |
+| src/kyoshin/cf/CTaskREvtSequence.cpp | 0 | 4 | 1 | 0 | 0 | 7 |
+| src/kyoshin/cf/CTaskREvtSequence.hpp | 0 | 0 | 0 | 0 | 2 | 4 |
 | src/kyoshin/cf/CVision.cpp | 42 | 5 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CVision.hpp | 0 | 0 | 0 | 0 | 4 | 1 |
+| src/kyoshin/cf/CVision.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/cf/CVisionSub.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/CfAward.cpp | 0 | 16 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/CfAward.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/CfCam.cpp | 108 | 0 | 1 | 0 | 0 | 3 |
-| src/kyoshin/cf/CfCamBase.hpp | 56 | 0 | 0 | 0 | 4 | 4 |
-| src/kyoshin/cf/CfCamEvent.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
-| src/kyoshin/cf/CfCamEventManager.hpp | 0 | 0 | 0 | 0 | 4 | 2 |
+| src/kyoshin/cf/CfCamBase.hpp | 56 | 0 | 0 | 0 | 2 | 4 |
+| src/kyoshin/cf/CfCamEvent.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/cf/CfCamEventManager.hpp | 0 | 0 | 0 | 0 | 1 | 2 |
 | src/kyoshin/cf/CfCamEvent_1.cpp | 26 | 34 | 5 | 0 | 0 | 2 |
 | src/kyoshin/cf/CfCamUtil.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/CfChainPick.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -906,8 +859,8 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/cf/CfMapItemManager.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/CfMapMineManager.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/CfMapMineManager.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/cf/CfNandManager.cpp | 34 | 11 | 0 | 0 | 1 | 2 |
-| src/kyoshin/cf/CfNandManager.hpp | 0 | 0 | 0 | 0 | 3 | 2 |
+| src/kyoshin/cf/CfNandManager.cpp | 34 | 11 | 0 | 0 | 0 | 2 |
+| src/kyoshin/cf/CfNandManager.hpp | 0 | 0 | 0 | 0 | 2 | 2 |
 | src/kyoshin/cf/CfObjectEnumList.cpp | 56 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfObjectManager.cpp | 0 | 0 | 1 | 0 | 0 | 11 |
 | src/kyoshin/cf/CfObjectManagerApi.hpp | 0 | 0 | 0 | 0 | 0 | 7 |
@@ -915,7 +868,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/cf/CfPopManager.cpp | 28 | 0 | 1 | 0 | 0 | 4 |
 | src/kyoshin/cf/CfPopManager.hpp | 0 | 0 | 0 | 0 | 2 | 4 |
 | src/kyoshin/cf/CfRes.cpp | 0 | 0 | 1 | 2 | 0 | 9 |
-| src/kyoshin/cf/CfRes.hpp | 0 | 0 | 0 | 2 | 3 | 5 |
+| src/kyoshin/cf/CfRes.hpp | 0 | 0 | 0 | 2 | 0 | 5 |
 | src/kyoshin/cf/CfResBuffer.cpp | 0 | 0 | 2 | 0 | 0 | 1 |
 | src/kyoshin/cf/CfResBuffer.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/CfResImpl.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
@@ -926,39 +879,37 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/cf/CfResReloadImpl.cpp | 0 | 0 | 2 | 0 | 0 | 2 |
 | src/kyoshin/cf/CfResReloadImpl.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/cf/CfSoundMan.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/cf/CfSoundMan.hpp | 0 | 0 | 0 | 0 | 7 | 1 |
-| src/kyoshin/cf/CfSpawnPose.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/cf/CfSoundMan.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/cf/CfTFile.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/CfTFile.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/CfWeather.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/cf/CfWeather.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/cf/CmTextProc.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
-| src/kyoshin/cf/CtrlAct.cpp | 38 | 0 | 0 | 2 | 0 | 4 |
+| src/kyoshin/cf/CtrlAct.cpp | 38 | 0 | 0 | 1 | 0 | 4 |
 | src/kyoshin/cf/CtrlAct.hpp | 0 | 0 | 0 | 1 | 0 | 4 |
 | src/kyoshin/cf/CtrlBase.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/cf/CtrlEnemy.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/cf/CtrlEnemy.hpp | 0 | 0 | 0 | 0 | 0 | 3 |
-| src/kyoshin/cf/CtrlMoveBase.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CtrlMoveEne.cpp | 24 | 0 | 2 | 0 | 0 | 3 |
-| src/kyoshin/cf/CtrlMoveEne.hpp | 0 | 0 | 0 | 0 | 2 | 2 |
+| src/kyoshin/cf/CtrlMoveEne.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/cf/CtrlMoveNpc.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/cf/CtrlMoveNpc.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 24 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlNpc.cpp | 0 | 0 | 0 | 0 | 0 | 4 |
 | src/kyoshin/cf/CtrlNpc.hpp | 0 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/cf/CtrlObjectParam.cpp | 28 | 0 | 2 | 0 | 0 | 1 |
-| src/kyoshin/cf/CtrlObjectParam.hpp | 0 | 0 | 0 | 0 | 8 | 1 |
+| src/kyoshin/cf/CtrlObjectParam.hpp | 0 | 0 | 0 | 0 | 6 | 1 |
 | src/kyoshin/cf/CtrlPc.cpp | 36 | 0 | 0 | 0 | 0 | 4 |
-| src/kyoshin/cf/CtrlPc.hpp | 0 | 0 | 0 | 0 | 2 | 13 |
+| src/kyoshin/cf/CtrlPc.hpp | 0 | 0 | 0 | 0 | 1 | 13 |
 | src/kyoshin/cf/CtrlRemote.cpp | 0 | 9 | 0 | 0 | 0 | 2 |
 | src/kyoshin/cf/CtrlRemoteApi.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/CtrlRemoteData.cpp | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/ICamControl.cpp | 0 | 0 | 0 | 1 | 0 | 22 |
+| src/kyoshin/cf/ICamControl.cpp | 0 | 0 | 0 | 0 | 0 | 22 |
 | src/kyoshin/cf/ICamControl.hpp | 0 | 0 | 0 | 0 | 0 | 9 |
 | src/kyoshin/cf/IResInfo.cpp | 0 | 0 | 3 | 0 | 0 | 5 |
-| src/kyoshin/cf/IResInfo.hpp | 0 | 0 | 0 | 0 | 2 | 5 |
+| src/kyoshin/cf/IResInfo.hpp | 0 | 0 | 0 | 0 | 1 | 5 |
 | src/kyoshin/cf/chain/CChain.cpp | 26 | 0 | 0 | 0 | 0 | 4 |
-| src/kyoshin/cf/chain/CChain.hpp | 0 | 0 | 0 | 0 | 2 | 4 |
+| src/kyoshin/cf/chain/CChain.hpp | 0 | 0 | 0 | 0 | 0 | 4 |
 | src/kyoshin/cf/chain/CChainActor.cpp | 0 | 0 | 0 | 0 | 0 | 4 |
 | src/kyoshin/cf/chain/CChainActor.hpp | 0 | 0 | 0 | 0 | 0 | 10 |
 | src/kyoshin/cf/chain/CChainActorEne.cpp | 0 | 0 | 0 | 0 | 0 | 3 |
@@ -971,15 +922,13 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/cf/chain/CChainList.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/chain/CChainMember.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/chain/CChainTimer.cpp | 0 | 0 | 0 | 0 | 0 | 6 |
-| src/kyoshin/cf/chain/CChainTimer.hpp | 0 | 0 | 0 | 0 | 2 | 4 |
+| src/kyoshin/cf/chain/CChainTimer.hpp | 0 | 0 | 0 | 0 | 0 | 4 |
 | src/kyoshin/cf/chain/CChainVoice.cpp | 0 | 6 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/object/CAIAction.cpp | 70 | 5 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/object/CAIAction.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
-| src/kyoshin/cf/object/CActorParam.cpp | 0 | 9 | 4 | 0 | 0 | 0 |
+| src/kyoshin/cf/object/CAIAction.cpp | 70 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/object/CActorParam.cpp | 0 | 0 | 4 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CActorParam.hpp | 0 | 6 | 0 | 0 | 11 | 0 |
-| src/kyoshin/cf/object/CActorParamStatusTable.hpp | 0 | 0 | 0 | 0 | 3 | 0 |
-| src/kyoshin/cf/object/CBattleState.cpp | 0 | 29 | 0 | 3 | 0 | 5 |
-| src/kyoshin/cf/object/CBattleState.hpp | 0 | 0 | 0 | 1 | 1 | 5 |
+| src/kyoshin/cf/object/CBattleState.cpp | 0 | 29 | 0 | 0 | 0 | 5 |
+| src/kyoshin/cf/object/CBattleState.hpp | 0 | 0 | 0 | 0 | 0 | 5 |
 | src/kyoshin/cf/object/CObjectParam.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/object/CObjectState.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/object/CfObject.hpp | 0 | 0 | 0 | 0 | 0 | 24 |
@@ -989,17 +938,17 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/cf/object/CfObjectEff.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/cf/object/CfObjectEff.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/cf/object/CfObjectEne.cpp | 0 | 0 | 1 | 0 | 0 | 0 |
-| src/kyoshin/cf/object/CfObjectMap.hpp | 0 | 0 | 0 | 0 | 3 | 1 |
+| src/kyoshin/cf/object/CfObjectMap.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/object/CfObjectModel.cpp | 0 | 0 | 0 | 0 | 0 | 8 |
 | src/kyoshin/cf/object/CfObjectModel.hpp | 0 | 0 | 0 | 0 | 0 | 6 |
 | src/kyoshin/cf/object/CfObjectMove.cpp | 0 | 0 | 2 | 0 | 0 | 8 |
-| src/kyoshin/cf/object/CfObjectMove.hpp | 0 | 0 | 0 | 0 | 3 | 10 |
-| src/kyoshin/cf/object/CfObjectSelectorObj.hpp | 0 | 0 | 0 | 0 | 3 | 1 |
+| src/kyoshin/cf/object/CfObjectMove.hpp | 0 | 0 | 0 | 0 | 0 | 10 |
+| src/kyoshin/cf/object/CfObjectSelectorObj.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/voice/CCharVoice.cpp | 41 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/voice/CCharVoiceMan.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/cf/voice/CCharVoiceMan.hpp | 0 | 0 | 0 | 0 | 2 | 1 |
+| src/kyoshin/cf/voice/CCharVoiceMan.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/voice/cvsys/BattleVoiceSelect.cpp | 0 | 9 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/voice/cvsys/BmVoiceTable.cpp | 0 | 0 | 0 | 0 | 1 | 1 |
+| src/kyoshin/cf/voice/cvsys/BmVoiceTable.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
@@ -1008,7 +957,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.cpp | 0 | 3 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/voice/cvsys/HpVoice.cpp | 0 | 0 | 0 | 0 | 0 | 4 |
 | src/kyoshin/cf/voice/cvsys/HpVoiceApi.hpp | 0 | 0 | 0 | 0 | 0 | 5 |
-| src/kyoshin/cfsys/CfObjectImpl.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
+| src/kyoshin/cfsys/CfObjectImpl.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cfsys/CfObjectImplMove.cpp | 64 | 7 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cfsys/CfObjectImplPc.cpp | 0 | 20 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_800A3B24.cpp | 26 | 0 | 0 | 10 | 0 | 1 |
@@ -1070,18 +1019,18 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/makecrystal/CMCCrystalBox.cpp | 224 | 20 | 0 | 0 | 0 | 2 |
 | src/kyoshin/makecrystal/CMCCrystalBox.hpp | 0 | 0 | 0 | 0 | 2 | 2 |
 | src/kyoshin/makecrystal/CMCCrystalInfo.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/makecrystal/CMCCrystalInfo.hpp | 0 | 0 | 0 | 0 | 3 | 1 |
+| src/kyoshin/makecrystal/CMCCrystalInfo.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/makecrystal/CMCCrystalList.cpp | 0 | 3 | 0 | 0 | 0 | 0 |
 | src/kyoshin/makecrystal/CMCEffStart.cpp | 0 | 7 | 0 | 0 | 0 | 4 |
 | src/kyoshin/makecrystal/CMCEffStart.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/makecrystal/CMCGetItemBox.cpp | 24 | 16 | 0 | 0 | 0 | 3 |
-| src/kyoshin/makecrystal/CMCGetItemBox.hpp | 0 | 0 | 0 | 0 | 1 | 3 |
+| src/kyoshin/makecrystal/CMCGetItemBox.hpp | 0 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/makecrystal/CMakeCrystalWin.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/makecrystal/CMakeCrystalWinClass.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 170 | 14 | 0 | 0 | 0 | 4 |
 | src/kyoshin/makecrystal/CModelDispMakeCrystal.hpp | 0 | 0 | 0 | 0 | 0 | 4 |
-| src/kyoshin/menu/CMenuArtsSelect.cpp | 26 | 9 | 13 | 0 | 0 | 5 |
-| src/kyoshin/menu/CMenuArtsSelect.hpp | 0 | 0 | 0 | 0 | 7 | 5 |
+| src/kyoshin/menu/CMenuArtsSelect.cpp | 26 | 9 | 0 | 0 | 0 | 5 |
+| src/kyoshin/menu/CMenuArtsSelect.hpp | 0 | 0 | 0 | 0 | 2 | 5 |
 | src/kyoshin/menu/CMenuArtsSet.cpp | 32 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuArtsSet.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuBattleDamage.cpp | 24 | 9 | 0 | 0 | 0 | 0 |
@@ -1089,14 +1038,14 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/menu/CMenuBattlePlayerState.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/menu/CMenuCollepedia.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuCollepedia.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/menu/CMenuEnemyState.cpp | 38 | 7 | 0 | 0 | 0 | 1 |
+| src/kyoshin/menu/CMenuEnemyState.cpp | 38 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuEnemyState.hpp | 0 | 0 | 0 | 0 | 3 | 1 |
 | src/kyoshin/menu/CMenuFade.cpp | 0 | 3 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuFade.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuGCItem.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuGCItem.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/menu/CMenuGameClear.cpp | 62 | 0 | 1 | 0 | 0 | 2 |
-| src/kyoshin/menu/CMenuGameClear.hpp | 0 | 0 | 0 | 0 | 1 | 1 |
+| src/kyoshin/menu/CMenuGameClear.cpp | 62 | 0 | 0 | 0 | 0 | 2 |
+| src/kyoshin/menu/CMenuGameClear.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuGetItem.cpp | 56 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/menu/CMenuGetItem.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/menu/CMenuGetItemMulti.cpp | 146 | 19 | 0 | 0 | 0 | 1 |
@@ -1104,7 +1053,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/menu/CMenuItem.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuItem.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuItemExchange.cpp | 32 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuKeyAssign.cpp | 62 | 6 | 6 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuKeyAssign.cpp | 62 | 6 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuKizunaTalk.cpp | 0 | 5 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuKizunaTalkList.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuKizunaTalkList.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
@@ -1112,7 +1061,6 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/menu/CMenuKizunagram.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuLandTelop.cpp | 0 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/menu/CMenuLandTelop.hpp | 0 | 0 | 0 | 0 | 0 | 3 |
-| src/kyoshin/menu/CMenuLvUp.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/menu/CMenuMapSelect.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuMapSelect.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuMapSelectSC.cpp | 86 | 0 | 0 | 0 | 0 | 0 |
@@ -1125,7 +1073,7 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/menu/CMenuPassiveSkill.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuPassiveSkill.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuPause.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
-| src/kyoshin/menu/CMenuPause.hpp | 0 | 0 | 0 | 0 | 2 | 2 |
+| src/kyoshin/menu/CMenuPause.hpp | 0 | 0 | 0 | 0 | 1 | 2 |
 | src/kyoshin/menu/CMenuPlayAward.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuPlayAward.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuQstCnt.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
@@ -1138,41 +1086,39 @@ Sorted by the lines a single copy would save. The size counts code lines (no bla
 | src/kyoshin/menu/CMenuSkipTimer.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuSymbolMark.cpp | 28 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/menu/CMenuSymbolMark.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/menu/CMenuTutorial.cpp | 24 | 8 | 0 | 0 | 0 | 1 |
+| src/kyoshin/menu/CMenuTutorial.cpp | 24 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuTutorial.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/menu/CMenuTutorialList.cpp | 32 | 8 | 0 | 0 | 0 | 1 |
+| src/kyoshin/menu/CMenuTutorialList.cpp | 32 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuTutorialList.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/CMenuUpdate.cpp | 0 | 5 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuUpdate.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/menu/CMenuVision.cpp | 0 | 71 | 7 | 2 | 0 | 1 |
+| src/kyoshin/menu/CMenuVision.cpp | 0 | 59 | 0 | 2 | 0 | 1 |
 | src/kyoshin/menu/CMenuVision.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/menu/MenuSnd.cpp | 0 | 0 | 0 | 1 | 1 | 3 |
-| src/kyoshin/menu/MenuSnd.hpp | 0 | 0 | 0 | 0 | 3 | 3 |
+| src/kyoshin/menu/MenuSnd.hpp | 0 | 0 | 0 | 0 | 2 | 3 |
 | src/kyoshin/menu/parts/CModelDispEquip.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/menu/parts/CModelDispEquipClass.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
-| src/kyoshin/plugin/ocBdat.hpp | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/plugin/ocBuiltin.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/plugin/ocBuiltin.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/plugin/ocMsg.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/plugin/ocMsg.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/plugin/ocThread.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/plugin/ocUnit.cpp | 0 | 0 | 2 | 0 | 0 | 8 |
+| src/kyoshin/plugin/ocUnit.cpp | 0 | 0 | 0 | 0 | 0 | 8 |
 | src/kyoshin/plugin/pluginBtl.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/plugin/pluginCam.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/plugin/pluginCam.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
-| src/kyoshin/plugin/pluginCfs.cpp | 0 | 0 | 1 | 0 | 0 | 5 |
+| src/kyoshin/plugin/pluginCfs.cpp | 0 | 0 | 0 | 0 | 0 | 5 |
 | src/kyoshin/plugin/pluginEve.cpp | 0 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/plugin/pluginSnd.cpp | 88 | 0 | 2 | 0 | 0 | 0 |
 | src/kyoshin/plugin/pluginUi.cpp | 0 | 0 | 0 | 0 | 0 | 2 |
 | src/kyoshin/plugin/pluginUi.hpp | 0 | 0 | 0 | 0 | 0 | 2 |
-| src/kyoshin/plugin/pluginUnit.cpp | 0 | 0 | 1 | 0 | 0 | 0 |
 | src/kyoshin/realtimeevt/CREvtCamera.cpp | 0 | 0 | 0 | 0 | 0 | 3 |
 | src/kyoshin/realtimeevt/CREvtCamera.hpp | 0 | 0 | 0 | 0 | 1 | 2 |
 | src/kyoshin/realtimeevt/CREvtEffect.cpp | 0 | 3 | 0 | 0 | 0 | 0 |
 | src/kyoshin/realtimeevt/CREvtLight.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/realtimeevt/CREvtMem.hpp | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/realtimeevt/CREvtModel.cpp | 0 | 0 | 0 | 0 | 0 | 3 |
-| src/kyoshin/realtimeevt/CREvtModel.hpp | 0 | 0 | 0 | 0 | 3 | 4 |
+| src/kyoshin/realtimeevt/CREvtModel.hpp | 0 | 0 | 0 | 0 | 0 | 4 |
 | src/kyoshin/realtimeevt/CREvtModelMap.cpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/realtimeevt/CREvtModelMap.hpp | 0 | 0 | 0 | 0 | 0 | 1 |
 | src/kyoshin/realtimeevt/CREvtModelObj.cpp | 70 | 0 | 1 | 0 | 0 | 2 |
@@ -1442,7 +1388,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 11,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -1539,7 +1484,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -1684,7 +1628,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -1781,7 +1724,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 5,
+  "offset_name": 3,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -1855,7 +1798,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 4,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -1905,7 +1848,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -1930,7 +1872,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -2027,7 +1968,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 4,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -2172,7 +2112,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -2198,7 +2137,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 6,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -2248,7 +2187,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -2273,7 +2211,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 5,
+  "offset_name": 3,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -2352,7 +2290,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 7,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -2402,7 +2339,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 6,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -2427,7 +2363,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -2524,7 +2459,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 5,
+  "offset_name": 4,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -2549,7 +2484,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -2718,7 +2652,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -2767,7 +2700,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -2792,7 +2725,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -2818,7 +2750,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -2966,7 +2898,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -3017,7 +2948,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -3066,7 +2996,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -3092,7 +3022,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -3117,7 +3046,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -3142,7 +3070,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 4,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -3218,7 +3146,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
+  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -3583,7 +3511,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -3608,7 +3535,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -3633,7 +3559,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -3658,7 +3583,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 4,
+  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -3683,7 +3608,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -3782,7 +3706,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -3808,7 +3731,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -3958,7 +3880,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -4464,7 +4386,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -4711,7 +4632,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 8,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -4787,7 +4707,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -4812,7 +4731,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -4838,7 +4756,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -5257,7 +5174,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -5356,7 +5273,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -5819,7 +5736,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 5,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -6036,7 +5953,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -6061,7 +5977,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -6134,7 +6049,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -6184,7 +6098,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -6257,7 +6170,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -6573,7 +6485,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -6649,7 +6560,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -6675,7 +6585,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 5,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -6874,7 +6784,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -7044,7 +6953,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -7069,7 +6977,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -7118,7 +7025,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -7316,7 +7222,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -7342,7 +7247,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -7391,7 +7295,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -8222,7 +8125,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -8882,7 +8784,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -8907,7 +8808,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -9685,9 +9585,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_assign": 0
  },
- "libs/monolib/src/lod/LODObjectDraw.hpp": {
-  "offset_name": 1
- },
  "libs/monolib/src/lod/LODSwing.cpp": {
   "asm_insn_shim": 0,
   "c_style_prim_ptr_cast": 0,
@@ -10313,7 +10210,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -11091,7 +10987,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "void_ptr": 1
  },
  "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp": {
-  "offset_name": 27
+  "offset_name": 2
  },
  "libs/monolib/src/scn/CScnEnvLgtCtrlResList.cpp": {
   "asm_insn_shim": 0,
@@ -12359,7 +12255,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -16809,7 +16704,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 6,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -16934,7 +16828,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 2,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -17321,7 +17214,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 5,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -17407,7 +17299,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/CEquipItemBox.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 58,
+  "bare_case": 30,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -17446,7 +17338,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 4,
+  "offset_name": 3,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -17652,7 +17544,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/CFlagBuffer.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 13,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -17689,7 +17580,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 2,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -17790,7 +17680,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -17840,7 +17729,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 9,
+  "offset_name": 3,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -17872,7 +17761,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 3,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -17904,7 +17792,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/CItemBoxGrid.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 63,
+  "bare_case": 21,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -17923,7 +17811,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 2,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -18092,7 +17979,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 5,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -18243,7 +18129,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 7,
+  "offset_name": 6,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -18304,7 +18190,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/CMainMenu.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 10,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -18323,7 +18208,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 4,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -18441,7 +18325,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -18822,7 +18706,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/CPassiveSkill.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 101,
+  "bare_case": 97,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -19118,7 +19002,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/CQstLogList.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 9,
+  "bare_case": 3,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -19425,7 +19309,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -19716,7 +19599,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -19938,7 +19820,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -19968,7 +19849,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 2,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -19989,7 +19869,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 5,
+  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -20160,7 +20040,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -20548,7 +20427,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -20645,7 +20523,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -20694,7 +20571,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -20916,7 +20792,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -21110,7 +20986,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -21160,7 +21035,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
+  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -21211,7 +21086,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -21237,7 +21111,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -21399,7 +21272,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 15,
+  "temp_name": 2,
   "void_ptr": 1
  },
  "src/kyoshin/cf/CBattleManager.hpp": {
@@ -21791,7 +21664,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 2,
   "void_ptr": 2
  },
  "src/kyoshin/cf/CMcaFile.cpp": {
@@ -21977,7 +21849,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -22051,7 +21923,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -22301,7 +22172,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 4,
+  "raw_mask": 1,
   "reg_local": 0,
   "reinterpret_cast": 2,
   "schedule_pragma": 0,
@@ -22322,7 +22193,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
+  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -22374,7 +22245,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 4,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -22598,7 +22469,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 4,
+  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -22647,7 +22518,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -22672,7 +22543,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 4,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -23646,7 +23517,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_arith": 1,
@@ -23675,7 +23545,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
+  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -23999,7 +23869,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -24439,7 +24308,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 7,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -24514,7 +24383,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -24766,7 +24634,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
   "self_assign": 0,
-  "temp_name": 2
+  "temp_name": 1
  },
  "src/kyoshin/cf/CtrlAct.hpp": {
   "asm_insn_shim": 0,
@@ -24903,7 +24771,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -24954,7 +24821,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -25151,7 +25017,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 8,
+  "offset_name": 6,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -25249,7 +25115,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -25528,8 +25394,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 1
+  "self_assign": 0
  },
  "src/kyoshin/cf/ICamControl.hpp": {
   "asm_insn_shim": 0,
@@ -25643,7 +25508,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -25718,7 +25583,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -26391,7 +26255,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -26429,7 +26292,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/object/CAIAction.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 5,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -26467,7 +26329,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -26528,7 +26389,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/object/CActorParam.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 9,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -26617,7 +26477,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -26675,8 +26534,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 3
+  "self_assign": 0
  },
  "src/kyoshin/cf/object/CBattleState.hpp": {
   "asm_insn_shim": 0,
@@ -26692,7 +26550,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 1,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -26701,8 +26558,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
-  "self_assign": 0,
-  "temp_name": 1
+  "self_assign": 0
  },
  "src/kyoshin/cf/object/CDebugState.hpp": {
   "asm_insn_shim": 0,
@@ -27033,7 +26889,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -27156,7 +27011,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -27349,7 +27203,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -27569,7 +27422,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -27619,7 +27471,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -28606,7 +28457,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -30614,7 +30465,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -30862,7 +30712,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -31113,7 +30962,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 13,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -31133,7 +30981,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 7,
+  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -31583,7 +31431,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/menu/CMenuEnemyState.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 7,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -31749,7 +31596,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 1,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -31769,7 +31615,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -31999,7 +31844,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 6,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -32260,7 +32104,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -32646,7 +32489,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
+  "offset_name": 1,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -33143,7 +32986,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/menu/CMenuTutorial.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 8,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -33193,7 +33035,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/menu/CMenuTutorialList.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 8,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -33292,7 +33133,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/menu/CMenuVision.cpp": {
   "asm_insn_shim": 0,
-  "bare_case": 71,
+  "bare_case": 59,
   "c_style_prim_ptr_cast": 0,
   "c_style_ptr_cast": 0,
   "char_literal_cast": 0,
@@ -33310,7 +33151,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 7,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -33430,7 +33270,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
+  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -33603,7 +33443,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 2,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,
@@ -33826,7 +33665,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 2,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -33971,7 +33809,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 1,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -34454,7 +34291,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_pun_deref": 0,
   "ptr_to_int_cast": 0,
   "raw_hex_escape_str": 0,
-  "raw_mask": 1,
   "reg_local": 0,
   "reinterpret_cast": 0,
   "schedule_pragma": 0,
@@ -34819,7 +34655,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "manual_dtor_call": 0,
   "memset_this": 0,
-  "offset_name": 3,
   "pre_include_define": 0,
   "pseudo_member": 0,
   "ptr_pun_deref": 0,

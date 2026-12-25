@@ -18,18 +18,18 @@ CTaskGamePic::CTaskGamePic(CScn* scene)
       mColCur(0.0f, 0.0f, 0.0f, 0.0f),
       mColFrom(0.0f, 0.0f, 0.0f, 0.0f),
       mColTo(0.0f, 0.0f, 0.0f, 0.0f),
-      param_C0(0), param_C4(0) {}
+      mFadeLeft(0), mFadeTotal(0) {}
 
 CTaskGamePic::~CTaskGamePic() {}
 
 // Fades to a colour in `index` frames, or sets it at once.
-void CTaskGamePic::shiftTexParams(u32 index, const ml::CCol4& src) {
-    u32 sh = index << 8;
+void CTaskGamePic::shiftTexParams(u32 frames, const ml::CCol4& src) {
+    u32 sh = frames << 8;
     mColFrom = mColCur;
     mColTo = src;
-    param_C0 = sh;
-    param_C4 = sh;
-    if (index == 0) {
+    mFadeLeft = sh;
+    mFadeTotal = sh;
+    if (frames == 0) {
         mColCur = src;
     }
 }
@@ -57,14 +57,14 @@ void CTaskGamePic::Term() {
 }
 
 void CTaskGamePic::Move() {
-    if (param_C0 == 0) return;
-    param_C0 -= 0x100;
-    if ((s32)param_C0 <= 0) {
+    if (mFadeLeft == 0) return;
+    mFadeLeft -= 0x100;
+    if ((s32)mFadeLeft <= 0) {
         mColCur = mColTo;
-        param_C0 = 0;
+        mFadeLeft = 0;
         return;
     }
-    f32 t = ((s32)param_C0 % 256 / 256.0f + (s32)param_C0 / 256) / ((s32)param_C4 % 256 / 256.0f + (s32)param_C4 / 256);
+    f32 t = ((s32)mFadeLeft % 256 / 256.0f + (s32)mFadeLeft / 256) / ((s32)mFadeTotal % 256 / 256.0f + (s32)mFadeTotal / 256);
     f32 inv = 1.0f - t;
     mColCur.r = mColFrom.r * t + mColTo.r * inv;
     mColCur.g = mColFrom.g * t + mColTo.g * inv;

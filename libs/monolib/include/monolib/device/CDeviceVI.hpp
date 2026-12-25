@@ -97,13 +97,13 @@ public:
     u32 mVisPerFrame; //0x2A8
     u32 mFrameRetraces; //0x2AC retraces the last frame took
     u32 mNewVisPerFrame; //0x2B0
-    u8 unk2B4; //padding?
+    u8 pad_2B4; //padding?
     u8 unk2B5;
-    u8 unk2B6[2]; //padding?
+    u8 pad_2B6[2]; //padding?
     u32 mTargetFramerate; //0x2B8
     float mSecPerFrame; //0x2BC
     u32 mRenderModeId; //0x2C0
-    u32 unk2C4; //0x2C4 (retail allocates sizeof 0x2C8)
+    u32 pad_2C4; //0x2C4 (retail allocates sizeof 0x2C8)
 
     //General screen dimensions
     static const int SCREEN_WIDTH = 640;

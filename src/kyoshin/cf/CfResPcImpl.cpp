@@ -903,8 +903,8 @@ void cf::CfResPcImpl::open() {
 // and drop the models when a release is requested.
 void cf::CfResPcImpl::reloadStateMachine() {
     cf::CfObjectMove* parent = mObject;
-    u32 flags6C = parent->mLoadFlags;
-    if (flags6C & cf::CfObject::LOAD_REQUEST) {
+    u32 loadFlags = parent->mLoadFlags;
+    if (loadFlags & cf::CfObject::LOAD_REQUEST) {
         int ok = 1;
         if (parent->mKindFlags & cf::CfObject::KIND_PC) {
             if (static_cast<cf::CfObjectActor*>(parent)->isDead() != 0) {
@@ -914,7 +914,7 @@ void cf::CfResPcImpl::reloadStateMachine() {
         if (ok == 0) {
             mObject->mLoadFlags &= ~(cf::CfObject::LOAD_REQUEST | cf::CfObject::LOAD_UNLOAD);
         }
-    } else if (flags6C & cf::CfObject::LOAD_UNLOAD) {
+    } else if (loadFlags & cf::CfObject::LOAD_UNLOAD) {
         mMotionEntryIndex = -1;
         field_3A = -1;
         mWeaponMotionEntryIndex = -1;

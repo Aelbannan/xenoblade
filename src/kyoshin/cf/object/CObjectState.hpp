@@ -96,6 +96,19 @@ namespace cf {
         ACTION_BREAK_OFF = 0x31 // as IDLE, but the action before it was not finished
     };
 
+    // name-guess: the bits of CObjectState::mFlags. Most ask the controller of the object for something, which clears the
+    // bit when it starts it.
+    enum ActorRequest {
+        ACTOR_WANTS_TALK = 0x1, // turns to the other one, then ACTOR_STATE_TALK
+        ACTOR_WANTS_TURN = 0x4, // to its new target
+        ACTOR_WANTS_MUTTER = 0x8, // ACTOR_STATE_MUTTERS
+        ACTOR_KEEPS_TALK = 0x10, // script command holdTalk
+        ACTOR_WANTS_BATTLE_START = 0x100,
+        ACTOR_WANTS_BATTLE_END = 0x200,
+        ACTOR_DEFEAT_SHOWN = 0x400, // the action of its defeat has reached the end
+        ACTOR_WANTS_COMMAND = 0x800 // the player picked a command
+    };
+
     //min size: 0x10
     class CObjectState {
     public:
@@ -149,7 +162,7 @@ namespace cf {
         virtual u32* getPrevObjState() { return &mPrevState; } //0x34
         virtual void savePrevObjState() { mPrevState = mState; } //0x38
 
-        u32 mFlags; // 0x04
+        u32 mFlags; // 0x04 ActorRequest
         u32 mState; // 0x08 ActorState
         u32 mPrevState; // 0x0C mState at the last savePrevObjState
     };

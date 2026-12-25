@@ -32,7 +32,7 @@ public:
     /* 0x60 */ CScn* mScene;
     /* 0x64 */ CLayoutRegion mMemRegion;
     /* 0x74 */ u32 mField74;
-    /* 0x78 */ u32 mField78;
+    /* 0x78 */ u32 pad_78;
     /* 0x7C */ nw4r::lyt::Layout* mLayout;
     /* 0x80 */ nw4r::lyt::AnimTransform* mAnim;
     // mState (name-guess)

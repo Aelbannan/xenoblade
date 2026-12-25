@@ -48,7 +48,7 @@ struct CColiMtx {
 
 // Run of faces with its own tree (chunk 2).
 struct CColiMesh {
-    u8 field_0x00;
+    u8 pad_00;
     u8 flags;         // 0x01 - bit 0: floor for collideVerticalFloor
     u16 faceCount;    // 0x02
     u32 rootIndex;    // 0x04 - tree node the queries start from
@@ -115,7 +115,7 @@ struct ColiFaceChunk {
 // Chunk 0xA: offsets, from the start of the IDDE file, of the triangle tree's
 // three tables.
 struct ColiTreeChunk {
-    u32 field_0x00;
+    u32 pad_00;
     s32 nodesOffset;    // 0x04
     s32 vertsOffset;    // 0x08
     s32 indicesOffset;  // 0x0C

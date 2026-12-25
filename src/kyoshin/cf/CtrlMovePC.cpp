@@ -288,7 +288,7 @@ int cf::CtrlMovePC::updateTop() {
                 if (!(mWayFlags & WAY_CLIMB_POS_SET)) {
                     mClimbPos = mPos;
                     mClimbPos.y = mObject->getPosVector()->y;
-                    if (own->mFlags.test(0x2)) {
+                    if (own->mFlags.test(CActParamAnim::ANIM_ON_GROUND)) {
                         mWayFlags |= WAY_CLIMB_POS_SET;
                     }
                 }
@@ -301,11 +301,11 @@ int cf::CtrlMovePC::updateTop() {
             if (own->mClimbFlags & cf::CActParamAnimGame::CLIMB_ACTIVE) {
                 if (!(mWayFlags & WAY_CLIMB_POS_SET)) {
                     mClimbPos = mPos;
-                    if (lead->mFlags.test(0x2)) {
+                    if (lead->mFlags.test(CActParamAnim::ANIM_ON_GROUND)) {
                         mWayFlags |= WAY_CLIMB_POS_SET;
                         mClimbPos.y -= 2.0f;
                     }
-                } else if (!(mWayFlags & WAY_CLIMB_HEIGHT_SET) && (lead->mFlags.test(0x2))) {
+                } else if (!(mWayFlags & WAY_CLIMB_HEIGHT_SET) && (lead->mFlags.test(CActParamAnim::ANIM_ON_GROUND))) {
                     mWayFlags |= WAY_CLIMB_HEIGHT_SET;
                     mClimbPos.y = mPos.y - 2.0f;
                 }
@@ -355,7 +355,7 @@ int cf::CtrlMovePC::updateTop() {
             }
         }
 
-        if (own->mFlags.test(0x200000)) {
+        if (own->mFlags.test(CActParamAnim::ANIM_WAS_SLIPPERY)) {
             mMoveFlags |= MOVE_BLOWN_ALONG | MOVE_DRIFTING;
         } else if (own->mDrift.x * own->mDrift.x + own->mDrift.z * own->mDrift.z >= 25.0f) {
             mMoveFlags |= MOVE_DRIFTING;
@@ -415,7 +415,7 @@ int cf::CtrlMovePC::updateTop() {
 
         // --- reasons to warp next to the leader ---
         if (!(mMoveFlags & MOVE_REPOSITION)) {
-            if ((own->mClimbFlags & cf::CActParamAnimGame::CLIMB_ACTIVE) && mPlayer->checkObjFlags(0x100) != 0) {
+            if ((own->mClimbFlags & cf::CActParamAnimGame::CLIMB_ACTIVE) && mPlayer->checkObjFlags(cf::ACTOR_WANTS_BATTLE_START) != 0) {
                 requestReposition();
             } else if ((mMoveFlags & MOVE_WARP_REQUEST) || mLeaderDist >= 100.0f) {
                 requestReposition();
@@ -486,7 +486,7 @@ int cf::CtrlMovePC::updateTop() {
         }
 
         if (mWalker != 0) {
-            own->mFlags.reset(0x1000);
+            own->mFlags.reset(CActParamAnim::ANIM_MET_WALL);
             mWalker->mLimit = 6;
         }
 
@@ -1143,8 +1143,8 @@ int cf::CtrlMovePC::updateApproach() {
             }
 
             if ((mWayFlags & WAY_GROUND_ATTR) && !(mWayFlags & WAY_PAIR_WAITS)
-                && !(mObject->getMainAnimTarget()->mMoveFlags.test(0x100u))
-                && (mPlayer->getMainAnimTarget()->mMoveFlags.test(0x100u))) {
+                && !(mObject->getMainAnimTarget()->mMoveFlags.test(cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR))
+                && (mPlayer->getMainAnimTarget()->mMoveFlags.test(cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR))) {
                 mCtrl->setMoveRate(0.0f);
                 return 0;
             }
@@ -1640,7 +1640,8 @@ int cf::CtrlMovePC::tickState() {
         mStateFunc = &cf::CtrlMovePC::enterApproach;
         hold = 0;
     } else if (mMoveFlags & MOVE_FIXED_GOAL) {
-        if ((mMoveFlags & MOVE_TO_PAIR_SPOT) && !(mObject->getMainAnimTarget()->mMoveFlags.test(0x100u)) && (mPlayer->getMainAnimTarget()->mMoveFlags.test(0x100u))) {
+        if ((mMoveFlags & MOVE_TO_PAIR_SPOT) && !(mObject->getMainAnimTarget()->mMoveFlags.test(cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR))
+                && (mPlayer->getMainAnimTarget()->mMoveFlags.test(cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR))) {
             if (mLeaderDist > 20.0f) {
                 mStateFunc = &cf::CtrlMovePC::enterApproach;
                 hold = 0;
@@ -1702,7 +1703,8 @@ int cf::CtrlMovePC::tickState() {
                 dir.y += 2.0f;
                 int clear = 0;
                 if (ScnColi_QueryVertical(&dir, -4.0f, ScnColi_slopeCos45, 0x4a05, 0, 0) != 0) {
-                    if (ScnColi_HitHasFlag(0x20000, 0) == 0 || (mObject->getMainAnimTarget()->mMoveFlags.test(0x100u))) {
+                    if (ScnColi_HitHasFlag(0x20000, 0) == 0
+                        || (mObject->getMainAnimTarget()->mMoveFlags.test(cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR))) {
                         clear = 1;
                     }
                 }
@@ -1732,7 +1734,7 @@ int cf::CtrlMovePC::tickState() {
 
     int idle = 1;
     if (mObject->getMainAnimTarget() != NULL) {
-        u32 moving = mObject->getMainAnimTarget()->mMoveFlags.test(2u);
+        u32 moving = mObject->getMainAnimTarget()->mMoveFlags.test(cf::CActParamAnimGame::MOVE_IN_WATER);
         idle = !moving;
     }
     if ((mMoveFlags & MOVE_NO_ROOM) && idle) {
@@ -1853,14 +1855,15 @@ f32 cf::CtrlMovePC::probeGoalAngle() {
 // ============================================================================
 void cf::CtrlMovePC::updatePairFollow() {
     if (mWayFlags & WAY_PAIR_SPOT_ACTIVE) {
-        if (mLeaderDist >= 20.0f || (!(mObject->getMainAnimTarget()->mMoveFlags.test(0x100u)) && !(mPlayer->getMainAnimTarget()->mMoveFlags.test(0x100u)))) {
+        if (mLeaderDist >= 20.0f || (!(mObject->getMainAnimTarget()->mMoveFlags.test(cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR))
+                && !(mPlayer->getMainAnimTarget()->mMoveFlags.test(cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR)))) {
             // Too far from the leader, or neither is fighting: drop the spot.
             mWayFlags &= ~(WAY_PAIR_SPOT_FOUND | WAY_PAIR_SPOT_ACTIVE);
             mWayFlags |= WAY_PAIR_TOO_FAR | WAY_PAIR_WAITS;
             mCounters[16] = 0;
         } else {
             int hold = 1;
-            if (mObject->getMainAnimTarget()->mMoveFlags.test(0x100u)) {
+            if (mObject->getMainAnimTarget()->mMoveFlags.test(cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR)) {
                 ml::CVec3 diff;
                 diff.sub(*mObject->getPosVector(), mPairSpot);
                 if (diff.lenSq() <= 0.36f) {
@@ -1886,7 +1889,7 @@ void cf::CtrlMovePC::updatePairFollow() {
         mWayFlags |= WAY_PAIR_TOO_FAR | WAY_PAIR_WAITS;
     }
 
-    if ((mObject->getMainAnimTarget()->mMoveFlags.test(0x100u)) && !(mWayFlags & WAY_PAIR_TOO_FAR)) {
+    if ((mObject->getMainAnimTarget()->mMoveFlags.test(cf::CActParamAnimGame::MOVE_DAMAGE_FLOOR)) && !(mWayFlags & WAY_PAIR_TOO_FAR)) {
         if (mWayFlags & WAY_PAIR_SPOT_FOUND) {
             ml::CVec3 diff;
             diff.sub(mPos, mPairSpot);

@@ -34,12 +34,12 @@ public:
     u16 mTexWidth;
     u16 mTexHeight;
     u16 mHeight;
-    u16 _16;
+    u16 pad_16;
     // name-guess: the destructor deallocates this pointer with MemManager.
     void* mFontBuffer;
     nw4r::ut::PackedFont mPackedFont; // 0x1C..0x58
     u32 mTexFormat;
     u16 mLineHeight;
-    u16 _5E;
+    u16 pad_5E;
     u32 mState;
 };

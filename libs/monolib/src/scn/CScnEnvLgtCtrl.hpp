@@ -45,10 +45,10 @@ struct CScnEnvLgtElem {
 
 struct CScnEnvLgtCtrlHeader {
     u32 mMagic;                // +0x00 'STGL'
-    u32 _04;                   // +0x04
+    u32 pad_04;                // +0x04
     u32 mElemCount;            // +0x08
     u32 mFlags;                // +0x0C (bit 0: no light slots, bit 1: exclusive)
-    u32 _10[3];                // +0x10
+    u32 pad_10[3];             // +0x10
     CScnEnvLgtElem mElems[1];  // +0x1C
 };
 
@@ -63,7 +63,7 @@ struct CScnEnvLgtLight {
     };
 
     u16 mId;               // +0x00 light number, see enableLight
-    u16 _02;
+    u16 pad_02;
     u32 mFlags;            // +0x04
     CScnEnvLgtCol mColor;  // +0x08 default colour
     f32 mIntensity;        // +0x14 default intensity
@@ -79,20 +79,20 @@ struct CScnEnvLgtLight {
 // Ambient light (0x30 bytes).
 struct CScnEnvLgtAmbient {
     CScnEnvLgtLight mLight;  // +0x00
-    u8 _28[0x08];
+    u8 pad_28[0x08];
 };
 
 // Directional light (0x3C bytes).
 struct CScnEnvLgtDirLight {
     CScnEnvLgtLight mLight;  // +0x00
-    u8 _28[0x08];
+    u8 pad_28[0x08];
     CScnEnvLgtVec mDir;      // +0x30
 };
 
 // Common front of the point and spot lights.
 struct CScnEnvLgtPosLight {
     CScnEnvLgtLight mLight;  // +0x00
-    u8 _28[0x08];
+    u8 pad_28[0x08];
     CScnEnvLgtVec mPos;      // +0x30
     f32 mOuterRadius;        // +0x3C outer radius
     f32 mInnerRadius;        // +0x40 inner radius
@@ -128,12 +128,12 @@ struct CScnEnvLgtLightCtl {
     u32 mPointOffset;     // +0x18
     u32 mSpotNum;         // +0x1C spot lights
     u32 mSpotOffset;      // +0x20
-    u8 _24[0x04];         // +0x24
+    u8 pad_24[0x04];      // +0x24
     u32 mKeyOffset;       // +0x28 light keys
-    u8 _2C[0x10];         // +0x2C
+    u8 pad_2C[0x10];      // +0x2C
     u32 mSphereNum;       // +0x3C sphere count (0: no sphere tree)
     u32 mSphereOffset;    // +0x40 spheres
-    u8 _44[0x04];         // +0x44
+    u8 pad_44[0x04];      // +0x44
     u32 mSphereIdOffset;  // +0x48 light and child numbers
     u32 mStateNum;        // +0x4C current states
     u32 mPrevStateNum;    // +0x50 saved states
@@ -147,7 +147,7 @@ struct CScnEnvLgtLightKey {
     u16 mTime;             // +0x10
     u16 mFade;             // +0x12 fade-in time
     u16 mFlags;            // +0x14 (bit 0: light off)
-    u8 _16[0x0A];
+    u8 pad_16[0x0A];
 };
 
 // Bounding sphere over point / spot lights and child spheres (0x20 bytes).
@@ -172,7 +172,7 @@ struct CScnEnvLgtFogCtl {
     u16 mFogId;         // +0x02 fog of view 0
     u32 mFogNum;        // +0x04 fog entries
     u32 mFogOffset;     // +0x08
-    u8 _0C[0x04];       // +0x0C
+    u8 pad_0C[0x04];    // +0x0C
     u32 mKeyOffset;     // +0x10 fog keys
     u32 mStateNum;      // +0x14 current states
     u32 mPrevStateNum;  // +0x18 saved states
@@ -182,22 +182,22 @@ struct CScnEnvLgtFogCtl {
 struct CScnEnvLgtFog {
     enum Flag { FLAG_FLASH = 0x1E };  // has values for flash slots 0-3 (2 << slot)
 
-    u32 _00;
+    u32 pad_00;
     u32 mFlags;            // +0x04
     u16 mKeyStart;         // +0x08 first key
     u16 mKeyNum;           // +0x0A
-    u8 _0C[0x04];
+    u8 pad_0C[0x04];
     u16 mStateIndex;       // +0x10 current state
     u16 mPrevStateIndex;   // +0x12 state saved for a flash
     u32 mFlashRow;         // +0x14 first value in the flash rows
-    u16 field_0x18;        // +0x18
-    u16 _1A;
-    u8 _1C[0x08];
+    u16 pad_18;            // +0x18
+    u16 pad_1A;
+    u8 pad_1C[0x08];
     CScnEnvLgtCol mColor;  // +0x24 default colour
     f32 mStart;            // +0x30 default start
     f32 mEnd;              // +0x34 default end
     u16 mFogId;            // +0x38 scene fog id
-    u16 _3A;
+    u16 pad_3A;
 };
 
 // Fog key (0x24 bytes).
@@ -207,15 +207,15 @@ struct CScnEnvLgtFogKey {
     f32 mEnd;              // +0x10
     u16 mTime;             // +0x14
     u16 mFade;             // +0x16 fade-in time
-    u8 _18[0x0C];
+    u8 pad_18[0x0C];
 };
 
 // Tracks of one light or filter.
 struct CScnEnvLgtTrackList {
     u16 mTrackNum;     // +0x00
-    u16 _02;           // +0x02
+    u16 pad_02;        // +0x02
     u32 mTrackOffset;  // +0x04 CScnEnvLgtTrack records
-    u32 _08;           // +0x08
+    u32 pad_08;        // +0x08
 };
 
 // Animation control block (element type 3).
@@ -254,7 +254,7 @@ struct CScnEnvLgtFilterDesc {
     u16 mValueNum;        // +0x24
     u16 mTrackList;       // +0x26
     f32 mValues[8];       // +0x28
-    u8 _48[0x10];         // +0x48
+    u8 pad_48[0x10];      // +0x48
     u32 mFlashRowOffset;  // +0x58
 };
 
@@ -267,7 +267,7 @@ struct CScnEnvLgtFilterCtl {
 
     u32 mFlags;                        // +0x00 flags (bits 0-2: blend, scene bloom and bloom filters in use, FLAG_ANIMATED)
     u32 mFilterNum;                    // +0x04
-    u8 _08[0x08];                      // +0x08
+    u8 pad_08[0x08];                   // +0x08
     CScnEnvLgtFilterDesc mFilters[1];  // +0x10
 };
 
@@ -563,12 +563,12 @@ struct CScnEnvLgtAnim {
 struct CScnEnvLgtFilterKey {
     u16 mTime;        // +0x00
     u16 mFade;        // +0x02
-    u8 _04[4];
+    u8 pad_04[4];
     f32 mValues[10];  // +0x08
 };
 
 struct CScnEnvLgtFilterCurve {
-    u8 _00[0x08];
+    u8 pad_00[0x08];
     f32 mDefaults[10];             // +0x08
     CScnEnvLgtFilterKey mKeys[1];  // +0x30
 };
@@ -626,7 +626,7 @@ struct CScnEnvLgtTrack {
     u16 mSetter;     // +0x08 index into sLgtLightSetters or sLgtFilterSetters
     u16 mKeyNum;     // +0x0A
     u16 mSampler;    // +0x0C index into sLgtTrackSamplers
-    u16 _0E;         // +0x0E
+    u16 pad_0E;      // +0x0E
     u32 mKeyOffset;  // +0x10 keys
 };
 

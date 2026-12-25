@@ -250,12 +250,12 @@ void unpackBuffer(void* dest, CtrlRemoteBuf* src, u32 packedSize);
 
 // "DAP1" map archive: the header and one record per packed file.
 struct CfResExtRec {
-    u32 field_00;
-    u32 field_04;
+    u32 pad_00;
+    u32 pad_04;
     u32 mOffset;   // offset of the file (CtrlRemoteBuf) from the start of the archive
     u32 mPackedSize;
     u32 mSize;
-    u32 field_14;
+    u32 pad_14;
 };
 
 struct CfResNameRec {

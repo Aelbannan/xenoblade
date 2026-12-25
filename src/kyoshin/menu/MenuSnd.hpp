@@ -133,7 +133,7 @@ public:
     static void stopAll();
 
     SoundSlot mSlots[5];      // 0x000
-    u32 field_0x398;
+    u32 pad_398;
 };
 
 

@@ -75,7 +75,7 @@ struct CItemBlockV1 {
 struct CfNandSaveImageV1 {
     u32 magic;
     u32 totalSize;
-    u32 unk08;
+    u32 pad_08;
     u32 version;
     CfNandSaveTagBlock slotTag;
     u8 slot[0xB8];
@@ -1431,7 +1431,7 @@ void cf::CfNandManager::allocCaptureBufs() {
         u32 size1 = NandTexSize(164, 116);
         u16 height = CDeviceVI::getRenderModeObj()->efbHeight;
         u16 width = CDeviceVI::getRenderModeObj()->fbWidth;
-        u32 size2 = GXGetTexBufferSize(width, height, (GXTexFmt)6, (GXBool)0, (GXBool)0);
+        u32 size2 = GXGetTexBufferSize(width, height, GX_TF_RGBA8, GX_FALSE, 0);
         u32 handle = mtl::MemManager::getHandleMEM2();
         gpCfNandCaptureBuf = (u8*)mtl::MemManager::allocate_tail(handle, size1 + size2, 0x20);
         gpCfNandCaptureBufTail = gpCfNandCaptureBuf + size1;
@@ -1460,12 +1460,12 @@ void cf::CfNandManager::destroy() {
 void cf::CfNandManager::cbRenderBefore(CScn*) {
     if (gCfNandCaptureState == NAND_CAPTURE_ARMED) {
         GXSetTexCopySrc(0, 0, CDeviceVI::getRenderModeObj()->fbWidth, (u16)CDeviceVI::getRenderModeObj()->efbHeight);
-        GXSetTexCopyDst(CDeviceVI::getRenderModeObj()->fbWidth, (u16)CDeviceVI::getRenderModeObj()->efbHeight, (GXTexFmt)6, (GXBool)0);
-        GXCopyTex(gpCfNandCaptureBufTail, 0);
+        GXSetTexCopyDst(CDeviceVI::getRenderModeObj()->fbWidth, (u16)CDeviceVI::getRenderModeObj()->efbHeight, GX_TF_RGBA8, GX_FALSE);
+        GXCopyTex(gpCfNandCaptureBufTail, GX_FALSE);
         GXPixModeSync();
         GXInvalidateTexAll();
         u32 size1 = NandTexSize(164, 116);
-        u32 size2 = GXGetTexBufferSize(CDeviceVI::getRenderModeObj()->fbWidth, (u16)CDeviceVI::getRenderModeObj()->efbHeight, 6, 0, 0);
+        u32 size2 = GXGetTexBufferSize(CDeviceVI::getRenderModeObj()->fbWidth, (u16)CDeviceVI::getRenderModeObj()->efbHeight, GX_TF_RGBA8, GX_FALSE, 0);
         DCFlushRange(gpCfNandCaptureBuf, size1 + size2);
         gCfNandCaptureState = NAND_CAPTURE_COPIED;
     }

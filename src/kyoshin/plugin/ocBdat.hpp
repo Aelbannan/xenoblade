@@ -41,7 +41,7 @@ union BdatValue {
 struct BdatHeader {
     char magic[4];    // +0x00: "BDAT"
     u8 flags;         // +0x04: bit 1 set while the table is still scrambled
-    u8 _05;           // +0x05
+    u8 pad_05;        // +0x05
     u16 nameOff;      // +0x06: table name; the scrambled name/hash block
                       //        runs from here to hashBaseOff
     u16 stride;       // +0x08: row stride in bytes
@@ -50,7 +50,7 @@ struct BdatHeader {
     u16 dataOff;      // +0x0E: offset from table start to row data
     u16 maxRow;       // +0x10: maximum valid row index
     u16 rowBase;      // +0x12: minimum valid row index (rowBase)
-    u16 _14;          // +0x14
+    u16 pad_14;       // +0x14
     u16 scrambleKey;  // +0x16: seed of both scrambled blocks
     u32 strOff;       // +0x18: scrambled string block offset
     u32 strLen;       // +0x1C: scrambled string block length

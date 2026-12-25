@@ -38,7 +38,7 @@ struct MpfFileHeader {
     u32 ofsResFile;       // +0x14 offset of the ResFile
     u32 hasResFile;       // +0x18 0: no ResFile
     u32 ofsTexCoords;     // +0x1C offset of the word that locates the texcoord array
-    u32 field_0x20;       // +0x20
+    u32 pad_20;           // +0x20
     u32 ofsVtxTables;     // +0x24 offset of MpfsysVtxTables
     u32 hasLayers;        // +0x28 name-guess: 0: no layers to mark and draw
     u32 ofsTexLists;      // +0x2C offset of the texture lists
@@ -61,7 +61,7 @@ struct MpfsysVtxTables {
     u32 ofsChildren;       // +0x08 child numbers of the inner nodes
     u32 ofsColors;         // +0x0C RGB565 colours
     f32 mViewDistance;     // +0x10
-    u8 field_0x14[0xC];
+    u8 pad_14[0xC];
     MpfCullNode nodes[1];  // +0x20 the first is the root
 };
 

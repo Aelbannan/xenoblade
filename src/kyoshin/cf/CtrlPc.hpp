@@ -60,7 +60,7 @@ public:
     CfObjectActor* player() const { return mPlayer; }
 
     ml::CVec3 mStartPos;          // 0x7C owner position at construction
-    u32 mField88;              // 0x88
+    u32 pad_88;                // 0x88
     CtrlMovePC mMovePc;       // 0x8C
     CPad* mPad;                // 0x1D4 pad cached by the ctor
     int mControllerKind; // 0x1D8 kind from CfObjectMove::createController, 0 for CtrlPc itself; never read

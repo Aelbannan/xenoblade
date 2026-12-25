@@ -11,7 +11,7 @@
 // "WPOI" wrapper header (0x0C bytes); the node config follows it.
 struct ScnWpoiHeader {
     u32 magic;       // 0x00 'WPOI'
-    u32 field_0x4;   // 0x04
+    u32 pad_04;      // 0x04
     u32 idFileOffset; // 0x08 offset of the wrapped "IDDE" file
 };
 

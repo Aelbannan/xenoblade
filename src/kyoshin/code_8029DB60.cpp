@@ -8,5 +8,5 @@ void CTutorial::setAllShown(bool enable) {
     for (s16 i = FLAG_TUTORIAL + 1; i < FLAG_TUTORIAL_READ; i++) {
         setGameFlag(i, enable);
     }
-    setGameFlag(FLAG_QUEST + 80, enable ? 0xfe : 0);
+    setGameFlag(FLAG_QUEST + 80, enable ? QUEST_STATE_FINISHED_A : 0);
 }

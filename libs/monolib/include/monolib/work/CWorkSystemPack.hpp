@@ -44,5 +44,5 @@ public:
 
     PackItemList mPackList; // 0x1C4
     ArcItemList mArcList;   // 0x1E4
-    u32 unk204;             // 0x204 - name-guess: retail sizeof(CWorkSystemPack) == 0x208
+    u32 pad_204;            // 0x204 - name-guess: retail sizeof(CWorkSystemPack) == 0x208
 };

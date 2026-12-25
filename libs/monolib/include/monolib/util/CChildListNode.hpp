@@ -16,7 +16,7 @@ private:
 
 private:
     //0x0-4: CDoubleListHeader
-    char unk4[0x10 - 0x4];
+    char pad_04[0x10 - 0x4];
 
 public:
     virtual ~TChildListHeader() {}
@@ -92,6 +92,6 @@ protected:
     //0x0-10: CDoubleListNode
     //0x10: vtable
     CChildListNode* mParent; //0x14
-    char unk18[0x24 - 0x18];
+    char pad_18[0x24 - 0x18];
     ChildrenType mChildren; //0x24
 };

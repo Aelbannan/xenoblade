@@ -827,9 +827,9 @@ void cf::CfObjectMove::setPosLocked(int flag) {
     ::CActParamAnim* view = (::CActParamAnim*)this->mTarget[0];
     if (view != 0) {
         if (flag != 0) {
-            view->mFlags.set(0x100);
+            view->mFlags.set(CActParamAnim::ANIM_PLACED_BY_OWNER);
         } else {
-            view->mFlags.reset(0x100);
+            view->mFlags.reset(CActParamAnim::ANIM_PLACED_BY_OWNER);
         }
     }
 }
@@ -943,7 +943,7 @@ void cf::CfObjectMove::setRot(const ml::CVec3* vec) {
             ml::math::abs(vec->z) > ml::epsilon) {
             ::CActParamAnim* c4 = (::CActParamAnim*)this->mTarget[0];
             if (c4 != 0) {
-                c4->mFlags.set(0x20);
+                c4->mFlags.set(CActParamAnim::ANIM_NO_TURN);
             }
         }
     }
@@ -977,7 +977,7 @@ void cf::CfObjectMove::snapRotY(float value) {
     ::CActParamAnim* target = (::CActParamAnim*)mTarget[0];
     if (target != 0 && (mObjectFlags & OBJ_ANIM_READY) != 0) {
         target->snapRotY(value);
-        ((::CActParamAnim*)mTarget[0])->mFlags.set(0x400);
+        ((::CActParamAnim*)mTarget[0])->mFlags.set(CActParamAnim::ANIM_KEEP_HEADING);
     }
     cf::CtrlNpc* moveTarget = static_cast<cf::CtrlNpc*>(mController);
     if (moveTarget != 0) {

@@ -25,7 +25,7 @@ typedef struct SBSectionHeader{
 typedef struct SBHeader{
     char magic[4];                      //0x0
     u8 version;                         //0x4
-    u8 unk5; //unused?
+    u8 pad_05; //unused?
     u8 flags;                           //0x6
     /* Reserved by the VM as a place to store various flags during runtime. Only the first bit
     (for the loaded flag) gets used, however. */
@@ -54,10 +54,10 @@ typedef struct FunctionPoolEntry{
     u16 nameId;     //0x0
     u16 argCount;   //0x2: declared arguments
     u16 retCount;   //0x4: return values
-    u16 unk6;       //0x6
+    u16 pad_06;     //0x6
     u16 localPool;  //0x8: local pool id (0xFFFF = none)
     u32 pc;         //0xC: initial pc
-    u8 unk10[0x14 - 0x10];
+    u8 pad_10[0x14 - 0x10];
 } FunctionPoolEntry;
 
 //Plugin imports

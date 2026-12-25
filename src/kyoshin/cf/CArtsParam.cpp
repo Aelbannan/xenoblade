@@ -73,8 +73,8 @@ namespace cf {
         }
     }
 
-    CArtsParam* CArtsSet::getArtsParamRC(int index460, int index8c) {
-        return &mArtsParams[index460][index8c];
+    CArtsParam* CArtsSet::getArtsParamRC(int row, int col) {
+        return &mArtsParams[row][col];
     }
 }
 
@@ -517,7 +517,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
                 if (summons.get()->mObjList.mCount <= 1) result |= USE_CANNOT_ACT;
             }
             if ((int)mStType == cf::BATTLE_STATUS_ADD_PARTY_GAUGE &&
-                owner->getTensionLevel() < 3) result |= USE_CANNOT_ACT;
+                owner->getTensionLevel() < TENSION_HIGH) result |= USE_CANNOT_ACT;
         }
         if (owner->mDataIndex == cf::CHARA_MELIA) {
             if (mFlags & ARTS_FLAG_TALENT) {
@@ -548,7 +548,7 @@ int cf::CAttackParam::checkUse(cf::CfObjectActor* actor, int flags) {
             }
         }
         if (owner->mDataIndex == cf::CHARA_FIORA_MECHON && (mFlags & ARTS_FLAG_IS_ARTS)) {
-            if ((int)mIdx == 0xf && owner->getTensionLevel() != 4) result |= USE_CANNOT_ACT;
+            if ((int)mIdx == 0xf && owner->getTensionLevel() != TENSION_HIGHEST) result |= USE_CANNOT_ACT;
         }
     }
 

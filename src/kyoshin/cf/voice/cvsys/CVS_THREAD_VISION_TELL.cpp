@@ -33,13 +33,13 @@ CVS_THREAD_VISION_TELL* CVS_THREAD_VISION_TELL::create(cf::CfObjectActor* teller
 void CVS_THREAD_VISION_TELL::playSlot1() {
     mState = static_cast<State>(
         &CVS_THREAD_VISION_TELL::playSlot2);
-    cf::CfObjectActor* handle20 = this->slot1;
+    cf::CfObjectActor* speaker = this->slot1;
 
     // Both slots must be populated
-    if (handle20 == NULL) return;
+    if (speaker == NULL) return;
     if (this->slot2 == NULL) return;
 
-    if (handle20->isDead() != 0) return;
+    if (speaker->isDead() != 0) return;
 
     // Get iterator from slot 2 handle
     if (isVoiceMemberId(getVoiceMemberId(this->slot2)) == 0) return;
@@ -89,11 +89,11 @@ void CVS_THREAD_VISION_TELL::playSlot2() {
 
     mState = static_cast<State>(
         &CVS_THREAD_VISION_TELL::notifyComplete);
-    cf::CfObjectActor* handle24 = this->slot2;
+    cf::CfObjectActor* speaker = this->slot2;
 
     // Initial active-state gate on the slot-2 handle (read once here).
-    if (handle24 == NULL) return;
-    if (handle24->isDead() != 0) return;
+    if (speaker == NULL) return;
+    if (speaker->isDead() != 0) return;
 
     // Iterator active?
     if (isVoiceMemberId(getVoiceMemberId(this->slot2)) != 0) {

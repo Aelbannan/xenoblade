@@ -77,8 +77,15 @@ public:
         MAIN_MENU_ENTRY_SYSTEM = 6
     };
 
+    // The entries of the pages, values of mSubCursor.
+    enum ItemEntry { ITEM_ENTRY_ITEMS, ITEM_ENTRY_MAKE_CRYSTAL, ITEM_ENTRY_COLLEPEDIA }; // name-guess
+    enum ArtsEntry { ARTS_ENTRY_ARTS, ARTS_ENTRY_PASSIVE_SKILLS }; // name-guess
+    enum RecordEntry { RECORD_ENTRY_QUEST_LOG, RECORD_ENTRY_KIZUNAGRAM, RECORD_ENTRY_KIZUNA_TALKS, RECORD_ENTRY_PLAY_AWARDS }; // name-guess
+    enum OtherEntry { OTHER_ENTRY_SKIP_TIMER, OTHER_ENTRY_TUTORIALS }; // name-guess
+    enum SystemEntry { SYSTEM_ENTRY_SAVE, SYSTEM_ENTRY_LOAD, SYSTEM_ENTRY_OPTIONS }; // name-guess
+
     s32 mCursor; // 0xC0 an Entry
-    s32 mSubCursor; // 0xC4 entry of the open page. name-guess
+    s32 mSubCursor; // 0xC4 entry of the open page (ItemEntry and so on). name-guess
     u8 mItemLocked[7]; // 0xC8 - main entries that cannot be opened. name-guess
     u8 mSubItemLocked[14]; // 0xCF - sub entries, all pages in a row (3, 2, 4, 2, 3). name-guess
     s32 mState; // 0xE0 State

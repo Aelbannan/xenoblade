@@ -43,6 +43,36 @@ extern float sAnimGateThreshold; // (sbss anim gate, dynamic-init + startFallAni
 
 class CActParamAnim : public IActParamShift {
 public:
+    // name-guess: bits of mFlags, named after their use.
+    enum AnimFlag {
+        ANIM_SPEED_HELD = 0x1,
+        ANIM_ON_GROUND = 0x2,
+        ANIM_WAS_ON_GROUND = 0x4, // on the ground in the last frame
+        ANIM_JUMP_BY_HEIGHT = 0x8, // jumps by mJumpHeight, not by the length of the anim
+        ANIM_TELEPORTED = 0x10,
+        ANIM_NO_TURN = 0x20,
+        ANIM_NO_GRAVITY = 0x40,
+        ANIM_NO_FALL_DAMAGE = 0x80,
+        ANIM_PLACED_BY_OWNER = 0x100, // the owner sets the position
+        ANIM_NO_BLEND = 0x200,
+        ANIM_KEEP_HEADING = 0x400, // once
+        ANIM_PAUSED = 0x800,
+        ANIM_MET_WALL = 0x1000, // in the air
+        ANIM_LEAN = 0x2000, // with the ground
+        ANIM_LEAN_ALONG_HEADING = 0x4000,
+        ANIM_HOVER = 0x10000, // at mHoverY
+        ANIM_HOVER_GENTLY = 0x20000,
+        ANIM_NO_BATTLE_START = 0x40000, // never starts action 0x12
+        ANIM_FALLEN_OFF = 0x80000,
+        ANIM_SLIPPERY = 0x100000,
+        ANIM_WAS_SLIPPERY = 0x200000, // and was in the last frame
+        ANIM_JUMP_ALONG_SLOPE = 0x400000,
+        ANIM_FINE_STEPS = 0x800000, // the collision goes in fine steps
+        ANIM_TURN_TO_HEADING = 0x1000000,
+        ANIM_SHOWS_ITEMS = 0x2000000, // those of the action
+        ANIM_KNOCKED_AWAY = 0x4000000
+    };
+
     CActParamAnim();
     virtual ~CActParamAnim();
     static void clrAnimGate();
@@ -125,12 +155,12 @@ public:
         mMaxSpeed = rate;
         mMoveKmh = mSpeedRate * rate;
     }
-    // name-guess: bit 0x40 of mFlags.
+    // name-guess
     void setNoGravity(int on) {
         if (on) {
-            mFlags.set(0x40);
+            mFlags.set(ANIM_NO_GRAVITY);
         } else {
-            mFlags.reset(0x40);
+            mFlags.reset(ANIM_NO_GRAVITY);
         }
     }
     // name-guess: the owner's CfObjectImpl, told about the action's events. mEventReceiver holds
@@ -171,18 +201,8 @@ public:
 
     u32 mEventReceiver;           // +0x04: the CfObjectImpl told about the action's events, as an integer word
     CActInput* mInput;            // +0x08: controller that drives the actor, 0 for a model on its own
-    // name-guess, like the members below:
-    // 1 play speed held            2 on the ground             4 on the ground in the last frame
-    // 8 jumps by mJumpHeight       0x10 teleported             0x20 no turning
-    // 0x40 no gravity              0x80 no fall damage         0x100 placed by its owner
-    // 0x200 no blend               0x400 keep the heading once 0x800 paused
-    // 0x1000 met a wall in the air 0x2000 leans with the ground
-    // 0x4000 leans along the heading                           0x10000 hovers at mHoverY
-    // 0x20000 gentle hover         0x40000 never starts action 0x12
-    // 0x80000 has fallen off       0x100000 on slippery ground 0x200000 was on slippery ground
-    // 0x400000 jumps along the slope                           0x1000000 turns to its heading
-    // 0x2000000 shows the items of the action                  0x4000000 knocked away
-    CFlag32 mFlags;               // +0x0C
+    // name-guess, like the members below.
+    CFlag32 mFlags;               // +0x0C: AnimFlag
     CActParamData mData;          // +0x10: the actions and the running one
     s32 mAnimIndex;               // +0x370: anim of the running action
     s32 mMoveState;               // +0x374: 0 normal, 2 climbing, 5, 0xB to 0xE battle; actions can set and ask for it
@@ -236,7 +256,7 @@ public:
     f32 mCollisionHeight;         // +0x490
     f32 mCollisionRadius;         // +0x494
     bool mLimitAirStep;           // +0x498: (+0x499..+0x49B alignment padding)
-    f32 mHeldPlaySpeed;           // +0x49C: play speed put back when flag 1 goes
+    f32 mHeldPlaySpeed;           // +0x49C: play speed put back when ANIM_SPEED_HELD goes
     f32 mTurnStep;                // +0x4A0: turn per frame
     f32 mDefaultTurnStep;         // +0x4A4
     u32 mCollisionMask;           // +0x4A8
@@ -258,7 +278,7 @@ public:
     s16 mStartFrames;             // +0x4D8: first 10 frames of the object
     u8 mKnockAwayFrames;          // +0x4DA: (+0x4DB alignment padding)
     s16 mStraightenFrames;        // +0x4DC: frames left of standing up straight again
-    u32 field4E0;                 // +0x4E0
+    u32 pad_4E0;                  // +0x4E0
     u32 mSavedItemVisibility;     // +0x4E4: while the action shows its own
     // Speeds of a blow-away, forward and up; startBlowAway turns them by mBlowRotY.
     void setLaunchSpeed(f32 forward, f32 up) {
@@ -309,8 +329,8 @@ public:
     // name-guess: play-speed factors of the leaf anim (updatePlaySpeed, switchSubAnim).
     f32 getPlaySpeed() const { return mPlaySpeed; }
     f32 getPlaySpeedScale() const { return mPlaySpeedScale; }
-    // name-guess: scale of the attached model, 1 when bit 0x10000 of mFlags says to ignore it.
-    f32 getModelScale() const { return mFlags.test(0x10000) ? 1.0f : mModel->mScale.x; }
+    // name-guess: scale of the attached model, 1 while hovering, which ignores it.
+    f32 getModelScale() const { return mFlags.test(ANIM_HOVER) ? 1.0f : mModel->mScale.x; }
     // name-guess: attribute word of the ground contact.
     s32 getGroundAttr() const { return mFloorAttr; }
     // name-guess: factor of the sideways swing in beginMove-style moves (mAirMoveScale).

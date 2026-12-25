@@ -40,7 +40,7 @@ struct CSchedEmitterParams {
     };
 
     u8 mBindType;   // blob - 0x10: what CLytBind follows; 0x10 to 0x14 are the screen-space types
-    u8 _01;         // blob - 0x0F
+    u8 pad_01;      // blob - 0x0F
     u8 mShape;      // blob - 0x0E: Shape
     u8 mRefresh;    // blob - 0x0D: SCHED_REFRESH_ flags
     u16 mFill;      // blob - 0x0C: percent of the extent that is filled, from the outside
@@ -121,7 +121,7 @@ struct CSchedScalarParams {
 // CSchedAnimRandVec: per-channel scales and random ranges.
 struct CSchedRandVecParams {
     u8 mShared;    // blob - 0x1C: nonzero = the nodes copy the anim of the effect object
-    u8 _01[3];     // blob - 0x1B
+    u8 pad_01[3];  // blob - 0x1B
     f32 mScale[3]; // blob - 0x18: channel scales; x is also the reach of the ray to the ground
     f32 mRange[3]; // blob - 0x0C: random ranges
 
@@ -201,7 +201,7 @@ struct CSchedColorParams {
     u8 mGroundTint;     // blob - 0x1B: nonzero = tint with the vertex colour of the ground
     u16 mBlendMode;     // blob - 0x1A: BlendMode
     u8 mShared;         // blob - 0x18: nonzero = the nodes copy the anim of the effect object
-    u8 _05[3];          // blob - 0x17
+    u8 pad_05[3];       // blob - 0x17
     f32 mRange[4];      // blob - 0x14
     f32 mAmbientFactor; // blob - 0x04: strength of the ambient light or of the ground tint
 
@@ -249,7 +249,7 @@ struct CSchedSlotsParams {
 struct CSchedQuadParams {
     u8 mWrapA;    // blob - 0x08: GXTexWrapMode of the first texture
     u8 mWrapB;    // blob - 0x07
-    u8 _02[2];    // blob - 0x06
+    u8 pad_02[2]; // blob - 0x06
     u8 mRepeatAX; // blob - 0x04
     u8 mRepeatAY; // blob - 0x03
     u8 mRepeatBX; // blob - 0x02
@@ -278,7 +278,7 @@ struct CSchedQuadParams {
 // CSchedAnimScale: space of the offset.
 struct CSchedScaleParams {
     u8 mNodeScale; // blob - 0x04: nonzero = the offset is scaled like the node, else like the scene
-    u8 _01[3];     // blob - 0x03
+    u8 pad_01[3];  // blob - 0x03
 
     static int isNodeScale(const CSchedScaleParams* blob) {
         return blob != NULL ? blob[-1].mNodeScale : 0;
@@ -375,7 +375,7 @@ struct CSchedAnimItem {
     u8 mElem;               // 0x05: current element
     u8 mNextElem;           // 0x06: element the current one blends into
     u8 mElemCount;          // 0x07: elements from mElem to the next frame limit
-    u8 _08[4];              // 0x08
+    u8 pad_08[4];           // 0x08
 
     // Back to the first frame of a one-element run.
     void reset() {
@@ -494,7 +494,7 @@ struct CSchedAnimRandVec : CSchedAnimItem {
 // Position/direction anim.
 struct CSchedAnimPosDir : CSchedAnimItem {
     u8 mNegate;          // 0x0C: nonzero = mirror the working position
-    u8 _0D[3];           // 0x0D
+    u8 pad_0D[3];        // 0x0D
     ml::CVec3 mVel;      // 0x10: per-frame velocity
     ml::CVec3 mRange;    // 0x1C: random ranges (then rates)
     ml::CVec3 mPos;      // 0x28: working position

@@ -90,6 +90,13 @@ public:
     void stepOpenAnim();
     void stepCloseStart();
     void stepCloseAnim();
+    // name-guess: what the selected cell is.
+    enum CellKind {
+        CELL_LINK_SLOT = 0,
+        CELL_OWN_SKILL = 1,
+        CELL_FRIEND_SKILL = 2, // of the character being linked
+        CELL_LINKED_SKILL = 3 // of another character
+    };
     void refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8 spId);
     void refreshSP(int id);
     void setCellMessage(u8 charId, u8 row, u8 slot);

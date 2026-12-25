@@ -417,11 +417,11 @@ void UI::CPassiveSkillInfo::setNameTex(u8 nextId, u8 prevId) {
     }
 }
 
-// Fills the detail panes for the selected cell: 0 = link slot, 1 = own skill tree, 2 = tree of the character being
-// linked (SP of spId), 3 = another character's skill (row = skill id, 0 = none; col = not learned yet; spId = affinity).
+// Fills the detail panes for the selected cell. spId: whose SP CELL_FRIEND_SKILL shows, the affinity for
+// CELL_LINKED_SKILL. CELL_LINKED_SKILL has the skill in row (0 = none), and col tells that it is not learned yet.
 void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8 spId) {
     switch (state) {
-    case 0: {
+    case CELL_LINK_SLOT: {
         char buf[0x20];
         u8 idx = row + (id - 1) * 5 + 1;
         char* text = BdatGetPtrDirect(gpPassiveSkillCharBdat, "name", idx);
@@ -483,7 +483,7 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
         setCellMessage(0, row, col);
         break;
     }
-    case 1: {
+    case CELL_OWN_SKILL: {
         char buf[0x20];
         u8 idx = 1 + col + row * 5 + (id - 1) * 25;
         char* text = BdatGetPtrDirect(gpPassiveSkillBdat, "name", idx);
@@ -535,7 +535,7 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
         setCellMessage(id, row, col);
         break;
     }
-    case 2: {
+    case CELL_FRIEND_SKILL: {
         char buf[0x20];
         u8 idx = 1 + col + row * 5 + (id - 1) * 25;
         char* text = BdatGetPtrDirect(gpPassiveSkillBdat, "name", idx);
@@ -587,7 +587,7 @@ void UI::CPassiveSkillInfo::refreshSkillCell(u8 state, u8 id, u8 row, u8 col, u8
         linearizeGridSlot(id, row, col);
         break;
     }
-    case 3: {
+    case CELL_LINKED_SKILL: {
         char buf[0x20];
         if (col != 0) {
             char* unknownText = BdatTouchStringCell("MNU_passive", "name", 0x19);
@@ -1586,7 +1586,7 @@ void UI::CPassiveSkillLine::handleInput() {
                         catIdx++;
                         if (catIdx >= 6) break;
                     }
-                    mInfo.refreshSkillCell(3, ch, cost, notLearned, mLinkSlot);
+                    mInfo.refreshSkillCell(CPassiveSkillInfo::CELL_LINKED_SKILL, ch, cost, notLearned, mLinkSlot);
                 }
             } else {
                 playUISound(6);
@@ -1767,7 +1767,7 @@ void UI::CPassiveSkillLine::confirmAcquire() {
             break;
         }
     }
-    mInfo.refreshSkillCell(3, ch, cost, notLearned, mLinkSlot);
+    mInfo.refreshSkillCell(CPassiveSkillInfo::CELL_LINKED_SKILL, ch, cost, notLearned, mLinkSlot);
 }
 // Cancels the system window.
 void UI::CPassiveSkillLine::syswinAdvance() {
@@ -2612,7 +2612,7 @@ void UI::CPassiveSkillLine::updateStatePanes() {
         s8 col = mSelfSlot;
         if (col != 0) {
             u8 id = getPartyPcId(mPartyIndex);
-            mInfo.refreshSkillCell(1, id, mSelfRow, col - 1, 0);
+            mInfo.refreshSkillCell(CPassiveSkillInfo::CELL_OWN_SKILL, id, mSelfRow, col - 1, 0);
         } else {
             u8 row = mSelfRow;
             u8 id = getPartyPcId(mPartyIndex);
@@ -2704,7 +2704,7 @@ void UI::CPassiveSkillLine::updateStatePanes() {
                 break;
             }
         }
-        mInfo.refreshSkillCell(3, id, skill, notLearned, mLinkSlot);
+        mInfo.refreshSkillCell(CPassiveSkillInfo::CELL_LINKED_SKILL, id, skill, notLearned, mLinkSlot);
     } else if (mState <= PASSIVE_SKILL_STATE_CHOICE) {
         sprintf(buf, "pic_icbs_sl%02d_%02d", mFriendRow + 1, mFriendSlot + 1);
         mSlotCur.syncSlotPanes(1);
@@ -2713,7 +2713,7 @@ void UI::CPassiveSkillLine::updateStatePanes() {
         nw4r::math::VEC3 pos = ScalePaneWorldPos(cell, scale, mSelfLayout->GetRootPane());
         mSlotCur.setPos(pos);
         u8 id = getPartyPcId(mPartyIndex);
-        mInfo.refreshSkillCell(2, mFriendId, mFriendRow, mFriendSlot, id);
+        mInfo.refreshSkillCell(CPassiveSkillInfo::CELL_FRIEND_SKILL, mFriendId, mFriendRow, mFriendSlot, id);
     }
 }
 

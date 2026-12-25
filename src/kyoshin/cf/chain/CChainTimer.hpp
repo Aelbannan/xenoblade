@@ -15,7 +15,7 @@ namespace cf {
     class CChainTimer {
     public:
         s16 mFrames;      // 0x0 frames left
-        u8 unk2[2];
+        u8 pad_02[2];
         CChainTimer() {
             mFrames = 0;
         }
@@ -52,7 +52,7 @@ namespace cf {
         bool isRunning() const { return mState != 0; }
 
         s16 mState;                   // 0x0 0 idle, 1 start, 2 choosing the art, 3 end
-        u8 unk2[2];                   // 0x2
+        u8 pad_02[2];                 // 0x2
         CfObjectActor* mCaller;       // 0x4 member that gives the order
         CfObjectActor* mActor;        // 0x8 member that gets the turn
         u32 mTargetId;                // 0xC object id

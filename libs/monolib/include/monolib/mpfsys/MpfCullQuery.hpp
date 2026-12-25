@@ -20,7 +20,7 @@ public:
     // name-guess
     const ml::CVec3& getOrigin() const { return *mOrigin; }
 
-    u8 _00[4];
+    u8 pad_00[4];
     const ml::CVec3* mOrigin;   // 0x04 camera position
     ml::CVec3 mAxis;            // 0x08 view direction times mLength
     f32 mInvAxisSq;             // 0x14

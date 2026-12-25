@@ -109,10 +109,10 @@ namespace cf {
             u8 mIsPcChain;       //0x8 chain of the party, not of enemies
             u8 mIsArtUnusable;   //0x9 the art fails isArtsUsable(mStType, 1); picks the damage bonus
             u8 mIsTimedOut;      //0xA no art was usable in this turn
-            u8 field_B;          //0xB
+            u8 pad_0B;           //0xB
             u32 mTargetId;       //0xC object id
             u8 mIsTalentTurn;    //0x10 the member uses its talent art
-            u8 field_11[3];      //0x11
+            u8 pad_11[3];        //0x11
             f32 mHeading;        //0x14 of the member, to see that it has settled
         };
         void reset();

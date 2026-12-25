@@ -86,7 +86,7 @@ struct CfNandSaveBuf {
     u16 mMapId;     // 0x0E
     u8 field10 : 8;
     u8 mAreaId : 8; // 0x11
-    u16 field12;
+    u16 pad_12;
     cf::CtrlObjectParamPartyIds mParty; // 0x14
     char mName[0x20];        // 0x44: bdat string column
     u16 mLevel;              // 0x64: level of the first party member

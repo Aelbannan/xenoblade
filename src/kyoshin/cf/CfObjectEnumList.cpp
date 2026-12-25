@@ -480,7 +480,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 bool unavailable = getGameFlag(FLAG_TUTORIAL_MAP) == 0;
                 if (unavailable) {
                     cf::CfObjectColl* coll = toCollObject(object);
-                    if (coll != 0 && coll->getKind() == 6) {
+                    if (coll != 0 && coll->getKind() == cf::CfObjectColl::AREA_WARP) {
                         rejected = true;
                     }
                 }
@@ -814,12 +814,12 @@ void cf::CfObjEnumList::filterOnScreen(CScn* scene, u32 options) {
             }
         }
         bool rejected = !visible;
-        if (options & 2) {
+        if (options & ENUM_OPT_VISIBLE) {
             rejected = !rejected;
         }
         if (rejected) {
             p->mMarks |= MARK_HIDDEN;
-            if (options & 1) {
+            if (options & ENUM_OPT_NOT_READY) {
                 mObjList.push_back(p);
             }
         } else {
@@ -854,12 +854,12 @@ void cf::CfObjEnumList::filterLineOfSight(ml::CVec3* eye, u32 options) {
         if (!flag) {
             flag |= sColiManager->querySegment(&pos, eye, 1, 0);
         }
-        if (options & 2) {
+        if (options & ENUM_OPT_VISIBLE) {
             flag = !flag;
         }
         if (flag) {
             p->mMarks |= MARK_HIDDEN;
-            if (options & 1) {
+            if (options & ENUM_OPT_NOT_READY) {
                 mObjList.push_back(p);
             }
         } else {
@@ -900,12 +900,12 @@ void cf::CfObjEnumList::filterInRange(ml::CVec3* spot, u32 options,
         if (!rejected && (options & 8)) {
             rejected = probePartnerSegment(aux, spot) == 0;
         }
-        if (options & 2) {
+        if (options & ENUM_OPT_VISIBLE) {
             rejected = !rejected;
         }
         if (rejected) {
             p->mMarks |= MARK_OUT_OF_RANGE;
-            if (options & 1) {
+            if (options & ENUM_OPT_NOT_READY) {
                 mObjList.push_back(p);
             }
         } else {
@@ -1059,12 +1059,12 @@ void cf::CfObjEnumList::filterInSweep(ml::CVec3* spot, float range,
         if (!rejected && (options & 8)) {
             rejected = probePartnerSegment(aux, spot) == 0;
         }
-        if (options & 2) {
+        if (options & ENUM_OPT_VISIBLE) {
             rejected = !rejected;
         }
         if (rejected) {
             p->mMarks |= MARK_REJECTED;
-            if (options & 1) {
+            if (options & ENUM_OPT_NOT_READY) {
                 mObjList.push_back(p);
             }
         } else {
@@ -1134,12 +1134,12 @@ void cf::CfObjEnumList::filterBattleStatus(u32 tag1, u32 tag2, u32 options) {
             actor->isStatusActive(tag2) == 0) {
             rejected = true;
         }
-        if (options & 2) {
+        if (options & ENUM_OPT_VISIBLE) {
             rejected = !rejected;
         }
         if (rejected) {
             p->mMarks |= MARK_REJECTED;
-            if (options & 1) {
+            if (options & ENUM_OPT_NOT_READY) {
                 mObjList.push_back(p);
             }
         } else {
@@ -1168,12 +1168,12 @@ void cf::CfObjEnumList::filterActorStatus(u32 kind, u32 options) {
         if (kind == 0x1c && !rejected && actor->isActEnd() == 0) {
             rejected = !rejected;   // rejected is provably 0 here -> becomes 1
         }
-        if (options & 2) {
+        if (options & ENUM_OPT_VISIBLE) {
             rejected = !rejected;
         }
         if (rejected) {
             p->mMarks |= MARK_REJECTED;
-            if (options & 1) {
+            if (options & ENUM_OPT_NOT_READY) {
                 mObjList.push_back(p);
             }
         } else {
@@ -1206,12 +1206,12 @@ void cf::CfObjEnumList::filterActorStatus(u32 kind1, u32 kind2, u32 options) {
         if (kind1 == 0x1c && !rejected && actor->isActEnd() == 0) {
             rejected = !rejected;
         }
-        if (options & 2) {
+        if (options & ENUM_OPT_VISIBLE) {
             rejected = !rejected;
         }
         if (rejected) {
             p->mMarks |= MARK_REJECTED;
-            if (options & 1) {
+            if (options & ENUM_OPT_NOT_READY) {
                 mObjList.push_back(p);
             }
         } else {
@@ -1372,12 +1372,12 @@ void cf::CfObjEnumList::filterNotTargeting(u32 spotId, u32 options) {
             cf::CBattleManager::getInstance()->isBattleMember(actor) == 0) {
             rejected = true;
         }
-        if (options & 2) {
+        if (options & ENUM_OPT_VISIBLE) {
             rejected = !rejected;
         }
         if (rejected) {
             p->mMarks |= MARK_REJECTED;
-            if (options & 1) {
+            if (options & ENUM_OPT_NOT_READY) {
                 mObjList.push_back(p);
             }
         } else {
@@ -1415,12 +1415,12 @@ void cf::CfObjEnumList::filterNotEngaged(u32 spotId, u32 options) {
         if (subId == spotId) {
             rejected = true;
         }
-        if (options & 2) {
+        if (options & ENUM_OPT_VISIBLE) {
             rejected = !rejected;
         }
         if (rejected) {
             p->mMarks |= MARK_REJECTED;
-            if (options & 1) {
+            if (options & ENUM_OPT_NOT_READY) {
                 mObjList.push_back(p);
             }
         } else {
@@ -1465,12 +1465,12 @@ void cf::CfObjEnumList::filterHasRival(u32 actorId, u32 options) {
                 cur = cf::CBattleManager::getInstance()->getNextActor(cur);
             }
         }
-        if (options & 2) {
+        if (options & ENUM_OPT_VISIBLE) {
             found = !found;
         }
         if (found) {
             p->mMarks |= MARK_REJECTED;
-            if (options & 1) {
+            if (options & ENUM_OPT_NOT_READY) {
                 mObjList.push_back(p);
             }
         } else {
@@ -1506,12 +1506,12 @@ void cf::CfObjEnumList::filterArtsGroup(int group, u32 options) {
                 rejected = true;
             }
         }
-        if (options & 2) {
+        if (options & ENUM_OPT_VISIBLE) {
             rejected = !rejected;
         }
         if (rejected) {
             p->mMarks |= MARK_REJECTED;
-            if (options & 1) {
+            if (options & ENUM_OPT_NOT_READY) {
                 mObjList.push_back(p);
             }
         } else {
@@ -1545,12 +1545,12 @@ void cf::CfObjEnumList::filterArtsKind(u32 options) {
                 }
             }
         }
-        if (options & 2) {
+        if (options & ENUM_OPT_VISIBLE) {
             rejected = !rejected;
         }
         if (rejected) {
             p->mMarks |= MARK_REJECTED;
-            if (options & 1) {
+            if (options & ENUM_OPT_NOT_READY) {
                 mObjList.push_back(p);
             }
         } else {

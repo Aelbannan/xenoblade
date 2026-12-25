@@ -46,15 +46,15 @@ public:
     CTaskGamePicTexData* mTexData;    // 0x68
     GXTexObj mTexObj;                 // 0x6C
     u8 mRenderActive;                 // 0x8C render-enabled flag (ctor zeroes it; cbRenderBefore gates on it)
-    u8 field_8D[3];                   // 0x8D..0x8F gap after GXTexObj
+    u8 pad_8D[3];                     // 0x8D..0x8F gap after GXTexObj
     // 0x90-0xC4: colour fade state (current, from, to, countdown/total)
     ml::CCol4 mColCur;                // 0x90
     ml::CCol4 mColFrom;               // 0xA0
     ml::CCol4 mColTo;                 // 0xB0
-    u32 param_C0;
-    u32 param_C4;
+    u32 mFadeLeft;                    // 0xC0 frames left, 8.8 fixed point; name-guess
+    u32 mFadeTotal;                   // 0xC4 length of the fade, 8.8 fixed point; name-guess
     void startFileLoad(const char* path);
 
-    void shiftTexParams(u32 index, const ml::CCol4& src);
+    void shiftTexParams(u32 frames, const ml::CCol4& src);
 }; // size: 0xC8
 

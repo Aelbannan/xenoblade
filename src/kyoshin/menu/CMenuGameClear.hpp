@@ -36,7 +36,7 @@ public:
     /* 0x60 */ CLayoutRegion mMemRegion;
     /* 0x70 */ u8 mState;
     /* 0x71 */ s8 mAnswer; // name-guess
-    /* 0x72 */ u8 _72[0x74 - 0x72];
+    /* 0x72 */ u8 pad_72[0x74 - 0x72];
     /* 0x74 */ CSysWin mSysWin;
     /* 0xB0 */ CCur18 mCursor;
     /* 0xC8 */ u8 mItemBlock[0x12120];       // copy of the item block (spItemBlock)

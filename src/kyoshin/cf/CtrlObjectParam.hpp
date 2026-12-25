@@ -196,10 +196,10 @@ namespace cf {
         u16  mCharaId;           // 0x00
         u16  mItemIds[6];        // 0x02 bdat row of the item in each slot (0xFFFF = none)
         u16  mItemRows[6];       // 0x0E bdat row of the character's own part of each slot
-        u8   unk_1A[2];          // 0x1A
+        u8   pad_1A[2];          // 0x1A
         CtrlObjectParamEquipStats equip;     // 0x1C
         CtrlObjectParamArtsTable artsTable;  // 0xE8
-        u8   unk_17A[2];         // 0x17A
+        u8   pad_17A[2];         // 0x17A
     };
 
     // Ids of the party members (name-guess). The code fits 1 (Monado arts), 4 (12 and 13 stand in for it), 5 (a weapon that

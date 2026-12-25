@@ -284,9 +284,9 @@ if (actor->getResId(idx) != 0) {
                 holder->actParam.initAnimState();
                 holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, actor->getBattleMotionData());
                 holder->actParam.pushAnimNode(holder->mMcaAnim, actor->mMotionData);
-                holder->actParam.mFlags.reset(0x100);
+                holder->actParam.mFlags.reset(CActParamAnim::ANIM_PLACED_BY_OWNER);
                 holder->actParam.setAnimSubPos(ml::CVec3(0.2f, 0.0f, 0.0f));
-                holder->actParam.mFlags.set(0x160);
+                holder->actParam.mFlags.set(CActParamAnim::ANIM_PLACED_BY_OWNER | CActParamAnim::ANIM_NO_GRAVITY | CActParamAnim::ANIM_NO_TURN);
                 setActParamParent(&holder->actParam, this);
                 mModelPos = ml::CVec3(0.2f, 0.0f, 0.0f);
                 mModelRotY = 0.0f;
@@ -323,7 +323,7 @@ if (actor->getResId(idx) != 0) {
                         }
                     }
                 }
-                if (actor->mDataIndex == 8) {
+                if (actor->mDataIndex == cf::CHARA_FIORA_MECHON) {
                     if ((u32)cf::CfGameManager::getStoryProgress() >= 0x167) {
                         actor->mModel->setNodeVisible("core", 0);
                     }
@@ -516,9 +516,9 @@ void CModelDispEquip::BuildEquipModel() {
     holder->actParam.initAnimState();
     holder->actParam.attachAnimObj(holder->mModel, holder->mStateAnim, stateData);
     holder->actParam.pushAnimNode(holder->mMcaAnim, mcaData);
-    holder->actParam.mFlags.reset(0x100);
+    holder->actParam.mFlags.reset(CActParamAnim::ANIM_PLACED_BY_OWNER);
     holder->actParam.setAnimSubPos(ml::CVec3(0.2f, 0.0f, 0.0f));
-    holder->actParam.mFlags.set(0x160);
+    holder->actParam.mFlags.set(CActParamAnim::ANIM_PLACED_BY_OWNER | CActParamAnim::ANIM_NO_GRAVITY | CActParamAnim::ANIM_NO_TURN);
     setActParamParent(&holder->actParam, this);
     mModelPos = ml::CVec3(0.2f, 0.0f, 0.0f);
     mModelRotY = 0.0f;
@@ -823,9 +823,9 @@ void CModelDispEquip::PrevEquipSlot() {
 void CModelDispEquip::TurnModelPlus() {
     if (actParamHolder.mModel != 0) {
         mModelRotY += 0.1f;
-        actParamHolder.actParam.mFlags.reset(0x20);
+        actParamHolder.actParam.mFlags.reset(CActParamAnim::ANIM_NO_TURN);
         actParamHolder.actParam.snapRotY(mModelRotY);
-        actParamHolder.actParam.mFlags.set(0x20);
+        actParamHolder.actParam.mFlags.set(CActParamAnim::ANIM_NO_TURN);
     }
 }
 
@@ -833,9 +833,9 @@ void CModelDispEquip::TurnModelPlus() {
 void CModelDispEquip::TurnModelMinus() {
     if (actParamHolder.mModel != 0) {
         mModelRotY -= 0.1f;
-        actParamHolder.actParam.mFlags.reset(0x20);
+        actParamHolder.actParam.mFlags.reset(CActParamAnim::ANIM_NO_TURN);
         actParamHolder.actParam.snapRotY(mModelRotY);
-        actParamHolder.actParam.mFlags.set(0x20);
+        actParamHolder.actParam.mFlags.set(CActParamAnim::ANIM_NO_TURN);
     }
 }
 
@@ -882,12 +882,12 @@ void CModelDispEquip::ResetViewShifted() {
     if (actParamHolder.mModel != 0) {
         mModelPos = ml::CVec3(0.2f, 0.0f, 0.0f);
         mModelRotY = 0.0f;
-        actParamHolder.actParam.mFlags.reset(0x20);
+        actParamHolder.actParam.mFlags.reset(CActParamAnim::ANIM_NO_TURN);
         actParamHolder.actParam.snapRotY(mModelRotY);
-        actParamHolder.actParam.mFlags.set(0x20);
-        actParamHolder.actParam.mFlags.reset(0x100);
+        actParamHolder.actParam.mFlags.set(CActParamAnim::ANIM_NO_TURN);
+        actParamHolder.actParam.mFlags.reset(CActParamAnim::ANIM_PLACED_BY_OWNER);
         actParamHolder.actParam.setAnimSubPos(mModelPos);
-        actParamHolder.actParam.mFlags.set(0x100);
+        actParamHolder.actParam.mFlags.set(CActParamAnim::ANIM_PLACED_BY_OWNER);
     }
     mCameraPos = equipCameraPos;
     mCameraTarget = equipCameraTarget;
@@ -899,12 +899,12 @@ void CModelDispEquip::ResetView() {
     if (actParamHolder.mModel != 0) {
         mModelPos = ml::CVec3(0.0f, 0.0f, 0.0f);
         mModelRotY = 0.0f;
-        actParamHolder.actParam.mFlags.reset(0x20);
+        actParamHolder.actParam.mFlags.reset(CActParamAnim::ANIM_NO_TURN);
         actParamHolder.actParam.snapRotY(mModelRotY);
-        actParamHolder.actParam.mFlags.set(0x20);
-        actParamHolder.actParam.mFlags.reset(0x100);
+        actParamHolder.actParam.mFlags.set(CActParamAnim::ANIM_NO_TURN);
+        actParamHolder.actParam.mFlags.reset(CActParamAnim::ANIM_PLACED_BY_OWNER);
         actParamHolder.actParam.setAnimSubPos(mModelPos);
-        actParamHolder.actParam.mFlags.set(0x100);
+        actParamHolder.actParam.mFlags.set(CActParamAnim::ANIM_PLACED_BY_OWNER);
     }
     mCameraPos = equipCameraPos;
     mCameraTarget = equipCameraTarget;

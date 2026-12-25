@@ -981,8 +981,8 @@ void CArtsTable::fill(u8 pcId) {
             BdatTouchStringCell("pc_arts", "name",
                                p->id + i);
         const u32 lo = st.mFlags;
-        row->mUnlocked7 = ((lo & 0x80) >> 7) != 0;
-        row->mUnlocked10 = ((lo & 0x40) >> 6) != 0;
+        row->mUnlocked7 = ((lo & cf::CtrlObjectParamArtsState::UNLOCK_LEVEL_7) >> 7) != 0;
+        row->mUnlocked10 = ((lo & cf::CtrlObjectParamArtsState::UNLOCK_LEVEL_10) >> 6) != 0;
     }
     mpScrollBar->UpdateThumb(5, mRowCount);
     mpScrollBar->PlaceThumb(mTopRow);
@@ -1320,7 +1320,7 @@ CArtsList::CArtsList()
       field_0x2A4(0), field_0x2A5(0), mNoArtsMessage(0) {
     mScrollBar = CScrollBar(4);
     mArtsInfo = CArtsInfo();
-    mSysWin = CSysWin(0);
+    mSysWin = CSysWin(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
 
     sArtsFirstPalette = 1;
 }

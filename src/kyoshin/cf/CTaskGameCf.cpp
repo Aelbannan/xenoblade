@@ -31,7 +31,7 @@ cf::CTaskGameCf::CTaskGameCf(CProcess* taskGame, BOOL setFlag8)
     mScriptName.mString[0] = 0;
     mScriptName.mLength = 0;
     if (setFlag8 != 0) {
-        mFlags |= 8;
+        mFlags |= FLAG_PAUSE_MODE;
     } else {
         mFlags = 0;
     }
@@ -48,7 +48,7 @@ CTaskGameCf* CTaskGameCf::getInstance() {
 }
 
     void CTaskGameCf::reqExit(){
-        mFlags |= 1;
+        mFlags |= FLAG_EXIT;
         if(cf::CfGameManager::isManagerInitialized()){
             gmPauseFlags |= PAUSE_FLAG_EXITING;
         }
@@ -119,8 +119,8 @@ void CTaskGameCf::setPooledMove(){
 
     void CTaskGameCf::bootGameWorld(){
         // New-game/continue boot path: build the battle scene, managers and UI
-        // tasks. Bit 3 of mFlags marks a restart (skip the scene-color reset).
-        if(!(mFlags & 8)){
+        // tasks. FLAG_PAUSE_MODE skips the reset of the scene color.
+        if(!(mFlags & FLAG_PAUSE_MODE)){
             (pTaskGame->getScene())->startFade(0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
         }
 
@@ -129,7 +129,7 @@ void CTaskGameCf::setPooledMove(){
 
         // No mission ids queued: fresh campaign (extra controller setup path).
         bool newCampaign = mMapId == 0 && mMapSub == 0;
-        bool hasLeader = (mFlags & 8) == 0;
+        bool hasLeader = (mFlags & FLAG_PAUSE_MODE) == 0;
         if(newCampaign){
             hasLeader = false;
         }
@@ -247,7 +247,7 @@ void CTaskGameCf::beginExit() {
 void CTaskGameCf::finishExit() {
     CScnNw4r* sceneData = pTaskGame->getScene();
     sceneData->mStopped = 0;
-    mFlags |= 2;
+    mFlags |= FLAG_FINISHED;
 }
 
 } //namespace cf

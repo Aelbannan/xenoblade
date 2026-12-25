@@ -69,5 +69,5 @@ public:
     //0x0-1c4: CWorkThread
     //0x1c4-1c8: CDeviceVICb
     //0x1c8-1cc: IErrorWii
-    u32 unk1CC; //0x1cc
+    u32 pad_1CC; //0x1cc
 };

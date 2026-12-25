@@ -347,13 +347,13 @@ void ColiExpandBody() {
 
 void CColiHead::stepBoneMtx(CColiMtxOut* dst, CScnItemModelNw4r* model) {
     dst->old = dst->cur;
-    dst->cur.m0 = model->mScnMdl->GetWldMtxArray()[nodeId];
-    PSMTXInverse(dst->cur.m0, dst->cur.m1);
+    dst->cur.world = model->mScnMdl->GetWldMtxArray()[nodeId];
+    PSMTXInverse(dst->cur.world, dst->cur.inverse);
 }
 
 void CColiHead::initBoneMtx(CColiMtxOut* dst, CScnItemModelNw4r* model) {
-    dst->cur.m0 = model->mScnMdl->GetWldMtxArray()[nodeId];
-    PSMTXInverse(dst->cur.m0, dst->cur.m1);
+    dst->cur.world = model->mScnMdl->GetWldMtxArray()[nodeId];
+    PSMTXInverse(dst->cur.world, dst->cur.inverse);
     dst->old = dst->cur;
 }
 

@@ -585,10 +585,10 @@ void CMenuEnemyState::Move() {
                     panel.sensesPic->SetVisible(false);
 
                     switch (*actor2->getDetects()) {
-                    case 1:
-                    case 2:
-                    case 3:
-                    case 4:
+                    case cf::CActorParam::DETECT_SIGHT:
+                    case cf::CActorParam::DETECT_SOUND:
+                    case cf::CActorParam::DETECT_ARTS:
+                    case cf::CActorParam::DETECT_LOW_HP:
                         panel.sensesPic->SetVisible(true);
                         break;
                     }
@@ -758,15 +758,15 @@ CMenuEnemyState* CMenuEnemyState::getInstance() { return CMenuEnemyState::sInsta
 // name-guess: getDetectTexture. The mark for how an enemy notices the player. It stays as it is for the other ways.
 static inline void getDetectTexture(TPLPalette*& tex, cf::CfObjectActor* actor) {
     switch (*actor->getDetects()) {
-    case 1:
+    case cf::CActorParam::DETECT_SIGHT:
         tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                   ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk00.tpl", 0));
         break;
-    case 2:
+    case cf::CActorParam::DETECT_SOUND:
         tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                   ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk01.tpl", 0));
         break;
-    case 3:
+    case cf::CActorParam::DETECT_ARTS:
         tex = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()
                   ->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf80_tginf00_enmk02.tpl", 0));
         break;
@@ -839,7 +839,7 @@ void CMenuEnemyState::registerPanel(u32 actorId) {
     cf::CfObjectActor* actor2 = (getObjectActor(obj));
     if (actor2 == NULL) return;
 
-    panel->hideGauge = actor2->hasActorStatus(0x802);
+    panel->hideGauge = actor2->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE);
 
     panel->level = actor2->getLevel();
 
@@ -1058,8 +1058,8 @@ void CMenuEnemyState::updatePanelHighlight(MenuEnemyPanel* panel) {
             }
         }
 
-        if (actor2->hasActorStatus(0xa) != 0 ||
-            actor2->hasActorStatus(9) != 0) {
+        if (actor2->hasActorStatus(cf::ACTOR_STATE_ARTS) != 0 ||
+            actor2->hasActorStatus(cf::ACTOR_STATE_ATTACK) != 0) {
             cf::CActorMove* move = actor2->getMove();
             if (move->mArts != NULL) {
                 cf::CAttackParam* arts = move->mArts;
@@ -1478,7 +1478,7 @@ void CMenuEnemyState::refreshMenu() {
         if (panel->isPoint == 0) {
             cf::CfObjectActor* actor2 = (getObjectActor(obj));
             if (actor2 != NULL) {
-                panel->hideGauge = actor2->hasActorStatus(0x802);
+                panel->hideGauge = actor2->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE);
 
                 panel->level = actor2->getLevel();
 
@@ -1559,7 +1559,7 @@ void CMenuEnemyState::refreshMenu() {
         if (panel->isPoint == 0) {
             cf::CfObjectActor* actor2 = (getObjectActor(obj));
             if (actor2 != NULL) {
-                panel->hideGauge = actor2->hasActorStatus(0x802);
+                panel->hideGauge = actor2->hasActorStatus(cf::ACTOR_STATE_OUT_OF_BATTLE);
 
                 panel->level = actor2->getLevel();
 

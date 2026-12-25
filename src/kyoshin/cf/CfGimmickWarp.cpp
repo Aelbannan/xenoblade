@@ -197,8 +197,8 @@ inline void CfGimmickWarp::startWarp() {
     CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(0));
     if (actor != 0) {
         if (actor->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
-            if (!actor->checkObjFlags(0x200)) {
-                actor->setObjFlags(0x200);
+            if (!actor->checkObjFlags(cf::ACTOR_WANTS_BATTLE_END)) {
+                actor->setObjFlags(cf::ACTOR_WANTS_BATTLE_END);
             }
             mState = STATE_GATHER_PARTY;
             mTimer = 0.0f;

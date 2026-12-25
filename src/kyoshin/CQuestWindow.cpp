@@ -536,8 +536,8 @@ void CQuestWindow::refreshQuestContent() {
         PaneSetTexPaletteByName(mLayout, "pic_tit", res);
     }
     if (mQuestId - 0x100 <= 4) {
-        if ((getGameFlag(mQuestId + FLAG_QUEST) & 0xFF) == 0) {
-            setGameFlag(mQuestId + FLAG_QUEST, 1);
+        if ((getGameFlag(mQuestId + FLAG_QUEST) & 0xFF) == QUEST_STATE_NONE) {
+            setGameFlag(mQuestId + FLAG_QUEST, QUEST_STATE_ACCEPTED);
         }
     }
     mForce = BdatGetU8Direct(questRow, "force", questId);

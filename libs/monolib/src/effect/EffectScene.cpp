@@ -1268,7 +1268,7 @@ void EffectScene::renderSceneQuad(CResEntry* res) {
         GXSetChanMatColor(GX_COLOR0A0, color);
         sCachedMatColor = *(u32*)&node2->col;
     }
-    GXLoadPosMtxImm(node2->mtx.mtx, 0);
+    GXLoadPosMtxImm(node2->mtx.mtx, GX_PNMTX0);
     switch (texgens) {
     case 1:
         GXBegin(GX_QUADS, GX_VTXFMT0, 4);

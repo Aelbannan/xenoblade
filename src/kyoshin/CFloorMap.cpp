@@ -979,7 +979,7 @@ void CFloorMapMarkerLayout::PlaceMarkersB() {
         if (col6Flag != 0 && getGameFlag(col6Flag + FLAG_COL6_K) == 0) continue;
 
         u32 questId = BdatGetU16Direct(fp, "quest_FLG", i);
-        if (questId != 0 && getGameFlag((u16)questId + FLAG_QUEST) != 0xFE) continue;
+        if (questId != 0 && getGameFlag((u16)questId + FLAG_QUEST) != QUEST_STATE_FINISHED_A) continue;
 
         nw4r::math::VEC3 pos = getMapPointPos(fp, i);
 
@@ -1030,7 +1030,7 @@ void CFloorMapMarkerLayout::PlaceMarkersC() {
         if (col6Flag != 0 && getGameFlag(col6Flag + FLAG_COL6_K) == 0) continue;
 
         u32 questId = BdatGetU16Direct(fp, "quest_FLG", i);
-        if (questId != 0 && getGameFlag((u16)questId + FLAG_QUEST) != 0xFE) continue;
+        if (questId != 0 && getGameFlag((u16)questId + FLAG_QUEST) != QUEST_STATE_FINISHED_A) continue;
 
         nw4r::math::VEC3 pos = getMapPointPos(fp, i);
 
@@ -1081,7 +1081,7 @@ void CFloorMapMarkerLayout::PlaceMarkersD() {
         if (col6Flag != 0 && getGameFlag(col6Flag + FLAG_COL6_K) == 0) continue;
 
         u32 questId = BdatGetU16Direct(fp, "quest_FLG", i);
-        if (questId != 0 && getGameFlag((u16)questId + FLAG_QUEST) != 0xFE) continue;
+        if (questId != 0 && getGameFlag((u16)questId + FLAG_QUEST) != QUEST_STATE_FINISHED_A) continue;
 
         nw4r::math::VEC3 pos = getMapPointPos(fp, i);
 
@@ -1132,7 +1132,7 @@ void CFloorMapMarkerLayout::PlaceMarkers() {
         if (col6Flag != 0 && getGameFlag(col6Flag + FLAG_COL6_K) == 0) continue;
 
         u32 questId = BdatGetU16Direct(fp, "quest_FLG", i);
-        if (questId != 0 && getGameFlag((u16)questId + FLAG_QUEST) != 0xFE) continue;
+        if (questId != 0 && getGameFlag((u16)questId + FLAG_QUEST) != QUEST_STATE_FINISHED_A) continue;
 
         nw4r::math::VEC3 pos = getMapPointPos(fp, i);
 

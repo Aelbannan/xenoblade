@@ -21,7 +21,7 @@ struct ScnColiHit {
 // never touched).
 struct ScnColiMove {
     ml::CVec3 dir;         // 0x00
-    ml::CVec3 field_0x0C;  // 0x0C
+    ml::CVec3 pad_0C;      // 0x0C
 };
 
 // [.bss]

@@ -374,8 +374,8 @@ private:
     /* 0x04 */ LODFileHeader* mData;  // the file
     /* 0x08 */ u8* mSecondaryData;    // tables made from it (allocSecondaryBuffers)
     /* 0x0C */ LODPoolBlock* mPool;   // first pool block
-    /* 0x10 */ u32 field_0x10;
-    /* 0x14 */ u32 field_0x14;
+    /* 0x10 */ u32 pad_10;
+    /* 0x14 */ u32 pad_14;
     /* 0x18 */ s32 mPoolSize;
     /* 0x1C */ u32 mDataSize;         // size of the memory at mData, pool included
     /* 0x20 */ u32 mFlags;            // loading state

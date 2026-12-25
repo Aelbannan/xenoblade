@@ -72,7 +72,7 @@ public:
     nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x68 the common UI archive
     CLayoutRegion mMemRegion; // 0x6C
     CArtsSelectState mSelState; // 0x7C the confirmed selection
-    u8 unk7F;
+    u8 pad_7F;
     nw4r::lyt::Layout* mBaseLayout; // 0x80
     nw4r::lyt::AnimTransform* mBaseAnimIn; // 0x84
     nw4r::lyt::AnimTransform* mBaseAnimOut; // 0x88
@@ -99,7 +99,7 @@ public:
     u8 unk288; // 0x288
     u8 mSpecialReady[8]; // 0x289..0x290 the art is charged for its special effect (name-guess)
     u8 mTalentReady; // 0x291 the talent art is ready (name-guess)
-    u8 unk292[0x294 - 0x292];
+    u8 pad_292[0x294 - 0x292];
     CTagProcessor* mTagProcessor; // 0x294 of the help text
     s32 mState; // 0x298 a State, WAIT to CONFIRMED
     s32 mTalentGaugeState; // 0x29C a State, GAUGE_*
@@ -108,13 +108,13 @@ public:
     s32 mRangeStates[9]; // 0x2E4 State, RANGE_*
     u32 mDrawFlags; // 0x308 DrawFlag, and from bit 8 on a bit per slot that shows an art
     u16 mKizunaFlags; // 0x30C bit per slot: the glow is drawn (name-guess)
-    u8 unk30E[0x310 - 0x30E];
+    u8 pad_30E[0x310 - 0x30E];
     u32 mLockFlags; // 0x310 three bits per slot: draw (0-8), animate (9-17), drawn last frame (18-26)
     u32 mRangeFlags; // 0x314 as mLockFlags
     u32 mGaugeFlags; // 0x318 as mLockFlags
     s32 mPartyCount; // 0x31C
     u8 mHoldMode; // 0x320 keeps talent mode 0 until battle state 31 ends (name-guess)
-    u8 unk321[0x324 - 0x321];
+    u8 pad_321[0x324 - 0x321];
     s32 mSlot; // 0x324 0 to 8; 4 is the talent slot
     // mTalentMode (name-guess). 0 and 1 show rows 1 and 2 of MNU_battle; nothing stores 7.
     enum TalentMode {
@@ -134,7 +134,7 @@ public:
     u8 mDisabled; // 0x336 set by CMenuArtsSelect::setDisabled: the palette closes (name-guess)
     u8 mSlotRecharged[0x340 - 0x337]; // name-guess
     u16 mMonadoArtsId; // 0x340 the art of character 1 whose Monado arts are shown (name-guess)
-    u8 unk342[0x344 - 0x342];
+    u8 pad_342[0x344 - 0x342];
     f32 mConfirmTimer; // 0x344 frames in ARTS_SELECT_CONFIRMED (name-guess)
     u8 mBattleStarted; // 0x348 battle state 0x803 has been seen (name-guess)
     // name-guess: bits of mDrawFlags.

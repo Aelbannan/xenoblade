@@ -161,10 +161,10 @@ u32 cf::CTaskREvtSequence::isStarted() {
 // FLAG_RESET_AT_ONCE only one model is reset in a frame. One step before its turn its
 // animations may already be released.
 int cf::CREvtModel::releaseAfterLastStep() {
-    if (mFlags & 0x80) {
+    if (mFlags & cf::CREvtModel::FLAG_RESET) {
         return 0;
     }
-    if (mFlags & 0x100) {
+    if (mFlags & cf::CREvtModel::FLAG_UNLOADED) {
         return 0;
     }
     if (spEvtSeqState->mModelReset != 0 && (spEvtSeqState->mSeqFlags & cf::CTaskREvtSequence::FLAG_RESET_AT_ONCE) == 0) {
@@ -207,7 +207,7 @@ void cf::CTaskREvtSequence::BootSequence() {
     }
     gEventSequenceFlags.set(2);
     gmRemoveByKind(4);
-    gEventSequenceFlags.set(0x40);
+    gEventSequenceFlags.set(EVENT_SEQ_FLAG_RUNNING);
 }
 
 void cf::CTaskREvtSequence::ReadHeader() {
@@ -814,7 +814,7 @@ void cf::CTaskREvtSequence::Term() {
         StopSequence();
     }
     CTaskCulling::setOccDisabled(0);
-    gEventSequenceFlags.reset(0x40);
+    gEventSequenceFlags.reset(EVENT_SEQ_FLAG_RUNNING);
     setMaruShadowLift(mOldShadowValue);
 }
 
@@ -890,7 +890,7 @@ void cf::CTaskREvtSequence::StopSequence() {
                 model = static_cast<cf::CREvtModel*>(mObjects[i]);
                 if (model != 0 && model->mType == 3) {
                     model->reset();
-                    if ((model->mFlags & 0x80) != 0) {
+                    if ((model->mFlags & cf::CREvtModel::FLAG_RESET) != 0) {
                         if (mObjects[i] != 0) {
                             delete mObjects[i];
                             mObjects[i] = 0;
@@ -1349,7 +1349,7 @@ int cf::CREvtModel::isLoadDue(s32* out) {
     if ((s32)spEvtSeqState->mStep >= 1 && (s32)spEvtSeqState->mStepFrame < 3) {
         return 0;
     }
-    if (isFlag(0x100)) {
+    if (isFlag(cf::CREvtModel::FLAG_UNLOADED)) {
         for (int i = 0; i < 8; i++) {
             u16 slot = mParam->mPackedSlots[i];
             if (slot == 0) {

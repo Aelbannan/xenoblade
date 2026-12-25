@@ -419,7 +419,8 @@ int CSymbolMarkLayout::isNew() {
         u16 end = getFirstQuestId((u16)(rank + 1));
         for (u16 id = start; id < end; id++) {
             u32 kind = (u8)getGameFlag(id + FLAG_QUEST);
-            if ((kind != 0 && kind != 0xc8 && kind != 0xfe && kind != 0xff) != 0 &&
+            if ((kind != QUEST_STATE_NONE && kind != QUEST_STATE_CLOSED &&
+                 kind != QUEST_STATE_FINISHED_A && kind != QUEST_STATE_FINISHED_B) != 0 &&
                 BdatGetU8Direct(gQuestBdatTables[getQuestMapId(id)], "qst_genre", id) == 1) {
                 return 1;
             }

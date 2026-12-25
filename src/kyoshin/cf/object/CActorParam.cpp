@@ -35,26 +35,26 @@ const float cf::CActorHate::sDefaultRate = 1.0f;
 // The functions from here on belong to this file: their constants are in its pool.
 CTensionGauge::CTensionGauge() {
     mValue = 0;
-    mLevel = 2;
+    mLevel = TENSION_NORMAL;
     memset(mThresholds, 0, sizeof(mThresholds));
     mTimer = 0.0f;
     mScale = 1.0f;
 }
 
-// Every second moves the tension towards the middle of its level: level 3 falls, level 1 rises and level 2 goes to its
-// half.
+// Every second moves the tension towards the middle of its level: a high one falls, a low one rises and a
+// normal one goes to its half.
 void CTensionGauge::advance(f32 delta) {
     mTimer += delta / 30.0f;
     if (mTimer < 1.0f) return;
     mTimer = mTimer - 1.0f;
     switch (mLevel) {
-    case 3:
+    case TENSION_HIGH:
         add(-2);
         break;
-    case 1:
+    case TENSION_LOW:
         add(4);
         break;
-    case 2:
+    case TENSION_NORMAL:
         if (mValue > (int)(mScale * (f32)(u32)mThresholds[mLevel]) / 2) {
             add(-2);
             if (mValue < getStageLength() / 2) {
@@ -75,9 +75,9 @@ void CTensionGauge::advance(f32 delta) {
 s16 CTensionGauge::add(int delta) {
     if (delta > 0) {
         switch (mLevel) {
-        case 1:
-        case 2: {
-            // Stages 1..2: fill; overshoot carries into the next stage.
+        case TENSION_LOW:
+        case TENSION_NORMAL: {
+            // Fill; overshoot carries into the next stage.
             mValue += delta;
             int rem = mValue - (int)(mScale * (f32)(u32)mThresholds[mLevel]);
             if (rem > 0) {
@@ -87,8 +87,8 @@ s16 CTensionGauge::add(int delta) {
             }
             break;
         }
-        case 3: {
-            // Stage 3 clamps at full instead of carrying; the threshold
+        case TENSION_HIGH: {
+            // The high level clamps at full instead of carrying; the threshold
             // byte is loaded once and used in both range comparisons.
             mValue += delta;
             u8 b = mThresholds[mLevel];
@@ -101,9 +101,9 @@ s16 CTensionGauge::add(int delta) {
     } else {
         s16 level = mLevel;
         switch (level) {
-        case 2:
-        case 3: {
-            // Stages 2..3: drain; going below zero drops a stage.
+        case TENSION_NORMAL:
+        case TENSION_HIGH: {
+            // Drain; going below zero drops a stage.
             mValue += delta;
             if (mValue < 0) {
                 int rem = mValue;
@@ -113,7 +113,7 @@ s16 CTensionGauge::add(int delta) {
             }
             break;
         }
-        case 1: {
+        case TENSION_LOW: {
             mValue += delta;
             if (mValue < 0) {
                 mValue = 0;
@@ -125,9 +125,9 @@ s16 CTensionGauge::add(int delta) {
     return mValue;
 }
 
-// Back to stage 2, half full.
+// Back to the normal level, half full.
 void CTensionGauge::resetToMid() {
-    mLevel = 2;
+    mLevel = TENSION_NORMAL;
     f32 v = mScale * (f32)mThresholds[mLevel];
     mValue = (s16)((s32)v / 2);
 }
@@ -834,7 +834,7 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     float hp = current->hp;
     float hpMax = current->maxHp;
     float gauge08 = current->field_08;
-    float gauge0C = current->tp;
+    float tp = current->tp;
     float tensionScale = 1.0f;
     *current = this->mTableStats;
     this->addEquipStats(arts);
@@ -1123,10 +1123,10 @@ void cf::CActorParam::updateStats(cf::CtrlObjectParamEntry* arts) {
     current->maxHp = roundToInt(current->maxHp);
     if (hp > current->maxHp) hp = current->maxHp;
     if (gauge08 > current->field_14) gauge08 = current->field_14;
-    if (gauge0C > current->maxTp) gauge0C = current->maxTp;
+    if (tp > current->maxTp) tp = current->maxTp;
     current->hp = hp;
     current->field_08 = gauge08;
-    current->tp = gauge0C;
+    current->tp = tp;
 
     if (this->isStatusActive(100)) {
         current->dmgHi *= 1.0f + this->findStatusEntry(100)->mValue / 100.0f;
@@ -1185,7 +1185,7 @@ void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* entry) {
         if (row->flag & 2) this->mActorFlags |= cf::CActorParam::ACTOR_FLAG_PIERCE_ALL_ARMOUR;
         if (this->getStatusTable() != NULL && i != 5) {
             s32 sum;
-            if (row->armType == 3) {
+            if (row->armType == ARM_TYPE_HEAVY) {
                 if (this->getStatusTable()->GetSum(0xD, &sum)) {
                     this->mCurrentStats.armPhy += (u16)row->armPhy * (sum / 100.0f);
                     this->mCurrentStats.armEth += (u16)row->armEth * (sum / 100.0f);
@@ -1193,12 +1193,12 @@ void cf::CActorParam::addEquipStats(cf::CtrlObjectParamEntry* entry) {
                 if (this->getStatusTable()->GetSum(0x24, &sum)) {
                     this->mCurrentStats.armEth += (s16)sum;
                 }
-            } else if (row->armType == 2) {
+            } else if (row->armType == ARM_TYPE_MEDIUM) {
                 if (this->getStatusTable()->GetSum(0xC, &sum)) {
                     this->mCurrentStats.armPhy += (u16)row->armPhy * (sum / 100.0f);
                     this->mCurrentStats.armEth += (u16)row->armEth * (sum / 100.0f);
                 }
-            } else if (row->armType == 1) {
+            } else if (row->armType == ARM_TYPE_LIGHT) {
                 if (this->getStatusTable()->GetSum(0xB, &sum)) {
                     this->mCurrentStats.armPhy += (u16)row->armPhy * (sum / 100.0f);
                     this->mCurrentStats.armEth += (u16)row->armEth * (sum / 100.0f);
@@ -1284,45 +1284,45 @@ void cf::CActorParam::updateHateEntries(float dt) {
 // percent, the status table changes them further. The times stand still during a chain attack.
 void cf::CActorParam::updateRecasts(float step) {
     if (cf::CBattleManager::getInstance()->isChainActive()) return;
-    int sum4 = 0;
-    int sum5 = 0;
+    int castSlow = 0;
+    int recastSlow = 0;
     for (int i = 0; i < 0x68; i++) {
         cf::CBattleStateEntry& e = mStatus.entries[i];
         switch (e.mId) {
-        case cf::BATTLE_STATUS_CAST_SLOW: sum4 += e.mValue; break;
-        case cf::BATTLE_STATUS_CAST_FAST: sum4 -= e.mValue; break;
-        case cf::BATTLE_STATUS_RECAST_SLOW: sum5 += e.mValue; break;
-        case cf::BATTLE_STATUS_RECAST_FAST: sum5 -= e.mValue; break;
+        case cf::BATTLE_STATUS_CAST_SLOW: castSlow += e.mValue; break;
+        case cf::BATTLE_STATUS_CAST_FAST: castSlow -= e.mValue; break;
+        case cf::BATTLE_STATUS_RECAST_SLOW: recastSlow += e.mValue; break;
+        case cf::BATTLE_STATUS_RECAST_FAST: recastSlow -= e.mValue; break;
         }
     }
-    if (sum4 < -0x32) sum4 = -0x32;
-    else if (sum4 > 0x32) sum4 = 0x32;
-    if (sum5 < -0x64) sum5 = -0x64;
-    else if (sum5 > 0x64) sum5 = 0x64;
-    float rateA = step / ((float)(sum4 + 100) / 100.0f);
-    float rateB = step / ((float)(sum5 + 100) / 100.0f);
-    float rateA2 = rateA;
-    float rateB2 = rateB;
+    if (castSlow < -0x32) castSlow = -0x32;
+    else if (castSlow > 0x32) castSlow = 0x32;
+    if (recastSlow < -0x64) recastSlow = -0x64;
+    else if (recastSlow > 0x64) recastSlow = 0x64;
+    float castRate = step / ((float)(castSlow + 100) / 100.0f);
+    float recastRate = step / ((float)(recastSlow + 100) / 100.0f);
+    float healCastRate = castRate;
+    float healRecastRate = recastRate;
     if (this->getStatusTable() != NULL) {
         s32 sv;
         if (this->getStatusTable()->GetSum(0x5C, &sv)) {
-            rateA /= (float)(100 - sv) / 100.0f;
+            castRate /= (float)(100 - sv) / 100.0f;
         }
-        rateA2 = rateA;
+        healCastRate = castRate;
         if (this->getStatusTable()->GetSum(0x5D, &sv)) {
-            rateA2 = rateA / ((float)(100 - sv) / 100.0f);
+            healCastRate = castRate / ((float)(100 - sv) / 100.0f);
         }
         if (this->getStatusTable()->GetSum(0x9D, &sv)) {
-            rateB2 = rateB / ((float)(100 - sv) / 100.0f);
+            healRecastRate = recastRate / ((float)(100 - sv) / 100.0f);
         }
         if (this->getStatusTable()->GetSum(0x5E, &sv) &&
             (int)cf::CfGameManager::getTimeOfDay() != 4) {
-            rateB /= (float)(100 - sv) / 100.0f;
+            recastRate /= (float)(100 - sv) / 100.0f;
             step /= (float)(100 - sv) / 100.0f;
         }
         if (this->getStatusTable()->GetSum(0x5F, &sv) &&
             (int)cf::CfGameManager::getTimeOfDay() == 4) {
-            rateB /= (float)(100 - sv) / 100.0f;
+            recastRate /= (float)(100 - sv) / 100.0f;
             step /= (float)(100 - sv) / 100.0f;
         }
     }
@@ -1339,13 +1339,13 @@ void cf::CActorParam::updateRecasts(float step) {
                     switch (p->mStType) {
                     case cf::BATTLE_STATUS_HEAL: case cf::BATTLE_STATUS_HEAL_ON_HIT_RATE: case cf::BATTLE_STATUS_HEAL_BY_DEBUFFS: case 0xFA:
                         if (p->mCastLeft > minVal) {
-                            p->mCastLeft -= rateA2;
+                            p->mCastLeft -= healCastRate;
                             if (p->mCastLeft < minVal) p->mCastLeft = minVal;
                         }
                         break;
                     default:
                         if (p->mCastLeft > minVal) {
-                            p->mCastLeft -= rateA;
+                            p->mCastLeft -= castRate;
                             if (p->mCastLeft < minVal) p->mCastLeft = minVal;
                         }
                         break;
@@ -1357,7 +1357,7 @@ void cf::CActorParam::updateRecasts(float step) {
                 switch (p->mStType) {
                 case cf::BATTLE_STATUS_HEAL: case cf::BATTLE_STATUS_HEAL_ON_HIT_RATE: case cf::BATTLE_STATUS_HEAL_BY_DEBUFFS: case 0xFA:
                     if (p->mRecastLeft > minVal) {
-                        p->mRecastLeft -= rateB2;
+                        p->mRecastLeft -= healRecastRate;
                         if (p->mRecastLeft < minVal) p->mRecastLeft = minVal;
                     }
                     break;
@@ -1369,7 +1369,7 @@ void cf::CActorParam::updateRecasts(float step) {
                     break;
                 default:
                     if (p->mRecastLeft > minVal) {
-                        p->mRecastLeft -= rateB;
+                        p->mRecastLeft -= recastRate;
                         if (p->mRecastLeft < minVal) p->mRecastLeft = minVal;
                     }
                     break;
@@ -1383,7 +1383,7 @@ void cf::CActorParam::updateRecasts(float step) {
 void cf::CActorParam::addTpForAttack(const CActorMove* move) {
     CAttackParam* arts = move->mArts;
     if (arts == NULL) return;
-    if (!move->testFlag(1)) return;
+    if (!move->testFlag(cf::CActorMove::RESULT_HIT)) return;
     int kind = arts->mDmgTime;
     if (kind != 1) {
         if (this->getMoveIndex()) return;
@@ -1413,11 +1413,11 @@ void cf::CActorParam::addTpForAttack(const CActorMove* move) {
         }
     }
 }
-// Effect 0x45 of the status table: a hit with flag 0x100 gives back a percentage of the full HP.
+// Effect 0x45 of the status table: a critical hit gives back a percentage of the full HP.
 void cf::CActorParam::applyStatusHeal(const CActorMove* move) {
     if (this->getStatusTable() == NULL) return;
     if (this->isDead() != 0) return;
-    if (!move->testFlag(0x100)) return;
+    if (!move->testFlag(cf::CActorMove::RESULT_CRITICAL)) return;
     s32 val;
     if (this->getStatusTable()->GetSum(0x45, &val) == 0) return;
     float a = cf::CBattleManager::getInstance()->calcBattleDamage(this->getOwner(), this->getOwner(), NULL);
@@ -2223,7 +2223,7 @@ void cf::CActorParam::pushMove() {
             this->mMoves[this->mMoveIndex].mTargetHp = this->mMoves[this->mMoveIndex - 1].mTargetHp;
             this->mMoves[this->mMoveIndex].mAttackerHp = this->mMoves[this->mMoveIndex - 1].mAttackerHp;
             cf::CActorMove* d = &this->mMoves[this->mMoveIndex];
-            // Bit 0x40000000 is kept and then set anyway; leaving it out of the mask changes the code.
+            // MOVE_SET is kept and then set anyway; leaving it out of the mask changes the code.
             u32 bits = (this->mMoves[this->mMoveIndex - 1].mFlags[1].flags & (0x40000000 | 0x0000F000)) | 0x40000000;
             if (bits & 0x80000000) {
                 d->mFlags[0].flags |= bits;

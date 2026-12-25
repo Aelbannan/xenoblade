@@ -593,7 +593,7 @@ void CModelDispMakeCrystal::StepSupport()
             }
             for (u8 m = 0; m < n; m++) {
                 if (picks[m] != -1) {
-                    entries->setSlotCount(picks[m], entries->getSlot(picks[m]).m2 + adds[m], adds[m]);
+                    entries->setSlotCount(picks[m], entries->getSlot(picks[m]).mValue + adds[m], adds[m]);
                 }
             }
             AdvanceSlotEntries();
@@ -614,14 +614,14 @@ void CModelDispMakeCrystal::StepSupport()
 void CMCCrystalParamTable::setSlotCount(u16 idx, u16 count, u16 added)
 {
     CMCCrystalBoxParam& slot = getSlot(idx);
-    slot.m2 = count;
-    slot.m4 = added;
-    slot.m7 = 1;
+    slot.mValue = count;
+    slot.mAdded = added;
+    slot.mRaised = 1;
 }
 
 void CModelDispMakeCrystal::StepJudge() {
     if (!mCrystalList.crystalListIsIdle()) return;
-    u16 crystalCount = mEntries->mSlots[0].m2;
+    u16 crystalCount = mEntries->mSlots[0].mValue;
     if (crystalCount >= 0x64) {
         // 100 percent makes a gem, 200 percent has its own voice line.
         mStep = MC_STEP_SUCCESS;
@@ -670,7 +670,7 @@ void CModelDispMakeCrystal::StepListDrop() {
         } else {
             mStep = MC_STEP_CRYSTAL_IN;
             mEffCrystal.setCrystalInfo(
-                mEntries->mSlots[0].m0, mEntries->mItemId);
+                mEntries->mSlots[0].mSkillId, mEntries->mItemId);
             mEffCrystal.startIn();
             playUISound(0x8c);
         }
@@ -679,7 +679,7 @@ void CModelDispMakeCrystal::StepListDrop() {
 
 void CModelDispMakeCrystal::StepCrystalIn() {
     if (mEffCrystal.isFinished()) {
-        if (mEntries->mSlots[0].m2 >= 0xc8) {
+        if (mEntries->mSlots[0].mValue >= 0xc8) {
             mStep = MC_STEP_RANK_UP;
             mEffCrystal.startChange();
             mEffUpRank.play();
@@ -705,7 +705,7 @@ void CModelDispMakeCrystal::StepRankUp() {
     f32 v = (mTimer += 1.0f);
     if (v < 30.0f) return;
     mTimer = 0.0f;
-    u16 count = mEntries->mSlots[0].m2;
+    u16 count = mEntries->mSlots[0].mValue;
     if (count >= 0x12c) {
         mStep = MC_STEP_DIVIDE;
         mEffDivide.play();
@@ -737,7 +737,7 @@ void CModelDispMakeCrystal::StepDivide() {
 void CModelDispMakeCrystal::StepCrystalOut() {
     if (mEffCrystal.isFinished()) {
         AppendItemSteps();
-        u16 count = mEntries->mSlots[0].m2;
+        u16 count = mEntries->mSlots[0].mValue;
         if (count >= 0x64) {
             mStep = MC_STEP_LIST_DROP;
             mCrystalList.crystalListPlayDrop();
@@ -931,7 +931,7 @@ void CModelDispMakeCrystal::StepCylinderInput() {
             }
         } else {
             s32 idx = mRow + mPage;
-            u16 ev = mEntries->mSlots[(u16)idx].m0;
+            u16 ev = mEntries->mSlots[(u16)idx].mSkillId;
             char* s = BdatTouchStringCell("MNU_skill", "help", ev);
             mSysWin.switchKindPane(CSysWin::SYS_WIN_KIND_CLOSE_SINGLE);
             mSysWin.setKindContent(s, 0);
@@ -957,8 +957,8 @@ void CModelDispMakeCrystal::StepCylinderUse() {
         (item.getImpl())->setSlotSkill(&item, i, 0);
         (item.getImpl())->setSlotSkillValue(&item, i, 0);
     }
-    (item.getImpl())->setSlotSkill(&item, 0, entries->mSlots[(u16)(mRow + mPage)].m0);
-    (item.getImpl())->setSlotSkillValue(&item, 0, entries->mSlots[(u16)(mRow + mPage)].m2);
+    (item.getImpl())->setSlotSkill(&item, 0, entries->mSlots[(u16)(mRow + mPage)].mSkillId);
+    (item.getImpl())->setSlotSkillValue(&item, 0, entries->mSlots[(u16)(mRow + mPage)].mValue);
     mStepTable[mStepCount++] = item;
     entries->clearSlot((u16)(mRow + mPage));
     entries->refreshCount();
@@ -988,7 +988,7 @@ void CMCCrystalParamTable::refreshCount()
 {
     sortSlots();
     for (u8 i = 0; i < 0x20; i++) {
-        if (mSlots[i].m0 == 0) {
+        if (mSlots[i].mSkillId == 0) {
             mCount = i;
             break;
         }
@@ -1002,7 +1002,7 @@ void CMCCrystalParamTable::sortSlots()
         for (u8 j = 0; j < mCount - 1 - i; j++) {
             CMCCrystalBoxParam& a = getSlot(j);
             CMCCrystalBoxParam& b = getSlot(j + 1);
-            if (a.m2 < b.m2) {
+            if (a.mValue < b.mValue) {
                 CMCCrystalBoxParam t(a);
                 a = CMCCrystalBoxParam(b);
                 b = CMCCrystalBoxParam(t);
@@ -1016,7 +1016,7 @@ void CMCCrystalParamTable::sortSlots()
         for (u8 j = 0; j < mCount - 1 - i; j++) {
             CMCCrystalBoxParam& a = getSlot(j);
             CMCCrystalBoxParam& b = getSlot(j + 1);
-            if (a.m7 < b.m7) {
+            if (a.mRaised < b.mRaised) {
                 CMCCrystalBoxParam t(a);
                 a = CMCCrystalBoxParam(b);
                 b = CMCCrystalBoxParam(t);
@@ -1026,7 +1026,7 @@ void CMCCrystalParamTable::sortSlots()
         if (swapped == 0) break;
     }
     for (u8 m = 0; m < mCount; m++) {
-        mSlots[m].m7 = 0;
+        mSlots[m].mRaised = 0;
     }
 }
 
@@ -1508,9 +1508,9 @@ void CModelDispMakeCrystal::ResetSlotList(u8 keepRows) {
     for (u8 i = 0; i < 8; i++) {
         int idx = (int)i + (s8)mPage;
         if (idx >= count) return;
-        u16 value = entries->mSlots[(u16)idx].m2;
-        u8 heat = entries->mSlots[(u16)idx].m6;
-        u16 skillId = entries->mSlots[(u16)idx].m0;
+        u16 value = entries->mSlots[(u16)idx].mValue;
+        u8 heat = entries->mSlots[(u16)idx].mHeat;
+        u16 skillId = entries->mSlots[(u16)idx].mSkillId;
         mCrystalList.crystalListSetSlot(i, skillId, value);
         if (keepRows == 0) {
             mCrystalList.crystalListUpdateSlot(i, value, heat);
@@ -1518,12 +1518,12 @@ void CModelDispMakeCrystal::ResetSlotList(u8 keepRows) {
         switch (heat) {
         case 0:
             if (value >= 0xc8) {
-                entries->mSlots[(u16)((int)i + (s8)mPage)].m6 = 1;
+                entries->mSlots[(u16)((int)i + (s8)mPage)].mHeat = 1;
             }
             break;
         case 1:
             if (value >= 0x12c) {
-                entries->mSlots[(u16)((int)i + (s8)mPage)].m6 = 2;
+                entries->mSlots[(u16)((int)i + (s8)mPage)].mHeat = 2;
             }
             break;
         }
@@ -1616,8 +1616,8 @@ void CModelDispMakeCrystal::AdvanceSlotEntries()
     u8 i = 0;
     while (i < entryCount) {
         CMCCrystalBoxParam* e = &entries->mSlots[i];
-        if (e->m7 != 0) {
-            mEffUpPrm.setNumber(slot++, e->m4);
+        if (e->mRaised != 0) {
+            mEffUpPrm.setNumber(slot++, e->mAdded);
         }
         i++;
     }
@@ -1640,7 +1640,7 @@ void CModelDispMakeCrystal::PlaceCrystals() {
         } else if (c == 4) {
             d = sCrystalProbState.mStreak + 1;
         }
-        entries->setSlotCount(slot, entries->getSlot(slot).m2 + d, d);
+        entries->setSlotCount(slot, entries->getSlot(slot).mValue + d, d);
         mEffUpRed.play();
         AdvanceSlotEntries();
         ResetSlotList(0);
@@ -1662,7 +1662,7 @@ void CModelDispMakeCrystal::PlaceCrystals() {
             } else if (c == 4) {
                 d = sCrystalProbState.mStreak + 1;
             }
-            entries->setSlotCount(i, entries->getSlot(i).m2 + d, d);
+            entries->setSlotCount(i, entries->getSlot(i).mValue + d, d);
         }
         mEffUpBlue.play();
         AdvanceSlotEntries();
@@ -1698,8 +1698,8 @@ void CModelDispMakeCrystal::AppendItemSteps()
     u16 count;
     CMCCrystalParamTable* entries = mEntries;
     if (entries == nullptr) return;
-    u16 skillId = entries->mSlots[0].m0;
-    count = entries->mSlots[0].m2;
+    u16 skillId = entries->mSlots[0].mSkillId;
+    count = entries->mSlots[0].mValue;
     u8 rank;
     u8 itemRank = entries->mItemId;
     BdatHeader* skillTable;
@@ -1973,7 +1973,7 @@ void CModelDispMakeCrystal::BuildCrystalList(CMCrystalDispSub* sub) {
         sub->mpAnimItem = initMcaFile(mScene, mca, "ANM");
         sub->mAnim.initAnimState();
         sub->mAnim.attachAnimObj(sub->mpModel, sub->mpAnimItem, mca);
-        sub->mAnim.mFlags.set(0x160);
+        sub->mAnim.mFlags.set(CActParamAnim::ANIM_NO_TURN | CActParamAnim::ANIM_NO_GRAVITY | CActParamAnim::ANIM_PLACED_BY_OWNER);
         setActParamParent(&sub->mAnim, this);
         sub->mpModel->getTransform()->mPos = sub->mPos;
         sub->mpModel->getTransform()->mRot = sub->mRot;
@@ -2047,7 +2047,7 @@ void CModelDispMakeCrystal::RebuildSubStruct(CMCrystalDispSub* sub) {
             "ANM");
         sub->mAnim.initAnimState();
         sub->mAnim.attachAnimObj(sub->mpModel, sub->mpAnimItem, motionData);
-        sub->mAnim.mFlags.set(0x160);
+        sub->mAnim.mFlags.set(CActParamAnim::ANIM_NO_TURN | CActParamAnim::ANIM_NO_GRAVITY | CActParamAnim::ANIM_PLACED_BY_OWNER);
         setActParamParent(&sub->mAnim, this);
         sub->mpModel->getTransform()->mPos = sub->mPos;
         sub->mpModel->getTransform()->mRot = sub->mRot;

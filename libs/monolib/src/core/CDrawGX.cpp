@@ -147,14 +147,14 @@ void CDrawGX::setupGX(){
     GXSetVtxDesc(GX_VA_POS, GX_DIRECT);
 
     if(checkFlag(FLAG_PERSPECTIVE)){
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_CLR_RGBA, GX_F32, 0);
+        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
     }else{
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_CLR_RGBA, GX_S16, 0);
+        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_S16, 0);
     }
 
     if(checkFlag(FLAG_USE_TEX)){
         GXSetVtxDesc(GX_VA_TEX0, GX_DIRECT);
-        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_CLR_RGBA, GX_S16, 0);
+        GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_S16, 0);
     }
 
     if(!checkFlag(FLAG_DIRECT_COLOR)){
@@ -189,10 +189,10 @@ void CDrawGX::setupGX(){
             ml::CMat34 mat;
             ml::CMat34::mul(mat, mModelMtx, mViewMtx);
             ml::CMat34 copy = mat;
-            GXLoadPosMtxImm(*copy, 0);
+            GXLoadPosMtxImm(*copy, GX_PNMTX0);
         }else{
             CDeviceGX::getCacheInstance()->setPerspProj(mFovy, mZNear, mZFar);
-            GXLoadPosMtxImm(*mViewMtx, 0);
+            GXLoadPosMtxImm(*mViewMtx, GX_PNMTX0);
         }
     }else{
         CDeviceGX::getCacheInstance()->setOrthoProj();

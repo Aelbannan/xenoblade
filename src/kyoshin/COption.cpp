@@ -133,10 +133,10 @@ void COption::tickState() {
     }
     mLayout->Animate(0);
     mScrollBar.UpdateDispatch();
-    mCur78.Update();
-    mCur90.Update();
+    mListCur.Update();
+    mEditCur.Update();
     mSysWin.dispatchPhase();
-    mCurE4.Update();
+    mDialogCur.Update();
 }
 
 void COption::draw(nw4r::lyt::DrawInfo* drawInfo) {
@@ -145,13 +145,13 @@ void COption::draw(nw4r::lyt::DrawInfo* drawInfo) {
         mScrollBar.draw(drawInfo);
         if (!mSysWin.isOpened()) {
             if (mIsEditing == 0) {
-                mCur78.DrawLayout(drawInfo);
+                mListCur.DrawLayout(drawInfo);
             } else {
-                mCur90.DrawLayout(drawInfo);
+                mEditCur.DrawLayout(drawInfo);
             }
         }
         mSysWin.drawLayout(drawInfo);
-        mCurE4.DrawLayout(drawInfo);
+        mDialogCur.DrawLayout(drawInfo);
     }
 }
 
@@ -165,10 +165,10 @@ void COption::teardown() {
     releaseArcResourceAccessor(mArcAccessor);
     mArcAccessor = 0;
     mScrollBar.Teardown();
-    mCur78.cleanup();
-    mCur90.cleanup();
+    mListCur.cleanup();
+    mEditCur.cleanup();
     mSysWin.termLayout();
-    mCurE4.cleanup();
+    mDialogCur.cleanup();
     mMemRegion.deleteRegion();
 }
 
@@ -303,8 +303,8 @@ void COption::confirmSelection() {
         mState = OPTION_STATE_CLOSE_A;
         mLiveFlag = 0;
         mScrollBar.requestScrollOut();
-        mCur78.SetVisible(0);
-        mCur90.SetVisible(0);
+        mListCur.SetVisible(0);
+        mEditCur.SetVisible(0);
         playUISound(6);
     }
 }
@@ -316,8 +316,8 @@ void COption::handleLeft() {
                 mState = mState == OPTION_STATE_ACTIVE ? OPTION_STATE_SYNC_CONFIG : OPTION_STATE_APPLY_CONFIG;
                 mLiveFlag = 0;
                 mSysWin.close();
-                mCur78.SetVisible(1);
-                mCurE4.SetVisible(0);
+                mListCur.SetVisible(1);
+                mDialogCur.SetVisible(0);
                 mDialogAccepted = 0;
                 if (mDialogChoice == 0) {
                     playUISound(3);
@@ -348,8 +348,8 @@ void COption::handleRightAccept(int accept) {
                 mLiveFlag = 0;
                 mDialogChoice = 1;
                 mSysWin.close();
-                mCur78.SetVisible(1);
-                mCurE4.SetVisible(0);
+                mListCur.SetVisible(1);
+                mDialogCur.SetVisible(0);
                 mDialogAccepted = 1;
                 mSyncState = 0;
                 playUISound(6);
@@ -416,8 +416,8 @@ void COption::stepOpenB() {
     if (advanceAnimTransform(mAnimTransB, 1.0f)) {
         mState = OPTION_STATE_ACTIVE;
         mLiveFlag = 1;
-        mCur78.SetVisible(1);
-        mCur90.SetVisible(1);
+        mListCur.SetVisible(1);
+        mEditCur.SetVisible(1);
         refreshCursorPanes();
     }
 }
@@ -440,8 +440,8 @@ void COption::stepConfirmDirty() {
     if (mSysWin.isIdle()) {
         mState = OPTION_STATE_ACTIVE;
         mLiveFlag = 1;
-        mCur78.SetVisible(0);
-        mCurE4.SetVisible(1);
+        mListCur.SetVisible(0);
+        mDialogCur.SetVisible(1);
         refreshCursorPanes();
     }
 }
@@ -486,8 +486,8 @@ void COption::stepOpenConfigDialog() {
     if (mSysWin.isIdle()) {
         mState = OPTION_STATE_CONFIG_DIALOG;
         mLiveFlag = 1;
-        mCur78.SetVisible(0);
-        mCurE4.SetVisible(1);
+        mListCur.SetVisible(0);
+        mDialogCur.SetVisible(1);
         refreshCursorPanes();
     }
 }
@@ -792,7 +792,7 @@ void COption::configIncrement() {
         break;
     }
     refreshRows();
-    mCur90.showPaneB();
+    mEditCur.showPaneB();
 }
 
 void COption::configDecrement() {
@@ -939,7 +939,7 @@ void COption::configDecrement() {
         break;
     }
     refreshRows();
-    mCur90.showPaneA();
+    mEditCur.showPaneA();
 }
 
 void COption::bindOpenAnim() {
@@ -959,21 +959,21 @@ void COption::bindInfoAnim() {
 void COption::refreshCursorPanes() {
     if (mSysWin.isOpened()) {
         nw4r::math::VEC3 pos = CSysWin::getPaneScreenPos(&mSysWin, mDialogChoice);
-        mCurE4.setRootPaneTranslate(&pos);
+        mDialogCur.setRootPaneTranslate(&pos);
     } else if (mIsEditing != 0) {
         char name[32];
         sprintf(name, "nul_btn%02d", mRowTop + 1);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
         nw4r::lyt::Pane* scale = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, scale, mLayout->GetRootPane());
-        mCur90.setRootPaneTranslate(&pos);
+        mEditCur.setRootPaneTranslate(&pos);
     } else {
         char name[32];
         sprintf(name, "txt_head%02d", mRowTop + 1);
         nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName(name, true);
         nw4r::lyt::Pane* scale = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
         nw4r::math::VEC3 pos = ScalePaneWorldPos(pane, scale, mLayout->GetRootPane());
-        mCur78.setRootPaneTranslate(&pos);
+        mListCur.setRootPaneTranslate(&pos);
     }
 }
 
@@ -1017,12 +1017,12 @@ bool COption::OnFileEvent(CEventFile* pEventFile) {
         ApplyFontToTxtPanes(rootPane,
                             CDeviceFont::getFontInfo(1)->getFont());
         bindOpenAnim();
-        mCur78 = CCur18(CUICfManager::getArcResourceAccessor());
-        mCur78.initLayout();
-        mCur90 = CCur19(mArcAccessor);
-        mCur90.initLayout();
-        mCurE4 = CCur18(CUICfManager::getArcResourceAccessor());
-        mCurE4.initLayout();
+        mListCur = CCur18(CUICfManager::getArcResourceAccessor());
+        mListCur.initLayout();
+        mEditCur = CCur19(mArcAccessor);
+        mEditCur.initLayout();
+        mDialogCur = CCur18(CUICfManager::getArcResourceAccessor());
+        mDialogCur.initLayout();
         syncConfigAndRefresh();
         mFileHandle = 0;
         mMemRegion.validateHeap();

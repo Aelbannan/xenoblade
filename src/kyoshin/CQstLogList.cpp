@@ -33,7 +33,7 @@ QstData::QstData() {
 
 QstData::~QstData() {}
 
-// Lists the quests of all maps. Those with the flag 0 or 0xC8 and those of genre 2 are left out.
+// Lists the quests of all maps. Those with the state NONE or CLOSED and those of genre 2 are left out.
 void QstData::Refresh() {
     mCount = 0;
     for (u16 cat = 1; cat < 0x1B; cat++) {
@@ -42,14 +42,14 @@ void QstData::Refresh() {
         u16 end = getFirstQuestId((u16)(cat + 1));
         for (; id < end; id++) {
             u8 flag = getGameFlag(id + FLAG_QUEST);
-            if (flag == 0 || flag == 0xC8) continue;
+            if (flag == QUEST_STATE_NONE || flag == QUEST_STATE_CLOSED) continue;
             u32 kind;
             switch (flag) {
-            case 1:
+            case QUEST_STATE_ACCEPTED:
                 kind = 1;
                 break;
-            case 0xFE:
-            case 0xFF:
+            case QUEST_STATE_FINISHED_A:
+            case QUEST_STATE_FINISHED_B:
                 kind = 3;
                 break;
             default:
@@ -556,7 +556,7 @@ void CQstLogList::RefreshRows() {
     }
 }
 
-// Fills one row: title, map, the icon of the quest flag (1 new, 0xFE and 0xFF done) and the icon of the
+// Fills one row: title, map, the icon of the quest state (new or finished) and the icon of the
 // quest kind. A row to show is red.
 void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
                                                     int flag, u8 show, u8 state) {
@@ -581,12 +581,12 @@ void CQstLogList::DrawRow(BdatHeader* name, int questId, int index,
     nw4r::lyt::Pane* pane1 = mpLayout->GetRootPane()->FindPaneByName(buf, true);
     TPLPalette* stateTex = 0;
     switch (flag) {
-    case 1:
+    case QUEST_STATE_ACCEPTED:
         stateTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_new.tpl", 0));
         break;
-    case 0xFE:
-    case 0xFF:
+    case QUEST_STATE_FINISHED_A:
+    case QUEST_STATE_FINISHED_B:
         stateTex = static_cast<TPLPalette*>(mArcResAcc->GetResource(
             nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf00_reg00_cmp.tpl", 0));
         break;

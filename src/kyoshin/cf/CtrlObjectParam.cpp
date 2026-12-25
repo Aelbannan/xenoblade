@@ -754,7 +754,7 @@ void cf::CtrlObjectParamEntry::activateCharRow() {
         this->mParam.clearTimedStatuses();
     }
     syncParamFromActorEx(1);
-    this->mParam.setTensionLevel(2);
+    this->mParam.setTensionLevel(TENSION_NORMAL);
     CTensionGauge* gauge = this->mParam.getTensionGauge();
     s32 x = (s32)(gauge->mScale * (f32)(u32)gauge->mThresholds[gauge->mLevel]);
     this->mParam.setTensionValue(x / 2);
@@ -1579,7 +1579,7 @@ void writeArtsSlotIn(cf::CBattleStateGemTable* table,
     int i;
     for (i = 0; i < 8; i++) {
         cf::CBattleStateGem* s = &table->entries[i];
-        if (id == s->mStatusId && (attaches == 0 || (value == s->flag && accumulates != 0))) {
+        if (id == s->mStatusId && (attaches == SKILL_FITS_ALL || (value == s->flag && accumulates != 0))) {
             break;
         }
     }

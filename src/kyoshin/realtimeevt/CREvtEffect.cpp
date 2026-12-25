@@ -223,17 +223,17 @@ bool cf::CREvtEffect::spawnEffect() {
     if (mMonochrome == 1) {
         switch (mMonoRgb) {
         case 0:
-            effect->mColorChannel = 1;
+            effect->mColorChannel = COLOR_CHANNEL_RED;
             break;
         case 1:
-            effect->mColorChannel = 2;
+            effect->mColorChannel = COLOR_CHANNEL_GREEN;
             break;
         case 2:
-            effect->mColorChannel = 3;
+            effect->mColorChannel = COLOR_CHANNEL_BLUE;
             break;
         }
     } else {
-        effect->mColorChannel = 0;
+        effect->mColorChannel = COLOR_CHANNEL_ALL;
     }
 
     return 1;

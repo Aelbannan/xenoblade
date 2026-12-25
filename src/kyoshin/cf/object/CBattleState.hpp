@@ -260,7 +260,7 @@ namespace cf {
         s16 mValue2;   // 0x0A gets the value instead of mValue when column val_type is set
         u16 mMax;      // 0x0C column max
         union {
-            u16 unk0E; // 0x0E
+            u16 pad_0E; // 0x0E
             struct {
                 u16 flag : 1;     // bit15
                 u16 srcFlag : 1;  // bit14: source arts row bit0 (writeArtsSlotIn)
@@ -359,7 +359,7 @@ namespace cf {
         virtual void clearStatusId(u32 id);  // 0x20
         virtual void removeStatusEntry(CBattleStateEntry* entry);  //0x24: ends the status of entry
         virtual void removeStatusAt(int index);  //0x28: ends the status at an index
-        virtual void removeKeyedEntries(CBattleStateEntry* arg); //0x2C: remove all slots with the same mGroup
+        virtual void removeKeyedEntries(CBattleStateEntry* entry); //0x2C: remove all slots with the same mGroup
         virtual void clearEntriesByMask(u32 mask); //0x30: purge main-array entries whose mFlags match the mask
         virtual void clearGemEntry(u32 id); //0x34: the gem entry with this id
         virtual CBattleStateEntry* getStatusSlot(int index); //0x38: base status array slot by int index (primitive behind 0x54)

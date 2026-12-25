@@ -117,7 +117,7 @@ struct CColiMeshEntry {
     u32 firstTriangle; // 0x0
     u32 rootNode;      // 0x4
     u32 triangleCount; // 0x8
-    u32 field_0xC;
+    u32 pad_0C;
     f32 radius;        // 0x10
 };
 

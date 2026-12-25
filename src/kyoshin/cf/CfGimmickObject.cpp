@@ -1565,7 +1565,7 @@ int cf::CfGimmickObject::runStep5() {
         }
     }
     if (CfGimmick::isFlagSet(mRowId) == 0) {
-        CFlagBuffer::updateRecord(6, mRowId, 0);
+        CFlagBuffer::updateRecord(QUEST_GOAL_GIMMICK, mRowId, 0);
         CItemFour::createBoxContents(mRowId);
     }
     if (mRowId != 0 && !(mRectype & RECT_TOGGLE))

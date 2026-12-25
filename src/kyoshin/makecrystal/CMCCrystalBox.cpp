@@ -34,7 +34,7 @@ struct CItemData;
 
 CMCCrystalData::CMCCrystalData() {
     count = 0;
-    category = 9;
+    category = ITEM_KIND_CRYSTAL;
     limit = 0;
     current = 0;
     for (u16 i = 0; i < 0x400; ++i) {
@@ -77,7 +77,7 @@ void CMCCrystalData::collectByTarget(u8 target) {
     limit = t;
     current = 0;
     sortIdOrder();
-    if ((CItemBlock::getSortType(ITEM_KIND_CRYSTAL) & 0xffffU) == 0) {
+    if ((CItemBlock::getSortType(ITEM_KIND_CRYSTAL) & 0xffffU) == ITEM_SORT_AGE) {
         sortKeyOrder();
     }
 }
@@ -290,7 +290,7 @@ void CMCCrystalBox::initCrystalBoxResources() {
     mScrollBar.loadLayoutArc();
     sysWin.loadSystemArc();
     gpCrystalBoxSkillBdat = 0;
-    CItemBlock::setSortType(ITEM_KIND_CRYSTAL, 0);
+    CItemBlock::setSortType(ITEM_KIND_CRYSTAL, ITEM_SORT_AGE);
 }
 
 void CMCCrystalBox::updateCrystalBoxState() {
@@ -985,7 +985,7 @@ void CMCCrystalBox::handleCrystalBoxConfirm()
         cancelCrystalBox(0);
         CMCCrystalData* data = &this->data;
         data->sortIdOrder();
-        if ((CItemBlock::getSortType(ITEM_KIND_CRYSTAL) & 0xffffU) == 0) {
+        if ((CItemBlock::getSortType(ITEM_KIND_CRYSTAL) & 0xffffU) == ITEM_SORT_AGE) {
             data->sortKeyOrder();
         }
         cursorCol = 0;
@@ -1085,8 +1085,8 @@ CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
             bool found = false;
             for (u8 k = 0; k < n; k++) {
                 CMCCrystalBoxParam& param = params[k];
-                if (param.m0 == (int)id) {
-                    param.m2 = param.m2 + value;
+                if (param.mSkillId == (int)id) {
+                    param.mValue = param.mValue + value;
                     found = true;
                     break;
                 }
@@ -1102,7 +1102,7 @@ CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
         for (u8 j = 0; j < n - 1 - i; j++) {
             CMCCrystalBoxParam* a = &params[j];
             CMCCrystalBoxParam* b = &params[j + 1];
-            if (a->m2 < b->m2) {
+            if (a->mValue < b->mValue) {
                 CMCCrystalBoxParam t(*a);
                 *a = CMCCrystalBoxParam(*b);
                 *b = CMCCrystalBoxParam(t);
@@ -1111,7 +1111,7 @@ CMCCrystalParamTable* CMCCrystalBox::rebuildCrystalBoxSelTable() {
     }
 
     for (u8 i = 0; i < n; i++) {
-        mParamTable.mSlots[mParamTable.mCount++] = CMCCrystalBoxParam(params[i].m0, params[i].m2);
+        mParamTable.mSlots[mParamTable.mCount++] = CMCCrystalBoxParam(params[i].mSkillId, params[i].mValue);
     }
 
     // The new crystal takes the rank of the first placed one.
@@ -1856,8 +1856,8 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
             bool found = false;
             for (u8 k = 0; k < n; k++) {
                 CMCCrystalGridRec& rec = recs[k];
-                if (rec.m0 == (int)id) {
-                    rec.m2 = rec.m2 + value;
+                if (rec.mSkillId == (int)id) {
+                    rec.mValue = rec.mValue + value;
                     found = true;
                     break;
                 }
@@ -1883,9 +1883,9 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
                     bool found = false;
                     for (u8 k = 0; k < n; k++) {
                         CMCCrystalGridRec& rec = recs[k];
-                        if (rec.m0 == (int)id) {
-                            rec.m2 = rec.m2 + value;
-                            rec.m4 = 1;
+                        if (rec.mSkillId == (int)id) {
+                            rec.mValue = rec.mValue + value;
+                            rec.mFromCursor = 1;
                             found = true;
                             break;
                         }
@@ -1903,7 +1903,7 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
         for (u8 j = 0; j < n - 1 - i; j++) {
             CMCCrystalGridRec* a = &recs[j];
             CMCCrystalGridRec* b = &recs[j + 1];
-            if (a->m2 < b->m2) {
+            if (a->mValue < b->mValue) {
                 CMCCrystalGridRec t(*a);
                 *a = CMCCrystalGridRec(*b);
                 *b = CMCCrystalGridRec(t);
@@ -1914,7 +1914,7 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
         for (u8 j = 0; j < n - 1 - i; j++) {
             CMCCrystalGridRec* a = &recs[j];
             CMCCrystalGridRec* b = &recs[j + 1];
-            if (a->m4 < b->m4) {
+            if (a->mFromCursor < b->mFromCursor) {
                 CMCCrystalGridRec t(*a);
                 *a = CMCCrystalGridRec(*b);
                 *b = CMCCrystalGridRec(t);
@@ -1929,9 +1929,9 @@ void CMCCrystalBox::rebuildCrystalGridTable() {
         if (row >= n) break;
         CMCCrystalGridRec& rec = recs[row];
         if (i == gridCursorRow) {
-            cursorCrystalId = rec.m0;
+            cursorCrystalId = rec.mSkillId;
         }
-        crystalInfo.FillSlot(i, rec.m0, rec.m2, rec.m4);
+        crystalInfo.FillSlot(i, rec.mSkillId, rec.mValue, rec.mFromCursor);
     }
     mScrollBar.UpdateThumb(8, n);
     mScrollBar.PlaceThumb(gridCursorCol);

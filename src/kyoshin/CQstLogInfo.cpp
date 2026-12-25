@@ -281,20 +281,20 @@ void CQstLogInfo::showPurpose(BdatHeader* table, u32 questId) {
 // condition that is met. If the conditions must be met in order (order_succ_A), the quest
 // state tells how many are met. If not, the flags of each condition do. A quest that has to
 // be reported gets a line for it, a finished quest one for its end. A quest has two routes, A
-// and B: the states are odd on route A up to 0xFB, and even from 0xFC on.
+// and B: the states of route A are odd up to A4_DONE, and even from FULFILLED_A on.
 void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
     if (BdatGetU8Direct(table, "order_succ_A", questId) == 1) {
         char* text = BdatGetPtrDirect(mTextTable, "info_prog", questId);
         LayoutSetTextBoxFmtValue(mLayout, "txt_subtit01", text, mTagProcessor);
         setPaneVisible("txt_subtit01", true);
         setPaneVisible("pic_chbx01", true);
-        if (state > 1) {
+        if (state > QUEST_STATE_ACCEPTED) {
             setPaneVisible("pic_ch01", true);
         }
         u32 lines = 1;
-        if (state >= 0x6F) {
+        if (state >= QUEST_STATE_A1_DONE) {
             int kind = state;
-            if (kind >= 0xFC) kind--;
+            if (kind >= QUEST_STATE_FULFILLED_A) kind--;
             bool isRouteA = kind & 1;
             char name[0x20];
             if (isRouteA) {
@@ -314,16 +314,16 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
                 setPaneVisible(name, true);
                 sprintf(name, "pic_chbx%02d", 2);
                 setPaneVisible(name, true);
-                if (state >= 0x79) {
+                if (state >= QUEST_STATE_A2_DONE) {
                     sprintf(name, "pic_ch%02d", 2);
                     setPaneVisible(name, true);
                 }
                 lines = 2;
             }
         }
-        if (state >= 0x79) {
+        if (state >= QUEST_STATE_A2_DONE) {
             int kind = state;
-            if (kind >= 0xFC) kind--;
+            if (kind >= QUEST_STATE_FULFILLED_A) kind--;
             bool isRouteA = kind & 1;
             char name[0x20];
             if (isRouteA) {
@@ -343,16 +343,16 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
                 setPaneVisible(name, true);
                 sprintf(name, "pic_chbx%02d", lines + 1);
                 setPaneVisible(name, true);
-                if (state >= 0x83) {
+                if (state >= QUEST_STATE_A3_DONE) {
                     sprintf(name, "pic_ch%02d", lines + 1);
                     setPaneVisible(name, true);
                 }
                 lines++;
             }
         }
-        if (state >= 0x83) {
+        if (state >= QUEST_STATE_A3_DONE) {
             int kind = state;
-            if (kind >= 0xFC) kind--;
+            if (kind >= QUEST_STATE_FULFILLED_A) kind--;
             bool isRouteA = kind & 1;
             char name[0x20];
             if (isRouteA) {
@@ -372,14 +372,14 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
                 setPaneVisible(name, true);
                 sprintf(name, "pic_chbx%02d", lines + 1);
                 setPaneVisible(name, true);
-                if (state >= 0xFC) {
+                if (state >= QUEST_STATE_FULFILLED_A) {
                     sprintf(name, "pic_ch%02d", lines + 1);
                     setPaneVisible(name, true);
                 }
                 lines++;
             }
         }
-        if (state >= 0xFC) {
+        if (state >= QUEST_STATE_FULFILLED_A) {
             if (BdatGetU8Direct(table, "no_report", questId) == 0) {
                 char* text = BdatGetPtrDirect(mTextTable, "info_report", questId);
                 char name[0x20];
@@ -388,14 +388,14 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
                 setPaneVisible(name, true);
                 sprintf(name, "pic_chbx%02d", lines + 1);
                 setPaneVisible(name, true);
-                if (state >= 0xFE) {
+                if (state >= QUEST_STATE_FINISHED_A) {
                     sprintf(name, "pic_ch%02d", lines + 1);
                     setPaneVisible(name, true);
                 }
                 lines++;
             }
         }
-        if (state >= 0xFE) {
+        if (state >= QUEST_STATE_FINISHED_A) {
             char* text = (state & 1) != 0
                 ? BdatGetPtrDirect(mTextTable, "info_end_B", questId)
                 : BdatGetPtrDirect(mTextTable, "info_end_A", questId);
@@ -412,7 +412,7 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
         setPaneVisible("txt_subtit01", true);
         setPaneVisible("pic_chbx01", true);
         int kind = state;
-        if (kind >= 0xFC) kind--;
+        if (kind >= QUEST_STATE_FULFILLED_A) kind--;
         CFlagBuffer* quest = CFlagBuffer::build(questId);
         bool isRouteA = kind & 1;
         u32 route = !isRouteA;
@@ -440,7 +440,7 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
                 sprintf(name, "pic_chbx%02d", lines + 1);
                 setPaneVisible(name, true);
                 if (i == 3) {
-                    if (state >= 0xFC) {
+                    if (state >= QUEST_STATE_FULFILLED_A) {
                         sprintf(name, "pic_ch%02d", lines + 1);
                         setPaneVisible(name, true);
                         lines++;
@@ -454,7 +454,7 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
                 }
             }
         }
-        if (state >= 0xFC) {
+        if (state >= QUEST_STATE_FULFILLED_A) {
             if (BdatGetU8Direct(table, "no_report", questId) == 0) {
                 text = BdatGetPtrDirect(mTextTable, "info_report", questId);
                 char name[0x20];
@@ -463,14 +463,14 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
                 setPaneVisible(name, true);
                 sprintf(name, "pic_chbx%02d", lines + 1);
                 setPaneVisible(name, true);
-                if (state >= 0xFE) {
+                if (state >= QUEST_STATE_FINISHED_A) {
                     sprintf(name, "pic_ch%02d", lines + 1);
                     setPaneVisible(name, true);
                 }
                 lines++;
             }
         }
-        if (state >= 0xFE) {
+        if (state >= QUEST_STATE_FINISHED_A) {
             text = (state & 1) != 0
                 ? BdatGetPtrDirect(mTextTable, "info_end_B", questId)
                 : BdatGetPtrDirect(mTextTable, "info_end_A", questId);
@@ -486,7 +486,7 @@ void CQstLogInfo::showObjectives(BdatHeader* table, u32 questId, u8 state) {
 // shows no rewards, with 3 it hides the items until it is finished.
 void CQstLogInfo::showRewards(BdatHeader* table, u32 questId, u8 state) {
     char* str = 0;
-    if (state >= 0xFE) {
+    if (state >= QUEST_STATE_FINISHED_A) {
         char text[0x20];
         if (BdatGetU8Direct(table, "reward_mes", questId) == 1) {
             LayoutSetTextBoxFmtValue(mLayout, "txt_item01", BdatTouchStringCell("MNU_quest", "name", 0x33), 0);
@@ -579,9 +579,9 @@ void CQstLogInfo::showRewards(BdatHeader* table, u32 questId, u8 state) {
         setLayoutTextBoxNumber(mLayout, "txt_exp01", exp * 10);
         for (u8 i = 0; i < 3; i++) {
             char name[0x20];
-            if (state == 1) {
+            if (state == QUEST_STATE_ACCEPTED) {
                 sprintf(name, "reward_A%d", i + 1);
-            } else if (state >= 0xFC) {
+            } else if (state >= QUEST_STATE_FULFILLED_A) {
                 if (state & 1) {
                     sprintf(name, "reward_B%d", i + 1);
                 } else {

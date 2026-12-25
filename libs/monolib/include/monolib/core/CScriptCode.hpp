@@ -47,7 +47,7 @@ public:
     s16 m_cnt1;                       //0x5C8: secondary count
     s16 pad_0x5CA;                    //0x5CA
     CToken m_token;                   //0x5CC
-    u32 field_0x1734;                 //0x1734
+    u32 pad_1734;                     //0x1734
     CScriptCodeEntry* mLastEntry;     //0x1738 entry of m_slot0 found last; never read
-    u32 field_0x173C;                 //0x173C
+    u32 pad_173C;                     //0x173C
 };

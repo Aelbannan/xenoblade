@@ -16,15 +16,15 @@ struct CItemEntry {
     EffResU16 mEmitterOffset;  // 0x04: EffEmitterOffsets
     EffResU16 mNodeOffset;     // 0x06: EffNodeOffsets
     u8 mSelect;                // 0x08: EffObjFlags::mSelect
-    u8 _09;                    // 0x09
+    u8 pad_09;                 // 0x09
     s16 mParentIndex;          // 0x0A: entry whose nodes this effect spawns from (negative = none)
-    u8 _0C;                    // 0x0C
+    u8 pad_0C;                 // 0x0C
     u8 mPriority;              // 0x0D
     u8 mOnTop;                // 0x0E
     u8 mNoFog;                 // 0x0F: not drawn into the fog
     EffResU16 mRangeOffset;    // 0x10: EffRangeTable
     EffResU16 mFadeOffset;     // 0x12: EffFadeTable
-    u8 _14[2];                 // 0x14
+    u8 pad_14[2];              // 0x14
 };
 
 // Item of a schedule: up to 32 effect objects that start together.
@@ -37,14 +37,14 @@ struct CScheduleItem {
     };
 
     u8 mFlags;        // 0x04: Flag
-    u8 _05;           // 0x05
+    u8 pad_05;        // 0x05
     u16 mLifetime;    // 0x06: frame lifetime limit (0 = unlimited)
     s16 mSlots[32];   // 0x08: effect object handles
     u8 mCount;        // 0x48: number of active slots
-    u8 _49[3];        // 0x49
+    u8 pad_49[3];     // 0x49
     CSchedule* mOwner;  // 0x4C: owning CSchedule
     s16 mPoolIndex;   // 0x50: index in the pool (-1 = free)
-    u8 _52[6];        // 0x52
+    u8 pad_52[6];     // 0x52
     void LoadSlots(ScheduleEntry* entries, CSchedule* sched);
     void StepSlots(f32 delta);
     // True when a live slot object has the given handle as its parent.

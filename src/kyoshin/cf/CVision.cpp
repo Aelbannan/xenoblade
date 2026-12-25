@@ -144,11 +144,11 @@ void CVision::driveRingFx() {
         el.mTimeLeft -= 0.033333335f * gmScene->getFrameDelta();
         if (el.mTimeLeft <= 0.0f) {
             switch (el.mTile) {
-            case 1: CMenuVision::driveUpdate(1); sub->mFlags |= cf::CVisionSub::VISION_TILE_1_TURNED; break;
-            case 2: CMenuVision::driveUpdate(2); sub->mFlags |= cf::CVisionSub::VISION_TILE_2_TURNED; break;
-            case 3: CMenuVision::driveUpdate(4); sub->mFlags |= cf::CVisionSub::VISION_TILE_3_TURNED; break;
-            case 4: CMenuVision::driveUpdate(8); sub->mFlags |= cf::CVisionSub::VISION_TILE_4_TURNED; break;
-            case 5: CMenuVision::driveUpdate(0x10); sub->mFlags |= cf::CVisionSub::VISION_TILE_5_TURNED; break;
+            case 1: CMenuVision::driveUpdate(CMenuVision::PICTURE_ATTACKER); sub->mFlags |= cf::CVisionSub::VISION_TILE_1_TURNED; break;
+            case 2: CMenuVision::driveUpdate(CMenuVision::PICTURE_ARTS); sub->mFlags |= cf::CVisionSub::VISION_TILE_2_TURNED; break;
+            case 3: CMenuVision::driveUpdate(CMenuVision::PICTURE_TARGET); sub->mFlags |= cf::CVisionSub::VISION_TILE_3_TURNED; break;
+            case 4: CMenuVision::driveUpdate(CMenuVision::PICTURE_DAMAGE); sub->mFlags |= cf::CVisionSub::VISION_TILE_4_TURNED; break;
+            case 5: CMenuVision::driveUpdate(CMenuVision::PICTURE_TIME); sub->mFlags |= cf::CVisionSub::VISION_TILE_5_TURNED; break;
             }
             mTileTimers.erase(i);
             i--;
@@ -414,7 +414,7 @@ void CVision::resumeFromFader() {
         }
     }
     if (isStateTimeReached(0.33333334f)) {
-        CMenuVision::driveUpdate(1);
+        CMenuVision::driveUpdate(CMenuVision::PICTURE_ATTACKER);
     }
     if (actor->readActionScale() == 0.0f) {
         setState(&CVision::checkSecondFusion);
@@ -436,7 +436,7 @@ void CVision::checkSecondFusion() {
             cf::CBattleManager::TIME_SCALE_VISION_EFFECTS);
     }
     if (isStateTimeReached(0.16666667f)) {
-        CMenuVision::driveUpdate(2);
+        CMenuVision::driveUpdate(CMenuVision::PICTURE_ARTS);
     }
     if (isStateTimeReached(0.5f)) {
         setState(&CVision::showSecondFusion);
@@ -447,7 +447,7 @@ void CVision::checkSecondFusion() {
 
 void CVision::showSecondFusion() {
     if (isStateTimeReached(0.33333334f)) {
-        CMenuVision::driveUpdate(4);
+        CMenuVision::driveUpdate(CMenuVision::PICTURE_TARGET);
     }
     if (isStateTimeReached(1.3333334f)) {
         setState(&CVision::runTierWindows);
@@ -544,11 +544,11 @@ void CVision::gateByFusionParam() {
 
     if (isStateTimeReached(0.0f)) {
         if (changed) {
-            CBattleManager::getInstance()->setTimeScale(0.25f, 0.415f, 8);
+            CBattleManager::getInstance()->setTimeScale(0.25f, 0.415f, CBattleManager::TIME_SCALE_SCENE);
         }
     }
     if (isStateTimeReached(0.0f)) {
-        CMenuVision::driveUpdate(8);
+        CMenuVision::driveUpdate(CMenuVision::PICTURE_DAMAGE);
     }
     if (isStateTimeReached(0.415f)) {
         if (changed) {
@@ -599,7 +599,7 @@ void CVision::forwardShowRequests() {
             scl = 300.0f;
         }
         sub->mTimeMax = scl;
-        CMenuVision::driveUpdate(0x10);
+        CMenuVision::driveUpdate(CMenuVision::PICTURE_TIME);
     }
     if (isStateTimeReached(0.33333334f)) {
         setState(&CVision::runResetWindows);
@@ -756,7 +756,7 @@ void CVision::driveSubVisionFx() {
         // Queue FX events on the vision ring at step-increasing times; event 1
         // is skipped while slot 1 is still animating.
         f32 t = 0.5f;
-        if (CMenuVision::isSlotAnimating(1) == 0) {
+        if (CMenuVision::isSlotAnimating(CMenuVision::PICTURE_ATTACKER) == 0) {
             this->mTileTimers.push_back(CVisionTileTimer(1, t, 0));
             t += 0.5f;
         }
@@ -1281,10 +1281,10 @@ void CVision::routeSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
         vdlist.get()->startEnumObjects(cf::CfObjEnumList::ENUM_PC, 0);
         for (u32 i = 0; i < vdlist.get()->mObjList.mCount; i++) {
             cf::CfObjectActor* obj = getObjectActor(vdlist.get()->getObjectAt(i));
-            if (obj->getTensionLevel() == 3) {
-                obj->setTensionLevel(4);
-            } else if (obj->getTensionLevel() == 0) {
-                obj->setTensionLevel(2);
+            if (obj->getTensionLevel() == TENSION_HIGH) {
+                obj->setTensionLevel(TENSION_HIGHEST);
+            } else if (obj->getTensionLevel() == TENSION_LOWEST) {
+                obj->setTensionLevel(TENSION_NORMAL);
             }
         }
     }
@@ -1303,14 +1303,14 @@ void CVision::routeSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
         return;
     case CHANGE_DEAD:
         slot->mFlags |= cf::CVisionSub::VISION_ATTACKER_DEAD;
-        CMenuVision::restartSlots(1);
+        CMenuVision::restartSlots(CMenuVision::PICTURE_ATTACKER);
         slot->reset();
         CBattleManager::getInstance()->mPartyGauge.addClamped(0);
         CBattleManager::getInstance()->applyTensionEvent(fu, 0, 0x17, 0);
         engaged = 1;
     case CHANGE_STOPPED:
         slot->mFlags = (slot->mFlags | cf::CVisionSub::VISION_ATTACKER_STOPPED) & ~cf::CVisionSub::VISION_TILE_2_TURNED;
-        CMenuVision::restartSlots(2);
+        CMenuVision::restartSlots(CMenuVision::PICTURE_ARTS);
         if (engaged == 0) {
             CBattleManager::getInstance()->mPartyGauge.addClamped(0);
             CBattleManager::getInstance()->applyTensionEvent(fu, 0, 0x18, 0);
@@ -1318,7 +1318,7 @@ void CVision::routeSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
         }
     case CHANGE_TARGET:
         slot->mFlags = (slot->mFlags | cf::CVisionSub::VISION_NEW_TARGET) & ~cf::CVisionSub::VISION_TILE_3_TURNED;
-        CMenuVision::restartSlots(4);
+        CMenuVision::restartSlots(CMenuVision::PICTURE_TARGET);
         if (engaged == 0) {
             CBattleManager::getInstance()->mPartyGauge.addClamped(0);
             CBattleManager::getInstance()->applyTensionEvent(fu, 0, 0x19, 0);
@@ -1330,7 +1330,7 @@ void CVision::routeSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
         }
     case CHANGE_DAMAGE:
         slot->mFlags = (slot->mFlags | cf::CVisionSub::VISION_NEW_DAMAGE) & ~cf::CVisionSub::VISION_TILE_4_TURNED;
-        CMenuVision::restartSlots(8);
+        CMenuVision::restartSlots(CMenuVision::PICTURE_DAMAGE);
         // Track the actor's fusion-readiness bit in the tier-2 flag word.
         if (slot->mMove.mFlags[1].flags & cf::CActorMove::MOVE_DEFEATED) {
             slot->mFlags |= cf::CVisionSub::VISION_TARGET_DIES;
@@ -1348,7 +1348,7 @@ void CVision::routeSlotFx(CVisionSub* slot, int mode, int voiceEnabled, cf::CfOb
     case CHANGE_WENT_DOWN:
         slot->mFlags = ((slot->mFlags | cf::CVisionSub::VISION_WENT_DOWN) & ~cf::CVisionSub::VISION_TILE_5_TURNED) |
             cf::CVisionSub::VISION_CHANGED;
-        CMenuVision::restartSlots(0x10);
+        CMenuVision::restartSlots(CMenuVision::PICTURE_TIME);
         if (engaged == 0) {
             CBattleManager::getInstance()->mPartyGauge.addClamped(0);
             CBattleManager::getInstance()->applyTensionEvent(fu, 0, 0x1b, 0);

@@ -994,25 +994,25 @@ void cf::CfPopManager::update(f32 range) {
     }
     updateTimers();
     bool isPaused = gmPauseFlags.test(PAUSE_FLAG_WAIT_POP | PAUSE_FLAG_WAIT_NEAR_POP);
-    bool isAfterEvent = gEventSequenceFlags.test(0x100);
+    bool isAfterEvent = gEventSequenceFlags.test(EVENT_SEQ_FLAG_SPAWN_AT_ONCE);
     int timeOfDay = getClockTimeOfDay();
     u32 eventFrame = gCfTEventFrameCounter;
-    bool pause10 = gmPauseFlags.test(PAUSE_FLAG_WAIT_POP);
-    bool pause40 = gmPauseFlags.test(PAUSE_FLAG_LOW_MEMORY);
+    bool waitPop = gmPauseFlags.test(PAUSE_FLAG_WAIT_POP);
+    bool lowMemory = gmPauseFlags.test(PAUSE_FLAG_LOW_MEMORY);
     int isGimmickRange = getGimmickGlobal() ? (getGimmickGlobal()->mFlags >> 15) & 1 : 0;
     bool isShortRange = gmShortRangeTimer > ml::epsilon;
-    bool pause20 = gmPauseFlags.test(PAUSE_FLAG_WAIT_NEAR_POP);
-    if (pause10 && pause40) {
+    bool waitNearPop = gmPauseFlags.test(PAUSE_FLAG_WAIT_NEAR_POP);
+    if (waitPop && lowMemory) {
         range = 10.0f;
     } else if (isShortRange) {
         range = 30.0f;
     } else if (isGimmickRange) {
         range *= 0.5f;
-    } else if (pause10) {
+    } else if (waitPop) {
         range *= 0.5f;
-    } else if (pause20 && pause40) {
+    } else if (waitNearPop && lowMemory) {
         range = 30.0f;
-    } else if (pause20) {
+    } else if (waitNearPop) {
         range *= 0.5f;
     }
     bool hasRangeChanged = mScanRange != range;
@@ -1040,7 +1040,7 @@ void cf::CfPopManager::update(f32 range) {
     if (isAfterEvent) {
         mNearCursor = 0;
         limit = count;
-        gEventSequenceFlags.reset(0x100);
+        gEventSequenceFlags.reset(EVENT_SEQ_FLAG_SPAWN_AT_ONCE);
     } else if (isPaused) {
         int half = count >> 1;
         if (half > 16) {

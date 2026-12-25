@@ -112,7 +112,7 @@ public:
     ml::CCol4 mTextColor;                         // 0x210
     CDrawGX mDrawGX;                            // 0x220
     u8 mRemoveRequest;                          // 0x2F0
-    u32 field_0x2F4;                            // 0x2F4
+    u32 pad_2F4;                                // 0x2F4
 };
 
 extern u8* sFontCommandBuffer;

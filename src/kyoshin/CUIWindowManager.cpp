@@ -167,7 +167,8 @@ void CUIWindowManager::FlagEvent1(int id, int value, int oldValue) {
     switch (id) {
     case FLAG_QUEST + 1 ... FLAG_QUEST + 999: {
         // A quest was accepted or went on. Quests of genre 2 get no notice.
-        if (value != 0 && value != 0xc8 && value != 0xfe && value != 0xff) {
+        if (value != QUEST_STATE_NONE && value != QUEST_STATE_CLOSED &&
+            value != QUEST_STATE_FINISHED_A && value != QUEST_STATE_FINISHED_B) {
             bool locked = getGameFlag(FLAG_TUTORIAL_MENU) == 0;
             if (locked) {
                 return;

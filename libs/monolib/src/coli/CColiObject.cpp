@@ -23,10 +23,10 @@ struct CColiTriangle {
     f32 planeDist;        // 0x00
     u16 vertices[3];      // 0x04
     u16 edgeNormals;      // 0x0a index of three
-    u16 field_0x0c;
-    u16 field_0x0e;
+    u16 pad_0C;
+    u16 pad_0E;
     u16 normal;           // 0x10
-    u16 field_0x12;
+    u16 pad_12;
 };
 
 // Node of a mesh's triangle tree: splits along an axis, or lists triangles.

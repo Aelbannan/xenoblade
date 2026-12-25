@@ -38,7 +38,7 @@ public:
     nw4r::lyt::AnimTransform* mIntroAnim;       // 0x8C window intro animation (_in.brlan)
     nw4r::lyt::AnimTransform* mCursorInAnim;    // 0x90 cursor-in animation (_cursor_in.brlan)
     nw4r::lyt::AnimTransform* mCursorDefAnim;   // 0x94 cursor default animation (_cursor_def.brlan)
-    u8    _98[0xA8 - 0x98];             // 0x98
+    u8    pad_98[0xA8 - 0x98];          // 0x98
     wchar_t* mMsgBuf;                     // 0xA8 message buffer
     u8    mDefaultAnimSetFlag;             // 0xAC default-animation-set flag (ctor arg; 0 = intro set)
     // mWindowState (name-guess)

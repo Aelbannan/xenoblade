@@ -16,7 +16,7 @@ void EffCtl_OnTeardown() {}
 // name-guess: written only.
 struct EffCtlFlagState {
     u8 flag;       // 0x00
-    u32 field_0x4; // 0x04
+    u32 pad_04; // 0x04
 };
 
 EffCtlFlagState sEffCtlFlagState;

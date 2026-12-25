@@ -170,7 +170,7 @@ int cf::CChainActor::checkReady(int target) {
     if (isInRange(target) == 0) return 0;
 
     if (mObj->isAnimFlag8000Clear() != 0) return 0;
-    return mObj->checkObjFlags(0x200) == 0;
+    return mObj->checkObjFlags(cf::ACTOR_WANTS_BATTLE_END) == 0;
 }
 
 int cf::CChainActor::isBusy() {

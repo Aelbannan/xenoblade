@@ -61,8 +61,13 @@ void gmSetMapItemEnable(u32 enable);
 void gmStartPop();
 // Call CfObjectPc::setupFrame on the party members with this row number.
 void setupPcFrame(u32 itemId, u32 frame);
+// name-guess: bits of gEventSequenceFlags. 0x2 and 0x20 are only written.
+enum EventSequenceFlag {
+    EVENT_SEQ_FLAG_RUNNING = 0x40,
+    EVENT_SEQ_FLAG_SPAWN_AT_ONCE = 0x100 // the next update of the enemy groups goes through all that are near
+};
 extern CFlag32 gEventSequenceFlags;
-// Set or clear event sequence flag 8, never while flag 0x40 is set.
+// Set or clear event sequence flag 8, never while an event runs.
 void maybeNullThenFlag(int on);
 s32 gflagGateMask8();
 // The stored treasure boxes.

@@ -68,7 +68,7 @@ int setFlag(VMThread* pThread) {
             // Flags 0x22:0x3E8 and 0x0A:0x12C do more than hold a value.
             if (flags == 0x022003e8) {
                 if ((u32)(value - 0xfe) <= 1) {
-                    CFlagBuffer::updateRecord(4, idx, 0);
+                    CFlagBuffer::updateRecord(QUEST_GOAL_QUEST, idx, 0);
                 }
             }
             if (flags == 0x0a20012c) {
@@ -172,7 +172,7 @@ int onTalk(VMThread* pThread) {
     // (same (1|2, 1) shape as ocUnit::onEvent); packed void* 0x1000x was wrong.
     cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     VMArg ret;
-    if (actor->isObjStateChanged(1, 1) != 0 ||
+    if (actor->isObjStateChanged(cf::ACTOR_STATE_TALK, 1) != 0 ||
         actor->isObjStateChanged(2, 1) != 0) {
         ret.type = VM_TYPE_TRUE;
     } else {
@@ -187,7 +187,7 @@ int onTalkEnd(VMThread* pThread) {
     // (arg2 = 0 in both dispatch calls).
     cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     VMArg ret;
-    if (actor->isObjStateChanged(1, 0) != 0 ||
+    if (actor->isObjStateChanged(cf::ACTOR_STATE_TALK, 0) != 0 ||
         actor->isObjStateChanged(2, 0) != 0) {
         ret.type = VM_TYPE_TRUE;
     } else {

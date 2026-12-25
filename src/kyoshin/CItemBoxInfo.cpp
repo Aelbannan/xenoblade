@@ -316,7 +316,7 @@ void CItemBoxInfo::SetItem(u16 itemOrTarget, CItemData* data, u32 canEquip) {
     u16 slot = mKind == 4 ? id : itemOrTarget;
     int kind = (u8)BdatGetItemType(slot);
     if (item != NULL && (item->IsKind9State2() != 0 || item->IsKind9State3())) {
-        kind = 9;
+        kind = ITEM_KIND_CRYSTAL;
     }
     switch (kind) {
     case ITEM_KIND_WEAPON:
@@ -700,20 +700,20 @@ void CItemBoxInfo::RenderKind2(u16 itemId, CItemData* data, u32 equipTarget) {
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value02", text.mString, 0);
     setLayoutTextBoxNumber(mpLayout, "txt_value08", local.defense);
     setLayoutTextBoxNumber(mpLayout, "txt_value09", local.etherDefense);
-    char* str7f = BdatTouchStringCell("MNU_item", "name", 0x7f);
-    char* str80 = BdatTouchStringCell("MNU_item", "name", 0x80);
+    char* critPrefix = BdatTouchStringCell("MNU_item", "name", 0x7f);
+    char* critSuffix = BdatTouchStringCell("MNU_item", "name", 0x80);
     if (local.critRate != 0) {
-        text.format("%s%d%s", str7f, local.critRate, str80);
+        text.format("%s%d%s", critPrefix, local.critRate, critSuffix);
     } else {
-        text.format("%d%s", local.critRate, str80);
+        text.format("%d%s", local.critRate, critSuffix);
     }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value04", text.mString, 0);
-    char* str7f_2 = BdatTouchStringCell("MNU_item", "name", 0x7f);
-    char* str80_2 = BdatTouchStringCell("MNU_item", "name", 0x80);
+    char* guardPrefix = BdatTouchStringCell("MNU_item", "name", 0x7f);
+    char* guardSuffix = BdatTouchStringCell("MNU_item", "name", 0x80);
     if (local.guardRate != 0) {
-        text.format("%s%d%s", str7f_2, local.guardRate, str80_2);
+        text.format("%s%d%s", guardPrefix, local.guardRate, guardSuffix);
     } else {
-        text.format("%d%s", local.guardRate, str80_2);
+        text.format("%d%s", local.guardRate, guardSuffix);
     }
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value07", text.mString, 0);
     LayoutSetTextBoxFmtValue(mpLayout, "txt_value22", "", 0);
@@ -3426,7 +3426,7 @@ void CItemBoxInfo2::SetItem(u16 itemId, CItemData* data, u8 partyIndex, u32 canE
     u16 id = item != NULL ? item->mWord.mId : 0;
     if (mKind == 4) itemId = id;
     int kind = (u8)BdatGetItemType(itemId);
-    if (item != NULL && (item->IsKind9State2() != 0 || item->IsKind9State3())) kind = 9;
+    if (item != NULL && (item->IsKind9State2() != 0 || item->IsKind9State3())) kind = ITEM_KIND_CRYSTAL;
     switch (kind) {
     case ITEM_KIND_WEAPON:
         RenderKind2(itemId, data, partyIndex);

@@ -191,7 +191,7 @@ void cf::CCharVoiceMan::tick(){
             cf::CfObjectPc* br = getCfObjectPc(cf::CfGameManager::getPlayer(0));
             if (br != 0) {
                 cf::CfObjectImpl* edge = br->mImpl;
-                if (edge != 0 && edge->hasAnyFlags(0x800) == 0) {
+                if (edge != 0 && edge->hasAnyFlags(cf::CfObjectImpl::FLAG_NO_CONTROL) == 0) {
                     if (m->mPendingActionId != 0) {
                         cf::CfObjectActor* src = getObjectActor(findObjectById((BOOL)m->mPendingActionId));
                         if (src != 0) {

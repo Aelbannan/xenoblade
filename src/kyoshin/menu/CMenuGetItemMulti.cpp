@@ -2154,7 +2154,7 @@ void CMenuGetItemMulti::PruneEntries() {
                 if (GetItemMulti_CanStoreItem(entry->mWord.mId, entry->mWord.mKind)) {
                     entry->lookupOrAlloc(0);
                     mVisibleEntries[i] = 0;
-                    CFlagBuffer::updateRecord(2, entry->mWord.mId, 0);
+                    CFlagBuffer::updateRecord(QUEST_GOAL_ITEM, entry->mWord.mId, 0);
                 }
             }
         } else {
@@ -2169,7 +2169,7 @@ void CMenuGetItemMulti::PruneEntries() {
                 if (GetItemMulti_CanStoreItem(id, 0)) {
                     CItemBlock::addItem(id, 1);
                     mVisibleItemIds[i] = 0;
-                    CFlagBuffer::updateRecord(2, id, 0);
+                    CFlagBuffer::updateRecord(QUEST_GOAL_ITEM, id, 0);
                 }
             }
         }
@@ -2188,7 +2188,7 @@ void CMenuGetItemMulti::PruneEntries() {
         if (mPaneVisible[mMaxVisibleItems] == 0) {
             entry->lookupOrAlloc(0);
             mVisibleEntries[mMaxVisibleItems] = 0;
-            CFlagBuffer::updateRecord(2, entry->mBits >> 20, 0);
+            CFlagBuffer::updateRecord(QUEST_GOAL_ITEM, entry->mBits >> 20, 0);
             UpdateAfterTake();
             return;
         }
@@ -2222,7 +2222,7 @@ void CMenuGetItemMulti::PruneEntries() {
     if (mPaneVisible[mMaxVisibleItems] == 0) {
         CItemBlock::addItem(id, 1);
         mVisibleItemIds[mMaxVisibleItems] = 0;
-        CFlagBuffer::updateRecord(2, id, 0);
+        CFlagBuffer::updateRecord(QUEST_GOAL_ITEM, id, 0);
         UpdateAfterTake();
         return;
     }

@@ -250,7 +250,7 @@ int onEneArtsAttack(VMThread* pThread) {
                     }
                 } else if (mode == 2) {
                     cf::CVisionSub* vision = cf::CBattleManager::getInstance()->getActiveVision();
-                    if (vision != nullptr && vision->getArts() == attack && (vision->mFlags & 0x4000)) {
+                    if (vision != nullptr && vision->getArts() == attack && (vision->mFlags & cf::CVisionSub::VISION_CHANGED)) {
                         result.type = VM_TYPE_TRUE;
                     }
                 } else {

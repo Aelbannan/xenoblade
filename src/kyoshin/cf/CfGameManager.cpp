@@ -908,7 +908,7 @@ void cf::CfGameManager::updateBattleBgm() {
             for (s32 i = 0; i < 3; i++) {
                 cf::CfObjectActor* member = getObjectActor(getPlayer(i));
                 if (member != nullptr &&
-                    member->getTensionLevel() == 0) {
+                    member->getTensionLevel() == TENSION_LOWEST) {
                     bgm = 8;
                     unique = 0;
                 }
@@ -995,8 +995,8 @@ void cf::CfGameManager::leaveScene() {
     CfSoundMan::clearFxEffect(1, 0);
     CUIBattleManager::removeAll(0);
     CUICfManager::closeAll(0);
-    if (gEventSequenceFlags.test(0x40)) {
-        gEventSequenceFlags.reset(0x40);
+    if (gEventSequenceFlags.test(EVENT_SEQ_FLAG_RUNNING)) {
+        gEventSequenceFlags.reset(EVENT_SEQ_FLAG_RUNNING);
     }
     memset(&mPlayers[0], 0, sizeof(mPlayers));
     mMap = nullptr;
@@ -2587,7 +2587,7 @@ void cf::CfGameManager::addAffinity(s32 charA, s32 charB, s32 amount) {
     value += amount;
     cf::CfGameManager::clampValueToRange(0, &value, 5000);
     setGameFlag(index + FLAG_PC_RELATE, value);
-    CUIWindowManager::createMenuUpdate(5, 0, index, amount);
+    CUIWindowManager::createMenuUpdate(CUIWindowManager::NOTICE_PARTY_AFFINITY, 0, index, amount);
 }
 
 
@@ -3262,7 +3262,7 @@ void cf::CfGameManager::warpToLandmark(u16 landmarkId, u32 restart) {
         cf::CfGameManager::pushSceneCommand(6, 3, 0, nullptr, 0);
         cf::CfGameManager::pushSceneCommand(0x24, 0, 0, nullptr, 0);
         cf::CfGameManager::pushSceneCommand(0x22, 0, 0, nullptr, 0);
-        gEventSequenceFlags.set(0x100);
+        gEventSequenceFlags.set(EVENT_SEQ_FLAG_SPAWN_AT_ONCE);
         gmPauseFlags |= PAUSE_FLAG_WAIT_NEAR_POP;
         for (int i = 1; i < 3; i++) {
             cf::CfObjectMove* member = cf::CfGameManager::getPlayer(i);
@@ -3451,7 +3451,7 @@ void cf::CfGameManager::resetBattlePresentation() {
         cf::CBattleManager::getInstance()->mPartyGauge.setClamped(0);
         cf::CBattleManager* battle = cf::CBattleManager::getInstance();
         memset(&battle->mDefeats, 0, 0x100);
-        battle->setFlag(2, 0);
+        battle->setFlag(cf::CBattleManager::BATTLE_FLAG_COUNTS_DEFEATS, 0);
     }
     initMenuState();
     manager->leaveScene();
@@ -3748,7 +3748,7 @@ void cf::CfGameManager::endEvent(int mode) {
     }
     CfCam* cam = getActiveCameraObject();
     if (cam != nullptr && player != nullptr) {
-        if (player->mImpl->hasAnyFlags(0x400) == 0) {
+        if (player->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_PAD_TURNS_CAMERA) == 0) {
             cam->setFlag(CfCam::CAM_NO_PAD_X | CfCam::CAM_NO_PAD_Y, 1);
         }
     }
@@ -3955,7 +3955,7 @@ static void resetNpcMotion() {
         cf::CfObjectActor* actor = getObjectActor(*it);
         if (actor != nullptr) {
             actor->startAct(cf::ACTION_IDLE, 0, -1, 1);
-            actor->clearObjFlags(4);
+            actor->clearObjFlags(cf::ACTOR_WANTS_TURN);
             actor->clearObjState(cf::ACTOR_STATE_TURNS);
         }
     }

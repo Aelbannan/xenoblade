@@ -475,6 +475,12 @@ namespace cf {
         virtual void setChestHeight(float val);  //0xD4
         virtual float getChestHeight();  //0xD8
         virtual void setFamily(u32 val);  //0xDC
+        // name-guess: column "family" of the enemy table. Blows hardly hurt these two while they stand; the meaning of
+        // the other families is not known.
+        enum Family {
+            FAMILY_ARMOURED = 1, // needs PIERCE_ARMOUR
+            FAMILY_FULLY_ARMOURED = 2 // needs PIERCE_ALL_ARMOUR
+        };
         virtual u32 getFamily();  //0xE0
         virtual void setSize(u32 val);  //0xE4
         virtual void setScale(float val);  //0xE8
@@ -659,7 +665,7 @@ namespace cf {
         CActorParamStatusTable* statusTable() { return mStatusTable; } // name-guess
         s32 mSize;
         float mScale;
-        u32 mFamily;
+        u32 mFamily;         // Family
         s32 mNamed;          // 0x15F0 kind of named enemy ("named" column of the enemy table)
         // Kind groups; which enemies have kinds 4 to 8 is not known.
         bool isNamed4or5() const { return mNamed == 4 || mNamed == 5; }

@@ -66,7 +66,7 @@ void cf::CfObjectActor::saveToVision(cf::CVisionSlot* dst) {
     dst->mActionId = mTarget[0]->mData.mMain.mActionId;
     dst->mAnimTime = mTarget[0]->getAttachedAnimTime();
     dst->mActBranch = getMoveSnapshot()->mActBranch;
-    if (mTarget[0]->mFlags.test(0x1000)) {
+    if (mTarget[0]->mFlags.test(CActParamAnim::ANIM_MET_WALL)) {
         dst->mWallDir = mTarget[0]->mWallDir;
     } else {
         dst->mWallDir.set(0.0f, 0.0f, 0.0f);
@@ -148,7 +148,7 @@ void cf::CfObjectActor::restoreFromVision(cf::CVisionSlot* src) {
     mTarget[0]->setAnimVelocity(&src->mAnimPos);
     if (src->mActionId == 6) {
         if (src->mWallDir.x || src->mWallDir.y || src->mWallDir.z) {
-            mTarget[0]->mFlags.set(0x1000);
+            mTarget[0]->mFlags.set(CActParamAnim::ANIM_MET_WALL);
             mTarget[0]->mWallDir = src->mWallDir;
         }
     }
@@ -505,8 +505,8 @@ float CfObjectActor::readActionScale() {
 int CfObjectActor::isSameSide(cf::CfObjectActor* other) {
     if (other == 0) return 0;
     if (other == this) return 0;
-    if ((mKindFlags & 2) != 0 && (other->mKindFlags & KIND_PC) != 0) return 1;
-    if ((mKindFlags & 4) != 0 && (other->mKindFlags & KIND_ENE) != 0) return 1;
+    if ((mKindFlags & KIND_PC) != 0 && (other->mKindFlags & KIND_PC) != 0) return 1;
+    if ((mKindFlags & KIND_ENE) != 0 && (other->mKindFlags & KIND_ENE) != 0) return 1;
     return 0;
 }
 

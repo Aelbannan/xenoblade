@@ -894,18 +894,18 @@ void ResInfoTable::updateFlaggedGrid() {
 
 // CfRes_tickIfFlagged (0xD4) - flag handling
 void ResInfoTable::tickIfFlagged() {
-    bool flag40, flag10;
-    bool flag2 = checkMask(2) != 0;
-    flag10 = isPauseFlagSet(PAUSE_FLAG_WAIT_POP) != 0;
-    flag40 = isPauseFlagSet(PAUSE_FLAG_LOW_MEMORY) != 0;
+    bool lowMemory, waitPop;
+    bool unloadSoon = checkMask(2) != 0;
+    waitPop = isPauseFlagSet(PAUSE_FLAG_WAIT_POP) != 0;
+    lowMemory = isPauseFlagSet(PAUSE_FLAG_LOW_MEMORY) != 0;
 
-    if (gflagGateMask8() || (flag10 && flag40)) {
-        flag2 = true;
+    if (gflagGateMask8() || (waitPop && lowMemory)) {
+        unloadSoon = true;
         orFlags(1);
     }
 
     if (checkMask(1)) {
-        updateGrids(flag2);
+        updateGrids(unloadSoon);
         clearMask(2);
     }
 }
@@ -1012,12 +1012,12 @@ ResInfoEntry* ResInfoTable::findResEntry(u32 id, u32* outIndex, u32* outValue) {
 bool ResInfoTable::updateGrids(bool unloadSoon) {
     bool any = false;
     bool cond = gmTestGameFlags(GAME_FLAG_EVENT_PRELOADED) || gmTestGameFlags(GAME_MASK_REALTIME_EVENT);
-    bool flag25 = gmTestGameFlags(GAME_FLAG_EVENT_STARTED);
+    bool eventStarted = gmTestGameFlags(GAME_FLAG_EVENT_STARTED);
 
     if (cf::CfGameManager::isRealtimeEventActive()) return false;
-    if (flag25) return false;
+    if (eventStarted) return false;
 
-    if (cond || flag25) {
+    if (cond || eventStarted) {
         mUnloadTimer = unloadSoon ? 3.0f : 120.0f;
     } else {
         mUnloadTimer -= 1.0f;
@@ -1045,7 +1045,7 @@ bool ResInfoTable::updateGrids(bool unloadSoon) {
                     u32 count = entries[i].mEventId;
                     if (count == gmPreloadedEvent) continue;
                 }
-                if (flag25 && (entries[i].mFlags & ResInfoEntry::RES_EVENT_PRELOADED)) {
+                if (eventStarted && (entries[i].mFlags & ResInfoEntry::RES_EVENT_PRELOADED)) {
                     u32 count = entries[i].mEventId;
                     if (count == gmPreloadedEvent) continue;
                 }

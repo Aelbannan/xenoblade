@@ -70,12 +70,12 @@ void CGXCache::execGXCmd(u32 cmd, void* data) {
         break;
     case CStateCacheMsg::CMD_Z_WRITE: {
         u8 test = *(u8*)data;
-        GXSetZMode(1, (GXCompare)(*(u8*)mCmdQueue.getCmdPayload(CStateCacheMsg::CMD_Z_COMPARE) ? GX_LEQUAL : GX_ALWAYS),
+        GXSetZMode(GX_TRUE, (GXCompare)(*(u8*)mCmdQueue.getCmdPayload(CStateCacheMsg::CMD_Z_COMPARE) ? GX_LEQUAL : GX_ALWAYS),
                        (GXBool)test);
         break;
     }
     case CStateCacheMsg::CMD_Z_COMPARE:
-        GXSetZMode(1, (GXCompare)(*(u8*)data ? GX_LEQUAL : GX_ALWAYS),
+        GXSetZMode(GX_TRUE, (GXCompare)(*(u8*)data ? GX_LEQUAL : GX_ALWAYS),
                    (GXBool)*(u8*)mCmdQueue.getCmdPayload(CStateCacheMsg::CMD_Z_WRITE));
         break;
     case CStateCacheMsg::CMD_COLOR_UPDATE:
@@ -350,8 +350,8 @@ void CGXCache::resetMtxState() {
     GXLoadPosMtxImm(*ml::CMat34::identity, GX_PNMTX0);
     GXLoadNrmMtxImm(*ml::CMat34::identity, GX_PNMTX0);
     GXSetCurrentMtx(GX_PNMTX0);
-    GXLoadTexMtxImm(*ml::CMat34::identity, 0x3C, GX_MTX_3x4);
-    GXLoadTexMtxImm(*ml::CMat34::identity, 0x7D, GX_MTX_3x4);
+    GXLoadTexMtxImm(*ml::CMat34::identity, GX_IDENTITY, GX_MTX_3x4);
+    GXLoadTexMtxImm(*ml::CMat34::identity, GX_PTIDENTITY, GX_MTX_3x4);
 }
 
 void CGXCache::resetTevState() {
@@ -446,8 +446,8 @@ void CGXCache::resetGXFull() {
     GXLoadPosMtxImm(ml::CMat34::identity.mtx, GX_PNMTX0);
     GXLoadNrmMtxImm(ml::CMat34::identity.mtx, GX_PNMTX0);
     GXSetCurrentMtx(GX_PNMTX0);
-    GXLoadTexMtxImm(ml::CMat34::identity.mtx, 0x3C, GX_MTX_3x4);
-    GXLoadTexMtxImm(ml::CMat34::identity.mtx, 0x7D, GX_MTX_3x4);
+    GXLoadTexMtxImm(ml::CMat34::identity.mtx, GX_IDENTITY, GX_MTX_3x4);
+    GXLoadTexMtxImm(ml::CMat34::identity.mtx, GX_PTIDENTITY, GX_MTX_3x4);
 
     resetColorState();
 

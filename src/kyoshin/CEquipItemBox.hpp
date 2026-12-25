@@ -228,7 +228,7 @@ public:
     s8 mCursorCol;                                      // 0x1F4
     s8 mCursorRow;                                      // 0x1F5 -1 the tabs
     u8 unk_1f6;                               // 0x1F6
-    u16 unk_1f8;                              // 0x1F8
+    u16 pad_1F8;                              // 0x1F8
     u16 unk_1fa;                              // 0x1FA
     u16 mEquipTarget;                                   // 0x1FC name-guess: what is being equipped; party index << 8 | category << 4 | slot
     u8 mEquipChanged;                                   // 0x1FE name-guess: read and cleared by takeEIBAction

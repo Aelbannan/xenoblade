@@ -257,16 +257,16 @@ void CMenuTutorialList::PhaseTurnPage() {
         switch (phase) {
         default:
             break;
-        case 0:
+        case CTutorial::PAGE_FIRST:
             mTitleAHelp.layoutHelpRow(0x6f);
             break;
-        case 1:
+        case CTutorial::PAGE_MIDDLE:
             mTitleAHelp.layoutHelpRow(0x70);
             break;
-        case 2:
+        case CTutorial::PAGE_ONLY:
             mTitleAHelp.layoutHelpRow(0x71);
             break;
-        case 3:
+        case CTutorial::PAGE_LAST:
             mTitleAHelp.layoutHelpRow(0x72);
             break;
         }
@@ -302,16 +302,16 @@ void CMenuTutorialList::PhaseHandleInput() {
         switch (phase) {
         default:
             break;
-        case 0:
+        case CTutorial::PAGE_FIRST:
             mTitleAHelp.layoutHelpRow(0x6f);
             break;
-        case 1:
+        case CTutorial::PAGE_MIDDLE:
             mTitleAHelp.layoutHelpRow(0x70);
             break;
-        case 2:
+        case CTutorial::PAGE_ONLY:
             mTitleAHelp.layoutHelpRow(0x71);
             break;
-        case 3:
+        case CTutorial::PAGE_LAST:
             mTitleAHelp.layoutHelpRow(0x72);
             break;
         }

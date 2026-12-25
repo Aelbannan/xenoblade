@@ -357,8 +357,8 @@ void cf::CfObjectEne::loadArtsSet() {
         arts->mRate[0] = getBdatStringColumnValue(bdat2, "rate1", slot).s;
         arts->mRate[1] = getBdatStringColumnValue(bdat2, "rate2", slot).s;
         arts->mArtsType = getBdatStringColumnValue(bdat2, "arts_type", slot).b;
-        u8 a2b = getBdatStringColumnValue(bdat2, "lv", slot).b;
-        if (a2b != 0)
+        u8 level = getBdatStringColumnValue(bdat2, "lv", slot).b;
+        if (level != 0)
             arts->mLevel = getBdatStringColumnValue(bdat2, "lv", slot).b;
         arts->mAtkType = getBdatStringColumnValue(bdat2, "atk_type", slot).b;
         arts->mElem = getBdatStringColumnValue(bdat2, "elem", slot).b;

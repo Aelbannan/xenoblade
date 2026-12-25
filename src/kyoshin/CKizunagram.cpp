@@ -709,7 +709,7 @@ bool CKizunaLine::buildKizEntryPanes() {
 
         bool darken = false;
         if (late && id == 778) {
-            darken = getGameFlag(FLAG_QUEST + 811) < 0xfe;
+            darken = getGameFlag(FLAG_QUEST + 811) < QUEST_STATE_FINISHED_A;
         }
         if (getGameFlag(BdatGetU16Direct(table, "rlt_meet", id) + FLAG_NPC_MEET) == 0) {
             continue;

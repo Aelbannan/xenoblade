@@ -123,7 +123,7 @@ struct EvtSeqLodPart : CREvtRecord {
 // Text block of one language.
 struct EvtSeqText {
     u32 mOffset;     // 0x00
-    u32 field_0x4;   // 0x04: not read
+    u32 pad_04;      // 0x04: not read
 };
 
 // Head of a sequence file. CTaskREvtSequence reads it twice: the first 0x800 bytes for the

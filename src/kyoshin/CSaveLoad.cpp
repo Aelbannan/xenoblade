@@ -944,13 +944,13 @@ void CSaveLoad::refresh() {
 
 // Shows the three slots.
 void CSaveLoad::renderSlots() {
-    char* str4a = BdatTouchStringCell("MNU_sysmes", "name", 0x4a);
-    char* str4b = BdatTouchStringCell("MNU_sysmes", "name", 0x4b);
-    char* str4c = BdatTouchStringCell("MNU_sysmes", "name", 0x4c);
-    char* str4d = BdatTouchStringCell("MNU_sysmes", "name", 0x4d);
+    char* timeSeparator = BdatTouchStringCell("MNU_sysmes", "name", 0x4a);
+    char* dateSeparator = BdatTouchStringCell("MNU_sysmes", "name", 0x4b);
+    char* levelLabel = BdatTouchStringCell("MNU_sysmes", "name", 0x4c);
+    char* noDigit = BdatTouchStringCell("MNU_sysmes", "name", 0x4d);
 
-    bool isJapanese = CDeviceSC::getLanguage() == 0;
-    bool isGerman = CDeviceSC::getLanguage() == 2;
+    bool isJapanese = CDeviceSC::getLanguage() == SC_LANG_JP;
+    bool isGerman = CDeviceSC::getLanguage() == SC_LANG_DE;
 
     for (u8 slot = 0; slot < 3; slot++) {
         u8 slotNum = slot + 1;
@@ -958,40 +958,40 @@ void CSaveLoad::renderSlots() {
         char slotNameBuf[0x20];
         sprintf(slotNameBuf, "txt_lv%02d", slotNum);
 
-        LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, str4c, 0u);
+        LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, levelLabel, 0u);
 
         CfNandSaveBuf* slotData = mData.getSlot(slot);
         char textBuf[0x20];
         if (slotData == NULL) {
-            sprintf(textBuf, "%s%s", str4d, str4d);
+            sprintf(textBuf, "%s%s", noDigit, noDigit);
             sprintf(slotNameBuf, "txt_lvpara%02d", slotNum);
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
 
             sprintf(slotNameBuf, "txt_pc%02d", slotNum);
             LayoutSetTextBoxFmtValue(mLayout, slotNameBuf, "", 0u);
 
-            sprintf(textBuf, "%s%s%s%s%s", str4d, str4d, str4a, str4d, str4d);
+            sprintf(textBuf, "%s%s%s%s%s", noDigit, noDigit, timeSeparator, noDigit, noDigit);
             sprintf(slotNameBuf, "txt_tm%02d_00", slotNum);
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
 
             // Language-specific formatting
             if (isJapanese != 0) {
                 sprintf(textBuf, "%s%s%s%s%s%s%s%s%s%s",
-                        str4d, str4d, str4d, str4d, str4b,
-                        str4d, str4d, str4b, str4d, str4d);
+                        noDigit, noDigit, noDigit, noDigit, dateSeparator,
+                        noDigit, noDigit, dateSeparator, noDigit, noDigit);
             } else if (isGerman != 0) {
                 sprintf(textBuf, "%s%s.%s%s.%s%s%s%s",
-                        str4d, str4d, str4d, str4d, str4d, str4d, str4d, str4d);
+                        noDigit, noDigit, noDigit, noDigit, noDigit, noDigit, noDigit, noDigit);
             } else {
                 sprintf(textBuf, "%s%s%s%s%s%s%s%s%s%s",
-                        str4d, str4d, str4b, str4d, str4d,
-                        str4b, str4d, str4d, str4d, str4d);
+                        noDigit, noDigit, dateSeparator, noDigit, noDigit,
+                        dateSeparator, noDigit, noDigit, noDigit, noDigit);
             }
 
             sprintf(slotNameBuf, "txt_date%02d", slotNum);
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
 
-            sprintf(textBuf, "%s%s%s%s%s", str4d, str4d, str4a, str4d, str4d);
+            sprintf(textBuf, "%s%s%s%s%s", noDigit, noDigit, timeSeparator, noDigit, noDigit);
             sprintf(slotNameBuf, "txt_date%02d_01", slotNum);
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
 
@@ -1031,10 +1031,10 @@ void CSaveLoad::renderSlots() {
             // Format time played string (three-digit hours from 100 up)
             u16 hours = slotData->mPlayHours;
             if (hours > 99) {
-                sprintf(textBuf, "%03d%s%02d", hours > 999 ? 999 : hours, str4a,
+                sprintf(textBuf, "%03d%s%02d", hours > 999 ? 999 : hours, timeSeparator,
                         hours > 999 || slotData->mPlayMinutes > 59 ? 59 : slotData->mPlayMinutes);
             } else {
-                sprintf(textBuf, "%02d%s%02d", hours > 99 ? 99 : hours, str4a,
+                sprintf(textBuf, "%02d%s%02d", hours > 99 ? 99 : hours, timeSeparator,
                         hours > 99 || slotData->mPlayMinutes > 59 ? 59 : slotData->mPlayMinutes);
             }
 
@@ -1044,8 +1044,8 @@ void CSaveLoad::renderSlots() {
             // The date is written as the language does.
             if (isJapanese != 0) {
                 sprintf(textBuf, "%04d%s%02d%s%02d",
-                        slotData->mYear, str4b,
-                        slotData->mMonth, str4b,
+                        slotData->mYear, dateSeparator,
+                        slotData->mMonth, dateSeparator,
                         slotData->mDayOfMonth);
             } else if (isGerman != 0) {
                 sprintf(textBuf, "%02d.%02d.%04d",
@@ -1054,8 +1054,8 @@ void CSaveLoad::renderSlots() {
                         slotData->mYear);
             } else {
                 sprintf(textBuf, "%02d%s%02d%s%04d",
-                        slotData->mDayOfMonth, str4b,
-                        slotData->mMonth, str4b,
+                        slotData->mDayOfMonth, dateSeparator,
+                        slotData->mMonth, dateSeparator,
                         slotData->mYear);
             }
 
@@ -1063,7 +1063,7 @@ void CSaveLoad::renderSlots() {
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
 
             sprintf(textBuf, "%02d%s%02d",
-                    slotData->mHour, str4a, slotData->mMinute);
+                    slotData->mHour, timeSeparator, slotData->mMinute);
             sprintf(slotNameBuf, "txt_date%02d_01", slotNum);
             LayoutSetTextBoxText(mLayout, slotNameBuf, textBuf, 0u);
 

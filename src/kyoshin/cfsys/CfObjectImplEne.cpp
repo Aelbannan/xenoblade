@@ -26,7 +26,7 @@
 const char* sEneTokenName = "en0153";
 
 // Runs the base initFields, binds the char effect and the voice to the driver,
-// and sets object mask 0x400 when the driver's resource token names the
+// and sets FLAG_OWN_MOUTH_SCALE when the driver's resource token names the
 // token-name model.
 void cf::CfObjectImplEne::initFields() {
     CfObjectImplMove::initFields();
@@ -37,7 +37,7 @@ void cf::CfObjectImplEne::initFields() {
         ml::FixStr<64> buf(true);
         if (formatToken(buf, mDriver->mResToken, 0, 0) != 0) {
             if (strstr(buf.mString, sEneTokenName) != 0) {
-                setObjectFlags(0x400, true);
+                setObjectFlags(cf::CfObjectImpl::FLAG_OWN_MOUTH_SCALE, true);
             }
         }
     }
@@ -92,7 +92,7 @@ void cf::CfObjectImplEne::updateState() {
     getCharEffect()->update();
     mVoice.updatePosition();
     if (mDriver->mModelData != 0) {
-        if (hasAnyFlags(0x400)) {
+        if (hasAnyFlags(cf::CfObjectImpl::FLAG_OWN_MOUTH_SCALE)) {
             mDriver->mModel->setMouthScale(0.02f);
         }
     }
@@ -132,14 +132,14 @@ void cf::CfObjectImplEne::onBattleChange() {
             mActor->setActorStatus(cf::ACTOR_STATE_ITEM_GIVEN);
         }
         if (*mActor->getAttackTimer() > 0.0f && !mActor->hasActorStatus(cf::ACTOR_STATE_DEFEAT_COUNTED)) {
-            CFlagBuffer::updateRecord(1, mActor->mDataIndex, 0);
+            CFlagBuffer::updateRecord(QUEST_GOAL_DEFEAT, mActor->mDataIndex, 0);
             mActor->setActorStatus(cf::ACTOR_STATE_DEFEAT_COUNTED);
         }
 
-        if (mActor->checkObjFlags(0x400) == 0) {
+        if (mActor->checkObjFlags(cf::ACTOR_DEFEAT_SHOWN) == 0) {
             if (mActor->mTarget[0] != 0 && mActor->mTarget[0]->hasReachedEnd(0) != 0) {
                 mActor->clearAttackTimer();
-                mActor->setObjFlags(0x400);
+                mActor->setObjFlags(cf::ACTOR_DEFEAT_SHOWN);
                 if (!mActor->hasActorStatus(cf::ACTOR_STATE_ITEM_GIVEN)) {
                     if (mActor->getDropVlb() != 0) {
                         CUIWindowManager::createGetItemMulti(mActor->getDropVlb(), 0, 0, 0, 0, 1, 0, 1, 0);
@@ -150,7 +150,7 @@ void cf::CfObjectImplEne::onBattleChange() {
         } else {
             // Waiting: interrupt the current command when the timer is up.
             f32 timer = *mActor->getAttackTimer();
-            if ((int)mActor->getFamily() == 1 || (int)mActor->getFamily() == 2) {
+            if ((int)mActor->getFamily() == cf::CActorParam::FAMILY_ARMOURED || (int)mActor->getFamily() == cf::CActorParam::FAMILY_FULLY_ARMOURED) {
                 if (timer > 0.0f) mActor->setActorStatus(cf::ACTOR_STATE_GONE);
             } else {
                 if (timer > 0.0f) mActor->setActorStatus(cf::ACTOR_STATE_GONE);

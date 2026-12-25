@@ -187,7 +187,7 @@ public:
     void rebuildKizLine();
     void tickCurByFlag();
 
-    u32 mField04;                      // 0x04
+    u32 pad_04;                        // 0x04
     CLayoutRegion mMemRegion;                           // 0x08 layout objects
     CLayoutRegion mFaceMemRegion;                       // 0x18 objects of the face archive
     CFileHandle* mArcFile;              // 0x28 Kizunagram.arc

@@ -54,13 +54,13 @@ void cf::CtrlEnemy::decideAction() {
         cf::CfObjectEne::SPAWN_ACT_1)) {
         this->mMoveRate = 0.0f;
     }
-    if (this->mEnemy->checkObjFlags(0x200) != 0) {
+    if (this->mEnemy->checkObjFlags(cf::ACTOR_WANTS_BATTLE_END) != 0) {
         if (this->mEnemy->mTarget[0] == 0) {
             if (this->mEnemy->mActorFlags & cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE) {
                 cf::CBattleManager::getInstance()->unregisterBattleActor(this->mEnemy);
             }
             this->mEnemy->setTargetId(0);
-            this->mEnemy->clearObjFlags(0x200);
+            this->mEnemy->clearObjFlags(cf::ACTOR_WANTS_BATTLE_END);
             this->mEnemy->mActorFlags &= ~cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE;
             if (this->mEnemy->isDead() == 0) {
                 this->mEnemy->setActorStatus(cf::ACTOR_STATE_IDLE);
@@ -68,9 +68,9 @@ void cf::CtrlEnemy::decideAction() {
         } else {
             this->mInputFlags |= INPUT_BATTLE_END;
         }
-    } else if (this->mEnemy->checkObjFlags(0x100) != 0) {
+    } else if (this->mEnemy->checkObjFlags(cf::ACTOR_WANTS_BATTLE_START) != 0) {
         if (this->mEnemy->mActorFlags & cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE) {
-            this->mEnemy->clearObjFlags(0x100);
+            this->mEnemy->clearObjFlags(cf::ACTOR_WANTS_BATTLE_START);
         } else if (this->mEnemy->isDead() == 0) {
             this->mInputFlags |= INPUT_BATTLE_START;
         }
@@ -112,8 +112,8 @@ void cf::CtrlEnemy::decideAction() {
         }
         if (kept != 0) {
             this->mEnemy->setTargetId(enemy);
-            if (this->mEnemy->checkObjFlags(0x100) == 0) {
-                this->mEnemy->setObjFlags(0x100);
+            if (this->mEnemy->checkObjFlags(cf::ACTOR_WANTS_BATTLE_START) == 0) {
+                this->mEnemy->setObjFlags(cf::ACTOR_WANTS_BATTLE_START);
                 cf::CfObjectActor* obj = getObjectActor(findObjectById(enemy));
                 this->mEnemy->addHate(obj, 10.0f, 0.0f, 0.0f);
             }
@@ -140,14 +140,14 @@ void cf::CtrlEnemy::decideAction() {
     if (this->mEnemy->hasActorStatus(cf::ACTOR_STATE_IDLE)
             || this->mEnemy->hasActorStatus(cf::ACTOR_STATE_BATTLE)
             || this->mEnemy->hasActorStatus(cf::ACTOR_STATE_ANY_CAST)) {
-        if (this->mEnemy->checkObjFlags(0x4) != 0) {
+        if (this->mEnemy->checkObjFlags(cf::ACTOR_WANTS_TURN) != 0) {
             if (!this->mEnemy->getMoveSpeedRate()) {
-                this->mEnemy->clearObjFlags(0x4);
+                this->mEnemy->clearObjFlags(cf::ACTOR_WANTS_TURN);
             } else {
                 this->mMoveRate = 0.0f;
                 this->mEnemy->setRotY(this->mMoveAngle);
                 this->mEnemy->startAct(cf::ACTION_TURN, 0, -0x1, 0x1);
-                this->mEnemy->clearObjFlags(0x4);
+                this->mEnemy->clearObjFlags(cf::ACTOR_WANTS_TURN);
             }
         }
     }

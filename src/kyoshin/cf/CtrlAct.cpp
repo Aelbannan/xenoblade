@@ -225,9 +225,9 @@ void cf::CtrlAct::approachActionTarget() {
             this->mMoveRate = 0.0f;
         }
         if ((this->mPlayer->mActorFlags & cf::CActorParam::ACTOR_FLAG_FIXED) == 0) {
-            if (this->mPlayer->checkObjFlags(4) != 0 || this->mPlayer->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) ||
+            if (this->mPlayer->checkObjFlags(cf::ACTOR_WANTS_TURN) != 0 || this->mPlayer->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) ||
                 getMoveRate() == 0.0f) {
-                if (!this->mPlayer->hasActorStatus(cf::ACTOR_STATE_COMMAND) && this->mPlayer->checkObjFlags(0x800) == 0) {
+                if (!this->mPlayer->hasActorStatus(cf::ACTOR_STATE_COMMAND) && this->mPlayer->checkObjFlags(cf::ACTOR_WANTS_COMMAND) == 0) {
                     turnTowards(*src->getPosVector() - *this->mPlayer->getPosVector());
                 }
             } else if (this->mPlayer->mKindFlags & cf::CfObject::KIND_PC) {
@@ -245,10 +245,10 @@ void cf::CtrlAct::approachActionTarget() {
     }
 }
 
-// State bit 1: looks at the head of the target, turns to it and starts action 3, unless one
+// ACTOR_WANTS_TALK: looks at the head of the target, turns to it and starts action 3, unless one
 // of the actions 0x21-0x2A is playing.
 void cf::CtrlAct::interactTarget() {
-    if (this->mPlayer->checkObjFlags(1) == 0) {
+    if (this->mPlayer->checkObjFlags(cf::ACTOR_WANTS_TALK) == 0) {
         return;
     }
     if (this->mPlayer->hasActorStatus(cf::ACTOR_STATE_TURNS)) {
@@ -262,14 +262,14 @@ void cf::CtrlAct::interactTarget() {
             if (page < 0x21 || 0x2a < page) {
                 ml::CVec3 d = *target->getPosVector() - *this->mPlayer->getPosVector();
                 this->mPlayer->setRotY(nw4r::math::Atan2Rad(d.x, d.z));
-                this->mPlayer->startAct(3, 0, -1, 1);
+                this->mPlayer->startAct(cf::ACTION_TURN, 0, -1, 1);
             }
         }
     }
     if (this->mPlayer->hasActorStatus(cf::ACTOR_STATE_TURNS)) {
         return;
     }
-    this->mPlayer->clearObjFlags(1);
+    this->mPlayer->clearObjFlags(cf::ACTOR_WANTS_TALK);
     this->mPlayer->setActorStatus(cf::ACTOR_STATE_TALK);
 }
 
@@ -329,7 +329,7 @@ void cf::CtrlAct::parseActEntry() {
                 mPlayer->setActBranch(1);
             }
             if (mPlayer->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) == 0) {
-                mPlayer->startAct(0x11, 0, -1, 1);
+                mPlayer->startAct(cf::ACTION_CAST, 0, -1, 1);
                 entry.mArts->mCastLeft = entry.mArts->mCast;
                 cf::CBattleManager::getInstance()->tryEngageVision(mPlayer, move);
             }
@@ -381,23 +381,23 @@ void cf::CtrlAct::parseActEntry() {
             break;
         case cf::CAIActionEntry::AI_ACTION_TYPE_53:
             getObjectActor(findObjectById(entry.mTargetId));
-            mPlayer->startAct(0x1b, 0, 4, 1);
+            mPlayer->startAct(cf::ACTION_COMMAND, 0, 4, 1);
             break;
         case cf::CAIActionEntry::AI_ACTION_TYPE_54: {
             cf::CfObjectActor* src = getObjectActor(findObjectById(entry.mTargetId));
-            mPlayer->startAct(0x1b, 0, 1, 1);
+            mPlayer->startAct(cf::ACTION_COMMAND, 0, 1, 1);
             CCharVoiceMan::enqueueCtrlActVoiceA(mPlayer, src);
             break;
         }
         case cf::CAIActionEntry::AI_ACTION_TYPE_55: {
             cf::CfObjectActor* src = getObjectActor(findObjectById(entry.mTargetId));
-            mPlayer->startAct(0x1b, 0, 0, 1);
+            mPlayer->startAct(cf::ACTION_COMMAND, 0, 0, 1);
             CCharVoiceMan::enqueueCtrlActVoiceB(mPlayer, src);
             break;
         }
         case cf::CAIActionEntry::AI_ACTION_TYPE_59: {
             cf::CfObjectActor* src = getObjectActor(findObjectById(entry.mTargetId));
-            mPlayer->startAct(0x1b, 0, 2, 1);
+            mPlayer->startAct(cf::ACTION_COMMAND, 0, 2, 1);
             CCharVoiceMan::enqueueCtrlActVoiceC(mPlayer, src);
             break;
         }
@@ -516,14 +516,14 @@ void cf::CtrlAct::parseActEntry() {
         case cf::CAIActionSlot::REASON_STATUS:
             mPlayer->trailer.entry.flags &= ~cf::CAIActionEntry::AI_ACTION_FLAG_CASTING;
             entry.mArts->mCastLeft = 0.0f;
-            mPlayer->startAct(0x31, 0, -1, 1);
+            mPlayer->startAct(cf::ACTION_BREAK_OFF, 0, -1, 1);
             mPlayer->clearTrailer();
             break;
         case cf::CAIActionSlot::REASON_CASTING:
             if (mPlayer->hasActorStatus(cf::ACTOR_STATE_ANY_CAST) == 0 &&
                 mPlayer->isStatusActive(cf::BATTLE_STATUS_DOWN) == 0 &&
                 mPlayer->hasActorStatus(cf::ACTOR_STATE_GET_UP) == 0) {
-                mPlayer->startAct(0x11, 0, -1, 1);
+                mPlayer->startAct(cf::ACTION_CAST, 0, -1, 1);
             }
             break;
         }
@@ -719,7 +719,7 @@ int cf::CtrlAct::updateMoveAct() {
     if (this->mPlayer->hasActorStatus(cf::ACTOR_STATE_TURNS)) {
         return 0;
     }
-    if (this->mPlayer->checkObjFlags(4) != 0) {
+    if (this->mPlayer->checkObjFlags(cf::ACTOR_WANTS_TURN) != 0) {
         return 0;
     }
     this->mStateFlags &= ~(STATE_ON_DETOUR | STATE_DETOUR_FIRST | STATE_DETOUR_SECOND | STATE_SEEK_SECOND |
@@ -1052,8 +1052,8 @@ void cf::CtrlAct::approachTarget() {
 
 // Runs after the target along the route for two seconds.
 void cf::CtrlAct::pursueTarget() {
-    ml::CVec3 vec1c;
-    ml::CVec3 vec10;
+    ml::CVec3 routePos;
+    ml::CVec3 aimVec;
     cf::CfObjectActor* player = this->mPlayer;
     {
         if (player->hasActorStatus(cf::ACTOR_STATE_ANY_ORDER) == 0) {
@@ -1075,12 +1075,12 @@ void cf::CtrlAct::pursueTarget() {
     f32 dt = gmScene->getFrameDelta();
     this->mActTimer -= 0.033333335f * dt;
     if (this->mActTimer > 0.0f) {
-        ml::CVec3* p2 = other->getPosVector();
-        if (this->findRoute(&vec1c, p2) != 0) {
+        ml::CVec3* targetPos = other->getPosVector();
+        if (this->findRoute(&routePos, targetPos) != 0) {
             u8 x8;
-            this->computeAimVec(&vec10, &x8, &vec1c, 1, 0);
-            f32 az = vec10.z;
-            f32 ax = vec10.x;
+            this->computeAimVec(&aimVec, &x8, &routePos, 1, 0);
+            f32 az = aimVec.z;
+            f32 ax = aimVec.x;
             f32 ang = nw4r::math::Atan2FIdx(ax, az);
             f32 v = 0.024543693f * ang;
             this->mMoveRate = 0.5f;

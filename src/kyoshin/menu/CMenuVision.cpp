@@ -27,6 +27,7 @@ cf::CfObject* sVisionBreakEffects[6];
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/CUICfManager.hpp"
@@ -71,12 +72,6 @@ CMenuVision* CMenuVision::sInstance;
 enum MenuVisionActorMode42 {
     MENU_VISION_MODE42_1 = 1,
     MENU_VISION_MODE42_10 = 10
-};
-
-enum MenuVisionActorMode3C {
-    MENU_VISION_MODE3C_1 = 1,
-    MENU_VISION_MODE3C_2 = 2,
-    MENU_VISION_MODE3C_3 = 3
 };
 
 static inline TPLPalette* menuVisionResource(const char* name) {
@@ -148,18 +143,18 @@ u32 CMenuVision::isCreated() {
     return sInstance != nullptr;
 }
 
-// Whether the chosen picture is shown; only the lowest set bit counts. Bits 1, 2, 4, 8 and 0x10 are pictures 0, 1, 2, 3 and 5.
+// Whether the chosen picture is shown; only the lowest set bit counts.
 bool CMenuVision::isSlotAnimating(u32 flags) {
     int index;
-    if (flags & 1) {
+    if (flags & PICTURE_ATTACKER) {
         index = 0;
-    } else if (flags & 2) {
+    } else if (flags & PICTURE_ARTS) {
         index = 1;
-    } else if (flags & 4) {
+    } else if (flags & PICTURE_TARGET) {
         index = 2;
-    } else if (flags & 8) {
+    } else if (flags & PICTURE_DAMAGE) {
         index = 3;
-    } else if (flags & 0x10) {
+    } else if (flags & PICTURE_TIME) {
         index = 5;
     } else {
         return false;
@@ -440,7 +435,7 @@ void CMenuVision::restartSlots(int flags) {
         return;
     }
 
-    if (flags & 1) {
+    if (flags & PICTURE_ATTACKER) {
         CMenuVisionEntry& e = CMenuVision::sInstance->mEntries[0];
         if (e.mState == CMenuVisionEntry::STATE_IDLE) {
             return;
@@ -452,7 +447,7 @@ void CMenuVision::restartSlots(int flags) {
         e.mTimer = 0.0f;
     }
 
-    if (flags & 2) {
+    if (flags & PICTURE_ARTS) {
         CMenuVisionEntry& e = CMenuVision::sInstance->mEntries[1];
         if (e.mState == CMenuVisionEntry::STATE_IDLE) {
             return;
@@ -468,7 +463,7 @@ void CMenuVision::restartSlots(int flags) {
         e.mTimer = t;
     }
 
-    if (flags & 4) {
+    if (flags & PICTURE_TARGET) {
         CMenuVisionEntry& e = CMenuVision::sInstance->mEntries[2];
         if (e.mState == CMenuVisionEntry::STATE_IDLE) {
             return;
@@ -487,7 +482,7 @@ void CMenuVision::restartSlots(int flags) {
         e.mTimer = 8.0f * t;
     }
 
-    if (flags & 8) {
+    if (flags & PICTURE_DAMAGE) {
         CMenuVisionEntry& e = CMenuVision::sInstance->mEntries[3];
         if (e.mState == CMenuVisionEntry::STATE_IDLE) {
             return;
@@ -509,7 +504,7 @@ void CMenuVision::restartSlots(int flags) {
         e.mTimer = 8.0f * t;
     }
 
-    if (flags & 0x10) {
+    if (flags & PICTURE_TIME) {
         // Picture 4 breaks together with picture 5.
         CMenuVisionEntry& e5 = CMenuVision::sInstance->mEntries[5];
         if (e5.mState == CMenuVisionEntry::STATE_IDLE) {
@@ -637,7 +632,7 @@ void CMenuVision::driveUpdate(int flags) {
         return;
     }
 
-    if (flags & 1) {
+    if (flags & PICTURE_ATTACKER) {
         CMenuVision* menu = CMenuVision::sInstance;
         CMenuVisionEntry& entry = menu->mEntries[0];
         if (entry.mState != CMenuVisionEntry::STATE_IDLE) {
@@ -650,7 +645,7 @@ void CMenuVision::driveUpdate(int flags) {
         }
         if (actor->mKindFlags & cf::CfObject::KIND_ENE) {
             cf::CfObjectActor* actorBase = menuVisionActor(actor);
-            if (battle->mFlags & 0x20000) {
+            if (battle->mFlags & cf::CVisionSub::VISION_FATAL) {
                 image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_god01.tpl",
                     0));
             } else {
@@ -668,7 +663,7 @@ void CMenuVision::driveUpdate(int flags) {
         entry.begin();
     }
 
-    if (flags & 2) {
+    if (flags & PICTURE_ARTS) {
         CMenuVision* menu = CMenuVision::sInstance;
         CMenuVisionEntry& entry = menu->mEntries[1];
         const char* artsName = battle->getOptArts()->mName.c_str();
@@ -703,13 +698,13 @@ void CMenuVision::driveUpdate(int flags) {
             break;
         default:
             switch ((int)info->mAtkType) {
-            case MENU_VISION_MODE3C_1:
+            case cf::CAttackParam::ARTS_ATK_TYPE_1:
                 color1 = visionTextColorMode3COne;
                 color2 = visionPaneColorMode3COneFirst;
                 color3 = visionPaneColorMode3COneSecond;
                 break;
-            case MENU_VISION_MODE3C_2:
-            case MENU_VISION_MODE3C_3:
+            case cf::CAttackParam::ARTS_ATK_TYPE_2:
+            case cf::CAttackParam::ARTS_ATK_TYPE_3:
                 color1 = visionTextColorMode42Ten;
                 color2 = visionPaneColorMode42TenFirst;
                 color3 = visionPaneColorMode42TenSecond;
@@ -726,14 +721,14 @@ void CMenuVision::driveUpdate(int flags) {
         u16 range = battle->getArts()->mRangeType;
         TPLPalette* image;
         switch (range) {
-        case 4:
-        case 6:
+        case cf::CAttackParam::ARTS_RANGE_TYPE_RANGE:
+        case cf::CAttackParam::ARTS_RANGE_TYPE_TARGET_RANGE:
             image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_rng00.tpl", 0));
             break;
-        case 1:
+        case cf::CAttackParam::ARTS_RANGE_TYPE_CONE:
             image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_rng01.tpl", 0));
             break;
-        case 5:
+        case cf::CAttackParam::ARTS_RANGE_TYPE_SWEEP:
             image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_rng02.tpl", 0));
             break;
         default:
@@ -746,14 +741,14 @@ void CMenuVision::driveUpdate(int flags) {
         entry.begin();
     }
 
-    if (flags & 4) {
+    if (flags & PICTURE_TARGET) {
         CMenuVision* menu = CMenuVision::sInstance;
         CMenuVisionEntry& entry = menu->mEntries[2];
         nw4r::lyt::Pane* pane =
             entry.mLayout->GetRootPane()->FindPaneByName("pic_targeticon", true);
         pane->SetVisible(true);
         TPLPalette* image = 0;
-        if (battle->mFlags & 0x20000) {
+        if (battle->mFlags & cf::CVisionSub::VISION_FATAL) {
             image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE, "mf71_btl81_god00.tpl", 0));
         } else {
             cf::CfObject* actor = findObjectById(battle->mTargetId);
@@ -766,21 +761,21 @@ void CMenuVision::driveUpdate(int flags) {
                 menuVisionEnemyIcon(image, actorBase);
             } else if (actorFlags & 2) {
                 switch (menuVisionActor(actor)->mDataIndex) {
-                case 1: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                case cf::CHARA_SHULK: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc01.tpl", 0)); break;
-                case 2: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                case cf::CHARA_REYN: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc02.tpl", 0)); break;
-                case 3: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                case cf::CHARA_FIORA: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc03.tpl", 0)); break;
-                case 4: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                case cf::CHARA_DUNBAN: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc04.tpl", 0)); break;
-                case 5: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                case cf::CHARA_SHARLA: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc05.tpl", 0)); break;
-                case 6: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                case cf::CHARA_RIKI: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc06.tpl", 0)); break;
-                case 7: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                case cf::CHARA_MELIA: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc07.tpl", 0)); break;
-                case 8: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
+                case cf::CHARA_FIORA_MECHON: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc08.tpl", 0)); break;
                 case 9: image = static_cast<TPLPalette*>(CUICfManager::getArcResourceAccessor()->GetResource(nw4r::lyt::ArcResourceAccessor::RES_TYPE_TEXTURE,
                     "mf71_btl81_pc09.tpl", 0)); break;
@@ -802,7 +797,7 @@ void CMenuVision::driveUpdate(int flags) {
         entry.begin();
     }
 
-    if (flags & 8) {
+    if (flags & PICTURE_DAMAGE) {
         CMenuVision* menu = CMenuVision::sInstance;
         CMenuVisionEntry& entry = menu->mEntries[3];
         nw4r::lyt::Pane* status = entry.mLayout->GetRootPane()->FindPaneByName("pic_status_b", true);
@@ -815,7 +810,7 @@ void CMenuVision::driveUpdate(int flags) {
         statusAlt->SetVisible(false);
         panic->SetVisible(false);
 
-        if (battle->mFlags & 0x20000) {
+        if (battle->mFlags & cf::CVisionSub::VISION_FATAL) {
             entry.mLayout->GetRootPane()->FindPaneByName("pic_infinity", true)->SetVisible(true);
         } else {
             entry.mLayout->GetRootPane()->FindPaneByName("txt_damage_g", true)->SetVisible(true);
@@ -857,13 +852,13 @@ void CMenuVision::driveUpdate(int flags) {
                 break;
             default:
                 switch ((int)info->mAtkType) {
-                case MENU_VISION_MODE3C_1:
+                case cf::CAttackParam::ARTS_ATK_TYPE_1:
                     menuVisionCopyQuad(first, visionTevColorMode3C1First);
                     menuVisionCopyQuad(second, visionTevColorMode3C1Second);
                     color1 = visionPaneColorMode3COneFirst;
                     color2 = visionPaneColorMode3COneSecond;
                     break;
-                case MENU_VISION_MODE3C_2:
+                case cf::CAttackParam::ARTS_ATK_TYPE_2:
                     menuVisionCopyQuad(first, visionTevColorMode3C23First);
                     menuVisionCopyQuad(second, visionTevColorMode3C23Second);
                     color1 = visionPaneColorMode42TenFirst;
@@ -879,7 +874,7 @@ void CMenuVision::driveUpdate(int flags) {
             if (buffIds[0] == buffIds[1]) {
                 buffIds[1] = 0;
             }
-            u8 ids[4] = {0x0F, 0x09, 0x10, 0x12};
+            u8 ids[4] = {cf::BATTLE_STATUS_FAINT, cf::BATTLE_STATUS_SLEEP, cf::BATTLE_STATUS_DOWN, cf::BATTLE_STATUS_BREAK};
             bool known = false;
             if (buffIds[1] == ids[0]) {
                 known = true;
@@ -950,7 +945,7 @@ void CMenuVision::driveUpdate(int flags) {
 
             if (battle->mTargetId != 0) {
                 cf::CfObjectActor* target = menuVisionActor(findObjectById(battle->mTargetId));
-                if (target != 0 && (battle->mFlags & 0x400)) {
+                if (target != 0 && (battle->mFlags & cf::CVisionSub::VISION_TARGET_DIES)) {
                     entry.mLayout->GetRootPane()->FindPaneByName("pic_pic_death", true)->SetVisible(true);
                 }
             }
@@ -958,7 +953,7 @@ void CMenuVision::driveUpdate(int flags) {
         entry.begin();
     }
 
-    if (flags & 0x10) {
+    if (flags & PICTURE_TIME) {
         CMenuVision* menu = CMenuVision::sInstance;
         CMenuVisionEntry& entry = menu->mEntries[5];
         int value = (int)battle->getTimeLeft();

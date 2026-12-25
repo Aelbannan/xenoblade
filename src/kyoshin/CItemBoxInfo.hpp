@@ -367,7 +367,7 @@ struct CItemBoxSlotFlags {
     u8 equipable[7]; // 0x06
     u8 cmp0[7];      // 0x0D
     u8 cmp1[7];      // 0x14
-    u8 _1B;          // 0x1B
+    u8 pad_1B;       // 0x1B
 };
 
 // Weapon for the comparison rows.
@@ -417,14 +417,6 @@ enum GemSlot {
     GEM_SLOT_LEGG = 8
 };
 
-// Column "arm_type" of ITM_equiplist. Medium and heavy armour need a skill. The higher types are the units of
-// Fiora's leg slot, each with its own talent art. name-guess
-enum ArmType {
-    ARM_TYPE_LIGHT = 1,
-    ARM_TYPE_MEDIUM = 2,
-    ARM_TYPE_HEAVY = 3
-};
-
 // An art book: its kind, who can use it, and whether that member knows the art already.
 struct CItemBoxSelRec {
     u8 category;       // 0x00
@@ -452,9 +444,9 @@ struct CItemBoxSlotRecord {
     u8 rank;         // 0x00
     char* rankName;  // 0x04
     char* names[4];  // 0x08
-    u8 _18[4];       // 0x18
+    u8 pad_18[4];    // 0x18
     u8 values[4];    // 0x1C
-    u8 _20;          // 0x20
+    u8 pad_20;       // 0x20
     u8 count;        // 0x21 number of skills
 };
 
@@ -463,9 +455,9 @@ struct CItemBoxSlotRecord1 {
     u8 rank;         // 0x00
     char* rankName;  // 0x04
     char* names[4];  // 0x08
-    u8 _18[4];       // 0x18
+    u8 pad_18[4];    // 0x18
     u8 values[4];    // 0x1C
-    u8 _20;          // 0x20
+    u8 pad_20;       // 0x20
     u8 count;        // 0x21 number of skills
     u16 skillIds[4]; // 0x22
 };

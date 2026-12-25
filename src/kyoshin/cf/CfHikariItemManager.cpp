@@ -147,12 +147,12 @@ void cf::CfHikariItemManager::cbRenderBefore(CScn* scene) {
     CView* view = gmCurrentView;
     CScnItemCamera* camera = gmScene->findViewCamera(view);
     GXSetProjection(camera->mProjMtx2.mtx, GX_PERSPECTIVE);
-    GXSetCurrentMtx(0);
+    GXSetCurrentMtx(GX_PNMTX0);
 
     ml::CMat34 viewMtx = camera->mTransform.mLocalMat;
     PSMTXInverse(viewMtx.mtx, viewMtx.mtx);
-    GXSetCurrentMtx(0);
-    GXLoadPosMtxImm(viewMtx.mtx, 0);
+    GXSetCurrentMtx(GX_PNMTX0);
+    GXLoadPosMtxImm(viewMtx.mtx, GX_PNMTX0);
 
     // The camera's right and up axes span the quads.
     ml::CMat34 rotMtx = camera->mTransform.mLocalMat;

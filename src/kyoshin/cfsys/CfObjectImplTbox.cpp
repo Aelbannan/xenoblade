@@ -100,7 +100,7 @@ void cf::CfObjectImplTbox::tickFalling() {
             target->mSwimHeightOverride = 0.1f;
             target->mSwimDepthOverride = 0.4f;
         }
-    } else if (target->mFlags.test(2)) {
+    } else if (target->mFlags.test(CActParamAnim::ANIM_ON_GROUND)) {
         attachChildEffect();
     }
 }

@@ -196,7 +196,7 @@ int pickChainTarget(CfChainPickResult* result, cf::CfObjectActor* actor, int mod
             cand = cands[k];
             if (cand->isDead() == 0 &&
                 !cand->hasActorStatus(cf::ACTOR_STATE_REVIVE) &&
-                cand->getTensionLevel() < 2 &&
+                cand->getTensionLevel() < TENSION_NORMAL &&
                 !(dists[k] > getChainThreshold())) {
                 result->mTarget = cand;
                 result->mResult = 7;

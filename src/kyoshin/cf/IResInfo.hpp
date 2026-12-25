@@ -26,7 +26,7 @@ struct CfResArchiveFile {
 struct CfResArchive {
     char mKey[8];                  // 0x00 - "KYP"
     u32 mCount;                  // 0x08 - number of entries
-    u8 _0C[4];                     // 0x0C
+    u8 pad_0C[4];                  // 0x0C
     CfResArchiveFile entries[1];     // 0x10 - mCount of them
 };
 

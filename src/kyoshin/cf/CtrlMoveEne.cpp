@@ -35,7 +35,7 @@ static f32 sProbeRandScale = 0.005f;  // name-guess
 inline void cf::CtrlMoveEne::startMoveAnim(CfObjectMove* obj) {
     if (obj->mTarget[0] != 0 && obj->mModel != 0 && !obj->mModel->mFlags.test(SCN_MODEL_CULLED)) {
         obj->startAct(cf::ACTION_TURN, 0, -1, 1);
-        obj->clearObjFlags(4);
+        obj->clearObjFlags(cf::ACTOR_WANTS_TURN);
         mStateFlags |= STATE_HOLD;
     }
 }
@@ -234,7 +234,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
             int acting = obj->hasActorStatus(cf::ACTOR_STATE_ARTS) || obj->hasActorStatus(cf::ACTOR_STATE_ATTACK);
             updateAnimFlags(obj, 1, acting);
 
-            if ((mMoveFlags & (MOVE_FLIES | MOVE_ANIM_FLAG_2000 | MOVE_ANIM_FLAG_4000)) != 0) {
+            if ((mMoveFlags & (MOVE_FLIES | MOVE_LEANS | MOVE_LEANS_ALONG_HEADING)) != 0) {
                 if ((mMoveFlags & MOVE_FLIES) != 0) {
                     mStateFlags &= ~STATE_ON_PART;
                     if (obj->hasActorStatus(cf::ACTOR_STATE_DEFEATED)) {
@@ -291,9 +291,9 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                             } else {
                                 cf::CActParamAnimGame* targetAnim = target->mTarget[0];
                                 if (targetAnim != 0) {
-                                    if ((targetAnim->mMoveFlags & 2) != 0) {
+                                    if ((targetAnim->mMoveFlags & cf::CActParamAnimGame::MOVE_IN_WATER) != 0) {
                                         height = 3.0f + target->getPosVector()->y;
-                                    } else if (!targetAnim->mFlags.test(2)) {
+                                    } else if (!targetAnim->mFlags.test(CActParamAnim::ANIM_ON_GROUND)) {
                                         keepHeight = 1;
                                     }
                                 }
@@ -311,10 +311,10 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
                         setNodeSpeed(20.0f);
                     }
                 }
-                if ((mMoveFlags & MOVE_ANIM_FLAG_2000) != 0) {
-                    anim->mFlags.set(0x2000);
-                } else if ((mMoveFlags & MOVE_ANIM_FLAG_4000) != 0) {
-                    anim->mFlags.set(0x4000);
+                if ((mMoveFlags & MOVE_LEANS) != 0) {
+                    anim->mFlags.set(CActParamAnim::ANIM_LEAN);
+                } else if ((mMoveFlags & MOVE_LEANS_ALONG_HEADING) != 0) {
+                    anim->mFlags.set(CActParamAnim::ANIM_LEAN_ALONG_HEADING);
                 }
             }
             if ((mMoveFlags & MOVE_SWIMS) != 0) {
@@ -573,7 +573,7 @@ void cf::CtrlMoveEne::UpdateBattleAI() {
     } else if ((mStateFlags & STATE_RESET_AT_HOME) != 0) {
         mStateFlags &= ~STATE_RESET_AT_HOME;
         cf::CfObjectEne* obj = static_cast<cf::CfObjectEne*>(mCtrl->mMoveObj);
-        if (obj->checkObjFlags(0x200) == 0) {
+        if (obj->checkObjFlags(cf::ACTOR_WANTS_BATTLE_END) == 0) {
             obj->mActorFlags &= ~cf::CActorParam::ACTOR_FLAG_OUT_OF_BATTLE;
             mStateFlags &= ~STATE_RETURNING;
         }
@@ -614,7 +614,7 @@ void cf::CtrlMoveEne::updateBattleMove() {
     }
     if (target == 0) return;
     updateAnimFlags(obj, 1, 0);
-    if ((mMoveFlags & (MOVE_FLIES | MOVE_ANIM_FLAG_2000 | MOVE_ANIM_FLAG_4000)) != 0) {
+    if ((mMoveFlags & (MOVE_FLIES | MOVE_LEANS | MOVE_LEANS_ALONG_HEADING)) != 0) {
         if ((mMoveFlags & MOVE_FLIES) != 0) {
             // Defeated, down or getting up brings a flyer to the ground.
             mStateFlags &= ~STATE_ON_PART;
@@ -629,10 +629,10 @@ void cf::CtrlMoveEne::updateBattleMove() {
                 }
             }
         }
-        if ((mMoveFlags & MOVE_ANIM_FLAG_2000) != 0) {
-            target->mFlags.set(0x2000);
-        } else if ((mMoveFlags & MOVE_ANIM_FLAG_4000) != 0) {
-            target->mFlags.set(0x4000);
+        if ((mMoveFlags & MOVE_LEANS) != 0) {
+            target->mFlags.set(CActParamAnim::ANIM_LEAN);
+        } else if ((mMoveFlags & MOVE_LEANS_ALONG_HEADING) != 0) {
+            target->mFlags.set(CActParamAnim::ANIM_LEAN_ALONG_HEADING);
         }
     }
     u32 moveFlags = target->mMoveFlags;
@@ -921,9 +921,9 @@ void cf::CtrlMoveEne::updateAnimFlags(
     }
     targetActor->mOffGroundFramesMax = mode;
     if (locked != 0) {
-        targetActor->mFlags.set(0x00800000);
+        targetActor->mFlags.set(CActParamAnim::ANIM_FINE_STEPS);
     } else {
-        targetActor->mFlags.reset(0x00800000);
+        targetActor->mFlags.reset(CActParamAnim::ANIM_FINE_STEPS);
     }
     targetActor->mCollisionRadius = mSpeedScaleSmoothed;
     targetActor->mCollisionHeight = 2.0f * mSpeedScaleSmoothed;
@@ -954,7 +954,7 @@ void cf::CtrlMoveEne::TickMoveControl() {
     if (obj->mTarget[0] != 0) {
         cf::CActParamAnimGame* target = obj->mTarget[0];
         updateAnimFlags(obj, 0, (newFlags >> 12) & 1u);
-        if ((mMoveFlags & (MOVE_FLIES | MOVE_ANIM_FLAG_2000 | MOVE_ANIM_FLAG_4000)) != 0) {
+        if ((mMoveFlags & (MOVE_FLIES | MOVE_LEANS | MOVE_LEANS_ALONG_HEADING)) != 0) {
             if ((mMoveFlags & MOVE_FLIES) != 0) {
                 if ((mStateFlags & STATE_ON_PART) == 0) {
                     target->setSnapFlags(1, 1, mTargetHeight);
@@ -963,10 +963,10 @@ void cf::CtrlMoveEne::TickMoveControl() {
                     target->setSnapFlags(0, 1, 0.0f);
                 }
             }
-            if ((mMoveFlags & MOVE_ANIM_FLAG_2000) != 0) {
-                target->mFlags.set(0x2000);
-            } else if ((mMoveFlags & MOVE_ANIM_FLAG_4000) != 0) {
-                target->mFlags.set(0x4000);
+            if ((mMoveFlags & MOVE_LEANS) != 0) {
+                target->mFlags.set(CActParamAnim::ANIM_LEAN);
+            } else if ((mMoveFlags & MOVE_LEANS_ALONG_HEADING) != 0) {
+                target->mFlags.set(CActParamAnim::ANIM_LEAN_ALONG_HEADING);
             }
         }
         if ((mMoveFlags & MOVE_SWIMS) != 0) {
@@ -1143,7 +1143,7 @@ void cf::CtrlMoveEne::startReturn(cf::CfObjectEne* obj, int flag) {
     mLeaderLeftFrames = 0;
     this->clearNodeFlags();
     if (flag != 0) {
-        obj->setObjFlags(0x200);
+        obj->setObjFlags(cf::ACTOR_WANTS_BATTLE_END);
     } else {
         mStateFlags |= STATE_RESET_AT_HOME;
     }
@@ -1549,8 +1549,8 @@ void cf::CtrlMoveEne::initMove() {
     f32 avoidDist = this->mAvoidDistSq;
     if (avoidDist >= 5.0f) this->mAvoidDistSq = avoidDist * avoidDist;
     else this->mAvoidDistSq = 2500.0f;
-    if ((obj->mActorFlags & 0x200u) != 0) this->mMoveFlags |= MOVE_ANIM_FLAG_2000;
-    if ((obj->mActorFlags & 0x400u) != 0) this->mMoveFlags |= MOVE_ANIM_FLAG_4000;
+    if ((obj->mActorFlags & 0x200u) != 0) this->mMoveFlags |= MOVE_LEANS;
+    if ((obj->mActorFlags & 0x400u) != 0) this->mMoveFlags |= MOVE_LEANS_ALONG_HEADING;
     this->mHomePos = *obj->getPosVector();
     if ((this->mMoveFlags & MOVE_SWIMS) != 0) {
         this->mHomePos.y = obj->getEneBdatColumn("posY").s;
@@ -1573,7 +1573,7 @@ inline int cf::CtrlMoveEne::checkTalkHold() {
             if (sub->mTarget[0] != 0) {
                 sub->mTarget[0]->startAnimSlot(1, 0, -1, 0);
             }
-        } else if (sub->mTarget[0] != 0 && sub->checkObjFlags(4) != 0) {
+        } else if (sub->mTarget[0] != 0 && sub->checkObjFlags(cf::ACTOR_WANTS_TURN) != 0) {
             mCtrl->setMoveRate(0.0f);
             return 1;
         }

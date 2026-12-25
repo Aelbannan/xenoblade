@@ -33,12 +33,12 @@ void CVS_THREAD_FAINT::advanceSlot1() {
     mState = static_cast<State>(
         &CVS_THREAD_FAINT::advanceSlot2);
 
-    cf::CfObjectActor* handle20 = this->slot1;
-    if (handle20 != NULL) {
-        if (handle20->isDead() == 0) {
+    cf::CfObjectActor* speaker = this->slot1;
+    if (speaker != NULL) {
+        if (speaker->isDead() == 0) {
             // Voice is not active -- try to play a random faint voice.
-            handle20 = this->slot1;
-            if (tryRequestVoice(handle20, ml::math::mtRand(2) + 0x709) == 0) {
+            speaker = this->slot1;
+            if (tryRequestVoice(speaker, ml::math::mtRand(2) + 0x709) == 0) {
                 this->EndThread();
             }
         }
@@ -57,12 +57,12 @@ void CVS_THREAD_FAINT::advanceSlot2() {
     mState = static_cast<State>(
         &CVS_THREAD_FAINT::onPlaybackComplete);
 
-    cf::CfObjectActor* handle24 = this->slot2;
-    if (handle24 != NULL) {
-        if (handle24->isDead() == 0) {
+    cf::CfObjectActor* speaker = this->slot2;
+    if (speaker != NULL) {
+        if (speaker->isDead() == 0) {
             int voiceId = ml::math::mtRand(2) != 0 ? 0x70B : 0x712;
-            handle24 = this->slot2;
-            if (tryRequestVoice(handle24, voiceId) == 0) {
+            speaker = this->slot2;
+            if (tryRequestVoice(speaker, voiceId) == 0) {
                 this->EndThread();
             }
         }

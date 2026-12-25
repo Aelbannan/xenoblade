@@ -63,13 +63,13 @@ struct CfCamEventTrack {
     void start(bool isAngle);
 
     CfCamEventElem elems[16];    // +0x000
-    u8  _140[0x154 - 0x140];     // +0x140
+    u8  pad_140[0x154 - 0x140];  // +0x140
     ml::CVec3 base;              // +0x154 - interpolated anchor (spline output)
     s16 splineMethod;            // +0x160 - 0 / 2 = lerp, 1 = Catmull-Rom (read with lha)
     u8  flag_active;             // +0x162
     u8  flag_angle;               // +0x163 - demo unwrap flag (gated on cfCamEventDataTable.mCamMove)
     u8  flag_finish;             // +0x164
-    u8  field_0x165;             // +0x165
+    u8  pad_165;                 // +0x165
     s16 count;                   // +0x166 - element count
     s16 index;                   // +0x168 - current element index
     f32 field_0x16C;             // +0x16C
@@ -160,7 +160,7 @@ public:
     s16 mCamType; // 0x3E type of the current camera
     u16 mKeyTimeOffset; // 0x40 added to the time of every new key
     u8  mEndCutChange; // 0x42 column endCutChange
-    u8  field_0x43;     // 0x43
+    u8  pad_43;         // 0x43
     u16 mResetFrame; // 0x44 column resetFrame: frames of the blend back
     bool mResetPending; // 0x46 go back to the follow camera after the event
     u8  mKeyLookatPos; // 0x47 keys hold the look-at position instead of angles

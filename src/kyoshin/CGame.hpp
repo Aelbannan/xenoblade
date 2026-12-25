@@ -49,7 +49,7 @@ public:
     u32 mTaskManUpdateCount; //0x220 - number of CTaskManager::Move() calls per frame (default 1)
     float mPrevBgmSpeed; //0x224 - BGM speed before pause, restored on resume
     int mPauseRefCount; //0x228 - nested pause refcount; 0 = unpaused
-    u32 mUnk22C; //0x22C - not written or read by any function
+    u32 pad_22C; //0x22C - not written or read by any function
     s16 mLetterboxBorder; //0x230 - letterbox half-band in scanlines (initialized to 57 in ctor)
     u16 mPad232; //0x232 - padding to align mAllocSize at 0x234
     u32 mAllocSize; //0x234 - sizeof(CGame)==0x238; used for allocation capacity in GameMain

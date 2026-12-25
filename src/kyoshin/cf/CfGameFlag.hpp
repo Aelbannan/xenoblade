@@ -60,6 +60,27 @@ enum GameFlag {
     FLAG_TUTORIAL_ETHER_MAKE = FLAG_TUTORIAL + 0x47
 };
 
+// State of a quest, the value of its flag FLAG_QUEST. A quest has two routes, A and B, with up to four conditions each;
+// the conditions that must be met in order count the state up. name-guess: the names follow CFlagBuffer, which also
+// looks for a quest with the state 2, but nothing sets that.
+enum QuestState {
+    QUEST_STATE_NONE = 0,
+    QUEST_STATE_ACCEPTED = 1,
+    QUEST_STATE_A1_DONE = 0x6F,
+    QUEST_STATE_B1_DONE = 0x70,
+    QUEST_STATE_A2_DONE = 0x79,
+    QUEST_STATE_B2_DONE = 0x7A,
+    QUEST_STATE_A3_DONE = 0x83,
+    QUEST_STATE_B3_DONE = 0x84,
+    QUEST_STATE_A4_DONE = 0x8D,
+    QUEST_STATE_B4_DONE = 0x8E,
+    QUEST_STATE_CLOSED = 0xC8, // is not offered any more, another quest was accepted
+    QUEST_STATE_FULFILLED_A = 0xFC, // all conditions are met, the report is missing
+    QUEST_STATE_FULFILLED_B = 0xFD,
+    QUEST_STATE_FINISHED_A = 0xFE,
+    QUEST_STATE_FINISHED_B = 0xFF
+};
+
 // Groups for getFlagInRange (CFlagBuffer.hpp): the first flag and how many there are.
 enum GameFlagRange {
     FLAG_RANGE_SCENARIO = FLAG_SCENARIO << 16 | 1,

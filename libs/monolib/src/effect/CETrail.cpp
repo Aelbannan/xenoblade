@@ -212,7 +212,7 @@ inline bool CETrail::STRIP::create(s32 count, s32 segCount) {
 // CETrail
 // ---------------------------------------------------------------------------
 CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, CSchedEmitterParams* params, u8* dataB,
-                 bool flag158, EffectScene* bindSrc) {
+                 bool alongX, EffectScene* bindSrc) {
     if (count < 2) {
         count = 2;
     }
@@ -229,7 +229,7 @@ CETrail::CETrail(s32 count, s32 segCount, CSchedule* sched, CSchedEmitterParams*
         m_link1.setup(sched, 0, nullptr, false);
     }
 
-    m_158 = flag158;
+    m_alongX = alongX;
     m_bindSrc = bindSrc;
 
     u32 mode;
@@ -356,7 +356,7 @@ void CETrail::updateGeom(const Mtx* M, const ml::CVec4* color, const ml::CVec4* 
     }
     case 2: {
         ml::CVec3 off;
-        if (m_158 == 0) {
+        if (m_alongX == 0) {
             off.x = 0.0f;
             off.y = 0.5f * f;
             off.z = 0.0f;

@@ -132,7 +132,7 @@ struct PadButtonMapping {
 // name-guess: told after every update of a pad; none exists in the game.
 struct CPadListener{
     CPadListener* mNext;
-    u8 unk4[0x20];
+    u8 pad_04[0x20];
 
     virtual void onPadUpdate(CPad* pPad);
 };
@@ -153,10 +153,10 @@ struct CPadConfig{
 };
 
 struct CWpadStatus : public KPADStatus {
-    float unk84;
+    float pad_84;
     // KPADStatus is 0xB0, +0x4 float -> tail 0xB4..0xB00 (total 0xB00,
     // matching retail CPadData::mWpadStatuses stride).
-    u8 unk88[0xB00 - 0xB4];
+    u8 pad_88[0xB00 - 0xB4];
 };
 
 //size: 0xF8
@@ -247,12 +247,12 @@ struct CPadData {
     CPad mDummyPad; //0x7E4
     CPad* mMainPad; //0x8DC
     CPad* mMainGCPad; //0x8E0
-    u32 unk8E4; //0x8E4
+    u32 pad_8E4; //0x8E4
     CWpadStatus mWpadStatuses[WPAD_MAX_CONTROLLERS]; //0x8E8
     //unused
     PADStatus mPadStatuses[PAD_CHANMAX]; //0x34E8
     KPADUnifiedWpadStatus mWpadStatus; //0x3518
-    u8 unk3550[0x5118 - 0x3550];
+    u8 pad_3550[0x5118 - 0x3550];
     u32 unk5118;
     PadConnectFunc mConnectCallback; // 0x511C told when a remote connects or disconnects
 };

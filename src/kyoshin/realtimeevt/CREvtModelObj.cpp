@@ -43,7 +43,7 @@ namespace cf {
 typedef void (CREvtObj::*EvtStep)();
 
 CREvtModelObj::CREvtModelObj(CREvtModelParam* pData)
-    : CREvtModel(pData, 3), mFileHandle(nullptr), mFileState(0), mAllocData(nullptr), mRefCount(0),
+    : CREvtModel(pData, 3), mFileHandle(nullptr), mFileState(FILE_MEM_NONE), mAllocData(nullptr), mRefCount(0),
       mModelType(0), mRefOwner(nullptr), mFileId(-1), mResId(0), mCoupledResId(0), mIsArchive(0),
       mExtractData(nullptr), mFileHandle2(nullptr), mAllocData2(nullptr), mLoadStep(-1),
       mAllocData3(nullptr), mSchedule(nullptr), mWeaponEffectNo(0), mWeaponEffectState(0) {
@@ -130,14 +130,14 @@ int CREvtModelObj::reset() {
 
     CREvtModel::reset();
 
-    if (mFileState == 3) {
+    if (mFileState == FILE_MEM_HEAP) {
         if (mAllocData != nullptr) {
             if (mAllocData != nullptr) {
                 mtl::MemManager::deallocate(mAllocData);
                 mAllocData = nullptr;
             }
         }
-    } else if (mFileState == 2) {
+    } else if (mFileState == FILE_MEM_PRELOAD) {
         if (mAllocData3 != nullptr) {
             KyoshinHeap::freePreload(mAllocData3, 0);
             mAllocData3 = nullptr;
@@ -175,7 +175,7 @@ int CREvtModelObj::reset() {
 }
 
 void CREvtModelObj::unload() {
-    if (mFileState == 1) return;
+    if (mFileState == FILE_MEM_EVENT) return;
     if (isFlag(FLAG_UNLOADED)) return;
     if (mRefCount > 0) return;
 
@@ -187,14 +187,14 @@ void CREvtModelObj::unload() {
 
     CREvtModel::unload();
 
-    if (mFileState == 3) {
+    if (mFileState == FILE_MEM_HEAP) {
         if (mAllocData != nullptr) {
             if (mAllocData != nullptr) {
                 mtl::MemManager::deallocate(mAllocData);
                 mAllocData = nullptr;
             }
         }
-    } else if (mFileState == 2) {
+    } else if (mFileState == FILE_MEM_PRELOAD) {
         if (mAllocData3 != nullptr) {
             KyoshinHeap::freePreload(mAllocData3, 0);
             mAllocData3 = nullptr;
@@ -370,12 +370,12 @@ void CREvtModelObj::stepLoad() {
             } else if (isSameNameBusy() == 0) {
                 void* buf = CREvtMem::alloc(size, 0x20, 0);
                 if (buf != nullptr) {
-                    mFileState = 1;
+                    mFileState = FILE_MEM_EVENT;
                 } else {
                     buf = KyoshinHeap::allocPreload(size, 1) != nullptr ? KyoshinHeap::allocPreload(size, 0) : nullptr;
                     if (buf != nullptr) {
                         mAllocData3 = buf;
-                        mFileState = 2;
+                        mFileState = FILE_MEM_PRELOAD;
                     }
                 }
 
@@ -394,7 +394,7 @@ void CREvtModelObj::stepLoad() {
                     if (CTaskREvtSequence::usesOptimalAlloc()) {
                         CDeviceFile::setHandleOptimalAlloc(mFileHandle);
                     }
-                    mFileState = 3;
+                    mFileState = FILE_MEM_HEAP;
                 }
 
                 if (mFileHandle == nullptr) {

@@ -58,7 +58,7 @@ struct ScnInitParam {
     }
 
     CScn* mParentScene; //0x00 (name-guess)
-    u32 field_0x4;      //0x04
+    u32 pad_04;         //0x04
     f32 mSmallPercent;  //0x08 share of the scene memory for the region "NW4R Mem(S)" (name-guess)
     u16 mMaxScnObj;     //0x0C maxScnObj of the nw4r scene root
     u16 mGroupMax[10];  //0x0E capacities of the ten nw4r scene groups
@@ -174,7 +174,7 @@ public:
     u8 mMoveStopped;      //0x3E7 never set
     u8 mCanAddModels;     //0x3E8 off between Move and the end of Draw: new models wait (CScnRootNw4r)
     u8 mPalFixed;         //0x3E9 no longer sped up on 50 Hz consoles
-    u8 unk_3EA[0x3EC - 0x3EA]; //0x3EA
+    u8 pad_3EA[0x3EC - 0x3EA]; //0x3EA
 }; // size = 0x3EC
 
 // Registers / removes the script commands of the scenes (called by CWorkSystem).

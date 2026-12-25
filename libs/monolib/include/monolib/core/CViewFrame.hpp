@@ -11,7 +11,7 @@ class CDrawGX;
 // Pointer state handed to the frame's press / drag / shape handlers (name is a guess).
 struct CViewPointer {
     ml::CPnt16 mPos; // 0x0
-    u8 unk4[0xC]; // 0x4
+    u8 pad_04[0xC]; // 0x4
     int mType; // 0x10 (a press is 1)
 };
 

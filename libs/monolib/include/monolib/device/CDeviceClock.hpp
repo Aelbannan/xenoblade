@@ -38,7 +38,7 @@ public:
     //0x0-1c8: CDeviceBase
     u32 unk1C8;
     reslist<IDeviceClockFrame*> mFrameList; //0x1CC
-    u32 unk1EC;
+    u32 pad_1EC;
     s64 mStartTime; //0x1F0 (name-guess: set to getTimeNow() at construction)
     s64 mUpdateTime; //0x1F8
     s64 mFrameStartTime; //0x200

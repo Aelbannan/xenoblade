@@ -93,6 +93,6 @@ public:
     u32 mStreamIdCounter;                  // 0x658 - stream ID counter
     bool mPlaybackState;                   // 0x65C - has active playback
     u32 mPauseCounter;                     // 0x660 - pause reference counter
-    u32 unk664;                            // 0x664 - never touched
+    u32 pad_664;                           // 0x664 - never touched
 };
 // Total size: 0x668 bytes (CWorkThread 0x1C4 + CDeviceVICb 0x4 + 4*0x124 + 0x10)

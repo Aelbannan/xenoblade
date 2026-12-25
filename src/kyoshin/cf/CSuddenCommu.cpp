@@ -183,7 +183,7 @@ void CSuddenCommu::tallyParty() {
         initResetState();
         if (player0 != 0) {
             if (player0->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
-                player0->setTensionLevel(4);
+                player0->setTensionLevel(TENSION_HIGHEST);
             }
         }
     } else {
@@ -191,13 +191,13 @@ void CSuddenCommu::tallyParty() {
         if (player0 != 0) {
             if (player0->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
                 if (mType == TYPE_MISS) {
-                    if (player0->getTensionLevel() == 0) {
+                    if (player0->getTensionLevel() == TENSION_LOWEST) {
                         player0->initTension();
                     }
                 } else {
-                    if (player0->getTensionLevel() == 3) {
-                        player0->setTensionLevel(4);
-                    } else if (player0->getTensionLevel() == 0) {
+                    if (player0->getTensionLevel() == TENSION_HIGH) {
+                        player0->setTensionLevel(TENSION_HIGHEST);
+                    } else if (player0->getTensionLevel() == TENSION_LOWEST) {
                         player0->initTension();
                     }
                 }
@@ -230,8 +230,8 @@ void CSuddenCommu::resolvePhaseState() {
         } else if (mType == TYPE_MISS) {
             mState = STATE_FAILURE_VOICE;
             if (player->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE)) {
-                if (player->getTensionLevel() == 1) {
-                    player->setTensionLevel(0);
+                if (player->getTensionLevel() == TENSION_LOW) {
+                    player->setTensionLevel(TENSION_LOWEST);
                 }
             }
         } else {
@@ -265,8 +265,8 @@ void CSuddenCommu::dispatchAttacker(cf::CfObjectActor* attacker, cf::CfObjectAct
                 return;
             }
             if (!(flags & cf::CActorMove::RESULT_ARMOUR)) return;
-            if ((s32)target->getFamily() == 1 ||
-                (s32)target->getFamily() == 2) {
+            if ((s32)target->getFamily() == cf::CActorParam::FAMILY_ARMOURED ||
+                (s32)target->getFamily() == cf::CActorParam::FAMILY_FULLY_ARMOURED) {
                 tryStart(i, TYPE_MISS, player, 0);
                 return;
             }
@@ -344,7 +344,7 @@ void CSuddenCommu::rearmTimer() {
                             pG->getActionNo() <= 9) return;
                     }
                 }
-                if (pG->getTensionLevel() > 1) return;
+                if (pG->getTensionLevel() > TENSION_LOW) return;
                 int allFound = 1;
                 for (int i2 = 1; i2 < 3; i2++) {
                     player = static_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(i2));

@@ -48,17 +48,17 @@ public:
 // cursor adds to it.
 class CMCCrystalGridRec {
 public:
-    CMCCrystalGridRec(u16 id = 0, u16 count = 0, u8 flag = 0) : m0(id), m2(count), m4(flag) {}
-    CMCCrystalGridRec(const CMCCrystalGridRec& other) : m0(other.m0), m2(other.m2), m4(other.m4) {}
+    CMCCrystalGridRec(u16 id = 0, u16 count = 0, u8 flag = 0) : mSkillId(id), mValue(count), mFromCursor(flag) {}
+    CMCCrystalGridRec(const CMCCrystalGridRec& other) : mSkillId(other.mSkillId), mValue(other.mValue), mFromCursor(other.mFromCursor) {}
     void operator=(const CMCCrystalGridRec& other) {
-        m0 = other.m0;
-        m2 = other.m2;
-        m4 = other.m4;
+        mSkillId = other.mSkillId;
+        mValue = other.mValue;
+        mFromCursor = other.mFromCursor;
     }
 
-    u16 m0;  // +0x00 skill id
-    u16 m2;  // +0x02 summed value
-    u8  m4;  // +0x04 the crystal under the cursor adds to it
+    u16 mSkillId;    // +0x00 name-guess
+    u16 mValue;      // +0x02 sum; name-guess
+    u8  mFromCursor; // +0x04 the crystal under the cursor adds to it; name-guess
 };
 
 // The crystals placed for crafting: up to 8, the order they were placed in, and the

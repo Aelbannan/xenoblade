@@ -60,7 +60,7 @@ public:
     };
 
     /* 0x90 */ u8 mState;    // Move() state machine
-    u8 _91[3];                 // 0x91-0x93
+    u8 pad_91[3];              // 0x91-0x93
     CTagProcessor* mpTagProcessor;               // 0x94 name-guess: installed on txt_sysmes01 via SetTagProcessor
     nw4r::lyt::ArcResourceAccessor* mpAccessor;  // 0x98
     /* 0x9c */ nw4r::lyt::Layout* mpLayout;

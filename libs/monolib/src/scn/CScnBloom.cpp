@@ -32,8 +32,8 @@ void CScnBloom::drawFilter(CScn* scene) {
         if (tex != NULL) {
             ml::CCol4 col3(0.0f, 0.0f, 1.0f, 1.0f);
             ml::CCol4 col2(1.0f, 1.0f, 1.0f, 1.0f);
-            GXLoadPosMtxImm(ml::CMat34::identity.m, 0);
-            GXSetCurrentMtx(0);
+            GXLoadPosMtxImm(ml::CMat34::identity.m, GX_PNMTX0);
+            GXSetCurrentMtx(GX_PNMTX0);
             CDeviceGX::getCacheInstance()->updateOrthoGX();
             CDeviceGX::getCacheInstance()->setZCompareMD(0, 0);
             CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);

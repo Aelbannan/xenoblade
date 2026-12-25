@@ -156,7 +156,7 @@ void CMenuKeyAssign::Move() {
             openKeyAssignColumns(0x16, 2, 0);
         } else if (CMenuArtsSelect::isCreated() != 0) {
             int handled = 0;
-            if (arts != 0 && arts->hasActorStatus(0x803) != 0) {
+            if (arts != 0 && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
                 if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_CLASSIC_ZR) != 0 && battleMode == 0 &&
                     CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == 0) {
                     int partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
@@ -187,14 +187,14 @@ void CMenuKeyAssign::Move() {
                     openKeyAssignButtons(0x18, 1, 9, 0, 0, 1);
                 }
             }
-        } else if (player != 0 && player->mImpl->hasAnyFlags(0x40000)) {
+        } else if (player != 0 && player->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT)) {
             if (cf::CBattleManager::getInstance()->mActorList1.size() == 0) {
                 int id = player->getTargetId();
                 if (id != 0) {
                     cf::CfObject* target = findObjectById(id);
                     if (target != 0) {
                         u32 flags = target->mKindFlags;
-                        if (flags & 0x8) {
+                        if (flags & cf::CfObject::KIND_NPC) {
                             cf::CfObjectNpc* npc = static_cast<cf::CfObjectNpc*>(
                                 static_cast<cf::CfObjectMove*>(target)->getNpc());
                             switch (npc->getIconType()) {
@@ -211,7 +211,7 @@ void CMenuKeyAssign::Move() {
                                 openKeyAssignColumns(0xf, 1, 0);
                                 break;
                             }
-                        } else if ((flags & 0x4000) || (flags & 0x8000)) {
+                        } else if ((flags & cf::CfObject::KIND_POINT) || (flags & cf::CfObject::KIND_ATTR)) {
                             switch (static_cast<cf::CfObjectPoint*>(target)->mKind) {
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON:
                                 openKeyAssignColumns(0x15, 1, 0);
@@ -276,7 +276,7 @@ void CMenuKeyAssign::Move() {
             openKeyAssignColumns(0x16, 2, 0);
         } else if ((pad->mHeldButtonFlags & PAD_INPUT_FLAG_FS_Z) != 0 && battleMode == 0 &&
                    CMenuBattleCommu::isActive() == 0 && CMenuZeal::getInstance() == 0) {
-            if (arts != 0 && arts->hasActorStatus(0x803) != 0) {
+            if (arts != 0 && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
                 int partyCount = cf::CBattleManager::getInstance()->getPartyActorCount();
                 if (partyCount > 1) {
                     openKeyAssignPlayer();
@@ -294,7 +294,7 @@ void CMenuKeyAssign::Move() {
             }
         } else if (CMenuArtsSelect::isCreated() != 0) {
             int handled = 0;
-            if (arts != 0 && arts->hasActorStatus(0x803) != 0) {
+            if (arts != 0 && arts->hasActorStatus(cf::ACTOR_STATE_IN_BATTLE) != 0) {
                 openKeyAssignPick(player, handled);
             }
             if (handled == 0) {
@@ -304,14 +304,14 @@ void CMenuKeyAssign::Move() {
                     openKeyAssignColumns(0x18, 1, 0);
                 }
             }
-        } else if (player != 0 && player->mImpl->hasAnyFlags(0x40000)) {
+        } else if (player != 0 && player->mImpl->hasAnyFlags(cf::CfObjectImpl::FLAG_CAN_INTERACT)) {
             if (cf::CBattleManager::getInstance()->mActorList1.size() == 0) {
                 int id = player->getTargetId();
                 if (id != 0) {
                     cf::CfObject* target = findObjectById(id);
                     if (target != 0) {
                         u32 flags = target->mKindFlags;
-                        if (flags & 0x8) {
+                        if (flags & cf::CfObject::KIND_NPC) {
                             cf::CfObjectNpc* npc = static_cast<cf::CfObjectNpc*>(
                                 static_cast<cf::CfObjectMove*>(target)->getNpc());
                             switch (npc->getIconType()) {
@@ -328,7 +328,7 @@ void CMenuKeyAssign::Move() {
                                 openKeyAssignColumns(0xf, 1, 0);
                                 break;
                             }
-                        } else if ((flags & 0x4000) || (flags & 0x8000)) {
+                        } else if ((flags & cf::CfObject::KIND_POINT) || (flags & cf::CfObject::KIND_ATTR)) {
                             switch (static_cast<cf::CfObjectPoint*>(target)->mKind) {
                             case cf::CfObjectPoint::CF_OBJECT_POINT_KIND_MAP_ICON:
                                 openKeyAssignColumns(0x15, 1, 0);

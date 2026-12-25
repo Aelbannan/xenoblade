@@ -127,8 +127,8 @@ inline void CfResBuffer::popHeader(CfResRingHeader* header) {
 bool CfResBuffer::markKey(u32 mode) {
     bool found = false;
     u32 count;
-    u32 saved400 = mReadIndex;
-    u32 saved404 = mCount;
+    u32 savedReadIndex = mReadIndex;
+    u32 savedCount = mCount;
     while (mCount != 0) {
         u32 oldIdx = mReadIndex;
         CfResRingHeader pr;
@@ -143,16 +143,16 @@ bool CfResBuffer::markKey(u32 mode) {
             mCount = mCount - 1;
         }
     }
-    mReadIndex = saved400;
-    mCount = saved404;
+    mReadIndex = savedReadIndex;
+    mCount = savedCount;
     return found;
 }
 
 bool CfResBuffer::findKey(u32 mode) {
     bool found = false;
     u32 count;
-    u32 saved400 = mReadIndex;
-    u32 saved404 = mCount;
+    u32 savedReadIndex = mReadIndex;
+    u32 savedCount = mCount;
     while (mCount != 0) {
         CfResRingHeader pr;
         popHeader(&pr);
@@ -166,8 +166,8 @@ bool CfResBuffer::findKey(u32 mode) {
             mCount = mCount - 1;
         }
     }
-    mReadIndex = saved400;
-    mCount = saved404;
+    mReadIndex = savedReadIndex;
+    mCount = savedCount;
     return found;
 }
 

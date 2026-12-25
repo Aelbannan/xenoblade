@@ -255,7 +255,7 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
         return 0;
     }
 
-    if (mOwner->checkObjFlags(0x200))
+    if (mOwner->checkObjFlags(cf::ACTOR_WANTS_BATTLE_END))
         return 0;
     if (mOwner->isStatusActive(cf::BATTLE_STATUS_FAINT) || mOwner->isStatusActive(cf::BATTLE_STATUS_SLEEP))
         return 0;
@@ -318,7 +318,7 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
                 u32 id = s->mTargetId;
                 if (id != 0 && id != mOwner->getTargetId() &&
                     id != mOwner->getObjectId() && (s->entry.flags & cf::CAIActionEntry::AI_ACTION_FLAG_TAKES_TARGET) &&
-                    !mOwner->checkObjFlags(4)) {
+                    !mOwner->checkObjFlags(cf::ACTOR_WANTS_TURN)) {
                     mOwner->mImpl->changeTarget(s->mTargetId);
                 }
             }
@@ -328,8 +328,8 @@ int cf::CAIAction::fetchAction(cf::CAIActionSlot* out) {
     } else {
         cf::CfObjectActor* owner = getObjectActor(findObjectById(mOwner->getTargetId()));
         if (owner != 0 && owner->isSameSide(mOwner) &&
-            !mOwner->checkObjFlags(4) && !mOwner->hasActorStatus(cf::ACTOR_STATE_COMMAND) &&
-            !mOwner->checkObjFlags(0x800)) {
+            !mOwner->checkObjFlags(cf::ACTOR_WANTS_TURN) && !mOwner->hasActorStatus(cf::ACTOR_STATE_COMMAND) &&
+            !mOwner->checkObjFlags(cf::ACTOR_WANTS_COMMAND)) {
             mOwner->mImpl->changeTarget(0);
         }
     }
@@ -424,12 +424,12 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
     for (int i = 0; i < 2; i++) {
         const int& kind = kinds[i];
         switch (kind) {
-        case 7:
+        case cf::CAIActionEntry::AI_ACTION_COND_NOT_ATTACKED_YET:
             // State-tag probe must be accepted by the handler.
             if (!mOwner->hasActorStatus(cf::ACTOR_STATE_NOT_ATTACKED_YET))
                 return 0;
             break;
-        case 9:
+        case cf::CAIActionEntry::AI_ACTION_COND_SET_SWITCHED:
             if (!ring.testFlag(cf::CAIActionRing::RING_SET_SWITCHED))
                 return 0;
             break;
@@ -481,11 +481,11 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             }
             break;
         }
-        case 0xF:
+        case cf::CAIActionEntry::AI_ACTION_COND_RING_MARKED:
             if (!mOwner->ring.testFlag(cf::CAIActionRing::RING_MARKED))
                 return 0;
             break;
-        case 0x10:
+        case cf::CAIActionEntry::AI_ACTION_COND_RING_NOT_MARKED:
             if (mOwner->ring.testFlag(cf::CAIActionRing::RING_MARKED))
                 return 0;
             break;
@@ -580,7 +580,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             if (mOwner->mOrderTargetId == 0)
                 return 0;
             break;
-        case 0x44:
+        case cf::CAIActionEntry::AI_ACTION_COND_ORDER_GIVEN:
             if (!mOwner->ring.testFlag(cf::CAIActionRing::RING_ORDER_GIVEN))
                 return 0;
             break;
@@ -744,7 +744,7 @@ int cf::CAIAction::judgeAction(const cf::CAIActionEntry* e, cf::CAIActionSlot* o
             for (u32 i = 0; i < h.get()->mObjList.size(); i++) {
                 cf::CfObjectActor* obj = getObjectActor(h.get()->getObjectAt(i));
                 if (obj != 0) {
-                    if (obj->hasActorStatus(cf::ACTOR_STATE_COMMAND) || obj->checkObjFlags(0x800))
+                    if (obj->hasActorStatus(cf::ACTOR_STATE_COMMAND) || obj->checkObjFlags(cf::ACTOR_WANTS_COMMAND))
                         return 0;
                 }
             }
@@ -857,7 +857,7 @@ int cf::CAIAction::tagDispatch(cf::CAIActionSlot* in) {
     cf::CfObjectActor* obj;
     in->mReason = cf::CAIActionSlot::REASON_NONE;
     if (mOwner->hasActorStatus(cf::ACTOR_STATE_TURNS)
-        || (mOwner->checkObjFlags(4) && mOwner != CfGameManager::getPlayer(0))) {
+        || (mOwner->checkObjFlags(cf::ACTOR_WANTS_TURN) && mOwner != CfGameManager::getPlayer(0))) {
         in->mReason = cf::CAIActionSlot::REASON_CANNOT_ACT;
         return 0;
     }
@@ -1982,23 +1982,23 @@ u32 cf::CAIAction::queryHandle(cf::CAIActionSlot* q) {
                 }
                 switch (filterKey) {
                 case cf::CAIActionEntry::AI_ACTION_QUERY_174:
-                    if (obj->getTensionLevel() <= 3)
+                    if (obj->getTensionLevel() <= TENSION_HIGH)
                         e->mMarks = e->mMarks | cf::CfObjEnumList::MARK_REJECTED;
                     break;
                 case cf::CAIActionEntry::AI_ACTION_QUERY_137:
-                    if (obj->getTensionLevel() <= 2)
+                    if (obj->getTensionLevel() <= TENSION_NORMAL)
                         e->mMarks = e->mMarks | cf::CfObjEnumList::MARK_REJECTED;
                     break;
                 case cf::CAIActionEntry::AI_ACTION_QUERY_173:
-                    if (obj->getTensionLevel() != 2)
+                    if (obj->getTensionLevel() != TENSION_NORMAL)
                         e->mMarks = e->mMarks | cf::CfObjEnumList::MARK_REJECTED;
                     break;
                 case cf::CAIActionEntry::AI_ACTION_QUERY_138:
-                    if (obj->getTensionLevel() >= 2)
+                    if (obj->getTensionLevel() >= TENSION_NORMAL)
                         e->mMarks = e->mMarks | cf::CfObjEnumList::MARK_REJECTED;
                     break;
                 case cf::CAIActionEntry::AI_ACTION_QUERY_175:
-                    if (obj->getTensionLevel() >= 1)
+                    if (obj->getTensionLevel() >= TENSION_LOW)
                         e->mMarks = e->mMarks | cf::CfObjEnumList::MARK_REJECTED;
                     break;
                 }
@@ -2218,10 +2218,10 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     case cf::CAIActionEntry::AI_ACTION_CANDIDATE_5: {
         cf::CfObjectActor* obj;
         {
-            CfEnumListHolder others;
-            others.get()->startEnumObjects(cf::CfObjEnumList::ENUM_LEADER, 0);
-            if (others.get()->mObjList.mCount != 0) {
-                obj = static_cast<cf::CfObjectActor*>(others.get()->getObjectAt(0));
+            CfEnumListHolder leaders;
+            leaders.get()->startEnumObjects(cf::CfObjEnumList::ENUM_LEADER, 0);
+            if (leaders.get()->mObjList.mCount != 0) {
+                obj = static_cast<cf::CfObjectActor*>(leaders.get()->getObjectAt(0));
                 holder.get()->appendObjectById(obj->getTargetId());
             }
         }
@@ -2257,16 +2257,16 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
     case cf::CAIActionEntry::AI_ACTION_CANDIDATE_11: {
         u32 i;
         {
-            CfEnumListHolder others;
+            CfEnumListHolder members;
             {
                 u32 filter = cf::CfObjEnumList::ENUM_PC;
                 if (mOwner->mKindFlags & cf::CfObject::KIND_ENE)
                     filter = cf::CfObjEnumList::ENUM_BATTLE_ENE;
-                others.get()->startEnumObjects(filter, 0);
+                members.get()->startEnumObjects(filter, 0);
             }
             holder.get()->appendObjectById(mOwner->getTargetId());
-            for (i = 0; i < others.get()->mObjList.mCount; i++) {
-                cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(others.get()->getObjectAt(i));
+            for (i = 0; i < members.get()->mObjList.mCount; i++) {
+                cf::CfObjectActor* base = static_cast<cf::CfObjectActor*>(members.get()->getObjectAt(i));
                 if (base != mOwner)
                     holder.get()->appendObjectById(base->getTargetId());
             }
@@ -2760,23 +2760,23 @@ u32 cf::CAIAction::dispatchAct(const cf::CAIActionSlot* cmd) {
             }
             switch (op) {
             case cf::CAIActionEntry::AI_ACTION_FILTER_174:
-                if (obj->getTensionLevel() <= 3)
+                if (obj->getTensionLevel() <= TENSION_HIGH)
                     slot->mMarks = slot->mMarks | cf::CfObjEnumList::MARK_REJECTED;
                 break;
             case cf::CAIActionEntry::AI_ACTION_FILTER_137:
-                if (obj->getTensionLevel() <= 2)
+                if (obj->getTensionLevel() <= TENSION_NORMAL)
                     slot->mMarks = slot->mMarks | cf::CfObjEnumList::MARK_REJECTED;
                 break;
             case cf::CAIActionEntry::AI_ACTION_FILTER_173:
-                if (obj->getTensionLevel() != 2)
+                if (obj->getTensionLevel() != TENSION_NORMAL)
                     slot->mMarks = slot->mMarks | cf::CfObjEnumList::MARK_REJECTED;
                 break;
             case cf::CAIActionEntry::AI_ACTION_FILTER_138:
-                if (obj->getTensionLevel() >= 2)
+                if (obj->getTensionLevel() >= TENSION_NORMAL)
                     slot->mMarks = slot->mMarks | cf::CfObjEnumList::MARK_REJECTED;
                 break;
             case cf::CAIActionEntry::AI_ACTION_FILTER_175:
-                if (obj->getTensionLevel() >= 1)
+                if (obj->getTensionLevel() >= TENSION_LOW)
                     slot->mMarks = slot->mMarks | cf::CfObjEnumList::MARK_REJECTED;
                 break;
             }

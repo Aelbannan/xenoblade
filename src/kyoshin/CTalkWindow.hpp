@@ -54,13 +54,13 @@ public:
     wchar_t* mMsgBuffer;                    // 0x9C wide message buffer (Utf8ToWcsCopyFix output)
     u8    mDefaultAnimFlag; // 0xA0 default-animation-set flag // name-guess
     u8    mTailOverFlag;    // 0xA1 tail-over/side flag // name-guess
-    u8    _A2[2];                       // 0xA2
+    u8    pad_A2[2];                    // 0xA2
     int   mPageIndex;                     // 0xA4 page index
     u32   mPagePosIndex;                     // 0xA8 page-position index
     u32   mCloseWhenDone;               // 0xAC
     int   mWindowState;                     // 0xB0 window state
     u8    mVoiceEnable;                     // 0xB4 voice-enable flag // name-guess
-    u8    _B5[3];                       // 0xB5
+    u8    pad_B5[3];                    // 0xB5
 
     enum WindowState {
         TALK_WINDOW_STATE_CLOSED = 0,

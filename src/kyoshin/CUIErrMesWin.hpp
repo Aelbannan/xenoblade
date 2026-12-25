@@ -53,7 +53,7 @@ public:
     /* 0x5C */ CScn* mScene;
     /* 0x60 */ CSysWin mSysWin;
     /* 0x9C */ u8 mState;        // State
-    /* 0x9D */ u8 _9D;
+    /* 0x9D */ u8 pad_9D;
     /* 0x9E */ u16 mMsgId;       // row of MNU_sysmes
     /* 0xA0 */ u8 mKind;        // CSysWin kind
     // mState. name-guess

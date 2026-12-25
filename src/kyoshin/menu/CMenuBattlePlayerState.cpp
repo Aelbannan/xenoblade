@@ -556,7 +556,7 @@ void CMenuBattlePlayerState::Move() {
                         if (id != 0) {
                             cf::CfObject* handle = findObjectById(id);
                             if (handle != NULL) {
-                                if (handle->mKindFlags & 4) {
+                                if (handle->mKindFlags & cf::CfObject::KIND_ENE) {
                                     slot->mDirtyFlag = 1;
                                 }
                             }

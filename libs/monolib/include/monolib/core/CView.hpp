@@ -217,5 +217,5 @@ public:
     s16 unk466;
     s16 unk468;
     s16 unk46A;
-    u8 unk46C[0x470 - 0x46C];
+    u8 pad_46C[0x470 - 0x46C];
 };

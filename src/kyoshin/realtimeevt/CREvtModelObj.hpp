@@ -38,9 +38,17 @@ public:
     CREvtModelObj* findSameName();
     int isSameNameBusy();
 
+    // name-guess: where the file of the model is.
+    enum FileMemory {
+        FILE_MEM_NONE = 0,
+        FILE_MEM_EVENT = 1, // CREvtMem
+        FILE_MEM_PRELOAD = 2, // KyoshinHeap::allocPreload
+        FILE_MEM_HEAP = 3
+    };
+
     // IWorkEvent at 0x38, CScheduleChild at 0x3C
     /* 0x40 */ CFileHandle* mFileHandle;
-    /* 0x44 */ s32 mFileState;       // 0 none, 1 evt mem, 2 heap node, 3 file read
+    /* 0x44 */ s32 mFileState;       // FileMemory
     /* 0x48 */ u8* mAllocData;
     /* 0x4C */ s32 mRefCount;        // users borrowing mAllocData
     /* 0x50 */ s32 mModelType;       // 1 arc, 2 chr, 3 ?

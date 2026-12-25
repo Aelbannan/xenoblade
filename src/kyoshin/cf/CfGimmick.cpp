@@ -571,7 +571,7 @@ int cf::CfGimmick::isEnemyGroupDead(u32 groupId) {
 // it.  Returns 0 if allocation fails.
 cf::CfObjectPoint* cf::CfGimmick::spawnNamedObject(const char* name, int other, const ml::CVec3* point) {
     char buf[0x40];
-    cf::CfObjectPoint* obj = static_cast<cf::CfObjectPoint*>(getInstance()->createObject(0x4000, 0, 0));
+    cf::CfObjectPoint* obj = static_cast<cf::CfObjectPoint*>(getInstance()->createObject(cf::CfObject::KIND_POINT, 0, 0));
     if (obj != 0) {
         if (strlen(name) >= 0x20) {
             strcpy(buf, name);

@@ -17,6 +17,14 @@ namespace cf{
         virtual ~CTaskGameCf();
 
         static CTaskGameCf* getInstance();
+        // name-guess: bits of mFlags, named after their use.
+        enum Flag {
+            FLAG_EXIT = 0x1, // the mission ends
+            FLAG_FINISHED = 0x2, // all is released
+            FLAG_KEEP_MANAGER = 0x4, // the game manager stays for the next mission; beginExit clears this first
+            FLAG_PAUSE_MODE = 0x8 // sets PAUSE_FLAG_PAUSE_MODE
+        };
+
         static CTaskGameCf* create(CProcess* pParent, int setFlag8);
 
         virtual void Init() override;
@@ -53,7 +61,7 @@ namespace cf{
         void finishExit();
 
         //0x0-0x54: CTTask
-        u32 mFlags; // 0x54 bitfield // name-guess (bit0 exit-requested, bit1 exit-finished, bit2 skip-teardown, bit3 restart/pause-mode from ctor arg2)
+        u32 mFlags; // 0x54 bitfield, Flag. name-guess
         CTaskGame* pTaskGame; // 0x58
         u16 mMapId; // 0x5C (mapId arg of CfGameManager::enterMap)
         u16 mMapSub; // 0x5E (mapSub arg of CfGameManager::enterMap)

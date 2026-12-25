@@ -85,7 +85,7 @@ private:
     mtl::ALLOC_HANDLE mMem1Handle; // 0x00
     mtl::ALLOC_HANDLE mMem2Handle; // 0x04
     mtl::ALLOC_HANDLE mBdatHandle; // 0x08
-    u8 unk0C[4];
+    u8 pad_0C[4];
     void* mMapBuffer;       // 0x10
     void* mMapMpfBuffer;    // 0x14
     void* mLodBuffer;       // 0x18
@@ -100,7 +100,7 @@ private:
     void* mSeBuffer1;       // 0x3C
     void* mMapBdatBuffer;   // 0x40
     void* mMenuBdatBuffer;  // 0x44
-    u8 unk48[4];
+    u8 pad_48[4];
     u8* mFxBuffers;         // 0x4C
     void* mTBoxBuffer;      // 0x50
     void* mPreloadWhole;    // 0x54

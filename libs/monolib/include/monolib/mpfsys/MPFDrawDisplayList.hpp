@@ -72,7 +72,7 @@ struct MPFDrawItem {
 
     f32 halfWidth;     // 0x00
     f32 height;        // 0x04
-    u8 field_0x8[4];   // 0x08
+    u8 pad_08[4];      // 0x08
     u8 texCoord[4];    // 0x0C texture coordinate index of each corner
     u32 flags;         // 0x10
     s16 texIndex;      // 0x14
@@ -80,18 +80,18 @@ struct MPFDrawItem {
     u8 scatter;        // 0x17
     u8 colorJitter;    // 0x18
     u8 texMap;         // 0x19
-    u8 field_0x1A;     // 0x1A
+    u8 pad_1A;         // 0x1A
     u8 layerIndex;     // 0x1B
     f32 texScale;      // 0x1C
     f32 heightSpread;  // 0x20
-    u8 field_0x24[4];  // 0x24
+    u8 pad_24[4];      // 0x24
     f32 range;         // 0x28
     f32 nearRange;     // 0x2C
     f32 fadeEnd;       // 0x30
     u8 layerFlag;      // 0x34 bit of MpfDrawState::mFlags that hides the item
-    u8 field_0x35[3];  // 0x35
+    u8 pad_35[3];      // 0x35
     f32 fadeStart;     // 0x38
-    u8 field_0x3C[16]; // 0x3C
+    u8 pad_3C[16]; // 0x3C
 };
 
 // Header of the arena: offsets of the tables, and the area they cover.
@@ -105,7 +105,7 @@ struct MPFDrawNode {
     u32 cellOffset;       // 0x18
     u32 cellIndexOffset;  // 0x1C
     u32 gridOffset;       // 0x20
-    u32 field_0x24;       // 0x24
+    u32 pad_24;           // 0x24
     u32 cellVertexOffset; // 0x28
     f32 maxX;             // 0x2C
     f32 maxZ;             // 0x30
@@ -186,7 +186,7 @@ struct MPFDrawCfg {
     u16 flags;             // 0x08
     s32 capacity;          // 0x0C (entries per buffer)
     MPFDispEntry* entries; // 0x10
-    u8 field_0x14[0xC];    // 0x14
+    u8 pad_14[0xC];        // 0x14
     u8 displayLists[1];    // 0x20
 };
 
@@ -255,7 +255,7 @@ private:
     MPFDrawSlot* mCurSlot;      // 0x50
     MPFDrawSlot* mBestSlot;     // 0x54 smallest free slot seen by a failed allocation
     MPFDrawSlot* mSlotHead;     // 0x58
-    u8 field_0x5C[4];           // 0x5C
+    u8 pad_5C[4];               // 0x5C
 };
 
 } // namespace mpfsys

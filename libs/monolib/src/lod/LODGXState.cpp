@@ -206,7 +206,7 @@ void LOD::LODBillboard::setupLodTexFog(CScn* item, LODG3dMgr* lights) {
     sLodLightMask0 = lights->mChildLights[0].mDoneMask;
     sLodLightMask1 = lights->mChildLights[1].mDoneMask;
     sLodLightMask2 = lights->mChildLights[2].mDoneMask;
-    GXLoadTexMtxImm(sLodFogRamp.m, 0x40, GX_MTX_3x4);
+    GXLoadTexMtxImm(sLodFogRamp.m, GX_PTTEXMTX0, GX_MTX_3x4);
 
     nw4r::g3d::Camera cam = getScnG3dRoot(item)->GetCurrentCamera();
     cam.GetProjectionTexMtx(sLodFixedTexMtx);
@@ -337,7 +337,7 @@ void LOD::LODBillboard::refreshLodView() {
     if ((sLodDrawFlags & LOD_DRAW_ARRAYS) == 0) {
         if (sCachedCurrentMtx != 0) {
             sCachedCurrentMtx = 0;
-            GXSetCurrentMtx(0);
+            GXSetCurrentMtx(GX_PNMTX0);
         }
         GXSetCullMode(GX_CULL_NONE);
         GXSetArray(GX_VA_TEX0, LodTexCoordArray, 8);
@@ -1046,12 +1046,12 @@ void LOD::LODGXState::loadTexMtxAndSetGen(GXTexCoordID coord, const LodTexSel* s
     GXSetTexCoordGen2(coord, GX_TG_MTX2x4, (GXTexGenSrc)(coord + GX_TG_TEX0), GX_TEXMTX1, GX_FALSE, GX_PTIDENTITY);
 }
 
-void LOD::LODGXState::loadTexMtxImmPos(const Mtx mtx) { GXLoadTexMtxImm(mtx, 30, GX_MTX_3x4); }
+void LOD::LODGXState::loadTexMtxImmPos(const Mtx mtx) { GXLoadTexMtxImm(mtx, GX_TEXMTX0, GX_MTX_3x4); }
 
 void LOD::LODGXState::loadTexMtxConcat(const Mtx mtx) {
     Mtx texMtx;
     PSMTXConcat(sLodFixedTexMtx.m, mtx, texMtx);
-    GXLoadTexMtxImm(texMtx, 30, GX_MTX_3x4);
+    GXLoadTexMtxImm(texMtx, GX_TEXMTX0, GX_MTX_3x4);
 }
 
 // Ambient colour of a record: scaled by the light colour of the map or not, and

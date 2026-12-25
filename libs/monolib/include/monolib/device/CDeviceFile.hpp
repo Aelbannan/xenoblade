@@ -63,7 +63,7 @@ public:
     //0x0-1c8: CDeviceBase
     CWorkThread* mParentThread; // 0x1C8 set by setParent; never read
     reslist<CFileHandle*> mFileList;      //0x1CC
-    u8 field_0x1EC[0x1F0 - 0x1EC];       //0x1EC
+    u8 pad_1EC[0x1F0 - 0x1EC];           //0x1EC
 
     static CDeviceFile* spInstance;
 };

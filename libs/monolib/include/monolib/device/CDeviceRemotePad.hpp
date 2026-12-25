@@ -38,7 +38,7 @@ public:
     //0x0-1c8: CDeviceBase
     PadUpdateFunc mPadUpdateFunc; //0x1C8
     CPad* mpPads[8]; //0x1CC
-    u32 unk1EC;
+    u32 pad_1EC;
 
 private:
     static const int MAX_CHILD = 0;

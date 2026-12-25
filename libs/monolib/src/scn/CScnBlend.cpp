@@ -73,8 +73,8 @@ void CScnBlend::drawFilter(CScn* scene) {
     ml::CRect16 rect = CView::getCurrentView()->getScreenClientRect();
 
     if (ths->mRect.color.a) {
-        GXLoadPosMtxImm(ml::CMat34::identity.m, 0);
-        GXSetCurrentMtx(0);
+        GXLoadPosMtxImm(ml::CMat34::identity.m, GX_PNMTX0);
+        GXSetCurrentMtx(GX_PNMTX0);
         CDeviceGX::getCacheInstance()->updateOrthoGX();
         CDeviceGX::getCacheInstance()->setZCompareMD(0, 0);
         CDeviceGX::getCacheInstance()->setZWriteMode(0, 0);

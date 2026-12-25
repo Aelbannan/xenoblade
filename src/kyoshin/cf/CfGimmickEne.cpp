@@ -183,8 +183,8 @@ void CfGimmickEne::start() {
 }
 
 void CfGimmickEne::draw(bool opa) {
-    GXSetCurrentMtx(0);
-    GXLoadPosMtxImm(*ml::CMat34::identity, 0);
+    GXSetCurrentMtx(GX_PNMTX0);
+    GXLoadPosMtxImm(*ml::CMat34::identity, GX_PNMTX0);
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
     GXSetAlphaCompare(GX_GEQUAL, 1, GX_AOP_AND, GX_LEQUAL, 0xff);
     GXSetBlendMode(GX_BM_BLEND, GX_BL_SRCALPHA, GX_BL_INVSRCALPHA, GX_LO_CLEAR);

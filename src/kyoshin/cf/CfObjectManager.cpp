@@ -286,7 +286,7 @@ void CfObjectManager::resetManagers() {
     }
 }
 
-// Set or clear event sequence flag 8, never while flag 0x40 is set.
+// Set or clear event sequence flag 8, never while an event runs.
 void maybeNullThenFlag(int on) {
     if (gflagTestBit6()) {
         on = 0;
@@ -1006,7 +1006,7 @@ int isNamedKind(cf::CfObjectEne* ene, u32 val){return (ene->mNamed == val) ? 1 :
 // Whether the object is hidden because only named enemies are shown at the moment. The position and the range are
 // not used.
 s32 isShownOnlyIfNamed(cf::CfObjectMove* obj, const ml::CVec3* pos, float range) {
-    if (gEventSequenceFlags.test(0x40)) {
+    if (gEventSequenceFlags.test(EVENT_SEQ_FLAG_RUNNING)) {
         return 0;
     }
     s32 accepted;
@@ -1128,16 +1128,16 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
     int gFlag20 = gflagHasMask(0x20);
     int camFlag = cf::CfGameManager::testGameFlags(GAME_FLAG_REALTIME_EVENT) != 0;
     gflagNandMask(0x20);
-    int resFlag10 = isPauseFlagSet(PAUSE_FLAG_WAIT_POP) != 0;
-    int resFlag40 = isPauseFlagSet(PAUSE_FLAG_LOW_MEMORY) != 0;
+    int waitPop = isPauseFlagSet(PAUSE_FLAG_WAIT_POP) != 0;
+    int lowMemory = isPauseFlagSet(PAUSE_FLAG_LOW_MEMORY) != 0;
     int lockActive = getGimmickGlobal() != 0 ? getGimmickGlobal()->isLockActive() : 0;
     int scaleBase = isShortRange();
-    int resFlag20 = isPauseFlagSet(PAUSE_FLAG_WAIT_NEAR_POP) != 0;
+    int waitNearPop = isPauseFlagSet(PAUSE_FLAG_WAIT_NEAR_POP) != 0;
     int eventRunning = cf::CfGameManager::isEventRunning();
 
     // After more than four frames under these flags, start the ten frame
     // countdown that drops cached resources.
-    if ((resFlag10 && resFlag40) || (resFlag20 && gflagGateMask8() != 0)) {
+    if ((waitPop && lowMemory) || (waitNearPop && gflagGateMask8() != 0)) {
         mLowMemoryFrames++;
         if (mLowMemoryFrames > 4 && mPurgeTimer == 0) {
             mPurgeTimer = 10;
@@ -1161,17 +1161,17 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
         }
     }
 
-    if (resFlag10 && resFlag40) {
+    if (waitPop && lowMemory) {
         curRange = 10.0f;
     } else if (scaleBase != 0) {
         curRange = 30.0f;
     } else if (lockActive != 0) {
         curRange *= 0.5f;
-    } else if (resFlag10) {
+    } else if (waitPop) {
         curRange *= 0.5f;
-    } else if (resFlag20 && resFlag40) {
+    } else if (waitNearPop && lowMemory) {
         curRange = 30.0f;
-    } else if (resFlag20) {
+    } else if (waitNearPop) {
         curRange *= 0.5f;
     }
 
@@ -1194,9 +1194,9 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
         }
         if (obj->isEneKind() != 0) {
             int type = static_cast<cf::CfObjectEne*>(obj)->getEneBdatColumn("ene_type").b;
-            if (!resFlag10) {
+            if (!waitPop) {
                 fadeRange = range;
-                if ((type & CfPopPoint::ENE_FAR) != 0 && !resFlag10) {
+                if ((type & CfPopPoint::ENE_FAR) != 0 && !waitPop) {
                     fadeRange *= 3.0f;
                     boosted = true;
                     range = fadeRange;
@@ -1309,7 +1309,7 @@ void CfObjectManager::collectShownObjects(cf::CfObjectMove* anchor, reslist<cf::
             if (busy != 0) {
                 continue;
             }
-            if (resFlag10 && resFlag40 && isNamedEne(enemy) != 0) {
+            if (waitPop && lowMemory && isNamedEne(enemy) != 0) {
                 if (obj->testLoadFlags(cf::CfObject::LOAD_UNLOAD) == 0) {
                     if (obj->testLoadFlags(cf::CfObject::LOAD_MADE_ROOM) != 0) {
                         obj->requestLoad();
@@ -2290,9 +2290,9 @@ s32 isNearPopReady() {
         cf::CfObjectEne* obj = getObjectEne(*it);
         if (obj != 0) {
             processed++;
-            u32 flags68 = obj->mObjectFlags;
+            u32 objectFlags = obj->mObjectFlags;
             // Objects about to be removed do not count.
-            if ((flags68 & cf::CfObject::OBJ_REMOVE) == 0 && (flags68 & cf::CfObject::OBJ_FADE_REMOVE) == 0 &&
+            if ((objectFlags & cf::CfObject::OBJ_REMOVE) == 0 && (objectFlags & cf::CfObject::OBJ_FADE_REMOVE) == 0 &&
                 obj->isReady() == 0) {
                 // Named enemies only count near the player.
                 if (obj->isNamed4to8()) {

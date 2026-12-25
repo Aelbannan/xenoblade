@@ -17,7 +17,7 @@ public:
     static CProcRoot* create(CWorkThread* pParent);
     static CProcRoot* getInstance();
 
-    u32 unk1C4; // 0x1C4
+    u32 pad_1C4; // 0x1C4
 
 private:
     DECL_WORKTHREAD_CREATE(CProcRoot);

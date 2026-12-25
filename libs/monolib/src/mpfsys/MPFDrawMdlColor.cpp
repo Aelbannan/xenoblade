@@ -88,7 +88,7 @@ void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
     polys = sMpfDrawDataBase->getData<const MPFDrawMdlPolyNoColor>(data->polyListOff);
     mats = sMpfDrawDataBase->getData<const MPFDrawMdlMat>(data->matListOff);
     sLastBillDrawData = data;
-    GXSetCurrentMtx(3);
+    GXSetCurrentMtx(GX_PNMTX1);
 
     if (data->flags & 2) {
         mpfsys::MpfDrawState::setupGfxMode3();
@@ -126,7 +126,7 @@ void mpfsys::MPFDrawMdlNoColor::draw(void* dataRaw, void* listRaw) {
         }
     }
 
-    GXSetCurrentMtx(0);
+    GXSetCurrentMtx(GX_PNMTX0);
 }
 
 void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
@@ -143,7 +143,7 @@ void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
 
     polys = sMpfDrawDataBase->getData<const MPFDrawMdlPolyNoColor>(data->polyListOff);
     mats = sMpfDrawDataBase->getData<const MPFDrawMdlMat>(data->matListOff);
-    GXSetCurrentMtx(3);
+    GXSetCurrentMtx(GX_PNMTX1);
     sLastBillDrawData = data;
 
     if (data->flags & 2) {
@@ -180,7 +180,7 @@ void mpfsys::MPFDrawMdlNoColor::drawPaired(void* dataRaw, void* listRaw) {
     }
 
     mpfsys::MpfDrawState::loadTevKColor();
-    GXSetCurrentMtx(0);
+    GXSetCurrentMtx(GX_PNMTX0);
 }
 
 void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
@@ -197,7 +197,7 @@ void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
     polys = sMpfDrawDataBase->getData<const MPFDrawMdlPolyColor>(data->polyListOff);
     mats = sMpfDrawDataBase->getData<const MPFDrawMdlMat>(data->matListOff);
     sLastBillDrawData = data;
-    GXSetCurrentMtx(3);
+    GXSetCurrentMtx(GX_PNMTX1);
 
     if (data->flags & 2) {
         mpfsys::MpfDrawState::setupGfxMode4();
@@ -236,7 +236,7 @@ void mpfsys::MPFDrawMdlColor::draw(void* dataRaw, void* listRaw) {
         }
     }
 
-    GXSetCurrentMtx(0);
+    GXSetCurrentMtx(GX_PNMTX0);
 }
 
 void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
@@ -254,7 +254,7 @@ void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
     polys = sMpfDrawDataBase->getData<const MPFDrawMdlPolyColor>(data->polyListOff);
     mats = sMpfDrawDataBase->getData<const MPFDrawMdlMat>(data->matListOff);
     sLastBillDrawData = data;
-    GXSetCurrentMtx(3);
+    GXSetCurrentMtx(GX_PNMTX1);
 
     if (data->flags & 2) {
         mpfsys::MpfDrawState::setupGfxMode4();
@@ -291,5 +291,5 @@ void mpfsys::MPFDrawMdlColor::drawPaired(void* dataRaw, void* listRaw) {
     }
 
     mpfsys::MpfDrawState::loadTevKColor();
-    GXSetCurrentMtx(0);
+    GXSetCurrentMtx(GX_PNMTX0);
 }

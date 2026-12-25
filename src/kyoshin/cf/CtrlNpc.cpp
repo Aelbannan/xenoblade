@@ -113,8 +113,8 @@ void cf::CtrlNpc::updateAction() {
         return;
     }
     if ((this->mMoveObj->mObjectFlags & cf::CfObject::OBJ_VISIBLE) == 0 &&
-        this->mMoveObj->checkObjFlags(1) != 0) {
-        this->mMoveObj->clearObjFlags(1);
+        this->mMoveObj->checkObjFlags(cf::ACTOR_WANTS_TALK) != 0) {
+        this->mMoveObj->clearObjFlags(cf::ACTOR_WANTS_TALK);
         this->mMoveObj->lookAtNode(nullptr, "JUhead");
     }
 
@@ -185,11 +185,11 @@ void cf::CtrlNpc::updateAction() {
         }
     }
 
-    if (this->mMoveObj->checkObjFlags(4) != 0 && this->mMoveObj->mTarget[0] != 0) {
+    if (this->mMoveObj->checkObjFlags(cf::ACTOR_WANTS_TURN) != 0 && this->mMoveObj->mTarget[0] != 0) {
         this->mMoveRate = 0.0f;
         this->mMoveObj->setRotY(this->mMoveAngle);
         this->mMoveObj->startAct(cf::ACTION_TURN, 0, -1, 1);
-        this->mMoveObj->clearObjFlags(4);
+        this->mMoveObj->clearObjFlags(cf::ACTOR_WANTS_TURN);
     }
 }
 
@@ -198,14 +198,14 @@ void cf::CtrlNpc::updateTalk() {
     if (gmScene->getFrameDelta() > 0.0f) {
         ml::FixStr<256> message;
 
-        if (mMoveObj->checkObjFlags(8) != 0) {
+        if (mMoveObj->checkObjFlags(cf::ACTOR_WANTS_MUTTER) != 0) {
             mMoveObj->setObjState(cf::ACTOR_STATE_MUTTERS);
         } else {
             mMoveObj->clearObjState(cf::ACTOR_STATE_MUTTERS);
         }
 
         if (mMoveObj->checkObjState(cf::ACTOR_STATE_TALK) != 0) {
-            mMoveObj->clearObjFlags(1);
+            mMoveObj->clearObjFlags(cf::ACTOR_WANTS_TALK);
         } else if (mHeadingTrackFlag != 0) {
             f32 d = mSavedHeadAngle - mMoveObj->getRotY();
             if (ml::math::abs(d) <= 0.1f) {
@@ -213,7 +213,7 @@ void cf::CtrlNpc::updateTalk() {
             }
         }
 
-        if (mMoveObj->checkObjFlags(1) != 0 &&
+        if (mMoveObj->checkObjFlags(cf::ACTOR_WANTS_TALK) != 0 &&
             mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) == 0) {
             cf::CfObject* target = findObjectById(mMoveObj->getTargetId());
             if (target != 0 && mMoveObj->mTarget[0] != 0) {
@@ -251,7 +251,7 @@ void cf::CtrlNpc::updateTalk() {
                 }
             }
             if (mMoveObj->checkObjState(cf::ACTOR_STATE_TURNS) == 0) {
-                mMoveObj->clearObjFlags(1);
+                mMoveObj->clearObjFlags(cf::ACTOR_WANTS_TALK);
                 mMoveObj->setObjState(cf::ACTOR_STATE_TALK);
                 if (target != 0) {
                     mHeadingTrackFlag = 1;
@@ -260,7 +260,7 @@ void cf::CtrlNpc::updateTalk() {
         }
 
         // Not in the talk state: put the heading and animation back.
-        if (mMoveObj->checkObjFlags(1) == 0) {
+        if (mMoveObj->checkObjFlags(cf::ACTOR_WANTS_TALK) == 0) {
             if (mMoveObj->isObjStateChanged(cf::ACTOR_STATE_TALK, 0) != 0 && mSavedAnimPage != 0) {
                 mMoveObj->setRotY(mSavedHeadAngle);
                 mMoveObj->startAct(cf::ACTION_TURN, 0, -1, 1);
@@ -380,7 +380,7 @@ void cf::CtrlNpc::updateTalk() {
                     gNpcTimeColumnNamesAlt[(u16)cf::CfGameManager::getClockHour() / 3];
                 if (getBdatStringColumnValue(talkList, time, row).b == 0) {
                     mMoveObj->clearObjState(cf::ACTOR_STATE_MUTTERS);
-                    mMoveObj->clearObjFlags(8);
+                    mMoveObj->clearObjFlags(cf::ACTOR_WANTS_MUTTER);
                 }
             }
         }
@@ -460,7 +460,7 @@ int cf::CtrlNpc::isMoveEnd() const {
                 result = 1;
         } else {
             if (this->mBusyState == 2) {
-                if (this->mMoveObj->checkObjState(cf::ACTOR_STATE_TALK) != 0 || this->mMoveObj->checkObjFlags(1) != 0)
+                if (this->mMoveObj->checkObjState(cf::ACTOR_STATE_TALK) != 0 || this->mMoveObj->checkObjFlags(cf::ACTOR_WANTS_TALK) != 0)
                     result = 0;
                 else
                     result = 1;

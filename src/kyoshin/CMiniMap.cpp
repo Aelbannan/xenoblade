@@ -504,7 +504,7 @@ void CMiniMapGimmickData::RebuildGimmickPanes() {
             if (scene != NULL) scene->SetVisible(false);
         } else {
             u16 relate = BdatGetU16Direct(mBdatTable, "relate_no", i + 1);
-            if (relate != 0 && (u8)getGameFlag(relate + FLAG_QUEST) == 0) icon = 10;
+            if (relate != 0 && (u8)getGameFlag(relate + FLAG_QUEST) == QUEST_STATE_NONE) icon = 10;
         }
 
         if (mMarkerParentPane->FindPaneByName(name, true) != NULL) continue;
@@ -721,8 +721,8 @@ void CMiniMap::Load() {
     if (mReady == 0) {
         mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
         mtl::MemManager::getHandleMEM2();
-        m824.createRegion(handle, 0x4000, "MiniMap2", 0);
-        m834.createRegion(handle, 0x8000, "MiniMap2_ObjM", 0);
+        mMemRegion.createRegion(handle, 0x4000, "MiniMap2", 0);
+        mObjMemRegion.createRegion(handle, 0x8000, "MiniMap2_ObjM", 0);
 
         char path[0x80];
         sprintf(path, "menu/jp/mm%04d.arc", sMiniMapRowIds[gCurFldMapRow - 1]);
@@ -830,8 +830,8 @@ void CMiniMap::TeardownMarkerPanes() {
         mLayout = NULL;
     }
     releaseArcResourceAccessor(mAccessor);
-    m824.deleteRegion();
-    m834.deleteRegion();
+    mMemRegion.deleteRegion();
+    mObjMemRegion.deleteRegion();
     mSub.Release();
 }
 
@@ -853,7 +853,7 @@ void CMiniMap::createClockPanes() {
 bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
     if (mFileHandle == pEventFile->mFileHandle) {
         if (pEventFile->mResult == CBM_DONE) {
-        CLayoutRegionScope guard(&m824);
+        CLayoutRegionScope guard(&mMemRegion);
         u8* data = mFileHandle->getData();
         mAccessor = CLibLayout::createArcResourceAccessor();
         mAccessor->Attach(data, "arc");
@@ -890,7 +890,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
         mMarkerTable.BuildMarkerPanes(spMiniMapBdat, mLayout, mMarkerScale);
         mGimmickData.InitGimmickTables(mGimmickTable, mLayout, mMarkerScale);
         mReady = 1;
-        (&m824)->validateHeap();
+        (&mMemRegion)->validateHeap();
         }
         mFileHandle = 0;
         return true;
@@ -916,10 +916,10 @@ void CMiniMap::UpdateMapIcons() {
             DeleteChildren(mLayout->GetRootPane()->FindPaneByName(sMiniMapCleanupPaneNames[i], true));
         }
         mGimmickData.RebuildGimmickPanes();
-        m834.clearFrmHeap();
+        mObjMemRegion.clearFrmHeap();
     }
 
-    CLayoutRegionScope guard(&m834);
+    CLayoutRegionScope guard(&mObjMemRegion);
 
     // Where the current scenario step wants the player to go.
     u16 scenario = getGameFlag(FLAG_SCENARIO);

@@ -66,9 +66,9 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 kind, u8 pcId, u8 hi) {
         if (obj == NULL || obj->mBits == 0) continue;
         CEquipItemData* cell = &mItems[count++];
         cell->id = id;
-        if (kind == 3) {
+        if (kind == ITEM_KIND_GEM) {
             // A crystal: find the equipment it is set in and who wears that.
-            u32 cats[6] = {2, 4, 5, 6, 7, 8};
+            u32 cats[6] = {ITEM_KIND_WEAPON, ITEM_KIND_HEAD, ITEM_KIND_BODY, ITEM_KIND_ARM, ITEM_KIND_WAIST, ITEM_KIND_LEGG};
             for (u8 k = 0; k < 6; k++) {
                 u8 slotCat = cats[k];
                 u16 slotCount = CItemBlock::countKindSlots(slotCat);
@@ -113,16 +113,15 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 kind, u8 pcId, u8 hi) {
                 if (cell->mEquipped != 0) break;
             }
             cell->mEquipable = 1;
-            // "attach" 1: weapons only, 2: armor only.
             switch (BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", obj->getSkillId())) {
-            case 1:
-                if (hi != 2) cell->mEquipable = 0;
+            case SKILL_FITS_WEAPON:
+                if (hi != ITEM_KIND_WEAPON) cell->mEquipable = 0;
                 break;
-            case 2:
-                if (hi == 2) cell->mEquipable = 0;
+            case SKILL_FITS_ARMOUR:
+                if (hi == ITEM_KIND_WEAPON) cell->mEquipable = 0;
                 break;
             }
-        } else if (2 <= kind && kind <= 8) {
+        } else if (ITEM_KIND_WEAPON <= kind && kind <= ITEM_KIND_LEGG) {
             if (pcId != 0) {
                 BdatHeader* table = NULL;
                 switch (kind) {
@@ -186,7 +185,8 @@ void CEquipItemGrid::rebuildEIBGridPage(u8 kind, u8 pcId, u8 hi) {
         if (mPageCount == 0) mPageCount = 1;
         idx = 0;
     }
-    if (kind == 2 || kind == 3 || kind == 4 || kind == 5 || kind == 6 || kind == 7 || kind == 8) {
+    if (kind == ITEM_KIND_WEAPON || kind == ITEM_KIND_GEM || kind == ITEM_KIND_HEAD || kind == ITEM_KIND_BODY || kind == ITEM_KIND_ARM ||
+        kind == ITEM_KIND_WAIST || kind == ITEM_KIND_LEGG) {
         // Mark the slots over the limit and set the visible rows of each page.
         int slots = CItemBlock::countKindSlots(kind);
         int cap = CItemBlock::getSlotCount(kind);
@@ -406,30 +406,30 @@ void CEquipItemGrid::sortEIBGridByPage() {
     case ITEM_KIND_WEAPON:
         sortEIBByFlags();
         switch (page) {
-        case 0:
+        case ITEM_SORT_AGE:
             sortEIBByNameMode(1);
             break;
-        case 1:
+        case WEAPON_SORT_DAMAGE:
             sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByProg();
             sortEIBByNameMode(1);
             break;
-        case 2:
+        case WEAPON_SORT_CRITICAL_RATE:
             sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByProg();
             sortEIBByAttLev(); sortEIBByNameMode(1);
             break;
-        case 3:
+        case WEAPON_SORT_GUARD_RATE:
             sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByProg();
             sortEIBByGrdRate(); sortEIBByNameMode(1);
             break;
-        case 4:
+        case WEAPON_SORT_GEMS_LAST:
             sortEIBByProg(); sortEIBBySlotNum(); sortEIBFlagDesc();
             sortEIBByNameMode(1);
             break;
-        case 5:
+        case WEAPON_SORT_GEMS_FIRST:
             sortEIBByProg(); sortEIBBySlotNum(); sortEIBFlagAsc();
             sortEIBByNameMode(1);
             break;
-        case 6:
+        case WEAPON_SORT_PRICE:
             sortEIBByCount();
             break;
         }
@@ -441,95 +441,129 @@ void CEquipItemGrid::sortEIBGridByPage() {
     case ITEM_KIND_LEGG:
         sortEIBByFlags();
         switch (page) {
-        case 1:
-            sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
+        case ARMOUR_SORT_PHYSICAL_DEFENCE:
+            sortEIBByArmType(ARM_TYPE_LIGHT);
+            sortEIBByArmType(ARM_TYPE_MEDIUM);
+            sortEIBByArmType(ARM_TYPE_HEAVY);
             sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByArmPhy();
             break;
-        case 2:
-            sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
+        case ARMOUR_SORT_ETHER_DEFENCE:
+            sortEIBByArmType(ARM_TYPE_LIGHT);
+            sortEIBByArmType(ARM_TYPE_MEDIUM);
+            sortEIBByArmType(ARM_TYPE_HEAVY);
             sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByArmEth();
             break;
-        case 3:
+        case ARMOUR_SORT_LIGHT_FIRST:
             sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByArmPhy();
-            sortEIBByArmType(3); sortEIBByArmType(2); sortEIBByArmType(1);
+            sortEIBByArmType(ARM_TYPE_HEAVY);
+            sortEIBByArmType(ARM_TYPE_MEDIUM);
+            sortEIBByArmType(ARM_TYPE_LIGHT);
             break;
-        case 4:
+        case ARMOUR_SORT_MEDIUM_FIRST:
             sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByArmPhy();
-            sortEIBByArmType(3); sortEIBByArmType(1); sortEIBByArmType(2);
+            sortEIBByArmType(ARM_TYPE_HEAVY);
+            sortEIBByArmType(ARM_TYPE_LIGHT);
+            sortEIBByArmType(ARM_TYPE_MEDIUM);
             break;
-        case 5:
+        case ARMOUR_SORT_HEAVY_FIRST:
             sortEIBFlagAsc(); sortEIBBySlotNum(); sortEIBByArmPhy();
-            sortEIBByArmType(2); sortEIBByArmType(1); sortEIBByArmType(3);
+            sortEIBByArmType(ARM_TYPE_MEDIUM);
+            sortEIBByArmType(ARM_TYPE_LIGHT);
+            sortEIBByArmType(ARM_TYPE_HEAVY);
             break;
-        case 6:
-            sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
+        case ARMOUR_SORT_EVASION:
+            sortEIBByArmType(ARM_TYPE_LIGHT);
+            sortEIBByArmType(ARM_TYPE_MEDIUM);
+            sortEIBByArmType(ARM_TYPE_HEAVY);
             sortEIBByArmPhy(); sortEIBFlagAsc(); sortEIBBySlotNum();
             sortEIBByEvaRate();
             break;
-        case 7:
-            sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
+        case ARMOUR_SORT_GEMS_LAST:
+            sortEIBByArmType(ARM_TYPE_LIGHT);
+            sortEIBByArmType(ARM_TYPE_MEDIUM);
+            sortEIBByArmType(ARM_TYPE_HEAVY);
             sortEIBByArmPhy(); sortEIBBySlotNum(); sortEIBFlagDesc();
             break;
-        case 8:
-            sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
+        case ARMOUR_SORT_GEMS_FIRST:
+            sortEIBByArmType(ARM_TYPE_LIGHT);
+            sortEIBByArmType(ARM_TYPE_MEDIUM);
+            sortEIBByArmType(ARM_TYPE_HEAVY);
             sortEIBByArmPhy(); sortEIBBySlotNum(); sortEIBFlagAsc();
             break;
-        case 9:
+        case ARMOUR_SORT_PRICE:
             sortEIBByCount();
             break;
         }
         break;
     case ITEM_KIND_GEM:
         switch (page) {
-        case 0:
+        case ITEM_SORT_AGE:
             sortEIBByFlags();
             break;
-        case 1:
+        case GEM_SORT_RANK:
             sortEIBBySkillValue(); sortEIBGridByCat(cat); sortEIBByRank();
             break;
-        case 2:
+        case GEM_SORT_WEAPON_FIRST:
             sortEIBGridByCat(cat); sortEIBBySkillValue(); sortEIBByRank();
-            sortEIBBySkillAttach(2); sortEIBBySkillAttach(0); sortEIBBySkillAttach(1);
+            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
+            sortEIBBySkillAttach(SKILL_FITS_ALL);
+            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
             break;
-        case 3:
+        case GEM_SORT_ARMOUR_FIRST:
             sortEIBGridByCat(cat); sortEIBBySkillValue(); sortEIBByRank();
-            sortEIBBySkillAttach(1); sortEIBBySkillAttach(0); sortEIBBySkillAttach(2);
+            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
+            sortEIBBySkillAttach(SKILL_FITS_ALL);
+            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
             break;
-        case 4:
+        case GEM_SORT_BOTH_FIRST:
             sortEIBGridByCat(cat); sortEIBBySkillValue(); sortEIBByRank();
-            sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
+            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
+            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
+            sortEIBBySkillAttach(SKILL_FITS_ALL);
             break;
-        case 5:
-            sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
+        case GEM_SORT_SKILL_1:
+            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
+            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
+            sortEIBBySkillAttach(SKILL_FITS_ALL);
             sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
             sortEIBBySkillCategory(1);
             break;
-        case 6:
-            sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
+        case GEM_SORT_SKILL_2:
+            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
+            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
+            sortEIBBySkillAttach(SKILL_FITS_ALL);
             sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
             sortEIBBySkillCategory(2);
             break;
-        case 7:
-            sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
+        case GEM_SORT_SKILL_3:
+            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
+            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
+            sortEIBBySkillAttach(SKILL_FITS_ALL);
             sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
             sortEIBBySkillCategory(3);
             break;
-        case 8:
-            sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
+        case GEM_SORT_SKILL_4:
+            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
+            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
+            sortEIBBySkillAttach(SKILL_FITS_ALL);
             sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
             sortEIBBySkillCategory(4);
             break;
-        case 9:
-            sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
+        case GEM_SORT_SKILL_5:
+            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
+            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
+            sortEIBBySkillAttach(SKILL_FITS_ALL);
             sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
             sortEIBBySkillCategory(5);
             break;
-        case 10:
-            sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
+        case GEM_SORT_SKILL_6:
+            sortEIBBySkillAttach(SKILL_FITS_ARMOUR);
+            sortEIBBySkillAttach(SKILL_FITS_WEAPON);
+            sortEIBBySkillAttach(SKILL_FITS_ALL);
             sortEIBBySkillValue(); sortEIBByRank(); sortEIBGridByCat(cat);
             sortEIBBySkillCategory(6);
             break;
-        case 11:
+        case GEM_SORT_PRICE:
             sortEIBByCount();
             break;
         }
@@ -1165,13 +1199,13 @@ CEquipItemBox::CEquipItemBox()
     ItemBlockSetDefaultFlags();
     mGrid = CEquipItemGrid();
     equipItemBoxEquipListFilePtr = 0;
-    CItemBlock::setSortType(ITEM_KIND_WEAPON, 0);
-    CItemBlock::setSortType(ITEM_KIND_HEAD, 0);
-    CItemBlock::setSortType(ITEM_KIND_BODY, 0);
-    CItemBlock::setSortType(ITEM_KIND_ARM, 0);
-    CItemBlock::setSortType(ITEM_KIND_WAIST, 0);
-    CItemBlock::setSortType(ITEM_KIND_LEGG, 0);
-    CItemBlock::setSortType(ITEM_KIND_GEM, 0);
+    CItemBlock::setSortType(ITEM_KIND_WEAPON, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_HEAD, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_BODY, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_ARM, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_WAIST, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_LEGG, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_GEM, ITEM_SORT_AGE);
 }
 
 CEquipItemBox::~CEquipItemBox() {}
@@ -1895,7 +1929,7 @@ void CEquipItemBox::handleEIBConfirm() {
     }
     if (getGameFlag(FLAG_AWARD + 120) == 0) {
         // Count the filled equipment and crystal slots of the current member.
-        u8 cats[6] = {2, 4, 5, 6, 7, 8};
+        u8 cats[6] = {ITEM_KIND_WEAPON, ITEM_KIND_HEAD, ITEM_KIND_BODY, ITEM_KIND_ARM, ITEM_KIND_WAIST, ITEM_KIND_LEGG};
         s16 ids[6] = {entry->equip.items[5], entry->equip.items[0], entry->equip.items[1],
                       entry->equip.items[2], entry->equip.items[3], entry->equip.items[4]};
         u8 filled = 0;
@@ -3274,7 +3308,7 @@ int CEquipItemBox::useEIBSelectedItem() {
                         owner->syncParamFromActor();
                         pc->setupFrame(0);
                     } else {
-                        u8 cats[6] = {2, 4, 5, 6, 7, 8};
+                        u8 cats[6] = {ITEM_KIND_WEAPON, ITEM_KIND_HEAD, ITEM_KIND_BODY, ITEM_KIND_ARM, ITEM_KIND_WAIST, ITEM_KIND_LEGG};
                         int found = 0;
                         for (u8 c = 0; c < 6; c++) {
                             u8 cat = cats[c];
@@ -3323,7 +3357,7 @@ int CEquipItemBox::useEIBSelectedItem() {
             }
             owner->syncParamFromActor();
         } else {
-            u8 cats[6] = {2, 4, 5, 6, 7, 8};
+            u8 cats[6] = {ITEM_KIND_WEAPON, ITEM_KIND_HEAD, ITEM_KIND_BODY, ITEM_KIND_ARM, ITEM_KIND_WAIST, ITEM_KIND_LEGG};
             int found = 0;
             for (u8 c = 0; c < 6; c++) {
                 u8 cat = cats[c];
@@ -3467,10 +3501,10 @@ bool CEquipItemBox::OnFileEvent(CEventFile* ev) {
         equipItemBox_kind48LabelNeutralBottom = PaneMatGetS16Quad(pane5, 1);
         equipItemBox_kind48LabelMutedTop.a = equipItemBox_kind48LabelNeutralTop.a;
         equipItemBox_kind48LabelMutedBottom.a = equipItemBox_kind48LabelNeutralBottom.a;
-        nw4r::lyt::Pane* pane79 =
+        nw4r::lyt::Pane* labelPane =
             mpLayout->GetRootPane()->FindPaneByName("txt_num01", true);
-        equipItemBox_sortOptionLabelNeutralTop = PaneMatGetS16Quad(pane79, 0);
-        equipItemBox_sortOptionLabelNeutralBottom = PaneMatGetS16Quad(pane79, 1);
+        equipItemBox_sortOptionLabelNeutralTop = PaneMatGetS16Quad(labelPane, 0);
+        equipItemBox_sortOptionLabelNeutralBottom = PaneMatGetS16Quad(labelPane, 1);
         equipItemBox_sortOptionLabelSelectedTop.a = equipItemBox_sortOptionLabelNeutralTop.a;
         equipItemBox_sortOptionLabelSelectedBottom.a = equipItemBox_sortOptionLabelNeutralBottom.a;
         equipItemBox_sortOptionLabelAltTop.a = equipItemBox_sortOptionLabelNeutralTop.a;

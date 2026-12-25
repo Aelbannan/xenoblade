@@ -73,7 +73,7 @@ void CQuestItem::Rebuild() {
         u16 end = getFirstQuestId((u16)(cat + 1));
         for (; id < end; id++) {
             u8 tp = getGameFlag(id + FLAG_QUEST);
-            if (tp >= 0xFE || tp == 0 || tp == 0xC8) continue;
+            if (tp >= QUEST_STATE_FINISHED_A || tp == QUEST_STATE_NONE || tp == QUEST_STATE_CLOSED) continue;
             tbl = gQuestBdatTables[getQuestMapId(id)];
             if (BdatGetU8Direct(tbl, "type_succ_B1", id)) {
                 // The item is the value of the column, not the row.
@@ -82,49 +82,49 @@ void CQuestItem::Rebuild() {
                     v = BdatGetU16Direct((tblArg), key, id); \
                     if (v) PushUniqueItemId(v); \
                 } while (0)
-                if (tp == 1) {
+                if (tp == QUEST_STATE_ACCEPTED) {
                     // Both lookups are issued before either result is tested.
                     u8 typeA = BdatGetU8Direct(tbl, "type_succ_A1", id);
                     u8 typeB = BdatGetU8Direct(tbl, "type_succ_B1", id);
-                    if (typeA == 2) XB_PUSH(tbl, "cnd_succ_A1");
-                    if (typeB == 2) XB_PUSH(tbl, "cnd_succ_B1");
-                } else if (tp == 0x6f) {
-                    if (BdatGetU8Direct(tbl, "type_succ_A2", id) == 2) XB_PUSH(tbl, "cnd_succ_A2");
-                } else if (tp == 0x79) {
-                    if (BdatGetU8Direct(tbl, "type_succ_A3", id) == 2) XB_PUSH(tbl, "cnd_succ_A3");
-                } else if (tp == 0x83) {
-                    if (BdatGetU8Direct(tbl, "type_succ_A4", id) == 2) XB_PUSH(tbl, "cnd_succ_A4");
-                } else if (tp == 0x70) {
-                    if (BdatGetU8Direct(tbl, "type_succ_B2", id) == 2) XB_PUSH(tbl, "cnd_succ_B2");
-                } else if (tp == 0x7a) {
-                    if (BdatGetU8Direct(tbl, "type_succ_B3", id) == 2) XB_PUSH(tbl, "cnd_succ_B3");
-                } else if (tp == 0x84) {
-                    if (BdatGetU8Direct(tbl, "type_succ_B4", id) == 2) XB_PUSH(tbl, "cnd_succ_B4");
+                    if (typeA == QUEST_GOAL_ITEM) XB_PUSH(tbl, "cnd_succ_A1");
+                    if (typeB == QUEST_GOAL_ITEM) XB_PUSH(tbl, "cnd_succ_B1");
+                } else if (tp == QUEST_STATE_A1_DONE) {
+                    if (BdatGetU8Direct(tbl, "type_succ_A2", id) == QUEST_GOAL_ITEM) XB_PUSH(tbl, "cnd_succ_A2");
+                } else if (tp == QUEST_STATE_A2_DONE) {
+                    if (BdatGetU8Direct(tbl, "type_succ_A3", id) == QUEST_GOAL_ITEM) XB_PUSH(tbl, "cnd_succ_A3");
+                } else if (tp == QUEST_STATE_A3_DONE) {
+                    if (BdatGetU8Direct(tbl, "type_succ_A4", id) == QUEST_GOAL_ITEM) XB_PUSH(tbl, "cnd_succ_A4");
+                } else if (tp == QUEST_STATE_B1_DONE) {
+                    if (BdatGetU8Direct(tbl, "type_succ_B2", id) == QUEST_GOAL_ITEM) XB_PUSH(tbl, "cnd_succ_B2");
+                } else if (tp == QUEST_STATE_B2_DONE) {
+                    if (BdatGetU8Direct(tbl, "type_succ_B3", id) == QUEST_GOAL_ITEM) XB_PUSH(tbl, "cnd_succ_B3");
+                } else if (tp == QUEST_STATE_B3_DONE) {
+                    if (BdatGetU8Direct(tbl, "type_succ_B4", id) == QUEST_GOAL_ITEM) XB_PUSH(tbl, "cnd_succ_B4");
                 }
             } else if (BdatGetU8Direct(tbl, "order_succ_A", id)) {
-                if (tp == 1) {
-                    if (BdatGetU8Direct(tbl, "type_succ_A1", id) == 2) XB_PUSH(tbl, "cnd_succ_A1");
-                } else if (tp == 0x6f) {
-                    if (BdatGetU8Direct(tbl, "type_succ_A2", id) == 2) XB_PUSH(tbl, "cnd_succ_A2");
-                } else if (tp == 0x79) {
-                    if (BdatGetU8Direct(tbl, "type_succ_A3", id) == 2) XB_PUSH(tbl, "cnd_succ_A3");
-                } else if (tp == 0x83) {
-                    if (BdatGetU8Direct(tbl, "type_succ_A4", id) == 2) XB_PUSH(tbl, "cnd_succ_A4");
+                if (tp == QUEST_STATE_ACCEPTED) {
+                    if (BdatGetU8Direct(tbl, "type_succ_A1", id) == QUEST_GOAL_ITEM) XB_PUSH(tbl, "cnd_succ_A1");
+                } else if (tp == QUEST_STATE_A1_DONE) {
+                    if (BdatGetU8Direct(tbl, "type_succ_A2", id) == QUEST_GOAL_ITEM) XB_PUSH(tbl, "cnd_succ_A2");
+                } else if (tp == QUEST_STATE_A2_DONE) {
+                    if (BdatGetU8Direct(tbl, "type_succ_A3", id) == QUEST_GOAL_ITEM) XB_PUSH(tbl, "cnd_succ_A3");
+                } else if (tp == QUEST_STATE_A3_DONE) {
+                    if (BdatGetU8Direct(tbl, "type_succ_A4", id) == QUEST_GOAL_ITEM) XB_PUSH(tbl, "cnd_succ_A4");
                 }
             } else {
                 // Other steps: the conditions that are not met yet.
                 CFlagBuffer* obj = CFlagBuffer::build(id);
                 if (!obj->queryItemAvail(0, 0)) {
-                    if (BdatGetU8Direct(tbl, "type_succ_A1", id) == 2) XB_PUSH(tbl, "cnd_succ_A1");
+                    if (BdatGetU8Direct(tbl, "type_succ_A1", id) == QUEST_GOAL_ITEM) XB_PUSH(tbl, "cnd_succ_A1");
                 }
                 if (!obj->queryItemAvail(0, 1)) {
-                    if (BdatGetU8Direct(tbl, "type_succ_A2", id) == 2) XB_PUSH(tbl, "cnd_succ_A2");
+                    if (BdatGetU8Direct(tbl, "type_succ_A2", id) == QUEST_GOAL_ITEM) XB_PUSH(tbl, "cnd_succ_A2");
                 }
                 if (!obj->queryItemAvail(0, 2)) {
-                    if (BdatGetU8Direct(tbl, "type_succ_A3", id) == 2) XB_PUSH(tbl, "cnd_succ_A3");
+                    if (BdatGetU8Direct(tbl, "type_succ_A3", id) == QUEST_GOAL_ITEM) XB_PUSH(tbl, "cnd_succ_A3");
                 }
                 if (!obj->queryItemAvail(0, 3)) {
-                    if (BdatGetU8Direct(tbl, "type_succ_A4", id) == 2) XB_PUSH(tbl, "cnd_succ_A4");
+                    if (BdatGetU8Direct(tbl, "type_succ_A4", id) == QUEST_GOAL_ITEM) XB_PUSH(tbl, "cnd_succ_A4");
                 }
             }
         }
@@ -164,7 +164,7 @@ void CVisionItem::Rebuild() {
         u16 quest = BdatGetU16Direct(bdat, "questID", i);
         if (quest) {
             u8 val = getGameFlag(quest + FLAG_QUEST);
-            if (val >= 0xFE) continue;
+            if (val >= QUEST_STATE_FINISHED_A) continue;
             if (val > BdatGetU8Direct(bdat, "questval", i)) continue;
         } else {
             u8 col6 = BdatGetU8Direct(bdat, "col6ID", i);
@@ -832,39 +832,39 @@ void CItemBoxGridFull::ResortGridEntries() {
     case ITEM_KIND_WEAPON:
         SortByItemU16();
         switch (v) {
-        case 1:
+        case WEAPON_SORT_DAMAGE:
             SortByEquipAsc();
             SortBySlotNumDesc();
             SortGridByValue();
             SortGridBySlotStatus();
             break;
-        case 2:
+        case WEAPON_SORT_CRITICAL_RATE:
             SortByEquipAsc();
             SortBySlotNumDesc();
             SortGridByValue();
             SortGridByAttLev();
             SortGridBySlotStatus();
             break;
-        case 3:
+        case WEAPON_SORT_GUARD_RATE:
             SortByEquipAsc();
             SortBySlotNumDesc();
             SortGridByValue();
             SortGridByGrdRate();
             SortGridBySlotStatus();
             break;
-        case 4:
+        case WEAPON_SORT_GEMS_LAST:
             SortGridByValue();
             SortBySlotNumDesc();
             SortByEquipDesc();
             SortGridBySlotStatus();
             break;
-        case 5:
+        case WEAPON_SORT_GEMS_FIRST:
             SortGridByValue();
             SortBySlotNumDesc();
             SortByEquipAsc();
             SortGridBySlotStatus();
             break;
-        case 6:
+        case WEAPON_SORT_PRICE:
             SortByPriceDesc();
             break;
         }
@@ -876,182 +876,182 @@ void CItemBoxGridFull::ResortGridEntries() {
     case ITEM_KIND_LEGG:
         SortByItemU16();
         switch (v) {
-        case 1:
-            GroupByCapKey(1);
-            GroupByCapKey(2);
-            GroupByCapKey(3);
+        case ARMOUR_SORT_PHYSICAL_DEFENCE:
+            GroupByCapKey(ARM_TYPE_LIGHT);
+            GroupByCapKey(ARM_TYPE_MEDIUM);
+            GroupByCapKey(ARM_TYPE_HEAVY);
             SortByEquipAsc();
             SortBySlotNumDesc();
             SortByCapKeyAsc();
             break;
-        case 2:
-            GroupByCapKey(1);
-            GroupByCapKey(2);
-            GroupByCapKey(3);
+        case ARMOUR_SORT_ETHER_DEFENCE:
+            GroupByCapKey(ARM_TYPE_LIGHT);
+            GroupByCapKey(ARM_TYPE_MEDIUM);
+            GroupByCapKey(ARM_TYPE_HEAVY);
             SortByEquipAsc();
             SortBySlotNumDesc();
             SortByCapKey2Asc();
             break;
-        case 3:
+        case ARMOUR_SORT_LIGHT_FIRST:
             SortByEquipAsc();
             SortBySlotNumDesc();
             SortByCapKeyAsc();
-            GroupByCapKey(3);
-            GroupByCapKey(2);
-            GroupByCapKey(1);
+            GroupByCapKey(ARM_TYPE_HEAVY);
+            GroupByCapKey(ARM_TYPE_MEDIUM);
+            GroupByCapKey(ARM_TYPE_LIGHT);
             break;
-        case 4:
+        case ARMOUR_SORT_MEDIUM_FIRST:
             SortByEquipAsc();
             SortBySlotNumDesc();
             SortByCapKeyAsc();
-            GroupByCapKey(3);
-            GroupByCapKey(1);
-            GroupByCapKey(2);
+            GroupByCapKey(ARM_TYPE_HEAVY);
+            GroupByCapKey(ARM_TYPE_LIGHT);
+            GroupByCapKey(ARM_TYPE_MEDIUM);
             break;
-        case 5:
+        case ARMOUR_SORT_HEAVY_FIRST:
             SortByEquipAsc();
             SortBySlotNumDesc();
             SortByCapKeyAsc();
-            GroupByCapKey(2);
-            GroupByCapKey(1);
-            GroupByCapKey(3);
+            GroupByCapKey(ARM_TYPE_MEDIUM);
+            GroupByCapKey(ARM_TYPE_LIGHT);
+            GroupByCapKey(ARM_TYPE_HEAVY);
             break;
-        case 6:
-            GroupByCapKey(1);
-            GroupByCapKey(2);
-            GroupByCapKey(3);
+        case ARMOUR_SORT_EVASION:
+            GroupByCapKey(ARM_TYPE_LIGHT);
+            GroupByCapKey(ARM_TYPE_MEDIUM);
+            GroupByCapKey(ARM_TYPE_HEAVY);
             SortByCapKeyAsc();
             SortByEquipAsc();
             SortBySlotNumDesc();
             SortByCapKeyDesc();
             break;
-        case 7:
-            GroupByCapKey(1);
-            GroupByCapKey(2);
-            GroupByCapKey(3);
+        case ARMOUR_SORT_GEMS_LAST:
+            GroupByCapKey(ARM_TYPE_LIGHT);
+            GroupByCapKey(ARM_TYPE_MEDIUM);
+            GroupByCapKey(ARM_TYPE_HEAVY);
             SortByCapKeyAsc();
             SortBySlotNumDesc();
             SortByEquipDesc();
             break;
-        case 8:
-            GroupByCapKey(1);
-            GroupByCapKey(2);
-            GroupByCapKey(3);
+        case ARMOUR_SORT_GEMS_FIRST:
+            GroupByCapKey(ARM_TYPE_LIGHT);
+            GroupByCapKey(ARM_TYPE_MEDIUM);
+            GroupByCapKey(ARM_TYPE_HEAVY);
             SortByCapKeyAsc();
             SortBySlotNumDesc();
             SortByEquipAsc();
             break;
-        case 9:
+        case ARMOUR_SORT_PRICE:
             SortByPriceDesc();
             break;
         }
         break;
     case ITEM_KIND_GEM:
         switch (v) {
-        case 0:
+        case ITEM_SORT_AGE:
             SortByItemU16();
             break;
-        case 1:
+        case GEM_SORT_RANK:
             SortBySkillValueDesc();
             SortGridEntries(mCategory);
             SortByRankDesc();
             break;
-        case 2:
+        case GEM_SORT_WEAPON_FIRST:
             SortGridEntries(mCategory);
             SortBySkillValueDesc();
             SortByRankDesc();
-            GroupBySlotAlt(2);
-            GroupBySlotAlt(0);
-            GroupBySlotAlt(1);
+            GroupBySlotAlt(SKILL_FITS_ARMOUR);
+            GroupBySlotAlt(SKILL_FITS_ALL);
+            GroupBySlotAlt(SKILL_FITS_WEAPON);
             break;
-        case 3:
+        case GEM_SORT_ARMOUR_FIRST:
             SortGridEntries(mCategory);
             SortBySkillValueDesc();
             SortByRankDesc();
-            GroupBySlotAlt(1);
-            GroupBySlotAlt(0);
-            GroupBySlotAlt(2);
+            GroupBySlotAlt(SKILL_FITS_WEAPON);
+            GroupBySlotAlt(SKILL_FITS_ALL);
+            GroupBySlotAlt(SKILL_FITS_ARMOUR);
             break;
-        case 4:
+        case GEM_SORT_BOTH_FIRST:
             SortGridEntries(mCategory);
             SortBySkillValueDesc();
             SortByRankDesc();
-            GroupBySlotAlt(2);
-            GroupBySlotAlt(1);
-            GroupBySlotAlt(0);
+            GroupBySlotAlt(SKILL_FITS_ARMOUR);
+            GroupBySlotAlt(SKILL_FITS_WEAPON);
+            GroupBySlotAlt(SKILL_FITS_ALL);
             break;
-        case 5:
-            GroupBySlotAlt(2);
-            GroupBySlotAlt(1);
-            GroupBySlotAlt(0);
+        case GEM_SORT_SKILL_1:
+            GroupBySlotAlt(SKILL_FITS_ARMOUR);
+            GroupBySlotAlt(SKILL_FITS_WEAPON);
+            GroupBySlotAlt(SKILL_FITS_ALL);
             SortBySkillValueDesc();
             SortByRankDesc();
             SortGridEntries(mCategory);
             GroupBySlotStat(1);
             break;
-        case 6:
-            GroupBySlotAlt(2);
-            GroupBySlotAlt(1);
-            GroupBySlotAlt(0);
+        case GEM_SORT_SKILL_2:
+            GroupBySlotAlt(SKILL_FITS_ARMOUR);
+            GroupBySlotAlt(SKILL_FITS_WEAPON);
+            GroupBySlotAlt(SKILL_FITS_ALL);
             SortBySkillValueDesc();
             SortByRankDesc();
             SortGridEntries(mCategory);
             GroupBySlotStat(2);
             break;
-        case 7:
-            GroupBySlotAlt(2);
-            GroupBySlotAlt(1);
-            GroupBySlotAlt(0);
+        case GEM_SORT_SKILL_3:
+            GroupBySlotAlt(SKILL_FITS_ARMOUR);
+            GroupBySlotAlt(SKILL_FITS_WEAPON);
+            GroupBySlotAlt(SKILL_FITS_ALL);
             SortBySkillValueDesc();
             SortByRankDesc();
             SortGridEntries(mCategory);
             GroupBySlotStat(3);
             break;
-        case 8:
-            GroupBySlotAlt(2);
-            GroupBySlotAlt(1);
-            GroupBySlotAlt(0);
+        case GEM_SORT_SKILL_4:
+            GroupBySlotAlt(SKILL_FITS_ARMOUR);
+            GroupBySlotAlt(SKILL_FITS_WEAPON);
+            GroupBySlotAlt(SKILL_FITS_ALL);
             SortBySkillValueDesc();
             SortByRankDesc();
             SortGridEntries(mCategory);
             GroupBySlotStat(4);
             break;
-        case 9:
-            GroupBySlotAlt(2);
-            GroupBySlotAlt(1);
-            GroupBySlotAlt(0);
+        case GEM_SORT_SKILL_5:
+            GroupBySlotAlt(SKILL_FITS_ARMOUR);
+            GroupBySlotAlt(SKILL_FITS_WEAPON);
+            GroupBySlotAlt(SKILL_FITS_ALL);
             SortBySkillValueDesc();
             SortByRankDesc();
             SortGridEntries(mCategory);
             GroupBySlotStat(5);
             break;
-        case 10:
-            GroupBySlotAlt(2);
-            GroupBySlotAlt(1);
-            GroupBySlotAlt(0);
+        case GEM_SORT_SKILL_6:
+            GroupBySlotAlt(SKILL_FITS_ARMOUR);
+            GroupBySlotAlt(SKILL_FITS_WEAPON);
+            GroupBySlotAlt(SKILL_FITS_ALL);
             SortBySkillValueDesc();
             SortByRankDesc();
             SortGridEntries(mCategory);
             GroupBySlotStat(6);
             break;
-        case 11:
+        case GEM_SORT_PRICE:
             SortByPriceDesc();
             break;
         }
         break;
     case ITEM_KIND_CRYSTAL:
         switch (v) {
-        case 0:
+        case ITEM_SORT_AGE:
             SortByItemU16();
             break;
-        case 1:
+        case CRYSTAL_SORT_RANK:
             SortByRankDesc();
             break;
-        case 2:
+        case CRYSTAL_SORT_SKILL:
             SortByRankDesc();
             SortGridEntries(mCategory);
             break;
-        case 3:
+        case CRYSTAL_SORT_PRICE:
             SortByItemU16();
             SortByPriceDesc();
             break;
@@ -1060,16 +1060,16 @@ void CItemBoxGridFull::ResortGridEntries() {
     case ITEM_KIND_COLLECT:
         SortByItemU16();
         switch (v) {
-        case 1:
+        case COLLECT_SORT_TYPE:
             SortByKindNameD();
             break;
-        case 2:
+        case COLLECT_SORT_NUMBER:
             SortByItemByte6();
             break;
-        case 3:
+        case COLLECT_SORT_NEEDED:
             SortByCellFlags();
             break;
-        case 4:
+        case COLLECT_SORT_PRICE:
             SortByPriceDesc();
             break;
         }
@@ -1077,42 +1077,42 @@ void CItemBoxGridFull::ResortGridEntries() {
     case ITEM_KIND_MATERIAL:
         SortByItemU16();
         switch (v) {
-        case 1:
+        case MATERIAL_SORT_NUMBER:
             SortByItemByte6();
             break;
-        case 2:
+        case MATERIAL_SORT_NEEDED:
             SortByCellFlags();
             break;
-        case 3:
+        case MATERIAL_SORT_PRICE:
             SortByPriceDesc();
             break;
         }
         break;
     case ITEM_KIND_VALUABLE:
-        if (v == 0) {
+        if (v == ITEM_SORT_AGE) {
             SortByItemU16();
         }
         break;
     case ITEM_KIND_ARTS:
         switch (v) {
-        case 0:
+        case ITEM_SORT_AGE:
             SortByItemU16();
             break;
-        case 1:
-            GroupByKindName(3);
-            GroupByKindName(2);
-            GroupByKindName(1);
+        case ARTS_SORT_LEARNABLE_LAST:
+            GroupByKindName(CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH);
+            GroupByKindName(CItemBoxSelRec::BOOK_LEVEL_LIMIT);
+            GroupByKindName(CItemBoxSelRec::BOOK_LEARN);
             SortGridByMsgKeyDesc();
             SortByArtsBookDesc();
             break;
-        case 2:
-            GroupByKindName(3);
-            GroupByKindName(2);
-            GroupByKindName(1);
+        case ARTS_SORT_LEARNABLE_FIRST:
+            GroupByKindName(CItemBoxSelRec::BOOK_LEVEL_LIMIT_HIGH);
+            GroupByKindName(CItemBoxSelRec::BOOK_LEVEL_LIMIT);
+            GroupByKindName(CItemBoxSelRec::BOOK_LEARN);
             SortGridByMsgKeyDesc();
             SortByArtsBookAsc();
             break;
-        case 3:
+        case ARTS_SORT_PRICE:
             SortByItemU16();
             SortByPriceDesc();
             break;
@@ -1863,18 +1863,18 @@ CItemBoxGrid::CItemBoxGrid(u8 mode, u16 npcId, CScn* menuScene, u8 loadsBdat)
 
     mGrid = CItemBoxGridFull();
 
-    CItemBlock::setSortType(ITEM_KIND_WEAPON, 0);
-    CItemBlock::setSortType(ITEM_KIND_HEAD, 0);
-    CItemBlock::setSortType(ITEM_KIND_BODY, 0);
-    CItemBlock::setSortType(ITEM_KIND_ARM, 0);
-    CItemBlock::setSortType(ITEM_KIND_WAIST, 0);
-    CItemBlock::setSortType(ITEM_KIND_LEGG, 0);
-    CItemBlock::setSortType(ITEM_KIND_GEM, 0);
-    CItemBlock::setSortType(ITEM_KIND_CRYSTAL, 0);
-    CItemBlock::setSortType(ITEM_KIND_COLLECT, 0);
-    CItemBlock::setSortType(ITEM_KIND_MATERIAL, 0);
-    CItemBlock::setSortType(ITEM_KIND_VALUABLE, 0);
-    CItemBlock::setSortType(ITEM_KIND_ARTS, 0);
+    CItemBlock::setSortType(ITEM_KIND_WEAPON, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_HEAD, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_BODY, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_ARM, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_WAIST, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_LEGG, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_GEM, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_CRYSTAL, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_COLLECT, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_MATERIAL, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_VALUABLE, ITEM_SORT_AGE);
+    CItemBlock::setSortType(ITEM_KIND_ARTS, ITEM_SORT_AGE);
 }
 
 CItemBoxGrid::~CItemBoxGrid() {
@@ -2987,7 +2987,7 @@ void CItemBoxGrid::HandleConfirmBtn() {
                 BdatGetItemType(mExchangeItemId);
                 BdatGetItemId(mExchangeItemId);
                 CItemBlock::addItem(mExchangeItemId, 1);
-                CFlagBuffer::updateRecord(2, mExchangeItemId, 0);
+                CFlagBuffer::updateRecord(QUEST_GOAL_ITEM, mExchangeItemId, 0);
                 countPlayAward(0xbb);
                 countPlayAward(0xbc);
                 countPlayAward(0xbd);
@@ -3308,7 +3308,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
                 } else if ((rec->mFlags >> 7) & 1) {
                     msg = BdatTouchStringCell("MNU_battle", "name", 0x40);
                 } else {
-                    rec->mFlags |= 0x80;
+                    rec->mFlags |= cf::CtrlObjectParamArtsState::UNLOCK_LEVEL_7;
                     showDetail = 1;
                     seenNew = 1;
                     subMsg = BdatTouchStringCell("MNU_battle", "name", 0x3a);
@@ -3321,7 +3321,7 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
                 } else if ((rec->mFlags >> 6) & 1) {
                     msg = BdatTouchStringCell("MNU_battle", "name", 0x40);
                 } else {
-                    rec->mFlags |= 0xc0;
+                    rec->mFlags |= cf::CtrlObjectParamArtsState::UNLOCK_LEVEL_7 | cf::CtrlObjectParamArtsState::UNLOCK_LEVEL_10;
                     showDetail = 1;
                     seenNew = 1;
                     subMsg = BdatTouchStringCell("MNU_battle", "name", 0x3b);
@@ -4081,7 +4081,7 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
         cf::CtrlObjectParamEntry* obj = cf::CtrlObjectParamWork::getCharEntry(pass);
         if ((u32)kind == ITEM_KIND_GEM) {
             int found = 0;
-            u8 cats[6] = {2, 4, 5, 6, 7, 8};
+            u8 cats[6] = {ITEM_KIND_WEAPON, ITEM_KIND_HEAD, ITEM_KIND_BODY, ITEM_KIND_ARM, ITEM_KIND_WAIST, ITEM_KIND_LEGG};
             for (u8 i = 0; i < 6; i++) {
                 u8 cat = cats[i];
                 u16 count = CItemBlock::countKindSlots(cat);

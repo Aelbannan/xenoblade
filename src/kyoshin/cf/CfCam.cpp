@@ -2788,18 +2788,18 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* aim, ml::CVec3* out, ml::CVec3*
     int row; // debug text line
     this->clearFlag(0x80000);
     int result = 0;
-    ml::CVec3 copyE0(*out);
-    ml::CVec3 vD4;
-    ml::CVec3 vC8;
-    ml::CVec3 vBC(*out);
+    ml::CVec3 eye(*out);
+    ml::CVec3 hitPos;
+    ml::CVec3 hitNormal;
+    ml::CVec3 end(*out);
     int useBlend = 1;
     bool above = out->y - aim->y > 0.0f;
     int allowSnap = 0;
-    bool hit = ScnColi_QuerySegment(aim, &copyE0, 0x4a03, 0, 0) != 0;
+    bool hit = ScnColi_QuerySegment(aim, &eye, 0x4a03, 0, 0) != 0;
 
     if (hit) {
-        camSeedProbeVec(&vD4, &vC8);
-        ScnColi_QuerySegment(aim, &copyE0, 0x4a03, 0, 1);
+        camSeedProbeVec(&hitPos, &hitNormal);
+        ScnColi_QuerySegment(aim, &eye, 0x4a03, 0, 1);
         ScnColi_GetHitCount();  // the result is not used
         int i;
         for (i = 0, row = 0x80; i < ScnColi_GetHitCount(); row += 0x10, i++) {
@@ -2811,7 +2811,7 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* aim, ml::CVec3* out, ml::CVec3*
             
             f32 distA = (*pos - *aim).length();
             
-            f32 distB = (*pos - copyE0).length();
+            f32 distB = (*pos - eye).length();
             if (cf::CfGameManager::testDebugFlag(8) != 0) {
                 textDebugPrint(0x30, row, "[%.2f %.2f %.2f] [%.2f %.2f %.2f] l:%.3f %.3f", pos->x,
                               pos->y, pos->z, info->x, info->y, info->z, distA,
@@ -2821,38 +2821,38 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* aim, ml::CVec3* out, ml::CVec3*
     }
 
     if (hit && this->testFollowFlag(FOLLOW_IN_WATER | FOLLOW_WATER_AT_EYE) != 0) {
-        bool blocked = ScnColi_QuerySegment(aim, &copyE0, 0x44a03, 0, 0) != 0;
+        bool blocked = ScnColi_QuerySegment(aim, &eye, 0x44a03, 0, 0) != 0;
         if (!blocked && mAngles.x >= 0.0f) {
             cf::CfObjectMove* actor = getMoveObject(mTargetObj);
             if (actor != 0 && actor->getAnimTarget() != 0) {
                 actor->getAnimTarget()->getWaterDepth();
             }
-            if (out->y > vD4.y + cfCamWallMargin || this->testFollowFlag(FOLLOW_FALLING | FOLLOW_SUBMERGED) == 0) {
+            if (out->y > hitPos.y + cfCamWallMargin || this->testFollowFlag(FOLLOW_FALLING | FOLLOW_SUBMERGED) == 0) {
                 hit = false;
             }
         }
     }
 
     if (hit) {
-        vBC = vD4 + vC8 * cfCamWallMargin;
+        end = hitPos + hitNormal * cfCamWallMargin;
     }
 
     CTaskColiManager* coli = CTaskColiManager::getInstance();
-    int enumRet = coli->querySegment(aim, &vBC, 5, 0);
+    int enumRet = coli->querySegment(aim, &end, 5, 0);
     f32 scale = cfCamWallMargin;
     if (hit || enumRet != 0) {
         if (enumRet != 0) {
-            vD4 = CTaskColiManager::getInstance()->getHitPos();
-            vC8 = CTaskColiManager::getInstance()->getHitNormal();
+            hitPos = CTaskColiManager::getInstance()->getHitPos();
+            hitNormal = CTaskColiManager::getInstance()->getHitNormal();
             useBlend = 1;
         }
         if (useBlend != 0) {
-            *out = vD4 + vC8 * cfCamWallMargin;
+            *out = hitPos + hitNormal * cfCamWallMargin;
         } else {
             // The hit is a ceiling: step back toward the target instead of along its normal.
-            ml::CVec3 dirB0 = *aim - copyE0;
-            normalizeInPlace(&dirB0);
-            *out = vD4 + dirB0 * cfCamWallMargin;
+            ml::CVec3 toTarget = *aim - eye;
+            normalizeInPlace(&toTarget);
+            *out = hitPos + toTarget * cfCamWallMargin;
         }
         result = 1;
         this->setFlag(0x80000, 1);
@@ -2864,25 +2864,25 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* aim, ml::CVec3* out, ml::CVec3*
 
     if (!hit || allowSnap != 0) {
         if (ScnColi_QuerySphere(out, 0x4a03, 0, 1, cfCamWallMargin) != 0) {
-            ml::CVec3 snapA4;
-            ml::CVec3 snap98;
-            ScnColi_CopyHitPos(&snapA4, 0);
-            ScnColi_CopyHitNormal(&snap98, 0);
+            ml::CVec3 wallPos;
+            ml::CVec3 wallNormal;
+            ScnColi_CopyHitPos(&wallPos, 0);
+            ScnColi_CopyHitNormal(&wallNormal, 0);
             int ok = 1;
             if (this->testFollowFlag(FOLLOW_IN_WATER) == 0) {
-                if (above && snap98.y < -0.999f) {
+                if (above && wallNormal.y < -0.999f) {
                     ok = 0;
                 } else if (ScnColi_GetHitCount() >= 2
-                           && ml::math::abs(snap98.x) >= 0.999f) {
+                           && ml::math::abs(wallNormal.x) >= 0.999f) {
                     ok = 0;
                 }
             }
             if (ok != 0) {
-                *out = snapA4 + (snap98 * scale);
+                *out = wallPos + (wallNormal * scale);
                 result = 1;
                 if (cf::CfGameManager::testDebugFlag(8) != 0) {
                     textDebugPrint(0x10, 0x170, "WALL [%.2f %.2f %.2f]",
-                                  snap98.x, snap98.y, snap98.z);
+                                  wallNormal.x, wallNormal.y, wallNormal.z);
                 }
             }
         }
@@ -2892,12 +2892,12 @@ int cf::CfCamFollow::correctCamGround(ml::CVec3* aim, ml::CVec3* out, ml::CVec3*
     // reports ground above it.
     f32 lift = cfCamWallMargin - 0.005f;
     if (ScnColi_QueryVertical(out, -lift, ScnColi_slopeCos45, 0x44a03, 0, 0) != 0) {
-        ml::CVec3 clamp8C;
-        ml::CVec3 clamp80;
-        ScnColi_CopyHitPos(&clamp8C, 0);
-        ScnColi_CopyHitNormal(&clamp80, 0);
-        if (clamp80.y > 0.8f && clamp8C.y + lift > out->y) {
-            out->y = clamp8C.y + lift;
+        ml::CVec3 groundPos;
+        ml::CVec3 groundNormal;
+        ScnColi_CopyHitPos(&groundPos, 0);
+        ScnColi_CopyHitNormal(&groundNormal, 0);
+        if (groundNormal.y > 0.8f && groundPos.y + lift > out->y) {
+            out->y = groundPos.y + lift;
         }
     }
     return result;
